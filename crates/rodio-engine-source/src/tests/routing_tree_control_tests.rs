@@ -1,11 +1,11 @@
 use super::*;
 use realtime_engine::synth::{
-    default_synth_config, prepare_audio_config, prepare_fx_bus_slot,
+    default_synth_config, prepare_audio_config, prepare_fx_bus_slot, prepare_global_fx_slot,
     prepare_instrument_slot_config, prepare_momentary_fx_start_with_epoch,
     prepare_momentary_fx_update, FxBusConfig, FxBusSlotConfig, InstrumentSlotConfig,
-    InstrumentsConfig, MixerConfig, MixerRoute, MomentaryFxTarget, SampleBankConfig,
-    SampleBankParamId, SampleBuffer, SourceWorkerHealth, SynthParamId, DEFAULT_PAN_POSITIONS,
-    INSTRUMENT_SLOT_COUNT,
+    InstrumentsConfig, MasterFxConfig, MixerConfig, MixerRoute, MomentaryFxTarget,
+    SampleBankConfig, SampleBankParamId, SampleBuffer, SourceWorkerHealth, SynthParamId,
+    DEFAULT_PAN_POSITIONS, INSTRUMENT_SLOT_COUNT,
 };
 use serde_json::json;
 use std::collections::BTreeMap;
@@ -45,7 +45,7 @@ fn routing_tree_full_bank_controls_previews_and_momentary_fx_run_through_rodio()
     let (tx, rx) = event_queue();
     tx.send(EngineEvent::SetPreparedAudioConfig {
         generation: 0,
-        config: full_bank_config(4, 0.8),
+        config: full_bank_config(4, 0.8, None),
     })
     .unwrap();
     for slot in 0..INSTRUMENT_SLOT_COUNT {
@@ -168,7 +168,7 @@ fn routing_tree_full_bank_controls_previews_and_momentary_fx_run_through_rodio()
 
     tx.send(EngineEvent::SetPreparedAudioConfig {
         generation: 1,
-        config: full_bank_config(1, 0.4),
+        config: full_bank_config(1, 0.4, None),
     })
     .unwrap();
     tx.send(EngineEvent::NoteOn {
@@ -190,9 +190,62 @@ fn routing_tree_full_bank_controls_previews_and_momentary_fx_run_through_rodio()
     assert_eq!(shutdown.shutdown().joined_workers, 2);
 }
 
+#[test]
+fn routing_tree_global_fx_type_changes_keep_the_workers_healthy() {
+    let (tx, rx) = event_queue();
+    let master = MasterFxConfig {
+        slots: vec![FxBusSlotConfig::Kind("none".into())],
+    };
+    tx.send(EngineEvent::SetPreparedAudioConfig {
+        generation: 0,
+        config: full_bank_config(1, 0.5, Some(master)),
+    })
+    .unwrap();
+    tx.send(EngineEvent::NoteOn {
+        instrument_slot: 0,
+        note: 60,
+        velocity: 100,
+        duration_ms: 10_000,
+        at: None,
+    })
+    .unwrap();
+    let (mut source, shutdown) =
+        EngineSource::with_routing_tree_persistent_workers(rx, RATE, BLOCK_FRAMES, None).unwrap();
+    for _ in 0..BLOCK_FRAMES * 2 * 4 {
+        let _ = source.next();
+    }
+
+    for (generation, kind) in [(1, "compressor"), (2, "eq")] {
+        tx.send(EngineEvent::SetPreparedGlobalFxSlot {
+            slot_index: 0,
+            generation,
+            config: prepare_global_fx_slot(kind.into(), BTreeMap::new()),
+        })
+        .unwrap();
+        let output: Vec<f32> = (0..BLOCK_FRAMES * 2 * 4)
+            .map(|_| source.next().unwrap())
+            .collect();
+        assert_eq!(
+            source.source_worker_health(),
+            SourceWorkerHealth::Healthy,
+            "{kind}"
+        );
+        assert!(
+            output[output.len() - BLOCK_FRAMES * 2..]
+                .iter()
+                .any(|sample| sample.abs() > 0.0001),
+            "{kind}"
+        );
+    }
+
+    drop(source);
+    assert_eq!(shutdown.shutdown().joined_workers, 2);
+}
+
 fn full_bank_config(
     bus_count: usize,
     sample_value: f32,
+    master: Option<MasterFxConfig>,
 ) -> realtime_engine::synth::PreparedAudioConfig {
     let instruments = InstrumentsConfig {
         instruments: (0..INSTRUMENT_SLOT_COUNT)
@@ -212,7 +265,7 @@ fn full_bank_config(
                     ..FxBusConfig::default()
                 })
                 .collect(),
-            master: None,
+            master,
         }),
         pan_positions: DEFAULT_PAN_POSITIONS,
         master_volume: 100.0,

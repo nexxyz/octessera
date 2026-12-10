@@ -287,6 +287,10 @@ impl SynthEngine {
         self.master_slot_state[slot_index] = prepared.state;
         self.render_plan
             .install_master_fx_slot(slot_index, prepared.render_plan);
+        #[cfg(feature = "routing-tree-executor")]
+        if self.routing_tree_assignment.is_some() {
+            let _ = self.refresh_routing_tree_assignment();
+        }
         self.refresh_master_active_slot_indices();
         retired.displaced_master_fx_states = prepared.displaced_states;
         retired

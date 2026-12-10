@@ -113,3 +113,32 @@ fn routing_tree_press_past_a_ringing_tail_is_admitted_and_the_tail_fades() {
     let epochs: Vec<u64> = engine.momentary_fx.iter().map(|fx| fx.epoch).collect();
     assert_eq!(epochs, vec![2]);
 }
+
+#[test]
+fn routing_tree_global_fx_type_change_keeps_the_assignment_valid() {
+    let mut config = super::prepared_control_tests::test_config();
+    config.mixer.as_mut().unwrap().master = Some(crate::synth::MasterFxConfig {
+        slots: vec![crate::synth::FxBusSlotConfig::Kind("none".into())],
+    });
+    let mut engine = prepared_engine(config);
+    assert!(engine.enable_routing_tree());
+    engine.note_on(0, 60, 100, 1_000);
+
+    for kind in ["compressor", "eq"] {
+        drop(engine.apply_prepared_global_fx_slot(
+            0,
+            prepare_global_fx_slot(kind.into(), BTreeMap::new()),
+        ));
+        assert!(!engine.take_routing_tree_rejection(), "{kind}");
+        assert!(engine.routing_tree_assignment_is_valid(), "{kind}");
+        let assignment = engine.routing_tree_assignment().unwrap();
+        assert!(
+            super::super::routing_tree::worker::RoutingTreeWorkerContext::from_engine(
+                &engine,
+                &assignment
+            )
+            .is_some(),
+            "{kind}"
+        );
+    }
+}
