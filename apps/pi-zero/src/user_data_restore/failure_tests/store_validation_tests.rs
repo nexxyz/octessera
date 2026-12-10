@@ -97,6 +97,21 @@ fn a_damaged_preset_the_pre_restore_archive_skips_is_kept_raw_in_backups() {
 }
 
 #[test]
+fn a_restore_skips_set_aside_named_entries_that_are_not_files() {
+    let fixture = Fixture::new("aside-dir");
+    let directory = fixture.store.join("system.json.broken-20261201-101500");
+    fs::create_dir(&directory).unwrap();
+    fs::write(directory.join("inner.txt"), b"inner").unwrap();
+
+    fixture.restore("aside-dir", false).unwrap();
+
+    assert!(!fixture
+        .store
+        .join("system.json.broken-20261201-101500")
+        .exists());
+}
+
+#[test]
 fn a_restore_keeps_the_files_a_store_repair_set_aside() {
     let fixture = Fixture::new("kept-aside");
     let kept = [
