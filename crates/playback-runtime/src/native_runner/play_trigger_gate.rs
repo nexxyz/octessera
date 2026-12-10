@@ -23,6 +23,10 @@ impl NativeRunner {
         if mode != TriggerProbabilityMode::Zero {
             layer.trigger_gate_restore_mode = None;
         }
+        self.menu.set_enum_value_for_key(
+            &format!("layers.{layer_index}.link.triggerProbabilityMode"),
+            mode.wire_name(),
+        );
         if closes {
             self.drain_layer_owned_notes(layer_index);
         }

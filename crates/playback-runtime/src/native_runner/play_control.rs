@@ -166,8 +166,9 @@ impl NativeRunner {
             (5..=7, 0) => {
                 self.apply_trigger_gate_mode_to_all_layers(TriggerProbabilityMode::ALL[x - 5]);
             }
-            _ => {}
+            _ => return,
         }
+        self.mark_config_dirty();
     }
 
     pub(super) fn select_active_layer(&mut self, index: usize) -> Result<(), String> {
@@ -196,7 +197,7 @@ impl NativeRunner {
                 .trigger_gate_restore_mode
                 .take()
                 .unwrap_or(TriggerProbabilityMode::Full);
-            layer.link.trigger_probability_mode = restore;
+            self.apply_trigger_gate_mode_to_layer(index, restore);
             self.show_toast(format!("L{} triggers {}", index + 1, restore.wire_name()));
         } else {
             self.apply_trigger_gate_mode_to_layer(index, TriggerProbabilityMode::Zero);
