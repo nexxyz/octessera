@@ -269,6 +269,7 @@ jobs:
           cp -a tools/pi-image/stage3-octessera-kernel pi-gen/
       - name: Tolerate udev creating a loop partition node first
         run: |
+          # shellcheck disable=SC2016 # $partition is pi-gen's own variable, matched literally
           set -euo pipefail
           sed -i 's#^\(\s*mknod "/dev/\$partition" .*\)$#\1 || [ -b "/dev/$partition" ]#' pi-gen/scripts/common
           [[ "$(grep -c '|| \[ -b "/dev/\$partition" \]' pi-gen/scripts/common)" == 1 ]]
