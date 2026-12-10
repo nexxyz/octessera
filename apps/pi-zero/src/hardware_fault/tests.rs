@@ -178,3 +178,68 @@ fn every_fault_screen_fits_the_oled() {
         }
     }
 }
+
+fn grid_screen(message: &str, dark: &[usize]) -> Vec<String> {
+    let mut fault = fault(&[("TRELLIS", message)]);
+    let addresses = [0x2E, 0x2F, 0x30, 0x31];
+    fault.dark_grid_boards = dark
+        .iter()
+        .map(|&index| (GRID_BOARDS[index].0, addresses[index]))
+        .collect();
+    fault_screen(&fault).1
+}
+
+#[test]
+fn one_dark_grid_board_is_named_by_position_and_address() {
+    assert_eq!(
+        grid_screen(MISSING, &[3]),
+        [
+            "Grid board",
+            "lower right 0x31",
+            "not found",
+            "",
+            "Unplug power,",
+            "check grid cable,",
+            "plug it back in."
+        ]
+    );
+}
+
+#[test]
+fn two_dark_grid_boards_are_both_named_and_fit_the_oled() {
+    assert_eq!(
+        grid_screen(MISSING, &[0, 1]),
+        [
+            "Grid boards",
+            "upper left 0x2E",
+            "upper right 0x2F",
+            "not found",
+            "Unplug power,",
+            "check grid cable,",
+            "plug it back in."
+        ]
+    );
+    assert_eq!(
+        grid_screen(TIMED_OUT, &[0, 1])[..4],
+        [
+            "Grid boards",
+            "upper left 0x2E",
+            "upper right 0x2F",
+            "not responding"
+        ]
+    );
+}
+
+#[test]
+fn a_grid_with_most_boards_dark_names_the_grid() {
+    for dark in [&[][..], &[0, 1, 2], &[0, 1, 2, 3]] {
+        assert_eq!(grid_screen(MISSING, dark)[..2], ["Grid", "not found"]);
+    }
+}
+
+#[test]
+fn every_grid_board_position_fits_the_oled() {
+    for (position, _) in GRID_BOARDS {
+        assert!(format!("{position} 0x2E").chars().count() <= FAULT_LINE_CHARS);
+    }
+}

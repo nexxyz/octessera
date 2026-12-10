@@ -8,6 +8,9 @@ use std::time::{Duration, Instant};
 
 use crate::boot_oled_handoff::NativeOledGuard;
 use crate::render::{fault_oled_frame_into, OLED_FRAME_BYTES};
+use grid_boards::light_grid_boards;
+#[cfg(test)]
+use grid_boards::GRID_BOARDS;
 
 const FAULT_FLASH_MS: u64 = 500;
 const AUDIO_RETRY_AFTER: Duration = Duration::from_secs(30);
@@ -21,6 +24,8 @@ pub(crate) struct HardwareFault {
     trellis: Option<NeoTrellis>,
     neokey: Option<NeoKey>,
     wake: Option<WakeInput>,
+    /// Position and address of each grid board that did not light, when the grid failed.
+    dark_grid_boards: Vec<(&'static str, u16)>,
 }
 
 struct WakeInput {
@@ -42,6 +47,7 @@ impl HardwareFault {
             trellis: None,
             neokey: None,
             wake: None,
+            dark_grid_boards: Vec::new(),
         }
     }
 
@@ -149,6 +155,14 @@ pub(crate) fn run_hardware_fault_mode(mut fault: Box<HardwareFault>) -> ! {
         #[cfg(board_not_orange)]
         bus_lines::record(&fault.failure_names());
     }
+    if fault.trellis.is_none()
+        && fault
+            .failures
+            .iter()
+            .any(|failure| failure.name == "TRELLIS")
+    {
+        fault.dark_grid_boards = light_grid_boards();
+    }
     fault.adopt_boot_handoff_oled();
     if fault.wake.is_none() {
         fault.open_wake_encoders();
@@ -253,6 +267,20 @@ pub(crate) fn fault_screen(fault: &HardwareFault) -> (&'static str, Vec<String>)
     if lines[0].chars().count() > FAULT_LINE_CHARS {
         lines[0] = "Several parts".to_string();
     }
+    if parts == ["Grid"] && (1..=2).contains(&fault.dark_grid_boards.len()) {
+        lines[0] = if fault.dark_grid_boards.len() == 1 {
+            "Grid board"
+        } else {
+            "Grid boards"
+        }
+        .to_string();
+        lines.extend(
+            fault
+                .dark_grid_boards
+                .iter()
+                .map(|(position, address)| format!("{position} 0x{address:02X}")),
+        );
+    }
     let timed_out = fault
         .failures
         .iter()
@@ -284,7 +312,7 @@ pub(crate) fn fault_screen(fault: &HardwareFault) -> (&'static str, Vec<String>)
     }
     lines.push("plug it back in.".to_string());
     if lines.len() > MAX_FAULT_LINES {
-        lines.remove(2);
+        lines.retain(|line| !line.is_empty());
     }
     ("HARDWARE FAULT", lines)
 }
@@ -374,5 +402,6 @@ fn trellis_fault_frame(lit: bool) -> [[u8; 3]; 64] {
 
 #[cfg(board_not_orange)]
 mod bus_lines;
+mod grid_boards;
 #[cfg(test)]
 mod tests;

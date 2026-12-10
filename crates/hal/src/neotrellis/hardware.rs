@@ -262,6 +262,43 @@ impl NeoTrellis {
     }
 }
 
+/// Lights one board in a solid color after re-applying its setup, without the shared reset, so
+/// the hardware fault screen can light each board that answers and leave a silent one dark.
+#[cfg(any(feature = "raspberry-pi-zero-2w", feature = "orange-pi-zero-2w"))]
+pub fn light_each_board(
+    i2c_path: &str,
+    addresses: [u16; 4],
+    colors: [[u8; 3]; 4],
+) -> [Result<(), String>; 4] {
+    std::array::from_fn(|index| {
+        LinuxSeesawTransport::new(i2c_path, addresses[index], "NeoTrellis").and_then(
+            |mut transport| {
+                light_board(
+                    addresses[index],
+                    &mut transport,
+                    colors[index],
+                    &mut ThreadSeesawDelay,
+                )
+            },
+        )
+    })
+}
+
+fn light_board(
+    address: u16,
+    transport: &mut dyn SeesawTransport,
+    color: [u8; 3],
+    delay: &mut dyn SeesawDelay,
+) -> Result<(), String> {
+    configure_device(address, transport)?;
+    let data = [grb_color(color); TRELLIS_PIXELS_PER_DEVICE].concat();
+    (0..TRELLIS_LED_CHUNKS)
+        .try_for_each(|chunk| write_led_buffer_chunk(transport, &data, chunk))?;
+    write_led_show(transport)?;
+    delay.sleep(TRELLIS_SHOW_SETTLE);
+    Ok(())
+}
+
 fn board_pixels(frame: &[[u8; 3]; 64], dev_idx: usize) -> [u8; TRELLIS_PIXEL_BYTES_PER_DEVICE] {
     let base_x = (dev_idx % 2) * 4;
     let base_y = (dev_idx / 2) * 4;

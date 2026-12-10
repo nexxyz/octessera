@@ -142,3 +142,43 @@ fn a_failed_led_write_sets_that_board_up_again_on_the_next_scan() {
     assert_eq!(lock_state(&states[0]).transactions.len(), 1);
     assert!(trellis.take_led_refresh());
 }
+
+#[test]
+fn a_lit_board_gets_its_setup_then_one_solid_color() {
+    let (mut transports, states) = fake_transports();
+
+    light_board(0x30, &mut *transports[2], [1, 2, 3], &mut NoopSeesawDelay).unwrap();
+
+    let grb = [2_u8, 1, 3].repeat(16);
+    let mut expected = expected_device_init().split_off(1);
+    expected.extend([
+        Transaction::Write {
+            base: SEESAW_NEOPIXEL_BASE,
+            function: SEESAW_NEOPIXEL_BUF,
+            data: [&[0, 0][..], &grb[..24]].concat(),
+        },
+        Transaction::Write {
+            base: SEESAW_NEOPIXEL_BASE,
+            function: SEESAW_NEOPIXEL_BUF,
+            data: [&[0, 24][..], &grb[24..]].concat(),
+        },
+        Transaction::Write {
+            base: SEESAW_NEOPIXEL_BASE,
+            function: SEESAW_NEOPIXEL_SHOW,
+            data: Vec::new(),
+        },
+    ]);
+    assert_eq!(lock_state(&states[2]).transactions, expected);
+}
+
+#[test]
+fn a_silent_board_is_not_lit() {
+    let (mut transports, states) = fake_transports();
+    lock_state(&states[1]).fail_reads = true;
+
+    let error =
+        light_board(0x2F, &mut *transports[1], [1, 2, 3], &mut NoopSeesawDelay).unwrap_err();
+
+    assert!(error.contains("Trellis HW ID read failed"));
+    assert_eq!(lock_state(&states[1]).write_calls, 0);
+}

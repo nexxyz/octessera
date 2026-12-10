@@ -24,6 +24,14 @@ impl NeoTrellis {
     }
 }
 
+pub fn light_each_board(
+    _i2c_path: &str,
+    _addresses: [u16; 4],
+    _colors: [[u8; 3]; 4],
+) -> [Result<(), String>; 4] {
+    std::array::from_fn(|_| Ok(()))
+}
+
 impl std::fmt::Debug for NeoTrellis {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(f, "NeoTrellis {{ ... }}")
