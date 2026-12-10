@@ -90,6 +90,14 @@ impl QuadratureState {
         }
     }
 
+    /// Whether the last levels are the rest pair. The Orange worker rereads the levels while
+    /// the encoder is idle off rest, because a bounce can end without a final queued edge and
+    /// would otherwise hold back the detent until the next turn, which then counts two.
+    #[cfg(any(all(feature = "orange-pi-zero-2w", target_os = "linux"), test))]
+    pub(crate) fn at_rest(&self) -> bool {
+        self.last == self.rest
+    }
+
     pub(crate) fn update(&mut self, next: u8) -> Option<i8> {
         let next = next & 0b11;
         let step = match (self.last << 2) | next {
@@ -267,6 +275,24 @@ mod tests {
         assert_eq!(state.update(0b11), None);
         assert_eq!(state.update(0b10), None);
         assert_eq!(state.update(0b00), Some(1));
+    }
+
+    #[test]
+    fn an_idle_reread_counts_a_detent_whose_last_edge_was_missed() {
+        let mut state = QuadratureState::new_bits(0b00);
+
+        assert_eq!(state.update(0b01), None);
+        assert_eq!(state.update(0b11), None);
+        assert_eq!(state.update(0b10), None);
+        assert!(!state.at_rest());
+        assert_eq!(state.update(0b10), None);
+        assert_eq!(state.update(0b10), None);
+        assert_eq!(state.update(0b00), Some(1));
+        assert!(state.at_rest());
+        assert_eq!(state.update(0b00), None);
+        for next in [0b01, 0b11, 0b10, 0b00] {
+            assert_eq!(state.update(next), (next == 0b00).then_some(1));
+        }
     }
 
     #[test]

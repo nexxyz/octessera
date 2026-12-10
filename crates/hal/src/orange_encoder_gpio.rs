@@ -172,6 +172,22 @@ fn run_worker(
         }
         if !handled {
             wait_for_edges(&quadrature, &switch);
+            if !state.at_rest() {
+                match quadrature_bits(&quadrature, &descriptor) {
+                    Ok(next) => {
+                        if let Some(delta) = state.update(next) {
+                            tx(HardwareEvent::EncoderTurn {
+                                id,
+                                delta: descriptor.canonical_turn_delta(delta),
+                            });
+                        }
+                    }
+                    Err(error) => {
+                        eprintln!("{id} Orange {error}");
+                        break;
+                    }
+                }
+            }
         }
     }
 }
