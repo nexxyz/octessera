@@ -101,7 +101,7 @@ fn fm_type_and_eight_group_rows_use_standard_navigation() {
 }
 
 #[test]
-fn fm_picker_exposes_ratio_and_the_number_rows_but_not_filter_type() {
+fn fm_picker_exposes_ratio_filter_type_and_every_shaping_row() {
     let mut instruments = [instrument(InstrumentType::Fm)];
     instruments[0].fm_config = serde_json::json!({
         "index": 87, "amp": { "gainPct": 23 },
@@ -143,7 +143,14 @@ fn fm_picker_exposes_ratio_and_the_number_rows_but_not_filter_type() {
             .iter()
             .map(|item| item.label.as_str())
             .collect::<Vec<_>>(),
-        ["Tone", "Filter", "Level"]
+        [
+            "Tone",
+            "Index Env",
+            "Filter",
+            "Level",
+            "Amp Env",
+            "Filter Env"
+        ]
     );
     let candidates = fm
         .children
@@ -161,42 +168,63 @@ fn fm_picker_exposes_ratio_and_the_number_rows_but_not_filter_type() {
         })
         .collect::<Vec<_>>();
     assert_eq!(
-        candidates,
+        candidates
+            .iter()
+            .map(|candidate| candidate.0)
+            .collect::<Vec<_>>(),
         [
-            ("instruments.0.fm.ratio", None, None, None),
-            (
-                "instruments.0.fm.ratioFineCents",
-                Some(-100),
-                Some(100),
-                Some(1)
-            ),
-            ("instruments.0.fm.index", Some(0), Some(100), Some(1)),
-            (
-                "instruments.0.fm.velocityToIndexPct",
-                Some(0),
-                Some(100),
-                Some(1)
-            ),
-            ("instruments.0.fm.modShapePct", Some(0), Some(100), Some(1)),
-            ("instruments.0.fm.modMixPct", Some(0), Some(100), Some(1)),
-            (
-                "instruments.0.fm.filter.cutoffHz",
-                Some(0),
-                Some(255),
-                Some(1)
-            ),
-            (
-                "instruments.0.fm.filter.resonance",
-                Some(0),
-                Some(100),
-                Some(1)
-            ),
-            ("instruments.0.fm.amp.gainPct", Some(0), Some(100), Some(1)),
+            "instruments.0.fm.ratio",
+            "instruments.0.fm.ratioFineCents",
+            "instruments.0.fm.index",
+            "instruments.0.fm.velocityToIndexPct",
+            "instruments.0.fm.modShapePct",
+            "instruments.0.fm.modMixPct",
+            "instruments.0.fm.indexEnv.attackMs",
+            "instruments.0.fm.indexEnv.decayMs",
+            "instruments.0.fm.indexEnv.sustainPct",
+            "instruments.0.fm.indexEnv.releaseMs",
+            "instruments.0.fm.filter.type",
+            "instruments.0.fm.filter.cutoffHz",
+            "instruments.0.fm.filter.resonance",
+            "instruments.0.fm.filter.envAmountPct",
+            "instruments.0.fm.filter.keyTrackingPct",
+            "instruments.0.fm.amp.gainPct",
+            "instruments.0.fm.amp.velocitySensitivityPct",
+            "instruments.0.fm.ampEnv.attackMs",
+            "instruments.0.fm.ampEnv.decayMs",
+            "instruments.0.fm.ampEnv.sustainPct",
+            "instruments.0.fm.ampEnv.releaseMs",
+            "instruments.0.fm.filterEnv.attackMs",
+            "instruments.0.fm.filterEnv.decayMs",
+            "instruments.0.fm.filterEnv.sustainPct",
+            "instruments.0.fm.filterEnv.releaseMs",
         ]
     );
-    assert!(menu
-        .item_for_key("aux:0:turn.instruments.0.fm.filter.type")
-        .is_none());
+    for expected in [
+        ("instruments.0.fm.ratio", None, None, None),
+        (
+            "instruments.0.fm.ratioFineCents",
+            Some(-100),
+            Some(100),
+            Some(1),
+        ),
+        ("instruments.0.fm.index", Some(0), Some(100), Some(1)),
+        ("instruments.0.fm.filter.type", None, None, None),
+        (
+            "instruments.0.fm.filter.cutoffHz",
+            Some(0),
+            Some(255),
+            Some(1),
+        ),
+        (
+            "instruments.0.fm.amp.velocitySensitivityPct",
+            Some(0),
+            Some(100),
+            Some(1),
+        ),
+    ] {
+        assert!(candidates.contains(&expected), "{expected:?}");
+    }
 
     let synth = NativeMenuModel::new(config());
     assert!(synth

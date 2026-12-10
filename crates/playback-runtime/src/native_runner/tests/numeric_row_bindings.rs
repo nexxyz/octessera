@@ -40,7 +40,7 @@ fn aux1_turn_key(runner: &NativeRunner) -> Option<&str> {
 }
 
 /// Moves `key` to the top of its range through a layer X slot, as a held tile at x 7 does.
-fn modulate_to_max(
+pub(super) fn modulate_to_max(
     runner: &mut NativeRunner,
     binding: NativeParamBinding,
 ) -> Vec<RuntimeAudioCommand> {

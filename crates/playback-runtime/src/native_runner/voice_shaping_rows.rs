@@ -76,33 +76,33 @@ pub(crate) const FILTER_ROWS: [ShapingRow; 4] = [
         0,
         Live,
     )),
-    row(
+    bindable(row(
         &["filter", "envAmountPct"],
         "Env Amount",
         FILTER_ENV_AMOUNT_PCT,
         1,
         0,
         Additive,
-    ),
-    row(
+    )),
+    bindable(row(
         &["filter", "keyTrackingPct"],
         "Key Tracking",
         FILTER_KEY_TRACKING_PCT,
         1,
         0,
         Additive,
-    ),
+    )),
 ];
 
 /// The Sampler's Level shows Vel Sens next to its own Gain row, which has a wider range.
-pub(crate) const VEL_SENS_ROW: ShapingRow = row(
+pub(crate) const VEL_SENS_ROW: ShapingRow = bindable(row(
     &["amp", "velocitySensitivityPct"],
     "Vel Sens",
     (0, 100),
     1,
     100,
     Additive,
-);
+));
 
 pub(crate) const AMP_ROWS: [ShapingRow; 2] = [
     bindable(row(&["amp", "gainPct"], "Gain", (0, 100), 1, 80, Live)),
@@ -114,24 +114,38 @@ pub(super) const fn env_rows(
     defaults: [i32; 4],
 ) -> [ShapingRow; 4] {
     [
-        row(&paths[0], "Attack", ENV_ATTACK_MS, 5, defaults[0], Stepped),
-        row(&paths[1], "Decay", ENV_DECAY_MS, 5, defaults[1], Stepped),
-        row(
+        bindable(row(
+            &paths[0],
+            "Attack",
+            ENV_ATTACK_MS,
+            5,
+            defaults[0],
+            Stepped,
+        )),
+        bindable(row(
+            &paths[1],
+            "Decay",
+            ENV_DECAY_MS,
+            5,
+            defaults[1],
+            Stepped,
+        )),
+        bindable(row(
             &paths[2],
             "Sustain",
             ENV_SUSTAIN_PCT,
             1,
             defaults[2],
             Additive,
-        ),
-        row(
+        )),
+        bindable(row(
             &paths[3],
             "Release",
             ENV_RELEASE_MS,
             5,
             defaults[3],
             Stepped,
-        ),
+        )),
     ]
 }
 

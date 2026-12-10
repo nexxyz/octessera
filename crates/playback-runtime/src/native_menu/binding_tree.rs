@@ -103,11 +103,12 @@ pub(super) fn is_excluded_binding_key(key: &str) -> bool {
     key == "behaviorId"
         || key == "playMode"
         || key.split_once(".fm.").is_some_and(|(_, field)| {
-            field != "ratio" && !fm_row(field).is_some_and(|row| row.bindable)
+            !matches!(field, "ratio" | "filter.type")
+                && !fm_row(field).is_some_and(|row| row.bindable)
         })
-        || key
-            .split_once(".pluck.")
-            .is_some_and(|(_, field)| !pluck_row(field).is_some_and(|row| row.bindable))
+        || key.split_once(".pluck.").is_some_and(|(_, field)| {
+            field != "filter.type" && !pluck_row(field).is_some_and(|row| row.bindable)
+        })
         || key.contains(".drum.") && !is_bindable_drum_key(key)
         || key.contains(".tile.")
         || key.contains(".midiDrum.")

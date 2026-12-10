@@ -11,6 +11,8 @@ pub(super) const INSTRUMENT_FIELDS: &[(&str, FieldTag)] = &[
     ("synth.osc2.waveform", Enum),
     ("synth.filter.type", Enum),
     ("fm.ratio", Enum),
+    ("fm.filter.type", Enum),
+    ("pluck.filter.type", Enum),
     ("drum.amp.gainPct", Live),
     ("drum.amp.velocitySensitivityPct", Stepped),
     ("drum.filter.cutoffHz", Live),

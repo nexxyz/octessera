@@ -218,7 +218,7 @@ fn plucked_defaults_ranges_and_saved_values_stay_in_own_block() {
 }
 
 #[test]
-fn plucked_picker_offers_its_numeric_controls_but_not_pick_depth_or_structural_targets() {
+fn plucked_picker_offers_its_shaping_controls_but_not_structural_targets() {
     let menu = pluck_menu();
     let picker = menu.item_for_key("aux:0:turn").expect("Aux binding picker");
     let plucked = picker
@@ -237,7 +237,7 @@ fn plucked_picker_offers_its_numeric_controls_but_not_pick_depth_or_structural_t
             .iter()
             .map(|row| row.label.as_str())
             .collect::<Vec<_>>(),
-        ["String", "Filter", "Level"]
+        ["String", "Filter", "Level", "Amp Env", "Filter Env"]
     );
     let bindings = plucked
         .children
@@ -249,35 +249,43 @@ fn plucked_picker_offers_its_numeric_controls_but_not_pick_depth_or_structural_t
             else {
                 panic!("expected Plucked binding action");
             };
-            assert_eq!(binding.kind, "number");
             (binding.key.as_str(), binding.min, binding.max)
         })
         .collect::<Vec<_>>();
     assert_eq!(
-        bindings,
+        bindings.iter().map(|binding| binding.0).collect::<Vec<_>>(),
         [
-            ("instruments.0.pluck.decayMs", Some(100), Some(5000)),
-            ("instruments.0.pluck.brightnessPct", Some(0), Some(100)),
-            ("instruments.0.pluck.pickPositionPct", Some(5), Some(50)),
-            ("instruments.0.pluck.dispersionPct", Some(0), Some(100)),
-            ("instruments.0.pluck.bodyAmountPct", Some(0), Some(100)),
-            ("instruments.0.pluck.bodyFrequencyHz", Some(100), Some(2000)),
-            ("instruments.0.pluck.filter.cutoffHz", Some(0), Some(255)),
-            ("instruments.0.pluck.filter.resonance", Some(0), Some(100)),
-            ("instruments.0.pluck.amp.gainPct", Some(0), Some(100)),
+            "instruments.0.pluck.decayMs",
+            "instruments.0.pluck.brightnessPct",
+            "instruments.0.pluck.pickPositionPct",
+            "instruments.0.pluck.pickDepthPct",
+            "instruments.0.pluck.dispersionPct",
+            "instruments.0.pluck.bodyAmountPct",
+            "instruments.0.pluck.bodyFrequencyHz",
+            "instruments.0.pluck.filter.type",
+            "instruments.0.pluck.filter.cutoffHz",
+            "instruments.0.pluck.filter.resonance",
+            "instruments.0.pluck.filter.envAmountPct",
+            "instruments.0.pluck.filter.keyTrackingPct",
+            "instruments.0.pluck.amp.gainPct",
+            "instruments.0.pluck.amp.velocitySensitivityPct",
+            "instruments.0.pluck.ampEnv.attackMs",
+            "instruments.0.pluck.ampEnv.decayMs",
+            "instruments.0.pluck.ampEnv.sustainPct",
+            "instruments.0.pluck.ampEnv.releaseMs",
+            "instruments.0.pluck.filterEnv.attackMs",
+            "instruments.0.pluck.filterEnv.decayMs",
+            "instruments.0.pluck.filterEnv.sustainPct",
+            "instruments.0.pluck.filterEnv.releaseMs",
         ]
     );
-    for field in [
-        "pickDepthPct",
-        "filter.type",
-        "filter.envAmountPct",
-        "filter.keyTrackingPct",
-        "amp.velocitySensitivityPct",
-        "ampEnv.attackMs",
-        "filterEnv.releaseMs",
+    for expected in [
+        ("instruments.0.pluck.decayMs", Some(100), Some(5000)),
+        ("instruments.0.pluck.pickDepthPct", Some(0), Some(100)),
+        ("instruments.0.pluck.filter.type", None, None),
+        ("instruments.0.pluck.filter.cutoffHz", Some(0), Some(255)),
     ] {
-        let key = format!("aux:0:turn.instruments.0.pluck.{field}");
-        assert!(find_item_by_key(&picker, &key).is_none(), "{key}");
+        assert!(bindings.contains(&expected), "{expected:?}");
     }
     let instruments = [instrument(InstrumentType::Pluck)];
     let mut cfg = config();

@@ -1,6 +1,6 @@
 use super::super::{
-    apply_instrument_numeric_binding_value, set_json_path_string, synth_string_at, MixerRoute,
-    Value, FILTER_TYPES, OSC_WAVEFORMS,
+    apply_instrument_numeric_binding_value, set_json_path_string, synth_string_at, value_string_at,
+    MixerRoute, Value, FILTER_TYPES, OSC_WAVEFORMS,
 };
 use crate::native_runner::voice_param_rows::FM_RATIOS;
 use platform_core::NoteBehavior;
@@ -60,6 +60,20 @@ pub(super) fn apply_instrument_binding_value(
             } else {
                 return false;
             }
+        }
+        "fm.filter.type" | "pluck.filter.type" => {
+            let Some(value) = value.as_str().filter(|value| FILTER_TYPES.contains(value)) else {
+                return false;
+            };
+            let config = if field.starts_with("fm.") {
+                &mut instrument.fm_config
+            } else {
+                &mut instrument.pluck_config
+            };
+            if value_string_at(config, &["filter", "type"], "lowpass") == value {
+                return false;
+            }
+            set_json_path_string(config, &["filter", "type"], value);
         }
         "fm.ratio" => {
             let Some(value) = value.as_str().filter(|value| FM_RATIOS.contains(value)) else {

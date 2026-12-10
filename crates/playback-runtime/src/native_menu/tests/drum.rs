@@ -300,14 +300,16 @@ fn drum_slot_filter_volume_actions_and_binding_picker_keep_voice_scope() {
             ("instruments.0.drum.voices.0.attackMs", "V1 Attack"),
             ("instruments.0.drum.filter.cutoffHz", "Cutoff"),
             ("instruments.0.drum.filter.resonance", "Res"),
+            ("instruments.0.drum.filter.envAmountPct", "Env Amount"),
+            ("instruments.0.drum.filter.keyTrackingPct", "Key Tracking"),
             ("instruments.0.drum.amp.gainPct", "Gain"),
+            ("instruments.0.drum.amp.velocitySensitivityPct", "Vel Sens"),
         ]
     );
     for key in [
         "instruments.0.drum.voice",
         "instruments.0.drum.voices.0.sound",
         "instruments.0.drum.filter.type",
-        "instruments.0.drum.amp.velocitySensitivityPct",
     ] {
         assert!(
             find_item_by_key(&picker, &format!("aux:0:turn.{key}")).is_none(),

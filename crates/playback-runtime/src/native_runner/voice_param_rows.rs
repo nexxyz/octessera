@@ -1,6 +1,6 @@
 use super::modulation::target_table::FieldTag::{Live, Stepped};
 use super::voice_shaping_rows::{
-    bindable, env_rows, plain, row, row_in, shaping_row, ShapingRow, FILTER_ROWS, VEL_SENS_ROW,
+    bindable, env_rows, row, row_in, shaping_row, ShapingRow, FILTER_ROWS, VEL_SENS_ROW,
 };
 use super::{set_json_path_number, NativeInstrumentSlot, Value};
 use crate::native_menu::SAMPLE_GAIN_MAX_PCT;
@@ -64,7 +64,14 @@ pub(crate) const PLUCK_STRING_ROWS: [ShapingRow; 7] = [
         25,
         Stepped,
     )),
-    plain(&["pickDepthPct"], "Pick Depth", (0, 100), 1, 65),
+    bindable(row(
+        &["pickDepthPct"],
+        "Pick Depth",
+        (0, 100),
+        1,
+        65,
+        Stepped,
+    )),
     bindable(row(
         &["dispersionPct"],
         "Stiffness",

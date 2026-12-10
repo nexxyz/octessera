@@ -64,5 +64,5 @@ fn sampler_picker_keeps_rendered_targets_but_not_unrendered_filter_or_envelopes(
         assert!(find_item_by_key(&fm_picker, &key).is_some(), "{key}");
     }
     let key = "aux:0:turn.instruments.0.fm.filter.type";
-    assert!(find_item_by_key(&fm_picker, key).is_none(), "{key}");
+    assert!(find_item_by_key(&fm_picker, key).is_some(), "{key}");
 }
