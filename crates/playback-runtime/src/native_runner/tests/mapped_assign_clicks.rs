@@ -1,5 +1,5 @@
-//! Drum Preview, CC Learn and the trigger probability and Delay Stamp Assign, bound to an Aux
-//! click from its picker, run from the Play page as from their own menu rows.
+//! Drum Preview, CC Learn and the trigger probability, Delay Stamp and Arp Pattern Assign, bound
+//! to an Aux click from its picker, run from the Play page as from their own menu rows.
 
 use super::grid_assign::GridAssign;
 use super::in_place_menu_actions::press_key;
@@ -7,11 +7,12 @@ use super::tempo_modulation::{midi_runner, send_cc, set_menu_enum};
 use super::*;
 use crate::native_menu::PlatformAction;
 
-const ENTRIES: [&str; 4] = [
+const ENTRIES: [&str; 5] = [
     "drum_preview.0.2",
     "cc_learn.1",
     "prob_assign.0",
     "delay_assign.1",
+    "arp_assign.2",
 ];
 
 /// Picks `entry` in Aux 1's Click picker, then leaves the menu for the Play page.
@@ -50,6 +51,14 @@ fn click_pickers_offer_drum_preview_cc_learn_and_the_stamp_assigns() {
             .unwrap()
             .label,
         "L1 Prob. Assign"
+    );
+    assert_eq!(
+        runner
+            .menu
+            .item_for_key("aux1.click.arp_assign.2")
+            .unwrap()
+            .label,
+        "L3 Arp Assign"
     );
 }
 
@@ -106,4 +115,13 @@ fn bound_stamp_assigns_wait_for_a_tile_on_their_layer() {
         runner.layers[1].link.delay_stamp_tiles[5 * GRID_WIDTH + 2],
         1
     );
+
+    runner.grid_assign = None;
+    bind_aux1_click(&mut runner, "arp_assign.2");
+    let (_, toast) = click_aux1(&mut runner);
+    assert_eq!(toast, "L3: press tiles to assign");
+    assert_eq!(runner.grid_assign, Some(GridAssign::ArpPattern(2)));
+    grid_tap(&mut runner, 4, 0);
+    let step = runner.layers[2].link.arp.pattern.steps[4].unwrap();
+    assert_eq!((step.degree, step.variant), (1, StepVariant::Note));
 }

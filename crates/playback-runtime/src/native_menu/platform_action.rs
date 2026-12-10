@@ -195,6 +195,7 @@ impl PlatformAction {
             Self::MidiCcLearn(slot) => format!("CC{} Learn", slot + 1),
             Self::TriggerProbabilityAssign(layer) => format!("L{} Prob. Assign", layer + 1),
             Self::DelayStampAssign(layer) => format!("L{} Delay Assign", layer + 1),
+            Self::ArpPatternAssign(layer) => format!("L{} Arp Assign", layer + 1),
             _ => return None,
         })
     }

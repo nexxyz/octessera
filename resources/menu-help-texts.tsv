@@ -322,6 +322,7 @@ link_aux_click_drum_preview_slot_group	Menu > Link > Mappings > Aux Mappings > A
 link_aux_click_cc_learn_group	Menu > Link > Mappings > Aux Mappings > Aux * > *Click: * > CC Learn		group	CC Learn	Binds the Aux click to Learn on one MIDI CC In slot.	The click waits for the next CC, as the slot's Learn row does.
 link_aux_click_prob_assign_group	Menu > Link > Mappings > Aux Mappings > Aux * > *Click: * > Trigger Prob.		group	Trigger Prob.	Binds the Aux click to one layer's trigger probability Assign.	The next tiles you press take that layer's probability, wherever the menu is.
 link_aux_click_delay_assign_group	Menu > Link > Mappings > Aux Mappings > Aux * > *Click: * > Delay Stamps		group	Delay Stamps	Binds the Aux click to one layer's Delay Stamp Assign.	The next tiles you press step through that layer's stamps.
+link_aux_click_arp_assign_group	Menu > Link > Mappings > Aux Mappings > Aux * > *Click: * > Arp Pattern		group	Arp Pattern	Binds the Aux click to one layer's Arp Pattern Assign.	The grid then shows that layer's custom pattern, wherever the menu is.
 link_mappings_aux_click_none	*	action:aux_click_set_target	action	Clear Aux Click	Clears the selected aux encoder click binding.	Any existing aux turn binding for that encoder is preserved.
 link_mappings_x_invert_1	*	key:layers.*.paramMods.x.0.invert	bool	Slot 1 Invert	Flips Slot 1: the left edge gives high values, the right edge low ones.	
 link_mappings_x_invert_2	*	key:layers.*.paramMods.x.1.invert	bool	Slot 2 Invert	Flips Slot 2: the left edge gives high values, the right edge low ones.	
@@ -960,3 +961,4 @@ faders_tile_action_drum_preview_slot	Tile Map > *Action: * > Drum Preview > I*		
 faders_tile_action_cc_learn	Tile Map > *Action: * > CC Learn		group	CC Learn	Lets a tile press Learn on one MIDI CC In slot.	Pick the slot.
 faders_tile_action_prob_assign	Tile Map > *Action: * > Trigger Prob.		group	Trigger Prob.	Lets a tile press start one layer's trigger probability Assign.	Pick the layer.
 faders_tile_action_delay_assign	Tile Map > *Action: * > Delay Stamps		group	Delay Stamps	Lets a tile press start one layer's Delay Stamp Assign.	Pick the layer.
+faders_tile_action_arp_assign	Tile Map > *Action: * > Arp Pattern		group	Arp Pattern	Lets a tile press start one layer's Arp Pattern Assign.	Pick the layer.

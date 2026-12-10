@@ -5,8 +5,8 @@ use super::{
 use crate::native_runner::drum_config::DRUM_SOUNDS;
 
 /// The menu actions a click picker offers after the active layer's behavior actions: Sample
-/// Assign, Assign FX and Reset Behavior, Drum Preview, CC Learn, the trigger probability and
-/// Delay Stamp Assign, and Recording. Each runs from a click as from its menu row.
+/// Assign, Assign FX and Reset Behavior, Drum Preview, CC Learn, the trigger probability, Delay
+/// Stamp and Arp Pattern Assign, and Recording. Each runs from a click as from its menu row.
 pub(super) fn menu_action_groups(
     slot: ClickPickerSlot,
     config: &NativeMenuConfig,
@@ -89,9 +89,19 @@ pub(super) fn menu_action_groups(
         group(
             "Delay Stamps",
             layers
+                .clone()
                 .map(|layer| {
                     let assign = PlatformAction::DelayStampAssign(layer);
                     effect("", format!("delay_assign.{layer}"), assign)
+                })
+                .collect(),
+        ),
+        group(
+            "Arp Pattern",
+            layers
+                .map(|layer| {
+                    let assign = PlatformAction::ArpPatternAssign(layer);
+                    effect("", format!("arp_assign.{layer}"), assign)
                 })
                 .collect(),
         ),
