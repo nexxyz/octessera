@@ -202,43 +202,43 @@ setup_unlocked() (
   teardown_unlocked || exit 1
   DEVICE_NAME="Octessera (Raspberry $(board_suffix))"
   trap rollback_setup EXIT
-  mkdir -p "$G/strings/0x409" "$G/configs/c.1/strings/0x409"
-  echo 0x1d6b > "$G/idVendor"
-  echo 0x0104 > "$G/idProduct"
-  echo 0x0200 > "$G/bcdUSB"
-  echo 0x0100 > "$G/bcdDevice"
-  echo "Octessera" > "$G/strings/0x409/manufacturer"
-  printf '%s\n' "$DEVICE_NAME" > "$G/strings/0x409/product"
-  serial_number > "$G/strings/0x409/serialnumber"
-  echo 250 > "$G/configs/c.1/MaxPower"
-  printf '%s\n' "$DEVICE_NAME" > "$G/configs/c.1/strings/0x409/configuration"
+  mkdir -p "$G/strings/0x409" "$G/configs/c.1/strings/0x409" || exit 1
+  echo 0x1d6b > "$G/idVendor" || exit 1
+  echo 0x0104 > "$G/idProduct" || exit 1
+  echo 0x0200 > "$G/bcdUSB" || exit 1
+  echo 0x0100 > "$G/bcdDevice" || exit 1
+  echo "Octessera" > "$G/strings/0x409/manufacturer" || exit 1
+  printf '%s\n' "$DEVICE_NAME" > "$G/strings/0x409/product" || exit 1
+  serial_number > "$G/strings/0x409/serialnumber" || exit 1
+  echo 250 > "$G/configs/c.1/MaxPower" || exit 1
+  printf '%s\n' "$DEVICE_NAME" > "$G/configs/c.1/strings/0x409/configuration" || exit 1
   if [ "$AUDIO" = 1 ]; then
     modprobe usb_f_uac2 >/dev/null 2>&1 || true
-    mkdir -p "$G/functions/uac2.usb0"
-    [ -f "$G/functions/uac2.usb0/function_name" ] && printf '%s\n' "$DEVICE_NAME" > "$G/functions/uac2.usb0/function_name"
-    [ -f "$G/functions/uac2.usb0/p_terminal_type" ] && echo "$LINE_CONNECTOR_TERMINAL_TYPE" > "$G/functions/uac2.usb0/p_terminal_type"
-    [ -f "$G/functions/uac2.usb0/c_terminal_type" ] && echo "$LINE_CONNECTOR_TERMINAL_TYPE" > "$G/functions/uac2.usb0/c_terminal_type"
-    [ -f "$G/functions/uac2.usb0/p_it_name" ] && printf '%s\n' "$DEVICE_NAME" > "$G/functions/uac2.usb0/p_it_name"
-    [ -f "$G/functions/uac2.usb0/p_ot_name" ] && printf '%s Line In\n' "$DEVICE_NAME" > "$G/functions/uac2.usb0/p_ot_name"
-    [ -f "$G/functions/uac2.usb0/p_it_ch_name" ] && echo "Line In" > "$G/functions/uac2.usb0/p_it_ch_name"
-    [ -f "$G/functions/uac2.usb0/p_fu_vol_name" ] && echo "Line In Volume" > "$G/functions/uac2.usb0/p_fu_vol_name"
-    [ -f "$G/functions/uac2.usb0/c_it_name" ] && printf '%s\n' "$DEVICE_NAME" > "$G/functions/uac2.usb0/c_it_name"
-    [ -f "$G/functions/uac2.usb0/c_ot_name" ] && printf '%s Line Out\n' "$DEVICE_NAME" > "$G/functions/uac2.usb0/c_ot_name"
-    [ -f "$G/functions/uac2.usb0/c_it_ch_name" ] && echo "Line Out" > "$G/functions/uac2.usb0/c_it_ch_name"
-    [ -f "$G/functions/uac2.usb0/c_fu_vol_name" ] && echo "Line Out Volume" > "$G/functions/uac2.usb0/c_fu_vol_name"
-    echo 3 > "$G/functions/uac2.usb0/p_chmask"
-    echo 2 > "$G/functions/uac2.usb0/p_ssize"
-    echo 44100 > "$G/functions/uac2.usb0/p_srate"
-    [ -f "$G/functions/uac2.usb0/c_chmask" ] && echo 0 > "$G/functions/uac2.usb0/c_chmask"
-    ln -s "$G/functions/uac2.usb0" "$G/configs/c.1/uac2.usb0"
+    mkdir -p "$G/functions/uac2.usb0" || exit 1
+    if [ -f "$G/functions/uac2.usb0/function_name" ]; then printf '%s\n' "$DEVICE_NAME" > "$G/functions/uac2.usb0/function_name" || exit 1; fi
+    if [ -f "$G/functions/uac2.usb0/p_terminal_type" ]; then echo "$LINE_CONNECTOR_TERMINAL_TYPE" > "$G/functions/uac2.usb0/p_terminal_type" || exit 1; fi
+    if [ -f "$G/functions/uac2.usb0/c_terminal_type" ]; then echo "$LINE_CONNECTOR_TERMINAL_TYPE" > "$G/functions/uac2.usb0/c_terminal_type" || exit 1; fi
+    if [ -f "$G/functions/uac2.usb0/p_it_name" ]; then printf '%s\n' "$DEVICE_NAME" > "$G/functions/uac2.usb0/p_it_name" || exit 1; fi
+    if [ -f "$G/functions/uac2.usb0/p_ot_name" ]; then printf '%s Line In\n' "$DEVICE_NAME" > "$G/functions/uac2.usb0/p_ot_name" || exit 1; fi
+    if [ -f "$G/functions/uac2.usb0/p_it_ch_name" ]; then echo "Line In" > "$G/functions/uac2.usb0/p_it_ch_name" || exit 1; fi
+    if [ -f "$G/functions/uac2.usb0/p_fu_vol_name" ]; then echo "Line In Volume" > "$G/functions/uac2.usb0/p_fu_vol_name" || exit 1; fi
+    if [ -f "$G/functions/uac2.usb0/c_it_name" ]; then printf '%s\n' "$DEVICE_NAME" > "$G/functions/uac2.usb0/c_it_name" || exit 1; fi
+    if [ -f "$G/functions/uac2.usb0/c_ot_name" ]; then printf '%s Line Out\n' "$DEVICE_NAME" > "$G/functions/uac2.usb0/c_ot_name" || exit 1; fi
+    if [ -f "$G/functions/uac2.usb0/c_it_ch_name" ]; then echo "Line Out" > "$G/functions/uac2.usb0/c_it_ch_name" || exit 1; fi
+    if [ -f "$G/functions/uac2.usb0/c_fu_vol_name" ]; then echo "Line Out Volume" > "$G/functions/uac2.usb0/c_fu_vol_name" || exit 1; fi
+    echo 3 > "$G/functions/uac2.usb0/p_chmask" || exit 1
+    echo 2 > "$G/functions/uac2.usb0/p_ssize" || exit 1
+    echo 44100 > "$G/functions/uac2.usb0/p_srate" || exit 1
+    if [ -f "$G/functions/uac2.usb0/c_chmask" ]; then echo 0 > "$G/functions/uac2.usb0/c_chmask" || exit 1; fi
+    ln -s "$G/functions/uac2.usb0" "$G/configs/c.1/uac2.usb0" || exit 1
   fi
   if [ "$MIDI" = 1 ]; then
     modprobe usb_f_midi >/dev/null 2>&1 || true
-    mkdir -p "$G/functions/midi.usb0"
+    mkdir -p "$G/functions/midi.usb0" || exit 1
     write_if_present "$G/functions/midi.usb0/id" "Octessera MIDI" || true
     write_if_present "$G/functions/midi.usb0/function_name" "$DEVICE_NAME" || true
     write_midi_interface_string || exit 1
-    ln -s "$G/functions/midi.usb0" "$G/configs/c.1/midi.usb0"
+    ln -s "$G/functions/midi.usb0" "$G/configs/c.1/midi.usb0" || exit 1
   fi
   links_ready_unlocked || exit 1
   bind_udc_unlocked "$UDC" || exit 1
@@ -346,22 +346,22 @@ storage_create_unlocked() (
   [ -d "$UDC_ROOT" ] || exit 1
   UDC=$(first_udc) || exit 1
   [ -n "$UDC" ] || exit 1
-  mkdir -p "$G/strings/0x409" "$G/configs/c.1/strings/0x409" "$G/functions/mass_storage.usb0"
-  echo 0x1d6b > "$G/idVendor"
-  echo 0x0104 > "$G/idProduct"
-  echo 0x0200 > "$G/bcdUSB"
-  echo 0x0100 > "$G/bcdDevice"
-  echo "Octessera" > "$G/strings/0x409/manufacturer"
-  echo "Octessera SD2 Transfer" > "$G/strings/0x409/product"
-  serial_number > "$G/strings/0x409/serialnumber"
-  echo 250 > "$G/configs/c.1/MaxPower"
-  echo "Octessera SD2 Transfer" > "$G/configs/c.1/strings/0x409/configuration"
-  echo 1 > "$G/functions/mass_storage.usb0/stall"
-  echo 0 > "$G/functions/mass_storage.usb0/lun.0/ro"
-  echo 1 > "$G/functions/mass_storage.usb0/lun.0/removable"
-  [ -f "$G/functions/mass_storage.usb0/lun.0/nofua" ] && echo 0 > "$G/functions/mass_storage.usb0/lun.0/nofua"
-  echo "$dev" > "$G/functions/mass_storage.usb0/lun.0/file"
-  ln -s "$G/functions/mass_storage.usb0" "$G/configs/c.1/mass_storage.usb0"
+  mkdir -p "$G/strings/0x409" "$G/configs/c.1/strings/0x409" "$G/functions/mass_storage.usb0" || exit 1
+  echo 0x1d6b > "$G/idVendor" || exit 1
+  echo 0x0104 > "$G/idProduct" || exit 1
+  echo 0x0200 > "$G/bcdUSB" || exit 1
+  echo 0x0100 > "$G/bcdDevice" || exit 1
+  echo "Octessera" > "$G/strings/0x409/manufacturer" || exit 1
+  echo "Octessera SD2 Transfer" > "$G/strings/0x409/product" || exit 1
+  serial_number > "$G/strings/0x409/serialnumber" || exit 1
+  echo 250 > "$G/configs/c.1/MaxPower" || exit 1
+  echo "Octessera SD2 Transfer" > "$G/configs/c.1/strings/0x409/configuration" || exit 1
+  echo 1 > "$G/functions/mass_storage.usb0/stall" || exit 1
+  echo 0 > "$G/functions/mass_storage.usb0/lun.0/ro" || exit 1
+  echo 1 > "$G/functions/mass_storage.usb0/lun.0/removable" || exit 1
+  if [ -f "$G/functions/mass_storage.usb0/lun.0/nofua" ]; then echo 0 > "$G/functions/mass_storage.usb0/lun.0/nofua" || exit 1; fi
+  echo "$dev" > "$G/functions/mass_storage.usb0/lun.0/file" || exit 1
+  ln -s "$G/functions/mass_storage.usb0" "$G/configs/c.1/mass_storage.usb0" || exit 1
   [ -L "$G/configs/c.1/mass_storage.usb0" ] || exit 1
   bind_udc_unlocked "$UDC" || exit 1
 )
