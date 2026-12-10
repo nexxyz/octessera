@@ -43,7 +43,7 @@ for argument do
       : > "$argument/lun.0/forced_eject"
       : > "$argument/lun.0/nofua"
       : > "$argument/lun.0/removable"
-      : > "$argument/lun.0/ro"
+      if [ "${LUN_WRITE_FAIL:-0}" = 1 ]; then "$REAL_MKDIR" "$argument/lun.0/ro"; else : > "$argument/lun.0/ro"; fi
       : > "$argument/stall"
       ;;
     */octessera-orange-pi)
@@ -201,7 +201,8 @@ reset_fixture() {
   FAIL_TEARDOWN=0
   MOUNT_ELSEWHERE=0
   RMDIR_FAIL=0
-  export BLKID_MODE BIND_FAIL FAIL_SETUP FAIL_TEARDOWN MOUNT_ELSEWHERE RMDIR_FAIL
+  LUN_WRITE_FAIL=0
+  export BLKID_MODE BIND_FAIL FAIL_SETUP FAIL_TEARDOWN MOUNT_ELSEWHERE RMDIR_FAIL LUN_WRITE_FAIL
 }
 
 expect_failure() {
@@ -288,6 +289,13 @@ reset_fixture
 touch "$fixture/mounted"
 BIND_FAIL=1
 export BIND_FAIL
+expect_failure storage-start
+assert_restored
+
+reset_fixture
+touch "$fixture/mounted"
+LUN_WRITE_FAIL=1
+export LUN_WRITE_FAIL
 expect_failure storage-start
 assert_restored
 

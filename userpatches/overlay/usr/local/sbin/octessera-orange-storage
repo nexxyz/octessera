@@ -171,21 +171,21 @@ create_storage_gadget() {
   done
   mkdir "$GADGET" || return 1
   mkdir -p "$GADGET/configs/c.1/strings/0x409" "$GADGET/strings/0x409" "$STORAGE_FUNCTION" || return 1
-  printf '%s\n' 0x1d6b > "$GADGET/idVendor"
-  printf '%s\n' 0x0104 > "$GADGET/idProduct"
-  printf '%s\n' 0x0200 > "$GADGET/bcdUSB"
-  printf '%s\n' 0x0100 > "$GADGET/bcdDevice"
-  printf '%s\n' Octessera > "$GADGET/strings/0x409/manufacturer"
-  printf '%s\n' 'Octessera SD2 Transfer' > "$GADGET/strings/0x409/product"
-  printf '%s\n' octessera-orange-pi > "$GADGET/strings/0x409/serialnumber"
-  printf '%s\n' 250 > "$GADGET/configs/c.1/MaxPower"
-  printf '%s\n' 'Octessera SD2 Transfer' > "$GADGET/configs/c.1/strings/0x409/configuration"
+  printf '%s\n' 0x1d6b > "$GADGET/idVendor" || return 1
+  printf '%s\n' 0x0104 > "$GADGET/idProduct" || return 1
+  printf '%s\n' 0x0200 > "$GADGET/bcdUSB" || return 1
+  printf '%s\n' 0x0100 > "$GADGET/bcdDevice" || return 1
+  printf '%s\n' Octessera > "$GADGET/strings/0x409/manufacturer" || return 1
+  printf '%s\n' 'Octessera SD2 Transfer' > "$GADGET/strings/0x409/product" || return 1
+  printf '%s\n' octessera-orange-pi > "$GADGET/strings/0x409/serialnumber" || return 1
+  printf '%s\n' 250 > "$GADGET/configs/c.1/MaxPower" || return 1
+  printf '%s\n' 'Octessera SD2 Transfer' > "$GADGET/configs/c.1/strings/0x409/configuration" || return 1
   # The sunxi musb UDC mishandles bulk halts; one froze a Windows host's storage stack.
-  printf '%s\n' 0 > "$STORAGE_FUNCTION/stall"
-  printf '%s\n' 0 > "$STORAGE_LUN/ro"
-  printf '%s\n' 1 > "$STORAGE_LUN/removable"
-  [ ! -e "$STORAGE_LUN/nofua" ] || printf '%s\n' 0 > "$STORAGE_LUN/nofua"
-  [ ! -e "$STORAGE_LUN/file" ] || printf '%s\n' "$DEV" > "$STORAGE_LUN/file"
+  printf '%s\n' 0 > "$STORAGE_FUNCTION/stall" || return 1
+  printf '%s\n' 0 > "$STORAGE_LUN/ro" || return 1
+  printf '%s\n' 1 > "$STORAGE_LUN/removable" || return 1
+  [ ! -e "$STORAGE_LUN/nofua" ] || printf '%s\n' 0 > "$STORAGE_LUN/nofua" || return 1
+  [ ! -e "$STORAGE_LUN/file" ] || printf '%s\n' "$DEV" > "$STORAGE_LUN/file" || return 1
   [ -L "$GADGET/configs/c.1/mass_storage.usb0" ] || ln -s "$STORAGE_FUNCTION" "$GADGET/configs/c.1/mass_storage.usb0"
   [ -L "$GADGET/configs/c.1/mass_storage.usb0" ] || return 1
   if mountpoint -q "$SD_MOUNT"; then
