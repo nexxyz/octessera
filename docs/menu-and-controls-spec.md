@@ -687,7 +687,8 @@ change; only the distance per detent does.
 - Footer: unchanged, with the view's Aux hints.
 - Main press cycles the session visual `scope`, `spectrum`, `waterfall`, `aux`, `none` and
   toasts it (`Spectrum`, `Aux`, `No Visual`); Main turn adjusts the shown signal visual, picks the
-  bank in `aux` (below), and does nothing in `none`. Back closes the view. Modifier chords keep their meaning: Shift+Fn+Main opens the view's help, Fn+Main the
+  bank in `aux` (below), and does nothing in `none`. Shift+Main turn or press does nothing, so
+  the menu stays on the row it left. Back closes the view. Modifier chords keep their meaning: Shift+Fn+Main opens the view's help, Fn+Main the
   Aux mappings modal, Fn+Main turn right single steps. Popups, help, confirm dialogs and toasts
   show over the view and close back onto it.
 - The session visual is never saved. It starts as the stored `Home Visual`, and the home band
@@ -1337,7 +1338,7 @@ is one of the keys under test.
   Assign, Play FX and Faders Tile Map `Assign`): no auto caps, no auto hints, and Aux input skips the auto
   layout. Manual bindings keep working, and the layout returns when Back leaves the mode.
 - Only one assignment mode is active at a time: entering one leaves any other, and one Back press
-  leaves it. While a mode is active, holding Shift or Fn shows no modifier hint toast.
+  leaves it; with help shown over the mode, the first Back closes the help and the mode stays. While a mode is active, holding Shift or Fn shows no modifier hint toast.
 
 ### Footer hints
 

@@ -144,15 +144,17 @@ impl NativeRunner {
             self.display.help_popup = None;
             return self.messages_with_snapshot();
         }
+        if self.display.help_popup.is_some() {
+            self.dismiss_help_popup();
+            return self.messages_with_snapshot();
+        }
         if self.cancel_midi_cc_learn() {
             return self.messages_with_snapshot();
         }
         if self.grid_assign.take().is_some() {
             return self.messages_with_snapshot();
         }
-        if self.display.help_popup.is_some() {
-            self.dismiss_help_popup();
-        } else if self.display.ui.shift_held {
+        if self.display.ui.shift_held {
             let editing_key = self
                 .menu
                 .state

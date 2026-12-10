@@ -291,20 +291,32 @@ fn bound_clicks_run_in_the_view_except_signal_and_page_actions_leave_it() {
 fn a_view_left_by_input_stays_closed_when_the_menu_returns_to_root_without_input() {
     let (mut runner, _) = view_runner();
     back(&mut runner);
+    let slot = runner
+        .instruments
+        .iter()
+        .position(|instrument| instrument.kind.wire_name() == "sampler")
+        .expect("the default patch has a sampler");
+    runner.aux_bindings[0] = Some(NativeAuxBinding {
+        turn_key: None,
+        press_action: Some(NativeMenuAction::PlatformEffect(
+            PlatformAction::SampleOpen {
+                instrument_slot: slot,
+                sample_slot: runner.instruments[slot].selected_sample_slot,
+                dir: String::new(),
+            },
+        )),
+    });
     device_input(
         &mut runner,
-        json!({ "type": "button_shift", "pressed": true }),
+        json!({ "type": "encoder_press", "id": "aux1" }),
     );
-    press_main(&mut runner);
     assert!(!runner.menu.state.stack.is_empty());
 
-    runner.menu.back();
-    assert!(runner.menu.state.stack.is_empty());
+    while !runner.menu.state.stack.is_empty() {
+        runner.menu.back();
+    }
     assert!(!runner.shows_performance_view());
-    device_input(
-        &mut runner,
-        json!({ "type": "button_shift", "pressed": false }),
-    );
+    turn(&mut runner, "main", 1);
     assert!(!runner.shows_performance_view());
     back(&mut runner);
     assert!(runner.shows_performance_view());
@@ -336,6 +348,38 @@ fn help_and_assignment_modes_sit_over_the_view_and_close_back_onto_it() {
     assert!(runner.shows_performance_view());
     back(&mut runner);
     assert!(!runner.shows_performance_view());
+}
+
+#[test]
+fn shift_main_in_the_view_leaves_the_hidden_menu_on_its_row() {
+    let (mut runner, _) = view_runner();
+    turn(&mut runner, "main", 2);
+    let (row, stack) = (runner.menu.state.cursor, runner.menu.state.stack.clone());
+    back(&mut runner);
+    held(&mut runner, &["button_shift"], |runner| {
+        turn(runner, "main", 1);
+        press_main(runner);
+    });
+    assert!(runner.shows_performance_view());
+    assert_eq!(runner.menu.state.cursor, row);
+    assert_eq!(runner.menu.state.stack, stack);
+    back(&mut runner);
+    assert_eq!(runner.menu.state.cursor, row);
+}
+
+#[test]
+fn back_closes_help_shown_over_an_assignment_before_the_assignment() {
+    let (mut runner, _) = view_runner();
+    runner
+        .execute_platform_action(PlatformAction::TriggerProbabilityAssign(0))
+        .unwrap();
+    held(&mut runner, &["button_shift", "button_fn"], press_main);
+    assert!(runner.display.help_popup.is_some());
+    back(&mut runner);
+    assert!(runner.display.help_popup.is_none());
+    assert!(runner.grid_assign.is_some());
+    back(&mut runner);
+    assert!(runner.grid_assign.is_none());
 }
 
 #[test]

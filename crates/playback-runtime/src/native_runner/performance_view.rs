@@ -63,8 +63,9 @@ impl NativeRunner {
     }
 
     /// While the view shows, plain Main presses cycle the visual, plain Main turns adjust it and
-    /// plain Back closes the view; an assignment mode takes Back first. Modifier chords, popups
-    /// over the view and every other input keep their usual meaning.
+    /// plain Back closes the view; an assignment mode takes Back first. Shift + Main does
+    /// nothing, so the hidden menu stays on its row. Modifier chords, popups over the view and
+    /// every other input keep their usual meaning.
     pub(super) fn handle_performance_view_input(
         &mut self,
         input: &DeviceInput,
@@ -77,15 +78,24 @@ impl NativeRunner {
             return None;
         }
         let ui = &self.display.ui;
+        let main = |id: &Option<String>| id.as_deref().unwrap_or("main") == "main";
         if self.display.help_popup.is_some()
             || self.display.aux_mapping_peek_visible
             || ui.fn_held
-            || ui.shift_held
             || ui.combined_modifier_held
         {
             return None;
         }
-        let main = |id: &Option<String>| id.as_deref().unwrap_or("main") == "main";
+        if ui.shift_held {
+            return match input {
+                DeviceInput::EncoderPress { id } | DeviceInput::EncoderTurn { id, .. }
+                    if main(id) =>
+                {
+                    Some(self.messages_with_snapshot())
+                }
+                _ => None,
+            };
+        }
         match input {
             DeviceInput::EncoderPress { id } if main(id) => {
                 let next = ViewVisual::after(self.display.session_visual);
