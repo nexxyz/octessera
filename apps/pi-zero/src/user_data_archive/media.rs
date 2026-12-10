@@ -96,6 +96,9 @@ pub(super) fn directory_media(
             .file_name()
             .and_then(|name| name.to_str())
             .ok_or_else(|| format!("{label} file name is not valid UTF-8"))?;
+        if name.contains(".partial.") {
+            continue;
+        }
         if !playback_runtime::is_safe_user_data_name(name) {
             return Err(format!("{label} file name is not safe for transfer"));
         }

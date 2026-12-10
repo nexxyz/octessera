@@ -233,6 +233,25 @@ fn foldered_custom_samples_keep_their_relative_paths_through_an_archive() {
 }
 
 #[test]
+fn export_leaves_out_a_take_still_being_recorded() {
+    let root = root("partial-take");
+    let recordings = root.join("recordings");
+    fs::create_dir_all(&recordings).unwrap();
+    fs::write(recordings.join("take.wav"), b"done").unwrap();
+    fs::write(recordings.join("take-1.partial.wav"), b"growing").unwrap();
+    fs::write(recordings.join("take-2.partial.avi"), b"growing").unwrap();
+
+    let media = directory_media(&recordings, UserDataMediaKind::Audio, "audio recording").unwrap();
+
+    let ids: Vec<_> = media
+        .iter()
+        .map(|media| media.reference.id.as_str())
+        .collect();
+    assert_eq!(ids, ["take.wav"]);
+    let _ = fs::remove_dir_all(root);
+}
+
+#[test]
 fn audio_media_stages_separately_from_samples() {
     let root = root("future-media");
     let empty_sha256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
