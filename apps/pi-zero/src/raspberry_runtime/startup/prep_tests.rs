@@ -55,6 +55,42 @@ fn pi_startup_accepts_the_native_runner_initial_audio_result_shape() {
 }
 
 #[test]
+fn slow_initial_audio_prep_continues_startup_and_leaves_its_result_to_the_runtime_loop() {
+    let root = crate::test_temp_dir::unique_temp_path("octessera-pi-slow-initial-prep");
+    let (audio, _control_rx, _event_rx, prep_result_tx) =
+        test_service_with_recording_dir(root.join("recordings"));
+    let mut adapter = PiHostAdapter::new(
+        Some(audio),
+        root.join("store"),
+        root.join("samples"),
+        Arc::new(|_| {}),
+        false,
+        playback_runtime::AudioOutputSet::jack(),
+    );
+    let mut playback = PlaybackRuntime::new(RuntimeConfig::default());
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+
+    crate::runtime_output::wait_for_initial_audio_prep_within(
+        &mut playback,
+        &mut runner,
+        &mut adapter,
+        Duration::ZERO,
+    )
+    .unwrap();
+
+    let late = HostMessage::RuntimeResult {
+        result: RuntimeStoreResult::OperationSucceeded {
+            operation: playback_runtime::RuntimeOperation::AudioCommand,
+            request_id: None,
+            revision: Some(0),
+        },
+    };
+    prep_result_tx.send(late.clone()).unwrap();
+    assert_eq!(adapter.drain_platform_results(4), vec![late]);
+    let _ = std::fs::remove_dir_all(root);
+}
+
+#[test]
 fn pi_v1_persisted_startup_sleep_remains_due_after_scheduler_creation() {
     let root = crate::test_temp_dir::unique_temp_path("octessera-pi-startup-sleep");
     let store = root.join("store");

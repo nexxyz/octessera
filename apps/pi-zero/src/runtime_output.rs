@@ -85,7 +85,16 @@ pub(crate) fn wait_for_initial_audio_prep<H: PiRuntimeHost>(
     runner: &mut NativeRunner,
     host: &mut H,
 ) -> Result<(), String> {
-    let deadline = Instant::now() + INITIAL_AUDIO_PREP_TIMEOUT;
+    wait_for_initial_audio_prep_within(playback, runner, host, INITIAL_AUDIO_PREP_TIMEOUT)
+}
+
+pub(crate) fn wait_for_initial_audio_prep_within<H: PiRuntimeHost>(
+    playback: &mut PlaybackRuntime,
+    runner: &mut NativeRunner,
+    host: &mut H,
+    timeout: Duration,
+) -> Result<(), String> {
+    let deadline = Instant::now() + timeout;
     loop {
         let prep_message = host
             .prep_audio_service()
@@ -103,7 +112,11 @@ pub(crate) fn wait_for_initial_audio_prep<H: PiRuntimeHost>(
             }
         }
         if Instant::now() >= deadline {
-            return Err(H::PREP_BOARD.timeout_message().into());
+            eprintln!(
+                "{} after {timeout:?}; continuing, the runtime loop applies it when ready",
+                H::PREP_BOARD.still_running_message()
+            );
+            return Ok(());
         }
         std::thread::sleep(INITIAL_AUDIO_PREP_POLL);
     }

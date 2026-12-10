@@ -18,12 +18,12 @@ impl InitialAudioPrepBoard {
         }
     }
 
-    pub(crate) fn timeout_message(self) -> &'static str {
+    pub(crate) fn still_running_message(self) -> &'static str {
         match self {
             #[cfg(any(board_not_orange, test))]
-            Self::Pi => "initial Pi audio preparation timed out",
+            Self::Pi => "initial Pi audio preparation is still running",
             #[cfg(any(board_orange, test))]
-            Self::Orange => "initial Orange audio preparation timed out",
+            Self::Orange => "initial Orange audio preparation is still running",
         }
     }
 }
