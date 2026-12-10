@@ -36,10 +36,10 @@ impl From<PlacementError> for String {
     }
 }
 
-/// What restore may touch. It never copies, moves or deletes across a mount (the SD card inside
-/// the samples folder). It leaves the bundled library folders in place when it may not write them
-/// (the Orange's root-owned library); any other folder it may not write fails the restore. Tests
-/// swap in a fake that marks chosen folders.
+/// What restore may touch. It never copies, moves or deletes the SD card mount point inside the
+/// samples folder, with or without a card, nor anything across a mount. It leaves the bundled
+/// library folders in place when it may not write them (the Orange's root-owned library); any
+/// other folder it may not write fails the restore. Tests swap in a fake that marks chosen folders.
 pub(crate) trait Filesystems {
     fn device(&self, path: &Path) -> io::Result<u64>;
 
@@ -62,6 +62,9 @@ pub(crate) trait Filesystems {
         path: &Path,
         holds_library: bool,
     ) -> Result<bool, PlacementError> {
+        if holds_library && path == root.join(crate::sample_browser::SD_CARD_SAMPLE_DIR) {
+            return Ok(true);
+        }
         if self.is_other_filesystem(root, path)? {
             return Ok(true);
         }

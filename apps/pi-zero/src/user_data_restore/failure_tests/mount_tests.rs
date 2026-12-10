@@ -75,6 +75,61 @@ fn restore_keeps_a_mounted_sd_card_in_place_and_untouched() {
 }
 
 #[test]
+fn restore_keeps_an_empty_root_owned_sd_card_mount_point_without_a_card() {
+    for media_included in [false, true] {
+        let session = format!("no-card-{media_included}");
+        let fixture = Fixture::new(&session);
+        let mount_point = fixture.samples.join("sd-card");
+        fs::create_dir_all(&mount_point).unwrap();
+
+        restore_on(
+            &fixture,
+            &ReadOnlyDir(mount_point.clone()),
+            &session,
+            media_included,
+        )
+        .unwrap();
+
+        assert!(mount_point.is_dir());
+        assert!(!fixture
+            .staging
+            .join(format!(".octessera-samples-old-{session}"))
+            .exists());
+    }
+}
+
+#[test]
+fn a_media_restore_never_writes_a_staged_sample_into_the_sd_card_mount_point() {
+    let fixture = Fixture::new("staged-sd-card-sample");
+    let mount_point = fixture.samples.join("sd-card");
+    fs::create_dir_all(&mount_point).unwrap();
+    let staged_file = fixture.root.join("staged-card.wav");
+    fs::write(&staged_file, b"staged").unwrap();
+    let mut staged = fixture.staged(true);
+    staged.media.push(user_data_archive::StagedMedia {
+        reference: playback_runtime::UserDataMediaReference {
+            id: "sd-card/card.wav".into(),
+            kind: playback_runtime::UserDataMediaKind::Sample,
+            display_name: "card.wav".into(),
+            size: 6,
+            sha256: String::new(),
+        },
+        path: staged_file,
+    });
+
+    super::super::restore(
+        &ReadOnlyDir(mount_point.clone()),
+        &std::sync::Mutex::new(()),
+        fixture.dirs(),
+        "staged-sd-card-sample",
+        staged,
+    )
+    .unwrap();
+
+    assert_eq!(fs::read_dir(&mount_point).unwrap().count(), 0);
+}
+
+#[test]
 fn restore_leaves_a_read_only_library_folder_in_place() {
     for media_included in [false, true] {
         let session = format!("read-only-library-{media_included}");

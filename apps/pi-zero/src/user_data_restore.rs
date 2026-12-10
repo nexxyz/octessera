@@ -328,7 +328,10 @@ fn copy_staged_media(
     kind: playback_runtime::UserDataMediaKind,
 ) -> Result<(), String> {
     for media in &staged.media {
-        if media.reference.kind == kind {
+        if media.reference.kind == kind
+            && !(kind == playback_runtime::UserDataMediaKind::Sample
+                && crate::sample_browser::sd_card_path_requested(&media.reference.id))
+        {
             copy_file(&media.path, &target.join(&media.reference.id))?;
         }
     }
