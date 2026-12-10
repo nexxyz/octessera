@@ -169,7 +169,7 @@ pub(super) fn is_link_instrument_target(item: &NativeMenuItem) -> bool {
 }
 
 /// A layer's Live Inst or an event's Inst row: it offers the instrument slots by name.
-pub(super) fn is_link_instrument_key(key: &str) -> bool {
+pub(crate) fn is_link_instrument_key(key: &str) -> bool {
     key.starts_with("layers.")
         && (key.contains(".link.mapping.") && key.ends_with(".slot")
             || key.ends_with(".link.liveInst"))

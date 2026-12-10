@@ -168,7 +168,7 @@ impl NativeRunner {
                 .selected_row
                 .and_then(|row| menu.line_keys.get(row))
                 .and_then(|key| key.as_deref())
-                .is_some_and(is_link_instrument_target_key)
+                .is_some_and(crate::native_menu::is_link_instrument_key)
         {
             return false;
         }
@@ -176,10 +176,6 @@ impl NativeRunner {
             .is_some_and(|line| line.chars().count() > DISPLAY_LINE_WIDTH)
             || selected_menu_label_overflows(self, &menu)
     }
-}
-
-fn is_link_instrument_target_key(key: &str) -> bool {
-    key.starts_with("layers.") && key.contains(".link.mapping.") && key.ends_with(".slot")
 }
 
 fn earliest_deadline(

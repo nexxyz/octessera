@@ -64,7 +64,7 @@ mod types_config;
 mod voice;
 
 pub(crate) use bindings::XY_GLIDE_MAX_MS;
-pub(crate) use format::item_gauge;
+pub(crate) use format::{is_link_instrument_key, item_gauge};
 #[cfg(test)]
 pub(crate) use numeric_edit::numeric_edit_value;
 pub(crate) use numeric_edit::{curve_fraction, curve_value, curved_edit_value};

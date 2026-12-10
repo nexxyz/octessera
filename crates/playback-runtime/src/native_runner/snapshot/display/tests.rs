@@ -135,6 +135,30 @@ fn link_instrument_edit_detail_scrolls_on_timed_snapshots_only() {
 }
 
 #[test]
+fn live_inst_edit_detail_scrolls_like_the_link_instrument_rows() {
+    let start = Instant::now();
+    let mut runner = runner_at(start);
+    let key = "layers.0.link.liveInst";
+    assert!(runner.menu.focus_item_key(key));
+    assert!(set_enum_option(
+        &mut runner.menu.root,
+        key,
+        "I1: This Long Instrument Name Scrolls Across the OLED Display"
+    ));
+    runner.menu.state.editing = true;
+    assert_eq!(
+        runner.next_continuous_display_snapshot_deadline(start, SNAPSHOT_TICK),
+        Some(start + SNAPSHOT_TICK)
+    );
+    let menu = runner.menu.snapshot();
+    let detail_row = menu.selected_row.expect("selected row");
+    let first = runner.display_snapshot(menu);
+    runner.display.menu_scroll_offset = 8;
+    let scrolled = runner.display_snapshot(runner.menu.snapshot());
+    assert_ne!(first.lines[detail_row], scrolled.lines[detail_row]);
+}
+
+#[test]
 fn header_rule_uses_the_current_menu_area_colour() {
     use crate::oled_frame::{render_oled_frame, OledPresentationMetrics};
     use platform_core::palette;

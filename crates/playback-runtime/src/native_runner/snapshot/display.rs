@@ -46,7 +46,7 @@ impl NativeRunner {
             .selected_row
             .and_then(|row| menu.line_keys.get(row))
             .and_then(|key| key.as_deref())
-            .is_some_and(is_link_instrument_target_key);
+            .is_some_and(crate::native_menu::is_link_instrument_key);
         let mut display = if let Some(transfer) = self.restore_confirmation() {
             user_data_transfer_display(transfer)
         } else if let Some(restore) = &self.display.user_data_restore {
@@ -141,10 +141,6 @@ impl NativeRunner {
         display.rows.truncate(display.lines.len());
         display
     }
-}
-
-fn is_link_instrument_target_key(key: &str) -> bool {
-    key.starts_with("layers.") && key.contains(".link.mapping.") && key.ends_with(".slot")
 }
 
 fn scroll_display_line_once(line: &str, full_line: Option<&str>, ticks: usize) -> String {
