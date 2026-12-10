@@ -259,7 +259,11 @@ Aux mappings modal:
   MIDI Clock after the start is the downbeat: it plays the origin step without advancing, and the
   next clock reports PPQN 1. MIDI Clock Out sends one Clock together with Start so receivers start
   on the same downbeat; Continue from Pause sends no extra Clock. An accepted MIDI Start while
-  playing or paused rewinds, so it also sends Start and that Clock, not Continue. Play from stop ends what still
+  playing or paused rewinds, so it also sends Start and that Clock, not Continue. An incoming
+  Start, Continue or Stop less than 250 ms after Octessera sent the same message, counting from
+  when it goes on the wire or is due to, is taken as its echo and ignored, as for echoed
+  note-ons, so a device that echoes realtime messages cannot loop an endless restart; a real
+  Start within that window is ignored too. Play from stop ends what still
   sounds, a note a single step left included, before the origin step's notes, but a live key
   still under a finger or down on a keyboard keeps sounding until its finger-up or key-up, unless
   a drain its layer's modulation left waiting for the next step or press lets it go, as Play

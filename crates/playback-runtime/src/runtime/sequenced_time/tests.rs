@@ -280,14 +280,19 @@ impl CoreRunner for RestartRunner {
     }
 }
 
+/// The external Start comes in past the window in which it would be taken for the echo of the
+/// Start Octessera sent at the origin.
+const PAST_START_ECHO: Duration = Duration::from_millis(300);
+
 #[test]
 fn an_accepted_midi_start_while_playing_restarts_the_pulse_phase_and_the_followers() {
-    let (mut runtime, mut host, _) = started(true);
+    let (mut runtime, mut host, origin) = started(true);
     let mut runner = RestartRunner::default();
     runtime
         .advance_duration(Duration::from_millis(51), &mut runner, &mut host)
         .unwrap();
     host.midi_messages.clear();
+    host.clock = Some(origin + PAST_START_ECHO);
     runtime
         .handle_midi_realtime_bytes(&[0xFA], &mut runner, &mut host)
         .unwrap();
@@ -305,7 +310,7 @@ fn an_accepted_midi_start_while_playing_restarts_the_pulse_phase_and_the_followe
 
 #[test]
 fn an_accepted_midi_start_while_paused_tells_the_followers_start_not_continue() {
-    let (mut runtime, mut host, _) = started(true);
+    let (mut runtime, mut host, origin) = started(true);
     let mut runner = RestartRunner::default();
     runtime
         .advance_duration(Duration::from_millis(51), &mut runner, &mut host)
@@ -318,6 +323,7 @@ fn an_accepted_midi_start_while_paused_tells_the_followers_start_not_continue() 
         )
         .unwrap();
     host.midi_messages.clear();
+    host.clock = Some(origin + PAST_START_ECHO);
     runtime
         .handle_midi_realtime_bytes(&[0xFA], &mut runner, &mut host)
         .unwrap();

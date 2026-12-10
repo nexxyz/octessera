@@ -315,10 +315,12 @@ fn an_accepted_midi_start_while_playing_follows_every_played_clock() {
             &mut host,
         )
         .unwrap();
-    for (received_at, play) in [(Some(Instant::now()), 1), (None, 0)] {
+    for (stamped, play) in [(true, 1), (false, 0)] {
         runtime.advance(100, &mut runner, &mut host).unwrap();
         let played = runner.pulse as usize;
         assert!(played > 0);
+        std::thread::sleep(PAST_ECHO);
+        let received_at = stamped.then(Instant::now);
         runtime
             .handle_midi_realtime_bytes_with_output(&[0xFA], received_at, &mut runner, &mut host)
             .unwrap();
@@ -331,5 +333,52 @@ fn an_accepted_midi_start_while_playing_follows_every_played_clock() {
         let mut clocks = vec![vec![0xFA]; play];
         clocks.extend(vec![vec![0xF8]; play + played]);
         assert_eq!(wire[..tail], clocks, "{wire:?}");
+    }
+}
+
+/// An external Start comes this long after Octessera's own Start went on the wire (its stamp
+/// waits out the output delay), past the window in which it would be taken for its echo.
+const PAST_ECHO: Duration = Duration::from_millis(DELAY.as_millis() as u64 + 300);
+
+/// A device that echoes MIDI back sends Octessera's own Start back in; taken as a real Start it
+/// would rewind and send Start again, and every echo would restart the song once more.
+#[test]
+fn an_echoed_midi_start_neither_rewinds_nor_sends_start_again() {
+    let (mut host, rx) = sender_host();
+    let mut runtime = PlaybackRuntime::new(RuntimeConfig {
+        midi_out_enabled: true,
+        ..RuntimeConfig::default()
+    });
+    runtime.set_sequenced_output_delay(DELAY);
+    let mut runner = PulseRunner::default();
+    runtime
+        .ingest_runner_messages(
+            vec![pulse_status(RuntimeTransportState::Playing, 0)],
+            &mut host,
+        )
+        .unwrap();
+    runtime.advance(100, &mut runner, &mut host).unwrap();
+    let played = runner.pulse;
+    assert!(played > 0);
+
+    let echo = wire_until_start(&rx);
+    runtime
+        .handle_midi_realtime_bytes_with_output(&echo, Some(Instant::now()), &mut runner, &mut host)
+        .unwrap();
+    host.sender
+        .send(Some(Instant::now() + DELAY * 2), &MARKER)
+        .unwrap();
+
+    assert_eq!(runner.pulse, played, "the echo did not rewind");
+    assert!(wire_until_marker(&rx).is_empty(), "no second Start");
+}
+
+/// Waits for Octessera's Start on the wire, as a device that echoes it receives it.
+fn wire_until_start(rx: &Receiver<Vec<u8>>) -> Vec<u8> {
+    loop {
+        let bytes = rx.recv_timeout(Duration::from_secs(5)).unwrap();
+        if bytes == [0xFA] {
+            return bytes;
+        }
     }
 }

@@ -1,12 +1,13 @@
-//! Note-ons this runtime sent to MIDI out, so a device that echoes its input cannot loop them
-//! back in through MIDI In as keyboard notes.
+//! Note-ons and transport messages this runtime sent to MIDI out, so a device that echoes its
+//! input cannot loop them back in through MIDI In as keyboard notes or a Start that restarts.
 
 use super::MidiNote;
 use std::time::{Duration, Instant};
 
 /// For this long after this runtime plays a note-on of its own (a layer's note, a Keys press or a
-/// Send MIDI copy) on MIDI out, an incoming note-on on that channel and key is taken as its echo,
-/// whatever its velocity, and dropped. Device echoes and DAW thru arrive well within it.
+/// Send MIDI copy) or a Start, Continue or Stop on MIDI out, an incoming note-on on that channel
+/// and key, or the same transport message, is taken as its echo and dropped. Device echoes and
+/// DAW thru arrive well within it.
 const PLAYED_WINDOW: Duration = Duration::from_millis(250);
 
 /// A passed-on keyboard note whose key is already up still takes its echo until this long after
@@ -29,6 +30,8 @@ pub(super) struct SentMidiNotes {
     /// echo window after it went out.
     relayed: [Option<Relayed>; RELAYED_NOTE_SLOTS],
     next: usize,
+    /// The wire instant of the latest Start, Continue and Stop this runtime sent.
+    transport: [Option<Instant>; 3],
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -44,6 +47,7 @@ impl Default for SentMidiNotes {
             played: vec![None; KEYS].into_boxed_slice(),
             relayed: [None; RELAYED_NOTE_SLOTS],
             next: 0,
+            transport: [None; 3],
         }
     }
 }
@@ -52,11 +56,32 @@ fn key(note: MidiNote) -> usize {
     usize::from(note.channel & 0x0F) * 128 + usize::from(note.note & 0x7F)
 }
 
+/// The slot of a Start, Continue or Stop byte.
+fn transport_slot(byte: u8) -> Option<usize> {
+    match byte {
+        0xFA => Some(0),
+        0xFB => Some(1),
+        0xFC => Some(2),
+        _ => None,
+    }
+}
+
+fn within_played_window(sent: Option<Instant>, now: Instant) -> bool {
+    sent.is_some_and(|at| at.checked_add(PLAYED_WINDOW).is_none_or(|end| now <= end))
+}
+
 impl SentMidiNotes {
     /// Keeps `bytes` if it is a note-on, sent at `at`; `relayed` when it passes on a MIDI In
     /// note. Note-offs are never echoes: one that gets through releases only a key still held and
     /// cannot loop, while dropping one would hang a note the player really let go of.
     pub(super) fn remember(&mut self, bytes: &[u8], at: Instant, relayed: bool) {
+        if let [byte] = bytes {
+            if let Some(slot) = transport_slot(*byte) {
+                let sent = &mut self.transport[slot];
+                *sent = Some(sent.map_or(at, |previous| previous.max(at)));
+            }
+            return;
+        }
         let Some(note) = MidiNote::parse(bytes).filter(|note| note.velocity > 0) else {
             return;
         };
@@ -89,9 +114,7 @@ impl SentMidiNotes {
             }
             return false;
         }
-        if self.played[key(note)]
-            .is_some_and(|at| at.checked_add(PLAYED_WINDOW).is_none_or(|end| now <= end))
-        {
+        if within_played_window(self.played[key(note)], now) {
             return true;
         }
         let echoes = |relayed: &Relayed| {
@@ -108,5 +131,12 @@ impl SentMidiNotes {
         };
         *slot = None;
         true
+    }
+
+    /// True when the Start, Continue or Stop `byte` arrives within the played window of the
+    /// same message this runtime sent (one scheduled for later counts too), so an echoed Start
+    /// cannot rewind and send Start again in an endless loop.
+    pub(super) fn is_transport_echo(&self, byte: u8, now: Instant) -> bool {
+        transport_slot(byte).is_some_and(|slot| within_played_window(self.transport[slot], now))
     }
 }
