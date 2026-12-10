@@ -151,8 +151,11 @@ impl TimingLoad {
     }
 
     /// Real inputs wake the loop on arrival; the probe models that by capping
-    /// the loop's sleep at its own arrival time.
+    /// the loop's sleep at its own arrival time. Without probes nothing caps it.
     pub(crate) fn until_next_probe(&self, now: Instant) -> Duration {
+        if !self.probes {
+            return Duration::MAX;
+        }
         let next = self.release_at.map_or(self.next_probe_at, |release| {
             release.min(self.next_probe_at)
         });
@@ -269,7 +272,36 @@ fn parse_spec(spec: &str) -> Result<[u32; 4], String> {
 
 #[cfg(test)]
 mod tests {
-    use super::parse_spec;
+    use super::*;
+
+    fn load(probes: bool, now: Instant) -> TimingLoad {
+        TimingLoad {
+            start: 0,
+            step: 4,
+            max: 48,
+            step_duration: Duration::from_secs(30),
+            started_at: now,
+            step_index: None,
+            next_note_at: now,
+            note_counter: 0,
+            next_probe_at: now + PROBE_INTERVAL,
+            probe_counter: 0,
+            probes,
+            release_at: None,
+            stats: StepStats::default(),
+            record: false,
+        }
+    }
+
+    #[test]
+    fn without_probes_the_loop_sleep_is_not_capped_once_the_first_probe_time_passes() {
+        let now = Instant::now();
+        let later = now + PROBE_INTERVAL * 3;
+
+        assert_eq!(load(false, now).until_next_probe(later), Duration::MAX);
+        assert_eq!(load(true, now).until_next_probe(now), PROBE_INTERVAL);
+        assert_eq!(load(true, now).until_next_probe(later), Duration::ZERO);
+    }
 
     #[test]
     fn load_spec_accepts_a_bounded_ramp_and_rejects_the_rest() {
