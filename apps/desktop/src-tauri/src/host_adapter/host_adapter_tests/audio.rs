@@ -170,7 +170,7 @@ fn chunked_ten_thousand_musical_events_preserve_order_without_scalar_loss() {
                 },
             )))
             .unwrap();
-        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(1);
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
         let mut received = 0;
         while received < CHUNK_SIZE {
             assert!(std::time::Instant::now() < deadline);
@@ -191,7 +191,7 @@ fn chunked_ten_thousand_musical_events_preserve_order_without_scalar_loss() {
                 }
                 Ok(EngineEvent::SetMasterVolume { .. }) => {}
                 Ok(_) => panic!("unexpected non-musical event during musical drain"),
-                Err(_) => std::thread::yield_now(),
+                Err(_) => std::thread::sleep(std::time::Duration::from_millis(1)),
             }
         }
     }

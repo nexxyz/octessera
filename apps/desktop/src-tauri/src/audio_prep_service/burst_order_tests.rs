@@ -80,7 +80,7 @@ fn delivered<R>(
             std::time::Instant::now() < hung_at,
             "audio prep worker never drained the burst"
         );
-        std::thread::yield_now();
+        std::thread::sleep(std::time::Duration::from_millis(1));
     }
     let label = |len| match sample_lengths.iter().position(|&known| known == len) {
         Some(0) => "A",

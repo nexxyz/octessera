@@ -21,7 +21,7 @@ fn settled_results(
             std::time::Instant::now() < deadline,
             "audio prep never settled"
         );
-        std::thread::yield_now();
+        std::thread::sleep(std::time::Duration::from_millis(1));
     }
     results
         .try_iter()

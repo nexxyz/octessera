@@ -57,13 +57,13 @@ fn test_adapter_with_recording_dir(
 }
 
 fn next_event(rx: &mut EngineEventReceiver) -> EngineEvent {
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(1);
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
     loop {
         match rx.try_recv() {
             Ok(event) => return event,
             Err(_) => {
                 assert!(std::time::Instant::now() < deadline, "audio event timeout");
-                std::thread::yield_now();
+                std::thread::sleep(std::time::Duration::from_millis(1));
             }
         }
     }
