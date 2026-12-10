@@ -84,3 +84,67 @@ fn the_sample_root_lists_folders_then_other_favorites_with_one_separator() {
         .collect::<Vec<_>>();
     assert_eq!(labels, ["..", "[Drums]", "[★ SD card]", "", "Built-in fav"]);
 }
+
+fn browse_rows(runner: &NativeRunner) -> (Vec<String>, usize) {
+    let labels = runner
+        .menu
+        .current_siblings()
+        .iter()
+        .map(|item| item.label.clone())
+        .collect();
+    (labels, runner.menu.snapshot().selected_row.unwrap())
+}
+
+fn list_result(dir: &str, entries: Vec<SampleEntry>) -> HostMessage {
+    HostMessage::RuntimeResult {
+        result: RuntimeStoreResult::SampleListResult {
+            instrument_slot: 0,
+            sample_slot: 0,
+            dir: dir.into(),
+            entries,
+        },
+    }
+}
+
+#[test]
+fn entering_a_sample_folder_shows_loading_on_the_first_row_until_its_entries_arrive() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    runner.instruments[0].kind = InstrumentType::Sampler;
+    runner.rebuild_menu();
+    assert!(runner.menu.focus_item_key("sample.choose:0:0"));
+    device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
+    let file = |name: &str| SampleEntry {
+        name: name.into(),
+        path: name.into(),
+        is_dir: false,
+    };
+    let mut root = vec![file("a.wav"), file("b.wav"), file("c.wav")];
+    root.push(SampleEntry {
+        name: "Drums".into(),
+        path: "Drums".into(),
+        is_dir: true,
+    });
+    runner.send(list_result("", root)).unwrap();
+    assert!(runner.menu.focus_item_key("sample.enter.0.0.Drums"));
+
+    device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
+    let (labels, selected) = browse_rows(&runner);
+    assert_eq!(labels[..2], ["..", "(loading...)"]);
+    assert_eq!(selected, 0);
+
+    runner
+        .send(list_result("Drums", vec![file("Drums/kick.wav")]))
+        .unwrap();
+    let (labels, selected) = browse_rows(&runner);
+    assert_eq!(labels[..2], ["..", "Drums/kick.wav"]);
+    assert_eq!(selected, 0);
+
+    runner.send(list_result("Drums", Vec::new())).unwrap();
+    assert_eq!(browse_rows(&runner).0[..2], ["..", "(empty)"]);
+}

@@ -86,11 +86,11 @@ fn sampler_factory_load_does_not_change_sample_browser_navigation() {
         instrument_slot: 0,
         sample_slot: 0,
         dir: "samples/Drum".into(),
-        entries: vec![SampleEntry {
+        entries: Some(vec![SampleEntry {
             name: "kick".into(),
             path: "samples/Drum/kick".into(),
             is_dir: true,
-        }],
+        }]),
     });
     let up = runner
         .execute_menu_action(NativeMenuAction::PlatformEffect(PlatformAction::SampleUp {
@@ -123,7 +123,7 @@ fn sampler_factory_load_does_not_change_sample_browser_navigation() {
             dir: "samples/Drum/kick".into()
         })
     );
-    assert!(runner.sample_browser.as_ref().unwrap().entries.is_empty());
+    assert_eq!(runner.sample_browser.as_ref().unwrap().entries, None);
 }
 
 #[test]

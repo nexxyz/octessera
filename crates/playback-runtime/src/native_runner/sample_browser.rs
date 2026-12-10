@@ -32,7 +32,7 @@ impl NativeRunner {
         effect
     }
 
-    /// Shows the browser at `dir`, empty until the host lists it.
+    /// Shows the browser at `dir`, loading on its first row until the host lists it.
     pub(super) fn browse_sample_dir(
         &mut self,
         instrument_slot: usize,
@@ -44,10 +44,12 @@ impl NativeRunner {
                 instrument_slot,
                 sample_slot,
                 dir: dir.clone(),
-                entries: vec![],
+                entries: None,
             }),
             instrument_slot,
         );
+        self.menu
+            .focus_first_row_in(&format!("sample.choose:{instrument_slot}:{sample_slot}"));
         RuntimePlatformEffect::SampleListRequest {
             instrument_slot,
             sample_slot,

@@ -392,8 +392,9 @@ Instrument rows offered as modulation, XY, and Aux targets:
 - The browser menu carries the slot context (`S1 Browse`). Body rows are browser entries: `..`,
   `[folder]` rows, file rows, then at the sample root the built-in/user favorites other than the
   root itself, or `(empty)`, then one blank separator row and a current-folder favorite action.
-- Before directory entries arrive it shows `(loading...)` instead of `(empty)`. Long highlighted
-  names are clipped to the row width and never overlap other display areas.
+- Opening a folder, or going up with `..`, puts the cursor on `..`. Before directory entries
+  arrive it shows `(loading...)` instead of `(empty)`. Long highlighted names are clipped to the
+  row width and never overlap other display areas.
 - Space previews the highlighted WAV through the selected instrument slot (folders and `..` do
   nothing). The last press always wins: it replaces any preview still being prepared, also
   when the preparation queue is busy. While that preview sounds, its row shows a play triangle in the marker column. The favorite action toggles the current folder in `runtimeConfig.sampleFavouriteDirs`.

@@ -24,7 +24,7 @@ impl NativeRunner {
                         instrument_slot,
                         sample_slot,
                         dir,
-                        entries,
+                        entries: Some(entries),
                     }),
                     instrument_slot,
                 );
@@ -44,7 +44,7 @@ impl NativeRunner {
                         instrument_slot,
                         sample_slot,
                         dir,
-                        entries,
+                        entries: Some(entries),
                     }),
                     instrument_slot,
                 );

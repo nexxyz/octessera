@@ -32,7 +32,7 @@ pub(super) fn sample_browser_group(
                     sample_slot,
                 }),
             ));
-            for entry in &browser.entries {
+            for entry in browser.entries.iter().flatten() {
                 let (key, action) = if entry.is_dir {
                     (
                         "sample.enter",
@@ -89,7 +89,11 @@ pub(super) fn sample_browser_group(
             }
             if children.len() == 1 {
                 children.push(action_item(
-                    "(empty)",
+                    if browser.entries.is_some() {
+                        "(empty)"
+                    } else {
+                        "(loading...)"
+                    },
                     format!("sample.open.{instrument_slot}.{sample_slot}"),
                     NativeMenuAction::PlatformEffect(PlatformAction::SampleOpen {
                         instrument_slot,

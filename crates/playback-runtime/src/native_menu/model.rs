@@ -141,6 +141,13 @@ impl NativeMenuModel {
             )
     }
 
+    /// Moves the cursor to the first row when the group with `key` is the open page.
+    pub fn focus_first_row_in(&mut self, key: &str) {
+        if self.open_page_key() == Some(key) {
+            self.state.cursor = 0;
+        }
+    }
+
     /// Moves the cursor to the active entry when the group with `key` is the open page.
     pub fn focus_active_entry_in(&mut self, key: &str) {
         if self.open_page_key() != Some(key) {

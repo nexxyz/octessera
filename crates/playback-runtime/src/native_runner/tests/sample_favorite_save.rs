@@ -58,11 +58,11 @@ fn sample_favorites_save_system_when_set_and_removed() {
         instrument_slot: 0,
         sample_slot: 0,
         dir: "Samples".into(),
-        entries: vec![SampleEntry {
+        entries: Some(vec![SampleEntry {
             name: "kick.wav".into(),
             path: "Samples/kick.wav".into(),
             is_dir: false,
-        }],
+        }]),
     });
     runner.rebuild_menu();
     runner.menu.open_labels(&[

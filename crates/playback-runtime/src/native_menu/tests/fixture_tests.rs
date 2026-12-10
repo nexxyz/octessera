@@ -104,7 +104,7 @@ pub(crate) fn representative_help_menus() -> Vec<NativeMenuModel> {
         instrument_slot: 0,
         sample_slot: 0,
         dir: String::new(),
-        entries: vec![
+        entries: Some(vec![
             SampleEntry {
                 name: "Drums".into(),
                 path: "Drums".into(),
@@ -115,7 +115,7 @@ pub(crate) fn representative_help_menus() -> Vec<NativeMenuModel> {
                 path: "kick.wav".into(),
                 is_dir: false,
             },
-        ],
+        ]),
     };
     dynamic.sample_browser = Some(&browser);
     let favourite_dirs = [String::new()];
@@ -292,11 +292,11 @@ pub(crate) fn sample_browser_label_includes_selected_slot_context_without_body_r
         instrument_slot: 0,
         sample_slot: 2,
         dir: String::new(),
-        entries: vec![SampleEntry {
+        entries: Some(vec![SampleEntry {
             name: "Long Folder Name".into(),
             path: "Long Folder Name".into(),
             is_dir: true,
-        }],
+        }]),
     };
     cfg.sample_browser = Some(&browser);
 
@@ -396,7 +396,7 @@ pub(crate) fn sample_browser_empty_and_long_name_rows_preserve_display_contract(
         instrument_slot: 0,
         sample_slot: 0,
         dir: String::new(),
-        entries: vec![],
+        entries: Some(vec![]),
     };
     cfg.sample_browser = Some(&browser);
 
@@ -415,7 +415,7 @@ pub(crate) fn sample_browser_empty_and_long_name_rows_preserve_display_contract(
         instrument_slot: 0,
         sample_slot: 0,
         dir: String::new(),
-        entries: vec![
+        entries: Some(vec![
             SampleEntry {
                 name: "Extremely Long Directory Name".into(),
                 path: "Extremely Long Directory Name".into(),
@@ -426,7 +426,7 @@ pub(crate) fn sample_browser_empty_and_long_name_rows_preserve_display_contract(
                 path: "extremely-long-sample-file.wav".into(),
                 is_dir: false,
             },
-        ],
+        ]),
     };
     cfg.sample_browser = Some(&browser);
 

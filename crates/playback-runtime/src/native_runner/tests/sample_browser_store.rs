@@ -7,7 +7,7 @@ pub(crate) fn open_browser(dir: &str) -> NativeSampleBrowser {
         instrument_slot: 0,
         sample_slot: 0,
         dir: dir.into(),
-        entries: vec![],
+        entries: Some(vec![]),
     }
 }
 
@@ -58,8 +58,9 @@ pub(crate) fn matching_sample_list_result_applies_to_open_browser() {
         .unwrap();
 
     let browser = runner.sample_browser.as_ref().unwrap();
-    assert_eq!(browser.entries.len(), 1);
-    assert_eq!(browser.entries[0].path, "Drums/kick.wav");
+    let entries = browser.entries.as_deref().unwrap();
+    assert_eq!(entries.len(), 1);
+    assert_eq!(entries[0].path, "Drums/kick.wav");
 }
 
 #[test]
@@ -151,7 +152,8 @@ pub(crate) fn missing_sample_directory_listing_exposes_original_path_for_replace
         .unwrap();
 
     let browser = runner.sample_browser.as_ref().unwrap();
-    assert!(browser.entries.iter().any(|entry| {
+    let entries = browser.entries.as_deref().unwrap();
+    assert!(entries.iter().any(|entry| {
         entry.name == "N/A-missing.wav" && entry.path == "userdata/User Kit/missing.wav"
     }));
     assert_eq!(
@@ -179,7 +181,13 @@ pub(crate) fn missing_sample_directory_error_still_shows_na_browser_row() {
         .unwrap();
 
     assert_eq!(
-        runner.sample_browser.as_ref().unwrap().entries,
+        runner
+            .sample_browser
+            .as_ref()
+            .unwrap()
+            .entries
+            .as_deref()
+            .unwrap(),
         vec![SampleEntry {
             name: "N/A-missing.wav".into(),
             path: path.into(),
@@ -321,7 +329,14 @@ pub(crate) fn a_rescan_that_finds_the_file_clears_its_na_mark() {
         NativeSampleAvailability::Available
     );
     assert_eq!(
-        runner.sample_browser.as_ref().unwrap().entries[0].name,
+        runner
+            .sample_browser
+            .as_ref()
+            .unwrap()
+            .entries
+            .as_ref()
+            .unwrap()[0]
+            .name,
         "kick.wav"
     );
     assert_eq!(

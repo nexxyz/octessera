@@ -87,7 +87,8 @@ pub(crate) struct NativeSampleBrowser {
     pub(crate) instrument_slot: usize,
     pub(crate) sample_slot: usize,
     pub(crate) dir: String,
-    pub(crate) entries: Vec<SampleEntry>,
+    /// `None` until the host has listed `dir`.
+    pub(crate) entries: Option<Vec<SampleEntry>>,
 }
 
 impl NativeInstrumentSlot {
