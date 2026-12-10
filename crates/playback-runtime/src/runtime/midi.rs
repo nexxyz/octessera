@@ -423,7 +423,5 @@ fn transport_status_resets_origin(
         || (status.transport == RuntimeTransportState::Playing
             && previous
                 .is_some_and(|previous| previous.transport == RuntimeTransportState::Stopped))
-        || (status.sync_source == SyncSource::External
-            && previous
-                .is_some_and(|previous| status.current_ppqn_pulse < previous.current_ppqn_pulse))
+        || previous.is_some_and(|previous| status.current_ppqn_pulse < previous.current_ppqn_pulse)
 }

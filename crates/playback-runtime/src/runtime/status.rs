@@ -41,12 +41,7 @@ impl PlaybackRuntime {
         message: &HostMessage,
         operation: Option<RuntimeOperation>,
     ) {
-        if matches!(
-            message,
-            HostMessage::MidiRealtimeStart
-                | HostMessage::MidiRealtimeStop
-                | HostMessage::TransportStop
-        ) {
+        if matches!(message, HostMessage::TransportStop) {
             self.reset_pulse_phase();
         }
         if let HostMessage::RuntimeResult { result } = message {

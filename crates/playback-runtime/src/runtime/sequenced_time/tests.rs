@@ -238,6 +238,64 @@ fn time_until_next_pulse_follows_the_phase_while_playing() {
     assert_eq!(runtime.time_until_next_pulse(), None);
 }
 
+/// A MIDI Start or Stop the runner ignores, with Start/Stop response off, leaves the internal
+/// clock's pulse grid where it was.
+#[test]
+fn an_ignored_midi_start_or_stop_keeps_the_pulse_phase() {
+    for byte in [0xFA, 0xFC] {
+        let (mut runtime, mut host, _) = started(false);
+        let mut runner = PulseRunner::default();
+        runtime
+            .advance_duration(Duration::from_millis(51), &mut runner, &mut host)
+            .unwrap();
+        runtime
+            .handle_midi_realtime_bytes(&[byte], &mut runner, &mut host)
+            .unwrap();
+        assert_eq!(
+            runtime.time_until_next_pulse(),
+            Some(Duration::from_micros(11_500)),
+            "{byte:#X}"
+        );
+    }
+}
+
+/// Takes a MIDI Start while playing as a restart from the top.
+#[derive(Default)]
+struct RestartRunner(PulseRunner);
+
+impl CoreRunner for RestartRunner {
+    fn send(&mut self, message: HostMessage) -> Result<Vec<RunnerMessage>, String> {
+        if message != HostMessage::MidiRealtimeStart {
+            return self.0.send(message);
+        }
+        self.0.pulse = 0;
+        Ok(vec![status(RuntimeTransportState::Playing, 0)])
+    }
+
+    fn send_system_store_result(
+        &mut self,
+        message: HostMessage,
+    ) -> Result<(Vec<RunnerMessage>, Option<RuntimeStoreResult>), String> {
+        self.0.send_system_store_result(message)
+    }
+}
+
+#[test]
+fn an_accepted_midi_start_while_playing_restarts_the_pulse_phase() {
+    let (mut runtime, mut host, _) = started(false);
+    let mut runner = RestartRunner::default();
+    runtime
+        .advance_duration(Duration::from_millis(51), &mut runner, &mut host)
+        .unwrap();
+    runtime
+        .handle_midi_realtime_bytes(&[0xFA], &mut runner, &mut host)
+        .unwrap();
+    assert_eq!(
+        runtime.time_until_next_pulse(),
+        Some(Duration::from_nanos(20_833_334))
+    );
+}
+
 #[test]
 fn external_clock_output_is_stamped_from_each_clock_arrival() {
     let mut runtime = PlaybackRuntime::new(RuntimeConfig {
