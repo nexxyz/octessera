@@ -90,6 +90,20 @@ impl QuadratureState {
         }
     }
 
+    /// Applies one queued edge of line A or B to the last known levels, so a backlog of edges
+    /// decodes exactly as it happened instead of collapsing into the levels read now. Only the
+    /// Orange worker has one ordered queue for both lines; the Raspberry has one queue per pin
+    /// and keeps rereading the levels.
+    #[cfg(any(all(feature = "orange-pi-zero-2w", target_os = "linux"), test))]
+    pub(crate) fn update_edge(&mut self, line_a: bool, high: bool) -> Option<i8> {
+        let bit = if line_a { 0b10 } else { 0b01 };
+        self.update(if high {
+            self.last | bit
+        } else {
+            self.last & !bit
+        })
+    }
+
     pub(crate) fn update(&mut self, next: u8) -> Option<i8> {
         let next = next & 0b11;
         let step = match (self.last << 2) | next {
@@ -257,6 +271,31 @@ mod tests {
             previous = next;
         }
         levels
+    }
+
+    fn edges(levels: &[u8], start: u8) -> Vec<(bool, bool)> {
+        let mut previous = start;
+        levels
+            .iter()
+            .map(|next| {
+                let changed = previous ^ next;
+                previous = *next;
+                (changed == 0b10, next & changed != 0)
+            })
+            .collect()
+    }
+
+    #[test]
+    fn a_backlog_of_queued_edges_decodes_every_detent() {
+        let mut state = QuadratureState::new_bits(0b00);
+        let backlog = edges(&[CW, CW, CCW].concat(), 0b00);
+
+        let turns: Vec<i8> = backlog
+            .into_iter()
+            .filter_map(|(line_a, high)| state.update_edge(line_a, high))
+            .collect();
+
+        assert_eq!(turns, vec![1, 1, -1]);
     }
 
     #[test]
