@@ -284,7 +284,12 @@ impl NativeRunner {
     }
 
     /// Time Mode swaps the delay's time row in place: Time in ms mode, Time Note in note mode.
-    fn show_delay_time_row(&mut self, bus_index: usize, slot_index: usize, params: &Value) {
+    pub(in crate::native_runner) fn show_delay_time_row(
+        &mut self,
+        bus_index: usize,
+        slot_index: usize,
+        params: &Value,
+    ) {
         let slot_prefix = format!("mixer.buses.{bus_index}.slot{}", slot_index + 1);
         let children = fx_bus_slot_children_for_key(
             &slot_prefix,
@@ -311,7 +316,12 @@ fn is_delay_timing_field(param_path: &str) -> bool {
     matches!(param_path, "timeMs" | "timeNote" | "timeMode")
 }
 
-fn apply_fx_param_value(params: &mut Value, param_path: &str, value: Value, bpm: u16) -> bool {
+pub(in crate::native_runner) fn apply_fx_param_value(
+    params: &mut Value,
+    param_path: &str,
+    value: Value,
+    bpm: u16,
+) -> bool {
     if param_path == "timeNote" || param_path == "timeMs" {
         if param_path == "timeNote" && !value.is_string() {
             return false;

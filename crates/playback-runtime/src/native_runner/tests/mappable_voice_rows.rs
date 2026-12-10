@@ -365,3 +365,63 @@ fn a_live_sample_loop_sends_off_unless_the_note_mode_is_hold() {
         );
     }
 }
+/// Bus 1's first slot a delay in note mode.
+fn note_delay(runner: &mut NativeRunner) {
+    let mut deltas = std::collections::BTreeMap::new();
+    for (key, value) in [
+        ("mixer.buses.0.slot1.type", json!("delay")),
+        ("mixer.buses.0.slot1.params.timeMode", json!("note")),
+    ] {
+        runner.apply_param_binding_value(key, value, &mut deltas);
+    }
+}
+
+#[test]
+fn delay_time_mode_and_time_note_follow_cc_and_aux_turns() {
+    for key in [
+        "mixer.buses.0.slot1.params.timeMode",
+        "mixer.buses.0.slot1.params.timeNote",
+    ] {
+        let row = MappableRow {
+            key,
+            row: key,
+            setup: note_delay,
+        };
+        assert_cc_moves_row_to_both_ends(&row);
+        assert_aux_turn_steps_row(&row);
+    }
+}
+
+#[test]
+fn a_mapped_delay_time_note_reaches_the_delay_as_its_live_time() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    note_delay(&mut runner);
+    runner.rebuild_menu();
+    let key = "mixer.buses.0.slot1.params.timeNote";
+    let Some(NativeMenuValue::Enum { options, .. }) =
+        runner.menu.item_for_key(key).map(|item| item.value)
+    else {
+        panic!("{key} is no choice row");
+    };
+    let mut binding = numeric_binding(key, 0.0, (options.len() - 1) as f64);
+    binding.kind = "enum".into();
+    binding.options = options.clone();
+    let commands = modulate_to_max(&mut runner, binding);
+    let params = &runner.fx_buses[0].slots[0].params;
+    assert_eq!(params["timeNote"], json!(options.last().unwrap()));
+    let time_ms = params["timeMs"].as_f64().unwrap() as f32;
+    assert!(
+        commands.iter().any(|command| matches!(
+            command,
+            RuntimeAudioCommand::SetFxBusParam { bus_index: 0, slot_index: 0, param, value, .. }
+                if *param == realtime_engine::synth::FxParamId::TimeMs && *value == time_ms
+        )),
+        "{commands:?}"
+    );
+    assert!(
+        !commands
+            .iter()
+            .any(|command| matches!(command, RuntimeAudioCommand::SetFxBusSlot { .. })),
+        "{commands:?}"
+    );
+}

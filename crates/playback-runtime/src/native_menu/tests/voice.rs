@@ -261,7 +261,7 @@ pub(crate) fn fx_slot_groups_show_selected_effect_params() {
 }
 
 #[test]
-pub(crate) fn binding_target_tree_excludes_delay_time_note_shortcut() {
+pub(crate) fn binding_target_tree_offers_delay_time_mode_and_the_shown_time_row() {
     let mut fx_buses = config().fx_buses.to_vec();
     fx_buses[0].slots[0].fx_type = "delay".into();
     fx_buses[0].slots[0].params =
@@ -275,7 +275,7 @@ pub(crate) fn binding_target_tree_excludes_delay_time_note_shortcut() {
     let keys = binding_action_keys(&picker);
 
     assert!(keys.iter().any(|key| key.ends_with(".params.timeMs")));
-    assert!(!keys.iter().any(|key| key.ends_with(".params.timeMode")));
+    assert!(keys.iter().any(|key| key.ends_with(".params.timeMode")));
     assert!(!keys.iter().any(|key| key.ends_with(".params.timeNote")));
 }
 

@@ -3,9 +3,49 @@ use crate::native_menu::{delay_time_field, delay_time_row_item, NativeMenuItem};
 use crate::protocol::RuntimeAudioCommand;
 use realtime_engine::synth::FxParamId;
 
+use super::menu_apply::fast_fx_bus::apply_fx_param_value;
 use super::NativeRunner;
 
 impl NativeRunner {
+    /// A mapped Time Mode or Time Note on bus delay `slot_index`, stored as its menu edit stores
+    /// it, with the Time row swapped on a mode change; true when it changed. The modulation sends
+    /// the delay its new Time as a live parameter.
+    pub(super) fn apply_delay_timing_binding(
+        &mut self,
+        bus_index: usize,
+        slot_index: usize,
+        param_path: &str,
+        value: serde_json::Value,
+    ) -> bool {
+        let valid = match (param_path, value.as_str()) {
+            ("timeMode", Some(mode)) => matches!(mode, "ms" | "note"),
+            ("timeNote", Some(note)) => crate::timing_units::NOTE_UNIT_OPTIONS.contains(&note),
+            _ => false,
+        };
+        let bpm = self.current_menu_bpm();
+        let Some((fx_type, params)) = self
+            .fx_buses
+            .get_mut(bus_index)
+            .and_then(|bus| bus.slot_mut(slot_index))
+        else {
+            return false;
+        };
+        if !valid || fx_type != "delay" {
+            return false;
+        }
+        let before = params.clone();
+        apply_fx_param_value(params, param_path, value, bpm);
+        if *params == before {
+            return false;
+        }
+        self.play_live.bus_delay_bpm = None;
+        if param_path == "timeMode" {
+            let params = params.clone();
+            self.show_delay_time_row(bus_index, slot_index, &params);
+        }
+        true
+    }
+
     /// The delay time row its Time Mode hides (Time in note mode, Time Note in ms mode),
     /// built from the stored params so a binding to it still reads the stored value.
     pub(super) fn hidden_delay_time_item(&self, key: &str) -> Option<NativeMenuItem> {

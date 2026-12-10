@@ -326,6 +326,11 @@ fn live_fx_param_commands(
     let mut commands = Vec::new();
     for key in keys {
         let field = key.strip_prefix(prefix)?;
+        let (field, key) = match field {
+            // A delay's Time Mode and Time Note land on its Time, which the binding has stored.
+            "timeMode" | "timeNote" => ("timeMs", &format!("{prefix}timeMs")),
+            _ => (field, key),
+        };
         let param = super::audio::realtime_safe_fx_param_id(field)?;
         let value = values
             .get(key)

@@ -126,8 +126,6 @@ pub(super) fn is_excluded_binding_key(key: &str) -> bool {
         || key.ends_with(".seeded")
         || key.ends_with(".clone")
         || key.ends_with(".reset")
-        || key.ends_with(".params.timeMode")
-        || key.ends_with(".params.timeNote")
         || key.contains(".mapping.")
         || key.ends_with(".liveInst")
         || key.ends_with(".triggerProbability.map")

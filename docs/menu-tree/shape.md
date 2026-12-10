@@ -448,9 +448,11 @@ Instrument rows offered as modulation, XY, and Aux targets:
   in ms mode, `Time Note` in note mode. Changing `Time Mode` swaps that row in place. In note mode
   `timeMs` is materialized from `Time Note` and the current BPM, under external sync the incoming
   clock's measured tempo, and later BPM edits, or a measured tempo moving to another whole BPM,
-  retime it; ms mode stays manual. Runtime/audio commands carry `timeMs` only; `timeMode` and `timeNote` persist
-  as patch metadata and are not modulation, Aux binding, or XY targets (auto-map Aux 3 still turns
-  `Time Note` in note mode). An Aux binding to `Time` keeps working in note mode: its toast
+  retime it; ms mode stays manual. Runtime/audio commands carry `timeMs` only. `Time Mode` and
+  `Time Note` are mapping targets (Aux turns, Faders, MIDI CC In, XY, layer X/Y; no LFO), offered
+  while their row shows: a mapped change stores them as the menu edit does, swaps the row on a mode
+  change, and reaches the delay as its new `Time`, a live parameter, without resetting the slot.
+  An Aux binding to `Time` keeps working in note mode: its toast
   shows the note-synced time, which the turn cannot change. `Spread` (`0..100`) widens only the final bus
   output; with Mix 0 and Spread 100 there is no widening.
 - Duck: `Source` lists `I1..I8`, then the other buses `B<n>` (never the duck's own bus). `Source Tap`
