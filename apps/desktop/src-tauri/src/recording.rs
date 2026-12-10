@@ -172,6 +172,15 @@ impl DesktopRecording {
         revision: u64,
         pixels: &[u8],
     ) -> Result<(), String> {
+        if self
+            .accepted_oled
+            .read()
+            .map_err(|_| "accepted OLED frame lock poisoned".to_string())?
+            .as_ref()
+            .is_some_and(|(accepted, _)| *accepted == revision)
+        {
+            return Ok(());
+        }
         *self
             .accepted_oled
             .write()
