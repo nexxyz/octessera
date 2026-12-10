@@ -128,16 +128,19 @@ fn run_worker(
         let mut handled = false;
         match quadrature_events.has_event() {
             Ok(true) => {
-                let event = match quadrature_events.read_event() {
-                    Ok(event) => event,
+                if let Err(error) = quadrature_events.read_event() {
+                    eprintln!("{id} Orange encoder edge read failed: {error}");
+                    break;
+                }
+                handled = true;
+                let next = match quadrature_bits(&quadrature, &descriptor) {
+                    Ok(next) => next,
                     Err(error) => {
-                        eprintln!("{id} Orange encoder edge read failed: {error}");
+                        eprintln!("{id} Orange {error}");
                         break;
                     }
                 };
-                handled = true;
-                let high = event.kind == EdgeKind::Rising;
-                if let Some(delta) = state.update_edge(event.offset == descriptor.a, high) {
+                if let Some(delta) = state.update(next) {
                     tx(HardwareEvent::EncoderTurn {
                         id,
                         delta: descriptor.canonical_turn_delta(delta),
