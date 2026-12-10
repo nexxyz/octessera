@@ -58,7 +58,7 @@ InaccessiblePaths=-/run/octessera-orange-storage-control -/var/lib/octessera/sho
 InaccessiblePaths=-/usr/bin/systemctl -/usr/sbin/reboot -/usr/sbin/poweroff"
 trace=/sys/kernel/tracing/instances/octessera-scenarios
 display="esc*8 up*10 down*10 enter up*20 down*7 enter down*20"
-link="esc*8 up*10 down enter down*20 up*3"
+link="esc*8 up*10 down enter down*20 up*5"
 system="esc*8 up*10 down*10 enter up*20"
 # Play > Recording, the last Play row, on its first row, Rec Audio.
 rec_rows="esc*8 up*10 down*3 enter down*20 enter up*20"

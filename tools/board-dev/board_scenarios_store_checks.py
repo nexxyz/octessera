@@ -32,7 +32,7 @@ PATCH_KEYS = ("activeBehavior", "activeLayerIndex", "auxBindings", "faders", "in
               "midiCcMappings", "mixer", "playFx", "playMode", "randomSeed", "shiftAuxBindings", "sound", "transport",
               "xy", "xyRelease")
 # System-owned keys inside a patch section, which the saved patch leaves to system.json.
-SYSTEM_OWNED = (".sound.optimizeFor",)
+SYSTEM_OWNED = (".sound.optimizeFor", ".sound.voiceStealingMode")
 MISSING = object()
 
 
