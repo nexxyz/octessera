@@ -38,17 +38,17 @@ impl BehaviorWorld for KuramotoState {
         Ok(state)
     }
 
+    /// Leaves the step's triggers in place but for a pressed tile's Activate, so a wrap that
+    /// landed past the flash window still deactivates at the next step; the step plays what the
+    /// input changed on the grid.
     fn on_input(
         mut state: KuramotoState,
         input: DeviceInput,
         _context: &mut BehaviorContext,
     ) -> KuramotoState {
-        let old = state.phases.clone();
         match input {
             DeviceInput::GridPress { x, y } if x < GRID_WIDTH && y < GRID_HEIGHT => {
                 state.phases[grid_index(x, y)] = 255;
-                state.trigger_types =
-                    trigger_types(&old, &state.phases, &state.trigger_types, false);
                 state.trigger_types[grid_index(x, y)] = TileTriggerType::Activate;
                 state
             }
@@ -56,8 +56,6 @@ impl BehaviorWorld for KuramotoState {
                 if action_type == "desyncPulse" =>
             {
                 desync(&mut state);
-                state.trigger_types =
-                    trigger_types(&old, &state.phases, &state.trigger_types, false);
                 state
             }
             _ => state,

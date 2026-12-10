@@ -440,21 +440,21 @@ ising temperaturePct: 7eca400f
 ising temperaturePct wrong kind: 3afd99fb
 ising triggerTypes: 3270692f
 ising triggerTypes wrong kind: 22cb24a8
-kuramoto base: 236c09f7
-kuramoto couplingPct: 9a47a64a
-kuramoto couplingPct wrong kind: 9effc0b5
-kuramoto frequencies: 24d04fba
-kuramoto frequencies wrong kind: 54ea0891
-kuramoto frequencySpread: 6a549c6b
-kuramoto frequencySpread wrong kind: 9effc0b5
-kuramoto jitterPct: 8ea37ee7
-kuramoto jitterPct wrong kind: 9effc0b5
-kuramoto mode: f579787d
-kuramoto mode wrong kind: aa7d09e3
-kuramoto phases: 59dec97d
-kuramoto phases wrong kind: 98562f42
-kuramoto triggerTypes: 7e2c7987
-kuramoto triggerTypes wrong kind: 1cc071b8
+kuramoto base: 61e1b3e2
+kuramoto couplingPct: 8abf3be6
+kuramoto couplingPct wrong kind: ef3843b1
+kuramoto frequencies: 1c7fd169
+kuramoto frequencies wrong kind: 4ed6d1a0
+kuramoto frequencySpread: c604860e
+kuramoto frequencySpread wrong kind: ef3843b1
+kuramoto jitterPct: 2e282341
+kuramoto jitterPct wrong kind: ef3843b1
+kuramoto mode: 38a524a9
+kuramoto mode wrong kind: 29140f16
+kuramoto phases: e0f298d4
+kuramoto phases wrong kind: 6218b8a2
+kuramoto triggerTypes: bb6524b2
+kuramoto triggerTypes wrong kind: 2e5c6fd4
 lightning base: c03a22e9
 lightning ages: 702a27b1
 lightning ages wrong kind: 60900712

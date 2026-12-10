@@ -189,8 +189,8 @@ ising
   tick 96 frame: ...dSSSS ASdSASdS .SSSSSSA ASS.SSSS SdSSSASA dSSSSSdS .dSSSS.d dSSSSS..
 
 kuramoto
-  ticks  1-16: 3a1915f3 81418522 5267ab94 9827ca12 2c2cc621 de7f5e64 0f38962e bd93a908 fd9b5fd0 17ca8d28 cc79a577 02508e55 b903603c 92819bff 0ef26be0 d446a9cd
-  ticks 17-32: b54530dc d0318706 e7d048a7 f419969e 015e2a54 67c29df5 919c4a58 4e1a83d3 5ca40b17 054fab6f b8ca38b3 ffe2dbf6 6d84cc92 c9b6d749 631eee5e 57405067
+  ticks  1-16: 3a1915f3 81418522 5267ab94 9827ca12 2c2cc621 de7f5e64 0f38962e 918af865 fd9b5fd0 17ca8d28 cc79a577 02508e55 b903603c 92819bff 0ef26be0 d446a9cd
+  ticks 17-32: b54530dc d0318706 e7d048a7 f419969e 015e2a54 67c29df5 919c4a58 83a3f96c 5ca40b17 054fab6f b8ca38b3 ffe2dbf6 6d84cc92 c9b6d749 631eee5e 57405067
   ticks 33-48: 0f41ef73 3ea6e4fa a6468ee5 27c73a32 67795490 0389364d 9ed7d600 c9665d7b aca0f27d 24d159ab e59f736f 3ca2d6e4 62dce958 5f9aa791 73318d67 a50df4a6
   ticks 49-64: 58fc0a31 3d4f45ba 1132da8c f0c34ded 52a40b62 50fa9384 8d6c47ac b6323b70 e8455110 bf5b0b88 1274827d d4b11be8 b953d74f c8d31f0e 5269117c fb3a098b
   ticks 65-80: 384a267f 8cb175d3 702a32b3 b61cc39f 1b96c02e 3e7fad1a 4553901b ba00fd74 4724dfff f10bdbdb 339d3abf 37df28fd 3390d573 2d411c53 64911c2b 32924c7d
@@ -861,16 +861,16 @@ ising actions
   ticks 1-96 by 16: ee074cc7 612b6f81 72ab2b37 f03c7a1b 30ad6a92 e71c1193
 
 kuramoto couplingPct=55
-  ticks 1-96 by 16: c7f40a42 82408ec6 f8de7178 0dbfe5c3 ce9f8247 e6c563b6
+  ticks 1-96 by 16: d94947b9 82408ec6 c9b243ea 0dbfe5c3 ce9f8247 e6c563b6
 
 kuramoto frequencySpread=21
-  ticks 1-96 by 16: 59c0fdaf 7f84aeec 829bcc3f 08dd1bad ad87751a 9cd853e9
+  ticks 1-96 by 16: 3b6360c4 859a38fe 4cd23e03 08dd1bad ad87751a 9cd853e9
 
 kuramoto jitterPct=60
-  ticks 1-96 by 16: c9ea1288 48572389 c994b978 d4b02f4c ce0e475e 5b52432c
+  ticks 1-96 by 16: d78b10db 89b56879 19d9eb93 d4b02f4c ce0e475e 5b52432c
 
 kuramoto actions
-  ticks 1-96 by 16: 086d57a0 70e2ae49 20c59299 a4fad2a3 0ee44f41 e2a54ceb
+  ticks 1-96 by 16: 43e52551 642f3f72 7ecbe7e2 a4fad2a3 0ee44f41 e2a54ceb
 
 lightning branchChancePct=62
   ticks 1-96 by 16: f30a92b3 046acbc0 a36d4e96 df0cdf48 1b99c8b1 aeb1500f

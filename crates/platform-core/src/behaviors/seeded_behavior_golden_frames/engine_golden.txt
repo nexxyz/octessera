@@ -751,16 +751,16 @@ ising actions
   ticks 1-96 by 16: 772dab4a d6bce824 7b67f95e ac5fcecc c74acdbf 7de02fa3
 
 kuramoto couplingPct=55
-  ticks 1-96 by 16: f412f656 3500f9b9 a6fb1c0d 694784e3 374e1a24 fe70f249
+  ticks 1-96 by 16: f412f656 3500f9b9 67d1dc94 694784e3 374e1a24 fe70f249
 
 kuramoto frequencySpread=21
-  ticks 1-96 by 16: ae6f578e 45b4e8b2 c70d9063 0357b11d ecb512d3 661a768b
+  ticks 1-96 by 16: ae6f578e 45b4e8b2 a3d2594f 0357b11d ecb512d3 661a768b
 
 kuramoto jitterPct=60
-  ticks 1-96 by 16: ded8b680 0e9d708c ac967a5a de325002 01db0625 0326f2a6
+  ticks 1-96 by 16: ded8b680 0e9d708c c6190715 de325002 01db0625 0326f2a6
 
 kuramoto actions
-  ticks 1-96 by 16: 4f525d44 35e296ca 5b9f8f91 e93e2b6d 3b1ae8b4 306cad47
+  ticks 1-96 by 16: 4f525d44 35e296ca ba4d9069 e93e2b6d 3b1ae8b4 306cad47
 
 lightning branchChancePct=62
   ticks 1-96 by 16: 6a7bf943 eaf88818 1eb1084d 172cee49 ae20bcff 1fabb12f

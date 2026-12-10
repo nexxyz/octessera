@@ -114,6 +114,28 @@ fn wrap_activates_and_stable_window_does_not_repeat_activate() {
 }
 
 #[test]
+fn a_press_or_desync_between_steps_keeps_a_dark_wraps_deactivate() {
+    for input in [
+        DeviceInput::GridPress { x: 0, y: 0 },
+        DeviceInput::BehaviorAction(BehaviorActionInput {
+            action_type: "desyncPulse".into(),
+        }),
+    ] {
+        let mut context = context();
+        let mut state = base();
+        let fast = grid_index(5, 5);
+        state.phases[fast] = 250;
+        state.frequencies[fast] = 30;
+        state = KuramotoState::on_tick(state, &mut context);
+        assert_eq!(state.trigger_types[fast], TileTriggerType::Activate);
+        state = KuramotoState::on_input(state, input, &mut context);
+        state.phases[fast] = 40;
+        state = KuramotoState::on_tick(state, &mut context);
+        assert_eq!(state.trigger_types[fast], TileTriggerType::Deactivate);
+    }
+}
+
+#[test]
 fn a_flash_deactivates_once_its_tile_is_dark() {
     let mut context = context();
     let mut state = base();
