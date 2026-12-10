@@ -158,7 +158,13 @@ impl NativeRunner {
             .split_once(".paramMods.")
             .and_then(|(_, lane)| lane.split_once('.'))
             .map(|(axis, _)| axis.to_uppercase());
-        let label = match self.aux_fx_slot_name(&turn.key).or(axis) {
+        let sample_slot = turn
+            .key
+            .split_once(".sample.slots.")
+            .and_then(|(_, rest)| rest.split_once('.'))
+            .and_then(|(slot, _)| slot.parse::<usize>().ok())
+            .map(|slot| format!("S{}", slot + 1));
+        let label = match self.aux_fx_slot_name(&turn.key).or(axis).or(sample_slot) {
             Some(slot) if !turn.label.is_empty() => format!("{slot} {}", turn.label),
             _ => turn.label.clone(),
         };
@@ -193,6 +199,7 @@ impl NativeRunner {
             .binding_spec_for_key(key)
             .and_then(|binding| binding.label)
             .or_else(|| self.hidden_delay_time_item(key).map(|item| item.label))
+            .or_else(|| self.hidden_sample_slot_item(key).map(|item| item.label))
             .or_else(|| {
                 self.generated_behavior_target_item(key)
                     .map(|item| item.label)

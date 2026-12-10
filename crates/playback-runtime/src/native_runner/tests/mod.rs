@@ -314,6 +314,7 @@ mod sample_browser_store;
 mod sample_favorite_save;
 mod sample_loop;
 mod sample_preview_indicator;
+mod sample_slot_aux_turns;
 mod sampler_tiles;
 mod save_failure_retries;
 mod saved_json_round_trip;

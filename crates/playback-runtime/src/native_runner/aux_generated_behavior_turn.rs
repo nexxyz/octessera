@@ -9,31 +9,11 @@ impl NativeRunner {
         delta: i8,
         coarse: bool,
     ) -> Result<Option<String>, String> {
-        let Some(item) = self.generated_behavior_target_item(key) else {
+        let Some((value, changed)) = self
+            .generated_behavior_target_item(key)
+            .and_then(|item| turned_value(item.value, delta, coarse))
+        else {
             return Ok(None);
-        };
-        let (value, changed) = match item.value {
-            NativeMenuValue::Enum { options, selected } => {
-                let Some(next) = turn_index(selected, options.len(), delta) else {
-                    return Ok(None);
-                };
-                let Some(value) = options.get(next) else {
-                    return Ok(None);
-                };
-                (value.clone(), next != selected)
-            }
-            NativeMenuValue::Number {
-                value,
-                min,
-                max,
-                step,
-                curve,
-            } => {
-                let next = curved_edit_value(value, (min, max, step), curve, delta, coarse);
-                (next.to_string(), next != value)
-            }
-            NativeMenuValue::Bool { value } => ((delta > 0).to_string(), (delta > 0) != value),
-            _ => return Ok(None),
         };
         if changed {
             self.apply_generated_behavior_target_value(key, &value)?;
@@ -74,7 +54,7 @@ impl NativeRunner {
     }
 }
 
-fn parse_generated_value(value: &str) -> Value {
+pub(super) fn parse_generated_value(value: &str) -> Value {
     value
         .parse::<i64>()
         .map(Value::from)
@@ -83,6 +63,32 @@ fn parse_generated_value(value: &str) -> Value {
             "false" => Value::Bool(false),
             _ => Value::String(value.into()),
         })
+}
+
+/// An off-menu row's value one detent on, as its row would turn, and whether that changed it.
+pub(super) fn turned_value(
+    value: NativeMenuValue,
+    delta: i8,
+    coarse: bool,
+) -> Option<(String, bool)> {
+    match value {
+        NativeMenuValue::Enum { options, selected } => {
+            let next = turn_index(selected, options.len(), delta)?;
+            Some((options.get(next)?.clone(), next != selected))
+        }
+        NativeMenuValue::Number {
+            value,
+            min,
+            max,
+            step,
+            curve,
+        } => {
+            let next = curved_edit_value(value, (min, max, step), curve, delta, coarse);
+            Some((next.to_string(), next != value))
+        }
+        NativeMenuValue::Bool { value } => Some(((delta > 0).to_string(), (delta > 0) != value)),
+        _ => None,
+    }
 }
 
 fn turn_index(selected: usize, len: usize, delta: i8) -> Option<usize> {

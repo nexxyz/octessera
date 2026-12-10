@@ -9,8 +9,9 @@ use super::{
     InstrumentMenuConfig, NativeMenuAction, NativeMenuItem,
 };
 use crate::native_menu::{
-    sample_display_name, NativeMenuPick, NativeMenuValue, NativeSampleAvailability, SAMPLER_KITS,
-    SAMPLE_LOOP_FADE_MAX_MS, SAMPLE_LOOP_MODES, SAMPLE_START_MAX_PCT,
+    sample_display_name, NativeMenuPick, NativeMenuValue, NativeSampleAvailability,
+    NativeSamplePlayback, SAMPLER_KITS, SAMPLE_LOOP_FADE_MAX_MS, SAMPLE_LOOP_MODES,
+    SAMPLE_START_MAX_PCT,
 };
 use crate::native_menu::{FactoryLoadKind, PlatformAction};
 use crate::native_runner::voice_param_rows::{SAMPLE_GAIN_ROW, SAMPLE_TUNE_ROW};
@@ -120,21 +121,12 @@ fn sample_edit_group(
             config.sample_favourite_dirs,
             config.sample_builtin_favourite_dirs,
         ),
-        number_item(
-            "Start",
-            format!("{slot_key}.startPct"),
-            i32::from(playback.start_pct),
-            0,
-            i32::from(SAMPLE_START_MAX_PCT),
-            1,
-        ),
-        enum_item(
-            "Loop",
-            format!("{slot_key}.loop"),
-            SAMPLE_LOOP_MODES.to_vec(),
-            selected_index(&SAMPLE_LOOP_MODES, playback.loop_mode),
-        ),
     ];
+    items.extend(
+        ["startPct", "loop"]
+            .into_iter()
+            .filter_map(|field| sample_slot_playback_item(&slot_key, &playback, field)),
+    );
     if playback.loop_mode != "off" {
         items.extend([
             number_item(
@@ -166,6 +158,32 @@ fn sample_edit_group(
         ));
     }
     group("Edit", items)
+}
+
+/// A sample slot's Start (`startPct`) or Loop (`loop`) row under `slot_key`; the Sampler shows
+/// the selected slot's, and a binding to another slot's reads it from here.
+pub(crate) fn sample_slot_playback_item(
+    slot_key: &str,
+    playback: &NativeSamplePlayback,
+    field: &str,
+) -> Option<NativeMenuItem> {
+    match field {
+        "startPct" => Some(number_item(
+            "Start",
+            format!("{slot_key}.startPct"),
+            i32::from(playback.start_pct),
+            0,
+            i32::from(SAMPLE_START_MAX_PCT),
+            1,
+        )),
+        "loop" => Some(enum_item(
+            "Loop",
+            format!("{slot_key}.loop"),
+            SAMPLE_LOOP_MODES.to_vec(),
+            selected_index(&SAMPLE_LOOP_MODES, playback.loop_mode),
+        )),
+        _ => None,
+    }
 }
 
 /// Gain, Vel Sens, Base Vel and the velocity levels Tile Level stamps.

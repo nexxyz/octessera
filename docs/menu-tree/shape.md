@@ -338,7 +338,8 @@ Instrument rows offered as modulation, XY, and Aux targets:
 - Sampler: every Sampler row except Loop Start, Loop End, Loop Fade, Filter Type, Env Amount, Key
   Tracking, Amp Env, Filter Env, and the `Tile ...` rows. The audible targets are Tune, Gain, Base
   Velocity, Vel Sens, the Vel Levels velocities, and Filter Cutoff/Res. Follow Transp. and Follow
-  Pitch apply to the next tile hits; each sample slot's Start and Loop, mapped or edited, reach
+  Pitch apply to the next tile hits; each sample slot's Start and Loop (`S3 Start`), mapped or
+  edited, whichever slot is selected, reach
   the engine as live parameters the next hits read, so sounding hits play on without a slot
   reload; outside Note Mode `hold` the engine still plays once whatever Loop says. A mapped Loop
   shows or hides that slot's loop rows.

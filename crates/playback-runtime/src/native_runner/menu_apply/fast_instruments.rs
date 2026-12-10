@@ -130,11 +130,24 @@ impl NativeRunner {
         if key.ends_with(".loop") {
             self.show_instrument_rows_keeping_cursor(index);
         }
+        let value = self.menu.value_for_key(key).map_or_else(
+            || self.menu.number_for_key(key).map(serde_json::Value::from),
+            |mode| Some(serde_json::Value::from(mode)),
+        );
+        self.send_edited_sample_slot_playback(index, key, suffix, value);
+        true
+    }
+
+    /// Yields a held source to an edited slot Start or Loop and sends the bank `value` live,
+    /// unless an LFO on it already did.
+    pub(in crate::native_runner) fn send_edited_sample_slot_playback(
+        &mut self,
+        index: usize,
+        key: &str,
+        suffix: &str,
+        value: Option<serde_json::Value>,
+    ) {
         if !self.rebase_and_recompose_modulation_key(key) {
-            let value = self.menu.value_for_key(key).map_or_else(
-                || self.menu.number_for_key(key).map(serde_json::Value::from),
-                |mode| Some(serde_json::Value::from(mode)),
-            );
             let instrument = self.instruments.get(index);
             let command = value.zip(instrument).and_then(|(value, instrument)| {
                 use super::super::modulation::audio::{
@@ -148,7 +161,6 @@ impl NativeRunner {
             }
         }
         self.mark_fast_autosave_dirty();
-        true
     }
 
     pub(super) fn fast_full_instrument_sample_key(&mut self, index: usize, key: &str) -> bool {

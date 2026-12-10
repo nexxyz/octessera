@@ -66,6 +66,9 @@ impl NativeRunner {
                 .unwrap_or_else(|| "changed".into());
             return Ok(Some((label.into(), value)));
         }
+        if let Some(value) = self.turn_hidden_sample_slot(key, delta, coarse) {
+            return Ok(Some((label.into(), format_display_value(Some(key), value))));
+        }
         Ok(self
             .hidden_delay_time_item(key)
             .map(|hidden| (hidden.label.clone(), hidden_row_value(&hidden))))

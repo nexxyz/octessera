@@ -1412,6 +1412,9 @@ is one of the keys under test.
     `L1 Count not active`
 - A delay in note mode hides `Time`, but a binding to it is not stale: its toast shows the
   note-synced time, which the turn cannot change.
+- A Sampler shows only the selected slot's `Start` and `Loop`, but a binding to another slot's
+  is not stale either: its turn moves that slot and goes live as a menu edit does, and its toast
+  names the slot (`I1 S3 Start`), as the pickers do (`S3 Start`).
 - Press bindings store the behavior action key and the layer it was bound on (`layer`, 0-based, in
   the saved `pressAction`). A press runs that layer's action whichever layer is active, so a tile
   bound to L5 Reseed Stars reseeds L5 while L1 is selected; its toast names the layer

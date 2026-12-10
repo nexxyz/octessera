@@ -129,7 +129,8 @@ impl NativeRunner {
         let item = self
             .generated_behavior_target_item(key)
             .or_else(|| self.menu.item_for_key(key))
-            .or_else(|| self.hidden_delay_time_item(key))?;
+            .or_else(|| self.hidden_delay_time_item(key))
+            .or_else(|| self.hidden_sample_slot_item(key))?;
         let (value, fraction, marker) = item_gauge(&item)?;
         Some(OledAuxGauge {
             value: format_display_value(Some(key), value),

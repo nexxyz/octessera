@@ -55,6 +55,11 @@ pub(super) fn binding_spec_from_leaf(
         format!("V{} {}", voice + 1, item.label)
     } else if key.contains(".fm.") {
         format!("FM {}", item.label)
+    } else if let Some((slot, _)) = key
+        .split_once(".sample.slots.")
+        .and_then(|(_, rest)| rest.split_once('.'))
+    {
+        format!("S{} {}", slot.parse::<usize>().ok()? + 1, item.label)
     } else {
         delay_stamp_label(item)
     };

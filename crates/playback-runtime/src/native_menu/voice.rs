@@ -27,6 +27,7 @@ use mixer::mixer_group;
 use platform_core::NoteBehavior;
 use pluck::pluck_group;
 use realtime_engine::synth::SignalSource;
+pub(crate) use sampler::sample_slot_playback_item;
 use sampler::sampler_group;
 pub(super) use sampler::velocity_levels_group;
 use synth::synth_group;

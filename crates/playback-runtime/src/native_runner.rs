@@ -194,6 +194,7 @@ mod runtime_io;
 mod sample_assignment_payload;
 mod sample_browser;
 mod sample_paths;
+mod sample_slot_bindings;
 mod scan_lanes;
 mod setup_portal_state;
 mod setup_system_results;
