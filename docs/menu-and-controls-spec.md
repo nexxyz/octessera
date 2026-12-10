@@ -258,7 +258,8 @@ Aux mappings modal:
   step is still to come and is armed or dropped instead. With external sync, the first
   MIDI Clock after the start is the downbeat: it plays the origin step without advancing, and the
   next clock reports PPQN 1. MIDI Clock Out sends one Clock together with Start so receivers start
-  on the same downbeat; Continue from Pause sends no extra Clock. Play from stop ends what still
+  on the same downbeat; Continue from Pause sends no extra Clock. An accepted MIDI Start while
+  playing or paused rewinds, so it also sends Start and that Clock, not Continue. Play from stop ends what still
   sounds, a note a single step left included, before the origin step's notes, but a live key
   still under a finger or down on a keyboard keeps sounding until its finger-up or key-up, unless
   a drain its layer's modulation left waiting for the next step or press lets it go, as Play

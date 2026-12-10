@@ -243,10 +243,12 @@ impl PlaybackRuntime {
         host: &mut H,
     ) -> Result<(), RuntimeAdapterError> {
         if let Some(previous) = previous {
-            if previous.transport != RuntimeTransportState::Playing
-                && status.transport == RuntimeTransportState::Playing
+            // An accepted MIDI Start rewinds, also while playing or paused.
+            let rewound = status.current_ppqn_pulse < previous.current_ppqn_pulse;
+            if status.transport == RuntimeTransportState::Playing
+                && (previous.transport != RuntimeTransportState::Playing || rewound)
             {
-                let resuming = previous.transport == RuntimeTransportState::Paused;
+                let resuming = previous.transport == RuntimeTransportState::Paused && !rewound;
                 self.send_midi_message(
                     &[if resuming { 0xFB } else { 0xFA }],
                     self.sequenced_at,

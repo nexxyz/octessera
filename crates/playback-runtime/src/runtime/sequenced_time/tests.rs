@@ -281,12 +281,13 @@ impl CoreRunner for RestartRunner {
 }
 
 #[test]
-fn an_accepted_midi_start_while_playing_restarts_the_pulse_phase() {
-    let (mut runtime, mut host, _) = started(false);
+fn an_accepted_midi_start_while_playing_restarts_the_pulse_phase_and_the_followers() {
+    let (mut runtime, mut host, _) = started(true);
     let mut runner = RestartRunner::default();
     runtime
         .advance_duration(Duration::from_millis(51), &mut runner, &mut host)
         .unwrap();
+    host.midi_messages.clear();
     runtime
         .handle_midi_realtime_bytes(&[0xFA], &mut runner, &mut host)
         .unwrap();
@@ -294,6 +295,12 @@ fn an_accepted_midi_start_while_playing_restarts_the_pulse_phase() {
         runtime.time_until_next_pulse(),
         Some(Duration::from_nanos(20_833_334))
     );
+    let realtime: Vec<_> = host
+        .midi_messages
+        .iter()
+        .filter(|bytes| bytes[0] >= 0xF8)
+        .collect();
+    assert_eq!(realtime, [&vec![0xFA], &vec![0xF8]]);
 }
 
 #[test]
