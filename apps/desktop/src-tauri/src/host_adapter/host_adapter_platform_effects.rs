@@ -327,9 +327,11 @@ impl DesktopPlaybackHostAdapter {
 
 fn open_releases_page() -> RuntimeStoreResult {
     let result = if cfg!(target_os = "windows") {
-        Command::new("cmd")
-            .args(["/C", "start", "", RELEASES_URL])
-            .status()
+        let mut command = Command::new("cmd");
+        command.args(["/C", "start", "", RELEASES_URL]);
+        #[cfg(target_os = "windows")]
+        std::os::windows::process::CommandExt::creation_flags(&mut command, 0x0800_0000);
+        command.status()
     } else if cfg!(target_os = "macos") {
         Command::new("open").arg(RELEASES_URL).status()
     } else {

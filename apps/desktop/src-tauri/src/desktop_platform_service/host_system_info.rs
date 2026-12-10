@@ -18,13 +18,19 @@ pub(super) fn collect_system_info() -> Result<RuntimeSystemInfo, String> {
     })
 }
 
+#[cfg(target_os = "windows")]
+const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+
 fn os_version() -> String {
     #[cfg(target_os = "windows")]
     let command = ("cmd", vec!["/C", "ver"]);
     #[cfg(not(target_os = "windows"))]
     let command = ("uname", vec!["-sr"]);
-    std::process::Command::new(command.0)
-        .args(command.1)
+    let mut process = std::process::Command::new(command.0);
+    process.args(command.1);
+    #[cfg(target_os = "windows")]
+    std::os::windows::process::CommandExt::creation_flags(&mut process, CREATE_NO_WINDOW);
+    process
         .output()
         .ok()
         .filter(|output| output.status.success())
@@ -43,10 +49,10 @@ fn primary_ip() -> Option<String> {
 fn primary_mac() -> Option<String> {
     #[cfg(target_os = "windows")]
     {
-        let output = std::process::Command::new("getmac")
-            .args(["/fo", "csv", "/nh"])
-            .output()
-            .ok()?;
+        let mut process = std::process::Command::new("getmac");
+        process.args(["/fo", "csv", "/nh"]);
+        std::os::windows::process::CommandExt::creation_flags(&mut process, CREATE_NO_WINDOW);
+        let output = process.output().ok()?;
         String::from_utf8_lossy(&output.stdout)
             .split(|character: char| {
                 !character.is_ascii_hexdigit() && character != '-' && character != ':'
