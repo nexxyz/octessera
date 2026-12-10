@@ -44,7 +44,7 @@ fn unpaired_activates(behavior: NativeBehavior, seed: u64) -> usize {
         let mut context = BehaviorContext::new();
         let mut state = behavior.init(Value::Null).unwrap();
         let mut previous = snapshot(behavior, &state);
-        let mut open = vec![false; GRID_WIDTH * GRID_HEIGHT];
+        let mut open = [false; GRID_WIDTH * GRID_HEIGHT];
         let mut unpaired = 0;
         for _ in 0..STEPS {
             state = behavior.on_tick(state, &mut context).unwrap();
