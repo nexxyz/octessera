@@ -316,7 +316,7 @@ impl MidiSchedule {
 
     /// Takes the note-offs, in time order, then the All Notes Offs, as a MIDI Stop stamps ahead,
     /// and drops what else waits, but a note-on no waiting note-off of its note follows, a key
-    /// kept down through Pause, stays for its time.
+    /// kept down through Pause, stays for its time, and so do clocks, of pulses already played.
     pub(crate) fn flush(&mut self) -> Vec<Vec<u8>> {
         let latest_first = std::mem::take(&mut self.heap).into_sorted_vec();
         let mut note_offs = Vec::new();
@@ -326,8 +326,9 @@ impl MidiSchedule {
                 note_offs.push(bytes);
             } else if matches!(bytes[..], [status, 123, _] if status & 0xF0 == 0xB0) {
                 all_notes_offs.push(bytes);
-            } else if bytes.first().is_some_and(|status| status & 0xF0 == 0x90)
-                && !note_offs.iter().any(|off| same_note(off, &bytes))
+            } else if bytes[..] == [0xF8]
+                || bytes.first().is_some_and(|status| status & 0xF0 == 0x90)
+                    && !note_offs.iter().any(|off| same_note(off, &bytes))
             {
                 self.heap.push(Reverse((at, seq, bytes)));
             }

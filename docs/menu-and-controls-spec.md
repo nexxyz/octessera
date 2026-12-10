@@ -242,6 +242,8 @@ Aux mappings modal:
   a kept One-Shot, and no kept key held down, shares its voice, which ends that One-Shot's sound too, so its finger-up then
   ends nothing.
   Synth release tails and bus FX tails ring, and Looper playback stops. Nothing waiting for its Delay or Retrig fires later. Pause sends no All Notes Off, keeps latched CC74/CC71 values, and a sample preview plays on.
+  Pause and Stop send MIDI Stop after the Clocks of every pulse already played, so a follower
+  has counted them all when it stops.
 - While transport runs, clearing or replacing a behavior reinitializes or restores its own state but
   keeps the transport-owned interpretation cursor, fractional accumulator, and page/section phase.
 - Sequencer alone has static-grid semantics: page 1 step 1 sits on the transport origin, empty

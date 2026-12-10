@@ -216,3 +216,77 @@ fn a_stamped_midi_stop_sends_its_all_notes_off() {
     let wire = wire_until_marker(&rx);
     assert!(wire.contains(&vec![0xB0, 123, 0]), "{wire:?}");
 }
+
+/// Counts the pulses it is stepped through, as the runner's playing status does.
+#[derive(Default)]
+struct PulseRunner {
+    pulse: u64,
+}
+
+impl CoreRunner for PulseRunner {
+    fn send(&mut self, message: HostMessage) -> Result<Vec<RunnerMessage>, String> {
+        let HostMessage::TransportPulseStep { pulses, .. } = message else {
+            return Ok(Vec::new());
+        };
+        self.pulse += u64::from(pulses);
+        Ok(vec![pulse_status(
+            RuntimeTransportState::Playing,
+            self.pulse,
+        )])
+    }
+
+    fn send_system_store_result(
+        &mut self,
+        _message: HostMessage,
+    ) -> Result<(Vec<RunnerMessage>, Option<RuntimeStoreResult>), String> {
+        Ok((Vec::new(), None))
+    }
+}
+
+fn pulse_status(transport: RuntimeTransportState, pulse: u64) -> RunnerMessage {
+    let RunnerMessage::RuntimeStatus { mut status } = status(transport) else {
+        unreachable!();
+    };
+    status.current_ppqn_pulse = pulse;
+    RunnerMessage::RuntimeStatus { status }
+}
+
+/// The clocks of pulses played before Pause still wait in the sender for their stamps; they go
+/// out ahead of the Pause, so a follower has counted every pulse Octessera played when it stops.
+#[test]
+fn pause_sends_every_played_clock_before_its_stop() {
+    let (mut host, rx) = sender_host();
+    let mut runtime = PlaybackRuntime::new(RuntimeConfig {
+        midi_clock_out_enabled: true,
+        midi_out_enabled: true,
+        ..RuntimeConfig::default()
+    });
+    runtime.set_sequenced_output_delay(DELAY);
+    let mut runner = PulseRunner::default();
+    runtime
+        .ingest_runner_messages(
+            vec![pulse_status(RuntimeTransportState::Playing, 0)],
+            &mut host,
+        )
+        .unwrap();
+    runtime.advance(100, &mut runner, &mut host).unwrap();
+    assert!(runner.pulse > 0);
+    runtime
+        .ingest_runner_messages(
+            vec![pulse_status(RuntimeTransportState::Paused, runner.pulse)],
+            &mut host,
+        )
+        .unwrap();
+    host.sender
+        .send(Some(Instant::now() + DELAY * 2), &MARKER)
+        .unwrap();
+
+    let wire = wire_until_marker(&rx);
+    let stop = wire.iter().position(|bytes| bytes[..] == [0xFC]);
+    let clocks_before_stop = wire[..stop.unwrap_or(wire.len())]
+        .iter()
+        .filter(|bytes| bytes[..] == [0xF8])
+        .count() as u64;
+    assert_eq!(clocks_before_stop, 1 + runner.pulse, "{wire:?}");
+    assert_eq!(stop, Some(wire.len() - 1), "{wire:?}");
+}

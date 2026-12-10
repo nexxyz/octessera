@@ -179,8 +179,8 @@ fn output_outside_pulses_and_starts_is_untimed() {
 }
 
 #[test]
-fn stop_flushes_timed_midi_before_sending_stop_now() {
-    let (mut runtime, mut host, _) = started(true);
+fn stop_flushes_timed_midi_before_sending_stop_after_the_clocks_played() {
+    let (mut runtime, mut host, origin) = started(true);
     host.midi_messages.clear();
     host.midi_message_at.clear();
 
@@ -190,7 +190,7 @@ fn stop_flushes_timed_midi_before_sending_stop_now() {
 
     assert_eq!(host.midi_flushes, 1);
     assert_eq!(host.midi_messages, vec![vec![0xFC]]);
-    assert_eq!(host.midi_message_at, vec![None]);
+    assert_eq!(host.midi_message_at, vec![Some(origin + D)]);
 }
 
 #[test]

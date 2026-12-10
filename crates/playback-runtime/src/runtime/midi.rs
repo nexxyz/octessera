@@ -259,12 +259,11 @@ impl PlaybackRuntime {
             } else if previous.transport == RuntimeTransportState::Playing
                 && status.transport != RuntimeTransportState::Playing
             {
-                self.send_midi_message(
-                    &[0xFC],
-                    self.sequenced_at,
-                    RuntimeOperation::MidiMessage,
-                    host,
-                )?;
+                // After the clocks of the pulses played, which still wait for their stamps.
+                let at = self
+                    .runtime_instant(self.now)
+                    .and_then(|now| now.checked_add(self.sequenced_delay));
+                self.send_midi_message(&[0xFC], at, RuntimeOperation::MidiMessage, host)?;
             }
             self.send_clock_midi(previous.current_ppqn_pulse, status, host)?;
         } else if status.transport == RuntimeTransportState::Playing {
