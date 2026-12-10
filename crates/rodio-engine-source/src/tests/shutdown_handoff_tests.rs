@@ -183,7 +183,7 @@ fn assert_reaper_drops(
     for _ in 0..expected {
         thread_ids.push(
             drop_rx
-                .recv_timeout(Duration::from_secs(1))
+                .try_recv()
                 .expect("retired payload drop notification"),
         );
     }
@@ -225,9 +225,8 @@ fn persistent_factory_worker_schedule_failure_joins_workers_without_reaper_or_ow
                     }
                     Err(error) => error,
                 };
-                let (shutdown, shutdown_thread) = probe_rx
-                    .recv_timeout(Duration::from_secs(1))
-                    .expect("worker schedule cleanup report");
+                let (shutdown, shutdown_thread) =
+                    probe_rx.try_recv().expect("worker schedule cleanup report");
                 drop(shared_samples);
                 let sample_destroyed_on_construction_thread = sample_weak.upgrade().is_none();
                 result_tx
@@ -248,10 +247,12 @@ fn persistent_factory_worker_schedule_failure_joins_workers_without_reaper_or_ow
                 shutdown_thread,
                 sample_destroyed_on_construction_thread,
                 reaper_spawn_attempts,
-            ) = result_rx
-                .recv_timeout(Duration::from_secs(1))
-                .expect("worker schedule failure must return");
-            construction.join().unwrap();
+            ) = {
+                construction.join().unwrap();
+                result_rx
+                    .try_recv()
+                    .expect("worker schedule failure must return")
+            };
 
             assert_eq!(
                 error,
@@ -332,7 +333,7 @@ fn inline_source_owned_state_drops_on_reaper() {
     reaper.join().unwrap();
     assert_ne!(
         source_drop_rx
-            .recv_timeout(Duration::from_secs(1))
+            .try_recv()
             .expect("source-owned state drop notification"),
         source_thread
     );

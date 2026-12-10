@@ -1,7 +1,7 @@
 use super::*;
 use std::path::PathBuf;
 use std::sync::mpsc;
-use std::time::{Duration, UNIX_EPOCH};
+use std::time::UNIX_EPOCH;
 
 struct TempDir(PathBuf);
 
@@ -109,12 +109,12 @@ fn sample_decode_cache_concurrent_clones_complete_and_retain_entry() {
     }
     drop(result_tx);
 
-    for _ in 0..4 {
-        let result = result_rx.recv_timeout(Duration::from_secs(1)).unwrap();
-        assert!(result.unwrap().is_some());
-    }
     for handle in handles {
         handle.join().unwrap();
+    }
+    for _ in 0..4 {
+        let result = result_rx.try_recv().unwrap();
+        assert!(result.unwrap().is_some());
     }
     assert!(cached(&cache, &path));
 }

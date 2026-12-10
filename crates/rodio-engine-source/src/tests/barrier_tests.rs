@@ -30,7 +30,7 @@ fn off_thread_probe_report_arrives_after_prior_musical_event() {
     });
     producer.join().unwrap();
     source.next();
-    assert!(report_rx.recv_timeout(Duration::from_secs(1)).is_ok());
+    assert!(report_rx.try_recv().is_ok());
 }
 
 #[test]
@@ -72,7 +72,7 @@ fn probe_waits_for_retirement_capacity_before_dequeue() {
         source.next();
     }
     source.next();
-    assert!(report_rx.recv_timeout(Duration::from_secs(1)).is_ok());
+    assert!(report_rx.try_recv().is_ok());
 }
 
 #[cfg(feature = "routing-tree-executor")]

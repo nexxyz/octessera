@@ -472,9 +472,7 @@ fn probe_mark_fence_spills_controls_into_following_source_blocks() {
     .unwrap();
     let first = block(&mut source);
     assert_eq!(energy(&first), 0.0);
-    assert!(report_rx
-        .recv_timeout(std::time::Duration::from_secs(1))
-        .is_ok());
+    assert!(report_rx.try_recv().is_ok());
     for _ in 0..STRUCTURAL_QUEUE_CAPACITY - 1 {
         assert_eq!(energy(&block(&mut source)), 0.0);
     }

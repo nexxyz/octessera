@@ -230,7 +230,7 @@ fn emergency_retirement_slot_preserves_state_when_storage_is_full() {
     let source_thread = std::thread::current().id();
     drop(source);
     let drop_thread = drop_rx
-        .recv_timeout(std::time::Duration::from_secs(1))
+        .recv()
         .expect("emergency retirement drop notification");
     assert_ne!(drop_thread, source_thread);
 }

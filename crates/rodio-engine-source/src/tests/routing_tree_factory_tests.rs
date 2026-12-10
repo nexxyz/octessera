@@ -100,9 +100,7 @@ fn product_routing_constructor_owns_worker_cleanup_when_reaper_setup_fails() {
         result,
         Err(SourceWorkerSetupError::RetirementReaperUnavailable)
     ));
-    let (shutdown, _) = probe_rx
-        .recv_timeout(Duration::from_secs(1))
-        .expect("routing worker cleanup report");
+    let (shutdown, _) = probe_rx.try_recv().expect("routing worker cleanup report");
     assert_eq!(shutdown.joined_workers, 2);
     assert_eq!(shutdown.retirement_error, None);
 }
@@ -124,9 +122,7 @@ fn product_routing_hook_failure_joins_workers_without_returning_a_source() {
         result,
         Err(SourceWorkerSetupError::WorkerSchedulingUnavailable { parity: 1 })
     ));
-    let (shutdown, shutdown_thread) = probe_rx
-        .recv_timeout(Duration::from_secs(1))
-        .expect("routing worker cleanup report");
+    let (shutdown, shutdown_thread) = probe_rx.try_recv().expect("routing worker cleanup report");
     assert_eq!(shutdown_thread, thread::current().id());
     assert_eq!(shutdown.joined_workers, 2);
     assert_eq!(shutdown.destroyed_owner_count, 0);
@@ -190,9 +186,7 @@ fn routing_rejected_topology_state_is_retired_after_source_callback() {
     );
     drop(source);
     assert_ne!(
-        drop_rx
-            .recv_timeout(Duration::from_secs(1))
-            .expect("retired topology state"),
+        drop_rx.recv().expect("retired topology state"),
         thread::current().id()
     );
 }
