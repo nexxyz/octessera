@@ -207,6 +207,7 @@ impl NativeRunner {
                 .set_number_value_for_key(key, i32::from(after.gate_ms));
         }
         if (after.enabled, after.channel) != (before.enabled, before.channel) {
+            self.release_instrument_keys(slot);
             self.with_menu_config(|menu, config| menu.show_instrument_label(config, slot));
         }
         if after != before {

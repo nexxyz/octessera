@@ -288,6 +288,25 @@ fn a_held_tile_sends_its_stamp_on_the_channel_and_ends_it_after_duration() {
     );
 }
 
+#[test]
+fn a_new_channel_or_switching_off_ends_a_gate_off_hit_on_its_old_channel() {
+    let mut rig = Rig::midi_drum();
+    rig.runner.instruments[0].midi_drum.settings.gate_ms = 0;
+    rig.assign(2, -10);
+    rig.press(2, 3);
+    rig.back();
+
+    rig.press(2, 3);
+    assert_eq!(rig.take_notes(), vec![vec![0x99, SNARE, 90]]);
+    rig.turn("instruments.0.midiDrum.channel", -1);
+    assert_eq!(rig.take_notes(), vec![vec![0x89, SNARE, 0]]);
+
+    rig.press(2, 3);
+    assert_eq!(rig.take_notes(), vec![vec![0x98, SNARE, 90]]);
+    rig.turn("instruments.0.midiDrum.enabled", -1);
+    assert_eq!(rig.take_notes(), vec![vec![0x88, SNARE, 0]]);
+}
+
 /// Mute and a disabled output silence a MIDI Drum; a closed trigger gate drains it but lets a
 /// finger play.
 #[test]
@@ -325,6 +344,11 @@ fn mute_and_disabled_output_block_midi_drum_notes_and_a_closed_gate_drains_them(
     );
 
     rig.turn("instruments.0.midiDrum.enabled", -1);
+    assert_eq!(
+        rig.take_notes(),
+        vec![vec![0x89, SNARE, 0]],
+        "switching off ends the hit still sounding"
+    );
     rig.press(2, 3);
     assert!(rig.take_notes().is_empty(), "disabled");
 }
