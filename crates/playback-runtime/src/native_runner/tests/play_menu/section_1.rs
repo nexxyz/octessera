@@ -52,7 +52,7 @@ pub(crate) fn play_page_fast_path_applies_immediately_without_deferred_flush() {
     assert_eq!(snapshot_from(&changed)["activePlayMode"], "pan");
     assert_eq!(runner.play_mode, PlayMode::Pan);
     assert_eq!(runner.active_play_mode, ActivePlayMode::Page(PlayMode::Pan));
-    assert!(runner.flush_deferred_menu_apply().unwrap().is_empty());
+    assert!(runner.pending.pending_menu_apply.is_none());
 }
 
 #[test]
@@ -153,7 +153,7 @@ pub(crate) fn play_fx_type_turn_updates_params_immediately() {
         .menu
         .number_for_key("play.fx.params.depthPct")
         .is_some());
-    assert!(runner.flush_deferred_menu_apply().unwrap().is_empty());
+    assert!(runner.pending.pending_menu_apply.is_none());
 }
 
 #[test]
