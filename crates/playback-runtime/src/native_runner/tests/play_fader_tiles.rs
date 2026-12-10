@@ -190,6 +190,16 @@ fn a_held_tile_flashes_and_releases_are_consumed() {
 }
 
 #[test]
+fn a_held_tile_stops_flashing_on_release_after_back_left_the_page() {
+    let mut runner = tiles_runner();
+    grid_press(&mut runner, 7, 3);
+    back(&mut runner);
+    assert_eq!(runner.active_play_mode, ActivePlayMode::None);
+    grid_release(&mut runner, 7, 3);
+    assert_eq!(runner.faders.held_tile, None);
+}
+
+#[test]
 fn fn_and_shift_fn_presses_on_a_tile_run_nothing() {
     let mut runner = tiles_runner();
     let start = volume(&runner);

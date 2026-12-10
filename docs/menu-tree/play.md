@@ -257,7 +257,8 @@ The menu lists the technical bank, then the musical bank, then Recording.
   The Tile Map rows themselves are live only.
 - Tiles and `Action Cols` are saved with the patch. Lowering `Action Cols` keeps the tiles of the
   freed columns, so they return when the columns do.
-- LEDs: action tiles white, param tiles yellow, at half brightness, full while held; unmapped
+- LEDs: action tiles white, param tiles yellow, at half brightness, full while held (a release
+  ends that even when the page was left while held); unmapped
   tiles dark. While `Assign` waits, unmapped action-column tiles are dim gray.
 
 ## Play FX
@@ -273,7 +274,8 @@ The menu lists the technical bank, then the musical bank, then Recording.
   semantics into audio commands; desktop forwards them without interpreting Play meaning; Rust runs
   the DSP.
 - On the `fx` page, pressing a mapped tile starts its effect and releasing stops it, even when
-  Back, a layer select, or a page switch left the page while it was held. At most two
+  Back, a layer select, or a page switch left the page or a grid assignment started while it was
+  held. At most two
   momentary FX types run at once (Play FX concurrency capability), one tile per type. A press of
   a third type is ignored with `FX limit: 2 at once`. A press of a type that already runs takes
   over: the older tile's effect stops, the new tile's starts and lights, and the older tile stays
@@ -416,7 +418,7 @@ The `ms` rows use the curved time steps from
   marks the patch dirty, and clears on boot and every patch load, Empty Patch included; the
   marker and the axes return to the center.
 - Releasing the pressed tile ends the touch even when Back, a layer select, or a page switch left
-  the page while it was held; other tiles' releases do not.
+  the page or a grid assignment started while it was held; other tiles' releases do not.
 - LEDs: the touched tile is bright white while pressed, and stays bright white while latched.
   After release, `sample-hold` leaves a dim gray marker at the held value and `reset-center` a
   dimmer gray marker at center.

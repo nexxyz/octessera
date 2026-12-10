@@ -3,7 +3,6 @@
 //! release, so the release reaches that layer even when a modal opened in between; a layer
 //! switch, a Play page or a grid assignment lets the held presses up at once instead.
 
-use super::super::grid_assign::GridAssign;
 use super::super::play_pages::{ActivePlayMode, PlayBank, PlayMode};
 use super::super::{
     display_layer_index_from_y, DeviceInput, NativeRunner, RuntimeTransportState, GRID_HEIGHT,
@@ -82,28 +81,16 @@ impl NativeRunner {
             self.display.ui.grid_held[tile] = false;
         }
         let layer_select = self.display.ui.layer_select_tile == Some((x, y));
-        let assigning = matches!(
-            self.grid_assign,
-            Some(GridAssign::Drum { .. } | GridAssign::MidiDrum { .. })
-        );
-        let (fx_effects, xy_held) = if layer_select || assigning {
-            (None, false)
-        } else {
-            (
-                self.play_fx_release_effects(x, y),
-                self.xy.touch.active && self.play_live.xy_held_tile == Some((x, y)),
-            )
-        };
-        let on_play_page = !(layer_select || assigning)
-            && (self.active_play_mode != ActivePlayMode::None || fx_effects.is_some() || xy_held);
-        if layer_select {
+        let fx_effects = if layer_select {
             self.display.ui.layer_select_tile = None;
-        } else if on_play_page {
-            self.release_fader_tile(x, y);
-            if xy_held {
+            None
+        } else {
+            if self.xy.touch.active && self.play_live.xy_held_tile == Some((x, y)) {
                 self.handle_play_xy_release();
             }
-        }
+            self.play_fx_release_effects(x, y)
+        };
+        self.release_fader_tile(x, y);
         // The release's own bookkeeping is done, so the layers that took the press let it up last.
         let mut messages = self.release_taken_tile(x, y)?;
         messages.extend(

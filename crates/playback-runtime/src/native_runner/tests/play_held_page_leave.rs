@@ -183,3 +183,45 @@ fn a_held_keys_note_ends_on_release_while_a_confirm_dialog_is_open() {
     )));
     assert!(runner.display.confirm_dialog.is_some());
 }
+
+fn with_drum_slot(mut runner: NativeRunner) -> NativeRunner {
+    runner.instruments[1].kind = InstrumentType::Drum;
+    runner
+}
+
+fn enter_drum_assign(runner: &mut NativeRunner) {
+    runner
+        .execute_menu_action(crate::native_menu::NativeMenuAction::PlatformEffect(
+            crate::native_menu::PlatformAction::DrumAssign { slot: 1, voice: 0 },
+        ))
+        .unwrap();
+    assert!(matches!(
+        runner.grid_assign,
+        Some(GridAssign::Drum { slot: 1, .. })
+    ));
+}
+
+#[test]
+fn a_held_play_fx_stops_on_release_while_a_drum_assignment_waits() {
+    let mut runner = with_drum_slot(fx_runner());
+    let _ = press(&mut runner, 3, 4);
+    assert_eq!(runner.active_play_fx.len(), 1);
+    enter_drum_assign(&mut runner);
+
+    let messages = release(&mut runner, 3, 4);
+    assert_eq!(stops(&messages), vec!["momentary-fx:3:4".to_string()]);
+    assert!(runner.active_play_fx.is_empty());
+}
+
+#[test]
+fn a_held_xy_touch_ends_on_release_while_a_drum_assignment_waits() {
+    let mut runner = with_drum_slot(NativeRunner::new(NativeRunnerConfig::default()).unwrap());
+    open_musical_page(&mut runner, 1);
+    let _ = press(&mut runner, 6, 5);
+    assert!(runner.xy.touch.active);
+    enter_drum_assign(&mut runner);
+
+    let _ = release(&mut runner, 6, 5);
+    assert!(!runner.xy.touch.active);
+    assert_eq!(runner.play_live.xy_held_tile, None);
+}
