@@ -230,6 +230,10 @@ alongside the Aux and MIDI CC In slots.
   or the XY pad moves them, an LFO makes the music breathe around the BPM you
   set. Under an external MIDI clock the other device keeps the pace (see
   [MIDI clock](midi.md#clock)).
+- **Vel Scale** and **Vel Curve** sit right below them and shape how hard every
+  note plays, whatever layer it comes from: Vel Scale multiplies (100% leaves
+  it alone), and the curve tames accents (*soft*) or widens the gap between
+  quiet and loud (*hard*). Vel Scale is another nice one for a CC knob.
 - **Mappings > LFOs** has eight sine LFOs. Pick a **Target** (the list only
   offers parameters that are safe to wobble while playing), switch it
   **Enabled**, and set a **Period** (up to eight bars) and a **Depth**. An

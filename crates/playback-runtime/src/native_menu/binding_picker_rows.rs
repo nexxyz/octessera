@@ -1,7 +1,6 @@
 use super::binding_picker::{
     axis_binding_label, current_binding_rows, is_lfo_target_picker, keep_numeric_binding_item,
     labelled_binding, mark_active_binding, play_fx_binding_group, PLAY_FX_BINDING_GROUP,
-    SYSTEM_BINDING_GROUP,
 };
 use super::binding_picker_voice::instrument_binding_source;
 use super::binding_tree::binding_tree_from_menu_item;
@@ -180,14 +179,7 @@ pub(super) fn picker_rows(item: NativeMenuItem, target: &str) -> Option<NativeMe
 
 pub(super) fn update_play_fx_bindings(tree: &mut Vec<NativeMenuItem>, config: &NativeMenuConfig) {
     tree.retain(|child| child.key.as_deref() != Some(PLAY_FX_BINDING_GROUP));
-    let Some(group) = play_fx_binding_group(&play_fx_page_items(config), "") else {
-        return;
-    };
-    let at = tree
-        .iter()
-        .position(|child| child.key.as_deref() == Some(SYSTEM_BINDING_GROUP))
-        .unwrap_or(tree.len());
-    tree.insert(at, group);
+    tree.extend(play_fx_binding_group(&play_fx_page_items(config), ""));
 }
 
 pub(super) fn update_instrument_bindings(

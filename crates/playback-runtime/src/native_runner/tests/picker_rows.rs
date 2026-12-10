@@ -81,17 +81,17 @@ pub(crate) fn a_parameter_picker_points_at_its_binding_and_opens_on_its_path() {
     assert_eq!(active_labels(&snapshot), ["(none)"]);
 
     turn_main(&mut runner, 20);
-    assert_eq!(runner.menu.current_label(), Some("System"));
+    assert_eq!(runner.menu.current_label(), Some("Play"));
     press_main(&mut runner);
     press_main(&mut runner);
-    assert_eq!(runner.menu.current_label(), Some("Velocity Scale"));
+    let entry = runner.menu.current_label().unwrap().to_owned();
     press_main(&mut runner);
     assert_eq!(runner.menu.current_key(), Some("aux:0:turn"));
     assert_eq!(selected_row(&turn_main(&mut runner, 0))["kind"], "picker");
 
     let snapshot = press_main(&mut runner);
-    assert_eq!(runner.menu.current_label(), Some("System"));
-    assert_eq!(active_labels(&snapshot), ["System"]);
+    assert_eq!(runner.menu.current_label(), Some("Play"));
+    assert_eq!(active_labels(&snapshot), ["Play"]);
     assert!(snapshot["display"]["rows"]
         .as_array()
         .unwrap()
@@ -102,8 +102,8 @@ pub(crate) fn a_parameter_picker_points_at_its_binding_and_opens_on_its_path() {
             && row["active"].is_null()));
     press_main(&mut runner);
     let snapshot = press_main(&mut runner);
-    assert_eq!(runner.menu.current_label(), Some("Velocity Scale"));
-    assert_eq!(active_labels(&snapshot), ["Velocity Scale"]);
+    assert_eq!(runner.menu.current_label(), Some(entry.as_str()));
+    assert_eq!(active_labels(&snapshot), [entry.as_str()]);
 }
 
 #[test]

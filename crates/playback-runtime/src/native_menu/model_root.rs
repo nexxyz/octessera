@@ -11,7 +11,10 @@ use super::play::play_group;
 use super::section_labels::{BUILD_LABEL, LINK_LABEL, SHAPE_LABEL};
 use super::system::system_group;
 use super::voice::instrument_group;
-use super::{number_item, NativeMenuConfig, NativeMenuItem, NativeMenuPick, NativeMenuValue};
+use super::{
+    enum_item, number_item, selected_index, NativeMenuConfig, NativeMenuItem, NativeMenuPick,
+    NativeMenuValue,
+};
 
 pub(super) fn build_root(config: &NativeMenuConfig, tree: &[NativeMenuItem]) -> NativeMenuItem {
     let sync_index = if config.sync_source == SyncSource::External {
@@ -113,6 +116,20 @@ fn link_group(config: &NativeMenuConfig) -> NativeMenuItem {
                     1,
                     7,
                     1,
+                ),
+                number_item(
+                    "Vel Scale",
+                    "sound.velocityScalePct",
+                    i32::from(config.velocity_scale_pct),
+                    0,
+                    200,
+                    5,
+                ),
+                enum_item(
+                    "Vel Curve",
+                    "sound.velocityCurve",
+                    vec!["linear", "soft", "hard"],
+                    selected_index(&["linear", "soft", "hard"], &config.velocity_curve),
                 ),
                 link_mappings_group(config),
             ])

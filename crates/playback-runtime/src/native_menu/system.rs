@@ -97,20 +97,6 @@ fn controls_group(config: &NativeMenuConfig) -> NativeMenuItem {
     children.extend([
         bool_item("Auto Hints", "auxAutoHints", config.aux_auto_hints),
         bool_item("Manual Hints", "auxManualHints", config.aux_manual_hints),
-        number_item(
-            "Vel Scale",
-            "sound.velocityScalePct",
-            i32::from(config.velocity_scale_pct),
-            0,
-            200,
-            5,
-        ),
-        enum_item(
-            "Vel Curve",
-            "sound.velocityCurve",
-            vec!["linear", "soft", "hard"],
-            selected_index(&["linear", "soft", "hard"], &config.velocity_curve),
-        ),
     ]);
     group("Controls", children)
 }

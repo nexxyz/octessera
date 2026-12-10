@@ -87,10 +87,10 @@ pub(crate) fn static_navigation_memory_ignores_dynamic_preset_lists() {
 pub(crate) fn static_navigation_memory_does_not_affect_focus_item_key() {
     let mut menu = NativeMenuModel::new(config());
     menu.open_labels(&["System", "Controls"]);
-    menu.select_label("Vel Scale");
+    menu.select_label("Manual Hints");
     menu.back();
     let _ = menu.press();
-    assert_eq!(menu.current_label(), Some("Vel Scale"));
+    assert_eq!(menu.current_label(), Some("Manual Hints"));
 
     assert!(menu.focus_item_key("masterVolume"));
     assert_eq!(menu.current_key(), Some("masterVolume"));
@@ -148,9 +148,19 @@ pub(crate) fn link_lists_layers_then_global_rows_and_layer_rows_are_enterable() 
         .collect::<Vec<_>>();
     let bpm = labels.iter().position(|label| *label == "BPM").unwrap();
     assert!(labels[..bpm].iter().all(|label| label.starts_with('L')));
-    assert_eq!(labels[bpm..], ["BPM", "Swing A", "Swing B", "Mappings"]);
     assert_eq!(
-        menu.current_siblings()[bpm + 3]
+        labels[bpm..],
+        [
+            "BPM",
+            "Swing A",
+            "Swing B",
+            "Vel Scale",
+            "Vel Curve",
+            "Mappings"
+        ]
+    );
+    assert_eq!(
+        menu.current_siblings()[bpm + 5]
             .children
             .iter()
             .map(|item| item.label.as_str())

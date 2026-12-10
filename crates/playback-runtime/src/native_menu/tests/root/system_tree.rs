@@ -28,14 +28,7 @@ fn desktop_system_tree_has_exact_order() {
     assert_eq!(group_labels(&desktop, "Presets > Load"), vec!["(none)"]);
     assert_eq!(
         group_labels(&desktop, "Controls"),
-        vec![
-            "Auto Map",
-            "Aux Prio.",
-            "Auto Hints",
-            "Manual Hints",
-            "Vel Scale",
-            "Vel Curve"
-        ]
+        vec!["Auto Map", "Aux Prio.", "Auto Hints", "Manual Hints",]
     );
     assert_eq!(
         group_labels(&desktop, "MIDI"),

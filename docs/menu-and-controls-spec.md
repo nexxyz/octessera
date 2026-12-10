@@ -327,7 +327,8 @@ Aux mappings modal:
 
 - The full tree is in [`menu-tree-spec.md`](menu-tree-spec.md). The root order is Build, Link,
   Shape, Play, a blank spacer row, then System.
-- Link lists the layers `L1`..`L8` first, then `BPM`, `Swing A`, `Swing B` and the `Mappings`
+- Link lists the layers `L1`..`L8` first, then `BPM`, `Swing A`, `Swing B`, `Vel Scale`,
+  `Vel Curve` and the `Mappings`
   group (`Aux Mappings`, `LFOs`, `MIDI CC In`); entering Link selects the active layer's row.
   Shape lists the instruments `I1`..`I8`, then `FX Buses` and `Global FX`.
 - Build lists the layers `L1`..`L8`, then `Seed`. Every layer's group holds its behavior selector
@@ -381,12 +382,12 @@ Faders slider targets share one menu-mirrored picker.
 - Children: `(none)`, then `Current: <label>` when bound, then `Range Min` and `Range Max` when the
   binding is numeric and the picker is not an Aux Turn or Faders Tile Map picker (those step their
   row), then the target tree.
-- The tree mirrors the root order (`Build`, `Link`, `Shape`, `Play`, `System`). Under Build, layers
+- The tree mirrors the root order (`Build`, `Link`, `Shape`, `Play`). Under Build, layers
   with behavior `none` expose no behavior targets; other layers expose their own Step Rate as
   `layers.N.algorithmStep` and their config fields/actions as `layers.N.build.behaviorConfig.*`.
   Under Link, each layer lists its Link menu's settings with the same labels and groups, including
-  the rows the menu shows only while Scan Mode, X or Y Steps or a lane is on; `BPM`, `Swing A` and
-  `Swing B` follow the layers. Under Shape, the instruments `I1`..`I8` come first, each in its slot
+  the rows the menu shows only while Scan Mode, X or Y Steps or a lane is on; `BPM`, `Swing A`,
+  `Swing B` and `Velocity Scale` follow the layers. Under Shape, the instruments `I1`..`I8` come first, each in its slot
   whatever its type, then `FX Buses` and `Global FX`.
 - `Range Min`/`Range Max` constrain the output of every source (slots, XY, LFOs, MIDI CC In) and the
   values a Faders press sets, while
@@ -1420,6 +1421,8 @@ is one of the keys under test.
   Swing rows, the save, note-mode delays and held Play FX keep the set value, and Stop drops the
   LFO's share. Under external sync the incoming clock sets the pace and an LFO on BPM does
   nothing; a held source still sets the BPM value as the row does there.
+- `Velocity Scale` follows them in the picker's `Link` group; a held source or a Faders press sets
+  it like a `Vel Scale` row edit.
 - Changed persistent grid/XY targets from one step share one revision and one delayed autosave
   payload; no immediate full payload or behavior-state serialization is emitted.
 - Config/patch transactions reset candidate modulation state, install all persistent owners, and
@@ -1606,7 +1609,6 @@ Some ownership decisions do not follow the menu headings:
 | --- | --- | --- |
 | Build worlds, saved grids and Looper events; Link mappings, scale, probability, tempo and swing; Shape instruments, mixer and FX; persistent Play FX and XY | Musical patch | Held notes, transport phase and live gestures are never saved. |
 | System output route, global MIDI ports, sync, Send MIDI, Notes In and Notes Thru, USB roles, audio buffer/optimization, Polyphony (`voiceStealingMode`), master volume, display/HDMI, Auto Save/Backups policy, recording limits | System settings | Device paths and ports stay local. A MIDI instrument's channel and note settings still travel with the patch. |
-| System → Controls → Vel Scale and Vel Curve | Musical patch | Menu-location exception. |
 | Link → Mappings → Aux Mappings, including Shift | Musical patch | Every binding travels with the patch, including one that turns a System setting such as Master Vol; turning it still edits that System setting. |
 | Shape sample-browser favorites | System settings | Bookmarks are local; assigned sample IDs are musical. |
 | Active layer, behavior and Play-page selection | Musical patch | The saved initial focus, not live transport state. |

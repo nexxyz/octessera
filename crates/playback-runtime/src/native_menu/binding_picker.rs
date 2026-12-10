@@ -1,8 +1,8 @@
 use super::binding_behavior::behavior_binding_groups;
-use super::binding_link::{link_binding_group, tempo_binding_items};
+use super::binding_link::{link_binding_group, link_global_binding_items};
 use super::binding_picker_rows::show_picker_binding;
 use super::binding_picker_voice::instrument_binding_groups;
-use super::binding_tree::{binding_action, binding_group_from_items, binding_tree_from_menu_item};
+use super::binding_tree::{binding_group_from_items, binding_tree_from_menu_item};
 use super::fx::{fx_buses_group, global_fx_group};
 use super::play::play_fx_page_items;
 use super::section_labels::{LINK_LABEL, PLAY_LABEL, SHAPE_LABEL};
@@ -13,7 +13,6 @@ use super::{
 use super::{NativeMenuPick, NativeMenuValue, NativeParamBindingSpec};
 
 pub(super) const PLAY_FX_BINDING_GROUP: &str = "binding.group.play_fx";
-pub(super) const SYSTEM_BINDING_GROUP: &str = "binding.group.system";
 
 pub(super) fn axis_binding_label(label: &str, binding: Option<&NativeParamBindingSpec>) -> String {
     binding
@@ -190,7 +189,7 @@ pub(super) fn parameter_tree_groups(
         .iter()
         .enumerate()
         .filter_map(|(index, label)| link_binding_group(index, label, config, target))
-        .chain(tempo_binding_items(target))
+        .chain(link_global_binding_items(target))
         .collect::<Vec<_>>();
     groups.push(keyed_group(LINK_LABEL, "binding.group.link", link_groups));
 
@@ -216,16 +215,6 @@ pub(super) fn parameter_tree_groups(
 
     groups.extend(play_fx_binding_group(&play_fx_page_items(config), target));
 
-    groups.push(keyed_group(
-        "System",
-        SYSTEM_BINDING_GROUP,
-        vec![keyed_group(
-            "Sound",
-            "binding.group.sound",
-            sound_binding_items(target),
-        )],
-    ));
-
     groups
 }
 
@@ -235,17 +224,4 @@ pub(super) fn play_fx_binding_group(
 ) -> Option<NativeMenuItem> {
     binding_group_from_items("Play FX", items, target)
         .map(|item| keyed_group(PLAY_LABEL, PLAY_FX_BINDING_GROUP, vec![item]))
-}
-
-fn sound_binding_items(target: &str) -> Vec<NativeMenuItem> {
-    vec![binding_action(
-        "Velocity Scale",
-        "sound.velocityScalePct",
-        "number",
-        Some(0),
-        Some(200),
-        Some(1),
-        vec![],
-        target,
-    )]
 }

@@ -162,10 +162,7 @@ pub(crate) fn generated_selector_trees_expose_representative_bindings() {
         .filter(|child| matches!(child.value, crate::native_menu::NativeMenuValue::Group))
         .map(|child| child.label.as_str())
         .collect::<Vec<_>>();
-    assert_eq!(
-        group_labels,
-        vec!["Build", "Link", "Shape", "Play", "System"]
-    );
+    assert_eq!(group_labels, vec!["Build", "Link", "Shape", "Play"]);
 }
 
 #[test]

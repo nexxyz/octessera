@@ -124,12 +124,7 @@ pub(crate) fn aux_priority_row_shows_only_while_auto_map_is_on_without_a_rebuild
     assert!(!runner.aux_auto_map_enabled);
     assert_eq!(
         controls_keys(&runner),
-        [
-            "auxAutoMapEnabled",
-            "auxAutoHints",
-            "auxManualHints",
-            "sound.velocityScalePct"
-        ]
+        ["auxAutoMapEnabled", "auxAutoHints", "auxManualHints",]
     );
     assert_eq!(runner.menu.current_key(), Some("auxAutoMapEnabled"));
 

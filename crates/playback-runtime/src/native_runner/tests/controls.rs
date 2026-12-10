@@ -57,16 +57,16 @@ pub(crate) fn controls_help_popup_turns_without_effects() {
 #[test]
 pub(crate) fn contextual_help_does_not_change_static_navigation_memory() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-    assert!(runner.menu.focus_item_key("sound.velocityScalePct"));
+    assert!(runner.menu.focus_item_key("auxManualHints"));
     device_input(&mut runner, json!({ "type": "button_a", "pressed": true }));
     device_input(
         &mut runner,
         json!({ "type": "encoder_press", "id": "main" }),
     );
-    assert_eq!(runner.menu.current_label(), Some("Vel Scale"));
+    assert_eq!(runner.menu.current_label(), Some("Manual Hints"));
     device_input(&mut runner, json!({ "type": "button_a", "pressed": true }));
 
-    assert!(runner.menu.focus_item_key("sound.velocityScalePct"));
+    assert!(runner.menu.focus_item_key("auxManualHints"));
     runner.display.ui.combined_modifier_held = true;
     device_input(
         &mut runner,
@@ -81,7 +81,7 @@ pub(crate) fn contextual_help_does_not_change_static_navigation_memory() {
         &mut runner,
         json!({ "type": "encoder_press", "id": "main" }),
     );
-    assert_eq!(runner.menu.current_label(), Some("Vel Scale"));
+    assert_eq!(runner.menu.current_label(), Some("Manual Hints"));
 }
 
 #[test]

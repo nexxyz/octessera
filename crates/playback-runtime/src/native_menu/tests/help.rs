@@ -370,7 +370,7 @@ pub(crate) fn binding_picker_leaves_use_bound_parameter_help_targets() {
 pub(crate) fn binding_picker_groups_resolve_explicit_group_help() {
     for key in [
         "key:binding.group.behavior_params",
-        "key:binding.group.sound",
+        "key:binding.group.play_fx",
     ] {
         let target = NativeMenuHelpTarget {
             path: "Menu > Play > XY > X Target".into(),

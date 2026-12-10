@@ -80,6 +80,8 @@ Link
 ├── BPM: [40..240] step 1  default 120
 ├── Swing A: [1..7] step 1  default 4
 ├── Swing B: [1..7] step 1  default 4
+├── Vel Scale: [0..200] step 5 %  default 100; every note's velocity, after mapping
+├── Vel Curve: [linear | soft | hard]  default linear
 └── Mappings (group)                              ← patch-wide, not one layer's
     ├── Aux Mappings (group)
     │   ├── Aux 1 (group)

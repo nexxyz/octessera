@@ -6,8 +6,8 @@ use super::note_mapping::note_mapping_binding_rows;
 use super::{NativeMenuConfig, NativeMenuItem};
 use crate::native_runner::{NativeLinkLayer, ScanMode};
 
-/// BPM and Swing, which head the Link menu as they head its picker list.
-pub(super) fn tempo_binding_items(target: &str) -> Vec<NativeMenuItem> {
+/// BPM, Swing and Vel Scale, which follow the layers in the Link menu as in its picker list.
+pub(super) fn link_global_binding_items(target: &str) -> Vec<NativeMenuItem> {
     vec![
         binding_action(
             "BPM",
@@ -35,6 +35,16 @@ pub(super) fn tempo_binding_items(target: &str) -> Vec<NativeMenuItem> {
             "number",
             Some(1),
             Some(7),
+            Some(1),
+            vec![],
+            target,
+        ),
+        binding_action(
+            "Velocity Scale",
+            "sound.velocityScalePct",
+            "number",
+            Some(0),
+            Some(200),
             Some(1),
             vec![],
             target,

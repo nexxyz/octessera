@@ -22,7 +22,7 @@ Short breadcrumb forms are `B`, `L`, `S`, `P`, and `SYS`. The root menu's breadc
 ## Section trees
 
 - [Build](menu-tree/build.md): layers, behavior selector, behavior config rows, Seed
-- [Link](menu-tree/link.md): per-layer scanning/events/Delay Stamps/note mapping (scale or stamps)/axes/Arp, then BPM, Swing A/B and Mappings (Aux Mappings, LFOs, MIDI CC In)
+- [Link](menu-tree/link.md): per-layer scanning/events/Delay Stamps/note mapping (scale or stamps)/axes/Arp, then BPM, Swing A/B, Vel Scale, Vel Curve and Mappings (Aux Mappings, LFOs, MIDI CC In)
 - [Shape](menu-tree/shape.md): instruments I1..I8, FX buses, global FX, [routing semantics](menu-tree/shape.md#routing-semantics)
 - [Play](menu-tree/play.md): Play pages and their grid layouts
 - [System](menu-tree/system.md): System tree resolved per platform (including MIDI Notes In and Notes Thru), and every System action

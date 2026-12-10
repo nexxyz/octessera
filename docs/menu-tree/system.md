@@ -34,9 +34,7 @@ System
 │   ├── Auto Map: [on | off]
 │   ├── Aux Prio.: [Manual | Auto]       ← while Auto Map is on; default Manual
 │   ├── Auto Hints: [on | off]           default on
-│   ├── Manual Hints: [on | off]         default on
-│   ├── Vel Scale: [0..200] step 5 %  default 100; saved with the patch
-│   └── Vel Curve: [linear | soft | hard]   saved with the patch
+│   └── Manual Hints: [on | off]         default on
 ├── Audio (group)
 │   ├── Master Vol: [0..100] step 1
 │   ├── USB Audio: [on | off]            ← Raspberry and Orange; hidden in Raspberry Host; applies live
@@ -247,8 +245,6 @@ Live Show Mode > End, MIDI port rows, and Bluetooth rows run without confirmatio
 - `Auto Map` and `Aux Prio.` are described under
   [Auto-map](../menu-and-controls-spec.md#auto-map), `Auto Hints` and `Manual Hints` under
   [Footer hints](../menu-and-controls-spec.md#footer-hints). All four are System settings.
-- `Vel Scale` and `Vel Curve` keep the keys `sound.velocityScalePct` and `sound.velocityCurve` and
-  save with the patch, not with System.
 
 ## Audio
 
@@ -603,7 +599,7 @@ Board-only (Raspberry and Orange); desktop reports it as board-only.
   preferences: every `Display` row (ghost tiles, Num Style,
   fonts, Home Visual, View on Back/at Boot, timers, brightness, HDMI Video), Auto Map, Aux Prio., Auto/Manual Hints, master volume, Auto Save/Backups, MIDI
   setup/status/sync, sync source, audio output buffer frames, Polyphony, sample favorites, and
-  the preset name list. `Vel Scale` (100) and `Vel Curve` (linear) return to their
+  the preset name list. Link's `Vel Scale` (100) and `Vel Curve` (linear) return to their
   defaults. Aux bindings belong to the patch, so
   all of them are cleared.
 - `Factory Patch` (`factory.load`) opens `Confirm Factory` / `Load the factory patch? Your current patch is replaced. Device settings stay.` and loads the
