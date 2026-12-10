@@ -667,7 +667,7 @@ native_binding_group_link	*	key:binding.group.link	group	Link	Tempo and Link set
 native_binding_group_shape	*	key:binding.group.shape	group	Shape Targets	Instrument, mixer, FX, and voice-shaping targets.	This is where modulation reaches the sound-making machinery.
 native_binding_group_play_fx	*	key:binding.group.play_fx	group	Play FX	Targets from live performance FX pages.	Bind these when aux or grid gestures should push performance effects.
 native_binding_group_system	*	key:binding.group.system	group	System Targets	Global sound settings that are safe to modulate.	These apply outside a single behavior or instrument slot.
-native_binding_group_sound	*	key:binding.group.sound	group	Sound	Velocity scale and polyphony.	Handy for performance controls over all notes.
+native_binding_group_sound	*	key:binding.group.sound	group	Sound	Velocity scale.	Handy for performance controls over all notes.
 native_param_clear	*	action:param_clear	action	(none)	Clears this control, so it moves nothing.	
 native_midi_enabled	Menu > System > MIDI > MIDI Active	key:midiEnabled	bool	MIDI Active	Switches all MIDI in and out on or off.	Pick the ports under MIDI Host.
 native_midi_send_instruments	Menu > System > MIDI > Send MIDI	key:midi.sendInstruments	enum	Send MIDI	MIDI inst.: only MIDI Inst. and MIDI Drum slots send MIDI. all inst.: the internal sounds send their notes too.	Internal slots send on channels 1 to 8; drums use GM notes.

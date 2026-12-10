@@ -405,8 +405,7 @@ impl NativeRunner {
         };
         if value_changed(&mut self.voice_stealing_mode, mode) {
             self.commit_full_configuration_runtime_plan();
-            self.rebase_and_recompose_modulation_key("sound.voiceStealingMode");
-            self.mark_fast_autosave_dirty();
+            self.mark_system_dirty();
         }
         true
     }

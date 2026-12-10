@@ -1,41 +1,6 @@
 use super::*;
 
 #[test]
-pub(crate) fn voice_stealing_param_mod_is_transient_until_audio_config_replay() {
-    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-    let _ = runner.messages_with_snapshot().unwrap();
-    runner.layers[0].param_mods.x[0] = Some(NativeParamBinding {
-        key: "sound.voiceStealingMode".into(),
-        label: Some("Steal".into()),
-        kind: "enum".into(),
-        min: None,
-        max: None,
-        step: None,
-        user_min: None,
-        user_max: None,
-        options: vec!["auto-balanced".into(), "auto-hard".into()],
-        invert: false,
-    });
-    let intents = vec![TileTriggerIntent {
-        x: 7,
-        y: 0,
-        degree: 0,
-        kind: platform_core::TileTriggerKind::Activate,
-    }];
-
-    runner.apply_runtime_modulation(&intents, 0);
-    let messages = runner.messages_with_snapshot().unwrap();
-    assert!(messages.iter().any(|message| matches!(
-        message,
-        RunnerMessage::AudioCommands { commands }
-            if commands
-                .iter()
-                .any(|command| matches!(command, RuntimeAudioCommand::SetAudioConfig { .. }))
-    )));
-    assert_eq!(runner.voice_stealing_mode, VoiceStealingMode::AutoHard);
-}
-
-#[test]
 pub(crate) fn shift_grid_param_mod_mapping_cycles_slots() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     let binding = number_binding("instruments.0.mixer.volume", "Volume", 0.0, 100.0, 1.0);

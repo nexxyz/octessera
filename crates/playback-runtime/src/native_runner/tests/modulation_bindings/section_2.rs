@@ -312,10 +312,10 @@ pub(crate) fn enum_and_bool_bindings_drop_user_ranges_on_load() {
                 "runtimeConfig": {
                     "xy": {
                             "x": {
-                                "key": "sound.voiceStealingMode",
-                                "label": "Steal",
+                                "key": "layers.0.link.triggerProbabilityMode",
+                                "label": "Mode",
                                 "kind": "enum",
-                                "options": ["auto-balanced", "auto-hard"],
+                                "options": ["zero", "custom", "full"],
                                 "userMin": 10,
                                 "userMax": 20,
                                 "invert": false

@@ -139,14 +139,18 @@ fn every_instrument_type_and_note_behavior_saves_its_wire_name() {
 #[test]
 fn voice_stealing_mode_takes_only_known_modes() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-    assert!(!write(&mut runner, "sound.voiceStealingMode", "fixed13"));
-    let payload = config_with(
-        &runner,
-        json!({ "runtimeConfig": { "sound": { "voiceStealingMode": "fixed13" } } }),
-    );
+    assert!(!write(&mut runner, "sound.voiceStealingMode", "fixed12"));
+    let with_mode = |runner: &NativeRunner, mode: &str| {
+        config_with(
+            runner,
+            json!({ "runtimeConfig": { "sound": { "voiceStealingMode": mode } } }),
+        )
+    };
+    let payload = with_mode(&runner, "fixed13");
     assert_rejected_without_byte_changes(&mut runner, payload);
     for mode in VoiceStealingMode::ALL {
-        write(&mut runner, "sound.voiceStealingMode", mode.wire_name());
+        let payload = with_mode(&runner, mode.wire_name());
+        runner.apply_config_payload(payload).unwrap();
         assert_eq!(runner.voice_stealing_mode, mode);
         assert_eq!(
             runner.config_payload()["runtimeConfig"]["sound"]["voiceStealingMode"],

@@ -1,4 +1,5 @@
 use super::added_config_keys::{for_each_object, is_kind, PATCH_DOCUMENTS, SYSTEM_DOCUMENTS};
+use super::PATCH_KIND;
 use serde_json::{Map, Value};
 
 /// Whether `key` is a System setting that went, as the retired keys below list it: a backup's
@@ -15,12 +16,17 @@ type RetiredKey = (
     fn(&Value) -> bool,
 );
 
+/// Polyphony moved from the patch into System in 0.9.4.
+const PATCH_POLYPHONY: RetiredKey = (&[PATCH_KIND], &["sound", "voiceStealingMode"], |_| true);
+
 #[cfg(not(test))]
-const RETIRED_RUNTIME_KEYS: &[RetiredKey] = &[];
+const RETIRED_RUNTIME_KEYS: &[RetiredKey] = &[PATCH_POLYPHONY];
 /// Unit tests run every retired-key path on one synthetic System setting.
 #[cfg(test)]
-const RETIRED_RUNTIME_KEYS: &[RetiredKey] =
-    &[(SYSTEM_DOCUMENTS, &[tests::RETIRED_TEST_SETTING], |_| true)];
+const RETIRED_RUNTIME_KEYS: &[RetiredKey] = &[
+    PATCH_POLYPHONY,
+    (SYSTEM_DOCUMENTS, &[tests::RETIRED_TEST_SETTING], |_| true),
+];
 
 /// Loading drops each runtime key in `RETIRED_RUNTIME_KEYS` from documents of the listed kinds
 /// when its saved value passes the entry's check (a `*` step stands for every array item), and a

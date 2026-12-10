@@ -243,6 +243,7 @@ impl SystemPersistenceState {
             "audioOutputs": runner.audio_io.audio_outputs.as_value(),
             "sound": {
                 "optimizeFor": runner.audio_io.audio_optimization,
+                "voiceStealingMode": runner.voice_stealing_mode,
             },
             "recording": { "maxMinutes": runner.audio_io.recording_max_minutes },
         });

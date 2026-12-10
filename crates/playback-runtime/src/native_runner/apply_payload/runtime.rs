@@ -105,6 +105,13 @@ impl NativeRunner {
         }
         if let Some(sound) = &runtime.sound {
             self.audio_io.audio_optimization = sound.optimize_for;
+            if let Some(mode) = sound
+                .voice_stealing_mode
+                .as_deref()
+                .and_then(VoiceStealingMode::from_wire_name)
+            {
+                self.voice_stealing_mode = mode;
+            }
         }
     }
 

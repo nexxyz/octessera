@@ -199,7 +199,11 @@ fn every_saved_enum_value_loads_and_saves_byte_identically() {
         let system: Value = serde_json::from_str(&system).unwrap();
         let patch: Value = serde_json::from_str(&patch).unwrap();
         let runtime = &patch["runtimeConfig"];
-        assert_eq!(runtime["sound"]["voiceStealingMode"], voice_stealing);
+        assert_eq!(
+            system["runtimeConfig"]["sound"]["voiceStealingMode"],
+            voice_stealing
+        );
+        assert!(runtime["sound"].get("voiceStealingMode").is_none());
         assert_eq!(runtime["playMode"], play_mode);
         assert!(system["runtimeConfig"].get("playMode").is_none());
         assert_eq!(

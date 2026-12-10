@@ -258,7 +258,9 @@ Live Show Mode > End, MIDI port rows, and Bluetooth rows run without confirmatio
   run on independent clocks and can drift or echo; they are not sample-aligned.
 - `Perf. Mode` persists `runtimeConfig.sound.optimizeFor` as `latency` or `capacity` and shows the
   compact values `Lat` and `Cap`. Neither mode changes voice or FX limits. Desktop hides it.
-- `Polyphony` stores `sound.voiceStealingMode`.
+- `Polyphony` stores `sound.voiceStealingMode` in System, not with the patch, and is no mapping
+  target. A patch saved before 0.9.4 still carries it; loading drops it, and a System document
+  saved before then starts at `auto-balanced`.
 - `Engine > CPU Warn` persists `runtimeConfig.dsp.workerWarningThreshold` and `Bus Idle` persists
   `runtimeConfig.dsp.busIdleThreshold`. `CPU Warn` only sets where the header CPU meter turns red
   ([status icons](../menu-and-controls-spec.md#status-icons-and-transport-indicators)) and sends
@@ -600,9 +602,9 @@ Board-only (Raspberry and Orange); desktop reports it as board-only.
   every instrument slot empty) the way any patch loads, regenerates the preset draft name, marks the patch dirty for autosave, and keeps device/user
   preferences: every `Display` row (ghost tiles, Num Style,
   fonts, Home Visual, View on Back/at Boot, timers, brightness, HDMI Video), Auto Map, Aux Prio., Auto/Manual Hints, master volume, Auto Save/Backups, MIDI
-  setup/status/sync, sync source, audio output buffer frames, sample favorites, and
-  the preset name list. `Vel Scale` (100), `Vel Curve` (linear) and
-  `Polyphony` (`auto-balanced`) return to their defaults. Aux bindings belong to the patch, so
+  setup/status/sync, sync source, audio output buffer frames, Polyphony, sample favorites, and
+  the preset name list. `Vel Scale` (100) and `Vel Curve` (linear) return to their
+  defaults. Aux bindings belong to the patch, so
   all of them are cleared.
 - `Factory Patch` (`factory.load`) opens `Confirm Factory` / `Load the factory patch? Your current patch is replaced. Device settings stay.` and loads the
   factory payload on Confirm. With Auto Save on, it marks the patch dirty for autosave, so it becomes

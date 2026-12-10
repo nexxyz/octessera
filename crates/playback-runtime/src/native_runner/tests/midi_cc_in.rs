@@ -5,6 +5,7 @@ use crate::native_runner::modulation::source::ModulationSourceId;
 use crate::{MidiControlChange, MidiControlChangeBatch};
 
 const VELOCITY_TARGET: &str = "midiCc.0.target.sound.velocityScalePct";
+const MODE: &str = "layers.0.link.triggerProbabilityMode";
 
 fn midi_runner() -> NativeRunner {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
@@ -170,7 +171,7 @@ fn cc_64_is_the_exact_middle_of_the_range() {
 #[test]
 fn an_option_target_waits_a_quarter_option_past_the_middle() {
     let mut runner = midi_runner();
-    press_key(&mut runner, "midiCc.0.target.sound.voiceStealingMode");
+    press_key(&mut runner, &format!("midiCc.0.target.{MODE}"));
     let options = runner.midi_cc_mappings[0]
         .target
         .as_ref()
@@ -178,7 +179,13 @@ fn an_option_target_waits_a_quarter_option_past_the_middle() {
         .options
         .clone();
     assert!(options.len() >= 2, "{options:?}");
-    let mode = |runner: &NativeRunner| runner.voice_stealing_mode.wire_name().to_string();
+    let mode = |runner: &NativeRunner| {
+        runner.layers[0]
+            .link
+            .trigger_probability_mode
+            .wire_name()
+            .to_string()
+    };
     let last = (options.len() - 1) as f64;
     let cc_at = |options_up: f64| {
         let normalized = options_up / last;
@@ -213,10 +220,10 @@ fn an_option_target_waits_a_quarter_option_past_the_middle() {
 #[test]
 fn a_second_claim_on_an_exclusive_target_is_rejected() {
     let mut runner = midi_runner();
-    press_key(&mut runner, "midiCc.0.target.sound.voiceStealingMode");
+    press_key(&mut runner, &format!("midiCc.0.target.{MODE}"));
     assert!(runner.midi_cc_mappings[0].target.is_some());
 
-    press_key(&mut runner, "midiCc.1.target.sound.voiceStealingMode");
+    press_key(&mut runner, &format!("midiCc.1.target.{MODE}"));
 
     assert_eq!(
         toast(&runner),

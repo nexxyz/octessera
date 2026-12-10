@@ -96,7 +96,7 @@ other gear, record, bring your own sounds or take the thing on stage.
 
 | Word | What it means here |
 |---|---|
-| Patch | Everything that makes the music right now: layers, Link, instruments, effects and Aux bindings. Device settings (display, MIDI, USB, audio) aren't part of it, except three System rows that travel with the patch: `Audio > Polyphony` and `Controls > Vel Scale` and `Vel Curve`. |
+| Patch | Everything that makes the music right now: layers, Link, instruments, effects and Aux bindings. Device settings (display, MIDI, USB, audio) aren't part of it, except two System rows that travel with the patch: `Controls > Vel Scale` and `Vel Curve`. |
 | Preset | A patch saved under a name in `System > Presets`. An instrument preset (`Preset` on a Synth, FM or Plucked) only swaps that one sound. |
 | Behavior | The rules a layer runs, picked under `Build > Lx > Beh.`: `life`, `bounce`, `sequencer` and about 50 more. Each one makes its layer a little world of its own. |
 | Layer | One of eight little worlds, L1 to L8, each with its own behavior and its own Link settings. *Fn* + the left grid column picks one. |

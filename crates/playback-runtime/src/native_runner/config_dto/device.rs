@@ -74,6 +74,8 @@ pub struct DeviceRuntimeConfigDto {
 pub struct DeviceSoundDto {
     #[serde(default)]
     pub(super) optimize_for: AudioOptimization,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(super) voice_stealing_mode: Option<String>,
 }
 
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
@@ -115,6 +117,7 @@ impl DeviceRuntimeConfigDto {
             audio_outputs: runtime.audio_outputs.clone(),
             sound: runtime.sound.as_ref().map(|sound| DeviceSoundDto {
                 optimize_for: sound.optimize_for,
+                voice_stealing_mode: sound.voice_stealing_mode.clone(),
             }),
             recording: runtime.recording.as_ref().map(|recording| RecordingDto {
                 max_minutes: recording.max_minutes,

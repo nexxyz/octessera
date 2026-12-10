@@ -70,9 +70,12 @@ fn assert_round_trip(source: Value) {
         777
     );
     assert_eq!(
-        documents.patch["runtimeConfig"]["sound"]["voiceStealingMode"],
+        documents.system["runtimeConfig"]["sound"]["voiceStealingMode"],
         full["runtimeConfig"]["sound"]["voiceStealingMode"]
     );
+    assert!(documents.patch["runtimeConfig"]["sound"]
+        .get("voiceStealingMode")
+        .is_none());
     assert_eq!(
         documents.system["runtimeConfig"]["sound"]["optimizeFor"],
         full["runtimeConfig"]["sound"]["optimizeFor"]
@@ -277,7 +280,7 @@ fn presence_checks_require_patch_transport_playfx_and_musical_sound_member() {
     patch["runtimeConfig"]["sound"]
         .as_object_mut()
         .unwrap()
-        .remove("voiceStealingMode");
+        .remove("velocityScalePct");
     assert!(compose_system_patch_documents(&documents.system, &patch).is_err());
 }
 
@@ -360,14 +363,12 @@ fn split_and_composition_reject_wrong_envelopes_dropped_fields_and_invalid_sampl
         .unwrap()
         .remove("optimizeFor");
     assert!(compose_system_patch_documents(&missing_audio_optimization, &documents.patch).is_err());
-    let mut missing_voice_stealing_mode = documents.patch.clone();
-    missing_voice_stealing_mode["runtimeConfig"]["sound"]
+    let mut missing_velocity_curve = documents.patch.clone();
+    missing_velocity_curve["runtimeConfig"]["sound"]
         .as_object_mut()
         .unwrap()
-        .remove("voiceStealingMode");
-    assert!(
-        compose_system_patch_documents(&documents.system, &missing_voice_stealing_mode).is_err()
-    );
+        .remove("velocityCurve");
+    assert!(compose_system_patch_documents(&documents.system, &missing_velocity_curve).is_err());
     let mut invalid_sample = documents.patch.clone();
     let slot = invalid_sample["runtimeConfig"]["instruments"]
         .as_array_mut()
@@ -395,12 +396,12 @@ fn split_requires_an_owned_complete_v2_full_config_and_reconstructs_system_play_
         .unwrap()
         .remove("masterVolume");
     assert!(split_system_patch_documents(&missing_master_volume).is_err());
-    let mut missing_voice_stealing = full.clone();
-    missing_voice_stealing["runtimeConfig"]["sound"]
+    let mut missing_velocity_curve = full.clone();
+    missing_velocity_curve["runtimeConfig"]["sound"]
         .as_object_mut()
         .unwrap()
-        .remove("voiceStealingMode");
-    assert!(split_system_patch_documents(&missing_voice_stealing).is_err());
+        .remove("velocityCurve");
+    assert!(split_system_patch_documents(&missing_velocity_curve).is_err());
     let mut unknown_field = full.clone();
     unknown_field["runtimeConfig"]["futureField"] = json!(true);
     assert!(split_system_patch_documents(&unknown_field).is_err());

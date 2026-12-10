@@ -238,33 +238,14 @@ pub(super) fn play_fx_binding_group(
 }
 
 fn sound_binding_items(target: &str) -> Vec<NativeMenuItem> {
-    vec![
-        binding_action(
-            "Velocity Scale",
-            "sound.velocityScalePct",
-            "number",
-            Some(0),
-            Some(200),
-            Some(1),
-            vec![],
-            target,
-        ),
-        binding_action(
-            "Polyphony",
-            "sound.voiceStealingMode",
-            "enum",
-            None,
-            None,
-            None,
-            vec![
-                "fixed12",
-                "fixed16",
-                "auto-soft",
-                "auto-balanced",
-                "auto-hard",
-                "none",
-            ],
-            target,
-        ),
-    ]
+    vec![binding_action(
+        "Velocity Scale",
+        "sound.velocityScalePct",
+        "number",
+        Some(0),
+        Some(200),
+        Some(1),
+        vec![],
+        target,
+    )]
 }

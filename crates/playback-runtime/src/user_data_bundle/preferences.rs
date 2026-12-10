@@ -24,7 +24,7 @@ const OBJECTS: &[(&str, &[&str])] = &[
     ("usb", &["midiOutEnabled"]),
     ("audioOutputs", &["dac", "usb", "hdmi"]),
     ("recording", &["maxMinutes"]),
-    ("sound", &["optimizeFor"]),
+    ("sound", &["optimizeFor", "voiceStealingMode"]),
 ];
 
 pub(super) fn projection(runtime: &Map<String, Value>) -> BTreeMap<String, Value> {

@@ -13,7 +13,8 @@ struct AddedKey {
 
 /// The Seed and the per-layer Seeded flags, unseeded at Seed 1, and the keys 0.9.0 added to every
 /// layer's Link: its Delay Stamps, unpainted, and Note Mapping's Mode, Tile Note and Level, Vel
-/// Levels and note stamps, in Scale mode with no tile stamped.
+/// Levels and note stamps, in Scale mode with no tile stamped; and Polyphony, which System took
+/// over from the patch in 0.9.4.
 const ADDED_RUNTIME_KEYS: &[AddedKey] = &[
     AddedKey {
         kinds: PATCH_DOCUMENTS,
@@ -62,6 +63,11 @@ const ADDED_RUNTIME_KEYS: &[AddedKey] = &[
         kinds: PATCH_DOCUMENTS,
         path: &["layers", "*", "link", "pitch", "noteStamps"],
         default: || Value::Array(vec![Value::Null; super::GRID_WIDTH * super::GRID_HEIGHT]),
+    },
+    AddedKey {
+        kinds: SYSTEM_DOCUMENTS,
+        path: &["sound", "voiceStealingMode"],
+        default: || Value::String("auto-balanced".into()),
     },
 ];
 

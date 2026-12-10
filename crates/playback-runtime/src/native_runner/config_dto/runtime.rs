@@ -394,6 +394,7 @@ impl RuntimeConfigDto {
         }
         if let Some(sound) = object.get_mut("sound").and_then(Value::as_object_mut) {
             sound.remove("optimizeFor");
+            sound.remove("voiceStealingMode");
         }
         Ok(value)
     }

@@ -296,6 +296,7 @@ mod play_xy_latch;
 mod pluck;
 mod pluck_audio;
 mod pluck_device;
+mod polyphony_system;
 mod portable_patch;
 mod portable_patch_samples;
 mod preset_save_as_desktop;

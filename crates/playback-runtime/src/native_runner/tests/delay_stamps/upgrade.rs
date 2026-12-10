@@ -131,11 +131,14 @@ fn the_0815_shipped_defaults_load_as_todays() {
         .unwrap()
         .patch;
     assert_ne!(stored, today);
-    assert_eq!(super::super::super::with_added_keys(&stored), today);
+    let loaded = |old: &Value| {
+        super::super::super::with_added_keys(&super::super::super::without_retired_keys(old))
+    };
+    assert_eq!(loaded(&stored), today);
     for today in [crate::pi_default_config(), crate::desktop_default_config()] {
         let old = as_saved_by_0815(&today, &[[("0", 0); 3]; LAYER_COUNT]);
         assert_ne!(old, today);
-        assert_eq!(super::super::super::with_added_keys(&old), today);
+        assert_eq!(loaded(&old), today);
     }
 }
 

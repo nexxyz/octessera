@@ -43,12 +43,19 @@ fn released_stores() -> Vec<(Value, Vec<PathBuf>)> {
     stores
 }
 
-/// Every released store loads, its default patch and its Library presets, its System unchanged,
-/// and saves documents in the current schema: a 0.8.15 patch moves its Link rows' Delay and
-/// Retrig into Delay Stamps and its rows and targets to the renamed and moved menu rows on the way.
+/// Every released store loads, its default patch and its Library presets, its System unchanged
+/// but for the Polyphony System took over from the patch in 0.9.4, and saves documents in the
+/// current schema: a 0.8.15 patch moves its Link rows' Delay and Retrig into Delay Stamps and its
+/// rows and targets to the renamed and moved menu rows on the way.
 #[test]
 fn every_released_store_loads() {
     for (system, patches) in released_stores() {
+        let mut loaded_system = system.clone();
+        loaded_system["runtimeConfig"]["sound"]
+            .as_object_mut()
+            .unwrap()
+            .entry("voiceStealingMode")
+            .or_insert("auto-balanced".into());
         for path in patches {
             let name = path.display().to_string();
             let patch = read_json(&path);
@@ -56,7 +63,7 @@ fn every_released_store_loads() {
                 .unwrap_or_else(|error| panic!("{name}: {error}"));
             let saved = playback_runtime::split_system_patch_documents(&full)
                 .unwrap_or_else(|error| panic!("{name}: {error}"));
-            assert_eq!(saved.system, system, "{name}: system");
+            assert_eq!(saved.system, loaded_system, "{name}: system");
             assert_round_trips(&saved.system, &saved.patch, &name);
         }
     }

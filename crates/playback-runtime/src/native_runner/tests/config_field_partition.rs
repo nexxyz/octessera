@@ -362,15 +362,15 @@ pub(crate) fn config_field_partition_is_exact_against_a_distinct_canonical_base(
     );
     assert_eq!(
         keys(&portable["runtimeConfig"]["sound"]),
-        expected(&["velocityScalePct", "velocityCurve", "voiceStealingMode",])
+        expected(&["velocityScalePct", "velocityCurve"])
     );
     assert_eq!(
         keys(&device["runtimeConfig"]["sound"]),
-        expected(&["optimizeFor"])
+        expected(&["optimizeFor", "voiceStealingMode"])
     );
     assert_eq!(
         keys(&preferences.values["sound"]),
-        expected(&["optimizeFor"])
+        expected(&["optimizeFor", "voiceStealingMode"])
     );
     assert_eq!(
         keys(&portable["runtimeConfig"]["auxBindings"]["aux1"]),
