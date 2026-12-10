@@ -7,6 +7,7 @@ impl NativeRunner {
     pub(super) fn apply_factory_payload(&mut self) -> Result<(), String> {
         let patch = factory_patch_document()?;
         self.apply_patch_payload_preserving_device(patch)?;
+        self.patch_store.current_preset_name = None;
         self.show_toast("Factory loaded");
         if self.auto_save_default {
             self.mark_fast_autosave_dirty();

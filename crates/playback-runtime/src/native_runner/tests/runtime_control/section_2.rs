@@ -157,3 +157,26 @@ pub(crate) fn internal_midi_start_stop_follows_only_with_follow_start_stop_on() 
     runner.send(HostMessage::MidiRealtimeStop).unwrap();
     assert_eq!(runner.transport.transport, RuntimeTransportState::Stopped);
 }
+
+#[test]
+fn factory_patch_forgets_the_loaded_preset_so_save_cannot_overwrite_it() {
+    use crate::native_menu::PlatformAction;
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    runner.patch_store.current_preset_name = Some("Alpha".into());
+    runner
+        .execute_confirmed_action(NativeMenuAction::PlatformEffect(
+            PlatformAction::FactoryLoad,
+        ))
+        .unwrap();
+    assert!(runner
+        .apply_due_menu_key(std::time::Instant::now() + std::time::Duration::from_secs(1))
+        .unwrap());
+
+    assert_eq!(runner.patch_store.current_preset_name, None);
+    let saved = runner
+        .execute_confirmed_action(NativeMenuAction::PlatformEffect(
+            PlatformAction::PresetSaveCurrent,
+        ))
+        .unwrap();
+    assert_eq!(saved, None);
+}
