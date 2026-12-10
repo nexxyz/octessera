@@ -65,7 +65,7 @@ else
     rfkill unblock wlan || true
 fi
 
-# The once-a-minute network check would switch the radio back on, so it only
+# The periodic network check would switch the radio back on, so it only
 # runs while Wi-Fi is meant to be up.
 if [ "$active" = 0 ] && [ ! -e "$dir/wifi-off" ]; then
     systemctl start octessera-network-health.timer
