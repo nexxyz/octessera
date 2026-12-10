@@ -369,6 +369,8 @@ fn aux_target_shorthand(key: &str) -> Option<String> {
         (Some("mixer"), Some("master")) => Some("M".into()),
         (Some("linkLfos"), index) => numbered("LFO", index),
         (Some("midiCc"), index) => numbered("CC", index),
+        (Some("play"), Some("faders")) => numbered("F", parts.next()),
+        (Some("play"), Some("xy")) => Some("XY".into()),
         _ => None,
     }
 }

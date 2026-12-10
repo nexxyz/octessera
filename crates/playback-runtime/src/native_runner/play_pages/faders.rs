@@ -13,7 +13,7 @@ use super::fader_tiles::{NativeFaderTile, NativeFaderTileMapping};
 use crate::native_menu::NativeFadersConfig;
 use crate::native_menu::{NativeMenuValue, NumberCurve};
 
-pub(in crate::native_runner) const FADER_COUNT: usize = GRID_WIDTH;
+pub(crate) const FADER_COUNT: usize = GRID_WIDTH;
 const TOP_ROW: usize = GRID_HEIGHT - 1;
 
 /// A slider side's field names in saves and `play.faders.N.<field>` menu keys.

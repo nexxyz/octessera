@@ -52,6 +52,23 @@ const LINK_ROWS: [MappableRow; 6] = [
     },
 ];
 
+const PLAY_ROWS: [MappableRow; 6] = [
+    MappableRow {
+        key: "play.faders.1.invert",
+        row: "play.faders.1.invert",
+        setup: |runner| runner.faders.sliders[1][0] = Some(volume_binding()),
+    },
+    MappableRow {
+        key: "play.faders.1.shiftInvert",
+        row: "play.faders.1.shiftInvert",
+        setup: |runner| runner.faders.sliders[1][1] = Some(volume_binding()),
+    },
+    plain("play.xy.invertX"),
+    plain("play.xy.invertY"),
+    plain("play.xy.smoothingMs"),
+    plain("play.xy.release"),
+];
+
 fn row_value(runner: &NativeRunner, key: &str) -> String {
     runner
         .menu
@@ -221,6 +238,18 @@ fn a_mapping_never_offers_or_takes_its_own_invert() {
         "param:0:x:0",
         "layers.0.paramMods.x.1.invert"
     ));
+    assert!(!offers(&runner, "xy:x", "play.xy.invertY"));
+    assert!(offers(&runner, "midiCc.0.target", "play.xy.invertY"));
+    assert!(!offers(
+        &runner,
+        "play.faders.2.target",
+        "play.faders.2.shiftInvert"
+    ));
+    assert!(offers(
+        &runner,
+        "play.faders.2.target",
+        "play.faders.3.invert"
+    ));
     for target in ["linkLfos.0.target", "linkLfos.1.target"] {
         assert!(!offers(&runner, target, "linkLfos.0.depthPct"));
         assert!(!offers(&runner, target, "midiCc.0.invert"));
@@ -245,4 +274,12 @@ fn a_mapping_never_offers_or_takes_its_own_invert() {
         })
         .unwrap();
     assert!(runner.midi_cc_mappings[0].target.is_none());
+}
+
+#[test]
+fn faders_inverts_and_the_xy_pad_settings_follow_cc_and_aux_turns() {
+    for row in &PLAY_ROWS {
+        assert_cc_moves_row_to_both_ends(row);
+        assert_aux_turn_steps_row(row);
+    }
 }

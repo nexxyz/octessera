@@ -881,6 +881,8 @@ link_axis_slot_x	*	key:param:*:x:*	group	X Slot	Picks a setting that follows a t
 link_axis_slot_y	*	key:param:*:y:*	group	Y Slot	Picks a setting that follows a tile's bottom-top position.	Pick (none) to clear it.
 link_arp_group	Menu > Link > L*: * > Arp		group	Arp	Plays this layer's keys that are down one at a time, in Mode order, while they stay down.	Pick a Mode, then shape it with Speed, Timing and Gate.
 binding_play_fx_group	Play > Play FX		group	Play FX	The settings of the momentary Play FX.	
+binding_play_faders_group	Play > Faders		group	Faders	Each Fader's Invert and S+Invert.	A mapped Invert applies at that slider's next press.
+binding_play_xy_group	Play > XY		group	XY	The XY pad's Invert X, Invert Y, Glide and Release.	A mapped change applies at the pad's next touch or move.
 inst_mixer_pan_from_bus	Mixer > Pan: from bus		group	Pan: from bus	This instrument plays through an FX bus, so the bus's Pan places it.	Set Route to direct to pan it here.
 fx_slot_none	Slot *: None		group	Empty Slot	An empty effect slot.	Open it and pick a Type to add an effect.
 fx_slot_delay	Slot *: Delay		group	Delay	Echoes, either in milliseconds or in time with the tempo.	Feedback sets how many repeats; Spread widens them.

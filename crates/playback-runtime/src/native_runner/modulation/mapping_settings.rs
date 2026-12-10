@@ -1,10 +1,13 @@
 //! Patch settings outside the layers, instruments and FX that a mapping may still move because
-//! they shape the music: Link's Vel Curve, an LFO's Enabled, Period and Depth, and the Invert of
-//! a MIDI CC In slot or a layer X/Y slot. A mapped value applies like a menu edit, without
-//! restarting a source; an LFO takes its new settings at its next step.
+//! they shape the music: Link's Vel Curve, an LFO's Enabled, Period and Depth, the Invert of a
+//! MIDI CC In slot, a layer X/Y slot or a Faders side, and the XY pad's Inverts, Glide and
+//! Release. A mapped value applies like a menu edit, without restarting a source: an LFO takes
+//! its new settings at its next step, a mapping's Invert and the XY pad theirs at the source's
+//! next value.
 
+use super::super::play_pages::faders::FADER_COUNT;
 use super::super::velocity_curve::{velocity_curve_from_id, velocity_curve_id};
-use super::super::{NativeParamBinding, NativeRunner, Value};
+use super::super::{normalize_xy_smoothing_ms, NativeParamBinding, NativeRunner, Value};
 use super::source::ModulationAxis;
 use super::target::TargetValueKind;
 use super::value::{apply_bool_value, apply_string_value, apply_u8_value};
@@ -22,6 +25,15 @@ enum Setting {
         axis: ModulationAxis,
         slot: usize,
     },
+    FaderInvert {
+        column: usize,
+        shifted: bool,
+    },
+    XyInvert {
+        x_axis: bool,
+    },
+    XyGlide,
+    XyRelease,
 }
 
 impl Setting {
@@ -40,6 +52,21 @@ impl Setting {
         if let Some((slot, "invert")) = indexed(key, "midiCc.") {
             return Some(Self::MidiCcInvert(slot));
         }
+        match key {
+            "play.xy.invertX" => return Some(Self::XyInvert { x_axis: true }),
+            "play.xy.invertY" => return Some(Self::XyInvert { x_axis: false }),
+            "play.xy.smoothingMs" => return Some(Self::XyGlide),
+            "play.xy.release" => return Some(Self::XyRelease),
+            _ => {}
+        }
+        if let Some((column, field)) = indexed(key, "play.faders.") {
+            let shifted = match field {
+                "invert" => false,
+                "shiftInvert" => true,
+                _ => return None,
+            };
+            return (column < FADER_COUNT).then_some(Self::FaderInvert { column, shifted });
+        }
         let (layer, lane) = indexed(key, "layers.")?;
         let (axis, rest) = lane.strip_prefix("paramMods.")?.split_once('.')?;
         let axis = match axis {
@@ -53,11 +80,13 @@ impl Setting {
 
     fn kind(&self) -> TargetValueKind {
         match self {
-            Self::VelocityCurve | Self::LfoPeriod(_) => TargetValueKind::Enum,
-            Self::LfoDepth(_) => TargetValueKind::Numeric,
-            Self::LfoEnabled(_) | Self::MidiCcInvert(_) | Self::LayerAxisInvert { .. } => {
-                TargetValueKind::Bool
-            }
+            Self::VelocityCurve | Self::LfoPeriod(_) | Self::XyRelease => TargetValueKind::Enum,
+            Self::LfoDepth(_) | Self::XyGlide => TargetValueKind::Numeric,
+            Self::LfoEnabled(_)
+            | Self::MidiCcInvert(_)
+            | Self::LayerAxisInvert { .. }
+            | Self::FaderInvert { .. }
+            | Self::XyInvert { .. } => TargetValueKind::Bool,
         }
     }
 }
@@ -130,6 +159,29 @@ impl NativeRunner {
                         .is_some_and(|binding| set_invert(binding.as_mut(), &value))
                 })
             }
+            Setting::FaderInvert { column, shifted } => set_invert(
+                self.faders.sliders[column][usize::from(shifted)].as_mut(),
+                &value,
+            ),
+            Setting::XyInvert { x_axis } => {
+                let invert = if x_axis {
+                    &mut self.xy.invert_x
+                } else {
+                    &mut self.xy.invert_y
+                };
+                apply_bool_value(invert, value)
+            }
+            Setting::XyGlide => value.as_f64().is_some_and(|ms| {
+                let ms = normalize_xy_smoothing_ms(ms.round().max(0.0) as u64);
+                let changed = self.xy.smoothing_ms != ms;
+                self.xy.smoothing_ms = ms;
+                changed
+            }),
+            Setting::XyRelease => apply_string_value(
+                &mut self.xy.release,
+                value,
+                &["sample-hold", "reset-center"],
+            ),
         };
         Some(changed)
     }

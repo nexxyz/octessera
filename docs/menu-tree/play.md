@@ -218,6 +218,8 @@ The menu lists the technical bank, then the musical bank, then Recording.
 - Each slider side has its own picked target, `Range Min`/`Range Max` and `Invert`
   (`Play > Faders > Fader n > Target`/`S+Target`): the bottom row gives Range Min, the top row Range
   Max, reversed when inverted. A new target, range or invert changes nothing until the next press.
+- Each side's `Invert` is a mapping target for Aux turns, MIDI CC In, XY, layer X/Y and the other
+  columns' sliders (`F3 Invert`, `F3 S+Invert` in the pickers); a mapped Invert applies at the next press.
 - A press writes the value through the menu edit, like the Mix page sets Volume, so it saves,
   autosaves and takes the target from a held XY, layer axis or CC like one (last edit wins). The
   slider does not hold it: a menu edit, an Aux turn, the next CC or XY move, or a preset or patch
@@ -396,6 +398,9 @@ The `ms` rows use the curved time steps from
   ([Parameter target pickers](../menu-and-controls-spec.md#parameter-target-pickers)) and are stored
   under `runtimeConfig.xy`. XY is a global Play source, separate from per-layer Link axis slots.
 - `Release: sample-hold` keeps the last values after lifting; `reset-center` returns X and Y to 0.5.
+- `Invert X`, `Invert Y`, `Glide` and `Release` are mapping targets for Aux turns, Faders,
+  MIDI CC In and layer X/Y (not the XY axes themselves, not LFOs); a mapped change takes effect
+  at the pad's next touch or move.
 - `Invert X`/`Invert Y` use `value = 1 - norm`, so left (X) or bottom (Y) becomes max. Inversion
   retargets only the affected mapped axis through the Glide; the visual marker is never
   inverted.

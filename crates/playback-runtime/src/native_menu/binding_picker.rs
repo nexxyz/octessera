@@ -2,15 +2,18 @@ use super::binding_behavior::behavior_binding_groups;
 use super::binding_link::{link_binding_group, link_global_binding_items};
 use super::binding_picker_rows::show_picker_binding;
 use super::binding_picker_voice::instrument_binding_groups;
+use super::binding_tree::binding_action;
 use super::binding_tree::{binding_group_from_items, binding_tree_from_menu_item};
+use super::bindings::xy_settings_items;
 use super::fx::{fx_buses_group, global_fx_group};
 use super::play::play_fx_page_items;
 use super::section_labels::{LINK_LABEL, PLAY_LABEL, SHAPE_LABEL};
 use super::{
-    action_item, keyed_group, mark_active, number_item, NativeMenuAction, NativeMenuConfig,
+    action_item, group, keyed_group, mark_active, number_item, NativeMenuAction, NativeMenuConfig,
     NativeMenuItem,
 };
 use super::{NativeMenuPick, NativeMenuValue, NativeParamBindingSpec};
+use crate::native_runner::play_pages::faders::FADER_COUNT;
 
 pub(super) const PLAY_FX_BINDING_GROUP: &str = "binding.group.play_fx";
 
@@ -154,6 +157,15 @@ pub(super) fn keep_binding_items(
 /// Whether `key` is a setting of the mapping `target` itself, such as a CC In slot's own Invert,
 /// which that mapping may not move: a source driving its own setting would feed back.
 pub(crate) fn is_own_setting(target: &str, key: &str) -> bool {
+    if matches!(target, "xy:x" | "xy:y") {
+        return key.starts_with("play.xy.");
+    }
+    if let Some((column, _)) = target
+        .strip_prefix("play.faders.")
+        .and_then(|rest| rest.split_once('.'))
+    {
+        return key.starts_with(&format!("play.faders.{column}."));
+    }
     if let Some(slot) = target
         .strip_prefix("midiCc.")
         .and_then(|rest| rest.strip_suffix(".target"))
@@ -248,10 +260,40 @@ pub(super) fn parameter_tree_groups(
     groups
 }
 
+/// Play's picker group: the FX page's rows, then each Fader's Inverts and the XY pad's settings.
 pub(super) fn play_fx_binding_group(
     items: &[NativeMenuItem],
     target: &str,
 ) -> Option<NativeMenuItem> {
-    binding_group_from_items("Play FX", items, target)
-        .map(|item| keyed_group(PLAY_LABEL, PLAY_FX_BINDING_GROUP, vec![item]))
+    let faders = (0..FADER_COUNT)
+        .map(|column| {
+            let label = format!("F{}", column + 1);
+            let invert = |side: &str, field: &str| {
+                binding_action(
+                    &format!("{label} {side}"),
+                    &format!("play.faders.{column}.{field}"),
+                    "bool",
+                    None,
+                    None,
+                    None,
+                    vec![],
+                    target,
+                )
+            };
+            group(
+                format!("Fader {}", column + 1),
+                vec![
+                    invert("Invert", "invert"),
+                    invert("S+Invert", "shiftInvert"),
+                ],
+            )
+        })
+        .collect();
+    let xy = binding_group_from_items("XY", &xy_settings_items([false; 2], 0, ""), target);
+    let children = binding_group_from_items("Play FX", items, target)
+        .into_iter()
+        .chain([group("Faders", faders)])
+        .chain(xy)
+        .collect();
+    Some(keyed_group(PLAY_LABEL, PLAY_FX_BINDING_GROUP, children))
 }
