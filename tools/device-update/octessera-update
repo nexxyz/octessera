@@ -71,7 +71,7 @@ def version_key(version: str) -> tuple[int, ...]:
     return tuple(int(part) for part in version.split("."))
 
 
-def download(url: str, output, limit: int) -> str:
+def download(url: str, output, limit: int, label: str | None = None) -> str:
     request = urllib.request.Request(url, headers={"Accept": "application/vnd.github+json", "User-Agent": "octessera-update"})
     digest = hashlib.sha256()
     size = 0
@@ -84,20 +84,20 @@ def download(url: str, output, limit: int) -> str:
                 digest.update(chunk)
                 output.write(chunk)
     except (OSError, ValueError, http.client.HTTPException) as error:
-        reason = "not enough space on this device" if getattr(error, "errno", None) == errno.ENOSPC else url.rsplit("/", 1)[-1]
+        reason = "not enough space on this device" if getattr(error, "errno", None) == errno.ENOSPC else label or url.rsplit("/", 1)[-1]
         raise UpdateError(f"Download failed: {reason}") from error
     return digest.hexdigest()
 
 
-def fetch(url: str, limit: int) -> bytes:
+def fetch(url: str, limit: int, label: str | None = None) -> bytes:
     data = io.BytesIO()
-    download(url, data, limit)
+    download(url, data, limit, label)
     return data.getvalue()
 
 
 def newest_release(profile: str) -> str | None:
     try:
-        releases = json.loads(fetch(API, MAX_JSON_BYTES))
+        releases = json.loads(fetch(API, MAX_JSON_BYTES, "release list"))
     except ValueError as error:
         raise UpdateError("Release list is not valid JSON") from error
     versions = []
@@ -432,7 +432,8 @@ def switch(version: str) -> str:
                 install_root_files(version, old_version)
             systemctl("daemon-reload")
             healthy = restart_and_wait()
-        except (UpdateError, OSError):
+        except Exception as error:
+            print(f"could not switch to v{version}: {error}", file=sys.stderr)
             healthy = False
         if healthy:
             if going_back:
@@ -447,7 +448,7 @@ def switch(version: str) -> str:
             print(f"could not stop v{version}: {error}", file=sys.stderr)
         try:
             restore_store(store, old_version, exact=True)
-        except OSError as error:
+        except Exception as error:
             print(f"could not put the v{old_version} settings back: {error}", file=sys.stderr)
         try:
             if returning:
@@ -455,7 +456,7 @@ def switch(version: str) -> str:
             else:
                 put_back_root_files(old_version)
             systemctl("daemon-reload")
-        except (UpdateError, OSError) as error:
+        except Exception as error:
             print(f"could not put the v{old_version} system files back: {error}", file=sys.stderr)
         set_links(old_current, old_previous)
         systemctl("restart", "--no-block", SERVICE)

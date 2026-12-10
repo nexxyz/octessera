@@ -51,6 +51,11 @@ class InterruptionTests(unittest.TestCase):
                     with self.assertRaisesRegex(self.updater.UpdateError, r"^Download failed: octessera\.zip$"):
                         self.updater.download(URL, io.BytesIO(), 1024)
 
+    def test_the_release_list_download_names_itself_not_the_url(self):
+        with mock.patch.object(self.updater.urllib.request, "urlopen", return_value=response(TimeoutError("timed out"))):
+            with self.assertRaisesRegex(self.updater.UpdateError, r"^Download failed: release list$"):
+                self.updater.fetch("https://example.invalid/releases?per_page=30", 1024, "release list")
+
     def test_a_full_disk_says_there_is_not_enough_space(self):
         full = mock.Mock()
         full.write.side_effect = OSError(errno.ENOSPC, "No space left on device")

@@ -229,6 +229,24 @@ class UpdaterTests(unittest.TestCase):
         self.assertFalse((self.root / "releases/1.0.0/root-added").exists())
         self.assertEqual(self.calls().count("daemon-reload"), 2)
 
+    def test_unreadable_new_system_file_list_goes_back_to_the_old_release(self):
+        self.write_image_file(IMAGE_TREES[RASPBERRY], "usr/local/sbin/octessera-show-hold-apply", "script 1.1.0")
+        self.publish("1.1.0")
+        self.assertEqual(self.invoke("apply").returncode, 0)
+        (self.root / "releases/1.1.0/root-retired").write_bytes(b"\xff\xfe")
+        self.assertEqual(self.invoke("switch", "1.1.0").returncode, 1)
+        self.assertEqual(self.link("current"), "1.0.0")
+        self.assertEqual(self.system_files(), {"etc/systemd/system/octessera.service": ("unit 1.0.0", 0o644)})
+
+    def test_unreadable_old_system_file_list_still_restores_the_old_links(self):
+        self.write_image_file(IMAGE_TREES[RASPBERRY], "usr/local/sbin/octessera-show-hold-apply", "script 1.1.0")
+        self.publish("1.1.0", binary=b"broken 1.1.0")
+        self.assertEqual(self.invoke("apply").returncode, 0)
+        (self.root / "releases/1.0.0/root-added").write_bytes(bytes([255, 254]))
+        self.assertEqual(self.invoke("switch", "1.1.0").returncode, 1)
+        self.assertEqual(self.link("current"), "1.0.0")
+        self.assertIn("restart --no-block octessera.service", self.calls()[-1])
+
     def test_rollback_puts_the_old_system_files_back_and_forward_installs_them_again(self):
         self.write_image_file(IMAGE_TREES[RASPBERRY], "usr/local/sbin/octessera-show-hold-apply", "script 1.1.0")
         self.publish("1.1.0")
