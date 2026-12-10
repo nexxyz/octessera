@@ -265,6 +265,28 @@ fn without_cell_life_the_cluster_starts_over_once_it_reaches_the_rim() {
 }
 
 #[test]
+fn a_hand_edited_save_with_more_than_a_grid_of_cells_loads_fitted_to_the_grid() {
+    let state = DlaState::restore(serde_json::json!({
+        "cells": vec![true; TILE_COUNT + 36],
+        "ages": vec![3; TILE_COUNT + 36],
+        "triggerTypes": vec!["stable"; TILE_COUNT + 36],
+        "spawnInterval": 2,
+        "spawnStep": 0,
+        "cellLife": 96
+    }))
+    .unwrap();
+    assert_eq!(state.cells.len(), TILE_COUNT);
+    assert_eq!(state.ages.len(), TILE_COUNT);
+    assert_eq!(state.trigger_types.len(), TILE_COUNT);
+    let model = DlaState::render_model(&state);
+    assert_eq!(model.tiles.len(), TILE_COUNT);
+    assert_eq!(
+        model.trigger_types.map(|types| types.len()),
+        Some(TILE_COUNT)
+    );
+}
+
+#[test]
 fn a_saved_cluster_loads_with_or_without_cell_ages() {
     let behavior = crate::behaviors::get_native_behavior("dla").unwrap();
     let mut cells = vec![false; TILE_COUNT];

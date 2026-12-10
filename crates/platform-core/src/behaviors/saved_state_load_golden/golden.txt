@@ -613,11 +613,11 @@ crystal_growth symmetry wrong kind: fa95f839
 crystal_growth triggerTypes: 3e8e6a6f
 crystal_growth triggerTypes wrong kind: 7e611f50
 dla base: 910c055c
-dla ages: 703f3815
+dla ages: 104b55d2
 dla ages wrong kind: e53be415
 dla cellLife: d635e8cd
 dla cellLife wrong kind: f2c4bacd
-dla cells: b6a17406
+dla cells: f4c4705b
 dla cells wrong kind: b88f8220
 dla mode: 6d2920c7
 dla mode wrong kind: eb4a5205
@@ -625,7 +625,7 @@ dla spawnInterval: 7bf01b39
 dla spawnInterval wrong kind: f2c4bacd
 dla spawnStep: 59827a0f
 dla spawnStep wrong kind: f2c4bacd
-dla triggerTypes: 1dae80d6
+dla triggerTypes: d66dc1f7
 dla triggerTypes wrong kind: d807aa28
 physarum base: b5ff2aa4
 physarum activeCount: 78cc9d98

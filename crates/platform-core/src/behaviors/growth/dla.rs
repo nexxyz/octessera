@@ -5,6 +5,7 @@ use crate::behavior::{
 use crate::behaviors::geometry::shapes::random_point_for_dla;
 use crate::behaviors::native_impl::config_items::{action_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::{trigger_types_from_tiles, TILE_COUNT};
+use crate::behaviors::native_impl::state_codec;
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use rand::Rng;
@@ -74,6 +75,16 @@ impl BehaviorWorld for DlaState {
                 .min(MAX_CELL_LIFE),
             tick_counter: 0,
         })
+    }
+
+    /// A saved state with its tile lists fitted to the grid.
+    fn restore(data: Value) -> Result<DlaState, String> {
+        let mut state: DlaState = state_codec::deserialize(data)?;
+        (state.cells, state.ages) = normalized_cells_and_ages(&state);
+        state
+            .trigger_types
+            .resize(TILE_COUNT, TileTriggerType::None);
+        Ok(state)
     }
 
     fn on_input(state: DlaState, input: DeviceInput, _context: &mut BehaviorContext) -> DlaState {
