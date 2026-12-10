@@ -2,18 +2,19 @@ use super::grid_assign::GridAssign;
 use super::play_fx::config::PlayFxConfig;
 use super::NativeHdmiMode;
 use super::{
-    prepare_config_payload, prepare_patch_payload, ConfigDto, ConfigurationRuntimePlan,
-    NativePlayFxAssignment, NativeRunner, NativeRunnerConfig, PlayConfigDto, PlayFxDto,
-    PreparedConfigPayload, RuntimeConfigDto, Value, GRID_HEIGHT,
+    prepare_config_payload, ConfigDto, ConfigurationRuntimePlan, NativePlayFxAssignment,
+    NativeRunner, NativeRunnerConfig, PlayConfigDto, PlayFxDto, PreparedConfigPayload,
+    RuntimeConfigDto, Value, GRID_HEIGHT,
 };
 
 /// A full config replaces the System too and keeps the transport, Transpose, held gestures and
-/// the menu's assign mode; a patch keeps this runner's System and ends all of them as Stop does.
-/// Both end the live Play state (mutes, bypass, the XY latch, the Tap history).
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum LoadKind {
+/// the menu's assign mode; a patch keeps this runner's System, which it carries as a config, and
+/// ends all of them as Stop does. Both end the live Play state (mutes, bypass, the XY latch, the
+/// Tap history).
+#[derive(Clone, Copy)]
+enum LoadKind<'a> {
     FullConfig,
-    Patch,
+    Patch(&'a ConfigDto),
 }
 
 impl NativeRunner {
@@ -54,14 +55,13 @@ impl NativeRunner {
             crate::RuntimeStoreResult::LoadPresetResult {
                 payload: Some(payload),
                 ..
-            } => prepare_patch_payload(payload.clone(), &self.config_payload()).is_ok(),
+            } => self.prepare_patch_load(payload).is_ok(),
             crate::RuntimeStoreResult::LoadDefaultResult {
                 payload: Some(payload),
             } => {
                 let dropped_by_restore = self.routes_restore_patch_result(request_id, revision)
                     && !self.would_accept_restore_patch_request(request_id, revision);
-                !dropped_by_restore
-                    && prepare_patch_payload(payload.clone(), &self.config_payload()).is_ok()
+                !dropped_by_restore && self.prepare_patch_load(payload).is_ok()
             }
             _ => false,
         };
@@ -76,8 +76,8 @@ impl NativeRunner {
     /// The Factory load's first half: with a payload that prepares, stops the transport and ends
     /// every note now and leaves the build for the next deferred pass; otherwise it is refused.
     pub(super) fn begin_factory_load(&mut self) {
-        let prepared = super::factory_patch_document()
-            .and_then(|patch| prepare_patch_payload(patch, &self.config_payload()));
+        let prepared =
+            super::factory_patch_document().and_then(|patch| self.prepare_patch_load(&patch));
         if let Err(error) = prepared {
             eprintln!("factory patch load rejected: {error}");
             self.show_toast("Factory load rejected");
@@ -92,31 +92,30 @@ impl NativeRunner {
     }
 
     pub fn apply_config_payload(&mut self, payload: Value) -> Result<(), String> {
-        self.apply_prepared_payload(payload, prepare_config_payload, LoadKind::FullConfig)
+        let prepared = prepare_config_payload(payload, &self.config_payload())?;
+        self.apply_prepared_payload(&prepared, LoadKind::FullConfig)
     }
 
     pub(super) fn apply_patch_payload_preserving_device(
         &mut self,
         payload: Value,
     ) -> Result<(), String> {
-        self.apply_prepared_payload(payload, prepare_patch_payload, LoadKind::Patch)?;
+        let (prepared, system) = self.take_prepared_patch_load(payload)?;
+        self.apply_prepared_payload(&prepared, LoadKind::Patch(&system_envelope(&system)?))?;
         self.stop_for_patch_load();
         Ok(())
     }
 
     fn apply_prepared_payload(
         &mut self,
-        payload: Value,
-        prepare: fn(Value, &Value) -> Result<PreparedConfigPayload, String>,
-        kind: LoadKind,
+        prepared: &PreparedConfigPayload,
+        kind: LoadKind<'_>,
     ) -> Result<(), String> {
-        let current = self.config_payload();
         let before = self.configuration_aggregate();
-        let prepared = prepare(payload, &current)?;
-        let candidate = self.build_transaction_candidate(&current, &prepared, kind)?;
+        let candidate = self.build_transaction_candidate(prepared, kind)?;
         let held_play_fx = match kind {
             LoadKind::FullConfig => Vec::new(),
-            LoadKind::Patch => std::mem::take(&mut self.active_play_fx),
+            LoadKind::Patch(_) => std::mem::take(&mut self.active_play_fx),
         };
         let plan = before.resolve_plan(
             &candidate.configuration_aggregate(),
@@ -140,34 +139,33 @@ impl NativeRunner {
     /// state.
     fn build_transaction_candidate(
         &self,
-        current: &Value,
         prepared: &PreparedConfigPayload,
-        kind: LoadKind,
+        kind: LoadKind<'_>,
     ) -> Result<NativeRunner, String> {
         let mut candidate = NativeRunner::new_without_system_baseline(NativeRunnerConfig {
             sample_builtin_favourite_dirs: self.sample_builtin_favourite_dirs.clone(),
             ..NativeRunnerConfig::default()
         })?;
         candidate.copy_non_config_state_from(self);
-        if kind == LoadKind::Patch {
+        if let LoadKind::Patch(system) = kind {
             candidate.pending.pending_menu_apply = None;
             candidate.pending.pending_aux_turn_toast = None;
             candidate.pending.tile_hits.clear();
             candidate.sample_browser = None;
-            candidate.apply_config_payload_unchecked(true, &system_envelope(current)?)?;
+            candidate.apply_config_payload_unchecked(true, system)?;
         }
         candidate.pending.lenient_load_fields.clear();
         candidate.outbox = self.outbox.clone();
         candidate.copy_ui_runtime_state_from(self);
-        if kind == LoadKind::FullConfig {
+        let full_config = matches!(kind, LoadKind::FullConfig);
+        if full_config {
             candidate.copy_live_runtime_state_from(self);
             candidate.copy_transport_runtime_state_from(self);
         }
-        candidate
-            .apply_config_payload_unchecked(kind == LoadKind::FullConfig, &prepared.envelope)?;
+        candidate.apply_config_payload_unchecked(full_config, &prepared.envelope)?;
         candidate.audio_io.validate_audio_outputs()?;
         candidate.audio_io.validate_usb_data_role()?;
-        if kind == LoadKind::Patch {
+        if !full_config {
             return Ok(candidate);
         }
         for (candidate_lfo, source_lfo) in candidate.link_lfos.iter_mut().zip(&self.link_lfos) {
@@ -368,9 +366,8 @@ mod layers;
 mod mixer_values;
 mod runtime;
 
-/// The System half of `current` as a config of its own, the seed of a patch load's candidate.
-fn system_envelope(current: &Value) -> Result<ConfigDto, String> {
-    let system = super::config_documents::system_document(current)?;
+/// A System document as a config of its own, the seed of a patch load's candidate.
+fn system_envelope(system: &Value) -> Result<ConfigDto, String> {
     ConfigDto::decode(&serde_json::json!({
         "kind": super::CONFIG_KIND,
         "schemaVersion": super::CONFIG_SCHEMA_VERSION,

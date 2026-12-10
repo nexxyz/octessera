@@ -1,6 +1,9 @@
+use playback_runtime::{
+    CoreRunner, HostMessage, NativeRunner, NativeRunnerConfig, RuntimeStoreResult,
+};
 use serde_json::Value;
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 fn read_json(path: &Path) -> Value {
     serde_json::from_str(&fs::read_to_string(path).unwrap()).unwrap()
@@ -15,23 +18,37 @@ fn assert_round_trips(system: &Value, patch: &Value, name: &str) {
     assert_eq!(&split.patch, patch, "{name}: patch");
 }
 
+/// Every released store's System and patch paths, its default patch first.
+fn released_stores() -> Vec<(Value, Vec<PathBuf>)> {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/saved_stores");
+    let stores: Vec<_> = fs::read_dir(&root)
+        .unwrap()
+        .map(|version| {
+            let version = version.unwrap().path();
+            let mut patches = vec![version.join("default.patch.json")];
+            if let Ok(presets) = fs::read_dir(version.join("patches")) {
+                patches.extend(presets.map(|preset| preset.unwrap().path()).filter(|path| {
+                    path.extension()
+                        .is_some_and(|extension| extension == "json")
+                }));
+            }
+            (read_json(&version.join("system.json")), patches)
+        })
+        .collect();
+    assert!(
+        !stores.is_empty(),
+        "no saved stores under {}",
+        root.display()
+    );
+    stores
+}
+
 /// Every released store loads, its default patch and its Library presets, its System unchanged,
 /// and saves documents in the current schema: a 0.8.15 patch moves its Link rows' Delay and
 /// Retrig into Delay Stamps and its rows and targets to the renamed and moved menu rows on the way.
 #[test]
 fn every_released_store_loads() {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/saved_stores");
-    let mut versions = 0;
-    for version in fs::read_dir(&root).unwrap() {
-        let version = version.unwrap().path();
-        let system = read_json(&version.join("system.json"));
-        let mut patches = vec![version.join("default.patch.json")];
-        if let Ok(presets) = fs::read_dir(version.join("patches")) {
-            patches.extend(presets.map(|preset| preset.unwrap().path()).filter(|path| {
-                path.extension()
-                    .is_some_and(|extension| extension == "json")
-            }));
-        }
+    for (system, patches) in released_stores() {
         for path in patches {
             let name = path.display().to_string();
             let patch = read_json(&path);
@@ -42,9 +59,49 @@ fn every_released_store_loads() {
             assert_eq!(saved.system, system, "{name}: system");
             assert_round_trips(&saved.system, &saved.patch, &name);
         }
-        versions += 1;
     }
-    assert!(versions > 0, "no saved stores under {}", root.display());
+}
+
+/// A released patch loads to the same state and messages whether the drain before its load
+/// prepared it or the load prepares it itself.
+#[test]
+fn every_released_patch_loads_the_same_with_or_without_the_drain() {
+    for (system, patches) in released_stores() {
+        let full =
+            playback_runtime::compose_system_patch_documents(&system, &read_json(&patches[0]))
+                .unwrap();
+        let [mut drained, mut direct] = [(); 2].map(|_| {
+            let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+            runner.apply_config_payload(full.clone()).unwrap();
+            runner
+        });
+        for path in patches {
+            let name = path.display().to_string();
+            let load = || HostMessage::RuntimeResult {
+                result: RuntimeStoreResult::LoadPresetResult {
+                    name: "Fixture".into(),
+                    payload: Some(read_json(&path)),
+                },
+            };
+            drained.drain_before_config_load(&load());
+            let drained_messages = drained.send(load()).unwrap();
+            let direct_messages = direct.send(load()).unwrap();
+            assert!(
+                format!("{drained_messages:?}").contains("Loaded Fixture"),
+                "{name}"
+            );
+            assert_eq!(
+                format!("{drained_messages:?}"),
+                format!("{direct_messages:?}"),
+                "{name}"
+            );
+            assert_eq!(
+                drained.capture_config_snapshot().into_local_patch_payload(),
+                direct.capture_config_snapshot().into_local_patch_payload(),
+                "{name}"
+            );
+        }
+    }
 }
 
 /// Every full config kept in the repository is already in the current schema: it splits into

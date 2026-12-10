@@ -140,6 +140,7 @@ impl NativeRunner {
             dirty_revision: None,
             audio_revisions: Default::default(),
             pending: NativePendingState::default(),
+            prepared_patch_load: None,
             restart_settings: RestartSettingsState::default(),
             #[cfg(test)]
             behavior_state_serialization_calls: Cell::new(0),

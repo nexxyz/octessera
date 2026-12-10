@@ -391,6 +391,9 @@ pub struct NativeRunner {
     dirty_revision: Option<u64>,
     audio_revisions: audio_config_revisions::NativeAudioConfigRevisions,
     pending: NativePendingState,
+    /// The patch the check before a load prepared, for that load to take instead of preparing
+    /// it again.
+    prepared_patch_load: Option<PreparedPatchLoad>,
     restart_settings: RestartSettingsState,
     #[cfg(test)]
     behavior_state_serialization_calls: Cell<usize>,
