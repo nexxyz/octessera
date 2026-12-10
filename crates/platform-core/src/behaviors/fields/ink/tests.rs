@@ -151,3 +151,20 @@ fn scheduled_drops_land_on_random_tiles() {
         assert!(dropped.iter().filter(|tile| **tile).count() > 32);
     });
 }
+
+#[test]
+fn interval_4_step_0_drops_on_steps_0_4_and_8_like_the_other_behaviors() {
+    let mut context = ctx();
+    let config = serde_json::json!({
+        "diffusionPct": 0, "fadePct": 100, "autoDropInterval": 4, "spawnStep": 0
+    });
+    let mut state = InkState::init(config).unwrap();
+    let mut drops = Vec::new();
+    for step in 0..12 {
+        state = InkState::on_tick(state, &mut context);
+        if state.trigger_types.contains(&TileTriggerType::Activate) {
+            drops.push(step);
+        }
+    }
+    assert_eq!(drops, [0, 4, 8]);
+}

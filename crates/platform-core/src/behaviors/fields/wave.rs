@@ -106,7 +106,6 @@ impl BehaviorWorld for WaveState {
         }
         state.displacement = next_displacement;
         state.velocity = next_velocity;
-        state.tick_counter = state.tick_counter.wrapping_add(1);
         let forced = if state.auto_impulse_interval > 0
             && state.tick_counter % u64::from(state.auto_impulse_interval)
                 == u64::from(state.spawn_step % state.auto_impulse_interval)
@@ -117,6 +116,7 @@ impl BehaviorWorld for WaveState {
         } else {
             vec![]
         };
+        state.tick_counter = state.tick_counter.wrapping_add(1);
         state.trigger_types = triggers(&previous, &state.displacement, &forced);
         state
     }

@@ -98,7 +98,6 @@ impl BehaviorWorld for InkState {
             }
         }
         state.ink = next;
-        state.tick_counter = state.tick_counter.wrapping_add(1);
         let forced = if state.auto_drop_interval > 0
             && state.tick_counter % u64::from(state.auto_drop_interval)
                 == u64::from(state.spawn_step % state.auto_drop_interval)
@@ -108,6 +107,7 @@ impl BehaviorWorld for InkState {
         } else {
             vec![]
         };
+        state.tick_counter = state.tick_counter.wrapping_add(1);
         state.trigger_types = triggers(&previous, &state.ink, &forced);
         state
     }

@@ -113,7 +113,6 @@ impl BehaviorWorld for ReactionDiffusionState {
         }
         state.a = na;
         state.b = nb;
-        state.tick_counter = state.tick_counter.wrapping_add(1);
         let forced = if state.seed_interval > 0
             && state.tick_counter % u64::from(state.seed_interval)
                 == u64::from(state.spawn_step % state.seed_interval)
@@ -122,6 +121,7 @@ impl BehaviorWorld for ReactionDiffusionState {
         } else {
             vec![]
         };
+        state.tick_counter = state.tick_counter.wrapping_add(1);
         state.trigger_types = triggers(&pb, &state.b, &forced);
         state
     }

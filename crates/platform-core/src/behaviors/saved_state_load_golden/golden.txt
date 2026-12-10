@@ -408,23 +408,23 @@ shapes [].maxRadius: bf6346cb
 shapes [].ox: ce2786e5
 shapes [].oy: 7b44fcb9
 shapes [].radius: 2f861f48
-ink base: bf5af587
-ink autoDropInterval: 51f0bca0
-ink autoDropInterval wrong kind: 7d04d8c1
-ink diffusionPct: 93c40661
-ink diffusionPct wrong kind: 7d04d8c1
-ink dropStrength: 35cc4ca3
-ink dropStrength wrong kind: 7d04d8c1
-ink fadePct: 2a5222f0
-ink fadePct wrong kind: 7d04d8c1
-ink ink: e1389602
-ink ink wrong kind: 354be45d
-ink mode: 2588287a
-ink mode wrong kind: f50b5ecc
-ink spawnStep: b1ee9963
-ink spawnStep wrong kind: 7d04d8c1
-ink triggerTypes: 5aaa5ce6
-ink triggerTypes wrong kind: dd94cb5b
+ink base: 0b003dd4
+ink autoDropInterval: e5dd4717
+ink autoDropInterval wrong kind: 8bf1c3ac
+ink diffusionPct: 93134afe
+ink diffusionPct wrong kind: 8bf1c3ac
+ink dropStrength: 436957c8
+ink dropStrength wrong kind: 8bf1c3ac
+ink fadePct: f2f98465
+ink fadePct wrong kind: 8bf1c3ac
+ink ink: 0cc88ae7
+ink ink wrong kind: 93d43990
+ink mode: bf19e6f2
+ink mode wrong kind: 698bfcd3
+ink spawnStep: 1bbfb327
+ink spawnStep wrong kind: 8bf1c3ac
+ink triggerTypes: c7580586
+ink triggerTypes wrong kind: becccfee
 ising base: 98f92d1a
 ising fieldSign: a4b9484f
 ising fieldSign wrong kind: 3afd99fb
@@ -500,27 +500,27 @@ raindrops [].oy: e8b46444
 raindrops [].radius: 026e670a
 raindrops [].x: 714049a1
 raindrops [].y: 714049a1
-reaction_diffusion base: b207bd0d
-reaction_diffusion a: 40f6ff17
-reaction_diffusion a wrong kind: 2f27839c
-reaction_diffusion b: 51bd367d
-reaction_diffusion b wrong kind: 9e7e3753
-reaction_diffusion diffusionPct: 396c9aa7
-reaction_diffusion diffusionPct wrong kind: e90cc7bd
-reaction_diffusion feedPct: 7871ecd2
-reaction_diffusion feedPct wrong kind: e90cc7bd
-reaction_diffusion killPct: 9e35f52f
-reaction_diffusion killPct wrong kind: e90cc7bd
-reaction_diffusion mode: f1c16569
-reaction_diffusion mode wrong kind: 0a312579
-reaction_diffusion reactionPct: 88ec5d0f
-reaction_diffusion reactionPct wrong kind: e90cc7bd
-reaction_diffusion seedInterval: 454a3292
-reaction_diffusion seedInterval wrong kind: e90cc7bd
-reaction_diffusion spawnStep: 2f24e524
-reaction_diffusion spawnStep wrong kind: e90cc7bd
-reaction_diffusion triggerTypes: 0fa4a73c
-reaction_diffusion triggerTypes wrong kind: 3ed05ef0
+reaction_diffusion base: 66f7ed2a
+reaction_diffusion a: eebaa173
+reaction_diffusion a wrong kind: e878cfee
+reaction_diffusion b: e196a7c8
+reaction_diffusion b wrong kind: 9dc309d0
+reaction_diffusion diffusionPct: f69c575d
+reaction_diffusion diffusionPct wrong kind: 017138a4
+reaction_diffusion feedPct: 31becfc1
+reaction_diffusion feedPct wrong kind: 017138a4
+reaction_diffusion killPct: 8d64dba6
+reaction_diffusion killPct wrong kind: 017138a4
+reaction_diffusion mode: d6a1a934
+reaction_diffusion mode wrong kind: 007f65f9
+reaction_diffusion reactionPct: 38c9a2fc
+reaction_diffusion reactionPct wrong kind: 017138a4
+reaction_diffusion seedInterval: 648151f9
+reaction_diffusion seedInterval wrong kind: 017138a4
+reaction_diffusion spawnStep: 2956984c
+reaction_diffusion spawnStep wrong kind: 017138a4
+reaction_diffusion triggerTypes: 21dd3b00
+reaction_diffusion triggerTypes wrong kind: c47fb428
 rivers base: 12a3b66a
 rivers erosionPct: 767fe164
 rivers erosionPct wrong kind: e8d85cfe
@@ -540,25 +540,25 @@ rivers triggerTypes: c7710cdc
 rivers triggerTypes wrong kind: f6f529bb
 rivers water: 7c93146d
 rivers water wrong kind: 28b2ed43
-wave base: 2d27ac55
-wave autoImpulseInterval: 5cee0aa7
-wave autoImpulseInterval wrong kind: dc705434
-wave dampingPct: 37d31764
-wave dampingPct wrong kind: dc705434
-wave displacement: 91ea8265
-wave displacement wrong kind: afae43a2
-wave impulseStrength: 458d8913
-wave impulseStrength wrong kind: dc705434
-wave mode: 74a0a217
-wave mode wrong kind: e216c6ea
-wave spawnStep: c5c354aa
-wave spawnStep wrong kind: dc705434
-wave tensionPct: f12d61e2
-wave tensionPct wrong kind: dc705434
-wave triggerTypes: e5a303a7
-wave triggerTypes wrong kind: dd5c7f15
-wave velocity: 05cabce5
-wave velocity wrong kind: 98b3cbde
+wave base: bd9f287b
+wave autoImpulseInterval: 0669235f
+wave autoImpulseInterval wrong kind: 66f74e45
+wave dampingPct: c698e2fd
+wave dampingPct wrong kind: 66f74e45
+wave displacement: 141f87d1
+wave displacement wrong kind: 185fd8ab
+wave impulseStrength: 135cfb64
+wave impulseStrength wrong kind: 66f74e45
+wave mode: e33a2287
+wave mode wrong kind: 5377e142
+wave spawnStep: 87ba24a3
+wave spawnStep wrong kind: 66f74e45
+wave tensionPct: 24ae90cc
+wave tensionPct wrong kind: 66f74e45
+wave triggerTypes: 60c75ef0
+wave triggerTypes wrong kind: 9fb80129
+wave velocity: 8dc7cf0b
+wave velocity wrong kind: 8688e286
 cracks base: 003ef079
 cracks branchPct: 97b769f7
 cracks branchPct wrong kind: 905383fb

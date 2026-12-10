@@ -197,3 +197,20 @@ fn a_seeded_reaction_usually_keeps_itself_going_without_more_splashes() {
         .count();
     assert!(alive >= 12, "{alive} of 20 streams still react");
 }
+
+#[test]
+fn interval_4_step_0_splashes_first_on_steps_0_4_and_8_like_the_other_behaviors() {
+    let mut ctx = context();
+    let mut state = ReactionDiffusionState::init(json!({
+        "b": [0], "killPct": 100, "seedInterval": 4, "spawnStep": 0
+    }))
+    .unwrap();
+    let mut splashes = Vec::new();
+    for step in 0..9 {
+        state = ReactionDiffusionState::on_tick(state, &mut ctx);
+        if state.trigger_types.contains(&TileTriggerType::Activate) {
+            splashes.push(step);
+        }
+    }
+    assert_eq!(splashes, [0, 4, 8]);
+}

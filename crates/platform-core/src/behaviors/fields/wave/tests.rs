@@ -194,3 +194,20 @@ fn full_tension_without_damping_stays_in_range() {
         assert!(state.displacement.iter().all(|value| value.abs() <= CLAMP));
     }
 }
+
+#[test]
+fn interval_4_step_0_impulses_on_steps_0_4_and_8_like_the_other_behaviors() {
+    let mut context = context();
+    let mut state = WaveState::init(serde_json::json!({
+        "displacement": [0], "dampingPct": 100, "autoImpulseInterval": 4, "spawnStep": 0
+    }))
+    .unwrap();
+    let mut impulses = Vec::new();
+    for step in 0..12 {
+        state = WaveState::on_tick(state, &mut context);
+        if state.trigger_types.contains(&TileTriggerType::Activate) {
+            impulses.push(step);
+        }
+    }
+    assert_eq!(impulses, [0, 4, 8]);
+}
