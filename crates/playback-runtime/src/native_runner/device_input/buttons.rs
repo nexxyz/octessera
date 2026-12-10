@@ -120,11 +120,7 @@ impl NativeRunner {
             }
             if should_apply {
                 if let Some(key) = selected_group_key.as_deref() {
-                    self.apply_menu_key_at_edit_end(key)?;
-                    self.finish_restart_sensitive_edit(key);
-                    if !super::super::restart_settings::is_restart_setting(key) {
-                        self.finish_system_parameter_edit(key);
-                    }
+                    self.finish_menu_edit(key)?;
                 } else {
                     return Err("cannot apply menu edit: current row has no key".into());
                 }
@@ -185,11 +181,7 @@ impl NativeRunner {
             self.reset_menu_scroll();
             self.menu.back();
             if let Some(key) = editing_key {
-                self.apply_menu_key_at_edit_end(&key)?;
-                self.finish_restart_sensitive_edit(&key);
-                if !super::super::restart_settings::is_restart_setting(&key) {
-                    self.finish_system_parameter_edit(&key);
-                }
+                self.finish_menu_edit(&key)?;
             }
             if was_in_pair_page && !self.in_bluetooth_pair_page() {
                 return self.messages_with_effects(vec![RuntimePlatformEffect::BluetoothScan {

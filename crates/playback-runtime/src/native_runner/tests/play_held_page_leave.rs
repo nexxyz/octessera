@@ -184,6 +184,18 @@ fn a_held_keys_note_ends_on_release_while_a_confirm_dialog_is_open() {
     assert!(runner.display.confirm_dialog.is_some());
 }
 
+#[test]
+fn a_fn_page_pick_that_changes_the_page_marks_the_patch_for_saving() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    let (mode, marks) = (runner.play_mode, runner.fast_autosave_marks);
+    button(&mut runner, "button_fn", true);
+    let _ = press(&mut runner, GRID_WIDTH - 1, 1);
+    let _ = release(&mut runner, GRID_WIDTH - 1, 1);
+    button(&mut runner, "button_fn", false);
+    assert_ne!(runner.play_mode, mode);
+    assert!(runner.fast_autosave_marks > marks);
+}
+
 fn with_drum_slot(mut runner: NativeRunner) -> NativeRunner {
     runner.instruments[1].kind = InstrumentType::Drum;
     runner

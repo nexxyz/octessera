@@ -121,6 +121,36 @@ impl NativeRunner {
         self.messages_without_presentation()
     }
 
+    /// Finishes the edit of row `key` the way Main or Back does: its change applies, a
+    /// restart setting asks to save, and a changed System value saves.
+    pub(in crate::native_runner) fn finish_menu_edit(&mut self, key: &str) -> Result<(), String> {
+        self.apply_menu_key_at_edit_end(key)?;
+        self.finish_restart_sensitive_edit(key);
+        if !super::super::restart_settings::is_restart_setting(key) {
+            self.finish_system_parameter_edit(key);
+        }
+        Ok(())
+    }
+
+    /// Moves the menu to row `key`; a value edit the move leaves finishes as Main or Back
+    /// finishes it.
+    pub(in crate::native_runner) fn focus_menu_key_finishing_edit(
+        &mut self,
+        key: &str,
+    ) -> Result<(), String> {
+        let editing_key = self
+            .menu
+            .state
+            .editing
+            .then(|| self.menu.current_key().map(str::to_owned))
+            .flatten();
+        self.menu.focus_item_key(key);
+        match editing_key.filter(|_| !self.menu.state.editing) {
+            Some(editing_key) => self.finish_menu_edit(&editing_key),
+            None => Ok(()),
+        }
+    }
+
     /// Ending an edit applies its deferred change now, so the next edit always lands after it.
     pub(in crate::native_runner) fn apply_menu_key_at_edit_end(
         &mut self,

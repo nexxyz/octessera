@@ -420,7 +420,9 @@ Faders slider targets share one menu-mirrored picker.
 
 ## Value Editing
 
-- Number, enum, and bool rows enter edit mode on Main press; Main or Back finishes the row. In the
+- Number, enum, and bool rows enter edit mode on Main press; Main or Back finishes the row, and so
+  do the two inputs that move the menu off a row being edited: a Fn Play page pick and a sample
+  pick bound to an Aux click (a changed System value saves). In the
   restart flow, Back means Cancel at the `Apply System` choice and Continue at the `Restart?`
   choice.
 - Bool rows behave like a two-option enum, display `On`/`Off`, and change on encoder turn, not on

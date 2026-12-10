@@ -70,7 +70,12 @@ impl NativeRunner {
         self.browse_sample_dir(instrument_slot, sample_slot, dir)
     }
 
-    pub(super) fn pick_sample(&mut self, instrument_slot: usize, sample_slot: usize, path: String) {
+    pub(super) fn pick_sample(
+        &mut self,
+        instrument_slot: usize,
+        sample_slot: usize,
+        path: String,
+    ) -> Result<(), String> {
         let repicked_missing = self
             .current_sample_path(instrument_slot, sample_slot)
             .is_some_and(|current| same_sample_path(current, &path))
@@ -101,10 +106,11 @@ impl NativeRunner {
             self.queue_instrument_slot_config(instrument_slot);
             self.mark_fast_autosave_dirty();
             self.show_sample_browser(None, instrument_slot);
-            let _ = self
-                .menu
-                .focus_item_key(&format!("sample.choose:{instrument_slot}:{sample_slot}"));
+            self.focus_menu_key_finishing_edit(&format!(
+                "sample.choose:{instrument_slot}:{sample_slot}"
+            ))?;
         }
+        Ok(())
     }
 
     pub(super) fn show_sample_browser(

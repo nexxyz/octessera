@@ -94,17 +94,24 @@ impl NativeRunner {
         }
     }
 
-    pub(super) fn select_play_page_from_fn_grid(&mut self, bank: PlayBank, y: usize) {
+    pub(super) fn select_play_page_from_fn_grid(
+        &mut self,
+        bank: PlayBank,
+        y: usize,
+    ) -> Result<(), String> {
         let Some(next_mode) = play_page_at(bank, y) else {
-            return;
+            return Ok(());
         };
-        self.play_mode = next_mode;
+        if self.play_mode != next_mode {
+            self.play_mode = next_mode;
+            self.mark_fast_autosave_dirty();
+        }
         self.active_play_mode = ActivePlayMode::Page(next_mode);
         if !self.shows_performance_view() {
-            self.menu
-                .focus_item_key(&format!("play.page.{}", next_mode.wire_name()));
+            self.focus_menu_key_finishing_edit(&format!("play.page.{}", next_mode.wire_name()))?;
         }
         self.show_toast(play_mode_label(next_mode));
+        Ok(())
     }
 }
 

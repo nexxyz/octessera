@@ -82,6 +82,61 @@ fn changed_main_and_back_edits_save_once_only_after_exit() {
 }
 
 #[test]
+fn a_play_page_jump_finishes_and_saves_a_changed_edit() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    assert!(runner.menu.focus_item_key("displayBrightness"));
+    let _ = input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
+    let _ = input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "id": "main", "delta": 1 }),
+    );
+    let _ = input(&mut runner, json!({ "type": "button_fn", "pressed": true }));
+    let jump = input(&mut runner, json!({ "type": "grid_press", "x": 7, "y": 0 }));
+    assert!(!runner.menu.state.editing);
+    assert_eq!(system_saves(&jump).len(), 1);
+}
+
+#[test]
+fn a_bound_sample_pick_during_an_edit_finishes_and_saves_it() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    let mut payload = runner.config_payload();
+    payload["runtimeConfig"]["instruments"][0]["type"] = json!("sampler");
+    runner.apply_config_payload(payload).unwrap();
+    runner.aux_bindings[0] = Some(super::super::NativeAuxBinding {
+        turn_key: None,
+        press_action: Some(crate::native_menu::NativeMenuAction::PlatformEffect(
+            crate::native_menu::PlatformAction::SamplePick {
+                instrument_slot: 0,
+                sample_slot: 0,
+                path: "userdata/kick.wav".into(),
+            },
+        )),
+    });
+    assert!(runner.menu.focus_item_key("displayBrightness"));
+    let _ = input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
+    let _ = input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "id": "main", "delta": 1 }),
+    );
+    let pick = input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "aux1" }),
+    );
+    assert_eq!(
+        runner.instruments[0].sample_paths[0].as_deref(),
+        Some("userdata/kick.wav")
+    );
+    assert!(!runner.menu.state.editing);
+    assert_eq!(system_saves(&pick).len(), 1);
+}
+
+#[test]
 fn unchanged_or_reverted_edits_do_not_save() {
     let mut unchanged = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     assert!(unchanged.menu.focus_item_key("displayBrightness"));

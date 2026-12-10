@@ -35,13 +35,13 @@ impl NativeRunner {
         } else if self.display.ui.combined_modifier_held && x == 0 {
             self.toggle_layer_trigger_gate(display_layer_index_from_y(y));
         } else if self.display.ui.combined_modifier_held && x == GRID_WIDTH - 1 {
-            self.select_play_page_from_fn_grid(PlayBank::Musical, y);
+            self.select_play_page_from_fn_grid(PlayBank::Musical, y)?;
         } else if self.display.ui.fn_held && x == 0 && !self.display.ui.shift_held {
             self.select_active_layer(display_layer_index_from_y(y))?;
             self.active_play_mode = ActivePlayMode::None;
             self.display.ui.layer_select_tile = Some((x, y));
         } else if self.display.ui.fn_held && x == GRID_WIDTH - 1 && !self.display.ui.shift_held {
-            self.select_play_page_from_fn_grid(PlayBank::Technical, y);
+            self.select_play_page_from_fn_grid(PlayBank::Technical, y)?;
         } else if self.display.ui.shift_held
             && !self.display.ui.fn_held
             && self.active_play_mode == ActivePlayMode::None

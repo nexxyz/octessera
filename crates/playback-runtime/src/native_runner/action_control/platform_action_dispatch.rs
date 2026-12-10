@@ -190,7 +190,7 @@ impl NativeRunner {
                 sample_slot,
                 path,
             } => {
-                self.pick_sample(instrument_slot, sample_slot, path);
+                self.pick_sample(instrument_slot, sample_slot, path)?;
                 Ok(None)
             }
             PlatformAction::SampleFavoriteSet {
