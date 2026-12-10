@@ -22,6 +22,7 @@ pub(super) fn validate_free_space(
     recordings_dir: &Path,
     screen_recordings_dir: &Path,
     incoming: u64,
+    media_included: bool,
 ) -> Result<(), String> {
     let existing = [
         store_dir,
@@ -32,9 +33,7 @@ pub(super) fn validate_free_space(
     .into_iter()
     .map(|dir| directory_size(filesystems, dir, dir))
     .fold(0, u64::saturating_add);
-    let required = existing
-        .saturating_add(incoming)
-        .saturating_add(SPACE_MARGIN);
+    let required = restore_space_needed(existing, incoming, media_included);
     let Some(available) = available_space(store_dir) else {
         return Ok(());
     };
@@ -42,6 +41,17 @@ pub(super) fn validate_free_space(
         return Err("insufficient space for restore".into());
     }
     Ok(())
+}
+
+/// The pre-restore backup always holds all user data. A settings-only restore then copies
+/// the existing media into the new trees, so that copy and the backup coexist; a restore carrying
+/// media replaces the existing media instead.
+fn restore_space_needed(existing: u64, incoming: u64, media_included: bool) -> u64 {
+    let copies = if media_included { 1 } else { 2 };
+    existing
+        .saturating_mul(copies)
+        .saturating_add(incoming)
+        .saturating_add(SPACE_MARGIN)
 }
 
 pub(super) fn remove_leftover_transfer_files(store_dir: &Path) {
@@ -135,6 +145,13 @@ mod tests {
         assert!(validate_upload_space(Some(required - 1), length).is_err());
         assert!(validate_upload_space(Some(required), length).is_ok());
         assert!(validate_upload_space(None, length).is_ok());
+    }
+
+    #[test]
+    fn a_settings_only_restore_needs_the_existing_media_twice() {
+        assert_eq!(restore_space_needed(100, 10, true), 110 + SPACE_MARGIN);
+        assert_eq!(restore_space_needed(100, 10, false), 210 + SPACE_MARGIN);
+        assert_eq!(restore_space_needed(u64::MAX, 10, false), u64::MAX);
     }
 
     #[test]

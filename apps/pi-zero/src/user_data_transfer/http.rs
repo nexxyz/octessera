@@ -321,6 +321,7 @@ fn handle_restore_upload(inner: &Arc<TransferInner>, stream: &mut TcpStream, len
         &inner.recordings_dir,
         &inner.screen_recordings_dir,
         length,
+        staged.bundle.media_included,
     )
     .is_err()
     {
