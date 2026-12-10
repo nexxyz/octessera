@@ -70,6 +70,7 @@ pub(super) fn build_store_tree(
         &old_store.join("device.json"),
         &new_store.join("device.json"),
     )?;
+    keep_repair_set_asides(old_store, new_store)?;
     copy_tree_if_present(
         filesystems,
         old_store,
@@ -77,4 +78,19 @@ pub(super) fn build_store_tree(
         &new_store.join("backups"),
         false,
     )
+}
+
+/// Carries over the `<name>.broken-<stamp>` and `system.json.pre-reset-<stamp>` files a store
+/// repair or System reset set aside, which the CAN'T START screen promises to keep.
+fn keep_repair_set_asides(old_store: &Path, new_store: &Path) -> Result<(), String> {
+    for entry in fs::read_dir(old_store).map_err(io_error)? {
+        let name = entry.map_err(io_error)?.file_name();
+        let kept = name.to_str().is_some_and(|name| {
+            name.contains(".broken-") || name.starts_with("system.json.pre-reset-")
+        });
+        if kept {
+            copy_regular_if_present(&old_store.join(&name), &new_store.join(&name))?;
+        }
+    }
+    Ok(())
 }

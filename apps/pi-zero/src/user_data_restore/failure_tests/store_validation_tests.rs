@@ -95,3 +95,23 @@ fn a_damaged_preset_the_pre_restore_archive_skips_is_kept_raw_in_backups() {
         .join("backups/pre-restore-after-damaged-preset")
         .exists());
 }
+
+#[test]
+fn a_restore_keeps_the_files_a_store_repair_set_aside() {
+    let fixture = Fixture::new("kept-aside");
+    let kept = [
+        "system.json.broken-20261201-101500",
+        "default.patch.json.broken-20261201-101500",
+        "system.json.pre-reset-20261202-090000",
+    ];
+    for name in kept {
+        fs::write(fixture.store.join(name), name.as_bytes()).unwrap();
+    }
+
+    fixture.restore("kept-aside", false).unwrap();
+
+    for name in kept {
+        assert_eq!(fs::read(fixture.store.join(name)).unwrap(), name.as_bytes());
+    }
+    assert!(!fixture.store.join("live-marker.txt").exists());
+}
