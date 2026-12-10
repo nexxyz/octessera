@@ -228,7 +228,7 @@ impl EngineSource {
             persistent_output.deadline_recovery();
             timed.clock.restart_anchor();
         }
-        timed.open_window(if recovered { 0 } else { *block_frames }, *block_frames);
+        timed.open_window(*block_frames, *block_frames);
         let effective_sample_clock = if recovered {
             engine.sample_clock()
         } else {
@@ -293,8 +293,7 @@ impl EngineSource {
         };
         RefillResult {
             drained,
-            force_status: disposition == SourceWorkerRenderDisposition::NewlyMissed
-                || (recovered && disposition == SourceWorkerRenderDisposition::Fresh),
+            force_status: disposition == SourceWorkerRenderDisposition::NewlyMissed,
             fresh: disposition == SourceWorkerRenderDisposition::Fresh,
             defer_status,
         }

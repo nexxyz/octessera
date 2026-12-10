@@ -170,6 +170,59 @@ fn a_routing_tree_note_starts_on_its_frame_in_the_block_rendered_ahead() {
     assert_eq!(timed.timed.late_events.count(), 0);
 }
 
+/// The refill that recovers from a deadline miss plays silence and dispatches the block the next
+/// refill plays, so a note timed into that next block starts on its frame.
+#[cfg(feature = "routing-tree-executor")]
+#[test]
+fn a_note_timed_after_a_deadline_recovery_starts_on_its_frame() {
+    let (tx, rx) = event_queue();
+    let (mut source, shutdown) =
+        EngineSource::with_routing_tree_persistent_workers(rx, RATE, BLOCK, None).unwrap();
+    let mut output = SteadyOutput::new();
+    let runtime = &mut source.worker_state.worker.as_mut().unwrap().runtime;
+    for parity in 0..2 {
+        runtime.set_pause_for_parity_for_test(parity, true);
+    }
+    runtime.set_deadline_for_test(Duration::ZERO);
+    output.render(&mut source, 1);
+    let runtime = &mut source.worker_state.worker.as_mut().unwrap().runtime;
+    for parity in 0..2 {
+        assert!(runtime.wait_until_paused_for_test(parity, Duration::from_secs(1)));
+    }
+    output.render(&mut source, 1);
+    assert_eq!(
+        source.source_worker_health(),
+        realtime_engine::synth::SourceWorkerHealth::DeadlineMiss
+    );
+    let runtime = &mut source.worker_state.worker.as_mut().unwrap().runtime;
+    for parity in 0..2 {
+        runtime.set_pause_for_parity_for_test(parity, false);
+    }
+    runtime.set_deadline_for_test(Duration::from_secs(1));
+    let waited = std::time::Instant::now() + Duration::from_secs(1);
+    while runtime.completion_states_for_test() != [true, true] {
+        assert!(std::time::Instant::now() < waited);
+        std::thread::yield_now();
+    }
+
+    let target = BLOCK + OFFSET;
+    tx.send(note_on(output.at(output.frame as usize + target)))
+        .unwrap();
+    let rendered = output.render(&mut source, 4);
+
+    assert_eq!(
+        source.source_worker_health(),
+        realtime_engine::synth::SourceWorkerHealth::Healthy
+    );
+    assert_silent_until(&rendered, target);
+    assert!(rendered[target * 2..2 * BLOCK * 2]
+        .iter()
+        .any(|sample| *sample != 0.0));
+    assert_eq!(source.timed.late_events.count(), 0);
+    drop(source);
+    assert_eq!(shutdown.shutdown().joined_workers, 2);
+}
+
 /// Eight held tiles on a 1/32T layer at 120 BPM, a 2000-frame step, with a Delay of 7/8 and
 /// Retrig 8: each step sends its 144 hits in the last 250 frames a pulse ahead, more than the
 /// park holds. The park fills, the rest wait in the queue, and every hit still starts on time.
