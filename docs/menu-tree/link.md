@@ -476,8 +476,11 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
 - `Turn` pickers are the shared parameter picker without `Range Min`/`Range Max`.
 - `Click` pickers list `(none)`, `Current` when bound, a `Behavior` group with the active layer's
   behavior actions (when it has any), a `Sample Assign` group with one row per instrument, an
-  `Actions` group with `Assign FX` and `Reset Behavior`, and a `Recording` group with `Rec Audio`,
-  `Rec A+V` and `Stop`. A behavior action is bound to the layer it
+  `Actions` group with `Assign FX` and `Reset Behavior`, `Drum Preview` (each instrument's voices
+  `I1 V1 Preview`..`I1 V8 Preview`), `CC Learn` (`CC1 Learn`..`CC8 Learn`), `Trigger Prob.`
+  (`L1 Prob. Assign`..) and `Delay Stamps` (`L1 Delay Assign`..), and a `Recording` group with
+  `Rec Audio`, `Rec A+V` and `Stop`. These run from a click as from their menu rows, wherever the
+  menu is: a Drum Preview on an instrument that is no Drum kit only toasts `not active`. A behavior action is bound to the layer it
   was picked on and keeps running there after you select another layer; its picker keeps that
   action's Build name (`Click: Reseed Stars`).
 - Binding rules, auto-map, and toasts are defined under

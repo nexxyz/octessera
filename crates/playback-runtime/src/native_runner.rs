@@ -84,7 +84,7 @@ mod device_input;
 mod display_animations;
 mod display_deadlines;
 mod display_transients;
-mod drum_config;
+pub(crate) mod drum_config;
 mod patch_completeness;
 pub(crate) use drum_config::{drum_voice_default, DRUM_SOUNDS};
 mod drum_control;

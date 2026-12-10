@@ -185,6 +185,18 @@ impl PlatformAction {
         }
     }
 
+    /// The name a click picker and a bound click's toast give an action whose menu row only
+    /// says `Preview`, `Learn` or `Assign`: `I1 V3 Preview`, `CC2 Learn`, `L4 Prob. Assign`.
+    pub(crate) fn mapping_label(&self) -> Option<String> {
+        Some(match self {
+            Self::DrumPreview { slot, voice } => format!("I{} V{} Preview", slot + 1, voice + 1),
+            Self::MidiCcLearn(slot) => format!("CC{} Learn", slot + 1),
+            Self::TriggerProbabilityAssign(layer) => format!("L{} Prob. Assign", layer + 1),
+            Self::DelayStampAssign(layer) => format!("L{} Delay Assign", layer + 1),
+            _ => return None,
+        })
+    }
+
     /// Whether the action writes the patch or a preset, which waits while autosave is deferred.
     pub(crate) fn is_manual_save(&self) -> bool {
         matches!(

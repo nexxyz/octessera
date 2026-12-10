@@ -15,6 +15,7 @@ mod binding_picker_voice;
 mod binding_tree;
 mod bindings;
 mod click_picker;
+mod click_picker_actions;
 mod format;
 pub(crate) mod format_values;
 mod fx;

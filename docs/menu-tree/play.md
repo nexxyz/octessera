@@ -238,7 +238,8 @@ The menu lists the technical bank, then the musical bank, then Recording.
   tiles holds one mapping:
   - `action`: a plain press runs `Action`, Shift + press runs `S+Action`, from the same list as an
     Aux click (the active layer's behavior actions, Sample Assign per instrument, Assign FX, Reset
-    Behavior, Rec Audio, Rec A+V, Stop) and through the same menu action. A behavior action keeps the layer it was picked
+    Behavior, Drum Preview, CC Learn, the trigger probability and Delay Stamp Assign, Rec Audio,
+    Rec A+V, Stop) and through the same menu action. A behavior action keeps the layer it was picked
     on and runs there whichever layer is active (`Tile: L5 Reseed Stars`). If that layer's
     behavior no longer has it, or Sample Assign is on a non-sampler, the press only toasts
     `Tile: L5 Reseed Stars not active`; an empty side toasts

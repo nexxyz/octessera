@@ -1,8 +1,9 @@
 use super::binding_picker_rows::picker_entry_for_action;
+use super::click_picker_actions::menu_action_groups;
 use super::model_search::find_item_by_action;
 use super::{
     action_item, group, mark_active, NativeMenuAction, NativeMenuConfig, NativeMenuItem,
-    NativeMenuPick, NativeMenuValue, PlatformAction,
+    NativeMenuPick, NativeMenuValue,
 };
 
 const BEHAVIOR_GROUP_LABEL: &str = "Behavior";
@@ -18,7 +19,7 @@ pub(super) enum ClickPickerSlot {
 
 impl ClickPickerSlot {
     /// The prefix of every row key in the picker.
-    fn key_root(self) -> String {
+    pub(super) fn key_root(self) -> String {
         match self {
             Self::Aux { index, shifted } => {
                 format!("{}{}.click", click_key_prefix(shifted), index + 1)
@@ -37,7 +38,7 @@ impl ClickPickerSlot {
         }
     }
 
-    fn action(self, action: Option<Box<NativeMenuAction>>) -> NativeMenuAction {
+    pub(super) fn action(self, action: Option<Box<NativeMenuAction>>) -> NativeMenuAction {
         match self {
             Self::Aux { index, shifted } => aux_click_action(index, action, shifted),
             Self::FaderTile { shifted } => NativeMenuAction::SetFaderTileAction { shifted, action },
@@ -62,68 +63,7 @@ pub(super) fn click_picker_group(
         config.active_layer_index,
         &config.build_items,
     ));
-    children.push(group(
-        "Sample Assign",
-        config
-            .instrument_labels
-            .iter()
-            .enumerate()
-            .map(|(instrument, label)| {
-                action_item(
-                    label.clone(),
-                    format!("{root}.sample.{instrument}"),
-                    slot.action(Some(Box::new(NativeMenuAction::PlatformEffect(
-                        PlatformAction::SampleAssign {
-                            instrument_slot: instrument,
-                            sample_slot: 0,
-                        },
-                    )))),
-                )
-            })
-            .collect(),
-    ));
-    children.push(group(
-        "Actions",
-        vec![
-            action_item(
-                "Assign FX",
-                format!("{root}.fx_map"),
-                slot.action(Some(Box::new(NativeMenuAction::PlatformEffect(
-                    PlatformAction::PlayFxMap,
-                )))),
-            ),
-            action_item(
-                "Reset Behavior",
-                format!("{root}.reset"),
-                slot.action(Some(Box::new(NativeMenuAction::ResetBehavior))),
-            ),
-        ],
-    ));
-    children.push(group(
-        "Recording",
-        [
-            (
-                "Rec Audio",
-                "rec_audio",
-                PlatformAction::RecordingStartAudio,
-            ),
-            (
-                "Rec A+V",
-                "rec_audio_oled",
-                PlatformAction::RecordingStartAudioOled,
-            ),
-            ("Stop", "rec_stop", PlatformAction::RecordingStop),
-        ]
-        .into_iter()
-        .map(|(label, key, action)| {
-            action_item(
-                label,
-                format!("{root}.{key}"),
-                slot.action(Some(Box::new(NativeMenuAction::PlatformEffect(action)))),
-            )
-        })
-        .collect(),
-    ));
+    children.extend(menu_action_groups(slot, config));
     let mut picker = NativeMenuItem {
         pick: NativeMenuPick::Value,
         ..group(slot.label_prefix(), children)

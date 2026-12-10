@@ -312,6 +312,11 @@ link_aux_click_layers_group	Menu > Link > Mappings > Aux Mappings > Aux * > *Cli
 link_aux_click_sample_group	Menu > Link > Mappings > Aux Mappings > Aux * > *Click: * > Sample Assign		group	Sample Assign	Binds the Aux click to open sample-slot grid assignment for one instrument.	Every instrument is listed; while one is not a sampler, its click only shows not active.
 link_aux_click_fx_group	Menu > Link > Mappings > Aux Mappings > Aux * > *Click: * > Actions		group	Actions	Assign FX enters Play FX assignment with the current FX settings; Reset Behavior re-initializes the active layer.	Pick one to bind it to this Aux click.
 link_aux_click_recording_group	Menu > Link > Mappings > Aux Mappings > Aux * > *Click: * > Recording		group	Recording	Rec Audio, Rec A+V and Stop, as in Play > Recording.	Pick one to bind it to this Aux click; Max Time in System > Recording still limits the take.
+link_aux_click_drum_preview_group	Menu > Link > Mappings > Aux Mappings > Aux * > *Click: * > Drum Preview		group	Drum Preview	Binds the Aux click to play one drum voice, like the voice's Preview row.	Every instrument is listed; while one is not a Drum kit, its click only shows not active.
+link_aux_click_drum_preview_slot_group	Menu > Link > Mappings > Aux Mappings > Aux * > *Click: * > Drum Preview > I*		group	Drum Voices	The eight voices of this instrument's kit.	Pick one to bind it to this Aux click.
+link_aux_click_cc_learn_group	Menu > Link > Mappings > Aux Mappings > Aux * > *Click: * > CC Learn		group	CC Learn	Binds the Aux click to Learn on one MIDI CC In slot.	The click waits for the next CC, as the slot's Learn row does.
+link_aux_click_prob_assign_group	Menu > Link > Mappings > Aux Mappings > Aux * > *Click: * > Trigger Prob.		group	Trigger Prob.	Binds the Aux click to one layer's trigger probability Assign.	The next tiles you press take that layer's probability, wherever the menu is.
+link_aux_click_delay_assign_group	Menu > Link > Mappings > Aux Mappings > Aux * > *Click: * > Delay Stamps		group	Delay Stamps	Binds the Aux click to one layer's Delay Stamp Assign.	The next tiles you press step through that layer's stamps.
 link_mappings_aux_click_none	*	action:aux_click_set_target	action	Clear Aux Click	Clears the selected aux encoder click binding.	Any existing aux turn binding for that encoder is preserved.
 link_mappings_x_invert_1	*	key:layers.*.paramMods.x.0.invert	bool	Slot 1 Invert	Flips Slot 1: the left edge gives high values, the right edge low ones.	
 link_mappings_x_invert_2	*	key:layers.*.paramMods.x.1.invert	bool	Slot 2 Invert	Flips Slot 2: the left edge gives high values, the right edge low ones.	
@@ -945,3 +950,8 @@ sampler_level_group	Instrument * > Sampler > Level		group	Sampler Level	Gain, ve
 faders_tile_action_actions	Tile Map > *Action: * > Actions		group	Actions	Assign FX and Reset Behavior for a tile press.	Pick one to put it on the tile.
 faders_tile_action_sample	Tile Map > *Action: * > Sample Assign		group	Sample Assign	Lets a tile press open sample assignment for one instrument.	Pick the instrument.
 faders_tile_action_recording	Tile Map > *Action: * > Recording		group	Recording	Rec Audio, Rec A+V and Stop for a tile press.	Pick one to put it on the tile.
+faders_tile_action_drum_preview	Tile Map > *Action: * > Drum Preview		group	Drum Preview	Lets a tile press play one drum voice.	Pick the instrument, then the voice.
+faders_tile_action_drum_preview_slot	Tile Map > *Action: * > Drum Preview > I*		group	Drum Voices	The eight voices of this instrument's kit.	Pick one to put it on the tile.
+faders_tile_action_cc_learn	Tile Map > *Action: * > CC Learn		group	CC Learn	Lets a tile press Learn on one MIDI CC In slot.	Pick the slot.
+faders_tile_action_prob_assign	Tile Map > *Action: * > Trigger Prob.		group	Trigger Prob.	Lets a tile press start one layer's trigger probability Assign.	Pick the layer.
+faders_tile_action_delay_assign	Tile Map > *Action: * > Delay Stamps		group	Delay Stamps	Lets a tile press start one layer's Delay Stamp Assign.	Pick the layer.

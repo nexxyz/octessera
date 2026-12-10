@@ -356,7 +356,7 @@ fn drum_help_covers_voice_edits_and_actions() {
         .filter(|target| {
             target.key.contains(".drum.")
                 || target.key.starts_with("action:drum.")
-                || target.path.contains(" > Drum")
+                || target.path.contains(" > Drum") && !target.path.contains(" > Drum Preview")
         })
         .collect::<Vec<_>>();
     assert!(targets

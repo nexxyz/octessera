@@ -234,6 +234,9 @@ impl NativeRunner {
                 Some("Assign".into())
             }
             NativeMenuAction::ResetBehavior => Some("Reset".into()),
+            NativeMenuAction::PlatformEffect(action) if action.mapping_label().is_some() => {
+                action.mapping_label()
+            }
             _ => self.menu.action_label(action),
         }
     }
