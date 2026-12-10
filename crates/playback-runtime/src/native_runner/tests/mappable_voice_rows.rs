@@ -216,3 +216,152 @@ fn modulated_drum_vel_levels_stay_in_the_runner() {
         );
     }
 }
+
+fn sampler(runner: &mut NativeRunner) {
+    runner.instruments[0].kind = InstrumentType::Sampler;
+}
+
+const SAMPLER_FOLLOWS: [&str; 2] = ["sample.followTranspose", "sample.followPitch"];
+const SAMPLER_SLOT_ROWS: [&str; 2] = ["sample.slots.0.startPct", "sample.slots.0.loop"];
+
+#[test]
+fn sampler_follows_and_slot_start_and_loop_follow_cc_and_aux_turns() {
+    let fields = SAMPLER_FOLLOWS
+        .iter()
+        .chain(&SAMPLER_SLOT_ROWS)
+        .map(|field| field.to_string())
+        .collect::<Vec<_>>();
+    assert_rows_follow_cc_and_aux(&fields, sampler);
+}
+
+#[test]
+fn modulated_sampler_follows_stay_in_the_runner_and_slot_rows_go_live_to_the_bank() {
+    for field in SAMPLER_FOLLOWS.iter().chain(&SAMPLER_SLOT_ROWS) {
+        let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+        sampler(&mut runner);
+        runner.rebuild_menu();
+        let key = format!("instruments.0.{field}");
+        let mut binding = numeric_binding(&key, 0.0, 1.0);
+        match runner.menu.item_for_key(&key).map(|item| item.value) {
+            Some(NativeMenuValue::Bool { .. }) => binding.kind = "bool".into(),
+            Some(NativeMenuValue::Enum { options, .. }) => {
+                binding.kind = "enum".into();
+                binding.max = Some((options.len() - 1) as f64);
+                binding.options = options;
+            }
+            Some(NativeMenuValue::Number { min, max, .. }) => {
+                binding.min = Some(f64::from(min));
+                binding.max = Some(f64::from(max));
+            }
+            other => panic!("{key}: {other:?}"),
+        }
+        let commands = modulate_to_max(&mut runner, binding);
+        let reloads = commands
+            .iter()
+            .any(|command| matches!(command, RuntimeAudioCommand::SetInstrumentSlot { .. }));
+        assert!(!reloads, "{key}: {commands:?}");
+        let live = commands.iter().any(|command| {
+            matches!(command, RuntimeAudioCommand::SetSampleBankParam { path, .. } if path == *field)
+        });
+        assert_eq!(
+            live,
+            field.starts_with("sample.slots."),
+            "{key}: {commands:?}"
+        );
+        assert!(commands
+            .iter()
+            .all(|command| pi_audio_command_rejection(command).is_none()));
+    }
+    for (field, value) in [
+        ("sample.slots.0.startPct", "40"),
+        ("sample.slots.0.loop", "pingpong"),
+    ] {
+        let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+        sampler(&mut runner);
+        runner.rebuild_menu();
+        runner.outbox.drain_audio_commands();
+        let key = format!("instruments.0.{field}");
+        match value.parse::<i32>() {
+            Ok(number) => assert!(runner.menu.set_number_value_for_key(&key, number)),
+            Err(_) => assert!(runner.menu.set_enum_value_for_key(&key, value)),
+        }
+        runner.apply_or_schedule_menu_key(&key).unwrap();
+        let commands = runner.outbox.drain_audio_commands();
+        assert!(
+            matches!(&commands[..], [RuntimeAudioCommand::SetSampleBankParam { path, .. }] if path == field),
+            "a menu or Aux turn on {key} goes live too: {commands:?}"
+        );
+    }
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    sampler(&mut runner);
+    runner.rebuild_menu();
+    let mut deltas = std::collections::BTreeMap::new();
+    runner.apply_param_binding_value(
+        "instruments.0.sample.slots.0.loop",
+        json!("forward"),
+        &mut deltas,
+    );
+    assert_eq!(
+        runner.instruments[0].sample_playback[0].loop_mode,
+        "forward"
+    );
+    assert!(runner
+        .menu
+        .item_for_key("instruments.0.sample.slots.0.loopFadeMs")
+        .is_some());
+}
+
+/// A Loop only loops in Note Mode hold: in oneshot a menu edit and a mapping both send the bank
+/// `off` (0) while the slot keeps the chosen mode; in hold they send the mode.
+#[test]
+fn a_live_sample_loop_sends_off_unless_the_note_mode_is_hold() {
+    use platform_core::NoteBehavior;
+    let key = "instruments.0.sample.slots.0.loop";
+    let sent = |commands: &[RuntimeAudioCommand]| {
+        commands.iter().find_map(|command| match command {
+            RuntimeAudioCommand::SetSampleBankParam { path, value, .. }
+                if path == "sample.slots.0.loop" =>
+            {
+                Some(*value)
+            }
+            _ => None,
+        })
+    };
+    for (mode, expected) in [(NoteBehavior::Oneshot, 0.0), (NoteBehavior::Hold, 2.0)] {
+        let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+        sampler(&mut runner);
+        runner.instruments[0].note_behavior = mode;
+        runner.rebuild_menu();
+        runner.outbox.drain_audio_commands();
+        assert!(runner.menu.set_enum_value_for_key(key, "pingpong"));
+        runner.apply_or_schedule_menu_key(key).unwrap();
+        let commands = runner.outbox.drain_audio_commands();
+        assert_eq!(
+            sent(&commands),
+            Some(expected),
+            "{mode:?} edit: {commands:?}"
+        );
+        assert_eq!(
+            runner.instruments[0].sample_playback[0].loop_mode,
+            "pingpong"
+        );
+
+        let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+        sampler(&mut runner);
+        runner.instruments[0].note_behavior = mode;
+        runner.rebuild_menu();
+        let mut binding = numeric_binding(key, 0.0, 2.0);
+        binding.kind = "enum".into();
+        binding.options = vec!["off".into(), "forward".into(), "pingpong".into()];
+        let commands = modulate_to_max(&mut runner, binding);
+        assert_eq!(
+            sent(&commands),
+            Some(expected),
+            "{mode:?} mapping: {commands:?}"
+        );
+        assert_eq!(
+            runner.instruments[0].sample_playback[0].loop_mode,
+            "pingpong"
+        );
+    }
+}

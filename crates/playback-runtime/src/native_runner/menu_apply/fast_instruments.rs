@@ -59,6 +59,12 @@ impl NativeRunner {
             suffix if sampler_row(suffix).is_some() => {
                 self.fast_sample_bank_key(index, number_value, suffix)
             }
+            suffix
+                if super::super::modulation::target_table::sample_slot_field(suffix)
+                    .is_some_and(|name| matches!(name, "startPct" | "loop")) =>
+            {
+                return Some(self.fast_sample_slot_playback_key(index, key, suffix));
+            }
             suffix if suffix.starts_with("sample.") => {
                 return Some(self.fast_full_instrument_sample_key(index, key));
             }
@@ -112,6 +118,36 @@ impl NativeRunner {
             self.mark_fast_autosave_dirty();
             self.rebase_and_recompose_modulation_key(key);
         }
+        true
+    }
+
+    /// A sample slot's Start or Loop reaches the bank as a live parameter, which the next hits
+    /// read; sounding ones play on as they started.
+    fn fast_sample_slot_playback_key(&mut self, index: usize, key: &str, suffix: &str) -> bool {
+        if !self.apply_sampler_menu_key(index, key) {
+            return true;
+        }
+        if key.ends_with(".loop") {
+            self.show_instrument_rows_keeping_cursor(index);
+        }
+        if !self.rebase_and_recompose_modulation_key(key) {
+            let value = self.menu.value_for_key(key).map_or_else(
+                || self.menu.number_for_key(key).map(serde_json::Value::from),
+                |mode| Some(serde_json::Value::from(mode)),
+            );
+            let instrument = self.instruments.get(index);
+            let command = value.zip(instrument).and_then(|(value, instrument)| {
+                use super::super::modulation::audio::{
+                    instrument_modulation_audio_command, sounding_sample_value,
+                };
+                let value = sounding_sample_value(instrument, suffix, &value);
+                instrument_modulation_audio_command(index, suffix, &value)
+            });
+            if let Some(command) = command {
+                self.queue_audio_command(command);
+            }
+        }
+        self.mark_fast_autosave_dirty();
         true
     }
 

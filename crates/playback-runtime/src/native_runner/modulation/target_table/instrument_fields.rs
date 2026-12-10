@@ -26,6 +26,8 @@ pub(super) const INSTRUMENT_FIELDS: &[(&str, FieldTag)] = &[
     ("sample.selectedSlot", Enum),
     ("sample.baseVelocity", Stepped),
     ("sample.velocityLevelsEnabled", Bool),
+    ("sample.followTranspose", Bool),
+    ("sample.followPitch", Bool),
     ("sample.velocityLevels.high", Stepped),
     ("sample.velocityLevels.medium", Stepped),
     ("sample.velocityLevels.low", Stepped),

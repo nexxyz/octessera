@@ -219,6 +219,29 @@ impl SynthEngine {
                 SampleBankParamId::FilterResonance => {
                     self.glide_instrument_param(slot, Glide::SampleResonance, value)
                 }
+                id => {
+                    let Some((sample_slot, loop_mode)) = id.sample_slot() else {
+                        return ScalarMutation::Rejected;
+                    };
+                    let Some(playback) = bank.slots.get_mut(sample_slot).map(|s| &mut s.playback)
+                    else {
+                        return ScalarMutation::Rejected;
+                    };
+                    if !loop_mode {
+                        return set_clamped_f32(&mut playback.start_pct, value, 0.0, 100.0, 1.0);
+                    }
+                    let mode = match value {
+                        0.0 => SampleLoopMode::Off,
+                        1.0 => SampleLoopMode::Forward,
+                        2.0 => SampleLoopMode::PingPong,
+                        _ => return ScalarMutation::Rejected,
+                    };
+                    if std::mem::replace(&mut playback.loop_mode, mode) == mode {
+                        ScalarMutation::Unchanged
+                    } else {
+                        ScalarMutation::Changed
+                    }
+                }
             }
         }
     }

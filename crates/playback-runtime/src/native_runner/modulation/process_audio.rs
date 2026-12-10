@@ -56,6 +56,8 @@ pub(super) fn queue_changed_instrument_commands(
                 | "sample.velocityLevels.high"
                 | "sample.velocityLevels.medium"
                 | "sample.velocityLevels.low"
+                | "sample.followTranspose"
+                | "sample.followPitch"
         ) || field.starts_with("midi.")
             || field.starts_with("drum.velocityLevels.")
         {
@@ -94,7 +96,8 @@ fn instrument_audio_command_for_kind(
     {
         return None;
     }
-    super::audio::instrument_modulation_audio_command(index, field, value)
+    let value = super::audio::sounding_sample_value(instrument, field, value);
+    super::audio::instrument_modulation_audio_command(index, field, &value)
 }
 
 pub(in crate::native_runner) fn audio_base_value(runner: &NativeRunner, key: &str) -> Option<f64> {

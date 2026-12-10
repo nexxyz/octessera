@@ -2,8 +2,38 @@ use super::super::{
     apply_instrument_numeric_binding_value, set_json_path_string, synth_string_at, value_string_at,
     MixerRoute, Value, FILTER_TYPES, OSC_WAVEFORMS,
 };
+use crate::native_menu::{SAMPLE_LOOP_MODES, SAMPLE_START_MAX_PCT};
 use crate::native_runner::voice_param_rows::FM_RATIOS;
 use platform_core::NoteBehavior;
+
+/// A Sampler slot's Start or Loop; its other rows are no binding targets.
+fn apply_sample_slot_binding_value(
+    instrument: &mut super::super::NativeInstrumentSlot,
+    field: &str,
+    value: &Value,
+) -> bool {
+    let Some(slot) = field
+        .strip_prefix("sample.slots.")
+        .and_then(|rest| rest.split_once('.'))
+        .and_then(|(slot, _)| slot.parse::<usize>().ok())
+    else {
+        return false;
+    };
+    let Some(playback) = instrument.sample_playback.get_mut(slot) else {
+        return false;
+    };
+    match super::target_table::sample_slot_field(field) {
+        Some("startPct") => value.as_f64().is_some_and(|start| {
+            let start = start.round().clamp(0.0, f64::from(SAMPLE_START_MAX_PCT)) as u8;
+            std::mem::replace(&mut playback.start_pct, start) != start
+        }),
+        Some("loop") => value
+            .as_str()
+            .and_then(|mode| SAMPLE_LOOP_MODES.into_iter().find(|known| *known == mode))
+            .is_some_and(|mode| std::mem::replace(&mut playback.loop_mode, mode) != mode),
+        _ => false,
+    }
+}
 
 pub(super) fn apply_instrument_binding_value(
     instrument: &mut super::super::NativeInstrumentSlot,
@@ -105,6 +135,19 @@ pub(super) fn apply_instrument_binding_value(
                 return false;
             };
             instrument.midi_enabled = value;
+        }
+        "sample.followTranspose" | "sample.followPitch" => {
+            let Some(value) = value.as_bool() else {
+                return false;
+            };
+            if field == "sample.followPitch" {
+                instrument.sample_follow_pitch = value;
+            } else {
+                instrument.sample_follow_transpose = value;
+            }
+        }
+        field if field.starts_with("sample.slots.") => {
+            return apply_sample_slot_binding_value(instrument, field, &value);
         }
         "sample.velocityLevelsEnabled" => {
             let Some(value) = value.as_bool() else {

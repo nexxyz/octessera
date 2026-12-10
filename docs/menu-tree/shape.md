@@ -335,11 +335,15 @@ Instrument rows offered as modulation, XY, and Aux targets:
   Filter Type (rebuilds the kit, as its menu edit does) and Vel Levels High, Medium and Low (read
   when a stamped tile fires), plus each voice's Tune, Decay, Tone, Attack, Sweep Pitch, Sweep Time,
   Noise and Level, which change the next hits and never ringing ones.
-- Sampler: every Sampler row except Start, Loop, Loop Start, Loop End, Follow Transp., Follow
-  Pitch, Filter Type, Env Amount, Key Tracking, Amp Env, Filter Env, and the `Tile ...` rows. The audible targets are Tune, Gain, Base
-  Velocity, Vel Sens, the Vel Levels velocities, and Filter Cutoff/Res.
-- No instrument offers its `Tile ...` stamp rows, Sound, Voice, Gate Mode, Gate Note, Note Off,
-  or Follow Pitch as targets, and the Sampler offers no Filter Type.
+- Sampler: every Sampler row except Loop Start, Loop End, Loop Fade, Filter Type, Env Amount, Key
+  Tracking, Amp Env, Filter Env, and the `Tile ...` rows. The audible targets are Tune, Gain, Base
+  Velocity, Vel Sens, the Vel Levels velocities, and Filter Cutoff/Res. Follow Transp. and Follow
+  Pitch apply to the next tile hits; each sample slot's Start and Loop, mapped or edited, reach
+  the engine as live parameters the next hits read, so sounding hits play on without a slot
+  reload; outside Note Mode `hold` the engine still plays once whatever Loop says. A mapped Loop
+  shows or hides that slot's loop rows.
+- No instrument offers its `Tile ...` stamp rows, Sound, Voice, Gate Mode, Gate Note or Note Off
+  as targets, and the Sampler offers no Filter Type.
 - FM Index, Plucked Decay, and a Drum voice's Tone emit typed controls without reinitializing the
   slot.
 

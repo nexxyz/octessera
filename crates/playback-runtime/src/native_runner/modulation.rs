@@ -244,6 +244,13 @@ impl NativeRunner {
                     self.show_instrument_rows_keeping_cursor(index);
                 }
                 "sample.selectedSlot" if sampler => self.show_sampler_rows_for_slot(index),
+                field
+                    if sampler
+                        && field.starts_with("sample.slots.")
+                        && field.ends_with(".loop") =>
+                {
+                    self.show_instrument_rows_keeping_cursor(index)
+                }
                 _ => {}
             }
         }

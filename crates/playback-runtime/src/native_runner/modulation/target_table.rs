@@ -47,6 +47,13 @@ pub(super) fn instrument_field_is_live(field: &str) -> bool {
 /// field's from `INSTRUMENT_FIELDS`.
 fn instrument_field_tag(field: &str) -> Option<FieldTag> {
     use super::super::voice_param_rows::{fm_row, pluck_row, sampler_row, synth_row};
+    if let Some(name) = sample_slot_field(field) {
+        return match name {
+            "startPct" => Some(Stepped),
+            "loop" => Some(Enum),
+            _ => None,
+        };
+    }
     let row = match field.split_once('.') {
         Some(("synth", field)) => synth_row(field),
         Some(("fm", field)) => fm_row(field),
@@ -59,6 +66,13 @@ fn instrument_field_tag(field: &str) -> Option<FieldTag> {
         Some(row) => row.tag,
         None => field_tag(INSTRUMENT_FIELDS, field),
     }
+}
+
+/// A Sampler slot field's name: `loop` in `sample.slots.3.loop`.
+pub(in crate::native_runner) fn sample_slot_field(field: &str) -> Option<&str> {
+    let (slot, name) = field.strip_prefix("sample.slots.")?.split_once('.')?;
+    let slot = slot.parse::<usize>().ok()?;
+    (slot < platform_core::SAMPLE_SLOT_COUNT).then_some(name)
 }
 
 pub(super) fn behavior_field_kind(field: &str) -> Option<TargetValueKind> {

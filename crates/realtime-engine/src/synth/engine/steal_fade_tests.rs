@@ -351,3 +351,30 @@ fn notes_with_attack_on_a_full_instrument_steal_the_held_notes_not_each_other() 
     assert!(notes.ends_with(&[60, 62, 64]), "{notes:?}");
     engine.assert_voice_pool_invariants();
 }
+
+#[test]
+fn a_live_sample_start_or_loop_change_keeps_sounding_voices_and_allocates_nothing() {
+    use crate::synth::{SampleBankParamId, ScalarMutation};
+    let mut engine = steady_engine("sampler", 1, 40);
+    let (before, natural) = warm_up(&mut engine, false);
+    let voices = engine.active_sample_voice_count_for_slot(0);
+    let (mutations, allocations, _) =
+        crate::synth::test_allocator::count_allocations_and_deallocations(|| {
+            [
+                engine.set_sample_bank_param_typed(0, SampleBankParamId::Slot1StartPct, 50.0),
+                engine.set_sample_bank_param_typed(0, SampleBankParamId::Slot1Loop, 1.0),
+            ]
+        });
+    assert_eq!(mutations, [ScalarMutation::Changed; 2]);
+    assert_eq!(allocations, 0);
+    let playback = engine.sample_banks[0].slots[0].playback;
+    assert_eq!(playback.start_pct, 50.0);
+    assert_eq!(playback.loop_mode, SampleLoopMode::Forward);
+    let after = render(&mut engine, 256, false);
+    assert_eq!(engine.active_sample_voice_count_for_slot(0), voices);
+    assert!(max_step(before, &after) <= natural + 1.0e-6);
+    assert_eq!(
+        engine.set_sample_bank_param_typed(0, SampleBankParamId::Slot1Loop, 3.0),
+        ScalarMutation::Rejected
+    );
+}

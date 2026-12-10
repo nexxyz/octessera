@@ -142,7 +142,50 @@ voice_param_ids!(SampleBankParamId serialized as paths {
     AmpVelocitySensitivityPct => "sample.amp.velocitySensitivityPct",
     FilterCutoffHz => "sample.filter.cutoffHz",
     FilterResonance => "sample.filter.resonance",
+    Slot1StartPct => "sample.slots.0.startPct",
+    Slot2StartPct => "sample.slots.1.startPct",
+    Slot3StartPct => "sample.slots.2.startPct",
+    Slot4StartPct => "sample.slots.3.startPct",
+    Slot5StartPct => "sample.slots.4.startPct",
+    Slot6StartPct => "sample.slots.5.startPct",
+    Slot7StartPct => "sample.slots.6.startPct",
+    Slot8StartPct => "sample.slots.7.startPct",
+    Slot1Loop => "sample.slots.0.loop",
+    Slot2Loop => "sample.slots.1.loop",
+    Slot3Loop => "sample.slots.2.loop",
+    Slot4Loop => "sample.slots.3.loop",
+    Slot5Loop => "sample.slots.4.loop",
+    Slot6Loop => "sample.slots.5.loop",
+    Slot7Loop => "sample.slots.6.loop",
+    Slot8Loop => "sample.slots.7.loop",
 });
+
+impl SampleBankParamId {
+    /// A sample slot's Start or Loop id: the slot, and whether it sets the Loop mode (`0` off,
+    /// `1` forward, `2` ping-pong). A voice reads both when it starts, so neither touches a
+    /// sounding one.
+    pub fn sample_slot(self) -> Option<(usize, bool)> {
+        Some(match self {
+            Self::Slot1StartPct => (0, false),
+            Self::Slot2StartPct => (1, false),
+            Self::Slot3StartPct => (2, false),
+            Self::Slot4StartPct => (3, false),
+            Self::Slot5StartPct => (4, false),
+            Self::Slot6StartPct => (5, false),
+            Self::Slot7StartPct => (6, false),
+            Self::Slot8StartPct => (7, false),
+            Self::Slot1Loop => (0, true),
+            Self::Slot2Loop => (1, true),
+            Self::Slot3Loop => (2, true),
+            Self::Slot4Loop => (3, true),
+            Self::Slot5Loop => (4, true),
+            Self::Slot6Loop => (5, true),
+            Self::Slot7Loop => (6, true),
+            Self::Slot8Loop => (7, true),
+            _ => return None,
+        })
+    }
+}
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum ScalarMutation {

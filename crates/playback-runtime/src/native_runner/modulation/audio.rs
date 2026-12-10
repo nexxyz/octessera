@@ -6,6 +6,7 @@ use super::keys::{
     parse_fx_bus_binding_key, parse_global_fx_binding_key, parse_instrument_binding_key,
 };
 use super::target::{classify_key, TargetMode, TargetValueKind};
+use crate::native_menu::{SAMPLE_LOOP_MODES, SAMPLE_START_MAX_PCT};
 use crate::protocol::RuntimeAudioCommand;
 use realtime_engine::synth::FxParamId;
 
@@ -74,11 +75,56 @@ pub(in crate::native_runner) fn realtime_safe_fx_param_id(field: &str) -> Option
     })
 }
 
+/// What a sample slot field sends the engine live: a Loop only loops in Note Mode hold, as a
+/// slot reload has it, so in oneshot it goes out as `off` while the saved choice stays.
+pub(in crate::native_runner) fn sounding_sample_value(
+    instrument: &super::super::NativeInstrumentSlot,
+    field: &str,
+    value: &Value,
+) -> Value {
+    if instrument.note_behavior != platform_core::NoteBehavior::Hold
+        && super::target_table::sample_slot_field(field) == Some("loop")
+    {
+        Value::from("off")
+    } else {
+        value.clone()
+    }
+}
+
+/// A sample slot's Start (`sample.slots.2.startPct`) or Loop as the live bank parameter: a voice
+/// reads both when it starts, so the change reaches the next hits without a slot reload.
+fn sample_slot_audio_command(
+    index: usize,
+    field: &str,
+    value: &Value,
+) -> Option<RuntimeAudioCommand> {
+    let value = match super::target_table::sample_slot_field(field)? {
+        "startPct" => value
+            .as_f64()?
+            .round()
+            .clamp(0.0, f64::from(SAMPLE_START_MAX_PCT)) as f32,
+        "loop" => {
+            let mode = value.as_str()?;
+            SAMPLE_LOOP_MODES.iter().position(|known| *known == mode)? as f32
+        }
+        _ => return None,
+    };
+    Some(RuntimeAudioCommand::SetSampleBankParam {
+        instrument_slot: index,
+        generation: 0,
+        path: field.into(),
+        value,
+    })
+}
+
 pub(in crate::native_runner) fn instrument_modulation_audio_command(
     index: usize,
     field: &str,
     value: &Value,
 ) -> Option<RuntimeAudioCommand> {
+    if let Some(command) = sample_slot_audio_command(index, field, value) {
+        return Some(command);
+    }
     let value = value.as_f64()?;
     if let Some((voice, row)) = super::super::drum_config::voice_numeric_field(field) {
         let (min, max) = row.range;

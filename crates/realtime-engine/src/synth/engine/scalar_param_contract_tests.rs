@@ -49,6 +49,17 @@ fn synth_scalar_ids_match_exact_dotted_paths() {
 
 #[test]
 fn sample_scalar_ids_match_exact_dotted_paths() {
+    use SampleBankParamId::*;
+    let starts = [
+        Slot1StartPct, Slot2StartPct, Slot3StartPct, Slot4StartPct, Slot5StartPct, Slot6StartPct,
+        Slot7StartPct, Slot8StartPct,
+    ];
+    let loops = [
+        Slot1Loop, Slot2Loop, Slot3Loop, Slot4Loop, Slot5Loop, Slot6Loop, Slot7Loop, Slot8Loop,
+    ];
+    let slot_paths = (0..8)
+        .map(|slot| (starts[slot], format!("sample.slots.{slot}.startPct")))
+        .chain((0..8).map(|slot| (loops[slot], format!("sample.slots.{slot}.loop"))));
     let expected = [
         (SampleBankParamId::TuneSemis, "sample.tuneSemis"),
         (SampleBankParamId::AmpGainPct, "sample.amp.gainPct"),
@@ -61,13 +72,20 @@ fn sample_scalar_ids_match_exact_dotted_paths() {
             SampleBankParamId::FilterResonance,
             "sample.filter.resonance",
         ),
-    ];
+    ]
+    .map(|(id, path)| (id, path.to_string()))
+    .into_iter()
+    .chain(slot_paths)
+    .collect::<Vec<_>>();
     assert_eq!(expected.len(), SampleBankParamId::ALL.len());
     for ((id, path), expected_id) in expected.into_iter().zip(SampleBankParamId::ALL) {
         assert_eq!(id, expected_id);
         assert_eq!(serde_json::to_string(&id).unwrap(), format!("\"{path}\""));
-        assert_eq!(SampleBankParamId::from_path(path), Some(id));
+        assert_eq!(SampleBankParamId::from_path(&path), Some(id));
     }
+    assert_eq!(Slot3Loop.sample_slot(), Some((2, true)));
+    assert_eq!(Slot8StartPct.sample_slot(), Some((7, false)));
+    assert_eq!(TuneSemis.sample_slot(), None);
 }
 
 #[test]
