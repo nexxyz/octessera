@@ -13,7 +13,44 @@
   },
   "link": {
     "arp": {
+      "customSteps": [
+        {
+          "degree": 1,
+          "variant": "note"
+        },
+        {
+          "degree": 2,
+          "variant": "note"
+        },
+        {
+          "degree": 3,
+          "variant": "note"
+        },
+        {
+          "degree": 4,
+          "variant": "note"
+        },
+        {
+          "degree": 5,
+          "variant": "note"
+        },
+        {
+          "degree": 6,
+          "variant": "note"
+        },
+        {
+          "degree": 7,
+          "variant": "note"
+        },
+        {
+          "degree": 8,
+          "variant": "note"
+        }
+      ],
+      "degrees": "layer_key",
+      "direction": "forward",
       "gatePct": 80,
+      "length": 8,
       "mode": "none",
       "octaveSpread": 0,
       "speed": "1/16",

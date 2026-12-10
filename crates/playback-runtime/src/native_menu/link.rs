@@ -1,9 +1,10 @@
 use crate::native_runner::{NativeLinkAxis, NativeLinkLayer};
 
+use super::link_arp::arp_group;
 use super::link_axis::axis_group;
 use super::link_delay_stamps::delay_stamps_group;
 use super::link_sections::{
-    arp_group, events_group, global_link_lfos_group, scanning_group, trigger_probability_group,
+    events_group, global_link_lfos_group, scanning_group, trigger_probability_group,
 };
 use super::note_mapping::note_mapping_group;
 use super::{bool_item, group, parameter_picker_group, NativeMenuConfig, NativeMenuItem};
@@ -43,7 +44,7 @@ pub(super) fn link_layer_group(
                 config,
                 &sense.y,
             ),
-            arp_group(&format!("{prefix}.arp"), &sense.arp),
+            arp_group(index, &sense.arp, false),
             bool_item("Seeded", format!("{prefix}.seeded"), sense.seeded),
         ],
     )

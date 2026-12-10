@@ -1,4 +1,5 @@
 use super::delay_stamps::{DelayStamp, DelayStampTiles, DELAY_STAMP_COUNT, NO_DELAY_STAMP_TILES};
+use super::link_arp_pattern::ArpPattern;
 use super::note_stamps::NoteStamps;
 use super::*;
 
@@ -96,6 +97,7 @@ pub(crate) struct NativeLinkArp {
     pub(crate) timing: ArpTiming,
     pub(crate) gate_pct: u8,
     pub(crate) octave_spread: u8,
+    pub(crate) pattern: ArpPattern,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -164,6 +166,7 @@ impl Default for NativeLinkArp {
             timing: ArpTiming::default(),
             gate_pct: 80,
             octave_spread: 0,
+            pattern: ArpPattern::default(),
         }
     }
 }

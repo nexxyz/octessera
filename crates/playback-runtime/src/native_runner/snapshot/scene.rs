@@ -133,6 +133,9 @@ impl NativeRunner {
             Some(GridAssign::NoteStamp(layer)) => {
                 self.apply_note_stamp_overlay(layer, &mut leds);
             }
+            Some(GridAssign::ArpPattern(layer)) => {
+                self.apply_arp_pattern_overlay(layer, &mut leds);
+            }
             _ => {}
         }
         self.apply_param_mod_overlay(&mut leds);

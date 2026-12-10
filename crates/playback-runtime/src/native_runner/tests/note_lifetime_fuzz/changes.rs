@@ -318,7 +318,7 @@ impl Run {
                 rng,
                 layer,
                 "arp.mode",
-                &["none", "up", "down", "random"],
+                &["none", "up", "down", "random", "custom"],
             ),
             7 => match rng.below(3) {
                 0 => {

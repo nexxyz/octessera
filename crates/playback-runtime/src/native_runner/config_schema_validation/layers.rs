@@ -7,12 +7,15 @@ use super::mapping_bindings::{validate_mapping, validate_slot_field};
 use super::modulation::validate_layer_modulation;
 use super::Value;
 use crate::native_runner::delay_stamps::{DELAY_STAMP_COUNT, MAX_RETRIGGER_COUNT};
+use crate::native_runner::link_arp_pattern::PATTERN_STEPS;
 use crate::native_runner::trigger_probability::TileProbability;
+use crate::native_runner::{
+    ArpDegrees, ArpDirection, NoteMode, StepVariant, GRID_HEIGHT, GRID_WIDTH,
+};
 use crate::native_runner::{
     ArpMode, ArpSpeed, ArpTiming, LaneCurve, ScanAxis, ScanDirection, ScanLanes, ScanMode,
     TriggerProbabilityMode,
 };
-use crate::native_runner::{NoteMode, GRID_HEIGHT, GRID_WIDTH};
 use crate::timing_units::{LinkDelay, NOTE_UNIT_OPTIONS};
 use platform_core::{note_set_ids, KeysQuantize, RangeMode, LAYER_COUNT, NOTE_SET_ROOTS};
 use serde_json::Map;
@@ -138,26 +141,7 @@ fn validate_link(link: &Map<String, Value>, path: &str) -> Result<(), String> {
     }
     validate_delay_stamps(link, path)?;
     if let Some(arp) = object_field(link, "arp", path)? {
-        enum_field(
-            arp,
-            "mode",
-            &format!("{path}.arp"),
-            &ArpMode::ALL.map(ArpMode::wire_name),
-        )?;
-        enum_field(
-            arp,
-            "speed",
-            &format!("{path}.arp"),
-            &ArpSpeed::ALL.map(ArpSpeed::wire_name),
-        )?;
-        enum_field(
-            arp,
-            "timing",
-            &format!("{path}.arp"),
-            &ArpTiming::ALL.map(ArpTiming::wire_name),
-        )?;
-        signed_field(arp, "gatePct", &format!("{path}.arp"), 1, 100)?;
-        signed_field(arp, "octaveSpread", &format!("{path}.arp"), 0, 3)?;
+        validate_arp(arp, &format!("{path}.arp"))?;
     }
     if let Some(mapping) = object_field(link, "mapping", path)? {
         validate_mapping(mapping, &format!("{path}.mapping"))?;
@@ -212,6 +196,50 @@ fn validate_delay_stamps(link: &Map<String, Value>, path: &str) -> Result<(), St
                     "{path}.delayStampTiles[{index}] is outside the supported range"
                 ));
             }
+        }
+    }
+    Ok(())
+}
+
+fn validate_arp(arp: &Map<String, Value>, path: &str) -> Result<(), String> {
+    enum_field(arp, "mode", path, &ArpMode::ALL.map(ArpMode::wire_name))?;
+    enum_field(arp, "speed", path, &ArpSpeed::ALL.map(ArpSpeed::wire_name))?;
+    enum_field(
+        arp,
+        "timing",
+        path,
+        &ArpTiming::ALL.map(ArpTiming::wire_name),
+    )?;
+    signed_field(arp, "gatePct", path, 1, 100)?;
+    signed_field(arp, "octaveSpread", path, 0, 3)?;
+    let steps = PATTERN_STEPS as u64;
+    enum_field(
+        arp,
+        "degrees",
+        path,
+        &ArpDegrees::ALL.map(ArpDegrees::wire_name),
+    )?;
+    enum_field(
+        arp,
+        "direction",
+        path,
+        &ArpDirection::ALL.map(ArpDirection::wire_name),
+    )?;
+    unsigned_field(arp, "length", path, 1, steps)?;
+    if let Some(saved) = array_field(arp, "customSteps", path, PATTERN_STEPS)? {
+        for (index, step) in saved.iter().enumerate() {
+            if step.is_null() {
+                continue;
+            }
+            let path = format!("{path}.customSteps[{index}]");
+            let step = object_value(step, &path)?;
+            unsigned_field(step, "degree", &path, 1, steps)?;
+            enum_field(
+                step,
+                "variant",
+                &path,
+                &StepVariant::ALL.map(StepVariant::wire_name),
+            )?;
         }
     }
     Ok(())

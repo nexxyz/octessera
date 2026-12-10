@@ -197,6 +197,7 @@ impl NativeRunner {
             | PlatformAction::TriggerProbabilityAssign(_)
             | PlatformAction::DelayStampAssign(_)
             | PlatformAction::NoteStampAssign(_)
+            | PlatformAction::ArpPatternAssign(_)
             | PlatformAction::Signal(_)
             | PlatformAction::SampleAssign { .. }
             | PlatformAction::SampleOpen { .. }

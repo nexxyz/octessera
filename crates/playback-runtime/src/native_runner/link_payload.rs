@@ -48,7 +48,11 @@ pub(super) fn link_layer_payload(
             "speed": layer.arp.speed,
             "timing": layer.arp.timing,
             "gatePct": layer.arp.gate_pct,
-            "octaveSpread": layer.arp.octave_spread
+            "octaveSpread": layer.arp.octave_spread,
+            "customSteps": layer.arp.pattern.steps_payload(),
+            "degrees": layer.arp.pattern.degrees,
+            "direction": layer.arp.pattern.direction,
+            "length": layer.arp.pattern.length
         }
     })
 }

@@ -15,6 +15,7 @@ platform_core::wire_name_enum! {
         OctaveSpread => "octave_spread",
         ChordStrike => "chord_strike",
         Strum => "strum",
+        Custom => "custom",
     }
 }
 

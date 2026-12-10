@@ -55,6 +55,10 @@ fn entering_an_assign_mode_replaces_the_previous_one() {
             GridAssign::DelayStamp(3),
         ),
         (
+            PlatformAction::ArpPatternAssign(4),
+            GridAssign::ArpPattern(4),
+        ),
+        (
             PlatformAction::SampleAssign {
                 instrument_slot: 3,
                 sample_slot: 1,
@@ -97,6 +101,7 @@ fn one_back_press_leaves_any_assign_mode_and_keeps_the_menu_where_it_was() {
     for action in [
         PlatformAction::TriggerProbabilityAssign(0),
         PlatformAction::DelayStampAssign(0),
+        PlatformAction::ArpPatternAssign(0),
         PlatformAction::DrumAssign { slot: 0, voice: 2 },
         PlatformAction::MidiDrumAssign(1),
     ] {

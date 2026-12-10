@@ -26,9 +26,10 @@ fn map_every_slot(runner: &mut NativeRunner) {
     }
 }
 
-/// Every instrument type and a note-mode delay, with every mapping slot targeted.
+/// Every instrument type, a note-mode delay and a Custom Arp, with every mapping slot targeted.
 fn varied(runner: &mut NativeRunner) {
     map_every_slot(runner);
+    runner.layers[0].link.arp.mode = ArpMode::Custom;
     for (index, kind) in [
         InstrumentType::Fm,
         InstrumentType::Pluck,
@@ -175,6 +176,6 @@ fn edits_of_the_default_patch_rows_hold_over_a_held_cc() {
 }
 
 #[test]
-fn edits_of_voice_fx_lfo_and_invert_rows_hold_over_a_held_cc() {
+fn edits_of_voice_fx_lfo_invert_and_arp_pattern_rows_hold_over_a_held_cc() {
     assert_offered_rows_hold_edits(varied);
 }

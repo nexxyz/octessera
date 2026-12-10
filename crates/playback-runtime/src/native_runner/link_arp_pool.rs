@@ -38,7 +38,8 @@ pub(super) struct PoolKey {
 
 /// One instrument's keys down on one layer, in the order they joined, with where its pattern is:
 /// the turn it plays next, the note it played last, the pass's Rotating step and Random draw, when
-/// that turn falls and the Speed and Timing that placed it, and a buffer to build the pattern in.
+/// that turn falls and the Speed and Timing that placed it, the Custom step it played last, and a
+/// buffer to build the pattern in.
 #[derive(Clone, Debug, Default)]
 pub(super) struct ArpPool {
     pub(super) keys: Vec<PoolKey>,
@@ -48,6 +49,8 @@ pub(super) struct ArpPool {
     pub(super) seed: u32,
     pub(super) next: Option<ArpTime>,
     pub(super) clocked: Option<(ArpSpeed, ArpTiming)>,
+    /// The Custom step it played last, for Assign to mark; a turn of another Mode clears it.
+    pub(super) step: Option<usize>,
     scratch: Vec<PatternNote>,
     /// The (pitch, pad) of each release let go here and of each key a restamp dropped, for the
     /// fuzz to tell a key's own Off from a key lost.
@@ -81,13 +84,14 @@ impl ArpPool {
         self.scratch = pattern.into_buffer();
     }
 
-    /// The notes the pool's pass still plays; None for an empty pool.
+    /// The notes the pool's pass still plays; None for an empty pool, and for a Custom one,
+    /// whose place is its step whatever keys join or leave.
     pub(super) fn upcoming(
         &mut self,
         arp: &NativeLinkArp,
         struck: impl Fn(&KeyPress) -> bool,
     ) -> Option<Upcoming> {
-        if self.keys.is_empty() {
+        if self.keys.is_empty() || arp.mode == ArpMode::Custom {
             return None;
         }
         let pattern = self.pattern(arp, struck);

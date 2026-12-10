@@ -1,8 +1,9 @@
 use super::binding_tree::{binding_action, binding_group_from_items};
 use super::link::MAPPINGS_LABEL;
+use super::link_arp::arp_group;
 use super::link_axis::axis_group;
 use super::link_delay_stamps::delay_stamps_group;
-use super::link_sections::{arp_group, events_group, scanning_group, trigger_probability_group};
+use super::link_sections::{events_group, scanning_group, trigger_probability_group};
 use super::note_mapping::note_mapping_binding_rows;
 use super::{bool_item, group, NativeMenuConfig, NativeMenuItem};
 use crate::native_runner::{NativeLinkAxis, NativeLinkLayer, ScanMode};
@@ -171,7 +172,7 @@ pub(super) fn link_binding_group(
         note_mapping_binding_rows(index, &prefix, &sense),
         axis_binding_group(index, "x", "X Axis", &sense.x),
         axis_binding_group(index, "y", "Y Axis", &sense.y),
-        arp_group(&format!("{prefix}.arp"), &sense.arp),
+        arp_group(index, &sense.arp, true),
     ];
     binding_group_from_items(label, &items, target)
 }

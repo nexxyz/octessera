@@ -13,8 +13,9 @@ struct AddedKey {
 
 /// The Seed and the per-layer Seeded flags, unseeded at Seed 1, and the keys 0.9.0 added to every
 /// layer's Link: its Delay Stamps, unpainted, and Note Mapping's Mode, Tile Note and Level, Vel
-/// Levels and note stamps, in Scale mode with no tile stamped; and Polyphony, which System took
-/// over from the patch in 0.9.4.
+/// Levels and note stamps, in Scale mode with no tile stamped; Polyphony, which System took
+/// over from the patch in 0.9.4; and the Custom Arp's steps, Degrees, Direction and Length, a
+/// rising run in the layer's key over all eight steps.
 const ADDED_RUNTIME_KEYS: &[AddedKey] = &[
     AddedKey {
         kinds: PATCH_DOCUMENTS,
@@ -63,6 +64,26 @@ const ADDED_RUNTIME_KEYS: &[AddedKey] = &[
         kinds: PATCH_DOCUMENTS,
         path: &["layers", "*", "link", "pitch", "noteStamps"],
         default: || Value::Array(vec![Value::Null; super::GRID_WIDTH * super::GRID_HEIGHT]),
+    },
+    AddedKey {
+        kinds: PATCH_DOCUMENTS,
+        path: &["layers", "*", "link", "arp", "customSteps"],
+        default: || super::ArpPattern::default().steps_payload(),
+    },
+    AddedKey {
+        kinds: PATCH_DOCUMENTS,
+        path: &["layers", "*", "link", "arp", "degrees"],
+        default: || Value::String("layer_key".into()),
+    },
+    AddedKey {
+        kinds: PATCH_DOCUMENTS,
+        path: &["layers", "*", "link", "arp", "direction"],
+        default: || Value::String("forward".into()),
+    },
+    AddedKey {
+        kinds: PATCH_DOCUMENTS,
+        path: &["layers", "*", "link", "arp", "length"],
+        default: || Value::from(super::link_arp_pattern::PATTERN_STEPS),
     },
     AddedKey {
         kinds: SYSTEM_DOCUMENTS,

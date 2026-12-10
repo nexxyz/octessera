@@ -6,15 +6,16 @@ use super::held_keys::{KeyPress, Sound};
 use super::link_arp_pool::PoolKey;
 use super::ArpMode;
 
-/// A note of a pool's pattern: the pool key it plays, so many octaves up.
+/// A note of a pool's pattern: the pool key it plays, so many semitones off it (an Octaves copy
+/// 12, 24 or 36 up, a Custom step its degree's distance).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) struct PatternNote {
     pub(super) key: usize,
-    pub(super) octave: u8,
+    pub(super) shift: i8,
 }
 
-/// A note as it stays the same while keys join and leave: its key's pitch and pad, and octave.
-pub(super) type NoteId = (u8, Option<u8>, u8);
+/// A note as it stays the same while keys join and leave: its key's pitch and pad, and shift.
+pub(super) type NoteId = (u8, Option<u8>, i8);
 
 /// How one pass of a pool's pattern goes: the Mode, Octaves, the pass's Rotating step and its
 /// Random draw.
@@ -54,18 +55,21 @@ impl Pattern {
             let top = order_of(&pooled.press).max(u16::from(pooled.press.pitch));
             (0..=octaves)
                 .take_while(move |octave| *octave == 0 || top + 12 * u16::from(*octave) <= 127)
-                .map(move |octave| PatternNote { key, octave })
+                .map(move |octave| PatternNote {
+                    key,
+                    shift: 12 * octave as i8,
+                })
         }));
         let order = |note: &PatternNote| order_of(&keys[note.key].press);
         match pass.mode {
             ArpMode::None | ArpMode::Direct | ArpMode::Strum => {}
             ArpMode::OctaveSpread => {
-                notes.sort_unstable_by_key(|note| (order(note), note.octave, note.key));
+                notes.sort_unstable_by_key(|note| (order(note), note.shift, note.key));
             }
             _ => notes.sort_unstable_by_key(|note| {
                 (
-                    order(note) + 12 * u16::from(note.octave),
-                    note.octave,
+                    i32::from(order(note)) + i32::from(note.shift),
+                    note.shift,
                     note.key,
                 )
             }),
@@ -123,7 +127,7 @@ impl Pattern {
     pub(super) fn id_at(&self, keys: &[PoolKey], place: usize) -> Option<NoteId> {
         let note = self.turn(place).first()?;
         let press = &keys[note.key].press;
-        Some((press.pitch, press.sound.pad(), note.octave))
+        Some((press.pitch, press.sound.pad(), note.shift))
     }
 
     /// The first turn that starts with note `id`, or with `last` the last one, as on Bounce's way
@@ -139,7 +143,7 @@ impl Pattern {
 }
 
 /// Where a key sorts: a pitched one by its note, a pad by pad, then pitch, above every note.
-fn order_of(press: &KeyPress) -> u16 {
+pub(super) fn order_of(press: &KeyPress) -> u16 {
     match &press.sound {
         Sound::Audio { note, .. } | Sound::Midi { note, .. } => u16::from(*note),
         Sound::Drum(hit) | Sound::Sample(hit) => {
@@ -148,11 +152,12 @@ fn order_of(press: &KeyPress) -> u16 {
     }
 }
 
-/// `press` `octave` octaves up, as a key of that pitch.
-pub(super) fn octave_up(mut press: KeyPress, octave: u8) -> KeyPress {
-    press.pitch = press.pitch.saturating_add(12 * octave).min(127);
+/// `press` `shift` semitones off, as a key of that pitch, kept to notes 0..=127.
+pub(super) fn shifted(mut press: KeyPress, shift: i8) -> KeyPress {
+    let shift = |note: u8| note.saturating_add_signed(shift).min(127);
+    press.pitch = shift(press.pitch);
     if let Some(note) = press.sound.note_mut() {
-        *note = note.saturating_add(12 * octave).min(127);
+        *note = shift(*note);
     }
     press
 }

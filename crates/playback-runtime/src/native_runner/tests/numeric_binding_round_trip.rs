@@ -65,6 +65,30 @@ fn assert_targets_with_prefix(runner: &mut NativeRunner, prefix: &str) -> usize 
     targets.len()
 }
 
+/// The offered targets under `prefix` whose rows the menu shows now, each checked as
+/// `assert_targets_with_prefix` does.
+fn assert_shown_targets_with_prefix(
+    runner: &mut NativeRunner,
+    prefix: &str,
+) -> std::collections::BTreeSet<String> {
+    let mut checked = std::collections::BTreeSet::new();
+    for binding in offered_keys(runner, "number", prefix) {
+        let (Some(min), Some(max)) = (binding.min, binding.max) else {
+            continue;
+        };
+        if runner.menu.item_for_key(&binding.key).is_some() {
+            assert_binding_writes_what_the_menu_shows(
+                runner,
+                &binding.key,
+                min.min(max),
+                min.max(max),
+            );
+            checked.insert(binding.key);
+        }
+    }
+    checked
+}
+
 #[test]
 fn every_offered_instrument_target_writes_the_value_its_menu_row_shows() {
     for kind in INSTRUMENT_KINDS {
@@ -138,7 +162,20 @@ fn every_offered_link_bus_and_sound_target_writes_the_value_its_menu_row_shows()
             runner.apply_param_binding_value(&toggle.key, json!(true), &mut deltas);
         }
     }
-    let link = assert_targets_with_prefix(&mut runner, "layers.0.link.");
+    // Octaves shows with the Arp off and Length in Custom, so the two passes check every target.
+    let mut link = assert_shown_targets_with_prefix(&mut runner, "layers.0.link.");
+    runner.apply_param_binding_value("layers.0.link.arp.mode", json!("custom"), &mut deltas);
+    link.extend(assert_shown_targets_with_prefix(
+        &mut runner,
+        "layers.0.link.",
+    ));
+    let offered = offered_keys(&mut runner, "number", "layers.0.link.")
+        .into_iter()
+        .filter(|binding| binding.min.is_some() && binding.max.is_some())
+        .map(|binding| binding.key)
+        .collect::<std::collections::BTreeSet<_>>();
+    assert_eq!(link, offered);
+    let link = link.len();
     let buses = assert_targets_with_prefix(&mut runner, "mixer.buses.0.");
     let sound = assert_targets_with_prefix(&mut runner, "sound.");
     assert!(link >= 4, "link offered {link}");

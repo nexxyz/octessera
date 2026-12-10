@@ -2,8 +2,9 @@ use crate::native_runner::play_pages::PlayMode;
 use crate::native_runner::state_link::LaneCurve;
 use crate::native_runner::trigger_probability::TileProbability;
 use crate::native_runner::{
-    ArpMode, ArpTiming, AuxPriority, InstrumentType, MidiSendInstruments, NativeHdmiMode, ScanAxis,
-    ScanDirection, ScanLanes, ScanMode, TriggerProbabilityMode,
+    ArpDegrees, ArpDirection, ArpMode, ArpTiming, AuxPriority, InstrumentType, MidiSendInstruments,
+    NativeHdmiMode, ScanAxis, ScanDirection, ScanLanes, ScanMode, StepVariant,
+    TriggerProbabilityMode,
 };
 use platform_core::{KeysQuantize, RangeMode, TriggerAction};
 use serde::de::DeserializeOwned;
@@ -94,6 +95,7 @@ fn link_arp_enums_keep_their_wire_names() {
         (OctaveSpread, "octave_spread"),
         (ChordStrike, "chord_strike"),
         (Strum, "strum"),
+        (Custom, "custom"),
     ];
     assert_wire_names(
         &ArpMode::ALL,
@@ -109,6 +111,42 @@ fn link_arp_enums_keep_their_wire_names() {
         ArpTiming::from_wire_name,
     );
     assert_eq!(ArpTiming::default(), ArpTiming::Synced);
+    let directions = [
+        (ArpDirection::Forward, "forward"),
+        (ArpDirection::Backward, "backward"),
+        (ArpDirection::PingPong, "ping_pong"),
+    ];
+    assert_wire_names(
+        &ArpDirection::ALL,
+        &directions,
+        ArpDirection::wire_name,
+        ArpDirection::from_wire_name,
+    );
+    assert_eq!(ArpDirection::default(), ArpDirection::Forward);
+    let degrees = [
+        (ArpDegrees::Chromatic, "chromatic"),
+        (ArpDegrees::LayerKey, "layer_key"),
+        (ArpDegrees::NoteKey, "note_key"),
+    ];
+    assert_wire_names(
+        &ArpDegrees::ALL,
+        &degrees,
+        ArpDegrees::wire_name,
+        ArpDegrees::from_wire_name,
+    );
+    assert_eq!(ArpDegrees::default(), ArpDegrees::LayerKey);
+    let variants = [
+        (StepVariant::Note, "note"),
+        (StepVariant::Octave, "octave"),
+        (StepVariant::Flat, "flat"),
+        (StepVariant::FlatOctave, "flat_octave"),
+    ];
+    assert_wire_names(
+        &StepVariant::ALL,
+        &variants,
+        StepVariant::wire_name,
+        StepVariant::from_wire_name,
+    );
 }
 
 #[test]

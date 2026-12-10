@@ -51,6 +51,9 @@ impl NativeRunner {
             if suffix == "link.scanMode" {
                 self.menu.show_link_scanning_rows(index, layer);
             }
+            if suffix == "link.arp.mode" {
+                self.menu.show_link_arp_rows(index, &layer.arp);
+            }
             if (suffix.starts_with("link.x.") || suffix.starts_with("link.y."))
                 && suffix.ends_with(".enabled")
             {

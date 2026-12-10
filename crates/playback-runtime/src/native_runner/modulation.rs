@@ -207,6 +207,9 @@ impl NativeRunner {
             if [link.x.pitch_steps == 0, link.y.pitch_steps == 0] != steps_off_before {
                 self.menu.show_note_mapping_rows(index, link);
             }
+            if field == "arp.mode" {
+                self.menu.show_link_arp_rows(index, &link.arp);
+            }
             self.apply_link_change(index, before);
             if field.starts_with("delayStamps.") {
                 self.show_delay_stamp_values(index);

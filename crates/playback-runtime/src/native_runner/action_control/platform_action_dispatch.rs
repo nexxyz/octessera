@@ -152,6 +152,12 @@ impl NativeRunner {
                 self.show_toast(format!("L{}: press tiles to assign", layer_index + 1));
                 Ok(None)
             }
+            PlatformAction::ArpPatternAssign(layer_index) => {
+                let layer_index = layer_index.min(LAYER_COUNT - 1);
+                self.grid_assign = Some(GridAssign::ArpPattern(layer_index));
+                self.show_toast(format!("L{}: press tiles to assign", layer_index + 1));
+                Ok(None)
+            }
             PlatformAction::NoteStampAssign(layer_index) => {
                 let layer_index = layer_index.min(LAYER_COUNT - 1);
                 self.grid_assign = Some(GridAssign::NoteStamp(layer_index));

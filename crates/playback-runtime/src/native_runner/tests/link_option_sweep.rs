@@ -1,14 +1,17 @@
 use super::*;
 use crate::native_menu::{NativeMenuItem, NativeMenuValue};
+use crate::native_runner::link_arp_pattern::PatternStep;
 use crate::native_runner::note_stamps::NoteStamp;
 use crate::native_runner::StampLevel;
+use crate::native_runner::StepVariant::{Flat, FlatOctave, Note, Octave};
 
 const PULSES: u32 = 480;
 const PREFIX: &str = "layers.0.link.";
 
 /// The setup an option needs before it can change anything, so each sweep compares like with
-/// like: scan rows sweep on a scanning layer, arp rows with the arp on, lane rows with their lane
-/// on, probability rows on a custom map, Delay Stamp rows with every stamp painted and repeating
+/// like: scan rows sweep on a scanning layer, arp rows with the arp on, Custom's Degrees,
+/// Direction and Length on a Custom arp with a rest among its steps, lane rows with their lane on, probability
+/// rows on a custom map, Delay Stamp rows with every stamp painted and repeating
 /// once, note stamp rows in Stamp mode with three tiles in four stamped High, Medium or Low, and
 /// every other row on an event layer whose Hold trigger plays and whose notes outlast a
 /// step.
@@ -20,24 +23,28 @@ enum Context {
     RowScan,
     Lanes,
     Arp,
+    CustomArp,
     Stamps,
     NoteStamps,
 }
 
-const CONTEXTS: [Context; 8] = [
+const CONTEXTS: [Context; 9] = [
     Context::Events,
     Context::Probability,
     Context::Scan,
     Context::RowScan,
     Context::Lanes,
     Context::Arp,
+    Context::CustomArp,
     Context::Stamps,
     Context::NoteStamps,
 ];
 
 fn context_for(key: &str) -> Context {
     let field = &key[PREFIX.len()..];
-    if field.starts_with("arp.") && field != "arp.mode" {
+    if ["arp.degrees", "arp.direction", "arp.length"].contains(&field) {
+        Context::CustomArp
+    } else if field.starts_with("arp.") && field != "arp.mode" {
         Context::Arp
     } else if field == "pitch.xRestartEachSection" {
         Context::RowScan
@@ -154,6 +161,22 @@ fn runner_in(context: Context) -> NativeRunner {
                 &link("mapping.stable.action"),
                 &enumerated("none"),
             );
+        }
+        Context::CustomArp => {
+            set(&mut runner, &link("arp.mode"), &enumerated("custom"));
+            set(
+                &mut runner,
+                &link("mapping.stable.action"),
+                &enumerated("none"),
+            );
+            let variants = [Note, Octave, Flat, FlatOctave];
+            let pattern = &mut runner.layers[0].link.arp.pattern;
+            for (step, played) in pattern.steps.iter_mut().enumerate() {
+                *played = (step != 5).then(|| PatternStep {
+                    degree: [3, 1, 6, 2, 8, 7, 4, 5][step],
+                    variant: variants[step % 4],
+                });
+            }
         }
         Context::Stamps => {
             let link = &mut runner.layers[0].link;
@@ -322,8 +345,10 @@ pub(crate) fn every_saved_link_key_is_swept_in_some_context() {
         ),
         &mut unswept,
     );
-    // The painted grids are not rows; the Probability, Stamps and NoteStamps contexts paint
-    // them. The Tile Note and Level Assign stamps save as `tileStamp` and play nothing.
+    // The painted grids are not rows; the Probability, CustomArp, Stamps and NoteStamps
+    // contexts paint them. The Tile Note and Level Assign stamps save as `tileStamp` and play
+    // nothing.
+    unswept.retain(|key| !key.starts_with(&format!("{PREFIX}arp.customSteps.")));
     unswept.remove(&format!("{PREFIX}triggerProbabilityMap"));
     unswept.remove(&format!("{PREFIX}delayStampTiles"));
     unswept.remove(&format!("{PREFIX}pitch.noteStamps"));

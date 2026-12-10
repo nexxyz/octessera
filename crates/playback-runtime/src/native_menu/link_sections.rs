@@ -4,55 +4,10 @@ use super::{
     NativeLinkLfoConfig, NativeMenuAction, NativeMenuConfig, NativeMenuItem, PlatformAction,
 };
 use crate::native_runner::{
-    ArpMode, ArpSpeed, ArpTiming, NativeLinkArp, NativeLinkEvent, NativeLinkLayer, ScanAxis,
-    ScanDirection, ScanLanes, ScanMode, TriggerProbabilityMode,
+    NativeLinkEvent, NativeLinkLayer, ScanAxis, ScanDirection, ScanLanes, ScanMode,
+    TriggerProbabilityMode,
 };
 use platform_core::TriggerAction;
-
-pub(super) fn arp_group(prefix: &str, arp: &NativeLinkArp) -> NativeMenuItem {
-    group(
-        "Arp",
-        vec![
-            wire_enum_item(
-                "Mode",
-                format!("{prefix}.mode"),
-                ArpMode::ALL,
-                ArpMode::wire_name,
-                arp.mode,
-            ),
-            wire_enum_item(
-                "Speed",
-                format!("{prefix}.speed"),
-                ArpSpeed::ALL,
-                ArpSpeed::wire_name,
-                arp.speed,
-            ),
-            wire_enum_item(
-                "Timing",
-                format!("{prefix}.timing"),
-                ArpTiming::ALL,
-                ArpTiming::wire_name,
-                arp.timing,
-            ),
-            number_item(
-                "Gate",
-                format!("{prefix}.gatePct"),
-                i32::from(arp.gate_pct),
-                1,
-                100,
-                1,
-            ),
-            number_item(
-                "Octaves",
-                format!("{prefix}.octaveSpread"),
-                i32::from(arp.octave_spread),
-                0,
-                3,
-                1,
-            ),
-        ],
-    )
-}
 
 pub(super) fn link_lfo_group(
     label: String,

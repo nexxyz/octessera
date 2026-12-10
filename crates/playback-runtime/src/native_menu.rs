@@ -24,6 +24,7 @@ mod help;
 mod instrument_menu_config;
 mod item_builders;
 mod link;
+mod link_arp;
 mod link_axis;
 mod link_delay_stamps;
 mod link_midi_cc;

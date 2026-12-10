@@ -5,6 +5,7 @@ use super::substep_delay::{note_on_times, quantized_keys};
 use super::*;
 use crate::native_runner::{ArpSpeed, ArpTiming};
 
+mod custom;
 mod edits;
 mod lanes;
 mod lifetimes;

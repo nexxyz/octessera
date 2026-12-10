@@ -197,7 +197,8 @@ saves whatever it was left on.
 **Arp > Mode** takes the keys a layer holds down and plays them one at a time:
 `up`, `down`, `bounce`, `outside in`, `rotating`, `random`, `octave spread` or
 `strum`. `direct` and `chord strike` strike the whole bunch together on every
-turn instead; `none` switches the Arp off.
+turn instead; `none` switches the Arp off. `custom` plays a little melody of
+your own over whatever you hold (see below).
 
 - It plays whatever is down right now: lit tiles from their On to their Off,
   fingers while you hold them, MIDI keys while pressed. Add or lift a finger
@@ -214,6 +215,30 @@ turn instead; `none` switches the Arp off.
   falls into the beat once you press Play.
 - A key that never gets an Off stays down until you press Stop. Lovely as a
   drone, startling by accident.
+
+### Custom: draw your own arpeggio
+
+With **Mode** on `custom`, **Arp > Pattern > Assign** turns the grid into an
+eight-step pattern editor. Each column is a step, each row a note counted up
+from the lowest key you hold: the bottom row is that key itself, the next row
+the next note up, and so on.
+
+- Tap a tile to put the step on that note (green). Tap it again for an octave
+  up (blue), a semitone down (yellow), both (magenta), and once more to make
+  the step a rest. Tapping another row in the column moves the step there.
+- *Shift* + tap sets all eight steps to that tile's next state in one go,
+  handy for starting over.
+- **Degrees** says what "the next note up" means. `layer key` (the default)
+  stays in the layer's scale and key, so the melody always fits the rest of
+  the layer; a key off the scale starts on the next scale note up. `note key`
+  builds the layer's scale on whatever key you hold, so every key gets the same
+  shape, in or out of key. `chromatic` simply counts semitones.
+- **Direction** plays the steps `forward`, `backward` or `ping-pong`, and
+  **Length** plays only the first one to eight of them; the steps past it stay
+  put, dimmed.
+- Hold one key and you get the melody; play a lower key and the whole thing
+  moves down with it. Change the scale and the next step follows.
+- While it plays, the step it just played lights up white. *Back* leaves.
 
 ## Tempo, swing and LFOs
 

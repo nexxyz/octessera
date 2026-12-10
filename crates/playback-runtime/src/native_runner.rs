@@ -46,6 +46,7 @@ mod added_config_keys;
 mod algorithm;
 mod apply_payload;
 mod apply_system_document;
+mod arp_pattern_assign;
 mod audio_config_revisions;
 mod audio_io_settings;
 mod audio_optimization;
@@ -112,6 +113,7 @@ mod link_arp;
 mod link_arp_clock;
 mod link_arp_mode;
 mod link_arp_order;
+mod link_arp_pattern;
 mod link_arp_pool;
 mod link_delay_queue;
 mod link_retarget;
@@ -232,6 +234,9 @@ pub use config_snapshot::NativeConfigSnapshot;
 pub(crate) use delay_stamps::{DelayStamp, MAX_RETRIGGER_COUNT};
 pub use instrument_type::InstrumentType;
 pub(crate) use link_arp_mode::{ArpMode, ArpSpeed, ArpTiming};
+pub(crate) use link_arp_pattern::{
+    ArpDegrees, ArpDirection, ArpPattern, StepVariant, PATTERN_STEPS,
+};
 pub(crate) use link_scan::{scan_line_strategy, ScanAxis, ScanDirection, ScanLanes, ScanMode};
 pub(crate) use midi_settings::MidiSendInstruments;
 pub(crate) use note_stamps::{NoteMode, StampLevel};

@@ -1,15 +1,16 @@
 //! The Link Arp: one pool per layer and instrument of the keys down right now, the layer's tiles
 //! from their On to their Off, its live keys and its MIDI Notes In keys. With a Retrig each of an
 //! event's earlier hits brings its key for the Arp Gate of the time to the next hit, and the last
-//! one until the key's Off. The pool plays one turn at a time in Mode order every Arp Speed (see
-//! `link_arp_clock`). Keys joining or leaving keep the pattern's place; it starts again from its
-//! first note only from a pool empty before what lands. A pitched turn lasts the Gate of a turn;
+//! one until the key's Off. The pool plays one turn at a time in Mode order, or Custom's steps
+//! (see `link_arp_pattern`), every Arp Speed (see `link_arp_clock`). Keys joining or leaving keep
+//! the pattern's place; it starts again from its first note only from a pool empty before what
+//! lands. A pitched turn lasts the Gate of a turn;
 //! a struck one (Drum, Sampler, MIDI Drum, or a MIDI Inst. on a MIDI Drum's channel) keeps its
 //! own length, and its key's release still ends its hit. Each turn presses its key again at the layer's X/Y lanes as they are then.
 
 use super::held_keys::{KeyEvent, KeyPress};
 use super::link_arp_clock::{first_turn, is_due, turn_after, turn_length, ArpTime};
-use super::link_arp_order::octave_up;
+use super::link_arp_order::{shifted, Pattern, PatternNote};
 use super::link_arp_pool::{LinkArpState, Upcoming};
 use super::link_step_span::POSITIONS_PER_PULSE;
 use super::modulation::sampler::{lane_controls, press_at_lanes};
@@ -258,6 +259,7 @@ impl NativeRunner {
         let pool = &mut self.link_arp.pools[layer_index][slot];
         pool.place = 0;
         pool.last = None;
+        pool.step = None;
         pool.rotation = 0;
         match now {
             Some(now) => pool.clock(arp, first_turn(arp, now)),
@@ -314,9 +316,57 @@ impl NativeRunner {
             return;
         }
         pool.clock(arp, turn_after(arp, due, now, bpm));
+        let played = if arp.mode == ArpMode::Custom {
+            Turn::Custom(self.custom_arp_turn(layer_index, slot, &arp.pattern))
+        } else {
+            let (pattern, place) = self.pattern_turn(layer_index, slot, arp, struck);
+            Turn::Pattern(pattern, place)
+        };
+        let swing = match due {
+            ArpTime::At(at) => self.swing_at(at),
+            ArpTime::Stopped(_) => self.transport.applied_swing,
+        };
+        let turn = turn_length(arp, due, swing, bpm);
+        let length_ms = (turn.as_secs_f64() * 1000.0 * f64::from(arp.gate_pct) / 100.0) as u32;
+        let sense = &self.layers[layer_index].link;
+        let keys = &self.link_arp.pools[layer_index][slot].keys;
+        let notes = match &played {
+            Turn::Pattern(pattern, place) => pattern.turn(*place),
+            Turn::Custom(note) => note.as_slice(),
+        };
+        for (index, note) in notes.iter().enumerate() {
+            let key = &keys[note.key];
+            let Some(mut press) = press_at_lanes(&key.press, &self.instruments, sense) else {
+                continue;
+            };
+            // A key's Octaves copies struck together send its tile's filter once.
+            if !notes[..index].iter().any(|before| before.key == note.key) {
+                out.extend(lane_controls(&key.press, &self.instruments, sense));
+            }
+            press.holds = false;
+            if !struck(&press) {
+                press = shifted(press, note.shift);
+                press.length_ms = Some(length_ms.max(MIN_NOTE_DURATION_MS));
+            }
+            out.push(KeyEvent::Press(press));
+        }
+        if let Turn::Pattern(pattern, _) = played {
+            self.link_arp.pools[layer_index][slot].put_back(pattern);
+        }
+    }
+
+    /// The pool's pattern for its next turn and that turn's place in it, which goes on to the
+    /// next: a pass that played its last turn, or that keys leaving made shorter, starts anew;
+    /// Bounce turns at a new bottom rather than play the note it played last again.
+    fn pattern_turn(
+        &mut self,
+        layer_index: usize,
+        slot: usize,
+        arp: &NativeLinkArp,
+        struck: impl Fn(&KeyPress) -> bool + Copy,
+    ) -> (Pattern, usize) {
+        let pool = &mut self.link_arp.pools[layer_index][slot];
         let mut pattern = pool.pattern(arp, struck);
-        // A pass that played its last turn, or that keys leaving made shorter, starts anew; Bounce
-        // turns at a new bottom rather than play the note it played last again.
         if pool.place >= pattern.turns() {
             pool.put_back(pattern);
             self.start_arp_pass(layer_index, slot, arp.mode, 1);
@@ -329,32 +379,8 @@ impl NativeRunner {
         let place = pool.place;
         pool.place += 1;
         pool.last = pattern.id_at(&pool.keys, place);
-        let swing = match due {
-            ArpTime::At(at) => self.swing_at(at),
-            ArpTime::Stopped(_) => self.transport.applied_swing,
-        };
-        let turn = turn_length(arp, due, swing, bpm);
-        let length_ms = (turn.as_secs_f64() * 1000.0 * f64::from(arp.gate_pct) / 100.0) as u32;
-        let sense = &self.layers[layer_index].link;
-        let keys = &self.link_arp.pools[layer_index][slot].keys;
-        let notes = pattern.turn(place);
-        for (index, note) in notes.iter().enumerate() {
-            let key = &keys[note.key];
-            let Some(mut press) = press_at_lanes(&key.press, &self.instruments, sense) else {
-                continue;
-            };
-            // A key's Octaves copies struck together send its tile's filter once.
-            if !notes[..index].iter().any(|before| before.key == note.key) {
-                out.extend(lane_controls(&key.press, &self.instruments, sense));
-            }
-            press.holds = false;
-            if !struck(&press) {
-                press = octave_up(press, note.octave);
-                press.length_ms = Some(length_ms.max(MIN_NOTE_DURATION_MS));
-            }
-            out.push(KeyEvent::Press(press));
-        }
-        self.link_arp.pools[layer_index][slot].put_back(pattern);
+        pool.step = None;
+        (pattern, place)
     }
 
     /// What the Arp strikes, never re-pitching it: a key on a struck slot.
@@ -381,6 +407,12 @@ impl NativeRunner {
             })
             .fold(0_u16, |slots, (slot, _)| slots | 1 << slot)
     }
+}
+
+/// What a turn plays: a place in the pool's Mode pattern, or a Custom step's note, None on a rest.
+enum Turn {
+    Pattern(Pattern, usize),
+    Custom(Option<PatternNote>),
 }
 
 /// Where the first of `landed`'s Retrig hits on `slot` was due.

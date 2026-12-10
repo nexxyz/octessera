@@ -1166,7 +1166,7 @@ The grid is composed in this order; each step paints over the previous one.
    red muted) and each volume marker on rows `1..7`, dimmed while that instrument is muted; while
    Shift is held it shows the bus and master view instead (see play.md). Play
    Tempo's Tap tile pulses with the Play key's beat flash while playing.
-4. The active Sample, Drum, MIDI Drum, probability, Delay Stamp or note stamp assignment (only one
+4. The active Sample, Drum, MIDI Drum, probability, Delay Stamp, note stamp or Arp Pattern assignment (only one
    assignment mode is active at a time). Each blacks out the grid first.
    - Sample assignment: tiles of the selected sample slot light magenta (High), yellow (Medium),
      green (Low), or gray (Base); tiles of other sample slots light dim gray.
@@ -1180,6 +1180,11 @@ The grid is composed in this order; each step paints over the previous one.
    - Note stamps (`Note Mapping > Assign`): tiles stamped with the current Tile Note light magenta
      (High), yellow (Medium), green (Low) or gray (Base); tiles of other notes light dim gray;
      unstamped tiles stay dark.
+   - Arp Pattern (`Arp > Pattern > Assign`): a column per step, a row per degree (degree 1, the
+     lowest key down, at the bottom); each step's tile is green (note), blue (+octave), yellow (-1 semitone) or
+     magenta (both), a third as bright past Length; rests stay dark. While the layer's Custom Arp
+     has keys down, the column of the step it played last gets a dim white lift and its note is
+     white.
 5. Param-mod lanes, only while Shift is held without Fn, no Play page or assignment is active, and
    the highlighted row is a bindable parameter. Rows `y=0..1` and columns `x=0..1` show dim gray
    lanes; X slot 1/2 paint row 0/1 and Y slot 1/2 paint column 0/1, green (magenta when inverted),

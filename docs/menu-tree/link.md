@@ -69,11 +69,16 @@ Link
 │   │   └── Slot 2 Invert: [on | off]
 │   ├── Y Axis (group)                            ← same structure; picker targets param:N:y:slot, config keys y.*
 │   ├── Arp (group)
-│   │   ├── Mode: [none | direct | up | down | bounce | outside in | rotating | random | octave spread | chord strike | strum]  default none; stored with `_`
+│   │   ├── Mode: [none | direct | up | down | bounce | outside in | rotating | random | octave spread | chord strike | strum | custom]  default none; stored with `_`
 │   │   ├── Speed: [1/64 | 1/32T | 1/32 | 1/16T | 1/16 | 1/8T | 1/8 | 1/4T | 1/4 | 1/2 | 1/1]  default 1/16
 │   │   ├── Timing: [synced | free]               default synced
 │   │   ├── Gate: [1..100] step 1               default 80
-│   │   └── Octaves: [0..3] step 1                default 0
+│   │   ├── Octaves: [0..3] step 1                ← while Mode is not custom; default 0
+│   │   └── Pattern (group)                       ← while Mode is custom
+│   │       ├── Assign (action)                   ← the pattern on the grid (see Arp)
+│   │       ├── Degrees: [chromatic | layer key | note key]  default layer key; stored `layer_key`, `note_key`
+│   │       ├── Direction: [forward | backward | ping-pong]  default forward; stored as `ping_pong`
+│   │       └── Length: [1..8] step 1             default 8
 │   └── Seeded: [on | off]                        default off
 ├── L2: <label> (group)
 ├── ...                                           ← layerCount groups in total
@@ -391,7 +396,8 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
 
 ## Arp
 
-- Stored as `layers.N.link.arp` with `mode`, `speed`, `timing`, `gatePct` and `octaveSpread`.
+- Stored as `layers.N.link.arp` with `mode`, `speed`, `timing`, `gatePct`, `octaveSpread`, and
+  Custom's `customSteps`, `degrees`, `direction` and `length`.
 - One Arp per layer and instrument, between the layer and its instruments like a hardware
   arpeggiator: while Mode is not `none`, the layer's note-ons and note-offs reach its instruments
   through it, and it plays the keys that are down right now one turn at a time, in Mode order,
@@ -431,7 +437,34 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   in a new order with every key once a pass.
 - Modes over the pool: `up` and `down` by pitch, `bounce` up and back, `outside in`, `rotating`,
   `random`, `octave spread`, `strum` (one key a turn, in joining order, with its Octaves copies),
-  and `direct` and `chord strike` (the whole pool every turn, in joining or pitch order).
+  `direct` and `chord strike` (the whole pool every turn, in joining or pitch order), and `custom`
+  (the layer's own pattern, below).
+- `custom` plays one step of its pattern a turn. The pattern has eight steps
+  (`customSteps`, each `null` or `{ "degree": 1..8, "variant": "note" | "octave" | "flat" |
+  "flat_octave" }`, default degrees 1 to 8 as they are, a rising run); `Length` (`length`, 1..8,
+  default 8) plays the first steps, `forward` 1 to Length, `backward` Length to 1, `ping-pong`
+  (`direction` `ping_pong`) 1 to Length and back without playing either end twice (`1 2 3 4 3 2 1
+  2 ...`). A step plays its degree counted up from the lowest key down in the pool, as `Degrees`
+  (`degrees`) counts: `layer key` (default, `layer_key`) walks the notes of the layer's `Scale`
+  in its `Root` from that key, degree 1 being the key itself or, for a key off the scale, the next
+  scale note up (C major, E down: E F G A ...); `note key` (`note_key`) builds the layer's
+  `Scale` on the key down (E F# G# A ...); `chromatic` counts semitones (E F F# G ...). Degrees
+  go on through the octaves. The step plays its note as it is, 12 semitones up, one semitone
+  down, or one down and 12 up; an empty step rests, its turn passing silently. Notes stay within
+  0..127. The scale and root are read at each turn, so a scale change plays from the next step; the root follows the lowest key as keys join and leave, and keys
+  joining or leaving keep the step the pattern is at (it starts again from step 1 only from an
+  empty pool, as the other modes do). Octaves does not apply and its row is hidden; a Drum or
+  Sampler pool plays its lowest pad unpitched on each step that is not a rest. Speed, Timing,
+  Gate, Retrig windows and every other rule here apply as for the other modes.
+- `Pattern > Assign` shows the pattern on the grid until Back: column 1..8 is step 1..8, row 1
+  (bottom) to 8 degree 1 to 8. A press on a step's tile steps it `note`, `octave`, `flat`,
+  `flat_octave`, rest; a press on another row of its column puts the step there as `note`, so a
+  step holds one note. Shift + press sets all eight steps to the pressed tile's next state, on
+  the pressed row (a step that was a rest or on another row starts that row at `note` with the
+  others); Shift+Fn's column is the pressed tile alone. Colors: green note, blue +octave, yellow -1
+  semitone, magenta both, dark rest; steps past Length a third as bright. While the layer's Custom
+  Arp has keys down, the column of the step it played last gets a dim white lift and its note
+  turns white.
 - Octaves (`octaveSpread`) adds each key's copies 12, 24 and 36 semitones up, those that stay at
   or below note 127, before the mode orders the pool, as a classic arpeggiator's range: with Octaves 1 `up` plays C E G C+12 E+12
   G+12 and `down` G+12 E+12 C+12 G E C; `octave spread` keeps each key with its octaves (C C+12
@@ -464,7 +497,9 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   Instrument takes that instrument's keys out of every pool; Clone Instrument leaves them alone.
   Stop empties them too; Pause and Play from Stopped keep only the live keys' places in them.
   Stamping a Drum or Sampler tile with another pad takes that tile's keys on the old pad out.
-- Clamps: `speed` and `timing` one of their values, `gatePct` 1..100, `octaveSpread` 0..3.
+- Clamps: `speed`, `timing`, `degrees` and `direction` one of their values, `gatePct` 1..100,
+  `octaveSpread` 0..3, `length` 1..8, a step's `degree` 1..8. `degrees`, `direction` and `length` are
+  mapping targets. A patch saved before Custom loads the default pattern.
 
 ## Aux Mappings
 

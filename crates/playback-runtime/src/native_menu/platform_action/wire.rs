@@ -54,6 +54,7 @@ impl PlatformAction {
             Self::TriggerProbabilityAssign(layer) => format!("trigger.probability.assign:{layer}"),
             Self::DelayStampAssign(layer) => format!("delay.stamp.assign:{layer}"),
             Self::NoteStampAssign(layer) => format!("note.stamp.assign:{layer}"),
+            Self::ArpPatternAssign(layer) => format!("arp.pattern.assign:{layer}"),
             Self::Signal(SignalSource::Master) => "signal.global".into(),
             Self::Signal(SignalSource::Instrument(slot)) => format!("signal.instrument.{slot}"),
             Self::Signal(SignalSource::Bus(bus)) => format!("signal.bus.{bus}"),
@@ -119,6 +120,7 @@ impl PlatformAction {
             "trigger.probability.assign" => Self::TriggerProbabilityAssign(rest.parse().ok()?),
             "delay.stamp.assign" => Self::DelayStampAssign(rest.parse().ok()?),
             "note.stamp.assign" => Self::NoteStampAssign(rest.parse().ok()?),
+            "arp.pattern.assign" => Self::ArpPatternAssign(rest.parse().ok()?),
             "midiDrum.assign" => Self::MidiDrumAssign(rest.parse().ok()?),
             "drum.assign" | "drum.preview" => {
                 let (slot, voice) = index_pair(rest)?;

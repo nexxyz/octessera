@@ -110,6 +110,7 @@ pub(crate) fn link_layer() -> NativeLinkLayer {
             timing: ArpTiming::default(),
             gate_pct: 80,
             octave_spread: 0,
+            pattern: Default::default(),
         },
     }
 }

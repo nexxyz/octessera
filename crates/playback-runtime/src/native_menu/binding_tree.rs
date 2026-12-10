@@ -135,6 +135,7 @@ pub(super) fn is_excluded_binding_key(key: &str) -> bool {
         || key.ends_with(".liveInst")
         || key.ends_with(".triggerProbability.map")
         || key.ends_with(".delayStamps.map")
+        || key.ends_with(".arp.assign")
         || key.ends_with(".pitch.mode")
         || key.ends_with(".pitch.assign")
 }

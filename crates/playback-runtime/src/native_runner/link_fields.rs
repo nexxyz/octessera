@@ -1,13 +1,14 @@
 use super::delay_stamps::{DelayStamp, DELAY_STAMP_COUNT, MAX_RETRIGGER_COUNT};
+use super::link_arp_pattern::PATTERN_STEPS;
 use super::modulation::target::TargetValueKind;
 use super::modulation::value::{
     apply_bool_value, apply_i32_value, apply_string_value, apply_u8_enum_value, apply_u8_value,
 };
 use super::note_stamps::NoteMode;
 use super::{
-    ArpMode, ArpSpeed, ArpTiming, LaneCurve, LinkDto, NativeLinkArp, NativeLinkEvent,
-    NativeLinkLayer, NativeValueLane, RangeMode, ScanAxis, ScanDirection, ScanLanes, ScanMode,
-    TriggerAction, TriggerProbabilityMode, Value, INSTRUMENT_COUNT,
+    ArpDegrees, ArpDirection, ArpMode, ArpSpeed, ArpTiming, LaneCurve, LinkDto, NativeLinkArp,
+    NativeLinkEvent, NativeLinkLayer, NativeValueLane, RangeMode, ScanAxis, ScanDirection,
+    ScanLanes, ScanMode, TriggerAction, TriggerProbabilityMode, Value, INSTRUMENT_COUNT,
 };
 use crate::timing_units::{LinkDelay, NOTE_UNIT_OPTIONS};
 use LinkFieldKind::{Choice, Number, Slot, Switch};
@@ -151,6 +152,19 @@ const LAYER_FIELDS: &[LinkField<NativeLinkLayer>] = &[
     }),
     bindable("arp.octaveSpread", Number, |l, v| {
         set_ranged(&mut l.arp.octave_spread, v, 0, 3)
+    }),
+    bindable("arp.degrees", Choice, |l, v| {
+        set_wire(&mut l.arp.pattern.degrees, v, ArpDegrees::from_wire_name)
+    }),
+    bindable("arp.direction", Choice, |l, v| {
+        set_wire(
+            &mut l.arp.pattern.direction,
+            v,
+            ArpDirection::from_wire_name,
+        )
+    }),
+    bindable("arp.length", Number, |l, v| {
+        set_ranged(&mut l.arp.pattern.length, v, 1, PATTERN_STEPS as i32)
     }),
 ];
 
@@ -329,7 +343,8 @@ fn kind_in<T>(fields: &[LinkField<T>], name: &str) -> Option<(LinkFieldKind, boo
 }
 
 /// Loads a saved Link block: every field it has, over an Arp that starts from its defaults, the
-/// tiles its Delay Stamps are painted on, and its Tile Note and Level and note stamps.
+/// Custom Arp's steps, the tiles its Delay Stamps are painted on, and its Tile Note and Level and
+/// note stamps.
 pub(super) fn apply_link_payload(layer: &mut NativeLinkLayer, payload: &LinkDto) {
     let saved = serde_json::to_value(payload).expect("a Link block holds only plain values");
     layer.arp = NativeLinkArp::default();
@@ -341,6 +356,13 @@ pub(super) fn apply_link_payload(layer: &mut NativeLinkLayer, payload: &LinkDto)
             _ => value.clone(),
         })
     });
+    if let Some(steps) = payload
+        .arp
+        .as_ref()
+        .and_then(|arp| arp.custom_steps.as_ref())
+    {
+        layer.arp.pattern.apply_steps_payload(steps);
+    }
     layer.apply_delay_stamp_tiles_payload(payload);
     if let Some(pitch) = &payload.pitch {
         layer.note_stamps.apply_payload(pitch);

@@ -31,7 +31,7 @@ const BUILD_ROWS: [MappableRow; 2] = [
     plain("randomSeed"),
 ];
 
-const LINK_ROWS: [MappableRow; 6] = [
+const LINK_ROWS: [MappableRow; 9] = [
     plain("sound.velocityCurve"),
     MappableRow {
         key: "linkLfos.0.enabled",
@@ -50,7 +50,27 @@ const LINK_ROWS: [MappableRow; 6] = [
         row: "layers.0.paramMods.x.0.invert",
         setup: |runner| runner.layers[0].param_mods.x[0] = Some(volume_binding()),
     },
+    MappableRow {
+        key: "layers.0.link.arp.degrees",
+        row: "layers.0.link.arp.degrees",
+        setup: custom_arp,
+    },
+    MappableRow {
+        key: "layers.0.link.arp.direction",
+        row: "layers.0.link.arp.direction",
+        setup: custom_arp,
+    },
+    MappableRow {
+        key: "layers.0.link.arp.length",
+        row: "layers.0.link.arp.length",
+        setup: custom_arp,
+    },
 ];
+
+/// Layer 1's Arp in Custom, which shows its Pattern rows.
+fn custom_arp(runner: &mut NativeRunner) {
+    runner.layers[0].link.arp.mode = ArpMode::Custom;
+}
 
 const PLAY_ROWS: [MappableRow; 6] = [
     MappableRow {
@@ -201,7 +221,7 @@ fn a_seed_change_from_a_mapping_moves_the_seeded_layers_streams() {
 }
 
 #[test]
-fn link_vel_curve_lfo_settings_and_mapping_inverts_follow_cc_and_aux_turns() {
+fn link_vel_curve_lfo_settings_mapping_inverts_and_arp_pattern_follow_cc_and_aux_turns() {
     for row in &LINK_ROWS {
         assert_cc_moves_row_to_both_ends(row);
         assert_aux_turn_steps_row(row);

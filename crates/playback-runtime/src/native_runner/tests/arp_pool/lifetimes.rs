@@ -67,9 +67,9 @@ impl Ender {
     }
 }
 
-/// Two tiles down in an Up pool, its first turns played.
-fn held_pool() -> NativeRunner {
-    let mut runner = arp_keys(ArpMode::Up, "1/16");
+/// Two tiles down in a pool in `mode`, its first turns played.
+fn held_pool_in(mode: ArpMode) -> NativeRunner {
+    let mut runner = arp_keys(mode, "1/16");
     runner.rebuild_menu();
     press(&mut runner, 1);
     press(&mut runner, 2);
@@ -78,20 +78,59 @@ fn held_pool() -> NativeRunner {
     runner
 }
 
+fn held_pool() -> NativeRunner {
+    held_pool_in(ArpMode::Up)
+}
+
 #[test]
 fn every_path_that_ends_the_layers_keys_empties_its_pool_once() {
-    for ender in Ender::ALL {
-        let mut runner = held_pool();
+    for (mode, ender) in [ArpMode::Up, ArpMode::Custom]
+        .into_iter()
+        .flat_map(|mode| Ender::ALL.map(|ender| (mode, ender)))
+    {
+        let mut runner = held_pool_in(mode);
         ender.end(&mut runner);
-        assert!(arp_pool_keys(&runner, 0).is_empty(), "{ender:?}");
+        assert!(arp_pool_keys(&runner, 0).is_empty(), "{mode:?} {ender:?}");
         runner.transport.transport = RuntimeTransportState::Playing;
         assert!(
             turns(&mut runner, 24).is_empty(),
-            "{ender:?}: nothing of the pool plays after"
+            "{mode:?} {ender:?}: nothing of the pool plays after"
         );
         ender.end(&mut runner);
-        assert!(arp_pool_keys(&runner, 0).is_empty(), "{ender:?} again");
+        assert!(
+            arp_pool_keys(&runner, 0).is_empty(),
+            "{mode:?} {ender:?} again"
+        );
     }
+}
+
+/// Every pitched Custom turn, before and after the Mode leaves Custom while keys are down, plays
+/// its Gate and ends by itself, so a step's shifted note never waits for an Off that names it.
+#[test]
+fn custom_turns_end_by_themselves_when_the_mode_leaves_custom() {
+    let mut runner = held_pool_in(ArpMode::Custom);
+    let mut lengths = Vec::new();
+    for mode in ["up", "custom", "none"] {
+        lengths.extend(
+            routed_events(&internal_pulses(&mut runner, 12), false)
+                .into_iter()
+                .filter_map(|event| match event {
+                    MusicalEvent::NoteOn { duration_ms, .. } => Some(duration_ms),
+                    _ => None,
+                }),
+        );
+        runner.apply_param_binding_value(
+            "layers.0.link.arp.mode",
+            json!(mode),
+            &mut Default::default(),
+        );
+    }
+    assert!(lengths.len() >= 4, "{lengths:?}");
+    assert!(lengths.iter().all(Option::is_some), "{lengths:?}");
+    assert!(
+        arp_pool_keys(&runner, 0).is_empty(),
+        "Mode none drains the layer"
+    );
 }
 
 /// A Live Inst change lets the layer's live keys go from its pool, Notes In keys included, and
