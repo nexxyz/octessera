@@ -2,6 +2,7 @@ use super::*;
 use crate::synth::steal_declick::STEAL_FADE_FRAMES;
 
 const RATE: u32 = 48_000;
+const RISING_NOTE: u8 = 37;
 
 fn steady_slot(kind: &str) -> InstrumentSlotConfig {
     let mut synth = default_synth_config();
@@ -21,7 +22,8 @@ fn steady_slot(kind: &str) -> InstrumentSlotConfig {
 }
 
 /// Slot 0 holds a full set of steady voices: a low sine for synth, a flat level for sampler.
-fn steady_engine(kind: &str, slots: usize) -> SynthEngine {
+/// `RISING_NOTE` plays a sample that rises slowly from silence, so it starts without a step.
+fn steady_engine(kind: &str, slots: usize, velocity: u8) -> SynthEngine {
     let mut engine = SynthEngine::new(RATE);
     for slot in 0..slots {
         engine.apply_prepared_instrument_owner(
@@ -36,13 +38,32 @@ fn steady_engine(kind: &str, slots: usize) -> SynthEngine {
         channels: 1,
         sample_rate: RATE,
     });
+    bank.slots[sample_slot_for_note(RISING_NOTE)].buffer = Some(SampleBuffer {
+        samples: (0..RATE).map(|frame| frame as f32 * 1.0e-6).collect(),
+        channels: 1,
+        sample_rate: RATE,
+    });
     engine.set_sample_banks(vec![bank; INSTRUMENT_SLOT_COUNT]);
     for slot in 0..slots {
-        for _ in 0..MAX_SYNTH_VOICES_PER_SLOT {
-            engine.note_on(slot as u8, 0, 100, 50_000);
+        let per_slot = if kind == "sampler" {
+            MAX_SAMPLE_VOICES_PER_SLOT
+        } else {
+            MAX_SYNTH_VOICES_PER_SLOT
+        };
+        for _ in 0..per_slot {
+            engine.note_on(slot as u8, 0, velocity, 50_000);
         }
     }
     engine
+}
+
+/// Quiet enough that a full pool of steady voices stays clear of the output clip.
+fn full_pool_velocity(kind: &str) -> u8 {
+    if kind == "sampler" {
+        40
+    } else {
+        16
+    }
 }
 
 fn render(engine: &mut SynthEngine, frames: usize, block: bool) -> Vec<f32> {
@@ -79,7 +100,7 @@ fn sounding_synth_voices(engine: &SynthEngine, slot: usize) -> usize {
 #[test]
 fn a_stolen_synth_voice_fades_in_its_lane_without_a_step_then_frees_it() {
     for block in [false, true] {
-        let mut engine = steady_engine("synth", 1);
+        let mut engine = steady_engine("synth", 1, 100);
         let (before, natural) = warm_up(&mut engine, block);
         let one_voice = before.abs() / MAX_SYNTH_VOICES_PER_SLOT as f32;
         assert!(one_voice > 0.005, "block={block}: steady level {before}");
@@ -111,7 +132,7 @@ fn a_stolen_synth_voice_fades_in_its_lane_without_a_step_then_frees_it() {
 #[test]
 fn a_stolen_sample_voice_fades_while_the_new_note_sounds_on_its_first_frame() {
     for block in [false, true] {
-        let mut engine = steady_engine("sampler", 1);
+        let mut engine = steady_engine("sampler", 1, 100);
         let (before, natural) = warm_up(&mut engine, block);
         let one_voice = before / MAX_SAMPLE_VOICES_PER_SLOT as f32;
         assert!(one_voice > 0.005, "block={block}: steady level {before}");
@@ -146,7 +167,7 @@ fn a_stolen_sample_voice_fades_while_the_new_note_sounds_on_its_first_frame() {
 #[test]
 fn a_global_budget_cut_fades_instead_of_cutting_and_counts_until_silent() {
     for block in [false, true] {
-        let mut engine = steady_engine("synth", 1);
+        let mut engine = steady_engine("synth", 1, 100);
         engine.apply_prepared_instrument_owner(
             1,
             prepare_instrument_slot_config(steady_slot("synth")),
@@ -186,7 +207,7 @@ fn a_global_budget_cut_fades_instead_of_cutting_and_counts_until_silent() {
 #[test]
 fn a_full_pool_steal_takes_the_lane_and_ramps_from_the_old_output() {
     for block in [false, true] {
-        let mut engine = steady_engine("synth", INSTRUMENT_SLOT_COUNT);
+        let mut engine = steady_engine("synth", INSTRUMENT_SLOT_COUNT, full_pool_velocity("synth"));
         assert_eq!(
             engine.profile_snapshot().active_synth_voices,
             SYNTH_VOICE_LANE_CAPACITY
@@ -208,5 +229,64 @@ fn a_full_pool_steal_takes_the_lane_and_ramps_from_the_old_output() {
             "block={block}: step {step} against a voice of {one_voice}"
         );
         engine.assert_voice_pool_invariants();
+    }
+}
+
+/// Every lane is full once slot 0 steals its own voice into the last slot's one free lane, so
+/// the last slot's next note takes a lane from another instrument.
+fn cross_instrument_steal_step(kind: &str, block: bool) -> (f32, f32, f32) {
+    let velocity = full_pool_velocity(kind);
+    let (lanes, per_slot) = if kind == "sampler" {
+        (SAMPLE_VOICE_LANE_CAPACITY, MAX_SAMPLE_VOICES_PER_SLOT)
+    } else {
+        (SYNTH_VOICE_LANE_CAPACITY, MAX_SYNTH_VOICES_PER_SLOT)
+    };
+    let mut engine = steady_engine(kind, INSTRUMENT_SLOT_COUNT, velocity);
+    let last_slot = INSTRUMENT_SLOT_COUNT - 1;
+    let freed = if kind == "sampler" {
+        let lane = engine.sample_voice_pool.slot_lanes(last_slot).unwrap()[0];
+        engine.sample_voice_pool.deactivate_lane(lane)
+    } else {
+        let lane = engine.synth_voice_pool.slot_lanes(last_slot).unwrap()[0];
+        engine.synth_voice_pool.deactivate_lane(lane)
+    };
+    assert!(freed);
+    let (before, natural) = warm_up(&mut engine, block);
+    let one_voice = before.abs() / (lanes - 1) as f32;
+    assert!(
+        one_voice > 0.005,
+        "{kind} block={block}: steady level {before}"
+    );
+
+    engine.note_on(0, RISING_NOTE, velocity, 50_000);
+    engine.note_on(last_slot as u8, RISING_NOTE, velocity, 50_000);
+    assert_eq!(engine.profile_snapshot().cumulative_voice_steals, 2);
+    let counts: Vec<usize> = (0..INSTRUMENT_SLOT_COUNT)
+        .map(|slot| {
+            if kind == "sampler" {
+                engine.active_sample_voice_count_for_slot(slot)
+            } else {
+                engine.active_voice_count_for_slot(slot)
+            }
+        })
+        .collect();
+    assert_eq!(counts[last_slot], per_slot, "{counts:?}");
+    assert_eq!(counts.iter().sum::<usize>(), lanes);
+    let after = render(&mut engine, usize::from(STEAL_FADE_FRAMES) * 2, block);
+    engine.assert_voice_pool_invariants();
+    (max_step(before, &after), natural, one_voice)
+}
+
+#[test]
+fn a_cross_instrument_steal_in_a_full_pool_ramps_from_the_old_output() {
+    for kind in ["synth", "sampler"] {
+        for block in [false, true] {
+            let (step, natural, one_voice) = cross_instrument_steal_step(kind, block);
+            // The handed-off offset decays while slot 0 fades its own victim and two notes start.
+            assert!(
+                step < natural + one_voice * 0.1,
+                "{kind} block={block}: step {step} against a voice of {one_voice}"
+            );
+        }
     }
 }

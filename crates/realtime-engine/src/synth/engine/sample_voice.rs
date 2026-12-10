@@ -132,6 +132,10 @@ impl PooledVoice for SampleVoice {
         &mut self.declick
     }
 
+    fn last_output(&self) -> f32 {
+        self.last_output
+    }
+
     /// Active, but its filter history went non-finite, so it would never recover. A non-finite
     /// output alone can be one bad sample in the source data, which the next sample replaces.
     fn is_poisoned(&self) -> bool {

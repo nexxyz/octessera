@@ -254,12 +254,9 @@ impl SynthEngine {
         } else {
             crate::synth::pluck_string::PluckState::off()
         };
-        let declick = victim_lane
-            .and_then(|victim| self.synth_voice_pool.lane(victim))
-            .filter(|victim| usize::from(victim.instrument_slot) == slot)
-            .map_or_else(StealDeclick::default, |victim| {
-                StealDeclick::from_output(victim.last_output)
-            });
+        let (declick, hand_off) = victim_lane.map_or((StealDeclick::default(), None), |victim| {
+            self.synth_voice_pool.steal_declick(victim, slot)
+        });
         let mut voice = Voice {
             active: true,
             instrument_slot: slot as u8,
@@ -328,6 +325,7 @@ impl SynthEngine {
             self.record_voice_admission_drop();
             return;
         }
+        self.synth_voice_pool.hand_off_steal_output(hand_off);
         if let Some(victim) = faded_victim {
             self.synth_voice_pool.fade_out_lane(victim);
         }

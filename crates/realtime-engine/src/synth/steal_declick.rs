@@ -1,6 +1,7 @@
 //! Stolen voices never click. A voice the steal leaves in its lane fades to silence over one
 //! render quantum and then frees the lane; a voice that has to take over a busy lane in the same
-//! slot starts from the old voice's last output and lets that offset decay within a few ms.
+//! slot starts from the old voice's last output and lets that offset decay within a few ms. A
+//! voice taken by another slot hands that offset to a sounding voice of its own slot instead.
 
 use super::types::DEFAULT_AUDIO_RENDER_QUANTUM_FRAMES;
 
@@ -20,9 +21,15 @@ pub(super) struct StealDeclick {
 
 impl StealDeclick {
     pub(super) fn from_output(output: f32) -> Self {
-        Self {
-            residual: if output.is_finite() { output } else { 0.0 },
-            fade_left: 0,
+        let mut declick = Self::default();
+        declick.absorb_output(output);
+        declick
+    }
+
+    /// Adds a cut voice's last output to the offset this voice lets decay.
+    pub(super) fn absorb_output(&mut self, output: f32) {
+        if output.is_finite() {
+            self.residual += output;
         }
     }
 

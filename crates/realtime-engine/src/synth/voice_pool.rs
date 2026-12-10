@@ -17,6 +17,7 @@ pub(crate) trait PooledVoice {
     fn instrument_slot(&self) -> usize;
     fn declick(&self) -> &StealDeclick;
     fn declick_mut(&mut self) -> &mut StealDeclick;
+    fn last_output(&self) -> f32;
     fn is_poisoned(&self) -> bool;
 }
 

@@ -1,3 +1,4 @@
+use super::super::steal_declick::StealDeclick;
 use super::{PooledVoice, VoicePool};
 
 impl<V: PooledVoice, const LANES: usize> VoicePool<V, LANES> {
@@ -21,6 +22,41 @@ impl<V: PooledVoice, const LANES: usize> VoicePool<V, LANES> {
         };
         voice.declick_mut().begin_fade();
         true
+    }
+
+    /// The declick for a new `slot` voice taking over the busy `victim` lane. The victim's last
+    /// output decays where it was heard: in the new voice for the same slot, otherwise in another
+    /// sounding voice of the victim's slot, which `hand_off_steal_output` gives it once the new
+    /// voice is admitted.
+    pub(in crate::synth) fn steal_declick(
+        &self,
+        victim: usize,
+        slot: usize,
+    ) -> (StealDeclick, Option<(usize, f32)>) {
+        let Some((victim_slot, output)) = self
+            .lane(victim)
+            .map(|voice| (voice.instrument_slot(), voice.last_output()))
+        else {
+            return (StealDeclick::default(), None);
+        };
+        if victim_slot == slot {
+            return (StealDeclick::from_output(output), None);
+        }
+        let carrier = self.slot_lanes(victim_slot).and_then(|lanes| {
+            lanes
+                .iter()
+                .copied()
+                .find(|lane| *lane != victim && self.lane(*lane).is_some_and(is_sounding))
+        });
+        (StealDeclick::default(), carrier.map(|lane| (lane, output)))
+    }
+
+    pub(in crate::synth) fn hand_off_steal_output(&mut self, hand_off: Option<(usize, f32)>) {
+        if let Some((lane, output)) = hand_off {
+            if let Some(voice) = self.lane_mut(lane) {
+                voice.declick_mut().absorb_output(output);
+            }
+        }
     }
 
     /// Active voices a steal has not started fading out.

@@ -129,12 +129,9 @@ impl SynthEngine {
         };
         let (victim_lane, faded_victim) = split_steal(victim_lane, first_inactive_lane);
         let lane = victim_lane.or(first_inactive_lane).unwrap_or(0);
-        let declick = victim_lane
-            .and_then(|victim| self.sample_voice_pool.lane(victim))
-            .filter(|victim| usize::from(victim.instrument_slot) == slot)
-            .map_or_else(StealDeclick::default, |victim| {
-                StealDeclick::from_output(victim.last_output)
-            });
+        let (declick, hand_off) = victim_lane.map_or((StealDeclick::default(), None), |victim| {
+            self.sample_voice_pool.steal_declick(victim, slot)
+        });
         let voice = SampleVoice {
             active: true,
             instrument_slot: slot as u8,
@@ -179,6 +176,7 @@ impl SynthEngine {
                 .expect("sample bank buffer must remain available")
                 .clone(),
         );
+        self.sample_voice_pool.hand_off_steal_output(hand_off);
         if let Some(victim) = faded_victim {
             self.sample_voice_pool.fade_out_lane(victim);
         }

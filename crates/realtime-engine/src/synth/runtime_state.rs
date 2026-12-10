@@ -127,6 +127,10 @@ impl PooledVoice for Voice {
         &mut self.declick
     }
 
+    fn last_output(&self) -> f32 {
+        self.last_output
+    }
+
     /// Active, but its output or filter history went non-finite, so it would never recover.
     fn is_poisoned(&self) -> bool {
         self.active && !(self.last_output.is_finite() && self.filt.is_finite())
