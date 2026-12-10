@@ -57,3 +57,64 @@ fn media_export_collects_media_without_the_store_lock() {
     assert!(plan.media.is_empty());
     let _ = fs::remove_dir_all(root);
 }
+
+#[test]
+fn a_peer_outside_the_network_is_refused_before_it_sends_anything() {
+    let root = crate::test_temp_dir::unique_temp_path("octessera-transfer-peer-first");
+    let service = UserDataTransferService::new(
+        root.join("store"),
+        root.join("samples"),
+        root.join("recordings"),
+        root.join("screen-recordings"),
+        Arc::new(|bytes: &mut [u8]| {
+            bytes.fill(1);
+            Ok(())
+        }),
+        Arc::new(Mutex::new(())),
+        TransferConfig {
+            bind: SocketAddr::new(IpAddr::V4(Ipv4Addr::LOCALHOST), 0),
+            network: TransferNetworkSource::Fixed(RegularWlan0Ipv4 {
+                address: "192.168.1.20".parse().unwrap(),
+                netmask: "255.255.255.0".parse().unwrap(),
+            }),
+            loopback_peer: false,
+        },
+    );
+    service.start().unwrap();
+    let mut stream = TcpStream::connect(service.test_endpoint().unwrap()).unwrap();
+    stream
+        .set_read_timeout(Some(Duration::from_secs(2)))
+        .unwrap();
+    let mut response = String::new();
+    stream.read_to_string(&mut response).unwrap();
+    assert!(response.starts_with("HTTP/1.1 403"), "{response}");
+    service.stop();
+    let _ = fs::remove_dir_all(root);
+}
+
+#[test]
+fn a_client_that_trickles_its_headers_runs_out_of_time() {
+    let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
+    let address = listener.local_addr().unwrap();
+    let client = std::thread::spawn(move || {
+        let mut stream = TcpStream::connect(address).unwrap();
+        let trickle_until = Instant::now() + Duration::from_secs(3);
+        let mut bytes = b"GET / HTTP/1.1\r\nX-Slow: "
+            .iter()
+            .chain(std::iter::repeat(&b'a'));
+        while Instant::now() < trickle_until {
+            if stream.write_all(&[*bytes.next().unwrap()]).is_err() {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(40));
+        }
+    });
+    let (mut stream, _) = listener.accept().unwrap();
+    let started = Instant::now();
+    let result = read_request(&mut stream, Duration::from_millis(200));
+    let elapsed = started.elapsed();
+    drop(stream);
+    assert!(result.is_err());
+    assert!(elapsed < Duration::from_secs(1), "{elapsed:?}");
+    client.join().unwrap();
+}

@@ -1,9 +1,10 @@
-use super::MAX_HEADER_BYTES;
+use super::{IO_TIMEOUT, MAX_HEADER_BYTES};
 use crate::user_data_archive::{io_error, ArchiveError};
 use std::fs::File;
 use std::io::{Read, Write};
 use std::net::TcpStream;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::{Duration, Instant};
 
 pub(super) struct HttpRequest {
     pub(super) method: String,
@@ -13,10 +14,21 @@ pub(super) struct HttpRequest {
     pub(super) content_length: Option<u64>,
 }
 
-pub(super) fn read_request(stream: &mut TcpStream) -> Result<HttpRequest, String> {
+pub(super) fn read_request(
+    stream: &mut TcpStream,
+    head_deadline: Duration,
+) -> Result<HttpRequest, String> {
+    let deadline = Instant::now() + head_deadline;
     let mut bytes = Vec::with_capacity(1024);
     let mut chunk = [0; 1];
     let header_end = loop {
+        let remaining = deadline
+            .checked_duration_since(Instant::now())
+            .filter(|remaining| !remaining.is_zero())
+            .ok_or_else(|| "request headers took too long".to_string())?;
+        stream
+            .set_read_timeout(Some(remaining.min(IO_TIMEOUT)))
+            .map_err(io_error)?;
         let read = stream.read(&mut chunk).map_err(io_error)?;
         if read == 0 {
             return Err("request ended before headers".into());
@@ -29,6 +41,9 @@ pub(super) fn read_request(stream: &mut TcpStream) -> Result<HttpRequest, String
             break index + 4;
         }
     };
+    stream
+        .set_read_timeout(Some(IO_TIMEOUT))
+        .map_err(io_error)?;
     let header_text = std::str::from_utf8(&bytes[..header_end]).map_err(|_| "invalid headers")?;
     let mut lines = header_text.split("\r\n");
     let request_line = lines

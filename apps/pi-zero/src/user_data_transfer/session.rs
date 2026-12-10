@@ -3,6 +3,8 @@ use super::*;
 pub(super) const TRANSFER_PORT: u16 = 8081;
 pub(super) const MAX_AUTH_FAILURES: u8 = 5;
 pub(super) const MAX_HEADER_BYTES: usize = 16 * 1024;
+pub(super) const IO_TIMEOUT: Duration = Duration::from_secs(5);
+pub(super) const REQUEST_HEAD_DEADLINE: Duration = Duration::from_secs(10);
 const TRANSFER_LIFETIME: Duration = Duration::from_secs(15 * 60);
 pub(super) const RESTORE_CONFIRM_LIFETIME: Duration = Duration::from_secs(2 * 60);
 pub(super) const ACCEPT_POLL: Duration = Duration::from_millis(25);

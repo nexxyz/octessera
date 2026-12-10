@@ -28,9 +28,18 @@ pub(super) fn run_server(inner: Arc<TransferInner>, listener: TcpListener) {
         match listener.accept() {
             Ok((mut stream, peer)) => {
                 let _ = stream.set_nonblocking(false);
-                let _ = stream.set_read_timeout(Some(Duration::from_secs(5)));
-                let _ = stream.set_write_timeout(Some(Duration::from_secs(5)));
-                handle_connection(&inner, &mut stream, peer);
+                let _ = stream.set_read_timeout(Some(IO_TIMEOUT));
+                let _ = stream.set_write_timeout(Some(IO_TIMEOUT));
+                if !peer_allowed(&inner, peer) {
+                    respond(
+                        &mut stream,
+                        403,
+                        "application/json",
+                        br#"{"error":"local_origin_required"}"#,
+                    );
+                    continue;
+                }
+                handle_connection(&inner, &mut stream);
             }
             Err(error) if error.kind() == io::ErrorKind::WouldBlock => {
                 thread::sleep(ACCEPT_POLL);
@@ -40,8 +49,8 @@ pub(super) fn run_server(inner: Arc<TransferInner>, listener: TcpListener) {
     }
 }
 
-fn handle_connection(inner: &Arc<TransferInner>, stream: &mut TcpStream, peer: SocketAddr) {
-    let request = match read_request(stream) {
+fn handle_connection(inner: &Arc<TransferInner>, stream: &mut TcpStream) {
+    let request = match read_request(stream, REQUEST_HEAD_DEADLINE) {
         Ok(request) => request,
         Err(_) => {
             respond(
@@ -53,8 +62,7 @@ fn handle_connection(inner: &Arc<TransferInner>, stream: &mut TcpStream, peer: S
             return;
         }
     };
-    if !peer_allowed(inner, peer)
-        || request.headers.get("host") != Some(&expected_host(inner))
+    if request.headers.get("host") != Some(&expected_host(inner))
         || request
             .headers
             .get("origin")
