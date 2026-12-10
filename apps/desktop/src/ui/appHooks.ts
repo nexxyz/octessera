@@ -99,6 +99,10 @@ export function useDialDragBindings(
     const onMove = (event: MouseEvent) => {
       const drag = dragRef.current;
       if (!drag) return;
+      if ((event.buttons & 1) === 0) {
+        setDragRef.current(null);
+        return;
+      }
       const nextAcc = drag.acc + (drag.y - event.clientY);
       if (Math.abs(nextAcc) < 12) {
         setDragRef.current({ ...drag, y: event.clientY, acc: nextAcc });
@@ -110,9 +114,11 @@ export function useDialDragBindings(
     const onUp = () => setDragRef.current(null);
     window.addEventListener('mousemove', onMove);
     window.addEventListener('mouseup', onUp);
+    window.addEventListener('blur', onUp);
     return () => {
       window.removeEventListener('mousemove', onMove);
       window.removeEventListener('mouseup', onUp);
+      window.removeEventListener('blur', onUp);
     };
   }, [dragging]);
 }
