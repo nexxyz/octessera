@@ -282,24 +282,20 @@ fn scan_inputs(
     for (x, y, pressed) in presses {
         let _ = input_tx.send(grid_message(x, y, pressed));
     }
-    trellis_result.map_err(|error| format!("NeoTrellis input scan failed: {error}"))?;
-
-    let keys = neokey
-        .scan_interrupts()
-        .map_err(|error| format!("NeoKey input scan failed: {error}"))?;
-    {
-        for (key, pressed) in keys {
-            let index = usize::from(key.min(3));
-            if previous_neokey[index] == pressed {
-                continue;
-            }
-            previous_neokey[index] = pressed;
-            found_input = true;
-            if let Some(message) = neokey_message(key, pressed) {
-                let _ = input_tx.send(message);
-            }
+    let neokey_result = neokey.scan_interrupts();
+    for &(key, pressed) in neokey_result.as_deref().unwrap_or_default() {
+        let index = usize::from(key.min(3));
+        if previous_neokey[index] == pressed {
+            continue;
+        }
+        previous_neokey[index] = pressed;
+        found_input = true;
+        if let Some(message) = neokey_message(key, pressed) {
+            let _ = input_tx.send(message);
         }
     }
+    trellis_result.map_err(|error| format!("NeoTrellis input scan failed: {error}"))?;
+    neokey_result.map_err(|error| format!("NeoKey input scan failed: {error}"))?;
     Ok(found_input)
 }
 

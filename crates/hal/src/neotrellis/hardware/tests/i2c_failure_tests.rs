@@ -36,10 +36,10 @@ fn propagates_a_persistent_read_failure_after_retries() {
 }
 
 #[test]
-fn a_failed_board_keeps_the_events_already_read_from_earlier_boards() {
+fn a_failed_board_keeps_the_events_of_every_other_board() {
     let (transports, states) = fake_transports();
-    {
-        let mut state = lock_state(&states[0]);
+    for board in [0, 3] {
+        let mut state = lock_state(&states[board]);
         state.scan_count = 2;
         state.fifo = vec![KEYPAD_EDGE_RISING, (1 << 2) | KEYPAD_EDGE_FALLING];
     }
@@ -50,8 +50,36 @@ fn a_failed_board_keeps_the_events_already_read_from_earlier_boards() {
     let error = trellis.scan_keys(&mut events).unwrap_err();
 
     assert!(error.contains("Trellis scan count failed: fake read failure"));
-    assert_eq!(events, vec![(0, 7, true), (1, 7, false)]);
-    assert_eq!(lock_state(&states[3]).read_calls, 1);
+    assert_eq!(
+        events,
+        vec![(0, 7, true), (1, 7, false), (4, 3, true), (5, 3, false)]
+    );
+}
+
+#[test]
+fn a_failed_board_does_not_stop_the_led_frame_of_the_others() {
+    let (transports, states) = fake_transports();
+    let mut trellis = NeoTrellis::from_transport([0x2E, 0x2F, 0x30, 0x31], transports).unwrap();
+    {
+        let mut state = lock_state(&states[1]);
+        state.fail_write_at = Some(state.write_calls + 1);
+    }
+    for state in &states {
+        lock_state(state).transactions.clear();
+    }
+
+    assert!(trellis.write_led_frame(&[[1; 3]; 64]).is_err());
+
+    for board in [0, 2, 3] {
+        assert_eq!(lock_state(&states[board]).transactions.len(), 3);
+    }
+    assert_eq!(lock_state(&states[1]).transactions.len(), 1);
+    lock_state(&states[1]).transactions.clear();
+    trellis.scan_keys(&mut Vec::new()).unwrap();
+    assert_eq!(
+        lock_state(&states[1]).transactions,
+        expected_device_setup_then_count_read()
+    );
 }
 
 fn expected_device_setup_then_count_read() -> Vec<Transaction> {

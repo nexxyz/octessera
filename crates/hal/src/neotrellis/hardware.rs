@@ -126,16 +126,18 @@ impl NeoTrellis {
         Err(last_error.unwrap_or_else(|| "Trellis init failed".to_string()))
     }
 
-    /// Append `(x, y, pressed)` in the lower-left coordinate space; on error, events already read
-    /// from earlier boards stay in `events` because the Trellis reports each edge only once.
+    /// Append `(x, y, pressed)` in the lower-left coordinate space. A failing board does not stop
+    /// the others from being scanned, and their events stay in `events` because the Trellis
+    /// reports each edge only once; the first board error is returned.
     pub fn scan_keys(&mut self, events: &mut Vec<(usize, usize, bool)>) -> Result<(), String> {
+        let mut result = Ok(());
         for dev_idx in 0..self.devices.len() {
             if let Err(error) = self.scan_device(dev_idx, events) {
                 self.needs_setup[dev_idx] = true;
-                return Err(error);
+                result = result.and(Err(error));
             }
         }
-        Ok(())
+        result
     }
 
     /// True once after a board's setup was re-applied, so the caller resends the LED frame.
@@ -220,7 +222,9 @@ impl NeoTrellis {
 
     /// Write an 8x8 RGB frame to the NeoPixel buffers of the boards whose pixels changed, then
     /// latch those. Every latch makes a board stretch the clock, so unchanged boards are left alone.
+    /// A failing board does not stop the others from being written; the first error is returned.
     pub fn write_led_frame(&mut self, frame: &[[u8; 3]; 64]) -> Result<(), String> {
+        let mut result = Ok(());
         let mut changed = [false; 4];
         for (dev_idx, changed) in changed.iter_mut().enumerate() {
             let data = board_pixels(frame, dev_idx);
@@ -228,25 +232,33 @@ impl NeoTrellis {
                 continue;
             }
             self.shown[dev_idx] = false;
-            (0..TRELLIS_LED_CHUNKS)
-                .try_for_each(|chunk| {
-                    write_led_buffer_chunk(&mut *self.transports[dev_idx], &data, chunk)
-                })
-                .inspect_err(|_| self.needs_setup[dev_idx] = true)?;
+            let written = (0..TRELLIS_LED_CHUNKS).try_for_each(|chunk| {
+                write_led_buffer_chunk(&mut *self.transports[dev_idx], &data, chunk)
+            });
+            if let Err(error) = written {
+                self.needs_setup[dev_idx] = true;
+                result = result.and(Err(error));
+                continue;
+            }
             self.pixels[dev_idx] = data;
             *changed = true;
         }
         for (dev_idx, transport) in self.transports.iter_mut().enumerate() {
-            if changed[dev_idx] {
-                write_led_show(&mut **transport)
-                    .inspect_err(|_| self.needs_setup[dev_idx] = true)?;
-                self.shown[dev_idx] = true;
+            if !changed[dev_idx] {
+                continue;
+            }
+            match write_led_show(&mut **transport) {
+                Ok(()) => self.shown[dev_idx] = true,
+                Err(error) => {
+                    self.needs_setup[dev_idx] = true;
+                    result = result.and(Err(error));
+                }
             }
         }
         if changed.contains(&true) {
             self.delay.sleep(TRELLIS_SHOW_SETTLE);
         }
-        Ok(())
+        result
     }
 }
 

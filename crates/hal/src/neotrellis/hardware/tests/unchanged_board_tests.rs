@@ -83,11 +83,7 @@ fn a_board_whose_latch_failed_is_rewritten_with_the_same_frame() {
     clear(&states);
     trellis.write_led_frame(&frame).unwrap();
 
-    let writes = led_writes(&states);
-    assert_eq!(writes[0], 0);
-    assert_eq!(writes[1], 3);
-    assert_eq!(writes[2], 3);
-    assert_eq!(writes[3], 3);
+    assert_eq!(led_writes(&states), [0, 3, 0, 0]);
 }
 
 #[test]
@@ -119,5 +115,5 @@ fn a_failed_buffer_write_retries_that_board_in_full() {
 
     trellis.write_led_frame(&frame).unwrap();
 
-    assert_eq!(led_writes(&states), [3; 4]);
+    assert_eq!(led_writes(&states), [3, 0, 0, 0]);
 }
