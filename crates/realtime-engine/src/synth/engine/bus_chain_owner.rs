@@ -1,6 +1,7 @@
 use super::super::dsp_config::BusIdleThreshold;
 use super::super::fx::{
-    fx_bus_state_can_preserve, land_loaded_delay_time, process_fx_bus_slot, FxBusState,
+    advance_idle_duck, fx_bus_state_can_preserve, land_loaded_delay_time, process_fx_bus_slot,
+    FxBusState,
 };
 use super::super::fx_param::{FxParamId, FxParamMutation};
 use super::super::fx_param_glide::FxSlotGlides;
@@ -265,13 +266,18 @@ impl BusChainOwner {
         }
         let cost = self.cost_units();
         let hold_frames = hold_frames.saturating_add(self.longest_repeat_frames(sample_rate));
+        let mut idle_from = None;
         for (frame, &input) in input[..frames].iter().enumerate() {
             let active = input.abs() > 1.0e-5 || self.is_active();
             scratch.active[frame] = active;
             if !active {
+                idle_from.get_or_insert(frame);
                 self.observe(input, 0.0, threshold, sample_rate);
                 self.observe_render_hold(false, false, hold_frames);
                 continue;
+            }
+            if let Some(start) = idle_from.take() {
+                self.advance_idle_ducks(&scratch.resolved_duck, start..frame, sample_rate);
             }
             scratch.executed = true;
             scratch.chain_ran[frame] = true;
@@ -289,8 +295,38 @@ impl BusChainOwner {
             self.observe_render_hold(input_present, output_present, hold_frames);
             scratch.active[frame] = self.is_active();
         }
+        if let Some(start) = idle_from {
+            self.advance_idle_ducks(&scratch.resolved_duck, start..frames, sample_rate);
+        }
         scratch.processed_prefix = frames;
         Ok(if scratch.executed { cost } else { 0 })
+    }
+
+    fn advance_idle_ducks(
+        &mut self,
+        resolved_duck: &[Vec<f32>; BUS_SLOTS_PER_BUS],
+        idle: std::ops::Range<usize>,
+        sample_rate: u32,
+    ) {
+        for slot in self
+            .active_slot_indices
+            .iter()
+            .take(self.active_slot_count)
+            .copied()
+        {
+            if let FxBusParams::Duck { .. } = self.slot_params[slot] {
+                let peak = resolved_duck[slot][idle.clone()]
+                    .iter()
+                    .fold(0.0_f32, |peak, sample| peak.max(sample.abs()));
+                advance_idle_duck(
+                    &mut self.slot_state[slot],
+                    &self.slot_params[slot],
+                    peak,
+                    idle.len(),
+                    sample_rate,
+                );
+            }
+        }
     }
 
     pub(super) fn replace_slot(
@@ -450,13 +486,13 @@ impl BusChainOwner {
         }
     }
 
-    /// An idle chain skips its slots, so a Duck or Compressor would keep its last gain
-    /// reduction until the next note, and a Delay line its older audio for a longer Time; they
-    /// let go when the chain goes idle instead.
+    /// An idle chain skips its slots, so a Compressor would keep its last gain reduction until
+    /// the next note, and a Delay line its older audio for a longer Time; they let go when the
+    /// chain goes idle instead. A Duck follows its sidechain per block while idle.
     fn settle_idle_slots(&mut self) {
         for state in &mut self.slot_state {
             match state {
-                FxBusState::Duck { env } | FxBusState::Compressor { env } => *env = 0.0,
+                FxBusState::Compressor { env } => *env = 0.0,
                 FxBusState::Delay { cache, .. } => cache.forget_history(),
                 _ => {}
             }

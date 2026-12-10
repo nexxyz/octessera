@@ -50,37 +50,58 @@ fn slot_env(chain: &BusChainOwner) -> f32 {
 }
 
 #[test]
-fn a_bus_gain_envelope_lets_go_when_its_bus_goes_idle() {
-    let duck = FxBusParams::Duck {
-        source: DuckSource::Bus(1),
-        source_tap: DuckSourceTap::Pre,
-        threshold: 0.1,
-        amount: 1.0,
-        attack_ms: 1.0,
-        release_ms: 2_000.0,
-    };
-    let compressor = FxBusParams::Compressor {
+fn a_bus_compressor_lets_go_when_its_bus_goes_idle() {
+    let (mut chain, mut scratch) = one_slot_chain(FxBusParams::Compressor {
         threshold_db: -30.0,
         ratio: 8.0,
         attack_ms: 1.0,
         release_ms: 2_000.0,
         makeup_db: 0.0,
         mix: 1.0,
-    };
-    for params in [duck, compressor] {
-        let (mut chain, mut scratch) = one_slot_chain(params);
-        for _ in 0..20 {
-            run_block(&mut chain, &mut scratch, 0.8, 1.0);
-        }
-        assert!(slot_env(&chain) > 0.5, "{params:?}");
-        while chain.is_active() {
-            run_block(&mut chain, &mut scratch, 0.0, 0.0);
-        }
-
-        assert_eq!(slot_env(&chain), 0.0, "{params:?}");
-        let first = run_block(&mut chain, &mut scratch, 0.05, 0.0);
-        assert!((first - 0.05).abs() < 1.0e-3, "{params:?}: {first}");
+    });
+    for _ in 0..20 {
+        run_block(&mut chain, &mut scratch, 0.8, 0.0);
     }
+    assert!(slot_env(&chain) > 0.5);
+    while chain.is_active() {
+        run_block(&mut chain, &mut scratch, 0.0, 0.0);
+    }
+
+    assert_eq!(slot_env(&chain), 0.0);
+    let first = run_block(&mut chain, &mut scratch, 0.05, 0.0);
+    assert!((first - 0.05).abs() < 1.0e-3, "{first}");
+}
+
+#[test]
+fn a_duck_follows_its_sidechain_while_its_own_bus_is_idle() {
+    let (mut chain, mut scratch) = one_slot_chain(FxBusParams::Duck {
+        source: DuckSource::Bus(1),
+        source_tap: DuckSourceTap::Pre,
+        threshold: 0.1,
+        amount: 1.0,
+        attack_ms: 1.0,
+        release_ms: 200.0,
+    });
+    run_block(&mut chain, &mut scratch, 0.05, 0.0);
+    while chain.is_active() {
+        run_block(&mut chain, &mut scratch, 0.0, 0.0);
+    }
+
+    for _ in 0..4 {
+        run_block(&mut chain, &mut scratch, 0.0, 0.8);
+    }
+    assert!(!chain.is_active());
+    assert!(slot_env(&chain) > 0.75, "{}", slot_env(&chain));
+    let ducked = run_block(&mut chain, &mut scratch, 0.05, 0.8);
+    assert!(ducked.abs() < 1.0e-3, "{ducked}");
+
+    while chain.is_active() {
+        run_block(&mut chain, &mut scratch, 0.0, 0.0);
+    }
+    for _ in 0..(RATE as usize * 2 / BLOCK) {
+        run_block(&mut chain, &mut scratch, 0.0, 0.0);
+    }
+    assert!(slot_env(&chain) < 1.0e-3, "{}", slot_env(&chain));
 }
 
 #[test]
