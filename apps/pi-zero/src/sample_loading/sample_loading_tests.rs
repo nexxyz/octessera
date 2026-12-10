@@ -80,8 +80,11 @@ fn pi_sample_failures_use_shared_typed_facts() {
 fn a_sample_past_the_decode_limit_is_reported_as_too_long() {
     let root = temp_dir("sample-too-long");
     let mut bytes = wav_bytes();
-    let declared_data_bytes = 26_u32 * 1024 * 1024;
-    bytes[40..44].copy_from_slice(&declared_data_bytes.to_le_bytes());
+    let data_bytes = 26_u32 * 1024 * 1024;
+    bytes.truncate(44);
+    bytes[4..8].copy_from_slice(&(36 + data_bytes).to_le_bytes());
+    bytes[40..44].copy_from_slice(&data_bytes.to_le_bytes());
+    bytes.resize(44 + data_bytes as usize, 0);
     std::fs::write(root.join("long.wav"), bytes).unwrap();
     let Err(error) = load_sample(&SampleDecodeCache::new(), &root, "samples/long.wav") else {
         panic!("a sample past the decode limit must not load");
