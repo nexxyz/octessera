@@ -23,10 +23,10 @@ fn distinct_full_config(mut config: Value) -> Value {
     runtime["layers"][platform_core::LAYER_COUNT - 1]["autoName"] = json!(false);
     runtime["auxBindings"]["aux1"] = json!({
         "turnKey": "layers.0.link.triggerProbabilityHighPct",
-        "pressAction": { "kind": "platform_effect", "action": "midi.panic" }
+        "pressAction": { "kind": "platform_effect", "action": "play.fx.map" }
     });
     runtime["auxBindings"]["aux2"] = json!({
-        "turnKey": "displayBrightness",
+        "turnKey": "transport.bpm",
         "pressAction": { "kind": "behavior_action", "actionType": "source.patch" , "layer": 0 }
     });
     runtime["shiftAuxBindings"]["aux1"] = json!({
@@ -34,8 +34,8 @@ fn distinct_full_config(mut config: Value) -> Value {
         "pressAction": { "kind": "behavior_action", "actionType": "source.shift" , "layer": 0 }
     });
     runtime["shiftAuxBindings"]["aux2"] = json!({
-        "turnKey": "gridBrightness",
-        "pressAction": { "kind": "platform_effect", "action": "midi.panic" }
+        "turnKey": "instruments.0.mixer.volume",
+        "pressAction": { "kind": "platform_effect", "action": "play.fx.map" }
     });
     config["system"]["playMode"] = json!("pan");
     config
@@ -164,15 +164,15 @@ fn assert_round_trip(source: Value) {
     );
     assert_eq!(
         composed["runtimeConfig"]["auxBindings"]["aux1"]["pressAction"]["action"],
-        "midi.panic"
+        "play.fx.map"
     );
     assert_eq!(
         composed["runtimeConfig"]["shiftAuxBindings"]["aux2"]["turnKey"],
-        "gridBrightness"
+        "instruments.0.mixer.volume"
     );
     assert_eq!(
         composed["runtimeConfig"]["shiftAuxBindings"]["aux2"]["pressAction"]["action"],
-        "midi.panic"
+        "play.fx.map"
     );
 
     assert_eq!(split_system_patch_documents(&composed).unwrap(), documents);

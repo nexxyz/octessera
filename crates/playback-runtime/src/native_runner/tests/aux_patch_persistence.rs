@@ -27,9 +27,9 @@ fn load_patch(runner: &mut NativeRunner, patch: &Value) {
 }
 
 #[test]
-fn aux_bound_to_master_volume_saves_with_the_patch_and_reloads() {
+fn an_aux_binding_saves_with_the_patch_and_reloads() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-    let bound = bind_to_aux1(&mut runner, "masterVolume");
+    let bound = bind_to_aux1(&mut runner, "transport.bpm");
 
     assert!(!bound.iter().any(|message| matches!(message,
         RunnerMessage::PlatformEffects { effects }
@@ -47,7 +47,7 @@ fn aux_bound_to_master_volume_saves_with_the_patch_and_reloads() {
     let documents = saved_documents(&runner);
     assert_eq!(
         documents.patch["runtimeConfig"]["auxBindings"]["aux1"]["turnKey"],
-        "masterVolume"
+        "transport.bpm"
     );
     assert!(documents.system["runtimeConfig"]
         .get("auxBindings")
@@ -55,39 +55,38 @@ fn aux_bound_to_master_volume_saves_with_the_patch_and_reloads() {
 
     let mut reloaded = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     load_patch(&mut reloaded, &documents.patch);
-    assert_eq!(aux1_turn_key(&reloaded), Some("masterVolume"));
+    assert_eq!(aux1_turn_key(&reloaded), Some("transport.bpm"));
 }
 
 #[test]
 fn loading_another_patch_brings_its_own_aux_layout() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-    bind_to_aux1(&mut runner, "masterVolume");
-    let master_patch = saved_documents(&runner).patch;
+    bind_to_aux1(&mut runner, "instruments.0.mixer.volume");
+    let volume_patch = saved_documents(&runner).patch;
     let mut other = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     bind_to_aux1(&mut other, "transport.bpm");
     let bpm_patch = saved_documents(&other).patch;
 
     load_patch(&mut runner, &bpm_patch);
     assert_eq!(aux1_turn_key(&runner), Some("transport.bpm"));
-    load_patch(&mut runner, &master_patch);
-    assert_eq!(aux1_turn_key(&runner), Some("masterVolume"));
+    load_patch(&mut runner, &volume_patch);
+    assert_eq!(aux1_turn_key(&runner), Some("instruments.0.mixer.volume"));
 }
 
 #[test]
-fn turning_an_aux_bound_to_master_volume_changes_master_volume() {
+fn a_saved_aux_on_master_volume_loads_with_no_target() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-    bind_to_aux1(&mut runner, "masterVolume");
-    let start = runner.display.ui.master_volume;
+    let mut patch = saved_documents(&runner).patch;
+    patch["runtimeConfig"]["auxBindings"]["aux1"] =
+        json!({ "turnKey": "masterVolume", "pressAction": null });
 
-    let turned = device_input(
+    load_patch(&mut runner, &patch);
+
+    assert!(runner.aux_bindings[0].is_none());
+    let start = runner.display.ui.master_volume;
+    let _ = device_input(
         &mut runner,
         json!({ "type": "encoder_turn", "id": "aux1", "delta": -1 }),
     );
-
-    assert_eq!(runner.display.ui.master_volume, start - 5);
-    assert!(turned.iter().any(|message| matches!(message,
-        RunnerMessage::AudioCommands { commands }
-            if commands.iter().any(|command| matches!(command,
-                RuntimeAudioCommand::SetMasterVolume { .. }))
-    )));
+    assert_eq!(runner.display.ui.master_volume, start);
 }

@@ -1,4 +1,3 @@
-use crate::native_menu::{NativeMenuAction, PlatformAction};
 use crate::native_runner::{NativeRunner, NativeRunnerConfig};
 use crate::{CoreRunner, HostMessage, RunnerMessage, RuntimeAudioCommand};
 use serde_json::{json, Value};
@@ -98,50 +97,48 @@ fn device_menu_edits_dirty_only_their_domain_and_preserve_system_backups_policy(
 }
 
 #[test]
-fn normal_and_shift_aux_sides_with_system_targets_dirty_only_the_patch() {
+fn fn_aux_binds_no_system_setting_or_action_on_either_side() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     bind_current_to_aux(&mut runner, "transport.bpm", false);
-    bind_current_to_aux(&mut runner, "system.info", false);
-    bind_current_to_aux(&mut runner, "displayBrightness", true);
-    bind_current_to_aux(&mut runner, "system.clearAll", true);
+    let bound = runner.aux_bindings.clone();
+    for (key, shifted) in [
+        ("system.info", false),
+        ("masterVolume", false),
+        ("displayBrightness", true),
+        ("system.clearAll", true),
+        ("midi.panic", true),
+    ] {
+        bind_current_to_aux(&mut runner, key, shifted);
+        assert_eq!(
+            runner
+                .display
+                .toast
+                .as_ref()
+                .map(|toast| toast.message.as_str()),
+            Some("That setting can't be assigned."),
+            "{key}"
+        );
+    }
 
+    assert_eq!(runner.aux_bindings, bound);
     assert_eq!(
         runner.aux_bindings[0]
             .as_ref()
             .and_then(|binding| binding.turn_key.as_deref()),
         Some("transport.bpm")
     );
-    assert_eq!(
-        runner.aux_bindings[0]
-            .as_ref()
-            .and_then(|binding| binding.press_action.as_ref()),
-        Some(&NativeMenuAction::PlatformEffect(
-            PlatformAction::SystemInfo
-        ))
-    );
-    assert_eq!(
-        runner.shift_aux_bindings[0]
-            .as_ref()
-            .and_then(|binding| binding.turn_key.as_deref()),
-        Some("displayBrightness")
-    );
-    assert_eq!(
-        runner.shift_aux_bindings[0]
-            .as_ref()
-            .and_then(|binding| binding.press_action.as_ref()),
-        Some(&NativeMenuAction::PlatformEffect(
-            PlatformAction::SystemClearAll
-        ))
-    );
-    assert!(runner.config_dirty);
-    assert!(runner.pending.pending_autosave_payload_due_at.is_some());
+    assert!(runner.shift_aux_bindings[0].is_none());
     assert!(runner.pending.system_persistence.dirty_revision.is_none());
 }
 
 #[test]
-fn aux_turn_moves_between_musical_and_system_targets_without_a_save() {
+fn aux_turn_moves_between_targets_and_clears_without_a_system_save() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-    for key in ["transport.bpm", "displayBrightness", "transport.bpm"] {
+    for key in [
+        "transport.bpm",
+        "instruments.0.mixer.volume",
+        "transport.bpm",
+    ] {
         bind_current_to_aux(&mut runner, key, false);
         assert_eq!(
             runner.aux_bindings[0]
@@ -160,12 +157,6 @@ fn aux_turn_moves_between_musical_and_system_targets_without_a_save() {
             .map(|toast| toast.message.as_str()),
         Some("Trn-1: Cleared")
     );
-    bind_current_to_aux(&mut runner, "displayBrightness", false);
-    assert_eq!(
-        runner.aux_bindings[0]
-            .as_ref()
-            .and_then(|binding| binding.turn_key.as_deref()),
-        Some("displayBrightness")
-    );
+    assert!(runner.config_dirty);
     assert!(runner.pending.system_persistence.dirty_revision.is_none());
 }

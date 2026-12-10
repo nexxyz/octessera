@@ -342,6 +342,41 @@ fn raspberry_host_system_tree_has_exact_order() {
 }
 
 #[test]
+pub(crate) fn only_system_rows_are_system_settings_and_actions() {
+    use crate::native_menu::section_labels::{
+        is_system_action, is_system_setting_key, SYSTEM_LABEL,
+    };
+    fn walk(item: &NativeMenuItem, section: &str, wrong: &mut Vec<String>) {
+        let system = section == SYSTEM_LABEL;
+        match (&item.key, &item.value) {
+            (_, NativeMenuValue::Action(NativeMenuAction::PlatformEffect(action)))
+                if is_system_action(action) != system =>
+            {
+                wrong.push(format!("{section}: {action:?}"));
+            }
+            (
+                Some(key),
+                NativeMenuValue::Number { .. }
+                | NativeMenuValue::Enum { .. }
+                | NativeMenuValue::Bool { .. },
+            ) if is_system_setting_key(key) != system => wrong.push(format!("{section}: {key}")),
+            _ => {}
+        }
+        for child in &item.children {
+            walk(child, section, wrong);
+        }
+    }
+    let mut wrong = Vec::new();
+    for menu in representative_help_menus() {
+        for section in &menu.root.children {
+            walk(section, &section.label, &mut wrong);
+        }
+    }
+    wrong.dedup();
+    assert!(wrong.is_empty(), "{wrong:#?}");
+}
+
+#[test]
 pub(crate) fn every_control_key_names_the_section_that_owns_it() {
     use crate::native_menu::section_labels::key_home_section;
     fn walk(item: &NativeMenuItem, section: &str, wrong: &mut Vec<String>) {

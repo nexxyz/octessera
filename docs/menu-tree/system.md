@@ -245,6 +245,8 @@ Live Show Mode > End, MIDI port rows, and Bluetooth rows run without confirmatio
 - `Auto Map` and `Aux Prio.` are described under
   [Auto-map](../menu-and-controls-spec.md#auto-map), `Auto Hints` and `Manual Hints` under
   [Footer hints](../menu-and-controls-spec.md#footer-hints). All four are System settings.
+- No System setting or action is a mapping target
+  ([Parameter target pickers](../menu-and-controls-spec.md#parameter-target-pickers)).
 
 ## Audio
 

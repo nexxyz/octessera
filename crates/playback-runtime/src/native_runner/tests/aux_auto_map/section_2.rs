@@ -177,7 +177,7 @@ pub(crate) fn auto_map_global_fx_covers_vinyl_params() {
 #[test]
 pub(crate) fn fn_aux_bind_sets_explicit_toast_and_marks_patch_dirty() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-    assert!(runner.menu.focus_item_key("masterVolume"));
+    assert!(runner.menu.focus_item_key("transport.bpm"));
     runner.display.ui.fn_held = true;
 
     let _ = device_input(
@@ -187,7 +187,7 @@ pub(crate) fn fn_aux_bind_sets_explicit_toast_and_marks_patch_dirty() {
 
     assert_eq!(
         runner.display.toast.as_ref().unwrap().message,
-        "Trn-1: Bound Master Vol"
+        "Trn-1: Bound BPM"
     );
     assert!(runner.config_dirty);
     assert!(runner.pending.system_persistence.dirty_revision.is_none());
@@ -198,7 +198,7 @@ pub(crate) fn aux_click_on_a_confirmed_action_opens_its_dialog_without_a_label_t
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.aux_bindings[0] = Some(NativeAuxBinding {
         turn_key: None,
-        press_action: Some(NativeMenuAction::PlatformEffect(PlatformAction::MidiPanic)),
+        press_action: Some(NativeMenuAction::CloneInstrument { index: 0 }),
     });
 
     let _ = device_input(
@@ -208,7 +208,7 @@ pub(crate) fn aux_click_on_a_confirmed_action_opens_its_dialog_without_a_label_t
 
     assert_eq!(
         runner.display.confirm_dialog.as_ref().unwrap().title,
-        "Confirm MIDI"
+        "Confirm Clone"
     );
     assert_ne!(
         runner
@@ -216,7 +216,7 @@ pub(crate) fn aux_click_on_a_confirmed_action_opens_its_dialog_without_a_label_t
             .toast
             .as_ref()
             .map(|toast| toast.message.as_str()),
-        Some("MIDI Panic")
+        Some("Clone")
     );
 }
 
@@ -225,27 +225,23 @@ pub(crate) fn shift_aux_press_uses_shifted_bank_not_plain_bank() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.aux_bindings[0] = Some(NativeAuxBinding {
         turn_key: None,
-        press_action: Some(NativeMenuAction::PlatformEffect(PlatformAction::MidiPanic)),
+        press_action: Some(NativeMenuAction::ResetInstrument { index: 0 }),
     });
     runner.shift_aux_bindings[0] = Some(NativeAuxBinding {
         turn_key: None,
-        press_action: Some(NativeMenuAction::PlatformEffect(
-            PlatformAction::PresetRefresh,
-        )),
+        press_action: Some(NativeMenuAction::CloneInstrument { index: 0 }),
     });
     runner.display.ui.shift_held = true;
 
-    let messages = device_input(
+    let _ = device_input(
         &mut runner,
         json!({ "type": "encoder_press", "id": "aux1" }),
     );
 
-    assert!(messages.iter().any(|message| matches!(
-        message,
-        RunnerMessage::PlatformEffects { effects }
-            if effects == &vec![RuntimePlatformEffect::StoreListPresets]
-    )));
-    assert_eq!(runner.display.toast.as_ref().unwrap().message, "Refresh");
+    assert_eq!(
+        runner.display.confirm_dialog.as_ref().unwrap().title,
+        "Confirm Clone"
+    );
 }
 
 #[test]
@@ -272,7 +268,7 @@ pub(crate) fn shift_aux_turn_uses_shifted_bank_not_plain_bank() {
 #[test]
 pub(crate) fn shift_fn_aux_binds_shift_bank_and_fn_aux_binds_plain_bank() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-    assert!(runner.menu.focus_item_key("masterVolume"));
+    assert!(runner.menu.focus_item_key("transport.bpm"));
     runner.display.ui.combined_modifier_held = true;
 
     device_input(
@@ -287,11 +283,11 @@ pub(crate) fn shift_fn_aux_binds_shift_bank_and_fn_aux_binds_plain_bank() {
             .unwrap()
             .turn_key
             .as_deref(),
-        Some("masterVolume")
+        Some("transport.bpm")
     );
     assert_eq!(
         runner.display.toast.as_ref().unwrap().message,
-        "S+Trn-1: Bound Master Vol"
+        "S+Trn-1: Bound BPM"
     );
 
     runner.display.ui.combined_modifier_held = false;
@@ -303,7 +299,7 @@ pub(crate) fn shift_fn_aux_binds_shift_bank_and_fn_aux_binds_plain_bank() {
 
     assert_eq!(
         runner.aux_bindings[1].as_ref().unwrap().turn_key.as_deref(),
-        Some("masterVolume")
+        Some("transport.bpm")
     );
     assert!(runner.shift_aux_bindings[1].is_none());
 }

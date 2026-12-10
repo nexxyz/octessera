@@ -2,42 +2,114 @@ use super::*;
 use crate::native_menu::PlatformAction;
 
 #[test]
-pub(crate) fn patch_load_brings_its_own_aux_layout_including_system_targets() {
+pub(crate) fn patch_load_brings_its_own_aux_layout() {
     let mut source = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-    source.aux_bindings[0] = Some(NativeAuxBinding {
-        turn_key: Some("masterVolume".into()),
-        press_action: Some(NativeMenuAction::PlatformEffect(PlatformAction::MidiPanic)),
-    });
     source.aux_bindings[1] = Some(NativeAuxBinding {
         turn_key: Some("layers.0.link.triggerProbabilityHighPct".into()),
         press_action: Some(NativeMenuAction::PlatformEffect(PlatformAction::PlayFxMap)),
     });
     source.shift_aux_bindings[0] = Some(NativeAuxBinding {
-        turn_key: Some("displayBrightness".into()),
+        turn_key: Some("transport.bpm".into()),
         press_action: None,
     });
     let patch = source.patch_payload().unwrap();
-    assert_eq!(
-        patch["runtimeConfig"]["auxBindings"]["aux1"]["turnKey"],
-        "masterVolume"
-    );
     assert!(source.device_config_payload().unwrap()["runtimeConfig"]
         .get("auxBindings")
         .is_none());
 
     let mut loaded = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     loaded.aux_bindings[2] = Some(NativeAuxBinding {
-        turn_key: Some("gridBrightness".into()),
-        press_action: None,
-    });
-    loaded.shift_aux_bindings[1] = Some(NativeAuxBinding {
-        turn_key: Some("masterVolume".into()),
+        turn_key: Some("instruments.0.mixer.volume".into()),
         press_action: None,
     });
     loaded.apply_patch_payload_preserving_device(patch).unwrap();
 
     assert_eq!(loaded.aux_bindings, source.aux_bindings);
     assert_eq!(loaded.shift_aux_bindings, source.shift_aux_bindings);
+}
+
+/// Mappings are for performance: a patch saved with a mapping on a System setting or action
+/// still loads, with that mapping gone and every other one kept.
+#[test]
+pub(crate) fn patch_load_drops_mappings_on_system_settings_and_actions() {
+    let source = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    let mut patch = source.patch_payload().unwrap();
+    let reboot = json!({ "kind": "platform_effect", "action": "system.reboot" });
+    let system_binding = |key: &str| json!({ "key": key, "label": key, "kind": "number", "min": 0, "max": 100, "invert": false });
+    let runtime = &mut patch["runtimeConfig"];
+    runtime["auxBindings"]["aux1"] = json!({ "turnKey": "masterVolume", "pressAction": reboot });
+    runtime["auxBindings"]["aux2"] = json!({
+        "turnKey": "transport.bpm",
+        "pressAction": { "kind": "platform_effect", "action": "midi.panic" }
+    });
+    runtime["shiftAuxBindings"]["aux1"] =
+        json!({ "turnKey": "displayBrightness", "pressAction": { "kind": "reset_behavior" } });
+    runtime["faders"]["actionCols"] = json!(1);
+    runtime["faders"]["tiles"] = json!([
+        {
+            "x": 7, "y": 0, "type": "action", "target": null,
+            "action": { "kind": "reset_behavior" }, "shiftAction": reboot
+        },
+        {
+            "x": 7, "y": 1, "type": "param", "target": "gridBrightness",
+            "action": null, "shiftAction": null
+        }
+    ]);
+    runtime["faders"]["sliders"][0]["target"] = json!({
+        "key": "sound.velocityScalePct",
+        "label": "Velocity Scale",
+        "kind": "number",
+        "min": 0,
+        "max": 200,
+        "invert": false
+    });
+    runtime["faders"]["sliders"][0]["shiftTarget"] = system_binding("masterVolume");
+    runtime["midiCcMappings"][0]["target"] = system_binding("displayBrightness");
+    runtime["xy"]["x"] = json!({
+        "key": "sound.voiceStealingMode",
+        "label": "Polyphony",
+        "kind": "enum",
+        "options": ["fixed12", "fixed16"],
+        "invert": false
+    });
+    runtime["layers"][0]["paramMods"]["y"][1] = system_binding("sound.optimizeFor");
+    runtime["xy"]["y"] = json!({
+        "key": "instruments.0.mixer.volume",
+        "label": "Volume",
+        "kind": "number",
+        "min": 0,
+        "max": 100,
+        "invert": false
+    });
+
+    let mut loaded = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    loaded.apply_patch_payload_preserving_device(patch).unwrap();
+
+    assert_eq!(loaded.aux_bindings[0], None);
+    assert_eq!(
+        loaded.aux_bindings[1],
+        Some(NativeAuxBinding {
+            turn_key: Some("transport.bpm".into()),
+            press_action: None,
+        })
+    );
+    assert_eq!(
+        loaded.shift_aux_bindings[0],
+        Some(NativeAuxBinding {
+            turn_key: None,
+            press_action: Some(NativeMenuAction::ResetBehavior),
+        })
+    );
+    let tiles = &loaded.faders.tiles;
+    assert_eq!(tiles[0].mapping.actions[1], None);
+    assert!(tiles[0].mapping.actions[0].is_some());
+    assert_eq!(tiles[1].mapping.target, None);
+    assert!(loaded.faders.sliders[0][0].is_some());
+    assert_eq!(loaded.faders.sliders[0][1], None);
+    assert_eq!(loaded.midi_cc_mappings[0].target, None);
+    assert_eq!(loaded.xy.x_binding, None);
+    assert!(loaded.xy.y_binding.is_some());
+    assert_eq!(loaded.layers[0].param_mods.y[1], None);
 }
 
 #[test]
@@ -47,7 +119,7 @@ pub(crate) fn device_config_apply_keeps_the_patch_aux_layout() {
         .unwrap()
         .system;
     runner.aux_bindings[0] = Some(NativeAuxBinding {
-        turn_key: Some("masterVolume".into()),
+        turn_key: Some("instruments.0.mixer.volume".into()),
         press_action: None,
     });
     runner.shift_aux_bindings[1] = Some(NativeAuxBinding {

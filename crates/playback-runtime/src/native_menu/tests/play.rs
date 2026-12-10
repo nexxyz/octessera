@@ -282,6 +282,27 @@ pub(crate) fn parameter_picker_exposes_binding_actions_for_aux_param_and_xy_targ
 }
 
 #[test]
+pub(crate) fn no_parameter_picker_offers_a_system_setting() {
+    fn system_keys(item: &NativeMenuItem, out: &mut Vec<String>) {
+        if let NativeMenuValue::Action(NativeMenuAction::SetParamBinding { binding, .. }) =
+            &item.value
+        {
+            if crate::native_menu::section_labels::is_system_setting_key(&binding.key) {
+                out.push(binding.key.clone());
+            }
+        }
+        for child in &item.children {
+            system_keys(child, out);
+        }
+    }
+    let mut found = Vec::new();
+    for group in &NativeMenuModel::new(config()).parameter_tree {
+        system_keys(group, &mut found);
+    }
+    assert!(found.is_empty(), "{found:?}");
+}
+
+#[test]
 pub(crate) fn link_lfo_picker_only_exposes_live_safe_targets() {
     let mut fx_buses = config().fx_buses.to_vec();
     fx_buses[0].slots[0].fx_type = "delay".into();

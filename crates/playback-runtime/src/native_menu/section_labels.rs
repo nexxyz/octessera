@@ -1,3 +1,7 @@
+use super::PlatformAction;
+use crate::native_runner::is_retired_system_scalar;
+use crate::native_runner::system_scalars::system_scalar;
+
 pub(crate) const BUILD_LABEL: &str = "Build";
 pub(crate) const LINK_LABEL: &str = "Link";
 pub(crate) const SHAPE_LABEL: &str = "Shape";
@@ -48,6 +52,34 @@ pub(crate) fn key_home_section(key: &str) -> &'static str {
     } else {
         SYSTEM_LABEL
     }
+}
+
+/// Whether `key` is a System menu setting, a retired one included. Mappings are for performance,
+/// so no mapping may target one.
+pub(crate) fn is_system_setting_key(key: &str) -> bool {
+    system_scalar(key).is_some()
+        || is_retired_system_scalar(key)
+        || matches!(
+            key,
+            "midiEnabled" | "midiSyncMode" | "sound.optimizeFor" | "sound.voiceStealingMode"
+        )
+        || [
+            "midi.",
+            "hdmi.",
+            "usb.",
+            "audioOutputs.",
+            "recording.",
+            "bluetooth.",
+            "wifi.",
+            "dsp.",
+        ]
+        .iter()
+        .any(|prefix| key.starts_with(prefix))
+}
+
+/// Whether `action` is a System action, which no click mapping may run.
+pub(crate) fn is_system_action(action: &PlatformAction) -> bool {
+    action.home_section() == SYSTEM_LABEL
 }
 
 pub(crate) fn key_home_section_color(key: &str) -> u16 {

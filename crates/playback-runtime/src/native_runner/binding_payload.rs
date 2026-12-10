@@ -1,8 +1,8 @@
 use super::modulation::keys::{
     parse_fx_bus_binding_key, parse_global_fx_binding_key, parse_link_binding_key,
 };
-use super::system_scalars::system_scalar;
 use super::*;
+use crate::native_menu::section_labels::is_system_setting_key;
 
 pub(super) fn param_binding_payload(binding: Option<&NativeParamBinding>) -> Value {
     let Some(binding) = binding else {
@@ -156,19 +156,17 @@ pub(super) fn supported_param_binding_key(key: &str) -> bool {
         .is_some_and(|(_, field)| super::modulation::instrument_field_target(field).is_some())
 }
 
+/// Whether an Aux turn or a Faders tile may step `key`: mappings are for performance, so no
+/// System setting is one.
 pub(super) fn supported_aux_turn_key(key: &str) -> bool {
     !key.is_empty()
         && !key.contains("..")
+        && !is_system_setting_key(key)
         && (supported_param_binding_key(key)
             || key.starts_with("layers.")
             || key.starts_with("linkLfos.")
             || key.starts_with("mixer.")
             || key.starts_with("transport.")
             || key.starts_with("play.")
-            || key.starts_with("midi")
-            || key.starts_with("hdmi.")
-            || key.starts_with("usb.")
-            || key.starts_with("audioOutputs.")
-            || key.starts_with("recording.")
-            || system_scalar(key).is_some_and(|scalar| scalar.aux_turn))
+            || key.starts_with("midi"))
 }

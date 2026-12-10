@@ -1,11 +1,9 @@
-/// One top-level System setting saved as a single value: its saved key, the saved and menu
-/// range of a number setting (`None` for switches and choices), and whether an Aux side may
-/// turn it. Every one is required in a full config, kept by user-data preferences and
-/// stripped from a portable patch.
+/// One top-level System setting saved as a single value: its saved key and the saved and menu
+/// range of a number setting (`None` for switches and choices). Every one is required in a full
+/// config, kept by user-data preferences and stripped from a portable patch.
 pub(crate) struct SystemScalar {
     pub(crate) key: &'static str,
     pub(crate) range: Option<(i32, i32)>,
-    pub(crate) aux_turn: bool,
 }
 
 pub(crate) const MASTER_VOLUME_PCT: (i32, i32) = (0, 100);
@@ -14,26 +12,13 @@ pub(crate) const DISPLAY_BRIGHTNESS: (i32, i32) = (1, 16);
 pub(crate) const LED_BRIGHTNESS_PCT: (i32, i32) = (10, 100);
 
 const fn setting(key: &'static str) -> SystemScalar {
-    SystemScalar {
-        key,
-        range: None,
-        aux_turn: true,
-    }
+    SystemScalar { key, range: None }
 }
 
 const fn number(key: &'static str, range: (i32, i32)) -> SystemScalar {
     SystemScalar {
         key,
         range: Some(range),
-        aux_turn: true,
-    }
-}
-
-const fn fixed(key: &'static str) -> SystemScalar {
-    SystemScalar {
-        key,
-        range: None,
-        aux_turn: false,
     }
 }
 
@@ -55,8 +40,8 @@ pub(crate) const SYSTEM_SCALARS: &[SystemScalar] = &[
     number("buttonBrightness", LED_BRIGHTNESS_PCT),
     setting("autoSaveDefault"),
     setting("rollingBackups"),
-    fixed("auxAutoMapEnabled"),
-    fixed("auxPriority"),
+    setting("auxAutoMapEnabled"),
+    setting("auxPriority"),
 ];
 
 pub(crate) fn system_scalar(key: &str) -> Option<&'static SystemScalar> {

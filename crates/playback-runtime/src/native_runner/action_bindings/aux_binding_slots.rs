@@ -5,9 +5,15 @@ impl NativeRunner {
     pub(super) fn bind_aux_from_current(&mut self, index: usize, shifted: bool) -> bool {
         let (turn_key, press_action) = self.menu.current_binding_target();
         let press_action = press_action.map(|action| self.bound_click_action(action));
-        if turn_key
-            .as_deref()
-            .is_some_and(|key| !super::super::supported_aux_turn_key(key))
+        let system_click = matches!(
+            &press_action,
+            Some(super::NativeMenuAction::PlatformEffect(action))
+                if crate::native_menu::section_labels::is_system_action(action)
+        );
+        if system_click
+            || turn_key
+                .as_deref()
+                .is_some_and(|key| !super::super::supported_aux_turn_key(key))
         {
             self.show_toast(super::BindingValidationError::UnsupportedTarget.toast_message());
             return false;

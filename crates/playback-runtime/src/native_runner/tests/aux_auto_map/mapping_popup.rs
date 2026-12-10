@@ -55,8 +55,8 @@ fn the_aux_map_popup_draws_each_cap_in_the_gutter_beside_its_lines() {
         runner.menu.state.stack = synth_stack(&runner, "Filter");
         runner.menu.select_label("Cutoff");
         runner.shift_aux_bindings[1] = Some(NativeAuxBinding {
-            turn_key: Some("masterVolume".into()),
-            press_action: Some(NativeMenuAction::PlatformEffect(PlatformAction::MidiPanic)),
+            turn_key: Some("transport.bpm".into()),
+            press_action: Some(NativeMenuAction::PlatformEffect(PlatformAction::PlayFxMap)),
         });
         fn_main_click(&mut runner);
         let popup = runner.display.help_popup.clone().unwrap();
@@ -107,14 +107,12 @@ fn fn_main_opens_scrollable_aux_mapping_popup_and_aux_inputs_are_ignored() {
     runner.menu.select_label("Cutoff");
     runner.menu.state.editing = true;
     runner.aux_bindings[0] = Some(NativeAuxBinding {
-        turn_key: Some("masterVolume".into()),
-        press_action: Some(NativeMenuAction::PlatformEffect(PlatformAction::MidiPanic)),
+        turn_key: Some("transport.bpm".into()),
+        press_action: Some(NativeMenuAction::PlatformEffect(PlatformAction::PlayFxMap)),
     });
     runner.shift_aux_bindings[2] = Some(NativeAuxBinding {
-        turn_key: Some("masterVolume".into()),
-        press_action: Some(NativeMenuAction::PlatformEffect(
-            PlatformAction::PresetRefresh,
-        )),
+        turn_key: Some("transport.bpm".into()),
+        press_action: Some(NativeMenuAction::ResetBehavior),
     });
 
     fn_main_click(&mut runner);
@@ -122,17 +120,20 @@ fn fn_main_opens_scrollable_aux_mapping_popup_and_aux_inputs_are_ignored() {
     let popup = runner.display.help_popup.as_ref().unwrap();
     assert_eq!(snapshot["display"]["title"], "AUX MAP");
     assert_eq!(popup.lines[0], "Auto: Synth Filter");
-    let volume = format!("Master Vol: {}", runner.display.ui.master_volume);
-    assert_eq!(snapshot["display"]["lines"][1], format!("1-Trn {volume}"));
-    assert_eq!(snapshot["display"]["lines"][2], "Clk MIDI Panic");
-    assert_mapping_entry(popup, (1, false), "Trn", &volume);
-    assert_mapping_entry(popup, (1, false), "Clk", "MIDI Panic");
+    let bpm = format!(
+        "BPM: {}bpm",
+        runner.menu.number_for_key("transport.bpm").unwrap()
+    );
+    assert_eq!(snapshot["display"]["lines"][1], format!("1-Trn {bpm}"));
+    assert_eq!(snapshot["display"]["lines"][2], "Clk Assign FX");
+    assert_mapping_entry(popup, (1, false), "Trn", &bpm);
+    assert_mapping_entry(popup, (1, false), "Clk", "Assign FX");
     assert_mapping_entry(popup, (2, false), "Trn", "I1 Res: ");
     assert_mapping_entry(popup, (3, false), "Trn", "I1 Env");
     assert_mapping_entry(popup, (1, true), "Trn", "I1 Key");
     assert_mapping_entry(popup, (2, true), "Trn", "I1 Type: ");
-    assert_mapping_entry(popup, (3, true), "Trn", &volume);
-    assert_mapping_entry(popup, (3, true), "Clk", "Refresh");
+    assert_mapping_entry(popup, (3, true), "Trn", &bpm);
+    assert_mapping_entry(popup, (3, true), "Clk", "Reset");
     assert_eq!(popup.caps.iter().flatten().count(), 6);
     assert!(popup
         .lines
@@ -141,29 +142,22 @@ fn fn_main_opens_scrollable_aux_mapping_popup_and_aux_inputs_are_ignored() {
     assert!(!runner.display.ui.fn_held);
     assert!(runner.menu.state.editing);
 
-    let volume = runner.display.ui.master_volume;
+    let bpm = runner.menu.number_for_key("transport.bpm");
     device_input(
         &mut runner,
         json!({ "type": "encoder_turn", "id": "main", "delta": 1 }),
     );
     assert_eq!(runner.display.help_popup.as_ref().unwrap().scroll, 1);
-    let turn_output = device_input(
+    let _ = device_input(
         &mut runner,
         json!({ "type": "encoder_turn", "id": "aux1", "delta": 1 }),
     );
-    let click_output = device_input(
+    let _ = device_input(
         &mut runner,
         json!({ "type": "encoder_press", "id": "aux1" }),
     );
-    assert_eq!(runner.display.ui.master_volume, volume);
-    assert!(!turn_output
-        .iter()
-        .chain(&click_output)
-        .any(|message| matches!(
-            message,
-            RunnerMessage::PlatformEffects { effects }
-                if effects.iter().any(|effect| matches!(effect, RuntimePlatformEffect::MidiPanic))
-        )));
+    assert_eq!(runner.menu.number_for_key("transport.bpm"), bpm);
+    assert!(runner.grid_assign.is_none());
     assert!(runner.menu.state.editing);
 
     device_input(&mut runner, json!({ "type": "button_a", "pressed": true }));

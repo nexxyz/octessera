@@ -100,7 +100,7 @@ you what they do. `System > Basic Help` shows the core shortcuts in one place.
 It shows all three Aux encoders' turn and click bindings in the normal and
 *Shift* banks, with `-` for unbound. `Trn I1 Cutoff: 151` next to the
 one-pip icon is Aux 1's turn, instrument 1's cutoff at 151, and
-`Clk MIDI Panic` below it is Aux 1's click. The Aux encoders do nothing while
+`Clk Assign FX` below it is Aux 1's click. The Aux encoders do nothing while
 it's open, so you can't change anything by accident.
 
 ## Aux encoders and auto-map
@@ -115,7 +115,9 @@ the page's auto-map wins and your bindings fill in wherever it has nothing.
 - Bind your own: highlight a row and press *Fn* + click that Aux encoder. A
   value becomes its turn binding, an action its click binding. A behavior
   action stays with the layer you bound it on: bind L5's *Reseed Stars* and
-  the click reseeds L5 even while you play L1.
+  the click reseeds L5 even while you play L1. Bindings are for playing, so
+  System rows stay out of it: binding one just says `That setting can't be
+  assigned.`
 - To see, change or clear your bindings in the menu, go to
   `Link > Mappings > Aux Mappings`: each Aux has its Turn, Click, S+Turn and
   S+Click rows.

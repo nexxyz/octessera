@@ -30,7 +30,8 @@ pub(crate) fn system_sound_master_volume_edit_via_menu() {
 #[test]
 pub(crate) fn fn_aux_binds_selected_param_and_aux_turn_edits_it() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-    assert!(runner.menu.focus_item_key("masterVolume"));
+    assert!(runner.menu.focus_item_key("transport.bpm"));
+    let start = runner.menu.number_for_key("transport.bpm").unwrap();
 
     let _ = device_input(&mut runner, json!({ "type": "button_fn", "pressed": true }));
     let _ = device_input(
@@ -51,21 +52,24 @@ pub(crate) fn fn_aux_binds_selected_param_and_aux_turn_edits_it() {
         json!({ "type": "button_fn", "pressed": false }),
     );
 
-    assert_eq!(snapshot_from(&messages)["settings"]["masterVolume"], 63);
+    assert_eq!(
+        runner.menu.number_for_key("transport.bpm"),
+        Some(start - 10)
+    );
     let snapshot = snapshot_from(&messages);
     let toast = snapshot["display"]["toast"].as_str().unwrap_or("");
     assert!(!toast.is_empty());
     assert!(toast.chars().count() <= TOAST_RECT.columns());
     assert_eq!(
         runner.config_payload()["runtimeConfig"]["auxBindings"]["aux1"]["turnKey"],
-        "masterVolume"
+        "transport.bpm"
     );
 }
 
 #[test]
 pub(crate) fn fn_aux_binds_selected_action_and_aux_press_executes_it() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-    assert!(runner.menu.focus_item_key("midi.panic"));
+    assert!(runner.menu.focus_item_key("instruments.0.reset"));
 
     let _ = device_input(&mut runner, json!({ "type": "button_fn", "pressed": true }));
     let _ = device_input(
@@ -80,14 +84,11 @@ pub(crate) fn fn_aux_binds_selected_action_and_aux_press_executes_it() {
         &mut runner,
         json!({ "type": "encoder_press", "id": "aux1" }),
     );
-    assert_eq!(snapshot_from(&opened)["display"]["title"], "Confirm MIDI");
-    let messages = confirm_current_dialog(&mut runner);
+    assert_eq!(snapshot_from(&opened)["display"]["title"], "Confirm Reset");
+    runner.instruments[0].kind = InstrumentType::Sampler;
+    confirm_current_dialog(&mut runner);
 
-    assert!(messages.iter().any(|message| matches!(
-        message,
-        RunnerMessage::PlatformEffects { effects }
-            if effects == &vec![RuntimePlatformEffect::MidiPanic]
-    )));
+    assert_eq!(runner.instruments[0].kind, InstrumentType::None);
 }
 
 #[test]

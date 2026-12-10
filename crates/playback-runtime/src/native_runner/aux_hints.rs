@@ -140,6 +140,7 @@ pub(super) fn action_home_color(action: &NativeMenuAction) -> u16 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::native_menu::section_labels::{LINK_LABEL, PLAY_LABEL};
     use crate::native_menu::PlatformAction;
     use crate::native_runner::NativeRunnerConfig;
     use platform_core::palette;
@@ -209,20 +210,18 @@ mod tests {
             .menu
             .focus_item_key("mixer.buses.0.slot1.params.feedback"));
         runner.aux_bindings[2] = Some(NativeAuxBinding {
-            turn_key: Some("masterVolume".into()),
-            press_action: Some(NativeMenuAction::PlatformEffect(
-                PlatformAction::RecordingStop,
-            )),
+            turn_key: Some("transport.bpm".into()),
+            press_action: Some(NativeMenuAction::PlatformEffect(PlatformAction::PlayFxMap)),
         });
         let hints = runner.aux_hints();
         let manual = &hints.normal[2];
         let turn = manual.turn.as_ref().unwrap();
         assert_eq!(turn.source, OledHintSource::Manual);
-        assert_eq!(turn.color, palette::GRAY_RGB565);
-        assert_eq!(turn.text, "Master Vol");
+        assert_eq!(turn.color, section_color(LINK_LABEL));
+        assert_eq!(turn.text, "BPM");
         let click = manual.click.as_ref().unwrap();
-        assert_eq!(click.text, "Stop");
-        assert_eq!(click.color, palette::GRAY_RGB565);
+        assert_eq!(click.text, "Assign FX");
+        assert_eq!(click.color, section_color(PLAY_LABEL));
 
         runner.display.ui.aux_manual_hints = false;
         let hints = runner.aux_hints();

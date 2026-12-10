@@ -49,13 +49,13 @@ fn custom_and_auto_numeric_turns_use_coarse_and_fine_rates_on_all_auxes() {
 #[test]
 fn aux_binding_press_banks_nonnumeric_turns_and_no_fallback_are_preserved() {
     let mut runner = runner();
-    assert!(runner.menu.focus_item_key("masterVolume"));
+    assert!(runner.menu.focus_item_key("transport.bpm"));
     button(&mut runner, "button_fn", true);
     press(&mut runner, "aux1");
     button(&mut runner, "button_fn", false);
     assert_eq!(
         runner.aux_bindings[0].as_ref().unwrap().turn_key.as_deref(),
-        Some("masterVolume")
+        Some("transport.bpm")
     );
 
     button(&mut runner, "button_combined_modifier", true);
@@ -66,7 +66,7 @@ fn aux_binding_press_banks_nonnumeric_turns_and_no_fallback_are_preserved() {
             .unwrap()
             .turn_key
             .as_deref(),
-        Some("masterVolume")
+        Some("transport.bpm")
     );
     button(&mut runner, "button_combined_modifier", false);
 
@@ -83,22 +83,20 @@ fn aux_binding_press_banks_nonnumeric_turns_and_no_fallback_are_preserved() {
         matches!(after.value, NativeMenuValue::Enum { selected: next, .. } if next == selected + 2)
     );
 
-    runner.aux_bindings[0] = Some(aux_binding("midiEnabled"));
+    let note_offs = "layers.0.link.triggerProbabilityNoteOffs";
+    runner.aux_bindings[0] = Some(aux_binding(note_offs));
     for (delta, on) in [(1, "true"), (-1, "false")] {
         turn(&mut runner, "aux1", delta);
-        assert_eq!(
-            runner.menu.value_for_key("midiEnabled").as_deref(),
-            Some(on)
-        );
+        assert_eq!(runner.menu.value_for_key(note_offs).as_deref(), Some(on));
     }
 
-    runner.aux_bindings[0] = Some(aux_binding("masterVolume"));
+    runner.aux_bindings[0] = Some(aux_binding("transport.bpm"));
     runner.shift_aux_bindings[0] = None;
-    let before = runner.menu.number_for_key("masterVolume");
+    let before = runner.menu.number_for_key("transport.bpm");
     button(&mut runner, "button_shift", true);
     turn(&mut runner, "aux1", 1);
     button(&mut runner, "button_shift", false);
-    assert_eq!(runner.menu.number_for_key("masterVolume"), before);
+    assert_eq!(runner.menu.number_for_key("transport.bpm"), before);
     assert!(runner
         .display
         .toast

@@ -65,7 +65,7 @@ Data sources the spec relies on:
 | Sample/Drum/MIDI Drum assign + Shift + tile | Row stamp | Stamps the current selection on the whole world-space row. |
 | Sample/Drum/MIDI Drum assign + combined modifier + tile | Column stamp | Stamps the current selection on the whole column. |
 | Back on the root menu | Performance view | With `View on Back` on and no popup, help or assignment mode open, opens the full-screen [performance view](#performance-view). Back closes it onto the same root row. |
-| Fn + Aux press | Alternate aux binding | Binds the focused bindable value as that aux Turn target, or the focused action as its `!` press target. |
+| Fn + Aux press | Alternate aux binding | Binds the focused bindable value as that aux Turn target, or the focused action as its `!` press target; a System setting or action is refused. |
 
 ## Control Mapping
 
@@ -203,10 +203,10 @@ Aux mappings modal:
 - Both banks show the manual binding first, then auto-map. Each encoder takes a `Trn` line and a
   `Clk` line below it, with its cap icon (its pips, with the Shift bar in the Shift bank) once in
   the left gutter, level with the `Trn` line. Each control word is followed on its line by its
-  target as the control's use toast shows it (`Trn I1 Cutoff: 151`, `Clk MIDI Panic`; `Trn -` when
+  target as the control's use toast shows it (`Trn I1 Cutoff: 151`, `Clk Assign FX`; `Trn -` when
   unbound), without the manual/auto source: a turn with the short name of what it belongs to and
   its current value (`I1 Cutoff: 151`, `B3 Dly Mix: 35%`, `L5 Density: 3`, `M` for the master
-  chain), a click with its action (`MIDI Panic`, `L5 Reseed Stars`). A long target wraps onto
+  chain), a click with its action (`Assign FX`, `L5 Reseed Stars`). A long target wraps onto
   continuation lines at the text column, right of the gutter, and the `Clk` line follows the last
   of them.
 - Main turn scrolls. Aux turns and clicks do nothing while it is open and do not touch the
@@ -397,6 +397,11 @@ Faders slider targets share one menu-mirrored picker.
   ignore user ranges.
 - LFO target pickers list only numeric, live-safe targets and never another LFO's settings. The
   instrument-specific numeric targets are listed in [shape.md](menu-tree/shape.md#binding-targets).
+- Mappings are for performance: no picker, Faders tile, Fn + Aux bind or param-mod lane takes a
+  System setting or action. Fn + Aux press on one toasts `That setting can't be assigned.` and
+  keeps the binding. A saved patch's Aux turn or click, Faders slider or tile, MIDI CC In, Play XY
+  or layer X/Y mapping on a System setting or action loads with that mapping cleared; the rest of
+  the patch loads as saved. Play > Mix's master column is a page of its own, not a mapping.
 
 ## Value Editing
 
@@ -1221,7 +1226,7 @@ is one of the keys under test.
   `runtimeConfig.shiftAuxBindings`, mirroring `runtimeConfig.auxBindings`.
 - Fn + aux press binds or overwrites the matching custom slot: while editing a value it binds the
   Turn slot; on an action row it binds the `!` press slot. Shift + Fn + aux press writes the shifted
-  bank instead.
+  bank instead. A System row binds nothing (see [Parameter target pickers](#parameter-target-pickers)).
 - A regular press triggers the press slot action; a regular turn adjusts the turn slot value. Enum
   turns clamp without wrapping; bool turns go `-1 => Off`, `+1 => On`.
 - `activeBehavior` and `behaviorConfig.*` updates re-initialize behavior state, except on a
@@ -1326,9 +1331,9 @@ is one of the keys under test.
   effects by their area), and whether it comes from the auto map or a manual binding. The Shift
   layer flag is set while Shift (alone or with Fn) is held.
 - A manual hint names its target: the bound row's label for a turn, the bound action's own row
-  label for a click (`Stop` for `System > Recording > Stop`). Every turn label, manual or auto,
+  label for a click (`Clone` for `Shape > I1 > Slot Actions > Clone`). Every turn label, manual or auto,
   starts with the short name of the instrument, bus, layer or master chain it belongs to
-  (`I1 Cutoff`, `B3 Mix`, `L5 Density`, `M Drive`); global targets such as `Master Vol` have none. A manual binding whose target no
+  (`I1 Cutoff`, `B3 Mix`, `L5 Density`, `M Drive`); global targets such as `BPM` have none. A manual binding whose target no
   longer exists (its FX slot type, instrument kind or behavior changed) shows no hint on that
   side, and an auto hint it overrides under Manual priority stays hidden too.
 - Slots sit at `x=0`, `37` and `74`: a cap at `x..x+6` on `y=118..124` (Shift cap `117..125`
@@ -1353,9 +1358,9 @@ is one of the keys under test.
   row, a row its current effect lacks and an empty slot use the slot number instead
   (`B1 S2 Type: Delay`), which stays put while Type turns.
   A label that still does not fit shows its end, the value, at once; a click
-  shows its action, `Refresh`, or `L1 Spawn` for an auto-mapped behavior action on the active
-  layer, unless the action shows its own toast (`No preset picked`) or opens its confirmation
-  (`MIDI Panic`). The Shift bank toasts the same way.
+  shows its action, `Assign FX`, or `L1 Spawn` for an auto-mapped behavior action on the active
+  layer, unless the action shows its own toast (`Behavior reset`) or opens its confirmation
+  (`Confirm Clone`). The Shift bank toasts the same way.
 - Compact control labels: `Trn-1`, `Clk-1`, `S+Trn-1`, `S+Clk-1`. Toasts with no target keep
   them to fit the toast width; the mappings popup shows the encoder's cap icon beside `Trn` and
   `Clk` instead; the `Link > Mappings > Aux Mappings` rows spell them out
@@ -1609,7 +1614,7 @@ Some ownership decisions do not follow the menu headings:
 | --- | --- | --- |
 | Build worlds, saved grids and Looper events; Link mappings, scale, probability, tempo and swing; Shape instruments, mixer and FX; persistent Play FX and XY | Musical patch | Held notes, transport phase and live gestures are never saved. |
 | System output route, global MIDI ports, sync, Send MIDI, Notes In and Notes Thru, USB roles, audio buffer/optimization, Polyphony (`voiceStealingMode`), master volume, display/HDMI, Auto Save/Backups policy, recording limits | System settings | Device paths and ports stay local. A MIDI instrument's channel and note settings still travel with the patch. |
-| Link → Mappings → Aux Mappings, including Shift | Musical patch | Every binding travels with the patch, including one that turns a System setting such as Master Vol; turning it still edits that System setting. |
+| Link → Mappings → Aux Mappings, including Shift | Musical patch | Every binding travels with the patch. None targets a System setting or action; a saved one that did loads cleared. |
 | Shape sample-browser favorites | System settings | Bookmarks are local; assigned sample IDs are musical. |
 | Active layer, behavior and Play-page selection | Musical patch | The saved initial focus, not live transport state. |
 

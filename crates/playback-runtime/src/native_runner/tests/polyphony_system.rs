@@ -60,8 +60,8 @@ fn a_system_saved_without_polyphony_loads_at_auto_balanced() {
 }
 
 #[test]
-fn no_picker_offers_polyphony_and_a_saved_mapping_on_it_is_refused() {
-    let runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+fn no_picker_offers_polyphony_and_a_saved_mapping_on_it_loads_cleared() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     assert!(runner
         .menu
         .item_for_key("midiCc.0.target.sound.voiceStealingMode")
@@ -75,6 +75,6 @@ fn no_picker_offers_polyphony_and_a_saved_mapping_on_it_is_refused() {
             "invert": false
         } } } }),
     );
-    let mut runner = runner;
-    assert_rejected_without_byte_changes(&mut runner, payload);
+    runner.apply_config_payload(payload).unwrap();
+    assert_eq!(runner.xy.x_binding, None);
 }

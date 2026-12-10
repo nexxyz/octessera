@@ -1,9 +1,13 @@
-use super::added_config_keys::{for_each_object, is_kind, PATCH_DOCUMENTS, SYSTEM_DOCUMENTS};
+use super::added_config_keys::{
+    for_each_object, for_each_value, is_kind, PATCH_DOCUMENTS, SYSTEM_DOCUMENTS,
+};
 use super::PATCH_KIND;
+use crate::native_menu::section_labels::{is_system_action, is_system_setting_key};
+use crate::native_menu::PlatformAction;
 use serde_json::{Map, Value};
 
 /// Whether `key` is a System setting that went, as the retired keys below list it: a backup's
-/// preferences skip it, and an Aux turn or a Faders tile on one loads with no target.
+/// preferences skip it.
 pub(crate) fn is_retired_system_scalar(key: &str) -> bool {
     RETIRED_RUNTIME_KEYS
         .iter()
@@ -30,35 +34,72 @@ const RETIRED_RUNTIME_KEYS: &[RetiredKey] = &[
 
 /// Loading drops each runtime key in `RETIRED_RUNTIME_KEYS` from documents of the listed kinds
 /// when its saved value passes the entry's check (a `*` step stands for every array item), and a
-/// patch's Aux turns and Faders tiles on a retired System setting load with no target. Use an
-/// entry only for a value that can go; anything a save still needs means normalizing the existing
-/// stores.
+/// patch's mappings on a System setting or action, retired ones included, load with no target:
+/// mappings are for performance. Use an entry only for a value that can go; anything a save still
+/// needs means normalizing the existing stores.
 pub(crate) fn without_retired_keys(document: &Value) -> Value {
     let mut cleaned = without_runtime_keys(document, RETIRED_RUNTIME_KEYS);
     if is_kind(document, PATCH_DOCUMENTS) {
         if let Some(runtime) = cleaned.get_mut("runtimeConfig") {
-            for bank in ["auxBindings", "shiftAuxBindings"] {
-                for_each_object(runtime, &[bank], &mut |bank| {
-                    for binding in bank.values_mut().filter_map(Value::as_object_mut) {
-                        clear_retired_target(binding, "turnKey");
-                    }
-                });
-            }
-            for_each_object(runtime, &["faders", "tiles", "*"], &mut |tile| {
-                clear_retired_target(tile, "target");
-            });
+            without_system_targets(runtime);
         }
     }
     cleaned
 }
 
-fn clear_retired_target(object: &mut Map<String, Value>, field: &str) {
+fn without_system_targets(runtime: &mut Value) {
+    for bank in ["auxBindings", "shiftAuxBindings"] {
+        for_each_object(runtime, &[bank], &mut |bank| {
+            for binding in bank.values_mut().filter_map(Value::as_object_mut) {
+                clear_system_turn(binding, "turnKey");
+                clear_system_click(binding, "pressAction");
+            }
+        });
+    }
+    for_each_object(runtime, &["faders", "tiles", "*"], &mut |tile| {
+        clear_system_turn(tile, "target");
+        clear_system_click(tile, "action");
+        clear_system_click(tile, "shiftAction");
+    });
+    let bindings: [&[&str]; 7] = [
+        &["midiCcMappings", "*", "target"],
+        &["faders", "sliders", "*", "target"],
+        &["faders", "sliders", "*", "shiftTarget"],
+        &["xy", "x"],
+        &["xy", "y"],
+        &["layers", "*", "paramMods", "x", "*"],
+        &["layers", "*", "paramMods", "y", "*"],
+    ];
+    for path in bindings {
+        for_each_value(runtime, path, &mut clear_system_binding);
+    }
+}
+
+fn clear_system_turn(object: &mut Map<String, Value>, field: &str) {
     if object
         .get(field)
         .and_then(Value::as_str)
-        .is_some_and(is_retired_system_scalar)
+        .is_some_and(is_system_setting_key)
     {
         object.insert(field.into(), Value::Null);
+    }
+}
+
+fn clear_system_click(object: &mut Map<String, Value>, field: &str) {
+    if object
+        .get(field)
+        .filter(|action| action["kind"] == "platform_effect")
+        .and_then(|action| action["action"].as_str())
+        .and_then(PlatformAction::parse)
+        .is_some_and(|action| is_system_action(&action))
+    {
+        object.insert(field.into(), Value::Null);
+    }
+}
+
+fn clear_system_binding(binding: &mut Value) {
+    if binding["key"].as_str().is_some_and(is_system_setting_key) {
+        *binding = Value::Null;
     }
 }
 

@@ -235,8 +235,8 @@ pub(crate) fn config_field_partition_is_exact_against_a_distinct_canonical_base(
             "pressAction": { "kind": "behavior_action", "actionType": "source.patch" , "layer": 0 }
         },
         "aux2": {
-            "turnKey": "displayBrightness",
-            "pressAction": { "kind": "platform_effect", "action": "midi.panic" }
+            "turnKey": "transport.bpm",
+            "pressAction": { "kind": "platform_effect", "action": "play.fx.map" }
         },
         "aux3": null
     });
@@ -246,8 +246,8 @@ pub(crate) fn config_field_partition_is_exact_against_a_distinct_canonical_base(
             "pressAction": { "kind": "behavior_action", "actionType": "source.shift" , "layer": 0 }
         },
         "aux2": {
-            "turnKey": "gridBrightness",
-            "pressAction": { "kind": "platform_effect", "action": "midi.panic" }
+            "turnKey": "instruments.0.mixer.volume",
+            "pressAction": { "kind": "platform_effect", "action": "play.fx.map" }
         },
         "aux3": null
     });

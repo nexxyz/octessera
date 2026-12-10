@@ -5,28 +5,27 @@ use std::collections::BTreeSet;
 
 type SavedRange = Option<(i64, i64)>;
 
-/// Each system scalar: saved key, saved and menu range (`None` for switches and choices), and
-/// whether an Aux side may turn it.
-const SYSTEM_SCALAR_CONTRACT: &[(&str, SavedRange, bool)] = &[
-    ("masterVolume", Some((0, 100)), true),
-    ("ghostTiles", None, true),
-    ("auxAutoHints", None, true),
-    ("auxManualHints", None, true),
-    ("numericDisplayMode", None, true),
-    ("mainFont", None, true),
-    ("smallFont", None, true),
-    ("homeVisual", None, true),
-    ("perfViewOnBack", None, true),
-    ("perfViewAtBoot", None, true),
-    ("dimTimerSeconds", Some((0, 600)), true),
-    ("screenSleepSeconds", Some((0, 600)), true),
-    ("displayBrightness", Some((1, 16)), true),
-    ("gridBrightness", Some((10, 100)), true),
-    ("buttonBrightness", Some((10, 100)), true),
-    ("autoSaveDefault", None, true),
-    ("rollingBackups", None, true),
-    ("auxAutoMapEnabled", None, false),
-    ("auxPriority", None, false),
+/// Each system scalar: saved key and saved and menu range (`None` for switches and choices).
+const SYSTEM_SCALAR_CONTRACT: &[(&str, SavedRange)] = &[
+    ("masterVolume", Some((0, 100))),
+    ("ghostTiles", None),
+    ("auxAutoHints", None),
+    ("auxManualHints", None),
+    ("numericDisplayMode", None),
+    ("mainFont", None),
+    ("smallFont", None),
+    ("homeVisual", None),
+    ("perfViewOnBack", None),
+    ("perfViewAtBoot", None),
+    ("dimTimerSeconds", Some((0, 600))),
+    ("screenSleepSeconds", Some((0, 600))),
+    ("displayBrightness", Some((1, 16))),
+    ("gridBrightness", Some((10, 100))),
+    ("buttonBrightness", Some((10, 100))),
+    ("autoSaveDefault", None),
+    ("rollingBackups", None),
+    ("auxAutoMapEnabled", None),
+    ("auxPriority", None),
 ];
 
 const PORTABLE_RUNTIME_KEYS: &[&str] = &[
@@ -50,17 +49,17 @@ const PORTABLE_RUNTIME_KEYS: &[&str] = &[
 ];
 
 #[test]
-fn system_scalars_keep_their_saved_keys_ranges_and_aux_turns() {
+fn system_scalars_keep_their_saved_keys_and_ranges_and_take_no_aux_turn() {
     let payload = crate::desktop_default_config();
     let runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-    for (key, range, aux_turn) in SYSTEM_SCALAR_CONTRACT {
+    for (key, range) in SYSTEM_SCALAR_CONTRACT {
         let mut missing = payload["runtimeConfig"].clone();
         missing.as_object_mut().unwrap().remove(*key);
         assert_eq!(
             require_full_runtime_presence(&missing, "runtime").unwrap_err(),
             format!("runtime.{key} is required")
         );
-        assert_eq!(supported_aux_turn_key(key), *aux_turn, "{key} Aux turn");
+        assert!(!supported_aux_turn_key(key), "{key} Aux turn");
         let Some((min, max)) = range else {
             continue;
         };
@@ -155,17 +154,4 @@ fn loaded_led_brightness_is_clamped_to_the_scalar_table_range() {
         ),
         (10, 10, 1)
     );
-}
-
-#[test]
-fn only_table_scalars_are_turnable_brightness_and_screen_keys() {
-    for key in ["gridBrightness", "buttonBrightness", "displayBrightness"] {
-        assert!(supported_aux_turn_key(key), "{key}");
-    }
-    for key in ["screenSleepSeconds", "dimTimerSeconds"] {
-        assert!(supported_aux_turn_key(key), "{key}");
-    }
-    for key in ["ledBrightness", "screenFlash", "screen", "Brightness"] {
-        assert!(!supported_aux_turn_key(key), "{key}");
-    }
 }

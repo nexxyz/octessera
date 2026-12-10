@@ -220,12 +220,6 @@ impl NativeRunner {
                 .layer_behavior_action_label(*layer_index, action_type)
                 .map(|label| format!("L{} {label}", layer_index + 1)),
             NativeMenuAction::PlatformEffect(PlatformAction::PlayFxMap) => Some("Assign FX".into()),
-            NativeMenuAction::PlatformEffect(PlatformAction::MidiPanic) => {
-                Some("MIDI Panic".into())
-            }
-            NativeMenuAction::PlatformEffect(PlatformAction::PresetRefresh) => {
-                Some("Refresh".into())
-            }
             NativeMenuAction::PlatformEffect(PlatformAction::SampleAssign { .. }) => {
                 Some("Assign".into())
             }
