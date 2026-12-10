@@ -76,6 +76,21 @@ fn sample_scalar_ids_match_exact_dotted_paths() {
     .map(|(id, path)| (id, path.to_string()))
     .into_iter()
     .chain(slot_paths)
+    .chain(
+        [
+            (FilterEnvAmountPct, "sample.filter.envAmountPct"),
+            (FilterKeyTrackingPct, "sample.filter.keyTrackingPct"),
+            (AmpEnvAttackMs, "sample.ampEnv.attackMs"),
+            (AmpEnvDecayMs, "sample.ampEnv.decayMs"),
+            (AmpEnvSustainPct, "sample.ampEnv.sustainPct"),
+            (AmpEnvReleaseMs, "sample.ampEnv.releaseMs"),
+            (FilterEnvAttackMs, "sample.filterEnv.attackMs"),
+            (FilterEnvDecayMs, "sample.filterEnv.decayMs"),
+            (FilterEnvSustainPct, "sample.filterEnv.sustainPct"),
+            (FilterEnvReleaseMs, "sample.filterEnv.releaseMs"),
+        ]
+        .map(|(id, path)| (id, path.to_string())),
+    )
     .collect::<Vec<_>>();
     assert_eq!(expected.len(), SampleBankParamId::ALL.len());
     for ((id, path), expected_id) in expected.into_iter().zip(SampleBankParamId::ALL) {

@@ -320,10 +320,10 @@ impl NativeRunner {
         let Some(instrument) = self.instruments.get_mut(index) else {
             return false;
         };
-        if (row.get)(instrument) == Some(f64::from(stored)) {
+        if row.get(instrument) == f64::from(stored) {
             return false;
         }
-        (row.set)(instrument, stored);
+        row.set(instrument, stored);
         if !self.rebase_and_recompose_modulation_key(&path_key(index, path)) {
             self.queue_audio_command(RuntimeAudioCommand::SetSampleBankParam {
                 instrument_slot: index,

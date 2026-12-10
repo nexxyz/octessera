@@ -1515,7 +1515,8 @@ is one of the keys under test.
     Vinyl amounts.
 - Everything else switches at once: envelope times and sustain, waveforms, octaves, filter and FX
   types, FM Ratio and Fine, values a voice reads only when it starts (Pluck pick, dispersion, and
-  body; drum per-sound values; Sampler Tune, Gain, and Velocity), FX Rates, Attack and Release,
+  body; drum per-sound values; Sampler Tune, Gain, Velocity, Env Amount, Key Tracking, and
+  envelope stages before Release), FX Rates, Attack and Release,
   Glitch Chance and Slice, and Bitcrusher Bits and Rate Div.
 - Delay Time, in ms or as a note (up to 6 s, a 1/1 at 40 BPM), glides to a new value like tape
   on a 50 ms curve whenever it changes live: a menu edit, a tempo change in note mode, Aux, a

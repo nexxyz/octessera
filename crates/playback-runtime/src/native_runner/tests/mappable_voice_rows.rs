@@ -425,3 +425,36 @@ fn a_mapped_delay_time_note_reaches_the_delay_as_its_live_time() {
         "{commands:?}"
     );
 }
+
+#[test]
+fn sampler_filter_and_envelope_rows_follow_cc_and_aux_turns_and_reach_the_bank_live() {
+    let fields = shaping_fields("sample", &["ampEnv", "filterEnv"], &[]);
+    assert_rows_follow_cc_and_aux(&fields, sampler);
+    assert_modulated_rows_reach_the_engine(&fields, sampler);
+    for field in fields.iter().filter(|field| !field.ends_with(".type")) {
+        let key = format!("instruments.0.{field}");
+        assert!(
+            !crate::native_runner::is_live_link_lfo_target_for_picker(&key),
+            "{key}"
+        );
+        let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+        sampler(&mut runner);
+        runner.rebuild_menu();
+        runner.outbox.drain_audio_commands();
+        let Some(NativeMenuValue::Number {
+            value, min, max, ..
+        }) = runner.menu.item_for_key(&key).map(|item| item.value)
+        else {
+            panic!("{key}");
+        };
+        let edited = if value == max { min } else { max };
+        assert!(runner.menu.set_number_value_for_key(&key, edited));
+        runner.apply_or_schedule_menu_key(&key).unwrap();
+        let commands = runner.outbox.drain_audio_commands();
+        assert!(
+            matches!(&commands[..], [RuntimeAudioCommand::SetSampleBankParam { path, value, .. }]
+                if path == field && *value == edited as f32),
+            "a menu edit of {key} goes live too: {commands:?}"
+        );
+    }
+}

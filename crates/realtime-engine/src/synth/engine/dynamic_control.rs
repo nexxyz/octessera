@@ -219,6 +219,56 @@ impl SynthEngine {
                 SampleBankParamId::FilterResonance => {
                     self.glide_instrument_param(slot, Glide::SampleResonance, value)
                 }
+                SampleBankParamId::FilterEnvAmountPct => set_clamped_f32(
+                    &mut bank.shape.filter_env_amount_pct,
+                    value,
+                    -100.0,
+                    100.0,
+                    1.0,
+                ),
+                SampleBankParamId::FilterKeyTrackingPct => set_clamped_f32(
+                    &mut bank.shape.filter_key_tracking_pct,
+                    value,
+                    0.0,
+                    100.0,
+                    1.0,
+                ),
+                SampleBankParamId::AmpEnvAttackMs => {
+                    set_clamped_f32(&mut bank.shape.amp_env.attack_ms, value, 0.0, 5000.0, 1.0)
+                }
+                SampleBankParamId::AmpEnvDecayMs => {
+                    set_clamped_f32(&mut bank.shape.amp_env.decay_ms, value, 0.0, 5000.0, 1.0)
+                }
+                SampleBankParamId::AmpEnvSustainPct => {
+                    set_clamped_f32(&mut bank.shape.amp_env.sustain_pct, value, 0.0, 100.0, 1.0)
+                }
+                SampleBankParamId::AmpEnvReleaseMs => {
+                    set_clamped_f32(&mut bank.shape.amp_env.release_ms, value, 0.0, 10000.0, 1.0)
+                }
+                SampleBankParamId::FilterEnvAttackMs => set_clamped_f32(
+                    &mut bank.shape.filter_env.attack_ms,
+                    value,
+                    0.0,
+                    5000.0,
+                    1.0,
+                ),
+                SampleBankParamId::FilterEnvDecayMs => {
+                    set_clamped_f32(&mut bank.shape.filter_env.decay_ms, value, 0.0, 5000.0, 1.0)
+                }
+                SampleBankParamId::FilterEnvSustainPct => set_clamped_f32(
+                    &mut bank.shape.filter_env.sustain_pct,
+                    value,
+                    0.0,
+                    100.0,
+                    1.0,
+                ),
+                SampleBankParamId::FilterEnvReleaseMs => set_clamped_f32(
+                    &mut bank.shape.filter_env.release_ms,
+                    value,
+                    0.0,
+                    10000.0,
+                    1.0,
+                ),
                 id => {
                     let Some((sample_slot, loop_mode)) = id.sample_slot() else {
                         return ScalarMutation::Rejected;

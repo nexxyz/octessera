@@ -1,8 +1,4 @@
-use super::super::voice_shaping_rows::shaping_row;
-use super::super::{
-    set_json_path_number, set_json_path_string, value_i32_at, value_string_at,
-    NativeInstrumentSlot, NativeRunner,
-};
+use super::super::{set_json_path_string, value_string_at, NativeInstrumentSlot, NativeRunner};
 use super::fast::value_changed;
 use crate::native_menu::{
     NativeMenuModel, NativeSamplePlayback, SAMPLE_LOOP_FADE_MAX_MS, SAMPLE_LOOP_MODES,
@@ -115,27 +111,6 @@ fn apply_sampler_menu_field(
             set_json_path_string(&mut instrument.sample_filter, &["type"], &filter_type);
             true
         }),
-        _ => {
-            let Some(row) = shaping_row(field, true) else {
-                return false;
-            };
-            let config = match row.path {
-                ["filter", "envAmountPct" | "keyTrackingPct"] => &mut instrument.sample_filter,
-                ["ampEnv", _] => &mut instrument.sample_amp_env,
-                ["filterEnv", _] => &mut instrument.sample_filter_env,
-                _ => return false,
-            };
-            let Some(value) = menu
-                .number_for_key(key)
-                .map(|value| value.clamp(row.range.0, row.range.1))
-            else {
-                return false;
-            };
-            if value_i32_at(config, &row.path[1..], i32::MIN) == value {
-                return false;
-            }
-            set_json_path_number(config, &row.path[1..], f64::from(value));
-            true
-        }
+        _ => false,
     }
 }

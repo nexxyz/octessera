@@ -254,3 +254,49 @@ fn sampler_gain_takes_the_synth_headroom_so_286_pct_plays_the_file_at_its_level(
     assert!((steady(286.0) - 0.5 * 1.001).abs() < 1e-4);
     assert_eq!(steady(400.0), steady(300.0));
 }
+
+/// A live Env Amount or Attack change leaves the sounding hit as it started and shapes the next
+/// one; setting either allocates nothing.
+#[test]
+fn a_live_env_amount_or_attack_change_is_heard_from_the_next_hit() {
+    use crate::synth::test_allocator::count_allocations_and_deallocations;
+    use crate::synth::{SampleBankParamId, ScalarMutation};
+    let square = (0..RATE as usize)
+        .map(|frame| if frame % 12 < 6 { 0.5 } else { -0.5 })
+        .collect();
+    let rms = |samples: &[f32]| {
+        (samples.iter().map(|sample| sample * sample).sum::<f32>() / samples.len() as f32).sqrt()
+    };
+    let mut engine = sampler_engine(SampleShapeConfig::default(), square);
+    engine.note_on(0, 36, 127, 50_000);
+    let first = rms(&render(&mut engine, ms(250.0))[ms(200.0)..]);
+    let set_live = |engine: &mut SynthEngine, id, value| {
+        let (mutation, allocations, _) = count_allocations_and_deallocations(|| {
+            engine.set_sample_bank_param_typed(0, id, value)
+        });
+        assert_eq!(mutation, ScalarMutation::Changed, "{id:?}");
+        assert_eq!(allocations, 0, "{id:?}");
+        let sounding = rms(&render(engine, ms(50.0)));
+        assert!(
+            (sounding - first).abs() < 1e-3,
+            "{id:?}: the sounding hit plays on as it started: {sounding} vs {first}"
+        );
+        engine.note_off(0, 36);
+        render(engine, ms(20.0));
+        engine.note_on(0, 36, 127, 50_000);
+        render(engine, ms(250.0))
+    };
+
+    let next = set_live(&mut engine, SampleBankParamId::AmpEnvAttackMs, 40.0);
+    let (start, attacked) = (rms(&next[..ms(5.0)]), rms(&next[ms(40.0)..ms(45.0)]));
+    assert!(
+        start < attacked * 0.5,
+        "the attack ramps: {start} vs {attacked}"
+    );
+    let next = set_live(&mut engine, SampleBankParamId::FilterEnvAmountPct, -100.0);
+    let closed = rms(&next[ms(200.0)..]);
+    assert!(
+        closed < first * 0.7,
+        "the filter closes: {closed} vs {first}"
+    );
+}

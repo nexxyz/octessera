@@ -18,7 +18,7 @@ pub(in crate::native_runner) fn apply_instrument_numeric_binding_value(
         return true;
     }
     if let Some(row) = sampler_row(field) {
-        (row.set)(instrument, row.row.numeric().binding_stored(value));
+        row.set(instrument, row.row.numeric().binding_stored(value));
         return true;
     }
     match field {

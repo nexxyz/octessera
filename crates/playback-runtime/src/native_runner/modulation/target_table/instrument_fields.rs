@@ -20,6 +20,7 @@ pub(super) const INSTRUMENT_FIELDS: &[(&str, FieldTag)] = &[
     ("drum.filter.envAmountPct", Additive),
     ("drum.filter.keyTrackingPct", Additive),
     ("drum.filter.type", Enum),
+    ("sample.filter.type", Enum),
     ("drum.velocityLevels.high", Stepped),
     ("drum.velocityLevels.medium", Stepped),
     ("drum.velocityLevels.low", Stepped),

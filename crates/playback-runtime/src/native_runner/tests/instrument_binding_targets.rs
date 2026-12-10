@@ -197,9 +197,11 @@ fn runner_only_sample_modulation_does_not_replace_audio_slot() {
 }
 
 #[test]
-fn sampler_envelope_and_filter_shape_rows_refuse_every_binding() {
+fn sampler_envelope_and_filter_shape_rows_take_every_binding_and_load_back_from_a_save() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-    let inert = [
+    runner.instruments[0].kind = InstrumentType::Sampler;
+    runner.rebuild_menu();
+    let fields = [
         "sample.ampEnv.attackMs",
         "sample.ampEnv.decayMs",
         "sample.ampEnv.sustainPct",
@@ -212,7 +214,7 @@ fn sampler_envelope_and_filter_shape_rows_refuse_every_binding() {
         "sample.filter.envAmountPct",
         "sample.filter.keyTrackingPct",
     ];
-    for field in inert {
+    for field in fields {
         let key = format!("instruments.0.{field}");
         let binding = crate::native_menu::NativeParamBindingSpec {
             key: key.clone(),
@@ -235,41 +237,49 @@ fn sampler_envelope_and_filter_shape_rows_refuse_every_binding() {
             },
             invert: false,
         };
-        for target in [
-            "aux:0:turn",
-            "shiftAux:0:turn",
-            "xy:x",
-            "param:0:x:0",
-            "linkLfos.0.target",
-        ] {
+        for target in ["aux:0:turn", "shiftAux:0:turn", "xy:x"] {
             runner
                 .execute_menu_action(NativeMenuAction::SetParamBinding {
                     target: target.into(),
                     binding: binding.clone(),
                 })
                 .unwrap();
-            assert!(runner.aux_bindings[0].is_none(), "{target} {field}");
-            assert!(runner.shift_aux_bindings[0].is_none(), "{target} {field}");
-            assert!(runner.xy.x_binding.is_none(), "{target} {field}");
-            assert!(
-                runner.layers[0].param_mods.x[0].is_none(),
-                "{target} {field}"
-            );
-            assert!(runner.link_lfos[0].target.is_none(), "{target} {field}");
         }
+        let aux = runner.aux_bindings[0].as_ref();
+        assert_eq!(
+            aux.and_then(|aux| aux.turn_key.as_deref()),
+            Some(key.as_str())
+        );
+        let shift = runner.shift_aux_bindings[0].as_ref();
+        assert_eq!(
+            shift.and_then(|aux| aux.turn_key.as_deref()),
+            Some(key.as_str())
+        );
+        assert_eq!(
+            runner
+                .xy
+                .x_binding
+                .as_ref()
+                .map(|binding| binding.key.as_str()),
+            Some(key.as_str())
+        );
+
+        let saved = runner.config_payload();
+        let documents = split_system_patch_documents(&saved).unwrap();
+        let stored = compose_system_patch_documents(&documents.system, &documents.patch).unwrap();
+        let mut loaded = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+        loaded.apply_config_payload(stored).unwrap();
+        assert_eq!(
+            loaded
+                .xy
+                .x_binding
+                .as_ref()
+                .map(|binding| binding.key.as_str()),
+            Some(key.as_str()),
+            "a saved {field} mapping loads back"
+        );
     }
 
-    let mut saved = runner.config_payload();
-    saved["runtimeConfig"]["xy"]["x"] = json!({
-        "key": "instruments.0.sample.ampEnv.attackMs",
-        "kind": "number", "min": 0, "max": 5000, "step": 5, "invert": false
-    });
-    let stored = split_system_patch_documents(&saved)
-        .and_then(|documents| compose_system_patch_documents(&documents.system, &documents.patch));
-    assert!(stored.unwrap_err().contains("xy.x.key is unsupported"));
-
-    runner.instruments[0].kind = InstrumentType::Sampler;
-    runner.rebuild_menu();
     assert!(runner
         .menu
         .focus_item_key("instruments.0.sample.ampEnv.attackMs"));
@@ -278,14 +288,11 @@ fn sampler_envelope_and_filter_shape_rows_refuse_every_binding() {
         &mut runner,
         json!({ "type": "encoder_press", "id": "aux2" }),
     );
-    assert!(runner.aux_bindings[1].is_none());
     assert_eq!(
-        runner
-            .display
-            .toast
+        runner.aux_bindings[1]
             .as_ref()
-            .map(|toast| toast.message.as_str()),
-        Some("That setting can't be assigned.")
+            .and_then(|aux| aux.turn_key.as_deref()),
+        Some("instruments.0.sample.ampEnv.attackMs")
     );
 }
 

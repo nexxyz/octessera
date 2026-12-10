@@ -1,7 +1,7 @@
 use super::*;
 
 #[test]
-fn sampler_picker_keeps_rendered_targets_but_not_unrendered_filter_or_envelopes() {
+fn sampler_picker_offers_its_level_filter_and_envelope_rows() {
     let mut sampler_config_instruments = [instrument(InstrumentType::Sampler)];
     sampler_config_instruments[0].sample_velocity_levels_enabled = true;
     let mut sampler_config = config();
@@ -13,17 +13,9 @@ fn sampler_picker_keeps_rendered_targets_but_not_unrendered_filter_or_envelopes(
         "amp.gainPct",
         "amp.velocitySensitivityPct",
         "baseVelocity",
+        "filter.type",
         "filter.cutoffHz",
         "filter.resonance",
-        "velocityLevels.high",
-        "velocityLevels.medium",
-        "velocityLevels.low",
-    ] {
-        let key = format!("aux:0:turn.instruments.0.sample.{field}");
-        assert!(find_item_by_key(&picker, &key).is_some(), "{key}");
-    }
-    for field in [
-        "filter.type",
         "filter.envAmountPct",
         "filter.keyTrackingPct",
         "ampEnv.attackMs",
@@ -34,16 +26,12 @@ fn sampler_picker_keeps_rendered_targets_but_not_unrendered_filter_or_envelopes(
         "filterEnv.decayMs",
         "filterEnv.sustainPct",
         "filterEnv.releaseMs",
+        "velocityLevels.high",
+        "velocityLevels.medium",
+        "velocityLevels.low",
     ] {
-        let key = format!("instruments.0.sample.{field}");
-        assert!(
-            menu.item_for_key(&key).is_some(),
-            "saved menu row missing: {key}"
-        );
-        assert!(
-            find_item_by_key(&picker, &format!("aux:0:turn.{key}")).is_none(),
-            "binding picker still offers {key}"
-        );
+        let key = format!("aux:0:turn.instruments.0.sample.{field}");
+        assert!(find_item_by_key(&picker, &key).is_some(), "{key}");
     }
 
     let fm_config_instruments = [instrument(InstrumentType::Fm)];

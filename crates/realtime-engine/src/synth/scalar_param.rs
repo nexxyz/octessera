@@ -158,6 +158,16 @@ voice_param_ids!(SampleBankParamId serialized as paths {
     Slot6Loop => "sample.slots.5.loop",
     Slot7Loop => "sample.slots.6.loop",
     Slot8Loop => "sample.slots.7.loop",
+    FilterEnvAmountPct => "sample.filter.envAmountPct",
+    FilterKeyTrackingPct => "sample.filter.keyTrackingPct",
+    AmpEnvAttackMs => "sample.ampEnv.attackMs",
+    AmpEnvDecayMs => "sample.ampEnv.decayMs",
+    AmpEnvSustainPct => "sample.ampEnv.sustainPct",
+    AmpEnvReleaseMs => "sample.ampEnv.releaseMs",
+    FilterEnvAttackMs => "sample.filterEnv.attackMs",
+    FilterEnvDecayMs => "sample.filterEnv.decayMs",
+    FilterEnvSustainPct => "sample.filterEnv.sustainPct",
+    FilterEnvReleaseMs => "sample.filterEnv.releaseMs",
 });
 
 impl SampleBankParamId {

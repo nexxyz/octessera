@@ -283,6 +283,29 @@ fn sampler_auto_map_covers_filter_envelopes_and_amp_like_other_instruments() {
         ],
     );
     assert_overlay(&mut runner, "Sample Filter", ["Cutoff", "Res", "Env"]);
+    let fine_turn = |runner: &mut NativeRunner, id: &str| {
+        device_input(runner, json!({ "type": "button_fn", "pressed": true }));
+        let commands = turn(runner, id);
+        device_input(runner, json!({ "type": "button_fn", "pressed": false }));
+        commands
+    };
+    let commands = fine_turn(&mut runner, "aux3");
+    assert!(
+        matches!(&commands[..], [RuntimeAudioCommand::SetSampleBankParam {
+        instrument_slot: 0, path, value: 1.0, ..
+    }] if path == "sample.filter.envAmountPct"),
+        "{commands:?}"
+    );
+    assert_eq!(runner.instruments[0].sample_filter["envAmountPct"], 1);
+    focus(&mut runner, "instruments.0.sample.ampEnv.attackMs");
+    let commands = fine_turn(&mut runner, "aux1");
+    assert!(
+        matches!(&commands[..], [RuntimeAudioCommand::SetSampleBankParam {
+        instrument_slot: 0, path, value: 1.0, ..
+    }] if path == "sample.ampEnv.attackMs"),
+        "{commands:?}"
+    );
+    assert_eq!(runner.instruments[0].sample_amp_env["attackMs"], 1);
     for env in ["ampEnv", "filterEnv"] {
         focus(&mut runner, &format!("instruments.0.sample.{env}.attackMs"));
         let key = |field: &str| format!("instruments.0.sample.{env}.{field}");

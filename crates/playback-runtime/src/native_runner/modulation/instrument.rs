@@ -95,19 +95,20 @@ pub(super) fn apply_instrument_binding_value(
                 return false;
             }
         }
-        "fm.filter.type" | "pluck.filter.type" | "drum.filter.type" => {
+        "fm.filter.type" | "pluck.filter.type" | "drum.filter.type" | "sample.filter.type" => {
             let Some(value) = value.as_str().filter(|value| FILTER_TYPES.contains(value)) else {
                 return false;
             };
-            let config = match field {
-                "fm.filter.type" => &mut instrument.fm_config,
-                "pluck.filter.type" => &mut instrument.pluck_config,
-                _ => &mut instrument.drum_config,
+            let (config, path): (_, &[&str]) = match field {
+                "fm.filter.type" => (&mut instrument.fm_config, &["filter", "type"]),
+                "pluck.filter.type" => (&mut instrument.pluck_config, &["filter", "type"]),
+                "sample.filter.type" => (&mut instrument.sample_filter, &["type"]),
+                _ => (&mut instrument.drum_config, &["filter", "type"]),
             };
-            if value_string_at(config, &["filter", "type"], "lowpass") == value {
+            if value_string_at(config, path, "lowpass") == value {
                 return false;
             }
-            set_json_path_string(config, &["filter", "type"], value);
+            set_json_path_string(config, path, value);
         }
         "fm.ratio" => {
             let Some(value) = value.as_str().filter(|value| FM_RATIOS.contains(value)) else {

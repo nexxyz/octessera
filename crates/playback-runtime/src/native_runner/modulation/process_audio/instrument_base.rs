@@ -11,7 +11,7 @@ pub(super) fn instrument_numeric_value(
         return Some(menu_position(numeric, stored));
     }
     if let Some(row) = sampler_row(field) {
-        let stored = (row.get)(instrument)?;
+        let stored = row.get(instrument);
         return Some(menu_position(row.row.numeric(), stored));
     }
     if let Some((voice, row)) = super::super::super::drum_config::voice_numeric_field(field) {

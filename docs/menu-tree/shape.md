@@ -245,7 +245,8 @@ Shape
 - Start, Loop, Loop Start, Loop End, and Loop Fade belong to the selected sample slot and save
   with it as `instruments[i].sample.slots[n].startPct`, `loop`, `loopStartPct`, `loopEndPct`, and
   `loopFadeMs`; the other Sampler rows are slot-wide. Start and the loop points are percent of the
-  sample's length; Loop Fade is milliseconds of the sample. None of them takes an Aux binding.
+  sample's length; Loop Fade is milliseconds of the sample. Only Start and Loop are mapping
+  targets.
 - Start (default 0 %) is where a hit starts reading, in oneshot and hold alike.
 - Loop (default off) only acts in Note Mode `hold`: a held note keeps looping between Loop Start
   and Loop End until its note-off, then Amp Env's release fades it. In `oneshot` the sample plays
@@ -335,16 +336,19 @@ Instrument rows offered as modulation, XY, and Aux targets:
   Filter Type (rebuilds the kit, as its menu edit does) and Vel Levels High, Medium and Low (read
   when a stamped tile fires), plus each voice's Tune, Decay, Tone, Attack, Sweep Pitch, Sweep Time,
   Noise and Level, which change the next hits and never ringing ones.
-- Sampler: every Sampler row except Loop Start, Loop End, Loop Fade, Filter Type, Env Amount, Key
-  Tracking, Amp Env, Filter Env, and the `Tile ...` rows. The audible targets are Tune, Gain, Base
-  Velocity, Vel Sens, the Vel Levels velocities, and Filter Cutoff/Res. Follow Transp. and Follow
+- Sampler: every Sampler row except Loop Start, Loop End, Loop Fade and the `Tile ...` rows. Tune,
+  Gain, Vel Sens and Filter Cutoff/Res move live; Base Velocity and the Vel Levels velocities apply
+  to the next hits. Env Amount, Key Tracking and the Amp Env and Filter Env rows, mapped or edited,
+  reach the engine as live parameters the next hits read, so a sounding hit keeps the attack,
+  decay, sustain and filter sweep it started with and only a Release change reaches its
+  note-off; a Filter Type change reloads the slot, as its menu edit does. Follow Transp. and Follow
   Pitch apply to the next tile hits; each sample slot's Start and Loop (`S3 Start`), mapped or
   edited, whichever slot is selected, reach
   the engine as live parameters the next hits read, so sounding hits play on without a slot
   reload; outside Note Mode `hold` the engine still plays once whatever Loop says. A mapped Loop
   shows or hides that slot's loop rows.
 - No instrument offers its `Tile ...` stamp rows, Sound, Voice, Gate Mode, Gate Note or Note Off
-  as targets, and the Sampler offers no Filter Type.
+  as targets.
 - FM Index, Plucked Decay, and a Drum voice's Tone emit typed controls without reinitializing the
   slot.
 
