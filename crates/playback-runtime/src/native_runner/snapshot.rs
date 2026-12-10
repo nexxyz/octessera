@@ -122,7 +122,7 @@ pub(super) fn hdmi_frame_from_model(
 
 pub(super) fn display_active_tiles(tiles: &[bool]) -> Vec<bool> {
     let mut active = vec![false; GRID_WIDTH * GRID_HEIGHT];
-    for (logical_index, alive) in tiles.iter().enumerate() {
+    for (logical_index, alive) in tiles.iter().take(active.len()).enumerate() {
         let x = logical_index % GRID_WIDTH;
         let y = logical_index / GRID_WIDTH;
         active[display_index(x, y)] = *alive;
@@ -201,6 +201,20 @@ mod tests {
         assert_eq!(expired_snapshot["transportFlash"], "none");
         runner.acknowledge_display_scene(expiry_generation);
         assert_eq!(runner.pending_display_scene_generation(), None);
+    }
+
+    #[test]
+    fn a_behavior_rendering_more_tiles_than_the_grid_shows_only_the_grid() {
+        let tiles = super::GRID_WIDTH * super::GRID_HEIGHT;
+        let model = platform_core::BehaviorRenderModel {
+            tiles: vec![true; tiles + 6],
+            palette: Default::default(),
+            trigger_types: None,
+            tile_colors: None,
+        };
+        let (rgb, active) = super::hdmi_frame_from_model(&model);
+        assert_eq!(rgb.len(), tiles * 3);
+        assert_eq!(active, vec![true; tiles]);
     }
 }
 

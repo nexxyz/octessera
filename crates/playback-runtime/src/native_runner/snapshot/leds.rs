@@ -66,7 +66,7 @@ const GHOST_TILE: LedColor = LedColor::rgb(16, 35, 10);
 
 pub(super) fn base_led_snapshot(model: &platform_core::BehaviorRenderModel) -> Vec<LedColor> {
     let mut leds = vec![LedColor::BLACK; GRID_WIDTH * GRID_HEIGHT];
-    for (logical_index, alive) in model.tiles.iter().enumerate() {
+    for (logical_index, alive) in model.tiles.iter().take(leds.len()).enumerate() {
         let x = logical_index % GRID_WIDTH;
         let y = logical_index / GRID_WIDTH;
         let display_index = display_index(x, y);
