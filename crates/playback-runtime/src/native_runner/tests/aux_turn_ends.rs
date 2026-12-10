@@ -27,8 +27,11 @@ fn an_aux_turn_sets_a_bool_by_its_direction() {
     bind_to_aux1(&mut runner, "layers.0.link.notePreview");
 
     for (delta, on) in [(1, true), (1, true), (-1, false), (-1, false), (1, true)] {
+        let was = runner.layers[0].link.note_preview;
+        runner.mark_config_clean();
         turn_aux1(&mut runner, delta);
         assert_eq!(runner.layers[0].link.note_preview, on, "turn {delta}");
+        assert_eq!(runner.config_dirty, was != on, "turn {delta}");
     }
 }
 
@@ -54,8 +57,10 @@ fn an_aux_turn_on_a_behavior_enum_stops_at_its_ends() {
         turn_aux1(&mut runner, 1);
     }
     assert_eq!(selected(&runner), (len - 1, len));
+    runner.mark_config_clean();
     turn_aux1(&mut runner, 1);
     assert_eq!(selected(&runner), (len - 1, len));
+    assert!(!runner.config_dirty, "a turn held at the end edits nothing");
     for _ in 0..len {
         turn_aux1(&mut runner, -1);
     }

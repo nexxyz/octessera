@@ -46,12 +46,22 @@ impl NativeRunner {
         if let Some(value) = self.turn_generated_behavior_target(key, delta, coarse)? {
             return Ok(Some((label.into(), format_display_value(Some(key), value))));
         }
+        let row_value = |runner: &Self| {
+            runner.menu.value_for_key(key).or_else(|| {
+                runner
+                    .menu
+                    .number_for_key(key)
+                    .map(|value| value.to_string())
+            })
+        };
+        let before = row_value(self);
         if self.menu.turn_key_with_precision(key, delta, coarse) {
-            self.apply_or_schedule_menu_key(key)?;
-            let value = self
-                .menu
-                .value_for_key(key)
-                .or_else(|| self.menu.number_for_key(key).map(|value| value.to_string()))
+            let after = row_value(self);
+            // A turn held at an end, or a bool already set its way, edits nothing.
+            if after != before {
+                self.apply_or_schedule_menu_key(key)?;
+            }
+            let value = after
                 .map(|value| format_display_value(Some(key), value))
                 .unwrap_or_else(|| "changed".into());
             return Ok(Some((label.into(), value)));

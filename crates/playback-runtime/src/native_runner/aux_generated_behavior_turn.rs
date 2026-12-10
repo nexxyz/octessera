@@ -12,7 +12,7 @@ impl NativeRunner {
         let Some(item) = self.generated_behavior_target_item(key) else {
             return Ok(None);
         };
-        let value = match item.value {
+        let (value, changed) = match item.value {
             NativeMenuValue::Enum { options, selected } => {
                 let Some(next) = turn_index(selected, options.len(), delta) else {
                     return Ok(None);
@@ -20,7 +20,7 @@ impl NativeRunner {
                 let Some(value) = options.get(next) else {
                     return Ok(None);
                 };
-                value.clone()
+                (value.clone(), next != selected)
             }
             NativeMenuValue::Number {
                 value,
@@ -28,11 +28,16 @@ impl NativeRunner {
                 max,
                 step,
                 curve,
-            } => curved_edit_value(value, (min, max, step), curve, delta, coarse).to_string(),
-            NativeMenuValue::Bool { .. } => (delta > 0).to_string(),
+            } => {
+                let next = curved_edit_value(value, (min, max, step), curve, delta, coarse);
+                (next.to_string(), next != value)
+            }
+            NativeMenuValue::Bool { value } => ((delta > 0).to_string(), (delta > 0) != value),
             _ => return Ok(None),
         };
-        self.apply_generated_behavior_target_value(key, &value)?;
+        if changed {
+            self.apply_generated_behavior_target_value(key, &value)?;
+        }
         Ok(Some(value))
     }
 
