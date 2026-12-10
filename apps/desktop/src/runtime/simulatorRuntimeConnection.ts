@@ -76,7 +76,7 @@ export function createRuntimeConnection(
     (batch) =>
       applyAsyncRuntimeBatch(batch.seq, batch.messages, performance.now()),
     (seq) => {
-      lastAsyncRuntimeSeq = seq;
+      lastAsyncRuntimeSeq = Math.max(lastAsyncRuntimeSeq, seq);
     },
   );
   const pendingEncoderTurns: Array<{ id: EncoderId; delta: number }> = [];
