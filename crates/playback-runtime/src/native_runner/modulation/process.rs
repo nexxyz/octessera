@@ -195,6 +195,20 @@ impl ModulationProcessState {
                 force,
             },
         );
+        let retyped = changed_keys
+            .iter()
+            .filter_map(|key| {
+                key.strip_prefix("instruments.")?
+                    .strip_suffix(".type")
+                    .map(|index| format!("instruments.{index}."))
+            })
+            .collect::<Vec<_>>();
+        if !retyped.is_empty() {
+            for prefix in &retyped {
+                self.mark_source_keys_under_dirty(prefix);
+            }
+            self.process(runner, false, true, mark_persistent_dirty);
+        }
     }
 
     fn active_keys(&self) -> BTreeSet<String> {
@@ -318,6 +332,16 @@ impl NativeRunner {
     pub(in crate::native_runner) fn rebase_modulation_keys_under(&mut self, prefix: &str) {
         for key in self.modulation_process.keys_under(prefix) {
             self.rebase_and_recompose_modulation_key(&key);
+        }
+    }
+
+    /// An instrument changed type: the sources holding its fields, skipped while it was another
+    /// type, land their values now instead of at the next full recomposition.
+    pub(in crate::native_runner) fn land_held_instrument_values(&mut self, index: usize) {
+        self.modulation_process
+            .mark_source_keys_under_dirty(&format!("instruments.{index}."));
+        if let Err(error) = self.process_dirty_modulation_step(false) {
+            self.show_modulation_unavailable(&error);
         }
     }
 

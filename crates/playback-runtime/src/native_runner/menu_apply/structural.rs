@@ -117,6 +117,7 @@ impl NativeRunner {
             return;
         }
         self.rebase_and_recompose_modulation_key(&key);
+        self.land_held_instrument_values(index);
         let open_path = self.menu.open_path_rows();
         self.show_instrument_identity_rows(index);
         self.menu.keep_open_path(&open_path);

@@ -1408,7 +1408,7 @@ is one of the keys under test.
     as its current effect has no such row, and the raw key name, as the row is gone)
   - Instrument type changed away from the bound subtree: `I1 Filter cutoff not active`
     (a CC, X/Y slot, LFO or Fader mapped there likewise moves nothing and leaves the patch
-    clean until the slot is that type again)
+    clean until the slot is that type again, when the held value lands at once)
   - Layer scan field while `scanMode` is not `scanning`: `L1 Scan Dir not active`
   - Behavior config param missing from the current behavior's `configMenu()`:
     `L1 Count not active`

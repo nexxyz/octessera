@@ -203,6 +203,18 @@ impl ModulationProcessState {
         lfo
     }
 
+    /// Marks the keys with a source under `prefix` dirty, so the next dirty step plays them again.
+    pub(super) fn mark_source_keys_under_dirty(&mut self, prefix: &str) {
+        for key in self
+            .source_keys
+            .keys()
+            .filter(|key| key.starts_with(prefix))
+        {
+            self.dirty_keys.insert(key.clone());
+            self.dirty_persistent_keys.insert(key.clone());
+        }
+    }
+
     pub(super) fn keys_under(&self, prefix: &str) -> Vec<String> {
         let mut keys = self
             .source_keys

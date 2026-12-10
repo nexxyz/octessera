@@ -348,3 +348,47 @@ fn a_mapping_to_another_types_field_leaves_the_slot_alone() {
         assert_eq!(runner.config_revision, revision, "{key} on {kind:?}");
     }
 }
+
+/// A CC moved while its instrument is another type is not written, and lands the moment the
+/// type changes back, not at some later full recomposition.
+#[test]
+fn a_held_cc_lands_when_its_instrument_returns_to_the_mapped_type() {
+    use super::tempo_modulation::{map_cc, midi_runner, send_cc, set_menu_enum};
+    let mut runner = midi_runner();
+    map_cc(&mut runner, 0, "instruments.0.synth.amp.gainPct");
+    set_menu_enum(&mut runner, "instruments.0.type", "fm");
+    assert_eq!(runner.instruments[0].kind, InstrumentType::Fm);
+    let before = runner.instruments[0].synth_gain_pct;
+
+    send_cc(&mut runner, 1, 0);
+    assert_eq!(runner.instruments[0].synth_gain_pct, before);
+
+    set_menu_enum(&mut runner, "instruments.0.type", "synth");
+    assert_eq!(runner.instruments[0].kind, InstrumentType::Synth);
+    let landed = runner.instruments[0].synth_gain_pct;
+    assert_ne!(landed, before);
+    runner.toggle_bus_mute(0);
+    assert_eq!(runner.instruments[0].synth_gain_pct, landed);
+}
+
+/// The same when a CC itself moves the slot's type.
+#[test]
+fn a_held_cc_lands_when_another_cc_returns_the_instrument_type() {
+    use super::tempo_modulation::{map_cc, midi_runner, send_cc};
+    let mut runner = midi_runner();
+    map_cc(&mut runner, 0, "instruments.0.synth.amp.gainPct");
+    map_cc(&mut runner, 1, "instruments.0.type");
+    send_cc(&mut runner, 2, 127);
+    assert_ne!(runner.instruments[0].kind, InstrumentType::Synth);
+    let before = runner.instruments[0].synth_gain_pct;
+
+    send_cc(&mut runner, 1, 0);
+    assert_eq!(runner.instruments[0].synth_gain_pct, before);
+
+    send_cc(&mut runner, 2, 18);
+    assert_eq!(runner.instruments[0].kind, InstrumentType::Synth);
+    let landed = runner.instruments[0].synth_gain_pct;
+    assert_ne!(landed, before);
+    runner.toggle_bus_mute(0);
+    assert_eq!(runner.instruments[0].synth_gain_pct, landed);
+}
