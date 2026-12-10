@@ -1,6 +1,7 @@
 use std::sync::atomic::{AtomicBool, Ordering};
 
 static INTERRUPTED: AtomicBool = AtomicBool::new(false);
+static STALL_EXIT: AtomicBool = AtomicBool::new(false);
 
 #[cfg(unix)]
 pub(crate) fn install_signal_handlers() -> Result<(), String> {
@@ -40,9 +41,15 @@ pub(crate) fn interrupted() -> bool {
     INTERRUPTED.load(Ordering::SeqCst)
 }
 
-#[cfg(board_not_orange)]
-pub(crate) fn request_interrupt() {
+/// Ends the runtime loop like a termination signal, but its exit save is followed by exit
+/// status 1 so the service restarts into the hardware fault screen.
+pub(crate) fn request_stall_exit() {
+    STALL_EXIT.store(true, Ordering::SeqCst);
     INTERRUPTED.store(true, Ordering::SeqCst);
+}
+
+pub(crate) fn stall_exit_requested() -> bool {
+    STALL_EXIT.load(Ordering::SeqCst)
 }
 
 #[cfg(unix)]

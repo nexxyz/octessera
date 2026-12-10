@@ -75,7 +75,7 @@ Unnamed threads have no `Builder::name`.
 | midir input (midir) | midir, per connected input | input handler into the runtime | port closed | `SCHED_FIFO` 50, CPU0, on its first message |
 | render worker (unnamed) | `render_loop.rs` `RenderWorker::spawn` | mutex render state and condvar, acknowledgement channels | `RenderCommand::Shutdown` | inherited |
 | Seesaw worker (unnamed) | `seesaw_io.rs` | `HostMessage` input out, `SeesawCommand` in | Orange: shutdown request once the LEDs are dark; Raspberry: process lifetime | inherited |
-| Seesaw health monitor (unnamed, Raspberry) | `seesaw_io/raspberry_worker.rs` | scan generation counter | never; exits the process after a stalled scan | inherited |
+| Seesaw health monitor (unnamed) | `seesaw_io/stall_monitor.rs` | scan generation counter | when the Seesaw worker ends; after 5 s without a successful scan it asks the runtime loop for the exit save and exit status 1 (forced after 12 s), so the restart shows the hardware fault screen | inherited |
 | `octessera-usb-keyboard` | `keyboard_capture/mod.rs` | `HostMessage` input out | stop flag and join on shutdown or `Drop` | inherited |
 | `octessera-orange-<encoder>` (Orange) | `octessera-hal` `orange_encoder_gpio.rs` | `HardwareEvent` out | stop flag in `Drop` | inherited |
 | rppal encoder interrupts (unnamed, Raspberry; one each for A, B and the switch of every encoder) | rppal `set_async_interrupt`, from `octessera-hal` `encoder_gpio.rs` | `HardwareEvent` out | pin dropped with its `EncoderGpio` | inherited |

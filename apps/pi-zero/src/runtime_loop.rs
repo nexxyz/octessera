@@ -129,6 +129,10 @@ pub(crate) fn run_runtime_loop(
             crate::host_power_lifecycle::save_pending_persistence_for_exit(
                 playback, runner, adapter,
             );
+            if crate::shutdown_signal::stall_exit_requested() {
+                eprintln!("Seesaw stall exit save done; exiting for service restart");
+                std::process::exit(1);
+            }
             return Ok(());
         }
         if advance(state, playback, runner, adapter, render_worker, board) {

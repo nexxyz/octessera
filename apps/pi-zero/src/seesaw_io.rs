@@ -4,9 +4,11 @@ use octessera_hal::{NeoKey, NeoTrellis, SeesawInterrupt};
 use playback_runtime::HostMessage;
 use scan_schedule::ScanSchedule;
 use setup_refresh::{SeesawBoard, SetupRefresh};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::mpsc::{self, Receiver, Sender};
+use std::sync::Arc;
 #[cfg(board_orange)]
-use std::sync::{Arc, Mutex};
+use std::sync::Mutex;
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -183,6 +185,8 @@ fn spawn(
     let (input_tx, input_rx) = runtime_handoff::channel::<HostMessage>();
     let (command_tx, command_rx) = mpsc::channel::<SeesawCommand>();
     let worker_input_tx = input_tx.clone();
+    let scan_generation = Arc::new(AtomicU64::new(0));
+    stall_monitor::spawn(Arc::downgrade(&scan_generation));
     let worker = thread::spawn(move || {
         let mut previous_neokey = [false; 4];
         let mut outputs = DesiredLedOutputs::default();
@@ -199,6 +203,9 @@ fn spawn(
                     &worker_input_tx,
                 )
                 .inspect_err(|error| eprintln!("{error}"));
+                if scan.is_ok() {
+                    scan_generation.fetch_add(1, Ordering::Relaxed);
+                }
                 board.record_scan(scan.is_ok());
                 let found_input = scan.as_ref().is_ok_and(|found| *found);
                 schedule.record_scan(scan.is_ok(), found_input, neokey.settling(), Instant::now());
@@ -305,5 +312,6 @@ mod orange_worker;
 mod raspberry_worker;
 mod scan_schedule;
 mod setup_refresh;
+mod stall_monitor;
 #[cfg(test)]
 mod tests;
