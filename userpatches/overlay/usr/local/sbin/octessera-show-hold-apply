@@ -58,7 +58,7 @@ if [ "$left" -gt 0 ]; then
         --timer-property=AccuracySec=1s /usr/local/sbin/octessera-show-hold-apply tick "$next" "$show"
 else
     # Only a show this pass read is over: a length that came after the read is a new Start.
-    [ -z "$show" ] || rm -f "$dir/length"
+    [ -z "$show" ] || [ "$(stat -c '%i %Y' "$dir/length" 2>/dev/null)" != "$show" ] || rm -f "$dir/length"
     rm -f "$dir/elapsed"
     rfkill unblock wlan || true
 fi
