@@ -162,3 +162,16 @@ fn the_released_store_and_the_shipped_defaults_load_cleanly() {
         assert!(runner.pending.lenient_load_fields.is_empty(), "{name}");
     }
 }
+
+#[test]
+fn a_wrong_kind_sequencer_page_row_turns_auto_save_off_and_names_the_row() {
+    let runner = loaded(|build| {
+        build["behaviorId"] = json!("sequencer");
+        build["behaviorConfig"] = json!({ "pagesX": "x" });
+        build["savedState"] = Value::Null;
+    });
+
+    assert!(!runner.auto_save_default);
+    let lines = popup_lines(&runner).expect("lenient load popup").join(" ");
+    assert!(lines.contains("L1 sequencer: Pages X"), "{lines}");
+}

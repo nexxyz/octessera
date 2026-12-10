@@ -102,8 +102,10 @@ impl NativeRunner {
         let state = self.state_to_restore(layer_index, behavior, &behavior_config, saved_state);
         let read = state.clone().unwrap_or_else(|| behavior_config.clone());
         self.install_layer_engine(layer_index, behavior, behavior_config.clone(), state)?;
-        let loaded = self.layers[layer_index].engine.serialized_state()?;
-        let unreadable = platform_core::unreadable_fields(&read, &loaded);
+        let engine = &self.layers[layer_index].engine;
+        let loaded = engine.serialized_state()?;
+        let menu = behavior.config_menu(engine.state())?.unwrap_or_default();
+        let unreadable = platform_core::unreadable_fields(&read, &loaded, &menu);
         if let Value::Object(config) = &mut behavior_config {
             config.retain(|field, _| !unreadable.contains(field));
         }

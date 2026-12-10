@@ -1,7 +1,7 @@
 //! Reads a behavior config or saved state one field at a time and leniently: a field that is
 //! missing, null or of the wrong kind takes its default and leaves every other field as saved.
 use super::grid_transitions::TILE_COUNT;
-use crate::behavior::TileTriggerType;
+use crate::behavior::{BehaviorConfigItem, BehaviorConfigItemType, TileTriggerType};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -18,29 +18,49 @@ const STATE_NAMES: [(&str, &str); 2] = [
 
 /// The fields of a saved state or config `saved` that a lenient read could not take and so left
 /// at their defaults: each one there, not null, and of another JSON kind than the `loaded` state
-/// holds under its name. A field the loaded state does not hold is not checked.
-pub fn unreadable_fields(saved: &Value, loaded: &Value) -> Vec<String> {
+/// holds under its name, or than its settings row in `menu` takes when the loaded state leaves
+/// it out (a single-page Sequencer saves without its page rows), or a word none of its enum
+/// row's options. A field neither the loaded state nor a row holds is not checked.
+pub fn unreadable_fields(
+    saved: &Value,
+    loaded: &Value,
+    menu: &[BehaviorConfigItem],
+) -> Vec<String> {
     let (Value::Object(saved), Value::Object(loaded)) = (saved, loaded) else {
         return Vec::new();
     };
     saved
         .iter()
         .filter(|(key, value)| {
-            loaded
-                .get(key.as_str())
-                .or_else(|| {
-                    let (_, name) = STATE_NAMES.iter().find(|(setting, _)| setting == key)?;
-                    loaded.get(*name)
-                })
-                .is_some_and(|loaded| !reads_as(value, loaded))
+            let row = menu.iter().find(|item| item.key == **key);
+            let not_an_option = row
+                .and_then(|row| row.options.as_ref())
+                .zip(value.as_str())
+                .is_some_and(|(options, word)| !options.iter().any(|option| option == word));
+            let kind = match row.map(|row| row.item_type) {
+                Some(BehaviorConfigItemType::Number) => Value::from(0),
+                Some(BehaviorConfigItemType::Bool) => Value::from(false),
+                Some(BehaviorConfigItemType::Enum) => Value::from(""),
+                Some(BehaviorConfigItemType::Action) | None => Value::Null,
+            };
+            not_an_option
+                || loaded
+                    .get(key.as_str())
+                    .or_else(|| {
+                        let (_, name) = STATE_NAMES.iter().find(|(setting, _)| setting == key)?;
+                        loaded.get(*name)
+                    })
+                    .or(row.map(|_| &kind))
+                    .is_some_and(|loaded| !reads_as(value, loaded))
         })
         .map(|(key, _)| key.clone())
         .collect()
 }
 
 /// Whether `value` reads as the kind `loaded` has, item by item and key by key: null reads as
-/// missing, a null part of `loaded` takes any value, items past the loaded ones go unchecked, and
-/// a fraction is no whole number.
+/// missing, a null part of `loaded` takes any value, items past the loaded ones read as its first
+/// (so an unreadable item the read left out at the end still counts), and a fraction is no whole
+/// number.
 fn reads_as(value: &Value, loaded: &Value) -> bool {
     match (value, loaded) {
         (Value::Null, _) | (_, Value::Null) => true,
@@ -49,6 +69,7 @@ fn reads_as(value: &Value, loaded: &Value) -> bool {
             items.iter().enumerate().all(|(index, item)| {
                 loaded
                     .get(index)
+                    .or(loaded.first())
                     .is_none_or(|loaded| reads_as(item, loaded))
             })
         }
