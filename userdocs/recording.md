@@ -1,17 +1,22 @@
 # Recording audio and video
 
 Octessera can record what it plays, either as sound alone or as a little video
-of the instrument with the sound attached. Everything lives under
-`System > Recording`.
+of the instrument with the sound attached. Takes start and stop under
+`Play > Recording`, right next to the rest of your performance; how long one
+may run is set under `System > Recording`.
 
 ## Start and stop
 
 | Row | What it does |
 |---|---|
-| **Max Time** | Upper limit for either kind of take, 1 to 120 minutes (default 10). The take stops and saves itself when it's reached. |
+| **Max Time** (System) | Upper limit for either kind of take, 1 to 120 minutes (default 10). The take stops and saves itself when it's reached. |
 | **Rec Audio** | Records the final stereo mix as a WAV file: 44.1 kHz, stereo, 16-bit. |
 | **Rec A+V** | Records an AVI with the same stereo sound plus a 272 x 128 picture at 20 fps. |
 | **Stop** | Ends the take and finishes the file. |
+
+Want to start a take without leaving the grid? Highlight `Rec Audio` (or any of
+the three) and press Fn + click an Aux encoder, and that click runs it from
+then on. A Faders action tile can hold them too.
 
 The video is lossless: the OLED on the left, the four keys in the middle and
 the grid on the right as chunky blocks, at full brightness whatever your

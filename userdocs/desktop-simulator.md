@@ -65,5 +65,7 @@ headphones it was using and it tells you; press Play and it picks up whatever
 the default output is now. It doesn't reproduce the feel of the physical grid
 and encoders, the LED brightness, the DAC or USB gadget connections, and
 board-only rows (Bluetooth, SD Card 2, HDMI Video, Live Show Mode) aren't in
-its System menu. Recording works and saves to your Music folder; see
-[Recording](recording.md).
+its System menu.
+
+Recording works, though: start a take from `Play > Recording` and it lands in
+your Music folder. See [Recording](recording.md).

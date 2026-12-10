@@ -99,6 +99,31 @@ pub(super) fn click_picker_group(
             ),
         ],
     ));
+    children.push(group(
+        "Recording",
+        [
+            (
+                "Rec Audio",
+                "rec_audio",
+                PlatformAction::RecordingStartAudio,
+            ),
+            (
+                "Rec A+V",
+                "rec_audio_oled",
+                PlatformAction::RecordingStartAudioOled,
+            ),
+            ("Stop", "rec_stop", PlatformAction::RecordingStop),
+        ]
+        .into_iter()
+        .map(|(label, key, action)| {
+            action_item(
+                label,
+                format!("{root}.{key}"),
+                slot.action(Some(Box::new(NativeMenuAction::PlatformEffect(action)))),
+            )
+        })
+        .collect(),
+    ));
     let mut picker = NativeMenuItem {
         pick: NativeMenuPick::Value,
         ..group(slot.label_prefix(), children)

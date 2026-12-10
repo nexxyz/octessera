@@ -30,7 +30,8 @@ pub(crate) fn play_spec_rows_show_only_selected_play_page_controls() {
             "XY",
             "Transpose",
             "Rate",
-            "Trigger Gate"
+            "Trigger Gate",
+            "Recording"
         ]
     );
     let sense = &menu.root.children[1];
@@ -87,7 +88,8 @@ pub(crate) fn play_spec_rows_show_only_selected_play_page_controls() {
             "XY",
             "Transpose",
             "Rate",
-            "Trigger Gate"
+            "Trigger Gate",
+            "Recording"
         ]
     );
     let fx_labels = play_page(&fx_menu, "FX")
@@ -118,7 +120,8 @@ pub(crate) fn play_spec_rows_show_only_selected_play_page_controls() {
             "XY",
             "Transpose",
             "Rate",
-            "Trigger Gate"
+            "Trigger Gate",
+            "Recording"
         ]
     );
 }
@@ -416,6 +419,20 @@ pub(crate) fn aux_click_picker_exposes_assignable_actions() {
         &PlatformAction::PlayFxMap
     ));
     assert!(contains_aux_click_reset(&menu.browsable_root(), 0));
+    for action in [
+        PlatformAction::RecordingStartAudio,
+        PlatformAction::RecordingStartAudioOled,
+        PlatformAction::RecordingStop,
+    ] {
+        assert!(!crate::native_menu::section_labels::is_system_action(
+            &action
+        ));
+        assert!(contains_aux_click_action(
+            &menu.browsable_root(),
+            0,
+            &action
+        ));
+    }
 }
 
 #[test]

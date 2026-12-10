@@ -21,10 +21,7 @@ fn desktop_system_tree_has_exact_order() {
             "Shutdown",
         ]
     );
-    assert_eq!(
-        group_labels(&desktop, "Recording"),
-        vec!["Max Time", "Rec Audio", "Rec A+V", "Stop"]
-    );
+    assert_eq!(group_labels(&desktop, "Recording"), vec!["Max Time"]);
     assert_eq!(group_labels(&desktop, "Presets > Load"), vec!["(none)"]);
     assert_eq!(
         group_labels(&desktop, "Controls"),

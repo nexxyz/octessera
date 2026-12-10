@@ -402,6 +402,8 @@ Faders slider targets share one menu-mirrored picker.
   keeps the binding. A saved patch's Aux turn or click, Faders slider or tile, MIDI CC In, Play XY
   or layer X/Y mapping on a System setting or action loads with that mapping cleared; the rest of
   the patch loads as saved. Play > Mix's master column is a page of its own, not a mapping.
+  Recording's `Rec Audio`, `Rec A+V` and `Stop` live in `Play > Recording` and are Play actions,
+  so an Aux click or a Faders action tile can start or stop a take; `Max Time` stays in System.
 
 ## Value Editing
 

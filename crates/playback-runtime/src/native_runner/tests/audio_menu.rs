@@ -132,49 +132,68 @@ pub(crate) fn recording_max_time_edits_config_payload() {
     );
 }
 
+fn first_platform_effect(messages: &[RunnerMessage]) -> Option<RuntimePlatformEffect> {
+    messages.iter().find_map(|message| match message {
+        RunnerMessage::PlatformEffects { effects } => effects.first().cloned(),
+        _ => None,
+    })
+}
+
 #[test]
-pub(crate) fn recording_actions_emit_platform_effects() {
+pub(crate) fn play_recording_rows_and_a_bound_aux_click_start_and_stop_a_take() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.audio_io.recording_max_minutes = 7;
-    assert!(runner.menu.focus_item_key("recording.startAudio"));
+    let press = |runner: &mut NativeRunner, id: &str| {
+        device_input(runner, json!({ "type": "encoder_press", "id": id }))
+    };
+    runner.menu.open_labels(&["Play", "Recording"]);
+    for (label, effect) in [
+        (
+            "Rec Audio",
+            RuntimePlatformEffect::RecordingStartAudio { max_minutes: 7 },
+        ),
+        (
+            "Rec A+V",
+            RuntimePlatformEffect::RecordingStartAudioOled { max_minutes: 7 },
+        ),
+        ("Stop", RuntimePlatformEffect::RecordingStop),
+    ] {
+        runner.menu.select_label(label);
+        assert_eq!(
+            first_platform_effect(&press(&mut runner, "main")),
+            Some(effect)
+        );
+    }
 
-    let messages = device_input(
-        &mut runner,
-        json!({ "type": "encoder_press", "id": "main" }),
-    );
-    let effect = messages.iter().find_map(|message| match message {
-        RunnerMessage::PlatformEffects { effects } => effects.first(),
-        _ => None,
-    });
-    assert_eq!(
-        effect,
-        Some(&RuntimePlatformEffect::RecordingStartAudio { max_minutes: 7 })
-    );
-
-    assert!(runner.menu.focus_item_key("recording.startAudioOled"));
-    let messages = device_input(
-        &mut runner,
-        json!({ "type": "encoder_press", "id": "main" }),
-    );
-    let effect = messages.iter().find_map(|message| match message {
-        RunnerMessage::PlatformEffects { effects } => effects.first(),
-        _ => None,
-    });
-    assert_eq!(
-        effect,
-        Some(&RuntimePlatformEffect::RecordingStartAudioOled { max_minutes: 7 })
-    );
-
-    assert!(runner.menu.focus_item_key("recording.stop"));
-    let messages = device_input(
-        &mut runner,
-        json!({ "type": "encoder_press", "id": "main" }),
-    );
-    let effect = messages.iter().find_map(|message| match message {
-        RunnerMessage::PlatformEffects { effects } => effects.first(),
-        _ => None,
-    });
-    assert_eq!(effect, Some(&RuntimePlatformEffect::RecordingStop));
+    for (label, wire, effect) in [
+        (
+            "Rec Audio",
+            "recording.startAudio",
+            RuntimePlatformEffect::RecordingStartAudio { max_minutes: 7 },
+        ),
+        (
+            "Stop",
+            "recording.stop",
+            RuntimePlatformEffect::RecordingStop,
+        ),
+    ] {
+        runner.menu.select_label(label);
+        device_input(&mut runner, json!({ "type": "button_fn", "pressed": true }));
+        press(&mut runner, "aux1");
+        device_input(
+            &mut runner,
+            json!({ "type": "button_fn", "pressed": false }),
+        );
+        assert_eq!(
+            runner.config_payload()["runtimeConfig"]["auxBindings"]["aux1"]["pressAction"]
+                ["action"],
+            wire
+        );
+        assert_eq!(
+            first_platform_effect(&press(&mut runner, "aux1")),
+            Some(effect)
+        );
+    }
 }
 
 #[test]

@@ -26,10 +26,7 @@ System
 │   ├── Save System: (action)
 │   └── Load System: (action)
 ├── Recording (group)
-│   ├── Max Time: [1..120] min  default 10
-│   ├── Rec Audio: (action)             ← final internal stereo output
-│   ├── Rec A+V: (action)               ← synchronized audio, OLED, NeoKeys and grid
-│   └── Stop: (action)                  ← finalize active recording
+│   └── Max Time: [1..120] min  default 10   ← takes start and stop in Play > Recording
 ├── Controls (group)
 │   ├── Auto Map: [on | off]
 │   ├── Aux Prio.: [Manual | Auto]       ← while Auto Map is on; default Manual
@@ -191,7 +188,7 @@ nothing changes until Confirm.
 | Panic | `Confirm MIDI` | `Send MIDI panic?` |
 | Reboot / Shutdown | `Confirm Reboot` / `Confirm Shutdown` | `Reboot Octessera?` / `Shut down Octessera?` |
 
-Refresh List, the Recording actions, Updates > Check, Backup / Restore, Sys. Info, Basic Help,
+Refresh List, Updates > Check, Backup / Restore, Sys. Info, Basic Help,
 Live Show Mode > End, MIDI port rows, and Bluetooth rows run without confirmation.
 
 ## Presets and Saves
@@ -206,39 +203,8 @@ Live Show Mode > End, MIDI port rows, and Bluetooth rows run without confirmatio
 
 ## Recording
 
-- One `Max Time` (`runtimeConfig.recording.maxMinutes`, `1..120`, default `10`) limits both formats.
-- `Rec Audio` emits `RuntimePlatformEffect::RecordingStartAudio { max_minutes }` and writes a
-  44.1 kHz stereo signed-16 little-endian PCM WAV of the final internal stereo mix.
-- `Rec A+V` emits `RuntimePlatformEffect::RecordingStartAudioOled { max_minutes }` and writes an
-  AVI with 272x128 lossless PNG-frame video (`MPNG`) at 20 fps plus the same PCM audio. The frame is
-  the OLED on the left, the four NeoKeys as a bottom-aligned 16-pixel column in the middle (black
-  back/play/shift/layer glyphs), and the 8x8 grid on the right as 16-pixel blocks, with LED colors at
-  full brightness. Audio is the master clock: each video frame advances every 2,205 audio frames,
-  and accepted OLED frames and LED colors hold between updates.
-- `Stop` emits `RuntimePlatformEffect::RecordingStop`, finalizes either format, and is safe when
-  idle. On the boards and the desktop the writer finishes the file in the background, so
-  playback timing is untouched; the disc clears and the toast appears once the file is saved.
-- Both formats capture only the final internal stereo output; external MIDI instruments are not
-  recorded.
-- Toasts: `Recording started`; `Recording is already running` for a duplicate start; `Recording
-  saved` or `Recording incomplete` on manual Stop; `Max time: saved` on a clean max-duration finish;
-  `Max size: cut short` when an Audio+Video take reaches the 3.5 GB file cap and is cut there.
-- Recording does not keep the OLED awake. The normal `OLED Sleep` timer applies, and an Audio+Video
-  take records all-black frames (OLED, keys, and grid) while the screen sleeps.
-- Roots are fixed per host adapter: desktop uses the Tauri Audio/Music directory under
-  `Octessera/recordings` (WAV) and `Octessera/screen-recordings` (Audio+Video); Raspberry uses
-  `/home/pi/recordings` and `/home/pi/screen-recordings`; Orange uses
-  `/var/lib/octessera/recordings` and `/var/lib/octessera/screen-recordings`.
-- A reserved `.partial.*` file becomes `.wav`/`.avi` after successful finalization, or
-  `.incomplete.wav`/`.incomplete.avi` after audio gaps or audio ingress overflow. A dropped screen
-  frame only holds the previous picture and is logged. Failed workers keep the partial file, and
-  existing takes are never replaced.
-- At startup each board and the desktop list the `.partial.wav` takes in the Audio folder and the
-  `.partial.avi` takes in the Audio+Video folder, then a background thread saves them as
-  `.incomplete.wav`/`.incomplete.avi`: a WAV gets its sizes from the file length, an AVI its sizes
-  and `idx1` index from the whole chunks present, both dropping a torn tail. A file the recorder did not write,
-  or one whose final name is taken, stays as it is; each result is logged. The desktop also
-  leaves a take that another running instance still has open.
+- One `Max Time` (`runtimeConfig.recording.maxMinutes`, `1..120`, default `10`) limits both
+  formats. The take actions live in [Play > Recording](play.md#recording).
 
 ## Controls
 

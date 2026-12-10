@@ -127,7 +127,11 @@ impl PlatformAction {
             | Self::TriggerProbabilityAssign(_)
             | Self::DelayStampAssign(_)
             | Self::NoteStampAssign(_) => LINK_LABEL,
-            Self::PlayFxMap | Self::FaderTileMap => PLAY_LABEL,
+            Self::PlayFxMap
+            | Self::FaderTileMap
+            | Self::RecordingStartAudio
+            | Self::RecordingStartAudioOled
+            | Self::RecordingStop => PLAY_LABEL,
             Self::Signal(_)
             | Self::SampleAssign { .. }
             | Self::SampleOpen { .. }
@@ -168,9 +172,6 @@ impl PlatformAction {
             | Self::MaintenanceRelease
             | Self::UsbSdTransferStart
             | Self::UsbSdTransferStop
-            | Self::RecordingStartAudio
-            | Self::RecordingStartAudioOled
-            | Self::RecordingStop
             | Self::RestartSaveChoice
             | Self::RestartSaving
             | Self::RestartApp

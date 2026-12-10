@@ -468,8 +468,9 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   its target (`Trn I1 Cutoff: 151`).
 - `Turn` pickers are the shared parameter picker without `Range Min`/`Range Max`.
 - `Click` pickers list `(none)`, `Current` when bound, a `Behavior` group with the active layer's
-  behavior actions (when it has any), a `Sample Assign` group with one row per instrument, and an
-  `Actions` group with `Assign FX` and `Reset Behavior`. A behavior action is bound to the layer it
+  behavior actions (when it has any), a `Sample Assign` group with one row per instrument, an
+  `Actions` group with `Assign FX` and `Reset Behavior`, and a `Recording` group with `Rec Audio`,
+  `Rec A+V` and `Stop`. A behavior action is bound to the layer it
   was picked on and keeps running there after you select another layer; its picker keeps that
   action's Build name (`Click: Reseed Stars`).
 - Binding rules, auto-map, and toasts are defined under

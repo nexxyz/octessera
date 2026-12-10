@@ -39,8 +39,8 @@ goes up a level. The top menu has five areas:
 - **Build:** each layer's behavior, its settings and its seed.
 - **Link:** tempo, swing, and how tiles become notes.
 - **Shape:** instruments, FX buses and the global effects.
-- **Play:** the performance pages.
-- **System:** saves, recording, audio, connections, updates and shutdown.
+- **Play:** the performance pages and recording.
+- **System:** saves, audio, connections, updates and shutdown.
 
 New words? The [glossary](README.md#glossary) has them.
 

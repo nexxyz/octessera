@@ -60,6 +60,8 @@ trace=/sys/kernel/tracing/instances/octessera-scenarios
 display="esc*8 up*10 down*10 enter up*20 down*7 enter down*20"
 link="esc*8 up*10 down enter down*20 up*3"
 system="esc*8 up*10 down*10 enter up*20"
+# Play > Recording, the last Play row, on its first row, Rec Audio.
+rec_rows="esc*8 up*10 down*3 enter down*20 enter up*20"
 mark() { echo "$(cut -d' ' -f1 /proc/uptime) $1" >> marks.log; }
 keys() { sudo -n python3 "$root/board-keys.py" "$bus" "$root/marks.log" "$@"; }
 snapshot() { sudo -n cat "$store/system.json" > "$1-system.json"; sudo -n cat "$store/default.patch.json" > "$1-patch.json"; }
@@ -177,7 +179,7 @@ save_restore() {
 recording() {
   configure autoSaveDefault=false dimTimerSeconds=0 screenSleepSeconds=0
   start OCTESSERA_TIMING_AUTOPLAY=1 || return
-  keys rec "$system down*2 enter down*2 enter mark:start wait:20 up*20 down*3 enter mark:stop wait:8"
+  keys rec "$rec_rows down enter mark:start wait:20 up*20 down*2 enter mark:stop wait:8"
   # shellcheck disable=SC2086
   avi=$(sudo -n find $media -type f -name '*.avi' -newer "$root/started" | tail -n 1)
   [ -n "$avi" ] && sudo -n cat "$avi" > recording.avi
@@ -289,7 +291,7 @@ stop_save() {
   snapshot stop-saved
   start || return
   touch "$root/stop-rec-started"
-  keys stop_rec "$system down*2 enter down enter mark:recording" &
+  keys stop_rec "$rec_rows enter mark:recording" &
   await_mark stop_rec_recording 60 || { wait; return; }
   sleep 5
   mark stop_rec_stopping
@@ -411,7 +413,7 @@ usb_audio() {
   start OCTESSERA_TIMING_AUTOPLAY=1 || return
   gate usb_audio_clip || return
   sleep 5
-  keys clip "$system down*2 enter down*2 enter mark:start wait:12 $system down*4 enter up*20 enter gap:0.02 left*16 gap:0.12 mark:lowered enter wait:8 $system down*2 enter up*20 down*3 enter mark:stop wait:8"
+  keys clip "$rec_rows down enter mark:start wait:12 $system down*4 enter up*20 enter gap:0.02 left*16 gap:0.12 mark:lowered enter wait:8 $rec_rows down*2 enter mark:stop wait:8"
   # shellcheck disable=SC2086
   avi=$(sudo -n find $media -type f -name '*.avi' -newer "$root/started" | tail -n 1)
   [ -n "$avi" ] && sudo -n cat "$avi" > clip.avi

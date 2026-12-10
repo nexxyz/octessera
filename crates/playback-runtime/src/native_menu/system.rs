@@ -19,31 +19,14 @@ pub(super) fn system_group(config: &NativeMenuConfig, sync_index: usize) -> Nati
         saves_group(config),
         group(
             "Recording",
-            vec![
-                number_item(
-                    "Max Time",
-                    "recording.maxMinutes",
-                    i32::from(config.recording_max_minutes),
-                    1,
-                    120,
-                    1,
-                ),
-                action_item(
-                    "Rec Audio",
-                    "recording.startAudio",
-                    NativeMenuAction::PlatformEffect(PlatformAction::RecordingStartAudio),
-                ),
-                action_item(
-                    "Rec A+V",
-                    "recording.startAudioOled",
-                    NativeMenuAction::PlatformEffect(PlatformAction::RecordingStartAudioOled),
-                ),
-                action_item(
-                    "Stop",
-                    "recording.stop",
-                    NativeMenuAction::PlatformEffect(PlatformAction::RecordingStop),
-                ),
-            ],
+            vec![number_item(
+                "Max Time",
+                "recording.maxMinutes",
+                i32::from(config.recording_max_minutes),
+                1,
+                120,
+                1,
+            )],
         ),
         controls_group(config),
         audio_group(config, host_role),

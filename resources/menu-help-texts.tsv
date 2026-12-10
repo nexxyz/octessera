@@ -311,6 +311,7 @@ link_aux_click_group	Menu > Link > Mappings > Aux Mappings > Aux * > *Click: *		
 link_aux_click_layers_group	Menu > Link > Mappings > Aux Mappings > Aux * > *Click: * > Behavior		group	Behavior	Lists the active layer's behavior actions an Aux click can run.	The click stays with this layer and runs its action even after you select another layer.
 link_aux_click_sample_group	Menu > Link > Mappings > Aux Mappings > Aux * > *Click: * > Sample Assign		group	Sample Assign	Binds the Aux click to open sample-slot grid assignment for one instrument.	Every instrument is listed; while one is not a sampler, its click only shows not active.
 link_aux_click_fx_group	Menu > Link > Mappings > Aux Mappings > Aux * > *Click: * > Actions		group	Actions	Assign FX enters Play FX assignment with the current FX settings; Reset Behavior re-initializes the active layer.	Pick one to bind it to this Aux click.
+link_aux_click_recording_group	Menu > Link > Mappings > Aux Mappings > Aux * > *Click: * > Recording		group	Recording	Rec Audio, Rec A+V and Stop, as in Play > Recording.	Pick one to bind it to this Aux click; Max Time in System > Recording still limits the take.
 link_mappings_aux_click_none	*	action:aux_click_set_target	action	Clear Aux Click	Clears the selected aux encoder click binding.	Any existing aux turn binding for that encoder is preserved.
 link_mappings_x_invert_1	*	key:layers.*.paramMods.x.0.invert	bool	Slot 1 Invert	Flips Slot 1: the left edge gives high values, the right edge low ones.	
 link_mappings_x_invert_2	*	key:layers.*.paramMods.x.1.invert	bool	Slot 2 Invert	Flips Slot 2: the left edge gives high values, the right edge low ones.	
@@ -367,11 +368,12 @@ bluetooth_pair	System > Connections > Bluetooth > Pair New > *	action:bluetooth_
 bluetooth_scan	System > Connections > Bluetooth > Pair New > Search again	action:bluetooth_scan	action	Search again	Starts another one-minute search for nearby keyboards and speakers.	A dim Searching... row shows while a search runs; this row takes its place once it ends.
 bluetooth_forget_group	Menu > System > Connections > Bluetooth > Forget		group	Forget	Lists paired devices that can be removed.	A forgotten device has to be paired again before it can be used.
 bluetooth_forget	System > Connections > Bluetooth > Forget > *	action:bluetooth_forget:*	action	Forget	Removes this device's pairing from the board.	Pair it again from Pair New to use it later.
-recording_group	Menu > System > Recording		group	Recording	Controls WAV and Audio+Video AVI recording on desktop, Raspberry Pi, and Orange.	Records final stereo mix; Rec A+V adds OLED, keys and grid. Starts show Recording started; duplicates show Recording is already running.
+recording_group	Menu > System > Recording		group	Recording	Sets how long a recording may run.	Start and stop takes from Play > Recording.
+play_recording_group	Menu > Play > Recording		group	Recording	Records a take: the final stereo mix as WAV, or Rec A+V with the OLED, keys and grid as AVI, on desktop, Raspberry Pi and Orange.	Starts show Recording started. Bind them to an Aux click or a Faders tile to start a take mid-set.
 recording_max_time	*	key:recording.maxMinutes	number	Max Time	Sets the maximum length for WAV or Audio+Video AVI recording in minutes.	The recorder stops and finalizes the selected format when the limit is reached; a clean limit completion shows Max time: saved.
-recording_start_audio	System > Recording	action:recording.startAudio	action	Rec Audio	Records the stereo mix to a WAV file (44.1 kHz, 16-bit).	External MIDI gear isn't in it.
-recording_start_audio_oled	System > Recording	action:recording.startAudioOled	action	Rec A+V	Records a video of the screen, keys and grid, with the stereo mix.	Stop finishes the file.
-recording_stop	System > Recording	action:recording.stop	action	Stop	Stops the active WAV or Audio+Video AVI and finalizes it.	Manual stop shows Recording saved or Recording incomplete; complete files use .wav/.avi and damaged takes use .incomplete.*.
+recording_start_audio	Play > Recording	action:recording.startAudio	action	Rec Audio	Records the stereo mix to a WAV file (44.1 kHz, 16-bit).	External MIDI gear isn't in it.
+recording_start_audio_oled	Play > Recording	action:recording.startAudioOled	action	Rec A+V	Records a video of the screen, keys and grid, with the stereo mix.	Stop finishes the file.
+recording_stop	Play > Recording	action:recording.stop	action	Stop	Stops the active WAV or Audio+Video AVI and finalizes it.	Manual stop shows Recording saved or Recording incomplete; complete files use .wav/.avi and damaged takes use .incomplete.*.
 autosave_default	*	key:autoSaveDefault	bool	Auto Save Default	When On, your changes save to the startup patch by themselves, a moment after you make them.	Turning it On doesn't save anything yet; your next edit does.
 rolling_backups	*	key:rollingBackups	bool	Backups	Keeps backup copies of your patch, at most every five minutes.	The latest 20 are kept.
 velocity_scale	*	key:sound.velocityScalePct	number	Vel Scale	Scales velocity values globally after mapping.	Use to tame or boost overall dynamic output.
@@ -940,3 +942,4 @@ sampler_edit_group	Instrument * > Sampler > Edit		group	Edit Sample Slot	The sel
 sampler_level_group	Instrument * > Sampler > Level		group	Sampler Level	Gain, velocity response and the velocities Assign stamps.	Base Vel plays Base tiles; Vel Levels adds High, Medium and Low.
 faders_tile_action_actions	Tile Map > *Action: * > Actions		group	Actions	Assign FX and Reset Behavior for a tile press.	Pick one to put it on the tile.
 faders_tile_action_sample	Tile Map > *Action: * > Sample Assign		group	Sample Assign	Lets a tile press open sample assignment for one instrument.	Pick the instrument.
+faders_tile_action_recording	Tile Map > *Action: * > Recording		group	Recording	Rec Audio, Rec A+V and Stop for a tile press.	Pick one to put it on the tile.

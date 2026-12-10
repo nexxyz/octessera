@@ -29,7 +29,31 @@ pub(super) fn play_group(config: &NativeMenuConfig) -> NativeMenuItem {
         };
         keyed_group(page.label, key, children)
     });
-    group(PLAY_LABEL, pages.collect())
+    group(PLAY_LABEL, pages.chain([recording_group()]).collect())
+}
+
+/// Recording sits in Play, after the pages: a take is part of a performance. Its actions keep
+/// their `recording.*` wire names, so saved click bindings still run them.
+fn recording_group() -> NativeMenuItem {
+    let action = |label: &str, key: &str, action: PlatformAction| {
+        action_item(label, key, NativeMenuAction::PlatformEffect(action))
+    };
+    group(
+        "Recording",
+        vec![
+            action(
+                "Rec Audio",
+                "play.recording.audio",
+                PlatformAction::RecordingStartAudio,
+            ),
+            action(
+                "Rec A+V",
+                "play.recording.audioOled",
+                PlatformAction::RecordingStartAudioOled,
+            ),
+            action("Stop", "play.recording.stop", PlatformAction::RecordingStop),
+        ],
+    )
 }
 
 pub(super) fn play_fx_page_children(config: &NativeMenuConfig) -> Vec<NativeMenuItem> {
