@@ -51,6 +51,10 @@ desktop simulator doesn't have it.
    the board (in folders too, up to three deep) and your recordings. The
    bundled library and samples on the SD2 card stay where they are.
 
+   An export carries up to 256 presets. The instrument won't save more than
+   that, but if extra presets land on the card from a computer, the download
+   fails with HTTP 409 until you delete a few.
+
    A damaged preset is left out rather than spoiling the export; the OLED
    says how many (for example `Export: 2 items skipped`). A damaged Default
    patch or System file stops the export. In a `media=1` export, so does a

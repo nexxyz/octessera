@@ -146,6 +146,9 @@ impl NativeRunner {
         &self,
         action: &PlatformAction,
     ) -> Option<(&'static str, String)> {
+        if self.patch_store.preset_save_past_limit(action) {
+            return None;
+        }
         match action {
             PlatformAction::PresetSaveAs => {
                 let name = clean_preset_name(&self.patch_store.preset_draft_name);

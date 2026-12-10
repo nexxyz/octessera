@@ -18,6 +18,9 @@ impl NativeRunner {
             self.display.performance_view = !self.menu.open_item_key(&page);
             return Ok(effect);
         }
+        if self.preset_limit_refuses_save(&action) {
+            return Ok(None);
+        }
         match action {
             PlatformAction::RestartSaveChoice | PlatformAction::RestartSaving => Ok(None),
             PlatformAction::RestartApp => self.restart_app_after_save(),

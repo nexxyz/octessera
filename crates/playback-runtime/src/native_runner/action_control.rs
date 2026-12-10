@@ -111,6 +111,19 @@ impl NativeRunner {
         }
     }
 
+    /// Refuses a preset save with a toast when it would add a preset past the most a backup
+    /// holds.
+    pub(super) fn preset_limit_refuses_save(&mut self, action: &PlatformAction) -> bool {
+        if !self.patch_store.preset_save_past_limit(action) {
+            return false;
+        }
+        self.show_toast(format!(
+            "Not saved: {} presets max. Delete one first.",
+            crate::USER_DATA_MAX_PRESETS
+        ));
+        true
+    }
+
     fn queue_music_first_manual_save(&mut self, action: &PlatformAction) -> bool {
         if !self.pending.external_autosave_deferred || !action.is_manual_save() {
             return false;
@@ -125,6 +138,9 @@ impl NativeRunner {
             && self.patch_store.preset_rename_source.is_none()
         {
             self.show_toast("No preset picked");
+            return true;
+        }
+        if self.preset_limit_refuses_save(action) {
             return true;
         }
         if self.pending.manual_save_request.is_some() {

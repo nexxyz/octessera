@@ -251,6 +251,61 @@ fn save_as_onto_an_existing_preset_name_asks_to_overwrite_it() {
 }
 
 #[test]
+fn save_as_refuses_a_new_preset_past_the_backup_limit_but_still_overwrites() {
+    let mut runtime = crate::PlaybackRuntime::new(crate::RuntimeConfig::default());
+    let mut host = FakeHost::default();
+    let mut runner = playing_keys_runner(&mut runtime, &mut host);
+    runner.patch_store.preset_names = (0..crate::USER_DATA_MAX_PRESETS)
+        .map(|index| format!("P{index:03}"))
+        .collect();
+    let save_as = |runner: &mut NativeRunner,
+                   runtime: &mut crate::PlaybackRuntime,
+                   host: &mut FakeHost,
+                   draft: &str| {
+        runner.display.confirm_dialog = None;
+        runner.patch_store.preset_draft_name = draft.into();
+        runner.rebuild_menu();
+        assert!(runner.menu.focus_item_key("preset.saveAs.save"));
+        let _ = press(runner, runtime, host);
+    };
+
+    save_as(&mut runner, &mut runtime, &mut host, "One too many");
+    assert!(runner.display.confirm_dialog.is_none());
+    assert_eq!(
+        runner.display.toast.as_ref().unwrap().message,
+        "Not saved: 256 presets max. Delete one first."
+    );
+    assert!(!host
+        .effects
+        .iter()
+        .any(|effect| matches!(effect, RuntimePlatformEffect::StoreSavePreset { .. })));
+
+    save_as(&mut runner, &mut runtime, &mut host, "P007");
+    assert_eq!(
+        runner
+            .display
+            .confirm_dialog
+            .as_ref()
+            .unwrap()
+            .lines
+            .join(" "),
+        "Overwrite preset P007?"
+    );
+
+    runner.display.confirm_dialog = None;
+    runner.display.toast = None;
+    runner.patch_store.current_preset_name = Some("Deleted on the card".into());
+    runner.rebuild_menu();
+    assert!(runner.menu.focus_item_key("preset.saveCurrent"));
+    let _ = press(&mut runner, &mut runtime, &mut host);
+    assert!(runner.display.confirm_dialog.is_none());
+    assert_eq!(
+        runner.display.toast.as_ref().unwrap().message,
+        "Not saved: 256 presets max. Delete one first."
+    );
+}
+
+#[test]
 fn save_as_and_rename_onto_an_existing_preset_request_an_overwrite() {
     let mut runtime = crate::PlaybackRuntime::new(crate::RuntimeConfig::default());
     let mut host = FakeHost::default();

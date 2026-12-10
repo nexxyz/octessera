@@ -170,7 +170,7 @@ nothing changes until Confirm.
 |---|---|---|
 | Presets > Load | `Confirm Load` | `Load preset <name>? Unsaved changes are lost.` (with Auto Save on: `It replaces your saved patch. Save As first to keep it.`) |
 | Presets > Delete | `Confirm Delete` | `Delete preset <name>?` |
-| Save As > Save | `Confirm Save` | `Save preset <name>?`, or `Overwrite preset <name>?` when a preset already has that name; after a save, Save As drafts a fresh name |
+| Save As > Save | `Confirm Save` | `Save preset <name>?`, or `Overwrite preset <name>?` when a preset already has that name; after a save, Save As drafts a fresh name. With 256 presets (`USER_DATA_MAX_PRESETS`, the most a backup carries) a new name opens no dialog and toasts `Not saved: 256 presets max. Delete one first.` |
 | Presets > Save | `Confirm Save` | `Overwrite preset <name>?` |
 | Rename > Apply | `Confirm Rename` | `Rename <old> to <new>?`, or `Overwrite preset <new> with <old>?` when another preset already has the new name |
 | Save Default / Load Default | `Confirm Default` | `Save current patch?` / `Load saved patch? Unsaved changes are lost.` (with Auto Save on: `Load saved patch? Auto Save is on, so there's nothing older to go back to.`) |

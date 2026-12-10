@@ -29,6 +29,11 @@ A preset is a patch saved under a name. `System > Presets` has **Load**,
 and **Refresh List** for presets that changed on the card behind the
 instrument's back.
 
+A board holds up to 256 presets, because that's what one backup carries. At
+256, **Save As** under a new name says `Not saved: 256 presets max. Delete
+one first.`; saving over an existing preset still works. If you hit that,
+you've been busy.
+
 An instrument preset (`Preset` on a Synth, FM or Plucked) is a different
 thing: it only swaps that one sound. See [factory sounds](sound.md#factory-sounds).
 
