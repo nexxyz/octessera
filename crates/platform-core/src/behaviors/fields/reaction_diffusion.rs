@@ -245,7 +245,12 @@ fn avg(a: &[u8], b: &[u8], x: usize, y: usize) -> (f32, f32) {
 }
 fn triggers(p: &[u8], n: &[u8], forced: &[usize]) -> Vec<TileTriggerType> {
     let mut t = level_trigger_types(p, n, VISIBLE, ACTIVATE);
-    activate_tiles(&mut t, forced);
+    let shown: Vec<usize> = forced
+        .iter()
+        .copied()
+        .filter(|i| n[*i] >= VISIBLE)
+        .collect();
+    activate_tiles(&mut t, &shown);
     t
 }
 

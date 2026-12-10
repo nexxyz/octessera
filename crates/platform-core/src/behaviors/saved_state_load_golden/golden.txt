@@ -500,27 +500,27 @@ raindrops [].oy: e8b46444
 raindrops [].radius: 026e670a
 raindrops [].x: 714049a1
 raindrops [].y: 714049a1
-reaction_diffusion base: 2734f336
-reaction_diffusion a: 0a46506f
-reaction_diffusion a wrong kind: 2f14ca7b
-reaction_diffusion b: 350c9152
-reaction_diffusion b wrong kind: 7a3077cb
-reaction_diffusion diffusionPct: d95b8110
-reaction_diffusion diffusionPct wrong kind: c984d22a
-reaction_diffusion feedPct: 233ec091
-reaction_diffusion feedPct wrong kind: c984d22a
-reaction_diffusion killPct: a1aa0a53
-reaction_diffusion killPct wrong kind: c984d22a
-reaction_diffusion mode: 5dcd181b
-reaction_diffusion mode wrong kind: c833c244
-reaction_diffusion reactionPct: ac67d89b
-reaction_diffusion reactionPct wrong kind: c984d22a
-reaction_diffusion seedInterval: 13f5460b
-reaction_diffusion seedInterval wrong kind: c984d22a
-reaction_diffusion spawnStep: f0e56661
-reaction_diffusion spawnStep wrong kind: c984d22a
-reaction_diffusion triggerTypes: 89b89f62
-reaction_diffusion triggerTypes wrong kind: 8d3ab43e
+reaction_diffusion base: b207bd0d
+reaction_diffusion a: 40f6ff17
+reaction_diffusion a wrong kind: 2f27839c
+reaction_diffusion b: 51bd367d
+reaction_diffusion b wrong kind: 9e7e3753
+reaction_diffusion diffusionPct: 396c9aa7
+reaction_diffusion diffusionPct wrong kind: e90cc7bd
+reaction_diffusion feedPct: 7871ecd2
+reaction_diffusion feedPct wrong kind: e90cc7bd
+reaction_diffusion killPct: 9e35f52f
+reaction_diffusion killPct wrong kind: e90cc7bd
+reaction_diffusion mode: f1c16569
+reaction_diffusion mode wrong kind: 0a312579
+reaction_diffusion reactionPct: 88ec5d0f
+reaction_diffusion reactionPct wrong kind: e90cc7bd
+reaction_diffusion seedInterval: 454a3292
+reaction_diffusion seedInterval wrong kind: e90cc7bd
+reaction_diffusion spawnStep: 2f24e524
+reaction_diffusion spawnStep wrong kind: e90cc7bd
+reaction_diffusion triggerTypes: 0fa4a73c
+reaction_diffusion triggerTypes wrong kind: 3ed05ef0
 rivers base: 12a3b66a
 rivers erosionPct: 767fe164
 rivers erosionPct wrong kind: e8d85cfe

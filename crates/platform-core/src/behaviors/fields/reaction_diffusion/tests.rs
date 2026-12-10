@@ -116,9 +116,10 @@ fn grid_press_seed_and_clear_trigger_contract() {
             pressed.trigger_types[grid_index(0, 0)],
             TileTriggerType::Activate
         );
+        assert!(pressed.b[grid_index(1, 0)] < VISIBLE);
         assert_eq!(
             pressed.trigger_types[grid_index(1, 0)],
-            TileTriggerType::Activate
+            TileTriggerType::None
         );
         let seeded = ReactionDiffusionState::on_input(
             pressed.clone(),

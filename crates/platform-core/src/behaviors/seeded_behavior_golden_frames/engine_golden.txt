@@ -175,7 +175,7 @@ raindrops
   ticks 81-96: a69c0768 02d34765 054efb60 365f4488 f4c05f31 bfdf9efd 8af04902 dcbd23be a7072813 9e7fa19c 27ada766 2ca27731 d3950c84 45f4c714 d98e847d 6e38fe70
 
 reaction_diffusion
-  ticks  1-16: ffb65824 b8343365 e7e97db8 5db67f15 f6c695a6 2b30effb 722a9499 e10aa076 2b188db2 ea32af4c a944a759 80db35c1 cc116a06 402ac294 04574301 b09475f1
+  ticks  1-16: ffb65824 8074ff27 e7e97db8 5db67f15 f6c695a6 2b30effb 722a9499 e10aa076 2b188db2 ea32af4c a944a759 80db35c1 cc116a06 402ac294 04574301 b09475f1
   ticks 17-32: 4f37cbdd 431191f7 66afdee3 66afdee3 66afdee3 66afdee3 e2b05efb ec5a1b5b 60cc91ed d833714a e92dd691 e92dd691 a6474657 939856e1 b2c2808d 972aea2c
   ticks 33-48: 2fc650ff b58ead95 7482340c 57e54575 4eb75e15 91bf6473 b87f88cc 492d1849 a7c4975d 5fed3b72 cd517434 b79531b4 2992c919 2992c919 2992c919 fa7caa49
   ticks 49-64: dac66d53 ea9a4a5d 60e5fa8f f362e84f ab5fe27f e06b187d 12c8086f 0577aff7 2c81b968 3e984108 bc644d46 e3f05703 e3f05703 e3f05703 e3f05703 e3f05703
@@ -799,25 +799,25 @@ raindrops actions
   ticks 1-96 by 16: 7ee36729 7e1e2a2c c64dd9ac 3c5d89e7 e8675d70 b76965c0
 
 reaction_diffusion feedPct=75
-  ticks 1-96 by 16: b332c977 f7fdc3b4 27f7a35d 933b1ec9 a92e8d48 b7a98dc2
+  ticks 1-96 by 16: 50768fd9 f7fdc3b4 27f7a35d 85d3162f d06798a9 d372b418
 
 reaction_diffusion killPct=62
-  ticks 1-96 by 16: 0872ac67 3aae73c5 46db5d86 d3785b0b 877ef5b8 1f2e2a8d
+  ticks 1-96 by 16: ce1a191b 3aae73c5 46db5d86 dee3dd6c fbe4fd83 aba602b1
 
 reaction_diffusion diffusionPct=87
-  ticks 1-96 by 16: 79822a46 33cce1a2 68dacd6e 7b81fc18 9f35433c 62c338ae
+  ticks 1-96 by 16: eb56a312 33cce1a2 68dacd6e 64ee8888 80596376 1871595f
 
 reaction_diffusion reactionPct=75
-  ticks 1-96 by 16: 0b2e846a 01d364ff 84fca153 1c93428c bec30b80 dad1dbe1
+  ticks 1-96 by 16: 5ee1ba9a 01d364ff 84fca153 7e62c391 751ff1db dad1dbe1
 
 reaction_diffusion seedInterval=36
-  ticks 1-96 by 16: 452e23fa 003cb4e2 f189c32b 6697a9b4 a36b1602 87a6d7e1
+  ticks 1-96 by 16: a07e910b 003cb4e2 f189c32b 6697a9b4 7e04fdaa 87a6d7e1
 
 reaction_diffusion spawnStep=32
-  ticks 1-96 by 16: 6297d4a6 b9bc3dd2 55ac42db 4c9386d4 df4c8413 db50f93b
+  ticks 1-96 by 16: 5fd35186 b9bc3dd2 55ac42db cac9a8dd c9e1c8ee db50f93b
 
 reaction_diffusion actions
-  ticks 1-96 by 16: b606e418 c1b84c86 5611e0bd a603b2b8 0b47afe3 d536e978
+  ticks 1-96 by 16: 046017cb c1b84c86 5611e0bd 7a5ec0b9 fe328970 36280332
 
 rivers rainPct=60
   ticks 1-96 by 16: ba521556 e691c3a7 ef28715d 7bc207d1 8ce8149e c126048f
