@@ -374,7 +374,7 @@ fn restore_rehydrates_canonical_patch_preferences_and_patch_aux_bindings() {
         "pressAction": { "kind": "behavior_action", "actionType": "clear" , "layer": 0 }
     });
     current_patch["runtimeConfig"]["auxBindings"]["aux2"] = json!({
-        "turnKey": "displayBrightness",
+        "turnKey": "transport.bpm",
         "pressAction": { "kind": "platform_effect", "action": "midi.panic" }
     });
     current_patch["runtimeConfig"]["instruments"][0]["sample"]["assignments"] =
@@ -417,7 +417,7 @@ fn restore_rehydrates_canonical_patch_preferences_and_patch_aux_bindings() {
     );
     assert_eq!(
         current["runtimeConfig"]["auxBindings"]["aux2"]["turnKey"],
-        "displayBrightness"
+        "transport.bpm"
     );
     assert!(system["runtimeConfig"].get("auxBindings").is_none());
     assert_eq!(default["kind"], "octessera.patch");
