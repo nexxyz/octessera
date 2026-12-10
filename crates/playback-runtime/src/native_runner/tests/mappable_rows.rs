@@ -69,7 +69,7 @@ const PLAY_ROWS: [MappableRow; 6] = [
     plain("play.xy.release"),
 ];
 
-fn row_value(runner: &NativeRunner, key: &str) -> String {
+pub(super) fn row_value(runner: &NativeRunner, key: &str) -> String {
     runner
         .menu
         .number_for_key(key)
@@ -79,7 +79,7 @@ fn row_value(runner: &NativeRunner, key: &str) -> String {
 }
 
 /// The values a row shows at the bottom and the top of its range.
-fn row_ends(runner: &NativeRunner, key: &str) -> [String; 2] {
+pub(super) fn row_ends(runner: &NativeRunner, key: &str) -> [String; 2] {
     match runner.menu.item_for_key(key).map(|item| item.value) {
         Some(NativeMenuValue::Number { min, max, .. }) => [min.to_string(), max.to_string()],
         Some(NativeMenuValue::Enum { options, .. }) => [

@@ -105,9 +105,10 @@ impl NativeRunner {
     }
 
     pub(super) fn commit_instrument_type_structural_draft(&mut self, index: usize) {
+        let key = format!("instruments.{index}.type");
         let Some(kind) = self
             .menu
-            .value_for_key(&format!("instruments.{index}.type"))
+            .value_for_key(&key)
             .and_then(|kind| InstrumentType::from_wire_name(&kind))
         else {
             return;
@@ -115,6 +116,7 @@ impl NativeRunner {
         if !self.change_instrument_type(index, kind) {
             return;
         }
+        self.rebase_and_recompose_modulation_key(&key);
         let open_path = self.menu.open_path_rows();
         self.show_instrument_identity_rows(index);
         self.menu.keep_open_path(&open_path);
@@ -123,15 +125,21 @@ impl NativeRunner {
     }
 
     pub(super) fn commit_instrument_route_structural_draft(&mut self, index: usize) {
+        let key = format!("instruments.{index}.mixer.route");
         let Some(route) = self
             .menu
-            .value_for_key(&format!("instruments.{index}.mixer.route"))
+            .value_for_key(&key)
+            .and_then(|route| MixerRoute::from_wire_name(&route))
         else {
             return;
         };
-        let Some(route) = MixerRoute::from_wire_name(&route) else {
-            return;
-        };
+        if self
+            .instruments
+            .get(index)
+            .is_some_and(|instrument| instrument.route != route)
+        {
+            self.rebase_and_recompose_modulation_key(&key);
+        }
         if self.set_instrument_route(index, route) {
             self.show_instrument_rows_keeping_cursor(index);
         }

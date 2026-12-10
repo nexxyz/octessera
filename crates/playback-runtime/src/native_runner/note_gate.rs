@@ -104,6 +104,7 @@ impl NativeRunner {
             if field == "gateMode" {
                 self.show_instrument_rows_keeping_cursor(slot);
             }
+            self.rebase_and_recompose_modulation_key(key);
             self.mark_fast_autosave_dirty();
         }
         true

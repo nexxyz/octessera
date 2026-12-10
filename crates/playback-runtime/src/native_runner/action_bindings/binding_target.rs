@@ -128,6 +128,7 @@ impl NativeRunner {
         if !changed {
             return true;
         }
+        self.rebase_and_recompose_modulation_key(key);
         self.mark_fast_autosave_dirty();
         let source_changed = match target {
             BindingTarget::MidiCc(slot) => self.apply_midi_cc_source(slot),

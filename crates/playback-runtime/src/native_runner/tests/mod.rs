@@ -237,6 +237,7 @@ mod looper;
 mod mappable_rows;
 mod mappable_voice_rows;
 mod mapped_assign_clicks;
+mod mapped_row_edits_hold;
 mod menu_edit_dispatch;
 mod menu_edit_persistence;
 mod menu_key_upgrade;

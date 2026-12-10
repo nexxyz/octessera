@@ -56,6 +56,7 @@ impl NativeRunner {
         };
         if *target != follow {
             *target = follow;
+            self.rebase_and_recompose_modulation_key(key);
             self.mark_fast_autosave_dirty();
         }
         true

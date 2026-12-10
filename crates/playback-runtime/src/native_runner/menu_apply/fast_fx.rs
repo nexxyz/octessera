@@ -19,6 +19,7 @@ impl NativeRunner {
             self.with_menu_config(|menu, config| menu.show_play_fx_rows(config));
             self.mark_fast_autosave_dirty();
             if self.play_fx_selected.fx_type != before.fx_type {
+                self.rebase_and_recompose_modulation_key(key);
                 self.rebase_modulation_keys_under("play.fx.params.");
             }
         }

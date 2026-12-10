@@ -116,6 +116,7 @@ fn apply_drum_filter_type(runner: &mut NativeRunner, slot: usize, key: &str) -> 
     if instrument.drum_config["filter"]["type"] != value {
         instrument.drum_config["filter"]["type"] = json!(value);
         runner.queue_instrument_slot_config(slot);
+        runner.rebase_and_recompose_modulation_key(key);
         runner.mark_fast_autosave_dirty();
     }
     Some(true)
@@ -141,6 +142,7 @@ fn apply_drum_tile_setting(
     };
     if *target != next {
         *target = next;
+        runner.rebase_and_recompose_modulation_key(key);
         runner.mark_fast_autosave_dirty();
     }
     Some(true)

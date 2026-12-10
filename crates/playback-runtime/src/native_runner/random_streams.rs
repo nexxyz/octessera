@@ -170,6 +170,7 @@ impl NativeRunner {
     pub(super) fn apply_random_menu_key_fast(&mut self, key: &str) -> Option<bool> {
         if key == RANDOM_SEED_KEY {
             if self.set_random_seed(self.menu.number_for_key(key)?) {
+                self.rebase_and_recompose_modulation_key(key);
                 self.mark_fast_autosave_dirty();
             }
             return Some(true);

@@ -391,6 +391,7 @@ impl NativeRunner {
         let value = super::super::velocity_curve_from_id(&value);
         if value_changed(&mut self.global_sound.velocity_curve, value) {
             self.sync_engine_runtime_config();
+            self.rebase_and_recompose_modulation_key(key);
             self.mark_fast_autosave_dirty();
         }
         true

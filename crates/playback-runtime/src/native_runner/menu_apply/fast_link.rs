@@ -24,6 +24,7 @@ impl NativeRunner {
             self.menu
                 .set_bool_value_for_key(&format!("linkLfos.{index}.enabled"), enabled);
             if changed {
+                self.rebase_and_recompose_modulation_key(key);
                 self.mark_fast_autosave_dirty();
                 if let Err(error) = self.process_dirty_modulation_step(false) {
                     self.show_modulation_unavailable(&error);
