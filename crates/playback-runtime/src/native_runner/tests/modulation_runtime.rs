@@ -238,6 +238,51 @@ pub(crate) fn global_sound_and_note_behavior_modulation_syncs_engine_once() {
 }
 
 #[test]
+pub(crate) fn mapped_note_behavior_change_resends_the_sampler_slot_both_ways() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    runner.instruments[0].kind = InstrumentType::Sampler;
+    runner.instruments[0].note_behavior = NoteBehavior::Oneshot;
+    runner.layers[0].param_mods.x[0] = Some(NativeParamBinding {
+        key: "instruments.0.noteBehavior".into(),
+        label: Some("Note Behavior".into()),
+        kind: "enum".into(),
+        min: None,
+        max: None,
+        step: None,
+        user_min: None,
+        user_max: None,
+        options: vec!["oneshot".into(), "hold".into()],
+        invert: false,
+    });
+    for (x, behavior) in [(7, "hold"), (0, "oneshot")] {
+        runner.outbox.drain_audio_commands();
+        runner.apply_runtime_modulation(
+            &[platform_core::TileTriggerIntent {
+                x,
+                y: 0,
+                degree: 0,
+                kind: platform_core::TileTriggerKind::Activate,
+            }],
+            0,
+        );
+        let resent: Vec<_> = runner
+            .outbox
+            .drain_audio_commands()
+            .into_iter()
+            .filter_map(|command| match command {
+                RuntimeAudioCommand::SetInstrumentSlot {
+                    instrument_slot: 0,
+                    config,
+                    ..
+                } => Some(config["noteBehavior"].clone()),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(resent, vec![json!(behavior)], "x={x}");
+    }
+}
+
+#[test]
 pub(crate) fn unchanged_ppqn_without_lfo_does_not_run_modulation_process() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.transport.transport = RuntimeTransportState::Playing;
