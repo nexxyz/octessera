@@ -57,6 +57,7 @@ pub(super) fn queue_changed_instrument_commands(
                 | "sample.velocityLevels.medium"
                 | "sample.velocityLevels.low"
         ) || field.starts_with("midi.")
+            || field.starts_with("drum.velocityLevels.")
         {
             continue;
         }

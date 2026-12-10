@@ -98,10 +98,10 @@ pub(crate) const DRUM_VOICE_ROWS: [ShapingRow; 8] = [
     bindable(row(&["decayMs"], "Decay", (20, 2000), 5, 0, Stepped)),
     bindable(row(&["tonePct"], "Tone", (0, 100), 1, 0, Stepped)),
     bindable(row(&["attackMs"], "Attack", (0, 50), 1, 0, Stepped)),
-    row(&["sweepSemis"], "Sweep Pitch", (0, 36), 1, 0, Stepped),
-    row(&["sweepMs"], "Sweep Time", (0, 200), 1, 0, Stepped),
-    row(&["noiseMixPct"], "Noise", (0, 100), 1, 0, Stepped),
-    row(&["levelPct"], "Level", (0, 100), 1, 0, Stepped),
+    bindable(row(&["sweepSemis"], "Sweep Pitch", (0, 36), 1, 0, Stepped)),
+    bindable(row(&["sweepMs"], "Sweep Time", (0, 200), 1, 0, Stepped)),
+    bindable(row(&["noiseMixPct"], "Noise", (0, 100), 1, 0, Stepped)),
+    bindable(row(&["levelPct"], "Level", (0, 100), 1, 0, Stepped)),
 ];
 
 pub(crate) const INDEX_ENV_ROWS: [ShapingRow; 4] = env_rows(

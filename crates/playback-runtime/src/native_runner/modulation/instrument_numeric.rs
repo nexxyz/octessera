@@ -66,6 +66,14 @@ pub(in crate::native_runner) fn apply_instrument_numeric_binding_value(
         "sample.selectedSlot" => {
             instrument.selected_sample_slot = value.round().clamp(1.0, 8.0) as usize - 1
         }
+        field if field.starts_with("drum.velocityLevels.") => {
+            let level = &field["drum.velocityLevels.".len()..];
+            if !matches!(level, "high" | "medium" | "low") {
+                return false;
+            }
+            instrument.drum_config["velocityLevels"][level] =
+                super::super::json!(value.round().clamp(1.0, 127.0) as i32);
+        }
         "sample.velocityLevels.high" => {
             instrument.sample_velocity_high = value.round().clamp(1.0, 127.0) as u8
         }

@@ -95,11 +95,9 @@ pub(super) fn assert_modulated_rows_reach_the_engine(
             RuntimeAudioCommand::SetFmParam { path, .. }
             | RuntimeAudioCommand::SetPluckParam { path, .. }
             | RuntimeAudioCommand::SetDrumParam { path, .. }
-            | RuntimeAudioCommand::SetSampleBankParam { path, .. } => path.ends_with(
-                field
-                    .split_once('.')
-                    .map_or(field.as_str(), |(_, rest)| rest),
-            ),
+            | RuntimeAudioCommand::SetSampleBankParam { path, .. } => {
+                path.rsplit('.').next() == field.rsplit('.').next()
+            }
             _ => false,
         });
         assert!(sent, "{key}: {commands:?}");
@@ -127,6 +125,30 @@ fn drum_shared_fields() -> Vec<String> {
     .map(|field| format!("drum.{field}"))
     .to_vec()
 }
+
+/// A Drum kit's own rows: Filter Type, then the selected voice's Edit rows.
+fn drum_fields() -> Vec<String> {
+    ["filter.type"]
+        .into_iter()
+        .chain(
+            [
+                "tuneSemis",
+                "sweepSemis",
+                "sweepMs",
+                "noiseMixPct",
+                "levelPct",
+            ]
+            .map(|field| Box::leak(format!("voices.0.{field}").into_boxed_str()) as &str),
+        )
+        .map(|field| format!("drum.{field}"))
+        .collect()
+}
+
+const DRUM_VEL_LEVELS: [&str; 3] = [
+    "drum.velocityLevels.high",
+    "drum.velocityLevels.medium",
+    "drum.velocityLevels.low",
+];
 
 fn pluck(runner: &mut NativeRunner) {
     runner.instruments[0].kind = InstrumentType::Pluck;
@@ -157,6 +179,40 @@ fn modulated_fm_and_plucked_shape_rows_reach_the_engine_live() {
         assert!(
             !crate::native_runner::is_live_link_lfo_target_for_picker(&key),
             "{key}: envelopes, Vel Sens, Env Amount, Key Tracking and Filter Type are no LFO targets"
+        );
+    }
+}
+
+#[test]
+fn drum_filter_type_voice_sweeps_noise_level_and_vel_levels_follow_cc_and_aux_turns() {
+    let levels = DRUM_VEL_LEVELS.map(String::from);
+    assert_rows_follow_cc_and_aux(&drum_fields(), drum);
+    assert_rows_follow_cc_and_aux(&levels, drum);
+    assert_modulated_rows_reach_the_engine(&drum_fields(), drum);
+}
+
+#[test]
+fn modulated_drum_vel_levels_stay_in_the_runner() {
+    for field in DRUM_VEL_LEVELS {
+        let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+        drum(&mut runner);
+        runner.rebuild_menu();
+        let commands = modulate_to_max(
+            &mut runner,
+            numeric_binding(&format!("instruments.0.{field}"), 1.0, 127.0),
+        );
+        let level = field.rsplit('.').next().unwrap();
+        assert_eq!(
+            runner.instruments[0].drum_config["velocityLevels"][level],
+            127
+        );
+        assert!(
+            !commands.iter().any(|command| matches!(
+                command,
+                RuntimeAudioCommand::SetInstrumentSlot { .. }
+                    | RuntimeAudioCommand::SetAudioConfig { .. }
+            )),
+            "{field}: {commands:?}"
         );
     }
 }

@@ -331,8 +331,10 @@ Instrument rows offered as modulation, XY, and Aux targets:
 - The envelope rows, Vel Sens, Env Amount, Key Tracking and Filter Type are no LFO targets: they
   are not single live values.
 - Synth, FM, Plucked and MIDI Inst. in One-Shot: Gate, while Gate Mode is `ms`.
-- Drum: the slot's Gain, Vel Sens, Filter Cutoff, Res, Env Amount and Key Tracking (live), plus
-  each voice's Tune, Decay, Tone, and Attack, which change the next hits and never ringing ones.
+- Drum: the slot's Gain, Vel Sens, Filter Cutoff, Res, Env Amount and Key Tracking (live), its
+  Filter Type (rebuilds the kit, as its menu edit does) and Vel Levels High, Medium and Low (read
+  when a stamped tile fires), plus each voice's Tune, Decay, Tone, Attack, Sweep Pitch, Sweep Time,
+  Noise and Level, which change the next hits and never ringing ones.
 - Sampler: every Sampler row except Start, Loop, Loop Start, Loop End, Follow Transp., Follow
   Pitch, Filter Type, Env Amount, Key Tracking, Amp Env, Filter Env, and the `Tile ...` rows. The audible targets are Tune, Gain, Base
   Velocity, Vel Sens, the Vel Levels velocities, and Filter Cutoff/Res.

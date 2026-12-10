@@ -277,19 +277,21 @@ fn drum_slot_filter_volume_actions_and_binding_picker_keep_voice_scope() {
             .collect::<Vec<_>>(),
         ["Edit", "Filter", "Level"]
     );
-    let bindings = drum
-        .children
+    fn offered<'a>(item: &'a NativeMenuItem, out: &mut Vec<&'a NativeParamBindingSpec>) {
+        if let NativeMenuValue::Action(NativeMenuAction::SetParamBinding { binding, .. }) =
+            &item.value
+        {
+            out.push(binding);
+        }
+        for child in &item.children {
+            offered(child, out);
+        }
+    }
+    let mut found = Vec::new();
+    offered(drum, &mut found);
+    let bindings = found
         .iter()
-        .flat_map(|group| group.children.iter())
-        .map(|item| {
-            let NativeMenuValue::Action(NativeMenuAction::SetParamBinding { binding, .. }) =
-                &item.value
-            else {
-                panic!("expected Drum binding action");
-            };
-            assert_eq!(binding.kind, "number");
-            (binding.key.as_str(), binding.label.as_deref().unwrap_or(""))
-        })
+        .map(|binding| (binding.key.as_str(), binding.label.as_deref().unwrap_or("")))
         .collect::<Vec<_>>();
     assert_eq!(
         bindings,
@@ -298,18 +300,25 @@ fn drum_slot_filter_volume_actions_and_binding_picker_keep_voice_scope() {
             ("instruments.0.drum.voices.0.decayMs", "V1 Decay"),
             ("instruments.0.drum.voices.0.tonePct", "V1 Tone"),
             ("instruments.0.drum.voices.0.attackMs", "V1 Attack"),
+            ("instruments.0.drum.voices.0.sweepSemis", "V1 Sweep Pitch"),
+            ("instruments.0.drum.voices.0.sweepMs", "V1 Sweep Time"),
+            ("instruments.0.drum.voices.0.noiseMixPct", "V1 Noise"),
+            ("instruments.0.drum.voices.0.levelPct", "V1 Level"),
+            ("instruments.0.drum.filter.type", "Type"),
             ("instruments.0.drum.filter.cutoffHz", "Cutoff"),
             ("instruments.0.drum.filter.resonance", "Res"),
             ("instruments.0.drum.filter.envAmountPct", "Env Amount"),
             ("instruments.0.drum.filter.keyTrackingPct", "Key Tracking"),
             ("instruments.0.drum.amp.gainPct", "Gain"),
             ("instruments.0.drum.amp.velocitySensitivityPct", "Vel Sens"),
+            ("instruments.0.drum.velocityLevels.high", "High"),
+            ("instruments.0.drum.velocityLevels.medium", "Medium"),
+            ("instruments.0.drum.velocityLevels.low", "Low"),
         ]
     );
     for key in [
         "instruments.0.drum.voice",
         "instruments.0.drum.voices.0.sound",
-        "instruments.0.drum.filter.type",
     ] {
         assert!(
             find_item_by_key(&picker, &format!("aux:0:turn.{key}")).is_none(),

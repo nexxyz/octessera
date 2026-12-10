@@ -61,14 +61,14 @@ pub(super) fn apply_instrument_binding_value(
                 return false;
             }
         }
-        "fm.filter.type" | "pluck.filter.type" => {
+        "fm.filter.type" | "pluck.filter.type" | "drum.filter.type" => {
             let Some(value) = value.as_str().filter(|value| FILTER_TYPES.contains(value)) else {
                 return false;
             };
-            let config = if field.starts_with("fm.") {
-                &mut instrument.fm_config
-            } else {
-                &mut instrument.pluck_config
+            let config = match field {
+                "fm.filter.type" => &mut instrument.fm_config,
+                "pluck.filter.type" => &mut instrument.pluck_config,
+                _ => &mut instrument.drum_config,
             };
             if value_string_at(config, &["filter", "type"], "lowpass") == value {
                 return false;
