@@ -75,6 +75,7 @@ impl NativeRunner {
                 return false;
             };
             if self.patch_store.preset_draft_name != name {
+                self.menu.show_preset_draft_name(&name);
                 self.patch_store.preset_draft_name = name;
                 self.mark_config_dirty();
             }

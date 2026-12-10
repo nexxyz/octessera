@@ -1,7 +1,8 @@
-//! Live connection, HDMI mode and Auto Map changes update their System rows in place: a full menu
-//! rebuild costs hundreds of milliseconds on the boards, almost all of it in
+//! Live connection, HDMI mode, Auto Map and draft name changes update their System rows in
+//! place: a full menu rebuild costs hundreds of milliseconds on the boards, almost all of it in
 //! the Link parameter pickers.
 
+use super::model_search::find_item_by_key_mut;
 use super::section_labels::SYSTEM_LABEL;
 use super::system::aux_priority_item;
 use super::system_bluetooth::bluetooth_group;
@@ -9,7 +10,9 @@ use super::system_io::{
     hdmi_cycle_measures_item, midi_host_group, midi_ports_group, midi_ports_key_prefix,
     sd_transfer_start_item, usb_audio_item, usb_midi_item, MIDI_HOST_LABEL, USB_MIDI_KEY,
 };
-use super::{NativeBluetoothRows, NativeMenuItem, NativeMenuModel, PlatformAction};
+use super::{
+    NativeBluetoothRows, NativeMenuItem, NativeMenuModel, NativeMenuValue, PlatformAction,
+};
 
 impl NativeMenuModel {
     /// Host shows the MIDI Host ports; Gadget shows USB Audio, USB MIDI and
@@ -111,6 +114,29 @@ impl NativeMenuModel {
                 controls.children.insert(index, aux_priority_item(priority));
             }
             self.clamp_cursor_to_siblings();
+        }
+    }
+
+    /// Save As > Name and Rename > New Name edit the one draft name: both show it, and the row
+    /// being edited keeps its text cursor.
+    pub fn show_preset_draft_name(&mut self, name: &str) {
+        for group in ["preset.library.saveAs", "preset.library.rename"] {
+            let row = find_item_by_key_mut(&mut self.root, group).and_then(|group| {
+                group
+                    .children
+                    .iter_mut()
+                    .find(|item| has_key(item, "system.draftName"))
+            });
+            if let Some(NativeMenuItem {
+                value: NativeMenuValue::Text { value, cursor, .. },
+                ..
+            }) = row
+            {
+                if value != name {
+                    *value = name.into();
+                    *cursor = (*cursor).min(value.chars().count());
+                }
+            }
         }
     }
 

@@ -317,3 +317,34 @@ fn deleting_the_preset_picked_to_rename_drops_the_pick() {
     assert_eq!(runner.patch_store.preset_rename_source, None);
     assert!(runner.menu.item_for_key("preset.rename.apply").is_none());
 }
+
+fn draft_name_rows(runner: &NativeRunner) -> Vec<String> {
+    ["preset.library.saveAs", "preset.library.rename"]
+        .iter()
+        .flat_map(|group| runner.menu.item_for_key(group).unwrap().children)
+        .filter(|item| item.key.as_deref() == Some("system.draftName"))
+        .map(|item| match item.value {
+            crate::native_menu::NativeMenuValue::Text { value, .. } => value,
+            _ => panic!("the draft name row is text"),
+        })
+        .collect()
+}
+
+#[test]
+fn save_as_name_and_rename_new_name_show_the_same_edited_draft() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    runner.patch_store.preset_names = vec!["Alpha".into()];
+    runner.rebuild_menu();
+    assert!(runner.menu.focus_item_key("preset.renamePick.Alpha"));
+    device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
+    assert_eq!(draft_name_rows(&runner), ["Alpha", "Alpha"]);
+
+    runner.edit_menu_key("system.draftName", 1).unwrap();
+
+    let draft = runner.patch_store.preset_draft_name.clone();
+    assert_ne!(draft, "Alpha");
+    assert_eq!(draft_name_rows(&runner), [draft.clone(), draft]);
+}
