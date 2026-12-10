@@ -182,3 +182,36 @@ fn assert_mixed(s: &FractalExplorerState) {
     assert!((4..=TILE_COUNT - 4).contains(&visible));
     assert!(edge_transitions(&s.classes) > 0);
 }
+
+#[test]
+fn restore_keeps_the_drift_direction() {
+    let mut c = ctx();
+    let mut s = FractalExplorerState::init(serde_json::json!({"zoomRatePct": 0})).unwrap();
+    for _ in 0..40 {
+        s = FractalExplorerState::on_tick(s, &mut c);
+    }
+    assert_ne!(s.pan, (0, 0));
+    let mut restored =
+        FractalExplorerState::restore(FractalExplorerState::save(&s).unwrap()).unwrap();
+    assert_eq!(restored.pan, s.pan);
+    for _ in 0..40 {
+        s = FractalExplorerState::on_tick(s, &mut c);
+        restored = FractalExplorerState::on_tick(restored, &mut c);
+        assert_eq!(
+            (s.center_x, s.center_y, s.pan),
+            (restored.center_x, restored.center_y, restored.pan)
+        );
+    }
+}
+
+#[test]
+fn stores_saved_without_pan_restore_at_rest() {
+    let s = FractalExplorerState::restore(serde_json::json!({"pan": [5, "x"]})).unwrap();
+    assert_eq!(s.pan, (1, 0));
+    assert_eq!(
+        FractalExplorerState::restore(serde_json::json!({}))
+            .unwrap()
+            .pan,
+        (0, 0)
+    );
+}

@@ -47,7 +47,6 @@ pub struct FractalExplorerState {
     #[serde(rename = "tickCounter", skip_serializing, skip_deserializing)]
     pub tick_counter: u64,
     /// The direction of the last level pan, which the view keeps while it finds detail there.
-    #[serde(skip)]
     pub pan: (i32, i32),
 }
 
@@ -187,8 +186,13 @@ fn from_config(v: &Value) -> FractalExplorerState {
         drift_pct: valu(field(v, "driftPct"), 20, 0, 100) as u8,
         iteration_limit: valu(field(v, "iterationLimit"), 24, 8, 64) as u8,
         tick_counter: 0,
-        pan: (0, 0),
+        pan: pan_field(v),
     }
+}
+
+fn pan_field(v: &Value) -> (i32, i32) {
+    let step = |index| vali(array_items(v, "pan").and_then(|a| a.get(index)), 0, -1, 1);
+    (step(0), step(1))
 }
 
 fn vali(v: Option<&Value>, d: i32, min: i32, max: i32) -> i32 {
