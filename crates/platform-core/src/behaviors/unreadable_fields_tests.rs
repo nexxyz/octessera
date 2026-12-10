@@ -17,12 +17,29 @@ fn played_state(behavior: NativeBehavior) -> Value {
 /// What `behavior` reports unreadable in `data`, read as a config or as a saved state; `None`
 /// when the read refuses `data` outright.
 fn unreadable(behavior: NativeBehavior, data: &Value, restore: bool) -> Option<Vec<String>> {
+    let loaded = loaded(behavior, data, restore)?;
+    Some(unreadable_fields(data, &loaded))
+}
+
+fn loaded(behavior: NativeBehavior, data: &Value, restore: bool) -> Option<Value> {
     let state = if restore {
         behavior.deserialize(data.clone())
     } else {
         behavior.init(data.clone())
     };
-    let loaded = behavior.serialize(&state.ok()?).unwrap();
+    Some(behavior.serialize(&state.ok()?).unwrap())
+}
+
+/// `unreadable`, or `None` as well when the loaded state does not hold `key`, which
+/// `unreadable_fields` then cannot check: a single-page Sequencer saves without its page rows.
+fn unreadable_held(
+    behavior: NativeBehavior,
+    data: &Value,
+    restore: bool,
+    key: &str,
+) -> Option<Vec<String>> {
+    let loaded = loaded(behavior, data, restore)?;
+    loaded.get(key)?;
     Some(unreadable_fields(data, &loaded))
 }
 
@@ -76,18 +93,39 @@ fn a_settings_row_of_the_wrong_kind_is_named_in_a_config_and_in_a_save() {
         let saved = played_state(behavior);
         for (key, wrong) in wrong_kind_settings(behavior) {
             let config = json!({ key.as_str(): wrong.clone() });
-            if let Some(fields) = unreadable(behavior, &config, false) {
+            if let Some(fields) = unreadable_held(behavior, &config, false, &key) {
                 assert_eq!(fields, [key.as_str()], "{id} config {key}");
             }
             let mut edited = saved.clone();
             edited[key.as_str()] = wrong;
-            if let Some(fields) = unreadable(behavior, &edited, true) {
+            if let Some(fields) = unreadable_held(behavior, &edited, true, &key) {
                 assert_eq!(fields, [key.as_str()], "{id} save {key}");
             }
             checked += 1;
         }
     }
     assert!(checked > 100, "checked {checked}");
+}
+
+#[test]
+fn a_played_save_saves_back_unchanged_and_loads_with_any_one_field_of_the_wrong_kind() {
+    let mut refused = Vec::new();
+    for id in list_native_behavior_ids() {
+        let behavior = get_native_behavior(id).unwrap();
+        let saved = played_state(behavior);
+        if *id != "keys" {
+            let restored = behavior.deserialize(saved.clone()).unwrap();
+            assert_eq!(behavior.serialize(&restored).unwrap(), saved, "{id}");
+        }
+        for key in saved.as_object().unwrap().keys() {
+            let mut edited = saved.clone();
+            edited[key.as_str()] = json!("bogus");
+            if behavior.deserialize(edited).is_err() {
+                refused.push(format!("{id} {key}"));
+            }
+        }
+    }
+    assert!(refused.is_empty(), "{refused:?}");
 }
 
 #[test]

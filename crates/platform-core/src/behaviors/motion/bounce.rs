@@ -4,7 +4,9 @@ use crate::behavior::{
 };
 use crate::behaviors::native_impl::config_items::{action_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::{trigger_types_from_tiles, TILE_COUNT};
-use crate::behaviors::native_impl::state_codec::{deserialize, restore_trigger_types};
+use crate::behaviors::native_impl::state_codec::{
+    array_items, number_field, restore_trigger_values,
+};
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use rand::Rng;
@@ -35,16 +37,6 @@ pub struct BounceState {
     pub tick_counter: usize,
 }
 
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-struct BounceConfig {
-    #[serde(rename = "maxBalls")]
-    max_balls: Option<usize>,
-    #[serde(rename = "spawnInterval")]
-    spawn_interval: Option<usize>,
-    #[serde(rename = "spawnStep")]
-    spawn_step: Option<usize>,
-}
-
 fn random_ball_at(x: f32, y: f32) -> Ball {
     let mut rng = crate::behavior_random::rng();
     Ball {
@@ -64,12 +56,25 @@ fn random_ball() -> Ball {
 }
 
 impl BehaviorWorld for BounceState {
-    /// A saved Bounce world fitted to the grid, so a short or hand-edited save still plays.
+    /// A saved Bounce world read field by field and fitted to the grid, so a short or hand-edited
+    /// save still plays: an unreadable setting takes its default, an unreadable ball is left out.
     fn restore(data: Value) -> Result<BounceState, String> {
-        let mut state: BounceState = deserialize(data)?;
-        state.tiles.resize(TILE_COUNT, false);
-        state.trigger_types = restore_trigger_types(Some(state.trigger_types));
-        Ok(state)
+        let balls = array_items(&data, "balls")
+            .unwrap_or_default()
+            .iter()
+            .filter_map(|ball| Ball::deserialize(ball).ok())
+            .collect();
+        let mut tiles = array_items(&data, "tiles")
+            .unwrap_or_default()
+            .iter()
+            .map(|tile| tile.as_bool().unwrap_or(false))
+            .collect::<Vec<_>>();
+        tiles.resize(TILE_COUNT, false);
+        Ok(BounceState {
+            tiles,
+            trigger_types: restore_trigger_values(array_items(&data, "triggerTypes")),
+            ..from_settings(&data, balls)
+        })
     }
 
     fn init(config: Value) -> Result<BounceState, String> {
@@ -77,25 +82,17 @@ impl BehaviorWorld for BounceState {
             .as_object()
             .map(|object| !object.contains_key("balls") && !object.contains_key("tiles"))
             .unwrap_or(true);
-        let config: BounceConfig = serde_json::from_value(config).unwrap_or_default();
-        Ok(BounceState {
-            balls: if seed_default {
-                vec![Ball {
-                    x: 2.0,
-                    y: 2.0,
-                    vx: 0.75,
-                    vy: 0.5,
-                }]
-            } else {
-                vec![]
-            },
-            tiles: vec![false; TILE_COUNT],
-            trigger_types: vec![TileTriggerType::None; TILE_COUNT],
-            max_balls: config.max_balls.unwrap_or(60),
-            spawn_interval: config.spawn_interval.unwrap_or(16),
-            spawn_step: config.spawn_step.unwrap_or(7).min(63),
-            tick_counter: 0,
-        })
+        let balls = if seed_default {
+            vec![Ball {
+                x: 2.0,
+                y: 2.0,
+                vx: 0.75,
+                vy: 0.5,
+            }]
+        } else {
+            vec![]
+        };
+        Ok(from_settings(&config, balls))
     }
 
     fn on_input(
@@ -190,6 +187,20 @@ impl BehaviorWorld for BounceState {
 
     fn reset_transport_phase(state: &mut Self) {
         state.tick_counter = 0;
+    }
+}
+
+/// A dark world of `balls` with the settings `data` holds, each unreadable one at its default.
+fn from_settings(data: &Value, balls: Vec<Ball>) -> BounceState {
+    let setting = |key, default| number_field(data, key, default, 0, u64::from(u32::MAX)) as usize;
+    BounceState {
+        balls,
+        tiles: vec![false; TILE_COUNT],
+        trigger_types: vec![TileTriggerType::None; TILE_COUNT],
+        max_balls: setting("maxBalls", 60),
+        spawn_interval: setting("spawnInterval", 16),
+        spawn_step: setting("spawnStep", 7).min(63),
+        tick_counter: 0,
     }
 }
 

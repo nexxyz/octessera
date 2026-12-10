@@ -4,7 +4,9 @@ use crate::behavior::{
 };
 use crate::behaviors::native_impl::config_items::{action_item, enum_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::{trigger_types_from_tiles, TILE_COUNT};
-use crate::behaviors::native_impl::state_codec::{deserialize, restore_trigger_types};
+use crate::behaviors::native_impl::state_codec::{
+    array_items, number_field, restore_trigger_values, text_field,
+};
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use rand::Rng;
@@ -48,56 +50,45 @@ pub struct ShapesState {
     pub tick_counter: usize,
 }
 
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-struct ShapesConfig {
-    #[serde(rename = "pulseShape")]
-    pulse_shape: Option<String>,
-    lifespan: Option<usize>,
-    #[serde(rename = "maxRadius")]
-    max_radius: Option<usize>,
-    #[serde(rename = "autoPulseInterval")]
-    auto_pulse_interval: Option<usize>,
-    #[serde(rename = "spawnStep")]
-    spawn_step: Option<usize>,
-}
-
 impl BehaviorWorld for ShapesState {
-    /// A saved Shapes world fitted to the grid, so a short or hand-edited save still plays.
+    /// A saved Shapes world read field by field and fitted to the grid, so a short or hand-edited
+    /// save still plays: an unreadable setting takes its default, an unreadable pulse is left out.
     fn restore(data: Value) -> Result<ShapesState, String> {
-        let mut state: ShapesState = deserialize(data)?;
+        let pulses = array_items(&data, "pulses")
+            .unwrap_or_default()
+            .iter()
+            .filter_map(|pulse| Pulse::deserialize(pulse).ok())
+            .collect();
+        let mut state = from_settings(&data, pulses);
+        state.lifetimes = array_items(&data, "lifetimes")
+            .unwrap_or_default()
+            .iter()
+            .map(|life| {
+                life.as_u64()
+                    .map_or(0, |life| life.min(u64::from(u32::MAX)) as usize)
+            })
+            .collect();
         state.lifetimes.resize(TILE_COUNT, 0);
-        state.max_radius = clamp_radius(state.max_radius);
         for pulse in &mut state.pulses {
             pulse.max_radius = clamp_radius(pulse.max_radius);
             pulse.radius = pulse.radius.min(pulse.max_radius);
             pulse.ox = pulse.ox.min(GRID_WIDTH - 1);
             pulse.oy = pulse.oy.min(GRID_HEIGHT - 1);
         }
-        state.trigger_types = restore_trigger_types(Some(state.trigger_types));
+        state.trigger_types = restore_trigger_values(array_items(&data, "triggerTypes"));
         Ok(state)
     }
 
     fn init(config: Value) -> Result<ShapesState, String> {
-        let config: ShapesConfig = serde_json::from_value(config).unwrap_or_default();
-        let mut lifetimes = vec![0; TILE_COUNT];
-        let center = grid_index(GRID_WIDTH / 2, GRID_HEIGHT / 2);
-        lifetimes[center] = config.lifespan.unwrap_or(3);
-        Ok(ShapesState {
-            pulses: vec![Pulse {
-                ox: GRID_WIDTH / 2,
-                oy: GRID_HEIGHT / 2,
-                radius: 0,
-                max_radius: clamp_radius(config.max_radius.unwrap_or(DEFAULT_MAX_RADIUS)),
-            }],
-            lifetimes,
-            trigger_types: vec![TileTriggerType::None; TILE_COUNT],
-            pulse_shape: config.pulse_shape.unwrap_or_else(|| "ring".into()),
-            lifespan: config.lifespan.unwrap_or(3),
-            max_radius: clamp_radius(config.max_radius.unwrap_or(DEFAULT_MAX_RADIUS)),
-            auto_pulse_interval: config.auto_pulse_interval.unwrap_or(4),
-            spawn_step: config.spawn_step.unwrap_or(2).min(63),
-            tick_counter: 0,
-        })
+        let mut state = from_settings(&config, Vec::new());
+        state.lifetimes[grid_index(GRID_WIDTH / 2, GRID_HEIGHT / 2)] = state.lifespan;
+        state.pulses.push(Pulse {
+            ox: GRID_WIDTH / 2,
+            oy: GRID_HEIGHT / 2,
+            radius: 0,
+            max_radius: state.max_radius,
+        });
+        Ok(state)
     }
 
     fn on_input(
@@ -217,6 +208,22 @@ impl BehaviorWorld for ShapesState {
 
     fn reset_transport_phase(state: &mut Self) {
         state.tick_counter = 0;
+    }
+}
+
+/// A dark world of `pulses` with the settings `data` holds, each unreadable one at its default.
+fn from_settings(data: &Value, pulses: Vec<Pulse>) -> ShapesState {
+    let setting = |key, default| number_field(data, key, default, 0, u64::from(u32::MAX)) as usize;
+    ShapesState {
+        pulses,
+        lifetimes: vec![0; TILE_COUNT],
+        trigger_types: vec![TileTriggerType::None; TILE_COUNT],
+        pulse_shape: text_field(data, "pulseShape").unwrap_or("ring").into(),
+        lifespan: setting("lifespan", 3),
+        max_radius: clamp_radius(setting("maxRadius", DEFAULT_MAX_RADIUS as u64)),
+        auto_pulse_interval: setting("autoPulseInterval", 4),
+        spawn_step: setting("spawnStep", 2).min(63),
+        tick_counter: 0,
     }
 }
 

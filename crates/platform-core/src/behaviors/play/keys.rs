@@ -4,6 +4,7 @@ use crate::behavior::{
 };
 use crate::behaviors::native_impl::config_items::enum_item;
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
+use crate::behaviors::native_impl::state_codec::field;
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use serde::{Deserialize, Serialize};
@@ -33,38 +34,14 @@ crate::wire_name_enum! {
     }
 }
 
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-struct KeysConfig {
-    quantize: Option<KeysQuantize>,
-}
-
 impl BehaviorWorld for KeysState {
     fn init(config: Value) -> Result<KeysState, String> {
-        let config: KeysConfig = if config.is_null() {
-            KeysConfig::default()
-        } else {
-            serde_json::from_value(config)
-                .map_err(|error| format!("invalid keys config: {error}"))?
-        };
-        Ok(KeysState {
-            tiles: vec![false; TILE_COUNT],
-            trigger_types: vec![TileTriggerType::None; TILE_COUNT],
-            held_tiles: vec![false; TILE_COUNT],
-            pressed_tiles: vec![false; TILE_COUNT],
-            quantize: config.quantize.unwrap_or(KeysQuantize::Immediate),
-        })
+        Ok(from_value(&config))
     }
 
     /// A saved Keys layer keeps only its quantize: no key is still held after a load.
     fn restore(data: Value) -> Result<KeysState, String> {
-        let saved: KeysState = serde_json::from_value(data).map_err(|error| error.to_string())?;
-        Ok(KeysState {
-            tiles: vec![false; TILE_COUNT],
-            trigger_types: vec![TileTriggerType::None; TILE_COUNT],
-            held_tiles: vec![false; TILE_COUNT],
-            pressed_tiles: vec![false; TILE_COUNT],
-            quantize: saved.quantize,
-        })
+        Ok(from_value(&data))
     }
 
     /// Keys at immediate quantize plays each press live, its key down until its release; at step
@@ -179,6 +156,20 @@ pub fn grid_interaction_for_keys() -> Option<GridInteraction> {
     Some(GridInteraction::Momentary)
 }
 
+/// A Keys layer with no key down and the quantize `data` holds, immediate when it holds none
+/// readable.
+fn from_value(data: &Value) -> KeysState {
+    KeysState {
+        tiles: vec![false; TILE_COUNT],
+        trigger_types: vec![TileTriggerType::None; TILE_COUNT],
+        held_tiles: vec![false; TILE_COUNT],
+        pressed_tiles: vec![false; TILE_COUNT],
+        quantize: field(data, "quantize")
+            .and_then(|value| KeysQuantize::deserialize(value).ok())
+            .unwrap_or(KeysQuantize::Immediate),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -196,7 +187,8 @@ mod tests {
 
         let step = KeysState::init(serde_json::json!({ "quantize": "step" })).unwrap();
         assert_eq!(step.quantize, KeysQuantize::Step);
-        assert!(KeysState::init(serde_json::json!({ "quantize": "bar" })).is_err());
+        let unreadable = KeysState::init(serde_json::json!({ "quantize": "bar" })).unwrap();
+        assert_eq!(unreadable.quantize, KeysQuantize::Immediate);
 
         let menu = KeysState::config_menu();
         assert_eq!(menu.len(), 1);

@@ -1,8 +1,8 @@
-none base: 1fb45f4e
+none base: 0ade5b51
 none mode: 6b5fea9d
 none mode wrong kind: d33a9a7c
-none tiles: 8f65994b
-none tiles wrong kind: 71812636
+none tiles: 3911ad91
+none tiles wrong kind: ac9944c8
 none triggerTypes: 0ade5b51
 none triggerTypes wrong kind: c7ff7de8
 life base: a4d68295
@@ -24,38 +24,38 @@ life triggerTypes: 269c3618
 life triggerTypes wrong kind: ac30d4bf
 life width: aba158d4
 life width wrong kind: d12d03e3
-sequencer base: 58857cb8
-sequencer advanceSteps: 9fab5764
-sequencer advanceSteps wrong kind: 2c5e14a8
-sequencer height: 35a258a7
-sequencer height wrong kind: 1ea7275d
+sequencer base: 3db41909
+sequencer advanceSteps: 69878bba
+sequencer advanceSteps wrong kind: 23377778
+sequencer height: c2d642dd
+sequencer height wrong kind: 23377778
 sequencer mode: 82e0d7c4
 sequencer mode wrong kind: c4994bc0
-sequencer pageX: b82fc6ae
-sequencer pageX wrong kind: 2c5e14a8
-sequencer pageY: b82fc6ae
-sequencer pageY wrong kind: 2c5e14a8
-sequencer pagesX: 8551ab8c
-sequencer pagesX wrong kind: 2c5e14a8
-sequencer pagesY: 6cfcaabb
-sequencer pagesY wrong kind: 2c5e14a8
-sequencer tiles: a99d6ea0
-sequencer tiles wrong kind: ba3f7fe8
+sequencer pageX: c2d642dd
+sequencer pageX wrong kind: 23377778
+sequencer pageY: c2d642dd
+sequencer pageY wrong kind: 23377778
+sequencer pagesX: 831c292d
+sequencer pagesX wrong kind: 23377778
+sequencer pagesY: 68db83d2
+sequencer pagesY wrong kind: 23377778
+sequencer tiles: d5fc04f5
+sequencer tiles wrong kind: 6b40f873
 sequencer triggerTypes: ec58643a
 sequencer triggerTypes wrong kind: 9c4bdca1
-sequencer width: 94e45f68
-sequencer width wrong kind: 1ea7275d
-keys base: ce5e7f1a
-keys heldTiles: 680fd3be
-keys heldTiles wrong kind: eefd08a9
+sequencer width: c2d642dd
+sequencer width wrong kind: 23377778
+keys base: a23c3821
+keys heldTiles: b6d6793c
+keys heldTiles wrong kind: 6d4ba6b3
 keys mode: 89124c05
 keys mode wrong kind: b59db345
-keys quantize: 6e179dcb
-keys quantize wrong kind: 4cc9e7e1
-keys tiles: 60d1b619
-keys tiles wrong kind: eefd08a9
-keys triggerTypes: 93725f1d
-keys triggerTypes wrong kind: 058a50e1
+keys quantize: d1c018fc
+keys quantize wrong kind: b59db345
+keys tiles: b6d6793c
+keys tiles wrong kind: 6d4ba6b3
+keys triggerTypes: da1da721
+keys triggerTypes wrong kind: fb31ee99
 looper base: b78200dd
 looper lengthSteps: 9cc73b22
 looper lengthSteps wrong kind: 176dfa73
@@ -171,55 +171,55 @@ ant triggerTypes wrong kind: 4ef18c83
 ant [].dir: c7eec7c7
 ant [].x: 3c9071b4
 ant [].y: 726055d8
-bounce base: 477c8c7e
-bounce balls: fbc9f204
-bounce balls wrong kind: 7b5bd59e
-bounce maxBalls: a143f70f
-bounce maxBalls wrong kind: 6f291f3f
+bounce base: a52115d1
+bounce balls: f4357940
+bounce balls wrong kind: 232ce8dd
+bounce maxBalls: 9f9fef11
+bounce maxBalls wrong kind: 48a9b637
 bounce mode: b7776ea7
 bounce mode wrong kind: 16f90660
-bounce spawnInterval: 0670ac34
-bounce spawnInterval wrong kind: 6f291f3f
-bounce spawnStep: 681550f4
-bounce spawnStep wrong kind: 6f291f3f
-bounce tiles: 5f268afb
-bounce tiles wrong kind: 359df35a
-bounce triggerTypes: 54d483a7
-bounce triggerTypes wrong kind: 2728a902
-bounce [].vx: 139abb38
-bounce [].vy: 4498ce7d
-bounce [].x: d00e994d
-bounce [].y: 780fed48
-bubbles base: aaeab197
-bubbles bubbles: 3c50d44c
-bubbles bubbles wrong kind: c4058542
-bubbles buoyancy: 9aa1998a
-bubbles buoyancy wrong kind: 8c35d31c
-bubbles current: 9297b11e
-bubbles current wrong kind: 8c35d31c
-bubbles drift: e6efa441
-bubbles drift wrong kind: 8c35d31c
-bubbles maxBubbles: 223c8488
-bubbles maxBubbles wrong kind: f1c7473a
-bubbles maxRadius: 5b71907e
-bubbles maxRadius wrong kind: f1c7473a
-bubbles minRadius: e7fafe1d
-bubbles minRadius wrong kind: f1c7473a
+bounce spawnInterval: a1667311
+bounce spawnInterval wrong kind: 48a9b637
+bounce spawnStep: 3801f465
+bounce spawnStep wrong kind: 48a9b637
+bounce tiles: 301cc815
+bounce tiles wrong kind: 82eb76cf
+bounce triggerTypes: 98eb044d
+bounce triggerTypes wrong kind: bd25fc01
+bounce [].vx: e1d30f95
+bounce [].vy: c536d226
+bounce [].x: f6d77f31
+bounce [].y: b3807ef1
+bubbles base: bfb61cea
+bubbles bubbles: 091f19b5
+bubbles bubbles wrong kind: f4774470
+bubbles buoyancy: 7c3de6d0
+bubbles buoyancy wrong kind: 14ea5d16
+bubbles current: 9769ef3d
+bubbles current wrong kind: 14ea5d16
+bubbles drift: 931f27d4
+bubbles drift wrong kind: 14ea5d16
+bubbles maxBubbles: 939b8eaa
+bubbles maxBubbles wrong kind: 14ea5d16
+bubbles maxRadius: 31232820
+bubbles maxRadius wrong kind: 14ea5d16
+bubbles minRadius: 0c17e30e
+bubbles minRadius wrong kind: 14ea5d16
 bubbles mode: 6b45e8d6
 bubbles mode wrong kind: 44c54ff9
-bubbles spawnCount: 855f3f9a
-bubbles spawnCount wrong kind: f1c7473a
-bubbles spawnInterval: ed547fd4
-bubbles spawnInterval wrong kind: f1c7473a
-bubbles spawnStep: bda0b8de
-bubbles spawnStep wrong kind: f1c7473a
-bubbles tiles: 2f4c1823
-bubbles tiles wrong kind: 1da3f81b
-bubbles triggerTypes: 0c4d4e22
-bubbles triggerTypes wrong kind: 85101573
-bubbles [].radius: d8786522
-bubbles [].x: 572e51e4
-bubbles [].y: f4b88a1d
+bubbles spawnCount: 32bc2c7a
+bubbles spawnCount wrong kind: 14ea5d16
+bubbles spawnInterval: 0e2f4026
+bubbles spawnInterval wrong kind: 14ea5d16
+bubbles spawnStep: 9111bc2e
+bubbles spawnStep wrong kind: 14ea5d16
+bubbles tiles: 9ad756a5
+bubbles tiles wrong kind: f1b77e87
+bubbles triggerTypes: 6e623a8a
+bubbles triggerTypes wrong kind: ca2757cb
+bubbles [].radius: 301efe02
+bubbles [].x: 7c849e58
+bubbles [].y: 81f12a6b
 gravity base: 65d9a3bb
 gravity age: 4da08c86
 gravity age wrong kind: 2dd6f4a2
@@ -385,29 +385,29 @@ maze_growth walkerCount: a42f728d
 maze_growth walkerCount wrong kind: 96f86954
 maze_growth walkers: a422a935
 maze_growth walkers wrong kind: cfc664a0
-shapes base: d26774e0
-shapes autoPulseInterval: 11500934
-shapes autoPulseInterval wrong kind: 3ccba91d
-shapes lifespan: d4be7d7b
-shapes lifespan wrong kind: 3ccba91d
-shapes lifetimes: 1c5815e7
-shapes lifetimes wrong kind: 1cef72fd
-shapes maxRadius: 9593997c
-shapes maxRadius wrong kind: 3ccba91d
+shapes base: e0097039
+shapes autoPulseInterval: 5b90c60e
+shapes autoPulseInterval wrong kind: d54d3d11
+shapes lifespan: cdde5f05
+shapes lifespan wrong kind: d54d3d11
+shapes lifetimes: 14e0b3ca
+shapes lifetimes wrong kind: 253c0d4c
+shapes maxRadius: 75bb0a71
+shapes maxRadius wrong kind: d54d3d11
 shapes mode: 89e75a05
 shapes mode wrong kind: 8f67cfed
-shapes pulseShape: 91790400
-shapes pulseShape wrong kind: 5dbeaf14
-shapes pulses: d4c7a847
-shapes pulses wrong kind: 27941279
-shapes spawnStep: c3f7a3a0
-shapes spawnStep wrong kind: 3ccba91d
-shapes triggerTypes: a0c7e4d1
-shapes triggerTypes wrong kind: 36c25136
-shapes [].maxRadius: bf6346cb
-shapes [].ox: 9434cee4
-shapes [].oy: 60fa894f
-shapes [].radius: b1aaedad
+shapes pulseShape: e4116572
+shapes pulseShape wrong kind: 8f67cfed
+shapes pulses: a108de2a
+shapes pulses wrong kind: 8c6eceda
+shapes spawnStep: afa42594
+shapes spawnStep wrong kind: d54d3d11
+shapes triggerTypes: 612672d7
+shapes triggerTypes wrong kind: 4c2d2153
+shapes [].maxRadius: 1d15cc4e
+shapes [].ox: a43acd0e
+shapes [].oy: 7cbea1a0
+shapes [].radius: dff2ce33
 ink base: 0b003dd4
 ink autoDropInterval: e5dd4717
 ink autoDropInterval wrong kind: 8bf1c3ac
@@ -612,21 +612,21 @@ crystal_growth symmetry: 95409a94
 crystal_growth symmetry wrong kind: fa95f839
 crystal_growth triggerTypes: 3e8e6a6f
 crystal_growth triggerTypes wrong kind: 7e611f50
-dla base: 910c055c
-dla ages: 104b55d2
-dla ages wrong kind: e53be415
-dla cellLife: d635e8cd
-dla cellLife wrong kind: f2c4bacd
-dla cells: f4c4705b
-dla cells wrong kind: b88f8220
+dla base: 216cc2da
+dla ages: b8dd13b1
+dla ages wrong kind: e834613d
+dla cellLife: 7622859b
+dla cellLife wrong kind: 8c1a5407
+dla cells: f11637d2
+dla cells wrong kind: 358226ff
 dla mode: 6d2920c7
 dla mode wrong kind: eb4a5205
-dla spawnInterval: 7bf01b39
-dla spawnInterval wrong kind: f2c4bacd
-dla spawnStep: 59827a0f
-dla spawnStep wrong kind: f2c4bacd
-dla triggerTypes: d66dc1f7
-dla triggerTypes wrong kind: d807aa28
+dla spawnInterval: adce0da6
+dla spawnInterval wrong kind: 8c1a5407
+dla spawnStep: e7e7ffcd
+dla spawnStep wrong kind: 8c1a5407
+dla triggerTypes: 529c5edc
+dla triggerTypes wrong kind: 5f4ce3f2
 physarum base: b5ff2aa4
 physarum activeCount: 78cc9d98
 physarum activeCount wrong kind: f7e939a2

@@ -5,6 +5,7 @@ mod pages;
 
 use crate::behavior::{BehaviorConfigItem, BehaviorContext, BehaviorRenderModel, DeviceInput};
 use crate::behaviors::native_impl::config_items::number_item;
+use crate::behaviors::native_impl::state_codec::{array_items, number_field};
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use pages::{next_page, store_page, stored_page, StoredPage, MAX_PAGES_PER_AXIS};
@@ -158,10 +159,32 @@ impl BehaviorWorld for SequencerState {
         Ok(value)
     }
 
+    /// A save read field by field: an unreadable field takes its default, an unreadable page is
+    /// left out.
     fn restore(data: Value) -> Result<SequencerState, String> {
-        serde_json::from_value(data)
-            .map(normalized)
-            .map_err(|error| error.to_string())
+        let page_number = |key| number_field(&data, key, 1, 1, MAX_PAGES_PER_AXIS as u64) as usize;
+        Ok(normalized(SequencerState {
+            width: GRID_WIDTH,
+            height: GRID_HEIGHT,
+            tiles: array_items(&data, "tiles")
+                .unwrap_or_default()
+                .iter()
+                .map(|tile| tile.as_bool().unwrap_or(false))
+                .collect(),
+            pages_x: page_number("pagesX"),
+            pages_y: page_number("pagesY"),
+            page_x: page_number("pageX"),
+            page_y: page_number("pageY"),
+            advance_steps: number_field(&data, "advanceSteps", 0, 0, MAX_ADVANCE_STEPS as u64)
+                as usize,
+            pages: array_items(&data, "pages").map(|pages| {
+                pages
+                    .iter()
+                    .filter_map(|page| StoredPage::deserialize(page).ok())
+                    .collect()
+            }),
+            tick_counter: number_field(&data, "tickCounter", 0, 0, u64::from(u32::MAX)) as usize,
+        }))
     }
 }
 

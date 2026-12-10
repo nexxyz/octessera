@@ -5,7 +5,9 @@ use crate::behavior::{
 use crate::behaviors::geometry::shapes::random_point_for_dla;
 use crate::behaviors::native_impl::config_items::{action_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::{trigger_types_from_tiles, TILE_COUNT};
-use crate::behaviors::native_impl::state_codec;
+use crate::behaviors::native_impl::state_codec::{
+    array_items, number_field, restore_trigger_values,
+};
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use rand::Rng;
@@ -29,16 +31,6 @@ pub struct DlaState {
     pub tick_counter: usize,
 }
 
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-struct DlaConfig {
-    #[serde(rename = "spawnInterval")]
-    spawn_interval: Option<usize>,
-    #[serde(rename = "spawnStep")]
-    spawn_step: Option<usize>,
-    #[serde(rename = "cellLife")]
-    cell_life: Option<usize>,
-}
-
 const DEFAULT_CELL_LIFE: usize = 96;
 const MAX_CELL_LIFE: usize = 256;
 const MAX_CLUSTER: usize = 50;
@@ -52,7 +44,6 @@ fn default_cell_life() -> usize {
 
 impl BehaviorWorld for DlaState {
     fn init(config: Value) -> Result<DlaState, String> {
-        let config: DlaConfig = serde_json::from_value(config).unwrap_or_default();
         let mut cells = vec![false; TILE_COUNT];
         let cx = GRID_WIDTH / 2;
         let cy = GRID_HEIGHT / 2;
@@ -63,27 +54,28 @@ impl BehaviorWorld for DlaState {
         if cy + 1 < GRID_HEIGHT {
             cells[grid_index(cx, cy + 1)] = true;
         }
-        Ok(DlaState {
-            cells,
-            ages: vec![0; TILE_COUNT],
-            trigger_types: vec![TileTriggerType::None; TILE_COUNT],
-            spawn_interval: config.spawn_interval.unwrap_or(2),
-            spawn_step: config.spawn_step.unwrap_or(0).min(63),
-            cell_life: config
-                .cell_life
-                .unwrap_or(DEFAULT_CELL_LIFE)
-                .min(MAX_CELL_LIFE),
-            tick_counter: 0,
-        })
+        Ok(from_settings(&config, cells))
     }
 
-    /// A saved state with its tile lists fitted to the grid.
+    /// A saved state read field by field, its tile lists fitted to the grid: an unreadable
+    /// setting takes its default, an unreadable cell or age is empty.
     fn restore(data: Value) -> Result<DlaState, String> {
-        let mut state: DlaState = state_codec::deserialize(data)?;
+        let cells = array_items(&data, "cells")
+            .unwrap_or_default()
+            .iter()
+            .map(|cell| cell.as_bool().unwrap_or(false))
+            .collect();
+        let mut state = from_settings(&data, cells);
+        state.ages = array_items(&data, "ages")
+            .unwrap_or_default()
+            .iter()
+            .map(|age| {
+                age.as_u64()
+                    .map_or(0, |age| age.min(u64::from(u16::MAX)) as u16)
+            })
+            .collect();
         (state.cells, state.ages) = normalized_cells_and_ages(&state);
-        state
-            .trigger_types
-            .resize(TILE_COUNT, TileTriggerType::None);
+        state.trigger_types = restore_trigger_values(array_items(&data, "triggerTypes"));
         Ok(state)
     }
 
@@ -189,6 +181,20 @@ impl BehaviorWorld for DlaState {
 
     fn reset_transport_phase(state: &mut Self) {
         state.tick_counter = 0;
+    }
+}
+
+/// A world of `cells` with the settings `data` holds, each unreadable one at its default.
+fn from_settings(data: &Value, cells: Vec<bool>) -> DlaState {
+    let setting = |key, default, max| number_field(data, key, default, 0, max) as usize;
+    DlaState {
+        cells,
+        ages: vec![0; TILE_COUNT],
+        trigger_types: vec![TileTriggerType::None; TILE_COUNT],
+        spawn_interval: setting("spawnInterval", 2, u64::from(u32::MAX)),
+        spawn_step: setting("spawnStep", 0, 63),
+        cell_life: setting("cellLife", DEFAULT_CELL_LIFE as u64, MAX_CELL_LIFE as u64),
+        tick_counter: 0,
     }
 }
 

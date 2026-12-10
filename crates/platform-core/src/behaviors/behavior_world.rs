@@ -9,9 +9,9 @@ use serde_json::Value;
 pub(crate) trait BehaviorWorld: Sized + Serialize + DeserializeOwned {
     fn init(config: Value) -> Result<Self, String>;
 
-    fn restore(data: Value) -> Result<Self, String> {
-        state_codec::deserialize(data)
-    }
+    /// A saved state read field by field through `state_codec`, so one unreadable field loads at
+    /// its default instead of refusing the whole patch.
+    fn restore(data: Value) -> Result<Self, String>;
 
     fn save(state: &Self) -> Result<Value, String> {
         state_codec::serialize(state)

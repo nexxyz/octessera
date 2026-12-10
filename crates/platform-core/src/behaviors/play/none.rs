@@ -47,8 +47,9 @@ impl BehaviorWorld for NoneState {
         serde_json::to_value(state).map_err(|error| error.to_string())
     }
 
+    /// A None layer holds nothing but its dark grid, so whatever was saved loads as that.
     fn restore(data: Value) -> Result<NoneState, String> {
-        serde_json::from_value(data).map_err(|error| error.to_string())
+        NoneState::init(data)
     }
 }
 

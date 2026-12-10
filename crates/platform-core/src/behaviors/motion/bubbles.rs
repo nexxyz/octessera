@@ -4,6 +4,7 @@ use crate::behavior::{
 };
 use crate::behaviors::native_impl::config_items::{action_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::{trigger_types_from_tiles, TILE_COUNT};
+use crate::behaviors::native_impl::state_codec::{array_items, field, number_field};
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use rand::Rng;
@@ -46,25 +47,6 @@ pub struct BubblesState {
     pub tick_counter: usize,
 }
 
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-struct BubblesConfig {
-    #[serde(rename = "minRadius")]
-    min_radius: Option<usize>,
-    #[serde(rename = "maxRadius")]
-    max_radius: Option<usize>,
-    #[serde(rename = "spawnInterval")]
-    spawn_interval: Option<usize>,
-    #[serde(rename = "spawnStep")]
-    spawn_step: Option<usize>,
-    #[serde(rename = "spawnCount")]
-    spawn_count: Option<usize>,
-    drift: Option<i32>,
-    current: Option<i32>,
-    buoyancy: Option<i32>,
-    #[serde(rename = "maxBubbles")]
-    max_bubbles: Option<usize>,
-}
-
 fn clamp_radius(value: usize) -> usize {
     value.clamp(1, HARD_RADIUS_CAP)
 }
@@ -100,32 +82,48 @@ fn normalize(state: &mut BubblesState) {
     }
 }
 
+/// `bubbles` under the settings `data` holds, each unreadable one at its default, all fitted to
+/// the menu's reach.
+fn from_settings(data: &Value, bubbles: Vec<Bubble>) -> BubblesState {
+    let count = |key, default| number_field(data, key, default, 0, u64::from(u32::MAX)) as usize;
+    let signed = |key, default: i32| {
+        field(data, key)
+            .and_then(Value::as_i64)
+            .map_or(default, |value| value.clamp(-64, 64) as i32)
+    };
+    let mut state = BubblesState {
+        bubbles,
+        tiles: vec![false; TILE_COUNT],
+        trigger_types: vec![TileTriggerType::None; TILE_COUNT],
+        min_radius: count("minRadius", 1),
+        max_radius: count("maxRadius", 3),
+        spawn_interval: count("spawnInterval", 3),
+        spawn_step: count("spawnStep", 0),
+        spawn_count: count("spawnCount", 2),
+        drift: signed("drift", 0),
+        current: signed("current", 0),
+        buoyancy: signed("buoyancy", 3),
+        max_bubbles: count("maxBubbles", 24),
+        tick_counter: 0,
+    };
+    normalize(&mut state);
+    state
+}
+
 impl BehaviorWorld for BubblesState {
     fn init(config: Value) -> Result<BubblesState, String> {
-        let config: BubblesConfig = serde_json::from_value(config).unwrap_or_default();
-        let mut state = BubblesState {
-            bubbles: vec![],
-            tiles: vec![false; TILE_COUNT],
-            trigger_types: vec![TileTriggerType::None; TILE_COUNT],
-            min_radius: config.min_radius.unwrap_or(1),
-            max_radius: config.max_radius.unwrap_or(3),
-            spawn_interval: config.spawn_interval.unwrap_or(3),
-            spawn_step: config.spawn_step.unwrap_or(0),
-            spawn_count: config.spawn_count.unwrap_or(2),
-            drift: config.drift.unwrap_or(0),
-            current: config.current.unwrap_or(0),
-            buoyancy: config.buoyancy.unwrap_or(3),
-            max_bubbles: config.max_bubbles.unwrap_or(24),
-            tick_counter: 0,
-        };
-        normalize(&mut state);
-        Ok(state)
+        Ok(from_settings(&config, Vec::new()))
     }
 
+    /// A saved world read field by field: an unreadable setting takes its default, an unreadable
+    /// bubble is left out.
     fn restore(data: Value) -> Result<BubblesState, String> {
-        let mut state: BubblesState =
-            serde_json::from_value(data).map_err(|error| error.to_string())?;
-        normalize(&mut state);
+        let bubbles = array_items(&data, "bubbles")
+            .unwrap_or_default()
+            .iter()
+            .filter_map(|bubble| Bubble::deserialize(bubble).ok())
+            .collect();
+        let mut state = from_settings(&data, bubbles);
         let tiles = render_tiles(&state.bubbles);
         state.trigger_types = trigger_types_from_tiles(&tiles, &tiles);
         state.tiles = tiles;
