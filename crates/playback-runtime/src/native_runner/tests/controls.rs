@@ -118,10 +118,10 @@ pub(crate) fn system_info_popup_formats_scrolls_and_dismisses_natively() {
                     os: "Linux".into(),
                     os_version: "A very long operating system version".into(),
                     octessera_version: "0.7.0".into(),
-                    primary_ip: Some("192.168.1.100".into()),
+                    primary_ip: Some("192.168.178.123".into()),
                     primary_mac: Some("aa:bb:cc:dd:ee:ff".into()),
                     hostname: "octessera-pi".into(),
-                    board_profile: "raspberry-pi-zero-2w".into(),
+                    board_profile: "orange-pi-zero-2w-with-a-long-board-name".into(),
                 },
             }),
             request_id: "platform-1".into(),
@@ -135,11 +135,28 @@ pub(crate) fn system_info_popup_formats_scrolls_and_dismisses_natively() {
         .unwrap()
         .iter()
         .all(|line| crate::oled_frame::body_text_fits(line.as_str().unwrap())));
+    let mut modal = runner.display.system_info_modal.clone().unwrap();
+    let all_lines = (0..modal.total_lines())
+        .map(|scroll| {
+            modal.scroll = scroll;
+            modal.lines()[0].clone()
+        })
+        .collect::<Vec<_>>();
+    let text = all_lines.concat().replace(' ', "");
+    for value in [
+        "IP:192.168.178.123",
+        "MAC:aa:bb:cc:dd:ee:ff",
+        "Board:orange-pi-zero-2w-with-a-long-board-name",
+    ] {
+        assert!(text.contains(value), "{value} in {all_lines:?}");
+    }
     let scrolled = device_input(
         &mut runner,
-        json!({ "type": "encoder_turn", "id": "main", "delta": 1 }),
+        json!({ "type": "encoder_turn", "id": "main", "delta": 50 }),
     );
-    assert_eq!(runner.display.system_info_modal.as_ref().unwrap().scroll, 0);
+    let modal = runner.display.system_info_modal.as_ref().unwrap();
+    assert_eq!(modal.scroll, all_lines.len() - 7);
+    assert_eq!(modal.lines().last(), all_lines.last());
     assert_eq!(
         snapshot_from(&scrolled)["display"]["lines"]
             .as_array()
@@ -174,7 +191,8 @@ pub(crate) fn system_info_popup_distinguishes_unavailable_state() {
         })
         .unwrap();
     let snapshot = snapshot_from(&runner.messages_with_snapshot().unwrap());
-    assert_eq!(snapshot["display"]["lines"][0], "Unavailable: netwo");
+    assert_eq!(snapshot["display"]["lines"][0], "Unavailable: network");
+    assert_eq!(snapshot["display"]["lines"][1], "details unavailable");
 }
 
 #[test]

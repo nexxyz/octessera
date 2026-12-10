@@ -590,7 +590,9 @@ Board-only (Raspberry and Orange); desktop reports it as board-only.
 `Sys. Info` (`system.info`) opens a native loading popup and emits
 `RuntimePlatformEffect::SystemInfoRequest`. Desktop and Pi return an asynchronously identified,
 sanitized `RuntimeSystemInfo` with OS/version, Octessera version, primary IP/MAC when available,
-hostname, and the explicit board profile. The desktop UI only renders the resulting snapshot.
+hostname, and the explicit board profile. Each line wraps to the OLED width instead of being cut,
+so a long IP, MAC or board name shows in full and Main scrolls through the wrapped lines. The
+desktop UI only renders the resulting snapshot.
 
 ## Panic, Basic Help, Reboot, Shutdown
 

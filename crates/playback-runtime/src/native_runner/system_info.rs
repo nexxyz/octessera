@@ -1,7 +1,5 @@
-use super::toast::text::clip_display_line;
 use super::{RuntimeErrorCode, RuntimeSystemInfo, RuntimeSystemInfoError};
-
-pub(super) const SYSTEM_INFO_LINE_WIDTH: usize = 18;
+use crate::oled_frame::wrap_body_text;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) enum NativeSystemInfoState {
@@ -26,6 +24,19 @@ impl NativeSystemInfoModal {
     }
 
     pub(super) fn lines(&self) -> Vec<String> {
+        self.wrapped_lines()
+            .into_iter()
+            .skip(self.scroll)
+            .take(super::OLED_BODY_ROWS.saturating_sub(1))
+            .collect()
+    }
+
+    pub(super) fn total_lines(&self) -> usize {
+        self.wrapped_lines().len()
+    }
+
+    /// Every info line wrapped to the pixels of a body line, so no value is cut.
+    fn wrapped_lines(&self) -> Vec<String> {
         let lines = match &self.state {
             NativeSystemInfoState::Loading => vec!["Loading info...".into()],
             NativeSystemInfoState::Ready(info) => vec![
@@ -46,19 +57,7 @@ impl NativeSystemInfoModal {
                 info_line("Code", &format_code(&error.code)),
             ],
         };
-        lines
-            .into_iter()
-            .skip(self.scroll)
-            .take(super::OLED_BODY_ROWS.saturating_sub(1))
-            .collect()
-    }
-
-    pub(super) fn total_lines(&self) -> usize {
-        match &self.state {
-            NativeSystemInfoState::Loading => 1,
-            NativeSystemInfoState::Ready(_) => 7,
-            NativeSystemInfoState::Unavailable(_) | NativeSystemInfoState::Error(_) => 2,
-        }
+        lines.iter().flat_map(|line| wrap_body_text(line)).collect()
     }
 
     pub(super) fn turn(&mut self, delta: i8) {
@@ -71,7 +70,7 @@ impl NativeSystemInfoModal {
 }
 
 fn info_line(label: &str, value: &str) -> String {
-    clip_display_line(&format!("{label}: {value}"), SYSTEM_INFO_LINE_WIDTH)
+    format!("{label}: {value}")
 }
 
 fn format_code(code: &RuntimeErrorCode) -> String {
