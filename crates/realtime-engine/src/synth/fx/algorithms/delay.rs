@@ -14,6 +14,9 @@ pub(in crate::synth) struct ModDelayParams {
 pub(in crate::synth) const DELAY_MAX_MS: f32 = 6000.0;
 /// A new Delay Time is reached on a one-pole glide with this time constant, like tape.
 const DELAY_TIME_GLIDE_MS: f32 = 50.0;
+/// The oldest echoes a load keeps fade in over this long, so the line does not step out of the
+/// silence beyond them.
+const LANDED_EDGE_FADE_MS: u32 = 3;
 
 #[derive(Clone, Copy, Debug)]
 pub(in crate::synth) struct DelayCache {
@@ -59,15 +62,20 @@ impl DelayCache {
     }
 
     /// Takes `loaded` at once when it heads for another Time than this cache does; only the
-    /// echoes within the old Time stay in the line.
-    pub(in crate::synth) fn land(&mut self, loaded: &Self) {
-        if self.time_ms.to_bits() != loaded.time_ms.to_bits()
-            || self.sample_rate != loaded.sample_rate
+    /// echoes within the old Time, or within a running glide's current Time, stay in the line.
+    /// Returns whether that cut off older audio.
+    fn land(&mut self, loaded: &Self) -> bool {
+        if self.time_ms.to_bits() == loaded.time_ms.to_bits()
+            && self.sample_rate == loaded.sample_rate
         {
-            let written = self.written.min(self.min_len - 1);
-            *self = *loaded;
-            self.written = written;
+            return false;
         }
+        let kept = (self.min_len - 1).max(self.current_samples.ceil() as usize);
+        let cut = self.written > kept;
+        let written = self.written.min(kept);
+        *self = *loaded;
+        self.written = written;
+        cut
     }
 
     pub(in crate::synth) fn forget_history(&mut self) {
@@ -140,6 +148,26 @@ impl ModDelayCache {
             return;
         }
         *self = Self::new(params, sample_rate);
+    }
+}
+
+/// Lands a kept line on the loaded Time; when that cut off older audio, the oldest kept echoes
+/// fade in.
+pub(in crate::synth) fn land_delay_line(
+    buf: &mut [f32],
+    idx: usize,
+    cache: &mut DelayCache,
+    loaded: &DelayCache,
+) {
+    if !cache.land(loaded) {
+        return;
+    }
+    let len = buf.len();
+    let fade = (cache.sample_rate * LANDED_EDGE_FADE_MS / 1000) as usize;
+    let fade = fade.min(cache.written);
+    for step in 0..fade {
+        let distance = cache.written - step;
+        buf[(idx + len - distance % len) % len] *= step as f32 / fade as f32;
     }
 }
 

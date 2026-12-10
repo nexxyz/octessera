@@ -18,7 +18,9 @@ pub(in crate::synth) use comb_bank::{
     comb_bank_frame, comb_bank_step, comb_buffers, ReverbInputGain,
 };
 pub(in crate::synth) use delay::{delay_line_state, process_delay, DELAY_MAX_MS};
-pub(super) use delay::{process_mod_delay, DelayCache, ModDelayCache, ModDelayParams};
+pub(super) use delay::{
+    land_delay_line, process_mod_delay, DelayCache, ModDelayCache, ModDelayParams,
+};
 pub(super) use eq::{process_eq, process_eq_channel, EqChannelState, EqParams};
 pub(super) use filter_lfo::{process_filter_lfo, FilterLfoCache, FilterLfoParams};
 pub(in crate::synth) use vinyl::VinylState;

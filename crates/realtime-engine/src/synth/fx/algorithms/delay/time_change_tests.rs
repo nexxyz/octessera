@@ -100,11 +100,41 @@ fn a_load_with_a_longer_time_echoes_only_what_the_old_time_still_held() {
         .iter()
         .fold(0.0_f32, |peak, sample| peak.max(sample.abs()));
     assert_eq!(replayed, 0.0, "the previous patch's older audio stays gone");
+    let fade = SAMPLE_RATE as usize * 3 / 1_000;
+    let largest_step = output[..45_600]
+        .windows(2)
+        .map(|pair| (pair[1] - pair[0]).abs())
+        .fold(0.0, f32::max);
     assert!(
-        output[43_200..45_600].iter().all(|sample| *sample == 0.5),
+        largest_step <= 0.5 / fade as f32 * 1.01,
+        "the kept echoes fade in: step {largest_step}"
+    );
+    assert!(
+        output[43_200 + fade..45_600]
+            .iter()
+            .all(|sample| *sample == 0.5),
         "the echo the old Time still held plays 1 s on"
     );
     assert!(output[45_600..].iter().all(|sample| *sample == 0.0));
+}
+
+#[test]
+fn a_load_during_a_glide_to_a_shorter_time_keeps_what_the_glide_still_reads() {
+    let mut kept = fx_bus_state_from_params(&delay(1_000.0, 0.0), SAMPLE_RATE);
+    for _ in 0..SAMPLE_RATE * 2 {
+        process_delay(&mut kept, 0.5, 1_000.0, 0.0, 1.0, SAMPLE_RATE);
+    }
+    for _ in 0..10 {
+        process_delay(&mut kept, 0.5, 100.0, 0.0, 1.0, SAMPLE_RATE);
+    }
+    land_loaded_delay_time(
+        &mut kept,
+        &fx_bus_state_from_params(&delay(1_000.0, 0.0), SAMPLE_RATE),
+    );
+    let output: Vec<f32> = (0..2_000)
+        .map(|_| process_delay(&mut kept, 0.0, 1_000.0, 0.0, 1.0, SAMPLE_RATE))
+        .collect();
+    assert!(output[1_000..].iter().all(|sample| *sample == 0.5));
 }
 
 #[test]

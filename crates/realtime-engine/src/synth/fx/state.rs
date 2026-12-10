@@ -1,7 +1,7 @@
 use super::algorithms::{
-    comb_buffers, delay_line_state, glitch_state, resident_zeros, DelayCache, EqChannelState,
-    FilterLfoCache, ModDelayCache, ModDelayParams, ReverbInputGain, SaturatorCurve, VinylState,
-    DELAY_MAX_MS,
+    comb_buffers, delay_line_state, glitch_state, land_delay_line, resident_zeros, DelayCache,
+    EqChannelState, FilterLfoCache, ModDelayCache, ModDelayParams, ReverbInputGain, SaturatorCurve,
+    VinylState, DELAY_MAX_MS,
 };
 use super::{BiquadState, FxBusParams};
 
@@ -284,10 +284,10 @@ pub(in crate::synth) fn fx_bus_state_can_preserve(
 /// echoes already in the line keep playing. A full apply that carries the Time the line is
 /// already heading for leaves a running glide alone.
 pub(in crate::synth) fn land_loaded_delay_time(kept: &mut FxBusState, loaded: &FxBusState) {
-    if let (FxBusState::Delay { cache, .. }, FxBusState::Delay { cache: loaded, .. }) =
+    if let (FxBusState::Delay { buf, idx, cache }, FxBusState::Delay { cache: loaded, .. }) =
         (kept, loaded)
     {
-        cache.land(loaded);
+        land_delay_line(buf, *idx, cache, loaded);
     }
 }
 
