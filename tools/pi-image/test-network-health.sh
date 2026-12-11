@@ -103,6 +103,7 @@ run_check
 if grep -q "connection up" "$STUB_LOG"; then fail "the second out-of-range miss already reconnected"; fi
 run_check
 expect_reconnect "the third out-of-range miss"
+date +%s >"$work/state/wifi-stack-recovery-at"
 for miss in 4 5 6 7 8 9 10 11 12; do
     run_check
     if grep -q "^modprobe" "$STUB_LOG"; then fail "out-of-range miss $miss reset the Wi-Fi stack"; fi
@@ -114,6 +115,24 @@ for miss in 4 5 6 7 8 9 10 11 12; do
 done
 grep -qF "reason=no_saved_network_in_range visible_ssids=1 fail_count=11" "$work/log/network-health.log" \
     || fail "the out-of-range count stopped climbing"
+
+rm -f "$work/state/fail-count" "$work/state/out-of-range-count" "$work/state/wifi-stack-recovery-at"
+for miss in 1 2 3 4 5; do
+    run_check
+    if grep -q "^modprobe" "$STUB_LOG"; then fail "out-of-range miss $miss reset the Wi-Fi stack before the sixth"; fi
+done
+run_check
+grep -qxF "modprobe -r brcmfmac_wcc brcmfmac brcmutil" "$STUB_LOG" || fail "the sixth out-of-range miss did not reset the Wi-Fi stack"
+grep -qF "recovery=wifi_stack_reset reason=no_saved_network_in_range out_of_range_count=6" "$work/log/network-health.log" \
+    || fail "the out-of-range stack reset was not logged"
+expect_reconnect "the out-of-range stack reset"
+for miss in 7 8 9 10 11 12; do
+    run_check
+    if grep -q "^modprobe" "$STUB_LOG"; then fail "out-of-range miss $miss reset the Wi-Fi stack within the hour"; fi
+done
+echo $(($(date +%s) - 3601)) >"$work/state/wifi-stack-recovery-at"
+run_check
+grep -qxF "modprobe brcmfmac" "$STUB_LOG" || fail "an out-of-range miss an hour after the last reset did not reset again"
 
 rm -f "$work/state/fail-count" "$work/state/out-of-range-count" "$work/state/wifi-stack-recovery-at"
 printf 'Other\n' >"$STUB_LOG.visible"

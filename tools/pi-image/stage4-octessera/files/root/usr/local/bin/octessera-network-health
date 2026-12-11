@@ -62,6 +62,35 @@ wait_for_wlan0() {
     printf '%s wlan0 still unavailable after 15s\n' "$timestamp" >> "$LOG_FILE"
 }
 
+# True when the last stack reset is at least $1 seconds old.
+recovery_due() {
+    last_recovery=0
+    if [ -f "$RECOVERY_STAMP_FILE" ]; then
+        last_recovery=$(cat "$RECOVERY_STAMP_FILE" 2>/dev/null || printf '0')
+    fi
+    case "$last_recovery" in
+        ''|*[!0-9]*) last_recovery=0 ;;
+    esac
+    now_epoch=$(date +%s)
+    [ $((now_epoch - last_recovery)) -ge "$1" ]
+}
+
+wifi_stack_reset() {
+    printf '%s recovery=wifi_stack_reset %s\n' "$timestamp" "$1" >> "$LOG_FILE"
+    printf '%s\n' "$now_epoch" > "$RECOVERY_STAMP_FILE"
+    printf '0\n' > "$FAIL_FILE"
+    systemctl stop NetworkManager wpa_supplicant >/dev/null 2>&1 || true
+    modprobe -r brcmfmac_wcc brcmfmac brcmutil >/dev/null 2>&1 || true
+    sleep 2
+    modprobe brcmfmac >/dev/null 2>&1 || true
+    modprobe brcmfmac_wcc >/dev/null 2>&1 || true
+    systemctl start wpa_supplicant NetworkManager >/dev/null 2>&1 || true
+    iw dev wlan0 set power_save off >/dev/null 2>&1 || true
+    nmcli radio wifi on >/dev/null 2>&1 || true
+    wait_for_wlan0
+    reconnect_saved_wifi
+}
+
 mkdir -p "$LOG_DIR" "$STATE_DIR"
 
 timestamp=$(date -Is)
@@ -111,6 +140,15 @@ fi
 # starts the in-range ladder at one: reconnect before any stack reset.
 if saved_network_in_range; then
     count_file=$FAIL_FILE
+    # A scan that shows the saved network ends the out-of-range streak for the stack reset, but
+    # keeps its place in the every-third reconnect cadence.
+    if [ -f "$OUT_OF_RANGE_FILE" ]; then
+        out_of_range_count=$(cat "$OUT_OF_RANGE_FILE" 2>/dev/null || printf '0')
+        case "$out_of_range_count" in
+            ''|*[!0-9]*) out_of_range_count=0 ;;
+        esac
+        printf '%s\n' $((out_of_range_count % 3)) > "$OUT_OF_RANGE_FILE"
+    fi
 else
     count_file=$OUT_OF_RANGE_FILE
     printf '0\n' > "$FAIL_FILE"
@@ -128,7 +166,9 @@ printf '%s\n' "$fail_count" > "$count_file"
 # The cached scan can miss a saved network the driver refuses to join, so out of range still
 # reconnects every third miss, but never reloads the driver away from a known network.
 if [ "$count_file" = "$OUT_OF_RANGE_FILE" ]; then
-    if [ $((fail_count % 3)) -eq 0 ]; then
+    if [ "$fail_count" -ge 6 ] && recovery_due 3600; then
+        wifi_stack_reset "reason=no_saved_network_in_range out_of_range_count=$fail_count"
+    elif [ $((fail_count % 3)) -eq 0 ]; then
         reconnect
     else
         printf '%s recovery=skipped reason=no_saved_network_in_range visible_ssids=%s fail_count=%s\n' \
@@ -142,27 +182,6 @@ if [ "$fail_count" -eq 2 ]; then
     exit 0
 fi
 
-last_recovery=0
-if [ -f "$RECOVERY_STAMP_FILE" ]; then
-    last_recovery=$(cat "$RECOVERY_STAMP_FILE" 2>/dev/null || printf '0')
-fi
-case "$last_recovery" in
-    ''|*[!0-9]*) last_recovery=0 ;;
-esac
-now_epoch=$(date +%s)
-
-if [ "$fail_count" -ge 3 ] && [ $((now_epoch - last_recovery)) -ge 600 ]; then
-    printf '%s recovery=wifi_stack_reset fail_count=%s gateway=%s\n' "$timestamp" "$fail_count" "${gateway:-none}" >> "$LOG_FILE"
-    printf '%s\n' "$now_epoch" > "$RECOVERY_STAMP_FILE"
-    printf '0\n' > "$FAIL_FILE"
-    systemctl stop NetworkManager wpa_supplicant >/dev/null 2>&1 || true
-    modprobe -r brcmfmac_wcc brcmfmac brcmutil >/dev/null 2>&1 || true
-    sleep 2
-    modprobe brcmfmac >/dev/null 2>&1 || true
-    modprobe brcmfmac_wcc >/dev/null 2>&1 || true
-    systemctl start wpa_supplicant NetworkManager >/dev/null 2>&1 || true
-    iw dev wlan0 set power_save off >/dev/null 2>&1 || true
-    nmcli radio wifi on >/dev/null 2>&1 || true
-    wait_for_wlan0
-    reconnect_saved_wifi
+if [ "$fail_count" -ge 3 ] && recovery_due 600; then
+    wifi_stack_reset "fail_count=$fail_count gateway=${gateway:-none}"
 fi
