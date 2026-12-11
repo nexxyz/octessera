@@ -7,13 +7,14 @@
 //! flushes as at its step: the releases still waiting let their keys go first, and a Retrig key
 //! whose later hits go stays until its Off, or comes back if its window closed already.
 
+use super::instrument_runtime::trigger_target;
 use super::link_arp_order::NoteId;
 use super::link_arp_pool::PoolKey;
 use super::modulation::sampler::press_at_lanes;
 use super::modulation::RoutedMusicalEvents;
 use super::{ArpMode, NativeRunner, GRID_HEIGHT, GRID_WIDTH};
 use platform_core::{
-    compute_degree, map_intents_to_musical_events, MusicalEvent, TileTriggerIntent,
+    compute_degree, map_intents_to_musical_events, MappingConfig, MusicalEvent, TileTriggerIntent,
     TileTriggerKind, TriggerAction,
 };
 
@@ -46,13 +47,16 @@ impl NativeRunner {
         let waiting = self.flush_link_events_at(layer_index, self.arp_now());
         self.let_go_of_arp_keys(layer_index, &waiting);
         let moved = self.repitch_arp_pools(layer_index);
+        // A tile whose key merged into another tile's follows that key.
         let renamed = |slot: u8, tile: usize, pitch: u8, pad: Option<u8>| {
-            moved
-                .iter()
-                .find(|moved| {
-                    (moved.slot, moved.tile, moved.from.0) == (slot, tile, pitch)
-                        && pad.is_none_or(|pad| moved.from.1 == Some(pad))
-                })
+            let names = |moved: &&Moved| {
+                (moved.slot, moved.from.0) == (slot, pitch)
+                    && pad.is_none_or(|pad| moved.from.1 == Some(pad))
+            };
+            let mut keys = moved.iter().filter(names);
+            keys.clone()
+                .find(|moved| moved.tile == tile)
+                .or_else(|| keys.next())
                 .map(|moved| moved.to)
         };
         self.repitch_live_tile_keys(layer_index, renamed);
@@ -82,15 +86,25 @@ impl NativeRunner {
         let (arp, sense) = (layer.link.arp, &layer.link);
         let profile = layer.engine.interpretation_profile();
         let mapping = layer.engine.mapping_config();
-        // Every row that plays a note maps a tile to the same pitch.
-        let Some(kind) = [
+        // Every row that plays a note maps a tile to the same pitch; with none, only the Live Inst
+        // plays the layer's tiles, as a press does.
+        let row = [
             (TileTriggerKind::Activate, &mapping.activate),
             (TileTriggerKind::Stable, &mapping.stable),
             (TileTriggerKind::Deactivate, &mapping.deactivate),
         ]
         .into_iter()
-        .find_map(|(kind, target)| (target.action != TriggerAction::None).then_some(kind)) else {
-            return Vec::new();
+        .find_map(|(kind, target)| (target.action != TriggerAction::None).then_some(kind));
+        let live_only;
+        let (kind, mapping) = match row {
+            Some(kind) => (kind, mapping),
+            None => {
+                live_only = MappingConfig {
+                    activate: trigger_target(0, TriggerAction::NoteOn, mapping.activate.velocity),
+                    ..mapping.clone()
+                };
+                (TileTriggerKind::Activate, &live_only)
+            }
         };
         let pools = &mut self.link_arp.pools[layer_index];
         let intents = pools

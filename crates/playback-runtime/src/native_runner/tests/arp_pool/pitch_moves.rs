@@ -149,7 +149,32 @@ fn live_keys() -> NativeRunner {
     runner
 }
 
-/// Tiles a step plays and fingers held on live tiles alike move to their tiles' new pitches.
+/// Live Keys whose On, Hold and Off rows play nothing, set from the menu: only the Live Inst
+/// plays its tiles.
+fn live_inst_only() -> NativeRunner {
+    let mut runner = live_keys();
+    runner.rebuild_menu();
+    for row in ["activate", "stable", "deactivate"] {
+        set_menu_enum(
+            &mut runner,
+            &format!("layers.0.link.mapping.{row}.action"),
+            "none",
+        );
+    }
+    let link = &runner.layers[0].link;
+    assert_eq!(
+        [
+            link.activate.action,
+            link.stable.action,
+            link.deactivate.action
+        ],
+        [TriggerAction::None; 3]
+    );
+    runner
+}
+
+/// Tiles a step plays and fingers held on live tiles alike move to their tiles' new pitches,
+/// also on a layer whose only instrument is its Live Inst.
 #[test]
 fn a_scale_change_keeps_the_arp_playing_the_held_tiles_in_the_new_scale() {
     for (mode, runner) in [
@@ -157,6 +182,8 @@ fn a_scale_change_keeps_the_arp_playing_the_held_tiles_in_the_new_scale() {
         (ArpMode::Custom, quantized_keys),
         (ArpMode::Up, live_keys),
         (ArpMode::Custom, live_keys),
+        (ArpMode::Up, live_inst_only),
+        (ArpMode::Custom, live_inst_only),
     ] {
         keeps_arpeggiating(
             runner,
