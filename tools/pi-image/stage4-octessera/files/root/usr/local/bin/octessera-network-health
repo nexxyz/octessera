@@ -164,9 +164,10 @@ fail_count=$((fail_count + 1))
 printf '%s\n' "$fail_count" > "$count_file"
 
 # The cached scan can miss a saved network the driver refuses to join, so out of range reconnects
-# every third miss and reloads the driver once, at the sixth miss without an in-range scan between.
+# every third miss and reloads the driver once, when the count reaches six; an in-range scan keeps
+# only its remainder mod 3.
 if [ "$count_file" = "$OUT_OF_RANGE_FILE" ]; then
-    if [ "$fail_count" -eq 6 ] && recovery_due 3600; then
+    if [ "$fail_count" -eq 6 ] && recovery_due 600; then
         wifi_stack_reset "reason=no_saved_network_in_range out_of_range_count=$fail_count"
     elif [ $((fail_count % 3)) -eq 0 ]; then
         reconnect
