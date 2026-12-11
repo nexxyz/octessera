@@ -132,7 +132,16 @@ for miss in 7 8 9 10 11 12; do
 done
 echo $(($(date +%s) - 3601)) >"$work/state/wifi-stack-recovery-at"
 run_check
-grep -qxF "modprobe brcmfmac" "$STUB_LOG" || fail "an out-of-range miss an hour after the last reset did not reset again"
+if grep -q "^modprobe" "$STUB_LOG"; then fail "a later miss in the same out-of-range streak reset the Wi-Fi stack again"; fi
+printf 'Other\nHome\n' >"$STUB_LOG.visible"
+run_check
+printf 'Other\n' >"$STUB_LOG.visible"
+for miss in 1 2 3 4; do
+    run_check
+    if grep -q "^modprobe" "$STUB_LOG"; then fail "miss $miss of a new out-of-range streak reset the Wi-Fi stack before the sixth"; fi
+done
+run_check
+grep -qxF "modprobe brcmfmac" "$STUB_LOG" || fail "the sixth miss of a new out-of-range streak did not reset the Wi-Fi stack"
 
 rm -f "$work/state/fail-count" "$work/state/out-of-range-count" "$work/state/wifi-stack-recovery-at"
 printf 'Other\n' >"$STUB_LOG.visible"
