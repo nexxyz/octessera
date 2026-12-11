@@ -170,7 +170,8 @@ fn plucked_defaults_ranges_and_saved_values_stay_in_own_block() {
     instruments[0].pluck_config = serde_json::json!({
         "decayMs": 2300, "brightnessPct": 37, "pickPositionPct": 12,
         "amp": { "gainPct": 24 }, "filter": { "cutoffHz": 4000, "type": "notch" }
-    });
+    })
+    .into();
     let mut cfg = config();
     cfg.instruments = &instruments;
     let menu = NativeMenuModel::new(cfg);

@@ -107,7 +107,8 @@ fn fm_picker_exposes_ratio_filter_type_and_every_shaping_row() {
         "index": 87, "amp": { "gainPct": 23 },
         "filter": { "cutoffHz": 4000, "resonance": 64, "type": "notch" },
         "ratio": "8"
-    });
+    })
+    .into();
     let mut cfg = config();
     cfg.instruments = &instruments;
     let mut menu = NativeMenuModel::new(cfg);
@@ -328,7 +329,8 @@ fn fm_defaults_ranges_and_saved_values_are_independent_from_synth() {
     instruments[0].fm_config = serde_json::json!({
         "ratio": "0.5", "index": 87, "filter": { "type": "notch", "cutoffHz": 4000 },
         "amp": { "gainPct": 23 }, "indexEnv": { "decayMs": 400 }
-    });
+    })
+    .into();
     let mut cfg = config();
     cfg.instruments = &instruments;
     let menu = NativeMenuModel::new(cfg);

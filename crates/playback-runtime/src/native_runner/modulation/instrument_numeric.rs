@@ -3,6 +3,7 @@ use super::super::voice_param_rows::{sampler_row, synth_row};
 use super::super::voice_shaping_rows::ShapingRow;
 use super::super::{set_json_path_number, NativeInstrumentSlot, Value, PAN_POSITION_COUNT};
 use crate::native_menu::NOTE_GATE_MS;
+use std::sync::Arc;
 
 pub(in crate::native_runner) fn apply_instrument_numeric_binding_value(
     instrument: &mut NativeInstrumentSlot,
@@ -29,7 +30,7 @@ pub(in crate::native_runner) fn apply_instrument_numeric_binding_value(
         "synth.amp.gainPct" => {
             instrument.synth_gain_pct = value.round().clamp(0.0, 100.0) as u8;
             set_json_path_number(
-                &mut instrument.synth_config,
+                Arc::make_mut(&mut instrument.synth_config),
                 &["amp", "gainPct"],
                 f64::from(instrument.synth_gain_pct),
             );
@@ -39,8 +40,7 @@ pub(in crate::native_runner) fn apply_instrument_numeric_binding_value(
                 return false;
             };
             let (min, max) = row.range;
-            let Some(selected) = instrument
-                .drum_config
+            let Some(selected) = Arc::make_mut(&mut instrument.drum_config)
                 .get_mut("voices")
                 .and_then(Value::as_array_mut)
                 .and_then(|voices| voices.get_mut(voice))
@@ -55,7 +55,7 @@ pub(in crate::native_runner) fn apply_instrument_numeric_binding_value(
                 return false;
             };
             set_json_path_number(
-                &mut instrument.synth_config,
+                Arc::make_mut(&mut instrument.synth_config),
                 numeric.path,
                 f64::from(numeric.binding_stored(value)),
             );
@@ -71,7 +71,7 @@ pub(in crate::native_runner) fn apply_instrument_numeric_binding_value(
             if !matches!(level, "high" | "medium" | "low") {
                 return false;
             }
-            instrument.drum_config["velocityLevels"][level] =
+            Arc::make_mut(&mut instrument.drum_config)["velocityLevels"][level] =
                 super::super::json!(value.round().clamp(1.0, 127.0) as i32);
         }
         "sample.velocityLevels.high" => {

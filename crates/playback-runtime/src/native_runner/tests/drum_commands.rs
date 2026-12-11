@@ -172,8 +172,8 @@ fn aux_and_xy_next_hit_voice_targets_emit_only_voice_scoped_scalars() {
 #[test]
 fn preview_is_one_transient_hit_without_tile_offset_or_config_command() {
     let mut runner = drum_runner();
-    runner.instruments[0].drum_config["voices"][4]["tuneSemis"] = json!(-5);
-    runner.instruments[0].drum_config["assignments"] =
+    Arc::make_mut(&mut runner.instruments[0].drum_config)["voices"][4]["tuneSemis"] = json!(-5);
+    Arc::make_mut(&mut runner.instruments[0].drum_config)["assignments"] =
         json!([{ "x": 0, "y": 0, "voice": 4, "tuneSemis": 24 }]);
     let _ = runner.messages_with_snapshot().unwrap();
     runner

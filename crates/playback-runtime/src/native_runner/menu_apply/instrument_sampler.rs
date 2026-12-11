@@ -4,6 +4,7 @@ use crate::native_menu::{
     NativeMenuModel, NativeSamplePlayback, SAMPLE_LOOP_FADE_MAX_MS, SAMPLE_LOOP_MODES,
     SAMPLE_START_MAX_PCT,
 };
+use std::sync::Arc;
 
 impl NativeRunner {
     pub(super) fn apply_sampler_menu_key(&mut self, index: usize, key: &str) -> bool {
@@ -108,7 +109,11 @@ fn apply_sampler_menu_field(
             if value_string_at(&instrument.sample_filter, &["type"], "lowpass") == filter_type {
                 return false;
             }
-            set_json_path_string(&mut instrument.sample_filter, &["type"], &filter_type);
+            set_json_path_string(
+                Arc::make_mut(&mut instrument.sample_filter),
+                &["type"],
+                &filter_type,
+            );
             true
         }),
         _ => false,

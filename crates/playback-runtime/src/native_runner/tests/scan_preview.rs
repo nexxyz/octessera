@@ -80,7 +80,7 @@ fn stamped_pad_scan(kind: InstrumentType) -> NativeRunner {
             tune_cents: 0,
         })
         .collect();
-    instrument.drum_config["assignments"] = json!(stamps
+    Arc::make_mut(&mut instrument.drum_config)["assignments"] = json!(stamps
         .iter()
         .map(|&(x, voice)| json!({ "x": x, "y": 2, "voice": voice }))
         .collect::<Vec<_>>());

@@ -258,7 +258,7 @@ fn partial_drum_edit_inherits_new_values_and_invalid_explicit_values_do_not_comm
         .unwrap();
     assert_eq!(
         decoded["instruments"][0]["drum"],
-        runner.instruments[0].drum_config
+        *runner.instruments[0].drum_config
     );
     let mut reloaded = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     reloaded.apply_config_payload(saved).unwrap();
@@ -315,7 +315,7 @@ fn drum_sound_selector_resets_only_selected_voice_and_preserves_tiles_and_inacti
         &mut runner,
         json!({ "type": "encoder_turn", "id": "main", "delta": 1 }),
     );
-    let kit = runner.instruments[0].drum_config.clone();
+    let kit = runner.instruments[0].drum_config.as_ref().clone();
     assert_eq!(
         kit["voices"][3],
         super::super::drum_config::drum_voice_default("low_tom").unwrap()

@@ -6,6 +6,7 @@ use crate::native_menu::{SAMPLE_LOOP_MODES, SAMPLE_START_MAX_PCT};
 use crate::native_runner::voice_param_rows::FM_RATIOS;
 use crate::native_runner::InstrumentType;
 use platform_core::NoteBehavior;
+use std::sync::Arc;
 
 /// A Sampler slot's Start or Loop; its other rows are no binding targets.
 fn apply_sample_slot_binding_value(
@@ -70,7 +71,11 @@ pub(super) fn apply_instrument_binding_value(
                 return false;
             };
             if synth_string_at(instrument, &["osc1", "waveform"], "saw") != value {
-                set_json_path_string(&mut instrument.synth_config, &["osc1", "waveform"], value);
+                set_json_path_string(
+                    Arc::make_mut(&mut instrument.synth_config),
+                    &["osc1", "waveform"],
+                    value,
+                );
             } else {
                 return false;
             }
@@ -80,7 +85,11 @@ pub(super) fn apply_instrument_binding_value(
                 return false;
             };
             if synth_string_at(instrument, &["osc2", "waveform"], "square") != value {
-                set_json_path_string(&mut instrument.synth_config, &["osc2", "waveform"], value);
+                set_json_path_string(
+                    Arc::make_mut(&mut instrument.synth_config),
+                    &["osc2", "waveform"],
+                    value,
+                );
             } else {
                 return false;
             }
@@ -90,7 +99,11 @@ pub(super) fn apply_instrument_binding_value(
                 return false;
             };
             if synth_string_at(instrument, &["filter", "type"], "lowpass") != value {
-                set_json_path_string(&mut instrument.synth_config, &["filter", "type"], value);
+                set_json_path_string(
+                    Arc::make_mut(&mut instrument.synth_config),
+                    &["filter", "type"],
+                    value,
+                );
             } else {
                 return false;
             }
@@ -100,10 +113,19 @@ pub(super) fn apply_instrument_binding_value(
                 return false;
             };
             let (config, path): (_, &[&str]) = match field {
-                "fm.filter.type" => (&mut instrument.fm_config, &["filter", "type"]),
-                "pluck.filter.type" => (&mut instrument.pluck_config, &["filter", "type"]),
-                "sample.filter.type" => (&mut instrument.sample_filter, &["type"]),
-                _ => (&mut instrument.drum_config, &["filter", "type"]),
+                "fm.filter.type" => (
+                    Arc::make_mut(&mut instrument.fm_config),
+                    &["filter", "type"],
+                ),
+                "pluck.filter.type" => (
+                    Arc::make_mut(&mut instrument.pluck_config),
+                    &["filter", "type"],
+                ),
+                "sample.filter.type" => (Arc::make_mut(&mut instrument.sample_filter), &["type"]),
+                _ => (
+                    Arc::make_mut(&mut instrument.drum_config),
+                    &["filter", "type"],
+                ),
             };
             if value_string_at(config, path, "lowpass") == value {
                 return false;
@@ -121,7 +143,7 @@ pub(super) fn apply_instrument_binding_value(
                 .unwrap_or("2")
                 != value
             {
-                set_json_path_string(&mut instrument.fm_config, &["ratio"], value);
+                set_json_path_string(Arc::make_mut(&mut instrument.fm_config), &["ratio"], value);
             } else {
                 return false;
             }

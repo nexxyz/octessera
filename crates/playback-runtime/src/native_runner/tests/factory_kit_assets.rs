@@ -141,7 +141,7 @@ fn every_factory_choice_keeps_valid_saved_config_and_drum_assignments() {
     ] {
         for id in ids {
             let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-            runner.instruments[3].drum_config["assignments"] = json!([
+            Arc::make_mut(&mut runner.instruments[3].drum_config)["assignments"] = json!([
                 { "x": 2, "y": 5, "voice": 7, "tuneSemis": -24 },
                 { "x": 2, "y": 0, "voice": 0, "tuneSemis": 24 },
             ]);

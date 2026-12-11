@@ -6,6 +6,7 @@ use crate::native_runner::{
 };
 use platform_core::{RangeMode, TriggerAction};
 use realtime_engine::synth::DspRuntimeConfig;
+use std::sync::Arc;
 use std::sync::LazyLock;
 
 /// The runner state the fixture config borrows.
@@ -34,13 +35,13 @@ pub(crate) fn instrument(kind: InstrumentType) -> NativeInstrumentSlot {
     slot.name = "synth".into();
     slot.note_off_cuts = true;
     for config in [
-        &mut slot.synth_config,
-        &mut slot.fm_config,
-        &mut slot.pluck_config,
-        &mut slot.drum_config,
-        &mut slot.sample_amp_env,
-        &mut slot.sample_filter,
-        &mut slot.sample_filter_env,
+        Arc::make_mut(&mut slot.synth_config),
+        Arc::make_mut(&mut slot.fm_config),
+        Arc::make_mut(&mut slot.pluck_config),
+        Arc::make_mut(&mut slot.drum_config),
+        Arc::make_mut(&mut slot.sample_amp_env),
+        Arc::make_mut(&mut slot.sample_filter),
+        Arc::make_mut(&mut slot.sample_filter_env),
     ] {
         *config = serde_json::json!({});
     }

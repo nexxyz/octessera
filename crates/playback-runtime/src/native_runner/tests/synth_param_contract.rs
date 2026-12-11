@@ -161,7 +161,7 @@ fn synth_bindings_keep_their_paths_ranges_and_bases() {
         let binding = format!("instruments.0.{key}");
         let base = audio_base_value(&runner, &binding);
         assert_eq!(base, (!octave).then_some(min + 1.0), "{key} base");
-        runner.instruments[0].synth_config[path[0]]
+        Arc::make_mut(&mut runner.instruments[0].synth_config)[path[0]]
             .as_object_mut()
             .unwrap()
             .remove(path[1]);

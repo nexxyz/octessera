@@ -113,7 +113,7 @@ fn paired_intents_select_world_tiles_not_melodic_notes_and_unpaired_notes_are_si
 #[test]
 fn missing_or_malformed_tile_tune_plays_at_zero_and_out_of_range_clamps_like_the_sampler() {
     let mut runner = drum_runner();
-    runner.instruments[0].drum_config["assignments"][0]
+    Arc::make_mut(&mut runner.instruments[0].drum_config)["assignments"][0]
         .as_object_mut()
         .unwrap()
         .remove("tuneSemis");
@@ -130,7 +130,8 @@ fn missing_or_malformed_tile_tune_plays_at_zero_and_out_of_range_clamps_like_the
     };
     assert_eq!(route(&runner).tiles[0].pitch_cents, 0);
     for (stored, cents) in [(json!(-25), -2400), (json!(25), 2400), (json!("7"), 0)] {
-        runner.instruments[0].drum_config["assignments"][0]["tuneSemis"] = stored;
+        Arc::make_mut(&mut runner.instruments[0].drum_config)["assignments"][0]["tuneSemis"] =
+            stored;
         assert_eq!(route(&runner).tiles[0].pitch_cents, cents);
     }
 }

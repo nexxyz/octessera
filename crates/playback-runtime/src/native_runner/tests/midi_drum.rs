@@ -426,7 +426,8 @@ fn mirror_rig(kind: &str) -> Rig {
     let mut rig = Rig::new(kind);
     let instrument = &mut rig.runner.instruments[0];
     if kind == "drum" {
-        instrument.drum_config["assignments"] = json!([{ "x": 2, "y": 3, "voice": 6 }]);
+        Arc::make_mut(&mut instrument.drum_config)["assignments"] =
+            json!([{ "x": 2, "y": 3, "voice": 6 }]);
     } else {
         instrument.sample_assignments = vec![NativeSampleAssignment {
             x: 2,

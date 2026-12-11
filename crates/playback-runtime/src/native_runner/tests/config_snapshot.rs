@@ -5,7 +5,8 @@ fn assert_send_static<T: Send + 'static>() {}
 #[test]
 fn captured_config_uses_the_existing_portable_patch_projection() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-    runner.instruments[0].synth_config["opaqueExtension"] = json!({ "keep": true });
+    Arc::make_mut(&mut runner.instruments[0].synth_config)["opaqueExtension"] =
+        json!({ "keep": true });
     let patch = runner
         .capture_config_snapshot()
         .into_portable_patch_payload()
@@ -41,10 +42,34 @@ fn captured_local_and_portable_patches_keep_user_sample_paths() {
 }
 
 #[test]
+fn captured_config_shares_instrument_voice_configs_until_the_runner_edits_them() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    let snapshot = runner.capture_config_snapshot();
+    let slot = &runner.instruments[0];
+    for config in [
+        &slot.synth_config,
+        &slot.fm_config,
+        &slot.pluck_config,
+        &slot.drum_config,
+        &slot.sample_amp_env,
+        &slot.sample_filter,
+        &slot.sample_filter_env,
+    ] {
+        assert_eq!(Arc::strong_count(config), 2);
+    }
+
+    Arc::make_mut(&mut runner.instruments[0].synth_config)["filter"]["cutoff"] = json!(5);
+    assert_eq!(Arc::strong_count(&runner.instruments[0].synth_config), 1);
+    assert_eq!(Arc::strong_count(&runner.instruments[0].fm_config), 2);
+    drop(snapshot);
+    assert_eq!(Arc::strong_count(&runner.instruments[0].fm_config), 1);
+}
+
+#[test]
 pub(crate) fn config_snapshot_capture_is_owned_and_matches_frozen_payload_fields() {
     assert_send_static::<NativeConfigSnapshot>();
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-    runner.instruments[0].synth_config["filter"]["cutoff"] = json!(182);
+    Arc::make_mut(&mut runner.instruments[0].synth_config)["filter"]["cutoff"] = json!(182);
     let initial_revision = runner.config_revision;
     let serialization_calls = runner.behavior_state_serialization_calls.get();
 
@@ -60,7 +85,7 @@ pub(crate) fn config_snapshot_capture_is_owned_and_matches_frozen_payload_fields
         .on_input(DeviceInput::GridPress { x: 4, y: 3 })
         .unwrap();
     runner.transport.bpm = 177.0;
-    runner.instruments[0].synth_config["filter"]["cutoff"] = json!(99);
+    Arc::make_mut(&mut runner.instruments[0].synth_config)["filter"]["cutoff"] = json!(99);
     let payload = snapshot.into_payload();
 
     let frozen_prior_fields = json!({
@@ -192,7 +217,8 @@ pub(crate) fn snapshot_owns_inactive_grid_layer_link_audio_and_sample_config() {
     runner.layers[1].link.lowest_note = 37;
     runner.layers[1].trigger_probability_map[0] = TileProbability::Low;
     runner.instruments[0].sample_paths[0] = Some("samples/captured.wav".into());
-    runner.instruments[0].synth_config["opaqueExtension"] = json!({ "preserve": true });
+    Arc::make_mut(&mut runner.instruments[0].synth_config)["opaqueExtension"] =
+        json!({ "preserve": true });
     runner.fx_buses[0].volume_pct = 63;
     runner.switch_active_engine(1).unwrap();
     runner.layers[1].behavior_config = json!({ "opaque": { "extension": true } });

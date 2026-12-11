@@ -151,7 +151,8 @@ fn drum_voice_labels_follow_current_sound_and_style_defaults() {
     let mut instruments = [instrument(InstrumentType::Drum)];
     instruments[0].drum_config = serde_json::json!({"voices": [{
         "sound": "snare", "tuneSemis": -3, "decayMs": 314, "tonePct": 44, "attackMs": 12
-    }]});
+    }]})
+    .into();
     let mut cfg = config();
     cfg.instruments = &instruments;
     let mut menu = NativeMenuModel::new(cfg.clone());
@@ -181,7 +182,7 @@ fn drum_voice_labels_follow_current_sound_and_style_defaults() {
         );
     }
     let mut instruments = [instrument(InstrumentType::Drum)];
-    instruments[0].drum_config = serde_json::json!({"voices": [{"sound": "clap"}]});
+    instruments[0].drum_config = serde_json::json!({"voices": [{"sound": "clap"}]}).into();
     cfg.instruments = &instruments;
     menu.rebuild(&cfg);
     assert!(menu.focus_item_key("instruments.0.drum.voices.0.sound"));

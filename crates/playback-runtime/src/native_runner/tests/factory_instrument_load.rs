@@ -135,9 +135,9 @@ fn custom_names_and_inactive_type_blocks_survive_factory_loads_and_portable_roun
     let slot = &mut runner.instruments[1];
     slot.auto_name = false;
     slot.name = "My Noise".into();
-    slot.fm_config["index"] = json!(97);
-    slot.pluck_config["brightnessPct"] = json!(1);
-    slot.synth_config["osc1"]["levelPct"] = json!(4);
+    Arc::make_mut(&mut slot.fm_config)["index"] = json!(97);
+    Arc::make_mut(&mut slot.pluck_config)["brightnessPct"] = json!(1);
+    Arc::make_mut(&mut slot.synth_config)["osc1"]["levelPct"] = json!(4);
     slot.sample_assignments.push(NativeSampleAssignment {
         x: 3,
         y: 0,
@@ -149,8 +149,8 @@ fn custom_names_and_inactive_type_blocks_survive_factory_loads_and_portable_roun
     slot.selected_sample_slot = 6;
     slot.sample_tune_semis = -7;
     slot.sample_velocity_levels_enabled = true;
-    slot.drum_config["assignments"] = json!([{ "x": 5, "y": 2, "voice": 7, "tuneSemis": -24 }, { "x": 0, "y": 0, "voice": 0, "tuneSemis": 24 }]);
-    slot.drum_config["filter"]["resonance"] = json!(65);
+    Arc::make_mut(&mut slot.drum_config)["assignments"] = json!([{ "x": 5, "y": 2, "voice": 7, "tuneSemis": -24 }, { "x": 0, "y": 0, "voice": 0, "tuneSemis": 24 }]);
+    Arc::make_mut(&mut slot.drum_config)["filter"]["resonance"] = json!(65);
     let original = slot.clone();
 
     for (kind, id) in [

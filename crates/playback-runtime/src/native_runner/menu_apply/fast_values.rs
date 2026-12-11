@@ -1,5 +1,6 @@
 use super::super::voice_shaping_rows::ShapingRow;
 use super::super::{set_json_path_number, Value, PAN_POSITION_COUNT};
+use std::sync::Arc;
 
 pub(in crate::native_runner) fn parse_indexed_key(value: &str) -> Option<(usize, &str)> {
     let (index, suffix) = value.split_once('.')?;
@@ -42,7 +43,7 @@ pub(super) fn fast_instrument_synth_gain(
     } else {
         instrument.synth_gain_pct = value;
         set_json_path_number(
-            &mut instrument.synth_config,
+            Arc::make_mut(&mut instrument.synth_config),
             &["amp", "gainPct"],
             f64::from(value),
         );
@@ -62,12 +63,16 @@ pub(super) fn store_synth_number(
     let current = row
         .path
         .iter()
-        .try_fold(&instrument.synth_config, |node, key| node.get(*key))
+        .try_fold(instrument.synth_config.as_ref(), |node, key| node.get(*key))
         .and_then(Value::as_i64);
     if current.is_some_and(|stored| numeric.menu_value(stored as i32) == value) {
         return None;
     }
     let stored = numeric.stored(value);
-    set_json_path_number(&mut instrument.synth_config, row.path, f64::from(stored));
+    set_json_path_number(
+        Arc::make_mut(&mut instrument.synth_config),
+        row.path,
+        f64::from(stored),
+    );
     Some(stored as f32)
 }

@@ -55,7 +55,7 @@ pub(in crate::native_runner) fn apply_instrument_payload(
         apply_sample_payload(sample, instrument);
     }
     if let Some(synth) = &slot.synth {
-        instrument.synth_config = json!(synth);
+        instrument.synth_config = json!(synth).into();
         if let Some(gain) = synth
             .amp
             .as_ref()
@@ -66,13 +66,13 @@ pub(in crate::native_runner) fn apply_instrument_payload(
         }
     }
     if let Some(fm) = &slot.fm {
-        instrument.fm_config = json!(fm);
+        instrument.fm_config = json!(fm).into();
     }
     if let Some(pluck) = &slot.pluck {
-        instrument.pluck_config = json!(pluck);
+        instrument.pluck_config = json!(pluck).into();
     }
     if let Some(drum) = &slot.drum {
-        instrument.drum_config = json!(drum);
+        instrument.drum_config = json!(drum).into();
     }
     if let Some(midi) = &slot.midi {
         if let Some(enabled) = midi.enabled {
@@ -148,13 +148,13 @@ fn apply_sample_payload(sample: &SampleDto, instrument: &mut NativeInstrumentSlo
         }
     }
     if let Some(amp_env) = &sample.amp_env {
-        instrument.sample_amp_env = json!(amp_env);
+        instrument.sample_amp_env = json!(amp_env).into();
     }
     if let Some(filter) = &sample.filter {
-        instrument.sample_filter = json!(filter);
+        instrument.sample_filter = json!(filter).into();
     }
     if let Some(filter_env) = &sample.filter_env {
-        instrument.sample_filter_env = json!(filter_env);
+        instrument.sample_filter_env = json!(filter_env).into();
     }
     if let Some(enabled) = sample.velocity_levels_enabled {
         instrument.sample_velocity_levels_enabled = enabled;

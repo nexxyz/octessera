@@ -177,7 +177,7 @@ fn drum_tiles_stamp_tune_fine_and_level_and_restamping_replaces_or_clears() {
 #[test]
 fn stamped_drum_level_scales_velocity_and_follow_pitch_and_transpose_are_opt_in() {
     let mut runner = drum_runner();
-    runner.instruments[0].drum_config["assignments"] = json!([
+    Arc::make_mut(&mut runner.instruments[0].drum_config)["assignments"] = json!([
         { "x": 2, "y": 0, "voice": 2, "tuneSemis": 3, "tuneCents": 10, "level": "low" }
     ]);
     let route = |runner: &NativeRunner, transpose: i8, note: u8| {
@@ -204,9 +204,9 @@ fn stamped_drum_level_scales_velocity_and_follow_pitch_and_transpose_are_opt_in(
     };
     let hit = route(&runner, 5, 64)[0].clone();
     assert_eq!((hit.pitch_cents, hit.velocity), (310, 45));
-    runner.instruments[0].drum_config["followPitch"] = json!(true);
+    Arc::make_mut(&mut runner.instruments[0].drum_config)["followPitch"] = json!(true);
     assert_eq!(route(&runner, 5, 64)[0].pitch_cents, 710);
-    runner.instruments[0].drum_config["followTranspose"] = json!(true);
+    Arc::make_mut(&mut runner.instruments[0].drum_config)["followTranspose"] = json!(true);
     assert_eq!(route(&runner, 5, 64)[0].pitch_cents, 1210);
 }
 
@@ -221,10 +221,10 @@ fn follow_transpose_lets_a_layer_that_only_feeds_drums_or_samples_transpose() {
     runner.transpose.offsets[0] = 5;
     assert_eq!(runner.play_transpose_offset_for_layer(0), 0);
 
-    runner.instruments[0].drum_config["followTranspose"] = json!(true);
+    Arc::make_mut(&mut runner.instruments[0].drum_config)["followTranspose"] = json!(true);
     assert_eq!(runner.play_transpose_offset_for_layer(0), 5);
 
-    runner.instruments[0].drum_config["followTranspose"] = json!(false);
+    Arc::make_mut(&mut runner.instruments[0].drum_config)["followTranspose"] = json!(false);
     runner.instruments[0].kind = InstrumentType::Sampler;
     assert_eq!(runner.play_transpose_offset_for_layer(0), 0);
     runner.instruments[0].sample_follow_transpose = true;

@@ -5,6 +5,7 @@ use super::{
     NativeInstrumentSlot, Value,
 };
 use crate::protocol::RuntimeAudioCommand;
+use std::sync::Arc;
 
 impl ShapingRow {
     pub(crate) fn numeric(&'static self) -> NumericField {
@@ -103,9 +104,9 @@ impl JsonVoice {
 
     pub(crate) fn config_mut(self, instrument: &mut NativeInstrumentSlot) -> &mut Value {
         match self {
-            Self::Fm => &mut instrument.fm_config,
-            Self::Pluck => &mut instrument.pluck_config,
-            Self::Drum => &mut instrument.drum_config,
+            Self::Fm => Arc::make_mut(&mut instrument.fm_config),
+            Self::Pluck => Arc::make_mut(&mut instrument.pluck_config),
+            Self::Drum => Arc::make_mut(&mut instrument.drum_config),
         }
     }
 

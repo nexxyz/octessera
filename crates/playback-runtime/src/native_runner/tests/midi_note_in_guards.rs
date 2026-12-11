@@ -197,7 +197,8 @@ fn a_drum_key_up_ends_only_its_own_pad() {
     let mut runner = keyboard_runner("keys");
     runner.instruments[0].kind = InstrumentType::Drum;
     runner.instruments[0].note_off_cuts = true;
-    runner.instruments[0].drum_config["assignments"] = json!([{ "x": 4, "y": 2, "voice": 1 }]);
+    Arc::make_mut(&mut runner.instruments[0].drum_config)["assignments"] =
+        json!([{ "x": 4, "y": 2, "voice": 1 }]);
     let note = drum_config::drum_voice_midi_note(&runner.instruments[0].drum_config, 0);
     let mut tile = runner
         .route_outside_step(

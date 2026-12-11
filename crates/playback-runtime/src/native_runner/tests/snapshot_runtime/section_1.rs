@@ -5,9 +5,9 @@ use crate::oled_frame::TOAST_RECT;
 pub(crate) fn snapshot_settings_include_complete_audio_config_shapes() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.instruments[0].sample_base_velocity = 72;
-    runner.instruments[0].sample_amp_env = json!({ "attackMs": 11 });
-    runner.instruments[0].sample_filter = json!({ "type": "highpass", "cutoffHz": 1200 });
-    runner.instruments[0].sample_filter_env = json!({ "releaseMs": 222 });
+    runner.instruments[0].sample_amp_env = json!({ "attackMs": 11 }).into();
+    runner.instruments[0].sample_filter = json!({ "type": "highpass", "cutoffHz": 1200 }).into();
+    runner.instruments[0].sample_filter_env = json!({ "releaseMs": 222 }).into();
     runner.fx_buses[0].slots[0].fx_type = "delay".into();
     runner.fx_buses[0].slots[0].params = json!({ "timeMs": 333, "feedback": 0.42, "mixPct": 44 });
     runner.global_fx_slots[0] = "distortion".into();

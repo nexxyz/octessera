@@ -53,7 +53,7 @@ fn pluck_defaults_validate_bounds_and_roundtrip_inactive_type_clone_reset() {
     edited["runtimeConfig"]["instruments"][0]["pluck"]["pickPositionPct"] = json!(32);
     edited["runtimeConfig"]["instruments"][0]["mixer"]["route"] = json!("fx_bus_2");
     runner.apply_config_payload(edited).unwrap();
-    let pluck = runner.instruments[0].pluck_config.clone();
+    let pluck = runner.instruments[0].pluck_config.as_ref().clone();
     assert_eq!(runner.instrument_audio_config(0).unwrap()["pluck"], pluck);
     assert_eq!(
         runner.instrument_audio_config(0).unwrap()["mixer"]["route"],
@@ -70,17 +70,17 @@ fn pluck_defaults_validate_bounds_and_roundtrip_inactive_type_clone_reset() {
     let mut synth = saved.clone();
     synth["runtimeConfig"]["instruments"][0]["type"] = json!("synth");
     runner.apply_config_payload(synth).unwrap();
-    assert_eq!(runner.instruments[0].pluck_config, pluck);
+    assert_eq!(*runner.instruments[0].pluck_config, pluck);
     runner.apply_config_payload(saved).unwrap();
     assert_eq!(runner.instruments[0].kind, InstrumentType::Pluck);
-    assert_eq!(runner.instruments[0].pluck_config, pluck);
+    assert_eq!(*runner.instruments[0].pluck_config, pluck);
     runner.instruments[1] = NativeInstrumentSlot::reset(1);
     runner
         .execute_menu_action(NativeMenuAction::CloneInstrument { index: 0 })
         .unwrap();
     confirm_current_dialog(&mut runner);
     assert_eq!(runner.instruments[1].kind, InstrumentType::Pluck);
-    assert_eq!(runner.instruments[1].pluck_config, pluck);
+    assert_eq!(*runner.instruments[1].pluck_config, pluck);
     runner
         .execute_menu_action(NativeMenuAction::ResetInstrument { index: 1 })
         .unwrap();

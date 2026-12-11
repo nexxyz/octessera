@@ -175,7 +175,7 @@ fn fm_new_fields_validate_and_a_patch_load_keeps_its_saved_values() {
         .unwrap();
     assert_eq!(
         decoded["instruments"][0]["fm"],
-        runner.instruments[0].fm_config
+        *runner.instruments[0].fm_config
     );
     let mut reloaded = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     reloaded.apply_config_payload(saved).unwrap();
@@ -210,7 +210,7 @@ fn fm_saved_state_survives_type_switch_round_trip_clone_reset_and_audio_payload(
     payload["runtimeConfig"]["instruments"][0]["fm"]["index"] = json!(74);
     payload["runtimeConfig"]["instruments"][0]["mixer"]["route"] = json!("fx_bus_2");
     runner.apply_config_payload(payload).unwrap();
-    let fm = runner.instruments[0].fm_config.clone();
+    let fm = runner.instruments[0].fm_config.as_ref().clone();
     assert_eq!(runner.instrument_audio_config(0).unwrap()["fm"], fm);
     assert_eq!(
         runner.instrument_audio_config(0).unwrap()["mixer"]["route"],
@@ -224,10 +224,10 @@ fn fm_saved_state_survives_type_switch_round_trip_clone_reset_and_audio_payload(
     let mut synth_payload = saved.clone();
     synth_payload["runtimeConfig"]["instruments"][0]["type"] = json!("synth");
     runner.apply_config_payload(synth_payload).unwrap();
-    assert_eq!(runner.instruments[0].fm_config, fm);
+    assert_eq!(*runner.instruments[0].fm_config, fm);
     runner.apply_config_payload(saved).unwrap();
     assert_eq!(runner.instruments[0].kind, InstrumentType::Fm);
-    assert_eq!(runner.instruments[0].fm_config, fm);
+    assert_eq!(*runner.instruments[0].fm_config, fm);
 
     runner.instruments[1] = NativeInstrumentSlot::reset(1);
     runner
@@ -235,13 +235,13 @@ fn fm_saved_state_survives_type_switch_round_trip_clone_reset_and_audio_payload(
         .unwrap();
     confirm_current_dialog(&mut runner);
     assert_eq!(runner.instruments[1].kind, InstrumentType::Fm);
-    assert_eq!(runner.instruments[1].fm_config, fm);
+    assert_eq!(*runner.instruments[1].fm_config, fm);
     runner
         .execute_menu_action(NativeMenuAction::ResetInstrument { index: 1 })
         .unwrap();
     confirm_current_dialog(&mut runner);
     assert_eq!(
-        runner.instruments[1].fm_config,
+        *runner.instruments[1].fm_config,
         super::super::synth_config::fm_default_config()
     );
     for field in [

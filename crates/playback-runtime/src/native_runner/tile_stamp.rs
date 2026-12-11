@@ -2,6 +2,7 @@ use super::held_keys::{KeyEvent, Sound};
 use super::{NativeRunner, NativeSampleAssignment, NativeTileStamp, GRID_HEIGHT, GRID_WIDTH};
 use crate::native_runner::InstrumentType;
 use serde_json::{json, Value};
+use std::sync::Arc;
 
 impl NativeRunner {
     pub(super) fn fast_tile_stamp_key(&mut self, slot: usize, key: &str, field: &str) -> bool {
@@ -211,7 +212,9 @@ impl NativeRunner {
             .instruments
             .get_mut(slot)
             .filter(|instrument| instrument.kind == InstrumentType::Drum && !tiles.is_empty())
-            .and_then(|instrument| instrument.drum_config.get_mut("assignments"))
+            .and_then(|instrument| {
+                Arc::make_mut(&mut instrument.drum_config).get_mut("assignments")
+            })
             .and_then(Value::as_array_mut)
         else {
             return;

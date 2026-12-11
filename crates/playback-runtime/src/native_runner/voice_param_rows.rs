@@ -5,6 +5,7 @@ use super::voice_shaping_rows::{
 };
 use super::{set_json_path_number, NativeInstrumentSlot, Value};
 use crate::native_menu::SAMPLE_GAIN_MAX_PCT;
+use std::sync::Arc;
 
 /// A Synth oscillator's number rows after its Wave choice; an Octave change rebuilds the voice.
 pub(crate) const OSC1_ROWS: [ShapingRow; 4] = osc_rows(
@@ -182,7 +183,7 @@ impl SamplerRow {
             _ => &slot.sample_filter,
         };
         path.iter()
-            .try_fold(config, |value, key| value.get(*key))
+            .try_fold(config.as_ref(), |value, key| value.get(*key))
             .and_then(Value::as_f64)
             .unwrap_or(f64::from(self.row.default))
     }
@@ -193,9 +194,9 @@ impl SamplerRow {
         }
         let (group, path) = self.row.path.split_first().unwrap_or((&"", &[]));
         let config = match *group {
-            "ampEnv" => &mut slot.sample_amp_env,
-            "filterEnv" => &mut slot.sample_filter_env,
-            _ => &mut slot.sample_filter,
+            "ampEnv" => Arc::make_mut(&mut slot.sample_amp_env),
+            "filterEnv" => Arc::make_mut(&mut slot.sample_filter_env),
+            _ => Arc::make_mut(&mut slot.sample_filter),
         };
         set_json_path_number(config, path, f64::from(value));
     }

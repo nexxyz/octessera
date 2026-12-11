@@ -1,6 +1,7 @@
 use super::super::super::{drum_config, NativeRunner};
 use crate::protocol::RuntimeAudioCommand;
 use serde_json::{json, Value};
+use std::sync::Arc;
 
 pub(super) fn apply_drum_menu_key(
     runner: &mut NativeRunner,
@@ -59,10 +60,7 @@ fn apply_drum_voice_sound(
 ) -> Option<bool> {
     let sound = runner.menu.value_for_key(key)?;
     let next = drum_config::drum_voice_default(&sound)?;
-    let voices = runner
-        .instruments
-        .get_mut(slot)?
-        .drum_config
+    let voices = Arc::make_mut(&mut runner.instruments.get_mut(slot)?.drum_config)
         .get_mut("voices")?
         .as_array_mut()?;
     let current = voices.get_mut(voice)?;
@@ -87,10 +85,7 @@ fn apply_drum_voice_numeric(
         .menu
         .number_for_key(key)?
         .clamp(row.range.0, row.range.1);
-    let current = runner
-        .instruments
-        .get_mut(slot)?
-        .drum_config
+    let current = Arc::make_mut(&mut runner.instruments.get_mut(slot)?.drum_config)
         .get_mut("voices")?
         .as_array_mut()?
         .get_mut(voice)?;
@@ -114,7 +109,7 @@ fn apply_drum_filter_type(runner: &mut NativeRunner, slot: usize, key: &str) -> 
     let value = runner.menu.value_for_key(key)?;
     let instrument = runner.instruments.get_mut(slot)?;
     if instrument.drum_config["filter"]["type"] != value {
-        instrument.drum_config["filter"]["type"] = json!(value);
+        Arc::make_mut(&mut instrument.drum_config)["filter"]["type"] = json!(value);
         runner.queue_instrument_slot_config(slot);
         runner.rebase_and_recompose_modulation_key(key);
         runner.mark_fast_autosave_dirty();
@@ -135,7 +130,7 @@ fn apply_drum_tile_setting(
         Some(_) => json!(runner.menu.number_for_key(key)?.clamp(1, 127)),
         None => json!(runner.menu.value_for_key(key)? == "true"),
     };
-    let config = &mut runner.instruments.get_mut(slot)?.drum_config;
+    let config = Arc::make_mut(&mut runner.instruments.get_mut(slot)?.drum_config);
     let target = match level {
         Some(level) => &mut config["velocityLevels"][level],
         None => &mut config[field.strip_prefix("drum.")?],

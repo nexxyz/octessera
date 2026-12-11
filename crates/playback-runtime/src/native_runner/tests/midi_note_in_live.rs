@@ -112,7 +112,7 @@ fn a_drum_key_retriggers_by_the_stamp_of_its_voices_lowest_tile() {
         let mut runner = keyboard_runner("keys");
         runner.transport.transport = RuntimeTransportState::Playing;
         runner.instruments[0].kind = InstrumentType::Drum;
-        runner.instruments[0].drum_config["assignments"] = json!([
+        Arc::make_mut(&mut runner.instruments[0].drum_config)["assignments"] = json!([
             { "x": 4, "y": 2, "voice": 1 },
             { "x": 6, "y": 0, "voice": 1 },
         ]);

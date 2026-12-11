@@ -5,6 +5,7 @@ use super::super::{
 };
 use crate::instrument_presets::instrument_preset_config;
 use crate::native_menu::{FactoryLoadKind, SAMPLER_KITS, SAMPLER_KIT_GAIN_PCT};
+use std::sync::Arc;
 
 /// What a factory load puts into a slot: a family's preset config or a Sampler kit's paths.
 enum FactoryLoad {
@@ -66,12 +67,12 @@ impl NativeRunner {
         match load {
             FactoryLoad::Preset("synth", config) => {
                 instrument.synth_gain_pct = config["amp"]["gainPct"].as_u64().unwrap_or(80) as u8;
-                instrument.synth_config = config;
+                instrument.synth_config = config.into();
             }
-            FactoryLoad::Preset("fm", config) => instrument.fm_config = config,
-            FactoryLoad::Preset("pluck", config) => instrument.pluck_config = config,
+            FactoryLoad::Preset("fm", config) => instrument.fm_config = config.into(),
+            FactoryLoad::Preset("pluck", config) => instrument.pluck_config = config.into(),
             FactoryLoad::Preset(_, mut config) => {
-                instrument.drum_config["voices"] = config["voices"].take();
+                Arc::make_mut(&mut instrument.drum_config)["voices"] = config["voices"].take();
             }
             FactoryLoad::SampleKit(paths) => {
                 instrument.sample_paths = paths.iter().map(|path| Some((*path).into())).collect();
