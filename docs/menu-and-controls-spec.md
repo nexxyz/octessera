@@ -706,7 +706,7 @@ change; only the distance per detent does.
     `!`; a side with nothing shows a dim `-`);
   - for a manual binding only, its compact `owner/page` path in Tom Thumb at 70 % of the
     target's section color, cut from the right with `..` to the card (120 px top, 61 px below).
-    The owner is `I<n>`, `B<n>`, `Master`, `L<n>`, `LFO<n>`, `CC<n>`, `Play`, `SYS` (or the
+    The owner is `I<n>`, `B<n>`, `Master`, `L<n>`, `LFO<n>`, `CC<n>`, `Play` (or the
     section for rows straight under it); the page is the group that holds the row by its short
     label, none when the owner holds it directly. A slot page is named by what it holds
     (`B1/Reverb`), with the slot number when two slots of the owner hold the same effect
@@ -743,8 +743,7 @@ change; only the distance per detent does.
 - Bound clicks run from the view: behavior actions, Play FX `Assign`, Sample, Drum and MIDI
   Drum Assign, Drum Preview, CC Learn, trigger-probability, Delay Stamp and Arp Pattern Assign,
   Faders Tile
-  Map, recording, preset load, MIDI panic
-  and the modals. A sample browser click (open, enter, up) or a Bluetooth scan closes the view
+  Map, recording and the modals. A sample browser click (open, enter, up) closes the view
   and opens its page. `Signal` stays blocked with `Signal: Not in view`.
 - Grid, keys, Aux and transport keep their meaning. The OLED dims and sleeps as on any page.
 
