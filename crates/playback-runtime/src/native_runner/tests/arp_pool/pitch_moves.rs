@@ -12,20 +12,26 @@ use crate::native_runner::StepVariant;
 
 const SCALE: &str = "layers.0.link.pitch.scale";
 
+const ROOT: &str = "layers.0.link.pitch.root";
+
+/// How a test moves the layer's pitches: Scale from the menu or a mapped CC, Scale twice from
+/// the menu before the step, or Root from the menu.
 #[derive(Clone, Copy, Debug)]
 enum Change {
     Menu,
     Cc,
+    Twice,
+    Root,
 }
 
-/// Sets the layer up in C `scale` on a Hold Synth, so a turn's release sounds, with its Arp in
-/// `mode` at 1/8, one turn a step, Custom playing the third degree up from the lowest key on
-/// every step.
-fn in_scale(mut runner: NativeRunner, mode: ArpMode, scale: &str) -> NativeRunner {
+/// Sets the layer up in `scale` on `root` on a Hold Synth, so a turn's release sounds, with its
+/// Arp in `mode` at 1/8, one turn a step, Custom playing the third degree up from the lowest key
+/// on every step.
+fn in_scale(mut runner: NativeRunner, mode: ArpMode, (scale, root): (&str, &str)) -> NativeRunner {
     runner.set_layer_step_rate_pulses(0, 12);
     runner.transport.transport = RuntimeTransportState::Playing;
     let link = &mut runner.layers[0].link;
-    (link.scale, link.root) = (scale.into(), "C".into());
+    (link.scale, link.root) = (scale.into(), root.into());
     link.arp.mode = mode;
     link.arp.speed = ArpSpeed::from_wire_name("1/8").unwrap();
     link.arp.pattern.steps = [Some(PatternStep {
@@ -40,18 +46,27 @@ fn in_scale(mut runner: NativeRunner, mode: ArpMode, scale: &str) -> NativeRunne
     runner
 }
 
-/// Moves the layer off C major as `change` does, returning the scale it moved to.
-fn change_scale(runner: &mut NativeRunner, change: Change) -> String {
+/// Moves the layer off C major as `change` does, returning the scale and root it moved to.
+fn change_scale(runner: &mut NativeRunner, change: Change) -> (String, String) {
     match change {
         Change::Menu => set_menu_enum(runner, SCALE, "minor_pentatonic"),
         Change::Cc => {
             map_cc(runner, 0, SCALE);
             send_cc(runner, 1, 64);
         }
+        Change::Twice => {
+            set_menu_enum(runner, SCALE, "natural_minor");
+            set_menu_enum(runner, SCALE, "minor_pentatonic");
+        }
+        Change::Root => set_menu_enum(runner, ROOT, "D"),
     }
-    let scale = runner.layers[0].link.scale.clone();
-    assert_ne!(scale, "major", "{change:?} moves the scale");
-    scale
+    let link = &runner.layers[0].link;
+    assert_ne!(
+        (link.scale.as_str(), link.root.as_str()),
+        ("major", "C"),
+        "{change:?} moves the pitches"
+    );
+    (link.scale.clone(), link.root.clone())
 }
 
 /// The pitched note-ons of the next `pulses` pulses, as `+note`, and note-offs, as `-note`.
@@ -74,34 +89,37 @@ fn note_ons(played: &[String]) -> Vec<String> {
         .collect()
 }
 
-/// Holds keys down from pulse 0 with `hold`, changes the scale at pulse 24 and lets them go with
-/// `let_go` at pulse 48, against the same keys held from pulse 0 in the new scale: from the step
-/// at pulse 36 both play alike, notes the old ones did not as `moves` says, the turn sounding at
-/// the change ends there, and nothing plays once the keys are up.
+/// Holds keys down from pulse 0 with `hold`, moves the pitches at pulse 24 and lets them go with
+/// `let_go` at pulse 48, against the same keys held from pulse 0 in the new scale and root: from
+/// the step at pulse 36 both play alike, a Scale change playing notes the old ones did not as
+/// `moves` says, the turn sounding at the change ends there, and nothing plays once the keys are
+/// up.
 fn keeps_arpeggiating(
     runner: impl Fn() -> NativeRunner,
     (mode, moves): (ArpMode, bool),
     hold: impl Fn(&mut NativeRunner),
     let_go: impl Fn(&mut NativeRunner),
 ) {
-    for change in [Change::Menu, Change::Cc] {
-        let mut changed = in_scale(runner(), mode, "major");
+    for change in [Change::Menu, Change::Cc, Change::Twice, Change::Root] {
+        let mut changed = in_scale(runner(), mode, ("major", "C"));
         hold(&mut changed);
         let before = note_ons(&played(&mut changed, 24));
-        let scale = change_scale(&mut changed, change);
+        let (scale, root) = change_scale(&mut changed, change);
         let after = played(&mut changed, 24);
         let pool = arp_pool_keys(&changed, 0).len();
 
-        let mut fresh = in_scale(runner(), mode, &scale);
+        let mut fresh = in_scale(runner(), mode, (&scale, &root));
         hold(&mut fresh);
         played(&mut fresh, 24);
         let expected = note_ons(&played(&mut fresh, 24));
         assert_eq!(note_ons(&after), expected, "{mode:?} {change:?}");
-        assert_eq!(
-            expected.iter().any(|note| !before.contains(note)),
-            moves,
-            "{mode:?} {change:?}: {before:?} then {expected:?}"
-        );
+        if matches!(change, Change::Menu | Change::Cc) {
+            assert_eq!(
+                expected.iter().any(|note| !before.contains(note)),
+                moves,
+                "{mode:?} {change:?}: {before:?} then {expected:?}"
+            );
+        }
         assert!(pool > 0, "{mode:?} {change:?}: the keys stay in the pool");
         let sounding = before.last().unwrap().replace('+', "-");
         let first_turn = after.iter().position(|word| word.starts_with('+'));

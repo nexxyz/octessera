@@ -9,6 +9,7 @@ mod custom;
 mod edits;
 mod lanes;
 mod lifetimes;
+mod pitch_move_tracking;
 mod pitch_moves;
 mod retrig_windows;
 mod sources;

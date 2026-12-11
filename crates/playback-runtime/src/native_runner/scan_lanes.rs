@@ -43,13 +43,14 @@ impl MonoLanes {
         *self = Self::default();
     }
 
-    /// Moves each lane's last note to the pitch `renamed` gives its slot's key, as a pitch move
-    /// moves the keys of its layer's Arp pools.
-    pub(super) fn repitch(&mut self, renamed: impl Fn(u8, u8) -> Option<u8>) {
+    /// Moves each lane's last note to the pitch `renamed` gives the key of its slot and tile, as
+    /// a pitch move moves the keys of its layer's Arp pools.
+    pub(super) fn repitch(&mut self, renamed: impl Fn(u8, usize, u8) -> Option<u8>) {
         for lane in &mut self.last {
             for (slot, note) in lane.iter_mut().enumerate() {
                 if let Some(note) = note {
-                    note.pitch = renamed(slot as u8, note.pitch).unwrap_or(note.pitch);
+                    let tile = note.y * GRID_WIDTH + note.x;
+                    note.pitch = renamed(slot as u8, tile, note.pitch).unwrap_or(note.pitch);
                 }
             }
         }

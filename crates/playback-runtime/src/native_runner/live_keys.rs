@@ -134,19 +134,22 @@ impl NativeRunner {
     pub(super) fn repitch_live_tile_keys(
         &mut self,
         layer_index: usize,
-        renamed: impl Fn(u8, u8, Option<u8>) -> Option<(u8, Option<u8>)>,
+        renamed: impl Fn(u8, usize, u8, Option<u8>) -> Option<(u8, Option<u8>)>,
     ) {
-        let tile_keys = self
-            .live_keys
-            .iter_mut()
-            .filter(|key| key.layer == layer_index && matches!(key.finger, LiveFinger::Tile(_)));
-        for key in tile_keys {
+        for key in self.live_keys.iter_mut() {
+            let LiveFinger::Tile(tile) = key.finger else {
+                continue;
+            };
+            if key.layer != layer_index {
+                continue;
+            }
+            let tile = usize::from(tile);
             for release in &mut key.releases {
                 if let KeyEvent::Release {
                     slot, pitch, pad, ..
                 } = release
                 {
-                    if let Some((to, to_pad)) = renamed(*slot, *pitch, *pad) {
+                    if let Some((to, to_pad)) = renamed(*slot, tile, *pitch, *pad) {
                         *pitch = to;
                         *pad = pad.and(to_pad);
                     }
@@ -154,7 +157,7 @@ impl NativeRunner {
             }
             #[cfg(test)]
             for (slot, pitch, pad) in &mut key.sounded {
-                if let Some(to) = renamed(*slot, *pitch, *pad) {
+                if let Some(to) = renamed(*slot, tile, *pitch, *pad) {
                     (*pitch, *pad) = to;
                 }
             }
