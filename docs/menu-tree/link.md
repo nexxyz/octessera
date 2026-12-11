@@ -497,7 +497,9 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   end, but its pools, its fingers on live tiles and its Notes In keys stay down. Each tile's key
   takes the pitch its tile plays now, so from that step the turns play as if the keys had gone
   down in the new scale, and the tile's Off or finger-up still lets it go; a Notes In key keeps
-  its own note, which Custom counts its Degrees from in the new scale. In Stamp mode, or switching
+  its own note, which Custom counts its Degrees from in the new scale. Tiles held on one shared
+  pitch (X Steps 0, or a clamped Range) share one key, so a move that splits them keeps that one
+  key until the others are pressed again. In Stamp mode, or switching
   between Scale and Stamp, the move drains the layer as below.
 - Turning the Arp on or off drains the layer, and so does changing an instrument's type or MIDI
   route. Panic, a patch load, a drain of the layer (its trigger gate closing, a behavior change,
