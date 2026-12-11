@@ -1,7 +1,9 @@
 //! A Link change that moves which pitch a tile plays (Root, Set, 1st Note, Low/High Note, Pitch
 //! Steps, Range, a section restart, or a modulation of one; in Stamp mode a tile stamped or
 //! cleared with another note; a Mode switch) releases every key the instruments of the layer's
-//! note-on rows hold, at the layer's next step or press, before the engine steps. A change that
+//! note-on rows hold, at the layer's next step or press, before the engine steps; on a layer
+//! whose Arp is on, in Scale mode before and after, its held keys stay down at their tiles' new
+//! pitches (see `link_arp_repitch`), and otherwise the layer drains. A change that
 //! leaves every pitch where it was, such as an LFO tick that lands on the same Root, or a stamp's
 //! new level, releases nothing. The comparison reads exactly what the layer engine maps pitches
 //! from: in Scale mode its mapping's pitch fields and the degree layout of its interpretation
@@ -81,8 +83,12 @@ impl PitchMapping {
 
 impl NativeRunner {
     /// The slots whose keys `layer_index` releases because its pitch mapping moved since it last
-    /// played; None when it did not, or when no row plays a note.
-    pub(super) fn changed_pitch_mapping_targets(&mut self, layer_index: usize) -> Option<u16> {
+    /// played, with whether it maps through its scale both before and after, so each tile has a
+    /// pitch to move to; None when it did not move, or when no row plays a note.
+    pub(super) fn changed_pitch_mapping_targets(
+        &mut self,
+        layer_index: usize,
+    ) -> Option<(u16, bool)> {
         let layer = self.layers.get_mut(layer_index)?;
         let mapping = layer.engine.mapping_config();
         let layout = DegreeLayout::of(
@@ -95,10 +101,16 @@ impl NativeRunner {
             Some(_) => true,
             None => false,
         };
+        let scaled = mapping.note_stamps.is_none()
+            && layer
+                .pitch_mapping
+                .as_ref()
+                .is_some_and(|stored| stored.stamped_notes.is_none());
         layer.pitch_mapping = Some(PitchMapping::of(mapping, layout));
         moved
             .then(|| self.layer_target_slots(layer_index))
             .filter(|slots| *slots != 0)
+            .map(|slots| (slots, scaled))
     }
 
     /// The instrument slots the layer's On, Hold and Off rows play notes on, as a bit mask.

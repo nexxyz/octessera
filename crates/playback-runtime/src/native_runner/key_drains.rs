@@ -1,11 +1,13 @@
 //! Drains end held keys outside a source's own note-offs: a layer's gate closing, behavior change,
 //! scan change or pitch move releases every key its target instruments hold, from any source, and
-//! empties its Arp pools; another layer's live key it forgets leaves that layer's pool. Panic,
-//! a patch load and Stop release every key and empty every pool; Pause, Play from Stopped, an
-//! external Start and a resync keep only the live keys and their pool keys. Releases still
-//! waiting for a tile's Delay Stamp land with the drain. A layer's drain lands before its next
-//! step: at once from an edit, and at that step, before the engine steps, from a pitch move or a
-//! step's own modulation.
+//! empties its Arp pools; another layer's live key it forgets leaves that layer's pool. A pitch
+//! move of a layer whose Arp is on, mapping through its scale before and after, keeps its pools,
+//! live keys and Notes In keys and moves its tiles' keys to their new pitches instead (see
+//! `link_arp_repitch`). Panic, a patch load and Stop release every key and empty every pool;
+//! Pause, Play from Stopped, an external Start and a resync keep only the live keys and their
+//! pool keys. Releases still waiting for a tile's Delay Stamp land with the drain. A layer's
+//! drain lands before its next step: at once from an edit, and at that step, before the engine
+//! steps, from a pitch move or a step's own modulation.
 
 use super::held_keys::KeyEvent;
 use super::modulation::RoutedMusicalEvents;
@@ -54,7 +56,10 @@ impl NativeRunner {
     /// left for it, and its instruments' keys if its pitch mapping moved since it last played.
     pub(super) fn take_layer_drain(&mut self, layer_index: usize) -> RoutedMusicalEvents {
         match self.changed_pitch_mapping_targets(layer_index) {
-            Some(slots) => self.layer_drain(layer_index, slots),
+            Some((slots, true)) if self.arp_keeps_keys(layer_index) => {
+                self.repitch_arp_layer(layer_index, slots)
+            }
+            Some((slots, _)) => self.layer_drain(layer_index, slots),
             None => self.take_pending_layer_drain(layer_index),
         }
     }

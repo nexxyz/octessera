@@ -198,38 +198,6 @@ fn the_root_follows_the_lowest_key_and_the_steps_go_on() {
     assert_eq!(notes(&played), [b, b + 2, a + 4, a + 5, b, b + 2]);
 }
 
-/// A scale change while a key is down plays from the next step in the new scale: every step on
-/// the third of C major over C, E, then of C natural minor, E flat.
-#[test]
-fn a_scale_change_plays_from_the_next_step() {
-    let mut runner = super::super::midi_note_in::keyboard_runner("keys");
-    runner.transport.transport = RuntimeTransportState::Playing;
-    runner.layers[0].link.arp.mode = ArpMode::Custom;
-    runner.layers[0].link.arp.pattern.steps = [Some(PatternStep {
-        degree: 3,
-        variant: Note,
-    }); PATTERN_STEPS];
-    runner.layers[0].link.scale = "major".into();
-    runner.layers[0].link.root = "C".into();
-    runner.rebuild_menu();
-    let mut before = musical_note_ons(&super::super::midi_note_in::send_note(
-        &mut runner,
-        [0x90, 60, 90],
-    ))
-    .into_iter()
-    .map(|(_, note)| note)
-    .collect::<Vec<_>>();
-    before.extend(notes(&turns(&mut runner, 12)));
-    assert!(runner.apply_param_binding_value(
-        "layers.0.link.pitch.scale",
-        json!("natural_minor"),
-        &mut Default::default()
-    ));
-    let after = notes(&turns(&mut runner, 12));
-    assert_eq!(before, [64, 64, 64]);
-    assert_eq!(after, [63, 63]);
-}
-
 /// A semitone below note 0 plays 0, and an octave above degree 8 of note 120 plays 127.
 #[test]
 fn steps_stay_inside_the_note_range() {

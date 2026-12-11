@@ -42,6 +42,18 @@ impl MonoLanes {
     pub(super) fn forget(&mut self) {
         *self = Self::default();
     }
+
+    /// Moves each lane's last note to the pitch `renamed` gives its slot's key, as a pitch move
+    /// moves the keys of its layer's Arp pools.
+    pub(super) fn repitch(&mut self, renamed: impl Fn(u8, u8) -> Option<u8>) {
+        for lane in &mut self.last {
+            for (slot, note) in lane.iter_mut().enumerate() {
+                if let Some(note) = note {
+                    note.pitch = renamed(slot as u8, note.pitch).unwrap_or(note.pitch);
+                }
+            }
+        }
+    }
 }
 
 /// The lane a scanned tile plays in: its position along the scan bar, whichever section the bar

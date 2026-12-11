@@ -451,7 +451,7 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   `Scale` on the key down (E F# G# A ...); `chromatic` counts semitones (E F F# G ...). Degrees
   go on through the octaves. The step plays its note as it is, 12 semitones up, one semitone
   down, or one down and 12 up; an empty step rests, its turn passing silently. Notes stay within
-  0..127. The scale and root are read at each turn, so a scale change plays from the next step; the root follows the lowest key as keys join and leave, and keys
+  0..127. The scale and root are read at each turn, so a scale change plays from the next step (the keys held stay down, see below); the root follows the lowest key as keys join and leave, and keys
   joining or leaving keep the step the pattern is at (it starts again from step 1 only from an
   empty pool, as the other modes do). Octaves does not apply and its row is hidden; a Drum or
   Sampler pool plays its lowest pad unpitched on each step that is not a rest. Speed, Timing,
@@ -491,9 +491,17 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   A key from no tile, such as a MIDI keyboard's, plays as it was pressed. Every edit that does
   not drain the layer (Speed, Timing, Gate, Octaves, Mode between modes, the lanes, from the menu
   or any binding) plays from the next turn.
+- A pitch move (Root, Scale, 1st Note, Low/High Note, X/Y Steps, Range or a modulation of one,
+  from the menu, a CC or any binding) while the Arp is on and the layer maps through its Scale
+  keeps it arpeggiating: at the layer's next step or event the notes sounding on its instruments
+  end, but its pools, its fingers on live tiles and its Notes In keys stay down. Each tile's key
+  takes the pitch its tile plays now, so from that step the turns play as if the keys had gone
+  down in the new scale, and the tile's Off or finger-up still lets it go; a Notes In key keeps
+  its own note, which Custom counts its Degrees from in the new scale. In Stamp mode, or switching
+  between Scale and Stamp, the move drains the layer as below.
 - Turning the Arp on or off drains the layer, and so does changing an instrument's type or MIDI
   route. Panic, a patch load, a drain of the layer (its trigger gate closing, a behavior change,
-  a scan or mapping change that moves its keys, Reset Behavior) empty the pools, and Reset
+  a scan change, a Stamp mapping change that moves its keys, Reset Behavior) empty the pools, and Reset
   Instrument takes that instrument's keys out of every pool; Clone Instrument leaves them alone.
   Stop empties them too; Pause and Play from Stopped keep only the live keys' places in them.
   Stamping a Drum or Sampler tile with another pad takes that tile's keys on the old pad out.

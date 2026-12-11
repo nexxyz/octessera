@@ -1843,7 +1843,12 @@ Keys (instruments in either Note Mode):
   its note-on rows and Live Inst play, whoever pressed it, at the layer's next step or event,
   before the layer steps, so a scan's lit run sounds again at the new pitch on that same step. A change that moves
   nothing, such as a modulation landing on the same Root or a Root change on the chromatic set,
-  releases nothing.
+  releases nothing. On a layer whose Arp is on and that maps through its Scale before and after,
+  the move releases what sounds but keeps the Arp going: its pools, fingers on live tiles and
+  Notes In keys stay down, each tile's key moving to the pitch its tile plays now (with its
+  finger's release and its mono lane's last note), so the next turns play the new scale and the
+  tile's Off or finger-up still lets it go; a Notes In key keeps its own note. Another layer's
+  live key held without an Arp on those instruments keeps sounding.
 - A Live Inst change is no drain: it lets up only the layer's live keys, fingers' and MIDI
   keyboard keys, on the old Live Inst at once, takes them out of the Arp pool and cuts their
   Retrig copies still to come; the layer's events, their keys in the pool and its mono lanes play

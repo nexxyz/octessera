@@ -129,6 +129,38 @@ impl NativeRunner {
         }
     }
 
+    /// Moves the releases of `layer_index`'s live tile keys to the keys `renamed` gives, as a
+    /// pitch move moved those keys in its Arp pools, so a finger-up still lets them go.
+    pub(super) fn repitch_live_tile_keys(
+        &mut self,
+        layer_index: usize,
+        renamed: impl Fn(u8, u8, Option<u8>) -> Option<(u8, Option<u8>)>,
+    ) {
+        let tile_keys = self
+            .live_keys
+            .iter_mut()
+            .filter(|key| key.layer == layer_index && matches!(key.finger, LiveFinger::Tile(_)));
+        for key in tile_keys {
+            for release in &mut key.releases {
+                if let KeyEvent::Release {
+                    slot, pitch, pad, ..
+                } = release
+                {
+                    if let Some((to, to_pad)) = renamed(*slot, *pitch, *pad) {
+                        *pitch = to;
+                        *pad = pad.and(to_pad);
+                    }
+                }
+            }
+            #[cfg(test)]
+            for (slot, pitch, pad) in &mut key.sounded {
+                if let Some(to) = renamed(*slot, *pitch, *pad) {
+                    (*pitch, *pad) = to;
+                }
+            }
+        }
+    }
+
     fn put_live_tile_down(
         &mut self,
         layer_index: usize,

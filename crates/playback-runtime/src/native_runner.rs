@@ -115,6 +115,7 @@ mod link_arp_mode;
 mod link_arp_order;
 mod link_arp_pattern;
 mod link_arp_pool;
+mod link_arp_repitch;
 mod link_delay_queue;
 mod link_retarget;
 mod link_routing;
