@@ -84,7 +84,7 @@ export function App() {
       onMouseUp={handleMouseUp}
       onMouseLeave={handleMouseUp}
     >
-      <header className="bar">octessera hardware simulator</header>
+      <header className="bar">Octessera Hardware Simulator</header>
       <RuntimeStatusToaster
         status={snapshot.runtimeStatus}
         oledFrameFault={snapshot.oledFrameFault}

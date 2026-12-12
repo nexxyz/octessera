@@ -64,7 +64,7 @@ System
 │   │   ├── Bluetooth: [on | off]        default off
 │   │   ├── Audio Out: [on | off]        ← while Bluetooth is on; default off
 │   │   ├── Devices (group)              ← while Bluetooth is on; one connect/disconnect action per paired device
-│   │   ├── Pair New (group)             ← while Bluetooth is on; searches while open; one pair action per found device, then Searching... or Search again
+│   │   ├── Pair New (group)             ← while Bluetooth is on; searches while open; one pair action per found device, then Searching... or Search Again
 │   │   └── Forget (group)               ← while Bluetooth is on; one forget action per paired device
 │   ├── SD Card 2 (group)                ← Raspberry and Orange
 │   │   ├── Start Transfer: (action)     ← hidden in Raspberry Host
@@ -85,7 +85,7 @@ System
 │   ├── Button Bright: [10..100] step 5
 │   └── HDMI Video (group)               ← Raspberry and Orange
 │       ├── Mode: [Terminal | Live Grid | Plain Grid | Behavior | Cycle]   ← stored as Terminal, live-grid, plain-grid, active-behavior, cycle-behaviors
-│       ├── Bars per cycle: [1..64]      ← Cycle only
+│       ├── Bars per Cycle: [1..64]      ← Cycle only
 │       └── Grid Lines: [on | off]
 ├── Live Show Mode (group)               ← Raspberry and Orange
 │   ├── Start 48h: (action)              ← confirm, then Wi-Fi off and housekeeping postponed for 48 h
@@ -137,7 +137,7 @@ Orange
   Audio: Master Vol; USB Audio; HDMI Audio; Perf. Mode; Polyphony; Engine (CPU Warn, Bus Idle)
   MIDI: MIDI Active; Send MIDI; Notes In; Notes Thru; In Transp.; MIDI Host (MIDI Out, MIDI In); USB MIDI; Sync / Clock
   Connections: Wi-Fi (Wi-Fi, Setup Portal); Bluetooth; SD Card 2 (Start Transfer, Stop Transfer)
-  Display: Ghost Tiles … Button Bright; HDMI Video (Mode; Bars per cycle when cycle-behaviors; Grid Lines)
+  Display: Ghost Tiles … Button Bright; HDMI Video (Mode; Bars per Cycle when cycle-behaviors; Grid Lines)
 
 Raspberry Gadget
   Audio: Master Vol; USB Audio; HDMI Audio; Perf. Mode; Polyphony; Engine (CPU Warn, Bus Idle)
@@ -464,9 +464,9 @@ changed edit saves System like any other System preference, shows `Applying...`,
   leaves it. It opens while still empty and lists found unpaired keyboards and speakers. Below
   them a dim, inert `Searching...` row shows while the status says scanning, from the moment the
   page opens. When the host's one-minute scan limit ends with the page still open, the row becomes
-  a `Search again` action that emits `BluetoothScan { active: true }` again. A search the host
+  a `Search Again` action that emits `BluetoothScan { active: true }` again. A search the host
   cannot start (radio off or BlueZ refusing) answers with a non-scanning status and the toast
-  `Search failed`, so the row turns into `Search again` right away. Without BlueZ at all the
+  `Search failed`, so the row turns into `Search Again` right away. Without BlueZ at all the
   Bluetooth worker has stopped, and the host answers with the toast `Bluetooth unavailable`
   instead. Pressing a device
   row pairs, trusts, then connects. A passkey shows as a modal; Back or a Main click cancels pairing.
@@ -492,7 +492,7 @@ changed edit saves System like any other System preference, shows `Applying...`,
 - `HDMI Video > Mode` persists `runtimeConfig.hdmi.mode`
   (`terminal|live-grid|plain-grid|active-behavior|cycle-behaviors`, default `live-grid`). Terminal releases and disables Octessera framebuffer output so the Linux terminal can
   show, while snapshots keep their black/inactive HDMI grid.
-- `Bars per cycle` (`hdmi.cycleMeasures`) appears only in `cycle-behaviors` and sets how many bars
+- `Bars per Cycle` (`hdmi.cycleMeasures`) appears only in `cycle-behaviors` and sets how many bars
   each behavior stays on screen before Cycle Behaviors advances.
 
 ## Live Show Mode

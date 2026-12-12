@@ -12,7 +12,7 @@
   "app": {
     "windows": [
       {
-        "title": "octessera",
+        "title": "Octessera",
         "width": 1015,
         "height": 675,
         "resizable": true

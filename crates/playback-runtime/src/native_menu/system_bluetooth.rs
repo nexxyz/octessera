@@ -26,7 +26,7 @@ pub(super) fn bluetooth_group(rows: NativeBluetoothRows<'_>) -> NativeMenuItem {
     group("Bluetooth", children)
 }
 
-/// The found devices, then a dim `Searching...` row while the scan runs, or `Search again` once
+/// The found devices, then a dim `Searching...` row while the scan runs, or `Search Again` once
 /// it has ended.
 fn pair_new_group(found: &[(String, String)], searching: bool) -> NativeMenuItem {
     let mut pair_new = device_rows_group("Pair New", "pair", PlatformAction::BluetoothPair, found);
@@ -34,7 +34,7 @@ fn pair_new_group(found: &[(String, String)], searching: bool) -> NativeMenuItem
         group("Searching...", vec![])
     } else {
         action_item(
-            "Search again",
+            "Search Again",
             "bluetooth.scan",
             NativeMenuAction::PlatformEffect(PlatformAction::BluetoothScan),
         )

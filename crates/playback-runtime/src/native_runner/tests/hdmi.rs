@@ -215,8 +215,8 @@ fn hdmi_bars_per_cycle_is_only_present_in_cycle_behaviors() {
 
         let cycle_item = runner.menu.item_for_key("hdmi.cycleMeasures");
         if mode == "cycle-behaviors" {
-            let item = cycle_item.expect("Bars per cycle row");
-            assert_eq!(item.label, "Bars per cycle");
+            let item = cycle_item.expect("Bars per Cycle row");
+            assert_eq!(item.label, "Bars per Cycle");
             assert_eq!(
                 item.value,
                 NativeMenuValue::Number {
@@ -230,7 +230,7 @@ fn hdmi_bars_per_cycle_is_only_present_in_cycle_behaviors() {
         } else {
             assert!(
                 cycle_item.is_none(),
-                "unexpected Bars per cycle row in {mode}"
+                "unexpected Bars per Cycle row in {mode}"
             );
         }
         assert_eq!(

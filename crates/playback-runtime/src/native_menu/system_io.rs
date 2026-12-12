@@ -253,7 +253,7 @@ pub(super) fn hdmi_video_group(config: &NativeMenuConfig) -> NativeMenuItem {
 
 pub(super) fn hdmi_cycle_measures_item(measures: u8) -> NativeMenuItem {
     number_item(
-        "Bars per cycle",
+        "Bars per Cycle",
         "hdmi.cycleMeasures",
         i32::from(measures),
         1,

@@ -158,7 +158,7 @@ impl NativeRunner {
         });
     }
 
-    /// Opening Pair New or pressing `Search again` scans for up to the host's limit.
+    /// Opening Pair New or pressing `Search Again` scans for up to the host's limit.
     pub(super) fn start_bluetooth_scan(&mut self) -> RuntimePlatformEffect {
         self.bluetooth.searching = true;
         self.show_bluetooth_menu_rows();

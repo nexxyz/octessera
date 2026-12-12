@@ -107,7 +107,7 @@ pub struct NativeBluetoothRows<'a> {
     pub audio: bool,
     pub paired: &'a [(String, String)],
     pub found: &'a [(String, String)],
-    /// A Pair New scan is running; once it ends the page offers `Search again`.
+    /// A Pair New scan is running; once it ends the page offers `Search Again`.
     pub searching: bool,
 }
 

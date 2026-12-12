@@ -376,7 +376,7 @@ fn pair_new_shows_searching_until_the_scan_ends_then_offers_search_again() {
     );
     let rows = pair_page_rows(&runner);
     assert_eq!(rows.len(), 1, "{rows:?}");
-    assert!(rows[0].0.contains("Search again"), "{rows:?}");
+    assert!(rows[0].0.contains("Search Again"), "{rows:?}");
     assert_eq!(rows[0].1, section);
     assert_eq!(
         effects(&press(&mut runner)),
@@ -407,7 +407,7 @@ fn a_refused_search_ends_searching_and_offers_search_again() {
 
     let rows = pair_page_rows(&runner);
     assert_eq!(rows.len(), 1, "{rows:?}");
-    assert!(rows[0].0.contains("Search again"), "{rows:?}");
+    assert!(rows[0].0.contains("Search Again"), "{rows:?}");
     assert_eq!(
         runner
             .display
@@ -445,6 +445,6 @@ fn a_status_result_keeps_the_pair_new_cursor_on_its_device() {
     assert_eq!(runner.menu.current_key(), Some("bluetooth.pair:CC"));
     send_status(&mut runner, found(vec![bravo()]));
     assert!(runner.in_bluetooth_pair_page());
-    assert_eq!(runner.menu.current_label(), Some("Search again"));
+    assert_eq!(runner.menu.current_label(), Some("Search Again"));
     assert!(!runner.menu.state.editing);
 }

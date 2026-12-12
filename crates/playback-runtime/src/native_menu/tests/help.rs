@@ -64,10 +64,10 @@ pub(crate) fn hdmi_mode_and_bars_per_cycle_rows_have_help() {
         .help_targets()
         .into_iter()
         .find(|target| target.key == "key:hdmi.cycleMeasures")
-        .expect("Bars per cycle help target");
+        .expect("Bars per Cycle help target");
     let cycle_entry = crate::native_help::resolve_native_help_entry(&cycle_target)
-        .expect("Bars per cycle help entry");
-    assert_eq!(cycle_entry.title, "Bars per cycle");
+        .expect("Bars per Cycle help entry");
+    assert_eq!(cycle_entry.title, "Bars per Cycle");
 }
 
 #[test]
