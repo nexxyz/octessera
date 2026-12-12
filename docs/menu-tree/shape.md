@@ -100,7 +100,7 @@ Shape
 │   ├── Auto Label: [on | off]                   ← on: label follows Type (`Synth`, `FM`, `Plucked`, `Drum`, `Sampler`, `MIDI Inst.`, `MIDI Drum`)
 │   ├── Name: (text, max 32)                     ← editing sets Auto Label off; uppercase, lowercase, digits, space, `_`, `-`
 │   └── Slot Actions (group)                     ← hidden for none
-│       ├── Clone (action)                       ← confirm, then copy to the next free slot
+│       ├── Clone (action)                       ← confirm, then copy to the first empty slot
 │       └── Reset (action)                       ← confirm, then factory defaults for this slot
 ├── FX Buses (group)
 │   ├── B<n>: <bus name> (group)                 ← four buses
