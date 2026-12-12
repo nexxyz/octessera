@@ -81,8 +81,8 @@ number always brings the same one back.
 | `keys` | Human | Press a tile to play, release it to stop. Immediate and human. |
 | `looper` | Human | Records what you play on its layer and loops it back; Punch In/Out switches overdub on and off. See [Looper recording](#looper-recording). |
 | `sequencer` | Human | A manual grid sequence for anchoring the more generative layers. It can hold up to 4x4 pages of 8x8: pick the page in view with Page X and Page Y, or let Advance turn the pages for you every few steps (stepping at 1/8, Advance 8 turns once a bar; a scanning layer steps at its Scan Unit). |
-| `weave` | Human | Two interlaced melodic strands crossing the grid. Quick counterpoint-ish motion. |
-| `breaks` | Rhythm | A rearranging breakbeat grid: kicks, cuts, gaps and glitchy fragments. |
+| `weave` | Human | Diagonal bands crossing a slower-drifting lattice, like threads in a weave. |
+| `breaks` | Rhythm | A broken beat scrolling across the grid, with ghost hits scattered over the top rows. |
 | `clave` | Rhythm | A compact clave-style cell, rotated and shared across lanes. |
 | `euclid` | Rhythm | Evenly spread hits across uneven lane lengths. Simple controls, surprisingly useful loops. |
 | `fills` | Rhythm | A base groove that opens up into denser fills near phrase ends. |
@@ -91,10 +91,10 @@ number always brings the same one back.
 | `cadence` | Musical | Harmonic movement with repeated tension and resolution points. |
 | `canon` | Musical | A melody in the low rows, answered a few steps later by the same melody four rows up. Variation sets how late the answer comes. |
 | `chords` | Musical | Moving triad-like tiles for harmonic blocks and chord strikes. |
-| `contour` | Musical | Melody-like tiles following rise, fall, arch and valley shapes. |
-| `motif` | Musical | A short melodic shape that mutates, folds and returns. |
+| `contour` | Musical | A zigzag line rising and falling across the grid, so the melody's shape comes first. |
+| `motif` | Musical | One eight-note melody line that shifts along and climbs a row or two before dropping back. |
 | `ostinato` | Musical | A repeating melodic figure that shifts without losing its anchor. |
-| `phrase` | Musical | A phrase-shaped pattern with opening, development, rest and return. |
+| `phrase` | Musical | Motif's melody and Contour's zigzag joined into one long sentence, with a breath at the end. |
 | `ant` | Cellular | Langton-style: a tiny agent walks the grid and flips cells as it goes. |
 | `brain` | Cellular | Brian's Brain states. Leaves trails and pulses rather than plain living and dying. |
 | `cyclic` | Cellular | Multi-state wave fronts chasing each other round the grid. |
@@ -112,7 +112,7 @@ number always brings the same one back.
 | `wave` | Fields | A vibrating membrane: impulses travel, reflect at the edges and fade. |
 | `fractal explorer` | Geometry | A drifting Mandelbrot/Julia explorer that turns changes in detail into accents. |
 | `maze growth` | Geometry | Maze corridors carve, walkers wander them, and old passages sometimes crumble back to wall. |
-| `shapes` | Geometry | Geometric areas and edges as musical material, with a visible skeleton. |
+| `shapes` | Geometry | Rings, disks, diamonds, crosses or x's grow out from a tile; crossing outlines cancel out. |
 | `coral` | Growth | Competing colonies grow along exposed edges, leave skeletons and break off in chunks. |
 | `cracks` | Growth | Crack tips crawl through stressed glass until the pane shatters and clears. |
 | `crystal growth` | Growth | Icy clusters spreading by cross, diagonal or snowflake symmetry. Press to seed or refresh. |
