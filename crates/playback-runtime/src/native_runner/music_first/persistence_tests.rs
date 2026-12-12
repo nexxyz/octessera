@@ -58,7 +58,7 @@ fn native_save_result_is_music_first_without_snapshot_or_payload_serialization()
             .toast
             .as_ref()
             .map(|toast| toast.message.as_str()),
-        Some("Saved Patch")
+        Some("Patch saved")
     );
     assert!(!runner.config_dirty);
     assert_eq!(
@@ -69,7 +69,7 @@ fn native_save_result_is_music_first_without_snapshot_or_payload_serialization()
     let saved_scene = runner.capture_display_scene().unwrap();
     let saved_generation = saved_scene.generation();
     let scene_snapshot = saved_scene.into_snapshot();
-    assert_eq!(scene_snapshot["display"]["toast"], "Saved Patch");
+    assert_eq!(scene_snapshot["display"]["toast"], "Patch saved");
     assert_eq!(scene_snapshot["settings"]["autoSaveFlash"], "flash");
     runner.acknowledge_display_scene(saved_generation);
     assert!(!runner.display_scene_pending());

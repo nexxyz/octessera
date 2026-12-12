@@ -148,7 +148,7 @@ pub(crate) fn save_default_result_lights_auto_save_indicator_and_toast_scrolls()
     assert!(snapshot["display"]["toast"]
         .as_str()
         .unwrap()
-        .contains("Saved"));
+        .contains("Patch saved"));
 
     runner.set_toast_for_test(
         "This is a very long toaster message that must scroll across the reserved status row",

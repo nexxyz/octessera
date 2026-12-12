@@ -79,7 +79,7 @@ fn a_default_save_across_a_system_edit_says_saved() {
 
     assert!(!runner.config_dirty);
     assert!(
-        toast(&runner).is_some_and(|toast| toast.contains("Saved")),
+        toast(&runner).is_some_and(|toast| toast.contains("Patch saved")),
         "{:?}",
         toast(&runner)
     );

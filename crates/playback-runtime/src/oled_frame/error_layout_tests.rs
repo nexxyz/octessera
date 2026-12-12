@@ -310,7 +310,7 @@ fn each_family_has_its_title_and_an_accurate_line() {
         (
             failure(Recording, OperationFailed, RuntimeOperation::Recording),
             "CAN'T RECORD",
-            "Recording failed. Check the SD card has space.",
+            "Recording failed. Is the SD card full?",
         ),
         (
             failure(Runtime, Unavailable, SetupPortal),

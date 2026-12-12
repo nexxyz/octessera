@@ -73,7 +73,7 @@ pub fn runtime_error_screen(error: &OledRuntimeErrorMetadata) -> ErrorScreen {
         ),
         "recording" => (
             "CAN'T RECORD",
-            "Recording failed. Check the SD card has space.".into(),
+            "Recording failed. Is the SD card full?".into(),
         ),
         "setup_portal" => (
             "SETUP PORTAL",

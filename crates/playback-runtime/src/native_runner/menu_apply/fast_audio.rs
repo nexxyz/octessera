@@ -22,7 +22,7 @@ impl NativeRunner {
         };
         if !self.audio_io.supports_optimization(optimization) {
             self.restore_audio_optimization_menu_value();
-            self.show_toast("Audio optimization unavailable");
+            self.show_toast("Perf. Mode unavailable");
             return (true, false);
         }
         let changed = value_changed(&mut self.audio_io.audio_optimization, optimization);

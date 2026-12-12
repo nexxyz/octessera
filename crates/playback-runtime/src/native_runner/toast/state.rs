@@ -99,7 +99,7 @@ impl NativeRunner {
         self.display.auto_save_flash_serial = self.display.auto_save_flash_serial.wrapping_add(1);
         self.display.auto_save_flash_until =
             Some(Instant::now() + Duration::from_millis(AUTO_SAVE_FLASH_MS));
-        self.show_toast("Saved Patch");
+        self.show_toast("Patch saved");
     }
 
     pub(in crate::native_runner) fn auto_save_flash_active(&self) -> bool {
