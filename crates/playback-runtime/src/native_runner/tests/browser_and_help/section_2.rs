@@ -27,7 +27,7 @@ pub(crate) fn fn_shift_enter_opens_contextual_help_and_enter_closes_it() {
     let help_lines = snapshot["display"]["lines"].as_array().unwrap();
     assert!(help_lines
         .iter()
-        .any(|line| line.as_str().unwrap_or("").contains("destination")));
+        .any(|line| line.as_str().unwrap_or("").contains("eight")));
     assert_eq!(help_lines.last().unwrap(), "Close");
 
     let closed = device_input(

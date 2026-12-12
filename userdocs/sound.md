@@ -57,7 +57,7 @@ and your stamps keep their jobs.
 | Soft Pad | A soft cushion that blooms after short notes. |
 | Bright Pluck | Sparkly, short and generous with the delay. |
 | Brass Stab | Fat detuned saws with a brassy filter blip. |
-| Organ | Two drawbars and a draught: clicky stabs, or held chords. |
+| Organ | Two drawbars and a draft: clicky stabs, or held chords. |
 | Hollow PWM | Nasal, hollow and a little woody. |
 | Chip Blip | Square-wave game sounds. Also the cheapest synth here. |
 | Zap | Resonant laser bloops for accents and nonsense. |
@@ -76,7 +76,7 @@ and your stamps keep their jobs.
 | Mallet | A marimba-ish knock with a quick bloom. |
 | Bell | Big, bright and churchy. |
 | Glass | Small, high and fragile. |
-| Clang | Detuned metal: gongs, pipes, the odd bin lid. |
+| Clang | Detuned metal: gongs, pipes, the odd trash can lid. |
 
 **Plucked**
 
