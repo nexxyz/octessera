@@ -372,8 +372,9 @@ The `ms` rows use the curved time steps from
 - Columns 1..7 form a three-octave piano: white keys on rows 1/3/5, black keys on rows 2/4/6, octaves
   -1/0/+1. Center C at `x=1, y=3` is no transpose. A press sets the offset for every eligible layer
   that is on and toasts `Transpose <±n>`.
-- A layer is eligible when any of its Link mappings sends `note_on` or `note_off` to a Synth, FM, or
-  Plucked slot, an enabled MIDI slot, or a Sampler or Drum slot with `Follow Transp.` on. Offsets
+- A layer is eligible when its `Live Inst`, or any of its Link mappings that sends `note_on` or
+  `note_off`, is a Synth, FM, or Plucked slot, an enabled MIDI slot, or a Sampler or Drum slot with
+  `Follow Transp.` on. Offsets
   apply after mapping and before routing. Sampler and Drum tiles shift only when their
   `Follow Transp.` is on.
 - LEDs: left column green (on), dim gray (off), dark (ineligible). Keys: the active offset green, center C white, other offsets dim

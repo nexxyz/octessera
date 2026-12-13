@@ -149,6 +149,7 @@ impl NativeRunner {
             (sense.activate.slot, sense.activate.action),
             (sense.stable.slot, sense.stable.action),
             (sense.deactivate.slot, sense.deactivate.action),
+            (sense.live_slot, TriggerAction::NoteOn),
         ]
         .into_iter()
         .any(|(slot, action)| self.play_transpose_target_eligible(slot, action))
