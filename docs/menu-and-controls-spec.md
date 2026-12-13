@@ -1823,6 +1823,8 @@ since before the press, so a tile that ends where it started plays no On or Off;
 step's or press's modulation lands after its notes, on every layer alike. Picking a behavior
 sets Scan Mode and Note Preview from its play style; see
 [Link > Events and scanning](menu-tree/link.md#events-and-scanning).
+On, Hold and Off and every live press play at one base velocity, 96, so no trigger kind carries
+an accent of its own; a Note Mapping stamp level gives a tile one.
 
 Keys (instruments in either Note Mode):
 

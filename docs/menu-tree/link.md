@@ -146,7 +146,9 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   switch gates them, only the rows decide. A Hold event fires at each behavior step for a tile
   that stays lit; play and game behaviors send none while the grid plays, but a scanning layer
   fires Hold for every behavior. How note-ons press and note-offs release an instrument's keys
-  is defined under [Trigger types](../menu-and-controls-spec.md#trigger-types).
+  is defined under [Trigger types](../menu-and-controls-spec.md#trigger-types). On, Hold and Off
+  and every live press play at one base velocity, 96; stamp a level on a tile when you want an
+  accent.
 - A layer plays its instruments on two avenues. The event avenue is the layer's own steps
   through the On, Hold and Off rows above. The live avenue is a press played at once: Keys at
   `immediate` quantize and the Looper play every press live, and with `Note Preview` on so does
@@ -223,7 +225,7 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
 - Note Mapping `Mode` (`layers.N.link.pitch.mode`, saved with the patch, default `scale`): `scale`
   maps each tile through the rows above; `stamp` plays each tile's note stamp. Each mode shows only
   its own rows, and the layer keeps both sets of values. A stamp is a note 0..127 and a level:
-  `Base` plays the trigger's velocity, `High`, `Medium` and `Low` the layer's Vel Levels
+  `Base` plays the base velocity (96), `High`, `Medium` and `Low` the layer's Vel Levels
   (`layers.N.link.pitch.velocityLevels`, 120, 85 and 45), then X/Y velocity and the global
   velocity shaping apply as usual. A stamped tile's On, Hold and Off play its note exactly: Scale,
   Root, Low/High/1st Note, Out of Range and X/Y Steps do not apply; Play Transpose still

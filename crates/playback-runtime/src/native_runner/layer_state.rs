@@ -38,9 +38,9 @@ impl NativeRunner {
         mapping.range_mode = sense.out_of_range;
         mapping.scale = platform_core::expand_note_set(&sense.scale, &sense.root)
             .expect("validated note set and root");
-        mapping.activate = trigger_target(sense.activate.slot, sense.activate.action, 96);
-        mapping.stable = trigger_target(sense.stable.slot, sense.stable.action, 88);
-        mapping.deactivate = trigger_target(sense.deactivate.slot, sense.deactivate.action, 68);
+        mapping.activate = trigger_target(sense.activate.slot, sense.activate.action);
+        mapping.stable = trigger_target(sense.stable.slot, sense.stable.action);
+        mapping.deactivate = trigger_target(sense.deactivate.slot, sense.deactivate.action);
         let engine_stamps = self
             .layers
             .get(layer_index)

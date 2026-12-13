@@ -207,7 +207,7 @@ pitch_scale	*	key:layers.*.link.pitch.scale	enum	Scale	The scale or chord this l
 pitch_root	*	key:layers.*.link.pitch.root	enum	Root	The tonic, C to B.	It transposes the set's pitches; a change ends this layer's held notes, but with the Arp on held keys slide to their new pitches.
 pitch_mode	*	key:layers.*.link.pitch.mode	enum	Mode	Scale maps each tile to a note of the set; Stamp plays the note stamped on each tile.	In Stamp mode unstamped tiles stay silent. The layer keeps both modes' values.
 pitch_tile_note	*	key:layers.*.link.pitch.tile.note	number	Tile Note	The note Assign stamps onto each tile you press.	Stamped per tile; changing it later only affects tiles you stamp again.
-pitch_tile_level	*	key:layers.*.link.pitch.tile.level	enum	Tile Level	The velocity Assign stamps on each tile.	High, Medium and Low use the Vel Levels; Base the trigger's velocity.
+pitch_tile_level	*	key:layers.*.link.pitch.tile.level	enum	Tile Level	The velocity Assign stamps on each tile.	High, Medium and Low use the Vel Levels; Base the base velocity, 96, as every row plays.
 pitch_vel_levels_group	Menu > Link > L*: * > Note Mapping > Vel Levels		group	Vel Levels	How hard tiles stamped High, Medium and Low play on this layer.	X/Y velocity and the global velocity shaping still apply (a MIDI Inst. sends its own Velocity).
 pitch_level_high	*	key:layers.*.link.pitch.velocityLevels.high	number	Vel Level High	Velocity of tiles stamped High.	Link's Vel Scale and Vel Curve still shape the final velocity.
 pitch_level_medium	*	key:layers.*.link.pitch.velocityLevels.medium	number	Vel Level Medium	Velocity of tiles stamped Medium.	Link's Vel Scale and Vel Curve still shape the final velocity.

@@ -100,7 +100,7 @@ impl NativeRunner {
             Some(kind) => (kind, mapping),
             None => {
                 live_only = MappingConfig {
-                    activate: trigger_target(0, TriggerAction::NoteOn, mapping.activate.velocity),
+                    activate: trigger_target(0, TriggerAction::NoteOn),
                     ..mapping.clone()
                 };
                 (TileTriggerKind::Activate, &live_only)
