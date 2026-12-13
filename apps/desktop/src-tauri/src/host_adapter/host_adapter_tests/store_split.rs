@@ -2,7 +2,9 @@ use super::{
     factory_documents, factory_store_dir, platform_request, take, temp_store_dir, test_adapter,
 };
 use crate::desktop_platform_service::shape_service_result;
-use playback_runtime::{HostAdapter, HostMessage, RuntimePlatformEffect, RuntimeStoreResult};
+use playback_runtime::{
+    HostAdapter, HostMessage, RuntimeErrorCode, RuntimePlatformEffect, RuntimeStoreResult,
+};
 use std::sync::mpsc;
 use std::time::Instant;
 
@@ -13,7 +15,7 @@ fn system_load_and_save_leave_pending_patch_save_intact() {
     adapter.store_dir = temp_dir.clone();
     let (platform_service_tx, platform_service_rx) = mpsc::sync_channel(32);
     adapter.platform_service_tx = platform_service_tx;
-    let system_payload = serde_json::json!({ "deviceName": "Octessera", "nested": [1, true] });
+    let system_payload = factory_documents().system;
     adapter
         .handle_platform_effect(&platform_request(RuntimePlatformEffect::StoreSaveDefault {
             payload: take(3),
@@ -189,4 +191,78 @@ fn factory_system_reset_keeps_the_old_system_file_beside_the_factory_one() {
         .unwrap(),
         old_system
     );
+}
+
+/// Like the boards, a held default save meets the System check when it is written, not when it
+/// is asked for: a patch that doesn't fit is dropped as invalid data, and one whose System is
+/// gone by then is not written and is held for another try.
+#[test]
+fn a_held_default_save_is_checked_against_the_system_when_written() {
+    let (mut adapter, _) = test_adapter();
+    let temp_dir = factory_store_dir("held-default-check");
+    adapter.store_dir = temp_dir.clone();
+    let mut misfit = take(4);
+    misfit["runtimeConfig"]["fromTheFuture"] = serde_json::json!(true);
+    let deferred = |payload: serde_json::Value| {
+        platform_request(RuntimePlatformEffect::StoreSaveDefault {
+            payload,
+            mode: Some(playback_runtime::DefaultSaveMode::Deferred),
+        })
+    };
+    let due_now = |adapter: &mut crate::host_adapter::DesktopPlaybackHostAdapter| {
+        let entry = adapter.pending_default_save.take_now().unwrap();
+        adapter
+            .pending_default_save
+            .schedule(entry.payload, Instant::now(), entry.request);
+    };
+
+    assert!(adapter
+        .handle_platform_effect(&deferred(misfit))
+        .unwrap()
+        .is_empty());
+    due_now(&mut adapter);
+    let refused = adapter.flush_due_default_save().unwrap();
+    assert!(matches!(
+        refused.as_slice(),
+        [HostMessage::RuntimeResult {
+            result: RuntimeStoreResult::Identified { result, .. }
+        }] if matches!(result.as_ref(), RuntimeStoreResult::RuntimeFailure { error }
+            if error.code == RuntimeErrorCode::InvalidPayload)
+    ));
+    assert!(!adapter.pending_default_save.is_pending());
+
+    adapter.handle_platform_effect(&deferred(take(5))).unwrap();
+    std::fs::remove_file(temp_dir.join("system.json")).unwrap();
+    due_now(&mut adapter);
+    assert!(adapter.flush_due_default_save().is_err());
+    assert!(adapter.pending_default_save.is_pending());
+    assert!(!temp_dir.join("default.patch.json").exists());
+    let _ = std::fs::remove_dir_all(temp_dir);
+}
+
+/// Without a readable System no patch is written, as on the boards: a storage failure, not
+/// invalid data.
+#[test]
+fn a_preset_save_without_a_readable_system_is_a_storage_failure() {
+    let (mut adapter, _) = test_adapter();
+    adapter.store_dir = temp_store_dir("preset-without-system");
+
+    let results = adapter
+        .handle_platform_effect(&platform_request(RuntimePlatformEffect::StoreSavePreset {
+            name: "Song".into(),
+            payload: take(6),
+            mode: None,
+            revision: 0,
+        }))
+        .unwrap();
+
+    assert!(matches!(
+        results.as_slice(),
+        [HostMessage::RuntimeResult {
+            result: RuntimeStoreResult::Identified { result, .. }
+        }] if matches!(result.as_ref(), RuntimeStoreResult::RuntimeFailure { error }
+            if error.code == RuntimeErrorCode::OperationFailed)
+    ));
+    assert_eq!(adapter.load_preset_payload("Song").unwrap(), None);
+    let _ = std::fs::remove_dir_all(&adapter.store_dir);
 }

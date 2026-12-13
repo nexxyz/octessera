@@ -15,7 +15,7 @@ pub(crate) use host_adapter_audio::audio_queue_error;
 use playback_runtime::{
     DeferredDefaultSave, HostAdapter, HostMessage, MomentaryFxTypes,
     MusicalEvent as RuntimeMusicalEvent, NativeRunner, PlaybackRuntime, RuntimeAdapterError,
-    RuntimeAudioCommand, RuntimeIngest, RuntimeOperation, RuntimePlatformRequest,
+    RuntimeAudioCommand, RuntimeErrorCode, RuntimeIngest, RuntimeOperation, RuntimePlatformRequest,
     RuntimeStoreResult, TimedMidiSender,
 };
 use rodio_engine_source::{EngineEvent, EngineEventSender, QueueSendError};
@@ -108,7 +108,7 @@ impl DesktopPlaybackHostAdapter {
         };
         let result = match written {
             Ok(()) => saved_default_result(request),
-            Err(error) => failed_default_result(&request, error),
+            Err(refusal) => host_adapter_store::refused_write(&request, refusal, "Save default"),
         };
         let mut outputs = vec![playback.dispatch_host_message(result, runner, self)?];
         let messages = runner.flush_pending_deferred_work_now()?;
@@ -128,16 +128,26 @@ impl DesktopPlaybackHostAdapter {
         };
         let payload = entry.payload;
         let request = entry.request;
-        if let Err(error) = self.save_default_payload(&payload) {
-            self.pending_default_save.retry(
-                playback_runtime::DeferredDefaultSaveEntry {
-                    payload,
-                    due_at: Instant::now(),
-                    request,
-                },
-                Instant::now() + Duration::from_secs(1),
-            );
-            return Err(error);
+        match self.save_default_payload(&payload) {
+            Ok(()) => {}
+            Err((RuntimeErrorCode::OperationFailed, error)) => {
+                self.pending_default_save.retry(
+                    playback_runtime::DeferredDefaultSaveEntry {
+                        payload,
+                        due_at: Instant::now(),
+                        request,
+                    },
+                    Instant::now() + Duration::from_secs(1),
+                );
+                return Err(error);
+            }
+            Err(refusal) => {
+                return Ok(vec![host_adapter_store::refused_write(
+                    &request,
+                    refusal,
+                    "Save default",
+                )]);
+            }
         }
         Ok(vec![HostMessage::RuntimeResult {
             result: RuntimeStoreResult::SaveDefaultResult {
@@ -153,16 +163,25 @@ impl DesktopPlaybackHostAdapter {
         match self.write_held_default_entry() {
             None => Ok(Vec::new()),
             Some((request, Ok(()))) => Ok(vec![saved_default_result(request)]),
-            Some((_, Err(error))) => Err(error),
+            Some((_, Err((_, error)))) => Err(error),
         }
     }
 
-    /// Writes the held default save; a failed one is held again for a later write.
-    fn write_held_default_entry(&mut self) -> Option<(RuntimePlatformRequest, Result<(), String>)> {
+    /// Writes the held default save; one that failed to write is held again for a later write,
+    /// one the System check refused is dropped.
+    fn write_held_default_entry(
+        &mut self,
+    ) -> Option<(
+        RuntimePlatformRequest,
+        Result<(), host_adapter_store::PatchWriteRefusal>,
+    )> {
         let entry = self.pending_default_save.take_now()?;
         let payload = entry.payload;
         let request = entry.request;
         if let Err(error) = self.save_default_payload(&payload) {
+            if error.0 != RuntimeErrorCode::OperationFailed {
+                return Some((request, Err(error)));
+            }
             self.pending_default_save.retry(
                 playback_runtime::DeferredDefaultSaveEntry {
                     payload,
@@ -280,11 +299,5 @@ fn saved_default_result(request: RuntimePlatformRequest) -> HostMessage {
             is_auto: Some(true),
         }
         .with_identity(request.request_id, request.revision),
-    }
-}
-
-fn failed_default_result(request: &RuntimePlatformRequest, error: String) -> HostMessage {
-    HostMessage::RuntimeResult {
-        result: request.identified_answer(request.failure_result(error)),
     }
 }

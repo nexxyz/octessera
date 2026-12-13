@@ -9,9 +9,19 @@ use store_files::{default_patch_path, read_json_file, write_json_atomically};
 
 const DEFERRED_DEFAULT_SAVE_MS: u64 = 2_000;
 
+/// Why a patch was not written: `InvalidPayload` when the System check refused it,
+/// `OperationFailed` when the System or the file could not be read or written.
+pub(super) type PatchWriteRefusal = (RuntimeErrorCode, String);
+
 impl DesktopPlaybackHostAdapter {
-    pub(super) fn save_default_payload(&self, payload: &serde_json::Value) -> Result<(), String> {
+    /// Writes the default patch after the System check, as the boards do.
+    pub(super) fn save_default_payload(
+        &self,
+        payload: &serde_json::Value,
+    ) -> Result<(), PatchWriteRefusal> {
+        self.check_patch_before_write(payload)?;
         write_json_atomically(&default_patch_path(&self.store_dir), payload)
+            .map_err(|message| (RuntimeErrorCode::OperationFailed, message))
     }
 
     fn presets_dir(&self) -> PathBuf {
@@ -94,9 +104,19 @@ impl DesktopPlaybackHostAdapter {
     /// The System check the boards run before writing a patch: the reason when the patch doesn't fit
     /// the stored System. A System that can't be read leaves the check to the write itself, so a
     /// held default save keeps waiting for the card instead of being dropped.
-    pub(super) fn refused_patch(&self, patch: &serde_json::Value) -> Option<String> {
-        let system = self.load_system_payload().ok().flatten()?;
-        playback_runtime::compose_system_patch_documents(&system, patch).err()
+    /// The boards' System check before a patch is written: `InvalidPayload` when the patch
+    /// doesn't fit the stored System, `OperationFailed` when that System can't be read.
+    pub(super) fn check_patch_before_write(
+        &self,
+        patch: &serde_json::Value,
+    ) -> Result<(), PatchWriteRefusal> {
+        let system = self
+            .load_system_payload()
+            .and_then(|system| system.ok_or_else(|| "System settings are missing".to_string()))
+            .map_err(|message| (RuntimeErrorCode::OperationFailed, message))?;
+        playback_runtime::compose_system_patch_documents(&system, patch)
+            .map(|_| ())
+            .map_err(|message| (RuntimeErrorCode::InvalidPayload, message))
     }
 
     pub(super) fn load_preset_payload(
@@ -159,9 +179,6 @@ impl DesktopPlaybackHostAdapter {
         payload: &serde_json::Value,
         mode: Option<playback_runtime::DefaultSaveMode>,
     ) -> Result<Vec<HostMessage>, String> {
-        if let Some(refusal) = self.refused_patch(payload) {
-            return Ok(refused_write(request, refusal, "Save default"));
-        }
         if mode == Some(playback_runtime::DefaultSaveMode::Deferred) {
             self.pending_default_save.schedule(
                 payload.clone(),
@@ -171,7 +188,11 @@ impl DesktopPlaybackHostAdapter {
             return Ok(vec![]);
         }
         self.pending_default_save.cancel();
-        self.save_default_payload(payload)?;
+        match self.save_default_payload(payload) {
+            Ok(()) => {}
+            Err((RuntimeErrorCode::OperationFailed, message)) => return Err(message),
+            Err(refusal) => return Ok(vec![refused_write(request, refusal, "Save default")]),
+        }
         Ok(vec![HostMessage::RuntimeResult {
             result: RuntimeStoreResult::SaveDefaultResult {
                 ok: true,
@@ -211,14 +232,19 @@ fn pending_patch_load_failure(operation: RuntimeOperation) -> RuntimeStoreResult
     }
 }
 
-/// A patch the System check refused reads as invalid data, not as SD trouble.
+/// A patch the System check refused reads as invalid data, not as SD trouble; an unreadable
+/// System is a storage failure.
 pub(super) fn refused_write(
     request: &RuntimePlatformRequest,
-    refusal: String,
+    (code, refusal): PatchWriteRefusal,
     what: &str,
-) -> Vec<HostMessage> {
-    vec![HostMessage::RuntimeResult {
-        result: request
-            .identified_answer(request.invalid_payload_result(format!("{what} failed: {refusal}"))),
-    }]
+) -> HostMessage {
+    let message = format!("{what} failed: {refusal}");
+    let result = match code {
+        RuntimeErrorCode::InvalidPayload => request.invalid_payload_result(message),
+        _ => request.failure_result(message),
+    };
+    HostMessage::RuntimeResult {
+        result: request.identified_answer(result),
+    }
 }
