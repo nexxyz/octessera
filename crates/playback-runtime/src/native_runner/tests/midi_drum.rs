@@ -6,14 +6,14 @@ use crate::{HostMessage, PlaybackRuntime, RuntimeConfig};
 
 const SNARE: u8 = 38;
 
-struct Rig {
-    runtime: PlaybackRuntime,
-    runner: NativeRunner,
-    host: FakeHost,
+pub(super) struct Rig {
+    pub(super) runtime: PlaybackRuntime,
+    pub(super) runner: NativeRunner,
+    pub(super) host: FakeHost,
 }
 
 impl Rig {
-    fn new(kind: &str) -> Self {
+    pub(super) fn new(kind: &str) -> Self {
         let mut runner = NativeRunner::new(NativeRunnerConfig {
             behavior_id: "keys".into(),
             ..NativeRunnerConfig::default()
@@ -50,7 +50,7 @@ impl Rig {
         rig
     }
 
-    fn midi_drum() -> Self {
+    pub(super) fn midi_drum() -> Self {
         let mut rig = Self::new("midi_drum");
         rig.turn("instruments.0.midiDrum.enabled", 1);
         assert!(rig.runner.instruments[0].midi_drum.settings.enabled);
@@ -71,7 +71,7 @@ impl Rig {
     }
 
     /// Edits the row by `detents` fine steps: Main turns while Fn is held.
-    fn turn(&mut self, key: &str, detents: i32) {
+    pub(super) fn turn(&mut self, key: &str, detents: i32) {
         assert!(self.runner.menu.focus_item_key(key), "{key}");
         self.runner.menu.state.editing = true;
         self.input(json!({ "type": "button_fn", "pressed": true }));
@@ -80,17 +80,17 @@ impl Rig {
         self.runner.menu.state.editing = false;
     }
 
-    fn press_main_on(&mut self, key: &str) {
+    pub(super) fn press_main_on(&mut self, key: &str) {
         assert!(self.runner.menu.focus_item_key(key), "{key}");
         self.input(json!({ "type": "encoder_press", "id": "main" }));
     }
 
-    fn press(&mut self, x: usize, y: usize) {
+    pub(super) fn press(&mut self, x: usize, y: usize) {
         self.input(json!({ "type": "grid_press", "x": x, "y": y }));
         self.input(json!({ "type": "grid_release", "x": x, "y": y }));
     }
 
-    fn hold(&mut self, x: usize, y: usize) {
+    pub(super) fn hold(&mut self, x: usize, y: usize) {
         self.input(json!({ "type": "grid_press", "x": x, "y": y }));
     }
 
@@ -104,7 +104,7 @@ impl Rig {
         }
     }
 
-    fn toggle_mute(&mut self) {
+    pub(super) fn toggle_mute(&mut self) {
         self.press_with(&["button_fn"], GRID_WIDTH - 1, 0);
         assert_eq!(
             self.runner.active_play_mode,
@@ -115,12 +115,12 @@ impl Rig {
         assert_eq!(self.runner.active_play_mode, ActivePlayMode::None);
     }
 
-    fn back(&mut self) {
+    pub(super) fn back(&mut self) {
         self.input(json!({ "type": "button_a", "pressed": true }));
         self.input(json!({ "type": "button_a", "pressed": false }));
     }
 
-    fn assign(&mut self, note_turns: i32, velocity_turns: i32) {
+    pub(super) fn assign(&mut self, note_turns: i32, velocity_turns: i32) {
         self.turn("instruments.0.midiDrum.tileNote", note_turns);
         self.turn("instruments.0.midiDrum.tileVelocity", velocity_turns);
         self.press_main_on("midiDrum.assign.0");
@@ -139,7 +139,7 @@ impl Rig {
             .map(|tile| (tile.note, tile.velocity))
     }
 
-    fn take_notes(&mut self) -> Vec<Vec<u8>> {
+    pub(super) fn take_notes(&mut self) -> Vec<Vec<u8>> {
         std::mem::take(&mut self.host.midi_messages)
             .into_iter()
             .filter(|message| matches!(message.first(), Some(status) if status & 0xE0 == 0x80))
@@ -490,96 +490,4 @@ fn a_drum_voice_sends_the_gm_note_of_its_current_sound() {
     );
     rig.press(2, 3);
     assert_eq!(rig.take_notes()[0][..2], [0x90, 36]);
-}
-
-/// Muting a MIDI slot drops only that slot's notes: another slot on the same MIDI channel plays on.
-#[test]
-fn a_muted_midi_slot_leaves_another_slot_on_its_channel_playing() {
-    let mut rig = Rig::midi_drum();
-    rig.assign(2, -10);
-    rig.press(2, 3);
-    rig.back();
-    rig.take_notes();
-    let channel = rig.runner.instruments[0].midi_drum.settings.channel;
-    rig.runner.instruments[1].kind = InstrumentType::Midi;
-    rig.runner.instruments[1].midi_enabled = true;
-    rig.runner.instruments[1].midi_channel = channel;
-    rig.runner.layers[0].link.live_slot = 1;
-    rig.toggle_mute();
-    assert!(rig.runner.instrument_muted(0));
-
-    rig.press(2, 3);
-    let status = 0x90 | (channel - 1);
-    assert!(
-        rig.take_notes().iter().any(|note| note[0] == status),
-        "I2 on the muted I1's channel {channel} still plays"
-    );
-}
-
-/// Picking another MIDI Out ends the notes still held on the old port before the switch, so
-/// nothing hangs there.
-#[test]
-fn picking_another_midi_out_ends_held_notes_on_the_old_port_first() {
-    let mut rig = Rig::new("midi");
-    rig.turn("instruments.0.midi.enabled", 1);
-    rig.runner.instruments[0].note_behavior = NoteBehavior::Hold;
-    rig.runtime
-        .dispatch_host_message(
-            HostMessage::RuntimeResult {
-                result: crate::RuntimeStoreResult::MidiListOutputsResult {
-                    outputs: vec![crate::MidiPort {
-                        id: "out-2".into(),
-                        name: "Synth".into(),
-                    }],
-                },
-            },
-            &mut rig.runner,
-            &mut rig.host,
-        )
-        .unwrap();
-    rig.hold(2, 3);
-    let on = rig.take_notes();
-    assert_eq!(on.len(), 1, "{on:?}");
-    rig.host.effects.clear();
-
-    rig.press_main_on("midi.output.out-2");
-
-    assert_eq!(
-        rig.take_notes(),
-        vec![vec![0x80 | (on[0][0] & 0x0F), on[0][1], 64]]
-    );
-    assert!(rig
-        .host
-        .effects
-        .contains(&RuntimePlatformEffect::MidiSelectOutput {
-            id: Some("out-2".into())
-        }));
-    assert_eq!(rig.runner.held_keys.held_count(), 0);
-}
-
-/// The echo guard is armed only while MIDI In and MIDI Out are the same device, the only way
-/// Octessera's own notes can come straight back.
-#[test]
-fn the_echo_guard_is_armed_only_while_midi_in_and_out_are_the_same_device() {
-    let mut rig = Rig::new("midi");
-    let mut host_picks = |input: Option<&str>| {
-        rig.runtime
-            .dispatch_host_message(
-                HostMessage::RuntimeResult {
-                    result: crate::RuntimeStoreResult::MidiStatus {
-                        ok: true,
-                        message: None,
-                        selected_out_id: Some("out-1".into()),
-                        selected_in_id: input.map(String::from),
-                    },
-                },
-                &mut rig.runner,
-                &mut rig.host,
-            )
-            .unwrap();
-        rig.runtime.config().midi_echo_guard
-    };
-    assert!(!host_picks(None), "no MIDI In");
-    assert!(!host_picks(Some("pads")), "another device");
-    assert!(host_picks(Some("out-1")), "the same device");
 }
