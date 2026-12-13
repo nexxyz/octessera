@@ -2,9 +2,9 @@
 //! silent, external MIDI gets one panic and every note its note-off, and every held Play FX, XY
 //! latch, held key and Transpose ends, so nothing of the patch that was playing sounds on.
 use super::device_driver::DeviceDriver;
+use super::loaded_patch::upgraded;
 use super::patch_load_scenario::{
-    empty_patch, factory_device, factory_patch, panics, upgraded, Load, RELEASED_PRESETS,
-    SCENARIO_PATCH,
+    empty_patch, factory_device, factory_patch, panics, Load, RELEASED_PRESETS, SCENARIO_PATCH,
 };
 use super::visible_menu_driver::VisibleMenuDriver;
 use crate::protocol::{RuntimeStoreResult, RuntimeTransportState, SampleEntry};

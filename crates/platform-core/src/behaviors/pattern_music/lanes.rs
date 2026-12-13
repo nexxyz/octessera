@@ -2,7 +2,7 @@ use super::PatternBehaviorState;
 use crate::grid::{GRID_HEIGHT, GRID_WIDTH};
 
 const MAX_EXTRA_HITS: usize = 5;
-const POLYRHYTHM_LENGTHS: [usize; GRID_HEIGHT] = [5, 7, 8, 9, 11, 12, 13, 15];
+pub(super) const POLYRHYTHM_LENGTHS: [usize; GRID_HEIGHT] = [5, 7, 8, 9, 11, 12, 13, 15];
 
 pub(super) fn tile_active(state: &PatternBehaviorState, x: usize, y: usize) -> bool {
     match state.kind.as_str() {
@@ -22,29 +22,6 @@ pub(super) fn tile_active(state: &PatternBehaviorState, x: usize, y: usize) -> b
         "phrase" => phrase_lanes(state, x, y),
         _ => false,
     }
-}
-
-/// Where tile (x, y) sits in its lane on the current page: the lane step its column plays, counted
-/// within the lane's repeat. Lanes that run on across pages count their steps; the others scroll
-/// by page, a page turn moving each column's step one column left (two for Chords' pairs).
-pub(super) fn lane_position(state: &PatternBehaviorState, x: usize, y: usize) -> u8 {
-    let page = (state.phase / state.cycle_length as u64) as usize;
-    let cycle = state.cycle_length as usize;
-    let (column, length) = match state.kind.as_str() {
-        "polyrhythm" => (lane_step(state, x), POLYRHYTHM_LENGTHS[y]),
-        "euclid" => (lane_step(state, x), 8 + y),
-        "canon" => (lane_step(state, x), 32),
-        "weave" => (x * 2 + page, cycle),
-        "ostinato" => (x * 3 + page, cycle),
-        "chords" => (x + page * 2, 16),
-        "motif" => (x + page, 8),
-        "contour" => (x + page, 14),
-        "cadence" => (x + page, 16),
-        "phrase" => (x + page, 24),
-        "fills" => (x + page, 32),
-        _ => (x + page, cycle.max(8)),
-    };
-    (column % length) as u8
 }
 
 fn diagonal_lanes(state: &PatternBehaviorState, x: usize, y: usize, stride: u64) -> bool {
@@ -108,14 +85,15 @@ fn clave_lanes(state: &PatternBehaviorState, x: usize, y: usize) -> bool {
         || scan_breath(state, x, y)
 }
 
-/// A four-on-the-floor bar: kicks on every beat in row 0, snares on 2 and 4 in row 2, eighth hats
-/// in row 5. Each bar, Variation rolls every hit but the downbeat kick: a rolled hit drops out,
-/// comes a sixteenth early, or lands late (a kick an eighth, a snare or hat a sixteenth).
+/// A four-on-the-floor bar of `max(cycle, 8)` columns: kicks on every beat in row 0, snares on 2
+/// and 4 in row 2, eighth hats in row 5. Each bar, Variation rolls every hit but the downbeat
+/// kick: a rolled hit drops out, comes a sixteenth early, or lands late (a kick an eighth, a snare
+/// or hat a sixteenth); a move is at least one column and stays in the bar.
 fn groove_lanes(state: &PatternBehaviorState, x: usize, y: usize) -> bool {
     let page = (state.phase / state.cycle_length as u64) as usize;
     let span = state.cycle_length.max(8) as usize;
     let position = x + page;
-    let step = (position % span) * 16 / span;
+    let column = position % span;
     let bar = (position / span) as u64;
     let hits: &[usize] = match y {
         0 => &[0, 4, 8, 12],
@@ -124,21 +102,31 @@ fn groove_lanes(state: &PatternBehaviorState, x: usize, y: usize) -> bool {
         _ => &[],
     };
     hits.iter()
-        .any(|&hit| groove_hit_step(state, y, hit, bar) == Some(step))
+        .any(|&hit| groove_hit_column(state, y, hit, bar, span) == Some(column))
         || (y <= density_lanes(state) && generic_accent(state, x, y))
 }
 
-/// Where the bar's `hit` in row `y` plays, or None when Variation drops it.
-fn groove_hit_step(state: &PatternBehaviorState, y: usize, hit: usize, bar: u64) -> Option<usize> {
+/// The column of a `span`-column bar where the bar's `hit` (in sixteenths) in row `y` plays, or
+/// None when Variation drops it.
+pub(crate) fn groove_hit_column(
+    state: &PatternBehaviorState,
+    y: usize,
+    hit: usize,
+    bar: u64,
+    span: usize,
+) -> Option<usize> {
+    let column = hit * span / 16;
     let rolled = hash(state.seed, hit, y, bar) % 200 < u32::from(state.variation_pct);
     if (y, hit) == (0, 0) || !rolled {
-        return Some(hit);
+        return Some(column);
     }
+    let columns = |sixteenths: usize| ((sixteenths * span + 8) / 16).max(1);
+    let early = column.checked_sub(columns(1));
+    let late = Some(column + columns(if y == 0 { 2 } else { 1 })).filter(|late| *late < span);
     match hash(state.seed, hit, y + GRID_HEIGHT, bar) % 3 {
         0 => None,
-        1 if hit > 0 => Some(hit - 1),
-        _ if y == 0 => Some(hit + 2),
-        _ => Some(hit + 1),
+        1 => early.or(late),
+        _ => late.or(early),
     }
 }
 
@@ -158,9 +146,14 @@ fn motif_lanes(state: &PatternBehaviorState, x: usize, y: usize) -> bool {
 
 /// A leader melody in the lower four rows and the same melody, rests included, a few steps later
 /// and four rows up. Variation sets the delay; Density how often the melody sounds.
+/// How many steps the canon's answer comes after its leader.
+pub(super) fn canon_delay(state: &PatternBehaviorState) -> usize {
+    1 + state.variation_pct as usize / 25
+}
+
 fn canon_lanes(state: &PatternBehaviorState, x: usize, y: usize) -> bool {
     const VOICE_ROWS: usize = GRID_HEIGHT / 2;
-    let delay = 1 + state.variation_pct as usize / 25;
+    let delay = canon_delay(state);
     let step = lane_step(state, x) + delay;
     let (voice_step, row) = if y < VOICE_ROWS {
         (step, y)

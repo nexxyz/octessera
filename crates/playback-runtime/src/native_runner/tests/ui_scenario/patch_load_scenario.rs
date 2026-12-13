@@ -2,10 +2,9 @@
 //! leaves the System alone: nothing of the live patch survives at an index, key or binding
 //! field the loaded patch leaves out.
 use super::device_driver::DeviceDriver;
+use super::loaded_patch::upgraded;
 use super::visible_menu_driver::VisibleMenuDriver;
-use crate::native_runner::{
-    portable_patch_projection, split_system_patch_documents, with_added_keys, without_retired_keys,
-};
+use crate::native_runner::split_system_patch_documents;
 use crate::protocol::{RuntimePlatformEffect, RuntimeStoreResult};
 use serde_json::{json, Value};
 
@@ -231,42 +230,6 @@ fn a_preset_binding_range_outside_its_target_range_loads_as_the_full_range() {
     assert_eq!(target["key"], "mixer.buses.0.pan");
     assert_eq!(target.get("userMin"), None);
     assert_eq!(target.get("userMax"), None);
-}
-
-/// The patch a load of `file` must leave: the file itself in the current schema, its pattern
-/// layers showing their grid at Play.
-pub(super) fn upgraded(file: &Value) -> Value {
-    let patch = portable_patch_projection(&with_added_keys(&without_retired_keys(file))).unwrap();
-    with_pattern_play_grids(patch)
-}
-
-/// `patch` as a load leaves it: the load rewinds the transport, so each pattern layer shows the
-/// grid its saved settings draw at Play, not the grid it was saved with.
-fn with_pattern_play_grids(mut patch: Value) -> Value {
-    let layers = patch["runtimeConfig"]["layers"].as_array_mut();
-    for build in layers
-        .into_iter()
-        .flatten()
-        .map(|layer| &mut layer["build"])
-    {
-        let behavior = build["behaviorId"]
-            .as_str()
-            .and_then(platform_core::get_native_behavior);
-        let Some(behavior) = behavior.filter(|behavior| behavior.is_pattern()) else {
-            continue;
-        };
-        let Some(state) = build["savedState"].as_object_mut() else {
-            continue;
-        };
-        let mut settings = state.clone();
-        settings.remove("tiles");
-        let drawn = behavior.init(Value::Object(settings)).unwrap();
-        state.insert(
-            "tiles".into(),
-            behavior.serialize(&drawn).unwrap()["tiles"].clone(),
-        );
-    }
-    patch
 }
 
 pub(super) fn system_document(device: &DeviceDriver) -> Value {

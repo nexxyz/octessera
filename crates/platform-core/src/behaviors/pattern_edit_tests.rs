@@ -37,7 +37,18 @@ fn press(state: PatternBehaviorState, x: usize, y: usize) -> PatternBehaviorStat
 }
 
 fn started(id: &str) -> PatternBehaviorState {
-    tick(pattern_init(id, json!({ "cycleLength": 8 })).unwrap())
+    started_at(id, 8)
+}
+
+fn started_at(id: &str, cycle: u8) -> PatternBehaviorState {
+    tick(pattern_init(id, json!({ "cycleLength": cycle })).unwrap())
+}
+
+fn ticked(mut state: PatternBehaviorState, ticks: usize) -> PatternBehaviorState {
+    for _ in 0..ticks {
+        state = tick(state);
+    }
+    state
 }
 
 /// The edited grid differs from the unedited one only at the pressed row's tiles, each of them
@@ -87,38 +98,89 @@ fn a_press_adds_or_removes_a_hit_that_stays_through_the_page() {
     }
 }
 
-/// On a page turn a scrolling pattern's edit moves one column left with the pattern; a lane that
-/// runs on across pages brings it back where the lane repeats.
+/// On a page turn a scrolling pattern's edit moves one column left with the pattern, showing on
+/// exactly one tile; a lane that runs on across pages brings it back where the lane repeats, on
+/// every column a short lane repeats in.
 #[test]
 fn an_edit_follows_its_lane_across_page_turns() {
-    for (id, x, y, moved) in [
-        ("groove", 5, 7, vec![4]),
-        ("contour", 3, 6, vec![2]),
-        ("polyrhythm", 3, 0, vec![0, 5]),
-        ("euclid", 1, 0, vec![1]),
+    for (id, cycle, x, y, moved) in [
+        ("groove", 8, 5, 7, vec![4]),
+        ("contour", 8, 3, 6, vec![2]),
+        ("weave", 8, 5, 3, vec![4]),
+        ("weave", 4, 5, 3, vec![4]),
+        ("ostinato", 8, 2, 1, vec![1]),
+        ("ostinato", 12, 2, 1, vec![1]),
+        ("polyrhythm", 8, 3, 0, vec![0, 5]),
+        ("euclid", 8, 1, 0, vec![1]),
     ] {
-        let mut plain = started(id);
-        let mut edited = press(plain.clone(), x, y);
+        let label = format!("{id} cycle {cycle}");
+        let plain = started_at(id, cycle);
+        let edited = press(plain.clone(), x, y);
         let on = edited.tiles[grid_index(x, y)];
-        for _ in 0..8 {
-            plain = tick(plain);
-            edited = tick(edited);
-        }
-        for column in 0..GRID_WIDTH {
-            let index = grid_index(column, y);
-            if moved.contains(&column) {
-                assert_eq!(edited.tiles[index], on, "{id} column {column}");
+        let ticks = usize::from(cycle);
+        let (plain, edited) = (ticked(plain, ticks), ticked(edited, ticks));
+        for row in 0..GRID_HEIGHT {
+            for column in 0..GRID_WIDTH {
+                let index = grid_index(column, row);
+                let expected = match row == y && moved.contains(&column) {
+                    true => on,
+                    false => plain.tiles[index],
+                };
+                assert_eq!(edited.tiles[index], expected, "{label} ({column}, {row})");
             }
         }
-        assert_only_row_differs(&edited.tiles, &plain.tiles, y, on, id);
-        assert!(
-            edited.tiles != plain.tiles,
-            "{id}: the edit shows on the next page"
-        );
     }
 }
 
-/// Seed, Density and Variation change what the pattern draws but keep the edits, whether set on
+/// Motif's melody climbs a row each page, and an edit climbs with it: a melody note pressed out
+/// stays out a column left and a row up on the next page.
+#[test]
+fn a_motif_edit_climbs_with_the_melody() {
+    let plain = started("motif");
+    let next = ticked(plain.clone(), 8);
+    let (x, y) = (1..GRID_WIDTH)
+        .flat_map(|x| (0..GRID_HEIGHT - 1).map(move |y| (x, y)))
+        .find(|&(x, y)| plain.tiles[grid_index(x, y)] && next.tiles[grid_index(x - 1, y + 1)])
+        .unwrap();
+    let edited = ticked(press(plain, x, y), 8);
+    assert!(!edited.tiles[grid_index(x - 1, y + 1)]);
+    assert_only_row_differs(&edited.tiles, &next.tiles, y + 1, false, "motif");
+}
+
+/// Canon's leader rows play the melody Variation's delay ahead, and their edits sit on the
+/// melody's own steps: a leader note pressed out stays out when a Variation change moves it.
+#[test]
+fn a_canon_leader_edit_follows_the_melody_delay() {
+    let plain = started("canon");
+    let (x, y) = (1..GRID_WIDTH)
+        .flat_map(|x| (0..GRID_HEIGHT / 2).map(move |y| (x, y)))
+        .find(|&(x, y)| plain.tiles[grid_index(x, y)])
+        .unwrap();
+    let mut edited = press(plain.clone(), x, y);
+    let mut moved = plain;
+    let variation = json!(edited.variation_pct + 25);
+    assert!(set_setting(&mut edited, "variationPct", &variation));
+    assert!(set_setting(&mut moved, "variationPct", &variation));
+    let (edited, moved) = (tick(edited), tick(moved));
+    assert!(moved.tiles[grid_index(x - 1, y)], "the melody moves a step");
+    assert!(!edited.tiles[grid_index(x - 1, y)]);
+    assert_only_row_differs(&edited.tiles, &moved.tiles, y, false, "canon");
+}
+
+/// A new Cycle moves where lane positions repeat, so it clears the edits; setting the same Cycle
+/// keeps them.
+#[test]
+fn a_cycle_change_clears_the_edits() {
+    for id in PATTERN_IDS {
+        let mut state = press(started(id), 6, 7);
+        assert!(set_setting(&mut state, "cycleLength", &json!(8)));
+        assert_eq!(state.edits.len(), 1, "{id}");
+        assert!(set_setting(&mut state, "cycleLength", &json!(9)));
+        assert!(state.edits.is_empty(), "{id}");
+    }
+}
+
+/// Pattern, Density and Variation change what the pattern draws but keep the edits, whether set on
 /// the running world or rebuilt from settings that carry them.
 #[test]
 fn settings_changes_keep_the_edits() {

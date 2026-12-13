@@ -273,7 +273,8 @@ impl NativeRunner {
     }
 
     /// A pattern's place in its cycle follows the transport and its pressed edits are made by
-    /// hand, so new settings keep both.
+    /// hand, so new settings keep both; a new Cycle moves where the edits repeat, so it clears
+    /// them.
     fn with_pattern_place(&self, layer_index: usize, config: &Value) -> Value {
         let state = match self
             .layers
@@ -285,7 +286,10 @@ impl NativeRunner {
         };
         let mut config = config.as_object().cloned().unwrap_or_default();
         config.insert("phase".into(), json!(state.phase));
-        config.insert("edits".into(), json!(state.edits));
+        let cycle = config.get("cycleLength").and_then(Value::as_u64);
+        if cycle.is_none_or(|cycle| cycle == u64::from(state.cycle_length)) {
+            config.insert("edits".into(), json!(state.edits));
+        }
         Value::Object(config)
     }
 

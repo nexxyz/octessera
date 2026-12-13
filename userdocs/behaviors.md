@@ -77,9 +77,11 @@ number always brings the same one back.
 
 Press a tile to argue with the pattern: a lit hit goes out, a dark tile gets
 one, and your edit stays put, scrolling along with the pattern and coming back
-wherever the pattern repeats. Turning Pattern, Density or Variation keeps your
-edits; **Reset** wipes the slate. With Note Preview on you hear the press right
-away, otherwise it waits politely for the scan.
+wherever the pattern repeats. A short lane (polyrhythm and euclid have a few)
+repeats inside one screen, so the same edit can show in more than one column.
+Turning Pattern, Density or Variation keeps your edits; a new Cycle or
+**Reset** wipes the slate. With Note Preview on you hear the press right away,
+otherwise it waits politely for the scan.
 
 | Behavior | Category | What it's good for |
 |---|---|---|

@@ -12,7 +12,9 @@ mod edits;
 mod lanes;
 
 pub use edits::PatternEdit;
-use edits::{edit_at, toggle_edit};
+use edits::{toggle_edit, EditMasks, EditPositions};
+#[cfg(test)]
+pub(crate) use lanes::groove_hit_column;
 use lanes::tile_active;
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -30,7 +32,8 @@ pub struct PatternBehaviorState {
     pub cycle_length: u8,
     #[serde(rename = "pattern")]
     pub seed: u32,
-    /// Hits pressed in or out on top of the drawn pattern, kept until Reset or a new behavior.
+    /// Hits pressed in or out on top of the drawn pattern, kept until a Cycle change, Reset or a
+    /// new behavior.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub edits: Vec<PatternEdit>,
 }
@@ -179,13 +182,19 @@ pub(crate) fn reset_transport_phase(state: &mut PatternBehaviorState) {
     state.trigger_types = trigger_types_from_tiles(&previous, &state.tiles);
 }
 
-/// Sets a settings row, keeping the pattern's place; the next step draws with it.
+/// Sets a settings row, keeping the pattern's place; the next step draws with it. A new Cycle
+/// changes where lane positions repeat, so it clears the pressed edits.
 pub(crate) fn set_setting(state: &mut PatternBehaviorState, key: &str, value: &Value) -> bool {
     let number = value.as_u64().unwrap_or(0);
     match key {
         "densityPct" => state.density_pct = number as u8,
         "variationPct" => state.variation_pct = number as u8,
-        "cycleLength" => state.cycle_length = number as u8,
+        "cycleLength" => {
+            if number != u64::from(state.cycle_length) {
+                state.edits.clear();
+            }
+            state.cycle_length = number as u8;
+        }
         "pattern" => state.seed = number as u32,
         _ => return false,
     }
@@ -229,10 +238,14 @@ fn seeded(spec: PatternBehaviorSpec) -> PatternBehaviorState {
 }
 
 fn recompute_tiles(state: &mut PatternBehaviorState) {
+    let edits = (!state.edits.is_empty())
+        .then(|| (EditPositions::new(state), EditMasks::new(&state.edits)));
     for y in 0..GRID_HEIGHT {
         for x in 0..GRID_WIDTH {
-            state.tiles[grid_index(x, y)] =
-                edit_at(state, x, y).unwrap_or_else(|| tile_active(state, x, y));
+            let edit = edits
+                .as_ref()
+                .and_then(|(positions, masks)| masks.at(positions.of(x, y)));
+            state.tiles[grid_index(x, y)] = edit.unwrap_or_else(|| tile_active(state, x, y));
         }
     }
 }

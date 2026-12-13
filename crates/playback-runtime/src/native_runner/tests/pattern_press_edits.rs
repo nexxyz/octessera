@@ -64,7 +64,16 @@ fn a_pressed_hit_previews_only_with_note_preview_and_then_plays_on_the_scan() {
     }
 }
 
-/// A Pattern change keeps the pressed edits; Reset Behavior and a new behavior pick clear them.
+fn turn_setting(runner: &mut NativeRunner, field: &str) {
+    let key = format!("layers.0.build.behaviorConfig.{field}");
+    assert!(runner.menu.focus_item_key(&key), "{key}");
+    runner.menu.state.editing = true;
+    turn_main(runner, 1);
+    runner.menu.state.editing = false;
+}
+
+/// A Pattern change keeps the pressed edits; a Cycle change, Reset Behavior and a new behavior
+/// pick clear them.
 #[test]
 fn settings_keep_pattern_edits_and_reset_or_a_new_pick_clears_them() {
     let mut runner = groove_runner(true);
@@ -72,15 +81,18 @@ fn settings_keep_pattern_edits_and_reset_or_a_new_pick_clears_them() {
     let edits = pattern_edits(&runner);
     assert_eq!(edits.as_array().map(Vec::len), Some(1), "{edits}");
 
-    assert!(runner
-        .menu
-        .focus_item_key("layers.0.build.behaviorConfig.pattern"));
-    runner.menu.state.editing = true;
-    turn_main(&mut runner, 1);
-    runner.menu.state.editing = false;
+    turn_setting(&mut runner, "pattern");
     assert_ne!(runner.serialized_state_for_layer(0).unwrap()["pattern"], 41);
     assert_eq!(pattern_edits(&runner), edits);
 
+    turn_setting(&mut runner, "cycleLength");
+    assert_eq!(
+        runner.serialized_state_for_layer(0).unwrap()["cycleLength"],
+        17
+    );
+    assert_eq!(pattern_edits(&runner), Value::Null);
+
+    grid_tap(&mut runner, 6, 7);
     runner
         .execute_menu_action(crate::native_menu::NativeMenuAction::ResetBehavior)
         .unwrap();

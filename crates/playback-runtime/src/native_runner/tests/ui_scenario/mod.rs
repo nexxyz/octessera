@@ -7,6 +7,7 @@ mod factory_patch_configuration;
 mod factory_patch_playback;
 mod factory_patch_scenario;
 mod help_scrollbar_scenario;
+mod loaded_patch;
 mod patch_load_scenario;
 mod patch_load_stop_scenario;
 mod picker_refresh_scenario;
