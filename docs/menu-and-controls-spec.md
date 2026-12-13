@@ -1268,8 +1268,9 @@ is one of the keys under test.
   removes the extras on the next step, and a pattern behavior draws its next step with the new
   value. Rows a world must start over
   for still re-initialize it: Boids Flock Size, Orbit Particle Count, Physarum Agent Count, Pong
-  Paddle Size, Blockout Start Rows, Keys Quantize and the Sequencer page rows (which keep the
-  drawn pages). A pattern behavior that starts over keeps its place in its cycle and the hits
+  Paddle Size, Blockout Start Rows, Keys Quantize, the Sequencer page rows (which keep the
+  drawn pages) and every behavior's `Pattern` row, which picks the layout, so the new one shows
+  at once. A pattern behavior that starts over keeps its place in its cycle and the hits
   pressed in or out of it (a Cycle change clears those).
 - Aux value changes become autosave-eligible after the native 150 ms edit debounce, counted from
   the first unsettled edit. Pi autosaves write the latest eligible revision two seconds after the

@@ -78,3 +78,20 @@ fn the_factory_aux_3_on_twinkle_density_keeps_the_sky() {
     assert_eq!(runner.layer_behavior_rebuilds, 0);
     assert_eq!(world_without(&runner, 4, "density"), sky);
 }
+
+#[test]
+fn a_pattern_turn_starts_twinkle_over_on_the_new_layout_at_once() {
+    let mut runner = factory_runner();
+    let sky = runner.layers[4].engine.state().clone();
+    runner.layer_behavior_rebuilds = 0;
+
+    let key = "layers.4.build.behaviorConfig.pattern";
+    let before = runner.menu.number_for_key(key).unwrap();
+    enter_edit(&mut runner, key);
+    turn(&mut runner, 1);
+    press(&mut runner);
+
+    assert_ne!(runner.layers[4].behavior_config["pattern"], before);
+    assert_eq!(runner.layer_behavior_rebuilds, 1);
+    assert_ne!(runner.layers[4].engine.state(), &sky);
+}

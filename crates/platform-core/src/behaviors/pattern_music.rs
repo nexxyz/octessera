@@ -183,7 +183,8 @@ pub(crate) fn reset_transport_phase(state: &mut PatternBehaviorState) {
 }
 
 /// Sets a settings row, keeping the pattern's place; the next step draws with it. A new Cycle
-/// changes where lane positions repeat, so it clears the pressed edits.
+/// changes where lane positions repeat, so it clears the pressed edits. Pattern picks the
+/// layout, so it starts the pattern over to show the new one at once.
 pub(crate) fn set_setting(state: &mut PatternBehaviorState, key: &str, value: &Value) -> bool {
     let number = value.as_u64().unwrap_or(0);
     match key {
@@ -195,7 +196,6 @@ pub(crate) fn set_setting(state: &mut PatternBehaviorState, key: &str, value: &V
             }
             state.cycle_length = number as u8;
         }
-        "pattern" => state.seed = number as u32,
         _ => return false,
     }
     normalize(state);

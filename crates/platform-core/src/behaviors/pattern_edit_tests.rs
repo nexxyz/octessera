@@ -180,19 +180,20 @@ fn a_cycle_change_clears_the_edits() {
     }
 }
 
-/// Pattern, Density and Variation change what the pattern draws but keep the edits, whether set on
-/// the running world or rebuilt from settings that carry them.
+/// Density and Variation change what the pattern draws on the running world, Pattern starts it
+/// over, and either way the edits stay.
 #[test]
 fn settings_changes_keep_the_edits() {
     for id in PATTERN_IDS {
         let edited = press(started(id), 6, 7);
         let on = edited.tiles[grid_index(6, 7)];
         let mut set = edited.clone();
-        for (key, value) in [("pattern", 99), ("densityPct", 70), ("variationPct", 10)] {
+        assert!(!set_setting(&mut set, "pattern", &json!(99)));
+        for (key, value) in [("densityPct", 70), ("variationPct", 10)] {
             assert!(set_setting(&mut set, key, &json!(value)));
         }
         let config = json!({
-            "cycleLength": 8, "pattern": 99, "densityPct": 70, "variationPct": 10,
+            "cycleLength": 8, "pattern": edited.seed, "densityPct": 70, "variationPct": 10,
             "phase": edited.phase, "edits": edited.edits,
         });
         let rebuilt = pattern_init(id, config).unwrap();

@@ -159,7 +159,6 @@ impl BehaviorWorld for TwinkleState {
             "fadeChancePct" => state.fade_chance_pct = number as u8,
             "starLife" => state.star_life = number as u8,
             "clusterBiasPct" => state.cluster_bias_pct = number as u8,
-            "pattern" => state.seed = number as u16,
             _ => return false,
         }
         true
