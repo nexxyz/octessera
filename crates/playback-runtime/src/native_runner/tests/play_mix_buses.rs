@@ -249,11 +249,17 @@ fn midi_slots_show_no_volume_or_pan_marker_and_ignore_presses_but_keep_the_mute(
 
     let _ = device_input(&mut runner, json!({ "type": "button_fn", "pressed": true }));
     plain_press(&mut runner, GRID_WIDTH - 1, 1);
-    let _ = device_input(&mut runner, json!({ "type": "button_fn", "pressed": false }));
+    let _ = device_input(
+        &mut runner,
+        json!({ "type": "button_fn", "pressed": false }),
+    );
     assert_eq!(runner.active_play_mode, ActivePlayMode::Page(PlayMode::Pan));
     let pan = runner.instruments[1].pan_pos;
     let marker = super::super::pan_marker_left_tile(pan);
-    assert_ne!(tile(&runner, marker, 1), led_rgb(platform_core::palette::WHITE));
+    assert_ne!(
+        tile(&runner, marker, 1),
+        led_rgb(platform_core::palette::WHITE)
+    );
     plain_press(&mut runner, 0, 1);
     assert_eq!(runner.instruments[1].pan_pos, pan, "a MIDI slot has no pan");
     plain_press(&mut runner, 0, 0);
