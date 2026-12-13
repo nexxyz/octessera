@@ -92,12 +92,12 @@ pub fn default_mapping_config() -> MappingConfig {
         deactivate: TriggerTarget {
             action: TriggerAction::NoteOff,
             channel: 0,
-            velocity: 68,
+            velocity: 96,
         },
         stable: TriggerTarget {
             action: TriggerAction::None,
             channel: 0,
-            velocity: 88,
+            velocity: 96,
         },
         note_stamps: None,
     }
