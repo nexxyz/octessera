@@ -233,6 +233,16 @@ pub(crate) fn unrelated_unsaved_system_change_keeps_reboot_blocked_after_noop_ed
 
     let reboot = activate_power_action(&mut runner, "system.reboot", "Confirm Reboot");
     assert_no_terminal_power_effects(&reboot);
+    let shutdown = activate_power_action(&mut runner, "system.shutdown", "Confirm Shutdown");
+    assert_no_terminal_power_effects(&shutdown);
+    assert_eq!(
+        runner
+            .display
+            .toast
+            .as_ref()
+            .map(|toast| toast.message.as_str()),
+        Some("Save or apply System settings first")
+    );
 }
 
 fn system_save_effect_optional(messages: &[RunnerMessage]) -> Option<RuntimePlatformEffect> {

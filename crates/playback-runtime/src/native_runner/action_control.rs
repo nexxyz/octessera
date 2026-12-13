@@ -201,12 +201,10 @@ impl NativeRunner {
             self.show_toast("Still saving. Try again in a few seconds.");
             return Ok(None);
         }
-        if effect != RuntimePlatformEffect::Shutdown {
-            if let Some(message) = self.reboot_blocked_by_pending_saves() {
-                self.display.confirm_dialog = None;
-                self.show_toast(message);
-                return Ok(None);
-            }
+        if let Some(message) = self.reboot_blocked_by_pending_saves() {
+            self.display.confirm_dialog = None;
+            self.show_toast(message);
+            return Ok(None);
         }
         self.display.oled_mode = super::NativeOledMode::Splash;
         self.display.oled_splash_text = super::OLED_SHUTDOWN_SPLASH_KEY.into();

@@ -586,7 +586,7 @@ Board-only (Raspberry and Orange); desktop reports it as board-only.
   Load System, then offers the `Restart?` dialog with `Settings reset.` / `Restart now?`; when the reset changed Perf. Mode, which applies only after a restart, it reads
   `Settings reset.` / `Perf. Mode changes` / `after a restart.` / `Restart the app?`. Patches, presets, samples and Wi-Fi
   credentials are untouched. Behavior is the same on Raspberry, Orange and the desktop simulator;
-  the desktop's `Restart now` is unavailable there as for any other restart-requiring setting.
+  on the desktop, `Restart now` relaunches the simulator like Reboot.
 
 ### Sys. Info
 
@@ -601,8 +601,13 @@ desktop UI only renders the resulting snapshot.
 
 - `Panic` (`midi.panic`) confirms with `Confirm MIDI` / `Send MIDI panic?`. `Basic Help` opens
   native help with the shortcut cheat sheet.
-- `Reboot` and `Shutdown` confirm, then run the recovery save. They refuse with
-  `Still saving. Try again in a few seconds.` while a System write or follow-up is pending.
+- `Reboot` and `Shutdown` confirm, then run the recovery save. Both (and the Perf. Mode app
+  restart) refuse with a toast while something is unsaved: `Still saving. Try again in a few
+  seconds.` while a System write or follow-up is pending, `Save or apply System settings first`
+  while System is dirty, `Still saving your patch. Try again in a few seconds.` or `Still saving the
+  preset. Try again in a few seconds.` while that write runs, and `Save the patch first` when an
+  edited patch is unsaved with Auto Save off.
+- On the desktop simulator, Reboot and the app restart relaunch the simulator; Shutdown quits it.
 - One board-neutral terminal lifecycle follows. It needs the save to succeed, stops non-terminal
   follow-ups and new input atomically, and independently attempts external MIDI panic and internal
   audio silence. Only after both succeed does it publish and physically acknowledge the final

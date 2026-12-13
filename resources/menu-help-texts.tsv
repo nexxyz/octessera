@@ -357,7 +357,7 @@ default_load	System > Saves > Load Default	action:default_load	action	Load Defau
 system_save	System > Saves > Save System	action:system_save	action	Save System	Stores this instrument's device settings.	Patch data is saved separately.
 system_load	System > Saves > Load System	action:system_load	action	Load System	Loads device settings for this instrument.	Restart-sensitive settings use the existing Apply confirmation.
 system_shutdown	System	action:system_shutdown	action	Shutdown	Saves a recovery copy, goes quiet and switches off safely.	Save first: the next start loads your saved patch. Wait for the screen to go dark before you pull the power.
-system_reboot	System	action:system_reboot	action	Reboot	Saves a recovery copy, goes quiet and restarts.	Save first: it comes back with your saved patch.
+system_reboot	System	action:system_reboot	action	Reboot	Saves a recovery copy, goes quiet and restarts (the simulator relaunches).	Save first: it comes back with your saved patch.
 sd_card_2_group	Menu > System > Connections > SD Card 2		group	SD Card 2	Lets a computer on the USB port read and write the screen's microSD card (SD2).	Switch off USB audio, USB MIDI and recording first. Not in Raspberry Host mode.
 audio_usb	Menu > System > Audio > USB Audio	key:audioOutputs.usb	bool	USB Audio	Plays the headphone-jack mix to a computer over USB, right away.	Not in Raspberry Host mode. With no computer plugged in, it just waits.
 audio_hdmi	Menu > System > Audio > HDMI Audio	key:audioOutputs.hdmi	bool	HDMI Audio	Plays the headphone-jack mix over HDMI too, right away.	Separate from HDMI video.
