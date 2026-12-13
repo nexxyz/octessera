@@ -7,7 +7,7 @@ use crate::interpretation::{
     AxisStrategy, InterpretationEventProfile, InterpretationProfile, InterpretationStateProfile,
     TickStrategy, TileTriggerKind,
 };
-use crate::mapping::default_mapping_config;
+use crate::mapping::{default_mapping_config, MappingConfig};
 use crate::transforms::{GlobalSoundConfig, VelocityCurve};
 use serde_json::Value;
 
@@ -19,6 +19,10 @@ const TILE_COUNT: usize = GRID_WIDTH * GRID_HEIGHT;
 const NEXT_STEP_OFFS: &[&str] = &["kuramoto", "predator_prey"];
 
 fn engine(behavior: NativeBehavior, seed: u64) -> NativeLayerEngine {
+    engine_mapped(behavior, seed, default_mapping_config())
+}
+
+fn engine_mapped(behavior: NativeBehavior, seed: u64, mapping: MappingConfig) -> NativeLayerEngine {
     NativeLayerEngine::new(NativeLayerEngineConfig {
         behavior,
         behavior_config: Value::Null,
@@ -32,7 +36,7 @@ fn engine(behavior: NativeBehavior, seed: u64) -> NativeLayerEngine {
             x: AxisStrategy::Ignore,
             y: AxisStrategy::Ignore,
         },
-        mapping_config: default_mapping_config(),
+        mapping_config: mapping,
         global_sound: GlobalSoundConfig {
             velocity_scale_pct: 100,
             velocity_curve: VelocityCurve::Linear,
@@ -279,3 +283,5 @@ fn population_rows_change_the_running_world_with_paired_notes() {
         }
     }
 }
+
+mod mapped;

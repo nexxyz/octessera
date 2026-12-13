@@ -1,10 +1,11 @@
 //! What a direct layer's notes did on each tile: the lit tiles a step struck, whose Off a live
-//! key-up does not cover, and the Ons and Stables no Off has ended yet, so a step plays no Off
-//! for a tile whose note never played.
+//! key-up does not cover, and the note-ons its mapping played that no note-off has ended yet, so
+//! a step plays no note-off for a tile whose note never played.
 
 use crate::grid::{GRID_HEIGHT, GRID_WIDTH};
 use crate::interpretation::TileTriggerIntent;
-use crate::TileTriggerKind;
+use crate::mapping::{map_intents_to_musical_events, MappingConfig, MappingResult};
+use crate::{MusicalEvent, TileTriggerKind};
 
 const TILE_COUNT: usize = GRID_WIDTH * GRID_HEIGHT;
 
@@ -25,26 +26,42 @@ impl TileNotes {
         &self.struck
     }
 
-    /// Counts the Ons, Stables and Offs a step or a live key played.
-    pub(super) fn note_played(&mut self, intents: &[TileTriggerIntent]) {
-        for intent in intents {
-            let count = &mut self.sounding[index(intent)];
-            *count = match intent.kind {
-                TileTriggerKind::Activate | TileTriggerKind::Stable => count.saturating_add(1),
-                TileTriggerKind::Deactivate => count.saturating_sub(1),
-            };
+    /// Counts the notes `mapped` plays, in their order: a note-on adds one, except a Stable's,
+    /// which keeps a held tile at one; a note-off ends one. With `pair`, a note-off of a tile
+    /// with no note sounding does not play.
+    pub(super) fn note_played(&mut self, mapped: &mut MappingResult, pair: bool) {
+        let events = std::mem::take(&mut mapped.events);
+        let intents = std::mem::take(&mut mapped.event_intents);
+        for (event, intent) in events.into_iter().zip(intents) {
+            let count = &mut self.sounding[index(&intent)];
+            match event {
+                MusicalEvent::NoteOn { .. } if intent.kind == TileTriggerKind::Stable => {
+                    *count = (*count).max(1)
+                }
+                MusicalEvent::NoteOn { .. } => *count = count.saturating_add(1),
+                MusicalEvent::NoteOff { .. } if pair && *count == 0 => continue,
+                MusicalEvent::NoteOff { .. } => *count = count.saturating_sub(1),
+                MusicalEvent::Cc { .. } => {}
+            }
+            mapped.events.push(event);
+            mapped.event_intents.push(intent);
         }
     }
 
-    /// Notes what a direct step played, which left the tiles `lit`.
-    pub(super) fn note_step(&mut self, intents: &[TileTriggerIntent], lit: &[bool]) {
+    /// Counts the notes `mapping` plays for `live_tiles`, which the runtime plays as they are.
+    pub(super) fn note_live(&mut self, live_tiles: &[TileTriggerIntent], mapping: &MappingConfig) {
+        let mut live = map_intents_to_musical_events(live_tiles, mapping);
+        self.note_played(&mut live, false);
+    }
+
+    /// Notes the tiles a direct step struck, which left the tiles `lit`.
+    pub(super) fn note_strikes(&mut self, intents: &[TileTriggerIntent], lit: &[bool]) {
         for intent in intents {
             if intent.kind == TileTriggerKind::Activate {
                 self.struck[index(intent)] = true;
             }
         }
         self.forget_dark(lit);
-        self.note_played(intents);
     }
 
     /// Forgets the strikes on tiles no longer `lit`.
@@ -54,19 +71,15 @@ impl TileNotes {
         }
     }
 
-    /// Whether a step plays `intent`: every intent but the Off of a tile with no note sounding.
-    pub(super) fn plays(&self, intent: &TileTriggerIntent) -> bool {
-        intent.kind != TileTriggerKind::Deactivate || self.sounding[index(intent)] > 0
-    }
-
     pub(super) fn forget_strikes(&mut self) {
         self.struck = [false; TILE_COUNT];
     }
 
-    /// A layer turning to scan strikes no tiles, and any tile may still sound when it turns back.
+    /// A layer turning to scan strikes no tiles, and any tile may still hold a note when it turns
+    /// back, which its next note-off ends.
     pub(super) fn start_scanning(&mut self) {
         self.forget_strikes();
-        self.sounding = [u8::MAX; TILE_COUNT];
+        self.sounding = [1; TILE_COUNT];
     }
 }
 

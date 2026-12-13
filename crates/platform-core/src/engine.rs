@@ -198,7 +198,7 @@ impl NativeLayerEngine {
         if self.interpretation_profile.scans() {
             return Ok(Vec::new());
         }
-        self.tile_notes.note_played(live_tiles);
+        self.tile_notes.note_live(live_tiles, &self.mapping_config);
         let (unplayed, offs) = unplayed_presses::remember_unplayed(
             self.unplayed_before.take(),
             &to_snapshot(before),
@@ -211,8 +211,8 @@ impl NativeLayerEngine {
         if self.behavior != NativeBehavior::Looper {
             return Ok(Vec::new());
         }
-        self.tile_notes.note_played(&offs);
-        let offs = map_intents_to_musical_events(&offs, &self.mapping_config);
+        let mut offs = map_intents_to_musical_events(&offs, &self.mapping_config);
+        self.tile_notes.note_played(&mut offs, false);
         let (events, event_intents) = self.finalize_events(&offs)?;
         Ok(events.into_iter().zip(event_intents).collect())
     }
@@ -281,17 +281,17 @@ impl NativeLayerEngine {
                 intent
             })
             .filter(|intent| filter_intent(intent))
-            .filter(|intent| scanning || self.tile_notes.plays(intent))
             .collect::<Vec<_>>();
         let live_tiles = self.live_tile_intents(&context.live_tiles);
+        let mut mapped = map_intents_to_musical_events(&intents, &self.mapping_config);
         if scanning {
             self.tile_notes.forget_dark(&after.tiles);
         } else {
-            self.tile_notes.note_step(&intents, &after.tiles);
-            self.tile_notes.note_played(&live_tiles);
+            self.tile_notes.note_strikes(&intents, &after.tiles);
+            self.tile_notes.note_played(&mut mapped, true);
+            self.tile_notes.note_live(&live_tiles, &self.mapping_config);
         }
         self.tick = self.tick.saturating_add(1);
-        let mapped = map_intents_to_musical_events(&intents, &self.mapping_config);
         let (events, event_intents) = self.finalize_events(&mapped)?;
 
         Ok(NativeTickResult {
