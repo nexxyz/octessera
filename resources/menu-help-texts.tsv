@@ -677,7 +677,7 @@ native_sampler_filter_env_group	Menu > Shape > Instrument * > Sampler > Filter E
 native_sampler_tune	*	key:instruments.*.sample.tuneSemis	number	Tune	Transposes sampler playback in semitones.	Negative values tune down; positive values tune up.
 native_tile_tune	*	key:instruments.*.tile.tuneSemis	number	Tile Tune	Semitone offset that Assign stamps onto each tile you press.	Stamped per tile; changing it later only affects tiles you stamp again.
 native_tile_fine	*	key:instruments.*.tile.tuneCents	number	Tile Fine	Cent offset that Assign stamps onto each tile you press.	Stamped per tile; combine with Tile Tune for microtonal or chromatic layouts.
-native_tile_level	*	key:instruments.*.tile.level	enum	Tile Level	The velocity Assign stamps on each tile.	High, Medium and Low use the Vel Levels; Base plays a Drum at the trigger's velocity, a Sampler at its Base Vel.
+native_tile_level	*	key:instruments.*.tile.level	enum	Tile Level	The velocity Assign stamps on each tile.	High, Medium and Low use the Vel Levels; Base plays at the slot's Base Vel, on a Drum and a Sampler alike.
 native_sampler_follow_transpose	*	key:instruments.*.sample.followTranspose	bool	Follow Transp.	When on, Play Transpose also shifts this sampler's assigned tiles.	Off keeps sampled tiles at their stamped pitch whatever the transpose.
 native_sampler_follow_pitch	*	key:instruments.*.sample.followPitch	bool	Follow Pitch	When on, tiles play the Link note, with C4 at the stamped pitch.	Stamp Tile Tune/Fine so each sample sounds right at C4; off plays stamped pitch only.
 native_note_off	*	key:instruments.*.noteOff	enum	Note Off	Cut lets a note-off end a One-Shot note whenever it comes; Ignore lets it play out.	Hold notes always end on a note-off; drains always end both.

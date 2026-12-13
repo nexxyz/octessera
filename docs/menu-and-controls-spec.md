@@ -1868,7 +1868,8 @@ or Retrig copy and each Arp turn alike:
 1. the base velocity 96, or the tile's Note Mapping stamp level (`High`, `Medium`, `Low`);
 2. an X or Y `Velocity` lane, where one is on, replaces it, and a stamp level scales the lane's
    value as a pad level does (level x lane / 127);
-3. a Sampler or Drum pad level scales it (level x velocity / 127); a MIDI Inst. sends its
+3. a Sampler or Drum pad level scales it (level x velocity / 127), a Base tile or any tile with
+   the slot's Vel Levels off using its Base Vel as the level; a MIDI Inst. sends its
    `Velocity` and a MIDI Drum its tile's velocity in proportion to the base (Velocity x
    velocity / 96), so the base velocity sends exactly that Velocity;
 4. `Vel Curve` and then `Vel Scale` shape it last.

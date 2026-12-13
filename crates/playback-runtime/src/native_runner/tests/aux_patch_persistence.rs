@@ -90,3 +90,33 @@ fn a_saved_aux_on_master_volume_loads_with_no_target() {
     );
     assert_eq!(runner.display.ui.master_volume, start);
 }
+
+#[test]
+fn every_drum_and_midi_drum_binding_target_saves_with_the_patch_and_reloads() {
+    for key in [
+        "instruments.5.drum.voice",
+        "instruments.5.drum.followTranspose",
+        "instruments.5.drum.followPitch",
+        "instruments.5.drum.baseVelocity",
+        "instruments.5.drum.velocityLevelsEnabled",
+        "instruments.6.midiDrum.enabled",
+        "instruments.6.midiDrum.channel",
+        "instruments.6.midiDrum.gateMs",
+    ] {
+        let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+        runner.instruments[5].kind = InstrumentType::Drum;
+        runner.instruments[6].kind = InstrumentType::MidiDrum;
+        runner.rebuild_menu();
+        bind_to_aux1(&mut runner, key);
+        assert_eq!(aux1_turn_key(&runner), Some(key));
+
+        let patch = saved_documents(&runner).patch;
+        assert_eq!(
+            patch["runtimeConfig"]["auxBindings"]["aux1"]["turnKey"],
+            key
+        );
+        let mut reloaded = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+        load_patch(&mut reloaded, &patch);
+        assert_eq!(aux1_turn_key(&reloaded), Some(key), "{key}");
+    }
+}
