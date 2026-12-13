@@ -46,8 +46,9 @@ A keyboard's MIDI channel picks the layer: channel 1 plays L1, up to channel 8
 for L8, each on that layer's **Live Inst**. Channels 9 to 16 are ignored, so a
 keyboard sending drums on channel 10 won't wander in by accident.
 
-- Keys sound the moment you hit them, with your velocity. The key you play is
-  the note you hear: the layer's scale and pitch steps stay out of it.
+- Keys sound the moment you hit them, with your velocity, shaped by Vel Curve
+  and Vel Scale like any other note. The key you play is the note you hear:
+  the layer's scale and pitch steps stay out of it.
 - The layer's Arp joins in while you hold a key, and the Retrig of the Delay
   Stamp on the tile your note maps to repeats it. Delay Stamps never make a
   key wait.
@@ -71,7 +72,9 @@ keyboard sending drums on channel 10 won't wander in by accident.
 
 If your keyboard sends Active Sensing (many do, quietly, several times a
 second) and its cable comes out mid-chord, the held keys let go within about a
-third of a second instead of droning on.
+third of a second instead of droning on. A keyboard's All Sound Off, All Notes
+Off or other channel mode message (CC 120, 123 to 127) lets its held keys go the
+same way, and so does unplugging the keyboard or picking another MIDI In.
 
 Gear that echoes notes straight back is handled for you: when MIDI In and
 MIDI Out are the same device (or the USB cable to a computer), a note or CC
