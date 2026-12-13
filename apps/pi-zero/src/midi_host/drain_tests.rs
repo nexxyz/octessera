@@ -117,3 +117,26 @@ fn all_sound_and_notes_off_dispatch_as_they_arrive() {
 
     assert_eq!(host.outputs, 3);
 }
+
+/// A CC that came in before a key runs before it, so a knob turned just before a note shapes it;
+/// the CCs after the last key still coalesce.
+#[test]
+fn control_changes_run_before_the_key_that_followed_them() {
+    let (tx, rx) = crate::runtime_handoff::channel::<MidiMessage>();
+    for bytes in [
+        [0xB0, 74, 10],
+        [0xB0, 74, 20],
+        [0x90, 60, 100],
+        [0xB0, 74, 30],
+        [0xB0, 74, 40],
+    ] {
+        tx.send(midi_input_message(&bytes).unwrap()).unwrap();
+    }
+    let mut playback = PlaybackRuntime::new(RuntimeConfig::default());
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    let mut host = TestHost::default();
+
+    drain_midi_messages(&rx, &mut playback, &mut runner, &mut host);
+
+    assert_eq!(host.outputs, 3, "CC 20, the key, CC 40");
+}

@@ -6,9 +6,9 @@ use std::sync::mpsc::Receiver;
 pub(super) const MAX_COMMANDS_PER_WAKE: usize = 16;
 
 /// MIDI realtime, keyboard notes and All Sound/Notes Off run first in arrival order, so a lost
-/// port's All Notes Off lets its keys up before the next port's first key; then the other
-/// Control Changes of the batch (latest value per channel and controller), then everything
-/// else.
+/// port's All Notes Off lets its keys up before the next port's first key; the other Control
+/// Changes keep only the latest value per channel and controller and run ahead of the next
+/// note or All Notes Off, as they arrived, or after the realtime run; then everything else.
 pub(super) fn queue_by_priority(
     command: WorkerCommand,
     realtime: &mut Vec<WorkerCommand>,
@@ -16,10 +16,21 @@ pub(super) fn queue_by_priority(
     normal: &mut VecDeque<WorkerCommand>,
 ) {
     match command {
-        WorkerCommand::NativeMidiRealtime(..) | WorkerCommand::NativeMidiNote(..) => {
+        WorkerCommand::NativeMidiRealtime(..) => realtime.push(command),
+        WorkerCommand::NativeMidiNote(..) => {
+            realtime.extend(
+                std::mem::take(control_changes)
+                    .into_iter()
+                    .map(WorkerCommand::NativeMidiControlChange),
+            );
             realtime.push(command);
         }
         WorkerCommand::NativeMidiControlChange(change) if change.lets_keys_up() => {
+            realtime.extend(
+                std::mem::take(control_changes)
+                    .into_iter()
+                    .map(WorkerCommand::NativeMidiControlChange),
+            );
             realtime.push(command);
         }
         WorkerCommand::NativeMidiControlChange(change) => control_changes.push(change),

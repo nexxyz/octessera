@@ -22,8 +22,9 @@ pub(crate) trait RuntimeOutputSink: HostAdapter {
 
 /// Realtime bytes, keyboard notes and All Notes Off are handled as they arrive, so a lost
 /// port's All Notes Off lets its keys up before the next port's first key; other Control
-/// Changes wait for the end of the drain and keep only the latest value per channel and
-/// controller, so a knob sweep cannot crowd clock pulses out of the tick.
+/// Changes keep only the latest value per channel and controller until the next note or All
+/// Notes Off, which they precede as they arrived, or the end of the drain, so a knob sweep cannot
+/// crowd clock pulses out of the tick.
 pub(crate) fn drain_midi_messages<A: HostAdapter + RuntimeOutputSink>(
     midi_rx: &crate::runtime_handoff::Receiver<MidiMessage>,
     playback: &mut PlaybackRuntime,
@@ -54,19 +55,30 @@ pub(crate) fn drain_midi_messages<A: HostAdapter + RuntimeOutputSink>(
                 control_changes.push(change);
             }
             MidiMessage::ControlChange(change) => {
+                dispatch_control_changes(&mut control_changes, playback, runner, adapter);
                 let output =
                     playback.dispatch_host_message_music_first(change.into(), runner, adapter);
                 dispatch_midi_output(output, playback, runner, adapter, "MIDI All Off");
             }
             MidiMessage::Note(note) => {
                 realtime += 1;
+                dispatch_control_changes(&mut control_changes, playback, runner, adapter);
                 let output =
                     playback.dispatch_host_message_music_first(note.into(), runner, adapter);
                 dispatch_midi_output(output, playback, runner, adapter, "MIDI note");
             }
         }
     }
-    for change in control_changes {
+    dispatch_control_changes(&mut control_changes, playback, runner, adapter);
+}
+
+fn dispatch_control_changes<A: HostAdapter + RuntimeOutputSink>(
+    control_changes: &mut MidiControlChangeBatch,
+    playback: &mut PlaybackRuntime,
+    runner: &mut NativeRunner,
+    adapter: &mut A,
+) {
+    for change in std::mem::take(control_changes) {
         let output = playback.dispatch_host_message_music_first(change.into(), runner, adapter);
         dispatch_midi_output(output, playback, runner, adapter, "MIDI Control Change");
     }

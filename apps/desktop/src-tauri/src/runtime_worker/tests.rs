@@ -112,14 +112,53 @@ fn worker_command_priority_separates_midi_realtime_notes_and_control_changes_fro
         &mut normal,
     );
 
-    assert_eq!(realtime.len(), 2);
+    assert_eq!(realtime.len(), 3);
     assert_eq!(normal.len(), 1);
     assert!(matches!(realtime[0], WorkerCommand::NativeMidiRealtime(..)));
-    assert!(matches!(realtime[1], WorkerCommand::NativeMidiNote(..)));
+    assert!(matches!(
+        realtime[1],
+        WorkerCommand::NativeMidiControlChange(playback_runtime::MidiControlChange {
+            value: 30,
+            ..
+        })
+    ));
+    assert!(matches!(realtime[2], WorkerCommand::NativeMidiNote(..)));
     assert!(matches!(normal[0], WorkerCommand::Dispatch(_, _)));
-    let control_changes = control_changes.into_iter().collect::<Vec<_>>();
-    assert_eq!(control_changes.len(), 1);
-    assert_eq!(control_changes[0].value, 30);
+    assert_eq!(control_changes.into_iter().count(), 0);
+}
+
+/// A CC that came in before a key runs before it, so a knob turned just before a note shapes it.
+#[test]
+fn control_changes_and_keys_run_in_arrival_order() {
+    let (tx, rx) = mpsc::channel();
+    for command in [
+        WorkerCommand::NativeMidiNote(playback_runtime::MidiNote::parse(&[0x90, 62, 100]).unwrap()),
+        WorkerCommand::NativeMidiControlChange(
+            playback_runtime::MidiControlChange::parse(&[0xB0, 74, 20]).unwrap(),
+        ),
+    ] {
+        tx.send(command).unwrap();
+    }
+    let mut steps = Vec::new();
+
+    run_command_batch(
+        WorkerCommand::NativeMidiControlChange(
+            playback_runtime::MidiControlChange::parse(&[0xB0, 74, 10]).unwrap(),
+        ),
+        &rx,
+        |step| {
+            match step {
+                BatchStep::Command(WorkerCommand::NativeMidiControlChange(change)) => {
+                    steps.push(change.value)
+                }
+                BatchStep::Command(WorkerCommand::NativeMidiNote(_)) => steps.push(0),
+                _ => {}
+            }
+            Ok(())
+        },
+    );
+
+    assert_eq!(steps, [10, 0, 20]);
 }
 
 #[test]
