@@ -154,3 +154,17 @@ fn a_rename_that_fails_says_so() {
         )
     );
 }
+
+#[test]
+fn a_preset_list_that_cannot_be_read_says_so() {
+    assert_eq!(
+        host_failure(
+            RuntimePlatformEffect::StoreListPresets,
+            "Preset list failed: Input/output error"
+        ),
+        (
+            "PRESET LIST".to_owned(),
+            "Couldn't list the presets. Check the SD card.".to_owned()
+        )
+    );
+}

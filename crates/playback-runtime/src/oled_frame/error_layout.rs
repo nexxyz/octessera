@@ -59,6 +59,10 @@ pub fn runtime_error_screen(error: &OledRuntimeErrorMetadata) -> ErrorScreen {
             "CAN'T LOAD",
             "Settings didn't load. The settings in use haven't changed.".into(),
         ),
+        "store_list_presets" => (
+            "PRESET LIST",
+            "Couldn't list the presets. Check the SD card.".into(),
+        ),
         "midi_message" => (
             "MIDI TROUBLE",
             "Couldn't send to the MIDI device. Check the cable.".into(),

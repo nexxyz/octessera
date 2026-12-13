@@ -993,7 +993,8 @@ behavior primary red), so a mute never reads as a section color.
   `store_load_system` with the message prefix `System reset failed: `: `Settings weren't reset.` plus
   the SD card advice), `CAN'T RENAME` (a Rename, filed under `store_save_preset` with the message
   prefix `Rename `: `Couldn't rename to <new name>.` plus `A preset with that name exists.` or the SD
-  card advice), `CAN'T DELETE` (`store_delete_preset`: `<name> wasn't
+  card advice), `PRESET LIST` (`store_list_presets`: `Couldn't list the presets. Check the SD
+  card.`), `CAN'T DELETE` (`store_delete_preset`: `<name> wasn't
   deleted.` plus the SD card advice; the preset stays in the list. A preset already gone from the
   card is no failure on any host: it leaves the list with the toast `<name> was already gone`), `MIDI TROUBLE`
   (`midi_message`, `midi_list_outputs`), `AUDIO TROUBLE` (`audio_thread`: `Sound stopped.` plus
