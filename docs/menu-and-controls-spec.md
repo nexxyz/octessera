@@ -912,7 +912,7 @@ behavior primary red), so a mute never reads as a section color.
 
 ### Display priority
 
-1. On Pi, `display.off` keeps the OLED dark.
+1. `display.off` keeps the OLED dark, on the boards and in the simulator.
 2. A top-level `runtimeError` takes the full frame over splash, menu, and footer toast, and hides
    transport and event indicators. Exception: the native MIDI input-list failure keeps the concise
    `MIDI INPUTS` / `MIDI unavailable` menu frame and toast.
@@ -1723,7 +1723,9 @@ Save/Load, Panic, reboot, recording, and setup are actions, not saved fields.
   Play FX, fader or XY tile ends; the dialog stays open and ignores other grid input.
 - Once `OLED Sleep` turns `display.off` on, Pi replaces semantic grid and NeoKey output with a 10 Hz
   sparse dim-star animation of independently pulsing stars. It ignores `ledsDimmed`, stays within
-  the sleep dim scale, and keeps a zero-brightness blackout dark.
+  the sleep dim scale, and keeps a zero-brightness blackout dark. The desktop simulator has no star
+  animation: its grid and NeoKeys go on showing the live frame at the Dim Timer level, so a sleeping
+  simulator can still be watched.
 
 ## Native Behavior Contract
 
