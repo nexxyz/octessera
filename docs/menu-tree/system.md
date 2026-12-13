@@ -53,7 +53,7 @@ System
 │   ├── USB MIDI: [on | off]             ← Orange and Raspberry Gadget; owns both Gadget MIDI directions; applies live
 │   └── Sync / Clock (group)
 │       ├── Sync: [internal | external]    ← shown as Internal | External
-│       ├── Clock Out: [on | off]        ← sends continuously (also stopped or paused) while Sync is internal and MIDI is on, as do outgoing Start/Stop
+│       ├── Clock Out: [on | off]        ← the clock alone is continuous (also stopped or paused) while Sync is internal and MIDI is on; Start/Stop/Continue go out under internal Sync with MIDI on, Clock Out or not
 │       ├── Clock In: [on | off]
 │       └── Follow S/S: [on | off]       ← off ignores MIDI Start/Continue/Stop under either Sync
 ├── Connections (group)                ← Raspberry and Orange
