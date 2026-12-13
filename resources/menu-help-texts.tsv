@@ -2,7 +2,7 @@ id	path	key	kind	title	line1	line2
 life_spawn_shared	*	action:behavior_action:spawnRandom	action	Spawn Random	Adds Count random live cells to Conway's Life grid; at Count 0 it adds none.	Use it to reseed activity without changing Life's rules.
 life_spawn_shared_brain	*	action:behavior_action:seedRandom	action	Seed Random	Seeds Count random firing cells in Brian's Brain; at Count 0 it seeds none.	The cells then fire, recover, and return to rest under the three-state rules.
 life_spawn_shared_ant	*	action:behavior_action:spawnAnt	action	Spawn Ant	Adds one ant on a random tile; at Max Ants the oldest ant makes way.	It then walks and turns by its rules on the next steps.
-life_spawn_shared_forest_fire	*	action:behavior_action:igniteRandom	action	Ignite Random	Plants and ignites one forest-fire cell.	Use it to kick a quiet forest back into motion.
+life_spawn_shared_forest_fire	*	action:behavior_action:igniteRandom	action	Ignite Random	Sets one random tile burning.	Use it to kick a quiet forest back into motion.
 life_spawn_shared_bounce	*	action:behavior_action:addBall	action	Add Ball	Adds one ball on a random tile, unless Max Balls are already flying.	It then flies and bounces off the grid edges.
 life_spawn_shared_bubbles	*	action:behavior_action:addBubble	action	Add Bubble	Adds one bubble at the bottom of the grid.	It rises, drifts sideways, and merges when it touches another bubble.
 life_spawn_shared_pulse	*	action:behavior_action:spawnPulse	action	Spawn Pulse	Starts one expanding pulse using the selected shape, on a dark tile.	The pulse expands until Max Radius and its tiles age out.
@@ -67,7 +67,7 @@ layer_twinkle_birth	*	key:layers.*.build.behaviorConfig.birthChancePct	number	Bi
 layer_twinkle_fade	*	key:layers.*.build.behaviorConfig.fadeChancePct	number	Fade Chance	Sets the chance of one eligible star fading on a tick.	0 never fades, 1 starts at about one in eight, and at 100 one fades every tick; only stars at least Star Life ticks old can fade.
 layer_twinkle_life	*	key:layers.*.build.behaviorConfig.starLife	number	Star Life	Sets the minimum age before a star can be selected to fade.	Young stars get to linger even when Fade Chance is high.
 layer_twinkle_cluster	*	key:layers.*.build.behaviorConfig.clusterBiasPct	number	Cluster Bias	Sets the chance that a birth chooses a clipped neighborhood near existing stars.	Edges do not wrap around to the opposite side of the grid.
-layer_twinkle_seed	*	key:layers.*.build.behaviorConfig.pattern	number	Pattern	Picks which layout of stars or pattern you get; the same number gives the same start.	With Link Seeded on, the Seed plays a part too.
+layer_twinkle_seed	*	key:layers.*.build.behaviorConfig.pattern	number	Pattern	Picks which layout of stars or pattern you get; the same number gives the same start.	With Build Seeded on, the Seed plays a part too.
 life_spawn_shared_twinkle	*	action:behavior_action:reseedStars	action	Reseed Stars	Lays out the stars again from the current Pattern.	Use it when the little sky needs a fresh arrangement.
 life_clear_shared_twinkle	*	action:behavior_action:clearStars	action	Clear Stars	Clears every star but keeps the settings.	New stars keep appearing as before.
 layer_cyclic_states	*	key:layers.*.build.behaviorConfig.states	number	States	How many states each tile cycles through, 3 to 8.	More states make longer, slower spirals.

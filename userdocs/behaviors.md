@@ -45,7 +45,7 @@ These five behaviors make a good first tour:
 | `sequencer` | Set a manual rhythm, then add probability if it feels too square. |
 | `keys` | Press tiles to play; release to stop. Finger drumming, basically. |
 | `raindrops` | Start with a sparse tile and let drops and ripples bloom outward. |
-| `bounce` | Seed moving particles and listen to their repeating collisions. |
+| `bounce` | Seed moving particles and listen to them ricochet off the walls; they pass right through each other. |
 
 Want to finger-drum? Give a layer the `keys` behavior, leave its Quantize at
 `immediate` and point its Link **Live Inst** at a Drum instrument. Now the
@@ -98,7 +98,7 @@ number always brings the same one back.
 | `ant` | Cellular | Langton-style: a tiny agent walks the grid and flips cells as it goes. |
 | `brain` | Cellular | Brian's Brain states. Leaves trails and pulses rather than plain living and dying. |
 | `cyclic` | Cellular | Multi-state wave fronts chasing each other round the grid. |
-| `forest fire` | Cellular | Trees grow, catch from burning neighbors and occasionally get zapped by lightning. Presses plant and ignite. |
+| `forest fire` | Cellular | Trees grow, catch from burning neighbors and occasionally get zapped by lightning. Presses set tiles burning. |
 | `life` | Cellular | Conway-style cells that are born, survive and die, plus optional glider injection. |
 | `predator prey` | Cellular | Grass feeds herbivores, herbivores feed predators, and starvation keeps the ecosystem moving. |
 | `twinkle` | Cellular | Stars appear one at a time, linger and fade. Cluster Bias decides whether they bunch up or scatter. |
