@@ -573,7 +573,7 @@ brain spawnStep=31
   ticks 1-96 by 16: 56526dc3 e72b515c 71af6c13 a17965dc d3d7b68a 21132faa
 
 brain randomSeedCells=11
-  ticks 1-96 by 16: fd7bbcc3 2ba22c0b 48b0a8d3 e25223bf 8802f420 6bc23cd6
+  ticks 1-96 by 16: fd7bbcc3 28d5d8e2 58d71cfc e25223bf 8802f420 6bc23cd6
 
 brain actions
   ticks 1-96 by 16: 4add882d f8f2e68b e7fd5de2 d3beece9 d3f98f3d 9b711508

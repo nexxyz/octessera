@@ -60,7 +60,7 @@ impl BehaviorWorld for BrainState {
             DeviceInput::GridPress { x, y } if x < GRID_WIDTH && y < GRID_HEIGHT => {
                 let mut next = state.clone();
                 let index = grid_index(x, y);
-                next.cells[index] = if next.cells[index] == 0 { 1 } else { 0 };
+                next.cells[index] = if next.cells[index] == 1 { 0 } else { 1 };
                 let previous = state
                     .cells
                     .iter()

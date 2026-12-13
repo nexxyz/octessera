@@ -191,3 +191,19 @@ fn a_scheduled_clump_at_the_corner_stays_whole() {
     assert!(xs.iter().max().unwrap() - xs.iter().min().unwrap() < 3);
     assert!(ys.iter().max().unwrap() - ys.iter().min().unwrap() < 2);
 }
+
+#[test]
+fn a_press_on_a_dark_resting_tile_fires_it() {
+    let mut context = BehaviorContext::new();
+    let mut state =
+        BrainState::init(serde_json::json!({ "randomSeedCells": 0, "cells": [] })).unwrap();
+    state.cells[grid_index(4, 4)] = 2;
+    assert!(!BrainState::render_model(&state).tiles[grid_index(4, 4)]);
+    let pressed = BrainState::on_input(state, DeviceInput::GridPress { x: 4, y: 4 }, &mut context);
+    assert_eq!(pressed.cells[grid_index(4, 4)], 1);
+    assert!(BrainState::render_model(&pressed).tiles[grid_index(4, 4)]);
+    assert_eq!(
+        pressed.trigger_types[grid_index(4, 4)],
+        TileTriggerType::Activate
+    );
+}
