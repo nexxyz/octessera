@@ -85,6 +85,56 @@ fn a_full_sampler_steals_a_releasing_voice_before_an_older_held_one() {
     assert_eq!(engine.sample_lane_state(0), (true, false, false));
 }
 
+/// A steal weighs how loud a voice plays through its slot's gain: a Sampler at Gain 100% holding
+/// half its envelope plays louder than a synth at Gain 100% and full envelope under the synth
+/// headroom, so a synth voice makes way.
+#[test]
+fn a_steal_takes_the_voice_that_plays_quietest_through_its_slot_gain() {
+    let mut engine = mixed_engine(VoiceStealingMode::Fixed12);
+    let mut bank = SampleBankConfig::default();
+    bank.gain_pct = 100.0;
+    bank.shape.amp_env.attack_ms = 0.0;
+    bank.shape.amp_env.decay_ms = 1.0;
+    bank.shape.amp_env.sustain_pct = 50.0;
+    for sample in &mut bank.slots {
+        sample.buffer = Some(SampleBuffer {
+            samples: vec![0.5; 96_000].into(),
+            channels: 1,
+            sample_rate: 48_000,
+        });
+    }
+    engine.set_sample_banks(vec![bank; INSTRUMENT_SLOT_COUNT]);
+    let mut synth = default_synth_config();
+    synth.amp.gain_pct = 100.0;
+    synth.amp_env.attack_ms = 0.0;
+    synth.amp_env.sustain_pct = 100.0;
+    engine.apply_prepared_instrument_owner(
+        0,
+        prepare_instrument_slot_config(InstrumentSlotConfig {
+            fm: None,
+            pluck: None,
+            drum: None,
+            kind: "synth".into(),
+            synth,
+            mixer: None,
+        }),
+        None,
+    );
+    for note in 0..3 {
+        engine.note_on(0, 60 + note, 127, 60_000);
+        for slot in 4..7 {
+            engine.note_on(slot, 36 + note, 127, 60_000);
+        }
+    }
+    render_ms(&mut engine, 100);
+    engine.note_on(7, 50, 127, 60_000);
+    engine.render_through_steal_fades();
+    assert_eq!(engine.active_voice_count_for_slot(0), 2);
+    for slot in 4..7 {
+        assert_eq!(engine.active_sample_voice_count_for_slot(slot), 3);
+    }
+}
+
 #[test]
 fn auto_polyphony_sheds_sampler_voices_under_load() {
     let mut engine = mixed_engine(VoiceStealingMode::AutoHard);

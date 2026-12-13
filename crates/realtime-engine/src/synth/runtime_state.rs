@@ -21,6 +21,8 @@ pub(super) struct Voice {
     pub(super) velocity_norm: f32,
     pub(super) note_off_sample: u64,
     pub(super) started_sample: u64,
+    /// The slot gain and headroom the voice plays through, so a steal hears how loud it is.
+    pub(super) output_gain: f32,
     pub(super) freq_hz: f32,
     pub(super) osc1_inc: f32,
     pub(super) osc2_inc: f32,
@@ -69,6 +71,7 @@ impl Voice {
             velocity_norm: 0.0,
             note_off_sample: 0,
             started_sample: 0,
+            output_gain: 1.0,
             freq_hz: 440.0,
             osc1_inc: 0.0,
             osc2_inc: 0.0,

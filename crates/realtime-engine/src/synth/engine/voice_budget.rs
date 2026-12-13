@@ -3,8 +3,8 @@ use super::super::voice_pool::{PooledVoice, VoicePool};
 use super::sample_voice::SampleVoice;
 use super::*;
 
-/// What a steal weighs for one voice: its amp envelope level, whether it is releasing, its
-/// velocity and when it started.
+/// What a steal weighs for one voice: how loud it plays (its amp envelope level through its slot's
+/// gain), whether it is releasing, its velocity and when it started.
 pub(in crate::synth) trait StealRank {
     fn steal_rank(&self) -> (f32, bool, u8, u64);
 }
@@ -12,7 +12,7 @@ pub(in crate::synth) trait StealRank {
 impl StealRank for Voice {
     fn steal_rank(&self) -> (f32, bool, u8, u64) {
         (
-            self.amp_env.level,
+            self.amp_env.level * self.output_gain,
             self.amp_env.is_releasing(),
             self.velocity,
             self.started_sample,
@@ -23,7 +23,7 @@ impl StealRank for Voice {
 impl StealRank for SampleVoice {
     fn steal_rank(&self) -> (f32, bool, u8, u64) {
         (
-            self.shape.amp_env.level,
+            self.shape.amp_env.level * self.gain,
             self.shape.amp_env.is_releasing(),
             self.velocity,
             self.started_sample,

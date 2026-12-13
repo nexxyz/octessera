@@ -7,6 +7,9 @@ pub(super) mod synth_voice_render;
 
 use oscillator::osc_sample_precomputed;
 
+/// The headroom every Synth, FM, Plucked and Drum voice plays under at Gain 100%.
+const SYNTH_HEADROOM: f32 = 0.35;
+
 #[derive(Clone, Copy)]
 pub(super) struct SynthVoiceRenderConfig {
     osc1: OscRenderConfig,
@@ -115,6 +118,11 @@ impl SynthVoiceRenderConfig {
     pub(super) fn disabled(mut self) -> Self {
         self.source = VoiceSource::Disabled;
         self
+    }
+
+    /// What a voice's amp envelope is scaled by on its way out: the slot's Gain under the headroom.
+    pub(super) fn output_gain(&self) -> f32 {
+        self.amp_gain * SYNTH_HEADROOM
     }
 
     pub(super) fn levels(&self) -> [f32; 3] {
@@ -242,7 +250,7 @@ pub(super) fn render_synth_voice_sample_precomputed(
     let cutoff_cc = mods.cutoff_cc.map(|target| (target, 0.0));
     let resonance_cc = mods.resonance_cc.map(|target| (target, 0.0));
     let filtered = control_rate_filter(cfg, cutoff_cc, resonance_cc, v, filt_env, sample_rate, dry);
-    filtered * amp_env * vel_gain * gain * 0.35
+    filtered * amp_env * vel_gain * gain * SYNTH_HEADROOM
 }
 
 /// Filter cutoff follows its envelope at control rate: a new cutoff and coefficient set every
@@ -358,7 +366,7 @@ pub(super) fn shape_synth_voice_block_sample(
             dry,
         )
     };
-    filtered * amp_env * block.velocity_gain * amp_gain * 0.35
+    filtered * amp_env * block.velocity_gain * amp_gain * SYNTH_HEADROOM
 }
 
 /// Single-frame dispatch; block rendering picks one of these per voice instead (see
