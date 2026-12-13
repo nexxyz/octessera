@@ -78,19 +78,33 @@ test('desktop grid LED color renders inactive LED rgb', () => {
   );
 });
 
-test('desktop grid LED color keeps non-black tiles visible at zero brightness', () => {
+test('desktop grid LED color is dark at zero brightness like the boards', () => {
   assert.deepEqual(
     gridLedColor(frame([99, 210, 63], settings({ gridBrightness: 0 })), 0),
-    { r: 4, g: 8, b: 2 },
+    { r: 0, g: 0, b: 0 },
   );
 });
 
-test('desktop grid LED color keeps dimmed tiles visibly dimmer', () => {
+test('desktop grid LED color shows faint colors as faint as the boards do', () => {
+  assert.deepEqual(
+    gridLedColor(frame([25, 25, 26], settings({ gridBrightness: 25 })), 0),
+    { r: 6, g: 6, b: 7 },
+  );
+});
+
+test('desktop grid LED color dims like the boards, with their floor', () => {
   assert.deepEqual(
     gridLedColor(
-      frame([99, 210, 63], settings({ gridBrightness: 0, ledsDimmed: true })),
+      frame([200, 100, 50], settings({ gridBrightness: 100, ledsDimmed: true })),
       0,
     ),
-    { r: 1, g: 2, b: 1 },
+    { r: 16, g: 8, b: 4 },
+  );
+  assert.deepEqual(
+    gridLedColor(
+      frame([200, 100, 50], settings({ gridBrightness: 25, ledsDimmed: true })),
+      0,
+    ),
+    { r: 8, g: 4, b: 2 },
   );
 });

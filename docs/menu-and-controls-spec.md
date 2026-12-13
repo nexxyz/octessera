@@ -1701,7 +1701,10 @@ Save/Load, Panic, reboot, recording, and setup are actions, not saved fields.
   after an ownership restore. The boot logo shows at full panel current until then. The desktop
   simulator multiplies the displayed image by `v / 16` to match.
 - Grid Bright scales matrix LED RGB intensity; Button Bright scales NeoKey LED intensity.
-- The Dim Timer applies an extra dim, with its visible floor, while the OLED stays on.
+- The Dim Timer applies an extra dim while the OLED stays on: grid LEDs at `brightness × 0.08`,
+  never below `0.04` unless Grid Bright is 0, NeoKeys the same in basis points. The desktop
+  simulator draws the grid with exactly the boards' scaling and no lift of faint colors, so what
+  it shows at a given Grid Bright is what the hardware shows.
 - Device input and each setup-portal phase change wake the OLED, clear the dim, and restart both
   timers. A repeated status with the same phase does not. Other runtime and transport messages
   never wake it.
