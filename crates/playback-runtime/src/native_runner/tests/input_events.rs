@@ -83,6 +83,44 @@ pub(crate) fn a_live_press_plays_while_paused_or_stopped() {
     }
 }
 
+/// Keys at step quantize plays a press live while stopped or paused, as there is no step to wait
+/// for, its tile lit until the release; while playing the press waits for the step.
+#[test]
+pub(crate) fn a_step_quantized_keys_press_plays_live_only_while_stopped_or_paused() {
+    for (transport, live) in [
+        (RuntimeTransportState::Playing, false),
+        (RuntimeTransportState::Paused, true),
+        (RuntimeTransportState::Stopped, true),
+    ] {
+        let mut runner = NativeRunner::new(NativeRunnerConfig {
+            behavior_id: "keys".into(),
+            behavior_config: json!({ "quantize": "step" }),
+            ..NativeRunnerConfig::default()
+        })
+        .unwrap();
+        runner.transport.transport = transport.clone();
+
+        let press = device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
+        assert_eq!(
+            musical_note_ons(&press).len(),
+            usize::from(live),
+            "{transport:?}"
+        );
+        let lit = |runner: &NativeRunner| match runner.active_engine().state() {
+            platform_core::NativeBehaviorState::Keys(state) => {
+                state.tiles[platform_core::grid_index(2, 3)]
+            }
+            state => panic!("{state:?}"),
+        };
+        assert_eq!(lit(&runner), live, "{transport:?}");
+        let _ = device_input(
+            &mut runner,
+            json!({ "type": "grid_release", "x": 2, "y": 3 }),
+        );
+        assert!(!lit(&runner), "{transport:?}");
+    }
+}
+
 /// A live press skips trigger probability: on a tile painted to zero it still plays, and its
 /// press modulates.
 #[test]

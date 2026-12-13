@@ -173,7 +173,7 @@ A grid press flips its tile and keeps the flip as an edit on top of what the pat
 | sequencer | Page X: [1..4] | number, step 1 (default 1): the column of pages in view, clamped to Pages X |
 | sequencer | Page Y: [1..4] | number, step 1 (default 1): the row of pages in view, clamped to Pages Y |
 | sequencer | Advance: [0..64] | number, step 1 (default 0 = off): turn to the next page every this many steps |
-| keys | Quantize: [immediate, step] | enum (default immediate); `step` plays a tap released before the step for one step, and a new tap on a still-lit tile plays it again on the next step |
+| keys | Quantize: [immediate, step] | enum (default immediate); `step` plays a tap released before the step for one step, and a new tap on a still-lit tile plays it again on the next step; stopped or paused, `step` plays presses at once, and Stop drops a tap still waiting |
 | looper | !Punch In/Out | action |
 | looper | Length: [1..64] | number, step 1 (default 16) |
 | looper | !Clear Loop | action |

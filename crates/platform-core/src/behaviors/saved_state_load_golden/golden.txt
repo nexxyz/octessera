@@ -24,38 +24,38 @@ life triggerTypes: 269c3618
 life triggerTypes wrong kind: ac30d4bf
 life width: aba158d4
 life width wrong kind: d12d03e3
-sequencer base: 3db41909
-sequencer advanceSteps: 69878bba
-sequencer advanceSteps wrong kind: 23377778
-sequencer height: c2d642dd
-sequencer height wrong kind: 23377778
-sequencer mode: 82e0d7c4
-sequencer mode wrong kind: c4994bc0
-sequencer pageX: c2d642dd
-sequencer pageX wrong kind: 23377778
-sequencer pageY: c2d642dd
-sequencer pageY wrong kind: 23377778
-sequencer pagesX: 831c292d
-sequencer pagesX wrong kind: 23377778
-sequencer pagesY: 68db83d2
-sequencer pagesY wrong kind: 23377778
-sequencer tiles: d5fc04f5
-sequencer tiles wrong kind: 6b40f873
-sequencer triggerTypes: ec58643a
-sequencer triggerTypes wrong kind: 9c4bdca1
-sequencer width: c2d642dd
-sequencer width wrong kind: 23377778
-keys base: a23c3821
-keys heldTiles: b6d6793c
-keys heldTiles wrong kind: 6d4ba6b3
-keys mode: 89124c05
-keys mode wrong kind: b59db345
-keys quantize: d1c018fc
-keys quantize wrong kind: b59db345
-keys tiles: b6d6793c
-keys tiles wrong kind: 6d4ba6b3
-keys triggerTypes: da1da721
-keys triggerTypes wrong kind: fb31ee99
+sequencer base: 54ae875b
+sequencer advanceSteps: b0dda218
+sequencer advanceSteps wrong kind: 7fc6fa5a
+sequencer height: 98469849
+sequencer height wrong kind: 7fc6fa5a
+sequencer mode: 651d1748
+sequencer mode wrong kind: 17fd7381
+sequencer pageX: 98469849
+sequencer pageX wrong kind: 7fc6fa5a
+sequencer pageY: 98469849
+sequencer pageY wrong kind: 7fc6fa5a
+sequencer pagesX: d991d39b
+sequencer pagesX wrong kind: 7fc6fa5a
+sequencer pagesY: dcf15343
+sequencer pagesY wrong kind: 7fc6fa5a
+sequencer tiles: 8e66902d
+sequencer tiles wrong kind: 7ccb6e18
+sequencer triggerTypes: 2ef72f06
+sequencer triggerTypes wrong kind: 84e4b173
+sequencer width: 98469849
+sequencer width wrong kind: 7fc6fa5a
+keys base: a844e809
+keys heldTiles: 4c35c80d
+keys heldTiles wrong kind: 01e4430e
+keys mode: f5c6bbe0
+keys mode wrong kind: e32b64f3
+keys quantize: 9b10dd47
+keys quantize wrong kind: e32b64f3
+keys tiles: 4c35c80d
+keys tiles wrong kind: 01e4430e
+keys triggerTypes: 8f58fd04
+keys triggerTypes wrong kind: 4567fec9
 looper base: b78200dd
 looper lengthSteps: 9cc73b22
 looper lengthSteps wrong kind: 176dfa73

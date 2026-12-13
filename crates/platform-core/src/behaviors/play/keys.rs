@@ -1,6 +1,6 @@
 use crate::behavior::{
     BehaviorConfigItem, BehaviorContext, BehaviorRenderModel, DeviceInput, GridInteraction,
-    TileTriggerType,
+    StepPhase, TileTriggerType,
 };
 use crate::behaviors::native_impl::config_items::enum_item;
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
@@ -20,6 +20,9 @@ pub struct KeysState {
     /// Step quantize: tiles pressed since the last step, so a tap released before it still plays.
     #[serde(default, skip_serializing)]
     pub pressed_tiles: Vec<bool>,
+    /// Tiles whose key went down live, so their release lets it up live whatever the quantize.
+    #[serde(default, skip_serializing)]
+    pub live_keys: Vec<bool>,
     pub quantize: KeysQuantize,
 }
 
@@ -45,7 +48,8 @@ impl BehaviorWorld for KeysState {
     }
 
     /// Keys at immediate quantize plays each press live, its key down until its release; at step
-    /// quantize a press waits for the next step.
+    /// quantize a press waits for the next step while the transport runs and plays live while it
+    /// is stopped or paused, as there is no step to wait for.
     fn on_input(state: KeysState, input: DeviceInput, context: &mut BehaviorContext) -> KeysState {
         let (x, y, is_press) = match input {
             DeviceInput::GridPress { x, y } => (x, y, true),
@@ -58,7 +62,15 @@ impl BehaviorWorld for KeysState {
         let index = grid_index(x, y);
         let mut held_tiles = state.held_tiles.clone();
         held_tiles[index] = is_press;
-        if state.quantize == KeysQuantize::Immediate {
+        let mut live_keys = state.live_keys.clone();
+        live_keys.resize(TILE_COUNT, false);
+        let live = if is_press {
+            state.quantize == KeysQuantize::Immediate || context.step_phase == StepPhase::Stopped
+        } else {
+            live_keys[index]
+        };
+        if live {
+            live_keys[index] = is_press;
             context.play_tile(x, y, is_press);
             let mut tiles = state.tiles.clone();
             let mut trigger_types = vec![TileTriggerType::None; TILE_COUNT];
@@ -72,6 +84,7 @@ impl BehaviorWorld for KeysState {
                 tiles,
                 trigger_types,
                 held_tiles,
+                live_keys,
                 ..state
             };
         }
@@ -130,6 +143,11 @@ impl BehaviorWorld for KeysState {
         }
     }
 
+    /// Stop or reset drops taps still waiting for a step, so none sounds at the next Play.
+    fn reset_transport_phase(state: &mut KeysState) {
+        state.pressed_tiles = vec![false; TILE_COUNT];
+    }
+
     fn render_model(state: &KeysState) -> BehaviorRenderModel {
         BehaviorRenderModel {
             tiles: state.tiles.clone(),
@@ -164,6 +182,7 @@ fn from_value(data: &Value) -> KeysState {
         trigger_types: vec![TileTriggerType::None; TILE_COUNT],
         held_tiles: vec![false; TILE_COUNT],
         pressed_tiles: vec![false; TILE_COUNT],
+        live_keys: vec![false; TILE_COUNT],
         quantize: field(data, "quantize")
             .and_then(|value| KeysQuantize::deserialize(value).ok())
             .unwrap_or(KeysQuantize::Immediate),
@@ -176,6 +195,13 @@ mod tests {
 
     fn context() -> BehaviorContext {
         BehaviorContext::new()
+    }
+
+    fn playing() -> BehaviorContext {
+        BehaviorContext {
+            step_phase: StepPhase::FirstHalf,
+            ..BehaviorContext::new()
+        }
     }
 
     #[test]
@@ -223,7 +249,7 @@ mod tests {
     #[test]
     fn a_saved_held_key_reloads_released_with_its_quantize() {
         let state = KeysState::init(serde_json::json!({ "quantize": "step" })).unwrap();
-        let mut context = context();
+        let mut context = playing();
         let mut held =
             KeysState::on_input(state, DeviceInput::GridPress { x: 2, y: 3 }, &mut context);
         held = KeysState::on_tick(held, &mut context);
@@ -240,7 +266,7 @@ mod tests {
 
     #[test]
     fn step_mode_applies_held_tiles_on_tick_and_deactivates_releases() {
-        let mut context = context();
+        let mut context = playing();
         let mut state = KeysState::init(serde_json::json!({ "quantize": "step" })).unwrap();
         state = KeysState::on_input(state, DeviceInput::GridPress { x: 2, y: 3 }, &mut context);
         state = KeysState::on_input(state, DeviceInput::GridPress { x: 5, y: 7 }, &mut context);
@@ -271,7 +297,7 @@ mod tests {
 
     #[test]
     fn step_mode_plays_a_tap_released_before_the_step_for_one_step() {
-        let mut context = context();
+        let mut context = playing();
         let state = KeysState::init(serde_json::json!({ "quantize": "step" })).unwrap();
         let state = KeysState::on_input(state, DeviceInput::GridPress { x: 1, y: 1 }, &mut context);
         let state =
@@ -288,7 +314,7 @@ mod tests {
 
     #[test]
     fn step_mode_plays_a_tap_on_a_still_lit_tile_again_each_step() {
-        let mut context = context();
+        let mut context = playing();
         let mut state = KeysState::init(serde_json::json!({ "quantize": "step" })).unwrap();
         let index = grid_index(1, 1);
         for step in 0..3 {
@@ -364,5 +390,51 @@ mod tests {
         assert!(restored.tiles[3]);
         raw["quantize"] = serde_json::json!("bar");
         assert!(serde_json::from_value::<KeysState>(raw).is_err());
+    }
+
+    #[test]
+    fn step_mode_plays_presses_live_while_stopped_and_drops_waiting_taps_at_stop() {
+        let mut stopped = context();
+        let state = KeysState::init(serde_json::json!({ "quantize": "step" })).unwrap();
+        let index = grid_index(2, 3);
+        let pressed =
+            KeysState::on_input(state, DeviceInput::GridPress { x: 2, y: 3 }, &mut stopped);
+        assert_eq!(stopped.live_tiles, vec![(2, 3, true)]);
+        assert!(pressed.tiles[index]);
+        assert!(
+            !pressed.pressed_tiles[index],
+            "nothing waits for the next Play"
+        );
+
+        let mut running = playing();
+        let released = KeysState::on_input(
+            pressed,
+            DeviceInput::GridRelease { x: 2, y: 3 },
+            &mut running,
+        );
+        assert_eq!(
+            running.live_tiles,
+            vec![(2, 3, false)],
+            "a live key lets up live"
+        );
+        assert!(!released.tiles[index]);
+
+        let tapped = KeysState::on_input(
+            released,
+            DeviceInput::GridPress { x: 4, y: 4 },
+            &mut running,
+        );
+        let mut tapped = KeysState::on_input(
+            tapped,
+            DeviceInput::GridRelease { x: 4, y: 4 },
+            &mut running,
+        );
+        assert!(tapped.pressed_tiles[grid_index(4, 4)]);
+        KeysState::reset_transport_phase(&mut tapped);
+        let ticked = KeysState::on_tick(tapped, &mut running);
+        assert!(
+            !ticked.tiles[grid_index(4, 4)],
+            "a tap still waiting at Stop does not sound at the next Play"
+        );
     }
 }

@@ -120,6 +120,7 @@ fn keys_and_the_looper_play_their_presses_live_and_a_game_never() {
             ..base_config()
         })
         .unwrap();
+        engine.set_step_phase(crate::behavior::StepPhase::FirstHalf);
         let mut played = Vec::new();
         for input in [
             DeviceInput::GridPress { x: 3, y: 2 },

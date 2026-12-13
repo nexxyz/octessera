@@ -1786,7 +1786,8 @@ too; dark to dark fires nothing, and Hold fires for every behavior. A scanning l
 changes play nothing on their own; on a Sequencer page turn a lit tile after a lit one plays as
 an On, and the old page's Offs still play.
 A press plays live, at once, on the layer's `Live Inst`: Keys at `immediate` quantize and the
-Looper always, a grid sequencer or generative world with `Note Preview` (default on) on, a game
+Looper always, Keys at `step` while the transport is stopped or paused (a tap still waiting for
+a step when Stop comes is dropped, so none sounds at the next Play), a grid sequencer or generative world with `Note Preview` (default on) on, a game
 never. Its key goes down at the press and up when the finger lets go, playing, paused or
 stopped, whatever the tile shows. A finger-up goes only to the layer that took the press, so its
 Looper or Keys lets the tile up and an overdub records the release, and never to a layer that

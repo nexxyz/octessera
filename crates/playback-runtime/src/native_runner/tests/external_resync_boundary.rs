@@ -326,8 +326,9 @@ fn resync_ticks_a_pattern_at_the_boundary_but_not_quantized_keys_or_life() {
         })
         .unwrap();
         if behavior_id == "keys" {
-            runner.layers[runner.active_layer_index]
-                .engine
+            let engine = &mut runner.layers[runner.active_layer_index].engine;
+            engine.set_step_phase(platform_core::StepPhase::FirstHalf);
+            engine
                 .on_input(DeviceInput::GridPress { x: 0, y: 0 })
                 .unwrap();
         }

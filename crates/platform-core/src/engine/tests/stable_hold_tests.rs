@@ -81,6 +81,7 @@ fn step_quantized_keys_play_a_tap_on_a_still_sounding_tile_every_step() {
         ..base_config()
     })
     .unwrap();
+    engine.set_step_phase(crate::behavior::StepPhase::FirstHalf);
     for step in 0..4 {
         engine
             .on_input(DeviceInput::GridPress { x: 1, y: 1 })

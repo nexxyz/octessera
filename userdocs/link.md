@@ -58,7 +58,9 @@ the grid.
   Retrig of the tile's Delay Stamp.
 
 Which presses play live? Keys at Quantize `immediate`, and the Looper, always
-play live; Keys at `step` waits for the next step instead. For everything
+play live; Keys at `step` waits for the next step instead, except while the
+transport is stopped or paused, when there's no step to wait for and it plays
+at once. For everything
 else, **Note Preview** decides: on, a press plays its tile at once; off, a
 press just changes the grid and the layer's next step plays the result. The
 games never play presses live. Picking a behavior sets Note Preview and the
