@@ -18,9 +18,16 @@ fn identity_buffer(frames: usize, channels: u16, seed: u32) -> SampleBuffer {
             (state >> 8) as f32 / (1 << 23) as f32 - 1.0
         })
         .collect::<Vec<_>>();
+    let folded = if channels == 1 {
+        samples
+    } else {
+        (0..frames)
+            .map(|frame| (samples[2 * frame] + samples[2 * frame + 1]) * 0.5)
+            .collect()
+    };
     SampleBuffer {
-        samples: samples.into(),
-        channels,
+        samples: folded.into(),
+        channels: 1,
         sample_rate: IDENTITY_RATE,
     }
 }

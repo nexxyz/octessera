@@ -144,7 +144,7 @@ fn render_sample_source_block(
         voice.active = false;
         return 0;
     };
-    let buffer_frames = buffer.samples.len() / buffer.channels as usize;
+    let buffer_frames = buffer.samples.len();
     if buffer_frames == 0 || voice.pos >= buffer_frames as f64 {
         voice.active = false;
         return 0;

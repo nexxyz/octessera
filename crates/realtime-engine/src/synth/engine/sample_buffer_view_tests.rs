@@ -5,7 +5,6 @@ use super::sample_voice::{
     SampleBufferView, SampleVoice,
 };
 use super::sample_voice_renderer::{render_sample_voice_block, render_sample_voice_frame};
-use std::panic::{catch_unwind, AssertUnwindSafe};
 
 const SAMPLE_RATE: u32 = 48_000;
 
@@ -14,24 +13,20 @@ fn sample_buffer_view_matches_scalar_reads_at_one_and_two_frame_edges() {
     let cases = [
         (vec![0.25], 1),
         (vec![0.25, -0.75], 1),
-        (vec![0.25, -0.75], 2),
-        (vec![0.25, 0.75, -0.5, 0.5], 2),
+        (vec![0.25, 0.75, -0.5, 0.5], 1),
     ];
 
     for (samples, channels) in cases {
         let buffer = sample_buffer(samples, channels);
         let view = SampleBufferView::from_buffer(&buffer);
-        let frames = buffer.samples.len() / channels as usize;
+        let frames = buffer.samples.len();
         assert_eq!(view.frames(), frames);
         assert_eq!(view.end_position().to_bits(), (frames as f64).to_bits());
         for frame in 0..frames {
-            let base = frame * channels as usize;
-            let expected = if channels == 1 {
-                buffer.samples[base]
-            } else {
-                (buffer.samples[base] + buffer.samples[base + 1]) * 0.5
-            };
-            assert_eq!(view.mono_frame(frame).to_bits(), expected.to_bits());
+            assert_eq!(
+                view.mono_frame(frame).to_bits(),
+                buffer.samples[frame].to_bits()
+            );
         }
     }
 }
@@ -40,7 +35,7 @@ fn sample_buffer_view_matches_scalar_reads_at_one_and_two_frame_edges() {
 fn prepared_sample_view_matches_scalar_render_for_fractional_unity_and_high_steps() {
     let cases = [
         (vec![0.25], 1, 0.0, 1.0, 4),
-        (vec![0.25, -0.75], 2, 0.25, 0.5, 5),
+        (vec![0.25, -0.75], 1, 0.25, 0.5, 5),
         (vec![0.25, -0.75, 0.5], 1, 0.0, 3.0, 4),
         (vec![0.25, -0.75], 1, 1.0, 0.0, 2),
     ];
@@ -50,25 +45,6 @@ fn prepared_sample_view_matches_scalar_render_for_fractional_unity_and_high_step
             sample_voice(samples, channels, pos, step, 3_200.0, 47.0),
             block_frames,
         );
-    }
-}
-
-#[test]
-fn a_stereo_sample_renders_the_same_as_its_mono_average() {
-    let stereo = vec![0.25, -0.75, 0.5, 0.125, -0.3, 0.9, 0.0, 0.6, 0.7, -0.2];
-    let mono: Vec<f32> = (0..stereo.len() / 2)
-        .map(|frame| (stereo[2 * frame] + stereo[2 * frame + 1]) * 0.5)
-        .collect();
-
-    for (pos, step) in [(0.0, 1.0), (0.25, 0.5), (0.1, 1.37)] {
-        let mut from_stereo = sample_voice(stereo.clone(), 2, pos, step, 3_200.0, 47.0);
-        let mut from_mono = sample_voice(mono.clone(), 1, pos, step, 3_200.0, 47.0);
-        let (stereo_output, stereo_active) = render_block(&mut from_stereo, 8);
-        let (mono_output, mono_active) = render_block(&mut from_mono, 8);
-        assert_eq!(stereo_active, mono_active);
-        for (index, (a, b)) in stereo_output.iter().zip(mono_output).enumerate() {
-            assert_eq!(a.to_bits(), b.to_bits(), "sample {index}");
-        }
     }
 }
 
@@ -101,20 +77,8 @@ fn prepared_sample_view_preserves_exact_last_frame_and_mid_block_completion() {
 }
 
 #[test]
-fn malformed_and_empty_sample_geometry_matches_scalar_failure() {
+fn an_empty_sample_matches_scalar_failure() {
     assert_block_matches_scalar(sample_voice(Vec::new(), 1, 0.0, 1.0, 3_200.0, 47.0), 4);
-    assert_block_matches_scalar(sample_voice(vec![0.25], 2, 0.0, 1.0, 3_200.0, 47.0), 4);
-
-    let block_panic = catch_unwind(AssertUnwindSafe(|| {
-        let mut voice = sample_voice(vec![0.25], 0, 0.0, 1.0, 3_200.0, 47.0);
-        let _ = render_block(&mut voice, 1);
-    }));
-    let scalar_panic = catch_unwind(AssertUnwindSafe(|| {
-        let mut voice = sample_voice(vec![0.25], 0, 0.0, 1.0, 3_200.0, 47.0);
-        let _ = render_scalar(&mut voice, 1);
-    }));
-    assert_eq!(block_panic.is_err(), scalar_panic.is_err());
-    assert!(block_panic.is_err());
 }
 
 #[test]

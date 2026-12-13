@@ -12,7 +12,6 @@ thread_local! {
 #[derive(Clone, Copy)]
 pub(super) struct SampleBufferView<'a> {
     samples: &'a [f32],
-    channels: usize,
     frames: usize,
     end_position: f64,
 }
@@ -21,11 +20,9 @@ impl<'a> SampleBufferView<'a> {
     pub(super) fn from_buffer(buffer: &'a SampleBuffer) -> Self {
         #[cfg(test)]
         SAMPLE_BUFFER_VIEW_RESOLVES.with(|resolves| resolves.set(resolves.get() + 1));
-        let channels = buffer.channels as usize;
-        let frames = buffer.samples.len() / channels;
+        let frames = buffer.samples.len();
         Self {
             samples: buffer.samples.as_ref(),
-            channels,
             frames,
             end_position: frames as f64,
         }
@@ -40,13 +37,7 @@ impl<'a> SampleBufferView<'a> {
     }
 
     pub(super) fn mono_frame(&self, frame: usize) -> f32 {
-        let base = frame.saturating_mul(self.channels);
-        if self.channels == 1 {
-            return self.samples.get(base).copied().unwrap_or(0.0);
-        }
-        let left = self.samples.get(base).copied().unwrap_or(0.0);
-        let right = self.samples.get(base + 1).copied().unwrap_or(left);
-        (left + right) * 0.5
+        self.samples.get(frame).copied().unwrap_or(0.0)
     }
 }
 

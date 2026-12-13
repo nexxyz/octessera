@@ -116,7 +116,7 @@ impl SampleVoiceLoop {
     /// The cursor for a voice and the frame it starts on. A loop that would be shorter than two
     /// frames plays once instead; a looping start past Loop End begins at Loop Start.
     pub(super) fn start(playback: &SamplePlaybackConfig, buffer: &SampleBuffer) -> (Self, f64) {
-        let frames = buffer.samples.len() / usize::from(buffer.channels.max(1));
+        let frames = buffer.samples.len();
         let at = |pct: f32| (frames as f64 * f64::from(pct) / 100.0).floor();
         let start = at(playback.start_pct);
         let loop_start = at(playback.loop_start_pct);

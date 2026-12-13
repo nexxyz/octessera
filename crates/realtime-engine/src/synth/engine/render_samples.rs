@@ -303,7 +303,7 @@ fn retire_completed_previews(
 ) {
     for voice in voices.iter_mut() {
         let complete = voice.as_ref().is_some_and(|voice| {
-            let frames = voice.buffer.samples.len() / voice.buffer.channels.max(1) as usize;
+            let frames = voice.buffer.samples.len();
             frames == 0 || voice.pos >= frames as f64
         });
         if !complete {
