@@ -1060,7 +1060,10 @@ behavior primary red), so a mute never reads as a section color.
   scroll once by one column every 200 ms, and hold their end for 800 ms; they never wrap. The
   window follows the time since the toast appeared, not the snapshot rate, so the Pi and the
   desktop scroll at the same speed. A long toast stays up for its whole scroll and end pause even
-  past its normal timeout. Short messages schedule no scrolling.
+  past its normal timeout. Short messages schedule no scrolling. On a splash frame (`Going to
+  sleep`, the power splashes) the toast draws in the splash's own box (`y=100..117`, 5×7 font, 18
+  columns) from the same scrolling 17-character window, so it scrolls exactly like a menu toast
+  and never clips.
 - Selected long menu rows advance one character every four display snapshot attempts (the host
   supplies a 33 ms attempt cadence while they scroll) with a three-space cycle gap. Short selected rows schedule no scrolling.
 - A replaced toast starts its scroll over. A toast whose end shows schedules no more scroll steps.

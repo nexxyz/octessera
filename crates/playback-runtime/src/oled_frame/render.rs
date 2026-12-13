@@ -11,8 +11,11 @@ use super::splash::render_splash;
 use super::text::draw_text_clipped;
 use super::{
     fit_line_ellipsis, OledPresentationInput, OledSplash, OLED_FRAME_BYTES,
-    RUNTIME_ERROR_BODY_RECT, SPLASH_TOAST_RECT,
+    RUNTIME_ERROR_BODY_RECT, SPLASH_TOAST_RECT, TOAST_RECT,
 };
+
+// A splash toast shows the menu toast's scrolling window whole, so it scrolls like one.
+const _: () = assert!(SPLASH_TOAST_RECT.columns() >= TOAST_RECT.columns());
 
 pub fn render_oled_frame(input: &OledPresentationInput) -> Vec<u8> {
     let mut frame = vec![0_u8; OLED_FRAME_BYTES];
