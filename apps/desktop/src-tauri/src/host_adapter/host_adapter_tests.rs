@@ -140,10 +140,14 @@ fn a_reconnect_the_input_watch_made_reports_its_status_without_opening_a_port() 
 fn a_picked_midi_out_reconnects_when_its_device_goes_or_comes_back() {
     let (mut adapter, _) = test_adapter();
     let synth = "name:Octessera test synth that is never plugged in".to_string();
-    assert!(adapter.midi_outputs_listed(&[synth.clone()]).is_none());
+    assert!(adapter
+        .midi_outputs_listed(std::slice::from_ref(&synth))
+        .is_none());
 
     adapter.selected_midi_output_id = Some(synth.clone());
-    assert!(adapter.midi_outputs_listed(&[synth.clone()]).is_none());
+    assert!(adapter
+        .midi_outputs_listed(std::slice::from_ref(&synth))
+        .is_none());
 
     let status = adapter.midi_outputs_listed(&[]);
     assert!(matches!(
