@@ -1075,8 +1075,10 @@ behavior primary red), so a mute never reads as a section color.
 - Holding Shift, Fn, or Shift+Fn for more than one second without another mapped action shows a hint
   toast: `Sh: assign/edit`, `Fn: nav/alt`, or `Help: Sh+Fn+Main`. Startup shows
   `Help: Sh+Fn+Main` too. Existing toasts, help/confirm dialogs, assignment overlays, and consumed
-  mappings suppress the hint. An open Play page suppresses the Shift hint, as Shift there has the
-  page's own meaning (Mix's bus view, the Shift fader bank, a step down) and no assign or edit.
+  mappings suppress the hint. An open Play page suppresses the Shift hint: its assign half, the
+  param-mod lanes, is off there, and Shift + grid presses take the page's own meaning (Mix's bus
+  view, the Shift fader bank, a step down). Shift + Aux turns and clicks still use the Shift bank
+  and Shift + Back still clears the layer on a Play page.
 
 ### OLED animations
 

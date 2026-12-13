@@ -29,7 +29,7 @@ impl NativeRunner {
             } else if self.active_play_mode == super::super::play_pages::ActivePlayMode::None {
                 Some("Sh: assign/edit")
             } else {
-                // A Play page gives Shift its own meaning (a view, a bank, a step down).
+                // A Play page turns the param-mod lanes off and gives Shift + grid its own meaning.
                 None
             };
             if let Some(message) = message {

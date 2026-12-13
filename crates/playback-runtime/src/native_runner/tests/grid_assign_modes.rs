@@ -167,4 +167,8 @@ fn an_open_play_page_suppresses_the_shift_hint() {
     assert_eq!(runner.active_play_mode, ActivePlayMode::Page(PlayMode::Mix));
     clear_toast(&mut runner);
     assert_eq!(hold_shift_past_the_hint_delay(&mut runner), None);
+    assert!(
+        !runner.param_mod_overlay_ready(),
+        "no param-mod lanes to assign on a Play page"
+    );
 }
