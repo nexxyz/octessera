@@ -4,7 +4,7 @@ use std::path::Path;
 
 const WAVE_FORMAT_EXTENSIBLE: [u8; 2] = 0xfffe_u16.to_le_bytes();
 /// The largest decoded sample, about 2.4 minutes of 44.1 kHz stereo: decoding briefly holds
-/// the file and two copies of its samples, so a much longer file could exhaust a 512 MB board.
+/// the file, its samples and their mono fold, so a much longer file could exhaust a 512 MB board.
 pub(crate) const MAX_DECODED_SAMPLE_BYTES: u64 = 48 * 1024 * 1024;
 
 pub fn decode_sample_file(path: impl AsRef<Path>) -> Option<SampleBuffer> {
@@ -67,10 +67,21 @@ fn decode_wav<R: Read>(mut reader: hound::WavReader<R>) -> Option<SampleBuffer> 
         return None;
     }
     Some(SampleBuffer {
-        samples: samples.into(),
-        channels,
+        samples: fold_to_mono(samples, usize::from(channels)).into(),
+        channels: 1,
         sample_rate,
     })
+}
+
+/// Sample voices play the average of the first two channels, so that is all a load keeps.
+fn fold_to_mono(samples: Vec<f32>, channels: usize) -> Vec<f32> {
+    if channels == 1 {
+        return samples;
+    }
+    samples
+        .chunks_exact(channels)
+        .map(|frame| (frame[0] + frame[1]) * 0.5)
+        .collect()
 }
 
 struct RiffChunk<'a> {

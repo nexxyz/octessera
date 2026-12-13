@@ -156,9 +156,9 @@ fn public_decoder_repairs_wav_with_short_trailing_suffixes() {
 
         let buffer = decode_sample_file(path).expect("repairable WAV should decode");
 
-        assert_eq!(buffer.channels, 2);
+        assert_eq!(buffer.channels, 1);
         assert_eq!(buffer.sample_rate, 44_100);
-        assert_eq!(buffer.samples.len(), 2);
+        assert_eq!(buffer.samples.len(), 1);
     }
 }
 
@@ -171,9 +171,9 @@ fn public_decoder_keeps_the_whole_frames_of_a_truncated_wav() {
 
     let buffer = decode_sample_file(path).expect("truncated WAV should decode");
 
-    assert_eq!(buffer.channels, 2);
-    assert_eq!(buffer.samples.len(), 2);
-    assert_eq!(buffer.samples[1], 0.5);
+    assert_eq!(buffer.channels, 1);
+    assert_eq!(buffer.samples.len(), 1);
+    assert_eq!(buffer.samples[0], 0.25);
 }
 
 #[test]
@@ -231,34 +231,38 @@ fn public_decoder_repairs_extensible_wav_with_misaligned_data() {
 
     let buffer = decode_sample_file(path).expect("extensible WAV should decode");
 
-    assert_eq!(buffer.channels, 2);
+    assert_eq!(buffer.channels, 1);
     assert_eq!(buffer.sample_rate, 48_000);
-    assert_eq!(buffer.samples.len(), 4);
-    assert_eq!(buffer.samples[0], 0.5);
-    assert_eq!(buffer.samples[1], -0.5);
+    assert_eq!(buffer.samples.len(), 2);
+    assert_eq!(buffer.samples[0], 0.0);
 }
 
 #[test]
-fn decodes_wav_preserving_channels_rate_and_data() {
+fn decodes_stereo_wav_folded_to_the_mono_average() {
     let fixture = TempFixture::new();
     let samples = [0, 16_384, -16_384, 32_767];
     let path = fixture.write("valid.wav", &wav_bytes(2, 22_050, &samples));
 
     let buffer = decode_sample_file(path).expect("valid WAV should decode");
 
-    assert_eq!(buffer.channels, 2);
+    assert_eq!(buffer.channels, 1);
     assert_eq!(buffer.sample_rate, 22_050);
-    assert_eq!(buffer.samples.len(), samples.len());
-    let expected = [
-        0.0,
-        16_384.0 / 32_768.0,
-        -16_384.0 / 32_768.0,
-        32_767.0 / 32_768.0,
-    ];
-    const TOLERANCE: f32 = 1.0e-6;
-    for (actual, expected) in buffer.samples.iter().zip(expected) {
-        assert!((actual - expected).abs() <= TOLERANCE);
-    }
+    let left_right = |l: f32, r: f32| (l / 32_768.0 + r / 32_768.0) * 0.5;
+    assert_eq!(
+        buffer.samples.as_ref(),
+        [left_right(0.0, 16_384.0), left_right(-16_384.0, 32_767.0)]
+    );
+}
+
+#[test]
+fn a_mono_wav_keeps_its_samples() {
+    let fixture = TempFixture::new();
+    let path = fixture.write("mono.wav", &wav_bytes(1, 22_050, &[0, 16_384, -16_384]));
+
+    let buffer = decode_sample_file(path).expect("mono WAV should decode");
+
+    assert_eq!(buffer.channels, 1);
+    assert_eq!(buffer.samples.as_ref(), [0.0, 0.5, -0.5]);
 }
 
 #[test]
@@ -303,10 +307,9 @@ fn every_library_wav_decodes() {
             {
                 let buffer = decode_sample_file(&path)
                     .unwrap_or_else(|| panic!("library WAV does not decode: {}", path.display()));
-                assert!(buffer.channels > 0);
+                assert_eq!(buffer.channels, 1);
                 assert!(buffer.sample_rate > 0);
                 assert!(!buffer.samples.is_empty());
-                assert_eq!(buffer.samples.len() % usize::from(buffer.channels), 0);
                 assert!(buffer.samples.iter().all(|sample| sample.is_finite()));
                 decoded += 1;
             }
