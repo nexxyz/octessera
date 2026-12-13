@@ -219,3 +219,35 @@ pub(crate) fn pending_external_resync_waits_for_playable_clocks() {
     assert_eq!(runner.transport.current_ppqn_pulse, 1);
     assert!(!runner.transport.pending_resync);
 }
+
+/// Play under external Sync waits for a clock, and says so when none can arrive.
+#[test]
+pub(crate) fn play_under_external_sync_warns_when_no_clock_can_arrive() {
+    let toast = |runner: &NativeRunner| runner.display.toast.as_ref().map(|t| t.message.clone());
+    let play = |runner: &mut NativeRunner| {
+        runner.transport.sync_source = SyncSource::External;
+        device_input(runner, json!({ "type": "button_s", "pressed": true }));
+    };
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    play(&mut runner);
+    assert_eq!(toast(&runner).as_deref(), Some("No clock: MIDI is off"));
+    assert_eq!(runner.transport.transport, RuntimeTransportState::Playing);
+
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    runner.test_set_midi_enabled(true);
+    play(&mut runner);
+    assert_eq!(toast(&runner).as_deref(), Some("No clock: Clock In is off"));
+
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    runner.test_set_midi_enabled(true);
+    runner.midi.clock_in_enabled = true;
+    play(&mut runner);
+    assert_eq!(toast(&runner).as_deref(), Some("No clock: no MIDI In"));
+
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    runner.test_set_midi_enabled(true);
+    runner.midi.clock_in_enabled = true;
+    runner.midi.input_id = Some("keys".into());
+    play(&mut runner);
+    assert!(!toast(&runner).is_some_and(|toast| toast.starts_with("No clock")));
+}

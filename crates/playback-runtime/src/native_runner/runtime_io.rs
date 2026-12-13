@@ -69,6 +69,20 @@ impl NativeRunner {
         self.play_origin_steps_now()
     }
 
+    /// Play under external Sync waits for the first clock; a toast says when none can come.
+    pub(super) fn warn_when_no_clock_can_arrive(&mut self) {
+        if self.transport.sync_source != SyncSource::External {
+            return;
+        }
+        if !self.midi.enabled {
+            self.show_toast("No clock: MIDI is off");
+        } else if !self.midi.clock_in_enabled {
+            self.show_toast("No clock: Clock In is off");
+        } else if self.midi.input_id.is_none() && !self.audio_io.usb_midi_out_enabled {
+            self.show_toast("No clock: no MIDI In");
+        }
+    }
+
     /// Play from stop is pulse 0: the primed sequencer steps sound now, not on the first tick,
     /// after the notes the rewind ended.
     fn play_origin_steps_now(&mut self) -> Result<Vec<RunnerMessage>, String> {

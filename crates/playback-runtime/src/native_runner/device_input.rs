@@ -323,6 +323,7 @@ impl NativeRunner {
                     self.resume_arp_clocks();
                 }
                 if starting {
+                    self.warn_when_no_clock_can_arrive();
                     return self.start_on_the_downbeat();
                 }
             }
