@@ -313,13 +313,11 @@ fn pause_keeps_a_fingers_one_shot_midi_note_and_cuts_an_arp_turn_only_when_note_
     }
 }
 
-/// A MIDI Inst. slot sends every Link note at its MIDI Velocity, as set from its menu row, whatever
-/// velocity the layer's X Velocity lane gives the tile.
+/// A MIDI Inst. slot sends a Link note with no stamp level, X/Y Velocity or Vel Scale at its MIDI
+/// Velocity, as set from its menu row.
 #[test]
 fn a_midi_slot_sends_link_notes_at_its_midi_velocity() {
     let mut runner = midi_hold_runner();
-    runner.layers[0].link.x.velocity.enabled = true;
-    runner.refresh_active_mapping_config();
     let key = "instruments.0.midi.velocity";
     runner.menu.set_number_value_for_key(key, 37);
     runner.apply_or_schedule_menu_key(key).unwrap();

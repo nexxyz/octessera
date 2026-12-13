@@ -49,16 +49,16 @@ pub(in crate::native_runner) fn tile_press(
     })
 }
 
-/// Vel Curve and then Vel Scale on what `press` sounds, the last step before it plays; a MIDI
-/// Inst. or MIDI Drum note keeps its slot's own velocity.
+/// Vel Curve and then Vel Scale on what `press` sounds, the last step before it plays.
 pub(in crate::native_runner) fn shape_press_velocity(
     press: &mut KeyPress,
     shape: &GlobalSoundConfig,
 ) {
     match &mut press.sound {
-        Sound::Audio { velocity, .. } => *velocity = shape.shape_velocity(*velocity),
+        Sound::Audio { velocity, .. } | Sound::Midi { velocity, .. } => {
+            *velocity = shape.shape_velocity(*velocity);
+        }
         Sound::Drum(hit) | Sound::Sample(hit) => hit.velocity = shape.shape_velocity(hit.velocity),
-        Sound::Midi { .. } => {}
     }
 }
 

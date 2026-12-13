@@ -549,7 +549,7 @@ change; only the distance per detent does.
   leaves MIDI Inst. and MIDI Drum notes alone. An instrument muted in Play Mix sends no copies;
   muting it sends the same exact note-offs for its held copies.
 - `System > MIDI > Notes In` (default on) lets incoming notes play the layers on every platform:
-  channel 1..8 plays layer L1..L8 at once on its Live Inst, at the note's own pitch and velocity (on an internal slot under Vel Curve and Vel Scale),
+  channel 1..8 plays layer L1..L8 at once on its Live Inst, at the note's own pitch and velocity (under Vel Curve and Vel Scale),
   through the same live keys as a Keys press (never step-quantized, no Delay, the layer's Arp and
   the Retrig of the Delay Stamp on the tile the layer's mapping plays the note on (the one its
   Looper records) while the key is down, dropped at its key-up; a note off the scale, on no tile,
@@ -566,7 +566,8 @@ change; only the distance per detent does.
   the key-up ends it early only with `Note Off` at `cut`, on a Drum only the voice the key
   played, never a Link tile of that note on another pad. With `System > MIDI > Notes Thru` on, an enabled MIDI Inst. (by the same
   rules) or MIDI Drum slot (held until the key-up) forwards the note to its
-  own MIDI channel at the key's own velocity, not the MIDI Inst.'s Velocity; with it off (the default) Notes In ignores MIDI Inst. and MIDI Drum slots
+  own MIDI channel at the key's own velocity under Vel Curve and Vel Scale, not the MIDI Inst.'s
+  Velocity; with it off (the default) Notes In ignores MIDI Inst. and MIDI Drum slots
   completely: no forward and no Looper recording, and keys on those slots leave the passed-on-note
   echo bookkeeping idle (Send MIDI `All` copies of keys on internal slots still use it).
   Turning Notes Thru off in the menu sends a note-off for every forwarded key still held, as Notes In off does,
@@ -1861,23 +1862,25 @@ sets Scan Mode and Note Preview from its play style; see
 On, Hold and Off and every live press play at one base velocity, 96, so no trigger kind carries
 an accent of its own; a Note Mapping stamp level gives a tile one.
 
-Velocity: a note of an internal instrument (Synth, FM, Plucked, Sampler, Drum) gets its velocity
-in one chain on every path, a step, a live press, a Delay or Retrig copy and each Arp turn alike:
+Velocity: every note gets its velocity in one chain on every path, a step, a live press, a Delay
+or Retrig copy and each Arp turn alike:
 
 1. the base velocity 96, or the tile's Note Mapping stamp level (`High`, `Medium`, `Low`);
 2. an X or Y `Velocity` lane, where one is on, replaces it, and a stamp level scales the lane's
    value as a pad level does (level x lane / 127);
-3. a Sampler or Drum pad level scales it (level x velocity / 127);
+3. a Sampler or Drum pad level scales it (level x velocity / 127); a MIDI Inst. sends its
+   `Velocity` and a MIDI Drum its tile's velocity in proportion to the base (Velocity x
+   velocity / 96), so the base velocity sends exactly that Velocity;
 4. `Vel Curve` and then `Vel Scale` shape it last.
 
 An Arp turn runs the chain anew from its tile at each turn, so stamp levels, lanes, pad levels,
 Vel Scale, Vel Curve and Play Transpose edited while a key is held play from the next turn; a
 Notes In key's turn starts again from the key's own note and velocity, so Play Transpose (with
 In Transp.), Vel Curve and Vel Scale edits reach it the same way.
-A Notes In key on an internal instrument plays the velocity it was played with in place of steps
-1 and 2: a pad level still scales it, and Vel Curve and Vel Scale shape it last. A MIDI Inst. sends
-its own Velocity on every path, a MIDI Drum its tile's velocity, and a Notes Thru key the velocity
-it was played with; Vel Scale, Vel Curve, stamp levels and the X/Y Velocity lane leave those alone.
+A Notes In key's own velocity takes the place of steps 1 and 2, on every slot, a Notes Thru
+forward included: a pad level still scales it, and Vel Curve and Vel Scale shape it last. With no
+stamp level, lane, pad level or Vel Scale/Vel Curve, a MIDI slot sends its Velocity and a Notes In
+key its own velocity unchanged.
 
 Keys (instruments in either Note Mode):
 

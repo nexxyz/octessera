@@ -1,10 +1,12 @@
-//! Velocity reaches an internal instrument through one chain on every path: the base velocity or
-//! the tile's stamp level, the X/Y Velocity lane replacing it scaled by that level, the pad
-//! level, and Vel Curve and Vel Scale last.
+//! Velocity reaches every note through one chain on every path: the base velocity or the tile's
+//! stamp level, the X/Y Velocity lane replacing it scaled by that level, the pad level or a MIDI
+//! slot's own velocity, and Vel Curve and Vel Scale last.
 
 use super::*;
 use crate::native_runner::note_stamps::{NoteMode, NoteStamp, StampLevel};
 use platform_core::MusicalEvent;
+
+mod midi_chain;
 
 fn synth_keys() -> NativeRunner {
     let mut runner = NativeRunner::new(NativeRunnerConfig {

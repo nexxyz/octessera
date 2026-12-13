@@ -6,6 +6,7 @@ use platform_core::{MusicalEvent, NoteBehavior, TileTriggerIntent};
 
 mod key_origin;
 mod tile_hits;
+use tile_hits::velocity_against_base;
 pub(in crate::native_runner) use tile_hits::{
     drum_hit_for_intent, sampler_hit_for_intent, tile_release,
 };
@@ -189,13 +190,13 @@ fn press_for_intent(
             MusicalEvent::NoteOn {
                 channel,
                 note,
-                velocity,
+                velocity: tile_velocity,
                 duration_ms,
             } => (
                 Sound::Midi {
                     channel,
                     note,
-                    velocity,
+                    velocity: velocity_against_base(tile_velocity, velocity),
                 },
                 duration_ms,
             ),
@@ -289,7 +290,7 @@ pub(in crate::native_runner) fn holds_keys(
 }
 
 /// What a pitched instrument sounds for `note` on `channel` under `transpose_offset`: an internal
-/// voice, or a note on its MIDI channel at its MIDI Velocity; None when it plays no pitched note (a
+/// voice, or a note on its MIDI channel at its MIDI Velocity as `velocity` plays it; None when it plays no pitched note (a
 /// disabled MIDI Inst.).
 fn pitched_sound(
     instruments: &[super::super::NativeInstrumentSlot],
@@ -313,7 +314,7 @@ fn pitched_sound(
             Some(Sound::Midi {
                 channel: midi_event_channel(instruments, channel),
                 note,
-                velocity: instrument.midi_velocity,
+                velocity: velocity_against_base(instrument.midi_velocity, velocity),
             })
         }
         (InstrumentType::None, _) => Some(Sound::Audio {
@@ -385,7 +386,7 @@ fn route_event_without_intent(
                 (InstrumentRoute::ExternalMidi, Some(instrument)) => Sound::Midi {
                     channel: midi_event_channel(instruments, channel),
                     note,
-                    velocity: instrument.midi_velocity,
+                    velocity: velocity_against_base(instrument.midi_velocity, velocity),
                 },
                 (InstrumentRoute::ExternalMidi | InstrumentRoute::Muted, _) => return,
             };

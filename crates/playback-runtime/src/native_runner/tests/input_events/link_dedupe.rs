@@ -209,7 +209,8 @@ pub(crate) fn two_instruments_on_one_midi_channel_send_the_louder_hit_once() {
         })
         .unwrap();
 
-    assert_eq!(midi, vec![(3, 60, 100, Some(150))]);
+    // Velocity 100 at the triggers' 100 of the base 96.
+    assert_eq!(midi, vec![(3, 60, 104, Some(150))]);
 }
 
 #[test]

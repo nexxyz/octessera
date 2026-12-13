@@ -99,11 +99,13 @@ recording to new notes. Handy, or a happy accident, depending on the day. See
 ## Play outboard gear
 
 A `MIDI Inst.` slot sends notes to external gear instead of making sound.
-Switch on its **Enabled**, then set **Channel** and **Velocity**. Every note
-the layers play on the slot goes out at that one **Velocity**: the layer picks
-which notes and when, and your gear takes it from there. Want dynamics after
-all? Bind **Velocity** to an LFO or Aux. Keys passed on with **Notes Thru**
-keep the velocity you played them with. A slot sends
+Switch on its **Enabled**, then set **Channel** and **Velocity**. A plain note
+from the layers goes out at that **Velocity**; stamp a tile High or Low, or
+switch on an X/Y Velocity lane, and it goes out louder or softer in
+proportion, with **Vel Scale** and **Vel Curve** having the last word, just
+like the internal instruments. Binding **Velocity** to an LFO or Aux works
+too. Keys passed on with **Notes Thru** keep the velocity you played them with
+(Vel Scale still applies). A slot sends
 nothing until both **Enabled** and `System > MIDI > MIDI Active` are on, and
 MIDI never passes through the internal effects. Two slots on one channel share
 the synth on the other end, so give each slot its own channel if their notes
@@ -117,7 +119,9 @@ Set **Note** (it shows the note and General MIDI drum name, like
 usual *Shift* row and *Shift* + *Fn* column tricks. *Back* finishes.
 
 A stamped tile sends its note and velocity on the slot's **Channel** (10, the
-usual drum channel, unless you change it) and lets go after **Gate**. Turn
+usual drum channel, unless you change it) and lets go after **Gate**. Link's
+stamp levels, X/Y Velocity and Vel Scale nudge that velocity just as they do
+a MIDI Inst.'s. Turn
 Gate all the way down, past 10 ms, to `Off` for drum boxes that would rather
 not hear note-offs.
 Tiles you didn't stamp stay quiet, which makes it easy to leave holes in a

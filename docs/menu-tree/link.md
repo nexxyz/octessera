@@ -85,7 +85,7 @@ Link
 ├── BPM: [40..240] step 1  default 120
 ├── Swing A: [1..7] step 1  default 4
 ├── Swing B: [1..7] step 1  default 4
-├── Vel Scale: [0..200] step 5 %  default 100; last step of an internal instrument's velocity
+├── Vel Scale: [0..200] step 5 %  default 100; last step of every note's velocity, MIDI slots included
 ├── Vel Curve: [linear | soft | hard]  default linear; applied just before Vel Scale
 └── Mappings (group)                              ← patch-wide, not one layer's
     ├── Aux Mappings (group)

@@ -1,6 +1,7 @@
 use super::super::super::drum_config::{drum_velocity_level, drum_voice_midi_note};
 use super::super::super::sample_assignment_payload::tile_offset;
 use super::super::super::{NativeInstrumentSlot, NativeSampleAssignment, GRID_WIDTH};
+use crate::native_runner::instrument_runtime::BASE_TRIGGER_VELOCITY;
 use crate::native_runner::InstrumentType;
 use crate::protocol::TileHit;
 use platform_core::TileTriggerIntent;
@@ -129,6 +130,13 @@ fn tile_pitch_cents(
         + transpose.map_or(0, i16::from)
         + link_note.map_or(0, |note| i16::from(note) - FOLLOW_PITCH_CENTER_NOTE);
     (semitones * 100 + i16::from(tune_cents)).clamp(-TILE_PITCH_CENTS_LIMIT, TILE_PITCH_CENTS_LIMIT)
+}
+
+/// A MIDI slot's own velocity `base` as a trigger at `velocity` plays it: the base velocity
+/// sends `base` itself, a stamp level or X/Y Velocity above or below it in proportion.
+pub(in crate::native_runner) fn velocity_against_base(base: u8, velocity: u8) -> u8 {
+    (u16::from(base) * u16::from(velocity.clamp(1, 127)) / u16::from(BASE_TRIGGER_VELOCITY))
+        .clamp(1, 127) as u8
 }
 
 pub(in crate::native_runner) fn scale_velocity(level_velocity: u8, source_velocity: u8) -> u8 {
