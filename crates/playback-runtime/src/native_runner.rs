@@ -412,8 +412,6 @@ pub struct NativeRunner {
     fast_autosave_marks: usize,
     #[cfg(test)]
     modulation_process_calls: usize,
-    #[cfg(test)]
-    engine_runtime_sync_calls: usize,
     /// Every layer drain since tests last took them, with the slots it released.
     #[cfg(test)]
     test_layer_drains: Vec<(usize, u16)>,

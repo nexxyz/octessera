@@ -151,7 +151,6 @@ fn a_sampler_key_up_between_pulses_sounds_after_the_copy_already_sent() {
         tune_semis: 0,
         tune_cents: 0,
     }];
-    runner.sync_engine_runtime_config();
     run_until(&mut runtime, &mut runner, &mut host, 18);
     let mut sent_at = vec![host.now(); host.tile_hits.len()];
     let tile = |kind: &str| json!({ "type": kind, "x": 2, "y": 3 });

@@ -328,6 +328,7 @@ impl NativeRunner {
         };
         let turn = turn_length(arp, due, swing, bpm);
         let length_ms = (turn.as_secs_f64() * 1000.0 * f64::from(arp.gate_pct) / 100.0) as u32;
+        let transpose_offset = self.play_transpose_offset_for_layer(layer_index);
         let sense = &self.layers[layer_index].link;
         let keys = &self.link_arp.pools[layer_index][slot].keys;
         let notes = match &played {
@@ -336,7 +337,14 @@ impl NativeRunner {
         };
         for (index, note) in notes.iter().enumerate() {
             let key = &keys[note.key];
-            let Some(mut press) = press_at_lanes(&key.press, &self.instruments, sense) else {
+            let again = press_at_lanes(
+                &key.press,
+                &self.instruments,
+                sense,
+                transpose_offset,
+                &self.global_sound,
+            );
+            let Some(mut press) = again else {
                 continue;
             };
             // A key's Octaves copies struck together send its tile's filter once.

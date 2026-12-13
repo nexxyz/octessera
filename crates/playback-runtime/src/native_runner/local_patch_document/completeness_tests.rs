@@ -120,7 +120,6 @@ fn setting_only_system_save_remains_available_with_local_samples() {
     runner.instruments[0].note_behavior = NoteBehavior::Hold;
     runner.instruments[0].sample_paths[0] = Some("userdata/User Kit/custom.wav".into());
     runner.instruments[1].sample_paths[7] = Some("sd-card/octessera/samples/kick.wav".into());
-    runner.sync_engine_runtime_config();
     let _ = input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
     runner.mark_config_dirty();
     let patch_dirty_revision = runner.dirty_revision;

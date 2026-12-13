@@ -8,7 +8,6 @@ use crate::interpretation::{
     TickStrategy, TileTriggerKind,
 };
 use crate::mapping::{default_mapping_config, MappingConfig};
-use crate::transforms::{GlobalSoundConfig, VelocityCurve};
 use serde_json::Value;
 
 const STEPS: usize = 400;
@@ -37,10 +36,6 @@ fn engine_mapped(behavior: NativeBehavior, seed: u64, mapping: MappingConfig) ->
             y: AxisStrategy::Ignore,
         },
         mapping_config: mapping,
-        global_sound: GlobalSoundConfig {
-            velocity_scale_pct: 100,
-            velocity_curve: VelocityCurve::Linear,
-        },
         layer_index: 0,
         random_seed: Some(RandomSeed::Seeded(seed)),
     })

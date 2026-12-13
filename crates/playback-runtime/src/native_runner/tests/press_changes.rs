@@ -15,7 +15,6 @@ fn sounding_direct_sequencer(live: usize) -> NativeRunner {
     runner.instruments[0].note_behavior = NoteBehavior::Hold;
     runner.instruments[1].kind = InstrumentType::Synth;
     runner.instruments[1].note_behavior = NoteBehavior::Hold;
-    runner.sync_engine_runtime_config();
     let link = &mut runner.layers[0].link;
     link.scan_mode = ScanMode::None;
     link.note_preview = false;

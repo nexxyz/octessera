@@ -85,8 +85,8 @@ Link
 ├── BPM: [40..240] step 1  default 120
 ├── Swing A: [1..7] step 1  default 4
 ├── Swing B: [1..7] step 1  default 4
-├── Vel Scale: [0..200] step 5 %  default 100; every note's velocity, after mapping
-├── Vel Curve: [linear | soft | hard]  default linear
+├── Vel Scale: [0..200] step 5 %  default 100; last step of an internal instrument's velocity
+├── Vel Curve: [linear | soft | hard]  default linear; applied just before Vel Scale
 └── Mappings (group)                              ← patch-wide, not one layer's
     ├── Aux Mappings (group)
     │   ├── Aux 1 (group)
@@ -226,8 +226,9 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   maps each tile through the rows above; `stamp` plays each tile's note stamp. Each mode shows only
   its own rows, and the layer keeps both sets of values. A stamp is a note 0..127 and a level:
   `Base` plays the base velocity (96), `High`, `Medium` and `Low` the layer's Vel Levels
-  (`layers.N.link.pitch.velocityLevels`, 120, 85 and 45), then X/Y velocity and the global
-  velocity shaping apply as usual. A stamped tile's On, Hold and Off play its note exactly: Scale,
+  (`layers.N.link.pitch.velocityLevels`, 120, 85 and 45). An X/Y Velocity lane replaces that
+  velocity, scaled by a High, Medium or Low level (level x lane / 127), and Vel Curve and Vel Scale
+  shape it last; see [Trigger types](../menu-and-controls-spec.md#trigger-types). A stamped tile's On, Hold and Off play its note exactly: Scale,
   Root, Low/High/1st Note, Out of Range and X/Y Steps do not apply; Play Transpose still
   moves the sound, and X/Y velocity and filter lanes still apply. An unstamped tile's events carry
   no pitch and go before routing: no note-on or note-off, nothing joins the Arp pool, no Delay
@@ -487,7 +488,8 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   empty pool starts it as any key joining one does. A live key's stamp Retrig does the same inside
   the step of its press. A Delay moves when a key joins.
 - Each turn strikes its key from a tile anew, as its instrument plays the tile then: a pad's Tune
-  and Level, a MIDI Drum's note, and the layer's X/Y Velocity and filter lanes at its tile, its
+  and Level, a MIDI Drum's note, the tile's stamp level, Play Transpose, Vel Scale and Vel Curve,
+  and the layer's X/Y Velocity and filter lanes at its tile, its
   filter controls going out right before it, once for Octaves copies struck together. A tile its
   instrument plays nothing for at that turn, such as a MIDI Drum tile cleared, sits the turn out.
   A key from no tile, such as a MIDI keyboard's, plays as it was pressed. Every edit that does

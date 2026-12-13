@@ -26,7 +26,6 @@ impl Copies {
         runner.midi.output_id = Some("out-1".into());
         runner.transport.transport = RuntimeTransportState::Playing;
         runner.rebuild_menu();
-        runner.sync_engine_runtime_config();
         let mut copies = Self {
             runtime: PlaybackRuntime::new(RuntimeConfig::default()),
             runner,

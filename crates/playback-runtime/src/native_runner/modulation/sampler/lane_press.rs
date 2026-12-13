@@ -1,26 +1,26 @@
 //! A tile's press at its layer's X/Y lanes: routing presses it here as the tile lights, and each
-//! Arp turn presses it here again, so X/Y Velocity and the X/Y filter lanes follow live while its
-//! key is down.
+//! Arp turn presses it here again, so its stamp level, X/Y Velocity, the X/Y filter lanes, Play
+//! Transpose and Vel Scale and Vel Curve follow live while its key is down.
 
+use super::tile_hits::scale_velocity;
 use super::{
     cc_events_from_intent, instrument_route, midi_event_channel, press_for_intent, push_control,
-    velocity_from_intent, KeyEvent, KeyPress, RoutedMusicalEvents,
+    velocity_from_intent, KeyEvent, KeyPress, RoutedMusicalEvents, Sound,
 };
+use crate::native_runner::instrument_runtime::BASE_TRIGGER_VELOCITY;
 use crate::native_runner::{NativeInstrumentSlot, NativeLinkLayer};
-use platform_core::TileTriggerIntent;
+use platform_core::{GlobalSoundConfig, TileTriggerIntent};
 
-/// The tile a press came from, with the velocity it landed with before the X/Y lanes and its
-/// Play Transpose, so it can sound again as its slot and the lanes play the tile later.
+/// The tile a press came from, so it can sound again as its slot and the lanes play the tile
+/// later.
 #[derive(Clone, Debug, PartialEq)]
 pub(in crate::native_runner) struct LaneSource {
     pub(in crate::native_runner) intent: TileTriggerIntent,
-    pub(in crate::native_runner) velocity: u8,
-    pub(in crate::native_runner) transpose_offset: i8,
 }
 
-/// The press of `slot`'s key `note` from `intent`'s tile at `velocity`, or at `sense`'s X/Y
-/// Velocity where it has one, remembering its tile; None when the instrument plays nothing for
-/// it.
+/// The press of `slot`'s key `note` from `intent`'s tile at `velocity`, remembering its tile;
+/// None when the instrument plays nothing for it. `sense`'s X/Y Velocity, where it has one,
+/// replaces `velocity`, scaled by the tile's stamp level as a Sampler or Drum level scales.
 pub(in crate::native_runner) fn tile_press(
     instruments: &[NativeInstrumentSlot],
     intent: &TileTriggerIntent,
@@ -28,18 +28,50 @@ pub(in crate::native_runner) fn tile_press(
     transpose_offset: i8,
     sense: Option<&NativeLinkLayer>,
 ) -> Option<KeyPress> {
-    let laned = sense
-        .and_then(|sense| velocity_from_intent(intent, sense))
-        .unwrap_or(velocity);
-    let press = press_for_intent(instruments, intent, slot, note, laned, transpose_offset)?;
+    let laned = sense.and_then(|sense| {
+        let lane = velocity_from_intent(intent, sense)?;
+        let level = sense.note_stamps.level_velocity_at(intent.x, intent.y);
+        Some(level.map_or(lane, |level| scale_velocity(level, lane)))
+    });
+    let press = press_for_intent(
+        instruments,
+        intent,
+        slot,
+        note,
+        laned.unwrap_or(velocity),
+        transpose_offset,
+    )?;
     Some(KeyPress {
         lane_source: Some(LaneSource {
             intent: intent.clone(),
-            velocity,
-            transpose_offset,
         }),
         ..press
     })
+}
+
+/// Vel Curve and then Vel Scale on what `press` sounds, the last step before it plays; a MIDI
+/// Inst. or MIDI Drum note keeps its slot's own velocity.
+pub(in crate::native_runner) fn shape_press_velocity(
+    press: &mut KeyPress,
+    shape: &GlobalSoundConfig,
+) {
+    match &mut press.sound {
+        Sound::Audio { velocity, .. } => *velocity = shape.shape_velocity(*velocity),
+        Sound::Drum(hit) | Sound::Sample(hit) => hit.velocity = shape.shape_velocity(hit.velocity),
+        Sound::Midi { .. } => {}
+    }
+}
+
+/// Shapes the velocity of each press in `routed`, as `shape_press_velocity` does.
+pub(in crate::native_runner) fn shape_routed_velocities(
+    routed: &mut RoutedMusicalEvents,
+    shape: &GlobalSoundConfig,
+) {
+    for event in &mut routed.keys {
+        if let KeyEvent::Press(press) = event {
+            shape_press_velocity(press, shape);
+        }
+    }
 }
 
 /// Pushes the filter controls `sense`'s X/Y lanes send for `intent`'s tile on `slot`.
@@ -57,25 +89,33 @@ pub(in crate::native_runner) fn push_lane_controls(
     }
 }
 
-/// `press` struck again from its tile now, as its slot and `sense`'s X/Y Velocity play the tile:
-/// its channel, pad, Tune, Level and MIDI Drum note and Duration as they are now; None when the
-/// slot plays nothing for the tile now. A press from no tile, such as a MIDI keyboard key, comes
-/// back as it landed.
+/// `press` struck again from its tile now, as its slot and `sense` play the tile under
+/// `transpose_offset` and `shape`: its stamp level, X/Y Velocity, channel, pad, Tune, Level and
+/// MIDI Drum note and Duration as they are now; None when the slot plays nothing for the tile
+/// now. A press from no tile, such as a MIDI keyboard key, comes back as it landed.
 pub(in crate::native_runner) fn press_at_lanes(
     press: &KeyPress,
     instruments: &[NativeInstrumentSlot],
     sense: &NativeLinkLayer,
+    transpose_offset: i8,
+    shape: &GlobalSoundConfig,
 ) -> Option<KeyPress> {
     let Some(source) = &press.lane_source else {
         return Some(press.clone());
     };
+    let intent = &source.intent;
+    let velocity = sense
+        .note_stamps
+        .level_velocity_at(intent.x, intent.y)
+        .unwrap_or(BASE_TRIGGER_VELOCITY);
     let mut again = tile_press(
         instruments,
-        &source.intent,
-        (press.slot, press.pitch, source.velocity),
-        source.transpose_offset,
+        intent,
+        (press.slot, press.pitch, velocity),
+        transpose_offset,
         Some(sense),
     )?;
+    shape_press_velocity(&mut again, shape);
     again.origin = press.origin;
     #[cfg(test)]
     {

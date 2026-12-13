@@ -10,7 +10,6 @@ pub(super) fn hold_looper(length: usize) -> NativeRunner {
     })
     .unwrap();
     runner.instruments[0].note_behavior = NoteBehavior::Hold;
-    runner.sync_engine_runtime_config();
     super::super::midi_note_in::press_play(&mut runner);
     runner
 }

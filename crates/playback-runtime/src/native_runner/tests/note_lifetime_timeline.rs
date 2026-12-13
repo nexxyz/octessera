@@ -31,7 +31,6 @@ impl Script {
         }
         runner.test_set_midi_enabled(true);
         setup(&mut runner);
-        runner.sync_engine_runtime_config();
         runner.skip_startup_splash();
         runner.send(HostMessage::TransportStop).unwrap();
         let mut script = Self {

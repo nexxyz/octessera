@@ -24,7 +24,6 @@ impl Rig {
         runner.transport.transport = RuntimeTransportState::Playing;
         runner.rebuild_menu();
         runner.refresh_active_mapping_config();
-        runner.sync_engine_runtime_config();
         let mut rig = Self {
             runtime: PlaybackRuntime::new(RuntimeConfig::default()),
             runner,

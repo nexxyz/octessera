@@ -47,7 +47,6 @@ pub(super) fn sampler_runner(note_behavior: &str) -> NativeRunner {
             tune_cents: 0,
         })
         .collect();
-    runner.sync_engine_runtime_config();
     runner
 }
 
@@ -295,7 +294,6 @@ fn restamping_drops_a_waiting_one_shot_press_that_would_land_on_a_hold_slot() {
     let on = [Some(intent(1, TileTriggerKind::Activate))];
     assert!(route(&mut runner, vec![held_on()], &on).is_empty());
     runner.instruments[0].note_behavior = NoteBehavior::Hold;
-    runner.sync_engine_runtime_config();
 
     runner.handle_sample_assignment_grid_press(0, 5, 1, 0);
     let mut due = land_all(&mut runner, 0);

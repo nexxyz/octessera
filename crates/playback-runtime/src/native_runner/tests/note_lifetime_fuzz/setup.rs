@@ -310,7 +310,6 @@ pub(super) fn fuzz_runner(seed: u64) -> NativeRunner {
     if stamps_notes(seed) {
         stamp_notes(&mut runner, seed);
     }
-    runner.sync_engine_runtime_config();
     // Every engine takes the Link set above, as a menu edit would hand it over.
     for layer in 0..LAYER_COUNT {
         let profile = runner.interpretation_profile_for_layer(layer);

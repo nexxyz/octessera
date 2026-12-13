@@ -82,6 +82,7 @@ impl NativeRunner {
     /// pattern's place, and returns the keys it moved.
     fn repitch_arp_pools(&mut self, layer_index: usize) -> Vec<Moved> {
         let struck = self.struck_keys();
+        let transpose_offset = self.play_transpose_offset_for_layer(layer_index);
         let layer = &self.layers[layer_index];
         let (arp, sense) = (layer.link.arp, &layer.link);
         let profile = layer.engine.interpretation_profile();
@@ -144,7 +145,14 @@ impl NativeRunner {
                 };
                 let from = (key.press.pitch, key.press.sound.pad());
                 key.press.pitch = note;
-                if let Some(again) = press_at_lanes(&key.press, &self.instruments, sense) {
+                let again = press_at_lanes(
+                    &key.press,
+                    &self.instruments,
+                    sense,
+                    transpose_offset,
+                    &self.global_sound,
+                );
+                if let Some(again) = again {
                     key.press.sound = again.sound;
                 }
                 moved.push(Moved {

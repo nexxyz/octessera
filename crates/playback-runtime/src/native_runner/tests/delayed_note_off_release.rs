@@ -18,7 +18,6 @@ fn delayed_release_runner(midi: bool) -> NativeRunner {
     }
     runner.instruments[0] = instrument;
     runner.transport.transport = RuntimeTransportState::Playing;
-    runner.sync_engine_runtime_config();
     runner
 }
 

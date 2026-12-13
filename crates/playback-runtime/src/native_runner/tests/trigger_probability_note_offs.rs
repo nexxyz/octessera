@@ -12,7 +12,6 @@ fn held_keys_runner() -> NativeRunner {
     let mut instrument = NativeInstrumentSlot::new(0);
     instrument.note_behavior = NoteBehavior::Hold;
     runner.instruments[0] = instrument;
-    runner.sync_engine_runtime_config();
     runner
 }
 

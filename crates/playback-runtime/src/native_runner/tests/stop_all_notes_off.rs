@@ -19,7 +19,6 @@ fn midi_keys_runner_with(config: NativeRunnerConfig) -> NativeRunner {
     runner.instruments[0] = instrument;
     runner.test_set_midi_enabled(true);
     runner.transport.transport = RuntimeTransportState::Playing;
-    runner.sync_engine_runtime_config();
     runner
 }
 

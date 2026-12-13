@@ -85,7 +85,6 @@ fn stamped_pad_scan(kind: InstrumentType) -> NativeRunner {
         .map(|&(x, voice)| json!({ "x": x, "y": 2, "voice": voice }))
         .collect::<Vec<_>>());
     runner.layers[0].link.note_preview = true;
-    runner.sync_engine_runtime_config();
     runner.refresh_active_interpretation_profile();
     runner
 }
@@ -129,7 +128,6 @@ fn a_drum_finger_up_cuts_its_voice_while_the_line_strikes_another() {
     let mut runner = stamped_pad_scan(InstrumentType::Drum);
     runner.instruments[0].note_behavior = NoteBehavior::Oneshot;
     runner.instruments[0].note_off_cuts = true;
-    runner.sync_engine_runtime_config();
     for _ in 0..4 {
         scan_step(&mut runner);
     }

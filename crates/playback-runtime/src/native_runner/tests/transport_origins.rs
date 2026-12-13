@@ -19,7 +19,6 @@ pub(crate) fn transport_stop_ends_held_fingers_on_their_routes_and_finger_ups_en
     runner.layers[1].link.note_preview = true;
     runner.layers[1].link.activate.slot = 1;
     runner.select_layer_behavior(1, "keys").unwrap();
-    runner.sync_engine_runtime_config();
 
     let active_press = device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
     assert!(active_press.iter().any(|message| matches!(

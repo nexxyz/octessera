@@ -21,7 +21,6 @@ fn scan_off_note_off_runtime(note_behavior: &str) -> (PlaybackRuntime, NativeRun
     runner.layers[0].link.deactivate.action = TriggerAction::NoteOff;
     runner.refresh_active_mapping_config();
     runner.refresh_active_interpretation_profile();
-    runner.sync_engine_runtime_config();
     let mut runtime = PlaybackRuntime::new(RuntimeConfig::default());
     let mut host = FakeHost::default();
     press(&mut runtime, &mut runner, &mut host, 2, 3);

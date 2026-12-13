@@ -115,6 +115,16 @@ impl NoteStamps {
         })
     }
 
+    /// The velocity of the level stamped on tile (`x`, `y`) in Stamp mode; None at Base, on an
+    /// unstamped tile and in Scale mode.
+    pub(crate) fn level_velocity_at(&self, x: usize, y: usize) -> Option<u8> {
+        if self.mode == NoteMode::Scale {
+            return None;
+        }
+        let stamp = self.tiles.get(y * GRID_WIDTH + x).copied().flatten()?;
+        self.velocity(stamp.level)
+    }
+
     fn velocity(&self, level: StampLevel) -> Option<u8> {
         let [high, medium, low] = self.velocity_levels;
         match level {

@@ -18,7 +18,6 @@ use crate::interpretation::{
     TickStrategy, TileTriggerIntent,
 };
 use crate::mapping::{default_mapping_config, TriggerAction};
-use crate::transforms::{GlobalSoundConfig, VelocityCurve};
 use crate::{MusicalEvent, NativeLayerEngine, NativeLayerEngineConfig};
 use cases::{base_of, cases, Case, Detail};
 use serde_json::Value;
@@ -204,10 +203,6 @@ fn engine(behavior: NativeBehavior, behavior_config: Value) -> NativeLayerEngine
             y: AxisStrategy::ScaleStep { step: 2 },
         },
         mapping_config,
-        global_sound: GlobalSoundConfig {
-            velocity_scale_pct: 100,
-            velocity_curve: VelocityCurve::Linear,
-        },
         layer_index: 0,
         random_seed: Some(seed()),
     })

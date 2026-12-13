@@ -95,15 +95,14 @@ impl NativeRunner {
     }
 
     /// Before a due step of layer `index`, `rest` pulses ago, once its queue landed: its engine
-    /// takes its Link and sound, and the drain waiting for the step lands, in step time `round`.
+    /// takes its Link, and the drain waiting for the step lands, in step time `round`.
     fn drain_before_step(&mut self, index: usize, rest: u32, round: u64, ticks: &mut LayerTicks) {
-        // The selected layer's engine follows every edit at once; another one takes its Link and
-        // sound at its own steps.
+        // The selected layer's engine follows every edit at once; another one takes its Link at
+        // its own steps.
         if index != self.active_layer_index && !self.inactive_layer_is_idle(index) {
             let profile = self.interpretation_profile_for_layer(index);
             let mapping = self.mapping_config_for_layer(index);
             let engine = &mut self.layers[index].engine;
-            engine.set_global_sound(self.global_sound.clone());
             engine.set_interpretation_profile(profile);
             engine.set_mapping_config(mapping);
         }

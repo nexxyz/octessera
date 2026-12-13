@@ -1,9 +1,8 @@
 use platform_core::{
     default_mapping_config, get_native_behavior, list_native_behavior_ids, AxisStrategy,
-    BehaviorActionInput, BehaviorConfigItemType, BehaviorContext, DeviceInput, GlobalSoundConfig,
+    BehaviorActionInput, BehaviorConfigItemType, BehaviorContext, DeviceInput,
     InterpretationEventProfile, InterpretationProfile, InterpretationStateProfile, NativeBehavior,
-    NativeLayerEngine, NativeLayerEngineConfig, TickStrategy, VelocityCurve, GRID_HEIGHT,
-    GRID_WIDTH,
+    NativeLayerEngine, NativeLayerEngineConfig, TickStrategy, GRID_HEIGHT, GRID_WIDTH,
 };
 use serde_json::Value;
 
@@ -78,10 +77,6 @@ fn native_layer_engine_mutators_and_scan_modes_are_publicly_stable() {
             y: AxisStrategy::ScaleStep { step: 2 },
         },
         mapping_config: default_mapping_config(),
-        global_sound: GlobalSoundConfig {
-            velocity_scale_pct: 100,
-            velocity_curve: VelocityCurve::Linear,
-        },
         layer_index: 2,
         random_seed: None,
     })
@@ -97,10 +92,6 @@ fn native_layer_engine_mutators_and_scan_modes_are_publicly_stable() {
         },
         x: AxisStrategy::ScaleStep { step: 1 },
         y: AxisStrategy::ScaleStep { step: 2 },
-    });
-    engine.set_global_sound(GlobalSoundConfig {
-        velocity_scale_pct: 100,
-        velocity_curve: VelocityCurve::Linear,
     });
 
     let _ = engine

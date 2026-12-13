@@ -8,10 +8,8 @@ use crate::interpretation::{
 };
 use crate::interpretation_scan::{compute_degree, scan_line};
 use crate::mapping::{
-    activate_tile_for_note, map_intents_to_musical_events, MappingConfig, MappingResult,
-    TriggerAction,
+    activate_tile_for_note, map_intents_to_musical_events, MappingConfig, TriggerAction,
 };
-use crate::transforms::{apply_global_sound, GlobalSoundConfig};
 use crate::MusicalEvent;
 use crate::{PlayStyle, TileTriggerKind};
 use serde_json::Value;
@@ -23,7 +21,6 @@ pub struct NativeLayerEngineConfig {
     pub behavior_config: Value,
     pub interpretation_profile: InterpretationProfile,
     pub mapping_config: MappingConfig,
-    pub global_sound: GlobalSoundConfig,
     pub layer_index: usize,
     pub random_seed: Option<RandomSeed>,
 }
@@ -59,7 +56,6 @@ pub struct NativeLayerEngine {
     state: NativeBehaviorState,
     interpretation_profile: InterpretationProfile,
     mapping_config: MappingConfig,
-    global_sound: GlobalSoundConfig,
     tick: usize,
     random: LayerRandom,
     step_phase: StepPhase,
@@ -102,7 +98,6 @@ impl NativeLayerEngine {
             state,
             interpretation_profile: config.interpretation_profile,
             mapping_config: config.mapping_config,
-            global_sound: config.global_sound,
             tick: 0,
             random: LayerRandom::for_seed(config.random_seed),
             step_phase: StepPhase::Stopped,
@@ -213,8 +208,11 @@ impl NativeLayerEngine {
         }
         let mut offs = map_intents_to_musical_events(&offs, &self.mapping_config);
         self.tile_notes.note_played(&mut offs, false);
-        let (events, event_intents) = self.finalize_events(&offs)?;
-        Ok(events.into_iter().zip(event_intents).collect())
+        Ok(offs
+            .events
+            .into_iter()
+            .zip(offs.event_intents.into_iter().map(Some))
+            .collect())
     }
 
     pub fn tick(&mut self) -> Result<NativeTickResult, String> {
@@ -292,12 +290,10 @@ impl NativeLayerEngine {
             self.tile_notes.note_live(&live_tiles, &self.mapping_config);
         }
         self.tick = self.tick.saturating_add(1);
-        let (events, event_intents) = self.finalize_events(&mapped)?;
-
         Ok(NativeTickResult {
-            events,
+            events: mapped.events,
             mapped_intents: mapped.intents,
-            event_intents,
+            event_intents: mapped.event_intents.into_iter().map(Some).collect(),
             live_tiles,
             unstamped_offs: mapped.unstamped_offs,
             model: after,
@@ -330,10 +326,6 @@ impl NativeLayerEngine {
         for (seen, tile) in self.scan_bar.iter_mut().zip(line) {
             *seen = next.tiles.get(tile).copied().unwrap_or(false);
         }
-    }
-
-    pub fn set_global_sound(&mut self, global_sound: GlobalSoundConfig) {
-        self.global_sound = global_sound;
     }
 
     /// The tiles under the scan bar at the step that sounded last, before the first step those it
@@ -457,18 +449,6 @@ impl NativeLayerEngine {
         let live = self.live_tile_intents(&[(tile % GRID_WIDTH, tile / GRID_WIDTH, pressed)]);
         let waiting_offs = self.remember_unplayed(&before, &after, &live)?;
         Ok(recorded.then_some(waiting_offs))
-    }
-
-    fn finalize_events(
-        &mut self,
-        mapped: &MappingResult,
-    ) -> Result<(Vec<MusicalEvent>, Vec<Option<TileTriggerIntent>>), String> {
-        let event_intents: Vec<_> = mapped.event_intents.iter().cloned().map(Some).collect();
-        let events = apply_global_sound(&mapped.events, &self.global_sound);
-        if events.len() != event_intents.len() {
-            return Err("event intent metadata length mismatch after global sound".into());
-        }
-        Ok((events, event_intents))
     }
 }
 

@@ -149,7 +149,6 @@ fn a_waiting_press_landing_on_a_slot_gone_hold_holds_its_key_until_the_next_off(
         &at(1, TileTriggerKind::Activate),
     );
     runner.instruments[0].note_behavior = NoteBehavior::Hold;
-    runner.sync_engine_runtime_config();
     layer_steps(&mut runner, 2);
     assert_eq!(runner.held_keys.held_count(), 1, "it lands held");
     route(

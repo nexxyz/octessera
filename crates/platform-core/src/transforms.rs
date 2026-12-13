@@ -1,4 +1,3 @@
-use crate::events::MusicalEvent;
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -41,37 +40,18 @@ pub struct GlobalSoundConfig {
     pub velocity_curve: VelocityCurve,
 }
 
-pub fn apply_global_sound(
-    events: &[MusicalEvent],
-    config: &GlobalSoundConfig,
-) -> Vec<MusicalEvent> {
-    let scale = (config.velocity_scale_pct as f32 / 100.0).clamp(0.0, 2.0);
-    events
-        .iter()
-        .map(|event| match event {
-            MusicalEvent::NoteOn {
-                channel,
-                note,
-                velocity,
-                duration_ms,
-            } => {
-                let normalized = (*velocity).clamp(1, 127) as f32 / 127.0;
-                let shaped = match config.velocity_curve {
-                    VelocityCurve::Linear => normalized,
-                    VelocityCurve::Soft => normalized.sqrt(),
-                    VelocityCurve::Hard => normalized * normalized,
-                };
-                let next_velocity = (shaped * 127.0 * scale).round().clamp(1.0, 127.0) as u8;
-                MusicalEvent::NoteOn {
-                    channel: *channel,
-                    note: *note,
-                    velocity: next_velocity,
-                    duration_ms: *duration_ms,
-                }
-            }
-            _ => event.clone(),
-        })
-        .collect()
+impl GlobalSoundConfig {
+    /// `velocity` after Vel Curve and then Vel Scale, the last step before a note sounds.
+    pub fn shape_velocity(&self, velocity: u8) -> u8 {
+        let scale = (f32::from(self.velocity_scale_pct) / 100.0).clamp(0.0, 2.0);
+        let normalized = f32::from(velocity.clamp(1, 127)) / 127.0;
+        let shaped = match self.velocity_curve {
+            VelocityCurve::Linear => normalized,
+            VelocityCurve::Soft => normalized.sqrt(),
+            VelocityCurve::Hard => normalized * normalized,
+        };
+        (shaped * 127.0 * scale).round().clamp(1.0, 127.0) as u8
+    }
 }
 
 #[cfg(test)]
@@ -79,25 +59,15 @@ mod tests {
     use super::*;
 
     #[test]
-    fn applies_global_sound_scales_velocity_and_keeps_duration() {
-        let events = vec![MusicalEvent::NoteOn {
-            channel: 0,
-            note: 60,
-            velocity: 64,
-            duration_ms: None,
-        }];
-        let config = GlobalSoundConfig {
-            velocity_scale_pct: 50,
-            velocity_curve: VelocityCurve::Linear,
+    fn shape_velocity_curves_then_scales() {
+        let shape = |velocity_scale_pct, velocity_curve| GlobalSoundConfig {
+            velocity_scale_pct,
+            velocity_curve,
         };
-        assert_eq!(
-            apply_global_sound(&events, &config),
-            vec![MusicalEvent::NoteOn {
-                channel: 0,
-                note: 60,
-                velocity: 32,
-                duration_ms: None,
-            }]
-        );
+        assert_eq!(shape(50, VelocityCurve::Linear).shape_velocity(64), 32);
+        assert_eq!(shape(100, VelocityCurve::Linear).shape_velocity(96), 96);
+        assert_eq!(shape(100, VelocityCurve::Hard).shape_velocity(64), 32);
+        assert_eq!(shape(200, VelocityCurve::Soft).shape_velocity(64), 127);
+        assert_eq!(shape(0, VelocityCurve::Linear).shape_velocity(64), 1);
     }
 }

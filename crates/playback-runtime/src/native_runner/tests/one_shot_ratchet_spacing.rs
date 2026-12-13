@@ -45,7 +45,6 @@ fn ratcheting_runner(midi: bool, retrig: u8, gate_ms: u16) -> NativeRunner {
     for x in 0..GRID_WIDTH {
         device_input(&mut runner, json!({ "type": "grid_press", "x": x, "y": x }));
     }
-    runner.sync_engine_runtime_config();
     runner
 }
 

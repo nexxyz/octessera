@@ -308,7 +308,6 @@ impl NativeRunner {
         self.apply_sample_browser_favourites_payload(&typed);
         self.refresh_active_mapping_config();
         self.refresh_active_interpretation_profile();
-        self.sync_engine_runtime_config();
         self.restart_random_streams();
         self.menu.state = Default::default();
         Ok(())

@@ -27,7 +27,6 @@ pub(super) fn keyboard_runner(behavior: &str) -> NativeRunner {
     runner.instruments[MIDI_SLOT].midi_enabled = true;
     runner.instruments[MIDI_SLOT].midi_channel = MIDI_OUT_CHANNEL + 1;
     runner.rebuild_menu();
-    runner.sync_engine_runtime_config();
     runner
 }
 

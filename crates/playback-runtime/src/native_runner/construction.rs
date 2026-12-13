@@ -47,7 +47,6 @@ impl NativeRunner {
                 config.behavior_config.clone(),
                 config.interpretation_profile.clone(),
                 config.mapping_config.clone(),
-                config.global_sound.clone(),
                 index,
             )?;
             layers.push(NativeLayer::new(
@@ -150,8 +149,6 @@ impl NativeRunner {
             fast_autosave_marks: 0,
             #[cfg(test)]
             modulation_process_calls: 0,
-            #[cfg(test)]
-            engine_runtime_sync_calls: 0,
             #[cfg(test)]
             test_layer_drains: Vec::new(),
             #[cfg(test)]

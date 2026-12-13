@@ -290,7 +290,6 @@ fn midi_runner() -> NativeRunner {
     runner.layers[0].link.activate.slot = 0;
     runner.layers[0].link.note_preview = true;
     runner.test_set_midi_enabled(true);
-    runner.sync_engine_runtime_config();
     runner
 }
 

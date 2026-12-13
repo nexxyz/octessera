@@ -20,7 +20,6 @@ fn keys_runner(behavior: &str, delay: &str) -> NativeRunner {
     runner.instruments[0].note_behavior = NoteBehavior::Hold;
     set_delays(&mut runner, delay);
     runner.transport.transport = RuntimeTransportState::Playing;
-    runner.sync_engine_runtime_config();
     runner
 }
 
@@ -133,7 +132,6 @@ fn a_short_arp_tile_tap_plays_its_real_length_at_once() {
         let mut runner = super::sampler_tiles::sampler_runner("hold");
         runner.layers[0].link.arp.mode = ArpMode::Up;
         set_delays(&mut runner, delay);
-        runner.sync_engine_runtime_config();
         let played = tap_inside_a_step(&mut runner, (1, 0));
         let hits = played
             .iter()

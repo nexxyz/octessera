@@ -16,7 +16,6 @@ fn midi_hold_runner() -> NativeRunner {
     runner.transport.transport = RuntimeTransportState::Playing;
     runner.rebuild_menu();
     runner.refresh_active_mapping_config();
-    runner.sync_engine_runtime_config();
     runner
 }
 
@@ -26,7 +25,6 @@ pub(crate) fn usb_device_midi_routes_notes_and_internal_clock_without_host_selec
     runner.midi.output_id = None;
     runner.audio_io.usb_midi_out_enabled = true;
     runner.midi.clock_out_enabled = true;
-    runner.sync_engine_runtime_config();
     let mut runtime = PlaybackRuntime::new(RuntimeConfig::default());
     let mut host = FakeHost::default();
 
@@ -270,7 +268,6 @@ fn pause_keeps_a_fingers_one_shot_midi_note_and_cuts_an_arp_turn_only_when_note_
         if arp {
             runner.layers[0].link.arp.mode = ArpMode::Up;
         }
-        runner.sync_engine_runtime_config();
         let mut host = FakeHost::default();
         for input in [
             json!({ "type": "grid_press", "x": 2, "y": 3 }),

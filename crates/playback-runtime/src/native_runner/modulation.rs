@@ -9,7 +9,7 @@ use self::keys::{
 };
 use self::mapping_settings::mapping_setting_kind;
 pub(super) use self::sampler::{
-    apply_sampler_assignments_for_instruments_routed, RoutedMusicalEvents,
+    apply_sampler_assignments_for_instruments_routed, shape_routed_velocities, RoutedMusicalEvents,
 };
 use self::source::{ModulationAxis, ModulationSourceId};
 use self::value::axis_norm;

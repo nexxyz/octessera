@@ -4,9 +4,7 @@ use crate::interpretation::{
     TileTriggerIntent, TileTriggerKind,
 };
 use crate::mapping::{default_mapping_config, TriggerAction};
-use crate::transforms::{GlobalSoundConfig, VelocityCurve};
 
-mod finalization_tests;
 mod live_press_tests;
 mod live_settings_tests;
 mod persistence_tests;
@@ -31,10 +29,6 @@ fn base_config() -> NativeLayerEngineConfig {
             y: AxisStrategy::ScaleStep { step: 2 },
         },
         mapping_config: default_mapping_config(),
-        global_sound: GlobalSoundConfig {
-            velocity_scale_pct: 100,
-            velocity_curve: VelocityCurve::Linear,
-        },
         layer_index: 0,
         random_seed: None,
     }

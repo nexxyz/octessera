@@ -371,6 +371,7 @@ mod usb_role_rows;
 mod user_data_restore;
 mod user_data_restore_rehydration;
 mod user_data_transfer;
+mod velocity_shaping;
 mod waiting_presses;
 mod wifi_switch;
 mod wire_name_enum_tables;

@@ -224,7 +224,6 @@ pub(crate) fn global_sound_and_note_behavior_modulation_syncs_engine_once() {
         2000.0,
         10.0,
     ));
-    runner.engine_runtime_sync_calls = 0;
 
     runner.apply_runtime_modulation(
         &[platform_core::TileTriggerIntent {
@@ -238,7 +237,6 @@ pub(crate) fn global_sound_and_note_behavior_modulation_syncs_engine_once() {
 
     assert_eq!(runner.instruments[0].note_behavior, NoteBehavior::Hold);
     assert_eq!(runner.global_sound.velocity_scale_pct, 200);
-    assert_eq!(runner.engine_runtime_sync_calls, 1);
 }
 
 #[test]

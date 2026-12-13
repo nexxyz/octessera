@@ -94,7 +94,6 @@ fn an_instrument_type_change_mid_run_restrikes_the_run_and_drops_queued_presses(
 fn hold_row_on_instrument_two(runner: &mut NativeRunner) {
     runner.instruments[1].note_behavior = NoteBehavior::Hold;
     runner.layers[0].link.stable.slot = 1;
-    runner.sync_engine_runtime_config();
     runner.refresh_active_mapping_config();
 }
 

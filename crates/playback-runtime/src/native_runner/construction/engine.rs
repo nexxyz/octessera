@@ -6,7 +6,6 @@ impl NativeRunner {
         behavior_config: Value,
         interpretation_profile: InterpretationProfile,
         mapping_config: platform_core::MappingConfig,
-        global_sound: GlobalSoundConfig,
         layer_index: usize,
     ) -> Result<NativeLayerEngine, String> {
         NativeLayerEngine::new(NativeLayerEngineConfig {
@@ -14,7 +13,6 @@ impl NativeRunner {
             behavior_config,
             interpretation_profile,
             mapping_config,
-            global_sound,
             layer_index,
             random_seed: None,
         })
@@ -77,15 +75,5 @@ impl NativeRunner {
         }
         self.transport.layer_pulse_accumulators.fill(0);
         self.transport.layer_counted_steps = [0; LAYER_COUNT];
-    }
-
-    pub(in crate::native_runner) fn sync_engine_runtime_config(&mut self) {
-        #[cfg(test)]
-        {
-            self.engine_runtime_sync_calls = self.engine_runtime_sync_calls.saturating_add(1);
-        }
-        for layer in &mut self.layers {
-            layer.engine.set_global_sound(self.global_sound.clone());
-        }
     }
 }

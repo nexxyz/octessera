@@ -65,7 +65,6 @@ fn system_document_changes_device_state_without_disturbing_live_patch_runtime() 
         })
         .unwrap();
         runner.instruments[0].note_behavior = NoteBehavior::Hold;
-        runner.sync_engine_runtime_config();
         runner
             .send(HostMessage::DeviceInput {
                 input: json!({ "type": "grid_press", "x": 2, "y": 3 }),
@@ -139,7 +138,6 @@ fn system_audio_changes_queue_existing_config_commands_without_resetting_live_pa
     })
     .unwrap();
     runner.instruments[0].note_behavior = NoteBehavior::Hold;
-    runner.sync_engine_runtime_config();
     runner
         .send(HostMessage::DeviceInput {
             input: json!({ "type": "grid_press", "x": 2, "y": 3 }),

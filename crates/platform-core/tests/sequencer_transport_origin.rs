@@ -24,10 +24,6 @@ fn scanning_engine() -> NativeLayerEngine {
             y: AxisStrategy::TimingOnly,
         },
         mapping_config: default_mapping_config(),
-        global_sound: platform_core::GlobalSoundConfig {
-            velocity_scale_pct: 100,
-            velocity_curve: platform_core::VelocityCurve::Linear,
-        },
         layer_index: 0,
         random_seed: None,
     })

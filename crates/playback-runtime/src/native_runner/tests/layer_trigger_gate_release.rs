@@ -8,7 +8,6 @@ fn held_keys_runner() -> NativeRunner {
     .unwrap();
     runner.transport.transport = RuntimeTransportState::Playing;
     runner.instruments[0].note_behavior = NoteBehavior::Hold;
-    runner.sync_engine_runtime_config();
     runner
 }
 
@@ -70,7 +69,6 @@ pub(crate) fn disabling_layer_drains_internal_sample_note_with_sample_routing() 
         tune_semis: 0,
         tune_cents: 0,
     }];
-    runner.sync_engine_runtime_config();
 
     let pressed = press_note(&mut runner, 2, 3);
     assert_eq!(
@@ -96,7 +94,6 @@ pub(crate) fn disabling_layer_drains_external_midi_note_with_midi_routing() {
     runner.instruments[0].midi_enabled = true;
     runner.instruments[0].midi_channel = 3;
     runner.test_set_midi_enabled(true);
-    runner.sync_engine_runtime_config();
 
     let pressed = press_note(&mut runner, 2, 3);
     let note_on = routed_events(&pressed, true)
@@ -126,7 +123,6 @@ pub(crate) fn disabling_one_layer_leaves_another_layer_held() {
     runner.layers[1].link.activate.slot = 1;
     runner.layers[1].link.note_preview = true;
     runner.test_set_midi_enabled(true);
-    runner.sync_engine_runtime_config();
 
     let layer_zero_press = press_note(&mut runner, 2, 3);
     assert!(!routed_events(&layer_zero_press, false).is_empty());
@@ -222,7 +218,6 @@ fn configure_shared_route(runner: &mut NativeRunner, route: SharedRoute) {
     if matches!(route, SharedRoute::Midi) {
         runner.test_set_midi_enabled(true);
     }
-    runner.sync_engine_runtime_config();
 }
 
 /// Two layers pressing one key share its sound, so the first layer whose gate closes ends it for

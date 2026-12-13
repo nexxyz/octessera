@@ -1515,7 +1515,8 @@ is one of the keys under test.
 - Link axis lanes ([link.md](menu-tree/link.md)):
   - Pitch is additive across axes (`X Steps + Y Steps`), signed `-16..16`, and uses scale-degree
     stepping, not post-quantize.
-  - `Velocity` modulates outgoing `note_on` velocity. `Filter Cutoff` emits CC74 (lowpass cutoff)
+  - `Velocity` replaces the trigger's velocity with the lane value; a stamp level scales it and Vel
+    Curve and Vel Scale shape it last (see [Trigger types](#trigger-types)). `Filter Cutoff` emits CC74 (lowpass cutoff)
     and `Filter Res` emits CC71 (lowpass resonance). An internal instrument keeps the last CC74/CC71
     value until a patch load, Panic, Stop, or a change of its instrument type; Pause keeps it. CC74 moves
     the instrument's own cutoff, with its Filter Env and Key Tracking, evenly in pitch: 64 leaves it
@@ -1826,6 +1827,20 @@ sets Scan Mode and Note Preview from its play style; see
 [Link > Events and scanning](menu-tree/link.md#events-and-scanning).
 On, Hold and Off and every live press play at one base velocity, 96, so no trigger kind carries
 an accent of its own; a Note Mapping stamp level gives a tile one.
+
+Velocity: a note of an internal instrument (Synth, FM, Plucked, Sampler, Drum) gets its velocity
+in one chain on every path, a step, a live press, a Delay or Retrig copy and each Arp turn alike:
+
+1. the base velocity 96, or the tile's Note Mapping stamp level (`High`, `Medium`, `Low`);
+2. an X or Y `Velocity` lane, where one is on, replaces it, and a stamp level scales the lane's
+   value as a pad level does (level x lane / 127);
+3. a Sampler or Drum pad level scales it (level x velocity / 127);
+4. `Vel Curve` and then `Vel Scale` shape it last.
+
+An Arp turn runs the chain anew from its tile at each turn, so stamp levels, lanes, pad levels,
+Vel Scale, Vel Curve and Play Transpose edited while a key is held play from the next turn.
+A MIDI Inst. sends its own Velocity, a MIDI Drum its tile's velocity, and a Notes In key the
+velocity it was played with; Vel Scale and Vel Curve leave those alone.
 
 Keys (instruments in either Note Mode):
 

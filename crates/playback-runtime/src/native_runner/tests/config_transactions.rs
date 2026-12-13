@@ -253,7 +253,6 @@ pub(crate) fn rejected_config_does_not_drain_live_held_notes() {
     })
     .unwrap();
     runner.instruments[0].note_behavior = NoteBehavior::Hold;
-    runner.sync_engine_runtime_config();
     device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
     let mut invalid = runner.config_payload();
     invalid["runtimeConfig"]["layers"][0]["build"]["behaviorId"] = json!("unsupported-behavior");

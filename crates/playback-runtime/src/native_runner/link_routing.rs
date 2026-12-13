@@ -2,7 +2,9 @@ use super::delay_stamps::DelayStamp;
 use super::held_keys::KeyEvent;
 use super::link_step_span::StepSpan;
 use super::modulation::sampler::event_channel;
-use super::modulation::{apply_sampler_assignments_for_instruments_routed, RoutedMusicalEvents};
+use super::modulation::{
+    apply_sampler_assignments_for_instruments_routed, shape_routed_velocities, RoutedMusicalEvents,
+};
 use super::NativeRunner;
 use platform_core::{MusicalEvent, TileTriggerIntent, WaitingOffs};
 
@@ -205,7 +207,7 @@ impl NativeRunner {
         intents: &[TileTriggerIntent],
         stamp: u8,
     ) -> RoutedMusicalEvents {
-        let routed = apply_sampler_assignments_for_instruments_routed(
+        let mut routed = apply_sampler_assignments_for_instruments_routed(
             events,
             intents,
             0,
@@ -213,6 +215,7 @@ impl NativeRunner {
             context.sense,
             context.transpose_offset,
         );
+        shape_routed_velocities(&mut routed, &self.global_sound);
         #[cfg(test)]
         let routed = super::held_keys::tag_layer(routed, context.layer_index);
         if intents.is_empty() {

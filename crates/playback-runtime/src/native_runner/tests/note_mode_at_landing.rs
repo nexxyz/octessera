@@ -38,7 +38,6 @@ fn press_on(runner: &mut NativeRunner, slot: usize) -> (Option<Option<u32>>, Vec
 fn hold_synth(runner: &mut NativeRunner, slot: usize) {
     runner.instruments[slot].kind = InstrumentType::Synth;
     runner.instruments[slot].note_behavior = NoteBehavior::Hold;
-    runner.sync_engine_runtime_config();
 }
 
 #[test]
@@ -48,7 +47,6 @@ fn a_hold_synth_cloned_into_an_empty_slot_holds_its_keys_there() {
     for slot in 1..INSTRUMENT_COUNT {
         runner.instruments[slot].kind = InstrumentType::None;
     }
-    runner.sync_engine_runtime_config();
     runner.rebuild_menu();
     confirm_key(&mut runner, "instruments.0.clone");
     assert_eq!(runner.instruments[1].kind, InstrumentType::Synth);
@@ -78,7 +76,6 @@ fn a_modulated_type_decides_whether_the_slot_holds_its_keys() {
     let mut runner = keys_runner();
     runner.instruments[3].kind = InstrumentType::Drum;
     runner.instruments[3].note_behavior = NoteBehavior::Hold;
-    runner.sync_engine_runtime_config();
     runner.layers[0].param_mods.x[0] = Some(NativeParamBinding {
         key: "instruments.3.type".into(),
         label: Some("Type".into()),
@@ -120,7 +117,6 @@ fn a_waiting_press_landing_on_a_slot_gone_one_shot_ignoring_offs_is_not_cut() {
     runner.layers[0].link.paint_tile(0, 3, 0);
     runner.instruments[0].note_behavior = NoteBehavior::Oneshot;
     runner.instruments[0].note_off_cuts = false;
-    runner.sync_engine_runtime_config();
     let pulses = runner.step_pulses_for_layer(0);
     internal_pulses(&mut runner, pulses);
     let released = layer_event(&mut runner, 0, (0, 3), TileTriggerKind::Deactivate);

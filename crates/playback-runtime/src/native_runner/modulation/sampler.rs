@@ -13,7 +13,9 @@ mod lane_press;
 #[cfg(test)]
 pub(in crate::native_runner) use intent_values::value_from_lane;
 pub(in crate::native_runner) use intent_values::{cc_events_from_intent, velocity_from_intent};
-pub(in crate::native_runner) use lane_press::{lane_controls, press_at_lanes, LaneSource};
+pub(in crate::native_runner) use lane_press::{
+    lane_controls, press_at_lanes, shape_routed_velocities, LaneSource,
+};
 use lane_press::{push_lane_controls, tile_press};
 
 /// What routing sends on: note-ons and note-offs as key presses and releases, played through the

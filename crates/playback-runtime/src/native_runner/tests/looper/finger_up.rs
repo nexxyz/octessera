@@ -166,7 +166,6 @@ fn a_pad_let_go_after_the_loops_release_ends_the_loop_note() {
         .unwrap();
     runner.instruments[1].note_behavior = NoteBehavior::Hold;
     runner.layers[0].link.live_slot = 1;
-    runner.sync_engine_runtime_config();
     internal_pulses(&mut runner, 12 * 2);
     assert!(runner.held_keys.held(0).is_empty());
 

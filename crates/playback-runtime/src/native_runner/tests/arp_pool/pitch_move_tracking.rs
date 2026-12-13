@@ -51,7 +51,6 @@ fn collapsed_pitches_splitting_let_each_mono_lane_go_of_its_own_key() {
             tune_cents: 0,
         })
         .collect();
-    runner.sync_engine_runtime_config();
     scan_layer(&mut runner, 0);
     let link = &mut runner.layers[0].link;
     link.scan_axis = ScanAxis::Rows;

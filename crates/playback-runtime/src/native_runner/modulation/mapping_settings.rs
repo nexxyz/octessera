@@ -124,7 +124,6 @@ impl NativeRunner {
                 let changed = curve.is_some_and(|curve| self.global_sound.velocity_curve != curve);
                 if let Some(curve) = curve.filter(|_| changed) {
                     self.global_sound.velocity_curve = curve;
-                    self.sync_engine_runtime_config();
                 }
                 changed
             }

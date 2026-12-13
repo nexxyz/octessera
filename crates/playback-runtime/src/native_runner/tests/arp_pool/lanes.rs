@@ -69,3 +69,36 @@ fn a_held_keys_turns_play_the_lanes_as_they_are_then() {
     let note = format!("+{a}");
     assert_eq!(played, ["cc10", &note, "cc90", &note]);
 }
+
+/// The note and velocity of each note-on the next `pulses` pulses send.
+fn struck(runner: &mut NativeRunner, pulses: u32) -> Vec<(u8, u8)> {
+    routed_events(&pulse_by_pulse(runner, pulses), false)
+        .into_iter()
+        .filter_map(|event| match event {
+            MusicalEvent::NoteOn { note, velocity, .. } => Some((note, velocity)),
+            _ => None,
+        })
+        .collect()
+}
+
+/// A held key's turns play Vel Scale and Play Transpose as they are then, as they do its lanes.
+#[test]
+fn a_held_keys_turns_follow_vel_scale_and_transpose() {
+    let [a, ..] = row_notes();
+    let mut runner = arp_keys(ArpMode::Up, "1/8");
+    runner.instruments[0].kind = InstrumentType::Synth;
+    press(&mut runner, 1);
+    let mut played = struck(&mut runner, 12);
+    let key = "sound.velocityScalePct";
+    runner.menu.set_number_value_for_key(key, 50);
+    runner.apply_or_schedule_menu_key(key).unwrap();
+    runner.active_play_mode = ActivePlayMode::Page(PlayMode::Transpose);
+    device_input(&mut runner, json!({ "type": "grid_press", "x": 5, "y": 3 }));
+    device_input(
+        &mut runner,
+        json!({ "type": "grid_release", "x": 5, "y": 3 }),
+    );
+    runner.active_play_mode = ActivePlayMode::None;
+    played.extend(struck(&mut runner, 12));
+    assert_eq!(played, [(a, 96), (a + 7, 48)]);
+}

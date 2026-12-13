@@ -61,7 +61,6 @@ impl NativeRunner {
             behavior_config,
             interpretation_profile: self.interpretation_profile_for_layer(layer_index),
             mapping_config: self.mapping_config_for_layer(layer_index),
-            global_sound: self.global_sound.clone(),
             layer_index,
             random_seed: Some(random_seed),
         };

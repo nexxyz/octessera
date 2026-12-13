@@ -265,7 +265,6 @@ fn assert_replacement_releases_held_note(midi: bool) {
         runner.instruments[0].midi_enabled = true;
         runner.instruments[0].midi_channel = 3;
     }
-    runner.sync_engine_runtime_config();
     let press = device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
     assert!(press.iter().any(|message| match message {
         RunnerMessage::MusicalEvents { events } if !midi => events.iter().any(|event| {

@@ -202,7 +202,6 @@ fn a_waiting_press_landing_on_a_slot_gone_one_shot_plays_its_gate() {
         runner.instruments[0].midi_enabled = true;
         runner.instruments[0].note_behavior = NoteBehavior::Hold;
         runner.instruments[0].gate.ms = 300;
-        runner.sync_engine_runtime_config();
         runner.layers[0].link.paint_tile(0, 3, 1);
         for (kind, delay) in [
             (platform_core::TileTriggerKind::Activate, "1/2"),
@@ -213,7 +212,6 @@ fn a_waiting_press_landing_on_a_slot_gone_one_shot_plays_its_gate() {
             layer_event(&mut runner, 0, (0, 3), kind);
         }
         runner.instruments[0].note_behavior = NoteBehavior::Oneshot;
-        runner.sync_engine_runtime_config();
         let mut landed = Vec::new();
         for _ in 0..2 {
             let pulses = runner.step_pulses_for_layer(0);
@@ -247,7 +245,6 @@ fn a_waiting_press_landing_on_a_slot_gone_hold_holds_until_its_release() {
     let mut runner = keys_runner();
     runner.instruments[0].note_behavior = NoteBehavior::Oneshot;
     runner.instruments[0].gate.ms = 300;
-    runner.sync_engine_runtime_config();
     runner.layers[0].link.set_stamp(1, "1/2", 0);
     runner.layers[0].link.paint_tile(0, 3, 1);
     layer_event(
@@ -258,7 +255,6 @@ fn a_waiting_press_landing_on_a_slot_gone_hold_holds_until_its_release() {
     );
     runner.layers[0].link.paint_tile(0, 3, 0);
     runner.instruments[0].note_behavior = NoteBehavior::Hold;
-    runner.sync_engine_runtime_config();
     let pulses = runner.step_pulses_for_layer(0);
     let messages = internal_pulses(&mut runner, pulses);
     let landed = routed_events(&messages, false);
