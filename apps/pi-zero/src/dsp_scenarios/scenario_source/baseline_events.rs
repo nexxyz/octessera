@@ -101,7 +101,7 @@ pub(super) fn mixed_ramp_16_48_events(
             None,
         ),
         Some(sample_banks.to_vec()),
-        VoiceStealingMode::Fixed16,
+        VoiceStealingMode::None,
         sample_rate,
     )];
     for slot in 0..2 {
