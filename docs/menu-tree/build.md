@@ -164,7 +164,7 @@ A grid press flips its tile and keeps the flip as an edit on top of what the pat
 | none | *(none)* | — |
 | life | Interval: [0..20] | number, step 1 (default 1; 0 disables the automatic bursts, as Count 0 does) |
 | life | Step: [0..63] | number, step 1 (default 0) |
-| life | Count: [0..20] | number, step 1 (default 0) |
+| life | Count: [0..20] | number, step 1 (default 0; 0 stops the automatic bursts, while Spawn Random then adds 6 cells) |
 | life | Glider Interval: [0..20] | number, step 1 (default 0; 0 disables automatic glider injection); each automatic glider flies in from a random corner |
 | life | !Spawn Random | action |
 | life | !Spawn Glider | action |

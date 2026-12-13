@@ -45,6 +45,9 @@ pub struct LifeState {
     pub trigger_types: Vec<TileTriggerType>,
 }
 
+/// How many cells Spawn Random adds while Count is 0, so the action always wakes the grid.
+const SPAWN_RANDOM_AT_COUNT_0: usize = 6;
+
 impl BehaviorWorld for LifeState {
     fn init(config: Value) -> Result<LifeState, String> {
         Ok(from_value(&config))
@@ -56,7 +59,11 @@ impl BehaviorWorld for LifeState {
                 if action_type == "spawnRandom" =>
             {
                 let mut next = state.clone();
-                spawn_random_cells(&mut next.cells, next.random_cells_per_tick);
+                let count = match next.random_cells_per_tick {
+                    0 => SPAWN_RANDOM_AT_COUNT_0,
+                    count => count,
+                };
+                spawn_random_cells(&mut next.cells, count);
                 next.trigger_types = trigger_types_from_tiles(&state.cells, &next.cells);
                 next
             }

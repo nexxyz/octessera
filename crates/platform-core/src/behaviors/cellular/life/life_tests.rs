@@ -187,7 +187,17 @@ fn spawn_random_action_and_random_tick_spawn_activate_cells() {
         }),
         &mut context,
     );
-    assert!(zero.cells.iter().all(|cell| !*cell));
+    assert_eq!(
+        zero.cells.iter().filter(|cell| **cell).count(),
+        SPAWN_RANDOM_AT_COUNT_0
+    );
+    assert_eq!(
+        zero.trigger_types
+            .iter()
+            .filter(|trigger| **trigger == TileTriggerType::Activate)
+            .count(),
+        SPAWN_RANDOM_AT_COUNT_0
+    );
 
     let ignored = LifeState::on_input(
         spawned.clone(),
