@@ -392,8 +392,9 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
 - `Learn` takes the number and channel of the next incoming CC (`CC1: learned CC 74 ch 1`). Back or
   10 s without a CC cancels it (`Learn canceled`); with MIDI Active off it only shows
   `Learn: MIDI is off`.
-- CC 120 (All Sound Off), 121 (Reset All Controllers) and 123 (All Notes Off) are never sources:
-  Learn ignores them and the `CC` row steps over them in the direction it turns. 120 and 123 let
+- CC 120 (All Sound Off), 121 (Reset All Controllers), 123 (All Notes Off) and 124-127 (the
+  channel mode changes Omni off/on, Mono and Poly) are never sources: Learn ignores them and the
+  `CC` row steps over them in the direction it turns, turning back at 127. 120 and 123-127 let
   the Notes In keys on their channel up. 121 lets go of every slot listening on its channel (`any`
   slots hear every channel); their targets keep the values the slots set, like after unbinding
   them, and other channels' slots keep holding.

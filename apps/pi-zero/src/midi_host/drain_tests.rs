@@ -101,12 +101,17 @@ fn keyboard_notes_dispatch_one_by_one_as_they_arrive() {
     assert!(rx.try_recv().is_err());
 }
 
-/// All Sound Off and All Notes Off let keys up, so each runs as it arrives with the keys instead
-/// of coalescing with the other Control Changes.
+/// All Sound Off, All Notes Off and the channel mode changes let keys up, so each runs as it
+/// arrives with the keys instead of coalescing with the other Control Changes.
 #[test]
 fn all_sound_and_notes_off_dispatch_as_they_arrive() {
     let (tx, rx) = crate::runtime_handoff::channel::<MidiMessage>();
-    for bytes in [[0xB0, 120, 0], [0xB0, 120, 0], [0xB0, 123, 0]] {
+    for bytes in [
+        [0xB0, 120, 0],
+        [0xB0, 120, 0],
+        [0xB0, 123, 0],
+        [0xB0, 126, 0],
+    ] {
         tx.send(midi_input_message(&bytes).unwrap()).unwrap();
     }
     let mut playback = PlaybackRuntime::new(RuntimeConfig::default());
@@ -115,7 +120,7 @@ fn all_sound_and_notes_off_dispatch_as_they_arrive() {
 
     drain_midi_messages(&rx, &mut playback, &mut runner, &mut host);
 
-    assert_eq!(host.outputs, 3);
+    assert_eq!(host.outputs, 4);
 }
 
 /// A CC that came in before a key runs before it, so a knob turned just before a note shapes it;

@@ -232,11 +232,11 @@ fn a_live_inst_change_under_a_held_key_leaves_no_note_hanging() {
     assert_eq!(runner.held_keys.held_count(), 0);
 }
 
-/// A keyboard's All Sound Off or All Notes Off on channel 1 lets up every key still down there,
-/// and only there.
+/// A keyboard's All Sound Off, All Notes Off or channel mode change (Omni/Mono/Poly, which end all
+/// notes too) on channel 1 lets up every key still down there, and only there.
 #[test]
 fn all_sound_or_notes_off_lets_up_the_keyboard_keys_on_its_channel() {
-    for controller in [120, 123] {
+    for controller in [120, 123, 124, 125, 126, 127] {
         all_off_lets_up_the_keyboard_keys_on_its_channel(controller);
     }
 }

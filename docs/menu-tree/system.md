@@ -278,7 +278,7 @@ Live Show Mode > End, MIDI port rows, and Bluetooth rows run without confirmatio
   always get through, so a real key-up is never lost, and pressing the key again plays, unless
   Octessera itself played that channel and key less than 250 ms before. Stop,
   Panic, a patch load, MIDI Active off and Notes In off release every held keyboard note, forwarded
-  ones too, and Pause keeps the keys still down; a keyboard's All Notes Off (CC 123) releases the keys still down on its channel. The
+  ones too, and Pause keeps the keys still down; a keyboard's All Sound Off (CC 120), All Notes Off (CC 123) or channel mode change (CC 124-127) releases the keys still down on its channel. The
   sustain pedal (CC 64) does nothing to Notes In keys. When the MIDI In port goes away or is
   replaced (its keyboard unplugged, another port picked, or USB MIDI switched between the gadget
   and MIDI Host), the host sends that All Notes Off on all 16 channels, so a key held there is

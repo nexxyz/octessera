@@ -415,11 +415,11 @@ fn worker_rejects_non_object_snapshot_without_panic_or_raw_output() {
     assert!(playback.last_good_snapshot().is_none());
 }
 
-/// A lost Notes In port's All Notes Off, or an All Sound Off, runs in arrival order with the
-/// keys, so a key struck on the next port right after it stays down.
+/// A lost Notes In port's All Notes Off, or an All Sound Off or channel mode change, runs in
+/// arrival order with the keys, so a key struck on the next port right after it stays down.
 #[test]
 fn all_sound_or_notes_off_runs_in_arrival_order_with_the_keys() {
-    for controller in [120, 123] {
+    for controller in [120, 123, 124, 127] {
         all_off_runs_in_arrival_order_with_the_keys(controller);
     }
 }

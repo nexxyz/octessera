@@ -23,9 +23,10 @@ impl MidiControlChange {
         })
     }
 
-    /// All Sound Off (CC 120) or All Notes Off (CC 123): the keys held on its channel go up.
+    /// All Sound Off (CC 120), All Notes Off (CC 123) or a channel mode change (CC 124-127, which
+    /// MIDI 1.0 says also end all notes): the keys held on its channel go up.
     pub fn lets_keys_up(&self) -> bool {
-        matches!(self.controller, 120 | 123)
+        matches!(self.controller, 120 | 123..=127)
     }
 }
 
