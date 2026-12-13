@@ -108,7 +108,7 @@ The menu lists the technical bank, then the musical bank, then Recording.
   MIDI out, and unmuting does not revive the held copies.
 - LEDs: row 0 is green when active and red when muted. The volume marker sits at its rounded row
   clamped to `1..7` (low volumes show on row 1): green, or dimmed green while muted. `none` slots
-  show dim gray on row 0 and at the marker; MIDI slots show only row 0.
+  show dim gray on row 0 and at the marker; MIDI slots show only row 0, their rows `1..7` dark as on Route.
 - Holding Shift switches the page to buses and master until Shift is released. Columns `0..3` are
   B1..B4 in the Pan page's bus colors (magenta, blue, green, yellow): rows `1..7` set the saved bus
   `Volume` on the instrument scale, and row 0 toggles a live-only bus mute (green active, red

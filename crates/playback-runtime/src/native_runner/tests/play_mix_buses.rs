@@ -235,14 +235,19 @@ fn mix_presses_toast_the_volume_they_set() {
 }
 
 #[test]
-fn midi_slots_show_no_volume_or_pan_marker_and_ignore_presses_but_keep_the_mute() {
+fn midi_slots_are_dark_on_mix_volume_rows_and_pan_and_ignore_presses_but_keep_the_mute() {
     let mut runner = mix_runner();
     make_midi(&mut runner, 1);
     runner.instruments[1].volume = 100;
     let before = runner.config_payload();
     plain_press(&mut runner, 1, 4);
     assert_eq!(runner.config_payload(), before);
-    assert_ne!(tile(&runner, 1, 7), led_rgb(platform_core::palette::GREEN));
+    for row in 1..GRID_HEIGHT {
+        assert_eq!(
+            tile(&runner, 1, row),
+            led_rgb(platform_core::palette::BLACK)
+        );
+    }
     assert_eq!(tile(&runner, 1, 0), led_rgb(platform_core::palette::GREEN));
     plain_press(&mut runner, 1, 0);
     assert_eq!(toast(&runner), "I2 muted");
@@ -255,11 +260,9 @@ fn midi_slots_show_no_volume_or_pan_marker_and_ignore_presses_but_keep_the_mute(
     );
     assert_eq!(runner.active_play_mode, ActivePlayMode::Page(PlayMode::Pan));
     let pan = runner.instruments[1].pan_pos;
-    let marker = super::super::pan_marker_left_tile(pan);
-    assert_ne!(
-        tile(&runner, marker, 1),
-        led_rgb(platform_core::palette::WHITE)
-    );
+    for x in 0..GRID_WIDTH {
+        assert_eq!(tile(&runner, x, 1), led_rgb(platform_core::palette::BLACK));
+    }
     plain_press(&mut runner, 0, 1);
     assert_eq!(runner.instruments[1].pan_pos, pan, "a MIDI slot has no pan");
     plain_press(&mut runner, 0, 0);

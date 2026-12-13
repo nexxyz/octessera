@@ -46,7 +46,11 @@ impl NativeRunner {
                 (LedColor::GREEN, LedColor::GREEN)
             };
             self.set_display_led(leds, x, 0, toggle);
-            if instrument.is_some_and(|inst| !inst.kind.is_midi()) {
+            if instrument.is_some_and(|inst| inst.kind.is_midi()) {
+                for row in 1..GRID_HEIGHT {
+                    self.set_display_led(leds, x, row, LedColor::BLACK);
+                }
+            } else {
                 self.set_display_led(leds, x, y, marker);
             }
         }
@@ -76,10 +80,15 @@ impl NativeRunner {
     pub(super) fn apply_play_pan_overlay(&self, leds: &mut [LedColor]) {
         self.dim_leds(leds, 4);
         for y in 0..INSTRUMENT_COUNT.min(GRID_HEIGHT) {
-            let Some(instrument) = self.instruments.get(y).filter(|slot| !slot.kind.is_midi())
-            else {
+            let Some(instrument) = self.instruments.get(y) else {
                 continue;
             };
+            if instrument.kind.is_midi() {
+                for x in 0..GRID_WIDTH {
+                    self.set_display_led(leds, x, y, LedColor::BLACK);
+                }
+                continue;
+            }
             let (pan_pos, color) = self.play_pan_target(instrument);
             let left = pan_marker_left_tile(pan_pos);
             let value = if instrument.kind == InstrumentType::None {
