@@ -29,11 +29,11 @@ pub(crate) fn life_palette_surfaces_in_runtime_snapshot_led_rgb() {
     let active_leds = led_tiles(&active_snapshot);
 
     assert_eq!(
-        active_leds[display_index(1, 0)],
+        active_leds[display_index(6, 0)],
         led_rgb(platform_core::palette::BEHAVIOR_PRIMARY_MAGENTA)
     );
     assert_eq!(
-        active_leds[display_index(7, 7)],
+        active_leds[display_index(0, 7)],
         led_rgb(platform_core::palette::BEHAVIOR_DIM_GREEN)
     );
 }

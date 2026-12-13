@@ -393,7 +393,7 @@ fn a_setting_an_action_turned_stays_turned_at_the_next_settings_change() {
     runner.rebuild_menu();
     press_key(&mut runner, "layers.0.build.behaviorConfig.invertGravity");
     let key = "layers.0.build.behaviorConfig.gravityDir";
-    assert_eq!(runner.menu.value_for_key(key).as_deref(), Some("left"));
+    assert_eq!(runner.menu.value_for_key(key).as_deref(), Some("up"));
 
     runner
         .edit_menu_key("layers.0.build.behaviorConfig.spawnRatePct", 1)
@@ -401,9 +401,9 @@ fn a_setting_an_action_turned_stays_turned_at_the_next_settings_change() {
 
     assert_eq!(
         runner.serialized_state_for_layer(0).unwrap()["gravityDir"],
-        "left"
+        "up"
     );
-    assert_eq!(runner.menu.value_for_key(key).as_deref(), Some("left"));
+    assert_eq!(runner.menu.value_for_key(key).as_deref(), Some("up"));
 }
 
 #[test]

@@ -255,10 +255,10 @@ pub(crate) fn a_modulated_spawn_interval_keeps_the_life_world() {
     assert!(runner.test_layer_drains.is_empty());
 }
 
-/// A modulation pass that holds Blob Count at the lamp's setting leaves the blobs a press added
+/// A modulation pass that holds Blob Count at the lamp's setting leaves the blob a press moved
 /// since.
 #[test]
-pub(crate) fn a_held_blob_count_leaves_a_pressed_in_lava_blob_alone() {
+pub(crate) fn a_held_blob_count_leaves_a_pressed_lava_blob_alone() {
     let mut runner = brain_target_runner();
     runner.select_layer_behavior(1, "lava_lamp").unwrap();
     let held = [("blobCount", 5), ("heatPct", 0), ("mergePct", 0)]
@@ -271,16 +271,14 @@ pub(crate) fn a_held_blob_count_leaves_a_pressed_in_lava_blob_alone() {
         .engine
         .on_input(DeviceInput::GridPress { x: 3, y: 3 })
         .unwrap();
+    let pressed = runner.layers[1].engine.serialized_state().unwrap();
 
     assert!(!runner
         .apply_layer_behavior_config_deltas_from_modulation(1, &held)
         .unwrap());
-    runner.layers[1].engine.tick().unwrap();
 
-    assert_eq!(
-        runner.layers[1].engine.serialized_state().unwrap()["activeCount"],
-        6
-    );
+    assert_eq!(runner.layers[1].engine.serialized_state().unwrap(), pressed);
+    assert_eq!(pressed["activeCount"], 5);
 }
 
 /// A held Pong Paddle Size reaches the running game without a rebuild: its settings keep the new
