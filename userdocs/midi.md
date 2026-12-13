@@ -144,5 +144,8 @@ waits for the first clock; if none can reach Octessera, a `No clock` toast
 says why, so you're not left staring at a silent grid.
 
 **Clock Out** sends Octessera's tempo to other gear while Sync is
-`internal`; on an external clock it stays quiet. It sends a straight clock:
-your swing stays here, so the other box won't shuffle along.
+`internal` and the transport plays; stopped, paused or on an external clock
+it stays quiet, so a delay synced to it holds its last tempo between songs.
+It sends a straight clock: your swing stays here, so the other box won't
+shuffle along. Song Position Pointer is ignored both ways: Continue resumes
+from wherever Octessera paused, even if your DAW moved its playhead.

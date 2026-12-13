@@ -269,7 +269,9 @@ Aux mappings modal:
   MIDI Clock after the start is the downbeat: it plays the origin step without advancing, and the
   next clock reports PPQN 1. MIDI Clock Out sends one Clock together with Start so receivers start
   on the same downbeat; Continue from Pause sends no extra Clock. An accepted MIDI Start while
-  playing or paused rewinds, so it also sends Start and that Clock, not Continue. An incoming
+  playing or paused rewinds, so it also sends Start and that Clock, not Continue. MIDI Clock Out
+  sends clocks only while playing, never while stopped or paused. Song Position Pointer (`0xF2`)
+  is neither sent nor followed: an incoming Continue resumes from Octessera's own paused position. An incoming
   Start, Continue or Stop less than 250 ms after Octessera sent the same message, counting from
   when it goes on the wire or is due to, is taken as its echo and ignored, as for echoed
   note-ons, so a device that echoes realtime messages cannot loop an endless restart; a real
