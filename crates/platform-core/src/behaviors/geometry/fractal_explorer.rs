@@ -44,8 +44,6 @@ pub struct FractalExplorerState {
     pub drift_pct: u8,
     #[serde(rename = "iterationLimit")]
     pub iteration_limit: u8,
-    #[serde(rename = "tickCounter", skip_serializing, skip_deserializing)]
-    pub tick_counter: u64,
     /// The direction of the last level pan, which the view keeps while it finds detail there.
     pub pan: (i32, i32),
 }
@@ -72,12 +70,15 @@ impl BehaviorWorld for FractalExplorerState {
         let prev = s.classes.clone();
         let forced = match input {
             DeviceInput::GridPress { x, y } if x < GRID_WIDTH && y < GRID_HEIGHT => {
-                s.center_x = (s.center_x + ((2 * x as i32 - 7) * SCALE / i32::from(s.zoom)))
-                    .clamp(-4096, 4096);
-                s.center_y = (s.center_y + ((2 * y as i32 - 7) * SCALE / i32::from(s.zoom)))
-                    .clamp(-4096, 4096);
+                s.center_x = (s.center_x + tile_offset(x, s.zoom)).clamp(-4096, 4096);
+                s.center_y = (s.center_y + tile_offset(y, s.zoom)).clamp(-4096, 4096);
                 sample_classes(&mut s);
-                vec![grid_index(x, y)]
+                let index = grid_index(x, y);
+                if s.classes[index] == 0 {
+                    vec![]
+                } else {
+                    vec![index]
+                }
             }
             DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
                 if action_type == "jumpRegion" =>
@@ -132,7 +133,6 @@ impl BehaviorWorld for FractalExplorerState {
             jump_to_interesting_region(&mut s);
             jumped = true;
         }
-        s.tick_counter = s.tick_counter.wrapping_add(1);
         s.trigger_types = triggers(&prev, &s.classes, &[]);
         if jumped {
             for trigger in &mut s.trigger_types {
@@ -179,10 +179,6 @@ impl BehaviorWorld for FractalExplorerState {
             action_item("toggleFractalMode", "Toggle Fractal Mode"),
         ]
     }
-
-    fn reset_transport_phase(state: &mut Self) {
-        state.tick_counter = 0;
-    }
 }
 
 fn from_config(v: &Value) -> FractalExplorerState {
@@ -205,7 +201,6 @@ fn from_config(v: &Value) -> FractalExplorerState {
         zoom_rate_pct: valu(field(v, "zoomRatePct"), 8, 0, 100) as u8,
         drift_pct: valu(field(v, "driftPct"), 20, 0, 100) as u8,
         iteration_limit: valu(field(v, "iterationLimit"), 24, 8, 64) as u8,
-        tick_counter: 0,
         pan: pan_field(v),
     }
 }
@@ -257,8 +252,8 @@ fn sample_view(
     for y in 0..GRID_HEIGHT {
         for x in 0..GRID_WIDTH {
             let idx = grid_index(x, y);
-            let mx = center_x + ((2 * x as i32 - 7) * SCALE * 3) / (2 * i32::from(zoom));
-            let my = center_y + ((2 * y as i32 - 7) * SCALE * 3) / (2 * i32::from(zoom));
+            let mx = center_x + tile_offset(x, zoom);
+            let my = center_y + tile_offset(y, zoom);
             let (mut zx, mut zy, cx, cy) = if mode == "julia" {
                 (mx, my, i32::from(julia_cx), i32::from(julia_cy))
             } else {
@@ -283,6 +278,10 @@ fn sample_view(
         }
     }
     classes
+}
+/// How far tile column or row `tile` samples from the view's center at `zoom`.
+fn tile_offset(tile: usize, zoom: u16) -> i32 {
+    ((2 * tile as i32 - 7) * SCALE * 3) / (2 * i32::from(zoom))
 }
 fn next_zoom(zoom: u16, zoom_rate_pct: u8) -> u16 {
     if zoom_rate_pct == 0 {

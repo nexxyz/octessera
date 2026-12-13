@@ -333,39 +333,39 @@ sand_ripples windDir: b7747168
 sand_ripples windDir wrong kind: 0c817e1b
 sand_ripples windStrengthPct: 1afe7bf6
 sand_ripples windStrengthPct wrong kind: 655e57d8
-fractal_explorer base: 10c0c58a
-fractal_explorer centerX: c2311031
-fractal_explorer centerX wrong kind: 8def29db
-fractal_explorer centerY: d298fa69
-fractal_explorer centerY wrong kind: a75ffba5
-fractal_explorer classes: 6523cad4
-fractal_explorer classes wrong kind: fab34a79
-fractal_explorer driftPct: 9665c418
-fractal_explorer driftPct wrong kind: 75bf37e5
-fractal_explorer driftX: 0b7ed1ad
-fractal_explorer driftX wrong kind: 75bf37e5
-fractal_explorer driftY: 1106f77f
-fractal_explorer driftY wrong kind: 75bf37e5
-fractal_explorer fractalMode: 50163fe0
-fractal_explorer fractalMode wrong kind: 206d880f
-fractal_explorer iterationLimit: ca44523f
-fractal_explorer iterationLimit wrong kind: 75bf37e5
-fractal_explorer juliaCx: 96c3d0d4
-fractal_explorer juliaCx wrong kind: 75bf37e5
-fractal_explorer juliaCy: a223c3d7
-fractal_explorer juliaCy wrong kind: 75bf37e5
-fractal_explorer mode: 0159c2a3
-fractal_explorer mode wrong kind: 206d880f
-fractal_explorer pan: a1d984be
-fractal_explorer pan wrong kind: a23f1f55
-fractal_explorer regionIndex: d49abf41
-fractal_explorer regionIndex wrong kind: 75bf37e5
-fractal_explorer triggerTypes: e7aa2060
-fractal_explorer triggerTypes wrong kind: 9da3c161
-fractal_explorer zoom: e6a3c7c4
-fractal_explorer zoom wrong kind: ac08934c
-fractal_explorer zoomRatePct: b629c18d
-fractal_explorer zoomRatePct wrong kind: 75bf37e5
+fractal_explorer base: 28f78923
+fractal_explorer centerX: cc76b9cf
+fractal_explorer centerX wrong kind: 29f23235
+fractal_explorer centerY: 0a7abbc2
+fractal_explorer centerY wrong kind: ceb15ad9
+fractal_explorer classes: fb58671b
+fractal_explorer classes wrong kind: 17e0e3a0
+fractal_explorer driftPct: c9ecfe7e
+fractal_explorer driftPct wrong kind: 07b82f9b
+fractal_explorer driftX: 2352ca58
+fractal_explorer driftX wrong kind: 07b82f9b
+fractal_explorer driftY: 89400e0e
+fractal_explorer driftY wrong kind: 07b82f9b
+fractal_explorer fractalMode: c6658f1d
+fractal_explorer fractalMode wrong kind: d504211c
+fractal_explorer iterationLimit: 055593a4
+fractal_explorer iterationLimit wrong kind: 07b82f9b
+fractal_explorer juliaCx: 3cc1a47c
+fractal_explorer juliaCx wrong kind: 07b82f9b
+fractal_explorer juliaCy: f0a9d852
+fractal_explorer juliaCy wrong kind: 07b82f9b
+fractal_explorer mode: b61b8d26
+fractal_explorer mode wrong kind: d504211c
+fractal_explorer pan: 3aed02c3
+fractal_explorer pan wrong kind: 4d2e5c06
+fractal_explorer regionIndex: 348ed4bf
+fractal_explorer regionIndex wrong kind: 07b82f9b
+fractal_explorer triggerTypes: c0980a66
+fractal_explorer triggerTypes wrong kind: 8221bef0
+fractal_explorer zoom: 2b39590c
+fractal_explorer zoom wrong kind: 04b48e34
+fractal_explorer zoomRatePct: 6dde8707
+fractal_explorer zoomRatePct wrong kind: 07b82f9b
 maze_growth base: d873d96a
 maze_growth ages: 3491125e
 maze_growth ages wrong kind: 562e12ce

@@ -229,7 +229,7 @@ pub(super) const EXPECTED: &[(&str, &[&str])] = &[
         NO_ZOOM,
         &[
             "fractal_explorer: zoomRatePct=0 untouched loops every 24 ticks",
-            "fractal_explorer: zoomRatePct=0 pressed loops every 22 ticks",
+            "fractal_explorer: zoomRatePct=0 pressed loops every 16 ticks",
         ],
     ),
     (

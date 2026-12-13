@@ -139,14 +139,14 @@ sand_ripples
   tick 96 frame: ..SS..AS SSSSSSAA ..SSSSSA ...SSS.. ...SSSSS ......AA .......S ........
 
 fractal_explorer
-  ticks  1-16: 840e0910 5f6600b7 98bc2e5a ae604116 863bf009 76b4bcd8 d79011f5 61a0b631 c785f688 1926d209 cd0c3a75 11dd0080 0dfe1841 75c02521 6a0acb31 2d08bc60
-  ticks 17-32: 48510023 fee98dfc fad84f69 3ed6b967 de5b0e22 2a53c8cd 12852b68 01632136 ecf2acc7 64037bba ddf26337 ddfe6ba7 9458cbe0 e6b13807 c6705b12 964cf245
-  ticks 33-48: d46ac568 8deb6612 51b89607 0bcab2f1 5ee5ed0a dbc96ee1 2c779f0e 419fb091 04a261a9 c8b1494c 885cca47 51dd8ab9 db5ddbbd a37bcec7 9c9204d1 44ebc2e7
-  ticks 49-64: a03e6e1d 7b1b7e6c 62b229fc 92ceb3a8 c53d0817 7f5a081d cb34f163 14762d53 cdd65185 177e4073 fb8c8038 4cb403bb 665da1fb edd91c55 6c796994 06acbd02
-  ticks 65-80: 242fa92a 247945af ece79ee5 2a51da56 e9df836f a6faa2d3 b4857ff9 3f43ed63 e9172266 a86b67d0 7e7df7a2 966188d3 a65651c8 b51d4f40 c0a86c16 7a5ddb80
-  ticks 81-96: 4265002a c9420b42 c8f2b00e 42bca152 4efb4d0f 7b4bf167 8d6a4792 88501fa5 45cdbc5e c6cae62d d713c107 6eb32fa6 7888edc9 c48d9730 ca66d4f3 c5fbedaf
-  tick  8 frame: ......AA .......A .......A d.....AA S..dASSA SSd.AASS SSSSASSS SSSSSSSS
-  tick 96 frame: .......S .....AAA AA..AASS SSd..SSS SdSAAASS SSAdSSSS SSSSdSSS SSSSSASS
+  ticks  1-16: 840e0910 5f6600b7 98bc2e5a ae604116 863bf009 76b4bcd8 d79011f5 0976e026 7bd5a106 46f14092 c74e79c4 6709a8a3 3c00bd8b c7b6587e 289d962b fe775c0c
+  ticks 17-32: 31137c77 103b307e 5d1e7907 215c6efe 2a7dd112 4631b061 8d25412b 19d76b7b b84ae826 040126fd 2331b049 a183d3c6 83323037 22b2a085 7cd92831 b6bbc2a5
+  ticks 33-48: 5ecf5aab af646174 6af489d6 b8578a5c 1cb64e19 89a3d72e 1db33cf4 4e0f6539 8a9058a7 2d7a3f1d c6c0e296 681e67ff ad3fe5c6 00e0c439 88dc34c2 9b7d786b
+  ticks 49-64: f74d41ef 0bb7c9bd 22328fa2 5f9be6cd c86192e3 71a654e9 7cdb3dc8 ca0f4dce 2e4b5548 bf0ee46d 444d1778 4cff310d c0e52675 e7a63f3c bba40082 37765a11
+  ticks 65-80: be416221 0d8da5c1 e233056a 120d0fe9 d6a7abc7 33261b9f 5f11da89 923a234d 8516cd22 d668e509 562a5abb 7bc04063 888fdf56 a44ee322 f0ef188d d7ce5855
+  ticks 81-96: fcdfbcf6 4313f699 2224e1b7 08caa9cd da2cf971 db2fd525 a99670f4 85cde950 41d9c4a0 824ce042 4fd08d91 5e321efe 5a7ba17f c199c1e8 33123730 529410b1
+  tick  8 frame: .......A ......AA d......A dd.....A dddd.dSA SdSdASSS SSddSSSS SSSSSSSS
+  tick 96 frame: ....AASS ..ASSSSS .....ASS .....ASS .....SSS A.....AS SSdASSdS SSSSSSSS
 
 maze_growth
   ticks  1-16: 726c9640 7dfc9a03 f304acdd 239e4d08 61f2a865 f748954c 1cb88cd2 e6179452 e83960cc 1e31e0d9 ea75d148 e5ff85f9 d93943a7 22ebb44b 754992bf 4d1e21b4
@@ -777,19 +777,19 @@ sand_ripples actions
   ticks 1-96 by 16: 29d1abcf f088b05d bf284be8 dd83379e bd1c1e94 d4a14cdf
 
 fractal_explorer zoomRatePct=54
-  ticks 1-96 by 16: 10daf873 d94404e5 7a127ac4 806dec91 6489d351 d7828e1a
+  ticks 1-96 by 16: 380861e8 7df5ebd8 c42771e6 806dec91 6489d351 d7828e1a
 
 fractal_explorer driftPct=60
-  ticks 1-96 by 16: 10daf873 ca7063da 70b6df34 9be97882 f4b05517 b17ffb76
+  ticks 1-96 by 16: 380861e8 ccb425fc 9cfa31c2 9be97882 f4b05517 b17ffb76
 
 fractal_explorer iterationLimit=44
-  ticks 1-96 by 16: d0ae9122 0b687602 44e44851 27275b98 16820c88 27d0ea61
+  ticks 1-96 by 16: 289874fb 48bf33f2 83fd3b24 27275b98 16820c88 27d0ea61
 
 fractal_explorer fractalMode="julia"
-  ticks 1-96 by 16: 813180bf 5fadddf5 fe0ad8a8 376940c6 9cb70a11 a621546f
+  ticks 1-96 by 16: 467c06c6 3a8e77eb dcdba29c 376940c6 9cb70a11 a621546f
 
 fractal_explorer actions
-  ticks 1-96 by 16: 10daf873 ca7063da fcfae283 806dec91 8d448f52 241b7016
+  ticks 1-96 by 16: 380861e8 ccb425fc 9cfa31c2 806dec91 8d448f52 241b7016
 
 maze_growth carvePct=50
   ticks 1-96 by 16: 8f71f4f6 aa8e2057 686c194e a241db2c 8185dd5c 3c1e54b2

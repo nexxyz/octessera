@@ -86,14 +86,37 @@ fn zero_zoom_and_zero_drift_hold_healthy_viewport_steady() {
 }
 
 #[test]
-fn grid_press_forces_only_pressed_tile() {
+fn a_press_recenters_on_the_pressed_tile_and_plays_it_only_if_it_lights() {
     let mut c = ctx();
-    let s = FractalExplorerState::init(serde_json::json!({})).unwrap();
-    let pressed = FractalExplorerState::on_input(s, DeviceInput::GridPress { x: 2, y: 3 }, &mut c);
-    assert_eq!(
-        pressed.trigger_types[grid_index(2, 3)],
-        TileTriggerType::Activate
-    );
+    let mut played_dark = 0;
+    let mut played_lit = 0;
+    for x in 0..GRID_WIDTH {
+        for y in 0..GRID_HEIGHT {
+            let s = FractalExplorerState::init(serde_json::json!({})).unwrap();
+            let target = (
+                s.center_x + tile_offset(x, s.zoom),
+                s.center_y + tile_offset(y, s.zoom),
+            );
+            let pressed =
+                FractalExplorerState::on_input(s, DeviceInput::GridPress { x, y }, &mut c);
+            assert_eq!((pressed.center_x, pressed.center_y), target);
+            let index = grid_index(x, y);
+            let lit = pressed.classes[index] != 0;
+            if lit {
+                played_lit += 1;
+                assert_eq!(pressed.trigger_types[index], TileTriggerType::Activate);
+            } else {
+                played_dark += 1;
+                assert_ne!(pressed.trigger_types[index], TileTriggerType::Activate);
+            }
+            for (i, class) in pressed.classes.iter().enumerate() {
+                if pressed.trigger_types[i] == TileTriggerType::Activate {
+                    assert_ne!(*class, 0);
+                }
+            }
+        }
+    }
+    assert!(played_lit > 0 && played_dark > 0);
 }
 
 #[test]
