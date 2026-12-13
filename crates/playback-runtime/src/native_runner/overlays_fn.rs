@@ -133,6 +133,10 @@ impl NativeRunner {
             .take(GRID_HEIGHT)
         {
             for (x, candidate) in TriggerProbabilityMode::ALL.into_iter().enumerate() {
+                if self.layer_is_empty(row) {
+                    self.set_display_led(leds, x, row, LedColor::BLACK);
+                    continue;
+                }
                 let color = trigger_gate_color(candidate);
                 self.set_display_led(
                     leds,

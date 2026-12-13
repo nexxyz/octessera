@@ -115,6 +115,37 @@ pub(crate) fn trigger_gate_all_layers_button_edits_all_rows() {
 }
 
 #[test]
+pub(crate) fn trigger_gate_presses_toast_and_none_layers_are_dark_and_ignored() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    runner.active_play_mode = ActivePlayMode::Page(PlayMode::TriggerGate);
+    let empty = 5;
+    runner.layers[empty].behavior_id = "none".into();
+    runner
+        .replace_layer_engine_with_config(empty, NativeBehavior::None, Value::Null, None)
+        .unwrap();
+    let toast = |runner: &NativeRunner| runner.display.toast.as_ref().unwrap().message.clone();
+
+    let _ = device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 0 }));
+    assert_eq!(toast(&runner), "L1 triggers 0%");
+    let before = runner.layers[empty].link.trigger_probability_mode;
+    let _ = device_input(
+        &mut runner,
+        json!({ "type": "grid_press", "x": 1, "y": empty }),
+    );
+    assert_eq!(runner.layers[empty].link.trigger_probability_mode, before);
+    assert_eq!(toast(&runner), "L1 triggers 0%");
+    let tiles = led_tiles(&runner.snapshot().unwrap());
+    for x in 0..3 {
+        assert_eq!(
+            tiles[display_index(x, empty)],
+            led_rgb(platform_core::palette::BLACK)
+        );
+    }
+    let _ = device_input(&mut runner, json!({ "type": "grid_press", "x": 6, "y": 0 }));
+    assert_eq!(toast(&runner), "All triggers custom");
+}
+
+#[test]
 pub(crate) fn combined_modifier_left_column_toggles_layer_trigger_mode_to_zero_and_restores_it() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.layers[0].link.trigger_probability_mode = TriggerProbabilityMode::Custom;

@@ -168,11 +168,15 @@ impl NativeRunner {
 
     pub(super) fn handle_trigger_gate_grid_press(&mut self, x: usize, y: usize) {
         match (x, y) {
-            (0..=2, _) => {
-                self.apply_trigger_gate_mode_to_layer(y, TriggerProbabilityMode::ALL[x]);
+            (0..=2, _) if !self.layer_is_empty(y) => {
+                let mode = TriggerProbabilityMode::ALL[x];
+                self.apply_trigger_gate_mode_to_layer(y, mode);
+                self.show_trigger_gate_toast(y, mode);
             }
             (5..=7, 0) => {
-                self.apply_trigger_gate_mode_to_all_layers(TriggerProbabilityMode::ALL[x - 5]);
+                let mode = TriggerProbabilityMode::ALL[x - 5];
+                self.apply_trigger_gate_mode_to_all_layers(mode);
+                self.show_toast(format!("All triggers {}", trigger_gate_label(mode)));
             }
             _ => return,
         }
@@ -217,12 +221,20 @@ impl NativeRunner {
 
     /// `L1 triggers 0%`, `custom` or `100%`, as Trigger Prob. Mode shows the mode.
     fn show_trigger_gate_toast(&mut self, index: usize, mode: TriggerProbabilityMode) {
-        let label = crate::native_menu::format_values::format_display_value(
-            Some(&format!("layers.{index}.link.triggerProbabilityMode")),
-            mode.wire_name(),
-        );
-        self.show_toast(format!("L{} triggers {label}", index + 1));
+        self.show_toast(format!(
+            "L{} triggers {}",
+            index + 1,
+            trigger_gate_label(mode)
+        ));
     }
+}
+
+/// A Trigger Prob. Mode as its menu row shows it: `0%`, `custom` or `100%`.
+fn trigger_gate_label(mode: TriggerProbabilityMode) -> String {
+    crate::native_menu::format_values::format_display_value(
+        Some("layers.0.link.triggerProbabilityMode"),
+        mode.wire_name(),
+    )
 }
 
 /// The display name of a Play FX config's type (`filter sweep`, not `filter_sweep`).

@@ -114,7 +114,8 @@ impl NativeRunner {
         }
     }
 
-    fn layer_is_empty(&self, layer: usize) -> bool {
+    /// A `none` layer, dark on the per-layer Play pages and ignoring their presses.
+    pub(in crate::native_runner) fn layer_is_empty(&self, layer: usize) -> bool {
         self.layers
             .get(layer)
             .is_none_or(|layer| layer.behavior_id == "none")
