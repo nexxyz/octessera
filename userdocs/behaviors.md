@@ -103,8 +103,8 @@ otherwise it waits politely for the scan.
 | `motif` | Musical | One eight-note melody line that shifts along and climbs a row or two before dropping back. |
 | `ostinato` | Musical | A repeating melodic figure that shifts without losing its anchor. |
 | `phrase` | Musical | Motif's melody and Contour's zigzag joined into one long sentence, with a breath at the end. |
-| `ant` | Cellular | Langton-style: a tiny agent walks the grid and flips cells as it goes. |
-| `brain` | Cellular | Brian's Brain states. Leaves trails and pulses rather than plain living and dying. |
+| `ant` | Cellular | Langton-style: a tiny agent walks the grid and flips cells as it goes. Walk off one edge and you're back on the other. |
+| `brain` | Cellular | Brian's Brain states. Leaves trails and pulses rather than plain living and dying. Its edges wrap around, so ripples leaving one side come back on the other. |
 | `cyclic` | Cellular | Multi-state wave fronts chasing each other round the grid. |
 | `forest fire` | Cellular | Trees grow, catch from burning neighbors and occasionally get zapped by lightning. Presses set tiles burning. |
 | `life` | Cellular | Conway-style cells that are born, survive and die, plus optional glider injection. |
