@@ -40,7 +40,7 @@ fn init_uses_tuned_defaults() {
 #[test]
 fn input_actions() {
     let mut c = ctx();
-    let s = LavaLampState::init(json!({"activeCount":1,"blobCount":1,"x":[0],"y":[0]})).unwrap();
+    let s = LavaLampState::init(json!({"activeCount":1,"blobCount":4,"x":[0],"y":[0]})).unwrap();
     let h = LavaLampState::on_input(
         s,
         DeviceInput::BehaviorAction(BehaviorActionInput {
@@ -114,8 +114,8 @@ fn reset_normalizes_inactive_tail_and_updates_visible_triggers() {
         &mut c,
     );
 
-    assert_eq!(reset.active_count, 4);
-    assert_eq!(reset.blob_count, 4);
+    assert_eq!(reset.active_count, 8);
+    assert_eq!(reset.blob_count, 8);
     assert_eq!(&reset.x[4..], &[88, 8, 56, 104]);
     assert_eq!(&reset.y[4..], &[8, 8, 8, 8]);
     assert_eq!(&reset.vx[4..], &[0, 0, 0, 0]);
@@ -123,6 +123,21 @@ fn reset_normalizes_inactive_tail_and_updates_visible_triggers() {
     assert_eq!(&reset.radius[4..], &[18, 18, 18, 18]);
     assert!(reset.trigger_types.contains(&TileTriggerType::Activate));
     assert!(reset.trigger_types.contains(&TileTriggerType::Deactivate));
+}
+
+#[test]
+fn reset_keeps_blob_count() {
+    for count in 1..=8u8 {
+        let s = LavaLampState::init(json!({ "blobCount": count })).unwrap();
+        let reset = LavaLampState::on_input(
+            s,
+            DeviceInput::BehaviorAction(BehaviorActionInput {
+                action_type: "resetBlobs".into(),
+            }),
+            &mut ctx(),
+        );
+        assert_eq!((reset.active_count, reset.blob_count), (count, count));
+    }
 }
 
 #[test]

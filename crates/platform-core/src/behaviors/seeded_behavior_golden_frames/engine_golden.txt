@@ -625,7 +625,7 @@ boids actions
   ticks 1-96 by 16: 86ddd53e a047693b 566cdecc 41b6e179 39e1b252 8a0677b2
 
 lava_lamp blobCount=6
-  ticks 1-96 by 16: be6aa6be 04b43178 224b9157 ea20fa2d 37c68046 03e7ca58
+  ticks 1-96 by 16: be6aa6be 04b43178 224b9157 4a601a4b 4589c6cf a5b3fcab
 
 lava_lamp viscosityPct=65
   ticks 1-96 by 16: 3affd53b 58eaf9d0 320a8cba 822b75ff b177ce04 8fd16005

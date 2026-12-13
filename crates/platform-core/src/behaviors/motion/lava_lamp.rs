@@ -273,6 +273,7 @@ fn norm_r(v: Option<&[Value]>, d: &[u8]) -> Vec<u8> {
     o
 }
 
+/// Brings back the four starting blobs, with any more Blob Count asks for rising from the bottom.
 fn reset(s: &mut LavaLampState, f: &mut Vec<usize>) {
     let pts = [
         (2, 1, 18, 1, -2),
@@ -280,8 +281,7 @@ fn reset(s: &mut LavaLampState, f: &mut Vec<usize>) {
         (3, 5, 16, 1, 1),
         (6, 6, 20, -1, 1),
     ];
-    s.active_count = 4;
-    s.blob_count = 4;
+    s.active_count = s.blob_count;
     for (i, (x, y, r, vx, vy)) in pts.iter().copied().enumerate() {
         s.x[i] = x * 16 + 8;
         s.y[i] = y * 16 + 8;

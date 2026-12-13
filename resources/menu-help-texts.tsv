@@ -113,7 +113,7 @@ layer_lava_viscosity	*	key:layers.*.build.behaviorConfig.viscosityPct	number	Vis
 layer_lava_heat	*	key:layers.*.build.behaviorConfig.heatPct	number	Heat	Warms the bottom of the lamp: warm blobs rise, the cool top sends them back down, and hot blobs split more often.	At 0 the lamp is cold and the blobs only wander. Heat Lamp adds a one-tick boost.
 layer_lava_merge	*	key:layers.*.build.behaviorConfig.mergePct	number	Merge	Sets how often close blobs merge.	Only one scan-order pair can merge per tick.
 life_spawn_shared_lava_heat	*	action:behavior_action:heatLamp	action	Heat Lamp	Adds one tick of extra heat without immediate notes.	The next tick may move or split blobs.
-life_spawn_shared_lava_reset	*	action:behavior_action:resetBlobs	action	Reset Blobs	Brings back the four starting blobs.	Blobs that moved play as they appear.
+life_spawn_shared_lava_reset	*	action:behavior_action:resetBlobs	action	Reset Blobs	Brings back the four starting blobs, with any more Blob Count asks for rising from the bottom.	Blobs that moved play as they appear.
 layer_ink_diffusion	*	key:layers.*.build.behaviorConfig.diffusionPct	number	Diffusion	How quickly Ink's color or Reaction Diffusion's chemicals spread to the four tiles beside each tile.	0 keeps everything where it lands; 100 smears it fast. Nothing spills off the edges.
 layer_ink_fade	*	key:layers.*.build.behaviorConfig.fadePct	number	Fade	How much of the ink fades away each step.	0 lets it linger; 100 wipes it every step.
 layer_ink_strength	*	key:layers.*.build.behaviorConfig.dropStrength	number	Drop Strength	How much ink a press, a drip or Drop Ink adds, 1 to 255.	Even 1 shows on its own tile; drips and Drop Ink also tint the neighbors once they're strong enough, and stronger ink lingers longer.

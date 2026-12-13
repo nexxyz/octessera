@@ -251,7 +251,7 @@ A grid press flips its tile and keeps the flip as an edit on top of what the pat
 | lava_lamp | Heat: [0..100] | number, step 1 (default 45) |
 | lava_lamp | Merge: [0..100] | number, step 1 (default 25) |
 | lava_lamp | !Heat Lamp | action |
-| lava_lamp | !Reset Blobs | action |
+| lava_lamp | !Reset Blobs | action; brings back the four starting blobs and keeps `Blob Count`, the blobs past four rising from the bottom |
 | sand_ripples | Wind Strength: [0..100] | number, step 1 (default 45) |
 | sand_ripples | Deposition: [0..100] | number, step 1 (default 35) |
 | sand_ripples | Erosion: [0..100] | number, step 1 (default 25); 0 stops the wind lifting sand, so the dunes stand still |
