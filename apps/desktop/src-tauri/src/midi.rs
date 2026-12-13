@@ -4,7 +4,7 @@ use playback_runtime::{midi_port_ids, midi_port_names, midi_ports, MidiPort, Tim
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-const INPUT_CHECK_INTERVAL: Duration = Duration::from_secs(1);
+const PORT_CHECK_INTERVAL: Duration = Duration::from_secs(1);
 
 /// The picked Notes In port ID, with its connection while its device is plugged in.
 pub(crate) type MidiInputSlot = Arc<Mutex<Option<(String, Option<MidiInputConnection<()>>)>>>;
@@ -145,7 +145,7 @@ pub(crate) fn spawn_input_watch(
 ) {
     let mut reported = None;
     let watch = move || loop {
-        std::thread::sleep(INPUT_CHECK_INTERVAL);
+        std::thread::sleep(PORT_CHECK_INTERVAL);
         let Some(before) = midi_in.lock().ok().and_then(|guard| picked_port(&guard)) else {
             continue;
         };
@@ -170,6 +170,30 @@ pub(crate) fn spawn_input_watch(
         .spawn(watch)
     {
         eprintln!("MIDI input watch unavailable: {error}");
+    }
+}
+
+/// Lists the outputs once a second, as the boards watch their MIDI devices, and hands `listed`
+/// each listing that differs from the last, so the picked MIDI Out reconnects when its device
+/// comes back.
+pub(crate) fn spawn_output_watch(listed: impl Fn(Vec<String>) + Send + 'static) {
+    let mut last = None;
+    let watch = move || loop {
+        std::thread::sleep(PORT_CHECK_INTERVAL);
+        let Ok(outputs) = list_outputs() else {
+            continue;
+        };
+        let ids: Vec<String> = outputs.into_iter().map(|port| port.id).collect();
+        if last.as_ref() != Some(&ids) {
+            last = Some(ids.clone());
+            listed(ids);
+        }
+    };
+    if let Err(error) = std::thread::Builder::new()
+        .name("octessera-midi-out-watch".into())
+        .spawn(watch)
+    {
+        eprintln!("MIDI output watch unavailable: {error}");
     }
 }
 

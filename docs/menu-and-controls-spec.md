@@ -510,13 +510,12 @@ change; only the distance per detent does.
   wins. A remembered port that fails to connect stays selected and saved too, and its connect
   error shows as a MIDI error. A board reconnects a connected MIDI In port only when its own
   device node was replaced or its exact port is no longer listed, so replugging another device
-  leaves its keys down. The desktop watches only its MIDI In port: while
-  one is picked it lists its inputs once a second, so it notices that port's device unplugged
+  leaves its keys down. The desktop lists its MIDI inputs once a second while a MIDI In port is
+  picked, and its MIDI outputs once a second, so it notices a picked port's device unplugged
   (its status then reads `not connected`) or back (it reconnects) up to a second late. A device
   unplugged and plugged back in between two listings is listed both times and midir reports no
-  closed input, so its keys stay down and the dead connection stays until the port is picked
-  again; its MIDI
-  out port connects at the next launch or when it is picked again. On every platform a MIDI In
+  closed port, so its keys stay down and the dead connection stays until the port is picked
+  again. On every platform a MIDI In
   port that goes away or is replaced makes the host send All Notes Off (CC 123) on all 16
   channels, which lets its held Notes In keys up. An incoming All Sound Off (CC 120) lets them up
   the same way. CC 120 and 123 are handled ahead of Learn and the CC

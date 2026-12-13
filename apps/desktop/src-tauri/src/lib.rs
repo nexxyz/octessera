@@ -134,6 +134,10 @@ pub fn run() {
             midi::spawn_input_watch(midi_in.clone(), midi_in_handler, move |id, connected| {
                 let _ = plug_change_tx.send(WorkerCommand::MidiInputReconnected(id, connected));
             });
+            let outputs_tx = worker_tx.clone();
+            midi::spawn_output_watch(move |listed| {
+                let _ = outputs_tx.send(WorkerCommand::MidiOutputsListed(listed));
+            });
             let midi_worker_tx = worker_tx.clone();
             std::thread::spawn(move || {
                 while let Ok((bytes, received_at)) = native_midi_rx.recv() {

@@ -297,6 +297,18 @@ impl DesktopPlaybackHostAdapter {
         Some(self.midi_selection_status(connected))
     }
 
+    /// Connects the picked MIDI Out again when the outputs `listed` show its device unplugged or
+    /// back, as the boards do; None when nothing about it changed.
+    pub(crate) fn midi_outputs_listed(&mut self, listed: &[String]) -> Option<HostMessage> {
+        let id = self.selected_midi_output_id.clone()?;
+        if listed.contains(&id) != self.midi_output_missing {
+            return None;
+        }
+        let result = midi::select_output(Some(id), &mut self.midi_out);
+        self.midi_output_missing = result == Ok(false);
+        Some(self.midi_selection_status(result))
+    }
+
     fn connect_selected_midi_input(&mut self) -> HostMessage {
         let result = midi::select_input(
             self.selected_midi_input_id.clone(),

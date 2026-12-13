@@ -113,3 +113,25 @@ fn a_reconnect_the_input_watch_made_reports_its_status_without_opening_a_port() 
     ));
     assert!(adapter.midi_in.lock().unwrap().is_none());
 }
+
+/// The output watch's listings reconnect the picked MIDI Out only when its device went or came
+/// back, as on the boards.
+#[test]
+fn a_picked_midi_out_reconnects_when_its_device_goes_or_comes_back() {
+    let (mut adapter, _) = test_adapter();
+    let synth = "name:Octessera test synth that is never plugged in".to_string();
+    assert!(adapter.midi_outputs_listed(&[synth.clone()]).is_none());
+
+    adapter.selected_midi_output_id = Some(synth.clone());
+    assert!(adapter.midi_outputs_listed(&[synth.clone()]).is_none());
+
+    let status = adapter.midi_outputs_listed(&[]);
+    assert!(matches!(
+        status,
+        Some(playback_runtime::HostMessage::RuntimeResult {
+            result: playback_runtime::RuntimeStoreResult::MidiStatus { ok: true, message: Some(ref message), .. }
+        }) if message == "not connected"
+    ));
+    assert!(adapter.midi_output_missing);
+    assert!(adapter.midi_outputs_listed(&[]).is_none());
+}

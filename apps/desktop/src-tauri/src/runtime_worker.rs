@@ -56,6 +56,8 @@ pub(crate) enum WorkerCommand {
     NativeMidiNote(playback_runtime::MidiNote),
     /// The picked Notes In port's device was unplugged or plugged back in.
     MidiInputReconnected(String, Result<bool, String>),
+    /// The MIDI outputs listed now, after the list changed.
+    MidiOutputsListed(Vec<String>),
     PresentationMetrics(RuntimePresentationMetrics),
     PrepareExit(Sender<()>),
 }

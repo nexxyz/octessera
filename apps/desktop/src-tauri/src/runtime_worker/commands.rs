@@ -36,6 +36,18 @@ impl RuntimeWorker {
         }
     }
 
+    fn dispatch_midi_status(&mut self, status: Option<HostMessage>) -> Result<(), String> {
+        if let Some(status) = status {
+            let output = self.playback.dispatch(
+                playback_runtime::RuntimeDispatchInput::HostMessage(status),
+                &mut self.runner,
+                &mut self.adapter,
+            )?;
+            self.emit_runtime_output(output)?;
+        }
+        Ok(())
+    }
+
     fn handle_command(&mut self, command: WorkerCommand) -> Result<(), String> {
         #[cfg(debug_assertions)]
         let started_at = Instant::now();
@@ -89,14 +101,12 @@ impl RuntimeWorker {
                 self.emit_runtime_output(output)?;
             }
             WorkerCommand::MidiInputReconnected(id, connected) => {
-                if let Some(status) = self.adapter.midi_input_reconnected(&id, connected) {
-                    let output = self.playback.dispatch(
-                        playback_runtime::RuntimeDispatchInput::HostMessage(status),
-                        &mut self.runner,
-                        &mut self.adapter,
-                    )?;
-                    self.emit_runtime_output(output)?;
-                }
+                let status = self.adapter.midi_input_reconnected(&id, connected);
+                self.dispatch_midi_status(status)?;
+            }
+            WorkerCommand::MidiOutputsListed(listed) => {
+                let status = self.adapter.midi_outputs_listed(&listed);
+                self.dispatch_midi_status(status)?;
             }
             WorkerCommand::PresentationMetrics(metrics) => {
                 let output = self
