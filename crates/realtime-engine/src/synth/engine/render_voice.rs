@@ -8,14 +8,14 @@ pub(super) mod synth_voice_render;
 use oscillator::osc_sample_precomputed;
 
 /// The headroom every Synth, FM, Plucked and Drum voice plays under at Gain 100%.
-const SYNTH_HEADROOM: f32 = 0.35;
+pub(super) const SYNTH_HEADROOM: f32 = 0.35;
 
 #[derive(Clone, Copy)]
 pub(super) struct SynthVoiceRenderConfig {
     osc1: OscRenderConfig,
     osc2: OscRenderConfig,
     amp_velocity_sensitivity: f32,
-    amp_gain: f32,
+    pub(super) amp_gain: f32,
     pub(super) filter_kind: FilterType,
     filter_cutoff_hz: f32,
     filter_env_amount: f32,
@@ -118,11 +118,6 @@ impl SynthVoiceRenderConfig {
     pub(super) fn disabled(mut self) -> Self {
         self.source = VoiceSource::Disabled;
         self
-    }
-
-    /// What a voice's amp envelope is scaled by on its way out: the slot's Gain under the headroom.
-    pub(super) fn output_gain(&self) -> f32 {
-        self.amp_gain * SYNTH_HEADROOM
     }
 
     pub(super) fn levels(&self) -> [f32; 3] {

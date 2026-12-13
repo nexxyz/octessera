@@ -266,7 +266,7 @@ impl SynthEngine {
             velocity_norm: 0.0,
             note_off_sample,
             started_sample: event_sample_clock,
-            output_gain: self.synth_render_configs[slot].output_gain(),
+            output_gain: self.synth_render_configs[slot].amp_gain * render_voice::SYNTH_HEADROOM,
             freq_hz: freq,
             osc1_inc: 0.0,
             osc2_inc: 0.0,
