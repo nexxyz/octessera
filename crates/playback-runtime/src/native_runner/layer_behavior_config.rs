@@ -140,6 +140,7 @@ impl NativeRunner {
                 self.layers[layer_index]
                     .engine
                     .set_behavior_setting(field, &engine_config[field.as_str()])
+                    .is_some()
             });
         if !in_place {
             // A sequencer's pattern and a looper's recording are made by hand, so their settings
@@ -182,14 +183,9 @@ impl NativeRunner {
         let layer = self.layers.get_mut(layer_index)?;
         let mut changed = Vec::with_capacity(deltas.len());
         for (field, value) in deltas {
-            let value = layer.engine.state().fit_setting(field, value)?;
+            let value = layer.engine.set_behavior_setting(field, value)?;
             if layer.behavior_config.get(field) != Some(&value) {
                 changed.push((field.clone(), value));
-            }
-        }
-        for (field, value) in &changed {
-            if !layer.engine.set_behavior_setting(field, value) {
-                return None;
             }
         }
         if !layer.behavior_config.is_object() {

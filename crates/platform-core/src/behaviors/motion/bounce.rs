@@ -121,6 +121,7 @@ impl BehaviorWorld for BounceState {
     fn on_tick(state: BounceState, _context: &mut BehaviorContext) -> BounceState {
         let tick_counter = state.tick_counter + 1;
         let mut balls = state.balls.clone();
+        balls.truncate(state.max_balls);
         if state.spawn_interval > 0
             && balls.len() < state.max_balls
             && (tick_counter - 1) % state.spawn_interval == state.spawn_step % state.spawn_interval

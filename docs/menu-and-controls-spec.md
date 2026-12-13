@@ -1264,8 +1264,10 @@ is one of the keys under test.
 - A modulation source holding a `behaviorConfig.*` row (such as layer X/Y, XY or an LFO) sets it
   on the running world instead: the world, its place and its sounding notes stay, and the next
   step plays the new value. Kuramoto's Frequency Spread retunes the oscillators, Lava Lamp's Blob
-  Count adds blobs at the bottom or drops the newest, Cyclic's States folds tiles into the new
-  count, and a pattern behavior redraws the step that played last. Rows a world must start over
+  Count adds blobs at the bottom or drops the newest on the next step, Cyclic's States folds
+  tiles into the new count, a lowered cap (Ant Max Ants, Bounce Max Balls, Twinkle Density)
+  removes the extras on the next step, and a pattern behavior draws its next step with the new
+  value. Rows a world must start over
   for still re-initialize it: Boids Flock Size, Orbit Particle Count, Physarum Agent Count, Pong
   Paddle Size, Blockout Start Rows, Keys Quantize and the Sequencer page rows (which keep the
   drawn pages).

@@ -70,6 +70,7 @@ impl BehaviorWorld for AntState {
         let ants = state
             .ants
             .iter()
+            .take(state.max_ants)
             .map(|ant| {
                 let index = grid_index(ant.x, ant.y);
                 let new_dir = if state.cells[index] {

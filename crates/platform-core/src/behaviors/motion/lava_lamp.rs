@@ -104,6 +104,10 @@ impl BehaviorWorld for LavaLampState {
 
     fn on_tick(mut s: LavaLampState, _: &mut BehaviorContext) -> LavaLampState {
         let prev = field(&s);
+        if s.blob_count != s.active_count {
+            let count = s.blob_count;
+            set_blob_count(&mut s, count);
+        }
         let mut forced = Vec::new();
         for i in 0..usize::from(s.active_count) {
             if s.tick_counter.is_multiple_of(2) {
@@ -149,7 +153,7 @@ impl BehaviorWorld for LavaLampState {
     fn set_setting(s: &mut Self, key: &str, value: &Value) -> bool {
         let number = value.as_u64().unwrap_or(0) as u8;
         match key {
-            "blobCount" => set_blob_count(s, number),
+            "blobCount" => s.blob_count = number,
             "viscosityPct" => s.viscosity_pct = number,
             "heatPct" => s.heat_pct = number,
             "mergePct" => s.merge_pct = number,
@@ -187,8 +191,8 @@ fn from_config(v: &Value) -> LavaLampState {
     s.merge_pct = capped_field(v, "mergePct", 25, 100);
     s
 }
-/// Brings a running lamp to `count` blobs: the newest go, or new ones rise from the heated
-/// bottom, spread across it.
+/// Brings a running lamp to the Blob Count set while it ran: the newest blobs go, or new ones rise
+/// from the heated bottom, spread across it.
 fn set_blob_count(s: &mut LavaLampState, count: u8) {
     let count = count.clamp(1, BLOBS as u8);
     for i in usize::from(s.active_count)..usize::from(count) {

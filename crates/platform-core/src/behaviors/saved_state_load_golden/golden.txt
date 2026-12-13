@@ -174,7 +174,7 @@ ant [].y: 726055d8
 bounce base: a52115d1
 bounce balls: f4357940
 bounce balls wrong kind: 232ce8dd
-bounce maxBalls: 9f9fef11
+bounce maxBalls: a3dae627
 bounce maxBalls wrong kind: 48a9b637
 bounce mode: b7776ea7
 bounce mode wrong kind: 16f90660
@@ -261,10 +261,10 @@ boids x wrong kind: 62d38091
 boids y: 74a41b08
 boids y wrong kind: b160ab6b
 lava_lamp base: a0c81dd2
-lava_lamp activeCount: d4c5416c
+lava_lamp activeCount: b092d734
 lava_lamp activeCount wrong kind: 4dc818d6
-lava_lamp blobCount: cab7946e
-lava_lamp blobCount wrong kind: 02566831
+lava_lamp blobCount: 54001f0e
+lava_lamp blobCount wrong kind: f9d03c9f
 lava_lamp heatPct: 4bc7a7ba
 lava_lamp heatPct wrong kind: 4dc818d6
 lava_lamp mergePct: 8cd49c44

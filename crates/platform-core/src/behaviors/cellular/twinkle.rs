@@ -102,6 +102,7 @@ impl BehaviorWorld for TwinkleState {
 
     fn on_tick(mut state: TwinkleState, _context: &mut BehaviorContext) -> TwinkleState {
         let previous = state.tiles.clone();
+        drop_stars_over_density(&mut state);
         let previously_empty = previous.iter().map(|tile| !*tile).collect::<Vec<_>>();
         for (tile, age) in state.tiles.iter().zip(state.ages.iter_mut()) {
             if *tile {

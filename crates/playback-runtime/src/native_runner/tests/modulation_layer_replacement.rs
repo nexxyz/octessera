@@ -255,3 +255,31 @@ pub(crate) fn a_modulated_spawn_interval_keeps_the_life_world() {
     assert_eq!(runner.layer_behavior_rebuilds, 0);
     assert!(runner.test_layer_drains.is_empty());
 }
+
+/// A held row the world must start over for, Pong's Paddle Size, still rebuilds the layer once
+/// and keeps the new value in its settings.
+#[test]
+pub(crate) fn a_modulated_row_the_world_cannot_take_live_rebuilds_the_layer() {
+    let mut runner = brain_target_runner();
+    runner.select_layer_behavior(1, "pong").unwrap();
+    let key = "layers.1.build.behaviorConfig.paddleSize";
+    runner.layer_behavior_rebuilds = 0;
+    runner.active_play_mode = ActivePlayMode::Page(PlayMode::Xy);
+    runner.xy.touch = NativeXyTouch {
+        x: 1.0,
+        y: 0.5,
+        display_x: 1.0,
+        display_y: 0.5,
+        active: true,
+    };
+    runner.xy.x_binding = Some(number_binding(key, "Paddle Size", 2.0, 4.0, 1.0));
+    runner.refresh_xy_runtime_sources();
+    runner.process_dirty_modulation_step(false).unwrap();
+
+    assert_eq!(runner.layer_behavior_rebuilds, 1);
+    assert_eq!(runner.layers[1].behavior_config["paddleSize"], 4);
+    assert_eq!(
+        runner.layers[1].engine.serialized_state().unwrap()["paddleSize"],
+        4
+    );
+}

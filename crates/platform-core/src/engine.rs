@@ -435,7 +435,7 @@ impl NativeLayerEngine {
     }
 
     /// See `NativeBehaviorState::set_setting`; the world keeps its place and sounding notes.
-    pub fn set_behavior_setting(&mut self, key: &str, value: &Value) -> bool {
+    pub fn set_behavior_setting(&mut self, key: &str, value: &Value) -> Option<Value> {
         let state = &mut self.state;
         self.random.scope(|| state.set_setting(key, value))
     }
