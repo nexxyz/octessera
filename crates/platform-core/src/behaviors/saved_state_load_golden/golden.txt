@@ -174,7 +174,7 @@ ant [].y: 164d85d0
 bounce base: a52115d1
 bounce balls: f4357940
 bounce balls wrong kind: 232ce8dd
-bounce maxBalls: a3dae627
+bounce maxBalls: c004b2e3
 bounce maxBalls wrong kind: 48a9b637
 bounce mode: b7776ea7
 bounce mode wrong kind: 16f90660
@@ -199,7 +199,7 @@ bubbles current: 9769ef3d
 bubbles current wrong kind: 14ea5d16
 bubbles drift: 931f27d4
 bubbles drift wrong kind: 14ea5d16
-bubbles maxBubbles: 939b8eaa
+bubbles maxBubbles: 6ace0ec7
 bubbles maxBubbles wrong kind: 14ea5d16
 bubbles maxRadius: 31232820
 bubbles maxRadius wrong kind: 14ea5d16
@@ -237,54 +237,54 @@ gravity tiles: fedfa68d
 gravity tiles wrong kind: d4dda9fc
 gravity triggerTypes: 3adbd501
 gravity triggerTypes wrong kind: 138d1242
-boids base: 595b506e
-boids activeCount: 25fab67f
-boids activeCount wrong kind: 061c5d4e
-boids alignmentPct: 6bfb1074
-boids alignmentPct wrong kind: 1cb552a5
-boids cohesionPct: d293d630
-boids cohesionPct wrong kind: 1cb552a5
-boids flockSize: db892a80
-boids flockSize wrong kind: 061c5d4e
-boids mode: f1f05526
-boids mode wrong kind: 4ba75b11
-boids separationPct: b700aff2
-boids separationPct wrong kind: 1cb552a5
-boids triggerTypes: 7440d6cb
-boids triggerTypes wrong kind: 593bc5bc
-boids vx: c6ce4ad5
-boids vx wrong kind: 7115aa89
-boids vy: 6da86b50
-boids vy wrong kind: 080f3ba4
-boids x: a886e548
-boids x wrong kind: c7ff2a0e
-boids y: 9bb20d39
-boids y wrong kind: 69cc929c
-lava_lamp base: 425de559
-lava_lamp activeCount: 01d8e897
-lava_lamp activeCount wrong kind: 9a67e37d
-lava_lamp blobCount: 47696cb1
-lava_lamp blobCount wrong kind: 7abd5863
-lava_lamp heatPct: e303e9c7
-lava_lamp heatPct wrong kind: 9a67e37d
-lava_lamp mergePct: 12fb958b
-lava_lamp mergePct wrong kind: 9a67e37d
-lava_lamp mode: c999e587
-lava_lamp mode wrong kind: 4da1b29d
-lava_lamp radius: 2f7063a1
-lava_lamp radius wrong kind: d0fdda61
-lava_lamp triggerTypes: 054f6e60
-lava_lamp triggerTypes wrong kind: 3c2a1d8c
-lava_lamp viscosityPct: fa973727
-lava_lamp viscosityPct wrong kind: 9a67e37d
-lava_lamp vx: df095791
-lava_lamp vx wrong kind: a08044ba
-lava_lamp vy: 844f2a1e
-lava_lamp vy wrong kind: b8b5e90d
-lava_lamp x: 7175c821
-lava_lamp x wrong kind: d5fa02ca
-lava_lamp y: a013b587
-lava_lamp y wrong kind: 266c2037
+boids base: f6199902
+boids activeCount: 52dc4405
+boids activeCount wrong kind: b2ffa854
+boids alignmentPct: f5f503b7
+boids alignmentPct wrong kind: b2ffa854
+boids cohesionPct: 353f6d67
+boids cohesionPct wrong kind: b2ffa854
+boids flockSize: 52dc4405
+boids flockSize wrong kind: b2ffa854
+boids mode: 1484be94
+boids mode wrong kind: 845cab5c
+boids separationPct: 1f19c353
+boids separationPct wrong kind: b2ffa854
+boids triggerTypes: d584a0d8
+boids triggerTypes wrong kind: 7e6fea2c
+boids vx: c2f77a70
+boids vx wrong kind: f697a208
+boids vy: bba31dfd
+boids vy wrong kind: b78086f1
+boids x: f2eabacd
+boids x wrong kind: 415a612c
+boids y: f591a5b2
+boids y wrong kind: 847878e0
+lava_lamp base: ca253ba0
+lava_lamp activeCount: a610e00a
+lava_lamp activeCount wrong kind: c282dd82
+lava_lamp blobCount: 07e7960f
+lava_lamp blobCount wrong kind: c282dd82
+lava_lamp heatPct: ee8297ca
+lava_lamp heatPct wrong kind: c282dd82
+lava_lamp mergePct: d63a747a
+lava_lamp mergePct wrong kind: c282dd82
+lava_lamp mode: 8622a4bd
+lava_lamp mode wrong kind: 36b91717
+lava_lamp radius: f55c9cdb
+lava_lamp radius wrong kind: 31a3c121
+lava_lamp triggerTypes: 4ebecc29
+lava_lamp triggerTypes wrong kind: 1eaaf927
+lava_lamp viscosityPct: 34d42d82
+lava_lamp viscosityPct wrong kind: c282dd82
+lava_lamp vx: 641800a9
+lava_lamp vx wrong kind: db17068c
+lava_lamp vy: 71c2b78e
+lava_lamp vy wrong kind: a39834cc
+lava_lamp x: 67c1de2e
+lava_lamp x wrong kind: dcd09727
+lava_lamp y: f4f53f0f
+lava_lamp y wrong kind: 71d292c3
 orbit base: 44c864ff
 orbit activeCount: f95d3364
 orbit activeCount wrong kind: 23533c2b

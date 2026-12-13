@@ -68,10 +68,9 @@ impl BehaviorWorld for LavaLampState {
             DeviceInput::GridPress { x, y } if x < GRID_WIDTH && y < GRID_HEIGHT => {
                 let px = (x as i16) * 16 + 8;
                 let py = (y as i16) * 16 + 8;
-                if usize::from(s.active_count) < BLOBS {
+                if s.active_count < s.blob_count {
                     let i = usize::from(s.active_count);
                     s.active_count += 1;
-                    s.blob_count = s.active_count;
                     s.x[i] = px;
                     s.y[i] = py;
                     s.vx[i] = 0;
@@ -377,7 +376,6 @@ fn merge(s: &mut LavaLampState, f: &mut Vec<usize>) {
                     s.radius[k] = s.radius[k + 1];
                 }
                 s.active_count -= 1;
-                s.blob_count = s.active_count;
                 s.last_merge_count = 1;
                 f.push(tile_of(s.x[i], s.y[i]));
                 return;
@@ -396,7 +394,6 @@ fn split(s: &mut LavaLampState, f: &mut Vec<usize>) {
         {
             let j = usize::from(s.active_count);
             s.active_count += 1;
-            s.blob_count = s.active_count;
             let r = (u16::from(s.radius[i]) * 70 / 100) as u8;
             s.radius[i] = r;
             s.radius[j] = r;

@@ -158,12 +158,19 @@ impl BehaviorWorld for BubblesState {
                 spawn_one(&state, &mut next.bubbles)
             }
             DeviceInput::GridPress { x, y } if x < GRID_WIDTH && y < GRID_HEIGHT => {
+                let (x, y) = (x as i32 * SUBSTEPS, y as i32 * SUBSTEPS);
                 if next.bubbles.len() < next.max_bubbles {
                     next.bubbles.push(Bubble {
-                        x: x as i32 * SUBSTEPS,
-                        y: y as i32 * SUBSTEPS,
+                        x,
+                        y,
                         radius: radius_range(&next).0,
                     });
+                } else if let Some(bubble) = next
+                    .bubbles
+                    .iter_mut()
+                    .min_by_key(|bubble| (bubble.x - x).abs() + (bubble.y - y).abs())
+                {
+                    (bubble.x, bubble.y) = (x, y);
                 }
             }
             _ => return state,

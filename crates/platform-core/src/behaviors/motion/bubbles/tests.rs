@@ -182,3 +182,21 @@ fn config_menu_normalization_serialization_and_render_contract() {
     let serialized = BubblesState::save(&state).unwrap();
     assert!(serialized.get("tickCounter").is_none());
 }
+
+#[test]
+fn a_press_at_max_bubbles_moves_the_nearest_bubble() {
+    let s = BubblesState::init(serde_json::json!({ "maxBubbles": 1, "spawnInterval": 0 })).unwrap();
+    let s = BubblesState::on_input(s, DeviceInput::GridPress { x: 1, y: 1 }, &mut context());
+    let s = BubblesState::on_input(s, DeviceInput::GridPress { x: 6, y: 4 }, &mut context());
+    assert_eq!(s.bubbles.len(), 1);
+    assert_eq!(
+        (s.bubbles[0].x, s.bubbles[0].y),
+        (6 * SUBSTEPS, 4 * SUBSTEPS)
+    );
+    assert!(s.tiles[grid_index(6, 4)]);
+    assert_eq!(s.trigger_types[grid_index(6, 4)], TileTriggerType::Activate);
+    assert_eq!(
+        s.trigger_types[grid_index(1, 1)],
+        TileTriggerType::Deactivate
+    );
+}

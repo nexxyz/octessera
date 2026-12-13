@@ -101,17 +101,19 @@ impl BehaviorWorld for BounceState {
         _context: &mut BehaviorContext,
     ) -> BounceState {
         let mut next = state.clone();
-        if next.balls.len() >= next.max_balls {
-            return state;
-        }
+        let full = next.balls.len() >= next.max_balls;
         match input {
             DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
-                if action_type == "addBall" =>
+                if action_type == "addBall" && !full =>
             {
                 next.balls.push(random_ball())
             }
             DeviceInput::GridPress { x, y } if x < GRID_WIDTH && y < GRID_HEIGHT => {
-                next.balls.push(random_ball_at(x as f32, y as f32))
+                let ball = random_ball_at(x as f32, y as f32);
+                match nearest_ball(&next.balls, x as f32, y as f32).filter(|_| full) {
+                    Some(index) => next.balls[index] = ball,
+                    None => next.balls.push(ball),
+                }
             }
             _ => return state,
         };
@@ -214,6 +216,14 @@ fn from_settings(data: &Value, balls: Vec<Ball>) -> BounceState {
         spawn_step: setting("spawnStep", 7).min(63),
         tick_counter: 0,
     }
+}
+
+/// The ball nearest `(x, y)`, none when there is no ball.
+fn nearest_ball(balls: &[Ball], x: f32, y: f32) -> Option<usize> {
+    (0..balls.len()).min_by(|a, b| {
+        let distance = |i: &usize| (balls[*i].x - x).powi(2) + (balls[*i].y - y).powi(2);
+        distance(a).total_cmp(&distance(b))
+    })
 }
 
 fn scheduled_ball(step: usize) -> Ball {

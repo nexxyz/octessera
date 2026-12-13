@@ -90,7 +90,7 @@ layer_gravity_dir	*	key:layers.*.build.behaviorConfig.gravityDir	enum	Gravity Di
 life_spawn_shared_gravity_drop	*	action:behavior_action:dropSand	action	Drop Sand	Pours sand in along the edge opposite gravity.	Use it for a fresh little avalanche.
 life_spawn_shared_gravity_clear	*	action:behavior_action:clearBottom	action	Clear Bottom	Clears the destination edge for the current gravity direction.	Cleared grains emit deactivate triggers.
 life_spawn_shared_gravity_invert	*	action:behavior_action:invertGravity	action	Invert Gravity	Rotates gravity down, left, up, right, then down again.	Existing grains remain stable until they move.
-layer_boids_size	*	key:layers.*.build.behaviorConfig.flockSize	number	Flock Size	Sets how many Boids agents are active.	More agents make denser flock paths and more tile entries.
+layer_boids_size	*	key:layers.*.build.behaviorConfig.flockSize	number	Flock Size	Sets how many Boids agents are active.	More agents make denser flock paths; a press moves the nearest boid.
 layer_boids_separation	*	key:layers.*.build.behaviorConfig.separationPct	number	Separation	Sets how strongly nearby boids push away from each other.	Higher values make the flock spread out.
 layer_boids_alignment	*	key:layers.*.build.behaviorConfig.alignmentPct	number	Alignment	Sets how strongly boids match neighboring velocity.	Higher values make smoother shared motion.
 layer_boids_cohesion	*	key:layers.*.build.behaviorConfig.cohesionPct	number	Cohesion	Sets how strongly boids steer toward nearby flockmates.	Higher values pull the flock together.
@@ -108,7 +108,7 @@ layer_sand_erosion	*	key:layers.*.build.behaviorConfig.erosionPct	number	Erosion
 life_spawn_shared_sand_gust	*	action:behavior_action:gust	action	Gust	Adds one tick of stronger wind without immediate notes.	The next tick may move more grains.
 life_spawn_shared_sand_shift	*	action:behavior_action:shiftWind	action	Shift Wind	Rotates wind east, north, west, south, then east again.	Wind changes do not fire notes immediately.
 life_spawn_shared_sand_seed	*	action:behavior_action:seedDunes	action	Seed Dunes	Plants a diagonal dune across the grid.	Every seeded dune tile plays.
-layer_lava_count	*	key:layers.*.build.behaviorConfig.blobCount	number	Blob Count	Sets how many lava blobs are active.	More blobs make denser merging fields.
+layer_lava_count	*	key:layers.*.build.behaviorConfig.blobCount	number	Blob Count	Sets how many lava blobs float; merges and splits change it for a while.	Presses add blobs up to this count, then move the nearest one.
 layer_lava_viscosity	*	key:layers.*.build.behaviorConfig.viscosityPct	number	Viscosity	Damps blob velocity each tick.	Higher values make the lamp move more slowly.
 layer_lava_heat	*	key:layers.*.build.behaviorConfig.heatPct	number	Heat	Warms the bottom of the lamp: warm blobs rise, the cool top sends them back down, and hot blobs split more often.	At 0 the lamp is cold and the blobs only wander. Heat Lamp adds a one-tick boost.
 layer_lava_merge	*	key:layers.*.build.behaviorConfig.mergePct	number	Merge	Sets how often close blobs merge.	Only one scan-order pair can merge per tick.
@@ -175,7 +175,7 @@ layer_bubbles_radius_max	*	key:layers.*.build.behaviorConfig.maxRadius	number	Ma
 layer_bubbles_drift	*	key:layers.*.build.behaviorConfig.drift	number	Drift	Sets random sideways sway in eighth-tile units per tick.	Each bubble independently picks left, still, or right every tick.
 layer_bubbles_current	*	key:layers.*.build.behaviorConfig.current	number	Current	Pushes all bubbles sideways in eighth-tile units per tick.	Negative values push left; positive values push right; walls clamp the center.
 layer_bubbles_buoyancy	*	key:layers.*.build.behaviorConfig.buoyancy	number	Buoyancy	Sets upward speed in eighth-tile units per tick.	Bubbles leave only after their rendered shape is fully above the top.
-layer_bubbles_max	*	key:layers.*.build.behaviorConfig.maxBubbles	number	Max Bubbles	Caps the number of active Bubbles particles.	Automatic and manual spawns stop at this limit.
+layer_bubbles_max	*	key:layers.*.build.behaviorConfig.maxBubbles	number	Max Bubbles	Caps the number of active Bubbles particles.	At the limit, spawns stop and a press moves the nearest bubble.
 layer_pattern_density	*	key:layers.*.build.behaviorConfig.densityPct	number	Density	Sets how many tiles the musical pattern world tends to keep active.	Higher values make denser rhythms and chord shapes.
 layer_pattern_variation	*	key:layers.*.build.behaviorConfig.variationPct	number	Variation	Sets how much the pattern mutates around its core shape.	Lower values are steadier; higher values invite more surprises.
 layer_pattern_cycle	*	key:layers.*.build.behaviorConfig.cycleLength	number	Cycle	How many steps pass before the pattern moves on: it scrolls a column or turns to its next page.	Short cycles move quickly; longer cycles breathe a little.
@@ -853,7 +853,7 @@ layer_brain_fire_threshold	*	key:layers.*.build.behaviorConfig.fireThreshold	num
 layer_brain_spawn_count	*	key:layers.*.build.behaviorConfig.randomSeedCells	number	Count	How many cells Seed Random and each Interval light up.	Off seeds nothing; a scheduled clump adds Fire Threshold minus 1 cells so it can wake its neighbors.
 layer_ant_max_ants	*	key:layers.*.build.behaviorConfig.maxAnts	number	Max Ants	The most ants that walk at once.	Interval stops adding ants at this count; a press or Spawn Ant then replaces the oldest ant.
 layer_ant_spawn_interval	*	key:layers.*.build.behaviorConfig.autoSpawnInterval	number	Interval	Adds an ant every this many steps.	Off adds ants only when you ask.
-layer_bounce_max_balls	*	key:layers.*.build.behaviorConfig.maxBalls	number	Max Balls	The most balls that bounce at once.	At the limit, presses, Add Ball and Interval spawns are ignored.
+layer_bounce_max_balls	*	key:layers.*.build.behaviorConfig.maxBalls	number	Max Balls	The most balls that bounce at once; lowering it drops the extra balls.	At the limit, a press moves the nearest ball, and Add Ball and Interval spawns are ignored.
 layer_games_cpu_skill	*	key:layers.*.build.behaviorConfig.cpuSkillPct	number	CPU Skill	The chance a CPU paddle means to reach the ball, in Pong and Blockout.	100 never misses; lower values end rallies sooner, and the ball serves again.
 layer_pong_paddle_size	*	key:layers.*.build.behaviorConfig.paddleSize	number	Paddle Size	How many tiles tall the Pong paddles are.	A hit on an end tile angles the ball; the middle sends it back flat.
 layer_pong_color	*	key:layers.*.build.behaviorConfig.colorScheme	enum	Color	classic is white on black; lawn puts a yellow ball on dark green; sandcourt plays on clay.	The paddles stay white in every scheme.

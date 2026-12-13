@@ -121,3 +121,41 @@ fn bounce_render_and_config_menu_match_contract() {
         vec!["spawnInterval", "spawnStep", "maxBalls", "addBall"]
     );
 }
+
+#[test]
+fn a_press_at_max_balls_moves_the_nearest_ball() {
+    let mut context = BehaviorContext::new();
+    let s = BounceState::init(serde_json::json!({ "maxBalls": 1, "spawnInterval": 0 })).unwrap();
+    let pressed = BounceState::on_input(s, DeviceInput::GridPress { x: 6, y: 5 }, &mut context);
+    assert_eq!(pressed.balls.len(), 1);
+    assert_eq!((pressed.balls[0].x, pressed.balls[0].y), (6.0, 5.0));
+    let added = BounceState::on_input(
+        pressed.clone(),
+        DeviceInput::BehaviorAction(BehaviorActionInput {
+            action_type: "addBall".into(),
+        }),
+        &mut context,
+    );
+    assert_eq!(added, pressed);
+}
+
+#[test]
+fn a_lower_max_balls_drops_the_extra_balls_with_their_offs() {
+    let mut context = BehaviorContext::new();
+    let mut s =
+        BounceState::init(serde_json::json!({ "maxBalls": 8, "spawnInterval": 0 })).unwrap();
+    for x in 0..6 {
+        s = BounceState::on_input(s, DeviceInput::GridPress { x, y: x }, &mut context);
+    }
+    s = BounceState::on_tick(s, &mut context);
+    let lit_before = s.tiles.clone();
+    BounceState::set_setting(&mut s, "maxBalls", &serde_json::json!(2));
+    let s = BounceState::on_tick(s, &mut context);
+    assert_eq!(s.balls.len(), 2);
+    for index in 0..TILE_COUNT {
+        if lit_before[index] && !s.tiles[index] {
+            assert_eq!(s.trigger_types[index], TileTriggerType::Deactivate);
+        }
+    }
+    assert!(s.tiles.iter().filter(|lit| **lit).count() <= 2);
+}

@@ -139,3 +139,11 @@ fn the_start_flock_scatter_and_seed_follow_the_seed() {
     assert_eq!(seeded_flock(5), seeded_flock(5));
     assert!((0..5).any(|seed| seeded_flock(seed) != seeded_flock(5)));
 }
+
+#[test]
+fn a_press_moves_the_nearest_boid_and_keeps_the_flock_size() {
+    let s = BoidsState::init(serde_json::json!({ "flockSize": 3 })).unwrap();
+    let pressed = BoidsState::on_input(s, DeviceInput::GridPress { x: 7, y: 7 }, &mut ctx());
+    assert_eq!(pressed.active_count, 3);
+    assert!(occupancy(&pressed)[grid_index(7, 7)]);
+}

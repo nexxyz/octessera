@@ -252,16 +252,11 @@ fn scatter(s: &mut BoidsState) {
         s.vy[i] = hy * 2
     }
 }
+/// Moves the boid nearest the press onto the pressed tile: the flock keeps its Flock Size.
 fn place_boid(s: &mut BoidsState, x: usize, y: usize) {
     let px = x as i16 * UNIT;
     let py = y as i16 * UNIT;
-    let slot = if s.active_count < MAX_BOIDS {
-        let i = s.active_count;
-        s.active_count += 1;
-        i
-    } else {
-        nearest(s, px, py)
-    };
+    let slot = nearest(s, px, py);
     s.x[slot] = px;
     s.y[slot] = py;
     let (hx, hy) = heading(slot);

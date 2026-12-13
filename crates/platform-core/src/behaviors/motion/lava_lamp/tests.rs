@@ -242,3 +242,14 @@ fn blob_count_above_four_starts_the_extra_blobs_rising_apart_along_the_bottom() 
         assert_eq!(s.vy[i], 1);
     }
 }
+
+#[test]
+fn presses_add_blobs_up_to_blob_count_then_move_the_nearest() {
+    let mut s = LavaLampState::init(json!({ "blobCount": 5 })).unwrap();
+    s.active_count = 4;
+    let added = LavaLampState::on_input(s, DeviceInput::GridPress { x: 0, y: 7 }, &mut ctx());
+    assert_eq!((added.active_count, added.blob_count), (5, 5));
+    let moved = LavaLampState::on_input(added, DeviceInput::GridPress { x: 7, y: 0 }, &mut ctx());
+    assert_eq!((moved.active_count, moved.blob_count), (5, 5));
+    assert!((0..5).any(|i| (moved.x[i], moved.y[i]) == (7 * 16 + 8, 8)));
+}
