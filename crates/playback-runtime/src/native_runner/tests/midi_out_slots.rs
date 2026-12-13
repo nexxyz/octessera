@@ -94,3 +94,31 @@ fn the_echo_guard_is_armed_only_while_midi_in_and_out_are_the_same_device() {
     assert!(!host_picks(Some("pads")), "another device");
     assert!(host_picks(Some("out-1")), "the same device");
 }
+
+/// Most USB MIDI gear names its In and Out alike, so a same-named pair is one device, even as the
+/// second of two such devices.
+#[test]
+fn the_echo_guard_takes_a_same_named_in_and_out_as_one_device() {
+    let mut rig = Rig::new("midi");
+    let mut host_picks = |output: &str, input: &str| {
+        rig.runtime
+            .dispatch_host_message(
+                HostMessage::RuntimeResult {
+                    result: crate::RuntimeStoreResult::MidiStatus {
+                        ok: true,
+                        message: None,
+                        selected_out_id: Some(output.into()),
+                        selected_in_id: Some(input.into()),
+                    },
+                },
+                &mut rig.runner,
+                &mut rig.host,
+            )
+            .unwrap();
+        rig.runtime.config().midi_echo_guard
+    };
+    assert!(host_picks("name:Synth", "name:Synth#1"));
+    assert!(host_picks("name:Synth#2", "name:Synth"));
+    assert!(!host_picks("name:Synth", "name:Pads"));
+    assert!(!host_picks("name:Synth", "name:Synth Pro"));
+}
