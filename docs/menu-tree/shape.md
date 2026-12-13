@@ -101,7 +101,7 @@ Shape
 │   ├── Name: (text, max 32)                     ← editing sets Auto Label off; uppercase, lowercase, digits, space, `_`, `-`
 │   └── Slot Actions (group)                     ← hidden for none
 │       ├── Clone (action)                       ← confirm, then copy to the first empty slot
-│       └── Reset (action)                       ← confirm, then factory defaults for this slot
+│       └── Reset (action)                       ← confirm, then empty the slot (Type none, fresh settings, MIDI channel = slot number)
 ├── FX Buses (group)
 │   ├── B<n>: <bus name> (group)                 ← four buses
 │   │   ├── Slot 1: <Effect> (group)             ← e.g. `Slot 1: Delay`

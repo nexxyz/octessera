@@ -127,8 +127,8 @@ or `B1` to `B4`), **Volume** and **Pan**. A slot routed to a bus takes its pan
 from the bus. Play Mix and Play Pan edit the same values.
 
 **Slot Actions** at the bottom of a slot has **Clone**, which copies the slot
-to the next free one, and **Reset**, which puts the slot back to its factory
-defaults. Both ask first.
+to the next free one, and **Reset**, which empties the slot (Type goes back to none) so you can
+start it fresh. Both ask first.
 
 ### Drum and Sampler tiles are stamps
 
