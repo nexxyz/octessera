@@ -182,3 +182,24 @@ fn a_layer_axis_on_a_behavior_setting_survives_save_and_load() {
     save_and_load(&mut runner);
     assert_eq!(interval(&runner), held);
 }
+
+#[test]
+fn an_lfo_on_a_held_cutoff_glides_between_steps_over_the_saved_step() {
+    let (mut runner, _, cutoff_held) = cc_held_runner();
+    super::tempo_lfo::lfo_on(&mut runner, CUTOFF, "1/4", 30);
+    for pressed in [true, false] {
+        device_input(
+            &mut runner,
+            json!({ "type": "button_s", "pressed": pressed }),
+        );
+    }
+    let mut sent = Vec::new();
+    for _ in 0..48 {
+        sent.extend(sent_cutoffs(super::tempo_lfo::pulse(&mut runner)));
+    }
+
+    assert!(sent.iter().any(|hz| hz.fract() != 0.0), "{sent:?}");
+    assert_eq!(cutoff(&runner), cutoff_held);
+    save_and_load(&mut runner);
+    assert_eq!(cutoff(&runner), cutoff_held);
+}

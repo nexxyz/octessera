@@ -1513,8 +1513,8 @@ is one of the keys under test.
 - A held source (Play XY, layer X/Y, MIDI CC In) plays the nearest whole menu step, the same
   value the row and the save hold, so saving, loading or letting go never moves the sound. An
   LFO adds its share on top at its exact value between menu steps, so a slow LFO glides; cutoff
-  goes through the same log curve as the menu and reaches the engine in whole Hz, as it is
-  saved. Pan positions, sample Tune, and drum per-sound values stay whole steps.
+  goes through the same log curve as the menu, in the whole Hz it is saved as on a whole
+  step and continuously in between. Pan positions, sample Tune, and drum per-sound values stay whole steps.
 - Continuous sound parameters glide whenever they change live, from a menu edit, Aux, a Fader,
   or modulation:
   - instrument and bus Volume and Pan: linear over 5 ms;
