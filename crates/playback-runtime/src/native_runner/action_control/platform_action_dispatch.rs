@@ -63,6 +63,11 @@ impl NativeRunner {
                 }
                 Ok(None)
             }
+            PlatformAction::MidiInput(_) => {
+                // The keys the old port's keyboard holds have no key-up coming.
+                self.release_keyboard_notes(false);
+                self.platform_effect_for_action(&action)
+            }
             PlatformAction::MidiCcLearn(slot) => {
                 if slot < MIDI_CC_SLOT_COUNT {
                     self.start_midi_cc_learn(slot);
@@ -237,7 +242,6 @@ impl NativeRunner {
             | PlatformAction::RecordingStartAudio
             | PlatformAction::RecordingStartAudioOled
             | PlatformAction::RecordingStop
-            | PlatformAction::MidiInput(_)
             | PlatformAction::BluetoothScan
             | PlatformAction::BluetoothToggle(_)
             | PlatformAction::BluetoothPair(_)

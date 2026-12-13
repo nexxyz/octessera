@@ -332,3 +332,38 @@ fn a_key_pressed_after_a_root_change_takes_the_drain_and_holds_through_the_step(
     );
     assert_eq!(runner.held_keys.held_count(), 0);
 }
+
+/// Picking another MIDI In lets the old keyboard's keys up: their key-ups will never come.
+#[test]
+fn picking_another_midi_in_lets_the_held_keyboard_keys_up() {
+    let mut runner = keyboard_runner("keys");
+    runner.instruments[0].kind = InstrumentType::Synth;
+    runner.instruments[0].note_behavior = NoteBehavior::Hold;
+    runner
+        .send(HostMessage::RuntimeResult {
+            result: crate::RuntimeStoreResult::MidiListInputsResult {
+                inputs: vec![crate::MidiPort {
+                    id: "pads".into(),
+                    name: "Pads".into(),
+                }],
+            },
+        })
+        .unwrap();
+    send_note(&mut runner, [0x90, 60, 90]);
+    assert_eq!(runner.keyboard_keys(), [(0, 60)]);
+
+    assert!(runner.menu.focus_item_key("midi.input.pads"));
+    let messages = device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
+
+    assert_eq!(
+        audio(&messages),
+        [MusicalEvent::NoteOff {
+            channel: 0,
+            note: 60
+        }]
+    );
+    assert!(runner.keyboard_keys().is_empty());
+}
