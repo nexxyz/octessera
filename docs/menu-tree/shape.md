@@ -61,7 +61,7 @@ Shape
 │   │   │   ├── S<n>: <loaded sample> (picker)   ← opens the browser in its folder; `(empty)` when unset
 │   │   │   ├── S<n> Browse (group)              ← browses the sample tree (WAV only)
 │   │   │   ├── Start: [0..99] %                 ← default 0
-│   │   │   ├── Loop: [off | forward | pingpong] ← default off; pingpong shows as ping-pong; loops only in Note Mode hold
+│   │   │   ├── Loop: [off | forward | pingpong] ← default off; pingpong shows as Ping-Pong; loops only in Note Mode hold
 │   │   │   ├── Loop Start: [0..99] %            ← default 0; only while Loop is not off
 │   │   │   ├── Loop End: [1..100] %             ← default 100; only while Loop is not off
 │   │   │   └── Loop Fade: [0..100] ms           ← default 10; only while Loop is forward
@@ -256,7 +256,7 @@ Shape
   less the fade. Linear suits steady or periodic material; on noise or reverb tails the blend
   dips about 3 dB mid-fade, a soft pulse at longer fades. Loop Fade 0 plays exactly the loop with
   a hard seam. The fade is at most half the loop, and a loop under 20 ms of the sample (a grain
-  or a single cycle) never fades. `pingpong` (shown `ping-pong`) reverses at Loop End and again
+  or a single cycle) never fades. `pingpong` (shown `Ping-Pong`) reverses at Loop End and again
   at Loop Start; the turn mirrors the read position, so the waveform stays continuous. A looping
   hit that starts past Loop End starts at Loop Start. Settings apply from the next hit.
 - Loop Start (`0..99`) and Loop End (`1..100`) stop 1 % short of each other; an edit that would

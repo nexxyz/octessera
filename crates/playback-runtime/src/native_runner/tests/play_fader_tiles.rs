@@ -129,7 +129,7 @@ fn an_action_tile_runs_its_action_and_shift_runs_the_second_one() {
     assert_eq!(toast(&runner), "Behavior reset");
 
     held(&mut runner, "button_shift", |runner| grid_tap(runner, 6, 0));
-    assert_eq!(toast(&runner), "FX none: press tiles to assign");
+    assert_eq!(toast(&runner), "FX None: press tiles to assign");
     assert!(
         matches!(runner.grid_assign, Some(GridAssign::PlayFx(_))),
         "Assign FX waits for a tile"

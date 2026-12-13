@@ -471,11 +471,11 @@ fn collect_set_bindings<'a>(node: &'a NativeMenuItem, entries: &mut Vec<&'a Nati
 pub(crate) fn play_fx_rows_show_short_type_names_and_note_values() {
     use crate::native_menu::format_values::format_display_value;
     for (fx_type, shown) in [
-        ("trance_gate", "gate"),
-        ("dub_throw", "dub"),
-        ("tape_stop", "tape stop"),
-        ("hp_riser", "HP riser"),
-        ("filter_sweep", "filter sweep"),
+        ("trance_gate", "Gate"),
+        ("dub_throw", "Dub"),
+        ("tape_stop", "Tape Stop"),
+        ("hp_riser", "HP Riser"),
+        ("filter_sweep", "Filter Sweep"),
     ] {
         assert_eq!(format_display_value(Some("play.fx.type"), fx_type), shown);
     }

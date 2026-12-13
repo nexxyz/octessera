@@ -43,7 +43,7 @@ System
 │       └── Bus Idle: [exact | -140 | -120 | -100 | -80]  ← exact shown as Exact;  default -120
 ├── MIDI (group)
 │   ├── MIDI Active: [on | off]
-│   ├── Send MIDI: [midi | all]          ← shown as MIDI Inst. | All Inst.; default midi
+│   ├── Send MIDI: [midi | all]          ← shown as MIDI | All; default midi
 │   ├── Notes In: [on | off]             default on
 │   ├── Notes Thru: [on | off]           default off
 │   ├── In Transp.: [on | off]     default off; saved as midi.notesInTranspose
@@ -235,12 +235,12 @@ Live Show Mode > End, MIDI port rows, and Bluetooth rows run without confirmatio
 ## MIDI
 
 - `MIDI Active` is the global runtime MIDI gate. It selects no port or device.
-- `Send MIDI` picks which instruments' notes reach MIDI out. `MIDI Inst.` (the default) sends
-  only MIDI Inst. and MIDI Drum slots; `All Inst.` also sends Synth, FM, Plucked, Drum and Sampler
+- `Send MIDI` picks which instruments' notes reach MIDI out. `MIDI` (the default) sends
+  only MIDI Inst. and MIDI Drum slots; `All` also sends Synth, FM, Plucked, Drum and Sampler
   notes on their slot's channel (slot 1 is channel 1). A Drum hit sends the GM note of its voice's
   Sound (kick 36, rim 37, snare 38, clap 39, closed hat 42, low tom 45, open hat 46, high tom 50),
   a Sampler hit note 36..43 for slots 1..8, each as a 100 ms note at the hit's velocity; Tile
-  Tune/Fine do not change the note. Clock and CC out are unaffected. Switching to `MIDI Inst.` sends a
+  Tune/Fine do not change the note. Clock and CC out are unaffected. Switching to `MIDI` sends a
   note-off for each internal note still held on MIDI out; MIDI Inst. and MIDI Drum notes are untouched. An
   instrument muted in Play Mix sends no copies, and muting it ends its held copies the same way. It
   is a System setting, not saved with patches.
@@ -260,7 +260,7 @@ Live Show Mode > End, MIDI port rows, and Bluetooth rows run without confirmatio
   `Notes Thru` is on; with Notes Thru off they ignore the keyboard. An incoming
   note-on taken as the device echoing back what Octessera put on MIDI out is dropped: no sound, no
   forward, no recording. That is any note-on on a channel and key Octessera played itself (MIDI
-  Inst. and MIDI Drum parts, Keys presses, Send MIDI `All Inst.` copies) less than 250 ms before,
+  Inst. and MIDI Drum parts, Keys presses, Send MIDI `All` copies) less than 250 ms before,
   at any velocity, so a thru faster than that cannot loop them; a key really played on that channel and
   key within those 250 ms is not heard. For keys forwarded from MIDI In, an identical note-on
   (channel, note, velocity) arriving while that key is still down is the echo, since a real repeat
@@ -296,7 +296,7 @@ Live Show Mode > End, MIDI port rows, and Bluetooth rows run without confirmatio
   that echoes each note twice loops; with the slot's channel different from the keyboard's, a key-up
   does not clear the forwarded note's echo entry, so one later identical note on the slot's channel
   can be swallowed; a thru with a round trip of 20 ms or more can loop a short tap; and under Send
-  MIDI `All Inst.` the copies of keys played on internal slots are passed on too, so they carry
+  MIDI `All` the copies of keys played on internal slots are passed on too, so they carry
   these limits whatever Notes Thru says. Keep the forwarding device's thru off. It is a System
   setting, not saved with patches.
 - `MIDI Host` lists `MIDI Out` then `MIDI In`. Each starts with `Disconnect`, followed by one action

@@ -516,10 +516,10 @@ change; only the distance per detent does.
   it stays down. Every platform remembers a port by its name (a repeated name adds `#1`, `#2`, ...),
   so it finds its device again after the port list reorders.
 - `System > MIDI > Send MIDI` gates only the copy of internal instruments' notes to MIDI out.
-  With `MIDI Inst.` (the default) internal notes never reach the MIDI sender; `All Inst.` sends
+  With `MIDI` (the default) internal notes never reach the MIDI sender; `All` sends
   them on their slot's channel. Drum hits send the GM note of their voice's Sound, Sampler hits
   notes 36..43 for slots 1..8, each a fixed 100 ms note at the hit's velocity. Clock and CC out are
-  unaffected. Switching to `MIDI Inst.` sends exact note-offs for the copied notes still held, and
+  unaffected. Switching to `MIDI` sends exact note-offs for the copied notes still held, and
   leaves MIDI Inst. and MIDI Drum notes alone. An instrument muted in Play Mix sends no copies;
   muting it sends the same exact note-offs for its held copies.
 - `System > MIDI > Notes In` (default on) lets incoming notes play the layers on every platform:
@@ -538,7 +538,7 @@ change; only the distance per detent does.
   rules) or MIDI Drum slot (held until the key-up) forwards the note to its
   own MIDI channel at the key's own velocity, not the MIDI Inst.'s Velocity; with it off (the default) Notes In ignores MIDI Inst. and MIDI Drum slots
   completely: no forward and no Looper recording, and keys on those slots leave the passed-on-note
-  echo bookkeeping idle (Send MIDI `All Inst.` copies of keys on internal slots still use it).
+  echo bookkeeping idle (Send MIDI `All` copies of keys on internal slots still use it).
   Turning Notes Thru off in the menu sends a note-off for every forwarded key still held, as Notes In off does,
   and leaves keys held on internal slots alone. Octessera takes a MIDI keyboard as input; it is not
   a MIDI thru box, so forwarding stays a convenience with known edges (below). An incoming note-on is taken as an echo and dropped (no sound, no forward, no recording) when Octessera itself played a note-on on that channel and key to MIDI out (a layer's MIDI part, a Keys press, a Send MIDI copy) less than 250 ms before, at any velocity, counting from when it goes on the wire or is due to; the trade-off is that a player really pressing that channel and key within that window is not heard. A key-up releases only a key Notes In pressed, so the echo of Octessera's own note-off ends nothing. A key forwarded from MIDI In drops one identical note-on (channel, note, velocity) as its echo while that key is still down, as a real repeat needs a key-up first, or, once the key is up, until 20 ms after the forwarded note went out, so a tap released before a fast thru sends it back does not loop either. 20 ms covers a fast echo's round trip and stays under 32nds at 240 BPM (31 ms), so a drum machine's 16ths or 32nds go out. Forwarding's known limits, accepted rather than fixed: identical note-ons closer together than 20 ms on a forwarding slot lose every other hit, each second one being taken as the first one's echo; a thru that echoes each note twice loops, as only the first echo is recognized; when the slot's MIDI channel differs from the keyboard channel, the key-up does not clear the forwarded note's echo entry, so one later identical note-on on the slot's channel can be swallowed; a thru whose round trip takes 20 ms or more can loop a short tap; and under Send MIDI `All Inst.` the Send MIDI copies of keys played on internal slots are passed on too, so they carry these same limits whatever Notes Thru says. Keep the forwarding device's thru off. Note-offs are never dropped, so a player repeating a key, even at a fixed velocity, plays every hit at least 20 ms apart; an incoming note-off leaves Octessera's own notes remembered, as a device echoes a retrigger's note-off right before its note-on. Panic, a patch load, MIDI Active off, Notes In off and Stop send a note-off for every held
@@ -858,10 +858,12 @@ behavior primary red), so a mute never reads as a section color.
 - Values show their unit right after the number (`80ms`, `35%`, `120bpm`, `-140dB`, `1.6kHz`,
   `5min`, `24st`, `-25c`), so labels carry none (`Mix`, not `Mix %`). Rows whose 0 switches their job off show
   `Off` there (spawn intervals and counts, Retrig, Glide, OLED Sleep, Dim Timer). Stored ids show
-  display labels while saves keep the ids: Link triggers `note on`/`note off`, Arp modes
-  (`outside in`), Trigger Prob. Mode `0%`/`custom`/`100%`, FX types (`Filter LFO`), Play FX types
-  (`filter sweep`, `HP riser`) and targets (`B1`), HDMI modes (`Live Grid`) and instrument types
-  (`Synth`, `Plucked`). Ratios read `4:1`.
+  display labels while saves keep the ids: Link triggers `Note On`/`Note Off`, Arp modes
+  (`Outside In`), Trigger Prob. Mode `0%`/`Custom`/`100%`, FX types (`Filter LFO`), Play FX types
+  (`Filter Sweep`, `HP Riser`) and targets (`B1`), HDMI modes (`Live Grid`) and instrument types
+  (`Synth`, `Plucked`). Ratios read `4:1`. Every enum value in every section shows in Title Case
+  (`Bar`, `Waterfall`, `Internal`, `Ping-Pong`); the menu trees list the stored ids, and `ms` stays
+  a unit.
 - An auto-labeled layer is named by its behavior's display name (`L5: fractal explorer`); the
   patch still saves the behavior id as its name. Instrument rows, breadcrumbs and pickers use the
   type name (`I3: Plucked B1`, `/S/I3: Plucked`).

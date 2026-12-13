@@ -101,7 +101,7 @@ The menu lists the technical bank, then the musical bank, then Recording.
 - A muted MIDI slot sends no new note-ons on its MIDI channel; muting sends exact note-offs for its
   held external notes, and unmuting does not revive them. Note-offs still pass, so a key released
   while muted may send a harmless extra note-off. MIDI slots sharing a channel mute together.
-- Under `System > MIDI > Send MIDI` `All Inst.`, a muted internal instrument sends no MIDI copies:
+- Under `System > MIDI > Send MIDI` `All`, a muted internal instrument sends no MIDI copies:
   muting sends exact note-offs for its held copied notes, new notes and Drum/Sampler hits stay off
   MIDI out, and unmuting does not revive the held copies.
 - LEDs: row 0 is green when active and red when muted. The volume marker sits at its rounded row
@@ -289,7 +289,7 @@ The menu lists the technical bank, then the musical bank, then Recording.
   the type stops it as usual. For every other type, and for the same type on another `Insert`, a
   takeover or fallback reaches the engine as the sounding effect's stop followed by the next
   tile's start, so the release rules below apply to it.
-  Toasts and rows show the display names (`filter sweep`, `tape stop`, `HP riser`).
+  Toasts and rows show the display names (`Filter Sweep`, `Tape Stop`, `HP Riser`).
 - The seven types after `pitch_shift` finish their release on their own, from a 5 ms crush fade
   to the dub_throw and wash tails. A press of the same type and Insert during that release takes
   it over instead of cutting it. Any other press that a releasing effect stands in the way of

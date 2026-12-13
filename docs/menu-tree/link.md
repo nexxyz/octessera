@@ -163,7 +163,7 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   then does nothing. A behavior may also play a
   tile live from its own step, down and up as it says, the same way; no shipped one does.
 - `Live Inst` (`layers.N.link.liveInst`, saved with the patch, default the layer's own slot):
-  the instrument live presses play, shown as `I1: synth`; `none` keeps them silent and lets them
+  the instrument live presses play, shown as `I1: Synth`; `None` keeps them silent and lets them
   modulate nothing. Changing it lets up the layer's live keys, a finger's or a MIDI keyboard's,
   on the old instrument at once, takes them out of the Arp pool and cuts their Retrig copies
   still to come; the On, Hold and Off events and their keys in the pool play on untouched. A layer saved without it takes its

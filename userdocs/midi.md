@@ -113,7 +113,7 @@ same channel.
 ### Send the internal sounds too
 
 Out of the box only the MIDI slots talk to MIDI out. Set
-`System > MIDI > Send MIDI` to `All Inst.` and the Synth, FM, Plucked, Drum
+`System > MIDI > Send MIDI` to `All` and the Synth, FM, Plucked, Drum
 and Sampler slots send their notes too, each on its slot's channel (slot 1 on
 channel 1, and so on), while still playing here. Drums send the General MIDI
 note of their voice and Sampler slots notes 36 to 43, as short 100 ms notes.

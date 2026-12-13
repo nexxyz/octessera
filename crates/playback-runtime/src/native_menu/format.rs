@@ -120,7 +120,10 @@ fn item_row_parts(item: &NativeMenuItem, selected: bool, editing: bool) -> Nativ
                     .split_once(':')
                     .map_or(value.as_str(), |(slot, _)| slot)
             };
-            row(NativeMenuRowKind::Value, shown.into())
+            row(
+                NativeMenuRowKind::Value,
+                if shown == "none" { "None" } else { shown }.into(),
+            )
         }
         NativeMenuValue::Enum {
             options,

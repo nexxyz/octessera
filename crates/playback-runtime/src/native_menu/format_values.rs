@@ -1,10 +1,37 @@
 use realtime_engine::synth::REVERB_COMB_LENGTHS;
 
+/// A row value as the menu shows it: units and display labels for stored ids, every word in
+/// Title Case.
 pub(crate) fn format_display_value(key: Option<&str>, value: impl ToString) -> String {
     let raw = value.to_string();
     let Some(key) = key else {
         return raw;
     };
+    if super::format::is_link_instrument_key(key) {
+        return if raw == "none" { "None".into() } else { raw };
+    }
+    title_case(&display_value_text(key, raw))
+}
+
+/// Capitalizes the first letter of each word (split at spaces and hyphens); `ms` is a unit.
+pub(crate) fn title_case(text: &str) -> String {
+    let mut shown = String::with_capacity(text.len());
+    let mut word_start = true;
+    for ch in text.chars() {
+        shown.push(if word_start {
+            ch.to_ascii_uppercase()
+        } else {
+            ch
+        });
+        word_start = matches!(ch, ' ' | '-');
+    }
+    if shown == "Ms" {
+        shown.make_ascii_lowercase();
+    }
+    shown
+}
+
+fn display_value_text(key: &str, raw: String) -> String {
     if key.starts_with("instruments.") && key.ends_with(".fm.ratio") {
         return match raw.as_str() {
             "0.5" => "1:2".into(),
@@ -66,8 +93,8 @@ pub(crate) fn format_display_value(key: Option<&str>, value: impl ToString) -> S
     }
     if key == "midi.sendInstruments" {
         return match raw.as_str() {
-            "midi" => "MIDI inst.".into(),
-            "all" => "All Inst.".into(),
+            "midi" => "MIDI".into(),
+            "all" => "All".into(),
             _ => raw,
         };
     }
@@ -241,15 +268,6 @@ fn enum_display_label(key: &str, raw: &str) -> Option<&'static str> {
         ("play.fx.type", "trance_gate") => "gate",
         ("play.fx.type", "dub_throw") => "dub",
         ("play.fx.type", "hp_riser") => "HP riser",
-        ("numericDisplayMode", "bar") => "Bar",
-        ("numericDisplayMode", "numbers") => "Numbers",
-        ("homeVisual", "none") => "None",
-        ("homeVisual", "scope") => "Scope",
-        ("homeVisual", "spectrum") => "Spectrum",
-        ("homeVisual", "waterfall") => "Waterfall",
-        ("midiSyncMode", "internal") => "Internal",
-        ("midiSyncMode", "external") => "External",
-        ("dsp.busIdleThreshold", "exact") => "Exact",
         ("hdmi.mode", "terminal") => "Terminal",
         ("hdmi.mode", "live-grid") => "Live Grid",
         ("hdmi.mode", "plain-grid") => "Plain Grid",

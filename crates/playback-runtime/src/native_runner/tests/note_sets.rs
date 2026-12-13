@@ -100,7 +100,13 @@ pub(crate) fn host_device_input_navigates_and_selects_every_note_set() {
             .filter_map(Value::as_str)
             .find(|line| line.contains("Scale:"))
             .unwrap();
-        assert_eq!(parent, &format!("  Scale: {} >", note_set.compact_label));
+        assert_eq!(
+            parent,
+            &format!(
+                "  Scale: {} >",
+                crate::native_menu::format_values::title_case(note_set.compact_label)
+            )
+        );
         assert!(parent.chars().count() <= 21);
         assert!(!parent.contains("..."));
     }
