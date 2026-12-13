@@ -268,7 +268,7 @@ Aux mappings modal:
   step is still to come and is armed or dropped instead. With external sync, the first
   MIDI Clock after the start is the downbeat: it plays the origin step without advancing, and the
   next clock reports PPQN 1. MIDI Clock Out is a continuous 24 PPQN clock on the internal clock while MIDI is on, also stopped or paused, at the current tempo (none with Clock Out or MIDI off); it sends one Clock together with Start so receivers start
-  on the same downbeat; Continue from Pause sends no extra Clock, unless Clock Out was ticking while paused: then Start and Continue both wait for and ride on the next clock of that grid, so the clock interval stays one period. An accepted MIDI Start while
+  on the same downbeat; Continue from Pause sends no extra Clock. A resting Clock Out carries on the grid the playing clocks left off on, with each clock stamped at its own time; a stall under 1 s may catch up as a burst, like the playing path, and a longer one restarts the grid. Start and Continue happen at their normal time, never held for the grid. An accepted MIDI Start while
   playing or paused rewinds, so it also sends Start and that Clock, not Continue. Song Position Pointer (`0xF2`) is neither sent nor followed: an incoming Continue resumes from Octessera's own paused position. An incoming
   Start, Continue or Stop less than 250 ms after Octessera sent the same message, counting from
   when it goes on the wire or is due to, is taken as its echo and ignored, as for echoed

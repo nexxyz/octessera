@@ -245,8 +245,6 @@ impl PlaybackRuntime {
         status: &RuntimeStatus,
         host: &mut H,
     ) -> Result<(), RuntimeAdapterError> {
-        let on_idle_grid = status.transport == RuntimeTransportState::Playing
-            && self.idle_next_clock.take().is_some();
         if let Some(previous) = previous {
             // An accepted MIDI Start rewinds, also while playing or paused.
             let rewound = status.current_ppqn_pulse < previous.current_ppqn_pulse;
@@ -265,9 +263,7 @@ impl PlaybackRuntime {
                     RuntimeOperation::MidiMessage,
                     host,
                 )?;
-                // A transport that was ticking Clock Out continues on its grid, so Continue takes
-                // the clock that was due too.
-                if !resuming || on_idle_grid {
+                if !resuming {
                     self.send_downbeat_clock(status, at, host)?;
                 }
             } else if previous.transport == RuntimeTransportState::Playing
