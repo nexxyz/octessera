@@ -63,7 +63,6 @@ impl SynthEngine {
             filter_resonance,
             shape,
             sample_count,
-            sample_channels,
             sample_rate,
             (cursor, start_pos),
         )) = self.sample_banks.get(slot).and_then(|bank| {
@@ -77,7 +76,6 @@ impl SynthEngine {
                         bank.filter_resonance,
                         bank.shape,
                         buffer.samples.len(),
-                        buffer.channels,
                         buffer.sample_rate,
                         SampleVoiceLoop::start(&slot.playback, buffer),
                     )
@@ -87,7 +85,7 @@ impl SynthEngine {
         else {
             return;
         };
-        if sample_count == 0 || sample_channels == 0 || sample_rate == 0 {
+        if sample_count == 0 || sample_rate == 0 {
             return;
         }
         let vel = (velocity.max(1) as f32 / 127.0).clamp(0.0, 1.0);

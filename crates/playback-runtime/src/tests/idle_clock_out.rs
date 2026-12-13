@@ -18,6 +18,10 @@ impl Rig {
     }
 
     fn at_tempo(midi_on: bool, clock_out: bool, bpm: u32) -> Self {
+        Self::build(midi_on, clock_out, bpm, Instant::now())
+    }
+
+    fn build(midi_on: bool, clock_out: bool, bpm: u32, base: Instant) -> Self {
         let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
         let mut payload: Value = crate::pi_default_config();
         let midi = &mut payload["runtimeConfig"]["midi"];
@@ -30,7 +34,7 @@ impl Rig {
         runner.skip_startup_splash();
         let mut runtime = PlaybackRuntime::new(RuntimeConfig::default());
         let mut host = FakeHost {
-            clock: Some(Instant::now()),
+            clock: Some(base),
             ..FakeHost::default()
         };
         let startup = runner.messages_with_snapshot().unwrap();
@@ -172,57 +176,113 @@ fn realtime(rig: &Rig) -> Vec<(u8, Instant)> {
         .collect()
 }
 
+/// Plays, pauses, continues, stops and plays again, with rests between.
+fn run_transport_cycle(rig: &mut Rig) {
+    rig.rest_for(237);
+    rig.press_play();
+    rig.rest_for(413);
+    rig.press_play();
+    rig.rest_for(311);
+    rig.press_play();
+    rig.rest_for(355);
+    rig.press_play();
+    rig.rest_for(290);
+}
+
 #[test]
-fn clock_stamps_stay_ordered_and_on_one_grid_across_start_and_stop() {
+fn clock_stamps_stay_ordered_and_keep_one_period_apart() {
     for bpm in [60, 120, 200, 240] {
         let period = Duration::from_secs_f64(2.5 / f64::from(bpm));
+        let slack = Duration::from_micros(300);
         let mut rig = Rig::at_tempo(true, true, bpm);
         rig.host.midi_messages.clear();
         rig.host.midi_message_at.clear();
-        rig.rest_for(237);
-        rig.press_play();
-        rig.rest_for(413);
-        rig.press_play();
-        rig.rest_for(311);
-        rig.press_play();
-        rig.rest_for(200);
+        run_transport_cycle(&mut rig);
 
         let sent = realtime(&rig);
         assert!(
             sent.windows(2).all(|pair| pair[0].1 <= pair[1].1),
             "{bpm}: stamps run backwards"
         );
-        let stops: Vec<_> = sent.iter().filter(|(byte, _)| *byte == 0xFC).collect();
-        assert_eq!(stops.len(), 1);
-        let clocks: Vec<_> = sent
-            .iter()
-            .filter(|(byte, _)| *byte == 0xF8)
-            .map(|(_, at)| *at)
-            .collect();
-        let worst = clocks
-            .windows(2)
-            .map(|pair| pair[1].duration_since(pair[0]).abs_diff(period))
-            .max()
-            .unwrap();
-        assert!(
-            worst < Duration::from_micros(300),
-            "{bpm}: interval off by {worst:?}"
-        );
-        for resume in [0xFA, 0xFB] {
-            let marks: Vec<_> = sent.iter().filter(|(byte, _)| *byte == resume).collect();
-            assert_eq!(marks.len(), 1);
-            assert!(
-                clocks.contains(&marks[0].1),
-                "{bpm}: {resume:#x} is not on a clock"
-            );
+        let mut last_clock: Option<Instant> = None;
+        let mut resumed = None;
+        for (byte, at) in &sent {
+            match byte {
+                0xFA | 0xFB => resumed = Some(*byte),
+                0xF8 => {
+                    if let Some(last) = last_clock {
+                        let gap = at.duration_since(last);
+                        match resumed.take() {
+                            // The downbeat clock falls anywhere after the last idle one.
+                            Some(0xFA) => assert!(gap <= period + slack, "{bpm}: {gap:?}"),
+                            // Continue keeps the pulse phase it paused with, so its first clock
+                            // comes whenever that runs out.
+                            Some(_) => assert!(gap <= period * 2 + slack, "{bpm}: {gap:?}"),
+                            None => assert!(
+                                gap.abs_diff(period) < slack,
+                                "{bpm}: {gap:?} after {:?}",
+                                sent.iter().map(|(b, _)| *b).collect::<Vec<_>>()
+                            ),
+                        }
+                    }
+                    last_clock = Some(*at);
+                }
+                _ => {}
+            }
         }
-        let stop = stops[0].1;
-        let first_after = clocks.iter().find(|clock| **clock > stop).unwrap();
+        let stop = sent.iter().find(|(byte, _)| *byte == 0xFC).unwrap().1;
+        let after = sent.iter().find(|(byte, at)| *byte == 0xF8 && *at > stop);
         assert!(
-            first_after.duration_since(stop) <= period,
-            "{bpm}: clock gap after Stop"
+            after.unwrap().1.duration_since(stop) <= period,
+            "{bpm}: gap after Stop"
         );
     }
+}
+
+#[test]
+fn playing_sends_one_clock_per_pulse_and_none_with_continue() {
+    let mut rig = Rig::new(true, true);
+    rig.rest_for(100);
+    for cycle in 0..4 {
+        rig.sent(0xF8);
+        rig.host.midi_messages.clear();
+        let from = rig.runtime.last_status().unwrap().current_ppqn_pulse;
+        rig.press_play();
+        let resume = if cycle == 0 { 0xFA } else { 0xFB };
+        assert_eq!(rig.host.midi_messages.first(), Some(&vec![resume]));
+        rig.rest_for(305 + 40 * cycle);
+        let to = rig.runtime.last_status().unwrap().current_ppqn_pulse;
+        let clocks = rig
+            .host
+            .midi_messages
+            .iter()
+            .filter(|message| message.as_slice() == [0xF8])
+            .count() as u64;
+        let downbeat = u64::from(resume == 0xFA);
+        assert_eq!(clocks, to - from + downbeat, "cycle {cycle}");
+        rig.press_play();
+        rig.rest_for(150);
+    }
+}
+
+#[test]
+fn internal_pulse_stamps_are_the_same_with_clock_out_on_and_off() {
+    let base = Instant::now();
+    let stamps = |clock_out: bool| {
+        let mut rig = Rig::build(true, clock_out, 120, base);
+        run_transport_cycle(&mut rig);
+        (
+            rig.host.musical_event_at.clone(),
+            rig.host.tile_hit_at.clone(),
+        )
+    };
+
+    let (on_events, on_hits) = stamps(true);
+    let (off_events, off_hits) = stamps(false);
+
+    assert!(!on_events.is_empty() || !on_hits.is_empty());
+    assert_eq!(on_events, off_events);
+    assert_eq!(on_hits, off_hits);
 }
 
 #[test]

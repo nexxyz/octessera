@@ -82,8 +82,8 @@ fn invalid_preview_moves_its_buffer_to_retirement() {
     let mut engine = SynthEngine::new(48_000);
 
     let retired = engine.preview_sample(SampleBuffer {
-        samples: vec![1.0].into(),
-        channels: 0,
+        samples: Vec::new().into(),
+        channels: 1,
         sample_rate: 48_000,
     });
 

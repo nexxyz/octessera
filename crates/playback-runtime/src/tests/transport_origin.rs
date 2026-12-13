@@ -356,7 +356,7 @@ fn six_second_native_runner_matrix_has_equal_pulses_and_event_sequences() {
 }
 
 #[test]
-fn midi_start_and_continue_go_out_with_the_next_clock_of_the_clock_out_grid() {
+fn midi_start_goes_out_with_the_downbeat_clock_but_continue_does_not() {
     let mut runtime = PlaybackRuntime::new(RuntimeConfig {
         bpm: 120.0,
         sync_source: SyncSource::Internal,
@@ -381,7 +381,7 @@ fn midi_start_and_continue_go_out_with_the_next_clock_of_the_clock_out_grid() {
     ingest(&mut runtime, RuntimeTransportState::Paused);
     assert_eq!(
         ingest(&mut runtime, RuntimeTransportState::Playing),
-        vec![vec![0xFB], vec![0xF8]]
+        vec![vec![0xFB]]
     );
 }
 

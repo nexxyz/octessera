@@ -79,7 +79,7 @@ impl SynthEngine {
             store_retired_preview_buffer(&mut retired.preview_sample_buffers, buffer);
             return retired;
         }
-        if buffer.samples.is_empty() || buffer.channels == 0 || buffer.sample_rate == 0 {
+        if buffer.samples.is_empty() || buffer.sample_rate == 0 {
             store_retired_preview_buffer(&mut retired.preview_sample_buffers, buffer);
             return retired;
         }
