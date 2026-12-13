@@ -95,7 +95,10 @@ test('desktop grid LED color shows faint colors as faint as the boards do', () =
 test('desktop grid LED color dims like the boards, with their floor', () => {
   assert.deepEqual(
     gridLedColor(
-      frame([200, 100, 50], settings({ gridBrightness: 100, ledsDimmed: true })),
+      frame(
+        [200, 100, 50],
+        settings({ gridBrightness: 100, ledsDimmed: true }),
+      ),
       0,
     ),
     { r: 16, g: 8, b: 4 },
