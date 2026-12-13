@@ -232,6 +232,9 @@ pub struct PlaybackRuntime {
     sounding_notes: sounding_notes::SoundingNotes,
     mirrored_held_notes: internal_note_mirror::MirroredHeldNotes,
     sent_midi_notes: midi_echo::SentMidiNotes,
+    /// When MIDI In last sent Active Sensing (`0xFE`); `None` until it does and after its keys
+    /// were let up for its silence.
+    active_sensing_at: Option<Instant>,
     /// The MIDI In note whose reply is being sent; what passes it on to MIDI out has its key and
     /// velocity.
     relaying_note: Option<MidiNote>,

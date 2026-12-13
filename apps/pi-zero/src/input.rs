@@ -95,11 +95,12 @@ pub fn neokey_message(key: u8, pressed: bool) -> Option<HostMessage> {
     })
 }
 
-/// Clock, Start, Continue, Stop, Control Change and notes pass; everything else stays out.
+/// Clock, Start, Continue, Stop, Active Sensing, Control Change and notes pass; everything else
+/// stays out.
 pub fn midi_input_message(bytes: &[u8]) -> Option<MidiMessage> {
     if bytes
         .iter()
-        .any(|byte| matches!(*byte, 0xF8 | 0xFA | 0xFB | 0xFC))
+        .any(|byte| matches!(*byte, 0xF8 | 0xFA | 0xFB | 0xFC | 0xFE))
     {
         return Some(MidiMessage::Realtime {
             bytes: bytes.to_vec(),
@@ -179,10 +180,12 @@ mod tests {
             panic!("a Note Off passes the filter");
         };
         assert_eq!((note.channel, note.note, note.velocity), (0, 60, 0));
-        assert!(matches!(
-            midi_input_message(&[0xF8]),
-            Some(MidiMessage::Realtime { .. })
-        ));
+        for byte in [0xF8, 0xFE] {
+            assert!(matches!(
+                midi_input_message(&[byte]),
+                Some(MidiMessage::Realtime { .. })
+            ));
+        }
         let Some(MidiMessage::ControlChange(change)) = midi_input_message(&[0xB2, 74, 99]) else {
             panic!("a Control Change passes the filter");
         };

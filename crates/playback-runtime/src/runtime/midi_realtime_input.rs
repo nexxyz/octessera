@@ -4,6 +4,10 @@ use super::{CoreRunner, HostAdapter, PlaybackRuntime, RuntimeDispatchInput, Runt
 use crate::protocol::{ClockArrival, HostMessage};
 use std::time::{Duration, Instant};
 
+/// A device that sends Active Sensing sends it at least every 300 ms; a longer silence means the
+/// cable or the device is gone (MIDI 1.0).
+const ACTIVE_SENSING_TIMEOUT: Duration = Duration::from_millis(300);
+
 impl PlaybackRuntime {
     pub fn handle_midi_realtime_bytes<R: CoreRunner, H: HostAdapter>(
         &mut self,
@@ -53,6 +57,10 @@ impl PlaybackRuntime {
                 0xFA => HostMessage::MidiRealtimeStart,
                 0xFB => HostMessage::MidiRealtimeContinue,
                 0xFC => HostMessage::MidiRealtimeStop,
+                0xFE => {
+                    self.active_sensing_at = Some(received_at.unwrap_or_else(|| host.now()));
+                    continue;
+                }
                 _ => continue,
             };
             if self.config.midi_echo_guard
@@ -85,6 +93,35 @@ impl PlaybackRuntime {
                 RuntimeDispatchInput::HostMessage(HostMessage::MidiRealtimeClock {
                     pulses: clock_pulses,
                     arrival,
+                }),
+                runner,
+                host,
+            )?);
+        }
+        Ok(output)
+    }
+
+    /// Once MIDI In has sent Active Sensing, its silence for longer than the timeout lets its
+    /// held Notes In keys up, as an All Notes Off on every channel would.
+    pub(super) fn release_keys_when_active_sensing_stops<R: CoreRunner, H: HostAdapter>(
+        &mut self,
+        runner: &mut R,
+        host: &mut H,
+    ) -> Result<RuntimeIngest, String> {
+        let mut output = RuntimeIngest::default();
+        let Some(sensed_at) = self.active_sensing_at else {
+            return Ok(output);
+        };
+        if host.now().saturating_duration_since(sensed_at) <= ACTIVE_SENSING_TIMEOUT {
+            return Ok(output);
+        }
+        self.active_sensing_at = None;
+        for channel in 0..16 {
+            output.merge(self.dispatch(
+                RuntimeDispatchInput::HostMessage(HostMessage::MidiControlChange {
+                    channel,
+                    controller: 123,
+                    value: 0,
                 }),
                 runner,
                 host,

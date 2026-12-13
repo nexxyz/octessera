@@ -508,6 +508,9 @@ change; only the distance per detent does.
 - Picking another MIDI Out (or Disconnect) first ends the MIDI notes still held, on the old port.
 - Picking another MIDI In (or Disconnect) lets every held Notes In key up at once, as its key-up
   will never come; an unplugged MIDI In does the same through the host's All Notes Off below.
+- Active Sensing (`0xFE`): once MIDI In has sent it, more than 300 ms without it lets every held
+  Notes In key up, as All Notes Off on all 16 channels would (MIDI 1.0's timeout for a lost cable
+  or device). A device that never sends it is never timed out. Octessera sends none.
 - Every note-off Octessera sends is `0x8n` with release velocity 64, MIDI 1.0's value for a sender
   without release velocity.
 - Program Change (`0xC0`) and SysEx are dropped on input and never sent; Bank Select (CC 0/32) is

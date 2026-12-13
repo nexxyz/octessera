@@ -69,6 +69,10 @@ keyboard sending drums on channel 10 won't wander in by accident.
 - Not in the mood? `System > MIDI > Notes In` off ignores the keys and keeps
   the knobs. It's a device setting, so it stays put when you load a patch.
 
+If your keyboard sends Active Sensing (many do, quietly, several times a
+second) and its cable comes out mid-chord, the held keys let go within about a
+third of a second instead of droning on.
+
 Gear that echoes notes straight back is handled for you: when MIDI In and
 MIDI Out are the same device (or the USB cable to a computer), a note or CC
 that comes back within a quarter of a second on a channel and key (or

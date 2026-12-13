@@ -32,6 +32,7 @@ impl PlaybackRuntime {
             sounding_notes: Default::default(),
             mirrored_held_notes: Default::default(),
             sent_midi_notes: Default::default(),
+            active_sensing_at: None,
             relaying_note: None,
             request_next_snapshot: false,
             next_request_id: 0,
@@ -222,36 +223,39 @@ impl PlaybackRuntime {
             self.append_presentations(&mut output);
             return Ok(output);
         }
+        output.merge(self.release_keys_when_active_sensing_stops(runner, host)?);
         if self.config.sync_source == SyncSource::External {
-            return Ok(RuntimeIngest::default());
+            return Ok(output);
         }
         if self
             .last_good_status
             .as_ref()
             .is_none_or(|status| status.transport != RuntimeTransportState::Playing)
         {
-            return Ok(RuntimeIngest::default());
+            return Ok(output);
         }
 
         let pulses = self.pulse_phase.advance(elapsed, self.config.bpm);
         if pulses == 0 {
             if self.request_next_snapshot || runner.lfo_sub_pulse_due() {
                 let request_snapshot = std::mem::take(&mut self.request_next_snapshot);
-                return self.dispatch(
-                    RuntimeDispatchInput::HostMessage(HostMessage::TransportPulseStep {
-                        pulses: 0,
-                        source: SyncSource::Internal,
-                        at_ppqn_pulse: self
-                            .last_good_status
-                            .as_ref()
-                            .map(|status| status.current_ppqn_pulse),
-                        request_snapshot: Some(request_snapshot),
-                    }),
-                    runner,
-                    host,
+                output.merge(
+                    self.dispatch(
+                        RuntimeDispatchInput::HostMessage(HostMessage::TransportPulseStep {
+                            pulses: 0,
+                            source: SyncSource::Internal,
+                            at_ppqn_pulse: self
+                                .last_good_status
+                                .as_ref()
+                                .map(|status| status.current_ppqn_pulse),
+                            request_snapshot: Some(request_snapshot),
+                        }),
+                        runner,
+                        host,
+                    )?,
                 );
             }
-            return Ok(RuntimeIngest::default());
+            return Ok(output);
         }
 
         let request_snapshot = if self.request_next_snapshot {
