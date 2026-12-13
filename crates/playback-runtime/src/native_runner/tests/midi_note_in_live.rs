@@ -232,9 +232,16 @@ fn a_live_inst_change_under_a_held_key_leaves_no_note_hanging() {
     assert_eq!(runner.held_keys.held_count(), 0);
 }
 
-/// A keyboard's All Notes Off on channel 1 lets up every key still down there, and only there.
+/// A keyboard's All Sound Off or All Notes Off on channel 1 lets up every key still down there,
+/// and only there.
 #[test]
-fn all_notes_off_lets_up_the_keyboard_keys_on_its_channel() {
+fn all_sound_or_notes_off_lets_up_the_keyboard_keys_on_its_channel() {
+    for controller in [120, 123] {
+        all_off_lets_up_the_keyboard_keys_on_its_channel(controller);
+    }
+}
+
+fn all_off_lets_up_the_keyboard_keys_on_its_channel(controller: u8) {
     let mut runner = keyboard_runner("keys");
     runner.layers[1].link.live_slot = 1;
     runner.instruments[1].kind = InstrumentType::Synth;
@@ -246,7 +253,7 @@ fn all_notes_off_lets_up_the_keyboard_keys_on_its_channel() {
         .send(
             crate::MidiControlChange {
                 channel: 0,
-                controller: 123,
+                controller,
                 value: 0,
             }
             .into(),

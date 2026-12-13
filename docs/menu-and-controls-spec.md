@@ -518,7 +518,8 @@ change; only the distance per detent does.
   again; its MIDI
   out port connects at the next launch or when it is picked again. On every platform a MIDI In
   port that goes away or is replaced makes the host send All Notes Off (CC 123) on all 16
-  channels, which lets its held Notes In keys up; CC 123 is handled ahead of Learn and the CC
+  channels, which lets its held Notes In keys up. An incoming All Sound Off (CC 120) lets them up
+  the same way. CC 120 and 123 are handled ahead of Learn and the CC
   bindings, and in arrival order with the keys, so a key struck on the next port right after
   it stays down. Every platform remembers a port by its name (a repeated name adds `#1`, `#2`, ...),
   so it finds its device again after the port list reorders.

@@ -10,7 +10,6 @@ use connections::{MidiConnectCommand, MidiConnectEvent, MidiConnections};
 
 const MIDI_REALTIME_BUDGET: usize = 32;
 const MIDI_DRAIN_LIMIT: usize = 256;
-const ALL_NOTES_OFF: u8 = 123;
 
 pub(crate) trait RuntimeOutputSink: HostAdapter {
     fn dispatch_output(
@@ -51,13 +50,13 @@ pub(crate) fn drain_midi_messages<A: HostAdapter + RuntimeOutputSink>(
                 );
                 dispatch_midi_output(output, playback, runner, adapter, "realtime MIDI");
             }
-            MidiMessage::ControlChange(change) if change.controller != ALL_NOTES_OFF => {
+            MidiMessage::ControlChange(change) if !change.lets_keys_up() => {
                 control_changes.push(change);
             }
             MidiMessage::ControlChange(change) => {
                 let output =
                     playback.dispatch_host_message_music_first(change.into(), runner, adapter);
-                dispatch_midi_output(output, playback, runner, adapter, "MIDI All Notes Off");
+                dispatch_midi_output(output, playback, runner, adapter, "MIDI All Off");
             }
             MidiMessage::Note(note) => {
                 realtime += 1;

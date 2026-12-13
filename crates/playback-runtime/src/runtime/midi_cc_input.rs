@@ -22,6 +22,11 @@ impl MidiControlChange {
             value,
         })
     }
+
+    /// All Sound Off (CC 120) or All Notes Off (CC 123): the keys held on its channel go up.
+    pub fn lets_keys_up(&self) -> bool {
+        matches!(self.controller, 120 | 123)
+    }
 }
 
 /// A knob sweep between two ticks becomes one message per channel and controller.

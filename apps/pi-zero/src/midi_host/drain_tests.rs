@@ -100,3 +100,20 @@ fn keyboard_notes_dispatch_one_by_one_as_they_arrive() {
     assert_eq!(host.outputs, 3);
     assert!(rx.try_recv().is_err());
 }
+
+/// All Sound Off and All Notes Off let keys up, so each runs as it arrives with the keys instead
+/// of coalescing with the other Control Changes.
+#[test]
+fn all_sound_and_notes_off_dispatch_as_they_arrive() {
+    let (tx, rx) = crate::runtime_handoff::channel::<MidiMessage>();
+    for bytes in [[0xB0, 120, 0], [0xB0, 120, 0], [0xB0, 123, 0]] {
+        tx.send(midi_input_message(&bytes).unwrap()).unwrap();
+    }
+    let mut playback = PlaybackRuntime::new(RuntimeConfig::default());
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    let mut host = TestHost::default();
+
+    drain_midi_messages(&rx, &mut playback, &mut runner, &mut host);
+
+    assert_eq!(host.outputs, 3);
+}
