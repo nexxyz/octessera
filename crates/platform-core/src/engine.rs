@@ -15,6 +15,7 @@ use crate::transforms::{apply_global_sound, GlobalSoundConfig};
 use crate::MusicalEvent;
 use crate::{PlayStyle, TileTriggerKind};
 use serde_json::Value;
+use tile_notes::TileNotes;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct NativeLayerEngineConfig {
@@ -67,11 +68,7 @@ pub struct NativeLayerEngine {
     /// The grid before the first input since the last step that changed tiles it did not play
     /// live, so the next step plays what the inputs changed.
     unplayed_before: Option<GridSnapshot>,
-    /// The lit tiles a step struck, whose Off a live key-up does not cover.
-    struck_tiles: [bool; TILE_COUNT],
-    /// Per tile, the Ons and Stables a direct step or a live key played that no Off has ended
-    /// yet. A step plays no Off for a tile with none.
-    sounding_tiles: [u8; TILE_COUNT],
+    tile_notes: TileNotes,
 }
 
 impl NativeLayerEngine {
@@ -111,8 +108,7 @@ impl NativeLayerEngine {
             step_phase: StepPhase::Stopped,
             scan_bar: [false; SCAN_BAR_LEN],
             unplayed_before: None,
-            struck_tiles: [false; TILE_COUNT],
-            sounding_tiles: [0; TILE_COUNT],
+            tile_notes: TileNotes::new(),
         })
     }
 
@@ -202,20 +198,20 @@ impl NativeLayerEngine {
         if self.interpretation_profile.scans() {
             return Ok(Vec::new());
         }
-        note_sounding(&mut self.sounding_tiles, live_tiles);
+        self.tile_notes.note_played(live_tiles);
         let (unplayed, offs) = unplayed_presses::remember_unplayed(
             self.unplayed_before.take(),
             &to_snapshot(before),
             &to_snapshot(after),
             live_tiles,
-            &self.struck_tiles,
+            self.tile_notes.struck(),
         );
         self.unplayed_before = unplayed;
-        forget_dark_tiles(&mut self.struck_tiles, &after.tiles);
+        self.tile_notes.forget_dark(&after.tiles);
         if self.behavior != NativeBehavior::Looper {
             return Ok(Vec::new());
         }
-        note_sounding(&mut self.sounding_tiles, &offs);
+        self.tile_notes.note_played(&offs);
         let offs = map_intents_to_musical_events(&offs, &self.mapping_config);
         let (events, event_intents) = self.finalize_events(&offs)?;
         Ok(events.into_iter().zip(event_intents).collect())
@@ -285,23 +281,14 @@ impl NativeLayerEngine {
                 intent
             })
             .filter(|intent| filter_intent(intent))
-            .filter(|intent| {
-                scanning
-                    || intent.kind != TileTriggerKind::Deactivate
-                    || self.sounding_tiles[intent.y * GRID_WIDTH + intent.x] > 0
-            })
+            .filter(|intent| scanning || self.tile_notes.plays(intent))
             .collect::<Vec<_>>();
-        for intent in intents
-            .iter()
-            .filter(|intent| !scanning && intent.kind == TileTriggerKind::Activate)
-        {
-            self.struck_tiles[intent.y * GRID_WIDTH + intent.x] = true;
-        }
-        forget_dark_tiles(&mut self.struck_tiles, &after.tiles);
         let live_tiles = self.live_tile_intents(&context.live_tiles);
-        if !scanning {
-            note_sounding(&mut self.sounding_tiles, &intents);
-            note_sounding(&mut self.sounding_tiles, &live_tiles);
+        if scanning {
+            self.tile_notes.forget_dark(&after.tiles);
+        } else {
+            self.tile_notes.note_step(&intents, &after.tiles);
+            self.tile_notes.note_played(&live_tiles);
         }
         self.tick = self.tick.saturating_add(1);
         let mapped = map_intents_to_musical_events(&intents, &self.mapping_config);
@@ -329,8 +316,7 @@ impl NativeLayerEngine {
     /// tiles its direct steps struck and the presses they had still to play.
     pub fn set_interpretation_profile(&mut self, interpretation_profile: InterpretationProfile) {
         if interpretation_profile.scans() {
-            self.struck_tiles = [false; TILE_COUNT];
-            self.sounding_tiles = [u8::MAX; TILE_COUNT];
+            self.tile_notes.start_scanning();
             self.unplayed_before = None;
         }
         self.interpretation_profile = interpretation_profile;
@@ -391,7 +377,7 @@ impl NativeLayerEngine {
         self.tick = 0;
         self.scan_bar = [false; SCAN_BAR_LEN];
         self.unplayed_before = None;
-        self.struck_tiles = [false; TILE_COUNT];
+        self.tile_notes.forget_strikes();
         let state = &mut self.state;
         self.random.scope(|| state.reset_transport_phase());
     }
@@ -493,24 +479,6 @@ const SCAN_BAR_LEN: usize = if GRID_WIDTH > GRID_HEIGHT {
     GRID_HEIGHT
 };
 
-const TILE_COUNT: usize = GRID_WIDTH * GRID_HEIGHT;
-
-fn note_sounding(sounding: &mut [u8; TILE_COUNT], intents: &[TileTriggerIntent]) {
-    for intent in intents {
-        let count = &mut sounding[intent.y * GRID_WIDTH + intent.x];
-        *count = match intent.kind {
-            TileTriggerKind::Activate | TileTriggerKind::Stable => count.saturating_add(1),
-            TileTriggerKind::Deactivate => count.saturating_sub(1),
-        };
-    }
-}
-
-fn forget_dark_tiles(struck: &mut [bool; TILE_COUNT], tiles: &[bool]) {
-    for (index, struck) in struck.iter_mut().enumerate() {
-        *struck &= tiles.get(index) == Some(&true);
-    }
-}
-
 fn to_snapshot(model: &BehaviorRenderModel) -> GridSnapshot {
     GridSnapshot {
         width: GRID_WIDTH,
@@ -520,6 +488,7 @@ fn to_snapshot(model: &BehaviorRenderModel) -> GridSnapshot {
     }
 }
 
+mod tile_notes;
 mod unplayed_presses;
 
 #[cfg(test)]

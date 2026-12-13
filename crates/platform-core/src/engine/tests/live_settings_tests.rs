@@ -176,7 +176,7 @@ fn tiles_a_live_setting_darkens_deactivate_on_the_next_step() {
     ] {
         let mut world = engine(behavior, Value::Null);
         assert!(world.set_behavior_setting(key, &json!(from)));
-        let mut played = vec![false; GRID_WIDTH * GRID_HEIGHT];
+        let mut played = [false; GRID_WIDTH * GRID_HEIGHT];
         for _ in 0..4 {
             let triggers = world.tick().unwrap().model.trigger_types.unwrap();
             for (played, trigger) in played.iter_mut().zip(triggers) {
