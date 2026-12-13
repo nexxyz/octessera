@@ -292,7 +292,6 @@ impl HostAdapter for FakeHost {
     }
 
     fn panic_external_midi(&mut self) -> Result<(), RuntimeAdapterError> {
-        self.handle_midi_message(&[0xFC], None)?;
         for channel in 0..16_u8 {
             self.handle_midi_message(&[0xB0 | channel, 120, 0], None)?;
             self.handle_midi_message(&[0xB0 | channel, 123, 0], None)?;

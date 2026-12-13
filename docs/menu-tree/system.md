@@ -102,7 +102,7 @@ System
 │   │   ├── Factory Patch: (action)
 │   │   └── Factory System: (action)       ← device settings back to factory, then Restart?
 │   └── Sys. Info: (action)
-├── Panic: (action)
+├── Panic: (action)                    ← CC 120/121/123 on every MIDI channel; sends no MIDI Stop
 ├── Basic Help: (action)
 ├── Reboot: (action)
 └── Shutdown: (action)

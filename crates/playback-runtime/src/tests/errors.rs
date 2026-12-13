@@ -23,11 +23,8 @@ fn panic_clears_pending_notes_and_sends_all_notes_off() {
 
     runtime.panic(&mut host).unwrap();
 
-    let expected = std::iter::once(vec![0xFC])
-        .chain(
-            (0..16_u8)
-                .flat_map(|channel| [vec![0xB0 | channel, 120, 0], vec![0xB0 | channel, 123, 0]]),
-        )
+    let expected = (0..16_u8)
+        .flat_map(|channel| [vec![0xB0 | channel, 120, 0], vec![0xB0 | channel, 123, 0]])
         .collect::<Vec<_>>();
     assert_eq!(host.midi_messages, expected);
     assert_eq!(host.silence_calls, 0);
@@ -233,7 +230,7 @@ fn stop_and_silence_stops_runner_and_panics_all_routes() {
         runner.seen.last(),
         Some(HostMessage::TransportStop)
     ));
-    assert_eq!(host.midi_messages.len(), 34);
+    assert_eq!(host.midi_messages.len(), 33);
     assert_eq!(host.silence_calls, 1);
     assert_eq!(
         runtime.last_status().unwrap().transport,
@@ -274,7 +271,7 @@ fn safety_operation_continues_to_external_midi_when_internal_silence_fails() {
         .iter()
         .any(|message| matches!(message, HostMessage::TransportStop)));
     assert_eq!(host.silence_calls, 1);
-    assert_eq!(host.midi_messages.len(), 34);
+    assert_eq!(host.midi_messages.len(), 33);
     assert!(runtime
         .latched_errors()
         .iter()
@@ -316,7 +313,7 @@ fn malformed_snapshot_is_typed_safe_and_requests_stop_without_panicking() {
         runtime.latched_errors()[0].domain,
         RuntimeErrorDomain::Serialization
     );
-    assert_eq!(host.midi_messages.len(), 33);
+    assert_eq!(host.midi_messages.len(), 32);
     assert!(output
         .follow_ups
         .iter()

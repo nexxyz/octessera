@@ -159,9 +159,11 @@ fn panic_clears_the_queue_and_sends_panic_messages() {
     sender.flush().unwrap();
     sender.send(None, &MARKER).unwrap();
 
-    assert_eq!(
-        received_until_marker(&rx),
-        midi_panic_messages().collect::<Vec<_>>()
+    let received = received_until_marker(&rx);
+    assert_eq!(received, midi_panic_messages().collect::<Vec<_>>());
+    assert!(
+        !received.contains(&vec![0xFC]),
+        "Panic leaves the transport of gear following the clock alone"
     );
 }
 
