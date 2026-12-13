@@ -90,7 +90,7 @@ fn pause_keeps_a_held_note_under_a_finger_and_stop_ends_it() {
         held.runner.select_active_layer(1).unwrap();
         held.tile(4, true);
         assert_eq!(held.host.musical_events.len(), 1);
-        assert_eq!(held.host.midi_messages.last(), Some(&vec![0x92, 66, 96]));
+        assert_eq!(held.host.midi_messages.last(), Some(&vec![0x92, 66, 100]));
 
         if stop {
             held.input(json!({ "type": "button_shift", "pressed": true }));

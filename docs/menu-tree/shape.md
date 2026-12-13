@@ -84,7 +84,7 @@ Shape
 │   ├── MIDI Inst. (group)                       ← type midi
 │   │   ├── Enabled: [on | off]
 │   │   ├── Channel: [1..16]
-│   │   └── Velocity: [1..127]
+│   │   └── Velocity: [1..127]                   ← default 100; the fixed velocity of every note Link sends
 │   ├── MIDI Drum (group)                        ← type midi_drum
 │   │   ├── Enabled: [on | off]                  ← default off
 │   │   ├── Channel: [1..16]                     ← default 10
@@ -478,6 +478,9 @@ Instrument rows offered as modulation, XY, and Aux targets:
   pan is not editable there because the bus output pan places it.
 - Synth, FM, Plucked, Drum, and Sampler use the same route/pan/bus-FX mixer path. MIDI Inst. and
   MIDI Drum emit external MIDI and never pass through audio FX.
+- A MIDI Inst. sends every Link note, its Arp turns and Delay Stamp copies included, at its
+  Velocity: the trigger velocity, Vel Levels, the X/Y Velocity lanes and Vel Scale/Vel Curve do
+  not change it. A Notes Thru key keeps the velocity it was played with.
 - Bus input and the Slot 1→2→3 chain are mono; a `none` slot passes through. Bus `Volume`, `Pan`,
   and delay `Spread` apply only at the final bus output stage before summing into the main mix.
 - `auto_pan` moves the bus stereo output position after the slot chain.

@@ -536,7 +536,7 @@ change; only the distance per detent does.
   the key-up ends it early only with `Note Off` at `cut`, on a Drum only the voice the key
   played, never a Link tile of that note on another pad. With `System > MIDI > Notes Thru` on, an enabled MIDI Inst. (by the same
   rules) or MIDI Drum slot (held until the key-up) forwards the note to its
-  own MIDI channel; with it off (the default) Notes In ignores MIDI Inst. and MIDI Drum slots
+  own MIDI channel at the key's own velocity, not the MIDI Inst.'s Velocity; with it off (the default) Notes In ignores MIDI Inst. and MIDI Drum slots
   completely: no forward and no Looper recording, and keys on those slots leave the passed-on-note
   echo bookkeeping idle (Send MIDI `all inst.` copies of keys on internal slots still use it).
   Turning Notes Thru off in the menu sends a note-off for every forwarded key still held, as Notes In off does,

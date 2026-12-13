@@ -83,7 +83,11 @@ recording to new notes. Handy, or a happy accident, depending on the day. See
 ## Play outboard gear
 
 A `MIDI Inst.` slot sends notes to external gear instead of making sound.
-Switch on its **Enabled**, then set **Channel** and **Velocity**. A slot sends
+Switch on its **Enabled**, then set **Channel** and **Velocity**. Every note
+the layers play on the slot goes out at that one **Velocity**: the layer picks
+which notes and when, and your gear takes it from there. Want dynamics after
+all? Bind **Velocity** to an LFO or Aux. Keys passed on with **Notes Thru**
+keep the velocity you played them with. A slot sends
 nothing until both **Enabled** and `System > MIDI > MIDI Active` are on, and
 MIDI never passes through the internal effects. Two slots on one channel share
 the synth on the other end, so give each slot its own channel if their notes

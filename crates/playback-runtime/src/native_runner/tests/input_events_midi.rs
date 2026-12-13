@@ -315,3 +315,34 @@ fn pause_keeps_a_fingers_one_shot_midi_note_and_cuts_an_arp_turn_only_when_note_
         }
     }
 }
+
+/// A MIDI Inst. slot sends every Link note at its MIDI Velocity, as set from its menu row, whatever
+/// velocity the layer's X Velocity lane gives the tile.
+#[test]
+fn a_midi_slot_sends_link_notes_at_its_midi_velocity() {
+    let mut runner = midi_hold_runner();
+    runner.layers[0].link.x.velocity.enabled = true;
+    runner.refresh_active_mapping_config();
+    let key = "instruments.0.midi.velocity";
+    runner.menu.set_number_value_for_key(key, 37);
+    runner.apply_or_schedule_menu_key(key).unwrap();
+    let mut runtime = PlaybackRuntime::new(RuntimeConfig::default());
+    let mut host = FakeHost::default();
+    for input in [
+        json!({ "type": "other" }),
+        json!({ "type": "grid_press", "x": 6, "y": 3 }),
+    ] {
+        let message = HostMessage::DeviceInput {
+            input,
+            request_snapshot: None,
+        };
+        runtime
+            .dispatch_host_message(message, &mut runner, &mut host)
+            .unwrap();
+    }
+    let note_on = host
+        .midi_messages
+        .iter()
+        .find(|message| message.first().is_some_and(|status| status & 0xF0 == 0x90));
+    assert_eq!(note_on.and_then(|message| message.get(2)), Some(&37));
+}

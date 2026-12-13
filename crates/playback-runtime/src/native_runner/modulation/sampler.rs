@@ -283,7 +283,8 @@ pub(in crate::native_runner) fn holds_keys(
 }
 
 /// What a pitched instrument sounds for `note` on `channel` under `transpose_offset`: an internal
-/// voice, or a note on its MIDI channel; None when it plays no pitched note (a disabled MIDI Inst.).
+/// voice, or a note on its MIDI channel at its MIDI Velocity; None when it plays no pitched note (a
+/// disabled MIDI Inst.).
 fn pitched_sound(
     instruments: &[super::super::NativeInstrumentSlot],
     channel: u8,
@@ -306,7 +307,7 @@ fn pitched_sound(
             Some(Sound::Midi {
                 channel: midi_event_channel(instruments, channel),
                 note,
-                velocity,
+                velocity: instrument.midi_velocity,
             })
         }
         (InstrumentType::None, _) => Some(Sound::Audio {
@@ -346,8 +347,8 @@ fn instrument_route(
     }
 }
 
-/// Routes an event that names no tile: a note-on sounds untransposed on its slot, and a Drum or
-/// MIDI Drum slot, which plays tiles, takes no such note-on.
+/// Routes an event that names no tile: a note-on sounds untransposed on its slot, on a MIDI Inst.
+/// at its MIDI Velocity, and a Drum or MIDI Drum slot, which plays tiles, takes no such note-on.
 fn route_event_without_intent(
     mut event: MusicalEvent,
     instruments: &[super::super::NativeInstrumentSlot],
@@ -378,7 +379,7 @@ fn route_event_without_intent(
                 InstrumentRoute::ExternalMidi => Sound::Midi {
                     channel: midi_event_channel(instruments, channel),
                     note,
-                    velocity,
+                    velocity: instrument.map_or(velocity, |instrument| instrument.midi_velocity),
                 },
                 InstrumentRoute::Muted => return,
             };
