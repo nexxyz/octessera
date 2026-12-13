@@ -134,7 +134,10 @@ fn manual_seeding_uses_the_spawn_count_and_scheduled_seeding_adds_the_fire_thres
         }),
         &mut context,
     );
-    assert_eq!(seeded.cells.iter().filter(|cell| **cell == 1).count(), 4);
+    assert_eq!(
+        seeded.cells.iter().filter(|cell| **cell == 1).count(),
+        4 + seeded.fire_threshold - 1
+    );
 
     let zero = BrainState::init(serde_json::json!({
         "cells": [],
@@ -142,19 +145,15 @@ fn manual_seeding_uses_the_spawn_count_and_scheduled_seeding_adds_the_fire_thres
     }))
     .unwrap();
     let zero = BrainState::on_input(
-        zero.clone(),
+        zero,
         DeviceInput::BehaviorAction(BehaviorActionInput {
             action_type: "seedRandom".into(),
         }),
         &mut context,
     );
     assert_eq!(
-        zero,
-        BrainState::init(serde_json::json!({
-            "cells": [],
-            "randomSeedCells": 0
-        }))
-        .unwrap()
+        zero.cells.iter().filter(|cell| **cell == 1).count(),
+        zero.fire_threshold
     );
 
     let scheduled = BrainState::init(serde_json::json!({
@@ -169,27 +168,6 @@ fn manual_seeding_uses_the_spawn_count_and_scheduled_seeding_adds_the_fire_thres
         scheduled.cells.iter().filter(|cell| **cell == 1).count(),
         20 + scheduled.fire_threshold - 1
     );
-}
-
-#[test]
-fn a_scheduled_clump_at_the_corner_stays_whole() {
-    let mut cells = vec![0; TILE_COUNT];
-    let mut triggers = vec![TileTriggerType::None; TILE_COUNT];
-    seed_scheduled_cells(&mut cells, &mut triggers, 5, TILE_COUNT - 1);
-    let lit = (0..TILE_COUNT)
-        .filter(|index| cells[*index] == 1)
-        .collect::<Vec<_>>();
-    assert_eq!(lit.len(), 5);
-    let xs = lit
-        .iter()
-        .map(|index| index % GRID_WIDTH)
-        .collect::<Vec<_>>();
-    let ys = lit
-        .iter()
-        .map(|index| index / GRID_WIDTH)
-        .collect::<Vec<_>>();
-    assert!(xs.iter().max().unwrap() - xs.iter().min().unwrap() < 3);
-    assert!(ys.iter().max().unwrap() - ys.iter().min().unwrap() < 2);
 }
 
 #[test]
@@ -225,4 +203,36 @@ fn seeded_brain(seed: u64) -> Vec<Vec<u8>> {
 fn scheduled_clumps_follow_the_seed() {
     assert_eq!(seeded_brain(2), seeded_brain(2));
     assert_ne!(seeded_brain(2), seeded_brain(3));
+}
+
+#[test]
+fn seed_random_wakes_a_resting_cell_at_every_fire_threshold() {
+    for fire_threshold in 1..=4 {
+        for count in [0, 1, 2, 20] {
+            for seed in 0..8 {
+                crate::behavior_random::LayerRandom::new(Some(seed)).scope(|| {
+                    let mut context = BehaviorContext::new();
+                    let state = BrainState::init(serde_json::json!({
+                        "cells": [],
+                        "fireThreshold": fire_threshold,
+                        "randomSeedCells": count,
+                        "seedInterval": 0
+                    }))
+                    .unwrap();
+                    let seeded = BrainState::on_input(
+                        state,
+                        DeviceInput::BehaviorAction(BehaviorActionInput {
+                            action_type: "seedRandom".into(),
+                        }),
+                        &mut context,
+                    );
+                    let next = BrainState::on_tick(seeded.clone(), &mut context);
+                    let woken = (0..TILE_COUNT)
+                        .filter(|i| seeded.cells[*i] == 0 && next.cells[*i] == 1)
+                        .count();
+                    assert!(woken > 0, "threshold {fire_threshold} count {count}");
+                });
+            }
+        }
+    }
 }

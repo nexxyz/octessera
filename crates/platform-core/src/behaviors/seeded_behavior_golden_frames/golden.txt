@@ -9,14 +9,14 @@ life
   tick 96 frame: ........ ........ ........ ........ ........ ........ ........ ........
 
 brain
-  ticks  1-16: fbb8f6cf 3e448e47 8a52c593 6c64b9a6 0ad41ed6 91fef292 3063a100 4dd2e32a e5bf8836 c2587110 ccdac729 ab6ac28c 43db5621 f2f57c35 21a70cc6 db6ea79e
-  ticks 17-32: cf645901 7da3c470 56577c01 5a17c1c0 e72aaedb f45fcba2 bddf879b 823828aa 5618b331 bdcac7a5 8e2ad82c e5a8b7ba 773d2262 f44662fe 263223b4 56095347
-  ticks 33-48: fa0716ec 581da804 0a103734 138efb59 60242291 38299cb4 246ba818 762f85b4 52257989 94aca05b d8209c53 f9d24a50 9d5039c8 6779c143 d6456a9c 32ff8836
-  ticks 49-64: a6b5814c 859c8202 ee5be91a 614b1283 e5406842 0dd0b6c8 adb4de2a 01e4f6b2 a5fde46f 12f4a2cf f13bcf33 5c7bd0e4 43171a75 1901ea31 59226635 bac0577d
-  ticks 65-80: ad1c0480 a7edd41d 7a543826 709ffc69 c0d2a0d5 83b48e41 ae6e1acb 455c3f3e 4e237cc6 2fc614cd 800e5ba7 6758ff8a 5d6e0db4 e67eac20 4b8e6001 45ce245f
-  ticks 81-96: 245e05b2 7b461820 15a540c3 7826e46d a9365c37 bd39a57a 8fe2055d 402d060d 2dcaf4b6 35be85a8 0c2d585e 6c1d22a0 9c1dbf3d e5924fd8 b5e95743 b52f4c84
-  tick  8 frame: ........ .....AAA d....ddA .A..d... d..dd.dA ....d... ....Add. .....A..
-  tick 96 frame: ........ .AA..... .ddAAA.. ....dd.. ...d.... ..ddd... ..A.A... ........
+  ticks  1-16: d8bfb5a2 1d65662a 9dd87bb1 5fbda71d cbf0a3c3 b0d637d5 7442b5df 9907feb5 8f846610 17a3f0a2 8108b19d 9b60e573 eb55ecf4 edaf8129 b1cd83d3 0f4bc341
+  ticks 17-32: ebf25452 711253c5 c09263d8 b01f4b56 ce769c95 8acc635b 00269549 a2b4fa96 885efd7c 6a55e323 07f0805e ab03be86 cdb4da69 b6ec326d a042dca3 aee251ca
+  ticks 33-48: 396b7f91 0fa4f725 26f60bf3 d8fd6967 824fc6e7 0aaf99db bbca0627 4f84fce2 768e08b8 d5077f6f 7fe9485c e1ad9f5c e926b53c 0d3d4e2e 2fdc733a bed2cf3d
+  ticks 49-64: c2085651 32186a2e a9df7a9b d5ac3b33 6ea463d4 2616df69 24a771d9 82388605 35019331 a5920bc0 4d559715 7370606a f1b1bb03 0a20ea81 a2469e4c 90389bba
+  ticks 65-80: 91a2de65 b1a65c34 53fa2f42 ad682631 745badf7 da4e01b2 37c56d9d 3952b17f 88df753a ca86566a 7662c430 0a14a26b f5aad916 ccd8f061 e00c5b72 619b2b7a
+  ticks 81-96: 5c6a27f5 2a9dbe3b 954c5fc9 25e9913e e170872f f70c225c 0984fdd2 51f6cae5 e7700e71 d1d5fd65 cb0e042b eb1c8523 868e134e 85a228d0 e0cf018b 5f6e24f2
+  tick  8 frame: .d.d.A.. dddA.ddd ..A..d.. .....d.. A..dA..d .AA....d ddA....d ...dA.Ad
+  tick 96 frame: ..AdA.dd A.AAA... d.Ad.... Ad...... .A...... ..dA.... .dd..... AA.d...A
 
 cyclic
   ticks  1-16: 6a363527 92fd8292 d820cd58 630f760c 3c661bbc 4034cf21 1d674e5f 5ce74759 37b99bc3 be566d30 7b83f7a1 f5793522 1a3dcce1 bc542f07 fff1d377 89178dc4
@@ -564,19 +564,19 @@ life actions
   ticks 1-96 by 16: 93ec4199 a4ff3b19 44d6068f 97d6b47a 48071af8 73cce8e2
 
 brain fireThreshold=3
-  ticks 1-96 by 16: d772235d 7077de4a 440215df 3a9586ba 5e0be9db 537a3a2e
+  ticks 1-96 by 16: eeb21907 83d93c77 f001cfbf cb6fb064 ed9010d8 d5712237
 
 brain seedInterval=16
-  ticks 1-96 by 16: e1087277 7a746564 e2a538f5 7f55087c f8544757 04134cdf
+  ticks 1-96 by 16: 9c46303c db76416f 86e93a22 c5cb6e7c 294195d6 e519c66a
 
 brain spawnStep=31
-  ticks 1-96 by 16: 15de6aa9 a1837abe 065d3eea ded72871 18ca7713 b3102c5a
+  ticks 1-96 by 16: 5c532ac0 2614f729 cfa58fca ec844e0f 9b73a06d f3469068
 
 brain randomSeedCells=11
-  ticks 1-96 by 16: 8c8c7b50 cb780309 beca0b77 af25b631 56f38dce 4f7d3ca7
+  ticks 1-96 by 16: f350ae67 96462dea 2060c4a8 e0cf4fb4 ebae0e43 3f5fbdc2
 
 brain actions
-  ticks 1-96 by 16: cb7103c3 abb59452 9abe02ee aa4243b2 30a218df 51add0f9
+  ticks 1-96 by 16: be76e9f7 d2719142 929498e2 8a66633d 1c445cc9 d85f6516
 
 cyclic states=6
   ticks 1-96 by 16: 937f7c56 4717135f 76097c92 7ea50fd9 6b13e3ef 53ad2fbd

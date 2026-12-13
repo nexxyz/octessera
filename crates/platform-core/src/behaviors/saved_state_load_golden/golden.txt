@@ -66,21 +66,21 @@ looper steps wrong kind: 733f40f3
 looper triggerTypes: e83c088a
 looper triggerTypes wrong kind: d06e04c6
 looper [].tile: 048f6334
-brain base: 51e6a195
-brain cells: de06e0f5
-brain cells wrong kind: 70c59954
-brain fireThreshold: dd964d44
-brain fireThreshold wrong kind: 962e1d72
-brain mode: b01e797c
-brain mode wrong kind: a40b45c3
-brain randomSeedCells: 1f1dc093
-brain randomSeedCells wrong kind: 962e1d72
-brain seedInterval: 9c42836b
-brain seedInterval wrong kind: 962e1d72
-brain spawnStep: d9c5d49f
-brain spawnStep wrong kind: 962e1d72
-brain triggerTypes: b89c6425
-brain triggerTypes wrong kind: 3a6af515
+brain base: 6d2a46b4
+brain cells: 48296948
+brain cells wrong kind: 028db30e
+brain fireThreshold: 7e4a1dbf
+brain fireThreshold wrong kind: 6d8fc95e
+brain mode: cb44619b
+brain mode wrong kind: 7e6e823e
+brain randomSeedCells: 8469b720
+brain randomSeedCells wrong kind: 6d8fc95e
+brain seedInterval: 32eee267
+brain seedInterval wrong kind: 6d8fc95e
+brain spawnStep: 6edcafa4
+brain spawnStep wrong kind: 6d8fc95e
+brain triggerTypes: 3f2f0bc3
+brain triggerTypes wrong kind: fead8797
 cyclic base: 5e962ed2
 cyclic ages: af504231
 cyclic ages wrong kind: ef455944

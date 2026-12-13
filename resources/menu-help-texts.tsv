@@ -1,6 +1,6 @@
 id	path	key	kind	title	line1	line2
 life_spawn_shared	*	action:behavior_action:spawnRandom	action	Spawn Random	Adds Count random live cells to Conway's Life grid; at Count 0 it still adds 6.	Use it to reseed activity without changing Life's rules.
-life_spawn_shared_brain	*	action:behavior_action:seedRandom	action	Seed Random	Seeds Count random firing cells in Brian's Brain; at Count 0 it seeds none.	The cells then fire, recover, and return to rest under the three-state rules.
+life_spawn_shared_brain	*	action:behavior_action:seedRandom	action	Seed Random	Seeds a clump of Count firing cells plus enough to wake a resting cell at any Fire Threshold; Count 0 seeds as 1.	The cells then fire, recover, and return to rest under the three-state rules.
 life_spawn_shared_ant	*	action:behavior_action:spawnAnt	action	Spawn Ant	Adds one ant on a random tile; at Max Ants the oldest ant makes way.	It then walks and turns by its rules on the next steps.
 life_spawn_shared_forest_fire	*	action:behavior_action:igniteRandom	action	Ignite Random	Sets one random tile burning.	Use it to kick a quiet forest back into motion.
 life_spawn_shared_bounce	*	action:behavior_action:addBall	action	Add Ball	Adds one ball on a random tile, unless Max Balls are already flying.	It then flies and bounces off the grid edges.

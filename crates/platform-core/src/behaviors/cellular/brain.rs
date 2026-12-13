@@ -9,7 +9,6 @@ use crate::behaviors::native_impl::state_codec::{
 };
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
-use rand::seq::SliceRandom;
 use rand::Rng;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -48,12 +47,19 @@ impl BehaviorWorld for BrainState {
                 if action_type == "seedRandom" =>
             {
                 let mut next = state.clone();
-                if next.random_seed_cells == 0 {
-                    return state;
-                }
-                let previous = next.cells.clone();
-                seed_random_cells(&mut next.cells, next.random_seed_cells);
-                let previous = previous.iter().map(|cell| *cell == 1).collect::<Vec<_>>();
+                next.trigger_types = vec![TileTriggerType::None; TILE_COUNT];
+                seed_clump(
+                    &mut next.cells,
+                    &mut next.trigger_types,
+                    next.fire_threshold,
+                    next.random_seed_cells.max(1),
+                    crate::behavior_random::rng().gen_range(0..TILE_COUNT),
+                );
+                let previous = state
+                    .cells
+                    .iter()
+                    .map(|cell| *cell == 1)
+                    .collect::<Vec<_>>();
                 let current = next.cells.iter().map(|cell| *cell == 1).collect::<Vec<_>>();
                 next.trigger_types = trigger_types_from_tiles(&previous, &current);
                 next
@@ -97,10 +103,11 @@ impl BehaviorWorld for BrainState {
             && state.random_seed_cells > 0
             && state.tick_counter % state.seed_interval == state.spawn_step % state.seed_interval
         {
-            seed_scheduled_cells(
+            seed_clump(
                 &mut cells,
                 &mut trigger_types,
-                state.random_seed_cells + state.fire_threshold - 1,
+                state.fire_threshold,
+                state.random_seed_cells,
                 crate::behavior_random::rng().gen_range(0..TILE_COUNT),
             );
         }
@@ -197,33 +204,32 @@ fn normalize_cells(cells: Option<&[Value]>) -> Vec<u8> {
     cells
 }
 
-fn seed_random_cells(cells: &mut [u8], count: usize) {
-    let mut available = cells
-        .iter()
-        .enumerate()
-        .filter_map(|(index, cell)| (*cell == 0).then_some(index))
-        .collect::<Vec<_>>();
-    available.shuffle(&mut crate::behavior_random::rng());
-    for index in available.into_iter().take(count) {
-        cells[index] = 1;
-    }
-}
-
-/// Plants `count` firing cells as one clump, two rows deep and up to four wide, growing more rows
-/// past eight cells, so even a high Fire Threshold finds a resting cell with enough firing
-/// neighbors. The clump stays whole inside the grid.
-fn seed_scheduled_cells(
+/// Plants Count plus Fire Threshold minus 1 firing cells around the resting tile `center`:
+/// Fire Threshold of them on its neighbors below and beside it, so it fires on the next step at
+/// any Fire Threshold, and the rest on the nearest tiles that don't touch it.
+fn seed_clump(
     cells: &mut [u8],
     trigger_types: &mut [TileTriggerType],
+    fire_threshold: usize,
     count: usize,
-    start: usize,
+    center: usize,
 ) {
-    let width = count.div_ceil(2).clamp(1, 4);
-    let rows = count.div_ceil(width).min(GRID_HEIGHT);
-    let sx = (start % GRID_WIDTH).min(GRID_WIDTH - width);
-    let sy = (start / GRID_WIDTH).min(GRID_HEIGHT - rows);
-    for offset in 0..count.min(width * rows) {
-        let index = grid_index(sx + offset % width, sy + offset / width);
+    let (cx, cy) = (center % GRID_WIDTH, center / GRID_WIDTH);
+    let wrapped =
+        |x: usize, dx: isize, size: usize| (x as isize + dx).rem_euclid(size as isize) as usize;
+    let distance = |index: usize| {
+        let gap = |a: usize, b: usize, size: usize| a.abs_diff(b).min(size - a.abs_diff(b));
+        gap(index % GRID_WIDTH, cx, GRID_WIDTH).max(gap(index / GRID_WIDTH, cy, GRID_HEIGHT))
+    };
+    let neighbors = [(-1, -1), (0, -1), (1, -1), (-1, 0)]
+        .into_iter()
+        .take(fire_threshold)
+        .map(|(dx, dy)| grid_index(wrapped(cx, dx, GRID_WIDTH), wrapped(cy, dy, GRID_HEIGHT)));
+    let mut apart = (0..TILE_COUNT)
+        .filter(|index| distance(*index) >= 2)
+        .collect::<Vec<_>>();
+    apart.sort_by_key(|index| (distance(*index), *index));
+    for index in neighbors.chain(apart.into_iter().take(count.saturating_sub(1))) {
         if cells[index] == 0 {
             cells[index] = 1;
             trigger_types[index] = TileTriggerType::Activate;
