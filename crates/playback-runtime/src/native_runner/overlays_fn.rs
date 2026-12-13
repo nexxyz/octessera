@@ -227,7 +227,7 @@ fn fn_layer_color(configured: bool, active: bool, play_active: bool, gated: bool
         (true, _, true) => LedColor::MAGENTA,
         (true, _, false) => LedColor::BLUE,
         (false, true, true) => LedColor::MAGENTA.dim(4),
-        (false, true, false) => LedColor::GREEN,
+        (false, true, false) => LedColor::GREEN.dim(4),
         (false, false, _) => LedColor::SYSTEM.dim(8),
     }
 }

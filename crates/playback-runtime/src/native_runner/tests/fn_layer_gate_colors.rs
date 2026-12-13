@@ -41,12 +41,12 @@ pub(crate) fn gated_layers_light_magenta_in_both_navigation_views() {
     assert_eq!(runner.active_layer_index, 0);
     assert_eq!(
         layer_column(&runner),
-        colors([MAGENTA, GREEN, dim_rgb(MAGENTA, 4), none])
+        colors([MAGENTA, dim_rgb(GREEN, 4), dim_rgb(MAGENTA, 4), none])
     );
     button(&mut runner, "button_shift", false);
     assert_eq!(
         layer_column(&runner),
-        colors([MAGENTA, GREEN, dim_rgb(MAGENTA, 4), none])
+        colors([MAGENTA, dim_rgb(GREEN, 4), dim_rgb(MAGENTA, 4), none])
     );
 
     press(&mut runner, GRID_WIDTH - 1, 0);
@@ -65,6 +65,6 @@ pub(crate) fn gated_layers_light_magenta_in_both_navigation_views() {
     assert_eq!(runner.active_play_mode, ActivePlayMode::None);
     assert_eq!(
         layer_column(&runner),
-        colors([GREEN, BLUE, dim_rgb(MAGENTA, 4), none])
+        colors([dim_rgb(GREEN, 4), BLUE, dim_rgb(MAGENTA, 4), none])
     );
 }

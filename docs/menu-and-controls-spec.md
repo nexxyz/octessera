@@ -1202,7 +1202,8 @@ The grid is composed in this order; each step paints over the previous one.
    setting) maps the active layer's own value, which stays that layer's after a layer switch.
 6. Fn navigation, while Fn or Shift+Fn is held and no assignment is active. All other tiles go
    black. The left column is the layer column: without an active Play page the active layer is
-   blue, configured layers green, and `none` layers dim gray; with an active Play page every
+   blue and the other configured layers dim green, so only the active layer is bright, and `none`
+   layers are dim gray; with an active Play page every
    configured layer is blue. A layer whose trigger mode is `0%` (gated by Shift+Fn + left column,
    the Trigger Gate page, or its saved `Trigger Prob.` mode) shows magenta where it would be blue
    and dim magenta where it would be green; `none` layers stay dim gray. The right column lists the Play pages of the held bank by row

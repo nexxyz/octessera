@@ -52,7 +52,10 @@ pub(crate) fn fn_overlay_highlights_active_layer_when_not_in_play_mode() {
         *none_layer,
         led_rgb(dim_rgb(platform_core::palette::GRAY, 8))
     );
-    assert_eq!(*configured_layer, led_rgb(platform_core::palette::GREEN));
+    assert_eq!(
+        *configured_layer,
+        led_rgb(dim_rgb(platform_core::palette::GREEN, 4))
+    );
     assert_eq!(
         *play_page,
         led_rgb(dim_rgb(platform_core::palette::YELLOW, 4))
