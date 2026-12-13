@@ -12,6 +12,7 @@ mod lifetimes;
 mod pitch_move_tracking;
 mod pitch_moves;
 mod retrig_windows;
+mod shared_midi_channel;
 mod sources;
 mod stopped;
 

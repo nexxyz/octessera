@@ -1,7 +1,7 @@
 //! A MIDI Inst. sharing its channel with a MIDI Drum has its Arp turns struck; the key's release
 //! still ends the struck turn after the drum moves to another channel while the key is held.
 
-use super::midi_note_in::{keyboard_runner, midi};
+use super::super::midi_note_in::{keyboard_runner, midi};
 use super::*;
 use crate::native_runner::ArpSpeed;
 
