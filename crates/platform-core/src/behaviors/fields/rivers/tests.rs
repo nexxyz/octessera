@@ -67,7 +67,11 @@ fn grid_actions_and_reset() {
         }),
         &mut ctx,
     );
-    assert_eq!(reset.water.iter().sum::<u8>(), 0);
+    let fresh = RiversState::init(serde_json::json!({})).unwrap();
+    assert_eq!(
+        (&reset.height, &reset.water, &reset.sediment),
+        (&fresh.height, &fresh.water, &fresh.sediment)
+    );
     assert_eq!(
         reset.trigger_types[grid_index(1, 6)],
         TileTriggerType::Deactivate

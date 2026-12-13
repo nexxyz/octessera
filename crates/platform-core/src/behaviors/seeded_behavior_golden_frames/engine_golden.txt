@@ -820,19 +820,19 @@ reaction_diffusion actions
   ticks 1-96 by 16: 6f5141f2 5a279a1d 224df84f 448808ac a2393ae5 f9d436d4
 
 rivers rainPct=60
-  ticks 1-96 by 16: ba521556 e691c3a7 ef28715d 7bc207d1 8ce8149e c126048f
+  ticks 1-96 by 16: ba521556 e691c3a7 ef28715d 9033eaf0 97176dea 358f882c
 
 rivers flowPct=75
-  ticks 1-96 by 16: bce9e6a0 0b8995a0 5f718502 c0a303aa 4e57f163 5bd526fb
+  ticks 1-96 by 16: bce9e6a0 0b8995a0 5f718502 d4ceb815 a87c43e6 b17a5576
 
 rivers erosionPct=57
-  ticks 1-96 by 16: 1159920a 54b5e2bd d1712507 a8dfe18d 89aaec24 c60d6120
+  ticks 1-96 by 16: 1159920a 54b5e2bd d1712507 2ad94d78 60edbf67 5baaa368
 
 rivers evaporationPct=75
-  ticks 1-96 by 16: 00c8862d 0b73dfb3 46b6a9ed 210cbf65 4bba105c cecd0f79
+  ticks 1-96 by 16: 00c8862d 0b73dfb3 46b6a9ed 0e905f38 69090668 350661a9
 
 rivers actions
-  ticks 1-96 by 16: 7e44d5c3 fd104ad0 f6109bd0 75c9f96c 61c4982f adb5d1aa
+  ticks 1-96 by 16: 7e44d5c3 fd104ad0 f6109bd0 74bc8c85 c69f6867 424ba858
 
 wave dampingPct=52
   ticks 1-96 by 16: 49371b06 7cba4787 b91719ec 127ed791 e834468f c4bf6cff

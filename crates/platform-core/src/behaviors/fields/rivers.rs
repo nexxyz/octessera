@@ -40,8 +40,6 @@ pub struct RiversState {
     pub evaporation_pct: u8,
     #[serde(rename = "tickCounter", skip_serializing, skip_deserializing)]
     pub tick_counter: u64,
-    #[serde(skip)]
-    pub erosion_count: usize,
 }
 
 impl BehaviorWorld for RiversState {
@@ -73,7 +71,6 @@ impl BehaviorWorld for RiversState {
                 if state.water[i] > old {
                     forced.push(i)
                 }
-                state.erosion_count = 1
             }
             DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
                 if action_type == "rainBurst" =>
@@ -91,9 +88,8 @@ impl BehaviorWorld for RiversState {
                 if action_type == "resetTerrain" =>
             {
                 state.height = default_height();
-                state.water.fill(0);
+                state.water.fill(DAMP);
                 state.sediment.fill(0);
-                state.erosion_count = 0
             }
             _ => return state,
         }
@@ -108,7 +104,6 @@ impl BehaviorWorld for RiversState {
         let mut nh = ph.clone();
         let mut nw = pw.clone();
         let mut ns = ps.clone();
-        let mut changed = [false; TILE_COUNT];
         let mut forced = Vec::new();
         for (i, water) in nw.iter_mut().enumerate().take(TILE_COUNT) {
             if let Some(drop) = raindrop(state.rain_pct, state.tick_counter, i) {
@@ -136,7 +131,6 @@ impl BehaviorWorld for RiversState {
                     if tile_roll_pct(state.tick_counter, i, 13) < u32::from(state.erosion_pct) {
                         nh[i] = nh[i].saturating_sub(1);
                         ns[dest] = ns[dest].saturating_add(1);
-                        changed[i] = true
                     }
                     continue;
                 }
@@ -157,13 +151,11 @@ impl BehaviorWorld for RiversState {
             {
                 nh[i] = nh[i].saturating_add(1);
                 ns[i] = ns[i].saturating_sub(1);
-                changed[i] = true
             }
         }
         state.height = nh;
         state.water = nw;
         state.sediment = ns;
-        state.erosion_count = changed.iter().filter(|v| **v).count();
         state.tick_counter = state.tick_counter.wrapping_add(1);
         forced.retain(|i| state.water[*i] >= VISIBLE);
         state.trigger_types = triggers(&pw, &state.water, &forced);
@@ -221,7 +213,6 @@ fn from_config(v: &Value) -> RiversState {
         erosion_pct: capped_field(v, "erosionPct", 15, 100),
         evaporation_pct: capped_field(v, "evaporationPct", 50, 100),
         tick_counter: 0,
-        erosion_count: 0,
     }
 }
 

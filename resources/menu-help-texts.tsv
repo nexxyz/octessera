@@ -161,7 +161,7 @@ life_spawn_shared_reaction_clear	*	action:behavior_action:clearChemicals	action	
 layer_rivers_rain	*	key:layers.*.build.behaviorConfig.rainPct	number	Rain	Sets the chance each tile receives rain on a tick.	Rain feeds visible streams when enough water gathers; below 10 it falls as rarer cloudbursts, so even 1 trickles.
 layer_rivers_flow	*	key:layers.*.build.behaviorConfig.flowPct	number	Flow	Sets how much water moves downhill each tick.	Movement uses cardinal neighbors without wrapping.
 life_spawn_shared_rivers_rain	*	action:behavior_action:rainBurst	action	Rain Burst	Rains on the high ground.	Tiles where the water changes play.
-life_spawn_shared_rivers_reset	*	action:behavior_action:resetTerrain	action	Reset Terrain	Restores the terrain and clears water and sediment.	Previously visible water emits deactivate.
+life_spawn_shared_rivers_reset	*	action:behavior_action:resetTerrain	action	Reset Terrain	Restores the terrain and starts the water over, damp like a fresh world, with no sediment.	Previously visible water emits deactivate.
 layer_ising_temperature	*	key:layers.*.build.behaviorConfig.temperaturePct	number	Temperature	Sets how restless the spins are.	At 0 they only fall in line with their neighbors (and Noise); around 24 patches form and break; higher melts them.
 layer_ising_field	*	key:layers.*.build.behaviorConfig.fieldStrengthPct	number	Field Strength	Sets how strongly the global field biases spins; at 100 it pulls like three quarters of a neighbor, so domains still form.	Flip Field reverses the preferred magnetic direction.
 layer_ising_noise	*	key:layers.*.build.behaviorConfig.noisePct	number	Noise	The chance of random flips each step; 100 flips half the spins it visits.	Use it to keep the magnetic patches restless.
