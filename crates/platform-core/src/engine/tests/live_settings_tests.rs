@@ -25,9 +25,12 @@ fn a_life_interval_set_live_keeps_the_cells_and_spawns_at_the_new_interval() {
         .unwrap();
     let cells = saved(&life, "cells");
 
-    assert!(life
-        .set_behavior_setting("randomTickInterval", &json!(99))
-        .is_some());
+    let interval = life
+        .state()
+        .fit_setting("randomTickInterval", &json!(99))
+        .unwrap();
+    assert_eq!(interval, 20);
+    assert!(life.set_behavior_setting("randomTickInterval", &interval));
     assert_eq!(saved(&life, "randomTickInterval"), 20);
     assert_eq!(saved(&life, "cells"), cells);
 
@@ -42,16 +45,12 @@ fn a_kuramoto_spread_set_live_retunes_the_oscillators_and_keeps_their_phases() {
     let mut kuramoto = engine(NativeBehavior::Kuramoto, Value::Null);
     let phases = saved(&kuramoto, "phases");
 
-    assert!(kuramoto
-        .set_behavior_setting("frequencySpread", &json!(0))
-        .is_some());
+    assert!(kuramoto.set_behavior_setting("frequencySpread", &json!(0)));
     assert_eq!(saved(&kuramoto, "phases"), phases);
     let frequencies = saved(&kuramoto, "frequencies");
     assert!(frequencies.as_array().unwrap().iter().all(|f| f == 4));
 
-    assert!(kuramoto
-        .set_behavior_setting("frequencySpread", &json!(32))
-        .is_some());
+    assert!(kuramoto.set_behavior_setting("frequencySpread", &json!(32)));
     let frequencies = saved(&kuramoto, "frequencies");
     assert!(frequencies.as_array().unwrap().iter().any(|f| f != 4));
 }
@@ -60,15 +59,40 @@ fn a_kuramoto_spread_set_live_retunes_the_oscillators_and_keeps_their_phases() {
 fn a_lava_lamp_blob_count_set_live_adds_and_removes_blobs_on_the_next_step() {
     let mut lamp = engine(NativeBehavior::LavaLamp, Value::Null);
 
-    assert!(lamp.set_behavior_setting("blobCount", &json!(7)).is_some());
+    assert!(lamp.set_behavior_setting("blobCount", &json!(7)));
     assert_eq!(saved(&lamp, "activeCount"), 4);
     lamp.tick().unwrap();
     assert_eq!(saved(&lamp, "activeCount"), 7);
 
-    assert!(lamp.set_behavior_setting("blobCount", &json!(2)).is_some());
+    assert!(lamp.set_behavior_setting("blobCount", &json!(2)));
     lamp.tick().unwrap();
     assert_eq!(saved(&lamp, "activeCount"), 2);
     assert_eq!(saved(&lamp, "blobCount"), 2);
+}
+
+/// A lamp saved after a merge left fewer blobs than its Blob Count restores with that count and
+/// keeps it through its first step.
+#[test]
+fn a_lava_lamp_restored_after_a_merge_keeps_its_blob_count() {
+    let calm = json!({ "heatPct": 0, "mergePct": 0 });
+    let mut saved_state = engine(NativeBehavior::LavaLamp, calm.clone())
+        .serialized_state()
+        .unwrap();
+    saved_state["activeCount"] = json!(3);
+    saved_state["blobCount"] = json!(4);
+    let mut restored = NativeLayerEngine::from_serialized_state(
+        NativeLayerEngineConfig {
+            behavior: NativeBehavior::LavaLamp,
+            behavior_config: calm,
+            ..base_config()
+        },
+        saved_state,
+    )
+    .unwrap();
+
+    restored.tick().unwrap();
+
+    assert_eq!(saved(&restored, "activeCount"), 3);
 }
 
 #[test]
@@ -78,9 +102,7 @@ fn a_pattern_setting_set_live_keeps_its_place_in_the_cycle() {
         groove.tick().unwrap();
     }
     let tiles = saved(&groove, "tiles");
-    assert!(groove
-        .set_behavior_setting("densityPct", &json!(80))
-        .is_some());
+    assert!(groove.set_behavior_setting("densityPct", &json!(80)));
     assert_eq!(saved(&groove, "phase"), 5);
     assert_eq!(saved(&groove, "densityPct"), 80);
     assert_eq!(saved(&groove, "tiles"), tiles);
@@ -90,8 +112,8 @@ fn a_pattern_setting_set_live_keeps_its_place_in_the_cycle() {
 fn a_row_the_world_must_start_over_for_is_left_alone() {
     let mut pong = engine(NativeBehavior::Pong, Value::Null);
     let before = pong.serialized_state().unwrap();
-    assert!(pong.set_behavior_setting("paddleSize", &json!(4)).is_none());
-    assert!(pong.set_behavior_setting("noSuchRow", &json!(1)).is_none());
+    assert!(!pong.set_behavior_setting("paddleSize", &json!(4)));
+    assert!(!pong.set_behavior_setting("noSuchRow", &json!(1)));
     assert_eq!(pong.serialized_state().unwrap(), before);
 }
 
@@ -153,12 +175,12 @@ fn tiles_a_live_setting_darkens_deactivate_on_the_next_step() {
         (NativeBehavior::Groove, "densityPct", 80, 10),
     ] {
         let mut world = engine(behavior, Value::Null);
-        world.set_behavior_setting(key, &json!(from)).unwrap();
+        assert!(world.set_behavior_setting(key, &json!(from)));
         for _ in 0..4 {
             world.tick().unwrap();
         }
         let before = lit(&world.model().unwrap());
-        world.set_behavior_setting(key, &json!(to)).unwrap();
+        assert!(world.set_behavior_setting(key, &json!(to)));
         let step = world.tick().unwrap();
         let darkened = (0..before.len())
             .filter(|tile| before[*tile] && !step.model.tiles[*tile])

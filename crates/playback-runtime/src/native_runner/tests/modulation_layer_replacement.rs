@@ -256,6 +256,34 @@ pub(crate) fn a_modulated_spawn_interval_keeps_the_life_world() {
     assert!(runner.test_layer_drains.is_empty());
 }
 
+/// A modulation pass that holds Blob Count at the lamp's setting leaves the blobs a press added
+/// since.
+#[test]
+pub(crate) fn a_held_blob_count_leaves_a_pressed_in_lava_blob_alone() {
+    let mut runner = brain_target_runner();
+    runner.select_layer_behavior(1, "lava_lamp").unwrap();
+    let held = [("blobCount", 5), ("heatPct", 0), ("mergePct", 0)]
+        .map(|(field, value)| (field.to_string(), json!(value)));
+    assert!(runner
+        .apply_layer_behavior_config_deltas_from_modulation(1, &held)
+        .unwrap());
+    runner.layers[1].engine.tick().unwrap();
+    runner.layers[1]
+        .engine
+        .on_input(DeviceInput::GridPress { x: 3, y: 3 })
+        .unwrap();
+
+    assert!(!runner
+        .apply_layer_behavior_config_deltas_from_modulation(1, &held)
+        .unwrap());
+    runner.layers[1].engine.tick().unwrap();
+
+    assert_eq!(
+        runner.layers[1].engine.serialized_state().unwrap()["activeCount"],
+        6
+    );
+}
+
 /// A held row the world must start over for, Pong's Paddle Size, still rebuilds the layer once
 /// and keeps the new value in its settings.
 #[test]

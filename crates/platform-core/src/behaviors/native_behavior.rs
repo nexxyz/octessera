@@ -132,16 +132,13 @@ macro_rules! native_behaviors {
                 }
             }
 
-            /// Sets the settings row `key` to `value`, fitted to the row, on the running world,
-            /// returning the value it set; None, changing nothing, for a row the world must start
-            /// over for or lacks.
-            pub(crate) fn set_setting(&mut self, key: &str, value: &Value) -> Option<Value> {
-                let value = self.fit_setting(key, value)?;
-                let set = match self {
-                    $(Self::$world(state) => <$state>::set_setting(state, key, &value),)*
-                    Self::Pattern(state) => pattern_music::set_setting(state, key, &value),
-                };
-                set.then_some(value)
+            /// Sets the settings row `key` to `value`, already fitted with `fit_setting`, on the
+            /// running world; false, changing nothing, for a row the world must start over for.
+            pub(crate) fn set_setting(&mut self, key: &str, value: &Value) -> bool {
+                match self {
+                    $(Self::$world(state) => <$state>::set_setting(state, key, value),)*
+                    Self::Pattern(state) => pattern_music::set_setting(state, key, value),
+                }
             }
         }
     };
@@ -284,7 +281,7 @@ impl NativeBehaviorState {
 
     /// `value` fitted to the settings row `key`: a number rounded to the row's step within its
     /// range, an option the row offers, or a bool; None when the behavior has no such row.
-    fn fit_setting(&self, key: &str, value: &Value) -> Option<Value> {
+    pub fn fit_setting(&self, key: &str, value: &Value) -> Option<Value> {
         let row = self.config_menu().into_iter().find(|row| row.key == key)?;
         match row.item_type {
             BehaviorConfigItemType::Number => {

@@ -41,6 +41,9 @@ pub struct LavaLampState {
     pub tick_counter: u64,
     #[serde(rename = "lastMergeCount", skip_serializing, skip_deserializing)]
     pub last_merge_count: u8,
+    /// The Blob Count set while the lamp ran, which its next step brings it to.
+    #[serde(skip)]
+    pub blob_target: Option<u8>,
 }
 impl BehaviorWorld for LavaLampState {
     fn init(config: Value) -> Result<LavaLampState, String> {
@@ -104,8 +107,7 @@ impl BehaviorWorld for LavaLampState {
 
     fn on_tick(mut s: LavaLampState, _: &mut BehaviorContext) -> LavaLampState {
         let prev = field(&s);
-        if s.blob_count != s.active_count {
-            let count = s.blob_count;
+        if let Some(count) = s.blob_target.take() {
             set_blob_count(&mut s, count);
         }
         let mut forced = Vec::new();
@@ -153,7 +155,7 @@ impl BehaviorWorld for LavaLampState {
     fn set_setting(s: &mut Self, key: &str, value: &Value) -> bool {
         let number = value.as_u64().unwrap_or(0) as u8;
         match key {
-            "blobCount" => s.blob_count = number,
+            "blobCount" => s.blob_target = Some(number),
             "viscosityPct" => s.viscosity_pct = number,
             "heatPct" => s.heat_pct = number,
             "mergePct" => s.merge_pct = number,
@@ -221,6 +223,7 @@ fn defaults() -> LavaLampState {
         merge_pct: 25,
         tick_counter: 0,
         last_merge_count: 0,
+        blob_target: None,
     };
     let mut f = Vec::new();
     reset(&mut s, &mut f);

@@ -260,31 +260,31 @@ boids x: b956544f
 boids x wrong kind: 62d38091
 boids y: 74a41b08
 boids y wrong kind: b160ab6b
-lava_lamp base: a0c81dd2
-lava_lamp activeCount: b092d734
-lava_lamp activeCount wrong kind: 4dc818d6
-lava_lamp blobCount: 54001f0e
-lava_lamp blobCount wrong kind: f9d03c9f
-lava_lamp heatPct: 4bc7a7ba
-lava_lamp heatPct wrong kind: 4dc818d6
-lava_lamp mergePct: 8cd49c44
-lava_lamp mergePct wrong kind: 4dc818d6
-lava_lamp mode: 02377540
-lava_lamp mode wrong kind: fc82e7fc
-lava_lamp radius: 33fdd67c
-lava_lamp radius wrong kind: 09177f2b
-lava_lamp triggerTypes: b0df073a
-lava_lamp triggerTypes wrong kind: 302fa704
-lava_lamp viscosityPct: ce156efd
-lava_lamp viscosityPct wrong kind: 4dc818d6
-lava_lamp vx: ed851ab0
-lava_lamp vx wrong kind: 8d2202fe
-lava_lamp vy: 89238716
-lava_lamp vy wrong kind: c1b914a2
-lava_lamp x: c1d737e3
-lava_lamp x wrong kind: 4fdf8e14
-lava_lamp y: ebede73e
-lava_lamp y wrong kind: 6fb010a1
+lava_lamp base: 42fd6620
+lava_lamp activeCount: 01d8e897
+lava_lamp activeCount wrong kind: 9a67e37d
+lava_lamp blobCount: 47696cb1
+lava_lamp blobCount wrong kind: 7abd5863
+lava_lamp heatPct: e303e9c7
+lava_lamp heatPct wrong kind: 9a67e37d
+lava_lamp mergePct: 12fb958b
+lava_lamp mergePct wrong kind: 9a67e37d
+lava_lamp mode: c999e587
+lava_lamp mode wrong kind: 4da1b29d
+lava_lamp radius: 2f7063a1
+lava_lamp radius wrong kind: d0fdda61
+lava_lamp triggerTypes: 054f6e60
+lava_lamp triggerTypes wrong kind: 3c2a1d8c
+lava_lamp viscosityPct: fa973727
+lava_lamp viscosityPct wrong kind: 9a67e37d
+lava_lamp vx: df095791
+lava_lamp vx wrong kind: a08044ba
+lava_lamp vy: 9927e2ed
+lava_lamp vy wrong kind: 42b2e187
+lava_lamp x: 70a52561
+lava_lamp x wrong kind: b328a371
+lava_lamp y: b306a126
+lava_lamp y wrong kind: af0b083c
 orbit base: 7b3cc02b
 orbit activeCount: 930dd16d
 orbit activeCount wrong kind: 4d5289d7
