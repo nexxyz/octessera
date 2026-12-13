@@ -22,7 +22,6 @@ fn transposed_runner(offset: i8) -> NativeRunner {
     runner.transport.transport = RuntimeTransportState::Playing;
     runner.transpose.offsets[0] = offset;
     runner.transpose.enabled[0] = true;
-    runner.transpose.selected[0] = true;
     runner.midi.notes_in_transpose = true;
     runner
 }

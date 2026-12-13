@@ -231,7 +231,7 @@ fn mix_presses_toast_the_volume_they_set() {
     let _ = shift_press(&mut runner, 1, 4);
     assert_eq!(toast(&runner), "B2 vol 57");
     let _ = shift_press(&mut runner, 5, 2);
-    assert_eq!(toast(&runner), "Master vol 29");
+    assert_eq!(toast(&runner), "Master vol 29%");
 }
 
 #[test]

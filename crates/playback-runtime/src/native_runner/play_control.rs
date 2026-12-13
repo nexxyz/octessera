@@ -222,7 +222,7 @@ impl NativeRunner {
         self.mark_config_dirty();
     }
 
-    /// `L1 triggers 0%`, `custom` or `100%`, as Trigger Prob. Mode shows the mode.
+    /// `L1 triggers 0%`, `Custom` or `100%`, as Trigger Prob. Mode shows the mode.
     fn show_trigger_gate_toast(&mut self, index: usize, mode: TriggerProbabilityMode) {
         self.show_toast(format!(
             "L{} triggers {}",
@@ -232,7 +232,7 @@ impl NativeRunner {
     }
 }
 
-/// A Trigger Prob. Mode as its menu row shows it: `0%`, `custom` or `100%`.
+/// A Trigger Prob. Mode as its menu row shows it: `0%`, `Custom` or `100%`.
 fn trigger_gate_label(mode: TriggerProbabilityMode) -> String {
     crate::native_menu::format_values::format_display_value(
         Some("layers.0.link.triggerProbabilityMode"),
@@ -240,7 +240,7 @@ fn trigger_gate_label(mode: TriggerProbabilityMode) -> String {
     )
 }
 
-/// The display name of a Play FX config's type (`filter sweep`, not `filter_sweep`).
+/// The display name of a Play FX config's type (`Filter Sweep`, not `filter_sweep`).
 pub(super) fn play_fx_type_label(config: &PlayFxConfig) -> String {
     crate::native_menu::format_values::format_display_value(Some("play.fx.type"), &config.fx_type)
 }

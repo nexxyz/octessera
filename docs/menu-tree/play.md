@@ -92,7 +92,7 @@ The menu lists the technical bank, then the musical bank, then Recording.
   Mixer rows, so their volume rows ignore presses too while row 0 still mutes them. Mix and Pan
   presses go through the same edit as turning the menu row, so the row follows and an LFO or XY on
   the value wobbles around the new setting. Each press toasts the value it set: `I3 vol 57`,
-  `B2 vol 57`, `Master vol 29`, `I3 pan L5` or, bus-routed, `B1 pan L5`.
+  `B2 vol 57`, `Master vol 29%`, `I3 pan L5` or, bus-routed, `B1 pan L5`.
 - Mute is live only: it is never saved and never marks the patch dirty. Boot and every patch load,
   Empty Patch included, start unmuted. Toasts read `I3 muted` / `I3 unmuted`.
 - A muted internal instrument keeps its stored volume; the engine receives volume 0 from every
@@ -342,7 +342,7 @@ The `ms` rows use the curved time steps from
 - Columns `0..2` set that row's layer to `0%` (magenta), `custom` (yellow), or `100%` (green). The
   selected mode is bright, the other two dim. Setting a layer to `0%` releases its held notes like
   the `Shift+Fn` toggle below; keys held on a MIDI keyboard (Notes In) play on until their key-up. A
-  press toasts `L3 triggers custom`, as the `Shift+Fn` toggle does. `none` layers are dark and ignore
+  press toasts `L3 triggers Custom`, as the `Shift+Fn` toggle does. `none` layers are dark and ignore
   presses, as on Rate.
 - Columns `3..4` are an unassigned gap. Bottom-row columns `5..7` are always-bright all-layer
   actions: every layer to `0%`, `custom`, or `100%`, toasting `All triggers 100%`.

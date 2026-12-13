@@ -137,7 +137,7 @@ pub(crate) fn trigger_gate_presses_toast_and_none_layers_are_dark_and_ignored() 
         );
     }
     let _ = device_input(&mut runner, json!({ "type": "grid_press", "x": 6, "y": 0 }));
-    assert_eq!(toast(&runner), "All triggers custom");
+    assert_eq!(toast(&runner), "All triggers Custom");
 }
 
 #[test]
