@@ -61,7 +61,8 @@ keyboard sending drums on channel 10 won't wander in by accident.
   36, snare 38, closed hat 42 and so on). A Sampler plays its slots 1 to 8 on
   notes 36 to 43. Where a tile is stamped with that voice or sample, the key
   plays it as that pad, with its Tune and Level, just like a finger on it; with
-  In Transp. on, Follow Transp. moves it too.
+  In Transp. on, Follow Transp. moves it too. One difference: the key picks the
+  pad, not a pitch, so Follow Pitch leaves it at the pad's own pitch.
 - Stop, Panic, loading a patch and switching MIDI Active or Notes In off let
   go of every key still held. Pause doesn't: a key you're still holding keeps
   playing.
