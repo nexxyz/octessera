@@ -78,21 +78,20 @@ export function useKeyboardBindings(
   );
 }
 
+/** Pixels of dial drag per detent: one turn each, never accelerated, like a hardware encoder. */
+const DIAL_DRAG_DETENT_PX = 12;
+
 export function useDialDragBindings(
   dialDrag: { id: EncoderId; y: number; acc: number } | null,
   setDialDrag: (next: { id: EncoderId; y: number; acc: number } | null) => void,
-  turnWithAcceleration: (
-    id: EncoderId,
-    delta: -1 | 1,
-    magnitude: number,
-  ) => void,
+  turnDial: (id: EncoderId, delta: -1 | 1, turns: number) => void,
 ): void {
   const dragRef = useRef(dialDrag);
   const setDragRef = useRef(setDialDrag);
-  const turnRef = useRef(turnWithAcceleration);
+  const turnRef = useRef(turnDial);
   dragRef.current = dialDrag;
   setDragRef.current = setDialDrag;
-  turnRef.current = turnWithAcceleration;
+  turnRef.current = turnDial;
   const dragging = dialDrag !== null;
   useEffect(() => {
     if (!dragging) return;
@@ -104,12 +103,12 @@ export function useDialDragBindings(
         return;
       }
       const nextAcc = drag.acc + (drag.y - event.clientY);
-      if (Math.abs(nextAcc) < 12) {
-        setDragRef.current({ ...drag, y: event.clientY, acc: nextAcc });
-        return;
+      const turns = Math.trunc(Math.abs(nextAcc) / DIAL_DRAG_DETENT_PX);
+      if (turns > 0) {
+        turnRef.current(drag.id, nextAcc > 0 ? 1 : -1, turns);
       }
-      turnRef.current(drag.id, nextAcc > 0 ? 1 : -1, Math.abs(nextAcc));
-      setDragRef.current({ ...drag, y: event.clientY, acc: 0 });
+      const rest = nextAcc % DIAL_DRAG_DETENT_PX;
+      setDragRef.current({ ...drag, y: event.clientY, acc: rest });
     };
     const onUp = () => setDragRef.current(null);
     window.addEventListener('mousemove', onMove);

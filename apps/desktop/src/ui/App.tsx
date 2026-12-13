@@ -55,12 +55,7 @@ export function App() {
     [],
   );
 
-  function turnWithAcceleration(
-    id: EncoderId,
-    delta: -1 | 1,
-    magnitude: number,
-  ) {
-    const turns = magnitude >= 90 ? 4 : magnitude >= 40 ? 2 : 1;
+  function turnDial(id: EncoderId, delta: -1 | 1, turns: number) {
     for (let i = 0; i < turns; i += 1)
       dispatch({ type: 'encoder_turn', delta, id });
   }
@@ -76,7 +71,7 @@ export function App() {
 
   useRuntimeBindings(runtime, setSnapshot);
   useKeyboardBindings(runtime, bumpDialPhase);
-  useDialDragBindings(dialDrag, setDialDrag, turnWithAcceleration);
+  useDialDragBindings(dialDrag, setDialDrag, turnDial);
 
   return (
     <main

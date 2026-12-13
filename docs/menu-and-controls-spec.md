@@ -174,6 +174,9 @@ Grid keys, left to right = grid columns 1..8. Grid rows count from the bottom (w
   coalesce and clamp to a `-127..127` delta, reversals stay ordered, and pending turns dispatch
   before an encoder press. Each input pickup drains at most 16 encoder events so other runtime work
   is not starved.
+- Simulator dial drags send one turn per 12 px of drag, never accelerated, so a fast drag steps
+  through every value a hardware turn would; keyboard keys and the mouse wheel send one turn per
+  detent too.
 
 ### Help popup and Aux mappings modal
 
