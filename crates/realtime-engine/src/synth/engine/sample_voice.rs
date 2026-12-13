@@ -1,3 +1,4 @@
+use super::super::steal_declick::STEAL_FADE_FRAMES;
 use super::super::voice_pool::PooledVoice;
 use super::*;
 #[cfg(test)]
@@ -152,6 +153,25 @@ pub(super) struct PreviewSampleVoice {
     pub(super) buffer: SampleBuffer,
     pub(super) pos: f64,
     pub(super) step: f64,
+    /// Frames left in a Stop fade; zero while the preview plays on.
+    pub(super) fade_left: u16,
+}
+
+impl PreviewSampleVoice {
+    pub(super) fn begin_fade(&mut self) {
+        if self.fade_left == 0 {
+            self.fade_left = STEAL_FADE_FRAMES;
+        }
+    }
+
+    /// The fade's gain for the next frame, counting the fade down.
+    pub(super) fn fade_gain(&mut self) -> f32 {
+        if self.fade_left == 0 {
+            return 1.0;
+        }
+        self.fade_left -= 1;
+        f32::from(self.fade_left + 1) / f32::from(STEAL_FADE_FRAMES + 1)
+    }
 }
 
 pub(super) fn sample_slot_for_note(note: u8) -> usize {

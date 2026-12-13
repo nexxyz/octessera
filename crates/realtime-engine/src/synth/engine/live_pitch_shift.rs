@@ -35,6 +35,10 @@ impl LivePitchShift {
         }
     }
 
+    pub(super) fn silence(&mut self) {
+        self.buf.fill(0.0);
+    }
+
     pub(super) fn process_frame(&mut self, l: f32, r: f32, ratio: f32) -> (f32, f32) {
         let buf_len_f = self.buf_len as f32;
         let min_delay = self.min_delay;

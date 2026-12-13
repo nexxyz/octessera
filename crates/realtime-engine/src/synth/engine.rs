@@ -254,8 +254,11 @@ pub struct SynthEngine {
     output_clipped: bool,
     master_nonfinite: bool,
     master_cut: master_cut::MasterCut,
+    last_block_frames: usize,
     #[cfg(feature = "routing-tree-executor")]
     fx_silence_generation: u32,
+    #[cfg(feature = "routing-tree-executor")]
+    fx_cut_generation: u32,
 }
 
 #[derive(Clone, Copy, Debug, Default)]

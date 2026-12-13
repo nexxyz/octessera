@@ -103,20 +103,15 @@ impl<'a> ControlDrain<'a> {
         let mut owner_mutation_applied = false;
         let mut panic_processed = false;
 
-        let emergency_redundant = self.emergency_retirement_is_blocked();
         if let Some(EngineEvent::AllNotesOff) = self.control_rx.try_take_emergency() {
             panic_processed = true;
             timed.park.clear();
             work_units += 1;
-            if emergency_redundant {
-                engine.clear_filter_cc_latches();
-            } else {
-                let retired =
-                    Self::apply_source_event(engine, source_event_sample_clock, |engine| {
-                        engine.all_notes_off()
-                    });
-                self.retire_state(retired);
-            }
+            Self::apply_source_event(
+                engine,
+                source_event_sample_clock,
+                SynthEngine::all_notes_off,
+            );
             drained.control_events += 1;
         }
 
@@ -195,15 +190,11 @@ impl<'a> ControlDrain<'a> {
             if class == QueueEventClass::Emergency {
                 panic_processed = true;
                 timed.park.clear();
-                if self.emergency_retirement_is_blocked() {
-                    engine.clear_filter_cc_latches();
-                } else {
-                    let retired =
-                        Self::apply_source_event(engine, source_event_sample_clock, |engine| {
-                            engine.all_notes_off()
-                        });
-                    self.retire_state(retired);
-                }
+                Self::apply_source_event(
+                    engine,
+                    source_event_sample_clock,
+                    SynthEngine::all_notes_off,
+                );
                 work_units += 1;
                 drained.control_events += 1;
                 continue;

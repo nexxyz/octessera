@@ -93,19 +93,27 @@ fn invalid_preview_moves_its_buffer_to_retirement() {
 }
 
 #[test]
-fn all_notes_off_returns_preview_payloads_for_retirement() {
+fn all_notes_off_fades_previews_out_and_retires_them_from_the_render() {
     let mut engine = SynthEngine::new(48_000);
-    let _ = engine.preview_sample(sample_buffer(1.0, 64));
-    let _ = engine.preview_sample(sample_buffer(2.0, 64));
+    let _ = engine.preview_sample(sample_buffer(1.0, 4_800));
+    let _ = engine.preview_sample(sample_buffer(2.0, 4_800));
 
-    let retired = engine.all_notes_off();
+    engine.all_notes_off();
 
-    assert_eq!(engine.profile_snapshot().active_preview_sample_voices, 0);
-    assert_eq!(retired.preview_sample_voices.iter().flatten().count(), 2);
+    assert_eq!(engine.profile_snapshot().active_preview_sample_voices, 2);
     assert!(!engine.is_idle(), "the cut's dip still has to play out");
     engine.render_through_steal_fades();
     engine.render_through_steal_fades();
-    assert!(engine.is_idle());
+    assert_eq!(engine.profile_snapshot().active_preview_sample_voices, 0);
+    assert_eq!(
+        engine
+            .pending_render_retired
+            .preview_sample_voices
+            .iter()
+            .flatten()
+            .count(),
+        2
+    );
 }
 
 #[test]
@@ -136,7 +144,6 @@ fn sample_bank_replacement_retires_lane_handle_without_callback_deallocation() {
         .clone();
     assert!(std::sync::Arc::ptr_eq(&old_samples, &retired_samples));
     assert_eq!(engine.profile_snapshot().active_sample_voices, 0);
-    drop(retired);
 }
 
 #[test]
@@ -145,13 +152,12 @@ fn all_notes_off_fades_sample_voices_without_deallocating() {
     let _ = engine.set_sample_banks(vec![sample_bank(1.0)]);
     engine.note_on(0, 36, 100, 2_000);
 
-    let (retired, _, deallocations) =
+    let ((), _, deallocations) =
         crate::synth::test_allocator::count_allocations_and_deallocations(|| {
             engine.all_notes_off()
         });
 
     assert_eq!(deallocations, 0);
-    assert!(retired.sample_voices.is_empty());
     assert!(engine
         .sample_voice_pool
         .lane(0)

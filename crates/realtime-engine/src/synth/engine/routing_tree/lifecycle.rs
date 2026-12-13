@@ -88,19 +88,13 @@ fn start_prewarmed_with_hold(
         runtime_generation: lifecycle.runtime_generation(),
         parity: 0,
         bus_carriers: first_carriers,
-        routing_tree: Some(RoutingTreeOwnerData::new(
-            first_bank,
-            engine.fx_silence_generation,
-        )),
+        routing_tree: Some(RoutingTreeOwnerData::new(first_bank, engine)),
     };
     let mut second_owner = OwnerEnvelope {
         runtime_generation: lifecycle.runtime_generation(),
         parity: 1,
         bus_carriers: second_carriers,
-        routing_tree: Some(RoutingTreeOwnerData::new(
-            second_bank,
-            engine.fx_silence_generation,
-        )),
+        routing_tree: Some(RoutingTreeOwnerData::new(second_bank, engine)),
     };
     let Some(routing_first) = first_owner.routing_tree.as_mut() else {
         return Err(SourceWorkerSetupError::RoutingTreeAdmissionUnavailable);

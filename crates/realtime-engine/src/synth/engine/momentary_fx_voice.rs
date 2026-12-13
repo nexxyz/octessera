@@ -1,5 +1,5 @@
 use super::momentary_fx_state::MomentaryFxKind;
-use crate::synth::runtime_state::ms_to_samples;
+use crate::synth::runtime_state::{ms_to_samples, BiquadState};
 use crate::synth::types::{MAX_TEMPO_BPM, MIN_TEMPO_BPM};
 use serde_json::Value;
 use std::collections::BTreeMap;
@@ -139,6 +139,27 @@ impl MomentaryFxVoice {
             Self::Wash(voice) => voice.process(left, right),
             Self::HpRiser(voice) => voice.process(left, right),
             Self::Crush(voice) => voice.process(left, right),
+        }
+    }
+
+    /// Clears the audio the voice holds (captures, delay lines, reverb, filter history) and keeps
+    /// it running, so a held effect goes on working on what comes next.
+    pub(super) fn silence(&mut self) {
+        match self {
+            Self::Stutter(voice) => voice.silence(),
+            Self::Freeze(voice) => voice.silence(),
+            Self::FilterSweep(voice) => {
+                voice.filt_l = BiquadState::new();
+                voice.filt_r = BiquadState::new();
+            }
+            Self::PitchShift(voice) => voice.shifter.silence(),
+            Self::TapeStop(voice) => voice.silence(),
+            Self::Reverse(voice) => voice.silence(),
+            Self::TranceGate(_) => {}
+            Self::DubThrow(voice) => voice.silence(),
+            Self::Wash(voice) => voice.silence(),
+            Self::HpRiser(voice) => voice.silence(),
+            Self::Crush(voice) => voice.silence(),
         }
     }
 

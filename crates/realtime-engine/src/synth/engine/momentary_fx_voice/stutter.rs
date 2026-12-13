@@ -110,6 +110,11 @@ impl StutterVoice {
         }
     }
 
+    pub(super) fn silence(&mut self) {
+        self.left.fill(0.0);
+        self.right.fill(0.0);
+    }
+
     pub(super) fn release(&mut self) {
         self.releasing = true;
     }

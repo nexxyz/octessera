@@ -140,14 +140,17 @@ pub(super) fn full_sample_source() -> (
     (tx, source, retired_rx)
 }
 
-/// A Panic fades the voices out and retires only what is auditioned, so this gives it a preview.
-fn audition_preview(source: &mut EngineSource) {
-    let retired = source.engine.preview_sample(SampleBuffer {
-        samples: vec![0.1; 64].into(),
-        channels: 1,
-        sample_rate: 44_100,
+/// Fills the emergency retirement slot, as an owner change does once retirement storage is full;
+/// a Panic retires nothing, so it no longer can.
+fn seed_emergency_retirement(source: &mut EngineSource) {
+    source.emergency_retirement = Some(RetiredAudioItem {
+        state: None,
+        event: None,
+        drop_probe: source
+            .retired_drop_probe
+            .clone()
+            .map(|drop_tx| RetiredAudioDropProbe { drop_tx }),
     });
-    assert!(retired.is_empty());
 }
 
 /// Renders the one quantum a Panic's fade takes, without draining any events.
@@ -244,7 +247,7 @@ fn emergency_retirement_slot_preserves_state_when_storage_is_full() {
                 drop_probe: None,
             });
     }
-    audition_preview(&mut source);
+    seed_emergency_retirement(&mut source);
     tx.send(EngineEvent::AllNotesOff).unwrap();
     assert_no_callback_memory_activity(&mut source);
     assert!(source.emergency_retirement.is_some());
@@ -283,7 +286,7 @@ fn blocked_emergency_coalesces_panic_and_suppresses_note_on() {
             });
     }
     drop(retired_rx);
-    audition_preview(&mut source);
+    seed_emergency_retirement(&mut source);
     tx.send(EngineEvent::AllNotesOff).unwrap();
     tx.send(EngineEvent::NoteOn {
         instrument_slot: 0,
@@ -337,7 +340,7 @@ fn panic_storm_stays_within_callback_budget_and_carries_forward() {
             });
     }
     drop(retired_rx);
-    audition_preview(&mut source);
+    seed_emergency_retirement(&mut source);
     PANIC_STORM_REPUBLISHES.store(0, Ordering::Release);
     source
         .control_rx

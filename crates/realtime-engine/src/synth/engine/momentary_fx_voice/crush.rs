@@ -56,6 +56,11 @@ impl CrushVoice {
         self.releasing = false;
     }
 
+    pub(super) fn silence(&mut self) {
+        self.crush_l.silence();
+        self.crush_r.silence();
+    }
+
     pub(super) fn release(&mut self) {
         self.releasing = true;
     }

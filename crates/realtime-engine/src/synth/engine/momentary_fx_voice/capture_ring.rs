@@ -18,6 +18,11 @@ impl CaptureRing {
         }
     }
 
+    pub(super) fn silence(&mut self) {
+        self.left.fill(0.0);
+        self.right.fill(0.0);
+    }
+
     pub(super) fn len(&self) -> usize {
         self.left.len()
     }

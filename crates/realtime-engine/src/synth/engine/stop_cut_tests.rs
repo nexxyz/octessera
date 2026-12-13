@@ -102,7 +102,7 @@ fn stop_fades_every_instrument_out_within_one_quantum_without_a_click() {
         assert!(level > 0.01, "{kind}: plays at {level}");
         let own_step = max_step(before[0], &before[2..]);
 
-        let _ = engine.all_notes_off();
+        engine.all_notes_off();
         let cut = render_block(&mut engine);
         let step = max_step(before[before.len() - 2], &cut);
         assert!(
@@ -121,7 +121,31 @@ fn stop_fades_every_instrument_out_within_one_quantum_without_a_click() {
     }
 }
 
-/// A synth through a feedback delay on bus 1, a reverb on the master and a Global Dub Throw.
+fn start_play_fx(engine: &mut SynthEngine, epoch: u64, kind: &str, params: &[(&str, f32)]) {
+    let params = params
+        .iter()
+        .map(|(key, value)| ((*key).to_string(), json!(value)))
+        .collect();
+    let start = prepare_momentary_fx_start_with_epoch(
+        format!("fx{epoch}"),
+        epoch,
+        kind.into(),
+        params,
+        MomentaryFxTarget::Global,
+        RATE,
+    )
+    .unwrap();
+    drop(engine.apply_prepared_momentary_fx_start(start));
+}
+
+const THROW: [(&str, f32); 3] = [
+    ("timePulses", 12.0),
+    ("feedbackPct", 80.0),
+    ("mixPct", 100.0),
+];
+
+/// A synth through a feedback delay on bus 1 and a reverb on the master, a held Global Dub Throw
+/// and a Wash already let go of, still ringing out its tail.
 fn tails_engine() -> SynthEngine {
     let mixer = MixerConfig {
         buses: vec![FxBusConfig {
@@ -140,36 +164,35 @@ fn tails_engine() -> SynthEngine {
         }),
     };
     let mut engine = engine("synth", MixerRoute::FxBus(0), Some(mixer));
-    let params = BTreeMap::from([
-        ("timePulses".into(), json!(12.0)),
-        ("feedbackPct".into(), json!(80.0)),
-        ("mixPct".into(), json!(100.0)),
-    ]);
-    let start = prepare_momentary_fx_start_with_epoch(
-        "throw".into(),
-        1,
-        "dub_throw".into(),
-        params,
-        MomentaryFxTarget::Global,
-        RATE,
-    )
-    .unwrap();
-    drop(engine.apply_prepared_momentary_fx_start(start));
+    start_play_fx(&mut engine, 1, "dub_throw", &THROW);
+    start_play_fx(&mut engine, 2, "wash", &[("releaseMs", 8_000.0)]);
     engine.note_on(0, 60, 127, 30);
+    for _ in 0..(RATE as usize / BLOCK / 2) {
+        render_block(&mut engine);
+    }
+    drop(engine.momentary_fx_stop_by_epoch(2));
     engine
 }
 
+fn play_fx_epochs(engine: &SynthEngine) -> Vec<u64> {
+    engine
+        .momentary_fx
+        .iter()
+        .map(|state| state.epoch)
+        .collect()
+}
+
 #[test]
-fn stop_clears_the_bus_master_and_play_fx_tails() {
+fn stop_clears_the_bus_master_and_play_fx_tails_and_keeps_a_held_play_fx() {
     let mut engine = tails_engine();
     let mut tail = 0.0_f32;
-    for _ in 0..(RATE as usize / BLOCK) {
+    for _ in 0..(RATE as usize / BLOCK / 2) {
         tail = peak(&render_block(&mut engine));
     }
     assert!(tail > 1.0e-3, "the tails ring on at {tail}");
-    assert!(!engine.momentary_fx.is_empty());
+    assert_eq!(play_fx_epochs(&engine), [1, 2]);
 
-    let _ = engine.all_notes_off();
+    engine.all_notes_off();
     render_block(&mut engine);
     for block in 0..(RATE as usize / BLOCK) {
         let out = render_block(&mut engine);
@@ -179,39 +202,101 @@ fn stop_clears_the_bus_master_and_play_fx_tails() {
             peak(&out)
         );
     }
-    assert!(engine.momentary_fx.is_empty());
-    assert!(engine.is_idle());
+    assert_eq!(play_fx_epochs(&engine), [1], "the held Dub Throw stays");
 }
 
+/// After Stop the held Dub Throw echoes a new note, and once let go a new press of its type
+/// takes over its tail.
 #[test]
-fn a_note_right_after_stop_plays_on_after_the_dip() {
+fn a_held_play_fx_still_works_after_stop_and_can_be_taken_over() {
+    let mut engine = tails_engine();
+    engine.all_notes_off();
+    render_block(&mut engine);
+    for epoch in [1, 3] {
+        if epoch == 3 {
+            drop(engine.momentary_fx_stop_by_epoch(1));
+            start_play_fx(&mut engine, 3, "dub_throw", &THROW);
+            assert_eq!(play_fx_epochs(&engine), [3]);
+        }
+        engine.note_on(0, 60, 127, 30);
+        let mut echo = 0.0_f32;
+        for block in 0..(RATE as usize / BLOCK) {
+            let out = render_block(&mut engine);
+            if block > RATE as usize / BLOCK / 2 {
+                echo = echo.max(peak(&out));
+            }
+        }
+        assert!(echo > 1.0e-3, "epoch {epoch} echoes at {echo}");
+    }
+}
+
+/// A note struck with the cut starts once it is over, with the same attack as on a fresh engine.
+#[test]
+fn a_note_right_after_stop_keeps_its_whole_attack() {
     let mut engine = engine("synth", MixerRoute::Direct, None);
     play(&mut engine, "synth");
     render_block(&mut engine);
-    let _ = engine.all_notes_off();
+    engine.all_notes_off();
     play(&mut engine, "synth");
-    render_block(&mut engine);
-    render_block(&mut engine);
-    assert_eq!(engine.profile_snapshot().active_synth_voices, 1);
-    assert!(peak(&render_block(&mut engine)) > 0.01);
+    assert!(render_block(&mut engine)
+        .iter()
+        .all(|sample| sample.abs() < 1.0));
+    let after = render_block(&mut engine);
+
+    let mut fresh = engine_for_attack();
+    let expected = render_block(&mut fresh);
+    assert!(peak(&expected) > 0.01);
+    for (frame, (a, b)) in after.iter().zip(&expected).enumerate() {
+        assert_eq!(a.to_bits(), b.to_bits(), "frame {frame}: {a} vs {b}");
+    }
+}
+
+fn engine_for_attack() -> SynthEngine {
+    let mut fresh = engine("synth", MixerRoute::Direct, None);
+    play(&mut fresh, "synth");
+    fresh
+}
+
+#[test]
+fn stop_fades_a_sample_preview_out_without_a_click() {
+    let mut engine = engine("synth", MixerRoute::Direct, None);
+    drop(engine.preview_sample(SampleBuffer {
+        samples: vec![0.5; RATE as usize].into(),
+        channels: 1,
+        sample_rate: RATE,
+    }));
+    let before = render_block(&mut engine);
+    engine.all_notes_off();
+    let cut = render_block(&mut engine);
+    let step = max_step(before[before.len() - 2], &cut);
+    assert!(step <= 0.5 * 2.0 / STEAL_FADE_FRAMES as f32, "step {step}");
+    assert!(render_block(&mut engine)
+        .iter()
+        .all(|sample| *sample == 0.0));
+    assert_eq!(engine.profile_snapshot().active_preview_sample_voices, 0);
 }
 
 /// The worker pipeline renders one block ahead: the controls handed to the call that returns
 /// block `cut - 1` land on block `cut`'s start, where the inline engine applies them.
 #[cfg(feature = "routing-tree-executor")]
-#[test]
-fn routing_tree_stop_matches_the_inline_cut_bit_for_bit() {
+fn assert_routing_tree_cut_matches_inline(note_with_cut: bool) {
     let mut worker = tails_engine();
     let mut inline = tails_engine();
     let (lifecycle, mut runtime) =
         SourceWorkerLifecycle::start_routing_tree_prewarmed(&mut worker, BLOCK).unwrap();
     runtime.set_deadline_for_test(std::time::Duration::from_secs(1));
     let (mut left, mut right, mut out) = (Vec::new(), Vec::new(), Vec::new());
-    let cut = 200;
+    let cut = 100;
+    let stop = |engine: &mut SynthEngine| {
+        engine.all_notes_off();
+        if note_with_cut {
+            engine.note_on(0, 60, 127, 30);
+        }
+    };
     let mut tail = 0.0_f32;
-    for block in 0..400 {
+    for block in 0..300 {
         if block == cut {
-            let _ = inline.all_notes_off();
+            stop(&mut inline);
         }
         let disposition = if block + 1 == cut {
             worker.render_interleaved_block_with_source_runtime_ready_with_controls(
@@ -221,7 +306,7 @@ fn routing_tree_stop_matches_the_inline_cut_bit_for_bit() {
                 &mut right,
                 &mut out,
                 |engine| {
-                    drop(engine.all_notes_off());
+                    stop(engine);
                     Ok(())
                 },
             )
@@ -242,11 +327,18 @@ fn routing_tree_stop_matches_the_inline_cut_bit_for_bit() {
         if block + 1 == cut {
             tail = peak(&expected);
         }
-        if block > cut {
+        if block > cut && !note_with_cut {
             assert!(out.iter().all(|sample| *sample == 0.0), "block {block}");
         }
     }
     assert!(tail > 1.0e-3, "the tails rang at {tail} before the cut");
     let retirement = runtime.retire();
     assert_eq!(lifecycle.shutdown(retirement).joined_workers, 2);
+}
+
+#[cfg(feature = "routing-tree-executor")]
+#[test]
+fn routing_tree_stop_matches_the_inline_cut_bit_for_bit() {
+    assert_routing_tree_cut_matches_inline(false);
+    assert_routing_tree_cut_matches_inline(true);
 }

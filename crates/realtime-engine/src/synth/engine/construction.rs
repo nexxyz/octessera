@@ -70,8 +70,11 @@ impl SynthEngine {
             output_clipped: false,
             master_nonfinite: false,
             master_cut: super::master_cut::MasterCut::Idle,
+            last_block_frames: 0,
             #[cfg(feature = "routing-tree-executor")]
             fx_silence_generation: 0,
+            #[cfg(feature = "routing-tree-executor")]
+            fx_cut_generation: 0,
         }
     }
 

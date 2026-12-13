@@ -80,6 +80,11 @@ impl DubThrowVoice {
         self.tail_frames = 0;
     }
 
+    pub(super) fn silence(&mut self) {
+        self.delay_l.silence();
+        self.delay_r.silence();
+    }
+
     pub(super) fn release(&mut self) {
         self.releasing = true;
     }

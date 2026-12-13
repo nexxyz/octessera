@@ -162,6 +162,25 @@ pub(super) fn retire_momentary_states(
     }
 }
 
+/// Stop's cut: a released Play FX tail is retired while a free slot takes it, and every other
+/// state keeps playing with the audio it holds silenced.
+pub(super) fn cut_momentary_states(
+    states: &mut Vec<MomentaryFxState>,
+    slots: &mut [Option<MomentaryFxState>; MOMENTARY_FX_CAPACITY],
+) {
+    let mut index = 0;
+    while index < states.len() {
+        if states[index].releasing {
+            if let Some(slot) = slots.iter_mut().find(|slot| slot.is_none()) {
+                *slot = Some(states.remove(index));
+                continue;
+            }
+        }
+        states[index].voice.silence();
+        index += 1;
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -88,6 +88,13 @@ impl WashVoice {
         self.releasing = false;
     }
 
+    pub(super) fn silence(&mut self) {
+        for buf in self.combs.iter_mut().chain(&mut self.diffusers) {
+            buf.fill(0.0);
+        }
+        self.comb_lp = [0.0; 4];
+    }
+
     pub(super) fn release(&mut self) {
         self.releasing = true;
         self.release_step = self.swell.value() / self.params.release_len.max(1) as f32;

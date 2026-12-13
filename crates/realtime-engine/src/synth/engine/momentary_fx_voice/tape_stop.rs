@@ -52,6 +52,10 @@ impl TapeStopVoice {
         self.releasing = false;
     }
 
+    pub(super) fn silence(&mut self) {
+        self.ring.silence();
+    }
+
     pub(super) fn release(&mut self) {
         self.releasing = true;
         if self.speed <= 0.0 {

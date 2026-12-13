@@ -274,17 +274,29 @@ impl SynthEngine {
             clipped |= frame_clipped;
         }
         self.output_clipped |= clipped;
+        self.last_block_frames = frames;
         if self.master_cut != super::master_cut::MasterCut::Idle {
             self.finish_master_cut(&mut left[..frames], &mut right[..frames]);
         }
         self.recover_from_nonfinite_output();
     }
 
-    /// Stop and Panic's dip; the FX tails are cleared once the master is silent.
+    /// Stop and Panic's dip; the FX tails are cleared once the master is silent. A released Play
+    /// FX tail is retired, a held one keeps playing with its audio cleared; the routing-tree
+    /// workers do the same for what they hold when they see the new cut generation.
     #[cold]
     fn finish_master_cut(&mut self, left: &mut [f32], right: &mut [f32]) {
-        if self.master_cut.apply(left, right) {
-            self.silence_fx_state();
+        if !self.master_cut.apply(left, right) {
+            return;
+        }
+        super::retired_state::cut_momentary_states(
+            &mut self.momentary_fx,
+            &mut self.pending_render_retired.displaced_momentary_fx,
+        );
+        self.silence_fx_history();
+        #[cfg(feature = "routing-tree-executor")]
+        {
+            self.fx_cut_generation = self.fx_cut_generation.wrapping_add(1);
         }
     }
 
@@ -317,6 +329,14 @@ impl SynthEngine {
             &mut self.momentary_fx,
             &mut self.pending_render_retired.displaced_momentary_fx,
         );
+        self.silence_fx_history();
+        #[cfg(feature = "routing-tree-executor")]
+        {
+            self.fx_silence_generation = self.fx_silence_generation.wrapping_add(1);
+        }
+    }
+
+    fn silence_fx_history(&mut self) {
         for state in &mut self.master_slot_state {
             state.silence();
         }
@@ -325,10 +345,6 @@ impl SynthEngine {
         }
         for spread in &mut self.bus_mix.output_spread_state {
             spread.silence();
-        }
-        #[cfg(feature = "routing-tree-executor")]
-        {
-            self.fx_silence_generation = self.fx_silence_generation.wrapping_add(1);
         }
     }
 

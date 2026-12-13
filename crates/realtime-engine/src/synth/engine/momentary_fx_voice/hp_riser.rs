@@ -38,6 +38,11 @@ pub(in crate::synth::engine) struct HpRiserVoice {
 }
 
 impl HpRiserVoice {
+    pub(super) fn silence(&mut self) {
+        self.filt_l = BiquadState::new();
+        self.filt_r = BiquadState::new();
+    }
+
     pub(super) fn new(params: OctaveSweepParams, sample_rate: u32) -> Self {
         Self {
             sweep: OctaveSweep::new(params),

@@ -66,6 +66,13 @@ impl FreezeVoice {
         }
     }
 
+    pub(super) fn silence(&mut self) {
+        for buf in &mut self.bufs {
+            buf.fill(0.0);
+        }
+        self.lp = [0.0; 4];
+    }
+
     pub(super) fn release(&mut self) {
         self.releasing = true;
         self.release_pos = 0;

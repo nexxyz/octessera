@@ -118,10 +118,11 @@ pub(in crate::synth::engine) struct RoutingTreeOwnerData {
     pub(in crate::synth::engine) retired_momentary_fx:
         [Option<MomentaryFxState>; super::super::control::MOMENTARY_FX_CAPACITY],
     pub(super) fx_silence_generation: u32,
+    pub(super) fx_cut_generation: u32,
 }
 
 impl RoutingTreeOwnerData {
-    pub(super) fn new(source_bank: Box<RoutingTreeSourceBank>, fx_silence_generation: u32) -> Self {
+    pub(super) fn new(source_bank: Box<RoutingTreeSourceBank>, engine: &SynthEngine) -> Self {
         Self {
             scratch: RoutingTreeWorkerScratch::new(),
             output: RoutingTreeOutputBlock::new(),
@@ -131,7 +132,8 @@ impl RoutingTreeOwnerData {
             momentary_fx: Vec::with_capacity(super::super::control::MOMENTARY_FX_CAPACITY),
             retired_preview_samples: std::array::from_fn(|_| None),
             retired_momentary_fx: std::array::from_fn(|_| None),
-            fx_silence_generation,
+            fx_silence_generation: engine.fx_silence_generation,
+            fx_cut_generation: engine.fx_cut_generation,
         }
     }
 }
@@ -154,6 +156,7 @@ pub(in crate::synth::engine) struct RoutingTreeWorkerContext {
     pub(super) signal: Option<SignalSource>,
     pub(super) signal_tap: &'static SignalTap,
     pub(super) fx_silence_generation: u32,
+    pub(super) fx_cut_generation: u32,
 }
 
 impl RoutingTreeWorkerContext {
@@ -201,6 +204,7 @@ impl RoutingTreeWorkerContext {
             signal: engine.signal_tap.selected(),
             signal_tap: engine.signal_tap,
             fx_silence_generation: engine.fx_silence_generation,
+            fx_cut_generation: engine.fx_cut_generation,
         })
     }
 }
@@ -233,6 +237,16 @@ pub(in crate::synth::engine) fn render_owner(
             bank.end_poisoned_voices();
         }
         super::super::retired_state::retire_momentary_states(
+            &mut routing.momentary_fx,
+            &mut routing.retired_momentary_fx,
+        );
+    }
+    if routing.fx_cut_generation != context.fx_cut_generation {
+        routing.fx_cut_generation = context.fx_cut_generation;
+        for carrier in owner.bus_carriers.iter_mut().flatten() {
+            carrier.silence();
+        }
+        super::super::retired_state::cut_momentary_states(
             &mut routing.momentary_fx,
             &mut routing.retired_momentary_fx,
         );

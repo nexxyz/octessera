@@ -1,6 +1,4 @@
-use super::retired_state::{
-    store_retired_preview, store_retired_preview_buffer, PREVIEW_AUDITION_SLOTS,
-};
+use super::retired_state::{store_retired_preview, store_retired_preview_buffer};
 use super::voice_budget::split_steal;
 use super::*;
 
@@ -107,6 +105,7 @@ impl SynthEngine {
             buffer,
             pos: 0.0,
             step,
+            fade_left: 0,
         });
         retired
     }
@@ -196,8 +195,9 @@ impl SynthEngine {
         if !self.voice_pools_home() {
             return;
         }
-        let event_sample_clock =
-            self.event_block_sample_clock() + u64::from(self.event_frame_offset);
+        let event_sample_clock = self
+            .master_cut
+            .start_after(self.event_block_sample_clock() + u64::from(self.event_frame_offset));
         if self.slot_kind[slot] == InstrumentKind::Sample && drum.is_none() {
             self.sample_note_on(slot, midi_note, velocity);
             return;
@@ -405,28 +405,24 @@ impl SynthEngine {
         self.mods = [InstrumentMod::new(); INSTRUMENT_SLOT_COUNT];
     }
 
-    /// Stop and Panic: every voice fades out over one steal fade, whatever its instrument, and
-    /// the master dips with it while the FX tails are cleared.
-    pub fn all_notes_off(&mut self) -> RetiredAudioState {
-        let mut retired = RetiredAudioState::default();
+    /// Stop and Panic: every voice and sample preview fades out over one steal fade, whatever its
+    /// instrument, and the master dips with it while the FX tails are cleared. Nothing is retired
+    /// here, so the cut never waits for retirement room.
+    pub fn all_notes_off(&mut self) {
         self.clear_filter_cc_latches();
         if !self.voice_pools_home() {
-            return retired;
+            return;
         }
-        for voice in &mut self.preview_sample_voices {
-            if let Some(voice) = voice.take() {
-                store_retired_preview(&mut retired.preview_sample_voices, voice);
-            }
+        for voice in self.preview_sample_voices.iter_mut().flatten() {
+            voice.begin_fade();
         }
-        self.preview_sample_orders = [0; PREVIEW_AUDITION_SLOTS];
-        self.preview_sample_next_order = 0;
         for lane in 0..SYNTH_VOICE_LANE_CAPACITY {
             self.synth_voice_pool.fade_out_lane(lane);
         }
         for lane in 0..SAMPLE_VOICE_LANE_CAPACITY {
             self.sample_voice_pool.fade_out_lane(lane);
         }
-        self.master_cut.begin();
-        retired
+        self.master_cut
+            .begin(self.event_block_sample_clock(), self.last_block_frames);
     }
 }

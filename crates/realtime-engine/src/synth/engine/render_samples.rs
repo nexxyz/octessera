@@ -126,6 +126,9 @@ impl SynthEngine {
         let (declick, hand_off) = victim_lane.map_or((StealDeclick::default(), None), |victim| {
             self.sample_voice_pool.steal_declick(victim, slot)
         });
+        let started_sample = self
+            .master_cut
+            .start_after(self.event_block_sample_clock() + u64::from(self.event_frame_offset));
         let voice = SampleVoice {
             active: true,
             instrument_slot: slot as u8,
@@ -147,8 +150,8 @@ impl SynthEngine {
             ),
             last_output: 0.0,
             declick,
-            start_delay: self.event_frame_offset,
-            started_sample: self.event_block_sample_clock() + u64::from(self.event_frame_offset),
+            start_delay: (started_sample - self.event_block_sample_clock()) as u32,
+            started_sample,
         };
         if !self.sample_voice_pool.replace_lane_for_admission(
             lane,
@@ -283,8 +286,12 @@ fn render_preview_frame(
             voice.pos = voice_frames as f64;
             continue;
         }
-        out += Hermite::at(&view, voice.pos);
+        let fading = voice.fade_left > 0;
+        out += Hermite::at(&view, voice.pos) * voice.fade_gain();
         voice.pos += voice.step;
+        if fading && voice.fade_left == 0 {
+            voice.pos = voice_frames as f64;
+        }
         active = true;
     }
     (out, active || voices.iter().any(Option::is_some))
