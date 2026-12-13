@@ -1556,8 +1556,9 @@ is one of the keys under test.
   backup restore ([system.md](menu-tree/system.md#live-device-settings)).
 - Reboot and Shutdown refuse alike: `Still saving. Try again in a few seconds.` while a System write or
   follow-up is pending, `Save or apply System settings first` while System is dirty, `Still saving your
-  patch...` / `Still saving the preset...` while those writes run, `Save the patch first` for an
-  unsaved patch with Auto Save off. On the desktop simulator Reboot relaunches the app and
+  patch...` / `Still saving the preset...` while those writes run. Only Reboot also refuses
+  (`Save the patch first`) for an unsaved patch with Auto Save off; Shutdown proceeds and keeps it in
+  the recovery copy. On the desktop simulator Reboot relaunches the app and
   Shutdown quits it. An allowed Shutdown keeps Patch-only recovery. A `Save Default` or preset save
   started while another patch or preset write is still running is refused with the same toast.
 - `Auto Save` and `Backups` under `System > Saves` govern the default patch in

@@ -200,6 +200,15 @@ impl NativeRunner {
     }
 
     pub(in crate::native_runner) fn reboot_blocked_by_pending_saves(&self) -> Option<&'static str> {
+        self.shutdown_blocked_by_pending_saves()
+            .or_else(|| self.unsaved_patch_blocks_reboot())
+    }
+
+    /// What stops Shutdown: a System edit not saved yet, or a System, patch or preset write still
+    /// running. An unsaved patch does not; the recovery copy keeps it.
+    pub(in crate::native_runner) fn shutdown_blocked_by_pending_saves(
+        &self,
+    ) -> Option<&'static str> {
         if self.pending.system_persistence.has_pending_request()
             || self.pending.system_persistence.has_completed_auto_save()
         {
@@ -225,6 +234,10 @@ impl NativeRunner {
         {
             return Some("Still saving the preset. Try again in a few seconds.");
         }
+        None
+    }
+
+    fn unsaved_patch_blocks_reboot(&self) -> Option<&'static str> {
         self.config_dirty.then_some(if self.auto_save_default {
             "Still saving your patch. Try again in a few seconds."
         } else {

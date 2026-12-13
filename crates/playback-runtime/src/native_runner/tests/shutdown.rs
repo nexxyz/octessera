@@ -266,3 +266,24 @@ fn assert_recovery_save_then_effect(messages: &[RunnerMessage], expected: Runtim
         matches!(effects.as_slice(), [RuntimePlatformEffect::StoreSaveRecovery { payload }, effect] if payload["runtimeConfig"].is_object() && **effect == expected)
     );
 }
+
+#[test]
+pub(crate) fn an_unsaved_patch_blocks_reboot_but_not_shutdown_when_auto_save_is_off() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    runner.auto_save_default = false;
+    runner.mark_config_dirty();
+
+    let reboot = activate_power_action(&mut runner, "system.reboot", "Confirm Reboot");
+    assert_no_terminal_power_effects(&reboot);
+    assert_eq!(
+        runner
+            .display
+            .toast
+            .as_ref()
+            .map(|toast| toast.message.as_str()),
+        Some("Save the patch first")
+    );
+
+    let shutdown = activate_power_action(&mut runner, "system.shutdown", "Confirm Shutdown");
+    assert_recovery_save_then_effect(&shutdown, RuntimePlatformEffect::Shutdown);
+}

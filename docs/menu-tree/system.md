@@ -607,8 +607,9 @@ desktop UI only renders the resulting snapshot.
   restart) refuse with a toast while something is unsaved: `Still saving. Try again in a few
   seconds.` while a System write or follow-up is pending, `Save or apply System settings first`
   while System is dirty, `Still saving your patch. Try again in a few seconds.` or `Still saving the
-  preset. Try again in a few seconds.` while that write runs, and `Save the patch first` when an
-  edited patch is unsaved with Auto Save off.
+  preset. Try again in a few seconds.` while that write runs. Reboot (not Shutdown) also refuses with
+  `Save the patch first` for an edited patch left unsaved with Auto Save off; Shutdown goes ahead
+  and keeps it in the recovery copy.
 - On the desktop simulator, Reboot and the app restart relaunch the simulator; Shutdown quits it.
 - One board-neutral terminal lifecycle follows. It needs the save to succeed, stops non-terminal
   follow-ups and new input atomically, and independently attempts external MIDI panic and internal

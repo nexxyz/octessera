@@ -201,7 +201,12 @@ impl NativeRunner {
             self.show_toast("Still saving. Try again in a few seconds.");
             return Ok(None);
         }
-        if let Some(message) = self.reboot_blocked_by_pending_saves() {
+        let blocked = if effect == RuntimePlatformEffect::Shutdown {
+            self.shutdown_blocked_by_pending_saves()
+        } else {
+            self.reboot_blocked_by_pending_saves()
+        };
+        if let Some(message) = blocked {
             self.display.confirm_dialog = None;
             self.show_toast(message);
             return Ok(None);
