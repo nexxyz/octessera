@@ -116,7 +116,9 @@ pub(super) fn is_excluded_binding_key(key: &str) -> bool {
         })
         || key.contains(".drum.") && !is_bindable_drum_key(key)
         || key.contains(".tile.")
-        || key.contains(".midiDrum.")
+        || key
+            .split_once(".midiDrum.")
+            .is_some_and(|(_, field)| !matches!(field, "enabled" | "channel" | "gateMs"))
         || key.ends_with(".noteOff")
         || key.ends_with(".gateMode")
         || key.ends_with(".gateNote")
@@ -157,7 +159,10 @@ fn is_bindable_drum_key(key: &str) -> bool {
         return false;
     };
     is_bindable_shaping_field(field)
-        || field == "filter.type"
+        || matches!(
+            field,
+            "filter.type" | "voice" | "followTranspose" | "followPitch"
+        )
         || field.starts_with("velocityLevels.")
         || drum_voice_field(key)
             .and_then(|(_, field)| row_in(&DRUM_VOICE_ROWS, field))

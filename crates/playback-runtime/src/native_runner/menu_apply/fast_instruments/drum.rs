@@ -48,6 +48,7 @@ fn apply_selected_drum_voice(runner: &mut NativeRunner, slot: usize, key: &str) 
     if *current != selected {
         *current = selected;
         runner.show_instrument_rows_keeping_cursor(slot);
+        runner.rebase_and_recompose_modulation_key(key);
     }
     Some(true)
 }

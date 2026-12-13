@@ -335,9 +335,12 @@ Instrument rows offered as modulation, XY, and Aux targets:
   are not single live values.
 - Synth, FM, Plucked and MIDI Inst. in One-Shot: Gate, while Gate Mode is `ms`.
 - Drum: the slot's Gain, Vel Sens, Filter Cutoff, Res, Env Amount and Key Tracking (live), its
-  Filter Type (rebuilds the kit, as its menu edit does) and Vel Levels High, Medium and Low (read
-  when a stamped tile fires), plus each voice's Tune, Decay, Tone, Attack, Sweep Pitch, Sweep Time,
-  Noise and Level, which change the next hits and never ringing ones.
+  Filter Type (rebuilds the kit, as its menu edit does), Vel Levels High, Medium and Low, Follow
+  Transp. and Follow Pitch (read when a stamped tile fires), the Voice selector (picks the voice the
+  Edit rows show, like the Sampler's Sample Slot), plus each voice's Tune, Decay, Tone, Attack, Sweep
+  Pitch, Sweep Time, Noise and Level, which change the next hits and never ringing ones.
+- MIDI Drum: Enabled, Channel and Gate, like MIDI Inst.'s Enabled, Channel and Gate; a mapped
+  Enabled or Channel change ends its held notes, as the menu edit does.
 - Sampler: every Sampler row except Loop Start, Loop End, Loop Fade and the `Tile ...` rows. Tune,
   Gain, Vel Sens and Filter Cutoff/Res move live; Base Velocity and the Vel Levels velocities apply
   to the next hits. Env Amount, Key Tracking and the Amp Env and Filter Env rows, mapped or edited,
@@ -349,8 +352,8 @@ Instrument rows offered as modulation, XY, and Aux targets:
   the engine as live parameters the next hits read, so sounding hits play on without a slot
   reload; outside Note Mode `hold` the engine still plays once whatever Loop says. A mapped Loop
   shows or hides that slot's loop rows.
-- No instrument offers its `Tile ...` stamp rows, Sound, Voice, Gate Mode, Gate Note or Note Off
-  as targets.
+- No instrument offers its `Tile ...` stamp rows (MIDI Drum's Note and Tile Vel included), Sound,
+  Gate Mode, Gate Note or Note Off as targets.
 - FM Index, Plucked Decay, and a Drum voice's Tone emit typed controls without reinitializing the
   slot.
 

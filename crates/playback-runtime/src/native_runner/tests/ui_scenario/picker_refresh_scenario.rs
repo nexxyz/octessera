@@ -32,7 +32,7 @@ fn picker_shape(device: &mut DeviceDriver, picker: &[&str]) -> Vec<String> {
 }
 
 /// Checks `picker` keeps I2 in its slot between I1 and the FX groups, then opens it and checks it
-/// lists only the MIDI Drum's `Type`.
+/// lists only the MIDI Drum's `Type` and its own group (Enabled, Channel, Gate).
 fn open_midi_drum_targets(device: &mut DeviceDriver, picker: &[&str]) {
     let shape = picker_shape(device, picker);
     assert_eq!(shape[..2], ["I1: Synth", "I2: MIDI Drum"], "{picker:?}");
@@ -43,7 +43,11 @@ fn open_midi_drum_targets(device: &mut DeviceDriver, picker: &[&str]) {
     );
     open_from_root(device, &[picker, &["Shape", "I2"]].concat());
     let rows = device.menu_labels();
-    assert_eq!(rows, vec!["Type"], "{picker:?} still offers {rows:?}");
+    assert_eq!(
+        rows,
+        vec!["Type", "MIDI Drum"],
+        "{picker:?} offers {rows:?}"
+    );
 }
 
 pub(super) fn run() {

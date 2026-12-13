@@ -276,7 +276,14 @@ fn drum_slot_filter_volume_actions_and_binding_picker_keep_voice_scope() {
             .iter()
             .map(|row| row.label.as_str())
             .collect::<Vec<_>>(),
-        ["Edit", "Filter", "Level"]
+        [
+            "Voice",
+            "Edit",
+            "Follow Transp.",
+            "Follow Pitch",
+            "Filter",
+            "Level"
+        ]
     );
     fn offered<'a>(item: &'a NativeMenuItem, out: &mut Vec<&'a NativeParamBindingSpec>) {
         if let NativeMenuValue::Action(NativeMenuAction::SetParamBinding { binding, .. }) =
@@ -297,6 +304,7 @@ fn drum_slot_filter_volume_actions_and_binding_picker_keep_voice_scope() {
     assert_eq!(
         bindings,
         [
+            ("instruments.0.drum.voice", "Voice"),
             ("instruments.0.drum.voices.0.tuneSemis", "V1 Tune"),
             ("instruments.0.drum.voices.0.decayMs", "V1 Decay"),
             ("instruments.0.drum.voices.0.tonePct", "V1 Tone"),
@@ -305,6 +313,8 @@ fn drum_slot_filter_volume_actions_and_binding_picker_keep_voice_scope() {
             ("instruments.0.drum.voices.0.sweepMs", "V1 Sweep Time"),
             ("instruments.0.drum.voices.0.noiseMixPct", "V1 Noise"),
             ("instruments.0.drum.voices.0.levelPct", "V1 Level"),
+            ("instruments.0.drum.followTranspose", "Follow Transp."),
+            ("instruments.0.drum.followPitch", "Follow Pitch"),
             ("instruments.0.drum.filter.type", "Type"),
             ("instruments.0.drum.filter.cutoffHz", "Cutoff"),
             ("instruments.0.drum.filter.resonance", "Res"),
@@ -317,15 +327,7 @@ fn drum_slot_filter_volume_actions_and_binding_picker_keep_voice_scope() {
             ("instruments.0.drum.velocityLevels.low", "Low"),
         ]
     );
-    for key in [
-        "instruments.0.drum.voice",
-        "instruments.0.drum.voices.0.sound",
-    ] {
-        assert!(
-            find_item_by_key(&picker, &format!("aux:0:turn.{key}")).is_none(),
-            "{key}"
-        );
-    }
+    assert!(find_item_by_key(&picker, "aux:0:turn.instruments.0.drum.voices.0.sound").is_none());
     let instruments = [instrument(InstrumentType::Drum)];
     let mut cfg = config();
     cfg.instruments = &instruments;

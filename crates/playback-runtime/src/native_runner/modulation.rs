@@ -233,13 +233,23 @@ impl NativeRunner {
             }
             return changed;
         }
+        if field == "drum.voice" {
+            return self.apply_drum_voice_binding(index, &value);
+        }
         let Some(instrument) = self.instruments.get_mut(index) else {
             return false;
         };
         let before = instrument.clone();
         apply_instrument_binding_value(instrument, field, value);
-        let route =
-            |slot: &super::NativeInstrumentSlot| (slot.kind, slot.midi_enabled, slot.midi_channel);
+        let route = |slot: &super::NativeInstrumentSlot| {
+            (
+                slot.kind,
+                slot.midi_enabled,
+                slot.midi_channel,
+                slot.midi_drum.settings.enabled,
+                slot.midi_drum.settings.channel,
+            )
+        };
         let (changed, rerouted) = (*instrument != before, route(instrument) != route(&before));
         let sampler = instrument.kind == super::InstrumentType::Sampler;
         if rerouted {
@@ -264,6 +274,33 @@ impl NativeRunner {
             }
         }
         changed
+    }
+
+    /// Selects the Drum voice a mapped Voice row names (`V3: Snare`), as the menu edit does.
+    fn apply_drum_voice_binding(&mut self, index: usize, value: &Value) -> bool {
+        let voice = value
+            .as_str()
+            .and_then(|label| label.strip_prefix('V'))
+            .and_then(|rest| rest.split(':').next())
+            .and_then(|number| number.parse::<usize>().ok())
+            .and_then(|number| number.checked_sub(1))
+            .filter(|voice| *voice < 8);
+        let is_drum = self
+            .instruments
+            .get(index)
+            .is_some_and(|instrument| instrument.kind == super::InstrumentType::Drum);
+        let (Some(voice), true) = (voice, is_drum) else {
+            return false;
+        };
+        let Some(selected) = self.drum_selected_voices.get_mut(index) else {
+            return false;
+        };
+        if *selected == voice {
+            return false;
+        }
+        *selected = voice;
+        self.show_instrument_rows_keeping_cursor(index);
+        true
     }
 
     pub(super) fn reset_global_lfo_phases(&mut self) {

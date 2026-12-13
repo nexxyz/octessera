@@ -2,7 +2,7 @@ use super::super::json_voice_fields::JsonVoice;
 use super::super::voice_param_rows::{sampler_row, synth_row};
 use super::super::voice_shaping_rows::ShapingRow;
 use super::super::{set_json_path_number, NativeInstrumentSlot, Value, PAN_POSITION_COUNT};
-use crate::native_menu::NOTE_GATE_MS;
+use crate::native_menu::{MIDI_DRUM_CHANNELS, MIDI_DRUM_GATE_MS, NOTE_GATE_MS};
 use std::sync::Arc;
 
 pub(in crate::native_runner) fn apply_instrument_numeric_binding_value(
@@ -88,6 +88,19 @@ pub(in crate::native_runner) fn apply_instrument_numeric_binding_value(
             instrument.gate.ms = value.round().clamp(f64::from(min), f64::from(max)) as u16
         }
         "midi.channel" => instrument.midi_channel = value.round().clamp(1.0, 16.0) as u8,
+        "midiDrum.channel" => {
+            let (min, max) = MIDI_DRUM_CHANNELS;
+            instrument.midi_drum.settings.channel =
+                value.round().clamp(f64::from(min), f64::from(max)) as u8;
+        }
+        "midiDrum.gateMs" => {
+            let (min, max) = MIDI_DRUM_GATE_MS;
+            instrument.midi_drum.settings.gate_ms = if value < f64::from(min) / 2.0 {
+                0
+            } else {
+                value.round().clamp(f64::from(min), f64::from(max)) as u16
+            };
+        }
         "midi.velocity" => instrument.midi_velocity = value.round().clamp(1.0, 127.0) as u8,
         _ => return false,
     }

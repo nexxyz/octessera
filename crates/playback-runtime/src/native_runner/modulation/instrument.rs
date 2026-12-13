@@ -163,6 +163,19 @@ pub(super) fn apply_instrument_binding_value(
             };
             instrument.midi_enabled = value;
         }
+        "midiDrum.enabled" => {
+            let Some(value) = value.as_bool() else {
+                return false;
+            };
+            instrument.midi_drum.settings.enabled = value;
+        }
+        "drum.followTranspose" | "drum.followPitch" => {
+            let Some(value) = value.as_bool() else {
+                return false;
+            };
+            Arc::make_mut(&mut instrument.drum_config)[&field["drum.".len()..]] =
+                Value::Bool(value);
+        }
         "sample.followTranspose" | "sample.followPitch" => {
             let Some(value) = value.as_bool() else {
                 return false;
@@ -203,6 +216,7 @@ fn voice_field_kind(field: &str) -> Option<InstrumentType> {
         "pluck" => Some(InstrumentType::Pluck),
         "drum" => Some(InstrumentType::Drum),
         "sample" => Some(InstrumentType::Sampler),
+        "midiDrum" => Some(InstrumentType::MidiDrum),
         _ => None,
     }
 }

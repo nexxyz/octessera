@@ -235,3 +235,43 @@ fn preview_is_one_transient_hit_without_tile_offset_or_config_command() {
         -5
     );
 }
+
+fn bind_and_turn_aux1(
+    runner: &mut NativeRunner,
+    key: &str,
+    delta: i32,
+) -> Vec<RuntimeAudioCommand> {
+    runner.rebuild_menu();
+    assert!(
+        runner.menu.focus_item_key(&format!("aux:0:turn.{key}")),
+        "{key} is offered"
+    );
+    device_input(runner, json!({ "type": "encoder_press", "id": "main" }));
+    let _ = runner.messages_with_snapshot().unwrap();
+    commands(&device_input(
+        runner,
+        json!({ "type": "encoder_turn", "id": "aux1", "delta": delta }),
+    ))
+}
+
+#[test]
+fn midi_drum_gate_channel_and_enabled_are_mappable_like_their_midi_inst_twins() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    let mut payload = runner.config_payload();
+    payload["runtimeConfig"]["instruments"][0]["type"] = json!("midi_drum");
+    runner.apply_config_payload(payload).unwrap();
+    let _ = runner.messages_with_snapshot().unwrap();
+    let before = runner.instruments[0].midi_drum.settings;
+    bind_and_turn_aux1(&mut runner, "instruments.0.midiDrum.channel", -3);
+    bind_and_turn_aux1(&mut runner, "instruments.0.midiDrum.gateMs", 5);
+    bind_and_turn_aux1(&mut runner, "instruments.0.midiDrum.enabled", 1);
+    let after = runner.instruments[0].midi_drum.settings;
+    assert_ne!(after.channel, before.channel);
+    assert_ne!(after.gate_ms, before.gate_ms);
+    assert_ne!(after.enabled, before.enabled);
+    for field in ["tileNote", "tileVelocity"] {
+        assert!(!runner
+            .menu
+            .focus_item_key(&format!("aux:0:turn.instruments.0.midiDrum.{field}")));
+    }
+}
