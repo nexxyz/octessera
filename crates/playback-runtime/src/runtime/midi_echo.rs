@@ -32,6 +32,9 @@ pub(super) struct SentMidiNotes {
     next: usize,
     /// The wire instant of the latest Start, Continue and Stop this runtime sent.
     transport: [Option<Instant>; 3],
+    /// The wire instant of the latest Control Change this runtime sent, per channel and
+    /// controller.
+    controls: Box<[Option<Instant>]>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -48,12 +51,17 @@ impl Default for SentMidiNotes {
             relayed: [None; RELAYED_NOTE_SLOTS],
             next: 0,
             transport: [None; 3],
+            controls: vec![None; KEYS].into_boxed_slice(),
         }
     }
 }
 
 fn key(note: MidiNote) -> usize {
     usize::from(note.channel & 0x0F) * 128 + usize::from(note.note & 0x7F)
+}
+
+fn cc_key(channel: u8, controller: u8) -> usize {
+    usize::from(channel & 0x0F) * 128 + usize::from(controller & 0x7F)
 }
 
 /// The slot of a Start, Continue or Stop byte.
@@ -81,6 +89,13 @@ impl SentMidiNotes {
                 *sent = Some(sent.map_or(at, |previous| previous.max(at)));
             }
             return;
+        }
+        if let [status, controller, _] = *bytes {
+            if status & 0xF0 == 0xB0 {
+                let sent = &mut self.controls[cc_key(status & 0x0F, controller)];
+                *sent = Some(sent.map_or(at, |previous| previous.max(at)));
+                return;
+            }
         }
         let Some(note) = MidiNote::parse(bytes).filter(|note| note.velocity > 0) else {
             return;
@@ -131,6 +146,12 @@ impl SentMidiNotes {
         };
         *slot = None;
         true
+    }
+
+    /// True when a Control Change arrives on a channel and controller this runtime sent within
+    /// the played window, so an echoed X/Y lane CC cannot move a CC In target.
+    pub(super) fn is_cc_echo(&self, channel: u8, controller: u8, now: Instant) -> bool {
+        within_played_window(self.controls[cc_key(channel, controller)], now)
     }
 
     /// True when the Start, Continue or Stop `byte` arrives within the played window of the

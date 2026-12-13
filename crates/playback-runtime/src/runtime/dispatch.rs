@@ -77,6 +77,20 @@ impl PlaybackRuntime {
                     continue;
                 }
             }
+            if let HostMessage::MidiControlChange {
+                channel,
+                controller,
+                ..
+            } = next
+            {
+                if self.config.midi_echo_guard
+                    && self
+                        .sent_midi_notes
+                        .is_cc_echo(channel, controller, host.now())
+                {
+                    continue;
+                }
+            }
             let relaying = match next {
                 HostMessage::MidiNote {
                     channel,

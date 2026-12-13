@@ -355,3 +355,78 @@ fn with_in_and_out_on_different_devices_a_key_the_runtime_played_is_heard() {
     dispatch_note(&mut runtime, &mut runner, &mut host, [0x92, 64, 90]);
     assert_eq!(runner.keyboard.len(), 1, "the player's key plays");
 }
+
+/// Every pulse sends CC 74 on channel 3; keeps the Control Changes it gets from MIDI In.
+#[derive(Default)]
+struct CcRunner {
+    heard: Vec<HostMessage>,
+}
+
+impl CoreRunner for CcRunner {
+    fn send(&mut self, message: HostMessage) -> Result<Vec<RunnerMessage>, String> {
+        if matches!(message, HostMessage::MidiControlChange { .. }) {
+            self.heard.push(message);
+            return Ok(Vec::new());
+        }
+        Ok(vec![RunnerMessage::MidiEvents {
+            events: vec![MusicalEvent::Cc {
+                channel: 2,
+                controller: 74,
+                value: 40,
+            }],
+        }])
+    }
+
+    fn send_system_store_result(
+        &mut self,
+        _message: HostMessage,
+    ) -> Result<(Vec<RunnerMessage>, Option<crate::RuntimeStoreResult>), String> {
+        Ok((Vec::new(), None))
+    }
+}
+
+/// A CC Octessera sent (an X/Y lane's CC 74, say) that comes straight back is its echo, so it
+/// cannot move a CC In target; another controller or channel is heard.
+#[test]
+fn a_cc_the_runtime_sent_is_dropped_from_midi_in_for_250_ms() {
+    let mut runtime = midi_out_runtime();
+    let mut runner = CcRunner::default();
+    let start = Instant::now();
+    let mut host = FakeHost {
+        clock: Some(start),
+        ..FakeHost::default()
+    };
+    set_runtime_playing(&mut runtime, &mut host);
+    host.midi_message_at.clear();
+    runtime.advance(100, &mut runner, &mut host).unwrap();
+    let sent_at = host
+        .midi_messages
+        .iter()
+        .zip(&host.midi_message_at)
+        .filter(|(bytes, _)| *bytes == &vec![0xB2, 74, 40])
+        .filter_map(|(_, at)| *at)
+        .max()
+        .expect("the CC goes out stamped");
+    let cc = |channel, controller| HostMessage::MidiControlChange {
+        channel,
+        controller,
+        value: 40,
+    };
+
+    host.clock = Some(sent_at + Duration::from_millis(5));
+    for message in [cc(2, 74), cc(2, 71), cc(3, 74)] {
+        runtime
+            .dispatch_host_message(message, &mut runner, &mut host)
+            .unwrap();
+    }
+    assert_eq!(runner.heard, [cc(2, 71), cc(3, 74)]);
+
+    runtime.set_config(RuntimeConfig {
+        midi_echo_guard: false,
+        ..runtime.config().clone()
+    });
+    runtime
+        .dispatch_host_message(cc(2, 74), &mut runner, &mut host)
+        .unwrap();
+    assert_eq!(runner.heard.last(), Some(&cc(2, 74)), "no loop, no guard");
+}
