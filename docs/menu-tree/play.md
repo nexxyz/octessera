@@ -271,7 +271,10 @@ The menu lists the technical bank, then the musical bank, then Recording.
   type, `Insert`, and current parameter values. Mapping `none` clears a tile.
 - `Insert` defaults to `master`. Options list `master`, then the FX buses, then the instruments.
   Insertion points: `instrument_n` on the instrument's outgoing signal before routing/pan; `fx_bus_n`
-  on the bus output after its slot FX; `master` after the final mix. Platform-core resolves grid
+  on the bus output after its slot FX; `master` after the final mix. An instrument or bus insert
+  is mono: the effect's left and right outputs are averaged before the instrument's pan or the
+  bus's pan and spread, so Wash and Dub Throw sound wide only on `master`. Keeping them mono saves
+  a stereo path per instrument and bus. Platform-core resolves grid
   semantics into audio commands; desktop forwards them without interpreting Play meaning; Rust runs
   the DSP.
 - On the `fx` page, pressing a mapped tile starts its effect and releasing stops it, even when

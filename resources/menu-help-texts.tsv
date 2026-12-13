@@ -772,7 +772,7 @@ native_drum_filter_env_amt	*	key:instruments.*.drum.filter.envAmountPct	number	E
 native_drum_filter_keytrack	*	key:instruments.*.drum.filter.keyTrackingPct	number	Key Tracking	Sets cutoff tracking with pitch from 0 to 100% for future hits.	Higher values keep timbre steadier across tuned hits.
 native_drum_amp_gain	*	key:instruments.*.drum.amp.gainPct	number	Gain	Sets kit-wide gain from 0 to 100%, starting at 80%.	Mixer volume and Master Vol still set the final level.
 native_drum_amp_vel	*	key:instruments.*.drum.amp.velocitySensitivityPct	number	Vel Sens	Sets how strongly trigger velocity changes drum loudness from 0 to 100%, starting at 100%.	This setting applies to future hits.
-native_play_fx_target	*	key:play.fx.target	enum	Insert	What Play FX processes: the master, one FX bus (B1 to B4) or one instrument (I1 to I8).	MIDI instruments make no sound here.
+native_play_fx_target	*	key:play.fx.target	enum	Insert	What Play FX processes: the master, one FX bus (B1 to B4) or one instrument (I1 to I8).	On a bus or instrument the effect is mono, so Wash and Dub only sound wide on master. MIDI instruments make no sound here.
 native_param_browser_behavior	Menu > * > Behavior		group	Behavior	Lists the active layer's behavior actions a tile press can run.	Pick one, then use Assign to stamp it on tiles.
 native_param_browser_synth	Menu > * > Shape > Instrument * > Synth		group	Synth	The synth settings you can pick.	
 native_param_browser_drum	Menu > * > Shape > Instrument * > Drum		group	Drum	The settings of the selected drum voice and the whole kit you can pick.	Tune, Decay, Tone and Attack change the next hit, not one already ringing.
