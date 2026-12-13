@@ -139,6 +139,7 @@ impl NativeRunner {
 mod apply_payload_documents;
 mod arp_pattern_assign;
 mod arp_pool;
+mod arp_shared_midi_channel;
 mod audio_menu;
 mod audio_menu_direct;
 mod audio_menu_naming;

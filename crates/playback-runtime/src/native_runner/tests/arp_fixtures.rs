@@ -29,6 +29,7 @@ pub(crate) fn put_arp_key(runner: &mut NativeRunner, layer: usize, slot: u8, pit
         crate::native_runner::link_arp_pool::PoolKey {
             press: arp_key(slot, pitch),
             until: None,
+            struck: false,
         },
     );
 }

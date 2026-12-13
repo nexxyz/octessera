@@ -216,10 +216,10 @@ impl NativeRunner {
                 KeyEvent::Release {
                     slot, pitch, pad, ..
                 } => {
-                    if let Some(pool) = pools.get_mut(usize::from(slot)) {
-                        pool.let_go(pitch, pad);
-                    }
-                    if struck_slots >> slot & 1 == 1 {
+                    let was_struck = pools
+                        .get_mut(usize::from(slot))
+                        .is_some_and(|pool| pool.let_go(pitch, pad));
+                    if was_struck || struck_slots >> slot & 1 == 1 {
                         keys.push(event);
                     }
                 }
@@ -335,6 +335,7 @@ impl NativeRunner {
             Turn::Pattern(pattern, place) => pattern.turn(*place),
             Turn::Custom(note) => note.as_slice(),
         };
+        let mut struck_turn = false;
         for (index, note) in notes.iter().enumerate() {
             let key = &keys[note.key];
             let again = press_at_lanes(
@@ -352,11 +353,21 @@ impl NativeRunner {
                 out.extend(lane_controls(&key.press, &self.instruments, sense));
             }
             press.holds = false;
-            if !struck(&press) {
+            if struck(&press) {
+                struck_turn = true;
+            } else {
                 press = shifted(press, note.shift);
                 press.length_ms = Some(length_ms.max(MIN_NOTE_DURATION_MS));
             }
             out.push(KeyEvent::Press(press));
+        }
+        if struck_turn {
+            let keys = &mut self.link_arp.pools[layer_index][slot].keys;
+            for note in notes {
+                if let Some(key) = keys.get_mut(note.key) {
+                    key.struck = true;
+                }
+            }
         }
         if let Turn::Pattern(pattern, _) = played {
             self.link_arp.pools[layer_index][slot].put_back(pattern);

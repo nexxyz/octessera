@@ -478,7 +478,9 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   whose last turn still sounds strikes it again over that one, so a pitched key's Off goes no
   further than the pool. A Drum or Sampler turn keeps its own
   length, and its key's release still goes on and ends its hit (on a Sampler an Off names no pad,
-  so it ends its pitch on any pad); a MIDI Drum turn plays the slot's Gate.
+  so it ends its pitch on any pad); a MIDI Drum turn plays the slot's Gate. A MIDI Inst. sending on
+  a MIDI Drum's channel is struck the same way, and a key whose turn was struck ends that turn at
+  its release even if the drum has since moved to another channel.
 - With the Arp on a Retrig strikes nothing of its own: each of an event's hits but the last, the
   event and its copies by its tile's Delay Stamp, puts its key in the pool for `gatePct` percent of the time from that hit
   to the next, a rhythmic gate on the pool inside the span the hits cover that matters at Speeds

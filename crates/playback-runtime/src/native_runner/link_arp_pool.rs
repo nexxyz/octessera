@@ -28,12 +28,14 @@ impl ArpGap {
     }
 }
 
-/// A key down in a pool: its press, and for an earlier Retrig hit's key the place its presence
-/// ends.
+/// A key down in a pool: its press, for an earlier Retrig hit's key the place its presence
+/// ends, and whether a turn struck it, so its release ends that hit even once its slot is no
+/// longer struck.
 #[derive(Clone, Debug)]
 pub(super) struct PoolKey {
     pub(super) press: KeyPress,
     pub(super) until: Option<u64>,
+    pub(super) struck: bool,
 }
 
 /// One instrument's keys down on one layer, in the order they joined, with where its pattern is:
@@ -135,12 +137,18 @@ impl ArpPool {
     }
 
     /// Lets go of the pool's key `pitch` on `pad`, or with no pad on every pad.
-    pub(super) fn let_go(&mut self, pitch: u8, pad: Option<u8>) {
+    /// Takes out the keys of `pitch` on `pad`; true when a turn struck one of them.
+    pub(super) fn let_go(&mut self, pitch: u8, pad: Option<u8>) -> bool {
         #[cfg(test)]
         self.let_go_log.push((pitch, pad));
+        let mut struck = false;
         self.keys.retain(|key| {
-            key.press.pitch != pitch || pad.is_some_and(|pad| key.press.sound.pad() != Some(pad))
+            let stays = key.press.pitch != pitch
+                || pad.is_some_and(|pad| key.press.sound.pad() != Some(pad));
+            struck |= !stays && key.struck;
+            stays
         });
+        struck
     }
 
     /// Whether a key is down up to `now`: one whose Retrig window ends at `now` still is.
@@ -183,8 +191,15 @@ impl ArpPool {
             (key.press.pitch, key.press.sound.pad()) == (press.pitch, press.sound.pad())
         };
         match self.keys.iter_mut().find(|key| same(key)) {
-            Some(key) => *key = PoolKey { press, until },
-            None => self.keys.push(PoolKey { press, until }),
+            Some(key) => {
+                key.press = press;
+                key.until = until;
+            }
+            None => self.keys.push(PoolKey {
+                press,
+                until,
+                struck: false,
+            }),
         }
     }
 }
