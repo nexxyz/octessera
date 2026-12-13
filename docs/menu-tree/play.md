@@ -130,8 +130,8 @@ The menu lists the technical bank, then the musical bank, then Recording.
   1 stores `5` (1+2); 2 stores `11` (2+3); 3 and 4 both store center `16` (3+4); 5 stores `21`
   (4+5); 6 stores `27` (5+6); 7 stores `32` (6+7).
 - Pan writes the audible target. Direct instruments set `Mixer > Pan`. Bus-routed instruments
-  set the bus `Pan` and also store their own pan to preserve it. Several instruments on one bus
-  show synchronized markers at the bus pan.
+  set the bus `Pan` and keep their own, which comes back when Route is direct again (a bus takes
+  its instruments in mono). Several instruments on one bus show synchronized markers at the bus pan.
 - Marker colors follow the route: white for direct, magenta/blue/green/yellow for buses 1-4. `none`
   slots show a dimmed marker. MIDI slots have no pan: their row is dark and ignores presses, as on
   Route.

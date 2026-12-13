@@ -124,7 +124,8 @@ tom, clap, and one extra.
 
 Each internal instrument's **Mixer** has **Route** (`direct` to the main mix,
 or `B1` to `B4`), **Volume** and **Pan**. A slot routed to a bus takes its pan
-from the bus. Play Mix and Play Pan edit the same values.
+from the bus: buses take their instruments in mono, so a bused slot has no pan
+of its own. Play Mix and Play Pan edit the same values.
 
 **Slot Actions** at the bottom of a slot has **Clone**, which copies the slot
 to the next free one, and **Reset**, which empties the slot (Type goes back to none) so you can

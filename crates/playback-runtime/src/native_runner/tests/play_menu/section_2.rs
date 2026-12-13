@@ -26,19 +26,14 @@ pub(crate) fn pan_page_grid_edit_sends_live_mixer_commands() {
     runner.instruments[0].route = MixerRoute::FxBus(0);
     let bus = device_input(&mut runner, json!({ "type": "grid_press", "x": 1, "y": 0 }));
 
-    assert_eq!(runner.instruments[0].pan_pos, 5);
+    assert_eq!(runner.instruments[0].pan_pos, 27);
     assert_eq!(runner.fx_buses[0].pan_pos, 5);
     assert!(bus.iter().any(|message| matches!(
         message,
         RunnerMessage::AudioCommands { commands }
-            if commands.iter().any(|command| matches!(
+            if !commands.iter().any(|command| matches!(
                 command,
-                RuntimeAudioCommand::SetInstrumentMixer {
-                    instrument_slot: 0,
-                    volume_pct: None,
-                    pan_pos: Some(5),
-                    ..
-                }
+                RuntimeAudioCommand::SetInstrumentMixer { instrument_slot: 0, .. }
             )) && commands.iter().any(|command| matches!(
                 command,
                 RuntimeAudioCommand::SetFxBusMixer {

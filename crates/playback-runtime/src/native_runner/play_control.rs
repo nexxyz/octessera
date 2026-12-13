@@ -91,16 +91,17 @@ impl NativeRunner {
         if !self.instrument_has_audio(y) {
             return;
         }
-        let Some(bus_index) = self.instruments[y].route.bus_index() else {
-            let key = format!("instruments.{y}.mixer.pan");
-            self.set_play_menu_number_toasting(&key, pan_pos, &format!("I{} pan", y + 1));
-            return;
+        let (key, head) = match self.instruments[y].route.bus_index() {
+            Some(bus_index) => (
+                format!("mixer.buses.{bus_index}.pan"),
+                format!("B{} pan", bus_index + 1),
+            ),
+            None => (
+                format!("instruments.{y}.mixer.pan"),
+                format!("I{} pan", y + 1),
+            ),
         };
-        if self.fast_instrument_pan_key(y, Some(pan_pos)) {
-            self.mark_fast_autosave_dirty();
-        }
-        let key = format!("mixer.buses.{bus_index}.pan");
-        self.set_play_menu_number_toasting(&key, pan_pos, &format!("B{} pan", bus_index + 1));
+        self.set_play_menu_number_toasting(&key, pan_pos, &head);
     }
 
     /// Writes and dispatches `key` as a Play page press does, then toasts `head` and the row's

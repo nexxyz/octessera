@@ -219,6 +219,38 @@ fn spread_sample_bus_engine_with_volume(
     engine
 }
 
+/// A bus takes its instruments in mono: a bused slot's own Pan changes nothing, the bus pans it.
+#[test]
+fn a_bused_slot_ignores_its_own_pan() {
+    let engine = |pan_pos: usize| {
+        let mut slot = routed_sampler_slot();
+        slot.mixer.as_mut().unwrap().pan_pos = pan_pos;
+        let mut engine = SynthEngine::new(48_000);
+        engine.set_instruments(InstrumentsConfig {
+            instruments: vec![slot],
+            mixer: Some(MixerConfig {
+                buses: vec![FxBusConfig {
+                    slots: Vec::new(),
+                    pan_pos: DEFAULT_PAN_POSITIONS / 2,
+                    volume_pct: 100.0,
+                }],
+                master: None,
+            }),
+            pan_positions: DEFAULT_PAN_POSITIONS,
+            master_volume: 100.0,
+        });
+        engine.set_sample_banks(vec![sample_bank(vec![1.0; 128])]);
+        engine.note_on(0, 36, 127, 0);
+        engine
+    };
+    let mut hard_left = engine(0);
+    let mut centered = engine(DEFAULT_PAN_POSITIONS / 2);
+    let (left, right) = hard_left.next_stereo_sample();
+    assert!(left.abs() > 0.0 && (left - right).abs() < 1.0e-7);
+    let (_, _) = centered.next_stereo_sample();
+    assert_samples_match(&mut hard_left, &mut centered, 64);
+}
+
 fn auto_pan_sample_bus_engine() -> SynthEngine {
     let mut engine = SynthEngine::new(48_000);
     engine.set_instruments(InstrumentsConfig {
