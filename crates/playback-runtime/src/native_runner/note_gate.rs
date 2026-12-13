@@ -33,7 +33,7 @@ fn note_unit(note: &str) -> Option<&'static str> {
 impl NativeInstrumentSlot {
     /// How long this instrument's Link notes hold at `bpm`: its Gate on a One-Shot pitched
     /// instrument; None on a Hold one, on a Drum or Sampler, which plays its sample out, and on a
-    /// MIDI Drum, which has its own Duration.
+    /// MIDI Drum, which has its own Gate.
     pub(super) fn gate_length_ms(&self, bpm: f64) -> Option<u32> {
         let plays_tiles = matches!(
             self.kind,
@@ -53,7 +53,7 @@ impl NativeInstrumentSlot {
 /// Plays each press as its slot is when the press lands, however the slot was when the press was
 /// routed: held down on a Hold slot, ended by an Off as the slot's Note Off says, and held for the
 /// slot's Gate at `bpm` unless it is held down anyway or has a length of its own, an Arp turn's;
-/// a MIDI Drum hit that is not held plays the slot's Duration.
+/// a MIDI Drum hit that is not held plays the slot's MIDI Drum Gate.
 pub(super) fn land_presses(keys: &mut [KeyEvent], instruments: &[NativeInstrumentSlot], bpm: f64) {
     for event in keys {
         let KeyEvent::Press(press) = event else {
@@ -65,8 +65,8 @@ pub(super) fn land_presses(keys: &mut [KeyEvent], instruments: &[NativeInstrumen
         press.holds |= holds_keys(instrument);
         press.cuts = note_off_cuts(instrument);
         if instrument.kind == InstrumentType::MidiDrum && !press.holds {
-            let duration_ms = u32::from(instrument.midi_drum.settings.gate_ms);
-            press.length_ms = Some(duration_ms).filter(|duration_ms| *duration_ms > 0);
+            let gate_ms = u32::from(instrument.midi_drum.settings.gate_ms);
+            press.length_ms = Some(gate_ms).filter(|gate_ms| *gate_ms > 0);
         } else if press.length_ms.is_none() && !press.holds {
             press.length_ms = instrument.gate_length_ms(bpm);
         }

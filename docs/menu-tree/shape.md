@@ -148,7 +148,8 @@ Shape
   `Gate Note` (`instruments.N.gateNote`, the delay's `1/32T`..`1/1` note values) are saved with
   the patch; defaults `ms`, 150 ms and `1/16`. Only the row the mode uses shows, and changing the
   mode swaps it in place. In note mode the length is taken from the tempo, under external sync the
-  incoming clock's measured tempo, when the note lands, and the note plays as the slot's Note Mode is then: one still
+  incoming clock's measured tempo, when the note lands, with no 2000 ms top (a `1/1` at 40 BPM
+  holds 6 s), and the note plays as the slot's Note Mode is then: one still
   waiting for its tile's Delay Stamp when the slot turns `oneshot` takes the Gate, and one
   waiting when it turns `hold` holds until its release. Gate is a binding target that changes
   the next notes' length; Gate Mode and Gate Note are not. A MIDI Drum keeps its own Gate (ms)
@@ -332,6 +333,11 @@ Shape
 
 Instrument rows offered as modulation, XY, and Aux targets:
 
+- Every slot: Type and Note Mode, and the Mixer's Route, Volume and Pan. Volume and Pan move live;
+  while the slot plays through a bus, Pan is not active and a mapped turn changes nothing.
+- Synth: every Synth row: Osc 1 and Osc 2 Wave, Octave, Level, Detune and Pulse Width, Gain and
+  Vel Sens, Filter Type, Cutoff, Res, Env Amount and Key Tracking, Amp Env and Filter Env.
+- MIDI Inst.: Enabled, Channel and Velocity.
 - FM: Ratio, Fine, Index, Vel to Index, Mod Shape, Mod Mix, Index Env, Level Gain and Vel Sens,
   Filter Type, Cutoff, Res, Env Amount and Key Tracking, Amp Env and Filter Env. Their saved labels
   carry an `FM` prefix; a long one scrolls on the selected `Current:` row. A Ratio or Filter Type

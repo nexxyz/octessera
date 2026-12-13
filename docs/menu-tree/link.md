@@ -337,13 +337,15 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   independent of the active layer.
 - Targets are additive, numeric, and live-safe; exclusive controls and every LFO configuration key
   are excluded. Instrument targets are Volume and Pan, the Synth oscillator levels, detunes and
-  pulse widths, Gain, Cutoff and Res; FM Index, Gain, Cutoff and Res; Plucked Gain, Decay,
-  Brightness, Cutoff and Res; Drum Gain, Cutoff and Res; and Sampler Gain, Cutoff and Res.
+  pulse widths, Gain, Cutoff and Res; FM Fine, Index, Vel to Index, Mod Shape, Mod Mix, Gain,
+  Cutoff and Res; Plucked Gain, Decay, Brightness, Cutoff and Res; Drum Gain, Cutoff and Res; and
+  Sampler Gain, Cutoff and Res.
   Those three are the Sampler rows the engine changes as a single live value: Cutoff and Res
   glide on sounding hits, and Gain is read when a hit starts, so each hit takes the LFO's value
   at that moment. Sampler Tune is a whole-semitone setting, so XY, layer axes and CC move it but
-  LFOs do not. The envelopes, the filter envelope, Env Amount, Key Tracking and the velocity
-  levels reach the engine only through a slot reload, which is too heavy to run at LFO rate.
+  LFOs do not. The envelopes, the filter envelope, Env Amount, Key Tracking and Vel Sens are not
+  LFO targets either: XY, faders, Aux and CC add to them. Drum voice rows, Pick Pos, Pick Depth and
+  the velocity levels take whole steps, one source at a time.
   `BPM`, `Swing A` and `Swing B` are LFO targets too: the LFO moves the tempo the clock runs at and
   the swing each next beat takes, while the rows and the save keep the set value
   ([Modulation](../menu-and-controls-spec.md#modulation)).
