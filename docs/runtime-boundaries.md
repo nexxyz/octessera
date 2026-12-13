@@ -165,7 +165,7 @@ Unnamed threads have no `Builder::name`.
   - `EngineSource` receives prepared sample buffers and control events; shared file opening/decoding remains strictly outside the audio callback
   - the process-wide `SignalTap` (`realtime_engine::synth::master_signal_tap`) is the one display tap, with one selected source; see [Signal tap](#signal-tap)
   - musical events may carry an `at` instant that `EngineSource` maps to an output frame; see [Timed events](#timed-events)
-  - receives an explicit `AllNotesOff` internal command for releasing Synth, FM, Plucked, and Drum voices and clearing Sampler and preview voices; internal safety does not use MIDI CC 120/123
+  - receives an explicit `AllNotesOff` internal command (Stop, Panic) that fades every Synth, FM, Plucked, Drum and Sampler voice out over one steal fade, dips the master with it, clears the bus, master and Play FX state once the master is silent (`synth/engine/master_cut.rs`) and ends preview voices; internal safety does not use MIDI CC 120/123
   - separates the emergency fence, the ordered musical queue, the structural-owner queue, the latest preview, and latest-value control cells; see [Control lanes](#control-lanes)
   - owns live-parameter smoothing, which `playback-runtime` never does itself; see [Parameter smoothing](#parameter-smoothing)
   - accepts control latency and skipped intermediate scalar values to protect musical timing. Notes, Drum hits, and CC remain ordered and are never coalesced. A full or disconnected control lane reports typed overload; terminal retirement pressure fails closed for new NoteOn while preserving NoteOff, CC, and panic service
