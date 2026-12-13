@@ -229,7 +229,6 @@ impl SystemPersistenceState {
                     super::SyncSource::External => "external",
                 },
                 "clockOutEnabled": runner.midi.clock_out_enabled,
-                "clockInEnabled": runner.midi.clock_in_enabled,
                 "respondToStartStop": runner.midi.respond_to_start_stop,
                 "sendInstruments": runner.midi.send_instruments,
                 "notesIn": runner.midi.notes_in,

@@ -281,7 +281,6 @@ pub(crate) fn config() -> NativeMenuConfig<'static> {
         button_brightness: 35,
         midi_active: false,
         midi_clock_out_enabled: false,
-        midi_clock_in_enabled: false,
         midi_respond_to_start_stop: true,
         midi_send_instruments: crate::native_runner::MidiSendInstruments::Midi,
         midi_notes_in: true,

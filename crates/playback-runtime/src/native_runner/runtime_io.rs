@@ -76,8 +76,6 @@ impl NativeRunner {
         }
         if !self.midi.enabled {
             self.show_toast("No clock: MIDI is off");
-        } else if !self.midi.clock_in_enabled {
-            self.show_toast("No clock: Clock In is off");
         } else if self.midi.input_id.is_none() && !self.audio_io.usb_midi_out_enabled {
             self.show_toast("No clock: no MIDI In");
         }
@@ -123,10 +121,7 @@ impl NativeRunner {
         pulses: u32,
         arrival: Option<ClockArrival>,
     ) -> Result<Vec<RunnerMessage>, String> {
-        if !self.midi.enabled
-            || self.transport.sync_source != SyncSource::External
-            || !self.midi.clock_in_enabled
-        {
+        if !self.midi.enabled || self.transport.sync_source != SyncSource::External {
             return self.clock_status_messages();
         }
         let arrival = arrival.unwrap_or(ClockArrival {
@@ -223,9 +218,7 @@ impl NativeRunner {
     }
 
     fn should_ignore_external_start_stop(&self) -> bool {
-        !self.midi.enabled
-            || !self.midi.respond_to_start_stop
-            || (self.transport.sync_source == SyncSource::External && !self.midi.clock_in_enabled)
+        !self.midi.enabled || !self.midi.respond_to_start_stop
     }
 }
 

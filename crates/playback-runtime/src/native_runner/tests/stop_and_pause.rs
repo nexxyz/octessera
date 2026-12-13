@@ -214,7 +214,6 @@ fn external_start_from_paused_and_bar_resync_keep_a_held_note() {
         runner.test_set_midi_enabled(true);
         runner.instruments[0].note_behavior = NoteBehavior::Hold;
         runner.transport.sync_source = SyncSource::External;
-        runner.midi.clock_in_enabled = true;
         runner.transport.transport = RuntimeTransportState::Playing;
         device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
 

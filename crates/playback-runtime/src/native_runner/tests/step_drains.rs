@@ -208,7 +208,6 @@ fn note_offs_left_waiting_go_out_before_a_pulse_steps_notes_on_either_clock() {
         set_actions(&mut runner, 0, ON_OFF);
         if external {
             runner.test_set_midi_enabled(true);
-            runner.midi.clock_in_enabled = true;
             runner.transport.sync_source = SyncSource::External;
         }
         runner.pending_note_offs.audio.push(MusicalEvent::NoteOff {

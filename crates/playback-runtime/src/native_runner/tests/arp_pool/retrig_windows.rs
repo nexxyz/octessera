@@ -80,7 +80,6 @@ fn several_hits_of_one_pulse_keep_the_patterns_place() {
         runner.layers[0].link.arp.gate_pct = 100;
         if external {
             runner.test_set_midi_enabled(true);
-            runner.midi.clock_in_enabled = true;
             runner.transport.sync_source = SyncSource::External;
         }
         for index in [1, 2, 3] {

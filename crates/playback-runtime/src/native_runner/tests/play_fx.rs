@@ -274,7 +274,6 @@ fn an_external_clock_is_measured_on_the_runners_clock() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.test_set_midi_enabled(true);
     runner.transport.sync_source = SyncSource::External;
-    runner.midi.clock_in_enabled = true;
     let mut at = std::time::Instant::now();
     for _ in 0..=96 {
         runner.test_set_display_time(at);

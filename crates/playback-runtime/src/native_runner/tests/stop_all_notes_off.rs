@@ -67,7 +67,6 @@ pub(crate) fn stop_sends_all_notes_off_once_to_each_midi_channel_that_sounded() 
 pub(crate) fn host_and_external_stops_send_all_notes_off_too() {
     for external in [false, true] {
         let mut runner = midi_keys_runner();
-        runner.midi.clock_in_enabled = true;
         grid_tap(&mut runner, 2, 3);
         let message = if external {
             HostMessage::MidiRealtimeStop

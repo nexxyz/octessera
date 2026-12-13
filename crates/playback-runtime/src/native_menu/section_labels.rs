@@ -1,5 +1,5 @@
 use super::PlatformAction;
-use crate::native_runner::is_retired_system_scalar;
+use crate::native_runner::is_retired_system_setting;
 use crate::native_runner::system_scalars::system_scalar;
 
 pub(crate) const BUILD_LABEL: &str = "Build";
@@ -58,7 +58,7 @@ pub(crate) fn key_home_section(key: &str) -> &'static str {
 /// so no mapping may target one.
 pub(crate) fn is_system_setting_key(key: &str) -> bool {
     system_scalar(key).is_some()
-        || is_retired_system_scalar(key)
+        || is_retired_system_setting(&[key])
         || matches!(
             key,
             "midiEnabled" | "midiSyncMode" | "sound.optimizeFor" | "sound.voiceStealingMode"

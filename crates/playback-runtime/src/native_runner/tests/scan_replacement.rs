@@ -118,7 +118,6 @@ fn external_resync_runner() -> NativeRunner {
     let mut runner = scanning_runner("keys");
     runner.test_set_midi_enabled(true);
     runner.transport.sync_source = SyncSource::External;
-    runner.midi.clock_in_enabled = true;
     runner.transport.current_ppqn_pulse = 95;
     runner.transport.pending_resync = true;
     runner

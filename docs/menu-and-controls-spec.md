@@ -221,9 +221,11 @@ Aux mappings modal:
 
 - Icons: Play `▶` (green flash on full-note/measure boundaries, yellow flash on other beats),
   Pause `⏸`, Stop `■`.
-- Play from Stopped under external sync waits for the first MIDI Clock. When none can come it
-  toasts `No clock: MIDI is off` (MIDI Active off), `No clock: Clock In is off`, or
-  `No clock: no MIDI In` (no MIDI In picked and USB MIDI off), and Play stays waiting.
+- Sync `external` follows incoming MIDI Clock and nothing else switches that on. With MIDI Active
+  on, clock arrives from the picked MIDI In or, while USB MIDI is on, from the computer. Play from
+  Stopped under external sync waits for the first clock; when none can come it toasts
+  `No clock: MIDI is off` (MIDI Active off) or `No clock: no MIDI In` (no MIDI In picked and USB
+  MIDI off), and Play stays waiting.
 - Stop, accepted MIDI Start, and resync reset the transport origin, the generic scan cursor, the
   autonomous Build cadence, Pattern phase, and the Looper playback position. Evolved worlds,
   configuration, and recorded loops are kept; other behavior-owned state follows each behavior's

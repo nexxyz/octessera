@@ -26,7 +26,6 @@ pub(super) fn validate_midi(runtime: &Map<String, Value>) -> Result<(), String> 
     )?;
     for key in [
         "clockOutEnabled",
-        "clockInEnabled",
         "respondToStartStop",
         "notesIn",
         "notesThru",

@@ -299,7 +299,6 @@ pub(crate) fn config_field_partition_is_exact_against_a_distinct_canonical_base(
     );
     for field in [
         "clockOutEnabled",
-        "clockInEnabled",
         "respondToStartStop",
         "notesIn",
         "notesThru",
@@ -388,7 +387,6 @@ pub(crate) fn config_field_partition_is_exact_against_a_distinct_canonical_base(
             "inId",
             "syncMode",
             "clockOutEnabled",
-            "clockInEnabled",
             "respondToStartStop",
             "sendInstruments",
             "notesIn",
@@ -402,7 +400,6 @@ pub(crate) fn config_field_partition_is_exact_against_a_distinct_canonical_base(
             "enabled",
             "syncMode",
             "clockOutEnabled",
-            "clockInEnabled",
             "respondToStartStop",
             "sendInstruments",
             "notesIn",
@@ -441,7 +438,6 @@ pub(crate) fn config_field_partition_is_exact_against_a_distinct_canonical_base(
         "enabled",
         "syncMode",
         "clockOutEnabled",
-        "clockInEnabled",
         "respondToStartStop",
         "sendInstruments",
         "notesIn",

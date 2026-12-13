@@ -85,7 +85,6 @@ impl NativeRunner {
             button_brightness: self.display.ui.button_brightness,
             midi_active: self.midi.enabled,
             midi_clock_out_enabled: self.midi.clock_out_enabled,
-            midi_clock_in_enabled: self.midi.clock_in_enabled,
             midi_respond_to_start_stop: self.midi.respond_to_start_stop,
             midi_send_instruments: self.midi.send_instruments,
             midi_notes_in: self.midi.notes_in,

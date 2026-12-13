@@ -203,7 +203,6 @@ impl NativeConfigSnapshot {
                         SyncSource::External => "external",
                     },
                     "clockOutEnabled": self.midi.clock_out_enabled,
-                    "clockInEnabled": self.midi.clock_in_enabled,
                     "respondToStartStop": self.midi.respond_to_start_stop,
                     "sendInstruments": self.midi.send_instruments,
                     "notesIn": self.midi.notes_in,

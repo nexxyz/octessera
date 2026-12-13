@@ -143,7 +143,6 @@ fn a_delayed_press_due_before_another_layers_release_in_one_batch_still_ends() {
         runner.layers[0].link.stamp_every_tile("1/2", 0);
         if external {
             runner.test_set_midi_enabled(true);
-            runner.midi.clock_in_enabled = true;
             runner.transport.sync_source = SyncSource::External;
         }
         let pulses = runner.step_pulses_for_layer(0);
@@ -187,7 +186,6 @@ fn a_delayed_release_due_after_another_layers_delayed_press_in_one_batch_still_e
         runner.layers[1].link.stamp_every_tile("1/2", 0);
         if external {
             runner.test_set_midi_enabled(true);
-            runner.midi.clock_in_enabled = true;
             runner.transport.sync_source = SyncSource::External;
         }
         let pulses = 2 * runner.step_pulses_for_layer(0);
@@ -227,7 +225,6 @@ fn a_step_rate_moved_in_the_middle_of_a_catch_up_keeps_the_order_of_one_pulse_at
         layer_link_on_x(&mut runner, 0, 1, "scanUnit", &units);
         if external {
             runner.test_set_midi_enabled(true);
-            runner.midi.clock_in_enabled = true;
             runner.transport.sync_source = SyncSource::External;
         }
         let pulses = 4 * runner.step_pulses_for_layer(0);
@@ -264,7 +261,6 @@ fn hits_one_external_pulse_reaches_together_sound_together_in_one_batch() {
         runner.layers[0].link.stamp_every_tile("0", retrig);
         runner.transport.swing_a = swing;
         runner.test_set_midi_enabled(true);
-        runner.midi.clock_in_enabled = true;
         runner.transport.sync_source = SyncSource::External;
         let pulses = runner.step_pulses_for_layer(0);
         read_pulses(&mut runner, pulses - 1, false);
@@ -369,7 +365,6 @@ fn another_layers_step_time_in_a_swung_external_pulse_adds_no_retrig_strike() {
         runner.layers[1].link.scan_unit = unit.into();
         (runner.transport.swing_a, runner.transport.swing_b) = (swing, 1);
         runner.test_set_midi_enabled(true);
-        runner.midi.clock_in_enabled = true;
         runner.transport.sync_source = SyncSource::External;
         (0..96)
             .map(|_| routed_events(&read_pulses(&mut runner, 1, false), false))
@@ -415,7 +410,6 @@ fn a_step_moved_onto_an_external_pulse_strikes_its_key_once() {
     link.scan_unit = "1/8T".into();
     link.stamp_every_tile("0", 2);
     runner.test_set_midi_enabled(true);
-    runner.midi.clock_in_enabled = true;
     runner.transport.sync_source = SyncSource::External;
     read_pulses(&mut runner, 29, false);
     runner.layers[0].link.scan_unit = "1/16".into();

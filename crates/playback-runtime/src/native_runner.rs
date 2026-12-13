@@ -244,7 +244,7 @@ pub(crate) use link_scan::{scan_line_strategy, ScanAxis, ScanDirection, ScanLane
 pub(crate) use midi_settings::MidiSendInstruments;
 pub(crate) use note_stamps::{NoteMode, StampLevel};
 pub use persistence_intent::NativePersistenceIntent;
-pub(crate) use retired_config_keys::{is_retired_system_scalar, without_retired_keys};
+pub(crate) use retired_config_keys::{is_retired_system_setting, without_retired_keys};
 pub use runner_config::NativeRunnerConfig;
 pub use signal_view::set_signal_analysis_worker_start;
 pub use snapshot::scene::{

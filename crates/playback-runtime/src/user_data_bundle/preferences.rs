@@ -1,6 +1,6 @@
 use super::{UserPreferenceDelta, Value};
 use crate::native_runner::system_scalars::{system_scalar, system_scalar_keys};
-use crate::native_runner::{is_retired_system_scalar, validate_user_data_config_payload};
+use crate::native_runner::{is_retired_system_setting, validate_user_data_config_payload};
 use serde_json::Map;
 use std::collections::BTreeMap;
 
@@ -13,7 +13,6 @@ const OBJECTS: &[(&str, &[&str])] = &[
             "enabled",
             "syncMode",
             "clockOutEnabled",
-            "clockInEnabled",
             "respondToStartStop",
             "sendInstruments",
             "notesIn",
@@ -83,7 +82,7 @@ pub(super) fn shape(delta: &UserPreferenceDelta) -> Result<(), String> {
             .as_object()
             .ok_or_else(|| format!("preferences.{key} must be an object"))?;
         for field in object.keys() {
-            if !fields.contains(&field.as_str()) {
+            if !fields.contains(&field.as_str()) && !is_retired_system_setting(&[key, field]) {
                 return Err(format!("preferences.{key}.{field} is unknown"));
             }
         }
@@ -110,7 +109,11 @@ pub(super) fn apply(
         .and_then(Value::as_object_mut)
         .ok_or_else(|| "canonical defaults.runtimeConfig must be an object".to_string())?;
     for (key, value) in current_values(delta) {
-        merge_value(runtime.entry(key.clone()).or_insert(Value::Null), value);
+        let mut value = value.clone();
+        if let Some(fields) = value.as_object_mut() {
+            fields.retain(|field, _| !is_retired_system_setting(&[key, field]));
+        }
+        merge_value(runtime.entry(key.clone()).or_insert(Value::Null), &value);
     }
     validate_user_data_config_payload(&output)?;
     Ok(output)
@@ -121,7 +124,7 @@ fn current_values(delta: &UserPreferenceDelta) -> impl Iterator<Item = (&String,
     delta
         .values
         .iter()
-        .filter(|(key, _)| !is_retired_system_scalar(key))
+        .filter(|(key, _)| !is_retired_system_setting(&[key]))
 }
 
 fn merge_value(target: &mut Value, source: &Value) {

@@ -6,12 +6,12 @@ use crate::native_menu::section_labels::{is_system_action, is_system_setting_key
 use crate::native_menu::PlatformAction;
 use serde_json::{Map, Value};
 
-/// Whether `key` is a System setting that went, as the retired keys below list it: a backup's
+/// Whether the System setting at `path` went, as the retired keys below list it: a backup's
 /// preferences skip it.
-pub(crate) fn is_retired_system_scalar(key: &str) -> bool {
+pub(crate) fn is_retired_system_setting(path: &[&str]) -> bool {
     RETIRED_RUNTIME_KEYS
         .iter()
-        .any(|(documents, path, _)| *documents == SYSTEM_DOCUMENTS && *path == [key])
+        .any(|(documents, retired, _)| *documents == SYSTEM_DOCUMENTS && *retired == path)
 }
 
 type RetiredKey = (
@@ -22,13 +22,16 @@ type RetiredKey = (
 
 /// Polyphony moved from the patch into System in 0.9.4.
 const PATCH_POLYPHONY: RetiredKey = (&[PATCH_KIND], &["sound", "voiceStealingMode"], |_| true);
+/// Sync external listens to clock by itself since 0.9.6, so Clock In went.
+const SYSTEM_CLOCK_IN: RetiredKey = (SYSTEM_DOCUMENTS, &["midi", "clockInEnabled"], |_| true);
 
 #[cfg(not(test))]
-const RETIRED_RUNTIME_KEYS: &[RetiredKey] = &[PATCH_POLYPHONY];
+const RETIRED_RUNTIME_KEYS: &[RetiredKey] = &[PATCH_POLYPHONY, SYSTEM_CLOCK_IN];
 /// Unit tests run every retired-key path on one synthetic System setting.
 #[cfg(test)]
 const RETIRED_RUNTIME_KEYS: &[RetiredKey] = &[
     PATCH_POLYPHONY,
+    SYSTEM_CLOCK_IN,
     (SYSTEM_DOCUMENTS, &[tests::RETIRED_TEST_SETTING], |_| true),
 ];
 

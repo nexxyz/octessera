@@ -307,8 +307,6 @@ pub struct MidiDto {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(in crate::native_runner) clock_out_enabled: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub(in crate::native_runner) clock_in_enabled: Option<bool>,
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub(in crate::native_runner) respond_to_start_stop: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(in crate::native_runner) send_instruments: Option<String>,

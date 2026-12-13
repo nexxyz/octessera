@@ -150,11 +150,11 @@ you forward to.
 ## Clock
 
 To follow another device's tempo, set `System > MIDI > Sync / Clock > Sync`
-to `external` and switch **Clock In** on. The other device then keeps the
-pace, so a tempo knob or LFO no longer changes the speed. Swing and Delay
-Stamps snap to the incoming clock pulses, which is a little coarser. Play then
-waits for the first clock; if none can reach Octessera, a `No clock` toast
-says why, so you're not left staring at a silent grid.
+to `external`. The other device then keeps the pace, so a tempo knob or LFO
+no longer changes the speed. Swing and Delay Stamps snap to the incoming
+clock pulses, which is a little coarser. Play then waits for the first clock;
+if no clock can reach Octessera (MIDI Active off, or no MIDI In picked), a
+toast says `No clock` so you're not left staring at a silent grid.
 
 **Clock Out** sends Octessera's tempo to other gear while Sync is
 `internal`; on an external clock it stays quiet. The clock keeps ticking while

@@ -110,7 +110,6 @@ fn a_stall_under_an_external_clock_skips_the_clocks_more_than_a_beat_old() {
     let played = |stall: bool| {
         let mut runner = striking_runner();
         runner.test_set_midi_enabled(true);
-        runner.midi.clock_in_enabled = true;
         runner.transport.sync_source = SyncSource::External;
         let mut runtime = crate::PlaybackRuntime::new(crate::RuntimeConfig {
             sync_source: SyncSource::External,
@@ -168,7 +167,6 @@ fn an_external_backlog_read_at_once_still_strikes_its_last_beat() {
     let external = || {
         let mut runner = striking_runner();
         runner.test_set_midi_enabled(true);
-        runner.midi.clock_in_enabled = true;
         runner.transport.sync_source = SyncSource::External;
         runner
     };

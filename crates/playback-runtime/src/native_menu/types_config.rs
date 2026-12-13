@@ -59,7 +59,6 @@ pub struct NativeMenuConfig<'a> {
     pub button_brightness: u8,
     pub midi_active: bool,
     pub midi_clock_out_enabled: bool,
-    pub midi_clock_in_enabled: bool,
     pub midi_respond_to_start_stop: bool,
     pub midi_send_instruments: MidiSendInstruments,
     pub midi_notes_in: bool,

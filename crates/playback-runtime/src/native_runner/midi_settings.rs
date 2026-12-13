@@ -8,7 +8,6 @@ pub(super) struct NativeMidiSettings {
     pub(super) output_id: Option<String>,
     pub(super) input_id: Option<String>,
     pub(super) clock_out_enabled: bool,
-    pub(super) clock_in_enabled: bool,
     pub(super) respond_to_start_stop: bool,
     pub(super) send_instruments: MidiSendInstruments,
     pub(super) notes_in: bool,
@@ -33,7 +32,6 @@ impl Default for NativeMidiSettings {
             output_id: None,
             input_id: None,
             clock_out_enabled: false,
-            clock_in_enabled: false,
             respond_to_start_stop: true,
             send_instruments: MidiSendInstruments::Midi,
             notes_in: true,
@@ -57,9 +55,6 @@ impl NativeMidiSettings {
         }
         if let Some(enabled) = midi.clock_out_enabled {
             self.clock_out_enabled = enabled;
-        }
-        if let Some(enabled) = midi.clock_in_enabled {
-            self.clock_in_enabled = enabled;
         }
         if let Some(respond) = midi.respond_to_start_stop {
             self.respond_to_start_stop = respond;

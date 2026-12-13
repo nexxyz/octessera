@@ -76,7 +76,6 @@ export function snapshot(
         inId: null,
         syncMode: 'internal' as const,
         clockOutEnabled: false,
-        clockInEnabled: false,
       },
     },
   };

@@ -5767,7 +5767,6 @@
     ],
     "masterVolume": 73,
     "midi": {
-      "clockInEnabled": false,
       "clockOutEnabled": false,
       "enabled": false,
       "inId": null,

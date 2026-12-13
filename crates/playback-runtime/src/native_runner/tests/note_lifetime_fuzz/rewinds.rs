@@ -18,8 +18,7 @@ impl Run {
     pub(super) fn midi_start_or_continue(&mut self, at: &str, start: bool) {
         self.ensure_playing(at);
         let midi = &self.runner.midi;
-        let taken =
-            midi.enabled && midi.respond_to_start_stop && (!self.external || midi.clock_in_enabled);
+        let taken = midi.enabled && midi.respond_to_start_stop;
         let rings = self.ringing_keys();
         let (byte, message) = if start {
             (0xFA, HostMessage::MidiRealtimeStart)

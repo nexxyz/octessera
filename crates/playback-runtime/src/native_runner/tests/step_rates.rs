@@ -134,7 +134,6 @@ pub(crate) fn a_step_rate_set_before_an_external_starts_first_clock_keeps_its_gr
     runner.skip_startup_splash();
     runner.test_set_midi_enabled(true);
     runner.transport.sync_source = SyncSource::External;
-    runner.midi.clock_in_enabled = true;
     runner.set_layer_step_rate_pulses(0, 4);
     device_input(&mut runner, json!({ "type": "button_s", "pressed": true }));
     runner.set_layer_step_rate_pulses(0, 3);

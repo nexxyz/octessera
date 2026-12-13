@@ -99,7 +99,6 @@ impl PresentationScene {
                         SyncSource::Internal => "internal", SyncSource::External => "external"
                     },
                     "clockOutEnabled": self.midi_clock_out_enabled,
-                    "clockInEnabled": self.midi_clock_in_enabled,
                     "respondToStartStop": self.midi_respond_to_start_stop
                 }
             },

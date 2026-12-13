@@ -34,7 +34,6 @@ pub(crate) fn external_resync_splits_clock_batch_at_measure_boundary() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.test_set_midi_enabled(true);
     runner.transport.sync_source = SyncSource::External;
-    runner.midi.clock_in_enabled = true;
     runner.transport.transport = RuntimeTransportState::Playing;
     runner.transport.current_ppqn_pulse = 95;
     runner.transport.layer_pulse_accumulators[0] = 5;

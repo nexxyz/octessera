@@ -39,7 +39,6 @@ const MIDI_KEYS: &[&str] = &[
     "inId",
     "syncMode",
     "clockOutEnabled",
-    "clockInEnabled",
     "respondToStartStop",
     "sendInstruments",
     "notesIn",

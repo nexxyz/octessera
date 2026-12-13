@@ -23,9 +23,6 @@ impl NativeRunner {
             "midi.clockOutEnabled" => Some(self.fast_bool_menu_key(key, |runner, value| {
                 bool_changed(&mut runner.midi.clock_out_enabled, value)
             })),
-            "midi.clockInEnabled" => Some(self.fast_bool_menu_key(key, |runner, value| {
-                bool_changed(&mut runner.midi.clock_in_enabled, value)
-            })),
             "midi.respondToStartStop" => Some(self.fast_bool_menu_key(key, |runner, value| {
                 bool_changed(&mut runner.midi.respond_to_start_stop, value)
             })),

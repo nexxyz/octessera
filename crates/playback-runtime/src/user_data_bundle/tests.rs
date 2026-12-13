@@ -352,6 +352,22 @@ fn preference_projection_keeps_every_system_scalar() {
     );
 }
 
+/// A backup from before Clock In retired restores its other MIDI preferences without it.
+#[test]
+fn a_backup_naming_clock_in_restores_its_midi_preferences_without_it() {
+    let canonical = canonical_defaults();
+    let mut preferences = UserPreferenceDelta::empty();
+    preferences.values.insert(
+        "midi".into(),
+        json!({ "syncMode": "external", "clockInEnabled": true }),
+    );
+    let applied = apply_user_preference_delta(&canonical, &preferences).unwrap();
+    assert_eq!(applied["runtimeConfig"]["midi"]["syncMode"], "external");
+    assert!(applied["runtimeConfig"]["midi"]
+        .get("clockInEnabled")
+        .is_none());
+}
+
 /// The synthetic System setting the unit tests' retired-key table lists.
 const RETIRED_SETTING: &str = "retiredTestSetting";
 

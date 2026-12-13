@@ -78,7 +78,6 @@ impl DeviceDriver {
 
     pub(super) fn configure_external_clock(&mut self) {
         self.runner.transport.sync_source = SyncSource::External;
-        self.runner.midi.clock_in_enabled = true;
         self.runner.midi.respond_to_start_stop = true;
         self.refresh_snapshot();
     }

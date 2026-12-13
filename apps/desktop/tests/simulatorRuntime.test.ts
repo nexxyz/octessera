@@ -61,7 +61,6 @@ function snapshotMessage(
           inId: null,
           syncMode: 'internal' as const,
           clockOutEnabled: false,
-          clockInEnabled: false,
         },
       },
       oledFrameRevision: createOledFrameRevision(1),

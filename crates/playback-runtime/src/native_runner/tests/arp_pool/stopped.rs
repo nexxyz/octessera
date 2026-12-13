@@ -95,7 +95,6 @@ fn a_chord_held_through_pause_keeps_arpeggiating_and_stop_ends_it() {
                 runner.send(HostMessage::TransportStop).unwrap();
             }
             _ => {
-                runner.midi.clock_in_enabled = true;
                 runner.midi.respond_to_start_stop = true;
                 runner.transport.sync_source = SyncSource::External;
                 runner.send(HostMessage::MidiRealtimeStop).unwrap();
@@ -241,7 +240,6 @@ fn a_key_held_through_an_external_start_plays_on_the_downbeat_alone() {
     let start = Instant::now();
     let mut runner = stopped_keyboard(start);
     runner.transport.sync_source = SyncSource::External;
-    runner.midi.clock_in_enabled = true;
     assert_eq!(down(&mut runner, 60), [60]);
     runner.send(HostMessage::MidiRealtimeStart).unwrap();
     assert!(runner.transport.awaiting_external_downbeat);

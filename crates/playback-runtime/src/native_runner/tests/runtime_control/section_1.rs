@@ -180,14 +180,11 @@ pub(crate) fn clear_all_confirm_stops_and_resets_patch_state() {
 }
 
 #[test]
-pub(crate) fn external_midi_realtime_respects_clock_in_and_start_stop_settings() {
+pub(crate) fn external_midi_realtime_respects_follow_start_stop() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.test_set_midi_enabled(true);
     runner.transport.sync_source = SyncSource::External;
 
-    runner.send(HostMessage::MidiRealtimeStart).unwrap();
-    assert_eq!(runner.transport.transport, RuntimeTransportState::Stopped);
-    runner.midi.clock_in_enabled = true;
     runner.midi.respond_to_start_stop = false;
     runner.send(HostMessage::MidiRealtimeStart).unwrap();
     assert_eq!(runner.transport.transport, RuntimeTransportState::Stopped);
@@ -195,16 +192,14 @@ pub(crate) fn external_midi_realtime_respects_clock_in_and_start_stop_settings()
     runner.midi.respond_to_start_stop = true;
     runner.send(HostMessage::MidiRealtimeStart).unwrap();
     assert_eq!(runner.transport.transport, RuntimeTransportState::Playing);
-    runner.midi.clock_in_enabled = false;
     runner.send(HostMessage::MidiRealtimeStop).unwrap();
-    assert_eq!(runner.transport.transport, RuntimeTransportState::Playing);
+    assert_eq!(runner.transport.transport, RuntimeTransportState::Stopped);
 }
 
 #[test]
 pub(crate) fn midi_active_gates_inbound_realtime_transport_messages() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.transport.sync_source = SyncSource::External;
-    runner.midi.clock_in_enabled = true;
     runner.midi.respond_to_start_stop = true;
 
     runner.send(HostMessage::MidiRealtimeStart).unwrap();

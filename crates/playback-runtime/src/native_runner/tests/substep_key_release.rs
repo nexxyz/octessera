@@ -22,7 +22,6 @@ pub(super) fn externally_clocked_keys() -> NativeRunner {
     let mut runner = quantized_keys();
     runner.test_set_midi_enabled(true);
     runner.transport.sync_source = SyncSource::External;
-    runner.midi.clock_in_enabled = true;
     runner.transport.bpm = 40.0;
     runner
 }

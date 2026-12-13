@@ -58,7 +58,6 @@ fn play(seed: u64, selected: usize, pace: Pace) -> (Sinks, usize) {
     run.runner.test_set_display_time(run.clock);
     if run.external {
         run.runner.transport.sync_source = SyncSource::External;
-        run.runner.midi.clock_in_enabled = true;
     }
     // The stalling run sends Send MIDI copies of every instrument to the wire too.
     if pace == Pace::Stalling {

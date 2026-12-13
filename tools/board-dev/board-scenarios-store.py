@@ -98,7 +98,7 @@ def looper(layer, slot, length):
 
 
 def midi_rig(config):
-    config["midi"].update(enabled=True, syncMode="external", clockInEnabled=True, clockOutEnabled=False,
+    config["midi"].update(enabled=True, syncMode="external", clockOutEnabled=False,
                           respondToStartStop=True, sendInstruments="all")
     config["usb"]["midiOutEnabled"] = True
 
@@ -241,7 +241,7 @@ def main():
     elif setup == "tempo_mod":
         config.update(autoSaveDefault=True, perfViewOnBack=False)
         allow_keyboard(config)
-        config["midi"].update(enabled=True, syncMode="internal", clockInEnabled=False, clockOutEnabled=True,
+        config["midi"].update(enabled=True, syncMode="internal", clockOutEnabled=True,
                               respondToStartStop=False)
         config["usb"]["midiOutEnabled"] = True
         music["linkLfos"][0].update(enabled=True, period="1/4", depthPct=75, target=BPM)

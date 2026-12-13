@@ -253,7 +253,6 @@ fn external_resync_boundary_emits_origin_tick_at_zero_without_following_duplicat
     let mut runner = scanning_runner(1, "1/16");
     runner.test_set_midi_enabled(true);
     runner.transport.sync_source = SyncSource::External;
-    runner.midi.clock_in_enabled = true;
     add_tile(&mut runner, 0, 0);
     add_tile(&mut runner, 0, 1);
     start(&mut runner);
@@ -303,7 +302,6 @@ fn external_start_sounds_step_zero_on_the_first_clock_and_step_one_six_clocks_la
     add_tile(&mut runner, 0, 0);
     add_tile(&mut runner, 0, 1);
     runner.transport.sync_source = SyncSource::External;
-    runner.midi.clock_in_enabled = true;
     runner.midi.respond_to_start_stop = true;
     let clock = |runner: &mut NativeRunner| {
         musical_note_ons(
@@ -463,7 +461,6 @@ fn scan_mode_off_and_on_before_the_first_external_clock_keeps_the_origin() {
     let mut runner = scanning_runner(1, "1/16");
     add_tile(&mut runner, 0, 0);
     runner.transport.sync_source = SyncSource::External;
-    runner.midi.clock_in_enabled = true;
     runner.midi.respond_to_start_stop = true;
     start(&mut runner);
     runner.edit_menu_key("layers.0.link.scanMode", -1).unwrap();

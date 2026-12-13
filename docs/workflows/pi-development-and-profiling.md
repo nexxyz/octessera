@@ -525,7 +525,7 @@ The `usb_audio*` scenarios check underruns only: `usb_audio` during the level
 take, `usb_audio_fx` while the tape stop is held, and `usb_audio_hold` for the
 whole take.
 
-- `usb_midi`: external sync, Clock In, Follow S/S and Send MIDI All L1
+- `usb_midi`: external sync, Follow S/S and Send MIDI All L1
   steps a Drum on every bottom tile at 1/8 (its kick mirrored on channel 1), L2
   a MIDI Drum on channel 10 with two stamped tiles and a 150 ms Gate.
   `host_usb_midi.py` sends Start and 24 PPQN clock at 100 BPM for 120 s, 140

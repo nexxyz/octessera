@@ -135,11 +135,6 @@ pub(super) fn midi_group(
                 config.midi_clock_out_enabled,
             ),
             bool_item(
-                "Clock In",
-                "midi.clockInEnabled",
-                config.midi_clock_in_enabled,
-            ),
-            bool_item(
                 "Follow S/S",
                 "midi.respondToStartStop",
                 config.midi_respond_to_start_stop,
