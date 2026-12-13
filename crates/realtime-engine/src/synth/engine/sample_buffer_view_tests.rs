@@ -56,9 +56,8 @@ fn prepared_sample_view_matches_scalar_render_for_fractional_unity_and_high_step
 #[test]
 fn a_stereo_sample_renders_the_same_as_its_mono_average() {
     let stereo = vec![0.25, -0.75, 0.5, 0.125, -0.3, 0.9, 0.0, 0.6, 0.7, -0.2];
-    let mono: Vec<f32> = stereo
-        .chunks_exact(2)
-        .map(|frame| (frame[0] + frame[1]) * 0.5)
+    let mono: Vec<f32> = (0..stereo.len() / 2)
+        .map(|frame| (stereo[2 * frame] + stereo[2 * frame + 1]) * 0.5)
         .collect();
 
     for (pos, step) in [(0.0, 1.0), (0.25, 0.5), (0.1, 1.37)] {
