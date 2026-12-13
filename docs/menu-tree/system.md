@@ -289,7 +289,8 @@ Live Show Mode > End, MIDI port rows, and Bluetooth rows run without confirmatio
   mapping change re-pitches the recording. Off ignores incoming notes. It is a System setting, not saved with patches.
 - `In Transp.` (saved as `runtimeConfig.midi.notesInTranspose`, default off): on, a Notes In
   key plays through its layer's Play Transpose as a finger on the grid does (the Looper still
-  records the tile that plays what you heard); off, the key you play is the note you hear. It is
+  records the tile that plays what you heard), a Drum or Sampler pad only under its slot's
+  Follow Transp.; off, the key you play is the note you hear. It is
   a System setting, not saved with patches, and not a binding target.
 - `Notes Thru` (saved as `runtimeConfig.midi.notesThru`, default off) lets `Notes In` forward keys
   to MIDI Inst. and MIDI Drum slots. Off, Notes In ignores those slots: no forward, no Looper

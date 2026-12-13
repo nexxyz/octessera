@@ -256,6 +256,7 @@ mod midi_note_in;
 mod midi_note_in_guards;
 mod midi_note_in_live;
 mod midi_note_in_looper;
+mod midi_note_in_pads;
 mod midi_notes_thru;
 mod midi_port_save;
 mod missed_pulses;

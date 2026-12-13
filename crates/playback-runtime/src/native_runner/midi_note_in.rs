@@ -90,8 +90,13 @@ impl NativeRunner {
         let heard = (i16::from(note.note) + i16::from(offset)).clamp(0, 127) as u8;
         let sounding = self.layers[layer].link.live_target().and_then(|slot| {
             let instrument = self.instruments.get(slot)?;
-            let (sound, stamped) =
-                keyboard_sound(instrument, slot as u8, note, heard, self.midi.notes_thru)?;
+            let (sound, stamped) = keyboard_sound(
+                &self.instruments,
+                slot as u8,
+                note,
+                offset,
+                self.midi.notes_thru,
+            )?;
             // A MIDI Drum forwards the key as played; every other slot plays it as a Link note.
             let holds = instrument.kind == InstrumentType::MidiDrum || holds_keys(instrument);
             let cuts = holds || note_off_cuts(instrument);

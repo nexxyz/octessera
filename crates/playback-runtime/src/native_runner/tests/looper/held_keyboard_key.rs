@@ -236,7 +236,7 @@ fn tile_hits(messages: &[RunnerMessage]) -> Vec<(u8, u8)> {
 }
 
 /// With Live Inst on the Link's Hold Sampler, the keyboard key for a replayed pad that Clear
-/// Loop darkened ends the pad's sample at once and sounds its own note until its key-up,
+/// Loop darkened ends the pad's sample at once and strikes the pad itself until its key-up,
 /// instead of leaving the pad's sample sounding until Stop.
 #[test]
 fn a_sampler_key_after_clear_loop_ends_the_replayed_pad() {
@@ -265,20 +265,11 @@ fn a_sampler_key_after_clear_loop_ends_the_replayed_pad() {
     runner.layers[0].link.stamp_every_tile("1/2", 0);
     assert!(tile_hits(&menu_action(&mut runner, "Clear Loop")).is_empty());
     let down = send_note(&mut runner, [0x90, 36, 100]);
-    assert_eq!(tile_hits(&down), [(0, 0)], "{down:?}");
-    let on = MusicalEvent::NoteOn {
-        channel: 0,
-        note: 36,
-        velocity: 100,
-        duration_ms: None,
-    };
-    assert_eq!(audio(&down), [on]);
-    let up = send_note(&mut runner, [0x80, 36, 0]);
-    assert_eq!(
-        audio(&up),
-        [MusicalEvent::NoteOff {
-            channel: 0,
-            note: 36
-        }]
+    assert!(
+        matches!(tile_hits(&down)[..], [(0, 0), (0, velocity)] if velocity > 0),
+        "{down:?}"
     );
+    assert!(audio(&down).is_empty(), "{down:?}");
+    let up = send_note(&mut runner, [0x80, 36, 0]);
+    assert_eq!(tile_hits(&up), [(0, 0)], "{up:?}");
 }

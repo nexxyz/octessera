@@ -538,7 +538,11 @@ change; only the distance per detent does.
   `System > MIDI > In Transp.` (default off) on, a key plays through its layer's Play
   Transpose as a finger does; off, untransposed. Internal slots sound
   through the audio engine (a Drum slot plays the voice whose Sound has that GM note, a Sampler
-  slot 1..8 for notes 36..43, other notes nothing). A `hold` slot sounds while the key is held; a
+  slot 1..8 for notes 36..43, other notes nothing). A Drum or Sampler key plays as the pad on the
+  lowest tile stamped with that voice or sample, as a finger on it does: the pad's Tune, Fine and
+  Level, and with In Transp. on the Play Transpose under the slot's Follow Transp., applied once;
+  Follow Pitch does not apply, as the key picks the pad, not a pitch. A key whose voice or sample
+  no tile stamps plays it plain, untuned and untransposed. A `hold` slot sounds while the key is held; a
   `oneshot` slot plays the note as a One-Shot Link note does (its Gate, or the whole sample), and
   the key-up ends it early only with `Note Off` at `cut`, on a Drum only the voice the key
   played, never a Link tile of that note on another pad. With `System > MIDI > Notes Thru` on, an enabled MIDI Inst. (by the same

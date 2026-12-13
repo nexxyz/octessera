@@ -6,8 +6,9 @@ use platform_core::{MusicalEvent, NoteBehavior, TileTriggerIntent};
 
 mod key_origin;
 mod tile_hits;
-use tile_hits::sampler_hit_for_intent;
-pub(in crate::native_runner) use tile_hits::{drum_hit_for_intent, tile_release};
+pub(in crate::native_runner) use tile_hits::{
+    drum_hit_for_intent, sampler_hit_for_intent, tile_release,
+};
 mod intent_values;
 mod lane_press;
 #[cfg(test)]
@@ -218,7 +219,7 @@ fn press_for_intent(
                 intent,
                 velocity,
                 transpose_offset,
-                note,
+                Some(note),
             )?),
             None,
         ),
@@ -258,8 +259,10 @@ pub(in crate::native_runner) fn release_pad(
     match instrument.kind {
         InstrumentType::Drum => drum_hit_for_intent(instruments, channel, intent, 0, 0, Some(note))
             .map(|hit| Some(hit.voice)),
-        InstrumentType::Sampler => sampler_hit_for_intent(instrument, channel, intent, 0, 0, note)
-            .map(|hit| Some(hit.voice)),
+        InstrumentType::Sampler => {
+            sampler_hit_for_intent(instrument, channel, intent, 0, 0, Some(note))
+                .map(|hit| Some(hit.voice))
+        }
         _ => Some(None),
     }
 }

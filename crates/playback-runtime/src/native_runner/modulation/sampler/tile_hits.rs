@@ -74,7 +74,7 @@ pub(in crate::native_runner) fn sampler_hit_for_intent(
     intent: &TileTriggerIntent,
     velocity: u8,
     transpose_offset: i8,
-    link_note: u8,
+    link_note: Option<u8>,
 ) -> Option<TileHit> {
     let assignment = sampler_assignment_at(instrument, intent)?;
     Some(TileHit {
@@ -87,7 +87,7 @@ pub(in crate::native_runner) fn sampler_hit_for_intent(
             instrument
                 .sample_follow_transpose
                 .then_some(transpose_offset),
-            instrument.sample_follow_pitch.then_some(link_note),
+            link_note.filter(|_| instrument.sample_follow_pitch),
         ),
         velocity: super::sampler_assignment_velocity(velocity, assignment, instrument),
         midi_note: SAMPLER_FIRST_MIDI_NOTE + assignment.sample_slot.min(7) as u8,
