@@ -39,7 +39,8 @@ const SILENT_BY_DESIGN: &[&str] = &[
     "sample amp.gainPct min",
 ];
 
-/// Numeric config values the sweep leaves alone. A Drum kit's envelopes have no menu rows, and
+/// Numeric config values the sweep leaves alone. A Drum kit's amp envelope has no menu rows, its
+/// Filter Env Release only starts once a hit has died away under the kit's 30 ms amp release, and
 /// its velocity levels only pick the velocity of a stamped tile's level, which a plain hit does
 /// not use. A Sampler's Base Vel and velocity levels likewise only pick the velocity the runtime
 /// sends, and its Sample Slot only picks the slot its menu shows. Its other slots hold no sample.
@@ -53,9 +54,6 @@ const NOT_SWEPT: &[&str] = &[
     "drum ampEnv.decayMs",
     "drum ampEnv.sustainPct",
     "drum ampEnv.releaseMs",
-    "drum filterEnv.attackMs",
-    "drum filterEnv.decayMs",
-    "drum filterEnv.sustainPct",
     "drum filterEnv.releaseMs",
     "drum velocityLevels.high",
     "drum velocityLevels.medium",
@@ -188,6 +186,7 @@ fn sweep_base(family: &str) -> (Value, NativeMenuModel) {
                 voice["sweepMs"] = 40.into();
                 voice["tuneSemis"] = 7.into();
             }
+            set(config, "filterEnv.sustainPct", 0.0);
         }
         "sample" => {
             set(config, "tuneSemis", 7.0);

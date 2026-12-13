@@ -1359,7 +1359,7 @@ is one of the keys under test.
   |---|---|---|
   | Synth, FM, Plucked, Drum, Sampler Filter | Cutoff, Res, Env | Key, Type |
   | Amp (every type) | Gain, Vel | |
-  | Envelopes (Synth, FM, Plucked, Sampler) | Atk, Dec, Rel | Sus |
+  | Envelopes (Synth, FM, Plucked, Sampler, Drum Filter Env) | Atk, Dec, Rel | Sus |
   | Synth oscillator | Wave, Level, Detune | PW, Octave |
   | FM tone rows | Index, Ratio, Cutoff | Res, Fine, Gain |
   | Plucked string rows | Decay, Bright, Pick | Body, Disp, Gain |

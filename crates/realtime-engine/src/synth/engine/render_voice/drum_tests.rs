@@ -160,7 +160,7 @@ fn drum_new_voice_scalar_paths_are_strict_and_clamp_only_the_selected_voice() {
         assert!(DrumParamId::from_path(&format!("{path}Extra")).is_none());
     }
     let mut engine = drum_engine(DrumConfig::default(), 44_100);
-    assert_eq!(DrumParamId::ALL.len(), 14);
+    assert_eq!(DrumParamId::ALL.len(), 18);
     assert!(DrumParamId::ALL[..8]
         .iter()
         .copied()

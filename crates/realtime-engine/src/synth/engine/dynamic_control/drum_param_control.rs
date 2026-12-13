@@ -65,6 +65,21 @@ impl SynthEngine {
                 _ => ScalarMutation::Rejected,
             };
         }
+        let filter_env = &mut self.instruments[slot].filter_env;
+        let filter_env_mutation = match id {
+            DrumParamId::FilterEnvAttackMs => Some((&mut filter_env.attack_ms, 5000.0)),
+            DrumParamId::FilterEnvDecayMs => Some((&mut filter_env.decay_ms, 5000.0)),
+            DrumParamId::FilterEnvSustainPct => Some((&mut filter_env.sustain_pct, 100.0)),
+            DrumParamId::FilterEnvReleaseMs => Some((&mut filter_env.release_ms, 10000.0)),
+            _ => None,
+        }
+        .map(|(current, maximum)| set_clamped_f32(current, value, 0.0, maximum, 1.0));
+        if let Some(mutation) = filter_env_mutation {
+            if mutation == ScalarMutation::Changed {
+                self.refresh_synth_render_config(slot);
+            }
+            return mutation;
+        }
         let param = match id {
             DrumParamId::AmpGainPct => Glide::AmpGain,
             DrumParamId::AmpVelocitySensitivityPct => Glide::AmpVelocitySensitivity,

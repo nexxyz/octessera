@@ -50,10 +50,11 @@ Shape
 │   │   ├── Follow Transp.: [on | off]           ← default off
 │   │   ├── Follow Pitch: [on | off]             ← default off
 │   │   ├── Filter (group)                       ← Type, Cutoff, Res, Env Amount, Key Tracking
-│   │   └── Level (group)
-│   │       ├── Gain: [0..100] %                 ← kit-wide; default 80
-│   │       ├── Vel Sens: [0..100]
-│   │       └── Vel Levels (group)               ← High 120, Medium 85, Low 45: [1..127]
+│   │   ├── Level (group)
+│   │   │   ├── Gain: [0..100] %                 ← kit-wide; default 80
+│   │   │   ├── Vel Sens: [0..100]
+│   │   │   └── Vel Levels (group)               ← High 120, Medium 85, Low 45: [1..127]
+│   │   └── Filter Env (group)                   ← Attack, Decay, Sustain, Release; default A 5 / D 120 / S 70 / R 180
 │   ├── Sampler (group)                          ← type sampler
 │   │   ├── Kit (group)                          ← SDB Kit | Synth Kit | Dist Kit
 │   │   ├── Sample Slot: [1 | 2 | 3 | 4 | 5 | 6 | 7 | 8]
@@ -236,8 +237,10 @@ Shape
   the selected voice, not the kit-wide Gain.
 - Filter and Level are Drum's own values on Synth's control scales (default Gain 80%, Vel Sens
   100%). Key Tracking moves Cutoff with how far a hit is tuned from its Sound's own note (Tune plus
-  the tile's tune), as the Sampler does with a sample's own pitch: an untuned hit plays at Cutoff. Level also holds the Vel Levels that High, Medium and Low tiles play. There is no Amp
-  Env or Filter Env page.
+  the tile's tune), as the Sampler does with a sample's own pitch: an untuned hit plays at Cutoff.
+  Level also holds the Vel Levels that High, Medium and Low tiles play. Filter Env (default A 5,
+  D 120, S 70 %, R 180 ms) is what Env Amount moves the kit's cutoff with on each hit; there is no
+  Amp Env page.
 - Preview plays the selected voice at its own Tune with no tile offset, from the Main encoder,
   without Space or the sample browser.
 
@@ -352,10 +355,11 @@ Instrument rows offered as modulation, XY, and Aux targets:
   are not single live values.
 - Synth, FM, Plucked and MIDI Inst. in One-Shot: Gate, while Gate Mode is `ms`.
 - Drum: the slot's Gain, Vel Sens, Filter Cutoff, Res, Env Amount and Key Tracking (live), its
-  Filter Type (rebuilds the kit, as its menu edit does), Vel Levels High, Medium and Low, Follow
-  Transp. and Follow Pitch (read when a stamped tile fires), the Voice selector (picks the voice the
-  Edit rows show, like the Sampler's Sample Slot), plus each voice's Tune, Decay, Tone, Attack, Sweep
-  Pitch, Sweep Time, Noise and Level, which change the next hits and never ringing ones.
+  Filter Env (read when a hit starts), its Filter Type (rebuilds the kit, as its menu edit does),
+  Vel Levels High, Medium and Low, Follow Transp. and Follow Pitch (read when a stamped tile fires),
+  the Voice selector (picks the voice the Edit rows show, like the Sampler's Sample Slot), plus each
+  voice's Tune, Decay, Tone, Attack, Sweep Pitch, Sweep Time, Noise and Level, which change the next
+  hits and never ringing ones.
 - MIDI Drum: Enabled, Channel and Gate, like MIDI Inst.'s Enabled, Channel and Gate; a mapped
   Enabled or Channel change ends its held notes, as the menu edit does.
 - Sampler: every Sampler row except Loop Start, Loop End, Loop Fade and the `Tile ...` rows. Tune,

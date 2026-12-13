@@ -1,5 +1,7 @@
 use super::super::voice_config_read::config_number;
-use super::super::voice_shaping_groups::{json_filter_and_level_groups, shaping_item};
+use super::super::voice_shaping_groups::{
+    config_row_value, json_filter_and_level_groups, shaping_group, shaping_item,
+};
 use super::tile_stamp_items::tile_stamp_items;
 use super::{
     action_item, bool_item, enum_item, enum_item_from_strings, factory_load_group,
@@ -8,6 +10,7 @@ use super::{
 };
 use crate::native_menu::{FactoryLoadKind, PlatformAction};
 use crate::native_runner::voice_param_rows::DRUM_VOICE_ROWS;
+use crate::native_runner::voice_shaping_rows::FILTER_ENV_ROWS;
 use crate::native_runner::{drum_voice_default, DRUM_SOUNDS};
 
 pub(super) fn drum_group(config: &InstrumentMenuConfig<'_>, prefix: &str) -> NativeMenuItem {
@@ -86,6 +89,13 @@ pub(super) fn drum_group(config: &InstrumentMenuConfig<'_>, prefix: &str) -> Nat
         ),
         filter,
         level,
+        shaping_group(
+            "Filter Env",
+            &format!("{prefix}.drum"),
+            FILTER_ENV_ROWS
+                .iter()
+                .map(|row| (row, config_row_value(drum, row, row.path))),
+        ),
     ]);
     group("Drum", children)
 }

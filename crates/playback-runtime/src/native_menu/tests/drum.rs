@@ -57,7 +57,8 @@ fn drum_type_hides_note_mode_and_lists_drum_rows() {
             "Follow Transp.",
             "Follow Pitch",
             "Filter",
-            "Level"
+            "Level",
+            "Filter Env"
         ]
     );
     assert_eq!(
@@ -84,7 +85,7 @@ fn drum_type_hides_note_mode_and_lists_drum_rows() {
         .is_none());
     assert!(menu
         .item_for_key("instruments.0.drum.filterEnv.attackMs")
-        .is_none());
+        .is_some());
     assert!(menu.focus_current_group_label("Drum"));
     let _ = menu.press();
     assert_eq!(menu.snapshot().lines.len(), 8);
@@ -282,7 +283,8 @@ fn drum_slot_filter_volume_actions_and_binding_picker_keep_voice_scope() {
             "Follow Transp.",
             "Follow Pitch",
             "Filter",
-            "Level"
+            "Level",
+            "Filter Env"
         ]
     );
     fn offered<'a>(item: &'a NativeMenuItem, out: &mut Vec<&'a NativeParamBindingSpec>) {
@@ -325,6 +327,10 @@ fn drum_slot_filter_volume_actions_and_binding_picker_keep_voice_scope() {
             ("instruments.0.drum.velocityLevels.high", "High"),
             ("instruments.0.drum.velocityLevels.medium", "Medium"),
             ("instruments.0.drum.velocityLevels.low", "Low"),
+            ("instruments.0.drum.filterEnv.attackMs", "Attack"),
+            ("instruments.0.drum.filterEnv.decayMs", "Decay"),
+            ("instruments.0.drum.filterEnv.sustainPct", "Sustain"),
+            ("instruments.0.drum.filterEnv.releaseMs", "Release"),
         ]
     );
     assert!(find_item_by_key(&picker, "aux:0:turn.instruments.0.drum.voices.0.sound").is_none());

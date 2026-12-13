@@ -118,6 +118,10 @@ voice_param_ids!(DrumParamId {
     FilterResonance => "drum.filter.resonance",
     FilterEnvAmountPct => "drum.filter.envAmountPct",
     FilterKeyTrackingPct => "drum.filter.keyTrackingPct",
+    FilterEnvAttackMs => "drum.filterEnv.attackMs",
+    FilterEnvDecayMs => "drum.filterEnv.decayMs",
+    FilterEnvSustainPct => "drum.filterEnv.sustainPct",
+    FilterEnvReleaseMs => "drum.filterEnv.releaseMs",
 });
 
 impl DrumParamId {

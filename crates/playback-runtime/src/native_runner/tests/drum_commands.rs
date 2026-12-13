@@ -67,6 +67,12 @@ fn sound_is_structural_but_kit_voice_and_common_numeric_edits_are_typed() {
             0,
             1,
         ),
+        (
+            "instruments.0.drum.filterEnv.decayMs",
+            "drum.filterEnv.decayMs",
+            0,
+            1,
+        ),
     ] {
         assert!(runner.menu.focus_item_key(key), "{key}");
         runner.menu.state.editing = true;
@@ -108,6 +114,41 @@ fn sound_is_structural_but_kit_voice_and_common_numeric_edits_are_typed() {
 }
 
 #[test]
+fn filter_env_edits_and_aux_turns_reach_the_kit_and_save() {
+    let mut runner = drum_runner();
+    assert_eq!(
+        runner.instruments[0].drum_config["filterEnv"],
+        json!({ "attackMs": 5, "decayMs": 120, "sustainPct": 70, "releaseMs": 180 })
+    );
+    assert!(runner
+        .menu
+        .focus_item_key("aux:0:turn.instruments.0.drum.filterEnv.attackMs"));
+    device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
+    let aux = commands(&device_input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "id": "aux1", "delta": 4 }),
+    ));
+    assert!(
+        matches!(&aux[..], [RuntimeAudioCommand::SetDrumParam {
+        instrument_slot: 0, voice: 0, path, value, ..
+    }] if path == "drum.filterEnv.attackMs" && *value > 5.0),
+        "{aux:?}"
+    );
+    let saved = runner.config_payload();
+    assert_eq!(
+        saved["runtimeConfig"]["instruments"][0]["drum"]["filterEnv"]["attackMs"],
+        runner.instruments[0].drum_config["filterEnv"]["attackMs"]
+    );
+    assert_ne!(
+        saved["runtimeConfig"]["instruments"][0]["drum"]["filterEnv"]["attackMs"],
+        json!(5)
+    );
+}
+
+#[test]
 fn kit_vel_sens_adds_its_sources_like_every_other_vel_sens() {
     use super::super::modulation::target::TargetMode;
     use super::super::modulation::target_table::instrument_field_target;
@@ -116,7 +157,7 @@ fn kit_vel_sens_adds_its_sources_like_every_other_vel_sens() {
         "synth.amp.velocitySensitivityPct",
         "fm.amp.velocitySensitivityPct",
         "sample.amp.velocitySensitivityPct",
-        "drum.filter.cutoffHz",
+        "drum.filterEnv.sustainPct",
     ] {
         assert!(
             matches!(
@@ -126,6 +167,14 @@ fn kit_vel_sens_adds_its_sources_like_every_other_vel_sens() {
             "{field}"
         );
     }
+    assert!(matches!(
+        instrument_field_target("drum.filterEnv.attackMs"),
+        Some((_, TargetMode::Discrete))
+    ));
+    assert!(matches!(
+        instrument_field_target("drum.filter.cutoffHz"),
+        Some((_, TargetMode::Numeric))
+    ));
 }
 
 #[test]

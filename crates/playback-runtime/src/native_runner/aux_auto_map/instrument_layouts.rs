@@ -42,6 +42,8 @@ pub(super) fn instrument_envelope_auto_map(
         Some(runner.env_auto_map(&format!("{prefix}.pluck.ampEnv")))
     } else if field.starts_with("pluck.filterEnv.") {
         Some(runner.env_auto_map(&format!("{prefix}.pluck.filterEnv")))
+    } else if field.starts_with("drum.filterEnv.") {
+        Some(runner.env_auto_map(&format!("{prefix}.drum.filterEnv")))
     } else if field.starts_with("sample.ampEnv.") {
         Some(runner.env_auto_map(&format!("{prefix}.sample.ampEnv")))
     } else if field.starts_with("sample.filterEnv.") {
