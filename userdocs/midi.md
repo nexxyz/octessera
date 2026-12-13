@@ -149,3 +149,10 @@ it stays quiet, so a delay synced to it holds its last tempo between songs.
 It sends a straight clock: your swing stays here, so the other box won't
 shuffle along. Song Position Pointer is ignored both ways: Continue resumes
 from wherever Octessera paused, even if your DAW moved its playhead.
+
+## What MIDI doesn't do here
+
+Octessera speaks notes, CC, clock and Start/Stop. Program Change and Bank
+Select are ignored when they come in, and a MIDI Inst. sends none, so pick
+your outboard sound on the gear itself. CC 0 and 32 are just ordinary CCs to
+a CC In slot. SysEx comes in and quietly goes nowhere.
