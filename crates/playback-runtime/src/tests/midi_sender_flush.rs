@@ -357,13 +357,15 @@ fn an_echoed_midi_start_neither_rewinds_nor_sends_start_again() {
             &mut host,
         )
         .unwrap();
+    let before = Instant::now();
     runtime.advance(100, &mut runner, &mut host).unwrap();
     let played = runner.pulse;
     assert!(played > 0);
 
     let echo = wire_until_start(&rx);
+    let received_at = before + DELAY + Duration::from_millis(10);
     runtime
-        .handle_midi_realtime_bytes_with_output(&echo, Some(Instant::now()), &mut runner, &mut host)
+        .handle_midi_realtime_bytes_with_output(&echo, Some(received_at), &mut runner, &mut host)
         .unwrap();
     host.sender
         .send(Some(Instant::now() + DELAY * 2), &MARKER)
