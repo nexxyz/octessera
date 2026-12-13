@@ -11,7 +11,7 @@ pub(crate) fn system_menu_save_default_emits_portable_patch_payload() {
     );
     assert_eq!(
         snapshot_from(&opened)["display"]["title"],
-        "Confirm Default"
+        "Confirm Save"
     );
     let messages = confirm_current_dialog(&mut runner);
 

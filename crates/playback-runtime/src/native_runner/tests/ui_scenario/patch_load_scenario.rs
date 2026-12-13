@@ -41,7 +41,7 @@ pub(super) fn factory_patch(device: &mut DeviceDriver) {
     menu.open_group("Maintenance");
     menu.open_group_exact("Reset");
     menu.activate_action("Factory Patch");
-    menu.confirm("Confirm Factory");
+    menu.confirm("Confirm Load");
     menu.settle_deferred_work();
     assert_eq!(device.snapshot()["display"]["toast"], "Factory loaded");
 }
@@ -300,7 +300,7 @@ pub(super) fn empty_patch(device: &mut DeviceDriver) {
     menu.open_group("Maintenance");
     menu.open_group_exact("Reset");
     menu.activate_action("Empty Patch");
-    menu.confirm("Confirm Load Empty");
+    menu.confirm("Confirm Load");
     menu.settle_deferred_work();
     assert_eq!(device.snapshot()["display"]["toast"], "Empty patch");
 }

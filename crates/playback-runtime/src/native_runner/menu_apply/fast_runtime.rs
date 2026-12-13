@@ -59,8 +59,9 @@ impl NativeRunner {
                 Some(self.fast_dsp_config_menu_key())
             }
             "hdmi.mode" => Some(self.fast_string_menu_key(key, |runner, value| {
-                let mode =
-                    NativeHdmiMode::from_wire_name(&value).unwrap_or(NativeHdmiMode::Terminal);
+                let Some(mode) = NativeHdmiMode::from_wire_name(&value) else {
+                    return false;
+                };
                 let changed = runner.display.hdmi.mode != mode;
                 runner.display.hdmi.mode = mode;
                 if changed {

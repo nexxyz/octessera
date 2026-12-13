@@ -143,7 +143,7 @@ pub(crate) fn number_params_emit_bar_values_and_pan_uses_marker_format() {
     menu.open_labels(&["System", "Audio"]);
     menu.select_label("Master Vol");
     let volume = menu.snapshot();
-    assert!(volume.lines.iter().any(|line| line == "  Master Vol 100"));
+    assert!(volume.lines.iter().any(|line| line == "  Master Vol 100%"));
     assert!(matches!(
         volume.bar_values.get(volume.selected_row.unwrap()),
         Some(Some(NativeMenuBarValue {

@@ -47,7 +47,7 @@ fn hdmi_menu_displays_terminal_for_the_stored_terminal_mode() {
         item.value,
         NativeMenuValue::Enum {
             options: vec![
-                "Terminal".into(),
+                "terminal".into(),
                 "live-grid".into(),
                 "plain-grid".into(),
                 "active-behavior".into(),
@@ -58,7 +58,7 @@ fn hdmi_menu_displays_terminal_for_the_stored_terminal_mode() {
     );
     assert_eq!(
         runner.menu.value_for_key("hdmi.mode").as_deref(),
-        Some("Terminal")
+        Some("terminal")
     );
     assert!(runner.menu.focus_item_key("hdmi.mode"));
     assert!(runner
@@ -136,7 +136,7 @@ fn hdmi_menu_can_return_to_none() {
     assert!(runner.menu.turn_key("hdmi.mode", -1));
     assert_eq!(
         runner.menu.value_for_key("hdmi.mode").as_deref(),
-        Some("Terminal")
+        Some("terminal")
     );
     assert!(runner.apply_menu_key_fast("hdmi.mode"));
     assert_eq!(
@@ -185,7 +185,7 @@ fn hdmi_terminal_payload_displays_terminal() {
 
     assert_eq!(
         runner.menu.value_for_key("hdmi.mode").as_deref(),
-        Some("Terminal")
+        Some("terminal")
     );
     assert_eq!(
         runner.config_payload()["runtimeConfig"]["hdmi"]["mode"],

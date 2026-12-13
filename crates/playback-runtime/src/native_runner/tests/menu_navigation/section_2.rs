@@ -170,7 +170,7 @@ pub(crate) fn system_menu_midi_panic_emits_panic_effect() {
         &mut runner,
         json!({ "type": "encoder_press", "id": "main" }),
     );
-    assert_eq!(snapshot_from(&opened)["display"]["title"], "Confirm MIDI");
+    assert_eq!(snapshot_from(&opened)["display"]["title"], "Confirm Panic");
     let messages = confirm_current_dialog(&mut runner);
 
     assert!(messages.iter().any(|message| matches!(

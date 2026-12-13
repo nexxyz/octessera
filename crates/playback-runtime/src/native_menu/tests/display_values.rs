@@ -31,7 +31,7 @@ fn values_show_their_unit_without_a_space_and_off_where_zero_switches_off() {
         ("play.fx.target", "fx_bus_2", "B2"),
         ("instruments.0.pluck.bodyFrequencyHz", "500", "500Hz"),
         ("dsp.busIdleThreshold", "-140", "-140dB"),
-        ("dsp.busIdleThreshold", "exact", "exact"),
+        ("dsp.busIdleThreshold", "exact", "Exact"),
         ("dsp.workerWarningThreshold", "85", "85%"),
         ("transport.bpm", "120", "120bpm"),
         ("recording.maxMinutes", "30", "30min"),
@@ -74,6 +74,14 @@ fn stored_ids_show_their_display_labels() {
         ("mixer.buses.0.slot1.type", "filter_lfo", "Filter LFO"),
         ("mixer.master.slots.0.type", "compressor", "Compressor"),
         ("play.fx.type", "filter_sweep", "filter sweep"),
+        ("hdmi.mode", "terminal", "Terminal"),
+        ("numericDisplayMode", "numbers", "Numbers"),
+        ("homeVisual", "waterfall", "Waterfall"),
+        ("midiSyncMode", "external", "External"),
+        ("midi.sendInstruments", "all", "All Inst."),
+        ("sound.voiceStealingMode", "auto-balanced", "Bal"),
+        ("sound.voiceStealingMode", "none", "None"),
+        ("masterVolume", "80", "80%"),
     ] {
         assert_eq!(shown(key, raw), expected, "{key} = {raw}");
     }

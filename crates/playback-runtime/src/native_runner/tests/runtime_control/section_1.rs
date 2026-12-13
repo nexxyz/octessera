@@ -57,7 +57,7 @@ pub(crate) fn clear_all_confirmation_cancel_is_noop() {
         .unwrap();
     assert_eq!(
         runner.display.confirm_dialog.as_ref().unwrap().title,
-        "Confirm Load Empty"
+        "Confirm Load"
     );
 
     device_input(

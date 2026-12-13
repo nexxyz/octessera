@@ -8,7 +8,7 @@ pub(super) fn clear_all_from_visible_ui(device: &mut DeviceDriver) {
     menu.open_group("Maintenance");
     menu.open_group_exact("Reset");
     menu.activate_action("Empty Patch");
-    menu.confirm("Confirm Load Empty");
+    menu.confirm("Confirm Load");
     menu.back_to_root();
 }
 

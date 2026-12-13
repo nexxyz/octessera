@@ -232,7 +232,7 @@ pub(super) fn hdmi_video_group(config: &NativeMenuConfig) -> NativeMenuItem {
         "Mode",
         "hdmi.mode",
         vec![
-            "Terminal",
+            "terminal",
             "live-grid",
             "plain-grid",
             "active-behavior",

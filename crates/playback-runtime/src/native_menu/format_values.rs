@@ -67,7 +67,7 @@ pub(crate) fn format_display_value(key: Option<&str>, value: impl ToString) -> S
     if key == "midi.sendInstruments" {
         return match raw.as_str() {
             "midi" => "MIDI inst.".into(),
-            "all" => "all inst.".into(),
+            "all" => "All Inst.".into(),
             _ => raw,
         };
     }
@@ -82,9 +82,10 @@ pub(crate) fn format_display_value(key: Option<&str>, value: impl ToString) -> S
         return match raw.as_str() {
             "fixed12" => "12".into(),
             "fixed16" => "16".into(),
-            "auto-soft" => "soft".into(),
-            "auto-balanced" => "bal".into(),
-            "auto-hard" => "hard".into(),
+            "auto-soft" => "Soft".into(),
+            "auto-balanced" => "Bal".into(),
+            "auto-hard" => "Hard".into(),
+            "none" => "None".into(),
             _ => raw,
         };
     }
@@ -168,7 +169,7 @@ fn format_system_value(key: &str, raw: &str) -> Option<String> {
         "recording.maxMinutes" => format!("{raw}min"),
         "transport.bpm" => format!("{raw}bpm"),
         "dsp.busIdleThreshold" if raw != "exact" => format!("{raw}dB"),
-        "dsp.workerWarningThreshold" | "buttonBrightness" | "gridBrightness" => {
+        "dsp.workerWarningThreshold" | "buttonBrightness" | "gridBrightness" | "masterVolume" => {
             format!("{raw}%")
         }
         _ => return None,
@@ -240,7 +241,16 @@ fn enum_display_label(key: &str, raw: &str) -> Option<&'static str> {
         ("play.fx.type", "trance_gate") => "gate",
         ("play.fx.type", "dub_throw") => "dub",
         ("play.fx.type", "hp_riser") => "HP riser",
-        ("hdmi.mode", "Terminal") => "Terminal",
+        ("numericDisplayMode", "bar") => "Bar",
+        ("numericDisplayMode", "numbers") => "Numbers",
+        ("homeVisual", "none") => "None",
+        ("homeVisual", "scope") => "Scope",
+        ("homeVisual", "spectrum") => "Spectrum",
+        ("homeVisual", "waterfall") => "Waterfall",
+        ("midiSyncMode", "internal") => "Internal",
+        ("midiSyncMode", "external") => "External",
+        ("dsp.busIdleThreshold", "exact") => "Exact",
+        ("hdmi.mode", "terminal") => "Terminal",
         ("hdmi.mode", "live-grid") => "Live Grid",
         ("hdmi.mode", "plain-grid") => "Plain Grid",
         ("hdmi.mode", "active-behavior") => "Behavior",

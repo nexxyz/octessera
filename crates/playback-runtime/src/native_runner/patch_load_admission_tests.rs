@@ -34,11 +34,7 @@ fn turn_main(runner: &mut NativeRunner, delta: i64) -> Vec<RunnerMessage> {
 fn confirm_load(runner: &mut NativeRunner, key: &str) -> Vec<RunnerMessage> {
     assert!(runner.menu.focus_item_key(key));
     let opened = press_main(runner);
-    let expected = if key == "default.load" {
-        "Confirm Default"
-    } else {
-        "Confirm Load"
-    };
+    let expected = "Confirm Load";
     let snapshot = snapshot_from(&opened);
     assert_eq!(snapshot["display"]["title"], expected);
     let lines = snapshot["display"]["lines"].as_array().unwrap();
@@ -162,7 +158,7 @@ fn queue_manual_default_save(runner: &mut NativeRunner) {
     let opened = press_main(runner);
     assert_eq!(
         snapshot_from(&opened)["display"]["title"],
-        "Confirm Default"
+        "Confirm Save"
     );
     let _ = turn_main(runner, 1);
     let _ = press_main(runner);
@@ -237,7 +233,7 @@ fn eligible_default_load_opens_cancel_first_confirmation() {
     assert!(runner.menu.focus_item_key("default.load"));
     let opened = press_main(&mut runner);
     let snapshot = snapshot_from(&opened);
-    assert_eq!(snapshot["display"]["title"], "Confirm Default");
+    assert_eq!(snapshot["display"]["title"], "Confirm Load");
     let lines = snapshot["display"]["lines"].as_array().unwrap();
     let cancel_index = lines.iter().position(|line| line == "Cancel").unwrap();
     let confirm_index = lines
@@ -378,7 +374,7 @@ fn consecutive_loads_each_open_their_dialog_and_load() {
         let opened = press_main(&mut runner);
         assert_eq!(
             snapshot_from(&opened)["display"]["title"],
-            "Confirm Default",
+            "Confirm Load",
             "round {round}"
         );
         let _ = turn_main(&mut runner, 1);

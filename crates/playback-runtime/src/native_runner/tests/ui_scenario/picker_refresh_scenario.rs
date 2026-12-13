@@ -91,7 +91,7 @@ pub(super) fn run_behavior_change() {
     menu.open_group("Maintenance");
     menu.open_group_exact("Reset");
     menu.activate_action("Factory Patch");
-    menu.confirm("Confirm Factory");
+    menu.confirm("Confirm Load");
     menu.settle_deferred_work();
     for (layer, behavior) in [("L7", "groove"), ("L8", "clave"), ("L1", "clave")] {
         open_from_root(&mut device, &["Build", layer, "Beh.", "[Rhythm]"]);

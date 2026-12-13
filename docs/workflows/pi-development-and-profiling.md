@@ -525,7 +525,7 @@ The `usb_audio*` scenarios check underruns only: `usb_audio` during the level
 take, `usb_audio_fx` while the tape stop is held, and `usb_audio_hold` for the
 whole take.
 
-- `usb_midi`: external sync, Clock In, Follow S/S and Send MIDI all inst. L1
+- `usb_midi`: external sync, Clock In, Follow S/S and Send MIDI All Inst. L1
   steps a Drum on every bottom tile at 1/8 (its kick mirrored on channel 1), L2
   a MIDI Drum on channel 10 with two stamped tiles and a 150 ms Gate.
   `host_usb_midi.py` sends Start and 24 PPQN clock at 100 BPM for 120 s, 140
@@ -562,14 +562,14 @@ whole take.
   same void rule as `usb_midi`.
 - `usb_echo_repeat`: Notes In on and L1 stepping C4 every 1/16 (Gate 150 ms),
   first on a MIDI Inst. with Notes Thru on, then on a Synth mirrored by Send
-  MIDI all inst. `host_usb_midi_echo.py` echoes every note back after 3 ms at
+  MIDI All Inst. `host_usb_midi_echo.py` echoes every note back after 3 ms at
   120 BPM, then sends Stop. It needs one C4 per step (32), none after Stop, and
   no echoed note-off cutting a C4 short (each paired note lasts at least
   100 ms). With the MIDI Inst., stopped: 10 key-60 presses 60 ms apart must all
   be forwarded, a press 150 ms after a sequenced C4 must not be (the 250 ms
   own-note rule), and a key held 1 s through a 300 ms echo must be forwarded
   as exactly one note-on and one note-off.
-- `usb_two_layers`: a Synth with Hold mirrored by Send MIDI all inst., and two
+- `usb_two_layers`: a Synth with Hold mirrored by Send MIDI All Inst., and two
   scanning layers on note 60 overlapping on row 0. `host_usb_midi_layers.py`
   clocks five 8-step passes with L1 selected, then L2. Passes 2-4 must release
   note 60 by their last step and play the same notes on the same steps, nothing

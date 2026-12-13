@@ -27,7 +27,7 @@ The pre-push hook runs it too. The recipe lives in
 
 ### 1. Clear to an empty patch
 
-`System > Maintenance > Reset > Empty Patch`, then `Confirm Load Empty`.
+`System > Maintenance > Reset > Empty Patch`, then `Confirm Load`.
 
 ### 2. Build and paint
 

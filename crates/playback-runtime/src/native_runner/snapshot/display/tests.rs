@@ -55,7 +55,10 @@ fn system_save_and_load_confirmations_fit_their_detail_on_one_line() {
         let snapshot = runner.snapshot().unwrap();
         let lines = snapshot["display"]["lines"].as_array().unwrap();
 
-        assert_eq!(snapshot["display"]["title"], "Confirm System");
+        assert_eq!(
+            snapshot["display"]["title"],
+            if detail == "Save System" { "Confirm Save" } else { "Confirm Load" }
+        );
         assert_eq!(lines.len(), 3);
         assert_eq!(lines[0], format!("{detail} settings?"));
         assert_eq!(lines[1], "Cancel");

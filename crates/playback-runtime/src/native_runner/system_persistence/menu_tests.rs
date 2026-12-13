@@ -60,7 +60,7 @@ fn confirmed_system_save_updates_system_baseline_without_acknowledging_patch_sav
     runner.mark_system_dirty();
     let system_dirty_revision = runner.pending.system_persistence.dirty_revision;
 
-    let messages = confirm(&mut runner, "system.save", "Confirm System");
+    let messages = confirm(&mut runner, "system.save", "Confirm Save");
     let (effect, payload) = messages
         .iter()
         .find_map(|message| match message {
@@ -111,7 +111,7 @@ fn confirmed_system_load_runs_while_patch_save_is_pending_and_preserves_its_debo
     full["runtimeConfig"]["displayBrightness"] = json!(8);
     let system = crate::split_system_patch_documents(&full).unwrap().system;
 
-    let messages = confirm(&mut runner, "system.load", "Confirm System");
+    let messages = confirm(&mut runner, "system.load", "Confirm Load");
     assert!(messages.iter().any(|message| matches!(message,
         RunnerMessage::PlatformEffects { effects }
             if effects.contains(&RuntimePlatformEffect::StoreLoadSystem)

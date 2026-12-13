@@ -37,25 +37,25 @@ impl NativeRunner {
         } else {
             match platform_action {
                 PlatformAction::FactoryLoad => (
-                    "Confirm Factory",
+                    "Confirm Load",
                     format!(
                         "Load the factory patch? {} Device settings stay.",
                         self.load_consequence()
                     ),
                 ),
                 PlatformAction::SystemClearAll => (
-                    "Confirm Load Empty",
+                    "Confirm Load",
                     format!(
                         "Load an empty patch? {} Device settings stay.",
                         self.load_consequence()
                     ),
                 ),
                 PlatformAction::SystemFactoryReset => (
-                    "Confirm Factory Sys.",
+                    "Confirm Reset",
                     "Put device settings back to factory? Patches and presets stay. Then it asks to restart."
                         .into(),
                 ),
-                PlatformAction::MidiPanic => ("Confirm MIDI", "Send MIDI panic?".into()),
+                PlatformAction::MidiPanic => ("Confirm Panic", "Send MIDI panic?".into()),
                 PlatformAction::SystemReboot => ("Confirm Reboot", "Reboot Octessera?".into()),
                 PlatformAction::SystemShutdown => {
                     ("Confirm Shutdown", "Shut down Octessera?".into())
@@ -109,8 +109,8 @@ impl NativeRunner {
                     ("Confirm Update", "Apply the update now?".into())
                 }
                 PlatformAction::SystemRollback => (
-                    "Confirm Rollback",
-                    "Rollback to the previous release?".into(),
+                    "Confirm Roll Back",
+                    "Roll back to the previous release?".into(),
                 ),
                 PlatformAction::FactoryInstrumentLoad { kind, slot, id } => {
                     let (title, family) = match kind {
@@ -180,9 +180,9 @@ impl NativeRunner {
                 };
                 Some(("Confirm Rename", detail))
             }
-            PlatformAction::DefaultSave => Some(("Confirm Default", "Save current patch?".into())),
+            PlatformAction::DefaultSave => Some(("Confirm Save", "Save current patch?".into())),
             PlatformAction::DefaultLoad => Some((
-                "Confirm Default",
+                "Confirm Load",
                 if self.auto_save_default {
                     "Load saved patch? Auto Save is on, so there's nothing older to go back to."
                         .into()
@@ -190,8 +190,8 @@ impl NativeRunner {
                     format!("Load saved patch? {}", self.load_consequence())
                 },
             )),
-            PlatformAction::SystemSave => Some(("Confirm System", "Save System settings?".into())),
-            PlatformAction::SystemLoad => Some(("Confirm System", "Load System settings?".into())),
+            PlatformAction::SystemSave => Some(("Confirm Save", "Save System settings?".into())),
+            PlatformAction::SystemLoad => Some(("Confirm Load", "Load System settings?".into())),
             PlatformAction::PresetLoad(name) => Some((
                 "Confirm Load",
                 format!("Load preset {name}? {}", self.load_consequence()),

@@ -320,7 +320,7 @@ fn native_update_menu_fixture_exercises_pi_update_flow() {
 
     fixture.focus_and_press("system.rollback", "Rollback");
     fixture.assert_dialog(
-        "Confirm Rollback",
+        "Confirm Roll Back",
         json!(["Rollback to the", "previous release?", "Cancel", "Confirm"]),
     );
     fixture.default_current_dialog();
@@ -332,7 +332,7 @@ fn native_update_menu_fixture_exercises_pi_update_flow() {
 
     fixture.focus_and_press("system.rollback", "Rollback");
     fixture.assert_dialog(
-        "Confirm Rollback",
+        "Confirm Roll Back",
         json!(["Rollback to the", "previous release?", "Cancel", "Confirm"]),
     );
     fixture.cancel_current_dialog();
@@ -344,7 +344,7 @@ fn native_update_menu_fixture_exercises_pi_update_flow() {
 
     fixture.focus_and_press("system.rollback", "Rollback");
     fixture.assert_dialog(
-        "Confirm Rollback",
+        "Confirm Roll Back",
         json!(["Rollback to the", "previous release?", "Cancel", "Confirm"]),
     );
     fixture.confirm_current_dialog();

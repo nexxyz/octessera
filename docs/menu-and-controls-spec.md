@@ -372,10 +372,10 @@ Aux mappings modal:
   end. Real paths look like `/B/L1: life`, `/S/FX Buses`, and `../Reset`. Section color follows
   the canonical section path, not the shortened text.
 - Named target selectors (instrument slot, layer index, mixer route) display computed names, for
-  example `I1: synth`, `L3: rain`, `B2`, never raw IDs.
+  example `I1: Synth`, `L3: rain`, `B2`, never raw IDs.
 - The instrument selectors under `Link > Lx > Scanning` and `Link > Lx > Events` keep options as
   `none` plus `I#: name`. Unselected rows show only `I#`; the selected row shows the full
-  `I#: name` on the same row (`Instr. I1: synth`). Long selected values scroll horizontally while
+  `I#: name` on the same row (`Instr. I1: Synth`). Long selected values scroll horizontally while
   browsing and editing.
 
 ### Parameter target pickers
@@ -516,10 +516,10 @@ change; only the distance per detent does.
   it stays down. Every platform remembers a port by its name (a repeated name adds `#1`, `#2`, ...),
   so it finds its device again after the port list reorders.
 - `System > MIDI > Send MIDI` gates only the copy of internal instruments' notes to MIDI out.
-  With `MIDI inst.` (the default) internal notes never reach the MIDI sender; `all inst.` sends
+  With `MIDI Inst.` (the default) internal notes never reach the MIDI sender; `All Inst.` sends
   them on their slot's channel. Drum hits send the GM note of their voice's Sound, Sampler hits
   notes 36..43 for slots 1..8, each a fixed 100 ms note at the hit's velocity. Clock and CC out are
-  unaffected. Switching to `MIDI inst.` sends exact note-offs for the copied notes still held, and
+  unaffected. Switching to `MIDI Inst.` sends exact note-offs for the copied notes still held, and
   leaves MIDI Inst. and MIDI Drum notes alone. An instrument muted in Play Mix sends no copies;
   muting it sends the same exact note-offs for its held copies.
 - `System > MIDI > Notes In` (default on) lets incoming notes play the layers on every platform:
@@ -538,10 +538,10 @@ change; only the distance per detent does.
   rules) or MIDI Drum slot (held until the key-up) forwards the note to its
   own MIDI channel at the key's own velocity, not the MIDI Inst.'s Velocity; with it off (the default) Notes In ignores MIDI Inst. and MIDI Drum slots
   completely: no forward and no Looper recording, and keys on those slots leave the passed-on-note
-  echo bookkeeping idle (Send MIDI `all inst.` copies of keys on internal slots still use it).
+  echo bookkeeping idle (Send MIDI `All Inst.` copies of keys on internal slots still use it).
   Turning Notes Thru off in the menu sends a note-off for every forwarded key still held, as Notes In off does,
   and leaves keys held on internal slots alone. Octessera takes a MIDI keyboard as input; it is not
-  a MIDI thru box, so forwarding stays a convenience with known edges (below). An incoming note-on is taken as an echo and dropped (no sound, no forward, no recording) when Octessera itself played a note-on on that channel and key to MIDI out (a layer's MIDI part, a Keys press, a Send MIDI copy) less than 250 ms before, at any velocity, counting from when it goes on the wire or is due to; the trade-off is that a player really pressing that channel and key within that window is not heard. A key-up releases only a key Notes In pressed, so the echo of Octessera's own note-off ends nothing. A key forwarded from MIDI In drops one identical note-on (channel, note, velocity) as its echo while that key is still down, as a real repeat needs a key-up first, or, once the key is up, until 20 ms after the forwarded note went out, so a tap released before a fast thru sends it back does not loop either. 20 ms covers a fast echo's round trip and stays under 32nds at 240 BPM (31 ms), so a drum machine's 16ths or 32nds go out. Forwarding's known limits, accepted rather than fixed: identical note-ons closer together than 20 ms on a forwarding slot lose every other hit, each second one being taken as the first one's echo; a thru that echoes each note twice loops, as only the first echo is recognized; when the slot's MIDI channel differs from the keyboard channel, the key-up does not clear the forwarded note's echo entry, so one later identical note-on on the slot's channel can be swallowed; a thru whose round trip takes 20 ms or more can loop a short tap; and under Send MIDI `all inst.` the Send MIDI copies of keys played on internal slots are passed on too, so they carry these same limits whatever Notes Thru says. Keep the forwarding device's thru off. Note-offs are never dropped, so a player repeating a key, even at a fixed velocity, plays every hit at least 20 ms apart; an incoming note-off leaves Octessera's own notes remembered, as a device echoes a retrigger's note-off right before its note-on. Panic, a patch load, MIDI Active off, Notes In off and Stop send a note-off for every held
+  a MIDI thru box, so forwarding stays a convenience with known edges (below). An incoming note-on is taken as an echo and dropped (no sound, no forward, no recording) when Octessera itself played a note-on on that channel and key to MIDI out (a layer's MIDI part, a Keys press, a Send MIDI copy) less than 250 ms before, at any velocity, counting from when it goes on the wire or is due to; the trade-off is that a player really pressing that channel and key within that window is not heard. A key-up releases only a key Notes In pressed, so the echo of Octessera's own note-off ends nothing. A key forwarded from MIDI In drops one identical note-on (channel, note, velocity) as its echo while that key is still down, as a real repeat needs a key-up first, or, once the key is up, until 20 ms after the forwarded note went out, so a tap released before a fast thru sends it back does not loop either. 20 ms covers a fast echo's round trip and stays under 32nds at 240 BPM (31 ms), so a drum machine's 16ths or 32nds go out. Forwarding's known limits, accepted rather than fixed: identical note-ons closer together than 20 ms on a forwarding slot lose every other hit, each second one being taken as the first one's echo; a thru that echoes each note twice loops, as only the first echo is recognized; when the slot's MIDI channel differs from the keyboard channel, the key-up does not clear the forwarded note's echo entry, so one later identical note-on on the slot's channel can be swallowed; a thru whose round trip takes 20 ms or more can loop a short tap; and under Send MIDI `All Inst.` the Send MIDI copies of keys played on internal slots are passed on too, so they carry these same limits whatever Notes Thru says. Keep the forwarding device's thru off. Note-offs are never dropped, so a player repeating a key, even at a fixed velocity, plays every hit at least 20 ms apart; an incoming note-off leaves Octessera's own notes remembered, as a device echoes a retrigger's note-off right before its note-on. Panic, a patch load, MIDI Active off, Notes In off and Stop send a note-off for every held
   keyboard note, forwarded ones included; Pause keeps a key still down sounding until its
   key-up. The key's layer, while its Looper
   overdubs, records the note as a press and release of the lowest-index tile
@@ -626,7 +626,7 @@ change; only the distance per detent does.
   momentary FX and route; the bus chain's output before its momentary FX, pan and volume; or the
   master mix. It draws at `x=2..125`, `y=12..107` with the same scope, spectrum and waterfall
   (96 rows, one band each) as the home band, opens on `Scope`, and the breadcrumb ends with the
-  picture's name (`../I1: synth/Scope`). Main press cycles `Scope`, `Spectrum`, `Waterfall`;
+  picture's name (`../I1: Synth/Scope`). Main press cycles `Scope`, `Spectrum`, `Waterfall`;
   Main turn adjusts the shown picture (see the visual adjustments below); Back closes it onto the
   same page and row. Modifier chords (help, Aux peek, single step), popups over it, grid, Aux,
   keys and transport keep their meaning. Anything

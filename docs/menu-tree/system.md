@@ -33,17 +33,17 @@ System
 │   ├── Auto Hints: [on | off]           default on
 │   └── Manual Hints: [on | off]         default on
 ├── Audio (group)
-│   ├── Master Vol: [0..100] step 1
+│   ├── Master Vol: [0..100] step 1          shown with %
 │   ├── USB Audio: [on | off]            ← Raspberry and Orange; hidden in Raspberry Host; applies live
 │   ├── HDMI Audio: [on | off]           ← Raspberry and Orange; applies live
 │   ├── Perf. Mode: [latency | capacity] ← Raspberry and Orange; shown as Lat | Cap; restart-sensitive
-│   ├── Polyphony: [fixed12 | fixed16 | auto-soft | auto-balanced | auto-hard | none]
+│   ├── Polyphony: [fixed12 | fixed16 | auto-soft | auto-balanced | auto-hard | none]  ← shown as 12 | 16 | Soft | Bal | Hard | None
 │   └── Engine (group)
 │       ├── CPU Warn: [70 | 75 | 80 | 85 | 90 | 95]  default 85
-│       └── Bus Idle: [exact | -140 | -120 | -100 | -80]  default -120
+│       └── Bus Idle: [exact | -140 | -120 | -100 | -80]  ← exact shown as Exact;  default -120
 ├── MIDI (group)
 │   ├── MIDI Active: [on | off]
-│   ├── Send MIDI: [midi | all]          ← shown as MIDI inst. | all inst.; default midi
+│   ├── Send MIDI: [midi | all]          ← shown as MIDI Inst. | All Inst.; default midi
 │   ├── Notes In: [on | off]             default on
 │   ├── Notes Thru: [on | off]           default off
 │   ├── In Transp.: [on | off]     default off; saved as midi.notesInTranspose
@@ -52,7 +52,7 @@ System
 │   │   └── MIDI In (group)              ← Disconnect, then one action per detected input port
 │   ├── USB MIDI: [on | off]             ← Orange and Raspberry Gadget; owns both Gadget MIDI directions; applies live
 │   └── Sync / Clock (group)
-│       ├── Sync: [internal | external]
+│       ├── Sync: [internal | external]    ← shown as Internal | External
 │       ├── Clock Out: [on | off]        ← sends only while Sync is internal, as do outgoing Start/Stop
 │       ├── Clock In: [on | off]
 │       └── Follow S/S: [on | off]       ← off ignores MIDI Start/Continue/Stop under either Sync
@@ -72,10 +72,10 @@ System
 │   └── USB Role: [Gadget | Host]        ← Raspberry only; applies live
 ├── Display (group)
 │   ├── Ghost Tiles: [on | off]
-│   ├── Num Style: [bar | numbers]       default bar
+│   ├── Num Style: [bar | numbers]       ← shown as Bar | Numbers; default bar
 │   ├── Main Font: [Octessera | Original]   default Octessera; menu rows and toast (m5x7)
 │   ├── Small Font: [Octessera | Original]  default Octessera; breadcrumb and footer hints (Tom Thumb)
-│   ├── Home Visual: [none | scope | spectrum | waterfall]  default scope; the home page's signal band
+│   ├── Home Visual: [none | scope | spectrum | waterfall]  ← shown Title Case; default scope; the home page's signal band
 │   ├── View on Back: [on | off]         default on; Back on the home page opens the performance view
 │   ├── View at Boot: [on | off]         default off; startup ends in the performance view
 │   ├── Dim Timer: [0..600] step 10 s
@@ -84,7 +84,7 @@ System
 │   ├── Grid Bright: [10..100] step 5
 │   ├── Button Bright: [10..100] step 5
 │   └── HDMI Video (group)               ← Raspberry and Orange
-│       ├── Mode: [Terminal | Live Grid | Plain Grid | Behavior | Cycle]   ← stored as Terminal, live-grid, plain-grid, active-behavior, cycle-behaviors
+│       ├── Mode: [Terminal | Live Grid | Plain Grid | Behavior | Cycle]   ← stored as terminal, live-grid, plain-grid, active-behavior, cycle-behaviors
 │       ├── Bars per Cycle: [1..64]      ← Cycle only
 │       └── Grid Lines: [on | off]
 ├── Live Show Mode (group)               ← Raspberry and Orange
@@ -173,19 +173,19 @@ nothing changes until Confirm.
 | Save As > Save | `Confirm Save` | `Save preset <name>?`, or `Overwrite preset <name>?` when a preset already has that name; after a save, Save As drafts a fresh name. With 256 presets (`USER_DATA_MAX_PRESETS`, the most a backup carries) a new name opens no dialog and toasts `Not saved: 256 presets max. Delete one first.` |
 | Presets > Save | `Confirm Save` | `Overwrite preset <name>?` |
 | Rename > Apply | `Confirm Rename` | `Rename <old> to <new>?`, or `Overwrite preset <new> with <old>?` when another preset already has the new name |
-| Save Default / Load Default | `Confirm Default` | `Save current patch?` / `Load saved patch? Unsaved changes are lost.` (with Auto Save on: `Load saved patch? Auto Save is on, so there's nothing older to go back to.`) |
-| Save System / Load System | `Confirm System` | `Save System settings?` / `Load System settings?` |
+| Save Default / Load Default | `Confirm Save` / `Confirm Load` | `Save current patch?` / `Load saved patch? Unsaved changes are lost.` (with Auto Save on: `Load saved patch? Auto Save is on, so there's nothing older to go back to.`) |
+| Save System / Load System | `Confirm Save` / `Confirm Load` | `Save System settings?` / `Load System settings?` |
 | SD Card 2 Start Transfer | `Confirm SD2 Transfer` | `Playback stops while your computer has SD2. Turn USB Audio and USB MIDI off first.` |
 | SD Card 2 Stop Transfer | `Confirm SD2 Transfer` | `Eject OLED SD2 on the host first, then stop transfer.` |
 | Setup Portal | `Open Wi-Fi Setup` | see [Setup Portal](#setup-portal); options `Cancel` / `Open Portal` |
 | Live Show Mode > Start 48h | `Live Show Mode` | options `Cancel` / `Start` |
 | Updates > Apply | `Confirm Update` | `Apply the update now?` |
-| Updates > Rollback | `Confirm Rollback` | `Rollback to the previous release?` |
+| Updates > Rollback | `Confirm Roll Back` | `Roll back to the previous release?` |
 | Hardware Test | `Confirm Hardware Test` | `Run the hardware test?` |
-| Reset > Empty Patch | `Confirm Load Empty` | `Load an empty patch? Unsaved changes are lost. Device settings stay.` (with Auto Save on: `It replaces your saved patch. Save As first to keep it.`) |
-| Reset > Factory System | `Confirm Factory Sys.` | `Put device settings back to factory? Patches and presets stay. Then it asks to restart.` |
-| Reset > Factory Patch | `Confirm Factory` | `Load the factory patch? Unsaved changes are lost. Device settings stay.` (with Auto Save on: `It replaces your saved patch. Save As first to keep it.`) |
-| Panic | `Confirm MIDI` | `Send MIDI panic?` |
+| Reset > Empty Patch | `Confirm Load` | `Load an empty patch? Unsaved changes are lost. Device settings stay.` (with Auto Save on: `It replaces your saved patch. Save As first to keep it.`) |
+| Reset > Factory System | `Confirm Reset` | `Put device settings back to factory? Patches and presets stay. Then it asks to restart.` |
+| Reset > Factory Patch | `Confirm Load` | `Load the factory patch? Unsaved changes are lost. Device settings stay.` (with Auto Save on: `It replaces your saved patch. Save As first to keep it.`) |
+| Panic | `Confirm Panic` | `Send MIDI panic?` |
 | Reboot / Shutdown | `Confirm Reboot` / `Confirm Shutdown` | `Reboot Octessera?` / `Shut down Octessera?` |
 
 Refresh List, Updates > Check, Backup / Restore, Sys. Info, Basic Help,
@@ -235,12 +235,12 @@ Live Show Mode > End, MIDI port rows, and Bluetooth rows run without confirmatio
 ## MIDI
 
 - `MIDI Active` is the global runtime MIDI gate. It selects no port or device.
-- `Send MIDI` picks which instruments' notes reach MIDI out. `MIDI inst.` (the default) sends
-  only MIDI Inst. and MIDI Drum slots; `all inst.` also sends Synth, FM, Plucked, Drum and Sampler
+- `Send MIDI` picks which instruments' notes reach MIDI out. `MIDI Inst.` (the default) sends
+  only MIDI Inst. and MIDI Drum slots; `All Inst.` also sends Synth, FM, Plucked, Drum and Sampler
   notes on their slot's channel (slot 1 is channel 1). A Drum hit sends the GM note of its voice's
   Sound (kick 36, rim 37, snare 38, clap 39, closed hat 42, low tom 45, open hat 46, high tom 50),
   a Sampler hit note 36..43 for slots 1..8, each as a 100 ms note at the hit's velocity; Tile
-  Tune/Fine do not change the note. Clock and CC out are unaffected. Switching to `MIDI inst.` sends a
+  Tune/Fine do not change the note. Clock and CC out are unaffected. Switching to `MIDI Inst.` sends a
   note-off for each internal note still held on MIDI out; MIDI Inst. and MIDI Drum notes are untouched. An
   instrument muted in Play Mix sends no copies, and muting it ends its held copies the same way. It
   is a System setting, not saved with patches.
@@ -260,7 +260,7 @@ Live Show Mode > End, MIDI port rows, and Bluetooth rows run without confirmatio
   `Notes Thru` is on; with Notes Thru off they ignore the keyboard. An incoming
   note-on taken as the device echoing back what Octessera put on MIDI out is dropped: no sound, no
   forward, no recording. That is any note-on on a channel and key Octessera played itself (MIDI
-  Inst. and MIDI Drum parts, Keys presses, Send MIDI `all inst.` copies) less than 250 ms before,
+  Inst. and MIDI Drum parts, Keys presses, Send MIDI `All Inst.` copies) less than 250 ms before,
   at any velocity, so a thru faster than that cannot loop them; a key really played on that channel and
   key within those 250 ms is not heard. For keys forwarded from MIDI In, an identical note-on
   (channel, note, velocity) arriving while that key is still down is the echo, since a real repeat
@@ -296,7 +296,7 @@ Live Show Mode > End, MIDI port rows, and Bluetooth rows run without confirmatio
   that echoes each note twice loops; with the slot's channel different from the keyboard's, a key-up
   does not clear the forwarded note's echo entry, so one later identical note on the slot's channel
   can be swallowed; a thru with a round trip of 20 ms or more can loop a short tap; and under Send
-  MIDI `all inst.` the copies of keys played on internal slots are passed on too, so they carry
+  MIDI `All Inst.` the copies of keys played on internal slots are passed on too, so they carry
   these limits whatever Notes Thru says. Keep the forwarding device's thru off. It is a System
   setting, not saved with patches.
 - `MIDI Host` lists `MIDI Out` then `MIDI In`. Each starts with `Disconnect`, followed by one action
@@ -565,7 +565,7 @@ Board-only (Raspberry and Orange); desktop reports it as board-only.
 
 ### Reset
 
-- `Empty Patch` (`system.clearAll`) opens `Confirm Load Empty`; Cancel is a no-op. Confirm first waits for the
+- `Empty Patch` (`system.clearAll`) opens `Confirm Load`; Cancel is a no-op. Confirm first waits for the
   current patch's save like any patch load (toast `Saving, then loading`), then stops
   playback as Stop does, with the MIDI panic, and ends every held Play FX, held tile, XY latch,
   mute and Transpose, as every patch load does; it loads the empty patch (every layer `none`,
@@ -576,11 +576,11 @@ Board-only (Raspberry and Orange); desktop reports it as board-only.
   the preset name list. Link's `Vel Scale` (100) and `Vel Curve` (linear) return to their
   defaults. Aux bindings belong to the patch, so
   all of them are cleared.
-- `Factory Patch` (`factory.load`) opens `Confirm Factory` / `Load the factory patch? Unsaved changes are lost. Device settings stay.` and loads the
+- `Factory Patch` (`factory.load`) opens `Confirm Load` / `Load the factory patch? Unsaved changes are lost. Device settings stay.` and loads the
   factory payload on Confirm, like `Empty Patch` waiting first (toast `Saving, then loading`) while a patch
   write is pending or Auto Save still owes one. With Auto Save on, it marks the patch dirty for autosave, so it becomes
   the saved default patch.
-- `Factory System` (`system.factoryReset`) opens `Confirm Factory Sys.`. Confirm sends one
+- `Factory System` (`system.factoryReset`) opens `Confirm Reset`. Confirm sends one
   `StoreResetSystem` effect (refused with `Still saving. Try again in a few seconds.` while a System
   write is pending). The host keeps the current `system.json` beside the store as
   `system.json.pre-reset-<stamp>` (a numeric suffix keeps an earlier one), writes the platform's
@@ -601,7 +601,7 @@ desktop UI only renders the resulting snapshot.
 
 ## Panic, Basic Help, Reboot, Shutdown
 
-- `Panic` (`midi.panic`) confirms with `Confirm MIDI` / `Send MIDI panic?`. `Basic Help` opens
+- `Panic` (`midi.panic`) confirms with `Confirm Panic` / `Send MIDI panic?`. `Basic Help` opens
   native help with the shortcut cheat sheet.
 - `Reboot` and `Shutdown` confirm, then run the recovery save. Both (and the Perf. Mode app
   restart) refuse with a toast while something is unsaved: `Still saving. Try again in a few

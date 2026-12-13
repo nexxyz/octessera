@@ -6,7 +6,7 @@ fn open_factory_system_dialog(runner: &mut NativeRunner) {
     assert!(runner.menu.focus_item_key("system.factoryReset"));
     press(runner);
     let dialog = runner.display.confirm_dialog.as_ref().unwrap();
-    assert_eq!(dialog.title, "Confirm Factory Sys.");
+    assert_eq!(dialog.title, "Confirm Reset");
     assert!(dialog.lines.len() <= crate::native_runner::OLED_BODY_ROWS - 2);
 }
 
