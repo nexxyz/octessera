@@ -57,7 +57,11 @@ fn system_save_and_load_confirmations_fit_their_detail_on_one_line() {
 
         assert_eq!(
             snapshot["display"]["title"],
-            if detail == "Save System" { "Confirm Save" } else { "Confirm Load" }
+            if detail == "Save System" {
+                "Confirm Save"
+            } else {
+                "Confirm Load"
+            }
         );
         assert_eq!(lines.len(), 3);
         assert_eq!(lines[0], format!("{detail} settings?"));

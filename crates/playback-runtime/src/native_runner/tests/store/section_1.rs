@@ -9,10 +9,7 @@ pub(crate) fn system_menu_save_default_emits_portable_patch_payload() {
         &mut runner,
         json!({ "type": "encoder_press", "id": "main" }),
     );
-    assert_eq!(
-        snapshot_from(&opened)["display"]["title"],
-        "Confirm Save"
-    );
+    assert_eq!(snapshot_from(&opened)["display"]["title"], "Confirm Save");
     let messages = confirm_current_dialog(&mut runner);
 
     let payload = messages

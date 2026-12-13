@@ -156,10 +156,7 @@ fn finish_manual_default_save(runner: &mut NativeRunner) -> Vec<RunnerMessage> {
 fn queue_manual_default_save(runner: &mut NativeRunner) {
     assert!(runner.menu.focus_item_key("default.save"));
     let opened = press_main(runner);
-    assert_eq!(
-        snapshot_from(&opened)["display"]["title"],
-        "Confirm Save"
-    );
+    assert_eq!(snapshot_from(&opened)["display"]["title"], "Confirm Save");
     let _ = turn_main(runner, 1);
     let _ = press_main(runner);
     assert_eq!(
