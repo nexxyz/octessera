@@ -1,4 +1,6 @@
 use super::super::{NativeParamBinding, NativeRunner, Value};
+use super::process_sources::{HeldValue, ModulationProcessState};
+use super::target::{TargetMode, TargetValueKind};
 
 pub(super) fn canonical_binding_range(binding: &NativeParamBinding) -> Option<(f64, f64)> {
     let min = binding.min?;
@@ -77,5 +79,85 @@ pub(super) fn stepped_binding_value(binding: &NativeParamBinding, value: f64) ->
     match binding.step.filter(|step| *step > 0.0) {
         Some(step) => canonical_clamp(binding.min, binding.max, (value / step).round() * step),
         None => value,
+    }
+}
+
+/// The sources on one key, summed: what the held sources add, what the LFOs add, and the held
+/// choice of a choice or toggle target, each with the binding of the first source that set it.
+pub(super) struct KeySources<'a> {
+    pub(super) held: Option<(&'a NativeParamBinding, f64)>,
+    pub(super) lfo: Option<(&'a NativeParamBinding, f64)>,
+    pub(super) choice: Option<(&'a NativeParamBinding, f64)>,
+}
+
+impl ModulationProcessState {
+    pub(super) fn key_sources(&self, key: &str) -> KeySources<'_> {
+        let mut sums = KeySources {
+            held: None,
+            lfo: None,
+            choice: None,
+        };
+        for source in self.source_keys.get(key).into_iter().flatten() {
+            let Some(source) = self.sources.get(source) else {
+                continue;
+            };
+            let (value_kind, mode, _) = &source.target;
+            match source.value {
+                HeldValue::NumericDelta(delta)
+                    if *mode == TargetMode::Numeric && *value_kind == TargetValueKind::Numeric =>
+                {
+                    let sum = if source.transient_audio {
+                        &mut sums.lfo
+                    } else {
+                        &mut sums.held
+                    };
+                    sum.get_or_insert((&source.binding, 0.0)).1 += delta;
+                }
+                HeldValue::DiscreteNormalized(normalized)
+                    if !source.transient_audio
+                        && (*mode != TargetMode::Numeric
+                            || *value_kind != TargetValueKind::Numeric) =>
+                {
+                    sums.choice = Some((&source.binding, normalized));
+                }
+                _ => {}
+            }
+        }
+        sums
+    }
+
+    /// The value the held sources on `key` play: their sum over the value they found there.
+    pub(super) fn held_sum_value(
+        &self,
+        runner: &NativeRunner,
+        key: &str,
+        (binding, delta): (&NativeParamBinding, f64),
+    ) -> f64 {
+        let base = self
+            .base_values
+            .get(key)
+            .copied()
+            .unwrap_or_else(|| persistent_base_value(runner, binding));
+        canonical_clamp(binding.min, binding.max, base + delta)
+    }
+
+    /// The value `key` plays with its LFOs on top of `held`, the held sources' value, or else of
+    /// the value the key is kept at.
+    pub(super) fn lfo_sum_value(
+        &self,
+        runner: &NativeRunner,
+        key: &str,
+        held: Option<f64>,
+        (binding, delta): (&NativeParamBinding, f64),
+    ) -> f64 {
+        let under = held
+            .or_else(|| self.base_values.get(key).copied())
+            .or_else(|| {
+                self.base_discrete
+                    .get(key)
+                    .and_then(|(_, value)| value.as_f64())
+            })
+            .unwrap_or_else(|| super::process_audio::audio_base_value(runner, key).unwrap_or(0.0));
+        canonical_clamp(binding.min, binding.max, under + delta)
     }
 }

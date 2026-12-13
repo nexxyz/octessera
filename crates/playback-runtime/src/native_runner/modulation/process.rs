@@ -2,14 +2,11 @@ use super::super::{NativeParamBinding, NativeRunner, Value};
 use super::process_application::{
     apply_composed_audio_commands, apply_persistent_modulation_values,
 };
-use super::process_audio::audio_base_value;
 #[cfg(test)]
 pub(in crate::native_runner) use super::process_audio::materialize_endpoint;
-use super::process_sources::HeldValue;
 pub(in crate::native_runner) use super::process_sources::ModulationProcessState;
-use super::process_values::{canonical_clamp, persistent_base_value, stepped_binding_value};
+use super::process_values::stepped_binding_value;
 use super::source::ModulationSourceId;
-use super::target::{Endpoint, TargetMode, TargetValueKind};
 use super::tempo::{is_tempo_key, TEMPO_KEYS};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -26,9 +23,6 @@ impl ModulationProcessState {
             self.process_transient(runner);
             return;
         }
-        let mut numeric = BTreeMap::<String, (NativeParamBinding, f64)>::new();
-        let mut discrete = BTreeMap::<String, (NativeParamBinding, f64)>::new();
-        let mut lfo_deltas = BTreeMap::<&str, (&NativeParamBinding, &Endpoint, f64)>::new();
         let dirty_keys = if full_recomposition {
             self.active_keys()
                 .into_iter()
@@ -55,74 +49,33 @@ impl ModulationProcessState {
             .filter_map(|key| self.key_endpoint(key))
             .collect::<BTreeSet<_>>();
         let mut transient_endpoints = BTreeSet::new();
-        let source_ids = if full_recomposition {
-            self.sources.keys().copied().collect::<Vec<_>>()
-        } else {
-            dirty_keys
-                .iter()
-                .flat_map(|key| self.source_keys.get(key).into_iter().flatten().copied())
-                .collect::<BTreeSet<_>>()
-                .into_iter()
-                .collect::<Vec<_>>()
-        };
-        for source in source_ids {
-            let Some(held) = self.sources.get(&source) else {
-                continue;
-            };
-            let (value_kind, mode, endpoint) = &held.target;
-            if *mode == TargetMode::Numeric && *value_kind == TargetValueKind::Numeric {
-                let HeldValue::NumericDelta(delta) = held.value else {
-                    continue;
-                };
-                if held.transient_audio {
-                    let entry = lfo_deltas.entry(held.binding.key.as_str()).or_insert((
-                        &held.binding,
-                        endpoint,
-                        0.0,
-                    ));
-                    entry.2 += delta;
-                } else {
-                    let entry = numeric
-                        .entry(held.binding.key.clone())
-                        .or_insert_with(|| (held.binding.clone(), 0.0));
-                    entry.1 += delta;
-                }
-            } else if !held.transient_audio {
-                let HeldValue::DiscreteNormalized(normalized) = held.value else {
-                    continue;
-                };
-                discrete.insert(held.binding.key.clone(), (held.binding.clone(), normalized));
-            }
-            endpoints.insert(endpoint.clone());
-        }
-
+        let mut lfo_sums = Vec::new();
         let mut resolved = BTreeMap::<String, (NativeParamBinding, Value)>::new();
         let mut audio_values = BTreeMap::<String, f64>::new();
-        let persistent_keys = numeric
-            .keys()
-            .chain(discrete.keys())
-            .cloned()
-            .collect::<BTreeSet<_>>();
-        for (key, (binding, delta)) in numeric {
-            let base = self
-                .base_values
-                .get(&key)
-                .copied()
-                .unwrap_or_else(|| persistent_base_value(runner, &binding));
-            let value = canonical_clamp(binding.min, binding.max, base + delta);
-            audio_values.insert(key.clone(), value);
-            let stepped = stepped_binding_value(&binding, value);
-            resolved.insert(key, (binding, Value::from(stepped)));
-        }
-        for (key, (binding, normalized)) in discrete {
-            let curve = runner.menu.curve_for_key(&key);
-            let value = super::value::quantize_binding_value(normalized as f32, &binding, curve);
-            resolved.insert(key, (binding, value));
+        let mut persistent_keys = BTreeSet::new();
+        for key in &dirty_keys {
+            let sources = self.key_sources(key);
+            if let Some(held) = sources.held {
+                let value = self.held_sum_value(runner, key, held);
+                audio_values.insert(key.clone(), value);
+                let stepped = stepped_binding_value(held.0, value);
+                resolved.insert(key.clone(), (held.0.clone(), Value::from(stepped)));
+                persistent_keys.insert(key.as_str());
+            }
+            if let Some((binding, normalized)) = sources.choice {
+                let curve = runner.menu.curve_for_key(key);
+                let value = super::value::quantize_binding_value(normalized as f32, binding, curve);
+                resolved.insert(key.clone(), (binding.clone(), value));
+                persistent_keys.insert(key.as_str());
+            }
+            if let Some(lfo) = sources.lfo {
+                lfo_sums.push((key.as_str(), lfo));
+            }
         }
         for key in self
             .base_keys(full_recomposition, &dirty_keys)
             .filter(|key| self.base_values.contains_key(key))
-            .filter(|key| !persistent_keys.contains(key))
+            .filter(|key| !persistent_keys.contains(key.as_str()))
         {
             let Some(binding) = self.base_bindings.get(&key).cloned() else {
                 continue;
@@ -138,7 +91,7 @@ impl ModulationProcessState {
         for key in self
             .base_keys(full_recomposition, &dirty_keys)
             .filter(|key| self.base_discrete.contains_key(key))
-            .filter(|key| !persistent_keys.contains(key))
+            .filter(|key| !persistent_keys.contains(key.as_str()))
         {
             let Some((binding, value)) = self.base_discrete.get(&key).cloned() else {
                 continue;
@@ -157,23 +110,16 @@ impl ModulationProcessState {
         );
 
         let mut tempo_lfo = Vec::new();
-        for (key, (binding, endpoint, delta)) in lfo_deltas {
-            if dirty_only && !force && !dirty_keys.contains(key) {
-                continue;
-            }
-            let base = audio_base_value(runner, key).unwrap_or(0.0);
-            let persistent = audio_values
-                .get(key)
-                .copied()
-                .or_else(|| resolved.get(key).and_then(|(_, value)| value.as_f64()))
-                .unwrap_or(base);
-            let value = canonical_clamp(binding.min, binding.max, persistent + delta);
+        for (key, lfo) in lfo_sums {
+            let held = audio_values.get(key).copied();
+            let value = self.lfo_sum_value(runner, key, held, lfo);
             if is_tempo_key(key) {
                 tempo_lfo.push((key, value));
             }
             audio_values.insert(key.into(), value);
-            endpoints.insert(endpoint.clone());
-            transient_endpoints.insert(endpoint.clone());
+            if let Some(endpoint) = self.key_endpoint(key) {
+                transient_endpoints.insert(endpoint);
+            }
         }
         for key in TEMPO_KEYS {
             if full_recomposition || dirty_keys.contains(key) {

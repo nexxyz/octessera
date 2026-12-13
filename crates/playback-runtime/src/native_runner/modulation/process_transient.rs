@@ -1,9 +1,6 @@
 use super::super::NativeRunner;
 use super::process_application::{apply_composed_audio_commands, ComposedAudioApplication};
-use super::process_audio::audio_base_value;
-use super::process_sources::{HeldValue, ModulationProcessState};
-use super::process_values::{canonical_clamp, persistent_base_value};
-use super::target::{TargetMode, TargetValueKind};
+use super::process_sources::ModulationProcessState;
 use super::tempo::{is_tempo_key, TEMPO_KEYS};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -19,45 +16,13 @@ impl ModulationProcessState {
             let Some(endpoint) = self.key_endpoint(key) else {
                 continue;
             };
-            let mut held = None;
-            let mut lfo = None;
-            for source in self.source_keys.get(key).into_iter().flatten() {
-                let Some(source) = self.sources.get(source) else {
-                    continue;
-                };
-                let (value_kind, mode, _) = &source.target;
-                let HeldValue::NumericDelta(delta) = source.value else {
-                    continue;
-                };
-                if *mode != TargetMode::Numeric || *value_kind != TargetValueKind::Numeric {
-                    continue;
-                }
-                let sum = if source.transient_audio {
-                    &mut lfo
-                } else {
-                    &mut held
-                };
-                sum.get_or_insert((&source.binding, 0.0)).1 += delta;
-            }
-            let held = held.map(|(binding, delta)| {
-                let base = self
-                    .base_values
-                    .get(key)
-                    .copied()
-                    .unwrap_or_else(|| persistent_base_value(runner, binding));
-                canonical_clamp(binding.min, binding.max, base + delta)
-            });
-            let played = match lfo {
-                Some((binding, delta)) => {
-                    let persistent = held
-                        .or_else(|| self.base_values.get(key).copied())
-                        .or_else(|| {
-                            self.base_discrete
-                                .get(key)
-                                .and_then(|(_, value)| value.as_f64())
-                        })
-                        .unwrap_or_else(|| audio_base_value(runner, key).unwrap_or(0.0));
-                    let value = canonical_clamp(binding.min, binding.max, persistent + delta);
+            let sources = self.key_sources(key);
+            let held = sources
+                .held
+                .map(|held| self.held_sum_value(runner, key, held));
+            let played = match sources.lfo {
+                Some(lfo) => {
+                    let value = self.lfo_sum_value(runner, key, held, lfo);
                     if is_tempo_key(key) {
                         tempo_lfo.push((key.as_str(), value));
                     }
