@@ -184,7 +184,7 @@ pub(crate) fn contextual_help_includes_midi_output_guidance() {
         .collect::<Vec<_>>()
         .join(" ");
 
-    assert!(lines.contains("output"));
+    assert!(lines.contains("200%"));
 }
 
 #[test]
@@ -211,7 +211,7 @@ pub(crate) fn contextual_help_resolves_life_params_and_scrolls_to_bottom() {
         .collect::<Vec<_>>()
         .join(" ");
 
-    assert!(lines.contains("agents"));
+    assert!(lines.contains("random cells"));
     runner.display.ui.combined_modifier_held = false;
 
     runner.turn_help_popup(99);

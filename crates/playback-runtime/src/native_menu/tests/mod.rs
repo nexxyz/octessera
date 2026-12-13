@@ -15,6 +15,7 @@ mod fixtures;
 mod fm;
 mod help;
 mod help_enum_tests;
+mod help_tsv_coverage;
 mod link;
 mod note_set_help;
 mod numeric_curves;

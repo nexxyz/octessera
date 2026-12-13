@@ -177,7 +177,7 @@ pub(crate) fn config() -> NativeMenuConfig<'static> {
             NativeMenuItem {
                 label: "Count".into(),
                 breadcrumb: None,
-                key: Some("behavior.randomCellsPerTick".into()),
+                key: Some("layers.0.build.behaviorConfig.randomCellsPerTick".into()),
                 value: NativeMenuValue::Number {
                     value: 12,
                     min: 0,
@@ -191,7 +191,7 @@ pub(crate) fn config() -> NativeMenuConfig<'static> {
             NativeMenuItem {
                 label: "Interval".into(),
                 breadcrumb: None,
-                key: Some("behavior.randomTickInterval".into()),
+                key: Some("layers.0.build.behaviorConfig.randomTickInterval".into()),
                 value: NativeMenuValue::Number {
                     value: 1,
                     min: 1,

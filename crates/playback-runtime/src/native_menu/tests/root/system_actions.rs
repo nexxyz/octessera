@@ -61,7 +61,7 @@ fn midi_host_output_help_describes_orange_route_retention() {
         "System > MIDI > MIDI Host > MIDI Out > Disconnect",
     );
     assert!(disconnect.line1.contains("clears the retained Host"));
-    assert!(disconnect.line2.contains("USB MIDI stays active"));
+    assert!(disconnect.line2.contains("USB MIDI still sends"));
 
     let output = find(
         "action:midi_select_output:*",

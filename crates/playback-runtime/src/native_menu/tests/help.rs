@@ -166,7 +166,7 @@ fn is_specific_contract_help_entry(entry: &crate::native_help::NativeHelpEntry) 
         && !key.contains('*')
 }
 
-fn same_help_entry(
+pub(super) fn same_help_entry(
     a: &crate::native_help::NativeHelpEntry,
     b: &crate::native_help::NativeHelpEntry,
 ) -> bool {

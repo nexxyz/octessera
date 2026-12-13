@@ -209,8 +209,8 @@ Shape
 
 - Eight one-shot voices and no assigned tiles to start with. The twelve Drum rows scroll in the
   eight-row OLED body down to Level without covering the footer.
-- A `Kit` load changes the eight voices' settings (Tune, Decay, Tone, Attack, Sweep, Noise, Level),
-  never their Sound, the slot Filter or Gain, or the stamped tiles.
+- A `Kit` load resets all eight voices to the kit, Sound included (Sound, Tune, Decay, Tone, Attack,
+  Sweep, Noise, Level), never the slot Filter or Gain, or the stamped tiles.
 - Voice lists `V1: Kick` through `V8: Rim`, each name taken from the voice's current Sound.
 - Edit acts on the selected voice: Sound (`kick`, `snare`, `closed_hat`, `open_hat`, `low_tom`,
   `high_tom`, `clap`, `rim`), Tune `-12..12` st, Decay `20..2000 ms`, Tone `0..100%`, Attack

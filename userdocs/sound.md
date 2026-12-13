@@ -43,8 +43,8 @@ Sampler have a **Kit** list. Loading asks first and only changes that slot.
 The Synth, FM, Plucked and Drum lists start with a plain default (Init, or
 Default for Drum), and the rest are starting points I liked enough to keep.
 The Sampler kits are all full kits, with no plain default. Load one, then turn knobs
-until it's yours. Drum kits never change a voice's Sound, so V1 stays the kick
-and your stamps keep their jobs.
+until it's yours. A Drum kit puts every voice back on its usual Sound (V1 is
+the kick again, even if you'd swapped it), so your stamps keep their jobs.
 
 **Synth**
 
@@ -55,7 +55,7 @@ and your stamps keep their jobs.
 | Acid Bass | One saw, one squelchy resonant filter, no apologies. |
 | Saw Lead | Two detuned saws that actually sing a line. |
 | Soft Pad | A soft cushion that blooms after short notes. |
-| Bright Pluck | Sparkly, short and generous with the delay. |
+| Bright Pluck | Sparkly and short, with a bright filter and a quick fade. |
 | Brass Stab | Fat detuned saws with a brassy filter blip. |
 | Organ | Two drawbars and a draft: clicky stabs, or held chords. |
 | Hollow PWM | Nasal, hollow and a little woody. |
