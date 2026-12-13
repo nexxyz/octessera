@@ -167,7 +167,7 @@ A grid press flips its tile and keeps the flip as an edit on top of what the pat
 | life | Count: [0..20] | number, step 1 (default 0; 0 stops the automatic bursts, while Spawn Random then adds 6 cells) |
 | life | Glider Interval: [0..20] | number, step 1 (default 0; 0 disables automatic glider injection); each automatic glider flies in from a random corner |
 | life | !Spawn Random | action |
-| life | !Spawn Glider | action |
+| life | !Spawn Glider | action; the glider flies in from a random corner, like the automatic ones |
 | sequencer | Pages X: [1..4] | number, step 1 (default 1): pages side by side on the canvas |
 | sequencer | Pages Y: [1..4] | number, step 1 (default 1): pages stacked up |
 | sequencer | Page X: [1..4] | number, step 1 (default 1): the column of pages in view, clamped to Pages X |

@@ -128,22 +128,32 @@ fn render_config_and_serialization_match_contract() {
 }
 
 #[test]
-fn spawn_glider_action_adds_glider_pattern() {
-    let mut context = BehaviorContext::new();
-    let state = LifeState::on_input(
-        LifeState::init(serde_json::json!({ "cells": [] })).unwrap(),
-        DeviceInput::BehaviorAction(BehaviorActionInput {
-            action_type: "spawnGlider".into(),
-        }),
-        &mut context,
-    );
-    for (x, y) in [(1, 0), (2, 1), (0, 2), (1, 2), (2, 2)] {
-        assert!(state.cells[grid_index(x, y)]);
-        assert_eq!(
-            state.trigger_types[grid_index(x, y)],
-            TileTriggerType::Activate
-        );
+fn spawn_glider_action_adds_a_glider_in_a_random_corner_of_the_seed() {
+    let glider = |seed| {
+        crate::behavior_random::LayerRandom::new(Some(seed)).scope(|| {
+            LifeState::on_input(
+                LifeState::init(serde_json::json!({ "cells": [] })).unwrap(),
+                DeviceInput::BehaviorAction(BehaviorActionInput {
+                    action_type: "spawnGlider".into(),
+                }),
+                &mut BehaviorContext::new(),
+            )
+        })
+    };
+    let mut corners = std::collections::HashSet::new();
+    for seed in 0..48 {
+        let state = glider(seed);
+        assert_eq!(state, glider(seed));
+        let lit = (0..TILE_COUNT)
+            .filter(|i| state.cells[*i])
+            .collect::<Vec<_>>();
+        assert_eq!(lit.len(), 5);
+        assert!(lit
+            .iter()
+            .all(|i| state.trigger_types[*i] == TileTriggerType::Activate));
+        corners.insert((lit[0] % GRID_WIDTH < 4, lit[0] / GRID_WIDTH < 4));
     }
+    assert_eq!(corners.len(), 4);
 }
 
 #[test]

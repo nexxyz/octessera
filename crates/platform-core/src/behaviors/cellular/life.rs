@@ -71,7 +71,7 @@ impl BehaviorWorld for LifeState {
                 if action_type == "spawnGlider" =>
             {
                 let mut next = state.clone();
-                spawn_glider(&mut next.cells, &mut next.trigger_types, (false, false));
+                spawn_glider(&mut next.cells, &mut next.trigger_types, random_corner());
                 next.trigger_types = trigger_types_from_tiles(&state.cells, &next.cells);
                 next
             }
@@ -129,9 +129,7 @@ impl BehaviorWorld for LifeState {
             && state.tick_counter % state.glider_spawn_interval
                 == state.spawn_step % state.glider_spawn_interval
         {
-            let mut rng = crate::behavior_random::rng();
-            let corner = (rng.gen(), rng.gen());
-            spawn_glider(&mut next_cells, &mut trigger_types, corner);
+            spawn_glider(&mut next_cells, &mut trigger_types, random_corner());
         }
 
         LifeState {
@@ -254,6 +252,12 @@ fn seed_blinker(cells: &mut [bool]) {
     for (x, y) in [(4, 5), (5, 5), (6, 5)] {
         cells[grid_index(x, y)] = true;
     }
+}
+
+/// Which way a glider is mirrored, so it flies in from a random corner of the layer's stream.
+fn random_corner() -> (bool, bool) {
+    let mut rng = crate::behavior_random::rng();
+    (rng.gen(), rng.gen())
 }
 
 fn spawn_glider(

@@ -479,14 +479,14 @@ life spawning
   tick 96 frame: ..ASA... .dS.dS.. ...ASS.. ...AA... .AdS.... .ddd.... .dd..... .ASS....
 
 life glider
-  ticks  1-16: 3afe6942 4e6cc5f1 fc6f8c95 619a9753 5bece052 93231c6b 83cc4562 8c7b4906 d6c847aa 85c9eac6 0e36a4f4 fee380b7 c905276c 7374320d 1709a6b7 2176a110
-  ticks 17-32: 2176a110 2176a110 2176a110 2176a110 4543ab30 c8ac3b3b a17a54d2 ce7ffd74 f7136290 f408b32d a4e892d0 a6c57163 1cf55ac5 63150351 6b3e3e28 e18bde8b
-  ticks 33-48: d66d3ed1 06aa7b6e 25f44df8 f3bb3e1e b06ad70f 01c8f5ff 49707853 ac5fff74 697546e7 0acb0702 8caf8756 e52a8acd 84daf422 65cf4001 3c53ab5d a770c645
-  ticks 49-64: a1d0cbee abd06339 1b99575b 301a2064 309a0df4 028a86a7 cd36fc45 90d38277 c8151f83 a96b8415 21cdf7f8 cfe172d5 6e21be35 9a79395f cc184e55 dbd9eaf3
-  ticks 65-80: dbd9eaf3 dbd9eaf3 dbd9eaf3 dbd9eaf3 dbd9eaf3 dbd9eaf3 9e390602 721e63e7 0ed5aba4 5e7a56bd 49d8243e 0b55fad7 abb31043 efcac338 e0d629f8 b585e05a
-  ticks 81-96: 91209d44 875502e5 db14cde0 2aa8c151 b4625d11 d48fd418 155740d8 875395e4 78b0c331 fcd4c563 676a9522 f61c584d f05ca806 d82c29d7 9b8d500f d711dcbc
-  tick  8 frame: ........ ........ ........ ..S.AA.. ..SdddS. ....ddS. .....A.. ........
-  tick 96 frame: .AS..... AdS..... Sd...AS. AS.AASS. ..SSSA.. ...dA... ..S...S. ..SSSSS.
+  ticks  1-16: 20ff91d3 b51c4eb7 1c8f5122 a225341b 4e01ddc2 f52bc7a9 71d53538 0195b6ee 2eaad937 38139674 2fab5bce f733a700 3bbcdfa4 c946ac65 c946ac65 c946ac65
+  ticks 17-32: c946ac65 c946ac65 c946ac65 c946ac65 125aedf0 8de55ebd 8de55ebd aa9b237c 4567bfbb 8de55ebd 8de55ebd 8de55ebd 8de55ebd 8de55ebd 546f848a 0cec0bb0
+  ticks 33-48: cbc02419 77ae8511 a55dd606 a55dd606 a55dd606 a55dd606 a55dd606 a55dd606 2e09f037 cd311a67 94c9172d 734494cb 33fbaa46 564bb644 0b5735a6 31bb5c33
+  ticks 49-64: 004487dd c3a2b19c 5b69e797 e1cbbc43 80ac1b47 2099a395 35f78a8c ac356858 f932d0be 99f432c7 fc5ee9eb c72782da f28957c1 c4664d74 eb12723f 87d42a6a
+  ticks 65-80: 225be1a0 c4b2fab1 ab0e7960 c6176789 c717bfb5 10999220 4e1880a4 9b4b0f1d bdc814b2 c4e37c33 1ea9bfcf dca28793 daeabe86 276cdd16 4bb142c8 4bb142c8
+  ticks 81-96: 95fc70f5 e65f46f5 a0e0da9d e7a9bc3b f9681f86 4f59ce06 9d3b1bd6 e5a05adb e401d02e 672d33b4 03044e7b 5324cf68 ae3e4309 6645b8fd bd3b19f1 779ec5fc
+  tick  8 frame: ........ ........ .....A.. ....dSS. ....AA.S ...d..AS ...S.A.S ....SSS.
+  tick 96 frame: ........ ........ ........ .....d.d ......A. .......d ......d. ........
 
 keys
   ticks  1-16: 76c12859 38059130 f4f714f3 b077b238 09a0aa59 ccc5b8c4 ccc5b8c4 ccc5b8c4 707a6afa 76c12859 76c12859 595e90e4 76c12859 76c12859 76c12859 76c12859
@@ -549,19 +549,19 @@ sequencer pages
   tick 96 frame: ........ ........ ........ ........ ........ ........ ........ ..#.....
 
 life randomTickInterval=10
-  ticks 1-96 by 16: e9bae2c8 5a1c7c11 20bca1e5 b1b45280 a973aefc aa56c0f4
+  ticks 1-96 by 16: e9bae2c8 5a1c7c11 20bca1e5 3a3897be 4126ee33 9d110e5d
 
 life spawnStep=31
-  ticks 1-96 by 16: 01a75460 431e7c3b c206bfda d4213d50 cf681b9a 5801e63a
+  ticks 1-96 by 16: 01a75460 431e7c3b c206bfda 435eee23 81d51ef5 66448a44
 
 life randomCellsPerTick=10
-  ticks 1-96 by 16: 2ebca581 c8d0351c e9faf308 9c427e93 33574a2a f36e9dd3
+  ticks 1-96 by 16: 2ebca581 c8d0351c e9faf308 b999e771 f5a42903 0a308048
 
 life gliderSpawnInterval=10
-  ticks 1-96 by 16: d4fed860 4cea59e8 d9d0c590 335e4dc6 1fb2f0f3 1f5d837b
+  ticks 1-96 by 16: d4fed860 4cea59e8 d9d0c590 ad6688a3 5b291676 ba7721ef
 
 life actions
-  ticks 1-96 by 16: 93ec4199 a4ff3b19 44d6068f a95ad8ed 25d9c353 ae010dba
+  ticks 1-96 by 16: 93ec4199 a4ff3b19 44d6068f 97d6b47a 48071af8 73cce8e2
 
 brain fireThreshold=3
   ticks 1-96 by 16: d772235d 7077de4a 440215df 3a9586ba 5e0be9db 537a3a2e
