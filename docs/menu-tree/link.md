@@ -25,8 +25,8 @@ Link
 │   │       (Inst: [none | I1: <name> .. I8: <name>]; Trig: [none | note on | note off])
 │   ├── Trigger Prob. (group)
 │   │   ├── Mode: [0% | custom | 100%]           default 100%; stored as zero, custom, full
-│   │   ├── Low Prob: [0..100] step 1             default 0
-│   │   ├── High Prob: [0..100] step 1            default 100
+│   │   ├── Low Prob: [0..100] step 1             default 25
+│   │   ├── High Prob: [0..100] step 1            default 75
 │   │   ├── Prob Note Off: [on | off]             default off; off lets note-offs past probability and the Trigger Gate; a note-off to a Hold instrument always passes
 │   │   └── Assign (action)
 │   ├── Delay Stamps (group)
@@ -37,20 +37,20 @@ Link
 │   │   └── Assign (action)
 │   ├── Note Mapping (group)
 │   │   ├── Mode: [Scale | Stamp]                 default Scale; stored as scale, stamp; not bindable; Scale shows Scale..Out of Range, Stamp Tile Note..Assign
-│   │   ├── Scale: <compact> (picker, bindable enum) default chromatic; Main opens the foldered selector
+│   │   ├── Scale: <compact> (picker, bindable enum) default Major Pentatonic; Main opens the foldered selector
 │   │   │   ├── Scales (group)                    ← `..` first, then: Chromatic | Major | Natural Minor | Harmonic Minor | Dorian | Mixolydian
 │   │   │   ├── Chord Tones (group)               ← `..` first, then: Major Triad | Minor Triad | Diminished Triad | Sus 2 | Sus 4 | Major 7 | Dominant 7 | Minor 7 | Major 9 | Dominant 9
 │   │   │   ├── Pentatonic (group)                ← `..` first, then: Major Pentatonic | Minor Pentatonic | Suspended Penta | Hirajoshi-like | In Sen-like | Iwato-like
 │   │   │   └── Symmetric (group)                 ← `..` first, then: Whole Tone | Octatonic H-W | Octatonic W-H
-│   │   ├── Root: [C | C# | D | D# | E | F | F# | G | G# | A | A# | B]  default C
+│   │   ├── Root: [C | C# | D | D# | E | F | F# | G | G# | A | A# | B]  default D
 │   │   ├── 1st Note: [0..127] step 1             default 60
 │   │   ├── X Steps: [Off, -16..16] step 1        default Off (0); notes of the set per tile to the right
 │   │   ├── Y Steps: [Off, -16..16] step 1        default 1; notes of the set per tile up
 │   │   ├── X Restart: [on | off]                 ← while X Steps is not Off; default off
 │   │   ├── Y Restart: [on | off]                 ← while Y Steps is not Off; default off
-│   │   ├── Low Note: [0..127] step 1             default 24; shown as note name + MIDI number, e.g. C1 (24)
-│   │   ├── High Note: [0..127] step 1            default 84
-│   │   ├── Out of Range: [clamp | wrap]          default wrap
+│   │   ├── Low Note: [0..127] step 1             default 36; shown as note name + MIDI number, e.g. C2 (36)
+│   │   ├── High Note: [0..127] step 1            default 74
+│   │   ├── Out of Range: [clamp | wrap]          default clamp
 │   │   ├── Tile Note: [0..127] step 1            default 60, shown as C4 (60); not bindable
 │   │   ├── Tile Level: [Base | High | Medium | Low]  default Base; not bindable
 │   │   ├── Vel Levels (group)
