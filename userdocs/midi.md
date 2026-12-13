@@ -158,7 +158,8 @@ from wherever Octessera paused, even if your DAW moved its playhead.
 
 ## What MIDI doesn't do here
 
-Octessera speaks notes, CC, clock and Start/Stop. Program Change and Bank
-Select are ignored when they come in, and a MIDI Inst. sends none, so pick
-your outboard sound on the gear itself. CC 0 and 32 are just ordinary CCs to
-a CC In slot. SysEx comes in and quietly goes nowhere.
+Octessera speaks notes, CC, clock and Start/Stop. Program Change is ignored
+when it comes in, and a MIDI Inst. sends no program, so pick your outboard
+sound on the gear itself. Bank Select (CC 0 and 32) is just an ordinary CC: it
+switches no bank, but a CC In slot can listen to it like any other. SysEx
+comes in and quietly goes nowhere.
