@@ -1,5 +1,5 @@
 use playback_runtime::{
-    CoreRunner, HostMessage, NativeRunner, NativeRunnerConfig, RuntimeStoreResult,
+    CoreRunner, HostMessage, NativeRunner, NativeRunnerConfig, RunnerMessage, RuntimeStoreResult,
 };
 use serde_json::Value;
 use std::fs;
@@ -69,6 +69,17 @@ fn every_released_store_loads() {
     }
 }
 
+/// The toast slides in over wall-clock time, so a snapshot's animation frame depends on how long
+/// the load took; its text and everything else in the snapshot stay.
+fn without_toast_animation(mut messages: Vec<RunnerMessage>) -> Vec<RunnerMessage> {
+    for message in &mut messages {
+        if let RunnerMessage::Snapshot { snapshot } = message {
+            snapshot.as_object_mut().unwrap().remove("oledAnimation");
+        }
+    }
+    messages
+}
+
 /// A released patch loads to the same state and messages whether the drain before its load
 /// prepared it or the load prepares it itself.
 #[test]
@@ -79,6 +90,7 @@ fn every_released_patch_loads_the_same_with_or_without_the_drain() {
                 .unwrap();
         let [mut drained, mut direct] = [(); 2].map(|_| {
             let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+            runner.skip_startup_splash();
             runner.apply_config_payload(full.clone()).unwrap();
             runner
         });
@@ -91,8 +103,8 @@ fn every_released_patch_loads_the_same_with_or_without_the_drain() {
                 },
             };
             drained.drain_before_config_load(&load());
-            let drained_messages = drained.send(load()).unwrap();
-            let direct_messages = direct.send(load()).unwrap();
+            let drained_messages = without_toast_animation(drained.send(load()).unwrap());
+            let direct_messages = without_toast_animation(direct.send(load()).unwrap());
             assert!(
                 format!("{drained_messages:?}").contains("Loaded Fixture"),
                 "{name}"
