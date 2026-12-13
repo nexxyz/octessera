@@ -1,5 +1,5 @@
 use crate::native_menu::PlatformAction;
-use crate::protocol::{RuntimeOperation, RuntimePlatformEffect};
+use crate::protocol::RuntimeOperation;
 
 use super::{NativeManualSaveRequest, NativeMenuAction, NativeRunner};
 
@@ -20,19 +20,17 @@ impl NativeRunner {
             )
     }
 
-    /// The load to run now, or `None` while it waits for the current patch to be saved first.
-    pub(super) fn admit_patch_load(
-        &mut self,
-        load: RuntimePlatformEffect,
-    ) -> Option<RuntimePlatformEffect> {
+    /// Whether the patch load `load` runs now; otherwise it waits for the current patch to be
+    /// saved first.
+    pub(super) fn admit_patch_load(&mut self, load: &PlatformAction) -> bool {
         if !self.patch_save_pending() {
             self.pending.patch_load_after_save = None;
-            return Some(load);
+            return true;
         }
-        self.pending.patch_load_after_save = Some(load);
+        self.pending.patch_load_after_save = Some(load.clone());
         self.save_patch_before_load();
         self.show_toast("Saving, then loading");
-        None
+        false
     }
 
     /// Runs a waiting load once its save has landed; a failed save drops it.
@@ -53,8 +51,21 @@ impl NativeRunner {
             self.save_patch_before_load();
             return;
         }
-        if let Some(load) = self.pending.patch_load_after_save.take() {
-            self.outbox.push_platform_effect(load);
+        let Some(load) = self.pending.patch_load_after_save.take() else {
+            return;
+        };
+        let effect = match load {
+            PlatformAction::FactoryLoad => {
+                self.begin_factory_load();
+                Ok(None)
+            }
+            PlatformAction::SystemClearAll => self.clear_patch_state().map(|()| None),
+            other => self.platform_effect_for_action(&other),
+        };
+        match effect {
+            Ok(Some(effect)) => self.outbox.push_platform_effect(effect),
+            Ok(None) => {}
+            Err(error) => self.show_toast(format!("Not loaded: {error}")),
         }
     }
 

@@ -82,7 +82,9 @@ impl NativeRunner {
                 Ok(None)
             }
             PlatformAction::SystemClearAll => {
-                self.clear_patch_state()?;
+                if self.admit_patch_load(&action) {
+                    self.clear_patch_state()?;
+                }
                 Ok(None)
             }
             PlatformAction::SystemReboot => self.start_power_action(RuntimePlatformEffect::Reboot),
@@ -105,7 +107,9 @@ impl NativeRunner {
                 self.platform_effect_for_action(&action)
             }
             PlatformAction::FactoryLoad => {
-                self.begin_factory_load();
+                if self.admit_patch_load(&action) {
+                    self.begin_factory_load();
+                }
                 Ok(None)
             }
             PlatformAction::FaderTileMap => {

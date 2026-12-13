@@ -360,6 +360,9 @@ fn dirty_after_empty_then_factory_patch(auto_save: bool) -> NativeRunner {
     runner.skip_startup_splash();
     runner.auto_save_default = auto_save;
     confirm_key(&mut runner, "system.clearAll");
+    runner.mark_config_clean();
+    runner.restart_settings.abandon_pending_write();
+    runner.pending.pending_save_revision = None;
     confirm_key(&mut runner, "factory.load");
     runner.make_deferred_work_due_now();
     runner.flush_deferred_menu_apply().unwrap();
@@ -421,4 +424,19 @@ fn a_shifted_wind_stays_shifted_at_the_next_settings_change() {
         runner.serialized_state_for_layer(0).unwrap()["windDir"],
         "north"
     );
+}
+
+#[test]
+fn turning_auto_save_on_saves_the_changes_made_while_it_was_off() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    runner.skip_startup_splash();
+    runner.mark_config_dirty();
+    assert!(runner.pending.pending_autosave_payload_due_at.is_none());
+
+    press_key(&mut runner, "autoSaveDefault");
+    turn(&mut runner, 1);
+    press(&mut runner);
+
+    assert!(runner.auto_save_default);
+    assert!(runner.pending.pending_autosave_payload_due_at.is_some());
 }

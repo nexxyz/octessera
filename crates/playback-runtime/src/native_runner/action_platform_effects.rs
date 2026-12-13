@@ -19,9 +19,9 @@ impl NativeRunner {
     ) -> Result<Option<RuntimePlatformEffect>, String> {
         let effect = match action {
             PlatformAction::PresetRefresh => Some(RuntimePlatformEffect::StoreListPresets),
-            PlatformAction::DefaultLoad => {
-                self.admit_patch_load(RuntimePlatformEffect::StoreLoadDefault)
-            }
+            PlatformAction::DefaultLoad => self
+                .admit_patch_load(action)
+                .then_some(RuntimePlatformEffect::StoreLoadDefault),
             PlatformAction::DefaultSave => {
                 self.forget_shown_save_failure(&crate::RuntimeOperation::StoreSaveDefault);
                 if self.restart_settings.has_pending_patch_write() {
@@ -122,9 +122,9 @@ impl NativeRunner {
                 }),
                 None => None,
             },
-            PlatformAction::PresetLoad(name) => {
-                self.admit_patch_load(RuntimePlatformEffect::StoreLoadPreset { name: name.clone() })
-            }
+            PlatformAction::PresetLoad(name) => self
+                .admit_patch_load(action)
+                .then(|| RuntimePlatformEffect::StoreLoadPreset { name: name.clone() }),
             PlatformAction::PresetDelete(name) => {
                 Some(RuntimePlatformEffect::StoreDeletePreset { name: name.clone() })
             }

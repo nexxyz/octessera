@@ -38,13 +38,17 @@ impl NativeRunner {
             match platform_action {
                 PlatformAction::FactoryLoad => (
                     "Confirm Factory",
-                    "Load the factory patch? Your current patch is replaced. Device settings stay."
-                        .into(),
+                    format!(
+                        "Load the factory patch? {} Device settings stay.",
+                        self.load_consequence()
+                    ),
                 ),
                 PlatformAction::SystemClearAll => (
                     "Confirm Load Empty",
-                    "Load an empty patch? Your current patch is replaced. Device settings stay."
-                        .into(),
+                    format!(
+                        "Load an empty patch? {} Device settings stay.",
+                        self.load_consequence()
+                    ),
                 ),
                 PlatformAction::SystemFactoryReset => (
                     "Confirm Factory Sys.",

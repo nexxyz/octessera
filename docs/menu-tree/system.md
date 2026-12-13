@@ -182,9 +182,9 @@ nothing changes until Confirm.
 | Updates > Apply | `Confirm Update` | `Apply the update now?` |
 | Updates > Rollback | `Confirm Rollback` | `Rollback to the previous release?` |
 | Hardware Test | `Confirm Hardware Test` | `Run the hardware test?` |
-| Reset > Empty Patch | `Confirm Load Empty` | `Load an empty patch? Your current patch is replaced. Device settings stay.` |
+| Reset > Empty Patch | `Confirm Load Empty` | `Load an empty patch? Unsaved changes are lost. Device settings stay.` (with Auto Save on: `It replaces your saved patch. Save As first to keep it.`) |
 | Reset > Factory System | `Confirm Factory Sys.` | `Put device settings back to factory? Patches and presets stay. Then it asks to restart.` |
-| Reset > Factory Patch | `Confirm Factory` | `Load the factory patch? Your current patch is replaced. Device settings stay.` |
+| Reset > Factory Patch | `Confirm Factory` | `Load the factory patch? Unsaved changes are lost. Device settings stay.` (with Auto Save on: `It replaces your saved patch. Save As first to keep it.`) |
 | Panic | `Confirm MIDI` | `Send MIDI panic?` |
 | Reboot / Shutdown | `Confirm Reboot` / `Confirm Shutdown` | `Reboot Octessera?` / `Shut down Octessera?` |
 
@@ -565,7 +565,8 @@ Board-only (Raspberry and Orange); desktop reports it as board-only.
 
 ### Reset
 
-- `Empty Patch` (`system.clearAll`) opens `Confirm Load Empty`; Cancel is a no-op. Confirm stops
+- `Empty Patch` (`system.clearAll`) opens `Confirm Load Empty`; Cancel is a no-op. Confirm first waits for the
+  current patch's save like any patch load (toast `Saving, then loading`), then stops
   playback as Stop does, with the MIDI panic, and ends every held Play FX, held tile, XY latch,
   mute and Transpose, as every patch load does; it loads the empty patch (every layer `none`,
   every instrument slot empty) the way any patch loads, regenerates the preset draft name, marks the patch dirty for autosave, and keeps device/user
@@ -575,8 +576,9 @@ Board-only (Raspberry and Orange); desktop reports it as board-only.
   the preset name list. Link's `Vel Scale` (100) and `Vel Curve` (linear) return to their
   defaults. Aux bindings belong to the patch, so
   all of them are cleared.
-- `Factory Patch` (`factory.load`) opens `Confirm Factory` / `Load the factory patch? Your current patch is replaced. Device settings stay.` and loads the
-  factory payload on Confirm. With Auto Save on, it marks the patch dirty for autosave, so it becomes
+- `Factory Patch` (`factory.load`) opens `Confirm Factory` / `Load the factory patch? Unsaved changes are lost. Device settings stay.` and loads the
+  factory payload on Confirm, like `Empty Patch` waiting first (toast `Saving, then loading`) while a patch
+  write is pending or Auto Save still owes one. With Auto Save on, it marks the patch dirty for autosave, so it becomes
   the saved default patch.
 - `Factory System` (`system.factoryReset`) opens `Confirm Factory Sys.`. Confirm sends one
   `StoreResetSystem` effect (refused with `Still saving. Try again in a few seconds.` while a System
