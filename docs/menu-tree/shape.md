@@ -492,7 +492,8 @@ Instrument rows offered as modulation, XY, and Aux targets:
   performance. A Global FX bitcrusher holds and quantizes each channel the same way the bus one does.
 - Duck `Source Tap`:
   - Instrument source: `Pre` is the raw source before its fader; `Post` applies its fader, before
-    instrument-target momentary FX and pan.
+    instrument-target momentary FX and pan. A Play Mix mute is a fader at 0, so a muted source
+    still pumps a `Pre` duck and stops pumping a `Post` one.
   - Bus source: `Pre` is the bus input before its fader and slot chain; `Post` applies that bus
     fader to the same pre-chain input. A bus input already includes routed instruments' faders and
     instrument-target momentary FX.

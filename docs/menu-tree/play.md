@@ -99,7 +99,8 @@ The menu lists the technical bank, then the musical bank, then Recording.
   volume path (Play Mix, menu, Aux, LFO/XY modulation, slot changes, full config syncs) until it
   is unmuted, which re-sends the effective volume. Volume rows still change the stored volume
   while muted. Held internal notes and one-shots keep running silently, so an unmute mid-note
-  brings their tails back, like a mixer channel mute.
+  brings their tails back, like a mixer channel mute. A duck whose Source Tap is `Pre` hears its
+  source before the fader, so a muted instrument still pumps it; `Post` ducks stop with the mute.
 - A muted MIDI slot sends no new note-ons on its MIDI channel; muting sends exact note-offs for its
   held external notes, and unmuting does not revive them. Note-offs still pass, so a key released
   while muted may send a harmless extra note-off. MIDI slots sharing a channel mute together.

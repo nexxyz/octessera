@@ -199,7 +199,10 @@ instruments there with their **Route**.
 | `Duck` | Turns this bus down when another instrument or bus is loud | `None` | Passes sound through |
 
 **Duck** is the pumping trick. Put a pad on Bus 1 with `Duck` sourced from
-your kick instrument, and the pad breathes in time.
+your kick instrument, and the pad breathes in time. With **Source Tap** on
+`Pre` the duck listens before the kick's fader, so you can mute the kick in
+Play Mix and keep the pad pumping to a ghost kick. Pick `Post` if a mute
+should stop the pumping too.
 
 Choosing a Type loads sensible starting values, so it's safe to try things.
 All twelve slots can be busy at once, but see the
