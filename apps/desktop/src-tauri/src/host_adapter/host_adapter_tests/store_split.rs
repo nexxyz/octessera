@@ -1,4 +1,6 @@
-use super::{platform_request, temp_store_dir, test_adapter};
+use super::{
+    factory_documents, factory_store_dir, platform_request, take, temp_store_dir, test_adapter,
+};
 use crate::desktop_platform_service::shape_service_result;
 use playback_runtime::{HostAdapter, HostMessage, RuntimePlatformEffect, RuntimeStoreResult};
 use std::sync::mpsc;
@@ -7,14 +9,14 @@ use std::time::Instant;
 #[test]
 fn system_load_and_save_leave_pending_patch_save_intact() {
     let (mut adapter, _) = test_adapter();
-    let temp_dir = temp_store_dir("system-store");
+    let temp_dir = factory_store_dir("system-store");
     adapter.store_dir = temp_dir.clone();
     let (platform_service_tx, platform_service_rx) = mpsc::sync_channel(32);
     adapter.platform_service_tx = platform_service_tx;
     let system_payload = serde_json::json!({ "deviceName": "Octessera", "nested": [1, true] });
     adapter
         .handle_platform_effect(&platform_request(RuntimePlatformEffect::StoreSaveDefault {
-            payload: serde_json::json!({ "kind": "octessera.patch", "schemaVersion": 2 }),
+            payload: take(3),
             mode: Some(playback_runtime::DefaultSaveMode::Deferred),
         }))
         .unwrap();
@@ -61,7 +63,7 @@ fn system_load_and_save_leave_pending_patch_save_intact() {
             &std::fs::read(temp_dir.join("default.patch.json")).unwrap()
         )
         .unwrap(),
-        serde_json::json!({ "kind": "octessera.patch", "schemaVersion": 2 })
+        take(3)
     );
     assert!(!temp_dir.join("default.json").exists());
     let _ = std::fs::remove_dir_all(temp_dir);
@@ -101,9 +103,9 @@ fn malformed_system_load_returns_identified_storage_failure() {
 #[test]
 fn backup_and_recovery_write_only_patch_files() {
     let (mut adapter, _) = test_adapter();
-    let temp_dir = temp_store_dir("system-apply-recovery");
+    let temp_dir = factory_store_dir("system-apply-recovery");
     adapter.store_dir = temp_dir.clone();
-    let patch = serde_json::json!({ "kind": "octessera.patch", "schemaVersion": 2 });
+    let patch = take(4);
 
     adapter
         .handle_platform_effect(&platform_request(RuntimePlatformEffect::StoreSaveBackup {
@@ -134,7 +136,13 @@ fn backup_and_recovery_write_only_patch_files() {
         .unwrap(),
         patch
     );
-    assert!(!temp_dir.join("system.json").exists());
+    assert_eq!(
+        serde_json::from_slice::<serde_json::Value>(
+            &std::fs::read(temp_dir.join("system.json")).unwrap()
+        )
+        .unwrap(),
+        factory_documents().system
+    );
     let _ = std::fs::remove_dir_all(temp_dir);
 }
 

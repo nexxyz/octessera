@@ -275,6 +275,13 @@ impl RuntimePlatformRequest {
         }
     }
 
+    /// A patch refused by the System check before it was written.
+    pub fn invalid_payload_result(&self, message: String) -> RuntimeStoreResult {
+        RuntimeStoreResult::RuntimeFailure {
+            error: self.identified_facts(RuntimeErrorCode::InvalidPayload, message),
+        }
+    }
+
     pub fn unsupported_result(&self, message: String) -> RuntimeStoreResult {
         RuntimeStoreResult::RuntimeFailure {
             error: self.unsupported_facts(message),

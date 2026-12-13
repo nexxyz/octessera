@@ -204,7 +204,7 @@ fn desktop_recording_reports_already_active_and_filesystem_errors() {
 
 #[test]
 fn exit_finishes_the_active_recording_and_writes_the_pending_default_save() {
-    let directory = temp_store_dir("exit-flush");
+    let directory = super::factory_store_dir("exit-flush");
     let (mut adapter, _) = test_adapter_with_recording_dir(directory.join("recordings"));
     adapter.store_dir = directory.clone();
     adapter
@@ -212,7 +212,7 @@ fn exit_finishes_the_active_recording_and_writes_the_pending_default_save() {
             RuntimePlatformEffect::RecordingStartAudio { max_minutes: 1 },
         ))
         .unwrap();
-    let payload = serde_json::json!({ "runtimeConfig": { "layers": [{ "name": "life" }] } });
+    let payload = super::take(5);
     adapter
         .handle_platform_effect(&platform_request(RuntimePlatformEffect::StoreSaveDefault {
             payload: payload.clone(),

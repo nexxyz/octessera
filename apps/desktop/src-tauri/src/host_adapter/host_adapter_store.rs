@@ -91,6 +91,14 @@ impl DesktopPlaybackHostAdapter {
         Ok(Some(patch))
     }
 
+    /// The System check the boards run before writing a patch: the reason when the patch doesn't fit
+    /// the stored System. A System that can't be read leaves the check to the write itself, so a
+    /// held default save keeps waiting for the card instead of being dropped.
+    pub(super) fn refused_patch(&self, patch: &serde_json::Value) -> Option<String> {
+        let system = self.load_system_payload().ok().flatten()?;
+        playback_runtime::compose_system_patch_documents(&system, patch).err()
+    }
+
     pub(super) fn load_preset_payload(
         &self,
         name: &str,
@@ -151,6 +159,9 @@ impl DesktopPlaybackHostAdapter {
         payload: &serde_json::Value,
         mode: Option<playback_runtime::DefaultSaveMode>,
     ) -> Result<Vec<HostMessage>, String> {
+        if let Some(refusal) = self.refused_patch(payload) {
+            return Ok(refused_write(request, refusal, "Save default"));
+        }
         if mode == Some(playback_runtime::DefaultSaveMode::Deferred) {
             self.pending_default_save.schedule(
                 payload.clone(),
@@ -198,4 +209,16 @@ fn pending_patch_load_failure(operation: RuntimeOperation) -> RuntimeStoreResult
             Some("Save pending, try again".to_string()),
         ),
     }
+}
+
+/// A patch the System check refused reads as invalid data, not as SD trouble.
+pub(super) fn refused_write(
+    request: &RuntimePlatformRequest,
+    refusal: String,
+    what: &str,
+) -> Vec<HostMessage> {
+    vec![HostMessage::RuntimeResult {
+        result: request
+            .identified_answer(request.invalid_payload_result(format!("{what} failed: {refusal}"))),
+    }]
 }

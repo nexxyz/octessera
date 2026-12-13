@@ -33,14 +33,15 @@ pub(super) fn handle_job(
                 store_error(format!("Save {name} failed: preset already exists"))
             }
             Ok(existed) => {
-                match super::platform_service_store::validate_patch_document(store_dir, &payload)
-                    .and_then(|()| store_files::save_preset(store_dir, &name, &payload).map(|_| ()))
-                {
-                    Ok(()) => RuntimeStoreResult::SavePresetResult {
-                        name,
-                        outcome: if existed { "overwritten" } else { "created" }.into(),
+                match super::platform_service_store::check_patch_before_write(store_dir, &payload) {
+                    Err(refusal) => refused_write(&request, refusal, &format!("Save {name}")),
+                    Ok(()) => match store_files::save_preset(store_dir, &name, &payload) {
+                        Ok(_) => RuntimeStoreResult::SavePresetResult {
+                            name,
+                            outcome: if existed { "overwritten" } else { "created" }.into(),
+                        },
+                        Err(message) => store_error(format!("Save {name} failed: {message}")),
                     },
-                    Err(message) => store_error(format!("Save {name} failed: {message}")),
                 }
             }
             Err(message) => store_error(format!("Save {name} failed: {message}")),
@@ -50,15 +51,15 @@ pub(super) fn handle_job(
             Err(message) => store_error(format!("Delete {name} failed: {message}")),
         },
         PlatformJobKind::SaveDefault { payload, is_auto } => {
-            match super::platform_service_store::validate_patch_document(store_dir, &payload)
-                .and_then(|()| {
-                    save_json(
-                        &super::platform_service_store::default_patch_path(store_dir),
-                        &payload,
-                    )
-                }) {
-                Ok(()) => RuntimeStoreResult::SaveDefaultResult { ok: true, is_auto },
-                Err(message) => store_error(format!("Save default failed: {message}")),
+            match super::platform_service_store::check_patch_before_write(store_dir, &payload) {
+                Err(refusal) => refused_write(&request, refusal, "Save default"),
+                Ok(()) => match save_json(
+                    &super::platform_service_store::default_patch_path(store_dir),
+                    &payload,
+                ) {
+                    Ok(()) => RuntimeStoreResult::SaveDefaultResult { ok: true, is_auto },
+                    Err(message) => store_error(format!("Save default failed: {message}")),
+                },
             }
         }
         PlatformJobKind::SaveSystem { payload } => {
@@ -72,11 +73,12 @@ pub(super) fn handle_job(
             unreachable!("device apply jobs are completed by the platform worker")
         }
         PlatformJobKind::SaveBackup { payload } => {
-            match super::platform_service_store::validate_patch_document(store_dir, &payload)
-                .and_then(|()| save_backup(store_dir, &payload))
-            {
-                Ok(()) => RuntimeStoreResult::SaveBackupResult { ok: true },
-                Err(message) => store_error(format!("Save backup failed: {message}")),
+            match super::platform_service_store::check_patch_before_write(store_dir, &payload) {
+                Err(refusal) => refused_write(&request, refusal, "Save backup"),
+                Ok(()) => match save_backup(store_dir, &payload) {
+                    Ok(()) => RuntimeStoreResult::SaveBackupResult { ok: true },
+                    Err(message) => store_error(format!("Save backup failed: {message}")),
+                },
             }
         }
         PlatformJobKind::ListSamples {
@@ -242,6 +244,20 @@ pub(super) fn usb_storage_message(action: &str, udc_root: &Path) -> String {
         "USB SD2 transfer active".into()
     } else {
         "USB SD2 transfer waiting for host".into()
+    }
+}
+
+/// A patch the System check refused reads as invalid data; an unreadable System as a store error.
+fn refused_write(
+    request: &playback_runtime::RuntimePlatformRequest,
+    (code, message): (playback_runtime::RuntimeErrorCode, String),
+    what: &str,
+) -> RuntimeStoreResult {
+    let message = format!("{what} failed: {message}");
+    if code == playback_runtime::RuntimeErrorCode::InvalidPayload {
+        request.invalid_payload_result(message)
+    } else {
+        store_error(message)
     }
 }
 

@@ -20,6 +20,26 @@ fn temp_store_dir(name: &str) -> PathBuf {
     dir
 }
 
+/// A store holding the factory System, so patches pass the System check every save runs.
+fn factory_store_dir(name: &str) -> PathBuf {
+    let dir = temp_store_dir(name);
+    store_files::write_json_atomically(&dir.join("system.json"), &factory_documents().system)
+        .unwrap();
+    dir
+}
+
+fn factory_documents() -> playback_runtime::SystemPatchDocuments {
+    playback_runtime::split_system_patch_documents(&playback_runtime::desktop_default_config())
+        .unwrap()
+}
+
+/// The factory patch with a tempo of 100 + `take`, so a test tells its saves apart.
+fn take(take: u32) -> serde_json::Value {
+    let mut patch = factory_documents().patch;
+    patch["runtimeConfig"]["transport"]["bpm"] = serde_json::json!(100 + take);
+    patch
+}
+
 fn test_adapter() -> (DesktopPlaybackHostAdapter, EngineEventReceiver) {
     test_adapter_with_recording_dir(
         std::env::temp_dir().join(format!("octessera-recording-test-{}", std::process::id())),

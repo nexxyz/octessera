@@ -168,3 +168,23 @@ fn a_preset_list_that_cannot_be_read_says_so() {
         )
     );
 }
+
+#[test]
+fn a_preset_whose_data_is_refused_says_so() {
+    let effect = RuntimePlatformEffect::StoreSavePreset {
+        name: "Arp".into(),
+        payload: json!({}),
+        mode: None,
+        revision: 0,
+    };
+    let refused = RuntimePlatformRequest::new(effect.clone(), "preset-op".into(), Some(5))
+        .invalid_payload_result("Save Arp failed: unknown key".into());
+
+    assert_eq!(
+        latched_screen(&send_result(effect, refused).0),
+        (
+            "CAN'T SAVE".to_owned(),
+            "Arp was not saved. Its data wasn't valid.".to_owned()
+        )
+    );
+}

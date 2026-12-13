@@ -42,6 +42,13 @@ impl DesktopPlaybackHostAdapter {
                         ),
                     }]);
                 }
+                if let Some(refusal) = self.refused_patch(payload) {
+                    return Ok(super::host_adapter_store::refused_write(
+                        request,
+                        refusal,
+                        &format!("Save {name}"),
+                    ));
+                }
                 let replaced_case_variant = self.save_preset_payload(name, payload)?;
                 self.with_preset_list_after_case_overwrite(
                     RuntimeStoreResult::SavePresetResult {
@@ -111,6 +118,13 @@ impl DesktopPlaybackHostAdapter {
                     },
                 )),
             RuntimePlatformEffect::StoreSaveBackup { payload } => {
+                if let Some(refusal) = self.refused_patch(payload) {
+                    return Ok(super::host_adapter_store::refused_write(
+                        request,
+                        refusal,
+                        "Save backup",
+                    ));
+                }
                 self.save_backup_payload(payload)?;
                 Ok(vec![HostMessage::RuntimeResult {
                     result: RuntimeStoreResult::SaveBackupResult { ok: true },

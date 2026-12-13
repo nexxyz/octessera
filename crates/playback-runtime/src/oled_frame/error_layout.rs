@@ -24,7 +24,7 @@ pub fn runtime_error_screen(error: &OledRuntimeErrorMetadata) -> ErrorScreen {
     let code = error.code.as_deref().unwrap_or_default();
     let message = error.message.as_deref().unwrap_or_default();
     let (title, text) = match error.operation.as_deref().unwrap_or_default() {
-        "store_save_preset" => preset_save_failure(message, error.preset_name.as_deref()),
+        "store_save_preset" => preset_save_failure(message, code, error.preset_name.as_deref()),
         "store_load_preset" => (
             "CAN'T LOAD",
             format!(
@@ -120,7 +120,11 @@ fn preset_label(preset_name: Option<&str>) -> String {
     )
 }
 
-fn preset_save_failure(message: &str, preset_name: Option<&str>) -> (&'static str, String) {
+fn preset_save_failure(
+    message: &str,
+    code: &str,
+    preset_name: Option<&str>,
+) -> (&'static str, String) {
     let name = preset_label(preset_name);
     if message.starts_with("Rename ") {
         let reason = if message.contains(PRESET_ALREADY_EXISTS) {
@@ -145,7 +149,10 @@ fn preset_save_failure(message: &str, preset_name: Option<&str>) -> (&'static st
             format!("{name} was not saved. A preset with that name exists."),
         )
     } else {
-        ("CAN'T SAVE", format!("{name} was not saved. {SD_RETRY}"))
+        (
+            "CAN'T SAVE",
+            save_failure(&format!("{name} was not saved."), code),
+        )
     }
 }
 

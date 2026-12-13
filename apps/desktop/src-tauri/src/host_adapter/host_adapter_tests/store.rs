@@ -1,4 +1,4 @@
-use super::{platform_request, temp_store_dir, test_adapter};
+use super::{factory_store_dir, platform_request, take, temp_store_dir, test_adapter};
 use playback_runtime::{HostAdapter, HostMessage, RuntimePlatformEffect, RuntimeStoreResult};
 use std::time::Instant;
 
@@ -138,7 +138,7 @@ fn a_failed_preset_overwrite_keeps_the_stored_preset_whole() {
 #[test]
 fn backup_save_rotates_to_latest_twenty_files() {
     let (mut adapter, _) = test_adapter();
-    adapter.store_dir = temp_store_dir("backup-rotation");
+    adapter.store_dir = factory_store_dir("backup-rotation");
     let backups = adapter.store_dir.join("backups");
     std::fs::create_dir_all(&backups).unwrap();
     for index in 0..20 {
@@ -147,7 +147,7 @@ fn backup_save_rotates_to_latest_twenty_files() {
 
     adapter
         .handle_platform_effect(&platform_request(RuntimePlatformEffect::StoreSaveBackup {
-            payload: serde_json::json!({ "latest": true }),
+            payload: take(1),
         }))
         .unwrap();
 
@@ -165,16 +165,9 @@ fn backup_save_rotates_to_latest_twenty_files() {
 #[test]
 fn deferred_default_save_flushes_runtime_result() {
     let (mut adapter, _) = test_adapter();
-    let temp_dir = std::env::temp_dir().join(format!(
-        "octessera-host-adapter-{}",
-        std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .unwrap()
-            .as_nanos()
-    ));
-    std::fs::create_dir_all(&temp_dir).unwrap();
+    let temp_dir = factory_store_dir("deferred-default-save");
     adapter.store_dir = temp_dir.clone();
-    let payload = serde_json::json!({ "runtimeConfig": { "masterVolume": 73 } });
+    let payload = take(73);
     let follow_ups = adapter
         .handle_platform_effect(&platform_request(RuntimePlatformEffect::StoreSaveDefault {
             payload: payload.clone(),
@@ -214,11 +207,11 @@ fn deferred_default_save_flushes_runtime_result() {
 #[test]
 fn immediate_default_save_returns_raw_result_for_runtime_identity() {
     let (mut adapter, _) = test_adapter();
-    let temp_dir = temp_store_dir("immediate-default-save");
+    let temp_dir = factory_store_dir("immediate-default-save");
     adapter.store_dir = temp_dir.clone();
     let results = adapter
         .handle_platform_effect(&platform_request(RuntimePlatformEffect::StoreSaveDefault {
-            payload: serde_json::json!({"runtimeConfig": {"masterVolume": 61}}),
+            payload: take(61),
             mode: None,
         }))
         .unwrap();
@@ -262,16 +255,9 @@ fn failed_system_save_reports_storage_failure_with_operation_identity() {
 #[test]
 fn pending_default_save_flushes_immediately_on_shutdown() {
     let (mut adapter, _) = test_adapter();
-    let temp_dir = std::env::temp_dir().join(format!(
-        "octessera-host-adapter-shutdown-default-{}",
-        std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .unwrap()
-            .as_nanos()
-    ));
-    std::fs::create_dir_all(&temp_dir).unwrap();
+    let temp_dir = factory_store_dir("shutdown-default-save");
     adapter.store_dir = temp_dir.clone();
-    let payload = serde_json::json!({ "runtimeConfig": { "layers": [{ "name": "life" }] } });
+    let payload = take(2);
     adapter
         .handle_platform_effect(&platform_request(RuntimePlatformEffect::StoreSaveDefault {
             payload: payload.clone(),
@@ -406,7 +392,7 @@ fn recovery_save_effect_writes_recovery_save_file() {
 fn exit_writes_the_last_edit_a_held_default_save_kept_waiting() {
     use playback_runtime::{NativeRunner, NativeRunnerConfig, PlaybackRuntime, RuntimeConfig};
     let (mut adapter, _) = test_adapter();
-    let temp_dir = temp_store_dir("exit-held-default-save");
+    let temp_dir = factory_store_dir("exit-held-default-save");
     adapter.store_dir = temp_dir.clone();
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     let mut payload = runner.test_config_payload();
@@ -441,7 +427,7 @@ fn exit_writes_the_last_edit_a_held_default_save_kept_waiting() {
 fn exit_writes_the_last_edit_after_the_held_default_save_failed() {
     use playback_runtime::{NativeRunner, NativeRunnerConfig, PlaybackRuntime, RuntimeConfig};
     let (mut adapter, _) = test_adapter();
-    let temp_dir = temp_store_dir("exit-held-default-save-failed");
+    let temp_dir = factory_store_dir("exit-held-default-save-failed");
     adapter.store_dir = temp_dir.clone();
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     let mut payload = runner.test_config_payload();
@@ -474,4 +460,33 @@ fn exit_writes_the_last_edit_after_the_held_default_save_failed() {
         now
     );
     let _ = std::fs::remove_dir_all(temp_dir);
+}
+
+/// A preset the System check refuses reads as invalid data, not as SD trouble, and isn't
+/// written, as on the boards.
+#[test]
+fn a_preset_the_system_check_refuses_is_invalid_data() {
+    let (mut adapter, _) = test_adapter();
+    adapter.store_dir = factory_store_dir("invalid-preset");
+    let mut patch = take(7);
+    patch["runtimeConfig"]["fromTheFuture"] = serde_json::json!(true);
+
+    let results = adapter
+        .handle_platform_effect(&platform_request(RuntimePlatformEffect::StoreSavePreset {
+            name: "Odd".into(),
+            payload: patch,
+            mode: None,
+            revision: 0,
+        }))
+        .unwrap();
+
+    assert!(matches!(
+        results.as_slice(),
+        [HostMessage::RuntimeResult {
+            result: RuntimeStoreResult::Identified { result, .. }
+        }] if matches!(result.as_ref(), RuntimeStoreResult::RuntimeFailure { error }
+            if error.code == playback_runtime::RuntimeErrorCode::InvalidPayload)
+    ));
+    assert_eq!(adapter.load_preset_payload("Odd").unwrap(), None);
+    let _ = std::fs::remove_dir_all(&adapter.store_dir);
 }

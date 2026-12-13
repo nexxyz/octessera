@@ -45,7 +45,7 @@ pub(super) fn run(
                         ok: true,
                         is_auto: Some(true),
                     },
-                    Err(message) => failure(&request, message),
+                    Err((code, message)) => failure(&request, code, message),
                 }
                 .with_identity(request.request_id().into(), Some(request.revision()));
                 results.push(PlatformResult::NativeDefaultCompletion(
@@ -53,13 +53,15 @@ pub(super) fn run(
                 ));
             }
             if let Some(request) = backup {
-                let result = match super::platform_service_store::validate_patch_document(
+                let result = match super::platform_service_store::check_patch_before_write(
                     store_dir, &payload,
                 )
-                .and_then(|()| super::platform_service_store::save_backup(store_dir, &payload))
-                {
+                .and_then(|()| {
+                    super::platform_service_store::save_backup(store_dir, &payload)
+                        .map_err(|message| (RuntimeErrorCode::OperationFailed, message))
+                }) {
                     Ok(()) => RuntimeStoreResult::SaveBackupResult { ok: true },
-                    Err(message) => failure(&request, message),
+                    Err((code, message)) => failure(&request, code, message),
                 }
                 .with_identity(request.request_id().into(), Some(request.revision()));
                 results.push(PlatformResult::Legacy(HostMessage::RuntimeResult {
@@ -78,12 +80,16 @@ pub(super) fn run(
     results
 }
 
-fn save_default(store_dir: &Path, payload: &serde_json::Value) -> Result<(), String> {
-    super::platform_service_store::validate_patch_document(store_dir, payload)?;
+fn save_default(
+    store_dir: &Path,
+    payload: &serde_json::Value,
+) -> Result<(), (RuntimeErrorCode, String)> {
+    super::platform_service_store::check_patch_before_write(store_dir, payload)?;
     super::platform_service_store::save_json(
         &super::platform_service_store::default_patch_path(store_dir),
         payload,
     )
+    .map_err(|message| (RuntimeErrorCode::OperationFailed, message))
 }
 
 fn append_failed_results(
@@ -95,14 +101,14 @@ fn append_failed_results(
     if let Some(request) = default {
         results.push(PlatformResult::NativeDefaultCompletion(
             NativeDefaultCompletion {
-                result: failure(&request, message.into())
+                result: failure(&request, RuntimeErrorCode::OperationFailed, message.into())
                     .with_identity(request.request_id().into(), Some(request.revision())),
                 prepared: None,
             },
         ));
     }
     if let Some(request) = backup {
-        let result = failure(&request, message.into())
+        let result = failure(&request, RuntimeErrorCode::OperationFailed, message.into())
             .with_identity(request.request_id().into(), Some(request.revision()));
         results.push(PlatformResult::Legacy(HostMessage::RuntimeResult {
             result,
@@ -110,11 +116,15 @@ fn append_failed_results(
     }
 }
 
-fn failure(request: &NativeStoreRequest, message: String) -> RuntimeStoreResult {
+fn failure(
+    request: &NativeStoreRequest,
+    code: RuntimeErrorCode,
+    message: String,
+) -> RuntimeStoreResult {
     RuntimeStoreResult::RuntimeFailure {
         error: RuntimeErrorFacts::new(
             RuntimeErrorDomain::Storage,
-            RuntimeErrorCode::OperationFailed,
+            code,
             request.operation().clone(),
             Some(message),
         ),

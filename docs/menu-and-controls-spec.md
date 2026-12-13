@@ -980,8 +980,9 @@ behavior primary red), so a mute never reads as a section color.
   again. `Save Default` run by hand always shows (and logs) its own failure. A System save run by
   hand shows its failure on the runner's error screen; the runtime does not latch it again.
 - Wording is chosen by operation, and only states what happens in every case of that family:
-  `CAN'T SAVE` (`store_save_preset`: `<name> was not saved.` plus either `A preset with that name
-  exists.` or `Check the SD card, then try again.`, with the name taken from the preset request
+  `CAN'T SAVE` (`store_save_preset`: `<name> was not saved.` plus `A preset with that name
+  exists.`, `Its data wasn't valid.` for an `invalid_payload` code, or `Check the SD card, then try
+  again.`, with the name taken from the preset request
   and clipped to 14 cells, as for the load and delete screens below; a failure after the file was written reads `PRESET LIST`,
   `<name> was saved, but the preset list didn't refresh.`; `store_save_default`/`store_save_recovery`:
   `Your patch was not saved.`; `store_save_backup`: `A backup copy was not saved.`;

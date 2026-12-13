@@ -375,3 +375,49 @@ fn a_store_save_queues_while_the_worker_holds_the_store_lock() {
     assert_eq!(queued, Ok(Ok(())));
     let _ = std::fs::remove_dir_all(root);
 }
+
+/// A backup the System check refuses reads as invalid data, not as SD trouble, and isn't written.
+#[test]
+fn a_patch_the_system_check_refuses_is_invalid_data() {
+    let store = crate::test_temp_dir::unique_temp_path("octessera-platform-invalid-patch");
+    std::fs::create_dir_all(&store).unwrap();
+    let documents = playback_runtime::split_system_patch_documents(
+        &crate::user_data_archive::canonical_defaults(),
+    )
+    .unwrap();
+    super::super::platform_service_store::save_json(&store.join("system.json"), &documents.system)
+        .unwrap();
+    let mut patch = documents.patch;
+    patch["runtimeConfig"]["fromTheFuture"] = serde_json::json!(true);
+    let update_executor = device_update::production_executor();
+    let result = handle_job(
+        &store,
+        &store,
+        PlatformJob::new(
+            RuntimePlatformRequest::new(
+                playback_runtime::RuntimePlatformEffect::StoreSaveBackup {
+                    payload: patch.clone(),
+                },
+                "backup".into(),
+                None,
+            ),
+            PlatformJobKind::SaveBackup { payload: patch },
+        ),
+        update_executor.as_ref(),
+    );
+
+    let RuntimeStoreResult::Identified { result, .. } = &result else {
+        panic!("{result:?}");
+    };
+    assert!(
+        matches!(
+            result.as_ref(),
+            RuntimeStoreResult::RuntimeFailure { error }
+                if error.code == playback_runtime::RuntimeErrorCode::InvalidPayload
+                    && error.operation == playback_runtime::RuntimeOperation::StoreSaveBackup
+        ),
+        "{result:?}"
+    );
+    assert!(!store.join("backups").exists());
+    let _ = std::fs::remove_dir_all(store);
+}

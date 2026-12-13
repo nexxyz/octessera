@@ -1,18 +1,15 @@
-use super::{platform_request, temp_store_dir, test_adapter};
+use super::{
+    factory_documents, factory_store_dir, platform_request, take, temp_store_dir, test_adapter,
+};
 use playback_runtime::{HostAdapter, HostMessage, RuntimePlatformEffect, RuntimeStoreResult};
 use std::time::Instant;
-
-fn factory_documents() -> playback_runtime::SystemPatchDocuments {
-    let bundled = playback_runtime::desktop_default_config();
-    playback_runtime::split_system_patch_documents(&bundled).unwrap()
-}
 
 #[test]
 fn pending_default_save_rejects_default_and_preset_loads_without_losing_bytes() {
     let (mut adapter, _) = test_adapter();
-    let temp_dir = temp_store_dir("pending-save-load-rejection");
+    let temp_dir = factory_store_dir("pending-save-load-rejection");
     adapter.store_dir = temp_dir.clone();
-    let original_payload = serde_json::json!({ "patch": "pending-original" });
+    let original_payload = take(6);
     std::fs::write(temp_dir.join("default.patch.json"), "not json").unwrap();
     let preset_path = temp_dir.join("presets").join("patches").join("Named.json");
     std::fs::create_dir_all(preset_path.parent().unwrap()).unwrap();
