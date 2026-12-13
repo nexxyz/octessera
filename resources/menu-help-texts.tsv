@@ -260,7 +260,7 @@ link_delay_stamp_map	Menu > Link > L*: * > Delay Stamps > Assign	action:delay_st
 link_lfos_group	Menu > Link > Mappings > LFOs		group	LFOs	Eight LFOs that wobble any setting you point them at.	They belong to the whole patch, not to one layer.
 link_lfo_group	Menu > Link > Mappings > LFOs > LFO*		group	LFO	One LFO: a slow wave in time with the tempo.	Pick a Target, a Period and a Depth, then switch it on.
 link_lfo_enabled	Menu > Link > Mappings > LFOs > LFO* > Enabled	key:linkLfos.*.enabled	bool	Enabled	Switches this LFO on or off.	It does nothing until it has a Target.
-link_lfo_target	Menu > Link > Mappings > LFOs > LFO* > Target	key:linkLfos.*.target	group	Target	The setting this LFO moves.	Only settings that can move smoothly are listed.
+link_lfo_target	Menu > Link > Mappings > LFOs > LFO* > Target	key:linkLfos.*.target	group	Target	The setting this LFO moves.	Only settings that can move smoothly are listed. On a row that starts the world over, such as Pattern, every new value restarts it.
 link_lfo_period	Menu > Link > Mappings > LFOs > LFO* > Period	key:linkLfos.*.period	enum	Period	How long one wave takes, from 1/32T to 8/1 (eight bars). T means triplet.	Changing it keeps the wave where it is.
 link_lfo_depth	Menu > Link > Mappings > LFOs > LFO* > Depth	key:linkLfos.*.depthPct	number	Depth	How far the LFO swings around the target's current value: 100% reaches half the range each way.	Range Min/Max and Invert on the target still apply.
 link_midi_cc_group	Menu > Link > Mappings > MIDI CC In		group	MIDI CC In	Eight slots that turn incoming MIDI Control Change messages into parameter moves.	They follow System > MIDI: MIDI Active and the connected MIDI In. The last value of each slot holds.
