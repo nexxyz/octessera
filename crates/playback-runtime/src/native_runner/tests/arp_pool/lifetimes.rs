@@ -1,6 +1,6 @@
 //! Every path that ends a layer's keys empties its Arp pools once, and nothing of them plays
-//! after: Stop, Pause, Panic, a drain, an instrument's type or a row's instrument changing, the
-//! Arp turned off and a patch load; Live Inst changing lets the live keys go.
+//! after: Stop, Pause, Panic, a drain, an instrument's type (mapped or by a factory preset of
+//! another type) or a row's instrument changing, the Arp turned off and a patch load; Live Inst changing lets the live keys go.
 
 use super::super::midi_note_in::send_note;
 use super::*;
@@ -13,18 +13,20 @@ enum Ender {
     Panic,
     GateClosed,
     TypeChange,
+    PresetOfAnotherType,
     RowInstrument,
     ArpOff,
     PatchLoad,
 }
 
 impl Ender {
-    const ALL: [Self; 8] = [
+    const ALL: [Self; 9] = [
         Self::Stop,
         Self::Pause,
         Self::Panic,
         Self::GateClosed,
         Self::TypeChange,
+        Self::PresetOfAnotherType,
         Self::RowInstrument,
         Self::ArpOff,
         Self::PatchLoad,
@@ -54,6 +56,17 @@ impl Ender {
                 json!("zero"),
             ),
             Self::TypeChange => bind(runner, "instruments.0.type", json!("fm")),
+            Self::PresetOfAnotherType => {
+                runner
+                    .execute_confirmed_action(crate::native_menu::NativeMenuAction::PlatformEffect(
+                        crate::native_menu::PlatformAction::FactoryInstrumentLoad {
+                            kind: crate::native_menu::FactoryLoadKind::FmPreset,
+                            slot: 0,
+                            id: "bell".into(),
+                        },
+                    ))
+                    .unwrap();
+            }
             Self::RowInstrument => {
                 runner
                     .edit_menu_key("layers.0.link.mapping.activate.slot", 1)

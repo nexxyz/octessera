@@ -19,7 +19,6 @@
       "set": {
         "osc1": { "levelPct": 85, "octave": -1 },
         "osc2": { "levelPct": 0 },
-        "amp": { "gainPct": 70 },
         "ampEnv": { "attackMs": 1, "decayMs": 240, "sustainPct": 45, "releaseMs": 80 },
         "filter": { "cutoffHz": 500, "resonance": 70, "envAmountPct": 16, "keyTrackingPct": 20 },
         "filterEnv": { "attackMs": 0, "decayMs": 170, "sustainPct": 0, "releaseMs": 90 }
@@ -54,7 +53,6 @@
       "set": {
         "osc1": { "levelPct": 86 },
         "osc2": { "waveform": "pulse", "levelPct": 73, "octave": 1, "detuneCents": 6, "pulseWidthPct": 30 },
-        "amp": { "gainPct": 84 },
         "ampEnv": { "attackMs": 3, "sustainPct": 18, "releaseMs": 70 },
         "filter": { "cutoffHz": 7200, "resonance": 34, "envAmountPct": 12, "keyTrackingPct": 34 },
         "filterEnv": { "attackMs": 2, "decayMs": 180, "sustainPct": 16, "releaseMs": 120 }
@@ -88,7 +86,7 @@
       "set": {
         "osc1": { "waveform": "pulse", "levelPct": 98, "detuneCents": -6, "pulseWidthPct": 34 },
         "osc2": { "waveform": "pulse", "levelPct": 98, "detuneCents": 6, "pulseWidthPct": 66 },
-        "amp": { "gainPct": 82, "velocitySensitivityPct": 96 },
+        "amp": { "velocitySensitivityPct": 96 },
         "ampEnv": { "attackMs": 9, "decayMs": 260, "sustainPct": 60 },
         "filter": { "type": "bandpass", "cutoffHz": 2500, "resonance": 48, "envAmountPct": 8, "keyTrackingPct": 28 },
         "filterEnv": { "decayMs": 220, "sustainPct": 40 }
@@ -110,7 +108,6 @@
       "set": {
         "osc1": { "levelPct": 75 },
         "osc2": { "waveform": "pulse", "levelPct": 90, "octave": 1, "pulseWidthPct": 25 },
-        "amp": { "gainPct": 62 },
         "ampEnv": { "attackMs": 0, "decayMs": 140, "sustainPct": 0, "releaseMs": 90 },
         "filter": { "cutoffHz": 250, "resonance": 82, "envAmountPct": 19, "keyTrackingPct": 40 },
         "filterEnv": { "attackMs": 0, "decayMs": 70, "sustainPct": 0, "releaseMs": 60 }

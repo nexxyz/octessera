@@ -205,12 +205,20 @@ Shape
   shapes the note while Decay runs; Filter Env 5/120/70/180. The presets other than Init keep
   Decay 0. Filter uses Synth's scales, saved under the slot's `pluck` block.
 
+### Preset and kit loads
+
+- Every Preset and Kit load, on Synth, FM, Plucked, Drum and Sampler alike, replaces the sound,
+  its Filter and its envelopes (and Vel Sens), and keeps the slot's Gain, so a load never jumps
+  the level. Mixer, Note Mode, Gate, name and stamped tiles stay. A load that changes the slot's
+  type first ends the keys it holds, as a Type change does.
+
 ### Drum
 
 - Eight one-shot voices and no assigned tiles to start with. The twelve Drum rows scroll in the
   eight-row OLED body down to Level without covering the footer.
 - A `Kit` load resets all eight voices to the kit, Sound included (Sound, Tune, Decay, Tone, Attack,
-  Sweep, Noise, Level), never the slot Filter or Gain, or the stamped tiles.
+  Sweep, Noise, Level), and the kit's Filter, envelopes and Vel Sens; it keeps Gain, the Vel Levels,
+  Follow Transp./Follow Pitch and the stamped tiles (see [Preset and kit loads](#preset-and-kit-loads)).
 - Voice lists `V1: Kick` through `V8: Rim`, each name taken from the voice's current Sound.
 - Edit acts on the selected voice: Sound (`kick`, `snare`, `closed_hat`, `open_hat`, `low_tom`,
   `high_tom`, `clap`, `rim`), Tune `-12..12` st, Decay `20..2000 ms`, Tone `0..100%`, Attack
@@ -239,10 +247,11 @@ Shape
   (only while Loop is forward). Level holds Gain, Vel Sens, Base Vel, the Vel Levels switch and the
   Vel Levels group (only while on).
 - SDB Kit, Synth Kit, and Dist Kit replace the slot's eight sample paths, reset each sample
-  slot's Start and Loop rows to their defaults, and set Gain to 286%. Tile assignments and levels,
-  the selected Sample Slot, and the other sample settings stay.
+  slot's Start and Loop rows to their defaults, and put Filter, Amp Env, Filter Env and Vel Sens
+  back to the Sampler's defaults. Gain, Tune, Base Vel and the Vel Levels, tile assignments and
+  the selected Sample Slot stay.
 - Sampler voices share the synth voices' x0.35 headroom: Gain 100% sits at an Init synth's level
-  and 286% plays a sample at its recorded level, as the factory kits and the factory I2 do.
+  and 286% plays a sample at its recorded level, as the factory I2 does.
 - Start, Loop, Loop Start, Loop End, and Loop Fade belong to the selected sample slot and save
   with it as `instruments[i].sample.slots[n].startPct`, `loop`, `loopStartPct`, `loopEndPct`, and
   `loopFadeMs`; the other Sampler rows are slot-wide. Start and the loop points are percent of the

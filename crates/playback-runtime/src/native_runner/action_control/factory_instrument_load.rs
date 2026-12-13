@@ -1,10 +1,10 @@
 use super::super::{
     derive_instrument_name, drum_config::drum_default_config, fm_default_config,
-    pluck_default_config, synth_default_config, InstrumentType, NativeRunner,
+    pluck_default_config, synth_default_config, InstrumentType, NativeInstrumentSlot, NativeRunner,
     NativeSampleAvailability, Value,
 };
 use crate::instrument_presets::instrument_preset_config;
-use crate::native_menu::{FactoryLoadKind, SAMPLER_KITS, SAMPLER_KIT_GAIN_PCT};
+use crate::native_menu::{FactoryLoadKind, SAMPLER_KITS};
 use std::sync::Arc;
 
 /// What a factory load puts into a slot: a family's preset config or a Sampler kit's paths.
@@ -42,6 +42,12 @@ fn factory_preset(family: &str, id: &str) -> Result<Value, String> {
         .ok_or_else(|| format!("unknown {family} preset {id}"))
 }
 
+/// A preset's config with the slot's own Gain: a load replaces the sound, never the level.
+fn keeping_gain(mut config: Value, current: &Value) -> Arc<Value> {
+    config["amp"]["gainPct"] = current["amp"]["gainPct"].clone();
+    config.into()
+}
+
 impl NativeRunner {
     pub(super) fn load_factory_instrument(
         &mut self,
@@ -59,25 +65,41 @@ impl NativeRunner {
         };
         let kind = InstrumentType::from_wire_name(type_name)
             .ok_or_else(|| format!("unknown factory instrument type `{type_name}`"))?;
+        if self.instruments[slot].kind != kind {
+            self.release_instrument_keys(slot);
+        }
         let instrument = &mut self.instruments[slot];
         instrument.kind = kind;
         if instrument.auto_name {
             instrument.name = derive_instrument_name(slot, kind);
         }
         match load {
-            FactoryLoad::Preset("synth", config) => {
-                instrument.synth_gain_pct = config["amp"]["gainPct"].as_u64().unwrap_or(80) as u8;
+            FactoryLoad::Preset("synth", mut config) => {
+                config["amp"]["gainPct"] = instrument.synth_gain_pct.into();
                 instrument.synth_config = config.into();
             }
-            FactoryLoad::Preset("fm", config) => instrument.fm_config = config.into(),
-            FactoryLoad::Preset("pluck", config) => instrument.pluck_config = config.into(),
-            FactoryLoad::Preset(_, mut config) => {
-                Arc::make_mut(&mut instrument.drum_config)["voices"] = config["voices"].take();
+            FactoryLoad::Preset("fm", config) => {
+                instrument.fm_config = keeping_gain(config, &instrument.fm_config)
+            }
+            FactoryLoad::Preset("pluck", config) => {
+                instrument.pluck_config = keeping_gain(config, &instrument.pluck_config)
+            }
+            FactoryLoad::Preset(_, mut kit) => {
+                let drum = Arc::make_mut(&mut instrument.drum_config);
+                for key in ["voices", "ampEnv", "filter", "filterEnv"] {
+                    drum[key] = kit[key].take();
+                }
+                drum["amp"]["velocitySensitivityPct"] = kit["amp"]["velocitySensitivityPct"].take();
             }
             FactoryLoad::SampleKit(paths) => {
+                let fresh = NativeInstrumentSlot::new(slot);
                 instrument.sample_paths = paths.iter().map(|path| Some((*path).into())).collect();
                 instrument.sample_playback = Default::default();
-                instrument.sample_gain_pct = SAMPLER_KIT_GAIN_PCT;
+                instrument.sample_amp_env = fresh.sample_amp_env;
+                instrument.sample_filter = fresh.sample_filter;
+                instrument.sample_filter_env = fresh.sample_filter_env;
+                instrument.sample_amp_velocity_sensitivity_pct =
+                    fresh.sample_amp_velocity_sensitivity_pct;
                 self.sample_availability[slot].fill(NativeSampleAvailability::Unknown);
             }
         }

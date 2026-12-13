@@ -36,7 +36,9 @@ and **Global FX**. Link's **Inst** numbers point at them.
 | `MIDI Drum` | Turns stamped tiles into MIDI drum notes for external gear | see [MIDI](midi.md#midi-drum-tiles-are-stamps-too) |
 
 **Presets and kits.** Synth, FM and Plucked have a **Preset** list; Drum and
-Sampler have a **Kit** list. Loading asks first and only changes that slot.
+Sampler have a **Kit** list. Loading asks first and only changes that slot:
+it swaps the sound, filter and envelopes but leaves your Gain alone, so a
+quiet part stays quiet.
 
 ### Factory sounds
 

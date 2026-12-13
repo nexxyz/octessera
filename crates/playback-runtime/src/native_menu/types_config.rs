@@ -227,8 +227,6 @@ pub const SAMPLER_KITS: [(&str, &str, [&str; 8]); 3] = [
 pub const SAMPLE_START_MAX_PCT: u8 = 99;
 pub const SAMPLE_GAIN_MAX_PCT: u16 = realtime_engine::synth::SAMPLE_GAIN_MAX_PCT as u16;
 pub const SAMPLE_LOOP_FADE_MAX_MS: u8 = realtime_engine::synth::SAMPLE_LOOP_FADE_MAX_MS as u8;
-/// The Gain a factory Sampler kit load sets: its samples at their recorded level (286 × 0.35).
-pub const SAMPLER_KIT_GAIN_PCT: u16 = 286;
 
 impl Default for NativeSamplePlayback {
     fn default() -> Self {

@@ -172,8 +172,8 @@ fn custom_names_and_inactive_type_blocks_survive_factory_loads_and_portable_roun
     assert_eq!(current.selected_sample_slot, original.selected_sample_slot);
     assert_eq!(current.sample_tune_semis, original.sample_tune_semis);
     assert_eq!(
-        current.sample_gain_pct, 286,
-        "a kit plays at its recorded level"
+        current.sample_gain_pct, original.sample_gain_pct,
+        "a load keeps the slot's Gain"
     );
     assert_eq!(
         current.sample_velocity_levels_enabled,
@@ -185,7 +185,8 @@ fn custom_names_and_inactive_type_blocks_survive_factory_loads_and_portable_roun
     );
     assert_eq!(
         current.drum_config["filter"],
-        original.drum_config["filter"]
+        crate::native_runner::drum_config::drum_default_config()["filter"],
+        "a kit replaces the filter"
     );
     assert_eq!(current.drum_config["voices"][0]["tuneSemis"], -4);
     let patch = portable_patch_projection(&runner.config_payload()).unwrap();
@@ -252,4 +253,64 @@ fn a_factory_drum_kit_on_a_hold_slot_holds_no_keys() {
     assert!(!crate::native_runner::modulation::sampler::holds_keys(
         &runner.instruments[1]
     ));
+}
+
+/// Every preset and kit load follows one rule: it replaces the sound, its filter and its
+/// envelopes, and keeps the slot's Gain.
+#[test]
+fn every_load_replaces_sound_filter_and_envelopes_and_keeps_gain() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    let slot = &mut runner.instruments[0];
+    slot.synth_gain_pct = 33;
+    Arc::make_mut(&mut slot.synth_config)["amp"]["gainPct"] = json!(33);
+    for (config, gain) in [
+        (Arc::make_mut(&mut slot.fm_config), 34),
+        (Arc::make_mut(&mut slot.pluck_config), 35),
+        (Arc::make_mut(&mut slot.drum_config), 36),
+    ] {
+        config["amp"]["gainPct"] = json!(gain);
+        config["filter"]["resonance"] = json!(77);
+        config["filterEnv"]["decayMs"] = json!(999);
+    }
+    Arc::make_mut(&mut slot.synth_config)["filter"]["resonance"] = json!(77);
+    slot.sample_gain_pct = 37;
+    Arc::make_mut(&mut slot.sample_filter)["resonance"] = json!(77);
+    Arc::make_mut(&mut slot.sample_amp_env)["releaseMs"] = json!(999);
+    for (kind, id) in [
+        (FactoryLoadKind::SynthPreset, "acid_bass"),
+        (FactoryLoadKind::FmPreset, "bell"),
+        (FactoryLoadKind::PluckPreset, "steel"),
+        (FactoryLoadKind::DrumKit, "heavy"),
+        (FactoryLoadKind::SampleKit, "sdbkit"),
+    ] {
+        runner
+            .execute_confirmed_action(factory_load(kind, 0, id))
+            .unwrap();
+    }
+    let slot = &runner.instruments[0];
+    assert_eq!(slot.synth_gain_pct, 33);
+    assert_eq!(slot.synth_config["amp"]["gainPct"], 33);
+    assert_eq!(slot.fm_config["amp"]["gainPct"], 34);
+    assert_eq!(slot.pluck_config["amp"]["gainPct"], 35);
+    assert_eq!(slot.drum_config["amp"]["gainPct"], 36);
+    assert_eq!(slot.sample_gain_pct, 37);
+    for config in [
+        &slot.synth_config,
+        &slot.fm_config,
+        &slot.pluck_config,
+        &slot.drum_config,
+    ] {
+        let (resonance, decay) = (
+            &config["filter"]["resonance"],
+            &config["filterEnv"]["decayMs"],
+        );
+        assert!(resonance.is_number() && *resonance != 77, "{resonance}");
+        assert!(decay.is_number() && *decay != 999, "{decay}");
+    }
+    let (resonance, release) = (
+        &slot.sample_filter["resonance"],
+        &slot.sample_amp_env["releaseMs"],
+    );
+    assert!(resonance.is_number() && *resonance != 77, "{resonance}");
+    assert!(release.is_number() && *release != 999, "{release}");
 }
