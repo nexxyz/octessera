@@ -198,14 +198,18 @@ fn from_config(v: &Value) -> LavaLampState {
 fn set_blob_count(s: &mut LavaLampState, count: u8) {
     let count = count.clamp(1, BLOBS as u8);
     for i in usize::from(s.active_count)..usize::from(count) {
-        s.x[i] = ((i * 3 + 1) % GRID_WIDTH) as i16 * 16 + 8;
-        s.y[i] = 8;
-        s.vx[i] = 0;
-        s.vy[i] = 1;
-        s.radius[i] = 18;
+        rise_from_bottom(s, i);
     }
     s.active_count = count;
     s.blob_count = count;
+}
+/// Blob `i` starts rising from the heated bottom, spread across it by its number.
+fn rise_from_bottom(s: &mut LavaLampState, i: usize) {
+    s.x[i] = ((i * 3 + 1) % GRID_WIDTH) as i16 * 16 + 8;
+    s.y[i] = 8;
+    s.vx[i] = 0;
+    s.vy[i] = 1;
+    s.radius[i] = 18;
 }
 fn defaults() -> LavaLampState {
     let mut s = LavaLampState {
@@ -288,11 +292,7 @@ fn reset(s: &mut LavaLampState, f: &mut Vec<usize>) {
         f.push(grid_index(x as usize, y as usize))
     }
     for i in pts.len()..BLOBS {
-        s.x[i] = 0;
-        s.y[i] = 0;
-        s.vx[i] = 0;
-        s.vy[i] = 0;
-        s.radius[i] = 18
+        rise_from_bottom(s, i);
     }
 }
 fn reset_changed(s: &mut LavaLampState, f: &mut Vec<usize>) {

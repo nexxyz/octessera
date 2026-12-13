@@ -116,10 +116,10 @@ fn reset_normalizes_inactive_tail_and_updates_visible_triggers() {
 
     assert_eq!(reset.active_count, 4);
     assert_eq!(reset.blob_count, 4);
-    assert_eq!(&reset.x[4..], &[0, 0, 0, 0]);
-    assert_eq!(&reset.y[4..], &[0, 0, 0, 0]);
+    assert_eq!(&reset.x[4..], &[88, 8, 56, 104]);
+    assert_eq!(&reset.y[4..], &[8, 8, 8, 8]);
     assert_eq!(&reset.vx[4..], &[0, 0, 0, 0]);
-    assert_eq!(&reset.vy[4..], &[0, 0, 0, 0]);
+    assert_eq!(&reset.vy[4..], &[1, 1, 1, 1]);
     assert_eq!(&reset.radius[4..], &[18, 18, 18, 18]);
     assert!(reset.trigger_types.contains(&TileTriggerType::Activate));
     assert!(reset.trigger_types.contains(&TileTriggerType::Deactivate));
@@ -229,4 +229,16 @@ fn heat_lifts_a_blob_off_the_floor_and_the_top_cools_it_back_down() {
     .unwrap();
     let cold = (0..20).fold(cold, |s, _| LavaLampState::on_tick(s, &mut ctx));
     assert!(cold.y[0] < MAX_POS / 3, "{}", cold.y[0]);
+}
+
+#[test]
+fn blob_count_above_four_starts_the_extra_blobs_rising_apart_along_the_bottom() {
+    let s = LavaLampState::init(json!({"blobCount": 8})).unwrap();
+    assert_eq!(s.active_count, 8);
+    let spots: std::collections::HashSet<_> = (0..8).map(|i| (s.x[i], s.y[i])).collect();
+    assert_eq!(spots.len(), 8);
+    for i in 4..8 {
+        assert_eq!(s.y[i], 8);
+        assert_eq!(s.vy[i], 1);
+    }
 }

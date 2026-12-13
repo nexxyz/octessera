@@ -260,7 +260,7 @@ boids x: b956544f
 boids x wrong kind: 62d38091
 boids y: 74a41b08
 boids y wrong kind: b160ab6b
-lava_lamp base: 42fd6620
+lava_lamp base: 425de559
 lava_lamp activeCount: 01d8e897
 lava_lamp activeCount wrong kind: 9a67e37d
 lava_lamp blobCount: 47696cb1
@@ -279,12 +279,12 @@ lava_lamp viscosityPct: fa973727
 lava_lamp viscosityPct wrong kind: 9a67e37d
 lava_lamp vx: df095791
 lava_lamp vx wrong kind: a08044ba
-lava_lamp vy: 9927e2ed
-lava_lamp vy wrong kind: 42b2e187
-lava_lamp x: 70a52561
-lava_lamp x wrong kind: b328a371
-lava_lamp y: b306a126
-lava_lamp y wrong kind: af0b083c
+lava_lamp vy: 844f2a1e
+lava_lamp vy wrong kind: b8b5e90d
+lava_lamp x: 7175c821
+lava_lamp x wrong kind: d5fa02ca
+lava_lamp y: a013b587
+lava_lamp y wrong kind: 266c2037
 orbit base: 7ecb88b9
 orbit activeCount: 679a79d4
 orbit activeCount wrong kind: 14ea9e58
