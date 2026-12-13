@@ -1842,7 +1842,9 @@ in one chain on every path, a step, a live press, a Delay or Retrig copy and eac
 4. `Vel Curve` and then `Vel Scale` shape it last.
 
 An Arp turn runs the chain anew from its tile at each turn, so stamp levels, lanes, pad levels,
-Vel Scale, Vel Curve and Play Transpose edited while a key is held play from the next turn.
+Vel Scale, Vel Curve and Play Transpose edited while a key is held play from the next turn; a
+Notes In key's turn starts again from the key's own note and velocity, so Play Transpose (with
+In Transp.), Vel Curve and Vel Scale edits reach it the same way.
 A Notes In key on an internal instrument plays the velocity it was played with in place of steps
 1 and 2: a pad level still scales it, and Vel Curve and Vel Scale shape it last. A MIDI Inst. sends
 its own Velocity on every path, a MIDI Drum its tile's velocity, and a Notes Thru key the velocity

@@ -40,7 +40,7 @@ impl NativeRunner {
         };
         for pool in pools.iter_mut() {
             let upcoming = pool.upcoming(&arp, struck);
-            pool.keys.retain(|key| key.press.keyboard);
+            pool.keys.retain(|key| key.press.keyboard.is_some());
             match upcoming {
                 _ if pool.keys.is_empty() => *pool = Default::default(),
                 Some(upcoming) => pool.follow(upcoming, &arp, struck),
@@ -249,7 +249,7 @@ impl NativeRunner {
                     for (slot, pool) in pools.iter_mut().enumerate() {
                         if slots >> slot & 1 == 1 {
                             pool.keys
-                                .retain(|key| spares_keyboard && key.press.keyboard);
+                                .retain(|key| spares_keyboard && key.press.keyboard.is_some());
                         }
                     }
                     keys.push(event);
@@ -361,13 +361,16 @@ impl NativeRunner {
         let mut struck_turn = false;
         for (index, note) in notes.iter().enumerate() {
             let key = &keys[note.key];
-            let again = press_at_lanes(
-                &key.press,
-                &self.instruments,
-                sense,
-                transpose_offset,
-                &self.global_sound,
-            );
+            let again = match key.press.keyboard {
+                Some(velocity) => self.keyboard_press_now(&key.press, velocity, transpose_offset),
+                None => press_at_lanes(
+                    &key.press,
+                    &self.instruments,
+                    sense,
+                    transpose_offset,
+                    &self.global_sound,
+                ),
+            };
             let Some(mut press) = again else {
                 continue;
             };

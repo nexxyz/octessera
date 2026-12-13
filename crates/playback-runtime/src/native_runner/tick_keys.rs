@@ -38,7 +38,7 @@ fn releases(event: &KeyEvent, press: &KeyPress) -> bool {
         KeyEvent::ReleaseAll {
             slots,
             spares_keyboard,
-        } => slots & (1 << press.slot) != 0 && !(*spares_keyboard && press.keyboard),
+        } => slots & (1 << press.slot) != 0 && !(*spares_keyboard && press.keyboard.is_some()),
         KeyEvent::Press(_) | KeyEvent::Control { .. } | KeyEvent::NextTick => false,
     }
 }

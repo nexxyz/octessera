@@ -116,7 +116,7 @@ fn a_later_off_on_another_instrument_keeps_a_press_routed_after_its_own_off() {
         cuts: true,
         lane_source: None,
         origin: Some(26),
-        keyboard: false,
+        keyboard: None,
         arp_gap: None,
         layer: None,
         live: false,

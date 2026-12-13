@@ -93,7 +93,7 @@ fn a_midi_drum_hit_takes_the_duration_its_slot_has_when_it_lands() {
         cuts: false,
         lane_source: None,
         origin: Some(0),
-        keyboard: false,
+        keyboard: None,
         arp_gap: None,
         layer: None,
         live: false,

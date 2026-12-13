@@ -110,8 +110,9 @@ pub(in crate::native_runner) struct KeyPress {
     /// The tile its On came from, or on a scan the lane, whose Off drops it while it waits for
     /// its Delay or Retrig; None for Notes In and events with no tile.
     pub(in crate::native_runner) origin: Option<u8>,
-    /// Whether a Notes In key pressed it, which a closing Trigger Gate leaves down.
-    pub(in crate::native_runner) keyboard: bool,
+    /// The velocity of the Notes In key that pressed it, if one did: a closing Trigger Gate
+    /// leaves it down, and each Arp turn strikes it again from this velocity.
+    pub(in crate::native_runner) keyboard: Option<u8>,
     /// While its layer's Arp is on, its place among its event's Retrig hits: each earlier hit
     /// keeps the key in its Arp pool for the Arp Gate of the gap, the last until its Off. None
     /// for a press with no Retrig copies.
@@ -326,7 +327,7 @@ impl HeldKeys {
             cuts: press.cuts || holds,
             holds,
             pressed: self.presses,
-            keyboard: press.keyboard,
+            keyboard: press.keyboard.is_some(),
             #[cfg(test)]
             trace,
         };

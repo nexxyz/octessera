@@ -15,7 +15,7 @@ mod lane_press;
 pub(in crate::native_runner) use intent_values::value_from_lane;
 pub(in crate::native_runner) use intent_values::{cc_events_from_intent, velocity_from_intent};
 pub(in crate::native_runner) use lane_press::{
-    lane_controls, press_at_lanes, shape_routed_velocities, LaneSource,
+    lane_controls, press_at_lanes, shape_press_velocity, shape_routed_velocities, LaneSource,
 };
 use lane_press::{push_lane_controls, tile_press};
 
@@ -237,7 +237,7 @@ fn press_for_intent(
         cuts: note_off_cuts(instrument),
         lane_source: None,
         origin: None,
-        keyboard: false,
+        keyboard: None,
         arp_gap: None,
         #[cfg(test)]
         layer: None,
@@ -398,7 +398,7 @@ fn route_event_without_intent(
                 cuts: instrument.is_none_or(note_off_cuts),
                 lane_source: None,
                 origin: None,
-                keyboard: false,
+                keyboard: None,
                 arp_gap: None,
                 #[cfg(test)]
                 layer: None,

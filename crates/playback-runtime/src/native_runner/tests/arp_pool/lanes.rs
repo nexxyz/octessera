@@ -144,3 +144,29 @@ fn a_held_keys_turns_replace_the_press_transpose_with_the_current_one() {
         "the key-up let the turn go"
     );
 }
+
+/// A Notes In key held on an Arp layer strikes each turn under the Play Transpose (with In
+/// Transp.) and Vel Scale as they are then, never both transposes: +2 at the press, +5 after the
+/// move, and half its velocity once Vel Scale drops to 50%.
+#[test]
+fn a_held_notes_in_keys_turns_follow_transpose_and_vel_scale() {
+    let mut runner = super::super::midi_note_in::keyboard_runner("keys");
+    runner.transport.transport = RuntimeTransportState::Playing;
+    runner.midi.notes_in_transpose = true;
+    let arp = &mut runner.layers[0].link.arp;
+    arp.mode = ArpMode::Up;
+    arp.speed = ArpSpeed::from_wire_name("1/8").unwrap();
+    transpose_to(&mut runner, 2);
+    super::super::midi_note_in::send_note(&mut runner, [0x90, 60, 80]);
+    let at_press = struck(&mut runner, 24);
+    transpose_to(&mut runner, 4);
+    let moved = struck(&mut runner, 24);
+    let key = "sound.velocityScalePct";
+    runner.menu.set_number_value_for_key(key, 50);
+    runner.apply_or_schedule_menu_key(key).unwrap();
+    let quieter = struck(&mut runner, 24);
+    assert_eq!(
+        (at_press.last(), moved.last(), quieter.last()),
+        (Some(&(62, 80)), Some(&(65, 80)), Some(&(65, 40)))
+    );
+}

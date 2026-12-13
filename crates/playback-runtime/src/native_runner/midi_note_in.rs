@@ -8,7 +8,7 @@
 use super::held_keys::{KeyEvent, KeyPress};
 use super::live_keys::LiveFinger;
 use super::midi_note_sound::keyboard_sound;
-use super::modulation::sampler::{holds_keys, note_off_cuts};
+use super::modulation::sampler::{holds_keys, note_off_cuts, shape_press_velocity};
 use super::modulation::{shape_routed_velocities, RoutedMusicalEvents};
 use super::LAYER_COUNT;
 use super::{InstrumentType, NativeRunner};
@@ -150,7 +150,7 @@ impl NativeRunner {
             cuts,
             lane_source: None,
             origin: None,
-            keyboard: true,
+            keyboard: Some(note.velocity),
             arp_gap: None,
             #[cfg(test)]
             layer: None,
@@ -168,6 +168,40 @@ impl NativeRunner {
         let finger = (LiveFinger::Note(note.note), stamp.unwrap_or(0));
         played.extend(self.hold_live_key(layer, finger, down, vec![release], span));
         Ok(played)
+    }
+
+    /// A Notes In key's `press`, played at `velocity`, struck again at an Arp turn: under
+    /// `transpose_offset`, the layer's Play Transpose, with In Transp. on, and Vel Curve and Vel
+    /// Scale as they are now; None when its slot plays nothing for it now.
+    pub(super) fn keyboard_press_now(
+        &self,
+        press: &KeyPress,
+        velocity: u8,
+        transpose_offset: i8,
+    ) -> Option<KeyPress> {
+        let offset = if self.midi.notes_in_transpose {
+            transpose_offset
+        } else {
+            0
+        };
+        let note = MidiNote {
+            channel: 0,
+            note: press.pitch,
+            velocity,
+        };
+        let (sound, _) = keyboard_sound(
+            &self.instruments,
+            press.slot,
+            note,
+            offset,
+            self.midi.notes_thru,
+        )?;
+        let mut again = KeyPress {
+            sound,
+            ..press.clone()
+        };
+        shape_press_velocity(&mut again, &self.global_sound);
+        Some(again)
     }
 
     /// The keyboard keys down, as (channel, note).
