@@ -245,6 +245,8 @@ impl PlaybackRuntime {
         status: &RuntimeStatus,
         host: &mut H,
     ) -> Result<(), RuntimeAdapterError> {
+        let on_idle_grid = status.transport == RuntimeTransportState::Playing
+            && self.idle_next_clock.take().is_some();
         if let Some(previous) = previous {
             // An accepted MIDI Start rewinds, also while playing or paused.
             let rewound = status.current_ppqn_pulse < previous.current_ppqn_pulse;
@@ -263,7 +265,9 @@ impl PlaybackRuntime {
                     RuntimeOperation::MidiMessage,
                     host,
                 )?;
-                if !resuming {
+                // A transport that was ticking Clock Out continues on its grid, so Continue takes
+                // the clock that was due too.
+                if !resuming || on_idle_grid {
                     self.send_downbeat_clock(status, at, host)?;
                 }
             } else if previous.transport == RuntimeTransportState::Playing
@@ -271,6 +275,7 @@ impl PlaybackRuntime {
             {
                 let at = self.after_played_clocks();
                 self.send_midi_message(&[0xFC], at, RuntimeOperation::MidiMessage, host)?;
+                self.seed_idle_clock();
             }
             self.send_clock_midi(previous.current_ppqn_pulse, status, host)?;
         } else if status.transport == RuntimeTransportState::Playing {
@@ -301,6 +306,7 @@ impl PlaybackRuntime {
     ) -> Result<(), RuntimeAdapterError> {
         if self.config.midi_clock_out_enabled && status.transport == RuntimeTransportState::Playing
         {
+            self.last_clock_at = at;
             self.send_midi_message(&[0xF8], at, RuntimeOperation::MidiMessage, host)?;
         }
         Ok(())
@@ -318,20 +324,53 @@ impl PlaybackRuntime {
                 .is_some_and(|status| status.transport != RuntimeTransportState::Playing)
     }
 
+    /// Sends the clocks due while the transport rests, each stamped at its own time on the grid
+    /// the playing clocks left off on, so none can precede a Stop.
     pub(super) fn send_idle_clocks<H: HostAdapter>(
         &mut self,
-        elapsed: Duration,
         host: &mut H,
     ) -> Result<(), RuntimeAdapterError> {
         if !self.idle_clock_runs() {
-            self.idle_clock_phase.reset();
+            self.idle_next_clock = None;
             return Ok(());
         }
-        let clocks = self.idle_clock_phase.advance(elapsed, self.config.bpm);
-        for _ in 0..clocks {
-            self.send_midi_message(&[0xF8], None, RuntimeOperation::MidiMessage, host)?;
+        if self.clock_anchor.is_none() {
+            self.clock_anchor = Some((host.now(), self.now));
+        }
+        let Some(period) = self.idle_clock_period() else {
+            return Ok(());
+        };
+        let mut next = self.idle_next_clock.unwrap_or(self.now);
+        if self.now.saturating_sub(next) > Duration::from_secs(1) {
+            next = self.now;
+        }
+        while next <= self.now {
+            let at = self
+                .runtime_instant(next)
+                .and_then(|at| at.checked_add(self.sequenced_delay));
+            self.idle_next_clock = Some(next + period);
+            self.send_midi_message(&[0xF8], at, RuntimeOperation::MidiMessage, host)?;
+            next += period;
         }
         Ok(())
+    }
+
+    pub(super) fn idle_clock_period(&self) -> Option<Duration> {
+        (self.config.bpm.is_finite() && self.config.bpm > 0.0)
+            .then(|| Duration::from_secs_f64(2.5 / self.config.bpm))
+    }
+
+    /// A transport that stops carries on the clock grid it was playing, one clock after its last.
+    fn seed_idle_clock(&mut self) {
+        if !self.idle_clock_runs() {
+            return;
+        }
+        let last = self
+            .last_clock_at
+            .and_then(|at| self.stamp_runtime_time(at));
+        self.idle_next_clock = last
+            .zip(self.idle_clock_period())
+            .map(|(last, period)| (last + period).max(self.now));
     }
 
     pub(super) fn send_midi_message<H: HostAdapter>(
@@ -375,6 +414,7 @@ impl PlaybackRuntime {
             let clocks = u32::try_from(clocks).unwrap_or(u32::MAX);
             for clock in 0..clocks {
                 let at = self.clock_stamp(clock, clocks, &status.sync_source);
+                self.last_clock_at = at;
                 self.send_midi_message(&[0xF8], at, RuntimeOperation::MidiMessage, host)?;
             }
         }

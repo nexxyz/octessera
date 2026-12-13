@@ -210,8 +210,10 @@ pub trait HostAdapter {
 pub struct PlaybackRuntime {
     config: RuntimeConfig,
     pulse_phase: pulse_phase::PulsePhase,
-    /// Where the Clock Out pulses of a resting transport are between two clocks.
-    idle_clock_phase: pulse_phase::PulsePhase,
+    /// The runtime time of the next Clock Out clock while the transport rests.
+    idle_next_clock: Option<Duration>,
+    /// The stamp of the last clock a playing transport sent.
+    last_clock_at: Option<Instant>,
     now: Duration,
     clock_anchor: Option<(Instant, Duration)>,
     sequenced_at: Option<Instant>,

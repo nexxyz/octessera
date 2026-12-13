@@ -31,14 +31,16 @@ impl PlaybackRuntime {
                 .last_good_status
                 .as_ref()
                 .is_some_and(|status| status.transport == RuntimeTransportState::Playing);
-        let phase = if playing {
-            &self.pulse_phase
-        } else if self.idle_clock_runs() {
-            &self.idle_clock_phase
-        } else {
-            return None;
-        };
-        phase.nanos_until_next_pulse(self.config.bpm).map(nanos)
+        if playing {
+            return self
+                .pulse_phase
+                .nanos_until_next_pulse(self.config.bpm)
+                .map(nanos);
+        }
+        self.idle_clock_runs().then(|| {
+            self.idle_next_clock
+                .map_or(Duration::ZERO, |next| next.saturating_sub(self.now))
+        })
     }
 
     /// Stamp for pulse `index` of the `count` pulses the last advance emitted.
@@ -118,7 +120,16 @@ impl PlaybackRuntime {
         if !starts_internal_playback(self.last_good_status.as_ref(), status) {
             return None;
         }
-        let origin = host.now();
+        let origin = if self.idle_clock_runs() {
+            // Clock Out has been ticking: the start lands on its next clock.
+            let next = self
+                .idle_next_clock
+                .and_then(|next| self.runtime_instant(next));
+            self.reset_pulse_phase();
+            next.unwrap_or_else(|| host.now())
+        } else {
+            host.now()
+        };
         self.clock_anchor = Some((origin, self.now));
         origin.checked_add(self.sequenced_delay)
     }
