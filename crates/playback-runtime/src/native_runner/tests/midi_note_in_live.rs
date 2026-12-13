@@ -424,3 +424,78 @@ fn a_device_that_stops_its_active_sensing_lets_its_keys_up() {
         assert_eq!(after_silence.is_empty(), senses, "{senses}");
     }
 }
+
+/// A held key with Active Sensing from the device, at `start`.
+fn sensed_key(
+    start: std::time::Instant,
+) -> (
+    NativeRunner,
+    crate::PlaybackRuntime,
+    crate::tests::support::FakeHost,
+) {
+    let mut runner = keyboard_runner("keys");
+    runner.instruments[0].kind = InstrumentType::Synth;
+    runner.instruments[0].note_behavior = NoteBehavior::Hold;
+    let mut runtime = crate::PlaybackRuntime::new(crate::RuntimeConfig::default());
+    let mut host = crate::tests::support::FakeHost {
+        clock: Some(start),
+        ..Default::default()
+    };
+    let key = HostMessage::MidiNote {
+        channel: 0,
+        note: 60,
+        velocity: 90,
+    };
+    runtime
+        .dispatch_host_message(key, &mut runner, &mut host)
+        .unwrap();
+    runtime
+        .handle_midi_realtime_bytes_with_output(&[0xFE], Some(start), &mut runner, &mut host)
+        .unwrap();
+    (runner, runtime, host)
+}
+
+/// The keys a lost device leaves down go up even when Octessera itself sent All Notes Off just
+/// before: that release is its own, not something MIDI In sent back.
+#[test]
+fn the_active_sensing_release_is_not_taken_for_an_echo() {
+    use std::time::{Duration, Instant};
+    let start = Instant::now();
+    let (mut runner, mut runtime, mut host) = sensed_key(start);
+    runtime.set_config(crate::RuntimeConfig {
+        midi_echo_guard: true,
+        ..runtime.config().clone()
+    });
+
+    host.clock = Some(start + Duration::from_millis(200));
+    runtime.panic(&mut host).unwrap();
+    host.clock = Some(start + Duration::from_millis(301));
+    runtime.advance(1, &mut runner, &mut host).unwrap();
+
+    assert!(runner.keyboard_keys().is_empty());
+}
+
+/// Another MIDI In, or none, starts without the old device's Active Sensing, so keys played on it
+/// are not let up 300 ms later.
+#[test]
+fn picking_another_midi_in_forgets_the_old_ones_active_sensing() {
+    use std::time::{Duration, Instant};
+    let start = Instant::now();
+    let (mut runner, mut runtime, mut host) = sensed_key(start);
+
+    runtime
+        .dispatch_runner_messages(
+            vec![RunnerMessage::PlatformEffects {
+                effects: vec![crate::RuntimePlatformEffect::MidiSelectInput {
+                    id: Some("name:Other keys".into()),
+                }],
+            }],
+            &mut runner,
+            &mut host,
+        )
+        .unwrap();
+    host.clock = Some(start + Duration::from_millis(301));
+    runtime.advance(1, &mut runner, &mut host).unwrap();
+
+    assert_eq!(runner.keyboard_keys(), [(0, 60)]);
+}

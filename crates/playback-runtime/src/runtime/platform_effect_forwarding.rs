@@ -18,6 +18,10 @@ impl PlaybackRuntime {
             // A patch save run by hand latches its own failure again.
             self.forget_shown_save_failure(&RuntimeOperation::StoreSaveDefault);
         }
+        if matches!(effect, RuntimePlatformEffect::MidiSelectInput { .. }) {
+            // Another MIDI In, or none, has not sensed anything yet.
+            self.active_sensing_at = None;
+        }
         let request = self.next_platform_request(effect);
         if let Some(runner) = runner.as_deref_mut() {
             runner.register_platform_request(&request);

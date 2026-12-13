@@ -32,6 +32,11 @@ impl PlaybackRuntime {
                 }
             }
         }
+        if let RuntimeDispatchInput::HostMessage(message) = &input {
+            if self.is_midi_in_echo(message, host.now()) {
+                return Ok(RuntimeIngest::default());
+            }
+        }
         let dispatch_started = self
             .dispatch_profile
             .as_ref()
@@ -43,7 +48,34 @@ impl PlaybackRuntime {
         result
     }
 
-    fn dispatch_inner<R: CoreRunner, H: HostAdapter>(
+    /// A note-on or CC from MIDI In that is what Octessera itself just sent, coming back.
+    fn is_midi_in_echo(&mut self, message: &HostMessage, now: std::time::Instant) -> bool {
+        if !self.config.midi_echo_guard {
+            return false;
+        }
+        match *message {
+            HostMessage::MidiNote {
+                channel,
+                note,
+                velocity,
+            } => self.sent_midi_notes.take_echo(
+                super::MidiNote {
+                    channel,
+                    note,
+                    velocity,
+                },
+                now,
+            ),
+            HostMessage::MidiControlChange {
+                channel,
+                controller,
+                ..
+            } => self.sent_midi_notes.is_cc_echo(channel, controller, now),
+            _ => false,
+        }
+    }
+
+    pub(super) fn dispatch_inner<R: CoreRunner, H: HostAdapter>(
         &mut self,
         input: RuntimeDispatchInput,
         runner: &mut R,
@@ -62,35 +94,6 @@ impl PlaybackRuntime {
             }
         };
         while let Some(next) = queue.pop_front() {
-            if let HostMessage::MidiNote {
-                channel,
-                note,
-                velocity,
-            } = next
-            {
-                let note = super::MidiNote {
-                    channel,
-                    note,
-                    velocity,
-                };
-                if self.config.midi_echo_guard && self.sent_midi_notes.take_echo(note, host.now()) {
-                    continue;
-                }
-            }
-            if let HostMessage::MidiControlChange {
-                channel,
-                controller,
-                ..
-            } = next
-            {
-                if self.config.midi_echo_guard
-                    && self
-                        .sent_midi_notes
-                        .is_cc_echo(channel, controller, host.now())
-                {
-                    continue;
-                }
-            }
             let relaying = match next {
                 HostMessage::MidiNote {
                     channel,

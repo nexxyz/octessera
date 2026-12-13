@@ -116,7 +116,7 @@ impl PlaybackRuntime {
         }
         self.active_sensing_at = None;
         for channel in 0..16 {
-            output.merge(self.dispatch(
+            output.merge(self.dispatch_inner(
                 RuntimeDispatchInput::HostMessage(HostMessage::MidiControlChange {
                     channel,
                     controller: 123,
