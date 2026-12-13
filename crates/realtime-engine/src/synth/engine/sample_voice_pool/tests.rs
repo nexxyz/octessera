@@ -190,6 +190,7 @@ fn stealing_takes_the_quietest_voice_then_the_oldest_not_the_lowest_lane() {
         voice.active = true;
         voice.velocity = 100;
         voice.started_sample = started_sample;
+        voice.gain = 1.0;
         voice.shape.amp_env.level = level;
     };
     start(0, 0, 900, 1.0);

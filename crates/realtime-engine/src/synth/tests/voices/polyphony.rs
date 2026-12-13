@@ -91,8 +91,10 @@ fn a_full_sampler_steals_a_releasing_voice_before_an_older_held_one() {
 #[test]
 fn a_steal_takes_the_voice_that_plays_quietest_through_its_slot_gain() {
     let mut engine = mixed_engine(VoiceStealingMode::Fixed12);
-    let mut bank = SampleBankConfig::default();
-    bank.gain_pct = 100.0;
+    let mut bank = SampleBankConfig {
+        gain_pct: 100.0,
+        ..SampleBankConfig::default()
+    };
     bank.shape.amp_env.attack_ms = 0.0;
     bank.shape.amp_env.decay_ms = 1.0;
     bank.shape.amp_env.sustain_pct = 50.0;

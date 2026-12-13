@@ -3,7 +3,7 @@ use crate::protocol::{
     RuntimeSetupPortalErrorCode, RuntimeSetupPortalPhase, RuntimeSetupPortalStatus,
 };
 
-use super::{DeviceInput, NativeRunner, NativeSetupPortalState, RuntimeTransportState};
+use super::{DeviceInput, NativeRunner, NativeSetupPortalState};
 
 impl NativeRunner {
     pub(super) fn apply_setup_portal_status(
