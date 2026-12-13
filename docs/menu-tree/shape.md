@@ -209,9 +209,11 @@ Shape
 ### Preset and kit loads
 
 - Every Preset and Kit load, on Synth, FM, Plucked, Drum and Sampler alike, replaces the sound,
-  its Filter and its envelopes (and Vel Sens), and keeps the slot's Gain, so a load never jumps
-  the level. Mixer, Note Mode, Gate, name and stamped tiles stay. A load that changes the slot's
-  type first ends the keys it holds, as a Type change does.
+  its Filter and its envelopes (and Vel Sens), and keeps that type's Gain, so a load of the
+  slot's own type never jumps the level. Each type saves its own Gain on its own scale, so a load
+  that changes the slot's type plays at the Gain the slot last had as that type (its default if
+  never). Mixer, Note Mode, Gate, name and stamped tiles stay. A load that changes the slot's type
+  first ends the keys it holds, as a Type change does.
 
 ### Drum
 

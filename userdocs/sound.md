@@ -37,8 +37,11 @@ and **Global FX**. Link's **Inst** numbers point at them.
 
 **Presets and kits.** Synth, FM and Plucked have a **Preset** list; Drum and
 Sampler have a **Kit** list. Loading asks first and only changes that slot:
-it swaps the sound, filter and envelopes but leaves your Gain alone, so a
-quiet part stays quiet.
+it swaps the sound, filter and envelopes but leaves that type's Gain alone,
+so a quiet Synth stays quiet when you try another Synth preset. Each type
+keeps its own Gain, though: load a Sampler kit onto a Synth slot and it plays
+at the Gain the slot last had as a Sampler (100%, the recorded level, if it
+never was one). Mixer Volume stays put either way.
 
 ### Factory sounds
 
