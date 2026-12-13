@@ -5,7 +5,7 @@ use crate::behavior::{
 use crate::behavior_random::{dithered_pct, tile_roll_pct};
 use crate::behaviors::native_impl::config_items::{action_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::level_trigger_types;
-use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
+use crate::behaviors::native_impl::grid_transitions::{PlayedTiles, TILE_COUNT};
 use crate::behaviors::native_impl::state_codec::{array_items, capped_field};
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
@@ -29,6 +29,8 @@ pub struct LavaLampState {
     pub heat_ticks: u8,
     #[serde(rename = "triggerTypes", skip_serializing)]
     pub trigger_types: Vec<TileTriggerType>,
+    #[serde(skip)]
+    pub played: PlayedTiles,
     #[serde(rename = "blobCount")]
     pub blob_count: u8,
     #[serde(rename = "viscosityPct")]
@@ -101,6 +103,7 @@ impl BehaviorWorld for LavaLampState {
         }
         let next = field(&s);
         s.trigger_types = triggers(&prev, &next, &forced);
+        s.played.note_input(&lit(&prev));
         s
     }
 
@@ -134,13 +137,15 @@ impl BehaviorWorld for LavaLampState {
         s.tick_counter = s.tick_counter.wrapping_add(1);
         let next = field(&s);
         s.trigger_types = triggers(&prev, &next, &forced);
+        s.played
+            .pair(&mut s.trigger_types, &lit(&prev), &lit(&next));
         s
     }
 
     fn render_model(s: &LavaLampState) -> BehaviorRenderModel {
         let f = field(s);
         BehaviorRenderModel {
-            tiles: f.iter().map(|v| *v >= VISIBLE).collect(),
+            tiles: lit(&f),
             palette: crate::BehaviorRenderPalette {
                 active: [255, 120, 80],
                 inactive: crate::palette::BLACK,
@@ -210,6 +215,9 @@ fn rise_from_bottom(s: &mut LavaLampState, i: usize) {
     s.vy[i] = 1;
     s.radius[i] = 18;
 }
+fn lit(field: &[u8]) -> Vec<bool> {
+    field.iter().map(|v| *v >= VISIBLE).collect()
+}
 fn defaults() -> LavaLampState {
     let mut s = LavaLampState {
         x: vec![0; BLOBS],
@@ -220,6 +228,7 @@ fn defaults() -> LavaLampState {
         active_count: 4,
         heat_ticks: 0,
         trigger_types: vec![TileTriggerType::None; TILE_COUNT],
+        played: PlayedTiles::default(),
         blob_count: 4,
         viscosity_pct: 30,
         heat_pct: 45,

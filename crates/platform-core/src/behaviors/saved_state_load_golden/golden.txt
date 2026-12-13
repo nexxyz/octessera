@@ -260,31 +260,31 @@ boids x: c3b60e34
 boids x wrong kind: ffa29b0b
 boids y: f13e2fc7
 boids y wrong kind: 8196e3b2
-lava_lamp base: ca253ba0
-lava_lamp activeCount: a610e00a
-lava_lamp activeCount wrong kind: c282dd82
-lava_lamp blobCount: 07e7960f
-lava_lamp blobCount wrong kind: c282dd82
-lava_lamp heatPct: ee8297ca
-lava_lamp heatPct wrong kind: c282dd82
-lava_lamp mergePct: d63a747a
-lava_lamp mergePct wrong kind: c282dd82
-lava_lamp mode: 8622a4bd
-lava_lamp mode wrong kind: 36b91717
-lava_lamp radius: f55c9cdb
-lava_lamp radius wrong kind: 31a3c121
-lava_lamp triggerTypes: 4ebecc29
-lava_lamp triggerTypes wrong kind: 1eaaf927
-lava_lamp viscosityPct: 34d42d82
-lava_lamp viscosityPct wrong kind: c282dd82
-lava_lamp vx: 641800a9
-lava_lamp vx wrong kind: db17068c
-lava_lamp vy: 71c2b78e
-lava_lamp vy wrong kind: a39834cc
-lava_lamp x: 67c1de2e
-lava_lamp x wrong kind: dcd09727
-lava_lamp y: f4f53f0f
-lava_lamp y wrong kind: 71d292c3
+lava_lamp base: 19c5b2cb
+lava_lamp activeCount: a973e481
+lava_lamp activeCount wrong kind: 221beef4
+lava_lamp blobCount: ec8322f4
+lava_lamp blobCount wrong kind: 221beef4
+lava_lamp heatPct: 6cc16777
+lava_lamp heatPct wrong kind: 221beef4
+lava_lamp mergePct: f76846b9
+lava_lamp mergePct wrong kind: 221beef4
+lava_lamp mode: 75c7ff0e
+lava_lamp mode wrong kind: 267d170f
+lava_lamp radius: aa4c74a0
+lava_lamp radius wrong kind: 93a61a98
+lava_lamp triggerTypes: f763ee5a
+lava_lamp triggerTypes wrong kind: 4836b794
+lava_lamp viscosityPct: 97a4e8e2
+lava_lamp viscosityPct wrong kind: 221beef4
+lava_lamp vx: f5567281
+lava_lamp vx wrong kind: 6e36c6a9
+lava_lamp vy: 7c953333
+lava_lamp vy wrong kind: 187e2503
+lava_lamp x: 9958d4be
+lava_lamp x wrong kind: 6987dd08
+lava_lamp y: 2ecbd446
+lava_lamp y wrong kind: ff38b1eb
 orbit base: 5ae0c088
 orbit activeCount: 3d6378c8
 orbit activeCount wrong kind: 963fc1b6
@@ -627,35 +627,35 @@ dla spawnStep: e7e7ffcd
 dla spawnStep wrong kind: 8c1a5407
 dla triggerTypes: 529c5edc
 dla triggerTypes wrong kind: 5f4ce3f2
-physarum base: b5a3bd62
-physarum activeCount: f432cbe3
-physarum activeCount wrong kind: 63c931ce
-physarum agentCount: d63cda2e
-physarum agentCount wrong kind: 63c931ce
-physarum depositAmount: 53b4df3a
-physarum depositAmount wrong kind: 63c931ce
-physarum evaporationPct: 5247f0e0
-physarum evaporationPct wrong kind: 63c931ce
-physarum food: 2c55f786
-physarum food wrong kind: b57de37e
-physarum foodPattern: 4001b633
-physarum foodPattern wrong kind: 63c931ce
-physarum heading: 3f4b3016
-physarum heading wrong kind: f8e55426
-physarum mode: 21512f01
-physarum mode wrong kind: c7e25ec2
-physarum senseDistance: 6dd20dbc
-physarum senseDistance wrong kind: 63c931ce
-physarum trail: 2eb52311
-physarum trail wrong kind: 692d25b2
-physarum triggerTypes: 5fb5c03b
-physarum triggerTypes wrong kind: 37696464
-physarum turnBiasPct: 035c3a57
-physarum turnBiasPct wrong kind: 63c931ce
-physarum x: bcfd3cf0
-physarum x wrong kind: 72dfbe55
-physarum y: f9b7c7ae
-physarum y wrong kind: aea5a96d
+physarum base: 0b10abe1
+physarum activeCount: 0e56fbef
+physarum activeCount wrong kind: cbadad13
+physarum agentCount: a54a9c77
+physarum agentCount wrong kind: cbadad13
+physarum depositAmount: eb17fe6e
+physarum depositAmount wrong kind: cbadad13
+physarum evaporationPct: 0790d6b9
+physarum evaporationPct wrong kind: cbadad13
+physarum food: 1f437804
+physarum food wrong kind: d55e6840
+physarum foodPattern: faca75a3
+physarum foodPattern wrong kind: cbadad13
+physarum heading: 5d6ece44
+physarum heading wrong kind: d2f58885
+physarum mode: ee799f1b
+physarum mode wrong kind: d4dc76fc
+physarum senseDistance: 469ca9ca
+physarum senseDistance wrong kind: cbadad13
+physarum trail: b686dbda
+physarum trail wrong kind: 48136e37
+physarum triggerTypes: 802f820c
+physarum triggerTypes wrong kind: 2d18a4a3
+physarum turnBiasPct: 507dbdcb
+physarum turnBiasPct wrong kind: cbadad13
+physarum x: 46a9a90c
+physarum x wrong kind: ada1ded5
+physarum y: ac604d0c
+physarum y wrong kind: 0385dbb2
 vines base: 49884bcf
 vines ages: 52db908a
 vines ages wrong kind: be46d945

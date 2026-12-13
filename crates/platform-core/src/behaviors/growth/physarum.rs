@@ -5,7 +5,7 @@ use crate::behavior::{
 use crate::behavior_random::tile_hash as hash;
 use crate::behaviors::native_impl::config_items::{action_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::activate_tiles;
-use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
+use crate::behaviors::native_impl::grid_transitions::{PlayedTiles, TILE_COUNT};
 use crate::behaviors::native_impl::state_codec::{array_items, capped_field, field};
 use crate::behaviors::particle_world::{
     occupied_tiles, particle_axis, unplaced, world_tile, UNIT, WORLD_MAX_X, WORLD_MAX_Y,
@@ -39,6 +39,8 @@ pub struct PhysarumState {
     pub food_pattern: u8,
     #[serde(rename = "triggerTypes", skip_serializing)]
     pub trigger_types: Vec<TileTriggerType>,
+    #[serde(skip)]
+    pub played: PlayedTiles,
     #[serde(rename = "agentCount")]
     pub agent_count: usize,
     #[serde(rename = "senseDistance")]
@@ -100,6 +102,7 @@ impl BehaviorWorld for PhysarumState {
             _ => return state,
         };
         state.trigger_types = triggers(&pv, &pt, &render(&state), &state.trail, &forced);
+        state.played.note_input(&pv);
         state
     }
 
@@ -156,7 +159,9 @@ impl BehaviorWorld for PhysarumState {
         state.tick_counter = state.tick_counter.wrapping_add(1);
         drift_food(&mut state);
         let entered = agent_entries(&previous_agents, &agent_occupancy(&state));
-        state.trigger_types = triggers(&pv, &pt, &render(&state), &state.trail, &entered);
+        let nv = render(&state);
+        state.trigger_types = triggers(&pv, &pt, &nv, &state.trail, &entered);
+        state.played.pair(&mut state.trigger_types, &pv, &nv);
         state
     }
 
@@ -219,6 +224,7 @@ fn from_config(v: &Value) -> PhysarumState {
         food: norm_food(array_items(v, "food")),
         food_pattern: capped_field(v, "foodPattern", 0, 3),
         trigger_types: Vec::new(),
+        played: PlayedTiles::default(),
         agent_count: ac,
         sense_distance: capped_field(v, "senseDistance", 1, 3).max(1),
         turn_bias_pct: capped_field(v, "turnBiasPct", 55, 100),

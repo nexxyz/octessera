@@ -144,9 +144,18 @@ fn taps_and_actions_between_steps_leave_no_note_without_its_deactivate() {
 }
 
 /// Behaviors that hold a tile's note while it stays lit, which play no second On over it: the
-/// ones that light tiles below the level that plays them. Every other behavior may strike a
-/// sounding tile again, and ends each strike.
-const HOLDING_PLAYERS: &[&str] = &["wave", "orbit", "ink", "reaction_diffusion", "rivers"];
+/// ones that light tiles below the level that plays them, and Physarum's agents entering a
+/// sounding trail. Every other behavior may strike a sounding tile again, as a Pong ball hits a
+/// paddle, and ends each strike.
+const HOLDING_PLAYERS: &[&str] = &[
+    "wave",
+    "orbit",
+    "ink",
+    "reaction_diffusion",
+    "rivers",
+    "physarum",
+    "lava_lamp",
+];
 
 /// Steps of one run, with a random tap or action before some, whose Off came with no On of its
 /// tile left to end, live keys included, or, where `holds`, whose On came at a step while one

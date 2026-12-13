@@ -166,8 +166,8 @@ fn setting_a_row_live_leaves_the_grid_to_the_next_step() {
     }
 }
 
-/// Every tile a live setting darkens gets its Deactivate on the next step: a Lava Lamp losing
-/// blobs and a Groove losing density.
+/// Every tile a live setting darkens whose note its world played gets its Deactivate on the next
+/// step: a Lava Lamp losing blobs and a Groove losing density.
 #[test]
 fn tiles_a_live_setting_darkens_deactivate_on_the_next_step() {
     for (behavior, key, from, to) in [
@@ -176,14 +176,22 @@ fn tiles_a_live_setting_darkens_deactivate_on_the_next_step() {
     ] {
         let mut world = engine(behavior, Value::Null);
         assert!(world.set_behavior_setting(key, &json!(from)));
+        let mut played = vec![false; GRID_WIDTH * GRID_HEIGHT];
         for _ in 0..4 {
-            world.tick().unwrap();
+            let triggers = world.tick().unwrap().model.trigger_types.unwrap();
+            for (played, trigger) in played.iter_mut().zip(triggers) {
+                match trigger {
+                    crate::TileTriggerType::Activate => *played = true,
+                    crate::TileTriggerType::Deactivate => *played = false,
+                    _ => {}
+                }
+            }
         }
         let before = lit(&world.model().unwrap());
         assert!(world.set_behavior_setting(key, &json!(to)));
         let step = world.tick().unwrap();
         let darkened = (0..before.len())
-            .filter(|tile| before[*tile] && !step.model.tiles[*tile])
+            .filter(|tile| before[*tile] && !step.model.tiles[*tile] && played[*tile])
             .collect::<Vec<_>>();
         assert!(!darkened.is_empty(), "{}", behavior.id());
         let triggers = step.model.trigger_types.unwrap();
