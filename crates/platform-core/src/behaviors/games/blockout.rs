@@ -185,6 +185,16 @@ impl BehaviorWorld for BlockoutState {
         }
     }
 
+    fn set_setting(state: &mut Self, key: &str, value: &Value) -> bool {
+        let number = value.as_i64().unwrap_or(0);
+        match key {
+            "cpuSkillPct" => state.cpu_skill_pct = number as u8,
+            "rowSpawn" => state.row_spawn = value.as_str().unwrap_or_default().into(),
+            _ => return false,
+        }
+        true
+    }
+
     fn config_menu() -> Vec<BehaviorConfigItem> {
         vec![
             number_item("cpuSkillPct", "CPU Skill", 0, 100, 1),

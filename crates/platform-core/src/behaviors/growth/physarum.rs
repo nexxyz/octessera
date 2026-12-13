@@ -168,6 +168,18 @@ impl BehaviorWorld for PhysarumState {
         }
     }
 
+    fn set_setting(state: &mut Self, key: &str, value: &Value) -> bool {
+        let number = value.as_i64().unwrap_or(0);
+        match key {
+            "senseDistance" => state.sense_distance = number as u8,
+            "turnBiasPct" => state.turn_bias_pct = number as u8,
+            "depositAmount" => state.deposit_amount = number as u8,
+            "evaporationPct" => state.evaporation_pct = number as u8,
+            _ => return false,
+        }
+        true
+    }
+
     fn config_menu() -> Vec<BehaviorConfigItem> {
         vec![
             number_item("agentCount", "Agent Count", 1, 32, 1),

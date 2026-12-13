@@ -170,6 +170,17 @@ impl BehaviorWorld for DlaState {
         }
     }
 
+    fn set_setting(state: &mut Self, key: &str, value: &Value) -> bool {
+        let number = value.as_i64().unwrap_or(0);
+        match key {
+            "spawnInterval" => state.spawn_interval = number as usize,
+            "spawnStep" => state.spawn_step = number as usize,
+            "cellLife" => state.cell_life = number as usize,
+            _ => return false,
+        }
+        true
+    }
+
     fn config_menu() -> Vec<BehaviorConfigItem> {
         vec![
             number_item("spawnInterval", "Interval", 1, 20, 1),

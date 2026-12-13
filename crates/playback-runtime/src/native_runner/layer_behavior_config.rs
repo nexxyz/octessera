@@ -78,6 +78,11 @@ impl NativeRunner {
         deltas: &[(String, Value)],
         mark_autosave: bool,
     ) -> Result<bool, String> {
+        if !mark_autosave {
+            if let Some(changed) = self.set_behavior_settings_in_place(layer_index, deltas) {
+                return Ok(changed);
+            }
+        }
         let behavior_id = self
             .layers
             .get(layer_index)
@@ -130,15 +135,13 @@ impl NativeRunner {
             self.yield_behavior_config_fields_to_edit(layer_index, &fields);
         }
         let engine_config = next_config.clone();
-        let looper_length = (fields == ["lengthSteps"])
-            .then(|| engine_config["lengthSteps"].as_u64())
-            .flatten();
-        let length_set = looper_length.is_some_and(|length| {
-            self.layers[layer_index]
-                .engine
-                .set_looper_length(length as usize)
-        });
-        if !length_set {
+        let in_place = behavior_id == "looper"
+            && fields.iter().all(|field| {
+                self.layers[layer_index]
+                    .engine
+                    .set_behavior_setting(field, &engine_config[field.as_str()])
+            });
+        if !in_place {
             // A sequencer's pattern and a looper's recording are made by hand, so their settings
             // keep them; other behaviors re-initialise their world from the new settings.
             let saved_state = matches!(behavior_id.as_str(), "sequencer" | "looper")
@@ -167,6 +170,35 @@ impl NativeRunner {
             self.mark_fast_autosave_dirty();
         }
         Ok(true)
+    }
+
+    /// Sets modulated settings on the layer's running world, keeping the world and its sounding
+    /// notes: Some(whether any changed), or None when the behavior has to start over for one.
+    fn set_behavior_settings_in_place(
+        &mut self,
+        layer_index: usize,
+        deltas: &[(String, Value)],
+    ) -> Option<bool> {
+        let layer = self.layers.get_mut(layer_index)?;
+        let mut changed = Vec::with_capacity(deltas.len());
+        for (field, value) in deltas {
+            let value = layer.engine.state().fit_setting(field, value)?;
+            if layer.behavior_config.get(field) != Some(&value) {
+                changed.push((field.clone(), value));
+            }
+        }
+        for (field, value) in &changed {
+            if !layer.engine.set_behavior_setting(field, value) {
+                return None;
+            }
+        }
+        if !layer.behavior_config.is_object() {
+            layer.behavior_config = Value::Object(Default::default());
+        }
+        if let Value::Object(config) = &mut layer.behavior_config {
+            config.extend(changed.iter().cloned());
+        }
+        Some(!changed.is_empty())
     }
 
     /// The layer's settings rows (not its actions), plus the settings its actions own without a

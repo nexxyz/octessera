@@ -236,6 +236,14 @@ impl BehaviorWorld for LooperState {
         }
     }
 
+    fn set_setting(state: &mut Self, key: &str, value: &Value) -> bool {
+        if key != "lengthSteps" {
+            return false;
+        }
+        set_length(state, value.as_u64().unwrap_or(0) as usize);
+        true
+    }
+
     fn config_menu() -> Vec<BehaviorConfigItem> {
         vec![
             action_item("toggleMode", "Punch In/Out"),

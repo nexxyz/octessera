@@ -191,6 +191,18 @@ impl BehaviorWorld for CracksState {
         }
     }
 
+    fn set_setting(state: &mut Self, key: &str, value: &Value) -> bool {
+        let number = value.as_i64().unwrap_or(0);
+        match key {
+            "stressPct" => state.stress_pct = number as u8,
+            "branchPct" => state.branch_pct = number as u8,
+            "propagationPct" => state.propagation_pct = number as u8,
+            "shatterThreshold" => state.shatter_threshold = number as u8,
+            _ => return false,
+        }
+        true
+    }
+
     fn config_menu() -> Vec<BehaviorConfigItem> {
         vec![
             number_item("stressPct", "Stress", 0, 100, 1),

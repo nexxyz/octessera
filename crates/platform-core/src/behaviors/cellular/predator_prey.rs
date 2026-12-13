@@ -164,6 +164,18 @@ impl BehaviorWorld for PredatorPreyState {
         }
     }
 
+    fn set_setting(state: &mut Self, key: &str, value: &Value) -> bool {
+        let number = value.as_i64().unwrap_or(0);
+        match key {
+            "grassGrowChancePct" => state.grass_grow_chance_pct = number as u8,
+            "herbivoreReproducePct" => state.herbivore_reproduce_pct = number as u8,
+            "predatorReproducePct" => state.predator_reproduce_pct = number as u8,
+            "starveTicks" => state.starve_ticks = number as u8,
+            _ => return false,
+        }
+        true
+    }
+
     fn config_menu() -> Vec<BehaviorConfigItem> {
         vec![
             number_item("grassGrowChancePct", "Grass Grow", 0, 100, 1),

@@ -138,6 +138,19 @@ impl BehaviorWorld for WaveState {
         }
     }
 
+    fn set_setting(state: &mut Self, key: &str, value: &Value) -> bool {
+        let number = value.as_i64().unwrap_or(0);
+        match key {
+            "dampingPct" => state.damping_pct = number as u8,
+            "tensionPct" => state.tension_pct = number as u8,
+            "impulseStrength" => state.impulse_strength = number as i16,
+            "autoImpulseInterval" => state.auto_impulse_interval = number as u8,
+            "spawnStep" => state.spawn_step = number as u8,
+            _ => return false,
+        }
+        true
+    }
+
     fn config_menu() -> Vec<BehaviorConfigItem> {
         vec![
             number_item("dampingPct", "Damping", 0, 100, 1),

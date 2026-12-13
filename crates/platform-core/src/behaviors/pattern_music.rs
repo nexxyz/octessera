@@ -168,6 +168,26 @@ pub(crate) fn reset_transport_phase(state: &mut PatternBehaviorState) {
     state.trigger_types = trigger_types_from_tiles(&previous, &state.tiles);
 }
 
+/// Sets a settings row and redraws the step that played last, keeping the pattern's place.
+pub(crate) fn set_setting(state: &mut PatternBehaviorState, key: &str, value: &Value) -> bool {
+    let number = value.as_u64().unwrap_or(0);
+    match key {
+        "densityPct" => state.density_pct = number as u8,
+        "variationPct" => state.variation_pct = number as u8,
+        "cycleLength" => state.cycle_length = number as u8,
+        "pattern" => state.seed = number as u32,
+        _ => return false,
+    }
+    normalize(state);
+    let previous = state.tiles.clone();
+    let next = state.phase;
+    state.phase = next.saturating_sub(1);
+    recompute_tiles(state);
+    state.phase = next;
+    state.trigger_types = trigger_types_from_tiles(&previous, &state.tiles);
+    true
+}
+
 pub fn pattern_render_model(state: &PatternBehaviorState) -> BehaviorRenderModel {
     BehaviorRenderModel {
         tiles: state.tiles.clone(),

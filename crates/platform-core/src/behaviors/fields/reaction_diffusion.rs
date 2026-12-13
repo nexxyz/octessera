@@ -139,6 +139,20 @@ impl BehaviorWorld for ReactionDiffusionState {
         }
     }
 
+    fn set_setting(state: &mut Self, key: &str, value: &Value) -> bool {
+        let number = value.as_i64().unwrap_or(0);
+        match key {
+            "feedPct" => state.feed_pct = number as u8,
+            "killPct" => state.kill_pct = number as u8,
+            "diffusionPct" => state.diffusion_pct = number as u8,
+            "reactionPct" => state.reaction_pct = number as u8,
+            "seedInterval" => state.seed_interval = number as u8,
+            "spawnStep" => state.spawn_step = number as u8,
+            _ => return false,
+        }
+        true
+    }
+
     fn config_menu() -> Vec<BehaviorConfigItem> {
         vec![
             number_item("feedPct", "Feed", 0, 100, 1),

@@ -120,6 +120,15 @@ impl BehaviorWorld for SequencerState {
         }
     }
 
+    fn set_setting(state: &mut Self, key: &str, value: &Value) -> bool {
+        let number = value.as_i64().unwrap_or(0);
+        match key {
+            "advanceSteps" => state.advance_steps = number as usize,
+            _ => return false,
+        }
+        true
+    }
+
     fn config_menu() -> Vec<BehaviorConfigItem> {
         let max = MAX_PAGES_PER_AXIS as i32;
         vec![

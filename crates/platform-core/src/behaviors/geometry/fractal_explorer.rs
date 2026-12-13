@@ -157,6 +157,18 @@ impl BehaviorWorld for FractalExplorerState {
         }
     }
 
+    fn set_setting(state: &mut Self, key: &str, value: &Value) -> bool {
+        let number = value.as_i64().unwrap_or(0);
+        match key {
+            "zoomRatePct" => state.zoom_rate_pct = number as u8,
+            "driftPct" => state.drift_pct = number as u8,
+            "iterationLimit" => state.iteration_limit = number as u8,
+            "fractalMode" => state.mode = value.as_str().unwrap_or_default().into(),
+            _ => return false,
+        }
+        true
+    }
+
     fn config_menu() -> Vec<BehaviorConfigItem> {
         vec![
             number_item("zoomRatePct", "Zoom Rate", 0, 100, 1),

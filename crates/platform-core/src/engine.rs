@@ -434,10 +434,10 @@ impl NativeLayerEngine {
         self.step_phase = phase;
     }
 
-    /// Sets a Looper's Length in place, keeping its place, held tiles and sounding loop notes;
-    /// false for every other behavior.
-    pub fn set_looper_length(&mut self, length_steps: usize) -> bool {
-        self.state.set_looper_length(length_steps)
+    /// See `NativeBehaviorState::set_setting`; the world keeps its place and sounding notes.
+    pub fn set_behavior_setting(&mut self, key: &str, value: &Value) -> bool {
+        let state = &mut self.state;
+        self.random.scope(|| state.set_setting(key, value))
     }
 
     /// Records a press or release of `tile` played elsewhere, which already sounded, so the next

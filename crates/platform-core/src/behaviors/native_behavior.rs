@@ -5,7 +5,8 @@ use super::pattern_music::{
 use super::{cellular, fields, games, geometry, growth, motion};
 use super::{play, BehaviorWorld, PatternBehaviorState};
 use crate::behavior::{
-    BehaviorConfigItem, BehaviorContext, BehaviorRenderModel, DeviceInput, StepPhase,
+    BehaviorConfigItem, BehaviorConfigItemType, BehaviorContext, BehaviorRenderModel, DeviceInput,
+    StepPhase,
 };
 use serde_json::Value;
 
@@ -128,6 +129,18 @@ macro_rules! native_behaviors {
                 match self {
                     $(Self::$world(state) => <$state>::reset_transport_phase(state),)*
                     Self::Pattern(state) => pattern_music::reset_transport_phase(state),
+                }
+            }
+
+            /// Sets the settings row `key` to `value`, fitted to the row, on the running world;
+            /// false, changing nothing, for a row the world must start over for or lacks.
+            pub(crate) fn set_setting(&mut self, key: &str, value: &Value) -> bool {
+                let Some(value) = self.fit_setting(key, value) else {
+                    return false;
+                };
+                match self {
+                    $(Self::$world(state) => <$state>::set_setting(state, key, &value),)*
+                    Self::Pattern(state) => pattern_music::set_setting(state, key, &value),
                 }
             }
         }
@@ -269,14 +282,27 @@ impl NativeBehaviorState {
             if state.mode == play::looper::LooperMode::Overdub)
     }
 
-    /// See `play::looper::set_length`; false for every other behavior.
-    pub(crate) fn set_looper_length(&mut self, length_steps: usize) -> bool {
-        match self {
-            NativeBehaviorState::Looper(state) => {
-                play::looper::set_length(state, length_steps);
-                true
+    /// `value` fitted to the settings row `key`: a number rounded to the row's step within its
+    /// range, an option the row offers, or a bool; None when the behavior has no such row.
+    pub fn fit_setting(&self, key: &str, value: &Value) -> Option<Value> {
+        let row = self.config_menu().into_iter().find(|row| row.key == key)?;
+        match row.item_type {
+            BehaviorConfigItemType::Number => {
+                let min = f64::from(row.min.unwrap_or(0));
+                let max = f64::from(row.max.unwrap_or(127));
+                let step = f64::from(row.step.unwrap_or(1).max(1));
+                let number = (value.as_f64()? / step).round() * step;
+                Some(Value::from(number.clamp(min, max) as i64))
             }
-            _ => false,
+            BehaviorConfigItemType::Enum => {
+                let option = value.as_str()?;
+                row.options?
+                    .iter()
+                    .any(|offered| offered == option)
+                    .then(|| Value::from(option))
+            }
+            BehaviorConfigItemType::Bool => value.as_bool().map(Value::Bool),
+            BehaviorConfigItemType::Action => None,
         }
     }
 

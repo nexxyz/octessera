@@ -142,6 +142,17 @@ impl BehaviorWorld for AntState {
         }
     }
 
+    fn set_setting(state: &mut Self, key: &str, value: &Value) -> bool {
+        let number = value.as_i64().unwrap_or(0);
+        match key {
+            "maxAnts" => state.max_ants = number as usize,
+            "autoSpawnInterval" => state.auto_spawn_interval = number as usize,
+            "spawnStep" => state.spawn_step = number as usize,
+            _ => return false,
+        }
+        true
+    }
+
     fn config_menu() -> Vec<BehaviorConfigItem> {
         vec![
             number_item("maxAnts", "Max Ants", 1, 100, 1),

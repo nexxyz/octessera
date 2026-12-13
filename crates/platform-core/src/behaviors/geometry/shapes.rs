@@ -185,6 +185,19 @@ impl BehaviorWorld for ShapesState {
         }
     }
 
+    fn set_setting(state: &mut Self, key: &str, value: &Value) -> bool {
+        let number = value.as_i64().unwrap_or(0);
+        match key {
+            "pulseShape" => state.pulse_shape = value.as_str().unwrap_or_default().into(),
+            "lifespan" => state.lifespan = number as usize,
+            "maxRadius" => state.max_radius = number as usize,
+            "autoPulseInterval" => state.auto_pulse_interval = number as usize,
+            "spawnStep" => state.spawn_step = number as usize,
+            _ => return false,
+        }
+        true
+    }
+
     fn config_menu() -> Vec<BehaviorConfigItem> {
         vec![
             enum_item(

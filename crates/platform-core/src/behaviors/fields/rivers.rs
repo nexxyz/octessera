@@ -183,6 +183,18 @@ impl BehaviorWorld for RiversState {
         }
     }
 
+    fn set_setting(state: &mut Self, key: &str, value: &Value) -> bool {
+        let number = value.as_i64().unwrap_or(0);
+        match key {
+            "rainPct" => state.rain_pct = number as u8,
+            "flowPct" => state.flow_pct = number as u8,
+            "erosionPct" => state.erosion_pct = number as u8,
+            "evaporationPct" => state.evaporation_pct = number as u8,
+            _ => return false,
+        }
+        true
+    }
+
     fn config_menu() -> Vec<BehaviorConfigItem> {
         vec![
             number_item("rainPct", "Rain", 0, 100, 1),

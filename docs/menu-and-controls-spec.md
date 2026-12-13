@@ -1261,6 +1261,14 @@ is one of the keys under test.
   sequencer, whose settings (pages, view, advance) keep the drawn pattern. A pattern behavior keeps
   its place in its cycle. A setting a behavior action turned (Gravity Dir, Fractal, wind direction,
   field sign, food layout) is kept in `behaviorConfig`, so the next settings change starts from it.
+- A modulation source holding a `behaviorConfig.*` row (such as layer X/Y, XY or an LFO) sets it
+  on the running world instead: the world, its place and its sounding notes stay, and the next
+  step plays the new value. Kuramoto's Frequency Spread retunes the oscillators, Lava Lamp's Blob
+  Count adds blobs at the bottom or drops the newest, Cyclic's States folds tiles into the new
+  count, and a pattern behavior redraws the step that played last. Rows a world must start over
+  for still re-initialize it: Boids Flock Size, Orbit Particle Count, Physarum Agent Count, Pong
+  Paddle Size, Blockout Start Rows, Keys Quantize and the Sequencer page rows (which keep the
+  drawn pages).
 - Aux value changes become autosave-eligible after the native 150 ms edit debounce, counted from
   the first unsettled edit. Pi autosaves write the latest eligible revision two seconds after the
   first unsaved one, whether transport is playing or stopped; newer revisions do not move that

@@ -146,6 +146,18 @@ impl BehaviorWorld for LavaLampState {
         }
     }
 
+    fn set_setting(s: &mut Self, key: &str, value: &Value) -> bool {
+        let number = value.as_u64().unwrap_or(0) as u8;
+        match key {
+            "blobCount" => set_blob_count(s, number),
+            "viscosityPct" => s.viscosity_pct = number,
+            "heatPct" => s.heat_pct = number,
+            "mergePct" => s.merge_pct = number,
+            _ => return false,
+        }
+        true
+    }
+
     fn config_menu() -> Vec<BehaviorConfigItem> {
         vec![
             number_item("blobCount", "Blob Count", 1, 8, 1),
@@ -174,6 +186,20 @@ fn from_config(v: &Value) -> LavaLampState {
     s.heat_pct = capped_field(v, "heatPct", 45, 100);
     s.merge_pct = capped_field(v, "mergePct", 25, 100);
     s
+}
+/// Brings a running lamp to `count` blobs: the newest go, or new ones rise from the heated
+/// bottom, spread across it.
+fn set_blob_count(s: &mut LavaLampState, count: u8) {
+    let count = count.clamp(1, BLOBS as u8);
+    for i in usize::from(s.active_count)..usize::from(count) {
+        s.x[i] = ((i * 3 + 1) % GRID_WIDTH) as i16 * 16 + 8;
+        s.y[i] = 8;
+        s.vx[i] = 0;
+        s.vy[i] = 1;
+        s.radius[i] = 18;
+    }
+    s.active_count = count;
+    s.blob_count = count;
 }
 fn defaults() -> LavaLampState {
     let mut s = LavaLampState {

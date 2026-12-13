@@ -164,6 +164,18 @@ impl BehaviorWorld for VinesState {
         }
     }
 
+    fn set_setting(state: &mut Self, key: &str, value: &Value) -> bool {
+        let number = value.as_i64().unwrap_or(0);
+        match key {
+            "growthPct" => state.growth_pct = number as u8,
+            "branchPct" => state.branch_pct = number as u8,
+            "pruneAge" => state.prune_age = number as u8,
+            "lightBiasPct" => state.light_bias_pct = number as u8,
+            _ => return false,
+        }
+        true
+    }
+
     fn config_menu() -> Vec<BehaviorConfigItem> {
         vec![
             number_item("growthPct", "Growth", 0, 100, 1),

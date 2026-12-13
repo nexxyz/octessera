@@ -177,6 +177,17 @@ impl BehaviorWorld for CoralState {
         }
     }
 
+    fn set_setting(state: &mut Self, key: &str, value: &Value) -> bool {
+        let number = value.as_i64().unwrap_or(0);
+        match key {
+            "growthPct" => state.growth_pct = number as u8,
+            "competitionPct" => state.competition_pct = number as u8,
+            "breakawayAge" => state.breakaway_age = number as u8,
+            _ => return false,
+        }
+        true
+    }
+
     fn config_menu() -> Vec<BehaviorConfigItem> {
         vec![
             number_item("growthPct", "Growth", 0, 100, 1),

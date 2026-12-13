@@ -134,6 +134,17 @@ impl BehaviorWorld for OrbitState {
         }
     }
 
+    fn set_setting(state: &mut Self, key: &str, value: &Value) -> bool {
+        let number = value.as_i64().unwrap_or(0);
+        match key {
+            "attractionPct" => state.attraction_pct = number as u8,
+            "orbitPct" => state.orbit_pct = number as u8,
+            "repelMode" => state.repel_mode = value.as_str().unwrap_or_default().into(),
+            _ => return false,
+        }
+        true
+    }
+
     fn config_menu() -> Vec<BehaviorConfigItem> {
         vec![
             number_item("particleCount", "Particle Count", 1, 16, 1),

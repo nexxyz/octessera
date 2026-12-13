@@ -115,6 +115,19 @@ impl BehaviorWorld for CrystalGrowthState {
         }
     }
 
+    fn set_setting(state: &mut Self, key: &str, value: &Value) -> bool {
+        let number = value.as_i64().unwrap_or(0);
+        match key {
+            "growthChancePct" => state.growth_chance_pct = number as u8,
+            "seedInterval" => state.seed_interval = number as u8,
+            "seedStep" => state.seed_step = number as u8,
+            "cellLife" => state.cell_life = number as u16,
+            "symmetry" => state.symmetry = value.as_str().unwrap_or_default().into(),
+            _ => return false,
+        }
+        true
+    }
+
     fn config_menu() -> Vec<BehaviorConfigItem> {
         vec![
             number_item("growthChancePct", "Growth Chance", 0, 100, 1),

@@ -162,6 +162,17 @@ impl BehaviorWorld for SandRipplesState {
         }
     }
 
+    fn set_setting(state: &mut Self, key: &str, value: &Value) -> bool {
+        let number = value.as_i64().unwrap_or(0);
+        match key {
+            "windStrengthPct" => state.wind_strength_pct = number as u8,
+            "depositionPct" => state.deposition_pct = number as u8,
+            "erosionPct" => state.erosion_pct = number as u8,
+            _ => return false,
+        }
+        true
+    }
+
     fn config_menu() -> Vec<BehaviorConfigItem> {
         vec![
             number_item("windStrengthPct", "Wind Strength", 0, 100, 1),

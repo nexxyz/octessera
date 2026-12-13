@@ -170,6 +170,17 @@ impl BehaviorWorld for IsingState {
         }
     }
 
+    fn set_setting(state: &mut Self, key: &str, value: &Value) -> bool {
+        let number = value.as_i64().unwrap_or(0);
+        match key {
+            "temperaturePct" => state.temperature_pct = number as u8,
+            "fieldStrengthPct" => state.field_strength_pct = number as u8,
+            "noisePct" => state.noise_pct = number as u8,
+            _ => return false,
+        }
+        true
+    }
+
     fn config_menu() -> Vec<BehaviorConfigItem> {
         vec![
             number_item("temperaturePct", "Temperature", 0, 100, 1),

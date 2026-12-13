@@ -31,4 +31,11 @@ pub(crate) trait BehaviorWorld: Sized + Serialize + DeserializeOwned {
 
     /// Restarts whatever the behavior counts in steps, on a transport restart.
     fn reset_transport_phase(_state: &mut Self) {}
+
+    /// Sets the settings row `key` to `value`, already fitted to the row, on the running world,
+    /// keeping the world as it is; false, changing nothing, for a row the world must start over
+    /// for.
+    fn set_setting(_state: &mut Self, _key: &str, _value: &Value) -> bool {
+        false
+    }
 }

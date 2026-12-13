@@ -207,6 +207,24 @@ impl BehaviorWorld for BubblesState {
         }
     }
 
+    fn set_setting(state: &mut Self, key: &str, value: &Value) -> bool {
+        let number = value.as_i64().unwrap_or(0);
+        match key {
+            "spawnInterval" => state.spawn_interval = number as usize,
+            "spawnStep" => state.spawn_step = number as usize,
+            "spawnCount" => state.spawn_count = number as usize,
+            "minRadius" => state.min_radius = number as usize,
+            "maxRadius" => state.max_radius = number as usize,
+            "drift" => state.drift = number as i32,
+            "current" => state.current = number as i32,
+            "buoyancy" => state.buoyancy = number as i32,
+            "maxBubbles" => state.max_bubbles = number as usize,
+            _ => return false,
+        }
+        normalize(state);
+        true
+    }
+
     fn config_menu() -> Vec<BehaviorConfigItem> {
         vec![
             number_item("spawnInterval", "Interval", 0, 30, 1),

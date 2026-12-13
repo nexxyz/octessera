@@ -163,6 +163,19 @@ impl BehaviorWorld for ForestFireState {
         }
     }
 
+    fn set_setting(state: &mut Self, key: &str, value: &Value) -> bool {
+        let number = value.as_i64().unwrap_or(0);
+        match key {
+            "treeDensityPct" => state.tree_density_pct = number as u8,
+            "growChancePct" => state.grow_chance_pct = number as u8,
+            "spreadChancePct" => state.spread_chance_pct = number as u8,
+            "reseedThresholdPct" => state.reseed_threshold_pct = number as u8,
+            "lightningChancePerThousand" => state.lightning_chance_per_thousand = number as u8,
+            _ => return false,
+        }
+        true
+    }
+
     fn config_menu() -> Vec<BehaviorConfigItem> {
         vec![
             number_item("treeDensityPct", "Tree Density", 0, 100, 1),

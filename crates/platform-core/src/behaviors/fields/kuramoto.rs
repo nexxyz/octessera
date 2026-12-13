@@ -95,6 +95,20 @@ impl BehaviorWorld for KuramotoState {
         }
     }
 
+    fn set_setting(state: &mut Self, key: &str, value: &Value) -> bool {
+        let number = value.as_u64().unwrap_or(0) as u8;
+        match key {
+            "couplingPct" => state.coupling_pct = number,
+            "frequencySpread" => {
+                state.frequency_spread = number;
+                seed_frequencies(state, number);
+            }
+            "jitterPct" => state.jitter_pct = number,
+            _ => return false,
+        }
+        true
+    }
+
     fn config_menu() -> Vec<BehaviorConfigItem> {
         vec![
             number_item("couplingPct", "Coupling", 0, 100, 1),

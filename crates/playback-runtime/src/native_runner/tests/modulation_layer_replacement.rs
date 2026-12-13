@@ -223,3 +223,35 @@ fn bind_aux_turn_physical(runner: &mut NativeRunner, key: &str, shifted: bool) {
         device_input(runner, json!({ "type": "button_shift", "pressed": false }));
     }
 }
+
+/// Life's Interval held by the XY pad is set on the running world: the cells drawn by hand stay,
+/// no new engine is built and no sounding note is drained, and the next steps spawn at it.
+#[test]
+pub(crate) fn a_modulated_spawn_interval_keeps_the_life_world() {
+    let mut runner = brain_target_runner();
+    let key = "layers.0.build.behaviorConfig.randomTickInterval";
+    for (x, y) in [(1, 1), (2, 1), (3, 1), (6, 6)] {
+        grid_tap(&mut runner, x, y);
+    }
+    let cells = runner.layers[0].engine.serialized_state().unwrap()["cells"].clone();
+    runner.layer_behavior_rebuilds = 0;
+    runner.test_layer_drains.clear();
+    runner.active_play_mode = ActivePlayMode::Page(PlayMode::Xy);
+    runner.xy.touch = NativeXyTouch {
+        x: 1.0,
+        y: 0.5,
+        display_x: 1.0,
+        display_y: 0.5,
+        active: true,
+    };
+    runner.xy.x_binding = Some(number_binding(key, "Interval", 1.0, 20.0, 1.0));
+    runner.refresh_xy_runtime_sources();
+    runner.process_dirty_modulation_step(false).unwrap();
+
+    let state = runner.layers[0].engine.serialized_state().unwrap();
+    assert_eq!(state["randomTickInterval"], 20);
+    assert_eq!(runner.layers[0].behavior_config["randomTickInterval"], 20);
+    assert_eq!(state["cells"], cells);
+    assert_eq!(runner.layer_behavior_rebuilds, 0);
+    assert!(runner.test_layer_drains.is_empty());
+}

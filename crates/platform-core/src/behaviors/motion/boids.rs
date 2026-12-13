@@ -160,6 +160,17 @@ impl BehaviorWorld for BoidsState {
         }
     }
 
+    fn set_setting(state: &mut Self, key: &str, value: &Value) -> bool {
+        let number = value.as_i64().unwrap_or(0);
+        match key {
+            "separationPct" => state.separation_pct = number as u8,
+            "alignmentPct" => state.alignment_pct = number as u8,
+            "cohesionPct" => state.cohesion_pct = number as u8,
+            _ => return false,
+        }
+        true
+    }
+
     fn config_menu() -> Vec<BehaviorConfigItem> {
         vec![
             number_item("flockSize", "Flock Size", 1, 24, 1),

@@ -154,6 +154,18 @@ impl BehaviorWorld for LifeState {
         }
     }
 
+    fn set_setting(state: &mut Self, key: &str, value: &Value) -> bool {
+        let number = value.as_i64().unwrap_or(0);
+        match key {
+            "randomTickInterval" => state.random_tick_interval = number as usize,
+            "spawnStep" => state.spawn_step = number as usize,
+            "randomCellsPerTick" => state.random_cells_per_tick = number as usize,
+            "gliderSpawnInterval" => state.glider_spawn_interval = number as usize,
+            _ => return false,
+        }
+        true
+    }
+
     fn config_menu() -> Vec<BehaviorConfigItem> {
         vec![
             BehaviorConfigItem {

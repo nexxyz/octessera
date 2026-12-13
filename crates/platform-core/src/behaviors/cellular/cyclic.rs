@@ -123,6 +123,20 @@ impl BehaviorWorld for CyclicState {
         }
     }
 
+    fn set_setting(state: &mut Self, key: &str, value: &Value) -> bool {
+        let number = value.as_u64().unwrap_or(0) as u8;
+        match key {
+            "states" => {
+                state.states = number;
+                state.cells.iter_mut().for_each(|cell| *cell %= number);
+            }
+            "threshold" => state.threshold = number,
+            "range" => state.range = number,
+            _ => return false,
+        }
+        true
+    }
+
     fn config_menu() -> Vec<BehaviorConfigItem> {
         vec![
             number_item("states", "States", 3, 8, 1),

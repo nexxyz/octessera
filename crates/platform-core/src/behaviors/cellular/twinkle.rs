@@ -150,6 +150,20 @@ impl BehaviorWorld for TwinkleState {
         }
     }
 
+    fn set_setting(state: &mut Self, key: &str, value: &Value) -> bool {
+        let number = value.as_i64().unwrap_or(0);
+        match key {
+            "density" => state.density = number as u8,
+            "birthChancePct" => state.birth_chance_pct = number as u8,
+            "fadeChancePct" => state.fade_chance_pct = number as u8,
+            "starLife" => state.star_life = number as u8,
+            "clusterBiasPct" => state.cluster_bias_pct = number as u8,
+            "pattern" => state.seed = number as u16,
+            _ => return false,
+        }
+        true
+    }
+
     fn config_menu() -> Vec<BehaviorConfigItem> {
         vec![
             number_item("density", "Density", 1, 5, 1),

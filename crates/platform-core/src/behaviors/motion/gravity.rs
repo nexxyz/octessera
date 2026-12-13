@@ -129,6 +129,18 @@ impl BehaviorWorld for GravityState {
         }
     }
 
+    fn set_setting(state: &mut Self, key: &str, value: &Value) -> bool {
+        let number = value.as_i64().unwrap_or(0);
+        match key {
+            "spawnRatePct" => state.spawn_rate_pct = number as u8,
+            "slideChancePct" => state.slide_chance_pct = number as u8,
+            "settleAge" => state.settle_age = number as u8,
+            "gravityDir" => state.gravity_dir = value.as_str().unwrap_or_default().into(),
+            _ => return false,
+        }
+        true
+    }
+
     fn config_menu() -> Vec<BehaviorConfigItem> {
         vec![
             number_item("spawnRatePct", "Spawn Rate", 0, 100, 1),

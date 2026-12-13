@@ -8,6 +8,7 @@ use crate::transforms::{GlobalSoundConfig, VelocityCurve};
 
 mod finalization_tests;
 mod live_press_tests;
+mod live_settings_tests;
 mod persistence_tests;
 mod scan_sections_tests;
 mod seeded_random_tests;

@@ -155,6 +155,19 @@ impl BehaviorWorld for LightningState {
         }
     }
 
+    fn set_setting(state: &mut Self, key: &str, value: &Value) -> bool {
+        let number = value.as_i64().unwrap_or(0);
+        match key {
+            "branchChancePct" => state.branch_chance_pct = number as u8,
+            "jitterChancePct" => state.jitter_chance_pct = number as u8,
+            "decayTicks" => state.decay_ticks = number as u8,
+            "leaderLimit" => state.leader_limit = number as u8,
+            "targetEdge" => state.target_edge = value.as_str().unwrap_or_default().into(),
+            _ => return false,
+        }
+        true
+    }
+
     fn config_menu() -> Vec<BehaviorConfigItem> {
         vec![
             number_item("branchChancePct", "Branch Chance", 0, 100, 1),

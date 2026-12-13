@@ -163,6 +163,17 @@ impl BehaviorWorld for RaindropsState {
         }
     }
 
+    fn set_setting(state: &mut Self, key: &str, value: &Value) -> bool {
+        let number = value.as_i64().unwrap_or(0);
+        match key {
+            "autoDropInterval" => state.auto_drop_interval = number as usize,
+            "spawnStep" => state.spawn_step = number as usize,
+            "splashRadius" => state.splash_radius = number as usize,
+            _ => return false,
+        }
+        true
+    }
+
     fn config_menu() -> Vec<BehaviorConfigItem> {
         vec![
             number_item("autoDropInterval", "Interval", 1, 20, 1),

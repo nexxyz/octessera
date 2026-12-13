@@ -201,6 +201,17 @@ impl BehaviorWorld for MazeGrowthState {
         }
     }
 
+    fn set_setting(state: &mut Self, key: &str, value: &Value) -> bool {
+        let number = value.as_i64().unwrap_or(0);
+        match key {
+            "carvePct" => state.carve_pct = number as u8,
+            "collapseAge" => state.collapse_age = number as u8,
+            "walkerCount" => state.walker_count = number as u8,
+            _ => return false,
+        }
+        true
+    }
+
     fn config_menu() -> Vec<BehaviorConfigItem> {
         vec![
             number_item("carvePct", "Carve", 0, 100, 1),

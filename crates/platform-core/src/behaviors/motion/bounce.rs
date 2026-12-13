@@ -176,6 +176,17 @@ impl BehaviorWorld for BounceState {
         }
     }
 
+    fn set_setting(state: &mut Self, key: &str, value: &Value) -> bool {
+        let number = value.as_i64().unwrap_or(0);
+        match key {
+            "maxBalls" => state.max_balls = number as usize,
+            "spawnInterval" => state.spawn_interval = number as usize,
+            "spawnStep" => state.spawn_step = number as usize,
+            _ => return false,
+        }
+        true
+    }
+
     fn config_menu() -> Vec<BehaviorConfigItem> {
         vec![
             number_item("spawnInterval", "Interval", 0, 30, 1),
