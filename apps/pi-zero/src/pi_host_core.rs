@@ -252,7 +252,9 @@ impl PiHostCore {
             ),
             RuntimePlatformEffect::StoreResetSystem => store_result(
                 request,
-                self.platform_service.reset_system_now(),
+                self.platform_service
+                    .reset_system_now()
+                    .map_err(|error| format!("System reset failed: {error}")),
                 |system| RuntimeStoreResult::LoadSystemResult {
                     payload: Some(system),
                 },

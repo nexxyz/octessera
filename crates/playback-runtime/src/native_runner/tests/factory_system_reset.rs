@@ -78,3 +78,37 @@ fn factory_system_reminds_that_a_reset_perf_mode_waits_for_the_restart() {
         ]
     );
 }
+
+/// A Factory System the host could not write says the settings weren't reset, not that they
+/// didn't load.
+#[test]
+fn a_factory_system_that_fails_says_it_was_not_reset() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    open_factory_system_dialog(&mut runner);
+    turn(&mut runner, 1);
+    press(&mut runner);
+    let request = RuntimePlatformRequest::new(
+        RuntimePlatformEffect::StoreResetSystem,
+        "reset-system".into(),
+        None,
+    );
+    runner.register_platform_request(&request);
+
+    runner
+        .send(HostMessage::RuntimeResult {
+            result: request.identified_answer(RuntimeStoreResult::StoreError {
+                message: "System reset failed: No space left on device".into(),
+            }),
+        })
+        .unwrap();
+
+    let shown = runner.display.runtime_error_presentation.clone().unwrap();
+    assert_eq!(shown.title, "CAN'T RESET");
+    assert_eq!(
+        shown.lines,
+        crate::oled_frame::runtime_error_rows(
+            "Settings weren't reset. Check the SD card, then try again.",
+            Some("store_load_system")
+        )
+    );
+}

@@ -11,6 +11,7 @@ pub const PRESET_NAME_FALLBACK: &str = "That preset";
 pub const PRESET_CATALOG_UNAVAILABLE: &str = "native preset catalog unavailable";
 pub const PRESET_ALREADY_EXISTS: &str = "preset already exists";
 pub const PRESET_CATALOG_REFRESH_FAILED: &str = "Preset catalog refresh failed";
+pub const SYSTEM_RESET_FAILED: &str = "System reset failed: ";
 const PRESET_NAME_COLUMNS: usize = 14;
 const SD_RETRY: &str = "Check the SD card, then try again.";
 
@@ -51,6 +52,9 @@ pub fn runtime_error_screen(error: &OledRuntimeErrorMetadata) -> ErrorScreen {
             "CAN'T LOAD",
             "Your saved patch didn't load. The patch in use hasn't changed.".into(),
         ),
+        "store_load_system" if message.starts_with(SYSTEM_RESET_FAILED) => {
+            ("CAN'T RESET", format!("Settings weren't reset. {SD_RETRY}"))
+        }
         "store_load_system" => (
             "CAN'T LOAD",
             "Settings didn't load. The settings in use haven't changed.".into(),

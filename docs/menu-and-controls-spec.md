@@ -989,7 +989,9 @@ behavior primary red), so a mute never reads as a section color.
   `Its data wasn't valid.` for an `invalid_payload` code), `CAN'T LOAD` (`store_load_default`:
   `Your saved patch didn't load. The patch in use hasn't changed.`; `store_load_system`:
   `Settings didn't load. The settings in use haven't changed.`; `store_load_preset`: `<name> didn't
-  load. The patch in use hasn't changed.`), `CAN'T RENAME` (a Rename, filed under `store_save_preset` with the message
+  load. The patch in use hasn't changed.`), `CAN'T RESET` (a failed Factory System, filed under
+  `store_load_system` with the message prefix `System reset failed: `: `Settings weren't reset.` plus
+  the SD card advice), `CAN'T RENAME` (a Rename, filed under `store_save_preset` with the message
   prefix `Rename `: `Couldn't rename to <new name>.` plus `A preset with that name exists.` or the SD
   card advice), `CAN'T DELETE` (`store_delete_preset`: `<name> wasn't
   deleted.` plus the SD card advice; the preset stays in the list. A preset already gone from the
