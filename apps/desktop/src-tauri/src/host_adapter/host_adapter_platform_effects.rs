@@ -60,12 +60,17 @@ impl DesktopPlaybackHostAdapter {
                         },
                     }]);
                 }
-                let refused = mode.is_none() && self.rename_target_taken(from, name)?;
-                let renamed = if refused {
-                    Err(format!("Rename {from} failed: {name} already exists"))
+                let taken = if mode.is_none() {
+                    self.rename_target_taken(from, name)
                 } else {
-                    self.rename_preset_payload(from, name)
+                    Ok(false)
                 };
+                let renamed = match taken {
+                    Ok(true) => Err("preset already exists".to_string()),
+                    Ok(false) => self.rename_preset_payload(from, name),
+                    Err(error) => Err(error),
+                }
+                .map_err(|error| format!("Rename {from} failed: {error}"));
                 let replaced_case_variant = match renamed {
                     Ok(replaced) => replaced,
                     Err(message) => {

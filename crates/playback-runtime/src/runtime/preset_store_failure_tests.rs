@@ -122,3 +122,35 @@ fn a_preset_that_is_already_gone_is_no_failure() {
 
     assert!(runtime.last_status().unwrap().error.is_none());
 }
+
+fn host_failure(effect: RuntimePlatformEffect, message: &str) -> (String, String) {
+    let failure = RuntimePlatformRequest::new(effect.clone(), "preset-op".into(), Some(5))
+        .identified_answer(RuntimeStoreResult::StoreError {
+            message: message.into(),
+        });
+    latched_screen(&send_result(effect, failure).0)
+}
+
+/// A refused or failed Rename says rename, and names the clash, on both hosts' messages.
+#[test]
+fn a_rename_that_fails_says_so() {
+    let rename = || RuntimePlatformEffect::StoreRenamePreset {
+        from: "Arp".into(),
+        name: "Bass".into(),
+        mode: None,
+    };
+    assert_eq!(
+        host_failure(rename(), "Rename Arp failed: preset already exists"),
+        (
+            "CAN'T RENAME".to_owned(),
+            "Couldn't rename to Bass. A preset with that name exists.".to_owned()
+        )
+    );
+    assert_eq!(
+        host_failure(rename(), "Rename Arp failed: Read-only file system"),
+        (
+            "CAN'T RENAME".to_owned(),
+            "Couldn't rename to Bass. Check the SD card, then try again.".to_owned()
+        )
+    );
+}

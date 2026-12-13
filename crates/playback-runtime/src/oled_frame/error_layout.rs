@@ -114,7 +114,17 @@ fn preset_label(preset_name: Option<&str>) -> String {
 
 fn preset_save_failure(message: &str, preset_name: Option<&str>) -> (&'static str, String) {
     let name = preset_label(preset_name);
-    if message.contains(PRESET_CATALOG_UNAVAILABLE)
+    if message.starts_with("Rename ") {
+        let reason = if message.contains(PRESET_ALREADY_EXISTS) {
+            "A preset with that name exists."
+        } else {
+            SD_RETRY
+        };
+        (
+            "CAN'T RENAME",
+            format!("Couldn't rename to {name}. {reason}"),
+        )
+    } else if message.contains(PRESET_CATALOG_UNAVAILABLE)
         || message.contains(PRESET_CATALOG_REFRESH_FAILED)
     {
         (

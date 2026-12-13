@@ -319,22 +319,24 @@ fn save_native_preset(
     else {
         return Err("native preset worker received a default save".into());
     };
-    let existed = store_files::preset_exists(store_dir, name)
-        .map_err(|error| format!("Save {name} failed: {error}"))?;
     let result = if let Some(source) = rename_from {
         if source != name {
-            let taken = store_files::rename_target_taken(store_dir, source, name)
-                .map_err(|error| format!("Rename {source} failed: {error}"))?;
-            if taken && mode.is_none() {
-                return Err(format!("Rename {source} failed: {name} already exists"));
+            let taken = mode.is_none()
+                && store_files::rename_target_taken(store_dir, source, name)
+                    .map_err(|error| format!("Rename {source} failed: {error}"))?;
+            if taken {
+                return Err(format!("Rename {source} failed: preset already exists"));
             }
-            store_files::rename_preset(store_dir, source, name)?;
+            store_files::rename_preset(store_dir, source, name)
+                .map_err(|error| format!("Rename {source} failed: {error}"))?;
         }
         RuntimeStoreResult::RenamePresetResult {
             from: source.clone(),
             name: name.clone(),
         }
     } else {
+        let existed = store_files::preset_exists(store_dir, name)
+            .map_err(|error| format!("Save {name} failed: {error}"))?;
         if existed && mode.is_none() {
             return Err(format!("Save {name} failed: preset already exists"));
         }

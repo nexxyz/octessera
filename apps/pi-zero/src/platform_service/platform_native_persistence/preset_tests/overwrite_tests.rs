@@ -79,7 +79,7 @@ fn a_rename_onto_an_existing_preset_without_overwrite_keeps_both_presets() {
         HostMessage::RuntimeResult {
             result: RuntimeStoreResult::Identified { result, .. }
         } if matches!(result.as_ref(), RuntimeStoreResult::RuntimeFailure { error }
-            if error.message.as_deref() == Some("Rename Source failed: Target already exists"))
+            if error.message.as_deref() == Some("Rename Source failed: preset already exists"))
     ));
     assert_eq!(
         std::fs::read(store.join("patches/Source.json")).unwrap(),

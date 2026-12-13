@@ -186,7 +186,8 @@ fn renaming_onto_a_case_variant_is_refused_unless_told_to_overwrite() {
     let refused = rename(&mut adapter, "bar", "FOO", None);
     assert!(matches!(
         refused.as_slice(),
-        [RuntimeStoreResult::RuntimeFailure { .. }]
+        [RuntimeStoreResult::RuntimeFailure { error }]
+            if error.message.as_deref() == Some("Rename bar failed: preset already exists")
     ));
     assert_eq!(names(&adapter), ["Foo", "bar"]);
 
