@@ -142,7 +142,7 @@ impl NativeInstrumentSlot {
             sample_velocity_medium: 85,
             sample_velocity_low: 45,
             midi_enabled: false,
-            midi_channel: 1,
+            midi_channel: (index + 1).min(16) as u8,
             midi_velocity: 100,
             midi_drum: Default::default(),
         }
@@ -154,7 +154,6 @@ impl NativeInstrumentSlot {
         slot.name = derive_instrument_name(index, InstrumentType::None);
         slot.auto_name = true;
         slot.midi_enabled = false;
-        slot.midi_channel = (index + 1).min(16) as u8;
         slot
     }
 }

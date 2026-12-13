@@ -159,3 +159,30 @@ pub(crate) fn instrument_clone_and_reset_actions_update_slots() {
     assert_eq!(runner.instruments[1].name, "None");
     assert_eq!(runner.instruments[1].midi_channel, 2);
 }
+
+#[test]
+pub(crate) fn every_slot_starts_and_clones_onto_its_own_midi_channel() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    let payload = runner.config_payload();
+    for slot in 0..8 {
+        assert_eq!(runner.instruments[slot].midi_channel, slot as u8 + 1);
+        assert_eq!(
+            payload["runtimeConfig"]["instruments"][slot]["midi"]["channel"],
+            slot + 1
+        );
+    }
+    runner.instruments[0].kind = InstrumentType::MidiDrum;
+    runner.instruments[0].midi_drum.settings.channel = 10;
+    runner.instruments[6] = NativeInstrumentSlot::reset(6);
+    runner
+        .execute_menu_action(NativeMenuAction::CloneInstrument { index: 0 })
+        .unwrap();
+    confirm_current_dialog(&mut runner);
+    let clone = &runner.instruments[6];
+    assert_eq!(clone.kind, InstrumentType::MidiDrum);
+    assert_eq!(
+        (clone.midi_channel, clone.midi_drum.settings.channel),
+        (7, 7)
+    );
+    assert!(!clone.midi_drum.settings.enabled);
+}

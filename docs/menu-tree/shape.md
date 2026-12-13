@@ -83,11 +83,11 @@ Shape
 │   │   └── Filter Env (group)                   ← moves Cutoff by Env Amount
 │   ├── MIDI Inst. (group)                       ← type midi
 │   │   ├── Enabled: [on | off]
-│   │   ├── Channel: [1..16]
+│   │   ├── Channel: [1..16]                     ← default the slot number (I3 on channel 3), factory patch included
 │   │   └── Velocity: [1..127]                   ← default 100; the fixed velocity of every note Link sends
 │   ├── MIDI Drum (group)                        ← type midi_drum
 │   │   ├── Enabled: [on | off]                  ← default off
-│   │   ├── Channel: [1..16]                     ← default 10
+│   │   ├── Channel: [1..16]                     ← default 10; a Clone moves to the target slot's number
 │   │   ├── Gate: [Off, 10..2000] ms (time steps)          ← default 100; Off is 0, one step below 10 ms
 │   │   ├── Note: [0..127]                       ← stamp value, default 36; shows number, note name and GM drum name, e.g. `36 C2 Kick`
 │   │   ├── Tile Vel: [1..127]                   ← stamp value, default 100
@@ -100,7 +100,7 @@ Shape
 │   ├── Auto Label: [on | off]                   ← on: label follows Type (`Synth`, `FM`, `Plucked`, `Drum`, `Sampler`, `MIDI Inst.`, `MIDI Drum`)
 │   ├── Name: (text, max 32)                     ← editing sets Auto Label off; uppercase, lowercase, digits, space, `_`, `-`
 │   └── Slot Actions (group)                     ← hidden for none
-│       ├── Clone (action)                       ← confirm, then copy to the first empty slot
+│       ├── Clone (action)                       ← confirm, then copy to the first empty slot, MIDI off, its MIDI channels on that slot's number
 │       └── Reset (action)                       ← confirm, then empty the slot (Type none, fresh settings, MIDI channel = slot number)
 ├── FX Buses (group)
 │   ├── B<n>: <bus name> (group)                 ← four buses

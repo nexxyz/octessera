@@ -399,7 +399,7 @@
       {
         "autoName": true,
         "midi": {
-          "channel": 1,
+          "channel": 2,
           "enabled": false,
           "velocity": 100
         },
@@ -711,7 +711,7 @@
       {
         "autoName": true,
         "midi": {
-          "channel": 1,
+          "channel": 3,
           "enabled": false,
           "velocity": 100
         },
@@ -947,7 +947,7 @@
           "velocityToIndexPct": 0
         },
         "midi": {
-          "channel": 1,
+          "channel": 4,
           "enabled": false,
           "velocity": 100
         },
@@ -1151,7 +1151,7 @@
           "velocityToIndexPct": 0
         },
         "midi": {
-          "channel": 1,
+          "channel": 5,
           "enabled": false,
           "velocity": 100
         },
@@ -1487,7 +1487,7 @@
           ]
         },
         "midi": {
-          "channel": 1,
+          "channel": 6,
           "enabled": false,
           "velocity": 100
         },
@@ -1654,7 +1654,7 @@
       {
         "autoName": true,
         "midi": {
-          "channel": 1,
+          "channel": 7,
           "enabled": false,
           "velocity": 100
         },
@@ -1821,7 +1821,7 @@
       {
         "autoName": true,
         "midi": {
-          "channel": 1,
+          "channel": 8,
           "enabled": false,
           "velocity": 100
         },

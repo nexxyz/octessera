@@ -131,8 +131,20 @@ fn the_0815_shipped_defaults_load_as_todays() {
         .unwrap()
         .patch;
     assert_ne!(stored, today);
+    // 0.9.6 moved the factory patch's MIDI channels from 1 to each slot's number; the boards'
+    // stores are normalized by hand, so an old default only differs there.
     let loaded = |old: &Value| {
-        super::super::super::with_added_keys(&super::super::super::without_retired_keys(old))
+        let mut loaded =
+            super::super::super::with_added_keys(&super::super::super::without_retired_keys(old));
+        for (slot, instrument) in loaded["runtimeConfig"]["instruments"]
+            .as_array_mut()
+            .unwrap()
+            .iter_mut()
+            .enumerate()
+        {
+            instrument["midi"]["channel"] = json!(slot + 1);
+        }
+        loaded
     };
     assert_eq!(loaded(&stored), today);
     for today in [crate::pi_default_config(), crate::desktop_default_config()] {
