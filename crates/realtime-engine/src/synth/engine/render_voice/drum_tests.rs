@@ -403,3 +403,22 @@ fn a_tile_release_ends_only_its_pads_hit() {
     assert!(!engine.synth_voice_pool.lane(0).unwrap().active);
     assert!(engine.synth_voice_pool.lane(same_note_lane).unwrap().active);
 }
+
+/// A tile's release ends the hit that tile struck even after the pad's Tune moved, and leaves the
+/// same pad's hit from another tile ringing.
+#[test]
+fn a_tile_release_ends_its_own_hit_after_a_tune_change() {
+    let mut engine = drum_engine(DrumConfig::default(), 44_100);
+    engine.tile_hit(0, 0, 3, 0, 120);
+    engine.tile_hit(0, 0, 4, 0, 120);
+    engine.drum_voices[0][0].tune_semis += 5;
+    engine.tile_hit(0, 0, 3, 0, 0);
+    let releasing = |engine: &SynthEngine, tile: u8| {
+        (0..2)
+            .filter_map(|lane| engine.synth_voice_pool.lane(lane))
+            .find(|voice| voice.active && voice.drum_tile == tile)
+            .map(|voice| voice.amp_env.is_releasing())
+    };
+    assert_eq!(releasing(&engine, 3), Some(true));
+    assert_eq!(releasing(&engine, 4), Some(false));
+}

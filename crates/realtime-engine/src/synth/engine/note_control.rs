@@ -133,23 +133,25 @@ impl SynthEngine {
         }
         match self.slot_kind[slot] {
             InstrumentKind::Drum => {
+                if velocity == 0 {
+                    if self.voice_pools_home() {
+                        self.release_synth_voices(slot, |hit| {
+                            hit.drum_voice && hit.drum_pad == voice && hit.drum_tile == tile
+                        });
+                    }
+                    return;
+                }
                 let kit_voice = self.drum_voices[slot][usize::from(voice)];
                 let note = (kit_voice.sound.base_midi()
                     + i32::from(kit_voice.tune_semis)
                     + (f32::from(pitch_cents) / 100.0).round() as i32)
                     .clamp(0, 127) as u8;
-                if velocity == 0 {
-                    if self.voice_pools_home() {
-                        self.release_synth_voices(slot, note, Some(voice));
-                    }
-                    return;
-                }
                 self.note_on_with_drum(
                     instrument_slot,
                     note,
                     velocity,
                     kit_voice.decay_ms as u32,
-                    Some((kit_voice, pitch_cents, voice)),
+                    Some((kit_voice, pitch_cents, voice, tile)),
                 );
             }
             InstrumentKind::Sample if velocity == 0 => {
@@ -181,7 +183,7 @@ impl SynthEngine {
         midi_note: u8,
         velocity: u8,
         duration_ms: u32,
-        drum: Option<(DrumVoiceConfig, i16, u8)>,
+        drum: Option<(DrumVoiceConfig, i16, u8, u8)>,
     ) {
         let slot = usize::from(instrument_slot);
         if slot >= INSTRUMENT_SLOT_COUNT {
@@ -274,8 +276,9 @@ impl SynthEngine {
             fm: self.slot_kind[slot] == InstrumentKind::Fm,
             pluck_voice: self.slot_kind[slot] == InstrumentKind::Pluck,
             drum_voice: drum.is_some(),
-            drum_pad: drum.map_or(0, |(_, _, pad)| pad),
-            drum: if let Some((kit_voice, local_cents, _)) = drum {
+            drum_pad: drum.map_or(0, |(_, _, pad, _)| pad),
+            drum_tile: drum.map_or(0, |(_, _, _, tile)| tile),
+            drum: if let Some((kit_voice, local_cents, _, _)) = drum {
                 crate::synth::drum_state::DrumState::note_on(
                     kit_voice,
                     local_cents,
@@ -354,15 +357,15 @@ impl SynthEngine {
         if slot >= INSTRUMENT_SLOT_COUNT || !self.voice_pools_home() {
             return;
         }
-        self.release_synth_voices(slot, midi_note, None);
+        self.release_synth_voices(slot, |voice| voice.midi_note == midi_note);
         let sample_slot = sample_slot_for_note(midi_note);
         self.release_sample_voices(slot, |voice| {
             voice.tile.is_none() && voice.sample_slot == sample_slot
         });
     }
 
-    /// Releases `slot`'s synth and drum voices of `midi_note`, on drum pad `pad` only when given.
-    fn release_synth_voices(&mut self, slot: usize, midi_note: u8, pad: Option<u8>) {
+    /// Releases `slot`'s synth and drum voices that `matches` picks.
+    fn release_synth_voices(&mut self, slot: usize, matches: impl Fn(&Voice) -> bool) {
         let offset = self.event_frame_offset;
         let event_sample_clock = self.event_block_sample_clock() + u64::from(offset);
         let cfg = self.instruments[slot];
@@ -377,10 +380,7 @@ impl SynthEngine {
                 let Some(voice) = self.synth_voice_pool.lane_mut(lane) else {
                     return;
                 };
-                if !voice.active
-                    || voice.midi_note != midi_note
-                    || pad.is_some_and(|pad| !voice.drum_voice || voice.drum_pad != pad)
-                {
+                if !voice.active || !matches(voice) {
                     continue;
                 }
                 if offset > 0 {
