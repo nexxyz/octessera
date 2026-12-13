@@ -330,7 +330,7 @@ link_mappings_y_invert_1	*	key:layers.*.paramMods.y.0.invert	bool	Slot 1 Invert	
 link_mappings_y_invert_2	*	key:layers.*.paramMods.y.1.invert	bool	Slot 2 Invert	Flips Slot 2: the bottom gives high values, the top low ones.	
 inst_note_behavior	*	key:instruments.*.noteBehavior	enum	Note Mode	oneshot plays each note once, for its Gate or its whole sample; hold sounds until a note off.	Pair hold with Off Trig set to note off: nothing else ends a hold note.
 inst_midi_enabled	*	key:instruments.*.midi.enabled	bool	Enabled	Enables this slot's external MIDI note output.	MIDI Active must be on, plus a MIDI Out port (or USB MIDI on a Raspberry in Gadget role).
-inst_midi_channel	*	key:instruments.*.midi.channel	number	Channel	The MIDI channel this slot sends on, 1 to 16.	Match it to the channel your synth listens on.
+inst_midi_channel	*	key:instruments.*.midi.channel	number	Channel	The MIDI channel this slot sends on, 1 to 16; it starts on the slot number.	Match it to the channel your synth listens on.
 osc_wave	*	key:instruments.*.synth.osc*.waveform	enum	Wave	The oscillator's waveform: sine is smooth, triangle soft, saw bright, square hollow.	pulse is a square shaped by Pulse Width.
 osc_level	*	key:instruments.*.synth.osc*.levelPct	number	Level	Sets this oscillator's contribution to the voice mix.	Balance osc1/osc2 levels to shape tone body.
 osc_octave	*	key:instruments.*.synth.osc*.octave	number	Octave	Offsets oscillator pitch in octave steps.	Useful for layered bass/body/air intervals.
@@ -700,7 +700,7 @@ native_instrument_type	*	key:instruments.*.type	enum	Type	What this slot plays: 
 native_midi_velocity	*	key:instruments.*.midi.velocity	number	Velocity	Sets the velocity of every note Link sends from this slot: steps, live presses, Arp turns, Delay copies.	Stamp levels, X/Y Velocity and Vel Scale/Curve leave it alone; Notes Thru keys send the velocity you played.
 native_midi_drum_group	Menu > Shape > Instrument * > MIDI Drum		group	MIDI Drum	Turns Link hits on stamped tiles into MIDI notes for external drum gear.	It sends MIDI only, never sound or audio FX. Unstamped tiles stay silent.
 native_midi_drum_enabled	*	key:instruments.*.midiDrum.enabled	bool	Enabled	Turns this MIDI Drum's note output on or off.	System > MIDI > MIDI Active and a MIDI output must be on too. Mix mute silences it.
-native_midi_drum_channel	*	key:instruments.*.midiDrum.channel	number	Channel	The MIDI channel its notes go out on, 1 to 16.	Channel 10 is where General MIDI gear keeps its drums.
+native_midi_drum_channel	*	key:instruments.*.midiDrum.channel	number	Channel	The MIDI channel its notes go out on, 1 to 16; every slot starts on 10.	Channel 10 is where General MIDI gear keeps its drums.
 native_midi_drum_gate	*	key:instruments.*.midiDrum.gateMs	number	Gate	How long each note holds before its note-off, 10 to 2000 ms, or Off for no note-off.	Most one-shot drum sounds ignore it; gated or looped sounds follow it. A MIDI keyboard key always ends at its key-up.
 native_midi_drum_tile_note	*	key:instruments.*.midiDrum.tileNote	number	Note	The note Assign stamps onto each tile you press, 0 to 127.	Shown with its note name (middle C is C4) and General MIDI drum name, like 36 C2 Kick.
 native_midi_drum_tile_velocity	*	key:instruments.*.midiDrum.tileVelocity	number	Tile Vel	The velocity Assign stamps onto each tile you press, 1 to 127.	A stamped tile always sends its own velocity, whatever Link plays.

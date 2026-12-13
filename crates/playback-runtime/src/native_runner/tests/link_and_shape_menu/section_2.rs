@@ -182,7 +182,11 @@ pub(crate) fn every_slot_starts_and_clones_onto_its_own_midi_channel() {
     assert_eq!(clone.kind, InstrumentType::MidiDrum);
     assert_eq!(
         (clone.midi_channel, clone.midi_drum.settings.channel),
-        (7, 7)
+        (7, 10),
+        "MIDI Inst. on the slot number, MIDI Drum on GM channel 10"
     );
+    for slot in [NativeInstrumentSlot::new(4), NativeInstrumentSlot::reset(4)] {
+        assert_eq!(slot.midi_drum.settings.channel, 10);
+    }
     assert!(!clone.midi_drum.settings.enabled);
 }

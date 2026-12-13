@@ -522,6 +522,9 @@ change; only the distance per detent does.
   bindings, and in arrival order with the keys, so a key struck on the next port right after
   it stays down. Every platform remembers a port by its name (a repeated name adds `#1`, `#2`, ...),
   so it finds its device again after the port list reorders.
+- Channel defaults: a MIDI Inst. slot sends on its slot number (I3 on channel 3), a MIDI Drum on
+  10, the GM drum channel, in every slot; a new slot, Reset, Empty Patch and the factory patch
+  all start there, and a Clone moves only the MIDI Inst. channel to its new slot's number.
 - `System > MIDI > Send MIDI` gates only the copy of internal instruments' notes to MIDI out.
   With `MIDI` (the default) internal notes never reach the MIDI sender; `All` sends
   them on their slot's channel. Drum hits send the GM note of their voice's Sound, Sampler hits

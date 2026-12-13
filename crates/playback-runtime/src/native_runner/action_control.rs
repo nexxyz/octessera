@@ -240,7 +240,6 @@ impl NativeRunner {
         clone.midi_enabled = false;
         clone.midi_drum.settings.enabled = false;
         clone.midi_channel = (target_index + 1).min(16) as u8;
-        clone.midi_drum.settings.channel = clone.midi_channel;
         let previous = std::mem::replace(&mut self.instruments[target_index], clone);
         self.apply_replaced_instrument(target_index, previous.route);
         self.show_toast(format!("Cloned to I{}", target_index + 1));
