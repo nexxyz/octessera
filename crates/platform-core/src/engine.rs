@@ -69,6 +69,9 @@ pub struct NativeLayerEngine {
     unplayed_before: Option<GridSnapshot>,
     /// The lit tiles a step struck, whose Off a live key-up does not cover.
     struck_tiles: [bool; TILE_COUNT],
+    /// Per tile, the Ons and Stables a direct step or a live key played that no Off has ended
+    /// yet. A step plays no Off for a tile with none.
+    sounding_tiles: [u8; TILE_COUNT],
 }
 
 impl NativeLayerEngine {
@@ -109,6 +112,7 @@ impl NativeLayerEngine {
             scan_bar: [false; SCAN_BAR_LEN],
             unplayed_before: None,
             struck_tiles: [false; TILE_COUNT],
+            sounding_tiles: [0; TILE_COUNT],
         })
     }
 
@@ -198,6 +202,7 @@ impl NativeLayerEngine {
         if self.interpretation_profile.scans() {
             return Ok(Vec::new());
         }
+        note_sounding(&mut self.sounding_tiles, live_tiles);
         let (unplayed, offs) = unplayed_presses::remember_unplayed(
             self.unplayed_before.take(),
             &to_snapshot(before),
@@ -210,6 +215,7 @@ impl NativeLayerEngine {
         if self.behavior != NativeBehavior::Looper {
             return Ok(Vec::new());
         }
+        note_sounding(&mut self.sounding_tiles, &offs);
         let offs = map_intents_to_musical_events(&offs, &self.mapping_config);
         let (events, event_intents) = self.finalize_events(&offs)?;
         Ok(events.into_iter().zip(event_intents).collect())
@@ -279,6 +285,11 @@ impl NativeLayerEngine {
                 intent
             })
             .filter(|intent| filter_intent(intent))
+            .filter(|intent| {
+                scanning
+                    || intent.kind != TileTriggerKind::Deactivate
+                    || self.sounding_tiles[intent.y * GRID_WIDTH + intent.x] > 0
+            })
             .collect::<Vec<_>>();
         for intent in intents
             .iter()
@@ -287,11 +298,15 @@ impl NativeLayerEngine {
             self.struck_tiles[intent.y * GRID_WIDTH + intent.x] = true;
         }
         forget_dark_tiles(&mut self.struck_tiles, &after.tiles);
+        let live_tiles = self.live_tile_intents(&context.live_tiles);
+        if !scanning {
+            note_sounding(&mut self.sounding_tiles, &intents);
+            note_sounding(&mut self.sounding_tiles, &live_tiles);
+        }
         self.tick = self.tick.saturating_add(1);
         let mapped = map_intents_to_musical_events(&intents, &self.mapping_config);
         let (events, event_intents) = self.finalize_events(&mapped)?;
 
-        let live_tiles = self.live_tile_intents(&context.live_tiles);
         Ok(NativeTickResult {
             events,
             mapped_intents: mapped.intents,
@@ -315,6 +330,7 @@ impl NativeLayerEngine {
     pub fn set_interpretation_profile(&mut self, interpretation_profile: InterpretationProfile) {
         if interpretation_profile.scans() {
             self.struck_tiles = [false; TILE_COUNT];
+            self.sounding_tiles = [u8::MAX; TILE_COUNT];
             self.unplayed_before = None;
         }
         self.interpretation_profile = interpretation_profile;
@@ -478,6 +494,16 @@ const SCAN_BAR_LEN: usize = if GRID_WIDTH > GRID_HEIGHT {
 };
 
 const TILE_COUNT: usize = GRID_WIDTH * GRID_HEIGHT;
+
+fn note_sounding(sounding: &mut [u8; TILE_COUNT], intents: &[TileTriggerIntent]) {
+    for intent in intents {
+        let count = &mut sounding[intent.y * GRID_WIDTH + intent.x];
+        *count = match intent.kind {
+            TileTriggerKind::Activate | TileTriggerKind::Stable => count.saturating_add(1),
+            TileTriggerKind::Deactivate => count.saturating_sub(1),
+        };
+    }
+}
 
 fn forget_dark_tiles(struck: &mut [bool; TILE_COUNT], tiles: &[bool]) {
     for (index, struck) in struck.iter_mut().enumerate() {

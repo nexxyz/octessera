@@ -39,13 +39,14 @@ fn auto_death_birth_then_cap_press_has_only_fresh_events() {
         .iter()
         .filter_map(Option::as_ref)
         .collect::<Vec<_>>();
-    assert_eq!(tick_intents.len(), 2);
-    assert!(tick_intents
-        .iter()
-        .any(|intent| intent.kind == TileTriggerKind::Deactivate));
-    assert!(tick_intents
-        .iter()
-        .any(|intent| intent.kind == TileTriggerKind::Activate));
+    assert_eq!(
+        tick_intents
+            .iter()
+            .map(|intent| intent.kind)
+            .collect::<Vec<_>>(),
+        [TileTriggerKind::Activate],
+        "the saved star that never played ends without an Off"
+    );
 
     let model = engine.model().unwrap();
     let replacement_target = model
