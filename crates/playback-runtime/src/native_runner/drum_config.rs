@@ -151,7 +151,11 @@ pub(super) fn voice_numeric_field(field: &str) -> Option<(usize, &'static Shapin
     Some((voice, row_in(&DRUM_VOICE_ROWS, param)?))
 }
 
-/// A Drum kit's shared Filter and Level rows (`drum.filter.cutoffHz`); it has no envelopes.
+/// A Drum kit's shared Filter and Level rows (`drum.filter.cutoffHz`); it has no envelope pages.
+pub(super) fn common_row(field: &str) -> Option<&'static ShapingRow> {
+    shaping_row(field.strip_prefix("drum.")?, false)
+}
+
 pub(super) fn common_numeric_field(field: &str) -> Option<NumericField> {
-    shaping_row(field.strip_prefix("drum.")?, false).map(ShapingRow::numeric)
+    common_row(field).map(ShapingRow::numeric)
 }

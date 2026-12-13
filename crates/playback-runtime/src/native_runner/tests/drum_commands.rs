@@ -108,6 +108,27 @@ fn sound_is_structural_but_kit_voice_and_common_numeric_edits_are_typed() {
 }
 
 #[test]
+fn kit_vel_sens_adds_its_sources_like_every_other_vel_sens() {
+    use super::super::modulation::target::TargetMode;
+    use super::super::modulation::target_table::instrument_field_target;
+    for field in [
+        "drum.amp.velocitySensitivityPct",
+        "synth.amp.velocitySensitivityPct",
+        "fm.amp.velocitySensitivityPct",
+        "sample.amp.velocitySensitivityPct",
+        "drum.filter.cutoffHz",
+    ] {
+        assert!(
+            matches!(
+                instrument_field_target(field),
+                Some((_, TargetMode::Numeric))
+            ),
+            "{field}"
+        );
+    }
+}
+
+#[test]
 fn aux_and_xy_next_hit_voice_targets_emit_only_voice_scoped_scalars() {
     let mut runner = drum_runner();
     runner.drum_selected_voices[0] = 2;

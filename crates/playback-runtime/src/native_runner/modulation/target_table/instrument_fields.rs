@@ -1,4 +1,4 @@
-use super::FieldTag::{self, Additive, Bool, Enum, Live, Stepped};
+use super::FieldTag::{self, Bool, Enum, Live, Stepped};
 
 pub(super) const INSTRUMENT_FIELDS: &[(&str, FieldTag)] = &[
     ("type", Enum),
@@ -13,12 +13,6 @@ pub(super) const INSTRUMENT_FIELDS: &[(&str, FieldTag)] = &[
     ("fm.ratio", Enum),
     ("fm.filter.type", Enum),
     ("pluck.filter.type", Enum),
-    ("drum.amp.gainPct", Live),
-    ("drum.amp.velocitySensitivityPct", Stepped),
-    ("drum.filter.cutoffHz", Live),
-    ("drum.filter.resonance", Live),
-    ("drum.filter.envAmountPct", Additive),
-    ("drum.filter.keyTrackingPct", Additive),
     ("drum.filter.type", Enum),
     ("sample.filter.type", Enum),
     ("drum.velocityLevels.high", Stepped),
