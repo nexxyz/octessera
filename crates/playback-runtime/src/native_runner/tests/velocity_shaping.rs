@@ -75,3 +75,21 @@ fn an_x_velocity_lane_replaces_the_base_scaled_by_the_stamp_level_then_vel_scale
     set_menu(&mut runner, "sound.velocityScalePct", json!(50));
     assert_eq!(tapped_velocity(&mut runner, 2, 3), 47, "Vel Scale last");
 }
+
+#[test]
+fn a_notes_in_key_on_an_internal_slot_takes_vel_scale() {
+    let mut runner = super::midi_note_in::keyboard_runner("keys");
+    let velocity = |messages: &[RunnerMessage]| {
+        routed_events(messages, false)
+            .into_iter()
+            .find_map(|event| match event {
+                MusicalEvent::NoteOn { velocity, .. } => Some(velocity),
+                _ => None,
+            })
+    };
+    let send = super::midi_note_in::send_note;
+    assert_eq!(velocity(&send(&mut runner, [0x90, 60, 80])), Some(80));
+    send(&mut runner, [0x80, 60, 0]);
+    set_menu(&mut runner, "sound.velocityScalePct", json!(50));
+    assert_eq!(velocity(&send(&mut runner, [0x90, 60, 80])), Some(40));
+}

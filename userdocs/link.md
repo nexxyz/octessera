@@ -259,10 +259,10 @@ alongside the Aux and MIDI CC In slots.
   set. Under an external MIDI clock the other device keeps the pace (see
   [MIDI clock](midi.md#clock)).
 - **Vel Scale** and **Vel Curve** sit right below them and have the last word
-  on how hard the internal instruments play, whatever layer, finger or Arp
-  turn the note comes from: Vel Scale multiplies (100% leaves it alone), and
+  on how hard the internal instruments play, whatever layer, finger, Arp
+  turn or keyboard key the note comes from: Vel Scale multiplies (100% leaves it alone), and
   the curve tames accents (*soft*) or widens the gap between quiet and loud
-  (*hard*). MIDI slots and Notes In keys keep their own velocity. Vel Scale is
+  (*hard*). MIDI slots keep their own velocity. Vel Scale is
   another nice one for a CC knob.
 - **Mappings > LFOs** has eight sine LFOs. Pick a **Target** (the list only
   offers parameters that are safe to wobble while playing), switch it

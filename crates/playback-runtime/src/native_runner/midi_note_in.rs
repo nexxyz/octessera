@@ -9,7 +9,7 @@ use super::held_keys::{KeyEvent, KeyPress};
 use super::live_keys::LiveFinger;
 use super::midi_note_sound::keyboard_sound;
 use super::modulation::sampler::{holds_keys, note_off_cuts};
-use super::modulation::RoutedMusicalEvents;
+use super::modulation::{shape_routed_velocities, RoutedMusicalEvents};
 use super::LAYER_COUNT;
 use super::{InstrumentType, NativeRunner};
 use crate::protocol::RunnerMessage;
@@ -157,10 +157,11 @@ impl NativeRunner {
             #[cfg(test)]
             live: false,
         });
-        let down = RoutedMusicalEvents {
+        let mut down = RoutedMusicalEvents {
             keys: vec![press],
             ..RoutedMusicalEvents::default()
         };
+        shape_routed_velocities(&mut down, &self.global_sound);
         let span = self.layer_rest_of_step(layer);
         let link = &self.layers[layer].link;
         let stamp = tile.and_then(|tile| link.delay_stamp_tiles.get(tile).copied());

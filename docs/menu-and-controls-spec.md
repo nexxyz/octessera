@@ -530,7 +530,7 @@ change; only the distance per detent does.
   leaves MIDI Inst. and MIDI Drum notes alone. An instrument muted in Play Mix sends no copies;
   muting it sends the same exact note-offs for its held copies.
 - `System > MIDI > Notes In` (default on) lets incoming notes play the layers on every platform:
-  channel 1..8 plays layer L1..L8 at once on its Live Inst, at the note's own pitch and velocity,
+  channel 1..8 plays layer L1..L8 at once on its Live Inst, at the note's own pitch and velocity (on an internal slot under Vel Curve and Vel Scale),
   through the same live keys as a Keys press (never step-quantized, no Delay, the layer's Arp and
   the Retrig of the Delay Stamp on the tile the layer's mapping plays the note on (the one its
   Looper records) while the key is down, dropped at its key-up; a note off the scale, on no tile,
@@ -1843,8 +1843,10 @@ in one chain on every path, a step, a live press, a Delay or Retrig copy and eac
 
 An Arp turn runs the chain anew from its tile at each turn, so stamp levels, lanes, pad levels,
 Vel Scale, Vel Curve and Play Transpose edited while a key is held play from the next turn.
-A MIDI Inst. sends its own Velocity, a MIDI Drum its tile's velocity, and a Notes In key the
-velocity it was played with; Vel Scale and Vel Curve leave those alone.
+A Notes In key on an internal instrument plays the velocity it was played with in place of steps
+1 and 2: a pad level still scales it, and Vel Curve and Vel Scale shape it last. A MIDI Inst. sends
+its own Velocity on every path, a MIDI Drum its tile's velocity, and a Notes Thru key the velocity
+it was played with; Vel Scale, Vel Curve, stamp levels and the X/Y Velocity lane leave those alone.
 
 Keys (instruments in either Note Mode):
 
