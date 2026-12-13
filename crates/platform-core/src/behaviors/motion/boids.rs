@@ -186,7 +186,7 @@ impl BehaviorWorld for BoidsState {
             number_item("alignmentPct", "Alignment", 0, 100, 1),
             number_item("cohesionPct", "Cohesion", 0, 100, 1),
             action_item("scatterFlock", "Scatter Flock"),
-            action_item("seedFlock", "Seed Flock"),
+            action_item("seedFlock", "Reset"),
         ]
     }
 

@@ -135,7 +135,7 @@ impl BehaviorWorld for CrystalGrowthState {
             number_item("seedStep", "Step", 0, 63, 1),
             number_item("cellLife", "Cell Life", 0, 256, 1),
             enum_item("symmetry", "Symmetry", SYMMETRIES),
-            action_item("seedCrystal", "Seed Crystal"),
+            action_item("seedCrystal", "Plant"),
         ]
     }
 

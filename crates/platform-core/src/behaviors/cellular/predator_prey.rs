@@ -182,7 +182,7 @@ impl BehaviorWorld for PredatorPreyState {
             number_item("herbivoreReproducePct", "Herbiv. Repro", 0, 100, 1),
             number_item("predatorReproducePct", "Predator Repro", 0, 100, 1),
             number_item("starveTicks", "Starve Ticks", 1, 32, 1),
-            action_item("reseedEcosystem", "Reseed Ecosystem"),
+            action_item("reseedEcosystem", "Reset"),
         ]
     }
 }

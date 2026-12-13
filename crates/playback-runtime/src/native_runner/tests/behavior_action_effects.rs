@@ -6,7 +6,7 @@ const TAPS: [(usize, usize); 4] = [(1, 1), (2, 1), (3, 2), (5, 5)];
 const STEPS: usize = 8;
 
 /// Layer 1 seeded, running `behavior` after the same taps and one bar. Life spawns Count random
-/// cells on Spawn Random, and its Count starts at 0, so Life starts at Count 3.
+/// cells on Seed Random, and its Count starts at 0, so Life starts at Count 3.
 fn tapped_runner(behavior: &str) -> NativeRunner {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.layers[0].seeded = true;

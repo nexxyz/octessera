@@ -41,7 +41,7 @@ These five behaviors make a good first tour:
 
 | Behavior | First thing to try |
 |---|---|
-| `life` | Seed a few cells and listen to birth, survival and death move through the grid. Glider Interval, Step and Spawn Glider add gliders. |
+| `life` | Seed a few cells and listen to birth, survival and death move through the grid. Glider Interval, Step and Add Glider add gliders. |
 | `sequencer` | Set a manual rhythm, then add probability if it feels too square. |
 | `keys` | Press tiles to play; release to stop. Finger drumming, basically. |
 | `raindrops` | Start with a sparse tile and let drops and ripples bloom outward. |

@@ -179,7 +179,7 @@ mod tests {
                 .click
                 .as_ref()
                 .map(|click| click.text.as_str()),
-            Some("L5 Reseed Stars")
+            Some("L5 Reset")
         );
     }
 

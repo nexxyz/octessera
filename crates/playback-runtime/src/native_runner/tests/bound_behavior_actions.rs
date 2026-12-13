@@ -31,7 +31,7 @@ fn l5_stars(runner: &NativeRunner) -> usize {
 }
 
 /// L5 runs twinkle with no stars; Aux 1 Clk and the Faders tile (7, 7) are bound on L5 to Reseed
-/// Stars, S+ on the tile to Clear Stars. L1 is the active layer again afterwards.
+/// Stars, S+ on the tile to Clear. L1 is the active layer again afterwards.
 fn bound_runner() -> NativeRunner {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     select_layer(&mut runner, L5);
@@ -76,7 +76,7 @@ fn bound_behavior_clicks_run_on_their_own_layer_whichever_is_active() {
     );
 
     grid_tap(&mut runner, 7, 7);
-    assert_eq!(toast(&runner), "Tile: L5 Reseed Stars");
+    assert_eq!(toast(&runner), "Tile: L5 Reset");
     assert!(
         l5_stars(&runner) > 0,
         "the tile reseeds L5 while L1 is active"
@@ -84,7 +84,7 @@ fn bound_behavior_clicks_run_on_their_own_layer_whichever_is_active() {
     assert_eq!(runner.active_layer_index, 0);
 
     held(&mut runner, "button_shift", |runner| grid_tap(runner, 7, 7));
-    assert_eq!(toast(&runner), "S+Tile: L5 Clear Stars");
+    assert_eq!(toast(&runner), "S+Tile: L5 Clear");
     assert_eq!(l5_stars(&runner), 0);
 
     device_input(&mut runner, json!({ "type": "button_a", "pressed": true }));
@@ -92,7 +92,7 @@ fn bound_behavior_clicks_run_on_their_own_layer_whichever_is_active() {
         &mut runner,
         json!({ "type": "encoder_press", "id": "aux1" }),
     );
-    assert_eq!(toast(&runner), "L5 Reseed Stars");
+    assert_eq!(toast(&runner), "L5 Reset");
     assert!(l5_stars(&runner) > 0, "Aux 1 reseeds L5 while L1 is active");
 
     let payload = runner.patch_payload().unwrap();
@@ -122,13 +122,13 @@ fn a_bound_click_whose_layer_changed_behavior_is_not_active() {
 
     held(&mut runner, "button_fn", |runner| grid_tap(runner, 7, 5));
     grid_tap(&mut runner, 7, 7);
-    assert_eq!(toast(&runner), "Tile: L5 Reseed Stars not active");
+    assert_eq!(toast(&runner), "Tile: L5 Reset not active");
     device_input(&mut runner, json!({ "type": "button_a", "pressed": true }));
     device_input(
         &mut runner,
         json!({ "type": "encoder_press", "id": "aux1" }),
     );
-    assert_eq!(toast(&runner), "L5 Reseed Stars not active");
+    assert_eq!(toast(&runner), "L5 Reset not active");
     assert_eq!(
         runner.patch_payload().unwrap()["runtimeConfig"]["layers"][L5],
         before
@@ -195,8 +195,8 @@ fn factory_aux_3_clicks_name_their_layer_5_behavior_actions() {
             )
         })
         .collect::<Vec<_>>();
-    assert_eq!(rows[1], ("Click".into(), "Reseed Stars".into()));
-    assert_eq!(rows[3], ("S+Click".into(), "Clear Stars".into()));
+    assert_eq!(rows[1], ("Click".into(), "Reset".into()));
+    assert_eq!(rows[3], ("S+Click".into(), "Clear".into()));
 }
 
 #[test]
@@ -215,15 +215,12 @@ fn click_pickers_keep_naming_actions_bound_on_another_layer_when_picked_again() 
         press_key(&mut runner, key);
     }
     let label = |key| picker_label(&runner.menu.root, key).unwrap();
-    assert_eq!(label("aux1.click.current"), "Click: Reseed Stars");
-    assert_eq!(label("shift_aux1.click.current"), "S+Click: Clear Stars");
-    assert_eq!(
-        label("play.faders.tile.action.current"),
-        "Action: Reseed Stars"
-    );
+    assert_eq!(label("aux1.click.current"), "Click: Reset");
+    assert_eq!(label("shift_aux1.click.current"), "S+Click: Clear");
+    assert_eq!(label("play.faders.tile.action.current"), "Action: Reset");
     assert_eq!(
         label("play.faders.tile.shiftAction.current"),
-        "S+Action: Clear Stars"
+        "S+Action: Clear"
     );
 }
 
@@ -307,8 +304,8 @@ fn aux_click_pickers_offer_the_active_layers_behavior_actions_after_a_layer_swit
 
     select_layer(&mut runner, 0);
     let label = |key| picker_label(&runner.menu.root, key).unwrap();
-    assert_eq!(label("aux1.click.current"), "Click: Reseed Stars");
-    assert_eq!(label("shift_aux1.click.current"), "S+Click: Clear Stars");
+    assert_eq!(label("aux1.click.current"), "Click: Reset");
+    assert_eq!(label("shift_aux1.click.current"), "S+Click: Clear");
     assert_eq!(runner.menu.rebuild_count, rebuilds);
 }
 
@@ -371,10 +368,10 @@ fn build_layer_groups_follow_a_fn_layer_switch_made_inside_build() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     let rebuilds = runner.menu.rebuild_count;
     runner.menu.open_labels(&["Build", "L1: life"]);
-    assert!(shown_rows(&mut runner).contains(&"Spawn Random".into()));
+    assert!(shown_rows(&mut runner).contains(&"Seed Random".into()));
 
     select_layer(&mut runner, L5);
-    assert!(!shown_rows(&mut runner).contains(&"Spawn Random".into()));
+    assert!(!shown_rows(&mut runner).contains(&"Seed Random".into()));
     runner
         .menu
         .open_labels(&["Build", "L1: life", "Beh.: life", "[Cellular]"]);
@@ -387,7 +384,7 @@ fn build_layer_groups_follow_a_fn_layer_switch_made_inside_build() {
     runner.menu.open_labels(&["Build", "L5: life"]);
     let l5_tiles = |runner: &NativeRunner| runner.layers[L5].engine.model().unwrap().tiles.clone();
     let before = l5_tiles(&runner);
-    runner.menu.select_label("Spawn Glider");
+    runner.menu.select_label("Add Glider");
     press(&mut runner);
     assert_ne!(l5_tiles(&runner), before);
     assert_eq!(runner.menu.rebuild_count, rebuilds);
@@ -451,7 +448,7 @@ fn pressing_into_a_build_layer_group_switches_to_that_layer() {
     press(&mut runner);
     assert_eq!(runner.active_layer_index, L5);
     let l5_rows = shown_rows(&mut runner);
-    assert!(l5_rows.contains(&"Spawn Glider".into()), "{l5_rows:?}");
+    assert!(l5_rows.contains(&"Add Glider".into()), "{l5_rows:?}");
 
     runner.menu.back();
     runner.menu.select_label("L5: life");
@@ -462,9 +459,9 @@ fn pressing_into_a_build_layer_group_switches_to_that_layer() {
     runner.menu.select_label("L1: life");
     press(&mut runner);
     assert_eq!(runner.active_layer_index, 0);
-    assert!(shown_rows(&mut runner).contains(&"Spawn Glider".into()));
+    assert!(shown_rows(&mut runner).contains(&"Add Glider".into()));
     runner.menu.open_labels(&["Build", "L5: life"]);
-    assert!(!shown_rows(&mut runner).contains(&"Spawn Glider".into()));
+    assert!(!shown_rows(&mut runner).contains(&"Add Glider".into()));
 }
 
 #[test]
@@ -481,7 +478,7 @@ fn a_picker_row_below_the_behavior_group_stays_selected_across_layer_switches() 
 fn a_build_action_row_the_switch_drops_returns_to_the_behavior_selector() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.menu.open_labels(&["Build", "L1: life"]);
-    runner.menu.select_label("Spawn Glider");
+    runner.menu.select_label("Add Glider");
     select_layer(&mut runner, L5);
     assert_eq!(runner.menu.current_key(), Some("layers.0.behaviorId"));
 }

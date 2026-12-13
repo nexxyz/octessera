@@ -244,9 +244,9 @@ The menu lists the technical bank, then the musical bank, then Recording.
     Aux click (the active layer's behavior actions, Sample Assign per instrument, Assign FX, Reset
     Behavior, Drum Preview, CC Learn, the trigger probability, Delay Stamp and Arp Pattern Assign,
     Rec Audio, Rec A+V, Stop) and through the same menu action. A behavior action keeps the layer it was picked
-    on and runs there whichever layer is active (`Tile: L5 Reseed Stars`). If that layer's
+    on and runs there whichever layer is active (`Tile: L5 Reset`). If that layer's
     behavior no longer has it, or Sample Assign is on a non-sampler, the press only toasts
-    `Tile: L5 Reseed Stars not active` (`S+Tile: ...` for Shift); an empty side, or an action-column
+    `Tile: L5 Reset not active` (`S+Tile: ...` for Shift); an empty side, or an action-column
     tile with no mapping, toasts `S+Tile: No binding` (`Tile: No binding` without Shift). Otherwise the toast is `Tile: <action>` (`S+Tile: ...` for Shift),
     unless the action shows its own toast (`Behavior reset`, the Assign FX prompt) or opens its
     confirmation.

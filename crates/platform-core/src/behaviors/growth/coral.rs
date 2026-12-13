@@ -193,7 +193,7 @@ impl BehaviorWorld for CoralState {
             number_item("growthPct", "Growth", 0, 100, 1),
             number_item("competitionPct", "Competition", 0, 100, 1),
             number_item("breakawayAge", "Breakaway Age", 1, 64, 1),
-            action_item("seedCoral", "Seed Coral"),
+            action_item("seedCoral", "Plant"),
             action_item("breakCoral", "Break Coral"),
         ]
     }

@@ -170,7 +170,7 @@ impl BehaviorWorld for LavaLampState {
             number_item("heatPct", "Heat", 0, 100, 1),
             number_item("mergePct", "Merge", 0, 100, 1),
             action_item("heatLamp", "Heat Lamp"),
-            action_item("resetBlobs", "Reset Blobs"),
+            action_item("resetBlobs", "Reset"),
         ]
     }
 

@@ -159,7 +159,7 @@ impl BehaviorWorld for AntState {
             number_item("maxAnts", "Max Ants", 1, 100, 1),
             number_item("autoSpawnInterval", "Interval", 0, 20, 1),
             number_item("spawnStep", "Step", 0, 63, 1),
-            action_item("spawnAnt", "Spawn Ant"),
+            action_item("spawnAnt", "Add Ant"),
         ]
     }
 

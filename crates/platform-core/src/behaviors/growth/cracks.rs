@@ -210,7 +210,7 @@ impl BehaviorWorld for CracksState {
             number_item("propagationPct", "Propagation", 0, 100, 1),
             number_item("shatterThreshold", "Shatter Threshold", 1, 64, 1),
             action_item("impact", "Impact"),
-            action_item("replacePane", "Replace Pane"),
+            action_item("replacePane", "Reset"),
         ]
     }
 

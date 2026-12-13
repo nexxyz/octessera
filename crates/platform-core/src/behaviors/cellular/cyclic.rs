@@ -142,7 +142,7 @@ impl BehaviorWorld for CyclicState {
             number_item("states", "States", 3, 8, 1),
             number_item("threshold", "Threshold", 1, 8, 1),
             number_item("range", "Range", 1, 2, 1),
-            action_item("seedCycle", "Seed Cycle"),
+            action_item("seedCycle", "Seed Random"),
         ]
     }
 }

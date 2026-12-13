@@ -186,7 +186,7 @@ impl BehaviorWorld for DlaState {
             number_item("spawnInterval", "Interval", 0, 20, 1),
             number_item("spawnStep", "Step", 0, 63, 1),
             number_item("cellLife", "Cell Life", 0, 256, 1),
-            action_item("seedCluster", "Seed Cluster"),
+            action_item("seedCluster", "Plant"),
         ]
     }
 

@@ -205,7 +205,7 @@ impl BehaviorWorld for RiversState {
             number_item("erosionPct", "Erosion", 0, 100, 1),
             number_item("evaporationPct", "Evaporation", 0, 100, 1),
             action_item("rainBurst", "Rain Burst"),
-            action_item("resetTerrain", "Reset Terrain"),
+            action_item("resetTerrain", "Reset"),
         ]
     }
 

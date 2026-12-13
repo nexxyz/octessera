@@ -209,7 +209,7 @@ Aux mappings modal:
   target as the control's use toast shows it (`Trn I1 Cutoff: 151`, `Clk Assign FX`; `Trn -` when
   unbound), without the manual/auto source: a turn with the short name of what it belongs to and
   its current value (`I1 Cutoff: 151`, `B3 Dly Mix: 35%`, `L5 Density: 3`, `M` for the master
-  chain), a click with its action (`Assign FX`, `L5 Reseed Stars`). A long target wraps onto
+  chain), a click with its action (`Assign FX`, `L5 Reset`). A long target wraps onto
   continuation lines at the text column, right of the gutter, and the `Clk` line follows the last
   of them.
 - Main turn scrolls. Aux turns and clicks do nothing while it is open and do not touch the
@@ -344,7 +344,7 @@ Aux mappings modal:
   Shape lists the instruments `I1`..`I8`, then `FX Buses` and `Global FX`.
 - Build lists the layers `L1`..`L8`, then `Seed`. Every layer's group holds its behavior selector
   and parameters; only the active layer's group also holds its actions (for example
-  `Spawn Random`, and `Reset`). A Fn + tile layer switch moves the actions to the new layer's group
+  `Seed Random`, and `Reset`). A Fn + tile layer switch moves the actions to the new layer's group
   at once, also while the menu is open in Build, so every row acts on the layer it is listed under.
   The cursor stays on its row; on an action the switch takes away, it moves to `Beh.`. Entering a
   layer's group makes that layer active.
@@ -799,7 +799,7 @@ behavior primary red), so a mute never reads as a section color.
   saved binding kept only the key; the label comes from the picker's own entry. A `Click`/`S+Click`
   picker shows the bound action's name (`Click: Assign FX`): its own entry's label, else the label of
   the menu row that runs it (for a behavior action, its Build row on the layer it is bound to, so
-  `Click: Reseed Stars` whichever layer is active), and updates in place when a click binding
+  `Click: Reset` whichever layer is active), and updates in place when a click binding
   changes.
 - The `Behavior` group of a `Click`/`S+Click` and Tile Map `Action`/`S+Action` picker lists the
   active layer's actions and follows a Fn + tile layer switch or a behavior pick. A cursor on a
@@ -1316,7 +1316,7 @@ is one of the keys under test.
   Count, then Interval with a Spawn press, then the glider Interval with a Glider press on
   Shift + Aux 1).
   Sequencer maps Step Rate, Page X, Page Y, then Advance on Shift + Aux 1. Shapes maps Step
-  Rate, Lifespan, Interval with a Spawn Pulse press, then Shape on Shift + Aux 1.
+  Rate, Lifespan, Interval with a Add Pulse press, then Shape on Shift + Aux 1.
   Behaviors without their own layout map only Step Rate. The active layer's
   `Beh.: <behavior>` row uses the same layout, so its caps, footer hints and Aux turns match the
   rows below it.
@@ -1422,7 +1422,7 @@ is one of the keys under test.
   `Clk` instead; the `Link > Mappings > Aux Mappings` rows spell them out
   (`Turn`, `Click`, `S+Turn`, `S+Click`).
 - Unbound: `Trn-1: No binding`, `S+Clk-1: No binding`.
-- Fn + Aux bind: `Trn-1: Bound I1 Cutoff` for a value, `Clk-3: Bound L1 Spawn Random` for an action
+- Fn + Aux bind: `Trn-1: Bound I1 Cutoff` for a value, `Clk-3: Bound L1 Seed Random` for an action
   (`S+Trn-1`/`S+Clk-1` for the Shift bank); with nothing bindable selected `Aux-1: Nothing to bind`.
   The instrument rows it binds are listed under
   [Binding targets](menu-tree/shape.md#binding-targets). The `Link > Mappings > Aux Mappings` pickers show the new binding at once. Picking a target in those pickers
@@ -1452,9 +1452,9 @@ is one of the keys under test.
   names the slot (`I1 S3 Start`), as the pickers do (`S3 Start`).
 - Press bindings store the behavior action key and the layer it was bound on (`layer`, 0-based, in
   the saved `pressAction`). A press runs that layer's action whichever layer is active, so a tile
-  bound to L5 Reseed Stars reseeds L5 while L1 is selected; its toast names the layer
-  (`L5 Reseed Stars`). Only when that layer's behavior no longer has the action is it
-  `L5 Reseed Stars not active`; changing the behavior does not move the binding to another
+  bound to L5 Reset reseeds L5 while L1 is selected; its toast names the layer
+  (`L5 Reset`). Only when that layer's behavior no longer has the action is it
+  `L5 Reset not active`; changing the behavior does not move the binding to another
   action. Auto-mapped clicks keep acting on the active layer. A Sample Assign press whose
   instrument is no longer a Sampler is also `not active`.
 - Scope prefixes are 1-indexed: `B<N>` bus, `I<N>` instrument, `L<N>` layer. Behavior config uses

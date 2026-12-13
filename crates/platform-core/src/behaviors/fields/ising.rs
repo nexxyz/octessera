@@ -188,7 +188,7 @@ impl BehaviorWorld for IsingState {
             number_item("noisePct", "Noise", 0, 100, 1),
             action_item("heatPulse", "Heat Pulse"),
             action_item("flipField", "Flip Field"),
-            action_item("randomizeSpins", "Randomize Spins"),
+            action_item("randomizeSpins", "Seed Random"),
         ]
     }
 

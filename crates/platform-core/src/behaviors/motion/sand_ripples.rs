@@ -180,7 +180,7 @@ impl BehaviorWorld for SandRipplesState {
             number_item("erosionPct", "Erosion", 0, 100, 1),
             action_item("gust", "Gust"),
             action_item("shiftWind", "Shift Wind"),
-            action_item("seedDunes", "Seed Dunes"),
+            action_item("seedDunes", "Plant"),
         ]
     }
 

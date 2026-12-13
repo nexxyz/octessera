@@ -45,7 +45,7 @@ pub struct LifeState {
     pub trigger_types: Vec<TileTriggerType>,
 }
 
-/// How many cells Spawn Random adds while Count is 0, so the action always wakes the grid.
+/// How many cells Seed Random adds while Count is 0, so the action always wakes the grid.
 const SPAWN_RANDOM_AT_COUNT_0: usize = 6;
 
 impl BehaviorWorld for LifeState {
@@ -211,7 +211,7 @@ impl BehaviorWorld for LifeState {
             },
             BehaviorConfigItem {
                 key: "spawnRandom".into(),
-                label: "Spawn Random".into(),
+                label: "Seed Random".into(),
                 item_type: BehaviorConfigItemType::Action,
                 min: None,
                 max: None,
@@ -220,7 +220,7 @@ impl BehaviorWorld for LifeState {
             },
             BehaviorConfigItem {
                 key: "spawnGlider".into(),
-                label: "Spawn Glider".into(),
+                label: "Add Glider".into(),
                 item_type: BehaviorConfigItemType::Action,
                 min: None,
                 max: None,

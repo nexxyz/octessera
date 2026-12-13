@@ -182,7 +182,7 @@ impl BehaviorWorld for VinesState {
             number_item("branchPct", "Branch", 0, 100, 1),
             number_item("pruneAge", "Prune Age", 1, 64, 1),
             number_item("lightBiasPct", "Light Bias", 0, 100, 1),
-            action_item("plantSeed", "Plant Seed"),
+            action_item("plantSeed", "Plant"),
             action_item("pruneVines", "Prune Vines"),
         ]
     }

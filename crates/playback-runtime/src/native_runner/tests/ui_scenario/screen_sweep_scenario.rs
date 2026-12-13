@@ -95,12 +95,12 @@ impl Sweep {
         self.with_fn(json!({ "type": "encoder_press", "id": "aux1" }));
         self.capture();
         self.open_path(&["Build", "L1"]);
-        self.select_row("Spawn Random");
+        self.select_row("Seed Random");
         self.with_fn(json!({ "type": "encoder_press", "id": "aux3" }));
         self.capture();
         for (aux, picker, bound) in [
             ("Aux 1", "Turn", "Cutoff"),
-            ("Aux 3", "Click", "Spawn Random"),
+            ("Aux 3", "Click", "Seed Random"),
         ] {
             self.open_path(&["Link", "Mappings", "Aux Mappings", aux]);
             let shown = self.runner.test_menu_sibling_labels();

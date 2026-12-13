@@ -195,7 +195,7 @@ impl BehaviorWorld for PhysarumState {
             number_item("depositAmount", "Deposit Amount", 1, 64, 1),
             number_item("evaporationPct", "Evaporation", 0, 100, 1),
             action_item("relocateFood", "Relocate Food"),
-            action_item("seedSlime", "Seed Slime"),
+            action_item("seedSlime", "Reset"),
         ]
     }
 

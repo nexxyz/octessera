@@ -20,7 +20,7 @@ const WALKER: u8 = 3;
 /// The chance a walker digs on into a wall on a step where no frontier carved, so a maze that
 /// stopped growing keeps changing.
 const STALLED_DIG_PCT: u32 = 20;
-/// Where Restart Maze puts its walkers, first to last, around the starting corridor.
+/// Where Reset puts its walkers, first to last, around the starting corridor.
 const WALKER_STARTS: [(usize, usize); 8] = [
     (3, 3),
     (4, 4),
@@ -217,7 +217,7 @@ impl BehaviorWorld for MazeGrowthState {
             number_item("carvePct", "Carve", 0, 100, 1),
             number_item("collapseAge", "Collapse Age", 1, 64, 1),
             number_item("walkerCount", "Walker Count", 1, 8, 1),
-            action_item("restartMaze", "Restart Maze"),
+            action_item("restartMaze", "Reset"),
             action_item("collapseMaze", "Collapse Maze"),
         ]
     }

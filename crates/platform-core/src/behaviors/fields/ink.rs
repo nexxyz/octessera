@@ -157,7 +157,7 @@ impl BehaviorWorld for InkState {
             number_item("autoDropInterval", "Interval", 0, 64, 1),
             number_item("spawnStep", "Step", 0, 63, 1),
             action_item("dropInk", "Drop Ink"),
-            action_item("clearInk", "Clear Ink"),
+            action_item("clearInk", "Clear"),
         ]
     }
 
