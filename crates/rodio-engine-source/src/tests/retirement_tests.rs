@@ -140,6 +140,27 @@ pub(super) fn full_sample_source() -> (
     (tx, source, retired_rx)
 }
 
+/// A Panic fades the voices out and retires only what is auditioned, so this gives it a preview.
+fn audition_preview(source: &mut EngineSource) {
+    let retired = source.engine.preview_sample(SampleBuffer {
+        samples: vec![0.1; 64].into(),
+        channels: 1,
+        sample_rate: 44_100,
+    });
+    assert!(retired.is_empty());
+}
+
+/// Renders the one quantum a Panic's fade takes, without draining any events.
+fn render_through_cut(source: &mut EngineSource) {
+    let (mut left, mut right, mut out) = (Vec::new(), Vec::new(), Vec::new());
+    source.engine.render_interleaved_block(
+        realtime_engine::synth::DEFAULT_AUDIO_RENDER_QUANTUM_FRAMES,
+        &mut left,
+        &mut right,
+        &mut out,
+    );
+}
+
 pub(super) fn drop_retired_state_off_callback(state: RetiredAudioState) -> (usize, usize) {
     allocations_and_deallocations(|| drop(state))
 }
@@ -188,8 +209,7 @@ fn full_sample_all_notes_off_has_no_callback_memory_activity() {
     tx.send(EngineEvent::AllNotesOff).unwrap();
 
     assert_no_callback_memory_activity(&mut source);
-    let retired = receive_retired_state(&retired_rx);
-    assert_eq!(drop_retired_state_off_callback(retired), (0, 0));
+    assert!(retired_rx.try_recv().is_err());
     assert_eq!(source.engine.profile_snapshot().active_sample_voices, 0);
     let (teardown_allocations, teardown_deallocations) =
         allocations_and_deallocations(|| drop(source));
@@ -224,6 +244,7 @@ fn emergency_retirement_slot_preserves_state_when_storage_is_full() {
                 drop_probe: None,
             });
     }
+    audition_preview(&mut source);
     tx.send(EngineEvent::AllNotesOff).unwrap();
     assert_no_callback_memory_activity(&mut source);
     assert!(source.emergency_retirement.is_some());
@@ -262,6 +283,7 @@ fn blocked_emergency_coalesces_panic_and_suppresses_note_on() {
             });
     }
     drop(retired_rx);
+    audition_preview(&mut source);
     tx.send(EngineEvent::AllNotesOff).unwrap();
     tx.send(EngineEvent::NoteOn {
         instrument_slot: 0,
@@ -315,6 +337,7 @@ fn panic_storm_stays_within_callback_budget_and_carries_forward() {
             });
     }
     drop(retired_rx);
+    audition_preview(&mut source);
     PANIC_STORM_REPUBLISHES.store(0, Ordering::Release);
     source
         .control_rx
@@ -331,6 +354,7 @@ fn panic_storm_stays_within_callback_budget_and_carries_forward() {
 
     let first = source.drain_control_events();
     assert!(first.control_events <= realtime_engine::synth::MAX_CONTROL_EVENTS_PER_CALLBACK as u64);
+    render_through_cut(&mut source);
     assert_eq!(source.engine.profile_snapshot().active_sample_voices, 0);
     assert!(source.emergency_retirement.is_some());
     assert_eq!(PANIC_STORM_REPUBLISHES.load(Ordering::Acquire), 1);
@@ -341,6 +365,7 @@ fn panic_storm_stays_within_callback_budget_and_carries_forward() {
         second.control_events <= realtime_engine::synth::MAX_CONTROL_EVENTS_PER_CALLBACK as u64
     );
     assert_eq!(PANIC_STORM_REPUBLISHES.load(Ordering::Acquire), 2);
+    render_through_cut(&mut source);
     assert_eq!(source.engine.profile_snapshot().active_sample_voices, 0);
 }
 
@@ -362,12 +387,14 @@ fn a_panic_arriving_after_one_was_applied_waits_for_the_next_refill_and_silences
     tx.send(EngineEvent::AllNotesOff).unwrap();
 
     source.drain_control_events();
+    render_through_cut(&mut source);
     assert_eq!(source.engine.profile_snapshot().active_sample_voices, 0);
     source.engine.note_on(0, 36, 100, 10_000);
     assert_eq!(source.engine.profile_snapshot().active_sample_voices, 1);
 
     source.drain_control_events();
     assert_eq!(LATE_PANICS.load(Ordering::Acquire), 2);
+    render_through_cut(&mut source);
     assert_eq!(source.engine.profile_snapshot().active_sample_voices, 0);
 }
 

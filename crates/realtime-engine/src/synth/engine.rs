@@ -50,6 +50,7 @@ mod live_param_glide_cost_tests;
 mod live_pitch_shift;
 #[cfg(test)]
 mod master_chain_tests;
+mod master_cut;
 mod mix_stage;
 mod mixer_gain_ramp;
 mod momentary_fx_state;
@@ -113,6 +114,8 @@ mod source_worker_protocol;
 mod source_worker_retirement;
 #[cfg(test)]
 mod steal_fade_tests;
+#[cfg(test)]
+mod stop_cut_tests;
 #[cfg(test)]
 mod test_support;
 mod voice_block_sum;
@@ -250,6 +253,7 @@ pub struct SynthEngine {
     signal_tap: &'static SignalTap,
     output_clipped: bool,
     master_nonfinite: bool,
+    master_cut: master_cut::MasterCut,
     #[cfg(feature = "routing-tree-executor")]
     fx_silence_generation: u32,
 }
@@ -345,6 +349,7 @@ impl SynthEngine {
                 .iter()
                 .all(|chain| chain.assigned_worker.is_none())
             && self.master_activity_frames == 0
+            && self.master_cut == master_cut::MasterCut::Idle
     }
 
     fn has_active_synth_voices(&self) -> bool {

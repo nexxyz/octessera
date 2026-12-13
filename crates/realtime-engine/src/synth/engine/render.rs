@@ -274,7 +274,18 @@ impl SynthEngine {
             clipped |= frame_clipped;
         }
         self.output_clipped |= clipped;
+        if self.master_cut != super::master_cut::MasterCut::Idle {
+            self.finish_master_cut(&mut left[..frames], &mut right[..frames]);
+        }
         self.recover_from_nonfinite_output();
+    }
+
+    /// Stop and Panic's dip; the FX tails are cleared once the master is silent.
+    #[cold]
+    fn finish_master_cut(&mut self, left: &mut [f32], right: &mut [f32]) {
+        if self.master_cut.apply(left, right) {
+            self.silence_fx_state();
+        }
     }
 
     /// An idle master skips its slots, so the compressor would keep its last gain reduction
@@ -295,7 +306,7 @@ impl SynthEngine {
         }
     }
 
-    /// Clears the master and bus FX history a non-finite frame may have left behind, ends the
+    /// Clears the master and bus FX history a cut or a non-finite frame left behind, ends the
     /// voices that went non-finite and retires the Play FX; the routing-tree workers do the same
     /// for what they hold when they see the new generation.
     #[cold]

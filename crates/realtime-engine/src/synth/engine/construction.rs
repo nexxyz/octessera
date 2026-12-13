@@ -69,6 +69,7 @@ impl SynthEngine {
             signal_tap: master_signal_tap(),
             output_clipped: false,
             master_nonfinite: false,
+            master_cut: super::master_cut::MasterCut::Idle,
             #[cfg(feature = "routing-tree-executor")]
             fx_silence_generation: 0,
         }

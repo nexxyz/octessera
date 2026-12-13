@@ -223,7 +223,9 @@ Aux mappings modal:
   configuration, and recorded loops are kept; other behavior-owned state follows each behavior's
   reset contract.
 - Stop (Shift+Space, Fn+Space, host Stop, accepted MIDI Stop) cuts. It silences the internal audio
-  wholesale, as Panic does, which also ends a sample preview and its mark and forgets latched
+  wholesale, as Panic does: every Synth, FM, Plucked, Drum and Sampler voice fades out over the
+  same fixed 3 ms whatever its Release, the output dips with it, and the bus, master and Play FX
+  tails (echoes, reverb) are cleared; it also ends a sample preview and its mark and forgets latched
   CC74/CC71 values; releases every held key from every source, live keys still under a finger or
   down on a keyboard included, so their finger-up or key-up ends nothing, an Arp on them stops and
   a fresh press plays again; drops every press, copy and release still waiting for its Delay or

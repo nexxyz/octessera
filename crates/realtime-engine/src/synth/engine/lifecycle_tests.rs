@@ -102,6 +102,9 @@ fn all_notes_off_returns_preview_payloads_for_retirement() {
 
     assert_eq!(engine.profile_snapshot().active_preview_sample_voices, 0);
     assert_eq!(retired.preview_sample_voices.iter().flatten().count(), 2);
+    assert!(!engine.is_idle(), "the cut's dip still has to play out");
+    engine.render_through_steal_fades();
+    engine.render_through_steal_fades();
     assert!(engine.is_idle());
 }
 
@@ -137,7 +140,7 @@ fn sample_bank_replacement_retires_lane_handle_without_callback_deallocation() {
 }
 
 #[test]
-fn all_notes_off_retires_lane_held_sample_state() {
+fn all_notes_off_fades_sample_voices_without_deallocating() {
     let mut engine = sample_engine();
     let _ = engine.set_sample_banks(vec![sample_bank(1.0)]);
     engine.note_on(0, 36, 100, 2_000);
@@ -148,14 +151,15 @@ fn all_notes_off_retires_lane_held_sample_state() {
         });
 
     assert_eq!(deallocations, 0);
-    assert_eq!(retired.sample_voices.len(), 1);
-    assert_eq!(engine.profile_snapshot().active_sample_voices, 0);
+    assert!(retired.sample_voices.is_empty());
     assert!(engine
         .sample_voice_pool
         .lane(0)
         .expect("home lane")
-        .buffer
-        .is_none());
+        .declick
+        .is_fading());
+    engine.render_through_steal_fades();
+    assert_eq!(engine.profile_snapshot().active_sample_voices, 0);
 }
 
 #[test]

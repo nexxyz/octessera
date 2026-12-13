@@ -406,9 +406,10 @@ impl SynthEngine {
         self.mods = [InstrumentMod::new(); INSTRUMENT_SLOT_COUNT];
     }
 
+    /// Stop and Panic: every voice fades out over one steal fade, whatever its instrument, and
+    /// the master dips with it while the FX tails are cleared.
     pub fn all_notes_off(&mut self) -> RetiredAudioState {
         let mut retired = RetiredAudioState::default();
-        let event_sample_clock = self.event_block_sample_clock();
         self.clear_filter_cc_latches();
         if !self.voice_pools_home() {
             return retired;
@@ -420,39 +421,13 @@ impl SynthEngine {
         }
         self.preview_sample_orders = [0; PREVIEW_AUDITION_SLOTS];
         self.preview_sample_next_order = 0;
-        if let Some(voices) = self.sample_voice_pool.clear_all() {
-            retired.sample_voices = voices;
-            self.active_sample_slots = [false; INSTRUMENT_SLOT_COUNT];
+        for lane in 0..SYNTH_VOICE_LANE_CAPACITY {
+            self.synth_voice_pool.fade_out_lane(lane);
         }
-        for slot in 0..INSTRUMENT_SLOT_COUNT {
-            let cfg = self.instruments[slot];
-            if !self.synth_voice_pool.compact_slot_lanes(slot) {
-                continue;
-            }
-            let mut lane_indices = [0; SYNTH_VOICE_LANE_CAPACITY];
-            let Some(lanes) = self.synth_voice_pool.slot_lanes(slot) else {
-                continue;
-            };
-            let lane_count = lanes.len();
-            lane_indices[..lane_count].copy_from_slice(lanes);
-            for lane in lane_indices.into_iter().take(lane_count) {
-                let Some(voice) = self.synth_voice_pool.lane_mut(lane) else {
-                    continue;
-                };
-                if voice.active {
-                    voice.amp_env.begin_release(cfg.amp_env, self.sample_rate);
-                    voice
-                        .filt_env
-                        .begin_release(cfg.filter_env, self.sample_rate);
-                    if let render_voice::VoiceSource::Fm { index_env, .. } =
-                        self.synth_render_configs[slot].source
-                    {
-                        voice.index_env.begin_release(index_env, self.sample_rate);
-                    }
-                    voice.note_off_sample = event_sample_clock;
-                }
-            }
+        for lane in 0..SAMPLE_VOICE_LANE_CAPACITY {
+            self.sample_voice_pool.fade_out_lane(lane);
         }
+        self.master_cut.begin();
         retired
     }
 }
