@@ -1,4 +1,3 @@
-use crate::native_runner::InstrumentType;
 use crate::protocol::RuntimePlatformEffect;
 
 use super::grid_assign::GridAssign;
@@ -48,13 +47,10 @@ impl NativeRunner {
             PlayMode::Mix if self.display.ui.shift_held => self.handle_play_mix_bus_press(x, y),
             PlayMode::Mix if y == 0 => self.toggle_instrument_mute(x),
             PlayMode::Mix => {
-                if self
-                    .instruments
-                    .get(x)
-                    .is_some_and(|instrument| instrument.kind != InstrumentType::None)
-                {
+                if self.instrument_has_audio(x) {
                     let volume = ((y as f32 / (GRID_HEIGHT - 1) as f32) * 100.0).round() as i32;
-                    self.set_play_menu_number(&format!("instruments.{x}.mixer.volume"), volume);
+                    let key = format!("instruments.{x}.mixer.volume");
+                    self.set_play_menu_number_toasting(&key, volume, &format!("I{} vol", x + 1));
                 }
             }
             PlayMode::Pan => self.handle_play_pan_press(x, y),
@@ -76,9 +72,13 @@ impl NativeRunner {
         let volume = ((y as f32 / (GRID_HEIGHT - 1) as f32) * 100.0).round() as u8;
         match x {
             0..=3 if y == 0 => self.toggle_bus_mute(x),
-            0..=3 => self.set_play_menu_number(&format!("mixer.buses.{x}.volume"), volume.into()),
+            0..=3 => self.set_play_menu_number_toasting(
+                &format!("mixer.buses.{x}.volume"),
+                volume.into(),
+                &format!("B{} vol", x + 1),
+            ),
             MIX_MASTER_COLUMN if y > 0 => {
-                self.set_play_menu_number("masterVolume", volume.into());
+                self.set_play_menu_number_toasting("masterVolume", volume.into(), "Master vol");
                 self.save_system_change();
             }
             _ => {}
@@ -88,26 +88,31 @@ impl NativeRunner {
     /// Bus-routed instruments pan their bus; their own pan has no menu row then but is kept.
     fn handle_play_pan_press(&mut self, x: usize, y: usize) {
         let pan_pos = i32::from(touch_pan_pos_from_grid_x(x));
-        let Some(instrument) = self
-            .instruments
-            .get(y)
-            .filter(|instrument| instrument.kind != InstrumentType::None)
-        else {
+        if !self.instrument_has_audio(y) {
             return;
-        };
-        let Some(bus_index) = instrument.route.bus_index() else {
-            self.set_play_menu_number(&format!("instruments.{y}.mixer.pan"), pan_pos);
+        }
+        let Some(bus_index) = self.instruments[y].route.bus_index() else {
+            let key = format!("instruments.{y}.mixer.pan");
+            self.set_play_menu_number_toasting(&key, pan_pos, &format!("I{} pan", y + 1));
             return;
         };
         if self.fast_instrument_pan_key(y, Some(pan_pos)) {
             self.mark_fast_autosave_dirty();
         }
-        self.set_play_menu_number(&format!("mixer.buses.{bus_index}.pan"), pan_pos);
+        let key = format!("mixer.buses.{bus_index}.pan");
+        self.set_play_menu_number_toasting(&key, pan_pos, &format!("B{} pan", bus_index + 1));
     }
 
-    fn set_play_menu_number(&mut self, key: &str, value: i32) {
+    /// Writes and dispatches `key` as a Play page press does, then toasts `head` and the row's
+    /// value as the menu shows it.
+    fn set_play_menu_number_toasting(&mut self, key: &str, value: i32, head: &str) {
         self.menu.set_number_value_for_key(key, value);
-        self.dispatch_play_menu_key(key);
+        if !self.dispatch_play_menu_key(key) {
+            return;
+        }
+        let shown = self.menu.number_for_key(key).unwrap_or(value);
+        let label = crate::native_menu::format_values::format_display_value(Some(key), shown);
+        self.show_toast(format!("{head} {label}"));
     }
 
     /// A Play page press dispatches the menu row it wrote like a turn would, so the row and

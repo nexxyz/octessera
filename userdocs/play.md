@@ -16,8 +16,8 @@ column, leaves the page.
 
 | Page | What the grid becomes | Use it for |
 |---|---|---|
-| Mix | One column per instrument. The bottom tile mutes and unmutes it (green is live, red is muted); the rows above set the volume, top row 100%. | Dropping parts in and out. Hold *Shift* for the four FX buses and the master volume. Mutes are never saved. |
-| Pan | One row per instrument; left edge is hard left, right edge hard right. | Placing instruments in the stereo field. Bus-routed instruments move their bus pan. |
+| Mix | One column per instrument. The bottom tile mutes and unmutes it (green is live, red is muted); the rows above set the volume, top row 100%, and a toast tells you where you landed. MIDI slots only get the mute: their volume is the receiving synth's business. | Dropping parts in and out. Hold *Shift* for the four FX buses and the master volume. Mutes are never saved. |
+| Pan | One row per instrument; left edge is hard left, right edge hard right. | Placing instruments in the stereo field. Bus-routed instruments move their bus pan. MIDI slots stay dark here: their pan lives on the other end of the cable. |
 | Route | One column per instrument. The bottom five rows pick direct or FX bus 1-4. In row 6 the first four tiles bypass the effects on buses B1-B4 and the next two bypass the Global FX slots; the last two do nothing. The top row picks the instrument every duck listens to. | Sending a part through an effect bus, cutting the effects for a dry break, or pumping everything off a different kick. Bypass is never saved. |
 | Tempo | The top five rows are tempo tiles from 50 to 240 BPM (the top-left one is Tap), then a row of -4..+4 nudges, then the two swing rows. | Grabbing a tempo, tapping one in, or dialing in swing: Swing A against Swing B, `4:4` straight. The Tap tile blinks with the beat. |
 | LFO | One row per global LFO, bottom row is LFO1. The first tile switches it and glows with its wave; the rest pick a period from 1/8 to eight bars. Press a lit period again for its triplet; hold *Shift* for depth. | Slowing a wobble down to a long swell, or snapping it to the beat, without menu diving. |

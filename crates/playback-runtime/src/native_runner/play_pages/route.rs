@@ -264,7 +264,8 @@ impl NativeRunner {
         ducks
     }
 
-    fn instrument_has_audio(&self, index: usize) -> bool {
+    /// Internal instruments have Mixer rows and a route; `none` and MIDI slots have neither.
+    pub(in crate::native_runner) fn instrument_has_audio(&self, index: usize) -> bool {
         self.instruments
             .get(index)
             .is_some_and(|slot| slot.kind != InstrumentType::None && !slot.kind.is_midi())

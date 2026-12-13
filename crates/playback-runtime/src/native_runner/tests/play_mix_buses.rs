@@ -211,3 +211,51 @@ fn patch_load_and_clear_all_unmute_buses() {
     runner.clear_patch_state().unwrap();
     assert!(!runner.bus_muted(3));
 }
+
+fn plain_press(runner: &mut NativeRunner, x: usize, y: usize) {
+    let _ = device_input(runner, json!({ "type": "grid_press", "x": x, "y": y }));
+    let _ = device_input(runner, json!({ "type": "grid_release", "x": x, "y": y }));
+}
+
+fn make_midi(runner: &mut NativeRunner, slot: usize) {
+    let key = format!("instruments.{slot}.type");
+    assert!(runner.menu.set_enum_value_for_key(&key, "midi"));
+    runner.apply_or_schedule_menu_key(&key).unwrap();
+}
+
+#[test]
+fn mix_presses_toast_the_volume_they_set() {
+    let mut runner = mix_runner();
+    plain_press(&mut runner, 0, 4);
+    assert_eq!(toast(&runner), "I1 vol 57");
+    let _ = shift_press(&mut runner, 1, 4);
+    assert_eq!(toast(&runner), "B2 vol 57");
+    let _ = shift_press(&mut runner, 5, 2);
+    assert_eq!(toast(&runner), "Master vol 29");
+}
+
+#[test]
+fn midi_slots_show_no_volume_or_pan_marker_and_ignore_presses_but_keep_the_mute() {
+    let mut runner = mix_runner();
+    make_midi(&mut runner, 1);
+    runner.instruments[1].volume = 100;
+    let before = runner.config_payload();
+    plain_press(&mut runner, 1, 4);
+    assert_eq!(runner.config_payload(), before);
+    assert_ne!(tile(&runner, 1, 7), led_rgb(platform_core::palette::GREEN));
+    assert_eq!(tile(&runner, 1, 0), led_rgb(platform_core::palette::GREEN));
+    plain_press(&mut runner, 1, 0);
+    assert_eq!(toast(&runner), "I2 muted");
+
+    let _ = device_input(&mut runner, json!({ "type": "button_fn", "pressed": true }));
+    plain_press(&mut runner, GRID_WIDTH - 1, 1);
+    let _ = device_input(&mut runner, json!({ "type": "button_fn", "pressed": false }));
+    assert_eq!(runner.active_play_mode, ActivePlayMode::Page(PlayMode::Pan));
+    let pan = runner.instruments[1].pan_pos;
+    let marker = super::super::pan_marker_left_tile(pan);
+    assert_ne!(tile(&runner, marker, 1), led_rgb(platform_core::palette::WHITE));
+    plain_press(&mut runner, 0, 1);
+    assert_eq!(runner.instruments[1].pan_pos, pan, "a MIDI slot has no pan");
+    plain_press(&mut runner, 0, 0);
+    assert!(toast(&runner).starts_with("I1 pan "), "{}", toast(&runner));
+}

@@ -88,9 +88,11 @@ The menu lists the technical bank, then the musical bank, then Recording.
 
 - Each column is an instrument. Row `y=0` toggles that slot's mute; rows `1..7` set its
   `Mixer > Volume` to `round(y / 7 × 100)`: row 1 is 14%, row 7 is 100%. Play Mix cannot set
-  0%; the menu, Aux or modulation can. Type `none` slots ignore presses. Mix and Pan presses go
-  through the same edit as turning the menu row, so the row follows and an LFO or XY on the value
-  wobbles around the new setting.
+  0%; the menu, Aux or modulation can. Type `none` slots ignore presses; MIDI slots have no
+  Mixer rows, so their volume rows ignore presses too while row 0 still mutes them. Mix and Pan
+  presses go through the same edit as turning the menu row, so the row follows and an LFO or XY on
+  the value wobbles around the new setting. Each press toasts the value it set: `I3 vol 57`,
+  `B2 vol 57`, `Master vol 29`, `I3 pan L5` or, bus-routed, `B1 pan L5`.
 - Mute is live only: it is never saved and never marks the patch dirty. Boot and every patch load,
   Empty Patch included, start unmuted. Toasts read `I3 muted` / `I3 unmuted`.
 - A muted internal instrument keeps its stored volume; the engine receives volume 0 from every
@@ -106,7 +108,7 @@ The menu lists the technical bank, then the musical bank, then Recording.
   MIDI out, and unmuting does not revive the held copies.
 - LEDs: row 0 is green when active and red when muted. The volume marker sits at its rounded row
   clamped to `1..7` (low volumes show on row 1): green, or dimmed green while muted. `none` slots
-  show dim gray on row 0 and at the marker.
+  show dim gray on row 0 and at the marker; MIDI slots show only row 0.
 - Holding Shift switches the page to buses and master until Shift is released. Columns `0..3` are
   B1..B4 in the Pan page's bus colors (magenta, blue, green, yellow): rows `1..7` set the saved bus
   `Volume` on the instrument scale, and row 0 toggles a live-only bus mute (green active, red
@@ -130,7 +132,8 @@ The menu lists the technical bank, then the musical bank, then Recording.
   set the bus `Pan` and also store their own pan to preserve it. Several instruments on one bus
   show synchronized markers at the bus pan.
 - Marker colors follow the route: white for direct, magenta/blue/green/yellow for buses 1-4. `none`
-  slots show a dimmed marker.
+  slots show a dimmed marker. MIDI slots have no pan: their row is dark and ignores presses, as on
+  Route.
 
 ## Route
 
