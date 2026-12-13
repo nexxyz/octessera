@@ -81,7 +81,7 @@ number always brings the same one back.
 | `keys` | Human | Press a tile to play, release it to stop. Immediate and human. |
 | `looper` | Human | Records what you play on its layer and loops it back; Punch In/Out switches overdub on and off. See [Looper recording](#looper-recording). |
 | `sequencer` | Human | A manual grid sequence for anchoring the more generative layers. It can hold up to 4x4 pages of 8x8: pick the page in view with Page X and Page Y, or let Advance turn the pages for you every few steps (stepping at 1/8, Advance 8 turns once a bar; a scanning layer steps at its Scan Unit). |
-| `weave` | Human | Diagonal bands crossing a slower-drifting lattice, like threads in a weave. |
+| `weave` | Human | Diagonal bands crossing a second, steadily drifting lattice, like threads in a weave. |
 | `breaks` | Rhythm | A broken beat scrolling across the grid, with ghost hits scattered over the top rows. |
 | `clave` | Rhythm | A compact clave-style cell, rotated and shared across lanes. |
 | `euclid` | Rhythm | Evenly spread hits across uneven lane lengths. Simple controls, surprisingly useful loops. |
@@ -112,7 +112,7 @@ number always brings the same one back.
 | `wave` | Fields | A vibrating membrane: impulses travel, reflect at the edges and fade. |
 | `fractal explorer` | Geometry | A drifting Mandelbrot/Julia explorer that turns changes in detail into accents. |
 | `maze growth` | Geometry | Maze corridors carve, walkers wander them, and old passages sometimes crumble back to wall. |
-| `shapes` | Geometry | Rings, disks, diamonds, crosses or x's grow out from a tile; crossing outlines cancel out. |
+| `shapes` | Geometry | Rings, disks, diamonds, crosses or x's grow out from a tile; crossing outlines cancel out, while disks just relight. |
 | `coral` | Growth | Competing colonies grow along exposed edges, leave skeletons and break off in chunks. |
 | `cracks` | Growth | Crack tips crawl through stressed glass until the pane shatters and clears. |
 | `crystal growth` | Growth | Icy clusters spreading by cross, diagonal or snowflake symmetry. Press to seed or refresh. |
