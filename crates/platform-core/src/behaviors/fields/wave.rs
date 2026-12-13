@@ -4,7 +4,9 @@ use crate::behavior::{
 };
 use crate::behaviors::native_impl::config_items::{action_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
-use crate::behaviors::native_impl::grid_transitions::{activate_tiles, level_trigger_types};
+use crate::behaviors::native_impl::grid_transitions::{
+    activate_tiles, level_trigger_types, PlayedTiles,
+};
 use crate::behaviors::native_impl::state_codec::{array_items, capped_field};
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, offset_tile, CARDINAL_OFFSETS, GRID_HEIGHT, GRID_WIDTH};
@@ -22,6 +24,8 @@ pub struct WaveState {
     pub velocity: Vec<i16>,
     #[serde(rename = "triggerTypes", skip_serializing)]
     pub trigger_types: Vec<TileTriggerType>,
+    #[serde(skip)]
+    pub played: PlayedTiles,
     #[serde(rename = "dampingPct")]
     pub damping_pct: u8,
     #[serde(rename = "tensionPct")]
@@ -64,6 +68,7 @@ impl BehaviorWorld for WaveState {
         input: DeviceInput,
         _context: &mut BehaviorContext,
     ) -> WaveState {
+        let lit_before = WaveState::render_model(&state).tiles;
         let previous = state.displacement.clone();
         let forced = match input {
             DeviceInput::GridPress { x, y } if x < GRID_WIDTH && y < GRID_HEIGHT => {
@@ -81,10 +86,12 @@ impl BehaviorWorld for WaveState {
             _ => return state,
         };
         state.trigger_types = triggers(&previous, &state.displacement, &forced);
+        state.played.note_input(&lit_before);
         state
     }
 
     fn on_tick(mut state: WaveState, _context: &mut BehaviorContext) -> WaveState {
+        let lit_start = WaveState::render_model(&state).tiles;
         let previous = state.displacement.clone();
         let mut next_displacement = state.displacement.clone();
         let mut next_velocity = state.velocity.clone();
@@ -117,6 +124,10 @@ impl BehaviorWorld for WaveState {
         };
         state.tick_counter = state.tick_counter.wrapping_add(1);
         state.trigger_types = triggers(&previous, &state.displacement, &forced);
+        let lit_next = WaveState::render_model(&state).tiles;
+        state
+            .played
+            .pair(&mut state.trigger_types, &lit_start, &lit_next);
         state
     }
 
@@ -171,6 +182,7 @@ fn state_from_config(config: &Value) -> WaveState {
         displacement: normalize_values(array_items(config, "displacement").unwrap_or_default()),
         velocity: normalize_values(array_items(config, "velocity").unwrap_or_default()),
         trigger_types: Vec::new(),
+        played: PlayedTiles::default(),
         damping_pct: capped_field(config, "dampingPct", 4, 100),
         tension_pct: capped_field(config, "tensionPct", 25, 100),
         impulse_strength: i16::from(capped_field(config, "impulseStrength", 80, 127).max(1)),

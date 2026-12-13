@@ -92,6 +92,7 @@ fn diffusion_fade_thresholds_and_edges() {
     assert_eq!(t.ink[grid_index(GRID_WIDTH - 1, 0)], 0);
     let mut s = InkState::init(serde_json::json!({"diffusionPct":0,"fadePct":100})).unwrap();
     s.ink[0] = VISIBLE;
+    s.played = crate::behaviors::native_impl::grid_transitions::PlayedTiles::all_sounding();
     let t = InkState::on_tick(s, &mut c);
     assert_eq!(t.trigger_types[0], TileTriggerType::Deactivate);
     let mut s = InkState::init(serde_json::json!({"diffusionPct":0,"fadePct":0})).unwrap();

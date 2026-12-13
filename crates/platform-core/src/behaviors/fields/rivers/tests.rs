@@ -105,10 +105,11 @@ fn flow_erosion_evaporation_status() {
     let ticked = RiversState::on_tick(state, &mut ctx);
     assert_eq!(ticked.water[grid_index(0, 0)], 64);
     assert_eq!(ticked.water[grid_index(1, 0)], 0);
-    let state = RiversState::init(
+    let mut state = RiversState::init(
         json!({"water":[VISIBLE],"rainPct":0,"flowPct":0,"erosionPct":0,"evaporationPct":100}),
     )
     .unwrap();
+    state.played = crate::behaviors::native_impl::grid_transitions::PlayedTiles::all_sounding();
     let ticked = RiversState::on_tick(state, &mut ctx);
     assert!(ticked.water[0] < VISIBLE);
     assert_eq!(ticked.trigger_types[0], TileTriggerType::Deactivate);

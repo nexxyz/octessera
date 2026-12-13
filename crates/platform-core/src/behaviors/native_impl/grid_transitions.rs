@@ -48,6 +48,70 @@ pub(crate) fn level_trigger_types(
         .collect()
 }
 
+/// The tiles whose note is sounding, for a behavior that lights tiles without playing them: it
+/// sends an Off only for a tile that played and no second On while one still sounds. Not saved,
+/// so a loaded world starts with nothing sounding.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct PlayedTiles {
+    sounding: u64,
+    /// The lit tiles before the first input since the last step, whose changes the step plays.
+    lit_before_input: Option<u64>,
+}
+
+impl PlayedTiles {
+    /// Every tile's note sounding, as if each had played.
+    #[cfg(test)]
+    pub(crate) fn all_sounding() -> Self {
+        Self {
+            sounding: u64::MAX,
+            lit_before_input: None,
+        }
+    }
+
+    #[cfg(test)]
+    pub(crate) fn sounds(&self, index: usize) -> bool {
+        self.sounding & 1u64 << index != 0
+    }
+
+    /// Remembers the lit tiles before an input, unless an earlier input since the step did.
+    pub(crate) fn note_input(&mut self, lit_before: &[bool]) {
+        self.lit_before_input.get_or_insert(lit_mask(lit_before));
+    }
+
+    /// Pairs a step's `triggers`, which led from the lit tiles `start` to `next`. A tile an input
+    /// changed since the step before plays its change from before that input, as the engine
+    /// plays it; on any other tile an Activate of a sounding tile turns Stable and a Deactivate
+    /// of a silent one turns None.
+    pub(crate) fn pair(&mut self, triggers: &mut [TileTriggerType], start: &[bool], next: &[bool]) {
+        let before_input = self.lit_before_input.take();
+        for (index, trigger) in triggers.iter_mut().enumerate() {
+            let bit = 1u64 << index;
+            let sounding = self.sounding & bit != 0;
+            match before_input.map(|lit| lit & bit != 0) {
+                Some(was) if was != start[index] => match (was, next[index]) {
+                    (false, true) => self.sounding |= bit,
+                    (true, false) => self.sounding &= !bit,
+                    _ => {}
+                },
+                _ => match *trigger {
+                    TileTriggerType::Activate if sounding => *trigger = TileTriggerType::Stable,
+                    TileTriggerType::Activate => self.sounding |= bit,
+                    TileTriggerType::Deactivate if !sounding => *trigger = TileTriggerType::None,
+                    TileTriggerType::Deactivate => self.sounding &= !bit,
+                    _ => {}
+                },
+            }
+        }
+    }
+}
+
+fn lit_mask(lit: &[bool]) -> u64 {
+    lit.iter()
+        .enumerate()
+        .filter(|(_, lit)| **lit)
+        .fold(0, |mask, (index, _)| mask | 1u64 << index)
+}
+
 /// Marks the tiles a behavior forced this step, such as a touched or spawned tile, as activating.
 pub(crate) fn activate_tiles(triggers: &mut [TileTriggerType], tiles: &[usize]) {
     for index in tiles {

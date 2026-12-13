@@ -285,37 +285,37 @@ lava_lamp x: 67c1de2e
 lava_lamp x wrong kind: dcd09727
 lava_lamp y: f4f53f0f
 lava_lamp y wrong kind: 71d292c3
-orbit base: 44c864ff
-orbit activeCount: f95d3364
-orbit activeCount wrong kind: 23533c2b
-orbit attractionPct: 0e4618e4
-orbit attractionPct wrong kind: 23533c2b
-orbit attractorVx: f29fd5f6
-orbit attractorVx wrong kind: 23533c2b
-orbit attractorVy: d5ab2bc4
-orbit attractorVy wrong kind: 23533c2b
-orbit attractorX: 096672c6
-orbit attractorX wrong kind: 7a44283c
-orbit attractorY: 61ed27da
-orbit attractorY wrong kind: 202fc79f
-orbit mode: d8b2a78b
-orbit mode wrong kind: 1cb5c6bd
-orbit orbitPct: 22478c9f
-orbit orbitPct wrong kind: 23533c2b
-orbit particleCount: f95d3364
-orbit particleCount wrong kind: 23533c2b
-orbit repelMode: bba3710f
-orbit repelMode wrong kind: 1cb5c6bd
-orbit triggerTypes: 8ff0741b
-orbit triggerTypes wrong kind: 4608cef6
-orbit vx: c221ab3d
-orbit vx wrong kind: 10bd97e1
-orbit vy: 8d9eb995
-orbit vy wrong kind: 935b9c71
-orbit x: 39a90743
-orbit x wrong kind: e47c13d7
-orbit y: 2217b2e3
-orbit y wrong kind: ec1c514c
+orbit base: 39510596
+orbit activeCount: 516c6e57
+orbit activeCount wrong kind: 87852540
+orbit attractionPct: d4faf1f1
+orbit attractionPct wrong kind: 87852540
+orbit attractorVx: 7804fdf6
+orbit attractorVx wrong kind: 87852540
+orbit attractorVy: 3e5a2ced
+orbit attractorVy wrong kind: 87852540
+orbit attractorX: 3270c3c1
+orbit attractorX wrong kind: e999a38b
+orbit attractorY: f7320822
+orbit attractorY wrong kind: 68ae1958
+orbit mode: c5b9e4af
+orbit mode wrong kind: afe2ae30
+orbit orbitPct: 34dee79b
+orbit orbitPct wrong kind: 87852540
+orbit particleCount: 516c6e57
+orbit particleCount wrong kind: 87852540
+orbit repelMode: 7f886704
+orbit repelMode wrong kind: afe2ae30
+orbit triggerTypes: a7d03aa0
+orbit triggerTypes wrong kind: 3f98aa60
+orbit vx: 7a8a412c
+orbit vx wrong kind: a9e1fcdb
+orbit vy: 59dc3f00
+orbit vy wrong kind: 11a867ca
+orbit x: e2ed81ea
+orbit x wrong kind: aa7262b5
+orbit y: 357ed99b
+orbit y wrong kind: 5936264b
 sand_ripples base: efb6c163
 sand_ripples crest: 410ff383
 sand_ripples crest wrong kind: 5e9dd66e
@@ -408,23 +408,23 @@ shapes [].maxRadius: 1d15cc4e
 shapes [].ox: a43acd0e
 shapes [].oy: 7cbea1a0
 shapes [].radius: dff2ce33
-ink base: 0b003dd4
-ink autoDropInterval: e5dd4717
-ink autoDropInterval wrong kind: 8bf1c3ac
-ink diffusionPct: 93134afe
-ink diffusionPct wrong kind: 8bf1c3ac
-ink dropStrength: 436957c8
-ink dropStrength wrong kind: 8bf1c3ac
-ink fadePct: f2f98465
-ink fadePct wrong kind: 8bf1c3ac
-ink ink: 0cc88ae7
-ink ink wrong kind: 93d43990
-ink mode: bf19e6f2
-ink mode wrong kind: 698bfcd3
-ink spawnStep: 1bbfb327
-ink spawnStep wrong kind: 8bf1c3ac
-ink triggerTypes: c7580586
-ink triggerTypes wrong kind: becccfee
+ink base: e5ef8f83
+ink autoDropInterval: ebe45b0b
+ink autoDropInterval wrong kind: 6384480b
+ink diffusionPct: 1a2b0d8d
+ink diffusionPct wrong kind: 6384480b
+ink dropStrength: 73221e88
+ink dropStrength wrong kind: 6384480b
+ink fadePct: e20d305a
+ink fadePct wrong kind: 6384480b
+ink ink: 64b10043
+ink ink wrong kind: 10eba9f9
+ink mode: 8ca35589
+ink mode wrong kind: fb4d02f3
+ink spawnStep: f8cfcc68
+ink spawnStep wrong kind: 6384480b
+ink triggerTypes: 0ca82ad0
+ink triggerTypes wrong kind: 46c1aee5
 ising base: 98f92d1a
 ising fieldSign: a4b9484f
 ising fieldSign wrong kind: 3afd99fb
@@ -500,65 +500,65 @@ raindrops [].oy: bd8a8439
 raindrops [].radius: c87fea55
 raindrops [].x: 0a8f3343
 raindrops [].y: 0a8f3343
-reaction_diffusion base: 66f7ed2a
-reaction_diffusion a: eebaa173
-reaction_diffusion a wrong kind: e878cfee
-reaction_diffusion b: e196a7c8
-reaction_diffusion b wrong kind: 9dc309d0
-reaction_diffusion diffusionPct: f69c575d
-reaction_diffusion diffusionPct wrong kind: 017138a4
-reaction_diffusion feedPct: 31becfc1
-reaction_diffusion feedPct wrong kind: 017138a4
-reaction_diffusion killPct: 8d64dba6
-reaction_diffusion killPct wrong kind: 017138a4
-reaction_diffusion mode: d6a1a934
-reaction_diffusion mode wrong kind: 007f65f9
-reaction_diffusion reactionPct: 38c9a2fc
-reaction_diffusion reactionPct wrong kind: 017138a4
-reaction_diffusion seedInterval: 648151f9
-reaction_diffusion seedInterval wrong kind: 017138a4
-reaction_diffusion spawnStep: 2956984c
-reaction_diffusion spawnStep wrong kind: 017138a4
-reaction_diffusion triggerTypes: 21dd3b00
-reaction_diffusion triggerTypes wrong kind: c47fb428
-rivers base: 1a90a518
-rivers erosionPct: 702ec444
-rivers erosionPct wrong kind: 2d6f7ddf
-rivers evaporationPct: ec01efa7
-rivers evaporationPct wrong kind: 2d6f7ddf
-rivers flowPct: e83cceb2
-rivers flowPct wrong kind: 2d6f7ddf
-rivers height: ebbf8c17
-rivers height wrong kind: 6d73c8dd
-rivers mode: 6faf74ee
-rivers mode wrong kind: 2c4ad2e5
-rivers rainPct: 76ab4ea0
-rivers rainPct wrong kind: 2d6f7ddf
-rivers sediment: 2071a9b7
-rivers sediment wrong kind: e826ab21
-rivers triggerTypes: f31859a0
-rivers triggerTypes wrong kind: 4bd9d08d
-rivers water: 930ca9f4
-rivers water wrong kind: cd3319c6
-wave base: 23776317
-wave autoImpulseInterval: d9dadb4a
-wave autoImpulseInterval wrong kind: 58a6379d
-wave dampingPct: c601b149
-wave dampingPct wrong kind: 58a6379d
-wave displacement: 51445157
-wave displacement wrong kind: 32345560
-wave impulseStrength: 44db3986
-wave impulseStrength wrong kind: 58a6379d
-wave mode: 2843badd
-wave mode wrong kind: 869f7c24
-wave spawnStep: b53b9b2a
-wave spawnStep wrong kind: 58a6379d
-wave tensionPct: 8ceb40c4
-wave tensionPct wrong kind: 58a6379d
-wave triggerTypes: fc87e109
-wave triggerTypes wrong kind: 91ac4e3f
-wave velocity: a4261634
-wave velocity wrong kind: 0b2d0ba9
+reaction_diffusion base: c33e6f48
+reaction_diffusion a: dcc795ff
+reaction_diffusion a wrong kind: 0763d49b
+reaction_diffusion b: 5d75798c
+reaction_diffusion b wrong kind: f396d1af
+reaction_diffusion diffusionPct: 2d6dbd68
+reaction_diffusion diffusionPct wrong kind: 003c859a
+reaction_diffusion feedPct: 509bdc25
+reaction_diffusion feedPct wrong kind: 003c859a
+reaction_diffusion killPct: 07c47fa5
+reaction_diffusion killPct wrong kind: 003c859a
+reaction_diffusion mode: 6fc7f8e1
+reaction_diffusion mode wrong kind: abe82fb1
+reaction_diffusion reactionPct: c6eceb5a
+reaction_diffusion reactionPct wrong kind: 003c859a
+reaction_diffusion seedInterval: fc9690de
+reaction_diffusion seedInterval wrong kind: 003c859a
+reaction_diffusion spawnStep: e47cde69
+reaction_diffusion spawnStep wrong kind: 003c859a
+reaction_diffusion triggerTypes: 75e694b9
+reaction_diffusion triggerTypes wrong kind: 78a485e7
+rivers base: 3a47164e
+rivers erosionPct: b3b6bc60
+rivers erosionPct wrong kind: 7c44ecaa
+rivers evaporationPct: c00527bb
+rivers evaporationPct wrong kind: 7c44ecaa
+rivers flowPct: d3986058
+rivers flowPct wrong kind: 7c44ecaa
+rivers height: 7af4ab29
+rivers height wrong kind: a21e0c16
+rivers mode: da5aaeca
+rivers mode wrong kind: e4824466
+rivers rainPct: 732cbb73
+rivers rainPct wrong kind: 7c44ecaa
+rivers sediment: 97f04f58
+rivers sediment wrong kind: cf6c329a
+rivers triggerTypes: 85dc5cf6
+rivers triggerTypes wrong kind: d50ce709
+rivers water: f40653fd
+rivers water wrong kind: 1d4282ea
+wave base: 17df22c2
+wave autoImpulseInterval: 922fdaf1
+wave autoImpulseInterval wrong kind: e55ca52e
+wave dampingPct: 7585e1ae
+wave dampingPct wrong kind: e55ca52e
+wave displacement: e3b6ad0e
+wave displacement wrong kind: 53c4b77c
+wave impulseStrength: 8244f5fc
+wave impulseStrength wrong kind: e55ca52e
+wave mode: 79d4706d
+wave mode wrong kind: bb48500a
+wave spawnStep: 04536498
+wave spawnStep wrong kind: e55ca52e
+wave tensionPct: f3b5cdf2
+wave tensionPct wrong kind: e55ca52e
+wave triggerTypes: 2c1ec9cb
+wave triggerTypes wrong kind: 4b818498
+wave velocity: b98881d2
+wave velocity wrong kind: d1fd8233
 cracks base: 003ef079
 cracks branchPct: 97b769f7
 cracks branchPct wrong kind: 905383fb

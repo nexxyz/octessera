@@ -148,3 +148,71 @@ fn taps_and_actions_between_steps_leave_no_note_without_its_deactivate() {
     let failures = failures(true);
     assert!(failures.is_empty(), "unpaired Activates: {failures:?}");
 }
+
+/// Behaviors that light tiles below the level that plays them, which remember the tiles whose
+/// note sounds.
+const LEVEL_PLAYERS: &[&str] = &["wave", "orbit", "ink", "reaction_diffusion", "rivers"];
+
+/// Steps of one run, with a random action before some, whose On came while the tile's note
+/// still sounded or whose Off came with no note sounding. A tile an action lit or darkened plays
+/// that change at the next step as the engine folds it, which these behaviors do not decide, so
+/// such a tile is only followed there.
+fn unmatched_notes(behavior: NativeBehavior, seed: u64) -> Vec<String> {
+    let mut engine = engine(behavior, seed);
+    let mut roll = seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1;
+    let mut sounding = [false; TILE_COUNT];
+    let mut unmatched = Vec::new();
+    for step in 0..STEPS {
+        roll ^= roll << 13;
+        roll ^= roll >> 7;
+        roll ^= roll << 17;
+        let mut changed = [false; TILE_COUNT];
+        if roll.is_multiple_of(5) {
+            let input = input(behavior, &engine, roll & !3);
+            if let [action @ DeviceInput::BehaviorAction(_)] = input.as_slice() {
+                let before = engine.model().unwrap().tiles;
+                let after = engine.on_input_result(action.clone()).unwrap().model.tiles;
+                for index in 0..TILE_COUNT {
+                    changed[index] = before[index] != after[index];
+                }
+            }
+        }
+        let mut played = Vec::new();
+        engine
+            .tick_filtered(|intent| {
+                played.push((intent.y * GRID_WIDTH + intent.x, intent.kind));
+                true
+            })
+            .unwrap();
+        for (index, kind) in played {
+            if changed[index] {
+                sounding[index] = kind == TileTriggerKind::Activate
+                    || sounding[index] && kind != TileTriggerKind::Deactivate;
+                continue;
+            }
+            match kind {
+                TileTriggerKind::Activate if sounding[index] => {
+                    unmatched.push(format!("step {step} tile {index}: second On"))
+                }
+                TileTriggerKind::Deactivate if !sounding[index] => {
+                    unmatched.push(format!("step {step} tile {index}: Off without On"))
+                }
+                TileTriggerKind::Activate => sounding[index] = true,
+                TileTriggerKind::Deactivate => sounding[index] = false,
+                _ => {}
+            }
+        }
+    }
+    unmatched
+}
+
+#[test]
+fn level_players_send_one_off_per_on_and_no_second_on_while_sounding() {
+    for id in LEVEL_PLAYERS {
+        let behavior = get_native_behavior(id).unwrap();
+        for seed in 0..SEEDS {
+            let unmatched = unmatched_notes(behavior, seed);
+            assert!(unmatched.is_empty(), "{id} seed {seed}: {unmatched:?}");
+        }
+    }
+}

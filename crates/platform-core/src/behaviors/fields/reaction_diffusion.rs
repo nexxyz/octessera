@@ -4,7 +4,9 @@ use crate::behavior::{
 };
 use crate::behaviors::native_impl::config_items::{action_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
-use crate::behaviors::native_impl::grid_transitions::{activate_tiles, level_trigger_types};
+use crate::behaviors::native_impl::grid_transitions::{
+    activate_tiles, level_trigger_types, PlayedTiles,
+};
 use crate::behaviors::native_impl::state_codec::{array_items, capped_field};
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{cardinal_tiles, grid_index, GRID_HEIGHT, GRID_WIDTH};
@@ -21,6 +23,8 @@ pub struct ReactionDiffusionState {
     pub b: Vec<u8>,
     #[serde(rename = "triggerTypes", skip_serializing)]
     pub trigger_types: Vec<TileTriggerType>,
+    #[serde(skip)]
+    pub played: PlayedTiles,
     #[serde(rename = "feedPct")]
     pub feed_pct: u8,
     #[serde(rename = "killPct")]
@@ -62,6 +66,7 @@ impl BehaviorWorld for ReactionDiffusionState {
         input: DeviceInput,
         _: &mut BehaviorContext,
     ) -> ReactionDiffusionState {
+        let lit_before = ReactionDiffusionState::render_model(&state).tiles;
         let prev = state.b.clone();
         let forced = match input {
             DeviceInput::GridPress { x, y } if x < GRID_WIDTH && y < GRID_HEIGHT => {
@@ -82,6 +87,7 @@ impl BehaviorWorld for ReactionDiffusionState {
             _ => return state,
         };
         state.trigger_types = triggers(&prev, &state.b, &forced);
+        state.played.note_input(&lit_before);
         state
     }
 
@@ -89,6 +95,7 @@ impl BehaviorWorld for ReactionDiffusionState {
         mut state: ReactionDiffusionState,
         _: &mut BehaviorContext,
     ) -> ReactionDiffusionState {
+        let lit_start = ReactionDiffusionState::render_model(&state).tiles;
         let pa = state.a.clone();
         let pb = state.b.clone();
         let mut na = pa.clone();
@@ -123,6 +130,10 @@ impl BehaviorWorld for ReactionDiffusionState {
         };
         state.tick_counter = state.tick_counter.wrapping_add(1);
         state.trigger_types = triggers(&pb, &state.b, &forced);
+        let lit_next = ReactionDiffusionState::render_model(&state).tiles;
+        state
+            .played
+            .pair(&mut state.trigger_types, &lit_start, &lit_next);
         state
     }
 
@@ -176,6 +187,7 @@ fn from_config(v: &Value) -> ReactionDiffusionState {
         a: norm(array_items(v, "a").unwrap_or_default(), 255),
         b: norm(array_items(v, "b").unwrap_or_default(), 0),
         trigger_types: Vec::new(),
+        played: PlayedTiles::default(),
         feed_pct: capped_field(v, "feedPct", 50, 100),
         kill_pct: capped_field(v, "killPct", 25, 100),
         diffusion_pct: capped_field(v, "diffusionPct", 75, 100),

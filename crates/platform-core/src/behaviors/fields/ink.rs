@@ -4,7 +4,9 @@ use crate::behavior::{
 };
 use crate::behaviors::native_impl::config_items::{action_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
-use crate::behaviors::native_impl::grid_transitions::{activate_tiles, level_trigger_types};
+use crate::behaviors::native_impl::grid_transitions::{
+    activate_tiles, level_trigger_types, PlayedTiles,
+};
 use crate::behaviors::native_impl::state_codec::{array_items, capped_field};
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{cardinal_tiles, grid_index, GRID_HEIGHT, GRID_WIDTH};
@@ -20,6 +22,8 @@ pub struct InkState {
     pub ink: Vec<u8>,
     #[serde(rename = "triggerTypes", skip_serializing)]
     pub trigger_types: Vec<TileTriggerType>,
+    #[serde(skip)]
+    pub played: PlayedTiles,
     #[serde(rename = "diffusionPct")]
     pub diffusion_pct: u8,
     #[serde(rename = "fadePct")]
@@ -59,6 +63,7 @@ impl BehaviorWorld for InkState {
         input: DeviceInput,
         _context: &mut BehaviorContext,
     ) -> InkState {
+        let lit_before = InkState::render_model(&state).tiles;
         let previous = state.ink.clone();
         let forced = match input {
             DeviceInput::GridPress { x, y } if x < GRID_WIDTH && y < GRID_HEIGHT => {
@@ -80,10 +85,12 @@ impl BehaviorWorld for InkState {
             _ => return state,
         };
         state.trigger_types = triggers(&previous, &state.ink, &forced);
+        state.played.note_input(&lit_before);
         state
     }
 
     fn on_tick(mut state: InkState, _context: &mut BehaviorContext) -> InkState {
+        let lit_start = InkState::render_model(&state).tiles;
         let previous = state.ink.clone();
         let mut next = state.ink.clone();
         for y in 0..GRID_HEIGHT {
@@ -109,6 +116,10 @@ impl BehaviorWorld for InkState {
         };
         state.tick_counter = state.tick_counter.wrapping_add(1);
         state.trigger_types = triggers(&previous, &state.ink, &forced);
+        let lit_next = InkState::render_model(&state).tiles;
+        state
+            .played
+            .pair(&mut state.trigger_types, &lit_start, &lit_next);
         state
     }
 
@@ -159,6 +170,7 @@ fn from_config(config: &Value) -> InkState {
     InkState {
         ink: norm_ink(array_items(config, "ink").unwrap_or_default()),
         trigger_types: Vec::new(),
+        played: PlayedTiles::default(),
         diffusion_pct: capped_field(config, "diffusionPct", 30, 100),
         fade_pct: capped_field(config, "fadePct", 5, 100),
         drop_strength: capped_field(config, "dropStrength", 180, 255).max(1),

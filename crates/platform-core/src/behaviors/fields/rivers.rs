@@ -5,7 +5,9 @@ use crate::behavior::{
 use crate::behavior_random::{tile_hash, tile_roll_pct};
 use crate::behaviors::native_impl::config_items::{action_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
-use crate::behaviors::native_impl::grid_transitions::{activate_tiles, level_trigger_types};
+use crate::behaviors::native_impl::grid_transitions::{
+    activate_tiles, level_trigger_types, PlayedTiles,
+};
 use crate::behaviors::native_impl::state_codec::{array_items, capped_field};
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{cardinal_tiles, grid_index, GRID_HEIGHT, GRID_WIDTH};
@@ -30,6 +32,8 @@ pub struct RiversState {
     pub sediment: Vec<u8>,
     #[serde(rename = "triggerTypes", skip_serializing)]
     pub trigger_types: Vec<TileTriggerType>,
+    #[serde(skip)]
+    pub played: PlayedTiles,
     #[serde(rename = "rainPct")]
     pub rain_pct: u8,
     #[serde(rename = "flowPct")]
@@ -60,6 +64,7 @@ impl BehaviorWorld for RiversState {
         input: DeviceInput,
         _: &mut BehaviorContext,
     ) -> RiversState {
+        let lit_before = RiversState::render_model(&state).tiles;
         let prev = state.water.clone();
         let mut forced = Vec::new();
         match input {
@@ -94,10 +99,12 @@ impl BehaviorWorld for RiversState {
             _ => return state,
         }
         state.trigger_types = triggers(&prev, &state.water, &forced);
+        state.played.note_input(&lit_before);
         state
     }
 
     fn on_tick(mut state: RiversState, _: &mut BehaviorContext) -> RiversState {
+        let lit_start = RiversState::render_model(&state).tiles;
         let ph = state.height.clone();
         let pw = state.water.clone();
         let ps = state.sediment.clone();
@@ -159,6 +166,10 @@ impl BehaviorWorld for RiversState {
         state.tick_counter = state.tick_counter.wrapping_add(1);
         forced.retain(|i| state.water[*i] >= VISIBLE);
         state.trigger_types = triggers(&pw, &state.water, &forced);
+        let lit_next = RiversState::render_model(&state).tiles;
+        state
+            .played
+            .pair(&mut state.trigger_types, &lit_start, &lit_next);
         state
     }
 
@@ -208,6 +219,7 @@ fn from_config(v: &Value) -> RiversState {
         water: norm(array_items(v, "water"), vec![DAMP; TILE_COUNT]),
         sediment: norm(array_items(v, "sediment"), vec![0; TILE_COUNT]),
         trigger_types: Vec::new(),
+        played: PlayedTiles::default(),
         rain_pct: capped_field(v, "rainPct", 20, 100),
         flow_pct: capped_field(v, "flowPct", 50, 100),
         erosion_pct: capped_field(v, "erosionPct", 15, 100),

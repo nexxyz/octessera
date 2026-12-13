@@ -126,6 +126,7 @@ fn damping_quiets_and_threshold_deactivates() {
         WaveState::init(serde_json::json!({ "dampingPct": 100, "tensionPct": 0 })).unwrap();
     state.displacement[0] = THRESHOLD;
     state.velocity[0] = 0;
+    state.played = crate::behaviors::native_impl::grid_transitions::PlayedTiles::all_sounding();
     let ticked = WaveState::on_tick(state, &mut context);
     assert!(ticked.displacement[0].abs() < THRESHOLD);
     assert_eq!(ticked.trigger_types[0], TileTriggerType::Deactivate);
@@ -213,11 +214,14 @@ fn interval_4_step_0_impulses_on_steps_0_4_and_8_like_the_other_behaviors() {
 }
 
 #[test]
-fn every_activate_lights_its_tile_and_every_tile_going_dark_plays_its_off() {
+fn every_activate_lights_its_tile_and_every_sounding_tile_going_dark_plays_its_off() {
     let mut context = context();
     let mut state = WaveState::init(serde_json::json!({})).unwrap();
     for step in 0..200 {
         let before = WaveState::render_model(&state).tiles;
+        let sounding = (0..TILE_COUNT)
+            .map(|index| state.played.sounds(index))
+            .collect::<Vec<_>>();
         state = if step % 7 == 3 {
             WaveState::on_input(
                 state,
@@ -235,10 +239,14 @@ fn every_activate_lights_its_tile_and_every_tile_going_dark_plays_its_off() {
             if trigger == TileTriggerType::Activate {
                 assert!(after[index], "step {step}: tile {index} activates dark");
             }
+            // An input and the step after it play what the input changed as the engine folds it.
+            if step % 7 == 3 || step % 7 == 4 {
+                continue;
+            }
             assert_eq!(
                 trigger == TileTriggerType::Deactivate,
-                before[index] && !after[index],
-                "step {step}: tile {index} Off disagrees with going dark"
+                sounding[index] && before[index] && !after[index],
+                "step {step}: tile {index} Off disagrees with a sounding tile going dark"
             );
         }
     }

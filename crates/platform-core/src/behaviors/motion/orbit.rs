@@ -4,7 +4,7 @@ use crate::behavior::{
 };
 use crate::behavior_random::{dithered_pct, rng};
 use crate::behaviors::native_impl::config_items::{action_item, enum_item, number_item};
-use crate::behaviors::native_impl::grid_transitions::trigger_types_from_tiles;
+use crate::behaviors::native_impl::grid_transitions::{trigger_types_from_tiles, PlayedTiles};
 use crate::behaviors::native_impl::state_codec::{array_items, capped_field, field, text_field};
 use crate::behaviors::particle_world::{
     bounce_axis, occupied_tiles, particle_axis, unplaced, world_tile, UNIT, WORLD_MAX_X,
@@ -38,6 +38,8 @@ pub struct OrbitState {
     pub active_count: usize,
     #[serde(rename = "triggerTypes", skip_serializing)]
     pub trigger_types: Vec<TileTriggerType>,
+    #[serde(skip)]
+    pub played: PlayedTiles,
     #[serde(rename = "attractionPct")]
     pub attraction_pct: u8,
     #[serde(rename = "orbitPct")]
@@ -63,6 +65,7 @@ impl BehaviorWorld for OrbitState {
     }
 
     fn on_input(mut state: OrbitState, input: DeviceInput, _: &mut BehaviorContext) -> OrbitState {
+        let lit_before = OrbitState::render_model(&state).tiles;
         let prev = state.clone();
         let mut force = None;
         match input {
@@ -85,10 +88,12 @@ impl BehaviorWorld for OrbitState {
             _ => return state,
         }
         state.trigger_types = triggers(&prev, &state, force);
+        state.played.note_input(&lit_before);
         state
     }
 
     fn on_tick(mut state: OrbitState, _: &mut BehaviorContext) -> OrbitState {
+        let lit_start = OrbitState::render_model(&state).tiles;
         let prev = state.clone();
         let ox = state.x.clone();
         let oy = state.y.clone();
@@ -117,6 +122,10 @@ impl BehaviorWorld for OrbitState {
         reflect_attractor(&mut state);
         state.tick_counter = state.tick_counter.wrapping_add(1);
         state.trigger_types = triggers(&prev, &state, None);
+        let lit_next = OrbitState::render_model(&state).tiles;
+        state
+            .played
+            .pair(&mut state.trigger_types, &lit_start, &lit_next);
         state
     }
 
@@ -182,6 +191,7 @@ fn from_config(v: &Value) -> OrbitState {
         attractor_vy: val(field(v, "attractorVy"), 2, -SPEED, SPEED),
         active_count: num(field(v, "particleCount").or(field(v, "activeCount")), 8, 16) as usize,
         trigger_types: Vec::new(),
+        played: PlayedTiles::default(),
         attraction_pct: capped_field(v, "attractionPct", 45, 100),
         orbit_pct: capped_field(v, "orbitPct", 55, 100),
         repel_mode: repel(text_field(v, "repelMode")),
