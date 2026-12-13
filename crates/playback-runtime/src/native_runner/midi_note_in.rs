@@ -150,6 +150,7 @@ impl NativeRunner {
             cuts,
             lane_source: None,
             origin: None,
+            keyboard: true,
             arp_gap: None,
             #[cfg(test)]
             layer: None,
@@ -230,15 +231,6 @@ impl NativeRunner {
     /// Lets every keyboard key of `layer`, or of every layer, and every key sounding on a slot in
     /// the `slots` bit mask up without a release of its own, after a drain released their keys,
     /// so a later key-up ends nothing.
-    /// The Notes In keys down on a slot in the `slots` bit mask, as (slot, note).
-    pub(super) fn keyboard_keys_on(&self, slots: u16) -> Vec<(u8, u8)> {
-        self.keyboard_notes
-            .iter()
-            .filter(|held| slots >> held.slot & 1 == 1)
-            .map(|held| (held.slot, held.note))
-            .collect()
-    }
-
     pub(super) fn forget_keyboard_notes(&mut self, layer: Option<usize>, slots: u16) {
         let (forgotten, kept) = std::mem::take(&mut self.keyboard_notes)
             .into_iter()

@@ -16,6 +16,7 @@ fn press(pitch: u8, note: u8, length_ms: Option<u32>) -> KeyEvent {
         cuts: true,
         lane_source: None,
         origin: None,
+        keyboard: false,
         arp_gap: None,
         layer: None,
         live: false,
@@ -98,7 +99,7 @@ fn a_release_of_all_slots_ends_every_key_once() {
             &mut keys,
             vec![KeyEvent::ReleaseAll {
                 slots: 1,
-                sparing: Vec::new()
+                spares_keyboard: false
             }]
         ),
         ["-60", "-64"]
@@ -167,6 +168,7 @@ fn a_drain_of_a_remembered_key_leaves_a_shared_voice_held_by_another_slot() {
             cuts: holds,
             lane_source: None,
             origin: None,
+            keyboard: false,
             arp_gap: None,
             layer: None,
             live: false,
@@ -180,7 +182,7 @@ fn a_drain_of_a_remembered_key_leaves_a_shared_voice_held_by_another_slot() {
     keys.play(
         vec![KeyEvent::ReleaseAll {
             slots: 1,
-            sparing: Vec::new(),
+            spares_keyboard: false,
         }],
         &mut drained,
     );
@@ -190,7 +192,7 @@ fn a_drain_of_a_remembered_key_leaves_a_shared_voice_held_by_another_slot() {
     keys.play(
         vec![KeyEvent::ReleaseAll {
             slots: 2,
-            sparing: Vec::new(),
+            spares_keyboard: false,
         }],
         &mut drained,
     );
@@ -219,7 +221,7 @@ fn an_ignored_release_keeps_the_one_shot_sound_for_a_drain() {
             &mut keys,
             vec![KeyEvent::ReleaseAll {
                 slots: 1,
-                sparing: Vec::new()
+                spares_keyboard: false
             }]
         ),
         ["-60"]
@@ -256,6 +258,7 @@ fn a_drain_keeping_a_one_shot_live_key_ends_a_held_key_on_its_voice() {
             cuts: holds,
             lane_source: None,
             origin: None,
+            keyboard: false,
             arp_gap: None,
             layer: None,
             live: !holds,

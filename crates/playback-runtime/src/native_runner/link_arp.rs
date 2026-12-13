@@ -30,23 +30,17 @@ impl NativeRunner {
         }
     }
 
-    /// Empties the layer's Arp pools but for the Notes In keys `sparing` names by (slot, pitch),
-    /// which go on arpeggiating, as a closing Trigger Gate leaves them.
-    pub(super) fn clear_link_arp_state_sparing(
-        &mut self,
-        layer_index: usize,
-        sparing: &[(u8, u8)],
-    ) {
+    /// Empties the layer's Arp pools but for the Notes In keys, which go on arpeggiating, as a
+    /// closing Trigger Gate leaves them.
+    pub(super) fn clear_link_arp_state_but_keyboard(&mut self, layer_index: usize) {
         let arp = self.layers[layer_index].link.arp;
         let struck = self.struck_keys();
         let Some(pools) = self.link_arp.pools.get_mut(layer_index) else {
             return;
         };
-        for (slot, pool) in pools.iter_mut().enumerate() {
+        for pool in pools.iter_mut() {
             let upcoming = pool.upcoming(&arp, struck);
-            pool.keys.retain(|key| {
-                key.press.lane_source.is_none() && sparing.contains(&(slot as u8, key.press.pitch))
-            });
+            pool.keys.retain(|key| key.press.keyboard);
             match upcoming {
                 _ if pool.keys.is_empty() => *pool = Default::default(),
                 Some(upcoming) => pool.follow(upcoming, &arp, struck),
@@ -248,11 +242,14 @@ impl NativeRunner {
                         keys.push(event);
                     }
                 }
-                KeyEvent::ReleaseAll { slots, ref sparing } => {
+                KeyEvent::ReleaseAll {
+                    slots,
+                    spares_keyboard,
+                } => {
                     for (slot, pool) in pools.iter_mut().enumerate() {
                         if slots >> slot & 1 == 1 {
                             pool.keys
-                                .retain(|key| sparing.contains(&(slot as u8, key.press.pitch)));
+                                .retain(|key| spares_keyboard && key.press.keyboard);
                         }
                     }
                     keys.push(event);

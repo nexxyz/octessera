@@ -35,9 +35,10 @@ fn releases(event: &KeyEvent, press: &KeyPress) -> bool {
             (*slot, *pitch) == (press.slot, press.pitch)
                 && pad.is_none_or(|pad| press.sound.pad() == Some(pad))
         }
-        KeyEvent::ReleaseAll { slots, sparing } => {
-            slots & (1 << press.slot) != 0 && !sparing.contains(&(press.slot, press.pitch))
-        }
+        KeyEvent::ReleaseAll {
+            slots,
+            spares_keyboard,
+        } => slots & (1 << press.slot) != 0 && !(*spares_keyboard && press.keyboard),
         KeyEvent::Press(_) | KeyEvent::Control { .. } | KeyEvent::NextTick => false,
     }
 }

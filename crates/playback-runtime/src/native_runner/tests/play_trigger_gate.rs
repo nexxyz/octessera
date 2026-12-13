@@ -203,6 +203,27 @@ fn a_finger_key_still_ends_when_the_gate_closes() {
     assert_eq!(note_offs(&closed), finger, "only the finger's key ends");
 }
 
+/// The gate spares a key by who pressed it, not by its pitch: a finger striking the very note a
+/// keyboard key holds takes that key over, so the closing gate ends it.
+#[test]
+fn a_finger_on_a_held_keyboard_keys_note_ends_when_the_gate_closes() {
+    let mut runner = keyboard_runner("keys");
+    runner.transport.transport = RuntimeTransportState::Playing;
+    runner.layers[0].link.live_slot = 0;
+    let tile = json!({ "type": "grid_press", "x": 3, "y": 3 });
+    let [pitch] = note_ons(&device_input(&mut runner, tile.clone()))[..] else {
+        panic!("the tile plays one note");
+    };
+    device_input(
+        &mut runner,
+        json!({ "type": "grid_release", "x": 3, "y": 3 }),
+    );
+    send_note(&mut runner, [0x90, pitch, 100]);
+    device_input(&mut runner, tile);
+    let closed = close_by_menu(&mut runner);
+    assert_eq!(note_offs(&closed), [pitch], "{closed:?}");
+}
+
 /// A Notes In key held through a closing gate keeps arpeggiating until its key-up.
 #[test]
 fn a_held_notes_in_key_keeps_arpeggiating_through_a_closing_gate() {

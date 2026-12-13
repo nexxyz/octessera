@@ -113,22 +113,20 @@ impl NativeRunner {
         }
         #[cfg(test)]
         self.test_layer_drains.push((layer_index, slots));
-        let sparing = if spares_keyboard {
-            self.keyboard_keys_on(slots)
+        if spares_keyboard {
+            self.clear_link_arp_state_but_keyboard(layer_index);
         } else {
-            Vec::new()
-        };
-        if sparing.is_empty() {
             self.clear_link_arp_state_for_layer(layer_index);
-        } else {
-            self.clear_link_arp_state_sparing(layer_index, &sparing);
         }
         self.forget_live_keys(layer_index, slots, spares_keyboard);
         let mut drained = RoutedMusicalEvents {
             keys: self.clear_delayed_link_events_for_layer(layer_index),
             ..RoutedMusicalEvents::default()
         };
-        drained.keys.push(KeyEvent::ReleaseAll { slots, sparing });
+        drained.keys.push(KeyEvent::ReleaseAll {
+            slots,
+            spares_keyboard,
+        });
         if !spares_keyboard {
             self.forget_keyboard_notes(Some(layer_index), slots);
         }

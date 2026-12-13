@@ -150,6 +150,7 @@ mod tests {
             cuts: true,
             lane_source: None,
             origin: None,
+            keyboard: false,
             arp_gap: None,
             layer: None,
             live: false,
