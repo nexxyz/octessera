@@ -102,3 +102,45 @@ fn a_held_keys_turns_follow_vel_scale_and_transpose() {
     played.extend(struck(&mut runner, 12));
     assert_eq!(played, [(a, 96), (a + 7, 48)]);
 }
+
+fn transpose_to(runner: &mut NativeRunner, x: usize) {
+    runner.active_play_mode = ActivePlayMode::Page(PlayMode::Transpose);
+    device_input(runner, json!({ "type": "grid_press", "x": x, "y": 3 }));
+    device_input(runner, json!({ "type": "grid_release", "x": x, "y": 3 }));
+    runner.active_play_mode = ActivePlayMode::None;
+}
+
+/// A turn takes the Transpose in force at the turn in place of the one at the press, never both:
+/// pressed at +2 it plays the mapped note +2, moved to +5 the note +5 (not +7), and its key-up
+/// lets the turn that sounded end at that pitch.
+#[test]
+fn a_held_keys_turns_replace_the_press_transpose_with_the_current_one() {
+    let [a, ..] = row_notes();
+    let mut runner = arp_keys(ArpMode::Up, "1/8");
+    runner.instruments[0].kind = InstrumentType::Synth;
+    transpose_to(&mut runner, 2);
+    press(&mut runner, 1);
+    let at_press: Vec<u8> = struck(&mut runner, 12)
+        .iter()
+        .map(|(note, _)| *note)
+        .collect();
+    transpose_to(&mut runner, 4);
+    let moved: Vec<u8> = struck(&mut runner, 12)
+        .iter()
+        .map(|(note, _)| *note)
+        .collect();
+    assert_eq!((at_press, moved), (vec![a + 2], vec![a + 5]));
+    release(&mut runner, 1);
+    let after = routed_events(&pulse_by_pulse(&mut runner, 24), false);
+    assert!(
+        !after
+            .iter()
+            .any(|event| matches!(event, MusicalEvent::NoteOn { .. })),
+        "{after:?}"
+    );
+    assert_eq!(
+        runner.held_keys.held_count(),
+        0,
+        "the key-up let the turn go"
+    );
+}
