@@ -161,7 +161,7 @@ fn a_build_edit_after_a_scan_dir_flip_keeps_the_line_where_it_was() {
         &mut runner,
         json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
     );
-    assert_eq!(runner.layer_behavior_rebuilds, 1);
+    assert_eq!(runner.layer_behavior_rebuilds, 0);
     assert_eq!(
         runner.layers[0]
             .engine

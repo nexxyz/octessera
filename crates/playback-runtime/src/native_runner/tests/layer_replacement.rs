@@ -309,20 +309,22 @@ fn assert_replacement_releases_held_note(midi: bool) {
 }
 
 #[test]
-pub(crate) fn fast_layer_edit_clears_only_the_target_link_arp_state() {
+pub(crate) fn an_in_place_setting_edit_keeps_every_link_arp_pool() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     put_arp_key(&mut runner, 0, 0, 60);
     put_arp_key(&mut runner, 1, 0, 64);
     let key = "layers.0.build.behaviorConfig.randomCellsPerTick";
     assert!(runner.menu.focus_item_key(key));
     runner.menu.state.editing = true;
+    runner.layer_behavior_rebuilds = 0;
 
     device_input(
         &mut runner,
         json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
     );
 
-    assert!(arp_pool_keys(&runner, 0).is_empty());
+    assert_eq!(runner.layer_behavior_rebuilds, 0);
+    assert_eq!(arp_pool_keys(&runner, 0).len(), 1);
     assert_eq!(arp_pool_keys(&runner, 1).len(), 1);
 }
 

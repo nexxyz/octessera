@@ -1,7 +1,7 @@
 use super::*;
 
 #[test]
-pub(crate) fn keyed_behavior_menu_leaf_recomposes_with_one_target_replacement() {
+pub(crate) fn keyed_behavior_menu_leaf_takes_over_a_held_value_in_place() {
     let mut runner = brain_target_runner();
     let key = "layers.1.build.behaviorConfig.randomSeedCells";
     runner.active_play_mode = ActivePlayMode::Page(PlayMode::Xy);
@@ -28,7 +28,7 @@ pub(crate) fn keyed_behavior_menu_leaf_recomposes_with_one_target_replacement() 
         json!({ "type": "encoder_turn", "delta": -1, "id": "main" }),
     );
 
-    assert_eq!(runner.layer_behavior_rebuilds, 1);
+    assert_eq!(runner.layer_behavior_rebuilds, 0);
     let edited = runner.menu.number_for_key(key).unwrap();
     assert_eq!(
         runner.layers[1].engine.serialized_state().unwrap()["randomSeedCells"],
@@ -42,7 +42,7 @@ pub(crate) fn keyed_behavior_menu_leaf_recomposes_with_one_target_replacement() 
 }
 
 #[test]
-pub(crate) fn aux_behavior_turn_takes_over_a_held_value_with_one_replacement() {
+pub(crate) fn aux_behavior_turn_takes_over_a_held_value_in_place() {
     let mut runner = brain_target_runner();
     let key = "layers.1.build.behaviorConfig.randomSeedCells";
     runner.active_play_mode = ActivePlayMode::Page(PlayMode::Xy);
@@ -65,7 +65,7 @@ pub(crate) fn aux_behavior_turn_takes_over_a_held_value_with_one_replacement() {
 
     runner.handle_aux_turn(0, 1).unwrap();
 
-    assert_eq!(runner.layer_behavior_rebuilds, 1);
+    assert_eq!(runner.layer_behavior_rebuilds, 0);
     assert_eq!(
         runner.layers[1].behavior_config["randomSeedCells"],
         base_before + 1
@@ -120,7 +120,7 @@ pub(crate) fn physical_aux_turn_takes_over_its_held_target_only() {
         &mut runner,
         json!({ "type": "encoder_turn", "id": "aux1", "delta": 1 }),
     );
-    assert_eq!(runner.layer_behavior_rebuilds, 1);
+    assert_eq!(runner.layer_behavior_rebuilds, 0);
     assert_eq!(runner.fast_autosave_marks, 1);
     assert_eq!(
         runner.layers[1].behavior_config["randomSeedCells"],
@@ -151,7 +151,7 @@ pub(crate) fn physical_aux_turn_takes_over_its_held_target_only() {
         &mut runner,
         json!({ "type": "encoder_turn", "id": "aux1", "delta": 1 }),
     );
-    assert_eq!(runner.layer_behavior_rebuilds, 2);
+    assert_eq!(runner.layer_behavior_rebuilds, 0);
     assert_eq!(runner.fast_autosave_marks, 2);
     assert_eq!(runner.transport, transport_before);
     assert_eq!(runner.menu.rebuild_count, menu_rebuilds_before);

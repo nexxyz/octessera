@@ -123,15 +123,14 @@ impl NativeRunner {
             self.yield_behavior_config_fields_to_edit(layer_index, &fields);
         }
         let engine_config = next_config.clone();
-        let in_place = behavior_id == "looper"
-            && fields.iter().all(|field| {
-                self.layers[layer_index]
-                    .engine
-                    .set_behavior_setting(field, &engine_config[field.as_str()])
-            });
+        let in_place = fields.iter().all(|field| {
+            self.layers[layer_index]
+                .engine
+                .set_behavior_setting(field, &engine_config[field.as_str()])
+        });
         if !in_place {
-            // A sequencer's pattern and a looper's recording are made by hand, so their settings
-            // keep them; other behaviors re-initialise their world from the new settings.
+            // A setting the running world can't take restarts it; a sequencer's pattern and a
+            // looper's recording are made by hand, so even then they keep them.
             let saved_state = matches!(behavior_id.as_str(), "sequencer" | "looper")
                 .then(|| self.serialized_state_for_layer(layer_index).ok())
                 .flatten()

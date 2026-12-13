@@ -1257,21 +1257,20 @@ is one of the keys under test.
   bank instead. A System row binds nothing (see [Parameter target pickers](#parameter-target-pickers)).
 - A regular press triggers the press slot action; a regular turn adjusts the turn slot value. Enum
   turns clamp without wrapping; bool turns go `-1 => Off`, `+1 => On`.
-- `activeBehavior` and `behaviorConfig.*` updates re-initialize behavior state, except on a
-  sequencer, whose settings (pages, view, advance) keep the drawn pattern. A pattern behavior keeps
-  its place in its cycle and the hits pressed in or out of it (a Cycle change clears those). A
-  setting a behavior action turned (Gravity Dir, Fractal, wind direction, field sign, food layout)
-  is kept in `behaviorConfig`, so the next settings change starts from it.
-- A modulation source holding a `behaviorConfig.*` row (such as layer X/Y, XY or an LFO) sets it
-  on the running world instead: the world, its place and its sounding notes stay, and the next
-  step plays the new value. Kuramoto's Frequency Spread retunes the oscillators, Lava Lamp's Blob
+- `activeBehavior` updates re-initialize behavior state. A setting a behavior action turned
+  (Gravity Dir, Fractal, wind direction, field sign, food layout) is kept in `behaviorConfig`, so
+  the next settings change starts from it.
+- A `behaviorConfig.*` change, whether a menu edit, an Aux turn, a Faders press or a source holding
+  the row (layer X/Y, XY, MIDI CC In or an LFO), sets it on the running world: the world, its place
+  and its sounding notes stay, and the next step plays the new value. Kuramoto's Frequency Spread retunes the oscillators, Lava Lamp's Blob
   Count adds blobs at the bottom or drops the newest on the next step, Cyclic's States folds
   tiles into the new count, a lowered cap (Ant Max Ants, Bounce Max Balls, Twinkle Density)
   removes the extras on the next step, and a pattern behavior draws its next step with the new
   value. Rows a world must start over
   for still re-initialize it: Boids Flock Size, Orbit Particle Count, Physarum Agent Count, Pong
   Paddle Size, Blockout Start Rows, Keys Quantize and the Sequencer page rows (which keep the
-  drawn pages).
+  drawn pages). A pattern behavior that starts over keeps its place in its cycle and the hits
+  pressed in or out of it (a Cycle change clears those).
 - Aux value changes become autosave-eligible after the native 150 ms edit debounce, counted from
   the first unsettled edit. Pi autosaves write the latest eligible revision two seconds after the
   first unsaved one, whether transport is playing or stopped; newer revisions do not move that

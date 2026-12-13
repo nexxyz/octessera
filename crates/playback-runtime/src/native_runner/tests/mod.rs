@@ -158,6 +158,7 @@ mod behavior_config_history_modulation;
 mod behavior_link_defaults;
 mod behavior_menu_defaults;
 mod behavior_palette;
+mod behavior_setting_edits_in_place;
 mod blockout_breaks;
 mod bluetooth;
 mod bound_behavior_actions;
