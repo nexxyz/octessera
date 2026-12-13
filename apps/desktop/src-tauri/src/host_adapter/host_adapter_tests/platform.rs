@@ -1,4 +1,5 @@
 use super::{next_event, platform_request, test_adapter};
+use crate::host_adapter::AppExit;
 use playback_runtime::{
     HostAdapter, HostMessage, RuntimeErrorCode, RuntimeErrorDomain, RuntimeOperation,
     RuntimePlatformEffect, RuntimePlatformRequest, RuntimeSetupPortalErrorCode,
@@ -264,12 +265,18 @@ fn usb_sd2_transfer_is_refused_as_unsupported() {
 }
 
 #[test]
-fn shutdown_effect_sets_pending_shutdown_request() {
-    let (mut adapter, _) = test_adapter();
-    let follow_ups = adapter
-        .handle_platform_effect(&platform_request(RuntimePlatformEffect::Shutdown))
-        .unwrap();
-    assert!(follow_ups.is_empty());
-    assert!(adapter.take_shutdown_request());
-    assert!(!adapter.take_shutdown_request());
+fn power_effects_request_quit_or_relaunch() {
+    for (effect, expected) in [
+        (RuntimePlatformEffect::Shutdown, AppExit::Quit),
+        (RuntimePlatformEffect::Reboot, AppExit::Relaunch),
+        (RuntimePlatformEffect::RestartApp, AppExit::Relaunch),
+    ] {
+        let (mut adapter, _) = test_adapter();
+        let follow_ups = adapter
+            .handle_platform_effect(&platform_request(effect))
+            .unwrap();
+        assert!(follow_ups.is_empty());
+        assert_eq!(adapter.take_app_exit(), Some(expected));
+        assert_eq!(adapter.take_app_exit(), None);
+    }
 }

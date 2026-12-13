@@ -50,7 +50,7 @@ fn test_adapter_with_recording_dir(
         selected_midi_input_id: None,
         midi_output_missing: false,
         midi_input_missing: false,
-        shutdown_requested: false,
+        app_exit: None,
         momentary_fx_types: playback_runtime::MomentaryFxTypes::new(),
     };
     (adapter, engine_rx)

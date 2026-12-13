@@ -5,6 +5,7 @@ use playback_runtime::{
     HostMessage, RunnerMessage, RuntimeErrorCode, RuntimeErrorDomain, RuntimeErrorFacts,
     RuntimeIngest, RuntimeOperation,
 };
+use crate::host_adapter::AppExit;
 use std::time::Duration;
 #[cfg(debug_assertions)]
 use std::time::Instant;
@@ -13,7 +14,7 @@ use tauri::Emitter;
 /// Where the worker's message batches go, and who closes the app after a shutdown request.
 pub(crate) trait RuntimeEmitter: Send + Sync {
     fn emit_runtime_messages(&self, payload: RuntimeMessagesPayload) -> Result<(), String>;
-    fn exit_app(&self);
+    fn exit_app(&self, exit: AppExit);
 }
 
 impl RuntimeEmitter for tauri::AppHandle {
@@ -22,8 +23,11 @@ impl RuntimeEmitter for tauri::AppHandle {
             .map_err(|e| format!("failed to emit runtime messages: {e}"))
     }
 
-    fn exit_app(&self) {
-        self.exit(0);
+    fn exit_app(&self, exit: AppExit) {
+        match exit {
+            AppExit::Quit => self.exit(0),
+            AppExit::Relaunch => self.restart(),
+        }
     }
 }
 
@@ -135,13 +139,13 @@ impl RuntimeWorker {
     }
 
     fn maybe_exit_after_shutdown_request(&mut self) {
-        if !self.adapter.take_shutdown_request() {
+        let Some(exit) = self.adapter.take_app_exit() else {
             return;
-        }
+        };
         let emitter = self.emitter.clone();
         std::thread::spawn(move || {
             std::thread::sleep(Duration::from_millis(150));
-            emitter.exit_app();
+            emitter.exit_app(exit);
         });
     }
 }

@@ -5,7 +5,7 @@
 use super::super::{desktop_native_runner_config, RuntimeEmitter, RuntimeWorker, WorkerCommand};
 use crate::audio_prep_service::spawn_desktop_audio_control;
 use crate::desktop_platform_service::spawn_desktop_platform_service;
-use crate::host_adapter::{DesktopHostAudioState, DesktopPlaybackHostAdapter};
+use crate::host_adapter::{AppExit, DesktopHostAudioState, DesktopPlaybackHostAdapter};
 use crate::recording::DesktopRecording;
 use crate::types::RuntimeMessagesPayload;
 use playback_runtime::scenario::{grid, ScenarioBuilder, SetupStep};
@@ -25,7 +25,7 @@ impl RuntimeEmitter for ChannelEmitter {
         Ok(())
     }
 
-    fn exit_app(&self) {}
+    fn exit_app(&self, _exit: AppExit) {}
 }
 
 /// The shipped patch with L1 on Keys and its Arp on Up, and Auto Save on.

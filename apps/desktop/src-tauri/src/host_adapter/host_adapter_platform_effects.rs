@@ -1,4 +1,4 @@
-use super::{host_adapter_recording, DesktopPlaybackHostAdapter};
+use super::{host_adapter_recording, AppExit, DesktopPlaybackHostAdapter};
 use crate::desktop_platform_service::DesktopPlatformServiceKind;
 use crate::midi;
 use playback_runtime::{
@@ -212,10 +212,16 @@ impl DesktopPlaybackHostAdapter {
                     },
                 }])
             }
-            RuntimePlatformEffect::Reboot | RuntimePlatformEffect::Shutdown => {
+            RuntimePlatformEffect::Reboot
+            | RuntimePlatformEffect::RestartApp
+            | RuntimePlatformEffect::Shutdown => {
                 let recording_result =
                     host_adapter_recording::finalize_for_shutdown(&self.audio.recording, request)?;
-                self.shutdown_requested = true;
+                self.app_exit = Some(if effect == &RuntimePlatformEffect::Shutdown {
+                    AppExit::Quit
+                } else {
+                    AppExit::Relaunch
+                });
                 Ok(recording_result
                     .into_iter()
                     .map(|result| HostMessage::RuntimeResult { result })
@@ -223,9 +229,6 @@ impl DesktopPlaybackHostAdapter {
             }
             RuntimePlatformEffect::UpdateCheck => Ok(vec![HostMessage::RuntimeResult {
                 result: open_releases_page(),
-            }]),
-            RuntimePlatformEffect::RestartApp => Ok(vec![HostMessage::RuntimeResult {
-                result: request.unsupported_result("App restart is Pi-only".into()),
             }]),
             RuntimePlatformEffect::ApplyDeviceConfig { .. } => {
                 Ok(vec![HostMessage::RuntimeResult {

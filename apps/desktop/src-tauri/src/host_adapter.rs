@@ -23,6 +23,13 @@ use std::path::PathBuf;
 use std::sync::mpsc::{Sender, SyncSender};
 use std::time::{Duration, Instant};
 
+/// How the simulator closes after a Reboot, Restart or Shutdown effect.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum AppExit {
+    Quit,
+    Relaunch,
+}
+
 pub(crate) struct DesktopPlaybackHostAdapter {
     pub(crate) audio: DesktopHostAudioState,
     pub(crate) midi_out: TimedMidiSender,
@@ -36,7 +43,7 @@ pub(crate) struct DesktopPlaybackHostAdapter {
     selected_midi_input_id: Option<String>,
     midi_output_missing: bool,
     midi_input_missing: bool,
-    shutdown_requested: bool,
+    app_exit: Option<AppExit>,
     momentary_fx_types: MomentaryFxTypes,
 }
 
@@ -76,7 +83,7 @@ impl DesktopPlaybackHostAdapter {
             selected_midi_input_id: None,
             midi_output_missing: false,
             midi_input_missing: false,
-            shutdown_requested: false,
+            app_exit: None,
             momentary_fx_types: MomentaryFxTypes::new(),
         }
     }
@@ -111,10 +118,8 @@ impl DesktopPlaybackHostAdapter {
         Ok(outputs)
     }
 
-    pub(crate) fn take_shutdown_request(&mut self) -> bool {
-        let requested = self.shutdown_requested;
-        self.shutdown_requested = false;
-        requested
+    pub(crate) fn take_app_exit(&mut self) -> Option<AppExit> {
+        self.app_exit.take()
     }
 
     pub(crate) fn flush_due_default_save(&mut self) -> Result<Vec<HostMessage>, String> {
