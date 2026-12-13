@@ -60,21 +60,19 @@ impl BehaviorWorld for RaindropsState {
         _context: &mut BehaviorContext,
     ) -> RaindropsState {
         let mut next = state.clone();
-        match input {
+        let pressed = match input {
             DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
                 if action_type == "dropNow" =>
             {
-                let mut rng = crate::behavior_random::rng();
-                next.drops.push(DropTile {
-                    x: rng.gen_range(0..GRID_WIDTH),
-                    y: GRID_HEIGHT - 1,
-                });
+                drop_from_top(
+                    &mut next,
+                    crate::behavior_random::rng().gen_range(0..GRID_WIDTH),
+                );
+                None
             }
             DeviceInput::GridPress { x, y } if x < GRID_WIDTH && y == 0 => {
-                next.drops.push(DropTile {
-                    x,
-                    y: GRID_HEIGHT - 1,
-                })
+                drop_from_top(&mut next, x);
+                Some(grid_index(x, y))
             }
             DeviceInput::GridPress { x, y } if x < GRID_WIDTH && y < GRID_HEIGHT => {
                 next.rings.push(Ring {
@@ -82,12 +80,16 @@ impl BehaviorWorld for RaindropsState {
                     oy: y,
                     radius: 0,
                 });
-                let index = grid_index(x, y);
-                next.tiles[index] = true;
-                next.trigger_types = trigger_types_from_tiles(&state.tiles, &next.tiles);
-                next.trigger_types[index] = TileTriggerType::Activate;
+                Some(grid_index(x, y))
             }
             _ => return state,
+        };
+        if let Some(index) = pressed {
+            next.tiles[index] = true;
+        }
+        next.trigger_types = trigger_types_from_tiles(&state.tiles, &next.tiles);
+        if let Some(index) = pressed {
+            next.trigger_types[index] = TileTriggerType::Activate;
         }
         next
     }
@@ -234,6 +236,15 @@ fn from_value(data: &Value) -> RaindropsState {
     }
 }
 
+/// A drop that starts on the top row of column `x` and shows there at once.
+fn drop_from_top(state: &mut RaindropsState, x: usize) {
+    state.drops.push(DropTile {
+        x,
+        y: GRID_HEIGHT - 1,
+    });
+    state.tiles[grid_index(x, GRID_HEIGHT - 1)] = true;
+}
+
 fn in_ring(cx: usize, cy: usize, ox: usize, oy: usize, r: usize) -> bool {
     let dx = cx as isize - ox as isize;
     let dy = cy as isize - oy as isize;
@@ -301,7 +312,14 @@ mod tests {
                 .unwrap();
         let state =
             RaindropsState::on_input(state, DeviceInput::GridPress { x: 2, y: 0 }, &mut context);
+        let top = grid_index(2, GRID_HEIGHT - 1);
+        let bottom = grid_index(2, 0);
+        assert!(state.tiles[top] && state.tiles[bottom]);
+        assert_eq!(state.trigger_types[top], TileTriggerType::Activate);
+        assert_eq!(state.trigger_types[bottom], TileTriggerType::Activate);
         let ticked = RaindropsState::on_tick(state, &mut context);
+        assert_eq!(ticked.trigger_types[top], TileTriggerType::Deactivate);
+        assert_eq!(ticked.trigger_types[bottom], TileTriggerType::Deactivate);
         assert_eq!(
             ticked.drops[0],
             DropTile {
@@ -327,6 +345,23 @@ mod tests {
         assert!(RaindropsState::on_tick(no_ring, &mut context)
             .rings
             .is_empty());
+    }
+
+    #[test]
+    fn drop_now_shows_its_drop_on_the_top_row_at_once() {
+        let mut context = BehaviorContext::new();
+        let state = RaindropsState::init(serde_json::json!({ "autoDropInterval": 0 })).unwrap();
+        let dropped = RaindropsState::on_input(
+            state,
+            DeviceInput::BehaviorAction(BehaviorActionInput {
+                action_type: "dropNow".into(),
+            }),
+            &mut context,
+        );
+        let top = grid_index(dropped.drops[0].x, GRID_HEIGHT - 1);
+        assert_eq!(dropped.drops[0].y, GRID_HEIGHT - 1);
+        assert!(RaindropsState::render_model(&dropped).tiles[top]);
+        assert_eq!(dropped.trigger_types[top], TileTriggerType::Activate);
     }
 
     #[test]

@@ -897,16 +897,16 @@ lightning actions
   ticks 1-96 by 16: b2ad976f 956cdd3f 9fb58c77 b6c6251c 226756e5 ec02098c
 
 raindrops autoDropInterval=11
-  ticks 1-96 by 16: 8c69b05d 75eaeb1b c3f1d8d8 6cbb0b03 bbe9a9a6 0ceb2bca
+  ticks 1-96 by 16: 8c69b05d 75eaeb1b 8e6efdd3 6cbb0b03 bbe9a9a6 0ceb2bca
 
 raindrops spawnStep=31
-  ticks 1-96 by 16: 37f09c00 ed3d504b dc87b9e1 ada5d427 95d8bc27 1bee8f9d
+  ticks 1-96 by 16: 37f09c00 ed3d504b 55231647 ada5d427 95d8bc27 1bee8f9d
 
 raindrops splashRadius=9
-  ticks 1-96 by 16: 1576f095 3aec8d15 99df8464 d82928d5 1e41f007 eb232563
+  ticks 1-96 by 16: 1576f095 3aec8d15 89c70234 d82928d5 1e41f007 eb232563
 
 raindrops actions
-  ticks 1-96 by 16: b249e2c0 9ce43f53 8052027f cead694d 9608e370 ac3a271d
+  ticks 1-96 by 16: b249e2c0 9ce43f53 cfd002dc cead694d 9608e370 ac3a271d
 
 reaction_diffusion feedPct=75
   ticks 1-96 by 16: 580c9bfc a9a68e2c 24f43e3d 02296acc 2163bc75 191e9051
