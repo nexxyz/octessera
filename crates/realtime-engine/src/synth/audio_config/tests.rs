@@ -204,7 +204,7 @@ fn pluck_slot_defaults_and_numeric_validation_preserve_other_sources() {
             pluck.amp_env.sustain_pct,
             pluck.amp_env.release_ms
         ),
-        (0.0, 0.0, 100.0, 900.0)
+        (0.0, 300.0, 100.0, 900.0)
     );
     assert_eq!(
         pluck.filter.cutoff_hz,

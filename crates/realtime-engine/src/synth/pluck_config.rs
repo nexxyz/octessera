@@ -40,7 +40,7 @@ impl Default for PluckConfig {
             amp: synth.amp,
             amp_env: EnvConfig {
                 attack_ms: 0.0,
-                decay_ms: 0.0,
+                decay_ms: 300.0,
                 sustain_pct: 100.0,
                 release_ms: 900.0,
             },
