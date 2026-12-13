@@ -295,8 +295,8 @@ Shape
 - Each instrument saves its stamp values with the patch as `instruments[i].tileStamp`, with
   `level: null` for Base. Loading a patch replaces them; a patch saved without them loads
   Tile Tune 0, Tile Fine 0 and Base.
-- Base-level tiles play at the trigger velocity. High/Medium/Low tiles play the Vel Levels
-  velocities, still scaled by velocity shaping.
+- A Sampler's Base-level tiles play Base Vel scaled by the trigger velocity; a Drum's play the
+  trigger velocity. High/Medium/Low tiles play the Vel Levels velocities, scaled the same way.
 - Stamped values are offsets, so slot-wide Tune, Gain, Filter, velocity shaping, and their
   modulation bindings still act on every stamped tile.
 - Follow Transp. (default off) lets Play Transpose shift this instrument's tiles too (see
