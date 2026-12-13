@@ -152,8 +152,8 @@ fn a_lower_max_balls_drops_the_extra_balls_with_their_offs() {
     BounceState::set_setting(&mut s, "maxBalls", &serde_json::json!(2));
     let s = BounceState::on_tick(s, &mut context);
     assert_eq!(s.balls.len(), 2);
-    for index in 0..TILE_COUNT {
-        if lit_before[index] && !s.tiles[index] {
+    for (index, lit) in lit_before.iter().enumerate() {
+        if *lit && !s.tiles[index] {
             assert_eq!(s.trigger_types[index], TileTriggerType::Deactivate);
         }
     }
