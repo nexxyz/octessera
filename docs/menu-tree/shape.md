@@ -74,7 +74,7 @@ Shape
 │   │   ├── Follow Pitch: [on | off]             ← default off
 │   │   ├── Filter (group)                       ← Type, Cutoff, Res, Env Amount, Key Tracking
 │   │   ├── Level (group)
-│   │   │   ├── Gain: [0..300] %                 ← default 100 (a synth's level); 286 plays a sample as recorded
+│   │   │   ├── Gain: [0..300] %                 ← default 100, the sample as recorded
 │   │   │   ├── Vel Sens: [0..100]
 │   │   │   ├── Base Vel: [1..127]               ← used by Base-level tiles
 │   │   │   ├── Vel Levels: [on | off]           ← off: every tile plays at Base Vel, stamped levels kept
@@ -251,8 +251,8 @@ Shape
   slot's Start and Loop rows to their defaults, and put Filter, Amp Env, Filter Env and Vel Sens
   back to the Sampler's defaults. Gain, Tune, Base Vel and the Vel Levels, tile assignments and
   the selected Sample Slot stay.
-- Sampler voices share the synth voices' x0.35 headroom: Gain 100% sits at an Init synth's level
-  and 286% plays a sample at its recorded level, as the factory I2 does.
+- Gain 100% plays a sample at its recorded level; 300% is three times louder. Drum voices are
+  synthesized, so Drum Gain stays on Synth's scale.
 - Start, Loop, Loop Start, Loop End, and Loop Fade belong to the selected sample slot and save
   with it as `instruments[i].sample.slots[n].startPct`, `loop`, `loopStartPct`, `loopEndPct`, and
   `loopFadeMs`; the other Sampler rows are slot-wide. Start and the loop points are percent of the

@@ -131,8 +131,9 @@ fn the_0815_shipped_defaults_load_as_todays() {
         .unwrap()
         .patch;
     assert_ne!(stored, today);
-    // 0.9.6 moved the factory patch's MIDI channels from 1 to each slot's number; the boards'
-    // stores are normalized by hand, so an old default only differs there.
+    // 0.9.6 moved the factory patch's MIDI channels from 1 to each slot's number and its Sampler
+    // Gain from 286% to 100%, the same recorded level; the boards' stores are normalized by hand,
+    // so an old default only differs there.
     let loaded = |old: &Value| {
         let mut loaded =
             super::super::super::with_added_keys(&super::super::super::without_retired_keys(old));
@@ -143,6 +144,9 @@ fn the_0815_shipped_defaults_load_as_todays() {
             .enumerate()
         {
             instrument["midi"]["channel"] = json!(slot + 1);
+            if instrument["sample"]["amp"]["gainPct"] == 286 {
+                instrument["sample"]["amp"]["gainPct"] = json!(100);
+            }
         }
         loaded
     };

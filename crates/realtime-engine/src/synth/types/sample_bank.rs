@@ -103,8 +103,7 @@ impl Default for SampleShapeConfig {
     }
 }
 
-/// The loudest Sampler Gain: voices take the synth's ×0.35 headroom, so 300% plays a sample a
-/// little above its recorded level.
+/// The loudest Sampler Gain: 100% plays a sample at its recorded level, 300% three times louder.
 pub const SAMPLE_GAIN_MAX_PCT: f32 = 300.0;
 /// The longest forward-loop crossfade Loop Fade sets, in ms.
 pub const SAMPLE_LOOP_FADE_MAX_MS: f32 = 100.0;

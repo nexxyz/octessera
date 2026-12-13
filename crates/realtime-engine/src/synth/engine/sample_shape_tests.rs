@@ -242,7 +242,7 @@ fn sample_preview_plays_the_file_untouched_whatever_the_slot_does() {
 }
 
 #[test]
-fn sampler_gain_takes_the_synth_headroom_so_286_pct_plays_the_file_at_its_level() {
+fn sampler_gain_100_pct_plays_the_file_at_its_recorded_level() {
     let steady = |gain: f32| {
         let mut engine = sampler_engine(SampleShapeConfig::default(), vec![0.5; RATE as usize]);
         engine.sample_banks[0].gain_pct = gain;
@@ -250,8 +250,8 @@ fn sampler_gain_takes_the_synth_headroom_so_286_pct_plays_the_file_at_its_level(
         render(&mut engine, ms(100.0))[ms(50.0)] / std::f32::consts::FRAC_1_SQRT_2
     };
 
-    assert!((steady(100.0) - 0.5 * 0.35).abs() < 1e-4);
-    assert!((steady(286.0) - 0.5 * 1.001).abs() < 1e-4);
+    assert!((steady(100.0) - 0.5).abs() < 1e-4);
+    assert!((steady(50.0) - 0.25).abs() < 1e-4);
     assert_eq!(steady(400.0), steady(300.0));
 }
 

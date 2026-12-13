@@ -416,7 +416,7 @@
         "gateNote": "1/16",
         "sample": {
           "amp": {
-            "gainPct": 286,
+            "gainPct": 100,
             "velocitySensitivityPct": 100
           },
           "ampEnv": {

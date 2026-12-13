@@ -689,7 +689,7 @@ native_drum_follow_transpose	*	key:instruments.*.drum.followTranspose	bool	Follo
 native_drum_level_high	*	key:instruments.*.drum.velocityLevels.high	number	High	Velocity played by drum tiles stamped with Tile Level High.	Vel Curve and Vel Scale shape the final velocity last.
 native_drum_level_medium	*	key:instruments.*.drum.velocityLevels.medium	number	Medium	Velocity played by drum tiles stamped with Tile Level Medium.	Vel Curve and Vel Scale shape the final velocity last.
 native_drum_level_low	*	key:instruments.*.drum.velocityLevels.low	number	Low	Velocity played by drum tiles stamped with Tile Level Low.	Vel Curve and Vel Scale shape the final velocity last.
-native_sampler_amp_gain	*	key:instruments.*.sample.amp.gainPct	number	Gain	Sets sampler loudness, 0 to 300%: 100% sits at a synth's level.	286% plays samples as recorded, as the factory I2 does; kit loads keep your Gain.
+native_sampler_amp_gain	*	key:instruments.*.sample.amp.gainPct	number	Gain	Sets sampler loudness, 0 to 300%: 100% plays samples as recorded.	Higher values push quiet samples up; kit loads keep your Gain.
 native_sampler_amp_vel	*	key:instruments.*.sample.amp.velocitySensitivityPct	number	Vel Sens	Controls how strongly trigger velocity affects sampler loudness.	Lower values flatten dynamics; higher values increase response.
 native_sampler_filter_type	*	key:instruments.*.sample.filter.type	enum	Type	lowpass keeps lows, highpass highs, bandpass a band; notch cuts a band around cutoff.	Cutoff, resonance and Filter Env shape it.
 native_sampler_filter_cutoff	*	key:instruments.*.sample.filter.cutoffHz	number	Cutoff	Sets the sampler filter cutoff; 0..255 spans 20 Hz to 20 kHz.	Samples start fully open (top, Res 0), which skips the filter; a highpass at 0 is open too.
