@@ -430,3 +430,36 @@ fn a_cc_the_runtime_sent_is_dropped_from_midi_in_for_250_ms() {
         .unwrap();
     assert_eq!(runner.heard.last(), Some(&cc(2, 74)), "no loop, no guard");
 }
+
+/// Panic's All Sound Off, Reset All Controllers and All Notes Off are sent CCs like any other, so
+/// a device echoing them back cannot let the player's held Notes In keys up.
+#[test]
+fn panics_ccs_coming_back_are_dropped_as_its_echo() {
+    let mut runtime = midi_out_runtime();
+    let mut runner = CcRunner::default();
+    let start = Instant::now();
+    let mut host = FakeHost {
+        clock: Some(start),
+        ..FakeHost::default()
+    };
+    let cc = |controller| HostMessage::MidiControlChange {
+        channel: 5,
+        controller,
+        value: 0,
+    };
+
+    runtime.panic(&mut host).unwrap();
+    host.clock = Some(start + Duration::from_millis(5));
+    for controller in [120, 121, 123] {
+        runtime
+            .dispatch_host_message(cc(controller), &mut runner, &mut host)
+            .unwrap();
+    }
+    assert!(runner.heard.is_empty(), "{:?}", runner.heard);
+
+    host.clock = Some(start + Duration::from_millis(300));
+    runtime
+        .dispatch_host_message(cc(123), &mut runner, &mut host)
+        .unwrap();
+    assert_eq!(runner.heard, [cc(123)]);
+}

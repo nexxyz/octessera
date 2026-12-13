@@ -294,6 +294,10 @@ impl PlaybackRuntime {
     pub fn panic<H: HostAdapter>(&mut self, host: &mut H) -> Result<(), String> {
         self.scheduled_note_offs.clear();
         self.scheduled_note_offs_dirty = false;
+        let sent_at = host.now();
+        for bytes in crate::timed_midi_sender::midi_panic_messages() {
+            self.sent_midi_notes.remember(&bytes, sent_at, false);
+        }
         host.panic_external_midi()
             .map_err(|error| error.to_string())
     }
