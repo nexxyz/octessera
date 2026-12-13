@@ -33,24 +33,14 @@ fn assert_binding_writes_what_the_menu_shows(
             Some(written),
             "{key} written {written}"
         );
-        let binding = NativeParamBinding {
-            key: key.into(),
-            label: None,
-            kind: "number".into(),
-            min: Some(f64::from(min)),
-            max: Some(f64::from(max)),
-            step: Some(1.0),
-            user_min: None,
-            user_max: None,
-            options: vec![],
-            invert: false,
-        };
-        let resting =
-            super::super::modulation::process_values::persistent_base_value(runner, &binding);
-        assert!(
-            (resting - f64::from(written)).abs() < 1e-6,
-            "{key} rests at {resting} after writing {written}"
-        );
+        if let Some(resting) =
+            super::super::modulation::process_audio::audio_base_value(runner, key)
+        {
+            assert!(
+                (resting - f64::from(written)).abs() < 1e-6,
+                "{key} rests at {resting} after writing {written}"
+            );
+        }
     }
 }
 

@@ -1,6 +1,7 @@
 use super::super::NativeRunner;
 use super::process_application::{apply_composed_audio_commands, ComposedAudioApplication};
 use super::process_sources::ModulationProcessState;
+use super::process_values::held_played_value;
 use super::tempo::{is_tempo_key, TEMPO_KEYS};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -17,9 +18,7 @@ impl ModulationProcessState {
                 continue;
             };
             let sources = self.key_sources(key);
-            let held = sources
-                .held
-                .map(|held| self.held_sum_value(runner, key, held));
+            let held = sources.held.map(held_played_value);
             let played = match sources.lfo {
                 Some(lfo) => {
                     let value = self.lfo_sum_value(runner, key, held, lfo);
@@ -41,7 +40,6 @@ impl ModulationProcessState {
                 runner.set_tempo_lfo(key, value.map(|(_, value)| *value));
             }
         }
-        self.cleanup_base_state(false, &dirty_keys);
         apply_composed_audio_commands(
             self,
             runner,

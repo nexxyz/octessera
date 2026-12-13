@@ -103,7 +103,7 @@ fn a_cc_on_an_option_row_shows_the_option_and_the_encoder_steps_from_it() {
 }
 
 #[test]
-fn xy_shows_what_it_set_and_the_earlier_value_returns_when_it_lets_go() {
+fn xy_shows_what_it_set_and_the_value_stays_when_it_lets_go() {
     let key = "instruments.0.mixer.volume";
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.xy.smoothing_ms = 0;
@@ -118,8 +118,8 @@ fn xy_shows_what_it_set_and_the_earlier_value_returns_when_it_lets_go() {
     assert_eq!(runner.menu.number_for_key(key), Some(0));
 
     runner.set_param_binding_target("xy:x", None);
-    assert_eq!(runner.instruments[0].volume, 30);
-    assert_eq!(runner.menu.number_for_key(key), Some(30));
+    assert_eq!(runner.instruments[0].volume, 0);
+    assert_eq!(runner.menu.number_for_key(key), Some(0));
 }
 
 #[test]

@@ -172,34 +172,15 @@ pub(crate) fn snapshot_preserves_saved_state_omission_rules_and_sequencer_state(
 }
 
 #[test]
-pub(crate) fn snapshot_overlays_owned_modulation_base_without_dropping_config_extensions() {
+pub(crate) fn snapshot_keeps_behavior_config_extensions() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.layers[0].behavior_config = json!({
         "randomSeedCells": 3,
         "extension": { "nested": [1, true, "keep"] }
     });
-    runner.modulation_process.base_discrete.insert(
-        "layers.0.build.behaviorConfig.randomSeedCells".into(),
-        (
-            NativeParamBinding {
-                key: "layers.0.build.behaviorConfig.randomSeedCells".into(),
-                label: None,
-                kind: "number".into(),
-                min: Some(0.0),
-                max: Some(20.0),
-                step: Some(1.0),
-                user_min: None,
-                user_max: None,
-                options: Vec::new(),
-                invert: false,
-            },
-            json!(9),
-        ),
-    );
-
     let payload = runner.capture_config_snapshot().into_payload();
     let behavior_config = &payload["runtimeConfig"]["layers"][0]["build"]["behaviorConfig"];
-    assert_eq!(behavior_config["randomSeedCells"], 9);
+    assert_eq!(behavior_config["randomSeedCells"], 3);
     assert_eq!(
         behavior_config["extension"]["nested"],
         json!([1, true, "keep"])

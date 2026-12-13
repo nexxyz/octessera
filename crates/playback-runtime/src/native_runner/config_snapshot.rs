@@ -69,7 +69,6 @@ struct NativeLayerConfigSnapshot {
     step_pulses: u32,
     behavior_config: Value,
     behavior_config_history: BTreeMap<String, Value>,
-    config_overrides: BTreeMap<String, Value>,
     seeded: bool,
     name: String,
     auto_name: bool,
@@ -235,9 +234,6 @@ impl NativeConfigSnapshot {
                 step_pulses: runner.layer_step_rate_pulses(index),
                 behavior_config: layer.behavior_config.clone(),
                 behavior_config_history: layer.behavior_config_history.clone(),
-                config_overrides: runner
-                    .modulation_process
-                    .persistent_behavior_config_overrides(index),
                 seeded: layer.seeded,
                 name: if layer.auto_name {
                     layer.behavior_id.clone()
@@ -336,16 +332,7 @@ impl NativeLayerConfigSnapshot {
                 json!(note_unit_from_pulses(self.step_pulses)),
             );
         }
-        let behavior_config = match self.behavior_config {
-            Value::Object(mut config) => {
-                for (field, value) in self.config_overrides {
-                    config.insert(field, value);
-                }
-                Value::Object(config)
-            }
-            config => config,
-        };
-        build.insert("behaviorConfig".into(), behavior_config);
+        build.insert("behaviorConfig".into(), self.behavior_config);
         build.insert(
             "behaviorConfigHistory".into(),
             Value::Object(self.behavior_config_history.into_iter().collect()),

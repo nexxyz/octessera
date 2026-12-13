@@ -135,7 +135,6 @@ pub(crate) fn physical_aux_turn_takes_over_its_held_target_only() {
     assert!(!runner
         .modulation_process
         .has_source(crate::native_runner::modulation::source::ModulationSourceId::play_x()));
-    assert!(!runner.modulation_process.base_discrete.contains_key(key));
     assert!(runner.pending.pending_autosave_payload_due_at.is_some());
     assert!(runner.pending.pending_save_revision.is_none());
     assert_eq!(runner.behavior_state_serialization_calls.get(), 0);

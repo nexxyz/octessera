@@ -302,27 +302,31 @@ fn mappings_round_trip_through_a_saved_patch_and_load_without_input() {
 }
 
 #[test]
-fn reset_all_controllers_restores_the_patch_value_on_its_channel_only() {
+fn reset_all_controllers_lets_go_on_its_channel_only_and_keeps_the_value() {
     let mut runner = midi_runner();
     map_velocity_to_cc1(&mut runner);
     runner.midi_cc_mappings[0].channel = 3;
-    let base = velocity(&runner);
+    let source = ModulationSourceId::midi_cc(0).unwrap();
 
     send_cc_bytes(&mut runner, &[[0xB2, 1, 0]]);
     assert_eq!(velocity(&runner), 0);
     send_cc_bytes(&mut runner, &[[0xB0, 121, 0]]);
-    assert_eq!(velocity(&runner), 0, "another channel's reset is ignored");
+    assert!(
+        runner.modulation_process.has_source(source),
+        "another channel's reset is ignored"
+    );
     send_cc_bytes(&mut runner, &[[0xB2, 121, 0]]);
-    assert_eq!(velocity(&runner), base);
+    assert_eq!(velocity(&runner), 0);
     assert_eq!(runner.midi_cc_mappings[0].last_value, None);
+    assert!(!runner.modulation_process.has_source(source));
 
     runner.midi_cc_mappings[0].channel = 0;
     send_cc_bytes(&mut runner, &[[0xBF, 1, 127]]);
     assert_eq!(velocity(&runner), 200);
     send_cc_bytes(&mut runner, &[[0xB5, 121, 0]]);
-    assert_eq!(
-        velocity(&runner),
-        base,
+    assert_eq!(velocity(&runner), 200);
+    assert!(
+        !runner.modulation_process.has_source(source),
         "an any-channel slot hears every reset"
     );
 }

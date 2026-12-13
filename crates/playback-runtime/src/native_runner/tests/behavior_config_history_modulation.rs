@@ -4,6 +4,7 @@ use super::*;
 
 /// The Pi default patch, whose L1 plays Life at Interval 1 and Step 0 and remembers Brain at
 /// Step 5, with L1's Y Slot 1 holding Life's `field` between `min` and `max` once Play runs.
+/// What the slot sets is an edit: it plays, is saved and is remembered.
 fn held_by_y_slot(field: &str, min: i64, max: i64) -> NativeRunner {
     let documents = split_system_patch_documents(&crate::pi_default_config()).unwrap();
     let mut patch = documents.patch;
@@ -59,24 +60,27 @@ fn saved_build(runner: &NativeRunner) -> Value {
 }
 
 #[test]
-pub(crate) fn a_held_y_slot_on_the_interval_leaves_the_remembered_life_interval_at_its_base() {
+pub(crate) fn a_held_y_slot_on_the_interval_saves_and_remembers_what_it_set() {
     let mut runner = held_by_y_slot("randomTickInterval", 10, 20);
+    let held = live(&runner, "randomTickInterval");
 
-    let build = saved_build(&runner);
-    assert_eq!(build["behaviorConfig"]["randomTickInterval"], 1);
     assert_eq!(
-        build["behaviorConfigHistory"]["life"]["randomTickInterval"],
-        1
+        saved_build(&runner)["behaviorConfig"]["randomTickInterval"],
+        held
     );
 
     select_behavior(&mut runner, "brain");
+    assert_eq!(
+        saved_build(&runner)["behaviorConfigHistory"]["life"]["randomTickInterval"],
+        held
+    );
     select_behavior(&mut runner, "life");
-    assert_eq!(live(&runner, "randomTickInterval"), 1);
-    assert_eq!(engine(&runner, "randomTickInterval"), 1);
+    assert_eq!(live(&runner, "randomTickInterval"), held);
+    assert_eq!(engine(&runner, "randomTickInterval"), held);
 }
 
 #[test]
-pub(crate) fn a_layer_switch_keeps_the_held_interval_playing_and_the_base_remembered() {
+pub(crate) fn a_layer_switch_keeps_the_held_interval_playing_and_remembered() {
     let key = "layers.0.build.behaviorConfig.randomTickInterval";
     let mut runner = held_by_y_slot("randomTickInterval", 10, 20);
     let held = live(&runner, "randomTickInterval");
@@ -96,13 +100,14 @@ pub(crate) fn a_layer_switch_keeps_the_held_interval_playing_and_the_base_rememb
     assert_eq!(engine(&runner, "randomTickInterval"), held);
     assert_eq!(
         saved_build(&runner)["behaviorConfigHistory"]["life"]["randomTickInterval"],
-        1
+        held
     );
 }
 
 #[test]
-pub(crate) fn a_behavior_switch_leaves_the_old_behaviors_held_base_out_of_the_new_one() {
+pub(crate) fn a_behavior_switch_keeps_the_held_value_out_of_the_new_behavior() {
     let mut runner = held_by_y_slot("spawnStep", 30, 63);
+    let held = live(&runner, "spawnStep");
 
     select_behavior(&mut runner, "brain");
 
@@ -110,5 +115,5 @@ pub(crate) fn a_behavior_switch_leaves_the_old_behaviors_held_base_out_of_the_ne
     assert_eq!(build["behaviorId"], "brain");
     assert_eq!(build["behaviorConfig"]["spawnStep"], 5);
     assert_eq!(build["behaviorConfigHistory"]["brain"]["spawnStep"], 5);
-    assert_eq!(build["behaviorConfigHistory"]["life"]["spawnStep"], 0);
+    assert_eq!(build["behaviorConfigHistory"]["life"]["spawnStep"], held);
 }

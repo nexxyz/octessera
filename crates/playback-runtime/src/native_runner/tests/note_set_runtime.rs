@@ -118,10 +118,6 @@ pub(crate) fn changed_note_set_drops_held_modulation_clears_link_state_and_delay
     assert_eq!(runner.layers[0].link.scale, "chromatic");
     assert!(!runner
         .modulation_process
-        .base_discrete
-        .contains_key(NOTE_SET_KEY));
-    assert!(!runner
-        .modulation_process
         .has_source(crate::native_runner::modulation::source::ModulationSourceId::play_x()));
     assert!(runner.config_dirty);
     assert!(runner.pending.pending_autosave_payload_due_at.is_some());

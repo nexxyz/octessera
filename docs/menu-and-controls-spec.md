@@ -1457,10 +1457,12 @@ is one of the keys under test.
   source that moves later drops the held source that moved before it, and the next CC or XY move
   takes the key back. A layer X/Y takes the key back when its trigger lands on another column or
   row; triggers on the coordinate it held leave the edit playing. Changing an FX bus, Global FX or Play FX
-  type counts as an edit of all that effect's parameters. LFOs keep adding on top of whichever value owns the key. Clearing a source
-  restores the value from before it took the key. The target's menu row shows the value a held
-  source sets, in the row's own units, and the restored value when it lets go, so the next
-  encoder click steps from what plays; an LFO's share never reaches the row. The Faders bar shows
+  type counts as an edit of all that effect's parameters. LFOs keep adding on top of whichever value owns the key. What a held source
+  sets is an edit, behavior settings included: it plays, is saved and stays. Clearing a source
+  (unbinding or retargeting it, CC 121, an FX or behavior type change) leaves the value where it
+  set it, and switching a behavior away and back brings that value back. The target's menu row
+  shows the value a held source sets, in the row's own units, so the next encoder click steps
+  from what plays; an LFO's share never reaches the row. The Faders bar shows
   the value of the held source that owns its target.
 - `BPM`, `Swing A` and `Swing B` follow the layers in the picker's `Link` group and take every source. A held
   layer X/Y, Play XY or MIDI CC In source sets them like a BPM or Swing row edit: the clock
@@ -1475,15 +1477,15 @@ is one of the keys under test.
 - Changed persistent grid/XY targets from one step share one revision and one delayed autosave
   payload; no immediate full payload or behavior-state serialization is emitted.
 - Config/patch transactions reset candidate modulation state, install all persistent owners, and
-  resample active XY afterwards so its captured base is the loaded value.
+  resample active XY afterwards.
 - Every LFO phase advances and wraps while playing, also when the LFO is off, untargeted, or at
   depth zero; only enabled targeted LFOs trigger modulation work. Other PPQN paths never advance
   LFOs or process unrelated held sources; wall-clock time only places the quarter-pulse step of
   a short LFO inside the current pulse.
 - Modulation sources, in their stable order: layer X/Y slots, Play X/Y, the eight Link LFOs, then
   the eight MIDI CC In slots. A CC slot holds its last value (`64` is the middle of the range) like a held XY position; a
-  loaded patch starts with none, and CC 121 (Reset All Controllers) drops the held values of the slots on its
-  channel ([link.md](menu-tree/link.md#midi-cc-in)). Play Faders are not
+  loaded patch starts with none, and CC 121 (Reset All Controllers) lets go of the slots on its channel and
+  their targets keep the values the slots set ([link.md](menu-tree/link.md#midi-cc-in)). Play Faders are not
   sources: a press sets its target like a menu edit ([play.md](menu-tree/play.md#faders)).
 - Layer X/Y, Play XY, LFO, and MIDI CC In assignments are staged through the native claim
   validator. An exclusive target may have one layer/Play/CC claim, and an LFO may never claim one. A rejected

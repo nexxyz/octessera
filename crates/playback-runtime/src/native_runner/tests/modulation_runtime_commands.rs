@@ -48,7 +48,7 @@ pub(crate) fn config_transaction_resamples_active_xy_against_candidate_inversion
 }
 
 #[test]
-pub(crate) fn config_load_captures_changed_xy_owner_then_clear_restores_loaded_base() {
+pub(crate) fn config_load_resamples_a_touched_xy_and_clearing_it_keeps_the_value() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.xy.smoothing_ms = 0;
     runner.instruments[1].volume = 20;
@@ -75,7 +75,7 @@ pub(crate) fn config_load_captures_changed_xy_owner_then_clear_restores_loaded_b
 
     assert_eq!(runner.instruments[1].volume, 100);
     runner.set_param_binding_target("xy:x", None);
-    assert_eq!(runner.instruments[1].volume, 30);
+    assert_eq!(runner.instruments[1].volume, 100);
 }
 
 #[test]

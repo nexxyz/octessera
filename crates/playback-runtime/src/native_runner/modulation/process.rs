@@ -5,7 +5,7 @@ use super::process_application::{
 #[cfg(test)]
 pub(in crate::native_runner) use super::process_audio::materialize_endpoint;
 pub(in crate::native_runner) use super::process_sources::ModulationProcessState;
-use super::process_values::stepped_binding_value;
+use super::process_values::{held_played_value, stepped_binding_value};
 use super::source::ModulationSourceId;
 use super::tempo::{is_tempo_key, TEMPO_KEYS};
 use std::collections::{BTreeMap, BTreeSet};
@@ -44,7 +44,7 @@ impl ModulationProcessState {
             self.dirty_keys.clear();
             self.dirty_persistent_keys.clear();
         }
-        let mut endpoints = dirty_keys
+        let endpoints = dirty_keys
             .iter()
             .filter_map(|key| self.key_endpoint(key))
             .collect::<BTreeSet<_>>();
@@ -52,56 +52,23 @@ impl ModulationProcessState {
         let mut lfo_sums = Vec::new();
         let mut resolved = BTreeMap::<String, (NativeParamBinding, Value)>::new();
         let mut audio_values = BTreeMap::<String, f64>::new();
-        let mut persistent_keys = BTreeSet::new();
         for key in &dirty_keys {
             let sources = self.key_sources(key);
             if let Some(held) = sources.held {
-                let value = self.held_sum_value(runner, key, held);
+                let value = held_played_value(held);
                 audio_values.insert(key.clone(), value);
                 let stepped = stepped_binding_value(held.0, value);
                 resolved.insert(key.clone(), (held.0.clone(), Value::from(stepped)));
-                persistent_keys.insert(key.as_str());
             }
             if let Some((binding, normalized)) = sources.choice {
                 let curve = runner.menu.curve_for_key(key);
                 let value = super::value::quantize_binding_value(normalized as f32, binding, curve);
                 resolved.insert(key.clone(), (binding.clone(), value));
-                persistent_keys.insert(key.as_str());
             }
             if let Some(lfo) = sources.lfo {
                 lfo_sums.push((key.as_str(), lfo));
             }
         }
-        for key in self
-            .base_keys(full_recomposition, &dirty_keys)
-            .filter(|key| self.base_values.contains_key(key))
-            .filter(|key| !persistent_keys.contains(key.as_str()))
-        {
-            let Some(binding) = self.base_bindings.get(&key).cloned() else {
-                continue;
-            };
-            let Some(value) = self.base_values.get(&key).copied() else {
-                continue;
-            };
-            if let Some(endpoint) = self.key_endpoint(&key) {
-                endpoints.insert(endpoint);
-            }
-            resolved.insert(key, (binding, Value::from(value)));
-        }
-        for key in self
-            .base_keys(full_recomposition, &dirty_keys)
-            .filter(|key| self.base_discrete.contains_key(key))
-            .filter(|key| !persistent_keys.contains(key.as_str()))
-        {
-            let Some((binding, value)) = self.base_discrete.get(&key).cloned() else {
-                continue;
-            };
-            if let Some(endpoint) = self.key_endpoint(&key) {
-                endpoints.insert(endpoint);
-            }
-            resolved.insert(key, (binding, value));
-        }
-
         let changed_keys = apply_persistent_modulation_values(
             runner,
             &resolved,
@@ -127,7 +94,6 @@ impl ModulationProcessState {
                 runner.set_tempo_lfo(key, value.map(|(_, value)| *value));
             }
         }
-        self.cleanup_base_state(full_recomposition, &dirty_keys);
         apply_composed_audio_commands(
             self,
             runner,
@@ -157,59 +123,7 @@ impl ModulationProcessState {
     }
 
     fn active_keys(&self) -> BTreeSet<String> {
-        self.source_keys
-            .keys()
-            .cloned()
-            .chain(self.base_values.keys().cloned())
-            .chain(self.base_discrete.keys().cloned())
-            .collect()
-    }
-
-    fn base_keys<'a>(
-        &'a self,
-        full_recomposition: bool,
-        dirty_keys: &'a BTreeSet<String>,
-    ) -> Box<dyn Iterator<Item = String> + 'a> {
-        if full_recomposition {
-            Box::new(
-                self.active_keys()
-                    .into_iter()
-                    .chain(dirty_keys.iter().cloned()),
-            )
-        } else {
-            Box::new(dirty_keys.iter().cloned())
-        }
-    }
-
-    pub(super) fn cleanup_base_state(
-        &mut self,
-        full_recomposition: bool,
-        dirty_keys: &BTreeSet<String>,
-    ) {
-        let all_keys = full_recomposition.then(|| {
-            self.base_values
-                .keys()
-                .chain(self.base_discrete.keys())
-                .cloned()
-                .chain(dirty_keys.iter().cloned())
-                .collect::<BTreeSet<_>>()
-        });
-        for key in all_keys.as_ref().unwrap_or(dirty_keys) {
-            let has_persistent_source = self
-                .source_keys
-                .get(key)
-                .into_iter()
-                .flatten()
-                .filter_map(|source| self.sources.get(source))
-                .any(|held| !held.transient_audio);
-            if has_persistent_source {
-                continue;
-            }
-            self.base_values.remove(key);
-            self.base_bindings.remove(key);
-            self.base_discrete.remove(key);
-            self.remove_key_if_unused(key);
-        }
+        self.source_keys.keys().cloned().collect()
     }
 
     fn clear_lfo_audio(&mut self, runner: &mut NativeRunner) {

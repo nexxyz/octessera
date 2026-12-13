@@ -9,7 +9,7 @@ impl NativeRunner {
         &mut self,
         layer_index: usize,
         behavior_id: &str,
-        mut config: Value,
+        config: Value,
     ) {
         if behavior_id == "none" || config.is_null() {
             return;
@@ -17,18 +17,6 @@ impl NativeRunner {
         let Some(layer) = self.layers.get_mut(layer_index) else {
             return;
         };
-        if let Value::Object(fields) = &mut config {
-            if layer.behavior_id == behavior_id {
-                for (field, base) in self
-                    .modulation_process
-                    .persistent_behavior_config_overrides(layer_index)
-                {
-                    if fields.contains_key(&field) {
-                        fields.insert(field, base);
-                    }
-                }
-            }
-        }
         layer
             .behavior_config_history
             .insert(behavior_id.into(), config);

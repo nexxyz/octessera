@@ -202,7 +202,7 @@ pub(crate) fn repeated_xy_input_does_not_dirty_or_reemit_the_same_result() {
 }
 
 #[test]
-pub(crate) fn xy_menu_removal_recomposes_the_held_target_to_its_base() {
+pub(crate) fn xy_menu_removal_keeps_the_held_value() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.active_play_mode = ActivePlayMode::Page(PlayMode::Xy);
     runner.xy.smoothing_ms = 0;
@@ -217,5 +217,8 @@ pub(crate) fn xy_menu_removal_recomposes_the_held_target_to_its_base() {
             target: "xy:x".into(),
         })
         .unwrap();
-    assert_eq!(runner.instruments[0].volume, 50);
+    assert_eq!(runner.instruments[0].volume, 100);
+    assert!(!runner
+        .modulation_process
+        .has_source(crate::native_runner::modulation::source::ModulationSourceId::play_x()));
 }

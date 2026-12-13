@@ -1,7 +1,6 @@
 use super::super::{NativeParamBinding, NativeRunner, Value};
 use super::audio::is_live_link_lfo_target;
-use super::keys::parse_layer_behavior_config_binding_key;
-use super::process_values::{current_discrete_value, numeric_sample, persistent_base_value};
+use super::process_values::numeric_sample;
 use super::source::ModulationSourceId;
 use crate::native_runner::modulation::target::{
     classify_key, Endpoint, TargetMode, TargetValueKind,
@@ -15,9 +14,6 @@ pub(in crate::native_runner) struct ModulationProcessState {
     pub(super) source_keys: BTreeMap<String, BTreeSet<ModulationSourceId>>,
     pub(super) dirty_keys: BTreeSet<String>,
     pub(super) dirty_persistent_keys: BTreeSet<String>,
-    pub(super) base_values: BTreeMap<String, f64>,
-    pub(super) base_bindings: BTreeMap<String, NativeParamBinding>,
-    pub(in crate::native_runner) base_discrete: BTreeMap<String, (NativeParamBinding, Value)>,
     pub(super) audio_commands: BTreeMap<Endpoint, Vec<crate::protocol::RuntimeAudioCommand>>,
     pub(super) active_endpoints: BTreeSet<Endpoint>,
     active_keys: BTreeSet<String>,
@@ -27,6 +23,7 @@ pub(in crate::native_runner) struct ModulationProcessState {
 
 #[derive(Clone, Debug, PartialEq)]
 pub(super) enum HeldValue {
+    Numeric(f64),
     NumericDelta(f64),
     DiscreteNormalized(f64),
 }
@@ -56,18 +53,8 @@ impl ModulationProcessState {
         let normalized = normalized.clamp(0.0, 1.0);
         self.yielded.remove(&source);
         let value = if mode == TargetMode::Numeric && value_kind == TargetValueKind::Numeric {
-            let base = *self
-                .base_values
-                .entry(binding.key.clone())
-                .or_insert_with(|| persistent_base_value(runner, &binding));
-            self.base_bindings
-                .entry(binding.key.clone())
-                .or_insert_with(|| binding.clone());
-            HeldValue::NumericDelta(numeric_sample(runner, &binding, normalized) - base)
+            HeldValue::Numeric(numeric_sample(runner, &binding, normalized))
         } else {
-            self.base_discrete
-                .entry(binding.key.clone())
-                .or_insert_with(|| (binding.clone(), current_discrete_value(runner, &binding)));
             HeldValue::DiscreteNormalized(normalized)
         };
         let next = HeldSource {
@@ -214,8 +201,8 @@ impl ModulationProcessState {
         self.active_endpoint_keys.get(endpoint)
     }
 
-    /// A manual edit owns `key` from now on: the held sources on it let go and the value they
-    /// held over is forgotten, so the edit is what plays; LFOs keep adding on top. True when an
+    /// A manual edit owns `key` from now on: the held sources on it let go, so the edit is what
+    /// plays; LFOs keep adding on top. True when an
     /// LFO still rides the key, so recomposing it sends the edited value.
     pub(in crate::native_runner) fn yield_key_to_edit(&mut self, key: &str) -> bool {
         for held in self.held_sources(key, None) {
@@ -224,10 +211,6 @@ impl ModulationProcessState {
             }
             self.clear_source(held);
         }
-        self.base_values.remove(key);
-        self.base_bindings.remove(key);
-        self.base_discrete.remove(key);
-        self.remove_key_if_unused(key);
         let lfo = self.source_keys.contains_key(key);
         if lfo {
             self.dirty_keys.insert(key.into());
@@ -248,17 +231,11 @@ impl ModulationProcessState {
     }
 
     pub(super) fn keys_under(&self, prefix: &str) -> Vec<String> {
-        let mut keys = self
-            .source_keys
+        self.source_keys
             .keys()
-            .chain(self.base_values.keys())
-            .chain(self.base_discrete.keys())
             .filter(|key| key.starts_with(prefix))
             .cloned()
-            .collect::<Vec<_>>();
-        keys.sort_unstable();
-        keys.dedup();
-        keys
+            .collect()
     }
 
     /// The held (non-LFO) sources on `key`, other than `except`.
@@ -290,28 +267,16 @@ impl ModulationProcessState {
         let source = self.held_sources(key, None).pop()?;
         let held = self.sources.get(&source)?;
         Some(match held.value {
-            HeldValue::NumericDelta(delta) => Value::from(super::process_values::canonical_clamp(
+            HeldValue::Numeric(value) => Value::from(super::process_values::canonical_clamp(
                 held.binding.min,
                 held.binding.max,
-                self.base_values.get(key).copied()? + delta,
+                value,
             )),
+            HeldValue::NumericDelta(_) => return None,
             HeldValue::DiscreteNormalized(normalized) => {
                 super::value::quantize_binding_value(normalized as f32, &held.binding, curve)
             }
         })
-    }
-
-    pub(in crate::native_runner) fn persistent_behavior_config_overrides(
-        &self,
-        layer_index: usize,
-    ) -> BTreeMap<String, Value> {
-        self.base_discrete
-            .iter()
-            .filter_map(|(key, (_, value))| {
-                let (index, field) = parse_layer_behavior_config_binding_key(key)?;
-                (index == layer_index).then(|| (field.into(), value.clone()))
-            })
-            .collect()
     }
 
     #[cfg(test)]
@@ -380,15 +345,6 @@ impl ModulationProcessState {
         });
         if remove_key {
             self.source_keys.remove(key);
-            self.remove_key_if_unused(key);
-        }
-    }
-
-    pub(super) fn remove_key_if_unused(&mut self, key: &str) {
-        if !self.source_keys.contains_key(key)
-            && !self.base_values.contains_key(key)
-            && !self.base_discrete.contains_key(key)
-        {
             self.remove_active_key(key);
         }
     }

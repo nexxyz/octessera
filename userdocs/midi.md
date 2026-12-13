@@ -31,8 +31,10 @@ controller's knobs and faders move parameters, much like the XY pad does.
 
 The parameter stays where the knob left it. The mappings save with the patch,
 but a freshly loaded patch keeps its saved values until you touch a knob, so
-nothing jumps on load. A "reset all controllers" button (CC 121) hands the
-parameters back to the patch values.
+nothing jumps on load. Whatever a knob sets is saved with the patch, just
+like turning the encoder. A "reset all controllers" button (CC 121), or
+clearing the Target, lets go of the knob and leaves its parameters where they
+are.
 
 Switches and lists (on/off, a choice of modes) take one driver at a time. If
 an XY slot or another CC already has one, you get
