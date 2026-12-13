@@ -179,6 +179,19 @@ impl NativeRunner {
                 None,
                 None,
             ]),
+            "looper" => self.with_step_rate([
+                Some(self.turn_press_slot(
+                    format!("{layer_prefix}.length"),
+                    "Length",
+                    NativeMenuAction::BehaviorAction("toggleMode".into()),
+                    "Punch",
+                )),
+                Some(self.press_slot(
+                    NativeMenuAction::BehaviorAction("clearLoop".into()),
+                    "Clear",
+                )),
+                None,
+            ]),
             "sequencer" => self.with_step_rate([
                 Some(self.turn_slot(format!("{layer_prefix}.pageX"), "Page X")),
                 Some(self.turn_slot(format!("{layer_prefix}.pageY"), "Page Y")),

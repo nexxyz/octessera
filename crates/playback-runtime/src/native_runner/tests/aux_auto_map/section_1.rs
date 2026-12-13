@@ -395,3 +395,39 @@ fn shapes_rows_map_life_spawn_interval_and_shape_to_the_aux_encoders() {
     );
     assert_eq!(shapes(&runner).1, "filled");
 }
+
+#[test]
+pub(crate) fn auto_map_gives_the_looper_length_punch_and_clear() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig {
+        behavior_id: "looper".into(),
+        ..NativeRunnerConfig::default()
+    })
+    .unwrap();
+    runner.rebuild_menu();
+    runner.menu.open_labels(&["Build", "L1: looper"]);
+    let length = runner.active_layer().behavior_config["length"].as_i64();
+    let _ = device_input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "id": "aux2", "delta": 1 }),
+    );
+    assert_eq!(
+        runner.active_layer().behavior_config["length"].as_i64(),
+        length.map(|length| length + 1)
+    );
+    let _ = device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "aux2" }),
+    );
+    assert!(runner
+        .display
+        .toast
+        .as_ref()
+        .unwrap()
+        .message
+        .starts_with("Looper: "));
+    let _ = device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "aux3" }),
+    );
+    assert_eq!(runner.display.toast.as_ref().unwrap().message, "L1 Clear");
+}

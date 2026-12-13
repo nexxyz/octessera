@@ -1346,7 +1346,8 @@ is one of the keys under test.
 - Behavior rows map Step Rate to Aux 1 and a behavior-specific set after it (for example Life:
   Count, then Interval with a Spawn press, then the glider Interval with a Glider press on
   Shift + Aux 1).
-  Sequencer maps Step Rate, Page X, Page Y, then Advance on Shift + Aux 1. Shapes maps Step
+  Sequencer maps Step Rate, Page X, Page Y, then Advance on Shift + Aux 1. Looper maps Step
+  Rate, Length with a Punch In/Out press, then a Clear Loop press. Shapes maps Step
   Rate, Lifespan, Interval with an Add Pulse press, then Shape on Shift + Aux 1.
   Behaviors without their own layout map only Step Rate. The active layer's
   `Beh.: <behavior>` row uses the same layout, so its caps, footer hints and Aux turns match the
