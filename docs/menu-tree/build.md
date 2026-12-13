@@ -162,7 +162,7 @@ A grid press flips its tile and keeps the flip as an edit on top of what the pat
 | Behavior | Config Items | Type/Options |
 |---|---|---|
 | none | *(none)* | — |
-| life | Interval: [1..20] | number, step 1 (default 1) |
+| life | Interval: [0..20] | number, step 1 (default 1; 0 disables the automatic bursts, as Count 0 does) |
 | life | Step: [0..63] | number, step 1 (default 0) |
 | life | Count: [0..20] | number, step 1 (default 0) |
 | life | Glider Interval: [0..20] | number, step 1 (default 0; 0 disables automatic glider injection); each automatic glider flies in from a random corner |
@@ -210,14 +210,14 @@ A grid press flips its tile and keeps the flip as an edit on top of what the pat
 | twinkle | !Reseed Stars | action, deterministic reset using `pattern` |
 | twinkle | !Clear Stars | action, clears the constellation without changing configuration |
 | ant | Max Ants: [1..100] | number, step 1 (default 50) |
-| ant | Interval: [0..20] | number, step 1 (default 16) |
+| ant | Interval: [0..20] | number, step 1 (default 16; 0 disables scheduled ants) |
 | ant | Step: [0..63] | number, step 1 (default 5) |
 | ant | !Spawn Ant | action |
-| bounce | Interval: [0..30] | number, step 1 (default 16) |
+| bounce | Interval: [0..30] | number, step 1 (default 16; 0 disables automatic balls) |
 | bounce | Step: [0..63] | number, step 1 (default 7) |
 | bounce | Max Balls: [1..100] | number, step 1 (default 60) |
 | bounce | !Add Ball | action |
-| bubbles | Interval: [0..30] | number, step 1 (default 3) |
+| bubbles | Interval: [0..30] | number, step 1 (default 3; 0 disables automatic bubbles) |
 | bubbles | Step: [0..63] | number, step 1 (default 0) |
 | bubbles | Count: [1..8] | number, step 1 (default 2) |
 | bubbles | Min Radius: [1..4] | number, step 1 (default 1) |
@@ -278,7 +278,7 @@ A grid press flips its tile and keeps the flip as an edit on top of what the pat
 | ink | Diffusion: [0..100] | number, step 1 (default 30) |
 | ink | Fade: [0..100] | number, step 1 (default 5) |
 | ink | Drop Strength: [1..255] | number, step 1 (default 180) |
-| ink | Interval: [0..64] | number, step 1 (default 16) |
+| ink | Interval: [0..64] | number, step 1 (default 16; 0 disables automatic drops) |
 | ink | Step: [0..63] | number, step 1 (default 5) |
 | ink | !Drop Ink | action |
 | ink | !Clear Ink | action |
@@ -318,7 +318,7 @@ A grid press flips its tile and keeps the flip as an edit on top of what the pat
 | wave | Interval: [0..64] | number, step 1 (default 4; 0 disables scheduled impulses) |
 | wave | Step: [0..63] | number, step 1 (default 3) |
 | wave | !Drop Impulse | action |
-| raindrops | Interval: [1..20] | number, step 1 (default 3) |
+| raindrops | Interval: [0..20] | number, step 1 (default 3; 0 disables automatic drops) |
 | raindrops | Step: [0..63] | number, step 1 (default 0) |
 | raindrops | Splash Radius: [0..12] | number, step 1 (default 6) |
 | raindrops | !Drop Now | action |
@@ -339,7 +339,7 @@ A grid press flips its tile and keeps the flip as an edit on top of what the pat
 | crystal_growth | Cell Life: [0..256] | number, step 1 (default 128); `0` disables aging/removal |
 | crystal_growth | Symmetry: [cross, diagonal, snowflake] | enum (default cross) |
 | crystal_growth | !Seed Crystal | action |
-| dla | Interval: [1..20] | number, step 1 (default 2) |
+| dla | Interval: [0..20] | number, step 1 (default 2; 0 disables automatic walkers) |
 | dla | Step: [0..63] | number, step 1 (default 0) |
 | dla | Cell Life: [0..256] | number, step 1 (default 96); a cell breaks off with a 1-in-this chance each step; `0` disables it, and the cluster starts over once it reaches the rim |
 | dla | !Seed Cluster | action |

@@ -295,7 +295,7 @@ fn malformed_saved_state_normalizes_without_tick_panics() {
     assert_eq!(state.trigger_types[0], TileTriggerType::Activate);
     assert_eq!(state.trigger_types[1], TileTriggerType::None);
     assert_eq!(state.random_cells_per_tick, 20);
-    assert_eq!(state.random_tick_interval, 1);
+    assert_eq!(state.random_tick_interval, 0);
     assert_eq!(state.glider_spawn_interval, 20);
     assert_eq!(state.spawn_step, 0);
     assert_eq!(state.generation, 0);

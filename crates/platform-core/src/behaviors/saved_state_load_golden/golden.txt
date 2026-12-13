@@ -16,7 +16,7 @@ life mode: b8e38ba3
 life mode wrong kind: 2e4e595a
 life randomCellsPerTick: 57e61dc0
 life randomCellsPerTick wrong kind: d12d03e3
-life randomTickInterval: 34d14270
+life randomTickInterval: e3fd64d9
 life randomTickInterval wrong kind: d12d03e3
 life spawnStep: 74d418c2
 life spawnStep wrong kind: d12d03e3
