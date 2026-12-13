@@ -38,8 +38,14 @@ fn render_sample_voice_frame_once(
         None
     } else if let Some(buffer) = voice.buffer.take() {
         let view = SampleBufferView::from_buffer(&buffer);
-        let sample =
-            render_sample_voice_frame_with::<Hermite>(voice, &view, &mut cursor, sample_rate);
+        let filter = SampleFilterTarget::of(voice);
+        let sample = render_sample_voice_frame_with::<Hermite>(
+            voice,
+            &view,
+            &mut cursor,
+            filter,
+            sample_rate,
+        );
         voice.buffer = Some(buffer);
         sample
     } else {
@@ -50,14 +56,17 @@ fn render_sample_voice_frame_once(
     sample
 }
 
-/// One frame of a voice whose buffer `view` reads; the voice's own buffer is out meanwhile.
+/// One frame of a voice whose buffer `view` reads toward `filter`; the voice's own buffer is out
+/// meanwhile.
 #[inline(always)]
 fn render_sample_voice_frame_with<I: SampleInterpolation>(
     voice: &mut SampleVoice,
     view: &SampleBufferView,
     cursor: &mut impl SampleCursor,
+    filter: SampleFilterTarget,
     sample_rate: u32,
 ) -> Option<f32> {
+    let SampleFilterTarget { q, cutoff_hz } = filter;
     if !voice.active {
         return None;
     }
@@ -69,8 +78,6 @@ fn render_sample_voice_frame_with<I: SampleInterpolation>(
         voice.active = false;
         return None;
     };
-    let q = sample_filter_q(voice);
-    let cutoff_hz = sample_filter_cutoff_hz(voice);
     let amp = if voice.shape.is_static() {
         let cutoff = voice.shape.static_cutoff(cutoff_hz, sample_rate);
         voice
@@ -270,9 +277,11 @@ fn render_shaped_sample_voice_block<I: SampleInterpolation>(
         return 0;
     };
     let view = SampleBufferView::from_buffer(&buffer);
+    let filter = SampleFilterTarget::of(voice);
     let mut rendered_frames = 0;
     for sample in samples[..frames].iter_mut() {
-        let Some(value) = render_sample_voice_frame_with::<I>(voice, &view, cursor, sample_rate)
+        let Some(value) =
+            render_sample_voice_frame_with::<I>(voice, &view, cursor, filter, sample_rate)
         else {
             break;
         };
@@ -284,6 +293,23 @@ fn render_shaped_sample_voice_block<I: SampleInterpolation>(
     }
     voice.buffer = Some(buffer);
     rendered_frames
+}
+
+/// A voice's filter Q and base cutoff, CC lanes applied; the lanes change once per block, so a
+/// block computes them once.
+#[derive(Clone, Copy)]
+struct SampleFilterTarget {
+    q: f32,
+    cutoff_hz: f32,
+}
+
+impl SampleFilterTarget {
+    fn of(voice: &SampleVoice) -> Self {
+        Self {
+            q: sample_filter_q(voice),
+            cutoff_hz: sample_filter_cutoff_hz(voice),
+        }
+    }
 }
 
 /// CC71 replaces the slot's Resonance, as on synth voices.
