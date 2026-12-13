@@ -147,3 +147,28 @@ fn scheduled_spawning_stops_at_capacity_and_zero_disables_it() {
     let state = AntState::on_tick(state, &mut context);
     assert!(state.ants.is_empty());
 }
+
+#[test]
+fn notes_follow_the_drawn_tiles_on_the_same_step_and_dropped_ants_play_their_off() {
+    let mut context = BehaviorContext::new();
+    let mut state = AntState::init(serde_json::json!({ "autoSpawnInterval": 2 })).unwrap();
+    for step in 0..40 {
+        if step == 30 {
+            assert!(state.ants.len() > 1);
+            assert!(AntState::set_setting(
+                &mut state,
+                "maxAnts",
+                &serde_json::json!(1)
+            ));
+        }
+        let before = AntState::render_model(&state).tiles;
+        state = AntState::on_tick(state, &mut context);
+        let after = AntState::render_model(&state).tiles;
+        assert_eq!(
+            state.trigger_types,
+            trigger_types_from_tiles(&before, &after),
+            "step {step}"
+        );
+    }
+    assert_eq!(state.ants.len(), 1);
+}

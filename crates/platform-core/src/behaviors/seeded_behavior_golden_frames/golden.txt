@@ -59,14 +59,14 @@ twinkle
   tick 96 frame: ........ ........ ...S.... ..S..... ........ .....S.. ........ ........
 
 ant
-  ticks  1-16: 2aff0a78 51feb4f9 3eb7b0d3 14e2368a a436b1f5 36860fbd f580b7fe d605509b 9f67538c abb21915 90229095 93d3676f 83a5afb5 472758f4 c238f731 3cbd5547
-  ticks 17-32: 5a6cf576 09164a02 2e626875 28f6c9c8 b0fa1aba 7af5287e 2d4511e2 ccbe7a39 7e66491d 0ea850a2 bed2837c 417ed5ca 0470c490 3376a142 523d15d2 27626bc6
-  ticks 33-48: f10094c6 681a1543 66839940 7bda3843 7560ea41 c5a417e1 f1ffd37c 4a50c1e9 268dbe4b 870be9e2 bb5c23b8 71cf9120 4c9c77ba 4f499c99 8e8c70c9 a7095b29
-  ticks 49-64: 6bbb821d 83da829b 81cde86e dceef462 6ce7fa44 c41f0ecf a32b2146 b3d0c3a3 de7521d2 3bc34d81 cd4bc896 72427338 43464187 36a6ed7c 2277b1ba fd434316
-  ticks 65-80: 4cd7e7e6 6377d4d9 9537a025 f0270673 9849320c 6210a70a aac2bafd 79dc42f9 5fbb15a8 8ee69c25 c554555a 64033e88 fd875ea5 71582ab5 bafc2b47 a0f2c3ab
-  ticks 81-96: 2dd6ac27 88581f84 19ce3c04 7620109d f8cc79ce 93fc314a b16bb29d 27aab685 96e7e41e 2678a10d de0865a1 f4b365bd 28cd0c5c 6cb4138f 3b04ad67 34edd972
-  tick  8 frame: ........ .SA..... ..SA.... ..S#S... ..#dS... ........ ........ ........
-  tick 96 frame: SSS..SSS dSSSS.A# SS.S..#S .S.#ASS. ...SS.S. SS.SSSSS #S...dSA S#SSS..#
+  ticks  1-16: e5f0ff99 15d3c554 14e2368a 1d8326fc 25184edd 0b9b1e95 4e493c4f ab321dfc 7c9d2d61 8f8bbf8d e8a198c0 890e71dc 2ecd89d8 db791f27 09703402 e97162e5
+  ticks 17-32: 116ef8d9 f99c16ee e6454772 9bd8adeb b1e0f1aa dab98153 9a0c9e2e 6bcbc7ff 570de752 e4b986ad 1e5326ce b2cd8e8e 6b5c2760 30a21e5c 32cd9144 aa840438
+  ticks 33-48: 88ad96af 70a330a4 d76db950 8634741e b5b65206 8c3e8376 ebd7f83a 0010ac71 3c4691ab a69adea6 4680dd13 eeafbed1 fa36dc92 089216d7 bd768a8f 6af3cc4f
+  ticks 49-64: 5d534745 3e73a046 e8347089 94b0fe7a b04b1223 e43491c7 b3eae324 3a3199f9 9bb8d61f 1d328e07 e81d97ba 0b1a041b ad968ebe 588ca3e1 7a2ecd8a d8326327
+  ticks 65-80: 9c03c851 150bf42f dd73acfa 6b8c331d a9323488 3fde528a 7d27caf8 76b040e3 b1b1c526 daf83cfc eb995bdb f89e2fd8 9e990b62 aebcb565 a016346d 1c21fb0f
+  ticks 81-96: a39f91e0 956c2584 9a8a9d77 3e9d074c aa4b84b2 43cb912d 0a1ff3fe 8f231909 0e1aa5c5 a18c0211 8903cd66 6fab0186 ccb2fcef 38d2b470 e22cb3a2 682d8a76
+  tick  8 frame: ........ .SS..... ..SS.... ..SAS... ..AdS... ........ ........ ........
+  tick 96 frame: SSS..SSS dSSSS.SA SS.S..AS .S.ASSS. ...SS.S. SS.SSSSS AS...dSS SASSS..A
 
 bounce
   ticks  1-16: e5e0e275 effcd15d 5768ab46 3c59ed1c c055ac69 fcb1c6d0 0b397bd2 f37b6fd3 8a3399a1 6652c983 5b73ba0f 2267153b d5d4bb31 a412d97e ed02c01a 16bf59e3
@@ -645,16 +645,16 @@ twinkle actions
   ticks 1-96 by 16: c63637c5 e3321ebe 53ef60c6 9f3b20df 438f0b66 43ba209b
 
 ant maxAnts=2
-  ticks 1-96 by 16: 07524836 b280a763 33e29380 31ffbc7d 88534298 05487aad
+  ticks 1-96 by 16: e579d6c6 c379cb51 0af31a1e 84b25815 8f3f8ec0 b54fd629
 
 ant autoSpawnInterval=18
-  ticks 1-96 by 16: dbdf91bf 2e2b2b44 94f2caec a4fb3047 7d6c9614 d9b35f3f
+  ticks 1-96 by 16: b5b202d7 6de021ea 8d482866 d4f105d1 36cfdc9c a940d105
 
 ant spawnStep=34
-  ticks 1-96 by 16: 7e23ea94 ae44965d 0180fe2b 34bc8a4d 41a2d2c8 bdf9ed45
+  ticks 1-96 by 16: 6ddca9cd eedbbc9c 6a9839af 830de3dd 18b40339 873e21fe
 
 ant actions
-  ticks 1-96 by 16: dbdf91bf 5ff5ab42 0a97b9db 1075eb01 720f1f6b 15e077cb
+  ticks 1-96 by 16: b5b202d7 df84eb7c 770088fe 0364a3e8 98aa9376 38fde32f
 
 bounce spawnInterval=23
   ticks 1-96 by 16: 7d92120d 33c5ad55 d43d6fbb 6a18a428 149dc796 6eb33dee

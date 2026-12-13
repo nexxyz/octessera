@@ -65,7 +65,7 @@ impl BehaviorWorld for AntState {
     }
 
     fn on_tick(state: AntState, _context: &mut BehaviorContext) -> AntState {
-        let previous = state.cells.clone();
+        let previous = ant_cells_with_agents(&state);
         let mut cells = state.cells.clone();
         let ants = state
             .ants
@@ -115,14 +115,14 @@ impl BehaviorWorld for AntState {
         {
             ants.push(scheduled_ant(tick_counter / state.auto_spawn_interval));
         }
-        let trigger_types = trigger_types_from_tiles(&previous, &cells);
-        AntState {
+        let mut next = AntState {
             ants,
             cells,
-            trigger_types,
             tick_counter,
             ..state
-        }
+        };
+        next.trigger_types = trigger_types_from_tiles(&previous, &ant_cells_with_agents(&next));
+        next
     }
 
     fn restore(data: Value) -> Result<AntState, String> {

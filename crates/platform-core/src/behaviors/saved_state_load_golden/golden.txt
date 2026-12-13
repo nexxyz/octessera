@@ -153,24 +153,24 @@ twinkle tiles: 1ee72e75
 twinkle tiles wrong kind: 7fc844b2
 twinkle triggerTypes: 85bd510e
 twinkle triggerTypes wrong kind: 90ac9816
-ant base: 9046a0ce
-ant ants: 63d61cea
-ant ants wrong kind: a96c2384
-ant autoSpawnInterval: e7cc016a
-ant autoSpawnInterval wrong kind: 54510213
-ant cells: 5f89e906
-ant cells wrong kind: 3ac049d9
-ant maxAnts: 8171fe74
-ant maxAnts wrong kind: 54510213
-ant mode: f2841f06
-ant mode wrong kind: ac6b377d
-ant spawnStep: ccfaf3b9
-ant spawnStep wrong kind: 54510213
-ant triggerTypes: 4ddf3d65
-ant triggerTypes wrong kind: 4ef18c83
-ant [].dir: c7eec7c7
-ant [].x: 3c9071b4
-ant [].y: 726055d8
+ant base: ba74723a
+ant ants: 83308448
+ant ants wrong kind: ff5fc645
+ant autoSpawnInterval: 494f9a3a
+ant autoSpawnInterval wrong kind: bca9a89a
+ant cells: 57d1bcda
+ant cells wrong kind: 8b23cb3a
+ant maxAnts: 3bc50dc5
+ant maxAnts wrong kind: bca9a89a
+ant mode: a9d0c847
+ant mode wrong kind: 78ba7cad
+ant spawnStep: 3f34a84a
+ant spawnStep wrong kind: bca9a89a
+ant triggerTypes: 0483bfce
+ant triggerTypes wrong kind: 0482d9d3
+ant [].dir: e0193f2c
+ant [].x: 782b9b0c
+ant [].y: 761206b1
 bounce base: a52115d1
 bounce balls: f4357940
 bounce balls wrong kind: 232ce8dd
