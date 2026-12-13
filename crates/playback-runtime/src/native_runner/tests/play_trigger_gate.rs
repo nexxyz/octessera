@@ -90,3 +90,37 @@ fn the_page_shows_each_layer_mode_a_loaded_patch_saved() {
     assert_eq!(led(1, 1), bright(LedColor::YELLOW), "L2 plays custom");
     assert_eq!(led(2, 0), bright(LedColor::GREEN), "L1 plays 100%");
 }
+
+fn shift_fn_toggle(runner: &mut NativeRunner, layer: usize) {
+    input(
+        runner,
+        json!({ "type": "button_combined_modifier", "pressed": true }),
+    );
+    press(runner, 0, layer);
+    input(
+        runner,
+        json!({ "type": "button_combined_modifier", "pressed": false }),
+    );
+}
+
+#[test]
+fn shift_fn_reopens_the_mode_a_layer_had_however_its_gate_closed() {
+    let mut runner = gate_runner();
+    press(&mut runner, 1, 2);
+    press(&mut runner, 0, 2);
+    assert_eq!(modes(&runner)[2], "zero", "page column closes L3");
+    shift_fn_toggle(&mut runner, 2);
+    assert_eq!(modes(&runner)[2], "custom", "Shift+Fn reopens custom");
+
+    press(&mut runner, 6, 0);
+    press(&mut runner, 5, 0);
+    shift_fn_toggle(&mut runner, 4);
+    assert_eq!(modes(&runner)[4], "custom", "after the all-layer tile");
+
+    let key = "layers.3.link.triggerProbabilityMode";
+    runner.menu.set_enum_value_for_key(key, "zero");
+    runner.apply_or_schedule_menu_key(key).unwrap();
+    assert_eq!(modes(&runner)[3], "zero");
+    shift_fn_toggle(&mut runner, 3);
+    assert_eq!(modes(&runner)[3], "custom", "after the menu");
+}

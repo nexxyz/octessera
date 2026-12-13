@@ -348,7 +348,9 @@ The `ms` rows use the curved time steps from
   `note off` always pass unless that layer's `Prob Note Off` is on, so a gated layer still releases
   its held notes.
 - `Shift+Fn` + left-column layer toggles that layer between `0%` and its previous mode without
-  rewriting the map or changing the active layer. Note release on disable is described in the
+  rewriting the map or changing the active layer. The previous mode is the one the layer had when
+  it last went to `0%`, whatever closed it (this toggle, the page, the all-layer tile, the menu or
+  a binding); `100%` when it was loaded at `0%`. Note release on disable is described in the
   [Cheat Sheet](../menu-and-controls-spec.md#cheat-sheet).
 - While Fn or Shift+Fn is held, a layer at `0%` shows magenta in the layer column (bright where it
   would be blue, dim where it would be green), so gated layers are visible from any page.

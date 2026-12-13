@@ -216,7 +216,6 @@ impl NativeRunner {
             self.show_trigger_gate_toast(index, restore);
         } else {
             self.apply_trigger_gate_mode_to_layer(index, TriggerProbabilityMode::Zero);
-            self.layers[index].trigger_gate_restore_mode = Some(current);
             self.show_trigger_gate_toast(index, TriggerProbabilityMode::Zero);
         }
         self.mark_config_dirty();

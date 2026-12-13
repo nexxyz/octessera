@@ -24,7 +24,7 @@ pub(super) struct LinkRouting {
     scan_sections: u8,
     scan_lanes: ScanLanes,
     arp_mode: ArpMode,
-    gate_closed: bool,
+    gate: TriggerProbabilityMode,
 }
 
 impl LinkRouting {
@@ -43,7 +43,7 @@ impl LinkRouting {
             scan_sections: link.scan_sections,
             scan_lanes: link.scan_lanes,
             arp_mode: link.arp.mode,
-            gate_closed: link.trigger_probability_mode == TriggerProbabilityMode::Zero,
+            gate: link.trigger_probability_mode,
         }
     }
 
@@ -68,9 +68,11 @@ impl LinkRouting {
                 routing.arp_mode == ArpMode::None,
             )
         };
-        self.rows != after.rows
-            || lanes(self) != lanes(after)
-            || !self.gate_closed && after.gate_closed
+        self.rows != after.rows || lanes(self) != lanes(after) || self.closes_gate(after)
+    }
+
+    fn closes_gate(&self, after: &Self) -> bool {
+        self.gate != TriggerProbabilityMode::Zero && after.gate == TriggerProbabilityMode::Zero
     }
 
     /// The instrument slots the On, Hold and Off rows and Live Inst play notes on, as a bit mask.
@@ -106,6 +108,11 @@ impl NativeRunner {
             if let Some(layer_tick) = self.transport.layer_ticks.get_mut(index) {
                 *layer_tick = tick;
             }
+        }
+        if before.closes_gate(&after) {
+            layer.trigger_gate_restore_mode = Some(before.gate);
+        } else if after.gate != TriggerProbabilityMode::Zero {
+            layer.trigger_gate_restore_mode = None;
         }
         if before.live_slot != after.live_slot {
             self.let_up_layer_live_keys(index);
