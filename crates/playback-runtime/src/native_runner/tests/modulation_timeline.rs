@@ -1,16 +1,22 @@
-//! Every modulation source at once on the factory patch: LFOs on a synth, mixer, bus and global FX
-//! parameter, a CC riding one LFO's key, CCs on a mixer, bus FX and behavior setting, a layer axis
-//! and the XY pad. Pins what the engine hears pulse by pulse and what the patch and menu hold after.
+//! Every modulation source at once on the factory patch: LFOs on a synth, mixer, bus, bus FX,
+//! global FX and tempo parameter, two LFOs on one key, a CC riding one LFO's key, CCs on a mixer,
+//! bus FX and behavior setting, a layer axis and the XY pad, with LFOs retargeted, reshaped and
+//! switched off and on mid-run. Pins what the engine hears pulse by pulse and what the patch and
+//! menu hold after.
 
 use super::factory_timeline::assert_pinned;
+use super::in_place_menu_actions::press_key;
 use super::*;
 use std::fmt::Write;
 use std::time::{Duration, Instant};
 
 const PULSES: u32 = 96;
 const BEHAVIOR_KEY: &str = "layers.2.build.behaviorConfig.lengthSteps";
-const WATCHED_KEYS: [&str; 7] = [
+const WATCHED_KEYS: [&str; 10] = [
     "instruments.0.synth.osc2.pulseWidthPct",
+    "instruments.0.synth.filter.cutoffHz",
+    "mixer.buses.0.slot1.params.mixPct",
+    "transport.bpm",
     "instruments.1.mixer.volume",
     "instruments.2.mixer.pan",
     "instruments.3.mixer.volume",
@@ -19,12 +25,39 @@ const WATCHED_KEYS: [&str; 7] = [
     BEHAVIOR_KEY,
 ];
 
-fn lfo(runner: &mut NativeRunner, slot: usize, binding: NativeParamBinding, period: &str) {
-    let lfo = &mut runner.link_lfos[slot];
-    lfo.target = Some(binding);
-    lfo.period = period.into();
-    lfo.depth_pct = 60;
-    lfo.enabled = true;
+/// Points LFO `slot` at `key` and sets it going through its menu rows, as the hardware does.
+fn lfo(runner: &mut NativeRunner, slot: usize, key: &str, period: &str) {
+    press_key(runner, &format!("linkLfos.{slot}.target.{key}"));
+    assert_eq!(
+        runner.link_lfos[slot]
+            .target
+            .as_ref()
+            .map(|target| target.key.as_str()),
+        Some(key)
+    );
+    let mut out = String::new();
+    edit(
+        runner,
+        &mut out,
+        "",
+        &format!("linkLfos.{slot}.period"),
+        json!(period),
+    );
+    edit(
+        runner,
+        &mut out,
+        "",
+        &format!("linkLfos.{slot}.depthPct"),
+        json!(60),
+    );
+    edit(
+        runner,
+        &mut out,
+        "",
+        &format!("linkLfos.{slot}.enabled"),
+        json!(true),
+    );
+    assert!(runner.link_lfos[slot].enabled, "LFO {slot}");
 }
 
 fn map_cc(runner: &mut NativeRunner, slot: usize, binding: NativeParamBinding) {
@@ -42,6 +75,26 @@ fn cc(runner: &mut NativeRunner, slot: usize, value: u8) -> Vec<RunnerMessage> {
             value,
         })
         .unwrap()
+}
+
+/// Edits menu row `key` to `value` as a turn and press would, and records what it sends.
+fn edit(runner: &mut NativeRunner, out: &mut String, label: &str, key: &str, value: Value) {
+    match value {
+        Value::Number(number) => {
+            runner
+                .menu
+                .set_number_value_for_key(key, number.as_i64().unwrap() as i32);
+        }
+        Value::Bool(on) => {
+            runner.menu.set_bool_value_for_key(key, on);
+        }
+        Value::String(option) => {
+            runner.menu.set_enum_value_for_key(key, &option);
+        }
+        _ => unreachable!(),
+    }
+    runner.apply_or_schedule_menu_key(key).unwrap();
+    record(out, label, runner.messages_without_snapshot().unwrap());
 }
 
 fn record(out: &mut String, label: &str, messages: Vec<RunnerMessage>) {
@@ -71,24 +124,12 @@ fn modulation_timeline() -> String {
         .unwrap();
     runner.midi.enabled = true;
     runner.xy.smoothing_ms = 0;
-    lfo(
-        &mut runner,
-        1,
-        numeric_binding("instruments.1.mixer.volume", 0.0, 100.0),
-        "1/16",
-    );
-    lfo(
-        &mut runner,
-        2,
-        fx_binding("mixer.master.slots.0.params.mixPct", 0.0, 100.0, 1.0),
-        "1/4",
-    );
-    lfo(
-        &mut runner,
-        3,
-        fx_binding("mixer.buses.0.volume", 0.0, 100.0, 1.0),
-        "1/2",
-    );
+    lfo(&mut runner, 1, "instruments.1.mixer.volume", "1/16");
+    lfo(&mut runner, 2, "mixer.master.slots.0.params.mixPct", "1/4");
+    lfo(&mut runner, 3, "mixer.buses.0.volume", "1/2");
+    lfo(&mut runner, 4, "transport.bpm", "1/1");
+    lfo(&mut runner, 5, "mixer.buses.0.slot1.params.mixPct", "1/8");
+    lfo(&mut runner, 6, "instruments.1.mixer.volume", "1/2");
     map_cc(
         &mut runner,
         0,
@@ -127,12 +168,17 @@ fn modulation_timeline() -> String {
         record(&mut out, "play", messages);
     }
     let pulse_time = Duration::from_secs_f64(60.0 / (runner.transport.bpm * 24.0));
+    let mut bpm = runner.clock_bpm();
     for pulse in 0..PULSES {
         for step in 0..4 {
             let now = start + pulse_time * pulse + pulse_time * step / 4;
             runner.display.transients.set_test_now(now);
             let messages = internal_pulses(&mut runner, u32::from(step == 0));
             record(&mut out, &format!("{pulse}.{step}"), messages);
+            if runner.clock_bpm() != bpm {
+                bpm = runner.clock_bpm();
+                writeln!(out, "{pulse}.{step} bpm {bpm}").unwrap();
+            }
         }
         match pulse {
             8 | 40 => {
@@ -147,16 +193,59 @@ fn modulation_timeline() -> String {
                     device_input(&mut runner, json!({ "type": "grid_press", "x": 6, "y": 2 }));
                 record(&mut out, "20 xy", messages);
             }
-            30 => {
-                let key = "instruments.0.synth.osc2.pulseWidthPct";
-                runner.menu.set_number_value_for_key(key, 33);
-                runner.apply_or_schedule_menu_key(key).unwrap();
+            30 => edit(
+                &mut runner,
+                &mut out,
+                "30 edit",
+                "instruments.0.synth.osc2.pulseWidthPct",
+                json!(33),
+            ),
+            50 => {
+                press_key(
+                    &mut runner,
+                    "linkLfos.2.target.instruments.0.synth.filter.cutoffHz",
+                );
                 record(
                     &mut out,
-                    "30 edit",
+                    "50 retarget",
                     runner.messages_without_snapshot().unwrap(),
                 );
+                edit(
+                    &mut runner,
+                    &mut out,
+                    "50 depth",
+                    "linkLfos.2.depthPct",
+                    json!(90),
+                );
+                edit(
+                    &mut runner,
+                    &mut out,
+                    "50 period",
+                    "linkLfos.2.period",
+                    json!("1/8"),
+                );
             }
+            55 => edit(
+                &mut runner,
+                &mut out,
+                "55 off",
+                "linkLfos.5.enabled",
+                json!(false),
+            ),
+            65 => edit(
+                &mut runner,
+                &mut out,
+                "65 on",
+                "linkLfos.5.enabled",
+                json!(true),
+            ),
+            70 => edit(
+                &mut runner,
+                &mut out,
+                "70 edit",
+                "mixer.buses.0.volume",
+                json!(80),
+            ),
             60 => {
                 let messages = device_input(
                     &mut runner,
@@ -190,6 +279,7 @@ fn patch_value(patch: &Value, key: &str) -> Value {
         ["layers", index, "build", "behaviorConfig", field] => {
             &config["layers"][index.parse::<usize>().unwrap()]["build"]["behaviorConfig"][*field]
         }
+        ["transport", field] => &config["transport"][*field],
         ["mixer", "buses", index, "volume"] => {
             &config["mixer"]["buses"][index.parse::<usize>().unwrap()]["volumePct"]
         }
