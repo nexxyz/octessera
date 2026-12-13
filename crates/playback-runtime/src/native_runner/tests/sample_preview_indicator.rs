@@ -173,9 +173,9 @@ fn a_stop_and_silence_recovery_ends_the_preview_mark_with_the_preview() {
     assert_eq!(sounding, None);
 }
 
-/// A USB SD2 transfer start whose host fails to silence the internal audio latches that
-/// failure and answers the start as failed after the silence, with its request id, so the
-/// transfer screen closes and the mark ends.
+/// A USB SD2 transfer start cuts the internal audio as Stop does; a host that then fails its own
+/// silence latches that failure and answers the start as failed, with its request id, so the
+/// transfer screen closes and the mark stays ended.
 #[test]
 fn a_usb_sd2_transfer_start_whose_silence_fails_closes_the_screen_and_ends_the_mark() {
     let start = Instant::now();
@@ -197,19 +197,21 @@ fn a_usb_sd2_transfer_start_whose_silence_fails_closes_the_screen_and_ends_the_m
     runtime
         .dispatch_runner_messages(effects, &mut runner, &mut host)
         .unwrap();
-    assert_eq!(host.silence_calls, 1);
+    assert_eq!(
+        host.silence_calls, 2,
+        "the start's Stop cut, then the host's own"
+    );
     assert!(!runtime.latched_errors().is_empty());
     assert!(runner.display.usb_sd_transfer_modal.is_none());
     let sounding = runner.display.transients.sounding_sample_preview(start);
     assert_eq!(sounding, None);
 }
 
-/// A USB SD2 transfer start the Pi host takes silences the internal audio before its job runs,
-/// so its answer ends the preview mark: the transfer's status, or a failure of its job or of
-/// queuing it, which closes the transfer screen. A start a host refuses, the Pi behind a gate
-/// as unavailable or the desktop as unsupported, silences nothing: the screen closes for the
-/// refusal's message and the preview and its mark play on. A failure of another request leaves
-/// both alone.
+/// A USB SD2 transfer start cuts every sound as Stop does before the host answers, so the preview
+/// and its mark end whatever the answer: the transfer's status, a failure of its job or of
+/// queuing it, which closes the transfer screen, a refusal, the Pi behind a gate as unavailable
+/// or the desktop as unsupported, which closes it for the refusal's message, or a failure of
+/// another request, which leaves the screen alone.
 #[test]
 fn a_usb_sd2_transfer_start_the_host_takes_ends_the_preview_mark() {
     let start = crate::RuntimePlatformRequest::new(
@@ -241,15 +243,15 @@ fn a_usb_sd2_transfer_start_the_host_takes_ends_the_preview_mark() {
             None,
             false,
         ),
-        (failure(refused), Some("pad.wav"), false),
+        (failure(refused), None, false),
         (
             failure(start.unsupported_facts("USB SD2 transfer is Pi-only".into())),
-            Some("pad.wav"),
+            None,
             false,
         ),
         (
             failure(other.failure_facts("reboot failed".into())),
-            Some("pad.wav"),
+            None,
             true,
         ),
     ];
@@ -331,25 +333,6 @@ fn a_usb_sd2_transfer_start_failing_after_its_screen_closed_ends_the_preview_mar
     assert_eq!(sounding, None);
 }
 
-fn sd2_start(id: &str) -> crate::RuntimePlatformRequest {
-    crate::RuntimePlatformRequest::new(RuntimePlatformEffect::UsbSdTransferStart, id.into(), None)
-}
-
-fn send_sd2_start(runner: &mut NativeRunner, request: &crate::RuntimePlatformRequest) {
-    let transfer = crate::native_menu::PlatformAction::UsbSdTransferStart;
-    runner
-        .execute_confirmed_action(NativeMenuAction::PlatformEffect(transfer))
-        .unwrap();
-    <NativeRunner as crate::CoreRunner>::register_platform_request(runner, request);
-}
-
-fn sd2_started(request: &crate::RuntimePlatformRequest) -> RuntimeStoreResult {
-    RuntimeStoreResult::UsbSdTransferStatus {
-        message: "USB SD2 transfer active".into(),
-    }
-    .with_identity(request.request_id.clone(), request.revision)
-}
-
 /// The host silenced an earlier start before a preview requested after it plays, so that
 /// start's late answer leaves the newer preview's mark alone.
 #[test]
@@ -387,37 +370,6 @@ fn a_late_usb_sd2_transfer_start_answer_keeps_a_newer_preview_mark() {
         .unwrap();
     let sounding = runner.display.transients.sounding_sample_preview(begin);
     assert_eq!(sounding, Some("pad.wav"));
-}
-
-/// A second start the host refuses leaves the first one waiting, so the first one's answer
-/// still ends the mark of the preview its silence cut.
-#[test]
-fn a_refused_second_usb_sd2_transfer_start_keeps_the_first_one_waiting() {
-    let begin = Instant::now();
-    let mut runner = browser_on_pad(begin);
-    preview_started(&mut runner, "pad.wav", 5_000);
-    let first = sd2_start("sd2-first");
-    send_sd2_start(&mut runner, &first);
-    device_input(&mut runner, json!({ "type": "button_a", "pressed": true }));
-    let second = sd2_start("sd2-second");
-    send_sd2_start(&mut runner, &second);
-    let refused = second.unsupported_facts("USB SD2 transfer is Pi-only".into());
-    runner
-        .send(HostMessage::RuntimeResult {
-            result: RuntimeStoreResult::RuntimeFailure { error: refused },
-        })
-        .unwrap();
-    assert!(runner.display.usb_sd_transfer_modal.is_none());
-    let sounding = runner.display.transients.sounding_sample_preview(begin);
-    assert_eq!(sounding, Some("pad.wav"));
-
-    runner
-        .send(HostMessage::RuntimeResult {
-            result: sd2_started(&first),
-        })
-        .unwrap();
-    let sounding = runner.display.transients.sounding_sample_preview(begin);
-    assert_eq!(sounding, None);
 }
 
 #[test]

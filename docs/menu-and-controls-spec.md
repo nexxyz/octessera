@@ -842,7 +842,7 @@ behavior primary red), so a mute never reads as a section color.
   `y=s+2..s+6`, in the row's value color; its label stops 4 px before it. The host reports the
   preview's start and length once the decoded file reaches the engine (`sample_preview_started`
   with `durationMs`); the mark ends with that length: the preview plays on through Pause,
-  and only Stop, Panic, a patch load, a USB SD2 transfer start the Pi takes, a lost audio
+  and only Stop, Panic, a patch load, a USB SD2 transfer start, a lost audio
   stream or another preview ends it early. Its end is a scene-only display
   step, not a snapshot deadline.
 - Right column: values, `>`, `!` and mini bars end at `x=123` whether or not the page scrolls. `>`

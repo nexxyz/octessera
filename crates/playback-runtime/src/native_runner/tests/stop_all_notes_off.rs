@@ -83,14 +83,11 @@ pub(crate) fn host_and_external_stops_send_all_notes_off_too() {
     }
 }
 
-/// Hardware Test cuts every sound as Stop does; a USB SD2 transfer start ends the MIDI notes at
-/// once and leaves the internal audio to the host, which silences it once it takes the start.
+/// Hardware Test and a USB SD2 transfer start cut every sound as Stop does, before the host can
+/// take or refuse the start.
 #[test]
 pub(crate) fn hardware_test_and_usb_sd2_transfer_end_sounded_midi_notes() {
-    for (key, cuts_internal_audio) in [
-        ("system.hardwareTest", true),
-        ("usb.sdTransferStart", false),
-    ] {
+    for key in ["system.hardwareTest", "usb.sdTransferStart"] {
         let mut runner = midi_keys_runner_with(NativeRunnerConfig {
             jack_audio_required: true,
             ..NativeRunnerConfig::default()
@@ -107,6 +104,6 @@ pub(crate) fn hardware_test_and_usb_sd2_transfer_end_sounded_midi_notes() {
         let silenced = messages
             .iter()
             .any(|message| matches!(message, RunnerMessage::SilenceInternalAudio));
-        assert_eq!(silenced, cuts_internal_audio, "{key}");
+        assert!(silenced, "{key}");
     }
 }
