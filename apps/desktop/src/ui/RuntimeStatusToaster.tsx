@@ -17,16 +17,21 @@ function runtimeErrorIdentity(error: RuntimeErrorMetadata): string {
   ].join(':');
 }
 
-function storageErrorTitle(
+export function storageErrorTitle(
   operation: RuntimeErrorMetadata['operation'],
 ): string {
+  if (operation.startsWith('store_save') || operation === 'persistence') {
+    return "Can't save";
+  }
   if (
     operation.startsWith('store_load') ||
     operation === 'store_list_presets'
   ) {
     return "Can't load";
   }
-  return operation === 'store_delete_preset' ? "Can't delete" : "Can't save";
+  return operation === 'store_delete_preset'
+    ? "Can't delete"
+    : 'Storage trouble';
 }
 
 function runtimeErrorCopy(error: RuntimeErrorMetadata): {

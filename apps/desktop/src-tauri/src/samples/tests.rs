@@ -236,3 +236,11 @@ fn every_library_wav_resolves_from_the_desktop_resource_root() {
     }
     assert!(resolved_count > 0);
 }
+
+#[test]
+fn a_sample_list_failure_shows_one_plain_sentence() {
+    assert_eq!(
+        sample_list_in(Err("no samples root".into()), "").unwrap_err(),
+        "Couldn't list the samples. Check the samples folder."
+    );
+}

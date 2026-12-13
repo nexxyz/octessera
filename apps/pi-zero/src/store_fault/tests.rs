@@ -2,7 +2,7 @@ use super::recovery::{
     broken_files, factory_documents, loadable_patch_backup, restore_factory_files,
     restore_patch_backup, PATCH_FILE, SYSTEM_FILE,
 };
-use super::{choice_lines, step, Choice};
+use super::{choice_lines, restore, step, Choice};
 use crate::pi_boot_config::read_composed_runtime_config;
 use std::path::PathBuf;
 
@@ -159,5 +159,61 @@ fn no_backup_is_offered_when_the_system_file_is_the_broken_one() {
     std::fs::write(dir.join(SYSTEM_FILE), b"").unwrap();
 
     assert!(loadable_patch_backup(&dir, &factory).is_none());
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+#[test]
+fn a_factory_restore_says_what_came_back_and_fits_the_oled() {
+    let cases = [
+        (
+            "msg-patch",
+            ["The factory patch", "is back; the old", "file was kept."],
+        ),
+        (
+            "msg-system",
+            ["Factory settings", "are back; the old", "file was kept."],
+        ),
+        (
+            "msg-both",
+            ["Factory patch and", "settings are back;", "old files kept."],
+        ),
+        ("msg-none", ["Nothing to replace.", "", ""]),
+        (
+            "msg-missing",
+            [
+                "Factory settings",
+                "are back in place",
+                "of a missing file.",
+            ],
+        ),
+    ];
+    for (label, expected) in cases {
+        let dir = store(label);
+        match label {
+            "msg-patch" => std::fs::write(dir.join(PATCH_FILE), b"{").unwrap(),
+            "msg-system" => std::fs::write(dir.join(SYSTEM_FILE), b"{").unwrap(),
+            "msg-both" => {
+                std::fs::write(dir.join(SYSTEM_FILE), b"").unwrap();
+                std::fs::write(dir.join(PATCH_FILE), b"").unwrap();
+            }
+            "msg-missing" => std::fs::remove_file(dir.join(SYSTEM_FILE)).unwrap(),
+            _ => {}
+        }
+        let lines = restore(&dir, Choice::Factory).unwrap();
+        assert_eq!(lines, expected, "{label}");
+        assert!(
+            lines.iter().all(|line| line.chars().count() <= 19),
+            "{label}"
+        );
+        let _ = std::fs::remove_dir_all(dir);
+    }
+}
+
+#[test]
+fn a_last_backup_that_no_longer_exists_points_at_the_other_choices() {
+    let dir = store("msg-no-backup");
+    std::fs::write(dir.join(PATCH_FILE), b"{").unwrap();
+    let (_, note) = restore(&dir, Choice::LastBackup).unwrap_err();
+    assert_eq!(note, ["Still won't load.", "Try another choice."]);
     let _ = std::fs::remove_dir_all(dir);
 }

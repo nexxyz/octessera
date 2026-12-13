@@ -11,10 +11,13 @@ mod sample_roots;
 pub(crate) use sample_roots::initialize_samples_root;
 use sample_roots::{resolve_samples_root, resolve_user_samples_root};
 
-/// The folder's entries; a failure toasts one plain sentence and logs the detail.
 pub fn sample_list(dir: String) -> Result<Vec<SampleEntry>, String> {
-    resolve_samples_root()
-        .and_then(|root| sample_list_from_root(&root, &dir))
+    sample_list_in(resolve_samples_root(), &dir)
+}
+
+/// The folder's entries; a failure toasts one plain sentence and logs the detail.
+fn sample_list_in(root: Result<PathBuf, String>, dir: &str) -> Result<Vec<SampleEntry>, String> {
+    root.and_then(|root| sample_list_from_root(&root, dir))
         .map_err(|error| {
             eprintln!("sample list {dir:?} failed: {error}");
             "Couldn't list the samples. Check the samples folder.".into()

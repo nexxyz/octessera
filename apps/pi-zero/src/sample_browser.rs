@@ -332,7 +332,10 @@ mod tests {
             sample_entries(root, r"samples\Drum\kick").unwrap()[0].path,
             "samples/Drum/kick/Kick2.wav"
         );
-        assert!(sample_entries(root, "../Drum").is_err());
+        assert_eq!(
+            sample_entries(root, "../Drum").unwrap_err(),
+            "Couldn't list the samples. Check the SD card."
+        );
     }
 
     #[test]

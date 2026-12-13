@@ -201,17 +201,22 @@ impl NativeRunner {
                 .take()
                 .unwrap_or(TriggerProbabilityMode::Full);
             self.apply_trigger_gate_mode_to_layer(index, restore);
-            let label = match restore {
-                TriggerProbabilityMode::Full => "100%",
-                _ => restore.wire_name(),
-            };
-            self.show_toast(format!("L{} triggers {label}", index + 1));
+            self.show_trigger_gate_toast(index, restore);
         } else {
             self.apply_trigger_gate_mode_to_layer(index, TriggerProbabilityMode::Zero);
             self.layers[index].trigger_gate_restore_mode = Some(current);
-            self.show_toast(format!("L{} triggers off", index + 1));
+            self.show_trigger_gate_toast(index, TriggerProbabilityMode::Zero);
         }
         self.mark_config_dirty();
+    }
+
+    /// `L1 triggers 0%`, `custom` or `100%`, as Trigger Prob. Mode shows the mode.
+    fn show_trigger_gate_toast(&mut self, index: usize, mode: TriggerProbabilityMode) {
+        let label = crate::native_menu::format_values::format_display_value(
+            Some(&format!("layers.{index}.link.triggerProbabilityMode")),
+            mode.wire_name(),
+        );
+        self.show_toast(format!("L{} triggers {label}", index + 1));
     }
 }
 

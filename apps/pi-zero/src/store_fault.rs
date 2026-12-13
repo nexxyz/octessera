@@ -179,39 +179,60 @@ fn message_lines(lines: &[&str]) -> Vec<String> {
 }
 
 /// The lines saying what came back, or the error and the note for the choice screen: a write
-/// that failed points at the SD card, restored files that still don't load at the other choices.
+/// that failed points at the SD card, anything else that leaves the store unloadable at the other
+/// choices. The check after a restore is the one boot runs.
 fn restore(
     store_dir: &Path,
     choice: Choice,
 ) -> Result<[&'static str; 3], (String, [&'static str; 2])> {
     const WRITE_FAILED: [&str; 2] = ["Restore failed.", "Check the SD card."];
-    let failed = |error| (error, WRITE_FAILED);
-    let factory = recovery::factory_documents().map_err(failed)?;
+    const STILL_BROKEN: [&str; 2] = ["Still won't load.", "Try another choice."];
+    let factory = recovery::factory_documents().map_err(|error| (error, STILL_BROKEN))?;
     let stamp = playback_runtime::fresh_preset_name();
     let restored = if choice == Choice::LastBackup {
         let backup = recovery::loadable_patch_backup(store_dir, &factory)
-            .ok_or_else(|| failed("no patch backup loads any more".into()))?;
-        recovery::restore_patch_backup(store_dir, &backup, &stamp).map_err(failed)?;
+            .ok_or_else(|| ("no patch backup loads any more".to_string(), STILL_BROKEN))?;
+        recovery::restore_patch_backup(store_dir, &backup, &stamp)
+            .map_err(|error| (error, WRITE_FAILED))?;
         eprintln!("restored the last patch backup that loads");
         ["The last backup", "is back; the old", "file was kept."]
     } else {
-        let replaced =
-            recovery::restore_factory_files(store_dir, &factory, &stamp).map_err(failed)?;
+        let all_present = recovery::broken_files(store_dir, &factory)
+            .iter()
+            .all(|name| store_dir.join(name).exists());
+        let replaced = recovery::restore_factory_files(store_dir, &factory, &stamp)
+            .map_err(|error| (error, WRITE_FAILED))?;
         eprintln!("restored factory {}", replaced.join(" and "));
-        match replaced.as_slice() {
-            [recovery::PATCH_FILE] => ["The factory patch", "is back; the old", "file was kept."],
-            [recovery::SYSTEM_FILE] => ["Factory settings", "are back; the old", "file was kept."],
-            _ => ["Factory patch and", "settings are back;", "old files kept."],
-        }
+        factory_restored_lines(&replaced, all_present)
     };
-    crate::pi_boot_config::read_composed_runtime_config(store_dir)
+    crate::usb_config::read_boot_runtime_config(store_dir)
         .map(|_| restored)
-        .map_err(|error| {
-            (
-                format!("settings still won't load: {error}"),
-                ["Still won't load.", "Try another choice."],
-            )
-        })
+        .map_err(|error| (format!("settings still won't load: {error}"), STILL_BROKEN))
+}
+
+/// What a factory restore put back, and whether the files it replaced were kept or missing.
+fn factory_restored_lines(replaced: &[&str], all_present: bool) -> [&'static str; 3] {
+    match (replaced, all_present) {
+        ([], _) => ["Nothing to replace.", "", ""],
+        ([recovery::PATCH_FILE], true) => {
+            ["The factory patch", "is back; the old", "file was kept."]
+        }
+        ([recovery::PATCH_FILE], false) => [
+            "The factory patch",
+            "is back in place",
+            "of a missing file.",
+        ],
+        ([recovery::SYSTEM_FILE], true) => {
+            ["Factory settings", "are back; the old", "file was kept."]
+        }
+        ([recovery::SYSTEM_FILE], false) => [
+            "Factory settings",
+            "are back in place",
+            "of a missing file.",
+        ],
+        (_, true) => ["Factory patch and", "settings are back;", "old files kept."],
+        (_, false) => ["Factory patch and", "settings are back.", ""],
+    }
 }
 
 fn shut_down() -> Result<(), String> {
