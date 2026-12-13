@@ -341,12 +341,15 @@ fn an_accepted_midi_start_while_playing_follows_every_played_clock() {
 const PAST_ECHO: Duration = Duration::from_millis(DELAY.as_millis() as u64 + 300);
 
 /// A device that echoes MIDI back sends Octessera's own Start back in; taken as a real Start it
-/// would rewind and send Start again, and every echo would restart the song once more.
+/// would rewind and send Start again, and every echo would restart the song once more. A Start can
+/// come back through a chain of devices too, so this guard holds even with differently named In
+/// and Out.
 #[test]
 fn an_echoed_midi_start_neither_rewinds_nor_sends_start_again() {
     let (mut host, rx) = sender_host();
     let mut runtime = PlaybackRuntime::new(RuntimeConfig {
         midi_out_enabled: true,
+        midi_echo_guard: false,
         ..RuntimeConfig::default()
     });
     runtime.set_sequenced_output_delay(DELAY);

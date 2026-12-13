@@ -266,7 +266,8 @@ Live Show Mode > End, MIDI port rows, and Bluetooth rows run without confirmatio
   (same port ID, or the same port name, as most USB gear names its In and Out alike) or USB MIDI
   to a computer is on; with In and Out on different devices every key plays.
   Armed, it also drops an incoming CC on a channel and controller Octessera sent within 250 ms (an
-  X/Y lane's CC 74/71 coming back cannot move a CC In target), and an echoed Start/Continue/Stop.
+  X/Y lane's CC 74/71 coming back cannot move a CC In target). An echoed Start/Continue/Stop is
+  dropped whichever devices In and Out are.
   That is any note-on on a channel and key Octessera played itself (MIDI
   Inst. and MIDI Drum parts, Keys presses, Send MIDI `All` copies) less than 250 ms before,
   at any velocity, so a thru faster than that cannot loop them; a key really played on that channel and
