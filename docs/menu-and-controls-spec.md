@@ -1316,7 +1316,7 @@ is one of the keys under test.
   Count, then Interval with a Spawn press, then the glider Interval with a Glider press on
   Shift + Aux 1).
   Sequencer maps Step Rate, Page X, Page Y, then Advance on Shift + Aux 1. Shapes maps Step
-  Rate, Lifespan, Interval with a Add Pulse press, then Shape on Shift + Aux 1.
+  Rate, Lifespan, Interval with an Add Pulse press, then Shape on Shift + Aux 1.
   Behaviors without their own layout map only Step Rate. The active layer's
   `Beh.: <behavior>` row uses the same layout, so its caps, footer hints and Aux turns match the
   rows below it.
@@ -1452,7 +1452,7 @@ is one of the keys under test.
   names the slot (`I1 S3 Start`), as the pickers do (`S3 Start`).
 - Press bindings store the behavior action key and the layer it was bound on (`layer`, 0-based, in
   the saved `pressAction`). A press runs that layer's action whichever layer is active, so a tile
-  bound to L5 Reset reseeds L5 while L1 is selected; its toast names the layer
+  bound to L5 Reset resets L5 while L1 is selected; its toast names the layer
   (`L5 Reset`). Only when that layer's behavior no longer has the action is it
   `L5 Reset not active`; changing the behavior does not move the binding to another
   action. Auto-mapped clicks keep acting on the active layer. A Sample Assign press whose

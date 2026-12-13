@@ -115,7 +115,7 @@ the page's auto-map wins and your bindings fill in wherever it has nothing.
 - Bind your own: highlight a row and press *Fn* + click that Aux encoder. A
   value becomes its turn binding, an action its click binding. A behavior
   action stays with the layer you bound it on: bind L5's *Reset* and
-  the click reseeds L5 even while you play L1. Bindings are for playing, so
+  the click resets L5 even while you play L1. Bindings are for playing, so
   System rows stay out of it: binding one just says `That setting can't be
   assigned.`
 - To see, change or clear your bindings in the menu, go to
