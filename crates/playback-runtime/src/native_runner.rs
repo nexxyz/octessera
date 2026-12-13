@@ -200,6 +200,7 @@ mod sample_browser;
 mod sample_paths;
 mod sample_slot_bindings;
 mod scan_lanes;
+mod sequencer_page_rows;
 mod setup_portal_state;
 mod setup_system_results;
 mod signal_view;

@@ -160,6 +160,7 @@ impl NativeRunner {
             trigger_probability_allows(Some(link), Some(probability_map), &mut rng, intent)
         })?;
         self.store_probability_rng(index, rng);
+        self.sync_sequencer_page_rows(index);
         self.count_layer_step(index);
         let span = self.layer_step_span(index);
         let (lane_ends, lane_end_intents) = self.mono_lane_ends(index, &tick.unstamped_offs);

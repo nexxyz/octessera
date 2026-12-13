@@ -81,14 +81,14 @@ impl BehaviorWorld for SequencerState {
         }
     }
 
-    /// Turns the page on every `advance_steps`-th step after the first, so with Step Rate 1/1 and
-    /// 1 step the view changes on each new bar.
+    /// Counts every step from Play, so Advance switched on mid-play turns on the song's steps,
+    /// and turns the page on every `advance_steps`-th step after the first: with Step Rate 1/1
+    /// and 1 step the view changes on each new bar.
     fn on_tick(state: SequencerState, _context: &mut BehaviorContext) -> SequencerState {
-        if state.advance_steps == 0 {
-            return state;
-        }
         let mut next = state;
-        let due = next.tick_counter > 0 && next.tick_counter.is_multiple_of(next.advance_steps);
+        let due = next.advance_steps > 0
+            && next.tick_counter > 0
+            && next.tick_counter.is_multiple_of(next.advance_steps);
         next.tick_counter += 1;
         if due && next.pages_x * next.pages_y > 1 {
             (next.page_x, next.page_y) =
