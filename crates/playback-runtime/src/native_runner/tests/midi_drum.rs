@@ -272,7 +272,7 @@ fn a_held_tile_sends_its_stamp_on_the_channel_and_ends_it_after_duration() {
     rig.advance(u64::from(duration) - 1);
     assert!(rig.take_notes().is_empty());
     rig.advance(1);
-    assert_eq!(rig.take_notes(), vec![vec![0x82, SNARE, 0]]);
+    assert_eq!(rig.take_notes(), vec![vec![0x82, SNARE, 64]]);
     rig.input(json!({ "type": "grid_release", "x": 2, "y": 3 }));
     assert!(
         rig.take_notes().is_empty(),
@@ -298,12 +298,12 @@ fn a_new_channel_or_switching_off_ends_a_gate_off_hit_on_its_old_channel() {
     rig.press(2, 3);
     assert_eq!(rig.take_notes(), vec![vec![0x99, SNARE, 90]]);
     rig.turn("instruments.0.midiDrum.channel", -1);
-    assert_eq!(rig.take_notes(), vec![vec![0x89, SNARE, 0]]);
+    assert_eq!(rig.take_notes(), vec![vec![0x89, SNARE, 64]]);
 
     rig.press(2, 3);
     assert_eq!(rig.take_notes(), vec![vec![0x98, SNARE, 90]]);
     rig.turn("instruments.0.midiDrum.enabled", -1);
-    assert_eq!(rig.take_notes(), vec![vec![0x88, SNARE, 0]]);
+    assert_eq!(rig.take_notes(), vec![vec![0x88, SNARE, 64]]);
 }
 
 /// Mute and a disabled output silence a MIDI Drum; a closed trigger gate drains it but lets a
@@ -331,21 +331,21 @@ fn mute_and_disabled_output_block_midi_drum_notes_and_a_closed_gate_drains_them(
     rig.press(2, 3);
     assert_eq!(
         rig.take_notes(),
-        vec![vec![0x89, SNARE, 0], vec![0x99, SNARE, 90]],
+        vec![vec![0x89, SNARE, 64], vec![0x99, SNARE, 90]],
         "closing the gate drains the earlier hit, still sounding; a finger plays through it"
     );
     rig.press_with(&["button_shift", "button_fn"], 0, 0);
     rig.press(2, 3);
     assert_eq!(
         rig.take_notes(),
-        vec![vec![0x89, SNARE, 0], vec![0x99, SNARE, 90]],
+        vec![vec![0x89, SNARE, 64], vec![0x99, SNARE, 90]],
         "the open gate plays, striking the hit still sounding afresh"
     );
 
     rig.turn("instruments.0.midiDrum.enabled", -1);
     assert_eq!(
         rig.take_notes(),
-        vec![vec![0x89, SNARE, 0]],
+        vec![vec![0x89, SNARE, 64]],
         "switching off ends the hit still sounding"
     );
     rig.press(2, 3);
@@ -369,7 +369,7 @@ fn an_octave_spread_arp_never_re_pitches_or_re_lengthens_a_midi_drum_note() {
     }
     assert_eq!(
         rig.take_notes(),
-        vec![vec![0x99, SNARE, 90], vec![0x89, SNARE, 0]]
+        vec![vec![0x99, SNARE, 90], vec![0x89, SNARE, 64]]
     );
 }
 
@@ -461,7 +461,7 @@ fn drum_and_sampler_hits_go_to_midi_only_under_send_midi_all() {
         let velocity = struck(&rig)[1];
         assert_eq!(rig.take_notes(), vec![vec![0x90, note, velocity]], "{kind}");
         rig.advance(100);
-        assert_eq!(rig.take_notes(), vec![vec![0x80, note, 0]], "{kind}");
+        assert_eq!(rig.take_notes(), vec![vec![0x80, note, 64]], "{kind}");
 
         rig.toggle_mute();
         rig.press(2, 3);
@@ -546,7 +546,7 @@ fn picking_another_midi_out_ends_held_notes_on_the_old_port_first() {
 
     assert_eq!(
         rig.take_notes(),
-        vec![vec![0x80 | (on[0][0] & 0x0F), on[0][1], 0]]
+        vec![vec![0x80 | (on[0][0] & 0x0F), on[0][1], 64]]
     );
     assert!(rig
         .host

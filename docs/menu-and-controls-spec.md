@@ -508,6 +508,8 @@ change; only the distance per detent does.
 - Picking another MIDI Out (or Disconnect) first ends the MIDI notes still held, on the old port.
 - Picking another MIDI In (or Disconnect) lets every held Notes In key up at once, as its key-up
   will never come; an unplugged MIDI In does the same through the host's All Notes Off below.
+- Every note-off Octessera sends is `0x8n` with release velocity 64, MIDI 1.0's value for a sender
+  without release velocity.
 - Program Change (`0xC0`) and SysEx are dropped on input and never sent; Bank Select (CC 0/32) is
   an ordinary CC to CC In. A MIDI Inst. sends no program.
 - MIDI is hot-pluggable. A remembered MIDI Host port that is not plugged in stays selected without

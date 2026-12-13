@@ -136,7 +136,7 @@ fn midi_inst_still_sends_midi_instrument_notes() {
     let sent = notes(&rig.take_midi());
     assert_eq!(sent.len(), 2);
     assert_eq!(sent[0][0], 0x90 | MIDI_CHANNEL);
-    assert_eq!(sent[1], vec![0x80 | MIDI_CHANNEL, sent[0][1], 0]);
+    assert_eq!(sent[1], vec![0x80 | MIDI_CHANNEL, sent[0][1], 64]);
 }
 
 #[test]
@@ -155,7 +155,7 @@ fn all_inst_mirrors_internal_notes_on_their_slot_channel() {
     let sent = notes(&rig.take_midi());
     assert_eq!(sent.len(), 2);
     assert_eq!(sent[0][..2], [0x90, note]);
-    assert_eq!(sent[1], vec![0x80, note, 0]);
+    assert_eq!(sent[1], vec![0x80, note, 64]);
 }
 
 #[test]
@@ -168,7 +168,7 @@ fn switching_to_midi_inst_ends_each_held_mirrored_note_once() {
 
     rig.turn_send_to_midi(-1);
     assert_eq!(rig.runner.midi.send_instruments, MidiSendInstruments::Midi);
-    assert_eq!(notes(&rig.take_midi()), vec![vec![0x80, note, 0]]);
+    assert_eq!(notes(&rig.take_midi()), vec![vec![0x80, note, 64]]);
 
     rig.release_tile();
     assert_eq!(notes(&rig.take_midi()), Vec::<Vec<u8>>::new());
@@ -184,7 +184,7 @@ fn muting_an_internal_slot_ends_its_held_copy_once_and_sends_no_new_ones() {
 
     rig.toggle_mute();
     assert!(rig.runner.instrument_muted(0));
-    assert_eq!(notes(&rig.take_midi()), vec![vec![0x80, note, 0]]);
+    assert_eq!(notes(&rig.take_midi()), vec![vec![0x80, note, 64]]);
     rig.release_tile();
     rig.press_tile();
     rig.release_tile();
@@ -199,7 +199,7 @@ fn muting_an_internal_slot_ends_its_held_copy_once_and_sends_no_new_ones() {
     let sent = notes(&rig.take_midi());
     assert_eq!(sent.len(), 2);
     assert_eq!(sent[0][..2], [0x90, note]);
-    assert_eq!(sent[1], vec![0x80, note, 0]);
+    assert_eq!(sent[1], vec![0x80, note, 64]);
 }
 
 #[test]

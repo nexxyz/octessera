@@ -7,6 +7,9 @@ use crate::protocol::{
 use platform_core::MusicalEvent;
 use std::time::{Duration, Instant};
 
+/// MIDI 1.0's release velocity for a sender without one.
+pub(super) const NOTE_OFF_VELOCITY: u8 = 64;
+
 impl PlaybackRuntime {
     pub(super) fn schedule_musical_events<H: HostAdapter>(
         &mut self,
@@ -98,7 +101,7 @@ impl PlaybackRuntime {
                 velocity,
                 duration_ms,
             } => {
-                let note_off = [0x80 | (channel & 0x0F), note.min(127), 0];
+                let note_off = [0x80 | (channel & 0x0F), note.min(127), NOTE_OFF_VELOCITY];
                 if !mirrored && self.mirrored_held_notes.remove(&(channel, note)) {
                     self.send_midi_message(
                         &note_off,
@@ -143,7 +146,7 @@ impl PlaybackRuntime {
             }
             MusicalEvent::NoteOff { channel, note } => {
                 // A note-off that reaches a one-shot before its length ends is its only end.
-                let note_off = [0x80 | (channel & 0x0F), note.min(127), 0];
+                let note_off = [0x80 | (channel & 0x0F), note.min(127), NOTE_OFF_VELOCITY];
                 let at = self
                     .cut_scheduled_end(note_off)
                     .unwrap_or(self.sequenced_at);

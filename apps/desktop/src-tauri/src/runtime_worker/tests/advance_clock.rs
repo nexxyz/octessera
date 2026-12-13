@@ -59,7 +59,7 @@ fn a_resting_transport_still_ends_a_one_shot_midi_note_after_its_gate() {
             .unwrap();
         let start = Instant::now();
         let mut last_advance_at = start;
-        let is_note_off = |bytes: &Vec<u8>| bytes[..] == [0x80, 60, 0];
+        let is_note_off = |bytes: &Vec<u8>| bytes[..] == [0x80, 60, 64];
 
         advance_runtime_clock(
             &mut playback,
@@ -135,7 +135,7 @@ fn commands_at_rest_do_not_hold_back_a_one_shot_midi_end() {
     assert!(
         host.midi_messages
             .iter()
-            .any(|bytes| bytes[..] == [0x80, 60, 0]),
+            .any(|bytes| bytes[..] == [0x80, 60, 64]),
         "{:?}",
         host.midi_messages
     );

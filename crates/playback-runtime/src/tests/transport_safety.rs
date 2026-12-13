@@ -137,7 +137,7 @@ fn enabled_transport_stop_sends_bounded_note_cleanup_without_midi_panic() {
         .ingest_runner_messages(vec![stopped_status()], &mut host)
         .unwrap();
 
-    assert_eq!(host.midi_messages, vec![vec![0x82, 64, 0], vec![0xFC]]);
+    assert_eq!(host.midi_messages, vec![vec![0x82, 64, 64], vec![0xFC]]);
     assert!(host
         .midi_messages
         .iter()
@@ -180,7 +180,7 @@ fn disabling_midi_flushes_scheduled_note_offs_before_the_gate_changes() {
         )
         .unwrap();
 
-    assert_eq!(host.midi_messages, vec![vec![0x81, 67, 0]]);
+    assert_eq!(host.midi_messages, vec![vec![0x81, 67, 64]]);
     assert!(!runtime.has_scheduled_midi());
     assert!(!runtime.config().midi_out_enabled);
 }
@@ -220,7 +220,7 @@ fn external_sync_flushes_owned_note_offs_without_transport_bytes() {
         )
         .unwrap();
 
-    assert_eq!(host.midi_messages, vec![vec![0x82, 64, 0]]);
+    assert_eq!(host.midi_messages, vec![vec![0x82, 64, 64]]);
     assert_eq!(host.silence_calls, 0);
     assert!(!runtime.has_scheduled_midi());
 }

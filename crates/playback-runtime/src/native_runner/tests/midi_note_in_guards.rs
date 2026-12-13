@@ -32,7 +32,7 @@ fn a_key_held_while_a_system_load_turns_notes_in_off_still_releases() {
 
     load_system(&mut runner, notes_in_off);
     assert!(!runner.midi.notes_in);
-    let messages = send_note(&mut runner, [0x80, 60, 0]);
+    let messages = send_note(&mut runner, [0x80, 60, 64]);
 
     assert!(audio(&messages).contains(&note_off(0, 60)), "{messages:?}");
     let messages = send_note(&mut runner, [0x90, 60, 100]);
@@ -47,7 +47,7 @@ fn a_sampler_slot_plays_only_notes_36_to_43() {
     for outside in [35, 44, 100] {
         let messages = send_note(&mut runner, [0x90, outside, 100]);
         assert!(audio(&messages).is_empty(), "note {outside}: {messages:?}");
-        let messages = send_note(&mut runner, [0x80, outside, 0]);
+        let messages = send_note(&mut runner, [0x80, outside, 64]);
         assert!(audio(&messages).is_empty(), "note {outside}: {messages:?}");
     }
     for inside in [36, 43] {
@@ -71,7 +71,7 @@ fn a_midi_drum_slot_records_its_lowest_tile_stamped_with_the_note() {
         vec![stamp(4, 2, 50), stamp(3, 1, 50), stamp(0, 0, 36)];
 
     let messages = send_note(&mut runner, [0x90, 50, 100]);
-    send_note(&mut runner, [0x80, 50, 0]);
+    send_note(&mut runner, [0x80, 50, 64]);
 
     assert!(!midi(&messages).is_empty(), "the note is forwarded");
     let tile = GRID_WIDTH + 3;
@@ -165,18 +165,18 @@ fn a_keyboard_note_forwarded_on_its_own_channel_ignores_its_echo() {
         assert_eq!(sent(&host).len(), 1, "{kind:?}: its echo is dropped");
 
         at(&mut host, 20);
-        dispatch_note(&mut runtime, &mut runner, &mut host, [0x80, 60, 0]);
+        dispatch_note(&mut runtime, &mut runner, &mut host, [0x80, 60, 64]);
         at(&mut host, 22);
         dispatch_note(&mut runtime, &mut runner, &mut host, [0x90, 60, 90]);
         at(&mut host, 25);
-        dispatch_note(&mut runtime, &mut runner, &mut host, [0x80, 60, 0]);
+        dispatch_note(&mut runtime, &mut runner, &mut host, [0x80, 60, 64]);
         assert_eq!(
             sent(&host),
             vec![
                 vec![0x90, 60, 100],
-                vec![0x80, 60, 0],
+                vec![0x80, 60, 64],
                 vec![0x90, 60, 90],
-                vec![0x80, 60, 0]
+                vec![0x80, 60, 64]
             ],
             "{kind:?}: a key-up inside the window of the sent note-off still releases the key"
         );
@@ -218,7 +218,7 @@ fn a_drum_key_up_ends_only_its_own_pad() {
     runner.sound_keys(&mut tile);
     assert_eq!(tile.tiles.len(), 1, "{tile:?}");
     send_note(&mut runner, [0x90, note, 100]);
-    let released = send_note(&mut runner, [0x80, note, 0])
+    let released = send_note(&mut runner, [0x80, note, 64])
         .iter()
         .filter_map(|message| match message {
             RunnerMessage::TileHits { hits } => Some(hits.clone()),
@@ -241,7 +241,7 @@ fn a_key_up_after_a_layer_drain_leaves_the_layers_note_on_that_key() {
     runner.messages_without_snapshot().unwrap();
     let pressed = device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 0 }));
     assert_eq!(audio(&pressed).len(), 1, "{pressed:?}");
-    let released = send_note(&mut runner, [0x80, note, 0]);
+    let released = send_note(&mut runner, [0x80, note, 64]);
     assert!(audio(&released).is_empty(), "{released:?}");
     assert_eq!(runner.held_keys.held(0), [note]);
 }
@@ -257,7 +257,7 @@ fn punching_out_with_a_keyboard_key_down_records_its_release() {
         &mut runner,
         "layers.0.build.behaviorConfig.toggleMode",
     );
-    send_note(&mut runner, [0x80, note, 0]);
+    send_note(&mut runner, [0x80, note, 64]);
     let kinds = recorded_events(&runner, 0)
         .iter()
         .map(|event| event["kind"].as_str().unwrap().to_string())

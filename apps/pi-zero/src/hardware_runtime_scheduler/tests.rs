@@ -249,7 +249,7 @@ fn scheduled_midi_idle_rebases_before_a_new_eight_millisecond_tick() {
     assert!(!playback.has_scheduled_midi());
     assert_eq!(
         host.midi_messages,
-        vec![vec![0x91, 64, 90], vec![0x81, 64, 0]]
+        vec![vec![0x91, 64, 90], vec![0x81, 64, 64]]
     );
 
     playback
@@ -278,7 +278,7 @@ fn scheduled_midi_idle_rebases_before_a_new_eight_millisecond_tick() {
         .expect("new MIDI note should remain active");
     assert_eq!(
         host.midi_messages,
-        vec![vec![0x91, 64, 90], vec![0x81, 64, 0], vec![0x91, 65, 91],]
+        vec![vec![0x91, 64, 90], vec![0x81, 64, 64], vec![0x91, 65, 91],]
     );
 
     let note_off_at = idle_rebase_at + Duration::from_millis(30);
@@ -292,9 +292,9 @@ fn scheduled_midi_idle_rebases_before_a_new_eight_millisecond_tick() {
         host.midi_messages,
         vec![
             vec![0x91, 64, 90],
-            vec![0x81, 64, 0],
+            vec![0x81, 64, 64],
             vec![0x91, 65, 91],
-            vec![0x81, 65, 0],
+            vec![0x81, 65, 64],
         ]
     );
 }
@@ -343,7 +343,7 @@ fn scheduled_note_off_wakes_the_runtime_when_due_not_at_the_next_tick() {
     playback
         .advance_duration_with_output(advance.elapsed, &mut runner, &mut host)
         .expect("note-off should flush");
-    assert_eq!(host.midi_messages.last(), Some(&vec![0x81, 64, 0]));
+    assert_eq!(host.midi_messages.last(), Some(&vec![0x81, 64, 64]));
 }
 
 #[test]

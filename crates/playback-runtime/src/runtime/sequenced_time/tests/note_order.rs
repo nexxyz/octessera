@@ -59,10 +59,10 @@ fn retriggered_midi_note_ends_the_held_one_first_and_keeps_only_its_own_note_off
         note_bytes,
         vec![
             (vec![0x92, 62, 90], Some(first)),
-            (vec![0x82, 62, 0], Some(retrigger)),
+            (vec![0x82, 62, 64], Some(retrigger)),
             (vec![0x92, 62, 90], Some(retrigger)),
             (
-                vec![0x82, 62, 0],
+                vec![0x82, 62, 64],
                 Some(retrigger + Duration::from_millis(100))
             ),
         ]
@@ -195,7 +195,7 @@ fn a_note_off_that_cuts_a_one_shot_midi_note_is_its_only_note_off() {
         note_bytes,
         vec![
             (vec![0x92, 62, 90], Some(origin + pulse_offset(1))),
-            (vec![0x82, 62, 0], Some(origin + pulse_offset(2))),
+            (vec![0x82, 62, 64], Some(origin + pulse_offset(2))),
         ]
     );
 }

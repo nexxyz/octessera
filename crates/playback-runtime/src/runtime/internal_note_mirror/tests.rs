@@ -130,7 +130,7 @@ fn a_tile_hits_midi_copy_never_sounds_before_its_keys_latest_note_off() {
 
     let now = host.clock.unwrap();
     let ons = sent_at(&host, &[0x92, 38, 100], now);
-    let offs = sent_at(&host, &[0x82, 38, 0], now);
+    let offs = sent_at(&host, &[0x82, 38, 64], now);
     assert_eq!((ons.len(), offs.len()), (2, 1));
     assert!(
         ons[1] >= offs[0],
@@ -219,7 +219,7 @@ fn a_held_copy_ended_by_a_mute_ends_no_earlier_than_it_starts() {
 
     let now = host.clock.unwrap();
     let on = sent_at(&host, &[0x91, 60, 100], now);
-    let off = sent_at(&host, &[0x81, 60, 0], now);
+    let off = sent_at(&host, &[0x81, 60, 64], now);
     assert_eq!((on.len(), off.len()), (1, 1));
     assert!(off[0] >= on[0], "off {:?} before on {:?}", off[0], on[0]);
 }

@@ -118,13 +118,13 @@ fn a_key_up_right_after_a_sequenced_note_off_on_the_same_note_reaches_the_runner
         .midi_messages
         .iter()
         .zip(&host.midi_message_at)
-        .find(|(bytes, _)| *bytes == &vec![0x82, 64, 0])
+        .find(|(bytes, _)| *bytes == &vec![0x82, 64, 64])
         .and_then(|(_, at)| *at)
         .expect("the sequenced note-off goes out");
     runner.keyboard.clear();
 
     host.clock = Some(off_at + Duration::from_millis(5));
-    dispatch_note(&mut runtime, &mut runner, &mut host, [0x82, 64, 0]);
+    dispatch_note(&mut runtime, &mut runner, &mut host, [0x82, 64, 64]);
     assert_eq!(
         runner.keyboard,
         vec![HostMessage::MidiNote {
@@ -161,7 +161,7 @@ fn a_player_pressing_a_key_the_runtime_played_within_250_ms_is_not_heard() {
     host.clock = Some(sent_at + Duration::from_millis(200));
     dispatch_note(&mut runtime, &mut runner, &mut host, [0x92, 64, 110]);
     host.clock = Some(sent_at + Duration::from_millis(240));
-    dispatch_note(&mut runtime, &mut runner, &mut host, [0x82, 64, 0]);
+    dispatch_note(&mut runtime, &mut runner, &mut host, [0x82, 64, 64]);
     assert_eq!(
         runner.keyboard,
         vec![HostMessage::MidiNote {
@@ -201,7 +201,7 @@ fn a_cut_one_shot_note_cuts_its_send_midi_copy() {
         .ingest_runner_messages(events(note_off), &mut host)
         .unwrap();
 
-    assert_eq!(host.midi_messages, [vec![0x91, 64, 90], vec![0x81, 64, 0]]);
+    assert_eq!(host.midi_messages, [vec![0x91, 64, 90], vec![0x81, 64, 64]]);
     assert!(!runtime.has_scheduled_midi());
 }
 
@@ -328,6 +328,6 @@ fn a_midi_inst_strike_over_a_held_copy_ends_the_copy_first() {
 
     assert_eq!(
         host.midi_messages,
-        [vec![0x91, 64, 90], vec![0x81, 64, 0], vec![0x91, 64, 90]]
+        [vec![0x91, 64, 90], vec![0x81, 64, 64], vec![0x91, 64, 90]]
     );
 }

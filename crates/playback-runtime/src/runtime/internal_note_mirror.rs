@@ -23,7 +23,11 @@ impl PlaybackRuntime {
         match event {
             MusicalEvent::Cc { .. } => {}
             MusicalEvent::NoteOff { channel, note } => {
-                let timed_copy = [0x80 | (channel & 0x0F), note.min(127), 0];
+                let timed_copy = [
+                    0x80 | (channel & 0x0F),
+                    note.min(127),
+                    super::midi::NOTE_OFF_VELOCITY,
+                ];
                 let timed = self
                     .scheduled_note_offs
                     .iter()

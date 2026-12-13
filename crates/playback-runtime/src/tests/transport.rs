@@ -212,7 +212,7 @@ fn internal_clock_advances_runner_and_schedules_note_offs() {
     let note_on_sent = leaves_at(&host, &[0x90, 60, 100], read_end);
 
     let next_read_end = advance(30, &mut runner, &mut host);
-    let note_off_sent = leaves_at(&host, &[0x80, 60, 0], next_read_end);
+    let note_off_sent = leaves_at(&host, &[0x80, 60, 64], next_read_end);
     let gate = note_off_sent - note_on_sent;
     assert!(
         gate.abs_diff(std::time::Duration::from_millis(30)) < std::time::Duration::from_millis(1)
@@ -362,7 +362,7 @@ fn midi_only_events_send_midi_without_host_audio_and_schedule_note_off() {
 
     assert!(host.musical_events.is_empty());
     assert_eq!(host.midi_messages[0], vec![0x91, 64, 90]);
-    assert!(host.midi_messages.contains(&vec![0x81, 64, 0]));
+    assert!(host.midi_messages.contains(&vec![0x81, 64, 64]));
 }
 
 #[test]
