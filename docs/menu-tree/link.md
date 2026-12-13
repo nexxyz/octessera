@@ -27,7 +27,7 @@ Link
 │   │   ├── Mode: [0% | custom | 100%]           default 100%; stored as zero, custom, full
 │   │   ├── Low Prob: [0..100] step 1             default 0
 │   │   ├── High Prob: [0..100] step 1            default 100
-│   │   ├── Prob Note Off: [on | off]             default off; off lets note-offs past probability and the Trigger Gate
+│   │   ├── Prob Note Off: [on | off]             default off; off lets note-offs past probability and the Trigger Gate; a note-off to a Hold instrument always passes
 │   │   └── Assign (action)
 │   ├── Delay Stamps (group)
 │   │   ├── Stamp 1  d<delay> r<retrig> (group)  ← the row shows the stamp's values

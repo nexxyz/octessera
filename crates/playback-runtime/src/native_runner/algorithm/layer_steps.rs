@@ -3,6 +3,7 @@ use super::{
     NativeRunner, ScanMode, SyncSource, TickPhase,
 };
 use crate::native_runner::link_step_span::{StepSpan, POSITIONS_PER_PULSE};
+use crate::native_runner::modulation::sampler::holds_keys;
 use crate::native_runner::RoutedMusicalEvents;
 use platform_core::{NativeBehaviorState, TileTriggerIntent};
 
@@ -153,10 +154,12 @@ impl NativeRunner {
     ) -> Result<(RoutedMusicalEvents, Vec<TileTriggerIntent>), String> {
         let flushed = self.flush_link_events(index);
         let mut rng = self.probability_rng(index);
+        let instruments = &self.instruments;
+        let holds = |slot: usize| instruments.get(slot).is_some_and(holds_keys);
         let layer = &mut self.layers[index];
         let (link, probability_map) = (&layer.link, &layer.trigger_probability_map);
         let tick = layer.engine.tick_filtered(|intent| {
-            trigger_probability_allows(Some(link), Some(probability_map), &mut rng, intent)
+            trigger_probability_allows(Some(link), Some(probability_map), &mut rng, intent, holds)
         })?;
         self.store_probability_rng(index, rng);
         self.sync_sequencer_page_rows(index);

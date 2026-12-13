@@ -1,5 +1,5 @@
 use super::{NativeLinkLayer, GRID_HEIGHT, GRID_WIDTH};
-use platform_core::{TileTriggerIntent, TileTriggerKind, TriggerAction};
+use platform_core::{TileTriggerIntent, TriggerAction};
 
 platform_core::wire_name_enum! {
     /// A layer's trigger probability: every trigger off, the tile map, or every trigger on.
@@ -39,15 +39,19 @@ pub(super) type TileProbabilityMap = [TileProbability; GRID_WIDTH * GRID_HEIGHT]
 pub(super) const FULL_PROBABILITY_MAP: TileProbabilityMap =
     [TileProbability::Full; GRID_WIDTH * GRID_HEIGHT];
 
+/// Whether `intent` plays: a note-off passes unless Prob Note Off is on, and always when its
+/// instrument holds keys (`holds_keys` of its slot), so a held note never drones on.
 pub(super) fn trigger_probability_allows(
     link_layer: Option<&NativeLinkLayer>,
     map: Option<&TileProbabilityMap>,
     rng: &mut u64,
     intent: &TileTriggerIntent,
+    holds_keys: impl Fn(usize) -> bool,
 ) -> bool {
     if link_layer.is_some_and(|layer| {
-        !layer.trigger_probability_note_offs
-            && link_action(layer, intent.kind) == TriggerAction::NoteOff
+        let event = layer.event(intent.kind);
+        event.action == TriggerAction::NoteOff
+            && (!layer.trigger_probability_note_offs || holds_keys(event.slot))
     }) {
         return true;
     }
@@ -59,10 +63,6 @@ pub(super) fn trigger_probability_allows(
         return true;
     }
     next_probability_random(rng) < f64::from(pct) / 100.0
-}
-
-fn link_action(layer: &NativeLinkLayer, kind: TileTriggerKind) -> TriggerAction {
-    layer.event(kind).action
 }
 
 fn trigger_probability_pct(

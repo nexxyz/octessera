@@ -346,7 +346,8 @@ The `ms` rows use the curved time steps from
 - Filtering per layer: `zero` blocks all triggers, `full` passes all, `custom` uses the stored
   per-tile probability map with that layer's `Low Prob` and `High Prob`. Triggers mapped to
   `note off` always pass unless that layer's `Prob Note Off` is on, so a gated layer still releases
-  its held notes.
+  its held notes; a `note off` to an instrument in Hold passes even then, so a held note never
+  drones.
 - `Shift+Fn` + left-column layer toggles that layer between `0%` and its previous mode without
   rewriting the map or changing the active layer. The previous mode is the one the layer had when
   it last went to `0%`, whatever closed it (this toggle, the page, the all-layer tile, the menu or

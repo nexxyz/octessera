@@ -188,8 +188,9 @@ in stamp 1, painted on every tile.
   tile through zero, low, high and full.
 - **Low Prob** and **High Prob** set what "low" and "high" mean, in percent.
 - **Prob Note Off** decides whether note-offs roll the dice too. It starts
-  off, so a held note always gets its release. Turn it on if you like notes
-  that sometimes forget to stop.
+  off, so a held note always gets its release. Turn it on and a One-Shot
+  sound that a note-off would cut sometimes rings on; an instrument in Hold
+  still always gets its note-off, so nothing drones forever.
 
 Play's **Trigger Gate** page sets the same mode from the grid, and the patch
 saves whatever it was left on.

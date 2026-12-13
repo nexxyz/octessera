@@ -92,3 +92,28 @@ pub(crate) fn rolling_note_offs_lets_the_gate_swallow_the_key_release_after_the_
         "only the gate's own release; the key's note-off is swallowed"
     );
 }
+
+/// With Prob Note Off on, a step's note-off that ends a key a Hold instrument holds always
+/// passes, so a probability roll never leaves the note droning; on a One-Shot it still rolls.
+#[test]
+pub(crate) fn a_step_note_off_for_a_hold_instrument_passes_prob_note_off() {
+    for (behavior, released) in [(NoteBehavior::Hold, 1), (NoteBehavior::Oneshot, 0)] {
+        let mut runner = super::substep_delay::quantized_keys();
+        runner.instruments[0].note_behavior = behavior;
+        runner.instruments[0].note_off_cuts = true;
+        edit_menu_key(&mut runner, NOTE_OFFS_KEY, |menu| {
+            assert!(menu.set_bool_value_for_key(NOTE_OFFS_KEY, true));
+        });
+        gate_layer(&mut runner, TriggerProbabilityMode::Custom);
+        press(&mut runner);
+        assert_eq!(
+            note_ons(&internal_pulses(&mut runner, 12)),
+            1,
+            "{behavior:?}"
+        );
+        runner.layers[0].trigger_probability_map[3 * GRID_WIDTH + 2] = TileProbability::Zero;
+        release(&mut runner);
+        let step = internal_pulses(&mut runner, 12);
+        assert_eq!(note_offs(&step), released, "{behavior:?}");
+    }
+}
