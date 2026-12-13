@@ -926,7 +926,7 @@ behavior primary red), so a mute never reads as a section color.
    progress and its result wake the OLED as well. A failed restore reads `Restore failed` over
    `Nothing was` / `changed.` / `Close` when the live data is as it was (it failed before the
    pre-restore archive was written, or put everything back and removed that archive), and over
-   `Pre-restore kept` / `Close` when the archive stays.
+   `Data may have` / `changed. Old data` / `kept as a backup.` / `Close` when the archive stays.
 6. System info and help. On the boards, Sys. Info shows `IP: unavailable` and `MAC: unavailable`
    unless `wlan0` is up with a carrier (associated) and holds a usable IPv4 address. The
    `Samples missing`, `SD card repaired` and `Loaded leniently` popups are help popups;
@@ -1405,7 +1405,7 @@ is one of the keys under test.
   (`Turn`, `Click`, `S+Turn`, `S+Click`).
 - Unbound: `Trn-1: No binding`, `S+Clk-1: No binding`.
 - Fn + Aux bind: `Trn-1: Bound I1 Cutoff` for a value, `Clk-3: Bound L1 Spawn Random` for an action
-  (`S+Trn-1`/`S+Clk-1` for the Shift bank); with nothing bindable selected `Aux-1: No binding`.
+  (`S+Trn-1`/`S+Clk-1` for the Shift bank); with nothing bindable selected `Aux-1: nothing to bind`.
   The instrument rows it binds are listed under
   [Binding targets](menu-tree/shape.md#binding-targets). The `Link > Mappings > Aux Mappings` pickers show the new binding at once. Picking a target in those pickers
   toasts the same way, and picking `(none)` toasts `Clk-3: Cleared`.

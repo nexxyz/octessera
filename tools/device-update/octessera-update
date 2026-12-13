@@ -382,7 +382,7 @@ def apply() -> str:
         current = current_version()
         available = newest_release(profile)
         if available is None or not is_newer(available, current):
-            return f"Up to date (v{current})"
+            return f"Up to date (v{current})" if available else f"No release for this board yet (installed v{current})"
         if not (ROOT / "releases" / available / BINARY).is_file():
             stage(profile, available)
         start_switch(available)

@@ -41,7 +41,7 @@ fn set_tile_type(runner: &mut NativeRunner, tile_type: &str) {
 /// Presses Assign in the Tile Map, then the tile.
 fn map_tile(runner: &mut NativeRunner, x: usize, y: usize) {
     press_key(runner, "play.faders.tile.map");
-    assert_eq!(toast(runner), "Tile map: press tiles to assign");
+    assert_eq!(toast(runner), "Tile Map: press tiles to assign");
     grid_tap(runner, x, y);
 }
 

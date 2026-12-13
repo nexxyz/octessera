@@ -28,7 +28,7 @@ impl NativeRunner {
             }
             (None, None) => {
                 self.show_toast(format!(
-                    "{}: No binding",
+                    "{}: nothing to bind",
                     bank_head(shifted, &format!("Aux-{}", index + 1))
                 ));
                 return false;

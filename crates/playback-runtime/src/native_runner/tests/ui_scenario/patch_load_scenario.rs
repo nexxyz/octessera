@@ -308,7 +308,7 @@ pub(super) fn empty_patch(device: &mut DeviceDriver) {
     menu.activate_action("Empty Patch");
     menu.confirm("Confirm Load Empty");
     menu.settle_deferred_work();
-    assert_eq!(device.snapshot()["display"]["toast"], "Cleared all");
+    assert_eq!(device.snapshot()["display"]["toast"], "Empty patch");
 }
 
 /// Loads deliberately different patches over each other through every load on a board whose

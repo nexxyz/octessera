@@ -148,12 +148,7 @@ pub(crate) fn portal_lifecycle_statuses_keep_compact_actionable_snapshots() {
         ),
         (
             RuntimeSetupPortalPhase::Failed,
-            vec![
-                "Setup failed",
-                "Wrong Wi-Fi password?",
-                "Close, then try again.",
-                "Close",
-            ],
+            vec!["Setup failed", "Close, then try again.", "Close"],
         ),
         (
             RuntimeSetupPortalPhase::Stopped,

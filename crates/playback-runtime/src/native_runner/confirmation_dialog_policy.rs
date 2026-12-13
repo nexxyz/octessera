@@ -88,7 +88,7 @@ impl NativeRunner {
                     return Some(NativeConfirmDialog {
                         title: "Live Show Mode".into(),
                         lines: vec![
-                            "48 h: Wi-Fi off,".into(),
+                            "48h: Wi-Fi off,".into(),
                             "so no SSH, updates".into(),
                             "or Wi-Fi setup.".into(),
                             "Housekeeping waits.".into(),

@@ -206,7 +206,7 @@ impl NativeRunner {
             return Some("Still saving. Try again in a few seconds.");
         }
         if self.pending.system_persistence.dirty_revision.is_some() {
-            return Some("Save or apply System settings before reboot");
+            return Some("Save or apply System settings first");
         }
         if self.restart_settings.has_pending_patch_write()
             || self.pending.pending_save_revision.is_some()
@@ -228,7 +228,7 @@ impl NativeRunner {
         self.config_dirty.then_some(if self.auto_save_default {
             "Still saving your patch. Try again in a few seconds."
         } else {
-            "Save or discard Patch before reboot"
+            "Save the patch first"
         })
     }
 

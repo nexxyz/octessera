@@ -156,7 +156,7 @@ pub(crate) fn clear_all_confirm_stops_and_resets_patch_state() {
     );
     assert_eq!(
         runner.display.toast.as_ref().unwrap().message,
-        "Cleared all"
+        "Empty patch"
     );
     let messages = runner.messages_with_snapshot().unwrap();
     assert!(messages.iter().any(|message| matches!(

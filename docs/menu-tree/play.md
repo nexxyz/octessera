@@ -251,7 +251,7 @@ The menu lists the technical bank, then the musical bank, then Recording.
     like an Aux detent turn (coarse, no Fn), through the menu edit, so it saves and autosaves like
     a menu edit. The toast is the Aux turn toast without its cap (`Volume: 86`).
 - Setup: in `Tile Map` pick `Type`, then the actions or the target, then `Assign` and press
-  an action-column tile. The toast is `Tile map: press tiles to assign`; the press stores the mapping
+  an action-column tile. The toast is `Tile Map: press tiles to assign`; the press stores the mapping
   (`Assigned`) and leaves the mode, a press outside the action columns toasts
   `Not an action column` and keeps waiting, and Back leaves without changes. Mapping `none` clears
   the tile (`Cleared`). With `Action Cols` at 0, `Assign` only toasts `Action Cols is 0`.

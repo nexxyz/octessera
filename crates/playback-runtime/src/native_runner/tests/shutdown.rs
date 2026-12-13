@@ -228,7 +228,7 @@ pub(crate) fn unrelated_unsaved_system_change_keeps_reboot_blocked_after_noop_ed
     assert!(runner.pending.system_persistence.dirty_revision.is_some());
     assert_eq!(
         runner.reboot_blocked_by_pending_saves(),
-        Some("Save or apply System settings before reboot")
+        Some("Save or apply System settings first")
     );
 
     let reboot = activate_power_action(&mut runner, "system.reboot", "Confirm Reboot");

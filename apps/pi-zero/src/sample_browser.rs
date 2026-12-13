@@ -58,13 +58,23 @@ pub(crate) fn assert_builtin_favourite_menu(runner: &mut NativeRunner) {
     );
 }
 
+/// The folder's entries; a failure other than a missing SD card toasts one plain sentence and
+/// logs the detail.
 pub fn sample_entries(samples_dir: &Path, dir: &str) -> Result<Vec<SampleEntry>, String> {
-    let dir = sample_relative_path(dir)?;
-    if sd_card_path_requested(&dir) && !sd_card_samples_available(samples_dir) {
+    let failed = |error: String| {
+        eprintln!("sample list {dir:?} failed: {error}");
+        String::from("Couldn't list the samples. Check the SD card.")
+    };
+    let relative_dir = sample_relative_path(dir).map_err(failed)?;
+    if sd_card_path_requested(&relative_dir) && !sd_card_samples_available(samples_dir) {
         return Err(sd_card_unavailable_message(Path::new(SD_CARD_REPAIR_MARKER)).into());
     }
+    listed_sample_entries(samples_dir, &relative_dir).map_err(failed)
+}
+
+fn listed_sample_entries(samples_dir: &Path, dir: &str) -> Result<Vec<SampleEntry>, String> {
     let root = canonical_sample_root(samples_dir)?;
-    let relative = sample_root_relative(&dir);
+    let relative = sample_root_relative(dir);
     reject_symlink_components(&root, relative)?;
     let requested_path = root.join(relative);
     let requested = match requested_path.canonicalize() {

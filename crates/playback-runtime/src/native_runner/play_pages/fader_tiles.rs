@@ -218,7 +218,7 @@ impl NativeRunner {
         }
         self.grid_assign = Some(GridAssign::FaderTiles);
         self.active_play_mode = ActivePlayMode::Page(PlayMode::Faders);
-        self.show_toast("Tile map: press tiles to assign");
+        self.show_toast("Tile Map: press tiles to assign");
     }
 
     /// Stores the Tile Map on a reserved tile, or clears it with type none, and leaves the

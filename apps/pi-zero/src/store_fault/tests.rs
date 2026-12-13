@@ -99,7 +99,11 @@ fn the_restore_screen_fits_the_oled_and_marks_the_choice() {
     let without_backup = [Choice::Factory, Choice::ShutDown];
     for choices in [&with_backup[..], &without_backup[..]] {
         for choice in choices {
-            for note in [None, Some("Restore failed.")] {
+            for note in [
+                None,
+                Some(["Restore failed.", "Check the SD card."]),
+                Some(["Still won't load.", "Try another choice."]),
+            ] {
                 let lines = choice_lines(choices, *choice, note);
                 assert!(lines.len() <= 7, "{lines:?}");
                 assert!(lines.iter().all(|line| line.chars().count() <= 19));

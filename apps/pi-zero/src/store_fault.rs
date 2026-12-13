@@ -76,26 +76,15 @@ fn run_store_fault_mode(error: &str, store_dir: &Path) -> ! {
             }
             HardwareEvent::EncoderPress { .. } if choice != Choice::ShutDown => {
                 match restore(store_dir, choice) {
-                    Ok(()) => {
-                        let first = if choice == Choice::LastBackup {
-                            "The last backup"
-                        } else {
-                            "Factory settings"
-                        };
-                        lines = message_lines(&[
-                            first,
-                            "is back; the old",
-                            "file was kept.",
-                            "",
-                            "Starting again...",
-                        ]);
+                    Ok([first, second, third]) => {
+                        lines = message_lines(&[first, second, third, "", "Starting again..."]);
                         show(&mut devices, &lines, true, &mut shown, &mut drawn);
                         thread::sleep(RESTART_PAUSE);
                         std::process::exit(1);
                     }
-                    Err(error) => {
+                    Err((error, note)) => {
                         eprintln!("restore failed: {error}");
-                        lines = choice_lines(&choices, choice, Some("Restore failed."));
+                        lines = choice_lines(&choices, choice, Some(note));
                     }
                 }
             }
@@ -162,11 +151,8 @@ fn step(choices: &[Choice], choice: Choice, delta: i8) -> Choice {
     choices[(index + isize::from(delta.signum())).rem_euclid(count) as usize]
 }
 
-fn choice_lines(choices: &[Choice], choice: Choice, note: Option<&str>) -> Vec<String> {
-    let (first, second) = match note {
-        Some(note) => (note, "Check the SD card."),
-        None => ("My saved settings", "won't load."),
-    };
+fn choice_lines(choices: &[Choice], choice: Choice, note: Option<[&str; 2]>) -> Vec<String> {
+    let [first, second] = note.unwrap_or(["My saved settings", "won't load."]);
     let mut lines = vec![
         first.to_string(),
         second.to_string(),
@@ -192,21 +178,40 @@ fn message_lines(lines: &[&str]) -> Vec<String> {
     lines.iter().map(|line| line.to_string()).collect()
 }
 
-fn restore(store_dir: &Path, choice: Choice) -> Result<(), String> {
-    let factory = recovery::factory_documents()?;
+/// The lines saying what came back, or the error and the note for the choice screen: a write
+/// that failed points at the SD card, restored files that still don't load at the other choices.
+fn restore(
+    store_dir: &Path,
+    choice: Choice,
+) -> Result<[&'static str; 3], (String, [&'static str; 2])> {
+    const WRITE_FAILED: [&str; 2] = ["Restore failed.", "Check the SD card."];
+    let failed = |error| (error, WRITE_FAILED);
+    let factory = recovery::factory_documents().map_err(failed)?;
     let stamp = playback_runtime::fresh_preset_name();
-    if choice == Choice::LastBackup {
+    let restored = if choice == Choice::LastBackup {
         let backup = recovery::loadable_patch_backup(store_dir, &factory)
-            .ok_or("no patch backup loads any more")?;
-        recovery::restore_patch_backup(store_dir, &backup, &stamp)?;
+            .ok_or_else(|| failed("no patch backup loads any more".into()))?;
+        recovery::restore_patch_backup(store_dir, &backup, &stamp).map_err(failed)?;
         eprintln!("restored the last patch backup that loads");
+        ["The last backup", "is back; the old", "file was kept."]
     } else {
-        let replaced = recovery::restore_factory_files(store_dir, &factory, &stamp)?;
+        let replaced =
+            recovery::restore_factory_files(store_dir, &factory, &stamp).map_err(failed)?;
         eprintln!("restored factory {}", replaced.join(" and "));
-    }
+        match replaced.as_slice() {
+            [recovery::PATCH_FILE] => ["The factory patch", "is back; the old", "file was kept."],
+            [recovery::SYSTEM_FILE] => ["Factory settings", "are back; the old", "file was kept."],
+            _ => ["Factory patch and", "settings are back;", "old files kept."],
+        }
+    };
     crate::pi_boot_config::read_composed_runtime_config(store_dir)
-        .map(|_| ())
-        .map_err(|error| format!("settings still won't load: {error}"))
+        .map(|_| restored)
+        .map_err(|error| {
+            (
+                format!("settings still won't load: {error}"),
+                ["Still won't load.", "Try another choice."],
+            )
+        })
 }
 
 fn shut_down() -> Result<(), String> {

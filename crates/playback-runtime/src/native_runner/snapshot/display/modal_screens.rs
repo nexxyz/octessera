@@ -20,8 +20,13 @@ pub(super) fn user_data_restore_display(state: &NativeUserDataRestoreState) -> D
         ),
         RuntimeUserDataRestorePhase::Failed => (
             "Restore failed".into(),
-            vec!["Pre-restore kept".into(), "Close".into()],
-            Some(1),
+            vec![
+                "Data may have".into(),
+                "changed. Old data".into(),
+                "kept as a backup.".into(),
+                "Close".into(),
+            ],
+            Some(3),
         ),
         RuntimeUserDataRestorePhase::FailedUnchanged => (
             "Restore failed".into(),
@@ -143,11 +148,7 @@ pub(super) fn setup_portal_display(state: &NativeSetupPortalState) -> DisplaySna
         }
         RuntimeSetupPortalPhase::Failed => (
             "Wi-Fi Setup".to_string(),
-            vec![
-                "Setup failed".into(),
-                "Wrong Wi-Fi password?".into(),
-                "Close, then try again.".into(),
-            ],
+            vec!["Setup failed".into(), "Close, then try again.".into()],
             "Close",
         ),
         RuntimeSetupPortalPhase::TimedOut => (

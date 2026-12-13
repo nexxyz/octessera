@@ -50,11 +50,13 @@ impl NativeRunner {
             self.clear_runtime_source_for_binding_target(parsed);
             self.store_binding(parsed, binding.clone());
         }
-        let label = binding
+        match binding
             .as_ref()
             .and_then(|binding| binding.label.as_deref())
-            .unwrap_or("none");
-        self.show_toast(format!("Assigned {label}"));
+        {
+            Some(label) => self.show_toast(format!("Assigned {label}")),
+            None => self.show_toast("Cleared"),
+        }
         self.mark_config_dirty();
         self.show_param_binding_target(target);
         let _ = self.menu.focus_item_key(target);

@@ -24,6 +24,14 @@ class UpdaterTests(UpdaterFixture):
         (self.work / "board-profile.env").write_text(f"OCTESSERA_BOARD_PROFILE_ID={ORANGE}\n", encoding="utf-8")
         self.assertEqual(self.invoke("check").stdout.decode().strip(), "v1.3.0 available (installed v1.0.0)")
 
+    def test_check_and_apply_agree_when_no_release_fits_this_board(self):
+        self.publish("1.1.0", profile=ORANGE)
+        for action in ("check", "apply"):
+            result = self.invoke(action)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(result.stdout.decode().strip(), "No release for this board yet (installed v1.0.0)")
+        self.assertEqual(self.calls(), [])
+
     def test_apply_stages_the_verified_release_and_starts_the_switch(self):
         self.publish("1.1.0")
         result = self.invoke("apply")

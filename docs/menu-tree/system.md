@@ -383,7 +383,7 @@ changed edit saves System like any other System preference, shows `Applying...`,
   portal switches the Wi-Fi setting back on and removes the switch file before the radio comes on.
 - The modal reports `starting`, `portal_ready` with `Join this Wi-Fi:` then `Octessera Setup <4-char code>`,
   `Pass: <passphrase>` and `Open 192.168.42.1` for 10 minutes, `finalizing`, `succeeded`, `stopped`
-  (after `Stop hotspot`), `failed` (`Setup failed` / `Wrong Wi-Fi password?` / `Close, then try again.`), `timed_out`, or desktop `unsupported`. The modal ranks after
+  (after `Stop hotspot`), `failed` (`Setup failed` / `Close, then try again.`), `timed_out`, or desktop `unsupported`. The modal ranks after
   confirmation dialogs and ahead of system info and help.
 - While the hotspot starts or runs, the card's action row is `Stop hotspot`; Main or Back closes the
   card and emits `SetupPortalClose` once, which ends the portal (an unfinished join is abandoned and
@@ -526,7 +526,8 @@ Board-only (Raspberry and Orange); desktop reports it as board-only.
   GitHub releases page; desktop has no `Apply` or `Rollback` rows.
 - On both boards Check reports the newest published release that has this board's
   `octessera-<version>-<profile>-device-aarch64.zip` and `SHA256SUMS-<profile>-device.txt`
-  pair, or `Up to date (v<installed>)`. Raspberry runs the updater through `sudo -n`; Orange
+  pair, `Up to date (v<installed>)`, or `No release for this board yet (installed v<installed>)`
+  when no release carries that pair; Apply answers the same two ways before it changes anything. Raspberry runs the updater through `sudo -n`; Orange
   sends the action over the root-owned update socket. Neither board uses the other's assets.
 - These actions update the runtime release and the Octessera-owned root files it carries (units,
   drop-ins, helper scripts, setup portal); see the

@@ -17,6 +17,18 @@ function runtimeErrorIdentity(error: RuntimeErrorMetadata): string {
   ].join(':');
 }
 
+function storageErrorTitle(
+  operation: RuntimeErrorMetadata['operation'],
+): string {
+  if (
+    operation.startsWith('store_load') ||
+    operation === 'store_list_presets'
+  ) {
+    return "Can't load";
+  }
+  return operation === 'store_delete_preset' ? "Can't delete" : "Can't save";
+}
+
 function runtimeErrorCopy(error: RuntimeErrorMetadata): {
   title: string;
   message: string;
@@ -30,7 +42,7 @@ function runtimeErrorCopy(error: RuntimeErrorMetadata): {
         : error.domain === 'sample'
           ? 'Sample unavailable'
           : error.domain === 'storage'
-            ? 'Save unavailable'
+            ? storageErrorTitle(error.operation)
             : 'Octessera needs a moment';
   const message =
     error.message ??

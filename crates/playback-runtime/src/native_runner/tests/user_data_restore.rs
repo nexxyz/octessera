@@ -258,7 +258,15 @@ pub(crate) fn restore_failure_is_distinct_and_terminal_status_does_not_rewind() 
         snapshot_from(&messages)["display"]["title"],
         "Restore failed"
     );
-    assert_eq!(display_lines(&messages), vec!["Pre-restore kept", "Close"]);
+    assert_eq!(
+        display_lines(&messages),
+        vec![
+            "Data may have",
+            "changed. Old data",
+            "kept as a backup.",
+            "Close"
+        ]
+    );
 }
 
 #[test]

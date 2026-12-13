@@ -96,7 +96,7 @@ pub(crate) fn active_layer_trigger_toggle_suppresses_and_restores_with_toast() {
         runner.layers[0].link.trigger_probability_mode,
         TriggerProbabilityMode::Full
     );
-    assert_eq!(snapshot_from(&on)["display"]["toast"], "L1 triggers full");
+    assert_eq!(snapshot_from(&on)["display"]["toast"], "L1 triggers 100%");
 }
 
 #[test]

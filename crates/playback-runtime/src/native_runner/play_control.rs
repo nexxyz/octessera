@@ -201,7 +201,11 @@ impl NativeRunner {
                 .take()
                 .unwrap_or(TriggerProbabilityMode::Full);
             self.apply_trigger_gate_mode_to_layer(index, restore);
-            self.show_toast(format!("L{} triggers {}", index + 1, restore.wire_name()));
+            let label = match restore {
+                TriggerProbabilityMode::Full => "100%",
+                _ => restore.wire_name(),
+            };
+            self.show_toast(format!("L{} triggers {label}", index + 1));
         } else {
             self.apply_trigger_gate_mode_to_layer(index, TriggerProbabilityMode::Zero);
             self.layers[index].trigger_gate_restore_mode = Some(current);

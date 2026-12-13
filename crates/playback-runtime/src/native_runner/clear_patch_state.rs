@@ -13,7 +13,7 @@ impl NativeRunner {
             return Err(error);
         }
         self.mark_config_dirty();
-        self.show_toast("Cleared all");
+        self.show_toast("Empty patch");
         Ok(())
     }
 }
