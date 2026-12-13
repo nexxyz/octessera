@@ -248,10 +248,7 @@ fn routing_tree_blocks_carry_a_sample_filter_glide_to_the_sounding_voice() {
     bank.filter_cutoff_hz = 8_000.0;
     engine.set_sample_banks(vec![bank]);
     engine.note_on(0, 36, 127, 10_000);
-    let lane = engine
-        .sample_voice_pool
-        .oldest_stealable_lane_for_slot(0)
-        .expect("sounding sample voice");
+    let lane = engine.active_sample_lane_indices_for_slot(0)[0];
     let (lifecycle, mut runtime) =
         SourceWorkerLifecycle::start_routing_tree_prewarmed(&mut engine, 128)
             .expect("routing-tree runtime");

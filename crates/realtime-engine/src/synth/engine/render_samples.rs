@@ -111,19 +111,13 @@ impl SynthEngine {
         let victim_lane = if self.voice_stealing_mode == VoiceStealingMode::None {
             None
         } else if active >= MAX_SAMPLE_VOICES_PER_SLOT {
-            self.sample_voice_pool
-                .oldest_stealable_lane_for_slot(slot)
-                .or_else(|| {
-                    first_inactive_lane.is_none().then(|| {
-                        self.sample_voice_pool
-                            .oldest_stealable_lane_global()
-                            .map(|(_, lane)| lane)
-                    })?
-                })
+            self.sample_slot_steal_lane(slot).or_else(|| {
+                first_inactive_lane
+                    .is_none()
+                    .then(|| self.sample_global_steal_lane())?
+            })
         } else if first_inactive_lane.is_none() {
-            self.sample_voice_pool
-                .oldest_stealable_lane_global()
-                .map(|(_, lane)| lane)
+            self.sample_global_steal_lane()
         } else {
             None
         };
@@ -144,6 +138,7 @@ impl SynthEngine {
             step,
             cursor,
             gain,
+            velocity: velocity.max(1),
             filt: BiquadState::new(),
             shape: super::sample_voice_shape::SampleVoiceShape::start(
                 &shape,

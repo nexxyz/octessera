@@ -97,10 +97,7 @@ fn sample_filter_updates_only_changed_active_voice_parameters() {
     bank.filter_resonance = 20.0;
     engine.set_sample_banks(vec![bank]);
     engine.note_on(0, 36, 127, 1_000);
-    let lane = engine
-        .sample_voice_pool
-        .oldest_stealable_lane_for_slot(0)
-        .expect("active sample voice");
+    let lane = engine.active_sample_lane_indices_for_slot(0)[0];
 
     assert_eq!(
         engine.set_sample_bank_param_typed(0, SampleBankParamId::FilterCutoffHz, 1_200.0),

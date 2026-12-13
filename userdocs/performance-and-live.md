@@ -16,7 +16,7 @@ These are planning targets for dense patches, not hard limits:
 
 Voice counts are totals across all eight instrument slots, with some headroom
 kept back. Behaviors, samples and effects all eat into it, and
-**System > Audio > Polyphony** can steal older voices as load rises. The menu
+**System > Audio > Polyphony** can steal the quietest voices (samples included) as load rises. The menu
 will happily let you fill all twelve bus FX slots on either board; this table
 is the polite suggestion.
 

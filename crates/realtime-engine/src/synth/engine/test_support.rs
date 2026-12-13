@@ -25,6 +25,17 @@ impl SynthEngine {
             .unwrap_or(0)
     }
 
+    /// Whether a sample lane is active, releasing and fading out under a steal.
+    #[cfg(test)]
+    pub(in crate::synth) fn sample_lane_state(&self, lane: usize) -> (bool, bool, bool) {
+        let voice = self.sample_voice_pool.lane(lane).expect("home lane");
+        (
+            voice.active,
+            voice.shape.amp_env.is_releasing(),
+            voice.declick.is_fading(),
+        )
+    }
+
     /// Lands every running live-parameter glide, so a test can compare a live edit with the same
     /// value loaded from a patch or rendered by the per-frame reference.
     #[cfg(test)]

@@ -166,6 +166,7 @@ fn sample_voice(
         step,
         cursor: super::sample_voice_loop::SampleVoiceLoop::OFF,
         gain: 0.75,
+        velocity: 100,
         filt: BiquadState::new(),
         shape: super::sample_voice_shape::SampleVoiceShape::start(
             &crate::synth::SampleShapeConfig::default(),

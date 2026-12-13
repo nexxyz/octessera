@@ -223,7 +223,10 @@ Live Show Mode > End, MIDI port rows, and Bluetooth rows run without confirmatio
 - `Perf. Mode` persists `runtimeConfig.sound.optimizeFor` as `latency` or `capacity` and shows the
   compact values `Lat` and `Cap`. Neither mode changes voice or FX limits. Desktop hides it.
 - `Polyphony` stores `sound.voiceStealingMode` in System, not with the patch, and is no mapping
-  target. A patch saved before 0.9.4 still carries it; loading drops it, and a System document
+  target. Its budget counts Synth, FM, Plucked, Drum and Sampler voices together (each instrument
+  still plays at most 8), and every steal takes the quietest voice first: a releasing one before a
+  held one, a note under 30 ms old last, the oldest of equals. Auto modes follow the render load,
+  on the Pi's two-core render the busier render core's share of each block. A patch saved before 0.9.4 still carries it; loading drops it, and a System document
   saved before then starts at `auto-balanced`.
 - `Engine > CPU Warn` persists `runtimeConfig.dsp.workerWarningThreshold` and `Bus Idle` persists
   `runtimeConfig.dsp.busIdleThreshold`. `CPU Warn` only sets where the header CPU meter turns red

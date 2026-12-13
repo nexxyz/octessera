@@ -73,13 +73,15 @@ pub(super) struct SampleVoice {
     /// Where the next read goes: on to the end, or round the slot's loop.
     pub(super) cursor: super::sample_voice_loop::SampleVoiceLoop,
     pub(super) gain: f32,
+    /// The hit's velocity, which a steal weighs as it does a synth note's.
+    pub(super) velocity: u8,
     pub(super) filt: BiquadState,
     pub(super) shape: super::sample_voice_shape::SampleVoiceShape,
     pub(super) last_output: f32,
     pub(super) declick: StealDeclick,
     /// Silent frames left before the voice starts, for an event placed inside a block.
     pub(super) start_delay: u32,
-    /// The engine sample the voice started on; the oldest voice is the first to be stolen.
+    /// The engine sample the voice started on; among equally quiet voices the oldest goes first.
     pub(super) started_sample: u64,
 }
 
@@ -97,6 +99,7 @@ impl SampleVoice {
             step: 1.0,
             cursor: super::sample_voice_loop::SampleVoiceLoop::OFF,
             gain: 0.0,
+            velocity: 0,
             filt: BiquadState::new(),
             shape: super::sample_voice_shape::SampleVoiceShape::off(),
             last_output: 0.0,

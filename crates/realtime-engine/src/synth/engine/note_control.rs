@@ -231,10 +231,9 @@ impl SynthEngine {
         let victim_lane = if self.voice_stealing_mode == VoiceStealingMode::None {
             None
         } else if active >= MAX_SYNTH_VOICES_PER_SLOT {
-            self.find_slot_steal_candidate(slot).map(|(_, lane)| lane)
+            self.synth_slot_steal_lane(slot)
         } else if first_inactive_lane.is_none() {
-            self.find_global_steal_candidate_scored(false)
-                .map(|(_, lane)| lane)
+            self.synth_global_steal_lane()
         } else {
             None
         };

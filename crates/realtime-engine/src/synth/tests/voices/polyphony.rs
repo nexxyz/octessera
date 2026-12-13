@@ -1,0 +1,126 @@
+use super::*;
+
+/// Slots 0 and 1 are synths, the rest samplers; every sampler key has a sample with a long
+/// Release, so a released sample voice keeps sounding while it fades.
+fn mixed_engine(mode: VoiceStealingMode) -> SynthEngine {
+    let mut engine = multi_slot_sample_voice_engine();
+    for slot in 0..2 {
+        engine.apply_prepared_instrument_owner(
+            slot,
+            prepare_instrument_slot_config(InstrumentSlotConfig {
+                fm: None,
+                pluck: None,
+                drum: None,
+                kind: "synth".into(),
+                synth: default_synth_config(),
+                mixer: None,
+            }),
+            None,
+        );
+    }
+    let mut bank = SampleBankConfig::default();
+    bank.shape.amp_env.release_ms = 5_000.0;
+    for sample in &mut bank.slots {
+        sample.buffer = Some(SampleBuffer {
+            samples: vec![0.5; 96_000].into(),
+            channels: 1,
+            sample_rate: 48_000,
+        });
+    }
+    engine.set_sample_banks(vec![bank; INSTRUMENT_SLOT_COUNT]);
+    engine.set_voice_stealing_mode(mode);
+    engine
+}
+
+fn sounding_total(engine: &SynthEngine) -> usize {
+    let snapshot = engine.profile_snapshot();
+    snapshot.active_synth_voices + snapshot.active_sample_voices
+}
+
+fn render_ms(engine: &mut SynthEngine, ms: usize) {
+    for _ in 0..(48 * ms) {
+        engine.next_stereo_sample();
+    }
+}
+
+#[test]
+fn fixed_polyphony_counts_sampler_voices_with_the_synth_voices() {
+    for (mode, budget) in [
+        (VoiceStealingMode::Fixed12, 12),
+        (VoiceStealingMode::Fixed16, 16),
+    ] {
+        let mut engine = mixed_engine(mode);
+        for note in 0..MAX_SYNTH_VOICES_PER_SLOT {
+            engine.note_on(0, 48 + note as u8, 100, 60_000);
+        }
+        for note in 0..MAX_SAMPLE_VOICES_PER_SLOT {
+            engine.note_on(4, 36 + note as u8, 100, 60_000);
+            engine.note_on(5, 36 + note as u8, 100, 60_000);
+        }
+        engine.render_through_steal_fades();
+        assert_eq!(sounding_total(&engine), budget, "{mode:?}");
+        assert!(engine.active_sample_voice_count_for_slot(4) >= 1);
+        assert!(engine.active_voice_count_for_slot(0) >= 1);
+    }
+}
+
+#[test]
+fn a_full_sampler_steals_a_releasing_voice_before_an_older_held_one() {
+    let mut engine = mixed_engine(VoiceStealingMode::Fixed16);
+    for note in 0..MAX_SAMPLE_VOICES_PER_SLOT {
+        engine.note_on(4, 36 + note as u8, 100, 60_000);
+        render_ms(&mut engine, 5);
+    }
+    render_ms(&mut engine, 40);
+    engine.note_off(4, 40);
+    render_ms(&mut engine, 5);
+    assert_eq!(engine.sample_lane_state(4), (true, true, false));
+
+    engine.note_on(4, 36, 100, 60_000);
+    assert_eq!(
+        engine.sample_lane_state(4),
+        (true, true, true),
+        "the releasing voice makes way"
+    );
+    assert_eq!(engine.sample_lane_state(0), (true, false, false));
+}
+
+#[test]
+fn auto_polyphony_sheds_sampler_voices_under_load() {
+    let mut engine = mixed_engine(VoiceStealingMode::AutoHard);
+    for _ in 0..40 {
+        engine.set_runtime_load_ratio(2.0);
+    }
+    for slot in 2..INSTRUMENT_SLOT_COUNT {
+        for note in 0..MAX_SAMPLE_VOICES_PER_SLOT {
+            engine.note_on(slot as u8, 36 + note as u8, 100, 60_000);
+        }
+    }
+    engine.render_through_steal_fades();
+    assert!(sounding_total(&engine) <= (SYNTH_VOICE_LANE_CAPACITY as f32 * 0.45).round() as usize);
+    assert!(engine.profile_snapshot().cumulative_voice_steals > 0);
+}
+
+/// The routing-tree callback only finishes blocks the workers rendered, so Auto Polyphony follows
+/// the workers' own render share there, as the inline render's load ratio does on desktop.
+#[cfg(feature = "routing-tree-executor")]
+#[test]
+fn auto_polyphony_follows_the_routing_tree_workers_load() {
+    let mut engine = mixed_engine(VoiceStealingMode::AutoHard);
+    engine.observe_worker_utilization(1_200_000);
+    for slot in 0..2 {
+        for note in 0..MAX_SYNTH_VOICES_PER_SLOT {
+            engine.note_on(slot as u8, 48 + note as u8, 100, 60_000);
+        }
+    }
+    for slot in 2..INSTRUMENT_SLOT_COUNT {
+        for note in 0..MAX_SAMPLE_VOICES_PER_SLOT {
+            engine.note_on(slot as u8, 36 + note as u8, 100, 60_000);
+        }
+    }
+    engine.render_through_steal_fades();
+    assert_eq!(
+        sounding_total(&engine),
+        (SYNTH_VOICE_LANE_CAPACITY as f32 * 0.45).round() as usize
+    );
+}

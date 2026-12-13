@@ -117,6 +117,7 @@ fn identity_voice(
         step: f64::from(step),
         cursor,
         gain: 0.8,
+        velocity: 100,
         filt: BiquadState::new(),
         shape: super::sample_voice_shape::SampleVoiceShape::start(shape, 0.0, IDENTITY_RATE),
         last_output: 0.0,

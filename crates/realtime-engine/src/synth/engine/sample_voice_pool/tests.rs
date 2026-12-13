@@ -181,24 +181,32 @@ fn retirement_overflow_rejects_without_taking_sample_handle() {
 }
 
 #[test]
-fn stealing_takes_the_oldest_voice_not_the_lowest_lane() {
+fn stealing_takes_the_quietest_voice_then_the_oldest_not_the_lowest_lane() {
     let mut pool = SampleVoicePool::new();
-    let mut start = |lane: usize, slot: usize, started_sample: u64| {
+    let mut start = |lane: usize, slot: usize, started_sample: u64, level: f32| {
         assert!(pool.assign_lane(lane, slot));
         let voice = pool.lane_mut(lane).expect("home lane");
         voice.instrument_slot = slot as u8;
         voice.active = true;
+        voice.velocity = 100;
         voice.started_sample = started_sample;
+        voice.shape.amp_env.level = level;
     };
-    start(0, 0, 900);
-    start(1, 0, 300);
-    start(2, 0, 200);
-    start(3, 0, 400);
-    start(4, 1, 500);
-    start(5, 1, 100);
-    assert_eq!(pool.oldest_stealable_lane_for_slot(0), Some(2));
-    assert_eq!(pool.oldest_stealable_lane_global(), Some((1, 5)));
+    start(0, 0, 900, 1.0);
+    start(1, 0, 300, 1.0);
+    start(2, 0, 200, 1.0);
+    start(3, 0, 400, 0.2);
+    start(4, 1, 500, 1.0);
+    start(5, 1, 100, 1.0);
+    let now = 48_000;
+    let lane = |pool: &SampleVoicePool, slot| {
+        pool.slot_steal_candidate(slot, now, 48_000)
+            .map(|candidate| candidate.lane)
+    };
+    assert_eq!(lane(&pool, 0), Some(3));
+    assert_eq!(lane(&pool, 1), Some(5));
+    pool.lane_mut(3).unwrap().shape.amp_env.level = 1.0;
+    assert_eq!(lane(&pool, 0), Some(2));
     pool.lane_mut(5).unwrap().declick.begin_fade();
-    assert_eq!(pool.oldest_stealable_lane_for_slot(1), Some(4));
-    assert_eq!(pool.oldest_stealable_lane_global(), Some((0, 2)));
+    assert_eq!(lane(&pool, 1), Some(4));
 }

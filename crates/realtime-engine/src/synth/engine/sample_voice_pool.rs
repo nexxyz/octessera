@@ -11,39 +11,9 @@ mod filter;
 
 pub(super) type SampleVoicePool = VoicePool<SampleVoice, SAMPLE_VOICE_LANE_CAPACITY>;
 
-/// Sample-only pool work: oldest-first stealing, and clearing or replacing voices that hold a
-/// sample buffer, whose handles go to the retirement queue instead of being dropped here.
+/// Sample-only pool work: clearing or replacing voices that hold a sample buffer, whose handles
+/// go to the retirement queue instead of being dropped here.
 impl SampleVoicePool {
-    /// The slot's oldest sounding voice that is not already fading out.
-    pub(super) fn oldest_stealable_lane_for_slot(&self, slot: usize) -> Option<usize> {
-        self.slot_lanes(slot)?
-            .iter()
-            .copied()
-            .filter_map(|lane| self.stealable_start(lane).map(|started| (started, lane)))
-            .min()
-            .map(|(_, lane)| lane)
-    }
-
-    /// The oldest sounding voice of any slot that is not already fading out.
-    pub(super) fn oldest_stealable_lane_global(&self) -> Option<(usize, usize)> {
-        if !self.has_home() {
-            return None;
-        }
-        (0..INSTRUMENT_SLOT_COUNT)
-            .filter_map(|slot| {
-                let lane = self.oldest_stealable_lane_for_slot(slot)?;
-                Some((self.stealable_start(lane)?, lane, slot))
-            })
-            .min()
-            .map(|(_, lane, slot)| (slot, lane))
-    }
-
-    fn stealable_start(&self, lane: usize) -> Option<u64> {
-        self.lane(lane)
-            .filter(|voice| voice.active && !voice.declick.is_fading())
-            .map(|voice| voice.started_sample)
-    }
-
     pub(super) fn clear_all(&mut self) -> Option<RetiredSampleVoices> {
         if !self.has_home() {
             return None;
