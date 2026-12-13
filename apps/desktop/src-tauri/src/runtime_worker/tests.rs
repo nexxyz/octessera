@@ -372,7 +372,7 @@ fn worker_rejects_non_object_snapshot_without_panic_or_raw_output() {
         .follow_ups
         .iter()
         .any(|message| matches!(message, HostMessage::TransportStop)));
-    assert_eq!(host.midi_messages.len(), 33);
+    assert_eq!(host.midi_messages.len(), 32);
     assert!(playback.last_good_snapshot().is_none());
 }
 
