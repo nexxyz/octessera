@@ -156,47 +156,52 @@ impl NativeRunner {
         x: usize,
         y: usize,
     ) -> Result<Vec<RunnerMessage>, String> {
-        let Some(mapping) = self.faders.tile_at(x, y).cloned() else {
-            return self.messages_with_snapshot();
-        };
-        self.faders.held_tile = Some((x, y));
         let shifted = self.display.ui.shift_held;
-        match mapping.kind {
-            FaderTileKind::Action => {
+        let head = bank_head(shifted, "Tile");
+        let mapping = self.faders.tile_at(x, y).cloned();
+        if mapping.is_some() {
+            self.faders.held_tile = Some((x, y));
+        }
+        match mapping {
+            Some(mapping) if mapping.kind == FaderTileKind::Action => {
                 let action = mapping.actions[usize::from(shifted)].clone();
-                self.run_fader_tile_action(action, shifted)
+                self.run_fader_tile_action(action, &head)
             }
-            FaderTileKind::Param => {
-                if let Some(key) = mapping.target {
-                    self.step_fader_tile_param(&key, if shifted { -1 } else { 1 })?;
-                }
+            Some(NativeFaderTileMapping {
+                kind: FaderTileKind::Param,
+                target: Some(key),
+                ..
+            }) => {
+                self.step_fader_tile_param(&key, if shifted { -1 } else { 1 }, &head)?;
                 self.messages_with_snapshot()
             }
-            FaderTileKind::None => self.messages_with_snapshot(),
+            _ => {
+                self.show_toast(format!("{head}: No binding"));
+                self.messages_with_snapshot()
+            }
         }
     }
 
     fn run_fader_tile_action(
         &mut self,
         action: Option<NativeMenuAction>,
-        shifted: bool,
+        head: &str,
     ) -> Result<Vec<RunnerMessage>, String> {
-        let prefix = &bank_head(shifted, "Tile");
         let Some(action) = action else {
-            self.show_toast(format!("{prefix}: No binding"));
+            self.show_toast(format!("{head}: No binding"));
             return self.messages_with_snapshot();
         };
         let label = self.aux_binding_action_label(&action);
-        self.run_bound_click(action, Some(prefix), &label)
+        self.run_bound_click(action, Some(head), &label)
     }
 
-    fn step_fader_tile_param(&mut self, key: &str, delta: i8) -> Result<(), String> {
+    fn step_fader_tile_param(&mut self, key: &str, delta: i8, head: &str) -> Result<(), String> {
         let label = self.aux_binding_key_label(key);
         match self.turn_bound_key(key, &label, delta, true) {
             Ok(Some((label, value))) => {
-                self.show_or_queue_aux_turn_toast(format!("{label}: "), value);
+                self.show_or_queue_aux_turn_toast(format!("{head}: {label} "), value);
             }
-            Ok(None) => self.show_toast(format!("Tile: {label} not active")),
+            Ok(None) => self.show_toast(format!("{head}: {label} not active")),
             Err(error) => {
                 self.show_toast(error.clone());
                 return Err(error);

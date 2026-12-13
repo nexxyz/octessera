@@ -150,6 +150,12 @@ fn an_inactive_or_missing_action_toasts_and_runs_nothing() {
     assert!(runner.grid_assign.is_none());
     held(&mut runner, "button_shift", |runner| grid_tap(runner, 7, 7));
     assert_eq!(toast(&runner), "S+Tile: No binding");
+    grid_tap(&mut runner, 6, 5);
+    assert_eq!(
+        toast(&runner),
+        "Tile: No binding",
+        "an unmapped action-column tile"
+    );
 }
 
 #[test]
@@ -163,6 +169,7 @@ fn a_param_tile_steps_its_target_like_an_aux_detent_and_saves_it() {
 
     held(&mut runner, "button_shift", |runner| grid_tap(runner, 7, 3));
 
+    assert!(toast(&runner).starts_with("S+Tile: "), "{}", toast(&runner));
     assert_eq!(volume(&runner), volume(&expected));
     assert_ne!(volume(&runner), start);
     assert!(runner.fast_autosave_marks > marks, "the step autosaves");

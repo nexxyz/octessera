@@ -228,8 +228,8 @@ The menu lists the technical bank, then the musical bank, then Recording.
   autosaves and takes the target from a held XY, layer axis or CC like one (last edit wins). The
   slider does not hold it: a menu edit, an Aux turn, the next CC or XY move, or a preset or patch
   load changes it freely afterwards. Sliders are not modulation sources and take no claim.
-- Toast: `F3: Volume 57`, `S+F3: ...` for the Shift slider. A side without a target ignores
-  presses; one whose target is not offered right now toasts `F3: Cutoff not active`.
+- Toast: `F3: Volume 57`, `S+F3: ...` for the Shift slider. A side without a target changes
+  nothing and toasts `F3: No binding`; one whose target is not offered right now toasts `F3: Cutoff not active`.
 - Targets, ranges and inverts are saved with the patch; a slider has no saved position.
 - LEDs: each targeted column is a bar, bright up to the row nearest the value you hear (the held
   XY, layer axis or CC value while one owns the target, LFOs aside) and dim above it, green for the plain sliders and magenta while Shift is held. Columns without a
@@ -246,13 +246,14 @@ The menu lists the technical bank, then the musical bank, then Recording.
     Rec Audio, Rec A+V, Stop) and through the same menu action. A behavior action keeps the layer it was picked
     on and runs there whichever layer is active (`Tile: L5 Reseed Stars`). If that layer's
     behavior no longer has it, or Sample Assign is on a non-sampler, the press only toasts
-    `Tile: L5 Reseed Stars not active`; an empty side toasts
-    `S+Tile: No binding`. Otherwise the toast is `Tile: <action>` (`S+Tile: ...` for Shift),
+    `Tile: L5 Reseed Stars not active` (`S+Tile: ...` for Shift); an empty side, or an action-column
+    tile with no mapping, toasts `S+Tile: No binding` (`Tile: No binding` without Shift). Otherwise the toast is `Tile: <action>` (`S+Tile: ...` for Shift),
     unless the action shows its own toast (`Behavior reset`, the Assign FX prompt) or opens its
     confirmation.
   - `param`: a plain press steps `Target` up one menu step, Shift + press one step down, exactly
     like an Aux detent turn (coarse, no Fn), through the menu edit, so it saves and autosaves like
-    a menu edit. The toast is the Aux turn toast without its cap (`Volume: 86`).
+    a menu edit. The toast is `Tile: Volume 86` (`S+Tile: ...` for Shift), or
+    `Tile: Volume not active` when nothing offers the target right now.
 - Setup: in `Tile Map` pick `Type`, then the actions or the target, then `Assign` and press
   an action-column tile. The toast is `Tile Map: press tiles to assign`; the press stores the mapping
   (`Assigned`) and leaves the mode, a press outside the action columns toasts

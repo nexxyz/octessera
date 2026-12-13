@@ -245,16 +245,17 @@ fn a_frequency_slider_follows_the_encoder_curve() {
 }
 
 #[test]
-fn a_side_without_a_target_ignores_presses() {
+fn a_side_without_a_target_changes_nothing_and_toasts_no_binding() {
     let mut runner = faders_runner();
-    runner.display.toast = None;
     let revision = runner.config_revision;
     let before = runner.config_payload();
+    let toast = |runner: &NativeRunner| runner.display.toast.as_ref().unwrap().message.clone();
     grid_tap(&mut runner, 3, 6);
+    assert_eq!(toast(&runner), "F4: No binding");
     held(&mut runner, "button_shift", |runner| grid_tap(runner, 3, 6));
+    assert_eq!(toast(&runner), "S+F4: No binding");
     assert_eq!(runner.config_revision, revision);
     assert_eq!(runner.config_payload(), before);
-    assert!(runner.display.toast.is_none());
 }
 
 #[test]

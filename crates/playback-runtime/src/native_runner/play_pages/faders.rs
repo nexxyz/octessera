@@ -182,13 +182,14 @@ impl NativeRunner {
     pub(in crate::native_runner) fn handle_play_faders_press(&mut self, x: usize, y: usize) {
         let shifted = self.display.ui.shift_held;
         let column = x.min(FADER_COUNT - 1);
+        let head = bank_head(shifted, &format!("F{}", column + 1));
         let Some(binding) = self.faders.sliders[column][usize::from(shifted)].clone() else {
+            self.show_toast(format!("{head}: No binding"));
             return;
         };
         let curve = self.bound_key_curve(&binding.key);
         let value = fader_row_value(y, &binding, curve);
         let label = binding.label.as_deref().unwrap_or(&binding.key);
-        let head = bank_head(shifted, &format!("F{}", column + 1));
         match self.set_bound_key_value(&binding.key, &value) {
             Ok(true) => self.show_toast(format!("{head}: {label} {}", fader_value_text(&value))),
             Ok(false) => self.show_toast(format!("{head}: {label} not active")),
