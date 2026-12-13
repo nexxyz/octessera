@@ -370,18 +370,18 @@ fn route_event_without_intent(
             }) {
                 return;
             }
-            let sound = match instrument_route(instruments, channel) {
-                InstrumentRoute::InternalAudio => Sound::Audio {
+            let sound = match (instrument_route(instruments, channel), instrument) {
+                (InstrumentRoute::InternalAudio, _) => Sound::Audio {
                     channel,
                     note,
                     velocity,
                 },
-                InstrumentRoute::ExternalMidi => Sound::Midi {
+                (InstrumentRoute::ExternalMidi, Some(instrument)) => Sound::Midi {
                     channel: midi_event_channel(instruments, channel),
                     note,
-                    velocity: instrument.map_or(velocity, |instrument| instrument.midi_velocity),
+                    velocity: instrument.midi_velocity,
                 },
-                InstrumentRoute::Muted => return,
+                (InstrumentRoute::ExternalMidi | InstrumentRoute::Muted, _) => return,
             };
             out.keys.push(KeyEvent::Press(KeyPress {
                 slot: channel,
