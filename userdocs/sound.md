@@ -144,7 +144,9 @@ Drum and Sampler tiles play what's stamped onto them, not Link's pitch.
 Want a chromatic row? Stamp each tile with the next Tile Tune. Want a ghost
 note? Stamp it Low. High, Medium and Low tiles play at the **Level > Vel
 Levels** velocities (on a Sampler, switch Vel Levels on first); Base tiles
-play at the normal velocity. To change a tile, stamp it again; pressing a tile
+play at the normal velocity. Switch a Sampler's Vel Levels off and every tile
+plays like a Base tile again, without forgetting its level: switch it back on
+and your ghost notes return. To change a tile, stamp it again; pressing a tile
 that already matches exactly clears it. Everything else (Tune, Gain, Filter)
 stays slot-wide, and loading a kit swaps the sounds but keeps your stamps.
 

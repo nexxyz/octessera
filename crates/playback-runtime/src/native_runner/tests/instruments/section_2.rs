@@ -101,6 +101,7 @@ pub(crate) fn sample_assignment_stamps_tune_and_level_and_an_exact_restamp_clear
 #[test]
 pub(crate) fn sample_assignment_velocity_level_uses_configured_values() {
     let mut instrument = NativeInstrumentSlot::new(0);
+    instrument.sample_velocity_levels_enabled = true;
     instrument.sample_base_velocity = 80;
     instrument.sample_velocity_high = 127;
     instrument.sample_velocity_medium = 64;
@@ -142,6 +143,8 @@ pub(crate) fn sample_assignment_velocity_level_uses_configured_values() {
     assert_eq!(sampler_assignment_velocity(127, &high, &instrument), 127);
     assert_eq!(sampler_assignment_velocity(127, &medium, &instrument), 64);
     assert_eq!(sampler_assignment_velocity(127, &low, &instrument), 32);
+    instrument.sample_velocity_levels_enabled = false;
+    assert_eq!(sampler_assignment_velocity(127, &high, &instrument), 80);
 }
 
 #[test]

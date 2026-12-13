@@ -77,7 +77,7 @@ Shape
 │   │   │   ├── Gain: [0..300] %                 ← default 100 (a synth's level); 286 plays a sample as recorded
 │   │   │   ├── Vel Sens: [0..100]
 │   │   │   ├── Base Vel: [1..127]               ← used by Base-level tiles
-│   │   │   ├── Vel Levels: [on | off]
+│   │   │   ├── Vel Levels: [on | off]           ← off: every tile plays at Base Vel, stamped levels kept
 │   │   │   └── Vel Levels (group)               ← High / Medium / Low [1..127]; only while Vel Levels is on
 │   │   ├── Amp Env (group)                      ← default A 0 / D 0 / S 100 / R 5 ms
 │   │   └── Filter Env (group)                   ← moves Cutoff by Env Amount
@@ -290,7 +290,8 @@ Shape
 - The `Tile ...` rows are stamp values, not live sound settings. Assign copies Tile Tune
   (`-24..24` st), Tile Fine (`-100..100` cents), and Tile Level (Base, High, Medium, Low) onto each
   tile it stamps, together with the selected sample slot (Sampler) or voice (Drum). Sampler stamps
-  carry a level only while Vel Levels is on.
+  carry a level only while Vel Levels is on. With Vel Levels off, every Sampler tile plays as a
+  Base tile; the High, Medium and Low its tiles carry stay saved and play again once it is back on.
 - Each instrument saves its stamp values with the patch as `instruments[i].tileStamp`, with
   `level: null` for Base. Loading a patch replaces them; a patch saved without them loads
   Tile Tune 0, Tile Fine 0 and Base.

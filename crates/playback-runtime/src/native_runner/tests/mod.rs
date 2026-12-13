@@ -317,6 +317,7 @@ mod sample_loop;
 mod sample_preview_indicator;
 mod sample_slot_aux_turns;
 mod sampler_tiles;
+mod sampler_vel_levels;
 mod save_failure_retries;
 mod saved_json_round_trip;
 mod scan_display;

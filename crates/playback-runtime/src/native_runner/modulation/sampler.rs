@@ -449,7 +449,11 @@ pub(in crate::native_runner) fn sampler_assignment_velocity(
     assignment: &super::super::NativeSampleAssignment,
     instrument: &super::super::NativeInstrumentSlot,
 ) -> u8 {
-    let base: u8 = match assignment.level.as_deref() {
+    let level = assignment
+        .level
+        .as_deref()
+        .filter(|_| instrument.sample_velocity_levels_enabled);
+    let base: u8 = match level {
         Some("high") => instrument.sample_velocity_high,
         Some("medium") => instrument.sample_velocity_medium,
         Some("low") => instrument.sample_velocity_low,
