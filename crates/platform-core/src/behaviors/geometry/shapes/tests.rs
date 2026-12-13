@@ -121,3 +121,22 @@ fn a_hand_edited_huge_pulse_loads_on_the_grid_and_steps_without_overflow() {
         .iter()
         .all(|pulse| pulse.radius <= pulse.max_radius));
 }
+
+#[test]
+fn spawn_pulse_starts_on_a_dark_tile_and_plays_it() {
+    let mut context = BehaviorContext::new();
+    let mut state = ShapesState::init(Value::Null).unwrap();
+    state.lifetimes.fill(5);
+    let open = grid_index(6, 1);
+    state.lifetimes[open] = 0;
+    let spawned = ShapesState::on_input(
+        state,
+        DeviceInput::BehaviorAction(BehaviorActionInput {
+            action_type: "spawnPulse".into(),
+        }),
+        &mut context,
+    );
+    let pulse = spawned.pulses.last().unwrap();
+    assert_eq!(grid_index(pulse.ox, pulse.oy), open);
+    assert_eq!(spawned.trigger_types[open], TileTriggerType::Activate);
+}

@@ -694,31 +694,31 @@ maze_growth actions
   ticks 1-96 by 16: e15ba228 4a3d36d6 f642209f 36ee1a82 e8e6c880 8ee71b56
 
 shapes pulseShape="filled"
-  ticks 1-96 by 16: eea8c4f7 b6a8d461 52ddfb5a 152ff0d7 c3283c1f 0152c653
+  ticks 1-96 by 16: eea8c4f7 b6a8d461 29c51992 115a74db cba5f35b f8b9d769
 
 shapes pulseShape="diamond"
-  ticks 1-96 by 16: b336ed1f acbcfb3b 08120647 73b0734d c5bb16ec b55d6a9b
+  ticks 1-96 by 16: b336ed1f acbcfb3b cd8537e6 7df3a40c 62d72b9c 8eb6382a
 
 shapes pulseShape="cross"
-  ticks 1-96 by 16: c4b2f58b df198465 d49e7d8a e2922173 5acefec2 0e6446c3
+  ticks 1-96 by 16: c4b2f58b df198465 d0c62a72 0ddfe231 ca7b3d67 5acefec2
 
 shapes pulseShape="x"
-  ticks 1-96 by 16: ecb1dd3a c23adc40 aaf10be0 891ca686 9fa7b287 577d0e7d
+  ticks 1-96 by 16: ecb1dd3a c23adc40 936f8c71 aaddd9ae 32587921 bb358cb0
 
 shapes lifespan=7
-  ticks 1-96 by 16: 81b401c7 18a8f74f b156b1f3 5c628926 03be0358 dc8dd405
+  ticks 1-96 by 16: 81b401c7 18a8f74f 6dc9c9f0 ab79e990 62074cd1 8b97decf
 
 shapes maxRadius=8
-  ticks 1-96 by 16: cf75218c 6bfc3ceb e515fc85 95bfbeca cf732955 f2e39bf4
+  ticks 1-96 by 16: cf75218c 6bfc3ceb 7fc5935b 7b48ef96 2c84601e 6f6c7d20
 
 shapes autoPulseInterval=12
-  ticks 1-96 by 16: 3a8a262a b8aeb82f 8faad374 563e8e0f ed9d694a 6675a067
+  ticks 1-96 by 16: 3a8a262a b8aeb82f 7bad594f 563e8e0f ed9d694a 6675a067
 
 shapes spawnStep=32
-  ticks 1-96 by 16: 102dcfaa 166df127 70d6ec74 3f6a40ee beac700b 5735092b
+  ticks 1-96 by 16: 102dcfaa 166df127 da2546f9 1bd439e6 dd821fef 71fe4c6e
 
 shapes actions
-  ticks 1-96 by 16: 4653fe3f 45ad26ee 8302f49b 3bb8844d d0a30c7d 009dc8b6
+  ticks 1-96 by 16: 4653fe3f 45ad26ee 7f9ac844 ed37e489 8d7b04aa 31842663
 
 ink diffusionPct=65
   ticks 1-96 by 16: 5af7798d 86da64bb 1f75d98d 13a1c911 1ec5dd3f 9751d55a

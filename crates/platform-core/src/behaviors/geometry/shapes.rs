@@ -100,7 +100,7 @@ impl BehaviorWorld for ShapesState {
             DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
                 if action_type == "spawnPulse" =>
             {
-                let (x, y) = random_point();
+                let (x, y) = dark_point(&state.lifetimes);
                 add_pulse(&state, x, y)
             }
             DeviceInput::GridPress { x, y } if x < GRID_WIDTH && y < GRID_HEIGHT => {

@@ -5,7 +5,7 @@ life_spawn_shared_ant	*	action:behavior_action:spawnAnt	action	Spawn Ant	Adds on
 life_spawn_shared_forest_fire	*	action:behavior_action:igniteRandom	action	Ignite Random	Plants and ignites one forest-fire cell.	Use it to kick a quiet forest back into motion.
 life_spawn_shared_bounce	*	action:behavior_action:addBall	action	Add Ball	Adds one ball on a random tile, unless Max Balls are already flying.	It then flies and bounces off the grid edges.
 life_spawn_shared_bubbles	*	action:behavior_action:addBubble	action	Add Bubble	Adds one bubble at the bottom of the grid.	It rises, drifts sideways, and merges when it touches another bubble.
-life_spawn_shared_pulse	*	action:behavior_action:spawnPulse	action	Spawn Pulse	Starts one expanding pulse using the selected shape.	The pulse expands until Max Radius and its tiles age out.
+life_spawn_shared_pulse	*	action:behavior_action:spawnPulse	action	Spawn Pulse	Starts one expanding pulse using the selected shape, on a dark tile.	The pulse expands until Max Radius and its tiles age out.
 life_spawn_shared_rain	*	action:behavior_action:dropNow	action	Drop Now	Drops one raindrop from the top row at a random column.	It falls a row per step and splashes into rings at the bottom if Splash Radius is above 0.
 life_spawn_shared_dla	*	action:behavior_action:seedCluster	action	Seed Cluster	Plants a small starter cluster.	Wandering particles stick to it and grow branches.
 life_spawn_shared_glider	*	action:behavior_action:spawnGlider	action	Spawn Glider	Spawns a glider pattern in Life.	Use Glider Interval for automatic injections.
