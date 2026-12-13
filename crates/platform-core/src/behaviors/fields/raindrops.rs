@@ -81,7 +81,11 @@ impl BehaviorWorld for RaindropsState {
                     ox: x,
                     oy: y,
                     radius: 0,
-                })
+                });
+                let index = grid_index(x, y);
+                next.tiles[index] = true;
+                next.trigger_types = trigger_types_from_tiles(&state.tiles, &next.tiles);
+                next.trigger_types[index] = TileTriggerType::Activate;
             }
             _ => return state,
         }
@@ -239,6 +243,20 @@ fn in_ring(cx: usize, cy: usize, ox: usize, oy: usize, r: usize) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_press_off_the_bottom_row_lights_its_tile_and_splashes_from_it() {
+        let mut context = BehaviorContext::default();
+        let state = RaindropsState::init(serde_json::json!({ "autoDropInterval": 20 })).unwrap();
+        let index = grid_index(2, 4);
+        let pressed =
+            RaindropsState::on_input(state, DeviceInput::GridPress { x: 2, y: 4 }, &mut context);
+        assert!(pressed.tiles[index]);
+        assert_eq!(pressed.trigger_types[index], TileTriggerType::Activate);
+        let splashed = RaindropsState::on_tick(pressed, &mut context);
+        assert!(!splashed.tiles[index]);
+        assert!(splashed.tiles[grid_index(3, 4)]);
+    }
 
     #[test]
     fn init_reads_spawn_step_from_config() {

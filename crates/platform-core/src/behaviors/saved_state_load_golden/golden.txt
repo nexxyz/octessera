@@ -478,28 +478,28 @@ lightning triggerTypes: ae7dd7df
 lightning triggerTypes wrong kind: 235330e0
 lightning [].x: ae7dd7df
 lightning [].y: ae7dd7df
-raindrops base: c108089a
-raindrops autoDropInterval: d52fe9d6
-raindrops autoDropInterval wrong kind: e1f54419
-raindrops drops: 8165d23d
-raindrops drops wrong kind: 3d448dda
-raindrops mode: a257a2da
-raindrops mode wrong kind: a89557d7
-raindrops rings: c1e96f9a
-raindrops rings wrong kind: 7eabec4a
-raindrops spawnStep: 69dd7374
-raindrops spawnStep wrong kind: e1f54419
-raindrops splashRadius: 35c423d3
-raindrops splashRadius wrong kind: e1f54419
-raindrops tiles: 857b8c18
-raindrops tiles wrong kind: 0ebe9a2c
-raindrops triggerTypes: 0e46e110
-raindrops triggerTypes wrong kind: e4dfa7d4
-raindrops [].ox: e8b46444
-raindrops [].oy: e8b46444
-raindrops [].radius: 026e670a
-raindrops [].x: 714049a1
-raindrops [].y: 714049a1
+raindrops base: f2f0d3d5
+raindrops autoDropInterval: ac52f732
+raindrops autoDropInterval wrong kind: ec1e851f
+raindrops drops: 61ae46a4
+raindrops drops wrong kind: 8a97fc80
+raindrops mode: 2d76bf72
+raindrops mode wrong kind: 5f76b6f7
+raindrops rings: da41e922
+raindrops rings wrong kind: 98744c7c
+raindrops spawnStep: b91d9b77
+raindrops spawnStep wrong kind: ec1e851f
+raindrops splashRadius: 0d6d84c2
+raindrops splashRadius wrong kind: ec1e851f
+raindrops tiles: 6ecb5af8
+raindrops tiles wrong kind: aeb7127a
+raindrops triggerTypes: 407fb220
+raindrops triggerTypes wrong kind: 9fc60c10
+raindrops [].ox: bd8a8439
+raindrops [].oy: bd8a8439
+raindrops [].radius: c87fea55
+raindrops [].x: 0a8f3343
+raindrops [].y: 0a8f3343
 reaction_diffusion base: 66f7ed2a
 reaction_diffusion a: eebaa173
 reaction_diffusion a wrong kind: e878cfee

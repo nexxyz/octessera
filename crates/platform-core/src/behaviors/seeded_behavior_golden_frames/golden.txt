@@ -209,13 +209,13 @@ lightning
   tick 96 frame: ........ ........ ........ ........ ........ AA...... .S...... .S......
 
 raindrops
-  ticks  1-16: 765cd936 dba28e90 be5bb0b5 7d0007cd 853bfe90 cbb77345 b06d897b 54b38e10 d0816451 9b9ea3ef 334d6ec1 5af64d5f 7fe6c29a b2e0abd7 3b472398 543d3121
-  ticks 17-32: 70c4bc0e 6a16c3da 75a4cbde 7256f737 d5eae9a1 829b5bc4 122db843 21e0d2cf 72e5bc1b a1b9abac 54554646 1c6a50fb 2bc497b8 5f1aafa5 cbb424d1 49f1dc16
+  ticks  1-16: 765cd936 dba28e90 be5bb0b5 7d0007cd 853bfe90 cbb77345 b06d897b 539a1c82 b60e560b 9b9ea3ef 334d6ec1 5af64d5f 7fe6c29a b2e0abd7 3b472398 543d3121
+  ticks 17-32: 70c4bc0e 6a16c3da 75a4cbde 7256f737 d5eae9a1 829b5bc4 122db843 52539d0c 72e5bc1b a1b9abac 54554646 1c6a50fb 2bc497b8 5f1aafa5 cbb424d1 49f1dc16
   ticks 33-48: 8f5f5560 b1e9e1fc 5677e8b9 2b6338dc b9e0fba6 9e7ef487 32ed0e41 e35e821c 4c6d7ed1 c0ec2e3c 9f8b7696 4fdee453 35ad5b6d 4fddefef 1789da92 0cc139e1
   ticks 49-64: 9c2aae55 692d900f 87b6decf fa325a3f c114efae 7164a03e 11a7b275 bfcf3ec2 390f6900 2356f8df 900be35a 66f1f405 d7773c15 d82da424 31d83068 6c6b13d7
   ticks 65-80: 2e02b165 bb65fd96 a7edeac3 35989ef8 e58bd52f 53b6439b 36d72fce 451489b5 c34f9482 1a8a8416 4313b5f4 04b1b32d 4c120922 4a52bc3b a5654d3a 7e8f1452
   ticks 81-96: 711e7e2d 5fa922a1 6ad28a3d bea4d4ac cb8ea5f6 910d4d24 cd4a20b7 5e0dc52e 3749037c 9996bab2 7055dc91 ef0cbc5a b828e176 9cf44977 ff67a19b 09557bc2
-  tick  8 frame: .......A .......d ........ ..AAAA.. ..A.Ad.. ..AAA... ....A... ....d...
+  tick  8 frame: .......A .......d ........ ..AAAA.. ..AdAd.. ..AAA... ....A... ....d...
   tick 96 frame: AddA...S AddA.... SdS..... SAd..... .AAdd... ..AAddSd ....AASA ........
 
 reaction_diffusion
@@ -897,16 +897,16 @@ lightning actions
   ticks 1-96 by 16: b2ad976f 956cdd3f 9fb58c77 b6c6251c 226756e5 ec02098c
 
 raindrops autoDropInterval=11
-  ticks 1-96 by 16: 4b1650d1 3ed695c7 c3f1d8d8 6cbb0b03 bbe9a9a6 0ceb2bca
+  ticks 1-96 by 16: 8c69b05d 75eaeb1b c3f1d8d8 6cbb0b03 bbe9a9a6 0ceb2bca
 
 raindrops spawnStep=31
-  ticks 1-96 by 16: 47841911 ffd59e5a dc87b9e1 ada5d427 95d8bc27 1bee8f9d
+  ticks 1-96 by 16: 37f09c00 ed3d504b dc87b9e1 ada5d427 95d8bc27 1bee8f9d
 
 raindrops splashRadius=9
-  ticks 1-96 by 16: 6bf7142e e124f5da 99df8464 d82928d5 1e41f007 eb232563
+  ticks 1-96 by 16: 1576f095 3aec8d15 99df8464 d82928d5 1e41f007 eb232563
 
 raindrops actions
-  ticks 1-96 by 16: d00663ce 3dc1526d 8052027f cead694d 9608e370 ac3a271d
+  ticks 1-96 by 16: b249e2c0 9ce43f53 8052027f cead694d 9608e370 ac3a271d
 
 reaction_diffusion feedPct=75
   ticks 1-96 by 16: 580c9bfc a9a68e2c 24f43e3d 02296acc 2163bc75 191e9051
