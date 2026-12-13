@@ -221,7 +221,7 @@ A grid press flips its tile and keeps the flip as an edit on top of what the pat
 | bubbles | Step: [0..63] | number, step 1 (default 0) |
 | bubbles | Count: [1..8] | number, step 1 (default 2) |
 | bubbles | Min Radius: [1..4] | number, step 1 (default 1) |
-| bubbles | Max Radius: [1..4] | number, step 1 (default 3) |
+| bubbles | Max Radius: [1..4] | number, step 1 (default 3); set below Min Radius, the two swap roles, so bubbles span the radii between them and both rows keep what you set |
 | bubbles | Drift: [0..8] | number, step 1 (default 0); eighth-tile units |
 | bubbles | Current: [-8..8] | number, step 1 (default 0); eighth-tile units |
 | bubbles | Buoyancy: [1..8] | number, step 1 (default 3); eighth-tile units |

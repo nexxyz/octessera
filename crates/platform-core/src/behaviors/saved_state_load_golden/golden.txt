@@ -203,7 +203,7 @@ bubbles maxBubbles: 939b8eaa
 bubbles maxBubbles wrong kind: 14ea5d16
 bubbles maxRadius: 31232820
 bubbles maxRadius wrong kind: 14ea5d16
-bubbles minRadius: 0c17e30e
+bubbles minRadius: 24cd1a39
 bubbles minRadius wrong kind: 14ea5d16
 bubbles mode: 6b45e8d6
 bubbles mode wrong kind: 44c54ff9

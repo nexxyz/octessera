@@ -175,8 +175,9 @@ fn config_menu_normalization_serialization_and_render_contract() {
             state.current,
             state.buoyancy
         ),
-        (4, 4, 8, 1)
+        (4, 1, 8, 1)
     );
+    assert_eq!(super::radius_range(&state), (1, 4));
     assert_eq!(BubblesState::config_menu().last().unwrap().key, "addBubble");
     let serialized = BubblesState::save(&state).unwrap();
     assert!(serialized.get("tickCounter").is_none());

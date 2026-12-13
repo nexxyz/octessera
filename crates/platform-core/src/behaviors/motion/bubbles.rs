@@ -51,12 +51,19 @@ fn clamp_radius(value: usize) -> usize {
     value.clamp(1, HARD_RADIUS_CAP)
 }
 
+/// The radii bubbles span: Min and Max Radius as set, either way round, so a setting never
+/// hides a value the row does not show.
+fn radius_range(state: &BubblesState) -> (usize, usize) {
+    (
+        state.min_radius.min(state.max_radius),
+        state.min_radius.max(state.max_radius),
+    )
+}
+
 fn normalize(state: &mut BubblesState) {
     state.min_radius = clamp_radius(state.min_radius);
     state.max_radius = clamp_radius(state.max_radius);
-    if state.min_radius > state.max_radius {
-        state.max_radius = state.min_radius;
-    }
+    let (smallest, largest) = radius_range(state);
     state.spawn_interval = state.spawn_interval.min(30);
     state.spawn_step = state.spawn_step.min(63);
     state.spawn_count = state.spawn_count.clamp(1, 8);
@@ -65,7 +72,7 @@ fn normalize(state: &mut BubblesState) {
     state.buoyancy = state.buoyancy.clamp(1, 8);
     state.max_bubbles = state.max_bubbles.clamp(1, 64);
     for bubble in &mut state.bubbles {
-        bubble.radius = bubble.radius.clamp(state.min_radius, state.max_radius);
+        bubble.radius = bubble.radius.clamp(smallest, largest);
         bubble.x = bubble.x.clamp(0, (GRID_WIDTH as i32 - 1) * SUBSTEPS);
         bubble.y = bubble.y.clamp(
             0,
@@ -155,7 +162,7 @@ impl BehaviorWorld for BubblesState {
                     next.bubbles.push(Bubble {
                         x: x as i32 * SUBSTEPS,
                         y: y as i32 * SUBSTEPS,
-                        radius: next.min_radius,
+                        radius: radius_range(&next).0,
                     });
                 }
             }
@@ -182,7 +189,7 @@ impl BehaviorWorld for BubblesState {
             bubble.y += state.buoyancy * UNIT;
         }
         bubbles.retain(|bubble| !fully_above(bubble));
-        merge_bubbles(&mut bubbles, state.max_radius);
+        merge_bubbles(&mut bubbles, radius_range(&state).1);
         let previous_tiles = state.tiles.clone();
         with_rendered_tiles(
             BubblesState {
@@ -250,7 +257,7 @@ fn random_bubble(state: &BubblesState) -> Bubble {
     Bubble {
         x: rng.gen_range(0..GRID_WIDTH) as i32 * SUBSTEPS,
         y: 0,
-        radius: rng.gen_range(state.min_radius..=state.max_radius),
+        radius: rng.gen_range(radius_range(state).0..=radius_range(state).1),
     }
 }
 
