@@ -254,7 +254,7 @@ A grid press flips its tile and keeps the flip as an edit on top of what the pat
 | lava_lamp | !Reset Blobs | action |
 | sand_ripples | Wind Strength: [0..100] | number, step 1 (default 45) |
 | sand_ripples | Deposition: [0..100] | number, step 1 (default 35) |
-| sand_ripples | Erosion: [0..100] | number, step 1 (default 25) |
+| sand_ripples | Erosion: [0..100] | number, step 1 (default 25); 0 stops the wind lifting sand, so the dunes stand still |
 | sand_ripples | !Gust | action |
 | sand_ripples | !Shift Wind | action |
 | sand_ripples | !Seed Dunes | action |
@@ -327,9 +327,9 @@ A grid press flips its tile and keeps the flip as an edit on top of what the pat
 | coral | Breakaway Age: [1..64] | number, step 1 (default 30) |
 | coral | !Seed Coral | action |
 | coral | !Break Coral | action |
-| cracks | Stress: [0..100] | number, step 1 (default 20) |
+| cracks | Stress: [0..100] | number, step 1 (default 20); with Propagation 0 as well, 0 leaves the pane still |
 | cracks | Branch: [0..100] | number, step 1 (default 18) |
-| cracks | Propagation: [0..100] | number, step 1 (default 100) |
+| cracks | Propagation: [0..100] | number, step 1 (default 100); 0 keeps crack tips in place |
 | cracks | Shatter Threshold: [1..64] | number, step 1 (default 24); a crack joining opposite edges shatters the pane once it has three quarters of this many crack tiles |
 | cracks | !Impact | action |
 | cracks | !Replace Pane | action |
@@ -347,10 +347,10 @@ A grid press flips its tile and keeps the flip as an edit on top of what the pat
 | physarum | Sense Distance: [1..3] | number, step 1 (default 1) |
 | physarum | Turn Bias: [0..100] | number, step 1 (default 55) |
 | physarum | Deposit Amount: [1..64] | number, step 1 (default 18) |
-| physarum | Evaporation: [0..100] | number, step 1 (default 18) |
+| physarum | Evaporation: [0..100] | number, step 1 (default 18); 0 never fades a trail, so the slime fills the grid |
 | physarum | !Relocate Food | action |
 | physarum | !Seed Slime | action |
-| vines | Growth: [0..100] | number, step 1 (default 55) |
+| vines | Growth: [0..100] | number, step 1 (default 55); 0 stops the tips growing, so the vines stand still |
 | vines | Branch: [0..100] | number, step 1 (default 18) |
 | vines | Prune Age: [1..64] | number, step 1 (default 24) |
 | vines | Light Bias: [0..100] | number, step 1 (default 50) |
