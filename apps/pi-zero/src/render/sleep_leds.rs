@@ -4,15 +4,15 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 const GRID_LED_COUNT: usize = 64;
 const KEY_LED_COUNT: usize = 4;
-const MAX_GRID_PULSES: usize = 3;
+const MAX_GRID_PULSES: usize = 2;
 const MAX_KEY_PULSES: usize = 1;
 const ANIMATION_TICK: Duration = Duration::from_millis(100);
-const PULSE_MIN: Duration = Duration::from_millis(2_400);
-const PULSE_MAX: Duration = Duration::from_millis(4_800);
-const GRID_SPAWN_MIN: Duration = Duration::from_millis(470);
-const GRID_SPAWN_MAX: Duration = Duration::from_millis(1_870);
-const KEY_SPAWN_MIN: Duration = Duration::from_millis(700);
-const KEY_SPAWN_MAX: Duration = Duration::from_millis(2_200);
+const PULSE_MIN: Duration = Duration::from_millis(4_000);
+const PULSE_MAX: Duration = Duration::from_millis(8_000);
+const GRID_SPAWN_MIN: Duration = Duration::from_millis(1_500);
+const GRID_SPAWN_MAX: Duration = Duration::from_millis(4_000);
+const KEY_SPAWN_MIN: Duration = Duration::from_millis(3_000);
+const KEY_SPAWN_MAX: Duration = Duration::from_millis(7_000);
 
 const SLEEP_COLORS: [[u8; 3]; 6] = [
     palette::BLUE,
@@ -138,6 +138,11 @@ impl SleepLedAnimation {
         pulse_windows(&self.keys)
     }
 
+    #[cfg(test)]
+    pub(crate) fn grid_pulse_windows(&self) -> Vec<(usize, Instant, Instant)> {
+        pulse_windows(&self.grid)
+    }
+
     fn advance(&mut self, now: Instant) {
         if !self.active {
             return;
@@ -236,9 +241,10 @@ fn render_pulses<const COUNT: usize>(
             .saturating_duration_since(pulse.started_at)
             .as_secs_f32()
             / pulse.duration.as_secs_f32();
-        let envelope = (std::f32::consts::PI * phase.clamp(0.0, 1.0))
+        let wave = (std::f32::consts::PI * phase.clamp(0.0, 1.0))
             .sin()
             .max(0.0);
+        let envelope = wave * wave;
         frame[index] = scale(pulse.color, brightness * envelope);
     }
     frame

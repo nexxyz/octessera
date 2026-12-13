@@ -120,6 +120,77 @@ fn sleeping_animation_has_nonzero_rise_fall_expiry_and_tick_deadlines() {
     assert_eq!(expired.keys[key], [0; 3]);
 }
 
+#[test]
+fn sleeping_stars_stay_few_slow_and_spaced_over_ten_minutes() {
+    let start = Instant::now();
+    let end = start + Duration::from_secs(600);
+    let mut animation = SleepLedAnimation::with_seed(11);
+    animation.enter(start, 0.25, 0.35);
+    let mut grid_windows = std::collections::BTreeSet::new();
+    let mut key_windows = std::collections::BTreeSet::new();
+    let mut now = start;
+    while now < end {
+        let frames = animation.frames_at(now);
+        let lit = |colors: &[[u8; 3]]| colors.iter().filter(|color| **color != [0; 3]).count();
+        assert!(lit(&frames.grid) <= 2);
+        assert!(lit(&frames.keys) <= 1);
+        grid_windows.extend(animation.grid_pulse_windows());
+        key_windows.extend(animation.key_pulse_windows());
+        assert!(animation.grid_pulse_windows().len() <= 2);
+        let deadline = animation.next_deadline().unwrap();
+        assert!(deadline > now && deadline <= now + Duration::from_secs(7));
+        now = deadline;
+    }
+
+    for (_, started, ended) in grid_windows.iter().chain(&key_windows) {
+        let length = ended.duration_since(*started);
+        assert!((Duration::from_secs(4)..=Duration::from_secs(8)).contains(&length));
+    }
+    let starts = |windows: &std::collections::BTreeSet<(usize, Instant, Instant)>| {
+        let mut starts = windows.iter().map(|window| window.1).collect::<Vec<_>>();
+        starts.sort();
+        starts
+    };
+    let grid_starts = starts(&grid_windows);
+    assert!(grid_starts
+        .windows(2)
+        .all(|pair| pair[1].duration_since(pair[0]) >= Duration::from_millis(1_500)));
+    assert!((150..=400).contains(&grid_starts.len()));
+    let key_starts = starts(&key_windows);
+    assert!(key_starts
+        .windows(2)
+        .all(|pair| pair[1].duration_since(pair[0]) >= Duration::from_secs(4)));
+    assert!((40..=150).contains(&key_starts.len()));
+}
+
+#[test]
+fn sleeping_star_fades_in_and_out_one_step_per_tick_with_a_slow_start() {
+    let start = Instant::now();
+    let mut animation = SleepLedAnimation::with_seed(5);
+    animation.enter(start, 0.25, 0.25);
+    let _ = animation.frames_at(start);
+    let (key, started, ended) = animation.key_pulse_windows()[0];
+    let ticks = ended.duration_since(started).as_millis() / 100;
+    let levels = (0..=ticks as u32)
+        .map(|tick| {
+            let frame = animation.frames_at(started + Duration::from_millis(100) * tick);
+            frame.keys[key].into_iter().max().unwrap()
+        })
+        .collect::<Vec<_>>();
+
+    let peak_at = levels.len() / 2;
+    let peak = levels[peak_at];
+    assert!(peak > 0 && peak <= scale([255; 3], sleep_dim_brightness(0.25))[0]);
+    assert!(levels[..=peak_at].windows(2).all(|pair| pair[0] <= pair[1]));
+    assert!(levels[peak_at..].windows(2).all(|pair| pair[0] >= pair[1]));
+    assert!(levels.windows(2).all(|pair| pair[0].abs_diff(pair[1]) <= 1));
+    let first_lit = levels.iter().position(|level| *level != 0).unwrap();
+    assert!(
+        first_lit * 100 >= levels.len() * 6,
+        "first lit at tick {first_lit}"
+    );
+}
+
 #[cfg(board_host)]
 mod hardware_render_tests {
     use super::*;
@@ -192,10 +263,16 @@ mod hardware_render_tests {
         assert_eq!(repeated_deadline, deadline);
         assert_eq!(command_rx.try_iter().count(), 0);
 
-        let _ = cache.render_sleep_tick(&mut targets, deadline - Duration::from_millis(1));
-        assert_eq!(command_rx.try_iter().count(), 0);
-        let _ = cache.render_sleep_tick(&mut targets, deadline);
-        assert!(command_rx.try_iter().count() > 0);
+        let mut deadline = deadline;
+        let mut emitted = 0;
+        while emitted == 0 && deadline < now + Duration::from_secs(4) {
+            let early = cache.render_sleep_tick(&mut targets, deadline - Duration::from_millis(1));
+            assert_eq!(early, Some(deadline));
+            assert_eq!(command_rx.try_iter().count(), 0);
+            deadline = cache.render_sleep_tick(&mut targets, deadline).unwrap();
+            emitted = command_rx.try_iter().count();
+        }
+        assert!(emitted > 0);
     }
 
     #[test]
