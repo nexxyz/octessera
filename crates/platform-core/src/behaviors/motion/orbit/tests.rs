@@ -1,4 +1,5 @@
 use super::*;
+use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
 
 fn ctx() -> BehaviorContext {
     BehaviorContext::new()
@@ -88,4 +89,41 @@ fn zero_attraction_and_orbit_leave_every_particle_on_its_course() {
     assert_eq!((s.attraction_pct, s.orbit_pct), (0, 0));
     let t = OrbitState::on_tick(s, &mut ctx());
     assert_eq!((t.vx[0], t.vy[0]), (3, 1));
+}
+
+#[test]
+fn attractor_only_tiles_are_stable_and_every_tile_going_dark_plays_its_off() {
+    let mut c = ctx();
+    let mut s = OrbitState::init(serde_json::json!({"particleCount":3})).unwrap();
+    for step in 0..120 {
+        let before = OrbitState::render_model(&s).tiles;
+        s = if step % 9 == 4 {
+            OrbitState::on_input(
+                s,
+                DeviceInput::GridPress {
+                    x: step % GRID_WIDTH,
+                    y: (step / 3) % GRID_HEIGHT,
+                },
+                &mut c,
+            )
+        } else {
+            OrbitState::on_tick(s, &mut c)
+        };
+        let after = OrbitState::render_model(&s).tiles;
+        let particles = occupancy(&s);
+        for i in 0..TILE_COUNT {
+            let trigger = s.trigger_types[i];
+            assert_eq!(
+                trigger == TileTriggerType::Deactivate,
+                before[i] && !after[i],
+                "step {step}: tile {i} Off disagrees with going dark"
+            );
+            if after[i] && !particles[i] && trigger != TileTriggerType::Activate {
+                assert_eq!(trigger, TileTriggerType::Stable, "step {step}: tile {i}");
+            }
+            if trigger == TileTriggerType::Activate {
+                assert!(after[i], "step {step}: tile {i} activates dark");
+            }
+        }
+    }
 }

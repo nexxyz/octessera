@@ -285,37 +285,37 @@ lava_lamp x: 70a52561
 lava_lamp x wrong kind: b328a371
 lava_lamp y: b306a126
 lava_lamp y wrong kind: af0b083c
-orbit base: 7b3cc02b
-orbit activeCount: 930dd16d
-orbit activeCount wrong kind: 4d5289d7
-orbit attractionPct: c27fbeb7
-orbit attractionPct wrong kind: 4d5289d7
-orbit attractorVx: 650eaa20
-orbit attractorVx wrong kind: 4d5289d7
-orbit attractorVy: 499f0e1d
-orbit attractorVy wrong kind: 4d5289d7
-orbit attractorX: cc901843
-orbit attractorX wrong kind: 322631eb
-orbit attractorY: 0b302774
-orbit attractorY wrong kind: c4cd8dfd
-orbit mode: d2508cd0
-orbit mode wrong kind: 74c6a8bd
-orbit orbitPct: bcc591e6
-orbit orbitPct wrong kind: 4d5289d7
-orbit particleCount: 930dd16d
-orbit particleCount wrong kind: 4d5289d7
-orbit repelMode: dab22aab
-orbit repelMode wrong kind: 74c6a8bd
-orbit triggerTypes: cfb297a4
-orbit triggerTypes wrong kind: bf19fdeb
-orbit vx: 1c4f3d3b
-orbit vx wrong kind: 5b0d49de
-orbit vy: a6add7f7
-orbit vy wrong kind: d14a2b9e
-orbit x: 77bd6fac
-orbit x wrong kind: c5416a09
-orbit y: 23c98a30
-orbit y wrong kind: d4d0ecae
+orbit base: 7ecb88b9
+orbit activeCount: 679a79d4
+orbit activeCount wrong kind: 14ea9e58
+orbit attractionPct: d6b59a70
+orbit attractionPct wrong kind: 14ea9e58
+orbit attractorVx: ecede34e
+orbit attractorVx wrong kind: 14ea9e58
+orbit attractorVy: 3f70698c
+orbit attractorVy wrong kind: 14ea9e58
+orbit attractorX: 69be8433
+orbit attractorX wrong kind: 17cf5acd
+orbit attractorY: 3d04d483
+orbit attractorY wrong kind: bf0a9c04
+orbit mode: 5293c9a3
+orbit mode wrong kind: 5be6fa85
+orbit orbitPct: c33a433f
+orbit orbitPct wrong kind: 14ea9e58
+orbit particleCount: 679a79d4
+orbit particleCount wrong kind: 14ea9e58
+orbit repelMode: aca54a16
+orbit repelMode wrong kind: 5be6fa85
+orbit triggerTypes: e6927dd7
+orbit triggerTypes wrong kind: e809336c
+orbit vx: 98ef7940
+orbit vx wrong kind: 31c18acd
+orbit vy: 1e9f04e8
+orbit vy wrong kind: 725d9ef5
+orbit x: d3c5957a
+orbit x wrong kind: c30fc8fd
+orbit y: b19e1280
+orbit y wrong kind: 65039af1
 sand_ripples base: efb6c163
 sand_ripples crest: 410ff383
 sand_ripples crest wrong kind: 5e9dd66e

@@ -119,14 +119,14 @@ lava_lamp
   tick 96 frame: ........ ..SSSSd. ..SSSSS. ..SSSASS .....SSA .....SSS ......SS ........
 
 orbit
-  ticks  1-16: ee4feb88 cdba402c b5ec76cd d27e9429 4bed118c b052826a 3469acfc 4ca359ee 9b1ddea8 2dc0eae2 1fffd7f0 0f36956b d85703ad 8d5fd754 30c6f8cf 891294b8
-  ticks 17-32: 0eae597f 90bb101f d47ee016 7c0caab2 d65bc412 a954cc9f 32154c56 c35eeb36 62dc0378 8f3d649b 303ab0f7 959cc27d 40d61ac0 b6bb69ad 6d2e2bde 4e2b8eba
-  ticks 33-48: cc94ab59 d33446ec 91c0ffb1 c45e655a 1e0c5933 c295a593 81b1c719 bca0f98b baf684d8 9d5b6190 3e5bc447 d166b2c9 0f98bb27 fa839074 1d7edf7d 496c7cb5
-  ticks 49-64: 9639d94b 21741608 170ce875 057cd022 348ad428 4c6b5deb 8a0e3d67 8a5c5f59 ade62900 42cff1ce 6a56ecb2 5dcfe167 8c4b68dd 82fe6823 62da9745 239074fc
-  ticks 65-80: a86bf35a 6d6dcb34 0402d299 c9f607f1 c2183528 db1c2d6a 5b76f32b ba271513 335f07a0 1e791baf 67eda1ed b51279b3 dd02a4d1 dbed320b a5f9e364 6eca72e5
-  ticks 81-96: f9bffa80 e0ea59e1 697c3dd7 d3f9314e e10010c2 5447971e 79bd912b 1497b620 9cefd87a 82a63803 efb54463 96d9a5a2 0f32856e d2576982 f58e64da 46899ec2
-  tick  8 frame: ........ ........ ........ .......S ..S#..S. ..S..... .d..d... .A...SA.
-  tick 96 frame: ........ .Ad..... dd...... AA.A.... ...d..A. ..d#..d. ..AdA... ...d....
+  ticks  1-16: ee4feb88 cdba402c b5ec76cd d27e9429 1187bc0a 0126afa3 8ffdf3a9 81504623 b25d2053 db014e20 79eec66a e2be0039 a89c9dd9 436d748f 71ae75c8 c1cb62ba
+  ticks 17-32: f02f0ae3 f19de7ac d4fc81ae 2b9d4d3f 7de1ba05 11e47b39 def20545 8cdef4cd 1e975c2c 682f51a7 b6c4aa40 26f28d9e 60bb247f c77afb3f 35e672e7 2f8f3af8
+  ticks 33-48: 8fb5765d d7221bbe 27b79d5d c45e655a 1a8c3964 74af08c3 243a72a1 d970f7df baf684d8 9d5b6190 d39eebd4 d166b2c9 69630770 5fff343c a929072d f6953a37
+  ticks 49-64: e74ff767 c5b0deb7 c15a6fcf 82272153 ee7ec723 b877a946 e78354d8 4c92beaf 4d0bcf6c 482361ea 3aa76ecd cf9c4e21 fd3cdee8 82fe6823 b9fb5d3b f2fb3ebf
+  ticks 65-80: f0fe1f1c 045ccd5c 93c64992 434d87be 95260e11 31f02c6c 2d423139 ba271513 335f07a0 1e791baf 67eda1ed b51279b3 dd02a4d1 dbed320b a5f9e364 6eca72e5
+  ticks 81-96: f9bffa80 10006ba4 d7834db8 d3f9314e e10010c2 5447971e 79bd912b 1497b620 9cefd87a f8900f0b b39507e4 66cc8b7b 0afdc9e8 5ffe6ebf 09e780e6 fe4fc529
+  tick  8 frame: ........ ........ ........ .......S ..SS..S. ..S..... .d..d... .A...SA.
+  tick 96 frame: ........ .Ad..... dd...... AA.A.... ...d..A. ..dS..d. ..AdA... ...d....
 
 sand_ripples
   ticks  1-16: 8ca4d5f0 8678d19e d2bddc40 5e4bff5d 70fc473c 56057c6a 696caca3 8b06627b a2989aba b6efe9f9 89044e65 9cf86be3 1412d641 aa9fcfc5 95728aa7 c924fbb9
@@ -750,19 +750,19 @@ lava_lamp actions
   ticks 1-96 by 16: e28525fc b80727ce d795617f 0f1d28c8 e0952f50 1954e2c3
 
 orbit particleCount=12
-  ticks 1-96 by 16: 81a845d4 8fbd16b2 5f462ce4 2f729b7a 0e278469 334700a9
+  ticks 1-96 by 16: 8d3bf796 31dd3ed9 b82692b5 bb120120 3b4da3b4 f8673a6d
 
 orbit attractionPct=72
-  ticks 1-96 by 16: 20df44ee e9bbb929 c6531ea2 817c64a6 7b2ac93b e4eb0dc4
+  ticks 1-96 by 16: 905fdceb 21e11a27 d20f41af 3d4b1d14 f71858fc 39c3fe56
 
 orbit orbitPct=77
-  ticks 1-96 by 16: 2dec3469 7c4729ba d4d71d36 0bdb4cb8 f30eaa1f d28f6f27
+  ticks 1-96 by 16: 305a1331 c269e760 47b066e8 5c00eeaa b14ee7eb f6f5c70a
 
 orbit repelMode="always"
-  ticks 1-96 by 16: 43b24da1 56a592b4 6a6d1d35 cce5f9f4 4934f40d 6c0aeed0
+  ticks 1-96 by 16: 2f85190e a737ce73 ba80c9ca e8222b69 ae0d29a7 2b49f537
 
 orbit actions
-  ticks 1-96 by 16: 939678d5 c3bce996 e9c37865 9235cd3f f6996aaf dc2baefd
+  ticks 1-96 by 16: 8e85b442 329cc8ef 412dd138 532701f6 68d4c7b6 1b6b1387
 
 sand_ripples windStrengthPct=72
   ticks 1-96 by 16: 4028991f f91062d6 8ac6cfa9 d66c2305 a90433d1 e7c9c1e9

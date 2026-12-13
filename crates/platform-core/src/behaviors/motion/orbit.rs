@@ -51,18 +51,18 @@ impl BehaviorWorld for OrbitState {
     fn init(config: Value) -> Result<OrbitState, String> {
         let mut s = from_config(&config);
         seed_if_empty(&mut s);
-        s.trigger_types = triggers(&occupancy(&s), &occupancy(&s), None);
+        s.trigger_types = triggers(&s, &s, None);
         Ok(s)
     }
 
     fn restore(data: Value) -> Result<OrbitState, String> {
         let mut s = from_config(&data);
-        s.trigger_types = triggers(&occupancy(&s), &occupancy(&s), None);
+        s.trigger_types = triggers(&s, &s, None);
         Ok(s)
     }
 
     fn on_input(mut state: OrbitState, input: DeviceInput, _: &mut BehaviorContext) -> OrbitState {
-        let prev = occupancy(&state);
+        let prev = state.clone();
         let mut force = None;
         match input {
             DeviceInput::GridPress { x, y } if x < GRID_WIDTH && y < GRID_HEIGHT => {
@@ -83,12 +83,12 @@ impl BehaviorWorld for OrbitState {
             }
             _ => return state,
         }
-        state.trigger_types = triggers(&prev, &occupancy(&state), force);
+        state.trigger_types = triggers(&prev, &state, force);
         state
     }
 
     fn on_tick(mut state: OrbitState, _: &mut BehaviorContext) -> OrbitState {
-        let prev = occupancy(&state);
+        let prev = state.clone();
         let ox = state.x.clone();
         let oy = state.y.clone();
         for i in 0..state.active_count {
@@ -115,15 +115,13 @@ impl BehaviorWorld for OrbitState {
         state.attractor_y += state.attractor_vy;
         reflect_attractor(&mut state);
         state.tick_counter = state.tick_counter.wrapping_add(1);
-        state.trigger_types = triggers(&prev, &occupancy(&state), None);
+        state.trigger_types = triggers(&prev, &state, None);
         state
     }
 
     fn render_model(state: &OrbitState) -> BehaviorRenderModel {
-        let mut tiles = occupancy(state);
-        tiles[attractor_tile(state)] = true;
         BehaviorRenderModel {
-            tiles,
+            tiles: lit_tiles(state),
             palette: crate::BehaviorRenderPalette {
                 active: [255, 210, 120],
                 inactive: crate::palette::BLACK,
@@ -218,8 +216,23 @@ fn attractor_tile(s: &OrbitState) -> usize {
 fn occupancy(s: &OrbitState) -> Vec<bool> {
     occupied_tiles(&s.x, &s.y, s.active_count)
 }
-fn triggers(p: &[bool], n: &[bool], force: Option<usize>) -> Vec<TileTriggerType> {
-    let mut t = trigger_types_from_tiles(p, n);
+fn lit_tiles(s: &OrbitState) -> Vec<bool> {
+    let mut tiles = occupancy(s);
+    tiles[attractor_tile(s)] = true;
+    tiles
+}
+/// Particles activate the tiles they enter; a tile lit by the attractor alone is stable, and any
+/// tile deactivates once nothing lights it.
+fn triggers(p: &OrbitState, n: &OrbitState, force: Option<usize>) -> Vec<TileTriggerType> {
+    let (lit_before, lit_now, particles) = (lit_tiles(p), lit_tiles(n), occupancy(n));
+    let mut t = trigger_types_from_tiles(&occupancy(p), &particles);
+    for (i, trigger) in t.iter_mut().enumerate() {
+        if lit_now[i] && !particles[i] {
+            *trigger = TileTriggerType::Stable;
+        } else if lit_before[i] && !lit_now[i] {
+            *trigger = TileTriggerType::Deactivate;
+        }
+    }
     if let Some(i) = force {
         t[i] = TileTriggerType::Activate;
     }
