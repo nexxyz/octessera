@@ -141,7 +141,6 @@ fn notes_in_transpose_moves_a_key_by_its_layers_play_transpose() {
         let mut runner = keyboard_runner("life");
         runner.transpose.offsets[0] = 2;
         runner.transpose.enabled[0] = true;
-        runner.transpose.selected[0] = true;
         runner.midi.notes_in_transpose = transpose;
         let played = ons(&send_note(&mut runner, [0x90, 60, 90]));
         assert_eq!(played, [(0, expected, 90)], "transpose {transpose}");

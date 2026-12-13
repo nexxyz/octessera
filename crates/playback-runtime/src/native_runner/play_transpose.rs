@@ -26,11 +26,9 @@ pub(super) fn play_transpose_offset_at(x: usize, y: usize) -> Option<i8> {
     Some((semitone + octave * 12) as i8)
 }
 
-/// The Transpose page's live state per layer, never saved: the selection, the on/off state and
-/// offset.
+/// The Transpose page's live state per layer, never saved: on or off, and the offset.
 #[derive(Clone, Debug)]
 pub(super) struct PlayTranspose {
-    pub(super) selected: Vec<bool>,
     pub(super) enabled: Vec<bool>,
     pub(super) offsets: Vec<i8>,
 }
@@ -38,7 +36,6 @@ pub(super) struct PlayTranspose {
 impl Default for PlayTranspose {
     fn default() -> Self {
         Self {
-            selected: vec![true; LAYER_COUNT],
             enabled: vec![true; LAYER_COUNT],
             offsets: vec![0; LAYER_COUNT],
         }
@@ -56,8 +53,7 @@ impl NativeRunner {
         };
         let mut changed = 0;
         for layer in 0..self.transpose.offsets.len() {
-            if self.transpose.selected.get(layer) == Some(&true)
-                && self.transpose.enabled.get(layer) == Some(&true)
+            if self.transpose.enabled.get(layer) == Some(&true)
                 && self.play_transpose_layer_eligible(layer)
                 && self.transpose.offsets[layer] != offset
             {
@@ -92,7 +88,6 @@ impl NativeRunner {
         match self.transpose.offsets.get(layer) {
             Some(&offset)
                 if self.transpose.enabled.get(layer) == Some(&true)
-                    && self.transpose.selected.get(layer) == Some(&true)
                     && self.play_transpose_layer_eligible(layer) =>
             {
                 offset
@@ -105,12 +100,9 @@ impl NativeRunner {
         self.dim_leds(leds, 4);
         for layer in 0..GRID_HEIGHT {
             let eligible = self.play_transpose_layer_eligible(layer);
-            let selected = self.transpose.selected.get(layer) == Some(&true);
             let enabled = self.transpose.enabled.get(layer) == Some(&true);
-            let color = if eligible && selected && enabled {
+            let color = if eligible && enabled {
                 LedColor::GREEN
-            } else if eligible && selected {
-                LedColor::BLUE.dim(2)
             } else if eligible {
                 LedColor::SYSTEM.dim(4)
             } else {
@@ -121,7 +113,6 @@ impl NativeRunner {
         let selected_offsets = (0..self.transpose.offsets.len())
             .filter(|layer| {
                 self.transpose.enabled.get(*layer) == Some(&true)
-                    && self.transpose.selected.get(*layer) == Some(&true)
                     && self.play_transpose_layer_eligible(*layer)
             })
             .map(|layer| self.transpose.offsets[layer])
@@ -144,10 +135,10 @@ impl NativeRunner {
     }
 
     fn toggle_play_transpose_layer(&mut self, layer: usize) {
-        if layer >= self.transpose.selected.len() || !self.play_transpose_layer_eligible(layer) {
+        if layer >= self.transpose.enabled.len() || !self.play_transpose_layer_eligible(layer) {
             return;
         }
-        self.transpose.selected[layer] = !self.transpose.selected[layer];
+        self.transpose.enabled[layer] = !self.transpose.enabled[layer];
     }
 
     fn play_transpose_layer_eligible(&self, layer: usize) -> bool {

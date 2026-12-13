@@ -209,7 +209,6 @@ fn a_stamped_tile_plays_its_note_and_level_and_an_unstamped_tile_plays_nothing()
     assert_eq!(press(&mut runner, 4, 4), []);
 
     runner.transpose.enabled[0] = true;
-    runner.transpose.selected[0] = true;
     runner.transpose.offsets[0] = 2;
     assert_eq!(press(&mut runner, 2, 3), [(63, 120)]);
 }

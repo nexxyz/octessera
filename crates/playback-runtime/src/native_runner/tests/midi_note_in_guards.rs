@@ -109,18 +109,13 @@ fn recording_undoes_the_play_transpose_the_layer_plays_with() {
     let note = notes[tile];
     let lowest = notes.iter().position(|played| *played == note).unwrap() as u64;
 
-    for (enabled, selected, played) in [
-        (true, true, note + 2),
-        (false, true, note),
-        (true, false, note),
-    ] {
+    for (enabled, played) in [(true, note + 2), (false, note)] {
         let mut runner = playing_looper();
         runner.transpose.offsets[0] = 2;
         runner.transpose.enabled[0] = enabled;
-        runner.transpose.selected[0] = selected;
         assert_eq!(
             runner.play_transpose_offset_for_layer(0),
-            if enabled && selected { 2 } else { 0 }
+            if enabled { 2 } else { 0 }
         );
 
         send_note(&mut runner, [0x90, played, 100]);
@@ -128,7 +123,7 @@ fn recording_undoes_the_play_transpose_the_layer_plays_with() {
         assert_eq!(
             recorded_press_tile(&runner),
             Some(lowest),
-            "enabled {enabled}, selected {selected}"
+            "enabled {enabled}"
         );
     }
 }

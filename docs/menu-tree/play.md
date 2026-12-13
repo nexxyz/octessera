@@ -362,17 +362,17 @@ The `ms` rows use the curved time steps from
 
 ## Transpose
 
-- The left column toggles which eligible layers transpose; Shift + left column enables or disables
-  transpose for all eligible layers (`Transpose all on` / `Transpose all off`).
+- The left column turns transpose on or off per eligible layer; Shift + left column turns it on or
+  off for all eligible layers (`Transpose all on` / `Transpose all off`). Both act on the same
+  on/off, so a layer's own tile turns it back on after `Transpose all off`.
 - Columns 1..7 form a three-octave piano: white keys on rows 1/3/5, black keys on rows 2/4/6, octaves
-  -1/0/+1. Center C at `x=1, y=3` is no transpose. A press sets the offset for every selected,
-  enabled layer and toasts `Transpose <±n>`.
+  -1/0/+1. Center C at `x=1, y=3` is no transpose. A press sets the offset for every eligible layer
+  that is on and toasts `Transpose <±n>`.
 - A layer is eligible when any of its Link mappings sends `note_on` or `note_off` to a Synth, FM, or
   Plucked slot, an enabled MIDI slot, or a Sampler or Drum slot with `Follow Transp.` on. Offsets
   apply after mapping and before routing. Sampler and Drum tiles shift only when their
   `Follow Transp.` is on.
-- LEDs: left column green (selected and enabled), dim blue (selected, disabled), dim gray
-  (unselected), dark (ineligible). Keys: the active offset green, center C white, other offsets dim
+- LEDs: left column green (on), dim gray (off), dark (ineligible). Keys: the active offset green, center C white, other offsets dim
   blue.
 - A transpose shifts only notes pressed after it. Held notes keep sounding as they started, and
   each one's note-off, the note as played, still ends it; Stop and the other drains end them as

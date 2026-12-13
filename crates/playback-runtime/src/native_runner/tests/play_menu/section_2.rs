@@ -271,7 +271,7 @@ pub(crate) fn play_transpose_layer_selection_controls_routing() {
 
     device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 0 }));
 
-    assert!(!runner.transpose.selected[0]);
+    assert!(!runner.transpose.enabled[0]);
     assert_eq!(runner.play_transpose_offset_for_layer(0), 0);
 }
 

@@ -60,7 +60,6 @@ fn a_layer_note_off_ends_the_note_another_layer_plays_through_play_transpose() {
     let mut runner = two_keys_layers();
     runner.transpose.offsets[1] = 2;
     runner.transpose.enabled[1] = true;
-    runner.transpose.selected[1] = true;
     let on = tile(&mut runner, 1, "grid_press", false);
     assert_eq!(on.len(), 1, "{on:?}");
 

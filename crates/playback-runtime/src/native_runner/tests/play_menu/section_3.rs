@@ -89,4 +89,20 @@ pub(crate) fn transpose_page_tiles_set_the_spec_intervals() {
         let offset = if enabled { 7 } else { 0 };
         assert_eq!(runner.play_transpose_offset_for_layer(0), offset);
     }
+    let _ = device_input(
+        &mut runner,
+        json!({ "type": "button_shift", "pressed": true }),
+    );
+    tap(&mut runner, 0, 6);
+    let _ = device_input(
+        &mut runner,
+        json!({ "type": "button_shift", "pressed": false }),
+    );
+    assert_eq!(runner.play_transpose_offset_for_layer(0), 0, "all off");
+    tap(&mut runner, 0, 0);
+    assert_eq!(
+        runner.play_transpose_offset_for_layer(0),
+        7,
+        "a layer's own tile turns it back on after Transpose all off"
+    );
 }

@@ -216,7 +216,6 @@ fn follow_transpose_lets_a_layer_that_only_feeds_drums_or_samples_transpose() {
     for slot in 0..4 {
         runner.instruments[slot].kind = InstrumentType::Drum;
     }
-    runner.transpose.selected[0] = true;
     runner.transpose.enabled[0] = true;
     runner.transpose.offsets[0] = 5;
     assert_eq!(runner.play_transpose_offset_for_layer(0), 0);

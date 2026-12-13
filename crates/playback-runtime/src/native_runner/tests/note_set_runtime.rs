@@ -161,7 +161,6 @@ pub(crate) fn major_triad_mapping_precedes_play_transpose_for_synth_and_midi() {
         runner.refresh_active_mapping_config();
         runner.refresh_active_interpretation_profile();
         runner.transpose.enabled[0] = true;
-        runner.transpose.selected[0] = true;
         runner.transpose.offsets[0] = 1;
         let press = device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 0 }));
         assert!(musical_note_ons(&press).is_empty(), "midi {midi}");

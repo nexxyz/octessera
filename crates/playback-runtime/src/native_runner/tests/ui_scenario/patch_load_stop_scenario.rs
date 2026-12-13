@@ -166,11 +166,7 @@ fn every_patch_load_stops_playback_and_ends_every_held_gesture() {
             transpose.offsets.iter().all(|offset| *offset == 0),
             "Transpose is reset"
         );
-        assert!(transpose
-            .selected
-            .iter()
-            .chain(&transpose.enabled)
-            .all(|on| *on));
+        assert!(transpose.enabled.iter().all(|on| *on));
         let output = device.output();
         play_midi(&mut open, &output.midi_events[midi_before..]);
         match &restored {
