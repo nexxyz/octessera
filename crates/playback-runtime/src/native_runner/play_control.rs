@@ -200,6 +200,9 @@ impl NativeRunner {
 
     pub(super) fn toggle_layer_trigger_gate(&mut self, index: usize) {
         let index = index.min(GRID_HEIGHT.saturating_sub(1));
+        if self.layer_is_empty(index) {
+            return;
+        }
         let Some(layer) = self.layers.get_mut(index) else {
             return;
         };

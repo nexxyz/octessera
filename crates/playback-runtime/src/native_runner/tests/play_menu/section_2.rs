@@ -146,6 +146,32 @@ pub(crate) fn trigger_gate_presses_toast_and_none_layers_are_dark_and_ignored() 
 }
 
 #[test]
+pub(crate) fn combined_modifier_left_column_ignores_a_none_layer_like_the_trigger_gate_page() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    runner.layers[5].behavior_id = "none".into();
+    runner
+        .replace_layer_engine_with_config(5, NativeBehavior::None, Value::Null, None)
+        .unwrap();
+    let before = runner.layers[5].link.trigger_probability_mode;
+    runner.display.toast = None;
+    let _ = device_input(
+        &mut runner,
+        json!({ "type": "button_combined_modifier", "pressed": true }),
+    );
+    let _ = device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 5 }));
+    let _ = device_input(
+        &mut runner,
+        json!({ "type": "button_combined_modifier", "pressed": false }),
+    );
+    assert_eq!(runner.layers[5].link.trigger_probability_mode, before);
+    assert!(runner
+        .display
+        .toast
+        .as_ref()
+        .is_none_or(|toast| !toast.message.contains("triggers")));
+}
+
+#[test]
 pub(crate) fn combined_modifier_left_column_toggles_layer_trigger_mode_to_zero_and_restores_it() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.layers[0].link.trigger_probability_mode = TriggerProbabilityMode::Custom;

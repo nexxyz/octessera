@@ -1210,7 +1210,7 @@ The grid is composed in this order; each step paints over the previous one.
    black. The left column is the layer column: without an active Play page the active layer is
    blue and the other configured layers dim green, so only the active layer is bright, and `none`
    layers are dim gray; with an active Play page every
-   configured layer is blue. A layer whose trigger mode is `0%` (gated by Shift+Fn + left column,
+   configured layer is blue. A layer whose trigger mode is `0%` (gated by Shift+Fn + left column, which ignores `none` layers as the Trigger Gate page does,
    the Trigger Gate page, or its saved `Trigger Prob.` mode) shows magenta where it would be blue
    and dim magenta where it would be green; `none` layers stay dim gray. The right column lists the Play pages of the held bank by row
    (Fn: technical, Shift+Fn: musical), dim yellow, with the active page green; free rows are dim
