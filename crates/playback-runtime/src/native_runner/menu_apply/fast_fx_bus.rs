@@ -283,6 +283,23 @@ impl NativeRunner {
             .unwrap_or(Value::Null)
     }
 
+    /// A mapped Base moves a Vibrato, Chorus or Flanger Depth row's top as its menu edit does.
+    pub(in crate::native_runner) fn show_fx_slot_rows_after_mapped_edit(
+        &mut self,
+        bus_index: usize,
+        slot_index: usize,
+    ) {
+        let Some((fx_type, params)) = self
+            .fx_buses
+            .get(bus_index)
+            .and_then(|bus| bus.slot(slot_index))
+            .map(|(fx_type, params)| (fx_type.clone(), params.clone()))
+        else {
+            return;
+        };
+        self.show_fx_slot_param_rows(bus_index, slot_index, &fx_type, &params);
+    }
+
     /// Redraws a slot's rows whose shape follows another row: Time Mode swaps the delay's time
     /// row, and Base sets how far a Vibrato, Chorus or Flanger Depth goes.
     pub(in crate::native_runner) fn show_fx_slot_param_rows(

@@ -155,6 +155,9 @@ impl NativeRunner {
                     self.show_fx_bus_slot_type(index, slot_index, &previous_name);
                 }
             }
+            if let Some(slot_index) = slot_index.filter(|_| changed && field == "params.baseMs") {
+                self.show_fx_slot_rows_after_mapped_edit(index, slot_index);
+            }
             return changed;
         } else if let Some((index, field)) = parse_global_fx_binding_key(key) {
             let changed = apply_global_fx_binding_value(

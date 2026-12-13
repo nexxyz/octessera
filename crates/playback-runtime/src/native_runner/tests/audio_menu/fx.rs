@@ -177,3 +177,36 @@ pub(crate) fn mod_delay_depth_row_stops_where_base_plus_depth_reaches_100_ms() {
     assert_eq!(runner.menu.current_label(), Some("Base"));
     assert!(runner.menu.state.editing);
 }
+
+#[test]
+pub(crate) fn a_mapped_base_moves_the_depth_row_top_like_its_menu_edit() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    runner.fx_buses[0].slots[0].fx_type = "chorus".into();
+    runner.fx_buses[0].slots[0].params =
+        json!({ "mixPct": 50, "rateHz": 0.8, "depthMs": 10.0, "baseMs": 60.0, "feedback": 0.0 });
+    runner.aux_bindings[0] = Some(NativeAuxBinding {
+        turn_key: Some("mixer.buses.0.slot1.params.baseMs".into()),
+        press_action: None,
+    });
+    runner.rebuild_menu();
+    let _ = runner.messages_with_snapshot().unwrap();
+    let depth_top = |runner: &NativeRunner| match runner
+        .menu
+        .item_for_key("mixer.buses.0.slot1.params.depthMs")
+        .unwrap()
+        .value
+    {
+        crate::native_menu::NativeMenuValue::Number { max, .. } => max,
+        _ => panic!("Depth is a number row"),
+    };
+    assert_eq!(depth_top(&runner), 400);
+    device_input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "id": "aux1", "delta": 20 }),
+    );
+    let base = runner.fx_buses[0].slots[0].params["baseMs"]
+        .as_f64()
+        .unwrap();
+    assert!(base > 60.0, "{base}");
+    assert_eq!(depth_top(&runner), ((100.0 - base) * 10.0).round() as i32);
+}
