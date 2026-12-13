@@ -324,6 +324,8 @@ pub(crate) fn instrument_route_turn_applies_immediately() {
             ))
     )));
 
+    runner.pending.pending_autosave_payload_due_at =
+        Some(std::time::Instant::now() + std::time::Duration::from_secs(3600));
     let messages = press_main(&mut runner);
     assert_eq!(runner.instruments[0].route, MixerRoute::FxBus(0));
     assert_eq!(runner.audio_revisions.revision, 1);
