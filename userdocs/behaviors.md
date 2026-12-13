@@ -75,6 +75,12 @@ column; without one they fire a single burst per page, which is a fine trick,
 just not a rhythm. Each one's **Pattern** row picks the variation, and the same
 number always brings the same one back.
 
+Press a tile to argue with the pattern: a lit hit goes out, a dark tile gets
+one, and your edit stays put, scrolling along with the pattern and coming back
+wherever the pattern repeats. Turning Pattern, Density or Variation keeps your
+edits; **Reset** wipes the slate. With Note Preview on you hear the press right
+away, otherwise it waits politely for the scan.
+
 | Behavior | Category | What it's good for |
 |---|---|---|
 | `none` | Human | Inactive layer, for when you want space or are setting up. |
@@ -86,7 +92,7 @@ number always brings the same one back.
 | `clave` | Rhythm | A compact clave-style cell, rotated and shared across lanes. |
 | `euclid` | Rhythm | Evenly spread hits across uneven lane lengths. Simple controls, surprisingly useful loops. |
 | `fills` | Rhythm | A base groove that opens up into denser fills near phrase ends. |
-| `groove` | Rhythm | A coherent kick/snare/hat-style grid for fast beat foundations. |
+| `groove` | Rhythm | Four on the floor, snares on 2 and 4, eighth hats. Variation nudges, drops and syncopates everything except the kick on the one. |
 | `polyrhythm` | Rhythm | Lanes with different loop lengths shifting against each other. |
 | `cadence` | Musical | Harmonic movement with repeated tension and resolution points. |
 | `canon` | Musical | A melody in the low rows, answered a few steps later by the same melody four rows up. Variation sets how late the answer comes. |

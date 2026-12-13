@@ -28,6 +28,10 @@ mod option_sweep_tests;
 #[cfg(test)]
 mod palette_tests;
 #[cfg(test)]
+mod pattern_edit_tests;
+#[cfg(test)]
+mod pattern_groove_tests;
+#[cfg(test)]
 mod pattern_music_tests;
 #[cfg(test)]
 mod saved_state_bounds_tests;

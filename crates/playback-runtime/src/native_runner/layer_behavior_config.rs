@@ -151,7 +151,7 @@ impl NativeRunner {
             self.replace_layer_engine_with_config(
                 layer_index,
                 behavior,
-                self.with_pattern_phase(layer_index, &engine_config),
+                self.with_pattern_place(layer_index, &engine_config),
                 saved_state,
             )?;
         }
@@ -272,18 +272,20 @@ impl NativeRunner {
         self.set_layer_behavior_config(layer_index, behavior_id, Value::Object(config));
     }
 
-    /// A pattern's place in its cycle follows the transport, so new settings keep it.
-    fn with_pattern_phase(&self, layer_index: usize, config: &Value) -> Value {
-        let phase = match self
+    /// A pattern's place in its cycle follows the transport and its pressed edits are made by
+    /// hand, so new settings keep both.
+    fn with_pattern_place(&self, layer_index: usize, config: &Value) -> Value {
+        let state = match self
             .layers
             .get(layer_index)
             .map(|layer| layer.engine.state())
         {
-            Some(platform_core::NativeBehaviorState::Pattern(state)) => state.phase,
+            Some(platform_core::NativeBehaviorState::Pattern(state)) => state,
             _ => return config.clone(),
         };
         let mut config = config.as_object().cloned().unwrap_or_default();
-        config.insert("phase".into(), json!(phase));
+        config.insert("phase".into(), json!(state.phase));
+        config.insert("edits".into(), json!(state.edits));
         Value::Object(config)
     }
 

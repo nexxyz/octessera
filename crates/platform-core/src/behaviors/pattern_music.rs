@@ -8,8 +8,11 @@ use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+mod edits;
 mod lanes;
 
+pub use edits::PatternEdit;
+use edits::{edit_at, toggle_edit};
 use lanes::tile_active;
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -27,6 +30,9 @@ pub struct PatternBehaviorState {
     pub cycle_length: u8,
     #[serde(rename = "pattern")]
     pub seed: u32,
+    /// Hits pressed in or out on top of the drawn pattern, kept until Reset or a new behavior.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub edits: Vec<PatternEdit>,
 }
 
 #[derive(Default, Deserialize)]
@@ -41,6 +47,7 @@ struct PatternBehaviorConfig {
     cycle_length: Option<Value>,
     #[serde(rename = "pattern")]
     seed: Option<Value>,
+    edits: Option<Vec<Value>>,
 }
 
 #[derive(Clone, Copy)]
@@ -115,6 +122,12 @@ pub fn pattern_init(kind: &str, config: Value) -> Result<PatternBehaviorState, S
         state.variation_pct = number_field(cfg.variation_pct, state.variation_pct, 100);
         state.cycle_length = number_field(cfg.cycle_length, state.cycle_length, 32);
         state.seed = seed_field(cfg.seed, state.seed);
+        state.edits = cfg
+            .edits
+            .unwrap_or_default()
+            .into_iter()
+            .filter_map(|edit| serde_json::from_value(edit).ok())
+            .collect();
     }
     state.kind = kind.to_string();
     normalize(&mut state);
@@ -141,9 +154,7 @@ pub fn pattern_on_input(
     let previous = state.tiles.clone();
     if let DeviceInput::GridPress { x, y } = input {
         if x < GRID_WIDTH && y < GRID_HEIGHT {
-            let index = grid_index(x, y);
-            state.tiles[index] = !state.tiles[index];
-            state.seed = (state.seed.clamp(1, 9999) - 1 + (index as u32 + 1) * 97) % 9999 + 1;
+            toggle_edit(&mut state, x, y);
         }
     }
     state.trigger_types = trigger_types_from_tiles(&previous, &state.tiles);
@@ -210,6 +221,7 @@ fn seeded(spec: PatternBehaviorSpec) -> PatternBehaviorState {
         variation_pct: spec.variation_pct,
         cycle_length: spec.cycle_length,
         seed: spec.seed,
+        edits: Vec::new(),
     };
     recompute_tiles(&mut state);
     state.trigger_types = trigger_types_from_tiles(&[false; TILE_COUNT], &state.tiles);
@@ -219,8 +231,8 @@ fn seeded(spec: PatternBehaviorSpec) -> PatternBehaviorState {
 fn recompute_tiles(state: &mut PatternBehaviorState) {
     for y in 0..GRID_HEIGHT {
         for x in 0..GRID_WIDTH {
-            let index = grid_index(x, y);
-            state.tiles[index] = tile_active(state, x, y);
+            state.tiles[grid_index(x, y)] =
+                edit_at(state, x, y).unwrap_or_else(|| tile_active(state, x, y));
         }
     }
 }
@@ -233,6 +245,7 @@ fn normalize(state: &mut PatternBehaviorState) {
     state.density_pct = state.density_pct.clamp(10, 80);
     state.variation_pct = state.variation_pct.min(100);
     state.cycle_length = state.cycle_length.clamp(4, 32);
+    edits::normalize(&mut state.edits);
     state.seed = if state.seed == 0 {
         pattern_spec(&state.kind).map(|spec| spec.seed).unwrap_or(1)
     } else {

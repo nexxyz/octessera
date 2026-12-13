@@ -329,144 +329,144 @@ blockout
   tick 96 frame: ....ASSd ........ ........ ........ .....d.. .S..A... SSS...SS SSSS.SSS
 
 weave
-  ticks  1-16: 0b6191ec 0b6191ec 0b6191ec 0b6191ec 0b6191ec 0b6191ec 0b6191ec 1a2996cd 05fec52e dc1056ea dc1056ea dc1056ea dc1056ea dc1056ea dc1056ea dc1056ea
-  ticks 17-32: 73c23eb2 ac84f158 ac84f158 ac84f158 ac84f158 ac84f158 ac84f158 55426978 1c17784a 30875078 30875078 30875078 30875078 30875078 30875078 30875078
-  ticks 33-48: efd716d3 02e9863e 02e9863e 02e9863e 02e9863e 02e9863e 02e9863e 02e9863e 3be25157 95819beb 95819beb 95819beb 95819beb 95819beb 95819beb 95819beb
-  ticks 49-64: 4d1be81b 15e18202 15e18202 15e18202 15e18202 15e18202 15e18202 15e18202 ff374315 cab24e82 cab24e82 cab24e82 cab24e82 cab24e82 cab24e82 cab24e82
-  ticks 65-80: e1caba0a e1b2a9fb e1b2a9fb e1b2a9fb e1b2a9fb e1b2a9fb e1b2a9fb e1b2a9fb 49c75bac 8a16a604 8a16a604 8a16a604 8a16a604 8a16a604 8a16a604 8a16a604
-  ticks 81-96: 0eb03355 c8336fc6 c8336fc6 c8336fc6 c8336fc6 c8336fc6 c8336fc6 c8336fc6 17f29e4a 383a2cf3 383a2cf3 383a2cf3 383a2cf3 383a2cf3 383a2cf3 383a2cf3
-  tick  8 frame: SddAd.AA dd..ASAS Sd..AASd .AdAASSd A.AASddS .AASdd.A SASdSd.. ASdd.AdA
-  tick 96 frame: S...SSS. .S.SSSS. ..SSS.SS .SSS.... SSS.SS.. SS...S.S SS....SS ..S..SSS
+  ticks  1-16: 0b6191ec 0b6191ec 0b6191ec 0b6191ec 0b6191ec 0b6191ec 0b6191ec e938b388 bdebb52c c0431a79 c0431a79 c0431a79 c0431a79 c0431a79 c0431a79 c0431a79
+  ticks 17-32: faf7d65b 0f6b479e 0f6b479e 0f6b479e 0f6b479e 0f6b479e 0f6b479e 3706883d 19f8ddbb b0004514 b0004514 b0004514 b0004514 b0004514 b0004514 b0004514
+  ticks 33-48: c440b79b 562c5313 562c5313 562c5313 562c5313 562c5313 562c5313 562c5313 602e50ab 24d40725 24d40725 24d40725 24d40725 24d40725 24d40725 24d40725
+  ticks 49-64: 1dfa62d6 4ce692fd 4ce692fd 4ce692fd 4ce692fd 4ce692fd 4ce692fd 4ce692fd fae1d47d f72e7115 f72e7115 f72e7115 f72e7115 f72e7115 f72e7115 f72e7115
+  ticks 65-80: 37c2aa3f 80115c28 80115c28 80115c28 80115c28 80115c28 80115c28 80115c28 e41102e6 6c5bc00d 6c5bc00d 6c5bc00d 6c5bc00d 6c5bc00d 6c5bc00d 6c5bc00d
+  ticks 81-96: f8888603 c98f1bef c98f1bef c98f1bef c98f1bef c98f1bef c98f1bef c98f1bef b9cdeb6f ddaecbb3 ddaecbb3 ddaecbb3 ddaecbb3 ddaecbb3 ddaecbb3 ddaecbb3
+  tick  8 frame: SSS.S... SS...S.S SS....SS ..S..SSS ....SSSS ...SSS.. S.SSSS.. .SSS..S.
+  tick 96 frame: .S...SSS ..S..SSS ...SSS.. ..SSS... SSSS.S.. SSS...S. SSS..S.S S..S..SS
 
 polyrhythm
-  ticks  1-16: c003e486 c003e486 c003e486 c003e486 c003e486 c003e486 c003e486 4a21216a 83b0d757 4c6d2e36 4c6d2e36 4c6d2e36 4c6d2e36 4c6d2e36 4c6d2e36 97e7ea53
-  ticks 17-32: a4760bdc a4760bdc a4760bdc a4760bdc a4760bdc a4760bdc a4760bdc f42dc9dd 908fc78d 6f0f6710 6f0f6710 6f0f6710 6f0f6710 6f0f6710 7d2d1e0a b3099d7c
-  ticks 33-48: b3099d7c b3099d7c b3099d7c b3099d7c b3099d7c b3099d7c b3099d7c b3099d7c b3099d7c b3099d7c b3099d7c b3099d7c b3099d7c 466d2f80 9b6cf8d9 9b6cf8d9
-  ticks 49-64: 9b6cf8d9 9b6cf8d9 9b6cf8d9 9b6cf8d9 9b6cf8d9 9b6cf8d9 9b6cf8d9 9b6cf8d9 9b6cf8d9 9b6cf8d9 9b6cf8d9 9b6cf8d9 55f7c1da 69e37d10 69e37d10 69e37d10
-  ticks 65-80: 69e37d10 69e37d10 69e37d10 69e37d10 69e37d10 69e37d10 69e37d10 69e37d10 69e37d10 69e37d10 69e37d10 089feb54 cb13fe9b cb13fe9b cb13fe9b cb13fe9b
-  ticks 81-96: cb13fe9b cb13fe9b cb13fe9b cb13fe9b cb13fe9b cb13fe9b cb13fe9b cb13fe9b cb13fe9b cb13fe9b 20ed15fd f6e21e00 f6e21e00 f6e21e00 f6e21e00 f6e21e00
-  tick  8 frame: SASSdSAS Sd.dSSSS dSAAASSd SSSSAA.S AASAdddd ...SSSSS AAAAdddd AAAA....
-  tick 96 frame: S.SSSS.S SSSSS.SS ..SSSSSS SSSSSS.S .SSSSSSS SSSSSSS. .SSSSS.. SS......
+  ticks  1-16: c003e486 c003e486 c003e486 c003e486 c003e486 c003e486 c003e486 a66d4aa1 09ac3074 7230091e 7230091e 7230091e 7230091e 7230091e 7230091e 2f066047
+  ticks 17-32: da28257e da28257e da28257e da28257e da28257e da28257e da28257e 1ebefed2 2526e318 a691ad8a a691ad8a a691ad8a a691ad8a a691ad8a 2a087846 fcd54d2a
+  ticks 33-48: fcd54d2a fcd54d2a fcd54d2a fcd54d2a fcd54d2a fcd54d2a fcd54d2a fcd54d2a fcd54d2a fcd54d2a fcd54d2a fcd54d2a fcd54d2a 9030e7d9 d5420dd3 d5420dd3
+  ticks 49-64: d5420dd3 d5420dd3 d5420dd3 d5420dd3 d5420dd3 d5420dd3 d5420dd3 d5420dd3 d5420dd3 d5420dd3 d5420dd3 d5420dd3 b2df3e06 70e0ab22 70e0ab22 70e0ab22
+  ticks 65-80: 70e0ab22 70e0ab22 70e0ab22 70e0ab22 70e0ab22 70e0ab22 70e0ab22 70e0ab22 70e0ab22 70e0ab22 70e0ab22 d7a4c66e 8b65c74e 8b65c74e 8b65c74e 8b65c74e
+  ticks 81-96: 8b65c74e 8b65c74e 8b65c74e 8b65c74e 8b65c74e 8b65c74e 8b65c74e 8b65c74e 8b65c74e 8b65c74e 2730d46d 01f134b7 01f134b7 01f134b7 01f134b7 01f134b7
+  tick  8 frame: S.SSSS.S SS.SSSSS SS...SSS SSSS...S ..S.SSSS ...SSSSS ....SSSS ........
+  tick 96 frame: SSS.SSSS S.S.SSSS SS...SSS S...SSSS SSSSSS.. ...SSSSS SSS..... .....SSS
 
 breaks
-  ticks  1-16: 8d109523 8d109523 8d109523 8d109523 8d109523 8d109523 8d109523 c6c71a3c 83e65201 32733952 32733952 32733952 32733952 32733952 32733952 32733952
-  ticks 17-32: 1fb41450 a42fb731 a42fb731 a42fb731 a42fb731 a42fb731 a42fb731 2602ef77 07f95f2b 2ed5d96f 2ed5d96f 2ed5d96f 2ed5d96f 2ed5d96f 2ed5d96f 2ed5d96f
-  ticks 33-48: 22d8a42c babbb15e babbb15e babbb15e babbb15e babbb15e babbb15e babbb15e 0b1ef33b d90a9f6d d90a9f6d d90a9f6d d90a9f6d d90a9f6d d90a9f6d d90a9f6d
-  ticks 49-64: 7c5be956 f7991070 f7991070 f7991070 f7991070 f7991070 f7991070 f7991070 42ba8d02 6ee3bb35 6ee3bb35 6ee3bb35 6ee3bb35 6ee3bb35 6ee3bb35 6ee3bb35
-  ticks 65-80: 7a828830 75b89ca2 75b89ca2 75b89ca2 75b89ca2 75b89ca2 75b89ca2 75b89ca2 58558a48 fd68c79f fd68c79f fd68c79f fd68c79f fd68c79f fd68c79f fd68c79f
-  ticks 81-96: d1783c46 f0fab7d2 f0fab7d2 f0fab7d2 f0fab7d2 f0fab7d2 f0fab7d2 f0fab7d2 48a4f55f ce69729d ce69729d ce69729d ce69729d ce69729d ce69729d ce69729d
-  tick  8 frame: ...d..A. ........ ...A...d ........ .S.d.S.. ...AA... d.S.dA.d d.A...dA
-  tick 96 frame: ..S..S.. ........ .......S ........ .S...... SS.....S ...S.... ..S..S..
+  ticks  1-16: 8d109523 8d109523 8d109523 8d109523 8d109523 8d109523 8d109523 43a8be41 69798d87 0451854f 0451854f 0451854f 0451854f 0451854f 0451854f 0451854f
+  ticks 17-32: bed1a720 4e215e7c 4e215e7c 4e215e7c 4e215e7c 4e215e7c 4e215e7c b02dffe6 a95035a6 57386f52 57386f52 57386f52 57386f52 57386f52 57386f52 57386f52
+  ticks 33-48: f2420eed 6666dcf2 6666dcf2 6666dcf2 6666dcf2 6666dcf2 6666dcf2 6666dcf2 c249082b e04428d9 e04428d9 e04428d9 e04428d9 e04428d9 e04428d9 e04428d9
+  ticks 49-64: 36fdc59c 2f522b2b 2f522b2b 2f522b2b 2f522b2b 2f522b2b 2f522b2b 2f522b2b bc56fe3b 5303e31a 5303e31a 5303e31a 5303e31a 5303e31a 5303e31a 5303e31a
+  ticks 65-80: 9890b5e1 a1bde84a a1bde84a a1bde84a a1bde84a a1bde84a a1bde84a a1bde84a 78d9cd10 201a5e8b 201a5e8b 201a5e8b 201a5e8b 201a5e8b 201a5e8b 201a5e8b
+  ticks 81-96: 52d14292 7a839bac 7a839bac 7a839bac 7a839bac 7a839bac 7a839bac 7a839bac 90aedf51 b44360ce b44360ce b44360ce b44360ce b44360ce b44360ce b44360ce
+  tick  8 frame: ...S.... ........ .......S ........ .S.S.S.. ........ S.S.S..S S.....S.
+  tick 96 frame: .....S.. ..S..... ..S..... ........ S...S... ....SS.. ........ SS.....S
 
 fills
-  ticks  1-16: 27f38f24 27f38f24 27f38f24 27f38f24 27f38f24 27f38f24 27f38f24 a24d6e86 d0efa7cb f4d93c9f f4d93c9f f4d93c9f 96f9f6d8 ddf5b3c6 ddf5b3c6 ddf5b3c6
-  ticks 17-32: 6c10a3b4 5a9a960f 5a9a960f 5a9a960f 5a9a960f 5a9a960f 5a9a960f 937f9aaf 867562c1 6ea2d837 6ea2d837 6ea2d837 6ea2d837 6ea2d837 6ea2d837 6ea2d837
-  ticks 33-48: 7ab334bf 3534e26c 3534e26c 3534e26c 758343b9 d14307f2 d14307f2 d14307f2 68514a23 7a311808 7a311808 7a311808 7a311808 7a311808 7a311808 7a311808
-  ticks 49-64: 8ee0bec2 c9e45ccf c9e45ccf c9e45ccf c9e45ccf c9e45ccf c9e45ccf c9e45ccf 1e74ccef 69f413b0 69f413b0 69f413b0 364476a5 626fd8bd 626fd8bd 626fd8bd
-  ticks 65-80: 70b4dc11 3f556313 3f556313 3f556313 3f556313 3f556313 3f556313 3f556313 ba09cb43 a2d64373 a2d64373 a2d64373 a2d64373 a2d64373 a2d64373 a2d64373
-  ticks 81-96: 0d01e839 a88af693 a88af693 a88af693 295a242c 9b42f9da 9b42f9da 9b42f9da 73419566 a18cf903 a18cf903 a18cf903 a18cf903 a18cf903 a18cf903 a18cf903
-  tick  8 frame: S.A.S... ...A.... ..S...S. ..d..... ...d..d. SSASSSSS ..A..... ........
-  tick 96 frame: .....SS. ...S.... ...S...S ........ ........ .SSSSSSS .....S.. ........
+  ticks  1-16: baf02364 baf02364 baf02364 baf02364 baf02364 baf02364 baf02364 97668857 7ebc1849 4c5aba25 4c5aba25 4c5aba25 172e2ad5 266bb505 266bb505 266bb505
+  ticks 17-32: ada0a718 d27c126a d27c126a d27c126a d27c126a d27c126a d27c126a f6cb857f c4454dd9 dfd26f0d dfd26f0d dfd26f0d dfd26f0d dfd26f0d dfd26f0d dfd26f0d
+  ticks 33-48: 636e3c98 766e419d 766e419d 766e419d 1c2c788e f52aa740 f52aa740 f52aa740 2e390aab e30b13ee e30b13ee e30b13ee e30b13ee e30b13ee e30b13ee e30b13ee
+  ticks 49-64: c03bae4b 56a8c8f1 56a8c8f1 56a8c8f1 56a8c8f1 56a8c8f1 56a8c8f1 56a8c8f1 3dfe3cf6 4707b83c 4707b83c 4707b83c 108acea8 4eb10670 4eb10670 4eb10670
+  ticks 65-80: 14232ff9 f05a9891 f05a9891 f05a9891 f05a9891 f05a9891 f05a9891 f05a9891 121a873b fd05a757 fd05a757 fd05a757 fd05a757 fd05a757 fd05a757 fd05a757
+  ticks 81-96: bac657b2 d0310805 d0310805 d0310805 1790a063 c3c909d2 c3c909d2 c3c909d2 1140572d 046874e9 046874e9 046874e9 046874e9 046874e9 046874e9 046874e9
+  tick  8 frame: S.S.S.S. ........ ..S...S. ..S..... ...S..S. S..S.... ........ ........
+  tick 96 frame: .SS..S.. ...S.... ...S...S ........ ........ SSS..... .....S.. ........
 
 clave
-  ticks  1-16: 8b347640 8b347640 8b347640 8b347640 42001bde 976b59bc 976b59bc 8a2cc1fc 202feed3 12b76456 12b76456 12b76456 e08b8afb c339f115 c339f115 c339f115
-  ticks 17-32: ff27bd4c e822c464 e822c464 e822c464 8b4ffd29 a8f8c3f8 a8f8c3f8 de35617b ee3da94b a73cf39c a73cf39c a73cf39c f50a7e8d 9680157c 9680157c 9680157c
-  ticks 33-48: 1149b1c8 132226c1 132226c1 132226c1 c916a9e4 119db390 119db390 119db390 ae068d85 6cc73757 6cc73757 6cc73757 e3289ae1 99f7a1f1 99f7a1f1 99f7a1f1
-  ticks 49-64: 23c6e15f 6f2d734b 6f2d734b 6f2d734b f11ecff1 27e55466 27e55466 27e55466 da0e4bef c014f0d6 c014f0d6 c014f0d6 e9a765b9 a5c88cb0 a5c88cb0 a5c88cb0
-  ticks 65-80: 2838621a 21b80ba5 21b80ba5 21b80ba5 2ad0bfe8 a19280b1 a19280b1 a19280b1 8b0d920f a53a7146 a53a7146 a53a7146 eaafff2f 6ac67281 6ac67281 6ac67281
-  ticks 81-96: 4205c7ee dd9b6eff dd9b6eff dd9b6eff db785281 737e3e6d 737e3e6d 737e3e6d dd44a5e8 85087c3d 85087c3d 85087c3d 4df4e3b3 19a6b408 19a6b408 19a6b408
-  tick  8 frame: .S.A.d.S d.AAd.S. AdA..dAd S...S.dA A..dA..A ........ ........ ......d.
-  tick 96 frame: ...S..S. ..S..S.. ..S..S.. S..S..S. .......S ........ ........ .......S
+  ticks  1-16: 8b347640 8b347640 8b347640 8b347640 42001bde 976b59bc 976b59bc 6eb2733f 18f7bd99 58b0363e 58b0363e 58b0363e 4e43b9e3 1935de5e 1935de5e 1935de5e
+  ticks 17-32: 0c9054df c17c0d3c c17c0d3c c17c0d3c fa2a4c7d d51f33a6 d51f33a6 35cfb051 a5ba8d44 3c7906b4 3c7906b4 3c7906b4 c7520c61 e0dd1eca e0dd1eca e0dd1eca
+  ticks 33-48: 4cb421a9 49ba5700 49ba5700 49ba5700 fd0a98ed dc0eff0a dc0eff0a dc0eff0a 961a8e94 8dc6b207 8dc6b207 8dc6b207 25d74235 2884f654 2884f654 2884f654
+  ticks 49-64: 700c4adc 26fdcee0 26fdcee0 26fdcee0 d0383e86 06fd5ecd 06fd5ecd 06fd5ecd 183eb5da b0a18c5a b0a18c5a b0a18c5a 1edb14ca 98fb59e6 98fb59e6 98fb59e6
+  ticks 65-80: 94eb3232 26468173 26468173 26468173 6f185da5 cb810d7e cb810d7e cb810d7e c0c3953b 81f8393d 81f8393d 81f8393d 74272f81 20a3ce83 20a3ce83 20a3ce83
+  ticks 81-96: 496c8223 ae9f001f ae9f001f ae9f001f dd76e30d 22b53eb6 22b53eb6 22b53eb6 7a1d09f3 fe5db15a fe5db15a fe5db15a 44600a80 8b2b27d1 8b2b27d1 8b2b27d1
+  tick  8 frame: .S...S.S S...S.S. .S...S.S S...S.S. ...S.... ........ ........ ......S.
+  tick 96 frame: S.S...S. ..S..S.. S.S...S. ...S..S. ........ ........ ........ ....S...
 
 groove
-  ticks  1-16: 6dec34f8 6dec34f8 6dec34f8 6dec34f8 6dec34f8 6dec34f8 6dec34f8 8c9338c4 b57fd592 e470e777 e470e777 e470e777 e470e777 e470e777 e470e777 e470e777
-  ticks 17-32: acaadc11 462b9186 462b9186 462b9186 462b9186 462b9186 462b9186 35a45896 d2e589a2 4c019476 4c019476 4c019476 4c019476 4c019476 4c019476 4c019476
-  ticks 33-48: 872997c8 5f65cfc6 5f65cfc6 5f65cfc6 5f65cfc6 5f65cfc6 5f65cfc6 5f65cfc6 c3a17694 40cc09ab 40cc09ab 40cc09ab 40cc09ab 40cc09ab 40cc09ab 40cc09ab
-  ticks 49-64: e5975dc3 50429393 50429393 50429393 50429393 50429393 50429393 50429393 3bafd70d 7ce2e823 7ce2e823 7ce2e823 7ce2e823 7ce2e823 7ce2e823 7ce2e823
-  ticks 65-80: c9234089 39a44ad7 39a44ad7 39a44ad7 39a44ad7 39a44ad7 39a44ad7 39a44ad7 cc365425 e01d2f8f e01d2f8f e01d2f8f e01d2f8f e01d2f8f e01d2f8f e01d2f8f
-  ticks 81-96: 3be4b4c3 38056cb6 38056cb6 38056cb6 38056cb6 38056cb6 38056cb6 38056cb6 c9d0e036 f664db74 f664db74 f664db74 f664db74 f664db74 f664db74 f664db74
-  tick  8 frame: S....... .d...... ...AS... ........ ...d..A. S.S.S.S. ........ ........
-  tick 96 frame: ...S.S.. ........ .S.....S ........ ........ .S.S.S.S ........ ........
+  ticks  1-16: 95aa48f3 95aa48f3 95aa48f3 95aa48f3 95aa48f3 95aa48f3 95aa48f3 a2bbbc47 19d1348c 879d7cd6 879d7cd6 879d7cd6 879d7cd6 879d7cd6 879d7cd6 879d7cd6
+  ticks 17-32: 363e238d 6666ff24 6666ff24 6666ff24 6666ff24 6666ff24 6666ff24 6a6e4c72 9a6812c0 0de3c084 0de3c084 0de3c084 0de3c084 0de3c084 0de3c084 0de3c084
+  ticks 33-48: 4fc5200a 3a02d209 3a02d209 3a02d209 3a02d209 3a02d209 3a02d209 3a02d209 9f59fd85 def5935a def5935a def5935a def5935a def5935a def5935a def5935a
+  ticks 49-64: ce11c7a4 985382a7 985382a7 985382a7 985382a7 985382a7 985382a7 985382a7 efd4d8ba 4ca34617 4ca34617 4ca34617 4ca34617 4ca34617 4ca34617 4ca34617
+  ticks 65-80: 109b099c 7f4b4fa2 7f4b4fa2 7f4b4fa2 7f4b4fa2 7f4b4fa2 7f4b4fa2 7f4b4fa2 80326961 25e8d889 25e8d889 25e8d889 25e8d889 25e8d889 25e8d889 25e8d889
+  ticks 81-96: 49baebe4 fc7c8770 fc7c8770 fc7c8770 fc7c8770 fc7c8770 fc7c8770 fc7c8770 22710cca 71a96271 71a96271 71a96271 71a96271 71a96271 71a96271 71a96271
+  tick  8 frame: S...S... .S...... ....S... ........ ...S.... S.S.S..S ........ ........
+  tick 96 frame: .......S ..S..... ......SS ........ .S...... ..SS.S.S ........ ........
 
 euclid
-  ticks  1-16: 933374a5 933374a5 933374a5 933374a5 933374a5 933374a5 933374a5 3eaf14da e5b501d5 80992ed4 80992ed4 80992ed4 80992ed4 3f1af415 551c7ec2 551c7ec2
-  ticks 17-32: 551c7ec2 551c7ec2 551c7ec2 551c7ec2 551c7ec2 551c7ec2 551c7ec2 36dc292e 293bfd5b 334e8f1e 3a76e689 0278a063 0278a063 0278a063 0278a063 0278a063
-  ticks 33-48: 0278a063 0278a063 0278a063 0278a063 0278a063 0278a063 0278a063 79e953c5 73913d53 73913d53 73913d53 73913d53 73913d53 73913d53 73913d53 73913d53
-  ticks 49-64: 73913d53 73913d53 73913d53 73913d53 2e70bb77 2e44e663 2e44e663 2e44e663 2e44e663 2e44e663 2e44e663 2e44e663 2e44e663 2e44e663 2e44e663 2e44e663
-  ticks 65-80: 2e44e663 fe3a5efa c270b9b6 c270b9b6 c270b9b6 c270b9b6 c270b9b6 c270b9b6 c270b9b6 c270b9b6 c270b9b6 c270b9b6 c270b9b6 c270b9b6 8b5e5eab b7fcc278
-  ticks 81-96: b7fcc278 b7fcc278 b7fcc278 b7fcc278 b7fcc278 b7fcc278 b7fcc278 b7fcc278 b7fcc278 b7fcc278 b7fcc278 1b29cf8b e7e3674d e7e3674d e7e3674d e7e3674d
-  tick  8 frame: dS.dSd.S AS.AdA.S S.AS.S.A .dA.S..S .S.ddAd. .S.SdAdA .S.d.S.d S.AdAdA.
-  tick 96 frame: S.S..S.. ..S..S.. S.S..S.S S..S..S. S.S.S.S. .S..S.S. S.S..S.S ..S..S..
+  ticks  1-16: 933374a5 933374a5 933374a5 933374a5 933374a5 933374a5 933374a5 8be9f1f9 0fb7fdb5 32137c74 32137c74 32137c74 32137c74 2d807666 504b9b30 504b9b30
+  ticks 17-32: 504b9b30 504b9b30 504b9b30 504b9b30 504b9b30 504b9b30 504b9b30 c5fcf9f6 baea0beb eeda0b6c 62208257 adf2b16c adf2b16c adf2b16c adf2b16c adf2b16c
+  ticks 33-48: adf2b16c adf2b16c adf2b16c adf2b16c adf2b16c adf2b16c adf2b16c e87c82b1 4d319f3b 4d319f3b 4d319f3b 4d319f3b 4d319f3b 4d319f3b 4d319f3b 4d319f3b
+  ticks 49-64: 4d319f3b 4d319f3b 4d319f3b 4d319f3b 5028c803 ee1a2edb ee1a2edb ee1a2edb ee1a2edb ee1a2edb ee1a2edb ee1a2edb ee1a2edb ee1a2edb ee1a2edb ee1a2edb
+  ticks 65-80: ee1a2edb 5ff42f6d 79e5f861 79e5f861 79e5f861 79e5f861 79e5f861 79e5f861 79e5f861 79e5f861 79e5f861 79e5f861 79e5f861 79e5f861 09c91051 d2b78d1d
+  ticks 81-96: d2b78d1d d2b78d1d d2b78d1d d2b78d1d d2b78d1d d2b78d1d d2b78d1d d2b78d1d d2b78d1d d2b78d1d d2b78d1d a8e31c6b 81292a20 81292a20 81292a20 81292a20
+  tick  8 frame: SS.SSS.S .S..S..S S..S.S.. .S..S..S .S.SS.S. .S.SS.S. .S.S.S.S S..S.S..
+  tick 96 frame: SS.SSS.S ..SS.S.. ..S.S..S S..S..S. .S.S.S.S S.S.S.S. .S.S.S.S ..S.S..S
 
 ostinato
-  ticks  1-16: f1a95185 f1a95185 f1a95185 f1a95185 f1a95185 f1a95185 f1a95185 71a2c265 36c0e6be 2c7b162c 2c7b162c 2c7b162c 4ad6b5a8 ff8d73a2 ff8d73a2 ff8d73a2
-  ticks 17-32: 912877a2 4d0bf5aa 4d0bf5aa 4d0bf5aa 4d0bf5aa 4d0bf5aa 4d0bf5aa bb1373df 408e8214 10b5bb61 10b5bb61 10b5bb61 10b5bb61 10b5bb61 10b5bb61 10b5bb61
-  ticks 33-48: 2d4ad0f5 d8d9e2fc d8d9e2fc d8d9e2fc 473446f0 03d9fbd5 03d9fbd5 03d9fbd5 05ff6c17 330f2f75 330f2f75 330f2f75 330f2f75 330f2f75 330f2f75 330f2f75
-  ticks 49-64: 7ec66820 5a15da03 5a15da03 5a15da03 5a15da03 5a15da03 5a15da03 5a15da03 362fbf4c aebd5a96 aebd5a96 aebd5a96 42860d80 282899de 282899de 282899de
-  ticks 65-80: 45b92b22 3e89279f 3e89279f 3e89279f 3e89279f 3e89279f 3e89279f 3e89279f ca60d4f2 b10d83f3 b10d83f3 b10d83f3 b10d83f3 b10d83f3 b10d83f3 b10d83f3
-  ticks 81-96: b10d83f3 b10d83f3 b10d83f3 b10d83f3 9b6ce51b 8ae1d5af 8ae1d5af 8ae1d5af 6a90efde 092d08e8 092d08e8 092d08e8 092d08e8 092d08e8 092d08e8 092d08e8
-  tick  8 frame: .S...S.. S...S... ...S...S .AdS...S ..SdA.S. .S...S.. SS..AS.. S...S...
-  tick 96 frame: .S...S.. .S...S.. S...S... S..S...S ...S...S ..S...S. .S...S.. .S...S..
+  ticks  1-16: f1a95185 f1a95185 f1a95185 f1a95185 f1a95185 f1a95185 f1a95185 188477a0 0f33f4e7 31d4d58a 31d4d58a 31d4d58a d39aed36 6f686f59 6f686f59 6f686f59
+  ticks 17-32: fc29ec56 ff8d73a2 ff8d73a2 ff8d73a2 ff8d73a2 ff8d73a2 ff8d73a2 4d0f22e7 7a0e2477 f8cda373 f8cda373 f8cda373 f8cda373 f8cda373 f8cda373 f8cda373
+  ticks 33-48: ae8e1ac8 092c3cee 092c3cee 092c3cee e610841a dc0e3cc3 dc0e3cc3 dc0e3cc3 e657b2b7 c5c312e6 c5c312e6 c5c312e6 c5c312e6 c5c312e6 c5c312e6 c5c312e6
+  ticks 49-64: a1fbf227 19820638 19820638 19820638 19820638 19820638 19820638 19820638 941d2163 99110a74 99110a74 99110a74 1df0793d c39538b9 c39538b9 c39538b9
+  ticks 65-80: da068fb9 f7e31fa0 f7e31fa0 f7e31fa0 f7e31fa0 f7e31fa0 f7e31fa0 f7e31fa0 60a0f8a0 92873577 92873577 92873577 92873577 92873577 92873577 92873577
+  ticks 81-96: 28de93a9 014c0d48 014c0d48 014c0d48 ac7c6b86 57df5af6 57df5af6 57df5af6 1a82a4e0 b0068fe7 b0068fe7 b0068fe7 b0068fe7 b0068fe7 b0068fe7 b0068fe7
+  tick  8 frame: .S...S.. S...S... ...S...S ..SS...S ..SS..SS .S...S.. SS...S.. S...S...
+  tick 96 frame: ..S...S. S.S.S.S. .SS..S.. S...S... S...S... ...S...S ..S...S. ..S...S.
 
 motif
-  ticks  1-16: a2167554 a2167554 a2167554 a2167554 a2167554 a2167554 a2167554 7c77eae9 0df5623a f4729ce8 731d3d58 5d138eca 5d138eca 5d138eca 5d138eca 5d138eca
-  ticks 17-32: a592db6e b2962011 b2962011 b2962011 f8cb21b1 2211602a 2211602a 3ba7cbf7 0fafe2eb 464405ff 464405ff 464405ff 464405ff 464405ff e218814c 1271805d
-  ticks 33-48: e5b7736b 30e43a2b 30e43a2b 30e43a2b 30e43a2b 30e43a2b 30e43a2b 30e43a2b 0a7a9a1b 9b646130 9b646130 9b646130 9b646130 9b646130 9b646130 9b646130
-  ticks 49-64: 28fd50c8 dd284604 fce748e3 48fd0156 48fd0156 48fd0156 48fd0156 48fd0156 5d650156 c4e3f65e c4e3f65e c4e3f65e 67adee6c c723533f c723533f c723533f
-  ticks 65-80: 0bde3a66 6cd9d7b1 6cd9d7b1 6cd9d7b1 6cd9d7b1 6cd9d7b1 1a41c64c 19f978a3 521d1581 62faef45 62faef45 62faef45 62faef45 62faef45 62faef45 62faef45
-  ticks 81-96: b2ab90f0 f9efb6f2 f9efb6f2 f9efb6f2 f9efb6f2 f9efb6f2 f9efb6f2 f9efb6f2 a3a4e0a4 8fff2c66 3a68eec2 7f5d8e23 7f5d8e23 7f5d8e23 7f5d8e23 7f5d8e23
-  tick  8 frame: ........ .d...A.. ...d...A d.S...S. S..SSd.. AA...d.. ...A...d .A...d..
-  tick 96 frame: ....S.S. .....S.. ......SS ..S...S. S...S... .S...... ...S.S.. ........
+  ticks  1-16: a2167554 a2167554 a2167554 a2167554 a2167554 a2167554 a2167554 45372007 4df46439 097d5441 d931ee8a e21922f6 e21922f6 e21922f6 e21922f6 e21922f6
+  ticks 17-32: 5c18f47a b686e2dd b686e2dd b686e2dd 2e944956 2a407ab0 2a407ab0 75476e65 0969f5c6 da1f57b9 da1f57b9 da1f57b9 da1f57b9 da1f57b9 afaf978e 2b181a1f
+  ticks 33-48: f9f0c076 e3cd106a e3cd106a e3cd106a e3cd106a e3cd106a e3cd106a e3cd106a b180a127 5067878e 5067878e 5067878e 5067878e 5067878e 5067878e 5067878e
+  ticks 49-64: db8b0f1f 32ae5416 5c45d756 ba9f0482 ba9f0482 ba9f0482 ba9f0482 ba9f0482 5da9ade6 b87f2a41 b87f2a41 b87f2a41 b8235771 3f10f300 3f10f300 3f10f300
+  ticks 65-80: 381a39ab 04322b69 04322b69 04322b69 04322b69 04322b69 2d03ad36 e8cb2296 d1e97a09 642158a6 642158a6 642158a6 642158a6 642158a6 642158a6 642158a6
+  ticks 81-96: 0ca7893e 5d2ef800 5d2ef800 5d2ef800 5d2ef800 5d2ef800 5d2ef800 5d2ef800 2355e0fa ce19db1e dd7b456a af0433a0 af0433a0 af0433a0 af0433a0 af0433a0
+  tick  8 frame: ........ .S...... ...S.... S.S...S. S..SSS.. .....S.. .......S .....S..
+  tick 96 frame: ........ S......S ..S..... .S...S.. ..SS...S S...SS.. ......S. ...S....
 
 canon
-  ticks  1-16: f91a217c f91a217c f91a217c f91a217c 147077ae 87602ae1 87602ae1 d30892dd 60147c94 bdf7e38d bdf7e38d bdf7e38d e1ed81a6 5bb03b8a ba7a996b 9a26cf18
-  ticks 17-32: 7f396147 0be0dbaf 0be0dbaf 0be0dbaf a5d10bab 20c6dc51 20c6dc51 17516ed0 fd46de29 3b7db2bb 3b7db2bb 3b7db2bb 9c1af2e0 2c3b9450 2c3b9450 2c3b9450
-  ticks 33-48: 58a8a3ee a44f388f a44f388f a44f388f 42bc0d14 844dbb72 844dbb72 844dbb72 77f4c599 698e96f6 20c106fd 507f0a5b 19ed624f 7178f0d6 7178f0d6 7178f0d6
-  ticks 49-64: 9268c999 1bffaf75 1bffaf75 1bffaf75 de7d5be2 e3672e08 e3672e08 e3672e08 18f69e37 8f34dfb1 8f34dfb1 8f34dfb1 e268a842 7e2abaf7 7e2abaf7 7e2abaf7
-  ticks 65-80: b245d559 2240550e 2240550e 2240550e 2941fc17 4ddeb4a0 6b96aca1 8d443294 8ae163b2 358b5795 358b5795 358b5795 9eedcf68 8d7ffe34 8d7ffe34 8d7ffe34
-  ticks 81-96: 630dc01c b3737bc3 b3737bc3 b3737bc3 ed465691 6e1dc37a 6e1dc37a 6e1dc37a 694567fc 5093cabf 5093cabf 5093cabf 191fbdc0 2c3b9450 2c3b9450 2c3b9450
-  tick  8 frame: ..d....d ....d... ...d..dA ....dA.. .Add.d.. .......d AdA...d. A.......
-  tick 96 frame: ....S..S .S...S.. S..S.... ......S. ..S....S S...S... ...S..S. .S......
+  ticks  1-16: f91a217c f91a217c f91a217c f91a217c 147077ae 87602ae1 87602ae1 0910b6ad d9380b61 b2652496 b2652496 b2652496 80196aa1 ce422c93 60bada34 aead1ec0
+  ticks 17-32: a1f9499f 32e39a59 32e39a59 32e39a59 bd40d35b 743189fe 743189fe c11b67bc c313a6d2 7f667f67 7f667f67 7f667f67 1b2d0a91 98a798c2 98a798c2 98a798c2
+  ticks 33-48: 8c10c158 36a41077 36a41077 36a41077 8213da7b 78c5d398 78c5d398 78c5d398 64a3b6af f4b9af84 97add2fd 618b34bf 8a32fef9 1527f634 1527f634 1527f634
+  ticks 49-64: 7f9031a5 58a28e44 58a28e44 58a28e44 30f03e63 01e3f8c8 01e3f8c8 01e3f8c8 2ebfd870 dcda339e dcda339e dcda339e 0bc7f6c5 96c2d9b3 96c2d9b3 96c2d9b3
+  ticks 65-80: 56b49c5e ee72aebb ee72aebb ee72aebb e12fd677 33b59a27 ff3c27ff d63ea809 d213966d 7f667f67 7f667f67 7f667f67 5db9b2e6 bd4906ad bd4906ad bd4906ad
+  ticks 81-96: 9e5a9c07 57ff59da 57ff59da 57ff59da 3031fbc0 da713f7a da713f7a da713f7a 9093c5d8 9fd14afb 9fd14afb 9fd14afb edb5481b 98a798c2 98a798c2 98a798c2
+  tick  8 frame: ..S....S ....S... ...S..S. ....S... ..SS.S.. .......S .S....S. ........
+  tick 96 frame: ..S....S S....... ...S.... ..S..S.. ..S..S.. ...S.... ......S. S.......
 
 chords
-  ticks  1-16: 1f35881d 1f35881d 1f35881d 1f35881d 1f35881d 1f35881d 1f35881d 9973dae1 0f600d04 d5d35f16 d5d35f16 d5d35f16 d5d35f16 d5d35f16 d5d35f16 d5d35f16
-  ticks 17-32: b1496170 98d7e74f 98d7e74f 98d7e74f 98d7e74f 98d7e74f 98d7e74f f0dbc881 b62a1bc1 3082f9cc 3082f9cc 3082f9cc 3082f9cc 3082f9cc 3082f9cc 3082f9cc
-  ticks 33-48: 88542d96 023a0930 023a0930 023a0930 023a0930 023a0930 023a0930 023a0930 5046b9bd f77fd168 f77fd168 f77fd168 f77fd168 f77fd168 f77fd168 f77fd168
-  ticks 49-64: 808e0802 8a9b2e69 8a9b2e69 8a9b2e69 8a9b2e69 8a9b2e69 8a9b2e69 8a9b2e69 302442a2 84037a3a 84037a3a 84037a3a 84037a3a 84037a3a 84037a3a 84037a3a
-  ticks 65-80: b19da885 25f70b79 25f70b79 25f70b79 25f70b79 25f70b79 25f70b79 25f70b79 2b424870 5d643012 5d643012 5d643012 5d643012 5d643012 5d643012 5d643012
-  ticks 81-96: 9c76f5fc dbf07936 dbf07936 dbf07936 dbf07936 dbf07936 dbf07936 dbf07936 f9c34bfb 4afdaa6f 4afdaa6f 4afdaa6f 4afdaa6f 4afdaa6f 4afdaa6f 4afdaa6f
-  tick  8 frame: ..ddAAdd AA..ddAA ..AA..dd AA..AA.. ddAS..SS dd..AA.. ..dd..AA dd..dd..
-  tick 96 frame: ..SS..SS ........ ....SS.. SSSS..SS ..SS.... SS..SS.. ..SS..SS SS..SS..
+  ticks  1-16: 1f35881d 1f35881d 1f35881d 1f35881d 1f35881d 1f35881d 1f35881d b8616b98 d0ca81c7 e491d4ff e491d4ff e491d4ff e491d4ff e491d4ff e491d4ff e491d4ff
+  ticks 17-32: fa901aab 73fa999d 73fa999d 73fa999d 73fa999d 73fa999d 73fa999d 8b49c235 8c22f123 7f693fcf 7f693fcf 7f693fcf 7f693fcf 7f693fcf 7f693fcf 7f693fcf
+  ticks 33-48: 092e5b50 2514dfaa 2514dfaa 2514dfaa 2514dfaa 2514dfaa 2514dfaa 2514dfaa 85dfdac4 2978ea41 2978ea41 2978ea41 2978ea41 2978ea41 2978ea41 2978ea41
+  ticks 49-64: df797ca2 f2076036 f2076036 f2076036 f2076036 f2076036 f2076036 f2076036 69e5f2e3 1caab3c0 1caab3c0 1caab3c0 1caab3c0 1caab3c0 1caab3c0 1caab3c0
+  ticks 65-80: c7854821 822fa951 822fa951 822fa951 822fa951 822fa951 822fa951 822fa951 ffa0ad0c 28b3388d 28b3388d 28b3388d 28b3388d 28b3388d 28b3388d 28b3388d
+  ticks 81-96: 704805ce 9c272029 9c272029 9c272029 9c272029 9c272029 9c272029 9c272029 85665e1a 8989e80a 8989e80a 8989e80a 8989e80a 8989e80a 8989e80a 8989e80a
+  tick  8 frame: ..SS..SS ....SS.. ......SS ........ SS.S..SS SS...... ..SS.... SS..SS..
+  tick 96 frame: SSSS.... ..SSSS.. SS..SSSS ..SS..SS ....SS.. SS....SS ..SSSS.. ........
 
 contour
-  ticks  1-16: bcdfb331 bcdfb331 bcdfb331 bcdfb331 36d33f71 330ba7bb 330ba7bb 31023951 f559d242 0c8794a7 0c8794a7 0c8794a7 76b6671a aa3dc26a aa3dc26a aa3dc26a
-  ticks 17-32: bb17193f e15a381e e15a381e e15a381e e15a381e e15a381e e15a381e 840a7710 ef62beb5 0482d20b 0482d20b 0482d20b 1467a1ba c6c9ed9c c6c9ed9c c6c9ed9c
-  ticks 33-48: 6c00f02d c3061f38 c3061f38 c3061f38 014b8472 144360e4 144360e4 144360e4 dec9d07c e16a8e2d e16a8e2d e16a8e2d f206c8be 76c004d9 76c004d9 76c004d9
-  ticks 49-64: 9561a142 9fba6b8f 9fba6b8f 9fba6b8f b09625b6 b14d0211 b14d0211 b14d0211 b2f53c95 a26a42ab a26a42ab a26a42ab cb4a0be4 a1e5476b a1e5476b a1e5476b
-  ticks 65-80: 5e166e46 d9f7c53b d9f7c53b d9f7c53b d9f7c53b d9f7c53b d9f7c53b d9f7c53b 536e4558 e995847b e995847b e995847b 084b6c6e dbf018f2 dbf018f2 dbf018f2
-  ticks 81-96: 963b92f7 d11e56e2 d11e56e2 d11e56e2 c051beff 2166a10c 2166a10c 2166a10c ed1c37ce f2a80241 f2a80241 f2a80241 f2a80241 f2a80241 f2a80241 f2a80241
-  tick  8 frame: ..ddd... .ddddd.. Sdd.ddd. SS...ddS SASd..SS .AAAdAAS ..AAAAS. A..AAA.d
-  tick 96 frame: .......S .....SSS ....SS.. ...SSS.. ..SSS.S. .SSS.... SSS..... SS......
+  ticks  1-16: bcdfb331 bcdfb331 bcdfb331 bcdfb331 36d33f71 330ba7bb 330ba7bb 53af93e2 e6d53d60 7233307d 7233307d 7233307d 5db206b6 c6854b38 c6854b38 c6854b38
+  ticks 17-32: 4463328d 0beac23b 0beac23b 0beac23b 69071194 480a3c6c 480a3c6c 9199ab07 839d9af6 a87574c9 a87574c9 a87574c9 3982f759 b05454b2 b05454b2 b05454b2
+  ticks 33-48: 23ee2d5a a50723b6 a50723b6 a50723b6 70ff3363 31d7ccb7 31d7ccb7 31d7ccb7 3fe1ed2c a50723b6 a50723b6 a50723b6 a50723b6 a50723b6 a50723b6 a50723b6
+  ticks 49-64: 9dd5fbb8 5062cd88 5062cd88 5062cd88 17debef4 17e42858 17e42858 17e42858 20476ff8 baf9cbb2 baf9cbb2 baf9cbb2 cc54ad22 beff3dc1 beff3dc1 beff3dc1
+  ticks 65-80: 132db87f 69bc0e46 69bc0e46 69bc0e46 69bc0e46 69bc0e46 69bc0e46 69bc0e46 69bc0e46 69bc0e46 69bc0e46 69bc0e46 0f735dca 96acfe15 96acfe15 96acfe15
+  ticks 81-96: 5be42e2e b4a73d46 b4a73d46 b4a73d46 a70f5ba9 0386c38e 0386c38e 0386c38e 7408ca93 d449c7f1 d449c7f1 d449c7f1 eb215745 b4a73d46 b4a73d46 b4a73d46
+  tick  8 frame: ..SSS... .SSSSS.. SSS.SSS. SS...SSS S.SS..SS ....S..S ......S. .......S
+  tick 96 frame: ........ S.S..... SS...... SSS..... .SSS...S ..SSS.SS ...SSSSS ...SSSS.
 
 cadence
-  ticks  1-16: ac779607 ac779607 ac779607 ac779607 a4da742e b76220f0 b76220f0 7aab2ce2 009b72b8 f524f64f f524f64f f524f64f f524f64f f524f64f f524f64f f524f64f
-  ticks 17-32: b9d9fb11 0a17888b 0a17888b 0a17888b 0a17888b 0a17888b 0a17888b a9c1c63b 4e511e19 7eb94756 7eb94756 7eb94756 46b80114 198d33c4 198d33c4 198d33c4
-  ticks 33-48: 77e6a407 73fd2819 73fd2819 73fd2819 73fd2819 73fd2819 73fd2819 73fd2819 cef30ddb 1bd3e871 1bd3e871 1bd3e871 b920cede 73fd2819 73fd2819 73fd2819
-  ticks 49-64: 7cb2f01b 8d5121dd 8d5121dd 8d5121dd 155eef4b 4f1c8dcb 4f1c8dcb 4f1c8dcb e4351b57 19c703cf 19c703cf 19c703cf db98e799 4f1c8dcb 4f1c8dcb 4f1c8dcb
-  ticks 65-80: adbec93c be2a52ca be2a52ca be2a52ca 8310c7a9 997b1a84 997b1a84 997b1a84 725fed61 139e2d68 139e2d68 139e2d68 4e9fbde7 e1e53e12 e1e53e12 e1e53e12
-  ticks 81-96: dd37eddf 8f5701c3 8f5701c3 8f5701c3 8f5701c3 8f5701c3 8f5701c3 8f5701c3 ee597ed1 87892f0e 87892f0e 87892f0e 5a14f742 8f5701c3 8f5701c3 8f5701c3
-  tick  8 frame: ....AAAA AAASAddd ......A. dAAAAddd Add.d... .....A.. Sdddd..d ...AA..d
-  tick 96 frame: .....S.. SSSSS... ........ .S...SSS ........ .....S.S ..S.S... S.......
+  ticks  1-16: ac779607 ac779607 ac779607 ac779607 a4da742e b76220f0 b76220f0 b0f911ef dba20b63 1074e219 1074e219 1074e219 1074e219 1074e219 1074e219 1074e219
+  ticks 17-32: b2a11431 a845ecdd a845ecdd a845ecdd 1f23d2a1 cc08a04e cc08a04e 21994f0e 79fd5143 dc48d096 dc48d096 dc48d096 683b2d9f a0fe480b a0fe480b a0fe480b
+  ticks 33-48: a1f5627e 7ab29274 7ab29274 7ab29274 00204fd0 277680e6 277680e6 277680e6 650b8f6a f6c4695d f6c4695d f6c4695d 3a7e994c 3272fb20 3272fb20 3272fb20
+  ticks 49-64: 7452bc53 c002375a c002375a c002375a 8cce7750 e326e91b e326e91b e326e91b 5247dc8b 1cb458ad 1cb458ad 1cb458ad a11077da 6b76ae8d 6b76ae8d 6b76ae8d
+  ticks 65-80: 49320da4 10184660 10184660 10184660 cf2d6269 a7895996 a7895996 a7895996 b609fc2d 700c2e9c 700c2e9c 700c2e9c a032e78f b14d4559 b14d4559 b14d4559
+  ticks 81-96: fea297f1 e98fecfa e98fecfa e98fecfa edcb136e c5c95349 c5c95349 c5c95349 41791e6d 7870ddac 7870ddac 7870ddac 2f21a44d 80b0e535 80b0e535 80b0e535
+  tick  8 frame: ........ ...S.SSS ........ S....SSS .SS.S... ........ SSSSS..S .......S
+  tick 96 frame: SSSSSSSS ........ SS.SSSS. ........ ........ S.SS.S.. ......S. ..SS....
 
 phrase
-  ticks  1-16: f81d4851 f81d4851 f81d4851 f81d4851 f81d4851 f81d4851 f81d4851 1590b48d e0d4eebc ed819e59 ed819e59 ed819e59 ed819e59 ed819e59 ed819e59 ed819e59
-  ticks 17-32: 146f26ed b5b2527e b5b2527e b5b2527e b5b2527e b5b2527e b5b2527e a4b60c0d f13cc88d 7c28778b 7c28778b 7c28778b 7c28778b 7c28778b 7c28778b 7c28778b
-  ticks 33-48: dafeb38a b4e27898 b4e27898 b4e27898 b4e27898 b4e27898 b4e27898 b4e27898 8cb6a72f 1649a211 1649a211 1649a211 1649a211 1649a211 1649a211 1649a211
-  ticks 49-64: 914e9fa9 9833277c 9833277c 9833277c 9833277c 9833277c 9833277c 9833277c 0559396c 913627e8 913627e8 913627e8 913627e8 913627e8 913627e8 913627e8
-  ticks 65-80: daabc660 fd0d9f2a fd0d9f2a fd0d9f2a fd0d9f2a fd0d9f2a fd0d9f2a fd0d9f2a 7c0113ba 7f331bad 7f331bad 7f331bad 7f331bad 7f331bad 7f331bad 7f331bad
-  ticks 81-96: 4ba103e4 ce8a27af ce8a27af ce8a27af ce8a27af ce8a27af ce8a27af ce8a27af 6db64e19 99b19bc8 99b19bc8 99b19bc8 99b19bc8 99b19bc8 99b19bc8 99b19bc8
-  tick  8 frame: ......A. .A...d.. ...SA..d ..S...S. S..dS... .d.AdA.. ...d..dA .......d
-  tick 96 frame: ...S.... ..S....S .S...... SS..S... ..SSS.S. ...S.... .....S.. ........
+  ticks  1-16: f81d4851 f81d4851 f81d4851 f81d4851 f81d4851 f81d4851 f81d4851 16142192 69245109 eaa45549 eaa45549 eaa45549 eaa45549 eaa45549 eaa45549 eaa45549
+  ticks 17-32: 2be86aa4 4fa6a3e3 4fa6a3e3 4fa6a3e3 4fa6a3e3 4fa6a3e3 4fa6a3e3 18eb67c0 5d36e491 19cc9817 19cc9817 19cc9817 19cc9817 19cc9817 19cc9817 19cc9817
+  ticks 33-48: 647e2baa 7cd5f1c2 7cd5f1c2 7cd5f1c2 7cd5f1c2 7cd5f1c2 7cd5f1c2 7cd5f1c2 c79bb2af fabb758c fabb758c fabb758c fabb758c fabb758c fabb758c fabb758c
+  ticks 49-64: 62d8951c 04a8e2d4 04a8e2d4 04a8e2d4 04a8e2d4 04a8e2d4 04a8e2d4 04a8e2d4 0cbf8455 cf0924fd cf0924fd cf0924fd cf0924fd cf0924fd cf0924fd cf0924fd
+  ticks 65-80: 7b8ae71c 44a5c03f 44a5c03f 44a5c03f 44a5c03f 44a5c03f 44a5c03f 44a5c03f ee6a5ba1 9a22816c 9a22816c 9a22816c 9a22816c 9a22816c 9a22816c 9a22816c
+  ticks 81-96: ee14383f df4cc818 df4cc818 df4cc818 df4cc818 df4cc818 df4cc818 df4cc818 45922d37 ba14c4e8 ba14c4e8 ba14c4e8 ba14c4e8 ba14c4e8 ba14c4e8 ba14c4e8
+  tick  8 frame: ........ .....S.. ...S...S ..S...S. S..SS... .S..S... ...S..S. .......S
+  tick 96 frame: ........ S.SS.... ..S.S... ...S..SS SS...S.. ......S. S....... ........
 
 life spawning
   ticks  1-16: 3dc73c79 77312cb4 f9ff25ad 79ac21cf 94359121 c0dd5b3a 61e27af7 4a7c153a 33c32579 42eab3aa fce44062 90ec0cb7 abdc3e72 7af7a560 6b1ef366 e7fd791e
@@ -1083,169 +1083,169 @@ blockout actions
   ticks 1-96 by 16: 2943bf1b 0ef10605 8715075a f7f9718a ed57477e 14221367
 
 weave densityPct=57
-  ticks 1-96 by 16: 481a800d f77cdd7f 7a8d936f 48acfc35 d4e76c1c cdcd79f5
+  ticks 1-96 by 16: 09e236a2 405a49bc 360f9190 d7ccc980 555d0351 d2cde675
 
 weave variationPct=81
-  ticks 1-96 by 16: b5c7f9ce ac870d4d 562747d1 9d7c106d 8f937208 71f84957
+  ticks 1-96 by 16: 59890de3 f5548da8 963f134a 7ee83b1b 325eb04c 5563ace2
 
 weave cycleLength=24
-  ticks 1-96 by 16: f844364f b120b623 2f9d7063 e0b30ae1 a1c7f232 93d0085a
+  ticks 1-96 by 16: 7425abea 2cff14ac 018ebb7f c85e9a63 325906ce 1cb02d7b
 
 weave pattern=5008
-  ticks 1-96 by 16: 3695533a 044bd293 37d8607c b8ef9915 d3b8eb06 dee40c11
+  ticks 1-96 by 16: 1d143dc6 57117b34 857a1d92 aa868658 18262e5e 60883775
 
 polyrhythm densityPct=54
-  ticks 1-96 by 16: d7cb84ab fb7e697a 526b362d ac52204f 70bf94b8 03f2f2a0
+  ticks 1-96 by 16: 93d518a9 2c346c0c 867718af 1fba33a5 17d45d7a 48158572
 
 polyrhythm variationPct=82
-  ticks 1-96 by 16: aa6b57e9 e74c5ecb 4de17c61 d5ce3241 94889ad5 6f90ddf0
+  ticks 1-96 by 16: b8fa90c6 e81d07f4 4641fb62 8c4571a1 cbaef390 0cf00b37
 
 polyrhythm cycleLength=23
-  ticks 1-96 by 16: 6fbd0a80 97111072 2766cba0 7011c9d5 777b8790 e0c829f0
+  ticks 1-96 by 16: 1c976414 3c9fb1fe 7e1a2b9b 72e691ef df628e56 6669c6dc
 
 polyrhythm pattern=5011
-  ticks 1-96 by 16: cda98358 a3904e83 7b16e57a d2c273c2 73fb9988 de0cbf8f
+  ticks 1-96 by 16: 91d8f467 9074dffa e1bd2609 46d8c3a6 db5aabd3 b40e499c
 
 breaks densityPct=51
-  ticks 1-96 by 16: 87a187ba 074b5bb1 611c022e b70ea96c 2e5ef302 27cd1852
+  ticks 1-96 by 16: b995e6b6 5fae446a 7f4e19e8 b60fa500 e160863d 957add61
 
 breaks variationPct=90
-  ticks 1-96 by 16: 8d47f34f 7fbffc60 7771e5de f388b186 0ee1fe72 8d095723
+  ticks 1-96 by 16: 08566f44 c08a1a38 23d7b5bf e3351697 5411da98 052f63c8
 
 breaks cycleLength=24
-  ticks 1-96 by 16: 14e67fcf 8cd65622 ac05f4bb 746f7e25 c1ba1a1e 3cd25cce
+  ticks 1-96 by 16: 29115c4e f661f378 b564f6c0 d81c87fc 55237a89 da6c53b1
 
 breaks pattern=5014
-  ticks 1-96 by 16: 5ef6f982 0b688615 04dc0b9e b3a56e07 eaf80250 262192a6
+  ticks 1-96 by 16: 5add228c 8b856877 8a8dccd3 1ae780fb e2da85f5 00a15345
 
 fills densityPct=53
-  ticks 1-96 by 16: 8eafcc45 2a3dd11c 3bbc0098 eda6a7d4 17b9618c 7093d1e5
+  ticks 1-96 by 16: 82ec8209 d46133d3 33d7e11f 3dac7e13 f786b449 9a6ecddb
 
 fills variationPct=88
-  ticks 1-96 by 16: 997769f3 565eb40e 1862c6f4 579fe25d 8c1dae0f 4f156f03
+  ticks 1-96 by 16: ed8dd40d 7b1a899b cec140d6 80914c35 2c64e98f 7b4bf7f4
 
 fills cycleLength=20
-  ticks 1-96 by 16: 50791aa7 0e9883c2 a8939679 9bf95cb4 5451f962 c01c59a5
+  ticks 1-96 by 16: 5016d482 ab98d1be 44c15f45 51726eca 9ccc5deb 073f4c3d
 
 fills pattern=5015
-  ticks 1-96 by 16: cf9f4fc4 46dbe918 570a6115 ef06bd5a fd209fc1 115e73a8
+  ticks 1-96 by 16: 71932c30 38889d69 43dd16d1 dbc500c8 261ce78d edff75f1
 
 clave densityPct=49
-  ticks 1-96 by 16: 623905d5 04fb0990 672c7931 bc989925 6092a8e8 69397bba
+  ticks 1-96 by 16: b8923d04 a5c5c36e cfa6c6cf 9a795b3e 2aeebc0c 2b60aa02
 
 clave variationPct=73
-  ticks 1-96 by 16: 9d16a1fa 76be1c40 c620a9ce 022fc64a 553d7480 74d69d3e
+  ticks 1-96 by 16: 4b9aa271 02e1fd79 5fb5025e 9fb21699 54e1dd8d f18471ba
 
 clave cycleLength=24
-  ticks 1-96 by 16: 44a38850 2475be77 b45e08f2 17b93c6d b85267bb 2d76bd97
+  ticks 1-96 by 16: c601cb5a f71426be 0e1fb055 da9fb124 e7760be8 c5f9caa4
 
 clave pattern=5018
-  ticks 1-96 by 16: 1c54b1da f5c9e378 95cf897c 19c80fb5 f2126c1d 7b029cd8
+  ticks 1-96 by 16: 05cf90ab 8e142e0f 936c2080 6d67510b ebcb9268 b6d5735a
 
 groove densityPct=60
-  ticks 1-96 by 16: 142c7917 d7fbec46 46075ef2 d40e654a 56d65392 728e773f
+  ticks 1-96 by 16: 69f35cb8 c1cfeb36 9d9eff71 56ff6c7e a49603a3 ca76e652
 
 groove variationPct=78
-  ticks 1-96 by 16: c9886476 d5c55bcc b20f84b4 f8834619 a0f2c0c9 88cef271
+  ticks 1-96 by 16: ca6d0561 18f897f9 407584e5 b9c0f7b0 1cfa94d9 54280f45
 
 groove cycleLength=24
-  ticks 1-96 by 16: 6fc480b3 0c96de3e 49c71f2b 541e00d3 a020897b d21efda9
+  ticks 1-96 by 16: 4e4f6cfb a5d01e8d 6ffdf427 57a76ebf 15e9d8c2 7c57f423
 
 groove pattern=5020
-  ticks 1-96 by 16: 192ab025 20d25318 1754218c 5171068f 8773f436 4253656d
+  ticks 1-96 by 16: e1c8f0a1 99f288fb 331a4556 2d2301a9 bfd176e3 1f0ba8b2
 
 euclid densityPct=52
-  ticks 1-96 by 16: 1dd4c620 21d30d01 d9704012 7d9df8b7 bff9d795 625d8d0f
+  ticks 1-96 by 16: ec7284c1 b1398a48 22d3c7d4 39888716 88ebf154 79d5c65d
 
 euclid variationPct=72
-  ticks 1-96 by 16: 205044b5 1fbbc523 98cdbd61 98be9a9b 0ee9803a b7d20669
+  ticks 1-96 by 16: b882ac09 c980120d dc1ae807 a6bb4ba5 4d758441 a96c0104
 
 euclid cycleLength=22
-  ticks 1-96 by 16: fb70e79b 9d352fda afe7bbd2 dc36513d 7e978509 a3acaaed
+  ticks 1-96 by 16: e58eae1c 006d6f4c 1d014356 ab45a1b6 71a784c4 0b36ecea
 
 euclid pattern=5021
-  ticks 1-96 by 16: e867531e f04cd36c eece6ddc 8c45f184 d85d7665 97861349
+  ticks 1-96 by 16: 7445c238 27c1dca8 0d2f511c 9d8521b1 0c1735c3 66f36bbf
 
 ostinato densityPct=53
-  ticks 1-96 by 16: c9df2692 6001f490 42c2ac07 621b4e45 1f20f49d 89db24e4
+  ticks 1-96 by 16: cd5ef603 2faf8c9d 4c759bec 4eb2abe7 28225127 843464da
 
 ostinato variationPct=69
-  ticks 1-96 by 16: 8c864d0c 3b6a43a0 f7dfb2d4 72f27d69 b29e37d8 3dd7a688
+  ticks 1-96 by 16: 3371cc6f d3db242e a35ad57d ccaecea6 5b4cd097 8e32ff17
 
 ostinato cycleLength=22
-  ticks 1-96 by 16: fa03a093 e1e92f20 1d38345d 1aa95e75 0c7382f9 312db1b7
+  ticks 1-96 by 16: f1423e7d e86cb4c8 bb321eee b15f739d cd1377f4 2687de35
 
 ostinato pattern=5023
-  ticks 1-96 by 16: 0939b6bc 4f04fbdd 298a79c5 e2bfcd19 befbf673 74737d7d
+  ticks 1-96 by 16: 5aaa3a17 3935a97a e1d30ebe 93ff7a8f 95a9c496 36a8d009
 
 motif densityPct=55
-  ticks 1-96 by 16: c6e61248 f0da7d28 d47863df 5f2fc24e 2bb84707 dc07ca76
+  ticks 1-96 by 16: 3cb19fd1 ff587334 e1d3324d bba003c7 453537ea d645ab9b
 
 motif variationPct=80
-  ticks 1-96 by 16: 690ff378 393ef61c 8fe94561 350cc473 a12a0438 c87fb4fd
+  ticks 1-96 by 16: 3db3859c a6d1f068 3866e343 1f6171c6 0482cd2c f98c0bb2
 
 motif cycleLength=21
-  ticks 1-96 by 16: 3d04de21 53336ebc 52b0eff0 7e664c46 d08b6198 5bb01f62
+  ticks 1-96 by 16: e74e62f0 549727dd 1cfe4b02 c5cb6f9e 9bbb28a2 4d6a398a
 
 motif pattern=5026
-  ticks 1-96 by 16: db6c0865 3fe2c7cd 4bcd00f7 bf845cb8 1b423554 5f02c90f
+  ticks 1-96 by 16: 57438ef7 4e32611c f9a4d7f7 a991126e 0d4d21be 377dc1fb
 
 canon densityPct=55
-  ticks 1-96 by 16: edfb37fc b28c957a 2532ef08 a4f8d077 98dd7d8d f868a030
+  ticks 1-96 by 16: 373ad973 aa38e0c9 3bbb8062 81adedff 646dd974 80ee0c5d
 
 canon variationPct=75
-  ticks 1-96 by 16: 55921e28 47e82414 148065bb c0f605d5 c96654d0 df545d77
+  ticks 1-96 by 16: 0720ae40 4309a294 094798ce dbc9b5eb f8223c40 5d7df511
 
 canon cycleLength=23
-  ticks 1-96 by 16: 3340653c 54cab5f6 c1c06925 346aa4cd 8dbd5f6d 7f4e3f6c
+  ticks 1-96 by 16: fe25f56e 8fcda3c0 ddd68698 6ee1f954 e7b2ca69 226858a8
 
 canon pattern=5029
-  ticks 1-96 by 16: ce568afe 2d35843b 116a93cc 87e149ea 0ff356e4 9500ba88
+  ticks 1-96 by 16: 650b8197 bc0fc834 bdca416d f84c290e 141ba7ec 59d3fc02
 
 chords densityPct=60
-  ticks 1-96 by 16: 9bb7634d 4d8c065d 63bb6847 ddeee005 470a4f64 a6e07c4b
+  ticks 1-96 by 16: 096186e0 0f25836e ec07bb7f de50fd0e 20dd8dab 93e62590
 
 chords variationPct=68
-  ticks 1-96 by 16: c093c0fa 33197ef3 ceaf8390 3400b387 0cb3130a 0d196b77
+  ticks 1-96 by 16: 534b1335 e90fc59d 4f70aec0 43bd13ea 8461e44b dfdeb0d6
 
 chords cycleLength=20
-  ticks 1-96 by 16: 5018b865 38dfc0ee 7e4720ef 11fe6cb3 ce349f95 82bf5ac8
+  ticks 1-96 by 16: 7ef3fa17 98656469 3bf92a62 1089bf81 490e047f 90425d79
 
 chords pattern=5030
-  ticks 1-96 by 16: d39217b5 96f360a0 c27470cc c531aba6 049b5c70 3a371264
+  ticks 1-96 by 16: f618d6be e1be5098 8def102f 4aec4345 a0051aa3 2470b44b
 
 contour densityPct=52
-  ticks 1-96 by 16: 66032d5e fffbf5fa 4ed68938 52b77c9e 58833aa6 7fc4c365
+  ticks 1-96 by 16: 63aefecf a21d3cd6 2061ebdf 5ccb93f9 6b8d951a ea3d8735
 
 contour variationPct=83
-  ticks 1-96 by 16: 21bc9726 1c1848bb 0a480281 8267a481 f2b6e4a8 75e54422
+  ticks 1-96 by 16: c936d875 09a2f6d1 5c672c69 2dd05d31 320523b9 bb69d3ff
 
 contour cycleLength=24
-  ticks 1-96 by 16: 21bc9726 1c6fec71 e74e3065 2b6055cb 6ddfc988 b58ed61f
+  ticks 1-96 by 16: c936d875 c1009538 5140c3b5 c9799d10 6a9f09a5 dd1bcedd
 
 contour pattern=5033
-  ticks 1-96 by 16: 26c9ffff 32e3428a da50821a d90cb0e7 c448d31b b2c2e435
+  ticks 1-96 by 16: a1c11de1 57aca016 a09c07dc c98c83ee d71c3b78 f5cc9980
 
 cadence densityPct=54
-  ticks 1-96 by 16: 4bf918dc 7cabfdf9 a5ea8bf0 1d220398 9244bbff b1b5cb9e
+  ticks 1-96 by 16: 09e3ae5a 18da0c05 5cc98d3c 39d2e1b4 ef60dfc0 eab89825
 
 cadence variationPct=67
-  ticks 1-96 by 16: 4d57d6f3 74cfe821 42680c66 34ddd48d 372fa262 c85b315b
+  ticks 1-96 by 16: e5e06119 ab177e90 ba65398b bcc2272d c6f4fdf7 73bf527c
 
 cadence cycleLength=24
-  ticks 1-96 by 16: f54a1917 fa886323 f05bc8ed a050482b 80b7b882 6de54d25
+  ticks 1-96 by 16: bdd7810e 8e5c9fb4 aa435e83 c3c17f63 1afefe54 6bab5150
 
 cadence pattern=5035
-  ticks 1-96 by 16: fa86ba71 65419156 21744022 37cae5cf cc440417 76807100
+  ticks 1-96 by 16: 42e51fe7 1971eee4 a8ac16e4 e10d86fb 61fd0887 21111a73
 
 phrase densityPct=58
-  ticks 1-96 by 16: ce075523 109297f0 bf6a8430 68330f73 cafe59d2 701236e7
+  ticks 1-96 by 16: 500104fc ff697904 b6f841c3 8ba9ed39 398666c0 6dffbafa
 
 phrase variationPct=79
-  ticks 1-96 by 16: df9e34a9 557d05e7 77e4a44a ee439402 eb41899e 41c886b3
+  ticks 1-96 by 16: 578901c0 1ade6d11 b90864e4 fe2154e3 c2c4378b 6d56834f
 
 phrase cycleLength=28
-  ticks 1-96 by 16: afa2fc23 84a1884d 92fc06b5 03ef9f88 39699297 aaab7cb0
+  ticks 1-96 by 16: 578901c0 79bacc66 b90864e4 45496bc4 0edee015 7cdf4205
 
 phrase pattern=5036
-  ticks 1-96 by 16: 7c538ce7 6d680c2b 81f04789 d7c18e91 7387b8f8 4f0e6834
+  ticks 1-96 by 16: fff598a2 42b3ea67 629f14c0 8da3e786 fa44d9e0 a0e32a27

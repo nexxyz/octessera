@@ -1259,7 +1259,7 @@ is one of the keys under test.
   turns clamp without wrapping; bool turns go `-1 => Off`, `+1 => On`.
 - `activeBehavior` and `behaviorConfig.*` updates re-initialize behavior state, except on a
   sequencer, whose settings (pages, view, advance) keep the drawn pattern. A pattern behavior keeps
-  its place in its cycle. A setting a behavior action turned (Gravity Dir, Fractal, wind direction,
+  its place in its cycle and the hits pressed in or out of it. A setting a behavior action turned (Gravity Dir, Fractal, wind direction,
   field sign, food layout) is kept in `behaviorConfig`, so the next settings change starts from it.
 - A modulation source holding a `behaviorConfig.*` row (such as layer X/Y, XY or an LFO) sets it
   on the running world instead: the world, its place and its sounding notes stay, and the next

@@ -2,6 +2,7 @@ use super::PatternBehaviorState;
 use crate::grid::{GRID_HEIGHT, GRID_WIDTH};
 
 const MAX_EXTRA_HITS: usize = 5;
+const POLYRHYTHM_LENGTHS: [usize; GRID_HEIGHT] = [5, 7, 8, 9, 11, 12, 13, 15];
 
 pub(super) fn tile_active(state: &PatternBehaviorState, x: usize, y: usize) -> bool {
     match state.kind.as_str() {
@@ -23,6 +24,29 @@ pub(super) fn tile_active(state: &PatternBehaviorState, x: usize, y: usize) -> b
     }
 }
 
+/// Where tile (x, y) sits in its lane on the current page: the lane step its column plays, counted
+/// within the lane's repeat. Lanes that run on across pages count their steps; the others scroll
+/// by page, a page turn moving each column's step one column left (two for Chords' pairs).
+pub(super) fn lane_position(state: &PatternBehaviorState, x: usize, y: usize) -> u8 {
+    let page = (state.phase / state.cycle_length as u64) as usize;
+    let cycle = state.cycle_length as usize;
+    let (column, length) = match state.kind.as_str() {
+        "polyrhythm" => (lane_step(state, x), POLYRHYTHM_LENGTHS[y]),
+        "euclid" => (lane_step(state, x), 8 + y),
+        "canon" => (lane_step(state, x), 32),
+        "weave" => (x * 2 + page, cycle),
+        "ostinato" => (x * 3 + page, cycle),
+        "chords" => (x + page * 2, 16),
+        "motif" => (x + page, 8),
+        "contour" => (x + page, 14),
+        "cadence" => (x + page, 16),
+        "phrase" => (x + page, 24),
+        "fills" => (x + page, 32),
+        _ => (x + page, cycle.max(8)),
+    };
+    (column % length) as u8
+}
+
 fn diagonal_lanes(state: &PatternBehaviorState, x: usize, y: usize, stride: u64) -> bool {
     let cycle = state.cycle_length as u64;
     let page = state.phase / cycle.max(1);
@@ -36,8 +60,7 @@ fn crossing_lanes(state: &PatternBehaviorState, x: usize, y: usize) -> bool {
 }
 
 fn polyrhythm_lanes(state: &PatternBehaviorState, x: usize, y: usize) -> bool {
-    const LENGTHS: [usize; GRID_HEIGHT] = [5, 7, 8, 9, 11, 12, 13, 15];
-    let length = LENGTHS[y];
+    let length = POLYRHYTHM_LENGTHS[y];
     (lane_step(state, x) + state.seed as usize + y * 2) % length < lane_hits(state, length, y)
 }
 
@@ -85,15 +108,38 @@ fn clave_lanes(state: &PatternBehaviorState, x: usize, y: usize) -> bool {
         || scan_breath(state, x, y)
 }
 
+/// A four-on-the-floor bar: kicks on every beat in row 0, snares on 2 and 4 in row 2, eighth hats
+/// in row 5. Each bar, Variation rolls every hit but the downbeat kick: a rolled hit drops out,
+/// comes a sixteenth early, or lands late (a kick an eighth, a snare or hat a sixteenth).
 fn groove_lanes(state: &PatternBehaviorState, x: usize, y: usize) -> bool {
     let page = (state.phase / state.cycle_length as u64) as usize;
     let span = state.cycle_length.max(8) as usize;
-    let step = ((x + page) % span) * 16 / span;
-    let base = matches!(
-        (y, step),
-        (0, 0 | 8) | (2, 4 | 12) | (5, 0 | 2 | 4 | 6 | 8 | 10 | 12 | 14)
-    );
-    base || (y <= density_lanes(state) && generic_accent(state, x, y))
+    let position = x + page;
+    let step = (position % span) * 16 / span;
+    let bar = (position / span) as u64;
+    let hits: &[usize] = match y {
+        0 => &[0, 4, 8, 12],
+        2 => &[4, 12],
+        5 => &[0, 2, 4, 6, 8, 10, 12, 14],
+        _ => &[],
+    };
+    hits.iter()
+        .any(|&hit| groove_hit_step(state, y, hit, bar) == Some(step))
+        || (y <= density_lanes(state) && generic_accent(state, x, y))
+}
+
+/// Where the bar's `hit` in row `y` plays, or None when Variation drops it.
+fn groove_hit_step(state: &PatternBehaviorState, y: usize, hit: usize, bar: u64) -> Option<usize> {
+    let rolled = hash(state.seed, hit, y, bar) % 200 < u32::from(state.variation_pct);
+    if (y, hit) == (0, 0) || !rolled {
+        return Some(hit);
+    }
+    match hash(state.seed, hit, y + GRID_HEIGHT, bar) % 3 {
+        0 => None,
+        1 if hit > 0 => Some(hit - 1),
+        _ if y == 0 => Some(hit + 2),
+        _ => Some(hit + 1),
+    }
 }
 
 fn euclid_lanes(state: &PatternBehaviorState, x: usize, y: usize) -> bool {
