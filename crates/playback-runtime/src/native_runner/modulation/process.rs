@@ -5,7 +5,7 @@ use super::process_application::{
 #[cfg(test)]
 pub(in crate::native_runner) use super::process_audio::materialize_endpoint;
 pub(in crate::native_runner) use super::process_sources::ModulationProcessState;
-use super::process_values::{held_played_value, stepped_binding_value};
+use super::process_values::held_played_value;
 use super::source::ModulationSourceId;
 use super::tempo::{is_tempo_key, TEMPO_KEYS};
 use std::collections::{BTreeMap, BTreeSet};
@@ -57,8 +57,7 @@ impl ModulationProcessState {
             if let Some(held) = sources.held {
                 let value = held_played_value(held);
                 audio_values.insert(key.clone(), value);
-                let stepped = stepped_binding_value(held.0, value);
-                resolved.insert(key.clone(), (held.0.clone(), Value::from(stepped)));
+                resolved.insert(key.clone(), (held.0.clone(), Value::from(value)));
             }
             if let Some((binding, normalized)) = sources.choice {
                 let curve = runner.menu.curve_for_key(key);

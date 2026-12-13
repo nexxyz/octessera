@@ -60,10 +60,11 @@ impl NumericField {
         )
     }
 
-    /// What the engine takes for a modulated value: between menu steps, so a slow LFO glides.
+    /// What the engine takes for a modulated value: between menu steps, so a slow LFO glides; a
+    /// cutoff in whole Hz, as it is saved.
     pub(crate) fn engine_value(self, value: f64) -> f32 {
         if self.is_cutoff() {
-            cutoff_display_position_to_hz(value) as f32
+            cutoff_display_position_to_hz(value).round() as f32
         } else {
             value.clamp(f64::from(self.range.0), f64::from(self.range.1)) as f32
         }

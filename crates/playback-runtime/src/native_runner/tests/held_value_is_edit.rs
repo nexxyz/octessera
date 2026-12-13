@@ -19,16 +19,17 @@ fn factory_runner() -> NativeRunner {
 }
 
 /// Sends `value` on the controller number CC In slot `slot` listens to, or raw `cc` 121.
-fn send_cc(runner: &mut NativeRunner, slot: usize, value: u8) {
+fn send_cc(runner: &mut NativeRunner, slot: usize, value: u8) -> Vec<RunnerMessage> {
     let cc = runner
         .midi_cc_mappings
         .get(slot)
         .map_or(121, |mapping| mapping.cc);
     let mut batch = MidiControlChangeBatch::default();
     batch.push(MidiControlChange::parse(&[0xB0, cc, value]).unwrap());
-    for change in batch {
-        runner.send(change.into()).unwrap();
-    }
+    batch
+        .into_iter()
+        .flat_map(|change| runner.send(change.into()).unwrap())
+        .collect()
 }
 
 fn interval(runner: &NativeRunner) -> Value {
@@ -39,6 +40,30 @@ fn cutoff(runner: &NativeRunner) -> Value {
     runner.capture_config_snapshot().into_payload()["runtimeConfig"]["instruments"][0]["synth"]
         ["filter"]["cutoffHz"]
         .clone()
+}
+
+/// The cutoffs `messages` send the engine.
+fn sent_cutoffs(messages: Vec<RunnerMessage>) -> Vec<f64> {
+    messages
+        .into_iter()
+        .flat_map(|message| match message {
+            RunnerMessage::AudioCommands { commands } => commands,
+            _ => Vec::new(),
+        })
+        .filter_map(|command| match command {
+            RuntimeAudioCommand::SetSynthParam {
+                instrument_slot: 0,
+                path,
+                value,
+                ..
+            } if path == "synth.filter.cutoffHz" => Some(f64::from(value)),
+            _ => None,
+        })
+        .collect()
+}
+
+fn engine_interval(runner: &NativeRunner) -> Value {
+    runner.layers[0].engine.serialized_state().unwrap()["randomTickInterval"].clone()
 }
 
 fn save_and_load(runner: &mut NativeRunner) {
@@ -53,10 +78,17 @@ fn cc_held_runner() -> (NativeRunner, Value, Value) {
     press_key(&mut runner, &format!("midiCc.1.target.{CUTOFF}"));
     let (interval_before, cutoff_before) = (interval(&runner), cutoff(&runner));
     send_cc(&mut runner, 0, 100);
-    send_cc(&mut runner, 1, 20);
+    let moved = send_cc(&mut runner, 1, 21);
     let held = (interval(&runner), cutoff(&runner));
     assert_ne!(held.0, interval_before);
     assert_ne!(held.1, cutoff_before);
+    let heard = *sent_cutoffs(moved).last().unwrap();
+    assert_eq!(
+        heard,
+        held.1.as_f64().unwrap(),
+        "the engine plays what is saved"
+    );
+    assert_eq!(engine_interval(&runner), held.0);
     (runner, held.0, held.1)
 }
 
@@ -66,6 +98,7 @@ fn a_cc_held_behavior_setting_and_cutoff_survive_save_and_load() {
 
     save_and_load(&mut runner);
     assert_eq!(interval(&runner), interval_held);
+    assert_eq!(engine_interval(&runner), interval_held);
     assert_eq!(cutoff(&runner), cutoff_held);
 }
 
@@ -81,12 +114,17 @@ fn unbinding_or_reset_all_controllers_leaves_the_held_values() {
     assert!(!runner
         .modulation_process
         .has_source(ModulationSourceId::midi_cc(0).unwrap()));
-    send_cc(&mut runner, usize::MAX, 0);
+    let mut sent = runner.messages_without_snapshot().unwrap();
+    sent.extend(send_cc(&mut runner, usize::MAX, 0));
     assert!(!runner
         .modulation_process
         .has_source(ModulationSourceId::midi_cc(1).unwrap()));
     assert_eq!(interval(&runner), interval_held);
+    assert_eq!(engine_interval(&runner), interval_held);
     assert_eq!(cutoff(&runner), cutoff_held);
+    assert!(sent_cutoffs(sent)
+        .iter()
+        .all(|sent| *sent == cutoff_held.as_f64().unwrap()));
     save_and_load(&mut runner);
     assert_eq!(interval(&runner), interval_held);
     assert_eq!(cutoff(&runner), cutoff_held);

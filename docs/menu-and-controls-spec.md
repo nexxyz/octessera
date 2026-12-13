@@ -1510,10 +1510,11 @@ is one of the keys under test.
 
 ### Live parameter glides
 
-- A modulated numeric target (LFO, Play XY, layer X/Y, MIDI CC In) reaches the audio engine
-  at its exact value between menu steps; cutoff goes through the same log curve as the menu. The
-  menu and the save hold the nearest whole step. Pan positions, sample Tune, and drum per-sound
-  values stay whole steps.
+- A held source (Play XY, layer X/Y, MIDI CC In) plays the nearest whole menu step, the same
+  value the row and the save hold, so saving, loading or letting go never moves the sound. An
+  LFO adds its share on top at its exact value between menu steps, so a slow LFO glides; cutoff
+  goes through the same log curve as the menu and reaches the engine in whole Hz, as it is
+  saved. Pan positions, sample Tune, and drum per-sound values stay whole steps.
 - Continuous sound parameters glide whenever they change live, from a menu edit, Aux, a Fader,
   or modulation:
   - instrument and bus Volume and Pan: linear over 5 ms;

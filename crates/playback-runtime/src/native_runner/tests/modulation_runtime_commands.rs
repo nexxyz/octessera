@@ -221,7 +221,7 @@ fn assert_type_modulation_emits_midi_slot_update(previous_kind: &str) {
 }
 
 #[test]
-pub(crate) fn modulation_between_menu_steps_reaches_the_engine_unrounded_and_saves_whole_steps() {
+pub(crate) fn held_modulation_between_menu_steps_plays_the_whole_step_it_saves() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     assert_eq!(runner.instruments[0].kind, InstrumentType::Synth);
     let source = |lane| {
@@ -250,18 +250,16 @@ pub(crate) fn modulation_between_menu_steps_reaches_the_engine_unrounded_and_sav
             _ => None,
         })
     };
-    let cutoff_hz = sent("synth.filter.cutoffHz").expect("cutoff command");
-    assert!((cutoff_hz - 20.0 * 1000.0_f64.powf(100.4 / 255.0)).abs() < 0.01);
-    let resonance = sent("synth.filter.resonance").expect("resonance command");
-    assert!((resonance - 40.25).abs() < 1.0e-4);
     let saved = &runner.instruments[0].synth_config["filter"];
     let saved_cutoff = (20.0 * 1000.0_f64.powf(100.0 / 255.0)).round();
     assert_eq!(saved["cutoffHz"].as_f64(), Some(saved_cutoff));
     assert_eq!(saved["resonance"].as_f64(), Some(40.0));
+    assert_eq!(sent("synth.filter.cutoffHz"), Some(saved_cutoff));
+    assert_eq!(sent("synth.filter.resonance"), Some(40.0));
 }
 
 #[test]
-pub(crate) fn fx_modulation_between_menu_steps_reaches_the_engine_unrounded() {
+pub(crate) fn held_fx_modulation_between_menu_steps_plays_the_whole_step_it_saves() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.fx_buses[0].slots[0].fx_type = "delay".into();
     runner.fx_buses[0].slots[0].params = json!({ "timeMs": 250, "feedback": 0.35, "mixPct": 35 });
@@ -286,7 +284,7 @@ pub(crate) fn fx_modulation_between_menu_steps_reaches_the_engine_unrounded() {
         } => Some(*value),
         _ => None,
     });
-    assert!((sent.expect("mix command") - 33.3).abs() < 1.0e-4);
+    assert_eq!(sent, Some(33.0));
     assert_eq!(runner.fx_buses[0].slots[0].params["mixPct"], json!(33));
 }
 

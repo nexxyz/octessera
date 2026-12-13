@@ -27,8 +27,8 @@ pub(super) fn numeric_sample(
     super::value::curved_binding_value(normalized, (min, max), curve).clamp(min, max)
 }
 
-/// The whole menu step a modulated value is saved as; the engine gets the value itself.
-pub(super) fn stepped_binding_value(binding: &NativeParamBinding, value: f64) -> f64 {
+/// The whole menu step a held value is played and saved as.
+fn stepped_binding_value(binding: &NativeParamBinding, value: f64) -> f64 {
     match binding.step.filter(|step| *step > 0.0) {
         Some(step) => canonical_clamp(binding.min, binding.max, (value / step).round() * step),
         None => value,
@@ -91,7 +91,8 @@ impl ModulationProcessState {
     }
 }
 
-/// The value a held source plays: what it set, inside its binding's range.
+/// The value a held source plays: what it set, inside its binding's range, on the whole menu
+/// step that is saved, so saving, loading or letting go never moves the sound.
 pub(super) fn held_played_value((binding, value): (&NativeParamBinding, f64)) -> f64 {
-    canonical_clamp(binding.min, binding.max, value)
+    stepped_binding_value(binding, canonical_clamp(binding.min, binding.max, value))
 }
