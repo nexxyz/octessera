@@ -37,6 +37,9 @@ pub struct BoidsState {
     pub cohesion_pct: u8,
     #[serde(rename = "tickCounter", skip_serializing, skip_deserializing)]
     pub tick_counter: u64,
+    /// The count set while it ran, which its next step brings it to.
+    #[serde(skip)]
+    pub count_target: Option<usize>,
 }
 
 impl BehaviorWorld for BoidsState {
@@ -88,6 +91,9 @@ impl BehaviorWorld for BoidsState {
 
     fn on_tick(mut state: BoidsState, _context: &mut BehaviorContext) -> BoidsState {
         let prev_occ = occupancy(&state);
+        if let Some(count) = state.count_target.take() {
+            set_flock_size(&mut state, count);
+        }
         let ox = state.x.clone();
         let oy = state.y.clone();
         let ovx = state.vx.clone();
@@ -167,6 +173,7 @@ impl BehaviorWorld for BoidsState {
             "separationPct" => state.separation_pct = number as u8,
             "alignmentPct" => state.alignment_pct = number as u8,
             "cohesionPct" => state.cohesion_pct = number as u8,
+            "flockSize" => state.count_target = Some(number as usize),
             _ => return false,
         }
         true
@@ -200,6 +207,7 @@ fn from_config(v: &Value) -> BoidsState {
         alignment_pct: capped_field(v, "alignmentPct", 35, 100),
         cohesion_pct: capped_field(v, "cohesionPct", 25, 100),
         tick_counter: 0,
+        count_target: None,
     };
     for i in s.active_count..MAX_BOIDS {
         s.x[i] = 0;
@@ -243,6 +251,18 @@ fn seed_flock(s: &mut BoidsState) {
         s.vx[i] = hx;
         s.vy[i] = hy
     }
+}
+/// Brings a running flock to the Flock Size set while it ran: the newest boids leave, or new ones
+/// join beside the flock's members, each on a random heading.
+fn set_flock_size(s: &mut BoidsState, count: usize) {
+    let count = count.clamp(1, MAX_BOIDS);
+    let mut rng = rng();
+    for i in s.active_count..count {
+        let from = i % s.active_count;
+        (s.x[i], s.y[i]) = (s.x[from], s.y[from]);
+        (s.vx[i], s.vy[i]) = heading(rng.gen_range(0..4));
+    }
+    s.active_count = count;
 }
 fn scatter(s: &mut BoidsState) {
     let mut rng = rng();

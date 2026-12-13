@@ -216,3 +216,79 @@ fn level_players_send_one_off_per_on_and_no_second_on_while_sounding() {
         }
     }
 }
+
+/// Population rows a running world takes in place, the values a sweep turns them through, and
+/// the saved field that holds the population the next step reaches.
+const LIVE_COUNTS: &[(&str, &str, &[i64], Option<&str>)] = &[
+    (
+        "boids",
+        "flockSize",
+        &[24, 2, 18, 1, 12],
+        Some("activeCount"),
+    ),
+    (
+        "orbit",
+        "particleCount",
+        &[16, 2, 12, 1, 8],
+        Some("activeCount"),
+    ),
+    (
+        "physarum",
+        "agentCount",
+        &[32, 2, 24, 1, 20],
+        Some("activeCount"),
+    ),
+    ("bounce", "maxBalls", &[2, 20, 1, 60], Some("maxBalls")),
+    ("lava_lamp", "blobCount", &[8, 1, 6, 2, 4], None),
+    ("pong", "paddleSize", &[4, 2, 3], Some("paddleSize")),
+];
+
+/// A population row turned while the world runs keeps it running and changes it from the next
+/// step, and every tile that goes dark, a dropped member's included, has its Off. A tile lit from
+/// the start is followed from its first On or Off.
+#[test]
+fn population_rows_change_the_running_world_with_paired_notes() {
+    for (id, key, values, saved) in LIVE_COUNTS {
+        let behavior = get_native_behavior(id).unwrap();
+        let mut engine = engine(behavior, 1);
+        let mut lit = engine.model().unwrap().tiles;
+        let mut sounding = lit
+            .iter()
+            .map(|lit| (!lit).then_some(false))
+            .collect::<Vec<_>>();
+        for step in 0..120 {
+            if step % 20 == 10 {
+                let value = Value::from(values[step / 20 % values.len()]);
+                assert!(engine.set_behavior_setting(key, &value), "{id} {key}");
+            }
+            let mut played = Vec::new();
+            let result = engine
+                .tick_filtered(|intent| {
+                    played.push((intent.y * GRID_WIDTH + intent.x, intent.kind));
+                    true
+                })
+                .unwrap();
+            for (index, kind) in played {
+                match kind {
+                    TileTriggerKind::Activate => sounding[index] = Some(true),
+                    TileTriggerKind::Deactivate => sounding[index] = Some(false),
+                    _ => {}
+                }
+            }
+            for index in 0..TILE_COUNT {
+                let darkened = lit[index] && !result.model.tiles[index];
+                let held = sounding[index] == Some(true);
+                assert!(
+                    !(darkened && held),
+                    "{id} step {step} tile {index}: dark, still sounding"
+                );
+            }
+            lit = result.model.tiles;
+            if let Some(field) = saved.filter(|_| step % 20 == 10) {
+                let state = engine.serialized_state().unwrap();
+                let set = values[step / 20 % values.len()];
+                assert_eq!(state[field], set, "{id} {key}");
+            }
+        }
+    }
+}

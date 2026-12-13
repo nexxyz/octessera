@@ -237,29 +237,29 @@ gravity tiles: fedfa68d
 gravity tiles wrong kind: d4dda9fc
 gravity triggerTypes: 3adbd501
 gravity triggerTypes wrong kind: 138d1242
-boids base: f6199902
-boids activeCount: 52dc4405
-boids activeCount wrong kind: b2ffa854
-boids alignmentPct: f5f503b7
-boids alignmentPct wrong kind: b2ffa854
-boids cohesionPct: 353f6d67
-boids cohesionPct wrong kind: b2ffa854
-boids flockSize: 52dc4405
-boids flockSize wrong kind: b2ffa854
-boids mode: 1484be94
-boids mode wrong kind: 845cab5c
-boids separationPct: 1f19c353
-boids separationPct wrong kind: b2ffa854
-boids triggerTypes: d584a0d8
-boids triggerTypes wrong kind: 7e6fea2c
-boids vx: c2f77a70
-boids vx wrong kind: f697a208
-boids vy: bba31dfd
-boids vy wrong kind: b78086f1
-boids x: f2eabacd
-boids x wrong kind: 415a612c
-boids y: f591a5b2
-boids y wrong kind: 847878e0
+boids base: 7a00406e
+boids activeCount: a9a6aec3
+boids activeCount wrong kind: 4c40b6e4
+boids alignmentPct: 46aa2a1d
+boids alignmentPct wrong kind: 4c40b6e4
+boids cohesionPct: 0e752be5
+boids cohesionPct wrong kind: 4c40b6e4
+boids flockSize: a9a6aec3
+boids flockSize wrong kind: 4c40b6e4
+boids mode: 62f13348
+boids mode wrong kind: 649bd145
+boids separationPct: f0055576
+boids separationPct wrong kind: 4c40b6e4
+boids triggerTypes: 7a4873d7
+boids triggerTypes wrong kind: a264ec45
+boids vx: ec7a448f
+boids vx wrong kind: da0f1c84
+boids vy: 39bb5fef
+boids vy wrong kind: e9aa4da4
+boids x: c3b60e34
+boids x wrong kind: ffa29b0b
+boids y: f13e2fc7
+boids y wrong kind: 8196e3b2
 lava_lamp base: ca253ba0
 lava_lamp activeCount: a610e00a
 lava_lamp activeCount wrong kind: c282dd82
@@ -285,37 +285,37 @@ lava_lamp x: 67c1de2e
 lava_lamp x wrong kind: dcd09727
 lava_lamp y: f4f53f0f
 lava_lamp y wrong kind: 71d292c3
-orbit base: 39510596
-orbit activeCount: 516c6e57
-orbit activeCount wrong kind: 87852540
-orbit attractionPct: d4faf1f1
-orbit attractionPct wrong kind: 87852540
-orbit attractorVx: 7804fdf6
-orbit attractorVx wrong kind: 87852540
-orbit attractorVy: 3e5a2ced
-orbit attractorVy wrong kind: 87852540
-orbit attractorX: 3270c3c1
-orbit attractorX wrong kind: e999a38b
-orbit attractorY: f7320822
-orbit attractorY wrong kind: 68ae1958
-orbit mode: c5b9e4af
-orbit mode wrong kind: afe2ae30
-orbit orbitPct: 34dee79b
-orbit orbitPct wrong kind: 87852540
-orbit particleCount: 516c6e57
-orbit particleCount wrong kind: 87852540
-orbit repelMode: 7f886704
-orbit repelMode wrong kind: afe2ae30
-orbit triggerTypes: a7d03aa0
-orbit triggerTypes wrong kind: 3f98aa60
-orbit vx: 7a8a412c
-orbit vx wrong kind: a9e1fcdb
-orbit vy: 59dc3f00
-orbit vy wrong kind: 11a867ca
-orbit x: e2ed81ea
-orbit x wrong kind: aa7262b5
-orbit y: 357ed99b
-orbit y wrong kind: 5936264b
+orbit base: 5ae0c088
+orbit activeCount: 3d6378c8
+orbit activeCount wrong kind: 963fc1b6
+orbit attractionPct: a385ff22
+orbit attractionPct wrong kind: 963fc1b6
+orbit attractorVx: 9eae204e
+orbit attractorVx wrong kind: 963fc1b6
+orbit attractorVy: 3c1d24ee
+orbit attractorVy wrong kind: 963fc1b6
+orbit attractorX: 8e11cb97
+orbit attractorX wrong kind: 316d903e
+orbit attractorY: 30a70318
+orbit attractorY wrong kind: d4c11b3c
+orbit mode: 689d55d4
+orbit mode wrong kind: 4fe2a2a5
+orbit orbitPct: 45fc8fff
+orbit orbitPct wrong kind: 963fc1b6
+orbit particleCount: 3d6378c8
+orbit particleCount wrong kind: 963fc1b6
+orbit repelMode: 7845a0d1
+orbit repelMode wrong kind: 4fe2a2a5
+orbit triggerTypes: 52d87d8c
+orbit triggerTypes wrong kind: 41f887a0
+orbit vx: 2660983a
+orbit vx wrong kind: 17d542d6
+orbit vy: 0f64d744
+orbit vy wrong kind: b9fd686e
+orbit x: dbbd171c
+orbit x wrong kind: 769591bf
+orbit y: f60a69f3
+orbit y wrong kind: 10e83335
 sand_ripples base: efb6c163
 sand_ripples crest: 410ff383
 sand_ripples crest wrong kind: 5e9dd66e
@@ -627,35 +627,35 @@ dla spawnStep: e7e7ffcd
 dla spawnStep wrong kind: 8c1a5407
 dla triggerTypes: 529c5edc
 dla triggerTypes wrong kind: 5f4ce3f2
-physarum base: b5ff2aa4
-physarum activeCount: 78cc9d98
-physarum activeCount wrong kind: f7e939a2
-physarum agentCount: 8a0b931e
-physarum agentCount wrong kind: f7e939a2
-physarum depositAmount: c2537276
-physarum depositAmount wrong kind: f7e939a2
-physarum evaporationPct: 71788e0c
-physarum evaporationPct wrong kind: f7e939a2
-physarum food: 04226595
-physarum food wrong kind: 6fd69668
-physarum foodPattern: 54e8ef60
-physarum foodPattern wrong kind: f7e939a2
-physarum heading: 33e93d3e
-physarum heading wrong kind: 41ebfb4e
-physarum mode: c9db435e
-physarum mode wrong kind: 68e55a1b
-physarum senseDistance: b310c5d0
-physarum senseDistance wrong kind: f7e939a2
-physarum trail: 9e6f3973
-physarum trail wrong kind: b277dd7a
-physarum triggerTypes: 2efd5e1e
-physarum triggerTypes wrong kind: c13d8cbd
-physarum turnBiasPct: a9514155
-physarum turnBiasPct wrong kind: f7e939a2
-physarum x: 19295724
-physarum x wrong kind: 53daf5c9
-physarum y: ee237351
-physarum y wrong kind: 7973ae3e
+physarum base: b5a3bd62
+physarum activeCount: f432cbe3
+physarum activeCount wrong kind: 63c931ce
+physarum agentCount: d63cda2e
+physarum agentCount wrong kind: 63c931ce
+physarum depositAmount: 53b4df3a
+physarum depositAmount wrong kind: 63c931ce
+physarum evaporationPct: 5247f0e0
+physarum evaporationPct wrong kind: 63c931ce
+physarum food: 2c55f786
+physarum food wrong kind: b57de37e
+physarum foodPattern: 4001b633
+physarum foodPattern wrong kind: 63c931ce
+physarum heading: 3f4b3016
+physarum heading wrong kind: f8e55426
+physarum mode: 21512f01
+physarum mode wrong kind: c7e25ec2
+physarum senseDistance: 6dd20dbc
+physarum senseDistance wrong kind: 63c931ce
+physarum trail: 2eb52311
+physarum trail wrong kind: 692d25b2
+physarum triggerTypes: 5fb5c03b
+physarum triggerTypes wrong kind: 37696464
+physarum turnBiasPct: 035c3a57
+physarum turnBiasPct wrong kind: 63c931ce
+physarum x: bcfd3cf0
+physarum x wrong kind: 72dfbe55
+physarum y: f9b7c7ae
+physarum y wrong kind: aea5a96d
 vines base: 49884bcf
 vines ages: 52db908a
 vines ages wrong kind: be46d945
@@ -675,29 +675,29 @@ vines tiles: bba4bc93
 vines tiles wrong kind: 4ba931de
 vines triggerTypes: e5ab6340
 vines triggerTypes wrong kind: 1cd943fb
-pong base: dc2f4b75
-pong ball: 9c78a2bb
-pong ball wrong kind: cafc8595
-pong colorScheme: b445b13f
-pong colorScheme wrong kind: 8df0892a
-pong cpuSkillPct: dbff8662
-pong cpuSkillPct wrong kind: 53dd5efd
-pong mode: 2d8088b2
-pong mode wrong kind: f229cefb
-pong paddleSize: b01ccbd0
-pong paddleSize wrong kind: 53dd5efd
-pong paddles: d5f6fddd
-pong paddles wrong kind: 40662ccc
-pong plan: eed5c44c
-pong plan wrong kind: cafc8595
-pong score: a74d87fc
-pong score wrong kind: 40662ccc
-pong serveDir: 3201af84
-pong serveDir wrong kind: 53dd5efd
-pong servePause: 547eccfa
-pong servePause wrong kind: 53dd5efd
-pong triggerTypes: e7dbbd8c
-pong triggerTypes wrong kind: d4acac3b
+pong base: 343934bb
+pong ball: be154fa2
+pong ball wrong kind: 900a335e
+pong colorScheme: a08289c3
+pong colorScheme wrong kind: 3003fd77
+pong cpuSkillPct: 91d0098f
+pong cpuSkillPct wrong kind: 2ef53b8f
+pong mode: 4bb55f35
+pong mode wrong kind: c2814fb6
+pong paddleSize: aa508660
+pong paddleSize wrong kind: 2ef53b8f
+pong paddles: 898846eb
+pong paddles wrong kind: 784d5f47
+pong plan: be2261dd
+pong plan wrong kind: 900a335e
+pong score: 5ee832bc
+pong score wrong kind: 784d5f47
+pong serveDir: 227392b0
+pong serveDir wrong kind: 2ef53b8f
+pong servePause: 8e995b3b
+pong servePause wrong kind: 2ef53b8f
+pong triggerTypes: ecaf1bfa
+pong triggerTypes wrong kind: 0b338aa5
 blockout base: 894b6c55
 blockout ball: 5e11b78c
 blockout ball wrong kind: c1aa2278

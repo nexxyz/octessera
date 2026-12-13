@@ -234,13 +234,13 @@ A grid press flips its tile and keeps the flip as an edit on top of what the pat
 | gravity | !Drop Sand | action |
 | gravity | !Clear Bottom | action |
 | gravity | !Invert Gravity | action; flips gravity to the opposite direction (down and up, left and right) |
-| boids | Flock Size: [1..24] | number, step 1 (default 12) |
+| boids | Flock Size: [1..24] | number, step 1 (default 12); a change while it runs adds boids beside the flock or drops the newest on the next step |
 | boids | Separation: [0..100] | number, step 1 (default 45) |
 | boids | Alignment: [0..100] | number, step 1 (default 35) |
 | boids | Cohesion: [0..100] | number, step 1 (default 25) |
 | boids | !Scatter Flock | action |
 | boids | !Seed Flock | action |
-| orbit | Particle Count: [1..16] | number, step 1 (default 8) |
+| orbit | Particle Count: [1..16] | number, step 1 (default 8); a change while it runs adds particles beside the others or drops the newest on the next step |
 | orbit | Attraction: [0..100] | number, step 1 (default 45) |
 | orbit | Orbit: [0..100] | number, step 1 (default 55) |
 | orbit | Repel Mode: [off, always] | enum (default off) |
@@ -343,7 +343,7 @@ A grid press flips its tile and keeps the flip as an edit on top of what the pat
 | dla | Step: [0..63] | number, step 1 (default 0) |
 | dla | Cell Life: [0..256] | number, step 1 (default 96); a cell breaks off with a 1-in-this chance each step; `0` disables it, and the cluster starts over once it reaches the rim |
 | dla | !Seed Cluster | action |
-| physarum | Agent Count: [1..32] | number, step 1 (default 20) |
+| physarum | Agent Count: [1..32] | number, step 1 (default 20); a change while it runs adds agents beside the others or drops the newest on the next step |
 | physarum | Sense Distance: [1..3] | number, step 1 (default 1) |
 | physarum | Turn Bias: [0..100] | number, step 1 (default 55) |
 | physarum | Deposit Amount: [1..64] | number, step 1 (default 18) |
@@ -357,7 +357,7 @@ A grid press flips its tile and keeps the flip as an edit on top of what the pat
 | vines | !Plant Seed | action |
 | vines | !Prune Vines | action |
 | pong | CPU Skill: [0..100] | number, step 1 (default 80; the percent chance a paddle means to reach the ball) |
-| pong | Paddle Size: [2..4] | number, step 1 (default 3) |
+| pong | Paddle Size: [2..4] | number, step 1 (default 3); a change while it plays resizes the paddles on the next step |
 | pong | Color: [classic, lawn, sandcourt] | enum (default classic) |
 | pong | !Serve | action |
 | blockout | CPU Skill: [0..100] | number, step 1 (default 80) |

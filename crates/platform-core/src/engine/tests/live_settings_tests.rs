@@ -110,11 +110,11 @@ fn a_pattern_setting_set_live_keeps_its_place_in_the_cycle() {
 
 #[test]
 fn a_row_the_world_must_start_over_for_is_left_alone() {
-    let mut pong = engine(NativeBehavior::Pong, Value::Null);
-    let before = pong.serialized_state().unwrap();
-    assert!(!pong.set_behavior_setting("paddleSize", &json!(4)));
-    assert!(!pong.set_behavior_setting("noSuchRow", &json!(1)));
-    assert_eq!(pong.serialized_state().unwrap(), before);
+    let mut blockout = engine(NativeBehavior::Blockout, Value::Null);
+    let before = blockout.serialized_state().unwrap();
+    assert!(!blockout.set_behavior_setting("startRows", &json!(1)));
+    assert!(!blockout.set_behavior_setting("noSuchRow", &json!(1)));
+    assert_eq!(blockout.serialized_state().unwrap(), before);
 }
 
 fn lit(model: &BehaviorRenderModel) -> Vec<bool> {

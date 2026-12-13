@@ -283,10 +283,10 @@ pub(crate) fn a_held_blob_count_leaves_a_pressed_in_lava_blob_alone() {
     );
 }
 
-/// A held row the world must start over for, Pong's Paddle Size, still rebuilds the layer once
-/// and keeps the new value in its settings.
+/// A held Pong Paddle Size reaches the running game without a rebuild: its settings keep the new
+/// value and the next step grows the paddles.
 #[test]
-pub(crate) fn a_modulated_row_the_world_cannot_take_live_rebuilds_the_layer() {
+pub(crate) fn a_modulated_paddle_size_reaches_the_running_game() {
     let mut runner = brain_target_runner();
     runner.select_layer_behavior(1, "pong").unwrap();
     let key = "layers.1.build.behaviorConfig.paddleSize";
@@ -303,8 +303,9 @@ pub(crate) fn a_modulated_row_the_world_cannot_take_live_rebuilds_the_layer() {
     runner.refresh_xy_runtime_sources();
     runner.process_dirty_modulation_step(false).unwrap();
 
-    assert_eq!(runner.layer_behavior_rebuilds, 1);
+    assert_eq!(runner.layer_behavior_rebuilds, 0);
     assert_eq!(runner.layers[1].behavior_config["paddleSize"], 4);
+    runner.layers[1].engine.tick().unwrap();
     assert_eq!(
         runner.layers[1].engine.serialized_state().unwrap()["paddleSize"],
         4

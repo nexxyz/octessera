@@ -48,6 +48,9 @@ pub struct OrbitState {
     pub repel_mode: String,
     #[serde(rename = "tickCounter", skip_serializing, skip_deserializing)]
     pub tick_counter: u64,
+    /// The count set while it ran, which its next step brings it to.
+    #[serde(skip)]
+    pub count_target: Option<usize>,
 }
 
 impl BehaviorWorld for OrbitState {
@@ -95,6 +98,9 @@ impl BehaviorWorld for OrbitState {
     fn on_tick(mut state: OrbitState, _: &mut BehaviorContext) -> OrbitState {
         let lit_start = OrbitState::render_model(&state).tiles;
         let prev = state.clone();
+        if let Some(count) = state.count_target.take() {
+            set_particle_count(&mut state, count);
+        }
         let ox = state.x.clone();
         let oy = state.y.clone();
         for i in 0..state.active_count {
@@ -148,6 +154,7 @@ impl BehaviorWorld for OrbitState {
             "attractionPct" => state.attraction_pct = number as u8,
             "orbitPct" => state.orbit_pct = number as u8,
             "repelMode" => state.repel_mode = value.as_str().unwrap_or_default().into(),
+            "particleCount" => state.count_target = Some(number as usize),
             _ => return false,
         }
         true
@@ -196,6 +203,7 @@ fn from_config(v: &Value) -> OrbitState {
         orbit_pct: capped_field(v, "orbitPct", 55, 100),
         repel_mode: repel(text_field(v, "repelMode")),
         tick_counter: 0,
+        count_target: None,
     };
     for i in s.active_count..MAX_PARTICLES {
         s.x[i] = 0;
@@ -288,6 +296,17 @@ fn reset_orbit(s: &mut OrbitState) {
         s.vx[i] = (-dy / 4).clamp(-SPEED, SPEED);
         s.vy[i] = (dx / 4).clamp(-SPEED, SPEED)
     }
+}
+/// Brings a running orbit to the Particle Count set while it ran: the newest particles leave, or
+/// new ones join at a member's place, swinging the other way round it.
+fn set_particle_count(s: &mut OrbitState, count: usize) {
+    let count = count.clamp(1, MAX_PARTICLES);
+    for i in s.active_count..count {
+        let from = i % s.active_count;
+        (s.x[i], s.y[i]) = (s.x[from], s.y[from]);
+        (s.vx[i], s.vy[i]) = (-s.vx[from], -s.vy[from]);
+    }
+    s.active_count = count;
 }
 fn nudge(s: &mut OrbitState) {
     let d = [(2, -1), (1, 2), (-2, 1), (-1, -2)][rng().gen_range(0..4)];

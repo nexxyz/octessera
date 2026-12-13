@@ -51,6 +51,9 @@ pub struct PhysarumState {
     pub evaporation_pct: u8,
     #[serde(rename = "tickCounter", skip_serializing, skip_deserializing)]
     pub tick_counter: u64,
+    /// The count set while it ran, which its next step brings it to.
+    #[serde(skip)]
+    pub count_target: Option<usize>,
 }
 
 impl BehaviorWorld for PhysarumState {
@@ -104,6 +107,9 @@ impl BehaviorWorld for PhysarumState {
         let pv = render(&state);
         let pt = state.trail.clone();
         let previous_agents = agent_occupancy(&state);
+        if let Some(count) = state.count_target.take() {
+            set_agent_count(&mut state, count);
+        }
         let trail_snapshot = state.trail.clone();
         let food_snapshot = state.food.clone();
         let ox = state.x.clone();
@@ -175,6 +181,7 @@ impl BehaviorWorld for PhysarumState {
             "turnBiasPct" => state.turn_bias_pct = number as u8,
             "depositAmount" => state.deposit_amount = number as u8,
             "evaporationPct" => state.evaporation_pct = number as u8,
+            "agentCount" => state.count_target = Some(number as usize),
             _ => return false,
         }
         true
@@ -218,6 +225,7 @@ fn from_config(v: &Value) -> PhysarumState {
         deposit_amount: capped_field(v, "depositAmount", 18, 64).max(1),
         evaporation_pct: capped_field(v, "evaporationPct", 18, 100),
         tick_counter: 0,
+        count_target: None,
     };
     for i in s.active_count..MAX_AGENTS {
         s.x[i] = 0;
@@ -344,6 +352,19 @@ fn seed_if_empty(s: &mut PhysarumState) {
         seed_agents(s);
         apply_food(s)
     }
+}
+/// Brings a running swarm to the Agent Count set while it ran: the newest agents leave, or new
+/// ones set out from a member's tile on a random heading.
+fn set_agent_count(s: &mut PhysarumState, count: usize) {
+    let count = count.clamp(1, MAX_AGENTS);
+    let mut rng = crate::behavior_random::rng();
+    for i in s.active_count..count {
+        let from = i % s.active_count;
+        (s.x[i], s.y[i]) = (s.x[from], s.y[from]);
+        s.heading[i] = rand::Rng::gen_range(&mut rng, 0..8);
+    }
+    s.active_count = count;
+    s.agent_count = count;
 }
 fn seed_agents(s: &mut PhysarumState) {
     for i in 0..s.active_count {

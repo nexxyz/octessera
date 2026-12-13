@@ -39,6 +39,9 @@ pub struct PongState {
     pub color_scheme: String,
     #[serde(rename = "triggerTypes", skip_serializing, default)]
     pub trigger_types: Vec<TileTriggerType>,
+    /// The Paddle Size set while the game ran, which its next step brings the paddles to.
+    #[serde(skip)]
+    pub paddle_target: Option<u8>,
 }
 
 #[derive(Default, Deserialize)]
@@ -106,6 +109,12 @@ impl BehaviorWorld for PongState {
 
     fn on_tick(mut state: PongState, _: &mut BehaviorContext) -> PongState {
         let previous = tiles(&state);
+        if let Some(size) = state.paddle_target.take() {
+            state.paddle_size = size.clamp(2, 4);
+            for start in &mut state.paddles {
+                *start = (*start).min(GRID_HEIGHT as u8 - state.paddle_size);
+            }
+        }
         let mut struck = None;
         match state.ball {
             Some(ball) if ball.x == 0 || ball.x == RIGHT => {
@@ -168,6 +177,7 @@ impl BehaviorWorld for PongState {
         match key {
             "cpuSkillPct" => state.cpu_skill_pct = number as u8,
             "colorScheme" => state.color_scheme = value.as_str().unwrap_or_default().into(),
+            "paddleSize" => state.paddle_target = Some(number as u8),
             _ => return false,
         }
         true
@@ -209,6 +219,7 @@ fn from_value(value: Value) -> PongState {
         paddle_size,
         color_scheme: color_scheme(config.color_scheme),
         trigger_types: Vec::new(),
+        paddle_target: None,
     };
     if !restored {
         let dir = serve_slope(false);
