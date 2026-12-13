@@ -480,7 +480,10 @@ changed edit saves System like any other System preference, shows `Applying...`,
 ### SD Card 2 and USB Role
 
 - `Start Transfer` and `Stop Transfer` keep their modal/cancel behavior. The second card is exposed
-  to a USB host only while conflicting USB audio, MIDI, and recording are inactive.
+  to a USB host only while conflicting USB audio, MIDI, and recording are inactive. A confirmed
+  Start stops the transport and sends All Notes Off to each MIDI channel that sounded at once; the
+  internal audio and a sample preview go silent when the Pi takes the start, and play on when it
+  refuses it.
 - `USB Role` (Raspberry only) is the last Connections row. Host hides and disables USB Audio, USB
   MIDI, and SD2 Start Transfer; see [Resolved per platform](#resolved-per-platform).
 

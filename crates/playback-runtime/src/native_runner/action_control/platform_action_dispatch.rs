@@ -92,8 +92,10 @@ impl NativeRunner {
                 self.start_power_action(RuntimePlatformEffect::Shutdown)
             }
             PlatformAction::UsbSdTransferStart => {
+                // The host silences the internal audio once it takes the start.
                 self.transport.transport = RuntimeTransportState::Stopped;
                 self.reset_transport_position();
+                self.queue_all_notes_off_for_sounded_midi_channels();
                 self.display.help_popup = None;
                 self.open_usb_sd_transfer_modal();
                 self.platform_effect_for_action(&action)

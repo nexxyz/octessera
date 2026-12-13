@@ -4,7 +4,7 @@ use crate::native_runner::InstrumentType;
 
 use super::led_color::LedColor;
 use super::snapshot::display::DisplaySnapshot;
-use super::{display_index, NativeRunner, RuntimeTransportState, GRID_HEIGHT, GRID_WIDTH};
+use super::{display_index, NativeRunner, GRID_HEIGHT, GRID_WIDTH};
 use crate::oled_frame::OledDisplayLayout;
 use crate::protocol::RunnerMessage;
 use platform_core::{DeviceInput, MusicalEvent};
@@ -302,8 +302,7 @@ fn knob_index(id: Option<&str>) -> Option<usize> {
 
 impl NativeRunner {
     pub(super) fn open_hardware_test(&mut self) {
-        self.transport.transport = RuntimeTransportState::Stopped;
-        self.reset_transport_position();
+        self.stop_cutting_every_sound();
         self.display.help_popup = None;
         let tone_slot = self
             .instruments

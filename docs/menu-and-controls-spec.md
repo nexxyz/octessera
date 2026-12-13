@@ -1224,7 +1224,8 @@ non-`none` layer but not on the active layer gets a very dim green lift (`+16,+3
 the active layer's background color. Ghosts sit below everything else: the active layer's own
 tiles, the scan progress ray and every overlay above draw over them.
 
-Hardware Test (`System > Maintenance`, confirmed) stops the transport and takes over the OLED, grid
+Hardware Test (`System > Maintenance`, confirmed) stops as Stop does, cutting every sound and
+sending All Notes Off to each MIDI channel that sounded, and takes over the OLED, grid
 and NeoKey LEDs until it ends. *Main* click moves on; *Back* leaves, except on the Keys step where it
 is one of the keys under test.
 

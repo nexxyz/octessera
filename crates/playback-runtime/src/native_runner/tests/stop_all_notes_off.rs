@@ -3,9 +3,13 @@ use super::*;
 const ALL_NOTES_OFF: u8 = 123;
 
 fn midi_keys_runner() -> NativeRunner {
+    midi_keys_runner_with(NativeRunnerConfig::default())
+}
+
+fn midi_keys_runner_with(config: NativeRunnerConfig) -> NativeRunner {
     let mut runner = NativeRunner::new(NativeRunnerConfig {
         behavior_id: "keys".into(),
-        ..NativeRunnerConfig::default()
+        ..config
     })
     .unwrap();
     let mut instrument = NativeInstrumentSlot::new(0);
@@ -77,5 +81,33 @@ pub(crate) fn host_and_external_stops_send_all_notes_off_too() {
             vec![2],
             "external {external}"
         );
+    }
+}
+
+/// Hardware Test cuts every sound as Stop does; a USB SD2 transfer start ends the MIDI notes at
+/// once and leaves the internal audio to the host, which silences it once it takes the start.
+#[test]
+pub(crate) fn hardware_test_and_usb_sd2_transfer_end_sounded_midi_notes() {
+    for (key, cuts_internal_audio) in [
+        ("system.hardwareTest", true),
+        ("usb.sdTransferStart", false),
+    ] {
+        let mut runner = midi_keys_runner_with(NativeRunnerConfig {
+            jack_audio_required: true,
+            ..NativeRunnerConfig::default()
+        });
+        grid_tap(&mut runner, 2, 3);
+        assert!(runner.menu.focus_item_key(key), "{key}");
+        let mut messages = device_input(
+            &mut runner,
+            json!({ "type": "encoder_press", "id": "main" }),
+        );
+        messages.extend(confirm_current_dialog(&mut runner));
+        assert_eq!(runner.transport.transport, RuntimeTransportState::Stopped);
+        assert_eq!(all_notes_off_channels(&messages), vec![2], "{key}");
+        let silenced = messages
+            .iter()
+            .any(|message| matches!(message, RunnerMessage::SilenceInternalAudio));
+        assert_eq!(silenced, cuts_internal_audio, "{key}");
     }
 }
