@@ -148,6 +148,14 @@ impl NativeRunner {
         });
     }
 
+    pub(super) fn release_held_midi_keys(&mut self) {
+        let mut released = RoutedMusicalEvents::default();
+        for slot in 0..INSTRUMENT_COUNT as u8 {
+            self.held_keys.release_midi_keys(slot, &mut released);
+        }
+        self.pending_note_offs.extend(released);
+    }
+
     fn release_midi_notes_on_mute(&mut self, index: usize) {
         let mut released = RoutedMusicalEvents::default();
         self.held_keys.release_midi_keys(index as u8, &mut released);

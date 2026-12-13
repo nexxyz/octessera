@@ -505,6 +505,7 @@ change; only the distance per detent does.
   System document and saved patch load. The menu is built once after both loads finish, so the
   first menu shown is the saved patch's. A missing saved patch starts on defaults, and a failed
   load shows its error frame over that menu.
+- Picking another MIDI Out (or Disconnect) first ends the MIDI notes still held, on the old port.
 - MIDI is hot-pluggable. A remembered MIDI Host port that is not plugged in stays selected without
   an error, its MIDI status reads `not connected`, and it connects when it appears; the runtime looks for added or removed MIDI devices once a
   second and reconnects the remembered ports. An output that stops taking messages (unplugged, or a

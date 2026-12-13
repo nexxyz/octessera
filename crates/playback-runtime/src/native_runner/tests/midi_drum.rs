@@ -516,3 +516,43 @@ fn a_muted_midi_slot_leaves_another_slot_on_its_channel_playing() {
     );
 }
 
+/// Picking another MIDI Out ends the notes still held on the old port before the switch, so
+/// nothing hangs there.
+#[test]
+fn picking_another_midi_out_ends_held_notes_on_the_old_port_first() {
+    let mut rig = Rig::new("midi");
+    rig.turn("instruments.0.midi.enabled", 1);
+    rig.runner.instruments[0].note_behavior = NoteBehavior::Hold;
+    rig.runtime
+        .dispatch_host_message(
+            HostMessage::RuntimeResult {
+                result: crate::RuntimeStoreResult::MidiListOutputsResult {
+                    outputs: vec![crate::MidiPort {
+                        id: "out-2".into(),
+                        name: "Synth".into(),
+                    }],
+                },
+            },
+            &mut rig.runner,
+            &mut rig.host,
+        )
+        .unwrap();
+    rig.hold(2, 3);
+    let on = rig.take_notes();
+    assert_eq!(on.len(), 1, "{on:?}");
+    rig.host.effects.clear();
+
+    rig.press_main_on("midi.output.out-2");
+
+    assert_eq!(
+        rig.take_notes(),
+        vec![vec![0x80 | (on[0][0] & 0x0F), on[0][1], 0]]
+    );
+    assert!(rig
+        .host
+        .effects
+        .contains(&RuntimePlatformEffect::MidiSelectOutput {
+            id: Some("out-2".into())
+        }));
+    assert_eq!(rig.runner.held_keys.held_count(), 0);
+}

@@ -55,6 +55,14 @@ impl NativeRunner {
                 self.show_toast("MIDI panic sent");
                 self.platform_effect_for_action(&action)
             }
+            PlatformAction::MidiOutput(_) => {
+                // Held MIDI notes end on the port they went out on, before the switch.
+                self.release_held_midi_keys();
+                if let Some(effect) = self.platform_effect_for_action(&action)? {
+                    self.outbox.push_platform_effect(effect);
+                }
+                Ok(None)
+            }
             PlatformAction::MidiCcLearn(slot) => {
                 if slot < MIDI_CC_SLOT_COUNT {
                     self.start_midi_cc_learn(slot);
@@ -229,7 +237,6 @@ impl NativeRunner {
             | PlatformAction::RecordingStartAudio
             | PlatformAction::RecordingStartAudioOled
             | PlatformAction::RecordingStop
-            | PlatformAction::MidiOutput(_)
             | PlatformAction::MidiInput(_)
             | PlatformAction::BluetoothScan
             | PlatformAction::BluetoothToggle(_)
