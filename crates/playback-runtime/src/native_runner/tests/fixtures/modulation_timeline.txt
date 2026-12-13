@@ -1,0 +1,254 @@
+play: SetAudioConfig 1 | SetDspConfig { generation: 1, config: DspRuntimeConfig { worker_warning_threshold: Percent85, bus_idle_threshold: Db120 } } | SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(100.0), pan_pos: Some(16) } | SetSynthParam { instrument_slot: 0, generation: 1, path: "synth.osc2.pulseWidthPct", value: 50.0 } | SetFxBusMixer { bus_index: 0, generation: 1, pan_pos: Some(16), volume_pct: Some(100.0) } | SetGlobalFxParam { slot_index: 0, generation: 1, param: MixPct, value: 100.0 }
+0.0: SetSynthParam { instrument_slot: 0, generation: 1, path: "synth.osc2.pulseWidthPct", value: 50.426983 }
+1.0: SetSynthParam { instrument_slot: 0, generation: 1, path: "synth.osc2.pulseWidthPct", value: 50.85351 }
+2.0: SetSynthParam { instrument_slot: 0, generation: 1, path: "synth.osc2.pulseWidthPct", value: 51.279125 }
+2.2: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(92.23543), pan_pos: Some(16) }
+2.3: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(85.00001), pan_pos: Some(16) }
+3.0: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(74.01924), pan_pos: Some(16) } | SetSynthParam { instrument_slot: 0, generation: 1, path: "synth.osc2.pulseWidthPct", value: 51.703365 }
+3.2: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(71.02223), pan_pos: Some(16) }
+3.3: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(70.0), pan_pos: Some(16) }
+4.0: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(74.01924), pan_pos: Some(16) } | SetSynthParam { instrument_slot: 0, generation: 1, path: "synth.osc2.pulseWidthPct", value: 52.125786 }
+4.2: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(78.7868), pan_pos: Some(16) }
+4.3: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(85.00001), pan_pos: Some(16) }
+5.0: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(100.0), pan_pos: Some(16) } | SetSynthParam { instrument_slot: 0, generation: 1, path: "synth.osc2.pulseWidthPct", value: 52.54593 } | SetInstrumentMixer { instrument_slot: 3, generation: 1, volume_pct: Some(57.14286), pan_pos: Some(16) }
+6.0: SetSynthParam { instrument_slot: 0, generation: 1, path: "synth.osc2.pulseWidthPct", value: 52.963345 }
+7.0: SetSynthParam { instrument_slot: 0, generation: 1, path: "synth.osc2.pulseWidthPct", value: 53.377586 }
+8.0: SetSynthParam { instrument_slot: 0, generation: 1, path: "synth.osc2.pulseWidthPct", value: 53.788216 }
+8.2: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(92.23543), pan_pos: Some(16) }
+8.3: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(85.00001), pan_pos: Some(16) }
+8 cc0: SetSynthParam { instrument_slot: 0, generation: 1, path: "synth.osc2.pulseWidthPct", value: 25.663216 }
+8 cc1: SetInstrumentMixer { instrument_slot: 2, generation: 1, volume_pct: Some(100.0), pan_pos: Some(13) }
+8 cc2: SetFxBusParam { bus_index: 0, slot_index: 0, generation: 1, param: Feedback, value: 0.85424495 }
+9.0: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(74.01924), pan_pos: Some(16) } | SetSynthParam { instrument_slot: 0, generation: 1, path: "synth.osc2.pulseWidthPct", value: 26.069784 }
+9.2: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(71.02223), pan_pos: Some(16) }
+9.3: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(70.0), pan_pos: Some(16) }
+10.0: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(74.01924), pan_pos: Some(16) } | SetSynthParam { instrument_slot: 0, generation: 1, path: "synth.osc2.pulseWidthPct", value: 26.471863 }
+10.2: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(78.7868), pan_pos: Some(16) }
+10.3: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(85.00001), pan_pos: Some(16) }
+11.0: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(100.0), pan_pos: Some(16) } | SetSynthParam { instrument_slot: 0, generation: 1, path: "synth.osc2.pulseWidthPct", value: 26.869019 } | SetInstrumentMixer { instrument_slot: 3, generation: 1, volume_pct: Some(71.42857), pan_pos: Some(16) }
+12.0: SetSynthParam { instrument_slot: 0, generation: 1, path: "synth.osc2.pulseWidthPct", value: 27.260826 } | SetGlobalFxParam { slot_index: 0, generation: 1, param: MixPct, value: 92.23543 }
+13.0: SetSynthParam { instrument_slot: 0, generation: 1, path: "synth.osc2.pulseWidthPct", value: 27.646866 } | SetGlobalFxParam { slot_index: 0, generation: 1, param: MixPct, value: 85.00001 }
+14.0: SetSynthParam { instrument_slot: 0, generation: 1, path: "synth.osc2.pulseWidthPct", value: 28.026728 } | SetGlobalFxParam { slot_index: 0, generation: 1, param: MixPct, value: 78.7868 }
+14.2: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(92.23543), pan_pos: Some(16) }
+14.3: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(85.00001), pan_pos: Some(16) }
+15.0: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(74.01924), pan_pos: Some(16) } | SetSynthParam { instrument_slot: 0, generation: 1, path: "synth.osc2.pulseWidthPct", value: 28.399998 } | SetGlobalFxParam { slot_index: 0, generation: 1, param: MixPct, value: 74.01924 }
+15.2: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(71.02223), pan_pos: Some(16) }
+15.3: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(70.0), pan_pos: Some(16) }
+16.0: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(74.01924), pan_pos: Some(16) } | SetSynthParam { instrument_slot: 0, generation: 1, path: "synth.osc2.pulseWidthPct", value: 28.766283 } | SetGlobalFxParam { slot_index: 0, generation: 1, param: MixPct, value: 71.02223 }
+16.2: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(78.7868), pan_pos: Some(16) }
+16.3: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(85.00001), pan_pos: Some(16) }
+17.0: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(100.0), pan_pos: Some(16) } | SetSynthParam { instrument_slot: 0, generation: 1, path: "synth.osc2.pulseWidthPct", value: 29.125193 } | SetGlobalFxParam { slot_index: 0, generation: 1, param: MixPct, value: 70.0 }
+18.0: SetSynthParam { instrument_slot: 0, generation: 1, path: "synth.osc2.pulseWidthPct", value: 29.476332 } | SetGlobalFxParam { slot_index: 0, generation: 1, param: MixPct, value: 71.02223 }
+19.0: SetSynthParam { instrument_slot: 0, generation: 1, path: "synth.osc2.pulseWidthPct", value: 29.819334 } | SetGlobalFxParam { slot_index: 0, generation: 1, param: MixPct, value: 74.01924 }
+20.0: SetSynthParam { instrument_slot: 0, generation: 1, path: "synth.osc2.pulseWidthPct", value: 30.153831 } | SetGlobalFxParam { slot_index: 0, generation: 1, param: MixPct, value: 78.7868 }
+20.2: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(92.23543), pan_pos: Some(16) }
+20.3: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(85.00001), pan_pos: Some(16) }
+20 xy: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(70.714294), pan_pos: Some(16) } | SetSynthParam { instrument_slot: 0, generation: 1, path: "synth.filter.resonance", value: 11.428572 }
+21.0: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(59.73353), pan_pos: Some(16) } | SetSynthParam { instrument_slot: 0, generation: 1, path: "synth.osc2.pulseWidthPct", value: 30.479462 } | SetGlobalFxParam { slot_index: 0, generation: 1, param: MixPct, value: 85.00001 }
+21.2: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(56.736523), pan_pos: Some(16) }
+21.3: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(55.714287), pan_pos: Some(16) }
+22.0: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(59.73353), pan_pos: Some(16) } | SetSynthParam { instrument_slot: 0, generation: 1, path: "synth.osc2.pulseWidthPct", value: 30.795877 } | SetGlobalFxParam { slot_index: 0, generation: 1, param: MixPct, value: 92.23543 }
+22.2: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(64.50108), pan_pos: Some(16) }
+22.3: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(70.714294), pan_pos: Some(16) }
+23.0: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(85.71429), pan_pos: Some(16) } | SetSynthParam { instrument_slot: 0, generation: 1, path: "synth.osc2.pulseWidthPct", value: 31.102743 } | SetGlobalFxParam { slot_index: 0, generation: 1, param: MixPct, value: 100.0 } | SetInstrumentMixer { instrument_slot: 3, generation: 1, volume_pct: Some(57.14286), pan_pos: Some(16) }
+23.2: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(93.47886), pan_pos: Some(16) }
+23.3: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(100.0), pan_pos: Some(16) }
+24.0: SetSynthParam { instrument_slot: 0, generation: 1, path: "synth.osc2.pulseWidthPct", value: 31.399723 } | SetFxBusMixer { bus_index: 0, generation: 1, pan_pos: Some(16), volume_pct: Some(96.08422) }
+25.0: SetSynthParam { instrument_slot: 0, generation: 1, path: "synth.osc2.pulseWidthPct", value: 31.686508 } | SetFxBusMixer { bus_index: 0, generation: 1, pan_pos: Some(16), volume_pct: Some(92.23543) }
+26.0: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(85.71429), pan_pos: Some(16) } | SetSynthParam { instrument_slot: 0, generation: 1, path: "synth.osc2.pulseWidthPct", value: 31.962786 } | SetFxBusMixer { bus_index: 0, generation: 1, pan_pos: Some(16), volume_pct: Some(88.5195) }
+26.2: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(77.949715), pan_pos: Some(16) }
+26.3: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(70.714294), pan_pos: Some(16) }
+27.0: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(59.73353), pan_pos: Some(16) } | SetSynthParam { instrument_slot: 0, generation: 1, path: "synth.osc2.pulseWidthPct", value: 32.228256 } | SetFxBusMixer { bus_index: 0, generation: 1, pan_pos: Some(16), volume_pct: Some(85.00001) }
+27.2: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(56.736523), pan_pos: Some(16) }
+27.3: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(55.714287), pan_pos: Some(16) }
+28.0: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(59.73353), pan_pos: Some(16) } | SetSynthParam { instrument_slot: 0, generation: 1, path: "synth.osc2.pulseWidthPct", value: 32.482647 } | SetFxBusMixer { bus_index: 0, generation: 1, pan_pos: Some(16), volume_pct: Some(81.73716) }
+28.2: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(64.50108), pan_pos: Some(16) }
+28.3: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(70.714294), pan_pos: Some(16) }
+29.0: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(85.71429), pan_pos: Some(16) } | SetSynthParam { instrument_slot: 0, generation: 1, path: "synth.osc2.pulseWidthPct", value: 32.725677 } | SetFxBusMixer { bus_index: 0, generation: 1, pan_pos: Some(16), volume_pct: Some(78.7868) }
+29.2: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(93.47886), pan_pos: Some(16) }
+29.3: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(100.0), pan_pos: Some(16) }
+30.0: SetSynthParam { instrument_slot: 0, generation: 1, path: "synth.osc2.pulseWidthPct", value: 32.957085 } | SetFxBusMixer { bus_index: 0, generation: 1, pan_pos: Some(16), volume_pct: Some(76.19941) }
+30 edit: SetSynthParam { instrument_slot: 0, generation: 1, path: "synth.osc2.pulseWidthPct", value: 44.082085 }
+31.0: SetSynthParam { instrument_slot: 0, generation: 1, path: "synth.osc2.pulseWidthPct", value: 44.30163 } | SetFxBusMixer { bus_index: 0, generation: 1, pan_pos: Some(16), volume_pct: Some(74.01924) }
+32.0: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(85.71429), pan_pos: Some(16) } | SetSynthParam { instrument_slot: 0, generation: 1, path: "synth.osc2.pulseWidthPct", value: 44.50907 } | SetFxBusMixer { bus_index: 0, generation: 1, pan_pos: Some(16), volume_pct: Some(72.283615) }
+32.2: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(77.949715), pan_pos: Some(16) }
+32.3: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(70.714294), pan_pos: Some(16) }
+33.0: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(59.73353), pan_pos: Some(16) } | SetSynthParam { instrument_slot: 0, generation: 1, path: "synth.osc2.pulseWidthPct", value: 44.704185 } | SetFxBusMixer { bus_index: 0, generation: 1, pan_pos: Some(16), volume_pct: Some(71.02223) }
+33.2: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(56.736523), pan_pos: Some(16) }
+33.3: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(55.714287), pan_pos: Some(16) }
+34.0: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(59.73353), pan_pos: Some(16) } | SetSynthParam { instrument_slot: 0, generation: 1, path: "synth.osc2.pulseWidthPct", value: 44.886772 } | SetFxBusMixer { bus_index: 0, generation: 1, pan_pos: Some(16), volume_pct: Some(70.25666) }
+34.2: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(64.50108), pan_pos: Some(16) }
+34.3: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(70.714294), pan_pos: Some(16) }
+35.0: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(85.71429), pan_pos: Some(16) } | SetSynthParam { instrument_slot: 0, generation: 1, path: "synth.osc2.pulseWidthPct", value: 45.05663 } | SetFxBusMixer { bus_index: 0, generation: 1, pan_pos: Some(16), volume_pct: Some(70.0) }
+35.2: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(93.47886), pan_pos: Some(16) }
+35.3: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(100.0), pan_pos: Some(16) }
+36.0: SetSynthParam { instrument_slot: 0, generation: 1, path: "synth.osc2.pulseWidthPct", value: 45.21357 } | SetFxBusMixer { bus_index: 0, generation: 1, pan_pos: Some(16), volume_pct: Some(70.25666) } | SetGlobalFxParam { slot_index: 0, generation: 1, param: MixPct, value: 92.23543 }
+37.0: SetSynthParam { instrument_slot: 0, generation: 1, path: "synth.osc2.pulseWidthPct", value: 45.357437 } | SetFxBusMixer { bus_index: 0, generation: 1, pan_pos: Some(16), volume_pct: Some(71.02223) } | SetGlobalFxParam { slot_index: 0, generation: 1, param: MixPct, value: 85.00001 }
+38.0: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(85.71429), pan_pos: Some(16) } | SetSynthParam { instrument_slot: 0, generation: 1, path: "synth.osc2.pulseWidthPct", value: 45.48807 } | SetFxBusMixer { bus_index: 0, generation: 1, pan_pos: Some(16), volume_pct: Some(72.283615) } | SetGlobalFxParam { slot_index: 0, generation: 1, param: MixPct, value: 78.7868 }
+38.2: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(77.949715), pan_pos: Some(16) }
+38.3: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(70.714294), pan_pos: Some(16) }
+39.0: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(59.73353), pan_pos: Some(16) } | SetSynthParam { instrument_slot: 0, generation: 1, path: "synth.osc2.pulseWidthPct", value: 45.605328 } | SetFxBusMixer { bus_index: 0, generation: 1, pan_pos: Some(16), volume_pct: Some(74.01924) } | SetGlobalFxParam { slot_index: 0, generation: 1, param: MixPct, value: 74.01924 }
+39.2: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(56.736523), pan_pos: Some(16) }
+39.3: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(55.714287), pan_pos: Some(16) }
+40.0: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(59.73353), pan_pos: Some(16) } | SetSynthParam { instrument_slot: 0, generation: 1, path: "synth.osc2.pulseWidthPct", value: 45.70909 } | SetFxBusMixer { bus_index: 0, generation: 1, pan_pos: Some(16), volume_pct: Some(76.19941) } | SetGlobalFxParam { slot_index: 0, generation: 1, param: MixPct, value: 71.02223 }
+40.2: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(64.50108), pan_pos: Some(16) }
+40.3: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(70.714294), pan_pos: Some(16) }
+40 cc0: SetSynthParam { instrument_slot: 0, generation: 1, path: "synth.osc2.pulseWidthPct", value: 95.0 }
+40 cc1: SetInstrumentMixer { instrument_slot: 2, generation: 1, volume_pct: Some(100.0), pan_pos: Some(5) }
+40 cc2: SetFxBusParam { bus_index: 0, slot_index: 0, generation: 1, param: Feedback, value: 0.68969756 }
+41.0: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(85.71429), pan_pos: Some(16) } | SetFxBusMixer { bus_index: 0, generation: 1, pan_pos: Some(16), volume_pct: Some(78.7868) } | SetGlobalFxParam { slot_index: 0, generation: 1, param: MixPct, value: 70.0 } | SetInstrumentMixer { instrument_slot: 3, generation: 1, volume_pct: Some(71.42857), pan_pos: Some(16) }
+41.2: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(93.47886), pan_pos: Some(16) }
+41.3: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(100.0), pan_pos: Some(16) }
+42.0: SetFxBusMixer { bus_index: 0, generation: 1, pan_pos: Some(16), volume_pct: Some(81.73716) } | SetGlobalFxParam { slot_index: 0, generation: 1, param: MixPct, value: 71.02223 }
+43.0: SetFxBusMixer { bus_index: 0, generation: 1, pan_pos: Some(16), volume_pct: Some(85.00001) } | SetGlobalFxParam { slot_index: 0, generation: 1, param: MixPct, value: 74.01924 }
+44.0: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(85.71429), pan_pos: Some(16) } | SetFxBusMixer { bus_index: 0, generation: 1, pan_pos: Some(16), volume_pct: Some(88.5195) } | SetGlobalFxParam { slot_index: 0, generation: 1, param: MixPct, value: 78.7868 }
+44.2: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(77.949715), pan_pos: Some(16) }
+44.3: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(70.714294), pan_pos: Some(16) }
+45.0: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(59.73353), pan_pos: Some(16) } | SetFxBusMixer { bus_index: 0, generation: 1, pan_pos: Some(16), volume_pct: Some(92.23543) } | SetGlobalFxParam { slot_index: 0, generation: 1, param: MixPct, value: 85.00001 }
+45.2: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(56.736523), pan_pos: Some(16) }
+45.3: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(55.714287), pan_pos: Some(16) }
+46.0: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(59.73353), pan_pos: Some(16) } | SetFxBusMixer { bus_index: 0, generation: 1, pan_pos: Some(16), volume_pct: Some(96.08422) } | SetGlobalFxParam { slot_index: 0, generation: 1, param: MixPct, value: 92.23543 }
+46.2: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(64.50108), pan_pos: Some(16) }
+46.3: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(70.714294), pan_pos: Some(16) }
+47.0: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(85.71429), pan_pos: Some(16) } | SetFxBusMixer { bus_index: 0, generation: 1, pan_pos: Some(16), volume_pct: Some(100.0) } | SetGlobalFxParam { slot_index: 0, generation: 1, param: MixPct, value: 100.0 }
+47.2: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(93.47886), pan_pos: Some(16) }
+47.3: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(100.0), pan_pos: Some(16) }
+50.0: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(85.71429), pan_pos: Some(16) }
+50.2: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(77.949715), pan_pos: Some(16) }
+50.3: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(70.714294), pan_pos: Some(16) }
+51.0: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(59.73353), pan_pos: Some(16) }
+51.2: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(56.736523), pan_pos: Some(16) }
+51.3: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(55.714287), pan_pos: Some(16) }
+52.0: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(59.73353), pan_pos: Some(16) }
+52.2: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(64.50108), pan_pos: Some(16) }
+52.3: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(70.714294), pan_pos: Some(16) }
+53.0: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(85.71429), pan_pos: Some(16) } | SetInstrumentMixer { instrument_slot: 3, generation: 1, volume_pct: Some(57.14286), pan_pos: Some(16) }
+53.2: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(93.47886), pan_pos: Some(16) }
+53.3: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(100.0), pan_pos: Some(16) }
+56.0: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(85.71429), pan_pos: Some(16) }
+56.2: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(77.949715), pan_pos: Some(16) }
+56.3: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(70.714294), pan_pos: Some(16) }
+57.0: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(59.73353), pan_pos: Some(16) }
+57.2: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(56.736523), pan_pos: Some(16) }
+57.3: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(55.714287), pan_pos: Some(16) }
+58.0: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(59.73353), pan_pos: Some(16) }
+58.2: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(64.50108), pan_pos: Some(16) }
+58.3: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(70.714294), pan_pos: Some(16) }
+59.0: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(85.71429), pan_pos: Some(16) }
+59.2: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(93.47886), pan_pos: Some(16) }
+59.3: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(100.0), pan_pos: Some(16) }
+60.0: SetGlobalFxParam { slot_index: 0, generation: 1, param: MixPct, value: 92.23543 }
+60 xy: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(80.0), pan_pos: Some(16) } | SetSynthParam { instrument_slot: 0, generation: 1, path: "synth.filter.resonance", value: 20.0 }
+61.0: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(75.98075), pan_pos: Some(16) } | SetGlobalFxParam { slot_index: 0, generation: 1, param: MixPct, value: 85.00001 }
+61.2: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(71.2132), pan_pos: Some(16) }
+61.3: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(65.0), pan_pos: Some(16) }
+62.0: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(50.0), pan_pos: Some(16) } | SetGlobalFxParam { slot_index: 0, generation: 1, param: MixPct, value: 78.7868 }
+62.2: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(42.235428), pan_pos: Some(16) }
+62.3: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(35.000008), pan_pos: Some(16) }
+63.0: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(24.019241), pan_pos: Some(16) } | SetGlobalFxParam { slot_index: 0, generation: 1, param: MixPct, value: 74.01924 }
+63.2: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(21.022234), pan_pos: Some(16) }
+63.3: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(20.0), pan_pos: Some(16) }
+64.0: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(24.019241), pan_pos: Some(16) } | SetGlobalFxParam { slot_index: 0, generation: 1, param: MixPct, value: 71.02223 }
+64.2: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(28.786797), pan_pos: Some(16) }
+64.3: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(35.000008), pan_pos: Some(16) }
+65.0: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(50.0), pan_pos: Some(16) } | SetGlobalFxParam { slot_index: 0, generation: 1, param: MixPct, value: 70.0 }
+65.2: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(57.76457), pan_pos: Some(16) }
+65.3: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(65.0), pan_pos: Some(16) }
+66.0: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(75.98076), pan_pos: Some(16) } | SetGlobalFxParam { slot_index: 0, generation: 1, param: MixPct, value: 71.02223 }
+66.2: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(78.97777), pan_pos: Some(16) }
+66.3: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(80.0), pan_pos: Some(16) }
+67.0: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(75.98075), pan_pos: Some(16) } | SetGlobalFxParam { slot_index: 0, generation: 1, param: MixPct, value: 74.01924 }
+67.2: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(71.2132), pan_pos: Some(16) }
+67.3: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(65.0), pan_pos: Some(16) }
+68.0: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(50.0), pan_pos: Some(16) } | SetGlobalFxParam { slot_index: 0, generation: 1, param: MixPct, value: 78.7868 }
+68.2: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(42.235428), pan_pos: Some(16) }
+68.3: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(35.000008), pan_pos: Some(16) }
+69.0: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(24.019241), pan_pos: Some(16) } | SetGlobalFxParam { slot_index: 0, generation: 1, param: MixPct, value: 85.00001 }
+69.2: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(21.022234), pan_pos: Some(16) }
+69.3: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(20.0), pan_pos: Some(16) }
+70.0: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(24.019241), pan_pos: Some(16) } | SetGlobalFxParam { slot_index: 0, generation: 1, param: MixPct, value: 92.23543 }
+70.2: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(28.786797), pan_pos: Some(16) }
+70.3: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(35.000008), pan_pos: Some(16) }
+71.0: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(50.0), pan_pos: Some(16) } | SetGlobalFxParam { slot_index: 0, generation: 1, param: MixPct, value: 100.0 } | SetInstrumentMixer { instrument_slot: 3, generation: 1, volume_pct: Some(71.42857), pan_pos: Some(16) }
+71.2: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(57.76457), pan_pos: Some(16) }
+71.3: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(65.0), pan_pos: Some(16) }
+72.0: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(75.98076), pan_pos: Some(16) } | SetFxBusMixer { bus_index: 0, generation: 1, pan_pos: Some(16), volume_pct: Some(96.08422) }
+72.2: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(78.97777), pan_pos: Some(16) }
+72.3: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(80.0), pan_pos: Some(16) }
+73.0: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(75.98075), pan_pos: Some(16) } | SetFxBusMixer { bus_index: 0, generation: 1, pan_pos: Some(16), volume_pct: Some(92.23543) }
+73.2: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(71.2132), pan_pos: Some(16) }
+73.3: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(65.0), pan_pos: Some(16) }
+74.0: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(50.0), pan_pos: Some(16) } | SetFxBusMixer { bus_index: 0, generation: 1, pan_pos: Some(16), volume_pct: Some(88.5195) }
+74.2: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(42.235428), pan_pos: Some(16) }
+74.3: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(35.000008), pan_pos: Some(16) }
+75.0: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(24.019241), pan_pos: Some(16) } | SetFxBusMixer { bus_index: 0, generation: 1, pan_pos: Some(16), volume_pct: Some(85.00001) }
+75.2: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(21.022234), pan_pos: Some(16) }
+75.3: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(20.0), pan_pos: Some(16) }
+76.0: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(24.019241), pan_pos: Some(16) } | SetFxBusMixer { bus_index: 0, generation: 1, pan_pos: Some(16), volume_pct: Some(81.73716) }
+76.2: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(28.786797), pan_pos: Some(16) }
+76.3: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(35.000008), pan_pos: Some(16) }
+77.0: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(50.0), pan_pos: Some(16) } | SetFxBusMixer { bus_index: 0, generation: 1, pan_pos: Some(16), volume_pct: Some(78.7868) }
+77.2: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(57.76457), pan_pos: Some(16) }
+77.3: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(65.0), pan_pos: Some(16) }
+78.0: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(75.98076), pan_pos: Some(16) } | SetFxBusMixer { bus_index: 0, generation: 1, pan_pos: Some(16), volume_pct: Some(76.19941) }
+78.2: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(78.97777), pan_pos: Some(16) }
+78.3: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(80.0), pan_pos: Some(16) }
+79.0: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(75.98075), pan_pos: Some(16) } | SetFxBusMixer { bus_index: 0, generation: 1, pan_pos: Some(16), volume_pct: Some(74.01924) }
+79.2: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(71.2132), pan_pos: Some(16) }
+79.3: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(65.0), pan_pos: Some(16) }
+80.0: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(50.0), pan_pos: Some(16) } | SetFxBusMixer { bus_index: 0, generation: 1, pan_pos: Some(16), volume_pct: Some(72.283615) }
+80.2: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(42.235428), pan_pos: Some(16) }
+80.3: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(35.000008), pan_pos: Some(16) }
+81.0: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(24.019241), pan_pos: Some(16) } | SetFxBusMixer { bus_index: 0, generation: 1, pan_pos: Some(16), volume_pct: Some(71.02223) }
+81.2: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(21.022234), pan_pos: Some(16) }
+81.3: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(20.0), pan_pos: Some(16) }
+82.0: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(24.019241), pan_pos: Some(16) } | SetFxBusMixer { bus_index: 0, generation: 1, pan_pos: Some(16), volume_pct: Some(70.25666) }
+82.2: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(28.786797), pan_pos: Some(16) }
+82.3: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(35.000008), pan_pos: Some(16) }
+83.0: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(50.0), pan_pos: Some(16) } | SetSynthParam { instrument_slot: 0, generation: 1, path: "synth.osc2.pulseWidthPct", value: 94.99402 } | SetFxBusMixer { bus_index: 0, generation: 1, pan_pos: Some(16), volume_pct: Some(70.0) } | SetInstrumentMixer { instrument_slot: 3, generation: 1, volume_pct: Some(57.14286), pan_pos: Some(16) }
+83.2: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(57.76457), pan_pos: Some(16) }
+83.3: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(65.0), pan_pos: Some(16) }
+84.0: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(75.98076), pan_pos: Some(16) } | SetSynthParam { instrument_slot: 0, generation: 1, path: "synth.osc2.pulseWidthPct", value: 94.59686 } | SetFxBusMixer { bus_index: 0, generation: 1, pan_pos: Some(16), volume_pct: Some(70.25666) } | SetGlobalFxParam { slot_index: 0, generation: 1, param: MixPct, value: 92.23543 }
+84.2: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(78.97777), pan_pos: Some(16) }
+84.3: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(80.0), pan_pos: Some(16) }
+85.0: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(75.98075), pan_pos: Some(16) } | SetSynthParam { instrument_slot: 0, generation: 1, path: "synth.osc2.pulseWidthPct", value: 94.194786 } | SetFxBusMixer { bus_index: 0, generation: 1, pan_pos: Some(16), volume_pct: Some(71.02223) } | SetGlobalFxParam { slot_index: 0, generation: 1, param: MixPct, value: 85.00001 }
+85.2: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(71.2132), pan_pos: Some(16) }
+85.3: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(65.0), pan_pos: Some(16) }
+86.0: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(50.0), pan_pos: Some(16) } | SetSynthParam { instrument_slot: 0, generation: 1, path: "synth.osc2.pulseWidthPct", value: 93.788216 } | SetFxBusMixer { bus_index: 0, generation: 1, pan_pos: Some(16), volume_pct: Some(72.283615) } | SetGlobalFxParam { slot_index: 0, generation: 1, param: MixPct, value: 78.7868 }
+86.2: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(42.235428), pan_pos: Some(16) }
+86.3: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(35.000008), pan_pos: Some(16) }
+87.0: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(24.019241), pan_pos: Some(16) } | SetSynthParam { instrument_slot: 0, generation: 1, path: "synth.osc2.pulseWidthPct", value: 93.37759 } | SetFxBusMixer { bus_index: 0, generation: 1, pan_pos: Some(16), volume_pct: Some(74.01924) } | SetGlobalFxParam { slot_index: 0, generation: 1, param: MixPct, value: 74.01924 }
+87.2: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(21.022234), pan_pos: Some(16) }
+87.3: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(20.0), pan_pos: Some(16) }
+88.0: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(24.019241), pan_pos: Some(16) } | SetSynthParam { instrument_slot: 0, generation: 1, path: "synth.osc2.pulseWidthPct", value: 92.96335 } | SetFxBusMixer { bus_index: 0, generation: 1, pan_pos: Some(16), volume_pct: Some(76.19941) } | SetGlobalFxParam { slot_index: 0, generation: 1, param: MixPct, value: 71.02223 }
+88.2: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(28.786797), pan_pos: Some(16) }
+88.3: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(35.000008), pan_pos: Some(16) }
+89.0: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(50.0), pan_pos: Some(16) } | SetSynthParam { instrument_slot: 0, generation: 1, path: "synth.osc2.pulseWidthPct", value: 92.54593 } | SetFxBusMixer { bus_index: 0, generation: 1, pan_pos: Some(16), volume_pct: Some(78.7868) } | SetGlobalFxParam { slot_index: 0, generation: 1, param: MixPct, value: 70.0 }
+89.2: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(57.76457), pan_pos: Some(16) }
+89.3: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(65.0), pan_pos: Some(16) }
+90.0: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(75.98076), pan_pos: Some(16) } | SetSynthParam { instrument_slot: 0, generation: 1, path: "synth.osc2.pulseWidthPct", value: 92.125786 } | SetFxBusMixer { bus_index: 0, generation: 1, pan_pos: Some(16), volume_pct: Some(81.73716) } | SetGlobalFxParam { slot_index: 0, generation: 1, param: MixPct, value: 71.02223 }
+90.2: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(78.97777), pan_pos: Some(16) }
+90.3: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(80.0), pan_pos: Some(16) }
+91.0: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(75.98075), pan_pos: Some(16) } | SetSynthParam { instrument_slot: 0, generation: 1, path: "synth.osc2.pulseWidthPct", value: 91.70337 } | SetFxBusMixer { bus_index: 0, generation: 1, pan_pos: Some(16), volume_pct: Some(85.00001) } | SetGlobalFxParam { slot_index: 0, generation: 1, param: MixPct, value: 74.01924 }
+91.2: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(71.2132), pan_pos: Some(16) }
+91.3: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(65.0), pan_pos: Some(16) }
+92.0: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(50.0), pan_pos: Some(16) } | SetSynthParam { instrument_slot: 0, generation: 1, path: "synth.osc2.pulseWidthPct", value: 91.27912 } | SetFxBusMixer { bus_index: 0, generation: 1, pan_pos: Some(16), volume_pct: Some(88.5195) } | SetGlobalFxParam { slot_index: 0, generation: 1, param: MixPct, value: 78.7868 }
+92.2: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(42.235428), pan_pos: Some(16) }
+92.3: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(35.000008), pan_pos: Some(16) }
+93.0: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(24.019241), pan_pos: Some(16) } | SetSynthParam { instrument_slot: 0, generation: 1, path: "synth.osc2.pulseWidthPct", value: 90.85351 } | SetFxBusMixer { bus_index: 0, generation: 1, pan_pos: Some(16), volume_pct: Some(92.23543) } | SetGlobalFxParam { slot_index: 0, generation: 1, param: MixPct, value: 85.00001 }
+93.2: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(21.022234), pan_pos: Some(16) }
+93.3: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(20.0), pan_pos: Some(16) }
+94.0: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(24.019241), pan_pos: Some(16) } | SetSynthParam { instrument_slot: 0, generation: 1, path: "synth.osc2.pulseWidthPct", value: 90.42699 } | SetFxBusMixer { bus_index: 0, generation: 1, pan_pos: Some(16), volume_pct: Some(96.08422) } | SetGlobalFxParam { slot_index: 0, generation: 1, param: MixPct, value: 92.23543 }
+94.2: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(28.786797), pan_pos: Some(16) }
+94.3: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(35.000008), pan_pos: Some(16) }
+95.0: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(50.0), pan_pos: Some(16) } | SetSynthParam { instrument_slot: 0, generation: 1, path: "synth.osc2.pulseWidthPct", value: 90.0 } | SetFxBusMixer { bus_index: 0, generation: 1, pan_pos: Some(16), volume_pct: Some(100.0) } | SetGlobalFxParam { slot_index: 0, generation: 1, param: MixPct, value: 100.0 }
+95.2: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(57.76457), pan_pos: Some(16) }
+95.3: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(65.0), pan_pos: Some(16) }
+stop: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(50.0), pan_pos: Some(16) } | SetGlobalFxSlot { slot_index: 0, generation: 2, fx_type: "compressor", params: {"attackMs": Number(36), "makeupDb": Number(0), "mixPct": Number(100), "ratio": Number(4), "releaseMs": Number(100), "thresholdDb": Number(-12)} }
+menu instruments.0.synth.osc2.pulseWidthPct = Some(90) saved 90
+menu instruments.1.mixer.volume = Some(50) saved 50
+menu instruments.2.mixer.pan = None saved 5
+menu instruments.3.mixer.volume = Some(57) saved 57
+menu mixer.buses.0.slot1.params.feedback = Some(69) saved 0.69
+menu mixer.buses.0.volume = Some(100) saved 100
+menu layers.2.build.behaviorConfig.lengthSteps = Some(40) saved 32

@@ -266,6 +266,7 @@ mod modulation_lfo_sweep;
 mod modulation_runtime;
 mod modulation_runtime_commands;
 mod modulation_runtime_fx;
+mod modulation_timeline;
 mod name_edit_flow;
 mod note_lifetime_fuzz;
 mod note_lifetime_timeline;
