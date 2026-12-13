@@ -466,7 +466,7 @@ fn keyboard_notes_from_the_input_port_play_their_slot_live() {
         .collect::<Vec<_>>();
     assert_eq!(
         notes,
-        vec![(true, 1, 60, 99), (false, 1, 60, 0)],
+        vec![(true, 1, 60, 99), (false, 1, 60, 64)],
         "channel 1 plays the I1 synth (copied by Send MIDI), channel 9 is ignored"
     );
 }

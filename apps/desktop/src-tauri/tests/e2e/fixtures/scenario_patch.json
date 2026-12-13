@@ -326,7 +326,7 @@
         },
         "sample": {
           "amp": {
-            "gainPct": 286,
+            "gainPct": 100,
             "velocitySensitivityPct": 100
           },
           "ampEnv": {
@@ -693,7 +693,7 @@
         },
         "sample": {
           "amp": {
-            "gainPct": 286,
+            "gainPct": 100,
             "velocitySensitivityPct": 100
           },
           "ampEnv": {
@@ -1205,7 +1205,7 @@
         },
         "sample": {
           "amp": {
-            "gainPct": 286,
+            "gainPct": 100,
             "velocitySensitivityPct": 100
           },
           "ampEnv": {
@@ -1572,7 +1572,7 @@
         },
         "sample": {
           "amp": {
-            "gainPct": 286,
+            "gainPct": 100,
             "velocitySensitivityPct": 100
           },
           "ampEnv": {
@@ -1939,7 +1939,7 @@
         },
         "sample": {
           "amp": {
-            "gainPct": 286,
+            "gainPct": 100,
             "velocitySensitivityPct": 100
           },
           "ampEnv": {
@@ -2306,7 +2306,7 @@
         },
         "sample": {
           "amp": {
-            "gainPct": 286,
+            "gainPct": 100,
             "velocitySensitivityPct": 100
           },
           "ampEnv": {
@@ -2673,7 +2673,7 @@
         },
         "sample": {
           "amp": {
-            "gainPct": 286,
+            "gainPct": 100,
             "velocitySensitivityPct": 100
           },
           "ampEnv": {
@@ -3040,7 +3040,7 @@
         },
         "sample": {
           "amp": {
-            "gainPct": 286,
+            "gainPct": 100,
             "velocitySensitivityPct": 100
           },
           "ampEnv": {
