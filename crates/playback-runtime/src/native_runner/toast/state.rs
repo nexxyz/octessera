@@ -23,13 +23,18 @@ impl NativeRunner {
                 .is_some_and(|started| now.duration_since(started) >= Duration::from_millis(1000))
         {
             let message = if self.display.ui.combined_modifier_held {
-                "Help: Sh+Fn+Main"
+                Some("Help: Sh+Fn+Main")
             } else if self.display.ui.fn_held {
-                "Fn: nav/alt"
+                Some("Fn: nav/alt")
+            } else if self.active_play_mode == super::super::play_pages::ActivePlayMode::None {
+                Some("Sh: assign/edit")
             } else {
-                "Sh: assign/edit"
+                // A Play page gives Shift its own meaning (a view, a bank, a step down).
+                None
             };
-            self.show_toast(message);
+            if let Some(message) = message {
+                self.show_toast(message);
+            }
             self.display.modifier_hint_started_at = None;
         }
         if let (Some(toast), None) = (&self.display.toast, self.display.toast_expires_at) {

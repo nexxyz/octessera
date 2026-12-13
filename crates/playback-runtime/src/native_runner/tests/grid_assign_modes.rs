@@ -150,3 +150,21 @@ fn drum_assign_suppresses_the_shift_hint_until_back_leaves_it() {
         );
     }
 }
+
+#[test]
+fn an_open_play_page_suppresses_the_shift_hint() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    device_input(&mut runner, json!({ "type": "button_fn", "pressed": true }));
+    device_input(&mut runner, json!({ "type": "grid_press", "x": 7, "y": 0 }));
+    device_input(
+        &mut runner,
+        json!({ "type": "grid_release", "x": 7, "y": 0 }),
+    );
+    device_input(
+        &mut runner,
+        json!({ "type": "button_fn", "pressed": false }),
+    );
+    assert_eq!(runner.active_play_mode, ActivePlayMode::Page(PlayMode::Mix));
+    clear_toast(&mut runner);
+    assert_eq!(hold_shift_past_the_hint_delay(&mut runner), None);
+}
