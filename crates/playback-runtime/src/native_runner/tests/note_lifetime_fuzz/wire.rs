@@ -81,6 +81,7 @@ impl Wire {
             bpm: runner.clock_bpm(),
             sync_source: runner.transport.sync_source.clone(),
             midi_out_internal_channels: 0,
+            midi_echo_guard: true,
             ..RuntimeConfig::default()
         });
         let host = FakeHost {

@@ -98,6 +98,7 @@ impl HeadlessSession {
                 midi_clock_out_enabled: false,
                 midi_out_enabled: false,
                 midi_out_internal_channels: 0,
+                midi_echo_guard: true,
             }),
             runner: NativeRunner::new_with_unbuilt_menu(
                 crate::runtime_worker::desktop_native_runner_config(),

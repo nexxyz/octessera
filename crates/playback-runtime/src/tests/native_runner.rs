@@ -139,6 +139,7 @@ fn native_runner_publishes_runtime_config_changes_once() {
                 midi_clock_out_enabled: false,
                 midi_out_enabled: false,
                 midi_out_internal_channels: 0,
+                midi_echo_guard: false,
             }
         }
     )));
@@ -176,6 +177,7 @@ fn native_runner_publishes_runtime_config_changes_once() {
                 midi_clock_out_enabled: true,
                 midi_out_enabled: true,
                 midi_out_internal_channels: 0,
+                midi_echo_guard: false,
             }
         } if (*bpm - 93.5).abs() < f64::EPSILON
     )));

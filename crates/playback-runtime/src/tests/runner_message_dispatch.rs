@@ -72,6 +72,7 @@ fn dispatch_consumes_native_runtime_config_publication() {
                     midi_clock_out_enabled: true,
                     midi_out_enabled: true,
                     midi_out_internal_channels: u16::MAX,
+                    midi_echo_guard: true,
                 },
             }])
         }
@@ -107,6 +108,7 @@ fn dispatch_consumes_native_runtime_config_publication() {
             midi_clock_out_enabled: true,
             midi_out_enabled: true,
             midi_out_internal_channels: u16::MAX,
+            midi_echo_guard: true,
         }
     );
 }

@@ -67,6 +67,7 @@ fn copying() -> (PlaybackRuntime, FakeHost, Instant) {
         midi_clock_out_enabled: false,
         midi_out_enabled: true,
         midi_out_internal_channels: u16::MAX,
+        midi_echo_guard: true,
     });
     let origin = Instant::now();
     let mut host = FakeHost {
@@ -208,6 +209,7 @@ fn a_held_copy_ended_by_a_mute_ends_no_earlier_than_it_starts() {
     );
     let muted = RuntimeConfig {
         midi_out_internal_channels: !(1 << 1),
+        midi_echo_guard: true,
         ..runtime.config().clone()
     };
     runtime

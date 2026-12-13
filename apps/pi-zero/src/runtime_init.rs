@@ -24,6 +24,7 @@ pub(crate) fn new_runtime(
         midi_clock_out_enabled: false,
         midi_out_enabled: false,
         midi_out_internal_channels: 0,
+        midi_echo_guard: true,
     });
     let delay = crate::audio::sequenced_output_delay(audio_optimization);
     #[cfg(feature = "profiling")]

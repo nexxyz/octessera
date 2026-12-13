@@ -363,6 +363,7 @@ fn midi_start_goes_out_with_the_downbeat_clock_but_continue_does_not() {
         midi_clock_out_enabled: true,
         midi_out_enabled: true,
         midi_out_internal_channels: u16::MAX,
+        midi_echo_guard: true,
     });
     let mut host = FakeHost::default();
     let mut ingest = |runtime: &mut PlaybackRuntime, transport| {

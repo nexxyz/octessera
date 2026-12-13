@@ -556,3 +556,30 @@ fn picking_another_midi_out_ends_held_notes_on_the_old_port_first() {
         }));
     assert_eq!(rig.runner.held_keys.held_count(), 0);
 }
+
+/// The echo guard is armed only while MIDI In and MIDI Out are the same device, the only way
+/// Octessera's own notes can come straight back.
+#[test]
+fn the_echo_guard_is_armed_only_while_midi_in_and_out_are_the_same_device() {
+    let mut rig = Rig::new("midi");
+    let mut host_picks = |input: Option<&str>| {
+        rig.runtime
+            .dispatch_host_message(
+                HostMessage::RuntimeResult {
+                    result: crate::RuntimeStoreResult::MidiStatus {
+                        ok: true,
+                        message: None,
+                        selected_out_id: Some("out-1".into()),
+                        selected_in_id: input.map(String::from),
+                    },
+                },
+                &mut rig.runner,
+                &mut rig.host,
+            )
+            .unwrap();
+        rig.runtime.config().midi_echo_guard
+    };
+    assert!(!host_picks(None), "no MIDI In");
+    assert!(!host_picks(Some("pads")), "another device");
+    assert!(host_picks(Some("out-1")), "the same device");
+}

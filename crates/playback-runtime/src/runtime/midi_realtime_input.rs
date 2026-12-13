@@ -55,9 +55,10 @@ impl PlaybackRuntime {
                 0xFC => HostMessage::MidiRealtimeStop,
                 _ => continue,
             };
-            if self
-                .sent_midi_notes
-                .is_transport_echo(*byte, received_at.unwrap_or_else(|| host.now()))
+            if self.config.midi_echo_guard
+                && self
+                    .sent_midi_notes
+                    .is_transport_echo(*byte, received_at.unwrap_or_else(|| host.now()))
             {
                 continue;
             }

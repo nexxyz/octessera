@@ -77,6 +77,7 @@ fn started(midi: bool) -> (PlaybackRuntime, FakeHost, Instant) {
         midi_clock_out_enabled: midi,
         midi_out_enabled: midi,
         midi_out_internal_channels: u16::MAX,
+        midi_echo_guard: true,
     });
     let origin = Instant::now();
     let mut host = FakeHost {

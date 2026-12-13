@@ -261,6 +261,7 @@ fn runtime_protocol_json_uses_public_field_names_and_defaults() {
                 midi_clock_out_enabled: true,
                 midi_out_enabled: true,
                 midi_out_internal_channels: u16::MAX,
+                midi_echo_guard: true,
             },
         })
         .unwrap(),
@@ -272,6 +273,7 @@ fn runtime_protocol_json_uses_public_field_names_and_defaults() {
                 "midiClockOutEnabled": true,
                 "midiOutEnabled": true,
                 "midiOutInternalChannels": 65535,
+                "midiEchoGuard": true,
             },
         })
     );

@@ -115,6 +115,7 @@ fn wire(case: Case) -> (Vec<Instant>, Vec<Instant>) {
         midi_clock_out_enabled: false,
         midi_out_enabled: true,
         midi_out_internal_channels: 0,
+        midi_echo_guard: true,
     });
     let mut host = FakeHost {
         clock: Some(Instant::now()),

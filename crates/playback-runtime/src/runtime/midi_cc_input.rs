@@ -126,6 +126,7 @@ mod tests {
             midi_clock_out_enabled: false,
             midi_out_enabled: true,
             midi_out_internal_channels: u16::MAX,
+            midi_echo_guard: true,
         });
         let mut runner = FakeRunner::default();
         let mut host = FakeHost::default();

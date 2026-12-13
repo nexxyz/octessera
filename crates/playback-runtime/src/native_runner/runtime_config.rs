@@ -19,6 +19,8 @@ impl NativeRunner {
             midi_out_enabled: self.midi.enabled
                 && (self.audio_io.usb_midi_out_enabled || self.midi.output_id.is_some()),
             midi_out_internal_channels: self.midi_internal_note_channels(),
+            midi_echo_guard: self.audio_io.usb_midi_out_enabled
+                || (self.midi.output_id.is_some() && self.midi.output_id == self.midi.input_id),
         }
     }
 

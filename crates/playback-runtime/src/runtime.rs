@@ -81,6 +81,15 @@ pub struct RuntimeConfig {
     /// Channels (one bit each) whose internal-instrument notes are copied to MIDI out: all
     /// unmuted slots under System > MIDI > Send MIDI all inst., none under MIDI inst.
     pub midi_out_internal_channels: u16,
+    /// MIDI In and MIDI Out reach the same device (or the USB MIDI loop to a computer), so what
+    /// Octessera sends may come straight back: incoming notes and CCs that match what it just sent
+    /// are taken as echoes.
+    #[serde(default = "echo_guard_default")]
+    pub midi_echo_guard: bool,
+}
+
+fn echo_guard_default() -> bool {
+    true
 }
 
 impl Default for RuntimeConfig {
@@ -91,6 +100,7 @@ impl Default for RuntimeConfig {
             midi_clock_out_enabled: false,
             midi_out_enabled: true,
             midi_out_internal_channels: u16::MAX,
+            midi_echo_guard: true,
         }
     }
 }

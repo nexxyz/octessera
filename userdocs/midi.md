@@ -69,10 +69,12 @@ keyboard sending drums on channel 10 won't wander in by accident.
 - Not in the mood? `System > MIDI > Notes In` off ignores the keys and keeps
   the knobs. It's a device setting, so it stays put when you load a patch.
 
-Gear that echoes notes straight back is handled for you: a note that comes
-back within a quarter of a second on a channel and key Octessera just sent
-out is ignored. The catch is that you won't hear that very key if you play it inside
-that quarter second.
+Gear that echoes notes straight back is handled for you: when MIDI In and
+MIDI Out are the same device (or the USB cable to a computer), a note that
+comes back within a quarter of a second on a channel and key Octessera just
+sent out is ignored. The catch is that you won't
+hear that very key if you play it inside that quarter second. With In and Out
+on different devices nothing can echo, so every key you play counts.
 
 ### Recording a keyboard into a Looper
 

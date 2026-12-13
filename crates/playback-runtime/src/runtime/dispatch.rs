@@ -73,7 +73,7 @@ impl PlaybackRuntime {
                     note,
                     velocity,
                 };
-                if self.sent_midi_notes.take_echo(note, host.now()) {
+                if self.config.midi_echo_guard && self.sent_midi_notes.take_echo(note, host.now()) {
                     continue;
                 }
             }

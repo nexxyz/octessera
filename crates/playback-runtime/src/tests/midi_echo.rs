@@ -12,6 +12,7 @@ pub(crate) fn midi_out_runtime() -> PlaybackRuntime {
         midi_clock_out_enabled: false,
         midi_out_enabled: true,
         midi_out_internal_channels: u16::MAX,
+        midi_echo_guard: true,
     })
 }
 
@@ -330,4 +331,27 @@ fn a_midi_inst_strike_over_a_held_copy_ends_the_copy_first() {
         host.midi_messages,
         [vec![0x91, 64, 90], vec![0x81, 64, 64], vec![0x91, 64, 90]]
     );
+}
+
+/// With MIDI In and MIDI Out on different devices nothing can echo, so a key the sequence just
+/// played is heard when the player hits it too.
+#[test]
+fn with_in_and_out_on_different_devices_a_key_the_runtime_played_is_heard() {
+    let mut runtime = midi_out_runtime();
+    runtime.set_config(RuntimeConfig {
+        midi_echo_guard: false,
+        ..runtime.config().clone()
+    });
+    let mut runner = SequencerRunner::default();
+    let mut host = FakeHost {
+        clock: Some(Instant::now()),
+        ..FakeHost::default()
+    };
+    set_runtime_playing(&mut runtime, &mut host);
+    runtime.advance(100, &mut runner, &mut host).unwrap();
+    assert!(host.midi_messages.contains(&vec![0x92, 64, 90]));
+    runner.keyboard.clear();
+
+    dispatch_note(&mut runtime, &mut runner, &mut host, [0x92, 64, 90]);
+    assert_eq!(runner.keyboard.len(), 1, "the player's key plays");
 }

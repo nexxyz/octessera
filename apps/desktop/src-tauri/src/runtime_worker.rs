@@ -386,6 +386,7 @@ fn desktop_playback_runtime() -> PlaybackRuntime {
         midi_clock_out_enabled: false,
         midi_out_enabled: false,
         midi_out_internal_channels: 0,
+        midi_echo_guard: true,
     });
     playback.set_sequenced_output_delay(DESKTOP_SEQUENCED_OUTPUT_DELAY);
     playback

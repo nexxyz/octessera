@@ -137,6 +137,7 @@ fn a_keyboard_note_forwarded_on_its_own_channel_ignores_its_echo() {
     for kind in [InstrumentType::Midi, InstrumentType::MidiDrum] {
         let mut runner = keyboard_runner("keys");
         runner.midi.output_id = Some("out".into());
+        runner.midi.input_id = Some("out".into());
         let instrument = &mut runner.instruments[0];
         instrument.kind = kind;
         instrument.midi_enabled = true;
