@@ -437,7 +437,7 @@ const CC74_SPAN_OCTAVES: f32 = 7.0;
 
 /// CC74 moves the patch's cutoff, its envelope and key tracking included, evenly in pitch around
 /// it: 64 leaves it alone, 0 and 127 take it about three and a half octaves down or up.
-fn cc_cutoff_ratio(cutoff_cc: f32) -> f32 {
+pub(super) fn cc_cutoff_ratio(cutoff_cc: f32) -> f32 {
     ((cutoff_cc - 64.0 / 127.0) * CC74_SPAN_OCTAVES).exp2()
 }
 

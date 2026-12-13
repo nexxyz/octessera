@@ -1,7 +1,7 @@
 //! Default slot playback must render exactly as the sampler did before slots could loop. The
 //! voices read deterministic noise through an open filter, so the hashes hold on every platform.
 
-use super::super::runtime_state::BiquadState;
+use super::super::runtime_state::{BiquadState, InstrumentMod};
 use super::super::types::{EnvConfig, SampleBuffer, SamplePlaybackConfig, SampleShapeConfig};
 use super::sample_voice::SampleVoice;
 use super::sample_voice_loop::SampleVoiceLoop;
@@ -113,6 +113,7 @@ fn identity_voice(
         buffer: Some(buffer),
         filter_cutoff_hz: 20_000.0,
         filter_resonance: 0.0,
+        filter_cc: InstrumentMod::new(),
         pos,
         step: f64::from(step),
         cursor,

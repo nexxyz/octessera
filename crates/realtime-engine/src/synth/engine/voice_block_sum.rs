@@ -7,7 +7,7 @@ use super::render_voice::synth_voice_render::{
 };
 use super::sample_voice::SampleVoice;
 use super::sample_voice_pool::SampleVoicePool;
-use super::sample_voice_renderer::render_sample_voice_block;
+use super::sample_voice_renderer::{render_sample_voice_block, SampleSourceContext};
 #[cfg(test)]
 use std::cell::Cell;
 
@@ -99,10 +99,14 @@ pub(super) fn sum_synth_voice(
 pub(super) fn sum_sample_voice(
     voice: &mut SampleVoice,
     frames: usize,
-    sample_rate: u32,
+    context: SampleSourceContext,
     voice_block: &mut [f32],
     sum: &mut SlotBlockSum<'_>,
 ) -> usize {
+    let sample_rate = context.sample_rate;
+    if let Some(mods) = context.mods.get(voice.instrument_slot as usize) {
+        voice.filter_cc = *mods;
+    }
     let rendered = render_sample_voice_block(voice, frames, sample_rate, voice_block);
     #[cfg(test)]
     record_rendered_voice(1);
@@ -143,13 +147,13 @@ pub(super) fn sum_synth_pool(
 pub(super) fn sum_sample_pool(
     pool: &mut SampleVoicePool,
     frames: usize,
-    sample_rate: u32,
+    context: SampleSourceContext,
     voice_block: &mut [f32],
     sum: &mut SlotBlockSum<'_>,
 ) {
     pool.for_each_owned_lane(|_, voice| {
         if voice.active && (voice.instrument_slot as usize) < INSTRUMENT_SLOT_COUNT {
-            sum_sample_voice(voice, frames, sample_rate, voice_block, sum);
+            sum_sample_voice(voice, frames, context, voice_block, sum);
         }
     });
 }
@@ -202,7 +206,10 @@ mod tests {
         sum_sample_pool(
             &mut engine.sample_voice_pool,
             32,
-            48_000,
+            SampleSourceContext {
+                sample_rate: 48_000,
+                mods: engine.mods,
+            },
             &mut voice_block,
             &mut sum,
         );

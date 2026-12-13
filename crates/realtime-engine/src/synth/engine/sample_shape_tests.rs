@@ -300,3 +300,32 @@ fn a_live_env_amount_or_attack_change_is_heard_from_the_next_hit() {
         "the filter closes: {closed} vs {first}"
     );
 }
+
+#[test]
+fn filter_cutoff_and_resonance_lanes_move_a_held_sample_like_a_synth_voice() {
+    let sine = |hz: f32| {
+        (0..RATE as usize)
+            .map(|frame| 0.5 * (std::f32::consts::TAU * hz * frame as f32 / RATE as f32).sin())
+            .collect::<Vec<_>>()
+    };
+    let rms = |samples: &[f32]| {
+        (samples.iter().map(|sample| sample * sample).sum::<f32>() / samples.len() as f32).sqrt()
+    };
+    let mut engine = sampler_engine(SampleShapeConfig::default(), sine(2_000.0));
+    engine.sample_banks[0].filter_cutoff_hz = 4_000.0;
+    engine.sample_banks[0].filter_resonance = 0.0;
+    engine.note_on(0, 36, 127, 50_000);
+    let open = rms(&render(&mut engine, ms(50.0))[ms(30.0)..]);
+    engine.cc(0, 74, 0);
+    let closed = rms(&render(&mut engine, ms(50.0))[ms(30.0)..]);
+    assert!(open > 0.03 && closed < open * 0.2, "{open} vs {closed}");
+
+    let mut engine = sampler_engine(SampleShapeConfig::default(), sine(2_000.0));
+    engine.sample_banks[0].filter_cutoff_hz = 2_000.0;
+    engine.sample_banks[0].filter_resonance = 0.0;
+    engine.note_on(0, 36, 127, 50_000);
+    let flat = rms(&render(&mut engine, ms(50.0))[ms(30.0)..]);
+    engine.cc(0, 71, 127);
+    let resonant = rms(&render(&mut engine, ms(50.0))[ms(30.0)..]);
+    assert!(resonant > flat * 4.0, "{flat} vs {resonant}");
+}

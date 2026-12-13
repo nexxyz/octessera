@@ -1,3 +1,5 @@
+use super::super::runtime_state::InstrumentMod;
+use super::super::types::INSTRUMENT_SLOT_COUNT;
 use super::sample_voice::{SampleBufferView, SampleVoice};
 use super::sample_voice_loop::{
     Hermite, SampleCursor, SampleInterpolation, SampleVoiceLoop, WholeFrames,
@@ -6,6 +8,7 @@ use super::sample_voice_loop::{
 #[derive(Clone, Copy)]
 pub(super) struct SampleSourceContext {
     pub(super) sample_rate: u32,
+    pub(super) mods: [InstrumentMod; INSTRUMENT_SLOT_COUNT],
 }
 
 /// The frame path, which picks the voice's cursor every frame; the block paths pick it once.
@@ -66,19 +69,17 @@ fn render_sample_voice_frame_with<I: SampleInterpolation>(
         voice.active = false;
         return None;
     };
-    let q = sample_filter_q(voice.filter_resonance);
+    let q = sample_filter_q(voice);
+    let cutoff_hz = sample_filter_cutoff_hz(voice);
     let amp = if voice.shape.is_static() {
-        let cutoff = voice
-            .shape
-            .static_cutoff(voice.filter_cutoff_hz, sample_rate);
+        let cutoff = voice.shape.static_cutoff(cutoff_hz, sample_rate);
         voice
             .filt
             .prepare(voice.shape.filter_kind, cutoff, q, sample_rate);
         1.0
-    } else if let Some(amp) =
-        voice
-            .shape
-            .next_frame(&mut voice.filt, voice.filter_cutoff_hz, q, sample_rate)
+    } else if let Some(amp) = voice
+        .shape
+        .next_frame(&mut voice.filt, cutoff_hz, q, sample_rate)
     {
         amp
     } else {
@@ -190,10 +191,10 @@ fn render_source_block_with<I: SampleInterpolation>(
         return 0;
     };
     let buffer_view = SampleBufferView::from_buffer(buffer);
-    let q = sample_filter_q(voice.filter_resonance);
+    let q = sample_filter_q(voice);
     let cutoff = voice
         .shape
-        .static_cutoff(voice.filter_cutoff_hz, sample_rate);
+        .static_cutoff(sample_filter_cutoff_hz(voice), sample_rate);
     voice
         .filt
         .prepare(voice.shape.filter_kind, cutoff, q, sample_rate);
@@ -285,6 +286,21 @@ fn render_shaped_sample_voice_block<I: SampleInterpolation>(
     rendered_frames
 }
 
-fn sample_filter_q(resonance: f32) -> f32 {
+/// CC71 replaces the slot's Resonance, as on synth voices.
+fn sample_filter_q(voice: &SampleVoice) -> f32 {
+    let resonance = voice
+        .filter_cc
+        .resonance_cc
+        .map_or(voice.filter_resonance, |cc| cc * 100.0);
     0.5 + (resonance.clamp(0.0, 100.0) / 100.0) * 11.5
+}
+
+/// CC74 moves the slot's Cutoff, its Filter Env and Key Tracking included, as on synth voices.
+fn sample_filter_cutoff_hz(voice: &SampleVoice) -> f32 {
+    voice
+        .filter_cc
+        .cutoff_cc
+        .map_or(voice.filter_cutoff_hz, |cc| {
+            voice.filter_cutoff_hz * super::render_voice::cc_cutoff_ratio(cc)
+        })
 }

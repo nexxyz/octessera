@@ -137,6 +137,7 @@ impl SynthEngine {
             buffer: None,
             filter_cutoff_hz,
             filter_resonance,
+            filter_cc: self.mods[slot],
             pos: start_pos,
             step,
             cursor,
@@ -221,6 +222,7 @@ impl SynthEngine {
                 return SlotFrameOutput::default();
             };
             debug_assert_eq!(voice.instrument_slot as usize, slot);
+            voice.filter_cc = self.mods[slot];
             voice.shape.tick_pending_release(self.sample_rate);
             let sample = if voice.start_delay > 0 {
                 voice.start_delay -= 1;

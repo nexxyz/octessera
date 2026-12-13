@@ -69,6 +69,8 @@ pub(super) struct SampleVoice {
     pub(super) buffer: Option<SampleBuffer>,
     pub(super) filter_cutoff_hz: f32,
     pub(super) filter_resonance: f32,
+    /// The slot's CC74/CC71 positions, taken at the start of every block.
+    pub(super) filter_cc: InstrumentMod,
     pub(super) pos: f64,
     pub(super) step: f64,
     /// Where the next read goes: on to the end, or round the slot's loop.
@@ -96,6 +98,7 @@ impl SampleVoice {
             buffer: None,
             filter_cutoff_hz: 8000.0,
             filter_resonance: 20.0,
+            filter_cc: InstrumentMod::new(),
             pos: 0.0,
             step: 1.0,
             cursor: super::sample_voice_loop::SampleVoiceLoop::OFF,

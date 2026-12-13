@@ -1,3 +1,4 @@
+use super::sample_voice_renderer::SampleSourceContext;
 use super::voice_block_sum::{sum_sample_pool, sum_synth_pool, SlotBlockSum};
 use super::*;
 
@@ -102,7 +103,10 @@ fn finished_voices_stop_rendering_and_leave_their_slot_lanes_on_compaction() {
         sum_sample_pool(
             &mut engine.sample_voice_pool,
             frames,
-            48_000,
+            SampleSourceContext {
+                sample_rate: 48_000,
+                mods: engine.mods,
+            },
             &mut voice_block,
             &mut sum,
         );

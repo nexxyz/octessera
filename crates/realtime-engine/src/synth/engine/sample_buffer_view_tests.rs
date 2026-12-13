@@ -1,4 +1,4 @@
-use super::super::runtime_state::BiquadState;
+use super::super::runtime_state::{BiquadState, InstrumentMod};
 use super::super::types::SampleBuffer;
 use super::sample_voice::{
     reset_sample_buffer_view_resolves_for_test, sample_buffer_view_resolves_for_test,
@@ -193,6 +193,7 @@ fn sample_voice(
         buffer: Some(sample_buffer(samples, channels)),
         filter_cutoff_hz: cutoff_hz,
         filter_resonance: resonance,
+        filter_cc: InstrumentMod::new(),
         pos,
         step,
         cursor: super::sample_voice_loop::SampleVoiceLoop::OFF,

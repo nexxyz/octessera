@@ -94,6 +94,7 @@ impl SynthEngine {
             &mut self.sample_voice_pool,
             SampleSourceContext {
                 sample_rate: self.sample_rate,
+                mods: self.mods,
             },
             SourceRenderOutput {
                 slot_out: &mut scratch.slot_out,

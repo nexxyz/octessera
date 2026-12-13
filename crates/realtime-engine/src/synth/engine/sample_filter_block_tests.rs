@@ -1,5 +1,5 @@
 use super::super::runtime_state::{
-    prepare_count_for_test, reset_prepare_count_for_test, BiquadState,
+    prepare_count_for_test, reset_prepare_count_for_test, BiquadState, InstrumentMod,
 };
 use super::super::types::SampleBuffer;
 use super::sample_voice::SampleVoice;
@@ -162,6 +162,7 @@ fn sample_voice(
         }),
         filter_cutoff_hz: cutoff_hz,
         filter_resonance: resonance,
+        filter_cc: InstrumentMod::new(),
         pos,
         step,
         cursor: super::sample_voice_loop::SampleVoiceLoop::OFF,

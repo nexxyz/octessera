@@ -1,4 +1,5 @@
 use super::super::render_voice::synth_voice_render::SynthSourceContext;
+use super::super::sample_voice_renderer::SampleSourceContext;
 use super::super::voice_block_sum::{sum_sample_voice, sum_synth_voice, SlotBlockSum};
 use super::super::BLOCK_SLOT_SCRATCH_FRAMES;
 use super::source_bank::RoutingTreeSourceBank;
@@ -49,7 +50,10 @@ pub(super) fn render_routing_tree_sources(
         let rendered = sum_sample_voice(
             voice,
             frames,
-            sample_rate,
+            SampleSourceContext {
+                sample_rate,
+                mods: synth_context.mods,
+            },
             &mut scratch.voice_block,
             &mut sum,
         );

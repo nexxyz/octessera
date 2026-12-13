@@ -87,13 +87,7 @@ impl InlineSourceExecutor {
         output: SourceRenderOutput<'_>,
     ) {
         let mut sum = SlotBlockSum::new(output.slot_out);
-        sum_sample_pool(
-            pool,
-            frames,
-            context.sample_rate,
-            &mut self.voice_block,
-            &mut sum,
-        );
+        sum_sample_pool(pool, frames, context, &mut self.voice_block, &mut sum);
         for slot in 0..INSTRUMENT_SLOT_COUNT {
             pool.compact_slot_lanes(slot);
         }
