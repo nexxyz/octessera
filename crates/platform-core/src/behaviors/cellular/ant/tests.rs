@@ -4,14 +4,10 @@ use super::*;
 fn empty_config_seeds_deterministic_ant_and_autospawns_are_bounded() {
     let mut context = BehaviorContext::new();
     let mut a = AntState::init(serde_json::json!({})).unwrap();
-    let mut b = AntState::init(serde_json::json!({})).unwrap();
-    assert_eq!(a.ants, b.ants);
     assert_eq!(a.ants.len(), 1);
     let mut max_activates = 0;
     for _ in 0..32 {
         a = AntState::on_tick(a, &mut context);
-        b = AntState::on_tick(b, &mut context);
-        assert_eq!(a.ants, b.ants);
         max_activates = max_activates.max(
             a.trigger_types
                 .iter()
@@ -171,4 +167,23 @@ fn notes_follow_the_drawn_tiles_on_the_same_step_and_dropped_ants_play_their_off
         );
     }
     assert_eq!(state.ants.len(), 1);
+}
+
+fn seeded_run(seed: u64) -> Vec<Vec<AntAgent>> {
+    crate::behavior_random::LayerRandom::new(Some(seed)).scope(|| {
+        let mut context = BehaviorContext::new();
+        let mut state = AntState::init(serde_json::json!({ "autoSpawnInterval": 2 })).unwrap();
+        (0..24)
+            .map(|_| {
+                state = AntState::on_tick(state.clone(), &mut context);
+                state.ants.clone()
+            })
+            .collect()
+    })
+}
+
+#[test]
+fn the_start_ant_and_scheduled_ants_follow_the_seed() {
+    assert_eq!(seeded_run(3), seeded_run(3));
+    assert_ne!(seeded_run(3), seeded_run(4));
 }

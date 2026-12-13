@@ -207,3 +207,22 @@ fn a_press_on_a_dark_resting_tile_fires_it() {
         TileTriggerType::Activate
     );
 }
+
+fn seeded_brain(seed: u64) -> Vec<Vec<u8>> {
+    crate::behavior_random::LayerRandom::new(Some(seed)).scope(|| {
+        let mut c = BehaviorContext::new();
+        let mut s = BrainState::init(serde_json::json!({ "seedInterval": 4 })).unwrap();
+        (0..16)
+            .map(|_| {
+                s = BrainState::on_tick(s.clone(), &mut c);
+                s.cells.clone()
+            })
+            .collect()
+    })
+}
+
+#[test]
+fn scheduled_clumps_follow_the_seed() {
+    assert_eq!(seeded_brain(2), seeded_brain(2));
+    assert_ne!(seeded_brain(2), seeded_brain(3));
+}

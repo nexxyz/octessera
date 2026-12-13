@@ -146,7 +146,7 @@ layer_fractal_zoom	*	key:layers.*.build.behaviorConfig.zoomRatePct	number	Zoom R
 layer_fractal_drift	*	key:layers.*.build.behaviorConfig.driftPct	number	Drift	Sets how strongly the fractal center follows its regional drift vector.	Use it for slow scanning or restless travel.
 layer_fractal_iterations	*	key:layers.*.build.behaviorConfig.iterationLimit	number	Iteration Limit	Sets the bounded iteration depth for each sampled grid tile.	Higher values reveal finer detail at a higher cost.
 layer_fractal_mode	*	key:layers.*.build.behaviorConfig.fractalMode	enum	Fractal	The field Fractal Explorer zooms and drifts through: mandelbrot (the classic z*z+c set) or julia (one fixed c).	
-life_spawn_shared_fractal_jump	*	action:behavior_action:jumpRegion	action	Jump Region	Flies to the next spot of the fractal.	Use it when the view gets too empty or too full.
+life_spawn_shared_fractal_jump	*	action:behavior_action:jumpRegion	action	Jump Region	Flies to a random other spot of the fractal, picked by the layer's Seed.	Use it when the view gets too empty or too full.
 life_spawn_shared_fractal_toggle	*	action:behavior_action:toggleFractalMode	action	Toggle Fractal Mode	Switches between Mandelbrot and Julia mode and recomputes the grid.	Changed visible classes emit the corresponding grid triggers.
 layer_maze_carve	*	key:layers.*.build.behaviorConfig.carvePct	number	Carve	Sets the chance frontier tiles carve new maze corridors.	Carving uses cardinal neighbors only; on a step with no carving, walkers now and then dig on through a wall, so even 0 keeps changing.
 layer_maze_collapse	*	key:layers.*.build.behaviorConfig.collapseAge	number	Collapse Age	Sets how long non-walker corridors age before they can crumble.	Walker tiles are protected from collapse.

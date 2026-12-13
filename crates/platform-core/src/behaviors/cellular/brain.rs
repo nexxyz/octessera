@@ -10,6 +10,7 @@ use crate::behaviors::native_impl::state_codec::{
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use rand::seq::SliceRandom;
+use rand::Rng;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -96,12 +97,11 @@ impl BehaviorWorld for BrainState {
             && state.random_seed_cells > 0
             && state.tick_counter % state.seed_interval == state.spawn_step % state.seed_interval
         {
-            let step = tick_counter / state.seed_interval;
             seed_scheduled_cells(
                 &mut cells,
                 &mut trigger_types,
                 state.random_seed_cells + state.fire_threshold - 1,
-                step,
+                crate::behavior_random::rng().gen_range(0..TILE_COUNT),
             );
         }
         BrainState {
@@ -216,11 +216,10 @@ fn seed_scheduled_cells(
     cells: &mut [u8],
     trigger_types: &mut [TileTriggerType],
     count: usize,
-    step: usize,
+    start: usize,
 ) {
     let width = count.div_ceil(2).clamp(1, 4);
     let rows = count.div_ceil(width).min(GRID_HEIGHT);
-    let start = step % TILE_COUNT;
     let sx = (start % GRID_WIDTH).min(GRID_WIDTH - width);
     let sy = (start / GRID_WIDTH).min(GRID_HEIGHT - rows);
     for offset in 0..count.min(width * rows) {

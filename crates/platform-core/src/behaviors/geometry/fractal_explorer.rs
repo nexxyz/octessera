@@ -2,6 +2,7 @@ use crate::behavior::{
     BehaviorActionInput, BehaviorConfigItem, BehaviorContext, BehaviorRenderModel, DeviceInput,
     TileTriggerType,
 };
+use crate::behavior_random::rng;
 use crate::behaviors::native_impl::config_items::{action_item, enum_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::activate_tiles;
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
@@ -51,7 +52,16 @@ pub struct FractalExplorerState {
 impl BehaviorWorld for FractalExplorerState {
     fn init(config: Value) -> Result<FractalExplorerState, String> {
         let mut s = from_config(&config);
+        if field(&config, "centerX").is_none() {
+            set_region(
+                &mut s,
+                rand::Rng::gen_range(&mut rng(), 0..REGIONS.len() as u8),
+            );
+        }
         sample_classes(&mut s);
+        if field(&config, "centerX").is_none() && !is_interesting(&s.classes) {
+            recover_region(&mut s);
+        }
         s.trigger_types = triggers(&s.classes, &s.classes, &[]);
         Ok(s)
     }
@@ -405,18 +415,26 @@ fn edge_transitions(classes: &[u8]) -> i32 {
     }
     transitions
 }
+/// Center, drift and Julia constant of each spot the view can fly to.
+const REGIONS: [(i32, i32, i16, i16, i16, i16); 8] = [
+    (-512, 0, 3, 2, -700, 270),
+    (256, 256, -2, 3, 285, 10),
+    (-1024, 256, 4, -1, -400, 600),
+    (0, -512, 1, 4, 355, 355),
+    (768, -256, -3, -2, -800, 156),
+    (-256, -768, 2, -3, 45, 618),
+    (1024, 0, -4, 1, -726, 188),
+    (0, 0, 3, 2, -700, 270),
+];
+/// Flies to a random other spot, drawn from the layer's random stream.
 fn jump_region(s: &mut FractalExplorerState) {
-    s.region_index = (s.region_index + 1) % 8;
-    let r = [
-        (-512, 0, 3, 2, -700, 270),
-        (256, 256, -2, 3, 285, 10),
-        (-1024, 256, 4, -1, -400, 600),
-        (0, -512, 1, 4, 355, 355),
-        (768, -256, -3, -2, -800, 156),
-        (-256, -768, 2, -3, 45, 618),
-        (1024, 0, -4, 1, -726, 188),
-        (0, 0, 3, 2, -700, 270),
-    ][s.region_index as usize];
+    let others = REGIONS.len() as u8 - 1;
+    let step = rand::Rng::gen_range(&mut rng(), 1..=others);
+    set_region(s, (s.region_index + step) % REGIONS.len() as u8);
+}
+fn set_region(s: &mut FractalExplorerState, index: u8) {
+    s.region_index = index;
+    let r = REGIONS[index as usize];
     s.center_x = r.0;
     s.center_y = r.1;
     s.drift_x = r.2;

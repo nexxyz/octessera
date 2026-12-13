@@ -2,7 +2,7 @@ use crate::behavior::{
     BehaviorActionInput, BehaviorConfigItem, BehaviorContext, BehaviorRenderModel, DeviceInput,
     TileTriggerType,
 };
-use crate::behavior_random::dithered_pct;
+use crate::behavior_random::{dithered_pct, rng};
 use crate::behaviors::native_impl::config_items::{action_item, enum_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::trigger_types_from_tiles;
 use crate::behaviors::native_impl::state_codec::{array_items, capped_field, field, text_field};
@@ -12,6 +12,7 @@ use crate::behaviors::particle_world::{
 };
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
+use rand::Rng;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -243,12 +244,17 @@ fn seed_if_empty(s: &mut OrbitState) {
         reset_orbit(s)
     }
 }
+/// Puts the particles in a ring around the center, turned by a random step, and sends the
+/// attractor off in a random diagonal.
 fn reset_orbit(s: &mut OrbitState) {
+    let mut rng = rng();
+    let turn = rng.gen_range(0..8);
     s.attractor_x = 64;
     s.attractor_y = 64;
-    s.attractor_vx = 3;
-    s.attractor_vy = 2;
+    s.attractor_vx = if rng.gen() { 3 } else { -3 };
+    s.attractor_vy = if rng.gen() { 2 } else { -2 };
     for i in 0..s.active_count {
+        let slot = i / 8 * 8 + (i % 8 + turn) % 8;
         let (dx, dy) = [
             (24, 0),
             (16, 16),
@@ -266,7 +272,7 @@ fn reset_orbit(s: &mut OrbitState) {
             (-15, -37),
             (15, -37),
             (37, -15),
-        ][i];
+        ][slot];
         s.x[i] = (s.attractor_x + dx).clamp(0, WORLD_MAX_X);
         s.y[i] = (s.attractor_y + dy).clamp(0, WORLD_MAX_Y);
         s.vx[i] = (-dy / 4).clamp(-SPEED, SPEED);
@@ -274,7 +280,7 @@ fn reset_orbit(s: &mut OrbitState) {
     }
 }
 fn nudge(s: &mut OrbitState) {
-    let d = [(2, -1), (1, 2), (-2, 1), (-1, -2)][(s.tick_counter % 4) as usize];
+    let d = [(2, -1), (1, 2), (-2, 1), (-1, -2)][rng().gen_range(0..4)];
     s.attractor_vx = (s.attractor_vx + d.0).clamp(-SPEED, SPEED);
     s.attractor_vy = (s.attractor_vy + d.1).clamp(-SPEED, SPEED)
 }

@@ -2,7 +2,7 @@ use crate::behavior::{
     BehaviorActionInput, BehaviorConfigItem, BehaviorContext, BehaviorRenderModel, DeviceInput,
     TileTriggerType,
 };
-use crate::behavior_random::dithered_pct;
+use crate::behavior_random::{dithered_pct, rng};
 use crate::behaviors::native_impl::config_items::{action_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::trigger_types_from_tiles;
 use crate::behaviors::native_impl::state_codec::{array_items, capped_field, field};
@@ -11,6 +11,7 @@ use crate::behaviors::particle_world::{
 };
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
+use rand::Rng;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -229,21 +230,24 @@ fn seed_if_empty(s: &mut BoidsState) {
         seed_flock(s)
     }
 }
+/// Gathers the flock in a loose block near the middle, each boid off on a random heading.
 fn seed_flock(s: &mut BoidsState) {
+    let mut rng = rng();
     s.active_count = s.active_count.clamp(1, MAX_BOIDS);
     for i in 0..s.active_count {
         let col = (i % 6) as i16;
         let row = (i / 6) as i16;
-        s.x[i] = 48 + col * 5;
-        s.y[i] = 48 + row * 5;
-        let (hx, hy) = heading(i);
+        s.x[i] = 48 + col * 5 + rng.gen_range(-2..=2);
+        s.y[i] = 48 + row * 5 + rng.gen_range(-2..=2);
+        let (hx, hy) = heading(rng.gen_range(0..4));
         s.vx[i] = hx;
         s.vy[i] = hy
     }
 }
 fn scatter(s: &mut BoidsState) {
+    let mut rng = rng();
     for i in 0..s.active_count {
-        let (hx, hy) = heading(i + 1);
+        let (hx, hy) = heading(rng.gen_range(0..4));
         s.vx[i] = hx * 2;
         s.vy[i] = hy * 2
     }

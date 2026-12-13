@@ -79,7 +79,11 @@ fn reset_and_nudge_are_deterministic() {
         }),
         &mut c,
     );
-    assert_eq!(nudge.attractor_vx, reset.attractor_vx + 2);
+    let push = (
+        nudge.attractor_vx - reset.attractor_vx,
+        nudge.attractor_vy - reset.attractor_vy,
+    );
+    assert!([(2, -1), (1, 2), (-2, 1), (-1, -2)].contains(&push));
     assert!(!nudge.trigger_types.contains(&TileTriggerType::Activate));
 }
 
@@ -126,4 +130,28 @@ fn attractor_only_tiles_are_stable_and_every_tile_going_dark_plays_its_off() {
             }
         }
     }
+}
+
+fn seeded_orbit(seed: u64) -> OrbitState {
+    crate::behavior_random::LayerRandom::new(Some(seed)).scope(|| {
+        let mut c = ctx();
+        let mut s = OrbitState::init(Value::Null).unwrap();
+        for action in ["nudgeAttractor", "resetOrbit", "nudgeAttractor"] {
+            s = OrbitState::on_input(
+                s,
+                DeviceInput::BehaviorAction(BehaviorActionInput {
+                    action_type: action.into(),
+                }),
+                &mut c,
+            );
+            s = OrbitState::on_tick(s, &mut c);
+        }
+        s
+    })
+}
+
+#[test]
+fn the_start_ring_reset_and_nudges_follow_the_seed() {
+    assert_eq!(seeded_orbit(5), seeded_orbit(5));
+    assert!((0..5).any(|seed| seeded_orbit(seed) != seeded_orbit(5)));
 }

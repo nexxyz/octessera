@@ -113,7 +113,7 @@ impl BehaviorWorld for AntState {
                 == state.spawn_step % state.auto_spawn_interval
             && ants.len() < state.max_ants
         {
-            ants.push(scheduled_ant(tick_counter / state.auto_spawn_interval));
+            ants.push(random_ant());
         }
         let mut next = AntState {
             ants,
@@ -173,7 +173,7 @@ fn random_ant() -> AntAgent {
     AntAgent {
         x: rng.gen_range(0..GRID_WIDTH),
         y: rng.gen_range(0..GRID_HEIGHT),
-        dir: 0,
+        dir: rng.gen_range(0..4),
     }
 }
 
@@ -192,7 +192,7 @@ fn from_value(data: &Value) -> AntState {
         ants: if has_saved_world {
             normalize_ants(present_array_items(data, "ants"), max_ants)
         } else {
-            vec![AntAgent { x: 3, y: 3, dir: 0 }]
+            vec![random_ant()]
         },
         cells: normalize_cells(present_array_items(data, "cells")),
         trigger_types: restore_trigger_values(present_array_items(data, "triggerTypes")),
@@ -240,16 +240,6 @@ fn direction(value: Option<&Value>) -> u8 {
         .and_then(Value::as_u64)
         .map(|value| (value % 4) as u8)
         .unwrap_or(0)
-}
-
-fn scheduled_ant(step: usize) -> AntAgent {
-    let starts = [
-        AntAgent { x: 1, y: 1, dir: 0 },
-        AntAgent { x: 6, y: 2, dir: 1 },
-        AntAgent { x: 2, y: 6, dir: 2 },
-        AntAgent { x: 5, y: 5, dir: 3 },
-    ];
-    starts[step % starts.len()].clone()
 }
 
 #[cfg(test)]

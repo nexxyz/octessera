@@ -1,6 +1,7 @@
 use crate::behavior::TileTriggerType;
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
 use crate::grid::{cardinal_tiles, grid_index, surrounding_tiles, GRID_WIDTH};
+use rand::seq::SliceRandom;
 use rand::Rng;
 
 use super::{PredatorPreyState, EMPTY, GRASS, HERBIVORE, PREDATOR};
@@ -125,7 +126,11 @@ fn find(
     reserved: &[bool],
     f: impl Fn(u8) -> bool,
 ) -> Option<usize> {
-    surrounding_tiles(x, y).find(|index| !reserved[*index] && f(prev[*index]))
+    let mut neighbors = surrounding_tiles(x, y).collect::<Vec<_>>();
+    neighbors.shuffle(&mut crate::behavior_random::rng());
+    neighbors
+        .into_iter()
+        .find(|index| !reserved[*index] && f(prev[*index]))
 }
 
 fn burst(index: usize, out: &mut Vec<usize>) {
@@ -242,9 +247,13 @@ pub(super) fn reseed_extinct(state: &mut PredatorPreyState) -> Vec<usize> {
     activated
 }
 
+/// Places one animal on a random grass or empty tile, never on one whose kill-burst accent is
+/// still sounding, so the accent's Off at the next step is not lost under the new animal.
 fn seed_one(state: &mut PredatorPreyState, tile: u8) -> Option<usize> {
     let open = (0..TILE_COUNT)
-        .filter(|index| matches!(state.tiles[*index], GRASS | EMPTY))
+        .filter(|index| {
+            matches!(state.tiles[*index], GRASS | EMPTY) && !state.accents.contains(index)
+        })
         .collect::<Vec<_>>();
     if open.is_empty() {
         return None;

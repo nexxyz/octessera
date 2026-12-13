@@ -291,3 +291,48 @@ fn reseeded_animals_land_on_random_open_tiles() {
         .collect::<std::collections::HashSet<_>>();
     assert!(places.len() > 1);
 }
+
+fn seeded_ecosystem(seed: u64) -> Vec<Vec<u8>> {
+    crate::behavior_random::LayerRandom::new(Some(seed)).scope(|| {
+        let mut c = BehaviorContext::new();
+        let mut s = PredatorPreyState::init(Value::Null).unwrap();
+        (0..24)
+            .map(|_| {
+                s = PredatorPreyState::on_tick(s.clone(), &mut c);
+                s.tiles.clone()
+            })
+            .collect()
+    })
+}
+
+#[test]
+fn moves_follow_the_seed() {
+    assert_eq!(seeded_ecosystem(2), seeded_ecosystem(2));
+    assert_ne!(seeded_ecosystem(2), seeded_ecosystem(3));
+}
+
+/// Animals step to a free neighbor in a shuffled order, so a lone herbivore on open ground
+/// wanders every way instead of always heading up first.
+#[test]
+fn a_lone_herbivore_wanders_in_every_direction() {
+    let mut moves = std::collections::HashSet::new();
+    for seed in 0..32 {
+        crate::behavior_random::LayerRandom::new(Some(seed)).scope(|| {
+            let mut s = PredatorPreyState::init(Value::Null).unwrap();
+            s.tiles.fill(EMPTY);
+            s.energy.fill(0);
+            s.grass_grow_chance_pct = 0;
+            let start = grid_index(4, 4);
+            s.tiles[start] = HERBIVORE;
+            s.energy[start] = 9;
+            let next = PredatorPreyState::on_tick(s, &mut BehaviorContext::new());
+            let to = next
+                .tiles
+                .iter()
+                .position(|tile| *tile == HERBIVORE)
+                .unwrap();
+            moves.insert(to);
+        });
+    }
+    assert!(moves.len() >= 6, "{moves:?}");
+}

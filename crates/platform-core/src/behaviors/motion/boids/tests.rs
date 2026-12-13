@@ -115,3 +115,27 @@ fn a_full_flock_pressing_on_one_boid_pushes_it_away_at_full_speed() {
     let t = BoidsState::on_tick(s, &mut ctx());
     assert_eq!(t.vx[0], -SPEED);
 }
+
+fn seeded_flock(seed: u64) -> BoidsState {
+    crate::behavior_random::LayerRandom::new(Some(seed)).scope(|| {
+        let mut c = BehaviorContext::new();
+        let mut s = BoidsState::init(Value::Null).unwrap();
+        for action in ["scatterFlock", "seedFlock"] {
+            s = BoidsState::on_input(
+                s,
+                DeviceInput::BehaviorAction(BehaviorActionInput {
+                    action_type: action.into(),
+                }),
+                &mut c,
+            );
+            s = BoidsState::on_tick(s, &mut c);
+        }
+        s
+    })
+}
+
+#[test]
+fn the_start_flock_scatter_and_seed_follow_the_seed() {
+    assert_eq!(seeded_flock(5), seeded_flock(5));
+    assert!((0..5).any(|seed| seeded_flock(seed) != seeded_flock(5)));
+}

@@ -7,6 +7,7 @@ use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
 use crate::behaviors::native_impl::state_codec::{array_items, capped_field};
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
+use rand::seq::SliceRandom;
 use rand::Rng;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -116,19 +117,18 @@ impl BehaviorWorld for PredatorPreyState {
             bursts: &mut bursts,
             force_activate: &mut force_activate,
         };
-        for y in 0..GRID_HEIGHT {
-            for x in 0..GRID_WIDTH {
-                if prev[grid_index(x, y)] == PREDATOR {
-                    ActorStep::Predator.act(x, y, &prev, &prev_energy, &mut buffers, &state);
-                }
+        let mut order = (0..TILE_COUNT).collect::<Vec<_>>();
+        order.shuffle(&mut crate::behavior_random::rng());
+        for &i in &order {
+            if prev[i] == PREDATOR {
+                let (x, y) = (i % GRID_WIDTH, i / GRID_WIDTH);
+                ActorStep::Predator.act(x, y, &prev, &prev_energy, &mut buffers, &state);
             }
         }
-        for y in 0..GRID_HEIGHT {
-            for x in 0..GRID_WIDTH {
-                let i = grid_index(x, y);
-                if prev[i] == HERBIVORE && !buffers.eaten[i] {
-                    ActorStep::Herbivore.act(x, y, &prev, &prev_energy, &mut buffers, &state);
-                }
+        for &i in &order {
+            if prev[i] == HERBIVORE && !buffers.eaten[i] {
+                let (x, y) = (i % GRID_WIDTH, i / GRID_WIDTH);
+                ActorStep::Herbivore.act(x, y, &prev, &prev_energy, &mut buffers, &state);
             }
         }
         let mut rng = crate::behavior_random::rng();

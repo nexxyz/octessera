@@ -14,7 +14,6 @@ const SPIRAL: &str = "at Threshold 1 the spirals turn with period States";
 const FLOOD: &str = "a physical extreme: rain or grass on every tile every step fills the grid";
 const COLD: &str =
     "0 is absolute zero: only Noise flips spins, so the field orders into one domain";
-const LONE_ANT: &str = "with no ants spawning, the one pressed ant's fixed rules fall into a cycle";
 const EVERY_STEP: &str = "a physical extreme: a drop or seed on every step outpaces fading";
 const NO_ZOOM: &str = "0 is off: with no zoom the view circles the same spot";
 const NO_SPREAD: &str = "0 is off: fire never spreads, so only single trees burn in a full forest";
@@ -92,8 +91,6 @@ pub(super) const EXPECTED: &[(&str, &[&str])] = &[
         &[
             "rivers: rainPct=100 untouched saturates",
             "rivers: rainPct=100 pressed saturates",
-            "predator_prey: grassGrowChancePct=100 untouched saturates",
-            "predator_prey: grassGrowChancePct=100 pressed saturates",
         ],
     ),
     (
@@ -175,10 +172,6 @@ pub(super) const EXPECTED: &[(&str, &[&str])] = &[
         ],
     ),
     (
-        LONE_ANT,
-        &["ant: autoSpawnInterval=0 pressed loops every 32 ticks"],
-    ),
-    (
         SPIRAL,
         &[
             "cyclic: threshold=1 untouched loops every 4 ticks",
@@ -230,6 +223,11 @@ pub(super) const EXPECTED: &[(&str, &[&str])] = &[
         &[
             "fractal_explorer: zoomRatePct=0 untouched loops every 24 ticks",
             "fractal_explorer: zoomRatePct=0 pressed loops every 16 ticks",
+            "fractal_explorer: zoomRatePct=0 untouched loops every 18 ticks",
+            "fractal_explorer: zoomRatePct=0 pressed loops every 18 ticks",
+            "fractal_explorer: zoomRatePct=0 untouched loops every 16 ticks",
+            "fractal_explorer: zoomRatePct=0 untouched loops every 14 ticks",
+            "fractal_explorer: zoomRatePct=0 pressed loops every 14 ticks",
         ],
     ),
     (

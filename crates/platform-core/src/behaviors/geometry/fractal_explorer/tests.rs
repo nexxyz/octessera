@@ -173,8 +173,10 @@ fn drift_bias_breaks_close_ties_without_overwhelming_score() {
             classes[grid_index(x, y)] = 2;
         }
     }
-    let mut s =
-        FractalExplorerState::init(serde_json::json!({ "driftX": 3, "driftY": 0 })).unwrap();
+    let mut s = FractalExplorerState::init(
+        serde_json::json!({ "centerX": -512, "driftX": 3, "driftY": 0 }),
+    )
+    .unwrap();
     let east = candidate_score(&classes, 1, 0, &s);
     let west = candidate_score(&classes, -1, 0, &s);
     assert!(east > west);
@@ -189,9 +191,10 @@ fn drift_bias_breaks_close_ties_without_overwhelming_score() {
 
 #[test]
 fn a_dive_past_the_deepest_zoom_starts_over_without_a_trigger_burst() {
-    let mut s =
-        FractalExplorerState::init(serde_json::json!({ "zoom": DEEPEST_ZOOM, "zoomRatePct": 100 }))
-            .unwrap();
+    let mut s = FractalExplorerState::init(
+        serde_json::json!({ "centerX": -512, "zoom": DEEPEST_ZOOM, "zoomRatePct": 100 }),
+    )
+    .unwrap();
     s.classes.fill(1);
     let before = s.classes.clone();
     s = FractalExplorerState::on_tick(s, &mut ctx());
@@ -246,4 +249,30 @@ fn stores_saved_without_pan_restore_at_rest() {
             .pan,
         (0, 0)
     );
+}
+
+fn seeded_views(seed: u64) -> Vec<(i32, i32, u16, u8)> {
+    crate::behavior_random::LayerRandom::new(Some(seed)).scope(|| {
+        let mut s = FractalExplorerState::init(Value::Null).unwrap();
+        let mut views = vec![(s.center_x, s.center_y, s.zoom, s.region_index)];
+        for _ in 0..4 {
+            s = FractalExplorerState::on_input(
+                s,
+                DeviceInput::BehaviorAction(BehaviorActionInput {
+                    action_type: "jumpRegion".into(),
+                }),
+                &mut ctx(),
+            );
+            views.push((s.center_x, s.center_y, s.zoom, s.region_index));
+        }
+        views
+    })
+}
+
+#[test]
+fn the_start_spot_and_jumps_follow_the_seed() {
+    assert_eq!(seeded_views(1), seeded_views(1));
+    assert!((1..6).any(|seed| seeded_views(seed) != seeded_views(0)));
+    let views = seeded_views(2);
+    assert!(views.windows(2).all(|pair| pair[0].3 != pair[1].3));
 }
