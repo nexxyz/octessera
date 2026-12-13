@@ -422,3 +422,20 @@ fn a_tile_release_ends_its_own_hit_after_a_tune_change() {
     assert_eq!(releasing(&engine, 3), Some(true));
     assert_eq!(releasing(&engine, 4), Some(false));
 }
+
+#[test]
+fn drum_key_tracking_follows_each_sound_from_its_own_note() {
+    let mut cfg = DrumConfig::default();
+    cfg.filter.key_tracking_pct = 100.0;
+    cfg.voices[2].tune_semis = 12;
+    for (pad, cents, expected) in [(0, 0, 1.0), (6, 0, 1.0), (6, -1200, 0.5), (2, 0, 2.0)] {
+        let mut engine = drum_engine(cfg.clone(), 48_000);
+        engine.tile_hit(0, pad, 0, cents, 120);
+        let hit = engine.synth_voice_pool.lane(0).unwrap();
+        assert!(
+            (hit.filter_key_scale - expected).abs() < 1e-4,
+            "pad {pad} cents {cents}: {}",
+            hit.filter_key_scale
+        );
+    }
+}

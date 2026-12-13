@@ -173,10 +173,15 @@ pub(super) fn refresh_synth_voice_render_cache(
     };
     voice.osc1_inc = osc1_inc;
     voice.osc2_inc = osc2_inc;
+    let key_tracking_root = if voice.drum_voice {
+        voice.drum.sound.base_midi() as f32
+    } else {
+        60.0
+    };
     voice.filter_key_scale = if cfg.filter_key_tracking == 0.0 {
         1.0
     } else {
-        2.0_f32.powf((voice.midi_note as f32 - 60.0) * cfg.filter_key_tracking / 12.0)
+        2.0_f32.powf((voice.midi_note as f32 - key_tracking_root) * cfg.filter_key_tracking / 12.0)
     };
     voice.fm_index_limit = if osc2_inc > 0.0 {
         ((0.5 - osc1_inc) / osc2_inc - 1.0).clamp(0.0, 4.0)

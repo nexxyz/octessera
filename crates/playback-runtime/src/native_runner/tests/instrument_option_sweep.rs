@@ -186,6 +186,7 @@ fn sweep_base(family: &str) -> (Value, NativeMenuModel) {
             for voice in config["voices"].as_array_mut().unwrap() {
                 voice["sweepSemis"] = 12.into();
                 voice["sweepMs"] = 40.into();
+                voice["tuneSemis"] = 7.into();
             }
         }
         "sample" => {

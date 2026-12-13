@@ -224,7 +224,8 @@ Shape
   even with a positive Sweep Pitch. Noise blends noise against the pitched tone. Level attenuates
   the selected voice, not the kit-wide Gain.
 - Filter and Level are Drum's own values on Synth's control scales (default Gain 80%, Vel Sens
-  100%). Level also holds the Vel Levels that High, Medium and Low tiles play. There is no Amp
+  100%). Key Tracking moves Cutoff with how far a hit is tuned from its Sound's own note (Tune plus
+  the tile's tune), as the Sampler does with a sample's own pitch: an untuned hit plays at Cutoff. Level also holds the Vel Levels that High, Medium and Low tiles play. There is no Amp
   Env or Filter Env page.
 - Preview plays the selected voice at its own Tune with no tile offset, from the Main encoder,
   without Space or the sample browser.
