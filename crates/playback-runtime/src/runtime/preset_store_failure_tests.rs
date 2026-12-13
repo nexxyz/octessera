@@ -93,13 +93,12 @@ fn a_preset_the_host_cannot_read_is_named() {
 
 #[test]
 fn a_preset_that_is_not_deleted_is_named() {
-    let (runtime, _) = send_result(
-        RuntimePlatformEffect::StoreDeletePreset { name: "Arp".into() },
-        RuntimeStoreResult::DeletePresetResult {
-            name: "Arp".into(),
-            ok: false,
-        },
-    );
+    let effect = RuntimePlatformEffect::StoreDeletePreset { name: "Arp".into() };
+    let failure = RuntimePlatformRequest::new(effect.clone(), "preset-op".into(), Some(5))
+        .identified_answer(RuntimeStoreResult::StoreError {
+            message: "Delete Arp failed: Read-only file system".into(),
+        });
+    let (runtime, _) = send_result(effect, failure);
 
     assert_eq!(
         latched_screen(&runtime),
@@ -108,4 +107,18 @@ fn a_preset_that_is_not_deleted_is_named() {
             "Arp wasn't deleted. Check the SD card, then try again.".to_owned()
         )
     );
+}
+
+/// A preset already gone from the card (removed over SD2, say) is no failure on any host.
+#[test]
+fn a_preset_that_is_already_gone_is_no_failure() {
+    let (runtime, _) = send_result(
+        RuntimePlatformEffect::StoreDeletePreset { name: "Arp".into() },
+        RuntimeStoreResult::DeletePresetResult {
+            name: "Arp".into(),
+            ok: false,
+        },
+    );
+
+    assert!(runtime.last_status().unwrap().error.is_none());
 }

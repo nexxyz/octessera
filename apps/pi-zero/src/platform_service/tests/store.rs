@@ -37,7 +37,7 @@ fn preset_store_uses_only_canonical_patch_files() {
     .unwrap();
     assert!(dir.join("patches").join("New.json").is_file());
     assert!(!dir.join("New.json").is_file());
-    assert!(delete_preset_payload(&dir, "Jam"));
+    assert_eq!(delete_preset_payload(&dir, "Jam"), Ok(true));
     assert!(!dir.join("patches").join("Jam.json").exists());
 
     let _ = std::fs::remove_dir_all(dir);
@@ -61,12 +61,12 @@ fn preset_list_is_in_byte_order_and_skips_a_crashed_write_temp_file() {
 }
 
 #[test]
-fn a_missing_or_unsafe_preset_deletes_as_not_ok_and_loads_as_none() {
+fn a_missing_preset_deletes_as_not_ok_an_unsafe_one_fails_and_both_load_as_none() {
     let dir = crate::test_temp_dir::unique_temp_path("octessera-pi-preset-missing");
     std::fs::create_dir_all(&dir).unwrap();
 
-    assert!(!delete_preset_payload(&dir, "Gone"));
-    assert!(!delete_preset_payload(&dir, "../system"));
+    assert_eq!(delete_preset_payload(&dir, "Gone"), Ok(false));
+    assert!(delete_preset_payload(&dir, "../system").is_err());
     assert_eq!(
         load_json(&preset_patch_path(&dir, "Gone").unwrap()).unwrap(),
         None

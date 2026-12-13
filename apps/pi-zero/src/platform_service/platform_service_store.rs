@@ -25,8 +25,8 @@ pub(crate) fn validate_patch_document(
     playback_runtime::compose_system_patch_documents(&system, patch).map(|_| ())
 }
 
-pub(super) fn delete_preset_payload(store_dir: &Path, name: &str) -> bool {
-    store_files::delete_preset(store_dir, name).unwrap_or(false)
+pub(super) fn delete_preset_payload(store_dir: &Path, name: &str) -> Result<bool, String> {
+    store_files::delete_preset(store_dir, name)
 }
 
 pub(crate) fn save_backup(store_dir: &Path, payload: &serde_json::Value) -> Result<(), String> {

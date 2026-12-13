@@ -239,7 +239,7 @@ impl NativeRunner {
             RuntimeStoreResult::RenamePresetResult { from, name } => {
                 self.apply_host_preset_rename(&from, &name);
             }
-            RuntimeStoreResult::DeletePresetResult { name, ok } if ok => {
+            RuntimeStoreResult::DeletePresetResult { name, ok } => {
                 if self.patch_store.current_preset_name.as_deref() == Some(name.as_str()) {
                     self.patch_store.current_preset_name = None;
                 }
@@ -248,7 +248,11 @@ impl NativeRunner {
                 }
                 self.patch_store.preset_names.retain(|entry| *entry != name);
                 self.show_preset_catalog();
-                self.show_toast(format!("Deleted {name}"));
+                self.show_toast(if ok {
+                    format!("Deleted {name}")
+                } else {
+                    format!("{name} was already gone")
+                });
             }
             RuntimeStoreResult::SaveDefaultResult { ok, is_auto: _ } if ok => {
                 if self.restart_settings.take_native_payload_missing() {
@@ -272,7 +276,6 @@ impl NativeRunner {
             }
             RuntimeStoreResult::SaveBackupResult { .. }
             | RuntimeStoreResult::SaveRecoveryResult { .. }
-            | RuntimeStoreResult::DeletePresetResult { ok: false, .. }
             | RuntimeStoreResult::SaveDefaultResult { ok: false, .. } => {}
             RuntimeStoreResult::LoadDefaultResult { payload: None } => {}
             _ => {}

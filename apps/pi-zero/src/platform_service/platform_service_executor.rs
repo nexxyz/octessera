@@ -45,9 +45,9 @@ pub(super) fn handle_job(
             }
             Err(message) => store_error(format!("Save {name} failed: {message}")),
         },
-        PlatformJobKind::DeletePreset { name } => RuntimeStoreResult::DeletePresetResult {
-            ok: delete_preset_payload(store_dir, &name),
-            name,
+        PlatformJobKind::DeletePreset { name } => match delete_preset_payload(store_dir, &name) {
+            Ok(ok) => RuntimeStoreResult::DeletePresetResult { ok, name },
+            Err(message) => store_error(format!("Delete {name} failed: {message}")),
         },
         PlatformJobKind::SaveDefault { payload, is_auto } => {
             match super::platform_service_store::validate_patch_document(store_dir, &payload)

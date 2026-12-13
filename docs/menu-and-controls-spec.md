@@ -990,7 +990,8 @@ behavior primary red), so a mute never reads as a section color.
   `Your saved patch didn't load. The patch in use hasn't changed.`; `store_load_system`:
   `Settings didn't load. The settings in use haven't changed.`; `store_load_preset`: `<name> didn't
   load. The patch in use hasn't changed.`), `CAN'T DELETE` (`store_delete_preset`: `<name> wasn't
-  deleted.` plus the SD card advice; the preset stays in the list), `MIDI TROUBLE`
+  deleted.` plus the SD card advice; the preset stays in the list. A preset already gone from the
+  card is no failure on any host: it leaves the list with the toast `<name> was already gone`), `MIDI TROUBLE`
   (`midi_message`, `midi_list_outputs`), `AUDIO TROUBLE` (`audio_thread`: `Sound stopped.` plus
   press Play; `audio_command`), `SAMPLE TROUBLE` (any sample-domain error), `CAN'T RECORD`,
   `SETUP PORTAL`, `UPDATE`, `DATA TRANSFER`, and `OOPS` / `Something went wrong. Try again.` for

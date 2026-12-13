@@ -61,7 +61,7 @@ fn load_preset_without_payload_reports_it_missing_and_keeps_the_current_patch() 
 }
 
 #[test]
-fn failed_delete_and_default_operations_are_persistence_no_ops() {
+fn a_failed_default_save_is_a_persistence_no_op() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.patch_store.current_preset_name = Some("Current".into());
     runner.display.toast = Some(NativeToast {
@@ -74,12 +74,6 @@ fn failed_delete_and_default_operations_are_persistence_no_ops() {
         .outbox
         .push_platform_effect(RuntimePlatformEffect::MidiPanic);
 
-    runner
-        .apply_store_result(RuntimeStoreResult::DeletePresetResult {
-            name: "Current".into(),
-            ok: false,
-        })
-        .unwrap();
     runner
         .apply_store_result(RuntimeStoreResult::SaveDefaultResult {
             ok: false,
@@ -202,26 +196,29 @@ fn a_host_saved_preset_joins_the_load_list_once_in_name_order() {
     assert_eq!(load_labels(&runner), vec!["Arp", "Bass"]);
 }
 
+/// A deleted preset, or one already gone from the card (`ok: false`), leaves the load list.
 #[test]
 fn a_deleted_preset_leaves_the_load_list() {
-    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-    runner.skip_startup_splash();
-    host_result(
-        &mut runner,
-        RuntimeStoreResult::ListPresetsResult {
-            names: vec!["Arp".into(), "Bass".into()],
-        },
-    );
+    for ok in [true, false] {
+        let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+        runner.skip_startup_splash();
+        host_result(
+            &mut runner,
+            RuntimeStoreResult::ListPresetsResult {
+                names: vec!["Arp".into(), "Bass".into()],
+            },
+        );
 
-    host_result(
-        &mut runner,
-        RuntimeStoreResult::DeletePresetResult {
-            name: "Arp".into(),
-            ok: true,
-        },
-    );
+        host_result(
+            &mut runner,
+            RuntimeStoreResult::DeletePresetResult {
+                name: "Arp".into(),
+                ok,
+            },
+        );
 
-    assert_eq!(load_labels(&runner), vec!["Bass"]);
+        assert_eq!(load_labels(&runner), vec!["Bass"], "{ok}");
+    }
 }
 
 #[test]
