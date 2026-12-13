@@ -239,14 +239,14 @@ rivers
   tick 96 frame: AAAdSAAS dd.ddAdd .SdAA.dA .d..dAdd ...S.... ........ ........ ........
 
 wave
-  ticks  1-16: ba3ac048 2f616222 2f616222 96e6c109 b6fdd583 829fddfc 3b8740e0 e8ab313f 30d96121 c70da755 70a26c89 4b2509c6 6f9a83a6 f2eaed36 5f2dd244 0f1db350
-  ticks 17-32: 1d074c5c 16850a38 e1c2373d e403f6ef 013217b7 ad07c6c2 a37a52b6 f6d22331 b55d0004 fa666ddc 5e51419c fb2329de fcd33527 3ec54c97 d8727b0f 9e0d176e
-  ticks 33-48: f0cd66e2 505ce9aa 42eccce0 9320de44 a5b47613 096d3a3e d76afd82 ea0b5e18 591df42f c13cd354 2e7cca4a 780e0e87 86a7f11a cda3c1aa 2bc2c467 68c7fc67
-  ticks 49-64: 55700a8a 8190d465 6ebdf62b 96783c2f b48df57f 85fcc8f2 1a5b134d a5e5c99c 78773c7e 5160ae90 f733e442 31c64ed4 441964a9 f1d9f68a b24f3330 0784af32
-  ticks 65-80: d73921b0 e530418f 1d166aa5 70167bd2 fddce470 96eba916 c93701d0 d0e0816b eebac98a 6ec537de 03e68733 d4e1b133 b398b619 5579d1fc 36b7ee2d ff3daf5c
-  ticks 81-96: 122448f4 982fb411 015957d8 77cecaae d37b72e4 3e054804 87d5913f c71c8393 8c94f561 58148148 73bf212d f97113fc 4e1d960e 71850de1 4264ca08 f34d2cd9
-  tick  8 frame: ........ ........ ........ ...#.#.. ..AA#... ...#.#.. ...#.... ..#S#...
-  tick 96 frame: A..#.... ..#..... ........ ........ ......#. ..#..#D# ###...#. S.#.....
+  ticks  1-16: ba3ac048 ab195951 ab195951 8e9af75b 2444a11a 9e94bd21 8e387670 cc7e704e edbb34b4 1feefe09 925259ab fb7da542 d62bc49b bffe0880 0897a2aa 31fb10e3
+  ticks 17-32: c549863e d14d5c32 895f88c0 ff44f6b3 055cf8dd a8d9b81b d83dea95 8903e196 f992d1a9 3bc4e26b b93b4818 b0fc6c5d ad9b3fe9 1e2c9b07 0abf1f23 2cce5874
+  ticks 33-48: 0fcd2941 55974053 3f424883 369c421e 81df7e04 a0b2ff86 0b379c33 01b20b54 def57bdc e4ca9ce0 638d04fd 9825c08d 855f9d92 43d11547 f67180cb 9104bf53
+  ticks 49-64: d42afcc1 1c63fe32 4b12bf29 1dec0160 599ca272 bbff25d1 1b89f7c5 ff72812c e9f7925b 3afc4394 750f42d3 3c6226ed ec876b26 042637cb df4e5f07 9367bf09
+  ticks 65-80: 86e70727 772aa90b 268317bc 034eeded 7f91a457 f47a66dc 3b9c478d a6907adc 94f1beb3 1f2df4fc b64017e9 bc919d81 e4c2e1cd 12995e37 3949e028 338a3422
+  ticks 81-96: d97184d6 61d25ace 82e43ac2 3093fa31 2f7f34b1 e5e62d16 8e46e42d e60d7dfa e47e1d48 3ecedf68 589f56af ff1074cf 87a6168f f806e0ab a1350bb4 f37b3d9d
+  tick  8 frame: ........ ........ ........ ...SdS.. ..ASSd.. ...SdS.. ...S.... ..SSS...
+  tick 96 frame: A..S.... .dSd.... ........ ........ ......S. ..S.dSSS SSS...S. S.S.....
 
 cracks
   ticks  1-16: 985cfd5c 905c1d4c a39f9b82 a50c8148 d80a39da 3948458b db042bd0 46867c63 8e670a16 31376b26 e2a3e64c 718a1c58 6ababb57 0fef5d48 f860c277 c517f8d6
@@ -945,22 +945,22 @@ rivers actions
   ticks 1-96 by 16: 3c65d4ac 9d3a8a85 6054dbf9 37800042 249b6a6d 29f167fd
 
 wave dampingPct=52
-  ticks 1-96 by 16: 1414e1e9 e2511073 02d9c4fa ac3e8713 41758745 9d279b55
+  ticks 1-96 by 16: 021f556e ac107474 4fa1212a 9125534a a86f2812 d0660f91
 
 wave tensionPct=62
-  ticks 1-96 by 16: e7c1b358 c6781eb2 53cd72a3 f6a90585 6b6752f7 6cdfafa6
+  ticks 1-96 by 16: 0d9efb7a 2fdab4ff c9de8290 6fa2c468 261cb3fc 97828d4a
 
 wave impulseStrength=103
-  ticks 1-96 by 16: 85cdc6f1 ddea2dd8 392682cc 4545d28e 8177e9b8 b339df4f
+  ticks 1-96 by 16: de4859eb d70586f0 3fbe62c4 dac2bf19 adf8af5b 951e69ef
 
 wave autoImpulseInterval=34
-  ticks 1-96 by 16: 432fabed 38984ea2 a36f8ebf fde1eb0e e61f086c d736f109
+  ticks 1-96 by 16: 52d72c04 240051d9 39f738e9 73c5fde2 46314aae 2ba76c49
 
 wave spawnStep=33
-  ticks 1-96 by 16: c0931471 ff0e07a2 b224680a 1fde4301 be676976 5b4ce141
+  ticks 1-96 by 16: 0a00edf9 75bf6a03 859d1dcc 179627a5 fe11872b 84c3c6f7
 
 wave actions
-  ticks 1-96 by 16: 2a966cbd 68edf4ae 20d2964e 43f4be3e ff4fdc50 b63290fc
+  ticks 1-96 by 16: 0d3c765d 1f5283e7 73f05831 a82162f1 58760009 0c362025
 
 cracks stressPct=60
   ticks 1-96 by 16: f2a13721 dc949bf8 27114a3a 5f098da1 ba9809c0 be4bf11b

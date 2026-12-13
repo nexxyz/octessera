@@ -211,3 +211,35 @@ fn interval_4_step_0_impulses_on_steps_0_4_and_8_like_the_other_behaviors() {
     }
     assert_eq!(impulses, [0, 4, 8]);
 }
+
+#[test]
+fn every_activate_lights_its_tile_and_every_tile_going_dark_plays_its_off() {
+    let mut context = context();
+    let mut state = WaveState::init(serde_json::json!({})).unwrap();
+    for step in 0..200 {
+        let before = WaveState::render_model(&state).tiles;
+        state = if step % 7 == 3 {
+            WaveState::on_input(
+                state,
+                DeviceInput::BehaviorAction(BehaviorActionInput {
+                    action_type: "dropImpulse".into(),
+                }),
+                &mut context,
+            )
+        } else {
+            WaveState::on_tick(state, &mut context)
+        };
+        let after = WaveState::render_model(&state).tiles;
+        for index in 0..TILE_COUNT {
+            let trigger = state.trigger_types[index];
+            if trigger == TileTriggerType::Activate {
+                assert!(after[index], "step {step}: tile {index} activates dark");
+            }
+            assert_eq!(
+                trigger == TileTriggerType::Deactivate,
+                before[index] && !after[index],
+                "step {step}: tile {index} Off disagrees with going dark"
+            );
+        }
+    }
+}

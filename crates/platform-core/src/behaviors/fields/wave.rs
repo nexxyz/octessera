@@ -4,17 +4,16 @@ use crate::behavior::{
 };
 use crate::behaviors::native_impl::config_items::{action_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
-use crate::behaviors::native_impl::grid_transitions::{activate_tiles, lit_trigger_types};
+use crate::behaviors::native_impl::grid_transitions::{activate_tiles, level_trigger_types};
 use crate::behaviors::native_impl::state_codec::{array_items, capped_field};
 use crate::behaviors::BehaviorWorld;
-use crate::grid::{
-    cardinal_tiles, grid_index, offset_tile, CARDINAL_OFFSETS, GRID_HEIGHT, GRID_WIDTH,
-};
+use crate::grid::{grid_index, offset_tile, CARDINAL_OFFSETS, GRID_HEIGHT, GRID_WIDTH};
 use rand::Rng;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 const THRESHOLD: i16 = 48;
+const VISIBLE: i16 = 12;
 const CLAMP: i16 = 127;
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -77,7 +76,7 @@ impl BehaviorWorld for WaveState {
             {
                 let index = grid_index(GRID_WIDTH / 2, GRID_HEIGHT / 2);
                 impulse(&mut state, index);
-                cardinal_with_center(index)
+                vec![index]
             }
             _ => return state,
         };
@@ -112,7 +111,7 @@ impl BehaviorWorld for WaveState {
         {
             let index = crate::behavior_random::rng().gen_range(0..TILE_COUNT);
             impulse(&mut state, index);
-            cardinal_with_center(index)
+            vec![index]
         } else {
             vec![]
         };
@@ -126,7 +125,7 @@ impl BehaviorWorld for WaveState {
             tiles: state
                 .displacement
                 .iter()
-                .map(|value| value.abs() >= 12)
+                .map(|value| value.abs() >= VISIBLE)
                 .collect(),
             palette: crate::BehaviorRenderPalette {
                 active: [180, 240, 255],
@@ -211,19 +210,17 @@ fn neighbor_average(values: &[i16], x: usize, y: usize) -> i16 {
     sum / 4
 }
 
-fn cardinal_with_center(index: usize) -> Vec<usize> {
-    let mut indices = vec![index];
-    indices.extend(cardinal_tiles(index % GRID_WIDTH, index / GRID_WIDTH));
-    indices
-}
-
+/// A tile shows from `VISIBLE` either way and activates on swinging past `THRESHOLD`, so it plays
+/// its Off when it goes dark, not while it still shows.
 fn triggers(old: &[i16], next: &[i16], force_activate: &[usize]) -> Vec<TileTriggerType> {
-    let lit = |level: i16| level.abs() >= THRESHOLD;
-    let mut triggers = lit_trigger_types(old, next, lit);
+    let level =
+        |values: &[i16]| -> Vec<u8> { values.iter().map(|v| v.unsigned_abs() as u8).collect() };
+    let mut triggers =
+        level_trigger_types(&level(old), &level(next), VISIBLE as u8, THRESHOLD as u8);
     let shown: Vec<usize> = force_activate
         .iter()
         .copied()
-        .filter(|i| lit(next[*i]))
+        .filter(|i| next[*i].abs() >= VISIBLE)
         .collect();
     activate_tiles(&mut triggers, &shown);
     triggers
