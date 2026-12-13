@@ -142,9 +142,9 @@ impl BehaviorWorld for DlaState {
                     *age = 0;
                 }
             }
-            if !cells.iter().any(|cell| *cell) {
-                seed_cluster(&mut cells, &mut ages, random_point_for_dla());
-            }
+        }
+        if !cells.iter().any(|cell| *cell) {
+            seed_cluster(&mut cells, &mut ages, random_point_for_dla());
         }
         let trigger_types = trigger_types_from_tiles(&previous_cells, &cells);
         DlaState {

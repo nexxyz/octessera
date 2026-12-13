@@ -91,7 +91,7 @@ fn old_short_payload_grid_input_normalizes_before_trigger_recompute() {
 }
 
 #[test]
-fn seed_cluster_action_and_no_frontier_tick_are_stable() {
+fn an_empty_grid_reseeds_even_at_cell_life_0_and_seed_cluster_activates() {
     crate::behavior_random::LayerRandom::new(Some(1)).scope(|| {
         let mut context = BehaviorContext::new();
         let empty = DlaState {
@@ -104,11 +104,16 @@ fn seed_cluster_action_and_no_frontier_tick_are_stable() {
             tick_counter: 0,
         };
         let ticked = DlaState::on_tick(empty.clone(), &mut context);
-        assert!(ticked.cells.iter().all(|cell| !*cell));
-        assert!(ticked
-            .trigger_types
-            .iter()
-            .all(|trigger| *trigger == TileTriggerType::None));
+        let lit: Vec<_> = (0..TILE_COUNT).filter(|i| ticked.cells[*i]).collect();
+        assert!(!lit.is_empty());
+        for index in 0..TILE_COUNT {
+            let expected = if ticked.cells[index] {
+                TileTriggerType::Activate
+            } else {
+                TileTriggerType::None
+            };
+            assert_eq!(ticked.trigger_types[index], expected);
+        }
 
         let seeded = DlaState::on_input(
             empty,
