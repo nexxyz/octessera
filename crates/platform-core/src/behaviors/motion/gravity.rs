@@ -72,7 +72,7 @@ impl BehaviorWorld for GravityState {
             DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
                 if action_type == "invertGravity" =>
             {
-                state.gravity_dir = next_dir(&state.gravity_dir).into()
+                state.gravity_dir = opposite_dir(&state.gravity_dir).into()
             }
             _ => return state,
         }
@@ -200,12 +200,12 @@ fn norm_dir(value: Option<&str>) -> String {
     }
 }
 
-fn next_dir(dir: &str) -> &'static str {
+fn opposite_dir(dir: &str) -> &'static str {
     match dir {
-        "down" => "left",
-        "left" => "up",
-        "up" => "right",
-        _ => "down",
+        "down" => "up",
+        "up" => "down",
+        "left" => "right",
+        _ => "left",
     }
 }
 fn vector(dir: &str) -> (isize, isize) {

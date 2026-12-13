@@ -589,25 +589,25 @@ bubbles actions
   ticks 1-96 by 16: 190f7603 7d836b22 0f992e52 2e18d975 dd8e8f1b 832ba9b6
 
 gravity spawnRatePct=60
-  ticks 1-96 by 16: 2ba78200 3dd23ed1 395deb29 8e45d877 8411119b 133f6ca9
+  ticks 1-96 by 16: 2ba78200 3dd23ed1 395deb29 63b0499e 78af7e56 ac39adfa
 
 gravity slideChancePct=80
-  ticks 1-96 by 16: 991c662a 3f06d047 9bacb612 23b6a217 9956cc6b 01e26d7f
+  ticks 1-96 by 16: 991c662a 3f06d047 9bacb612 3bbdf336 83e49b78 b3aafbb5
 
 gravity settleAge=20
-  ticks 1-96 by 16: c3027e73 25fd807b f75ffa37 1cbfdc1b 20312d80 c4e3d3b9
+  ticks 1-96 by 16: c3027e73 25fd807b f75ffa37 57304efb e73bd7cf 6e621879
 
 gravity gravityDir="left"
-  ticks 1-96 by 16: a018b547 fea06fbd 9a8c8b71 30a0c50b 29438f34 51672513
+  ticks 1-96 by 16: a018b547 fea06fbd 9a8c8b71 2b559ba3 cde16ef8 d190a4bb
 
 gravity gravityDir="up"
-  ticks 1-96 by 16: 7822adfe 3d341ea4 0d5ad8c4 043a71f0 9e15be22 754ed9e9
+  ticks 1-96 by 16: 7822adfe 3d341ea4 0d5ad8c4 17b2a84f 434d7243 9fd0f52f
 
 gravity gravityDir="right"
-  ticks 1-96 by 16: 604a32ef faf6ca4f e6223614 d27f5bae 42121be9 0171fa86
+  ticks 1-96 by 16: 604a32ef faf6ca4f e6223614 9b510ace 11b63339 0097c3bf
 
 gravity actions
-  ticks 1-96 by 16: c3027e73 f65d8c98 2fcd15bc a2ad9ae5 d0f016c2 86273b69
+  ticks 1-96 by 16: c3027e73 f65d8c98 2fcd15bc f0bad925 8ae0be38 dde5af46
 
 boids flockSize=18
   ticks 1-96 by 16: ef4c32be f588d252 5556a805 10fc3cbd 9e0ca4da 2ba0bed0

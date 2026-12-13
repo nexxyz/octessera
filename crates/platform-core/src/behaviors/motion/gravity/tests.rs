@@ -193,10 +193,28 @@ fn slide_clear_bottom_invert_and_spawn_are_deterministic() {
         }),
         &mut context,
     );
-    assert_eq!(inverted.gravity_dir, "left");
+    assert_eq!(inverted.gravity_dir, "up");
     assert!(!inverted.trigger_types.contains(&TileTriggerType::Activate));
+    let flipped_back = GravityState::on_input(
+        inverted.clone(),
+        DeviceInput::BehaviorAction(BehaviorActionInput {
+            action_type: "invertGravity".into(),
+        }),
+        &mut context,
+    );
+    assert_eq!(flipped_back.gravity_dir, "down");
+    let mut sideways = inverted.clone();
+    sideways.gravity_dir = "left".into();
+    let sideways = GravityState::on_input(
+        sideways,
+        DeviceInput::BehaviorAction(BehaviorActionInput {
+            action_type: "invertGravity".into(),
+        }),
+        &mut context,
+    );
+    assert_eq!(sideways.gravity_dir, "right");
     let mut cleared = inverted;
-    cleared.tiles[grid_index(0, 4)] = SAND;
+    cleared.tiles[grid_index(4, 7)] = SAND;
     let cleared = GravityState::on_input(
         cleared,
         DeviceInput::BehaviorAction(BehaviorActionInput {
@@ -204,9 +222,9 @@ fn slide_clear_bottom_invert_and_spawn_are_deterministic() {
         }),
         &mut context,
     );
-    assert_eq!(cleared.tiles[grid_index(0, 4)], EMPTY);
+    assert_eq!(cleared.tiles[grid_index(4, 7)], EMPTY);
     assert_eq!(
-        cleared.trigger_types[grid_index(0, 4)],
+        cleared.trigger_types[grid_index(4, 7)],
         TileTriggerType::Deactivate
     );
     let dropped = GravityState::on_input(

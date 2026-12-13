@@ -233,7 +233,7 @@ A grid press flips its tile and keeps the flip as an edit on top of what the pat
 | gravity | Gravity Dir: [down, left, up, right] | enum (default down) |
 | gravity | !Drop Sand | action |
 | gravity | !Clear Bottom | action |
-| gravity | !Invert Gravity | action |
+| gravity | !Invert Gravity | action; flips gravity to the opposite direction (down and up, left and right) |
 | boids | Flock Size: [1..24] | number, step 1 (default 12) |
 | boids | Separation: [0..100] | number, step 1 (default 45) |
 | boids | Alignment: [0..100] | number, step 1 (default 35) |

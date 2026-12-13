@@ -89,7 +89,7 @@ layer_gravity_settle	*	key:layers.*.build.behaviorConfig.settleAge	number	Settle
 layer_gravity_dir	*	key:layers.*.build.behaviorConfig.gravityDir	enum	Gravity Dir	Which edge the sand falls toward.	Invert Gravity turns it one step further; sand already there moves on the next steps.
 life_spawn_shared_gravity_drop	*	action:behavior_action:dropSand	action	Drop Sand	Pours sand in along the edge opposite gravity.	Use it for a fresh little avalanche.
 life_spawn_shared_gravity_clear	*	action:behavior_action:clearBottom	action	Clear Bottom	Clears the destination edge for the current gravity direction.	Cleared grains emit deactivate triggers.
-life_spawn_shared_gravity_invert	*	action:behavior_action:invertGravity	action	Invert Gravity	Rotates gravity down, left, up, right, then down again.	Existing grains remain stable until they move.
+life_spawn_shared_gravity_invert	*	action:behavior_action:invertGravity	action	Invert Gravity	Flips gravity to the opposite direction: down and up, left and right.	Existing grains remain stable until they move.
 layer_boids_size	*	key:layers.*.build.behaviorConfig.flockSize	number	Flock Size	Sets how many Boids agents are active.	More agents make denser flock paths; a press moves the nearest boid.
 layer_boids_separation	*	key:layers.*.build.behaviorConfig.separationPct	number	Separation	Sets how strongly nearby boids push away from each other.	Higher values make the flock spread out.
 layer_boids_alignment	*	key:layers.*.build.behaviorConfig.alignmentPct	number	Alignment	Sets how strongly boids match neighboring velocity.	Higher values make smoother shared motion.
