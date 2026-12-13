@@ -174,9 +174,11 @@ pub(in crate::native_runner) enum KeyEvent {
         /// The tile its Off came from, or on a scan the lane, as a press's origin.
         tile: Option<u8>,
     },
-    /// Releases every key the slots in this bit mask hold.
+    /// Releases every key the slots in this bit mask hold but those `sparing` names by (slot,
+    /// pitch), the Notes In keys a closing Trigger Gate leaves down.
     ReleaseAll {
         slots: u16,
+        sparing: Vec<(u8, u8)>,
     },
     /// A CC on the internal (`midi` false) or MIDI lane, in order with the notes around it.
     Control {
@@ -235,7 +237,11 @@ impl HeldKeys {
                 KeyEvent::Release {
                     slot, pitch, pad, ..
                 } => self.release(slot, pitch, pad, out),
-                KeyEvent::ReleaseAll { slots } => self.release_slots(slots, out),
+                KeyEvent::ReleaseAll { slots, sparing } => self.release_where(
+                    slots,
+                    |slot, key| !sparing.contains(&(slot, key.pitch)),
+                    out,
+                ),
                 KeyEvent::Control { midi: false, event } => out.audio.push(event),
                 KeyEvent::Control { midi: true, event } => out.midi.push(event),
                 KeyEvent::NextTick => {}
@@ -384,12 +390,12 @@ impl HeldKeys {
     fn release_where(
         &mut self,
         slots: u16,
-        matches: impl Fn(&Sound) -> bool,
+        matches: impl Fn(u8, &HeldKey) -> bool,
         out: &mut RoutedMusicalEvents,
     ) {
         for slot in (0..self.keys.len()).filter(|slot| slots & (1 << slot) != 0) {
             for index in 0..KEYS_PER_INSTRUMENT {
-                if let Some(key) = self.keys[slot][index].take_if(|key| matches(&key.sound)) {
+                if let Some(key) = self.keys[slot][index].take_if(|key| matches(slot as u8, key)) {
                     self.end_key(&key, true, out);
                 }
             }
@@ -402,7 +408,7 @@ impl HeldKeys {
         slots: u16,
         out: &mut RoutedMusicalEvents,
     ) {
-        self.release_where(slots, |_| true, out);
+        self.release_where(slots, |_, _| true, out);
     }
 
     /// Releases every held key into `out`.
@@ -451,7 +457,7 @@ impl HeldKeys {
         out: &mut RoutedMusicalEvents,
     ) {
         let slots = 1_u16.checked_shl(u32::from(slot)).unwrap_or(0);
-        self.release_where(slots, |sound| sound.pad() == Some(pad), out);
+        self.release_where(slots, |_, key| key.sound.pad() == Some(pad), out);
     }
 
     /// Releases the keys of `slot` that sound on MIDI out.
@@ -461,7 +467,7 @@ impl HeldKeys {
         out: &mut RoutedMusicalEvents,
     ) {
         let slots = 1_u16.checked_shl(u32::from(slot)).unwrap_or(0);
-        self.release_where(slots, |sound| matches!(sound, Sound::Midi { .. }), out);
+        self.release_where(slots, |_, key| matches!(key.sound, Sound::Midi { .. }), out);
     }
 }
 

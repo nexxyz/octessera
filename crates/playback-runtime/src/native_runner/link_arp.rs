@@ -30,6 +30,31 @@ impl NativeRunner {
         }
     }
 
+    /// Empties the layer's Arp pools but for the Notes In keys `sparing` names by (slot, pitch),
+    /// which go on arpeggiating, as a closing Trigger Gate leaves them.
+    pub(super) fn clear_link_arp_state_sparing(
+        &mut self,
+        layer_index: usize,
+        sparing: &[(u8, u8)],
+    ) {
+        let arp = self.layers[layer_index].link.arp;
+        let struck = self.struck_keys();
+        let Some(pools) = self.link_arp.pools.get_mut(layer_index) else {
+            return;
+        };
+        for (slot, pool) in pools.iter_mut().enumerate() {
+            let upcoming = pool.upcoming(&arp, struck);
+            pool.keys.retain(|key| {
+                key.press.lane_source.is_none() && sparing.contains(&(slot as u8, key.press.pitch))
+            });
+            match upcoming {
+                _ if pool.keys.is_empty() => *pool = Default::default(),
+                Some(upcoming) => pool.follow(upcoming, &arp, struck),
+                None => {}
+            }
+        }
+    }
+
     /// Lets the layer's pools go of the keys `releases` name, playing nothing, as a drain that
     /// forgets another layer's live key does.
     pub(super) fn let_go_of_arp_keys(&mut self, layer_index: usize, releases: &[KeyEvent]) {
@@ -223,10 +248,11 @@ impl NativeRunner {
                         keys.push(event);
                     }
                 }
-                KeyEvent::ReleaseAll { slots } => {
+                KeyEvent::ReleaseAll { slots, ref sparing } => {
                     for (slot, pool) in pools.iter_mut().enumerate() {
                         if slots >> slot & 1 == 1 {
-                            pool.keys.clear();
+                            pool.keys
+                                .retain(|key| sparing.contains(&(slot as u8, key.press.pitch)));
                         }
                     }
                     keys.push(event);

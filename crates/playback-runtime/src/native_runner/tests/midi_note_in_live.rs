@@ -270,8 +270,9 @@ fn all_notes_off_lets_up_the_keyboard_keys_on_its_channel() {
     assert_eq!(runner.keyboard_keys(), [(1, 67)]);
 }
 
-/// L1 and L2 both play I1 live. A drain of L1 releases L2's key on I1 too, and forgets it there:
-/// its later key-up leaves alone the note L1 struck on that pitch since.
+/// L1 and L2 both play I1 live. A drain of L1, as its Arp turning on and off, releases L2's key
+/// on I1 too, and forgets it there: its later key-up leaves alone the note L1 struck on that pitch
+/// since.
 #[test]
 fn a_drain_forgets_every_key_it_releases_whichever_layer_holds_it() {
     let mut runner = keyboard_runner("keys");
@@ -280,7 +281,9 @@ fn a_drain_forgets_every_key_it_releases_whichever_layer_holds_it() {
     runner.layers[1].link.stamp_every_tile("0", 2);
     send_note(&mut runner, [0x91, 62, 77]);
     assert!(!runner.delayed_link_events[1].is_empty());
-    runner.toggle_layer_trigger_gate(0);
+    let arp = "layers.0.link.arp.mode";
+    runner.menu.set_enum_value_for_key(arp, "up");
+    runner.apply_or_schedule_menu_key(arp).unwrap();
     assert!(
         runner.delayed_link_events[1].is_empty(),
         "the forgotten key's Retrig copies go with it"
@@ -293,6 +296,8 @@ fn a_drain_forgets_every_key_it_releases_whichever_layer_holds_it() {
             note: 62
         }]
     );
+    runner.menu.set_enum_value_for_key(arp, "none");
+    runner.apply_or_schedule_menu_key(arp).unwrap();
     assert_eq!(ons(&send_note(&mut runner, [0x90, 62, 77])), [(0, 62, 77)]);
     let up = audio(&send_note(&mut runner, [0x81, 62, 0]));
     assert!(up.is_empty(), "{up:?}");

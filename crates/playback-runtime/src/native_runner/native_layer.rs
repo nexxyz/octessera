@@ -25,6 +25,8 @@ pub(super) struct NativeLayer {
     /// The instruments, as a bit mask, a drain reached from a step's modulation releases at the
     /// layer's next step.
     pub(super) pending_drain: Option<u16>,
+    /// Whether that drain leaves the Notes In keys down, as only a closing Trigger Gate's does.
+    pub(super) pending_drain_spares_keyboard: bool,
 }
 
 impl NativeLayer {
@@ -49,6 +51,7 @@ impl NativeLayer {
             pitch_mapping: None,
             mono_lanes: Default::default(),
             pending_drain: None,
+            pending_drain_spares_keyboard: false,
         }
     }
 }

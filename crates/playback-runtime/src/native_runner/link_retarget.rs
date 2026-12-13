@@ -68,7 +68,7 @@ impl LinkRouting {
                 routing.arp_mode == ArpMode::None,
             )
         };
-        self.rows != after.rows || lanes(self) != lanes(after) || self.closes_gate(after)
+        self.rows != after.rows || lanes(self) != lanes(after)
     }
 
     fn closes_gate(&self, after: &Self) -> bool {
@@ -119,6 +119,8 @@ impl NativeRunner {
         }
         if before.retargets(&after) {
             self.drain_layer_notes(index, before.target_slots());
+        } else if before.closes_gate(&after) {
+            self.drain_layer_for_closed_gate(index, before.target_slots());
         }
         self.follow_play_origin(index, primed_before);
     }

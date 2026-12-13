@@ -339,8 +339,9 @@ The `ms` rows use the curved time steps from
 - Rows are layers in Fn-navigation orientation: bottom row is layer 1.
 - Columns `0..2` set that row's layer to `0%` (magenta), `custom` (yellow), or `100%` (green). The
   selected mode is bright, the other two dim. Setting a layer to `0%` releases its held notes like
-  the `Shift+Fn` toggle below. A press toasts `L3 triggers custom`, as the `Shift+Fn` toggle does.
-  `none` layers are dark and ignore presses, as on Rate.
+  the `Shift+Fn` toggle below; keys held on a MIDI keyboard (Notes In) play on until their key-up. A
+  press toasts `L3 triggers custom`, as the `Shift+Fn` toggle does. `none` layers are dark and ignore
+  presses, as on Rate.
 - Columns `3..4` are an unassigned gap. Bottom-row columns `5..7` are always-bright all-layer
   actions: every layer to `0%`, `custom`, or `100%`, toasting `All triggers 100%`.
 - Filtering per layer: `zero` blocks all triggers, `full` passes all, `custom` uses the stored

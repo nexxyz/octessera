@@ -113,14 +113,21 @@ impl NativeRunner {
     /// since.
     /// Another layer's key forgotten also drops its Retrig copies still waiting in its queue and
     /// leaves that layer's Arp pool, as its finger-up would have.
-    pub(super) fn forget_live_keys(&mut self, layer_index: usize, slots: u16) {
+    pub(super) fn forget_live_keys(
+        &mut self,
+        layer_index: usize,
+        slots: u16,
+        spares_keyboard: bool,
+    ) {
         let (forgotten, kept) = std::mem::take(&mut self.live_keys)
             .into_iter()
             .partition::<Vec<_>, _>(|key| {
-                key.layer == layer_index
-                    || key.releases.iter().any(|release| {
-                        matches!(release, KeyEvent::Release { slot, .. } if slots >> slot & 1 == 1)
-                    })
+                let keyboard = matches!(key.finger, LiveFinger::Note(_));
+                !(spares_keyboard && keyboard)
+                    && (key.layer == layer_index
+                        || key.releases.iter().any(|release| {
+                            matches!(release, KeyEvent::Release { slot, .. } if slots >> slot & 1 == 1)
+                        }))
             });
         self.live_keys = kept;
         for key in forgotten.iter().filter(|key| key.layer != layer_index) {

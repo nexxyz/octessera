@@ -94,7 +94,13 @@ fn a_release_of_all_slots_ends_every_key_once() {
         ],
     );
     assert_eq!(
-        play(&mut keys, vec![KeyEvent::ReleaseAll { slots: 1 }]),
+        play(
+            &mut keys,
+            vec![KeyEvent::ReleaseAll {
+                slots: 1,
+                sparing: Vec::new()
+            }]
+        ),
         ["-60", "-64"]
     );
     assert!(keys.held(SYNTH).is_empty());
@@ -171,11 +177,23 @@ fn a_drain_of_a_remembered_key_leaves_a_shared_voice_held_by_another_slot() {
     keys.play(vec![midi_key(0, false), midi_key(1, true)], &mut out);
 
     let mut drained = RoutedMusicalEvents::default();
-    keys.play(vec![KeyEvent::ReleaseAll { slots: 1 }], &mut drained);
+    keys.play(
+        vec![KeyEvent::ReleaseAll {
+            slots: 1,
+            sparing: Vec::new(),
+        }],
+        &mut drained,
+    );
     assert!(drained.midi.is_empty(), "{:?}", drained.midi);
     assert_eq!(keys.held(1), [60]);
 
-    keys.play(vec![KeyEvent::ReleaseAll { slots: 2 }], &mut drained);
+    keys.play(
+        vec![KeyEvent::ReleaseAll {
+            slots: 2,
+            sparing: Vec::new(),
+        }],
+        &mut drained,
+    );
     assert_eq!(
         drained.midi,
         [MusicalEvent::NoteOff {
@@ -197,7 +215,13 @@ fn an_ignored_release_keeps_the_one_shot_sound_for_a_drain() {
     play(&mut keys, vec![KeyEvent::Press(ignoring)]);
     assert!(play(&mut keys, vec![release(60)]).is_empty());
     assert_eq!(
-        play(&mut keys, vec![KeyEvent::ReleaseAll { slots: 1 }]),
+        play(
+            &mut keys,
+            vec![KeyEvent::ReleaseAll {
+                slots: 1,
+                sparing: Vec::new()
+            }]
+        ),
         ["-60"]
     );
 }

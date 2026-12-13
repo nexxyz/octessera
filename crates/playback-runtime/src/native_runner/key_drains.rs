@@ -1,6 +1,6 @@
 //! Drains end held keys outside a source's own note-offs: a layer's gate closing, behavior change,
 //! scan change or pitch move releases every key its target instruments hold, from any source, and
-//! empties its Arp pools; another layer's live key it forgets leaves that layer's pool. A pitch
+//! empties its Arp pools, though a closing gate leaves the Notes In keys down; another layer's live key it forgets leaves that layer's pool. A pitch
 //! move of a layer whose Arp is on, mapping through its scale before and after, keeps its pools,
 //! live keys and Notes In keys and moves its tiles' keys to their new pitches instead (see
 //! `link_arp_repitch`). Panic, a patch load and Stop release every key and empty every pool;
@@ -41,13 +41,26 @@ impl NativeRunner {
     /// next notes. From a step's modulation it waits for the layer's next step, since the step's
     /// own presses sound after their modulation and would outlive a drain now.
     pub(super) fn drain_layer_notes(&mut self, layer_index: usize, slots: u16) {
+        self.drain_layer(layer_index, slots, false);
+    }
+
+    /// Drains the layer as its Trigger Gate closing does: as `drain_layer_owned_notes`, but the
+    /// Notes In keys, on any layer, stay down and in their Arp pools, as the gate never stops
+    /// them.
+    pub(super) fn drain_layer_for_closed_gate(&mut self, layer_index: usize, slots: u16) {
+        self.drain_layer(layer_index, slots, true);
+    }
+
+    fn drain_layer(&mut self, layer_index: usize, slots: u16, spares_keyboard: bool) {
         if self.transport.step_modulation {
             if let Some(layer) = self.layers.get_mut(layer_index) {
+                layer.pending_drain_spares_keyboard = spares_keyboard
+                    && (layer.pending_drain.is_none() || layer.pending_drain_spares_keyboard);
                 layer.pending_drain = Some(layer.pending_drain.unwrap_or(0) | slots);
             }
             return;
         }
-        let mut drained = self.layer_drain(layer_index, slots);
+        let mut drained = self.layer_drain(layer_index, slots, spares_keyboard);
         self.sound_keys(&mut drained);
         self.pending_note_offs.extend(drained);
     }
@@ -59,7 +72,7 @@ impl NativeRunner {
             Some((slots, true)) if self.arp_keeps_keys(layer_index) => {
                 self.repitch_arp_layer(layer_index, slots)
             }
-            Some((slots, _)) => self.layer_drain(layer_index, slots),
+            Some((slots, _)) => self.layer_drain(layer_index, slots, false),
             None => self.take_pending_layer_drain(layer_index),
         }
     }
@@ -72,7 +85,7 @@ impl NativeRunner {
             .get(layer_index)
             .is_some_and(|layer| layer.pending_drain.is_some());
         if pending {
-            self.layer_drain(layer_index, 0)
+            self.layer_drain(layer_index, 0, true)
         } else {
             RoutedMusicalEvents::default()
         }
@@ -80,27 +93,45 @@ impl NativeRunner {
 
     /// What draining `layer_index` plays: its Arp pools empty, its live keys and queued presses go,
     /// their releases land, its mono lanes and its scan line forget what they saw, and every key the
-    /// `slots` bit mask holds is released, with those of a drain still waiting for its step.
+    /// `slots` bit mask holds is released, with those of a drain still waiting for its step. With
+    /// `spares_keyboard`, when a drain waiting for its step spares them too, the Notes In keys
+    /// stay down.
     pub(super) fn layer_drain(
         &mut self,
         layer_index: usize,
         mut slots: u16,
+        mut spares_keyboard: bool,
     ) -> RoutedMusicalEvents {
         if let Some(layer) = self.layers.get_mut(layer_index) {
-            slots |= layer.pending_drain.take().unwrap_or(0);
+            if let Some(pending) = layer.pending_drain.take() {
+                slots |= pending;
+                spares_keyboard &= layer.pending_drain_spares_keyboard;
+            }
+            layer.pending_drain_spares_keyboard = false;
             layer.mono_lanes.forget();
             layer.engine.forget_scanned_line();
         }
         #[cfg(test)]
         self.test_layer_drains.push((layer_index, slots));
-        self.clear_link_arp_state_for_layer(layer_index);
-        self.forget_live_keys(layer_index, slots);
+        let sparing = if spares_keyboard {
+            self.keyboard_keys_on(slots)
+        } else {
+            Vec::new()
+        };
+        if sparing.is_empty() {
+            self.clear_link_arp_state_for_layer(layer_index);
+        } else {
+            self.clear_link_arp_state_sparing(layer_index, &sparing);
+        }
+        self.forget_live_keys(layer_index, slots, spares_keyboard);
         let mut drained = RoutedMusicalEvents {
             keys: self.clear_delayed_link_events_for_layer(layer_index),
             ..RoutedMusicalEvents::default()
         };
-        drained.keys.push(KeyEvent::ReleaseAll { slots });
-        self.forget_keyboard_notes(Some(layer_index), slots);
+        drained.keys.push(KeyEvent::ReleaseAll { slots, sparing });
+        if !spares_keyboard {
+            self.forget_keyboard_notes(Some(layer_index), slots);
+        }
         drained
     }
 
@@ -121,9 +152,13 @@ impl NativeRunner {
     /// which is only forgotten.
     pub(super) fn drain_all_but_live_keys(&mut self) {
         for layer_index in 0..self.layers.len() {
-            if let Some(slots) = self.layers[layer_index].pending_drain {
-                self.forget_live_keys(layer_index, slots);
-                self.forget_keyboard_notes(Some(layer_index), slots);
+            let layer = &self.layers[layer_index];
+            if let Some(slots) = layer.pending_drain {
+                let spares_keyboard = layer.pending_drain_spares_keyboard;
+                self.forget_live_keys(layer_index, slots, spares_keyboard);
+                if !spares_keyboard {
+                    self.forget_keyboard_notes(Some(layer_index), slots);
+                }
             }
         }
         self.drain_layers_and_their_queues();
@@ -148,6 +183,7 @@ impl NativeRunner {
         }
         for layer in &mut self.layers {
             layer.pending_drain = None;
+            layer.pending_drain_spares_keyboard = false;
             layer.mono_lanes.forget();
             layer.engine.forget_scanned_line();
         }

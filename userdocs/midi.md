@@ -53,6 +53,8 @@ keyboard sending drums on channel 10 won't wander in by accident.
   key wait.
 - Play's Transpose leaves the keyboard alone unless you turn on
   `System > MIDI > In Transp.`
+- The Trigger Gate never gets in the way: a layer at `0%` still plays your
+  keys, and closing the gate leaves the ones you hold ringing until you let go.
 - `hold` and `oneshot` slots treat a key like a finger on the grid: see
   [playing by hand](link.md#playing-by-hand).
 - A Drum slot plays the voice whose Sound has that General MIDI note (kick

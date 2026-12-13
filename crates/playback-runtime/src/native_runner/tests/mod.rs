@@ -365,6 +365,7 @@ mod tempo_modulation;
 mod tick_phases;
 mod transport_origins;
 mod transport_phase_resets;
+mod trigger_gate_notes_in;
 mod trigger_gates;
 mod trigger_probability_note_offs;
 mod twinkle;
