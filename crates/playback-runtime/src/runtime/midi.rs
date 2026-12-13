@@ -306,6 +306,34 @@ impl PlaybackRuntime {
         Ok(())
     }
 
+    /// Clock Out keeps its 24 PPQN clock going while the transport rests, Start/Stop/Continue
+    /// still marking it; playing sends its own clocks from the pulses it steps.
+    pub(super) fn idle_clock_runs(&self) -> bool {
+        self.config.midi_out_enabled
+            && self.config.midi_clock_out_enabled
+            && self.config.sync_source == SyncSource::Internal
+            && self
+                .last_good_status
+                .as_ref()
+                .is_some_and(|status| status.transport != RuntimeTransportState::Playing)
+    }
+
+    pub(super) fn send_idle_clocks<H: HostAdapter>(
+        &mut self,
+        elapsed: Duration,
+        host: &mut H,
+    ) -> Result<(), RuntimeAdapterError> {
+        if !self.idle_clock_runs() {
+            self.idle_clock_phase.reset();
+            return Ok(());
+        }
+        let clocks = self.idle_clock_phase.advance(elapsed, self.config.bpm);
+        for _ in 0..clocks {
+            self.send_midi_message(&[0xF8], None, RuntimeOperation::MidiMessage, host)?;
+        }
+        Ok(())
+    }
+
     pub(super) fn send_midi_message<H: HostAdapter>(
         &mut self,
         bytes: &[u8],

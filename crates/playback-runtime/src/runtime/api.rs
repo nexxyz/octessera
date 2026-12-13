@@ -14,6 +14,7 @@ impl PlaybackRuntime {
         Self {
             config,
             pulse_phase: super::pulse_phase::PulsePhase::default(),
+            idle_clock_phase: super::pulse_phase::PulsePhase::default(),
             now: Duration::ZERO,
             clock_anchor: None,
             sequenced_at: None,
@@ -209,7 +210,10 @@ impl PlaybackRuntime {
     ) -> Result<RuntimeIngest, String> {
         self.now = self.now.saturating_add(elapsed);
         let mut output = RuntimeIngest::default();
-        if let Err(error) = self.flush_scheduled_midi(host) {
+        let sent = self
+            .flush_scheduled_midi(host)
+            .and_then(|()| self.send_idle_clocks(elapsed, host));
+        if let Err(error) = sent {
             let metadata = self.adapter_error_metadata(
                 error,
                 RuntimeErrorDomain::Midi,

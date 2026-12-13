@@ -1,4 +1,5 @@
 mod errors;
+mod idle_clock_out;
 pub(crate) mod midi_echo;
 mod midi_sender_flush;
 mod native_runner;

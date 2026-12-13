@@ -23,19 +23,22 @@ impl PlaybackRuntime {
         self.clock_anchor.map(|(origin, _)| origin)
     }
 
-    /// Time from the last advance until the next internal pulse is due.
+    /// Time from the last advance until the next internal pulse, or a resting Clock Out's clock,
+    /// is due.
     pub fn time_until_next_pulse(&self) -> Option<Duration> {
         let playing = self.config.sync_source == SyncSource::Internal
             && self
                 .last_good_status
                 .as_ref()
                 .is_some_and(|status| status.transport == RuntimeTransportState::Playing);
-        if !playing {
+        let phase = if playing {
+            &self.pulse_phase
+        } else if self.idle_clock_runs() {
+            &self.idle_clock_phase
+        } else {
             return None;
-        }
-        self.pulse_phase
-            .nanos_until_next_pulse(self.config.bpm)
-            .map(nanos)
+        };
+        phase.nanos_until_next_pulse(self.config.bpm).map(nanos)
     }
 
     /// Stamp for pulse `index` of the `count` pulses the last advance emitted.

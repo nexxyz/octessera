@@ -304,7 +304,10 @@ pub(crate) fn runtime_tick_needed(
     playback: &PlaybackRuntime,
     runner_deadline: Option<Instant>,
 ) -> bool {
-    playback.has_scheduled_midi() || is_internal_playing(playback) || runner_deadline.is_some()
+    playback.has_scheduled_midi()
+        || is_internal_playing(playback)
+        || playback.time_until_next_pulse().is_some()
+        || runner_deadline.is_some()
 }
 
 pub(crate) fn is_internal_playing(playback: &PlaybackRuntime) -> bool {

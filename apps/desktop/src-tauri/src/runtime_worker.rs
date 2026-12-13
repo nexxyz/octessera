@@ -165,10 +165,14 @@ impl RuntimeWorker {
                     due.checked_duration_since(Instant::now())
                         .unwrap_or_default()
                 });
-                [arp_due, self.playback.time_until_next_scheduled_midi()]
-                    .into_iter()
-                    .flatten()
-                    .fold(Duration::from_millis(4), Duration::min)
+                [
+                    arp_due,
+                    self.playback.time_until_next_scheduled_midi(),
+                    self.playback.time_until_next_pulse(),
+                ]
+                .into_iter()
+                .flatten()
+                .fold(Duration::from_millis(4), Duration::min)
             };
             match rx.recv_timeout(wait) {
                 Ok(command) => self.handle_command_batch(command, &rx),

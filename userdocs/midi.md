@@ -153,10 +153,11 @@ waits for the first clock; if none can reach Octessera, a `No clock` toast
 says why, so you're not left staring at a silent grid.
 
 **Clock Out** sends Octessera's tempo to other gear while Sync is
-`internal` and the transport plays; stopped, paused or on an external clock
-it stays quiet, so a delay synced to it holds its last tempo between songs.
-It sends a straight clock: your swing stays here, so the other box won't
-shuffle along. Song Position Pointer is ignored both ways: Continue resumes
+`internal`; on an external clock it stays quiet. The clock keeps ticking while
+Octessera is stopped or paused, so a drum machine can hold the tempo before you
+press play; Start, Stop and Continue still tell it when the transport moves,
+and a tempo change reaches it right away. It sends a straight clock: your swing
+stays here, so the other box won't shuffle along. Song Position Pointer is ignored both ways: Continue resumes
 from wherever Octessera paused, even if your DAW moved its playhead.
 
 ## What MIDI doesn't do here

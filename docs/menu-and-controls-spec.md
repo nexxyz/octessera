@@ -267,7 +267,7 @@ Aux mappings modal:
   at Play instead of one step behind or ahead; before an external Start's first clock the origin
   step is still to come and is armed or dropped instead. With external sync, the first
   MIDI Clock after the start is the downbeat: it plays the origin step without advancing, and the
-  next clock reports PPQN 1. MIDI Clock Out sends one Clock together with Start so receivers start
+  next clock reports PPQN 1. MIDI Clock Out is a continuous 24 PPQN clock on the internal clock while MIDI is on, also stopped or paused, at the current tempo (none with Clock Out or MIDI off); it sends one Clock together with Start so receivers start
   on the same downbeat; Continue from Pause sends no extra Clock. An accepted MIDI Start while
   playing or paused rewinds, so it also sends Start and that Clock, not Continue. MIDI Clock Out
   sends clocks only while playing, never while stopped or paused. Song Position Pointer (`0xF2`)
