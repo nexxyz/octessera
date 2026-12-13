@@ -24,7 +24,6 @@ pub(super) fn apply_persistent_modulation_values(
     let mut behavior_deltas = BTreeMap::<usize, Vec<(String, Value)>>::new();
     let mut behavior_keys = BTreeMap::<usize, Vec<String>>::new();
     let mut changed_keys = BTreeSet::new();
-    let mut sync_engine_runtime = false;
     let mut refresh_active_link = false;
     for (key, (_, value)) in resolved {
         if !dirty_persistent_keys.contains(key)
@@ -36,7 +35,6 @@ pub(super) fn apply_persistent_modulation_values(
             behavior_keys.entry(index).or_default().push(key.clone());
         } else {
             changed_keys.insert(key.clone());
-            sync_engine_runtime |= key == "sound.velocityScalePct";
             refresh_active_link |= super::keys::parse_link_binding_key(key)
                 .is_some_and(|(index, _)| index == runner.active_layer_index);
         }
@@ -56,9 +54,6 @@ pub(super) fn apply_persistent_modulation_values(
                 show_on_row(runner, "algorithmStep", value);
             }
         }
-    }
-    if sync_engine_runtime {
-        runner.sync_engine_runtime_config();
     }
     if refresh_active_link {
         #[cfg(test)]
