@@ -41,7 +41,7 @@ impl NativeRunner {
         self.play_live.bus_delay_bpm = None;
         if param_path == "timeMode" {
             let params = params.clone();
-            self.show_delay_time_row(bus_index, slot_index, &params);
+            self.show_fx_slot_param_rows(bus_index, slot_index, "delay", &params);
         }
         true
     }

@@ -449,6 +449,9 @@ Instrument rows offered as modulation, XY, and Aux targets:
 
 - Selecting a slot Type initializes that effect's parameter defaults immediately. Loaded presets or
   defaults with missing or invalid params are repaired to those defaults.
+- Vibrato, Chorus and Flanger sweep their delay from `Base` up to `Base + Depth`, never past
+  100 ms: the Depth row stops at `100 ms - Base` (its top drops as Base rises), and a saved or
+  mapped Depth beyond that plays as that cap.
 - Reverb `Decay` is stored as a feedback coefficient (`0..0.995`) and displayed as approximate tail
   time in seconds (for example `3.1s`) in menu rows and Aux toasts.
 - Delay: `Time Mode` is the only mode switch, and only the row of the active mode shows: `Time`

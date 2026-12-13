@@ -152,3 +152,28 @@ pub(crate) fn aux_sweep_follows_its_row_after_the_menu_tree_shifts() {
     assert!(mix < 34, "{mix}");
     assert_eq!(runner.fx_buses[0].slots[0].params["mixPct"], mix);
 }
+
+#[test]
+pub(crate) fn mod_delay_depth_row_stops_where_base_plus_depth_reaches_100_ms() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    runner.fx_buses[0].slots[0].fx_type = "chorus".into();
+    runner.fx_buses[0].slots[0].params =
+        json!({ "mixPct": 50, "rateHz": 0.8, "depthMs": 40.0, "baseMs": 60.0, "feedback": 0.0 });
+    runner.rebuild_menu();
+    let depth = "mixer.buses.0.slot1.params.depthMs";
+    let depth_max = |runner: &NativeRunner| match runner.menu.item_for_key(depth).unwrap().value {
+        crate::native_menu::NativeMenuValue::Number { value, max, .. } => (value, max),
+        _ => panic!("Depth is a number row"),
+    };
+    assert_eq!(depth_max(&runner), (400, 400));
+
+    assert!(runner
+        .menu
+        .focus_item_key("mixer.buses.0.slot1.params.baseMs"));
+    runner.menu.state.editing = true;
+    turn_main(&mut runner, 100);
+    assert_eq!(runner.fx_buses[0].slots[0].params["baseMs"], json!(80.0));
+    assert_eq!(depth_max(&runner), (200, 200));
+    assert_eq!(runner.menu.current_label(), Some("Base"));
+    assert!(runner.menu.state.editing);
+}

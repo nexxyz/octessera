@@ -157,3 +157,27 @@ fn compiled_params_keep_the_kind_their_ranges_come_from() {
         assert_eq!(ranged_fx_kind(&params), kind, "{kind_name}");
     }
 }
+
+#[test]
+fn mod_delay_depth_stops_where_base_plus_depth_reaches_the_longest_delay() {
+    for kind in ["vibrato", "chorus", "flanger"] {
+        for (base, depth, expected) in [(80.0, 40.0, 20.0), (60.0, 40.0, 40.0), (8.0, 6.0, 6.0)] {
+            let params = compile_fx_bus_params(&FxBusSlotConfig::Config {
+                kind: kind.into(),
+                params: [
+                    ("baseMs".to_string(), serde_json::json!(base)),
+                    ("depthMs".to_string(), serde_json::json!(depth)),
+                ]
+                .into_iter()
+                .collect(),
+            });
+            let crate::synth::fx_params::FxBusParams::ModDelay {
+                base_ms, depth_ms, ..
+            } = params
+            else {
+                panic!("{kind} compiles to a mod delay");
+            };
+            assert_eq!((base_ms, depth_ms), (base, expected), "{kind} {base}+{depth}");
+        }
+    }
+}

@@ -3,6 +3,7 @@ use super::{enum_item_from_strings, number_item, NativeMenuItem, NativeMenuValue
 use crate::delay_timing::normalized_delay_params;
 use crate::native_runner::fx_param_specs::{fx_param_specs, FxParam, DELAY_TIME_MS};
 use crate::timing_units::{note_unit_selection_index, DEFAULT_NOTE_UNIT, NOTE_UNIT_OPTIONS};
+use realtime_engine::synth::MOD_DELAY_MAX_MS;
 
 pub(super) fn fx_param_items(
     slot_type: &str,
@@ -25,11 +26,30 @@ pub(super) fn fx_param_items(
                 bpm,
                 delay_time_field(params, bpm),
             ));
+        } else if spec.key == "depthMs" {
+            items.push(fx_number_item(
+                prefix,
+                params,
+                &mod_delay_depth_spec(slot_type, params, spec),
+            ));
         } else {
             items.push(fx_number_item(prefix, params, spec));
         }
     }
     items
+}
+
+/// Vibrato, Chorus and Flanger Depth stops where Base + Depth reaches the engine's longest delay.
+fn mod_delay_depth_spec(slot_type: &str, params: &serde_json::Value, depth: &FxParam) -> FxParam {
+    let base = fx_param_specs(slot_type)
+        .iter()
+        .find(|spec| spec.key == "baseMs")
+        .map_or(0.0, |spec| fx_param_number(params, spec.key, spec.default));
+    let cap = ((f64::from(MOD_DELAY_MAX_MS) - base) * depth.scale).round() as i32;
+    FxParam {
+        max: depth.max.min(cap).max(depth.min),
+        ..*depth
+    }
 }
 
 fn delay_time_mode_item(prefix: &str, params: &serde_json::Value, bpm: u16) -> NativeMenuItem {

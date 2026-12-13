@@ -255,11 +255,12 @@ fn mod_delay(
         ModDelayKind::Chorus => FxKind::Chorus,
         ModDelayKind::Flanger => FxKind::Flanger,
     };
+    let base_ms = compiled_param(cfg, fx_kind, "baseMs");
     FxBusParams::ModDelay {
         kind,
         rate_hz: ranged("rateHz", FxParamId::RateHz),
-        depth_ms: compiled_param(cfg, fx_kind, "depthMs"),
-        base_ms: compiled_param(cfg, fx_kind, "baseMs"),
+        depth_ms: compiled_param(cfg, fx_kind, "depthMs").min(MOD_DELAY_MAX_MS - base_ms),
+        base_ms,
         feedback: ranged("feedback", FxParamId::Feedback),
         mix: ranged("mixPct", FxParamId::MixPct),
     }
@@ -285,6 +286,10 @@ fn compiled_param(cfg: &FxBusSlotConfig, kind: FxKind, key: &str) -> f32 {
         compiled_param_range(kind, key).expect("every compiled FX param has a range");
     param_f32(cfg, key, default).clamp(min, max)
 }
+
+/// The longest delay Vibrato, Chorus and Flanger sweep to: Depth stops where Base + Depth
+/// reaches it.
+pub const MOD_DELAY_MAX_MS: f32 = 100.0;
 
 /// `(min, max, default)` in saved units for one number parameter of an FX type, the table
 /// the menu's FX rows agree with; `None` when the type has no such parameter.

@@ -798,8 +798,8 @@ native_fx_time	*	key:mixer.buses.*.slot*.params.timeMs	number	Time	Sets delay ti
 native_fx_spread	*	key:mixer.buses.*.slot*.params.spreadPct	number	Spread	Widens the whole bus output above about 400 Hz, dry sound included; the bass stays centered.	It scales with Mix; at 0% the bus sits where its Pan puts it.
 native_fx_feedback	*	key:mixer.buses.*.slot*.params.feedback	number	Feedback	How much of the output goes back in.	On Delay it means more repeats; on Flanger and Chorus a stronger ring, and negative values give a hollower one.
 native_fx_depth_pct	*	key:mixer.buses.*.slot*.params.depthPct	number	Depth	How far the wobble swings, 0 to 100%.	On Filter LFO and Wah, 100% sweeps two octaves either side of Center.
-native_fx_depth_ms	*	key:mixer.buses.*.slot*.params.depthMs	number	Depth	How far the delay time swings around Base, 0 to 40 ms.	More depth bends the pitch further; a little goes a long way.
-native_fx_base_ms	*	key:mixer.buses.*.slot*.params.baseMs	number	Base	The short delay the wobble swings around, 0.1 to 80 ms.	A few ms flanges, around 20 ms choruses.
+native_fx_depth_ms	*	key:mixer.buses.*.slot*.params.depthMs	number	Depth	How far the delay time sweeps up from Base, 0 to 40 ms: it moves between Base and Base + Depth.	Base + Depth stops at 100 ms, so a long Base leaves less Depth. More depth bends the pitch further; a little goes a long way.
+native_fx_base_ms	*	key:mixer.buses.*.slot*.params.baseMs	number	Base	The shortest delay of the wobble, 0.1 to 80 ms; Depth sweeps up from here.	A few ms flanges, around 20 ms choruses.
 native_fx_drive	*	key:mixer.*.slots.*.params.drive	number	Drive	Sets the gain into the saturation or clipping (Distortion: up to Clip).	0 passes the sound clean; higher values add more grit.
 native_fx_clip	*	key:mixer.*.slots.*.params.clip	number	Clip	The level the distortion clips at.	Lower values clip harder and sound quieter.
 native_fx_bits	*	key:mixer.buses.*.slot*.params.bits	number	Bits	How many bits each sample keeps, 1 to 16.	Lower values sound rougher; 1 bit keeps only the sign, a fuzzy square wave.

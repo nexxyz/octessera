@@ -126,11 +126,11 @@ impl NativeRunner {
         if before == *params {
             return true;
         }
-        let time_mode_params = (param_path == "timeMode").then(|| params.clone());
+        let row_params = matches!(param_path, "timeMode" | "baseMs").then(|| params.clone());
         let fx_type = fx_type.clone();
         let params = audio_params_for_fx(&fx_type, params);
-        if let Some(slot_params) = time_mode_params {
-            self.show_delay_time_row(bus_index, slot_index, &slot_params);
+        if let Some(slot_params) = row_params {
+            self.show_fx_slot_param_rows(bus_index, slot_index, &fx_type, &slot_params);
         }
         self.mark_fast_autosave_dirty();
         if !self.rebase_and_recompose_modulation_key(key) {
@@ -283,17 +283,19 @@ impl NativeRunner {
             .unwrap_or(Value::Null)
     }
 
-    /// Time Mode swaps the delay's time row in place: Time in ms mode, Time Note in note mode.
-    pub(in crate::native_runner) fn show_delay_time_row(
+    /// Redraws a slot's rows whose shape follows another row: Time Mode swaps the delay's time
+    /// row, and Base sets how far a Vibrato, Chorus or Flanger Depth goes.
+    pub(in crate::native_runner) fn show_fx_slot_param_rows(
         &mut self,
         bus_index: usize,
         slot_index: usize,
+        fx_type: &str,
         params: &Value,
     ) {
         let slot_prefix = format!("mixer.buses.{bus_index}.slot{}", slot_index + 1);
         let children = fx_bus_slot_children_for_key(
             &slot_prefix,
-            "delay",
+            fx_type,
             params,
             bus_index,
             self.current_menu_bpm(),
