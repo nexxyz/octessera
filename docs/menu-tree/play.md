@@ -101,9 +101,10 @@ The menu lists the technical bank, then the musical bank, then Recording.
   while muted. Held internal notes and one-shots keep running silently, so an unmute mid-note
   brings their tails back, like a mixer channel mute. A duck whose Source Tap is `Pre` hears its
   source before the fader, so a muted instrument still pumps it; `Post` ducks stop with the mute.
-- A muted MIDI slot sends no new note-ons on its MIDI channel; muting sends exact note-offs for its
+- A muted MIDI slot sends no new note-ons; muting sends exact note-offs for its
   held external notes, and unmuting does not revive them. Note-offs still pass, so a key released
-  while muted may send a harmless extra note-off. MIDI slots sharing a channel mute together.
+  while muted may send a harmless extra note-off. Another slot on the same MIDI channel keeps
+  playing.
 - Under `System > MIDI > Send MIDI` `All`, a muted internal instrument sends no MIDI copies:
   muting sends exact note-offs for its held copied notes, new notes and Drum/Sampler hits stay off
   MIDI out, and unmuting does not revive the held copies.

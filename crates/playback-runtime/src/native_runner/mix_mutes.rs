@@ -3,7 +3,6 @@ use super::modulation::RoutedMusicalEvents;
 use super::{NativeRunner, Value, BUS_COUNT, INSTRUMENT_COUNT};
 use crate::native_runner::InstrumentType;
 use crate::protocol::RuntimeAudioCommand;
-use platform_core::MusicalEvent;
 
 impl NativeRunner {
     pub(super) fn instrument_muted(&self, index: usize) -> bool {
@@ -136,24 +135,16 @@ impl NativeRunner {
         command
     }
 
+    /// Drops the MIDI presses of muted slots, leaving a slot that shares their channel playing.
     pub(super) fn drop_muted_midi_note_ons(&self, events: &mut RoutedMusicalEvents) {
-        if (events.midi.is_empty() && events.keys.is_empty())
-            || !self.play_live.instrument_mutes.contains(&true)
-        {
-            return;
-        }
-        let channels = (0..INSTRUMENT_COUNT)
+        let muted = (0..INSTRUMENT_COUNT)
             .filter(|index| self.instrument_muted(*index))
-            .filter_map(|index| self.midi_output_channel(index))
-            .fold(0_u16, |mask, channel| mask | 1 << channel);
-        if channels == 0 {
+            .fold(0_u16, |mask, index| mask | 1 << index);
+        if muted == 0 {
             return;
         }
-        events.midi.retain(|event| {
-            !matches!(event, MusicalEvent::NoteOn { channel, .. } if channels & 1 << channel != 0)
-        });
         events.keys.retain(|event| {
-            !matches!(event, KeyEvent::Press(KeyPress { sound: Sound::Midi { channel, .. }, .. }) if channels & 1 << channel != 0)
+            !matches!(event, KeyEvent::Press(KeyPress { slot, sound: Sound::Midi { .. }, .. }) if muted >> slot & 1 == 1)
         });
     }
 
@@ -161,12 +152,6 @@ impl NativeRunner {
         let mut released = RoutedMusicalEvents::default();
         self.held_keys.release_midi_keys(index as u8, &mut released);
         self.pending_note_offs.extend(released);
-    }
-
-    fn midi_output_channel(&self, index: usize) -> Option<u8> {
-        self.instruments
-            .get(index)
-            .and_then(super::NativeInstrumentSlot::midi_output_channel)
     }
 }
 

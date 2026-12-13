@@ -491,3 +491,28 @@ fn a_drum_voice_sends_the_gm_note_of_its_current_sound() {
     rig.press(2, 3);
     assert_eq!(rig.take_notes()[0][..2], [0x90, 36]);
 }
+
+/// Muting a MIDI slot drops only that slot's notes: another slot on the same MIDI channel plays on.
+#[test]
+fn a_muted_midi_slot_leaves_another_slot_on_its_channel_playing() {
+    let mut rig = Rig::midi_drum();
+    rig.assign(2, -10);
+    rig.press(2, 3);
+    rig.back();
+    rig.take_notes();
+    let channel = rig.runner.instruments[0].midi_drum.settings.channel;
+    rig.runner.instruments[1].kind = InstrumentType::Midi;
+    rig.runner.instruments[1].midi_enabled = true;
+    rig.runner.instruments[1].midi_channel = channel;
+    rig.runner.layers[0].link.live_slot = 1;
+    rig.toggle_mute();
+    assert!(rig.runner.instrument_muted(0));
+
+    rig.press(2, 3);
+    let status = 0x90 | (channel - 1);
+    assert!(
+        rig.take_notes().iter().any(|note| note[0] == status),
+        "I2 on the muted I1's channel {channel} still plays"
+    );
+}
+
