@@ -324,6 +324,7 @@ pub(super) mod process;
 mod process_application;
 pub(super) mod process_audio;
 mod process_sources;
+mod process_transient;
 pub(super) mod process_values;
 pub(super) mod sampler;
 pub(super) mod source;

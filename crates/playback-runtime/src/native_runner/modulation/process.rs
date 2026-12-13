@@ -9,7 +9,7 @@ use super::process_sources::HeldValue;
 pub(in crate::native_runner) use super::process_sources::ModulationProcessState;
 use super::process_values::{canonical_clamp, persistent_base_value, stepped_binding_value};
 use super::source::ModulationSourceId;
-use super::target::{classify_key, TargetMode, TargetValueKind};
+use super::target::{Endpoint, TargetMode, TargetValueKind};
 use super::tempo::{is_tempo_key, TEMPO_KEYS};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -22,9 +22,13 @@ impl ModulationProcessState {
         mark_persistent_dirty: bool,
     ) {
         let full_recomposition = !dirty_only || force;
+        if !full_recomposition && self.dirty_persistent_keys.is_empty() {
+            self.process_transient(runner);
+            return;
+        }
         let mut numeric = BTreeMap::<String, (NativeParamBinding, f64)>::new();
         let mut discrete = BTreeMap::<String, (NativeParamBinding, f64)>::new();
-        let mut lfo_deltas = BTreeMap::<String, (NativeParamBinding, f64)>::new();
+        let mut lfo_deltas = BTreeMap::<&str, (&NativeParamBinding, &Endpoint, f64)>::new();
         let dirty_keys = if full_recomposition {
             self.active_keys()
                 .into_iter()
@@ -48,7 +52,7 @@ impl ModulationProcessState {
         }
         let mut endpoints = dirty_keys
             .iter()
-            .filter_map(|key| classify_key(key).map(|(_, _, endpoint)| endpoint))
+            .filter_map(|key| self.key_endpoint(key))
             .collect::<BTreeSet<_>>();
         let mut transient_endpoints = BTreeSet::new();
         let source_ids = if full_recomposition {
@@ -65,18 +69,18 @@ impl ModulationProcessState {
             let Some(held) = self.sources.get(&source) else {
                 continue;
             };
-            let Some((value_kind, mode, endpoint)) = classify_key(&held.binding.key) else {
-                continue;
-            };
-            if mode == TargetMode::Numeric && value_kind == TargetValueKind::Numeric {
+            let (value_kind, mode, endpoint) = &held.target;
+            if *mode == TargetMode::Numeric && *value_kind == TargetValueKind::Numeric {
                 let HeldValue::NumericDelta(delta) = held.value else {
                     continue;
                 };
                 if held.transient_audio {
-                    let entry = lfo_deltas
-                        .entry(held.binding.key.clone())
-                        .or_insert_with(|| (held.binding.clone(), 0.0));
-                    entry.1 += delta;
+                    let entry = lfo_deltas.entry(held.binding.key.as_str()).or_insert((
+                        &held.binding,
+                        endpoint,
+                        0.0,
+                    ));
+                    entry.2 += delta;
                 } else {
                     let entry = numeric
                         .entry(held.binding.key.clone())
@@ -89,7 +93,7 @@ impl ModulationProcessState {
                 };
                 discrete.insert(held.binding.key.clone(), (held.binding.clone(), normalized));
             }
-            endpoints.insert(endpoint);
+            endpoints.insert(endpoint.clone());
         }
 
         let mut resolved = BTreeMap::<String, (NativeParamBinding, Value)>::new();
@@ -126,7 +130,7 @@ impl ModulationProcessState {
             let Some(value) = self.base_values.get(&key).copied() else {
                 continue;
             };
-            if let Some((_, _, endpoint)) = classify_key(&key) {
+            if let Some(endpoint) = self.key_endpoint(&key) {
                 endpoints.insert(endpoint);
             }
             resolved.insert(key, (binding, Value::from(value)));
@@ -139,7 +143,7 @@ impl ModulationProcessState {
             let Some((binding, value)) = self.base_discrete.get(&key).cloned() else {
                 continue;
             };
-            if let Some((_, _, endpoint)) = classify_key(&key) {
+            if let Some(endpoint) = self.key_endpoint(&key) {
                 endpoints.insert(endpoint);
             }
             resolved.insert(key, (binding, value));
@@ -153,41 +157,36 @@ impl ModulationProcessState {
         );
 
         let mut tempo_lfo = Vec::new();
-        for (key, (binding, delta)) in lfo_deltas {
-            if dirty_only && !force && !dirty_keys.contains(&key) {
+        for (key, (binding, endpoint, delta)) in lfo_deltas {
+            if dirty_only && !force && !dirty_keys.contains(key) {
                 continue;
             }
-            let Some((_, _, endpoint)) = classify_key(&key) else {
-                continue;
-            };
-            let base = audio_base_value(runner, &key).unwrap_or(0.0);
+            let base = audio_base_value(runner, key).unwrap_or(0.0);
             let persistent = audio_values
-                .get(&key)
+                .get(key)
                 .copied()
-                .or_else(|| resolved.get(&key).and_then(|(_, value)| value.as_f64()))
+                .or_else(|| resolved.get(key).and_then(|(_, value)| value.as_f64()))
                 .unwrap_or(base);
             let value = canonical_clamp(binding.min, binding.max, persistent + delta);
-            if is_tempo_key(&key) {
-                tempo_lfo.push((key.clone(), value));
+            if is_tempo_key(key) {
+                tempo_lfo.push((key, value));
             }
-            audio_values.insert(key, value);
+            audio_values.insert(key.into(), value);
             endpoints.insert(endpoint.clone());
-            transient_endpoints.insert(endpoint);
+            transient_endpoints.insert(endpoint.clone());
         }
         for key in TEMPO_KEYS {
             if full_recomposition || dirty_keys.contains(key) {
-                let value = tempo_lfo.iter().find(|(lfo_key, _)| lfo_key == key);
+                let value = tempo_lfo.iter().find(|(lfo_key, _)| *lfo_key == key);
                 runner.set_tempo_lfo(key, value.map(|(_, value)| *value));
             }
         }
         self.cleanup_base_state(full_recomposition, &dirty_keys);
-        let active_endpoints = self.active_endpoints.clone();
         apply_composed_audio_commands(
             self,
             runner,
             super::process_application::ComposedAudioApplication {
                 endpoints,
-                active_endpoints: &active_endpoints,
                 transient_endpoints: &transient_endpoints,
                 audio_values: &audio_values,
                 resolved: &resolved,
@@ -236,21 +235,23 @@ impl ModulationProcessState {
         }
     }
 
-    fn cleanup_base_state(&mut self, full_recomposition: bool, dirty_keys: &BTreeSet<String>) {
-        let keys = if full_recomposition {
+    pub(super) fn cleanup_base_state(
+        &mut self,
+        full_recomposition: bool,
+        dirty_keys: &BTreeSet<String>,
+    ) {
+        let all_keys = full_recomposition.then(|| {
             self.base_values
                 .keys()
                 .chain(self.base_discrete.keys())
                 .cloned()
                 .chain(dirty_keys.iter().cloned())
                 .collect::<BTreeSet<_>>()
-        } else {
-            dirty_keys.clone()
-        };
-        for key in keys {
+        });
+        for key in all_keys.as_ref().unwrap_or(dirty_keys) {
             let has_persistent_source = self
                 .source_keys
-                .get(&key)
+                .get(key)
                 .into_iter()
                 .flatten()
                 .filter_map(|source| self.sources.get(source))
@@ -258,10 +259,10 @@ impl ModulationProcessState {
             if has_persistent_source {
                 continue;
             }
-            self.base_values.remove(&key);
-            self.base_bindings.remove(&key);
-            self.base_discrete.remove(&key);
-            self.remove_key_if_unused(&key);
+            self.base_values.remove(key);
+            self.base_bindings.remove(key);
+            self.base_discrete.remove(key);
+            self.remove_key_if_unused(key);
         }
     }
 
@@ -273,23 +274,6 @@ impl ModulationProcessState {
     fn invalidate_cache(&mut self) {
         self.audio_commands.clear();
     }
-}
-
-pub(super) fn target_kind_for_binding(
-    binding: &NativeParamBinding,
-) -> Result<(TargetMode, &'static str), ()> {
-    let Some((value_kind, mode, _)) = classify_key(&binding.key) else {
-        return Err(());
-    };
-    let expected = match value_kind {
-        TargetValueKind::Numeric => "number",
-        TargetValueKind::Enum => "enum",
-        TargetValueKind::Bool => "bool",
-    };
-    if binding.kind != expected {
-        return Err(());
-    }
-    Ok((mode, expected))
 }
 
 impl NativeRunner {

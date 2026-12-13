@@ -203,17 +203,15 @@ pub(in crate::native_runner) fn materialize_endpoint(
             })
         }
         Endpoint::InstrumentParameter { index, field } => {
-            let key = format!("instruments.{index}.{field}");
-            if !matches!(
-                super::target::classify_key(&key),
-                Some((
+            if super::target_table::instrument_field_target(field)
+                != Some((
                     super::target::TargetValueKind::Numeric,
                     super::target::TargetMode::Numeric,
-                    _
                 ))
-            ) {
+            {
                 return None;
             }
+            let key = format!("instruments.{index}.{field}");
             let value = values
                 .get(&key)
                 .copied()

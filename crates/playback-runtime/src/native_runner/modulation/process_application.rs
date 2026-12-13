@@ -8,7 +8,6 @@ use std::collections::{BTreeMap, BTreeSet};
 
 pub(super) struct ComposedAudioApplication<'a> {
     pub(super) endpoints: BTreeSet<Endpoint>,
-    pub(super) active_endpoints: &'a BTreeSet<Endpoint>,
     pub(super) transient_endpoints: &'a BTreeSet<Endpoint>,
     pub(super) audio_values: &'a BTreeMap<String, f64>,
     pub(super) resolved: &'a BTreeMap<String, (NativeParamBinding, Value)>,
@@ -112,16 +111,18 @@ pub(super) fn apply_composed_audio_commands(
             continue;
         };
         if let Endpoint::InstrumentParameter { index, field } = &endpoint {
-            if commands.iter().any(|command| {
-                matches!(
-                    command,
-                    RuntimeAudioCommand::SetSynthParam { .. }
-                        | RuntimeAudioCommand::SetFmParam { .. }
-                        | RuntimeAudioCommand::SetPluckParam { .. }
-                        | RuntimeAudioCommand::SetDrumParam { .. }
-                        | RuntimeAudioCommand::SetSampleBankParam { .. }
-                )
-            }) {
+            if !application.changed_keys.is_empty()
+                && commands.iter().any(|command| {
+                    matches!(
+                        command,
+                        RuntimeAudioCommand::SetSynthParam { .. }
+                            | RuntimeAudioCommand::SetFmParam { .. }
+                            | RuntimeAudioCommand::SetPluckParam { .. }
+                            | RuntimeAudioCommand::SetDrumParam { .. }
+                            | RuntimeAudioCommand::SetSampleBankParam { .. }
+                    )
+                })
+            {
                 composed_keys.insert(format!("instruments.{index}.{field}"));
             }
         }
@@ -142,5 +143,5 @@ pub(super) fn apply_composed_audio_commands(
     );
     state
         .audio_commands
-        .retain(|endpoint, _| application.active_endpoints.contains(endpoint));
+        .retain(|endpoint, _| state.active_endpoints.contains(endpoint));
 }

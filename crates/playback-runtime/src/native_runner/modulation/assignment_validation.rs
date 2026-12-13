@@ -1,6 +1,6 @@
 use super::super::{NativeParamBinding, NativeRunner};
-use super::process::target_kind_for_binding;
 use super::source::{ModulationAxis, ModulationSourceId};
+use super::target::target_kind_for_binding;
 use std::collections::BTreeMap;
 
 #[derive(Clone, Debug, PartialEq)]

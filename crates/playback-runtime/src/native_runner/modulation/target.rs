@@ -26,22 +26,41 @@ pub(crate) enum Endpoint {
 }
 
 pub(crate) fn classify_key(key: &str) -> Option<(TargetValueKind, TargetMode, Endpoint)> {
+    if key.starts_with("instruments.") {
+        let (index, field) = indexed_key(key, "instruments.")?;
+        return classify_instrument_key(index, field);
+    }
+    if key.starts_with("mixer.") {
+        if let Some((index, field)) = indexed_key(key, "mixer.buses.") {
+            return classify_bus_key(index, field);
+        }
+        let (index, field) = indexed_key(key, "mixer.master.slots.")?;
+        return classify_global_fx_key(index, field);
+    }
     if let Some(result) = classify_global_key(key) {
         return Some(result);
     }
     if let Some((index, field)) = indexed_key(key, "layers.") {
         return classify_layer_key(index, field);
     }
-    if let Some((index, field)) = indexed_key(key, "instruments.") {
-        return classify_instrument_key(index, field);
-    }
-    if let Some((index, field)) = indexed_key(key, "mixer.buses.") {
-        return classify_bus_key(index, field);
-    }
-    if let Some((index, field)) = indexed_key(key, "mixer.master.slots.") {
-        return classify_global_fx_key(index, field);
-    }
     classify_play_key(key).map(|(kind, mode)| (kind, mode, Endpoint::PlayFx))
+}
+
+pub(super) fn target_kind_for_binding(
+    binding: &super::super::NativeParamBinding,
+) -> Result<(TargetMode, &'static str), ()> {
+    let Some((value_kind, mode, _)) = classify_key(&binding.key) else {
+        return Err(());
+    };
+    let expected = match value_kind {
+        TargetValueKind::Numeric => "number",
+        TargetValueKind::Enum => "enum",
+        TargetValueKind::Bool => "bool",
+    };
+    if binding.kind != expected {
+        return Err(());
+    }
+    Ok((mode, expected))
 }
 
 fn classify_global_key(key: &str) -> Option<(TargetValueKind, TargetMode, Endpoint)> {

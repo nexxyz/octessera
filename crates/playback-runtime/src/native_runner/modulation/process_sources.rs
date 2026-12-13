@@ -34,6 +34,8 @@ pub(super) enum HeldValue {
 #[derive(Clone, Debug, PartialEq)]
 pub(super) struct HeldSource {
     pub(super) binding: NativeParamBinding,
+    /// The binding's key classified when the source bound it.
+    pub(super) target: (TargetValueKind, TargetMode, Endpoint),
     pub(super) value: HeldValue,
     pub(super) normalized: Option<f64>,
     pub(super) transient_audio: bool,
@@ -47,9 +49,10 @@ impl ModulationProcessState {
         binding: NativeParamBinding,
         normalized: f64,
     ) -> bool {
-        let Some((value_kind, mode, _)) = classify_key(&binding.key) else {
+        let Some(target) = classify_key(&binding.key) else {
             return self.clear_source(source);
         };
+        let (value_kind, mode, _) = target;
         let normalized = normalized.clamp(0.0, 1.0);
         self.yielded.remove(&source);
         let value = if mode == TargetMode::Numeric && value_kind == TargetValueKind::Numeric {
@@ -69,6 +72,7 @@ impl ModulationProcessState {
         };
         let next = HeldSource {
             binding,
+            target,
             value,
             normalized: Some(normalized),
             transient_audio: false,
@@ -101,13 +105,17 @@ impl ModulationProcessState {
         lfo: &super::super::NativeLinkLfo,
         sub_pulse: u8,
     ) -> Result<bool, String> {
-        let Some(binding) = lfo.target.clone() else {
+        let Some(binding) = lfo.target.as_ref().filter(|_| lfo.enabled) else {
             return Ok(self.clear_source(source));
         };
-        if !lfo.enabled || !is_live_link_lfo_target(&binding.key) {
+        let bound = self
+            .sources
+            .get(&source)
+            .is_some_and(|held| held.binding == *binding);
+        if !bound && !is_live_link_lfo_target(&binding.key) {
             return Ok(self.clear_source(source));
         }
-        let (min, max) = super::process_values::user_binding_range(&binding)
+        let (min, max) = super::process_values::user_binding_range(binding)
             .ok_or_else(|| format!("LFO target `{}` has no numeric range", binding.key))?;
         let period = lfo_period_pulses(&lfo.period).max(1);
         let steps = super::super::lfo_sub_pulse::lfo_steps_per_pulse(period);
@@ -121,9 +129,22 @@ impl ModulationProcessState {
         if binding.invert {
             delta = -delta;
         }
+        let value = HeldValue::NumericDelta(delta);
+        if let Some(held) = self.sources.get_mut(&source).filter(|_| bound) {
+            if held.value == value {
+                return Ok(false);
+            }
+            held.value = value;
+            self.dirty_keys.insert(binding.key.clone());
+            return Ok(true);
+        }
+        let Some(target) = classify_key(&binding.key) else {
+            return Ok(self.clear_source(source));
+        };
         let next = HeldSource {
-            binding,
-            value: HeldValue::NumericDelta(delta),
+            binding: binding.clone(),
+            target,
+            value,
             normalized: None,
             transient_audio: true,
         };
@@ -161,6 +182,17 @@ impl ModulationProcessState {
                 self.dirty_persistent_keys.insert(held.binding.key.clone());
             }
         }
+    }
+
+    /// Where `key` lands: as its sources classified it when they bound it, else classified now.
+    pub(super) fn key_endpoint(&self, key: &str) -> Option<Endpoint> {
+        self.source_keys
+            .get(key)
+            .into_iter()
+            .flatten()
+            .find_map(|source| self.sources.get(source))
+            .map(|held| held.target.2.clone())
+            .or_else(|| classify_key(key).map(|(_, _, endpoint)| endpoint))
     }
 
     /// The share of its range a held (non-LFO) source sits at.
