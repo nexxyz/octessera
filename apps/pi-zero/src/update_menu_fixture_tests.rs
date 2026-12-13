@@ -321,7 +321,7 @@ fn native_update_menu_fixture_exercises_pi_update_flow() {
     fixture.focus_and_press("system.rollback", "Rollback");
     fixture.assert_dialog(
         "Confirm Roll Back",
-        json!(["Rollback to the", "previous release?", "Cancel", "Confirm"]),
+        json!(["Roll back to the", "previous release?", "Cancel", "Confirm"]),
     );
     fixture.default_current_dialog();
     fixture.wait_for_service_barrier();
@@ -333,7 +333,7 @@ fn native_update_menu_fixture_exercises_pi_update_flow() {
     fixture.focus_and_press("system.rollback", "Rollback");
     fixture.assert_dialog(
         "Confirm Roll Back",
-        json!(["Rollback to the", "previous release?", "Cancel", "Confirm"]),
+        json!(["Roll back to the", "previous release?", "Cancel", "Confirm"]),
     );
     fixture.cancel_current_dialog();
     fixture.wait_for_service_barrier();
@@ -345,7 +345,7 @@ fn native_update_menu_fixture_exercises_pi_update_flow() {
     fixture.focus_and_press("system.rollback", "Rollback");
     fixture.assert_dialog(
         "Confirm Roll Back",
-        json!(["Rollback to the", "previous release?", "Cancel", "Confirm"]),
+        json!(["Roll back to the", "previous release?", "Cancel", "Confirm"]),
     );
     fixture.confirm_current_dialog();
     fixture.assert_last_platform_effect(RuntimePlatformEffect::Rollback);
