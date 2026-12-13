@@ -55,13 +55,13 @@ tile applies to the whole row and *Shift* + *Fn* + tile to the whole column.
 
 | Mode | Opened from | What a press does |
 |---|---|---|
-| Sample assignment | `Sampler > Assign` | Stamps the sample slot plus Tile Tune, Fine and Level. High, Medium and Low tiles light magenta, yellow and green; Base tiles gray; other slots dim gray. |
+| Sample assignment | `Sampler > Assign` | Stamps the sample slot plus Tile Tune, Fine and Level. Low, Medium and High tiles light magenta, yellow and green, the same less-to-more colors as the probability map; Base tiles gray; other slots dim gray. |
 | Drum assignment | `Drum > Assign` | Stamps the selected voice plus the Tile values. The selected voice's tiles light bright white, other voices dim white. |
 | MIDI Drum assignment | `MIDI Drum > Assign` | Stamps Note and Tile Vel. Tiles with that exact stamp light bright white, other stamped tiles dim white. |
 | Trigger probability map | `Link > Lx > Trigger Prob. > Assign` | Cycles the tile through zero, low, high and full (dark, magenta, yellow, green). |
 | Delay Stamps | `Link > Lx > Delay Stamps > Assign` | Cycles the tile through no stamp and stamps 1 to 4 (dark, blue, magenta, yellow, green). |
 | Arp pattern | `Link > Lx > Arp > Pattern > Assign` (Mode `custom`) | A column per step, a row per degree up from the held key at the bottom. A tap steps the step through note, +octave, -1, both and rest (green, blue, yellow, magenta, dark); another row moves it; *Shift* + tap sets every step. The step playing shows white. |
-| Note stamps | `Link > Lx > Note Mapping > Assign` (Mode `Stamp`) | Stamps Tile Note and Tile Level. Tiles with the current note light magenta, yellow and green for High, Medium and Low, gray for Base; other notes dim gray. |
+| Note stamps | `Link > Lx > Note Mapping > Assign` (Mode `Stamp`) | Stamps Tile Note and Tile Level. Tiles with the current note light magenta, yellow and green for Low, Medium and High, gray for Base; other notes dim gray. |
 | Play FX assignment | `Play > FX > Assign` | Stores the current momentary effect on the tile. |
 
 When stamping, pressing a tile that already holds exactly that stamp clears it;

@@ -1174,8 +1174,8 @@ The grid is composed in this order; each step paints over the previous one.
    Tempo's Tap tile pulses with the Play key's beat flash while playing.
 4. The active Sample, Drum, MIDI Drum, probability, Delay Stamp, note stamp or Arp Pattern assignment (only one
    assignment mode is active at a time). Each blacks out the grid first.
-   - Sample assignment: tiles of the selected sample slot light magenta (High), yellow (Medium),
-     green (Low), or gray (Base); tiles of other sample slots light dim gray.
+   - Sample assignment: tiles of the selected sample slot light magenta (Low), yellow (Medium),
+     green (High), or gray (Base), the probability map's and Trigger Gate's less-to-more ramp; tiles of other sample slots light dim gray.
    - Drum assignment: the selected voice's tiles are bright white, other assigned tiles dim white,
      empty tiles dark.
    - MIDI Drum assignment: tiles with the current Note and Tile Vel are bright white, other
@@ -1184,7 +1184,7 @@ The grid is composed in this order; each step paints over the previous one.
    - Delay Stamps (`Delay Stamps > Assign`): blue stamp 1, magenta stamp 2, yellow stamp 3, green
      stamp 4, black none.
    - Note stamps (`Note Mapping > Assign`): tiles stamped with the current Tile Note light magenta
-     (High), yellow (Medium), green (Low) or gray (Base); tiles of other notes light dim gray;
+     (Low), yellow (Medium), green (High) or gray (Base); tiles of other notes light dim gray;
      unstamped tiles stay dark.
    - Arp Pattern (`Arp > Pattern > Assign`): a column per step, a row per degree (degree 1, the
      lowest key down, at the bottom); each step's tile is green (note), blue (+octave), yellow (-1 semitone) or

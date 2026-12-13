@@ -172,7 +172,7 @@ fn assign_lights_the_current_notes_tiles_by_level_and_other_notes_dim() {
 
     assert_eq!(led(&runner, 1, 1), rgb(LedColor::SYSTEM.dim(3)));
     assert_eq!(led(&runner, 2, 2), rgb(LedColor::SYSTEM));
-    assert_eq!(led(&runner, 3, 3), rgb(LedColor::GREEN));
+    assert_eq!(led(&runner, 3, 3), rgb(LedColor::MAGENTA), "Low");
     assert_eq!(led(&runner, 4, 4), rgb(LedColor::BLACK));
     pick_stamp(&mut runner, 60, 2);
     assert_eq!(led(&runner, 1, 1), rgb(LedColor::YELLOW));
