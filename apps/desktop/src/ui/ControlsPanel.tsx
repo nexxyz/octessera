@@ -31,9 +31,12 @@ export function modifierForButton(key: string): ModifierKind | null {
   return key === 'shift' || key === 'fn' ? key : null;
 }
 
-export function buttonInputForClick(key: string): DeviceInput | null {
-  if (key === 'back') return { type: 'button_a' };
-  if (key === 'space') return { type: 'button_s' };
+export function buttonInputForEdge(
+  key: string,
+  pressed: boolean,
+): DeviceInput | null {
+  if (key === 'back') return { type: 'button_a', pressed };
+  if (key === 'space') return { type: 'button_s', pressed };
   return null;
 }
 
@@ -216,22 +219,26 @@ function NeoKey({
       onClick={(event) => {
         if (button.key === 'shift' || button.key === 'fn') {
           event.preventDefault();
-          return;
         }
-        const input = buttonInputForClick(button.key);
-        if (input) dispatch(input);
       }}
       onMouseDown={() => {
         const modifier = modifierForButton(button.key);
         if (modifier) setModifier(modifier, true);
+        const input = buttonInputForEdge(button.key, true);
+        if (input) dispatch(input);
       }}
       onMouseUp={() => {
         const modifier = modifierForButton(button.key);
         if (modifier) setModifier(modifier, false);
+        const input = buttonInputForEdge(button.key, false);
+        if (input) dispatch(input);
       }}
       onMouseLeave={(event) => {
+        if ((event.buttons & 1) !== 1) return;
         const modifier = modifierForButton(button.key);
-        if (modifier && (event.buttons & 1) === 1) setModifier(modifier, false);
+        if (modifier) setModifier(modifier, false);
+        const input = buttonInputForEdge(button.key, false);
+        if (input) dispatch(input);
       }}
       className={`neokey-${button.key}`}
       style={neoKeyStyle(snapshot.neoKeyLeds[button.key])}

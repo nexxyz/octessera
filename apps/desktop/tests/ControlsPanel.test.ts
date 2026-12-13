@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  buttonInputForClick,
+  buttonInputForEdge,
   modifierForButton,
   wheelTurns,
 } from '../src/ui/ControlsPanel';
@@ -36,10 +36,20 @@ test('small events in the other direction start a fresh count', () => {
 });
 
 test('clickable controls produce device actions, while modifiers do not click', () => {
-  assert.deepEqual(buttonInputForClick('back'), { type: 'button_a' });
-  assert.deepEqual(buttonInputForClick('space'), { type: 'button_s' });
-  assert.equal(buttonInputForClick('shift'), null);
-  assert.equal(buttonInputForClick('fn'), null);
+  assert.deepEqual(buttonInputForEdge('back', true), {
+    type: 'button_a',
+    pressed: true,
+  });
+  assert.deepEqual(buttonInputForEdge('back', false), {
+    type: 'button_a',
+    pressed: false,
+  });
+  assert.deepEqual(buttonInputForEdge('space', true), {
+    type: 'button_s',
+    pressed: true,
+  });
+  assert.equal(buttonInputForEdge('shift', true), null);
+  assert.equal(buttonInputForEdge('fn', false), null);
 });
 
 test('only modifier keys produce modifier press and release targets', () => {
