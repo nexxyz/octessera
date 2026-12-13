@@ -189,8 +189,9 @@ stays slot-wide, and loading a kit swaps the sounds but keeps your stamps.
 ## FX buses: shared effect chains
 
 `Shape > FX Buses` has four buses. Each runs **Slot 1 → Slot 2 → Slot 3** in
-order, then its own **Volume** and **Pan**, into the main mix. Send
-instruments there with their **Route**.
+order, then its own **Volume** and **Pan**, into the main mix. Route an
+instrument through a bus with its **Route**: all of its sound goes through, and
+each effect's **Mix** sets how wet. There are no parallel aux sends.
 
 | Type | Does | Type | Does |
 |---|---|---|---|
