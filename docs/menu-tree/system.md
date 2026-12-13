@@ -59,7 +59,7 @@ System
 ├── Connections (group)                ← Raspberry and Orange
 │   ├── Wi-Fi (group)
 │   │   ├── Wi-Fi: [on | off]            default on
-│   │   └── Setup Portal: (action)       ← confirm Open Wi-Fi Setup
+│   │   └── Setup Portal: (action)       ← confirm Open Wi-Fi Setup; stops as Stop does, cutting every sound
 │   ├── Bluetooth (group)
 │   │   ├── Bluetooth: [on | off]        default off
 │   │   ├── Audio Out: [on | off]        ← while Bluetooth is on; default off

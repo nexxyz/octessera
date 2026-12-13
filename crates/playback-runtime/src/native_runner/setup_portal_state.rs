@@ -89,8 +89,7 @@ impl NativeRunner {
     }
 
     pub(super) fn stop_for_setup_portal(&mut self) {
-        self.transport.transport = RuntimeTransportState::Stopped;
-        self.reset_transport_position();
+        self.stop_cutting_every_sound();
         self.display.setup_portal = Some(NativeSetupPortalState {
             status: RuntimeSetupPortalStatus {
                 phase: RuntimeSetupPortalPhase::Starting,
