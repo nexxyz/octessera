@@ -255,6 +255,35 @@ fn bind_and_turn_aux1(
 }
 
 #[test]
+fn mapped_follow_and_voice_rows_change_the_kit_without_reloading_the_slot() {
+    for (field, delta) in [
+        ("drum.followTranspose", 1),
+        ("drum.followPitch", 1),
+        ("drum.voice", 2),
+    ] {
+        let mut runner = drum_runner();
+        let before = (
+            runner.instruments[0].drum_config["followTranspose"].clone(),
+            runner.instruments[0].drum_config["followPitch"].clone(),
+            runner.drum_selected_voices[0],
+        );
+        let sent = bind_and_turn_aux1(&mut runner, &format!("instruments.0.{field}"), delta);
+        let after = (
+            runner.instruments[0].drum_config["followTranspose"].clone(),
+            runner.instruments[0].drum_config["followPitch"].clone(),
+            runner.drum_selected_voices[0],
+        );
+        assert_ne!(before, after, "{field} moved");
+        assert!(
+            !sent
+                .iter()
+                .any(|command| matches!(command, RuntimeAudioCommand::SetInstrumentSlot { .. })),
+            "{field}: {sent:?}"
+        );
+    }
+}
+
+#[test]
 fn midi_drum_gate_channel_and_enabled_are_mappable_like_their_midi_inst_twins() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     let mut payload = runner.config_payload();
