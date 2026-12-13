@@ -161,7 +161,11 @@ impl NativeRunner {
                 if !value {
                     runner.forget_shown_save_failure(&crate::RuntimeOperation::StoreSaveDefault);
                 }
-                bool_changed(&mut runner.auto_save_default, value)
+                let changed = bool_changed(&mut runner.auto_save_default, value);
+                if changed && value && runner.config_dirty {
+                    runner.mark_fast_autosave_dirty();
+                }
+                changed
             })),
             "rollingBackups" => Some(self.fast_bool_menu_key(key, |runner, value| {
                 bool_changed(&mut runner.rolling_backups, value)
