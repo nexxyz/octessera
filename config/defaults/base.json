@@ -1375,6 +1375,7 @@
               "y": 0
             }
           ],
+          "baseVelocity": 127,
           "filter": {
             "cutoffHz": 20000,
             "envAmountPct": 0,
@@ -1395,6 +1396,7 @@
             "low": 45,
             "medium": 85
           },
+          "velocityLevelsEnabled": true,
           "voices": [
             {
               "attackMs": 0,

@@ -1,4 +1,6 @@
-use super::super::super::drum_config::{drum_velocity_level, drum_voice_midi_note};
+use super::super::super::drum_config::{
+    drum_base_velocity, drum_velocity_level, drum_velocity_levels_enabled, drum_voice_midi_note,
+};
 use super::super::super::sample_assignment_payload::tile_offset;
 use super::super::super::{NativeInstrumentSlot, NativeSampleAssignment, GRID_WIDTH};
 use crate::native_runner::instrument_runtime::BASE_TRIGGER_VELOCITY;
@@ -60,11 +62,13 @@ pub(in crate::native_runner) fn drum_hit_for_intent(
             flag("followTranspose").then_some(transpose_offset),
             link_note.filter(|_| flag("followPitch")),
         ),
-        velocity: match level.and_then(|level| drum_velocity_level(&instrument.drum_config, level))
-        {
-            Some(level_velocity) => scale_velocity(level_velocity, velocity),
-            None => velocity,
-        },
+        velocity: scale_velocity(
+            level
+                .filter(|_| drum_velocity_levels_enabled(&instrument.drum_config))
+                .and_then(|level| drum_velocity_level(&instrument.drum_config, level))
+                .unwrap_or_else(|| drum_base_velocity(&instrument.drum_config)),
+            velocity,
+        ),
         midi_note: drum_voice_midi_note(&instrument.drum_config, voice),
     })
 }

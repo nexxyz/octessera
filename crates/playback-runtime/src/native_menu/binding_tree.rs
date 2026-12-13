@@ -161,7 +161,12 @@ fn is_bindable_drum_key(key: &str) -> bool {
     is_bindable_shaping_field(field)
         || matches!(
             field,
-            "filter.type" | "voice" | "followTranspose" | "followPitch"
+            "filter.type"
+                | "voice"
+                | "followTranspose"
+                | "followPitch"
+                | "baseVelocity"
+                | "velocityLevelsEnabled"
         )
         || field.starts_with("velocityLevels.")
         || drum_voice_field(key)

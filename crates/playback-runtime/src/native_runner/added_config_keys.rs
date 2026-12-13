@@ -14,8 +14,9 @@ struct AddedKey {
 /// The Seed and the per-layer Seeded flags, unseeded at Seed 1, and the keys 0.9.0 added to every
 /// layer's Link: its Delay Stamps, unpainted, and Note Mapping's Mode, Tile Note and Level, Vel
 /// Levels and note stamps, in Scale mode with no tile stamped; Polyphony, which System took
-/// over from the patch in 0.9.4; and the Custom Arp's steps, Degrees, Direction and Length, a
-/// rising run in the layer's key over all eight steps.
+/// over from the patch in 0.9.4; the Custom Arp's steps, Degrees, Direction and Length, a
+/// rising run in the layer's key over all eight steps; and a Drum kit's Base Vel and Vel Levels
+/// switch, at 127 and on so a kit saved before them plays its tiles as it did.
 const ADDED_RUNTIME_KEYS: &[AddedKey] = &[
     AddedKey {
         kinds: PATCH_DOCUMENTS,
@@ -84,6 +85,16 @@ const ADDED_RUNTIME_KEYS: &[AddedKey] = &[
         kinds: PATCH_DOCUMENTS,
         path: &["layers", "*", "link", "arp", "length"],
         default: || Value::from(super::link_arp_pattern::PATTERN_STEPS),
+    },
+    AddedKey {
+        kinds: PATCH_DOCUMENTS,
+        path: &["instruments", "*", "drum", "baseVelocity"],
+        default: || Value::from(127),
+    },
+    AddedKey {
+        kinds: PATCH_DOCUMENTS,
+        path: &["instruments", "*", "drum", "velocityLevelsEnabled"],
+        default: || Value::Bool(true),
     },
     AddedKey {
         kinds: SYSTEM_DOCUMENTS,

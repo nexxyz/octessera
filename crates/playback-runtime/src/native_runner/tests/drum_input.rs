@@ -210,6 +210,74 @@ fn stamped_drum_level_scales_velocity_and_follow_pitch_and_transpose_are_opt_in(
     assert_eq!(route(&runner, 5, 64)[0].pitch_cents, 1210);
 }
 
+/// A kit plays its Base tiles at Base Vel and, with Vel Levels off, every tile at Base Vel, as a
+/// Sampler does; the factory Base Vel 127 with Vel Levels on plays as kits did before both rows.
+#[test]
+fn drum_base_vel_and_the_vel_levels_switch_follow_the_sampler_rule() {
+    let mut runner = drum_runner();
+    Arc::make_mut(&mut runner.instruments[0].drum_config)["assignments"] = json!([
+        { "x": 2, "y": 0, "voice": 2, "level": "low" },
+        { "x": 3, "y": 0, "voice": 1 }
+    ]);
+    let velocities = |runner: &NativeRunner| {
+        [2, 3].map(|x| {
+            super::super::modulation::sampler::apply_sampler_assignments_for_instruments_routed(
+                vec![MusicalEvent::NoteOn {
+                    channel: 0,
+                    note: 60,
+                    velocity: 100,
+                    duration_ms: Some(100),
+                }],
+                &[platform_core::TileTriggerIntent {
+                    x,
+                    y: 0,
+                    degree: 0,
+                    kind: platform_core::TileTriggerKind::Activate,
+                }],
+                0,
+                &runner.instruments,
+                None,
+                0,
+            )
+            .sounded(&runner.instruments)
+            .tiles[0]
+                .velocity
+        })
+    };
+    assert_eq!(velocities(&runner), [35, 100]);
+    Arc::make_mut(&mut runner.instruments[0].drum_config)["baseVelocity"] = json!(64);
+    assert_eq!(velocities(&runner), [35, 50]);
+    Arc::make_mut(&mut runner.instruments[0].drum_config)["velocityLevelsEnabled"] = json!(false);
+    assert_eq!(velocities(&runner), [50, 50]);
+}
+
+/// With Vel Levels off, the Level rows hide its group and Tile Level, and Assign stamps no level.
+#[test]
+fn a_drum_with_vel_levels_off_hides_its_level_rows_and_stamps_no_level() {
+    let mut runner = drum_runner();
+    set_stamp(&mut runner, 0, 0, "high");
+    assert!(runner
+        .menu
+        .set_bool_value_for_key("instruments.0.drum.velocityLevelsEnabled", false));
+    runner
+        .apply_or_schedule_menu_key("instruments.0.drum.velocityLevelsEnabled")
+        .unwrap();
+    assert_eq!(
+        runner.instruments[0].drum_config["velocityLevelsEnabled"],
+        json!(false)
+    );
+    assert!(!runner.menu.focus_item_key("instruments.0.tile.level"));
+    assert!(!runner
+        .menu
+        .focus_item_key("instruments.0.drum.velocityLevels.high"));
+    assert!(runner
+        .menu
+        .focus_item_key("instruments.0.drum.baseVelocity"));
+    assign_voice(&mut runner, 1);
+    press(&mut runner, 2, 0);
+    assert_eq!(tile(&runner, 2, 0).unwrap().get("level"), None);
+}
+
 #[test]
 fn follow_transpose_lets_a_layer_that_only_feeds_drums_or_samples_transpose() {
     let mut runner = drum_runner();

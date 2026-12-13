@@ -66,6 +66,8 @@ pub(super) fn queue_changed_instrument_commands(
                 | "drum.voice"
                 | "drum.followTranspose"
                 | "drum.followPitch"
+                | "drum.baseVelocity"
+                | "drum.velocityLevelsEnabled"
         ) || field.starts_with("midi.")
             || field.starts_with("drum.velocityLevels.")
         {

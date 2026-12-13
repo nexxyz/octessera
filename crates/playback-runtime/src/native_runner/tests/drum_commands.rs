@@ -309,20 +309,26 @@ fn mapped_follow_and_voice_rows_change_the_kit_without_reloading_the_slot() {
         ("drum.followTranspose", 1),
         ("drum.followPitch", 1),
         ("drum.voice", 2),
+        ("drum.baseVelocity", -3),
+        ("drum.velocityLevelsEnabled", -1),
     ] {
         let mut runner = drum_runner();
-        let before = (
-            runner.instruments[0].drum_config["followTranspose"].clone(),
-            runner.instruments[0].drum_config["followPitch"].clone(),
-            runner.drum_selected_voices[0],
-        );
+        let state = |runner: &NativeRunner| {
+            let drum = &runner.instruments[0].drum_config;
+            (
+                [
+                    "followTranspose",
+                    "followPitch",
+                    "baseVelocity",
+                    "velocityLevelsEnabled",
+                ]
+                .map(|key| drum[key].clone()),
+                runner.drum_selected_voices[0],
+            )
+        };
+        let before = state(&runner);
         let sent = bind_and_turn_aux1(&mut runner, &format!("instruments.0.{field}"), delta);
-        let after = (
-            runner.instruments[0].drum_config["followTranspose"].clone(),
-            runner.instruments[0].drum_config["followPitch"].clone(),
-            runner.drum_selected_voices[0],
-        );
-        assert_ne!(before, after, "{field} moved");
+        assert_ne!(before, state(&runner), "{field} moved");
         assert!(
             !sent
                 .iter()

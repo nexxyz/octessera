@@ -44,7 +44,7 @@ Shape
 │   │   ├── Edit (group)                         ← Sound, Tune, Decay, Tone, Attack, Sweep Pitch, Sweep Time, Noise, Level of the selected voice
 │   │   ├── Tile Tune: [-24..24] st              ← stamp value
 │   │   ├── Tile Fine: [-100..100] cents         ← stamp value
-│   │   ├── Tile Level: [Base | High | Medium | Low]      ← stamp value
+│   │   ├── Tile Level: [Base | High | Medium | Low]      ← stamp value; only while Vel Levels is on
 │   │   ├── Assign (action)                      ← stamps voice + Tile values onto grid tiles
 │   │   ├── Preview (action)                     ← selected voice at its own Tune, no tile offset
 │   │   ├── Follow Transp.: [on | off]           ← default off
@@ -53,7 +53,9 @@ Shape
 │   │   ├── Level (group)
 │   │   │   ├── Gain: [0..100] %                 ← kit-wide; default 80
 │   │   │   ├── Vel Sens: [0..100]
-│   │   │   └── Vel Levels (group)               ← High 120, Medium 85, Low 45: [1..127]
+│   │   │   ├── Base Vel: [1..127]               ← used by Base-level tiles; default 127, the trigger velocity as it comes
+│   │   │   ├── Vel Levels: [on | off]           ← default on; off: every tile plays at Base Vel, stamped levels kept
+│   │   │   └── Vel Levels (group)               ← High 120, Medium 85, Low 45: [1..127]; only while Vel Levels is on
 │   │   └── Filter Env (group)                   ← Attack, Decay, Sustain, Release; default A 5 / D 120 / S 70 / R 180
 │   ├── Sampler (group)                          ← type sampler
 │   │   ├── Kit (group)                          ← SDB Kit | Synth Kit | Dist Kit
@@ -221,7 +223,7 @@ Shape
 - Eight one-shot voices and no assigned tiles to start with. The twelve Drum rows scroll in the
   eight-row OLED body down to Level without covering the footer.
 - A `Kit` load resets all eight voices to the kit, Sound included (Sound, Tune, Decay, Tone, Attack,
-  Sweep, Noise, Level), and the kit's Filter, envelopes and Vel Sens; it keeps Gain, the Vel Levels,
+  Sweep, Noise, Level), and the kit's Filter, envelopes and Vel Sens; it keeps Gain, Base Vel, the Vel Levels,
   Follow Transp./Follow Pitch and the stamped tiles (see [Preset and kit loads](#preset-and-kit-loads)).
 - Voice lists `V1: Kick` through `V8: Rim`, each name taken from the voice's current Sound.
 - Edit acts on the selected voice: Sound (`kick`, `snare`, `closed_hat`, `open_hat`, `low_tom`,
@@ -238,7 +240,9 @@ Shape
 - Filter and Level are Drum's own values on Synth's control scales (default Gain 80%, Vel Sens
   100%). Key Tracking moves Cutoff with how far a hit is tuned from its Sound's own note (Tune plus
   the tile's tune), as the Sampler does with a sample's own pitch: an untuned hit plays at Cutoff.
-  Level also holds the Vel Levels that High, Medium and Low tiles play. Filter Env (default A 5,
+  Level also holds Base Vel, the Vel Levels switch and the Vel Levels (only while on), with the
+  Sampler's rule; a kit starts at Base Vel 127 with Vel Levels on, so Base tiles play the trigger
+  velocity as it comes. Filter Env (default A 5,
   D 120, S 70 %, R 180 ms) is what Env Amount moves the kit's cutoff with on each hit; there is no
   Amp Env page.
 - Preview plays the selected voice at its own Tune with no tile offset, from the Main encoder,
@@ -305,14 +309,14 @@ Shape
 
 - The `Tile ...` rows are stamp values, not live sound settings. Assign copies Tile Tune
   (`-24..24` st), Tile Fine (`-100..100` cents), and Tile Level (Base, High, Medium, Low) onto each
-  tile it stamps, together with the selected sample slot (Sampler) or voice (Drum). Sampler stamps
-  carry a level only while Vel Levels is on. With Vel Levels off, every Sampler tile plays as a
-  Base tile; the High, Medium and Low its tiles carry stay saved and play again once it is back on.
+  tile it stamps, together with the selected sample slot (Sampler) or voice (Drum). Stamps carry a
+  level only while the slot's Vel Levels is on. With Vel Levels off, every tile plays as a Base
+  tile; the High, Medium and Low its tiles carry stay saved and play again once it is back on.
 - Each instrument saves its stamp values with the patch as `instruments[i].tileStamp`, with
   `level: null` for Base. Loading a patch replaces them; a patch saved without them loads
   Tile Tune 0, Tile Fine 0 and Base.
-- A Sampler's Base-level tiles play Base Vel scaled by the trigger velocity; a Drum's play the
-  trigger velocity. High/Medium/Low tiles play the Vel Levels velocities, scaled the same way.
+- Base-level tiles play Base Vel scaled by the trigger velocity (a Drum's Base Vel 127 passes the
+  trigger velocity through). High/Medium/Low tiles play the Vel Levels velocities, scaled the same way.
 - Stamped values are offsets, so slot-wide Tune, Gain, Filter, velocity shaping, and their
   modulation bindings still act on every stamped tile.
 - Follow Transp. (default off) lets Play Transpose shift this instrument's tiles too (see
@@ -356,7 +360,8 @@ Instrument rows offered as modulation, XY, and Aux targets:
 - Synth, FM, Plucked and MIDI Inst. in One-Shot: Gate, while Gate Mode is `ms`.
 - Drum: the slot's Gain, Vel Sens, Filter Cutoff, Res, Env Amount and Key Tracking (live), its
   Filter Env (read when a hit starts), its Filter Type (rebuilds the kit, as its menu edit does),
-  Vel Levels High, Medium and Low, Follow Transp. and Follow Pitch (read when a stamped tile fires),
+  Base Vel, the Vel Levels switch, Vel Levels High, Medium and Low, Follow Transp. and Follow Pitch
+  (read when a stamped tile fires),
   the Voice selector (picks the voice the Edit rows show, like the Sampler's Sample Slot), plus each
   voice's Tune, Decay, Tone, Attack, Sweep Pitch, Sweep Time, Noise and Level, which change the next
   hits and never ringing ones.

@@ -11,7 +11,7 @@ use super::{
 use crate::native_menu::{FactoryLoadKind, PlatformAction};
 use crate::native_runner::voice_param_rows::DRUM_VOICE_ROWS;
 use crate::native_runner::voice_shaping_rows::FILTER_ENV_ROWS;
-use crate::native_runner::{drum_voice_default, DRUM_SOUNDS};
+use crate::native_runner::{drum_velocity_levels_enabled, drum_voice_default, DRUM_SOUNDS};
 
 pub(super) fn drum_group(config: &InstrumentMenuConfig<'_>, prefix: &str) -> NativeMenuItem {
     let drum = &config.slot.drum_config;
@@ -24,6 +24,7 @@ pub(super) fn drum_group(config: &InstrumentMenuConfig<'_>, prefix: &str) -> Nat
     let voice_labels = (0..8)
         .map(|index| format!("V{}: {}", index + 1, sound_label(voice_sound(drum, index))))
         .collect();
+    let levels_enabled = drum_velocity_levels_enabled(drum);
     let mut children = vec![
         factory_load_group(
             FactoryLoadKind::DrumKit,
@@ -53,9 +54,26 @@ pub(super) fn drum_group(config: &InstrumentMenuConfig<'_>, prefix: &str) -> Nat
             .collect(),
         ),
     ];
-    children.extend(tile_stamp_items(config, prefix, true));
+    children.extend(tile_stamp_items(config, prefix, levels_enabled));
     let [filter, mut level] = json_filter_and_level_groups(&format!("{prefix}.drum"), drum);
-    level.children.push(velocity_levels_group(drum, prefix));
+    level.children.extend([
+        number_item(
+            "Base Vel",
+            format!("{prefix}.drum.baseVelocity"),
+            config_number(drum, &["baseVelocity"], 127),
+            1,
+            127,
+            1,
+        ),
+        bool_item(
+            "Vel Levels",
+            format!("{prefix}.drum.velocityLevelsEnabled"),
+            levels_enabled,
+        ),
+    ]);
+    if levels_enabled {
+        level.children.push(velocity_levels_group(drum, prefix));
+    }
     children.extend([
         action_item(
             "Assign",

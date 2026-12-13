@@ -249,6 +249,6 @@ fn drum_level_is_selected_after_eleven_body_rows_without_losing_scroll() {
             .iter()
             .map(|row| row.label.as_str())
             .collect::<Vec<_>>(),
-        ["Gain", "Vel Sens", "Vel Levels"]
+        ["Gain", "Vel Sens", "Base Vel", "Vel Levels", "Vel Levels"]
     );
 }

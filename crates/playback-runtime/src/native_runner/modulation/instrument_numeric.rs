@@ -66,6 +66,10 @@ pub(in crate::native_runner) fn apply_instrument_numeric_binding_value(
         "sample.selectedSlot" => {
             instrument.selected_sample_slot = value.round().clamp(1.0, 8.0) as usize - 1
         }
+        "drum.baseVelocity" => {
+            Arc::make_mut(&mut instrument.drum_config)["baseVelocity"] =
+                super::super::json!(value.round().clamp(1.0, 127.0) as i32);
+        }
         field if field.starts_with("drum.velocityLevels.") => {
             let level = &field["drum.velocityLevels.".len()..];
             if !matches!(level, "high" | "medium" | "low") {

@@ -255,6 +255,7 @@ impl NativeRunner {
         };
         let (changed, rerouted) = (*instrument != before, route(instrument) != route(&before));
         let sampler = instrument.kind == super::InstrumentType::Sampler;
+        let drum = instrument.kind == super::InstrumentType::Drum;
         if rerouted {
             self.release_instrument_keys(index);
             self.with_menu_config(|menu, config| menu.show_instrument_label(config, index));
@@ -263,6 +264,9 @@ impl NativeRunner {
             match field {
                 "noteBehavior" | "mixer.route" => self.show_instrument_rows_keeping_cursor(index),
                 "sample.velocityLevelsEnabled" if sampler => {
+                    self.show_instrument_rows_keeping_cursor(index);
+                }
+                "drum.velocityLevelsEnabled" if drum => {
                     self.show_instrument_rows_keeping_cursor(index);
                 }
                 "sample.selectedSlot" if sampler => self.show_sampler_rows_for_slot(index),

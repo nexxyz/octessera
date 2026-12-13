@@ -17,6 +17,8 @@ pub(super) const INSTRUMENT_FIELDS: &[(&str, FieldTag)] = &[
     ("drum.voice", Enum),
     ("drum.followTranspose", Bool),
     ("drum.followPitch", Bool),
+    ("drum.baseVelocity", Stepped),
+    ("drum.velocityLevelsEnabled", Bool),
     ("sample.filter.type", Enum),
     ("drum.velocityLevels.high", Stepped),
     ("drum.velocityLevels.medium", Stepped),

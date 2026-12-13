@@ -228,6 +228,8 @@ fn validate_drum(instrument: &Map<String, Value>, path: &str) -> Result<(), Stri
     let path = format!("{path}.drum");
     bool_field(drum, "followTranspose", &path)?;
     bool_field(drum, "followPitch", &path)?;
+    unsigned_field(drum, "baseVelocity", &path, 1, 127)?;
+    bool_field(drum, "velocityLevelsEnabled", &path)?;
     validate_velocity_levels(drum, &path)?;
     if let Some(voices) = array_field(drum, "voices", &path, 8)? {
         if voices.len() != 8 {

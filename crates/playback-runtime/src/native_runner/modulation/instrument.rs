@@ -169,7 +169,7 @@ pub(super) fn apply_instrument_binding_value(
             };
             instrument.midi_drum.settings.enabled = value;
         }
-        "drum.followTranspose" | "drum.followPitch" => {
+        "drum.followTranspose" | "drum.followPitch" | "drum.velocityLevelsEnabled" => {
             let Some(value) = value.as_bool() else {
                 return false;
             };

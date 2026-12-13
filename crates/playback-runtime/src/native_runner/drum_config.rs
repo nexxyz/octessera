@@ -104,6 +104,8 @@ pub(super) fn drum_default_config() -> Value {
         "voices": DRUM_SOUNDS.iter().map(|sound| drum_voice_default(sound).expect("fixed drum sound")).collect::<Vec<_>>(),
         "assignments": [],
         "velocityLevels": drum_velocity_levels_default(),
+        "baseVelocity": 127,
+        "velocityLevelsEnabled": true,
         "followTranspose": false,
         "followPitch": false,
         "amp": { "gainPct": 80, "velocitySensitivityPct": 100 },
@@ -139,6 +141,21 @@ pub(super) fn drum_velocity_level(drum_config: &Value, level: &str) -> Option<u8
             .as_u64()
             .map_or(default, |velocity| velocity.clamp(1, 127) as u8),
     )
+}
+
+/// The velocity a kit's Base tiles play, and every tile while its Vel Levels is off, before the
+/// trigger velocity scales it.
+pub(super) fn drum_base_velocity(drum_config: &Value) -> u8 {
+    drum_config["baseVelocity"]
+        .as_u64()
+        .map_or(127, |velocity| velocity.clamp(1, 127) as u8)
+}
+
+/// Whether a kit's stamped High, Medium and Low tiles play their Vel Levels.
+pub(crate) fn drum_velocity_levels_enabled(drum_config: &Value) -> bool {
+    drum_config["velocityLevelsEnabled"]
+        .as_bool()
+        .unwrap_or(true)
 }
 
 /// The voice and row of a kit voice's Edit row (`drum.voices.0.decayMs`).

@@ -41,8 +41,7 @@ const SILENT_BY_DESIGN: &[&str] = &[
 
 /// Numeric config values the sweep leaves alone. A Drum kit's amp envelope has no menu rows, its
 /// Filter Env Release only starts once a hit has died away under the kit's 30 ms amp release, and
-/// its velocity levels only pick the velocity of a stamped tile's level, which a plain hit does
-/// not use. A Sampler's Base Vel and velocity levels likewise only pick the velocity the runtime
+/// its Base Vel and velocity levels only pick the velocity the runtime sends a stamped tile. A Sampler's Base Vel and velocity levels likewise only pick the velocity the runtime
 /// sends, and its Sample Slot only picks the slot its menu shows. Its other slots hold no sample.
 const NOT_SWEPT: &[&str] = &[
     "sample selectedSlot",
@@ -55,6 +54,7 @@ const NOT_SWEPT: &[&str] = &[
     "drum ampEnv.sustainPct",
     "drum ampEnv.releaseMs",
     "drum filterEnv.releaseMs",
+    "drum baseVelocity",
     "drum velocityLevels.high",
     "drum velocityLevels.medium",
     "drum velocityLevels.low",

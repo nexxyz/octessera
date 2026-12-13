@@ -23,8 +23,13 @@ pub(super) fn apply_drum_menu_key(
     if field == "drum.filter.type" {
         return apply_drum_filter_type(runner, slot, key);
     }
-    if matches!(field, "drum.followTranspose" | "drum.followPitch")
-        || field.starts_with("drum.velocityLevels.")
+    if matches!(
+        field,
+        "drum.followTranspose"
+            | "drum.followPitch"
+            | "drum.baseVelocity"
+            | "drum.velocityLevelsEnabled"
+    ) || field.starts_with("drum.velocityLevels.")
     {
         return apply_drum_tile_setting(runner, slot, key, field);
     }
@@ -127,9 +132,10 @@ fn apply_drum_tile_setting(
     field: &str,
 ) -> Option<bool> {
     let level = field.strip_prefix("drum.velocityLevels.");
-    let next = match level {
-        Some(_) => json!(runner.menu.number_for_key(key)?.clamp(1, 127)),
-        None => json!(runner.menu.value_for_key(key)? == "true"),
+    let next = if level.is_some() || field == "drum.baseVelocity" {
+        json!(runner.menu.number_for_key(key)?.clamp(1, 127))
+    } else {
+        json!(runner.menu.value_for_key(key)? == "true")
     };
     let config = Arc::make_mut(&mut runner.instruments.get_mut(slot)?.drum_config);
     let target = match level {
@@ -138,6 +144,9 @@ fn apply_drum_tile_setting(
     };
     if *target != next {
         *target = next;
+        if field == "drum.velocityLevelsEnabled" {
+            runner.show_instrument_rows_keeping_cursor(slot);
+        }
         runner.rebase_and_recompose_modulation_key(key);
         runner.mark_fast_autosave_dirty();
     }

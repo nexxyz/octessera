@@ -206,7 +206,11 @@ impl NativeRunner {
     }
 
     fn stamp_drum_tiles(&mut self, slot: usize, voice: u8, x: usize, y: usize) {
-        let stamp = self.tile_stamp(slot);
+        let mut stamp = self.tile_stamp(slot);
+        let levels_enabled = self.instruments.get(slot).is_some_and(|instrument| {
+            super::drum_config::drum_velocity_levels_enabled(&instrument.drum_config)
+        });
+        stamp.level = stamp.level.filter(|_| levels_enabled);
         let (tiles, line) = self.stamp_line_tiles(x, y);
         let Some(assignments) = self
             .instruments

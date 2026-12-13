@@ -222,6 +222,10 @@ pub struct DrumDto {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(in crate::native_runner) velocity_levels: Option<VelocityLevelsDto>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub(in crate::native_runner) base_velocity: Option<u8>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(in crate::native_runner) velocity_levels_enabled: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub(in crate::native_runner) follow_transpose: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(in crate::native_runner) follow_pitch: Option<bool>,
