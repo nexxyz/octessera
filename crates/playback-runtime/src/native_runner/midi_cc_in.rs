@@ -259,8 +259,13 @@ impl NativeRunner {
             .filter(|slot| *slot < MIDI_CC_SLOT_COUNT)?;
         let changed = match field {
             "cc" => {
-                let cc = u8::try_from(self.menu.number_for_key(key)?.clamp(0, 127))
+                let current = self.midi_cc_mappings[slot].cc;
+                let mut cc = u8::try_from(self.menu.number_for_key(key)?.clamp(0, 127))
                     .expect("clamped CC fits u8");
+                while is_reserved_cc(cc) {
+                    cc = if cc > current { cc + 1 } else { cc - 1 };
+                }
+                self.menu.set_number_value_for_key(key, i32::from(cc));
                 super::menu_apply::fast::value_changed(&mut self.midi_cc_mappings[slot].cc, cc)
             }
             "channel" => {
@@ -280,4 +285,15 @@ impl NativeRunner {
         }
         Some(true)
     }
+}
+
+/// All Sound Off, Reset All Controllers and All Notes Off act before any CC In slot hears them.
+fn is_reserved_cc(cc: u8) -> bool {
+    cc == RESET_ALL_CONTROLLERS
+        || MidiControlChange {
+            channel: 0,
+            controller: cc,
+            value: 0,
+        }
+        .lets_keys_up()
 }

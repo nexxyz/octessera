@@ -332,14 +332,32 @@ fn reset_all_controllers_lets_go_on_its_channel_only_and_keeps_the_value() {
 }
 
 #[test]
-fn learn_ignores_reset_all_controllers() {
+fn learn_ignores_all_sound_off_reset_all_controllers_and_all_notes_off() {
     let mut runner = midi_runner();
     press_key(&mut runner, "midiCc.2.learn");
-    send_cc_bytes(&mut runner, &[[0xB4, 121, 0]]);
+    send_cc_bytes(
+        &mut runner,
+        &[[0xB4, 120, 0], [0xB4, 121, 0], [0xB4, 123, 0]],
+    );
     assert!(runner.midi_cc_learn.is_some());
     assert_eq!(runner.midi_cc_mappings[2].cc, 3);
     send_cc_bytes(&mut runner, &[[0xB4, 74, 9]]);
     assert_eq!(runner.midi_cc_mappings[2].cc, 74);
+}
+
+/// The CC row steps over 120, 121 and 123 in the direction it turns: no slot can wait on them.
+#[test]
+fn the_cc_row_skips_the_reserved_numbers() {
+    let mut runner = midi_runner();
+    let key = "midiCc.0.cc";
+    for (turned_to, lands_on) in [(119, 119), (120, 122), (123, 124), (123, 122), (121, 119)] {
+        set_menu_number(&mut runner, key, turned_to);
+        assert_eq!(
+            runner.midi_cc_mappings[0].cc, lands_on,
+            "turned to {turned_to}"
+        );
+        assert_eq!(runner.menu.number_for_key(key), Some(lands_on.into()));
+    }
 }
 
 #[test]
