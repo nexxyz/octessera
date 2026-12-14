@@ -344,7 +344,11 @@ impl SynthEngine {
 
     pub fn cc(&mut self, instrument_slot: u8, controller: u8, value: u8) {
         let slot = usize::from(instrument_slot);
-        if slot >= INSTRUMENT_SLOT_COUNT || self.slot_kind[slot] == InstrumentKind::None {
+        if slot >= INSTRUMENT_SLOT_COUNT {
+            return;
+        }
+        let bend = controller == BEND_MSB || controller == BEND_LSB;
+        if self.slot_kind[slot] == InstrumentKind::None && !bend {
             return;
         }
         if controller == FORGET_FILTER_CC {

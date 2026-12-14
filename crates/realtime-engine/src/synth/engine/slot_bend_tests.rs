@@ -20,14 +20,13 @@ fn settle(engine: &mut SynthEngine) -> usize {
     blocks
 }
 
-fn synth_engine() -> SynthEngine {
-    let mut engine = SynthEngine::new(48_000);
+fn set_kind(engine: &mut SynthEngine, kind: &str) {
     engine.set_instruments(InstrumentsConfig {
         instruments: vec![InstrumentSlotConfig {
             fm: None,
             pluck: None,
             drum: None,
-            kind: "synth".into(),
+            kind: kind.into(),
             synth: default_synth_config(),
             mixer: None,
         }],
@@ -35,6 +34,11 @@ fn synth_engine() -> SynthEngine {
         pan_positions: DEFAULT_PAN_POSITIONS,
         master_volume: 100.0,
     });
+}
+
+fn synth_engine() -> SynthEngine {
+    let mut engine = SynthEngine::new(48_000);
+    set_kind(&mut engine, "synth");
     engine
 }
 
@@ -163,4 +167,24 @@ fn the_forget_filter_message_clears_a_slots_latched_cc74_and_cc71_and_keeps_its_
     engine.cc(0, crate::synth::FORGET_FILTER_CC, 0);
     assert!(engine.mods[0].cutoff_cc.is_none() && engine.mods[0].resonance_cc.is_none());
     assert!((engine.mods[0].bend_target_st - 3.0).abs() < 0.01);
+}
+
+#[test]
+fn a_bend_sent_to_a_slot_that_is_off_still_lands_so_the_next_type_starts_unbent() {
+    let mut engine = synth_engine();
+    bend_to(&mut engine, 0, bend_position(2.0));
+    settle(&mut engine);
+    set_kind(&mut engine, "none");
+    bend_to(&mut engine, 0, 8192);
+    settle(&mut engine);
+    set_kind(&mut engine, "synth");
+    assert_eq!(engine.mods[0].bend_st, 0.0);
+    engine.note_on(0, 60, 100, 600_000);
+    let (mut left, mut right, mut out) = (Vec::new(), Vec::new(), Vec::new());
+    engine.render_interleaved_block(BLOCK, &mut left, &mut right, &mut out);
+    let played = first_voice_increments(&mut engine);
+    let mut fresh = synth_engine();
+    fresh.note_on(0, 60, 100, 600_000);
+    fresh.render_interleaved_block(BLOCK, &mut left, &mut right, &mut out);
+    assert_eq!(played, first_voice_increments(&mut fresh));
 }
