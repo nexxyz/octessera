@@ -113,6 +113,7 @@ impl NativeRunner {
     ) -> bool {
         let bpm = self.current_menu_bpm();
         self.play_live.bus_delay_bpm = None;
+        let back_to_ms = param_path == "timeMode" && value.as_str() == Some("ms");
         let Some(bus) = self.fx_buses.get_mut(bus_index) else {
             return false;
         };
@@ -160,6 +161,12 @@ impl NativeRunner {
                     params,
                 });
             }
+        }
+        if back_to_ms {
+            self.land_held_values_under(&format!(
+                "mixer.buses.{bus_index}.slot{}.params.timeMs",
+                slot_index + 1
+            ));
         }
         true
     }
