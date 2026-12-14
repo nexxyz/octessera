@@ -124,6 +124,7 @@ impl NativeRunner {
                 .collect(),
             xy_release: self.xy.release.clone(),
             xy_smoothing_ms: self.xy.smoothing_ms,
+            bend_glide_ms: self.slot_bends.glide_ms,
             xy_invert_x: self.xy.invert_x,
             xy_invert_y: self.xy.invert_y,
             bpm: crate::delay_timing::visible_bpm_u16(self.transport.bpm),

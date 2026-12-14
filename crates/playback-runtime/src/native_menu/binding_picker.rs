@@ -4,7 +4,7 @@ use super::binding_picker_rows::show_picker_binding;
 use super::binding_picker_voice::instrument_binding_groups;
 use super::binding_tree::binding_action;
 use super::binding_tree::{binding_group_from_items, binding_tree_from_menu_item};
-use super::bindings::xy_settings_items;
+use super::bindings::{transpose_settings_items, xy_settings_items};
 use super::fx::{fx_buses_group, global_fx_group};
 use super::play::play_fx_page_items;
 use super::section_labels::{LINK_LABEL, PLAY_LABEL, SHAPE_LABEL};
@@ -290,10 +290,12 @@ pub(super) fn play_fx_binding_group(
         })
         .collect();
     let xy = binding_group_from_items("XY", &xy_settings_items([false; 2], 0, ""), target);
+    let transpose = binding_group_from_items("Transpose", &transpose_settings_items(0), target);
     let children = binding_group_from_items("Play FX", items, target)
         .into_iter()
         .chain([group("Faders", faders)])
         .chain(xy)
+        .chain(transpose)
         .collect();
     Some(keyed_group(PLAY_LABEL, PLAY_FX_BINDING_GROUP, children))
 }

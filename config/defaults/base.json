@@ -6754,7 +6754,8 @@
       "yInvert": false
     },
     "xyRelease": "reset-center",
-    "randomSeed": 1
+    "randomSeed": 1,
+    "bendGlideMs": 80
   },
   "schemaVersion": 2,
   "system": {

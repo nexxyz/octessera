@@ -1,7 +1,20 @@
 use super::binding_picker::parameter_picker_group;
 use super::{bool_item, enum_item, number_item, selected_index, NativeMenuConfig, NativeMenuItem};
+use crate::native_runner::slot_bend::{BEND_GLIDE_KEY, MAX_BEND_GLIDE_MS};
 
 pub(crate) const XY_GLIDE_MAX_MS: i32 = 5000;
+
+/// The Transpose page's own setting: the bend strip's Bend Glide.
+pub(super) fn transpose_settings_items(bend_glide_ms: u16) -> [NativeMenuItem; 1] {
+    [number_item(
+        "Bend Glide",
+        BEND_GLIDE_KEY,
+        i32::from(bend_glide_ms),
+        0,
+        MAX_BEND_GLIDE_MS,
+        1,
+    )]
+}
 
 const XY_RELEASES: [&str; 2] = ["sample-hold", "reset-center"];
 

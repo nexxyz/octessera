@@ -40,6 +40,9 @@ impl NativeRunner {
             self.apply_play_fx_payload(play_fx);
         }
         apply_xy_release_payload(self, runtime);
+        if let Some(ms) = runtime.bend_glide_ms {
+            self.slot_bends.glide_ms = ms;
+        }
         apply_global_link_lfos_payload(self, runtime);
         apply_global_xy_binding_payload(self, runtime);
         self.apply_midi_cc_payload(runtime_value);

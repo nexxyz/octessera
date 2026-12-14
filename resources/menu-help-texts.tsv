@@ -851,6 +851,8 @@ play_fx_map	Menu > Play > FX > Assign	action:fx_assign_enter	action	Assign FX	En
 xy_target_x	Menu > Play > XY > X Axis: *	key:xy:x	group	X Axis	The setting the pad's left-right position moves.	Any setting an Aux encoder can turn; (none) clears it.
 xy_target_y	Menu > Play > XY > Y Axis: *	key:xy:y	group	Y Axis	The setting the pad's bottom-top position moves.	Any setting an Aux encoder can turn; (none) clears it.
 xy_smoothing	Menu > Play > XY > Glide	key:play.xy.smoothingMs	number	Glide	Controls the glide time for mapped X/Y values, up to 5 seconds.	Off jumps immediately; longer values glide slower. The raw grid marker remains immediate.
+transpose_binding_group	Play > Transpose		group	Transpose	The Transpose page's own setting: Bend Glide.	Pick it to move the bend strip's glide time from an Aux, a CC or an XY axis.
+transpose_bend_glide	Menu > Play > Transpose > Bend Glide	key:play.transpose.bendGlideMs	number	Bend Glide	How long the top-row bend strip takes to reach a held tile, up to 1 second.	Letting go springs back almost twice as slowly. Off makes both instant.
 xy_release	Menu > Play > XY > Release	key:play.xy.release	enum	Release	Hold keeps the last X/Y value; Center returns both axes to the middle.	Applies on release unless Shift + press latched it.
 xy_invert_x	Menu > Play > XY > Invert X	key:play.xy.invertX	bool	Invert X	Flips the X axis value.	When on, left becomes maximum and right becomes minimum.
 xy_invert_y	Menu > Play > XY > Invert Y	key:play.xy.invertY	bool	Invert Y	Flips the Y axis value.	When on, bottom becomes maximum and top becomes minimum.

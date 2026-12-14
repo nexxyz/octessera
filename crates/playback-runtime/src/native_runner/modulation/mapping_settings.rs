@@ -1,11 +1,12 @@
 //! Patch settings outside the layers, instruments and FX that a mapping may still move because
 //! they shape the music: Link's Vel Curve, an LFO's Enabled, Period and Depth, the Invert of a
-//! MIDI CC In slot, a layer X/Y slot or a Faders side, and the XY pad's Inverts, Glide and
-//! Release. A mapped value applies like a menu edit, without restarting a source: an LFO takes
-//! its new settings at its next step, a mapping's Invert and the XY pad theirs at the source's
+//! MIDI CC In slot, a layer X/Y slot or a Faders side, the XY pad's Inverts, Glide and
+//! Release, and the Transpose page's Bend Glide. A mapped value applies like a menu edit, without
+//! restarting a source: an LFO takes its new settings at its next step, a mapping's Invert and the XY pad theirs at the source's
 //! next value.
 
 use super::super::play_pages::faders::FADER_COUNT;
+use super::super::slot_bend::{BEND_GLIDE_KEY, MAX_BEND_GLIDE_MS};
 use super::super::velocity_curve::{velocity_curve_from_id, velocity_curve_id};
 use super::super::{normalize_xy_smoothing_ms, NativeParamBinding, NativeRunner, Value};
 use super::source::{ModulationAxis, ModulationSourceId};
@@ -34,6 +35,7 @@ enum Setting {
     },
     XyGlide,
     XyRelease,
+    BendGlide,
 }
 
 impl Setting {
@@ -60,6 +62,7 @@ impl Setting {
             "play.xy.invertY" => return Some(Self::XyInvert { x_axis: false }),
             "play.xy.smoothingMs" => return Some(Self::XyGlide),
             "play.xy.release" => return Some(Self::XyRelease),
+            BEND_GLIDE_KEY => return Some(Self::BendGlide),
             _ => {}
         }
         if let Some((column, field)) = indexed(key, "play.faders.") {
@@ -85,7 +88,7 @@ impl Setting {
     fn kind(&self) -> TargetValueKind {
         match self {
             Self::VelocityCurve | Self::LfoPeriod(_) | Self::XyRelease => TargetValueKind::Enum,
-            Self::LfoDepth(_) | Self::XyGlide => TargetValueKind::Numeric,
+            Self::LfoDepth(_) | Self::XyGlide | Self::BendGlide => TargetValueKind::Numeric,
             Self::LfoEnabled(_)
             | Self::MidiCcInvert(_)
             | Self::LayerAxisInvert { .. }
@@ -178,6 +181,12 @@ impl NativeRunner {
                 let ms = normalize_xy_smoothing_ms(ms.round().max(0.0) as u64);
                 let changed = self.xy.smoothing_ms != ms;
                 self.xy.smoothing_ms = ms;
+                changed
+            }),
+            Setting::BendGlide => value.as_f64().is_some_and(|ms| {
+                let ms = ms.round().clamp(0.0, f64::from(MAX_BEND_GLIDE_MS)) as u16;
+                let changed = self.slot_bends.glide_ms != ms;
+                self.slot_bends.glide_ms = ms;
                 changed
             }),
             Setting::XyRelease => apply_string_value(
