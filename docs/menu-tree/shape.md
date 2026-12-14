@@ -53,7 +53,7 @@ Shape
 │   │   ├── Level (group)
 │   │   │   ├── Gain: [0..100] %                 ← kit-wide; default 80
 │   │   │   ├── Vel Sens: [0..100]
-│   │   │   ├── Base Vel: [1..127]               ← used by Base-level tiles; default 127, the trigger velocity as it comes
+│   │   │   ├── Base Vel: [1..127]               ← used by Base-level tiles; default 96; 127 plays the trigger velocity as it comes
 │   │   │   ├── Vel Levels: [on | off]           ← default on; off: every tile plays at Base Vel, stamped levels kept
 │   │   │   └── Vel Levels (group)               ← High 120, Medium 85, Low 45: [1..127]; only while Vel Levels is on
 │   │   └── Filter Env (group)                   ← Attack, Decay, Sustain, Release; default A 5 / D 120 / S 70 / R 180
@@ -241,8 +241,8 @@ Shape
   100%). Key Tracking moves Cutoff with how far a hit is tuned from its Sound's own note (Tune plus
   the tile's tune), as the Sampler does with a sample's own pitch: an untuned hit plays at Cutoff.
   Level also holds Base Vel, the Vel Levels switch and the Vel Levels (only while on), with the
-  Sampler's rule; a kit starts at Base Vel 127 with Vel Levels on, so Base tiles play the trigger
-  velocity as it comes. Filter Env (default A 5,
+  Sampler's rule; a new kit starts at Base Vel 96 with Vel Levels on, so Base tiles sit below High; a kit
+  saved before the row existed loads at 127 and plays as it did. Filter Env (default A 5,
   D 120, S 70 %, R 180 ms) is what Env Amount moves the kit's cutoff with on each hit; there is no
   Amp Env page.
 - Preview plays the selected voice at its own Tune with no tile offset, from the Main encoder,

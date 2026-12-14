@@ -88,7 +88,9 @@ mod display_deadlines;
 mod display_transients;
 pub(crate) mod drum_config;
 mod patch_completeness;
-pub(crate) use drum_config::{drum_velocity_levels_enabled, drum_voice_default, DRUM_SOUNDS};
+pub(crate) use drum_config::{
+    drum_velocity_levels_enabled, drum_voice_default, DEFAULT_BASE_VELOCITY, DRUM_SOUNDS,
+};
 mod drum_control;
 mod factory_payload;
 mod fx_param_codec;

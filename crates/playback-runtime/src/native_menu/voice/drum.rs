@@ -11,7 +11,9 @@ use super::{
 use crate::native_menu::{FactoryLoadKind, PlatformAction};
 use crate::native_runner::voice_param_rows::DRUM_VOICE_ROWS;
 use crate::native_runner::voice_shaping_rows::FILTER_ENV_ROWS;
-use crate::native_runner::{drum_velocity_levels_enabled, drum_voice_default, DRUM_SOUNDS};
+use crate::native_runner::{
+    drum_velocity_levels_enabled, drum_voice_default, DEFAULT_BASE_VELOCITY, DRUM_SOUNDS,
+};
 
 pub(super) fn drum_group(config: &InstrumentMenuConfig<'_>, prefix: &str) -> NativeMenuItem {
     let drum = &config.slot.drum_config;
@@ -60,7 +62,7 @@ pub(super) fn drum_group(config: &InstrumentMenuConfig<'_>, prefix: &str) -> Nat
         number_item(
             "Base Vel",
             format!("{prefix}.drum.baseVelocity"),
-            config_number(drum, &["baseVelocity"], 127),
+            config_number(drum, &["baseVelocity"], i32::from(DEFAULT_BASE_VELOCITY)),
             1,
             127,
             1,
