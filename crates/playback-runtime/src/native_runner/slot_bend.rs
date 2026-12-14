@@ -193,8 +193,12 @@ impl NativeRunner {
         }
     }
 
-    /// The strip column `x` (1..=7) goes down: its glide in starts.
+    /// The strip column `x` (1..=7) goes down: its glide in starts, unless no layer that is on
+    /// plays a slot it can bend, which Transpose refuses the same way.
     pub(super) fn press_bend_strip(&mut self, x: usize, now: Instant) {
+        if !(0..INSTRUMENT_COUNT).any(|slot| self.strip_bends_slot(slot)) {
+            return;
+        }
         let percent = STRIP_PERCENT[x - 1];
         self.slot_bends.strip_held = Some(x);
         self.glide_strip_to(f32::from(percent) / 100.0, STRIP_GLIDE_IN, now);

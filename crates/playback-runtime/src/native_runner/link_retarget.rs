@@ -131,6 +131,7 @@ impl NativeRunner {
             self.drain_layer_for_closed_gate(index, before.target_slots());
         }
         self.follow_play_origin(index, primed_before);
+        self.queue_slot_bends();
         let off = |kind: usize| before.lanes_on[kind] && !after.lanes_on[kind];
         if off(0) || off(1) || off(2) {
             self.neutralize_lanes(before.target_slots(), [off(0), off(1), off(2)]);

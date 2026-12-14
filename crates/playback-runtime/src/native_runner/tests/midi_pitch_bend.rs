@@ -308,7 +308,11 @@ fn a_slot_leaving_its_destination_puts_the_bend_back_to_center_there_and_arrives
 
     assert!(runner.change_instrument_type(0, InstrumentType::Midi));
     let messages = runner.messages_without_snapshot().unwrap();
-    assert_eq!(audio(&messages), pair(0, 8192), "the engine slot is put back");
+    assert_eq!(
+        audio(&messages),
+        pair(0, 8192),
+        "the engine slot is put back"
+    );
     assert_eq!(bend_values(midi_cc(&messages), 2), vec![127, 127]);
 
     assert!(runner.change_instrument_type(0, InstrumentType::Synth));
@@ -340,4 +344,14 @@ fn a_live_inst_change_moves_the_keyboards_bend_to_the_new_slot_and_back() {
         messages.contains(&pair(0, 8192)[0]),
         "the old Live Inst is put back: {messages:?}"
     );
+}
+
+#[test]
+fn midi_active_turning_off_puts_the_keyboards_bend_back_to_center() {
+    let mut runner = keyboard_runner("keys");
+    send_bend(&mut runner, 0, 0, 0);
+    assert!(runner.menu.set_bool_value_for_key("midiEnabled", false));
+    runner.apply_or_schedule_menu_key("midiEnabled").unwrap();
+    let messages = runner.messages_without_snapshot().unwrap();
+    assert_eq!(audio(&messages), pair(0, 8192));
 }

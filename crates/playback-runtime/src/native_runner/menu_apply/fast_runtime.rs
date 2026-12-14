@@ -250,6 +250,7 @@ impl NativeRunner {
         if bool_changed(&mut self.midi.enabled, value) {
             if !value {
                 self.drain_all_layer_notes();
+                self.release_keyboard_notes(false);
             }
             self.mark_system_dirty();
         }

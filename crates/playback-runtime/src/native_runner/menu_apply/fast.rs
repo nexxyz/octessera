@@ -10,6 +10,9 @@ impl NativeRunner {
     ) -> Result<(), String> {
         let started = menu_key_profile_enabled().then(Instant::now);
         let result = self.apply_or_schedule_menu_key_inner(key);
+        if key.ends_with("followTranspose") {
+            self.queue_slot_bends();
+        }
         if let Some(started) = started {
             log_menu_key_duration("apply", key, started.elapsed());
         }

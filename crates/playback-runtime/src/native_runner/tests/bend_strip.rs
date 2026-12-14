@@ -175,3 +175,39 @@ fn a_patch_load_clears_a_bend_rows_lfo_and_ramp_and_recenters_the_slot() {
     let sent = bend_events(&runner.messages_without_snapshot().unwrap());
     assert_eq!(position(&sent), Some(8192));
 }
+
+#[test]
+fn the_strip_does_nothing_while_no_layer_is_on_or_eligible_and_follows_eligibility_changes() {
+    let mut runner = strip_runner();
+    runner.instruments[0].bend_range = 12;
+    runner.transpose.enabled[0] = false;
+    device_input(&mut runner, json!({ "type": "grid_press", "x": 7, "y": 7 }));
+    assert_eq!(
+        runner.bend_strip_held(),
+        None,
+        "nothing to bend, nothing held"
+    );
+    assert!(runner
+        .display
+        .toast
+        .as_ref()
+        .is_none_or(|toast| !toast.message.starts_with("Bend")));
+    device_input(
+        &mut runner,
+        json!({ "type": "grid_release", "x": 7, "y": 7 }),
+    );
+
+    runner.transpose.enabled[0] = true;
+    device_input(&mut runner, json!({ "type": "grid_press", "x": 7, "y": 7 }));
+    settle(&mut runner, Duration::from_millis(100));
+    runner.instruments[0].kind = InstrumentType::Sampler;
+    runner
+        .apply_or_schedule_menu_key("instruments.0.sample.followTranspose")
+        .ok();
+    let events = bend_events(&runner.messages_without_snapshot().unwrap());
+    assert_eq!(
+        position(&events),
+        Some(8192),
+        "a held strip lets go of a slot that stops following Transpose"
+    );
+}
