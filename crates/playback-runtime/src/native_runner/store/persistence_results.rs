@@ -199,19 +199,8 @@ impl NativeRunner {
                 name,
                 payload: Some(payload),
             } => {
-                if let Err(message) = self.apply_patch_payload_preserving_device(payload) {
-                    return self.apply_error_presentation_result(
-                        RuntimeStoreResult::RuntimeFailure {
-                            error: crate::RuntimeErrorFacts::new(
-                                crate::RuntimeErrorDomain::Storage,
-                                crate::RuntimeErrorCode::InvalidPayload,
-                                crate::RuntimeOperation::StoreLoadPreset,
-                                Some(message),
-                            )
-                            .logged()
-                            .with_preset_name(Some(name)),
-                        },
-                    );
+                if !self.apply_loaded_patch(payload, name.clone())? {
+                    return Ok(());
                 }
                 self.show_toast(format!("Loaded {name}"));
                 self.patch_store.current_preset_name = Some(name);
@@ -225,38 +214,6 @@ impl NativeRunner {
                 payload: None,
             } => {
                 self.show_toast(format!("Not found: {name}"));
-            }
-            RuntimeStoreResult::LoadSavedCopyResult { payload: None, .. } => {
-                self.show_toast("That copy is gone");
-                self.outbox
-                    .push_platform_effect(crate::RuntimePlatformEffect::StoreListSavedCopies);
-            }
-            RuntimeStoreResult::ListSavedCopiesResult { copies } => {
-                self.menu.show_saved_copies(&copies);
-            }
-            RuntimeStoreResult::LoadSavedCopyResult {
-                name,
-                payload: Some(payload),
-            } => {
-                if let Err(message) = self.apply_patch_payload_preserving_device(payload) {
-                    return self.apply_error_presentation_result(
-                        RuntimeStoreResult::RuntimeFailure {
-                            error: crate::RuntimeErrorFacts::new(
-                                crate::RuntimeErrorDomain::Storage,
-                                crate::RuntimeErrorCode::InvalidPayload,
-                                crate::RuntimeOperation::StoreLoadPreset,
-                                Some(message),
-                            )
-                            .logged()
-                            .with_preset_name(Some(name)),
-                        },
-                    );
-                }
-                self.show_toast("Copy loaded");
-                self.patch_store.current_preset_name = None;
-                if self.auto_save_default {
-                    self.mark_fast_autosave_dirty();
-                }
             }
             RuntimeStoreResult::SavePresetResult { name, .. } => {
                 self.show_toast(format!("Saved {name}"));

@@ -54,6 +54,10 @@ fn a_saved_copy_is_listed_confirmed_and_loaded_as_the_whole_patch() {
         "Confirm Load"
     );
     assert!(effects(&confirmation).is_empty());
+    let dialog = runner.display.confirm_dialog.as_ref().unwrap();
+    let text = dialog.lines.join(" ");
+    assert!(text.starts_with("Load Bak 12-14 09:30? "));
+    assert!(!text.contains("bak-200"));
 
     runner.display.confirm_dialog.as_mut().unwrap().cursor = 1;
     assert_eq!(
@@ -106,6 +110,12 @@ fn a_newer_backup_in_between_does_not_change_which_copy_a_pick_loads() {
         .unwrap();
     runner.menu.select_label("Bak 12-14 09:30");
     press(&mut runner);
+    runner
+        .send(list_result(&[
+            ("bak-300", "Bak 12-14 14:05"),
+            ("bak-200", "Bak 12-14 09:30"),
+        ]))
+        .unwrap();
 
     runner.display.confirm_dialog.as_mut().unwrap().cursor = 1;
     assert_eq!(

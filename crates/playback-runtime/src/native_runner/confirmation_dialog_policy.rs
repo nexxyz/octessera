@@ -198,7 +198,11 @@ impl NativeRunner {
             )),
             PlatformAction::SavedCopyLoad(name) => Some((
                 "Confirm Load",
-                format!("Load {name}? {}", self.load_consequence()),
+                format!(
+                    "Load {}? {}",
+                    self.saved_copy_label(name),
+                    self.load_consequence()
+                ),
             )),
             PlatformAction::PresetDelete(name) => {
                 Some(("Confirm Delete", format!("Delete preset {name}?")))

@@ -152,6 +152,7 @@ mod patch_sample_path;
 #[cfg(test)]
 mod persistence_intent_tests;
 mod retired_config_keys;
+mod saved_copies;
 #[cfg(test)]
 mod system_document_tests;
 #[cfg(test)]

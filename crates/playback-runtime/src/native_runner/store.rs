@@ -195,8 +195,6 @@ impl NativeRunner {
                 ),
             result @ (RuntimeStoreResult::ListPresetsResult { .. }
             | RuntimeStoreResult::LoadPresetResult { .. }
-            | RuntimeStoreResult::ListSavedCopiesResult { .. }
-            | RuntimeStoreResult::LoadSavedCopyResult { .. }
             | RuntimeStoreResult::SavePresetResult { .. }
             | RuntimeStoreResult::RenamePresetResult { .. }
             | RuntimeStoreResult::DeletePresetResult { .. }
@@ -204,6 +202,10 @@ impl NativeRunner {
             | RuntimeStoreResult::SaveBackupResult { .. }
             | RuntimeStoreResult::SaveRecoveryResult { .. }) => {
                 self.apply_store_persistence_result(result)
+            }
+            result @ (RuntimeStoreResult::ListSavedCopiesResult { .. }
+            | RuntimeStoreResult::LoadSavedCopyResult { .. }) => {
+                self.apply_saved_copy_result(result)
             }
             result @ (RuntimeStoreResult::MidiListOutputsResult { .. }
             | RuntimeStoreResult::MidiListInputsResult { .. }
