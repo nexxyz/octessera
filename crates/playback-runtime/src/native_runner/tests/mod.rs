@@ -104,6 +104,7 @@ mod blockout_breaks;
 mod bluetooth;
 mod bound_behavior_actions;
 mod browser_and_help;
+mod build_reset;
 mod canonical_defaults;
 mod catch_up_order;
 mod click_picker_cursor;

@@ -482,29 +482,3 @@ fn a_build_action_row_the_switch_drops_returns_to_the_behavior_selector() {
     select_layer(&mut runner, L5);
     assert_eq!(runner.menu.current_key(), Some("layers.0.behaviorId"));
 }
-
-/// Reset starts the world over and keeps the layer's settings, including ones a loaded patch
-/// holds only in the saved behavior state.
-#[test]
-fn build_reset_keeps_settings_held_only_in_the_behavior_state() {
-    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-    select_behavior(&mut runner, "raindrops");
-    let behavior = platform_core::get_native_behavior("raindrops").unwrap();
-    runner
-        .replace_layer_engine_with_config(
-            0,
-            behavior,
-            json!({ "splashRadius": 6, "autoDropInterval": 5 }),
-            None,
-        )
-        .unwrap();
-    runner.set_layer_behavior_config(0, "raindrops", json!({}));
-
-    runner
-        .execute_menu_action(NativeMenuAction::ResetBehavior)
-        .unwrap();
-
-    let state = runner.serialized_state_for_layer(0).unwrap();
-    assert_eq!(state["splashRadius"], 6);
-    assert_eq!(state["autoDropInterval"], 5);
-}
