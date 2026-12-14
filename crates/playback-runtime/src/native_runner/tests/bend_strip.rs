@@ -159,3 +159,19 @@ fn a_cc_in_slot_on_the_bend_row_bends_the_slot_and_never_saves() {
     assert_eq!(position(&bend_events(&messages)), Some(bend_position(12.0)));
     assert_eq!(runner.instruments[0].bend_pct, 100);
 }
+
+#[test]
+fn a_patch_load_clears_a_bend_rows_lfo_and_ramp_and_recenters_the_slot() {
+    let mut runner = super::midi_note_in::keyboard_runner("keys");
+    runner.instruments[0].bend_range = 12;
+    runner.set_bend_row_lfo(0, Some(100.0));
+    runner.queue_slot_bends();
+    assert_eq!(
+        position(&bend_events(&runner.messages_without_snapshot().unwrap())),
+        Some(bend_position(12.0))
+    );
+    let payload = runner.config_payload();
+    runner.apply_config_payload(payload).unwrap();
+    let sent = bend_events(&runner.messages_without_snapshot().unwrap());
+    assert_eq!(position(&sent), Some(8192));
+}

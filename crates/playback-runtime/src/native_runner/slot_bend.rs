@@ -379,6 +379,8 @@ impl NativeRunner {
             instrument.bend_pct = 0;
         }
         self.slot_bends.lfo = [None; INSTRUMENT_COUNT];
+        self.slot_bends.row_shown = [0.0; INSTRUMENT_COUNT];
+        self.slot_bends.row_ramp = [None; INSTRUMENT_COUNT];
     }
 
     /// A patch load or Panic: every slot that was sent a bend goes to no bend.
