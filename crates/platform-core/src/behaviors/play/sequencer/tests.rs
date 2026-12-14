@@ -59,6 +59,20 @@ fn advance_switched_on_mid_play_turns_on_steps_counted_from_play() {
 }
 
 #[test]
+fn a_pages_edit_on_a_single_page_keeps_the_steps_counted_from_play() {
+    let state = ticks(SequencerState::init(Value::Null).unwrap(), 5);
+    let mut state = with_config(&state, json!({ "pagesX": 2 }));
+    assert!(SequencerState::set_setting(
+        &mut state,
+        "advanceSteps",
+        &json!(4)
+    ));
+    let state = ticks(state, 3);
+    assert_eq!(state.page_x, 1, "steps 6..8 from Play stay on the page");
+    assert_eq!(ticks(state, 1).page_x, 2, "step 9 from Play turns");
+}
+
+#[test]
 fn render_model_matches_ts_behavior_contract() {
     let state = SequencerState::init(Value::Null).unwrap();
     let model = SequencerState::render_model(&state);
