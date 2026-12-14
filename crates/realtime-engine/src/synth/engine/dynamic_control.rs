@@ -275,6 +275,9 @@ impl SynthEngine {
                     let Some((sample_slot, field)) = id.sample_slot() else {
                         return ScalarMutation::Rejected;
                     };
+                    if !value.is_finite() {
+                        return ScalarMutation::Rejected;
+                    }
                     let Some(playback) = bank.slots.get_mut(sample_slot).map(|s| &mut s.playback)
                     else {
                         return ScalarMutation::Rejected;
@@ -284,15 +287,9 @@ impl SynthEngine {
                             set_clamped_f32(&mut playback.start_pct, value, 0.0, 100.0, 1.0)
                         }
                         SampleSlotField::LoopStartPct => {
-                            if value >= playback.loop_end_pct {
-                                return ScalarMutation::Rejected;
-                            }
                             set_clamped_f32(&mut playback.loop_start_pct, value, 0.0, 100.0, 1.0)
                         }
                         SampleSlotField::LoopEndPct => {
-                            if value <= playback.loop_start_pct {
-                                return ScalarMutation::Rejected;
-                            }
                             set_clamped_f32(&mut playback.loop_end_pct, value, 0.0, 100.0, 1.0)
                         }
                         SampleSlotField::LoopFadeMs => set_clamped_f32(

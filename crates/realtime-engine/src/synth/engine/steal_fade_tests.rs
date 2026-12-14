@@ -382,7 +382,12 @@ fn a_live_sample_start_or_loop_change_keeps_sounding_voices_and_allocates_nothin
         (20.0, 60.0, 40.0)
     );
     assert_eq!(
-        engine.set_sample_bank_param_typed(0, SampleBankParamId::Slot1LoopEndPct, 20.0),
+        engine.set_sample_bank_param_typed(0, SampleBankParamId::Slot1LoopEndPct, 10.0),
+        ScalarMutation::Changed
+    );
+    assert_eq!(engine.sample_banks[0].slots[0].playback.loop_end_pct, 10.0);
+    assert_eq!(
+        engine.set_sample_bank_param_typed(0, SampleBankParamId::Slot1LoopFadeMs, f32::NAN),
         ScalarMutation::Rejected
     );
     let after = render(&mut engine, 256, false);

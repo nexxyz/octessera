@@ -162,16 +162,6 @@ voice_param_ids!(SampleBankParamId serialized as paths {
     Slot6Loop => "sample.slots.5.loop",
     Slot7Loop => "sample.slots.6.loop",
     Slot8Loop => "sample.slots.7.loop",
-    FilterEnvAmountPct => "sample.filter.envAmountPct",
-    FilterKeyTrackingPct => "sample.filter.keyTrackingPct",
-    AmpEnvAttackMs => "sample.ampEnv.attackMs",
-    AmpEnvDecayMs => "sample.ampEnv.decayMs",
-    AmpEnvSustainPct => "sample.ampEnv.sustainPct",
-    AmpEnvReleaseMs => "sample.ampEnv.releaseMs",
-    FilterEnvAttackMs => "sample.filterEnv.attackMs",
-    FilterEnvDecayMs => "sample.filterEnv.decayMs",
-    FilterEnvSustainPct => "sample.filterEnv.sustainPct",
-    FilterEnvReleaseMs => "sample.filterEnv.releaseMs",
     Slot1LoopStartPct => "sample.slots.0.loopStartPct",
     Slot2LoopStartPct => "sample.slots.1.loopStartPct",
     Slot3LoopStartPct => "sample.slots.2.loopStartPct",
@@ -196,6 +186,16 @@ voice_param_ids!(SampleBankParamId serialized as paths {
     Slot6LoopFadeMs => "sample.slots.5.loopFadeMs",
     Slot7LoopFadeMs => "sample.slots.6.loopFadeMs",
     Slot8LoopFadeMs => "sample.slots.7.loopFadeMs",
+    FilterEnvAmountPct => "sample.filter.envAmountPct",
+    FilterKeyTrackingPct => "sample.filter.keyTrackingPct",
+    AmpEnvAttackMs => "sample.ampEnv.attackMs",
+    AmpEnvDecayMs => "sample.ampEnv.decayMs",
+    AmpEnvSustainPct => "sample.ampEnv.sustainPct",
+    AmpEnvReleaseMs => "sample.ampEnv.releaseMs",
+    FilterEnvAttackMs => "sample.filterEnv.attackMs",
+    FilterEnvDecayMs => "sample.filterEnv.decayMs",
+    FilterEnvSustainPct => "sample.filterEnv.sustainPct",
+    FilterEnvReleaseMs => "sample.filterEnv.releaseMs",
 });
 
 /// Which part of a sample slot's playback a live bank parameter sets.
@@ -211,84 +211,19 @@ pub enum SampleSlotField {
 impl SampleBankParamId {
     /// A sample slot's Start or Loop id: the slot and the playback field it sets (Loop mode is
     /// `0` off, `1` forward, `2` ping-pong). A voice reads them all when it starts, so none
-    /// touches a sounding one.
+    /// touches a sounding one. The ids run slot by slot within each field, in `SampleSlotField`
+    /// order, from `Slot1StartPct`.
     pub fn sample_slot(self) -> Option<(usize, SampleSlotField)> {
         use SampleSlotField::*;
-        let ids: [(SampleSlotField, [Self; 8]); 5] = [
-            (
-                StartPct,
-                [
-                    Self::Slot1StartPct,
-                    Self::Slot2StartPct,
-                    Self::Slot3StartPct,
-                    Self::Slot4StartPct,
-                    Self::Slot5StartPct,
-                    Self::Slot6StartPct,
-                    Self::Slot7StartPct,
-                    Self::Slot8StartPct,
-                ],
-            ),
-            (
-                LoopMode,
-                [
-                    Self::Slot1Loop,
-                    Self::Slot2Loop,
-                    Self::Slot3Loop,
-                    Self::Slot4Loop,
-                    Self::Slot5Loop,
-                    Self::Slot6Loop,
-                    Self::Slot7Loop,
-                    Self::Slot8Loop,
-                ],
-            ),
-            (
-                LoopStartPct,
-                [
-                    Self::Slot1LoopStartPct,
-                    Self::Slot2LoopStartPct,
-                    Self::Slot3LoopStartPct,
-                    Self::Slot4LoopStartPct,
-                    Self::Slot5LoopStartPct,
-                    Self::Slot6LoopStartPct,
-                    Self::Slot7LoopStartPct,
-                    Self::Slot8LoopStartPct,
-                ],
-            ),
-            (
-                LoopEndPct,
-                [
-                    Self::Slot1LoopEndPct,
-                    Self::Slot2LoopEndPct,
-                    Self::Slot3LoopEndPct,
-                    Self::Slot4LoopEndPct,
-                    Self::Slot5LoopEndPct,
-                    Self::Slot6LoopEndPct,
-                    Self::Slot7LoopEndPct,
-                    Self::Slot8LoopEndPct,
-                ],
-            ),
-            (
-                LoopFadeMs,
-                [
-                    Self::Slot1LoopFadeMs,
-                    Self::Slot2LoopFadeMs,
-                    Self::Slot3LoopFadeMs,
-                    Self::Slot4LoopFadeMs,
-                    Self::Slot5LoopFadeMs,
-                    Self::Slot6LoopFadeMs,
-                    Self::Slot7LoopFadeMs,
-                    Self::Slot8LoopFadeMs,
-                ],
-            ),
-        ];
-        ids.iter().find_map(|(field, slots)| {
-            slots
-                .iter()
-                .position(|id| *id == self)
-                .map(|slot| (slot, *field))
-        })
+        const FIELDS: [SampleSlotField; 5] =
+            [StartPct, LoopMode, LoopStartPct, LoopEndPct, LoopFadeMs];
+        let offset = (self as usize).checked_sub(Self::Slot1StartPct as usize)?;
+        let field = *FIELDS.get(offset / SLOTS_PER_FIELD)?;
+        Some((offset % SLOTS_PER_FIELD, field))
     }
 }
+
+const SLOTS_PER_FIELD: usize = 8;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum ScalarMutation {

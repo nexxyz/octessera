@@ -59,7 +59,14 @@ fn sample_scalar_ids_match_exact_dotted_paths() {
     ];
     let slot_paths = (0..8)
         .map(|slot| (starts[slot], format!("sample.slots.{slot}.startPct")))
-        .chain((0..8).map(|slot| (loops[slot], format!("sample.slots.{slot}.loop"))));
+        .chain((0..8).map(|slot| (loops[slot], format!("sample.slots.{slot}.loop"))))
+        .chain(
+            ["loopStartPct", "loopEndPct", "loopFadeMs"]
+                .into_iter()
+                .flat_map(|name| (0..8).map(move |slot| (name, slot)))
+                .zip(&SampleBankParamId::ALL[21..45])
+                .map(|((name, slot), id)| (*id, format!("sample.slots.{slot}.{name}"))),
+        );
     let expected = [
         (SampleBankParamId::TuneSemis, "sample.tuneSemis"),
         (SampleBankParamId::AmpGainPct, "sample.amp.gainPct"),
@@ -91,13 +98,6 @@ fn sample_scalar_ids_match_exact_dotted_paths() {
         ]
         .map(|(id, path)| (id, path.to_string())),
     )
-    .chain(
-        ["loopStartPct", "loopEndPct", "loopFadeMs"]
-            .into_iter()
-            .flat_map(|name| (0..8).map(move |slot| (name, slot)))
-            .zip(&SampleBankParamId::ALL[SampleBankParamId::ALL.len() - 24..])
-            .map(|((name, slot), id)| (*id, format!("sample.slots.{slot}.{name}"))),
-    )
     .collect::<Vec<_>>();
     assert_eq!(expected.len(), SampleBankParamId::ALL.len());
     for ((id, path), expected_id) in expected.into_iter().zip(SampleBankParamId::ALL) {
@@ -115,6 +115,11 @@ fn sample_scalar_ids_match_exact_dotted_paths() {
         Some((1, SampleSlotField::LoopEndPct))
     );
     assert_eq!(TuneSemis.sample_slot(), None);
+    assert_eq!(FilterEnvAmountPct.sample_slot(), None);
+    assert_eq!(
+        Slot8LoopFadeMs.sample_slot(),
+        Some((7, SampleSlotField::LoopFadeMs))
+    );
 }
 
 #[test]
