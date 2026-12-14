@@ -287,14 +287,7 @@ fn render_voice_frames(
             |v, r, _| pluck_source_sample(v, r),
             |_| gain,
         ),
-        VoiceSource::Drum => frames.render(
-            voice,
-            ring,
-            samples,
-            None,
-            |v, _, _| v.drum.next(),
-            |_| gain,
-        ),
+        VoiceSource::Drum => frames.render_drum(voice, ring, samples, |_| gain),
         VoiceSource::Disabled => 0,
     }
 }
@@ -342,9 +335,7 @@ fn render_level_ramp_frames(
             |v, r, _| pluck_source_sample(v, r),
             gain,
         ),
-        VoiceSource::Drum => {
-            frames.render(voice, ring, samples, None, |v, _, _| v.drum.next(), gain)
-        }
+        VoiceSource::Drum => frames.render_drum(voice, ring, samples, gain),
         VoiceSource::Disabled => 0,
     }
 }
@@ -357,6 +348,37 @@ struct SourceFrames<'a> {
 }
 
 impl SourceFrames<'_> {
+    /// A hit at no bend runs the loop of an unbent drum; a bent one the loop that scales its
+    /// increments, chosen once for the block.
+    #[inline(always)]
+    fn render_drum(
+        &self,
+        voice: &mut Voice,
+        ring: &mut PluckRing,
+        samples: &mut [f32],
+        amp_gain: impl Fn(usize) -> f32,
+    ) -> usize {
+        if voice.drum.bend_ratio == 1.0 {
+            self.render(
+                voice,
+                ring,
+                samples,
+                None,
+                |v, _, _| v.drum.next_unbent(),
+                amp_gain,
+            )
+        } else {
+            self.render(
+                voice,
+                ring,
+                samples,
+                None,
+                |v, _, _| v.drum.next_bent(),
+                amp_gain,
+            )
+        }
+    }
+
     #[inline(always)]
     fn render(
         &self,

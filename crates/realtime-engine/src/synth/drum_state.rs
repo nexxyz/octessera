@@ -131,9 +131,36 @@ impl DrumState {
         self.noise_state
     }
 
+    #[cfg(test)]
     pub(super) fn next(&mut self) -> f32 {
-        self.phase1 = (self.phase1 + (self.inc1 * self.bend_ratio).min(self.max_increment)).fract();
-        self.phase2 = (self.phase2 + (self.inc2 * self.bend_ratio).min(self.max_increment)).fract();
+        if self.bend_ratio == 1.0 {
+            self.next_unbent()
+        } else {
+            self.next_bent()
+        }
+    }
+
+    #[inline(always)]
+    pub(super) fn next_unbent(&mut self) -> f32 {
+        self.step::<false>()
+    }
+
+    #[inline(always)]
+    pub(super) fn next_bent(&mut self) -> f32 {
+        self.step::<true>()
+    }
+
+    #[inline(always)]
+    fn step<const BENT: bool>(&mut self) -> f32 {
+        if BENT {
+            self.phase1 =
+                (self.phase1 + (self.inc1 * self.bend_ratio).min(self.max_increment)).fract();
+            self.phase2 =
+                (self.phase2 + (self.inc2 * self.bend_ratio).min(self.max_increment)).fract();
+        } else {
+            self.phase1 = (self.phase1 + self.inc1).fract();
+            self.phase2 = (self.phase2 + self.inc2).fract();
+        }
         if self.sweep_remaining > 0 {
             self.inc1 = (self.inc1 * self.sweep_step).min(self.max_increment);
             self.inc2 = (self.inc2 * self.sweep_step).min(self.max_increment);
@@ -185,6 +212,33 @@ impl DrumState {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_unbent_hit_renders_bit_identical_to_the_old_formula() {
+        for sound in [DrumSound::Kick, DrumSound::Clap, DrumSound::ClosedHat] {
+            let mut hit = DrumState::note_on(sound.default_voice(), 0, 100, 0, 48_000);
+            let mut plain = hit;
+            for _ in 0..4_000 {
+                let unbent = hit.next_unbent();
+                let formula = plain.next_bent();
+                assert_eq!(unbent.to_bits(), formula.to_bits());
+                assert_eq!(hit.phase1.to_bits(), plain.phase1.to_bits());
+                assert_eq!(hit.phase2.to_bits(), plain.phase2.to_bits());
+            }
+        }
+    }
+
+    #[test]
+    fn a_bend_past_the_increment_cap_comes_back_to_the_unbent_increments() {
+        let mut hit = DrumState::note_on(DrumSound::Kick.default_voice(), 0, 100, 0, 48_000);
+        hit.bend_to(1_000.0);
+        hit.next_bent();
+        hit.bend_to(1.0);
+        let mut plain = DrumState::note_on(DrumSound::Kick.default_voice(), 0, 100, 0, 48_000);
+        plain.next_unbent();
+        let (a, b) = (hit.next_unbent(), plain.next_unbent());
+        assert!((hit.inc1 - plain.inc1).abs() < 1e-9, "{a} {b}");
+    }
 
     #[test]
     fn a_noise_free_hit_never_runs_the_noise_generator() {
