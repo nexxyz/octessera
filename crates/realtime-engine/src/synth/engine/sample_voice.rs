@@ -102,6 +102,7 @@ impl SampleVoice {
     pub(super) fn follow_slot_mods(&mut self, mods: InstrumentMod) {
         if mods.bend_st != self.filter_cc.bend_st {
             self.bend_ratio = bend_ratio(mods.bend_st);
+            self.shape.follow_bend(mods.bend_st);
         }
         self.filter_cc = mods;
     }

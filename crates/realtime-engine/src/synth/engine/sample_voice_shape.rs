@@ -15,6 +15,8 @@ pub(super) struct SampleVoiceShape {
     pub(super) filter_kind: FilterType,
     env_amount: f32,
     key_scale: f32,
+    key_tracking: f32,
+    pitch_semis: f32,
     filter_countdown: u8,
     pending_release: Option<PendingRelease>,
 }
@@ -36,14 +38,17 @@ impl SampleVoiceShape {
             filt_env: EnvState::note_on(config.filter_env, sample_rate),
             filter_kind: config.filter_type,
             env_amount: (config.filter_env_amount_pct / 100.0).clamp(-1.0, 1.0),
-            key_scale: if key_tracking == 0.0 {
-                1.0
-            } else {
-                2.0_f32.powf(pitch_semis * key_tracking / 12.0)
-            },
+            key_scale: key_scale(pitch_semis, key_tracking),
+            key_tracking,
+            pitch_semis,
             filter_countdown: 0,
             pending_release: None,
         }
+    }
+
+    /// The slot's pitch bend moves the filter's key tracking with the pitch it plays at.
+    pub(super) fn follow_bend(&mut self, bend_st: f32) {
+        self.key_scale = key_scale(self.pitch_semis + bend_st, self.key_tracking);
     }
 
     pub(super) fn off() -> Self {
@@ -53,6 +58,8 @@ impl SampleVoiceShape {
             filter_kind: FilterType::Lowpass,
             env_amount: 0.0,
             key_scale: 1.0,
+            key_tracking: 0.0,
+            pitch_semis: 0.0,
             filter_countdown: 0,
             pending_release: None,
         }
@@ -151,5 +158,13 @@ impl SampleVoiceShape {
         let enveloped =
             super::render_voice::filter_env_cutoff_hz(cutoff_hz, self.env_amount, filter_env);
         (enveloped * self.key_scale).clamp(20.0, (sample_rate as f32 * 0.49).clamp(20.0, 20_000.0))
+    }
+}
+
+fn key_scale(pitch_semis: f32, key_tracking: f32) -> f32 {
+    if key_tracking == 0.0 {
+        1.0
+    } else {
+        2.0_f32.powf(pitch_semis * key_tracking / 12.0)
     }
 }

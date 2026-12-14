@@ -329,3 +329,20 @@ fn filter_cutoff_and_resonance_lanes_move_a_held_sample_like_a_synth_voice() {
     let resonant = rms(&render(&mut engine, ms(50.0))[ms(30.0)..]);
     assert!(resonant > flat * 4.0, "{flat} vs {resonant}");
 }
+
+#[test]
+fn a_samples_filter_key_tracking_follows_the_slots_bend() {
+    let mut shape = SampleVoiceShape::start(
+        &SampleShapeConfig {
+            filter_key_tracking_pct: 100.0,
+            ..SampleShapeConfig::default()
+        },
+        0.0,
+        RATE,
+    );
+    assert!((shape.static_cutoff(1_000.0, RATE) - 1_000.0).abs() < 1.0);
+    shape.follow_bend(12.0);
+    assert!((shape.static_cutoff(1_000.0, RATE) - 2_000.0).abs() < 1.0);
+    shape.follow_bend(0.0);
+    assert!((shape.static_cutoff(1_000.0, RATE) - 1_000.0).abs() < 1.0);
+}

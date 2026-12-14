@@ -123,7 +123,7 @@ impl SynthEngine {
         let started_sample = self
             .master_cut
             .start_after(self.event_block_sample_clock() + u64::from(self.event_frame_offset));
-        let voice = SampleVoice {
+        let mut voice = SampleVoice {
             active: true,
             instrument_slot: slot as u8,
             sample_slot,
@@ -149,6 +149,7 @@ impl SynthEngine {
             start_delay: (started_sample - self.event_block_sample_clock()) as u32,
             started_sample,
         };
+        voice.shape.follow_bend(self.mods[slot].bend_st);
         if !self.sample_voice_pool.replace_lane_for_admission(
             lane,
             slot,
