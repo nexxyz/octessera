@@ -111,7 +111,7 @@ fn notes(messages: &[Vec<u8>]) -> Vec<Vec<u8>> {
 }
 
 #[test]
-fn midi_inst_keeps_internal_notes_off_midi_out_but_sends_clock_and_cc() {
+fn midi_inst_keeps_internal_notes_and_controls_off_midi_out_but_sends_clock() {
     let mut rig = Rig::new("synth");
     assert_eq!(rig.runtime.config().midi_out_internal_channels, 0);
 
@@ -120,7 +120,10 @@ fn midi_inst_keeps_internal_notes_off_midi_out_but_sends_clock_and_cc() {
     let sent = rig.take_midi();
     assert!(!rig.host.musical_events.is_empty());
     assert_eq!(notes(&sent), Vec::<Vec<u8>>::new());
-    assert!(sent.iter().any(|message| message[..2] == [0xB0, 74]));
+    assert!(
+        !sent.iter().any(|message| message[0] & 0xF0 == 0xB0),
+        "an internal slot sends no filter CC to MIDI out: {sent:?}"
+    );
 
     rig.runtime
         .advance(500, &mut rig.runner, &mut rig.host)
