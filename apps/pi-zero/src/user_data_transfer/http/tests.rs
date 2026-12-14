@@ -59,6 +59,22 @@ fn media_export_collects_media_without_the_store_lock() {
 }
 
 #[test]
+fn a_media_export_that_cannot_be_planned_says_why() {
+    let (service, root) = restore_service("export-media-reason");
+    let inner = service.inner.clone();
+    let failure = user_export_plan(&inner, true, || {
+        Err("custom sample exceeds its size limit".into())
+    })
+    .err()
+    .unwrap();
+    assert_eq!(
+        failure,
+        (409, "custom sample exceeds its size limit".to_string())
+    );
+    let _ = fs::remove_dir_all(root);
+}
+
+#[test]
 fn a_peer_outside_the_network_is_refused_before_it_sends_anything() {
     let root = crate::test_temp_dir::unique_temp_path("octessera-transfer-peer-first");
     let service = UserDataTransferService::new(

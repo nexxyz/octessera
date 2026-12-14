@@ -65,6 +65,39 @@ fn safe_names_preserve_exact_display_names_and_reject_paths() {
 }
 
 #[test]
+fn a_bundle_with_the_most_presets_fits_its_size_limit() {
+    let presets = (0..USER_DATA_MAX_PRESETS)
+        .map(|index| UserDataPreset {
+            display_name: format!("Preset {index}"),
+            patch: patch(),
+        })
+        .collect();
+    let bundle = new_user_data_bundle(
+        UserDataBundleMetadata {
+            board_profile: "desktop".into(),
+            runtime_version: "test".into(),
+        },
+        presets,
+        UserDataMusicalState { patch: patch() },
+        UserDataMusicalState { patch: patch() },
+        UserPreferenceDelta::empty(),
+        false,
+        Vec::new(),
+        &canonical_defaults(),
+    )
+    .unwrap();
+    let bytes = encode_user_data_bundle(&bundle).unwrap();
+    assert!(bytes.len() < USER_DATA_MAX_BUNDLE_BYTES);
+    assert_eq!(
+        decode_user_data_bundle(&bytes, &canonical_defaults())
+            .unwrap()
+            .presets
+            .len(),
+        USER_DATA_MAX_PRESETS
+    );
+}
+
+#[test]
 fn limits_and_unknown_fields_are_rejected() {
     let too_many = (0..=USER_DATA_MAX_PRESETS)
         .map(|index| UserDataPreset {

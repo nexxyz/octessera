@@ -18,7 +18,8 @@ are on [Saving your music](saving.md).
 System settings save themselves when you finish editing a row. Perf. Mode,
 which restarts the app, saves once you confirm **Apply**. You can also use
 `System > Saves > Save System` and **Load System**. Auto Save is itself a
-System setting: switching it saves the preference, not the patch.
+System setting: switching it saves the preference, and switching it on also
+saves any patch edits you haven't saved yet.
 
 ## Back up a board
 
@@ -53,13 +54,14 @@ desktop simulator doesn't have it.
 
    An export carries up to 256 presets. The instrument won't save more than
    that, but if extra presets land on the card from a computer, the download
-   fails with HTTP 409 until you delete a few.
+   fails with HTTP 409 until you delete a few. A 409 comes with a reason in its
+   answer; leave the `-f` off `curl` to see it.
 
    A damaged preset is left out rather than spoiling the export; the OLED
    says how many (for example `Export: 2 items skipped`). A damaged Default
    patch or System file stops the export. In a `media=1` export, so does a
    problem sample (a link, a name that isn't safe to transfer, a sample more
-   than three folders deep, or a file over 256 MB) or a problem recording (a
+   than three folders deep, or a file over 4 GB) or a problem recording (a
    folder inside the recordings folder, or a name that isn't safe to
    transfer). The download then fails with HTTP 409. Fix the file (or move
    it off the board) and try again.
