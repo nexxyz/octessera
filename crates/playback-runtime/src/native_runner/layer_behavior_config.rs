@@ -261,9 +261,10 @@ impl NativeRunner {
         self.set_layer_behavior_config(layer_index, behavior_id, Value::Object(config));
     }
 
-    /// The layer's config with every settings row it lacks filled from the running world, which
-    /// is what the menu shows for it: a shipped patch holds those values only in its saved
-    /// world, and a rebuild from the bare config would start them over at their defaults.
+    /// The layer's config with every settings row it does not read filled from the running world
+    /// (under the name the world keeps it as), which is what the menu shows for it: a shipped
+    /// patch holds those values only in its saved world, and a rebuild from the bare config
+    /// would start them over at their defaults.
     pub(super) fn config_with_shown_settings(
         &self,
         layer_index: usize,
@@ -277,10 +278,16 @@ impl NativeRunner {
             .config_menu(engine.state())?
             .unwrap_or_default();
         for item in menu {
-            if item.item_type != platform_core::BehaviorConfigItemType::Action
-                && !shown.contains_key(&item.key)
-            {
-                if let Some(value) = state.get(&item.key) {
+            let read = shown
+                .get(&item.key)
+                .is_some_and(|value| match item.item_type {
+                    platform_core::BehaviorConfigItemType::Number => value.as_i64().is_some(),
+                    platform_core::BehaviorConfigItemType::Bool => value.is_boolean(),
+                    platform_core::BehaviorConfigItemType::Enum => value.is_string(),
+                    platform_core::BehaviorConfigItemType::Action => true,
+                });
+            if !read {
+                if let Some(value) = platform_core::world_setting(&state, &item.key) {
                     shown.insert(item.key, value.clone());
                 }
             }
