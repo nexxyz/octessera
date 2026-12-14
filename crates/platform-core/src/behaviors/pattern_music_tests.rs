@@ -296,5 +296,8 @@ fn canon_density_spreads_over_its_whole_range() {
         lit
     };
     let counts = [10, 35, 60, 70, 80].map(lit_over_a_long_run);
-    assert!(counts.windows(2).all(|pair| pair[0] < pair[1]), "{counts:?}");
+    assert!(
+        counts.windows(2).all(|pair| pair[0] < pair[1]),
+        "{counts:?}"
+    );
 }
