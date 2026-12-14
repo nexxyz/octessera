@@ -244,7 +244,7 @@ boids alignmentPct: 46aa2a1d
 boids alignmentPct wrong kind: 4c40b6e4
 boids cohesionPct: 0e752be5
 boids cohesionPct wrong kind: 4c40b6e4
-boids flockSize: a9a6aec3
+boids flockSize: 6068f3e1
 boids flockSize wrong kind: 4c40b6e4
 boids mode: 62f13348
 boids mode wrong kind: 649bd145
@@ -302,7 +302,7 @@ orbit mode: 689d55d4
 orbit mode wrong kind: 4fe2a2a5
 orbit orbitPct: 45fc8fff
 orbit orbitPct wrong kind: 963fc1b6
-orbit particleCount: 3d6378c8
+orbit particleCount: a8116343
 orbit particleCount wrong kind: 963fc1b6
 orbit repelMode: 7845a0d1
 orbit repelMode wrong kind: 4fe2a2a5
@@ -628,9 +628,9 @@ dla spawnStep wrong kind: 8c1a5407
 dla triggerTypes: 529c5edc
 dla triggerTypes wrong kind: 5f4ce3f2
 physarum base: 0b10abe1
-physarum activeCount: 0e56fbef
+physarum activeCount: 9091fd86
 physarum activeCount wrong kind: cbadad13
-physarum agentCount: a54a9c77
+physarum agentCount: b4e89acf
 physarum agentCount wrong kind: cbadad13
 physarum depositAmount: eb17fe6e
 physarum depositAmount wrong kind: cbadad13
