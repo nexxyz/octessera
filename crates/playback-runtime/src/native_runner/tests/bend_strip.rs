@@ -1,6 +1,6 @@
 use super::midi_note_in::audio;
 use super::*;
-use realtime_engine::synth::{bend_position, BEND_LSB, BEND_MSB};
+use realtime_engine::synth::{bend_position, BEND_LSB, BEND_MSB, MIRROR_BEND_MSB};
 use std::time::{Duration, Instant};
 
 fn bend_events(messages: &[RunnerMessage]) -> Vec<(u8, u8, u8)> {
@@ -352,7 +352,8 @@ fn midi_active_turning_off_sends_the_center_bend_to_a_midi_inst_slots_channel() 
     });
     let mut host = crate::tests::support::FakeHost::default();
     let bend = crate::MidiControlChange::parse(&[0xE0, 0x7F, 0x7F]).unwrap();
-    let messages = runner.send(bend.into()).unwrap();
+    let mut messages = runner.send(bend.into()).unwrap();
+    runner.append_runtime_config_if_changed(&mut messages);
     runtime.ingest_runner_messages(messages, &mut host).unwrap();
     assert!(host
         .midi_messages
@@ -362,7 +363,12 @@ fn midi_active_turning_off_sends_the_center_bend_to_a_midi_inst_slots_channel() 
 
     assert!(runner.menu.set_bool_value_for_key("midiEnabled", false));
     runner.apply_or_schedule_menu_key("midiEnabled").unwrap();
-    let messages = runner.messages_without_snapshot().unwrap();
+    let mut messages = runner.messages_without_snapshot().unwrap();
+    runner.append_runtime_config_if_changed(&mut messages);
+    assert!(messages.iter().any(|message| matches!(
+        message,
+        RunnerMessage::RuntimeConfigChanged { config } if !config.midi_out_enabled
+    )));
     runtime.ingest_runner_messages(messages, &mut host).unwrap();
     assert!(
         host.midi_messages
@@ -371,4 +377,113 @@ fn midi_active_turning_off_sends_the_center_bend_to_a_midi_inst_slots_channel() 
         "{:?}",
         host.midi_messages
     );
+}
+
+#[test]
+fn a_bend_row_binding_on_an_aux_turn_marks_no_patch_dirty() {
+    let mut runner = strip_runner();
+    runner.instruments[0].bend_range = 12;
+    assert!(runner.menu.focus_item_key("instruments.0.bend"));
+    device_input(&mut runner, json!({ "type": "button_fn", "pressed": true }));
+    device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "aux1" }),
+    );
+    device_input(
+        &mut runner,
+        json!({ "type": "button_fn", "pressed": false }),
+    );
+    assert_eq!(
+        runner.aux_bindings[0]
+            .as_ref()
+            .and_then(|binding| binding.turn_key.as_deref()),
+        Some("instruments.0.bend")
+    );
+    let marks = runner.fast_autosave_marks;
+    device_input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "id": "aux1", "delta": 5 }),
+    );
+    settle(&mut runner, Duration::from_millis(300));
+    assert_ne!(runner.instruments[0].bend_pct, 0, "the turn moved the row");
+    assert_eq!(
+        runner.fast_autosave_marks, marks,
+        "a live knob marks no patch dirty"
+    );
+}
+
+fn mirrored_msbs(messages: &[RunnerMessage]) -> Vec<u8> {
+    messages
+        .iter()
+        .filter_map(|message| match message {
+            RunnerMessage::MusicalEvents { events } => Some(events),
+            _ => None,
+        })
+        .flatten()
+        .filter_map(|event| match event {
+            MusicalEvent::Cc {
+                channel: 0,
+                controller,
+                value,
+            } if *controller == MIRROR_BEND_MSB => Some(*value),
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn a_slot_with_bend_range_0_mirrors_no_bend_to_midi_out() {
+    let wheel = crate::MidiControlChange::parse(&[0xE0, 0x7F, 0x7F]).unwrap();
+    let mut runner = super::midi_note_in::keyboard_runner("keys");
+    runner.instruments[0].bend_range = 12;
+    let messages = runner.send(wheel.clone().into()).unwrap();
+    assert_eq!(mirrored_msbs(&messages).last(), Some(&127));
+
+    let mut runner = super::midi_note_in::keyboard_runner("keys");
+    runner.instruments[0].bend_range = 0;
+    let messages = runner.send(wheel.into()).unwrap();
+    assert!(
+        mirrored_msbs(&messages).iter().all(|value| *value == 64),
+        "{:?}",
+        mirrored_msbs(&messages)
+    );
+}
+
+fn bent_runner_for_panic(kind: InstrumentType) -> NativeRunner {
+    let mut runner = super::midi_note_in::keyboard_runner("keys");
+    runner.instruments[0].kind = kind;
+    runner.instruments[0].bend_range = 12;
+    runner.instruments[0].midi_enabled = true;
+    runner.instruments[0].midi_channel = 3;
+    runner.rebuild_menu();
+    runner.instruments[0].bend_pct = 50;
+    runner.active_play_mode = ActivePlayMode::Page(PlayMode::Transpose);
+    device_input(&mut runner, json!({ "type": "grid_press", "x": 7, "y": 7 }));
+    settle(&mut runner, Duration::from_millis(300));
+    runner.queue_slot_bends();
+    runner.messages_without_snapshot().unwrap();
+    runner
+}
+
+#[test]
+fn panic_puts_the_bend_rows_and_the_strip_at_rest_for_internal_and_midi_inst_slots() {
+    for kind in [InstrumentType::Synth, InstrumentType::Midi] {
+        let mut runner = bent_runner_for_panic(kind);
+        runner
+            .execute_platform_action(crate::native_menu::PlatformAction::MidiPanic)
+            .unwrap();
+        let messages = runner.messages_without_snapshot().unwrap();
+        assert_eq!(runner.instruments[0].bend_pct, 0, "{kind:?}");
+        assert_eq!(runner.bend_strip_held(), None);
+        let center = if kind == InstrumentType::Midi {
+            messages.iter().any(|message| {
+                matches!(message,
+                RunnerMessage::MidiEvents { events } if events.contains(&MusicalEvent::Cc {
+                    channel: 2, controller: BEND_MSB, value: 64 }))
+            })
+        } else {
+            position(&bend_events(&messages)) == Some(8192)
+        };
+        assert!(center, "{kind:?}: {messages:?}");
+    }
 }

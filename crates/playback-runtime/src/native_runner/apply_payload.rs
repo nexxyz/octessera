@@ -258,8 +258,7 @@ impl NativeRunner {
         candidate.commit_configuration_runtime_plan(&plan);
         candidate.slot_bends = self.slot_bends.clone();
         *self = candidate;
-        self.reset_bend_rows();
-        self.reset_all_slot_bends();
+        self.rest_all_bends();
         self.pending.factory_load_due_at = None;
         if let Some(key) = focused_key {
             self.menu.focus_item_key(&key);

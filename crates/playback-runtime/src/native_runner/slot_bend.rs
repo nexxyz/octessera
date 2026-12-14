@@ -306,6 +306,11 @@ impl NativeRunner {
         let share = (f32::from(CENTER) + fraction * f32::from(CENTER))
             .round()
             .clamp(0.0, 16383.0) as u16;
+        let mirrored = if instrument.bend_range == 0 {
+            CENTER
+        } else {
+            share
+        };
         let internal = |position, share| SentBend {
             external: false,
             channel: slot as u8,
@@ -320,7 +325,7 @@ impl NativeRunner {
             | InstrumentType::Drum => (
                 internal(
                     bend_position(fraction * f32::from(instrument.bend_range)),
-                    share,
+                    mirrored,
                 ),
                 true,
             ),
@@ -390,6 +395,19 @@ impl NativeRunner {
         self.slot_bends.lfo = [None; INSTRUMENT_COUNT];
         self.slot_bends.row_shown = [0.0; INSTRUMENT_COUNT];
         self.slot_bends.row_ramp = [None; INSTRUMENT_COUNT];
+    }
+
+    /// Panic: the live Bend rows and the strip come to rest too, so every slot goes to no bend.
+    pub(super) fn rest_all_bends(&mut self) {
+        self.reset_bend_rows();
+        for slot in 0..INSTRUMENT_COUNT {
+            self.menu
+                .set_number_value_for_key(&format!("instruments.{slot}.bend"), 0);
+        }
+        self.slot_bends.strip = 0.0;
+        self.slot_bends.strip_glide = None;
+        self.slot_bends.strip_held = None;
+        self.reset_all_slot_bends();
     }
 
     /// A patch load or Panic: every slot that was sent a bend goes to no bend.

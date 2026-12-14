@@ -591,8 +591,8 @@ change; only the distance per detent does.
   a MIDI Inst. slot sends the bend on its own channel unchanged (14 bits). Send MIDI `All` copies
   an internal slot's bend to MIDI out as its share of the slot's Bend Range (14 bits, 8192 the center), as a keyboard's bend passes through; the receiving synth's bend range should match the slot's Bend Range. A MIDI Inst. slot sends its Bend row and strip moves as a pitch bend ramp over the 10 ms slot glide, one bend per tick and none while unchanged. The echo guard drops a
   pitch bend or channel pressure coming back with the value just sent, as it does a CC.
-  Reset All Controllers (CC 121) on a channel, Notes In off, MIDI Active off, Panic and a patch load put the bend
-  back to center; Stop leaves it. The sustain pedal (CC 64, 64 and up is down) on channel n holds
+  Reset All Controllers (CC 121) on a channel, Notes In off and MIDI Active off put the keyboard's bend
+  back to center, and Panic and a patch load put every bend at rest (keyboard, live Bend rows, strip; a MIDI Inst. slot's channel and Send MIDI copies get center too); Stop leaves it. The sustain pedal (CC 64, 64 and up is down) on channel n holds
   that layer's keys that come up: they stay in its live keys and Arp pool and let go together at
   the pedal's release, where an overdubbing Looper records the release; a Drum slot ignores the
   pedal, a One-Shot with Note Off `cut` is cut then. All Sound Off, All Notes Off, channel mode

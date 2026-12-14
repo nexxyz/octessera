@@ -143,7 +143,6 @@ impl PlaybackRuntime {
         position: u16,
         host: &mut H,
     ) -> Result<(), RuntimeAdapterError> {
-        self.mirrored_bend[usize::from(channel & 0x0F)] = position;
         for (controller, value) in [
             (BEND_MSB, (position >> 7) as u8),
             (BEND_LSB, (position & 0x7F) as u8),
@@ -158,6 +157,7 @@ impl PlaybackRuntime {
                 host,
             )?;
         }
+        self.mirrored_bend[usize::from(channel & 0x0F)] = position;
         Ok(())
     }
 
