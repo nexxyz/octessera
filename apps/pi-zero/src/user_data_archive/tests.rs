@@ -2,6 +2,12 @@ use super::*;
 use std::fs;
 use std::path::PathBuf;
 
+impl ExportPlan {
+    fn bundle(&self) -> UserDataBundle {
+        decode_user_data_bundle(&self.bundle_bytes, &canonical_defaults()).unwrap()
+    }
+}
+
 fn root(name: &str) -> PathBuf {
     let root = crate::test_temp_dir::unique_temp_path(&format!("octessera-user-data-{name}"));
     let _ = fs::remove_dir_all(&root);
@@ -55,14 +61,17 @@ fn export_preserves_exact_names_and_optional_custom_samples() {
 
     let without_media =
         build_export_plan(&store, &samples, &recordings, &screen_recordings, false).unwrap();
-    assert_eq!(without_media.bundle.presets[0].display_name, "Soft Kit 01");
-    assert!(!without_media.bundle.media_included);
+    assert_eq!(
+        without_media.bundle().presets[0].display_name,
+        "Soft Kit 01"
+    );
+    assert!(!without_media.bundle().media_included);
     assert!(without_media.media.is_empty());
 
     let with_media =
         build_export_plan(&store, &samples, &recordings, &screen_recordings, true).unwrap();
-    let sample = with_media
-        .bundle
+    let with_media_bundle = with_media.bundle();
+    let sample = with_media_bundle
         .media
         .iter()
         .find(|media| media.kind == UserDataMediaKind::Sample)
@@ -71,12 +80,12 @@ fn export_preserves_exact_names_and_optional_custom_samples() {
     assert_eq!(sample.size, b"custom sample".len() as u64);
     assert_eq!(with_media.media.len(), 3);
     assert!(with_media
-        .bundle
+        .bundle()
         .media
         .iter()
         .any(|media| media.kind == UserDataMediaKind::Audio && media.id == "take.wav"));
     assert!(with_media
-        .bundle
+        .bundle()
         .media
         .iter()
         .any(|media| media.kind == UserDataMediaKind::Screen && media.id == "screen.webm"));
@@ -128,7 +137,8 @@ fn export_composes_split_documents_before_portable_patch_and_preferences() {
         false,
     )
     .unwrap();
-    let archived = &plan.bundle.current_state.patch;
+    let bundle = plan.bundle();
+    let archived = &bundle.current_state.patch;
     assert_eq!(archived["kind"], "octessera.patch");
     assert_eq!(
         archived["runtimeConfig"]["instruments"][0]["sample"]["assignments"][0]["sampleSlot"],
@@ -136,13 +146,13 @@ fn export_composes_split_documents_before_portable_patch_and_preferences() {
     );
     assert!(archived["runtimeConfig"]["midi"].get("inId").is_none());
     assert!(archived["runtimeConfig"]["midi"].get("outId").is_none());
-    assert_eq!(plan.bundle.preferences.values["displayBrightness"], 8);
-    assert!(!plan.bundle.preferences.values.contains_key("midi"));
-    assert!(!plan.bundle.preferences.values.contains_key("usb"));
-    assert!(!plan.bundle.preferences.values.contains_key("audioOutputs"));
+    assert_eq!(bundle.preferences.values["displayBrightness"], 8);
+    assert!(!bundle.preferences.values.contains_key("midi"));
+    assert!(!bundle.preferences.values.contains_key("usb"));
+    assert!(!bundle.preferences.values.contains_key("audioOutputs"));
     assert_eq!(
-        plan.bundle.default_state.patch["runtimeConfig"]["instruments"][0]["sample"]["assignments"]
-            [0]["sampleSlot"],
+        bundle.default_state.patch["runtimeConfig"]["instruments"][0]["sample"]["assignments"][0]
+            ["sampleSlot"],
         5
     );
     let _ = fs::remove_dir_all(root);
@@ -286,7 +296,7 @@ fn audio_media_stages_separately_from_samples() {
     let mut archive = File::create(&archive_path).unwrap();
     write_archive(
         &ExportPlan {
-            bundle,
+            bundle_bytes: encode_user_data_bundle(&bundle).unwrap(),
             media: vec![MediaFile {
                 reference: UserDataMediaReference {
                     id: "take.wav".into(),
@@ -359,22 +369,99 @@ fn export_skips_unreadable_patches_and_presets_with_warnings() {
     )
     .unwrap();
 
-    let names = plan
-        .bundle
+    let plan_bundle = plan.bundle();
+    let names = plan_bundle
         .presets
         .iter()
         .map(|preset| preset.display_name.as_str())
         .collect::<Vec<_>>();
     assert_eq!(names, ["Good"]);
     assert_eq!(
-        plan.bundle.current_state.patch,
-        plan.bundle.default_state.patch
+        plan_bundle.current_state.patch,
+        plan_bundle.default_state.patch
     );
     assert_eq!(plan.warnings.len(), 3, "{:?}", plan.warnings);
     assert!(plan.warnings[0].starts_with("current patch skipped: "));
     assert!(plan.warnings[1].starts_with("recovery patch skipped: "));
     assert!(plan.warnings[2].starts_with("preset `Broken` skipped: "));
     let _ = fs::remove_dir_all(root);
+}
+
+#[test]
+fn every_released_store_exports_and_stages_back_equal() {
+    let released = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../crates/playback-runtime/tests/fixtures/saved_stores");
+    for version in fs::read_dir(&released).unwrap() {
+        let version = version.unwrap().path();
+        let name = version.file_name().unwrap().to_string_lossy().into_owned();
+        let root = root(&format!("released-{name}"));
+        let store = root.join("store");
+        fs::create_dir_all(store.join("patches")).unwrap();
+        fs::copy(version.join("system.json"), store.join("system.json")).unwrap();
+        let default_source = version.join("default.patch.json");
+        let current_source = if name == "v0.8.15" {
+            version.join("patches/MT_Pan.json")
+        } else {
+            default_source.clone()
+        };
+        fs::copy(
+            &default_source,
+            crate::platform_service::default_patch_path(&store),
+        )
+        .unwrap();
+        fs::copy(
+            &current_source,
+            crate::platform_service::current_patch_path(&store),
+        )
+        .unwrap();
+        let mut stems = Vec::new();
+        if let Ok(files) = fs::read_dir(version.join("patches")) {
+            for file in files.map(|file| file.unwrap().path()) {
+                fs::copy(&file, store.join("patches").join(file.file_name().unwrap())).unwrap();
+                stems.push(file.file_stem().unwrap().to_string_lossy().into_owned());
+            }
+        }
+        stems.sort();
+        let plan = build_export_plan(
+            &store,
+            &root.join("samples"),
+            &root.join("recordings"),
+            &root.join("screen-recordings"),
+            false,
+        )
+        .unwrap_or_else(|error| panic!("{name}: {error}"));
+        assert!(plan.warnings.is_empty(), "{name}: {:?}", plan.warnings);
+        let bundle = plan.bundle();
+        let names = bundle
+            .presets
+            .iter()
+            .map(|preset| preset.display_name.clone())
+            .collect::<Vec<_>>();
+        assert_eq!(names, stems, "{name}");
+        let source: Value = serde_json::from_slice(&fs::read(&default_source).unwrap()).unwrap();
+        for key in ["/runtimeConfig/transport/bpm", "/kind"] {
+            assert_eq!(
+                bundle.default_state.patch.pointer(key),
+                source.pointer(key),
+                "{name}: {key}"
+            );
+        }
+        if name == "v0.8.15" {
+            let pan = bundle
+                .presets
+                .iter()
+                .find(|preset| preset.display_name == "MT_Pan")
+                .unwrap();
+            assert_eq!(bundle.current_state.patch, pan.patch);
+            assert_ne!(bundle.current_state.patch, bundle.default_state.patch);
+        }
+        assert_eq!(encode_user_data_bundle(&bundle).unwrap(), plan.bundle_bytes);
+        let archive = root.join("export.oct");
+        write_archive(&plan, &mut File::create(&archive).unwrap()).unwrap();
+        let staged = stage_archive(&archive, &root.join("stage")).unwrap();
+        assert_eq!(staged.bundle, bundle, "{name}");
+        let _ = fs::remove_dir_all(root);
+    }
 }
 
 struct FullDisk;

@@ -29,7 +29,9 @@ pub(crate) struct MediaFile {
 }
 
 pub(crate) struct ExportPlan {
-    pub(crate) bundle: UserDataBundle,
+    /// The encoded bundle: encoded once, so the parsed bundle does not stay in memory while the
+    /// archive streams out.
+    pub(crate) bundle_bytes: Vec<u8>,
     pub(crate) media: Vec<MediaFile>,
     /// Store files left out because they could not be read or validated.
     pub(crate) warnings: Vec<String>,
@@ -87,17 +89,16 @@ pub(crate) fn read_export_documents(store_dir: &Path) -> Result<ExportDocuments,
         &crate::platform_service::default_patch_path(store_dir),
         "Default patch",
     )?;
-    crate::platform_service::validate_patch_document(store_dir, &default_patch)?;
     let mut warnings = Vec::new();
     let current_patch = readable_optional_patch(
-        store_dir,
+        &system,
         "current patch",
         crate::platform_service::load_current_patch(store_dir),
         &mut warnings,
     )
     .or_else(|| {
         readable_optional_patch(
-            store_dir,
+            &system,
             "recovery patch",
             crate::platform_service::load_recovery_patch(store_dir),
             &mut warnings,
@@ -113,7 +114,7 @@ pub(crate) fn read_export_documents(store_dir: &Path) -> Result<ExportDocuments,
                 let path = crate::platform_service::preset_patch_path(store_dir, &display_name)?;
                 let patch = crate::platform_service::load_json(&path)?
                     .ok_or_else(|| "it disappeared during export".to_string())?;
-                crate::platform_service::validate_patch_document(store_dir, &patch)?;
+                playback_runtime::compose_system_patch_documents(&system, &patch)?;
                 Ok::<_, String>(patch)
             })();
             match patch {
@@ -190,21 +191,19 @@ pub(crate) fn plan_export(
         references,
         &canonical,
     )?;
+    let mut bundle_bytes = encode_user_data_bundle(&bundle)?;
+    bundle_bytes.shrink_to_fit();
+    drop(bundle);
     media.sort_by(|left, right| media_key(&left.reference).cmp(&media_key(&right.reference)));
     Ok(ExportPlan {
-        bundle,
+        bundle_bytes,
         media,
         warnings,
     })
 }
 
 pub(crate) fn archive_len(plan: &ExportPlan) -> Result<u64, String> {
-    let bundle_len = encode_user_data_bundle(&plan.bundle)?.len();
-    archive_len_for(plan, bundle_len)
-}
-
-fn archive_len_for(plan: &ExportPlan, bundle_len: usize) -> Result<u64, String> {
-    let mut length = (MAGIC.len() + 4 + 8 + bundle_len + 4) as u64;
+    let mut length = (MAGIC.len() + 4 + 8 + plan.bundle_bytes.len() + 4) as u64;
     for media in &plan.media {
         length = length
             .checked_add(1 + 2 + media.reference.id.len() as u64 + 8 + media.reference.size)
@@ -220,14 +219,14 @@ pub(crate) fn write_archive<W: Write>(
     plan: &ExportPlan,
     writer: &mut W,
 ) -> Result<u64, ArchiveError> {
-    let bundle = encode_user_data_bundle(&plan.bundle)?;
-    let length = archive_len_for(plan, bundle.len())?;
+    let bundle = &plan.bundle_bytes;
+    let length = archive_len(plan)?;
     writer.write_all(MAGIC).map_err(io_error)?;
     writer
         .write_all(&ARCHIVE_VERSION.to_le_bytes())
         .map_err(io_error)?;
     write_u64(writer, bundle.len() as u64)?;
-    writer.write_all(&bundle).map_err(io_error)?;
+    writer.write_all(bundle).map_err(io_error)?;
     writer
         .write_all(&(plan.media.len() as u32).to_le_bytes())
         .map_err(io_error)?;
@@ -358,14 +357,14 @@ fn read_required_config(path: &Path, label: &str) -> Result<Value, String> {
 
 /// An unreadable or invalid optional patch is left out of the export as if absent.
 fn readable_optional_patch(
-    store_dir: &Path,
+    system: &Value,
     label: &str,
     loaded: Result<Option<Value>, String>,
     warnings: &mut Vec<String>,
 ) -> Option<Value> {
     let validated = loaded.and_then(|patch| {
         if let Some(patch) = &patch {
-            crate::platform_service::validate_patch_document(store_dir, patch)?;
+            playback_runtime::compose_system_patch_documents(system, patch)?;
         }
         Ok(patch)
     });

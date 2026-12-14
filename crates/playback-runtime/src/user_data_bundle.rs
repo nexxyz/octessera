@@ -174,7 +174,7 @@ pub fn new_user_data_bundle(
     };
     for preset in &mut presets {
         validation::name(&preset.display_name, "preset display name")?;
-        preset.patch = normalize_patch(preset.patch.clone(), canonical_defaults)?;
+        preset.patch = normalize_patch(std::mem::take(&mut preset.patch), canonical_defaults)?;
     }
     presets.sort_by(|left, right| left.display_name.cmp(&right.display_name));
     validation::unique_names(presets.iter().map(|preset| preset.display_name.as_str()))?;
@@ -244,18 +244,32 @@ fn validate_user_data_bundle_contents(
 }
 
 pub fn encode_user_data_bundle(bundle: &UserDataBundle) -> Result<Vec<u8>, String> {
-    let mut canonical_bundle = bundle.clone();
-    canonical_bundle
+    let sorted = bundle
         .presets
-        .sort_by(|left, right| left.display_name.cmp(&right.display_name));
-    canonical_bundle
-        .media
-        .sort_by(|left, right| format::media_sort_key(left).cmp(&format::media_sort_key(right)));
-    validation::structural(&canonical_bundle)?;
-    if canonical_bundle.manifest != manifest_for_validated_user_data_bundle(&canonical_bundle)? {
+        .windows(2)
+        .all(|pair| pair[0].display_name <= pair[1].display_name)
+        && bundle
+            .media
+            .windows(2)
+            .all(|pair| format::media_sort_key(&pair[0]) <= format::media_sort_key(&pair[1]));
+    let resorted;
+    let canonical_bundle = if sorted {
+        bundle
+    } else {
+        let mut copy = bundle.clone();
+        copy.presets
+            .sort_by(|left, right| left.display_name.cmp(&right.display_name));
+        copy.media.sort_by(|left, right| {
+            format::media_sort_key(left).cmp(&format::media_sort_key(right))
+        });
+        resorted = copy;
+        &resorted
+    };
+    validation::structural(canonical_bundle)?;
+    if canonical_bundle.manifest != manifest_for_validated_user_data_bundle(canonical_bundle)? {
         return Err("user-data bundle manifest does not match its contents".into());
     }
-    let bytes = format::bundle_bytes(&canonical_bundle)?;
+    let bytes = format::bundle_bytes(canonical_bundle)?;
     if bytes.len() > USER_DATA_MAX_BUNDLE_BYTES {
         return Err("user-data bundle exceeds its size limit".into());
     }
