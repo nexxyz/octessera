@@ -24,6 +24,8 @@ pub(super) struct Voice {
     /// The slot gain and headroom the voice plays through, so a steal hears how loud it is.
     pub(super) output_gain: f32,
     pub(super) freq_hz: f32,
+    /// The slot's pitch bend in semitones the cached increments and filter key follow.
+    pub(super) bend_st: f32,
     pub(super) osc1_inc: f32,
     pub(super) osc2_inc: f32,
     pub(super) render_revision: u32,
@@ -73,6 +75,7 @@ impl Voice {
             started_sample: 0,
             output_gain: 1.0,
             freq_hz: 440.0,
+            bend_st: 0.0,
             osc1_inc: 0.0,
             osc2_inc: 0.0,
             render_revision: 0,
@@ -146,6 +149,11 @@ impl PooledVoice for Voice {
 pub(super) struct InstrumentMod {
     pub(super) cutoff_cc: Option<f32>,
     pub(super) resonance_cc: Option<f32>,
+    /// The slot's pitch bend in semitones this block, gliding to `bend_target_st`.
+    pub(super) bend_st: f32,
+    pub(super) bend_target_st: f32,
+    /// The most significant bits of a bend whose least significant bits are still to come.
+    pub(super) bend_msb: u8,
 }
 
 impl InstrumentMod {
@@ -153,6 +161,18 @@ impl InstrumentMod {
         Self {
             cutoff_cc: None,
             resonance_cc: None,
+            bend_st: 0.0,
+            bend_target_st: 0.0,
+            bend_msb: 64,
+        }
+    }
+
+    /// The same slot with its CC74 and CC71 latches forgotten; the bend stays.
+    pub(super) fn without_cc(self) -> Self {
+        Self {
+            cutoff_cc: None,
+            resonance_cc: None,
+            ..self
         }
     }
 }

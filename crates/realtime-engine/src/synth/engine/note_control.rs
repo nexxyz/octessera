@@ -1,6 +1,7 @@
 use super::retired_state::{store_retired_preview, store_retired_preview_buffer};
 use super::voice_budget::split_steal;
 use super::*;
+use crate::synth::{bend_semitones, BEND_LSB, BEND_MSB};
 
 impl SynthEngine {
     /// Applies the musical events in `apply` `offset` frames into the next rendered block.
@@ -268,6 +269,7 @@ impl SynthEngine {
             started_sample: event_sample_clock,
             output_gain: self.synth_render_configs[slot].amp_gain * render_voice::SYNTH_HEADROOM,
             freq_hz: freq,
+            bend_st: self.mods[slot].bend_st,
             osc1_inc: 0.0,
             osc2_inc: 0.0,
             render_revision: 0,
@@ -349,6 +351,12 @@ impl SynthEngine {
             self.mods[slot].cutoff_cc = Some((value as f32 / 127.0).clamp(0.0, 1.0));
         } else if controller == 71 {
             self.mods[slot].resonance_cc = Some((value as f32 / 127.0).clamp(0.0, 1.0));
+        } else if controller == BEND_MSB {
+            self.mods[slot].bend_msb = value.min(127);
+        } else if controller == BEND_LSB {
+            let position = u16::from(self.mods[slot].bend_msb) << 7 | u16::from(value.min(127));
+            self.mods[slot].bend_target_st = bend_semitones(position);
+            self.instrument_param_glides.start_bend();
         }
     }
 
@@ -403,7 +411,7 @@ impl SynthEngine {
 
     /// Forgets every slot's latched CC74/CC71, as a patch load or Panic does.
     pub fn clear_filter_cc_latches(&mut self) {
-        self.mods = [InstrumentMod::new(); INSTRUMENT_SLOT_COUNT];
+        self.mods = self.mods.map(InstrumentMod::without_cc);
     }
 
     /// Stop and Panic: every voice and sample preview fades out over one steal fade, whatever its

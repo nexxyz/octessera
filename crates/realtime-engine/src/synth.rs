@@ -15,6 +15,7 @@ mod pluck_string;
 mod runtime_state;
 mod scalar_param;
 mod signal_tap;
+mod slot_bend;
 mod steal_declick;
 mod synth_voice_pool;
 #[cfg(test)]
@@ -65,6 +66,7 @@ pub use scalar_param::{
     DrumParamId, FmParamId, PluckParamId, SampleBankParamId, ScalarMutation, SynthParamId,
 };
 pub use signal_tap::{master_signal_tap, SignalSource, SignalTap};
+pub use slot_bend::{bend_position, bend_semitones, BEND_LSB, BEND_MSB, BEND_SPAN_ST};
 pub use types::{
     default_synth_config, AudioLoadStatus, BlockPeak, DrumAssignment, DrumConfig, DrumSound,
     DrumVoiceConfig, EnvConfig, FilterConfig, FilterType, FmConfig, FmRatio, FxBusConfig,

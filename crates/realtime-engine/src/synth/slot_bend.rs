@@ -1,0 +1,22 @@
+//! A slot's pitch bend as the engine receives it: two Control Change events on the slot, the
+//! most significant 7 bits and then the least significant 7 bits, like a MIDI pitch bend, but
+//! spanning plus and minus `BEND_SPAN_ST` semitones.
+
+/// The Control Change number carrying a bend's most significant 7 bits.
+pub const BEND_MSB: u8 = 128;
+/// The Control Change number carrying a bend's least significant 7 bits; it applies the bend.
+pub const BEND_LSB: u8 = 129;
+/// The semitones a full bend of 16383 or 0 reaches either side of the center, 8192.
+pub const BEND_SPAN_ST: f32 = 24.0;
+
+/// The 14-bit bend position as semitones.
+pub fn bend_semitones(position: u16) -> f32 {
+    ((f32::from(position) - 8192.0) / 8192.0 * BEND_SPAN_ST).clamp(-BEND_SPAN_ST, BEND_SPAN_ST)
+}
+
+/// The 14-bit bend position of `semitones`, nearest.
+pub fn bend_position(semitones: f32) -> u16 {
+    (8192.0 + semitones.clamp(-BEND_SPAN_ST, BEND_SPAN_ST) / BEND_SPAN_ST * 8192.0)
+        .round()
+        .clamp(0.0, 16383.0) as u16
+}

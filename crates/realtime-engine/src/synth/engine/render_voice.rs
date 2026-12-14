@@ -162,17 +162,24 @@ pub(super) fn refresh_synth_voice_render_cache(
     render_revision: u32,
 ) {
     voice.velocity_norm = (voice.velocity as f32 / 127.0).clamp(0.0, 1.0);
+    let bend_ratio = if voice.bend_st == 0.0 {
+        1.0
+    } else {
+        (voice.bend_st / 12.0).exp2()
+    };
+    let freq_hz = voice.freq_hz * bend_ratio;
+    if voice.drum_voice {
+        voice.drum.bend_to(bend_ratio);
+    }
     let (osc1_inc, osc2_inc) = match cfg.source {
         VoiceSource::Fm {
             effective_ratio, ..
         } => (
-            (voice.freq_hz / sample_rate as f32).clamp(0.0, 0.5),
-            (voice.freq_hz * effective_ratio / sample_rate as f32).clamp(0.0, 0.5),
+            (freq_hz / sample_rate as f32).clamp(0.0, 0.5),
+            (freq_hz * effective_ratio / sample_rate as f32).clamp(0.0, 0.5),
         ),
         VoiceSource::Pluck { .. } | VoiceSource::Drum => (0.0, 0.0),
-        VoiceSource::Synth | VoiceSource::Disabled => {
-            cfg.osc_increments(voice.freq_hz, sample_rate)
-        }
+        VoiceSource::Synth | VoiceSource::Disabled => cfg.osc_increments(freq_hz, sample_rate),
     };
     voice.osc1_inc = osc1_inc;
     voice.osc2_inc = osc2_inc;
@@ -184,7 +191,10 @@ pub(super) fn refresh_synth_voice_render_cache(
     voice.filter_key_scale = if cfg.filter_key_tracking == 0.0 {
         1.0
     } else {
-        2.0_f32.powf((voice.midi_note as f32 - key_tracking_root) * cfg.filter_key_tracking / 12.0)
+        2.0_f32.powf(
+            (voice.midi_note as f32 + voice.bend_st - key_tracking_root) * cfg.filter_key_tracking
+                / 12.0,
+        )
     };
     voice.fm_index_limit = if osc2_inc > 0.0 {
         ((0.5 - osc1_inc) / osc2_inc - 1.0).clamp(0.0, 4.0)
@@ -206,7 +216,7 @@ pub(super) fn refresh_synth_voice_render_cache(
             (1.0 - velocity_to_index) + velocity_to_index * voice.velocity_norm
         };
         let limited_index = (index * velocity_scale).min(voice.fm_index_limit);
-        voice.fm_modulator_raw_inc = voice.freq_hz * effective_ratio / sample_rate as f32;
+        voice.fm_modulator_raw_inc = freq_hz * effective_ratio / sample_rate as f32;
         let shape = mod_shape * 0.5;
         let upper = osc1_inc
             + 2.0 * voice.fm_modulator_raw_inc
@@ -222,8 +232,8 @@ pub(super) fn refresh_synth_voice_render_cache(
     if let VoiceSource::Pluck { settings } = cfg.source {
         voice
             .pluck
-            .update_coefficients(voice.freq_hz, settings.decay_ms, settings.brightness_pct);
-        voice.pluck.retune(voice.freq_hz, sample_rate);
+            .update_coefficients(freq_hz, settings.decay_ms, settings.brightness_pct);
+        voice.pluck.retune(freq_hz, sample_rate);
     }
     voice.render_revision = render_revision;
 }

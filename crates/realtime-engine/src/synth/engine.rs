@@ -105,6 +105,8 @@ mod sample_voice_pool;
 mod sample_voice_renderer;
 mod sample_voice_shape;
 #[cfg(test)]
+mod slot_bend_tests;
+#[cfg(test)]
 mod source_lane_prefix_tests;
 #[cfg(feature = "routing-tree-executor")]
 mod source_worker;

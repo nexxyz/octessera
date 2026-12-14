@@ -16,6 +16,7 @@ fn precomputed_render_matches_reference_for_sine_with_mods() {
         InstrumentMod {
             cutoff_cc: Some(0.6),
             resonance_cc: Some(0.3),
+            ..InstrumentMod::new()
         },
     );
 }

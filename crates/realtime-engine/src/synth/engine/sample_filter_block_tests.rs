@@ -163,6 +163,7 @@ fn sample_voice(
         filter_cutoff_hz: cutoff_hz,
         filter_resonance: resonance,
         filter_cc: InstrumentMod::new(),
+        bend_ratio: 1.0,
         pos,
         step,
         cursor: super::sample_voice_loop::SampleVoiceLoop::OFF,

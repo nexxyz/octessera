@@ -74,7 +74,8 @@ fn render_sample_voice_frame_with<I: SampleInterpolation>(
         voice.active = false;
         return None;
     }
-    let Some(sample) = cursor.read::<I>(view, &mut voice.pos, voice.step) else {
+    let step = voice.bent_step();
+    let Some(sample) = cursor.read::<I>(view, &mut voice.pos, step) else {
         voice.active = false;
         return None;
     };
@@ -149,7 +150,7 @@ fn render_sample_source_block(
         voice.active = false;
         return 0;
     }
-    if voice.step == 1.0 && voice.pos.fract() == 0.0 {
+    if voice.bent_step() == 1.0 && voice.pos.fract() == 0.0 {
         render_source_block_as::<WholeFrames>(voice, frames, sample_rate, samples)
     } else {
         render_source_block_as::<Hermite>(voice, frames, sample_rate, samples)
@@ -207,7 +208,7 @@ fn render_source_block_with<I: SampleInterpolation>(
         .prepare(voice.shape.filter_kind, cutoff, q, sample_rate);
     let read = PlainSampleRead {
         view: &buffer_view,
-        step: voice.step,
+        step: voice.bent_step(),
         gain: voice.gain,
     };
     let (rendered_frames, ended) = if voice.filt.is_open() {

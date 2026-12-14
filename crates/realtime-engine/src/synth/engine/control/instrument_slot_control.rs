@@ -48,7 +48,7 @@ impl SynthEngine {
             }
         }
         if self.slot_kind[idx] != kind {
-            self.mods[idx] = InstrumentMod::new();
+            self.mods[idx] = self.mods[idx].without_cc();
         }
         self.slot_kind[idx] = kind;
         if kind == InstrumentKind::Drum {

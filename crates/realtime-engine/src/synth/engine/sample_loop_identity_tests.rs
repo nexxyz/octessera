@@ -121,6 +121,7 @@ fn identity_voice(
         filter_cutoff_hz: 20_000.0,
         filter_resonance: 0.0,
         filter_cc: InstrumentMod::new(),
+        bend_ratio: 1.0,
         pos,
         step: f64::from(step),
         cursor,

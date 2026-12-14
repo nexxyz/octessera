@@ -24,6 +24,8 @@ pub(super) struct DrumState {
     pub(super) attack_step: f32,
     pub(super) burst_frames: u32,
     pub(super) seed: u32,
+    /// The pitch bend ratio `inc1` and `inc2` already include.
+    pub(super) bend_ratio: f32,
 }
 
 impl DrumState {
@@ -48,6 +50,7 @@ impl DrumState {
             attack_step: 0.0,
             burst_frames: 0,
             seed: 1,
+            bend_ratio: 1.0,
         }
     }
 
@@ -111,6 +114,14 @@ impl DrumState {
             result.attack_step = 1.0 / result.attack_frames as f32;
         }
         result
+    }
+
+    /// Moves the hit's pitch to a bend of `ratio`, sweep included.
+    pub(super) fn bend_to(&mut self, ratio: f32) {
+        let change = ratio / self.bend_ratio;
+        self.inc1 = (self.inc1 * change).min(self.max_increment);
+        self.inc2 = (self.inc2 * change).min(self.max_increment);
+        self.bend_ratio = ratio;
     }
 
     fn noise_sample(&mut self) -> f32 {

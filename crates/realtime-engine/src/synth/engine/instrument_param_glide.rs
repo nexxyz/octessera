@@ -175,6 +175,8 @@ impl LevelRamp {
 pub(super) struct InstrumentParamGlides {
     len: u32,
     active: bool,
+    /// A slot's bend is still gliding to its target.
+    pub(super) bend_active: bool,
     slots: [[ParamGlide; PARAM_COUNT]; INSTRUMENT_SLOT_COUNT],
     pub(super) level_ramps: [Option<LevelRamp>; INSTRUMENT_SLOT_COUNT],
 }
@@ -186,24 +188,30 @@ impl InstrumentParamGlides {
                 .round()
                 .max(1.0) as u32,
             active: false,
+            bend_active: false,
             slots: [[ParamGlide::SETTLED; PARAM_COUNT]; INSTRUMENT_SLOT_COUNT],
             level_ramps: [None; INSTRUMENT_SLOT_COUNT],
         }
+    }
+
+    pub(super) fn start_bend(&mut self) {
+        self.bend_active = true;
     }
 
     /// Whether a running glide moves a value the sample voices keep, which reaches them only
     /// while they are with the engine.
     #[cfg(feature = "routing-tree-executor")]
     pub(super) fn moves_sample_voices(&self) -> bool {
-        self.active
-            && self.slots.iter().any(|params| {
-                [
-                    InstrumentGlideParam::SampleCutoff,
-                    InstrumentGlideParam::SampleResonance,
-                ]
-                .into_iter()
-                .any(|param| params[param as usize].remaining > 0)
-            })
+        self.bend_active
+            || self.active
+                && self.slots.iter().any(|params| {
+                    [
+                        InstrumentGlideParam::SampleCutoff,
+                        InstrumentGlideParam::SampleResonance,
+                    ]
+                    .into_iter()
+                    .any(|param| params[param as usize].remaining > 0)
+                })
     }
 }
 
@@ -290,6 +298,30 @@ impl SynthEngine {
         if self.instrument_param_glides.active {
             self.advance_running_instrument_param_glides(frames);
         }
+        if self.instrument_param_glides.bend_active {
+            self.advance_slot_bends(frames);
+        }
+    }
+
+    /// Moves every slot's bend one block towards its target along the glide, landing on it once
+    /// it is within a hundredth of a cent.
+    #[inline(never)]
+    fn advance_slot_bends(&mut self, frames: usize) {
+        let fraction = (frames as f32 / self.instrument_param_glides.len as f32).min(1.0);
+        let mut moving = false;
+        for mods in &mut self.mods {
+            let remaining = mods.bend_target_st - mods.bend_st;
+            if remaining == 0.0 {
+                continue;
+            }
+            mods.bend_st = if remaining.abs() < 0.0001 {
+                mods.bend_target_st
+            } else {
+                mods.bend_st + remaining * fraction
+            };
+            moving |= mods.bend_st != mods.bend_target_st;
+        }
+        self.instrument_param_glides.bend_active = moving;
     }
 
     /// Kept out of line so the settled block render compiles exactly as it did without glides.

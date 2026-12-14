@@ -51,6 +51,15 @@ pub(super) fn sample_buffer_view_resolves_for_test() -> usize {
     SAMPLE_BUFFER_VIEW_RESOLVES.with(Cell::get)
 }
 
+/// The pitch ratio of a bend of `semitones`.
+pub(super) fn bend_ratio(semitones: f32) -> f64 {
+    if semitones == 0.0 {
+        1.0
+    } else {
+        f64::from(semitones / 12.0).exp2()
+    }
+}
+
 #[derive(Clone, Debug)]
 pub(super) struct SampleVoice {
     pub(super) active: bool,
@@ -62,6 +71,8 @@ pub(super) struct SampleVoice {
     pub(super) filter_resonance: f32,
     /// The slot's CC74/CC71 positions, taken at the start of every block.
     pub(super) filter_cc: InstrumentMod,
+    /// The pitch ratio of the bend in `filter_cc`, applied to `step`.
+    pub(super) bend_ratio: f64,
     pub(super) pos: f64,
     pub(super) step: f64,
     /// Where the next read goes: on to the end, or round the slot's loop.
@@ -80,6 +91,21 @@ pub(super) struct SampleVoice {
 }
 
 impl SampleVoice {
+    /// The read step under the slot's pitch bend this block.
+    #[inline]
+    pub(super) fn bent_step(&self) -> f64 {
+        self.step * self.bend_ratio
+    }
+
+    /// Takes the slot's mods for this block; a moved bend recomputes the pitch ratio once.
+    #[inline]
+    pub(super) fn follow_slot_mods(&mut self, mods: InstrumentMod) {
+        if mods.bend_st != self.filter_cc.bend_st {
+            self.bend_ratio = bend_ratio(mods.bend_st);
+        }
+        self.filter_cc = mods;
+    }
+
     pub(super) fn off() -> Self {
         Self {
             active: false,
@@ -90,6 +116,7 @@ impl SampleVoice {
             filter_cutoff_hz: 8000.0,
             filter_resonance: 20.0,
             filter_cc: InstrumentMod::new(),
+            bend_ratio: 1.0,
             pos: 0.0,
             step: 1.0,
             cursor: super::sample_voice_loop::SampleVoiceLoop::OFF,
