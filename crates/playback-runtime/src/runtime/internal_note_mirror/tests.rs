@@ -254,6 +254,21 @@ fn an_internal_slots_bend_is_copied_as_a_standard_pitch_bend() {
     runtime
         .ingest_runner_messages(vec![events], &mut host)
         .unwrap();
+    let engine_controllers = host
+        .musical_events
+        .iter()
+        .map(|event| match event {
+            MusicalEvent::Cc { controller, .. } => *controller,
+            other => panic!("unexpected engine event {other:?}"),
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(
+        engine_controllers,
+        vec![
+            realtime_engine::synth::BEND_MSB,
+            realtime_engine::synth::BEND_LSB
+        ]
+    );
     let bends = host
         .midi_messages
         .iter()
@@ -265,29 +280,6 @@ fn an_internal_slots_bend_is_copied_as_a_standard_pitch_bend() {
         sent, 12288,
         "the normalized share, whatever the engine span"
     );
-}
-
-/// A Bend lane's note sends four CCs; the engine gets only the two of its own bend, and the
-/// mirror pair stays in the runtime, which sends one pitch-bend message when Send MIDI copies.
-#[test]
-fn a_bend_lane_note_reaches_the_engine_with_two_events_and_midi_out_with_one_bend() {
-    let (mut runtime, mut host, _) = copying();
-    let cc = |controller, value| MusicalEvent::Cc {
-        channel: 2,
-        controller,
-        value,
-    };
-    let events = vec![
-        cc(realtime_engine::synth::BEND_MSB, 77),
-        cc(realtime_engine::synth::BEND_LSB, 5),
-        cc(realtime_engine::synth::MIRROR_BEND_MSB, 96),
-        cc(realtime_engine::synth::MIRROR_BEND_LSB, 0),
-    ];
-    runtime
-        .ingest_runner_messages(vec![RunnerMessage::MusicalEvents { events }], &mut host)
-        .unwrap();
-    assert_eq!(host.musical_events.len(), 2);
-    assert_eq!(pitch_bends(&host), vec![12288]);
 }
 
 fn bend_share(position: u16) -> RunnerMessage {
@@ -366,6 +358,50 @@ fn a_slot_bent_while_nothing_was_copied_is_sent_its_bend_when_copying_starts() {
         .ingest_runner_messages(vec![config_with(&runtime, u16::MAX)], &mut host)
         .unwrap();
     assert_eq!(pitch_bends(&host), vec![4000]);
+}
+
+#[test]
+fn a_bend_lane_batch_with_copying_off_reaches_the_engine_and_is_sent_when_copying_starts() {
+    let (mut runtime, mut host, _) = copying();
+    runtime
+        .ingest_runner_messages(
+            vec![RunnerMessage::RuntimeConfigChanged {
+                config: RuntimeConfig {
+                    midi_out_enabled: false,
+                    ..runtime.config().clone()
+                },
+            }],
+            &mut host,
+        )
+        .unwrap();
+    let cc = |controller, value| MusicalEvent::Cc {
+        channel: 2,
+        controller,
+        value,
+    };
+    let events = vec![
+        cc(realtime_engine::synth::BEND_MSB, 77),
+        cc(realtime_engine::synth::BEND_LSB, 5),
+        cc(realtime_engine::synth::MIRROR_BEND_MSB, 96),
+        cc(realtime_engine::synth::MIRROR_BEND_LSB, 0),
+    ];
+    runtime
+        .ingest_runner_messages(vec![RunnerMessage::MusicalEvents { events }], &mut host)
+        .unwrap();
+    assert_eq!(host.musical_events.len(), 2);
+    assert!(pitch_bends(&host).is_empty());
+    runtime
+        .ingest_runner_messages(
+            vec![RunnerMessage::RuntimeConfigChanged {
+                config: RuntimeConfig {
+                    midi_out_enabled: true,
+                    ..runtime.config().clone()
+                },
+            }],
+            &mut host,
+        )
+        .unwrap();
+    assert_eq!(pitch_bends(&host), vec![12288]);
 }
 
 #[test]
