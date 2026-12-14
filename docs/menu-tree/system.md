@@ -272,9 +272,8 @@ Live Show Mode > End, MIDI port rows, and Bluetooth rows run without confirmatio
   Inst. and MIDI Drum parts, Keys presses, Send MIDI `All` copies) less than 250 ms before,
   at any velocity, so a thru faster than that cannot loop them; a key really played on that channel and
   key within those 250 ms is not heard. For keys forwarded from MIDI In, an identical note-on
-  (channel, note, velocity) arriving while that key is still down is the echo, since a real repeat
-  needs a key-up first, and after the key-up until 20 ms after the note went out, so a short tap
-  through a fast thru does not loop. Note-offs
+  (channel, note, velocity) arriving within 250 ms of the note going out is the echo, and after the
+  key-up only until 20 ms after, so a short tap through a fast thru does not loop. Note-offs
   always get through, so a real key-up is never lost, and pressing the key again plays, unless
   Octessera itself played that channel and key less than 250 ms before. Stop,
   Panic, a patch load, MIDI Active off and Notes In off release every held keyboard note, forwarded
@@ -304,7 +303,7 @@ Live Show Mode > End, MIDI port rows, and Bluetooth rows run without confirmatio
   internal slots keep playing. Octessera takes a keyboard as input and is no MIDI thru box, so
   forwarding has known limits: identical note-ons less than 20 ms apart lose every other hit; a thru
   that echoes each note twice loops; with the slot's channel different from the keyboard's, a key-up
-  does not clear the forwarded note's echo entry, so one later identical note on the slot's channel
+  does not clear the forwarded note's echo entry, so one identical note-on on the slot's channel within 250 ms of the forward
   can be swallowed; a thru with a round trip of 20 ms or more can loop a short tap; and under Send
   MIDI `All` the copies of keys played on internal slots are passed on too, so they carry
   these limits whatever Notes Thru says. Keep the forwarding device's thru off. It is a System

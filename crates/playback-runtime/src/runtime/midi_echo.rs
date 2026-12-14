@@ -10,8 +10,8 @@ use std::time::{Duration, Instant};
 /// DAW thru arrive well within it.
 const PLAYED_WINDOW: Duration = Duration::from_millis(250);
 
-/// A passed-on keyboard note whose key is already up still takes its echo until this long after
-/// it went out, so a tap shorter than the thru's round trip (a few ms to about 20 ms) does not
+/// A passed-on keyboard note whose key is already up (its note-off came in) still takes its echo
+/// until this long after it went out, so a tap shorter than the thru's round trip (a few ms to about 20 ms) does not
 /// loop. It stays under the fastest musical repeat of a key, 32nds at 240 BPM (31 ms), so a
 /// steady drum machine's next hit always plays.
 const RELAYED_ECHO_WINDOW: Duration = Duration::from_millis(20);
@@ -26,8 +26,8 @@ pub(super) struct SentMidiNotes {
     /// The wire instant of the latest note-on this runtime played itself, per channel and key.
     played: Box<[Option<Instant>]>,
     /// Each keyboard note passed on to MIDI out, with the instant it goes on the wire, until its
-    /// echo comes back; once the key-up for it has come in (`released`), only until the relayed
-    /// echo window after it went out.
+    /// echo comes back; only until the played window after it went out, or, once the key-up for it
+    /// has come in (`released`), until the relayed echo window after it went out.
     relayed: [Option<Relayed>; RELAYED_NOTE_SLOTS],
     next: usize,
     /// The wire instant of the latest Start, Continue and Stop this runtime sent.
@@ -115,10 +115,11 @@ impl SentMidiNotes {
 
     /// True when `note` is the echo of a note-on sent to MIDI out: any note-on on a channel and
     /// key this runtime played itself within the played window (one scheduled for later counts
-    /// too), or one identical to a passed-on keyboard note, which it forgets, while that key is
-    /// down or within the relayed echo window after the note went out. An incoming note-off
-    /// releases the passed-on note-ons for that key, so the player's next press of it plays once
-    /// that window has passed; it leaves the runtime's own notes alone, as a device echoes a
+    /// too), or one identical to a passed-on keyboard note, which it forgets, within the played
+    /// window after the note went out, or only the relayed echo window once the key is up. An
+    /// incoming note-off releases the passed-on note-ons for that key, so the player's next press
+    /// of it plays once that shorter window has passed; a key let up without a note-off (CC 120,
+    /// CC 123, Stop, a patch load) stops counting as an echo after the played window; it leaves the runtime's own notes alone, as a device echoes a
     /// retrigger's note-off just before its note-on.
     pub(super) fn take_echo(&mut self, note: MidiNote, now: Instant) -> bool {
         if note.velocity == 0 {
@@ -135,7 +136,13 @@ impl SentMidiNotes {
         let echoes = |relayed: &Relayed| {
             relayed.note == note
                 && relayed.at <= now
-                && (!relayed.released || now <= relayed.at + RELAYED_ECHO_WINDOW)
+                && now
+                    <= relayed.at
+                        + if relayed.released {
+                            RELAYED_ECHO_WINDOW
+                        } else {
+                            PLAYED_WINDOW
+                        }
         };
         let Some(slot) = self
             .relayed
@@ -159,5 +166,25 @@ impl SentMidiNotes {
     /// cannot rewind and send Start again in an endless loop.
     pub(super) fn is_transport_echo(&self, byte: u8, now: Instant) -> bool {
         transport_slot(byte).is_some_and(|slot| within_played_window(self.transport[slot], now))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_unreleased_relayed_note_is_an_echo_only_within_the_played_window() {
+        let note = MidiNote {
+            channel: 0,
+            note: 60,
+            velocity: 100,
+        };
+        let t0 = Instant::now();
+        let mut sent = SentMidiNotes::default();
+        sent.remember(&[0x90, 60, 100], t0, true);
+        assert!(sent.take_echo(note, t0 + Duration::from_millis(5)));
+        sent.remember(&[0x90, 60, 100], t0, true);
+        assert!(!sent.take_echo(note, t0 + Duration::from_millis(1_500)));
     }
 }

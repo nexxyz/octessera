@@ -95,7 +95,7 @@ impl CoreRunner for RepeatingLayer {
                 self.playing = false;
                 Ok(vec![self.status()])
             }
-            HostMessage::MidiNote { .. } => Ok(self
+            HostMessage::MidiNote { .. } | HostMessage::MidiControlChange { .. } => Ok(self
                 .keys
                 .send(message)?
                 .into_iter()
@@ -334,7 +334,7 @@ fn a_key_held_through_a_slow_thru_plays_once_and_its_echoes_stay_harmless() {
     for midi in [true, false] {
         let mut rig = EchoRig::new(midi);
         rig.layer.playing = false;
-        rig.echo_ms = 300;
+        rig.echo_ms = 200;
         let play = |rig: &mut EchoRig, bytes: [u8; 3]| {
             let message: HostMessage = MidiNote::parse(&bytes).unwrap().into();
             rig.runtime
@@ -385,4 +385,32 @@ fn a_tap_shorter_than_a_fast_thru_round_trip_goes_out_once() {
             "{echo_ms} ms: the tap goes out once"
         );
     }
+}
+
+/// A key let up by All Sound Off sends no note-off, so its relayed entry must not swallow the
+/// next identical press long after any echo could arrive.
+#[test]
+fn a_key_let_up_by_all_sound_off_plays_and_goes_thru_again_on_the_next_press() {
+    let mut rig = EchoRig::new(true);
+    rig.layer.playing = false;
+    rig.echo_ms = 100_000;
+    let send = |rig: &mut EchoRig, message: HostMessage| {
+        rig.runtime
+            .dispatch_host_message(message, &mut rig.layer, &mut rig.host)
+            .unwrap();
+        rig.collect_sent();
+    };
+    send(&mut rig, MidiNote::parse(&[0x90, 60, 100]).unwrap().into());
+    assert_eq!(rig.midi_note_ons(), 1);
+    send(
+        &mut rig,
+        HostMessage::MidiControlChange {
+            channel: 0,
+            controller: 120,
+            value: 0,
+        },
+    );
+    rig.run_for(1_500);
+    send(&mut rig, MidiNote::parse(&[0x90, 60, 100]).unwrap().into());
+    assert_eq!(rig.midi_note_ons(), 2, "the second press goes thru too");
 }
