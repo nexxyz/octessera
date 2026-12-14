@@ -41,11 +41,15 @@ pub(super) struct SentMidiNotes {
     controls: Box<[SentControls]>,
 }
 
+/// How many sent values of a controller wait for their echo. A bend ramp or an LFO sends many
+/// pitch bends within the echo window, so pitch bend keeps a deeper ring than the others, which
+/// send a few at most; each ring is allocated by its first send.
 const SENT_CONTROLS: usize = 4;
+const SENT_BENDS: usize = 16;
 
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq)]
 struct SentControls {
-    values: [Option<SentControl>; SENT_CONTROLS],
+    values: Vec<Option<SentControl>>,
     next: usize,
 }
 
@@ -156,12 +160,18 @@ impl SentMidiNotes {
         if let Some(change) = MidiControlChange::parse(bytes) {
             if change.controller != POLY_PRESSURE {
                 let sent = &mut self.controls[cc_key(change.channel, change.controller)];
+                let depth = if change.controller == PITCH_BEND {
+                    SENT_BENDS
+                } else {
+                    SENT_CONTROLS
+                };
+                sent.values.resize(depth, None);
                 sent.values[sent.next] = Some(SentControl {
                     value: control_value(&change),
                     at,
                     relayed,
                 });
-                sent.next = (sent.next + 1) % SENT_CONTROLS;
+                sent.next = (sent.next + 1) % depth;
             }
             return;
         }
@@ -349,6 +359,23 @@ mod tests {
             "past the relayed echo window the player's own move plays"
         );
         assert!(!sent.take_cc_echo(&change(&[0xE0, 0, 100]), t0 + ms(45)));
+    }
+
+    #[test]
+    fn a_bend_ramp_longer_than_the_other_controls_ring_still_drops_every_echo() {
+        let t0 = Instant::now();
+        let ms = Duration::from_millis;
+        let mut sent = SentMidiNotes::default();
+        for index in 0..12u8 {
+            sent.remember(&[0xE0, index, 70], t0 + ms(u64::from(index)), false);
+        }
+        for index in 0..12u8 {
+            let heard = t0 + ms(15);
+            assert!(
+                sent.take_cc_echo(&change(&[0xE0, index, 70]), heard),
+                "bend {index}"
+            );
+        }
     }
 
     #[test]

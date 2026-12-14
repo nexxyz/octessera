@@ -144,6 +144,7 @@ mod native_layer;
 mod native_persistence_completion_tests;
 mod note_gate;
 mod note_stamps;
+mod notes_thru;
 #[cfg(test)]
 mod numeric_encoder_tests;
 #[cfg(test)]

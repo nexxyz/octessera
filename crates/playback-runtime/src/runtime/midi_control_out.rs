@@ -30,7 +30,8 @@ impl PlaybackRuntime {
             BEND_LSB => vec![0xE0 | (channel & 0x0F), value, self.bend_msb[index]],
             OUT_CHANNEL_PRESSURE => vec![0xD0 | (channel & 0x0F), value],
             OUT_POLY_PRESSURE => vec![0xA0 | (channel & 0x0F), self.poly_key[index], value],
-            _ => vec![0xB0 | (channel & 0x0F), controller.min(127), value],
+            _ if controller > 127 => return Ok(()),
+            _ => vec![0xB0 | (channel & 0x0F), controller, value],
         };
         self.send_midi_message(&bytes, self.sequenced_at, RuntimeOperation::MidiEvent, host)
     }

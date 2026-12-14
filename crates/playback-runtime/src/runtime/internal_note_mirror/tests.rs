@@ -345,6 +345,24 @@ fn a_slot_bent_while_nothing_was_copied_is_sent_its_bend_when_copying_starts() {
     assert_eq!(pitch_bends(&host), vec![4000]);
 }
 
+#[test]
+fn a_controller_number_above_127_is_never_sent_as_a_plain_cc() {
+    let (mut runtime, mut host, _) = copying();
+    let cc = |controller| MusicalEvent::Cc {
+        channel: 2,
+        controller,
+        value: 9,
+    };
+    let events = RunnerMessage::MidiEvents {
+        events: vec![cc(127), cc(140), cc(255)],
+    };
+    runtime
+        .ingest_runner_messages(vec![events], &mut host)
+        .unwrap();
+    let sent = host.midi_messages.iter().filter(|bytes| bytes[0] == 0xB2);
+    assert_eq!(sent.collect::<Vec<_>>(), vec![&vec![0xB2, 127, 9]]);
+}
+
 /// Internal instruments' CC 74, CC 71 and bend reach MIDI out only where Send MIDI copies their
 /// notes, like the notes themselves.
 #[test]
