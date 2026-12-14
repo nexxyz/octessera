@@ -131,7 +131,7 @@ fn the_0815_shipped_defaults_load_as_todays() {
         .unwrap()
         .patch;
     assert_ne!(stored, today);
-    // 0.9.6 moved the factory patch's MIDI channels from 1 to each slot's number and its Sampler
+    // 0.9.5 moved the factory patch's MIDI channels from 1 to each slot's number and its Sampler
     // Gain from 286% to 100%, the same recorded level; the boards' stores are normalized by hand,
     // so an old default only differs there.
     let loaded = |old: &Value| {
