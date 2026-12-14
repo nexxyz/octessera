@@ -2,6 +2,7 @@ use super::*;
 
 impl UserDataTransferService {
     pub(crate) fn confirm_pending_restore(&self, approved: bool) -> bool {
+        let mut hold = None;
         let pending = {
             let Ok(mut state) = self.inner.state.lock() else {
                 return false;
@@ -24,7 +25,8 @@ impl UserDataTransferService {
                 };
             } else {
                 self.inner.store_write_barrier.invalidate();
-                state.stop_requested = self.inner.playing.load(Ordering::Acquire);
+                hold = Some(PlaybackHold::new(&self.inner.playback_hold));
+                state.stop_requested = true;
                 state.restore = RestoreState::Restoring {
                     session: pending.session.clone(),
                 };
@@ -55,7 +57,7 @@ impl UserDataTransferService {
         let worker = thread::Builder::new()
             .name("octessera-user-data-restore".into())
             .spawn(move || {
-                let _hold = PlaybackHold::new(&inner.playback_hold);
+                let _hold = hold;
                 super::export_gate::wait_for_transport_stop(&inner);
                 let archive_was_there =
                     pre_restore_archive_exists(&inner.store_dir, &worker_session);

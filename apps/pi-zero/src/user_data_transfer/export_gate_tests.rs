@@ -258,3 +258,31 @@ fn the_hold_is_set_before_the_transport_state_is_read() {
     service.stop();
     let _ = fs::remove_dir_all(root);
 }
+
+#[test]
+fn a_restore_stops_the_transport_even_when_the_published_state_says_stopped() {
+    let (service, root, code) = open("export-gate-restore-stale");
+    let archive = restore_archive(&service, false);
+    assert_eq!(
+        restore_request(&service, "POST", "/restore", &code, &archive).0,
+        202
+    );
+    // A Play pressed just before Main is not published yet: the board still reads stopped.
+    service.observe_transport_playing(false);
+
+    assert!(!input(&service, MAIN));
+
+    assert!(service.playback_hold_flag().load(Ordering::Acquire));
+    assert!(service.transport_stop_requested());
+    thread::sleep(Duration::from_millis(150));
+    let status = restore_request(&service, "GET", "/restore/status", &code, &[]);
+    assert!(String::from_utf8(status.1).unwrap().contains("restoring"));
+    service.transport_stopped();
+    service.join_restore_worker();
+    let status = restore_request(&service, "GET", "/restore/status", &code, &[]);
+    assert!(String::from_utf8(status.1).unwrap().contains("restored"));
+    assert!(!service.playback_hold_flag().load(Ordering::Acquire));
+    service.store_write_barrier().acknowledge();
+    service.stop();
+    let _ = fs::remove_dir_all(root);
+}
