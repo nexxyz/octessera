@@ -18,6 +18,7 @@ pub(super) fn axis_group(prefix: &str, label: &str, axis: &NativeLinkAxis) -> Na
                 &format!("{prefix}.filterResonance"),
                 &axis.filter_resonance,
             ),
+            lane_group("Bend", &format!("{prefix}.bend"), &axis.bend),
         ],
     )
 }

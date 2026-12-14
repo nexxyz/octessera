@@ -97,6 +97,7 @@ pub(crate) fn link_layer() -> NativeLinkLayer {
             velocity: lane(1, 127),
             filter_cutoff: lane(20, 127),
             filter_resonance: lane(10, 90),
+            bend: lane(32, 96),
         },
         y: NativeLinkAxis {
             pitch_steps: 3,
@@ -104,6 +105,7 @@ pub(crate) fn link_layer() -> NativeLinkLayer {
             velocity: lane(1, 127),
             filter_cutoff: lane(20, 127),
             filter_resonance: lane(10, 90),
+            bend: lane(32, 96),
         },
         arp: NativeLinkArp {
             mode: ArpMode::None,

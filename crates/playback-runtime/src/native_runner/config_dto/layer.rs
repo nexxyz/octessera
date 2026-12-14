@@ -169,6 +169,8 @@ pub struct AxisDto {
     pub(in crate::native_runner) filter_cutoff: Option<ValueLaneDto>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(in crate::native_runner) filter_resonance: Option<ValueLaneDto>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(in crate::native_runner) bend: Option<ValueLaneDto>,
 }
 
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]

@@ -209,9 +209,19 @@ const DELAY_STAMP_GROUPS: [&str; DELAY_STAMP_COUNT] = [
     "delayStamps.2.",
     "delayStamps.3.",
 ];
-const AXIS_LANE_GROUPS: [[&str; 3]; 2] = [
-    ["x.velocity.", "x.filterCutoff.", "x.filterResonance."],
-    ["y.velocity.", "y.filterCutoff.", "y.filterResonance."],
+const AXIS_LANE_GROUPS: [[&str; 4]; 2] = [
+    [
+        "x.velocity.",
+        "x.filterCutoff.",
+        "x.filterResonance.",
+        "x.bend.",
+    ],
+    [
+        "y.velocity.",
+        "y.filterCutoff.",
+        "y.filterResonance.",
+        "y.bend.",
+    ],
 ];
 
 /// Where a Link field lives under `link`: its group prefix (`""`, `"mapping.stable."`,
@@ -267,6 +277,7 @@ pub(super) fn set_link_fields(
             &mut axis.velocity,
             &mut axis.filter_cutoff,
             &mut axis.filter_resonance,
+            &mut axis.bend,
         ];
         for (lane, group) in lanes.into_iter().zip(lane_groups) {
             changed |= set_fields(lane, group, LANE_FIELDS, &mut value_for);

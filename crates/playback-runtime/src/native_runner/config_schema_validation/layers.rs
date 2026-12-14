@@ -267,7 +267,7 @@ fn validate_note_stamps(pitch: &Map<String, Value>, path: &str) -> Result<(), St
 }
 
 fn validate_axis(axis: &Map<String, Value>, path: &str) -> Result<(), String> {
-    for key in ["velocity", "filterCutoff", "filterResonance"] {
+    for key in ["velocity", "filterCutoff", "filterResonance", "bend"] {
         if let Some(lane) = object_field(axis, key, path)? {
             let lane_path = format!("{path}.{key}");
             bool_field(lane, "enabled", &lane_path)?;

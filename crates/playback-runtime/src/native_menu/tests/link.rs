@@ -129,6 +129,7 @@ pub(crate) fn link_spec_rows_include_probability_mapping_and_axis_controls() {
             "Velocity",
             "Filter Cutoff",
             "Filter Res",
+            "Bend",
             "Slot 1: (none)",
             "Slot 1 Invert",
             "Slot 2: (none)",

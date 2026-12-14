@@ -88,6 +88,16 @@ const ADDED_RUNTIME_KEYS: &[AddedKey] = &[
     },
     AddedKey {
         kinds: PATCH_DOCUMENTS,
+        path: &["layers", "*", "link", "x", "bend"],
+        default: || super::link_payload::value_lane_payload(&super::NativeValueLane::bend_default()),
+    },
+    AddedKey {
+        kinds: PATCH_DOCUMENTS,
+        path: &["layers", "*", "link", "y", "bend"],
+        default: || super::link_payload::value_lane_payload(&super::NativeValueLane::bend_default()),
+    },
+    AddedKey {
+        kinds: PATCH_DOCUMENTS,
         path: &["instruments", "*", "bendRange"],
         default: || Value::from(super::slot_bend::DEFAULT_BEND_RANGE),
     },

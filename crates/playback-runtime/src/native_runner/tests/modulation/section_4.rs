@@ -134,3 +134,22 @@ pub(crate) fn config_schema_rejects_invalid_lane_curve_without_mutating_state() 
 
     assert_rejected_without_byte_changes(&mut runner, payload);
 }
+
+#[test]
+pub(crate) fn a_bend_lane_sends_its_value_as_a_14_bit_pitch_bend_with_64_as_no_bend() {
+    let mut sense = NativeLinkLayer::default();
+    sense.x.bend = lane(0, 127, "linear");
+    let bend = |sense: &NativeLinkLayer, x| {
+        let events = cc_events_from_intent(&intent(x, 3), sense, 2);
+        assert_eq!(events.len(), 2);
+        (u16::from(cc_value(&events, 128)) << 7) | u16::from(cc_value(&events, 129))
+    };
+    assert_eq!(bend(&sense, 0), 0);
+    assert_eq!(bend(&sense, 7), 16383);
+    sense.x.bend = lane(64, 64, "linear");
+    assert_eq!(bend(&sense, 3), 8192);
+    sense.x.bend = lane(0, 0, "linear");
+    sense.y.bend = lane(127, 127, "linear");
+    let events = cc_events_from_intent(&intent(0, 0), &sense, 2);
+    assert_eq!(events.len(), 4, "both axes send");
+}

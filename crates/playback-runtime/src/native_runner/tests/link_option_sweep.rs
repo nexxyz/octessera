@@ -56,9 +56,14 @@ fn context_for(key: &str) -> Context {
         Context::Probability
     } else if field.starts_with("scan") || field.ends_with("RestartEachSection") {
         Context::Scan
-    } else if [".velocity.", ".filterCutoff.", ".filterResonance."]
-        .iter()
-        .any(|lane| field.contains(lane))
+    } else if [
+        ".velocity.",
+        ".filterCutoff.",
+        ".filterResonance.",
+        ".bend.",
+    ]
+    .iter()
+    .any(|lane| field.contains(lane))
         && !field.ends_with(".enabled")
     {
         Context::Lanes
@@ -140,7 +145,7 @@ fn runner_in(context: Context) -> NativeRunner {
             }
         }
         Context::Lanes => {
-            for lane in ["velocity", "filterCutoff", "filterResonance"] {
+            for lane in ["velocity", "filterCutoff", "filterResonance", "bend"] {
                 for axis in ["x", "y"] {
                     set(
                         &mut runner,

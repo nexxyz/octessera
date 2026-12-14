@@ -1568,7 +1568,7 @@ is one of the keys under test.
     stepping, not post-quantize.
   - `Velocity` replaces the trigger's velocity with the lane value; a stamp level scales it and Vel
     Curve and Vel Scale shape it last (see [Trigger types](#trigger-types)). `Filter Cutoff` emits CC74 (lowpass cutoff)
-    and `Filter Res` emits CC71 (lowpass resonance). An internal instrument keeps the last CC74/CC71
+    and `Filter Res` emits CC71 (lowpass resonance), and `Bend` sends its value as a 14-bit pitch bend (64 is no bend, 0 and 127 the ends of the slot's Bend Range; a MIDI Inst. slot sends it on its channel) that holds like the others until the next bend, Panic or a patch load. An internal instrument keeps the last CC74/CC71
     value until a patch load, Panic, Stop, or a change of its instrument type; Pause keeps it. CC74 moves
     the instrument's own cutoff, with its Filter Env and Key Tracking, evenly in pitch: 64 leaves it
     alone, 0 and 127 take it about 3.5 octaves down or up. CC71 replaces the resonance.

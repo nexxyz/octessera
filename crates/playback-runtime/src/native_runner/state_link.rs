@@ -86,6 +86,7 @@ pub(crate) struct NativeLinkAxis {
     pub(crate) velocity: NativeValueLane,
     pub(crate) filter_cutoff: NativeValueLane,
     pub(crate) filter_resonance: NativeValueLane,
+    pub(crate) bend: NativeValueLane,
 }
 
 pub(super) const GLOBAL_LFO_COUNT: usize = 8;
@@ -207,6 +208,7 @@ impl NativeLinkAxis {
             velocity: NativeValueLane::velocity_default(),
             filter_cutoff: NativeValueLane::filter_cutoff_default(),
             filter_resonance: NativeValueLane::filter_resonance_default(),
+            bend: NativeValueLane::bend_default(),
         }
     }
 }
@@ -227,6 +229,17 @@ impl NativeValueLane {
             enabled: false,
             from: 20,
             to: 127,
+            grid_offset: 0,
+            curve: LaneCurve::Linear,
+        }
+    }
+
+    /// Pitch bend as a CC value: 64 is no bend, so 32 to 96 spans half the slot's Bend Range.
+    pub(super) fn bend_default() -> Self {
+        Self {
+            enabled: false,
+            from: 32,
+            to: 96,
             grid_offset: 0,
             curve: LaneCurve::Linear,
         }

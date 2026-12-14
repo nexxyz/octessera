@@ -68,7 +68,8 @@ fn axis_payload(axis: &NativeLinkAxis) -> Value {
     json!({
         "velocity": value_lane_payload(&axis.velocity),
         "filterCutoff": value_lane_payload(&axis.filter_cutoff),
-        "filterResonance": value_lane_payload(&axis.filter_resonance)
+        "filterResonance": value_lane_payload(&axis.filter_resonance),
+        "bend": value_lane_payload(&axis.bend)
     })
 }
 

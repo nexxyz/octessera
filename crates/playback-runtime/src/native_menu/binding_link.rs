@@ -159,6 +159,7 @@ pub(super) fn link_binding_group(
             &mut axis.velocity,
             &mut axis.filter_cutoff,
             &mut axis.filter_resonance,
+            &mut axis.bend,
         ] {
             lane.enabled = true;
         }

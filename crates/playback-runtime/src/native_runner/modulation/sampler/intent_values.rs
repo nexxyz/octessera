@@ -1,5 +1,6 @@
 use super::super::super::{LaneCurve, NativeLinkLayer, NativeValueLane, GRID_HEIGHT, GRID_WIDTH};
 use platform_core::{MusicalEvent, TileTriggerIntent};
+use realtime_engine::synth::{BEND_LSB, BEND_MSB};
 
 pub(in crate::native_runner) fn cc_events_from_intent(
     intent: &TileTriggerIntent,
@@ -39,7 +40,38 @@ pub(in crate::native_runner) fn cc_events_from_intent(
         channel,
         71,
     );
+    push_lane_bend(&mut events, &sense.x.bend, intent.x, GRID_WIDTH, channel);
+    push_lane_bend(&mut events, &sense.y.bend, intent.y, GRID_HEIGHT, channel);
     events
+}
+
+/// A Bend lane's value as the slot's pitch bend: 64 is no bend, 0 and 127 the ends of its range.
+fn push_lane_bend(
+    events: &mut Vec<MusicalEvent>,
+    lane: &NativeValueLane,
+    index: usize,
+    size: usize,
+    channel: u8,
+) {
+    if !lane.enabled {
+        return;
+    }
+    let value = value_from_lane(index, size, lane);
+    let position = if value <= 64 {
+        u32::from(value) * 128
+    } else {
+        8192 + (u32::from(value) - 64) * 8191 / 63
+    };
+    for (controller, value) in [
+        (BEND_MSB, (position >> 7) as u8),
+        (BEND_LSB, (position & 0x7F) as u8),
+    ] {
+        events.push(MusicalEvent::Cc {
+            channel: channel.min(15),
+            controller,
+            value,
+        });
+    }
 }
 
 fn push_lane_cc(

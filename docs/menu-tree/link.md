@@ -62,6 +62,7 @@ Link
 │   │   ├── Velocity (group)                      ← default From 1, To 127
 │   │   ├── Filter Cutoff (group)                 ← default From 20, To 127
 │   │   ├── Filter Res (group)                    ← default From 10, To 90
+│   │   ├── Bend (group)                          ← default From 32, To 96 (64 is no bend)
 │   │   │   (each lane: Enabled [on | off] default off; while enabled: From [0..127], To [0..127], Grid Offs [-7..7], Curve [linear | curve])
 │   │   ├── Slot 1: <target | (none)> (picker)    ← parameter picker with Range Min/Range Max for numeric bindings
 │   │   ├── Slot 1 Invert: [on | off]
