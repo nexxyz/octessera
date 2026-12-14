@@ -15,9 +15,13 @@ pub(crate) const DEFAULT_BEND_RANGE: u8 = 2;
 pub(crate) const MAX_BEND_RANGE: u8 = 24;
 const CENTER: u16 = 8192;
 
-/// How long the Transpose page's bend strip takes to reach a held position, and to spring back.
-const STRIP_GLIDE_IN: Duration = Duration::from_millis(80);
-const STRIP_GLIDE_OUT: Duration = Duration::from_millis(150);
+/// The Transpose page's Bend Glide: how long the bend strip takes to reach a held position. The
+/// spring back takes 15/8 of it, so the default 80 ms returns over 150 ms.
+pub(crate) const DEFAULT_BEND_GLIDE_MS: u16 = 80;
+pub(crate) const MAX_BEND_GLIDE_MS: i32 = 1000;
+const SPRING_BACK_NUM: u64 = 15;
+const SPRING_BACK_DEN: u64 = 8;
+pub(crate) const BEND_GLIDE_KEY: &str = "play.transpose.bendGlideMs";
 /// How long a MIDI Inst. slot's Bend row takes to ramp, as an internal slot's glide does.
 const ROW_GLIDE: Duration = Duration::from_millis(10);
 
@@ -55,6 +59,8 @@ pub(super) struct SlotBends {
     strip_glide: Option<StripGlide>,
     /// The strip column held down.
     strip_held: Option<usize>,
+    /// The Bend Glide row, in ms.
+    pub(super) glide_ms: u16,
     /// What a MIDI Inst. slot has sent of its Bend row so far (a share of the range, -1 to +1) and
     /// the glide still moving it to the row's value.
     row_shown: [f32; INSTRUMENT_COUNT],
@@ -70,6 +76,7 @@ impl Default for SlotBends {
             strip: 0.0,
             strip_glide: None,
             strip_held: None,
+            glide_ms: DEFAULT_BEND_GLIDE_MS,
             row_shown: [0.0; INSTRUMENT_COUNT],
             row_ramp: [None; INSTRUMENT_COUNT],
         }
@@ -199,7 +206,11 @@ impl NativeRunner {
         }
         let percent = STRIP_PERCENT[x - 1];
         self.slot_bends.strip_held = Some(x);
-        self.glide_strip_to(f32::from(percent) / 100.0, STRIP_GLIDE_IN, now);
+        self.glide_strip_to(
+            f32::from(percent) / 100.0,
+            Duration::from_millis(u64::from(self.slot_bends.glide_ms)),
+            now,
+        );
         self.show_toast(format!("Bend {percent:+}%"));
     }
 
@@ -207,7 +218,10 @@ impl NativeRunner {
     pub(super) fn release_bend_strip(&mut self, x: usize, now: Instant) {
         if self.slot_bends.strip_held == Some(x) {
             self.slot_bends.strip_held = None;
-            self.glide_strip_to(0.0, STRIP_GLIDE_OUT, now);
+            let back = Duration::from_micros(
+                u64::from(self.slot_bends.glide_ms) * 1000 * SPRING_BACK_NUM / SPRING_BACK_DEN,
+            );
+            self.glide_strip_to(0.0, back, now);
         }
     }
 
@@ -244,11 +258,14 @@ impl NativeRunner {
             }
             return;
         };
-        let progress = (now
-            .saturating_duration_since(glide.started_at)
-            .as_secs_f32()
-            / glide.duration.as_secs_f32())
-        .clamp(0.0, 1.0);
+        let progress = if glide.duration.is_zero() {
+            1.0
+        } else {
+            (now.saturating_duration_since(glide.started_at)
+                .as_secs_f32()
+                / glide.duration.as_secs_f32())
+            .clamp(0.0, 1.0)
+        };
         self.slot_bends.strip = glide.from + (glide.target - glide.from) * progress;
         if progress >= 1.0 {
             self.slot_bends.strip = glide.target;

@@ -158,8 +158,9 @@ fn text_cursor_byte_offset(value: &str, cursor: usize) -> usize {
         })
 }
 
-/// A Play row that selects its grid page on press, like an action, instead of opening a page.
-fn is_play_page_select_row(item: &NativeMenuItem) -> bool {
+/// A Play row that selects its grid page on press, like an action, instead of opening a page: a
+/// `play.page.*` row with no children. The `!` marker and the press both use this one rule.
+pub(super) fn is_play_page_select_row(item: &NativeMenuItem) -> bool {
     item.children.is_empty()
         && item
             .key

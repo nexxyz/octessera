@@ -61,7 +61,6 @@ pub(crate) fn parameterless_play_pages_select_without_entering_empty_page() {
         ("play.page.mix", "mix"),
         ("play.page.pan", "pan"),
         ("play.page.trigger-gate", "trigger-gate"),
-        ("play.page.transpose", "transpose"),
     ] {
         let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
         assert!(runner.menu.focus_item_key(key));
@@ -83,6 +82,8 @@ pub(crate) fn parameterized_play_pages_remain_enterable() {
     for (key, expected_label) in [
         ("play.page.fx", "FX Type"),
         ("play.page.xy", "X Axis: (none)"),
+        ("play.page.transpose", "Bend Glide"),
+        ("play.page.faders", "Action Cols"),
     ] {
         let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
         assert!(runner.menu.focus_item_key(key));

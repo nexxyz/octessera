@@ -33,6 +33,7 @@ pub struct NativeConfigSnapshot {
     global_fx_params: Vec<Value>,
     master_volume: u8,
     random_seed: u16,
+    bend_glide_ms: u16,
     velocity_scale_pct: u16,
     velocity_curve: VelocityCurve,
     voice_stealing_mode: VoiceStealingMode,
@@ -166,6 +167,7 @@ impl NativeConfigSnapshot {
                 ),
                 "masterVolume": self.master_volume,
                 "randomSeed": self.random_seed,
+                "bendGlideMs": self.bend_glide_ms,
                 "sound": {
                     "velocityScalePct": self.velocity_scale_pct,
                     "velocityCurve": velocity_curve_id(self.velocity_curve),
@@ -288,6 +290,7 @@ impl NativeConfigSnapshot {
             global_fx_params: runner.global_fx_params.clone(),
             master_volume: runner.display.ui.master_volume,
             random_seed: runner.random_seed,
+            bend_glide_ms: runner.slot_bends.glide_ms,
             velocity_scale_pct: runner.global_sound.velocity_scale_pct,
             velocity_curve: runner.global_sound.velocity_curve,
             voice_stealing_mode: runner.voice_stealing_mode,

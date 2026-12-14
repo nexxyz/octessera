@@ -193,7 +193,10 @@ fn zero_means_off(key: &str) -> bool {
         || key.ends_with(".midiDrum.gateMs")
         || matches!(
             key,
-            "play.xy.smoothingMs" | "screenSleepSeconds" | "dimTimerSeconds"
+            "play.xy.smoothingMs"
+                | "play.transpose.bendGlideMs"
+                | "screenSleepSeconds"
+                | "dimTimerSeconds"
         )
 }
 

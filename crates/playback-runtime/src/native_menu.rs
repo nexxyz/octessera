@@ -1,7 +1,7 @@
 #[cfg(test)]
 use crate::protocol::SyncSource;
 use binding_picker::{parameter_picker_group, parameter_picker_group_numeric};
-use bindings::xy_pad_items;
+use bindings::{transpose_settings_items, xy_pad_items};
 #[cfg(test)]
 pub(crate) use options::{FX_BUS_SLOT_OPTIONS, GLOBAL_FX_SLOT_OPTIONS};
 #[cfg(test)]

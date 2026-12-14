@@ -91,6 +91,7 @@ pub struct NativeMenuConfig<'a> {
     pub play_fx_params: serde_json::Map<String, serde_json::Value>,
     pub xy_release: String,
     pub xy_smoothing_ms: u16,
+    pub bend_glide_ms: u16,
     pub xy_invert_x: bool,
     pub xy_invert_y: bool,
     pub bpm: u16,

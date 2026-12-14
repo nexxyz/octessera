@@ -665,7 +665,7 @@ native_navigate_back	*	action:navigate_back	action	Back	Goes up one level in the
 native_binding_group_behavior_params	*	key:binding.group.behavior_params	group	Build	Targets from every layer's behavior rows, plus the shared Seed.	Choose these to let modulation steer the active world-bubble itself.
 native_binding_group_link	*	key:binding.group.link	group	Link	Tempo and Link settings.	Bind these for tempo-aware moves.
 native_binding_group_shape	*	key:binding.group.shape	group	Shape	Instrument, mixer, FX, and voice-shaping targets.	This is where modulation reaches the sound-making machinery.
-native_binding_group_play_fx	*	key:binding.group.play_fx	group	Play	Targets from Play: the FX page rows, each Fader's Invert, and the XY pad settings.	Bind these when aux or grid gestures should push performance effects.
+native_binding_group_play_fx	*	key:binding.group.play_fx	group	Play	Targets from Play: the FX page rows, each Fader's Invert, the XY pad settings, and the Transpose page's Bend Glide.	Bind these when aux or grid gestures should push performance effects.
 native_param_clear	*	action:param_clear	action	(none)	Clears this control, so it moves nothing.	
 native_midi_enabled	Menu > System > MIDI > MIDI Active	key:midiEnabled	bool	MIDI Active	Switches all MIDI in and out on or off.	Pick ports under MIDI Host (desktop, Orange, or Raspberry in USB Host role); on a board in Gadget role, USB MIDI carries it.
 native_midi_send_instruments	Menu > System > MIDI > Send MIDI	key:midi.sendInstruments	enum	Send MIDI	MIDI: only MIDI Inst. and MIDI Drum slots send MIDI. All: the internal sounds send their notes, filter and bend too.	Internal slots send on channels 1 to 8; drums use GM notes, Sampler slots notes 36 to 43.
@@ -858,6 +858,7 @@ play_fx_map	Menu > Play > FX > Assign	action:fx_assign_enter	action	Assign FX	En
 xy_target_x	Menu > Play > XY > X Axis: *	key:xy:x	group	X Axis	The setting the pad's left-right position moves.	Any setting an Aux encoder can turn; (none) clears it.
 xy_target_y	Menu > Play > XY > Y Axis: *	key:xy:y	group	Y Axis	The setting the pad's bottom-top position moves.	Any setting an Aux encoder can turn; (none) clears it.
 xy_smoothing	Menu > Play > XY > Glide	key:play.xy.smoothingMs	number	Glide	Controls the glide time for mapped X/Y values, up to 5 seconds.	Off jumps immediately; longer values glide slower. The raw grid marker remains immediate.
+transpose_bend_glide	Menu > Play > Transpose > Bend Glide	key:play.transpose.bendGlideMs	number	Bend Glide	How long the top-row bend strip takes to reach a held tile, up to 1 second.	Letting go springs back almost twice as slowly. Off makes both instant.
 xy_release	Menu > Play > XY > Release	key:play.xy.release	enum	Release	Hold keeps the last X/Y value; Center returns both axes to the middle.	Applies on release unless Shift + press latched it.
 xy_invert_x	Menu > Play > XY > Invert X	key:play.xy.invertX	bool	Invert X	Flips the X axis value.	When on, left becomes maximum and right becomes minimum.
 xy_invert_y	Menu > Play > XY > Invert Y	key:play.xy.invertY	bool	Invert Y	Flips the Y axis value.	When on, bottom becomes maximum and top becomes minimum.
@@ -885,6 +886,7 @@ link_arp_group	Menu > Link > L*: * > Arp		group	Arp	Plays this layer's keys that
 binding_play_fx_group	Play > Play FX		group	Play FX	The settings of the momentary Play FX.	
 binding_play_faders_group	Play > Faders		group	Faders	Each Fader's Invert and S+Invert.	A mapped Invert applies at that slider's next press.
 binding_play_xy_group	Play > XY		group	XY	The XY pad's Invert X, Invert Y, Glide and Release.	A mapped change applies at the pad's next touch or move.
+binding_play_transpose_group	Play > Transpose		group	Transpose	The Transpose page's Bend Glide.	A mapped change applies at the strip's next press or release.
 inst_mixer_pan_from_bus	Mixer > Pan: from bus		group	Pan: from bus	This instrument plays through an FX bus, and bus inputs are mono, so the bus's Pan places it.	Set Route to direct to pan it here.
 fx_slot_none	Slot *: None		group	Empty Slot	An empty effect slot.	Open it and pick a Type to add an effect.
 fx_slot_delay	Slot *: Delay		group	Delay	Echoes, either in milliseconds or in time with the tempo.	Feedback sets how many repeats; Spread widens them.

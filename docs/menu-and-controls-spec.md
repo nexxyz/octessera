@@ -410,7 +410,7 @@ Faders slider targets share one menu-mirrored picker.
   `Vel Curve` follow the layers, then a `Mappings` group with each LFO's `Enabled`, `Period` and
   `Depth` and each MIDI CC In slot's `Invert`. Under Play, the FX page's rows come first, then
   `Faders` with each Fader's `Invert` and `S+Invert`, then `XY` with `Invert X`, `Invert Y`,
-  `Glide` and `Release`.
+  `Glide` and `Release`, then `Transpose` with `Bend Glide`.
 - No picker offers a mapping its own settings, and choosing one anyway, or assigning it with
   Shift + a grid tile, is refused with `That setting can't be assigned.`: a CC In slot's picker leaves out that slot's rows, a layer
   X/Y slot's picker its own `Invert`, a Fader's pickers that column's Inverts, the XY axes'
@@ -475,7 +475,7 @@ change; only the distance per detent does.
 - Frequency rows include Plucked `Body Freq`, FX `Rate`, `Center`, EQ `Mid Freq`, and the Play
   Stutter `Rate`. Instrument filter cutoffs keep their logarithmic `0..255` index with linear
   steps.
-- Bipolar mod-delay `Feedback` stays linear. `Play > XY > Glide` is a time row like the others.
+- Bipolar mod-delay `Feedback` stays linear. `Play > XY > Glide` and `Play > Transpose > Bend Glide` are time rows like the others.
 - Faders rows, Play XY, layer X/Y axes and MIDI CC In map onto the same curve: the value at a
   share of a target's range is the one whose value bar shows that share, so a Wah `Center`
   slider climbs evenly in octaves instead of jumping from 40 Hz to 1.7 kHz in its first row.
@@ -590,7 +590,7 @@ change; only the distance per detent does.
   `Bend Range` (`instruments.N.bendRange`, 0..24 semitones, default 2) times the bend, per block
   with a 10 ms glide, sounding notes included, its filter Key Tracking following the bent pitch;
   a MIDI Inst. slot sends the bend on its own channel unchanged (14 bits). Send MIDI `All` copies
-  an internal slot's bend to MIDI out as its share of the slot's Bend Range (14 bits, 8192 the center), as a keyboard's bend passes through; the receiving synth's bend range should match the slot's Bend Range. A MIDI Inst. slot sends its Bend row and strip moves as a pitch bend ramp over the 10 ms slot glide, one bend per tick and none while unchanged. The echo guard drops a
+  an internal slot's bend to MIDI out as its share of the slot's Bend Range (14 bits, 8192 the center), as a keyboard's bend passes through; the receiving synth's bend range should match the slot's Bend Range. A MIDI Inst. slot sends its Bend row and strip moves as a pitch bend ramp over the 10 ms slot glide, one bend per tick and none while unchanged. The strip's own glide is `Play > Transpose > Bend Glide` (`bendGlideMs`, 0..1000 ms, default 80, saved with the patch, mappable): the strip reaches a held column over that time and springs back over 15/8 of it (80 ms in, 150 ms out by default; both instant at 0, a single bend each way). The ramp is paced by time, one bend per host tick, so a long glide has as many steps per second as a short one, on a MIDI Inst. slot and in the Send MIDI `All` copy of an internal slot's bend alike. The echo guard drops a
   pitch bend or channel pressure coming back with the value just sent, as it does a CC.
   Reset All Controllers (CC 121) on a channel, Notes In off and MIDI Active off put the keyboard's bend
   back to center, and Panic and a patch load put every bend at rest (keyboard, live Bend rows with their CC In and Aux holds, strip; a Link LFO on a Bend row keeps swinging around 0; a MIDI Inst. slot's channel and Send MIDI copies get center too); Stop leaves it. The sustain pedal (CC 64, 64 and up is down) on channel n holds
@@ -919,8 +919,9 @@ behavior primary red), so a mute never reads as a section color.
 - An auto-labeled layer is named by its behavior's display name (`L5: fractal explorer`); the
   patch still saves the behavior id as its name. Instrument rows, breadcrumbs and pickers use the
   type name (`I3: Plucked B1`, `/S/I3: Plucked`).
-- Play's page-select rows (`Mix`, `Pan`, `Route`, `Tempo`, `LFO`, `Transpose`, `Rate`,
-  `Trigger Gate`) show `!`: a press selects the page. A bus-routed instrument's mixer shows a dim
+- Play's page-select rows (`Mix`, `Pan`, `Route`, `Tempo`, `LFO`, `Rate`,
+  `Trigger Gate`) show `!`: a press selects the page. `Faders`, `FX`, `XY` and
+  `Transpose` are groups that select their page when entered. A bus-routed instrument's mixer shows a dim
   `Pan: from bus` row, because its bus pans it.
 - Mini bars are 30×5 at `x=94..123`, `y=s+2..s+6`: a 1 px outline around a 28×3 inside. `fill`
   fills to the fraction; `marker` draws a center dot and a 2×3 position block. They draw at 70 %

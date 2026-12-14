@@ -51,14 +51,12 @@ impl NativeRunner {
             };
             let selected_group_label = self.menu.current_label().map(str::to_string);
             let selected_group_key = self.menu.current_key().map(str::to_string);
-            if let Some(key) = selected_group_key.as_deref() {
-                if self.menu.state.stack.len() == 1
-                    && self.menu.is_in_play_root_group()
-                    && parameterless_play_page_key(key)
-                {
-                    self.apply_or_schedule_menu_key(key)?;
-                    return self.messages_with_snapshot();
-                }
+            if let Some(key) = selected_group_key
+                .as_deref()
+                .filter(|_| self.menu.current_is_play_page_shortcut())
+            {
+                self.apply_or_schedule_menu_key(key)?;
+                return self.messages_with_snapshot();
             }
             let mut should_apply = false;
             let mut effects = Vec::new();
@@ -196,18 +194,4 @@ impl NativeRunner {
         }
         self.messages_with_snapshot()
     }
-}
-
-fn parameterless_play_page_key(key: &str) -> bool {
-    matches!(
-        key,
-        "play.page.mix"
-            | "play.page.pan"
-            | "play.page.route"
-            | "play.page.tempo"
-            | "play.page.lfo"
-            | "play.page.trigger-gate"
-            | "play.page.transpose"
-            | "play.page.rate"
-    )
 }

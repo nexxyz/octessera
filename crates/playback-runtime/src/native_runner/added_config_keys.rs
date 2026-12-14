@@ -16,7 +16,8 @@ struct AddedKey {
 /// Levels and note stamps, in Scale mode with no tile stamped; Polyphony, which System took
 /// over from the patch in 0.9.4; the Custom Arp's steps, Degrees, Direction and Length, a
 /// rising run in the layer's key over all eight steps; and a Drum kit's Base Vel and Vel Levels
-/// switch, at 127 and on so a kit saved before them plays its tiles as it did.
+/// switch, at 127 and on so a kit saved before them plays its tiles as it did; and the Transpose
+/// page's Bend Glide, at 80 ms.
 const ADDED_RUNTIME_KEYS: &[AddedKey] = &[
     AddedKey {
         kinds: PATCH_DOCUMENTS,
@@ -115,6 +116,11 @@ const ADDED_RUNTIME_KEYS: &[AddedKey] = &[
         kinds: SYSTEM_DOCUMENTS,
         path: &["sound", "voiceStealingMode"],
         default: || Value::String("auto-balanced".into()),
+    },
+    AddedKey {
+        kinds: PATCH_DOCUMENTS,
+        path: &["bendGlideMs"],
+        default: || Value::from(super::slot_bend::DEFAULT_BEND_GLIDE_MS),
     },
 ];
 
@@ -275,6 +281,7 @@ mod tests {
                 "runtimeConfig": {
                     "midi": {},
                     "randomSeed": 1,
+                    "bendGlideMs": 80,
                     "layers": [{ "link": link }, { "link": link }]
                 }
             })

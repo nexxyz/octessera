@@ -178,6 +178,7 @@ impl NativeRunner {
             "sound.voiceStealingMode" => Some(self.fast_voice_stealing_mode_menu_key()),
             "play.xy.smoothingMs" => Some(self.fast_xy_smoothing_menu_key()),
             "play.xy.release" => Some(self.fast_xy_release_menu_key()),
+            "play.transpose.bendGlideMs" => Some(self.fast_bend_glide_menu_key()),
             "play.xy.invertX" => Some(self.fast_xy_invert_menu_key(true)),
             "play.xy.invertY" => Some(self.fast_xy_invert_menu_key(false)),
             "sound.optimizeFor" => Some(self.fast_audio_optimization_menu_key()),

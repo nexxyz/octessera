@@ -72,7 +72,7 @@ fn custom_arp(runner: &mut NativeRunner) {
     runner.layers[0].link.arp.mode = ArpMode::Custom;
 }
 
-const PLAY_ROWS: [MappableRow; 6] = [
+const PLAY_ROWS: [MappableRow; 7] = [
     MappableRow {
         key: "play.faders.1.invert",
         row: "play.faders.1.invert",
@@ -87,6 +87,7 @@ const PLAY_ROWS: [MappableRow; 6] = [
     plain("play.xy.invertY"),
     plain("play.xy.smoothingMs"),
     plain("play.xy.release"),
+    plain("play.transpose.bendGlideMs"),
 ];
 
 pub(super) fn row_value(runner: &NativeRunner, key: &str) -> String {
