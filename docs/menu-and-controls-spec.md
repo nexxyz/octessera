@@ -1618,7 +1618,8 @@ is one of the keys under test.
   `default.patch.json`. Auto Save is off by default. When on, eligible musical edits emit deferred
   saves; fast audio-facing edits update state and audio immediately and coalesce payload generation
   for about 150 ms, so storage writes the latest settled value. Changing the Auto Save preference
-  itself saves to System after a changed editor exit and does not write the Patch.
+  itself saves to System after a changed editor exit; switching it on with unsaved patch edits also
+  marks the patch for an autosave write, and switching it off writes nothing.
 - Patch autosave, rolling backups, and recovery saves are patch-only. Backups are on by default: the
   first eligible dirty edit or Auto Save preset load may trigger one immediately, later backups are
   at least five minutes apart, and hosts keep the latest 20 rolling patch backups.

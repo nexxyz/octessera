@@ -105,7 +105,7 @@ Link
     │   └── LFO2 .. LFO8 (group)
     └── MIDI CC In (group)                            ← exactly eight slots, saved with the patch
         ├── CC1 (group)
-        │   ├── CC: [0..127] step 1                   default 1 (CC2 listens to 2, .. CC8 to 8)
+        │   ├── CC: [0..122] step 1                   default 1 (CC2 listens to 2, .. CC8 to 8); 120, 121 and 123..127 are skipped
         │   ├── Channel: [any | 1 .. 16]              default any
         │   ├── Learn !                               ← next incoming CC sets CC and Channel
         │   ├── Target: <target | (none)> (picker)    ← parameter picker with Range Min/Range Max

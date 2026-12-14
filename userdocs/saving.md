@@ -17,7 +17,8 @@ themselves; see [saving system settings](data-backup-restore.md#saving-system-se
 - **Start over:** `System > Maintenance > Reset > Factory Patch` brings back
   the shipped patch. Your device settings stay. If it's the device settings
   (display, MIDI, USB, audio) you want back to factory, `Factory System` next
-  to it does that and leaves your patches and presets alone.
+  to it does that and leaves your patches and presets alone. It also forgets
+your sample favorites and the MIDI ports you picked.
 - **Blank canvas:** `System > Maintenance > Reset > Empty Patch` sets every
   layer to `none` and empties every instrument slot. Your device settings
   stay.
@@ -52,9 +53,11 @@ remember their samples by path, including your own and SD-card samples.
 
 ## Loaded leniently
 
-If a patch holds a setting Octessera can't make sense of (after some hand
-editing, say), it loads anyway, puts that setting back to its default and
-names it in a `Loaded leniently` popup. It also switches Auto Save off, so
+If a behavior setting in a patch holds something Octessera can't make sense of
+(a word where a number goes, after some hand editing, say), the patch loads
+anyway, puts that setting back to its default and names it in a `Loaded
+leniently` popup. Only behavior settings get
+this treatment. It also switches Auto Save off, so
 your file stays as it was until you save. When you're happy, save it or
 switch Auto Save back on under `System > Saves`.
 
