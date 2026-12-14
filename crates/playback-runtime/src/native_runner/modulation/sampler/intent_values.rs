@@ -31,11 +31,16 @@ pub(in crate::native_runner) fn cc_events_from_intent(
         let (position, controllers) = match internal_bend_range {
             Some(range) => {
                 let fraction = crate::native_runner::slot_bend::fraction(share);
+                let mirrored = if range == 0 {
+                    bend_lane_position(64)
+                } else {
+                    share
+                };
                 (
                     bend_position(fraction * f32::from(range)),
                     vec![
                         (BEND_MSB, BEND_LSB, None),
-                        (MIRROR_BEND_MSB, MIRROR_BEND_LSB, Some(share)),
+                        (MIRROR_BEND_MSB, MIRROR_BEND_LSB, Some(mirrored)),
                     ],
                 )
             }

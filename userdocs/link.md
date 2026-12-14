@@ -147,7 +147,8 @@ whole with one note, or a held note can ring on.
   Each of the four has its own **Enabled** switch. With both axes on, a tile
   sends the average of the two. These values go out with a note starting, not
   with it ending, and switching a lane off gives the sound back its own value. **Bend** swings the pitch
-  by up to the instrument's **Bend Range**; 64 is no bend.
+  by up to the instrument's **Bend Range**; 64 is no bend. At a Bend Range of 0
+  nothing bends, and external gear getting a copy of the slot stays straight too.
 - **Slot 1** and **Slot 2** can drive any mappable parameter (an FX mix, a
   synth's detune, a bus volume), each with its own **Invert** row. A quick way
   to fill them: highlight a mappable row, hold *Shift* and press one of the lit
