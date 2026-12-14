@@ -211,3 +211,94 @@ fn the_strip_does_nothing_while_no_layer_is_on_or_eligible_and_follows_eligibili
         "a held strip lets go of a slot that stops following Transpose"
     );
 }
+
+fn factory_strip_runner(slot: usize) -> NativeRunner {
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    runner
+        .apply_config_payload(crate::pi_default_config())
+        .unwrap();
+    runner.instruments[slot].bend_range = 4;
+    runner.instruments[slot].sample_follow_transpose = true;
+    std::sync::Arc::make_mut(&mut runner.instruments[slot].drum_config)["followTranspose"] =
+        json!(true);
+    runner.active_play_mode = ActivePlayMode::Page(PlayMode::Transpose);
+    runner
+}
+
+fn held_strip_position(runner: &mut NativeRunner, slot: usize, x: usize) -> Option<u16> {
+    device_input(runner, json!({ "type": "grid_press", "x": x, "y": 7 }));
+    let mut events = Vec::new();
+    let start = Instant::now();
+    for step in 1..=10u64 {
+        runner
+            .advance_xy_smoothing_at(start + Duration::from_millis(step * 40))
+            .unwrap();
+        events.extend(bend_events_on(
+            &runner.messages_without_snapshot().unwrap(),
+            slot,
+        ));
+    }
+    let held = position(&events);
+    device_input(runner, json!({ "type": "grid_release", "x": x, "y": 7 }));
+    settle(runner, Duration::from_millis(400));
+    internal_pulses(runner, 4);
+    held
+}
+
+fn bend_events_on(messages: &[RunnerMessage], slot: usize) -> Vec<(u8, u8, u8)> {
+    audio(messages)
+        .into_iter()
+        .filter_map(|event| match event {
+            MusicalEvent::Cc {
+                channel,
+                controller,
+                value,
+            } if usize::from(channel) == slot
+                && (controller == BEND_MSB || controller == BEND_LSB) =>
+            {
+                Some((channel, controller, value))
+            }
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn the_strip_bends_a_sampler_and_a_drum_played_by_a_step_layer_by_their_whole_range() {
+    for slot in [1usize, 5] {
+        let mut runner = factory_strip_runner(slot);
+        super::midi_note_in::press_play(&mut runner);
+        internal_pulses(&mut runner, 48);
+        assert_eq!(
+            held_strip_position(&mut runner, slot, 7),
+            Some(bend_position(4.0)),
+            "slot {slot} up"
+        );
+        assert_eq!(
+            held_strip_position(&mut runner, slot, 1),
+            Some(bend_position(-4.0)),
+            "slot {slot} down"
+        );
+        for other in (0..8).filter(|&other| other != slot) {
+            device_input(
+                &mut runner,
+                json!({ "type": "grid_press", "x": 0, "y": other }),
+            );
+            device_input(
+                &mut runner,
+                json!({ "type": "grid_release", "x": 0, "y": other }),
+            );
+        }
+        assert_eq!(
+            held_strip_position(&mut runner, slot, 7),
+            Some(bend_position(4.0)),
+            "slot {slot} with the other layers' Transpose off"
+        );
+        for other in (0..8).filter(|&other| other != slot) {
+            assert!(
+                bend_events_on(&runner.messages_without_snapshot().unwrap(), other).is_empty(),
+                "slot {other} is not bent by a layer that does not play it"
+            );
+        }
+    }
+}
