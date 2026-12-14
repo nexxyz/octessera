@@ -120,6 +120,7 @@ pub(super) fn is_excluded_binding_key(key: &str) -> bool {
             .split_once(".midiDrum.")
             .is_some_and(|(_, field)| !matches!(field, "enabled" | "channel" | "gateMs"))
         || key.ends_with(".noteOff")
+        || key.ends_with(".bendRange")
         || key.ends_with(".gateMode")
         || key.ends_with(".gateNote")
         || key.contains(".sample.slots.") && !key.ends_with(".startPct") && !key.ends_with(".loop")

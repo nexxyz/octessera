@@ -64,6 +64,13 @@ keyboard sending drums on channel 10 won't wander in by accident.
   plays it as that pad, with its Tune and Level, just like a finger on it; with
   In Transp. on, Follow Transp. moves it too. One difference: the key picks the
   pad, not a pitch, so Follow Pitch leaves it at the pad's own pitch.
+- The pitch bend wheel on a channel bends that layer's Live Inst: a synth, FM,
+  plucked, sampler or drum slot moves by its **Bend Range** (`Shape > I<n> >
+  Bend Range`, 2 semitones unless you say otherwise, up to 24), and a `MIDI
+  Inst.` slot passes the wheel on to its own channel untouched. The sustain
+  pedal holds the keys you let go of until you lift it (drums ignore it).
+  Reset All Controllers, Panic, loading a patch and Notes In off put the wheel
+  back to center and lift the pedal; Stop leaves the wheel alone.
 - Stop, Panic, loading a patch and switching MIDI Active or Notes In off let
   go of every key still held. Pause doesn't: a key you're still holding keeps
   playing.

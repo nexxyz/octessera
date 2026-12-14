@@ -37,6 +37,8 @@ pub(crate) struct NativeInstrumentSlot {
     pub(crate) sample_follow_transpose: bool,
     /// A note-off cuts this One-Shot instrument's sound; off, the sound plays out.
     pub(crate) note_off_cuts: bool,
+    /// Semitones a full pitch bend moves this slot, 0-24.
+    pub(crate) bend_range: u8,
     /// How long a One-Shot Synth, FM, Plucked or MIDI Inst. note holds.
     pub(crate) gate: crate::native_menu::NativeMenuNoteGate,
     pub(crate) sample_follow_pitch: bool,
@@ -135,6 +137,7 @@ impl NativeInstrumentSlot {
             sample_velocity_levels_enabled: false,
             sample_follow_transpose: false,
             note_off_cuts: false,
+            bend_range: super::slot_bend::DEFAULT_BEND_RANGE,
             gate: Default::default(),
             sample_follow_pitch: false,
             tile_stamp: NativeTileStamp::default(),

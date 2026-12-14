@@ -18,6 +18,19 @@ impl NativeRunner {
         let number_value = self.menu.number_for_key(key);
         let changed = match suffix {
             "noteBehavior" => self.fast_instrument_note_behavior_key(index, key),
+            "bendRange" => {
+                let range = u8::try_from(
+                    number_value?.clamp(0, i32::from(super::super::slot_bend::MAX_BEND_RANGE)),
+                )
+                .ok()?;
+                let instrument = self.instruments.get_mut(index)?;
+                if instrument.bend_range != range {
+                    instrument.bend_range = range;
+                    self.mark_fast_autosave_dirty();
+                    self.queue_slot_bends();
+                }
+                return Some(true);
+            }
             "mixer.volume" => self.fast_instrument_volume_key(index, number_value),
             "mixer.pan" => self.fast_instrument_pan_key(index, number_value),
             "synth.amp.gainPct" => self.fast_instrument_synth_key(

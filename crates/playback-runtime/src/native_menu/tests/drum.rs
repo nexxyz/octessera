@@ -34,6 +34,7 @@ fn drum_type_hides_note_mode_and_lists_drum_rows() {
             "Drum",
             "Mixer",
             "Signal",
+            "Bend Range",
             "Auto Label",
             "Name",
             "Slot Actions"

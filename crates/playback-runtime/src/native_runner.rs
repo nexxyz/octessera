@@ -104,6 +104,7 @@ mod instrument_runtime;
 mod instrument_type;
 mod json_path;
 pub(crate) mod json_voice_fields;
+mod keyboard_sustain;
 mod layer_behavior_config;
 mod layer_replacement;
 mod layer_state;
@@ -204,6 +205,7 @@ mod sequencer_page_rows;
 mod setup_portal_state;
 mod setup_system_results;
 mod signal_view;
+pub(crate) mod slot_bend;
 mod snapshot;
 mod state_instrument_types;
 mod state_link;
@@ -378,6 +380,9 @@ pub struct NativeRunner {
     midi_cc_mappings: [midi_cc_in::NativeMidiCcMapping; midi_cc_in::MIDI_CC_SLOT_COUNT],
     midi_cc_learn: Option<midi_cc_in::MidiCcLearn>,
     keyboard_notes: Vec<midi_note_in::HeldKeyboardNote>,
+    slot_bends: slot_bend::SlotBends,
+    /// Whether the sustain pedal is down on each keyboard channel.
+    sustain_down: [bool; LAYER_COUNT],
     live_keys: Vec<live_keys::LiveKey>,
     faders: play_pages::faders::NativeFaders,
     modulation_process: ModulationProcessState,

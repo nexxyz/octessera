@@ -57,7 +57,7 @@ pub fn clamp_musical_event(event: &MusicalEvent) -> ClampedMusicalEvent {
             value,
         } => ClampedMusicalEvent::Cc {
             channel: channel(slot),
-            controller: controller.min(127),
+            controller: controller.min(realtime_engine::synth::OUT_POLY_PRESSURE),
             value: value.min(127),
         },
     }

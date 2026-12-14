@@ -88,6 +88,11 @@ const ADDED_RUNTIME_KEYS: &[AddedKey] = &[
     },
     AddedKey {
         kinds: PATCH_DOCUMENTS,
+        path: &["instruments", "*", "bendRange"],
+        default: || Value::from(super::slot_bend::DEFAULT_BEND_RANGE),
+    },
+    AddedKey {
+        kinds: PATCH_DOCUMENTS,
         path: &["instruments", "*", "drum", "baseVelocity"],
         default: || Value::from(127),
     },

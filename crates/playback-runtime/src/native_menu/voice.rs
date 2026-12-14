@@ -223,6 +223,14 @@ pub(super) fn instrument_group(config: InstrumentMenuConfig<'_>) -> NativeMenuIt
             format!("signal.instrument.{}", config.index),
             SignalSource::Instrument(config.index),
         ));
+        children.push(number_item(
+            "Bend Range",
+            format!("{prefix}.bendRange"),
+            i32::from(config.slot.bend_range),
+            0,
+            i32::from(crate::native_runner::slot_bend::MAX_BEND_RANGE),
+            1,
+        ));
     }
     children.push(bool_item(
         "Auto Label",

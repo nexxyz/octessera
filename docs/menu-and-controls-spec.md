@@ -555,7 +555,9 @@ change; only the distance per detent does.
   through the same live keys as a Keys press (never step-quantized, no Delay, the layer's Arp and
   the Retrig of the Delay Stamp on the tile the layer's mapping plays the note on (the one its
   Looper records) while the key is down, dropped at its key-up; a note off the scale, on no tile,
-  repeats never); channels 9..16 are ignored. With
+  repeats never); channels 9..16 are ignored. The keyboard's pitch bend on channel n bends that
+  layer's Live Inst, and its sustain pedal (CC 64) holds the layer's keys that come up while it is
+  down (see Keyboard pitch bend and sustain below). With
   `System > MIDI > In Transp.` (default off) on, a key plays through its layer's Play
   Transpose as a finger does; off, untransposed. Internal slots sound
   through the audio engine (a Drum slot plays the voice whose Sound has that GM note, a Sampler
@@ -581,6 +583,21 @@ change; only the distance per detent does.
   its current mapping plays as that note (for Drum, Sampler and MIDI Drum slots: stamped with that voice,
   sample slot or note), without holding the tile, on the step a grid press would land on (see Input events below); notes no tile plays are not recorded. Off ignores incoming notes; CC In and Learn are unaffected either way. Full rules:
   [menu-tree/system.md](menu-tree/system.md#midi).
+- Keyboard pitch bend and sustain. Pitch bend, channel pressure and poly pressure from MIDI In
+  reach the runtime like Control Changes, the latest per channel and controller each tick. A pitch
+  bend on channel n (Notes In on) moves the Live Inst of layer Ln: an internal slot bends by its
+  `Bend Range` (`instruments.N.bendRange`, 0..24 semitones, default 2) times the bend, per block
+  with a 10 ms glide, sounding notes included, its filter Key Tracking following the bent pitch;
+  a MIDI Inst. slot sends the bend on its own channel unchanged (14 bits). Send MIDI `All` copies
+  an internal slot's bend to MIDI out as a plus and minus 2 semitone bend. The echo guard drops a
+  pitch bend or channel pressure coming back within 250 ms of one sent, as it does a CC.
+  Reset All Controllers (CC 121) on a channel, Notes In off, Panic and a patch load put the bend
+  back to center; Stop leaves it. The sustain pedal (CC 64, 64 and up is down) on channel n holds
+  that layer's keys that come up: they stay in its live keys and Arp pool and let go together at
+  the pedal's release, where an overdubbing Looper records the release; a Drum slot ignores the
+  pedal, a One-Shot with Note Off `cut` is cut then. All Sound Off, All Notes Off, channel mode
+  changes, CC 121, Stop, Panic, a patch load and Notes In off release them and clear the pedal.
+  CC 64 still reaches a CC In slot listening to it.
 - A timed MIDI note that starts again on the same channel before its note-off is due sends that
   note-off first, at the new note's time, and drops it from the schedule, so only the new note's own
   note-off ends it.

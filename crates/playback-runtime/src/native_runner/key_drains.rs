@@ -138,6 +138,7 @@ impl NativeRunner {
         self.clear_all_link_arp_state();
         self.live_keys.clear();
         self.forget_keyboard_notes(None, 0);
+        self.sustain_down = [false; super::LAYER_COUNT];
         let mut released = RoutedMusicalEvents::default();
         self.held_keys.release_all(&mut released);
         self.pending_note_offs.extend(released);

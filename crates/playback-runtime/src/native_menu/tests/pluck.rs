@@ -37,6 +37,7 @@ fn plucked_type_and_eight_rows_use_standard_oled_navigation() {
             "Plucked",
             "Mixer",
             "Signal",
+            "Bend Range",
             "Auto Label",
             "Name",
             "Slot Actions"

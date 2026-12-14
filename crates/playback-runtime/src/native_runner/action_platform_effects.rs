@@ -8,6 +8,8 @@ impl NativeRunner {
     /// Panic for the host, whose silence also ends a sounding sample preview and its mark.
     pub(super) fn midi_panic_effect(&mut self) -> RuntimePlatformEffect {
         self.display.transients.end_sample_preview();
+        self.reset_all_slot_bends();
+        self.release_sustained_keys(None);
         RuntimePlatformEffect::MidiPanic
     }
 

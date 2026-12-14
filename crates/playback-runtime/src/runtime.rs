@@ -238,6 +238,12 @@ pub struct PlaybackRuntime {
     sounding_notes: sounding_notes::SoundingNotes,
     mirrored_held_notes: internal_note_mirror::MirroredHeldNotes,
     sent_midi_notes: midi_echo::SentMidiNotes,
+    /// The most significant bits of the pitch bend each MIDI channel is about to send.
+    bend_msb: [u8; 16],
+    /// The key of the poly pressure each MIDI channel is about to send.
+    poly_key: [u8; 16],
+    /// The same for an internal slot's bend a mirrored copy is made of.
+    internal_bend_msb: [u8; 16],
     /// When MIDI In last sent Active Sensing (`0xFE`); `None` until it does and after its keys
     /// were let up for its silence.
     active_sensing_at: Option<Instant>,

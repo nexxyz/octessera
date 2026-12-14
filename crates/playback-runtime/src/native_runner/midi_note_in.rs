@@ -27,17 +27,42 @@ pub(super) struct HeldKeyboardNote {
     slot: u8,
     /// The tile the layer's Looper recorded the press on.
     recorded_tile: Option<u8>,
+    /// Its key is up but the sustain pedal on its channel holds it.
+    pub(super) sustained: bool,
+}
+
+impl HeldKeyboardNote {
+    pub(super) fn layer(&self) -> u8 {
+        self.layer
+    }
+
+    pub(super) fn note(&self) -> u8 {
+        self.note
+    }
+
+    pub(super) fn slot(&self) -> u8 {
+        self.slot
+    }
 }
 
 impl NativeRunner {
-    /// A note `PlaybackRuntime` recognized as the echo of one it sent never reaches here.
+    /// A note `PlaybackRuntime' recognized as the echo of one it sent never reaches here.
     pub(super) fn send_midi_note(&mut self, note: MidiNote) -> Result<Vec<RunnerMessage>, String> {
         let layer = usize::from(note.channel);
         let plays = self.midi.enabled && self.midi.notes_in && layer < LAYER_COUNT;
         // A key pressed while Notes In played still lets up after Notes In stops; a key-up of a
         // key Notes In never pressed, such as the echo of a note-off this runtime sent, releases
         // nothing.
-        let mut routed = self.let_up_keyboard_note(note.channel, note.note);
+        let sustained = self
+            .sustain_down
+            .get(usize::from(note.channel))
+            .copied()
+            .unwrap_or(false);
+        let mut routed = if note.velocity == 0 && sustained {
+            self.sustain_keyboard_note(note.channel, note.note)
+        } else {
+            self.let_up_keyboard_note(note.channel, note.note)
+        };
         if note.velocity > 0 && plays {
             match self.play_keyboard_note(note) {
                 Ok(played) => routed.extend(played),
@@ -61,6 +86,9 @@ impl NativeRunner {
 
     /// A keyboard's All Notes Off on `channel` lets up every key still down on that channel.
     pub(super) fn send_all_notes_off(&mut self, channel: u8) -> Result<Vec<RunnerMessage>, String> {
+        if let Some(down) = self.sustain_down.get_mut(usize::from(channel)) {
+            *down = false;
+        }
         let notes = self
             .keyboard_notes
             .iter()
@@ -132,6 +160,7 @@ impl NativeRunner {
             note: note.note,
             slot,
             recorded_tile,
+            sustained: false,
         });
         match self.end_waiting_link_offs(layer, waiting) {
             Ok(ended) => played.extend(ended),
@@ -224,7 +253,7 @@ impl NativeRunner {
 
     /// Lets up the keyboard key on `channel` and `note` if it is down: its layer's Looper records
     /// the release, and its live key lets go.
-    fn let_up_keyboard_note(&mut self, channel: u8, note: u8) -> RoutedMusicalEvents {
+    pub(super) fn let_up_keyboard_note(&mut self, channel: u8, note: u8) -> RoutedMusicalEvents {
         let Some(index) = self
             .keyboard_notes
             .iter()
@@ -236,7 +265,10 @@ impl NativeRunner {
         self.let_go_of_keyboard_note(held)
     }
 
-    fn let_go_of_keyboard_note(&mut self, held: HeldKeyboardNote) -> RoutedMusicalEvents {
+    pub(super) fn let_go_of_keyboard_note(
+        &mut self,
+        held: HeldKeyboardNote,
+    ) -> RoutedMusicalEvents {
         let layer = usize::from(held.layer);
         self.record_keyboard_release(layer, held.recorded_tile);
         self.let_up_live_key(layer, LiveFinger::Note(held.note))
@@ -245,6 +277,10 @@ impl NativeRunner {
     /// Releases every keyboard key still down, as Notes In turning off does, or with
     /// `forwarded_only` just the keys forwarded to a MIDI slot, as Notes Thru turning off does.
     pub(super) fn release_keyboard_notes(&mut self, forwarded_only: bool) {
+        if !forwarded_only {
+            self.reset_keyboard_bend(None);
+            self.sustain_down = [false; LAYER_COUNT];
+        }
         let (letting_up, kept): (Vec<_>, Vec<_>) = std::mem::take(&mut self.keyboard_notes)
             .into_iter()
             .partition(|held| {

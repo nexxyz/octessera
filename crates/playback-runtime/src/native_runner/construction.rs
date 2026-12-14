@@ -117,6 +117,8 @@ impl NativeRunner {
             midi_cc_mappings: super::midi_cc_in::default_midi_cc_mappings(),
             midi_cc_learn: None,
             keyboard_notes: Vec::with_capacity(16),
+            slot_bends: Default::default(),
+            sustain_down: [false; super::LAYER_COUNT],
             live_keys: Vec::with_capacity(16),
             faders: Default::default(),
             modulation_process: ModulationProcessState::default(),

@@ -31,6 +31,7 @@ pub(super) fn instrument_audio_payload(instrument: &NativeInstrumentSlot) -> Val
         "type": instrument.kind,
         "noteBehavior": if matches!(instrument.kind, InstrumentType::Drum | InstrumentType::MidiDrum) { "oneshot" } else { instrument.note_behavior.wire_name() },
         "noteOff": if instrument.note_off_cuts { "cut" } else { "ignore" },
+        "bendRange": instrument.bend_range,
         "gateMode": if instrument.gate.by_note { "note" } else { "ms" },
         "gateMs": instrument.gate.ms,
         "gateNote": instrument.gate.note,

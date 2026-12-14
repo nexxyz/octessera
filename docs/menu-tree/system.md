@@ -277,7 +277,14 @@ Live Show Mode > End, MIDI port rows, and Bluetooth rows run without confirmatio
   Octessera itself played that channel and key less than 250 ms before. Stop,
   Panic, a patch load, MIDI Active off and Notes In off release every held keyboard note, forwarded
   ones too, and Pause keeps the keys still down; a keyboard's All Sound Off (CC 120), All Notes Off (CC 123) or channel mode change (CC 124-127) releases the keys still down on its channel. The
-  sustain pedal (CC 64) does nothing to Notes In keys. When the MIDI In port goes away or is
+  sustain pedal (CC 64) on a channel holds that layer's keys that come up while it is down (a
+  Drum slot ignores it); they let go together when it comes up, the layer's Looper records their
+  release then, and a key still sounding in the layer's Arp stays in its pool. All Sound Off,
+  All Notes Off, channel mode changes, Reset All Controllers (CC 121), Stop, Panic, a patch load
+  and Notes In off release the sustained keys and clear the pedal. A CC In slot listening to CC 64
+  still hears it. A keyboard's pitch bend on channel n bends the Live Inst of layer Ln (see
+  [Bend Range](shape.md)); Reset All Controllers, Notes In off, Panic and a patch load put it
+  back to center, Stop leaves it. When the MIDI In port goes away or is
   replaced (its keyboard unplugged, another port picked, or USB MIDI switched between the gadget
   and MIDI Host), the host sends that All Notes Off on all 16 channels, so a key held there is
   let up as if its finger lifted; the desktop notices an unplugged keyboard within a second, and one

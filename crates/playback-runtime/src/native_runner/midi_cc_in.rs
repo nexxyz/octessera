@@ -2,7 +2,7 @@ use super::action_bindings::BindingTarget;
 use super::modulation::source::ModulationSourceId;
 use super::{param_binding_from_payload, param_binding_payload, NativeParamBinding, NativeRunner};
 use crate::protocol::RunnerMessage;
-use crate::runtime::MidiControlChange;
+use crate::runtime::{MidiControlChange, CHANNEL_PRESSURE, PITCH_BEND};
 use serde_json::{json, Value};
 use std::time::{Duration, Instant};
 
@@ -131,12 +131,24 @@ impl NativeRunner {
         if !self.midi.enabled {
             return self.messages_without_snapshot();
         }
+        if change.controller == PITCH_BEND {
+            return self.send_keyboard_bend(change);
+        }
+        self.forward_keyboard_control(&change);
+        if change.controller >= CHANNEL_PRESSURE {
+            return self.messages_without_snapshot();
+        }
         if change.controller == RESET_ALL_CONTROLLERS {
+            self.reset_keyboard_bend(Some(change.channel));
+            self.release_sustained_keys(Some(change.channel));
             self.reset_midi_cc_sources(&change);
             return self.messages_without_snapshot();
         }
         if change.lets_keys_up() {
             return self.send_all_notes_off(change.channel);
+        }
+        if change.controller == super::keyboard_sustain::SUSTAIN_PEDAL {
+            self.move_sustain_pedal(&change);
         }
         if let Some(learn) = self.midi_cc_learn.take() {
             self.learn_midi_cc(learn.slot, change);

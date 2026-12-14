@@ -68,6 +68,13 @@ pub(super) fn validate_instruments(runtime: &Map<String, Value>) -> Result<(), S
             &NoteBehavior::ALL.map(NoteBehavior::wire_name),
         )?;
         enum_field(instrument, "noteOff", &path, &NOTE_OFF_MODES)?;
+        unsigned_field(
+            instrument,
+            "bendRange",
+            &path,
+            0,
+            crate::native_runner::slot_bend::MAX_BEND_RANGE.into(),
+        )?;
         enum_field(instrument, "gateMode", &path, &["ms", "note"])?;
         let (gate_min, gate_max) = NOTE_GATE_MS;
         unsigned_field(
