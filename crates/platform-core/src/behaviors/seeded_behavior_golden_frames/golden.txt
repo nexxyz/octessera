@@ -33,7 +33,7 @@ forest_fire
   ticks 17-32: f7c53cec 98561930 9ced5b43 c1c2696f 16b8d5f1 bfac42ba c003837d ba9c2fd0 95c7041d cd0a4ccc d2ee96f0 724acc92 569050ca a51360d6 bfc8b264 6f9da4ab
   ticks 33-48: b10491b8 ac2bc58d 92d8ef59 2b42afeb 2b42afeb 5d29803e 72d2192a 1963202e 3e6d4bd2 a86509bf a86509bf a86509bf 763630a5 20d4c267 20d4c267 20d4c267
   ticks 49-64: 6bbca24e 6bbca24e 305b0589 c7e4a80c 18faa9ca 135c882d 135c882d 939c99d9 939c99d9 94660267 bfdd13d1 94d41608 7f49ca2d 992cf6a7 5e162b2d c2e20c9f
-  ticks 65-80: 659a5054 1c12ef78 09092405 4429d613 049066b3 209d4b42 ca296e57 9b45f1f7 680cefec 23b5a88f 2248711f d68ca3f7 7ea5284f 533ceb11 70f7ef33 089f63d0
+  ticks 65-80: 659a5054 1c12ef78 09092405 4429d613 049066b3 209d4b42 ca296e57 9b45f1f7 680cefec 23b5a88f 53e3c741 d68ca3f7 7ea5284f 533ceb11 70f7ef33 089f63d0
   ticks 81-96: 59fdd66c b13babf8 52165ac6 7baeb8d4 b5d21920 7525f655 d3a71687 97ff562e 5b5d57e1 81cfd452 cc7571cc 50b54e05 480c83b4 6ee91bd5 9625ed27 f37b67d7
   tick  8 frame: S.S...SS SS..S.SS ...SSS.. ..SS.SS. S..dA.S. S.A.SSS. ..SSSSS. SS.SSSS.
   tick 96 frame: S.S....S ....SSSS S.S...SS .......S .S..SS.. .....S.S .S...S.S S.SSS..S
@@ -591,19 +591,19 @@ cyclic actions
   ticks 1-96 by 16: d918e977 567c5484 6183439e 2253321a 9d7f805c 15336988
 
 forest_fire treeDensityPct=67
-  ticks 1-96 by 16: 30a31208 fb4cc759 43ab25d7 2c537c60 eb9ca491 cfe037c7
+  ticks 1-96 by 16: 30a31208 d3048cec b9ff0635 0b8763d6 e150622f cfe037c7
 
 forest_fire growChancePct=52
   ticks 1-96 by 16: 3c0c758e 11319575 d89812bd 1d555f28 90d24822 27744b1a
 
 forest_fire spreadChancePct=80
-  ticks 1-96 by 16: d73bee15 59d246c2 165ead09 93d40f85 2da5dba3 bf8e0b19
+  ticks 1-96 by 16: d73bee15 59d246c2 165ead09 93d40f85 2da5dba3 7604fa6e
 
 forest_fire reseedThresholdPct=100
-  ticks 1-96 by 16: af85864c f6123a85 6d0c936f c90984f1 bfec9087 6117b141
+  ticks 1-96 by 16: af85864c 6c812bf4 7ff0c061 c90984f1 bfec9087 6117b141
 
 forest_fire lightningChancePerThousand=10
-  ticks 1-96 by 16: 286fc528 d7515593 d1922d58 dbec3261 6eb3369e 4cc4055d
+  ticks 1-96 by 16: 286fc528 d7515593 82d88ea8 dbec3261 6eb3369e 4cc4055d
 
 forest_fire actions
   ticks 1-96 by 16: 331118ae 732fce83 fd9a646c 8d73064e 327ca84f d18884bc

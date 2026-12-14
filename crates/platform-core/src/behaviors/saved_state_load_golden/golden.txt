@@ -109,7 +109,7 @@ forest_fire reseedThresholdPct: 10af34f1
 forest_fire reseedThresholdPct wrong kind: 81b3295c
 forest_fire spreadChancePct: 41370c75
 forest_fire spreadChancePct wrong kind: 81b3295c
-forest_fire treeDensityPct: 47ebed94
+forest_fire treeDensityPct: 229674f0
 forest_fire treeDensityPct wrong kind: 81b3295c
 forest_fire triggerTypes: efcdc784
 forest_fire triggerTypes wrong kind: a0aba0bb
