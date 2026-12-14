@@ -327,6 +327,7 @@ fn a_high_plucked_note_at_the_widest_fastest_vibrato_stays_finite_and_smooth() {
         (VibratoParamId::RateHz, 1200.0),
     ]);
     assert!(wobbling.iter().all(|sample| sample.is_finite()));
+    assert!(plain.iter().zip(&wobbling).any(|(a, b)| a != b));
     let peak = |rendered: &[f32]| rendered.iter().fold(0.0_f32, |peak, s| peak.max(s.abs()));
     assert!(
         peak(&wobbling) <= peak(&plain) * 1.25,

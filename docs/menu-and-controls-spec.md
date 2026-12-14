@@ -468,13 +468,13 @@ change; only the distance per detent does.
 - Time steps snap to the step size; frequency steps always move at least one stored unit. Curved
   rows ignore the row's linear `step`.
 - Time rows include envelope Attack/Decay/Release on every instrument; Plucked Decay; Drum Decay,
-  Attack, and Sweep Time; instrument Vibrato `Delay`; `Note Length`, MIDI Drum `Gate`, bus FX delay/slice/
-  compressor/duck times, mod-delay `Base` and `Depth` (stored in tenths), and the Play FX
-  times (Freeze `Release`, Filter Sweep `Sweep In`/`Sweep Out`, Pitch Shift `Slide In`/
-  `Slide Out`).
-- Frequency rows include Plucked `Body Freq`, instrument Vibrato `Rate`, FX `Rate`, `Center`, EQ `Mid Freq`, and the Play
-  Stutter `Rate`. Instrument filter cutoffs keep their logarithmic `0..255` index with linear
-  steps.
+  Attack, and Sweep Time; instrument Vibrato `Delay`; `Note Length`, MIDI Drum `Gate`, bus FX
+  delay/slice/compressor/duck times, mod-delay `Base` and `Depth` (stored in tenths), and the Play
+  FX times (Freeze `Release`, Filter Sweep `Sweep In`/`Sweep Out`, Pitch Shift
+  `Slide In`/`Slide Out`).
+- Frequency rows include Plucked `Body Freq`, instrument Vibrato `Rate`, FX `Rate`, `Center`, EQ
+  `Mid Freq`, and the Play Stutter `Rate`. Instrument filter cutoffs keep their logarithmic `0..255`
+  index with linear steps.
 - Bipolar mod-delay `Feedback` stays linear. `Play > XY > Glide` and `Play > Transpose > Bend Glide` are time rows like the others.
 - Faders rows, Play XY, layer X/Y axes and MIDI CC In map onto the same curve: the value at a
   share of a target's range is the one whose value bar shows that share, so a Wah `Center`
@@ -1611,9 +1611,9 @@ is one of the keys under test.
 - Everything else switches at once: envelope times and sustain, waveforms, octaves, filter and FX
   types, FM Ratio and Fine, values a voice reads only when it starts (Pluck pick, dispersion, and
   body; drum per-sound values; Sampler Tune, Gain, Velocity, Env Amount, Key Tracking, and
-  envelope stages before Release), FX Rates, Attack and Release,
-  Glitch Chance and Slice, Bitcrusher Bits and Rate Div, and the instrument Vibrato rows (each
-  voice moves its vibrato pitch once per render block anyway).
+  envelope stages before Release; instrument Vibrato Delay and Phase), FX Rates, Attack and
+  Release, Glitch Chance and Slice, Bitcrusher Bits and Rate Div, and instrument Vibrato
+  Enabled, Depth and Rate (each voice moves its vibrato pitch once per render block anyway).
 - Delay Time, in ms or as a note (up to 6 s, a 1/1 at 40 BPM), glides to a new value like tape
   on a 50 ms curve whenever it changes live: a menu edit, a tempo change in note mode, Aux, a
   Fader, or modulation. A patch or config load lands on its Time at once. Either way the echoes

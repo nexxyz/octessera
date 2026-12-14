@@ -117,7 +117,7 @@ pub struct SampleAssignmentDto {
     pub(in crate::native_runner) tune_cents: Option<i8>,
 }
 
-#[derive(Clone, Debug, Default, Deserialize, PartialEq, Serialize)]
+#[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct VibratoDto {
     #[serde(skip_serializing_if = "Option::is_none")]
