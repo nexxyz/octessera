@@ -17,7 +17,7 @@ mod sources;
 mod stopped;
 
 /// A Keys layer at step quantize stepping every 12 pulses, its Arp in `mode` at `speed`.
-fn arp_keys(mode: ArpMode, speed: &str) -> NativeRunner {
+pub(super) fn arp_keys(mode: ArpMode, speed: &str) -> NativeRunner {
     let mut runner = quantized_keys();
     let arp = &mut runner.layers[0].link.arp;
     arp.mode = mode;
@@ -29,7 +29,7 @@ fn arp_keys(mode: ArpMode, speed: &str) -> NativeRunner {
 const TILES: [(usize, usize); 4] = [(1, 1), (2, 2), (4, 3), (6, 5)];
 
 /// Presses the `index`th of `TILES`.
-fn press(runner: &mut NativeRunner, index: usize) {
+pub(super) fn press(runner: &mut NativeRunner, index: usize) {
     let (x, y) = TILES[index - 1];
     device_input(runner, json!({ "type": "grid_press", "x": x, "y": y }));
 }

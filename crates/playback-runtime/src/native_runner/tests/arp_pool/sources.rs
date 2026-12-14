@@ -125,6 +125,28 @@ fn notes_in_keys_join_the_pool_until_their_key_up() {
     assert_eq!(notes(&played), [60, 64, 60, 60, 60]);
 }
 
+/// Under the sustain pedal a key-up leaves its key in the pool; the pedal coming up takes it out.
+#[test]
+fn sustained_notes_in_keys_stay_in_the_pool_until_the_pedal_comes_up() {
+    use super::super::midi_note_in::send_note;
+    let mut runner = super::super::midi_note_in::keyboard_runner("keys");
+    runner.transport.transport = RuntimeTransportState::Playing;
+    runner.layers[0].link.arp.mode = ArpMode::Up;
+    let pedal = |runner: &mut NativeRunner, value| {
+        let change = crate::MidiControlChange::parse(&[0xB0, 64, value]).unwrap();
+        runner.send(change.into()).unwrap();
+    };
+    pedal(&mut runner, 127);
+    send_note(&mut runner, [0x90, 60, 90]);
+    send_note(&mut runner, [0x90, 64, 90]);
+    send_note(&mut runner, [0x80, 64, 0]);
+    assert_eq!(arp_pool_keys(&runner, 0), [(0, 60), (0, 64)]);
+    let played = turns(&mut runner, 18);
+    assert!(notes(&played).contains(&64), "{:?}", notes(&played));
+    pedal(&mut runner, 0);
+    assert_eq!(arp_pool_keys(&runner, 0), [(0, 60)]);
+}
+
 /// A Drum's pads go round in pad order, take no Octaves copies and keep their own length.
 #[test]
 fn drum_pads_go_round_in_pad_order_without_octaves() {

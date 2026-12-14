@@ -217,3 +217,67 @@ fn a_midi_slots_bend_row_ramps_as_pitch_bend_over_the_slot_glide_one_value_per_t
     assert!(midi_cc(&runner.messages_without_snapshot().unwrap()).is_empty());
     assert!(runner.next_xy_glide_deadline().is_none());
 }
+
+/// A bend row set up front: every path that sounds a note on the slot (a scan step, a Delay Stamp
+/// copy, an Arp turn, a Looper replay, a live press, a Notes In key) plays it bent by the slot,
+/// and none sends a bend of its own.
+#[test]
+fn every_note_path_plays_the_bent_slot_and_sends_no_bend_of_its_own() {
+    use super::delay_stamps::scan_with_stamps;
+    use super::step_landing::pulse_by_pulse;
+    let bent = |runner: &mut NativeRunner| {
+        runner.instruments[0].bend_range = 12;
+        assert!(runner
+            .menu
+            .set_number_value_for_key("instruments.0.bend", 50));
+        runner
+            .apply_or_schedule_menu_key("instruments.0.bend")
+            .unwrap();
+        let held = audio(&runner.messages_without_snapshot().unwrap());
+        assert_eq!(held, pair(0, bend_position(6.0)));
+    };
+    let counts = |messages: &[RunnerMessage]| {
+        let events = audio(messages);
+        let on = events
+            .iter()
+            .filter(|event| matches!(event, MusicalEvent::NoteOn { channel: 0, .. }))
+            .count();
+        let bends = events
+            .iter()
+            .filter(|event| matches!(event, MusicalEvent::Cc { controller, .. } if [BEND_MSB, BEND_LSB].contains(controller)))
+            .count();
+        (on > 0, bends)
+    };
+
+    let mut scan = super::scan_events::scan_runner("hold", &[1]);
+    bent(&mut scan);
+    scan.transport.transport = RuntimeTransportState::Playing;
+    assert_eq!(counts(&pulse_by_pulse(&mut scan, 24)), (true, 0), "step");
+
+    let mut stamped = scan_with_stamps(ScanLanes::Poly, 1, 0);
+    bent(&mut stamped);
+    assert_eq!(
+        counts(&pulse_by_pulse(&mut stamped, 24)),
+        (true, 0),
+        "Delay copy"
+    );
+
+    let mut arp = super::arp_pool::arp_keys(ArpMode::Up, "1/16");
+    bent(&mut arp);
+    arp.transport.transport = RuntimeTransportState::Playing;
+    for index in [1, 2] {
+        super::arp_pool::press(&mut arp, index);
+    }
+    assert_eq!(counts(&pulse_by_pulse(&mut arp, 24)), (true, 0), "Arp turn");
+
+    let mut looper = super::midi_note_in::playing_looper();
+    bent(&mut looper);
+    let note = super::midi_note_in::tile_notes()[0];
+    super::midi_note_in::send_note(&mut looper, [0x90, note, 100]);
+    super::midi_note_in::send_note(&mut looper, [0x80, note, 0]);
+    assert_eq!(
+        counts(&pulse_by_pulse(&mut looper, 96)),
+        (true, 0),
+        "Looper replay"
+    );
+}

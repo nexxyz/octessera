@@ -48,7 +48,7 @@ fn event_times(runner: &mut NativeRunner, pulses: u32) -> Vec<(f64, String)> {
 
 /// Column 1 of the scanned row is lit; it and the dark column 2 after it carry the stamps given,
 /// stamp 1 with Delay 1/2 and stamp 2 with Delay 2/3.
-fn scan_with_stamps(lanes: ScanLanes, lit_stamp: u8, dark_stamp: u8) -> NativeRunner {
+pub(super) fn scan_with_stamps(lanes: ScanLanes, lit_stamp: u8, dark_stamp: u8) -> NativeRunner {
     let mut runner = scan_runner("hold", &[1]);
     set_actions(&mut runner, 0, ON_OFF);
     let link = &mut runner.layers[0].link;

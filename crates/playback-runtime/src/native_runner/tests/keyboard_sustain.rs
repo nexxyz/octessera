@@ -31,6 +31,19 @@ fn a_key_up_under_the_pedal_waits_for_the_pedal_to_come_up() {
 }
 
 #[test]
+fn a_drum_slot_lets_its_key_go_at_once_under_the_pedal() {
+    let mut runner = keyboard_runner("keys");
+    runner.instruments[0].kind = InstrumentType::Drum;
+    send_cc(&mut runner, 0xB0, 64, 127);
+    send_note(&mut runner, [0x90, 60, 100]);
+    send_note(&mut runner, [0x80, 60, 0]);
+    assert!(
+        runner.keyboard_keys().is_empty(),
+        "no key waits on the pedal"
+    );
+}
+
+#[test]
 fn the_pedal_is_per_channel_and_a_key_pressed_again_strikes_afresh() {
     let mut runner = keyboard_runner("keys");
     send_cc(&mut runner, 0xB1, 64, 127);
