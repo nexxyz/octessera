@@ -3,6 +3,7 @@ use crate::audio_priority::{LiftedMemoryLock, ProcessMemory};
 
 pub(super) const EXPORT_CONFIRM_LIFETIME: Duration = Duration::from_secs(60);
 const TRANSPORT_STOP_WAIT: Duration = Duration::from_secs(3);
+const FRESH_TRANSPORT_WAIT: Duration = Duration::from_millis(250);
 
 /// Where an HTTP export stands. An export runs with playback stopped: while the transport plays
 /// it waits on the device for Main (stop and export) or Back (cancel).
@@ -86,13 +87,21 @@ pub(super) fn begin_export(inner: &Arc<TransferInner>) -> Result<ExportRun, Expo
                 "another export or restore is running",
             ));
         }
-        if !inner.playing.load(Ordering::Acquire) {
-            state.export = ExportGate::Running;
-            return Ok(ExportRun {
-                inner: inner.clone(),
-                _hold: PlaybackHold::new(&inner.playback_hold),
-            });
-        }
+        state.export = ExportGate::Running;
+    }
+    let run = ExportRun {
+        inner: inner.clone(),
+        _hold: PlaybackHold::new(&inner.playback_hold),
+    };
+    wait_for_fresh_transport_state(inner);
+    if !inner.playing.load(Ordering::Acquire) {
+        return Ok(run);
+    }
+    {
+        let mut state = inner
+            .state
+            .lock()
+            .map_err(|_| error(503, "unavailable", "the transfer is unavailable"))?;
         state.export = ExportGate::Asking {
             deadline: Instant::now() + inner.export_confirm_lifetime(),
             answer: None,
@@ -145,10 +154,19 @@ pub(super) fn begin_export(inner: &Arc<TransferInner>) -> Result<ExportRun, Expo
     if let Ok(mut state) = inner.state.lock() {
         state.export = ExportGate::Running;
     }
-    Ok(ExportRun {
-        inner: inner.clone(),
-        _hold: PlaybackHold::new(&inner.playback_hold),
-    })
+    Ok(run)
+}
+
+/// A start the runner took just before the hold was set may not be published yet. The runtime
+/// publishes after every output, and the output of that start follows it at once, so the next
+/// publication after the hold is fresh. A quiet loop has nothing pending, so the wait is short.
+fn wait_for_fresh_transport_state(inner: &TransferInner) {
+    let seen = inner.transport_publications.load(Ordering::Acquire);
+    let deadline = Instant::now() + FRESH_TRANSPORT_WAIT;
+    while inner.transport_publications.load(Ordering::Acquire) == seen && Instant::now() < deadline
+    {
+        thread::sleep(Duration::from_millis(5));
+    }
 }
 
 /// Runs `work` with playback held and the memory lock lifted. The lock comes back, after the
@@ -191,6 +209,9 @@ impl UserDataTransferService {
     /// The runtime reports whether the transport plays, so an export knows whether to ask.
     pub(crate) fn observe_transport_playing(&self, playing: bool) {
         self.inner.playing.store(playing, Ordering::Release);
+        self.inner
+            .transport_publications
+            .fetch_add(1, Ordering::Release);
     }
 
     /// An approval on the device asked for playback to stop; the runtime then calls

@@ -110,6 +110,7 @@ fn canceling_an_export_while_playing_ends_the_request_with_an_error() {
     assert!(body.contains("export_declined"), "{body}");
     assert!(body.contains("Stop playback to export"), "{body}");
     assert!(!service.transport_stop_requested());
+    assert!(!service.playback_hold_flag().load(Ordering::Acquire));
     service.stop();
     let _ = fs::remove_dir_all(root);
 }
@@ -126,6 +127,7 @@ fn an_unanswered_export_question_times_out_with_an_error() {
 
     assert_eq!(status, 409);
     assert!(body.contains("export_not_confirmed"), "{body}");
+    assert!(!service.playback_hold_flag().load(Ordering::Acquire));
     service.stop();
     let _ = fs::remove_dir_all(root);
 }
@@ -229,6 +231,30 @@ fn confirming_a_restore_while_playing_stops_playback_before_the_backup_runs() {
     let status = restore_request(&service, "GET", "/restore/status", &code, &[]);
     assert!(String::from_utf8(status.1).unwrap().contains("restored"));
     service.store_write_barrier().acknowledge();
+    service.stop();
+    let _ = fs::remove_dir_all(root);
+}
+
+#[test]
+fn the_hold_is_set_before_the_transport_state_is_read() {
+    let (service, root, code) = open("export-gate-order");
+    let hold = service.playback_hold_flag();
+    let asker = service.clone();
+    let request = thread::spawn(move || restore_request(&asker, "GET", "/export", &code, &[]));
+    let deadline = Instant::now() + Duration::from_secs(5);
+    while !hold.load(Ordering::Acquire) {
+        assert!(Instant::now() < deadline, "the export never took the hold");
+        thread::sleep(Duration::from_millis(1));
+    }
+
+    // A Play the runner took just before the hold, published only now.
+    service.observe_transport_playing(true);
+
+    wait_for_phase(&service, RuntimeUserDataTransferPhase::ConfirmExport);
+    assert!(hold.load(Ordering::Acquire));
+    assert!(input(&service, BACK) == false);
+    assert_eq!(request.join().unwrap().0, 409);
+    assert!(!hold.load(Ordering::Acquire));
     service.stop();
     let _ = fs::remove_dir_all(root);
 }
