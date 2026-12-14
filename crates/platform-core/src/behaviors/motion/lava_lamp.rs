@@ -7,7 +7,6 @@ use crate::behaviors::native_impl::config_items::{action_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::level_trigger_types;
 use crate::behaviors::native_impl::grid_transitions::{PlayedTiles, TILE_COUNT};
 use crate::behaviors::native_impl::state_codec::{array_items, capped_field};
-use crate::behaviors::particle_world::count_to_grow;
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use serde::{Deserialize, Serialize};
@@ -44,9 +43,10 @@ pub struct LavaLampState {
     pub tick_counter: u64,
     #[serde(rename = "lastMergeCount", skip_serializing, skip_deserializing)]
     pub last_merge_count: u8,
-    /// The Blob Count set since the last step, or a saved count still to grow to, which the next
-    /// step brings the lamp to.
-    #[serde(skip)]
+    /// The Blob Count set since the last step, which the next step brings the lamp to; saved
+    /// only while pending, so a lamp saved while stopped keeps it, and a merge, which lowers
+    /// `activeCount` alone, is not mistaken for a count still to grow to.
+    #[serde(rename = "blobTarget", skip_serializing_if = "Option::is_none")]
     pub blob_target: Option<u8>,
 }
 impl BehaviorWorld for LavaLampState {
@@ -193,9 +193,11 @@ fn from_config(v: &Value) -> LavaLampState {
     s.vy = norm_vel(array_items(v, "vy"), &s.vy);
     s.radius = norm_r(array_items(v, "radius"), &s.radius);
     s.blob_count = capped_field(v, "blobCount", 4, 8).max(1);
-    let (active_count, blob_target) = count_to_grow(v, usize::from(s.blob_count));
-    s.active_count = active_count as u8;
-    s.blob_target = blob_target.map(|count| count as u8);
+    s.active_count = capped_field(v, "activeCount", s.blob_count, 8).max(1);
+    s.blob_target = v
+        .get("blobTarget")
+        .and_then(Value::as_u64)
+        .map(|count| count.clamp(1, 8) as u8);
     s.viscosity_pct = capped_field(v, "viscosityPct", 30, 100);
     s.heat_pct = capped_field(v, "heatPct", 45, 100);
     s.merge_pct = capped_field(v, "mergePct", 25, 100);
