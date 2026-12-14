@@ -1,0 +1,71 @@
+{
+  "kind": "octessera.system",
+  "runtimeConfig": {
+    "audioOutputs": {
+      "dac": true,
+      "hdmi": false,
+      "usb": false
+    },
+    "autoSaveDefault": false,
+    "auxAutoHints": true,
+    "auxAutoMapEnabled": true,
+    "auxManualHints": true,
+    "auxPriority": "manual",
+    "bluetooth": {
+      "audio": false,
+      "enabled": false
+    },
+    "buttonBrightness": 35,
+    "dimTimerSeconds": 60,
+    "displayBrightness": 12,
+    "dsp": {
+      "busIdleThreshold": "-120",
+      "workerWarningThreshold": "85"
+    },
+    "ghostTiles": false,
+    "gridBrightness": 25,
+    "hdmi": {
+      "cycleMeasures": 4,
+      "mode": "live-grid",
+      "showGridlines": false
+    },
+    "homeVisual": "scope",
+    "mainFont": "octessera",
+    "masterVolume": 73,
+    "midi": {
+      "clockInEnabled": false,
+      "clockOutEnabled": false,
+      "enabled": false,
+      "inId": null,
+      "notesIn": true,
+      "notesInTranspose": false,
+      "notesThru": false,
+      "outId": null,
+      "respondToStartStop": true,
+      "sendInstruments": "midi",
+      "syncMode": "internal"
+    },
+    "numericDisplayMode": "bar",
+    "perfViewAtBoot": false,
+    "perfViewOnBack": true,
+    "recording": {
+      "maxMinutes": 10
+    },
+    "rollingBackups": true,
+    "sampleFavouriteDirs": [],
+    "screenSleepSeconds": 60,
+    "smallFont": "octessera",
+    "sound": {
+      "optimizeFor": "latency",
+      "voiceStealingMode": "auto-balanced"
+    },
+    "usb": {
+      "dataRole": "gadget",
+      "midiOutEnabled": false
+    },
+    "wifi": {
+      "enabled": true
+    }
+  },
+  "schemaVersion": 1
+}
