@@ -63,7 +63,12 @@ pub(super) fn apply_persistent_modulation_values(
         runner.refresh_active_mapping_config();
         runner.refresh_active_interpretation_profile();
     }
-    if mark_persistent_dirty && !changed_keys.is_empty() {
+    if mark_persistent_dirty
+        && changed_keys.iter().any(|key| {
+            !super::keys::parse_instrument_binding_key(key)
+                .is_some_and(|(_, field)| field == "bend")
+        })
+    {
         runner.mark_fast_autosave_dirty();
     }
     changed_keys

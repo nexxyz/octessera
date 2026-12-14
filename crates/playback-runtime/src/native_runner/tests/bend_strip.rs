@@ -154,10 +154,15 @@ fn a_cc_in_slot_on_the_bend_row_bends_the_slot_and_never_saves() {
             .map(|binding| binding.key.as_str()),
         Some("instruments.0.bend")
     );
+    let marks = runner.fast_autosave_marks;
     let change = crate::MidiControlChange::parse(&[0xB0, 1, 127]).unwrap();
     let messages = runner.send(change.into()).unwrap();
     assert_eq!(position(&bend_events(&messages)), Some(bend_position(12.0)));
     assert_eq!(runner.instruments[0].bend_pct, 100);
+    assert_eq!(
+        runner.fast_autosave_marks, marks,
+        "a live knob marks no patch dirty"
+    );
 }
 
 #[test]
