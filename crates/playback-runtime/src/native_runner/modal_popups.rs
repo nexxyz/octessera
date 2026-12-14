@@ -20,7 +20,7 @@ impl NativeRunner {
                 "Fn+left edge: pick layer",
                 "Fn+right edge: Play page",
                 "Sh+Fn+right edge: musical",
-                "Sh+Fn+left edge: mute layer",
+                "Sh+Fn+left edge: gate layer",
                 "Fn+Aux: bind it",
                 "Fn+Main: Aux mappings",
             ]
