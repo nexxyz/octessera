@@ -2,6 +2,7 @@
 //! input cannot loop them back in through MIDI In as keyboard notes or a Start that restarts.
 
 use super::{MidiControlChange, MidiNote, CHANNEL_PRESSURE, PITCH_BEND, POLY_PRESSURE};
+use crate::protocol::HostMessage;
 use std::time::{Duration, Instant};
 
 /// For this long after this runtime plays a note-on of its own (a layer's note, a Keys press or a
@@ -71,6 +72,41 @@ impl Default for SentMidiNotes {
             transport: [None; 3],
             controls: vec![SentControls::default(); CONTROL_KEYS].into_boxed_slice(),
         }
+    }
+}
+
+/// The keyboard note or control a MIDI In message carries, which a thru passes on to MIDI out.
+pub(super) fn relayed_input(
+    message: &HostMessage,
+) -> (Option<MidiNote>, Option<MidiControlChange>) {
+    match *message {
+        HostMessage::MidiNote {
+            channel,
+            note,
+            velocity,
+        } => (
+            Some(MidiNote {
+                channel,
+                note,
+                velocity,
+            }),
+            None,
+        ),
+        HostMessage::MidiControlChange {
+            channel,
+            controller,
+            value,
+            detail,
+        } => (
+            None,
+            Some(MidiControlChange {
+                channel,
+                controller,
+                value,
+                detail,
+            }),
+        ),
+        _ => (None, None),
     }
 }
 

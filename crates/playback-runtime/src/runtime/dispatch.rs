@@ -103,32 +103,7 @@ impl PlaybackRuntime {
             }
         };
         while let Some(next) = queue.pop_front() {
-            let relaying = match next {
-                HostMessage::MidiNote {
-                    channel,
-                    note,
-                    velocity,
-                } => Some(super::MidiNote {
-                    channel,
-                    note,
-                    velocity,
-                }),
-                _ => None,
-            };
-            let relaying_control = match next {
-                HostMessage::MidiControlChange {
-                    channel,
-                    controller,
-                    value,
-                    detail,
-                } => Some(super::MidiControlChange {
-                    channel,
-                    controller,
-                    value,
-                    detail,
-                }),
-                _ => None,
-            };
+            let (relaying, relaying_control) = super::midi_echo::relayed_input(&next);
             let gated_error = match &next {
                 HostMessage::DeviceInput { input, .. } => self
                     .latched_errors
