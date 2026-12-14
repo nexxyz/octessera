@@ -70,7 +70,7 @@ Link
 │   ├── Y Axis (group)                            ← same structure; picker targets param:N:y:slot, config keys y.*
 │   ├── Arp (group)
 │   │   ├── Mode: [none | direct | up | down | bounce | outside in | rotating | random | octave spread | chord strike | strum | custom]  default none; stored with `_`
-│   │   ├── Speed: [1/64 | 1/32T | 1/32 | 1/16T | 1/16 | 1/8T | 1/8 | 1/4T | 1/4 | 1/2 | 1/1]  default 1/16
+│   │   ├── Speed: [1/64 | 1/32T | 1/32 | 1/16T | 1/16 | 1/8T | 1/8 | 1/4T | 1/4 | 1/2T | 1/2 | 1/1T | 1/1]  default 1/16
 │   │   ├── Timing: [synced | free]               default synced
 │   │   ├── Gate: [1..100] step 1               default 80
 │   │   ├── Octaves: [0..3] step 1                ← while Mode is not custom; default 0
@@ -422,8 +422,8 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
 - Off a scan the lit tiles of the layer are in the pool. On a scan the column (or row) under the
   line is the pool for as long as its tiles are down, so a Speed faster than the Scan Unit
   arpeggiates the column inside its step, and the line moving on empties it.
-- `Speed` is a note value, `1/64` to `1/1` with the triplets `1/32T`, `1/16T`, `1/8T` and
-  `1/4T`, default `1/16`; faster than the layer's Step Rate it plays several turns a step.
+- `Speed` is a note value, `1/64` to `1/1` with the triplets `1/32T`, `1/16T`, `1/8T`, `1/4T`,
+  `1/2T` and `1/1T`, default `1/16`; faster than the layer's Step Rate it plays several turns a step.
   `Timing` `synced` (default) plays turns on the Speed's grid from Play, on the layer's warped
   clock, so swung like the layer; `free` starts the grid with the first key into an empty pool,
   which plays at once. On an external clock a turn plays on the first clock pulse at or after

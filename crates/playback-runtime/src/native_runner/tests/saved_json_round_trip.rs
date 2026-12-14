@@ -320,7 +320,9 @@ fn typed_layer_values(index: usize) -> Vec<(String, Value)> {
         ),
         (
             "/link/arp/speed".into(),
-            json!(crate::native_runner::ArpSpeed::ALL[index % 11].wire_name()),
+            json!(crate::native_runner::ArpSpeed::ALL
+                [index % crate::native_runner::ArpSpeed::ALL.len()]
+            .wire_name()),
         ),
         (
             "/link/arp/timing".into(),
