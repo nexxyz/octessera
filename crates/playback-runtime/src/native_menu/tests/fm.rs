@@ -40,6 +40,8 @@ fn fm_type_and_eight_group_rows_use_standard_navigation() {
             "Bend Range",
             "Bend",
             "Vibrato",
+            "Glide",
+            "Unison",
             "Auto Label",
             "Name",
             "Slot Actions"
@@ -58,6 +60,20 @@ fn fm_type_and_eight_group_rows_use_standard_navigation() {
             ("Rate", Some("instruments.0.vibrato.rateHz")),
             ("Delay", Some("instruments.0.vibrato.delayMs")),
             ("Phase", Some("instruments.0.vibrato.phaseDeg")),
+        ]
+    );
+    let glide_unison = slot.children[11..13]
+        .iter()
+        .flat_map(|group| &group.children)
+        .map(|row| (row.label.as_str(), row.key.as_deref()))
+        .collect::<Vec<_>>();
+    assert_eq!(
+        glide_unison,
+        [
+            ("Time", Some("instruments.0.glide.timeMs")),
+            ("Mode", Some("instruments.0.glide.mode")),
+            ("Voices", Some("instruments.0.unison.voices")),
+            ("Detune", Some("instruments.0.unison.detuneCents")),
         ]
     );
     let fm = &slot.children[5];

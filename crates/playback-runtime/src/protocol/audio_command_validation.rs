@@ -6,8 +6,8 @@ use crate::is_valid_fx_string_param;
 use realtime_engine::synth::{
     normalize_audio_config, normalize_instrument_slot_config, validate_fm_param_path,
     validate_fx_type, validate_momentary_fx_type, validate_pluck_param_path,
-    validate_sample_bank_param_path, validate_synth_param_path, DrumParamId, VibratoParamId,
-    BUS_COUNT, BUS_SLOTS_PER_BUS, GLOBAL_FX_SLOT_COUNT, INSTRUMENT_SLOT_COUNT,
+    validate_sample_bank_param_path, validate_synth_param_path, DrumParamId, GlideUnisonParamId,
+    VibratoParamId, BUS_COUNT, BUS_SLOTS_PER_BUS, GLOBAL_FX_SLOT_COUNT, INSTRUMENT_SLOT_COUNT,
     SAMPLE_SLOTS_PER_INSTRUMENT,
 };
 use serde_json::Value;
@@ -99,6 +99,18 @@ pub fn validate_audio_command(command: &RuntimeAudioCommand) -> Result<(), Runti
                 invalid_audio_command(format!("unsupported Vibrato parameter path `{path}`"))
             })?;
             ensure_finite(*value, "Vibrato parameter")?;
+        }
+        RuntimeAudioCommand::SetGlideUnisonParam {
+            instrument_slot,
+            path,
+            value,
+            ..
+        } => {
+            validate_instrument_slot(*instrument_slot)?;
+            GlideUnisonParamId::from_path(path).ok_or_else(|| {
+                invalid_audio_command(format!("unsupported Glide or Unison path `{path}`"))
+            })?;
+            ensure_finite(*value, "Glide or Unison parameter")?;
         }
         RuntimeAudioCommand::SetFxBusSlot {
             bus_index,

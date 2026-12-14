@@ -96,6 +96,7 @@ mod factory_payload;
 mod fx_param_codec;
 pub(crate) mod fx_param_specs;
 mod fx_targets;
+pub(crate) mod glide_unison;
 mod grid_assign;
 mod grid_coords;
 mod held_inputs;

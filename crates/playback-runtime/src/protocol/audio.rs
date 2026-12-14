@@ -107,6 +107,13 @@ pub enum RuntimeAudioCommand {
         path: String,
         value: f32,
     },
+    SetGlideUnisonParam {
+        #[serde(rename = "instrumentSlot")]
+        instrument_slot: usize,
+        generation: u64,
+        path: String,
+        value: f32,
+    },
     SetFxBusParam {
         #[serde(rename = "busIndex")]
         bus_index: usize,

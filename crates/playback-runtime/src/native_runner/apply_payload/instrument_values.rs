@@ -36,6 +36,12 @@ pub(in crate::native_runner) fn apply_instrument_payload(
     if let Some(vibrato) = &slot.vibrato {
         instrument.vibrato.apply_payload(vibrato);
     }
+    if let Some(glide) = &slot.glide {
+        instrument.glide_unison.apply_glide(glide);
+    }
+    if let Some(unison) = &slot.unison {
+        instrument.glide_unison.apply_unison(unison);
+    }
     instrument.gate.apply(slot);
     if let Some(auto_name) = slot.auto_name {
         instrument.auto_name = auto_name;

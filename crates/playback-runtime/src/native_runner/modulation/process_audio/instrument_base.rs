@@ -17,6 +17,9 @@ pub(super) fn instrument_numeric_value(
     if let Some(stored) = instrument.vibrato.number(field) {
         return Some(stored);
     }
+    if let Some(stored) = instrument.glide_unison.number(field) {
+        return Some(stored);
+    }
     if let Some((voice, row)) = super::super::super::drum_config::voice_numeric_field(field) {
         return json_number(instrument.drum_config.get("voices")?.get(voice)?, row.path);
     }

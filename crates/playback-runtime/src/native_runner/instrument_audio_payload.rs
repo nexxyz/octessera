@@ -33,6 +33,8 @@ pub(super) fn instrument_audio_payload(instrument: &NativeInstrumentSlot) -> Val
         "noteOff": if instrument.note_off_cuts { "cut" } else { "ignore" },
         "bendRange": instrument.bend_range,
         "vibrato": instrument.vibrato.payload(),
+        "glide": instrument.glide_unison.glide_payload(),
+        "unison": instrument.glide_unison.unison_payload(),
         "gateMode": if instrument.gate.by_note { "note" } else { "ms" },
         "gateMs": instrument.gate.ms,
         "gateNote": instrument.gate.note,

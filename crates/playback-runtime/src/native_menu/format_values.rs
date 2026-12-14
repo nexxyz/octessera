@@ -188,7 +188,7 @@ fn display_value_text(key: &str, raw: String) -> String {
 }
 
 /// Rows whose 0 switches their job off: auto-spawn intervals and counts, retriggers, timers,
-/// Pitch Steps and MIDI Drum Gate.
+/// Pitch Steps, MIDI Drum Gate and Glide Time.
 fn zero_means_off(key: &str) -> bool {
     key.ends_with("Interval")
         || key.ends_with("randomCellsPerTick")
@@ -197,6 +197,7 @@ fn zero_means_off(key: &str) -> bool {
         || key.ends_with(".pitch.xSteps")
         || key.ends_with(".pitch.ySteps")
         || key.ends_with(".midiDrum.gateMs")
+        || key.ends_with(".glide.timeMs")
         || matches!(
             key,
             "play.xy.smoothingMs"

@@ -107,6 +107,12 @@ Shape
 │   │   ├── Rate: [0.5..12] Hz (frequency steps) ← default 5.5; saved in hundredths of a hertz (`rateHz` 50..1200)
 │   │   ├── Delay: [0..2000] ms (time steps)     ← default 0; each note starts straight and the depth fades in linearly over Delay; an edit reaches new notes only, sounding ones keep the Delay they started with
 │   │   └── Phase: [0..360] deg step 5           ← default 0; where each note's LFO starts: 0 the middle rising, 90 the top
+│   ├── Glide (group)                            ← Synth, FM, Plucked and Sampler only (Drum has its own Sweep Pitch); saved with the patch (`instruments.N.glide`); the engine slides each new note in from the slot's previous chord
+│   │   ├── Time: [Off, 10..2000] ms (time steps) ← default Off (0); the slide takes this long whatever the interval, linear in semitones; Off keeps every note on its plain path
+│   │   └── Mode: [always | legato]              ← default always; legato glides only into a note that starts while another note of the slot is still held (Hold mode, a long Gate); always also glides from a released one
+│   ├── Unison (group)                           ← Synth, FM and Plucked only (a Sampler thickens with the Chorus FX); saved with the patch (`instruments.N.unison`)
+│   │   ├── Voices: [1..4]                       ← default 1 (off); each note sounds this many copies, each one a voice of the slot's limit of 8; a steal takes all of a note's copies
+│   │   └── Detune: [0..50] c                    ← default 12; cents between the lowest and highest copy, the copies spaced evenly and centered on the note, each starting at its own phase; all copies sit at the slot's pan (width comes from Chorus or a bus's spread)
 │   ├── Signal (action)                          ← internal types only; full-screen scope / spectrum / waterfall of this slot
 │   ├── Auto Label: [on | off]                   ← on: label follows Type (`Synth`, `FM`, `Plucked`, `Drum`, `Sampler`, `MIDI Inst.`, `MIDI Drum`)
 │   ├── Name: (text, max 32)                     ← editing sets Auto Label off; uppercase, lowercase, digits, space, `_`, `-`

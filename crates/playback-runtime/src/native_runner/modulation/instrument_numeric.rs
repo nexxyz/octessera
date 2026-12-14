@@ -26,6 +26,10 @@ pub(in crate::native_runner) fn apply_instrument_numeric_binding_value(
         instrument.vibrato.set_number(field, value);
         return instrument.vibrato.number(field).is_some();
     }
+    if field.starts_with("glide.") || field.starts_with("unison.") {
+        instrument.glide_unison.set_number(field, value);
+        return instrument.glide_unison.number(field).is_some();
+    }
     match field {
         "mixer.volume" => instrument.volume = value.round().clamp(0.0, 100.0) as u8,
         "mixer.pan" => {

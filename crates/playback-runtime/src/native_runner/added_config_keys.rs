@@ -17,7 +17,8 @@ struct AddedKey {
 /// over from the patch in 0.9.4; the Custom Arp's steps, Degrees, Direction and Length, a
 /// rising run in the layer's key over all eight steps; and a Drum kit's Base Vel and Vel Levels
 /// switch, at 127 and on so a kit saved before them plays its tiles as it did; the Transpose
-/// page's Bend Glide, at 80 ms; and each instrument's Vibrato, off at its default settings.
+/// page's Bend Glide, at 80 ms; each instrument's Vibrato, off at its default settings; and its
+/// Glide and Unison, off at Time 0 and one voice.
 const ADDED_RUNTIME_KEYS: &[AddedKey] = &[
     AddedKey {
         kinds: PATCH_DOCUMENTS,
@@ -106,6 +107,16 @@ const ADDED_RUNTIME_KEYS: &[AddedKey] = &[
         kinds: PATCH_DOCUMENTS,
         path: &["instruments", "*", "vibrato"],
         default: || super::vibrato::NativeVibrato::default().payload(),
+    },
+    AddedKey {
+        kinds: PATCH_DOCUMENTS,
+        path: &["instruments", "*", "glide"],
+        default: || super::glide_unison::NativeGlideUnison::default().glide_payload(),
+    },
+    AddedKey {
+        kinds: PATCH_DOCUMENTS,
+        path: &["instruments", "*", "unison"],
+        default: || super::glide_unison::NativeGlideUnison::default().unison_payload(),
     },
     AddedKey {
         kinds: PATCH_DOCUMENTS,

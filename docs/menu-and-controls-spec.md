@@ -1611,9 +1611,10 @@ is one of the keys under test.
 - Everything else switches at once: envelope times and sustain, waveforms, octaves, filter and FX
   types, FM Ratio and Fine, values a voice reads only when it starts (Pluck pick, dispersion, and
   body; drum per-sound values; Sampler Tune, Gain, Velocity, Env Amount, Key Tracking, and
-  envelope stages before Release; instrument Vibrato Delay and Phase), FX Rates, Attack and
-  Release, Glitch Chance and Slice, Bitcrusher Bits and Rate Div, and instrument Vibrato
-  Enabled, Depth and Rate (each voice moves its vibrato pitch once per render block anyway).
+  envelope stages before Release; instrument Vibrato Delay and Phase; instrument Glide and
+  Unison), FX Rates, Attack and Release, Glitch Chance and Slice, Bitcrusher Bits and Rate Div,
+  and instrument Vibrato Enabled, Depth and Rate (each voice moves its vibrato pitch once per
+  render block anyway).
 - Delay Time, in ms or as a note (up to 6 s, a 1/1 at 40 BPM), glides to a new value like tape
   on a 50 ms curve whenever it changes live: a menu edit, a tempo change in note mode, Aux, a
   Fader, or modulation. A patch or config load lands on its Time at once. Either way the echoes
@@ -2078,6 +2079,24 @@ Keys (instruments in either Note Mode):
   three rows show only in Note Mode `oneshot`, with only the row their mode uses. A MIDI Drum
   keeps its own Gate (ms) and a pitched Arp turn its Gate of the Arp Speed. A Notes In key plays a One-Shot slot the same way, its key-up a note-off that ends
   the note early only with `Note Off` at `cut`.
+- `Glide` (Synth, FM, Plucked, Sampler; `instruments.N.glide`, Time 0..2000 ms, default 0 = off,
+  Mode `always` | `legato`, default `always`) slides each new note's pitch in from the slot's
+  previous chord, linearly in semitones over Time. The engine groups the chords: notes of the slot
+  that start on the same audio frame are one chord, so a step's chord, an Arp turn, a Delay copy, a
+  Looper replay, a live press and a Notes In key all glide alike, each from whatever the slot
+  played last. A chord's notes take the previous chord's notes in pitch order, lowest from lowest;
+  notes past the previous chord's count, and a single note, slide from the nearest previous
+  pitch. A hand-played Notes In chord reaches the engine a few ms apart, so its notes glide one
+  after another, each from the note before. `legato` glides only a chord that starts while
+  another note of the slot is still held (Hold mode or a Gate still open); `always` glides from
+  the previous chord even after it ended. Stop and Panic forget the previous chord. A Sampler
+  glides by its hits' tile pitch. `Unison` (Synth, FM, Plucked; `instruments.N.unison`, Voices
+  1..4, default 1 = off, Detune 0..50 c, default 12) sounds each note as Voices copies spaced
+  evenly over Detune cents, centered on the note, each starting at its own oscillator phase
+  (the same phases on every render), all at the slot's pan: width comes from a Chorus or a bus's
+  own spread. The copies are voices of the slot's limit of 8 and the
+  global budget, and a steal takes all of a note's copies together. Vibrato, Glide and Bend move
+  every copy. Glide Time 0 and Voices 1 leave the slot sounding exactly as without them.
 - The runtime still passes a note-off to the engine and MIDI out only while its note sounds on
   that lane (held, or inside its Gate), so a note-off after a One-Shot note ended on its own sends
   nothing either. A re-strike

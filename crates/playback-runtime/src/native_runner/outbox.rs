@@ -213,6 +213,17 @@ impl NativeRunnerOutbox {
                 path,
                 value,
             },
+            RuntimeAudioCommand::SetGlideUnisonParam {
+                instrument_slot,
+                generation,
+                path,
+                value,
+            } => RuntimeAudioCommand::SetGlideUnisonParam {
+                instrument_slot,
+                generation: self.instrument_generation(instrument_slot, generation),
+                path,
+                value,
+            },
             RuntimeAudioCommand::SetDrumParam {
                 instrument_slot,
                 voice,

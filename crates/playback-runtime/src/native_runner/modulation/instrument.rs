@@ -201,6 +201,12 @@ pub(super) fn apply_instrument_binding_value(
             };
             instrument.vibrato.enabled = value;
         }
+        super::super::glide_unison::MODE_FIELD => {
+            let Some(value) = value.as_str() else {
+                return false;
+            };
+            instrument.glide_unison.set_mode(value);
+        }
         _ => {
             let Some(value) = value.as_f64() else {
                 return false;

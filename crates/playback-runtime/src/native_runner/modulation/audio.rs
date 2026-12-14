@@ -135,6 +135,11 @@ pub(in crate::native_runner) fn instrument_modulation_audio_command(
             f32::from(u8::from(enabled)),
         ));
     }
+    if let Some(value) = super::super::glide_unison::glide_unison_engine_value(field, value) {
+        return Some(super::super::glide_unison::glide_unison_audio_command(
+            index, field, value,
+        ));
+    }
     let value = value.as_f64()?;
     if let Some(value) = super::super::vibrato::vibrato_engine_value(field, value) {
         return Some(super::super::vibrato::vibrato_audio_command(

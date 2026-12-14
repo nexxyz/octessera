@@ -252,6 +252,14 @@
           "delayMs": 0,
           "phaseDeg": 0
         },
+        "glide": {
+          "timeMs": 0,
+          "mode": "always"
+        },
+        "unison": {
+          "voices": 1,
+          "detuneCents": 12
+        },
         "gateMode": "ms",
         "gateMs": 150,
         "gateNote": "1/16",
@@ -426,6 +434,14 @@
           "rateHz": 550,
           "delayMs": 0,
           "phaseDeg": 0
+        },
+        "glide": {
+          "timeMs": 0,
+          "mode": "always"
+        },
+        "unison": {
+          "voices": 1,
+          "detuneCents": 12
         },
         "gateMode": "ms",
         "gateMs": 150,
@@ -747,6 +763,14 @@
           "delayMs": 0,
           "phaseDeg": 0
         },
+        "glide": {
+          "timeMs": 0,
+          "mode": "always"
+        },
+        "unison": {
+          "voices": 1,
+          "detuneCents": 12
+        },
         "gateMode": "ms",
         "gateMs": 150,
         "gateNote": "1/16",
@@ -991,6 +1015,14 @@
           "delayMs": 0,
           "phaseDeg": 0
         },
+        "glide": {
+          "timeMs": 0,
+          "mode": "always"
+        },
+        "unison": {
+          "voices": 1,
+          "detuneCents": 12
+        },
         "gateMode": "ms",
         "gateMs": 130,
         "gateNote": "1/16",
@@ -1202,6 +1234,14 @@
           "rateHz": 550,
           "delayMs": 0,
           "phaseDeg": 0
+        },
+        "glide": {
+          "timeMs": 0,
+          "mode": "always"
+        },
+        "unison": {
+          "voices": 1,
+          "detuneCents": 12
         },
         "gateMode": "ms",
         "gateMs": 150,
@@ -1549,6 +1589,14 @@
           "delayMs": 0,
           "phaseDeg": 0
         },
+        "glide": {
+          "timeMs": 0,
+          "mode": "always"
+        },
+        "unison": {
+          "voices": 1,
+          "detuneCents": 12
+        },
         "gateMode": "ms",
         "gateMs": 150,
         "gateNote": "1/16",
@@ -1724,6 +1772,14 @@
           "delayMs": 0,
           "phaseDeg": 0
         },
+        "glide": {
+          "timeMs": 0,
+          "mode": "always"
+        },
+        "unison": {
+          "voices": 1,
+          "detuneCents": 12
+        },
         "gateMode": "ms",
         "gateMs": 150,
         "gateNote": "1/16",
@@ -1898,6 +1954,14 @@
           "rateHz": 550,
           "delayMs": 0,
           "phaseDeg": 0
+        },
+        "glide": {
+          "timeMs": 0,
+          "mode": "always"
+        },
+        "unison": {
+          "voices": 1,
+          "detuneCents": 12
         },
         "gateMode": "ms",
         "gateMs": 150,
