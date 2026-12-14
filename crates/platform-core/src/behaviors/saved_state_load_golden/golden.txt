@@ -929,29 +929,29 @@ motif variationPct: 776952e6
 motif variationPct wrong kind: f289dbb3
 motif [].row: e860433b
 motif [].step: e860433b
-canon base: 629c6ac8
-canon cycleLength: d842754a
-canon cycleLength wrong kind: e3026091
-canon densityPct: 04692640
-canon densityPct wrong kind: e3026091
-canon edits: 9f2400de
-canon edits wrong kind: 7fef9f7e
-canon kind: cbb715a0
-canon kind wrong kind: 628e543f
-canon mode: cbb715a0
-canon mode wrong kind: 628e543f
-canon pattern: 02b479eb
-canon pattern wrong kind: e3026091
-canon phase: 9d3df6fb
-canon phase wrong kind: 9177522a
-canon tiles: 8b66e327
-canon tiles wrong kind: b0df1111
-canon triggerTypes: b974382c
-canon triggerTypes wrong kind: c60b82ec
-canon variationPct: f05e5385
-canon variationPct wrong kind: e3026091
-canon [].row: de659dca
-canon [].step: de659dca
+canon base: ab9c3c92
+canon cycleLength: 899d2d73
+canon cycleLength wrong kind: 69bb07a4
+canon densityPct: dc4a47b3
+canon densityPct wrong kind: 69bb07a4
+canon edits: 4e0e011f
+canon edits wrong kind: 6ce5a92b
+canon kind: 9ef6c0e1
+canon kind wrong kind: c3b467b8
+canon mode: 9ef6c0e1
+canon mode wrong kind: c3b467b8
+canon pattern: d0aa5ead
+canon pattern wrong kind: 69bb07a4
+canon phase: 4d38d955
+canon phase wrong kind: 02534692
+canon tiles: bc435e21
+canon tiles wrong kind: d8bed4a2
+canon triggerTypes: 416b8193
+canon triggerTypes wrong kind: 72356781
+canon variationPct: 801ad923
+canon variationPct wrong kind: 69bb07a4
+canon [].row: 1e385e4e
+canon [].step: 1e385e4e
 chords base: 7822d24c
 chords cycleLength: c7bdd14b
 chords cycleLength wrong kind: 269417cc
