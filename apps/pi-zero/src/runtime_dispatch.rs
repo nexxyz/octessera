@@ -67,6 +67,12 @@ pub(crate) fn dispatch(
             break;
         }
     }
+    if adapter.transport_stop_requested() {
+        let stopped =
+            dispatch_runtime_message(playback, runner, adapter, HostMessage::TransportStop);
+        adapter.transport_stopped();
+        stopped?;
+    }
     if !dispatch_input {
         return Ok(());
     }

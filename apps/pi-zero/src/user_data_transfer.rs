@@ -10,7 +10,7 @@ use std::collections::VecDeque;
 use std::fs;
 use std::net::{IpAddr, Ipv4Addr, SocketAddr, TcpListener};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
@@ -123,10 +123,18 @@ struct TransferInner {
     restore_preflight: Mutex<Option<RestorePreflight>>,
     config: TransferConfig,
     stop: AtomicBool,
+    playing: AtomicBool,
+    export_confirm_ms: AtomicU64,
     open_lock: Mutex<()>,
     state: Mutex<TransferState>,
     restore_worker: Mutex<Option<JoinHandle<()>>>,
     server: Mutex<Option<JoinHandle<()>>>,
+}
+
+impl TransferInner {
+    fn export_confirm_lifetime(&self) -> Duration {
+        Duration::from_millis(self.export_confirm_ms.load(Ordering::Relaxed))
+    }
 }
 
 #[derive(Clone, Copy)]
@@ -155,6 +163,8 @@ struct TransferState {
     request_identity: Option<TransferIdentity>,
     runtime_statuses: VecDeque<QueuedRuntimeStatus>,
     restore: RestoreState,
+    export: ExportGate,
+    stop_requested: bool,
 }
 
 #[derive(Clone)]
@@ -265,6 +275,8 @@ impl UserDataTransferService {
                 restore_preflight: Mutex::new(None),
                 config,
                 stop: AtomicBool::new(false),
+                playing: AtomicBool::new(false),
+                export_confirm_ms: AtomicU64::new(EXPORT_CONFIRM_LIFETIME.as_millis() as u64),
                 open_lock: Mutex::new(()),
                 state: Mutex::new(TransferState {
                     active: false,
@@ -276,6 +288,8 @@ impl UserDataTransferService {
                     request_identity: None,
                     runtime_statuses: VecDeque::new(),
                     restore: RestoreState::None,
+                    export: ExportGate::Idle,
+                    stop_requested: false,
                 }),
                 restore_worker: Mutex::new(None),
                 server: Mutex::new(None),
@@ -285,6 +299,7 @@ impl UserDataTransferService {
 }
 
 mod barrier;
+mod export_gate;
 mod http;
 mod http_protocol;
 mod restore_space;
@@ -292,6 +307,7 @@ mod restore_worker;
 mod session;
 
 pub(crate) use barrier::{RestorePreflight, StoreWriteBarrier};
+use export_gate::{ExportGate, EXPORT_CONFIRM_LIFETIME};
 use session::{
     queue_runtime_status, queue_transfer_status, revoke_inner, ACCEPT_POLL, IO_TIMEOUT,
     MAX_AUTH_FAILURES, MAX_HEADER_BYTES, REQUEST_HEAD_DEADLINE, RESTORE_CONFIRM_LIFETIME,
@@ -308,6 +324,8 @@ fn remove_stage_root(path: &Path) {
 
 #[cfg(test)]
 mod close_race_tests;
+#[cfg(test)]
+mod export_gate_tests;
 #[cfg(test)]
 mod lifecycle_tests;
 #[cfg(test)]

@@ -1,12 +1,14 @@
 mod callback_scheduling;
 #[cfg(all(target_os = "linux", not(board_host)))]
 mod memory_lock;
+mod memory_unlock;
 mod syscalls;
 #[cfg(all(target_os = "linux", not(board_host)))]
 mod timer_slack;
 
 #[cfg(all(target_os = "linux", not(board_host)))]
 pub(crate) use memory_lock::lock_process_memory;
+pub(crate) use memory_unlock::lift_memory_lock;
 #[cfg(all(target_os = "linux", not(board_host)))]
 pub(crate) use timer_slack::tighten_timer_slack;
 

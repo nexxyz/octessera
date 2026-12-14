@@ -118,6 +118,20 @@ fn handle_export(inner: &Arc<TransferInner>, stream: &mut TcpStream, query: Opti
             return;
         }
     };
+    let _run = match export_gate::begin_export(inner) {
+        Ok(run) => run,
+        Err(refusal) => {
+            let body = json!({"error": refusal.code, "detail": refusal.detail});
+            respond(
+                stream,
+                refusal.status,
+                "application/json",
+                body.to_string().as_bytes(),
+            );
+            return;
+        }
+    };
+    let _memory = crate::audio_priority::lift_memory_lock();
     let plan = match user_export_plan(inner, include_media, || {
         user_data_archive::export_media(
             &inner.samples_dir,

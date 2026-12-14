@@ -57,6 +57,15 @@ desktop simulator doesn't have it.
    fails with HTTP 409 until you delete a few. A 409 comes with a reason in its
    answer; leave the `-f` off `curl` to see it.
 
+   An export runs with playback stopped. It's a big job for a small board, so the
+   board lets go of its memory lock while it works and hands the memory back
+   afterwards, and that only works when the music isn't playing. If it is
+   playing, the OLED asks `Export backup?`: click *Main* to stop playback and
+   export, or press *Back* to cancel. Without an answer for a minute, your
+   `curl` gets a 409 with `Stop playback to export` in it. If the board is
+   already stopped it just gets on with it. Play says `Exporting...` and waits
+   its turn until the download finishes.
+
    A damaged preset is left out rather than spoiling the export; the OLED
    says how many (for example `Export: 2 items skipped`). A damaged Default
    patch or System file stops the export. In a `media=1` export, so does a
@@ -97,7 +106,8 @@ anything on that board you want to keep.
    ```
 
 4. The upload only prepares the restore. The OLED asks `Restore backup?`:
-   click *Main* to apply it or press *Back* to cancel. Leave it alone for two
+   click *Main* to apply it or press *Back* to cancel. If the music is playing,
+   applying it stops playback first. Leave it alone for two
    minutes and it cancels itself. While it runs, the OLED shows
    `Restoring...` and `Please wait`, and other input is blocked.
 5. Wait for the final result before stopping the service or powering down.

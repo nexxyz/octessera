@@ -261,6 +261,7 @@ fn write_pre_restore_backup(
     backup_path: &Path,
     include_media: bool,
 ) -> Result<bool, String> {
+    let _memory = crate::audio_priority::lift_memory_lock();
     let plan = user_data_archive::build_export_plan(
         store_dir,
         samples_dir,

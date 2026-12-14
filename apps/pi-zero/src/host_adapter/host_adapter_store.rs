@@ -5,6 +5,8 @@ use std::time::{Duration, Instant};
 #[cfg(all(test, board_not_orange))]
 mod autosave_follows_patch_tests;
 #[cfg(all(test, board_not_orange))]
+mod export_stop_tests;
+#[cfg(all(test, board_not_orange))]
 mod load_admission_tests;
 #[cfg(all(test, board_not_orange))]
 mod stale_autosave_tests;

@@ -321,6 +321,23 @@ impl PiPlatformService {
         self.user_data_transfer.handle_physical_input(input)
     }
 
+    pub(crate) fn observe_transport_playing(&self, playing: bool) {
+        self.user_data_transfer.observe_transport_playing(playing);
+    }
+
+    pub(crate) fn transport_stop_requested(&self) -> bool {
+        self.user_data_transfer.transport_stop_requested()
+    }
+
+    #[cfg(test)]
+    pub(crate) fn test_request_transport_stop(&self) {
+        self.user_data_transfer.test_request_transport_stop();
+    }
+
+    pub(crate) fn transport_stopped(&self) {
+        self.user_data_transfer.transport_stopped();
+    }
+
     pub(crate) fn take_transfer_status(&self) -> Option<HostMessage> {
         self.user_data_transfer.expire_if_needed();
         self.user_data_transfer.take_runtime_status()

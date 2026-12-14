@@ -99,6 +99,18 @@ impl PiHostCore {
         true
     }
 
+    pub(crate) fn observe_transport_playing(&self, playing: bool) {
+        self.platform_service.observe_transport_playing(playing);
+    }
+
+    pub(crate) fn transport_stop_requested(&self) -> bool {
+        self.platform_service.transport_stop_requested()
+    }
+
+    pub(crate) fn transport_stopped(&self) {
+        self.platform_service.transport_stopped();
+    }
+
     pub(crate) fn take_transfer_status(&mut self) -> Option<HostMessage> {
         self.pending_default_save.cancel_if_invalid(
             self.platform_service.store_write_generation(),
