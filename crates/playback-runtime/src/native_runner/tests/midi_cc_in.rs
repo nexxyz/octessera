@@ -423,6 +423,12 @@ fn the_cc_row_offers_pb_and_at_and_pitch_bend_moves_a_target_over_14_bits() {
         first < second && second < third,
         "the low seven bits count: {first} {second} {third}"
     );
+    send_cc_bytes(&mut runner, &[[0xB0, 1, 127]]);
+    assert_eq!(
+        runner.modulation_process.held_normalized(source),
+        Some(third),
+        "CC 1 is not the PB slot's"
+    );
 }
 
 #[test]
