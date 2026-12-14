@@ -72,7 +72,9 @@ in **Build**.
 The pattern behaviors (`weave` and everything under Rhythm and Musical) draw a
 fresh page of pattern once per Cycle. Let a Link scan play them column by
 column; without one they fire a single burst per page, which is a fine trick,
-just not a rhythm. Each one's **Pattern** row picks the variation, and the same
+just not a rhythm. Picking `euclid`, `polyrhythm`, `breaks`, `clave`, `groove`,
+`contour` or `cadence` switches the scan on for you; the other seven start with
+Scan Mode `none`, so turn it on yourself. Each one's **Pattern** row picks the variation, and the same
 number always brings the same one back.
 
 Press a tile to argue with the pattern: a lit hit goes out, a dark tile gets
