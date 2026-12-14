@@ -1,7 +1,7 @@
 //! Note-ons and transport messages this runtime sent to MIDI out, so a device that echoes its
 //! input cannot loop them back in through MIDI In as keyboard notes or a Start that restarts.
 
-use super::{MidiControlChange, MidiNote, CHANNEL_PRESSURE, POLY_PRESSURE};
+use super::{MidiControlChange, MidiNote, CHANNEL_PRESSURE, PITCH_BEND, POLY_PRESSURE};
 use std::time::{Duration, Instant};
 
 /// For this long after this runtime plays a note-on of its own (a layer's note, a Keys press or a
@@ -35,9 +35,24 @@ pub(super) struct SentMidiNotes {
     next: usize,
     /// The wire instant of the latest Start, Continue and Stop this runtime sent.
     transport: [Option<Instant>; 3],
-    /// The wire instant of the latest Control Change this runtime sent, per channel and
-    /// controller.
-    controls: Box<[Option<Instant>]>,
+    /// The latest Control Changes, bends and pressures this runtime sent, per channel and
+    /// controller, each with its value, until its echo comes back or its window ends.
+    controls: Box<[SentControls]>,
+}
+
+const SENT_CONTROLS: usize = 4;
+
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+struct SentControls {
+    values: [Option<SentControl>; SENT_CONTROLS],
+    next: usize,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct SentControl {
+    value: u16,
+    at: Instant,
+    relayed: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -54,7 +69,7 @@ impl Default for SentMidiNotes {
             relayed: [None; RELAYED_NOTE_SLOTS],
             next: 0,
             transport: [None; 3],
-            controls: vec![None; CONTROL_KEYS].into_boxed_slice(),
+            controls: vec![SentControls::default(); CONTROL_KEYS].into_boxed_slice(),
         }
     }
 }
@@ -77,6 +92,15 @@ fn transport_slot(byte: u8) -> Option<usize> {
     }
 }
 
+/// What a control's echo must repeat: a pitch bend's 14 bits, else its value.
+fn control_value(change: &MidiControlChange) -> u16 {
+    if change.controller == PITCH_BEND {
+        change.bend14()
+    } else {
+        u16::from(change.value)
+    }
+}
+
 fn within_played_window(sent: Option<Instant>, now: Instant) -> bool {
     sent.is_some_and(|at| at.checked_add(PLAYED_WINDOW).is_none_or(|end| now <= end))
 }
@@ -96,7 +120,12 @@ impl SentMidiNotes {
         if let Some(change) = MidiControlChange::parse(bytes) {
             if change.controller != POLY_PRESSURE {
                 let sent = &mut self.controls[cc_key(change.channel, change.controller)];
-                *sent = Some(sent.map_or(at, |previous| previous.max(at)));
+                sent.values[sent.next] = Some(SentControl {
+                    value: control_value(&change),
+                    at,
+                    relayed,
+                });
+                sent.next = (sent.next + 1) % SENT_CONTROLS;
             }
             return;
         }
@@ -158,12 +187,31 @@ impl SentMidiNotes {
         true
     }
 
-    /// True when a Control Change, pitch bend or channel pressure arrives on a channel and
-    /// controller this runtime sent within the played window, so an echoed X/Y lane CC or bend
-    /// cannot move a CC In target or bend a slot.
-    pub(super) fn is_cc_echo(&self, channel: u8, controller: u8, now: Instant) -> bool {
-        controller <= CHANNEL_PRESSURE
-            && within_played_window(self.controls[cc_key(channel, controller)], now)
+    /// True when a Control Change, pitch bend or channel pressure arrives with the value this
+    /// runtime sent on that channel and controller within the played window (the relayed echo
+    /// window for one passed on from MIDI In), which it forgets, so an echoed X/Y lane CC or bend
+    /// cannot move a CC In target or bend a slot while a keyboard's own sweep, pedal tap or
+    /// bend return, whose values differ from the echoes in flight, still gets through Notes Thru.
+    pub(super) fn take_cc_echo(&mut self, change: &MidiControlChange, now: Instant) -> bool {
+        if change.controller > CHANNEL_PRESSURE {
+            return false;
+        }
+        let value = control_value(change);
+        let sent = &mut self.controls[cc_key(change.channel, change.controller)];
+        let Some(slot) = sent.values.iter_mut().find(|slot| {
+            slot.is_some_and(|sent| {
+                let window = if sent.relayed {
+                    RELAYED_ECHO_WINDOW
+                } else {
+                    PLAYED_WINDOW
+                };
+                sent.value == value && sent.at.checked_add(window).is_none_or(|end| now <= end)
+            })
+        }) else {
+            return false;
+        };
+        *slot = None;
+        true
     }
 
     /// True when the Start, Continue or Stop `byte` arrives within the played window of the
@@ -204,12 +252,16 @@ mod tests {
         }
     }
 
+    fn change(bytes: &[u8]) -> MidiControlChange {
+        MidiControlChange::parse(bytes).unwrap()
+    }
+
     #[test]
-    fn a_sent_pitch_bend_or_channel_pressure_echoes_per_channel_and_poly_pressure_never_does() {
+    fn a_sent_control_echoes_only_with_its_own_value_per_channel_and_poly_pressure_never_does() {
         let t0 = Instant::now();
         let mut sent = SentMidiNotes::default();
         for bytes in [
-            &[0xE2, 0, 64][..],
+            &[0xE2, 5, 64][..],
             &[0xD2, 30],
             &[0xA2, 60, 30],
             &[0xB2, 0, 5],
@@ -217,13 +269,50 @@ mod tests {
             sent.remember(bytes, t0, false);
         }
         let heard = t0 + Duration::from_millis(100);
-        assert!(sent.is_cc_echo(2, 128, heard));
-        assert!(sent.is_cc_echo(2, 129, heard));
-        assert!(sent.is_cc_echo(2, 0, heard));
-        assert!(!sent.is_cc_echo(3, 128, heard));
-        assert!(!sent.is_cc_echo(2, 130, heard));
-        assert!(!sent.is_cc_echo(2, 128, t0 + PLAYED_WINDOW + Duration::from_millis(1)));
-        assert!(!sent.is_cc_echo(2, 1, heard));
+        assert!(
+            !sent.take_cc_echo(&change(&[0xE2, 6, 64]), heard),
+            "another bend"
+        );
+        assert!(
+            !sent.take_cc_echo(&change(&[0xE3, 5, 64]), heard),
+            "another channel"
+        );
+        assert!(sent.take_cc_echo(&change(&[0xE2, 5, 64]), heard));
+        assert!(
+            !sent.take_cc_echo(&change(&[0xE2, 5, 64]), heard),
+            "an echo counts once"
+        );
+        assert!(sent.take_cc_echo(&change(&[0xD2, 30]), heard));
+        assert!(sent.take_cc_echo(&change(&[0xB2, 0, 5]), heard));
+        assert!(!sent.take_cc_echo(&change(&[0xA2, 60, 30]), heard));
+        sent.remember(&[0xB2, 1, 9], t0, false);
+        let late = t0 + PLAYED_WINDOW + Duration::from_millis(1);
+        assert!(!sent.take_cc_echo(&change(&[0xB2, 1, 9]), late));
+    }
+
+    #[test]
+    fn a_passed_on_bend_sweep_and_a_quick_pedal_tap_get_through_with_only_their_echoes_dropped() {
+        let t0 = Instant::now();
+        let ms = Duration::from_millis;
+        let mut sent = SentMidiNotes::default();
+        let sweep = [[0xE0, 0, 70], [0xE0, 0, 75], [0xE0, 0, 80], [0xE0, 0, 64]];
+        for (index, bytes) in sweep.iter().enumerate() {
+            sent.remember(bytes, t0 + ms(index as u64 * 5), true);
+        }
+        sent.remember(&[0xB0, 64, 127], t0 + ms(20), true);
+        sent.remember(&[0xB0, 64, 0], t0 + ms(30), true);
+        for (index, bytes) in sweep.iter().enumerate() {
+            let heard = t0 + ms(index as u64 * 5 + 8);
+            assert!(sent.take_cc_echo(&change(bytes), heard), "echo {index}");
+        }
+        assert!(sent.take_cc_echo(&change(&[0xB0, 64, 127]), t0 + ms(25)));
+        assert!(sent.take_cc_echo(&change(&[0xB0, 64, 0]), t0 + ms(35)));
+        sent.remember(&[0xE0, 0, 90], t0 + ms(40), true);
+        assert!(
+            !sent.take_cc_echo(&change(&[0xE0, 0, 90]), t0 + ms(61)),
+            "past the relayed echo window the player's own move plays"
+        );
+        assert!(!sent.take_cc_echo(&change(&[0xE0, 0, 100]), t0 + ms(45)));
     }
 
     #[test]

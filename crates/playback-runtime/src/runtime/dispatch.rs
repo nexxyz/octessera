@@ -69,8 +69,17 @@ impl PlaybackRuntime {
             HostMessage::MidiControlChange {
                 channel,
                 controller,
-                ..
-            } => self.sent_midi_notes.is_cc_echo(channel, controller, now),
+                value,
+                detail,
+            } => self.sent_midi_notes.take_cc_echo(
+                &super::MidiControlChange {
+                    channel,
+                    controller,
+                    value,
+                    detail,
+                },
+                now,
+            ),
             _ => false,
         }
     }
@@ -103,6 +112,20 @@ impl PlaybackRuntime {
                     channel,
                     note,
                     velocity,
+                }),
+                _ => None,
+            };
+            let relaying_control = match next {
+                HostMessage::MidiControlChange {
+                    channel,
+                    controller,
+                    value,
+                    detail,
+                } => Some(super::MidiControlChange {
+                    channel,
+                    controller,
+                    value,
+                    detail,
                 }),
                 _ => None,
             };
@@ -194,8 +217,10 @@ impl PlaybackRuntime {
                 .as_ref()
                 .and_then(|profile| profile.start());
             self.relaying_note = relaying;
+            self.relaying_control = relaying_control;
             let ingest = self.ingest_core_messages(responses, runner, host);
             self.relaying_note = None;
+            self.relaying_control = None;
             let ingest = ingest?;
             if let Some(profile) = self.dispatch_profile.as_mut() {
                 profile.record(Stage::Ingest, ingest_started);

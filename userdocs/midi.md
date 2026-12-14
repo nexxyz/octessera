@@ -87,7 +87,8 @@ same way, and so does unplugging the keyboard or picking another MIDI In.
 Gear that echoes notes straight back is handled for you: when MIDI In and
 MIDI Out are the same device (or the USB cable to a computer), a note or CC
 that comes back within a quarter of a second on a channel and key (or
-controller) Octessera just sent out is ignored. The catch is that you won't
+controller, with the same value) Octessera just sent out is ignored; a bend
+wheel or pedal you move yourself still gets through. The catch is that you won't
 hear that very key if you play it inside that quarter second. With In and Out
 on different devices nothing can echo, so every key you play counts.
 

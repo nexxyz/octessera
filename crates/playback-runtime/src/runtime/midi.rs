@@ -1,5 +1,5 @@
 use super::internal_note_mirror::copies_channel;
-use super::{HostAdapter, MidiNote, PlaybackRuntime, ScheduledMidiMessage};
+use super::{HostAdapter, MidiControlChange, MidiNote, PlaybackRuntime, ScheduledMidiMessage};
 use crate::protocol::{
     RuntimeAdapterError, RuntimeErrorDomain, RuntimeOperation, RuntimeStatus, RuntimeStatusState,
     RuntimeTransportState, SyncSource,
@@ -372,6 +372,11 @@ impl PlaybackRuntime {
         let relayed = self.relaying_note.is_some_and(|played| {
             MidiNote::parse(bytes)
                 .is_some_and(|sent| (sent.note, sent.velocity) == (played.note, played.velocity))
+        }) || self.relaying_control.is_some_and(|passed| {
+            MidiControlChange::parse(bytes).is_some_and(|sent| {
+                (sent.controller, sent.value, sent.detail)
+                    == (passed.controller, passed.value, passed.detail)
+            })
         });
         let sent_at = at.unwrap_or_else(|| host.now());
         match host.handle_midi_message(bytes, at) {

@@ -39,6 +39,7 @@ impl PlaybackRuntime {
             internal_bend_msb: [64; 16],
             active_sensing_at: None,
             relaying_note: None,
+            relaying_control: None,
             request_next_snapshot: false,
             next_request_id: 0,
             oled: super::oled::RuntimeOled::default(),

@@ -251,6 +251,8 @@ pub struct PlaybackRuntime {
     /// The MIDI In note whose reply is being sent; what passes it on to MIDI out has its key and
     /// velocity.
     relaying_note: Option<MidiNote>,
+    /// The keyboard control (bend, pressure, CC) being passed on, as for `relaying_note`.
+    relaying_control: Option<MidiControlChange>,
     request_next_snapshot: bool,
     next_request_id: u64,
     oled: oled::RuntimeOled,
