@@ -1873,7 +1873,8 @@ or Retrig copy and each Arp turn alike:
 3. a Sampler or Drum pad level scales it (level x velocity / 127), a Base tile or any tile with
    the slot's Vel Levels off using its Base Vel as the level; a MIDI Inst. sends its
    `Velocity` and a MIDI Drum its tile's velocity in proportion to the base (Velocity x
-   velocity / 96), so the base velocity sends exactly that Velocity;
+   velocity / 96, at most 127, so from about Velocity 102 up a High stamp already sends 127), so
+   the base velocity sends exactly that Velocity;
 4. `Vel Curve` and then `Vel Scale` shape it last.
 
 An Arp turn runs the chain anew from its tile at each turn, so stamp levels, lanes, pad levels,

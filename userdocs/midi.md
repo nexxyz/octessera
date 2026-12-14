@@ -102,7 +102,8 @@ A `MIDI Inst.` slot sends notes to external gear instead of making sound.
 Switch on its **Enabled**, then set **Channel** and **Velocity**. A plain note
 from the layers goes out at that **Velocity**; stamp a tile High or Low, or
 switch on an X/Y Velocity lane, and it goes out louder or softer in
-proportion, with **Vel Scale** and **Vel Curve** having the last word, just
+proportion (against 96, capped at 127, so from about Velocity 102 up a High
+stamp already sends the maximum), with **Vel Scale** and **Vel Curve** having the last word, just
 like the internal instruments. Binding **Velocity** to an LFO or Aux works
 too. Keys passed on with **Notes Thru** keep the velocity you played them with
 (Vel Scale still applies). A slot sends
