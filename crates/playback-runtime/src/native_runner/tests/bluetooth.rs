@@ -375,14 +375,16 @@ fn pair_new_shows_searching_until_the_scan_ends_then_offers_search_again() {
         },
     );
     let rows = pair_page_rows(&runner);
-    assert_eq!(rows.len(), 1, "{rows:?}");
-    assert!(rows[0].0.contains("Search Again"), "{rows:?}");
-    assert_eq!(rows[0].1, section);
+    assert_eq!(rows.len(), 2, "{rows:?}");
+    assert!(rows[0].0.contains("Keys"), "found devices stay: {rows:?}");
+    assert!(rows[1].0.contains("Search Again"), "{rows:?}");
+    assert_eq!(rows[1].1, section);
+    turn(&mut runner, 1);
     assert_eq!(
         effects(&press(&mut runner)),
         vec![RuntimePlatformEffect::BluetoothScan { active: true }]
     );
-    assert_eq!(pair_page_rows(&runner)[0].0, "Searching...");
+    assert_eq!(pair_page_rows(&runner).last().unwrap().0, "Searching...");
     assert_eq!(
         effects(&back(&mut runner)),
         vec![RuntimePlatformEffect::BluetoothScan { active: false }]
@@ -424,6 +426,7 @@ fn a_status_result_keeps_the_pair_new_cursor_on_its_device() {
     turn_bluetooth_on(&mut runner);
     let found = |devices: Vec<RuntimeBluetoothDevice>| RuntimeBluetoothStatus {
         powered: true,
+        scanning: true,
         devices,
         ..RuntimeBluetoothStatus::default()
     };
@@ -445,6 +448,37 @@ fn a_status_result_keeps_the_pair_new_cursor_on_its_device() {
     assert_eq!(runner.menu.current_key(), Some("bluetooth.pair:CC"));
     send_status(&mut runner, found(vec![bravo()]));
     assert!(runner.in_bluetooth_pair_page());
-    assert_eq!(runner.menu.current_label(), Some("Search Again"));
+    assert_eq!(runner.menu.current_label(), Some("Searching..."));
     assert!(!runner.menu.state.editing);
+}
+
+#[test]
+fn a_failed_pairing_keeps_the_found_devices_listed() {
+    let mut runner = board_runner();
+    turn_bluetooth_on(&mut runner);
+    send_status(
+        &mut runner,
+        RuntimeBluetoothStatus {
+            powered: true,
+            devices: vec![
+                device("AA", "Keys", false, false),
+                device("BB", "Pad", false, false),
+            ],
+            ..RuntimeBluetoothStatus::default()
+        },
+    );
+    assert!(runner.menu.focus_item_key("bluetooth.pair:AA"));
+
+    send_status(
+        &mut runner,
+        RuntimeBluetoothStatus {
+            powered: true,
+            devices: vec![],
+            message: Some("Pairing failed".into()),
+            ..RuntimeBluetoothStatus::default()
+        },
+    );
+
+    assert!(runner.menu.focus_item_key("bluetooth.pair:AA"));
+    assert!(runner.menu.focus_item_key("bluetooth.pair:BB"));
 }

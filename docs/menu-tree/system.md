@@ -475,7 +475,9 @@ changed edit saves System like any other System preference, shows `Applying...`,
   page opens. When the host's one-minute scan limit ends with the page still open, the row becomes
   a `Search Again` action that emits `BluetoothScan { active: true }` again. A search the host
   cannot start (radio off or BlueZ refusing) answers with a non-scanning status and the toast
-  `Search failed`, so the row turns into `Search Again` right away. Without BlueZ at all the
+  `Search failed`, so the row turns into `Search Again` right away. Devices found stay listed when
+  the search ends or a pairing fails (the host forgets them; the runner keeps them) until the next
+  search reports its own list. Without BlueZ at all the
   Bluetooth worker has stopped, and the host answers with the toast `Bluetooth unavailable`
   instead. Pressing a device
   row pairs, trusts, then connects. A passkey shows as a modal; Back or a Main click cancels pairing.
