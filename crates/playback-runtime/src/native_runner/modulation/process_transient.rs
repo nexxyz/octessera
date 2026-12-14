@@ -11,6 +11,7 @@ impl ModulationProcessState {
     pub(super) fn process_transient(&mut self, runner: &mut NativeRunner) {
         let dirty_keys = std::mem::take(&mut self.dirty_keys);
         let mut endpoints = BTreeSet::new();
+        let mut lfo_endpoints = BTreeSet::new();
         let mut audio_values = BTreeMap::new();
         let mut tempo_lfo = Vec::new();
         for key in &dirty_keys {
@@ -21,6 +22,7 @@ impl ModulationProcessState {
             let held = sources.held.map(held_played_value);
             let played = match sources.lfo {
                 Some(lfo) => {
+                    lfo_endpoints.insert(endpoint.clone());
                     let value = self.lfo_sum_value(runner, key, held, lfo);
                     if is_tempo_key(key) {
                         tempo_lfo.push((key.as_str(), value));
@@ -45,7 +47,7 @@ impl ModulationProcessState {
             runner,
             ComposedAudioApplication {
                 endpoints,
-                transient_endpoints: &BTreeSet::new(),
+                transient_endpoints: &lfo_endpoints,
                 audio_values: &audio_values,
                 resolved: &BTreeMap::new(),
                 changed_keys: &BTreeSet::new(),

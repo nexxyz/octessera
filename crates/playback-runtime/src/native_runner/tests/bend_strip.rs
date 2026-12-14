@@ -302,3 +302,27 @@ fn the_strip_bends_a_sampler_and_a_drum_played_by_a_step_layer_by_their_whole_ra
         }
     }
 }
+
+#[test]
+fn an_lfo_on_the_bend_row_swings_both_ways_around_the_saved_zero() {
+    use super::tempo_lfo::lfo_on;
+    let mut runner = super::midi_note_in::keyboard_runner("keys");
+    runner.instruments[0].bend_range = 2;
+    lfo_on(&mut runner, "instruments.0.bend", "1/8", 100);
+    super::midi_note_in::press_play(&mut runner);
+    let mut positions = Vec::new();
+    for _ in 0..96 {
+        let messages = internal_pulses(&mut runner, 1);
+        positions.extend(position(&bend_events(&messages)));
+        let rest = runner.messages_without_snapshot().unwrap();
+        positions.extend(position(&bend_events(&rest)));
+    }
+    let (lowest, highest) = (
+        positions.iter().min().copied().unwrap(),
+        positions.iter().max().copied().unwrap(),
+    );
+    assert!(
+        lowest <= bend_position(-2.0) + 20 && highest >= bend_position(2.0) - 20,
+        "{lowest}..{highest}"
+    );
+}
