@@ -251,12 +251,49 @@ fn bend_glide_is_saved_with_the_patch_loads_at_80_from_an_older_store_and_stays_
 #[test]
 fn the_transpose_row_opens_its_group_and_bend_glide_edits_from_the_device() {
     let mut runner = strip_runner();
+    runner.active_play_mode = ActivePlayMode::None;
     super::in_place_menu_actions::press_key(&mut runner, "play.page.transpose");
     assert_eq!(
         runner.menu.current_key(),
         Some("play.transpose.bendGlideMs")
     );
+    assert_eq!(
+        runner.active_play_mode,
+        ActivePlayMode::Page(PlayMode::Transpose)
+    );
     super::audio_restart_persistence::enter_edit(&mut runner, "play.transpose.bendGlideMs");
     super::audio_restart_persistence::turn(&mut runner, 5);
-    assert!(runner.slot_bends.glide_ms > 80);
+    assert_eq!(runner.slot_bends.glide_ms, 125);
+    super::audio_restart_persistence::press(&mut runner);
+    super::audio_restart_persistence::back(&mut runner);
+    assert_eq!(runner.menu.state.stack, vec![3]);
+    assert_eq!(runner.menu.current_key(), Some("play.page.transpose"));
+}
+
+#[test]
+fn bend_glide_is_offered_by_the_xy_and_cc_in_target_pickers() {
+    let mut runner = strip_runner();
+    runner.test_set_midi_enabled(true);
+    super::in_place_menu_actions::press_key(&mut runner, "xy:x.play.transpose.bendGlideMs");
+    assert_eq!(
+        runner
+            .xy
+            .x_binding
+            .as_ref()
+            .map(|binding| binding.key.as_str()),
+        Some("play.transpose.bendGlideMs")
+    );
+    let mut runner = strip_runner();
+    runner.test_set_midi_enabled(true);
+    super::in_place_menu_actions::press_key(
+        &mut runner,
+        "midiCc.0.target.play.transpose.bendGlideMs",
+    );
+    assert_eq!(
+        runner.midi_cc_mappings[0]
+            .target
+            .as_ref()
+            .map(|binding| binding.key.as_str()),
+        Some("play.transpose.bendGlideMs")
+    );
 }

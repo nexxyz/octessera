@@ -26,6 +26,7 @@ fn rows(runner: &NativeRunner) -> Vec<Row> {
 
 fn select(runner: &mut NativeRunner, index: usize) {
     turn(runner, -(rows(runner).len() as i32) - 4);
+    assert_eq!(runner.menu.state.cursor, 0, "the rewind reaches row 0");
     turn(runner, index as i32);
 }
 
@@ -68,10 +69,16 @@ fn walk(
 
 #[test]
 fn every_keyed_row_is_reachable_by_encoder_turns_and_presses_from_the_menu_root() {
-    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-    assert!(runner.test_menu_at_root());
+    let mut factory = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    factory
+        .apply_config_payload(crate::pi_default_config())
+        .unwrap();
+    let mut default = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     let (mut reached, mut problems) = (BTreeSet::new(), Vec::new());
-    walk(&mut runner, "", &mut reached, &mut problems);
+    for runner in [&mut default, &mut factory] {
+        assert!(runner.test_menu_at_root());
+        walk(runner, "", &mut reached, &mut problems);
+    }
     assert!(problems.is_empty(), "{problems:#?}");
     for key in [
         "play.transpose.bendGlideMs",

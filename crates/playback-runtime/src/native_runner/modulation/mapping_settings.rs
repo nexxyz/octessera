@@ -2,8 +2,8 @@
 //! they shape the music: Link's Vel Curve, an LFO's Enabled, Period and Depth, the Invert of a
 //! MIDI CC In slot, a layer X/Y slot or a Faders side, the XY pad's Inverts, Glide and
 //! Release, and the Transpose page's Bend Glide. A mapped value applies like a menu edit,
-//! without restarting a source: an LFO takes its new settings at its next step, a mapping's Invert and the XY pad theirs at the source's
-//! next value.
+//! without restarting a source: an LFO takes its new settings at its next step, a mapping's
+//! Invert and the XY pad theirs at the source's next value.
 
 use super::super::play_pages::faders::FADER_COUNT;
 use super::super::slot_bend::{BEND_GLIDE_KEY, MAX_BEND_GLIDE_MS};

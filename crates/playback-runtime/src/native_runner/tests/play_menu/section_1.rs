@@ -82,6 +82,8 @@ pub(crate) fn parameterized_play_pages_remain_enterable() {
     for (key, expected_label) in [
         ("play.page.fx", "FX Type"),
         ("play.page.xy", "X Axis: (none)"),
+        ("play.page.transpose", "Bend Glide"),
+        ("play.page.faders", "Action Cols"),
     ] {
         let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
         assert!(runner.menu.focus_item_key(key));
