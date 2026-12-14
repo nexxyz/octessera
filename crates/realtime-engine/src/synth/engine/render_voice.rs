@@ -165,11 +165,7 @@ pub(super) fn refresh_synth_voice_render_cache(
     render_revision: u32,
 ) {
     voice.velocity_norm = (voice.velocity as f32 / 127.0).clamp(0.0, 1.0);
-    let bend_ratio = if voice.bend_st == 0.0 {
-        1.0
-    } else {
-        (voice.bend_st / 12.0).exp2()
-    };
+    let bend_ratio = crate::synth::slot_bend::bend_ratio(voice.bend_st) as f32;
     let freq_hz = voice.freq_hz * bend_ratio;
     if voice.drum_voice {
         voice.drum.bend_to(bend_ratio);

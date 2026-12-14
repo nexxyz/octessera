@@ -30,7 +30,7 @@ pub(in crate::native_runner) fn cc_events_from_intent(
         let share = bend_lane_position(value);
         let (position, controllers) = match internal_bend_range {
             Some(range) => {
-                let fraction = (f32::from(share) - 8192.0) / 8192.0;
+                let fraction = crate::native_runner::slot_bend::fraction(share);
                 (
                     bend_position(fraction * f32::from(range)),
                     vec![

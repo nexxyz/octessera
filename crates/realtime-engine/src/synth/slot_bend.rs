@@ -27,6 +27,16 @@ pub fn bend_semitones(position: u16) -> f32 {
     ((f32::from(position) - 8192.0) / 8192.0 * BEND_SPAN_ST).clamp(-BEND_SPAN_ST, BEND_SPAN_ST)
 }
 
+/// The pitch ratio of a bend of `semitones`, exactly 1.0 at none, which is how a source tells a
+/// bent slot from an unbent one. Every instrument takes its ratio from here.
+pub(super) fn bend_ratio(semitones: f32) -> f64 {
+    if semitones == 0.0 {
+        1.0
+    } else {
+        f64::from(semitones / 12.0).exp2()
+    }
+}
+
 /// The 14-bit bend position of `semitones`, nearest.
 pub fn bend_position(semitones: f32) -> u16 {
     (8192.0 + semitones.clamp(-BEND_SPAN_ST, BEND_SPAN_ST) / BEND_SPAN_ST * 8192.0)

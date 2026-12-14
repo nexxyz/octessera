@@ -132,7 +132,7 @@ impl SynthEngine {
             filter_cutoff_hz,
             filter_resonance,
             filter_cc: self.mods[slot],
-            bend_ratio: super::sample_voice::bend_ratio(self.mods[slot].bend_st),
+            bend_ratio: crate::synth::slot_bend::bend_ratio(self.mods[slot].bend_st),
             pos: start_pos,
             step,
             cursor,

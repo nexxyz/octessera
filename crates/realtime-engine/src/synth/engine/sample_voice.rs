@@ -51,15 +51,6 @@ pub(super) fn sample_buffer_view_resolves_for_test() -> usize {
     SAMPLE_BUFFER_VIEW_RESOLVES.with(Cell::get)
 }
 
-/// The pitch ratio of a bend of `semitones`.
-pub(super) fn bend_ratio(semitones: f32) -> f64 {
-    if semitones == 0.0 {
-        1.0
-    } else {
-        f64::from(semitones / 12.0).exp2()
-    }
-}
-
 #[derive(Clone, Debug)]
 pub(super) struct SampleVoice {
     pub(super) active: bool,
@@ -101,7 +92,7 @@ impl SampleVoice {
     #[inline]
     pub(super) fn follow_slot_mods(&mut self, mods: InstrumentMod) {
         if mods.bend_st != self.filter_cc.bend_st {
-            self.bend_ratio = bend_ratio(mods.bend_st);
+            self.bend_ratio = crate::synth::slot_bend::bend_ratio(mods.bend_st);
             self.shape.follow_bend(mods.bend_st);
         }
         self.filter_cc = mods;

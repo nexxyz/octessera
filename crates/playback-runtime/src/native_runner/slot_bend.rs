@@ -79,7 +79,8 @@ impl Default for SlotBends {
     }
 }
 
-fn fraction(position: u16) -> f32 {
+/// A 14-bit bend position as its share of the range either side of the center, -1 to 1.
+pub(super) fn fraction(position: u16) -> f32 {
     (f32::from(position) - f32::from(CENTER)) / f32::from(CENTER)
 }
 
