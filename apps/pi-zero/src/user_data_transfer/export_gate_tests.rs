@@ -252,7 +252,7 @@ fn the_hold_is_set_before_the_transport_state_is_read() {
 
     wait_for_phase(&service, RuntimeUserDataTransferPhase::ConfirmExport);
     assert!(hold.load(Ordering::Acquire));
-    assert!(input(&service, BACK) == false);
+    assert!(!input(&service, BACK));
     assert_eq!(request.join().unwrap().0, 409);
     assert!(!hold.load(Ordering::Acquire));
     service.stop();
