@@ -89,7 +89,7 @@ pub(crate) fn read_export_documents(store_dir: &Path) -> Result<ExportDocuments,
         &crate::platform_service::default_patch_path(store_dir),
         "Default patch",
     )?;
-    crate::platform_service::validate_patch_document(store_dir, &default_patch)?;
+    playback_runtime::compose_system_patch_documents(&system, &default_patch)?;
     let mut warnings = Vec::new();
     let current_patch = readable_optional_patch(
         store_dir,
@@ -115,7 +115,7 @@ pub(crate) fn read_export_documents(store_dir: &Path) -> Result<ExportDocuments,
                 let path = crate::platform_service::preset_patch_path(store_dir, &display_name)?;
                 let patch = crate::platform_service::load_json(&path)?
                     .ok_or_else(|| "it disappeared during export".to_string())?;
-                crate::platform_service::validate_patch_document(store_dir, &patch)?;
+                playback_runtime::compose_system_patch_documents(&system, &patch)?;
                 Ok::<_, String>(patch)
             })();
             match patch {

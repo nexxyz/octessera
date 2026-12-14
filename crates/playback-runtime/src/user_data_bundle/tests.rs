@@ -2,6 +2,7 @@ use super::*;
 use serde_json::{json, Value};
 
 mod archive_reconstruction_tests;
+mod encoding_tests;
 
 fn canonical_defaults() -> Value {
     serde_json::from_str(include_str!("../../../../config/defaults/base.json")).unwrap()

@@ -174,7 +174,7 @@ pub fn new_user_data_bundle(
     };
     for preset in &mut presets {
         validation::name(&preset.display_name, "preset display name")?;
-        preset.patch = normalize_patch(preset.patch.clone(), canonical_defaults)?;
+        preset.patch = normalize_patch(std::mem::take(&mut preset.patch), canonical_defaults)?;
     }
     presets.sort_by(|left, right| left.display_name.cmp(&right.display_name));
     validation::unique_names(presets.iter().map(|preset| preset.display_name.as_str()))?;

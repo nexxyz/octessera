@@ -114,9 +114,13 @@ struct SortedPreset<'a>(&'a UserDataPreset);
 
 impl Serialize for SortedPreset<'_> {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        let UserDataPreset {
+            display_name,
+            patch,
+        } = self.0;
         let mut map = serializer.serialize_map(Some(2))?;
-        map.serialize_entry("displayName", &self.0.display_name)?;
-        map.serialize_entry("patch", &KeySorted(&self.0.patch))?;
+        map.serialize_entry("displayName", display_name)?;
+        map.serialize_entry("patch", &KeySorted(patch))?;
         map.end()
     }
 }
@@ -125,34 +129,46 @@ struct SortedState<'a>(&'a UserDataMusicalState);
 
 impl Serialize for SortedState<'_> {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        let UserDataMusicalState { patch } = self.0;
         let mut map = serializer.serialize_map(Some(1))?;
-        map.serialize_entry("patch", &KeySorted(&self.0.patch))?;
+        map.serialize_entry("patch", &KeySorted(patch))?;
         map.end()
     }
 }
 
 impl Serialize for SortedBundle<'_> {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        let bundle = self.0;
+        let UserDataBundle {
+            kind,
+            schema_version,
+            metadata,
+            manifest,
+            presets,
+            current_state,
+            default_state,
+            preferences,
+            media_included,
+            media,
+        } = self.0;
         let small = |value: Result<Value, serde_json::Error>| value.map_err(S::Error::custom);
         let mut map = serializer.serialize_map(Some(10))?;
-        map.serialize_entry("currentState", &SortedState(&bundle.current_state))?;
-        map.serialize_entry("defaultState", &SortedState(&bundle.default_state))?;
-        map.serialize_entry("kind", &bundle.kind)?;
-        let manifest = small(serde_json::to_value(&bundle.manifest))?;
+        map.serialize_entry("currentState", &SortedState(current_state))?;
+        map.serialize_entry("defaultState", &SortedState(default_state))?;
+        map.serialize_entry("kind", kind)?;
+        let manifest = small(serde_json::to_value(manifest))?;
         map.serialize_entry("manifest", &KeySorted(&manifest))?;
-        let media = small(serde_json::to_value(&bundle.media))?;
+        let media = small(serde_json::to_value(media))?;
         map.serialize_entry("media", &KeySorted(&media))?;
-        map.serialize_entry("mediaIncluded", &bundle.media_included)?;
-        let metadata = small(serde_json::to_value(&bundle.metadata))?;
+        map.serialize_entry("mediaIncluded", media_included)?;
+        let metadata = small(serde_json::to_value(metadata))?;
         map.serialize_entry("metadata", &KeySorted(&metadata))?;
-        let preferences = small(serde_json::to_value(&bundle.preferences))?;
+        let preferences = small(serde_json::to_value(preferences))?;
         map.serialize_entry("preferences", &KeySorted(&preferences))?;
         map.serialize_entry(
             "presets",
-            &bundle.presets.iter().map(SortedPreset).collect::<Vec<_>>(),
+            &presets.iter().map(SortedPreset).collect::<Vec<_>>(),
         )?;
-        map.serialize_entry("schemaVersion", &bundle.schema_version)?;
+        map.serialize_entry("schemaVersion", schema_version)?;
         map.end()
     }
 }

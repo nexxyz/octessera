@@ -137,7 +137,8 @@ fn export_composes_split_documents_before_portable_patch_and_preferences() {
         false,
     )
     .unwrap();
-    let archived = &plan.bundle().current_state.patch;
+    let bundle = plan.bundle();
+    let archived = &bundle.current_state.patch;
     assert_eq!(archived["kind"], "octessera.patch");
     assert_eq!(
         archived["runtimeConfig"]["instruments"][0]["sample"]["assignments"][0]["sampleSlot"],
@@ -145,17 +146,13 @@ fn export_composes_split_documents_before_portable_patch_and_preferences() {
     );
     assert!(archived["runtimeConfig"]["midi"].get("inId").is_none());
     assert!(archived["runtimeConfig"]["midi"].get("outId").is_none());
-    assert_eq!(plan.bundle().preferences.values["displayBrightness"], 8);
-    assert!(!plan.bundle().preferences.values.contains_key("midi"));
-    assert!(!plan.bundle().preferences.values.contains_key("usb"));
-    assert!(!plan
-        .bundle()
-        .preferences
-        .values
-        .contains_key("audioOutputs"));
+    assert_eq!(bundle.preferences.values["displayBrightness"], 8);
+    assert!(!bundle.preferences.values.contains_key("midi"));
+    assert!(!bundle.preferences.values.contains_key("usb"));
+    assert!(!bundle.preferences.values.contains_key("audioOutputs"));
     assert_eq!(
-        plan.bundle().default_state.patch["runtimeConfig"]["instruments"][0]["sample"]
-            ["assignments"][0]["sampleSlot"],
+        bundle.default_state.patch["runtimeConfig"]["instruments"][0]["sample"]["assignments"][0]
+            ["sampleSlot"],
         5
     );
     let _ = fs::remove_dir_all(root);
@@ -380,14 +377,58 @@ fn export_skips_unreadable_patches_and_presets_with_warnings() {
         .collect::<Vec<_>>();
     assert_eq!(names, ["Good"]);
     assert_eq!(
-        plan.bundle().current_state.patch,
-        plan.bundle().default_state.patch
+        plan_bundle.current_state.patch,
+        plan_bundle.default_state.patch
     );
     assert_eq!(plan.warnings.len(), 3, "{:?}", plan.warnings);
     assert!(plan.warnings[0].starts_with("current patch skipped: "));
     assert!(plan.warnings[1].starts_with("recovery patch skipped: "));
     assert!(plan.warnings[2].starts_with("preset `Broken` skipped: "));
     let _ = fs::remove_dir_all(root);
+}
+
+#[test]
+fn every_released_store_exports_and_stages_back_equal() {
+    let released = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../crates/playback-runtime/tests/fixtures/saved_stores");
+    for version in fs::read_dir(&released).unwrap() {
+        let version = version.unwrap().path();
+        let name = version.file_name().unwrap().to_string_lossy().into_owned();
+        let root = root(&format!("released-{name}"));
+        let store = root.join("store");
+        fs::create_dir_all(store.join("patches")).unwrap();
+        fs::copy(version.join("system.json"), store.join("system.json")).unwrap();
+        for path in [
+            crate::platform_service::default_patch_path(&store),
+            crate::platform_service::current_patch_path(&store),
+        ] {
+            fs::copy(version.join("default.patch.json"), path).unwrap();
+        }
+        let mut presets = 0;
+        if let Ok(files) = fs::read_dir(version.join("patches")) {
+            for file in files.map(|file| file.unwrap().path()) {
+                fs::copy(&file, store.join("patches").join(file.file_name().unwrap())).unwrap();
+                presets += 1;
+            }
+        }
+        let plan = build_export_plan(
+            &store,
+            &root.join("samples"),
+            &root.join("recordings"),
+            &root.join("screen-recordings"),
+            false,
+        )
+        .unwrap_or_else(|error| panic!("{name}: {error}"));
+        assert!(plan.warnings.is_empty(), "{name}: {:?}", plan.warnings);
+        let bundle = plan.bundle();
+        assert_eq!(bundle.presets.len(), presets, "{name}");
+        assert_eq!(encode_user_data_bundle(&bundle).unwrap(), plan.bundle_bytes);
+        let archive = root.join("export.oct");
+        write_archive(&plan, &mut File::create(&archive).unwrap()).unwrap();
+        let staged = stage_archive(&archive, &root.join("stage")).unwrap();
+        assert_eq!(staged.bundle, bundle, "{name}");
+        let _ = fs::remove_dir_all(root);
+    }
 }
 
 struct FullDisk;
