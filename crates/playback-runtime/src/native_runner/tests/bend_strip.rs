@@ -1,0 +1,162 @@
+use super::midi_note_in::audio;
+use super::*;
+use realtime_engine::synth::{bend_position, BEND_LSB, BEND_MSB};
+use std::time::{Duration, Instant};
+
+fn bend_events(messages: &[RunnerMessage]) -> Vec<(u8, u8, u8)> {
+    audio(messages)
+        .into_iter()
+        .filter_map(|event| match event {
+            MusicalEvent::Cc {
+                channel,
+                controller,
+                value,
+            } if channel == 0 && (controller == BEND_MSB || controller == BEND_LSB) => {
+                Some((channel, controller, value))
+            }
+            _ => None,
+        })
+        .collect()
+}
+
+fn position(events: &[(u8, u8, u8)]) -> Option<u16> {
+    let msb = events.iter().rev().find(|event| event.1 == BEND_MSB)?;
+    let lsb = events.iter().rev().find(|event| event.1 == BEND_LSB)?;
+    Some(u16::from(msb.2) << 7 | u16::from(lsb.2))
+}
+
+fn strip_runner() -> NativeRunner {
+    let mut runner = NativeRunner::new(NativeRunnerConfig {
+        behavior_id: "keys".into(),
+        ..NativeRunnerConfig::default()
+    })
+    .unwrap();
+    runner.instruments[0].kind = InstrumentType::Synth;
+    runner.active_play_mode = ActivePlayMode::Page(PlayMode::Transpose);
+    for layer in 1..runner.transpose.enabled.len() {
+        runner.transpose.enabled[layer] = false;
+    }
+    runner
+}
+
+fn settle(runner: &mut NativeRunner, after: Duration) -> Vec<RunnerMessage> {
+    runner
+        .advance_xy_smoothing_at(Instant::now() + after)
+        .unwrap();
+    runner.messages_without_snapshot().unwrap()
+}
+
+#[test]
+fn holding_the_strip_glides_the_layers_slot_to_the_bend_and_release_springs_back() {
+    let mut runner = strip_runner();
+    runner.instruments[0].bend_range = 12;
+
+    let pressed = device_input(&mut runner, json!({ "type": "grid_press", "x": 7, "y": 7 }));
+    assert!(
+        bend_events(&pressed).is_empty() || position(&bend_events(&pressed)).unwrap() < 16000,
+        "the first block is mid-glide at most"
+    );
+    assert_eq!(
+        runner
+            .display
+            .toast
+            .as_ref()
+            .map(|toast| toast.message.as_str()),
+        Some("Bend +100%")
+    );
+    let held = settle(&mut runner, Duration::from_millis(100));
+    assert_eq!(position(&bend_events(&held)), Some(bend_position(12.0)));
+    assert!(
+        runner.next_xy_glide_deadline().is_none(),
+        "the glide is over"
+    );
+
+    device_input(
+        &mut runner,
+        json!({ "type": "grid_release", "x": 7, "y": 7 }),
+    );
+    let back = settle(&mut runner, Duration::from_millis(200));
+    assert_eq!(position(&bend_events(&back)), Some(8192));
+}
+
+#[test]
+fn each_strip_column_bends_by_its_share_and_center_bends_nothing() {
+    for (x, percent) in [(1, -100.0), (2, -67.0), (3, -33.0), (5, 33.0), (6, 67.0)] {
+        let mut runner = strip_runner();
+        runner.instruments[0].bend_range = 12;
+        device_input(&mut runner, json!({ "type": "grid_press", "x": x, "y": 7 }));
+        let events = bend_events(&settle(&mut runner, Duration::from_millis(100)));
+        assert_eq!(
+            position(&events),
+            Some(bend_position(12.0 * percent / 100.0)),
+            "column {x}"
+        );
+    }
+    let mut runner = strip_runner();
+    device_input(&mut runner, json!({ "type": "grid_press", "x": 4, "y": 7 }));
+    assert!(bend_events(&settle(&mut runner, Duration::from_millis(100))).is_empty());
+}
+
+#[test]
+fn a_layer_with_transpose_off_or_an_ineligible_sampler_is_not_bent() {
+    let mut runner = strip_runner();
+    runner.transpose.enabled[0] = false;
+    device_input(&mut runner, json!({ "type": "grid_press", "x": 7, "y": 7 }));
+    assert!(bend_events(&settle(&mut runner, Duration::from_millis(100))).is_empty());
+
+    let mut runner = strip_runner();
+    runner.instruments[0].kind = InstrumentType::Sampler;
+    device_input(&mut runner, json!({ "type": "grid_press", "x": 7, "y": 7 }));
+    assert!(bend_events(&settle(&mut runner, Duration::from_millis(100))).is_empty());
+    runner.instruments[0].sample_follow_transpose = true;
+    device_input(
+        &mut runner,
+        json!({ "type": "grid_release", "x": 7, "y": 7 }),
+    );
+    device_input(&mut runner, json!({ "type": "grid_press", "x": 7, "y": 7 }));
+    assert!(!bend_events(&settle(&mut runner, Duration::from_millis(100))).is_empty());
+}
+
+#[test]
+fn the_bend_row_is_live_only_and_bends_by_its_share_of_the_range() {
+    let mut runner = strip_runner();
+    runner.instruments[0].bend_range = 12;
+    assert!(runner
+        .menu
+        .set_number_value_for_key("instruments.0.bend", 50));
+    runner
+        .apply_or_schedule_menu_key("instruments.0.bend")
+        .unwrap();
+    let events = bend_events(&runner.messages_without_snapshot().unwrap());
+    assert_eq!(position(&events), Some(bend_position(6.0)));
+
+    let saved = runner
+        .capture_config_snapshot()
+        .into_local_patch_payload()
+        .unwrap();
+    assert!(
+        !saved.to_string().contains("\"bend\""),
+        "the Bend row is never saved"
+    );
+    runner.apply_patch_payload_preserving_device(saved).unwrap();
+    assert_eq!(runner.instruments[0].bend_pct, 0, "a load resets it");
+}
+
+#[test]
+fn a_cc_in_slot_on_the_bend_row_bends_the_slot_and_never_saves() {
+    let mut runner = strip_runner();
+    runner.test_set_midi_enabled(true);
+    runner.instruments[0].bend_range = 12;
+    super::in_place_menu_actions::press_key(&mut runner, "midiCc.0.target.instruments.0.bend");
+    assert_eq!(
+        runner.midi_cc_mappings[0]
+            .target
+            .as_ref()
+            .map(|binding| binding.key.as_str()),
+        Some("instruments.0.bend")
+    );
+    let change = crate::MidiControlChange::parse(&[0xB0, 1, 127]).unwrap();
+    let messages = runner.send(change.into()).unwrap();
+    assert_eq!(position(&bend_events(&messages)), Some(bend_position(12.0)));
+    assert_eq!(runner.instruments[0].bend_pct, 100);
+}

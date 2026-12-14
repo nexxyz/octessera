@@ -18,6 +18,14 @@ impl NativeRunner {
         let number_value = self.menu.number_for_key(key);
         let changed = match suffix {
             "noteBehavior" => self.fast_instrument_note_behavior_key(index, key),
+            "bend" => {
+                let pct = i16::try_from(number_value?.clamp(-100, 100)).ok()?;
+                let instrument = self.instruments.get_mut(index)?;
+                instrument.bend_pct = pct;
+                self.rebase_and_recompose_modulation_key(key);
+                self.queue_slot_bends();
+                return Some(true);
+            }
             "bendRange" => {
                 let range = u8::try_from(
                     number_value?.clamp(0, i32::from(super::super::slot_bend::MAX_BEND_RANGE)),

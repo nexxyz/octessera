@@ -105,6 +105,7 @@ pub(in crate::native_runner) fn apply_instrument_numeric_binding_value(
                 value.round().clamp(f64::from(min), f64::from(max)) as u16
             };
         }
+        "bend" => instrument.bend_pct = value.round().clamp(-100.0, 100.0) as i16,
         "midi.velocity" => instrument.midi_velocity = value.round().clamp(1.0, 127.0) as u8,
         _ => return false,
     }

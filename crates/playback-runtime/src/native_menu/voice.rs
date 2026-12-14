@@ -231,6 +231,14 @@ pub(super) fn instrument_group(config: InstrumentMenuConfig<'_>) -> NativeMenuIt
             i32::from(crate::native_runner::slot_bend::MAX_BEND_RANGE),
             1,
         ));
+        children.push(number_item(
+            "Bend",
+            format!("{prefix}.bend"),
+            i32::from(config.slot.bend_pct),
+            -100,
+            100,
+            1,
+        ));
     }
     children.push(bool_item(
         "Auto Label",

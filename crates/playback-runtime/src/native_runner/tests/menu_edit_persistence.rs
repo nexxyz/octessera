@@ -5,7 +5,8 @@ use crate::native_runner::restart_settings::is_restart_setting;
 use crate::native_runner::system_persistence::SystemPersistenceState;
 
 /// Rows whose edit changes what they show but nothing of the config both documents split from:
-/// the drum voice being edited and the Tile Map type being assigned.
+/// the drum voice being edited and the Tile Map type being assigned; every `Bend` row is live
+/// only and never saved.
 const VIEW_ONLY: [&str; 2] = ["instruments.0.drum.voice", "play.faders.tile.type"];
 const PARTS: usize = 4;
 
@@ -137,7 +138,7 @@ fn assert_menu_edits_survive_a_reboot(part: usize) {
         .enumerate()
         .filter(|(index, _)| index % PARTS == part)
     {
-        if VIEW_ONLY.contains(&key.as_str()) {
+        if VIEW_ONLY.contains(&key.as_str()) || key.ends_with(".bend") {
             expected_view_only.push(key.clone());
         }
         match saved_edit(&contexts[*context], key) {

@@ -36,6 +36,7 @@ pub(super) fn instrument_numeric_value(
         "gateMs" => f64::from(instrument.gate.ms),
         "midi.channel" => f64::from(instrument.midi_channel),
         "midi.velocity" => f64::from(instrument.midi_velocity),
+        "bend" => f64::from(instrument.bend_pct),
         _ => return None,
     };
     Some(value)

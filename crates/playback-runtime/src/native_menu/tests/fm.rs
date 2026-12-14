@@ -38,6 +38,7 @@ fn fm_type_and_eight_group_rows_use_standard_navigation() {
             "Mixer",
             "Signal",
             "Bend Range",
+            "Bend",
             "Auto Label",
             "Name",
             "Slot Actions"

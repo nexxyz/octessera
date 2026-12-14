@@ -46,6 +46,13 @@ impl NativeRunner {
     pub(super) fn handle_play_transpose_grid_press(&mut self, x: usize, y: usize) {
         if x == 0 {
             self.toggle_play_transpose_layer(y);
+            self.queue_slot_bends();
+            return;
+        }
+        if y == GRID_HEIGHT - 1 {
+            if x < GRID_WIDTH {
+                self.press_bend_strip(x, std::time::Instant::now());
+            }
             return;
         }
         let Some(offset) = play_transpose_offset_at(x, y) else {
@@ -76,6 +83,7 @@ impl NativeRunner {
                 self.transpose.enabled[layer] = any_off;
             }
         }
+        self.queue_slot_bends();
         self.show_toast(if any_off {
             "Transpose all on"
         } else {
@@ -117,6 +125,17 @@ impl NativeRunner {
             })
             .map(|layer| self.transpose.offsets[layer])
             .collect::<Vec<_>>();
+        for x in 1..GRID_WIDTH {
+            let held = self.bend_strip_held() == Some(x);
+            let color = if held {
+                LedColor::GREEN
+            } else if x == 4 {
+                LedColor::WHITE
+            } else {
+                LedColor::BLUE.dim(3)
+            };
+            self.set_display_led(leds, x, GRID_HEIGHT - 1, color);
+        }
         for y in 1..=6 {
             for x in 1..GRID_WIDTH {
                 if let Some(offset) = play_transpose_offset_at(x, y) {
@@ -132,6 +151,12 @@ impl NativeRunner {
                 }
             }
         }
+    }
+
+    /// Whether Play Transpose is on for `layer` and it plays something Transpose reaches.
+    pub(super) fn play_transpose_layer_on(&self, layer: usize) -> bool {
+        self.transpose.enabled.get(layer) == Some(&true)
+            && self.play_transpose_layer_eligible(layer)
     }
 
     fn toggle_play_transpose_layer(&mut self, layer: usize) {

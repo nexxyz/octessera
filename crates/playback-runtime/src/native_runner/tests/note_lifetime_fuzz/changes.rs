@@ -408,7 +408,7 @@ impl Run {
             // stays untransposed.
             17 => {
                 let (x, y) = (rng.below(8) as usize, rng.below(8) as usize);
-                if (x, y) != (0, PLAIN) {
+                if (x, y) != (0, PLAIN) && y != GRID_HEIGHT - 1 {
                     runner.handle_play_transpose_grid_press(x, y);
                 }
             }

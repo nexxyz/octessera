@@ -88,6 +88,9 @@ impl NativeRunner {
             if self.xy.touch.active && self.play_live.xy_held_tile == Some((x, y)) {
                 self.handle_play_xy_release();
             }
+            if y == GRID_HEIGHT - 1 {
+                self.release_bend_strip(x, std::time::Instant::now());
+            }
             self.play_fx_release_effects(x, y)
         };
         self.release_fader_tile(x, y);

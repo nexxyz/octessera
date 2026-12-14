@@ -39,6 +39,8 @@ pub(crate) struct NativeInstrumentSlot {
     pub(crate) note_off_cuts: bool,
     /// Semitones a full pitch bend moves this slot, 0-24.
     pub(crate) bend_range: u8,
+    /// The Bend row, -100..100 % of the Bend Range: live only, never saved, 0 after a load.
+    pub(crate) bend_pct: i16,
     /// How long a One-Shot Synth, FM, Plucked or MIDI Inst. note holds.
     pub(crate) gate: crate::native_menu::NativeMenuNoteGate,
     pub(crate) sample_follow_pitch: bool,
@@ -138,6 +140,7 @@ impl NativeInstrumentSlot {
             sample_follow_transpose: false,
             note_off_cuts: false,
             bend_range: super::slot_bend::DEFAULT_BEND_RANGE,
+            bend_pct: 0,
             gate: Default::default(),
             sample_follow_pitch: false,
             tile_stamp: NativeTileStamp::default(),

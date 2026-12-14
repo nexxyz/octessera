@@ -245,6 +245,7 @@ impl NativeRunner {
         let ended_live = std::mem::take(&mut self.play_live);
         self.drain_all_layer_notes();
         candidate.pending_note_offs = self.pending_note_offs.clone();
+        candidate.reset_bend_rows();
         candidate.held_keys = std::mem::take(&mut self.held_keys);
         candidate.preserve_sample_availability_from(self);
         let focused_key = self.menu.current_key().map(str::to_owned);

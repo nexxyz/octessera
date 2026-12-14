@@ -383,6 +383,13 @@ The `ms` rows use the curved time steps from
   `Follow Transp.` is on.
 - LEDs: left column green (on), dim gray (off), dark (ineligible). Keys: the active offset green, center C white, other offsets dim
   blue.
+- The top row (`y=7`, columns 1..7) is a hold-to-bend strip, not a transpose key: `x=4` is no bend,
+  `x=1..3` bend down by 100/67/33 % and `x=5..7` up by 33/67/100 % of each slot's `Bend Range`.
+  Holding glides in over 80 ms and toasts `Bend <±n%>`; release springs back over 150 ms. It
+  bends the slots the layers that are on play (their `Live Inst` and Link note mappings, under the
+  same eligibility as Transpose), sounding notes included, and adds to the keyboard's pitch bend
+  and the slot's `Bend` row. A MIDI Inst. slot sends it as a pitch bend on its channel, scaled to
+  the full bend. LEDs: the strip dim blue, `x=4` white, the held column green. Not saved.
 - A transpose shifts only notes pressed after it. Held notes keep sounding as they started, and
   each one's note-off, the note as played, still ends it; Stop and the other drains end them as
   usual.

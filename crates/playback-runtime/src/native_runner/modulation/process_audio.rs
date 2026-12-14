@@ -46,6 +46,9 @@ pub(super) fn queue_changed_instrument_commands(
         {
             continue;
         }
+        if field == "bend" {
+            continue;
+        }
         if field == "noteBehavior" {
             if instrument.kind == InstrumentType::Sampler {
                 runner.queue_instrument_slot_config(index);

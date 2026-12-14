@@ -96,7 +96,23 @@ pub(super) fn apply_composed_audio_commands(
     application: ComposedAudioApplication<'_>,
 ) {
     let mut composed_keys = BTreeSet::new();
+    let mut bend_moved = application
+        .changed_keys
+        .iter()
+        .any(|key| key.ends_with(".bend"));
     for endpoint in application.endpoints {
+        if let Endpoint::InstrumentParameter { index, field } = &endpoint {
+            if field == "bend" {
+                let lfo = application
+                    .audio_values
+                    .get(&format!("instruments.{index}.bend"))
+                    .copied()
+                    .filter(|_| application.transient_endpoints.contains(&endpoint));
+                runner.set_bend_row_lfo(*index, lfo);
+                bend_moved = true;
+                continue;
+            }
+        }
         let Some(commands) = super::process_audio::materialize_endpoint_commands(
             runner,
             &endpoint,
@@ -129,6 +145,9 @@ pub(super) fn apply_composed_audio_commands(
                 runner.queue_audio_command(command);
             }
         }
+    }
+    if bend_moved {
+        runner.queue_slot_bends();
     }
     queue_changed_instrument_commands(
         runner,

@@ -4,17 +4,33 @@
 //! keyboard's pitch bend on its own channel as it came, since the instrument on the other end
 //! owns the range.
 
-use super::{InstrumentType, NativeRunner, LAYER_COUNT};
+use super::{InstrumentType, NativeRunner, TriggerAction, LAYER_COUNT};
 use crate::protocol::RunnerMessage;
 use crate::runtime::{MidiControlChange, CHANNEL_PRESSURE, POLY_PRESSURE};
 use platform_core::{MusicalEvent, INSTRUMENT_COUNT};
 use realtime_engine::synth::{
     bend_position, BEND_LSB, BEND_MSB, OUT_CHANNEL_PRESSURE, OUT_POLY_KEY, OUT_POLY_PRESSURE,
 };
+use std::time::{Duration, Instant};
 
 pub(crate) const DEFAULT_BEND_RANGE: u8 = 2;
 pub(crate) const MAX_BEND_RANGE: u8 = 24;
 const CENTER: u16 = 8192;
+
+/// How long the Transpose page's bend strip takes to reach a held position, and to spring back.
+const STRIP_GLIDE_IN: Duration = Duration::from_millis(80);
+const STRIP_GLIDE_OUT: Duration = Duration::from_millis(150);
+
+/// The strip's positions, left to right, as shares of each slot's Bend Range.
+pub(super) const STRIP_PERCENT: [i16; 7] = [-100, -67, -33, 0, 33, 67, 100];
+
+#[derive(Clone, Copy, Debug)]
+struct StripGlide {
+    from: f32,
+    target: f32,
+    started_at: Instant,
+    duration: Duration,
+}
 
 #[derive(Clone, Debug)]
 pub(super) struct SlotBends {
@@ -22,6 +38,13 @@ pub(super) struct SlotBends {
     keyboard: [u16; LAYER_COUNT],
     /// The 14-bit position last sent to each slot, `None` until one went out or after a reset.
     sent: [Option<u16>; INSTRUMENT_COUNT],
+    /// A Link LFO on a slot's Bend row: the row's value with the LFO on it, in percent.
+    lfo: [Option<f64>; INSTRUMENT_COUNT],
+    /// The strip's current share of the Bend Range, -1 to +1, and the glide moving it.
+    strip: f32,
+    strip_glide: Option<StripGlide>,
+    /// The strip column held down.
+    strip_held: Option<usize>,
 }
 
 impl Default for SlotBends {
@@ -29,6 +52,10 @@ impl Default for SlotBends {
         Self {
             keyboard: [CENTER; LAYER_COUNT],
             sent: [None; INSTRUMENT_COUNT],
+            lfo: [None; INSTRUMENT_COUNT],
+            strip: 0.0,
+            strip_glide: None,
+            strip_held: None,
         }
     }
 }
@@ -53,13 +80,107 @@ fn cc_pair(channel: u8, position: u16) -> [MusicalEvent; 2] {
 }
 
 impl NativeRunner {
-    /// The bend of `slot` as a fraction of its range, -1 to +1.
+    /// The bend of `slot` as a fraction of its range, -1 to +1: the keyboard's pitch bend on the
+    /// channel of the layer whose Live Inst it is, the slot's Bend row, and the Transpose page's
+    /// strip when a layer it is on plays the slot.
     fn slot_bend_fraction(&self, slot: usize) -> f32 {
-        (0..LAYER_COUNT)
+        let keyboard = (0..LAYER_COUNT)
             .filter(|&layer| self.layers[layer].link.live_target() == Some(slot))
             .map(|layer| fraction(self.slot_bends.keyboard[layer]))
-            .sum::<f32>()
-            .clamp(-1.0, 1.0)
+            .sum::<f32>();
+        let row = self.slot_bends.lfo[slot]
+            .map_or(f32::from(self.instruments[slot].bend_pct), |lfo| lfo as f32)
+            / 100.0;
+        let strip = if self.slot_bends.strip != 0.0 && self.strip_bends_slot(slot) {
+            self.slot_bends.strip
+        } else {
+            0.0
+        };
+        (keyboard + row + strip).clamp(-1.0, 1.0)
+    }
+
+    /// Whether the strip bends `slot`: a layer Play Transpose is on for plays it, as its Live
+    /// Inst or from a note mapping, under the same eligibility as Transpose.
+    fn strip_bends_slot(&self, slot: usize) -> bool {
+        (0..LAYER_COUNT).any(|layer| {
+            if !self.play_transpose_layer_on(layer) {
+                return false;
+            }
+            let link = &self.layers[layer].link;
+            [
+                (link.activate.slot, link.activate.action),
+                (link.stable.slot, link.stable.action),
+                (link.deactivate.slot, link.deactivate.action),
+                (link.live_slot, TriggerAction::NoteOn),
+            ]
+            .into_iter()
+            .any(|(played, action)| {
+                played == slot && self.play_transpose_target_eligible(slot, action)
+            })
+        })
+    }
+
+    /// A Link LFO's value for slot `index`'s Bend row, or `None` once it stops.
+    pub(super) fn set_bend_row_lfo(&mut self, index: usize, value: Option<f64>) {
+        if let Some(lfo) = self.slot_bends.lfo.get_mut(index) {
+            *lfo = value;
+        }
+    }
+
+    /// The strip column `x` (1..=7) goes down: its glide in starts.
+    pub(super) fn press_bend_strip(&mut self, x: usize, now: Instant) {
+        let percent = STRIP_PERCENT[x - 1];
+        self.slot_bends.strip_held = Some(x);
+        self.glide_strip_to(f32::from(percent) / 100.0, STRIP_GLIDE_IN, now);
+        self.show_toast(format!("Bend {percent:+}%"));
+    }
+
+    /// The finger lifts: the strip springs back to no bend.
+    pub(super) fn release_bend_strip(&mut self, x: usize, now: Instant) {
+        if self.slot_bends.strip_held == Some(x) {
+            self.slot_bends.strip_held = None;
+            self.glide_strip_to(0.0, STRIP_GLIDE_OUT, now);
+        }
+    }
+
+    pub(super) fn bend_strip_held(&self) -> Option<usize> {
+        self.slot_bends.strip_held
+    }
+
+    fn glide_strip_to(&mut self, target: f32, duration: Duration, now: Instant) {
+        self.advance_bend_strip_at(now);
+        self.slot_bends.strip_glide = Some(StripGlide {
+            from: self.slot_bends.strip,
+            target,
+            started_at: now,
+            duration,
+        });
+        self.advance_bend_strip_at(now);
+    }
+
+    /// When the strip's glide ends, for the host to tick until.
+    pub(super) fn next_bend_strip_deadline(&self) -> Option<Instant> {
+        self.slot_bends
+            .strip_glide
+            .and_then(|glide| glide.started_at.checked_add(glide.duration))
+    }
+
+    /// Moves the strip along its glide to `now` and queues the slots' new positions.
+    pub(super) fn advance_bend_strip_at(&mut self, now: Instant) {
+        let Some(glide) = self.slot_bends.strip_glide else {
+            return;
+        };
+        let progress = (now
+            .saturating_duration_since(glide.started_at)
+            .as_secs_f32()
+            / glide.duration.as_secs_f32())
+        .clamp(0.0, 1.0);
+        self.slot_bends.strip = glide.from + (glide.target - glide.from) * progress;
+        if progress >= 1.0 {
+            self.slot_bends.strip = glide.target;
+            self.slot_bends.strip_glide = None;
+        }
+        self.queue_slot_bends();
     }
 
     /// Queues the position of every slot whose bend moved since it was last sent.
@@ -168,6 +289,14 @@ impl NativeRunner {
             _ => return,
         };
         self.pending_note_offs.midi.extend(events);
+    }
+
+    /// A patch load: the Bend rows are live only, so they start at 0 again.
+    pub(super) fn reset_bend_rows(&mut self) {
+        for instrument in &mut self.instruments {
+            instrument.bend_pct = 0;
+        }
+        self.slot_bends.lfo = [None; INSTRUMENT_COUNT];
     }
 
     /// A patch load or Panic: every slot that was sent a bend goes to no bend.
