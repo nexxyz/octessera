@@ -27,6 +27,9 @@ controller's knobs and faders move parameters, much like the XY pad does.
    of silence, cancels. You can also set **CC** and **Channel** by hand; `any`
    listens on every channel. The **CC** row also offers **PB** (pitch bend) and
    **AT** (channel pressure), for a bend wheel or a pressure-sensitive keyboard.
+   PB is read at 14 bits, so a target with fine steps (a wide range like Bend or
+   BPM) follows the wheel closely, while a stepped row still moves in its own
+   steps.
 2. Pick a **Target** and narrow it with **Range Min** and **Range Max**. The
    knob's full turn sweeps that range, and **Invert** turns it around.
 

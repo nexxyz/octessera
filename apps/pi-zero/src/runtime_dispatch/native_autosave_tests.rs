@@ -66,6 +66,22 @@ fn read_default(path: &std::path::Path) -> Option<Value> {
         .and_then(|bytes| serde_json::from_slice(&bytes).ok())
 }
 
+fn without_tick_counter(mut value: Value) -> Value {
+    match &mut value {
+        Value::Object(object) => {
+            object.remove("tickCounter");
+            object.values_mut().for_each(|child| {
+                *child = without_tick_counter(child.take());
+            });
+        }
+        Value::Array(items) => items.iter_mut().for_each(|child| {
+            *child = without_tick_counter(child.take());
+        }),
+        _ => {}
+    }
+    value
+}
+
 /// Submits the due autosave and waits for the store worker to finish it. The worker runs at nice 10
 /// on Linux, so on a loaded machine its validate and write can take seconds; the barrier only
 /// guards against a hang.
@@ -97,6 +113,10 @@ fn stopped_edit_survives_play_transition_and_native_save_completes() {
     );
     std::thread::sleep(Duration::from_millis(160));
     handle_deferred_host_work(&mut playback, &mut runner, &mut adapter).unwrap();
+    let stopped_edit_payload = runner
+        .capture_config_snapshot()
+        .into_local_patch_payload()
+        .unwrap();
     assert!(adapter
         .core
         .platform_service
@@ -134,6 +154,11 @@ fn stopped_edit_survives_play_transition_and_native_save_completes() {
         &mut adapter,
         &default_path,
         &playing_payload,
+    );
+    assert_eq!(
+        without_tick_counter(read_default(&default_path).unwrap()),
+        without_tick_counter(stopped_edit_payload),
+        "Play must not revert the edit made while stopped"
     );
 
     let _ = std::fs::remove_dir_all(root);

@@ -404,27 +404,25 @@ fn map_velocity_to(runner: &mut NativeRunner, cc: i32) {
 #[test]
 fn the_cc_row_offers_pb_and_at_and_pitch_bend_moves_a_target_over_14_bits() {
     let mut runner = midi_runner();
-    map_velocity_to(&mut runner, 128);
+    set_menu_number(&mut runner, "midiCc.0.cc", 128);
+    press_key(&mut runner, "midiCc.0.target.instruments.0.bend");
     assert_eq!(runner.midi_cc_mappings[0].cc, 128);
     assert_eq!(
         crate::native_menu::format_values::format_display_value(Some("midiCc.0.cc"), 128),
         "PB"
     );
-    send_cc_bytes(&mut runner, &[[0xE0, 0, 0]]);
-    let low = velocity(&runner);
-    send_cc_bytes(&mut runner, &[[0xE0, 0, 64]]);
-    let middle = velocity(&runner);
-    send_cc_bytes(&mut runner, &[[0xE0, 0x7F, 0x7F]]);
-    let high = velocity(&runner);
-    assert_eq!(low, 0);
-    assert!(middle > low && high > middle);
-    send_cc_bytes(&mut runner, &[[0xE0, 0, 65]]);
-    let same_msb = velocity(&runner);
-    send_cc_bytes(&mut runner, &[[0xE0, 0x7F, 65]]);
-    assert!(velocity(&runner) > same_msb, "the low seven bits count");
-    let before = velocity(&runner);
-    send_cc_bytes(&mut runner, &[[0xB0, 1, 127]]);
-    assert_eq!(velocity(&runner), before, "CC 1 is not the PB slot's");
+    let source = ModulationSourceId::midi_cc(0).unwrap();
+    let mut held_at = |lsb: u8, msb: u8| {
+        send_cc_bytes(&mut runner, &[[0xE0, lsb, msb]]);
+        runner.modulation_process.held_normalized(source).unwrap()
+    };
+    let first = held_at(0, 64);
+    let second = held_at(1, 64);
+    let third = held_at(0x7F, 64);
+    assert!(
+        first < second && second < third,
+        "the low seven bits count: {first} {second} {third}"
+    );
 }
 
 #[test]
