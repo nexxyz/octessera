@@ -181,3 +181,39 @@ fn the_bend_belongs_to_the_slot_so_every_note_path_sounds_bent_without_resending
     assert_eq!((notes(&key), bends(&key)), (1, 0), "a Notes In key");
     assert_eq!(runner.instruments[0].bend_pct, 100);
 }
+
+#[test]
+fn a_midi_slots_bend_row_ramps_as_pitch_bend_over_the_slot_glide_one_value_per_tick() {
+    let mut runner = keyboard_runner("keys");
+    runner.layers[2].link.live_slot = MIDI_SLOT;
+    let start = std::time::Instant::now();
+    runner.instruments[MIDI_SLOT].bend_pct = 100;
+    runner.queue_slot_bends();
+    let first = midi_cc(&runner.messages_without_snapshot().unwrap());
+    assert!(first.is_empty(), "nothing has moved yet: {first:?}");
+    assert!(
+        runner.next_xy_glide_deadline().is_some(),
+        "the ramp asks for ticks"
+    );
+
+    let mut positions = Vec::new();
+    for ms in [4, 8, 40] {
+        runner
+            .advance_xy_smoothing_at(start + std::time::Duration::from_millis(ms))
+            .unwrap();
+        let events = midi_cc(&runner.messages_without_snapshot().unwrap());
+        assert_eq!(events.len(), 2, "one pitch bend per tick at {ms} ms");
+        let value = |index: usize| match events[index] {
+            MusicalEvent::Cc { value, .. } => u16::from(value),
+            _ => unreachable!(),
+        };
+        positions.push(value(0) << 7 | value(1));
+    }
+    assert!(8192 < positions[0] && positions[0] < positions[1] && positions[1] < 16383);
+    assert_eq!(positions[2], 16383);
+    runner
+        .advance_xy_smoothing_at(start + std::time::Duration::from_millis(80))
+        .unwrap();
+    assert!(midi_cc(&runner.messages_without_snapshot().unwrap()).is_empty());
+    assert!(runner.next_xy_glide_deadline().is_none());
+}
