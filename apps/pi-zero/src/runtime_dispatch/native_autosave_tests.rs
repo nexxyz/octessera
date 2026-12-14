@@ -97,10 +97,6 @@ fn stopped_edit_survives_play_transition_and_native_save_completes() {
     );
     std::thread::sleep(Duration::from_millis(160));
     handle_deferred_host_work(&mut playback, &mut runner, &mut adapter).unwrap();
-    let stopped_edit_payload = runner
-        .capture_config_snapshot()
-        .into_local_patch_payload()
-        .unwrap();
     assert!(adapter
         .core
         .platform_service
@@ -128,12 +124,16 @@ fn stopped_edit_survives_play_transition_and_native_save_completes() {
     assert!(!default_path.exists());
 
     std::thread::sleep(Duration::from_millis(2_100));
+    let playing_payload = runner
+        .capture_config_snapshot()
+        .into_local_patch_payload()
+        .unwrap();
     save_due_default(
         &mut playback,
         &mut runner,
         &mut adapter,
         &default_path,
-        &stopped_edit_payload,
+        &playing_payload,
     );
 
     let _ = std::fs::remove_dir_all(root);

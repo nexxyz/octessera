@@ -216,10 +216,6 @@ fn playing_edit_keeps_native_deadline_when_input_stops_transport() {
     std::thread::sleep(Duration::from_millis(160));
     let eligible_at = Instant::now();
     let intent = runner.persistence_intent_at(eligible_at).unwrap();
-    let expected = runner
-        .capture_config_snapshot()
-        .into_local_patch_payload()
-        .unwrap();
     assert!(apply_autosave_at(
         &mut pending,
         &service,
@@ -238,6 +234,10 @@ fn playing_edit_keeps_native_deadline_when_input_stops_transport() {
         playback_runtime::RunnerMessage::RuntimeStatus { status }
             if status.transport == playback_runtime::RuntimeTransportState::Stopped
     )));
+    let expected = runner
+        .capture_config_snapshot()
+        .into_local_patch_payload()
+        .unwrap();
     let due_at = eligible_at + Duration::from_secs(2);
     assert!(apply_autosave_at(
         &mut pending,
