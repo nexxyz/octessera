@@ -196,7 +196,6 @@ pub fn new_user_data_bundle(
     };
     validation::structural(&bundle)?;
     bundle.manifest = manifest_for_validated_user_data_bundle(&bundle)?;
-    validate_user_data_config_payload(canonical_defaults)?;
     apply_user_preference_delta(canonical_defaults, &bundle.preferences)?;
     Ok(bundle)
 }
