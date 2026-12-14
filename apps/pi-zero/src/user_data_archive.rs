@@ -29,7 +29,9 @@ pub(crate) struct MediaFile {
 }
 
 pub(crate) struct ExportPlan {
-    pub(crate) bundle: UserDataBundle,
+    /// The encoded bundle: encoded once, so the parsed bundle does not stay in memory while the
+    /// archive streams out.
+    pub(crate) bundle_bytes: Vec<u8>,
     pub(crate) media: Vec<MediaFile>,
     /// Store files left out because they could not be read or validated.
     pub(crate) warnings: Vec<String>,
@@ -190,21 +192,19 @@ pub(crate) fn plan_export(
         references,
         &canonical,
     )?;
+    let mut bundle_bytes = encode_user_data_bundle(&bundle)?;
+    bundle_bytes.shrink_to_fit();
+    drop(bundle);
     media.sort_by(|left, right| media_key(&left.reference).cmp(&media_key(&right.reference)));
     Ok(ExportPlan {
-        bundle,
+        bundle_bytes,
         media,
         warnings,
     })
 }
 
 pub(crate) fn archive_len(plan: &ExportPlan) -> Result<u64, String> {
-    let bundle_len = encode_user_data_bundle(&plan.bundle)?.len();
-    archive_len_for(plan, bundle_len)
-}
-
-fn archive_len_for(plan: &ExportPlan, bundle_len: usize) -> Result<u64, String> {
-    let mut length = (MAGIC.len() + 4 + 8 + bundle_len + 4) as u64;
+    let mut length = (MAGIC.len() + 4 + 8 + plan.bundle_bytes.len() + 4) as u64;
     for media in &plan.media {
         length = length
             .checked_add(1 + 2 + media.reference.id.len() as u64 + 8 + media.reference.size)
@@ -220,14 +220,14 @@ pub(crate) fn write_archive<W: Write>(
     plan: &ExportPlan,
     writer: &mut W,
 ) -> Result<u64, ArchiveError> {
-    let bundle = encode_user_data_bundle(&plan.bundle)?;
-    let length = archive_len_for(plan, bundle.len())?;
+    let bundle = &plan.bundle_bytes;
+    let length = archive_len(plan)?;
     writer.write_all(MAGIC).map_err(io_error)?;
     writer
         .write_all(&ARCHIVE_VERSION.to_le_bytes())
         .map_err(io_error)?;
     write_u64(writer, bundle.len() as u64)?;
-    writer.write_all(&bundle).map_err(io_error)?;
+    writer.write_all(bundle).map_err(io_error)?;
     writer
         .write_all(&(plan.media.len() as u32).to_le_bytes())
         .map_err(io_error)?;

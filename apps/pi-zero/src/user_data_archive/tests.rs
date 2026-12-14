@@ -2,6 +2,12 @@ use super::*;
 use std::fs;
 use std::path::PathBuf;
 
+impl ExportPlan {
+    fn bundle(&self) -> UserDataBundle {
+        decode_user_data_bundle(&self.bundle_bytes, &canonical_defaults()).unwrap()
+    }
+}
+
 fn root(name: &str) -> PathBuf {
     let root = crate::test_temp_dir::unique_temp_path(&format!("octessera-user-data-{name}"));
     let _ = fs::remove_dir_all(&root);
@@ -55,14 +61,17 @@ fn export_preserves_exact_names_and_optional_custom_samples() {
 
     let without_media =
         build_export_plan(&store, &samples, &recordings, &screen_recordings, false).unwrap();
-    assert_eq!(without_media.bundle.presets[0].display_name, "Soft Kit 01");
-    assert!(!without_media.bundle.media_included);
+    assert_eq!(
+        without_media.bundle().presets[0].display_name,
+        "Soft Kit 01"
+    );
+    assert!(!without_media.bundle().media_included);
     assert!(without_media.media.is_empty());
 
     let with_media =
         build_export_plan(&store, &samples, &recordings, &screen_recordings, true).unwrap();
-    let sample = with_media
-        .bundle
+    let with_media_bundle = with_media.bundle();
+    let sample = with_media_bundle
         .media
         .iter()
         .find(|media| media.kind == UserDataMediaKind::Sample)
@@ -71,12 +80,12 @@ fn export_preserves_exact_names_and_optional_custom_samples() {
     assert_eq!(sample.size, b"custom sample".len() as u64);
     assert_eq!(with_media.media.len(), 3);
     assert!(with_media
-        .bundle
+        .bundle()
         .media
         .iter()
         .any(|media| media.kind == UserDataMediaKind::Audio && media.id == "take.wav"));
     assert!(with_media
-        .bundle
+        .bundle()
         .media
         .iter()
         .any(|media| media.kind == UserDataMediaKind::Screen && media.id == "screen.webm"));
@@ -128,7 +137,7 @@ fn export_composes_split_documents_before_portable_patch_and_preferences() {
         false,
     )
     .unwrap();
-    let archived = &plan.bundle.current_state.patch;
+    let archived = &plan.bundle().current_state.patch;
     assert_eq!(archived["kind"], "octessera.patch");
     assert_eq!(
         archived["runtimeConfig"]["instruments"][0]["sample"]["assignments"][0]["sampleSlot"],
@@ -136,13 +145,17 @@ fn export_composes_split_documents_before_portable_patch_and_preferences() {
     );
     assert!(archived["runtimeConfig"]["midi"].get("inId").is_none());
     assert!(archived["runtimeConfig"]["midi"].get("outId").is_none());
-    assert_eq!(plan.bundle.preferences.values["displayBrightness"], 8);
-    assert!(!plan.bundle.preferences.values.contains_key("midi"));
-    assert!(!plan.bundle.preferences.values.contains_key("usb"));
-    assert!(!plan.bundle.preferences.values.contains_key("audioOutputs"));
+    assert_eq!(plan.bundle().preferences.values["displayBrightness"], 8);
+    assert!(!plan.bundle().preferences.values.contains_key("midi"));
+    assert!(!plan.bundle().preferences.values.contains_key("usb"));
+    assert!(!plan
+        .bundle()
+        .preferences
+        .values
+        .contains_key("audioOutputs"));
     assert_eq!(
-        plan.bundle.default_state.patch["runtimeConfig"]["instruments"][0]["sample"]["assignments"]
-            [0]["sampleSlot"],
+        plan.bundle().default_state.patch["runtimeConfig"]["instruments"][0]["sample"]
+            ["assignments"][0]["sampleSlot"],
         5
     );
     let _ = fs::remove_dir_all(root);
@@ -286,7 +299,7 @@ fn audio_media_stages_separately_from_samples() {
     let mut archive = File::create(&archive_path).unwrap();
     write_archive(
         &ExportPlan {
-            bundle,
+            bundle_bytes: encode_user_data_bundle(&bundle).unwrap(),
             media: vec![MediaFile {
                 reference: UserDataMediaReference {
                     id: "take.wav".into(),
@@ -359,16 +372,16 @@ fn export_skips_unreadable_patches_and_presets_with_warnings() {
     )
     .unwrap();
 
-    let names = plan
-        .bundle
+    let plan_bundle = plan.bundle();
+    let names = plan_bundle
         .presets
         .iter()
         .map(|preset| preset.display_name.as_str())
         .collect::<Vec<_>>();
     assert_eq!(names, ["Good"]);
     assert_eq!(
-        plan.bundle.current_state.patch,
-        plan.bundle.default_state.patch
+        plan.bundle().current_state.patch,
+        plan.bundle().default_state.patch
     );
     assert_eq!(plan.warnings.len(), 3, "{:?}", plan.warnings);
     assert!(plan.warnings[0].starts_with("current patch skipped: "));
