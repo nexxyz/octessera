@@ -177,7 +177,10 @@ pub(super) fn setup_portal_display(state: &NativeSetupPortalState) -> DisplaySna
     }
 }
 
-pub(super) fn user_data_transfer_display(state: &NativeUserDataTransferState) -> DisplaySnapshot {
+pub(super) fn user_data_transfer_display(
+    state: &NativeUserDataTransferState,
+    playing: bool,
+) -> DisplaySnapshot {
     let (title, lines) = match state.status.phase {
         RuntimeUserDataTransferPhase::Ready => {
             let url = state.status.url.as_deref().unwrap_or_default();
@@ -201,10 +204,29 @@ pub(super) fn user_data_transfer_display(state: &NativeUserDataTransferState) ->
         }
         RuntimeUserDataTransferPhase::ConfirmRestore => (
             "Restore backup?".into(),
+            if playing {
+                vec![
+                    "Stops playback and".into(),
+                    "replaces the".into(),
+                    "music on here.".into(),
+                    "Main: Restore".into(),
+                    "Back: Cancel".into(),
+                ]
+            } else {
+                vec![
+                    "Replaces the".into(),
+                    "music on here.".into(),
+                    "Main: Restore".into(),
+                    "Back: Cancel".into(),
+                ]
+            },
+        ),
+        RuntimeUserDataTransferPhase::ConfirmExport => (
+            "Export backup?".into(),
             vec![
-                "Replaces the".into(),
-                "music on here.".into(),
-                "Main: Restore".into(),
+                "Stops playback".into(),
+                "and exports.".into(),
+                "Main: Confirm".into(),
                 "Back: Cancel".into(),
             ],
         ),
@@ -228,8 +250,7 @@ pub(super) fn user_data_transfer_display(state: &NativeUserDataTransferState) ->
         full_lines: vec![None; line_count],
         rows: vec![None; line_count],
         scroll: None,
-        selected_row: (state.status.phase != RuntimeUserDataTransferPhase::ConfirmRestore)
-            .then(|| line_count.saturating_sub(1)),
+        selected_row: (!state.status.phase.is_confirmation()).then(|| line_count.saturating_sub(1)),
     }
 }
 

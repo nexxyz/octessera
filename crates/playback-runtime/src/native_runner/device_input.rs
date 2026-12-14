@@ -133,7 +133,7 @@ impl NativeRunner {
         if force_error_presentation {
             return self.handle_runtime_error_presentation_input(input, true);
         }
-        if self.restore_confirmation().is_some() {
+        if self.transfer_confirmation().is_some() {
             return self.handle_user_data_transfer_modal_input(input);
         }
         if self.display.runtime_error_presentation.is_some() {

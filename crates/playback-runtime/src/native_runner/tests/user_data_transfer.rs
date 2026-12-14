@@ -300,3 +300,68 @@ fn export_status_toasts_over_the_open_transfer_card() {
         .as_ref()
         .is_some_and(|transfer| transfer.visible));
 }
+
+#[test]
+fn an_export_request_asks_to_stop_playback_and_the_board_takes_the_answer() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    runner.apply_store_result(ready_result()).unwrap();
+
+    runner
+        .apply_store_result(transfer_result(RuntimeUserDataTransferPhase::ConfirmExport))
+        .unwrap();
+
+    let snapshot = snapshot_from(&runner.messages_with_snapshot().unwrap());
+    assert_eq!(snapshot["display"]["title"], "Export backup?");
+    assert_eq!(
+        snapshot["display"]["lines"],
+        json!([
+            "Stops playback",
+            "and exports.",
+            "Main: Confirm",
+            "Back: Cancel"
+        ])
+    );
+    for input in [
+        json!({ "type": "encoder_press", "id": "main" }),
+        json!({ "type": "button_a", "pressed": true }),
+    ] {
+        let messages = send_main(&mut runner, input);
+        assert!(!messages
+            .iter()
+            .any(|message| matches!(message, RunnerMessage::PlatformEffects { .. })));
+        assert_eq!(
+            snapshot_from(&messages)["display"]["title"],
+            "Export backup?"
+        );
+    }
+
+    runner.apply_store_result(ready_result()).unwrap();
+    assert_eq!(
+        snapshot_from(&runner.messages_with_snapshot().unwrap())["display"]["title"],
+        "Backup / Restore"
+    );
+}
+
+#[test]
+fn the_restore_question_says_it_stops_playback_only_while_playing() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    runner
+        .apply_store_result(transfer_result(
+            RuntimeUserDataTransferPhase::ConfirmRestore,
+        ))
+        .unwrap();
+    runner.transport.transport = RuntimeTransportState::Playing;
+
+    let playing = snapshot_from(&runner.messages_with_snapshot().unwrap());
+
+    assert_eq!(
+        playing["display"]["lines"],
+        json!([
+            "Stops playback and",
+            "replaces the",
+            "music on here.",
+            "Main: Restore",
+            "Back: Cancel"
+        ])
+    );
+}
