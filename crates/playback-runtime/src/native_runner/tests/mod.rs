@@ -4,6 +4,7 @@ use std::collections::BTreeMap;
 mod patch_overlay;
 pub(crate) use patch_overlay::{config_with, patch_with};
 mod binding_fixtures;
+mod behavior_binding_remap;
 pub(crate) use binding_fixtures::{fx_binding, number_binding, numeric_binding, volume_binding};
 mod runner_messages;
 pub(crate) use runner_messages::*;

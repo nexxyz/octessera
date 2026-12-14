@@ -160,7 +160,7 @@ pub(super) fn remap_behavior_param_binding(
     to_behavior: NativeBehavior,
     layer_index: usize,
 ) -> Option<NativeParamBinding> {
-    let remapped = remap_behavior_binding_key(&binding.key, to_behavior, Some(layer_index))?;
+    let remapped = remap_behavior_binding_key(&binding.key, to_behavior, layer_index)?;
     let mut remapped = NativeParamBinding {
         invert: binding.invert,
         user_min: binding.user_min,
@@ -174,24 +174,15 @@ pub(super) fn remap_behavior_param_binding(
 pub(super) fn remap_behavior_binding_key(
     key: &str,
     to_behavior: NativeBehavior,
-    layer_index: Option<usize>,
+    layer_index: usize,
 ) -> Option<NativeParamBinding> {
-    if let Some((index, param_key)) = parse_layer_behavior_config_binding_key(key) {
-        let analogue = behavior_param_analogue(param_key, to_behavior)?;
-        return Some(NativeParamBinding {
-            key: format!(
-                "layers.{}.build.behaviorConfig.{}",
-                layer_index.unwrap_or(index),
-                analogue.key
-            ),
-            ..analogue
-        });
+    let (index, param_key) = parse_layer_behavior_config_binding_key(key)?;
+    if index != layer_index {
+        return None;
     }
-    let rest = key.strip_prefix("behaviorConfig.")?;
-    let (_, param_key) = rest.split_once('.')?;
     let analogue = behavior_param_analogue(param_key, to_behavior)?;
     Some(NativeParamBinding {
-        key: format!("behaviorConfig.{}.{}", to_behavior.id(), analogue.key),
+        key: format!("layers.{index}.build.behaviorConfig.{}", analogue.key),
         ..analogue
     })
 }

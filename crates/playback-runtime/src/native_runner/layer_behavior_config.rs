@@ -83,11 +83,17 @@ impl NativeRunner {
         for (field, value) in deltas {
             let key = format!("layers.{layer_index}.build.behaviorConfig.{field}");
             let Some(item) = self.generated_behavior_target_item(&key) else {
-                return Err(format!("behavior config key is not active: `{key}`"));
+                if mark_autosave {
+                    return Err(format!("behavior config key is not active: `{key}`"));
+                }
+                continue;
             };
             let next_value = normalize_menu_value(&item.value, value)
                 .ok_or_else(|| format!("invalid value for behavior config key `{key}`"))?;
             normalized.insert(field.clone(), (next_value, item));
+        }
+        if normalized.is_empty() {
+            return Ok(false);
         }
         let editing_key = self
             .menu
