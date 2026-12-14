@@ -589,9 +589,9 @@ change; only the distance per detent does.
   `Bend Range` (`instruments.N.bendRange`, 0..24 semitones, default 2) times the bend, per block
   with a 10 ms glide, sounding notes included, its filter Key Tracking following the bent pitch;
   a MIDI Inst. slot sends the bend on its own channel unchanged (14 bits). Send MIDI `All` copies
-  an internal slot's bend to MIDI out as its share of the slot's Bend Range (14 bits, 8192 the center), as a keyboard's bend passes through; the receiving synth's bend range should match the slot's Bend Range. A MIDI Inst. slot sends its Bend row, strip and Link Bend lane moves as a pitch bend ramp over the 10 ms slot glide, one bend per tick and none while unchanged. The echo guard drops a
+  an internal slot's bend to MIDI out as its share of the slot's Bend Range (14 bits, 8192 the center), as a keyboard's bend passes through; the receiving synth's bend range should match the slot's Bend Range. A MIDI Inst. slot sends its Bend row and strip moves as a pitch bend ramp over the 10 ms slot glide, one bend per tick and none while unchanged. The echo guard drops a
   pitch bend or channel pressure coming back with the value just sent, as it does a CC.
-  Reset All Controllers (CC 121) on a channel, Notes In off, Panic and a patch load put the bend
+  Reset All Controllers (CC 121) on a channel, Notes In off, MIDI Active off, Panic and a patch load put the bend
   back to center; Stop leaves it. The sustain pedal (CC 64, 64 and up is down) on channel n holds
   that layer's keys that come up: they stay in its live keys and Arp pool and let go together at
   the pedal's release, where an overdubbing Looper records the release; a Drum slot ignores the

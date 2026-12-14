@@ -283,7 +283,7 @@ Live Show Mode > End, MIDI port rows, and Bluetooth rows run without confirmatio
   All Notes Off, channel mode changes, Reset All Controllers (CC 121), Stop, Panic, a patch load
   and Notes In off release the sustained keys and clear the pedal. A CC In slot listening to CC 64
   still hears it. A keyboard's pitch bend on channel n bends the Live Inst of layer Ln (see
-  [Bend Range](shape.md)); Reset All Controllers, Notes In off, Panic and a patch load put it
+  [Bend Range](shape.md)); Reset All Controllers, Notes In off, MIDI Active off, Panic and a patch load put it
   back to center, Stop leaves it. When the MIDI In port goes away or is
   replaced (its keyboard unplugged, another port picked, or USB MIDI switched between the gadget
   and MIDI Host), the host sends that All Notes Off on all 16 channels, so a key held there is
