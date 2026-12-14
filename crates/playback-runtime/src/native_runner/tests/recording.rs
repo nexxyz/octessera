@@ -172,3 +172,51 @@ fn failed_automatic_completion_keeps_error_detail() {
         .iter()
         .any(|line| line.as_str().is_some_and(|line| line == "recording")));
 }
+
+#[test]
+fn stop_with_no_take_toasts_and_asks_the_host_for_nothing() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    runner.skip_startup_splash();
+
+    runner
+        .execute_platform_action(crate::native_menu::PlatformAction::RecordingStop)
+        .unwrap();
+
+    assert_eq!(
+        runner
+            .display
+            .toast
+            .as_ref()
+            .map(|toast| toast.message.as_str()),
+        Some("No recording to stop")
+    );
+    assert!(!runner.outbox.has_platform_effects());
+}
+
+#[test]
+fn a_take_cut_at_max_size_shows_its_own_toast_not_the_error_screen() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    runner.skip_startup_splash();
+    send_recording_status(&mut runner, "Recording started");
+
+    let cut = runner
+        .send(HostMessage::RuntimeResult {
+            result: RuntimeStoreResult::RecordingStatus {
+                ok: false,
+                message: "Max size: cut short".into(),
+                active: false,
+            },
+        })
+        .unwrap();
+
+    assert_eq!(
+        runner
+            .display
+            .toast
+            .as_ref()
+            .map(|toast| toast.message.as_str()),
+        Some("Max size: cut short")
+    );
+    assert_ne!(snapshot_from(&cut)["display"]["title"], "CAN'T RECORD");
+    assert!(runner.display.runtime_error_presentation.is_none());
+}

@@ -310,7 +310,7 @@ Each worker reserves a `.partial.wav` or `.partial.avi` path, syncs and renames 
 
 ### Recording status
 
-PlaybackRuntime owns recording lifecycle presentation: successful starts report `Recording started`, duplicate starts report `Recording is already running`, manual stops report `Recording saved` or `Recording incomplete`, clean max-duration completion reports `Max time: saved`, and an Audio+Video take cut at its file-size cap reports `Max size: cut short`. Recording follows the normal OLED Sleep timer. Host adapters own recording ingress and finalization and return these status results.
+PlaybackRuntime owns recording lifecycle presentation: successful starts report `Recording started`, duplicate starts report `Recording is already running`, manual stops report `Recording saved` or `Recording incomplete` (a Stop with no take running toasts `No recording to stop` and asks the host for nothing), clean max-duration completion reports `Max time: saved`, and an Audio+Video take cut at its file-size cap reports `Max size: cut short`. Recording follows the normal OLED Sleep timer. Host adapters own recording ingress and finalization and return these status results.
 
 ## Constructor Boundary
 

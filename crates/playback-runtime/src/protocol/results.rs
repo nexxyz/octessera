@@ -279,13 +279,6 @@ impl RuntimeStoreResult {
             ),
             Self::SampleListError { message, .. } => (RuntimeErrorDomain::Sample, message.clone()),
             Self::SamplePreviewError { message } => (RuntimeErrorDomain::Sample, message.clone()),
-            Self::DeviceUpdateStatus { ok: false, message }
-            | Self::DeviceConfigStatus { ok: false, message } => {
-                (RuntimeErrorDomain::Runtime, message.clone())
-            }
-            Self::RecordingStatus {
-                ok: false, message, ..
-            } => (RuntimeErrorDomain::Recording, message.clone()),
             Self::SystemInfoError { error } => {
                 return Some(RuntimeErrorFacts::new(
                     RuntimeErrorDomain::Runtime,

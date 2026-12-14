@@ -123,6 +123,10 @@ impl DisplayTransients {
         );
     }
 
+    pub(super) fn is_recording(&self) -> bool {
+        self.recording_started.is_some()
+    }
+
     /// Starts or stops the recording disc; it pulses full/half brightness at 1 Hz while the
     /// menu frame shows.
     pub(super) fn set_recording(&mut self, active: bool, now: Instant) {

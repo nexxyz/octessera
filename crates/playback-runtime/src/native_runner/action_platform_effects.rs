@@ -147,6 +147,10 @@ impl NativeRunner {
                     max_minutes: self.audio_io.recording_max_minutes,
                 })
             }
+            PlatformAction::RecordingStop if !self.display.transients.is_recording() => {
+                self.show_toast("No recording to stop");
+                None
+            }
             PlatformAction::RecordingStop => Some(RuntimePlatformEffect::RecordingStop),
             PlatformAction::SystemInfo => Some(RuntimePlatformEffect::SystemInfoRequest),
             PlatformAction::SystemBackupRestore => {
