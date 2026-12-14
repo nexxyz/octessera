@@ -185,11 +185,6 @@ impl UserDataTransferService {
                     return false;
                 }
             }
-            Some("button_s") if input.get("pressed") != Some(&serde_json::Value::Bool(false)) => {
-                if self.refuse_play_during_export() {
-                    return false;
-                }
-            }
             _ => return self.input_allowed(),
         }
         self.input_allowed()

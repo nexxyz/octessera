@@ -118,20 +118,22 @@ fn handle_export(inner: &Arc<TransferInner>, stream: &mut TcpStream, query: Opti
             return;
         }
     };
-    let _run = match export_gate::begin_export(inner) {
-        Ok(run) => run,
-        Err(refusal) => {
-            let body = json!({"error": refusal.code, "detail": refusal.detail});
-            respond(
-                stream,
-                refusal.status,
-                "application/json",
-                body.to_string().as_bytes(),
-            );
-            return;
-        }
-    };
-    let _memory = crate::audio_priority::lift_memory_lock();
+    if let Err(refusal) =
+        export_gate::run_export(inner, crate::audio_priority::BoardProcessMemory, || {
+            serve_export(inner, stream, include_media)
+        })
+    {
+        let body = json!({"error": refusal.code, "detail": refusal.detail});
+        respond(
+            stream,
+            refusal.status,
+            "application/json",
+            body.to_string().as_bytes(),
+        );
+    }
+}
+
+fn serve_export(inner: &Arc<TransferInner>, stream: &mut TcpStream, include_media: bool) {
     let plan = match user_export_plan(inner, include_media, || {
         user_data_archive::export_media(
             &inner.samples_dir,

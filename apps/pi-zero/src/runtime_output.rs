@@ -34,6 +34,7 @@ pub(crate) fn initialize_host_state<H: PiRuntimeHost>(
     runner: &mut NativeRunner,
     host: &mut H,
 ) -> Result<(), String> {
+    runner.set_playback_hold(host.core().playback_hold_flag());
     let output = playback.dispatch_runner_messages(
         vec![RunnerMessage::startup_store_loads()],
         runner,

@@ -8,7 +8,9 @@ mod timer_slack;
 
 #[cfg(all(target_os = "linux", not(board_host)))]
 pub(crate) use memory_lock::lock_process_memory;
-pub(crate) use memory_unlock::lift_memory_lock;
+pub(crate) use memory_unlock::{
+    lift_memory_lock, BoardProcessMemory, LiftedMemoryLock, ProcessMemory,
+};
 #[cfg(all(target_os = "linux", not(board_host)))]
 pub(crate) use timer_slack::tighten_timer_slack;
 

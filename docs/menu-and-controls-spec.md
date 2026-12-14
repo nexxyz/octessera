@@ -972,21 +972,21 @@ behavior primary red), so a mute never reads as a section color.
    `Export: N items skipped` over the Backup / Restore card. An accepted restore upload turns the
    card, shown again if Back had hidden it, into `Restore backup?` / `Replaces the` /
    `music on here.` / `Main: Restore` / `Back: Cancel` with no selected row (while the transport
-   plays it reads `Stops playback and` / `replaces the` / `music on here.` and Main stops playback
-   before the pre-restore backup runs); Main applies, Back
+   plays it reads `Stop playback` / `and restore?` / `Replaces the music` / `on here.` / `Main: Confirm` /
+   `Back: Cancel`, and Main stops playback before the pre-restore backup runs); Main applies, Back
    cancels, and a cancel or the two-minute timeout returns to the plain card. Because the board
    takes the next Main or Back as the answer, the question wakes the OLED, keeps it from
    sleeping, and ranks above every runner screen except a running restore, including the
    runner's error screens, which show once it is answered. A runtime-latched error is drawn
    over everything, so while one is up the board passes Main and Back to it instead of
    answering; the question shows again once it is dismissed. An export request (`GET /export`)
-   while the transport plays asks the same way: the card becomes `Export backup?` / `Stops playback` /
-   `and exports.` / `Main: Confirm` / `Back: Cancel`; Main stops playback and the export runs, Back
+   while the transport plays asks the same way: the card becomes `Export backup?` / `Stop playback` /
+   `and export?` / `Main: Confirm` / `Back: Cancel`; Main stops playback and the export runs, Back
    or 60 seconds without an answer ends the request with HTTP 409 (`export_declined` or
    `export_not_confirmed`, `Stop playback to export`). A stopped board exports without asking.
    While an export or a pre-restore backup runs, the process memory lock is lifted so freed
-   memory goes back to the system, then locked again; Play is refused with the toast
-   `Exporting...` until it ends. The desktop simulator has no Backup / Restore, so none of this
+   memory goes back to the system, then locked again; every way of starting the transport (the Play button, MIDI Start, MIDI Continue) is refused in the
+   runner with the toast `Exporting...` until the lock is back and the run has ended. The desktop simulator has no Backup / Restore, so none of this
    applies there. The answer, the restore's
    progress and its result wake the OLED as well. A failed restore reads `Restore failed` over
    `Nothing was` / `changed.` / `Close` when the live data is as it was (it failed before the

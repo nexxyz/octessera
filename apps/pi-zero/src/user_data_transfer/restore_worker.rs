@@ -55,6 +55,7 @@ impl UserDataTransferService {
         let worker = thread::Builder::new()
             .name("octessera-user-data-restore".into())
             .spawn(move || {
+                let _hold = PlaybackHold::new(&inner.playback_hold);
                 super::export_gate::wait_for_transport_stop(&inner);
                 let archive_was_there =
                     pre_restore_archive_exists(&inner.store_dir, &worker_session);

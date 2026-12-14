@@ -34,3 +34,20 @@ fn an_approval_that_asked_for_a_stop_stops_the_transport_and_is_acknowledged() {
     assert!(!rig.adapter.transport_stop_requested());
     let _ = std::fs::remove_dir_all(&rig.root);
 }
+
+#[test]
+fn the_runner_refuses_play_while_the_transfer_holds_playback() {
+    let mut rig = rig(false, false);
+    let hold = rig.adapter.core.platform_service.playback_hold_flag();
+    hold.store(true, std::sync::atomic::Ordering::Release);
+
+    press(&mut rig, json!({"type":"button_s","pressed":true}));
+    assert!(!crate::hardware_runtime_scheduler::is_playing(
+        &rig.playback
+    ));
+
+    hold.store(false, std::sync::atomic::Ordering::Release);
+    press(&mut rig, json!({"type":"button_s","pressed":true}));
+    assert!(crate::hardware_runtime_scheduler::is_playing(&rig.playback));
+    let _ = std::fs::remove_dir_all(&rig.root);
+}

@@ -325,6 +325,10 @@ impl PiPlatformService {
         self.user_data_transfer.observe_transport_playing(playing);
     }
 
+    pub(crate) fn playback_hold_flag(&self) -> std::sync::Arc<std::sync::atomic::AtomicBool> {
+        self.user_data_transfer.playback_hold_flag()
+    }
+
     pub(crate) fn transport_stop_requested(&self) -> bool {
         self.user_data_transfer.transport_stop_requested()
     }

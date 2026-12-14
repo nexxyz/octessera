@@ -580,7 +580,7 @@ Board-only (Raspberry and Orange); desktop reports it as board-only.
   destination. Rolling `Saves > Backups` are separate and patch-only.
 - An upload unpacks into a staging folder and only prepares the restore; the card becomes
   `Restore backup?` and asks for Main to apply or Back to cancel, for up to two minutes. Applying
-  stops playback first, and so does an export (the card asks `Export backup?` while the transport
+  stops playback first, and so does an export (the card asks `Stop playback and export?` while the transport
   plays; Back or 60 seconds unanswered is HTTP 409 `Stop playback to export`). Applying swaps the store, samples and recordings in from staging next to
   the store, after writing a pre-restore archive there. It never copies, moves or deletes across a
   mount, so the SD2 card and its mount stay untouched, and the bundled sample library stays in

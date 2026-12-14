@@ -124,6 +124,7 @@ struct TransferInner {
     config: TransferConfig,
     stop: AtomicBool,
     playing: AtomicBool,
+    playback_hold: Arc<AtomicBool>,
     export_confirm_ms: AtomicU64,
     open_lock: Mutex<()>,
     state: Mutex<TransferState>,
@@ -276,6 +277,7 @@ impl UserDataTransferService {
                 config,
                 stop: AtomicBool::new(false),
                 playing: AtomicBool::new(false),
+                playback_hold: Arc::new(AtomicBool::new(false)),
                 export_confirm_ms: AtomicU64::new(EXPORT_CONFIRM_LIFETIME.as_millis() as u64),
                 open_lock: Mutex::new(()),
                 state: Mutex::new(TransferState {
@@ -307,7 +309,7 @@ mod restore_worker;
 mod session;
 
 pub(crate) use barrier::{RestorePreflight, StoreWriteBarrier};
-use export_gate::{ExportGate, EXPORT_CONFIRM_LIFETIME};
+use export_gate::{ExportGate, PlaybackHold, EXPORT_CONFIRM_LIFETIME};
 use session::{
     queue_runtime_status, queue_transfer_status, revoke_inner, ACCEPT_POLL, IO_TIMEOUT,
     MAX_AUTH_FAILURES, MAX_HEADER_BYTES, REQUEST_HEAD_DEADLINE, RESTORE_CONFIRM_LIFETIME,

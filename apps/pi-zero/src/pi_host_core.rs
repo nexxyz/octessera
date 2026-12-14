@@ -103,6 +103,10 @@ impl PiHostCore {
         self.platform_service.observe_transport_playing(playing);
     }
 
+    pub(crate) fn playback_hold_flag(&self) -> std::sync::Arc<std::sync::atomic::AtomicBool> {
+        self.platform_service.playback_hold_flag()
+    }
+
     pub(crate) fn transport_stop_requested(&self) -> bool {
         self.platform_service.transport_stop_requested()
     }

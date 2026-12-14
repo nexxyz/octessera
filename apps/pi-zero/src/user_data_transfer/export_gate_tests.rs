@@ -2,6 +2,7 @@ use super::restore_tests::{restore_archive, restore_request, restore_service};
 use super::*;
 use playback_runtime::RuntimeUserDataTransferPhase;
 use std::fs;
+use std::sync::atomic::AtomicBool;
 
 const MAIN: &str = r#"{"type":"encoder_press","id":"main"}"#;
 const BACK: &str = r#"{"type":"button_a","pressed":true}"#;
@@ -130,24 +131,83 @@ fn an_unanswered_export_question_times_out_with_an_error() {
     let _ = fs::remove_dir_all(root);
 }
 
-#[test]
-fn play_is_refused_with_a_toast_while_an_export_runs() {
-    let (service, root, _code) = open("export-gate-play");
-    let _ = queued_results(&service);
-    service.inner.state.lock().unwrap().export = ExportGate::Running;
+struct WatchingMemory {
+    hold: Arc<AtomicBool>,
+    calls: Arc<Mutex<Vec<(&'static str, bool)>>>,
+}
 
-    assert!(!input(&service, PLAY));
-    assert!(input(&service, r#"{"type":"button_s","pressed":false}"#));
-    assert!(input(&service, r#"{"type":"button_a","pressed":true}"#));
+impl crate::audio_priority::ProcessMemory for WatchingMemory {
+    fn unlock(&self) {
+        let held = self.hold.load(Ordering::Acquire);
+        self.calls.lock().unwrap().push(("unlock", held));
+    }
+    fn return_free(&self) {
+        let held = self.hold.load(Ordering::Acquire);
+        self.calls.lock().unwrap().push(("trim", held));
+    }
+    fn lock(&self) {
+        let held = self.hold.load(Ordering::Acquire);
+        self.calls.lock().unwrap().push(("lock", held));
+    }
+}
+
+#[test]
+fn playback_stays_held_until_the_memory_lock_is_back() {
+    let (service, root, _code) = open("export-gate-hold");
+    let hold = service.playback_hold_flag();
+    let calls = Arc::new(Mutex::new(Vec::new()));
+    let memory = WatchingMemory {
+        hold: hold.clone(),
+        calls: calls.clone(),
+    };
+
+    let held_during_work =
+        export_gate::run_export(&service.inner, memory, || hold.load(Ordering::Acquire))
+            .ok()
+            .unwrap();
+
+    assert!(held_during_work);
+    assert!(!hold.load(Ordering::Acquire));
+    assert_eq!(
+        *calls.lock().unwrap(),
+        [("unlock", true), ("trim", true), ("lock", true)]
+    );
+    service.stop();
+    let _ = fs::remove_dir_all(root);
+}
+
+#[test]
+fn a_failed_export_still_relocks_before_playback_is_released() {
+    let (service, root, _code) = open("export-gate-hold-error");
+    let hold = service.playback_hold_flag();
+    let calls = Arc::new(Mutex::new(Vec::new()));
+    let memory = WatchingMemory {
+        hold: hold.clone(),
+        calls: calls.clone(),
+    };
+
+    let result: Result<Result<(), String>, _> =
+        export_gate::run_export(&service.inner, memory, || Err("plan failed".to_string()));
+
+    assert!(matches!(result, Ok(Err(_))));
+    assert!(!hold.load(Ordering::Acquire));
+    assert_eq!(calls.lock().unwrap().last(), Some(&("lock", true)));
+    service.stop();
+    let _ = fs::remove_dir_all(root);
+}
+
+#[test]
+fn an_http_export_releases_the_playback_hold_when_it_ends() {
+    let (service, root, code) = open("export-gate-hold-http");
+    let hold = service.playback_hold_flag();
+    assert!(!hold.load(Ordering::Acquire));
 
     assert_eq!(
-        queued_results(&service),
-        [RuntimeStoreResult::UserDataExportStatus {
-            message: "Exporting...".into()
-        }]
+        restore_request(&service, "GET", "/export", &code, &[]).0,
+        200
     );
-    service.inner.state.lock().unwrap().export = ExportGate::Idle;
-    assert!(input(&service, PLAY));
+
+    assert!(!hold.load(Ordering::Acquire));
     service.stop();
     let _ = fs::remove_dir_all(root);
 }

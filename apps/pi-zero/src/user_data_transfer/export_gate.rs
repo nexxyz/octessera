@@ -1,4 +1,5 @@
 use super::*;
+use crate::audio_priority::{LiftedMemoryLock, ProcessMemory};
 
 pub(super) const EXPORT_CONFIRM_LIFETIME: Duration = Duration::from_secs(60);
 const TRANSPORT_STOP_WAIT: Duration = Duration::from_secs(3);
@@ -20,9 +21,26 @@ pub(super) struct ExportError {
     pub(super) detail: &'static str,
 }
 
-/// Held for as long as an export runs; Play is refused until it drops.
+/// The runtime refuses every transport start while this is held; dropping it lets playback start.
+pub(super) struct PlaybackHold(Arc<AtomicBool>);
+
+impl PlaybackHold {
+    pub(super) fn new(flag: &Arc<AtomicBool>) -> Self {
+        flag.store(true, Ordering::Release);
+        Self(flag.clone())
+    }
+}
+
+impl Drop for PlaybackHold {
+    fn drop(&mut self) {
+        self.0.store(false, Ordering::Release);
+    }
+}
+
+/// Held for as long as an export runs, with playback held.
 pub(super) struct ExportRun {
     inner: Arc<TransferInner>,
+    _hold: PlaybackHold,
 }
 
 impl Drop for ExportRun {
@@ -72,6 +90,7 @@ pub(super) fn begin_export(inner: &Arc<TransferInner>) -> Result<ExportRun, Expo
             state.export = ExportGate::Running;
             return Ok(ExportRun {
                 inner: inner.clone(),
+                _hold: PlaybackHold::new(&inner.playback_hold),
             });
         }
         state.export = ExportGate::Asking {
@@ -128,7 +147,20 @@ pub(super) fn begin_export(inner: &Arc<TransferInner>) -> Result<ExportRun, Expo
     }
     Ok(ExportRun {
         inner: inner.clone(),
+        _hold: PlaybackHold::new(&inner.playback_hold),
     })
+}
+
+/// Runs `work` with playback held and the memory lock lifted. The lock comes back, after the
+/// heap is trimmed, before the hold ends, so playback can never start unlocked.
+pub(super) fn run_export<M: ProcessMemory, T>(
+    inner: &Arc<TransferInner>,
+    memory: M,
+    work: impl FnOnce() -> T,
+) -> Result<T, ExportError> {
+    let _run = begin_export(inner)?;
+    let _memory = LiftedMemoryLock::lift(memory);
+    Ok(work())
 }
 
 /// Waits until the runtime has stopped the transport an approval asked it to stop.
@@ -151,6 +183,11 @@ pub(super) fn wait_for_transport_stop(inner: &TransferInner) -> bool {
 }
 
 impl UserDataTransferService {
+    /// The flag the runner watches: while it is set no way of starting the transport works.
+    pub(crate) fn playback_hold_flag(&self) -> Arc<AtomicBool> {
+        self.inner.playback_hold.clone()
+    }
+
     /// The runtime reports whether the transport plays, so an export knows whether to ask.
     pub(crate) fn observe_transport_playing(&self, playing: bool) {
         self.inner.playing.store(playing, Ordering::Release);
@@ -193,23 +230,6 @@ impl UserDataTransferService {
         *answer = Some(approved);
         state.stop_requested = approved && self.inner.playing.load(Ordering::Acquire);
         queue_transfer_status(&mut state);
-        true
-    }
-
-    /// Play is refused while an export runs: the memory lock is lifted and the export needs it.
-    pub(super) fn refuse_play_during_export(&self) -> bool {
-        let Ok(mut state) = self.inner.state.lock() else {
-            return false;
-        };
-        if !matches!(state.export, ExportGate::Running) {
-            return false;
-        }
-        queue_runtime_status(
-            &mut state,
-            RuntimeStoreResult::UserDataExportStatus {
-                message: "Exporting...".into(),
-            },
-        );
         true
     }
 }
