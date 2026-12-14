@@ -15,6 +15,7 @@ fn master_volume_controls_final_output_gain() {
                 pan_pos: DEFAULT_PAN_POSITIONS / 2,
                 volume: 100.0,
             }),
+            vibrato: Default::default(),
         }],
         mixer: None,
         pan_positions: DEFAULT_PAN_POSITIONS,
@@ -33,6 +34,7 @@ fn master_volume_controls_final_output_gain() {
                 pan_pos: DEFAULT_PAN_POSITIONS / 2,
                 volume: 100.0,
             }),
+            vibrato: Default::default(),
         }],
         mixer: None,
         pan_positions: DEFAULT_PAN_POSITIONS,
@@ -71,6 +73,7 @@ fn master_fx_processes_bus_routed_output() {
                 pan_pos: DEFAULT_PAN_POSITIONS / 2,
                 volume: 100.0,
             }),
+            vibrato: Default::default(),
         }],
         mixer: Some(MixerConfig {
             buses: vec![FxBusConfig {
@@ -96,6 +99,7 @@ fn master_fx_processes_bus_routed_output() {
                 pan_pos: DEFAULT_PAN_POSITIONS / 2,
                 volume: 100.0,
             }),
+            vibrato: Default::default(),
         }],
         mixer: Some(MixerConfig {
             buses: vec![FxBusConfig {
@@ -145,6 +149,7 @@ fn master_compressor_is_stereo_linked() {
                     pan_pos: 0,
                     volume: 0.0,
                 }),
+                vibrato: Default::default(),
             },
             InstrumentSlotConfig {
                 fm: None,
@@ -157,6 +162,7 @@ fn master_compressor_is_stereo_linked() {
                     pan_pos: DEFAULT_PAN_POSITIONS - 1,
                     volume: 25.0,
                 }),
+                vibrato: Default::default(),
             },
         ],
         mixer: Some(MixerConfig {
@@ -192,6 +198,7 @@ fn master_compressor_is_stereo_linked() {
                     pan_pos: 0,
                     volume: 100.0,
                 }),
+                vibrato: Default::default(),
             },
             InstrumentSlotConfig {
                 fm: None,
@@ -204,6 +211,7 @@ fn master_compressor_is_stereo_linked() {
                     pan_pos: DEFAULT_PAN_POSITIONS - 1,
                     volume: 25.0,
                 }),
+                vibrato: Default::default(),
             },
         ],
         mixer: Some(MixerConfig {
@@ -272,6 +280,7 @@ fn set_instruments_preserves_unchanged_master_fx_state() {
                 pan_pos: DEFAULT_PAN_POSITIONS / 2,
                 volume: 100.0,
             }),
+            vibrato: Default::default(),
         }]
     };
     engine.set_instruments(InstrumentsConfig {

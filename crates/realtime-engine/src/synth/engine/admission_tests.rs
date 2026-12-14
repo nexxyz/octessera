@@ -60,6 +60,7 @@ fn none_allows_ninth_same_slot_sample_admission_without_stealing() {
             kind: "sampler".into(),
             synth: default_synth_config(),
             mixer: None,
+            vibrato: Default::default(),
         }),
         None,
     );
@@ -116,6 +117,7 @@ fn none_rejects_sample_admission_at_physical_capacity_without_mutation() {
             kind: "sampler".into(),
             synth: default_synth_config(),
             mixer: None,
+            vibrato: Default::default(),
         }),
         None,
     );
@@ -161,6 +163,7 @@ fn steady_level_across_a_steal(kind: &str, block: bool) -> (f32, f32) {
             kind: kind.into(),
             synth,
             mixer: None,
+            vibrato: Default::default(),
         }),
         None,
     );

@@ -105,7 +105,7 @@ pub(super) fn sum_sample_voice(
 ) -> usize {
     let sample_rate = context.sample_rate;
     if let Some(mods) = context.mods.get(voice.instrument_slot as usize) {
-        voice.follow_slot_mods(*mods);
+        voice.follow_slot_mods(*mods, frames, sample_rate);
     }
     let rendered = render_sample_voice_block(voice, frames, sample_rate, voice_block);
     #[cfg(test)]

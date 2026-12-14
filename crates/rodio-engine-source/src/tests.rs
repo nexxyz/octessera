@@ -302,6 +302,7 @@ fn mixed_lifecycle_callback_path_does_not_allocate_or_drop_heap_state() {
                 kind: "synth".into(),
                 synth: default_synth_config(),
                 mixer: None,
+                vibrato: Default::default(),
             }],
             mixer: None,
             pan_positions: DEFAULT_PAN_POSITIONS,

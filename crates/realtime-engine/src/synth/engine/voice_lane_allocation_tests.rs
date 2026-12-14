@@ -17,6 +17,7 @@ fn allocation_config() -> InstrumentsConfig {
                 kind: if slot < 4 { "synth" } else { "sampler" }.into(),
                 synth,
                 mixer: None,
+                vibrato: Default::default(),
             })
             .collect(),
         mixer: None,

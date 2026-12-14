@@ -209,6 +209,7 @@ fn instrument(
             pan_pos: pan_pos % DEFAULT_PAN_POSITIONS,
             volume: 100.0,
         }),
+        vibrato: Default::default(),
     }
 }
 

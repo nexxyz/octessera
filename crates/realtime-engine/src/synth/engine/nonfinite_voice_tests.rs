@@ -17,6 +17,7 @@ fn filtered_slot(kind: &str) -> InstrumentSlotConfig {
         kind: kind.into(),
         synth,
         mixer: None,
+        vibrato: Default::default(),
     }
 }
 

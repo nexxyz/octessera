@@ -62,8 +62,11 @@ pub(super) struct SampleVoice {
     pub(super) filter_resonance: f32,
     /// The slot's CC74/CC71 positions, taken at the start of every block.
     pub(super) filter_cc: InstrumentMod,
-    /// The pitch ratio of the bend in `filter_cc`, applied to `step`.
+    /// The pitch ratio of `bend_st`, applied to `step`.
     pub(super) bend_ratio: f64,
+    /// The slot's bend plus the voice's vibrato, in semitones, as of this block.
+    pub(super) bend_st: f32,
+    pub(super) vibrato: crate::synth::vibrato::VibratoVoice,
     pub(super) pos: f64,
     pub(super) step: f64,
     /// Where the next read goes: on to the end, or round the slot's loop.
@@ -88,12 +91,26 @@ impl SampleVoice {
         self.step * self.bend_ratio
     }
 
-    /// Takes the slot's mods for this block; a moved bend recomputes the pitch ratio once.
+    /// Takes the slot's mods for the next `frames`; a moved bend or vibrato recomputes the pitch
+    /// ratio once.
     #[inline]
-    pub(super) fn follow_slot_mods(&mut self, mods: InstrumentMod) {
-        if mods.bend_st != self.filter_cc.bend_st {
-            self.bend_ratio = crate::synth::slot_bend::bend_ratio(mods.bend_st);
-            self.shape.follow_bend(mods.bend_st);
+    pub(super) fn follow_slot_mods(
+        &mut self,
+        mods: InstrumentMod,
+        frames: usize,
+        sample_rate: u32,
+    ) {
+        let bend_st = crate::synth::vibrato::voice_pitch_st(
+            mods.bend_st,
+            &mods.vibrato,
+            &mut self.vibrato,
+            frames,
+            sample_rate,
+        );
+        if bend_st != self.bend_st {
+            self.bend_ratio = crate::synth::slot_bend::bend_ratio(bend_st);
+            self.shape.follow_bend(bend_st);
+            self.bend_st = bend_st;
         }
         self.filter_cc = mods;
     }
@@ -109,6 +126,8 @@ impl SampleVoice {
             filter_resonance: 20.0,
             filter_cc: InstrumentMod::new(),
             bend_ratio: 1.0,
+            bend_st: 0.0,
+            vibrato: Default::default(),
             pos: 0.0,
             step: 1.0,
             cursor: super::sample_voice_loop::SampleVoiceLoop::OFF,

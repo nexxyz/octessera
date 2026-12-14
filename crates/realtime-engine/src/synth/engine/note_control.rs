@@ -270,6 +270,7 @@ impl SynthEngine {
             output_gain: self.synth_render_configs[slot].amp_gain * render_voice::SYNTH_HEADROOM,
             freq_hz: freq,
             bend_st: self.mods[slot].bend_st,
+            vibrato: crate::synth::vibrato::VibratoVoice::start(&self.mods[slot].vibrato),
             osc1_inc: 0.0,
             osc2_inc: 0.0,
             render_revision: 0,

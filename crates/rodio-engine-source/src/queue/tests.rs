@@ -446,6 +446,7 @@ fn prepared_instrument_owner_is_one_retiring_structural_event() {
                     kind: "synth".into(),
                     synth: realtime_engine::synth::default_synth_config(),
                     mixer: None,
+                    vibrato: Default::default(),
                 },
             ),
             sample_bank: None,

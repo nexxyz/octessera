@@ -133,6 +133,8 @@ impl SynthEngine {
             filter_resonance,
             filter_cc: self.mods[slot],
             bend_ratio: crate::synth::slot_bend::bend_ratio(self.mods[slot].bend_st),
+            bend_st: self.mods[slot].bend_st,
+            vibrato: crate::synth::vibrato::VibratoVoice::start(&self.mods[slot].vibrato),
             pos: start_pos,
             step,
             cursor,
@@ -218,7 +220,7 @@ impl SynthEngine {
                 return SlotFrameOutput::default();
             };
             debug_assert_eq!(voice.instrument_slot as usize, slot);
-            voice.follow_slot_mods(self.mods[slot]);
+            voice.follow_slot_mods(self.mods[slot], 1, self.sample_rate);
             voice.shape.tick_pending_release(self.sample_rate);
             let sample = if voice.start_delay > 0 {
                 voice.start_delay -= 1;

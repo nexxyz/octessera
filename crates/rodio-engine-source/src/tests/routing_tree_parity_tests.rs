@@ -105,6 +105,7 @@ fn threaded_parity_config() -> InstrumentsConfig {
                     pan_pos: DEFAULT_PAN_POSITIONS / 2,
                     volume: 100.0,
                 }),
+                vibrato: Default::default(),
             },
             InstrumentSlotConfig {
                 fm: None,
@@ -117,6 +118,7 @@ fn threaded_parity_config() -> InstrumentsConfig {
                     pan_pos: DEFAULT_PAN_POSITIONS / 2,
                     volume: 25.0,
                 }),
+                vibrato: Default::default(),
             },
             InstrumentSlotConfig {
                 fm: None,
@@ -129,6 +131,7 @@ fn threaded_parity_config() -> InstrumentsConfig {
                     pan_pos: DEFAULT_PAN_POSITIONS / 2,
                     volume: 40.0,
                 }),
+                vibrato: Default::default(),
             },
             InstrumentSlotConfig {
                 fm: None,
@@ -141,6 +144,7 @@ fn threaded_parity_config() -> InstrumentsConfig {
                     pan_pos: DEFAULT_PAN_POSITIONS / 2,
                     volume: 35.0,
                 }),
+                vibrato: Default::default(),
             },
         ],
         mixer: Some(MixerConfig {

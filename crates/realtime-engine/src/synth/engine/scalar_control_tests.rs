@@ -87,6 +87,7 @@ fn sample_filter_updates_only_changed_active_voice_parameters() {
             kind: "sampler".into(),
             synth: default_synth_config(),
             mixer: None,
+            vibrato: Default::default(),
         }],
         mixer: None,
         pan_positions: DEFAULT_PAN_POSITIONS,
@@ -228,6 +229,7 @@ fn mixer_engine() -> SynthEngine {
                 pan_pos: DEFAULT_PAN_POSITIONS / 2,
                 volume: 100.0,
             }),
+            vibrato: Default::default(),
         }],
         mixer: Some(MixerConfig {
             buses: vec![Default::default()],

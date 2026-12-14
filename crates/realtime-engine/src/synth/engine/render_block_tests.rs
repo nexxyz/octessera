@@ -116,6 +116,7 @@ fn mixed_full_voice_pool_inline_render_matches_serial_at_supported_quanta() {
                 kind: "sampler".to_string(),
                 synth: default_synth_config(),
                 mixer: None,
+                vibrato: Default::default(),
             };
             block.apply_prepared_instrument_owner(
                 slot,
@@ -251,6 +252,7 @@ fn inline_quantum_preserves_active_voices_across_omitted_type_and_route_edits() 
             pan_pos: DEFAULT_PAN_POSITIONS / 2,
             volume: 100.0,
         }),
+        vibrato: Default::default(),
     };
     block.apply_prepared_instrument_owner(0, prepare_instrument_slot_config(next.clone()), None);
     reference.apply_prepared_instrument_owner(0, prepare_instrument_slot_config(next), None);
@@ -308,6 +310,7 @@ fn sampler_preview_and_synth_engine() -> SynthEngine {
                 kind: "sampler".to_string(),
                 synth: default_synth_config(),
                 mixer: None,
+                vibrato: Default::default(),
             },
             InstrumentSlotConfig {
                 fm: None,
@@ -316,6 +319,7 @@ fn sampler_preview_and_synth_engine() -> SynthEngine {
                 kind: "synth".to_string(),
                 synth: default_synth_config(),
                 mixer: None,
+                vibrato: Default::default(),
             },
             InstrumentSlotConfig {
                 fm: None,
@@ -324,6 +328,7 @@ fn sampler_preview_and_synth_engine() -> SynthEngine {
                 kind: "synth".to_string(),
                 synth: default_synth_config(),
                 mixer: None,
+                vibrato: Default::default(),
             },
             InstrumentSlotConfig {
                 fm: None,
@@ -332,6 +337,7 @@ fn sampler_preview_and_synth_engine() -> SynthEngine {
                 kind: "synth".to_string(),
                 synth: default_synth_config(),
                 mixer: None,
+                vibrato: Default::default(),
             },
         ],
         mixer: None,
@@ -353,6 +359,7 @@ fn mixed_full_voice_engine() -> SynthEngine {
                 kind: "synth".to_string(),
                 synth: default_synth_config(),
                 mixer: None,
+                vibrato: Default::default(),
             })
             .collect(),
         mixer: None,
@@ -378,6 +385,7 @@ fn dynamic_source_engine() -> SynthEngine {
                 kind: "sampler".to_string(),
                 synth,
                 mixer: None,
+                vibrato: Default::default(),
             },
             InstrumentSlotConfig {
                 fm: None,
@@ -386,6 +394,7 @@ fn dynamic_source_engine() -> SynthEngine {
                 kind: "synth".to_string(),
                 synth,
                 mixer: None,
+                vibrato: Default::default(),
             },
         ],
         mixer: None,

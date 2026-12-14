@@ -103,6 +103,16 @@ voice_param_ids!(PluckParamId {
     FilterEnvReleaseMs => "pluck.filterEnv.releaseMs",
 });
 
+// A slot's Vibrato, which every internal voice of the slot follows; Enabled takes `1` on and
+// `0` off, Rate hundredths of a hertz.
+voice_param_ids!(VibratoParamId {
+    Enabled => "vibrato.enabled",
+    DepthCents => "vibrato.depthCents",
+    RateHz => "vibrato.rateHz",
+    DelayMs => "vibrato.delayMs",
+    PhaseDeg => "vibrato.phaseDeg",
+});
+
 voice_param_ids!(DrumParamId {
     TuneSemis => "drum.tuneSemis",
     DecayMs => "drum.decayMs",

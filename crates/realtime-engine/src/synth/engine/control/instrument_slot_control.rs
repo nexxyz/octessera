@@ -11,12 +11,14 @@ impl SynthEngine {
     pub(in crate::synth::engine) fn apply_normalized_instrument_slot(
         &mut self,
         idx: usize,
-        kind: InstrumentKind,
-        synth: SynthConfig,
-        render_config: SynthVoiceRenderConfig,
-        drum_voices: [DrumVoiceConfig; 8],
-        mixer: Option<NormalizedInstrumentMixer>,
+        slot: &super::super::prepared_control_prepare::PreparedInstrumentSlot,
     ) {
+        let kind = slot.kind;
+        let mixer = slot.route.map(|route| NormalizedInstrumentMixer {
+            route,
+            pan_pos: slot.pan_pos.min(self.pan_positions - 1),
+            volume: slot.volume,
+        });
         self.finish_instrument_param_glides(idx);
         let source_generation = self.synth_render_configs[idx]
             .source_generation
@@ -51,8 +53,9 @@ impl SynthEngine {
             self.mods[idx] = self.mods[idx].without_cc();
         }
         self.slot_kind[idx] = kind;
+        self.mods[idx].vibrato = slot.vibrato;
         if kind == InstrumentKind::Drum {
-            self.drum_voices[idx] = drum_voices;
+            self.drum_voices[idx] = slot.drum_voices;
         }
         if matches!(
             kind,
@@ -61,7 +64,7 @@ impl SynthEngine {
                 | InstrumentKind::Pluck
                 | InstrumentKind::Drum
         ) {
-            self.instruments[idx] = synth;
+            self.instruments[idx] = slot.synth;
         }
         let mut render_config = if matches!(
             kind,
@@ -70,9 +73,9 @@ impl SynthEngine {
                 | InstrumentKind::Pluck
                 | InstrumentKind::Drum
         ) {
-            render_config
+            slot.render_config
         } else {
-            render_config.disabled()
+            slot.render_config.disabled()
         };
         render_config.source_generation = source_generation;
         self.synth_render_configs[idx] = render_config;

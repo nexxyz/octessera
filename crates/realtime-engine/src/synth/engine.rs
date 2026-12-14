@@ -120,6 +120,8 @@ mod steal_fade_tests;
 mod stop_cut_tests;
 #[cfg(test)]
 mod test_support;
+#[cfg(test)]
+mod vibrato_tests;
 mod voice_block_sum;
 mod voice_budget;
 #[cfg(test)]

@@ -17,6 +17,7 @@ fn instrument_owner_replacement_has_no_callback_memory_activity() {
             kind: "synth".into(),
             synth: default_synth_config(),
             mixer: None,
+            vibrato: Default::default(),
         }),
         sample_bank: Some(super::retirement_tests::sample_bank(2.0)),
     })

@@ -56,6 +56,7 @@ pub struct PreparedInstrumentSlot {
     pub(super) route: Option<usize>,
     pub(super) pan_pos: usize,
     pub(super) volume: f32,
+    pub(super) vibrato: crate::synth::vibrato::VibratoConfig,
 }
 
 #[derive(Clone)]
@@ -171,6 +172,7 @@ fn prepare_instrument_slot(slot: InstrumentSlotConfig) -> PreparedInstrumentSlot
         route,
         pan_pos,
         volume,
+        vibrato: slot.vibrato,
     }
 }
 

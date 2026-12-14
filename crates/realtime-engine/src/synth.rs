@@ -21,6 +21,7 @@ mod synth_voice_pool;
 #[cfg(test)]
 mod tests;
 mod types;
+mod vibrato;
 mod voice_pool;
 
 pub use audio_config::{
@@ -64,7 +65,7 @@ pub use param_path_validation::{
 };
 pub use scalar_param::{
     DrumParamId, FmParamId, PluckParamId, SampleBankParamId, SampleSlotField, ScalarMutation,
-    SynthParamId,
+    SynthParamId, VibratoParamId,
 };
 pub use signal_tap::{master_signal_tap, SignalSource, SignalTap};
 pub use slot_bend::{
@@ -84,6 +85,10 @@ pub use types::{
     MAX_SYNTH_VOICES_PER_SLOT, MAX_TEMPO_BPM, MIN_TEMPO_BPM, SAMPLE_GAIN_MAX_PCT,
     SAMPLE_LOOP_FADE_MAX_MS, SAMPLE_SLOTS_PER_INSTRUMENT, SAMPLE_VOICE_LANE_CAPACITY,
     SAMPLE_VOICE_RETIREMENT_CAPACITY, SYNTH_VOICE_LANE_CAPACITY, TILE_PITCH_CENTS_LIMIT,
+};
+pub use vibrato::{
+    VibratoConfig, VIBRATO_DELAY_MS_MAX, VIBRATO_DEPTH_CENTS_MAX, VIBRATO_PHASE_DEG_MAX,
+    VIBRATO_RATE_CENTI_HZ,
 };
 
 #[cfg(test)]

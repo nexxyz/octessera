@@ -230,6 +230,7 @@ fn eight_slot_engine(kind: &str) -> SynthEngine {
                 pluck: (kind == "pluck").then(PluckConfig::default),
                 drum: None,
                 mixer: None,
+                vibrato: Default::default(),
             })
             .collect(),
         mixer: None,

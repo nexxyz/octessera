@@ -205,6 +205,7 @@ fn instruments(
                     pan_pos: slot.min(DEFAULT_PAN_POSITIONS - 1),
                     volume: 100.0,
                 }),
+                vibrato: Default::default(),
             })
             .collect(),
         mixer,

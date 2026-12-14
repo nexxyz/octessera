@@ -16,6 +16,7 @@ fn compressor_quieter_when_above_threshold() {
                     pan_pos: 4,
                     volume: 100.0,
                 }),
+                vibrato: Default::default(),
             };
             INSTRUMENT_SLOT_COUNT
         ],
@@ -38,6 +39,7 @@ fn compressor_quieter_when_above_threshold() {
                     pan_pos: 4,
                     volume: 100.0,
                 }),
+                vibrato: Default::default(),
             };
             INSTRUMENT_SLOT_COUNT
         ],
@@ -100,6 +102,7 @@ fn compressor_makeup_restores_gain() {
                     pan_pos: 4,
                     volume: 100.0,
                 }),
+                vibrato: Default::default(),
             };
             INSTRUMENT_SLOT_COUNT
         ],
@@ -122,6 +125,7 @@ fn compressor_makeup_restores_gain() {
                     pan_pos: 4,
                     volume: 100.0,
                 }),
+                vibrato: Default::default(),
             };
             INSTRUMENT_SLOT_COUNT
         ],
@@ -180,6 +184,7 @@ fn eq_boosts_and_cuts_band_energy() {
                     pan_pos: 4,
                     volume: 100.0,
                 }),
+                vibrato: Default::default(),
             };
             INSTRUMENT_SLOT_COUNT
         ],
@@ -202,6 +207,7 @@ fn eq_boosts_and_cuts_band_energy() {
                     pan_pos: 4,
                     volume: 100.0,
                 }),
+                vibrato: Default::default(),
             };
             INSTRUMENT_SLOT_COUNT
         ],

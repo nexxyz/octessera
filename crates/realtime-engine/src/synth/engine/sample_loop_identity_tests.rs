@@ -133,6 +133,8 @@ fn identity_voice(
         declick: Default::default(),
         start_delay,
         started_sample: 0,
+        bend_st: 0.0,
+        vibrato: Default::default(),
     }
 }
 

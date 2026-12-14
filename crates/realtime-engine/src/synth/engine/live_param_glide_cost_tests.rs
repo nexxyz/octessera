@@ -23,6 +23,7 @@ fn voice_engine() -> SynthEngine {
                 kind: "synth".into(),
                 synth,
                 mixer: None,
+                vibrato: Default::default(),
             })
             .collect(),
         mixer: None,

@@ -86,7 +86,7 @@ fn render_source_frame(
         voice.active = false;
         return None;
     }
-    if follow_slot_bend(voice, &context) {
+    if follow_slot_bend(voice, &context, 1) {
         refresh_synth_voice_render_cache(
             voice,
             &context.render_config,
@@ -106,10 +106,18 @@ fn render_source_frame(
 }
 
 /// True when the voice has to re-derive its cached values: the slot's config changed, or its
-/// pitch bend moved since the voice's last block.
-fn follow_slot_bend(voice: &mut Voice, context: &SynthVoiceFrameContext) -> bool {
-    let bend_moved = voice.bend_st != context.mods.bend_st;
-    voice.bend_st = context.mods.bend_st;
+/// pitch, the slot's bend plus the voice's vibrato over the next `frames`, moved since the
+/// voice's last block.
+fn follow_slot_bend(voice: &mut Voice, context: &SynthVoiceFrameContext, frames: usize) -> bool {
+    let bend_st = crate::synth::vibrato::voice_pitch_st(
+        context.mods.bend_st,
+        &context.mods.vibrato,
+        &mut voice.vibrato,
+        frames,
+        context.sample_rate,
+    );
+    let bend_moved = voice.bend_st != bend_st;
+    voice.bend_st = bend_st;
     bend_moved || voice.render_revision != context.revision
 }
 
@@ -189,7 +197,7 @@ fn render_started_source_block(
     if frames == 0 {
         return 0;
     }
-    if follow_slot_bend(voice, &context) {
+    if follow_slot_bend(voice, &context, frames) {
         refresh_synth_voice_render_cache(
             voice,
             &context.render_config,

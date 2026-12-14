@@ -114,3 +114,33 @@ fn every_voice_kind_renders_the_same_on_the_routing_tree_workers() {
         }
     }
 }
+
+#[test]
+fn every_voice_kind_with_vibrato_renders_the_same_on_the_routing_tree_workers() {
+    use crate::synth::VibratoParamId;
+    for kind in KINDS {
+        let label = format!("{kind} with vibrato");
+        let mut routed = SynthEngine::new(48_000);
+        let mut inline = SynthEngine::new(48_000);
+        for engine in [&mut routed, &mut inline] {
+            engine.set_instruments(one_instrument_config(kind, "direct"));
+            engine.set_vibrato_param(0, VibratoParamId::Enabled, 1.0);
+            engine.set_vibrato_param(0, VibratoParamId::DelayMs, 50.0);
+            start_voices(engine, kind);
+        }
+        assert_worker_render_matches_inline(
+            &mut routed,
+            &mut inline,
+            &label,
+            |engine, block, routed| {
+                if block + usize::from(routed) == 20 {
+                    assert_eq!(
+                        engine.set_vibrato_param(0, VibratoParamId::DepthCents, 60.0),
+                        ScalarMutation::Changed,
+                        "{label} depth"
+                    );
+                }
+            },
+        );
+    }
+}

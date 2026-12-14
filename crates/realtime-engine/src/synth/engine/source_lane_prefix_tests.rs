@@ -168,6 +168,7 @@ fn prefix_engine() -> SynthEngine {
                 kind: "synth".into(),
                 synth,
                 mixer: None,
+                vibrato: Default::default(),
             },
             InstrumentSlotConfig {
                 fm: None,
@@ -176,6 +177,7 @@ fn prefix_engine() -> SynthEngine {
                 kind: "sampler".into(),
                 synth,
                 mixer: None,
+                vibrato: Default::default(),
             },
         ],
         mixer: None,

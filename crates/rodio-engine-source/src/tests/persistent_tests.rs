@@ -69,6 +69,7 @@ fn mixed_config(value: f32) -> realtime_engine::synth::PreparedAudioConfig {
                     kind: "synth".into(),
                     synth: default_synth_config(),
                     mixer: None,
+                    vibrato: Default::default(),
                 },
                 InstrumentSlotConfig {
                     fm: None,
@@ -77,6 +78,7 @@ fn mixed_config(value: f32) -> realtime_engine::synth::PreparedAudioConfig {
                     kind: "sampler".into(),
                     synth: default_synth_config(),
                     mixer: None,
+                    vibrato: Default::default(),
                 },
             ],
             mixer: None,

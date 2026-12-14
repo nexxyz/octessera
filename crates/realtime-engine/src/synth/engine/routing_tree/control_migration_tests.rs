@@ -34,6 +34,7 @@ fn routing_tree_supports_topology_mutation_after_notes_start() {
             kind: "synth".into(),
             synth: default_synth_config(),
             mixer: None,
+            vibrato: Default::default(),
         }],
         mixer: None,
         pan_positions: DEFAULT_PAN_POSITIONS,
@@ -372,6 +373,7 @@ fn migration_slot(kind: &str, route: &str) -> InstrumentSlotConfig {
             pan_pos: DEFAULT_PAN_POSITIONS / 2,
             volume: 100.0,
         }),
+        vibrato: Default::default(),
     }
 }
 
@@ -403,6 +405,7 @@ fn mapping_config(gain_pct: f32) -> InstrumentsConfig {
                     synth
                 },
                 mixer: None,
+                vibrato: Default::default(),
             })
             .collect(),
         mixer: None,

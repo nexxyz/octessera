@@ -34,6 +34,7 @@ fn set_instruments_preserves_unchanged_fx_state() {
                     pan_pos: DEFAULT_PAN_POSITIONS / 2,
                     volume: 100.0,
                 }),
+                vibrato: Default::default(),
             },
             InstrumentSlotConfig {
                 fm: None,
@@ -46,6 +47,7 @@ fn set_instruments_preserves_unchanged_fx_state() {
                     pan_pos: DEFAULT_PAN_POSITIONS / 2,
                     volume: 100.0,
                 }),
+                vibrato: Default::default(),
             },
         ]
     };

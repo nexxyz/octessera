@@ -290,6 +290,7 @@ fn bus_config() -> InstrumentsConfig {
                 pan_pos: DEFAULT_PAN_POSITIONS / 2,
                 volume: 100.0,
             }),
+            vibrato: Default::default(),
         }],
         mixer: Some(MixerConfig {
             buses: vec![FxBusConfig::default()],

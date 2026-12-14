@@ -162,6 +162,7 @@ impl<'a> ControlDrain<'a> {
             | EngineEvent::SetPluckParam { .. }
             | EngineEvent::SetDrumParam { .. }
             | EngineEvent::SetSampleBankParam { .. }
+            | EngineEvent::SetVibratoParam { .. }
             | EngineEvent::SetFxBusParam { .. }
             | EngineEvent::SetGlobalFxParam { .. }
             | EngineEvent::MomentaryFxUpdate(_)
@@ -214,7 +215,8 @@ impl<'a> ControlDrain<'a> {
             | LatestKey::InstrumentPan(slot)
             | LatestKey::SynthParam(slot, _)
             | LatestKey::FmParam(slot, _)
-            | LatestKey::PluckParam(slot, _) => Some(self.generations.instrument[slot]),
+            | LatestKey::PluckParam(slot, _)
+            | LatestKey::VibratoParam(slot, _) => Some(self.generations.instrument[slot]),
             LatestKey::DrumParam(slot, _, _) => Some(self.generations.instrument[slot]),
             LatestKey::SampleBankParam(slot, _) => Some(self.generations.sample[slot]),
             LatestKey::FxBusVolume(bus) | LatestKey::FxBusPan(bus) => {
@@ -277,6 +279,9 @@ impl<'a> ControlDrain<'a> {
             }
             LatestKey::SampleBankParam(slot, param) => {
                 engine.set_sample_bank_param_typed(slot, param, value);
+            }
+            LatestKey::VibratoParam(slot, param) => {
+                engine.set_vibrato_param(slot, param, value);
             }
             LatestKey::FxBusParam(bus, slot, param) => {
                 engine.set_fx_bus_param(bus, slot, param, value);

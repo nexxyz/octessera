@@ -107,6 +107,7 @@ fn all_notes_off_clears_synth_sample_and_preview_voices() {
             kind: "sampler".into(),
             synth: default_synth_config(),
             mixer: None,
+            vibrato: Default::default(),
         }),
         None,
     );
@@ -290,6 +291,7 @@ fn omitted_slots_preserve_voices_but_type_edits_retire_old_synth_voices() {
             kind: "sampler".into(),
             synth: default_synth_config(),
             mixer: None,
+            vibrato: Default::default(),
         }),
         None,
     );
@@ -352,6 +354,7 @@ fn sample_voice_cap_limits_per_slot_to_configured_cap() {
                 pan_pos: 0,
                 volume: 100.0,
             }),
+            vibrato: Default::default(),
         }],
         mixer: None,
         pan_positions: DEFAULT_PAN_POSITIONS,
@@ -449,6 +452,7 @@ fn sample_routing_and_type_edits_retire_old_voices_with_prepared_parity() {
             pan_pos: DEFAULT_PAN_POSITIONS / 2,
             volume: 100.0,
         }),
+        vibrato: Default::default(),
     };
     canonical.apply_prepared_instrument_owner(
         0,
@@ -476,6 +480,7 @@ fn multi_slot_sample_voice_engine() -> SynthEngine {
                 kind: "sampler".into(),
                 synth: default_synth_config(),
                 mixer: None,
+                vibrato: Default::default(),
             })
             .collect(),
         mixer: None,
