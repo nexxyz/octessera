@@ -334,7 +334,7 @@ fn transpose_note(note: &mut u8, offset: i8) {
 }
 
 #[derive(Clone, Copy)]
-enum InstrumentRoute {
+pub(super) enum InstrumentRoute {
     InternalAudio,
     ExternalMidi,
     Muted,

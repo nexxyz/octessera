@@ -5,7 +5,7 @@
 use super::tile_hits::scale_velocity;
 use super::{
     cc_events_from_intent, instrument_route, midi_event_channel, press_for_intent, push_control,
-    velocity_from_intent, KeyEvent, KeyPress, RoutedMusicalEvents, Sound,
+    velocity_from_intent, InstrumentRoute, KeyEvent, KeyPress, RoutedMusicalEvents, Sound,
 };
 use crate::native_runner::instrument_runtime::BASE_TRIGGER_VELOCITY;
 use crate::native_runner::{NativeInstrumentSlot, NativeLinkLayer};
@@ -84,7 +84,14 @@ pub(in crate::native_runner) fn push_lane_controls(
 ) {
     let route = instrument_route(instruments, slot);
     let channel = midi_event_channel(instruments, slot);
-    for event in cc_events_from_intent(intent, sense, channel) {
+    let internal_bend_range = matches!(route, InstrumentRoute::InternalAudio)
+        .then(|| {
+            instruments
+                .get(usize::from(slot))
+                .map(|slot| slot.bend_range)
+        })
+        .flatten();
+    for event in cc_events_from_intent(intent, sense, channel, internal_bend_range) {
         push_control(out, route, event);
     }
 }

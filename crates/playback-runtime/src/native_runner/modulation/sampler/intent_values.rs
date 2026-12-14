@@ -1,11 +1,12 @@
 use super::super::super::{LaneCurve, NativeLinkLayer, NativeValueLane, GRID_HEIGHT, GRID_WIDTH};
 use platform_core::{MusicalEvent, TileTriggerIntent};
-use realtime_engine::synth::{BEND_LSB, BEND_MSB};
+use realtime_engine::synth::{bend_position, BEND_LSB, BEND_MSB, MIRROR_BEND_LSB, MIRROR_BEND_MSB};
 
 pub(in crate::native_runner) fn cc_events_from_intent(
     intent: &TileTriggerIntent,
     sense: &NativeLinkLayer,
     channel: u8,
+    internal_bend_range: Option<u8>,
 ) -> Vec<MusicalEvent> {
     let mut events = Vec::new();
     let channel = channel.min(15);
@@ -26,16 +27,31 @@ pub(in crate::native_runner) fn cc_events_from_intent(
         }
     }
     if let Some(value) = lanes(&sense.x.bend, &sense.y.bend) {
-        let position = bend_lane_position(value);
-        for (controller, value) in [
-            (BEND_MSB, (position >> 7) as u8),
-            (BEND_LSB, (position & 0x7F) as u8),
-        ] {
-            events.push(MusicalEvent::Cc {
-                channel,
-                controller,
-                value,
-            });
+        let share = bend_lane_position(value);
+        let (position, controllers) = match internal_bend_range {
+            Some(range) => {
+                let fraction = (f32::from(share) - 8192.0) / 8192.0;
+                (
+                    bend_position(fraction * f32::from(range)),
+                    vec![
+                        (BEND_MSB, BEND_LSB, None),
+                        (MIRROR_BEND_MSB, MIRROR_BEND_LSB, Some(share)),
+                    ],
+                )
+            }
+            None => (share, vec![(BEND_MSB, BEND_LSB, None)]),
+        };
+        for (msb, lsb, own) in controllers {
+            let position = own.unwrap_or(position);
+            for (controller, value) in
+                [(msb, (position >> 7) as u8), (lsb, (position & 0x7F) as u8)]
+            {
+                events.push(MusicalEvent::Cc {
+                    channel,
+                    controller,
+                    value,
+                });
+            }
         }
     }
     events

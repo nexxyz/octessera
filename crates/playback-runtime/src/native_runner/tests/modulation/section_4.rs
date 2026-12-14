@@ -86,7 +86,7 @@ pub(crate) fn curve_applies_to_velocity_cutoff_and_resonance_on_both_axes() {
         let trigger = intent(2, 5);
 
         assert_eq!(velocity_from_intent(&trigger, &sense), Some(expected));
-        let events = cc_events_from_intent(&trigger, &sense, 2);
+        let events = cc_events_from_intent(&trigger, &sense, 2, None);
         assert_eq!(events.len(), 2);
         assert_eq!(cc_value(&events, 74), expected);
         assert_eq!(cc_value(&events, 71), expected);
@@ -106,7 +106,7 @@ pub(crate) fn lane_offsets_ranges_and_disabled_lanes_keep_existing_behavior() {
     let sense = NativeLinkLayer::default();
     let trigger = intent(3, 3);
     assert_eq!(velocity_from_intent(&trigger, &sense), None);
-    assert!(cc_events_from_intent(&trigger, &sense, 2).is_empty());
+    assert!(cc_events_from_intent(&trigger, &sense, 2, None).is_empty());
 }
 
 #[test]
@@ -140,7 +140,7 @@ pub(crate) fn a_bend_lane_sends_its_value_as_a_14_bit_pitch_bend_with_64_as_no_b
     let mut sense = NativeLinkLayer::default();
     sense.x.bend = lane(0, 127, "linear");
     let bend = |sense: &NativeLinkLayer, x| {
-        let events = cc_events_from_intent(&intent(x, 3), sense, 2);
+        let events = cc_events_from_intent(&intent(x, 3), sense, 2, None);
         assert_eq!(events.len(), 2);
         (u16::from(cc_value(&events, 128)) << 7) | u16::from(cc_value(&events, 129))
     };
@@ -150,7 +150,7 @@ pub(crate) fn a_bend_lane_sends_its_value_as_a_14_bit_pitch_bend_with_64_as_no_b
     assert_eq!(bend(&sense, 3), 8192);
     sense.x.bend = lane(0, 0, "linear");
     sense.y.bend = lane(127, 127, "linear");
-    let events = cc_events_from_intent(&intent(0, 0), &sense, 2);
+    let events = cc_events_from_intent(&intent(0, 0), &sense, 2, None);
     assert_eq!(events.len(), 2, "both axes average into one bend");
     assert_eq!(
         (u16::from(cc_value(&events, 128)) << 7) | u16::from(cc_value(&events, 129)),
@@ -164,7 +164,7 @@ pub(crate) fn x_and_y_lanes_of_a_kind_average_when_both_are_on() {
     sense.x.filter_cutoff = lane(20, 100, "linear");
     sense.y.filter_cutoff = lane(0, 126, "linear");
     sense.x.filter_resonance = lane(10, 90, "linear");
-    let events = cc_events_from_intent(&intent(7, 7), &sense, 2);
+    let events = cc_events_from_intent(&intent(7, 7), &sense, 2, None);
     let cutoffs = events
         .iter()
         .filter(|event| matches!(event, MusicalEvent::Cc { controller: 74, .. }))
@@ -172,4 +172,17 @@ pub(crate) fn x_and_y_lanes_of_a_kind_average_when_both_are_on() {
     assert_eq!(cutoffs, 1, "one CC 74, not one per axis");
     assert_eq!(cc_value(&events, 74), (100 + 126) / 2);
     assert_eq!(cc_value(&events, 71), 90, "one lane on sends its own value");
+}
+
+#[test]
+pub(crate) fn an_internal_slots_bend_lane_follows_its_bend_range_and_is_copied_to_midi_out() {
+    use realtime_engine::synth::{bend_position, MIRROR_BEND_LSB, MIRROR_BEND_MSB};
+    let mut sense = NativeLinkLayer::default();
+    sense.x.bend = lane(127, 127, "linear");
+    let events = cc_events_from_intent(&intent(0, 0), &sense, 2, Some(12));
+    let pair =
+        |msb, lsb| (u16::from(cc_value(&events, msb)) << 7) | u16::from(cc_value(&events, lsb));
+    assert_eq!(pair(128, 129), bend_position(12.0 * 8191.0 / 8192.0));
+    assert_eq!(pair(MIRROR_BEND_MSB, MIRROR_BEND_LSB), 16383);
+    assert_eq!(events.len(), 4);
 }
