@@ -60,3 +60,35 @@ fn build_reset_keeps_a_setting_flipped_by_an_action() {
         flipped.as_str().map(serde_json::Value::from)
     );
 }
+
+/// A count set but not yet stepped in (Lava Lamp Blob Count, Physarum Agent Count, Pong Paddle
+/// Size) is a setting like any other: Reset keeps it, in the config and in the new world.
+#[test]
+fn build_reset_keeps_a_count_set_before_the_next_step() {
+    for (behavior, key, value) in [
+        ("lava_lamp", "blobCount", 7),
+        ("physarum", "agentCount", 7),
+        ("pong", "paddleSize", 4),
+    ] {
+        let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+        select_behavior(&mut runner, behavior);
+        runner
+            .apply_layer_behavior_config_deltas(0, &[(key.into(), json!(value))])
+            .unwrap();
+
+        runner
+            .execute_menu_action(NativeMenuAction::ResetBehavior)
+            .unwrap();
+
+        assert_eq!(
+            runner.layer_behavior_config(0)[key],
+            value,
+            "{behavior} config"
+        );
+        assert_eq!(
+            runner.serialized_state_for_layer(0).unwrap()[key],
+            value,
+            "{behavior} world"
+        );
+    }
+}

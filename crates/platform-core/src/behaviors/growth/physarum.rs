@@ -72,6 +72,14 @@ impl BehaviorWorld for PhysarumState {
         Ok(s)
     }
 
+    fn save(state: &PhysarumState) -> Result<Value, String> {
+        let mut saved = crate::behaviors::native_impl::state_codec::serialize(state)?;
+        if let Some(count) = state.count_target {
+            saved["agentCount"] = count.clamp(1, MAX_AGENTS).into();
+        }
+        Ok(saved)
+    }
+
     fn on_input(
         mut state: PhysarumState,
         input: DeviceInput,

@@ -72,7 +72,11 @@ impl BehaviorWorld for PongState {
     }
 
     fn save(state: &PongState) -> Result<Value, String> {
-        serde_json::to_value(state).map_err(|error| error.to_string())
+        let mut saved = serde_json::to_value(state).map_err(|error| error.to_string())?;
+        if let Some(size) = state.paddle_target {
+            saved["paddleSize"] = size.clamp(2, 4).into();
+        }
+        Ok(saved)
     }
 
     fn on_input(mut state: PongState, input: DeviceInput, _: &mut BehaviorContext) -> PongState {

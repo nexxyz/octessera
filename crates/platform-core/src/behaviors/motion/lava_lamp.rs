@@ -60,6 +60,14 @@ impl BehaviorWorld for LavaLampState {
         LavaLampState::init(data)
     }
 
+    fn save(state: &LavaLampState) -> Result<Value, String> {
+        let mut saved = crate::behaviors::native_impl::state_codec::serialize(state)?;
+        if let Some(count) = state.blob_target {
+            saved["blobCount"] = count.clamp(1, BLOBS as u8).into();
+        }
+        Ok(saved)
+    }
+
     fn on_input(
         mut s: LavaLampState,
         input: DeviceInput,
