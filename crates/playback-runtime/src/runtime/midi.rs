@@ -81,8 +81,7 @@ impl PlaybackRuntime {
                 continue;
             }
             self.sequenced_at = at;
-            let sent = self.send_musical_event_midi(event, false, host);
-            result = result.and(sent);
+            result = result.and(self.send_musical_event_midi(event, false, host));
         }
         self.sequenced_at = step_at;
         result
