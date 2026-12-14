@@ -55,7 +55,7 @@ fn switching_a_lane_off_gives_the_slot_its_neutral_value_back() {
         runner.apply_or_schedule_menu_key(key).unwrap();
     }
     let messages = runner.messages_without_snapshot().unwrap();
-    assert_eq!(controllers(&messages, &[121]), vec![(121, 0)]);
+    assert_eq!(controllers(&messages, &[135]), vec![(135, 0)]);
     let bend = controllers(&messages, &[BEND_MSB, BEND_LSB]);
     let centre = bend_position(0.0);
     assert_eq!(

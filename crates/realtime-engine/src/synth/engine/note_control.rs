@@ -1,7 +1,7 @@
 use super::retired_state::{store_retired_preview, store_retired_preview_buffer};
 use super::voice_budget::split_steal;
 use super::*;
-use crate::synth::{bend_semitones, BEND_LSB, BEND_MSB};
+use crate::synth::{bend_semitones, BEND_LSB, BEND_MSB, FORGET_FILTER_CC};
 
 impl SynthEngine {
     /// Applies the musical events in `apply` `offset` frames into the next rendered block.

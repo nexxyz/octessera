@@ -57,7 +57,7 @@ pub fn clamp_musical_event(event: &MusicalEvent) -> ClampedMusicalEvent {
             value,
         } => ClampedMusicalEvent::Cc {
             channel: channel(slot),
-            controller: controller.min(realtime_engine::synth::MIRROR_BEND_LSB),
+            controller: controller.min(realtime_engine::synth::FORGET_FILTER_CC),
             value: value.min(127),
         },
     }

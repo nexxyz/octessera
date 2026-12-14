@@ -1,7 +1,9 @@
 use super::{HostAdapter, PlaybackRuntime, RuntimeConfig};
 use crate::protocol::{RuntimeAdapterError, TileHit};
 use platform_core::MusicalEvent;
-use realtime_engine::synth::{BEND_LSB, BEND_MSB, MIRROR_BEND_LSB, MIRROR_BEND_MSB};
+use realtime_engine::synth::{
+    BEND_LSB, BEND_MSB, FORGET_FILTER_CC, MIRROR_BEND_LSB, MIRROR_BEND_MSB,
+};
 use std::collections::BTreeSet;
 
 /// Held internal-instrument notes copied to MIDI out, keyed by `(channel, note)`. Timed notes
@@ -56,6 +58,10 @@ impl PlaybackRuntime {
                 }
                 return Ok(());
             }
+            MusicalEvent::Cc {
+                controller: FORGET_FILTER_CC,
+                ..
+            } => return Ok(()),
             MusicalEvent::Cc { channel, .. } if !copies_channel(&self.config, channel) => {
                 return Ok(())
             }

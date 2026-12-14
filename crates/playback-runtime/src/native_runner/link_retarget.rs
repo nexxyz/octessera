@@ -159,7 +159,7 @@ impl NativeRunner {
                     .audio
                     .push(platform_core::MusicalEvent::Cc {
                         channel: slot as u8,
-                        controller: 121,
+                        controller: realtime_engine::synth::FORGET_FILTER_CC,
                         value: 0,
                     });
             }

@@ -280,7 +280,7 @@ fn an_internal_slots_controls_follow_send_midi_like_its_notes() {
             value,
         };
         let events = RunnerMessage::MusicalEvents {
-            events: vec![cc(74, 90), cc(71, 20), cc(133, 80), cc(134, 0)],
+            events: vec![cc(74, 90), cc(71, 20), cc(133, 80), cc(134, 0), cc(135, 0)],
         };
         runtime
             .ingest_runner_messages(vec![events], &mut host)
@@ -295,4 +295,8 @@ fn an_internal_slots_controls_follow_send_midi_like_its_notes() {
     let all = send(u16::MAX);
     assert!(all.contains(&vec![0xB2, 74, 90]) && all.contains(&vec![0xB2, 71, 20]));
     assert!(all.iter().any(|bytes| bytes[0] == 0xE2));
+    assert!(
+        !all.contains(&vec![0xB2, 121, 0]) && !all.iter().any(|bytes| bytes[1] == 127),
+        "the engine's forget-filter message is never Reset All Controllers: {all:?}"
+    );
 }

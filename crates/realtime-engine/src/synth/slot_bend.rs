@@ -16,6 +16,9 @@ pub const OUT_POLY_PRESSURE: u8 = 132;
 /// MIDI all copies to MIDI out as the pitch bend; the engine ignores it.
 pub const MIRROR_BEND_MSB: u8 = 133;
 pub const MIRROR_BEND_LSB: u8 = 134;
+/// Makes a slot forget its latched CC74 and CC71, as a Link filter lane switched off does; for the
+/// engine only, MIDI out never sees it.
+pub const FORGET_FILTER_CC: u8 = 135;
 /// The semitones a full bend of 16383 or 0 reaches either side of the center, 8192.
 pub const BEND_SPAN_ST: f32 = 24.0;
 
