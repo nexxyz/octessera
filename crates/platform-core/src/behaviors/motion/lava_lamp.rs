@@ -43,8 +43,9 @@ pub struct LavaLampState {
     pub tick_counter: u64,
     #[serde(rename = "lastMergeCount", skip_serializing, skip_deserializing)]
     pub last_merge_count: u8,
-    /// The Blob Count set while the lamp ran, which its next step brings it to.
-    #[serde(skip)]
+    /// The Blob Count set since the last step, which the next step brings the lamp to; saved
+    /// only while pending, so a lamp saved while stopped keeps it.
+    #[serde(rename = "blobTarget", skip_serializing_if = "Option::is_none")]
     pub blob_target: Option<u8>,
 }
 impl BehaviorWorld for LavaLampState {
@@ -192,6 +193,10 @@ fn from_config(v: &Value) -> LavaLampState {
     s.radius = norm_r(array_items(v, "radius"), &s.radius);
     s.blob_count = capped_field(v, "blobCount", 4, 8).max(1);
     s.active_count = capped_field(v, "activeCount", s.blob_count, 8).max(1);
+    s.blob_target = v
+        .get("blobTarget")
+        .and_then(Value::as_u64)
+        .map(|count| count.clamp(1, 8) as u8);
     s.viscosity_pct = capped_field(v, "viscosityPct", 30, 100);
     s.heat_pct = capped_field(v, "heatPct", 45, 100);
     s.merge_pct = capped_field(v, "mergePct", 25, 100);
