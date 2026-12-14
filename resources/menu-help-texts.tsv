@@ -105,7 +105,7 @@ layer_sand_wind	*	key:layers.*.build.behaviorConfig.windStrengthPct	number	Wind 
 layer_sand_deposition	*	key:layers.*.build.behaviorConfig.depositionPct	number	Deposition	Sets how often blown sand raises the crest it lands on to its own height.	High values leave standing ridges downwind; crests decay slowly when not refreshed.
 layer_sand_erosion	*	key:layers.*.build.behaviorConfig.erosionPct	number	Erosion	Sets how often Sand Ripples picks up sand and Rivers wears its terrain down.	Higher values move more sand or carve deeper channels; at 0 Sand Ripples' dunes stand still.
 life_spawn_shared_sand_gust	*	action:behavior_action:gust	action	Gust	Adds one tick of stronger wind without immediate notes.	The next tick may move more grains.
-life_spawn_shared_sand_shift	*	action:behavior_action:shiftWind	action	Shift Wind	Rotates wind east, north, west, south, then east again.	Wind changes do not fire notes immediately.
+life_spawn_shared_sand_shift	*	action:behavior_action:shiftWind	action	Shift Wind	Rotates wind east, north, west, south, then east again.	Wind changes do not fire notes immediately. No row shows the direction; watch which way the sand drifts.
 life_spawn_shared_sand_seed	*	action:behavior_action:seedDunes	action	Plant	Plants a diagonal dune across the grid.	Every seeded dune tile plays.
 layer_lava_count	*	key:layers.*.build.behaviorConfig.blobCount	number	Blob Count	Sets how many lava blobs float; merges and splits change it for a while.	Presses add blobs up to this count, then move the nearest one.
 layer_lava_viscosity	*	key:layers.*.build.behaviorConfig.viscosityPct	number	Viscosity	Damps blob velocity each tick.	Higher values make the lamp move more slowly.
@@ -135,7 +135,7 @@ layer_physarum_sense	*	key:layers.*.build.behaviorConfig.senseDistance	number	Se
 layer_physarum_turn	*	key:layers.*.build.behaviorConfig.turnBiasPct	number	Turn Bias	Sets how decisively agents turn toward stronger samples.	Higher values make food and trails more persuasive.
 layer_physarum_deposit	*	key:layers.*.build.behaviorConfig.depositAmount	number	Deposit Amount	Sets how much trail each agent leaves behind.	Stronger deposits stay visible longer.
 layer_physarum_evap	*	key:layers.*.build.behaviorConfig.evaporationPct	number	Evaporation	Sets how quickly Physarum slime trails fade or Rivers water dries.	Higher values clear old paths or dry streams sooner; at 0 Physarum's trails never fade and fill the grid.
-life_spawn_shared_physarum_food	*	action:behavior_action:relocateFood	action	Relocate Food	Moves the food to the next layout, clearing any you pressed in, without playing a note.	The slime follows the new scent over the next steps.
+life_spawn_shared_physarum_food	*	action:behavior_action:relocateFood	action	Relocate Food	Moves the food to the next layout, clearing any you pressed in, without playing a note.	The slime follows the new scent over the next steps. No row shows which layout is current.
 life_spawn_shared_physarum_seed	*	action:behavior_action:seedSlime	action	Reset	Gathers the slime into one cluster again; the food stays.	The new slime tiles play as they appear.
 layer_vines_prune	*	key:layers.*.build.behaviorConfig.pruneAge	number	Prune Age	Sets how long stems age before turning into leaves; leaves fall after half that.	Lower values shed sooner and keep the vines sparse.
 layer_vines_light	*	key:layers.*.build.behaviorConfig.lightBiasPct	number	Light Bias	The chance a growing tip reaches up for the light instead of into the most open space.	Set it low for more sideways wandering.
@@ -165,7 +165,7 @@ layer_ising_temperature	*	key:layers.*.build.behaviorConfig.temperaturePct	numbe
 layer_ising_field	*	key:layers.*.build.behaviorConfig.fieldStrengthPct	number	Field Strength	Sets how strongly the global field biases spins; at 100 it pulls like three quarters of a neighbor, so domains still form.	Flip Field reverses the preferred magnetic direction.
 layer_ising_noise	*	key:layers.*.build.behaviorConfig.noisePct	number	Noise	The chance of random flips each step; 100 flips half the spins it visits.	Use it to keep the magnetic patches restless.
 life_spawn_shared_ising_heat	*	action:behavior_action:heatPulse	action	Heat Pulse	Adds one tick of extra spin noise without firing immediately.	The next behavior tick may kick domains loose.
-life_spawn_shared_ising_flip	*	action:behavior_action:flipField	action	Flip Field	Reverses the global magnetic field without immediate notes.	Spin changes happen on later ticks.
+life_spawn_shared_ising_flip	*	action:behavior_action:flipField	action	Flip Field	Reverses the global magnetic field without immediate notes.	Spin changes happen on later ticks. No row shows which way the field points.
 life_spawn_shared_ising_randomize	*	action:behavior_action:randomizeSpins	action	Seed Random	Scrambles the spins into a fresh mix.	Tiles that flip on play, tiles that flip off release.
 layer_bubbles_spawn_interval	*	key:layers.*.build.behaviorConfig.spawnInterval	number	Interval	Sets how many behavior ticks pass between automatic spawns: bubbles, balls or DLA walkers.	Off stops automatic spawning.
 layer_bubbles_spawn_count	*	key:layers.*.build.behaviorConfig.spawnCount	number	Count	Sets how many bubbles are attempted at each spawn tick.	The Max Bubbles cap still limits the active population.
