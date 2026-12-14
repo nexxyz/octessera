@@ -95,6 +95,7 @@ System
 │   │   ├── Apply: (action)              ← Raspberry and Orange
 │   │   └── Rollback: (action)           ← Raspberry and Orange
 │   ├── Backup / Restore: (action)       ← Raspberry and Orange
+│   ├── Saved Copies (group)             ← Recovery Copy, Backup 1..N newest first (one row each, then Refresh List)
 │   ├── Hardware Test: (action)
 │   ├── Reset (group)
 │   │   ├── Empty Patch: (action)
@@ -151,10 +152,10 @@ Raspberry Host
   Display: Ghost Tiles … Button Bright; HDMI Video
 
 Raspberry and Orange
-  Maintenance: Updates (Check, Apply, Rollback); Backup / Restore; Hardware Test; Reset (Empty Patch, Factory Patch, Factory System); Sys. Info
+  Maintenance: Updates (Check, Apply, Rollback); Backup / Restore; Saved Copies; Hardware Test; Reset (Empty Patch, Factory Patch, Factory System); Sys. Info
 
 Desktop
-  Maintenance: Updates (Check); Hardware Test; Reset (Empty Patch, Factory Patch, Factory System); Sys. Info
+  Maintenance: Updates (Check); Saved Copies; Hardware Test; Reset (Empty Patch, Factory Patch, Factory System); Sys. Info
 ```
 
 Raspberry Host hides USB Audio, USB MIDI, and SD Card 2 Start Transfer, but keeps HDMI Audio and
@@ -168,6 +169,7 @@ nothing changes until Confirm.
 | Action | Title | Text |
 |---|---|---|
 | Presets > Load | `Confirm Load` | `Load preset <name>? Unsaved changes are lost.` (with Auto Save on: `It replaces your saved patch. Save As first to keep it.`) |
+| Saved Copies > <copy> | `Confirm Load` | `Load <copy>? Unsaved changes are lost.` (with Auto Save on: `It replaces your saved patch. Save As first to keep it.`) |
 | Presets > Delete | `Confirm Delete` | `Delete preset <name>?` |
 | Save As > Save | `Confirm Save` | `Save preset <name>?`, or `Overwrite preset <name>?` when a preset already has that name; after a save, Save As drafts a fresh name. With 256 presets (`USER_DATA_MAX_PRESETS`, the most a backup carries) a new name opens no dialog and toasts `Not saved: 256 presets max. Delete one first.` |
 | Presets > Save | `Confirm Save` | `Overwrite preset <name>?` |
@@ -575,6 +577,22 @@ Board-only (Raspberry and Orange); desktop reports it as board-only.
   mount, so the SD2 card and its mount stay untouched, and the bundled sample library stays in
   place. Saving pauses while it runs. A failed restore rolls back and cleans up after itself, and
   saving resumes.
+
+### Saved Copies
+
+- `Saved Copies` (`Maintenance`, both boards and the desktop) lists what the patch store keeps for
+  recovery: `Recovery Copy` (`recovery-save.json`, written by the recovery save Reboot and Shutdown run),
+  then the rolling backups newest first as `Backup 1`, `Backup 2` and so on (the latest 20).
+  Opening the page emits `StoreListSavedCopies`; `Refresh List` does the same. An empty list shows
+  only `Refresh List`.
+- Picking a copy asks `Confirm Load`, waits for a pending patch save like any patch load, then
+  emits `StoreLoadSavedCopy { name }`. The host validates the copy against the stored System, as
+  for a preset, and answers `LoadSavedCopyResult`. A copy that fails to load shows `CAN'T LOAD`
+  and leaves the patch in use alone.
+- A loaded copy replaces the whole patch and never touches System. It toasts `Restored <copy>`,
+  clears the current preset name (it is no named preset), and with Auto Save on becomes the saved
+  patch like a loaded preset. `Backup N` counts at load time; a new backup written in between moves
+  the numbers by one.
 
 ### Reset
 

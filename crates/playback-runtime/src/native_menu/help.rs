@@ -163,6 +163,8 @@ fn platform_action_help_key(action: &PlatformAction) -> String {
         PlatformAction::PresetRefresh => "refresh_presets",
         PlatformAction::PresetRenameApply => "preset_rename_apply",
         PlatformAction::PresetLoad(_) => "preset_load:*",
+        PlatformAction::SavedCopiesRefresh => "refresh_saved_copies",
+        PlatformAction::SavedCopyLoad(_) => "saved_copy_load:*",
         PlatformAction::PresetDelete(_) => "preset_delete:*",
         PlatformAction::PresetRenamePick(_) => "preset_rename_pick:*",
         PlatformAction::DefaultSave => "default_save",

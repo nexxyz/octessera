@@ -228,6 +228,8 @@ impl NativeRunner {
             } => self.toggle_sample_favourite(instrument_slot, sample_slot, false),
             PlatformAction::PresetRefresh
             | PlatformAction::PresetLoad(_)
+            | PlatformAction::SavedCopiesRefresh
+            | PlatformAction::SavedCopyLoad(_)
             | PlatformAction::PresetDelete(_)
             | PlatformAction::DefaultSave
             | PlatformAction::DefaultLoad

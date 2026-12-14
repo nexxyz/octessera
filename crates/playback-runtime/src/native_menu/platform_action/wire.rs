@@ -8,6 +8,7 @@ impl PlatformAction {
     pub(crate) fn as_wire(&self) -> String {
         match self {
             Self::PresetRefresh => "preset.refresh".into(),
+            Self::SavedCopiesRefresh => "savedCopy.refresh".into(),
             Self::PresetSaveAs => "preset.saveAs".into(),
             Self::PresetSaveCurrent => "preset.saveCurrent".into(),
             Self::PresetRenameApply => "preset.renameApply".into(),
@@ -43,6 +44,7 @@ impl PlatformAction {
             Self::PlayFxMap => "play.fx.map".into(),
             Self::FaderTileMap => "play.faders.tile.map".into(),
             Self::PresetLoad(name) => format!("preset.load:{name}"),
+            Self::SavedCopyLoad(name) => format!("savedCopy.load:{name}"),
             Self::PresetDelete(name) => format!("preset.delete:{name}"),
             Self::PresetRenamePick(name) => format!("preset.renamePick:{name}"),
             Self::MidiOutput(id) => format!("midi.output:{}", id.as_deref().unwrap_or_default()),
@@ -109,6 +111,7 @@ impl PlatformAction {
         let port = || (!rest.is_empty()).then(|| rest.to_string());
         Some(match family {
             "preset.load" => Self::PresetLoad(rest.into()),
+            "savedCopy.load" => Self::SavedCopyLoad(rest.into()),
             "preset.delete" => Self::PresetDelete(rest.into()),
             "preset.renamePick" => Self::PresetRenamePick(rest.into()),
             "midi.output" => Self::MidiOutput(port()),
@@ -147,6 +150,7 @@ impl PlatformAction {
     fn parse_unit(wire: &str) -> Option<Self> {
         Some(match wire {
             "preset.refresh" => Self::PresetRefresh,
+            "savedCopy.refresh" => Self::SavedCopiesRefresh,
             "preset.saveAs" => Self::PresetSaveAs,
             "preset.saveCurrent" => Self::PresetSaveCurrent,
             "preset.renameApply" => Self::PresetRenameApply,

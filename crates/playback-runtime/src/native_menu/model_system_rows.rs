@@ -74,6 +74,14 @@ impl NativeMenuModel {
         }
     }
 
+    pub fn show_saved_copies(&mut self, names: &[String]) {
+        let open_path = self.open_path_rows();
+        if let Some(group) = self.system_group_containing("savedCopy.refresh") {
+            *group = super::system_maintenance::saved_copies_group(names);
+            self.keep_open_path(&open_path);
+        }
+    }
+
     pub fn show_midi_ports(
         &mut self,
         label: &str,

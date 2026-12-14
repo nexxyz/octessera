@@ -122,6 +122,10 @@ impl NativeRunner {
                 }),
                 None => None,
             },
+            PlatformAction::SavedCopiesRefresh => Some(RuntimePlatformEffect::StoreListSavedCopies),
+            PlatformAction::SavedCopyLoad(name) => self
+                .admit_patch_load(action)
+                .then(|| RuntimePlatformEffect::StoreLoadSavedCopy { name: name.clone() }),
             PlatformAction::PresetLoad(name) => self
                 .admit_patch_load(action)
                 .then(|| RuntimePlatformEffect::StoreLoadPreset { name: name.clone() }),

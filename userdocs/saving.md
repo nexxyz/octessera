@@ -51,6 +51,17 @@ remember their samples by path, including your own and SD-card samples.
 | `System > Saves > Auto Save` | Saves patch edits automatically. A preset you load, `Factory Patch` and a preset you **Save As** become the saved patch too, and the one it replaces is gone unless you saved it as a preset. Off by default. |
 | `System > Saves > Backups` | Keeps rolling backups of the patch. On by default; it makes one at most every five minutes and keeps the latest 20. |
 
+## Getting a copy back
+
+Octessera keeps safety copies of your patch, and you can load one back without
+a computer. `System > Maintenance > Saved Copies` lists the **Recovery Copy**
+(what Reboot and Shutdown tuck away when you leave edits unsaved) and the
+rolling backups, `Backup 1` being the newest. Pick one and confirm: it replaces
+the patch you're playing, the same way loading a preset does, and leaves your
+System settings alone. If you want to keep what's playing, save it as a preset
+first. The list is read when you open the page, so `Refresh List` if you've been
+playing a while: new backups push the others down a number.
+
 ## Loaded leniently
 
 If a behavior setting in a patch holds something Octessera can't make sense of

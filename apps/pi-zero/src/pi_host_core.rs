@@ -245,6 +245,25 @@ impl PiHostCore {
                     )
                 }
             }
+            RuntimePlatformEffect::StoreListSavedCopies => store_result(
+                request,
+                self.platform_service.list_saved_copies_now(),
+                |names| RuntimeStoreResult::ListSavedCopiesResult { names },
+            ),
+            RuntimePlatformEffect::StoreLoadSavedCopy { name } => {
+                if self.pending_default_save.has_default_pending() {
+                    request.failure_result("Save pending, try again".into())
+                } else {
+                    store_result(
+                        request,
+                        self.platform_service.load_saved_copy_now(name),
+                        |payload| RuntimeStoreResult::LoadSavedCopyResult {
+                            payload,
+                            name: name.clone(),
+                        },
+                    )
+                }
+            }
             RuntimePlatformEffect::StoreLoadSystem => store_result(
                 request,
                 self.platform_service.load_system_now(),

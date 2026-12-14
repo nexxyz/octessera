@@ -26,6 +26,8 @@ impl PlaybackRuntime {
             | RuntimePlatformEffect::StoreSaveSystem { .. }
             | RuntimePlatformEffect::StoreListPresets
             | RuntimePlatformEffect::StoreLoadPreset { .. }
+            | RuntimePlatformEffect::StoreListSavedCopies
+            | RuntimePlatformEffect::StoreLoadSavedCopy { .. }
             | RuntimePlatformEffect::StoreDeletePreset { .. }
             | RuntimePlatformEffect::StoreRenamePreset { .. }
             | RuntimePlatformEffect::StoreLoadDefault

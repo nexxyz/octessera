@@ -195,6 +195,8 @@ impl NativeRunner {
                 ),
             result @ (RuntimeStoreResult::ListPresetsResult { .. }
             | RuntimeStoreResult::LoadPresetResult { .. }
+            | RuntimeStoreResult::ListSavedCopiesResult { .. }
+            | RuntimeStoreResult::LoadSavedCopyResult { .. }
             | RuntimeStoreResult::SavePresetResult { .. }
             | RuntimeStoreResult::RenamePresetResult { .. }
             | RuntimeStoreResult::DeletePresetResult { .. }

@@ -481,3 +481,40 @@ fn a_preset_missing_a_key_is_refused_with_the_loads_message() {
     );
     let _ = std::fs::remove_dir_all(dir);
 }
+
+#[test]
+fn saved_copies_list_and_load_the_recovery_copy_and_backups_checked_against_system() {
+    let dir = crate::test_temp_dir::unique_temp_path("octessera-pi-saved-copies");
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let documents = playback_runtime::split_system_patch_documents(
+        &crate::user_data_archive::canonical_defaults(),
+    )
+    .unwrap();
+    save_json(&dir.join("system.json"), &documents.system).unwrap();
+    let service = PiPlatformService::new(dir.clone(), dir.join("samples"));
+    assert!(service.list_saved_copies_now().unwrap().is_empty());
+    save_json(&recovery_patch_path(&dir), &documents.patch).unwrap();
+    super::super::platform_service_store::save_backup(&dir, &documents.patch).unwrap();
+    save_json(
+        &dir.join("backups").join("bak-1.json"),
+        &serde_json::json!({ "kind": "x" }),
+    )
+    .unwrap();
+
+    assert_eq!(
+        service.list_saved_copies_now().unwrap(),
+        ["Recovery Copy", "Backup 1", "Backup 2"]
+    );
+    assert_eq!(
+        service.load_saved_copy_now("Recovery Copy").unwrap(),
+        Some(documents.patch.clone())
+    );
+    assert_eq!(
+        service.load_saved_copy_now("Backup 1").unwrap(),
+        Some(documents.patch)
+    );
+    assert!(service.load_saved_copy_now("Backup 2").is_err());
+    assert_eq!(service.load_saved_copy_now("Backup 3").unwrap(), None);
+    let _ = std::fs::remove_dir_all(dir);
+}

@@ -18,6 +18,13 @@ pub enum RuntimeStoreResult {
         name: String,
         payload: Option<Value>,
     },
+    ListSavedCopiesResult {
+        names: Vec<String>,
+    },
+    LoadSavedCopyResult {
+        name: String,
+        payload: Option<Value>,
+    },
     SavePresetResult {
         name: String,
         outcome: String,
@@ -205,8 +212,12 @@ impl RuntimeStoreResult {
 
     pub fn operation(&self) -> RuntimeOperation {
         match self {
-            Self::ListPresetsResult { .. } => RuntimeOperation::StoreListPresets,
-            Self::LoadPresetResult { .. } => RuntimeOperation::StoreLoadPreset,
+            Self::ListPresetsResult { .. } | Self::ListSavedCopiesResult { .. } => {
+                RuntimeOperation::StoreListPresets
+            }
+            Self::LoadPresetResult { .. } | Self::LoadSavedCopyResult { .. } => {
+                RuntimeOperation::StoreLoadPreset
+            }
             Self::SavePresetResult { .. } | Self::RenamePresetResult { .. } => {
                 RuntimeOperation::StoreSavePreset
             }
@@ -331,6 +342,8 @@ impl RuntimeStoreResult {
             }
             Self::ListPresetsResult { .. }
             | Self::LoadPresetResult { .. }
+            | Self::ListSavedCopiesResult { .. }
+            | Self::LoadSavedCopyResult { .. }
             | Self::SavePresetResult { .. }
             | Self::RenamePresetResult { .. }
             | Self::DeletePresetResult { .. }

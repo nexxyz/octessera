@@ -223,8 +223,39 @@ impl NativeRunner {
             RuntimeStoreResult::LoadPresetResult {
                 name,
                 payload: None,
+            }
+            | RuntimeStoreResult::LoadSavedCopyResult {
+                name,
+                payload: None,
             } => {
                 self.show_toast(format!("Not found: {name}"));
+            }
+            RuntimeStoreResult::ListSavedCopiesResult { names } => {
+                self.menu.show_saved_copies(&names);
+            }
+            RuntimeStoreResult::LoadSavedCopyResult {
+                name,
+                payload: Some(payload),
+            } => {
+                if let Err(message) = self.apply_patch_payload_preserving_device(payload) {
+                    return self.apply_error_presentation_result(
+                        RuntimeStoreResult::RuntimeFailure {
+                            error: crate::RuntimeErrorFacts::new(
+                                crate::RuntimeErrorDomain::Storage,
+                                crate::RuntimeErrorCode::InvalidPayload,
+                                crate::RuntimeOperation::StoreLoadPreset,
+                                Some(message),
+                            )
+                            .logged()
+                            .with_preset_name(Some(name)),
+                        },
+                    );
+                }
+                self.show_toast(format!("Restored {name}"));
+                self.patch_store.current_preset_name = None;
+                if self.auto_save_default {
+                    self.mark_fast_autosave_dirty();
+                }
             }
             RuntimeStoreResult::SavePresetResult { name, .. } => {
                 self.show_toast(format!("Saved {name}"));

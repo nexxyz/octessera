@@ -182,6 +182,31 @@ pub fn rotated_backups_newest_first(dir: &Path) -> Vec<PathBuf> {
     backups.into_iter().map(|(_, path)| path).collect()
 }
 
+pub const RECOVERY_COPY_NAME: &str = "Recovery Copy";
+
+/// The patch copies a player can load back: the recovery copy, then the rolling backups newest
+/// first as `Backup 1`, `Backup 2`, and so on.
+pub fn saved_copy_names(store_dir: &Path) -> Vec<String> {
+    let backups = rotated_backups_newest_first(&store_dir.join("backups")).len();
+    let recovery = recovery_patch_path(store_dir)
+        .is_file()
+        .then(|| RECOVERY_COPY_NAME.to_string());
+    recovery
+        .into_iter()
+        .chain((1..=backups).map(|number| format!("Backup {number}")))
+        .collect()
+}
+
+pub fn saved_copy_path(store_dir: &Path, name: &str) -> Option<PathBuf> {
+    if name == RECOVERY_COPY_NAME {
+        return Some(recovery_patch_path(store_dir));
+    }
+    let number: usize = name.strip_prefix("Backup ")?.parse().ok()?;
+    rotated_backups_newest_first(&store_dir.join("backups"))
+        .into_iter()
+        .nth(number.checked_sub(1)?)
+}
+
 fn backup_stamp(path: &Path) -> Option<u128> {
     path.file_name()?
         .to_str()?

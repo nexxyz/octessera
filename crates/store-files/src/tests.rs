@@ -176,6 +176,38 @@ fn backups_are_listed_newest_first_by_their_number_not_their_text() {
 }
 
 #[test]
+fn saved_copies_list_the_recovery_copy_then_the_backups_newest_first() {
+    let dir = temp_dir("saved-copies");
+    assert!(saved_copy_names(&dir).is_empty());
+    fs::write(recovery_patch_path(&dir), "{}").unwrap();
+    fs::create_dir_all(dir.join("backups")).unwrap();
+    for stamp in ["20", "1000"] {
+        fs::write(dir.join("backups").join(format!("bak-{stamp}.json")), "{}").unwrap();
+    }
+
+    assert_eq!(
+        saved_copy_names(&dir),
+        ["Recovery Copy", "Backup 1", "Backup 2"]
+    );
+    assert_eq!(
+        saved_copy_path(&dir, "Recovery Copy"),
+        Some(recovery_patch_path(&dir))
+    );
+    assert_eq!(
+        saved_copy_path(&dir, "Backup 1"),
+        Some(dir.join("backups").join("bak-1000.json"))
+    );
+    assert_eq!(
+        saved_copy_path(&dir, "Backup 2"),
+        Some(dir.join("backups").join("bak-20.json"))
+    );
+    assert_eq!(saved_copy_path(&dir, "Backup 3"), None);
+    assert_eq!(saved_copy_path(&dir, "Backup 0"), None);
+    assert_eq!(saved_copy_path(&dir, "../system"), None);
+    let _ = fs::remove_dir_all(dir);
+}
+
+#[test]
 fn a_failed_atomic_write_names_the_path_and_leaves_no_temp_file() {
     let dir = temp_dir("atomic-failure");
     let path = dir.join("data.bin");

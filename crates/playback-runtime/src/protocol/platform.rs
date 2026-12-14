@@ -26,6 +26,11 @@ pub enum RuntimePlatformEffect {
     StoreLoadPreset {
         name: String,
     },
+    /// Lists the recovery copy and the rolling backups, as `store_files::saved_copy_names` names them.
+    StoreListSavedCopies,
+    StoreLoadSavedCopy {
+        name: String,
+    },
     StoreSavePreset {
         name: String,
         payload: Value,
@@ -120,8 +125,12 @@ pub enum RuntimePlatformEffect {
 impl RuntimePlatformEffect {
     pub fn operation(&self) -> RuntimeOperation {
         match self {
-            Self::StoreListPresets => RuntimeOperation::StoreListPresets,
-            Self::StoreLoadPreset { .. } => RuntimeOperation::StoreLoadPreset,
+            Self::StoreListPresets | Self::StoreListSavedCopies => {
+                RuntimeOperation::StoreListPresets
+            }
+            Self::StoreLoadPreset { .. } | Self::StoreLoadSavedCopy { .. } => {
+                RuntimeOperation::StoreLoadPreset
+            }
             Self::StoreSavePreset { .. } | Self::StoreRenamePreset { .. } => {
                 RuntimeOperation::StoreSavePreset
             }
@@ -180,6 +189,7 @@ impl RuntimePlatformEffect {
             Self::StoreSavePreset { name, .. }
             | Self::StoreRenamePreset { name, .. }
             | Self::StoreLoadPreset { name }
+            | Self::StoreLoadSavedCopy { name }
             | Self::StoreDeletePreset { name } => Some(name.clone()),
             _ => None,
         }
@@ -198,7 +208,9 @@ impl RuntimePlatformEffect {
             | Self::RecordingStartAudioOled { .. }
             | Self::RecordingStop => RuntimeErrorDomain::Recording,
             Self::StoreListPresets
+            | Self::StoreListSavedCopies
             | Self::StoreLoadPreset { .. }
+            | Self::StoreLoadSavedCopy { .. }
             | Self::StoreSavePreset { .. }
             | Self::StoreRenamePreset { .. }
             | Self::StoreDeletePreset { .. }

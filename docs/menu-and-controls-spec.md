@@ -367,8 +367,8 @@ Aux mappings modal:
   cursor on its device or port the same way.
 - Rows that open a submenu or selector render a trailing `>`.
 - System groups list parameters and submenus before action rows, with three exceptions:
-  `Presets` keeps `Save` right after `Load`, `Maintenance` keeps the `Reset` group between
-  `Hardware Test` and `Sys. Info`, and the dynamic `Rename` group lists preset choices before
+  `Presets` keeps `Save` right after `Load`, `Maintenance` keeps the `Saved Copies` group right
+  after `Backup / Restore` and the `Reset` group between `Hardware Test` and `Sys. Info`, and the dynamic `Rename` group lists preset choices before
   `New Name` and `Apply`. Other sections use the orders shown in their trees.
 - Navigation memory applies only to `System`, `System > Controls`, `System > Audio`,
   `System > Audio > Engine`, and `System > Display`. It is native and ephemeral, is cleared on menu
@@ -1623,6 +1623,10 @@ is one of the keys under test.
 - Patch autosave, rolling backups, and recovery saves are patch-only. Backups are on by default: the
   first eligible dirty edit or Auto Save preset load may trigger one immediately, later backups are
   at least five minutes apart, and hosts keep the latest 20 rolling patch backups.
+- `System > Maintenance > Saved Copies` lists the recovery copy and the rolling backups (see
+  [System](menu-tree/system.md#saved-copies)); loading one asks `Confirm Load`, replaces the whole
+  patch like a preset load and never touches System. It works the same on both boards and the
+  desktop simulator.
 - `Save Default` writes the default patch. Confirmed `Load Default` and named-preset loads stop/reset
   playback and panic/clear held notes while keeping local System settings and ports. With Auto
   Save on, a loaded named preset or `Factory Patch` also becomes the saved default patch, so a
