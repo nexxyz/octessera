@@ -38,7 +38,8 @@ pub struct BoidsState {
     pub cohesion_pct: u8,
     #[serde(rename = "tickCounter", skip_serializing, skip_deserializing)]
     pub tick_counter: u64,
-    /// The count set while it ran, which its next step brings it to.
+    /// The count set while it ran, or a saved count still to grow to, which its next step brings
+    /// it to.
     #[serde(skip)]
     pub count_target: Option<usize>,
 }

@@ -1,31 +1,5 @@
 use super::*;
 
-/// Reset starts the world over and keeps the layer's settings, including ones a loaded patch
-/// holds only in the saved behavior state.
-#[test]
-fn build_reset_keeps_settings_held_only_in_the_behavior_state() {
-    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-    select_behavior(&mut runner, "raindrops");
-    let behavior = platform_core::get_native_behavior("raindrops").unwrap();
-    runner
-        .replace_layer_engine_with_config(
-            0,
-            behavior,
-            json!({ "splashRadius": 6, "autoDropInterval": 5 }),
-            None,
-        )
-        .unwrap();
-    runner.set_layer_behavior_config(0, "raindrops", json!({}));
-
-    runner
-        .execute_menu_action(NativeMenuAction::ResetBehavior)
-        .unwrap();
-
-    let state = runner.serialized_state_for_layer(0).unwrap();
-    assert_eq!(state["splashRadius"], 6);
-    assert_eq!(state["autoDropInterval"], 5);
-}
-
 /// A setting changed since the config was saved, here Gravity Dir flipped by Invert Gravity,
 /// is what Reset keeps, and the Gravity Dir row shows it.
 #[test]
@@ -89,6 +63,51 @@ fn build_reset_keeps_a_count_set_before_the_next_step() {
             runner.serialized_state_for_layer(0).unwrap()[key],
             value,
             "{behavior} world"
+        );
+    }
+}
+
+/// Reset rebuilds the world from the menu values: an LFO moving a setting at that moment leaves
+/// neither the new world nor the config on its value, and keeps acting on top afterwards.
+#[test]
+fn build_reset_ignores_what_an_lfo_is_doing_to_a_setting() {
+    for (behavior, key, min, max, base) in [
+        ("lava_lamp", "blobCount", 1.0, 8.0, 3),
+        ("lava_lamp", "viscosityPct", 0.0, 100.0, 70),
+        ("physarum", "agentCount", 1.0, 32.0, 6),
+    ] {
+        let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+        select_behavior(&mut runner, behavior);
+        runner
+            .apply_layer_behavior_config_deltas(0, &[(key.into(), json!(base))])
+            .unwrap();
+        runner.link_lfos[0].enabled = true;
+        runner.link_lfos[0].depth_pct = 100;
+        runner.link_lfos[0].target = Some(number_binding(
+            &format!("layers.0.build.behaviorConfig.{key}"),
+            key,
+            min,
+            max,
+            1.0,
+        ));
+        runner.send(HostMessage::MidiRealtimeStart).unwrap();
+        runner.recompose_lfo_audio(false).unwrap();
+        internal_pulses(&mut runner, 5);
+        let config_before = runner.layer_behavior_config(0);
+
+        runner
+            .execute_menu_action(NativeMenuAction::ResetBehavior)
+            .unwrap();
+
+        assert_eq!(
+            runner.layer_behavior_config(0),
+            config_before,
+            "{behavior} {key} config"
+        );
+        assert_eq!(
+            runner.serialized_state_for_layer(0).unwrap()[key],
+            base,
+            "{behavior} {key} world"
         );
     }
 }

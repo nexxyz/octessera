@@ -54,7 +54,8 @@ pub struct PhysarumState {
     pub evaporation_pct: u8,
     #[serde(rename = "tickCounter", skip_serializing, skip_deserializing)]
     pub tick_counter: u64,
-    /// The count set while it ran, which its next step brings it to.
+    /// The count set while it ran, or a saved count still to grow to, which its next step brings
+    /// it to.
     #[serde(skip)]
     pub count_target: Option<usize>,
 }
@@ -71,14 +72,6 @@ impl BehaviorWorld for PhysarumState {
         let mut s = from_config(&data);
         s.trigger_types = triggers(&render(&s), &s.trail, &render(&s), &s.trail, &[]);
         Ok(s)
-    }
-
-    fn save(state: &PhysarumState) -> Result<Value, String> {
-        let mut saved = crate::behaviors::native_impl::state_codec::serialize(state)?;
-        if let Some(count) = state.count_target {
-            saved["agentCount"] = count.clamp(1, MAX_AGENTS).into();
-        }
-        Ok(saved)
     }
 
     fn on_input(

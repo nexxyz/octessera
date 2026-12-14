@@ -123,23 +123,7 @@ impl NativeRunner {
             .unwrap_or_else(|| "none".into());
         let behavior = platform_core::get_native_behavior(&behavior_id)
             .ok_or_else(|| format!("unsupported native behavior `{behavior_id}`"))?;
-        let mut config = match self.layer_behavior_config(layer_index) {
-            Value::Object(config) => Value::Object(config),
-            _ => json!({}),
-        };
-        let state = self.serialized_state_for_layer(layer_index)?;
-        let menu = behavior
-            .config_menu(self.layers[layer_index].engine.state())?
-            .unwrap_or_default();
-        if let (Value::Object(config), Value::Object(state)) = (&mut config, &state) {
-            for item in &menu {
-                if item.item_type != platform_core::BehaviorConfigItemType::Action {
-                    if let Some(value) = state.get(&item.key) {
-                        config.insert(item.key.clone(), value.clone());
-                    }
-                }
-            }
-        }
+        let config = self.layer_behavior_config(layer_index);
         self.replace_layer_engine_with_config(layer_index, behavior, config.clone(), None)?;
         self.set_layer_behavior_config(layer_index, &behavior_id, config);
         self.mark_fast_autosave_dirty();

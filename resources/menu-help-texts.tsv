@@ -597,7 +597,7 @@ native_behavior_category_games	*	key:behavior.category.games	group	Game Behavior
 native_behavior_id_legacy_enum	*	key:behaviorId	enum	Behavior	The behavior this layer runs.	Picking another starts a fresh world on this layer.
 native_algorithm_step	*	key:algorithmStep	enum	Step Rate	How fast this layer's world moves: one step per 1/32T up to 1/1. T means triplet.	A scanning layer plays at its Scan Unit.
 native_layer_algorithm_step	*	key:layers.*.algorithmStep	enum	Step Rate	How fast this layer's world moves: one step per 1/32T up to 1/1. T means triplet.	A scanning layer plays at its Scan Unit.
-native_reset_behavior	*	action:reset_behavior	action	Reset	Starts this layer's world over.	Its settings stay as they are.
+native_reset_behavior	*	action:reset_behavior	action	Reset	Starts this layer's world over.	Its settings stay as the menu shows them, so a count you just set is the count it starts with.
 native_behavior_select	*	action:behavior_select:*	action	Select Behavior	Runs this behavior on the layer.	It switches right away.
 native_behavior_select_none	*	action:behavior_select:none	action	None	Keeps the layer's grid empty and ignores grid input and behavior ticks.	Choose it for a deliberately silent layer; Keys and Sequencer provide manual grid playing.
 native_behavior_select_keys	*	action:behavior_select:keys	action	Keys	Turns the grid into a keyboard: press a tile and it plays, let go and it stops.	Nothing moves by itself; Quantize can hold your presses for the next step.

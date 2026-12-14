@@ -84,7 +84,7 @@ Build
 │   ├── Seeded: [on | off]                       ← default off; hidden for none
 │   ├── Auto Label: [on | off]                   ← on: label follows the behavior ID; off: manual text
 │   ├── Name: (text, max 32)                     ← editing sets Auto Label off
-│   └── Reset (action)                           ← reinitializes the behavior state; hidden for none
+│   └── Reset (action)                           ← reinitializes the behavior state from the settings the menu shows; hidden for none
 ├── L2: <label> (group)
 ├── ...                                          ← layerCount groups in total
 └── Seed: [1..9999] step 1                       ← default 1; shared by every Seeded Build and Link layer
