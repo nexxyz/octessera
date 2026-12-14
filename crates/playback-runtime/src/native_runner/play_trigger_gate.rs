@@ -3,7 +3,9 @@ use super::{NativeRunner, TriggerProbabilityMode};
 impl NativeRunner {
     pub(super) fn apply_trigger_gate_mode_to_all_layers(&mut self, mode: TriggerProbabilityMode) {
         for layer_index in 0..self.layers.len() {
-            self.apply_trigger_gate_mode_to_layer(layer_index, mode);
+            if !self.layer_is_empty(layer_index) {
+                self.apply_trigger_gate_mode_to_layer(layer_index, mode);
+            }
         }
     }
 

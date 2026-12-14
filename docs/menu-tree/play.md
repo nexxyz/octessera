@@ -346,7 +346,8 @@ The `ms` rows use the curved time steps from
   press toasts `L3 triggers Custom`, as the `Shift+Fn` toggle does. `none` layers are dark and ignore
   presses, as on Rate.
 - Columns `3..4` are an unassigned gap. Bottom-row columns `5..7` are always-bright all-layer
-  actions: every layer to `0%`, `custom`, or `100%`, toasting `All triggers 100%`.
+  actions: every layer that has a behavior to `0%`, `custom`, or `100%`, toasting
+  `All triggers 100%`; a `none` layer is left alone, so a behavior put there later plays.
 - Filtering per layer: `zero` blocks all triggers, `full` passes all, `custom` uses the stored
   per-tile probability map with that layer's `Low Prob` and `High Prob`. Triggers mapped to
   `note off` always pass unless that layer's `Prob Note Off` is on, so a gated layer still releases

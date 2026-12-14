@@ -39,14 +39,21 @@ fn modes(runner: &NativeRunner) -> Vec<&str> {
 #[test]
 fn bottom_row_right_tiles_set_every_layer() {
     let mut runner = gate_runner();
+    runner.select_layer_behavior(2, "none").unwrap();
+    let empty = (0..GRID_HEIGHT)
+        .map(|layer| runner.layer_is_empty(layer))
+        .collect::<Vec<_>>();
+    assert!(empty.contains(&true) && empty.contains(&false));
+    let before = modes(&runner)
+        .iter()
+        .map(|mode| mode.to_string())
+        .collect::<Vec<_>>();
     for (x, mode) in [(5, "zero"), (6, "custom"), (7, "full"), (5, "zero")] {
         press(&mut runner, x, 0);
-        assert_eq!(modes(&runner), vec![mode; GRID_HEIGHT], "tile ({x}, 0)");
-        assert!(runner
-            .layers
-            .iter()
-            .map(|layer| &layer.link.trigger_probability_mode)
-            .all(|value| value.wire_name() == mode));
+        let expected = (0..GRID_HEIGHT)
+            .map(|layer| if empty[layer] { &before[layer] } else { mode })
+            .collect::<Vec<_>>();
+        assert_eq!(modes(&runner), expected, "tile ({x}, 0)");
     }
 }
 
