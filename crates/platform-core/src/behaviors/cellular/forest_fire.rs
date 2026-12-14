@@ -144,8 +144,11 @@ impl BehaviorWorld for ForestFireState {
         };
         let before_reseed = next.cells.clone();
         reseed_if_needed(&mut next);
-        if next.cells != before_reseed {
-            next.trigger_types = triggers_from_forest_cells(&state.cells, &next.cells);
+        for (index, trigger) in next.trigger_types.iter_mut().enumerate() {
+            if next.cells[index] != before_reseed[index] && *trigger != TileTriggerType::Deactivate
+            {
+                *trigger = trigger_for(before_reseed[index], next.cells[index]);
+            }
         }
         next
     }

@@ -313,3 +313,25 @@ fn config_menu_matches_contract() {
     assert_eq!(menu[4].max, Some(20));
     assert_eq!(menu[5].key, "igniteRandom");
 }
+
+#[test]
+fn a_tile_that_burns_out_and_is_reseeded_in_the_same_step_still_sends_its_off() {
+    let mut context = BehaviorContext::new();
+    let mut state = ForestFireState::init(serde_json::json!({
+        "treeDensityPct": 100, "reseedThresholdPct": 100, "growChancePct": 0,
+        "spreadChancePct": 0, "lightningChancePerThousand": 0, "cells": []
+    }))
+    .unwrap();
+    state.cells = vec![EMPTY; TILE_COUNT];
+    state.cells[grid_index(3, 3)] = BURNING;
+    let next = ForestFireState::on_tick(state, &mut context);
+    assert_eq!(next.cells[grid_index(3, 3)], TREE);
+    assert_eq!(
+        next.trigger_types[grid_index(3, 3)],
+        TileTriggerType::Deactivate
+    );
+    assert_eq!(
+        next.trigger_types[grid_index(0, 0)],
+        TileTriggerType::Stable
+    );
+}
