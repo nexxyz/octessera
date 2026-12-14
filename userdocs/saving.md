@@ -56,11 +56,13 @@ remember their samples by path, including your own and SD-card samples.
 Octessera keeps safety copies of your patch, and you can load one back without
 a computer. `System > Maintenance > Saved Copies` lists the **Recovery Copy**
 (what Reboot and Shutdown tuck away when you leave edits unsaved) and the
-rolling backups, `Backup 1` being the newest. Pick one and confirm: it replaces
+rolling backups, newest first, each named by when it was saved (`Bak 12-14 14:05`, in UTC,
+so it may differ from your clock). Pick one and confirm: it replaces
 the patch you're playing, the same way loading a preset does, and leaves your
 System settings alone. If you want to keep what's playing, save it as a preset
-first. The list is read when you open the page, so `Refresh List` if you've been
-playing a while: new backups push the others down a number.
+first. The list is read when you open the page. What you pick is the copy you saw, even
+if a newer backup lands meanwhile; if it has been rotated out, you get a toast
+and a fresh list.
 
 ## Loaded leniently
 

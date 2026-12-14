@@ -29,7 +29,7 @@ impl DesktopPlaybackHostAdapter {
             }
             RuntimePlatformEffect::StoreListSavedCopies => Ok(vec![HostMessage::RuntimeResult {
                 result: RuntimeStoreResult::ListSavedCopiesResult {
-                    names: store_files::saved_copy_names(&self.store_dir),
+                    copies: store_files::saved_copies(&self.store_dir),
                 },
             }]),
             RuntimePlatformEffect::StoreLoadSavedCopy { name } => {

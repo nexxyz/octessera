@@ -75,12 +75,12 @@ impl PiPlatformService {
         }
     }
 
-    pub(crate) fn list_saved_copies_now(&self) -> Result<Vec<String>, String> {
+    pub(crate) fn list_saved_copies_now(&self) -> Result<Vec<(String, String)>, String> {
         let _guard = self
             .store_lock
             .lock()
             .map_err(|_| "pi store is unavailable".to_string())?;
-        Ok(store_files::saved_copy_names(&self.store_dir))
+        Ok(store_files::saved_copies(&self.store_dir))
     }
 
     fn load_validated_patch(

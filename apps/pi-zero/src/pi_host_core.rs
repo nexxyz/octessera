@@ -248,7 +248,7 @@ impl PiHostCore {
             RuntimePlatformEffect::StoreListSavedCopies => store_result(
                 request,
                 self.platform_service.list_saved_copies_now(),
-                |names| RuntimeStoreResult::ListSavedCopiesResult { names },
+                |copies| RuntimeStoreResult::ListSavedCopiesResult { copies },
             ),
             RuntimePlatformEffect::StoreLoadSavedCopy { name } => {
                 if self.pending_default_save.has_default_pending() {

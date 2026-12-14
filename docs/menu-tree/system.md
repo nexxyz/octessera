@@ -95,7 +95,7 @@ System
 │   │   ├── Apply: (action)              ← Raspberry and Orange
 │   │   └── Rollback: (action)           ← Raspberry and Orange
 │   ├── Backup / Restore: (action)       ← Raspberry and Orange
-│   ├── Saved Copies (group)             ← Recovery Copy, Backup 1..N newest first (one row each, then Refresh List)
+│   ├── Saved Copies (group)             ← Recovery Copy, then backups newest first as `Bak MM-DD HH:MM` (UTC save time), then Refresh List
 │   ├── Hardware Test: (action)
 │   ├── Reset (group)
 │   │   ├── Empty Patch: (action)
@@ -582,17 +582,20 @@ Board-only (Raspberry and Orange); desktop reports it as board-only.
 
 - `Saved Copies` (`Maintenance`, both boards and the desktop) lists what the patch store keeps for
   recovery: `Recovery Copy` (`recovery-save.json`, written by the recovery save Reboot and Shutdown run),
-  then the rolling backups newest first as `Backup 1`, `Backup 2` and so on (the latest 20).
+  then the rolling backups newest first, each labeled by its save time in UTC as `Bak MM-DD HH:MM`
+  (the latest 20). Each row carries the copy's id (`recovery`, or `bak-<stamp>`, the backup's file
+  name), captured when the list was read.
   Opening the page emits `StoreListSavedCopies`; `Refresh List` does the same. An empty list shows
   only `Refresh List`.
 - Picking a copy asks `Confirm Load`, waits for a pending patch save like any patch load, then
-  emits `StoreLoadSavedCopy { name }`. The host validates the copy against the stored System, as
+  emits `StoreLoadSavedCopy { name: <id> }`, so a backup written after the list was read never
+  changes what the pick loads. The host validates the copy against the stored System, as
   for a preset, and answers `LoadSavedCopyResult`. A copy that fails to load shows `CAN'T LOAD`
   and leaves the patch in use alone.
-- A loaded copy replaces the whole patch and never touches System. It toasts `Restored <copy>`,
+- A loaded copy replaces the whole patch and never touches System. It toasts `Copy loaded`,
   clears the current preset name (it is no named preset), and with Auto Save on becomes the saved
-  patch like a loaded preset. `Backup N` counts at load time; a new backup written in between moves
-  the numbers by one.
+  patch like a loaded preset. A copy that vanished since the list was read (rotated out) toasts
+  `That copy is gone` and refreshes the list.
 
 ### Reset
 

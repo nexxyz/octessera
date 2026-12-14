@@ -1623,7 +1623,7 @@ is one of the keys under test.
 - Patch autosave, rolling backups, and recovery saves are patch-only. Backups are on by default: the
   first eligible dirty edit or Auto Save preset load may trigger one immediately, later backups are
   at least five minutes apart, and hosts keep the latest 20 rolling patch backups.
-- `System > Maintenance > Saved Copies` lists the recovery copy and the rolling backups (see
+- `System > Maintenance > Saved Copies` lists the recovery copy and the rolling backups, each backup labeled by its save time and loaded by its file identity (see
   [System](menu-tree/system.md#saved-copies)); loading one asks `Confirm Load`, replaces the whole
   patch like a preset load and never touches System. It works the same on both boards and the
   desktop simulator.

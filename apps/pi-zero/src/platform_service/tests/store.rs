@@ -483,7 +483,7 @@ fn a_preset_missing_a_key_is_refused_with_the_loads_message() {
 }
 
 #[test]
-fn saved_copies_list_and_load_the_recovery_copy_and_backups_checked_against_system() {
+fn saved_copies_list_and_load_by_id_checked_against_system() {
     let dir = crate::test_temp_dir::unique_temp_path("octessera-pi-saved-copies");
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
@@ -495,26 +495,30 @@ fn saved_copies_list_and_load_the_recovery_copy_and_backups_checked_against_syst
     let service = PiPlatformService::new(dir.clone(), dir.join("samples"));
     assert!(service.list_saved_copies_now().unwrap().is_empty());
     save_json(&recovery_patch_path(&dir), &documents.patch).unwrap();
-    super::super::platform_service_store::save_backup(&dir, &documents.patch).unwrap();
+    save_json(&dir.join("backups").join("bak-5.json"), &documents.patch).unwrap();
     save_json(
-        &dir.join("backups").join("bak-1.json"),
+        &dir.join("backups").join("bak-3.json"),
         &serde_json::json!({ "kind": "x" }),
     )
     .unwrap();
 
+    let ids: Vec<String> = service
+        .list_saved_copies_now()
+        .unwrap()
+        .into_iter()
+        .map(|(id, _)| id)
+        .collect();
+    assert_eq!(ids, ["recovery", "bak-5", "bak-3"]);
     assert_eq!(
-        service.list_saved_copies_now().unwrap(),
-        ["Recovery Copy", "Backup 1", "Backup 2"]
-    );
-    assert_eq!(
-        service.load_saved_copy_now("Recovery Copy").unwrap(),
+        service.load_saved_copy_now("recovery").unwrap(),
         Some(documents.patch.clone())
     );
+    save_json(&dir.join("backups").join("bak-9.json"), &documents.patch).unwrap();
     assert_eq!(
-        service.load_saved_copy_now("Backup 1").unwrap(),
+        service.load_saved_copy_now("bak-5").unwrap(),
         Some(documents.patch)
     );
-    assert!(service.load_saved_copy_now("Backup 2").is_err());
-    assert_eq!(service.load_saved_copy_now("Backup 3").unwrap(), None);
+    assert!(service.load_saved_copy_now("bak-3").is_err());
+    assert_eq!(service.load_saved_copy_now("bak-4").unwrap(), None);
     let _ = std::fs::remove_dir_all(dir);
 }

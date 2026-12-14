@@ -74,10 +74,10 @@ impl NativeMenuModel {
         }
     }
 
-    pub fn show_saved_copies(&mut self, names: &[String]) {
+    pub fn show_saved_copies(&mut self, copies: &[(String, String)]) {
         let open_path = self.open_path_rows();
         if let Some(group) = self.system_group_containing("savedCopy.refresh") {
-            *group = super::system_maintenance::saved_copies_group(names);
+            *group = super::system_maintenance::saved_copies_group(copies);
             self.keep_open_path(&open_path);
         }
     }

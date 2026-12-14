@@ -18,8 +18,9 @@ pub enum RuntimeStoreResult {
         name: String,
         payload: Option<Value>,
     },
+    /// Saved copies as (id, label); the id names the copy for `StoreLoadSavedCopy`.
     ListSavedCopiesResult {
-        names: Vec<String>,
+        copies: Vec<(String, String)>,
     },
     LoadSavedCopyResult {
         name: String,

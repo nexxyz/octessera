@@ -26,7 +26,7 @@ pub enum RuntimePlatformEffect {
     StoreLoadPreset {
         name: String,
     },
-    /// Lists the recovery copy and the rolling backups, as `store_files::saved_copy_names` names them.
+    /// Lists the recovery copy and the rolling backups, as `store_files::saved_copies` names them.
     StoreListSavedCopies,
     StoreLoadSavedCopy {
         name: String,

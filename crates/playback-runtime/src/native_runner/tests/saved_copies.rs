@@ -15,10 +15,13 @@ fn effects(messages: &[RunnerMessage]) -> Vec<RuntimePlatformEffect> {
         .collect()
 }
 
-fn list_result(names: &[&str]) -> HostMessage {
+fn list_result(copies: &[(&str, &str)]) -> HostMessage {
     HostMessage::RuntimeResult {
         result: RuntimeStoreResult::ListSavedCopiesResult {
-            names: names.iter().map(|name| name.to_string()).collect(),
+            copies: copies
+                .iter()
+                .map(|(id, label)| (id.to_string(), label.to_string()))
+                .collect(),
         },
     }
 }
@@ -36,11 +39,15 @@ fn a_saved_copy_is_listed_confirmed_and_loaded_as_the_whole_patch() {
     );
 
     runner
-        .send(list_result(&["Recovery Copy", "Backup 1", "Backup 2"]))
+        .send(list_result(&[
+            ("recovery", "Recovery Copy"),
+            ("bak-300", "Bak 12-14 14:05"),
+            ("bak-200", "Bak 12-14 09:30"),
+        ]))
         .unwrap();
-    assert!(runner.menu.focus_item_key("savedCopy.load.Backup 1"));
-    assert!(runner.menu.focus_item_key("savedCopy.load.Recovery Copy"));
-    runner.menu.select_label("Backup 2");
+    assert!(runner.menu.focus_item_key("savedCopy.load.bak-300"));
+    assert!(runner.menu.focus_item_key("savedCopy.load.recovery"));
+    runner.menu.select_label("Bak 12-14 09:30");
     let confirmation = press(&mut runner);
     assert_eq!(
         snapshot_from(&confirmation)["display"]["title"],
@@ -52,14 +59,14 @@ fn a_saved_copy_is_listed_confirmed_and_loaded_as_the_whole_patch() {
     assert_eq!(
         effects(&press(&mut runner)),
         vec![RuntimePlatformEffect::StoreLoadSavedCopy {
-            name: "Backup 2".into()
+            name: "bak-200".into()
         }]
     );
 
     runner
         .send(HostMessage::RuntimeResult {
             result: RuntimeStoreResult::LoadSavedCopyResult {
-                name: "Backup 2".into(),
+                name: "bak-200".into(),
                 payload: Some(patch_with(
                     &runner,
                     json!({
@@ -83,18 +90,40 @@ fn a_saved_copy_is_listed_confirmed_and_loaded_as_the_whole_patch() {
             .toast
             .as_ref()
             .map(|toast| toast.message.as_str()),
-        Some("Restored Backup 2")
+        Some("Copy loaded")
     );
 }
 
 #[test]
-fn a_saved_copy_that_is_gone_says_not_found() {
+fn a_newer_backup_in_between_does_not_change_which_copy_a_pick_loads() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.skip_startup_splash();
     runner
+        .menu
+        .open_labels(&["System", "Maintenance", "Saved Copies"]);
+    runner
+        .send(list_result(&[("bak-200", "Bak 12-14 09:30")]))
+        .unwrap();
+    runner.menu.select_label("Bak 12-14 09:30");
+    press(&mut runner);
+
+    runner.display.confirm_dialog.as_mut().unwrap().cursor = 1;
+    assert_eq!(
+        effects(&press(&mut runner)),
+        vec![RuntimePlatformEffect::StoreLoadSavedCopy {
+            name: "bak-200".into()
+        }]
+    );
+}
+
+#[test]
+fn a_saved_copy_that_is_gone_toasts_and_refreshes_the_list() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    runner.skip_startup_splash();
+    let messages = runner
         .send(HostMessage::RuntimeResult {
             result: RuntimeStoreResult::LoadSavedCopyResult {
-                name: "Backup 9".into(),
+                name: "bak-9".into(),
                 payload: None,
             },
         })
@@ -105,6 +134,10 @@ fn a_saved_copy_that_is_gone_says_not_found() {
             .toast
             .as_ref()
             .map(|toast| toast.message.as_str()),
-        Some("Not found: Backup 9")
+        Some("That copy is gone")
+    );
+    assert_eq!(
+        effects(&messages),
+        vec![RuntimePlatformEffect::StoreListSavedCopies]
     );
 }

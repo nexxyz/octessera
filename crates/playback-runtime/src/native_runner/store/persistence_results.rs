@@ -223,15 +223,16 @@ impl NativeRunner {
             RuntimeStoreResult::LoadPresetResult {
                 name,
                 payload: None,
-            }
-            | RuntimeStoreResult::LoadSavedCopyResult {
-                name,
-                payload: None,
             } => {
                 self.show_toast(format!("Not found: {name}"));
             }
-            RuntimeStoreResult::ListSavedCopiesResult { names } => {
-                self.menu.show_saved_copies(&names);
+            RuntimeStoreResult::LoadSavedCopyResult { payload: None, .. } => {
+                self.show_toast("That copy is gone");
+                self.outbox
+                    .push_platform_effect(crate::RuntimePlatformEffect::StoreListSavedCopies);
+            }
+            RuntimeStoreResult::ListSavedCopiesResult { copies } => {
+                self.menu.show_saved_copies(&copies);
             }
             RuntimeStoreResult::LoadSavedCopyResult {
                 name,
@@ -251,7 +252,7 @@ impl NativeRunner {
                         },
                     );
                 }
-                self.show_toast(format!("Restored {name}"));
+                self.show_toast("Copy loaded");
                 self.patch_store.current_preset_name = None;
                 if self.auto_save_default {
                     self.mark_fast_autosave_dirty();
