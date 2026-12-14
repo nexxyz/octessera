@@ -219,6 +219,7 @@ impl NativeRunner {
         };
         if route_changed {
             self.release_instrument_keys(index);
+            self.queue_slot_bends();
             self.with_menu_config(|menu, config| menu.show_instrument_label(config, index));
         }
         if changed {

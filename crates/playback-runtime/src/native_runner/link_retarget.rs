@@ -123,6 +123,7 @@ impl NativeRunner {
         }
         if before.live_slot != after.live_slot {
             self.let_up_layer_live_keys(index);
+            self.queue_slot_bends();
         }
         if before.retargets(&after) {
             self.drain_layer_notes(index, before.target_slots());

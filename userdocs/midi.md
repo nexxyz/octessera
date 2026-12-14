@@ -176,7 +176,11 @@ from wherever Octessera paused, even if your DAW moved its playhead.
 
 ## What MIDI doesn't do here
 
-Octessera speaks notes, CC, clock and Start/Stop. Program Change is ignored
+Octessera speaks notes, CC, pitch bend, pressure, clock and Start/Stop. A
+keyboard's bend, pressure, mod wheel and sustain pedal come in, and Notes Thru
+passes them on to a MIDI Inst.; Octessera's own bend (the Bend row, the
+Transpose strip, a Link Bend lane) goes out to a MIDI Inst. too, but it never
+makes a sustain, pressure or mod wheel of its own. Program Change is ignored
 when it comes in, and a MIDI Inst. sends no program, so pick your outboard
 sound on the gear itself. Bank Select (CC 0 and 32) is just an ordinary CC: it
 switches no bank, but a CC In slot can listen to it like any other. SysEx

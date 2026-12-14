@@ -347,7 +347,7 @@ impl SynthEngine {
         if slot >= INSTRUMENT_SLOT_COUNT || self.slot_kind[slot] == InstrumentKind::None {
             return;
         }
-        if controller == 121 {
+        if controller == FORGET_FILTER_CC {
             self.mods[slot].cutoff_cc = None;
             self.mods[slot].resonance_cc = None;
         } else if controller == 74 {

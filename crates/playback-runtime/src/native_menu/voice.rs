@@ -206,6 +206,14 @@ pub(super) fn instrument_group(config: InstrumentMenuConfig<'_>) -> NativeMenuIt
     }
     if config.slot.kind == InstrumentType::Midi {
         children.push(midi_group(&config, &prefix));
+        children.push(number_item(
+            "Bend",
+            format!("{prefix}.bend"),
+            i32::from(config.slot.bend_pct),
+            -100,
+            100,
+            1,
+        ));
     }
     if config.slot.kind == InstrumentType::MidiDrum {
         children.push(midi_drum_group(&config, &prefix));

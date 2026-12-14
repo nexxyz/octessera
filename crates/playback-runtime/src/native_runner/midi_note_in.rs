@@ -46,7 +46,7 @@ impl HeldKeyboardNote {
 }
 
 impl NativeRunner {
-    /// A note `PlaybackRuntime' recognized as the echo of one it sent never reaches here.
+    /// A note `PlaybackRuntime` recognized as the echo of one it sent never reaches here.
     pub(super) fn send_midi_note(&mut self, note: MidiNote) -> Result<Vec<RunnerMessage>, String> {
         let layer = usize::from(note.channel);
         let plays = self.midi.enabled && self.midi.notes_in && layer < LAYER_COUNT;

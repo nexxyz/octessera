@@ -148,3 +148,15 @@ fn a_drum_hit_follows_the_bend_ratio_and_keeps_its_sweep() {
     drum.bend_to(1.0);
     assert_eq!((drum.inc1, drum.inc2), before);
 }
+
+#[test]
+fn the_forget_filter_message_clears_a_slots_latched_cc74_and_cc71_and_keeps_its_bend() {
+    let mut engine = synth_engine();
+    engine.cc(0, 74, 100);
+    engine.cc(0, 71, 90);
+    bend_to(&mut engine, 0, bend_position(3.0));
+    assert!(engine.mods[0].cutoff_cc.is_some() && engine.mods[0].resonance_cc.is_some());
+    engine.cc(0, crate::synth::FORGET_FILTER_CC, 0);
+    assert!(engine.mods[0].cutoff_cc.is_none() && engine.mods[0].resonance_cc.is_none());
+    assert!((engine.mods[0].bend_target_st - 3.0).abs() < 0.01);
+}

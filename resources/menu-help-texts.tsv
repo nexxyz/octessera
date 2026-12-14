@@ -405,12 +405,12 @@ aux_auto_map	*	key:auxAutoMapEnabled	bool	Auto Map	Lets the Aux encoders follow 
 aux_priority	*	key:auxPriority	enum	Aux Prio.	Manual: your own Aux bindings win over the page's auto map. Auto: the auto map wins on pages that have one.	Decided per turn and per click; a side the winner leaves empty still goes to the other. Shown only while Auto Map is on.
 aux_auto_hints	*	key:auxAutoHints	bool	Auto Hints	Shows what the auto-mapped Aux encoders turn and click in the footer.	Hold Shift to see the Shift layer. The caps on menu rows stay either way.
 aux_manual_hints	*	key:auxManualHints	bool	Manual Hints	Shows your own Aux bindings in the footer.	Each hint takes the color of the section that owns its target.
-link_x_axis_group	Menu > Link > L*: * > X Axis		group	X Axis	Lets a tile's left-right position shape velocity and the filter.	Each lane has its own range.
+link_x_axis_group	Menu > Link > L*: * > X Axis		group	X Axis	Lets a tile's left-right position shape velocity, the filter and the bend.	Each lane has its own range.
 link_x_velocity_group	Menu > Link > L*: * > X Axis > Velocity		group	Velocity	Lets left-right position set how hard notes play.	From and To set the softest and hardest.
 link_x_cutoff_group	Menu > Link > L*: * > X Axis > Filter Cutoff		group	Filter Cutoff	Lets left-right position open or close the filter around the instrument's own cutoff.	Sent as MIDI CC74 to external gear too.
 link_x_res_group	Menu > Link > L*: * > X Axis > Filter Res		group	Filter Res	Lets left-right position set the filter resonance.	Sent as MIDI CC71. Go easy, it can squeal.
 link_x_bend_group	Menu > Link > L*: * > X Axis > Bend		group	Bend	Lets left-right position set the pitch bend of the instrument the tile plays.	64 is no bend. Sent as pitch bend to external gear too; it stays until the next bend, Panic or a patch load.
-link_y_axis_group	Menu > Link > L*: * > Y Axis		group	Y Axis	Lets a tile's bottom-top position shape velocity and the filter.	Combine it with X Axis for two-handed shaping.
+link_y_axis_group	Menu > Link > L*: * > Y Axis		group	Y Axis	Lets a tile's bottom-top position shape velocity, the filter and the bend.	Combine it with X Axis for two-handed shaping.
 link_y_velocity_group	Menu > Link > L*: * > Y Axis > Velocity		group	Velocity	Lets bottom-top position set how hard notes play.	From and To set the softest and hardest.
 link_y_cutoff_group	Menu > Link > L*: * > Y Axis > Filter Cutoff		group	Filter Cutoff	Lets bottom-top position open or close the filter around the instrument's own cutoff.	Sent as MIDI CC74 to external gear too.
 link_y_res_group	Menu > Link > L*: * > Y Axis > Filter Res		group	Filter Res	Lets bottom-top position set the filter resonance.	Sent as MIDI CC71. Go easy, it can squeal.
@@ -684,7 +684,7 @@ native_tile_level	*	key:instruments.*.tile.level	enum	Tile Level	The velocity As
 native_sampler_follow_transpose	*	key:instruments.*.sample.followTranspose	bool	Follow Transp.	When on, Play Transpose also shifts this sampler's assigned tiles.	Off keeps sampled tiles at their stamped pitch whatever the transpose.
 native_sampler_follow_pitch	*	key:instruments.*.sample.followPitch	bool	Follow Pitch	When on, tiles play the Link note, with C4 at the stamped pitch.	Stamp Tile Tune/Fine so each sample sounds right at C4; off plays stamped pitch only.
 native_bend_range	*	key:instruments.*.bendRange	number	Bend Range	How many semitones a full pitch bend moves this instrument, 0 to 24.	A keyboard's pitch bend on a layer's channel bends its Live Inst by this much. MIDI Inst. slots pass the bend on instead.
-native_bend	*	key:instruments.*.bend	number	Bend	Bends this instrument up or down by this share of its Bend Range, as a live knob.	Bind it to an LFO or an Aux for vibrato; it is never saved and is 0 after a load.
+native_bend	*	key:instruments.*.bend	number	Bend	Bends this instrument up or down by this share of its Bend Range, as a live knob.	Bind it to an LFO or an Aux for vibrato; it is never saved and is 0 after a load. A MIDI Inst. slot sends it as a pitch bend to its channel.
 native_note_off	*	key:instruments.*.noteOff	enum	Note Off	Cut lets a note-off end a One-Shot note whenever it comes; Ignore lets it play out.	Hold notes always end on a note-off; drains always end both.
 native_gate_mode	*	key:instruments.*.gateMode	enum	Gate Mode	How a One-Shot note's Gate is set: ms is a fixed time; Note follows the tempo.	Only the matching Gate row shows.
 native_gate_ms	*	key:instruments.*.gateMs	number	Gate	How long each One-Shot note holds before it releases, 10 to 2000 ms.	A note-off ends it sooner when Note Off is Cut.

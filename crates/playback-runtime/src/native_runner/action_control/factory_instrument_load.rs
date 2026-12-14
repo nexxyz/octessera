@@ -104,6 +104,7 @@ impl NativeRunner {
             }
         }
         self.queue_instrument_slot_config(slot);
+        self.queue_slot_bends();
         self.mark_fast_autosave_dirty();
         self.show_instrument_identity_rows(slot);
         self.show_toast(format!("Loaded I{} {type_name} {id}", slot + 1));

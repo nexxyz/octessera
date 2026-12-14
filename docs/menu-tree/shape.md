@@ -100,7 +100,7 @@ Shape
 │   │   ├── Volume: [0..100]                 default 100
 │   │   └── Pan: [0..32]                         ← 33-position scale, 16 = center; bus-routed slots show a dim `Pan: from bus` row instead (bus inputs are mono; the bus pans them)
 │   ├── Bend Range: [0..24] st                   ← internal types only; saved (`instruments.N.bendRange`), default 2; how far a full pitch bend moves this slot
-│   ├── Bend: [-100..100] %                      ← internal types only; live only, never saved, 0 after a load; share of Bend Range; a binding target (Aux, faders, XY, LFOs, CC In, X/Y)
+│   ├── Bend: [-100..100] %                      ← internal types and MIDI Inst. (which sends it as a pitch bend ramp on its channel); live only, never saved, 0 after a load; share of Bend Range; a binding target (Aux, faders, XY, LFOs, CC In, X/Y)
 │   ├── Signal (action)                          ← internal types only; full-screen scope / spectrum / waterfall of this slot
 │   ├── Auto Label: [on | off]                   ← on: label follows Type (`Synth`, `FM`, `Plucked`, `Drum`, `Sampler`, `MIDI Inst.`, `MIDI Drum`)
 │   ├── Name: (text, max 32)                     ← editing sets Auto Label off; uppercase, lowercase, digits, space, `_`, `-`

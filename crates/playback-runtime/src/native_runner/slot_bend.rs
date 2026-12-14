@@ -35,12 +35,22 @@ struct StripGlide {
     duration: Duration,
 }
 
+/// A bend sent to a slot: where (the engine slot, or a MIDI channel) and its 14-bit position, and
+/// the slot's share of its Bend Range that Send MIDI copies.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct SentBend {
+    external: bool,
+    channel: u8,
+    position: u16,
+    share: u16,
+}
+
 #[derive(Clone, Debug)]
 pub(super) struct SlotBends {
     /// The pitch bend each keyboard channel last sent, 14 bits.
     keyboard: [u16; LAYER_COUNT],
-    /// The 14-bit position last sent to each slot, `None` until one went out or after a reset.
-    sent: [Option<u16>; INSTRUMENT_COUNT],
+    /// The bend last sent to each slot's destination, `None` until one went out or after a reset.
+    sent: [Option<SentBend>; INSTRUMENT_COUNT],
     /// A Link LFO on a slot's Bend row: the row's value with the LFO on it, in percent.
     lfo: [Option<f64>; INSTRUMENT_COUNT],
     /// The strip's current share of the Bend Range, -1 to +1, and the glide moving it.
@@ -249,67 +259,102 @@ impl NativeRunner {
         self.queue_slot_bends_at(Instant::now());
     }
 
-    /// Queues the position of every slot whose bend moved since it was last sent.
+    /// Queues the position of every slot whose bend moved since it was last sent. A slot whose
+    /// destination changed (its type, its MIDI channel) leaves the old one at center first.
     fn queue_slot_bends_at(&mut self, now: Instant) {
         self.advance_midi_row_ramps(now);
         for slot in 0..INSTRUMENT_COUNT {
-            let instrument = &self.instruments[slot];
             let fraction = self.slot_bend_fraction(slot);
-            let (position, channel, external) = match instrument.kind {
-                InstrumentType::Synth
-                | InstrumentType::Sampler
-                | InstrumentType::Fm
-                | InstrumentType::Pluck
-                | InstrumentType::Drum => (
-                    bend_position(fraction * f32::from(instrument.bend_range)),
-                    slot as u8,
-                    false,
-                ),
-                InstrumentType::Midi => {
-                    let Some(channel) = instrument.midi_output_channel() else {
-                        self.queue_engine_bend(slot, CENTER);
-                        continue;
-                    };
-                    let position = (f32::from(CENTER) + fraction * f32::from(CENTER))
-                        .round()
-                        .clamp(0.0, 16383.0) as u16;
-                    (position, channel, true)
+            let (want, mirrors) = self.wanted_bend(slot, fraction);
+            let mut sent = self.slot_bends.sent[slot];
+            if let Some(old) =
+                sent.filter(|old| (old.external, old.channel) != (want.external, want.channel))
+            {
+                if old.position != CENTER || old.share != CENTER {
+                    self.send_bend(
+                        SentBend {
+                            position: CENTER,
+                            share: CENTER,
+                            ..old
+                        },
+                        old.share != CENTER,
+                    );
                 }
-                InstrumentType::MidiDrum | InstrumentType::None => {
-                    self.queue_engine_bend(slot, CENTER);
-                    continue;
-                }
-            };
-            if self.slot_bends.sent[slot].unwrap_or(CENTER) == position {
+                sent = None;
+            }
+            let current = sent.unwrap_or(SentBend {
+                position: CENTER,
+                share: CENTER,
+                ..want
+            });
+            if (current.position, current.share) == (want.position, want.share) {
+                self.slot_bends.sent[slot] = sent.or(Some(current));
                 continue;
             }
-            self.slot_bends.sent[slot] = Some(position);
-            let events = cc_pair(channel, position);
-            if external {
-                self.pending_note_offs.midi.extend(events);
-            } else {
-                self.pending_note_offs.audio.extend(events);
-                let share = (f32::from(CENTER) + fraction * f32::from(CENTER))
-                    .round()
-                    .clamp(0.0, 16383.0) as u16;
-                self.pending_note_offs.audio.extend(cc_pair_on(
-                    channel,
-                    share,
-                    MIRROR_BEND_MSB,
-                    MIRROR_BEND_LSB,
-                ));
-            }
+            self.slot_bends.sent[slot] = Some(want);
+            self.send_bend(want, mirrors);
         }
     }
 
-    /// Puts an engine slot at `position`, which a slot that is no longer internal needs once to
-    /// forget the bend it had.
-    fn queue_engine_bend(&mut self, slot: usize, position: u16) {
-        if self.slot_bends.sent[slot].unwrap_or(CENTER) != position {
-            self.slot_bends.sent[slot] = Some(position);
+    /// Where `slot`'s bend goes and at what position, and whether Send MIDI copies it: an internal
+    /// slot's own engine slot, a MIDI Inst.'s channel, and no bend (the slot's engine center) for
+    /// a slot that cannot bend.
+    fn wanted_bend(&self, slot: usize, fraction: f32) -> (SentBend, bool) {
+        let instrument = &self.instruments[slot];
+        let share = (f32::from(CENTER) + fraction * f32::from(CENTER))
+            .round()
+            .clamp(0.0, 16383.0) as u16;
+        let internal = |position, share| SentBend {
+            external: false,
+            channel: slot as u8,
+            position,
+            share,
+        };
+        match instrument.kind {
+            InstrumentType::Synth
+            | InstrumentType::Sampler
+            | InstrumentType::Fm
+            | InstrumentType::Pluck
+            | InstrumentType::Drum => (
+                internal(
+                    bend_position(fraction * f32::from(instrument.bend_range)),
+                    share,
+                ),
+                true,
+            ),
+            InstrumentType::Midi => match instrument.midi_output_channel() {
+                Some(channel) => (
+                    SentBend {
+                        external: true,
+                        channel,
+                        position: share,
+                        share,
+                    },
+                    false,
+                ),
+                None => (internal(CENTER, CENTER), false),
+            },
+            InstrumentType::MidiDrum | InstrumentType::None => (internal(CENTER, CENTER), false),
+        }
+    }
+
+    fn send_bend(&mut self, bend: SentBend, mirrors: bool) {
+        if bend.external {
             self.pending_note_offs
-                .audio
-                .extend(cc_pair(slot as u8, position));
+                .midi
+                .extend(cc_pair(bend.channel, bend.position));
+            return;
+        }
+        self.pending_note_offs
+            .audio
+            .extend(cc_pair(bend.channel, bend.position));
+        if mirrors {
+            self.pending_note_offs.audio.extend(cc_pair_on(
+                bend.channel,
+                bend.share,
+                MIRROR_BEND_MSB,
+                MIRROR_BEND_LSB,
+            ));
         }
     }
 
@@ -369,7 +414,10 @@ impl NativeRunner {
 
     /// Sends `slot`'s own bend again, which a Link Bend lane's latched value no longer matches.
     pub(super) fn resend_slot_bend(&mut self, slot: usize) {
-        self.slot_bends.sent[slot] = Some(u16::MAX);
+        if let Some(sent) = self.slot_bends.sent[slot].as_mut() {
+            sent.position = u16::MAX;
+            sent.share = u16::MAX;
+        }
         self.queue_slot_bends();
     }
 

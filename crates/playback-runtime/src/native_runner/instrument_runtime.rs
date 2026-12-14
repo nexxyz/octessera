@@ -49,6 +49,7 @@ impl NativeRunner {
             self.grid_assign = None;
         }
         self.release_instrument_keys(index);
+        self.queue_slot_bends();
         true
     }
 }

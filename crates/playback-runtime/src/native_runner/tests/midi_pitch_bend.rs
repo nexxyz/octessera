@@ -281,3 +281,63 @@ fn every_note_path_plays_the_bent_slot_and_sends_no_bend_of_its_own() {
         "Looper replay"
     );
 }
+
+fn bend_values(events: Vec<MusicalEvent>, channel: u8) -> Vec<u8> {
+    events
+        .into_iter()
+        .filter_map(|event| match event {
+            MusicalEvent::Cc {
+                channel: sent,
+                value,
+                ..
+            } if sent == channel => Some(value),
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn a_slot_leaving_its_destination_puts_the_bend_back_to_center_there_and_arrives_at_its_own() {
+    let mut runner = keyboard_runner("keys");
+    runner.instruments[0].bend_range = 2;
+    runner.instruments[0].midi_enabled = true;
+    runner.instruments[0].midi_channel = 3;
+    let sharp = bend_position(2.0 * 8191.0 / 8192.0);
+    let expected = pair(0, sharp);
+    assert_eq!(audio(&send_bend(&mut runner, 0, 0x7F, 0x7F)), expected);
+
+    assert!(runner.change_instrument_type(0, InstrumentType::Midi));
+    let messages = runner.messages_without_snapshot().unwrap();
+    assert_eq!(audio(&messages), pair(0, 8192), "the engine slot is put back");
+    assert_eq!(bend_values(midi_cc(&messages), 2), vec![127, 127]);
+
+    assert!(runner.change_instrument_type(0, InstrumentType::Synth));
+    let messages = runner.messages_without_snapshot().unwrap();
+    assert_eq!(bend_values(midi_cc(&messages), 2), vec![64, 0]);
+    assert_eq!(audio(&messages), expected, "and it plays bent again");
+}
+
+#[test]
+fn a_live_inst_change_moves_the_keyboards_bend_to_the_new_slot_and_back() {
+    let mut runner = keyboard_runner("keys");
+    runner.instruments[0].bend_range = 2;
+    runner.instruments[1].kind = InstrumentType::Synth;
+    runner.instruments[1].bend_range = 2;
+    send_bend(&mut runner, 0, 0x7F, 0x7F);
+    let before_change = super::link_retarget::LinkRouting::of(&runner.layers[0].link);
+    runner.layers[0].link.live_slot = 1;
+    runner.apply_link_change(0, before_change);
+    let messages = audio(&runner.messages_without_snapshot().unwrap());
+    assert!(messages.iter().any(|event| matches!(
+        event,
+        MusicalEvent::Cc {
+            channel: 1,
+            controller: 128,
+            ..
+        }
+    )));
+    assert!(
+        messages.contains(&pair(0, 8192)[0]),
+        "the old Live Inst is put back: {messages:?}"
+    );
+}
