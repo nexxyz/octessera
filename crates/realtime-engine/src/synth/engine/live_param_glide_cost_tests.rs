@@ -24,6 +24,7 @@ fn voice_engine() -> SynthEngine {
                 synth,
                 mixer: None,
                 vibrato: Default::default(),
+                voicing: Default::default(),
             })
             .collect(),
         mixer: None,

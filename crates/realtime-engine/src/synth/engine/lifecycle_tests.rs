@@ -197,6 +197,7 @@ fn active_sample_routing_bank_round_trip_preserves_voice_and_metadata() {
             synth: default_synth_config(),
             mixer: None,
             vibrato: Default::default(),
+            voicing: Default::default(),
         }),
         None,
     );
@@ -335,6 +336,7 @@ fn sample_engine() -> SynthEngine {
             synth: default_synth_config(),
             mixer: None,
             vibrato: Default::default(),
+            voicing: Default::default(),
         }),
         None,
     );

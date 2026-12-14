@@ -74,6 +74,7 @@ fn applies_controls_before_dispatching_next_quantum() {
                 volume: 100.0,
             }),
             vibrato: Default::default(),
+            voicing: Default::default(),
         }],
         mixer: None,
         pan_positions: DEFAULT_PAN_POSITIONS,
@@ -121,6 +122,7 @@ fn routing_tree_note_events_start_at_next_quantum() {
                 volume: 100.0,
             }),
             vibrato: Default::default(),
+            voicing: Default::default(),
         }],
         mixer: None,
         pan_positions: DEFAULT_PAN_POSITIONS,
@@ -307,6 +309,7 @@ fn routing_tree_profile_matches_inline_after_a_completed_quantum() {
                 volume: 100.0,
             }),
             vibrato: Default::default(),
+            voicing: Default::default(),
         }],
         mixer: Some(MixerConfig {
             buses: vec![FxBusConfig {
@@ -364,6 +367,7 @@ fn processes_bus_owned_by_worker() {
                 volume: 100.0,
             }),
             vibrato: Default::default(),
+            voicing: Default::default(),
         }],
         mixer: Some(realtime_engine::synth::MixerConfig {
             buses: vec![realtime_engine::synth::FxBusConfig::default()],
@@ -412,6 +416,7 @@ pub(super) fn direct_synth_instruments() -> InstrumentsConfig {
                 volume: 100.0,
             }),
             vibrato: Default::default(),
+            voicing: Default::default(),
         }],
         mixer: None,
         pan_positions: DEFAULT_PAN_POSITIONS,

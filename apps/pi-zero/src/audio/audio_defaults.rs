@@ -19,6 +19,7 @@ pub(crate) fn default_pi_instruments() -> InstrumentsConfig {
                     volume: 100.0,
                 }),
                 vibrato: Default::default(),
+                voicing: Default::default(),
             })
             .collect(),
         mixer: None,

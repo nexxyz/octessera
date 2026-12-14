@@ -9,6 +9,7 @@ fn slot_config(kind: &str) -> InstrumentSlotConfig {
         synth: default_synth_config(),
         mixer: None,
         vibrato: Default::default(),
+        voicing: Default::default(),
     }
 }
 

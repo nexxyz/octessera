@@ -206,6 +206,7 @@ fn instruments(
                     volume: 100.0,
                 }),
                 vibrato: Default::default(),
+                voicing: Default::default(),
             })
             .collect(),
         mixer,

@@ -15,6 +15,7 @@ fn pluck_slot(cfg: PluckConfig, route: &str) -> InstrumentSlotConfig {
             volume: 100.0,
         }),
         vibrato: Default::default(),
+        voicing: Default::default(),
     }
 }
 

@@ -45,6 +45,7 @@ fn a_long_sample_keeps_its_pitch_late_in_the_sample() {
             synth: default_synth_config(),
             mixer: None,
             vibrato: Default::default(),
+            voicing: Default::default(),
         }],
         mixer: None,
         pan_positions: DEFAULT_PAN_POSITIONS,

@@ -113,6 +113,14 @@ voice_param_ids!(VibratoParamId {
     PhaseDeg => "vibrato.phaseDeg",
 });
 
+// A slot's Glide and Unison, which its new notes follow; Legato takes `1` and Always `0`.
+voice_param_ids!(GlideUnisonParamId {
+    GlideTimeMs => "glide.timeMs",
+    GlideLegato => "glide.mode",
+    UnisonVoices => "unison.voices",
+    UnisonDetuneCents => "unison.detuneCents",
+});
+
 voice_param_ids!(DrumParamId {
     TuneSemis => "drum.tuneSemis",
     DecayMs => "drum.decayMs",

@@ -46,6 +46,7 @@ fn sampler_engine() -> SynthEngine {
             synth: default_synth_config(),
             mixer: None,
             vibrato: Default::default(),
+            voicing: Default::default(),
         }],
         mixer: None,
         pan_positions: DEFAULT_PAN_POSITIONS,

@@ -16,6 +16,7 @@ fn fx_active_slot_indices_preserve_none_gaps_and_autopan() {
                 volume: 100.0,
             }),
             vibrato: Default::default(),
+            voicing: Default::default(),
         }],
         mixer: Some(MixerConfig {
             buses: vec![FxBusConfig {

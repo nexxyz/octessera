@@ -60,6 +60,7 @@ fn duck_test_engine(with_duck: bool) -> SynthEngine {
                     volume: 100.0,
                 }),
                 vibrato: Default::default(),
+                voicing: Default::default(),
             },
             InstrumentSlotConfig {
                 fm: None,
@@ -73,6 +74,7 @@ fn duck_test_engine(with_duck: bool) -> SynthEngine {
                     volume: 100.0,
                 }),
                 vibrato: Default::default(),
+                voicing: Default::default(),
             },
         ],
         mixer: Some(MixerConfig {

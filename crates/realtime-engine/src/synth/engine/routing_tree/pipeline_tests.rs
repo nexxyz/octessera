@@ -291,6 +291,7 @@ fn bus_config() -> InstrumentsConfig {
                 volume: 100.0,
             }),
             vibrato: Default::default(),
+            voicing: Default::default(),
         }],
         mixer: Some(MixerConfig {
             buses: vec![FxBusConfig::default()],

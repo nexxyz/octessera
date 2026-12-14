@@ -43,6 +43,7 @@ fn note_off_after_synth_to_sample_to_none_finds_no_old_synth_voice() {
             synth: default_synth_config(),
             mixer: None,
             vibrato: Default::default(),
+            voicing: Default::default(),
         }),
         None,
     );
@@ -58,6 +59,7 @@ fn note_off_after_synth_to_sample_to_none_finds_no_old_synth_voice() {
             synth: default_synth_config(),
             mixer: None,
             vibrato: Default::default(),
+            voicing: Default::default(),
         }),
         None,
     );
@@ -86,6 +88,7 @@ fn note_off_after_sample_to_synth_to_none_finds_no_old_synth_voice() {
             synth: default_synth_config(),
             mixer: None,
             vibrato: Default::default(),
+            voicing: Default::default(),
         }),
         None,
     );
@@ -100,6 +103,7 @@ fn note_off_after_sample_to_synth_to_none_finds_no_old_synth_voice() {
             synth: default_synth_config(),
             mixer: None,
             vibrato: Default::default(),
+            voicing: Default::default(),
         }),
         None,
     );

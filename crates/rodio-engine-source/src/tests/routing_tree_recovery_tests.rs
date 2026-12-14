@@ -24,6 +24,7 @@ fn reactivates_bus_after_more_than_250ms_of_quiet_output() {
                 volume: 100.0,
             }),
             vibrato: Default::default(),
+            voicing: Default::default(),
         }],
         mixer: Some(MixerConfig {
             buses: vec![FxBusConfig {
@@ -115,6 +116,7 @@ fn recovers_routing_tree_with_current_global_controls_and_next_quantum_notes() {
                     synth: default_synth_config(),
                     mixer: None,
                     vibrato: Default::default(),
+                    voicing: Default::default(),
                 }],
                 mixer: None,
                 pan_positions: DEFAULT_PAN_POSITIONS,

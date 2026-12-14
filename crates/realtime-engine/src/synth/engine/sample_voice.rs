@@ -67,6 +67,9 @@ pub(super) struct SampleVoice {
     /// The slot's bend plus the voice's vibrato, in semitones, as of this block.
     pub(super) bend_st: f32,
     pub(super) vibrato: crate::synth::vibrato::VibratoVoice,
+    pub(super) glide: crate::synth::note_glide::GlideVoice,
+    /// The hit's pitch in semitones, which Glide matches chords by.
+    pub(super) note_st: f32,
     pub(super) pos: f64,
     pub(super) step: f64,
     /// Where the next read goes: on to the end, or round the slot's loop.
@@ -100,12 +103,16 @@ impl SampleVoice {
         frames: usize,
         sample_rate: u32,
     ) {
-        let bend_st = crate::synth::vibrato::voice_pitch_st(
-            mods.bend_st,
-            &mods.vibrato,
-            &mut self.vibrato,
+        let bend_st = crate::synth::note_glide::with_glide_st(
+            crate::synth::vibrato::voice_pitch_st(
+                mods.bend_st,
+                &mods.vibrato,
+                &mut self.vibrato,
+                frames,
+                sample_rate,
+            ),
+            &mut self.glide,
             frames,
-            sample_rate,
         );
         if bend_st != self.bend_st {
             self.bend_ratio = crate::synth::slot_bend::bend_ratio(bend_st);
@@ -128,6 +135,8 @@ impl SampleVoice {
             bend_ratio: 1.0,
             bend_st: 0.0,
             vibrato: Default::default(),
+            glide: Default::default(),
+            note_st: 0.0,
             pos: 0.0,
             step: 1.0,
             cursor: super::sample_voice_loop::SampleVoiceLoop::OFF,

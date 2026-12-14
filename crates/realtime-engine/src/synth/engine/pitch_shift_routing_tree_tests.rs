@@ -128,6 +128,7 @@ fn pitch_release_config() -> InstrumentsConfig {
                 volume: 100.0,
             }),
             vibrato: Default::default(),
+            voicing: Default::default(),
         }],
         mixer: None,
         pan_positions: DEFAULT_PAN_POSITIONS,

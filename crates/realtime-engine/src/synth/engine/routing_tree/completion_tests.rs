@@ -395,6 +395,7 @@ fn hold_expiry_config() -> InstrumentsConfig {
                 volume: 100.0,
             }),
             vibrato: Default::default(),
+            voicing: Default::default(),
         }],
         mixer: Some(MixerConfig {
             buses: vec![FxBusConfig::default()],
@@ -419,6 +420,7 @@ fn momentary_expiry_config() -> InstrumentsConfig {
                 volume: 100.0,
             }),
             vibrato: Default::default(),
+            voicing: Default::default(),
         }],
         mixer: None,
         pan_positions: DEFAULT_PAN_POSITIONS,
@@ -456,6 +458,7 @@ fn duplicated_analogue_config() -> InstrumentsConfig {
                     volume: 100.0,
                 }),
                 vibrato: Default::default(),
+                voicing: Default::default(),
             })
             .collect(),
         mixer: Some(MixerConfig {

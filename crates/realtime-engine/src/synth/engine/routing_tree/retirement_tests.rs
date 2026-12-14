@@ -99,6 +99,7 @@ fn retirement_engine() -> SynthEngine {
             synth: default_synth_config(),
             mixer: None,
             vibrato: Default::default(),
+            voicing: Default::default(),
         }],
         mixer: None,
         pan_positions: DEFAULT_PAN_POSITIONS,
@@ -139,6 +140,7 @@ fn finished_second_worker_sample(
                 synth: default_synth_config(),
                 mixer: None,
                 vibrato: Default::default(),
+                voicing: Default::default(),
             })
             .collect(),
         mixer: None,

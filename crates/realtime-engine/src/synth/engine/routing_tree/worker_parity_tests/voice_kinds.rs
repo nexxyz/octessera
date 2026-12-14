@@ -144,3 +144,31 @@ fn every_voice_kind_with_vibrato_renders_the_same_on_the_routing_tree_workers() 
         );
     }
 }
+
+#[test]
+fn glides_and_unison_copies_render_the_same_on_the_routing_tree_workers() {
+    use crate::synth::GlideUnisonParamId;
+    for kind in ["synth", "fm", "pluck", "sampler"] {
+        let label = format!("{kind} with glide and unison");
+        let mut routed = SynthEngine::new(48_000);
+        let mut inline = SynthEngine::new(48_000);
+        for engine in [&mut routed, &mut inline] {
+            engine.set_instruments(one_instrument_config(kind, "direct"));
+            engine.set_glide_unison_param(0, GlideUnisonParamId::GlideTimeMs, 120.0);
+            engine.set_glide_unison_param(0, GlideUnisonParamId::UnisonVoices, 2.0);
+            engine.set_glide_unison_param(0, GlideUnisonParamId::UnisonDetuneCents, 20.0);
+            if kind == "sampler" {
+                drop(engine.set_sample_banks(one_shot_banks()));
+                engine.tile_hit(0, 0, 0, 0, 110);
+                engine.with_event_frame_offset(32, |engine| engine.tile_hit(0, 0, 1, 700, 110));
+            } else {
+                engine.note_on(0, 60, 100, 300);
+                engine.with_event_frame_offset(32, |engine| {
+                    engine.note_on(0, 64, 100, 300);
+                    engine.note_on(0, 67, 100, 300);
+                });
+            }
+        }
+        assert_worker_render_matches_inline(&mut routed, &mut inline, &label, |_, _, _| {});
+    }
+}

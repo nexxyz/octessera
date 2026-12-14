@@ -35,6 +35,7 @@ fn set_instruments_preserves_unchanged_fx_state() {
                     volume: 100.0,
                 }),
                 vibrato: Default::default(),
+                voicing: Default::default(),
             },
             InstrumentSlotConfig {
                 fm: None,
@@ -48,6 +49,7 @@ fn set_instruments_preserves_unchanged_fx_state() {
                     volume: 100.0,
                 }),
                 vibrato: Default::default(),
+                voicing: Default::default(),
             },
         ]
     };

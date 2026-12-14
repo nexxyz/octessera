@@ -23,6 +23,7 @@ fn slot(kind: &str, route: MixerRoute) -> InstrumentSlotConfig {
             volume: 100.0,
         }),
         vibrato: Default::default(),
+        voicing: Default::default(),
     }
 }
 

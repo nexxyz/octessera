@@ -112,6 +112,8 @@ struct AudioInstrumentPayload {
     sample: Option<AudioSamplePayload>,
     #[serde(default)]
     vibrato: super::vibrato::VibratoConfig,
+    #[serde(flatten)]
+    voicing: super::voicing_config::VoicingConfig,
 }
 
 #[derive(Clone, Deserialize)]
@@ -231,6 +233,7 @@ fn normalize_instrument_slot(
         mixer,
         sample,
         vibrato,
+        voicing,
     } = slot;
     if !matches!(
         kind.as_str(),
@@ -269,6 +272,7 @@ fn normalize_instrument_slot(
                     .unwrap_or(100.0),
             }),
             vibrato: vibrato.clamped(),
+            voicing: voicing.clamped(),
         },
         kind,
         sample: normalized_sample,

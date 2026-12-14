@@ -440,6 +440,7 @@ fn routing_status_config() -> realtime_engine::synth::PreparedAudioConfig {
                     volume: 100.0,
                 }),
                 vibrato: Default::default(),
+                voicing: Default::default(),
             },
             InstrumentSlotConfig {
                 fm: None,
@@ -453,6 +454,7 @@ fn routing_status_config() -> realtime_engine::synth::PreparedAudioConfig {
                     volume: 100.0,
                 }),
                 vibrato: Default::default(),
+                voicing: Default::default(),
             },
         ],
         mixer: Some(MixerConfig {

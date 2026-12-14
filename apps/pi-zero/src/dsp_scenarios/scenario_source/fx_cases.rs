@@ -114,6 +114,7 @@ fn bus_heavy_instruments() -> InstrumentsConfig {
                     volume: 100.0,
                 }),
                 vibrato: Default::default(),
+                voicing: Default::default(),
             })
             .collect(),
         mixer: Some(MixerConfig {
@@ -150,6 +151,7 @@ fn fx_limit_instruments(bus_slots: usize) -> InstrumentsConfig {
                     volume: 100.0,
                 }),
                 vibrato: Default::default(),
+                voicing: Default::default(),
             })
             .collect(),
         mixer: Some(MixerConfig {

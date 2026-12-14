@@ -66,6 +66,7 @@ fn bus_routed_synth_events() -> (EngineEventSender, EngineEventReceiver) {
                 volume: 100.0,
             }),
             vibrato: Default::default(),
+            voicing: Default::default(),
         }],
         mixer: Some(MixerConfig {
             buses: vec![FxBusConfig {

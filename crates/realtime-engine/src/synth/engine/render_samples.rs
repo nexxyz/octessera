@@ -135,6 +135,8 @@ impl SynthEngine {
             bend_ratio: crate::synth::slot_bend::bend_ratio(self.mods[slot].bend_st),
             bend_st: self.mods[slot].bend_st,
             vibrato: crate::synth::vibrato::VibratoVoice::start(&self.mods[slot].vibrato),
+            glide: Default::default(),
+            note_st: f32::from(pitch_cents) / 100.0,
             pos: start_pos,
             step,
             cursor,
@@ -179,6 +181,9 @@ impl SynthEngine {
         }
         if victim_lane.is_some() || faded_victim.is_some() {
             self.record_voice_steal();
+        }
+        if self.voicing[slot].glide.is_active() {
+            self.glide_sample_chord(slot, started_sample, f32::from(pitch_cents) / 100.0);
         }
         self.active_sample_slots[slot] = true;
 

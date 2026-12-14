@@ -23,6 +23,7 @@ fn engine_from(kind: &str, synth: SynthConfig) -> SynthEngine {
             synth,
             mixer: None,
             vibrato: Default::default(),
+            voicing: Default::default(),
         }],
         mixer: None,
         pan_positions: DEFAULT_PAN_POSITIONS,
@@ -192,6 +193,7 @@ fn slot_config_lands_a_running_glide_and_then_snaps_to_the_config() {
             synth,
             mixer: None,
             vibrato: Default::default(),
+            voicing: Default::default(),
         }),
         None,
     );

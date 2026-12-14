@@ -16,6 +16,7 @@ fn master_volume_controls_final_output_gain() {
                 volume: 100.0,
             }),
             vibrato: Default::default(),
+            voicing: Default::default(),
         }],
         mixer: None,
         pan_positions: DEFAULT_PAN_POSITIONS,
@@ -35,6 +36,7 @@ fn master_volume_controls_final_output_gain() {
                 volume: 100.0,
             }),
             vibrato: Default::default(),
+            voicing: Default::default(),
         }],
         mixer: None,
         pan_positions: DEFAULT_PAN_POSITIONS,
@@ -74,6 +76,7 @@ fn master_fx_processes_bus_routed_output() {
                 volume: 100.0,
             }),
             vibrato: Default::default(),
+            voicing: Default::default(),
         }],
         mixer: Some(MixerConfig {
             buses: vec![FxBusConfig {
@@ -100,6 +103,7 @@ fn master_fx_processes_bus_routed_output() {
                 volume: 100.0,
             }),
             vibrato: Default::default(),
+            voicing: Default::default(),
         }],
         mixer: Some(MixerConfig {
             buses: vec![FxBusConfig {
@@ -150,6 +154,7 @@ fn master_compressor_is_stereo_linked() {
                     volume: 0.0,
                 }),
                 vibrato: Default::default(),
+                voicing: Default::default(),
             },
             InstrumentSlotConfig {
                 fm: None,
@@ -163,6 +168,7 @@ fn master_compressor_is_stereo_linked() {
                     volume: 25.0,
                 }),
                 vibrato: Default::default(),
+                voicing: Default::default(),
             },
         ],
         mixer: Some(MixerConfig {
@@ -199,6 +205,7 @@ fn master_compressor_is_stereo_linked() {
                     volume: 100.0,
                 }),
                 vibrato: Default::default(),
+                voicing: Default::default(),
             },
             InstrumentSlotConfig {
                 fm: None,
@@ -212,6 +219,7 @@ fn master_compressor_is_stereo_linked() {
                     volume: 25.0,
                 }),
                 vibrato: Default::default(),
+                voicing: Default::default(),
             },
         ],
         mixer: Some(MixerConfig {
@@ -281,6 +289,7 @@ fn set_instruments_preserves_unchanged_master_fx_state() {
                 volume: 100.0,
             }),
             vibrato: Default::default(),
+            voicing: Default::default(),
         }]
     };
     engine.set_instruments(InstrumentsConfig {

@@ -210,6 +210,7 @@ fn instrument(
             volume: 100.0,
         }),
         vibrato: Default::default(),
+        voicing: Default::default(),
     }
 }
 

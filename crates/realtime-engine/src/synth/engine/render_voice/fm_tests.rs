@@ -15,6 +15,7 @@ fn fm_slot(fm: FmConfig, route: &str) -> InstrumentSlotConfig {
             volume: 100.0,
         }),
         vibrato: Default::default(),
+        voicing: Default::default(),
     }
 }
 

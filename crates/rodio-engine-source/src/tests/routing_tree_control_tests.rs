@@ -295,6 +295,7 @@ fn instrument(kind: &str, route: &str) -> InstrumentSlotConfig {
             volume: 100.0,
         }),
         vibrato: Default::default(),
+        voicing: Default::default(),
     }
 }
 

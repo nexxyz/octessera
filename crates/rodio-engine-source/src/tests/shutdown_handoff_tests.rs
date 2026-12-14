@@ -42,6 +42,7 @@ fn shared_sample_engine() -> (SynthEngine, Arc<[f32]>) {
                     synth: default_synth_config(),
                     mixer: None,
                     vibrato: Default::default(),
+                    voicing: Default::default(),
                 })
                 .collect(),
             mixer: None,

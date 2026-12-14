@@ -169,6 +169,7 @@ fn prefix_engine() -> SynthEngine {
                 synth,
                 mixer: None,
                 vibrato: Default::default(),
+                voicing: Default::default(),
             },
             InstrumentSlotConfig {
                 fm: None,
@@ -178,6 +179,7 @@ fn prefix_engine() -> SynthEngine {
                 synth,
                 mixer: None,
                 vibrato: Default::default(),
+                voicing: Default::default(),
             },
         ],
         mixer: None,

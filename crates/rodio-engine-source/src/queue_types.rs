@@ -82,6 +82,7 @@ pub(crate) fn is_latest_event(event: &EngineEvent) -> bool {
             | EngineEvent::SetDrumParam { .. }
             | EngineEvent::SetSampleBankParam { .. }
             | EngineEvent::SetVibratoParam { .. }
+            | EngineEvent::SetGlideUnisonParam { .. }
             | EngineEvent::SetFxBusParam { .. }
             | EngineEvent::SetGlobalFxParam { .. }
             | EngineEvent::MomentaryFxUpdate(_)

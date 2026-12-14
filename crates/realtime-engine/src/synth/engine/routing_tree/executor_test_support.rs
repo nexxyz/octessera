@@ -26,6 +26,7 @@ pub(super) fn direct_synth_config() -> InstrumentsConfig {
                     volume: 100.0,
                 }),
                 vibrato: Default::default(),
+                voicing: Default::default(),
             })
             .collect(),
         mixer: None,
@@ -72,6 +73,7 @@ pub(super) fn raw_duck_config() -> InstrumentsConfig {
             volume: 40.0,
         }),
         vibrato: Default::default(),
+        voicing: Default::default(),
     });
     let instrument_duck = FxBusSlotConfig::Config {
         kind: "duck".into(),
@@ -131,6 +133,7 @@ pub(super) fn sample_direct_config() -> InstrumentsConfig {
                 volume: 100.0,
             }),
             vibrato: Default::default(),
+            voicing: Default::default(),
         }],
         mixer: None,
         pan_positions: DEFAULT_PAN_POSITIONS,
@@ -217,6 +220,7 @@ pub(super) fn routed_config() -> InstrumentsConfig {
                     volume: 100.0,
                 }),
                 vibrato: Default::default(),
+                voicing: Default::default(),
             })
             .collect(),
         mixer: Some(MixerConfig {

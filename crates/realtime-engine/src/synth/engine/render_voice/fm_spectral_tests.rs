@@ -315,6 +315,7 @@ fn make_engine(config: FmConfig, sample_rate: u32) -> SynthEngine {
             drum: None,
             mixer: None,
             vibrato: Default::default(),
+            voicing: Default::default(),
         }],
         mixer: None,
         pan_positions: DEFAULT_PAN_POSITIONS,

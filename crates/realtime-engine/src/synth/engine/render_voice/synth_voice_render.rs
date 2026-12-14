@@ -109,12 +109,16 @@ fn render_source_frame(
 /// pitch, the slot's bend plus the voice's vibrato over the next `frames`, moved since the
 /// voice's last block.
 fn follow_slot_bend(voice: &mut Voice, context: &SynthVoiceFrameContext, frames: usize) -> bool {
-    let bend_st = crate::synth::vibrato::voice_pitch_st(
-        context.mods.bend_st,
-        &context.mods.vibrato,
-        &mut voice.vibrato,
+    let bend_st = crate::synth::note_glide::with_glide_st(
+        crate::synth::vibrato::voice_pitch_st(
+            context.mods.bend_st,
+            &context.mods.vibrato,
+            &mut voice.vibrato,
+            frames,
+            context.sample_rate,
+        ),
+        &mut voice.glide,
         frames,
-        context.sample_rate,
     );
     let bend_moved = voice.bend_st != bend_st;
     voice.bend_st = bend_st;

@@ -17,6 +17,7 @@ fn sample_instrument_routes_through_bus_fx_delay_tail() {
                 volume: 100.0,
             }),
             vibrato: Default::default(),
+            voicing: Default::default(),
         }],
         mixer: Some(MixerConfig {
             buses: vec![FxBusConfig {
@@ -68,6 +69,7 @@ fn sample_instrument_routes_through_bus_fx_slot3_delay_tail() {
                 volume: 100.0,
             }),
             vibrato: Default::default(),
+            voicing: Default::default(),
         }],
         mixer: Some(MixerConfig {
             buses: vec![FxBusConfig {
@@ -120,6 +122,7 @@ fn sample_preview_skips_the_slot_bus_and_its_delay_tail() {
                 volume: 100.0,
             }),
             vibrato: Default::default(),
+            voicing: Default::default(),
         }],
         mixer: Some(MixerConfig {
             buses: vec![FxBusConfig {
@@ -211,6 +214,7 @@ fn sample_filter_engine(cutoff_hz: f32, resonance: f32) -> SynthEngine {
             synth: default_synth_config(),
             mixer: None,
             vibrato: Default::default(),
+            voicing: Default::default(),
         }],
         mixer: None,
         pan_positions: DEFAULT_PAN_POSITIONS,

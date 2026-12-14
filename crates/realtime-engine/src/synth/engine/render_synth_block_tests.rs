@@ -263,6 +263,7 @@ fn synth_engine(cfg: SynthConfig) -> SynthEngine {
             synth: cfg,
             mixer: None,
             vibrato: Default::default(),
+            voicing: Default::default(),
         }],
         mixer: None,
         pan_positions: DEFAULT_PAN_POSITIONS,

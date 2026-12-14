@@ -21,6 +21,7 @@ fn full_config() -> realtime_engine::synth::PreparedAudioConfig {
                 synth: default_synth_config(),
                 mixer: None,
                 vibrato: Default::default(),
+                voicing: Default::default(),
             }],
             mixer: Some(MixerConfig {
                 buses: vec![FxBusConfig {
@@ -135,6 +136,7 @@ fn drum_instrument_generation_rejects_stale_voice_scalar_after_replacement() {
                 drum: Some(DrumConfig::default()),
                 mixer: None,
                 vibrato: Default::default(),
+                voicing: Default::default(),
             }),
             sample_bank: None,
         },
@@ -157,6 +159,7 @@ fn pluck_instrument_generation_rejects_stale_scalar_after_replacement() {
                 drum: None,
                 mixer: None,
                 vibrato: Default::default(),
+                voicing: Default::default(),
             }),
             sample_bank: None,
         },
@@ -179,6 +182,7 @@ fn fm_instrument_generation_rejects_stale_scalar_after_replacement() {
                 drum: None,
                 mixer: None,
                 vibrato: Default::default(),
+                voicing: Default::default(),
             }),
             sample_bank: None,
         },
@@ -270,6 +274,7 @@ fn scalar_waiting_for_its_owner_is_scanned_once_per_drain() {
             synth: default_synth_config(),
             mixer: None,
             vibrato: Default::default(),
+            voicing: Default::default(),
         }),
         sample_bank: None,
     })
@@ -292,6 +297,7 @@ fn instrument_generation_sequence_preserves_scalar_parity() {
                 synth: default_synth_config(),
                 mixer: None,
                 vibrato: Default::default(),
+                voicing: Default::default(),
             }),
             sample_bank: None,
         },
@@ -315,6 +321,7 @@ fn instrument_owner_generation_gates_scalar_until_atomic_apply() {
             synth: default_synth_config(),
             mixer: None,
             vibrato: Default::default(),
+            voicing: Default::default(),
         }),
         sample_bank: Some(SampleBankConfig::default()),
     })
@@ -411,6 +418,7 @@ fn an_out_of_range_slot_is_ignored_instead_of_replacing_the_last_slot() {
             drum: None,
             mixer: None,
             vibrato: Default::default(),
+            voicing: Default::default(),
         }),
         sample_bank: None,
     })

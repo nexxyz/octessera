@@ -389,6 +389,7 @@ pub(super) fn test_config() -> InstrumentsConfig {
                 volume: 100.0,
             }),
             vibrato: Default::default(),
+            voicing: Default::default(),
         }],
         mixer: Some(MixerConfig {
             buses: vec![FxBusConfig {
@@ -436,6 +437,7 @@ pub(super) fn test_slot(kind: &str, with_mixer: bool) -> InstrumentSlotConfig {
             volume: 37.5,
         }),
         vibrato: Default::default(),
+        voicing: Default::default(),
     }
 }
 

@@ -231,6 +231,7 @@ fn eight_slot_engine(kind: &str) -> SynthEngine {
                 drum: None,
                 mixer: None,
                 vibrato: Default::default(),
+                voicing: Default::default(),
             })
             .collect(),
         mixer: None,

@@ -1,10 +1,10 @@
 use realtime_engine::synth::{
     BusIdleThreshold, CrushParams, DrumParamId, DspRuntimeConfig, DubThrowParams, FmParamId,
-    FreezeParams, FxParamId, MomentaryFxParams, OctaveSweepParams, PitchShiftParams, PluckParamId,
-    PreparedMomentaryFxUpdate, ReverseParams, SampleBankParamId, StutterParams, SynthParamId,
-    TapeStopParams, TranceGateParams, VibratoParamId, VoiceStealingMode, WashParams,
-    WorkerWarningThreshold, BUS_COUNT, BUS_SLOTS_PER_BUS, GLOBAL_FX_SLOT_COUNT,
-    INSTRUMENT_SLOT_COUNT,
+    FreezeParams, FxParamId, GlideUnisonParamId, MomentaryFxParams, OctaveSweepParams,
+    PitchShiftParams, PluckParamId, PreparedMomentaryFxUpdate, ReverseParams, SampleBankParamId,
+    StutterParams, SynthParamId, TapeStopParams, TranceGateParams, VibratoParamId,
+    VoiceStealingMode, WashParams, WorkerWarningThreshold, BUS_COUNT, BUS_SLOTS_PER_BUS,
+    GLOBAL_FX_SLOT_COUNT, INSTRUMENT_SLOT_COUNT,
 };
 
 pub(super) const MASTER_CELL: usize = 0;
@@ -25,7 +25,10 @@ pub(super) const SAMPLE_START: usize =
     DRUM_START + (INSTRUMENT_SLOT_COUNT * 8 * DrumParamId::ALL.len());
 pub(super) const VIBRATO_START: usize =
     SAMPLE_START + (INSTRUMENT_SLOT_COUNT * SampleBankParamId::ALL.len());
-const BUS_FX_START: usize = VIBRATO_START + (INSTRUMENT_SLOT_COUNT * VibratoParamId::ALL.len());
+pub(super) const GLIDE_UNISON_START: usize =
+    VIBRATO_START + (INSTRUMENT_SLOT_COUNT * VibratoParamId::ALL.len());
+const BUS_FX_START: usize =
+    GLIDE_UNISON_START + (INSTRUMENT_SLOT_COUNT * GlideUnisonParamId::ALL.len());
 pub(super) const GLOBAL_FX_START: usize =
     BUS_FX_START + (BUS_COUNT * BUS_SLOTS_PER_BUS * FxParamId::ALL.len());
 pub(super) const NORMAL_CELL_COUNT: usize =
@@ -49,6 +52,7 @@ pub(super) enum LatestKey {
     DrumParam(usize, usize, DrumParamId),
     SampleBankParam(usize, SampleBankParamId),
     VibratoParam(usize, VibratoParamId),
+    GlideUnisonParam(usize, GlideUnisonParamId),
     FxBusParam(usize, usize, FxParamId),
     GlobalFxParam(usize, FxParamId),
     MomentaryUpdate(usize),
@@ -122,11 +126,18 @@ pub(super) fn key_for_cell(index: usize) -> LatestKey {
             SampleBankParamId::ALL[offset % SampleBankParamId::ALL.len()],
         );
     }
-    if index < BUS_FX_START {
+    if index < GLIDE_UNISON_START {
         let offset = index - VIBRATO_START;
         return LatestKey::VibratoParam(
             offset / VibratoParamId::ALL.len(),
             VibratoParamId::ALL[offset % VibratoParamId::ALL.len()],
+        );
+    }
+    if index < BUS_FX_START {
+        let offset = index - GLIDE_UNISON_START;
+        return LatestKey::GlideUnisonParam(
+            offset / GlideUnisonParamId::ALL.len(),
+            GlideUnisonParamId::ALL[offset % GlideUnisonParamId::ALL.len()],
         );
     }
     if index < GLOBAL_FX_START {
@@ -161,6 +172,7 @@ pub(super) fn cell_for_key(key: LatestKey) -> usize {
         LatestKey::DrumParam(slot, voice, param) => drum_cell(slot, voice, param),
         LatestKey::SampleBankParam(slot, param) => sample_cell(slot, param),
         LatestKey::VibratoParam(slot, param) => vibrato_cell(slot, param),
+        LatestKey::GlideUnisonParam(slot, param) => glide_unison_cell(slot, param),
         LatestKey::FxBusParam(bus, slot, param) => bus_fx_cell(bus, slot, param),
         LatestKey::GlobalFxParam(slot, param) => global_fx_cell(slot, param),
         LatestKey::MomentaryUpdate(_) => unreachable!(),
@@ -194,6 +206,12 @@ pub(super) fn sample_cell(slot: usize, param: SampleBankParamId) -> usize {
 
 pub(super) fn vibrato_cell(slot: usize, param: VibratoParamId) -> usize {
     VIBRATO_START + slot.min(INSTRUMENT_SLOT_COUNT - 1) * VibratoParamId::ALL.len() + param as usize
+}
+
+pub(super) fn glide_unison_cell(slot: usize, param: GlideUnisonParamId) -> usize {
+    GLIDE_UNISON_START
+        + slot.min(INSTRUMENT_SLOT_COUNT - 1) * GlideUnisonParamId::ALL.len()
+        + param as usize
 }
 
 pub(super) fn bus_fx_cell(bus: usize, slot: usize, param: FxParamId) -> usize {

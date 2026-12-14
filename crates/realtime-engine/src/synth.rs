@@ -8,6 +8,7 @@ mod fx;
 mod fx_param;
 mod fx_param_glide;
 mod fx_params;
+mod note_glide;
 mod param_path_validation;
 mod pluck_config;
 mod pluck_dispersion;
@@ -21,8 +22,10 @@ mod synth_voice_pool;
 #[cfg(test)]
 mod tests;
 mod types;
+mod unison;
 mod vibrato;
 mod voice_pool;
+mod voicing_config;
 
 pub use audio_config::{
     normalize_audio_config, normalize_fx_slot, normalize_instrument_slot_config,
@@ -59,13 +62,14 @@ pub use engine_event::EngineEvent;
 pub use fx::REVERB_COMB_LENGTHS;
 pub use fx_param::{FxParamId, FxParamMutation};
 pub use fx_params::{fx_param_saved_range, MOD_DELAY_MAX_MS};
+pub use note_glide::{GlideConfig, GlideMode, GLIDE_TIME_MS_MAX};
 pub use param_path_validation::{
     validate_fm_param_path, validate_fx_type, validate_momentary_fx_type,
     validate_pluck_param_path, validate_sample_bank_param_path, validate_synth_param_path,
 };
 pub use scalar_param::{
-    DrumParamId, FmParamId, PluckParamId, SampleBankParamId, SampleSlotField, ScalarMutation,
-    SynthParamId, VibratoParamId,
+    DrumParamId, FmParamId, GlideUnisonParamId, PluckParamId, SampleBankParamId, SampleSlotField,
+    ScalarMutation, SynthParamId, VibratoParamId,
 };
 pub use signal_tap::{master_signal_tap, SignalSource, SignalTap};
 pub use slot_bend::{
@@ -86,10 +90,12 @@ pub use types::{
     SAMPLE_LOOP_FADE_MAX_MS, SAMPLE_SLOTS_PER_INSTRUMENT, SAMPLE_VOICE_LANE_CAPACITY,
     SAMPLE_VOICE_RETIREMENT_CAPACITY, SYNTH_VOICE_LANE_CAPACITY, TILE_PITCH_CENTS_LIMIT,
 };
+pub use unison::{UnisonConfig, UNISON_DETUNE_CENTS_MAX, UNISON_VOICES_MAX};
 pub use vibrato::{
     VibratoConfig, VIBRATO_DELAY_MS_MAX, VIBRATO_DEPTH_CENTS_MAX, VIBRATO_PHASE_DEG_MAX,
     VIBRATO_RATE_CENTI_HZ,
 };
+pub use voicing_config::VoicingConfig;
 
 #[cfg(test)]
 mod test_allocator {

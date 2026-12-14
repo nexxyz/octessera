@@ -135,6 +135,8 @@ fn identity_voice(
         started_sample: 0,
         bend_st: 0.0,
         vibrato: Default::default(),
+        glide: Default::default(),
+        note_st: 0.0,
     }
 }
 

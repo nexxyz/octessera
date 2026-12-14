@@ -70,6 +70,7 @@ fn mixed_config(value: f32) -> realtime_engine::synth::PreparedAudioConfig {
                     synth: default_synth_config(),
                     mixer: None,
                     vibrato: Default::default(),
+                    voicing: Default::default(),
                 },
                 InstrumentSlotConfig {
                     fm: None,
@@ -79,6 +80,7 @@ fn mixed_config(value: f32) -> realtime_engine::synth::PreparedAudioConfig {
                     synth: default_synth_config(),
                     mixer: None,
                     vibrato: Default::default(),
+                    voicing: Default::default(),
                 },
             ],
             mixer: None,

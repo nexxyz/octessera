@@ -27,6 +27,7 @@ fn config(time_ms: f32, cutoff_hz: f32) -> InstrumentsConfig {
                 volume: 100.0,
             }),
             vibrato: Default::default(),
+            voicing: Default::default(),
         }],
         mixer: Some(MixerConfig {
             buses: vec![FxBusConfig {

@@ -18,6 +18,7 @@ fn allocation_config() -> InstrumentsConfig {
                 synth,
                 mixer: None,
                 vibrato: Default::default(),
+                voicing: Default::default(),
             })
             .collect(),
         mixer: None,

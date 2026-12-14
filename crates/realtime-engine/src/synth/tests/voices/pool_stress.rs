@@ -23,6 +23,7 @@ fn deterministic_voice_pool_stress_preserves_invariants() {
             synth: default_synth_config(),
             mixer: None,
             vibrato: Default::default(),
+            voicing: Default::default(),
         }),
         None,
     );

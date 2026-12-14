@@ -28,6 +28,9 @@ pub(super) struct Voice {
     /// and filter key follow.
     pub(super) bend_st: f32,
     pub(super) vibrato: super::vibrato::VibratoVoice,
+    pub(super) glide: super::note_glide::GlideVoice,
+    /// The Unison note this voice is a copy of; 0 for a note sounding once.
+    pub(super) unison_group: u32,
     pub(super) osc1_inc: f32,
     pub(super) osc2_inc: f32,
     pub(super) render_revision: u32,
@@ -79,6 +82,8 @@ impl Voice {
             freq_hz: 440.0,
             bend_st: 0.0,
             vibrato: Default::default(),
+            glide: Default::default(),
+            unison_group: 0,
             osc1_inc: 0.0,
             osc2_inc: 0.0,
             render_revision: 0,

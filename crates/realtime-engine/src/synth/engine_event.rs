@@ -1,8 +1,9 @@
 use super::{
-    DrumParamId, DspRuntimeConfig, FmParamId, FxParamId, PluckParamId, PreparedAudioConfig,
-    PreparedFxBusSlot, PreparedGlobalFxSlot, PreparedInstrumentSlot, PreparedInstrumentsConfig,
-    PreparedMomentaryFxStart, PreparedMomentaryFxUpdate, SampleBankConfig, SampleBankParamId,
-    SampleBuffer, SynthParamId, VibratoParamId, VoiceStealingMode,
+    DrumParamId, DspRuntimeConfig, FmParamId, FxParamId, GlideUnisonParamId, PluckParamId,
+    PreparedAudioConfig, PreparedFxBusSlot, PreparedGlobalFxSlot, PreparedInstrumentSlot,
+    PreparedInstrumentsConfig, PreparedMomentaryFxStart, PreparedMomentaryFxUpdate,
+    SampleBankConfig, SampleBankParamId, SampleBuffer, SynthParamId, VibratoParamId,
+    VoiceStealingMode,
 };
 use std::sync::mpsc::SyncSender;
 use std::time::{Duration, Instant};
@@ -122,6 +123,12 @@ pub enum EngineEvent {
         param: VibratoParamId,
         value: f32,
     },
+    SetGlideUnisonParam {
+        instrument_slot: u8,
+        generation: u64,
+        param: GlideUnisonParamId,
+        value: f32,
+    },
     SetFxBusParam {
         bus_index: u8,
         slot_index: u8,
@@ -160,7 +167,7 @@ pub enum EngineEvent {
 }
 
 /// Every event crosses the engine queue by value; a variant that grows it shows here.
-const _: () = assert!(std::mem::size_of::<EngineEvent>() == 624);
+const _: () = assert!(std::mem::size_of::<EngineEvent>() == 640);
 
 impl EngineEvent {
     /// How long a sample preview sounds; `None` for every other event.

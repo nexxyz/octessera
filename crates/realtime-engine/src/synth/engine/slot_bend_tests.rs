@@ -30,6 +30,7 @@ fn set_kind(engine: &mut SynthEngine, kind: &str) {
             synth: default_synth_config(),
             mixer: None,
             vibrato: Default::default(),
+            voicing: Default::default(),
         }],
         mixer: None,
         pan_positions: DEFAULT_PAN_POSITIONS,

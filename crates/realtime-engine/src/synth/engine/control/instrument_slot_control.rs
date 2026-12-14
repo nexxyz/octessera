@@ -54,6 +54,7 @@ impl SynthEngine {
         }
         self.slot_kind[idx] = kind;
         self.mods[idx].vibrato = slot.vibrato;
+        self.set_slot_voicing(idx, slot.voicing);
         if kind == InstrumentKind::Drum {
             self.drum_voices[idx] = slot.drum_voices;
         }

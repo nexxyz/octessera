@@ -14,6 +14,8 @@ impl SynthEngine {
             synth_render_revisions: [0; INSTRUMENT_SLOT_COUNT],
             sample_banks: vec![SampleBankConfig::default(); INSTRUMENT_SLOT_COUNT],
             mods: [InstrumentMod::new(); INSTRUMENT_SLOT_COUNT],
+            voicing: Default::default(),
+            next_unison_group: 0,
             synth_voice_pool: SynthVoicePool::new(),
             synth_voice_rings: crate::synth::pluck_string::new_pluck_rings(),
             sample_voice_pool: SampleVoicePool::new(),

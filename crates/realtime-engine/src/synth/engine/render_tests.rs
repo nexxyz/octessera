@@ -108,6 +108,7 @@ pub(super) fn delay_bus_config() -> InstrumentsConfig {
                 volume: 100.0,
             }),
             vibrato: Default::default(),
+            voicing: Default::default(),
         }],
         mixer: Some(MixerConfig {
             buses: vec![FxBusConfig {
@@ -143,6 +144,7 @@ pub(super) fn multi_slot_sample_engine() -> SynthEngine {
                 synth: default_synth_config(),
                 mixer: None,
                 vibrato: Default::default(),
+                voicing: Default::default(),
             })
             .collect(),
         mixer: None,

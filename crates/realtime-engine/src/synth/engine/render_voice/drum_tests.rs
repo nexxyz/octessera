@@ -14,6 +14,7 @@ pub(super) fn drum_slot(cfg: DrumConfig, route: &str) -> InstrumentSlotConfig {
             volume: 100.0,
         }),
         vibrato: Default::default(),
+        voicing: Default::default(),
     }
 }
 

@@ -106,6 +106,7 @@ fn threaded_parity_config() -> InstrumentsConfig {
                     volume: 100.0,
                 }),
                 vibrato: Default::default(),
+                voicing: Default::default(),
             },
             InstrumentSlotConfig {
                 fm: None,
@@ -119,6 +120,7 @@ fn threaded_parity_config() -> InstrumentsConfig {
                     volume: 25.0,
                 }),
                 vibrato: Default::default(),
+                voicing: Default::default(),
             },
             InstrumentSlotConfig {
                 fm: None,
@@ -132,6 +134,7 @@ fn threaded_parity_config() -> InstrumentsConfig {
                     volume: 40.0,
                 }),
                 vibrato: Default::default(),
+                voicing: Default::default(),
             },
             InstrumentSlotConfig {
                 fm: None,
@@ -145,6 +148,7 @@ fn threaded_parity_config() -> InstrumentsConfig {
                     volume: 35.0,
                 }),
                 vibrato: Default::default(),
+                voicing: Default::default(),
             },
         ],
         mixer: Some(MixerConfig {
