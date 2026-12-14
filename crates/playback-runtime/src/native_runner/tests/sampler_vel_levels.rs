@@ -77,7 +77,7 @@ fn sampler_velocity_and_loop_rows_send_no_slot_reload() {
     runner.instruments[0].kind = InstrumentType::Sampler;
     runner.instruments[0].note_behavior = NoteBehavior::Hold;
     runner.instruments[0].sample_velocity_levels_enabled = true;
-    runner.instruments[0].sample_playback[0].loop_mode = "forward".into();
+    runner.instruments[0].sample_playback[0].loop_mode = "forward";
     runner.instruments[0].sample_playback[0].loop_end_pct = 50;
     runner.rebuild_menu();
     runner.skip_startup_splash();
