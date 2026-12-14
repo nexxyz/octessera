@@ -978,16 +978,16 @@ cracks actions
   ticks 1-96 by 16: 8653fb86 d0db5407 d81eb1c0 10b3714e 98faca7e c1752d3b
 
 coral growthPct=67
-  ticks 1-96 by 16: 39a56f1f 8c061191 a4a84a5f f6b7c2ac 5083ea12 28cef13a
+  ticks 1-96 by 16: 39a56f1f 8c061191 a4a84a5f d135836b 0cec3aaa f41cad02
 
 coral competitionPct=60
-  ticks 1-96 by 16: 907e7f2e d3de285d 2a04e0f8 fd819280 ded3873b 97eae62a
+  ticks 1-96 by 16: 907e7f2e d3de285d 2a04e0f8 38a844c0 a750a01b fe84dcd5
 
 coral breakawayAge=47
-  ticks 1-96 by 16: 348dedf0 a25e04aa 94822735 3630f9c5 7d77cb5c 9be252d7
+  ticks 1-96 by 16: 348dedf0 a25e04aa 94822735 a2b6f9f8 1a136de2 865afced
 
 coral actions
-  ticks 1-96 by 16: 348dedf0 a25e04aa ec12896c 35da782d 5f563491 92e46f1c
+  ticks 1-96 by 16: 348dedf0 a25e04aa ec12896c 674f0754 45e1987d f955e798
 
 crystal_growth growthChancePct=72
   ticks 1-96 by 16: acbe81c4 135bd9e1 57dd4745 2c03b67d f83066f0 869fce7d
