@@ -9,7 +9,7 @@ fn configured_pluck(config: PluckConfig, sample_rate: u32) -> SynthEngine {
 }
 
 fn legacy_next(state: &mut PluckState, ring: &mut PluckRing) -> f32 {
-    let output = if (state.emitted as usize) <= state.delay {
+    let output = if (state.emitted as usize) <= state.excitation_len {
         state.seed ^= state.seed << 13;
         state.seed ^= state.seed >> 17;
         state.seed ^= state.seed << 5;

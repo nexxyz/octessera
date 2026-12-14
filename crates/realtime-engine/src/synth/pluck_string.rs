@@ -37,6 +37,9 @@ pub(super) struct PluckState {
     pub(super) write: usize,
     pub(super) emitted: u32,
     pub(super) delay: usize,
+    /// The frames of noise the pluck excites the string with: its delay when it was plucked, so a
+    /// bend that lengthens the delay later does not pluck it again.
+    pub(super) excitation_len: usize,
     pub(super) fraction: f32,
     pub(super) pick_offset: usize,
     pub(super) loss: f32,
@@ -59,6 +62,7 @@ impl PluckState {
             write: 0,
             emitted: 0,
             delay: 3,
+            excitation_len: 3,
             fraction: 0.0,
             pick_offset: 1,
             loss: 0.0,
@@ -93,6 +97,7 @@ impl PluckState {
         state.pick_offset = ((pick_delay * settings.pick_position_pct.clamp(5.0, 50.0) / 100.0)
             .round() as usize)
             .clamp(1, state.delay.saturating_sub(1));
+        state.excitation_len = state.delay;
         state.pick_depth = if settings.pick_depth_pct == 65.0 {
             0.65
         } else {
@@ -184,7 +189,7 @@ impl PluckState {
     }
 
     pub(super) fn next(&mut self, ring: &mut PluckRing) -> f32 {
-        let output = if (self.emitted as usize) <= self.delay {
+        let output = if (self.emitted as usize) <= self.excitation_len {
             self.seed ^= self.seed << 13;
             self.seed ^= self.seed >> 17;
             self.seed ^= self.seed << 5;

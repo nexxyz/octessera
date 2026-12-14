@@ -429,3 +429,22 @@ fn pluck_uses_common_filter_key_tracking_and_bus_fx_route() {
     static_voice.render_interleaved_block(128, &mut left, &mut right, &mut output);
     assert_eq!(prepare_count_for_test(), 1);
 }
+
+#[test]
+fn bending_a_plucked_string_down_does_not_pluck_it_again() {
+    use crate::synth::pluck_string::{PluckState, PluckStringSettings, RING_LEN};
+    let settings = PluckStringSettings::from(PluckConfig::default());
+    let mut state = PluckState::note_on(440.0, 48_000, 69, 100, settings);
+    let mut ring = [0.0; RING_LEN];
+    let excitation = state.excitation_len;
+    for _ in 0..=excitation + 1 {
+        state.next(&mut ring);
+    }
+    let seed = state.seed;
+    state.retune(110.0, 48_000);
+    assert!(state.delay > excitation + 1, "the delay grew past the excitation");
+    for _ in 0..8 {
+        state.next(&mut ring);
+    }
+    assert_eq!(state.seed, seed, "no new noise after the pluck");
+}
