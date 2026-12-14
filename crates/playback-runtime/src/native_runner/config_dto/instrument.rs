@@ -13,7 +13,7 @@ pub struct InstrumentDto {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(in crate::native_runner) bend_range: Option<u8>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub(in crate::native_runner) vibrato: Option<serde_json::Value>,
+    pub(in crate::native_runner) vibrato: Option<VibratoDto>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(in crate::native_runner) gate_mode: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -115,6 +115,21 @@ pub struct SampleAssignmentDto {
     pub(in crate::native_runner) tune_semis: Option<i8>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(in crate::native_runner) tune_cents: Option<i8>,
+}
+
+#[derive(Clone, Debug, Default, Deserialize, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct VibratoDto {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(in crate::native_runner) enabled: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(in crate::native_runner) depth_cents: Option<u16>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(in crate::native_runner) rate_hz: Option<u16>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(in crate::native_runner) delay_ms: Option<u16>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(in crate::native_runner) phase_deg: Option<u16>,
 }
 
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]

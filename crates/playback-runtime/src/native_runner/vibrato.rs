@@ -55,13 +55,19 @@ impl NativeVibrato {
     }
 
     /// Takes the keys a saved `vibrato` object has, each clamped to its row.
-    pub(crate) fn apply_payload(&mut self, payload: &Value) {
-        if let Some(enabled) = payload.get("enabled").and_then(Value::as_bool) {
+    pub(crate) fn apply_payload(&mut self, payload: &super::config_dto::VibratoDto) {
+        if let Some(enabled) = payload.enabled {
             self.enabled = enabled;
         }
-        for (index, row) in VIBRATO_ROWS.iter().enumerate() {
-            if let Some(value) = payload.get(row.path[0]).and_then(Value::as_f64) {
-                self.values[index] = clamp_row(row, value);
+        let saved = [
+            payload.depth_cents,
+            payload.rate_hz,
+            payload.delay_ms,
+            payload.phase_deg,
+        ];
+        for ((value, row), saved) in self.values.iter_mut().zip(&VIBRATO_ROWS).zip(saved) {
+            if let Some(saved) = saved {
+                *value = clamp_row(row, f64::from(saved));
             }
         }
     }
@@ -115,11 +121,14 @@ mod tests {
             vibrato.payload(),
             json!({ "enabled": false, "depthCents": 20, "rateHz": 550, "delayMs": 0, "phaseDeg": 0 })
         );
-        vibrato.apply_payload(&json!({ "enabled": true, "depthCents": 400, "phaseDeg": 90 }));
+        vibrato.apply_payload(
+            &serde_json::from_value(json!({ "enabled": true, "depthCents": 400, "phaseDeg": 90 }))
+                .unwrap(),
+        );
         assert_eq!(vibrato.values, [100, 550, 0, 90]);
         assert!(vibrato.enabled);
         let mut copy = NativeVibrato::default();
-        copy.apply_payload(&vibrato.payload());
+        copy.apply_payload(&serde_json::from_value(vibrato.payload()).unwrap());
         assert_eq!(copy, vibrato);
     }
 

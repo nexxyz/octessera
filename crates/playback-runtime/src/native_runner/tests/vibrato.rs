@@ -188,3 +188,20 @@ fn every_vibrato_row_is_a_binding_target_and_depth_and_rate_glide_under_an_lfo()
         "release restores the stored Depth"
     );
 }
+
+#[test]
+fn a_config_with_an_unknown_or_out_of_range_vibrato_key_is_rejected_whole() {
+    for vibrato in [
+        json!({ "enabled": true, "wobble": 3 }),
+        json!({ "depthCents": 101 }),
+        json!({ "rateHz": 49 }),
+        json!({ "delayMs": 2001 }),
+        json!({ "phaseDeg": 361 }),
+        json!({ "enabled": "yes" }),
+    ] {
+        let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+        let mut payload = runner.config_payload();
+        payload["runtimeConfig"]["instruments"][0]["vibrato"] = vibrato;
+        assert_rejected_without_byte_changes(&mut runner, payload);
+    }
+}
