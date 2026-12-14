@@ -468,11 +468,11 @@ change; only the distance per detent does.
 - Time steps snap to the step size; frequency steps always move at least one stored unit. Curved
   rows ignore the row's linear `step`.
 - Time rows include envelope Attack/Decay/Release on every instrument; Plucked Decay; Drum Decay,
-  Attack, and Sweep Time; `Note Length`, MIDI Drum `Gate`, bus FX delay/slice/
+  Attack, and Sweep Time; instrument Vibrato `Delay`; `Note Length`, MIDI Drum `Gate`, bus FX delay/slice/
   compressor/duck times, mod-delay `Base` and `Depth` (stored in tenths), and the Play FX
   times (Freeze `Release`, Filter Sweep `Sweep In`/`Sweep Out`, Pitch Shift `Slide In`/
   `Slide Out`).
-- Frequency rows include Plucked `Body Freq`, FX `Rate`, `Center`, EQ `Mid Freq`, and the Play
+- Frequency rows include Plucked `Body Freq`, instrument Vibrato `Rate`, FX `Rate`, `Center`, EQ `Mid Freq`, and the Play
   Stutter `Rate`. Instrument filter cutoffs keep their logarithmic `0..255` index with linear
   steps.
 - Bipolar mod-delay `Feedback` stays linear. `Play > XY > Glide` and `Play > Transpose > Bend Glide` are time rows like the others.

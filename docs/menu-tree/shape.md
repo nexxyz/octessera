@@ -105,7 +105,7 @@ Shape
 │   │   ├── Enabled: [on | off]                  ← default off; off or Depth 0 leave every voice on its plain path
 │   │   ├── Depth: [0..100] c                    ← default 20; the swing either way, in cents
 │   │   ├── Rate: [0.5..12] Hz (frequency steps) ← default 5.5; saved in hundredths of a hertz (`rateHz` 50..1200)
-│   │   ├── Delay: [0..2000] ms (time steps)     ← default 0; each note starts straight and the depth fades in linearly over Delay
+│   │   ├── Delay: [0..2000] ms (time steps)     ← default 0; each note starts straight and the depth fades in linearly over Delay; an edit reaches new notes only, sounding ones keep the Delay they started with
 │   │   └── Phase: [0..360] deg step 5           ← default 0; where each note's LFO starts: 0 the middle rising, 90 the top
 │   ├── Signal (action)                          ← internal types only; full-screen scope / spectrum / waterfall of this slot
 │   ├── Auto Label: [on | off]                   ← on: label follows Type (`Synth`, `FM`, `Plucked`, `Drum`, `Sampler`, `MIDI Inst.`, `MIDI Drum`)

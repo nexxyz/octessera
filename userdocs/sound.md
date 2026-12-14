@@ -145,10 +145,16 @@ note runs on its own, the way a singer or a violinist does it.
   expressive and starts being seasick.
 - **Rate** is how fast it wobbles, 0.5 to 12 Hz (5.5 to start).
 - **Delay** lets each note start dead straight and then fades the wobble in
-  over that long, up to 2 seconds. Long pads love a few hundred ms here.
+  over that long, up to 2 seconds. Long pads love a few hundred ms here. A
+  change reaches the next notes you play; ones already sounding keep fading in
+  the way they started.
 - **Phase** is where each note's wobble begins, 0 to 360 degrees: 0 starts in
   the middle heading up, 90 at the top, 270 at the bottom. Every note starts
   over at Phase, so a chord's notes wobble together.
+
+This is not the **Vibrato** effect on an FX bus: that one is a single LFO
+wobbling everything on the bus together, while this one lives inside each note
+and starts over with it.
 
 Vibrato rides on top of Bend, so the wheel, the Transpose strip and a Link
 Bend lane still work while it wobbles, and it stays inside the instrument: no
