@@ -199,7 +199,7 @@ map_deactivate_action	*	key:layers.*.link.mapping.deactivate.action	enum	Off Tri
 map_deactivate_slot	*	key:layers.*.link.mapping.deactivate.slot	enum	Off Inst	The instrument that hears a tile turn off, usually to stop its note: I1 to I8, or None.	The label shows what that slot holds now.
 voices_section	Menu > Shape		group	Shape	The sound side: eight instruments, four FX buses and the Global FX on the main mix.	Link picks the notes; Shape decides how they sound.
 pitch_start	*	key:layers.*.link.pitch.startingNote	number	1st Note	Sets the reference note before X Steps and Y Steps are applied for this layer.	Use this as the tonal center anchor.
-pitch_low	*	key:layers.*.link.pitch.lowestNote	number	Low Note	Sets the lower bound for generated notes.	Notes outside range are handled by Out of Range mode.
+pitch_low	*	key:layers.*.link.pitch.lowestNote	number	Low Note	Sets the lower bound for generated notes.	Notes outside range are handled by Out of Range mode. A range with no scale note in it plays the Low Note, scale or not.
 pitch_high	*	key:layers.*.link.pitch.highestNote	number	High Note	Sets the upper bound for generated notes.	Together with Low Note this defines the playable range.
 pitch_oor	*	key:layers.*.link.pitch.outOfRange	enum	Out of Range	Notes outside Low Note and High Note: Clamp pins them to the nearest edge; Wrap folds them back in.	
 pitch_scale	*	key:layers.*.link.pitch.scale	enum	Scale	The scale or chord this layer's notes come from (its pitch classes). Pick a folder, then a set.	Never plays simultaneous chords or inversions. The -like sets are 12-TET approximations.

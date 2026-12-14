@@ -311,6 +311,7 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
 - A set constrains the concrete notes in `Low Note..High Note` that match the set and `Root`. Sets
   do not emit simultaneous chords or choose inversions. Hirajoshi-like, In Sen-like, and Iwato-like
   are common Western 12-TET approximations of scales with varying forms.
+  A range holding no note of the set plays the `Low Note` as it is.
 - Mapping picks the set note nearest `1st Note` (lower note wins ties) and applies X/Y pitch steps
   before clamp/wrap. `wrap` wraps within that concrete note list, so wrapped notes stay in the set.
   Play Transpose applies downstream, to the sound only: the key is the note as mapped.
