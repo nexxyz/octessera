@@ -143,6 +143,10 @@ fn first_platform_effect(messages: &[RunnerMessage]) -> Option<RuntimePlatformEf
 pub(crate) fn play_recording_rows_and_a_bound_aux_click_start_and_stop_a_take() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.audio_io.recording_max_minutes = 7;
+    runner
+        .display
+        .transients
+        .set_recording(true, std::time::Instant::now());
     let press = |runner: &mut NativeRunner, id: &str| {
         device_input(runner, json!({ "type": "encoder_press", "id": id }))
     };

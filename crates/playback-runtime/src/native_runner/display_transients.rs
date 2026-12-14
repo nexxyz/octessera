@@ -56,6 +56,8 @@ pub(super) struct DisplayTransients {
     transport_flash: TransportFlash,
     transport_flash_until: Option<Instant>,
     recording_started: Option<Instant>,
+    /// A start was asked of the host and its answer has not come yet.
+    recording_start_pending: bool,
     recording_pulse_dim: bool,
     sample_preview: Option<SoundingPreview>,
     /// Captures take `&self`, so the animations compare each capture through a tile.
@@ -74,6 +76,7 @@ impl DisplayTransients {
             transport_flash: TransportFlash::None,
             transport_flash_until: None,
             recording_started: None,
+            recording_start_pending: false,
             recording_pulse_dim: false,
             sample_preview: None,
             animations: RefCell::default(),
@@ -123,10 +126,20 @@ impl DisplayTransients {
         );
     }
 
+    /// Whether a take runs or is starting, so Stop has something to stop.
+    pub(super) fn is_recording(&self) -> bool {
+        self.recording_started.is_some() || self.recording_start_pending
+    }
+
+    pub(super) fn set_recording_start_pending(&mut self, pending: bool) {
+        self.recording_start_pending = pending;
+    }
+
     /// Starts or stops the recording disc; it pulses full/half brightness at 1 Hz while the
     /// menu frame shows.
     pub(super) fn set_recording(&mut self, active: bool, now: Instant) {
         self.advance(now);
+        self.recording_start_pending = false;
         if active == self.recording_started.is_some() {
             return;
         }

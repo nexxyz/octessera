@@ -78,6 +78,7 @@ pub enum RuntimeOperation {
     TransportStop,
     Store,
     StoreListPresets,
+    StoreListSavedCopies,
     StoreLoadPreset,
     StoreSavePreset,
     StoreDeletePreset,

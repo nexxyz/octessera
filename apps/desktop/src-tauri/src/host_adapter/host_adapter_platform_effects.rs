@@ -27,6 +27,14 @@ impl DesktopPlaybackHostAdapter {
             RuntimePlatformEffect::StoreLoadPreset { name } => {
                 Ok(self.load_preset_result(request, name))
             }
+            RuntimePlatformEffect::StoreListSavedCopies => Ok(vec![HostMessage::RuntimeResult {
+                result: RuntimeStoreResult::ListSavedCopiesResult {
+                    copies: store_files::saved_copies(&self.store_dir),
+                },
+            }]),
+            RuntimePlatformEffect::StoreLoadSavedCopy { name } => {
+                Ok(self.load_saved_copy_result(request, name))
+            }
             RuntimePlatformEffect::StoreSavePreset {
                 name,
                 payload,

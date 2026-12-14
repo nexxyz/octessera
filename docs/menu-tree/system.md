@@ -95,6 +95,7 @@ System
 │   │   ├── Apply: (action)              ← Raspberry and Orange
 │   │   └── Rollback: (action)           ← Raspberry and Orange
 │   ├── Backup / Restore: (action)       ← Raspberry and Orange
+│   ├── Saved Copies (group)             ← Recovery Copy, then backups newest first as `Bak MM-DD HH:MM` (UTC save time), then Refresh List
 │   ├── Hardware Test: (action)
 │   ├── Reset (group)
 │   │   ├── Empty Patch: (action)
@@ -151,10 +152,10 @@ Raspberry Host
   Display: Ghost Tiles … Button Bright; HDMI Video
 
 Raspberry and Orange
-  Maintenance: Updates (Check, Apply, Rollback); Backup / Restore; Hardware Test; Reset (Empty Patch, Factory Patch, Factory System); Sys. Info
+  Maintenance: Updates (Check, Apply, Rollback); Backup / Restore; Saved Copies; Hardware Test; Reset (Empty Patch, Factory Patch, Factory System); Sys. Info
 
 Desktop
-  Maintenance: Updates (Check); Hardware Test; Reset (Empty Patch, Factory Patch, Factory System); Sys. Info
+  Maintenance: Updates (Check); Saved Copies; Hardware Test; Reset (Empty Patch, Factory Patch, Factory System); Sys. Info
 ```
 
 Raspberry Host hides USB Audio, USB MIDI, and SD Card 2 Start Transfer, but keeps HDMI Audio and
@@ -168,6 +169,7 @@ nothing changes until Confirm.
 | Action | Title | Text |
 |---|---|---|
 | Presets > Load | `Confirm Load` | `Load preset <name>? Unsaved changes are lost.` (with Auto Save on: `It replaces your saved patch. Save As first to keep it.`) |
+| Saved Copies > <copy> | `Confirm Load` | `Load <copy>? Unsaved changes are lost.` (with Auto Save on: `It replaces your saved patch. Save As first to keep it.`) |
 | Presets > Delete | `Confirm Delete` | `Delete preset <name>?` |
 | Save As > Save | `Confirm Save` | `Save preset <name>?`, or `Overwrite preset <name>?` when a preset already has that name; after a save, Save As drafts a fresh name. With 256 presets (`USER_DATA_MAX_PRESETS`, the most a backup carries) a new name opens no dialog and toasts `Not saved: 256 presets max. Delete one first.` |
 | Presets > Save | `Confirm Save` | `Overwrite preset <name>?` |
@@ -395,7 +397,8 @@ changed edit saves System like any other System preference, shows `Applying...`,
   with `Cancel` and `Open Portal`; Cancel toasts `Canceled`.
 - `Open Portal` stops and resets playback, clears note state, and sends MIDI panic/all-notes-off
   cleanup. Playback never auto-resumes. It emits the typed setup portal effect, and opening the
-  portal switches the Wi-Fi setting back on and removes the switch file before the radio comes on.
+  portal switches the Wi-Fi setting back on, saves it to System like a Wi-Fi row edit (so Shutdown isn't
+  refused and a power pull keeps it) and removes the switch file before the radio comes on.
 - The modal reports `starting`, `portal_ready` with `Join this Wi-Fi:` then `Octessera Setup <4-char code>`,
   `Pass: <passphrase>` and `Open 192.168.42.1` for 10 minutes, `finalizing`, `succeeded`, `stopped`
   (after `Stop hotspot`), `failed` (`Setup failed` / `Close, then try again.`), `timed_out`, or desktop `unsupported`. The modal ranks after
@@ -481,7 +484,9 @@ changed edit saves System like any other System preference, shows `Applying...`,
   page opens. When the host's one-minute scan limit ends with the page still open, the row becomes
   a `Search Again` action that emits `BluetoothScan { active: true }` again. A search the host
   cannot start (radio off or BlueZ refusing) answers with a non-scanning status and the toast
-  `Search failed`, so the row turns into `Search Again` right away. Without BlueZ at all the
+  `Search failed`, so the row turns into `Search Again` right away. Devices found stay listed when
+  the search ends or a pairing fails (the host forgets them; the runner keeps them) until the next
+  search reports its own list. Without BlueZ at all the
   Bluetooth worker has stopped, and the host answers with the toast `Bluetooth unavailable`
   instead. Pressing a device
   row pairs, trusts, then connects. A passkey shows as a modal; Back or a Main click cancels pairing.
@@ -580,6 +585,25 @@ Board-only (Raspberry and Orange); desktop reports it as board-only.
   place. Saving pauses while it runs. A failed restore rolls back and cleans up after itself, and
   saving resumes.
 
+### Saved Copies
+
+- `Saved Copies` (`Maintenance`, both boards and the desktop) lists what the patch store keeps for
+  recovery: `Recovery Copy` (`recovery-save.json`, written by the recovery save Reboot and Shutdown run),
+  then the rolling backups newest first, each labeled by its save time in UTC as `Bak MM-DD HH:MM`
+  (the latest 20). Each row carries the copy's id (`recovery`, or `bak-<stamp>`, the backup's file
+  name), captured when the list was read.
+  Opening the page emits `StoreListSavedCopies`; `Refresh List` does the same. An empty list shows
+  only `Refresh List`.
+- Picking a copy asks `Confirm Load`, waits for a pending patch save like any patch load, then
+  emits `StoreLoadSavedCopy { name: <id> }`, so a backup written after the list was read never
+  changes what the pick loads. The host validates the copy against the stored System, as
+  for a preset, and answers `LoadSavedCopyResult`. A copy that fails to load shows `CAN'T LOAD`
+  and leaves the patch in use alone.
+- A loaded copy replaces the whole patch and never touches System. It toasts `Copy loaded`,
+  clears the current preset name (it is no named preset), and with Auto Save on becomes the saved
+  patch like a loaded preset. A copy that vanished since the list was read (rotated out) toasts
+  `That copy is gone` and refreshes the list.
+
 ### Reset
 
 - `Empty Patch` (`system.clearAll`) opens `Confirm Load`; Cancel is a no-op. Confirm first waits for the
@@ -604,7 +628,8 @@ Board-only (Raspberry and Orange); desktop reports it as board-only.
   factory System document, and answers with it as a System load. The runner applies it live like
   Load System, then offers the `Restart?` dialog with `Settings reset.` / `Restart now?`; when the reset changed Perf. Mode, which applies only after a restart, it reads
   `Settings reset.` / `Perf. Mode changes` / `after a restart.` / `Restart the app?`. Patches, presets, samples and Wi-Fi
-  credentials are untouched. Behavior is the same on Raspberry, Orange and the desktop simulator;
+  credentials are untouched; sample favorites and the MIDI port picks are System settings and go
+  back to factory (empty). Behavior is the same on Raspberry, Orange and the desktop simulator;
   on the desktop, `Restart now` relaunches the simulator like Reboot.
 
 ### Sys. Info

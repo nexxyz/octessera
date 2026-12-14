@@ -182,6 +182,61 @@ pub fn rotated_backups_newest_first(dir: &Path) -> Vec<PathBuf> {
     backups.into_iter().map(|(_, path)| path).collect()
 }
 
+pub const RECOVERY_COPY_ID: &str = "recovery";
+
+/// The patch copies a player can load back, as (id, label): the recovery copy, then the rolling
+/// backups newest first, each labeled by its save time in UTC (`Bak 12-14 14:05`). The id names
+/// the file, so a backup written later never changes what an earlier pick loads.
+pub fn saved_copies(store_dir: &Path) -> Vec<(String, String)> {
+    let recovery = recovery_patch_path(store_dir)
+        .is_file()
+        .then(|| (RECOVERY_COPY_ID.to_string(), "Recovery Copy".to_string()));
+    let backups = rotated_backups_newest_first(&store_dir.join("backups"))
+        .into_iter()
+        .filter_map(|path| {
+            let stamp = backup_stamp(&path)?;
+            Some((format!("bak-{stamp}"), format!("Bak {}", utc_label(stamp))))
+        });
+    recovery.into_iter().chain(backups).collect()
+}
+
+/// The file a saved copy id names; `None` for anything that is not an id this module hands out.
+pub fn saved_copy_path(store_dir: &Path, id: &str) -> Option<PathBuf> {
+    if id == RECOVERY_COPY_ID {
+        return Some(recovery_patch_path(store_dir));
+    }
+    let digits = id.strip_prefix("bak-")?;
+    if digits.is_empty() || !digits.bytes().all(|byte| byte.is_ascii_digit()) {
+        return None;
+    }
+    Some(store_dir.join("backups").join(format!("{id}.json")))
+}
+
+/// `MM-DD HH:MM` (UTC) of a backup stamp in milliseconds since the epoch.
+fn utc_label(millis: u128) -> String {
+    let seconds = (millis / 1000) as u64;
+    let days = (seconds / 86_400) as i64;
+    let minutes = seconds % 86_400 / 60;
+    let shifted = days + 719_468;
+    let era = shifted / 146_097;
+    let day_of_era = shifted - era * 146_097;
+    let year_of_era =
+        (day_of_era - day_of_era / 1460 + day_of_era / 36_524 - day_of_era / 146_096) / 365;
+    let day_of_year = day_of_era - (365 * year_of_era + year_of_era / 4 - year_of_era / 100);
+    let month_index = (5 * day_of_year + 2) / 153;
+    let day = day_of_year - (153 * month_index + 2) / 5 + 1;
+    let month = if month_index < 10 {
+        month_index + 3
+    } else {
+        month_index - 9
+    };
+    format!(
+        "{month:02}-{day:02} {:02}:{:02}",
+        minutes / 60,
+        minutes % 60
+    )
+}
+
 fn backup_stamp(path: &Path) -> Option<u128> {
     path.file_name()?
         .to_str()?

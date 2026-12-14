@@ -203,6 +203,10 @@ impl NativeRunner {
             | RuntimeStoreResult::SaveRecoveryResult { .. }) => {
                 self.apply_store_persistence_result(result)
             }
+            result @ (RuntimeStoreResult::ListSavedCopiesResult { .. }
+            | RuntimeStoreResult::LoadSavedCopyResult { .. }) => {
+                self.apply_saved_copy_result(result)
+            }
             result @ (RuntimeStoreResult::MidiListOutputsResult { .. }
             | RuntimeStoreResult::MidiListInputsResult { .. }
             | RuntimeStoreResult::MidiStatus { .. }) => self.apply_midi_result(result),

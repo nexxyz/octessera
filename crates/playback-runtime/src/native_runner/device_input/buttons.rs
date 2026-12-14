@@ -87,6 +87,9 @@ impl NativeRunner {
                             Some("MIDI In") => {
                                 effects.push(RuntimePlatformEffect::MidiListInputsRequest)
                             }
+                            Some("Saved Copies") => {
+                                effects.push(RuntimePlatformEffect::StoreListSavedCopies)
+                            }
                             Some(super::super::bluetooth::PAIR_NEW_LABEL) => {
                                 effects.push(self.start_bluetooth_scan());
                             }

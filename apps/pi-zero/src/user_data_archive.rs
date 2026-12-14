@@ -199,8 +199,12 @@ pub(crate) fn plan_export(
 }
 
 pub(crate) fn archive_len(plan: &ExportPlan) -> Result<u64, String> {
-    let bundle = encode_user_data_bundle(&plan.bundle)?;
-    let mut length = (MAGIC.len() + 4 + 8 + bundle.len() + 4) as u64;
+    let bundle_len = encode_user_data_bundle(&plan.bundle)?.len();
+    archive_len_for(plan, bundle_len)
+}
+
+fn archive_len_for(plan: &ExportPlan, bundle_len: usize) -> Result<u64, String> {
+    let mut length = (MAGIC.len() + 4 + 8 + bundle_len + 4) as u64;
     for media in &plan.media {
         length = length
             .checked_add(1 + 2 + media.reference.id.len() as u64 + 8 + media.reference.size)
@@ -217,7 +221,7 @@ pub(crate) fn write_archive<W: Write>(
     writer: &mut W,
 ) -> Result<u64, ArchiveError> {
     let bundle = encode_user_data_bundle(&plan.bundle)?;
-    let length = archive_len(plan)?;
+    let length = archive_len_for(plan, bundle.len())?;
     writer.write_all(MAGIC).map_err(io_error)?;
     writer
         .write_all(&ARCHIVE_VERSION.to_le_bytes())
@@ -280,7 +284,9 @@ pub(crate) fn stage_archive(
     }
     let mut bundle_bytes = vec![0; bundle_size as usize];
     reader.read_exact(&mut bundle_bytes).map_err(io_error)?;
-    let bundle = decode_user_data_bundle(&bundle_bytes, &canonical_defaults())?;
+    let decoded = decode_user_data_bundle(&bundle_bytes, &canonical_defaults());
+    drop(bundle_bytes);
+    let bundle = decoded?;
     let media_count = read_u32(&mut reader)? as usize;
     if media_count > USER_DATA_MAX_MEDIA_REFERENCES || media_count != bundle.media.len() {
         return Err("user-data archive media count is invalid".into());

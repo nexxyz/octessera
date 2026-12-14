@@ -126,25 +126,22 @@ fn handle_export(inner: &Arc<TransferInner>, stream: &mut TcpStream, query: Opti
         )
     }) {
         Ok(plan) => plan,
-        Err(status) => {
+        Err((status, detail)) => {
+            let body = json!({"error": "export_unavailable", "detail": detail});
             respond(
                 stream,
                 status,
                 "application/json",
-                br#"{"error":"export_unavailable"}"#,
+                body.to_string().as_bytes(),
             );
             return;
         }
     };
     let length = match user_data_archive::archive_len(&plan) {
         Ok(length) => length,
-        Err(_) => {
-            respond(
-                stream,
-                409,
-                "application/json",
-                br#"{"error":"export_too_large"}"#,
-            );
+        Err(detail) => {
+            let body = json!({"error": "export_too_large", "detail": detail});
+            respond(stream, 409, "application/json", body.to_string().as_bytes());
             return;
         }
     };
@@ -390,22 +387,28 @@ fn restore_slot_code(inner: &Arc<TransferInner>) -> Option<String> {
 }
 
 /// Holds the store lock only while the documents are read: hashing the media can take tens of
-/// seconds, and the runtime takes the same lock to load a patch. Fails with the HTTP status.
+/// seconds, and the runtime takes the same lock to load a patch. Fails with the HTTP status and
+/// the reason, which the response carries.
 fn user_export_plan(
     inner: &Arc<TransferInner>,
     include_media: bool,
     collect_media: impl FnOnce() -> Result<Vec<MediaFile>, String>,
-) -> Result<ExportPlan, u16> {
+) -> Result<ExportPlan, (u16, String)> {
     let documents = {
-        let _store_guard = inner.store_lock.lock().map_err(|_| 503_u16)?;
-        user_data_archive::read_export_documents(&inner.store_dir).map_err(|_| 409_u16)?
+        let _store_guard = inner
+            .store_lock
+            .lock()
+            .map_err(|_| (503_u16, "the store is busy".to_string()))?;
+        user_data_archive::read_export_documents(&inner.store_dir)
+            .map_err(|error| (409_u16, error))?
     };
     let media = if include_media {
-        collect_media().map_err(|_| 409_u16)?
+        collect_media().map_err(|error| (409_u16, error))?
     } else {
         Vec::new()
     };
-    user_data_archive::plan_export(documents, include_media, media).map_err(|_| 409_u16)
+    user_data_archive::plan_export(documents, include_media, media)
+        .map_err(|error| (409_u16, error))
 }
 
 /// Only a wrong code counts toward revocation; a browser's own requests, such as its favicon

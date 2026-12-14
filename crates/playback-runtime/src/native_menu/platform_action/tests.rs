@@ -12,6 +12,8 @@ fn one_of_each() -> Vec<PlatformAction> {
         PresetSaveCurrent,
         PresetRenameApply,
         PresetLoad("Night: Bus".into()),
+        SavedCopiesRefresh,
+        SavedCopyLoad("Backup 3".into()),
         PresetDelete("old".into()),
         PresetRenamePick("draft".into()),
         DefaultSave,
@@ -131,6 +133,8 @@ fn variant_count_guard(action: &PlatformAction) -> usize {
         | PresetSaveCurrent
         | PresetRenameApply
         | PresetLoad(_)
+        | SavedCopiesRefresh
+        | SavedCopyLoad(_)
         | PresetDelete(_)
         | PresetRenamePick(_)
         | DefaultSave
@@ -185,7 +189,7 @@ fn variant_count_guard(action: &PlatformAction) -> usize {
         | DrumAssign { .. }
         | DrumPreview { .. }
         | MidiDrumAssign(_)
-        | FactoryInstrumentLoad { .. } => 60,
+        | FactoryInstrumentLoad { .. } => 62,
     }
 }
 

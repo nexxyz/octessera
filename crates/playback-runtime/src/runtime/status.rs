@@ -54,6 +54,9 @@ impl PlaybackRuntime {
         result: &RuntimeStoreResult,
         operation: Option<RuntimeOperation>,
     ) {
+        if result.is_failed_status() {
+            return;
+        }
         if let Some(facts) = setup_portal_lifecycle_error_facts(result) {
             self.clear_error_with_identity(
                 RuntimeOperation::SetupPortal,
@@ -109,6 +112,7 @@ impl PlaybackRuntime {
             if matches!(
                 operation.clone(),
                 RuntimeOperation::StoreListPresets
+                    | RuntimeOperation::StoreListSavedCopies
                     | RuntimeOperation::StoreLoadPreset
                     | RuntimeOperation::StoreSavePreset
                     | RuntimeOperation::StoreDeletePreset
@@ -291,6 +295,7 @@ fn recovery_for_facts(facts: &RuntimeErrorFacts) -> RuntimeRecovery {
         | RuntimeOperation::AudioCommand
         | RuntimeOperation::Store
         | RuntimeOperation::StoreListPresets
+        | RuntimeOperation::StoreListSavedCopies
         | RuntimeOperation::StoreLoadPreset
         | RuntimeOperation::StoreSavePreset
         | RuntimeOperation::StoreDeletePreset

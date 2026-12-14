@@ -81,7 +81,11 @@ impl NativeRunner {
                 self.display.runtime_error_presentation = None;
                 if error.operation == crate::RuntimeOperation::Recording {
                     let now = self.display.transients.now();
-                    self.display.transients.set_recording(false, now);
+                    self.display.transients.set_recording_start_pending(false);
+                    // A failed request (a Stop the host refused) leaves the take running.
+                    if error.request_id.is_none() {
+                        self.display.transients.set_recording(false, now);
+                    }
                 }
                 let changed_instruments = self.mark_sample_unavailable_from_error(&error);
                 if is_midi_input_list_failure(&error.domain, &error.code, &error.operation) {

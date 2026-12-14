@@ -90,6 +90,44 @@ impl DesktopPlaybackHostAdapter {
         vec![HostMessage::RuntimeResult { result }]
     }
 
+    pub(super) fn load_saved_copy_result(
+        &self,
+        request: &RuntimePlatformRequest,
+        name: &str,
+    ) -> Vec<HostMessage> {
+        if self.pending_default_save.is_pending() {
+            return vec![HostMessage::RuntimeResult {
+                result: pending_patch_load_failure(RuntimeOperation::StoreLoadPreset)
+                    .with_identity(request.request_id.clone(), request.revision),
+            }];
+        }
+        let result = match self.load_validated_saved_copy(name) {
+            Ok(payload) => RuntimeStoreResult::LoadSavedCopyResult {
+                name: name.to_string(),
+                payload,
+            }
+            .with_identity(request.request_id.clone(), request.revision),
+            Err(message) => RuntimeStoreResult::RuntimeFailure {
+                error: request.failure_facts(message),
+            },
+        };
+        vec![HostMessage::RuntimeResult { result }]
+    }
+
+    fn load_validated_saved_copy(&self, name: &str) -> Result<Option<serde_json::Value>, String> {
+        let Some(path) = store_files::saved_copy_path(&self.store_dir, name) else {
+            return Ok(None);
+        };
+        let Some(patch) = read_json_file(&path)? else {
+            return Ok(None);
+        };
+        let system = self
+            .load_system_payload()?
+            .ok_or_else(|| "System settings are missing".to_string())?;
+        playback_runtime::compose_system_patch_documents(&system, &patch)?;
+        Ok(Some(patch))
+    }
+
     fn load_validated_preset(&self, name: &str) -> Result<Option<serde_json::Value>, String> {
         let Some(patch) = self.load_preset_payload(name)? else {
             return Ok(None);

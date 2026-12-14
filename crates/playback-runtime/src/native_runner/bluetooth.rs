@@ -74,6 +74,29 @@ impl NativeBluetoothState {
             .collect()
     }
 
+    /// The host forgets an unpaired device when its search ends or a pairing fails; the ones
+    /// found so far stay listed until a search reports its own list.
+    fn keep_found_devices(&self, status: &mut RuntimeBluetoothStatus) {
+        let Some(previous) = self
+            .status
+            .as_ref()
+            .filter(|_| status.powered && !status.scanning)
+        else {
+            return;
+        };
+        for device in &previous.devices {
+            if !device.paired
+                && device.kind != RuntimeBluetoothDeviceKind::Other
+                && status
+                    .devices
+                    .iter()
+                    .all(|current| current.address != device.address)
+            {
+                status.devices.push(device.clone());
+            }
+        }
+    }
+
     /// Unpaired keyboards and speakers found by a scan, as menu rows.
     pub(super) fn found_rows(&self) -> Vec<(String, String)> {
         self.devices()
@@ -140,6 +163,7 @@ impl NativeRunner {
             return;
         };
         let message = status.message.take();
+        self.bluetooth.keep_found_devices(&mut status);
         self.bluetooth.searching = status.scanning;
         self.bluetooth.status = Some(status);
         self.show_bluetooth_menu_rows();

@@ -124,6 +124,10 @@ impl NativeRunner {
                 }),
                 None => None,
             },
+            PlatformAction::SavedCopiesRefresh => Some(RuntimePlatformEffect::StoreListSavedCopies),
+            PlatformAction::SavedCopyLoad(name) => self
+                .admit_patch_load(action)
+                .then(|| RuntimePlatformEffect::StoreLoadSavedCopy { name: name.clone() }),
             PlatformAction::PresetLoad(name) => self
                 .admit_patch_load(action)
                 .then(|| RuntimePlatformEffect::StoreLoadPreset { name: name.clone() }),
@@ -140,14 +144,20 @@ impl NativeRunner {
                 Some(RuntimePlatformEffect::MaintenanceHold { active: false })
             }
             PlatformAction::RecordingStartAudio => {
+                self.display.transients.set_recording_start_pending(true);
                 Some(RuntimePlatformEffect::RecordingStartAudio {
                     max_minutes: self.audio_io.recording_max_minutes,
                 })
             }
             PlatformAction::RecordingStartAudioOled => {
+                self.display.transients.set_recording_start_pending(true);
                 Some(RuntimePlatformEffect::RecordingStartAudioOled {
                     max_minutes: self.audio_io.recording_max_minutes,
                 })
+            }
+            PlatformAction::RecordingStop if !self.display.transients.is_recording() => {
+                self.show_toast("No recording to stop");
+                None
             }
             PlatformAction::RecordingStop => Some(RuntimePlatformEffect::RecordingStop),
             PlatformAction::SystemInfo => Some(RuntimePlatformEffect::SystemInfoRequest),

@@ -120,7 +120,12 @@ pub(crate) fn representative_help_menus() -> Vec<NativeMenuModel> {
     dynamic.sample_browser = Some(&browser);
     let favourite_dirs = [String::new()];
     dynamic.sample_favourite_dirs = &favourite_dirs;
-    menus.push(NativeMenuModel::new(dynamic));
+    let mut dynamic_menu = NativeMenuModel::new(dynamic);
+    dynamic_menu.show_saved_copies(&[
+        ("recovery".into(), "Recovery Copy".into()),
+        ("bak-1".into(), "Bak 01-01 00:00".into()),
+    ]);
+    menus.push(dynamic_menu);
 
     let mut bluetooth = config();
     bluetooth.board = true;

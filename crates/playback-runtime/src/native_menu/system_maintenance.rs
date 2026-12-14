@@ -10,6 +10,7 @@ pub(super) fn maintenance_group(device: bool) -> NativeMenuItem {
         ));
     }
     children.extend([
+        saved_copies_group(&[]),
         action_item(
             "Hardware Test",
             "system.hardwareTest",
@@ -23,6 +24,25 @@ pub(super) fn maintenance_group(device: bool) -> NativeMenuItem {
         ),
     ]);
     group("Maintenance", children)
+}
+
+pub(super) fn saved_copies_group(copies: &[(String, String)]) -> NativeMenuItem {
+    let mut children: Vec<NativeMenuItem> = copies
+        .iter()
+        .map(|(id, label)| {
+            action_item(
+                label.clone(),
+                format!("savedCopy.load.{id}"),
+                NativeMenuAction::PlatformEffect(PlatformAction::SavedCopyLoad(id.clone())),
+            )
+        })
+        .collect();
+    children.push(action_item(
+        "Refresh List",
+        "savedCopy.refresh",
+        NativeMenuAction::PlatformEffect(PlatformAction::SavedCopiesRefresh),
+    ));
+    group("Saved Copies", children)
 }
 
 fn updates_group(device: bool) -> NativeMenuItem {

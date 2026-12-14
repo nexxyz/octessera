@@ -53,7 +53,13 @@ fn desktop_system_tree_has_exact_order() {
     );
     assert_eq!(
         group_labels(&desktop, "Maintenance"),
-        vec!["Updates", "Hardware Test", "Reset", "Sys. Info"]
+        vec![
+            "Updates",
+            "Saved Copies",
+            "Hardware Test",
+            "Reset",
+            "Sys. Info"
+        ]
     );
     assert_eq!(
         group_labels(&desktop, "Maintenance > Updates"),
@@ -184,6 +190,7 @@ fn orange_system_tree_has_exact_order() {
         vec![
             "Updates",
             "Backup / Restore",
+            "Saved Copies",
             "Hardware Test",
             "Reset",
             "Sys. Info"
@@ -253,6 +260,7 @@ fn raspberry_gadget_system_tree_has_exact_order() {
         vec![
             "Updates",
             "Backup / Restore",
+            "Saved Copies",
             "Hardware Test",
             "Reset",
             "Sys. Info"

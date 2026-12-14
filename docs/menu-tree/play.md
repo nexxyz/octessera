@@ -474,7 +474,9 @@ The `ms` rows use the curved time steps from
   recorded.
 - Toasts: `Recording started`; `Recording is already running` for a duplicate start; `Recording
   saved` or `Recording incomplete` on manual Stop; `Max time: saved` on a clean max-duration finish;
-  `Max size: cut short` when an Audio+Video take reaches the 3.5 GB file cap and is cut there.
+  `Max size: cut short` when an Audio+Video take reaches the 3.5 GB file cap and is cut there;
+  `No recording to stop` when `Stop` runs with no take going. These results show as toasts only: the
+  full-screen `CAN'T RECORD` screen is for a take that failed to write.
 - Recording does not keep the OLED awake. The normal `OLED Sleep` timer applies, and an Audio+Video
   take records all-black frames (OLED, keys, and grid) while the screen sleeps.
 - Roots are fixed per host adapter: desktop uses the Tauri Audio/Music directory under

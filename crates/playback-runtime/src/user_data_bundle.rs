@@ -14,15 +14,15 @@ mod validation;
 
 pub const USER_DATA_BUNDLE_KIND: &str = "octessera.user-data";
 pub const USER_DATA_BUNDLE_SCHEMA_VERSION: u64 = 1;
-pub const USER_DATA_MAX_BUNDLE_BYTES: usize = 4 * 1024 * 1024;
+pub const USER_DATA_MAX_BUNDLE_BYTES: usize = 32 * 1024 * 1024;
 pub const USER_DATA_MAX_PRESETS: usize = 256;
 pub const USER_DATA_MAX_PRESET_NAME_CHARS: usize = 96;
 pub const USER_DATA_MAX_MEDIA_REFERENCES: usize = 256;
 pub const USER_DATA_MAX_MANIFEST_ENTRIES: usize = 512;
 pub const USER_DATA_MAX_ITEM_BYTES: usize = 512 * 1024;
 pub const USER_DATA_MAX_METADATA_CHARS: usize = 96;
-pub const USER_DATA_MAX_MEDIA_BYTES: u64 = 256 * 1024 * 1024;
-pub const USER_DATA_MAX_TOTAL_MEDIA_BYTES: u64 = 512 * 1024 * 1024;
+pub const USER_DATA_MAX_MEDIA_BYTES: u64 = 4 * 1024 * 1024 * 1024;
+pub const USER_DATA_MAX_TOTAL_MEDIA_BYTES: u64 = 16 * 1024 * 1024 * 1024;
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]

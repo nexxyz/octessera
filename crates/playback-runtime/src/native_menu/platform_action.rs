@@ -15,6 +15,8 @@ pub enum PlatformAction {
     PresetSaveCurrent,
     PresetRenameApply,
     PresetLoad(String),
+    SavedCopiesRefresh,
+    SavedCopyLoad(String),
     PresetDelete(String),
     PresetRenamePick(String),
     DefaultSave,
@@ -151,6 +153,8 @@ impl PlatformAction {
             | Self::PresetSaveCurrent
             | Self::PresetRenameApply
             | Self::PresetLoad(_)
+            | Self::SavedCopiesRefresh
+            | Self::SavedCopyLoad(_)
             | Self::PresetDelete(_)
             | Self::PresetRenamePick(_)
             | Self::DefaultSave

@@ -18,6 +18,14 @@ pub enum RuntimeStoreResult {
         name: String,
         payload: Option<Value>,
     },
+    /// Saved copies as (id, label); the id names the copy for `StoreLoadSavedCopy`.
+    ListSavedCopiesResult {
+        copies: Vec<(String, String)>,
+    },
+    LoadSavedCopyResult {
+        name: String,
+        payload: Option<Value>,
+    },
     SavePresetResult {
         name: String,
         outcome: String,
@@ -206,7 +214,10 @@ impl RuntimeStoreResult {
     pub fn operation(&self) -> RuntimeOperation {
         match self {
             Self::ListPresetsResult { .. } => RuntimeOperation::StoreListPresets,
-            Self::LoadPresetResult { .. } => RuntimeOperation::StoreLoadPreset,
+            Self::ListSavedCopiesResult { .. } => RuntimeOperation::StoreListSavedCopies,
+            Self::LoadPresetResult { .. } | Self::LoadSavedCopyResult { .. } => {
+                RuntimeOperation::StoreLoadPreset
+            }
             Self::SavePresetResult { .. } | Self::RenamePresetResult { .. } => {
                 RuntimeOperation::StoreSavePreset
             }
@@ -250,6 +261,20 @@ impl RuntimeStoreResult {
         }
     }
 
+    /// A status that reports a failure by its own toast: it is no error to latch, and no success
+    /// to clear errors with.
+    pub fn is_failed_status(&self) -> bool {
+        match self {
+            Self::Identified { result, .. } => result.is_failed_status(),
+            _ => matches!(
+                self,
+                Self::DeviceUpdateStatus { ok: false, .. }
+                    | Self::DeviceConfigStatus { ok: false, .. }
+                    | Self::RecordingStatus { ok: false, .. }
+            ),
+        }
+    }
+
     pub fn error_facts(&self) -> Option<RuntimeErrorFacts> {
         let (domain, message) = match self {
             Self::RuntimeFailure { error } => return Some(error.clone()),
@@ -279,13 +304,6 @@ impl RuntimeStoreResult {
             ),
             Self::SampleListError { message, .. } => (RuntimeErrorDomain::Sample, message.clone()),
             Self::SamplePreviewError { message } => (RuntimeErrorDomain::Sample, message.clone()),
-            Self::DeviceUpdateStatus { ok: false, message }
-            | Self::DeviceConfigStatus { ok: false, message } => {
-                (RuntimeErrorDomain::Runtime, message.clone())
-            }
-            Self::RecordingStatus {
-                ok: false, message, ..
-            } => (RuntimeErrorDomain::Recording, message.clone()),
             Self::SystemInfoError { error } => {
                 return Some(RuntimeErrorFacts::new(
                     RuntimeErrorDomain::Runtime,
@@ -338,6 +356,8 @@ impl RuntimeStoreResult {
             }
             Self::ListPresetsResult { .. }
             | Self::LoadPresetResult { .. }
+            | Self::ListSavedCopiesResult { .. }
+            | Self::LoadSavedCopyResult { .. }
             | Self::SavePresetResult { .. }
             | Self::RenamePresetResult { .. }
             | Self::DeletePresetResult { .. }
