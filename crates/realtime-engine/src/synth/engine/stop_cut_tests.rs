@@ -342,3 +342,54 @@ fn routing_tree_stop_matches_the_inline_cut_bit_for_bit() {
     assert_routing_tree_cut_matches_inline(false);
     assert_routing_tree_cut_matches_inline(true);
 }
+
+fn delay_bus_engine() -> SynthEngine {
+    let mixer = MixerConfig {
+        buses: vec![FxBusConfig {
+            slots: vec![fx(
+                "delay",
+                &[
+                    ("feedbackPct", 90.0),
+                    ("mixPct", 100.0),
+                    ("timePulses", 12.0),
+                ],
+            )],
+            ..FxBusConfig::default()
+        }],
+        master: None,
+    };
+    engine("synth", MixerRoute::FxBus(0), Some(mixer))
+}
+
+/// The cut forgets the Delay line instead of zeroing it: no old echo is heard past the Time,
+/// and a new note still echoes.
+#[test]
+fn stop_forgets_the_delay_history_and_a_new_note_still_echoes() {
+    let mut engine = delay_bus_engine();
+    engine.note_on(0, 60, 127, 30);
+    for _ in 0..(RATE as usize / BLOCK / 2) {
+        render_block(&mut engine);
+    }
+    assert!(peak(&render_block(&mut engine)) > 1.0e-3, "the line rings");
+
+    engine.all_notes_off();
+    render_block(&mut engine);
+    for block in 0..(2 * RATE as usize / BLOCK) {
+        let out = render_block(&mut engine);
+        assert!(
+            out.iter().all(|sample| *sample == 0.0),
+            "block {block} after the cut: {}",
+            peak(&out)
+        );
+    }
+
+    engine.note_on(0, 60, 127, 30);
+    let mut echo = 0.0_f32;
+    for block in 0..(RATE as usize / BLOCK / 2) {
+        let out = render_block(&mut engine);
+        if block * BLOCK > RATE as usize / 4 {
+            echo = echo.max(peak(&out));
+        }
+    }
+    assert!(echo > 1.0e-3, "the new note echoes at {echo}");
+}

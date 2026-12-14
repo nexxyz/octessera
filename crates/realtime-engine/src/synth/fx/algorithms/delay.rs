@@ -83,6 +83,11 @@ impl DelayCache {
     }
 
     #[cfg(test)]
+    pub(in crate::synth) fn written(&self) -> usize {
+        self.written
+    }
+
+    #[cfg(test)]
     pub(in crate::synth) fn current_samples(&self) -> f32 {
         self.current_samples as f32
     }

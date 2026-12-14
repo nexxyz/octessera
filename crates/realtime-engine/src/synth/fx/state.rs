@@ -81,7 +81,8 @@ impl FxBusState {
             | FxBusState::Tremolo { .. }
             | FxBusState::AutoPan { .. }
             | FxBusState::Saturator(..) => {}
-            FxBusState::Delay { buf, .. } | FxBusState::ModDelay { buf, .. } => buf.fill(0.0),
+            FxBusState::Delay { cache, .. } => cache.forget_history(),
+            FxBusState::ModDelay { buf, .. } => buf.fill(0.0),
             FxBusState::Glitch {
                 buf,
                 remain,

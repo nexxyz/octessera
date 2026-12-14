@@ -106,7 +106,13 @@ impl SynthEngine {
         slot: usize,
     ) -> Option<(usize, f32)> {
         match self.bus_mix.chains.get(bus)?.slot_state.get(slot)? {
-            FxBusState::Delay { buf, idx, .. } => Some((*idx, buf.iter().map(|v| v.abs()).sum())),
+            FxBusState::Delay { buf, idx, cache } => {
+                let len = buf.len();
+                let energy = (1..=cache.written())
+                    .map(|back| buf[(*idx + len - back % len) % len].abs())
+                    .sum();
+                Some((*idx, energy))
+            }
             _ => None,
         }
     }

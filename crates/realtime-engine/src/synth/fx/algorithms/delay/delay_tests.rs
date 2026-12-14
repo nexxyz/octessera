@@ -187,6 +187,24 @@ fn plain_delay_feedback_stays_bounded_like_the_mod_delay() {
     assert_eq!(peak, 2.0);
 }
 
+#[test]
+fn silencing_a_delay_leaves_no_old_sample_readable() {
+    let cache = DelayCache::new(20.0, 44_100);
+    let mut state = FxBusState::Delay {
+        buf: vec![0.0; cache.min_len],
+        idx: 0,
+        cache,
+    };
+    for _ in 0..4_000 {
+        process_delay(&mut state, 1.0, 20.0, 0.9, 1.0, 44_100);
+    }
+    state.silence();
+    for frame in 0..4_000 {
+        let out = process_delay(&mut state, 0.0, 20.0, 0.9, 1.0, 44_100);
+        assert_eq!(out, 0.0, "frame {frame}");
+    }
+}
+
 fn assert_delay_cache(state: &FxBusState, time_ms: f32, sample_rate: u32) {
     let FxBusState::Delay { cache, .. } = state else {
         panic!("delay state mismatch")
