@@ -61,7 +61,6 @@ pub(crate) fn parameterless_play_pages_select_without_entering_empty_page() {
         ("play.page.mix", "mix"),
         ("play.page.pan", "pan"),
         ("play.page.trigger-gate", "trigger-gate"),
-        ("play.page.transpose", "transpose"),
     ] {
         let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
         assert!(runner.menu.focus_item_key(key));

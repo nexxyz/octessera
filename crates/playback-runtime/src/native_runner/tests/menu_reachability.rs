@@ -1,0 +1,83 @@
+use super::audio_restart_persistence::{back, press, turn};
+use super::*;
+use crate::native_menu::{NativeMenuPick, NativeMenuValue};
+use std::collections::BTreeSet;
+
+struct Row {
+    key: Option<String>,
+    label: String,
+    opens: bool,
+}
+
+fn rows(runner: &NativeRunner) -> Vec<Row> {
+    runner
+        .menu
+        .current_siblings()
+        .iter()
+        .map(|item| Row {
+            key: item.key.clone(),
+            label: item.label.clone(),
+            opens: matches!(item.value, NativeMenuValue::Group)
+                && !item.children.is_empty()
+                && matches!(item.pick, NativeMenuPick::None),
+        })
+        .collect()
+}
+
+fn select(runner: &mut NativeRunner, index: usize) {
+    turn(runner, -(rows(runner).len() as i32) - 4);
+    turn(runner, index as i32);
+}
+
+/// Walks every level by encoder turns, presses and Back alone: each row's key must be the one the
+/// cursor lands on, and each group that has rows must open when pressed.
+fn walk(
+    runner: &mut NativeRunner,
+    path: &str,
+    reached: &mut BTreeSet<String>,
+    problems: &mut Vec<String>,
+) {
+    let level = rows(runner);
+    let depth = runner.menu.state.stack.len();
+    for (index, row) in level.iter().enumerate() {
+        select(runner, index);
+        let here = format!("{path}/{}", row.label);
+        if let Some(key) = &row.key {
+            if runner.menu.current_key() == Some(key.as_str()) {
+                reached.insert(key.clone());
+            } else {
+                problems.push(format!("{here}: cursor is not on `{key}`"));
+            }
+        }
+        if !row.opens {
+            continue;
+        }
+        press(runner);
+        if runner.menu.state.stack.len() != depth + 1 {
+            problems.push(format!("{here}: pressing does not open the group"));
+            continue;
+        }
+        walk(runner, &here, reached, problems);
+        back(runner);
+        if runner.menu.state.stack.len() != depth {
+            problems.push(format!("{here}: Back does not leave the group"));
+            return;
+        }
+    }
+}
+
+#[test]
+fn every_keyed_row_is_reachable_by_encoder_turns_and_presses_from_the_menu_root() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    assert!(runner.test_menu_at_root());
+    let (mut reached, mut problems) = (BTreeSet::new(), Vec::new());
+    walk(&mut runner, "", &mut reached, &mut problems);
+    assert!(problems.is_empty(), "{problems:#?}");
+    for key in [
+        "play.transpose.bendGlideMs",
+        "play.xy.smoothingMs",
+        "play.faders.actionCols",
+    ] {
+        assert!(reached.contains(key), "{key} was not reached");
+    }
+}

@@ -72,10 +72,10 @@ The menu lists the technical bank, then the musical bank, then Recording.
   the page. While Fn or Shift+Fn is held, the other tiles do nothing on a
   Play page: the navigation overlay hides it, so brushing a tile while switching pages edits
   nothing.
-- In the Play menu, `Mix`, `Pan`, `Route`, `Tempo`, `LFO`, `Transpose`, `Rate`, and `Trigger Gate` are page-select
+- In the Play menu, `Mix`, `Pan`, `Route`, `Tempo`, `LFO`, `Rate`, and `Trigger Gate` are page-select
   rows: they show `!` like an action, and Main press selects and activates the page without
-  entering an empty submenu. `Faders`, `FX` and `XY` are
-  enterable groups and activate their page too.
+  entering an empty submenu. `Faders`, `FX`, `XY` and `Transpose` (its
+  `Bend Glide` row) are enterable groups and activate their page too.
 - Entering `Play` activates the saved page. Back, Fn + left column (layer select), and entering
   Build, Link, Shape, or System leave the Play overlay without changing the saved page. Layer
   selection does not move the menu.

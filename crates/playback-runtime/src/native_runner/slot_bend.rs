@@ -19,6 +19,8 @@ const CENTER: u16 = 8192;
 /// spring back takes 15/8 of it, so the default 80 ms returns over 150 ms.
 pub(crate) const DEFAULT_BEND_GLIDE_MS: u16 = 80;
 pub(crate) const MAX_BEND_GLIDE_MS: i32 = 1000;
+const SPRING_BACK_NUM: u64 = 15;
+const SPRING_BACK_DEN: u64 = 8;
 pub(crate) const BEND_GLIDE_KEY: &str = "play.transpose.bendGlideMs";
 /// How long a MIDI Inst. slot's Bend row takes to ramp, as an internal slot's glide does.
 const ROW_GLIDE: Duration = Duration::from_millis(10);
@@ -216,7 +218,9 @@ impl NativeRunner {
     pub(super) fn release_bend_strip(&mut self, x: usize, now: Instant) {
         if self.slot_bends.strip_held == Some(x) {
             self.slot_bends.strip_held = None;
-            let back = Duration::from_micros(u64::from(self.slot_bends.glide_ms) * 1875);
+            let back = Duration::from_micros(
+                u64::from(self.slot_bends.glide_ms) * 1000 * SPRING_BACK_NUM / SPRING_BACK_DEN,
+            );
             self.glide_strip_to(0.0, back, now);
         }
     }

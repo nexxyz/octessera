@@ -192,6 +192,7 @@ mod menu_edit_persistence;
 mod menu_key_upgrade;
 mod menu_navigation;
 mod menu_navigation_state;
+mod menu_reachability;
 mod midi_cc_in;
 mod midi_drum;
 mod midi_drum_gate_off;

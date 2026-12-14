@@ -312,6 +312,13 @@ impl NativeMenuModel {
             .is_some_and(|item| item.label == "Play")
     }
 
+    /// Whether the selected row is a Play page shortcut (see `is_play_page_select_row`).
+    pub fn current_is_play_page_shortcut(&self) -> bool {
+        self.is_in_play_root_group()
+            && self.state.stack.len() == 1
+            && super::format::is_play_page_select_row(self.current_item())
+    }
+
     pub fn current_label(&self) -> Option<&str> {
         let siblings = self.current_siblings();
         if siblings.is_empty() {

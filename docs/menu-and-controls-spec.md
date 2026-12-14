@@ -917,8 +917,8 @@ behavior primary red), so a mute never reads as a section color.
 - An auto-labeled layer is named by its behavior's display name (`L5: fractal explorer`); the
   patch still saves the behavior id as its name. Instrument rows, breadcrumbs and pickers use the
   type name (`I3: Plucked B1`, `/S/I3: Plucked`).
-- Play's page-select rows (`Mix`, `Pan`, `Route`, `Tempo`, `LFO`, `Transpose`, `Rate`,
-  `Trigger Gate`) show `!`: a press selects the page. A bus-routed instrument's mixer shows a dim
+- Play's page-select rows (`Mix`, `Pan`, `Route`, `Tempo`, `LFO`, `Rate`,
+  `Trigger Gate`) show `!`: a press selects the page. `Faders`, `FX`, `XY` and `Transpose` are groups that select their page when entered. A bus-routed instrument's mixer shows a dim
   `Pan: from bus` row, because its bus pans it.
 - Mini bars are 30×5 at `x=94..123`, `y=s+2..s+6`: a 1 px outline around a 28×3 inside. `fill`
   fills to the fraction; `marker` draws a center dot and a 2×3 position block. They draw at 70 %

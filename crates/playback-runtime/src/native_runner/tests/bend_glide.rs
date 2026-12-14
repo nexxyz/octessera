@@ -247,3 +247,16 @@ fn bend_glide_is_saved_with_the_patch_loads_at_80_from_an_older_store_and_stays_
         assert!(runner.apply_config_payload(payload).is_err());
     }
 }
+
+#[test]
+fn the_transpose_row_opens_its_group_and_bend_glide_edits_from_the_device() {
+    let mut runner = strip_runner();
+    super::in_place_menu_actions::press_key(&mut runner, "play.page.transpose");
+    assert_eq!(
+        runner.menu.current_key(),
+        Some("play.transpose.bendGlideMs")
+    );
+    super::audio_restart_persistence::enter_edit(&mut runner, "play.transpose.bendGlideMs");
+    super::audio_restart_persistence::turn(&mut runner, 5);
+    assert!(runner.slot_bends.glide_ms > 80);
+}
