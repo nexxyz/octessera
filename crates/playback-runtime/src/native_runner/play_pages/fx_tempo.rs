@@ -96,13 +96,23 @@ impl ExternalClockTempo {
 
 impl NativeRunner {
     /// Sets the sync source. Leaving External forgets the measured tempo, so a return to it
-    /// starts from the set BPM until its first beat is timed.
+    /// starts from the set BPM until its first beat is timed. A held Play FX retimes to the
+    /// tempo it now follows.
     pub(in crate::native_runner) fn set_sync_source(&mut self, sync_source: SyncSource) {
         if self.transport.sync_source == SyncSource::External && sync_source != SyncSource::External
         {
             self.play_live.external_clock = ExternalClockTempo::default();
         }
         self.transport.sync_source = sync_source;
+        self.retime_held_play_fx_if_tempo_moved();
+    }
+
+    /// Retimes the held Play FX when the tempo they follow has moved off the one they were timed to.
+    pub(in crate::native_runner) fn retime_held_play_fx_if_tempo_moved(&mut self) {
+        let held = self.play_live.held_fx_bpm;
+        if held.is_some() && moved_off(self.play_fx_tempo_bpm(), held) {
+            self.retime_held_play_fx();
+        }
     }
 
     /// The tempo tempo-synced Play FX follow: the measured external clock under external sync,

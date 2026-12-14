@@ -406,3 +406,44 @@ fn a_mapped_play_fx_type_change_keeps_shared_rows_and_defaults_the_rest() {
     assert_eq!(params["semitones"], 0);
     assert_eq!(params["slideInMs"], 120);
 }
+
+#[test]
+fn a_sync_source_change_retimes_a_held_effect_to_the_tempo_it_now_follows() {
+    let gate =
+        json!({ "fxType": "trance_gate", "targetKey": "master", "params": { "rateNote": 3 } });
+    let mut runner = mapped_runner(vec![(0, gate)]);
+    runner.set_sync_source(SyncSource::External);
+    let mut at = std::time::Instant::now();
+    runner.observe_external_clock_tempo_at(at);
+    for _ in 0..96 {
+        at += std::time::Duration::from_secs_f64(60.0 / 100.0 / 24.0);
+        runner.observe_external_clock_tempo_at(at);
+    }
+    assert_eq!(press(&mut runner, 0), ["start 0 -"]);
+    let _ = runner.outbox.drain_audio_commands();
+
+    runner.set_sync_source(SyncSource::Internal);
+
+    let params = last_update_params(&mut runner);
+    assert_eq!(params["tempoBpm"], json!(runner.transport.bpm));
+}
+
+#[test]
+fn a_full_config_load_that_changes_the_tempo_retimes_a_held_effect() {
+    for (held_at, loaded) in [(90.0, 120.0), (120.0, 60.0)] {
+        let gate =
+            json!({ "fxType": "trance_gate", "targetKey": "master", "params": { "rateNote": 3 } });
+        let mut runner = mapped_runner(vec![(0, gate)]);
+        assert!(runner.set_transport_bpm(held_at) || runner.transport.bpm == held_at);
+        assert_eq!(press(&mut runner, 0), ["start 0 -"]);
+        let _ = runner.outbox.drain_audio_commands();
+        let mut payload = runner.config_payload();
+        payload["runtimeConfig"]["transport"]["bpm"] = json!(loaded);
+
+        runner.apply_config_payload(payload).unwrap();
+
+        assert_eq!(runner.transport.bpm, loaded);
+        let params = last_update_params(&mut runner);
+        assert_eq!(params["tempoBpm"], json!(loaded), "{held_at} -> {loaded}");
+    }
+}
