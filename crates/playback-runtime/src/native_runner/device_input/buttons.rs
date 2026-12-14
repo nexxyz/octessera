@@ -170,15 +170,15 @@ impl NativeRunner {
                 self.rebuild_engine(self.active_behavior())?;
             }
         } else if !self.open_performance_view_on_back() {
-            if self.active_play_mode != ActivePlayMode::None {
-                self.active_play_mode = ActivePlayMode::None;
-            }
             let editing_key = self
                 .menu
                 .state
                 .editing
                 .then(|| self.menu.current_key().map(str::to_owned))
                 .flatten();
+            if !self.menu.state.editing && self.active_play_mode != ActivePlayMode::None {
+                self.active_play_mode = ActivePlayMode::None;
+            }
             let was_in_pair_page = self.in_bluetooth_pair_page();
             self.reset_menu_scroll();
             self.menu.back();

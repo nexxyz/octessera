@@ -77,7 +77,8 @@ The menu lists the technical bank, then the musical bank, then Recording.
   enterable groups and activate their page too.
 - Entering `Play` activates the saved page. Back, Fn + left column (layer select), and entering
   Build, Link, Shape, or System leave the Play overlay without changing the saved page. Layer
-  selection does not move the menu.
+  selection does not move the menu. A Back that only finishes a row edit on the page's own menu
+  (`FX`, `XY`, `Faders`) ends the edit and keeps the page.
 - Grid releases on a Play page are consumed and never reach the active behavior.
 - Aux bindings keep their targets; switching pages does not alter them.
 - Every page dims the behavior tiles to a quarter and draws its markers on top. Fn

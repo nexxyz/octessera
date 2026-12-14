@@ -288,6 +288,7 @@ mod signal_view;
 mod snapshot_autosave;
 mod snapshot_runtime;
 mod offered_binding_targets;
+mod play_back_finishes_edit;
 mod stale_binding_targets;
 mod step_drains;
 mod step_rates;
