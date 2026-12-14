@@ -29,8 +29,7 @@ impl PlaybackRuntime {
                 continue;
             }
             self.sequenced_at = at;
-            let sent = self.schedule_musical_event(event, host);
-            result = result.and(sent);
+            result = result.and(self.schedule_musical_event(event, host));
         }
         self.sequenced_at = step_at;
         result
@@ -41,6 +40,9 @@ impl PlaybackRuntime {
         event: MusicalEvent,
         host: &mut H,
     ) -> Result<(), RuntimeAdapterError> {
+        if super::internal_note_mirror::is_bend_share(&event) {
+            return self.mirror_internal_event(event, host);
+        }
         match host.handle_musical_event(&event, self.sequenced_at) {
             Ok(()) => self.clear_error(RuntimeOperation::MusicalEvent),
             Err(error) => {
@@ -52,7 +54,7 @@ impl PlaybackRuntime {
                 )))
             }
         }
-        if self.config.midi_out_enabled || super::internal_note_mirror::is_bend_share(&event) {
+        if self.config.midi_out_enabled {
             self.mirror_internal_event(event, host)?;
         }
         Ok(())

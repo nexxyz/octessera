@@ -267,6 +267,29 @@ fn an_internal_slots_bend_is_copied_as_a_standard_pitch_bend() {
     );
 }
 
+/// A Bend lane's note sends four CCs; the engine gets only the two of its own bend, and the
+/// mirror pair stays in the runtime, which sends one pitch-bend message when Send MIDI copies.
+#[test]
+fn a_bend_lane_note_reaches_the_engine_with_two_events_and_midi_out_with_one_bend() {
+    let (mut runtime, mut host, _) = copying();
+    let cc = |controller, value| MusicalEvent::Cc {
+        channel: 2,
+        controller,
+        value,
+    };
+    let events = vec![
+        cc(realtime_engine::synth::BEND_MSB, 77),
+        cc(realtime_engine::synth::BEND_LSB, 5),
+        cc(realtime_engine::synth::MIRROR_BEND_MSB, 96),
+        cc(realtime_engine::synth::MIRROR_BEND_LSB, 0),
+    ];
+    runtime
+        .ingest_runner_messages(vec![RunnerMessage::MusicalEvents { events }], &mut host)
+        .unwrap();
+    assert_eq!(host.musical_events.len(), 2);
+    assert_eq!(pitch_bends(&host), vec![12288]);
+}
+
 fn bend_share(position: u16) -> RunnerMessage {
     let cc = |controller, value| MusicalEvent::Cc {
         channel: 2,
