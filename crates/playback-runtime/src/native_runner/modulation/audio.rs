@@ -91,8 +91,8 @@ pub(in crate::native_runner) fn sounding_sample_value(
     }
 }
 
-/// A sample slot's Start (`sample.slots.2.startPct`) or Loop as the live bank parameter: a voice
-/// reads both when it starts, so the change reaches the next hits without a slot reload.
+/// A sample slot's Start (`sample.slots.2.startPct`), Loop, Loop Start, Loop End or Loop Fade as
+/// the live bank parameter: a voice reads them when it starts, so the change reaches the next hits without a slot reload.
 fn sample_slot_audio_command(
     index: usize,
     field: &str,
@@ -107,6 +107,7 @@ fn sample_slot_audio_command(
             let mode = value.as_str()?;
             SAMPLE_LOOP_MODES.iter().position(|known| *known == mode)? as f32
         }
+        "loopStartPct" | "loopEndPct" | "loopFadeMs" => value.as_f64()? as f32,
         _ => return None,
     };
     Some(RuntimeAudioCommand::SetSampleBankParam {

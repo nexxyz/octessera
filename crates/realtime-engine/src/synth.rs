@@ -62,7 +62,8 @@ pub use param_path_validation::{
     validate_pluck_param_path, validate_sample_bank_param_path, validate_synth_param_path,
 };
 pub use scalar_param::{
-    DrumParamId, FmParamId, PluckParamId, SampleBankParamId, ScalarMutation, SynthParamId,
+    DrumParamId, FmParamId, PluckParamId, SampleBankParamId, SampleSlotField, ScalarMutation,
+    SynthParamId,
 };
 pub use signal_tap::{master_signal_tap, SignalSource, SignalTap};
 pub use types::{

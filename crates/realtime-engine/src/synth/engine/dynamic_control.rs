@@ -1,7 +1,9 @@
 use super::super::dsp_config::DspRuntimeConfig;
 use super::super::fx_param::{FxParamId, FxParamMutation};
 use super::super::fx_param_glide::fx_param_glide_frames;
-use super::super::scalar_param::{SampleBankParamId, ScalarMutation, SynthParamId};
+use super::super::scalar_param::{
+    SampleBankParamId, SampleSlotField, ScalarMutation, SynthParamId,
+};
 use super::instrument_param_glide::InstrumentGlideParam as Glide;
 use super::*;
 
@@ -270,26 +272,49 @@ impl SynthEngine {
                     1.0,
                 ),
                 id => {
-                    let Some((sample_slot, loop_mode)) = id.sample_slot() else {
+                    let Some((sample_slot, field)) = id.sample_slot() else {
                         return ScalarMutation::Rejected;
                     };
                     let Some(playback) = bank.slots.get_mut(sample_slot).map(|s| &mut s.playback)
                     else {
                         return ScalarMutation::Rejected;
                     };
-                    if !loop_mode {
-                        return set_clamped_f32(&mut playback.start_pct, value, 0.0, 100.0, 1.0);
-                    }
-                    let mode = match value {
-                        0.0 => SampleLoopMode::Off,
-                        1.0 => SampleLoopMode::Forward,
-                        2.0 => SampleLoopMode::PingPong,
-                        _ => return ScalarMutation::Rejected,
-                    };
-                    if std::mem::replace(&mut playback.loop_mode, mode) == mode {
-                        ScalarMutation::Unchanged
-                    } else {
-                        ScalarMutation::Changed
+                    match field {
+                        SampleSlotField::StartPct => {
+                            set_clamped_f32(&mut playback.start_pct, value, 0.0, 100.0, 1.0)
+                        }
+                        SampleSlotField::LoopStartPct => {
+                            if value >= playback.loop_end_pct {
+                                return ScalarMutation::Rejected;
+                            }
+                            set_clamped_f32(&mut playback.loop_start_pct, value, 0.0, 100.0, 1.0)
+                        }
+                        SampleSlotField::LoopEndPct => {
+                            if value <= playback.loop_start_pct {
+                                return ScalarMutation::Rejected;
+                            }
+                            set_clamped_f32(&mut playback.loop_end_pct, value, 0.0, 100.0, 1.0)
+                        }
+                        SampleSlotField::LoopFadeMs => set_clamped_f32(
+                            &mut playback.loop_fade_ms,
+                            value,
+                            0.0,
+                            SAMPLE_LOOP_FADE_MAX_MS,
+                            1.0,
+                        ),
+                        SampleSlotField::LoopMode => {
+                            let mode = match value {
+                                0.0 => SampleLoopMode::Off,
+                                1.0 => SampleLoopMode::Forward,
+                                2.0 => SampleLoopMode::PingPong,
+                                _ => return ScalarMutation::Rejected,
+                            };
+                            if std::mem::replace(&mut playback.loop_mode, mode) == mode {
+                                ScalarMutation::Unchanged
+                            } else {
+                                ScalarMutation::Changed
+                            }
+                        }
                     }
                 }
             }

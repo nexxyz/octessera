@@ -172,31 +172,120 @@ voice_param_ids!(SampleBankParamId serialized as paths {
     FilterEnvDecayMs => "sample.filterEnv.decayMs",
     FilterEnvSustainPct => "sample.filterEnv.sustainPct",
     FilterEnvReleaseMs => "sample.filterEnv.releaseMs",
+    Slot1LoopStartPct => "sample.slots.0.loopStartPct",
+    Slot2LoopStartPct => "sample.slots.1.loopStartPct",
+    Slot3LoopStartPct => "sample.slots.2.loopStartPct",
+    Slot4LoopStartPct => "sample.slots.3.loopStartPct",
+    Slot5LoopStartPct => "sample.slots.4.loopStartPct",
+    Slot6LoopStartPct => "sample.slots.5.loopStartPct",
+    Slot7LoopStartPct => "sample.slots.6.loopStartPct",
+    Slot8LoopStartPct => "sample.slots.7.loopStartPct",
+    Slot1LoopEndPct => "sample.slots.0.loopEndPct",
+    Slot2LoopEndPct => "sample.slots.1.loopEndPct",
+    Slot3LoopEndPct => "sample.slots.2.loopEndPct",
+    Slot4LoopEndPct => "sample.slots.3.loopEndPct",
+    Slot5LoopEndPct => "sample.slots.4.loopEndPct",
+    Slot6LoopEndPct => "sample.slots.5.loopEndPct",
+    Slot7LoopEndPct => "sample.slots.6.loopEndPct",
+    Slot8LoopEndPct => "sample.slots.7.loopEndPct",
+    Slot1LoopFadeMs => "sample.slots.0.loopFadeMs",
+    Slot2LoopFadeMs => "sample.slots.1.loopFadeMs",
+    Slot3LoopFadeMs => "sample.slots.2.loopFadeMs",
+    Slot4LoopFadeMs => "sample.slots.3.loopFadeMs",
+    Slot5LoopFadeMs => "sample.slots.4.loopFadeMs",
+    Slot6LoopFadeMs => "sample.slots.5.loopFadeMs",
+    Slot7LoopFadeMs => "sample.slots.6.loopFadeMs",
+    Slot8LoopFadeMs => "sample.slots.7.loopFadeMs",
 });
 
+/// Which part of a sample slot's playback a live bank parameter sets.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum SampleSlotField {
+    StartPct,
+    LoopMode,
+    LoopStartPct,
+    LoopEndPct,
+    LoopFadeMs,
+}
+
 impl SampleBankParamId {
-    /// A sample slot's Start or Loop id: the slot, and whether it sets the Loop mode (`0` off,
-    /// `1` forward, `2` ping-pong). A voice reads both when it starts, so neither touches a
-    /// sounding one.
-    pub fn sample_slot(self) -> Option<(usize, bool)> {
-        Some(match self {
-            Self::Slot1StartPct => (0, false),
-            Self::Slot2StartPct => (1, false),
-            Self::Slot3StartPct => (2, false),
-            Self::Slot4StartPct => (3, false),
-            Self::Slot5StartPct => (4, false),
-            Self::Slot6StartPct => (5, false),
-            Self::Slot7StartPct => (6, false),
-            Self::Slot8StartPct => (7, false),
-            Self::Slot1Loop => (0, true),
-            Self::Slot2Loop => (1, true),
-            Self::Slot3Loop => (2, true),
-            Self::Slot4Loop => (3, true),
-            Self::Slot5Loop => (4, true),
-            Self::Slot6Loop => (5, true),
-            Self::Slot7Loop => (6, true),
-            Self::Slot8Loop => (7, true),
-            _ => return None,
+    /// A sample slot's Start or Loop id: the slot and the playback field it sets (Loop mode is
+    /// `0` off, `1` forward, `2` ping-pong). A voice reads them all when it starts, so none
+    /// touches a sounding one.
+    pub fn sample_slot(self) -> Option<(usize, SampleSlotField)> {
+        use SampleSlotField::*;
+        let ids: [(SampleSlotField, [Self; 8]); 5] = [
+            (
+                StartPct,
+                [
+                    Self::Slot1StartPct,
+                    Self::Slot2StartPct,
+                    Self::Slot3StartPct,
+                    Self::Slot4StartPct,
+                    Self::Slot5StartPct,
+                    Self::Slot6StartPct,
+                    Self::Slot7StartPct,
+                    Self::Slot8StartPct,
+                ],
+            ),
+            (
+                LoopMode,
+                [
+                    Self::Slot1Loop,
+                    Self::Slot2Loop,
+                    Self::Slot3Loop,
+                    Self::Slot4Loop,
+                    Self::Slot5Loop,
+                    Self::Slot6Loop,
+                    Self::Slot7Loop,
+                    Self::Slot8Loop,
+                ],
+            ),
+            (
+                LoopStartPct,
+                [
+                    Self::Slot1LoopStartPct,
+                    Self::Slot2LoopStartPct,
+                    Self::Slot3LoopStartPct,
+                    Self::Slot4LoopStartPct,
+                    Self::Slot5LoopStartPct,
+                    Self::Slot6LoopStartPct,
+                    Self::Slot7LoopStartPct,
+                    Self::Slot8LoopStartPct,
+                ],
+            ),
+            (
+                LoopEndPct,
+                [
+                    Self::Slot1LoopEndPct,
+                    Self::Slot2LoopEndPct,
+                    Self::Slot3LoopEndPct,
+                    Self::Slot4LoopEndPct,
+                    Self::Slot5LoopEndPct,
+                    Self::Slot6LoopEndPct,
+                    Self::Slot7LoopEndPct,
+                    Self::Slot8LoopEndPct,
+                ],
+            ),
+            (
+                LoopFadeMs,
+                [
+                    Self::Slot1LoopFadeMs,
+                    Self::Slot2LoopFadeMs,
+                    Self::Slot3LoopFadeMs,
+                    Self::Slot4LoopFadeMs,
+                    Self::Slot5LoopFadeMs,
+                    Self::Slot6LoopFadeMs,
+                    Self::Slot7LoopFadeMs,
+                    Self::Slot8LoopFadeMs,
+                ],
+            ),
+        ];
+        ids.iter().find_map(|(field, slots)| {
+            slots
+                .iter()
+                .position(|id| *id == self)
+                .map(|slot| (slot, *field))
         })
     }
 }

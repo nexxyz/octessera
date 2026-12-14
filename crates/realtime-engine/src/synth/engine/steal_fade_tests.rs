@@ -363,13 +363,28 @@ fn a_live_sample_start_or_loop_change_keeps_sounding_voices_and_allocates_nothin
             [
                 engine.set_sample_bank_param_typed(0, SampleBankParamId::Slot1StartPct, 50.0),
                 engine.set_sample_bank_param_typed(0, SampleBankParamId::Slot1Loop, 1.0),
+                engine.set_sample_bank_param_typed(0, SampleBankParamId::Slot1LoopStartPct, 20.0),
+                engine.set_sample_bank_param_typed(0, SampleBankParamId::Slot1LoopEndPct, 60.0),
+                engine.set_sample_bank_param_typed(0, SampleBankParamId::Slot1LoopFadeMs, 40.0),
             ]
         });
-    assert_eq!(mutations, [ScalarMutation::Changed; 2]);
+    assert_eq!(mutations, [ScalarMutation::Changed; 5]);
     assert_eq!(allocations, 0);
     let playback = engine.sample_banks[0].slots[0].playback;
     assert_eq!(playback.start_pct, 50.0);
     assert_eq!(playback.loop_mode, SampleLoopMode::Forward);
+    assert_eq!(
+        (
+            playback.loop_start_pct,
+            playback.loop_end_pct,
+            playback.loop_fade_ms
+        ),
+        (20.0, 60.0, 40.0)
+    );
+    assert_eq!(
+        engine.set_sample_bank_param_typed(0, SampleBankParamId::Slot1LoopEndPct, 20.0),
+        ScalarMutation::Rejected
+    );
     let after = render(&mut engine, 256, false);
     assert_eq!(engine.active_sample_voice_count_for_slot(0), voices);
     assert!(max_step(before, &after) <= natural + 1.0e-6);
