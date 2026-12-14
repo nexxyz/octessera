@@ -41,20 +41,11 @@ impl PlaybackRuntime {
                 controller: MIRROR_BEND_LSB,
                 value,
             } => {
-                if !copies_channel(&self.config, channel) {
-                    return Ok(());
-                }
-                let msb = self.internal_bend_msb[usize::from(channel & 0x0F)];
-                for (controller, value) in [(BEND_MSB, msb), (BEND_LSB, value)] {
-                    self.send_musical_event_midi(
-                        MusicalEvent::Cc {
-                            channel,
-                            controller,
-                            value,
-                        },
-                        true,
-                        host,
-                    )?;
+                let at = usize::from(channel & 0x0F);
+                let position = u16::from(self.internal_bend_msb[at]) << 7 | u16::from(value);
+                self.internal_bend[at] = position;
+                if copies_channel(&self.config, channel) {
+                    self.send_mirrored_bend(channel, position, host)?;
                 }
                 return Ok(());
             }
@@ -146,6 +137,51 @@ impl PlaybackRuntime {
         result
     }
 
+    fn send_mirrored_bend<H: HostAdapter>(
+        &mut self,
+        channel: u8,
+        position: u16,
+        host: &mut H,
+    ) -> Result<(), RuntimeAdapterError> {
+        self.mirrored_bend[usize::from(channel & 0x0F)] = position;
+        for (controller, value) in [
+            (BEND_MSB, (position >> 7) as u8),
+            (BEND_LSB, (position & 0x7F) as u8),
+        ] {
+            self.send_musical_event_midi(
+                MusicalEvent::Cc {
+                    channel,
+                    controller,
+                    value,
+                },
+                true,
+                host,
+            )?;
+        }
+        Ok(())
+    }
+
+    /// A channel `next` stops copying leaves MIDI out's bend at center, and one it starts to copy
+    /// gets its slot's bend at once, so external gear is never left bent or out of step.
+    pub(super) fn resync_mirrored_bends<H: HostAdapter>(
+        &mut self,
+        next: &RuntimeConfig,
+        host: &mut H,
+    ) -> Result<(), RuntimeAdapterError> {
+        for channel in 0..16u8 {
+            let at = usize::from(channel);
+            let wanted = if copies_channel(next, channel) {
+                self.internal_bend[at]
+            } else {
+                8192
+            };
+            if wanted != self.mirrored_bend[at] {
+                self.send_mirrored_bend(channel, wanted, host)?;
+            }
+        }
+        Ok(())
+    }
+
     /// Sends note-offs for the held notes copied to MIDI out whose channel `next` stops copying.
     pub(super) fn end_mirrored_held_notes<H: HostAdapter>(
         &mut self,
@@ -161,6 +197,18 @@ impl PlaybackRuntime {
         }
         Ok(())
     }
+}
+
+/// Whether `event` tells MIDI out an internal slot's bend, which is kept even while nothing is
+/// copied so a channel that starts to be copied can be brought up to it.
+pub(super) fn is_bend_share(event: &MusicalEvent) -> bool {
+    matches!(
+        event,
+        MusicalEvent::Cc {
+            controller: MIRROR_BEND_MSB | MIRROR_BEND_LSB,
+            ..
+        }
+    )
 }
 
 pub(super) fn copies_channel(config: &RuntimeConfig, channel: u8) -> bool {

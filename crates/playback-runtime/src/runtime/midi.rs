@@ -52,7 +52,7 @@ impl PlaybackRuntime {
                 )))
             }
         }
-        if self.config.midi_out_enabled {
+        if self.config.midi_out_enabled || super::internal_note_mirror::is_bend_share(&event) {
             self.mirror_internal_event(event, host)?;
         }
         Ok(())

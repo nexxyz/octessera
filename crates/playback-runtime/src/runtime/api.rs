@@ -37,6 +37,8 @@ impl PlaybackRuntime {
             bend_msb: [64; 16],
             poly_key: [0; 16],
             internal_bend_msb: [64; 16],
+            internal_bend: [8192; 16],
+            mirrored_bend: [8192; 16],
             active_sensing_at: None,
             relaying_note: None,
             relaying_control: None,

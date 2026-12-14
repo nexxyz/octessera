@@ -245,6 +245,9 @@ pub struct PlaybackRuntime {
     poly_key: [u8; 16],
     /// The same for an internal slot's bend a mirrored copy is made of.
     internal_bend_msb: [u8; 16],
+    /// Each channel's internal slot's bend, and the bend MIDI out was last given for it.
+    internal_bend: [u16; 16],
+    mirrored_bend: [u16; 16],
     /// When MIDI In last sent Active Sensing (`0xFE`); `None` until it does and after its keys
     /// were let up for its silence.
     active_sensing_at: Option<Instant>,

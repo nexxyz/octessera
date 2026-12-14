@@ -267,6 +267,84 @@ fn an_internal_slots_bend_is_copied_as_a_standard_pitch_bend() {
     );
 }
 
+fn bend_share(position: u16) -> RunnerMessage {
+    let cc = |controller, value| MusicalEvent::Cc {
+        channel: 2,
+        controller,
+        value,
+    };
+    RunnerMessage::MusicalEvents {
+        events: vec![
+            cc(
+                realtime_engine::synth::MIRROR_BEND_MSB,
+                (position >> 7) as u8,
+            ),
+            cc(
+                realtime_engine::synth::MIRROR_BEND_LSB,
+                (position & 0x7F) as u8,
+            ),
+        ],
+    }
+}
+
+fn pitch_bends(host: &FakeHost) -> Vec<u16> {
+    host.midi_messages
+        .iter()
+        .filter(|bytes| bytes[0] == 0xE2)
+        .map(|bytes| u16::from(bytes[2]) << 7 | u16::from(bytes[1]))
+        .collect()
+}
+
+fn config_with(runtime: &PlaybackRuntime, channels: u16) -> RunnerMessage {
+    RunnerMessage::RuntimeConfigChanged {
+        config: RuntimeConfig {
+            midi_out_internal_channels: channels,
+            ..runtime.config().clone()
+        },
+    }
+}
+
+#[test]
+fn muting_a_bent_slot_leaves_midi_out_at_center_and_unmuting_catches_up_to_its_bend() {
+    let (mut runtime, mut host, _) = copying();
+    runtime
+        .ingest_runner_messages(vec![bend_share(12288)], &mut host)
+        .unwrap();
+    assert_eq!(pitch_bends(&host), vec![12288]);
+    runtime
+        .ingest_runner_messages(vec![config_with(&runtime, !(1 << 2))], &mut host)
+        .unwrap();
+    assert_eq!(pitch_bends(&host), vec![12288, 8192]);
+    runtime
+        .ingest_runner_messages(vec![bend_share(14000)], &mut host)
+        .unwrap();
+    assert_eq!(
+        pitch_bends(&host).len(),
+        2,
+        "a muted slot's bend stays home"
+    );
+    runtime
+        .ingest_runner_messages(vec![config_with(&runtime, u16::MAX)], &mut host)
+        .unwrap();
+    assert_eq!(pitch_bends(&host), vec![12288, 8192, 14000]);
+}
+
+#[test]
+fn a_slot_bent_while_nothing_was_copied_is_sent_its_bend_when_copying_starts() {
+    let (mut runtime, mut host, _) = copying();
+    runtime
+        .ingest_runner_messages(vec![config_with(&runtime, 0)], &mut host)
+        .unwrap();
+    runtime
+        .ingest_runner_messages(vec![bend_share(4000)], &mut host)
+        .unwrap();
+    assert!(pitch_bends(&host).is_empty());
+    runtime
+        .ingest_runner_messages(vec![config_with(&runtime, u16::MAX)], &mut host)
+        .unwrap();
+    assert_eq!(pitch_bends(&host), vec![4000]);
+}
+
 /// Internal instruments' CC 74, CC 71 and bend reach MIDI out only where Send MIDI copies their
 /// notes, like the notes themselves.
 #[test]

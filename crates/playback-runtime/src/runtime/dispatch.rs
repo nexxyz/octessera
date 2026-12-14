@@ -407,7 +407,10 @@ impl PlaybackRuntime {
                     }
                 }
                 RunnerMessage::RuntimeConfigChanged { config } => {
-                    let mirror_error = self.end_mirrored_held_notes(&config, host).err();
+                    let mirror_error = self
+                        .end_mirrored_held_notes(&config, host)
+                        .and_then(|()| self.resync_mirrored_bends(&config, host))
+                        .err();
                     let disable_error =
                         if self.config().midi_out_enabled && !config.midi_out_enabled {
                             mirror_error
