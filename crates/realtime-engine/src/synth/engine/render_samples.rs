@@ -220,7 +220,8 @@ impl SynthEngine {
                 return SlotFrameOutput::default();
             };
             debug_assert_eq!(voice.instrument_slot as usize, slot);
-            voice.follow_slot_mods(self.mods[slot], 1, self.sample_rate);
+            let audible = usize::from(voice.start_delay == 0);
+            voice.follow_slot_mods(self.mods[slot], audible, self.sample_rate);
             voice.shape.tick_pending_release(self.sample_rate);
             let sample = if voice.start_delay > 0 {
                 voice.start_delay -= 1;

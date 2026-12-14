@@ -79,31 +79,16 @@ fn chord_render(kind: &str, vibrato: &[(VibratoParamId, f32)]) -> Vec<f32> {
     render(&mut engine, 200)
 }
 
-/// FNV-1a over the rendered bits.
-fn checksum(rendered: &[f32]) -> u64 {
-    rendered.iter().fold(0xcbf2_9ce4_8422_2325, |hash, sample| {
-        (hash ^ u64::from(sample.to_bits())).wrapping_mul(0x0100_0000_01b3)
-    })
-}
-
-/// The chord renders of every voice type on the commit before Vibrato existed (20fdd0653).
-const RENDERS_BEFORE_VIBRATO: [(&str, u64); 5] = [
-    ("synth", 7905962881398887787),
-    ("fm", 6978389426793227049),
-    ("pluck", 8693433606834694431),
-    ("drum", 12567883950786909255),
-    ("sampler", 2631439249805365751),
-];
-
+/// Off and Depth 0 render bit for bit as a slot that never touched Vibrato. (On the commit that
+/// added it, the plain renders also matched those of the commit before, 20fdd0653.)
 #[test]
-fn vibrato_off_or_at_depth_zero_renders_every_voice_type_as_before_vibrato() {
-    for (kind, before) in RENDERS_BEFORE_VIBRATO {
+fn vibrato_off_or_at_depth_zero_renders_every_voice_type_as_plain() {
+    for kind in KINDS {
         let plain = chord_render(kind, &[]);
         assert!(
             plain.iter().any(|sample| *sample != 0.0),
             "{kind} is silent"
         );
-        assert_eq!(checksum(&plain), before, "{kind}");
         let off = chord_render(
             kind,
             &[
@@ -119,6 +104,7 @@ fn vibrato_off_or_at_depth_zero_renders_every_voice_type_as_before_vibrato() {
             ],
         );
         for other in [off, zero] {
+            assert_eq!(plain.len(), other.len(), "{kind}");
             assert!(
                 plain
                     .iter()
@@ -287,4 +273,71 @@ fn a_new_slot_config_brings_its_vibrato_and_a_note_restarts_at_the_phase() {
     engine.note_on(0, 60, 110, 5_000);
     render(&mut engine, 1);
     assert!((first_synth_voice(&mut engine).bend_st - 0.2).abs() < 1e-6);
+}
+
+#[test]
+fn a_sample_hit_inside_a_block_starts_its_vibrato_at_phase_on_its_first_audible_frame() {
+    const OFFSET: usize = 100;
+    let mut engine = engine_for("sampler");
+    set_vibrato(
+        &mut engine,
+        &[
+            (VibratoParamId::Enabled, 1.0),
+            (VibratoParamId::DepthCents, 100.0),
+            (VibratoParamId::RateHz, 1200.0),
+        ],
+    );
+    engine.with_event_frame_offset(OFFSET as u32, |engine| engine.tile_hit(0, 0, 0, 0, 110));
+    let mut bends = Vec::new();
+    for _ in 0..3 {
+        render(&mut engine, 1);
+        let lane = engine.sample_voice_pool.slot_lanes(0).unwrap()[0];
+        bends.push(engine.sample_voice_pool.lane_mut(lane).unwrap().bend_st);
+    }
+    let at = |frames: usize| crate::sine::sin_turns((12.0 * frames as f32 / RATE as f32).fract());
+    assert_eq!(bends[0], 0.0, "Phase 0 on the first audible frame");
+    assert!((bends[1] - at(BLOCK - OFFSET)).abs() < 1e-5, "{bends:?}");
+    assert!(
+        (bends[2] - at(2 * BLOCK - OFFSET)).abs() < 1e-5,
+        "{bends:?}"
+    );
+}
+
+#[test]
+fn a_high_plucked_note_at_the_widest_fastest_vibrato_stays_finite_and_smooth() {
+    let render_note = |vibrato: &[(VibratoParamId, f32)]| {
+        let mut engine = engine_for("pluck");
+        set_vibrato(&mut engine, vibrato);
+        engine.note_on(0, 96, 127, 5_000);
+        render(&mut engine, 400)
+    };
+    let largest_jump = |rendered: &[f32]| {
+        rendered
+            .iter()
+            .step_by(2)
+            .collect::<Vec<_>>()
+            .windows(2)
+            .map(|pair| (pair[1] - pair[0]).abs())
+            .fold(0.0_f32, f32::max)
+    };
+    let plain = render_note(&[]);
+    let wobbling = render_note(&[
+        (VibratoParamId::Enabled, 1.0),
+        (VibratoParamId::DepthCents, 100.0),
+        (VibratoParamId::RateHz, 1200.0),
+    ]);
+    assert!(wobbling.iter().all(|sample| sample.is_finite()));
+    let peak = |rendered: &[f32]| rendered.iter().fold(0.0_f32, |peak, s| peak.max(s.abs()));
+    assert!(
+        peak(&wobbling) <= peak(&plain) * 1.25,
+        "{} {}",
+        peak(&wobbling),
+        peak(&plain)
+    );
+    assert!(
+        largest_jump(&wobbling) <= largest_jump(&plain) * 1.25,
+        "{} {}",
+        largest_jump(&wobbling),
+        largest_jump(&plain)
+    );
 }

@@ -197,3 +197,22 @@ fn a_saved_vibrato_reads_its_keys_and_defaults_what_is_missing() {
         })
     );
 }
+
+#[test]
+fn a_delay_edit_reaches_new_notes_only() {
+    let started = config(40.0, 5.0, 1000.0, 90.0);
+    let mut held = VibratoVoice::start(&started);
+    let edited = VibratoConfig {
+        delay_ms: 0.0,
+        ..started
+    };
+    let _ = held.next_block_st(&edited, BLOCK, RATE);
+    let held_offset = held.next_block_st(&edited, BLOCK, RATE);
+    let mut fresh = VibratoVoice::start(&edited);
+    let fresh_offset = fresh.next_block_st(&edited, BLOCK, RATE);
+    assert!(
+        held_offset.abs() < 0.4 * 0.01,
+        "the held note keeps fading in over its own 1 s Delay: {held_offset}"
+    );
+    assert!((fresh_offset - 0.4).abs() < 1e-5, "{fresh_offset}");
+}

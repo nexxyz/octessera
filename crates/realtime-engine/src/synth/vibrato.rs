@@ -89,11 +89,13 @@ impl VibratoConfig {
     }
 }
 
-/// One voice's vibrato LFO: where it is in its cycle, in turns, and how long it has run.
+/// One voice's vibrato LFO: where it is in its cycle, in turns, how long it has run, and the
+/// Delay its note started with (a Delay edit reaches new notes only).
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub(super) struct VibratoVoice {
     phase: f32,
     elapsed_frames: u32,
+    delay_ms: f32,
 }
 
 impl VibratoVoice {
@@ -102,6 +104,7 @@ impl VibratoVoice {
         Self {
             phase: config.phase_deg.clamp(0.0, VIBRATO_PHASE_DEG_MAX) / VIBRATO_PHASE_DEG_MAX,
             elapsed_frames: 0,
+            delay_ms: config.delay_ms.clamp(0.0, VIBRATO_DELAY_MS_MAX),
         }
     }
 
@@ -113,7 +116,7 @@ impl VibratoVoice {
         frames: usize,
         sample_rate: u32,
     ) -> f32 {
-        let delay_frames = config.delay_ms * 0.001 * sample_rate as f32;
+        let delay_frames = self.delay_ms * 0.001 * sample_rate as f32;
         let fade = if delay_frames <= 0.0 {
             1.0
         } else {
