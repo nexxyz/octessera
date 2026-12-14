@@ -245,6 +245,13 @@
         "noteBehavior": "oneshot",
         "noteOff": "ignore",
         "bendRange": 2,
+        "vibrato": {
+          "enabled": false,
+          "depthCents": 20,
+          "rateHz": 550,
+          "delayMs": 0,
+          "phaseDeg": 0
+        },
         "gateMode": "ms",
         "gateMs": 150,
         "gateNote": "1/16",
@@ -413,6 +420,13 @@
         "noteBehavior": "oneshot",
         "noteOff": "ignore",
         "bendRange": 2,
+        "vibrato": {
+          "enabled": false,
+          "depthCents": 20,
+          "rateHz": 550,
+          "delayMs": 0,
+          "phaseDeg": 0
+        },
         "gateMode": "ms",
         "gateMs": 150,
         "gateNote": "1/16",
@@ -726,6 +740,13 @@
         "noteBehavior": "hold",
         "noteOff": "ignore",
         "bendRange": 2,
+        "vibrato": {
+          "enabled": false,
+          "depthCents": 20,
+          "rateHz": 550,
+          "delayMs": 0,
+          "phaseDeg": 0
+        },
         "gateMode": "ms",
         "gateMs": 150,
         "gateNote": "1/16",
@@ -963,6 +984,13 @@
         "noteBehavior": "oneshot",
         "noteOff": "cut",
         "bendRange": 2,
+        "vibrato": {
+          "enabled": false,
+          "depthCents": 20,
+          "rateHz": 550,
+          "delayMs": 0,
+          "phaseDeg": 0
+        },
         "gateMode": "ms",
         "gateMs": 130,
         "gateNote": "1/16",
@@ -1168,6 +1196,13 @@
         "noteBehavior": "oneshot",
         "noteOff": "ignore",
         "bendRange": 2,
+        "vibrato": {
+          "enabled": false,
+          "depthCents": 20,
+          "rateHz": 550,
+          "delayMs": 0,
+          "phaseDeg": 0
+        },
         "gateMode": "ms",
         "gateMs": 150,
         "gateNote": "1/16",
@@ -1507,6 +1542,13 @@
         "noteBehavior": "oneshot",
         "noteOff": "ignore",
         "bendRange": 2,
+        "vibrato": {
+          "enabled": false,
+          "depthCents": 20,
+          "rateHz": 550,
+          "delayMs": 0,
+          "phaseDeg": 0
+        },
         "gateMode": "ms",
         "gateMs": 150,
         "gateNote": "1/16",
@@ -1675,6 +1717,13 @@
         "noteBehavior": "oneshot",
         "noteOff": "ignore",
         "bendRange": 2,
+        "vibrato": {
+          "enabled": false,
+          "depthCents": 20,
+          "rateHz": 550,
+          "delayMs": 0,
+          "phaseDeg": 0
+        },
         "gateMode": "ms",
         "gateMs": 150,
         "gateNote": "1/16",
@@ -1843,6 +1892,13 @@
         "noteBehavior": "oneshot",
         "noteOff": "ignore",
         "bendRange": 2,
+        "vibrato": {
+          "enabled": false,
+          "depthCents": 20,
+          "rateHz": 550,
+          "delayMs": 0,
+          "phaseDeg": 0
+        },
         "gateMode": "ms",
         "gateMs": 150,
         "gateNote": "1/16",

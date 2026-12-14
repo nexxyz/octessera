@@ -195,6 +195,12 @@ pub(super) fn apply_instrument_binding_value(
             };
             instrument.sample_velocity_levels_enabled = value;
         }
+        "vibrato.enabled" => {
+            let Some(value) = value.as_bool() else {
+                return false;
+            };
+            instrument.vibrato.enabled = value;
+        }
         _ => {
             let Some(value) = value.as_f64() else {
                 return false;

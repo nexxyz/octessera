@@ -39,6 +39,7 @@ fn plucked_type_and_eight_rows_use_standard_oled_navigation() {
             "Signal",
             "Bend Range",
             "Bend",
+            "Vibrato",
             "Auto Label",
             "Name",
             "Slot Actions"

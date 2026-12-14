@@ -6,8 +6,9 @@ use crate::is_valid_fx_string_param;
 use realtime_engine::synth::{
     normalize_audio_config, normalize_instrument_slot_config, validate_fm_param_path,
     validate_fx_type, validate_momentary_fx_type, validate_pluck_param_path,
-    validate_sample_bank_param_path, validate_synth_param_path, DrumParamId, BUS_COUNT,
-    BUS_SLOTS_PER_BUS, GLOBAL_FX_SLOT_COUNT, INSTRUMENT_SLOT_COUNT, SAMPLE_SLOTS_PER_INSTRUMENT,
+    validate_sample_bank_param_path, validate_synth_param_path, DrumParamId, VibratoParamId,
+    BUS_COUNT, BUS_SLOTS_PER_BUS, GLOBAL_FX_SLOT_COUNT, INSTRUMENT_SLOT_COUNT,
+    SAMPLE_SLOTS_PER_INSTRUMENT,
 };
 use serde_json::Value;
 use std::collections::BTreeMap;
@@ -86,6 +87,18 @@ pub fn validate_audio_command(command: &RuntimeAudioCommand) -> Result<(), Runti
             validate_instrument_slot(*instrument_slot)?;
             validate_sample_bank_param_path(path).map_err(invalid_audio_command)?;
             ensure_finite(*value, "sample parameter")?;
+        }
+        RuntimeAudioCommand::SetVibratoParam {
+            instrument_slot,
+            path,
+            value,
+            ..
+        } => {
+            validate_instrument_slot(*instrument_slot)?;
+            VibratoParamId::from_path(path).ok_or_else(|| {
+                invalid_audio_command(format!("unsupported Vibrato parameter path `{path}`"))
+            })?;
+            ensure_finite(*value, "Vibrato parameter")?;
         }
         RuntimeAudioCommand::SetFxBusSlot {
             bus_index,

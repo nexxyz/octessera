@@ -367,6 +367,9 @@ fn should_use_number_bar(key: &str) -> bool {
 
 fn is_marker_bar_key(key: &str) -> bool {
     let key_lower = key.to_ascii_lowercase();
+    if key.ends_with(".vibrato.depthCents") {
+        return false;
+    }
     is_pan_key(key)
         || key_lower.ends_with("semis")
         || key_lower.ends_with("semitones")

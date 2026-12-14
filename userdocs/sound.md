@@ -133,6 +133,29 @@ from the bus: buses take their instruments in mono, so a bused slot's Pan row
 steps aside and Play Pan moves the bus's pan instead. The slot keeps its own pan
 for when Route goes back to `direct`. Play Mix and Play Pan edit the same values.
 
+### Vibrato
+
+Every internal instrument (Synth, FM, Plucked, Drum and Sampler) has a
+**Vibrato** group just under its Bend rows: a little pitch wobble that each
+note runs on its own, the way a singer or a violinist does it.
+
+- **Enabled** switches it on. It starts off, and off costs nothing at all.
+- **Depth** is how far the pitch swings either way, in cents (0 to 100, 20 to
+  start). A hundred cents is a semitone, which is about where it stops being
+  expressive and starts being seasick.
+- **Rate** is how fast it wobbles, 0.5 to 12 Hz (5.5 to start).
+- **Delay** lets each note start dead straight and then fades the wobble in
+  over that long, up to 2 seconds. Long pads love a few hundred ms here.
+- **Phase** is where each note's wobble begins, 0 to 360 degrees: 0 starts in
+  the middle heading up, 90 at the top, 270 at the bottom. Every note starts
+  over at Phase, so a chord's notes wobble together.
+
+Vibrato rides on top of Bend, so the wheel, the Transpose strip and a Link
+Bend lane still work while it wobbles, and it stays inside the instrument: no
+pitch bends go out over MIDI because of it. On a Drum kit it bends every hit,
+which is mostly silly on a hi-hat and lovely on a long, boomy tom. Depth and
+Rate make good LFO or Aux targets if you want the wobble to breathe.
+
 **Slot Actions** at the bottom of a slot has **Clone**, which copies the slot
 to the first empty one (with its MIDI output off), and **Reset**, which empties the slot (Type goes back to none) so you can
 start it fresh. Both ask first.

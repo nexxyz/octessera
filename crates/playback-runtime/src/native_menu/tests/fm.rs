@@ -39,9 +39,25 @@ fn fm_type_and_eight_group_rows_use_standard_navigation() {
             "Signal",
             "Bend Range",
             "Bend",
+            "Vibrato",
             "Auto Label",
             "Name",
             "Slot Actions"
+        ]
+    );
+    let vibrato = &slot.children[10];
+    assert_eq!(
+        vibrato
+            .children
+            .iter()
+            .map(|row| (row.label.as_str(), row.key.as_deref()))
+            .collect::<Vec<_>>(),
+        [
+            ("Enabled", Some("instruments.0.vibrato.enabled")),
+            ("Depth", Some("instruments.0.vibrato.depthCents")),
+            ("Rate", Some("instruments.0.vibrato.rateHz")),
+            ("Delay", Some("instruments.0.vibrato.delayMs")),
+            ("Phase", Some("instruments.0.vibrato.phaseDeg")),
         ]
     );
     let fm = &slot.children[5];

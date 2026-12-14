@@ -33,6 +33,9 @@ pub(in crate::native_runner) fn apply_instrument_payload(
     if let Some(bend_range) = slot.bend_range {
         instrument.bend_range = bend_range.min(super::super::slot_bend::MAX_BEND_RANGE);
     }
+    if let Some(vibrato) = &slot.vibrato {
+        instrument.vibrato.apply_payload(vibrato);
+    }
     instrument.gate.apply(slot);
     if let Some(auto_name) = slot.auto_name {
         instrument.auto_name = auto_name;

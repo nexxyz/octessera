@@ -36,6 +36,7 @@ fn drum_type_hides_note_mode_and_lists_drum_rows() {
             "Signal",
             "Bend Range",
             "Bend",
+            "Vibrato",
             "Auto Label",
             "Name",
             "Slot Actions"

@@ -340,8 +340,9 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
 - Targets are additive, numeric, and live-safe; exclusive controls and every LFO configuration key
   are excluded. Instrument targets are Volume and Pan, the Synth oscillator levels, detunes and
   pulse widths, Gain, Cutoff and Res; FM Fine, Index, Vel to Index, Mod Shape, Mod Mix, Gain,
-  Cutoff and Res; Plucked Gain, Decay, Brightness, Cutoff and Res; Drum Gain, Cutoff and Res; and
-  Sampler Gain, Cutoff and Res.
+  Cutoff and Res; Plucked Gain, Decay, Brightness, Cutoff and Res; Drum Gain, Cutoff and Res;
+  Sampler Gain, Cutoff and Res; and every internal slot's Vibrato Depth and Rate (its Delay and
+  Phase take whole steps, and XY, faders, Aux and CC reach all its rows).
   Those three are the Sampler rows the engine changes as a single live value: Cutoff and Res
   glide on sounding hits, and Gain is read when a hit starts, so each hit takes the LFO's value
   at that moment. Sampler Tune is a whole-semitone setting, so XY, layer axes and CC move it but

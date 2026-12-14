@@ -588,7 +588,9 @@ change; only the distance per detent does.
   reach the runtime like Control Changes, the latest per channel and controller each tick. A pitch
   bend on channel n (Notes In on) moves the Live Inst of layer Ln: an internal slot bends by its
   `Bend Range` (`instruments.N.bendRange`, 0..24 semitones, default 2) times the bend, per block
-  with a 10 ms glide, sounding notes included, its filter Key Tracking following the bent pitch;
+  with a 10 ms glide, sounding notes included, its filter Key Tracking following the bent pitch
+  (and a slot's Vibrato, `instruments.N.vibrato`, multiplies on top per voice, see
+  [menu-tree/shape.md](menu-tree/shape.md); it never reaches MIDI out);
   a MIDI Inst. slot sends the bend on its own channel unchanged (14 bits). Send MIDI `All` copies
   an internal slot's bend to MIDI out as its share of the slot's Bend Range (14 bits, 8192 the center), as a keyboard's bend passes through; the receiving synth's bend range should match the slot's Bend Range; while that Bend Range is 0 the copy stays at center. A MIDI Inst. slot sends its Bend row and strip moves as a pitch bend ramp over the 10 ms slot glide, one bend per tick and none while unchanged. The strip's own glide is `Play > Transpose > Bend Glide` (`bendGlideMs`, 0..1000 ms, default 80, saved with the patch, mappable): the strip reaches a held column over that time and springs back over 15/8 of it (80 ms in, 150 ms out by default; both instant at 0, a single bend each way). The ramp is paced by time, one bend per host tick, so a long glide has as many steps per second as a short one, on a MIDI Inst. slot and in the Send MIDI `All` copy of an internal slot's bend alike. The echo guard drops a
   pitch bend or channel pressure coming back with the value just sent, as it does a CC.
@@ -1610,7 +1612,8 @@ is one of the keys under test.
   types, FM Ratio and Fine, values a voice reads only when it starts (Pluck pick, dispersion, and
   body; drum per-sound values; Sampler Tune, Gain, Velocity, Env Amount, Key Tracking, and
   envelope stages before Release), FX Rates, Attack and Release,
-  Glitch Chance and Slice, and Bitcrusher Bits and Rate Div.
+  Glitch Chance and Slice, Bitcrusher Bits and Rate Div, and the instrument Vibrato rows (each
+  voice moves its vibrato pitch once per render block anyway).
 - Delay Time, in ms or as a note (up to 6 s, a 1/1 at 40 BPM), glides to a new value like tape
   on a 50 ms curve whenever it changes live: a menu edit, a tempo change in note mode, Aux, a
   Fader, or modulation. A patch or config load lands on its Time at once. Either way the echoes

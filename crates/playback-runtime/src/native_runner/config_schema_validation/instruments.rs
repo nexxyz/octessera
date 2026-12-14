@@ -75,6 +75,19 @@ pub(super) fn validate_instruments(runtime: &Map<String, Value>) -> Result<(), S
             0,
             crate::native_runner::slot_bend::MAX_BEND_RANGE.into(),
         )?;
+        if let Some(vibrato) = object_field(instrument, "vibrato", &path)? {
+            let vibrato_path = format!("{path}.vibrato");
+            bool_field(vibrato, "enabled", &vibrato_path)?;
+            for row in &super::super::vibrato::VIBRATO_ROWS {
+                unsigned_field(
+                    vibrato,
+                    row.path[0],
+                    &vibrato_path,
+                    row.range.0 as u64,
+                    row.range.1 as u64,
+                )?;
+            }
+        }
         enum_field(instrument, "gateMode", &path, &["ms", "note"])?;
         let (gate_min, gate_max) = NOTE_GATE_MS;
         unsigned_field(

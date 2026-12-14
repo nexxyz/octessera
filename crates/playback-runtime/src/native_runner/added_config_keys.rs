@@ -16,8 +16,8 @@ struct AddedKey {
 /// Levels and note stamps, in Scale mode with no tile stamped; Polyphony, which System took
 /// over from the patch in 0.9.4; the Custom Arp's steps, Degrees, Direction and Length, a
 /// rising run in the layer's key over all eight steps; and a Drum kit's Base Vel and Vel Levels
-/// switch, at 127 and on so a kit saved before them plays its tiles as it did; and the Transpose
-/// page's Bend Glide, at 80 ms.
+/// switch, at 127 and on so a kit saved before them plays its tiles as it did; the Transpose
+/// page's Bend Glide, at 80 ms; and each instrument's Vibrato, off at its default settings.
 const ADDED_RUNTIME_KEYS: &[AddedKey] = &[
     AddedKey {
         kinds: PATCH_DOCUMENTS,
@@ -101,6 +101,11 @@ const ADDED_RUNTIME_KEYS: &[AddedKey] = &[
         kinds: PATCH_DOCUMENTS,
         path: &["instruments", "*", "bendRange"],
         default: || Value::from(super::slot_bend::DEFAULT_BEND_RANGE),
+    },
+    AddedKey {
+        kinds: PATCH_DOCUMENTS,
+        path: &["instruments", "*", "vibrato"],
+        default: || super::vibrato::NativeVibrato::default().payload(),
     },
     AddedKey {
         kinds: PATCH_DOCUMENTS,

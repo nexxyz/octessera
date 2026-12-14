@@ -54,6 +54,12 @@ fn values_show_their_unit_without_a_space_and_off_where_zero_switches_off() {
         ("instruments.0.synth.osc1.detuneCents", "7", "7c"),
         ("play.fx.params.semitones", "-12", "-12st"),
         ("play.fx.params.cents", "50", "50c"),
+        ("instruments.2.vibrato.depthCents", "20", "20c"),
+        ("instruments.2.vibrato.rateHz", "550", "5.5Hz"),
+        ("instruments.2.vibrato.rateHz", "1200", "12Hz"),
+        ("instruments.2.vibrato.delayMs", "500", "500ms"),
+        ("instruments.2.vibrato.delayMs", "0", "0ms"),
+        ("instruments.2.vibrato.phaseDeg", "90", "90deg"),
     ] {
         assert_eq!(shown(key, raw), expected, "{key} = {raw}");
     }

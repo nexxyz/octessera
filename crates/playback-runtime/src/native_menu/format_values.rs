@@ -48,6 +48,12 @@ fn display_value_text(key: &str, raw: String) -> String {
     if key.starts_with("instruments.") && key.ends_with(".fm.ratioFineCents") {
         return format!("{:+}c", raw.parse::<i32>().unwrap_or(0));
     }
+    if key.starts_with("instruments.") && key.ends_with(".vibrato.rateHz") {
+        return format_fixed_unit(f64::from(raw.parse::<i32>().unwrap_or(0)) / 100.0, "Hz");
+    }
+    if key.starts_with("instruments.") && key.ends_with(".vibrato.phaseDeg") {
+        return format!("{}deg", raw.parse::<i32>().unwrap_or(0));
+    }
     if key.starts_with("midiCc.") && key.ends_with(".cc") {
         match raw.as_str() {
             "128" => return "PB".into(),

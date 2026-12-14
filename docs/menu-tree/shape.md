@@ -101,6 +101,12 @@ Shape
 │   │   └── Pan: [0..32]                         ← 33-position scale, 16 = center; bus-routed slots show a dim `Pan: from bus` row instead (bus inputs are mono; the bus pans them)
 │   ├── Bend Range: [0..24] st                   ← internal types only; saved (`instruments.N.bendRange`), default 2; how far a full pitch bend moves this slot; 0 means the wheel bends no pitch, so it is free to drive targets through CC In PB
 │   ├── Bend: [-100..100] %                      ← internal types and MIDI Inst. (which sends it as a pitch bend ramp on its channel); live only, never saved, 0 after a load; share of Bend Range; a binding target (Aux, faders, XY, LFOs, CC In, X/Y)
+│   ├── Vibrato (group)                          ← internal types only; saved with the patch (`instruments.N.vibrato`); every voice runs its own LFO in the engine, restarted at Phase on each note, on top of the slot's bend; never sent to MIDI out
+│   │   ├── Enabled: [on | off]                  ← default off; off or Depth 0 leave every voice on its plain path
+│   │   ├── Depth: [0..100] c                    ← default 20; the swing either way, in cents
+│   │   ├── Rate: [0.5..12] Hz (frequency steps) ← default 5.5; saved in hundredths of a hertz (`rateHz` 50..1200)
+│   │   ├── Delay: [0..2000] ms (time steps)     ← default 0; each note starts straight and the depth fades in linearly over Delay
+│   │   └── Phase: [0..360] deg step 5           ← default 0; where each note's LFO starts: 0 the middle rising, 90 the top
 │   ├── Signal (action)                          ← internal types only; full-screen scope / spectrum / waterfall of this slot
 │   ├── Auto Label: [on | off]                   ← on: label follows Type (`Synth`, `FM`, `Plucked`, `Drum`, `Sampler`, `MIDI Inst.`, `MIDI Drum`)
 │   ├── Name: (text, max 32)                     ← editing sets Auto Label off; uppercase, lowercase, digits, space, `_`, `-`

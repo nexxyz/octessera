@@ -108,6 +108,26 @@ fn gate_items(prefix: &str, gate: super::NativeMenuNoteGate) -> [NativeMenuItem;
     [mode, length]
 }
 
+/// The Vibrato group every internal instrument shows next to its Bend rows.
+fn vibrato_group(
+    prefix: &str,
+    vibrato: &crate::native_runner::vibrato::NativeVibrato,
+) -> NativeMenuItem {
+    let voice_key = format!("{prefix}.vibrato");
+    let mut children = vec![bool_item(
+        "Enabled",
+        format!("{voice_key}.enabled"),
+        vibrato.enabled,
+    )];
+    children.extend(
+        crate::native_runner::vibrato::VIBRATO_ROWS
+            .iter()
+            .zip(vibrato.values)
+            .map(|(row, value)| super::voice_shaping_groups::shaping_item(&voice_key, row, value)),
+    );
+    group("Vibrato", children)
+}
+
 /// The factory presets of an instrument family as menu `(id, label)` choices.
 pub(super) fn factory_preset_choices(
     family: &str,
@@ -247,6 +267,7 @@ pub(super) fn instrument_group(config: InstrumentMenuConfig<'_>) -> NativeMenuIt
             100,
             1,
         ));
+        children.push(vibrato_group(&prefix, &config.slot.vibrato));
     }
     children.push(bool_item(
         "Auto Label",

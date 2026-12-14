@@ -3,7 +3,8 @@ use crate::{
 };
 use realtime_engine::synth::{
     prepare_momentary_fx_start_with_epoch, prepare_momentary_fx_update, DrumParamId, EngineEvent,
-    FmParamId, PluckParamId, SampleBankParamId, SynthParamId, DEFAULT_AUDIO_SAMPLE_RATE,
+    FmParamId, PluckParamId, SampleBankParamId, SynthParamId, VibratoParamId,
+    DEFAULT_AUDIO_SAMPLE_RATE,
 };
 use serde_json::Value;
 use std::collections::BTreeMap;
@@ -161,6 +162,17 @@ pub fn apply_runtime_audio_command(
             instrument_slot: index_u8(*instrument_slot, "instrument slot")?,
             generation: *generation,
             param: param_id(SampleBankParamId::from_path(path), "sample", path)?,
+            value: *value,
+        }),
+        RuntimeAudioCommand::SetVibratoParam {
+            instrument_slot,
+            generation,
+            path,
+            value,
+        } => host.send_audio_event(EngineEvent::SetVibratoParam {
+            instrument_slot: index_u8(*instrument_slot, "instrument slot")?,
+            generation: *generation,
+            param: param_id(VibratoParamId::from_path(path), "Vibrato", path)?,
             value: *value,
         }),
         RuntimeAudioCommand::SetFxBusParam {
