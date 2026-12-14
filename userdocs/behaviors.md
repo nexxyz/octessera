@@ -110,24 +110,24 @@ otherwise it waits politely for the scan.
 | `cyclic` | Cellular | Multi-state wave fronts chasing each other round the grid. |
 | `forest fire` | Cellular | Trees grow, catch from burning neighbors and occasionally get zapped by lightning. Presses set tiles burning. |
 | `life` | Cellular | Conway-style cells that are born, survive and die, plus optional glider injection. |
-| `predator prey` | Cellular | Grass feeds herbivores, herbivores feed predators, and starvation keeps the ecosystem moving. |
+| `predator prey` | Cellular | Grass feeds herbivores, herbivores feed predators, and starvation keeps the ecosystem moving. A press cycles its tile through empty, grass, herbivore and predator. |
 | `twinkle` | Cellular | Stars appear one at a time, linger and fade. Cluster Bias decides whether they bunch up or scatter. |
 | `ink` | Fields | Pigment blooms, diffuses and fades. Press for a splash, then listen as it thins out. |
 | `ising` | Fields | Magnetic domains flipping under temperature, noise and field pressure. |
 | `kuramoto` | Fields | Coupled phases drifting toward sync. Notes come at wrap flashes, not from a permanently lit grid. |
-| `lightning` | Fields | Branching leaders crawl toward a target edge, flash when they connect, then decay and restart. |
+| `lightning` | Fields | Branching leaders crawl toward a target edge, flash when they connect, then decay and restart. A press starts a strike from its tile. |
 | `raindrops` | Fields | Drops and ripples. Great for sparse starts that bloom into motion. |
 | `reaction diffusion` | Fields | Two chemicals chasing each other into spots and edges. Seed it and let it brew. |
-| `rivers` | Fields | Rain falls, water finds downhill paths, and the terrain slowly erodes. |
+| `rivers` | Fields | Rain falls, water finds downhill paths, and the terrain slowly erodes. A press pours water on its tile. |
 | `wave` | Fields | A vibrating membrane: impulses travel, reflect at the edges and fade. |
 | `fractal explorer` | Geometry | A drifting Mandelbrot/Julia explorer that turns changes in detail into accents. |
 | `maze growth` | Geometry | Maze corridors carve, walkers wander them, and old passages sometimes crumble back to wall. |
 | `shapes` | Geometry | Rings, disks, diamonds, crosses or x's grow out from a tile; crossing outlines cancel out, while disks just relight. |
-| `coral` | Growth | Competing colonies grow along exposed edges, leave skeletons and break off in chunks. |
+| `coral` | Growth | Competing colonies grow along exposed edges, leave skeletons and break off in chunks. A press plants colony A, B, or clears the tile, in turn. |
 | `cracks` | Growth | Crack tips crawl through stressed glass until the pane shatters and clears. |
 | `crystal growth` | Growth | Icy clusters spreading by cross, diagonal or snowflake symmetry. Press to seed or refresh. |
 | `dla` | Growth | Diffusion-limited aggregation. Slow-growing clusters; more sculpture than step sequencer. |
-| `physarum` | Growth | Slime agents sniff trails and food, leaving evaporating paths. |
+| `physarum` | Growth | Slime agents sniff trails and food, leaving evaporating paths. A press puts food on a tile, or takes it away. |
 | `vines` | Growth | Tendrils climb toward light, branch, leaf out and prune themselves back. |
 | `boids` | Motion | A small flock steering by separation, alignment and cohesion. It chirps when agents enter new tiles. |
 | `bounce` | Motion | Particles bouncing through the grid. Good for kinetic, repeating patterns. |
