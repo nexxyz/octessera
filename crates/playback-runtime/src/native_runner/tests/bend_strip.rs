@@ -331,3 +331,44 @@ fn an_lfo_on_the_bend_row_swings_both_ways_around_the_saved_zero() {
         "{lowest}..{highest}"
     );
 }
+
+/// The runtime a MIDI Inst. slot's bend goes through: turning MIDI Active off puts the bend at
+/// center on the wire before MIDI out goes quiet.
+#[test]
+fn midi_active_turning_off_sends_the_center_bend_to_a_midi_inst_slots_channel() {
+    let mut runner = super::midi_note_in::keyboard_runner("keys");
+    runner.instruments[0].kind = InstrumentType::Midi;
+    runner.instruments[0].midi_enabled = true;
+    runner.instruments[0].midi_channel = 3;
+    runner.audio_io.usb_midi_out_enabled = true;
+    runner.rebuild_menu();
+    let mut runtime = crate::PlaybackRuntime::new(crate::RuntimeConfig {
+        bpm: 120.0,
+        sync_source: crate::SyncSource::Internal,
+        midi_clock_out_enabled: false,
+        midi_out_enabled: true,
+        midi_out_internal_channels: 0,
+        midi_echo_guard: false,
+    });
+    let mut host = crate::tests::support::FakeHost::default();
+    let bend = crate::MidiControlChange::parse(&[0xE0, 0x7F, 0x7F]).unwrap();
+    let messages = runner.send(bend.into()).unwrap();
+    runtime.ingest_runner_messages(messages, &mut host).unwrap();
+    assert!(host
+        .midi_messages
+        .iter()
+        .any(|bytes| bytes == &[0xE2, 0x7F, 0x7F]));
+    host.midi_messages.clear();
+
+    assert!(runner.menu.set_bool_value_for_key("midiEnabled", false));
+    runner.apply_or_schedule_menu_key("midiEnabled").unwrap();
+    let messages = runner.messages_without_snapshot().unwrap();
+    runtime.ingest_runner_messages(messages, &mut host).unwrap();
+    assert!(
+        host.midi_messages
+            .iter()
+            .any(|bytes| bytes == &[0xE2, 0x00, 0x40]),
+        "{:?}",
+        host.midi_messages
+    );
+}
