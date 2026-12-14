@@ -227,6 +227,7 @@ mod numeric_row_bindings;
 mod one_shot_gate;
 mod one_shot_ratchet_spacing;
 mod pattern_press_edits;
+mod pending_count_round_trip;
 mod performance_view;
 mod picker_rows;
 mod play_fader_tiles;
