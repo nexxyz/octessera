@@ -25,6 +25,7 @@ class UpdaterTests(UpdaterFixture):
         self.assertEqual(self.invoke("check").stdout.decode().strip(), "v1.3.0 available (installed v1.0.0)")
 
     def test_check_and_apply_agree_when_no_release_fits_this_board(self):
+        self.write_staged(ORANGE)
         self.publish("1.1.0", profile=ORANGE)
         for action in ("check", "apply"):
             result = self.invoke(action)
