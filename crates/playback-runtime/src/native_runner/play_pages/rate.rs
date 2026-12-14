@@ -74,8 +74,9 @@ impl NativeRunner {
         }
     }
 
-    /// Layers the Rate page asked to resync start their next step, and their scan, on the bar this
-    /// pulse starts, the layers Play primes with their first step due there, as at Play.
+    /// Layers the Rate page asked to resync start over on the bar this pulse starts, as at Play:
+    /// their next step and scan, a Looper's position, a Sequencer's count and page, a pattern's
+    /// cycle, the layers Play primes with their first step due there.
     pub(in crate::native_runner) fn apply_due_rate_resyncs(&mut self) {
         if !self.play_live.rate_resyncs.contains(&true) {
             return;
@@ -107,10 +108,13 @@ impl NativeRunner {
                 if matches!(
                     slot.engine.state(),
                     platform_core::NativeBehaviorState::Pattern(_)
+                        | platform_core::NativeBehaviorState::Looper(_)
+                        | platform_core::NativeBehaviorState::Sequencer(_)
                 ) {
                     slot.engine.reset_transport_phase();
                 }
             }
+            self.sync_sequencer_page_rows(layer);
         }
     }
 

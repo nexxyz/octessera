@@ -404,7 +404,8 @@ The `ms` rows use the curved time steps from
   and changes nothing (the page never turns scanning on). Releasing Shift returns to Step Rate.
 - Pressing the lit tile of a layer, in either view, arms a resync for it (`L3 resync`) instead of
   changing a value: at the next bar line it restarts as at Play, so its steps and scan follow the
-  bar grid again. A layer Play primes (the Looper, a pattern behavior, a scanning Sequencer)
+  bar grid again; a Looper's position, a Sequencer's Advance count and page, and a pattern's
+  cycle start over with it. A layer Play primes (the Looper, a pattern behavior, a scanning Sequencer)
   plays a step on the bar, its scan restarting at its first position there; any other layer plays
   its first step, at its first scan position, one step after the bar. Stop and every patch load drop a resync that has not landed yet.
 - LEDs: the current value bright, the others dim; straight values green (Step Rate) or white
