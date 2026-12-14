@@ -206,10 +206,11 @@ pub(super) fn user_data_transfer_display(
             "Restore backup?".into(),
             if playing {
                 vec![
-                    "Stops playback and".into(),
-                    "replaces the".into(),
-                    "music on here.".into(),
-                    "Main: Restore".into(),
+                    "Stop playback".into(),
+                    "and restore?".into(),
+                    "Replaces the music".into(),
+                    "on here.".into(),
+                    "Main: Confirm".into(),
                     "Back: Cancel".into(),
                 ]
             } else {
@@ -224,8 +225,8 @@ pub(super) fn user_data_transfer_display(
         RuntimeUserDataTransferPhase::ConfirmExport => (
             "Export backup?".into(),
             vec![
-                "Stops playback".into(),
-                "and exports.".into(),
+                "Stop playback".into(),
+                "and export?".into(),
                 "Main: Confirm".into(),
                 "Back: Cancel".into(),
             ],

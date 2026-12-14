@@ -315,8 +315,8 @@ fn an_export_request_asks_to_stop_playback_and_the_board_takes_the_answer() {
     assert_eq!(
         snapshot["display"]["lines"],
         json!([
-            "Stops playback",
-            "and exports.",
+            "Stop playback",
+            "and export?",
             "Main: Confirm",
             "Back: Cancel"
         ])
@@ -357,10 +357,11 @@ fn the_restore_question_says_it_stops_playback_only_while_playing() {
     assert_eq!(
         playing["display"]["lines"],
         json!([
-            "Stops playback and",
-            "replaces the",
-            "music on here.",
-            "Main: Restore",
+            "Stop playback",
+            "and restore?",
+            "Replaces the music",
+            "on here.",
+            "Main: Confirm",
             "Back: Cancel"
         ])
     );

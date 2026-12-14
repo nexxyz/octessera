@@ -304,6 +304,10 @@ impl NativeRunner {
                 self.transport.pending_resync = true;
             } else if self.display.ui.shift_held {
                 return self.send_transport_stop();
+            } else if self.transport.transport != RuntimeTransportState::Playing
+                && self.playback_start_refused()
+            {
+                return self.messages_with_snapshot();
             } else {
                 let starting = self.transport.transport == RuntimeTransportState::Stopped;
                 if starting {
