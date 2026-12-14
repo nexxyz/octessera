@@ -152,12 +152,32 @@ fn a_restart_row_on_a_factory_layer_keeps_the_other_rows() {
 /// that count, and Reset starts the world over with it.
 #[test]
 fn a_layer_with_no_config_shows_and_resets_to_its_boids_and_orbit_count() {
-    for (behavior, key, count) in [("boids", "flockSize", 12), ("orbit", "particleCount", 8)] {
+    for (behavior, key, default, count) in [
+        ("boids", "flockSize", 12, 5),
+        ("orbit", "particleCount", 8, 3),
+    ] {
         let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
         select_behavior(&mut runner, behavior);
         runner.set_layer_behavior_config(0, behavior, json!({}));
         runner.rebuild_menu();
-        assert_eq!(menu_number(&runner, 0, key), count, "{behavior} row");
+        assert_eq!(menu_number(&runner, 0, key), default, "{behavior} row");
+
+        let behavior_kind = platform_core::get_native_behavior(behavior).unwrap();
+        runner
+            .replace_layer_engine_with_config(
+                0,
+                behavior_kind,
+                json!({}),
+                Some(json!({ "activeCount": count })),
+            )
+            .unwrap();
+        runner.set_layer_behavior_config(0, behavior, json!({}));
+        runner.rebuild_menu();
+        assert_eq!(
+            menu_number(&runner, 0, key),
+            count,
+            "{behavior} row, saved world"
+        );
 
         runner
             .execute_menu_action(NativeMenuAction::ResetBehavior)
