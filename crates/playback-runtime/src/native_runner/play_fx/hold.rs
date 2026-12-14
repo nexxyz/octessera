@@ -51,6 +51,7 @@ impl NativeRunner {
             tile_id: id,
             fx_type,
             voice_id,
+            edits: Default::default(),
         });
         effects
     }
@@ -106,6 +107,7 @@ impl NativeRunner {
                 tile_id,
                 fx_type,
                 voice_id,
+                edits: Default::default(),
             });
             return Some(effects);
         }
@@ -113,34 +115,44 @@ impl NativeRunner {
     }
 
     /// A Play FX row change, by menu edit, Aux or modulation, reaches the sounding effect of the
-    /// row's type: it gets its tile's settings with that row changed. The tile keeps its stored
-    /// settings, so a takeover or fallback plays them again.
+    /// row's type: it gets its tile's settings with every row changed since it began sounding.
+    /// The tile keeps its stored settings, so a takeover or fallback plays them again.
     pub(in crate::native_runner) fn update_held_play_fx_param(&mut self, param: &str) {
         let Some(value) = self.play_fx_selected.params.get(param).copied() else {
             return;
         };
+        let fx_type = self.play_fx_selected.fx_type.clone();
         let Some(active) = self
             .active_play_fx
-            .iter()
-            .find(|active| active.fx_type == self.play_fx_selected.fx_type)
-            .cloned()
+            .iter_mut()
+            .find(|active| active.fx_type == fx_type)
         else {
             return;
         };
-        let Some(mut assignment) = self
-            .play_fx_assignments
-            .iter()
-            .find(|assignment| play_fx_tile_id(assignment.x, assignment.y) == active.tile_id)
-            .cloned()
-        else {
+        active.edits.insert(param.into(), value);
+        let active = active.clone();
+        let Some(assignment) = self.held_play_fx_assignment(&active) else {
             return;
         };
-        assignment.config.params.insert(param.into(), value);
         if let RuntimePlatformEffect::AudioCommand { command } =
             self.play_fx_update_effect(&active.voice_id, &assignment)
         {
             self.queue_audio_command(command);
         }
+    }
+
+    /// The tile's assignment with the rows turned since it began sounding.
+    pub(in crate::native_runner) fn held_play_fx_assignment(
+        &self,
+        active: &NativeActivePlayFx,
+    ) -> Option<NativePlayFxAssignment> {
+        let mut assignment = self
+            .play_fx_assignments
+            .iter()
+            .find(|assignment| play_fx_tile_id(assignment.x, assignment.y) == active.tile_id)?
+            .clone();
+        assignment.config.params.extend(active.edits.clone());
+        Some(assignment)
     }
 
     fn play_fx_held(&self, id: &str) -> bool {

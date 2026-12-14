@@ -1,0 +1,43 @@
+use super::*;
+use crate::native_runner::modulation::target::classify_key;
+use crate::native_runner::play_fx::config::play_fx_types;
+
+/// How many keys under `prefix` a picker offers, and which of them cannot be assigned.
+fn offered_under(runner: &mut NativeRunner, prefix: &str) -> (usize, Vec<String>) {
+    runner.rebuild_menu();
+    let mut offered = Vec::new();
+    offered_bindings(&runner.menu.browsable_root(), &mut offered);
+    offered.retain(|binding| binding.key.starts_with(prefix));
+    let count = offered.len();
+    let refused = offered
+        .into_iter()
+        .map(|binding| binding.key)
+        .filter(|key| classify_key(key).is_none())
+        .collect();
+    (count, refused)
+}
+
+#[test]
+fn every_play_fx_row_a_picker_offers_can_be_assigned() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    for fx_type in play_fx_types() {
+        runner.menu.set_enum_value_for_key("play.fx.type", fx_type);
+        runner.apply_or_schedule_menu_key("play.fx.type").unwrap();
+        let (count, refused) = offered_under(&mut runner, "play.fx.");
+        assert!(count > 0, "{fx_type} offers nothing");
+        assert_eq!(refused, Vec::<String>::new(), "{fx_type}");
+    }
+}
+
+#[test]
+fn every_behavior_row_a_picker_offers_can_be_assigned() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    let mut offered = 0;
+    for behavior_id in platform_core::list_native_behavior_ids() {
+        select_behavior(&mut runner, behavior_id);
+        let (count, refused) = offered_under(&mut runner, "layers.0.build.behaviorConfig.");
+        assert_eq!(refused, Vec::<String>::new(), "{behavior_id}");
+        offered += count;
+    }
+    assert!(offered > 100, "{offered}");
+}

@@ -58,3 +58,65 @@ fn page_rows_follow_advance_and_a_settings_edit_keeps_the_page_in_view() {
     );
     assert_eq!(page_row(&runner), Some(2));
 }
+
+/// A Rate resync starts an advancing Sequencer over as Play does: the view goes back to page
+/// 1, 1 and Advance counts from the bar again.
+#[test]
+fn a_rate_resync_takes_an_advancing_sequencer_back_to_its_first_page() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig {
+        behavior_id: "sequencer".into(),
+        ..NativeRunnerConfig::default()
+    })
+    .unwrap();
+    runner.rebuild_menu();
+    edit_page_setting(&mut runner, "pagesX", 1);
+    edit_page_setting(&mut runner, "advanceSteps", 1);
+    runner.transport.transport = RuntimeTransportState::Playing;
+    let advance = runner.layers[0].behavior_config["advanceSteps"]
+        .as_u64()
+        .unwrap() as u32;
+    let step = runner.step_pulses_for_layer(0);
+    internal_pulses(&mut runner, step * (advance + 1));
+    let page = |runner: &NativeRunner| runner.layers[0].engine.state().page_in_view();
+    assert_eq!(page(&runner), Some((2, 1)));
+
+    runner.play_live.rate_resyncs[0] = true;
+    while runner.play_live.rate_resyncs[0] {
+        internal_pulses(&mut runner, 1);
+    }
+
+    assert_eq!(page(&runner), Some((1, 1)));
+    let row = "layers.0.build.behaviorConfig.pageX";
+    assert_eq!(runner.menu.number_for_key(row), Some(1));
+}
+
+/// A Rate resync leaves a quantized Keys layer's tap waiting for its step, as a resync before
+/// the step would otherwise drop the note.
+#[test]
+fn a_rate_resync_keeps_a_keys_tap_waiting_for_its_step() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig {
+        behavior_id: "keys".into(),
+        behavior_config: serde_json::json!({ "quantize": "step" }),
+        ..NativeRunnerConfig::default()
+    })
+    .unwrap();
+    runner.transport.transport = RuntimeTransportState::Playing;
+    runner.layers[0]
+        .engine
+        .set_step_phase(platform_core::StepPhase::FirstHalf);
+    runner.layers[0]
+        .engine
+        .on_input(platform_core::DeviceInput::GridPress { x: 0, y: 0 })
+        .unwrap();
+
+    runner.play_live.rate_resyncs[0] = true;
+    runner.transport.current_ppqn_pulse = 96;
+    runner.transport.swung_ppqn_pulse = 96;
+    runner.apply_due_rate_resyncs();
+
+    assert!(!runner.play_live.rate_resyncs[0]);
+    let platform_core::NativeBehaviorState::Keys(keys) = runner.layers[0].engine.state() else {
+        panic!("keys layer")
+    };
+    assert!(keys.pressed_tiles.iter().any(|pressed| *pressed));
+}

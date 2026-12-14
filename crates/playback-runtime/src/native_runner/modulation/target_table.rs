@@ -86,8 +86,19 @@ pub(super) fn fx_field_target(field: &str) -> Option<(TargetValueKind, TargetMod
     field_tag(FX_FIELDS, field).map(FieldTag::target)
 }
 
+/// A Play FX row of any type: the percent rows are smooth, the rest step.
 pub(super) fn play_field_mode(field: &str) -> Option<TargetMode> {
-    field_tag(PLAY_FIELDS, field).map(|tag| tag.target().1)
+    use super::super::play_fx::config::{play_fx_param_specs, play_fx_types};
+    play_fx_types()
+        .flat_map(play_fx_param_specs)
+        .any(|param| param.key == field)
+        .then(|| {
+            if field.ends_with("Pct") {
+                TargetMode::Numeric
+            } else {
+                TargetMode::Discrete
+            }
+        })
 }
 
 const FX_FIELDS: &[(&str, FieldTag)] = &[
@@ -130,22 +141,17 @@ const FX_FIELDS: &[(&str, FieldTag)] = &[
     ("warpDepthPct", Additive),
 ];
 
-const PLAY_FIELDS: &[(&str, FieldTag)] = &[
-    ("rateHz", Stepped),
-    ("depthPct", Additive),
-    ("releaseMs", Stepped),
-    ("mixPct", Additive),
-    ("cutoffPct", Additive),
-    ("resonancePct", Additive),
-    ("sweepInMs", Stepped),
-    ("sweepOutMs", Stepped),
-    ("semitones", Stepped),
-    ("cents", Stepped),
-    ("slideInMs", Stepped),
-    ("slideOutMs", Stepped),
-];
-
 const BEHAVIOR_CONFIG_FIELDS: &[(&str, FieldTag)] = &[
+    ("density", Stepped),
+    ("birthChancePct", Stepped),
+    ("fadeChancePct", Stepped),
+    ("starLife", Stepped),
+    ("clusterBiasPct", Stepped),
+    ("pagesX", Stepped),
+    ("pagesY", Stepped),
+    ("pageX", Stepped),
+    ("pageY", Stepped),
+    ("advanceSteps", Stepped),
     ("randomCellsPerTick", Stepped),
     ("randomTickInterval", Stepped),
     ("gliderSpawnInterval", Stepped),

@@ -24,7 +24,7 @@ platform_core::wire_name_enum! {
 pub(crate) struct ArpSpeed(u8);
 
 impl ArpSpeed {
-    pub(crate) const ALL: [Self; 11] = [
+    pub(crate) const ALL: [Self; 13] = [
         Self(3),
         Self(4),
         Self(6),
@@ -34,7 +34,9 @@ impl ArpSpeed {
         Self(24),
         Self(32),
         Self(48),
+        Self(64),
         Self(96),
+        Self(128),
         Self(192),
     ];
 
@@ -48,7 +50,9 @@ impl ArpSpeed {
             24 => "1/8",
             32 => "1/4T",
             48 => "1/4",
+            64 => "1/2T",
             96 => "1/2",
+            128 => "1/1T",
             192 => "1/1",
             _ => "1/16",
         }

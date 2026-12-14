@@ -24,27 +24,29 @@ life triggerTypes: 269c3618
 life triggerTypes wrong kind: ac30d4bf
 life width: aba158d4
 life width wrong kind: d12d03e3
-sequencer base: 54ae875b
-sequencer advanceSteps: b0dda218
-sequencer advanceSteps wrong kind: 7fc6fa5a
-sequencer height: 98469849
-sequencer height wrong kind: 7fc6fa5a
-sequencer mode: 651d1748
-sequencer mode wrong kind: 17fd7381
-sequencer pageX: 98469849
-sequencer pageX wrong kind: 7fc6fa5a
-sequencer pageY: 98469849
-sequencer pageY wrong kind: 7fc6fa5a
-sequencer pagesX: d991d39b
-sequencer pagesX wrong kind: 7fc6fa5a
-sequencer pagesY: dcf15343
-sequencer pagesY wrong kind: 7fc6fa5a
-sequencer tiles: 8e66902d
-sequencer tiles wrong kind: 7ccb6e18
-sequencer triggerTypes: 2ef72f06
-sequencer triggerTypes wrong kind: 84e4b173
-sequencer width: 98469849
-sequencer width wrong kind: 7fc6fa5a
+sequencer base: 120dc748
+sequencer advanceSteps: f5a46f3f
+sequencer advanceSteps wrong kind: cdb4b137
+sequencer height: e95bce7b
+sequencer height wrong kind: cdb4b137
+sequencer mode: 292a177c
+sequencer mode wrong kind: caa57536
+sequencer pageX: e95bce7b
+sequencer pageX wrong kind: cdb4b137
+sequencer pageY: e95bce7b
+sequencer pageY wrong kind: cdb4b137
+sequencer pagesX: 8ef52477
+sequencer pagesX wrong kind: cdb4b137
+sequencer pagesY: 74c4888d
+sequencer pagesY wrong kind: cdb4b137
+sequencer tickCounter: 56d5de88
+sequencer tickCounter wrong kind: 2d4c8bad
+sequencer tiles: 1f30cff4
+sequencer tiles wrong kind: 0e13fc55
+sequencer triggerTypes: 8ba55da4
+sequencer triggerTypes wrong kind: ff705d36
+sequencer width: e95bce7b
+sequencer width wrong kind: cdb4b137
 keys base: a844e809
 keys heldTiles: 4c35c80d
 keys heldTiles wrong kind: 01e4430e

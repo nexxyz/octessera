@@ -400,12 +400,14 @@ pub(super) struct NativePlayFxAssignment {
 }
 
 /// A sounding Play FX type: the lit tile and the engine voice it drives, which a same-type sweep
-/// takeover keeps from the tile that started it.
+/// takeover keeps from the tile that started it. `edits` are the rows turned since it began
+/// sounding; the tile's own stored settings stay as they were.
 #[derive(Clone, Debug, PartialEq)]
 pub(super) struct NativeActivePlayFx {
     pub(super) tile_id: String,
     pub(super) fx_type: String,
     pub(super) voice_id: String,
+    pub(super) edits: std::collections::BTreeMap<String, i64>,
 }
 
 impl NativeFxBus {

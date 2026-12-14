@@ -213,6 +213,12 @@ impl NativeRunner {
             if field == "arp.mode" {
                 self.menu.show_link_arp_rows(index, &link.arp);
             }
+            if field == "scanMode" {
+                self.menu.show_link_scanning_rows(index, link);
+            }
+            if (field.starts_with("x.") || field.starts_with("y.")) && field.ends_with(".enabled") {
+                self.menu.show_link_axis_rows(index, link);
+            }
             self.apply_link_change(index, before);
             if field.starts_with("delayStamps.") {
                 self.show_delay_stamp_values(index);

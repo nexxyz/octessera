@@ -77,7 +77,8 @@ The menu lists the technical bank, then the musical bank, then Recording.
   enterable groups and activate their page too.
 - Entering `Play` activates the saved page. Back, Fn + left column (layer select), and entering
   Build, Link, Shape, or System leave the Play overlay without changing the saved page. Layer
-  selection does not move the menu.
+  selection does not move the menu. A Back that only finishes a row edit (any row, with or without a
+  key) on the page's own menu (`FX`, `XY`, `Faders`) ends the edit and keeps the page.
 - Grid releases on a Play page are consumed and never reach the active behavior.
 - Aux bindings keep their targets; switching pages does not alter them.
 - Every page dims the behavior tiles to a quarter and draws its markers on top. Fn
@@ -117,7 +118,7 @@ The menu lists the technical bank, then the musical bank, then Recording.
   muted; `B2 muted` / `B2 unmuted`) with the same rules as instrument mutes: never saved, cleared on
   boot and every patch load, Empty Patch included, and the engine gets volume 0 for a muted bus from every bus
   volume path while the stored volume keeps changing. A muted bus's marker dims. Column 5 is the
-  master (white): rows `1..7` set `System > Master Vol` through its menu edit and save System as
+  master (white): rows `1..7` set `System > Audio > Master Vol` through its menu edit and save System as
   a finished Master Vol edit does; it has no mute, so
   its row 0 has no marker. Columns 4, 6 and 7 have no markers either and keep the dimmed behavior
   tiles. Shift + press here never reaches the behavior or
@@ -243,9 +244,9 @@ The menu lists the technical bank, then the musical bank, then Recording.
   A slider in such a column keeps its target, but presses no longer set it. Each of the column's
   tiles holds one mapping:
   - `action`: a plain press runs `Action`, Shift + press runs `S+Action`, from the same list as an
-    Aux click (the active layer's behavior actions, Sample Assign per instrument, Assign FX, Reset
-    Behavior, Drum Preview, CC Learn, the trigger probability, Delay Stamp and Arp Pattern Assign,
-    Rec Audio, Rec A+V, Stop) and through the same menu action. A behavior action keeps the layer it was picked
+    Aux click (the active layer's behavior actions, Sample, Drum and MIDI Drum Assign per
+    instrument, Assign FX, Reset Behavior, Drum Preview, CC Learn, the trigger probability, Delay
+    Stamp, Note Mapping and Arp Pattern Assign, Rec Audio, Rec A+V, Stop) and through the same menu action. A behavior action keeps the layer it was picked
     on and runs there whichever layer is active (`Tile: L5 Reset`). If that layer's
     behavior no longer has it, or Sample Assign is on a non-sampler, the press only toasts
     `Tile: L5 Reset not active` (`S+Tile: ...` for Shift); an empty side, or an action-column
@@ -345,7 +346,8 @@ The `ms` rows use the curved time steps from
   press toasts `L3 triggers Custom`, as the `Shift+Fn` toggle does. `none` layers are dark and ignore
   presses, as on Rate.
 - Columns `3..4` are an unassigned gap. Bottom-row columns `5..7` are always-bright all-layer
-  actions: every layer to `0%`, `custom`, or `100%`, toasting `All triggers 100%`.
+  actions: every layer that has a behavior to `0%`, `custom`, or `100%`, toasting
+  `All triggers 100%`; a `none` layer is left alone, so a behavior put there later plays.
 - Filtering per layer: `zero` blocks all triggers, `full` passes all, `custom` uses the stored
   per-tile probability map with that layer's `Low Prob` and `High Prob`. Triggers mapped to
   `note off` always pass unless that layer's `Prob Note Off` is on, so a gated layer still releases
@@ -408,8 +410,9 @@ The `ms` rows use the curved time steps from
   `L3 scan 1/8`. Layers whose Scan Mode is `none` are dim; a press on one toasts `L3: not scanning`
   and changes nothing (the page never turns scanning on). Releasing Shift returns to Step Rate.
 - Pressing the lit tile of a layer, in either view, arms a resync for it (`L3 resync`) instead of
-  changing a value: at the next bar line it restarts as at Play, so its steps and scan follow the
-  bar grid again. A layer Play primes (the Looper, a pattern behavior, a scanning Sequencer)
+  changing a value: at the next bar line its steps and scan follow the bar grid again, as at Play;
+  only a Looper's position, a Sequencer's Advance count and page, and a pattern's cycle start
+  over with it, and every other behavior keeps its own phase. A layer Play primes (the Looper, a pattern behavior, a scanning Sequencer)
   plays a step on the bar, its scan restarting at its first position there; any other layer plays
   its first step, at its first scan position, one step after the bar. Stop and every patch load drop a resync that has not landed yet.
 - LEDs: the current value bright, the others dim; straight values green (Step Rate) or white

@@ -217,7 +217,7 @@ pub(crate) fn behavior_change_remaps_behavior_param_mods_and_aux_bindings() {
         invert: true,
     });
     runner.aux_bindings[0] = Some(NativeAuxBinding {
-        turn_key: Some("behaviorConfig.life.randomTickInterval".into()),
+        turn_key: Some("layers.0.build.behaviorConfig.randomTickInterval".into()),
         press_action: Some(NativeMenuAction::LayerBehaviorAction {
             layer_index: 0,
             action_type: "spawnRandom".into(),
@@ -242,7 +242,7 @@ pub(crate) fn behavior_change_remaps_behavior_param_mods_and_aux_bindings() {
     let aux = runner.aux_bindings[0].as_ref().unwrap();
     assert_eq!(
         aux.turn_key.as_deref(),
-        Some("behaviorConfig.brain.seedInterval")
+        Some("layers.0.build.behaviorConfig.seedInterval")
     );
     assert!(
         matches!(aux.press_action.as_ref(), Some(NativeMenuAction::LayerBehaviorAction { action_type, .. }) if action_type == "spawnRandom"),

@@ -11,8 +11,9 @@ can play the whole instrument instead of editing one layer.
 The pages come in two banks on the right-hand grid column. Hold *Fn* for the
 technical ones (from the bottom up: Mix, Pan, Route, Tempo, LFO, Faders) or *Shift* + *Fn* for the
 musical ones (FX, XY, Transpose, Rate, Trigger Gate), then press a tile
-in that column. Unlit tiles are free. *Back*, or *Fn* plus a layer in the left
-column, leaves the page.
+in that column. Unlit tiles are free. *Fn* + *Back*, or *Fn* plus a layer in the left
+column, leaves the page. Plain *Back* does too from inside a menu, but on the main menu it opens
+the [performance view](#playing-from-the-performance-view) instead (unless you turned `View on Back` off).
 
 | Page | What the grid becomes | Use it for |
 |---|---|---|
@@ -26,7 +27,7 @@ column, leaves the page.
 | XY | A two-axis touch surface. | Steering whatever you assign under `Play > XY > X Axis` and `Y Axis`. **Invert X**/**Invert Y** flip an axis, **Glide** smooths the moves, and **Release** picks whether it stays put or springs back to the center when you let go. *Shift* + tile parks it there after you let go. |
 | Transpose | Left column turns each layer's transpose on or off (*Shift* + left column: all of them at once); the rest is a three-octave piano, and the top row is a hold-to-bend strip (center is no bend, springs back when you let go). | Shifting Synth, FM, Plucked and enabled MIDI notes. Sampler and Drum tiles only follow when their **Follow Transp.** is on. Not saved with the patch. |
 | Rate | One row per layer, bottom row is Layer 1; the columns are step rates from 1/32 to 1/2, straight green and triplets blue. Hold *Shift* for each scanning layer's Scan Unit (straight in white). | Speeding a layer up or slowing it down mid-groove. Press a layer's lit tile to pull it back onto the bar at the next bar line. |
-| Trigger Gate | One row per layer, bottom row is Layer 1. The first three columns pick `0%`, `custom` or `100%`. | Blocking, allowing or probability-gating each layer live. The bottom row's right three tiles set every layer at once. Empty layers stay dark. |
+| Trigger Gate | One row per layer, bottom row is Layer 1. The first three columns pick `0%`, `custom` or `100%`. | Blocking, allowing or probability-gating each layer live. The bottom row's right three tiles set every layer with a behavior at once. Empty layers stay dark and are left alone. |
 
 Trigger Gate sets the layer's `Trigger Prob.` mode, so the patch remembers it.
 Hold *Fn* to see which layers are blocked: they're magenta in the left column.

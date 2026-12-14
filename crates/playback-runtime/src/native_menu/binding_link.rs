@@ -52,7 +52,7 @@ pub(super) fn link_global_binding_items(
             "number",
             Some(0),
             Some(200),
-            Some(1),
+            Some(5),
             vec![],
             target,
         ),

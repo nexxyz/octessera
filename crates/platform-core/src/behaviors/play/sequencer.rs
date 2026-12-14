@@ -140,8 +140,8 @@ impl BehaviorWorld for SequencerState {
         ]
     }
 
-    /// A plain single page saves exactly as before pages existed; pages kept outside a 1x1
-    /// canvas still save.
+    /// A plain single page saves as before pages existed, plus the count of steps played while
+    /// there is one; pages kept outside a 1x1 canvas still save.
     fn save(state: &SequencerState) -> Result<Value, String> {
         let mut value = serde_json::to_value(state).map_err(|error| error.to_string())?;
         let single_page = state.pages_x == 1
@@ -160,9 +160,11 @@ impl BehaviorWorld for SequencerState {
                 "pageY",
                 "advanceSteps",
                 "pages",
-                "tickCounter",
             ] {
                 object.remove(key);
+            }
+            if state.tick_counter == 0 {
+                object.remove("tickCounter");
             }
         }
         Ok(value)

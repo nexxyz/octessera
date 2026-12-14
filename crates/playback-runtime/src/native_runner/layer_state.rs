@@ -167,28 +167,40 @@ impl NativeRunner {
         let Some(to_behavior) = platform_core::get_native_behavior(to_behavior_id) else {
             return;
         };
-        if let Some(param_mods) = self
-            .layers
-            .get_mut(layer_index)
-            .map(|layer| &mut layer.param_mods)
-        {
-            for binding in param_mods.x.iter_mut().chain(param_mods.y.iter_mut()) {
-                if let Some(current) = binding.clone() {
-                    if let Some(next) =
-                        remap_behavior_param_binding(current, to_behavior, layer_index)
-                    {
-                        *binding = Some(next);
-                    }
-                }
+        let mut slots: Vec<&mut Option<NativeParamBinding>> = Vec::new();
+        for layer in &mut self.layers {
+            slots.extend(layer.param_mods.x.iter_mut());
+            slots.extend(layer.param_mods.y.iter_mut());
+        }
+        slots.push(&mut self.xy.x_binding);
+        slots.push(&mut self.xy.y_binding);
+        slots.extend(
+            self.midi_cc_mappings
+                .iter_mut()
+                .map(|slot| &mut slot.target),
+        );
+        slots.extend(self.faders.sliders.iter_mut().flatten());
+        for slot in slots {
+            if let Some(next) = slot
+                .clone()
+                .and_then(|current| remap_behavior_param_binding(current, to_behavior, layer_index))
+            {
+                *slot = Some(next);
             }
         }
 
-        for binding in &mut self.aux_bindings {
+        for binding in self
+            .aux_bindings
+            .iter_mut()
+            .chain(&mut self.shift_aux_bindings)
+        {
             let Some(aux) = binding else {
                 continue;
             };
             if let Some(turn_key) = aux.turn_key.clone() {
-                if let Some(remapped) = remap_behavior_binding_key(&turn_key, to_behavior, None) {
+                if let Some(remapped) =
+                    remap_behavior_binding_key(&turn_key, to_behavior, layer_index)
+                {
                     aux.turn_key = Some(remapped.key);
                 }
             }

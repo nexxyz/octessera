@@ -1,5 +1,6 @@
-//! Drum Preview, CC Learn and the trigger probability, Delay Stamp and Arp Pattern Assign, bound
-//! to an Aux click from its picker, run from the Play page as from their own menu rows.
+//! Drum, MIDI Drum, Note Mapping, trigger probability, Delay Stamp and Arp Pattern Assign, Drum
+//! Preview and CC Learn, bound to an Aux click from its picker, run from the Play page as from
+//! their own menu rows.
 
 use super::grid_assign::GridAssign;
 use super::in_place_menu_actions::press_key;
@@ -7,7 +8,10 @@ use super::tempo_modulation::{midi_runner, send_cc, set_menu_enum};
 use super::*;
 use crate::native_menu::PlatformAction;
 
-const ENTRIES: [&str; 5] = [
+const ENTRIES: [&str; 8] = [
+    "drum_assign.0.2",
+    "midi_drum_assign.1",
+    "note_assign.1",
     "drum_preview.0.2",
     "cc_learn.1",
     "prob_assign.0",
@@ -124,4 +128,37 @@ fn bound_stamp_assigns_wait_for_a_tile_on_their_layer() {
     grid_tap(&mut runner, 4, 0);
     let step = runner.layers[2].link.arp.pattern.steps[4].unwrap();
     assert_eq!((step.degree, step.variant), (1, StepVariant::Note));
+}
+
+#[test]
+fn bound_drum_midi_drum_and_note_assigns_wait_for_a_tile_and_are_not_active_on_another_kind() {
+    let mut runner = midi_runner();
+    runner.instruments[0].kind = InstrumentType::Drum;
+    runner.instruments[1].kind = InstrumentType::MidiDrum;
+    runner.rebuild_menu();
+
+    bind_aux1_click(&mut runner, "drum_assign.0.2");
+    click_aux1(&mut runner);
+    assert_eq!(
+        runner.grid_assign,
+        Some(GridAssign::Drum { slot: 0, voice: 2 })
+    );
+    runner.grid_assign = None;
+    runner.instruments[0].kind = InstrumentType::Synth;
+    let (_, toast) = click_aux1(&mut runner);
+    assert!(toast.contains("not active"), "{toast}");
+    assert_eq!(runner.grid_assign, None);
+
+    bind_aux1_click(&mut runner, "midi_drum_assign.1");
+    click_aux1(&mut runner);
+    assert_eq!(runner.grid_assign, Some(GridAssign::MidiDrum { slot: 1 }));
+    runner.grid_assign = None;
+    runner.instruments[1].kind = InstrumentType::Synth;
+    let (_, toast) = click_aux1(&mut runner);
+    assert!(toast.contains("not active"), "{toast}");
+
+    bind_aux1_click(&mut runner, "note_assign.1");
+    let (_, toast) = click_aux1(&mut runner);
+    assert_eq!(toast, "L2: press tiles to stamp");
+    assert_eq!(runner.grid_assign, Some(GridAssign::NoteStamp(1)));
 }

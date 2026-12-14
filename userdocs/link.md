@@ -147,7 +147,10 @@ whole with one note, or a held note can ring on.
   with it ending, and switching a lane off gives the sound back its own value. **Bend** swings the pitch
   by up to the instrument's **Bend Range**; 64 is no bend.
 - **Slot 1** and **Slot 2** can drive any mappable parameter (an FX mix, a
-  synth's detune, a bus volume), each with its own **Invert** row.
+  synth's detune, a bus volume), each with its own **Invert** row. A quick way
+  to fill them: highlight a mappable row, hold *Shift* and press one of the lit
+  lane tiles (the bottom two rows are X Slot 1 and 2, the left two columns Y
+  Slot 1 and 2). Pressing the same lane again inverts it, once more clears it.
 
 A `boids` flock drifting right can open a filter while a `wave` on another
 layer makes the delay bloom.

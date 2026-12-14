@@ -4,9 +4,10 @@ use super::{
 };
 use crate::native_runner::drum_config::DRUM_SOUNDS;
 
-/// The menu actions a click picker offers after the active layer's behavior actions: Sample
-/// Assign, Assign FX and Reset Behavior, Drum Preview, CC Learn, the trigger probability, Delay
-/// Stamp and Arp Pattern Assign, and Recording. Each runs from a click as from its menu row.
+/// The menu actions a click picker offers after the active layer's behavior actions: Sample,
+/// Drum and MIDI Drum Assign, Assign FX and Reset Behavior, Drum Preview, CC Learn, the trigger
+/// probability, Delay Stamp, Note Mapping and Arp Pattern Assign, and Recording. Each runs from
+/// a click as from its menu row.
 pub(super) fn menu_action_groups(
     slot: ClickPickerSlot,
     config: &NativeMenuConfig,
@@ -35,6 +36,30 @@ pub(super) fn menu_action_groups(
                         sample_slot: 0,
                     };
                     effect(label, format!("sample.{instrument}"), assign)
+                })
+                .collect(),
+        ),
+        group(
+            "Drum Assign",
+            instruments()
+                .map(|(instrument, _)| {
+                    let voices = (0..DRUM_SOUNDS.len()).map(|voice| {
+                        let assign = PlatformAction::DrumAssign {
+                            slot: instrument,
+                            voice,
+                        };
+                        effect("", format!("drum_assign.{instrument}.{voice}"), assign)
+                    });
+                    group(format!("I{}", instrument + 1), voices.collect())
+                })
+                .collect(),
+        ),
+        group(
+            "MIDI Drum Assign",
+            instruments()
+                .map(|(instrument, _)| {
+                    let assign = PlatformAction::MidiDrumAssign(instrument);
+                    effect("", format!("midi_drum_assign.{instrument}"), assign)
                 })
                 .collect(),
         ),
@@ -93,6 +118,16 @@ pub(super) fn menu_action_groups(
                 .map(|layer| {
                     let assign = PlatformAction::DelayStampAssign(layer);
                     effect("", format!("delay_assign.{layer}"), assign)
+                })
+                .collect(),
+        ),
+        group(
+            "Note Mapping",
+            layers
+                .clone()
+                .map(|layer| {
+                    let assign = PlatformAction::NoteStampAssign(layer);
+                    effect("", format!("note_assign.{layer}"), assign)
                 })
                 .collect(),
         ),

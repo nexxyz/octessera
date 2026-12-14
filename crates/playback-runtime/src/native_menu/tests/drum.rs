@@ -369,7 +369,10 @@ fn drum_help_covers_voice_edits_and_actions() {
         .filter(|target| {
             target.key.contains(".drum.")
                 || target.key.starts_with("action:drum.")
-                || target.path.contains(" > Drum") && !target.path.contains(" > Drum Preview")
+                || target.path.contains(" > Drum")
+                    && !target.path.contains(" > Drum Preview")
+                    && !target.path.contains("Click:")
+                    && !target.path.contains("Action:")
         })
         .collect::<Vec<_>>();
     assert!(targets
