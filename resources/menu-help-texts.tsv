@@ -322,6 +322,10 @@ link_aux_click_cc_learn_group	Menu > Link > Mappings > Aux Mappings > Aux * > *C
 link_aux_click_prob_assign_group	Menu > Link > Mappings > Aux Mappings > Aux * > *Click: * > Trigger Prob.		group	Trigger Prob.	Binds the Aux click to one layer's trigger probability Assign.	The next tiles you press take that layer's probability, wherever the menu is.
 link_aux_click_delay_assign_group	Menu > Link > Mappings > Aux Mappings > Aux * > *Click: * > Delay Stamps		group	Delay Stamps	Binds the Aux click to one layer's Delay Stamp Assign.	The next tiles you press step through that layer's stamps.
 link_aux_click_arp_assign_group	Menu > Link > Mappings > Aux Mappings > Aux * > *Click: * > Arp Pattern		group	Arp Pattern	Binds the Aux click to one layer's Arp Pattern Assign.	The grid then shows that layer's custom pattern, wherever the menu is.
+link_aux_click_drum_assign_group	Menu > Link > Mappings > Aux Mappings > Aux * > *Click: * > Drum Assign		group	Drum Assign	Binds the Aux click to start grid assignment of one drum voice.	Every instrument is listed; while one is not a Drum kit, its click only shows not active.
+link_aux_click_drum_assign_slot_group	Menu > Link > Mappings > Aux Mappings > Aux * > *Click: * > Drum Assign > I*		group	Drum Voices	The eight voices of this instrument's kit.	Pick one to bind it to this Aux click; the next tiles you press take that voice.
+link_aux_click_midi_drum_assign_group	Menu > Link > Mappings > Aux Mappings > Aux * > *Click: * > MIDI Drum Assign		group	MIDI Drum Assign	Binds the Aux click to start grid assignment of one MIDI Drum instrument's tiles.	Every instrument is listed; while one is not a MIDI Drum, its click only shows not active.
+link_aux_click_note_assign_group	Menu > Link > Mappings > Aux Mappings > Aux * > *Click: * > Note Mapping		group	Note Mapping	Binds the Aux click to one layer's Note Mapping Assign.	The next tiles you press take that layer's stamp, wherever the menu is.
 link_mappings_aux_click_none	*	action:aux_click_set_target	action	Clear Aux Click	Clears this Aux click, so it does nothing.	The Aux turn keeps its binding.
 link_mappings_x_invert_1	*	key:layers.*.paramMods.x.0.invert	bool	Slot 1 Invert	Flips Slot 1: the left edge gives high values, the right edge low ones.	
 link_mappings_x_invert_2	*	key:layers.*.paramMods.x.1.invert	bool	Slot 2 Invert	Flips Slot 2: the left edge gives high values, the right edge low ones.	
@@ -944,3 +948,7 @@ faders_tile_action_cc_learn	Tile Map > *Action: * > CC Learn		group	CC Learn	Let
 faders_tile_action_prob_assign	Tile Map > *Action: * > Trigger Prob.		group	Trigger Prob.	Lets a tile press start one layer's trigger probability Assign.	Pick the layer.
 faders_tile_action_delay_assign	Tile Map > *Action: * > Delay Stamps		group	Delay Stamps	Lets a tile press start one layer's Delay Stamp Assign.	Pick the layer.
 faders_tile_action_arp_assign	Tile Map > *Action: * > Arp Pattern		group	Arp Pattern	Lets a tile press start one layer's Arp Pattern Assign.	Pick the layer.
+faders_tile_action_drum_assign	Tile Map > *Action: * > Drum Assign		group	Drum Assign	Lets a tile press start grid assignment of one drum voice.	Pick the instrument, then the voice.
+faders_tile_action_drum_assign_slot	Tile Map > *Action: * > Drum Assign > I*		group	Drum Voices	The eight voices of this instrument's kit.	Pick one, then Assign to stamp it on tiles.
+faders_tile_action_midi_drum_assign	Tile Map > *Action: * > MIDI Drum Assign		group	MIDI Drum Assign	Lets a tile press start grid assignment of one MIDI Drum instrument's tiles.	Pick the instrument.
+faders_tile_action_note_assign	Tile Map > *Action: * > Note Mapping		group	Note Mapping	Lets a tile press start one layer's Note Mapping Assign.	Pick the layer.

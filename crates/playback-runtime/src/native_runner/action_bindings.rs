@@ -331,10 +331,16 @@ impl NativeRunner {
                 .instruments
                 .get(*instrument_slot)
                 .is_some_and(|instrument| instrument.kind == InstrumentType::Sampler),
-            NativeMenuAction::PlatformEffect(PlatformAction::DrumPreview { slot, .. }) => self
+            NativeMenuAction::PlatformEffect(
+                PlatformAction::DrumPreview { slot, .. } | PlatformAction::DrumAssign { slot, .. },
+            ) => self
                 .instruments
                 .get(*slot)
                 .is_some_and(|instrument| instrument.kind == InstrumentType::Drum),
+            NativeMenuAction::PlatformEffect(PlatformAction::MidiDrumAssign(slot)) => self
+                .instruments
+                .get(*slot)
+                .is_some_and(|instrument| instrument.kind == InstrumentType::MidiDrum),
             _ => true,
         }
     }

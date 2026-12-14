@@ -206,7 +206,7 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   nothing either way. Direct layers are unchanged.
 - A change to where the layer's presses and releases go, from the menu or a CC, Aux or Fader
   binding alike, drains the instruments the layer's note-on rows and Live Inst played before the
-  change: a row's Inst or Trig, Scan Mode on or off, Scan Axis, Sections, Lanes, the
+  change: a row's Inst or Trig Scan Mode on or off, Scan Axis, Sections, Lanes, the
   Arp turned on or off (Mode leaving or entering `none`) and the trigger gate closing. A drain
   releases every key on those instruments, drops the layer's queued presses (their releases still
   land), empties its Arp pools, forgets its live keys, so a finger let up later ends
@@ -533,13 +533,16 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   its target (`Trn I1 Cutoff: 151`).
 - `Turn` pickers are the shared parameter picker without `Range Min`/`Range Max`.
 - `Click` pickers list `(none)`, `Current` when bound, a `Behavior` group with the active layer's
-  behavior actions (when it has any), a `Sample Assign` group with one row per instrument, an
+  behavior actions (when it has any), a `Sample Assign` group with one row per instrument,
+  `Drum Assign` (each instrument's voices `I1 V1 Assign`..) and `MIDI Drum Assign`
+  (`I1 MIDI Assign`..), an
   `Actions` group with `Assign FX` and `Reset Behavior`, `Drum Preview` (each instrument's voices
   `I1 V1 Preview`..`I1 V8 Preview`), `CC Learn` (`CC1 Learn`..`CC8 Learn`), `Trigger Prob.`
-  (`L1 Prob. Assign`..), `Delay Stamps` (`L1 Delay Assign`..) and `Arp Pattern`
+  (`L1 Prob. Assign`..), `Delay Stamps` (`L1 Delay Assign`..), `Note Mapping`
+  (`L1 Note Assign`..) and `Arp Pattern`
   (`L1 Arp Assign`..), and a `Recording` group with
   `Rec Audio`, `Rec A+V` and `Stop`. These run from a click as from their menu rows, wherever the
-  menu is: a Drum Preview on an instrument that is no Drum kit only toasts `not active`. A behavior action is bound to the layer it
+  menu is: a Drum Preview or Drum Assign on an instrument that is no Drum kit, or a MIDI Drum Assign on one that is no MIDI Drum, only toasts `not active`. A behavior action is bound to the layer it
   was picked on and keeps running there after you select another layer; its picker keeps that
   action's Build name (`Click: Reset`).
 - Binding rules, auto-map, and toasts are defined under

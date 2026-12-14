@@ -774,7 +774,8 @@ change; only the distance per detent does.
   stays at root and the header shows the page.
 - Assignment modes keep priority: the first Back leaves the mode, the next closes the view.
 - Bound clicks run from the view: behavior actions, Play FX `Assign`, Sample, Drum and MIDI
-  Drum Assign, Drum Preview, CC Learn, trigger-probability, Delay Stamp and Arp Pattern Assign,
+  Drum Assign, Drum Preview, CC Learn, trigger-probability, Delay Stamp, Note Mapping and Arp
+  Pattern Assign,
   Faders Tile
   Map, recording and the modals. A sample browser click (open, enter, up) closes the view
   and opens its page. `Signal` stays blocked with `Signal: Not in view`.

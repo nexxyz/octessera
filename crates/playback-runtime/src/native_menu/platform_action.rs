@@ -192,6 +192,9 @@ impl PlatformAction {
     pub(crate) fn mapping_label(&self) -> Option<String> {
         Some(match self {
             Self::DrumPreview { slot, voice } => format!("I{} V{} Preview", slot + 1, voice + 1),
+            Self::DrumAssign { slot, voice } => format!("I{} V{} Assign", slot + 1, voice + 1),
+            Self::MidiDrumAssign(slot) => format!("I{} MIDI Assign", slot + 1),
+            Self::NoteStampAssign(layer) => format!("L{} Note Assign", layer + 1),
             Self::MidiCcLearn(slot) => format!("CC{} Learn", slot + 1),
             Self::TriggerProbabilityAssign(layer) => format!("L{} Prob. Assign", layer + 1),
             Self::DelayStampAssign(layer) => format!("L{} Delay Assign", layer + 1),
