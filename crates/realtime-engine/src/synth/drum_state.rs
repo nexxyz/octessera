@@ -24,7 +24,8 @@ pub(super) struct DrumState {
     pub(super) attack_step: f32,
     pub(super) burst_frames: u32,
     pub(super) seed: u32,
-    /// The pitch bend ratio `inc1` and `inc2` already include.
+    /// The slot's pitch bend ratio, applied to the unbent `inc1` and `inc2` as each frame reads
+    /// them, so a bend past the increment cap still comes back.
     pub(super) bend_ratio: f32,
 }
 
@@ -118,9 +119,6 @@ impl DrumState {
 
     /// Moves the hit's pitch to a bend of `ratio`, sweep included.
     pub(super) fn bend_to(&mut self, ratio: f32) {
-        let change = ratio / self.bend_ratio;
-        self.inc1 = (self.inc1 * change).min(self.max_increment);
-        self.inc2 = (self.inc2 * change).min(self.max_increment);
         self.bend_ratio = ratio;
     }
 
@@ -134,8 +132,8 @@ impl DrumState {
     }
 
     pub(super) fn next(&mut self) -> f32 {
-        self.phase1 = (self.phase1 + self.inc1).fract();
-        self.phase2 = (self.phase2 + self.inc2).fract();
+        self.phase1 = (self.phase1 + (self.inc1 * self.bend_ratio).min(self.max_increment)).fract();
+        self.phase2 = (self.phase2 + (self.inc2 * self.bend_ratio).min(self.max_increment)).fract();
         if self.sweep_remaining > 0 {
             self.inc1 = (self.inc1 * self.sweep_step).min(self.max_increment);
             self.inc2 = (self.inc2 * self.sweep_step).min(self.max_increment);

@@ -442,7 +442,10 @@ fn bending_a_plucked_string_down_does_not_pluck_it_again() {
     }
     let seed = state.seed;
     state.retune(110.0, 48_000);
-    assert!(state.delay > excitation + 1, "the delay grew past the excitation");
+    assert!(
+        state.delay > excitation + 1,
+        "the delay grew past the excitation"
+    );
     for _ in 0..8 {
         state.next(&mut ring);
     }

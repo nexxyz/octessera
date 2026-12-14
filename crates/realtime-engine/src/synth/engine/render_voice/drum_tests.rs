@@ -439,3 +439,16 @@ fn drum_key_tracking_follows_each_sound_from_its_own_note() {
         );
     }
 }
+
+#[test]
+fn a_drum_hit_bent_past_the_increment_cap_comes_back_to_its_own_pitch() {
+    use crate::synth::drum_state::DrumState;
+    let voice = DrumSound::Kick.default_voice();
+    let mut bent = DrumState::note_on(voice, 0, 100, 0, 48_000);
+    let mut plain = bent;
+    bent.bend_to(16.0);
+    bent.bend_to(1.0);
+    for _ in 0..64 {
+        assert_eq!(bent.next().to_bits(), plain.next().to_bits());
+    }
+}

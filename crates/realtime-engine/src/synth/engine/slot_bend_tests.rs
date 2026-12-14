@@ -142,11 +142,15 @@ fn a_drum_hit_follows_the_bend_ratio_and_keeps_its_sweep() {
         0,
         48_000,
     );
-    let before = (drum.inc1, drum.inc2);
+    let mut plain = drum;
     drum.bend_to(2.0);
-    assert_eq!((drum.inc1, drum.inc2), (before.0 * 2.0, before.1 * 2.0));
-    drum.bend_to(1.0);
-    assert_eq!((drum.inc1, drum.inc2), before);
+    drum.next();
+    plain.next();
+    assert!((drum.phase1 - 2.0 * plain.phase1).abs() < 1e-6);
+    assert!(
+        drum.sweep_remaining == plain.sweep_remaining,
+        "the sweep goes on"
+    );
 }
 
 #[test]
