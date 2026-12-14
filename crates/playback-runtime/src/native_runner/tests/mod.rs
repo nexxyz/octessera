@@ -103,6 +103,7 @@ mod behavior_palette;
 mod behavior_setting_edits_in_place;
 mod blockout_breaks;
 mod bluetooth;
+mod bound_link_rows;
 mod bound_behavior_actions;
 mod browser_and_help;
 mod canonical_defaults;
