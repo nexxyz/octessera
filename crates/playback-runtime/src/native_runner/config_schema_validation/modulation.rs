@@ -64,7 +64,7 @@ fn validate_midi_cc_mappings(runtime: &Map<String, Value>) -> Result<(), String>
     for (index, value) in slots.iter().enumerate() {
         let path = format!("runtimeConfig.midiCcMappings[{index}]");
         let slot = object_value(value, &path)?;
-        unsigned_field(slot, "cc", &path, 0, 127)?;
+        unsigned_field(slot, "cc", &path, 0, 129)?;
         unsigned_field(slot, "channel", &path, 0, 16)?;
         validate_binding_field(slot, "target", &path)?;
     }

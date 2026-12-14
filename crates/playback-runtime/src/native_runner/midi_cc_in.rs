@@ -2,7 +2,7 @@ use super::action_bindings::BindingTarget;
 use super::modulation::source::ModulationSourceId;
 use super::{param_binding_from_payload, param_binding_payload, NativeParamBinding, NativeRunner};
 use crate::protocol::RunnerMessage;
-use crate::runtime::{MidiControlChange, CHANNEL_PRESSURE, PITCH_BEND};
+use crate::runtime::{MidiControlChange, CHANNEL_PRESSURE, PITCH_BEND, POLY_PRESSURE};
 use serde_json::{json, Value};
 use std::time::{Duration, Instant};
 
@@ -13,12 +13,26 @@ const LEARN_TIMEOUT: Duration = Duration::from_secs(10);
 const OPTION_HYSTERESIS: f64 = 0.25;
 
 /// A CC value as a share of its target's range: 64 is the exact middle, so a bipolar target
-/// reaches 0, and 0 and 127 are its ends.
-fn cc_normalized(value: u8) -> f64 {
-    if value <= 64 {
-        f64::from(value) / 128.0
+/// reaches 0, and 0 and 127 are its ends. Pitch bend is the same over 14 bits: 8192 is the middle.
+fn cc_normalized(controller: u8, value: u16) -> f64 {
+    let (middle, top) = if controller == PITCH_BEND {
+        (8192, 16383)
     } else {
-        0.5 + f64::from(value - 64) / 126.0
+        (64, 127)
+    };
+    if value <= middle {
+        f64::from(value) / f64::from(middle * 2)
+    } else {
+        0.5 + f64::from(value - middle) / f64::from((top - middle) * 2)
+    }
+}
+
+/// What a CC number is called on the menu: `PB` and `AT` for pitch bend and channel pressure.
+fn cc_label(cc: u8) -> String {
+    match cc {
+        PITCH_BEND => "PB".into(),
+        CHANNEL_PRESSURE => "AT".into(),
+        cc => format!("CC {cc}"),
     }
 }
 
@@ -49,7 +63,7 @@ pub(super) struct NativeMidiCcMapping {
     pub(super) channel: u8,
     pub(super) target: Option<NativeParamBinding>,
     /// The last value the slot received; live only, a loaded patch starts without one.
-    pub(super) last_value: Option<u8>,
+    pub(super) last_value: Option<u16>,
 }
 
 impl NativeMidiCcMapping {
@@ -114,7 +128,8 @@ impl NativeRunner {
         };
         for (mapping, value) in self.midi_cc_mappings.iter_mut().zip(slots) {
             if let Some(cc) = value.get("cc").and_then(Value::as_u64) {
-                mapping.cc = u8::try_from(cc.min(127)).expect("clamped CC fits u8");
+                mapping.cc =
+                    u8::try_from(cc.min(u64::from(CHANNEL_PRESSURE))).expect("clamped CC fits u8");
             }
             if let Some(channel) = value.get("channel").and_then(Value::as_u64) {
                 mapping.channel = u8::try_from(channel.min(16)).expect("clamped channel fits u8");
@@ -131,11 +146,20 @@ impl NativeRunner {
         if !self.midi.enabled {
             return self.messages_without_snapshot();
         }
-        if change.controller == PITCH_BEND {
-            return self.send_keyboard_bend(change);
+        if change.controller >= PITCH_BEND && change.controller < POLY_PRESSURE {
+            if let Some(learn) = self.midi_cc_learn.take() {
+                self.learn_midi_cc(learn.slot, change);
+                return self.messages_with_snapshot();
+            }
+            self.feed_midi_cc_slots(&change);
+            if change.controller == PITCH_BEND {
+                return self.send_keyboard_bend(change);
+            }
+            self.forward_keyboard_control(&change);
+            return self.messages_without_snapshot();
         }
         self.forward_keyboard_control(&change);
-        if change.controller >= CHANNEL_PRESSURE {
+        if change.controller >= POLY_PRESSURE {
             return self.messages_without_snapshot();
         }
         if change.controller == RESET_ALL_CONTROLLERS {
@@ -154,10 +178,21 @@ impl NativeRunner {
             self.learn_midi_cc(learn.slot, change);
             return self.messages_with_snapshot();
         }
+        self.feed_midi_cc_slots(&change);
+        self.messages_without_snapshot()
+    }
+
+    /// Hands a CC, pitch bend or channel pressure to the CC In slots listening to it.
+    fn feed_midi_cc_slots(&mut self, change: &MidiControlChange) {
+        let value = if change.controller == PITCH_BEND {
+            change.bend14()
+        } else {
+            u16::from(change.value)
+        };
         let mut changed = false;
         for slot in 0..MIDI_CC_SLOT_COUNT {
-            if self.midi_cc_mappings[slot].listens_to(&change) {
-                self.midi_cc_mappings[slot].last_value = Some(change.value);
+            if self.midi_cc_mappings[slot].listens_to(change) {
+                self.midi_cc_mappings[slot].last_value = Some(value);
                 changed |= self.apply_midi_cc_source(slot);
             }
         }
@@ -166,7 +201,6 @@ impl NativeRunner {
                 self.show_modulation_unavailable(&error);
             }
         }
-        self.messages_without_snapshot()
     }
 
     /// Reset All Controllers drops the latched values of the slots listening on its channel.
@@ -227,9 +261,9 @@ impl NativeRunner {
             .set_enum_value_for_key(&format!("midiCc.{slot}.channel"), &channel.to_string());
         self.mark_fast_autosave_dirty();
         self.show_toast(format!(
-            "CC{}: learned CC {} ch {channel}",
+            "CC{}: learned {} ch {channel}",
             slot + 1,
-            change.controller
+            cc_label(change.controller)
         ));
     }
 
@@ -239,7 +273,7 @@ impl NativeRunner {
         let (Some(binding), Some(value)) = (mapping.target.clone(), mapping.last_value) else {
             return false;
         };
-        let normalized = cc_normalized(value);
+        let normalized = cc_normalized(mapping.cc, value);
         let normalized = if binding.invert {
             1.0 - normalized
         } else {
@@ -272,11 +306,15 @@ impl NativeRunner {
         let changed = match field {
             "cc" => {
                 let current = self.midi_cc_mappings[slot].cc;
-                let mut cc = u8::try_from(self.menu.number_for_key(key)?.clamp(0, 127))
-                    .expect("clamped CC fits u8");
+                let mut cc = u8::try_from(
+                    self.menu
+                        .number_for_key(key)?
+                        .clamp(0, i32::from(CHANNEL_PRESSURE)),
+                )
+                .expect("clamped CC fits u8");
                 let mut up = cc > current;
                 while is_reserved_cc(cc) {
-                    up &= cc < 127;
+                    up &= cc < CHANNEL_PRESSURE;
                     cc = if up { cc + 1 } else { cc - 1 };
                 }
                 self.menu.set_number_value_for_key(key, i32::from(cc));

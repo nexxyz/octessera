@@ -25,7 +25,8 @@ controller's knobs and faders move parameters, much like the XY pad does.
 1. In a slot, press **Learn** and wiggle the knob you want. The slot takes its
    CC number and channel (`CC1: learned CC 74 ch 1`). *Back*, or ten seconds
    of silence, cancels. You can also set **CC** and **Channel** by hand; `any`
-   listens on every channel.
+   listens on every channel. The **CC** row also offers **PB** (pitch bend) and
+   **AT** (channel pressure), for a bend wheel or a pressure-sensitive keyboard.
 2. Pick a **Target** and narrow it with **Range Min** and **Range Max**. The
    knob's full turn sweeps that range, and **Invert** turns it around.
 

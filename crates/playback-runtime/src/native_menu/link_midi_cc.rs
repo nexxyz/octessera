@@ -29,7 +29,7 @@ fn midi_cc_slot_group(slot: usize, mapping: &NativeMidiCcConfig) -> NativeMenuIt
                 format!("{prefix}.cc"),
                 i32::from(mapping.cc),
                 0,
-                127,
+                129,
                 1,
             ),
             enum_item_from_strings(

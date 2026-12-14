@@ -374,14 +374,17 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
 ## MIDI CC In
 
 - `Link > Mappings > MIDI CC In > CC1..CC8` is stored with the patch as `runtimeConfig.midiCcMappings`, exactly
-  eight slots of `{ "cc": 0..127, "channel": 0..16, "target": <binding | null> }`. Channel `0` is
+  eight slots of `{ "cc": 0..129, "channel": 0..16, "target": <binding | null> }`. Channel `0` is
   `any`; the target binding carries `userMin`/`userMax` (Range Min/Max) and `invert`.
 - Each slot is a modulation source after the LFOs. A Control Change whose number matches, on the
   slot's channel or any channel for `any`, sets the source to its share of the target's range
   (`1 - share` when inverted): `0` is the bottom, `64` exactly the middle, so a bipolar target
   reaches 0, and `127` the top. On an option or on/off target the CC keeps its option until it
   goes a quarter option past the middle to the next, so a knob resting on a boundary does not
-  flicker. The value holds until the next CC; changing Range
+  flicker. `CC` 128 (shown `PB`) listens to pitch bend and 129 (`AT`) to channel pressure: pitch
+  bend reads its 14 bits with `8192` the exact middle, pressure is 7 bits like a CC, and the mod
+  wheel stays an ordinary CC 1. Learn takes PB and AT too (`CC1: learned PB ch 1`). The pitch
+  bend a keyboard sends on a Notes In channel still bends its layer as well. The value holds until the next CC; changing Range
   or Invert from the menu reshapes the held value at once, a new Target waits for the next CC. A
   slot's `Invert` is a mapping target for Aux turns, Faders, XY, layer X/Y and the other CC
   slots; mapped, it takes effect at the slot's next CC. Claims are

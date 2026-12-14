@@ -351,13 +351,13 @@ fn learn_ignores_all_sound_off_reset_all_controllers_all_notes_off_and_mode_chan
     assert_eq!(runner.midi_cc_mappings[2].cc, 74);
 }
 
-/// The CC row steps over 120, 121 and 123-127 in the direction it turns, turning back at the top:
-/// no slot can wait on them.
+/// The CC row steps over 120, 121 and 123-127 in the direction it turns, turning back at the top
+/// (129, AT): no slot can wait on them.
 #[test]
 fn the_cc_row_skips_the_reserved_numbers() {
     let mut runner = midi_runner();
     let key = "midiCc.0.cc";
-    for (turned_to, lands_on) in [(119, 119), (120, 122), (123, 122), (121, 119), (127, 122)] {
+    for (turned_to, lands_on) in [(119, 119), (120, 122), (123, 128), (121, 119), (127, 128)] {
         set_menu_number(&mut runner, key, turned_to);
         assert_eq!(
             runner.midi_cc_mappings[0].cc, lands_on,
@@ -388,4 +388,58 @@ fn a_menu_edit_takes_a_cc_held_play_fx_row_back() {
     assert_eq!(runner.play_fx_selected.params["mixPct"], 30);
     let source = ModulationSourceId::midi_cc(0).unwrap();
     assert!(!runner.modulation_process.has_source(source));
+}
+
+fn send_bytes(runner: &mut NativeRunner, bytes: &[u8]) {
+    runner
+        .send(MidiControlChange::parse(bytes).expect("expression").into())
+        .unwrap();
+}
+
+fn map_velocity_to(runner: &mut NativeRunner, cc: i32) {
+    set_menu_number(runner, "midiCc.0.cc", cc);
+    map_velocity_to_cc1(runner);
+}
+
+#[test]
+fn the_cc_row_offers_pb_and_at_and_pitch_bend_moves_a_target_over_14_bits() {
+    let mut runner = midi_runner();
+    map_velocity_to(&mut runner, 128);
+    assert_eq!(runner.midi_cc_mappings[0].cc, 128);
+    assert_eq!(
+        crate::native_menu::format_values::format_display_value(Some("midiCc.0.cc"), 128),
+        "PB"
+    );
+    send_cc_bytes(&mut runner, &[[0xE0, 0, 0]]);
+    let low = velocity(&runner);
+    send_cc_bytes(&mut runner, &[[0xE0, 0, 64]]);
+    let middle = velocity(&runner);
+    send_cc_bytes(&mut runner, &[[0xE0, 0x7F, 0x7F]]);
+    let high = velocity(&runner);
+    assert_eq!(low, 0);
+    assert!(middle > low && high > middle);
+    send_cc_bytes(&mut runner, &[[0xE0, 0x7F, 0x40]]);
+    assert!(velocity(&runner) > middle, "the low seven bits count");
+    let before = velocity(&runner);
+    send_cc_bytes(&mut runner, &[[0xB0, 1, 127]]);
+    assert_eq!(velocity(&runner), before, "CC 1 is not the PB slot's");
+}
+
+#[test]
+fn channel_pressure_moves_an_at_slot_and_learn_takes_pb_and_at() {
+    let mut runner = midi_runner();
+    map_velocity_to(&mut runner, 129);
+    send_bytes(&mut runner, &[0xD0, 0]);
+    assert_eq!(velocity(&runner), 0);
+    send_bytes(&mut runner, &[0xD0, 127]);
+    assert!(velocity(&runner) > 0);
+
+    press_key(&mut runner, "midiCc.1.learn");
+    send_cc_bytes(&mut runner, &[[0xE2, 0, 64]]);
+    assert_eq!(toast(&runner), "CC2: learned PB ch 3");
+    assert_eq!(runner.midi_cc_mappings[1].cc, 128);
+    press_key(&mut runner, "midiCc.1.learn");
+    send_bytes(&mut runner, &[0xD1, 40]);
+    assert_eq!(toast(&runner), "CC2: learned AT ch 2");
+    assert_eq!(runner.midi_cc_mappings[1].cc, 129);
 }

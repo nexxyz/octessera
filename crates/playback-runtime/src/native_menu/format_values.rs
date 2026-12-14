@@ -48,6 +48,13 @@ fn display_value_text(key: &str, raw: String) -> String {
     if key.starts_with("instruments.") && key.ends_with(".fm.ratioFineCents") {
         return format!("{:+}c", raw.parse::<i32>().unwrap_or(0));
     }
+    if key.starts_with("midiCc.") && key.ends_with(".cc") {
+        match raw.as_str() {
+            "128" => return "PB".into(),
+            "129" => return "AT".into(),
+            _ => {}
+        }
+    }
     if let Some(label) = enum_display_label(key, &raw) {
         return label.into();
     }

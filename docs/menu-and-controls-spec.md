@@ -1552,7 +1552,7 @@ is one of the keys under test.
   LFOs or process unrelated held sources; wall-clock time only places the quarter-pulse step of
   a short LFO inside the current pulse.
 - Modulation sources, in their stable order: layer X/Y slots, Play X/Y, the eight Link LFOs, then
-  the eight MIDI CC In slots. A CC slot holds its last value (`64` is the middle of the range) like a held XY position; a
+  the eight MIDI CC In slots. A CC slot (a CC number, or pitch bend as `PB` and channel pressure as `AT`) holds its last value (`64`, or `8192` of pitch bend's 14 bits, is the middle of the range) like a held XY position; a
   loaded patch starts with none, and CC 121 (Reset All Controllers) lets go of the slots on its channel and
   their targets keep the values the slots set ([link.md](menu-tree/link.md#midi-cc-in)). Play Faders are not
   sources: a press sets its target like a menu edit ([play.md](menu-tree/play.md#faders)).
