@@ -11,8 +11,8 @@ use std::time::{Duration, Instant};
 const PLAYED_WINDOW: Duration = Duration::from_millis(250);
 
 /// A passed-on keyboard note whose key is already up (its note-off came in) still takes its echo
-/// until this long after it went out, so a tap shorter than the thru's round trip (a few ms to about 20 ms) does not
-/// loop. It stays under the fastest musical repeat of a key, 32nds at 240 BPM (31 ms), so a
+/// until this long after it went out, so a tap shorter than the thru's round trip (a few ms to
+/// about 20 ms) does not loop. It stays under the fastest musical repeat of a key, 32nds at 240 BPM (31 ms), so a
 /// steady drum machine's next hit always plays.
 const RELAYED_ECHO_WINDOW: Duration = Duration::from_millis(20);
 
@@ -119,8 +119,9 @@ impl SentMidiNotes {
     /// window after the note went out, or only the relayed echo window once the key is up. An
     /// incoming note-off releases the passed-on note-ons for that key, so the player's next press
     /// of it plays once that shorter window has passed; a key let up without a note-off (CC 120,
-    /// CC 123, Stop, a patch load) stops counting as an echo after the played window; it leaves the runtime's own notes alone, as a device echoes a
-    /// retrigger's note-off just before its note-on.
+    /// CC 123, Stop, a patch load) stops counting as an echo after the played window. A note-off
+    /// leaves the runtime's own notes alone, as a device echoes a retrigger's note-off just
+    /// before its note-on.
     pub(super) fn take_echo(&mut self, note: MidiNote, now: Instant) -> bool {
         if note.velocity == 0 {
             for relayed in self.relayed.iter_mut().flatten() {
@@ -134,15 +135,14 @@ impl SentMidiNotes {
             return true;
         }
         let echoes = |relayed: &Relayed| {
+            let window = if relayed.released {
+                RELAYED_ECHO_WINDOW
+            } else {
+                PLAYED_WINDOW
+            };
             relayed.note == note
                 && relayed.at <= now
-                && now
-                    <= relayed.at
-                        + if relayed.released {
-                            RELAYED_ECHO_WINDOW
-                        } else {
-                            PLAYED_WINDOW
-                        }
+                && relayed.at.checked_add(window).is_none_or(|end| now <= end)
         };
         let Some(slot) = self
             .relayed
@@ -186,5 +186,36 @@ mod tests {
         assert!(sent.take_echo(note, t0 + Duration::from_millis(5)));
         sent.remember(&[0x90, 60, 100], t0, true);
         assert!(!sent.take_echo(note, t0 + Duration::from_millis(1_500)));
+
+        sent.remember(&[0x90, 60, 100], t0, true);
+        assert!(sent.take_echo(note, t0 + PLAYED_WINDOW));
+        sent.remember(&[0x90, 60, 100], t0, true);
+        assert!(!sent.take_echo(note, t0 + PLAYED_WINDOW + Duration::from_millis(1)));
+        let mut sent = SentMidiNotes::default();
+        sent.remember(&[0x90, 60, 100], t0 + Duration::from_millis(10), true);
+        assert!(
+            !sent.take_echo(note, t0),
+            "an echo cannot come before it went out"
+        );
+    }
+
+    #[test]
+    fn a_released_relayed_note_is_an_echo_only_within_the_relayed_echo_window() {
+        let note = MidiNote {
+            channel: 0,
+            note: 60,
+            velocity: 100,
+        };
+        let key_up = MidiNote {
+            velocity: 0,
+            ..note
+        };
+        let t0 = Instant::now();
+        for (ms, echoes) in [(15, true), (25, false)] {
+            let mut sent = SentMidiNotes::default();
+            sent.remember(&[0x90, 60, 100], t0, true);
+            assert!(!sent.take_echo(key_up, t0 + Duration::from_millis(2)));
+            assert_eq!(sent.take_echo(note, t0 + Duration::from_millis(ms)), echoes);
+        }
     }
 }

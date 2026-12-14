@@ -330,7 +330,7 @@ fn a_steady_fixed_velocity_source_repeating_a_key_plays_every_hit() {
 }
 
 #[test]
-fn a_key_held_through_a_slow_thru_plays_once_and_its_echoes_stay_harmless() {
+fn a_key_held_through_a_thru_under_the_250_ms_guard_plays_once_and_its_echoes_stay_harmless() {
     for midi in [true, false] {
         let mut rig = EchoRig::new(midi);
         rig.layer.playing = false;
@@ -387,7 +387,7 @@ fn a_tap_shorter_than_a_fast_thru_round_trip_goes_out_once() {
     }
 }
 
-/// A key let up by All Sound Off sends no note-off, so its relayed entry must not swallow the
+/// A key let up by All Sound Off receives no note-off, so its relayed entry must not swallow the
 /// next identical press long after any echo could arrive.
 #[test]
 fn a_key_let_up_by_all_sound_off_plays_and_goes_thru_again_on_the_next_press() {
@@ -413,4 +413,23 @@ fn a_key_let_up_by_all_sound_off_plays_and_goes_thru_again_on_the_next_press() {
     rig.run_for(1_500);
     send(&mut rig, MidiNote::parse(&[0x90, 60, 100]).unwrap().into());
     assert_eq!(rig.midi_note_ons(), 2, "the second press goes thru too");
+}
+
+/// The documented limit of the guard: a thru that takes 250 ms or more to come back is not
+/// recognized, so every echo plays and goes out again.
+#[test]
+fn a_thru_of_250_ms_or_more_loops_a_held_key() {
+    let mut rig = EchoRig::new(true);
+    rig.layer.playing = false;
+    rig.echo_ms = 300;
+    rig.runtime
+        .dispatch_host_message(
+            MidiNote::parse(&[0x90, 60, 100]).unwrap().into(),
+            &mut rig.layer,
+            &mut rig.host,
+        )
+        .unwrap();
+    rig.collect_sent();
+    rig.run_for(1_000);
+    assert!(rig.midi_note_ons() > 1, "the late echo plays and loops");
 }
