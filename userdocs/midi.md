@@ -72,7 +72,7 @@ keyboard sending drums on channel 10 won't wander in by accident.
   plucked, sampler or drum slot moves by its **Bend Range** (`Shape > I<n> >
   Bend Range`, 2 semitones unless you say otherwise, up to 24; at 0 the wheel
   bends no pitch and is free to drive a target through a CC In slot listening
-  to PB), and a `MIDI Inst.` slot passes the wheel on to its own channel
+  to PB, and its MIDI copy stays straight), and a `MIDI Inst.` slot passes the wheel on to its own channel
   untouched. The sustain
   pedal holds the keys you let go of until you lift it (drums ignore it).
   Reset All Controllers, Notes In off and MIDI Active off put the wheel back
