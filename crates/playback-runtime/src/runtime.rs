@@ -16,6 +16,7 @@ mod dispatch_profile;
 mod internal_note_mirror;
 mod midi;
 mod midi_cc_input;
+mod midi_control_out;
 mod midi_echo;
 mod midi_note_input;
 mod midi_realtime_input;

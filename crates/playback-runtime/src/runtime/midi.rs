@@ -5,9 +5,6 @@ use crate::protocol::{
     RuntimeTransportState, SyncSource,
 };
 use platform_core::MusicalEvent;
-use realtime_engine::synth::{
-    BEND_LSB, BEND_MSB, OUT_CHANNEL_PRESSURE, OUT_POLY_KEY, OUT_POLY_PRESSURE,
-};
 use std::time::{Duration, Instant};
 
 /// MIDI 1.0's release velocity for a sender without one.
@@ -157,73 +154,9 @@ impl PlaybackRuntime {
             }
             MusicalEvent::Cc {
                 channel,
-                controller: BEND_MSB,
-                value,
-            } => self.bend_msb[usize::from(channel & 0x0F)] = value.min(127),
-            MusicalEvent::Cc {
-                channel,
-                controller: BEND_LSB,
-                value,
-            } => {
-                let bend = [
-                    0xE0 | (channel & 0x0F),
-                    value.min(127),
-                    self.bend_msb[usize::from(channel & 0x0F)],
-                ];
-                self.send_midi_message(
-                    &bend,
-                    self.sequenced_at,
-                    RuntimeOperation::MidiEvent,
-                    host,
-                )?;
-            }
-            MusicalEvent::Cc {
-                channel,
-                controller: OUT_CHANNEL_PRESSURE,
-                value,
-            } => {
-                let bytes = [0xD0 | (channel & 0x0F), value.min(127)];
-                self.send_midi_message(
-                    &bytes,
-                    self.sequenced_at,
-                    RuntimeOperation::MidiEvent,
-                    host,
-                )?;
-            }
-            MusicalEvent::Cc {
-                channel,
-                controller: OUT_POLY_KEY,
-                value,
-            } => self.poly_key[usize::from(channel & 0x0F)] = value.min(127),
-            MusicalEvent::Cc {
-                channel,
-                controller: OUT_POLY_PRESSURE,
-                value,
-            } => {
-                let bytes = [
-                    0xA0 | (channel & 0x0F),
-                    self.poly_key[usize::from(channel & 0x0F)],
-                    value.min(127),
-                ];
-                self.send_midi_message(
-                    &bytes,
-                    self.sequenced_at,
-                    RuntimeOperation::MidiEvent,
-                    host,
-                )?;
-            }
-            MusicalEvent::Cc {
-                channel,
                 controller,
                 value,
-            } => {
-                self.send_midi_message(
-                    &[0xB0 | (channel & 0x0F), controller.min(127), value.min(127)],
-                    self.sequenced_at,
-                    RuntimeOperation::MidiEvent,
-                    host,
-                )?;
-            }
+            } => self.send_control_change_midi(channel, controller, value, host)?,
         }
         Ok(())
     }
