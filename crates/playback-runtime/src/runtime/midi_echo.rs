@@ -12,8 +12,8 @@ const PLAYED_WINDOW: Duration = Duration::from_millis(250);
 
 /// A passed-on keyboard note whose key is already up (its note-off came in) still takes its echo
 /// until this long after it went out, so a tap shorter than the thru's round trip (a few ms to
-/// about 20 ms) does not loop. It stays under the fastest musical repeat of a key, 32nds at 240 BPM (31 ms), so a
-/// steady drum machine's next hit always plays.
+/// about 20 ms) does not loop. It stays under the fastest musical repeat of a key, 32nds at
+/// 240 BPM (31 ms), so a steady drum machine's next hit always plays.
 const RELAYED_ECHO_WINDOW: Duration = Duration::from_millis(20);
 
 /// Keyboard notes passed on to MIDI out are played by hand, so 64 hold many busy chords.
@@ -181,22 +181,22 @@ mod tests {
             velocity: 100,
         };
         let t0 = Instant::now();
-        let mut sent = SentMidiNotes::default();
-        sent.remember(&[0x90, 60, 100], t0, true);
-        assert!(sent.take_echo(note, t0 + Duration::from_millis(5)));
-        sent.remember(&[0x90, 60, 100], t0, true);
-        assert!(!sent.take_echo(note, t0 + Duration::from_millis(1_500)));
-
-        sent.remember(&[0x90, 60, 100], t0, true);
-        assert!(sent.take_echo(note, t0 + PLAYED_WINDOW));
-        sent.remember(&[0x90, 60, 100], t0, true);
-        assert!(!sent.take_echo(note, t0 + PLAYED_WINDOW + Duration::from_millis(1)));
-        let mut sent = SentMidiNotes::default();
-        sent.remember(&[0x90, 60, 100], t0 + Duration::from_millis(10), true);
-        assert!(
-            !sent.take_echo(note, t0),
-            "an echo cannot come before it went out"
-        );
+        let one_ms = Duration::from_millis(1);
+        for (sent_at, heard_at, echoes) in [
+            (t0, t0 + Duration::from_millis(5), true),
+            (t0, t0 + PLAYED_WINDOW, true),
+            (t0, t0 + PLAYED_WINDOW + one_ms, false),
+            (t0, t0 + Duration::from_millis(1_500), false),
+            (t0 + one_ms, t0, false),
+        ] {
+            let mut sent = SentMidiNotes::default();
+            sent.remember(&[0x90, 60, 100], sent_at, true);
+            assert_eq!(
+                sent.take_echo(note, heard_at),
+                echoes,
+                "sent {sent_at:?}, heard {heard_at:?}"
+            );
+        }
     }
 
     #[test]

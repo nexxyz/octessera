@@ -304,7 +304,7 @@ Live Show Mode > End, MIDI port rows, and Bluetooth rows run without confirmatio
   forwarding has known limits: identical note-ons less than 20 ms apart lose every other hit; a thru
   that echoes each note twice loops; with the slot's channel different from the keyboard's, a key-up
   does not clear the forwarded note's echo entry, so one identical note-on on the slot's channel within 250 ms of the forward
-  can be swallowed; a thru with a round trip of 20 ms or more can loop a short tap; a thru with a round trip of 250 ms or more loops every key, held or not, as each late echo plays, is forwarded again, and has its echoed note-off release the new entry; and under Send
+  can be swallowed; a thru with a round trip of 20 ms or more can loop a short tap; a thru with a round trip longer than 250 ms loops every key, held or not, as each late echo plays, is forwarded again, and has its echoed note-off release the new entry; and under Send
   MIDI `All` the copies of keys played on internal slots are passed on too, so they carry
   these limits whatever Notes Thru says. Keep the forwarding device's thru off. It is a System
   setting, not saved with patches.

@@ -415,21 +415,26 @@ fn a_key_let_up_by_all_sound_off_plays_and_goes_thru_again_on_the_next_press() {
     assert_eq!(rig.midi_note_ons(), 2, "the second press goes thru too");
 }
 
-/// The documented limit of the guard: a thru that takes 250 ms or more to come back is not
+/// The documented limit of the guard: a thru that takes longer than 250 ms to come back is not
 /// recognized, so every echo plays and goes out again.
 #[test]
-fn a_thru_of_250_ms_or_more_loops_a_held_key() {
-    let mut rig = EchoRig::new(true);
-    rig.layer.playing = false;
-    rig.echo_ms = 300;
-    rig.runtime
-        .dispatch_host_message(
-            MidiNote::parse(&[0x90, 60, 100]).unwrap().into(),
-            &mut rig.layer,
-            &mut rig.host,
-        )
-        .unwrap();
-    rig.collect_sent();
-    rig.run_for(1_000);
-    assert!(rig.midi_note_ons() > 1, "the late echo plays and loops");
+fn a_thru_longer_than_250_ms_loops_a_held_key() {
+    for midi in [true, false] {
+        let mut rig = EchoRig::new(midi);
+        rig.layer.playing = false;
+        rig.echo_ms = 300;
+        rig.runtime
+            .dispatch_host_message(
+                MidiNote::parse(&[0x90, 60, 100]).unwrap().into(),
+                &mut rig.layer,
+                &mut rig.host,
+            )
+            .unwrap();
+        rig.collect_sent();
+        rig.run_for(1_000);
+        assert!(
+            rig.midi_note_ons() > 1,
+            "midi={midi}: the late echo plays and loops"
+        );
+    }
 }

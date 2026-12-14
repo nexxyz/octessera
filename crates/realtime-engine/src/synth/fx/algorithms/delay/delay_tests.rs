@@ -198,10 +198,13 @@ fn silencing_a_delay_leaves_no_old_sample_readable() {
     for _ in 0..4_000 {
         process_delay(&mut state, 1.0, 20.0, 0.9, 1.0, 44_100);
     }
+    if let FxBusState::Delay { buf, .. } = &mut state {
+        buf[0] = f32::NAN;
+    }
     state.silence();
     for frame in 0..4_000 {
         let out = process_delay(&mut state, 0.0, 20.0, 0.9, 1.0, 44_100);
-        assert_eq!(out, 0.0, "frame {frame}");
+        assert!(out.is_finite() && out == 0.0, "frame {frame}: {out}");
     }
 }
 

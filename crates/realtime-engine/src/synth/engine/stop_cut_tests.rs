@@ -348,11 +348,7 @@ fn delay_bus_engine() -> SynthEngine {
         buses: vec![FxBusConfig {
             slots: vec![fx(
                 "delay",
-                &[
-                    ("feedbackPct", 90.0),
-                    ("mixPct", 100.0),
-                    ("timePulses", 12.0),
-                ],
+                &[("feedback", 0.9), ("mixPct", 100.0), ("timeMs", 250.0)],
             )],
             ..FxBusConfig::default()
         }],
