@@ -45,7 +45,7 @@ fn assert_build_menu_generated_values(device: &mut DeviceDriver) {
     menu.expect_visible_value("Beh.", "life");
     menu.expect_visible_value("Step Rate", "1/16");
     menu.expect_visible_value("Count", "Off");
-    menu.expect_visible_value("Interval", "1");
+    menu.expect_visible_value("Interval", "Off");
     menu.back();
 
     menu.open_group("L2:");
@@ -206,6 +206,8 @@ fn expected_factory_patch_fixture() -> Value {
                     "build": {
                         "behaviorId": "life",
                         "stepRate": "1/16",
+                        "behaviorConfig": { "randomTickInterval": 0 },
+                        "behaviorConfigHistory": { "life": { "randomTickInterval": 0 } },
                         "savedState": life_saved_state()
                     },
                     "link": { "pitch": { "startingNote": 62 } }
@@ -355,7 +357,7 @@ fn life_saved_state() -> Value {
         "gliderSpawnInterval": 0,
         "height": 8,
         "randomCellsPerTick": 0,
-        "randomTickInterval": 1,
+        "randomTickInterval": 0,
         "spawnStep": 0,
         "triggerTypes": vec!["none"; 64],
         "width": 8
