@@ -39,7 +39,9 @@ mod system_store_aux_tests;
 #[cfg(test)]
 mod system_store_tests;
 
-pub use midi_cc_input::{MidiControlChange, MidiControlChangeBatch};
+pub use midi_cc_input::{
+    MidiControlChange, MidiControlChangeBatch, CHANNEL_PRESSURE, PITCH_BEND, POLY_PRESSURE,
+};
 pub use midi_note_input::MidiNote;
 pub use music_first::NativeStoreRequest;
 

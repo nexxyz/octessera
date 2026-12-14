@@ -255,6 +255,7 @@ fn all_off_lets_up_the_keyboard_keys_on_its_channel(controller: u8) {
                 channel: 0,
                 controller,
                 value: 0,
+                detail: 0,
             }
             .into(),
         )

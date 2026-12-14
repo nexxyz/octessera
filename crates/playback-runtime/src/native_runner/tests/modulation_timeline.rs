@@ -73,6 +73,7 @@ fn cc(runner: &mut NativeRunner, slot: usize, value: u8) -> Vec<RunnerMessage> {
             channel: 0,
             controller: 20 + slot as u8,
             value,
+            detail: 0,
         })
         .unwrap()
 }

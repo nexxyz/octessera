@@ -297,6 +297,7 @@ fn is_reserved_cc(cc: u8) -> bool {
             channel: 0,
             controller: cc,
             value: 0,
+            detail: 0,
         }
         .lets_keys_up()
 }

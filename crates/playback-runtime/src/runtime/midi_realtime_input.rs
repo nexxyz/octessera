@@ -121,6 +121,7 @@ impl PlaybackRuntime {
                     channel,
                     controller: 123,
                     value: 0,
+                    detail: 0,
                 }),
                 runner,
                 host,

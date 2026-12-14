@@ -7,20 +7,51 @@ use crate::protocol::HostMessage;
 pub struct MidiControlChange {
     /// 0-15.
     pub channel: u8,
+    /// 0-127, or one of the expression messages that ride the same path: `PITCH_BEND`,
+    /// `CHANNEL_PRESSURE` or `POLY_PRESSURE`.
     pub controller: u8,
+    /// The pitch bend's most significant 7 bits, the pressure, or the Control Change value.
     pub value: u8,
+    /// The pitch bend's least significant 7 bits, or the key of a poly pressure; 0 otherwise.
+    pub detail: u8,
 }
 
+pub const PITCH_BEND: u8 = 128;
+pub const CHANNEL_PRESSURE: u8 = 129;
+pub const POLY_PRESSURE: u8 = 130;
+
 impl MidiControlChange {
+    /// A Control Change, pitch bend (0xE0), channel pressure (0xD0) or poly pressure (0xA0).
     pub fn parse(bytes: &[u8]) -> Option<Self> {
-        let [status, controller, value] = *bytes else {
-            return None;
+        let channel = bytes.first()? & 0x0F;
+        let (controller, value, detail) = match (bytes.first()? & 0xF0, bytes) {
+            (0xB0, [_, controller, value]) if *controller < 0x80 => (*controller, *value, 0),
+            (0xE0, [_, lsb, msb]) => (PITCH_BEND, *msb, *lsb),
+            (0xD0, [_, pressure]) => (CHANNEL_PRESSURE, *pressure, 0),
+            (0xA0, [_, note, pressure]) if *note < 0x80 => (POLY_PRESSURE, *pressure, *note),
+            _ => return None,
         };
-        (status & 0xF0 == 0xB0 && controller < 0x80 && value < 0x80).then_some(Self {
-            channel: status & 0x0F,
+        (value < 0x80 && detail < 0x80).then_some(Self {
+            channel,
             controller,
             value,
+            detail,
         })
+    }
+
+    /// The pitch bend as 14 bits, 8192 at center.
+    pub fn bend14(&self) -> u16 {
+        u16::from(self.value) << 7 | u16::from(self.detail)
+    }
+
+    /// The raw MIDI bytes of this message.
+    pub fn to_bytes(self) -> Vec<u8> {
+        match self.controller {
+            PITCH_BEND => vec![0xE0 | self.channel, self.detail, self.value],
+            CHANNEL_PRESSURE => vec![0xD0 | self.channel, self.value],
+            POLY_PRESSURE => vec![0xA0 | self.channel, self.detail, self.value],
+            controller => vec![0xB0 | self.channel, controller, self.value],
+        }
     }
 
     /// All Sound Off (CC 120), All Notes Off (CC 123) or a channel mode change (CC 124-127, which
@@ -36,12 +67,12 @@ pub struct MidiControlChangeBatch(Vec<MidiControlChange>);
 
 impl MidiControlChangeBatch {
     pub fn push(&mut self, change: MidiControlChange) {
-        match self
-            .0
-            .iter_mut()
-            .find(|held| held.channel == change.channel && held.controller == change.controller)
-        {
-            Some(held) => held.value = change.value,
+        match self.0.iter_mut().find(|held| {
+            held.channel == change.channel
+                && held.controller == change.controller
+                && (change.controller != POLY_PRESSURE || held.detail == change.detail)
+        }) {
+            Some(held) => *held = change,
             None => self.0.push(change),
         }
     }
@@ -62,6 +93,7 @@ impl From<MidiControlChange> for HostMessage {
             channel: change.channel,
             controller: change.controller,
             value: change.value,
+            detail: change.detail,
         }
     }
 }
@@ -79,9 +111,29 @@ mod tests {
             Some(MidiControlChange {
                 channel: 3,
                 controller: 74,
-                value: 100
+                value: 100,
+                detail: 0
             })
         );
+        let bend = MidiControlChange::parse(&[0xE1, 0x7F, 0x7F]).unwrap();
+        assert_eq!((bend.controller, bend.bend14()), (PITCH_BEND, 16383));
+        assert_eq!(
+            MidiControlChange::parse(&[0xE0, 0, 64]).unwrap().bend14(),
+            8192
+        );
+        assert_eq!(bend.to_bytes(), vec![0xE1, 0x7F, 0x7F]);
+        let pressure = MidiControlChange::parse(&[0xD2, 99]).unwrap();
+        assert_eq!(
+            (pressure.controller, pressure.value),
+            (CHANNEL_PRESSURE, 99)
+        );
+        assert_eq!(pressure.to_bytes(), vec![0xD2, 99]);
+        let poly = MidiControlChange::parse(&[0xA0, 60, 50]).unwrap();
+        assert_eq!(
+            (poly.controller, poly.detail, poly.value),
+            (POLY_PRESSURE, 60, 50)
+        );
+        assert_eq!(poly.to_bytes(), vec![0xA0, 60, 50]);
         assert_eq!(MidiControlChange::parse(&[0x90, 60, 100]), None);
         assert_eq!(MidiControlChange::parse(&[0xB0, 74]), None);
         assert_eq!(MidiControlChange::parse(&[0xB0, 74, 0x80]), None);
@@ -103,17 +155,20 @@ mod tests {
                 HostMessage::MidiControlChange {
                     channel: 0,
                     controller: 74,
-                    value: 3
+                    value: 3,
+                    detail: 0
                 },
                 HostMessage::MidiControlChange {
                     channel: 0,
                     controller: 71,
-                    value: 2
+                    value: 2,
+                    detail: 0
                 },
                 HostMessage::MidiControlChange {
                     channel: 1,
                     controller: 74,
-                    value: 4
+                    value: 4,
+                    detail: 0
                 },
             ]
         );
@@ -172,7 +227,8 @@ mod tests {
                 HostMessage::MidiControlChange {
                     channel: 0,
                     controller: 74,
-                    value: 127
+                    value: 127,
+                    detail: 0
                 },
             ]
         );

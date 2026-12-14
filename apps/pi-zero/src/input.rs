@@ -95,7 +95,7 @@ pub fn neokey_message(key: u8, pressed: bool) -> Option<HostMessage> {
     })
 }
 
-/// Clock, Start, Continue, Stop, Active Sensing, Control Change and notes pass; everything else
+/// Clock, Start, Continue, Stop, Active Sensing, Control Change, pitch bend, pressure and notes pass; everything else
 /// stays out.
 pub fn midi_input_message(bytes: &[u8]) -> Option<MidiMessage> {
     if bytes
@@ -170,8 +170,13 @@ mod tests {
 
     #[test]
     fn the_midi_filter_passes_realtime_control_changes_and_notes() {
-        assert!(midi_input_message(&[0xE0, 0, 64]).is_none());
-        assert!(midi_input_message(&[0xA0, 60, 64]).is_none());
+        assert!(midi_input_message(&[0xF0, 0x7E, 0xF7]).is_none());
+        for bytes in [&[0xE0, 0, 64][..], &[0xA0, 60, 64], &[0xD3, 90]] {
+            assert!(matches!(
+                midi_input_message(bytes),
+                Some(MidiMessage::ControlChange(_))
+            ));
+        }
         let Some(MidiMessage::Note(note)) = midi_input_message(&[0x91, 60, 100]) else {
             panic!("a Note On passes the filter");
         };

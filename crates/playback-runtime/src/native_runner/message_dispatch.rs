@@ -269,10 +269,12 @@ impl super::CoreRunner for NativeRunner {
                 channel,
                 controller,
                 value,
+                detail,
             } => self.send_midi_control_change(crate::runtime::MidiControlChange {
                 channel,
                 controller,
                 value,
+                detail,
             }),
             HostMessage::MidiNote {
                 channel,

@@ -57,11 +57,14 @@ pub enum HostMessage {
     MidiRealtimeStart,
     MidiRealtimeContinue,
     MidiRealtimeStop,
-    /// A Control Change from the selected MIDI In; `channel` is 0-15.
+    /// A Control Change, pitch bend, channel pressure or poly pressure from the selected MIDI In;
+    /// `channel` is 0-15, see `MidiControlChange` for the expression controllers and `detail`.
     MidiControlChange {
         channel: u8,
         controller: u8,
         value: u8,
+        #[serde(default)]
+        detail: u8,
     },
     /// A note from the selected MIDI In; `channel` is 0-15 and velocity 0 is a note-off.
     MidiNote {

@@ -408,6 +408,7 @@ fn a_key_let_up_by_all_sound_off_plays_and_goes_thru_again_on_the_next_press() {
             channel: 0,
             controller: 120,
             value: 0,
+            detail: 0,
         },
     );
     rig.run_for(1_500);

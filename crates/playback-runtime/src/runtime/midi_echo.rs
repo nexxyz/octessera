@@ -1,7 +1,7 @@
 //! Note-ons and transport messages this runtime sent to MIDI out, so a device that echoes its
 //! input cannot loop them back in through MIDI In as keyboard notes or a Start that restarts.
 
-use super::MidiNote;
+use super::{MidiControlChange, MidiNote, CHANNEL_PRESSURE, POLY_PRESSURE};
 use std::time::{Duration, Instant};
 
 /// For this long after this runtime plays a note-on of its own (a layer's note, a Keys press or a
@@ -20,6 +20,9 @@ const RELAYED_ECHO_WINDOW: Duration = Duration::from_millis(20);
 const RELAYED_NOTE_SLOTS: usize = 64;
 
 const KEYS: usize = 16 * 128;
+const CONTROL_KEYS: usize = 16 * CONTROLS_PER_CHANNEL;
+/// The 128 controllers, then pitch bend and channel pressure.
+const CONTROLS_PER_CHANNEL: usize = 130;
 
 #[derive(Clone, Debug, PartialEq)]
 pub(super) struct SentMidiNotes {
@@ -51,7 +54,7 @@ impl Default for SentMidiNotes {
             relayed: [None; RELAYED_NOTE_SLOTS],
             next: 0,
             transport: [None; 3],
-            controls: vec![None; KEYS].into_boxed_slice(),
+            controls: vec![None; CONTROL_KEYS].into_boxed_slice(),
         }
     }
 }
@@ -61,7 +64,7 @@ fn key(note: MidiNote) -> usize {
 }
 
 fn cc_key(channel: u8, controller: u8) -> usize {
-    usize::from(channel & 0x0F) * 128 + usize::from(controller & 0x7F)
+    usize::from(channel & 0x0F) * CONTROLS_PER_CHANNEL + usize::from(controller)
 }
 
 /// The slot of a Start, Continue or Stop byte.
@@ -90,12 +93,12 @@ impl SentMidiNotes {
             }
             return;
         }
-        if let [status, controller, _] = *bytes {
-            if status & 0xF0 == 0xB0 {
-                let sent = &mut self.controls[cc_key(status & 0x0F, controller)];
+        if let Some(change) = MidiControlChange::parse(bytes) {
+            if change.controller != POLY_PRESSURE {
+                let sent = &mut self.controls[cc_key(change.channel, change.controller)];
                 *sent = Some(sent.map_or(at, |previous| previous.max(at)));
-                return;
             }
+            return;
         }
         let Some(note) = MidiNote::parse(bytes).filter(|note| note.velocity > 0) else {
             return;
@@ -155,10 +158,12 @@ impl SentMidiNotes {
         true
     }
 
-    /// True when a Control Change arrives on a channel and controller this runtime sent within
-    /// the played window, so an echoed X/Y lane CC cannot move a CC In target.
+    /// True when a Control Change, pitch bend or channel pressure arrives on a channel and
+    /// controller this runtime sent within the played window, so an echoed X/Y lane CC or bend
+    /// cannot move a CC In target or bend a slot.
     pub(super) fn is_cc_echo(&self, channel: u8, controller: u8, now: Instant) -> bool {
-        within_played_window(self.controls[cc_key(channel, controller)], now)
+        controller <= CHANNEL_PRESSURE
+            && within_played_window(self.controls[cc_key(channel, controller)], now)
     }
 
     /// True when the Start, Continue or Stop `byte` arrives within the played window of the
@@ -197,6 +202,28 @@ mod tests {
                 "sent {sent_at:?}, heard {heard_at:?}"
             );
         }
+    }
+
+    #[test]
+    fn a_sent_pitch_bend_or_channel_pressure_echoes_per_channel_and_poly_pressure_never_does() {
+        let t0 = Instant::now();
+        let mut sent = SentMidiNotes::default();
+        for bytes in [
+            &[0xE2, 0, 64][..],
+            &[0xD2, 30],
+            &[0xA2, 60, 30],
+            &[0xB2, 0, 5],
+        ] {
+            sent.remember(bytes, t0, false);
+        }
+        let heard = t0 + Duration::from_millis(100);
+        assert!(sent.is_cc_echo(2, 128, heard));
+        assert!(sent.is_cc_echo(2, 129, heard));
+        assert!(sent.is_cc_echo(2, 0, heard));
+        assert!(!sent.is_cc_echo(3, 128, heard));
+        assert!(!sent.is_cc_echo(2, 130, heard));
+        assert!(!sent.is_cc_echo(2, 128, t0 + PLAYED_WINDOW + Duration::from_millis(1)));
+        assert!(!sent.is_cc_echo(2, 1, heard));
     }
 
     #[test]

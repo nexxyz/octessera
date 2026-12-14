@@ -411,6 +411,7 @@ fn a_cc_the_runtime_sent_is_dropped_from_midi_in_for_250_ms() {
         channel,
         controller,
         value: 40,
+        detail: 0,
     };
 
     host.clock = Some(sent_at + Duration::from_millis(5));
@@ -446,6 +447,7 @@ fn panics_ccs_coming_back_are_dropped_as_its_echo() {
         channel: 5,
         controller,
         value: 0,
+        detail: 0,
     };
 
     runtime.panic(&mut host).unwrap();
