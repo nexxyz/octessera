@@ -104,6 +104,20 @@ fn back_on_root_opens_the_view_and_back_returns_to_the_row_it_left() {
 }
 
 #[test]
+fn the_header_shows_the_measured_tempo_under_external_clock() {
+    let (mut runner, _tap) = view_runner();
+    runner.transport.sync_source = SyncSource::External;
+    let mut at = std::time::Instant::now();
+    runner.observe_external_clock_tempo_at(at);
+    for _ in 0..96 {
+        at += std::time::Duration::from_secs_f64(60.0 / 100.0 / 24.0);
+        runner.observe_external_clock_tempo_at(at);
+    }
+    back(&mut runner);
+    assert_eq!(presented(&mut runner).display.title_right, "100");
+}
+
+#[test]
 fn main_press_cycles_the_session_visual_through_none_and_the_home_band_follows() {
     let (mut runner, _) = view_runner();
     back(&mut runner);
