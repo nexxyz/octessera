@@ -281,21 +281,17 @@ fn plant_seeds(state: &mut CoralState, forced: &mut Vec<ForcedTrigger>) {
     }
 }
 fn break_action(s: &mut CoralState) {
-    let mut rows = (0..TILE_COUNT)
-        .filter(|i| s.tiles[*i] == DEAD)
-        .map(|i| (0, s.ages[i], i))
-        .chain(
-            (0..TILE_COUNT)
-                .filter(|i| (s.tiles[*i] == A || s.tiles[*i] == B) && exposed(&s.tiles, *i))
-                .map(|i| (1, s.ages[i], i)),
-        )
+    for i in 0..TILE_COUNT {
+        if s.tiles[i] == DEAD {
+            s.tiles[i] = EMPTY;
+            s.ages[i] = 0
+        }
+    }
+    let mut exposed_colony = (0..TILE_COUNT)
+        .filter(|i| matches!(s.tiles[*i], A | B) && exposed(&s.tiles, *i))
         .collect::<Vec<_>>();
-    rows.sort_by(|a, b| {
-        a.0.cmp(&b.0)
-            .then_with(|| b.1.cmp(&a.1))
-            .then_with(|| a.2.cmp(&b.2))
-    });
-    for (_, _, i) in rows.into_iter().take(8) {
+    exposed_colony.sort_by(|a, b| s.ages[*b].cmp(&s.ages[*a]).then_with(|| a.cmp(b)));
+    for i in exposed_colony.into_iter().take(8) {
         s.tiles[i] = EMPTY;
         s.ages[i] = 0
     }
