@@ -398,19 +398,30 @@ fn every_released_store_exports_and_stages_back_equal() {
         let store = root.join("store");
         fs::create_dir_all(store.join("patches")).unwrap();
         fs::copy(version.join("system.json"), store.join("system.json")).unwrap();
-        for path in [
+        let default_source = version.join("default.patch.json");
+        let current_source = if name == "v0.8.15" {
+            version.join("patches/MT_Pan.json")
+        } else {
+            default_source.clone()
+        };
+        fs::copy(
+            &default_source,
             crate::platform_service::default_patch_path(&store),
+        )
+        .unwrap();
+        fs::copy(
+            &current_source,
             crate::platform_service::current_patch_path(&store),
-        ] {
-            fs::copy(version.join("default.patch.json"), path).unwrap();
-        }
-        let mut presets = 0;
+        )
+        .unwrap();
+        let mut stems = Vec::new();
         if let Ok(files) = fs::read_dir(version.join("patches")) {
             for file in files.map(|file| file.unwrap().path()) {
                 fs::copy(&file, store.join("patches").join(file.file_name().unwrap())).unwrap();
-                presets += 1;
+                stems.push(file.file_stem().unwrap().to_string_lossy().into_owned());
             }
         }
+        stems.sort();
         let plan = build_export_plan(
             &store,
             &root.join("samples"),
@@ -421,7 +432,29 @@ fn every_released_store_exports_and_stages_back_equal() {
         .unwrap_or_else(|error| panic!("{name}: {error}"));
         assert!(plan.warnings.is_empty(), "{name}: {:?}", plan.warnings);
         let bundle = plan.bundle();
-        assert_eq!(bundle.presets.len(), presets, "{name}");
+        let names = bundle
+            .presets
+            .iter()
+            .map(|preset| preset.display_name.clone())
+            .collect::<Vec<_>>();
+        assert_eq!(names, stems, "{name}");
+        let source: Value = serde_json::from_slice(&fs::read(&default_source).unwrap()).unwrap();
+        for key in ["/runtimeConfig/transport/bpm", "/kind"] {
+            assert_eq!(
+                bundle.default_state.patch.pointer(key),
+                source.pointer(key),
+                "{name}: {key}"
+            );
+        }
+        if name == "v0.8.15" {
+            let pan = bundle
+                .presets
+                .iter()
+                .find(|preset| preset.display_name == "MT_Pan")
+                .unwrap();
+            assert_eq!(bundle.current_state.patch, pan.patch);
+            assert_ne!(bundle.current_state.patch, bundle.default_state.patch);
+        }
         assert_eq!(encode_user_data_bundle(&bundle).unwrap(), plan.bundle_bytes);
         let archive = root.join("export.oct");
         write_archive(&plan, &mut File::create(&archive).unwrap()).unwrap();

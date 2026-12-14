@@ -89,17 +89,16 @@ pub(crate) fn read_export_documents(store_dir: &Path) -> Result<ExportDocuments,
         &crate::platform_service::default_patch_path(store_dir),
         "Default patch",
     )?;
-    playback_runtime::compose_system_patch_documents(&system, &default_patch)?;
     let mut warnings = Vec::new();
     let current_patch = readable_optional_patch(
-        store_dir,
+        &system,
         "current patch",
         crate::platform_service::load_current_patch(store_dir),
         &mut warnings,
     )
     .or_else(|| {
         readable_optional_patch(
-            store_dir,
+            &system,
             "recovery patch",
             crate::platform_service::load_recovery_patch(store_dir),
             &mut warnings,
@@ -358,14 +357,14 @@ fn read_required_config(path: &Path, label: &str) -> Result<Value, String> {
 
 /// An unreadable or invalid optional patch is left out of the export as if absent.
 fn readable_optional_patch(
-    store_dir: &Path,
+    system: &Value,
     label: &str,
     loaded: Result<Option<Value>, String>,
     warnings: &mut Vec<String>,
 ) -> Option<Value> {
     let validated = loaded.and_then(|patch| {
         if let Some(patch) = &patch {
-            crate::platform_service::validate_patch_document(store_dir, patch)?;
+            playback_runtime::compose_system_patch_documents(system, patch)?;
         }
         Ok(patch)
     });
