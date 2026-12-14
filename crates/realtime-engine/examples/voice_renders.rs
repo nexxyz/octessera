@@ -1,6 +1,9 @@
+//! Renders every internal voice type with Vibrato, Glide and Unison into the directory given,
+//! with single-partial measurement renders under `measure/`.
+
 use realtime_engine::synth::{
-    default_synth_config, DrumConfig, FmConfig, GlideUnisonParamId, InstrumentsConfig, PluckConfig,
-    SampleBankConfig, SampleBuffer, SynthEngine,
+    default_synth_config, DrumConfig, DrumParamId, FmConfig, GlideUnisonParamId, InstrumentsConfig,
+    PluckConfig, SampleBankConfig, SampleBuffer, SynthEngine, VibratoParamId,
 };
 use std::io::Write;
 
@@ -46,6 +49,10 @@ fn engine_for(kind: &str, sine: bool) -> SynthEngine {
             sample_rate: RATE,
         });
         engine.set_sample_banks(vec![bank]);
+    }
+    if kind == "drum" {
+        engine.set_drum_param_typed(0, 4, DrumParamId::DecayMs, 2000.0);
+        engine.set_drum_param_typed(0, 4, DrumParamId::NoiseMixPct, 0.0);
     }
     engine
 }
@@ -121,9 +128,50 @@ fn write_wav(path: &str, interleaved: &[f32]) {
 const MELODY: [&[i16]; 6] = [&[0], &[3], &[7], &[5], &[12], &[0]];
 const CHORDS: [&[i16]; 3] = [&[0, 3, 7], &[5, 8, 12, 15], &[-2, 7]];
 
+/// A held chord of `cents` over A3 with Vibrato on and `delay_ms` of fade-in, or off at `None`:
+/// the Drum kit's long Low Tom and the Sampler's slot at those tunes.
+fn vibrato_render(kind: &str, delay_ms: Option<f32>, cents: &[i16]) -> Vec<f32> {
+    const SECONDS: usize = 3;
+    let mut engine = engine_for(kind, false);
+    if let Some(delay_ms) = delay_ms {
+        engine.set_vibrato_param(0, VibratoParamId::Enabled, 1.0);
+        engine.set_vibrato_param(0, VibratoParamId::DelayMs, delay_ms);
+    }
+    for (tile, cents) in cents.iter().enumerate() {
+        match kind {
+            "drum" => engine.tile_hit(0, 4, tile as u8, *cents, 110),
+            "sampler" => engine.tile_hit(0, 0, tile as u8, *cents, 110),
+            _ => engine.note_on(0, 57 + (*cents / 100) as u8, 110, (SECONDS * 1000) as u32),
+        }
+    }
+    let mut rendered = Vec::new();
+    render_ms(&mut engine, SECONDS * 1000, &mut rendered);
+    rendered
+}
+
+fn vibrato_renders(dir: &str) {
+    for kind in ["synth", "fm", "pluck", "drum", "sampler"] {
+        for (name, vibrato) in [
+            ("off", None),
+            ("default", Some(0.0)),
+            ("delay500", Some(500.0)),
+        ] {
+            write_wav(
+                &format!("{dir}/{kind}-chord-{name}.wav"),
+                &vibrato_render(kind, vibrato, &[0, 400, 700]),
+            );
+            write_wav(
+                &format!("{dir}/measure/{kind}-single-{name}.wav"),
+                &vibrato_render(kind, vibrato, &[0]),
+            );
+        }
+    }
+}
+
 fn main() {
     let dir = std::env::args().nth(1).expect("output dir");
     std::fs::create_dir_all(format!("{dir}/measure")).unwrap();
+    vibrato_renders(&dir);
     for kind in ["synth", "fm", "pluck", "sampler"] {
         for (name, glide) in [("plain", 0.0), ("glide150", 150.0)] {
             let mut engine = engine_for(kind, false);
