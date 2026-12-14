@@ -1383,6 +1383,7 @@ is one of the keys under test.
   | FM tone rows | Index, Ratio, Cutoff | Res, Fine, Gain |
   | Plucked string rows | Decay, Bright, Pick | Body, Disp, Gain |
   | Drum Voice/Edit (selected voice) | Tune, Decay, Tone | Level, Noise, Attack |
+  | Drum Base Vel, Vel Levels | Base, Levels, Gain | |
   | Other Sampler rows, Sample Assign | Slot (Assign press), Tune, Base | Levels, Gain |
   | Mixer | Vol, Pan, Route | |
 

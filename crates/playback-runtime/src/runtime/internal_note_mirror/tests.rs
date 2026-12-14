@@ -225,3 +225,36 @@ fn a_held_copy_ended_by_a_mute_ends_no_earlier_than_it_starts() {
     assert_eq!((on.len(), off.len()), (1, 1));
     assert!(off[0] >= on[0], "off {:?} before on {:?}", off[0], on[0]);
 }
+
+/// Send MIDI All copies an internal slot's bend as a standard plus and minus 2 semitone pitch
+/// bend on its channel: half an octave-step of bend range is half the copied range.
+#[test]
+fn an_internal_slots_bend_is_copied_as_a_standard_pitch_bend() {
+    let (mut runtime, mut host, _) = copying();
+    let position = realtime_engine::synth::bend_position(1.0);
+    let cc = |controller, value| MusicalEvent::Cc {
+        channel: 2,
+        controller,
+        value,
+    };
+    let events = RunnerMessage::MusicalEvents {
+        events: vec![
+            cc(realtime_engine::synth::BEND_MSB, (position >> 7) as u8),
+            cc(realtime_engine::synth::BEND_LSB, (position & 0x7F) as u8),
+        ],
+    };
+    runtime
+        .ingest_runner_messages(vec![events], &mut host)
+        .unwrap();
+    let bends = host
+        .midi_messages
+        .iter()
+        .filter(|bytes| bytes[0] == 0xE2)
+        .collect::<Vec<_>>();
+    assert_eq!(bends.len(), 1);
+    let sent = u16::from(bends[0][2]) << 7 | u16::from(bends[0][1]);
+    assert!(
+        sent.abs_diff(12288) <= 8,
+        "half of the copied range: {sent}"
+    );
+}

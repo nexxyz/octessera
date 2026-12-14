@@ -200,6 +200,25 @@ fn plucked_string_auto_map_turns_decay_without_replacing_any_slot() {
 }
 
 #[test]
+fn drum_velocity_rows_auto_map_base_levels_and_gain_like_the_sampler() {
+    let mut runner = instrument_runner("drum");
+    for key in [
+        "instruments.0.drum.baseVelocity",
+        "instruments.0.drum.velocityLevelsEnabled",
+    ] {
+        focus(&mut runner, key);
+        assert_map(
+            &runner,
+            [
+                Some(("instruments.0.drum.baseVelocity", "Base")),
+                Some(("instruments.0.drum.velocityLevelsEnabled", "Levels")),
+                Some(("instruments.0.drum.amp.gainPct", "Gain")),
+            ],
+        );
+    }
+}
+
+#[test]
 fn drum_voice_auto_map_follows_selected_voice_and_edits_only_its_tone() {
     let mut runner = instrument_runner("drum");
     let other = runner.instruments[1].clone();

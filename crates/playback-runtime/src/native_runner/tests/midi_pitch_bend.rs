@@ -1,7 +1,9 @@
 use super::midi_note_in::{audio, keyboard_runner, MIDI_OUT_CHANNEL, MIDI_SLOT, NOTES_IN};
 use super::*;
 use crate::MidiControlChange;
-use realtime_engine::synth::{bend_position, BEND_LSB, BEND_MSB};
+use realtime_engine::synth::{
+    bend_position, BEND_LSB, BEND_MSB, OUT_CHANNEL_PRESSURE, OUT_POLY_KEY, OUT_POLY_PRESSURE,
+};
 
 fn send_bend(runner: &mut NativeRunner, channel: u8, lsb: u8, msb: u8) -> Vec<RunnerMessage> {
     let change = MidiControlChange::parse(&[0xE0 | channel, lsb, msb]).expect("a pitch bend");
@@ -111,4 +113,71 @@ fn pressure_and_poly_pressure_are_ignored_until_something_listens() {
         let messages = runner.send(change.into()).unwrap();
         assert!(audio(&messages).is_empty() && midi_cc(&messages).is_empty());
     }
+}
+
+#[test]
+fn notes_thru_forwards_mod_wheel_sustain_and_pressure_to_the_layers_midi_inst_channel() {
+    let mut runner = keyboard_runner("keys");
+    runner.layers[2].link.live_slot = MIDI_SLOT;
+    let out = |controller, value| MusicalEvent::Cc {
+        channel: MIDI_OUT_CHANNEL,
+        controller,
+        value,
+    };
+    assert_eq!(
+        midi_cc(&send_cc(&mut runner, 0xB2, 1, 77)),
+        vec![out(1, 77)]
+    );
+    assert_eq!(
+        midi_cc(&send_cc(&mut runner, 0xB2, 64, 127)),
+        vec![out(64, 127)]
+    );
+    let pressure = runner
+        .send(MidiControlChange::parse(&[0xD2, 90]).unwrap().into())
+        .unwrap();
+    assert_eq!(midi_cc(&pressure), vec![out(OUT_CHANNEL_PRESSURE, 90)]);
+    let poly = runner
+        .send(MidiControlChange::parse(&[0xA2, 60, 50]).unwrap().into())
+        .unwrap();
+    assert_eq!(
+        midi_cc(&poly),
+        vec![out(OUT_POLY_KEY, 60), out(OUT_POLY_PRESSURE, 50)]
+    );
+
+    runner.midi.notes_thru = false;
+    assert!(midi_cc(&send_cc(&mut runner, 0xB2, 1, 10)).is_empty());
+}
+
+#[test]
+fn the_bend_belongs_to_the_slot_so_every_note_path_sounds_bent_without_resending_it() {
+    let mut runner = keyboard_runner("keys");
+    runner.instruments[0].bend_range = 12;
+    assert!(runner
+        .menu
+        .set_number_value_for_key("instruments.0.bend", 100));
+    runner
+        .apply_or_schedule_menu_key("instruments.0.bend")
+        .unwrap();
+    let held = audio(&runner.messages_without_snapshot().unwrap());
+    assert_eq!(held, pair(0, bend_position(12.0)));
+
+    let bends = |messages: &[RunnerMessage]| {
+        audio(messages)
+            .into_iter()
+            .filter(|event| {
+                matches!(event, MusicalEvent::Cc { controller, .. } if [BEND_MSB, BEND_LSB].contains(controller))
+            })
+            .count()
+    };
+    let notes = |messages: &[RunnerMessage]| {
+        audio(messages)
+            .into_iter()
+            .filter(|event| matches!(event, MusicalEvent::NoteOn { channel: 0, .. }))
+            .count()
+    };
+    let live = device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
+    assert_eq!((notes(&live), bends(&live)), (1, 0), "a live press");
+    let key = super::midi_note_in::send_note(&mut runner, [0x90, 64, 100]);
+    assert_eq!((notes(&key), bends(&key)), (1, 0), "a Notes In key");
+    assert_eq!(runner.instruments[0].bend_pct, 100);
 }

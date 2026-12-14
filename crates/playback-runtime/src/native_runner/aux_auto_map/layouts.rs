@@ -2,9 +2,10 @@ use super::super::aux_auto_map::{aux_auto_map, AuxAutoMap, ResolvedAuxSlot};
 use super::super::play_pages::{ActivePlayMode, PlayMode};
 use super::super::*;
 use super::instrument_layouts::{
-    instrument_amp_auto_map, instrument_drum_voice_auto_map, instrument_envelope_auto_map,
-    instrument_filter_auto_map, instrument_fm_tone_auto_map, instrument_mixer_auto_map,
-    instrument_oscillator_auto_map, instrument_pluck_string_auto_map, instrument_sample_auto_map,
+    instrument_amp_auto_map, instrument_drum_velocity_auto_map, instrument_drum_voice_auto_map,
+    instrument_envelope_auto_map, instrument_filter_auto_map, instrument_fm_tone_auto_map,
+    instrument_mixer_auto_map, instrument_oscillator_auto_map, instrument_pluck_string_auto_map,
+    instrument_sample_auto_map,
 };
 use crate::native_menu::section_labels::{LINK_LABEL, PLAY_LABEL};
 use crate::native_menu::PlatformAction;
@@ -222,6 +223,7 @@ impl NativeRunner {
             .or_else(|| instrument_fm_tone_auto_map(self, field, &prefix))
             .or_else(|| instrument_pluck_string_auto_map(self, field, &prefix))
             .or_else(|| instrument_drum_voice_auto_map(self, index, field, &prefix))
+            .or_else(|| instrument_drum_velocity_auto_map(self, field, &prefix))
             .or_else(|| instrument_sample_auto_map(self, index, field, &prefix))
             .or_else(|| instrument_mixer_auto_map(self, field, &prefix))
     }

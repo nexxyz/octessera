@@ -115,6 +115,24 @@ pub(super) fn instrument_drum_voice_auto_map(
     ]))
 }
 
+/// A Drum kit's Base Vel and Vel Levels rows, like the Sampler's: Base, Levels and the kit's Gain.
+pub(super) fn instrument_drum_velocity_auto_map(
+    runner: &NativeRunner,
+    field: &str,
+    prefix: &str,
+) -> Option<AuxAutoMap> {
+    if !matches!(field, "drum.baseVelocity" | "drum.velocityLevelsEnabled")
+        && !field.starts_with("drum.velocityLevels.")
+    {
+        return None;
+    }
+    Some(aux_auto_map([
+        Some(runner.turn_slot(format!("{prefix}.drum.baseVelocity"), "Base")),
+        Some(runner.turn_slot(format!("{prefix}.drum.velocityLevelsEnabled"), "Levels")),
+        Some(runner.turn_slot(format!("{prefix}.drum.amp.gainPct"), "Gain")),
+    ]))
+}
+
 pub(super) fn instrument_fm_tone_auto_map(
     runner: &NativeRunner,
     field: &str,
