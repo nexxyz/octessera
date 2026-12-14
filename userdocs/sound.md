@@ -134,7 +134,7 @@ steps aside and Play Pan moves the bus's pan instead. The slot keeps its own pan
 for when Route goes back to `direct`. Play Mix and Play Pan edit the same values.
 
 **Slot Actions** at the bottom of a slot has **Clone**, which copies the slot
-to the next free one, and **Reset**, which empties the slot (Type goes back to none) so you can
+to the first empty one (with its MIDI output off), and **Reset**, which empties the slot (Type goes back to none) so you can
 start it fresh. Both ask first.
 
 ### Drum and Sampler tiles are stamps

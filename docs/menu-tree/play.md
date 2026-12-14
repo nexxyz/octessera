@@ -77,8 +77,8 @@ The menu lists the technical bank, then the musical bank, then Recording.
   enterable groups and activate their page too.
 - Entering `Play` activates the saved page. Back, Fn + left column (layer select), and entering
   Build, Link, Shape, or System leave the Play overlay without changing the saved page. Layer
-  selection does not move the menu. A Back that only finishes a row edit on the page's own menu
-  (`FX`, `XY`, `Faders`) ends the edit and keeps the page.
+  selection does not move the menu. A Back that only finishes a row edit (any row, with or without a
+  key) on the page's own menu (`FX`, `XY`, `Faders`) ends the edit and keeps the page.
 - Grid releases on a Play page are consumed and never reach the active behavior.
 - Aux bindings keep their targets; switching pages does not alter them.
 - Every page dims the behavior tiles to a quarter and draws its markers on top. Fn
@@ -118,7 +118,7 @@ The menu lists the technical bank, then the musical bank, then Recording.
   muted; `B2 muted` / `B2 unmuted`) with the same rules as instrument mutes: never saved, cleared on
   boot and every patch load, Empty Patch included, and the engine gets volume 0 for a muted bus from every bus
   volume path while the stored volume keeps changing. A muted bus's marker dims. Column 5 is the
-  master (white): rows `1..7` set `System > Master Vol` through its menu edit and save System as
+  master (white): rows `1..7` set `System > Audio > Master Vol` through its menu edit and save System as
   a finished Master Vol edit does; it has no mute, so
   its row 0 has no marker. Columns 4, 6 and 7 have no markers either and keep the dimmed behavior
   tiles. Shift + press here never reaches the behavior or
@@ -403,9 +403,9 @@ The `ms` rows use the curved time steps from
   `L3 scan 1/8`. Layers whose Scan Mode is `none` are dim; a press on one toasts `L3: not scanning`
   and changes nothing (the page never turns scanning on). Releasing Shift returns to Step Rate.
 - Pressing the lit tile of a layer, in either view, arms a resync for it (`L3 resync`) instead of
-  changing a value: at the next bar line it restarts as at Play, so its steps and scan follow the
-  bar grid again; a Looper's position, a Sequencer's Advance count and page, and a pattern's
-  cycle start over with it. A layer Play primes (the Looper, a pattern behavior, a scanning Sequencer)
+  changing a value: at the next bar line its steps and scan follow the bar grid again, as at Play;
+  only a Looper's position, a Sequencer's Advance count and page, and a pattern's cycle start
+  over with it, and every other behavior keeps its own phase. A layer Play primes (the Looper, a pattern behavior, a scanning Sequencer)
   plays a step on the bar, its scan restarting at its first position there; any other layer plays
   its first step, at its first scan position, one step after the bar. Stop and every patch load drop a resync that has not landed yet.
 - LEDs: the current value bright, the others dim; straight values green (Step Rate) or white

@@ -58,13 +58,14 @@ Data sources the spec relies on:
 | Fn + leftmost grid column | Select layer (1..8) | Makes that layer active and leaves any Play overlay. The menu position does not change. Tiles held on the old layer let go at once ([live presses](#trigger-types)). |
 | Combined modifier + leftmost grid column | Layer trigger gate toggle | Toggles that layer between `0%` and its previous trigger mode without changing the active layer. Turning a layer to `0%` releases every key held on the instruments its note-on rows and Live Inst play, whoever pressed it (other layers, Keys and the Looper too), lets go of its Arp's keys and stops its pattern, but never touches Notes In keys: a key held on a MIDI keyboard sounds, and arpeggiates, until its own key-up, and a new one plays while the gate is shut, as the gate never filters a live press; the key or tile that played a released note sends no second note-off when it lets go; a One-Shot sound still playing ends too, whatever its Note Off says. The Play Trigger Gate page and `Link > Trigger Prob. > Mode` do the same when they set a layer to `0%`. While the gate is closed, triggers mapped to `note off` still pass unless the layer's `Link > Trigger Prob. > Prob Note Off` is on, and always when their instrument is in Hold. Other layers are unaffected, and re-enabling does not resurrect released notes. |
 | Fn held | Navigation LEDs | Left column: blue = active layer (or, while a Play page is active, every configured layer), green = configured layer, dim gray = `none` layer. A layer whose trigger mode is `0%` shows magenta instead of blue and dim magenta instead of green. See [Grid overlays](#overlays-and-priority). |
-| Fn + rightmost grid column | Select technical Play page | Selects and activates the technical-bank page on that row and moves the menu to it ([banks](menu-tree/play.md#pages-and-navigation)); in the performance view the menu stays at root. Free rows do nothing. It never exits Play; Back or Fn + leftmost column leaves the Play overlay. |
+| Fn + rightmost grid column | Select technical Play page | Selects and activates the technical-bank page on that row and moves the menu to it ([banks](menu-tree/play.md#pages-and-navigation)); in the performance view the menu stays at root. Free rows do nothing. It never exits Play; Back (or Fn + Back, which never opens the performance view) or Fn + leftmost column leaves the Play overlay. |
 | Combined modifier + rightmost grid column | Select musical Play page | The same for the musical bank. |
 | Combined modifier held | Musical navigation LEDs | Shows the layer column, with the same colors as Fn held, and the musical page column. |
 | Fn or combined modifier + other tile, Play page active | Nothing | The navigation overlay hides the page, so the press neither edits the page nor reaches the behavior. Without a Play page, Fn + tile still goes to the behavior. |
 | Sample/Drum/MIDI Drum assign + Shift + tile | Row stamp | Stamps the current selection on the whole world-space row. |
 | Sample/Drum/MIDI Drum assign + combined modifier + tile | Column stamp | Stamps the current selection on the whole column. |
 | Back on the root menu | Performance view | With `View on Back` on and no popup, help or assignment mode open, opens the full-screen [performance view](#performance-view). Back closes it onto the same root row. |
+| Fn + Back | Back without the view | Goes back as Back does but never opens the performance view, so on the root menu it leaves an open Play page. |
 | Fn + Aux press | Alternate aux binding | Binds the focused bindable value as that aux Turn target, or the focused action as its `!` press target; a System setting or action is refused. |
 
 ## Control Mapping
@@ -1956,8 +1957,9 @@ Keys (instruments in either Note Mode):
   Retrig copies still to come; the layer's events, their keys in the pool and its mono lanes play
   on.
 - Drains: a behavior change and any change to where a layer's presses and releases go (a row's
-  Inst or Trig, Scan Mode on or off, Scan Axis, Sections, Lanes, the Arp turning on
-  or off, the trigger gate closing, from the menu or a binding) release every key on the
+  Inst or Trig, which only the menu sets and no binding takes; Scan Mode on or off, Scan Axis,
+  Sections, Lanes, the Arp turning on or off and the trigger gate closing, from the menu or a
+  binding) release every key on the
   instruments the layer's note-on rows and Live Inst played before the change, empty its Arp
   pools, drop its queued presses and forget its live keys, mono lanes and scan line. A drain from an edit lands at once; a drain
   that an X/Y binding makes from a step or press, on its own layer or another, lands at the

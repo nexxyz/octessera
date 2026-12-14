@@ -25,7 +25,8 @@ the OLED. It always shows what the controls are acting on.
 |---|---|
 | Turn *Main* | Move through the menu. While editing a number, plain turns are coarse and *Fn* turns are fine; *Shift* and *Shift* + *Fn* turns stay coarse. |
 | Click *Main* | Select a row, enter a group, start or finish an edit, or run an action. |
-| *Back* | Finish the current edit, leave the current overlay, or go up one menu level. On the main menu it opens the performance view. |
+| *Back* | Finish the current edit, leave the current overlay, or go up one menu level. On the main menu it opens the performance view (`System > Display > View on Back`). |
+| *Fn* + *Back* | Same as *Back*, but never opens the performance view, so on the main menu it leaves the open Play page. |
 | *Play* | Play or pause. Pause lets go of every note you aren't holding, so tails ring out; keys you still hold keep playing. In the sample browser it previews the highlighted sample instead. |
 | *Shift* + *Play* | Stop: cut every sound and return to the start. Under external MIDI sync it resyncs at the next bar instead. |
 | *Fn* + *Play* | Stop, always, even in the sample browser or under external sync. |
@@ -43,6 +44,7 @@ the OLED. It always shows what the controls are acting on.
 | *Fn* + left column | Jump to that layer (bottom row is Layer 1). This also closes any open Play page. |
 | *Fn* + right column | Open a technical Play page. From the bottom: Mix, Pan, Route, Tempo, LFO, Faders. |
 | *Shift* + *Fn* + right column | Open a musical Play page. From the bottom: FX, XY, Transpose, Rate, Trigger Gate. |
+| *Shift* + tile (a mappable row in the menu) | Hold *Shift* while a bindable row is highlighted and the bottom two rows and left two columns light up as lanes: rows 1 and 2 are X Slot 1 and 2, columns 1 and 2 are Y Slot 1 and 2. Press a lane tile to map the row there; press again for inverted, a third time to clear. |
 | *Shift* + *Fn* + left column | Gate or ungate that layer's triggers without switching to it. Gating releases its held notes, and the layer turns magenta in the left column. |
 
 The Play pages themselves are explained in
@@ -50,8 +52,11 @@ The Play pages themselves are explained in
 
 ## Assignment modes
 
-These take over the grid until you press *Back*. In all of them, *Shift* +
-tile applies to the whole row and *Shift* + *Fn* + tile to the whole column.
+These take over the grid until you press *Back*, except Play FX assignment and
+the Faders Tile Map, which let go after one tile press. In the stamping modes,
+*Shift* + tile applies to the whole row and *Shift* + *Fn* + tile to the whole
+column. The Arp pattern takes the row (that tile in every step) but not the
+column.
 
 | Mode | Opened from | What a press does |
 |---|---|---|
@@ -62,7 +67,8 @@ tile applies to the whole row and *Shift* + *Fn* + tile to the whole column.
 | Delay Stamps | `Link > Lx > Delay Stamps > Assign` | Cycles the tile through no stamp and stamps 1 to 4 (dark, blue, magenta, yellow, green). |
 | Arp pattern | `Link > Lx > Arp > Pattern > Assign` (Mode `custom`) | A column per step, a row per degree up from the held key at the bottom. A tap steps the step through note, +octave, -1, both and rest (green, blue, yellow, magenta, dark); another row moves it; *Shift* + tap sets every step. The step playing shows white. |
 | Note stamps | `Link > Lx > Note Mapping > Assign` (Mode `Stamp`) | Stamps Tile Note and Tile Level. Tiles with the current note light magenta, yellow and green for Low, Medium and High, gray for Base; other notes dim gray. |
-| Play FX assignment | `Play > FX > Assign` | Stores the current momentary effect on the tile. |
+| Play FX assignment | `Play > FX > Assign` | Stores the current momentary effect on the tile, then lets go. |
+| Faders Tile Map | `Play > Faders > Tile Map > Assign` | Stores the Tile Map on one action-column tile, then lets go; another column keeps it waiting. |
 
 When stamping, pressing a tile that already holds exactly that stamp clears it;
 anything else gets overwritten. More in

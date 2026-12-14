@@ -206,7 +206,7 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   nothing either way. Direct layers are unchanged.
 - A change to where the layer's presses and releases go, from the menu or a CC, Aux or Fader
   binding alike, drains the instruments the layer's note-on rows and Live Inst played before the
-  change: a row's Inst or Trig Scan Mode on or off, Scan Axis, Sections, Lanes, the
+  change: a row's Inst or Trig (menu only; no binding takes them), Scan Mode on or off, Scan Axis, Sections, Lanes, the
   Arp turned on or off (Mode leaving or entering `none`) and the trigger gate closing. A drain
   releases every key on those instruments, drops the layer's queued presses (their releases still
   land), empties its Arp pools, forgets its live keys, so a finger let up later ends

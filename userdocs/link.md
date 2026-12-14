@@ -144,7 +144,10 @@ whole with one note, or a held note can ring on.
   **From** to **To** range, with a **Curve** and a small **Grid Offs** nudge.
   Each of the three has its own **Enabled** switch.
 - **Slot 1** and **Slot 2** can drive any mappable parameter (an FX mix, a
-  synth's detune, a bus volume), each with its own **Invert** row.
+  synth's detune, a bus volume), each with its own **Invert** row. A quick way
+  to fill them: highlight a mappable row, hold *Shift* and press one of the lit
+  lane tiles (the bottom two rows are X Slot 1 and 2, the left two columns Y
+  Slot 1 and 2). Pressing the same lane again inverts it, once more clears it.
 
 A `boids` flock drifting right can open a filter while a `wave` on another
 layer makes the delay bloom.
