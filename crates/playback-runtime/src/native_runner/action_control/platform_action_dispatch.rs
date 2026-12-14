@@ -269,6 +269,7 @@ impl NativeRunner {
             self.wifi_enabled = true;
             self.menu.set_bool_value_for_key("wifi.enabled", true);
             self.mark_system_dirty();
+            self.save_system_change();
         }
         let panic = self.midi_panic_effect();
         self.outbox.push_platform_effect(panic);

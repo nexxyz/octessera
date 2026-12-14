@@ -388,7 +388,8 @@ changed edit saves System like any other System preference, shows `Applying...`,
   with `Cancel` and `Open Portal`; Cancel toasts `Canceled`.
 - `Open Portal` stops and resets playback, clears note state, and sends MIDI panic/all-notes-off
   cleanup. Playback never auto-resumes. It emits the typed setup portal effect, and opening the
-  portal switches the Wi-Fi setting back on and removes the switch file before the radio comes on.
+  portal switches the Wi-Fi setting back on, saves it to System like a Wi-Fi row edit (so Shutdown isn't
+  refused and a power pull keeps it) and removes the switch file before the radio comes on.
 - The modal reports `starting`, `portal_ready` with `Join this Wi-Fi:` then `Octessera Setup <4-char code>`,
   `Pass: <passphrase>` and `Open 192.168.42.1` for 10 minutes, `finalizing`, `succeeded`, `stopped`
   (after `Stop hotspot`), `failed` (`Setup failed` / `Close, then try again.`), `timed_out`, or desktop `unsupported`. The modal ranks after
@@ -597,7 +598,8 @@ Board-only (Raspberry and Orange); desktop reports it as board-only.
   factory System document, and answers with it as a System load. The runner applies it live like
   Load System, then offers the `Restart?` dialog with `Settings reset.` / `Restart now?`; when the reset changed Perf. Mode, which applies only after a restart, it reads
   `Settings reset.` / `Perf. Mode changes` / `after a restart.` / `Restart the app?`. Patches, presets, samples and Wi-Fi
-  credentials are untouched. Behavior is the same on Raspberry, Orange and the desktop simulator;
+  credentials are untouched; sample favorites and the MIDI port picks are System settings and go
+  back to factory (empty). Behavior is the same on Raspberry, Orange and the desktop simulator;
   on the desktop, `Restart now` relaunches the simulator like Reboot.
 
 ### Sys. Info

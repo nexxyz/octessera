@@ -59,6 +59,7 @@ pub(crate) fn configure_wifi_replay_confirms_with_one_stop_panic_and_portal_effe
     })
     .unwrap();
     assert!(runner.menu.focus_item_key("system.configureWifi"));
+    runner.wifi_enabled = false;
     runner.transport.transport = RuntimeTransportState::Playing;
     runner.transport.current_ppqn_pulse = 96;
 
@@ -103,6 +104,10 @@ pub(crate) fn configure_wifi_replay_confirms_with_one_stop_panic_and_portal_effe
     assert!(effects
         .iter()
         .any(|effect| matches!(effect, RuntimePlatformEffect::MidiPanic)));
+    assert!(runner.wifi_enabled);
+    assert!(effects
+        .iter()
+        .any(|effect| matches!(effect, RuntimePlatformEffect::StoreSaveSystem { .. })));
     assert_eq!(runner.transport.transport, RuntimeTransportState::Stopped);
     assert_eq!(runner.transport.current_ppqn_pulse, 0);
     assert!(!runner
