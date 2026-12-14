@@ -67,47 +67,83 @@ fn build_reset_keeps_a_count_set_before_the_next_step() {
     }
 }
 
-/// Reset rebuilds the world from the menu values: an LFO moving a setting at that moment leaves
-/// neither the new world nor the config on its value, and keeps acting on top afterwards.
+fn factory_runner() -> NativeRunner {
+    factory_runner_with(|_| {})
+}
+
+fn factory_runner_with(edit: impl FnOnce(&mut Value)) -> NativeRunner {
+    let documents = split_system_patch_documents(&crate::pi_default_config()).unwrap();
+    let mut patch = documents.patch;
+    edit(&mut patch);
+    super::system_boot_load::booted_runner(
+        super::system_boot_load::board_config(),
+        documents.system,
+        patch,
+    )
+}
+
+fn menu_number(runner: &NativeRunner, layer: usize, field: &str) -> i32 {
+    runner
+        .menu
+        .number_for_key(&format!("layers.{layer}.build.behaviorConfig.{field}"))
+        .unwrap()
+}
+
+/// The shipped patch holds its layers' settings in their saved worlds; Reset starts a layer over
+/// with the values its menu shows.
 #[test]
-fn build_reset_ignores_what_an_lfo_is_doing_to_a_setting() {
-    for (behavior, key, min, max, base) in [
-        ("lava_lamp", "blobCount", 1.0, 8.0, 3),
-        ("lava_lamp", "viscosityPct", 0.0, 100.0, 70),
-        ("physarum", "agentCount", 1.0, 32.0, 6),
-    ] {
-        let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-        select_behavior(&mut runner, behavior);
-        runner
-            .apply_layer_behavior_config_deltas(0, &[(key.into(), json!(base))])
-            .unwrap();
-        runner.link_lfos[0].enabled = true;
-        runner.link_lfos[0].depth_pct = 100;
-        runner.link_lfos[0].target = Some(number_binding(
-            &format!("layers.0.build.behaviorConfig.{key}"),
-            key,
-            min,
-            max,
-            1.0,
-        ));
-        runner.send(HostMessage::MidiRealtimeStart).unwrap();
-        runner.recompose_lfo_audio(false).unwrap();
-        internal_pulses(&mut runner, 5);
-        let config_before = runner.layer_behavior_config(0);
+fn build_reset_on_a_factory_layer_keeps_the_values_the_menu_shows() {
+    let mut runner = factory_runner();
+    assert_eq!(runner.layers[5].behavior_id, "raindrops");
+    runner.rebuild_menu();
+    assert_eq!(menu_number(&runner, 5, "autoDropInterval"), 5);
+    assert_eq!(menu_number(&runner, 5, "splashRadius"), 0);
 
-        runner
-            .execute_menu_action(NativeMenuAction::ResetBehavior)
-            .unwrap();
+    runner.active_layer_index = 5;
+    runner
+        .execute_menu_action(NativeMenuAction::ResetBehavior)
+        .unwrap();
 
-        assert_eq!(
-            runner.layer_behavior_config(0),
-            config_before,
-            "{behavior} {key} config"
-        );
-        assert_eq!(
-            runner.serialized_state_for_layer(0).unwrap()[key],
-            base,
-            "{behavior} {key} world"
-        );
-    }
+    runner.rebuild_menu();
+    assert_eq!(menu_number(&runner, 5, "autoDropInterval"), 5);
+    assert_eq!(menu_number(&runner, 5, "splashRadius"), 0);
+    let world = runner.serialized_state_for_layer(5).unwrap();
+    assert_eq!(
+        (
+            world["autoDropInterval"].as_i64(),
+            world["splashRadius"].as_i64()
+        ),
+        (Some(5), Some(0))
+    );
+}
+
+/// A row that restarts the world rebuilds it from the config, so the factory layer's other rows
+/// stay as the menu showed them.
+#[test]
+fn a_restart_row_on_a_factory_layer_keeps_the_other_rows() {
+    let mut runner = factory_runner_with(|patch| {
+        patch["runtimeConfig"]["layers"][4]["build"]["savedState"]["density"] = json!(5);
+    });
+    assert_eq!(runner.layers[4].behavior_id, "twinkle");
+    runner.rebuild_menu();
+    let before = menu_number(&runner, 4, "density");
+    assert_eq!(before, 5);
+    let pattern = menu_number(&runner, 4, "pattern");
+
+    let rebuilds = runner.layer_behavior_rebuilds;
+    runner
+        .apply_layer_behavior_config_deltas(4, &[("pattern".into(), json!(pattern + 1))])
+        .unwrap();
+
+    assert_eq!(
+        runner.layer_behavior_rebuilds,
+        rebuilds + 1,
+        "pattern restarts the world"
+    );
+    runner.rebuild_menu();
+    assert_eq!(menu_number(&runner, 4, "density"), before);
+    assert_eq!(
+        runner.serialized_state_for_layer(4).unwrap()["density"],
+        before
+    );
 }

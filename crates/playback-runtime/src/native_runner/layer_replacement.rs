@@ -124,7 +124,8 @@ impl NativeRunner {
         let behavior = platform_core::get_native_behavior(&behavior_id)
             .ok_or_else(|| format!("unsupported native behavior `{behavior_id}`"))?;
         let config = self.layer_behavior_config(layer_index);
-        self.replace_layer_engine_with_config(layer_index, behavior, config.clone(), None)?;
+        let shown = self.config_with_shown_settings(layer_index, &config)?;
+        self.replace_layer_engine_with_config(layer_index, behavior, shown, None)?;
         self.set_layer_behavior_config(layer_index, &behavior_id, config);
         self.mark_fast_autosave_dirty();
         Ok(())
