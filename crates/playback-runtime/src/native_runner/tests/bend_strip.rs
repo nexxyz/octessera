@@ -134,10 +134,9 @@ fn the_bend_row_is_live_only_and_bends_by_its_share_of_the_range() {
         .capture_config_snapshot()
         .into_local_patch_payload()
         .unwrap();
-    assert!(
-        !saved.to_string().contains("\"bend\""),
-        "the Bend row is never saved"
-    );
+    let slot = &saved["runtimeConfig"]["instruments"][0];
+    assert!(slot.get("bend").is_none(), "the Bend row is never saved");
+    assert_eq!(slot["bendRange"], 12);
     runner.apply_patch_payload_preserving_device(saved).unwrap();
     assert_eq!(runner.instruments[0].bend_pct, 0, "a load resets it");
 }

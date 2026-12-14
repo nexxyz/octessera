@@ -320,6 +320,13 @@
     "triggerProbabilityMode": "full",
     "triggerProbabilityNoteOffs": false,
     "x": {
+      "bend": {
+        "curve": "linear",
+        "enabled": false,
+        "from": 32,
+        "gridOffset": 0,
+        "to": 96
+      },
       "filterCutoff": {
         "curve": "linear",
         "enabled": false,
@@ -343,6 +350,13 @@
       }
     },
     "y": {
+      "bend": {
+        "curve": "linear",
+        "enabled": false,
+        "from": 32,
+        "gridOffset": 0,
+        "to": 96
+      },
       "filterCutoff": {
         "curve": "linear",
         "enabled": false,
