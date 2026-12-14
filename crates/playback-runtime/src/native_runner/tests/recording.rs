@@ -220,3 +220,41 @@ fn a_take_cut_at_max_size_shows_its_own_toast_not_the_error_screen() {
     assert_ne!(snapshot_from(&cut)["display"]["title"], "CAN'T RECORD");
     assert!(runner.display.runtime_error_presentation.is_none());
 }
+
+#[test]
+fn stop_goes_through_while_a_start_is_in_flight() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    runner.skip_startup_splash();
+    runner
+        .execute_platform_action(crate::native_menu::PlatformAction::RecordingStartAudio)
+        .unwrap();
+
+    let stop = runner
+        .execute_platform_action(crate::native_menu::PlatformAction::RecordingStop)
+        .unwrap();
+
+    assert!(stop.is_some());
+}
+
+#[test]
+fn a_failed_stop_request_leaves_the_take_marked_running() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    runner.skip_startup_splash();
+    send_recording_status(&mut runner, "Recording started");
+
+    runner
+        .send(HostMessage::RuntimeResult {
+            result: RuntimeStoreResult::RuntimeFailure {
+                error: RuntimeErrorFacts::new(
+                    RuntimeErrorDomain::Recording,
+                    RuntimeErrorCode::OperationFailed,
+                    RuntimeOperation::Recording,
+                    Some("stop refused".into()),
+                )
+                .with_identity(Some("req-1".into()), None),
+            },
+        })
+        .unwrap();
+
+    assert!(runner.display.transients.is_recording());
+}

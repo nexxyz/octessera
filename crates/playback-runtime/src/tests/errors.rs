@@ -478,3 +478,22 @@ fn a_failed_update_status_shows_its_own_message_and_latches_no_error_screen() {
 
     assert!(runtime.latched_errors().is_empty());
 }
+
+#[test]
+fn a_failed_recording_status_does_not_clear_a_latched_recording_error() {
+    let mut runtime = PlaybackRuntime::new(RuntimeConfig::default());
+    runtime.latch_error(RuntimeErrorMetadata::operation_failed(
+        RuntimeErrorDomain::Recording,
+        RuntimeOperation::Recording,
+        RuntimeRecovery::RetainLastGood,
+        "writer failed".into(),
+    ));
+
+    runtime.ingest_runtime_result(&RuntimeStoreResult::RecordingStatus {
+        ok: false,
+        message: "Recording incomplete".into(),
+        active: false,
+    });
+
+    assert_eq!(runtime.latched_errors().len(), 1);
+}

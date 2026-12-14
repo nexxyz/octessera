@@ -125,9 +125,8 @@ pub enum RuntimePlatformEffect {
 impl RuntimePlatformEffect {
     pub fn operation(&self) -> RuntimeOperation {
         match self {
-            Self::StoreListPresets | Self::StoreListSavedCopies => {
-                RuntimeOperation::StoreListPresets
-            }
+            Self::StoreListPresets => RuntimeOperation::StoreListPresets,
+            Self::StoreListSavedCopies => RuntimeOperation::StoreListSavedCopies,
             Self::StoreLoadPreset { .. } | Self::StoreLoadSavedCopy { .. } => {
                 RuntimeOperation::StoreLoadPreset
             }

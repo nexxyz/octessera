@@ -296,6 +296,7 @@ fn error_operation_name(operation: &RuntimeOperation) -> &'static str {
         RuntimeOperation::TransportStop => "transport_stop",
         RuntimeOperation::Store => "store",
         RuntimeOperation::StoreListPresets => "store_list_presets",
+        RuntimeOperation::StoreListSavedCopies => "store_list_saved_copies",
         RuntimeOperation::StoreLoadPreset => "store_load_preset",
         RuntimeOperation::StoreSavePreset => "store_save_preset",
         RuntimeOperation::StoreDeletePreset => "store_delete_preset",

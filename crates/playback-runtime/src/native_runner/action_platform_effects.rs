@@ -142,11 +142,13 @@ impl NativeRunner {
                 Some(RuntimePlatformEffect::MaintenanceHold { active: false })
             }
             PlatformAction::RecordingStartAudio => {
+                self.display.transients.set_recording_start_pending(true);
                 Some(RuntimePlatformEffect::RecordingStartAudio {
                     max_minutes: self.audio_io.recording_max_minutes,
                 })
             }
             PlatformAction::RecordingStartAudioOled => {
+                self.display.transients.set_recording_start_pending(true);
                 Some(RuntimePlatformEffect::RecordingStartAudioOled {
                     max_minutes: self.audio_io.recording_max_minutes,
                 })

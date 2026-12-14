@@ -213,9 +213,8 @@ impl RuntimeStoreResult {
 
     pub fn operation(&self) -> RuntimeOperation {
         match self {
-            Self::ListPresetsResult { .. } | Self::ListSavedCopiesResult { .. } => {
-                RuntimeOperation::StoreListPresets
-            }
+            Self::ListPresetsResult { .. } => RuntimeOperation::StoreListPresets,
+            Self::ListSavedCopiesResult { .. } => RuntimeOperation::StoreListSavedCopies,
             Self::LoadPresetResult { .. } | Self::LoadSavedCopyResult { .. } => {
                 RuntimeOperation::StoreLoadPreset
             }
@@ -259,6 +258,20 @@ impl RuntimeStoreResult {
             Self::UsbSdTransferStatus { .. }
             | Self::BluetoothStatus { .. }
             | Self::DeviceConfigStatus { .. } => RuntimeOperation::RuntimeDispatch,
+        }
+    }
+
+    /// A status that reports a failure by its own toast: it is no error to latch, and no success
+    /// to clear errors with.
+    pub fn is_failed_status(&self) -> bool {
+        match self {
+            Self::Identified { result, .. } => result.is_failed_status(),
+            _ => matches!(
+                self,
+                Self::DeviceUpdateStatus { ok: false, .. }
+                    | Self::DeviceConfigStatus { ok: false, .. }
+                    | Self::RecordingStatus { ok: false, .. }
+            ),
         }
     }
 

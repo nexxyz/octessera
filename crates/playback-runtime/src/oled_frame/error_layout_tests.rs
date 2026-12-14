@@ -398,3 +398,14 @@ fn a_long_operation_id_is_clipped_to_the_row() {
     let rows = runtime_error_rows("x", Some("an_operation_id_far_too_long_to_fit"));
     assert_eq!(rows[ERROR_OPERATION_ROW], "an_operation_id...");
 }
+
+#[test]
+fn a_saved_copies_list_failure_has_its_own_screen() {
+    let error = runtime_metadata(
+        RuntimeErrorDomain::Storage,
+        RuntimeErrorCode::OperationFailed,
+        RuntimeOperation::StoreListSavedCopies,
+        Some("read failed"),
+    );
+    assert_eq!(screen_of(&error, None).0, "SAVED COPIES");
+}

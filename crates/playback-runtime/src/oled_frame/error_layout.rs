@@ -63,6 +63,10 @@ pub fn runtime_error_screen(error: &OledRuntimeErrorMetadata) -> ErrorScreen {
             "PRESET LIST",
             "Couldn't list the presets. Check the SD card.".into(),
         ),
+        "store_list_saved_copies" => (
+            "SAVED COPIES",
+            "Couldn't list the saved copies. Check the SD card.".into(),
+        ),
         "midi_message" => (
             "MIDI TROUBLE",
             "Couldn't send to the MIDI device. Check the cable.".into(),
