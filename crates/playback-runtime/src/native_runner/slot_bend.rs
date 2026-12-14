@@ -291,6 +291,12 @@ impl NativeRunner {
         self.pending_note_offs.midi.extend(events);
     }
 
+    /// Sends `slot`'s own bend again, which a Link Bend lane's latched value no longer matches.
+    pub(super) fn resend_slot_bend(&mut self, slot: usize) {
+        self.slot_bends.sent[slot] = Some(u16::MAX);
+        self.queue_slot_bends();
+    }
+
     /// A patch load: the Bend rows are live only, so they start at 0 again.
     pub(super) fn reset_bend_rows(&mut self) {
         for instrument in &mut self.instruments {

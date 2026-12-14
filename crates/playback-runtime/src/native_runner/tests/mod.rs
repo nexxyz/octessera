@@ -171,6 +171,7 @@ mod key_model_releases;
 mod key_model_retarget;
 mod key_model_scan;
 mod keyboard_sustain;
+mod lane_values;
 mod layer_replacement;
 mod layer_select_presentation;
 mod layer_trigger_gate_device_replay;

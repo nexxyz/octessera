@@ -1,7 +1,7 @@
 use super::*;
 use crate::native_runner::link_fields::apply_link_binding_value;
 use crate::native_runner::modulation::sampler::{
-    cc_events_from_intent, value_from_lane, velocity_from_intent,
+    bend_lane_position, cc_events_from_intent, value_from_lane, velocity_from_intent,
 };
 
 fn lane(from: u8, to: u8, curve: &str) -> NativeValueLane {
@@ -151,5 +151,25 @@ pub(crate) fn a_bend_lane_sends_its_value_as_a_14_bit_pitch_bend_with_64_as_no_b
     sense.x.bend = lane(0, 0, "linear");
     sense.y.bend = lane(127, 127, "linear");
     let events = cc_events_from_intent(&intent(0, 0), &sense, 2);
-    assert_eq!(events.len(), 4, "both axes send");
+    assert_eq!(events.len(), 2, "both axes average into one bend");
+    assert_eq!(
+        (u16::from(cc_value(&events, 128)) << 7) | u16::from(cc_value(&events, 129)),
+        bend_lane_position(63)
+    );
+}
+
+#[test]
+pub(crate) fn x_and_y_lanes_of_a_kind_average_when_both_are_on() {
+    let mut sense = NativeLinkLayer::default();
+    sense.x.filter_cutoff = lane(20, 100, "linear");
+    sense.y.filter_cutoff = lane(0, 126, "linear");
+    sense.x.filter_resonance = lane(10, 90, "linear");
+    let events = cc_events_from_intent(&intent(7, 7), &sense, 2);
+    let cutoffs = events
+        .iter()
+        .filter(|event| matches!(event, MusicalEvent::Cc { controller: 74, .. }))
+        .count();
+    assert_eq!(cutoffs, 1, "one CC 74, not one per axis");
+    assert_eq!(cc_value(&events, 74), (100 + 126) / 2);
+    assert_eq!(cc_value(&events, 71), 90, "one lane on sends its own value");
 }

@@ -258,3 +258,33 @@ fn an_internal_slots_bend_is_copied_as_a_standard_pitch_bend() {
         "half of the copied range: {sent}"
     );
 }
+
+/// Internal instruments' CC 74, CC 71 and bend reach MIDI out only where Send MIDI copies their
+/// notes, like the notes themselves.
+#[test]
+fn an_internal_slots_controls_follow_send_midi_like_its_notes() {
+    let send = |channels: u16| {
+        let (mut runtime, mut host, _) = copying();
+        runtime.config.midi_out_internal_channels = channels;
+        let cc = |controller, value| MusicalEvent::Cc {
+            channel: 2,
+            controller,
+            value,
+        };
+        let events = RunnerMessage::MusicalEvents {
+            events: vec![cc(74, 90), cc(71, 20), cc(128, 80), cc(129, 0)],
+        };
+        runtime
+            .ingest_runner_messages(vec![events], &mut host)
+            .unwrap();
+        host.midi_messages
+            .iter()
+            .filter(|bytes| matches!(bytes[0], 0xB2 | 0xE2))
+            .cloned()
+            .collect::<Vec<_>>()
+    };
+    assert!(send(0).is_empty(), "Send MIDI at MIDI copies no controls");
+    let all = send(u16::MAX);
+    assert!(all.contains(&vec![0xB2, 74, 90]) && all.contains(&vec![0xB2, 71, 20]));
+    assert!(all.iter().any(|bytes| bytes[0] == 0xE2));
+}

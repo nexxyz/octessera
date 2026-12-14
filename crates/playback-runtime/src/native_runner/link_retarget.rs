@@ -25,6 +25,8 @@ pub(super) struct LinkRouting {
     scan_lanes: ScanLanes,
     arp_mode: ArpMode,
     gate: TriggerProbabilityMode,
+    /// Whether an X or Y lane is on: Filter Cutoff, Filter Res and Bend.
+    lanes_on: [bool; 3],
 }
 
 impl LinkRouting {
@@ -44,6 +46,11 @@ impl LinkRouting {
             scan_lanes: link.scan_lanes,
             arp_mode: link.arp.mode,
             gate: link.trigger_probability_mode,
+            lanes_on: [
+                link.x.filter_cutoff.enabled || link.y.filter_cutoff.enabled,
+                link.x.filter_resonance.enabled || link.y.filter_resonance.enabled,
+                link.x.bend.enabled || link.y.bend.enabled,
+            ],
         }
     }
 
@@ -123,6 +130,43 @@ impl NativeRunner {
             self.drain_layer_for_closed_gate(index, before.target_slots());
         }
         self.follow_play_origin(index, primed_before);
+        let off = |kind: usize| before.lanes_on[kind] && !after.lanes_on[kind];
+        if off(0) || off(1) || off(2) {
+            self.neutralize_lanes(before.target_slots(), [off(0), off(1), off(2)]);
+        }
+    }
+
+    /// A lane switched off gives its latched value back: Filter Cutoff and Res forget their CC
+    /// on an internal slot (a MIDI Inst. gets CC 74 at 64, the middle; Res has no middle to
+    /// send), and Bend goes back to the slot's own bend.
+    fn neutralize_lanes(&mut self, slots: u16, [cutoff, resonance, bend]: [bool; 3]) {
+        for slot in (0..super::INSTRUMENT_COUNT).filter(|slot| slots >> slot & 1 == 1) {
+            let Some(instrument) = self.instruments.get(slot) else {
+                continue;
+            };
+            if instrument.kind == super::InstrumentType::Midi {
+                if let (true, Some(channel)) = (cutoff, instrument.midi_output_channel()) {
+                    self.pending_note_offs
+                        .midi
+                        .push(platform_core::MusicalEvent::Cc {
+                            channel,
+                            controller: 74,
+                            value: 64,
+                        });
+                }
+            } else if cutoff || resonance {
+                self.pending_note_offs
+                    .audio
+                    .push(platform_core::MusicalEvent::Cc {
+                        channel: slot as u8,
+                        controller: 121,
+                        value: 0,
+                    });
+            }
+            if bend {
+                self.resend_slot_bend(slot);
+            }
+        }
     }
 
     /// A layer that picks `behavior` takes its play style's scan setup and Note Preview: a grid

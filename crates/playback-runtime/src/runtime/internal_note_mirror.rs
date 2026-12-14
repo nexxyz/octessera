@@ -60,6 +60,9 @@ impl PlaybackRuntime {
                 }
                 return Ok(());
             }
+            MusicalEvent::Cc { channel, .. } if !copies_channel(&self.config, channel) => {
+                return Ok(())
+            }
             MusicalEvent::Cc { .. } => {}
             MusicalEvent::NoteOff { channel, note } => {
                 let timed_copy = [

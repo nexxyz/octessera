@@ -13,6 +13,8 @@ pub(in crate::native_runner) use tile_hits::{
 mod intent_values;
 mod lane_press;
 #[cfg(test)]
+pub(in crate::native_runner) use intent_values::bend_lane_position;
+#[cfg(test)]
 pub(in crate::native_runner) use intent_values::value_from_lane;
 pub(in crate::native_runner) use intent_values::{cc_events_from_intent, velocity_from_intent};
 pub(in crate::native_runner) use lane_press::{
@@ -148,7 +150,8 @@ pub(in crate::native_runner) fn apply_sampler_assignments_for_instruments_routed
         // The Arp sends a press's filter controls with each of its turns.
         let arp_takes =
             press.is_some() && sense.is_some_and(|sense| sense.arp.mode != ArpMode::None);
-        if let Some(sense) = sense.filter(|_| !arp_takes) {
+        let note_on = matches!(event, MusicalEvent::NoteOn { .. });
+        if let Some(sense) = sense.filter(|_| !arp_takes && note_on) {
             push_lane_controls(&mut routed, instruments, intent, channel, sense);
         }
         match *event {

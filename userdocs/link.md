@@ -142,7 +142,9 @@ whole with one note, or a held note can ring on.
 
 - **Velocity**, **Filter Cutoff**, **Filter Res** and **Bend** map position onto a
   **From** to **To** range, with a **Curve** and a small **Grid Offs** nudge.
-  Each of the four has its own **Enabled** switch. **Bend** swings the pitch
+  Each of the four has its own **Enabled** switch. With both axes on, a tile
+  sends the average of the two. These values go out with a note starting, not
+  with it ending, and switching a lane off gives the sound back its own value. **Bend** swings the pitch
   by up to the instrument's **Bend Range**; 64 is no bend.
 - **Slot 1** and **Slot 2** can drive any mappable parameter (an FX mix, a
   synth's detune, a bus volume), each with its own **Invert** row.

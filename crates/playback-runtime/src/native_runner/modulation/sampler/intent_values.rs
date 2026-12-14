@@ -8,88 +8,65 @@ pub(in crate::native_runner) fn cc_events_from_intent(
     channel: u8,
 ) -> Vec<MusicalEvent> {
     let mut events = Vec::new();
-    push_lane_cc(
-        &mut events,
-        &sense.x.filter_cutoff,
-        intent.x,
-        GRID_WIDTH,
-        channel,
-        74,
-    );
-    push_lane_cc(
-        &mut events,
-        &sense.y.filter_cutoff,
-        intent.y,
-        GRID_HEIGHT,
-        channel,
-        74,
-    );
-    push_lane_cc(
-        &mut events,
-        &sense.x.filter_resonance,
-        intent.x,
-        GRID_WIDTH,
-        channel,
-        71,
-    );
-    push_lane_cc(
-        &mut events,
-        &sense.y.filter_resonance,
-        intent.y,
-        GRID_HEIGHT,
-        channel,
-        71,
-    );
-    push_lane_bend(&mut events, &sense.x.bend, intent.x, GRID_WIDTH, channel);
-    push_lane_bend(&mut events, &sense.y.bend, intent.y, GRID_HEIGHT, channel);
+    let channel = channel.min(15);
+    let lanes = |x: &NativeValueLane, y: &NativeValueLane| lane_average(intent, x, y);
+    for (controller, value) in [
+        (74, lanes(&sense.x.filter_cutoff, &sense.y.filter_cutoff)),
+        (
+            71,
+            lanes(&sense.x.filter_resonance, &sense.y.filter_resonance),
+        ),
+    ] {
+        if let Some(value) = value {
+            events.push(MusicalEvent::Cc {
+                channel,
+                controller,
+                value,
+            });
+        }
+    }
+    if let Some(value) = lanes(&sense.x.bend, &sense.y.bend) {
+        let position = bend_lane_position(value);
+        for (controller, value) in [
+            (BEND_MSB, (position >> 7) as u8),
+            (BEND_LSB, (position & 0x7F) as u8),
+        ] {
+            events.push(MusicalEvent::Cc {
+                channel,
+                controller,
+                value,
+            });
+        }
+    }
     events
 }
 
-/// A Bend lane's value as the slot's pitch bend: 64 is no bend, 0 and 127 the ends of its range.
-fn push_lane_bend(
-    events: &mut Vec<MusicalEvent>,
-    lane: &NativeValueLane,
-    index: usize,
-    size: usize,
-    channel: u8,
-) {
-    if !lane.enabled {
-        return;
-    }
-    let value = value_from_lane(index, size, lane);
-    let position = if value <= 64 {
-        u32::from(value) * 128
-    } else {
-        8192 + (u32::from(value) - 64) * 8191 / 63
-    };
-    for (controller, value) in [
-        (BEND_MSB, (position >> 7) as u8),
-        (BEND_LSB, (position & 0x7F) as u8),
-    ] {
-        events.push(MusicalEvent::Cc {
-            channel: channel.min(15),
-            controller,
-            value,
-        });
+/// The value of an X and a Y lane of one kind: the enabled one, or their average when both are.
+fn lane_average(
+    intent: &TileTriggerIntent,
+    x: &NativeValueLane,
+    y: &NativeValueLane,
+) -> Option<u8> {
+    let x = x
+        .enabled
+        .then(|| u16::from(value_from_lane(intent.x, GRID_WIDTH, x)));
+    let y = y
+        .enabled
+        .then(|| u16::from(value_from_lane(intent.y, GRID_HEIGHT, y)));
+    match (x, y) {
+        (Some(x), Some(y)) => Some(((x + y) / 2) as u8),
+        (Some(value), None) | (None, Some(value)) => Some(value as u8),
+        (None, None) => None,
     }
 }
 
-fn push_lane_cc(
-    events: &mut Vec<MusicalEvent>,
-    lane: &NativeValueLane,
-    index: usize,
-    size: usize,
-    channel: u8,
-    controller: u8,
-) {
-    if !lane.enabled {
-        return;
+/// A Bend lane's value as a 14-bit pitch bend: 64 is no bend, 0 and 127 the ends of its range.
+pub(in crate::native_runner) fn bend_lane_position(value: u8) -> u16 {
+    if value <= 64 {
+        u16::from(value) * 128
+    } else {
+        (8192 + (u32::from(value) - 64) * 8191 / 63) as u16
     }
-    events.push(MusicalEvent::Cc {
-        channel: channel.min(15),
-        controller,
-        value: value_from_lane(index, size, lane),
-    });
 }
 
 pub(in crate::native_runner) fn velocity_from_intent(

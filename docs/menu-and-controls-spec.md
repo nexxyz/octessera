@@ -543,7 +543,7 @@ change; only the distance per detent does.
 - Channel defaults: a MIDI Inst. slot sends on its slot number (I3 on channel 3), a MIDI Drum on
   10, the GM drum channel, in every slot; a new slot, Reset, Empty Patch and the factory patch
   all start there, and a Clone moves only the MIDI Inst. channel to its new slot's number.
-- `System > MIDI > Send MIDI` gates only the copy of internal instruments' notes to MIDI out.
+- `System > MIDI > Send MIDI` gates the copy of internal instruments' notes, filter (CC74/CC71) and bend to MIDI out; at `MIDI` only MIDI slots talk.
   With `MIDI` (the default) internal notes never reach the MIDI sender; `All` sends
   them on their slot's channel. Drum hits send the GM note of their voice's Sound, Sampler hits
   notes 36..43 for slots 1..8, each a fixed 100 ms note at the hit's velocity. Clock and CC out are
@@ -1573,6 +1573,12 @@ is one of the keys under test.
     value until a patch load, Panic, Stop, or a change of its instrument type; Pause keeps it. CC74 moves
     the instrument's own cutoff, with its Filter Env and Key Tracking, evenly in pitch: 64 leaves it
     alone, 0 and 127 take it about 3.5 octaves down or up. CC71 replaces the resonance.
+  - When both the X and the Y lane of a kind are on (Velocity, Filter Cutoff, Filter Res, Bend), the
+    tile sends the average of the two, one value per kind. Filter Cutoff, Filter Res and Bend send
+    with a note-on only, never with its note-off, so a ringing note keeps its sound when its tile
+    goes dark. Switching a lane off (both axes of a kind) forgets its value on the internal slots
+    it reached: Cutoff and Res return to the instrument's own, Bend to the slot's own bend; a MIDI
+    Inst. gets CC74 at 64 and its own bend, and nothing for Res, which has no middle.
   - Each value lane applies its curve after `Grid Offs`: `linear` maps position `t` directly,
     `curve` uses the quadratic ease-in `t²`. Both clamp `t` to `0..1`, hit `From` and `To` exactly,
     and stay inside the inclusive range between them, including when `From > To`.

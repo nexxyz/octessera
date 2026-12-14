@@ -347,7 +347,10 @@ impl SynthEngine {
         if slot >= INSTRUMENT_SLOT_COUNT || self.slot_kind[slot] == InstrumentKind::None {
             return;
         }
-        if controller == 74 {
+        if controller == 121 {
+            self.mods[slot].cutoff_cc = None;
+            self.mods[slot].resonance_cc = None;
+        } else if controller == 74 {
             self.mods[slot].cutoff_cc = Some((value as f32 / 127.0).clamp(0.0, 1.0));
         } else if controller == 71 {
             self.mods[slot].resonance_cc = Some((value as f32 / 127.0).clamp(0.0, 1.0));
