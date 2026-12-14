@@ -75,7 +75,8 @@ keyboard sending drums on channel 10 won't wander in by accident.
   Reset All Controllers, Notes In off and MIDI Active off put the wheel back
   to center and lift the pedal. Panic and loading a patch also bring the Bend
   rows and the Transpose bend strip home, so every slot (and any gear on a
-  `MIDI Inst.` channel) is back at no bend; Stop leaves the bend alone.
+  `MIDI Inst.` channel) is back at no bend (an LFO on a Bend row keeps
+  swinging around 0, though); Stop leaves the bend alone.
 - Stop, Panic, loading a patch and switching MIDI Active or Notes In off let
   go of every key still held. Pause doesn't: a key you're still holding keeps
   playing.

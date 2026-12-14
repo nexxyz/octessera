@@ -401,17 +401,13 @@ impl NativeRunner {
     pub(super) fn rest_all_bends(&mut self) {
         self.reset_bend_rows();
         for slot in 0..INSTRUMENT_COUNT {
-            self.menu
-                .set_number_value_for_key(&format!("instruments.{slot}.bend"), 0);
+            let key = format!("instruments.{slot}.bend");
+            self.menu.set_number_value_for_key(&key, 0);
+            self.rebase_and_recompose_modulation_key(&key);
         }
         self.slot_bends.strip = 0.0;
         self.slot_bends.strip_glide = None;
         self.slot_bends.strip_held = None;
-        self.reset_all_slot_bends();
-    }
-
-    /// A patch load or Panic: every slot that was sent a bend goes to no bend.
-    pub(super) fn reset_all_slot_bends(&mut self) {
         self.reset_keyboard_bend(None);
     }
 
