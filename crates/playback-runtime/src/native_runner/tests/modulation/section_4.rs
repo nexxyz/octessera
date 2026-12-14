@@ -159,6 +159,18 @@ pub(crate) fn a_bend_lane_sends_its_value_as_a_14_bit_pitch_bend_with_64_as_no_b
 }
 
 #[test]
+pub(crate) fn a_bend_lane_at_bend_range_0_mirrors_center_so_external_gear_does_not_bend() {
+    let mut sense = NativeLinkLayer::default();
+    sense.x.bend = lane(127, 127, "linear");
+    let mirror = |range| {
+        let events = cc_events_from_intent(&intent(0, 3), &sense, 2, Some(range));
+        (u16::from(cc_value(&events, 133)) << 7) | u16::from(cc_value(&events, 134))
+    };
+    assert_eq!(mirror(0), 8192);
+    assert_eq!(mirror(2), 16383);
+}
+
+#[test]
 pub(crate) fn x_and_y_lanes_of_a_kind_average_when_both_are_on() {
     let mut sense = NativeLinkLayer::default();
     sense.x.filter_cutoff = lane(20, 100, "linear");
