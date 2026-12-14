@@ -4,7 +4,7 @@ use crate::delay_timing::clamp_visible_bpm;
 use crate::protocol::{ClockArrival, RuntimeAudioCommand};
 use crate::timing_units::{BAR_PULSES, BEAT_PULSES};
 
-use super::super::{play_fx_tile_id, NativeRunner, SyncSource};
+use super::super::{NativeRunner, SyncSource};
 
 /// A clock gap this long means the external clock stopped, so the next beat is measured anew.
 const CLOCK_GAP: Duration = Duration::from_millis(250);
@@ -170,14 +170,10 @@ impl NativeRunner {
         let bpm = self.play_fx_tempo_bpm();
         self.play_live.held_fx_bpm = Some(bpm);
         let updates = self
-            .play_fx_assignments
+            .active_play_fx
             .iter()
-            .filter_map(|assignment| {
-                let id = play_fx_tile_id(assignment.x, assignment.y);
-                let active = self
-                    .active_play_fx
-                    .iter()
-                    .find(|active| active.tile_id == id)?;
+            .filter_map(|active| {
+                let assignment = self.held_play_fx_assignment(active)?;
                 assignment.config.synced_audio_params(bpm).map(|params| {
                     RuntimeAudioCommand::MomentaryFxUpdate {
                         id: active.voice_id.clone(),

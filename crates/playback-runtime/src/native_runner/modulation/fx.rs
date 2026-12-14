@@ -78,8 +78,9 @@ pub(super) fn apply_play_fx_binding_value(
             if selected.fx_type == value {
                 return false;
             }
-            selected.fx_type = value.into();
-            selected.params.clear();
+            *selected = PlayFxConfig::sanitized(value, &selected.target_key, |key| {
+                selected.params.get(key).copied()
+            });
             true
         }
         "target" => {
