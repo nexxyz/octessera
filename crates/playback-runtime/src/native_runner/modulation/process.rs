@@ -105,16 +105,22 @@ impl ModulationProcessState {
                 force,
             },
         );
-        let retyped = changed_keys
+        let redirtied = changed_keys
             .iter()
             .filter_map(|key| {
                 key.strip_prefix("instruments.")?
                     .strip_suffix(".type")
                     .map(|index| format!("instruments.{index}."))
             })
+            .chain(
+                changed_keys
+                    .iter()
+                    .filter_map(|key| key.strip_suffix("timeMode"))
+                    .map(|prefix| format!("{prefix}timeMs")),
+            )
             .collect::<Vec<_>>();
-        if !retyped.is_empty() {
-            for prefix in &retyped {
+        if !redirtied.is_empty() {
+            for prefix in &redirtied {
                 self.mark_source_keys_under_dirty(prefix);
             }
             self.process(runner, false, true, mark_persistent_dirty);

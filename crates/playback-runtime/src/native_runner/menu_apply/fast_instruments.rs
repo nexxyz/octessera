@@ -126,8 +126,8 @@ impl NativeRunner {
         true
     }
 
-    /// A sample slot's Start or Loop reaches the bank as a live parameter, which the next hits
-    /// read; sounding ones play on as they started.
+    /// A sample slot's Start, Loop, Loop Start, Loop End or Loop Fade reaches the bank as a live
+    /// parameter, which the next hits read; sounding ones play on as they started.
     fn fast_sample_slot_playback_key(&mut self, index: usize, key: &str, suffix: &str) -> bool {
         if !self.apply_sampler_menu_key(index, key) {
             return true;
@@ -173,7 +173,7 @@ impl NativeRunner {
         if changed {
             if key.ends_with(".selectedSlot") {
                 self.show_sampler_rows_for_slot(index);
-            } else if key.ends_with(".velocityLevelsEnabled") || key.ends_with(".loop") {
+            } else if key.ends_with(".velocityLevelsEnabled") {
                 self.show_instrument_rows_keeping_cursor(index);
             }
             if sample_row_is_runtime_only(key) {

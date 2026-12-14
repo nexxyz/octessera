@@ -275,9 +275,6 @@ impl SynthEngine {
                     let Some((sample_slot, field)) = id.sample_slot() else {
                         return ScalarMutation::Rejected;
                     };
-                    if !value.is_finite() {
-                        return ScalarMutation::Rejected;
-                    }
                     let Some(playback) = bank.slots.get_mut(sample_slot).map(|s| &mut s.playback)
                     else {
                         return ScalarMutation::Rejected;

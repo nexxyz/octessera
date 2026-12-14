@@ -292,11 +292,7 @@ pub(super) fn materialize_endpoint_commands(
             values,
             keys,
             &format!("mixer.master.slots.{slot}.params."),
-            runner
-                .global_fx_slots
-                .get(*slot)
-                .zip(runner.global_fx_params.get(*slot))
-                .is_some_and(|(fx_type, params)| delay_time_is_synced(fx_type, params)),
+            false,
             |param, value| RuntimeAudioCommand::SetGlobalFxParam {
                 slot_index: *slot,
                 generation: 0,
