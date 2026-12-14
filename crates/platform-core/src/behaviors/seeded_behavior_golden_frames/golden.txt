@@ -69,13 +69,13 @@ ant
   tick 96 frame: S.SS..dS .ddS.S.S .ASS..S. SAdASAS. .SS..S.S .SS.AS.. SSS.dS.. S..SS..S
 
 bounce
-  ticks  1-16: e5e0e275 effcd15d 5768ab46 3c59ed1c c055ac69 fcb1c6d0 0b397bd2 f37b6fd3 8a3399a1 6652c983 5b73ba0f 2267153b d5d4bb31 a412d97e ed02c01a 16bf59e3
-  ticks 17-32: 05e2e6fa a3ae50a3 4756209a 52c00a40 275653fb ec32e7d4 6dae2f72 f79d205f 4826ce04 e9074708 3d109e0c f5358f16 0e6b1dcd 9853d45a ca613c6b 47f35cd5
+  ticks  1-16: e5e0e275 effcd15d 5768ab46 3c59ed1c c055ac69 fcb1c6d0 0b397bd2 501ee043 eae92d5a 6652c983 5b73ba0f 2267153b d5d4bb31 a412d97e ed02c01a 16bf59e3
+  ticks 17-32: 05e2e6fa a3ae50a3 4756209a 52c00a40 275653fb ec32e7d4 6dae2f72 f4153d27 fd0bed28 e9074708 3d109e0c f5358f16 0e6b1dcd 9853d45a ca613c6b 47f35cd5
   ticks 33-48: 7b8a5322 dfe6305e b807a02a fa3f00c0 5d0da9d0 206eb458 6d90edb8 8e8fd082 cf7259ac 37d6df99 aec7272a 9ae4eb79 9c90985c 135d2f19 7be29e99 bc9b955d
   ticks 49-64: cdc3a586 b33cd62d 462c5d7c 1d47a7a4 08ac61ce bf515fbb 9398968e 2659680a dbe302b1 d8fa4d35 4025207f 3696058c 08fce827 8402294f 9a59dd48 2d9b5640
   ticks 65-80: 16ed31a0 6f15c83c d0bc1ceb b8aca027 fd0792f1 54a014ff 5cf2e646 0c3536de 8b678324 625a87e6 ef7d9d2a 4d8a1b2c bcd098f2 57aa7614 68e6bb54 c9972fd3
   ticks 81-96: 6cc46c0c bcd6a564 2f48a18a 91e5addb 97a7bc12 f98c6330 70a60624 9e6b2f0e 6a44b3fb 65d5bb9d 9c00c473 7d2cd51a 33950460 9bd79bdb 5368ad73 35c0c2f3
-  tick  8 frame: ........ ........ ..A..... ........ ...A.... ........ ......Ad ........
+  tick  8 frame: ........ ........ ..A..... ........ ...S.... ........ ......Ad ........
   tick 96 frame: ........ ........ ....A... ...d.... ..A...dA .ddA.... dA..S.S. .A.dA...
 
 bubbles
@@ -657,16 +657,16 @@ ant actions
   ticks 1-96 by 16: 6216503d 751d1734 93ad55a4 c3dfef21 bb800f4e ea6300d9
 
 bounce spawnInterval=23
-  ticks 1-96 by 16: 7d92120d 33c5ad55 d43d6fbb 6a18a428 149dc796 6eb33dee
+  ticks 1-96 by 16: 678dddca 156bf8b9 110958ff 6a18a428 149dc796 6eb33dee
 
 bounce spawnStep=35
-  ticks 1-96 by 16: f5a5110e daa3b3c7 d1c2c02e 12532b39 48b8ec03 40ffe809
+  ticks 1-96 by 16: 97c7f004 49ef4625 5ba5eb7a 12532b39 48b8ec03 40ffe809
 
 bounce maxBalls=2
-  ticks 1-96 by 16: 2497ac9a 368fe079 2c0d673c 8681bbc7 5a66a47a 2d6d6f9c
+  ticks 1-96 by 16: 6fb6421b 3388c7dd 2c0d673c 8681bbc7 5a66a47a 2d6d6f9c
 
 bounce actions
-  ticks 1-96 by 16: 7d92120d 7dfd6703 5f8be177 4feb1d23 cccfc968 ba903f9a
+  ticks 1-96 by 16: 678dddca f64ddb39 35634682 4feb1d23 cccfc968 ba903f9a
 
 bubbles spawnInterval=16
   ticks 1-96 by 16: 39859390 fd2bda0c 388fb2fd 5708d964 99713903 33dd7eaf

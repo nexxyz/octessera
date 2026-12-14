@@ -171,25 +171,25 @@ ant triggerTypes wrong kind: 992d0c01
 ant [].dir: 6fc7f23e
 ant [].x: 76531b3c
 ant [].y: 164d85d0
-bounce base: a52115d1
-bounce balls: f4357940
-bounce balls wrong kind: 232ce8dd
-bounce maxBalls: c004b2e3
-bounce maxBalls wrong kind: 48a9b637
-bounce mode: b7776ea7
-bounce mode wrong kind: 16f90660
-bounce spawnInterval: a1667311
-bounce spawnInterval wrong kind: 48a9b637
-bounce spawnStep: 3801f465
-bounce spawnStep wrong kind: 48a9b637
-bounce tiles: 301cc815
-bounce tiles wrong kind: 82eb76cf
-bounce triggerTypes: 98eb044d
-bounce triggerTypes wrong kind: bd25fc01
-bounce [].vx: e1d30f95
-bounce [].vy: c536d226
-bounce [].x: f6d77f31
-bounce [].y: b3807ef1
+bounce base: 6adcc7c9
+bounce balls: 2ddc3829
+bounce balls wrong kind: cbb96e67
+bounce maxBalls: a91cb98f
+bounce maxBalls wrong kind: 24e00256
+bounce mode: d4a02b5e
+bounce mode wrong kind: d5d75e68
+bounce spawnInterval: 7a8209c2
+bounce spawnInterval wrong kind: 24e00256
+bounce spawnStep: ecdc6391
+bounce spawnStep wrong kind: 24e00256
+bounce tiles: 799214b9
+bounce tiles wrong kind: 36b3f083
+bounce triggerTypes: 4ec5ebec
+bounce triggerTypes wrong kind: 65bb5dd4
+bounce [].vx: bd5211ff
+bounce [].vy: 0800cec1
+bounce [].x: 21b76a48
+bounce [].y: 8f904496
 bubbles base: bfb61cea
 bubbles bubbles: 091f19b5
 bubbles bubbles wrong kind: f4774470
