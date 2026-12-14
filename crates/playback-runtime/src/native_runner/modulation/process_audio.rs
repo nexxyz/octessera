@@ -274,6 +274,11 @@ pub(super) fn materialize_endpoint_commands(
             values,
             keys,
             &format!("mixer.buses.{bus_index}.slot{}.params.", slot + 1),
+            runner
+                .fx_buses
+                .get(*bus_index)
+                .and_then(|bus| bus.slot(*slot))
+                .is_some_and(|(fx_type, params)| delay_time_is_synced(fx_type, params)),
             |param, value| RuntimeAudioCommand::SetFxBusParam {
                 bus_index: *bus_index,
                 slot_index: *slot,
@@ -287,6 +292,11 @@ pub(super) fn materialize_endpoint_commands(
             values,
             keys,
             &format!("mixer.master.slots.{slot}.params."),
+            runner
+                .global_fx_slots
+                .get(*slot)
+                .zip(runner.global_fx_params.get(*slot))
+                .is_some_and(|(fx_type, params)| delay_time_is_synced(fx_type, params)),
             |param, value| RuntimeAudioCommand::SetGlobalFxParam {
                 slot_index: *slot,
                 generation: 0,
@@ -302,6 +312,12 @@ pub(super) fn materialize_endpoint_commands(
     }
 }
 
+/// A delay in note mode keeps the time its note and the tempo give it, as a menu or Aux edit of
+/// its Time does, so a mapped Time in ms does not move it.
+pub(super) fn delay_time_is_synced(fx_type: &str, persistent: &Value) -> bool {
+    fx_type == "delay" && persistent["timeMode"] == "note"
+}
+
 /// An FX slot's stored params with the modulated `values` under `prefix` laid over them.
 fn fx_slot_audio_params(
     fx_type: &str,
@@ -311,8 +327,12 @@ fn fx_slot_audio_params(
 ) -> BTreeMap<String, Value> {
     let mut params =
         super::super::menu_apply::fast_fx_bus::audio_params_for_fx(fx_type, persistent);
+    let time_synced = delay_time_is_synced(fx_type, persistent);
     for (key, value) in values {
         if let Some(field) = key.strip_prefix(prefix) {
+            if time_synced && field == "timeMs" {
+                continue;
+            }
             params.insert(
                 field.into(),
                 super::super::fx_param_codec::display_to_storage(field, *value),
@@ -329,11 +349,17 @@ fn live_fx_param_commands(
     values: &BTreeMap<String, f64>,
     keys: &BTreeSet<String>,
     prefix: &str,
+    time_synced: bool,
     command: impl Fn(FxParamId, f32) -> RuntimeAudioCommand,
 ) -> Option<Vec<RuntimeAudioCommand>> {
     let mut commands = Vec::new();
+    let mut skipped = false;
     for key in keys {
         let field = key.strip_prefix(prefix)?;
+        if time_synced && field == "timeMs" {
+            skipped = true;
+            continue;
+        }
         let (field, key) = match field {
             // A delay's Time Mode and Time Note land on its Time, which the binding has stored.
             "timeMode" | "timeNote" => ("timeMs", &format!("{prefix}timeMs")),
@@ -347,7 +373,7 @@ fn live_fx_param_commands(
         let value = super::super::fx_param_codec::display_to_live_value(field, value);
         commands.push(command(param, value as f32));
     }
-    (!commands.is_empty()).then_some(commands)
+    (skipped || !commands.is_empty()).then_some(commands)
 }
 
 fn value_or_base(values: &BTreeMap<String, f64>, key: &str, base: f64) -> f64 {

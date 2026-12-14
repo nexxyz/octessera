@@ -389,3 +389,31 @@ fn a_menu_edit_takes_a_cc_held_play_fx_row_back() {
     let source = ModulationSourceId::midi_cc(0).unwrap();
     assert!(!runner.modulation_process.has_source(source));
 }
+
+#[test]
+fn a_cc_on_a_note_mode_bus_delay_time_in_ms_leaves_the_synced_time_alone() {
+    let mut runner = midi_runner();
+    runner.fx_buses[0].slots[0].fx_type = "delay".into();
+    runner.fx_buses[0].slots[0].params = json!({ "timeMode": "ms", "timeNote": "1/8", "timeMs": 250, "feedback": 0.35, "mixPct": 35 });
+    runner.rebuild_menu();
+    press_key(
+        &mut runner,
+        "midiCc.0.target.mixer.buses.0.slot1.params.timeMs",
+    );
+    runner.fx_buses[0].slots[0].params["timeMode"] = json!("note");
+
+    let mut sent = Vec::new();
+    for value in [0, 127, 40] {
+        let change = MidiControlChange::parse(&[0xB0, 1, value]).expect("a Control Change");
+        sent.extend(audio_commands(&runner.send(change.into()).unwrap()));
+    }
+
+    assert_eq!(runner.fx_buses[0].slots[0].params["timeMs"], 250);
+    assert!(
+        !sent.iter().any(|command| matches!(
+            command,
+            RuntimeAudioCommand::SetFxBusParam { .. } | RuntimeAudioCommand::SetFxBusSlot { .. }
+        )),
+        "{sent:?}"
+    );
+}

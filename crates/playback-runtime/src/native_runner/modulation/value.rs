@@ -98,6 +98,9 @@ pub(super) fn apply_fx_param_binding_value(
     key: &str,
     value: Value,
 ) -> bool {
+    if key == "timeMs" && super::process_audio::delay_time_is_synced(fx_type, params) {
+        return false;
+    }
     let mut map = params.as_object().cloned().unwrap_or_default();
     let next = if matches!(key, "source" | "sourceTap") {
         value
