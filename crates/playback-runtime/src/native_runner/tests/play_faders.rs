@@ -83,7 +83,7 @@ fn a_press_sets_its_target_through_the_range_and_invert() {
     let mut runner = faders_runner();
     grid_tap(&mut runner, 0, 7);
     assert_eq!(velocity(&runner), 200);
-    assert_eq!(toast(&runner), "F1: Velocity Scale 200");
+    assert_eq!(toast(&runner), "F1: Velocity Scale 200%");
     assert_eq!(runner.menu.number_for_key(VELOCITY), Some(200));
     grid_tap(&mut runner, 0, 0);
     assert_eq!(velocity(&runner), 0);
@@ -109,7 +109,7 @@ fn a_press_sets_its_target_through_the_range_and_invert() {
 fn a_menu_edit_after_a_press_changes_the_value_and_it_stays() {
     let mut runner = faders_runner();
     grid_tap(&mut runner, 0, 5);
-    assert_eq!(velocity(&runner), 143);
+    assert_eq!(velocity(&runner), 145);
     set_menu_number(&mut runner, VELOCITY, 60);
     pulses(&mut runner, 16);
     assert_eq!(velocity(&runner), 60, "the fader does not hold its target");
@@ -155,7 +155,7 @@ fn shift_presses_set_the_second_target_of_the_column() {
 
     assert_eq!(high_prob(&runner), 100);
     assert_eq!(velocity(&runner), plain_velocity);
-    assert_eq!(toast(&runner), "S+F1: High Prob 100");
+    assert_eq!(toast(&runner), "S+F1: High Prob 100%");
 }
 
 #[test]
@@ -362,4 +362,22 @@ fn a_slider_sets_a_behavior_row_of_an_inactive_layer() {
     grid_tap(&mut runner, 0, 0);
     assert_eq!(runner.layers[2].behavior_config["randomSeedCells"], 0);
     assert_eq!(runner.active_layer_index, 0);
+}
+
+#[test]
+fn a_slider_toast_shows_the_value_as_a_sibling_row_does() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    runner.menu.set_enum_value_for_key("play.fx.type", "wash");
+    runner.apply_or_schedule_menu_key("play.fx.type").unwrap();
+    runner.rebuild_menu();
+    bind(
+        &mut runner,
+        "play.faders.0.target",
+        "play.fx.params.releaseMs",
+    );
+    open_faders(&mut runner);
+
+    grid_tap(&mut runner, 0, 7);
+
+    assert_eq!(toast(&runner), "F1: Release 8.0s");
 }

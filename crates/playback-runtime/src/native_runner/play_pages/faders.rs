@@ -1,5 +1,7 @@
 use serde_json::{json, Value};
 
+use crate::native_menu::format_values::format_display_value;
+
 use super::super::action_bindings::BindingTarget;
 use super::super::led_color::LedColor;
 use super::super::menu_apply::fast_values::parse_indexed_key;
@@ -191,7 +193,10 @@ impl NativeRunner {
         let value = fader_row_value(y, &binding, curve);
         let label = binding.label.as_deref().unwrap_or(&binding.key);
         match self.set_bound_key_value(&binding.key, &value) {
-            Ok(true) => self.show_toast(format!("{head}: {label} {}", fader_value_text(&value))),
+            Ok(true) => {
+                let shown = format_display_value(Some(&binding.key), fader_value_text(&value));
+                self.show_toast(format!("{head}: {label} {shown}"));
+            }
             Ok(false) => self.show_toast(format!("{head}: {label} not active")),
             Err(error) => self.show_toast(error),
         }
