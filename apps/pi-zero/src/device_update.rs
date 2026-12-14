@@ -37,6 +37,7 @@ pub(super) fn run(action: &str, executor: &dyn UpdateExecutor) -> RuntimeStoreRe
             &output.stdout,
         ),
         Err(error) if error.kind() == io::ErrorKind::TimedOut => {
+            eprintln!("Update {action} got no answer: {error}");
             RuntimeStoreResult::DeviceUpdateStatus {
                 ok: false,
                 message: if action == "apply" {
@@ -46,10 +47,17 @@ pub(super) fn run(action: &str, executor: &dyn UpdateExecutor) -> RuntimeStoreRe
                 },
             }
         }
-        Err(error) => RuntimeStoreResult::DeviceUpdateStatus {
-            ok: false,
-            message: fallback_message(action, false, &format!("Update {action} failed: {error}")),
-        },
+        Err(error) => {
+            eprintln!("Update {action} failed to run: {error}");
+            RuntimeStoreResult::DeviceUpdateStatus {
+                ok: false,
+                message: fallback_message(
+                    action,
+                    false,
+                    &format!("Update {action} failed: {error}"),
+                ),
+            }
+        }
     }
 }
 
@@ -57,10 +65,22 @@ fn report(action: &str, ok: bool, stderr: &[u8], stdout: &[u8]) -> RuntimeStoreR
     let message = if ok {
         bounded_sanitized_text(stdout)
     } else {
-        bounded_sanitized_text(stderr).or_else(|| bounded_sanitized_text(stdout))
+        eprintln!(
+            "Update {action} failed: stderr={:?} stdout={:?}",
+            bounded_sanitized_text(stderr).unwrap_or_default(),
+            bounded_sanitized_text(stdout).unwrap_or_default()
+        );
+        first_line(stderr).or_else(|| first_line(stdout))
     }
     .unwrap_or_else(|| fallback_message(action, ok, ""));
     RuntimeStoreResult::DeviceUpdateStatus { ok, message }
+}
+
+/// The first non-blank line of helper output: what fits a toast; the journal has the rest.
+fn first_line(output: &[u8]) -> Option<String> {
+    String::from_utf8_lossy(output)
+        .lines()
+        .find_map(|line| bounded_sanitized_text(line.as_bytes()))
 }
 
 fn fallback_message(action: &str, ok: bool, detail: &str) -> String {
@@ -141,7 +161,7 @@ mod tests {
             panic!("expected update status");
         };
         assert!(!ok);
-        assert!(message.starts_with("helper failed"));
+        assert_eq!(message, "helper failed");
         assert!(!message.chars().any(char::is_control));
         assert!(message.chars().count() <= MAX_UPDATE_OUTPUT_CHARS);
     }

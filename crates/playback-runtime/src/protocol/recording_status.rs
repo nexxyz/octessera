@@ -24,7 +24,10 @@ pub fn finished_recording_status(
 ) -> RuntimeStoreResult {
     let (ok, message) = match (size_limited, complete, stopped) {
         (true, _, _) => (false, "Max size: cut short"),
-        (false, false, _) => (false, "Recording incomplete"),
+        (false, false, _) => {
+            eprintln!("recording incomplete: the writer dropped audio (stopped={stopped})");
+            (false, "Recording incomplete")
+        }
         (false, true, true) => (true, "Recording saved"),
         (false, true, false) => (true, "Max time: saved"),
     };
