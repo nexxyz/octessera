@@ -12,6 +12,7 @@ use std::fs::{self, File, OpenOptions};
 use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
 
+pub(crate) mod export_memory;
 mod media;
 use media::{
     directory_media, kind_name, media_key, media_kind_byte, media_kind_from_byte, media_stage_dir,

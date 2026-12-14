@@ -105,6 +105,11 @@ fn handle_connection(inner: &Arc<TransferInner>, stream: &mut TcpStream) {
 }
 
 fn handle_export(inner: &Arc<TransferInner>, stream: &mut TcpStream, query: Option<&str>) {
+    serve_export(inner, stream, query);
+    user_data_archive::export_memory::return_export_memory();
+}
+
+fn serve_export(inner: &Arc<TransferInner>, stream: &mut TcpStream, query: Option<&str>) {
     let include_media = match query {
         None => false,
         Some("media=1" | "includeMedia=1" | "includeMedia=true") => true,

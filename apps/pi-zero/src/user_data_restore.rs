@@ -261,6 +261,26 @@ fn write_pre_restore_backup(
     backup_path: &Path,
     include_media: bool,
 ) -> Result<bool, String> {
+    let result = write_pre_restore_backup_archive(
+        store_dir,
+        samples_dir,
+        recordings_dir,
+        screen_recordings_dir,
+        backup_path,
+        include_media,
+    );
+    user_data_archive::export_memory::return_export_memory();
+    result
+}
+
+fn write_pre_restore_backup_archive(
+    store_dir: &Path,
+    samples_dir: &Path,
+    recordings_dir: &Path,
+    screen_recordings_dir: &Path,
+    backup_path: &Path,
+    include_media: bool,
+) -> Result<bool, String> {
     let plan = user_data_archive::build_export_plan(
         store_dir,
         samples_dir,
