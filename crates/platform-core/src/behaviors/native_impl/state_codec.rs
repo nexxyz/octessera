@@ -16,6 +16,15 @@ const STATE_NAMES: [(&str, &str); 2] = [
     ("particleCount", "activeCount"),
 ];
 
+/// The value a running world holds for the setting `key`: under its own name, or under the name
+/// the state keeps it as (Boids' and Orbit's counts are `activeCount`).
+pub fn world_setting<'a>(state: &'a Value, key: &str) -> Option<&'a Value> {
+    state.get(key).or_else(|| {
+        let (_, name) = STATE_NAMES.iter().find(|(setting, _)| *setting == key)?;
+        state.get(*name)
+    })
+}
+
 /// The fields of a saved state or config `saved` that a lenient read could not take and so left
 /// at their defaults: each one there, not null, and of another JSON kind than the `loaded` state
 /// holds under its name, or than its settings row in `menu` takes when the loaded state leaves
@@ -26,7 +35,7 @@ pub fn unreadable_fields(
     loaded: &Value,
     menu: &[BehaviorConfigItem],
 ) -> Vec<String> {
-    let (Value::Object(saved), Value::Object(loaded)) = (saved, loaded) else {
+    let (Value::Object(saved), Value::Object(_)) = (saved, loaded) else {
         return Vec::new();
     };
     saved
@@ -44,12 +53,7 @@ pub fn unreadable_fields(
                 Some(BehaviorConfigItemType::Action) | None => Value::Null,
             };
             not_an_option
-                || loaded
-                    .get(key.as_str())
-                    .or_else(|| {
-                        let (_, name) = STATE_NAMES.iter().find(|(setting, _)| setting == key)?;
-                        loaded.get(*name)
-                    })
+                || world_setting(loaded, key)
                     .or(row.map(|_| &kind))
                     .is_some_and(|loaded| !reads_as(value, loaded))
         })

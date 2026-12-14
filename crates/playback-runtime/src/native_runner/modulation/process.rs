@@ -105,16 +105,22 @@ impl ModulationProcessState {
                 force,
             },
         );
-        let retyped = changed_keys
+        let redirtied = changed_keys
             .iter()
             .filter_map(|key| {
                 key.strip_prefix("instruments.")?
                     .strip_suffix(".type")
                     .map(|index| format!("instruments.{index}."))
             })
+            .chain(
+                changed_keys
+                    .iter()
+                    .filter_map(|key| key.strip_suffix("timeMode"))
+                    .map(|prefix| format!("{prefix}timeMs")),
+            )
             .collect::<Vec<_>>();
-        if !retyped.is_empty() {
-            for prefix in &retyped {
+        if !redirtied.is_empty() {
+            for prefix in &redirtied {
                 self.mark_source_keys_under_dirty(prefix);
             }
             self.process(runner, false, true, mark_persistent_dirty);
@@ -181,8 +187,12 @@ impl NativeRunner {
     /// An instrument changed type: the sources holding its fields, skipped while it was another
     /// type, land their values now instead of at the next full recomposition.
     pub(in crate::native_runner) fn land_held_instrument_values(&mut self, index: usize) {
-        self.modulation_process
-            .mark_source_keys_under_dirty(&format!("instruments.{index}."));
+        self.land_held_values_under(&format!("instruments.{index}."));
+    }
+
+    /// The sources holding keys under `prefix` land their values now.
+    pub(in crate::native_runner) fn land_held_values_under(&mut self, prefix: &str) {
+        self.modulation_process.mark_source_keys_under_dirty(prefix);
         if let Err(error) = self.process_dirty_modulation_step(false) {
             self.show_modulation_unavailable(&error);
         }

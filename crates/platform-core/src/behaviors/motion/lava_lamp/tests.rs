@@ -268,3 +268,14 @@ fn presses_add_blobs_up_to_blob_count_then_move_the_nearest() {
     assert_eq!((moved.active_count, moved.blob_count), (5, 5));
     assert!((0..5).any(|i| (moved.x[i], moved.y[i]) == (7 * 16 + 8, 8)));
 }
+
+#[test]
+fn a_blob_count_set_while_stopped_survives_a_save_and_load() {
+    let mut s = LavaLampState::init(json!({})).unwrap();
+    assert_eq!(s.active_count, 4);
+    LavaLampState::set_setting(&mut s, "blobCount", &json!(7));
+    let saved = serde_json::to_value(&s).unwrap();
+    let restored = LavaLampState::restore(saved).unwrap();
+    let stepped = LavaLampState::on_tick(restored, &mut ctx());
+    assert_eq!((stepped.active_count, stepped.blob_count), (7, 7));
+}

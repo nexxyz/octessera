@@ -1380,7 +1380,7 @@
               "y": 0
             }
           ],
-          "baseVelocity": 127,
+          "baseVelocity": 96,
           "filter": {
             "cutoffHz": 20000,
             "envAmountPct": 0,

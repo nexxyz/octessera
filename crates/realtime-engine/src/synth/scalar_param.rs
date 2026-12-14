@@ -162,6 +162,30 @@ voice_param_ids!(SampleBankParamId serialized as paths {
     Slot6Loop => "sample.slots.5.loop",
     Slot7Loop => "sample.slots.6.loop",
     Slot8Loop => "sample.slots.7.loop",
+    Slot1LoopStartPct => "sample.slots.0.loopStartPct",
+    Slot2LoopStartPct => "sample.slots.1.loopStartPct",
+    Slot3LoopStartPct => "sample.slots.2.loopStartPct",
+    Slot4LoopStartPct => "sample.slots.3.loopStartPct",
+    Slot5LoopStartPct => "sample.slots.4.loopStartPct",
+    Slot6LoopStartPct => "sample.slots.5.loopStartPct",
+    Slot7LoopStartPct => "sample.slots.6.loopStartPct",
+    Slot8LoopStartPct => "sample.slots.7.loopStartPct",
+    Slot1LoopEndPct => "sample.slots.0.loopEndPct",
+    Slot2LoopEndPct => "sample.slots.1.loopEndPct",
+    Slot3LoopEndPct => "sample.slots.2.loopEndPct",
+    Slot4LoopEndPct => "sample.slots.3.loopEndPct",
+    Slot5LoopEndPct => "sample.slots.4.loopEndPct",
+    Slot6LoopEndPct => "sample.slots.5.loopEndPct",
+    Slot7LoopEndPct => "sample.slots.6.loopEndPct",
+    Slot8LoopEndPct => "sample.slots.7.loopEndPct",
+    Slot1LoopFadeMs => "sample.slots.0.loopFadeMs",
+    Slot2LoopFadeMs => "sample.slots.1.loopFadeMs",
+    Slot3LoopFadeMs => "sample.slots.2.loopFadeMs",
+    Slot4LoopFadeMs => "sample.slots.3.loopFadeMs",
+    Slot5LoopFadeMs => "sample.slots.4.loopFadeMs",
+    Slot6LoopFadeMs => "sample.slots.5.loopFadeMs",
+    Slot7LoopFadeMs => "sample.slots.6.loopFadeMs",
+    Slot8LoopFadeMs => "sample.slots.7.loopFadeMs",
     FilterEnvAmountPct => "sample.filter.envAmountPct",
     FilterKeyTrackingPct => "sample.filter.keyTrackingPct",
     AmpEnvAttackMs => "sample.ampEnv.attackMs",
@@ -174,32 +198,32 @@ voice_param_ids!(SampleBankParamId serialized as paths {
     FilterEnvReleaseMs => "sample.filterEnv.releaseMs",
 });
 
+/// Which part of a sample slot's playback a live bank parameter sets.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum SampleSlotField {
+    StartPct,
+    LoopMode,
+    LoopStartPct,
+    LoopEndPct,
+    LoopFadeMs,
+}
+
 impl SampleBankParamId {
-    /// A sample slot's Start or Loop id: the slot, and whether it sets the Loop mode (`0` off,
-    /// `1` forward, `2` ping-pong). A voice reads both when it starts, so neither touches a
-    /// sounding one.
-    pub fn sample_slot(self) -> Option<(usize, bool)> {
-        Some(match self {
-            Self::Slot1StartPct => (0, false),
-            Self::Slot2StartPct => (1, false),
-            Self::Slot3StartPct => (2, false),
-            Self::Slot4StartPct => (3, false),
-            Self::Slot5StartPct => (4, false),
-            Self::Slot6StartPct => (5, false),
-            Self::Slot7StartPct => (6, false),
-            Self::Slot8StartPct => (7, false),
-            Self::Slot1Loop => (0, true),
-            Self::Slot2Loop => (1, true),
-            Self::Slot3Loop => (2, true),
-            Self::Slot4Loop => (3, true),
-            Self::Slot5Loop => (4, true),
-            Self::Slot6Loop => (5, true),
-            Self::Slot7Loop => (6, true),
-            Self::Slot8Loop => (7, true),
-            _ => return None,
-        })
+    /// A sample slot's Start or Loop id: the slot and the playback field it sets (Loop mode is
+    /// `0` off, `1` forward, `2` ping-pong). A voice reads them all when it starts, so none
+    /// touches a sounding one. The ids run slot by slot within each field, in `SampleSlotField`
+    /// order, from `Slot1StartPct`.
+    pub fn sample_slot(self) -> Option<(usize, SampleSlotField)> {
+        use SampleSlotField::*;
+        const FIELDS: [SampleSlotField; 5] =
+            [StartPct, LoopMode, LoopStartPct, LoopEndPct, LoopFadeMs];
+        let offset = (self as usize).checked_sub(Self::Slot1StartPct as usize)?;
+        let field = *FIELDS.get(offset / SLOTS_PER_FIELD)?;
+        Some((offset % SLOTS_PER_FIELD, field))
     }
 }
+
+const SLOTS_PER_FIELD: usize = 8;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum ScalarMutation {

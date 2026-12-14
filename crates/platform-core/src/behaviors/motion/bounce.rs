@@ -117,6 +117,8 @@ impl BehaviorWorld for BounceState {
             }
             _ => return state,
         };
+        next.tiles = tiles_of(&next.balls);
+        next.trigger_types = trigger_types_from_tiles(&state.tiles, &next.tiles);
         next
     }
 
@@ -150,12 +152,7 @@ impl BehaviorWorld for BounceState {
                 ball.vy = -ball.vy;
             }
         }
-        let mut tiles = vec![false; TILE_COUNT];
-        for ball in &balls {
-            let x = (ball.x.round() as isize).clamp(0, GRID_WIDTH as isize - 1) as usize;
-            let y = (ball.y.round() as isize).clamp(0, GRID_HEIGHT as isize - 1) as usize;
-            tiles[grid_index(x, y)] = true;
-        }
+        let tiles = tiles_of(&balls);
         let trigger_types = trigger_types_from_tiles(&state.tiles, &tiles);
         BounceState {
             balls,
@@ -258,3 +255,13 @@ fn scheduled_ball(step: usize) -> Ball {
 
 #[cfg(test)]
 mod tests;
+
+fn tiles_of(balls: &[Ball]) -> Vec<bool> {
+    let mut tiles = vec![false; TILE_COUNT];
+    for ball in balls {
+        let x = (ball.x.round() as isize).clamp(0, GRID_WIDTH as isize - 1) as usize;
+        let y = (ball.y.round() as isize).clamp(0, GRID_HEIGHT as isize - 1) as usize;
+        tiles[grid_index(x, y)] = true;
+    }
+    tiles
+}

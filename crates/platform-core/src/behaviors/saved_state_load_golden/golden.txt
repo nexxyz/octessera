@@ -111,7 +111,7 @@ forest_fire reseedThresholdPct: 10af34f1
 forest_fire reseedThresholdPct wrong kind: 81b3295c
 forest_fire spreadChancePct: 41370c75
 forest_fire spreadChancePct wrong kind: 81b3295c
-forest_fire treeDensityPct: 47ebed94
+forest_fire treeDensityPct: 229674f0
 forest_fire treeDensityPct wrong kind: 81b3295c
 forest_fire triggerTypes: efcdc784
 forest_fire triggerTypes wrong kind: a0aba0bb
@@ -173,25 +173,25 @@ ant triggerTypes wrong kind: 992d0c01
 ant [].dir: 6fc7f23e
 ant [].x: 76531b3c
 ant [].y: 164d85d0
-bounce base: a52115d1
-bounce balls: f4357940
-bounce balls wrong kind: 232ce8dd
-bounce maxBalls: c004b2e3
-bounce maxBalls wrong kind: 48a9b637
-bounce mode: b7776ea7
-bounce mode wrong kind: 16f90660
-bounce spawnInterval: a1667311
-bounce spawnInterval wrong kind: 48a9b637
-bounce spawnStep: 3801f465
-bounce spawnStep wrong kind: 48a9b637
-bounce tiles: 301cc815
-bounce tiles wrong kind: 82eb76cf
-bounce triggerTypes: 98eb044d
-bounce triggerTypes wrong kind: bd25fc01
-bounce [].vx: e1d30f95
-bounce [].vy: c536d226
-bounce [].x: f6d77f31
-bounce [].y: b3807ef1
+bounce base: 6adcc7c9
+bounce balls: 2ddc3829
+bounce balls wrong kind: cbb96e67
+bounce maxBalls: a91cb98f
+bounce maxBalls wrong kind: 24e00256
+bounce mode: d4a02b5e
+bounce mode wrong kind: d5d75e68
+bounce spawnInterval: 7a8209c2
+bounce spawnInterval wrong kind: 24e00256
+bounce spawnStep: ecdc6391
+bounce spawnStep wrong kind: 24e00256
+bounce tiles: 799214b9
+bounce tiles wrong kind: 36b3f083
+bounce triggerTypes: 4ec5ebec
+bounce triggerTypes wrong kind: 65bb5dd4
+bounce [].vx: bd5211ff
+bounce [].vy: 0800cec1
+bounce [].x: 21b76a48
+bounce [].y: 8f904496
 bubbles base: bfb61cea
 bubbles bubbles: 091f19b5
 bubbles bubbles wrong kind: f4774470
@@ -246,7 +246,7 @@ boids alignmentPct: 46aa2a1d
 boids alignmentPct wrong kind: 4c40b6e4
 boids cohesionPct: 0e752be5
 boids cohesionPct wrong kind: 4c40b6e4
-boids flockSize: a9a6aec3
+boids flockSize: 6068f3e1
 boids flockSize wrong kind: 4c40b6e4
 boids mode: 62f13348
 boids mode wrong kind: 649bd145
@@ -304,7 +304,7 @@ orbit mode: 689d55d4
 orbit mode wrong kind: 4fe2a2a5
 orbit orbitPct: 45fc8fff
 orbit orbitPct wrong kind: 963fc1b6
-orbit particleCount: 3d6378c8
+orbit particleCount: a8116343
 orbit particleCount wrong kind: 963fc1b6
 orbit repelMode: 7845a0d1
 orbit repelMode wrong kind: 4fe2a2a5
@@ -630,9 +630,9 @@ dla spawnStep wrong kind: 8c1a5407
 dla triggerTypes: 529c5edc
 dla triggerTypes wrong kind: 5f4ce3f2
 physarum base: 0b10abe1
-physarum activeCount: 0e56fbef
+physarum activeCount: 9091fd86
 physarum activeCount wrong kind: cbadad13
-physarum agentCount: a54a9c77
+physarum agentCount: b4e89acf
 physarum agentCount wrong kind: cbadad13
 physarum depositAmount: eb17fe6e
 physarum depositAmount wrong kind: cbadad13
@@ -931,29 +931,29 @@ motif variationPct: 776952e6
 motif variationPct wrong kind: f289dbb3
 motif [].row: e860433b
 motif [].step: e860433b
-canon base: 629c6ac8
-canon cycleLength: d842754a
-canon cycleLength wrong kind: e3026091
-canon densityPct: 04692640
-canon densityPct wrong kind: e3026091
-canon edits: 9f2400de
-canon edits wrong kind: 7fef9f7e
-canon kind: cbb715a0
-canon kind wrong kind: 628e543f
-canon mode: cbb715a0
-canon mode wrong kind: 628e543f
-canon pattern: 02b479eb
-canon pattern wrong kind: e3026091
-canon phase: 9d3df6fb
-canon phase wrong kind: 9177522a
-canon tiles: 8b66e327
-canon tiles wrong kind: b0df1111
-canon triggerTypes: b974382c
-canon triggerTypes wrong kind: c60b82ec
-canon variationPct: f05e5385
-canon variationPct wrong kind: e3026091
-canon [].row: de659dca
-canon [].step: de659dca
+canon base: ab9c3c92
+canon cycleLength: 899d2d73
+canon cycleLength wrong kind: 69bb07a4
+canon densityPct: dc4a47b3
+canon densityPct wrong kind: 69bb07a4
+canon edits: 4e0e011f
+canon edits wrong kind: 6ce5a92b
+canon kind: 9ef6c0e1
+canon kind wrong kind: c3b467b8
+canon mode: 9ef6c0e1
+canon mode wrong kind: c3b467b8
+canon pattern: d0aa5ead
+canon pattern wrong kind: 69bb07a4
+canon phase: 4d38d955
+canon phase wrong kind: 02534692
+canon tiles: bc435e21
+canon tiles wrong kind: d8bed4a2
+canon triggerTypes: 416b8193
+canon triggerTypes wrong kind: 72356781
+canon variationPct: 801ad923
+canon variationPct wrong kind: 69bb07a4
+canon [].row: 1e385e4e
+canon [].step: 1e385e4e
 chords base: 7822d24c
 chords cycleLength: c7bdd14b
 chords cycleLength wrong kind: 269417cc

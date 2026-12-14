@@ -8,6 +8,16 @@ pub(super) const UNIT: i16 = 16;
 pub(super) const WORLD_MAX_X: i16 = (GRID_WIDTH as i16 - 1) * UNIT + 15;
 pub(super) const WORLD_MAX_Y: i16 = (GRID_HEIGHT as i16 - 1) * UNIT + 15;
 
+/// A saved world's count now and the count still to grow to: a count raised above the saved
+/// `activeCount` loads at the saved one, so the next step grows the new members the way a live
+/// edit does instead of starting them from unset positions.
+pub(super) fn count_to_grow(v: &Value, requested: usize) -> (usize, Option<usize>) {
+    match v.get("activeCount").and_then(Value::as_u64) {
+        Some(saved) if (1..requested as u64).contains(&saved) => (saved as usize, Some(requested)),
+        _ => (requested, None),
+    }
+}
+
 /// One coordinate or velocity per particle slot, each clamped, missing slots at `default`.
 pub(super) fn particle_axis(
     values: Option<&[Value]>,

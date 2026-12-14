@@ -18,6 +18,9 @@ const DRUM_TONE_PCT: [u8; 8] = [35, 70, 90, 85, 50, 60, 80, 80];
 const DRUM_SWEEP_SEMIS: [u8; 8] = [24, 3, 0, 0, 8, 6, 0, 0];
 const DRUM_SWEEP_MS: [u8; 8] = [55, 25, 0, 0, 70, 50, 0, 0];
 const DRUM_NOISE_MIX_PCT: [u8; 8] = [12, 80, 95, 95, 15, 15, 95, 35];
+/// Where a new kit starts Base Vel; a store saved before the row existed gets 127 instead, from
+/// `added_config_keys`, so its tiles play as they did.
+pub(crate) const DEFAULT_BASE_VELOCITY: u8 = 96;
 const DRUM_VELOCITY_LEVELS: [(&str, u8); 3] = [("high", 120), ("medium", 85), ("low", 45)];
 /// The General MIDI percussion note each Sound sends under Send MIDI: all inst.
 const DRUM_SOUND_MIDI_NOTES: [u8; 8] = [36, 38, 42, 46, 45, 50, 39, 37];
@@ -104,7 +107,7 @@ pub(super) fn drum_default_config() -> Value {
         "voices": DRUM_SOUNDS.iter().map(|sound| drum_voice_default(sound).expect("fixed drum sound")).collect::<Vec<_>>(),
         "assignments": [],
         "velocityLevels": drum_velocity_levels_default(),
-        "baseVelocity": 127,
+        "baseVelocity": DEFAULT_BASE_VELOCITY,
         "velocityLevelsEnabled": true,
         "followTranspose": false,
         "followPitch": false,
@@ -148,7 +151,9 @@ pub(super) fn drum_velocity_level(drum_config: &Value, level: &str) -> Option<u8
 pub(super) fn drum_base_velocity(drum_config: &Value) -> u8 {
     drum_config["baseVelocity"]
         .as_u64()
-        .map_or(127, |velocity| velocity.clamp(1, 127) as u8)
+        .map_or(DEFAULT_BASE_VELOCITY, |velocity| {
+            velocity.clamp(1, 127) as u8
+        })
 }
 
 /// Whether a kit's stamped High, Medium and Low tiles play their Vel Levels.

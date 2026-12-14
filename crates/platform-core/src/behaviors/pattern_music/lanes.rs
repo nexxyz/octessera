@@ -163,9 +163,16 @@ fn canon_lanes(state: &PatternBehaviorState, x: usize, y: usize) -> bool {
     canon_melody(state, voice_step) == Some(row) || scan_breath(state, x, y)
 }
 
+/// How many in a thousand melody steps sound: Density 10 plays about one in seven, 35 about two
+/// in three, 80 every step; the curve rises fast at the sparse end and levels off toward 80.
+fn canon_sounding_permille(state: &PatternBehaviorState) -> u32 {
+    let spread = f64::from(state.density_pct.clamp(10, 80) - 10) / 70.0;
+    (150.0 + 850.0 * spread.sqrt()).round() as u32
+}
+
 fn canon_melody(state: &PatternBehaviorState, step: usize) -> Option<usize> {
     const SHAPE: [usize; 8] = [0, 2, 1, 3, 2, 0, 1, 3];
-    let sounding = hash(state.seed, step % 32, 0, 0) % 100 < u32::from(state.density_pct) + 30;
+    let sounding = hash(state.seed, step % 32, 0, 0) % 1000 < canon_sounding_permille(state);
     sounding.then(|| SHAPE[(step + state.seed as usize) % SHAPE.len()])
 }
 

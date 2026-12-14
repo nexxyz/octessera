@@ -141,10 +141,11 @@ impl NativeRunner {
                 .then(|| self.serialized_state_for_layer(layer_index).ok())
                 .flatten()
                 .filter(|state| !state.is_null());
+            let shown = self.config_with_shown_settings(layer_index, &engine_config)?;
             self.replace_layer_engine_with_config(
                 layer_index,
                 behavior,
-                self.with_pattern_place(layer_index, &engine_config),
+                self.with_pattern_place(layer_index, &shown),
                 saved_state,
             )?;
         }
@@ -264,6 +265,40 @@ impl NativeRunner {
             config.insert(key, value);
         }
         self.set_layer_behavior_config(layer_index, behavior_id, Value::Object(config));
+    }
+
+    /// The layer's config with every settings row it does not read filled from the running world
+    /// (under the name the world keeps it as), which is what the menu shows for it: a shipped
+    /// patch holds those values only in its saved world, and a rebuild from the bare config
+    /// would start them over at their defaults.
+    pub(super) fn config_with_shown_settings(
+        &self,
+        layer_index: usize,
+        config: &Value,
+    ) -> Result<Value, String> {
+        let engine = &self.layers[layer_index].engine;
+        let mut shown = config.as_object().cloned().unwrap_or_default();
+        let state = self.serialized_state_for_layer(layer_index)?;
+        let menu = engine
+            .behavior()
+            .config_menu(engine.state())?
+            .unwrap_or_default();
+        for item in menu {
+            let read = shown
+                .get(&item.key)
+                .is_some_and(|value| match item.item_type {
+                    platform_core::BehaviorConfigItemType::Number => value.as_i64().is_some(),
+                    platform_core::BehaviorConfigItemType::Bool => value.is_boolean(),
+                    platform_core::BehaviorConfigItemType::Enum => value.is_string(),
+                    platform_core::BehaviorConfigItemType::Action => true,
+                });
+            if !read {
+                if let Some(value) = platform_core::world_setting(&state, &item.key) {
+                    shown.insert(item.key, value.clone());
+                }
+            }
+        }
+        Ok(Value::Object(shown))
     }
 
     /// A pattern's place in its cycle follows the transport and its pressed edits are made by

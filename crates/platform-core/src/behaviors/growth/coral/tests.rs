@@ -210,3 +210,23 @@ fn competition_holds_back_growth_from_a_lone_colony_tile() {
     let held = grown(100);
     assert!((3..25).contains(&held), "{held} of 40");
 }
+
+#[test]
+fn break_coral_clears_every_skeleton_and_still_knocks_off_living_tiles() {
+    let mut tiles = vec![DEAD; TILE_COUNT];
+    for x in 0..3 {
+        tiles[grid_index(x, 0)] = A;
+    }
+    let broken = CoralState::on_input(
+        CoralState::init(json!({ "tiles": tiles })).unwrap(),
+        DeviceInput::BehaviorAction(BehaviorActionInput {
+            action_type: "breakCoral".into(),
+        }),
+        &mut BehaviorContext::new(),
+    );
+    assert!(broken.tiles.iter().all(|tile| *tile == EMPTY));
+    assert_eq!(
+        broken.trigger_types[grid_index(0, 0)],
+        TileTriggerType::Deactivate
+    );
+}

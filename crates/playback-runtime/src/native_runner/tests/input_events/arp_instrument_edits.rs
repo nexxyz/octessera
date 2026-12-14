@@ -146,13 +146,14 @@ fn a_binding_from_a_steps_modulation_ends_the_key_at_the_layers_next_event() {
     assert!(arp_pool_keys(&runner, 0).is_empty());
 }
 
-/// A binding that switches an instrument's type takes the menu edit's path: a Drum or MIDI Drum
-/// assign mode on it ends and an auto-named slot takes its new type's name.
+/// A binding that switches an instrument's type takes the menu edit's path: a Sample, Drum or MIDI
+/// Drum assign mode on it ends and an auto-named slot takes its new type's name.
 #[test]
 fn a_type_binding_ends_its_assign_mode_and_renames_the_slot_like_the_menu() {
     for (from, to) in [
         (InstrumentType::MidiDrum, "sampler"),
         (InstrumentType::Drum, "synth"),
+        (InstrumentType::Sampler, "synth"),
     ] {
         let mut runner = arp_runner(ArpMode::Up, 0);
         let instrument = &mut runner.instruments[0];
@@ -162,6 +163,11 @@ fn a_type_binding_ends_its_assign_mode_and_renames_the_slot_like_the_menu() {
         instrument.name = derive_instrument_name(0, from);
         if from == InstrumentType::Drum {
             runner.enter_drum_assign(0, 0);
+        } else if from == InstrumentType::Sampler {
+            runner.grid_assign = Some(GridAssign::Sample {
+                slot: 0,
+                sample_slot: 0,
+            });
         } else {
             runner.enter_midi_drum_assign(0);
         }

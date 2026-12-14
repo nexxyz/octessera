@@ -70,7 +70,9 @@ pick another behavior.
 ### Scanning: a playhead over the grid
 
 Under **Scanning**, set **Scan Mode** to `scanning` and the layer gets a line
-that sweeps the grid at the **Scan Unit** rate, from `1/32T` up to `1/1`.
+that sweeps the grid at the **Scan Unit** rate, from `1/32T` up to `1/1`. The
+behavior's world steps at that rate too, in place of its Build Step Rate, so a
+slow scan is a slow world.
 **Scan Axis** `columns` moves a column left to right, `rows` moves a row
 bottom to top, and **Scan Dir** flips the direction. Each spot along the line
 is a lane.

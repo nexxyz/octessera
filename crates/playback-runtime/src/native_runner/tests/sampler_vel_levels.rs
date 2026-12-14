@@ -59,3 +59,52 @@ fn vel_levels_off_plays_every_stamped_tile_at_base_vel_and_keeps_its_level() {
     assert_eq!(off, base);
     assert_eq!(pressed_velocity(&mut runner), high);
 }
+
+fn turn_sampler_row(runner: &mut NativeRunner, key: &str) -> Vec<RuntimeAudioCommand> {
+    assert!(runner.menu.focus_item_key(key), "{key}");
+    runner.menu.state.editing = true;
+    audio_commands(&device_input(
+        runner,
+        json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
+    ))
+}
+
+/// Base Vel, Vel Levels and the Loop rows reach the next hits without reloading the slot, which
+/// would clear every voice it is playing.
+#[test]
+fn sampler_velocity_and_loop_rows_send_no_slot_reload() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    runner.instruments[0].kind = InstrumentType::Sampler;
+    runner.instruments[0].note_behavior = NoteBehavior::Hold;
+    runner.instruments[0].sample_velocity_levels_enabled = true;
+    runner.instruments[0].sample_playback[0].loop_mode = "forward";
+    runner.instruments[0].sample_playback[0].loop_end_pct = 50;
+    runner.rebuild_menu();
+    runner.skip_startup_splash();
+    let _ = runner.messages_with_snapshot().unwrap();
+    for key in [
+        "instruments.0.sample.baseVelocity",
+        "instruments.0.sample.velocityLevels.high",
+        "instruments.0.sample.slots.0.loopStartPct",
+        "instruments.0.sample.slots.0.loopEndPct",
+        "instruments.0.sample.slots.0.loopFadeMs",
+    ] {
+        let commands = turn_sampler_row(&mut runner, key);
+        assert!(
+            !commands
+                .iter()
+                .any(|command| matches!(command, RuntimeAudioCommand::SetInstrumentSlot { .. })),
+            "{key}: {commands:?}"
+        );
+        if key.contains(".slots.") {
+            let path = key.replace("instruments.0.", "");
+            assert!(
+                commands.iter().any(|command| matches!(
+                    command,
+                    RuntimeAudioCommand::SetSampleBankParam { path: sent, .. } if *sent == path
+                )),
+                "{key}: {commands:?}"
+            );
+        }
+    }
+}

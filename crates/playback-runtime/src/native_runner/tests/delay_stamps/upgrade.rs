@@ -144,6 +144,9 @@ fn the_0815_shipped_defaults_load_as_todays() {
             .enumerate()
         {
             instrument["midi"]["channel"] = json!(slot + 1);
+            if instrument["drum"]["baseVelocity"] == 127 {
+                instrument["drum"]["baseVelocity"] = json!(96);
+            }
             if instrument["sample"]["amp"]["gainPct"] == 286 {
                 instrument["sample"]["amp"]["gainPct"] = json!(100);
             }

@@ -1,0 +1,198 @@
+use super::*;
+
+/// A setting changed since the config was saved, here Gravity Dir flipped by Invert Gravity,
+/// is what Reset keeps, and the Gravity Dir row shows it.
+#[test]
+fn build_reset_keeps_a_setting_flipped_by_an_action() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    runner
+        .execute_menu_action(NativeMenuAction::SelectBehavior("gravity".into()))
+        .unwrap();
+    let dir =
+        |runner: &NativeRunner| runner.serialized_state_for_layer(0).unwrap()["gravityDir"].clone();
+    let before = dir(&runner);
+    runner
+        .execute_menu_action(NativeMenuAction::BehaviorAction("invertGravity".into()))
+        .unwrap();
+    let flipped = dir(&runner);
+    assert_ne!(flipped, before);
+    let row = "layers.0.build.behaviorConfig.gravityDir";
+    assert_eq!(runner.menu.value_for_key(row).as_deref(), flipped.as_str());
+
+    runner
+        .execute_menu_action(NativeMenuAction::ResetBehavior)
+        .unwrap();
+
+    assert_eq!(dir(&runner), flipped);
+    assert_eq!(runner.layer_behavior_config(0)["gravityDir"], flipped);
+    runner.rebuild_menu();
+    assert_eq!(
+        runner
+            .menu
+            .value_for_key("layers.0.build.behaviorConfig.gravityDir")
+            .map(serde_json::Value::from),
+        flipped.as_str().map(serde_json::Value::from)
+    );
+}
+
+/// A count set but not yet stepped in (Lava Lamp Blob Count, Physarum Agent Count, Pong Paddle
+/// Size) is a setting like any other: Reset keeps it, in the config and in the new world.
+#[test]
+fn build_reset_keeps_a_count_set_before_the_next_step() {
+    for (behavior, key, value) in [
+        ("lava_lamp", "blobCount", 7),
+        ("physarum", "agentCount", 7),
+        ("pong", "paddleSize", 4),
+    ] {
+        let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+        select_behavior(&mut runner, behavior);
+        runner
+            .apply_layer_behavior_config_deltas(0, &[(key.into(), json!(value))])
+            .unwrap();
+
+        runner
+            .execute_menu_action(NativeMenuAction::ResetBehavior)
+            .unwrap();
+
+        assert_eq!(
+            runner.layer_behavior_config(0)[key],
+            value,
+            "{behavior} config"
+        );
+        assert_eq!(
+            runner.serialized_state_for_layer(0).unwrap()[key],
+            value,
+            "{behavior} world"
+        );
+    }
+}
+
+fn factory_runner() -> NativeRunner {
+    factory_runner_with(|_| {})
+}
+
+fn factory_runner_with(edit: impl FnOnce(&mut Value)) -> NativeRunner {
+    let documents = split_system_patch_documents(&crate::pi_default_config()).unwrap();
+    let mut patch = documents.patch;
+    edit(&mut patch);
+    super::system_boot_load::booted_runner(
+        super::system_boot_load::board_config(),
+        documents.system,
+        patch,
+    )
+}
+
+fn menu_number(runner: &NativeRunner, layer: usize, field: &str) -> i32 {
+    runner
+        .menu
+        .number_for_key(&format!("layers.{layer}.build.behaviorConfig.{field}"))
+        .unwrap()
+}
+
+/// The shipped patch holds its layers' settings in their saved worlds; Reset starts a layer over
+/// with the values its menu shows.
+#[test]
+fn build_reset_on_a_factory_layer_keeps_the_values_the_menu_shows() {
+    let mut runner = factory_runner();
+    assert_eq!(runner.layers[5].behavior_id, "raindrops");
+    runner.rebuild_menu();
+    assert_eq!(menu_number(&runner, 5, "autoDropInterval"), 5);
+    assert_eq!(menu_number(&runner, 5, "splashRadius"), 0);
+
+    runner.active_layer_index = 5;
+    runner
+        .execute_menu_action(NativeMenuAction::ResetBehavior)
+        .unwrap();
+
+    runner.rebuild_menu();
+    assert_eq!(menu_number(&runner, 5, "autoDropInterval"), 5);
+    assert_eq!(menu_number(&runner, 5, "splashRadius"), 0);
+    let world = runner.serialized_state_for_layer(5).unwrap();
+    assert_eq!(
+        (
+            world["autoDropInterval"].as_i64(),
+            world["splashRadius"].as_i64()
+        ),
+        (Some(5), Some(0))
+    );
+}
+
+/// A row that restarts the world rebuilds it from the config, so the factory layer's other rows
+/// stay as the menu showed them.
+#[test]
+fn a_restart_row_on_a_factory_layer_keeps_the_other_rows() {
+    let mut runner = factory_runner_with(|patch| {
+        patch["runtimeConfig"]["layers"][4]["build"]["savedState"]["density"] = json!(5);
+    });
+    assert_eq!(runner.layers[4].behavior_id, "twinkle");
+    runner.rebuild_menu();
+    let before = menu_number(&runner, 4, "density");
+    assert_eq!(before, 5);
+    let pattern = menu_number(&runner, 4, "pattern");
+
+    let rebuilds = runner.layer_behavior_rebuilds;
+    runner
+        .apply_layer_behavior_config_deltas(4, &[("pattern".into(), json!(pattern + 1))])
+        .unwrap();
+
+    assert_eq!(
+        runner.layer_behavior_rebuilds,
+        rebuilds + 1,
+        "pattern restarts the world"
+    );
+    runner.rebuild_menu();
+    assert_eq!(menu_number(&runner, 4, "density"), before);
+    assert_eq!(
+        runner.serialized_state_for_layer(4).unwrap()["density"],
+        before
+    );
+}
+
+/// Boids and Orbit keep their count in the world as `activeCount`; with no config the row shows
+/// that count, and Reset starts the world over with it.
+#[test]
+fn a_layer_with_no_config_shows_and_resets_to_its_boids_and_orbit_count() {
+    for (behavior, key, default, count) in [
+        ("boids", "flockSize", 12, 5),
+        ("orbit", "particleCount", 8, 3),
+    ] {
+        let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+        select_behavior(&mut runner, behavior);
+        runner.set_layer_behavior_config(0, behavior, json!({}));
+        runner.rebuild_menu();
+        assert_eq!(menu_number(&runner, 0, key), default, "{behavior} row");
+
+        let behavior_kind = platform_core::get_native_behavior(behavior).unwrap();
+        runner
+            .replace_layer_engine_with_config(
+                0,
+                behavior_kind,
+                json!({}),
+                Some(json!({ "activeCount": count })),
+            )
+            .unwrap();
+        runner.set_layer_behavior_config(0, behavior, json!({}));
+        runner.rebuild_menu();
+        assert_eq!(
+            menu_number(&runner, 0, key),
+            count,
+            "{behavior} row, saved world"
+        );
+
+        runner
+            .execute_menu_action(NativeMenuAction::ResetBehavior)
+            .unwrap();
+
+        runner.rebuild_menu();
+        assert_eq!(
+            menu_number(&runner, 0, key),
+            count,
+            "{behavior} row after Reset"
+        );
+        assert_eq!(
+            runner.serialized_state_for_layer(0).unwrap()["activeCount"],
+            count,
+            "{behavior} world after Reset"
+        );
+    }
+}

@@ -159,3 +159,18 @@ fn a_lower_max_balls_drops_the_extra_balls_with_their_offs() {
     }
     assert!(s.tiles.iter().filter(|lit| **lit).count() <= 2);
 }
+
+#[test]
+fn a_press_lights_its_ball_at_once_instead_of_at_the_next_step() {
+    let state = BounceState::init(serde_json::json!({})).unwrap();
+    let pressed = BounceState::on_input(
+        state,
+        DeviceInput::GridPress { x: 6, y: 6 },
+        &mut BehaviorContext::new(),
+    );
+    assert!(pressed.tiles[grid_index(6, 6)]);
+    assert_eq!(
+        pressed.trigger_types[grid_index(6, 6)],
+        TileTriggerType::Activate
+    );
+}

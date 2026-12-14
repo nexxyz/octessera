@@ -7,8 +7,8 @@ use crate::behaviors::native_impl::config_items::{action_item, enum_item, number
 use crate::behaviors::native_impl::grid_transitions::{trigger_types_from_tiles, PlayedTiles};
 use crate::behaviors::native_impl::state_codec::{array_items, capped_field, field, text_field};
 use crate::behaviors::particle_world::{
-    bounce_axis, occupied_tiles, particle_axis, unplaced, world_tile, UNIT, WORLD_MAX_X,
-    WORLD_MAX_Y,
+    bounce_axis, count_to_grow, occupied_tiles, particle_axis, unplaced, world_tile, UNIT,
+    WORLD_MAX_X, WORLD_MAX_Y,
 };
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
@@ -48,7 +48,8 @@ pub struct OrbitState {
     pub repel_mode: String,
     #[serde(rename = "tickCounter", skip_serializing, skip_deserializing)]
     pub tick_counter: u64,
-    /// The count set while it ran, which its next step brings it to.
+    /// The count set while it ran, or a saved count still to grow to, which its next step brings
+    /// it to.
     #[serde(skip)]
     pub count_target: Option<usize>,
 }
@@ -177,6 +178,8 @@ impl BehaviorWorld for OrbitState {
 }
 
 fn from_config(v: &Value) -> OrbitState {
+    let requested = num(field(v, "particleCount").or(field(v, "activeCount")), 8, 16);
+    let (active_count, count_target) = count_to_grow(v, usize::from(requested));
     let mut s = OrbitState {
         x: particle_axis(array_items(v, "x"), 0, 0, WORLD_MAX_X, MAX_PARTICLES),
         y: particle_axis(array_items(v, "y"), 0, 0, WORLD_MAX_Y, MAX_PARTICLES),
@@ -196,14 +199,14 @@ fn from_config(v: &Value) -> OrbitState {
         ),
         attractor_vx: val(field(v, "attractorVx"), 3, -SPEED, SPEED),
         attractor_vy: val(field(v, "attractorVy"), 2, -SPEED, SPEED),
-        active_count: num(field(v, "particleCount").or(field(v, "activeCount")), 8, 16) as usize,
+        active_count,
         trigger_types: Vec::new(),
         played: PlayedTiles::default(),
         attraction_pct: capped_field(v, "attractionPct", 45, 100),
         orbit_pct: capped_field(v, "orbitPct", 55, 100),
         repel_mode: repel(text_field(v, "repelMode")),
         tick_counter: 0,
-        count_target: None,
+        count_target,
     };
     for i in s.active_count..MAX_PARTICLES {
         s.x[i] = 0;

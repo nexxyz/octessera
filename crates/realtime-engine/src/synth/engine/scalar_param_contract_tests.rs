@@ -1,4 +1,4 @@
-use super::super::scalar_param::{SampleBankParamId, ScalarMutation, SynthParamId};
+use super::super::scalar_param::{SampleBankParamId, SampleSlotField, ScalarMutation, SynthParamId};
 
 #[test]
 fn synth_scalar_ids_match_exact_dotted_paths() {
@@ -59,7 +59,14 @@ fn sample_scalar_ids_match_exact_dotted_paths() {
     ];
     let slot_paths = (0..8)
         .map(|slot| (starts[slot], format!("sample.slots.{slot}.startPct")))
-        .chain((0..8).map(|slot| (loops[slot], format!("sample.slots.{slot}.loop"))));
+        .chain((0..8).map(|slot| (loops[slot], format!("sample.slots.{slot}.loop"))))
+        .chain(
+            ["loopStartPct", "loopEndPct", "loopFadeMs"]
+                .into_iter()
+                .flat_map(|name| (0..8).map(move |slot| (name, slot)))
+                .zip(&SampleBankParamId::ALL[21..45])
+                .map(|((name, slot), id)| (*id, format!("sample.slots.{slot}.{name}"))),
+        );
     let expected = [
         (SampleBankParamId::TuneSemis, "sample.tuneSemis"),
         (SampleBankParamId::AmpGainPct, "sample.amp.gainPct"),
@@ -98,9 +105,21 @@ fn sample_scalar_ids_match_exact_dotted_paths() {
         assert_eq!(serde_json::to_string(&id).unwrap(), format!("\"{path}\""));
         assert_eq!(SampleBankParamId::from_path(&path), Some(id));
     }
-    assert_eq!(Slot3Loop.sample_slot(), Some((2, true)));
-    assert_eq!(Slot8StartPct.sample_slot(), Some((7, false)));
+    assert_eq!(Slot3Loop.sample_slot(), Some((2, SampleSlotField::LoopMode)));
+    assert_eq!(
+        Slot8StartPct.sample_slot(),
+        Some((7, SampleSlotField::StartPct))
+    );
+    assert_eq!(
+        Slot2LoopEndPct.sample_slot(),
+        Some((1, SampleSlotField::LoopEndPct))
+    );
     assert_eq!(TuneSemis.sample_slot(), None);
+    assert_eq!(FilterEnvAmountPct.sample_slot(), None);
+    assert_eq!(
+        Slot8LoopFadeMs.sample_slot(),
+        Some((7, SampleSlotField::LoopFadeMs))
+    );
 }
 
 #[test]

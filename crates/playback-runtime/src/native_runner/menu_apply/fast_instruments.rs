@@ -82,7 +82,12 @@ impl NativeRunner {
             }
             suffix
                 if super::super::modulation::target_table::sample_slot_field(suffix)
-                    .is_some_and(|name| matches!(name, "startPct" | "loop")) =>
+                    .is_some_and(|name| {
+                        matches!(
+                            name,
+                            "startPct" | "loop" | "loopStartPct" | "loopEndPct" | "loopFadeMs"
+                        )
+                    }) =>
             {
                 return Some(self.fast_sample_slot_playback_key(index, key, suffix));
             }
@@ -142,8 +147,8 @@ impl NativeRunner {
         true
     }
 
-    /// A sample slot's Start or Loop reaches the bank as a live parameter, which the next hits
-    /// read; sounding ones play on as they started.
+    /// A sample slot's Start, Loop, Loop Start, Loop End or Loop Fade reaches the bank as a live
+    /// parameter, which the next hits read; sounding ones play on as they started.
     fn fast_sample_slot_playback_key(&mut self, index: usize, key: &str, suffix: &str) -> bool {
         if !self.apply_sampler_menu_key(index, key) {
             return true;
@@ -189,10 +194,12 @@ impl NativeRunner {
         if changed {
             if key.ends_with(".selectedSlot") {
                 self.show_sampler_rows_for_slot(index);
-            } else if key.ends_with(".velocityLevelsEnabled") || key.ends_with(".loop") {
+            } else if key.ends_with(".velocityLevelsEnabled") {
                 self.show_instrument_rows_keeping_cursor(index);
             }
-            if !self.rebase_and_recompose_modulation_key(key) {
+            if sample_row_is_runtime_only(key) {
+                self.rebase_and_recompose_modulation_key(key);
+            } else if !self.rebase_and_recompose_modulation_key(key) {
                 if !self.queue_instrument_slot_config(index) {
                     self.commit_full_configuration_runtime_plan();
                 }
@@ -375,6 +382,15 @@ impl NativeRunner {
             super::super::ConfigurationRuntimePlan::dynamic_audio_command(command),
         );
     }
+}
+
+/// Sampler rows only the runtime reads (which slot the rows edit, Base Vel and the Vel Levels):
+/// the engine's bank has no use for them, so an edit sends no audio command.
+fn sample_row_is_runtime_only(key: &str) -> bool {
+    key.ends_with(".selectedSlot")
+        || key.ends_with(".baseVelocity")
+        || key.ends_with(".velocityLevelsEnabled")
+        || key.contains(".velocityLevels.")
 }
 
 fn path_key(index: usize, path: &str) -> String {

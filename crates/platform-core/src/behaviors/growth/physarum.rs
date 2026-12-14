@@ -8,7 +8,8 @@ use crate::behaviors::native_impl::grid_transitions::activate_tiles;
 use crate::behaviors::native_impl::grid_transitions::{PlayedTiles, TILE_COUNT};
 use crate::behaviors::native_impl::state_codec::{array_items, capped_field, field};
 use crate::behaviors::particle_world::{
-    occupied_tiles, particle_axis, unplaced, world_tile, UNIT, WORLD_MAX_X, WORLD_MAX_Y,
+    count_to_grow, occupied_tiles, particle_axis, unplaced, world_tile, UNIT, WORLD_MAX_X,
+    WORLD_MAX_Y,
 };
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
@@ -53,7 +54,8 @@ pub struct PhysarumState {
     pub evaporation_pct: u8,
     #[serde(rename = "tickCounter", skip_serializing, skip_deserializing)]
     pub tick_counter: u64,
-    /// The count set while it ran, which its next step brings it to.
+    /// The count set while it ran, or a saved count still to grow to, which its next step brings
+    /// it to.
     #[serde(skip)]
     pub count_target: Option<usize>,
 }
@@ -215,11 +217,12 @@ fn from_config(v: &Value) -> PhysarumState {
         .and_then(Value::as_u64)
         .map_or(20, |count| count.min(32) as usize)
         .clamp(1, MAX_AGENTS);
+    let (active_count, count_target) = count_to_grow(v, ac);
     let mut s = PhysarumState {
         x: particle_axis(array_items(v, "x"), 0, 0, WORLD_MAX_X, MAX_AGENTS),
         y: particle_axis(array_items(v, "y"), 0, 0, WORLD_MAX_Y, MAX_AGENTS),
         heading: norm_h(array_items(v, "heading")),
-        active_count: ac,
+        active_count,
         trail: norm_u8(array_items(v, "trail")),
         food: norm_food(array_items(v, "food")),
         food_pattern: capped_field(v, "foodPattern", 0, 3),
@@ -231,7 +234,7 @@ fn from_config(v: &Value) -> PhysarumState {
         deposit_amount: capped_field(v, "depositAmount", 18, 64).max(1),
         evaporation_pct: capped_field(v, "evaporationPct", 18, 100),
         tick_counter: 0,
-        count_target: None,
+        count_target,
     };
     for i in s.active_count..MAX_AGENTS {
         s.x[i] = 0;

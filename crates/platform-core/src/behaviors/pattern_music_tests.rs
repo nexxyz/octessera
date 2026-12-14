@@ -271,3 +271,33 @@ fn a_settings_rebuild_shows_the_step_that_played_last() {
         behavior.render_model(&next).unwrap().tiles
     );
 }
+
+/// Canon's Density spreads over its whole range: a few melody steps at 10, steadily more up the
+/// range, every step at 80.
+#[test]
+fn canon_density_spreads_over_its_whole_range() {
+    let behavior = get_native_behavior("canon").unwrap();
+    let lit_over_a_long_run = |density: u32| {
+        let mut context = BehaviorContext::new();
+        let mut state = behavior
+            .init(serde_json::json!({ "densityPct": density, "variationPct": 0 }))
+            .unwrap();
+        let mut lit = 0;
+        for _ in 0..640 {
+            state = behavior.on_tick(state, &mut context).unwrap();
+            lit += behavior
+                .render_model(&state)
+                .unwrap()
+                .tiles
+                .iter()
+                .filter(|tile| **tile)
+                .count();
+        }
+        lit
+    };
+    let counts = [10, 35, 60, 70, 80].map(lit_over_a_long_run);
+    assert!(
+        counts.windows(2).all(|pair| pair[0] < pair[1]),
+        "{counts:?}"
+    );
+}

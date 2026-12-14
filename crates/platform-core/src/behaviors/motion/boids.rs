@@ -7,7 +7,8 @@ use crate::behaviors::native_impl::config_items::{action_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::trigger_types_from_tiles;
 use crate::behaviors::native_impl::state_codec::{array_items, capped_field, field};
 use crate::behaviors::particle_world::{
-    bounce_axis, occupied_tiles, particle_axis, unplaced, UNIT, WORLD_MAX_X, WORLD_MAX_Y,
+    bounce_axis, count_to_grow, occupied_tiles, particle_axis, unplaced, UNIT, WORLD_MAX_X,
+    WORLD_MAX_Y,
 };
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
@@ -37,7 +38,8 @@ pub struct BoidsState {
     pub cohesion_pct: u8,
     #[serde(rename = "tickCounter", skip_serializing, skip_deserializing)]
     pub tick_counter: u64,
-    /// The count set while it ran, which its next step brings it to.
+    /// The count set while it ran, or a saved count still to grow to, which its next step brings
+    /// it to.
     #[serde(skip)]
     pub count_target: Option<usize>,
 }
@@ -196,18 +198,20 @@ impl BehaviorWorld for BoidsState {
 }
 
 fn from_config(v: &Value) -> BoidsState {
+    let requested = num(field(v, "flockSize").or(field(v, "activeCount")), 12, 24);
+    let (active_count, count_target) = count_to_grow(v, usize::from(requested));
     let mut s = BoidsState {
         x: particle_axis(array_items(v, "x"), 0, 0, WORLD_MAX_X, MAX_BOIDS),
         y: particle_axis(array_items(v, "y"), 0, 0, WORLD_MAX_Y, MAX_BOIDS),
         vx: particle_axis(array_items(v, "vx"), 1, -SPEED, SPEED, MAX_BOIDS),
         vy: particle_axis(array_items(v, "vy"), 1, -SPEED, SPEED, MAX_BOIDS),
-        active_count: num(field(v, "flockSize").or(field(v, "activeCount")), 12, 24) as usize,
+        active_count,
         trigger_types: Vec::new(),
         separation_pct: capped_field(v, "separationPct", 45, 100),
         alignment_pct: capped_field(v, "alignmentPct", 35, 100),
         cohesion_pct: capped_field(v, "cohesionPct", 25, 100),
         tick_counter: 0,
-        count_target: None,
+        count_target,
     };
     for i in s.active_count..MAX_BOIDS {
         s.x[i] = 0;

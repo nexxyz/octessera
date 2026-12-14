@@ -244,7 +244,7 @@ fn drum_base_vel_and_the_vel_levels_switch_follow_the_sampler_rule() {
                 .velocity
         })
     };
-    assert_eq!(velocities(&runner), [35, 100]);
+    assert_eq!(velocities(&runner), [35, 75]);
     Arc::make_mut(&mut runner.instruments[0].drum_config)["baseVelocity"] = json!(64);
     assert_eq!(velocities(&runner), [35, 50]);
     Arc::make_mut(&mut runner.instruments[0].drum_config)["velocityLevelsEnabled"] = json!(false);

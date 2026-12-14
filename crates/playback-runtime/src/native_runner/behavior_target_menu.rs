@@ -278,10 +278,7 @@ fn serialized_behavior_state_number_default(
     state: &platform_core::NativeBehaviorState,
     key: &str,
 ) -> Option<i32> {
-    behavior
-        .serialize(state)
-        .ok()?
-        .get(key)?
+    platform_core::world_setting(&behavior.serialize(state).ok()?, key)?
         .as_i64()
         .map(|value| value as i32)
 }
@@ -291,7 +288,7 @@ fn serialized_behavior_state_bool_default(
     state: &platform_core::NativeBehaviorState,
     key: &str,
 ) -> Option<bool> {
-    behavior.serialize(state).ok()?.get(key)?.as_bool()
+    platform_core::world_setting(&behavior.serialize(state).ok()?, key)?.as_bool()
 }
 
 fn serialized_behavior_state_enum_default(
@@ -299,10 +296,7 @@ fn serialized_behavior_state_enum_default(
     state: &platform_core::NativeBehaviorState,
     key: &str,
 ) -> Option<String> {
-    behavior
-        .serialize(state)
-        .ok()?
-        .get(key)?
+    platform_core::world_setting(&behavior.serialize(state).ok()?, key)?
         .as_str()
         .map(str::to_owned)
 }
