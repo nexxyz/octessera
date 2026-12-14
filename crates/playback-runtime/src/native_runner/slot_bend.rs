@@ -9,7 +9,8 @@ use crate::protocol::RunnerMessage;
 use crate::runtime::{MidiControlChange, CHANNEL_PRESSURE, POLY_PRESSURE};
 use platform_core::{MusicalEvent, INSTRUMENT_COUNT};
 use realtime_engine::synth::{
-    bend_position, BEND_LSB, BEND_MSB, OUT_CHANNEL_PRESSURE, OUT_POLY_KEY, OUT_POLY_PRESSURE,
+    bend_position, BEND_LSB, BEND_MSB, MIRROR_BEND_LSB, MIRROR_BEND_MSB, OUT_CHANNEL_PRESSURE,
+    OUT_POLY_KEY, OUT_POLY_PRESSURE,
 };
 use std::time::{Duration, Instant};
 
@@ -73,15 +74,19 @@ fn fraction(position: u16) -> f32 {
 }
 
 fn cc_pair(channel: u8, position: u16) -> [MusicalEvent; 2] {
+    cc_pair_on(channel, position, BEND_MSB, BEND_LSB)
+}
+
+fn cc_pair_on(channel: u8, position: u16, msb: u8, lsb: u8) -> [MusicalEvent; 2] {
     [
         MusicalEvent::Cc {
             channel,
-            controller: BEND_MSB,
+            controller: msb,
             value: (position >> 7) as u8,
         },
         MusicalEvent::Cc {
             channel,
-            controller: BEND_LSB,
+            controller: lsb,
             value: (position & 0x7F) as u8,
         },
     ]
@@ -284,6 +289,15 @@ impl NativeRunner {
                 self.pending_note_offs.midi.extend(events);
             } else {
                 self.pending_note_offs.audio.extend(events);
+                let share = (f32::from(CENTER) + fraction * f32::from(CENTER))
+                    .round()
+                    .clamp(0.0, 16383.0) as u16;
+                self.pending_note_offs.audio.extend(cc_pair_on(
+                    channel,
+                    share,
+                    MIRROR_BEND_MSB,
+                    MIRROR_BEND_LSB,
+                ));
             }
         }
     }

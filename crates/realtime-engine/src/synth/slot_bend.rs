@@ -12,6 +12,10 @@ pub const BEND_LSB: u8 = 129;
 pub const OUT_CHANNEL_PRESSURE: u8 = 130;
 pub const OUT_POLY_KEY: u8 = 131;
 pub const OUT_POLY_PRESSURE: u8 = 132;
+/// An internal slot's bend as a share of its Bend Range, 14 bits with 8192 the center, which Send
+/// MIDI all copies to MIDI out as the pitch bend; the engine ignores it.
+pub const MIRROR_BEND_MSB: u8 = 133;
+pub const MIRROR_BEND_LSB: u8 = 134;
 /// The semitones a full bend of 16383 or 0 reaches either side of the center, 8192.
 pub const BEND_SPAN_ST: f32 = 24.0;
 

@@ -226,12 +226,12 @@ fn a_held_copy_ended_by_a_mute_ends_no_earlier_than_it_starts() {
     assert!(off[0] >= on[0], "off {:?} before on {:?}", off[0], on[0]);
 }
 
-/// Send MIDI All copies an internal slot's bend as a standard plus and minus 2 semitone pitch
-/// bend on its channel: half an octave-step of bend range is half the copied range.
+/// Send MIDI All copies an internal slot's bend as the share of its Bend Range, 14 bits with 8192
+/// the center, the way a keyboard's bend passes through.
 #[test]
 fn an_internal_slots_bend_is_copied_as_a_standard_pitch_bend() {
     let (mut runtime, mut host, _) = copying();
-    let position = realtime_engine::synth::bend_position(1.0);
+    let position = 12288_u16;
     let cc = |controller, value| MusicalEvent::Cc {
         channel: 2,
         controller,
@@ -239,8 +239,16 @@ fn an_internal_slots_bend_is_copied_as_a_standard_pitch_bend() {
     };
     let events = RunnerMessage::MusicalEvents {
         events: vec![
-            cc(realtime_engine::synth::BEND_MSB, (position >> 7) as u8),
-            cc(realtime_engine::synth::BEND_LSB, (position & 0x7F) as u8),
+            cc(realtime_engine::synth::BEND_MSB, 77),
+            cc(realtime_engine::synth::BEND_LSB, 5),
+            cc(
+                realtime_engine::synth::MIRROR_BEND_MSB,
+                (position >> 7) as u8,
+            ),
+            cc(
+                realtime_engine::synth::MIRROR_BEND_LSB,
+                (position & 0x7F) as u8,
+            ),
         ],
     };
     runtime
@@ -253,9 +261,9 @@ fn an_internal_slots_bend_is_copied_as_a_standard_pitch_bend() {
         .collect::<Vec<_>>();
     assert_eq!(bends.len(), 1);
     let sent = u16::from(bends[0][2]) << 7 | u16::from(bends[0][1]);
-    assert!(
-        sent.abs_diff(12288) <= 8,
-        "half of the copied range: {sent}"
+    assert_eq!(
+        sent, 12288,
+        "the normalized share, whatever the engine span"
     );
 }
 
@@ -272,7 +280,7 @@ fn an_internal_slots_controls_follow_send_midi_like_its_notes() {
             value,
         };
         let events = RunnerMessage::MusicalEvents {
-            events: vec![cc(74, 90), cc(71, 20), cc(128, 80), cc(129, 0)],
+            events: vec![cc(74, 90), cc(71, 20), cc(133, 80), cc(134, 0)],
         };
         runtime
             .ingest_runner_messages(vec![events], &mut host)

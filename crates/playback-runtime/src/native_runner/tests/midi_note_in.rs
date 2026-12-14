@@ -44,6 +44,16 @@ pub(super) fn audio(messages: &[RunnerMessage]) -> Vec<MusicalEvent> {
             _ => None,
         })
         .flatten()
+        .filter(|event| {
+            !matches!(
+                event,
+                MusicalEvent::Cc {
+                    controller: realtime_engine::synth::MIRROR_BEND_MSB
+                        | realtime_engine::synth::MIRROR_BEND_LSB,
+                    ..
+                }
+            )
+        })
         .collect()
 }
 

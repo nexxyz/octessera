@@ -1,7 +1,7 @@
 use super::{HostAdapter, PlaybackRuntime, RuntimeConfig};
 use crate::protocol::{RuntimeAdapterError, TileHit};
 use platform_core::MusicalEvent;
-use realtime_engine::synth::{bend_semitones, BEND_LSB, BEND_MSB};
+use realtime_engine::synth::{BEND_LSB, BEND_MSB, MIRROR_BEND_LSB, MIRROR_BEND_MSB};
 use std::collections::BTreeSet;
 
 /// Held internal-instrument notes copied to MIDI out, keyed by `(channel, note)`. Timed notes
@@ -10,9 +10,6 @@ pub(super) type MirroredHeldNotes = BTreeSet<(u8, u8)>;
 
 /// Drum and Sampler hits are one-shots, so their MIDI copy is a fixed-length note.
 const MIRRORED_TILE_HIT_MS: u32 = 100;
-
-/// An internal slot's bend is copied as the pitch bend of a standard plus and minus 2 semitones.
-const MIRRORED_BEND_RANGE_ST: f32 = 2.0;
 
 impl PlaybackRuntime {
     /// Copies an internal instrument's event to MIDI out; notes only for the channels Send MIDI
@@ -26,8 +23,12 @@ impl PlaybackRuntime {
     ) -> Result<(), RuntimeAdapterError> {
         match event {
             MusicalEvent::Cc {
+                controller: BEND_MSB | BEND_LSB,
+                ..
+            } => return Ok(()),
+            MusicalEvent::Cc {
                 channel,
-                controller: BEND_MSB,
+                controller: MIRROR_BEND_MSB,
                 value,
             } => {
                 self.internal_bend_msb[usize::from(channel & 0x0F)] = value;
@@ -35,24 +36,19 @@ impl PlaybackRuntime {
             }
             MusicalEvent::Cc {
                 channel,
-                controller: BEND_LSB,
+                controller: MIRROR_BEND_LSB,
                 value,
             } => {
                 if !copies_channel(&self.config, channel) {
                     return Ok(());
                 }
                 let msb = self.internal_bend_msb[usize::from(channel & 0x0F)];
-                let semitones = bend_semitones(u16::from(msb) << 7 | u16::from(value));
-                let position = (8192.0 + semitones / MIRRORED_BEND_RANGE_ST * 8192.0)
-                    .round()
-                    .clamp(0.0, 16383.0) as u16;
-                for (controller, value) in [(BEND_MSB, position >> 7), (BEND_LSB, position & 0x7F)]
-                {
+                for (controller, value) in [(BEND_MSB, msb), (BEND_LSB, value)] {
                     self.send_musical_event_midi(
                         MusicalEvent::Cc {
                             channel,
                             controller,
-                            value: value as u8,
+                            value,
                         },
                         true,
                         host,
