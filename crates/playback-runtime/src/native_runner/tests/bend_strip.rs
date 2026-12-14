@@ -436,7 +436,7 @@ fn a_slot_with_bend_range_0_mirrors_no_bend_to_midi_out() {
     let wheel = crate::MidiControlChange::parse(&[0xE0, 0x7F, 0x7F]).unwrap();
     let mut runner = super::midi_note_in::keyboard_runner("keys");
     runner.instruments[0].bend_range = 12;
-    let messages = runner.send(wheel.clone().into()).unwrap();
+    let messages = runner.send(wheel.into()).unwrap();
     assert_eq!(mirrored_msbs(&messages).last(), Some(&127));
 
     let mut runner = super::midi_note_in::keyboard_runner("keys");
