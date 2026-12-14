@@ -6,7 +6,6 @@ use std::sync::atomic::AtomicBool;
 
 const MAIN: &str = r#"{"type":"encoder_press","id":"main"}"#;
 const BACK: &str = r#"{"type":"button_a","pressed":true}"#;
-const PLAY: &str = r#"{"type":"button_s","pressed":true}"#;
 
 fn input(service: &UserDataTransferService, json: &str) -> bool {
     service.handle_physical_input(&serde_json::from_str(json).unwrap())

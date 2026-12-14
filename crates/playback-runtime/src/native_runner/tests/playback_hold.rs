@@ -76,3 +76,15 @@ fn a_hold_set_while_the_transport_plays_leaves_it_playing_and_stop_still_works()
 
     assert_eq!(runner.transport.transport, RuntimeTransportState::Stopped);
 }
+
+#[test]
+fn the_hold_survives_a_full_config_apply_that_replaces_the_runner() {
+    let (mut runner, _hold) = held_runner();
+    runner
+        .apply_config_payload(crate::pi_default_config())
+        .unwrap();
+
+    let messages = device_input(&mut runner, json!({"type":"button_s","pressed":true}));
+
+    refused_with_toast(&mut runner, &messages);
+}
