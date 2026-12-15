@@ -81,3 +81,49 @@ fn every_behavior_action_pressed_in_the_build_menu_changes_what_its_layer_plays(
     assert!(covered > 40, "{covered} actions");
     assert!(idle.is_empty(), "actions that change nothing: {idle:#?}");
 }
+
+#[test]
+fn physarum_reset_lays_the_food_out_again_from_its_pattern_as_regather_keeps_it() {
+    let food =
+        |runner: &NativeRunner| runner.layers[0].engine.serialized_state().unwrap()["food"].clone();
+    let mut runner = tapped_runner("physarum");
+    press_key(&mut runner, "layers.0.build.behaviorConfig.relocateFood");
+    let relocated = food(&runner);
+    grid_tap(&mut runner, 0, 0);
+    let pressed = food(&runner);
+    assert_ne!(pressed, relocated);
+
+    press_key(&mut runner, "layers.0.build.behaviorConfig.seedSlime");
+    assert_eq!(food(&runner), pressed);
+
+    runner
+        .execute_menu_action(NativeMenuAction::ResetBehavior)
+        .unwrap();
+    assert_eq!(
+        runner.layers[0].engine.serialized_state().unwrap()["foodPattern"],
+        json!(1)
+    );
+    assert_eq!(food(&runner), relocated);
+}
+
+#[test]
+fn cracks_reset_strikes_a_fresh_pane_in_the_middle_as_new_pane_leaves_it_blank() {
+    let cracked = |runner: &NativeRunner| {
+        runner.layers[0].engine.serialized_state().unwrap()["tiles"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|tile| tile.as_u64() != Some(0))
+            .count()
+    };
+    let mut runner = tapped_runner("cracks");
+    press_key(&mut runner, "layers.0.build.behaviorConfig.replacePane");
+    assert_eq!(cracked(&runner), 0);
+
+    runner
+        .execute_menu_action(NativeMenuAction::ResetBehavior)
+        .unwrap();
+    let tiles = runner.layers[0].engine.serialized_state().unwrap()["tiles"].clone();
+    assert!(cracked(&runner) > 0);
+    assert_ne!(tiles[4 * 8 + 4], json!(0), "{tiles}");
+}

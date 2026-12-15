@@ -343,7 +343,7 @@ A grid press flips its tile and keeps the flip as an edit on top of what the pat
 | physarum | Deposit Amount: [1..64] | number, step 1 (default 18) |
 | physarum | Evaporation: [0..100] | number, step 1 (default 18); 0 never fades a trail, so the slime fills the grid |
 | physarum | !Relocate Food | action |
-| physarum | !Regather Slime | action; wipes the trails and gathers the slime into one cluster, the food staying where it is (Build `Reset` also puts the food back to its drifting start) |
+| physarum | !Regather Slime | action; wipes the trails and gathers the slime into one cluster, the food staying where it is, pressed food included (Build `Reset` also lays the food out again from its pattern) |
 | vines | Growth: [0..100] | number, step 1 (default 55); 0 stops the tips growing, so the vines stand still |
 | vines | Branch: [0..100] | number, step 1 (default 18) |
 | vines | Prune Age: [1..64] | number, step 1 (default 24) |
