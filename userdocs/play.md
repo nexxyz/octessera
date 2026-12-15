@@ -12,7 +12,8 @@ The pages come in two banks on the right-hand grid column. Hold *Fn* for the
 technical ones (from the bottom up: Mix, Pan, Route, Tempo, LFO, Faders) or *Shift* + *Fn* for the
 musical ones (FX, XY, Transpose, Rate, Trigger Gate), then press a tile
 in that column. Unlit tiles are free. *Fn* + *Back*, or *Fn* plus a layer in the left
-column, leaves the page. Plain *Back* does too from inside a menu, but on the main menu it opens
+column, leaves the page. Plain *Back* does too from inside a menu (a *Back* that only finishes a
+row edit keeps the page), but on the main menu it opens
 the [performance view](#playing-from-the-performance-view) instead (unless you turned `View on Back` off).
 
 | Page | What the grid becomes | Use it for |
