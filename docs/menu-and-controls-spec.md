@@ -210,7 +210,7 @@ Aux mappings modal:
   target as the control's use toast shows it (`Trn I1 Cutoff: 151`, `Clk Assign FX`; `Trn -` when
   unbound), without the manual/auto source: a turn with the short name of what it belongs to and
   its current value (`I1 Cutoff: 151`, `B3 Dly Mix: 35%`, `L5 Density: 3`, `M` for the master
-  chain), a click with its action (`Assign FX`, `L5 Reset`). A long target wraps onto
+  chain), a click with its action (`Assign FX`, `L5 Reseed Stars`). A long target wraps onto
   continuation lines at the text column, right of the gutter, and the `Clk` line follows the last
   of them.
 - Main turn scrolls. Aux turns and clicks do nothing while it is open and do not touch the
@@ -1537,8 +1537,8 @@ is one of the keys under test.
   layer (`L5 Reset`). Only when that layer's behavior no longer has the action (for Reset: the layer
   has no behavior) is it `L5 Reset not active`; changing the behavior does not move the binding to
   another action. Auto-mapped clicks keep acting on the active layer, and their toast names it.
-  A patch saved before 0.9.6 loads a click bound to Twinkle's, Predator Prey's, Boids', Orbit's,
-  Lava Lamp's, Maze Growth's or Rivers' own reset action (dropped as the Build `Reset` does the
+  A patch saved before 0.9.6 loads a click bound to Predator Prey's, Boids', Orbit's, Lava Lamp's,
+  Maze Growth's or Rivers' own reset action (dropped as the Build `Reset` does the
   same) as that layer's `Reset`, and a `Reset` saved without a layer as the saved active layer's. A Sample Assign press whose
   instrument is no longer a Sampler is also `not active`.
 - Scope prefixes are 1-indexed: `B<N>` bus, `I<N>` instrument, `L<N>` layer. Behavior config uses

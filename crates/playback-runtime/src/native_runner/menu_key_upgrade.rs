@@ -82,7 +82,6 @@ const RETIRED_TARGET_KEYS: &[&str] = &[
 
 /// Build actions that went in 0.9.6 because the layer's Reset does the same.
 const RESET_ACTIONS: &[&str] = &[
-    "reseedStars",
     "reseedEcosystem",
     "seedFlock",
     "resetOrbit",

@@ -53,7 +53,8 @@
       },
       "aux3": {
         "pressAction": {
-          "kind": "reset_behavior",
+          "actionType": "reseedStars",
+          "kind": "behavior_action",
           "layer": 4
         },
         "turnKey": "layers.4.build.behaviorConfig.density"
@@ -162,7 +163,8 @@
       "tiles": [
         {
           "action": {
-            "kind": "reset_behavior",
+            "actionType": "reseedStars",
+            "kind": "behavior_action",
             "layer": 4
           },
           "shiftAction": {

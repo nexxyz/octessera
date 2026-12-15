@@ -621,25 +621,25 @@ predator_prey starveTicks=20
   ticks 1-96 by 16: 77f2e033 76022d2a 9f5361ea 533b9611 35419c63 bf2847df
 
 twinkle density=4
-  ticks 1-96 by 16: f227b816 d8b83614 3076f5eb 0c70bfd1 441d8e4b e2c6957c
+  ticks 1-96 by 16: f227b816 d8b83614 cf7aa2d3 5f083daa dfd6e2e7 810ef02d
 
 twinkle birthChancePct=85
-  ticks 1-96 by 16: c63637c5 ab470cd1 cd9b6711 8e280636 68e8d1e3 28ae6838
+  ticks 1-96 by 16: c63637c5 ab470cd1 833c07b4 32116ab3 c3f27b7a a3208e01
 
 twinkle fadeChancePct=63
-  ticks 1-96 by 16: c63637c5 937ba6ba 49132c29 cdc13648 fe693634 0ff31f05
+  ticks 1-96 by 16: c63637c5 937ba6ba e7eebf47 f1ef4090 94508745 d464a376
 
 twinkle starLife=20
-  ticks 1-96 by 16: a121522b b7d2d0fb dbd446f3 4c2522ea 3b25c82d 9dd21f12
+  ticks 1-96 by 16: a121522b b7d2d0fb 31825228 ff523bdd 10001bbf da6a1cc4
 
 twinkle clusterBiasPct=70
-  ticks 1-96 by 16: acf915d6 508cd5aa 6c219874 ab120ea1 26399ece cc9cc9c4
+  ticks 1-96 by 16: acf915d6 508cd5aa bdda9b61 b41be473 f310ca45 5b232eb9
 
 twinkle pattern=32768
-  ticks 1-96 by 16: a3bacde6 ab6d7207 d2eb4715 477f8e54 9ca39591 2a9a66e2
+  ticks 1-96 by 16: a3bacde6 ab6d7207 4b240b08 183350df 75af467d 5946d107
 
 twinkle actions
-  ticks 1-96 by 16: c63637c5 e3321ebe cf8f4a1a ab120ea1 2778a035 bb0eb346
+  ticks 1-96 by 16: c63637c5 e3321ebe 53ef60c6 9f3b20df 438f0b66 43ba209b
 
 ant maxAnts=2
   ticks 1-96 by 16: b2a1b51d 903e4e29 3aca59f0 e7c2d465 512f1ba5 9da176a6

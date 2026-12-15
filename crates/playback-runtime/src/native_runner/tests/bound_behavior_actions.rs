@@ -195,7 +195,7 @@ fn factory_aux_3_clicks_name_their_layer_5_behavior_actions() {
             )
         })
         .collect::<Vec<_>>();
-    assert_eq!(rows[1], ("Click".into(), "Reset".into()));
+    assert_eq!(rows[1], ("Click".into(), "Reseed Stars".into()));
     assert_eq!(rows[3], ("S+Click".into(), "Clear".into()));
 }
 

@@ -140,7 +140,7 @@ fn main_turns_pick_a_strict_bank_that_holds_only_while_the_aux_visual_shows() {
         [
             "Cutoff 151 - I1/Filter",
             "Mix 20% - B1/Reverb",
-            "Pan R3 L5 Reset I6/Mixer"
+            "Pan R3 L5 Reseed Stars I6/Mixer"
         ]
     );
     let before = runner.active_layer().behavior_config["randomCellsPerTick"].clone();
@@ -168,7 +168,7 @@ fn main_turns_pick_a_strict_bank_that_holds_only_while_the_aux_visual_shows() {
     assert!(runner.aux_view_bank().is_none());
     assert_eq!(
         runner.effective_aux_slot(2).press.map(|press| press.label),
-        Some("L5 Reset".into())
+        Some("L5 Reseed Stars".into())
     );
     for _ in 0..4 {
         device_input(
@@ -270,7 +270,7 @@ fn manual_bindings_show_their_owner_and_page_in_the_manual_bank() {
         [
             "Cutoff 151 - I1/Filter",
             "Mix 35% - B3/Delay",
-            "Density 3 L5 Reset L5/twinkle"
+            "Density 3 L5 Reseed Stars L5/twinkle"
         ]
     );
     device_input(

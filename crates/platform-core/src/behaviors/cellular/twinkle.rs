@@ -80,6 +80,14 @@ impl BehaviorWorld for TwinkleState {
                 state.trigger_types = transition_triggers(&previous, &state.tiles);
             }
             DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
+                if action_type == "reseedStars" =>
+            {
+                let previous = state.tiles.clone();
+                state.rng_counter = 0;
+                reseed_default(&mut state);
+                state.trigger_types = transition_triggers(&previous, &state.tiles);
+            }
+            DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
                 if action_type == "clearStars" =>
             {
                 let previous = state.tiles.clone();
@@ -164,6 +172,7 @@ impl BehaviorWorld for TwinkleState {
             number_item("starLife", "Star Life", 1, 32, 1),
             number_item("clusterBiasPct", "Cluster Bias", 0, 100, 1),
             number_item("pattern", "Pattern", 0, 65535, 1),
+            action_item("reseedStars", "Reseed Stars"),
             action_item("clearStars", "Clear"),
         ]
     }
