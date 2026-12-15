@@ -236,8 +236,10 @@ mod tests {
         hit.bend_to(1.0);
         let mut plain = DrumState::note_on(DrumSound::Kick.default_voice(), 0, 100, 0, 48_000);
         plain.next_unbent();
-        let (a, b) = (hit.next_unbent(), plain.next_unbent());
-        assert!((hit.inc1 - plain.inc1).abs() < 1e-9, "{a} {b}");
+        hit.next_unbent();
+        plain.next_unbent();
+        assert!((hit.inc1 - plain.inc1).abs() < 1e-9);
+        assert!((hit.inc2 - plain.inc2).abs() < 1e-9);
     }
 
     #[test]
