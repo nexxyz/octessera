@@ -90,6 +90,29 @@ fn keyboard_pitch_bend_reaches_a_midi_instrument_slot_bit_exact_and_resets_on_cc
 }
 
 #[test]
+fn keyboard_pitch_bend_reaches_a_midi_instrument_slot_only_with_notes_thru_on() {
+    let mut runner = keyboard_runner("keys");
+    runner.layers[2].link.live_slot = MIDI_SLOT;
+    let thru = |runner: &mut NativeRunner, on: bool| {
+        runner.menu.set_bool_value_for_key("midi.notesThru", on);
+        runner.apply_or_schedule_menu_key("midi.notesThru").unwrap();
+        assert_eq!(runner.midi.notes_thru, on);
+        runner.messages_without_snapshot().unwrap()
+    };
+    thru(&mut runner, false);
+
+    let messages = send_bend(&mut runner, 2, 0x35, 0x2A);
+    assert!(midi_cc(&messages).is_empty(), "{messages:?}");
+
+    let messages = thru(&mut runner, true);
+    assert_eq!(midi_cc(&messages), pair(MIDI_OUT_CHANNEL, 0x2A << 7 | 0x35));
+    let messages = send_bend(&mut runner, 2, 0x00, 0x50);
+    assert_eq!(midi_cc(&messages), pair(MIDI_OUT_CHANNEL, 0x50 << 7));
+    let messages = thru(&mut runner, false);
+    assert_eq!(midi_cc(&messages), pair(MIDI_OUT_CHANNEL, 8192));
+}
+
+#[test]
 fn notes_in_turning_off_and_a_patch_load_put_the_bend_back_to_center() {
     let mut runner = keyboard_runner("keys");
     send_bend(&mut runner, 0, 0, 0);

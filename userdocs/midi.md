@@ -73,7 +73,7 @@ keyboard sending drums on channel 10 won't wander in by accident.
   Bend Range`, 2 semitones unless you say otherwise, up to 24; at 0 the wheel
   bends no pitch and is free to drive a target through a CC In slot listening
   to PB, and its MIDI copy stays straight), and a `MIDI Inst.` slot passes the wheel on to its own channel
-  untouched. The sustain
+  untouched while Notes Thru is on. The sustain
   pedal holds the keys you let go of until you lift it (drums ignore it).
   Reset All Controllers, Notes In off and MIDI Active off put the wheel back
   to center and lift the pedal. Panic and loading a patch also bring the Bend
@@ -161,8 +161,8 @@ DAW. Muting a slot in Play Mix silences its MIDI copy too.
 
 `MIDI Inst.` and `MIDI Drum` slots ignore the keyboard unless you turn on
 `System > MIDI > Notes Thru`. With it on, enabled MIDI slots pass your keys on
-to their own channel, and a MIDI Inst. gets your mod wheel, sustain pedal and
-pressure too: handy for playing outboard gear without re-patching cables. Octessera isn't a MIDI thru box, so this is off by default, and it
+to their own channel, and a MIDI Inst. gets your bend wheel, mod wheel, sustain
+pedal and pressure too: handy for playing outboard gear without re-patching cables. Octessera isn't a MIDI thru box, so this is off by default, and it
 has rough edges with gear that sends notes back. Keep thru off on the gear
 you forward to.
 

@@ -38,6 +38,9 @@ impl NativeRunner {
                 if changed && !value {
                     runner.release_keyboard_notes(true);
                 }
+                if changed {
+                    runner.queue_slot_bends();
+                }
                 changed
             })),
             "midi.notesInTranspose" => Some(self.fast_bool_menu_key(key, |runner, value| {
