@@ -8,6 +8,10 @@ pub(crate) use crate::runtime_output::process_runtime_output;
 
 const PLATFORM_RESULT_BUDGET: usize = 4;
 
+/// A failing stop is logged once, not on every tick it stands.
+static STOP_FAILURE_LOGGED: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
+
 impl crate::runtime_output::PiRuntimeHost for PiHostAdapter {
     #[cfg(board_not_orange)]
     const PREP_BOARD: crate::initial_audio_prep::InitialAudioPrepBoard =
@@ -89,10 +93,18 @@ fn service_transport_stop(
     };
     let playing = crate::hardware_runtime_scheduler::is_playing(playback);
     if playing || stop == crate::user_data_transfer::TransportStop::Always {
-        dispatch_runtime_message(playback, runner, adapter, HostMessage::TransportStop)?;
+        if let Err(error) =
+            dispatch_runtime_message(playback, runner, adapter, HostMessage::TransportStop)
+        {
+            if !STOP_FAILURE_LOGGED.swap(true, std::sync::atomic::Ordering::Relaxed) {
+                eprintln!("pi transport stop for a backup failed: {error}");
+            }
+            return Ok(());
+        }
     }
     if !crate::hardware_runtime_scheduler::is_playing(playback) {
-        adapter.transport_stopped();
+        STOP_FAILURE_LOGGED.store(false, std::sync::atomic::Ordering::Relaxed);
+        adapter.transport_stopped(stop);
     }
     Ok(())
 }

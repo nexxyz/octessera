@@ -37,8 +37,8 @@ impl StopAcker {
         let (flag, service) = (done.clone(), service.clone());
         let handle = thread::spawn(move || {
             while !flag.load(Ordering::Acquire) {
-                if service.transport_stop_requested().is_some() {
-                    service.transport_stopped();
+                if let Some(stop) = service.transport_stop_requested() {
+                    service.transport_stopped(stop);
                 }
                 thread::sleep(Duration::from_millis(2));
             }
@@ -146,7 +146,7 @@ fn confirming_an_export_while_playing_stops_playback_and_exports() {
     let (status, _) = export_while_asking(&service, &code, |service| {
         assert!(!input(service, MAIN));
         assert!(service.transport_stop_requested().is_some());
-        service.transport_stopped();
+        service.transport_stopped(service.transport_stop_requested().unwrap());
     });
 
     assert_eq!(status, 200);
@@ -295,7 +295,7 @@ fn confirming_a_restore_while_playing_stops_playback_before_the_backup_runs() {
     assert!(!input(&service, MAIN));
 
     assert!(service.transport_stop_requested().is_some());
-    service.transport_stopped();
+    service.transport_stopped(service.transport_stop_requested().unwrap());
     service.join_restore_worker();
     let status = restore_request(&service, "GET", "/restore/status", &code, &[]);
     assert!(String::from_utf8(status.1).unwrap().contains("restored"));
@@ -346,7 +346,7 @@ fn a_restore_stops_the_transport_even_when_the_published_state_says_stopped() {
     thread::sleep(Duration::from_millis(150));
     let status = restore_request(&service, "GET", "/restore/status", &code, &[]);
     assert!(String::from_utf8(status.1).unwrap().contains("restoring"));
-    service.transport_stopped();
+    service.transport_stopped(service.transport_stop_requested().unwrap());
     service.join_restore_worker();
     let status = restore_request(&service, "GET", "/restore/status", &code, &[]);
     assert!(String::from_utf8(status.1).unwrap().contains("restored"));

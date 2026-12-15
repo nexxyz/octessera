@@ -340,8 +340,8 @@ impl PiPlatformService {
         self.user_data_transfer.test_request_transport_stop();
     }
 
-    pub(crate) fn transport_stopped(&self) {
-        self.user_data_transfer.transport_stopped();
+    pub(crate) fn transport_stopped(&self, served: crate::user_data_transfer::TransportStop) {
+        self.user_data_transfer.transport_stopped(served);
     }
 
     pub(crate) fn take_transfer_status(&self) -> Option<HostMessage> {

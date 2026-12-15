@@ -113,8 +113,8 @@ impl PiHostCore {
         self.platform_service.transport_stop_requested()
     }
 
-    pub(crate) fn transport_stopped(&self) {
-        self.platform_service.transport_stopped();
+    pub(crate) fn transport_stopped(&self, served: crate::user_data_transfer::TransportStop) {
+        self.platform_service.transport_stopped(served);
     }
 
     pub(crate) fn take_transfer_status(&mut self) -> Option<HostMessage> {

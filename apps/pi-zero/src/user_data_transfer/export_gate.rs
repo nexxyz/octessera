@@ -14,11 +14,16 @@ pub(crate) enum TransportStop {
 }
 
 pub(super) fn request_transport_stop(inner: &TransferInner, stop: TransportStop) {
-    let value = match stop {
+    inner
+        .stop_requested
+        .store(stop_value(stop), Ordering::Release);
+}
+
+fn stop_value(stop: TransportStop) -> u8 {
+    match stop {
         TransportStop::IfPlaying => STOP_IF_PLAYING,
         TransportStop::Always => STOP_ALWAYS,
-    };
-    inner.stop_requested.store(value, Ordering::Release);
+    }
 }
 
 pub(super) const EXPORT_CONFIRM_LIFETIME: Duration = Duration::from_secs(60);
@@ -235,8 +240,7 @@ pub(super) fn wait_for_transport_stop(inner: &TransferInner) -> bool {
             return true;
         }
         if Instant::now() >= deadline {
-            inner.stop_requested.store(STOP_NONE, Ordering::Release);
-            return false;
+            return inner.stop_requested.swap(STOP_NONE, Ordering::AcqRel) == STOP_NONE;
         }
         thread::sleep(ACCEPT_POLL);
     }
@@ -285,10 +289,14 @@ impl UserDataTransferService {
         request_transport_stop(&self.inner, TransportStop::IfPlaying);
     }
 
-    pub(crate) fn transport_stopped(&self) {
-        self.inner
-            .stop_requested
-            .store(STOP_NONE, Ordering::Release);
+    /// The runtime has done what the request it saw asked; a newer request stays standing.
+    pub(crate) fn transport_stopped(&self, served: TransportStop) {
+        let _ = self.inner.stop_requested.compare_exchange(
+            stop_value(served),
+            STOP_NONE,
+            Ordering::AcqRel,
+            Ordering::Acquire,
+        );
     }
 
     /// Main or Back on the export question. `false` when no question is open.

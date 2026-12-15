@@ -988,7 +988,8 @@ behavior primary red), so a mute never reads as a section color.
    playback is left alone. After Main the runtime must acknowledge the stop before the export
    starts; without that acknowledgement the request ends with HTTP 503 `playback_not_stopped`
    and nothing is exported. A stopped or paused board exports without asking and without
-   touching the transport (its pause position, live notes and MIDI stay as they are). A restore
+   touching the transport (its pause position, live notes and MIDI stay as they are; a stopped
+   board whose Play has not been published yet is stopped for safety). A restore
    approval always stops the transport; if the runtime does not acknowledge the stop, the restore
    fails unchanged (`Restore failed` / `Nothing was` / `changed.`) before any backup is written.
    While an export or a pre-restore backup runs, the process memory lock is lifted so freed

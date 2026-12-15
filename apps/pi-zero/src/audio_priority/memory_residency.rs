@@ -58,9 +58,11 @@ pub(super) fn touch_pages(pages: &[usize]) -> usize {
     let mut bytes = [0_u8; BATCH];
     let mut touched = 0;
     for batch in pages.chunks(BATCH) {
+        let base = bytes.as_mut_ptr();
         let local: Vec<libc::iovec> = (0..batch.len())
             .map(|index| libc::iovec {
-                iov_base: bytes[index..].as_mut_ptr().cast(),
+                // SAFETY: `index` is below the batch length, which is at most the buffer length.
+                iov_base: unsafe { base.add(index) }.cast(),
                 iov_len: 1,
             })
             .collect();
