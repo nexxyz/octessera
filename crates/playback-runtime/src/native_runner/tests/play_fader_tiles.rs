@@ -146,7 +146,7 @@ fn an_inactive_or_missing_action_toasts_and_runs_nothing() {
     assert_ne!(runner.instruments[0].kind, InstrumentType::Sampler);
 
     grid_tap(&mut runner, 7, 7);
-    assert_eq!(toast(&runner), "Tile: Assign not active");
+    assert_eq!(toast(&runner), "Tile: I1 S1 Assign not active");
     assert!(runner.grid_assign.is_none());
     held(&mut runner, "button_shift", |runner| grid_tap(runner, 7, 7));
     assert_eq!(toast(&runner), "S+Tile: No binding");

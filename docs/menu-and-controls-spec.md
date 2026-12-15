@@ -1493,7 +1493,8 @@ is one of the keys under test.
   row, a row its current effect lacks and an empty slot use the slot number instead
   (`B1 S2 Type: Delay`), which stays put while Type turns.
   A label that still does not fit shows its end, the value, at once; a click
-  shows its action, `Assign FX`, `L5 Reset`, or `L1 Spawn` for an auto-mapped behavior action on the active
+  shows its action, `Assign FX`, `L5 Reset`, a slot-bound action with its slot (`I2 S1 Assign`,
+  `I3 V2 Assign`, `I1 Clone`), or `L1 Spawn` for an auto-mapped behavior action on the active
   layer, unless the action shows its own toast (`Behavior reset`) or opens its confirmation
   (`Confirm Clone`). The Shift bank toasts the same way.
 - Compact control labels: `Trn-1`, `Clk-1`, `S+Trn-1`, `S+Clk-1`. Toasts with no target keep

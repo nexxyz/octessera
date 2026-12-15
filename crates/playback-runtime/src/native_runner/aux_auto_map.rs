@@ -237,9 +237,16 @@ impl NativeRunner {
                 .layer_behavior_action_label(*layer_index, action_type)
                 .map(|label| format!("L{} {label}", layer_index + 1)),
             NativeMenuAction::PlatformEffect(PlatformAction::PlayFxMap) => Some("Assign FX".into()),
-            NativeMenuAction::PlatformEffect(PlatformAction::SampleAssign { .. }) => {
-                Some("Assign".into())
-            }
+            NativeMenuAction::PlatformEffect(PlatformAction::SampleAssign {
+                instrument_slot,
+                sample_slot,
+            }) => Some(format!(
+                "I{} S{} Assign",
+                instrument_slot + 1,
+                sample_slot + 1
+            )),
+            NativeMenuAction::CloneInstrument { index } => Some(format!("I{} Clone", index + 1)),
+            NativeMenuAction::ResetInstrument { index } => Some(format!("I{} Reset", index + 1)),
             NativeMenuAction::ResetBehavior => Some("Reset".into()),
             NativeMenuAction::ResetLayerBehavior { layer_index } => {
                 Some(format!("L{} Reset", layer_index + 1))
