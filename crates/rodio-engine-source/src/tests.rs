@@ -453,6 +453,7 @@ mod exact_frames_tests;
 
 mod block_configuration_tests;
 
+mod timed_chord_glide_tests;
 mod timed_event_tests;
 
 #[cfg(feature = "routing-tree-executor")]

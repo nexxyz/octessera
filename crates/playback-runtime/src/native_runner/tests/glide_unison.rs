@@ -334,3 +334,40 @@ fn a_config_with_an_unknown_or_out_of_range_glide_or_unison_key_is_rejected_whol
         assert_rejected_without_byte_changes(&mut runner, payload);
     }
 }
+
+/// A step's chord leaves the runtime in one batch on one stamp, with no Sequenced Offset between
+/// its notes, so the host times them to one frame and the engine glides them as one chord (the
+/// engine side: `rodio-engine-source`'s `timed_chord_glide_tests`).
+#[test]
+fn a_steps_chord_leaves_the_runtime_on_one_stamp() {
+    use super::step_landing::pulse_by_pulse;
+    let mut runner = super::scan_events::scan_runner("hold", &[1]);
+    for y in [4, 6] {
+        grid_tap(&mut runner, 1, y);
+    }
+    runner.transport.transport = RuntimeTransportState::Playing;
+    let mut stamps = Vec::new();
+    for _ in 0..24 {
+        stamps.push(Vec::new());
+        for message in pulse_by_pulse(&mut runner, 1) {
+            match message {
+                RunnerMessage::SequencedOffset { .. } => stamps.push(Vec::new()),
+                RunnerMessage::MusicalEvents { events } => stamps.last_mut().unwrap().extend(
+                    events.iter().filter_map(|event| match event {
+                        MusicalEvent::NoteOn {
+                            channel: 0, note, ..
+                        } => Some(*note),
+                        _ => None,
+                    }),
+                ),
+                _ => {}
+            }
+        }
+    }
+    let chords: Vec<_> = stamps
+        .into_iter()
+        .filter(|notes| !notes.is_empty())
+        .collect();
+    assert_eq!(chords.len(), 1, "{chords:?}");
+    assert_eq!(chords[0].len(), 3, "{chords:?}");
+}
