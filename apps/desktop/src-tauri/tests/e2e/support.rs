@@ -223,11 +223,12 @@ fn differences(saved: &Value, reloaded: &Value, path: String, out: &mut Vec<Stri
     }
 }
 
-/// Saved fields that came back differently after a restart (the save revision aside).
+/// Saved fields that came back differently after a restart (the save revision and a Sequencer's
+/// count of steps played aside: it is kept while playing and rewound by every load).
 pub fn reload_differences(saved: &Value, reloaded: &Value) -> Vec<String> {
     let mut changed = Vec::new();
     differences(saved, reloaded, String::new(), &mut changed);
-    changed.retain(|path| !path.starts_with(".revision:"));
+    changed.retain(|path| !path.starts_with(".revision:") && !path.contains(".tickCounter:"));
     changed
 }
 
