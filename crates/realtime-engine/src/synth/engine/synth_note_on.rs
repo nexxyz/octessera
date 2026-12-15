@@ -61,44 +61,50 @@ impl SynthEngine {
             None => self.voicing[slot].unison,
         };
         let copies = usize::from(unison.voices.max(1));
+        if copies > 1
+            && self.voice_stealing_mode == VoiceStealingMode::None
+            && self.synth_voice_pool.inactive_lane_count() < copies
+        {
+            self.record_voice_admission_drop();
+            return;
+        }
         let group = if copies > 1 {
             self.next_unison_group()
         } else {
             0
         };
-        let mut admitted = false;
+        let mut admitted = 0;
         for copy in 0..copies {
-            let cents = unison.copy_cents(copy);
-            let phase = if copies > 1 {
-                crate::synth::unison::copy_phase(copy)
-            } else {
-                0.0
-            };
-            if !self.admit_synth_copy(&note, cents, phase, group) {
+            let voice = UnisonCopy::of(&unison, copy, copies);
+            if !self.admit_synth_copy(&note, voice, group) {
                 break;
             }
-            admitted = true;
+            admitted += 1;
         }
-        if !admitted {
+        if admitted == 0 {
             return;
         }
-        if drum.is_none() && self.voicing[slot].glide.is_active() {
+        self.active_synth_slots[slot] = true;
+        if admitted < copies {
+            self.fade_unison_group(slot, group);
+            return;
+        }
+        if drum.is_none() {
             self.glide_synth_chord(slot, event_sample_clock, midi_note);
         }
-        self.active_synth_slots[slot] = true;
 
         self.enforce_voice_budgets();
     }
 
-    /// Admits one voice of a note: the whole note, or one of its Unison copies, `cents` off the
-    /// note and starting at oscillator `phase`. False when the pool had no lane for it.
-    fn admit_synth_copy(
-        &mut self,
-        note: &SynthNoteStart,
-        cents: f32,
-        phase: f32,
-        group: u32,
-    ) -> bool {
+    /// Admits one voice of a note: the whole note, or one of its Unison copies. False when the
+    /// pool had no lane for it.
+    fn admit_synth_copy(&mut self, note: &SynthNoteStart, copy: UnisonCopy, group: u32) -> bool {
+        let UnisonCopy {
+            cents,
+            phase,
+            gain,
+            seed,
+        } = copy;
         let SynthNoteStart {
             slot,
             midi_note,
@@ -139,13 +145,17 @@ impl SynthEngine {
         let pluck = if let render_voice::VoiceSource::Pluck { settings } =
             self.synth_render_configs[slot].source
         {
-            crate::synth::pluck_string::PluckState::note_on(
+            let mut pluck = crate::synth::pluck_string::PluckState::note_on(
                 freq,
                 self.sample_rate,
                 midi_note,
                 v,
                 settings,
-            )
+            );
+            if seed != 0 {
+                pluck.seed = (pluck.seed ^ seed).max(1);
+            }
+            pluck
         } else {
             crate::synth::pluck_string::PluckState::off()
         };
@@ -166,6 +176,7 @@ impl SynthEngine {
             vibrato: crate::synth::vibrato::VibratoVoice::start(&self.mods[slot].vibrato),
             glide: Default::default(),
             unison_group: group,
+            unison_gain: gain,
             osc1_inc: 0.0,
             osc2_inc: 0.0,
             render_revision: 0,
@@ -249,4 +260,34 @@ struct SynthNoteStart {
     note_off_sample: u64,
     started_sample: u64,
     drum: Option<(DrumVoiceConfig, i16, u8, u8)>,
+}
+
+/// How one voice of a note differs from the note: a Unison copy's detune, oscillator phase,
+/// level and Plucked excitation; a note sounding once plays plain.
+#[derive(Clone, Copy)]
+struct UnisonCopy {
+    cents: f32,
+    phase: f32,
+    gain: f32,
+    /// Mixed into a Plucked copy's noise seed, so the copies start from different plucks.
+    seed: u32,
+}
+
+impl UnisonCopy {
+    fn of(unison: &crate::synth::unison::UnisonConfig, copy: usize, copies: usize) -> Self {
+        if copies <= 1 {
+            return Self {
+                cents: 0.0,
+                phase: 0.0,
+                gain: 1.0,
+                seed: 0,
+            };
+        }
+        Self {
+            cents: unison.copy_cents(copy),
+            phase: crate::synth::unison::copy_phase(copy),
+            gain: (copies as f32).sqrt().recip(),
+            seed: (copy as u32).wrapping_mul(0x2545_f491),
+        }
+    }
 }

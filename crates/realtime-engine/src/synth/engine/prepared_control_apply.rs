@@ -59,6 +59,7 @@ impl SynthEngine {
             return retired_rejected_instruments(prepared, None);
         }
         let mut next_render_plan = prepared.render_plan;
+        self.forget_glide_chords();
         self.finish_mixer_gain_ramps();
         self.pan_positions = prepared.pan_positions;
         self.master_volume = prepared.master_volume;

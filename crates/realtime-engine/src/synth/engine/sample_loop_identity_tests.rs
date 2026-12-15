@@ -137,6 +137,7 @@ fn identity_voice(
         vibrato: Default::default(),
         glide: Default::default(),
         note_st: 0.0,
+        released_sample: u64::MAX,
     }
 }
 

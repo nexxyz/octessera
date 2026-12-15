@@ -248,7 +248,7 @@ pub(super) fn render_synth_voice_sample_precomputed(
     filt_env: f32,
 ) -> f32 {
     let vel_sens = cfg.amp_velocity_sensitivity;
-    let vel_gain = (1.0 - vel_sens) + vel_sens * v.velocity_norm;
+    let vel_gain = ((1.0 - vel_sens) + vel_sens * v.velocity_norm) * v.unison_gain;
     let gain = cfg.amp_gain;
     let dry = source_sample(cfg, v, ring);
     let cutoff_cc = mods.cutoff_cc.map(|target| (target, 0.0));
@@ -267,7 +267,7 @@ pub(super) fn prepare_synth_voice_block(
     sample_rate: u32,
 ) -> SynthVoiceBlockRenderState {
     let vel_sens = cfg.amp_velocity_sensitivity;
-    let velocity_gain = (1.0 - vel_sens) + vel_sens * v.velocity_norm;
+    let velocity_gain = ((1.0 - vel_sens) + vel_sens * v.velocity_norm) * v.unison_gain;
     let q = synth_voice_q(cfg, mods.resonance_cc);
     let cutoff_cc_step = filter_cc_step(&mut v.filter_cc, mods.cutoff_cc, frames);
     let resonance_cc_step = filter_cc_step(&mut v.filter_resonance_cc, mods.resonance_cc, frames);

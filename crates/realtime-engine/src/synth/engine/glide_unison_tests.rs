@@ -1,10 +1,10 @@
 use super::*;
 use crate::synth::{GlideUnisonParamId, SampleBuffer};
 
-const RATE: u32 = 48_000;
-const BLOCK: usize = 128;
+pub(super) const RATE: u32 = 48_000;
+pub(super) const BLOCK: usize = 128;
 
-fn slot_config(kind: &str) -> InstrumentSlotConfig {
+pub(super) fn slot_config(kind: &str) -> InstrumentSlotConfig {
     serde_json::from_value(serde_json::json!({
         "type": kind,
         "synth": serde_json::to_value(default_synth_config()).unwrap(),
@@ -16,7 +16,7 @@ fn slot_config(kind: &str) -> InstrumentSlotConfig {
     .unwrap()
 }
 
-fn engine_for(kind: &str) -> SynthEngine {
+pub(super) fn engine_for(kind: &str) -> SynthEngine {
     let mut engine = SynthEngine::new(RATE);
     engine.set_instruments(InstrumentsConfig {
         instruments: vec![slot_config(kind)],
@@ -39,7 +39,7 @@ fn engine_for(kind: &str) -> SynthEngine {
     engine
 }
 
-fn set(engine: &mut SynthEngine, params: &[(GlideUnisonParamId, f32)]) {
+pub(super) fn set(engine: &mut SynthEngine, params: &[(GlideUnisonParamId, f32)]) {
     for (param, value) in params {
         assert_ne!(
             engine.set_glide_unison_param(0, *param, *value),
@@ -48,7 +48,7 @@ fn set(engine: &mut SynthEngine, params: &[(GlideUnisonParamId, f32)]) {
     }
 }
 
-fn render(engine: &mut SynthEngine, blocks: usize) -> Vec<f32> {
+pub(super) fn render(engine: &mut SynthEngine, blocks: usize) -> Vec<f32> {
     let (mut left, mut right, mut out) = (Vec::new(), Vec::new(), Vec::new());
     let mut rendered = Vec::with_capacity(blocks * BLOCK * 2);
     for _ in 0..blocks {
@@ -281,90 +281,6 @@ fn a_sample_hit_inside_a_block_glides_over_its_audible_frames_only() {
 }
 
 #[test]
-fn unison_copies_sit_evenly_over_the_detune_at_distinct_phases() {
-    for kind in ["synth", "fm", "pluck"] {
-        let mut engine = engine_for(kind);
-        set(
-            &mut engine,
-            &[
-                (GlideUnisonParamId::UnisonVoices, 4.0),
-                (GlideUnisonParamId::UnisonDetuneCents, 12.0),
-            ],
-        );
-        engine.note_on(0, 69, 110, 2_000);
-        let lanes = engine.synth_voice_pool.slot_lanes(0).unwrap().to_vec();
-        let voices: Vec<_> = lanes
-            .iter()
-            .map(|lane| *engine.synth_voice_pool.lane(*lane).unwrap())
-            .collect();
-        assert_eq!(voices.len(), 4, "{kind}");
-        let mut cents: Vec<f32> = voices
-            .iter()
-            .map(|voice| 1200.0 * (voice.freq_hz / 440.0).log2())
-            .collect();
-        cents.sort_by(f32::total_cmp);
-        for (cents, expected) in cents.iter().zip([-6.0, -2.0, 2.0, 6.0]) {
-            assert!((cents - expected).abs() < 1e-3, "{kind}: {cents}");
-        }
-        let group = voices[0].unison_group;
-        assert!(group != 0 && voices.iter().all(|voice| voice.unison_group == group));
-        let mut phases: Vec<f32> = voices.iter().map(|voice| voice.phase1).collect();
-        phases.sort_by(f32::total_cmp);
-        phases.dedup();
-        assert_eq!(phases.len(), 4, "{kind}");
-        assert!(render(&mut engine, 20)
-            .iter()
-            .all(|sample| sample.is_finite()));
-    }
-}
-
-#[test]
-fn a_steal_takes_a_notes_copies_together_and_leaves_no_orphan() {
-    let mut engine = engine_for("synth");
-    set(&mut engine, &[(GlideUnisonParamId::UnisonVoices, 4.0)]);
-    for note in [60, 64, 67] {
-        engine.note_on(0, note, 110, 5_000);
-        render(&mut engine, 20);
-    }
-    let lanes = engine.synth_voice_pool.slot_lanes(0).unwrap().to_vec();
-    let voices: Vec<_> = lanes
-        .iter()
-        .filter_map(|lane| engine.synth_voice_pool.lane(*lane).copied())
-        .filter(|voice| voice.active)
-        .collect();
-    for note in [60, 64, 67] {
-        let copies: Vec<_> = voices
-            .iter()
-            .filter(|voice| voice.midi_note == note)
-            .collect();
-        let fading = copies
-            .iter()
-            .filter(|voice| voice.declick.is_fading())
-            .count();
-        assert!(
-            fading == 0 || fading == copies.len(),
-            "note {note}: {fading} of {} copies fading",
-            copies.len()
-        );
-    }
-    let sounding: Vec<_> = voices
-        .iter()
-        .filter(|voice| !voice.declick.is_fading())
-        .map(|voice| voice.midi_note)
-        .collect();
-    assert_eq!(sounding.len(), MAX_SYNTH_VOICES_PER_SLOT);
-    assert_eq!(sounding.iter().filter(|note| **note == 67).count(), 4);
-    assert_eq!(
-        [60, 64]
-            .iter()
-            .filter(|note| sounding.contains(note))
-            .count(),
-        1,
-        "{sounding:?}"
-    );
-}
-
-#[test]
 fn a_new_slot_config_brings_its_glide_and_unison() {
     let mut engine = SynthEngine::new(RATE);
     let mut slot = slot_config("synth");
@@ -389,4 +305,98 @@ fn a_new_slot_config_brings_its_glide_and_unison() {
     assert_eq!(engine.voicing[0].unison.voices, 3);
     engine.note_on(0, 60, 110, 1_000);
     assert_eq!(engine.synth_voice_pool.slot_lanes(0).unwrap().len(), 3);
+}
+
+/// A Glide slot of `kind` with 200 ms of Glide Time in its config.
+fn gliding_slot(kind: &str) -> PreparedInstrumentSlot {
+    let mut slot = slot_config(kind);
+    slot.voicing.glide.time_ms = 200.0;
+    prepare_instrument_slot_config(slot)
+}
+
+fn first_sample_bend(engine: &SynthEngine) -> f32 {
+    let lane = engine.sample_voice_pool.slot_lanes(0).unwrap()[0];
+    engine.sample_voice_pool.lane(lane).unwrap().bend_st
+}
+
+#[test]
+fn a_type_change_forgets_the_chord_so_the_new_type_starts_on_its_own_pitch() {
+    let sample_banks = engine_for("sampler").sample_banks.clone();
+    let mut engine = engine_for("synth");
+    engine.set_sample_banks(sample_banks.to_vec());
+    engine.apply_prepared_instrument_owner(0, gliding_slot("synth"), None);
+    engine.note_on(0, 60, 110, 100);
+    render(&mut engine, 20);
+    engine.apply_prepared_instrument_owner(0, gliding_slot("sampler"), None);
+    engine.tile_hit(0, 0, 0, 0, 110);
+    render(&mut engine, 1);
+    assert_eq!(first_sample_bend(&engine), 0.0, "synth to sampler");
+
+    engine.apply_prepared_instrument_owner(0, gliding_slot("synth"), None);
+    engine.note_on(0, 60, 110, 100);
+    render(&mut engine, 1);
+    assert_eq!(voice_offsets(&mut engine), [(60, 0.0)], "sampler to synth");
+}
+
+#[test]
+fn a_patch_load_forgets_the_chord() {
+    let mut engine = engine_for("synth");
+    set(&mut engine, &[(GlideUnisonParamId::GlideTimeMs, 200.0)]);
+    engine.note_on(0, 60, 110, 100);
+    render(&mut engine, 20);
+    let mut slot = slot_config("synth");
+    slot.voicing.glide.time_ms = 200.0;
+    engine.set_instruments(InstrumentsConfig {
+        instruments: vec![slot],
+        mixer: None,
+        pan_positions: DEFAULT_PAN_POSITIONS,
+        master_volume: 100.0,
+    });
+    engine.note_on(0, 72, 110, 100);
+    render(&mut engine, 1);
+    assert!(voice_offsets(&mut engine).contains(&(72, 0.0)));
+}
+
+#[test]
+fn notes_played_with_glide_off_are_remembered_so_turning_it_on_slides_from_the_last() {
+    let mut engine = engine_for("synth");
+    for note in [60, 64] {
+        engine.note_on(0, note, 110, 100);
+        render(&mut engine, 20);
+    }
+    set(&mut engine, &[(GlideUnisonParamId::GlideTimeMs, 200.0)]);
+    engine.note_on(0, 72, 110, 100);
+    render(&mut engine, 1);
+    assert!(voice_offsets(&mut engine).contains(&(72, -8.0)));
+}
+
+/// A Legato Sampler: tile 0 held from frame 0, then tile 0 released `release_frame` frames into
+/// a block whose frame 64 hits tile 1 a fifth up; returns tile 1's offset in its first block.
+fn legato_sample_offset(release_frame: u32) -> f32 {
+    let mut engine = engine_for("sampler");
+    set(
+        &mut engine,
+        &[
+            (GlideUnisonParamId::GlideTimeMs, 200.0),
+            (GlideUnisonParamId::GlideLegato, 1.0),
+        ],
+    );
+    engine.tile_hit(0, 0, 0, 0, 110);
+    render(&mut engine, 4);
+    engine.with_event_frame_offset(release_frame, |engine| engine.tile_hit(0, 0, 0, 0, 0));
+    engine.with_event_frame_offset(64, |engine| engine.tile_hit(0, 0, 1, 700, 110));
+    render(&mut engine, 1);
+    let lanes = engine.sample_voice_pool.slot_lanes(0).unwrap().to_vec();
+    lanes
+        .into_iter()
+        .filter_map(|lane| engine.sample_voice_pool.lane(lane))
+        .find(|voice| voice.tile == Some(1))
+        .map(|voice| voice.bend_st)
+        .unwrap()
+}
+
+#[test]
+fn a_sampler_gate_off_on_the_next_hits_frame_ends_the_legato() {
+    assert_eq!(legato_sample_offset(64), 0.0, "released on the hit's frame");
+    assert_eq!(legato_sample_offset(65), -7.0, "still held at the hit");
 }

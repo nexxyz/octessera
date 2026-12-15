@@ -51,6 +51,7 @@ impl SynthEngine {
         }
         if self.slot_kind[idx] != kind {
             self.mods[idx] = self.mods[idx].without_cc();
+            self.forget_slot_glide_chord(idx);
         }
         self.slot_kind[idx] = kind;
         self.mods[idx].vibrato = slot.vibrato;

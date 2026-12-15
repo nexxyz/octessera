@@ -122,11 +122,6 @@ impl SampleVoiceShape {
         self.filt_env.begin_release(filter_env, sample_rate);
     }
 
-    /// True while a release waits for its frame.
-    pub(super) fn has_pending_release(&self) -> bool {
-        self.pending_release.is_some()
-    }
-
     /// True while the voice plays at full level through a fixed filter, so the plain loop applies.
     pub(super) fn is_static(&self) -> bool {
         self.env_amount == 0.0 && self.amp_env.holds_full_level()

@@ -31,6 +31,9 @@ pub(super) struct Voice {
     pub(super) glide: super::note_glide::GlideVoice,
     /// The Unison note this voice is a copy of; 0 for a note sounding once.
     pub(super) unison_group: u32,
+    /// The level of one Unison copy, `1/sqrt(Voices)`, so the copies together play as loud as one
+    /// note; 1 for a note sounding once.
+    pub(super) unison_gain: f32,
     pub(super) osc1_inc: f32,
     pub(super) osc2_inc: f32,
     pub(super) render_revision: u32,
@@ -84,6 +87,7 @@ impl Voice {
             vibrato: Default::default(),
             glide: Default::default(),
             unison_group: 0,
+            unison_gain: 1.0,
             osc1_inc: 0.0,
             osc2_inc: 0.0,
             render_revision: 0,

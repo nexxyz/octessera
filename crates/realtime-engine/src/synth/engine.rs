@@ -125,6 +125,8 @@ mod synth_note_on;
 #[cfg(test)]
 mod test_support;
 #[cfg(test)]
+mod unison_voice_tests;
+#[cfg(test)]
 mod vibrato_tests;
 mod voice_block_sum;
 mod voice_budget;

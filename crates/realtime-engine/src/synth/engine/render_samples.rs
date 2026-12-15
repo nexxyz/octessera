@@ -17,6 +17,7 @@ impl SynthEngine {
         if !self.sample_voice_pool.compact_slot_lanes(slot) {
             return;
         }
+        let released_sample = self.event_block_sample_clock() + u64::from(self.event_frame_offset);
         let mut lane_indices = [0; SAMPLE_VOICE_LANE_CAPACITY];
         let Some(lanes) = self.sample_voice_pool.slot_lanes(slot) else {
             return;
@@ -28,6 +29,7 @@ impl SynthEngine {
                 return;
             };
             if voice.active && matches(voice) {
+                voice.released_sample = voice.released_sample.min(released_sample);
                 voice.shape.release_after(
                     &self.sample_banks[slot].shape,
                     self.event_frame_offset,
@@ -137,6 +139,7 @@ impl SynthEngine {
             vibrato: crate::synth::vibrato::VibratoVoice::start(&self.mods[slot].vibrato),
             glide: Default::default(),
             note_st: f32::from(pitch_cents) / 100.0,
+            released_sample: u64::MAX,
             pos: start_pos,
             step,
             cursor,
@@ -182,9 +185,7 @@ impl SynthEngine {
         if victim_lane.is_some() || faded_victim.is_some() {
             self.record_voice_steal();
         }
-        if self.voicing[slot].glide.is_active() {
-            self.glide_sample_chord(slot, started_sample, f32::from(pitch_cents) / 100.0);
-        }
+        self.glide_sample_chord(slot, started_sample, f32::from(pitch_cents) / 100.0);
         self.active_sample_slots[slot] = true;
 
         self.enforce_voice_budgets();

@@ -70,6 +70,8 @@ pub(super) struct SampleVoice {
     pub(super) glide: crate::synth::note_glide::GlideVoice,
     /// The hit's pitch in semitones, which Glide matches chords by.
     pub(super) note_st: f32,
+    /// The engine sample a note-off releases the hit on; `u64::MAX` until one comes.
+    pub(super) released_sample: u64,
     pub(super) pos: f64,
     pub(super) step: f64,
     /// Where the next read goes: on to the end, or round the slot's loop.
@@ -137,6 +139,7 @@ impl SampleVoice {
             vibrato: Default::default(),
             glide: Default::default(),
             note_st: 0.0,
+            released_sample: u64::MAX,
             pos: 0.0,
             step: 1.0,
             cursor: super::sample_voice_loop::SampleVoiceLoop::OFF,
