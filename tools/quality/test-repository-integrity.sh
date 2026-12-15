@@ -49,6 +49,7 @@ make_fixture() {
 
   printf '{\n  "green": "#00ff00",\n  "magenta": "#ff00ff",\n  "blue": "#0000ff",\n  "yellow": "#ffff00",\n  "gray": "#808080",\n  "white": "#ffffff",\n  "black": "#000000"\n}\n' >"$fixture/resources/display-palette.json"
   node "$HERE/../resources/generate-display-palette.mjs" --root "$fixture"
+  node "$HERE/../docs/generate-flow-diagrams.mjs" --root "$fixture"
 
   printf 'lockfileVersion: "9.0"\n' >"$fixture/pnpm-lock.yaml"
   printf '[workspace]\n' >"$fixture/Cargo.lock"
