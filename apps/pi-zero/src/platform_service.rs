@@ -335,7 +335,7 @@ impl PiPlatformService {
         self.user_data_transfer.transport_stop_requested()
     }
 
-    #[cfg(test)]
+    #[cfg(all(test, board_not_orange))]
     pub(crate) fn test_request_transport_stop(&self) {
         self.user_data_transfer.test_request_transport_stop();
     }

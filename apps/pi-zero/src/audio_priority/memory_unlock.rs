@@ -69,7 +69,7 @@ impl ProcessMemory for BoardProcessMemory {
     }
 
     fn lock(&self) -> Result<(), String> {
-        super::try_lock_process_memory()
+        super::memory_lock::try_lock_process_memory()
     }
 
     fn touch_pages(&self, pages: &[usize]) -> usize {

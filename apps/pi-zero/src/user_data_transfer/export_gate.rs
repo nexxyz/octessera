@@ -284,7 +284,7 @@ impl UserDataTransferService {
         });
     }
 
-    #[cfg(test)]
+    #[cfg(all(test, board_not_orange))]
     pub(crate) fn test_request_transport_stop(&self) {
         request_transport_stop(&self.inner, TransportStop::IfPlaying);
     }
