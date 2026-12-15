@@ -69,10 +69,10 @@ const FX_PARAMS: [(&str, &[FxParam]); 17] = [
     (
         "duck",
         &[
-            param("threshold", "Threshold", 0, 100, 1, 100.0, 0.08),
-            param("amountPct", "Amount", 0, 100, 1, 1.0, 60.0),
+            param("threshold", "Threshold", 0, 100, 1, 100.0, 0.3),
+            param("amountPct", "Amount", 0, 100, 1, 1.0, 70.0),
             param("attackMs", "Attack", 1, 500, 1, 1.0, 8.0),
-            param("releaseMs", "Release", 1, 5000, 5, 1.0, 160.0),
+            param("releaseMs", "Release", 1, 5000, 5, 1.0, 100.0),
         ],
     ),
     (

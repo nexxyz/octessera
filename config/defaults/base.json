@@ -6110,12 +6110,12 @@
           },
           "slot3": {
             "params": {
-              "amountPct": 50,
+              "amountPct": 70,
               "attackMs": 8,
-              "releaseMs": 160,
+              "releaseMs": 100,
               "source": "I2",
               "sourceTap": "pre",
-              "threshold": 0.08
+              "threshold": 0.3
             },
             "type": "duck"
           },
@@ -6162,12 +6162,12 @@
           },
           "slot2": {
             "params": {
-              "amountPct": 50,
+              "amountPct": 70,
               "attackMs": 8,
-              "releaseMs": 160,
+              "releaseMs": 100,
               "source": "I2",
               "sourceTap": "pre",
-              "threshold": 0.08
+              "threshold": 0.3
             },
             "type": "duck"
           },

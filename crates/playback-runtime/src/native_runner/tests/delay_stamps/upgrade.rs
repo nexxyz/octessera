@@ -132,8 +132,9 @@ fn the_0815_shipped_defaults_load_as_todays() {
         .patch;
     assert_ne!(stored, today);
     // 0.9.5 moved the factory patch's MIDI channels from 1 to each slot's number and its Sampler
-    // Gain from 286% to 100%, the same recorded level; the boards' stores are normalized by hand,
-    // so an old default only differs there.
+    // Gain from 286% to 100%, the same recorded level; 0.9.6 moved the factory Ducks to Threshold
+    // 0.3, Amount 70% and Release 100 ms; the boards' stores are normalized by hand, so an old
+    // default only differs there.
     let loaded = |old: &Value| {
         let mut loaded =
             super::super::super::with_added_keys(&super::super::super::without_retired_keys(old));
@@ -149,6 +150,18 @@ fn the_0815_shipped_defaults_load_as_todays() {
             }
             if instrument["sample"]["amp"]["gainPct"] == 286 {
                 instrument["sample"]["amp"]["gainPct"] = json!(100);
+            }
+        }
+        for bus in loaded["runtimeConfig"]["mixer"]["buses"]
+            .as_array_mut()
+            .unwrap()
+        {
+            for slot in ["slot1", "slot2", "slot3"] {
+                if bus[slot]["type"] == "duck" && bus[slot]["params"]["threshold"] == 0.08 {
+                    bus[slot]["params"]["threshold"] = json!(0.3);
+                    bus[slot]["params"]["amountPct"] = json!(70);
+                    bus[slot]["params"]["releaseMs"] = json!(100);
+                }
             }
         }
         loaded

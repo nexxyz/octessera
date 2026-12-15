@@ -180,7 +180,7 @@ pub(super) fn configure_shape_from_visible_ui(device: &mut DeviceDriver) {
         menu.open_group("Slot 2");
         menu.edit_enum_to("Type", "Duck");
         menu.edit_enum_to("Source", "I2");
-        menu.expect_visible_value("Amount", "60%");
+        menu.expect_visible_value("Amount", "70%");
         menu.back_to_root();
     }
     if device.output().set_instrument_slot_count <= before_audio_slots {
