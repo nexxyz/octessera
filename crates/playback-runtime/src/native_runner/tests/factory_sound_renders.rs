@@ -30,8 +30,9 @@ fn loaded_config(runner: &mut NativeRunner, kind: FactoryLoadKind, id: &str) -> 
     runner.instrument_audio_config(0).unwrap()
 }
 
-/// Reads a repository WAV (16, 24 or 32-bit PCM, or 32-bit float) as the hosts decode it.
-fn read_sample(path: &str) -> SampleBuffer {
+/// Reads a repository WAV (16, 24 or 32-bit PCM, or 32-bit float) as the hosts decode it: mono,
+/// the average of the first two channels.
+pub(super) fn read_sample(path: &str) -> SampleBuffer {
     let bytes = std::fs::read(
         Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("../..")
@@ -66,9 +67,18 @@ fn read_sample(path: &str) -> SampleBuffer {
             _ => panic!("{path}: unsupported WAV format {tag}/{bits}"),
         })
         .collect();
+    let channels = usize::from(word(2));
+    let samples: Vec<f32> = if channels == 1 {
+        samples
+    } else {
+        samples
+            .chunks_exact(channels)
+            .map(|frame| (frame[0] + frame[1]) * 0.5)
+            .collect()
+    };
     SampleBuffer {
         samples: samples.into(),
-        channels: word(2),
+        channels: 1,
         sample_rate: u32::from_le_bytes(format[4..8].try_into().unwrap()),
     }
 }

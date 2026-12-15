@@ -139,6 +139,7 @@ mod enum_binding_guards;
 mod exit_deferred_flush;
 mod external_resync_boundary;
 mod external_tempo;
+mod factory_duck_pumps;
 mod factory_instrument_load;
 mod factory_kit_assets;
 mod factory_preset_catalog;
