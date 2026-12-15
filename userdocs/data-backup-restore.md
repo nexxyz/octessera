@@ -63,7 +63,7 @@ desktop simulator doesn't have it.
    playing, the OLED shows `Export backup?` and asks `Stop playback and export?`: click *Main* to stop playback and
    export, or press *Back* to cancel. Without an answer for a minute, your
    `curl` gets a 409 with `Stop playback to export` in it. If you hit Ctrl-C on the `curl` while the question is up, the board drops the question and leaves the music alone. If the board is
-   already stopped it just gets on with it. Play (and a MIDI Start) is refused while it runs and just says
+   already stopped it just gets on with it. Play, MIDI Start and MIDI Continue are refused while it runs and just say
    `Backup running...` until the download finishes; press it again afterwards.
 
    A damaged preset is left out rather than spoiling the export; the OLED

@@ -182,7 +182,9 @@ a single note slides from whichever note of the last chord is closest, which
 for a melody is simply the note before. It works the same whether the note
 comes from a step, an Arp, a Delay copy, the Looper, a press on the grid or a
 MIDI keyboard. The slot keeps listening while Glide is off, so the first slide
-after you turn it on starts from the last notes you played. One catch on the
+after you turn it on starts from the last notes you played. Stop, Panic, a
+patch load or a new Type wipe that memory, so the next note starts clean. One
+catch on the
 keyboard: your fingers never land a chord on exactly the same instant, so a
 played chord glides one note at a time. The Drum kit skips Glide; its Sweep
 Pitch already does the swoopy thing.
@@ -206,9 +208,9 @@ eight voices and the budget all instruments share: at 4 Voices, a two-note
 chord already fills the slot, and a bigger chord steals older notes the way any
 extra note does. When a note has to make way, all its copies go together, and a
 note never sounds with only some of its copies, so nothing is left humming
-detuned on its own. Vibrato, Glide and Bend move every copy. The copies all sit in the
-middle of the stereo picture; for width, add a Chorus or lean on a bus's own
-spread. The Sampler has no Unison; a Chorus on its bus does the same
+detuned on its own. Vibrato, Glide and Bend move every copy. The copies all sit
+where the slot is panned rather than spreading out; for width, add a Chorus or
+lean on a bus's own spread. The Sampler has no Unison; a Chorus on its bus does the same
 thickening.
 
 **Slot Actions** at the bottom of a slot has **Clone**, which copies the slot

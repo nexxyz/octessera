@@ -62,7 +62,7 @@ the patch you're playing, the same way loading a preset does, and leaves your
 System settings alone. If you want to keep what's playing, save it as a preset
 first. The list is read when you open the page. What you pick is the copy you saw, even
 if a newer backup lands meanwhile; if it has been rotated out, you get a toast
-and a fresh list.
+and a fresh list. `Refresh List` at the bottom reads it again on demand.
 
 ## Loaded leniently
 

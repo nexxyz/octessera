@@ -225,7 +225,7 @@ Live Show Mode > End, MIDI port rows, and Bluetooth rows run without confirmatio
   compact values `Lat` and `Cap`. Neither mode changes voice or FX limits. Desktop hides it.
 - `Polyphony` stores `sound.voiceStealingMode` in System, not with the patch, and is no mapping
   target. Its budget counts Synth, FM, Plucked, Drum and Sampler voices together (each instrument
-  still plays at most 8), and every steal takes the quietest voice first: a releasing one before a
+  still plays at most 8, and each Unison copy is one voice), and every steal takes the quietest voice first: a releasing one before a
   held one, a note under 30 ms old last, the oldest of equals. Auto modes follow the render load,
   on the Pi's two-core render the busier render core's share of each block. A patch saved before 0.9.4 still carries it; loading drops it, and a System document
   saved before then starts at `auto-balanced`.

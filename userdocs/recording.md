@@ -34,7 +34,8 @@ While a take runs, a small red disc pulses in the bottom right of the OLED.
 Afterwards it says `Recording saved` when you stopped it, `Max time: saved` when
 it stopped itself at Max Time, or `Recording incomplete` if audio was
 dropped. `Max size: cut short` means an Audio+Video take hit the 3.5 GB file
-cap; everything up to then is saved.
+cap; everything up to then is saved. Stop with no take running just says
+`No recording to stop`.
 
 The OLED still goes to sleep on its usual `System > Display > OLED Sleep`
 timer during a take, and the video shows it asleep. Set OLED Sleep to 0
