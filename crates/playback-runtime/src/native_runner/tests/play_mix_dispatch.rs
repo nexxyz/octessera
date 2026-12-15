@@ -146,7 +146,7 @@ fn an_aux_on_a_bused_slots_pan_keeps_its_binding_and_changes_nothing() {
             .toast
             .as_ref()
             .map(|toast| toast.message.as_str()),
-        Some("I4 pan not active")
+        Some("I4 Pan not active")
     );
     assert_eq!(
         runner.aux_bindings[0].as_ref().unwrap().turn_key.as_deref(),

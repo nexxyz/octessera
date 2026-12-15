@@ -8,8 +8,9 @@
 //! Rows another enum shows (Note Mode, Loop, a filter or wave type) are walked only in the value
 //! the case starts with: sweeping every enum value would multiply the cases.
 //!
-//! In each, no page may show two rows with one label, and no two bindable keys may share the
-//! target label their toast shows (`I1 Vibrato`, `B1 Rvb Mix`).
+//! In each, no page may show two rows with one label, no two bindable keys may share the target
+//! label their toast shows (`I1 Vibrato`, `B1 Rvb Mix`), and every key bindable with the switches
+//! on toasts a proper name, never part of its key, also while those switches hide its row.
 
 use super::*;
 use crate::native_menu::{NativeMenuAction, NativeMenuItem, NativeMenuValue};
@@ -134,10 +135,41 @@ fn switches_on(runner: &mut NativeRunner) {
 }
 
 /// Checks `runner`, then checks it again with every patch switch on.
-fn check_with_switches(mut runner: NativeRunner, case: &str, found: &mut BTreeSet<String>) {
-    check(&runner, case, found);
-    switches_on(&mut runner);
-    check(&runner, &format!("{case} (switches on)"), found);
+/// Checks the runner `make` builds, then one with every patch switch on, and names every key the
+/// second one binds as the first, which hides the rows those switches show, would toast it.
+fn check_with_switches(make: impl Fn() -> NativeRunner, case: &str, found: &mut BTreeSet<String>) {
+    let off = make();
+    check(&off, case, found);
+    let mut on = make();
+    switches_on(&mut on);
+    check(&on, &format!("{case} (switches on)"), found);
+
+    let mut keys = BTreeSet::new();
+    bindable_keys(&on.menu.browsable_root(), &mut keys);
+    for key in keys {
+        let label = off.aux_key_label_with_target(&key);
+        if raw_key_fragment(&label) {
+            found.insert(format!("{case} hidden target {key}: {label}"));
+        }
+    }
+}
+
+/// Whether `label` shows part of a key instead of a name: a dotted path, a camelCase word or a
+/// lowercase last word (`curve`; a lowercase word inside a name, as in `Vel to Index`, is fine).
+fn raw_key_fragment(label: &str) -> bool {
+    let lowercase_tail = label
+        .rsplit(' ')
+        .next()
+        .and_then(|word| word.chars().next())
+        .is_some_and(|first| first.is_ascii_lowercase());
+    lowercase_tail
+        || label.split(' ').any(|word| {
+            word.trim_end_matches('.').contains('.')
+                || word
+                    .as_bytes()
+                    .windows(2)
+                    .any(|pair| pair[0].is_ascii_lowercase() && pair[1].is_ascii_uppercase())
+        })
 }
 
 /// The keys of every FX slot's Type row.
@@ -167,21 +199,27 @@ fn no_menu_page_repeats_a_label_and_no_two_targets_share_one() {
     check(&factory, "factory", &mut found);
 
     for behavior in platform_core::list_native_behavior_ids() {
-        let mut runner = fresh_runner();
-        for layer in (0..LAYER_COUNT).rev() {
-            runner.select_layer_behavior(layer, behavior).unwrap();
-        }
-        runner.rebuild_menu();
-        check_with_switches(runner, behavior, &mut found);
+        let make = || {
+            let mut runner = fresh_runner();
+            for layer in (0..LAYER_COUNT).rev() {
+                runner.select_layer_behavior(layer, behavior).unwrap();
+            }
+            runner.rebuild_menu();
+            runner
+        };
+        check_with_switches(make, behavior, &mut found);
     }
 
     let instrument_keys = (0..INSTRUMENT_COUNT)
         .map(|slot| format!("instruments.{slot}.type"))
         .collect::<Vec<_>>();
     for kind in options(&fresh_runner(), &instrument_keys[0]) {
-        let mut runner = fresh_runner();
-        set_all(&mut runner, &instrument_keys, &kind);
-        check_with_switches(runner, &format!("instrument {kind}"), &mut found);
+        let make = || {
+            let mut runner = fresh_runner();
+            set_all(&mut runner, &instrument_keys, &kind);
+            runner
+        };
+        check_with_switches(make, &format!("instrument {kind}"), &mut found);
     }
 
     let mut fx_keys = Vec::new();
@@ -193,13 +231,41 @@ fn no_menu_page_repeats_a_label_and_no_two_targets_share_one() {
         .flat_map(|key| options(&runner, key))
         .collect::<BTreeSet<_>>();
     for kind in fx_kinds {
-        let mut runner = fresh_runner();
-        set_all(&mut runner, &fx_keys, &kind);
-        check_with_switches(runner, &format!("fx {kind}"), &mut found);
+        let make = || {
+            let mut runner = fresh_runner();
+            set_all(&mut runner, &fx_keys, &kind);
+            runner
+        };
+        check_with_switches(make, &format!("fx {kind}"), &mut found);
     }
 
     assert!(
         found.is_empty(),
         "labels that do not tell rows apart: {found:#?}"
+    );
+}
+
+#[test]
+fn raw_key_fragments_are_told_from_names() {
+    for raw in ["L1 X Bend curve", "L1 gridOffset", "I1 synth.osc1.waveform"] {
+        assert!(raw_key_fragment(raw), "{raw}");
+    }
+    for name in [
+        "L1 X Bend Curve",
+        "I1 Vel to Index",
+        "I1 MIDI Inst.",
+        "L1 Out of Range",
+    ] {
+        assert!(!raw_key_fragment(name), "{name}");
+    }
+}
+
+#[test]
+fn a_switched_off_lanes_curve_toasts_its_name() {
+    let runner = fresh_runner();
+    assert_eq!(runner.menu.item_for_key("layers.0.link.x.bend.curve"), None);
+    assert_eq!(
+        runner.aux_key_label_with_target("layers.0.link.x.bend.curve"),
+        "L1 X Bend Curve"
     );
 }

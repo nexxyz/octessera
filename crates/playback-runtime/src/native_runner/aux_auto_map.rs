@@ -135,8 +135,10 @@ impl NativeRunner {
         ))
     }
 
+    /// A bound key's row label; for a row the menu does not show right now, its help title.
     pub(super) fn aux_binding_key_label(&self, key: &str) -> String {
         self.aux_key_target_label(key)
+            .or_else(|| crate::native_help::help_title_for_key(key))
             .unwrap_or_else(|| key.rsplit('.').next().unwrap_or(key).into())
     }
 

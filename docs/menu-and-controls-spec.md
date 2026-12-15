@@ -1494,7 +1494,8 @@ is one of the keys under test.
   (`B1 S2 Type: Delay`), which stays put while Type turns. A row whose siblings in the same
   instrument or layer share its name adds the part it sits in: `I1 Amp Attack`, `I1 Flt Attack`
   and `I1 Idx Attack` (FM), `I1 O2 Wave`, `I1 Uni Detune`, `I1 Flt Type`, `I1 V3 Decay`,
-  `L1 X Bend From`, `L1 Y Vel To`, `L1 Arp Mode` and `L1 Prob Mode`. A group's `Enabled` switch
+  `L1 X Bend From`, `L1 Y Vel To`, `L1 Arp Mode`, `L1 Arp Length` and `L1 Prob Mode`. A bound
+  row the menu hides right now keeps its name (`L1 X Bend Curve` while the lane is off). A group's `Enabled` switch
   in an instrument or layer takes the group's name (`I1 Vibrato`, `I1 Vel Levels`,
   `I1 MIDI Inst.`, `L1 X Bend`); an LFO's stays `LFO1 Enabled`. The footer hints and the mappings
   popup name targets the same way, and a test holds every bindable key to a target name of its own.

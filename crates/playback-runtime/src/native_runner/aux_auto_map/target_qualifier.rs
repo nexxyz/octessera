@@ -1,6 +1,6 @@
 //! A target row's label as its toasts name it, with the part of its instrument or layer it sits
 //! in where siblings share the row's name: `Amp Attack` and `Flt Attack`, `O2 Wave`, `V3 Decay`,
-//! `X Bend From`, `Arp Mode`.
+//! `X Bend From`, `Arp Mode`, `Arp Length`.
 
 /// `label` with what tells it from its siblings, `label` itself for a row without such siblings.
 pub(super) fn qualified_target_label(key: &str, label: &str) -> String {
@@ -36,7 +36,7 @@ fn target_qualifier(key: &str, label: &str) -> Option<String> {
         "O2"
     } else if part("unison") {
         "Uni"
-    } else if key.ends_with(".link.arp.mode") {
+    } else if key.contains(".link.arp.") && !label.starts_with("Arp") {
         "Arp"
     } else if key.ends_with(".link.triggerProbabilityMode") {
         "Prob"
@@ -91,6 +91,7 @@ fn sibling_rows_name_the_part_they_sit_in() {
         ("layers.0.link.y.velocity.from", "From", "Y Vel From"),
         ("layers.0.link.x.bend.enabled", "Bend", "X Bend"),
         ("layers.0.link.arp.mode", "Mode", "Arp Mode"),
+        ("layers.0.link.arp.length", "Length", "Arp Length"),
         ("instruments.0.synth.filter.cutoffHz", "Cutoff", "Cutoff"),
     ] {
         assert_eq!(qualified_target_label(key, label), qualified, "{key}");

@@ -56,6 +56,21 @@ pub fn resolve_native_help_entry(target: &NativeMenuHelpTarget) -> Option<Native
     }
 }
 
+/// The title the help gives the row with `key`, from its most specific key pattern: the name of
+/// a row the menu does not show right now, such as a switched-off Link lane's Curve.
+pub(crate) fn help_title_for_key(key: &str) -> Option<String> {
+    let target = format!("key:{key}");
+    menu_help_entries_cached()
+        .iter()
+        .filter(|entry| {
+            entry.key.starts_with("key:")
+                && !entry.title.trim().is_empty()
+                && glob_match(&entry.key, &target)
+        })
+        .max_by_key(|entry| entry.key.replace('*', "").len())
+        .map(|entry| entry.title.clone())
+}
+
 fn menu_help_entries_cached() -> &'static Vec<NativeHelpEntry> {
     static ENTRIES: OnceLock<Vec<NativeHelpEntry>> = OnceLock::new();
     ENTRIES.get_or_init(parse_menu_help_entries)
