@@ -12,6 +12,8 @@ fn fm_engine(fm: FmConfig) -> SynthEngine {
             pluck: None,
             drum: None,
             mixer: None,
+            vibrato: Default::default(),
+            voicing: Default::default(),
         }],
         mixer: None,
         pan_positions: DEFAULT_PAN_POSITIONS,

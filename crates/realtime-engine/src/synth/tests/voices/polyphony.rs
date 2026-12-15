@@ -14,6 +14,8 @@ fn mixed_engine(mode: VoiceStealingMode) -> SynthEngine {
                 kind: "synth".into(),
                 synth: default_synth_config(),
                 mixer: None,
+                vibrato: Default::default(),
+                voicing: Default::default(),
             }),
             None,
         );
@@ -119,6 +121,8 @@ fn a_steal_takes_the_voice_that_plays_quietest_through_its_slot_gain() {
             kind: "synth".into(),
             synth,
             mixer: None,
+            vibrato: Default::default(),
+            voicing: Default::default(),
         }),
         None,
     );

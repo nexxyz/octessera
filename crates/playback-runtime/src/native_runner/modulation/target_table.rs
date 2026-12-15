@@ -43,8 +43,8 @@ pub(super) fn instrument_field_is_live(field: &str) -> bool {
     instrument_field_tag(field) == Some(Live)
 }
 
-/// A Synth, FM, Plucked, Sampler bank, Drum kit or kit voice row's tag comes from its row; every
-/// other field's from `INSTRUMENT_FIELDS`.
+/// A Synth, FM, Plucked, Sampler bank, Drum kit, kit voice, Vibrato, Glide or Unison number row's
+/// tag comes from its row; every other field's from `INSTRUMENT_FIELDS`.
 fn instrument_field_tag(field: &str) -> Option<FieldTag> {
     use super::super::voice_param_rows::{fm_row, pluck_row, sampler_row, synth_row};
     if let Some(name) = sample_slot_field(field) {
@@ -62,6 +62,10 @@ fn instrument_field_tag(field: &str) -> Option<FieldTag> {
         Some(("drum", _)) => super::super::drum_config::voice_numeric_field(field)
             .map(|(_, row)| row)
             .or_else(|| super::super::drum_config::common_row(field)),
+        Some(("vibrato", _)) => super::super::vibrato::vibrato_row(field).map(|(_, row)| row),
+        Some(("glide" | "unison", _)) => {
+            super::super::glide_unison::glide_unison_row(field).map(|(_, row)| row)
+        }
         _ => None,
     };
     match row {

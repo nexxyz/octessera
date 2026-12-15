@@ -10,6 +10,7 @@ use super::*;
 mod drum_param_control;
 mod fm_param_control;
 mod pluck_param_control;
+mod vibrato_param_control;
 
 impl SynthEngine {
     pub fn set_dsp_config(&mut self, config: DspRuntimeConfig) {

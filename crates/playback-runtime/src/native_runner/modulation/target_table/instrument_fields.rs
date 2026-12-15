@@ -8,6 +8,8 @@ pub(super) const INSTRUMENT_FIELDS: &[(&str, FieldTag)] = &[
     ("mixer.volume", Live),
     ("mixer.pan", Live),
     ("bend", Live),
+    ("vibrato.enabled", Bool),
+    ("glide.mode", Enum),
     ("synth.osc1.waveform", Enum),
     ("synth.osc2.waveform", Enum),
     ("synth.filter.type", Enum),

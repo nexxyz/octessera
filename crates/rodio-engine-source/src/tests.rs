@@ -302,6 +302,8 @@ fn mixed_lifecycle_callback_path_does_not_allocate_or_drop_heap_state() {
                 kind: "synth".into(),
                 synth: default_synth_config(),
                 mixer: None,
+                vibrato: Default::default(),
+                voicing: Default::default(),
             }],
             mixer: None,
             pan_positions: DEFAULT_PAN_POSITIONS,
@@ -451,6 +453,7 @@ mod exact_frames_tests;
 
 mod block_configuration_tests;
 
+mod timed_chord_glide_tests;
 mod timed_event_tests;
 
 #[cfg(feature = "routing-tree-executor")]

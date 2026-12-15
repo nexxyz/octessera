@@ -18,6 +18,8 @@ pub(crate) fn default_pi_instruments() -> InstrumentsConfig {
                     pan_pos: idx.min(DEFAULT_PAN_POSITIONS - 1),
                     volume: 100.0,
                 }),
+                vibrato: Default::default(),
+                voicing: Default::default(),
             })
             .collect(),
         mixer: None,

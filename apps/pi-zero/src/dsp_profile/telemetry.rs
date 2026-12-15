@@ -150,6 +150,22 @@ pub(crate) fn apply_events(
                 let _ =
                     engine.set_sample_bank_param_typed((*instrument_slot).into(), *param, *value);
             }
+            EngineEvent::SetVibratoParam {
+                instrument_slot,
+                param,
+                value,
+                ..
+            } => {
+                let _ = engine.set_vibrato_param((*instrument_slot).into(), *param, *value);
+            }
+            EngineEvent::SetGlideUnisonParam {
+                instrument_slot,
+                param,
+                value,
+                ..
+            } => {
+                let _ = engine.set_glide_unison_param((*instrument_slot).into(), *param, *value);
+            }
             EngineEvent::SetPreparedFxBusSlot {
                 bus_index,
                 slot_index,

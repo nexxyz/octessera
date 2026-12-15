@@ -17,6 +17,7 @@ impl SynthEngine {
         if !self.sample_voice_pool.compact_slot_lanes(slot) {
             return;
         }
+        let released_sample = self.event_block_sample_clock() + u64::from(self.event_frame_offset);
         let mut lane_indices = [0; SAMPLE_VOICE_LANE_CAPACITY];
         let Some(lanes) = self.sample_voice_pool.slot_lanes(slot) else {
             return;
@@ -28,6 +29,7 @@ impl SynthEngine {
                 return;
             };
             if voice.active && matches(voice) {
+                voice.released_sample = voice.released_sample.min(released_sample);
                 voice.shape.release_after(
                     &self.sample_banks[slot].shape,
                     self.event_frame_offset,
@@ -133,6 +135,11 @@ impl SynthEngine {
             filter_resonance,
             filter_cc: self.mods[slot],
             bend_ratio: crate::synth::slot_bend::bend_ratio(self.mods[slot].bend_st),
+            bend_st: self.mods[slot].bend_st,
+            vibrato: crate::synth::vibrato::VibratoVoice::start(&self.mods[slot].vibrato),
+            glide: Default::default(),
+            note_st: f32::from(pitch_cents) / 100.0,
+            released_sample: u64::MAX,
             pos: start_pos,
             step,
             cursor,
@@ -178,6 +185,7 @@ impl SynthEngine {
         if victim_lane.is_some() || faded_victim.is_some() {
             self.record_voice_steal();
         }
+        self.glide_sample_chord(slot, started_sample, f32::from(pitch_cents) / 100.0);
         self.active_sample_slots[slot] = true;
 
         self.enforce_voice_budgets();
@@ -218,7 +226,8 @@ impl SynthEngine {
                 return SlotFrameOutput::default();
             };
             debug_assert_eq!(voice.instrument_slot as usize, slot);
-            voice.follow_slot_mods(self.mods[slot]);
+            let audible = usize::from(voice.start_delay == 0);
+            voice.follow_slot_mods(self.mods[slot], audible, self.sample_rate);
             voice.shape.tick_pending_release(self.sample_rate);
             let sample = if voice.start_delay > 0 {
                 voice.start_delay -= 1;

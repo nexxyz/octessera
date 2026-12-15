@@ -43,6 +43,8 @@ fn prepare_config(
                     kind: "synth".into(),
                     synth,
                     mixer: None,
+                    vibrato: Default::default(),
+                    voicing: Default::default(),
                 },
                 InstrumentSlotConfig {
                     fm: None,
@@ -51,6 +53,8 @@ fn prepare_config(
                     kind: "sampler".into(),
                     synth: default_synth_config(),
                     mixer: None,
+                    vibrato: Default::default(),
+                    voicing: Default::default(),
                 },
             ],
             mixer: None,

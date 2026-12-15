@@ -1,5 +1,4 @@
 use super::retired_state::{store_retired_preview, store_retired_preview_buffer};
-use super::voice_budget::split_steal;
 use super::*;
 use crate::synth::{bend_semitones, BEND_LSB, BEND_MSB, FORGET_FILTER_CC};
 
@@ -177,171 +176,6 @@ impl SynthEngine {
         }
     }
 
-    fn note_on_with_drum(
-        &mut self,
-        instrument_slot: u8,
-        midi_note: u8,
-        velocity: u8,
-        duration_ms: u32,
-        drum: Option<(DrumVoiceConfig, i16, u8, u8)>,
-    ) {
-        let slot = usize::from(instrument_slot);
-        if slot >= INSTRUMENT_SLOT_COUNT {
-            return;
-        }
-        #[cfg(feature = "routing-tree-executor")]
-        if self.routing_tree_assignment.is_some() {
-            self.routing_tree_mark_note_event();
-        }
-        if !self.voice_pools_home() {
-            return;
-        }
-        let event_sample_clock = self
-            .master_cut
-            .start_after(self.event_block_sample_clock() + u64::from(self.event_frame_offset));
-        if self.slot_kind[slot] == InstrumentKind::Sample && drum.is_none() {
-            self.sample_note_on(slot, midi_note, velocity);
-            return;
-        }
-        if !matches!(
-            self.slot_kind[slot],
-            InstrumentKind::Synth
-                | InstrumentKind::Fm
-                | InstrumentKind::Pluck
-                | InstrumentKind::Drum
-        ) {
-            return;
-        }
-        if (self.slot_kind[slot] == InstrumentKind::Drum) != drum.is_some() {
-            return;
-        }
-        if !self.synth_voice_pool.has_home() {
-            return;
-        }
-        let v = velocity.max(1);
-        let duration_samples = ms_to_samples(duration_ms as f32, self.sample_rate).max(1) as u64;
-        let note_off_sample = event_sample_clock.saturating_add(duration_samples);
-        let freq = midi_note_to_hz(midi_note);
-        self.synth_voice_pool.compact_slot_lanes(slot);
-        let active = self.synth_voice_pool.sounding_count_for_slot(slot);
-        let first_inactive_lane = self.synth_voice_pool.first_inactive_lane();
-        if self.voice_stealing_mode == VoiceStealingMode::None && first_inactive_lane.is_none() {
-            self.record_voice_admission_drop();
-            return;
-        }
-        let victim_lane = if self.voice_stealing_mode == VoiceStealingMode::None {
-            None
-        } else if active >= MAX_SYNTH_VOICES_PER_SLOT {
-            self.synth_slot_steal_lane(slot)
-        } else if first_inactive_lane.is_none() {
-            self.synth_global_steal_lane()
-        } else {
-            None
-        };
-        let (victim_lane, faded_victim) = split_steal(victim_lane, first_inactive_lane);
-        let lane = victim_lane.or(first_inactive_lane).unwrap_or(0);
-        let cfg = self.instruments[slot];
-        let amp_env = EnvState::note_on(cfg.amp_env, self.sample_rate);
-        let filt_env = EnvState::note_on(cfg.filter_env, self.sample_rate);
-        let pluck = if let render_voice::VoiceSource::Pluck { settings } =
-            self.synth_render_configs[slot].source
-        {
-            crate::synth::pluck_string::PluckState::note_on(
-                freq,
-                self.sample_rate,
-                midi_note,
-                v,
-                settings,
-            )
-        } else {
-            crate::synth::pluck_string::PluckState::off()
-        };
-        let (declick, hand_off) = victim_lane.map_or((StealDeclick::default(), None), |victim| {
-            self.synth_voice_pool.steal_declick(victim, slot)
-        });
-        let mut voice = Voice {
-            active: true,
-            instrument_slot: slot as u8,
-            midi_note,
-            velocity: v,
-            velocity_norm: 0.0,
-            note_off_sample,
-            started_sample: event_sample_clock,
-            output_gain: self.synth_render_configs[slot].amp_gain * render_voice::SYNTH_HEADROOM,
-            freq_hz: freq,
-            bend_st: self.mods[slot].bend_st,
-            osc1_inc: 0.0,
-            osc2_inc: 0.0,
-            render_revision: 0,
-            phase1: 0.0,
-            phase2: 0.0,
-            fm: self.slot_kind[slot] == InstrumentKind::Fm,
-            pluck_voice: self.slot_kind[slot] == InstrumentKind::Pluck,
-            drum_voice: drum.is_some(),
-            drum_pad: drum.map_or(0, |(_, _, pad, _)| pad),
-            drum_tile: drum.map_or(0, |(_, _, _, tile)| tile),
-            drum: if let Some((kit_voice, local_cents, _, _)) = drum {
-                crate::synth::drum_state::DrumState::note_on(
-                    kit_voice,
-                    local_cents,
-                    v,
-                    lane,
-                    self.sample_rate,
-                )
-            } else {
-                crate::synth::drum_state::DrumState::off()
-            },
-            pluck,
-            source_generation: self.synth_render_configs[slot].source_generation,
-            fm_index_limit: 0.0,
-            fm_modulator_raw_inc: 0.0,
-            fm_index_fundamental: 0.0,
-            fm_index_second: 0.0,
-            fm_direct_mix: 0.0,
-            fm_normalization: 1.0,
-            fm_neutral: true,
-            filter_key_scale: 1.0,
-            filter_control_countdown: 0,
-            filter_cc: f32::NAN,
-            filter_resonance_cc: f32::NAN,
-            index_env: if let render_voice::VoiceSource::Fm { index_env, .. } =
-                self.synth_render_configs[slot].source
-            {
-                EnvState::note_on(index_env, self.sample_rate)
-            } else {
-                EnvState::note_on(FmConfig::default().index_env, self.sample_rate)
-            },
-            amp_env,
-            filt_env,
-            filt: BiquadState::new(),
-            last_output: 0.0,
-            declick,
-        };
-        refresh_synth_voice_render_cache(
-            &mut voice,
-            &self.synth_render_configs[slot],
-            self.sample_rate,
-            self.synth_render_revisions[slot],
-        );
-        if !self
-            .synth_voice_pool
-            .replace_lane_for_admission(lane, slot, victim_lane, voice)
-        {
-            self.record_voice_admission_drop();
-            return;
-        }
-        self.synth_voice_pool.hand_off_steal_output(hand_off);
-        if let Some(victim) = faded_victim {
-            self.synth_voice_pool.fade_out_lane(victim);
-        }
-        if victim_lane.is_some() || faded_victim.is_some() {
-            self.record_voice_steal();
-        }
-        self.active_synth_slots[slot] = true;
-
-        self.enforce_voice_budgets();
-    }
-
     pub fn cc(&mut self, instrument_slot: u8, controller: u8, value: u8) {
         let slot = usize::from(instrument_slot);
         if slot >= INSTRUMENT_SLOT_COUNT {
@@ -426,6 +260,7 @@ impl SynthEngine {
     /// here, so the cut never waits for retirement room.
     pub fn all_notes_off(&mut self) {
         self.clear_filter_cc_latches();
+        self.forget_glide_chords();
         if !self.voice_pools_home() {
             return;
         }

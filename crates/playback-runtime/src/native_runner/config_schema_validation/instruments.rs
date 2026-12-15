@@ -75,6 +75,20 @@ pub(super) fn validate_instruments(runtime: &Map<String, Value>) -> Result<(), S
             0,
             crate::native_runner::slot_bend::MAX_BEND_RANGE.into(),
         )?;
+        if let Some(vibrato) = object_field(instrument, "vibrato", &path)? {
+            let vibrato_path = format!("{path}.vibrato");
+            bool_field(vibrato, "enabled", &vibrato_path)?;
+            for row in &super::super::vibrato::VIBRATO_ROWS {
+                unsigned_field(
+                    vibrato,
+                    row.path[0],
+                    &vibrato_path,
+                    row.range.0 as u64,
+                    row.range.1 as u64,
+                )?;
+            }
+        }
+        validate_glide_unison(instrument, &path)?;
         enum_field(instrument, "gateMode", &path, &["ms", "note"])?;
         let (gate_min, gate_max) = NOTE_GATE_MS;
         unsigned_field(
@@ -450,6 +464,30 @@ fn validate_route(object: &Map<String, Value>, path: &str) -> Result<(), String>
         .ok_or_else(|| format!("{path}.route must be a string"))?;
     if MixerRoute::from_wire_name(route).is_none() {
         return Err(format!("{path}.route has unknown route `{route}`"));
+    }
+    Ok(())
+}
+
+/// A slot's `glide` and `unison` objects: Mode by name, every number inside its row.
+fn validate_glide_unison(instrument: &Map<String, Value>, path: &str) -> Result<(), String> {
+    use super::super::glide_unison::{GLIDE_MODES, GLIDE_UNISON_ROWS};
+    for group in ["glide", "unison"] {
+        let Some(object) = object_field(instrument, group, path)? else {
+            continue;
+        };
+        let group_path = format!("{path}.{group}");
+        if group == "glide" {
+            enum_field(object, "mode", &group_path, &GLIDE_MODES)?;
+        }
+        for row in GLIDE_UNISON_ROWS.iter().filter(|row| row.path[0] == group) {
+            unsigned_field(
+                object,
+                row.path[1],
+                &group_path,
+                row.range.0 as u64,
+                row.range.1 as u64,
+            )?;
+        }
     }
     Ok(())
 }

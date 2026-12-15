@@ -15,6 +15,8 @@ pub(super) fn dynamic_engine() -> SynthEngine {
                 kind: "sampler".into(),
                 synth,
                 mixer: None,
+                vibrato: Default::default(),
+                voicing: Default::default(),
             },
             InstrumentSlotConfig {
                 fm: None,
@@ -23,6 +25,8 @@ pub(super) fn dynamic_engine() -> SynthEngine {
                 kind: "synth".into(),
                 synth,
                 mixer: None,
+                vibrato: Default::default(),
+                voicing: Default::default(),
             },
         ],
         mixer: None,

@@ -121,6 +121,8 @@ impl CapturedOutput {
             | RuntimeAudioCommand::SetInstrumentMixer { .. }
             | RuntimeAudioCommand::SetFmParam { .. }
             | RuntimeAudioCommand::SetPluckParam { .. }
+            | RuntimeAudioCommand::SetVibratoParam { .. }
+            | RuntimeAudioCommand::SetGlideUnisonParam { .. }
             | RuntimeAudioCommand::SetDrumParam { .. }
             | RuntimeAudioCommand::SetFxBusMixer { .. }
             | RuntimeAudioCommand::SetFxBusParam { .. }

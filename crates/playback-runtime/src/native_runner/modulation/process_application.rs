@@ -136,6 +136,8 @@ pub(super) fn apply_composed_audio_commands(
                             | RuntimeAudioCommand::SetPluckParam { .. }
                             | RuntimeAudioCommand::SetDrumParam { .. }
                             | RuntimeAudioCommand::SetSampleBankParam { .. }
+                            | RuntimeAudioCommand::SetVibratoParam { .. }
+                            | RuntimeAudioCommand::SetGlideUnisonParam { .. }
                     )
                 })
             {

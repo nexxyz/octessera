@@ -18,6 +18,8 @@ fn steady_slot(kind: &str) -> InstrumentSlotConfig {
         kind: kind.into(),
         synth,
         mixer: None,
+        vibrato: Default::default(),
+        voicing: Default::default(),
     }
 }
 

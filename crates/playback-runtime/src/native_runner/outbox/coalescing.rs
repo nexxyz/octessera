@@ -156,6 +156,14 @@ fn same_replacement_owner(left: &RuntimeAudioCommand, right: &RuntimeAudioComman
                 instrument_slot: left_slot,
                 ..
             }
+            | RuntimeAudioCommand::SetVibratoParam {
+                instrument_slot: left_slot,
+                ..
+            }
+            | RuntimeAudioCommand::SetGlideUnisonParam {
+                instrument_slot: left_slot,
+                ..
+            }
             | RuntimeAudioCommand::SetDrumParam {
                 instrument_slot: left_slot,
                 ..
@@ -245,6 +253,30 @@ fn same_scalar_key(left: &RuntimeAudioCommand, right: &RuntimeAudioCommand) -> b
                 ..
             },
             RuntimeAudioCommand::SetPluckParam {
+                instrument_slot: right_slot,
+                path: right_path,
+                ..
+            },
+        )
+        | (
+            RuntimeAudioCommand::SetVibratoParam {
+                instrument_slot: left_slot,
+                path: left_path,
+                ..
+            },
+            RuntimeAudioCommand::SetVibratoParam {
+                instrument_slot: right_slot,
+                path: right_path,
+                ..
+            },
+        )
+        | (
+            RuntimeAudioCommand::SetGlideUnisonParam {
+                instrument_slot: left_slot,
+                path: left_path,
+                ..
+            },
+            RuntimeAudioCommand::SetGlideUnisonParam {
                 instrument_slot: right_slot,
                 path: right_path,
                 ..

@@ -113,6 +113,8 @@ fn bus_heavy_instruments() -> InstrumentsConfig {
                     pan_pos: slot.min(DEFAULT_PAN_POSITIONS - 1),
                     volume: 100.0,
                 }),
+                vibrato: Default::default(),
+                voicing: Default::default(),
             })
             .collect(),
         mixer: Some(MixerConfig {
@@ -148,6 +150,8 @@ fn fx_limit_instruments(bus_slots: usize) -> InstrumentsConfig {
                     pan_pos: slot.min(DEFAULT_PAN_POSITIONS - 1),
                     volume: 100.0,
                 }),
+                vibrato: Default::default(),
+                voicing: Default::default(),
             })
             .collect(),
         mixer: Some(MixerConfig {

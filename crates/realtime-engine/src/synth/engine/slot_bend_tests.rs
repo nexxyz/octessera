@@ -29,6 +29,8 @@ fn set_kind(engine: &mut SynthEngine, kind: &str) {
             kind: kind.into(),
             synth: default_synth_config(),
             mixer: None,
+            vibrato: Default::default(),
+            voicing: Default::default(),
         }],
         mixer: None,
         pan_positions: DEFAULT_PAN_POSITIONS,
@@ -127,13 +129,13 @@ fn a_sample_voice_steps_by_the_bend_ratio_and_is_exactly_unbent_at_zero() {
     voice.step = 1.0;
     let mut mods = InstrumentMod::new();
     mods.bend_st = 12.0;
-    voice.follow_slot_mods(mods);
+    voice.follow_slot_mods(mods, 128, 48_000);
     assert_eq!(voice.bent_step(), 2.0);
     mods.bend_st = 2.0;
-    voice.follow_slot_mods(mods);
+    voice.follow_slot_mods(mods, 128, 48_000);
     assert_eq!(voice.bent_step(), f64::from(2.0_f32 / 12.0).exp2());
     mods.bend_st = 0.0;
-    voice.follow_slot_mods(mods);
+    voice.follow_slot_mods(mods, 128, 48_000);
     assert_eq!(voice.bent_step(), 1.0);
 }
 

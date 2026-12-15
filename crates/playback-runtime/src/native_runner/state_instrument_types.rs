@@ -41,6 +41,8 @@ pub(crate) struct NativeInstrumentSlot {
     pub(crate) bend_range: u8,
     /// The Bend row, -100..100 % of the Bend Range: live only, never saved, 0 after a load.
     pub(crate) bend_pct: i16,
+    pub(crate) vibrato: super::vibrato::NativeVibrato,
+    pub(crate) glide_unison: super::glide_unison::NativeGlideUnison,
     /// How long a One-Shot Synth, FM, Plucked or MIDI Inst. note holds.
     pub(crate) gate: crate::native_menu::NativeMenuNoteGate,
     pub(crate) sample_follow_pitch: bool,
@@ -141,6 +143,8 @@ impl NativeInstrumentSlot {
             note_off_cuts: false,
             bend_range: super::slot_bend::DEFAULT_BEND_RANGE,
             bend_pct: 0,
+            vibrato: Default::default(),
+            glide_unison: Default::default(),
             gate: Default::default(),
             sample_follow_pitch: false,
             tile_stamp: NativeTileStamp::default(),

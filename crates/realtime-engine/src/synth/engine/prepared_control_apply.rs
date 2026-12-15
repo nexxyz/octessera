@@ -59,24 +59,12 @@ impl SynthEngine {
             return retired_rejected_instruments(prepared, None);
         }
         let mut next_render_plan = prepared.render_plan;
+        self.forget_glide_chords();
         self.finish_mixer_gain_ramps();
         self.pan_positions = prepared.pan_positions;
         self.master_volume = prepared.master_volume;
         for (index, slot) in prepared.slots.iter().enumerate() {
-            self.apply_normalized_instrument_slot(
-                index,
-                slot.kind,
-                slot.synth,
-                slot.render_config,
-                slot.drum_voices,
-                slot.route.map(|route| {
-                    super::control::instrument_slot_control::NormalizedInstrumentMixer {
-                        route,
-                        pan_pos: slot.pan_pos.min(self.pan_positions - 1),
-                        volume: slot.volume,
-                    }
-                }),
-            );
+            self.apply_normalized_instrument_slot(index, slot);
             let current_route = self.render_plan.instrument_slots[index].route;
             next_render_plan.instrument_slots[index] = RenderPlanInstrumentSlot {
                 kind: slot.render_plan.kind,
@@ -136,20 +124,7 @@ impl SynthEngine {
     fn install_prepared_instrument_slot(&mut self, index: usize, prepared: PreparedInstrumentSlot) {
         self.finish_mixer_gain_ramps();
         let has_mixer = prepared.route.is_some();
-        self.apply_normalized_instrument_slot(
-            index,
-            prepared.kind,
-            prepared.synth,
-            prepared.render_config,
-            prepared.drum_voices,
-            prepared.route.map(|route| {
-                super::control::instrument_slot_control::NormalizedInstrumentMixer {
-                    route,
-                    pan_pos: prepared.pan_pos.min(self.pan_positions - 1),
-                    volume: prepared.volume,
-                }
-            }),
-        );
+        self.apply_normalized_instrument_slot(index, &prepared);
         if has_mixer {
             self.slot_pan_gains[index] =
                 super::pan_law::pan_gains(self.slot_pan_pos[index], self.pan_positions);

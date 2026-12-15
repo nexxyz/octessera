@@ -13,6 +13,8 @@ pub(super) fn drum_slot(cfg: DrumConfig, route: &str) -> InstrumentSlotConfig {
             pan_pos: DEFAULT_PAN_POSITIONS / 2,
             volume: 100.0,
         }),
+        vibrato: Default::default(),
+        voicing: Default::default(),
     }
 }
 

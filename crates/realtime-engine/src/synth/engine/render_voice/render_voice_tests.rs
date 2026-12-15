@@ -120,6 +120,8 @@ fn held_synth_and_fm_tracking_edits_refresh_before_static_block_filter() {
             pluck: None,
             drum: None,
             mixer: None,
+            vibrato: Default::default(),
+            voicing: Default::default(),
         };
         let mut block = SynthEngine::new(44_100);
         let mut scalar = SynthEngine::new(44_100);

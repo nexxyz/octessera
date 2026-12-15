@@ -14,6 +14,8 @@ fn sampler_engine(shape: SampleShapeConfig, samples: Vec<f32>) -> SynthEngine {
             kind: "sampler".into(),
             synth: default_synth_config(),
             mixer: None,
+            vibrato: Default::default(),
+            voicing: Default::default(),
         }),
         None,
     );

@@ -311,6 +311,10 @@ pub struct InstrumentSlotConfig {
     pub drum: Option<DrumConfig>,
     #[serde(default)]
     pub mixer: Option<InstrumentMixerConfig>,
+    #[serde(default)]
+    pub vibrato: super::vibrato::VibratoConfig,
+    #[serde(flatten)]
+    pub voicing: super::voicing_config::VoicingConfig,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]

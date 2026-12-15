@@ -113,6 +113,16 @@ impl<V: PooledVoice, const LANES: usize> VoicePool<V, LANES> {
         self.voices.iter().position(|voice| !voice.is_active())
     }
 
+    pub(super) fn inactive_lane_count(&self) -> usize {
+        if !self.home {
+            return 0;
+        }
+        self.voices
+            .iter()
+            .filter(|voice| !voice.is_active())
+            .count()
+    }
+
     pub(super) fn slot_lanes(&self, slot: usize) -> Option<&[usize]> {
         if !self.home {
             return None;

@@ -108,6 +108,65 @@ fn gate_items(prefix: &str, gate: super::NativeMenuNoteGate) -> [NativeMenuItem;
     [mode, length]
 }
 
+/// The Vibrato group every internal instrument shows next to its Bend rows.
+fn vibrato_group(
+    prefix: &str,
+    vibrato: &crate::native_runner::vibrato::NativeVibrato,
+) -> NativeMenuItem {
+    let voice_key = format!("{prefix}.vibrato");
+    let mut children = vec![bool_item(
+        "Enabled",
+        format!("{voice_key}.enabled"),
+        vibrato.enabled,
+    )];
+    children.extend(
+        crate::native_runner::vibrato::VIBRATO_ROWS
+            .iter()
+            .zip(vibrato.values)
+            .map(|(row, value)| super::voice_shaping_groups::shaping_item(&voice_key, row, value)),
+    );
+    group("Vibrato", children)
+}
+
+/// The Glide group a pitched internal instrument shows after Vibrato: Time, then Mode.
+fn glide_group(
+    prefix: &str,
+    settings: &crate::native_runner::glide_unison::NativeGlideUnison,
+) -> NativeMenuItem {
+    use crate::native_runner::glide_unison::{GLIDE_MODES, GLIDE_UNISON_ROWS};
+    group(
+        "Glide",
+        vec![
+            super::voice_shaping_groups::shaping_item(
+                prefix,
+                &GLIDE_UNISON_ROWS[0],
+                settings.values[0],
+            ),
+            enum_item(
+                "Mode",
+                format!("{prefix}.glide.mode"),
+                GLIDE_MODES.to_vec(),
+                usize::from(settings.legato),
+            ),
+        ],
+    )
+}
+
+/// The Unison group an oscillator instrument shows after Glide: Voices, then Detune.
+fn unison_group(
+    prefix: &str,
+    settings: &crate::native_runner::glide_unison::NativeGlideUnison,
+) -> NativeMenuItem {
+    use crate::native_runner::glide_unison::GLIDE_UNISON_ROWS;
+    super::voice_shaping_groups::shaping_group(
+        "Unison",
+        prefix,
+        GLIDE_UNISON_ROWS[1..]
+            .iter()
+            .zip(settings.values[1..].iter().copied()),
+    )
+}
+
 /// The factory presets of an instrument family as menu `(id, label)` choices.
 pub(super) fn factory_preset_choices(
     family: &str,
@@ -247,6 +306,13 @@ pub(super) fn instrument_group(config: InstrumentMenuConfig<'_>) -> NativeMenuIt
             100,
             1,
         ));
+        children.push(vibrato_group(&prefix, &config.slot.vibrato));
+        if crate::native_runner::glide_unison::glides(config.slot.kind) {
+            children.push(glide_group(&prefix, &config.slot.glide_unison));
+        }
+        if crate::native_runner::glide_unison::doubles(config.slot.kind) {
+            children.push(unison_group(&prefix, &config.slot.glide_unison));
+        }
     }
     children.push(bool_item(
         "Auto Label",

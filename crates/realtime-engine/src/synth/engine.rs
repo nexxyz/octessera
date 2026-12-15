@@ -40,6 +40,8 @@ mod fm_render;
 #[cfg(test)]
 mod fx_param_glide_tests;
 #[cfg(test)]
+mod glide_unison_tests;
+#[cfg(test)]
 mod idle_chain_tests;
 mod inline_source_executor;
 mod instrument_param_glide;
@@ -106,6 +108,7 @@ mod sample_voice_renderer;
 mod sample_voice_shape;
 #[cfg(test)]
 mod slot_bend_tests;
+mod slot_voicing;
 #[cfg(test)]
 mod source_lane_prefix_tests;
 #[cfg(feature = "routing-tree-executor")]
@@ -118,8 +121,13 @@ mod source_worker_retirement;
 mod steal_fade_tests;
 #[cfg(test)]
 mod stop_cut_tests;
+mod synth_note_on;
 #[cfg(test)]
 mod test_support;
+#[cfg(test)]
+mod unison_voice_tests;
+#[cfg(test)]
+mod vibrato_tests;
 mod voice_block_sum;
 mod voice_budget;
 #[cfg(test)]
@@ -203,6 +211,8 @@ pub struct SynthEngine {
     synth_render_revisions: [u32; INSTRUMENT_SLOT_COUNT],
     sample_banks: Vec<SampleBankConfig>,
     mods: [InstrumentMod; INSTRUMENT_SLOT_COUNT],
+    voicing: [slot_voicing::SlotVoicing; INSTRUMENT_SLOT_COUNT],
+    next_unison_group: u32,
     synth_voice_pool: SynthVoicePool,
     synth_voice_rings: PluckRings,
     sample_voice_pool: SampleVoicePool,

@@ -691,7 +691,19 @@ native_tile_level	*	key:instruments.*.tile.level	enum	Tile Level	The velocity As
 native_sampler_follow_transpose	*	key:instruments.*.sample.followTranspose	bool	Follow Transp.	When on, Play Transpose also shifts this sampler's assigned tiles.	Off keeps sampled tiles at their stamped pitch whatever the transpose.
 native_sampler_follow_pitch	*	key:instruments.*.sample.followPitch	bool	Follow Pitch	When on, tiles play the Link note, with C4 at the stamped pitch.	Stamp Tile Tune/Fine so each sample sounds right at C4; off plays stamped pitch only.
 native_bend_range	*	key:instruments.*.bendRange	number	Bend Range	How many semitones a full pitch bend moves this instrument, 0 to 24.	The wheel bends the Live Inst by this much. At 0 it bends no pitch, so CC In PB can use it.
-native_bend	*	key:instruments.*.bend	number	Bend	Bends this instrument up or down by this share of its Bend Range, as a live knob.	Bind it to an LFO or an Aux for vibrato; it is never saved and is 0 after a load. A MIDI Inst. slot sends it as a pitch bend to its channel.
+native_bend	*	key:instruments.*.bend	number	Bend	Bends this instrument up or down by this share of its Bend Range, as a live knob.	Bind it to an LFO or an Aux for pitch sweeps; it is never saved and is 0 after a load. A MIDI Inst. slot sends it as a pitch bend to its channel.
+native_vibrato_group	Menu > Shape > Instrument * > Vibrato		group	Vibrato	A pitch wobble on every voice of this slot, each note with its own LFO.	Each note starts at Phase and fades in over Delay; it rides on top of Bend and never reaches MIDI out.
+native_vibrato_enabled	*	key:instruments.*.vibrato.enabled	bool	Enabled	Switches this slot's vibrato on or off.	Off costs nothing, and so does Depth 0.
+native_vibrato_depth	*	key:instruments.*.vibrato.depthCents	number	Depth	How far the pitch swings either way, 0 to 100 cents; 100 cents is a semitone.	Around 10 to 25 sounds like a singer; 100 is a whole semitone of seasick wobble.
+native_vibrato_rate	*	key:instruments.*.vibrato.rateHz	number	Rate	How fast the pitch wobbles, 0.5 to 12 Hz.	Five or six sounds like a voice or a violin; slow it right down for a lazy tape drift.
+native_vibrato_delay	*	key:instruments.*.vibrato.delayMs	number	Delay	How long each note takes to fade its vibrato in, up to 2 seconds.	At 0 the wobble starts at once; longer lets a note start straight and then bloom. Edits reach new notes only.
+native_vibrato_phase	*	key:instruments.*.vibrato.phaseDeg	number	Phase	Where every note's wobble starts, 0 to 360 degrees.	0 starts in the middle heading up, 90 at the top, 270 at the bottom.
+native_glide_group	Menu > Shape > Instrument * > Glide		group	Glide	Each new note slides in from the last chord's pitches, a classic portamento.	Chords slide note by note, lowest from lowest; a lone note slides from the nearest pitch the slot just played.
+native_glide_time	*	key:instruments.*.glide.timeMs	number	Time	How long each slide takes, whatever the leap, up to 2 seconds; Off is no glide.	A few tens of ms is a gentle swoop; half a second is a full-on siren.
+native_glide_mode	*	key:instruments.*.glide.mode	enum	Mode	Always glides every note; Legato only when the new note overlaps a held one.	Legato wants Hold mode or a long Gate; detached notes then start clean.
+native_unison_group	Menu > Shape > Instrument * > Unison		group	Unison	Stacks detuned copies of every note for a fat, shimmering sound.	Copies sit centered; for width add Chorus or a bus's spread. Each copy is one of the slot's 8 voices.
+native_unison_voices	*	key:instruments.*.unison.voices	number	Voices	How many copies each note plays, 1 to 4; 1 is a single plain voice.	Copies share the slot's 8 voices and the shared budget: at 4, two notes fill the slot and a third steals.
+native_unison_detune	*	key:instruments.*.unison.detuneCents	number	Detune	Cents between the lowest and highest copy, 0 to 50, spread evenly around the note.	Around 10 to 20 shimmers; 50 starts to sound like a slightly tipsy accordion.
 native_note_off	*	key:instruments.*.noteOff	enum	Note Off	Cut lets a note-off end a One-Shot note whenever it comes; Ignore lets it play out.	Hold notes always end on a note-off; drains always end both.
 native_gate_mode	*	key:instruments.*.gateMode	enum	Gate Mode	How a One-Shot note's Gate is set: ms is a fixed time; Note follows the tempo.	Only the matching Gate row shows.
 native_gate_ms	*	key:instruments.*.gateMs	number	Gate	How long each One-Shot note holds before it releases, 10 to 2000 ms.	A note-off ends it sooner when Note Off is Cut.
@@ -896,7 +908,7 @@ fx_slot_tremolo	Slot *: Tremolo		group	Tremolo	Wobbles the volume.	Rate sets the
 fx_slot_saturator	Slot *: Saturator		group	Saturator	Gentle warmth and grit.	Drive pushes it harder.
 fx_slot_distortion	Slot *: Distortion		group	Distortion	Hard clipping crunch.	Drive and Clip set how nasty.
 fx_slot_bitcrusher	Slot *: Bitcrusher		group	Bitcrusher	Lo-fi digital grit.	Fewer Bits and a higher Rate Div crush harder.
-fx_slot_vibrato	Slot *: Vibrato		group	Vibrato	Wobbles the pitch.	Rate sets the speed, Depth how far.
+fx_slot_vibrato	Slot *: Vibrato		group	Vibrato	Wobbles the pitch.	Rate sets the speed, Depth how far. One LFO for the whole bus; the instrument Vibrato rows wobble each note on its own.
 fx_slot_chorus	Slot *: Chorus		group	Chorus	Thickens the sound with slightly detuned copies.	
 fx_slot_flanger	Slot *: Flanger		group	Flanger	A swooshing jet sweep.	Feedback makes it ring.
 fx_slot_filter_lfo	Slot *: Filter LFO		group	Filter LFO	A filter that sweeps up and down by itself.	Center sets where, Depth how far.

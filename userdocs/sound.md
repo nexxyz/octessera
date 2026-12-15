@@ -133,6 +133,84 @@ from the bus: buses take their instruments in mono, so a bused slot's Pan row
 steps aside and Play Pan moves the bus's pan instead. The slot keeps its own pan
 for when Route goes back to `direct`. Play Mix and Play Pan edit the same values.
 
+### Vibrato
+
+Every internal instrument (Synth, FM, Plucked, Drum and Sampler) has a
+**Vibrato** group just under its Bend rows: a little pitch wobble that each
+note runs on its own, the way a singer or a violinist does it.
+
+- **Enabled** switches it on. It starts off, and off costs nothing at all.
+- **Depth** is how far the pitch swings either way, in cents (0 to 100, 20 to
+  start). A hundred cents is a semitone, which is about where it stops being
+  expressive and starts being seasick.
+- **Rate** is how fast it wobbles, 0.5 to 12 Hz (5.5 to start).
+- **Delay** lets each note start dead straight and then fades the wobble in
+  over that long, up to 2 seconds. Long pads love a few hundred ms here. A
+  change reaches the next notes you play; ones already sounding keep fading in
+  the way they started.
+- **Phase** is where each note's wobble begins, 0 to 360 degrees: 0 starts in
+  the middle heading up, 90 at the top, 270 at the bottom. Every note starts
+  over at Phase, so a chord's notes wobble together.
+
+This is not the **Vibrato** effect on an FX bus: that one is a single LFO
+wobbling everything on the bus together, while this one lives inside each note
+and starts over with it.
+
+Vibrato rides on top of Bend, so the wheel, the Transpose strip and a Link
+Bend lane still work while it wobbles, and it stays inside the instrument: no
+pitch bends go out over MIDI because of it. On a Drum kit it bends every hit,
+which is mostly silly on a hi-hat and lovely on a long, boomy tom. Depth and
+Rate make good LFO or Aux targets if you want the wobble to breathe.
+
+### Glide
+
+Synth, FM, Plucked and Sampler slots have a **Glide** group right after
+Vibrato: portamento, the slide from one note into the next.
+
+- **Time** is how long each slide takes, Off (the start) up to 2 seconds. The
+  slide takes the same time for a semitone as for an octave, and it moves
+  evenly through the notes on the way.
+- **Mode** decides when to slide. `always` glides every new note, even after
+  the last one has finished. `legato` only glides into a note that starts while
+  another one is still held, so it wants Hold mode or a long Gate; detached
+  notes start clean, which is great for sliding only where the notes touch.
+
+Glide thinks in chords. Notes that start together are one chord, and the next
+chord slides over from it note by note, lowest from lowest, next from next. If
+the new chord has more notes, the extras slide in from the nearest old one, and
+a single note slides from whichever note of the last chord is closest, which
+for a melody is simply the note before. It works the same whether the note
+comes from a step, an Arp, a Delay copy, the Looper, a press on the grid or a
+MIDI keyboard. The slot keeps listening while Glide is off, so the first slide
+after you turn it on starts from the last notes you played. One catch on the
+keyboard: your fingers never land a chord on exactly the same instant, so a
+played chord glides one note at a time. The Drum kit skips Glide; its Sweep
+Pitch already does the swoopy thing.
+
+### Unison
+
+Synth, FM and Plucked slots also get **Unison**, after Glide: every note
+plays as a little stack of detuned copies, the old trick for big, wide leads
+and pads.
+
+- **Voices** is how many copies each note plays, 1 to 4. At 1 (the start) it
+  is just the plain note.
+- **Detune** is how far apart the outermost copies sit, 0 to 50 cents (12 to
+  start). The copies are spread evenly around the note. Synth and FM copies
+  each start their wave at their own point, and Plucked copies each get their
+  own pluck, so they shimmer instead of starting in lockstep.
+
+The copies share out the note's level, so a stack plays about as loud as one
+plain note. Each copy is a real voice, though, so it counts against the slot's
+eight voices and the budget all instruments share: at 4 Voices, a two-note
+chord already fills the slot, and a bigger chord steals older notes the way any
+extra note does. When a note has to make way, all its copies go together, and a
+note never sounds with only some of its copies, so nothing is left humming
+detuned on its own. Vibrato, Glide and Bend move every copy. The copies all sit in the
+middle of the stereo picture; for width, add a Chorus or lean on a bus's own
+spread. The Sampler has no Unison; a Chorus on its bus does the same
+thickening.
+
 **Slot Actions** at the bottom of a slot has **Clone**, which copies the slot
 to the first empty one (with its MIDI output off), and **Reset**, which empties the slot (Type goes back to none) so you can
 start it fresh. Both ask first.

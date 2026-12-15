@@ -179,5 +179,10 @@ fn sample_voice(
         declick: Default::default(),
         start_delay: 0,
         started_sample: 0,
+        bend_st: 0.0,
+        vibrato: Default::default(),
+        glide: Default::default(),
+        note_st: 0.0,
+        released_sample: u64::MAX,
     }
 }

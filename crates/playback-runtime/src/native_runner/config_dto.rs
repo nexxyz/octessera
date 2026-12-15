@@ -8,7 +8,10 @@ mod layer;
 mod mixer;
 mod runtime;
 pub(super) use device::DeviceRuntimeConfigDto;
-pub(super) use instrument::{InstrumentDto, MidiDrumDto, SampleDto, SampleSlotDto, TileStampDto};
+pub(super) use instrument::{
+    GlideDto, InstrumentDto, MidiDrumDto, SampleDto, SampleSlotDto, TileStampDto, UnisonDto,
+    VibratoDto,
+};
 pub(super) use layer::{BuildDto, LayerDto, LinkDto, NoteStampDto, PatternStepDto, PitchDto};
 pub(super) use mixer::{FxBusDto, FxSlotDto, MixerDto};
 pub(super) use runtime::{

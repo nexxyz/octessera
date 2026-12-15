@@ -201,7 +201,7 @@ fn stealing_takes_the_quietest_voice_then_the_oldest_not_the_lowest_lane() {
     start(5, 1, 100, 1.0);
     let now = 48_000;
     let lane = |pool: &SampleVoicePool, slot| {
-        pool.slot_steal_candidate(slot, now, 48_000)
+        pool.slot_steal_candidate(slot, now, 48_000, 0)
             .map(|candidate| candidate.lane)
     };
     assert_eq!(lane(&pool, 0), Some(3));

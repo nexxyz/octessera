@@ -468,13 +468,13 @@ change; only the distance per detent does.
 - Time steps snap to the step size; frequency steps always move at least one stored unit. Curved
   rows ignore the row's linear `step`.
 - Time rows include envelope Attack/Decay/Release on every instrument; Plucked Decay; Drum Decay,
-  Attack, and Sweep Time; `Note Length`, MIDI Drum `Gate`, bus FX delay/slice/
-  compressor/duck times, mod-delay `Base` and `Depth` (stored in tenths), and the Play FX
-  times (Freeze `Release`, Filter Sweep `Sweep In`/`Sweep Out`, Pitch Shift `Slide In`/
-  `Slide Out`).
-- Frequency rows include Plucked `Body Freq`, FX `Rate`, `Center`, EQ `Mid Freq`, and the Play
-  Stutter `Rate`. Instrument filter cutoffs keep their logarithmic `0..255` index with linear
-  steps.
+  Attack, and Sweep Time; instrument Vibrato `Delay`; `Note Length`, MIDI Drum `Gate`, bus FX
+  delay/slice/compressor/duck times, mod-delay `Base` and `Depth` (stored in tenths), and the Play
+  FX times (Freeze `Release`, Filter Sweep `Sweep In`/`Sweep Out`, Pitch Shift
+  `Slide In`/`Slide Out`).
+- Frequency rows include Plucked `Body Freq`, instrument Vibrato `Rate`, FX `Rate`, `Center`, EQ
+  `Mid Freq`, and the Play Stutter `Rate`. Instrument filter cutoffs keep their logarithmic `0..255`
+  index with linear steps.
 - Bipolar mod-delay `Feedback` stays linear. `Play > XY > Glide` and `Play > Transpose > Bend Glide` are time rows like the others.
 - Faders rows, Play XY, layer X/Y axes and MIDI CC In map onto the same curve: the value at a
   share of a target's range is the one whose value bar shows that share, so a Wah `Center`
@@ -588,7 +588,9 @@ change; only the distance per detent does.
   reach the runtime like Control Changes, the latest per channel and controller each tick. A pitch
   bend on channel n (Notes In on) moves the Live Inst of layer Ln: an internal slot bends by its
   `Bend Range` (`instruments.N.bendRange`, 0..24 semitones, default 2) times the bend, per block
-  with a 10 ms glide, sounding notes included, its filter Key Tracking following the bent pitch;
+  with a 10 ms glide, sounding notes included, its filter Key Tracking following the bent pitch
+  (and a slot's Vibrato, `instruments.N.vibrato`, multiplies on top per voice, see
+  [menu-tree/shape.md](menu-tree/shape.md); it never reaches MIDI out);
   a MIDI Inst. slot sends the bend on its own channel unchanged (14 bits). Send MIDI `All` copies
   an internal slot's bend to MIDI out as its share of the slot's Bend Range (14 bits, 8192 the center), as a keyboard's bend passes through; the receiving synth's bend range should match the slot's Bend Range; while that Bend Range is 0 the copy stays at center. A MIDI Inst. slot sends its Bend row and strip moves as a pitch bend ramp over the 10 ms slot glide, one bend per tick and none while unchanged. The strip's own glide is `Play > Transpose > Bend Glide` (`bendGlideMs`, 0..1000 ms, default 80, saved with the patch, mappable): the strip reaches a held column over that time and springs back over 15/8 of it (80 ms in, 150 ms out by default; both instant at 0, a single bend each way). The ramp is paced by time, one bend per host tick, so a long glide has as many steps per second as a short one, on a MIDI Inst. slot and in the Send MIDI `All` copy of an internal slot's bend alike. The echo guard drops a
   pitch bend or channel pressure coming back with the value just sent, as it does a CC.
@@ -1628,8 +1630,10 @@ is one of the keys under test.
 - Everything else switches at once: envelope times and sustain, waveforms, octaves, filter and FX
   types, FM Ratio and Fine, values a voice reads only when it starts (Pluck pick, dispersion, and
   body; drum per-sound values; Sampler Tune, Gain, Velocity, Env Amount, Key Tracking, and
-  envelope stages before Release), FX Rates, Attack and Release,
-  Glitch Chance and Slice, and Bitcrusher Bits and Rate Div.
+  envelope stages before Release; instrument Vibrato Delay and Phase; instrument Glide and
+  Unison), FX Rates, Attack and Release, Glitch Chance and Slice, Bitcrusher Bits and Rate Div,
+  and instrument Vibrato Enabled, Depth and Rate (each voice moves its vibrato pitch once per
+  render block anyway).
 - Delay Time, in ms or as a note (up to 6 s, a 1/1 at 40 BPM), glides to a new value like tape
   on a 50 ms curve whenever it changes live: a menu edit, a tempo change in note mode, Aux, a
   Fader, or modulation. A patch or config load lands on its Time at once. Either way the echoes
@@ -2094,6 +2098,33 @@ Keys (instruments in either Note Mode):
   three rows show only in Note Mode `oneshot`, with only the row their mode uses. A MIDI Drum
   keeps its own Gate (ms) and a pitched Arp turn its Gate of the Arp Speed. A Notes In key plays a One-Shot slot the same way, its key-up a note-off that ends
   the note early only with `Note Off` at `cut`.
+- `Glide` (Synth, FM, Plucked, Sampler; `instruments.N.glide`, Time 0..2000 ms, default 0 = off,
+  Mode `always` | `legato`, default `always`) slides each new note's pitch in from the slot's
+  previous chord, linearly in semitones over Time. The engine groups the chords: notes of the slot
+  that start on the same audio frame are one chord, so a step's chord, an Arp turn, a Delay copy, a
+  Looper replay, a live press and a Notes In key all glide alike, each from whatever the slot
+  played last. A chord's notes take the previous chord's notes in pitch order, lowest from lowest;
+  notes past the previous chord's count, and a single note, slide from the nearest previous
+  pitch. A hand-played Notes In chord reaches the engine a few ms apart, so its notes glide one
+  after another, each from the note before. Two rare timings split or merge chords the same
+  way: a step whose notes reach the audio thread late, across two blocks, plays as two chords,
+  and notes of different pulses pushed to the end of a Stop's cut start on one frame and glide
+  as one chord. `legato` glides only a chord that starts while another note of the slot is still
+  held (Hold mode or a Gate still open; a note-off on the new chord's own frame counts as
+  released); `always` glides from the previous chord even after it ended. The slot remembers its
+  chords while Time is 0 too, so turning Glide on slides from the last notes played. Stop, Panic,
+  a patch load and a change of the slot's Type forget the previous chord. A Sampler glides by its
+  hits' tile pitch. `Unison` (Synth, FM, Plucked; `instruments.N.unison`, Voices 1..4, default 1
+  = off, Detune 0..50 c, default 12) sounds each note as Voices copies spaced evenly over Detune
+  cents, centered on the note, each at `1/sqrt(Voices)` of the note's level so the stack plays
+  about as loud as one note. Synth and FM copies start at their own oscillator phases, Plucked
+  copies from their own pluck noise (the same on every render). All copies sit at the slot's pan:
+  width comes from a Chorus or a bus's own spread. The copies are voices of the slot's limit of
+  8 and of the shared budget: at 4 Voices a two-note chord fills the slot, and a bigger chord
+  steals older notes as any note does. A steal takes all of a note's copies together, and a note
+  sounds all its copies or none (with Voice Stealing off, a note that cannot fit every copy is
+  dropped). Vibrato, Glide and Bend move every copy. Glide Time 0 and Voices 1 leave the slot
+  sounding exactly as without them.
 - The runtime still passes a note-off to the engine and MIDI out only while its note sounds on
   that lane (held, or inside its Gate), so a note-off after a One-Shot note ended on its own sends
   nothing either. A re-strike

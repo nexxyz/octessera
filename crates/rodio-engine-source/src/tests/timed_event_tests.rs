@@ -2,30 +2,30 @@ use super::*;
 use std::sync::Arc;
 use std::time::Duration;
 
-const RATE: u32 = 48_000;
-const BLOCK: usize = 128;
+pub(super) const RATE: u32 = 48_000;
+pub(super) const BLOCK: usize = 128;
 const OFFSET: usize = 37;
 
 /// Refills a source at the ideal time of each block, as a perfectly steady output device would.
-struct SteadyOutput {
+pub(super) struct SteadyOutput {
     base: Instant,
     frame: u64,
 }
 
 impl SteadyOutput {
-    fn new() -> Self {
+    pub(super) fn new() -> Self {
         Self {
             base: Instant::now(),
             frame: 0,
         }
     }
 
-    fn at(&self, frame: usize) -> Option<Instant> {
+    pub(super) fn at(&self, frame: usize) -> Option<Instant> {
         let nanos = (frame as u64 * 1_000_000_000).div_ceil(u64::from(RATE));
         Some(self.base + Duration::from_nanos(nanos))
     }
 
-    fn render(&mut self, source: &mut EngineSource, blocks: usize) -> Vec<f32> {
+    pub(super) fn render(&mut self, source: &mut EngineSource, blocks: usize) -> Vec<f32> {
         let mut rendered = Vec::new();
         for _ in 0..blocks {
             source.refill_at(self.at(self.frame as usize).expect("refill time"));
@@ -46,7 +46,7 @@ fn note_on(at: Option<Instant>) -> EngineEvent {
     }
 }
 
-fn inline_source() -> (EngineEventSender, EngineSource) {
+pub(super) fn inline_source() -> (EngineEventSender, EngineSource) {
     let (tx, rx) = event_queue();
     (tx, EngineSource::with_block_frames(rx, RATE, BLOCK))
 }

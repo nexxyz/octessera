@@ -16,6 +16,8 @@ fn profile_snapshot_reports_active_counts_and_steals() {
                     pan_pos: 0,
                     volume: 100.0,
                 }),
+                vibrato: Default::default(),
+                voicing: Default::default(),
             },
             InstrumentSlotConfig {
                 fm: None,
@@ -28,6 +30,8 @@ fn profile_snapshot_reports_active_counts_and_steals() {
                     pan_pos: 1,
                     volume: 100.0,
                 }),
+                vibrato: Default::default(),
+                voicing: Default::default(),
             },
         ],
         mixer: Some(MixerConfig {

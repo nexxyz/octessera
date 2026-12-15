@@ -262,6 +262,8 @@ fn synth_engine(cfg: SynthConfig) -> SynthEngine {
             kind: "synth".to_string(),
             synth: cfg,
             mixer: None,
+            vibrato: Default::default(),
+            voicing: Default::default(),
         }],
         mixer: None,
         pan_positions: DEFAULT_PAN_POSITIONS,

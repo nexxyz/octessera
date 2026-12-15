@@ -8,8 +8,10 @@ use super::fast_values::*;
 
 mod drum;
 pub(in crate::native_runner) mod fm;
+mod glide_unison;
 mod json_voice;
 pub(in crate::native_runner) mod pluck;
+mod vibrato;
 
 impl NativeRunner {
     pub(super) fn apply_instrument_menu_key_fast(&mut self, key: &str) -> Option<bool> {
@@ -55,6 +57,14 @@ impl NativeRunner {
             }
             suffix if suffix.starts_with("drum.") => {
                 return drum::apply_drum_menu_key(self, index, key, suffix)
+            }
+            suffix if suffix.starts_with("vibrato.") => {
+                return Some(vibrato::apply_vibrato_menu_key(self, index, key, suffix))
+            }
+            suffix if suffix.starts_with("glide.") || suffix.starts_with("unison.") => {
+                return Some(glide_unison::apply_glide_unison_menu_key(
+                    self, index, key, suffix,
+                ))
             }
             suffix if suffix.starts_with("midiDrum.") => {
                 return Some(self.fast_midi_drum_key(index, key, suffix))

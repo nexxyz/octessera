@@ -101,6 +101,18 @@ Shape
 │   │   └── Pan: [0..32]                         ← 33-position scale, 16 = center; bus-routed slots show a dim `Pan: from bus` row instead (bus inputs are mono; the bus pans them)
 │   ├── Bend Range: [0..24] st                   ← internal types only; saved (`instruments.N.bendRange`), default 2; how far a full pitch bend moves this slot; 0 means the wheel bends no pitch, so it is free to drive targets through CC In PB
 │   ├── Bend: [-100..100] %                      ← internal types and MIDI Inst. (which sends it as a pitch bend ramp on its channel); live only, never saved, 0 after a load; share of Bend Range; a binding target (Aux, faders, XY, LFOs, CC In, X/Y)
+│   ├── Vibrato (group)                          ← internal types only; saved with the patch (`instruments.N.vibrato`); every voice runs its own LFO in the engine, restarted at Phase on each note, on top of the slot's bend; never sent to MIDI out
+│   │   ├── Enabled: [on | off]                  ← default off; off or Depth 0 leave every voice on its plain path
+│   │   ├── Depth: [0..100] c                    ← default 20; the swing either way, in cents
+│   │   ├── Rate: [0.5..12] Hz (frequency steps) ← default 5.5; saved in hundredths of a hertz (`rateHz` 50..1200)
+│   │   ├── Delay: [0..2000] ms (time steps)     ← default 0; each note starts straight and the depth fades in linearly over Delay; an edit reaches new notes only, sounding ones keep the Delay they started with
+│   │   └── Phase: [0..360] deg step 5           ← default 0; where each note's LFO starts: 0 the middle rising, 90 the top
+│   ├── Glide (group)                            ← Synth, FM, Plucked and Sampler only (Drum has its own Sweep Pitch); saved with the patch (`instruments.N.glide`); the engine slides each new note in from the slot's previous chord
+│   │   ├── Time: [Off, 10..2000] ms (time steps) ← default Off (0); the slide takes this long whatever the interval, linear in semitones; Off keeps every note on its plain path
+│   │   └── Mode: [always | legato]              ← default always; legato glides only into a note that starts while another note of the slot is still held (Hold mode, a long Gate); always also glides from a released one
+│   ├── Unison (group)                           ← Synth, FM and Plucked only (a Sampler thickens with the Chorus FX); saved with the patch (`instruments.N.unison`)
+│   │   ├── Voices: [1..4]                       ← default 1 (off); each note sounds this many copies at 1/sqrt(Voices) level each, each one a voice of the slot's limit of 8 and the shared budget (at 4, two notes fill the slot); a note sounds all its copies or none, and a steal takes them together
+│   │   └── Detune: [0..50] c                    ← default 12; cents between the lowest and highest copy, the copies spaced evenly and centered on the note; Synth and FM copies start at their own phases, Plucked copies from their own pluck; all copies sit at the slot's pan (width comes from Chorus or a bus's spread)
 │   ├── Signal (action)                          ← internal types only; full-screen scope / spectrum / waterfall of this slot
 │   ├── Auto Label: [on | off]                   ← on: label follows Type (`Synth`, `FM`, `Plucked`, `Drum`, `Sampler`, `MIDI Inst.`, `MIDI Drum`)
 │   ├── Name: (text, max 32)                     ← editing sets Auto Label off; uppercase, lowercase, digits, space, `_`, `-`
