@@ -50,25 +50,52 @@ pub(super) fn resident_pages() -> Vec<usize> {
 
 /// Reads one byte of each page so a page swapped out while the lock was lifted comes back and
 /// is locked again; returns how many were read. `process_vm_readv` answers a page that has
-/// since been unmapped with an error instead of a signal.
+/// since been unmapped with an error instead of a signal. Pages go in batches of up to 1024
+/// iovecs; a batch that comes back short is read again page by page.
 #[cfg(all(target_os = "linux", not(board_host), not(test)))]
 pub(super) fn touch_pages(pages: &[usize]) -> usize {
-    let mut byte = 0_u8;
-    let local = libc::iovec {
-        iov_base: (&mut byte as *mut u8).cast(),
-        iov_len: 1,
-    };
-    pages
-        .iter()
-        .filter(|page| {
-            let remote = libc::iovec {
-                iov_base: **page as *mut libc::c_void,
+    const BATCH: usize = 1024;
+    let mut bytes = [0_u8; BATCH];
+    let mut touched = 0;
+    for batch in pages.chunks(BATCH) {
+        let local: Vec<libc::iovec> = (0..batch.len())
+            .map(|index| libc::iovec {
+                iov_base: bytes[index..].as_mut_ptr().cast(),
                 iov_len: 1,
-            };
-            // SAFETY: both iovecs describe one byte; the kernel reads it from this process.
-            unsafe { libc::process_vm_readv(libc::getpid(), &local, 1, &remote, 1, 0) == 1 }
-        })
-        .count()
+            })
+            .collect();
+        let remote: Vec<libc::iovec> = batch
+            .iter()
+            .map(|page| libc::iovec {
+                iov_base: *page as *mut libc::c_void,
+                iov_len: 1,
+            })
+            .collect();
+        if read_remote(&local, &remote) == batch.len() as isize {
+            touched += batch.len();
+        } else {
+            touched += (0..batch.len())
+                .filter(|index| read_remote(&local[*index..=*index], &remote[*index..=*index]) == 1)
+                .count();
+        }
+    }
+    touched
+}
+
+#[cfg(all(target_os = "linux", not(board_host), not(test)))]
+fn read_remote(local: &[libc::iovec], remote: &[libc::iovec]) -> isize {
+    // SAFETY: each local iovec points at its own byte of a live buffer and the remote ones name
+    // single bytes of this process, which the kernel reads or refuses.
+    unsafe {
+        libc::process_vm_readv(
+            libc::getpid(),
+            local.as_ptr(),
+            local.len() as libc::c_ulong,
+            remote.as_ptr(),
+            remote.len() as libc::c_ulong,
+            0,
+        )
+    }
 }
 
 #[cfg(all(target_os = "linux", not(board_host), not(test)))]

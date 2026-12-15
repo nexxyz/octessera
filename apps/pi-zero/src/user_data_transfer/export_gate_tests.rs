@@ -37,7 +37,7 @@ impl StopAcker {
         let (flag, service) = (done.clone(), service.clone());
         let handle = thread::spawn(move || {
             while !flag.load(Ordering::Acquire) {
-                if service.transport_stop_requested() {
+                if service.transport_stop_requested().is_some() {
                     service.transport_stopped();
                 }
                 thread::sleep(Duration::from_millis(2));
@@ -134,7 +134,7 @@ fn an_export_while_stopped_asks_nothing() {
         RuntimeStoreResult::UserDataTransferStatus { status }
             if status.phase == RuntimeUserDataTransferPhase::ConfirmExport
     )));
-    assert!(!service.transport_stop_requested());
+    assert!(service.transport_stop_requested().is_none());
     service.stop();
     let _ = fs::remove_dir_all(root);
 }
@@ -145,7 +145,7 @@ fn confirming_an_export_while_playing_stops_playback_and_exports() {
 
     let (status, _) = export_while_asking(&service, &code, |service| {
         assert!(!input(service, MAIN));
-        assert!(service.transport_stop_requested());
+        assert!(service.transport_stop_requested().is_some());
         service.transport_stopped();
     });
 
@@ -165,7 +165,7 @@ fn canceling_an_export_while_playing_ends_the_request_with_an_error() {
     assert_eq!(status, 409);
     assert!(body.contains("export_declined"), "{body}");
     assert!(body.contains("Stop playback to export"), "{body}");
-    assert!(!service.transport_stop_requested());
+    assert!(service.transport_stop_requested().is_none());
     assert!(!service.playback_hold_flag().load(Ordering::Acquire));
     service.stop();
     let _ = fs::remove_dir_all(root);
@@ -294,7 +294,7 @@ fn confirming_a_restore_while_playing_stops_playback_before_the_backup_runs() {
 
     assert!(!input(&service, MAIN));
 
-    assert!(service.transport_stop_requested());
+    assert!(service.transport_stop_requested().is_some());
     service.transport_stopped();
     service.join_restore_worker();
     let status = restore_request(&service, "GET", "/restore/status", &code, &[]);
@@ -342,7 +342,7 @@ fn a_restore_stops_the_transport_even_when_the_published_state_says_stopped() {
     assert!(!input(&service, MAIN));
 
     assert!(service.playback_hold_flag().load(Ordering::Acquire));
-    assert!(service.transport_stop_requested());
+    assert!(service.transport_stop_requested().is_some());
     thread::sleep(Duration::from_millis(150));
     let status = restore_request(&service, "GET", "/restore/status", &code, &[]);
     assert!(String::from_utf8(status.1).unwrap().contains("restoring"));
@@ -364,6 +364,7 @@ fn a_stopped_export_without_a_stop_acknowledgement_is_refused_before_it_runs() {
 
     assert_eq!(status, 503);
     assert!(String::from_utf8_lossy(&body).contains("playback_not_stopped"));
+    assert!(service.transport_stop_requested().is_none());
     assert!(!service.playback_hold_flag().load(Ordering::Acquire));
     service.stop();
     let _ = fs::remove_dir_all(root);
@@ -383,6 +384,7 @@ fn a_restore_that_cannot_stop_playback_fails_unchanged_before_the_backup() {
 
     let status = restore_request(&service, "GET", "/restore/status", &code, &[]);
     assert!(String::from_utf8(status.1).unwrap().contains("failed"));
+    assert!(service.transport_stop_requested().is_none());
     assert!(queued_results(&service).iter().any(|result| matches!(
         result,
         RuntimeStoreResult::UserDataRestoreStatus { status }
@@ -467,7 +469,7 @@ fn a_client_that_hangs_up_during_the_question_drops_it_without_stopping_playback
         assert!(Instant::now() < deadline, "the question stayed up");
         thread::sleep(Duration::from_millis(10));
     }
-    assert!(!service.transport_stop_requested());
+    assert!(service.transport_stop_requested().is_none());
     assert!(matches!(
         service.inner.state.lock().unwrap().export,
         ExportGate::Idle

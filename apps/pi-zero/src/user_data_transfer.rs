@@ -10,7 +10,7 @@ use std::collections::VecDeque;
 use std::fs;
 use std::net::{IpAddr, Ipv4Addr, SocketAddr, TcpListener};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicU8, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
@@ -124,7 +124,7 @@ struct TransferInner {
     config: TransferConfig,
     stop: AtomicBool,
     playing: AtomicBool,
-    stop_requested: AtomicBool,
+    stop_requested: AtomicU8,
     transport_publications: AtomicU64,
     playback_hold: Arc<AtomicBool>,
     export_confirm_ms: AtomicU64,
@@ -278,7 +278,7 @@ impl UserDataTransferService {
                 config,
                 stop: AtomicBool::new(false),
                 playing: AtomicBool::new(false),
-                stop_requested: AtomicBool::new(false),
+                stop_requested: AtomicU8::new(export_gate::STOP_NONE),
                 transport_publications: AtomicU64::new(0),
                 playback_hold: Arc::new(AtomicBool::new(false)),
                 export_confirm_ms: AtomicU64::new(EXPORT_CONFIRM_LIFETIME.as_millis() as u64),
@@ -311,6 +311,7 @@ mod restore_worker;
 mod session;
 
 pub(crate) use barrier::{RestorePreflight, StoreWriteBarrier};
+pub(crate) use export_gate::TransportStop;
 use export_gate::{ExportGate, PlaybackHold, EXPORT_CONFIRM_LIFETIME};
 use session::{
     queue_runtime_status, queue_transfer_status, revoke_inner, ACCEPT_POLL, IO_TIMEOUT,

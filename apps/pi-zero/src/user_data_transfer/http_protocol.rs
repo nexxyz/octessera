@@ -145,3 +145,37 @@ pub(super) fn response_header(
     )
     .into_bytes()
 }
+
+/// Whether the client hung up: a peek reads end-of-stream or an error. A peek that would block
+/// means the client is still there. On Unix the peek is a `recv` with its own non-blocking flag,
+/// so the socket's mode never changes under the writer.
+#[cfg(unix)]
+pub(super) fn peer_closed(stream: &TcpStream) -> bool {
+    use std::os::fd::AsRawFd;
+    let mut byte = 0_u8;
+    // SAFETY: the buffer is one valid byte and the descriptor belongs to `stream`.
+    let read = unsafe {
+        libc::recv(
+            stream.as_raw_fd(),
+            (&mut byte as *mut u8).cast(),
+            1,
+            libc::MSG_PEEK | libc::MSG_DONTWAIT,
+        )
+    };
+    read == 0
+        || (read < 0 && std::io::Error::last_os_error().kind() != std::io::ErrorKind::WouldBlock)
+}
+
+#[cfg(not(unix))]
+pub(super) fn peer_closed(stream: &TcpStream) -> bool {
+    if stream.set_nonblocking(true).is_err() {
+        return false;
+    }
+    let mut byte = [0_u8; 1];
+    let closed = match stream.peek(&mut byte) {
+        Ok(read) => read == 0,
+        Err(error) => error.kind() != std::io::ErrorKind::WouldBlock,
+    };
+    let _ = stream.set_nonblocking(false);
+    closed
+}

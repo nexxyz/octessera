@@ -26,7 +26,10 @@ impl UserDataTransferService {
             } else {
                 self.inner.store_write_barrier.invalidate();
                 hold = Some(PlaybackHold::new(&self.inner.playback_hold));
-                self.inner.stop_requested.store(true, Ordering::Release);
+                super::export_gate::request_transport_stop(
+                    &self.inner,
+                    super::export_gate::TransportStop::Always,
+                );
                 state.restore = RestoreState::Restoring {
                     session: pending.session.clone(),
                 };

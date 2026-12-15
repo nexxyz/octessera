@@ -28,11 +28,11 @@ impl<M: ProcessMemory> Drop for LiftedMemoryLock<M> {
     fn drop(&mut self) {
         self.memory.return_free();
         if let Err(error) = self.memory.lock() {
-            eprintln!("Audio memory relock after export failed: {error}");
+            eprintln!("Audio memory relock after backup failed: {error}");
         }
         let touched = self.memory.touch_pages(&self.resident);
         eprintln!(
-            "Audio memory re-touched {touched} of {} pages after export",
+            "Audio memory re-touched {touched} of {} pages after backup",
             self.resident.len()
         );
     }

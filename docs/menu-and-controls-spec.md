@@ -983,10 +983,18 @@ behavior primary red), so a mute never reads as a section color.
    while the transport plays asks the same way: the card becomes `Export backup?` / `Stop playback` /
    `and export?` / `Main: Confirm` / `Back: Cancel`; Main stops playback and the export runs, Back
    or 60 seconds without an answer ends the request with HTTP 409 (`export_declined` or
-   `export_not_confirmed`, `Stop playback to export`). A stopped board exports without asking.
+   `export_not_confirmed`, `Stop playback to export`). If the client hangs up while the question is
+   up (Ctrl-C on `curl`), the question is dropped (`export_abandoned`), the card disappears and
+   playback is left alone. After Main the runtime must acknowledge the stop before the export
+   starts; without that acknowledgement the request ends with HTTP 503 `playback_not_stopped`
+   and nothing is exported. A stopped or paused board exports without asking and without
+   touching the transport (its pause position, live notes and MIDI stay as they are). A restore
+   approval always stops the transport; if the runtime does not acknowledge the stop, the restore
+   fails unchanged (`Restore failed` / `Nothing was` / `changed.`) before any backup is written.
    While an export or a pre-restore backup runs, the process memory lock is lifted so freed
-   memory goes back to the system, then locked again; every way of starting the transport (the Play button, MIDI Start, MIDI Continue) is refused in the
-   runner with the toast `Exporting...` until the lock is back and the run has ended. The desktop simulator has no Backup / Restore, so none of this
+   memory goes back to the system, then locked again, and the pages that were in RAM before are
+   read back in so none stay in swap; every way of starting the transport (the Play button, MIDI Start, MIDI Continue) is refused in the
+   runner with the toast `Exporting...` until the lock is back, those pages are re-touched and the run has ended. The desktop simulator has no Backup / Restore, so none of this
    applies there. The answer, the restore's
    progress and its result wake the OLED as well. A failed restore reads `Restore failed` over
    `Nothing was` / `changed.` / `Close` when the live data is as it was (it failed before the

@@ -1,6 +1,26 @@
 use super::*;
 use crate::audio_priority::{LiftedMemoryLock, ProcessMemory};
 
+pub(super) const STOP_NONE: u8 = 0;
+const STOP_IF_PLAYING: u8 = 1;
+const STOP_ALWAYS: u8 = 2;
+
+/// What a stop request asks of the runtime. An export only needs a playing transport stopped,
+/// and leaves a paused or stopped one as it is; a restore replaces everything and always stops.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum TransportStop {
+    IfPlaying,
+    Always,
+}
+
+pub(super) fn request_transport_stop(inner: &TransferInner, stop: TransportStop) {
+    let value = match stop {
+        TransportStop::IfPlaying => STOP_IF_PLAYING,
+        TransportStop::Always => STOP_ALWAYS,
+    };
+    inner.stop_requested.store(value, Ordering::Release);
+}
+
 pub(super) const EXPORT_CONFIRM_LIFETIME: Duration = Duration::from_secs(60);
 const TRANSPORT_STOP_WAIT: Duration = if cfg!(test) {
     Duration::from_millis(400)
@@ -106,7 +126,7 @@ pub(super) fn begin_export(
     };
     wait_for_fresh_transport_state(inner);
     if !inner.playing.load(Ordering::Acquire) {
-        inner.stop_requested.store(true, Ordering::Release);
+        request_transport_stop(inner, TransportStop::IfPlaying);
         return verified_stop(inner, run);
     }
     {
@@ -193,20 +213,6 @@ fn wait_for_fresh_transport_state(inner: &TransferInner) {
     }
 }
 
-/// Whether the client hung up: a non-blocking peek reads end-of-stream or an error.
-pub(super) fn peer_closed(stream: &std::net::TcpStream) -> bool {
-    if stream.set_nonblocking(true).is_err() {
-        return false;
-    }
-    let mut byte = [0_u8; 1];
-    let closed = match stream.peek(&mut byte) {
-        Ok(read) => read == 0,
-        Err(error) => error.kind() != std::io::ErrorKind::WouldBlock,
-    };
-    let _ = stream.set_nonblocking(false);
-    closed
-}
-
 /// Runs `work` with playback held and the memory lock lifted. The lock comes back, after the
 /// heap is trimmed, before the hold ends, so playback can never start unlocked.
 pub(super) fn run_export<M: ProcessMemory, T>(
@@ -220,14 +226,16 @@ pub(super) fn run_export<M: ProcessMemory, T>(
     Ok(work())
 }
 
-/// Waits until the runtime has stopped the transport an approval asked it to stop.
+/// Waits until the runtime has stopped the transport an approval asked it to stop; a request
+/// nobody answered in time is withdrawn, so a loop that recovers later does not stop playback.
 pub(super) fn wait_for_transport_stop(inner: &TransferInner) -> bool {
     let deadline = Instant::now() + TRANSPORT_STOP_WAIT;
     loop {
-        if !inner.stop_requested.load(Ordering::Acquire) {
+        if inner.stop_requested.load(Ordering::Acquire) == STOP_NONE {
             return true;
         }
         if Instant::now() >= deadline {
+            inner.stop_requested.store(STOP_NONE, Ordering::Release);
             return false;
         }
         thread::sleep(ACCEPT_POLL);
@@ -250,8 +258,12 @@ impl UserDataTransferService {
 
     /// An approval on the device asked for playback to stop; the runtime then calls
     /// `transport_stopped`.
-    pub(crate) fn transport_stop_requested(&self) -> bool {
-        self.inner.stop_requested.load(Ordering::Acquire)
+    pub(crate) fn transport_stop_requested(&self) -> Option<TransportStop> {
+        match self.inner.stop_requested.load(Ordering::Acquire) {
+            STOP_IF_PLAYING => Some(TransportStop::IfPlaying),
+            STOP_ALWAYS => Some(TransportStop::Always),
+            _ => None,
+        }
     }
 
     /// Answers every stop request like the Pi loop does, for tests with no loop; ends with the
@@ -261,7 +273,7 @@ impl UserDataTransferService {
         let inner = Arc::downgrade(&self.inner);
         thread::spawn(move || {
             while let Some(inner) = inner.upgrade() {
-                inner.stop_requested.store(false, Ordering::Release);
+                inner.stop_requested.store(STOP_NONE, Ordering::Release);
                 drop(inner);
                 thread::sleep(Duration::from_millis(2));
             }
@@ -270,11 +282,13 @@ impl UserDataTransferService {
 
     #[cfg(test)]
     pub(crate) fn test_request_transport_stop(&self) {
-        self.inner.stop_requested.store(true, Ordering::Release);
+        request_transport_stop(&self.inner, TransportStop::IfPlaying);
     }
 
     pub(crate) fn transport_stopped(&self) {
-        self.inner.stop_requested.store(false, Ordering::Release);
+        self.inner
+            .stop_requested
+            .store(STOP_NONE, Ordering::Release);
     }
 
     /// Main or Back on the export question. `false` when no question is open.
@@ -290,7 +304,7 @@ impl UserDataTransferService {
         }
         *answer = Some(approved);
         if approved {
-            self.inner.stop_requested.store(true, Ordering::Release);
+            request_transport_stop(&self.inner, TransportStop::IfPlaying);
         }
         queue_transfer_status(&mut state);
         true

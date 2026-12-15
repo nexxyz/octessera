@@ -75,19 +75,26 @@ pub(crate) fn dispatch(
     dispatch_runtime_message(playback, runner, adapter, message)
 }
 
-/// Stops the transport when an export or restore asked for it, and says so; every tick polls
-/// this, so a stopped, idle board answers without waiting for an input.
+/// Stops a playing transport when an export or restore asked for it, and says so once it no
+/// longer plays; a paused or stopped one is left as it is for an export. A request that is still
+/// standing is retried on the next tick. Every tick polls this, so an idle board answers
+/// without waiting for an input.
 fn service_transport_stop(
     playback: &mut PlaybackRuntime,
     runner: &mut NativeRunner,
     adapter: &mut PiHostAdapter,
 ) -> Result<(), String> {
-    if !adapter.transport_stop_requested() {
+    let Some(stop) = adapter.transport_stop_requested() else {
         return Ok(());
+    };
+    let playing = crate::hardware_runtime_scheduler::is_playing(playback);
+    if playing || stop == crate::user_data_transfer::TransportStop::Always {
+        dispatch_runtime_message(playback, runner, adapter, HostMessage::TransportStop)?;
     }
-    let stopped = dispatch_runtime_message(playback, runner, adapter, HostMessage::TransportStop);
-    adapter.transport_stopped();
-    stopped
+    if !crate::hardware_runtime_scheduler::is_playing(playback) {
+        adapter.transport_stopped();
+    }
+    Ok(())
 }
 
 pub fn dispatch_runtime_message(
