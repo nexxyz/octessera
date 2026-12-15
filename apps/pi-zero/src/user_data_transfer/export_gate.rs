@@ -2,7 +2,11 @@ use super::*;
 use crate::audio_priority::{LiftedMemoryLock, ProcessMemory};
 
 pub(super) const EXPORT_CONFIRM_LIFETIME: Duration = Duration::from_secs(60);
-const TRANSPORT_STOP_WAIT: Duration = Duration::from_secs(3);
+const TRANSPORT_STOP_WAIT: Duration = if cfg!(test) {
+    Duration::from_millis(400)
+} else {
+    Duration::from_secs(3)
+};
 const FRESH_TRANSPORT_WAIT: Duration = Duration::from_millis(250);
 
 /// Where an HTTP export stands. An export runs with playback stopped: while the transport plays
@@ -75,17 +79,21 @@ pub(super) fn begin_export(inner: &Arc<TransferInner>) -> Result<ExportRun, Expo
             .state
             .lock()
             .map_err(|_| error(503, "unavailable", "the transfer is unavailable"))?;
-        if !matches!(state.export, ExportGate::Idle)
-            || !matches!(
-                state.restore,
-                RestoreState::None | RestoreState::Finished { .. }
-            )
-        {
-            return Err(error(
-                409,
-                "export_busy",
-                "another export or restore is running",
-            ));
+        if !matches!(state.export, ExportGate::Idle) {
+            return Err(error(409, "export_busy", "another export is running"));
+        }
+        match state.restore {
+            RestoreState::None | RestoreState::Finished { .. } => {}
+            RestoreState::Pending(_) => {
+                return Err(error(
+                    409,
+                    "export_busy",
+                    "a restore is waiting for Main or Back on the device: answer it first",
+                ));
+            }
+            RestoreState::Restoring { .. } => {
+                return Err(error(409, "export_busy", "a restore is running"));
+            }
         }
         state.export = ExportGate::Running;
     }
@@ -95,7 +103,8 @@ pub(super) fn begin_export(inner: &Arc<TransferInner>) -> Result<ExportRun, Expo
     };
     wait_for_fresh_transport_state(inner);
     if !inner.playing.load(Ordering::Acquire) {
-        return Ok(run);
+        inner.stop_requested.store(true, Ordering::Release);
+        return verified_stop(inner, run);
     }
     {
         let mut state = inner
@@ -143,6 +152,12 @@ pub(super) fn begin_export(inner: &Arc<TransferInner>) -> Result<ExportRun, Expo
             return Err(refusal);
         }
     }
+    verified_stop(inner, run)
+}
+
+/// The export runs only once the runtime has acknowledged a stop, so a Play the published state
+/// has not shown cannot run through it.
+fn verified_stop(inner: &Arc<TransferInner>, run: ExportRun) -> Result<ExportRun, ExportError> {
     if !wait_for_transport_stop(inner) {
         end_question(inner);
         return Err(error(
@@ -159,7 +174,8 @@ pub(super) fn begin_export(inner: &Arc<TransferInner>) -> Result<ExportRun, Expo
 
 /// A start the runner took just before the hold was set may not be published yet. The runtime
 /// publishes after every output, and the output of that start follows it at once, so the next
-/// publication after the hold is fresh. A quiet loop has nothing pending, so the wait is short.
+/// publication after the hold is fresh. A loop with nothing to publish has no start pending, so
+/// the wait ends after at most 250 ms and the verified stop that follows covers the rest.
 fn wait_for_fresh_transport_state(inner: &TransferInner) {
     let seen = inner.transport_publications.load(Ordering::Acquire);
     let deadline = Instant::now() + FRESH_TRANSPORT_WAIT;
@@ -185,12 +201,7 @@ pub(super) fn run_export<M: ProcessMemory, T>(
 pub(super) fn wait_for_transport_stop(inner: &TransferInner) -> bool {
     let deadline = Instant::now() + TRANSPORT_STOP_WAIT;
     loop {
-        let pending = inner
-            .state
-            .lock()
-            .map(|state| state.stop_requested)
-            .unwrap_or(false);
-        if !pending {
+        if !inner.stop_requested.load(Ordering::Acquire) {
             return true;
         }
         if Instant::now() >= deadline {
@@ -217,24 +228,30 @@ impl UserDataTransferService {
     /// An approval on the device asked for playback to stop; the runtime then calls
     /// `transport_stopped`.
     pub(crate) fn transport_stop_requested(&self) -> bool {
-        self.inner
-            .state
-            .lock()
-            .map(|state| state.stop_requested)
-            .unwrap_or(false)
+        self.inner.stop_requested.load(Ordering::Acquire)
+    }
+
+    /// Answers every stop request like the Pi loop does, for tests with no loop; ends with the
+    /// service.
+    #[cfg(test)]
+    pub(super) fn test_acknowledge_stops(&self) {
+        let inner = Arc::downgrade(&self.inner);
+        thread::spawn(move || {
+            while let Some(inner) = inner.upgrade() {
+                inner.stop_requested.store(false, Ordering::Release);
+                drop(inner);
+                thread::sleep(Duration::from_millis(2));
+            }
+        });
     }
 
     #[cfg(test)]
     pub(crate) fn test_request_transport_stop(&self) {
-        if let Ok(mut state) = self.inner.state.lock() {
-            state.stop_requested = true;
-        }
+        self.inner.stop_requested.store(true, Ordering::Release);
     }
 
     pub(crate) fn transport_stopped(&self) {
-        if let Ok(mut state) = self.inner.state.lock() {
-            state.stop_requested = false;
-        }
+        self.inner.stop_requested.store(false, Ordering::Release);
     }
 
     /// Main or Back on the export question. `false` when no question is open.
@@ -249,7 +266,9 @@ impl UserDataTransferService {
             return false;
         }
         *answer = Some(approved);
-        state.stop_requested = approved && self.inner.playing.load(Ordering::Acquire);
+        if approved {
+            self.inner.stop_requested.store(true, Ordering::Release);
+        }
         queue_transfer_status(&mut state);
         true
     }

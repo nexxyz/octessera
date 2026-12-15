@@ -26,7 +26,7 @@ impl UserDataTransferService {
             } else {
                 self.inner.store_write_barrier.invalidate();
                 hold = Some(PlaybackHold::new(&self.inner.playback_hold));
-                state.stop_requested = true;
+                self.inner.stop_requested.store(true, Ordering::Release);
                 state.restore = RestoreState::Restoring {
                     session: pending.session.clone(),
                 };
@@ -57,11 +57,12 @@ impl UserDataTransferService {
         let worker = thread::Builder::new()
             .name("octessera-user-data-restore".into())
             .spawn(move || {
-                let _hold = hold;
-                super::export_gate::wait_for_transport_stop(&inner);
                 let archive_was_there =
                     pre_restore_archive_exists(&inner.store_dir, &worker_session);
                 let result = (|| {
+                    if !super::export_gate::wait_for_transport_stop(&inner) {
+                        return Err("playback did not stop".to_string());
+                    }
                     drop(
                         inner
                             .store_lock
@@ -89,6 +90,7 @@ impl UserDataTransferService {
                         pending.staged,
                     )
                 })();
+                drop(hold);
                 if let Err(error) = &result {
                     eprintln!("restore failed: {error}");
                 }

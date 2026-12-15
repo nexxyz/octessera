@@ -124,6 +124,7 @@ struct TransferInner {
     config: TransferConfig,
     stop: AtomicBool,
     playing: AtomicBool,
+    stop_requested: AtomicBool,
     transport_publications: AtomicU64,
     playback_hold: Arc<AtomicBool>,
     export_confirm_ms: AtomicU64,
@@ -166,7 +167,6 @@ struct TransferState {
     runtime_statuses: VecDeque<QueuedRuntimeStatus>,
     restore: RestoreState,
     export: ExportGate,
-    stop_requested: bool,
 }
 
 #[derive(Clone)]
@@ -278,6 +278,7 @@ impl UserDataTransferService {
                 config,
                 stop: AtomicBool::new(false),
                 playing: AtomicBool::new(false),
+                stop_requested: AtomicBool::new(false),
                 transport_publications: AtomicU64::new(0),
                 playback_hold: Arc::new(AtomicBool::new(false)),
                 export_confirm_ms: AtomicU64::new(EXPORT_CONFIRM_LIFETIME.as_millis() as u64),
@@ -293,7 +294,6 @@ impl UserDataTransferService {
                     runtime_statuses: VecDeque::new(),
                     restore: RestoreState::None,
                     export: ExportGate::Idle,
-                    stop_requested: false,
                 }),
                 restore_worker: Mutex::new(None),
                 server: Mutex::new(None),

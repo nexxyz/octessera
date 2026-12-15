@@ -67,17 +67,27 @@ pub(crate) fn dispatch(
             break;
         }
     }
-    if adapter.transport_stop_requested() {
-        let stopped =
-            dispatch_runtime_message(playback, runner, adapter, HostMessage::TransportStop);
-        adapter.transport_stopped();
-        stopped?;
-    }
+    service_transport_stop(playback, runner, adapter)?;
     if !dispatch_input {
         return Ok(());
     }
     let message = crate::hardware_runtime_scheduler::prepare_dispatch_message(playback, message);
     dispatch_runtime_message(playback, runner, adapter, message)
+}
+
+/// Stops the transport when an export or restore asked for it, and says so; every tick polls
+/// this, so a stopped, idle board answers without waiting for an input.
+fn service_transport_stop(
+    playback: &mut PlaybackRuntime,
+    runner: &mut NativeRunner,
+    adapter: &mut PiHostAdapter,
+) -> Result<(), String> {
+    if !adapter.transport_stop_requested() {
+        return Ok(());
+    }
+    let stopped = dispatch_runtime_message(playback, runner, adapter, HostMessage::TransportStop);
+    adapter.transport_stopped();
+    stopped
 }
 
 pub fn dispatch_runtime_message(
@@ -139,6 +149,7 @@ pub fn handle_deferred_host_work(
     if adapter.shutdown_pending() {
         return Ok(());
     }
+    service_transport_stop(playback, runner, adapter)?;
     let responses = runner.poll_deferred_menu_apply_music_first()?;
     if !responses.is_empty() {
         let output = playback.dispatch_runner_messages(responses, runner, adapter)?;

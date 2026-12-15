@@ -1,4 +1,4 @@
-use super::restore_tests::{restore_archive, restore_request, restore_service};
+use super::restore_tests::{restore_archive, restore_request, restore_service_without_loop};
 use super::*;
 use playback_runtime::RuntimeUserDataTransferPhase;
 use std::fs;
@@ -12,7 +12,7 @@ fn input(service: &UserDataTransferService, json: &str) -> bool {
 }
 
 fn open(name: &str) -> (UserDataTransferService, std::path::PathBuf, String) {
-    let (service, root) = restore_service(name);
+    let (service, root) = restore_service_without_loop(name);
     let request = playback_runtime::RuntimePlatformRequest::new(
         playback_runtime::RuntimePlatformEffect::UserDataTransferOpen,
         "export-gate".into(),
@@ -21,6 +21,40 @@ fn open(name: &str) -> (UserDataTransferService, std::path::PathBuf, String) {
     service.start_session(Some(&request)).unwrap();
     let code = service.test_code().unwrap();
     (service, root, code)
+}
+
+/// Plays the runtime's part: answers every stop request the way the Pi loop does.
+struct StopAcker {
+    done: Arc<AtomicBool>,
+    handle: Option<thread::JoinHandle<()>>,
+}
+
+impl StopAcker {
+    fn start(service: &UserDataTransferService) -> Self {
+        let done = Arc::new(AtomicBool::new(false));
+        let (flag, service) = (done.clone(), service.clone());
+        let handle = thread::spawn(move || {
+            while !flag.load(Ordering::Acquire) {
+                if service.transport_stop_requested() {
+                    service.transport_stopped();
+                }
+                thread::sleep(Duration::from_millis(2));
+            }
+        });
+        Self {
+            done,
+            handle: Some(handle),
+        }
+    }
+}
+
+impl Drop for StopAcker {
+    fn drop(&mut self) {
+        self.done.store(true, Ordering::Release);
+        if let Some(handle) = self.handle.take() {
+            let _ = handle.join();
+        }
+    }
 }
 
 fn queued_results(service: &UserDataTransferService) -> Vec<RuntimeStoreResult> {
@@ -69,6 +103,7 @@ fn export_while_asking(
 #[test]
 fn an_export_while_stopped_asks_nothing() {
     let (service, root, code) = open("export-gate-stopped");
+    let _acker = StopAcker::start(&service);
 
     let (status, _) = restore_request(&service, "GET", "/export", &code, &[]);
 
@@ -138,6 +173,9 @@ struct WatchingMemory {
 }
 
 impl crate::audio_priority::ProcessMemory for WatchingMemory {
+    fn resident_pages(&self) -> Vec<usize> {
+        Vec::new()
+    }
     fn unlock(&self) {
         let held = self.hold.load(Ordering::Acquire);
         self.calls.lock().unwrap().push(("unlock", held));
@@ -146,15 +184,20 @@ impl crate::audio_priority::ProcessMemory for WatchingMemory {
         let held = self.hold.load(Ordering::Acquire);
         self.calls.lock().unwrap().push(("trim", held));
     }
-    fn lock(&self) {
+    fn lock(&self) -> Result<(), String> {
         let held = self.hold.load(Ordering::Acquire);
         self.calls.lock().unwrap().push(("lock", held));
+        Ok(())
+    }
+    fn touch_pages(&self, _pages: &[usize]) -> usize {
+        0
     }
 }
 
 #[test]
 fn playback_stays_held_until_the_memory_lock_is_back() {
     let (service, root, _code) = open("export-gate-hold");
+    let _acker = StopAcker::start(&service);
     let hold = service.playback_hold_flag();
     let calls = Arc::new(Mutex::new(Vec::new()));
     let memory = WatchingMemory {
@@ -180,6 +223,7 @@ fn playback_stays_held_until_the_memory_lock_is_back() {
 #[test]
 fn a_failed_export_still_relocks_before_playback_is_released() {
     let (service, root, _code) = open("export-gate-hold-error");
+    let _acker = StopAcker::start(&service);
     let hold = service.playback_hold_flag();
     let calls = Arc::new(Mutex::new(Vec::new()));
     let memory = WatchingMemory {
@@ -200,6 +244,7 @@ fn a_failed_export_still_relocks_before_playback_is_released() {
 #[test]
 fn an_http_export_releases_the_playback_hold_when_it_ends() {
     let (service, root, code) = open("export-gate-hold-http");
+    let _acker = StopAcker::start(&service);
     let hold = service.playback_hold_flag();
     assert!(!hold.load(Ordering::Acquire));
 
@@ -283,6 +328,101 @@ fn a_restore_stops_the_transport_even_when_the_published_state_says_stopped() {
     assert!(String::from_utf8(status.1).unwrap().contains("restored"));
     assert!(!service.playback_hold_flag().load(Ordering::Acquire));
     service.store_write_barrier().acknowledge();
+    service.stop();
+    let _ = fs::remove_dir_all(root);
+}
+
+#[test]
+fn a_stopped_export_without_a_stop_acknowledgement_is_refused_before_it_runs() {
+    let (service, root, code) = open("export-gate-no-ack");
+
+    let (status, body) = restore_request(&service, "GET", "/export", &code, &[]);
+
+    assert_eq!(status, 503);
+    assert!(String::from_utf8_lossy(&body).contains("playback_not_stopped"));
+    assert!(!service.playback_hold_flag().load(Ordering::Acquire));
+    service.stop();
+    let _ = fs::remove_dir_all(root);
+}
+
+#[test]
+fn a_restore_that_cannot_stop_playback_fails_unchanged_before_the_backup() {
+    let (service, root, code) = open("export-gate-restore-no-ack");
+    let archive = restore_archive(&service, false);
+    assert_eq!(
+        restore_request(&service, "POST", "/restore", &code, &archive).0,
+        202
+    );
+
+    assert!(!input(&service, MAIN));
+    service.join_restore_worker();
+
+    let status = restore_request(&service, "GET", "/restore/status", &code, &[]);
+    assert!(String::from_utf8(status.1).unwrap().contains("failed"));
+    assert!(queued_results(&service).iter().any(|result| matches!(
+        result,
+        RuntimeStoreResult::UserDataRestoreStatus { status }
+            if status.phase == playback_runtime::RuntimeUserDataRestorePhase::FailedUnchanged
+    )));
+    assert!(!service.playback_hold_flag().load(Ordering::Acquire));
+    service.store_write_barrier().acknowledge();
+    service.stop();
+    let _ = fs::remove_dir_all(root);
+}
+
+#[test]
+fn a_restore_releases_the_hold_before_it_publishes_that_it_finished() {
+    let (service, root, code) = open("export-gate-restore-order");
+    let archive = restore_archive(&service, false);
+    assert_eq!(
+        restore_request(&service, "POST", "/restore", &code, &archive).0,
+        202
+    );
+    let _acker = StopAcker::start(&service);
+    let hold = service.playback_hold_flag();
+
+    assert!(!input(&service, MAIN));
+    let deadline = Instant::now() + Duration::from_secs(10);
+    loop {
+        let finished = {
+            let state = service.inner.state.lock().unwrap();
+            let finished = matches!(state.restore, RestoreState::Finished { .. });
+            assert!(
+                !finished || !hold.load(Ordering::Acquire),
+                "the restore was published as finished while it still held playback"
+            );
+            finished
+        };
+        if finished {
+            break;
+        }
+        assert!(Instant::now() < deadline, "the restore never finished");
+        thread::sleep(Duration::from_millis(1));
+    }
+    service.join_restore_worker();
+    service.store_write_barrier().acknowledge();
+    service.stop();
+    let _ = fs::remove_dir_all(root);
+}
+
+#[test]
+fn an_export_that_meets_a_waiting_restore_says_so() {
+    let (service, root, code) = open("export-gate-busy");
+    let archive = restore_archive(&service, false);
+    assert_eq!(
+        restore_request(&service, "POST", "/restore", &code, &archive).0,
+        202
+    );
+
+    let (status, body) = restore_request(&service, "GET", "/export", &code, &[]);
+
+    assert_eq!(status, 409);
+    assert!(
+        String::from_utf8_lossy(&body).contains("waiting for Main or Back"),
+        "{}",
+        String::from_utf8_lossy(&body)
+    );
+    assert!(!input(&service, BACK));
     service.stop();
     let _ = fs::remove_dir_all(root);
 }

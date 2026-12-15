@@ -17,6 +17,13 @@ fn restore_root(name: &str) -> PathBuf {
 }
 
 pub(super) fn restore_service(name: &str) -> (UserDataTransferService, PathBuf) {
+    let (service, root) = restore_service_without_loop(name);
+    service.test_acknowledge_stops();
+    (service, root)
+}
+
+/// A service whose transport stops are never acknowledged, as with no runtime loop running.
+pub(super) fn restore_service_without_loop(name: &str) -> (UserDataTransferService, PathBuf) {
     let root = restore_root(name);
     let store = root.join("store");
     let samples = root.join("samples");

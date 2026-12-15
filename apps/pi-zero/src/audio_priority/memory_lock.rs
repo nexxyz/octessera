@@ -6,31 +6,37 @@
 /// everything else is locked once touched. Both board services grant
 /// `LimitMEMLOCK=infinity` for this.
 pub(crate) fn lock_process_memory() {
+    if let Err(error) = try_lock_process_memory() {
+        eprintln!("Audio {error}");
+    }
+}
+
+/// The same lock, for a caller that reports a failure in its own words.
+pub(crate) fn try_lock_process_memory() -> Result<(), String> {
     let flags = libc::MCL_CURRENT | libc::MCL_FUTURE | libc::MCL_ONFAULT;
     // SAFETY: mlockall only changes paging for this process and takes no pointers.
     if unsafe { libc::mlockall(flags) } != 0 {
-        eprintln!(
-            "Audio memory lock unavailable: {}",
+        return Err(format!(
+            "memory lock unavailable: {}",
             std::io::Error::last_os_error()
-        );
-        return;
+        ));
     }
     let (Ok(maps), Ok(exe)) = (
         std::fs::read_to_string("/proc/self/maps"),
         std::fs::read_link("/proc/self/exe"),
     ) else {
-        return;
+        return Ok(());
     };
     for (start, len) in code_mappings(&maps, &exe.to_string_lossy()) {
         // SAFETY: the range is one of our own read-only mappings; mlock only pins pages.
         if unsafe { libc::mlock(start as *const libc::c_void, len) } != 0 {
-            eprintln!(
-                "Audio code preload incomplete: {}",
+            return Err(format!(
+                "code preload incomplete: {}",
                 std::io::Error::last_os_error()
-            );
-            return;
+            ));
         }
     }
+    Ok(())
 }
 
 fn code_mappings<'a>(maps: &'a str, exe: &'a str) -> impl Iterator<Item = (usize, usize)> + 'a {

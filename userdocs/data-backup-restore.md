@@ -60,11 +60,11 @@ desktop simulator doesn't have it.
    An export runs with playback stopped. It's a big job for a small board, so the
    board lets go of its memory lock while it works and hands the memory back
    afterwards, and that only works when the music isn't playing. If it is
-   playing, the OLED asks `Stop playback and export?`: click *Main* to stop playback and
+   playing, the OLED shows `Export backup?` and asks `Stop playback and export?`: click *Main* to stop playback and
    export, or press *Back* to cancel. Without an answer for a minute, your
    `curl` gets a 409 with `Stop playback to export` in it. If the board is
-   already stopped it just gets on with it. Play (and a MIDI Start) says `Exporting...` and waits
-   its turn until the download finishes.
+   already stopped it just gets on with it. Play (and a MIDI Start) is refused while it runs and just says
+   `Exporting...` until the download finishes; press it again afterwards.
 
    A damaged preset is left out rather than spoiling the export; the OLED
    says how many (for example `Export: 2 items skipped`). A damaged Default
