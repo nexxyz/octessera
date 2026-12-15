@@ -4,8 +4,8 @@ use super::{
 };
 use crate::native_runner::drum_config::DRUM_SOUNDS;
 
-/// The menu actions a click picker offers after the active layer's behavior actions: Sample,
-/// Drum and MIDI Drum Assign, Assign FX and Reset Behavior, Drum Preview, CC Learn, the trigger
+/// The menu actions a click picker offers after the active layer's behavior actions and Reset:
+/// Sample, Drum and MIDI Drum Assign, Assign FX, Drum Preview, CC Learn, the trigger
 /// probability, Delay Stamp, Note Mapping and Arp Pattern Assign, and Recording. Each runs from
 /// a click as from its menu row.
 pub(super) fn menu_action_groups(
@@ -65,14 +65,11 @@ pub(super) fn menu_action_groups(
         ),
         group(
             "Actions",
-            vec![
-                effect("Assign FX", "fx_map".into(), PlatformAction::PlayFxMap),
-                entry(
-                    "Reset Behavior".into(),
-                    "reset".into(),
-                    NativeMenuAction::ResetBehavior,
-                ),
-            ],
+            vec![effect(
+                "Assign FX",
+                "fx_map".into(),
+                PlatformAction::PlayFxMap,
+            )],
         ),
         group(
             "Drum Preview",

@@ -65,12 +65,13 @@ fn a_shifted_aux_turn_toast_names_its_target_without_the_bank() {
 #[test]
 fn an_aux_click_toast_names_its_action_not_the_encoder() {
     let mut runner = bus_mix_runner();
-    runner.aux_bindings[1].as_mut().unwrap().press_action = Some(NativeMenuAction::ResetBehavior);
+    runner.aux_bindings[1].as_mut().unwrap().press_action =
+        Some(NativeMenuAction::ResetLayerBehavior { layer_index: 0 });
     device_input(
         &mut runner,
         json!({ "type": "encoder_press", "id": "aux2" }),
     );
-    assert_eq!(toast(&runner), "Behavior reset");
+    assert_eq!(toast(&runner), "L1 Reset");
 }
 
 #[test]

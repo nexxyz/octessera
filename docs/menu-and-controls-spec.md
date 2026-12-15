@@ -847,11 +847,11 @@ behavior primary red), so a mute never reads as a section color.
 - A picked target shows its menu label (`Turn: High Prob`, `Current: High Prob`) even when its
   saved binding kept only the key; the label comes from the picker's own entry. A `Click`/`S+Click`
   picker shows the bound action's name (`Click: Assign FX`): its own entry's label, else the label of
-  the menu row that runs it (for a behavior action, its Build row on the layer it is bound to, so
-  `Click: Reset` whichever layer is active), and updates in place when a click binding
+  the menu row that runs it (for a behavior action or Reset, its Build row on the layer it is
+  bound to, so `Click: Reset` whichever layer is active), and updates in place when a click binding
   changes.
 - The `Behavior` group of a `Click`/`S+Click` and Tile Map `Action`/`S+Action` picker lists the
-  active layer's actions and follows a Fn + tile layer switch or a behavior pick. A cursor on a
+  active layer's actions and its `Reset`, each bound on that layer, and follows a Fn + tile layer switch or a behavior pick. A cursor on a
   `Behavior` row the new list drops returns to the picker's row. Any other row, a group or an open
   group included, stays selected when the `Behavior` group or the `Current` row comes or goes above
   it.
@@ -1493,7 +1493,7 @@ is one of the keys under test.
   row, a row its current effect lacks and an empty slot use the slot number instead
   (`B1 S2 Type: Delay`), which stays put while Type turns.
   A label that still does not fit shows its end, the value, at once; a click
-  shows its action, `Assign FX`, or `L1 Spawn` for an auto-mapped behavior action on the active
+  shows its action, `Assign FX`, `L5 Reset`, or `L1 Spawn` for an auto-mapped behavior action on the active
   layer, unless the action shows its own toast (`Behavior reset`) or opens its confirmation
   (`Confirm Clone`). The Shift bank toasts the same way.
 - Compact control labels: `Trn-1`, `Clk-1`, `S+Trn-1`, `S+Clk-1`. Toasts with no target keep
@@ -1529,12 +1529,16 @@ is one of the keys under test.
 - A Sampler shows only the selected slot's `Start` and `Loop`, but a binding to another slot's
   is not stale either: its turn moves that slot and goes live as a menu edit does, and its toast
   names the slot (`I1 S3 Start`), as the pickers do (`S3 Start`).
-- Press bindings store the behavior action key and the layer it was bound on (`layer`, 0-based, in
-  the saved `pressAction`). A press runs that layer's action whichever layer is active, so a tile
-  bound to L5 Reset resets L5 while L1 is selected; its toast names the layer
-  (`L5 Reset`). Only when that layer's behavior no longer has the action is it
-  `L5 Reset not active`; changing the behavior does not move the binding to another
-  action. Auto-mapped clicks keep acting on the active layer. A Sample Assign press whose
+- Press bindings store the behavior action key, or `reset_behavior` for the layer's Build `Reset`,
+  and the layer it was bound on (`layer`, 0-based and required, in the saved `pressAction`; a
+  binding to a Build row always takes that row's layer). A press runs that layer's action whichever
+  layer is active, so a tile bound to L5 Reset resets L5 while L1 is selected; its toast names the
+  layer (`L5 Reset`). Only when that layer's behavior no longer has the action (for Reset: the layer
+  has no behavior) is it `L5 Reset not active`; changing the behavior does not move the binding to
+  another action. Auto-mapped clicks keep acting on the active layer, and their toast names it.
+  A patch saved before 0.9.6 loads a click bound to Twinkle's, Predator Prey's, Boids', Orbit's,
+  Lava Lamp's, Maze Growth's or Rivers' own reset action (dropped as the Build `Reset` does the
+  same) as that layer's `Reset`, and a `Reset` saved without a layer as the saved active layer's. A Sample Assign press whose
   instrument is no longer a Sampler is also `not active`.
 - Scope prefixes are 1-indexed: `B<N>` bus, `I<N>` instrument, `L<N>` layer. Behavior config uses
   the active layer scope.

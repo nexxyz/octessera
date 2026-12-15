@@ -45,7 +45,6 @@ fn defaults_ranges_menu_and_palette_match_frozen_contract() {
             "starLife",
             "clusterBiasPct",
             "pattern",
-            "reseedStars",
             "clearStars"
         ]
     );
@@ -312,24 +311,10 @@ fn cluster_bias_uses_clipped_non_wrapping_neighborhoods() {
 
 #[test]
 fn actions_and_transitions_are_replayable() {
-    let mut state = state_with_tiles(
-        &[],
-        serde_json::json!({"density": 4, "pattern": 99, "birthChancePct": 0}),
-    );
-    state = TwinkleState::on_input(
-        state,
-        DeviceInput::BehaviorAction(BehaviorActionInput {
-            action_type: "reseedStars".into(),
-        }),
-        &mut context(),
-    );
-    let replay = TwinkleState::on_input(
-        state_with_tiles(&[], serde_json::json!({"density": 4, "pattern": 99})),
-        DeviceInput::BehaviorAction(BehaviorActionInput {
-            action_type: "reseedStars".into(),
-        }),
-        &mut context(),
-    );
+    let state =
+        TwinkleState::init(serde_json::json!({"density": 4, "pattern": 99, "birthChancePct": 0}))
+            .unwrap();
+    let replay = TwinkleState::init(serde_json::json!({"density": 4, "pattern": 99})).unwrap();
     assert_eq!(state.tiles, replay.tiles);
     assert_eq!(state.rng_counter, 0);
     assert_eq!(active_count(&state), 4);

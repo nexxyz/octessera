@@ -112,7 +112,7 @@ fn fn_main_opens_scrollable_aux_mapping_popup_and_aux_inputs_are_ignored() {
     });
     runner.shift_aux_bindings[2] = Some(NativeAuxBinding {
         turn_key: Some("transport.bpm".into()),
-        press_action: Some(NativeMenuAction::ResetBehavior),
+        press_action: Some(NativeMenuAction::ResetLayerBehavior { layer_index: 0 }),
     });
 
     fn_main_click(&mut runner);
@@ -133,7 +133,7 @@ fn fn_main_opens_scrollable_aux_mapping_popup_and_aux_inputs_are_ignored() {
     assert_mapping_entry(popup, (1, true), "Trn", "I1 Key");
     assert_mapping_entry(popup, (2, true), "Trn", "I1 Type: ");
     assert_mapping_entry(popup, (3, true), "Trn", &bpm);
-    assert_mapping_entry(popup, (3, true), "Clk", "Reset");
+    assert_mapping_entry(popup, (3, true), "Clk", "L1 Reset");
     assert_eq!(popup.caps.iter().flatten().count(), 6);
     assert!(popup
         .lines

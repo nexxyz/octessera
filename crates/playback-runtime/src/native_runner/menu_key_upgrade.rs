@@ -4,6 +4,9 @@
 //! every saved target at the moved rows.
 //! LFO, MIDI CC In, Fader slider, XY and Link slot targets save their row's label too: each takes
 //! the new one, only where it still holds the old one.
+//! 0.9.6 dropped the Build actions that only did what the layer's Reset does, and gave every bound
+//! Reset its layer: an Aux click or Faders tile bound to one of them, or to a Reset without a
+//! layer (which reset the active layer), resets its layer, the saved active layer for the latter.
 
 use super::added_config_keys::{for_each_object, for_each_value};
 use serde_json::{json, Map, Value};
@@ -77,6 +80,17 @@ const RETIRED_TARGET_KEYS: &[&str] = &[
     "layers.*.link.y.pitch.enabled",
 ];
 
+/// Build actions that went in 0.9.6 because the layer's Reset does the same.
+const RESET_ACTIONS: &[&str] = &[
+    "reseedStars",
+    "reseedEcosystem",
+    "seedFlock",
+    "resetOrbit",
+    "resetBlobs",
+    "restartMaze",
+    "resetTerrain",
+];
+
 /// Where a patch saves a target with its label, from `runtimeConfig`.
 const LABELED_TARGETS: &[&[&str]] = &[
     &["faders", "sliders", "*", "target"],
@@ -116,16 +130,42 @@ pub(super) fn upgrade_menu_keys(document: &mut Value) {
     for path in LABELED_TARGETS {
         for_each_value(runtime, path, &mut upgrade_target);
     }
+    let active_layer = runtime.get("activeLayerIndex").cloned().unwrap_or(json!(0));
+    let upgrade_click = |object: &mut Map<String, Value>, field: &str| {
+        if let Some(Value::Object(action)) = object.get_mut(field) {
+            upgrade_reset_click(action, &active_layer);
+        }
+    };
     for bank in ["auxBindings", "shiftAuxBindings"] {
         for_each_object(runtime, &[bank], &mut |bank| {
             for binding in bank.values_mut().filter_map(Value::as_object_mut) {
                 upgrade_key_field(binding, "turnKey");
+                upgrade_click(binding, "pressAction");
             }
         });
     }
     for_each_object(runtime, &["faders", "tiles", "*"], &mut |tile| {
         upgrade_key_field(tile, "target");
+        upgrade_click(tile, "action");
+        upgrade_click(tile, "shiftAction");
     });
+}
+
+/// A click bound to a dropped Reset-like action resets its layer, and a Reset bound without a
+/// layer resets `active_layer`, the layer it acted on.
+fn upgrade_reset_click(action: &mut Map<String, Value>, active_layer: &Value) {
+    let dropped = action.get("kind") == Some(&json!("behavior_action"))
+        && action
+            .get("actionType")
+            .and_then(Value::as_str)
+            .is_some_and(|action_type| RESET_ACTIONS.contains(&action_type));
+    if dropped {
+        action.remove("actionType");
+        action.insert("kind".into(), json!("reset_behavior"));
+    }
+    if action.get("kind") == Some(&json!("reset_behavior")) && !action.contains_key("layer") {
+        action.insert("layer".into(), active_layer.clone());
+    }
 }
 
 /// Moves an axis's `pitch` block into the layer's Note Mapping `pitch`, where a value already

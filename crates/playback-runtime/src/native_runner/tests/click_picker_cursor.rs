@@ -18,14 +18,14 @@ fn a_picker_group_row_stays_selected_when_a_layer_switch_drops_the_behavior_grou
 #[test]
 fn the_open_actions_group_stays_open_when_a_layer_switch_drops_the_behavior_group() {
     let mut runner = twinkle_l5_runner();
-    assert!(runner.menu.focus_item_key("aux1.click.reset"));
+    assert!(runner.menu.focus_item_key("aux1.click.fx_map"));
     select_layer(&mut runner, L2);
     assert!(
         runner.menu.current_group_path().ends_with("Actions"),
         "{}",
         runner.menu.current_group_path()
     );
-    assert_eq!(runner.menu.current_key(), Some("aux1.click.reset"));
+    assert_eq!(runner.menu.current_key(), Some("aux1.click.fx_map"));
     back(&mut runner);
     assert_eq!(runner.menu.current_label(), Some("Actions"));
 }
@@ -34,10 +34,10 @@ fn the_open_actions_group_stays_open_when_a_layer_switch_drops_the_behavior_grou
 fn a_first_behavior_action_pick_keeps_the_cursor_on_the_picked_row() {
     let mut runner = twinkle_l5_runner();
     for key in [
-        "aux1.click.behavior.reseedStars",
-        "play.faders.tile.action.behavior.reseedStars",
+        "aux1.click.behavior.reset",
+        "play.faders.tile.action.behavior.reset",
     ] {
-        let current = key.replace("behavior.reseedStars", "current");
+        let current = key.replace("behavior.reset", "current");
         assert!(runner.menu.item_for_key(&current).is_none(), "{current}");
         press_key(&mut runner, key);
         assert!(runner.menu.item_for_key(&current).is_some(), "{current}");

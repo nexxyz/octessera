@@ -10,7 +10,7 @@ fn menu_palette_normalize_serialize() {
     assert_eq!(m[0].key, "flockSize");
     assert_eq!(m[0].max, Some(24));
     assert_eq!(m[4].key, "scatterFlock");
-    assert_eq!(m[5].key, "seedFlock");
+    assert_eq!(m.len(), 5);
     let s=BoidsState::restore(serde_json::json!({"x":[999],"y":[-9],"vx":[99],"vy":[-99],"activeCount":99,"separationPct":999,"alignmentPct":999,"cohesionPct":999,"tickCounter":7,"triggerTypes":["activate"]})).unwrap();
     assert_eq!(s.x.len(), MAX_BOIDS);
     assert_eq!(s.x[0], WORLD_MAX_X);
@@ -68,7 +68,7 @@ fn tick_reflects_socially_changes_and_trigger_contract() {
 }
 
 #[test]
-fn scatter_velocity_only_and_seed_activates() {
+fn scatter_changes_velocity_only() {
     let mut c = ctx();
     let s = BoidsState::init(serde_json::json!({"flockSize":3})).unwrap();
     let pos = (s.x.clone(), s.y.clone());
@@ -81,19 +81,6 @@ fn scatter_velocity_only_and_seed_activates() {
     );
     assert_eq!((scattered.x.clone(), scattered.y.clone()), pos);
     assert!(!scattered.trigger_types.contains(&TileTriggerType::Activate));
-    let mut empty =
-        BoidsState::restore(serde_json::json!({"activeCount":1,"x":[0],"y":[0]})).unwrap();
-    empty.x[0] = 100;
-    empty.y[0] = 100;
-    let seeded = BoidsState::on_input(
-        empty,
-        DeviceInput::BehaviorAction(BehaviorActionInput {
-            action_type: "seedFlock".into(),
-        }),
-        &mut c,
-    );
-    assert_eq!(seeded.x[0], 48);
-    assert!(seeded.trigger_types.contains(&TileTriggerType::Activate));
 }
 
 #[test]
@@ -120,22 +107,19 @@ fn seeded_flock(seed: u64) -> BoidsState {
     crate::behavior_random::LayerRandom::new(Some(seed)).scope(|| {
         let mut c = BehaviorContext::new();
         let mut s = BoidsState::init(Value::Null).unwrap();
-        for action in ["scatterFlock", "seedFlock"] {
-            s = BoidsState::on_input(
-                s,
-                DeviceInput::BehaviorAction(BehaviorActionInput {
-                    action_type: action.into(),
-                }),
-                &mut c,
-            );
-            s = BoidsState::on_tick(s, &mut c);
-        }
-        s
+        s = BoidsState::on_input(
+            s,
+            DeviceInput::BehaviorAction(BehaviorActionInput {
+                action_type: "scatterFlock".into(),
+            }),
+            &mut c,
+        );
+        BoidsState::on_tick(s, &mut c)
     })
 }
 
 #[test]
-fn the_start_flock_scatter_and_seed_follow_the_seed() {
+fn the_start_flock_and_scatter_follow_the_seed() {
     assert_eq!(seeded_flock(5), seeded_flock(5));
     assert!((0..5).any(|seed| seeded_flock(seed) != seeded_flock(5)));
 }

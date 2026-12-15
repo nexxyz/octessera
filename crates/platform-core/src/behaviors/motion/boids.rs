@@ -64,11 +64,10 @@ impl BehaviorWorld for BoidsState {
         _context: &mut BehaviorContext,
     ) -> BoidsState {
         let prev = occupancy(&state);
-        let mut force_activate = None;
-        match input {
+        let force_activate = match input {
             DeviceInput::GridPress { x, y } if x < GRID_WIDTH && y < GRID_HEIGHT => {
                 place_boid(&mut state, x, y);
-                force_activate = Some(grid_index(x, y));
+                grid_index(x, y)
             }
             DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
                 if action_type == "scatterFlock" =>
@@ -77,17 +76,10 @@ impl BehaviorWorld for BoidsState {
                 state.trigger_types = trigger_types_from_tiles(&prev, &prev);
                 return state;
             }
-            DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
-                if action_type == "seedFlock" =>
-            {
-                seed_flock(&mut state)
-            }
             _ => return state,
-        }
+        };
         state.trigger_types = trigger_types_from_tiles(&prev, &occupancy(&state));
-        if let Some(index) = force_activate {
-            state.trigger_types[index] = TileTriggerType::Activate;
-        }
+        state.trigger_types[force_activate] = TileTriggerType::Activate;
         state
     }
 
@@ -188,7 +180,6 @@ impl BehaviorWorld for BoidsState {
             number_item("alignmentPct", "Alignment", 0, 100, 1),
             number_item("cohesionPct", "Cohesion", 0, 100, 1),
             action_item("scatterFlock", "Scatter Flock"),
-            action_item("seedFlock", "Reset"),
         ]
     }
 

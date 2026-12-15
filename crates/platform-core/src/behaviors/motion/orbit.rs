@@ -79,12 +79,6 @@ impl BehaviorWorld for OrbitState {
                 force = Some(grid_index(x, y));
             }
             DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
-                if action_type == "resetOrbit" =>
-            {
-                reset_orbit(&mut state);
-                force = Some(attractor_tile(&state));
-            }
-            DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
                 if action_type == "nudgeAttractor" =>
             {
                 nudge(&mut state)
@@ -167,7 +161,6 @@ impl BehaviorWorld for OrbitState {
             number_item("attractionPct", "Attraction", 0, 100, 1),
             number_item("orbitPct", "Orbit", 0, 100, 1),
             enum_item("repelMode", "Repel Mode", REPEL),
-            action_item("resetOrbit", "Reset"),
             action_item("nudgeAttractor", "Nudge Attractor"),
         ]
     }

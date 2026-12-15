@@ -14,7 +14,7 @@ fn menu_serialize_restore_quiet() {
     assert_eq!(menu[2].key, "erosionPct");
     assert_eq!(menu[3].key, "evaporationPct");
     assert_eq!(menu[4].key, "rainBurst");
-    assert_eq!(menu[5].key, "resetTerrain");
+    assert_eq!(menu.len(), 5);
     let state =
         RiversState::init(json!({"height":[300],"water":[40],"sediment":[9],"rainPct":200}))
             .unwrap();
@@ -60,22 +60,6 @@ fn grid_actions_and_reset() {
         burst.trigger_types[grid_index(1, 6)],
         TileTriggerType::Activate
     );
-    let reset = RiversState::on_input(
-        burst,
-        DeviceInput::BehaviorAction(BehaviorActionInput {
-            action_type: "resetTerrain".into(),
-        }),
-        &mut ctx,
-    );
-    let fresh = RiversState::init(serde_json::json!({})).unwrap();
-    assert_eq!(
-        (&reset.height, &reset.water, &reset.sediment),
-        (&fresh.height, &fresh.water, &fresh.sediment)
-    );
-    assert_eq!(
-        reset.trigger_types[grid_index(1, 6)],
-        TileTriggerType::Deactivate
-    )
 }
 
 #[test]

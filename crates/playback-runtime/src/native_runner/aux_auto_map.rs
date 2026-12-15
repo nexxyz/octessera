@@ -186,7 +186,7 @@ impl NativeRunner {
     /// layer (`L1 Spawn`), as a bound one names its own.
     pub(super) fn aux_press_label_with_target(&self, press: &ResolvedAuxPress) -> String {
         match press.action {
-            NativeMenuAction::BehaviorAction(_) => {
+            NativeMenuAction::BehaviorAction(_) | NativeMenuAction::ResetBehavior => {
                 format!("L{} {}", self.active_layer_index + 1, press.label)
             }
             _ => press.label.clone(),
@@ -241,6 +241,9 @@ impl NativeRunner {
                 Some("Assign".into())
             }
             NativeMenuAction::ResetBehavior => Some("Reset".into()),
+            NativeMenuAction::ResetLayerBehavior { layer_index } => {
+                Some(format!("L{} Reset", layer_index + 1))
+            }
             NativeMenuAction::PlatformEffect(action) if action.mapping_label().is_some() => {
                 action.mapping_label()
             }
@@ -261,7 +264,10 @@ impl NativeRunner {
             (NativeMenuAction::PlatformEffect(lhs), NativeMenuAction::PlatformEffect(rhs)) => {
                 lhs == rhs
             }
-            (NativeMenuAction::ResetBehavior, NativeMenuAction::ResetBehavior) => true,
+            (
+                NativeMenuAction::ResetBehavior | NativeMenuAction::ResetLayerBehavior { .. },
+                NativeMenuAction::ResetBehavior | NativeMenuAction::ResetLayerBehavior { .. },
+            ) => self.reset_click_layer(left) == self.reset_click_layer(right),
             _ => false,
         }
     }

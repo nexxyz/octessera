@@ -523,7 +523,7 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   between Scale and Stamp, the move drains the layer as below.
 - Turning the Arp on or off drains the layer, and so does changing an instrument's type or MIDI
   route. Panic, a patch load, a drain of the layer (its trigger gate closing, a behavior change,
-  a scan change, a Stamp mapping change that moves its keys, Reset Behavior) empty the pools, and Reset
+  a scan change, a Stamp mapping change that moves its keys, a Build Reset) empty the pools, and Reset
   Instrument takes that instrument's keys out of every pool; Clone Instrument leaves them alone.
   Stop empties them too; Pause and Play from Stopped keep only the live keys' places in them.
   Stamping a Drum or Sampler tile with another pad takes that tile's keys on the old pad out.
@@ -541,10 +541,10 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   its target (`Trn I1 Cutoff: 151`).
 - `Turn` pickers are the shared parameter picker without `Range Min`/`Range Max`.
 - `Click` pickers list `(none)`, `Current` when bound, a `Behavior` group with the active layer's
-  behavior actions (when it has any), a `Sample Assign` group with one row per instrument,
+  behavior actions and its `Reset` (when it has a behavior), each bound on that layer, a `Sample Assign` group with one row per instrument,
   `Drum Assign` (each instrument's voices `I1 V1 Assign`..) and `MIDI Drum Assign`
   (`I1 MIDI Assign`..), an
-  `Actions` group with `Assign FX` and `Reset Behavior`, `Drum Preview` (each instrument's voices
+  `Actions` group with `Assign FX`, `Drum Preview` (each instrument's voices
   `I1 V1 Preview`..`I1 V8 Preview`), `CC Learn` (`CC1 Learn`..`CC8 Learn`), `Trigger Prob.`
   (`L1 Prob. Assign`..), `Delay Stamps` (`L1 Delay Assign`..), `Note Mapping`
   (`L1 Note Assign`..) and `Arp Pattern`

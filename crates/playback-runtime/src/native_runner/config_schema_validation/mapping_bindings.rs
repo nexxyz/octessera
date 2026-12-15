@@ -50,8 +50,10 @@ pub(super) fn validate_press_action(action: &Value, action_path: &str) -> Result
         .and_then(Value::as_str)
         .ok_or_else(|| format!("{action_path}.kind must be a string"))?;
     match kind {
-        "behavior_action" => {
-            string_field(action, "actionType", action_path)?;
+        "behavior_action" | "reset_behavior" => {
+            if kind == "behavior_action" {
+                string_field(action, "actionType", action_path)?;
+            }
             if !action.contains_key("layer") {
                 return Err(format!("{action_path}.layer is required"));
             }
@@ -73,7 +75,6 @@ pub(super) fn validate_press_action(action: &Value, action_path: &str) -> Result
             0,
             (INSTRUMENT_COUNT - 1) as u64,
         )?,
-        "reset_behavior" => {}
         _ => return Err(format!("{action_path}.kind has unknown value `{kind}`")),
     }
     Ok(())

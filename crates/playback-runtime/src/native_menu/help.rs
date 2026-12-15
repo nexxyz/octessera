@@ -98,7 +98,9 @@ fn canonicalize_help_key(key: &str) -> String {
 
 fn menu_action_help_target(action: &NativeMenuAction) -> (String, String) {
     match action {
-        NativeMenuAction::ResetBehavior => ("action:reset_behavior".into(), "action".into()),
+        NativeMenuAction::ResetBehavior | NativeMenuAction::ResetLayerBehavior { .. } => {
+            ("action:reset_behavior".into(), "action".into())
+        }
         NativeMenuAction::SelectBehavior(behavior_id) => (
             format!("action:behavior_select:{behavior_id}"),
             "action".into(),

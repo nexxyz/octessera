@@ -51,12 +51,10 @@ pub(crate) fn twinkle_menu_exposes_native_defaults_and_actions() {
         runner.menu.number_for_key(&format!("{prefix}.pattern")),
         Some(1)
     );
-    assert!(matches!(
-        runner.menu.item_for_key(&format!("{prefix}.reseedStars")).unwrap().value,
-        crate::native_menu::NativeMenuValue::Action(
-            crate::native_menu::NativeMenuAction::BehaviorAction(ref action)
-        ) if action == "reseedStars"
-    ));
+    assert!(runner
+        .menu
+        .item_for_key(&format!("{prefix}.reseedStars"))
+        .is_none());
     assert!(runner
         .menu
         .item_for_key(&format!("{prefix}.clearStars"))
@@ -113,8 +111,7 @@ pub(crate) fn twinkle_actions_reset_aux_and_autosave_round_trip() {
     assert!(slot.turn.is_none());
     assert!(matches!(
         slot.press.map(|press| press.action),
-        Some(crate::native_menu::NativeMenuAction::BehaviorAction(action))
-            if action == "reseedStars"
+        Some(crate::native_menu::NativeMenuAction::ResetBehavior)
     ));
     device_input(
         &mut runner,
@@ -144,7 +141,7 @@ pub(crate) fn twinkle_help_round_trip_resolves_menu_keys_and_actions() {
     for key in [
         "key:layers.*.build.behaviorConfig.density",
         "key:layers.*.build.behaviorConfig.pattern",
-        "action:behavior_action:reseedStars",
+        "action:reset_behavior",
         "action:behavior_action:clearStars",
         "action:behavior_select:twinkle",
     ] {

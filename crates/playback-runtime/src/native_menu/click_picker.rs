@@ -8,6 +8,7 @@ use super::{
 
 const BEHAVIOR_GROUP_LABEL: &str = "Behavior";
 const BEHAVIOR_KEY_PART: &str = ".behavior.";
+const RESET_KEY: &str = "reset";
 
 /// What a click picker binds: one side of an Aux encoder's click, or one side of the Play
 /// Faders Tile Map.
@@ -92,6 +93,13 @@ fn behavior_actions_group(
                     action_type: action.clone(),
                 }))),
             )),
+            NativeMenuValue::Action(NativeMenuAction::ResetBehavior) => Some(action_item(
+                item.label.clone(),
+                format!("{root}{BEHAVIOR_KEY_PART}{RESET_KEY}"),
+                slot.action(Some(Box::new(NativeMenuAction::ResetLayerBehavior {
+                    layer_index,
+                }))),
+            )),
             _ => None,
         })
         .collect::<Vec<_>>();
@@ -138,6 +146,12 @@ pub(super) fn show_click_behavior_actions(
             layer_index: bound_layer,
             action_type,
         }) if *bound_layer == layer_index => behavior_action_label(items, action_type),
+        Some(NativeMenuAction::ResetLayerBehavior {
+            layer_index: bound_layer,
+        }) if *bound_layer == layer_index => items
+            .iter()
+            .any(|item| item.value == NativeMenuValue::Action(NativeMenuAction::ResetBehavior))
+            .then(|| "Reset".into()),
         _ => picker
             .label
             .split_once(": ")
@@ -157,20 +171,22 @@ pub(super) fn click_picker_mut(
     })
 }
 
-/// The Build label of a behavior action bound on any layer, which the picker's list (the active
-/// layer's actions) may not hold.
+/// The Build label of a behavior action or Reset bound on any layer, which the picker's list (the
+/// active layer's actions) may not hold.
 fn config_bound_behavior_action_label(
     config: &NativeMenuConfig,
     action: &NativeMenuAction,
 ) -> Option<String> {
-    let NativeMenuAction::LayerBehaviorAction {
-        layer_index,
-        action_type,
-    } = action
-    else {
-        return None;
-    };
-    behavior_action_label(config.behavior_target_items.get(*layer_index)?, action_type)
+    match action {
+        NativeMenuAction::LayerBehaviorAction {
+            layer_index,
+            action_type,
+        } => behavior_action_label(config.behavior_target_items.get(*layer_index)?, action_type),
+        NativeMenuAction::ResetLayerBehavior { layer_index } => {
+            (!config.behavior_target_items.get(*layer_index)?.is_empty()).then(|| "Reset".into())
+        }
+        _ => None,
+    }
 }
 
 /// The label of the row among a layer's Build `items` that runs `action_type`.

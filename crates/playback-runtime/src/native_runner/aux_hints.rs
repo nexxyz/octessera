@@ -131,7 +131,8 @@ pub(super) fn action_home_color(action: &NativeMenuAction) -> u16 {
     match action {
         NativeMenuAction::BehaviorAction(_)
         | NativeMenuAction::LayerBehaviorAction { .. }
-        | NativeMenuAction::ResetBehavior => section_color(BUILD_LABEL),
+        | NativeMenuAction::ResetBehavior
+        | NativeMenuAction::ResetLayerBehavior { .. } => section_color(BUILD_LABEL),
         NativeMenuAction::PlatformEffect(action) => section_color(action.home_section()),
         _ => key_home_section_color(""),
     }

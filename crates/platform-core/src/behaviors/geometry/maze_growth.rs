@@ -89,11 +89,6 @@ impl BehaviorWorld for MazeGrowthState {
                 forced.push(i)
             }
             DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
-                if action_type == "restartMaze" =>
-            {
-                restart(&mut state, &mut forced)
-            }
-            DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
                 if action_type == "collapseMaze" =>
             {
                 collapse_action(&mut state)
@@ -217,7 +212,6 @@ impl BehaviorWorld for MazeGrowthState {
             number_item("carvePct", "Carve", 0, 100, 1),
             number_item("collapseAge", "Collapse Age", 1, 64, 1),
             number_item("walkerCount", "Walker Count", 1, 8, 1),
-            action_item("restartMaze", "Reset"),
             action_item("collapseMaze", "Collapse Maze"),
         ]
     }
@@ -308,15 +302,6 @@ fn replace_lost_walkers(s: &mut MazeGrowthState, forced: &mut Vec<usize>) {
         s.walkers.push(i);
         forced.push(i);
     }
-}
-fn restart(s: &mut MazeGrowthState, forced: &mut Vec<usize>) {
-    s.tiles.fill(WALL);
-    s.visited.fill(0);
-    s.ages.fill(0);
-    s.walkers.clear();
-    seed_default(s);
-    forced.extend(s.walkers.iter().copied());
-    forced.push(grid_index(3, 3));
 }
 fn seed_default(s: &mut MazeGrowthState) {
     for i in [grid_index(3, 4), grid_index(4, 3)] {

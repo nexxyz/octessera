@@ -20,8 +20,8 @@ impl NativeRunner {
         crate::native_menu::behavior_action_label(&items, action_type)
     }
 
-    /// The Build label of a bound behavior action, which a click picker's list of the active
-    /// layer's actions may not hold.
+    /// The Build label of a bound behavior action or Reset, which a click picker's list of the
+    /// active layer's actions may not hold.
     pub(super) fn bound_behavior_action_label(
         &self,
         action: Option<&NativeMenuAction>,
@@ -31,11 +31,15 @@ impl NativeRunner {
                 layer_index,
                 action_type,
             } => self.layer_behavior_action_label(*layer_index, action_type),
+            NativeMenuAction::ResetLayerBehavior { layer_index } => {
+                (self.layer_behavior_id(*layer_index) != "none").then(|| "Reset".into())
+            }
             _ => None,
         }
     }
 
-    /// A click as it is bound: a Build row's behavior action keeps the layer it was bound on.
+    /// A click as it is bound: a Build row's behavior action or Reset keeps the layer it was
+    /// bound on.
     pub(super) fn bound_click_action(&self, action: NativeMenuAction) -> NativeMenuAction {
         match action {
             NativeMenuAction::BehaviorAction(action_type) => {
@@ -44,6 +48,9 @@ impl NativeRunner {
                     action_type,
                 }
             }
+            NativeMenuAction::ResetBehavior => NativeMenuAction::ResetLayerBehavior {
+                layer_index: self.active_layer_index,
+            },
             other => other,
         }
     }
@@ -102,6 +109,15 @@ impl NativeRunner {
             .is_some_and(|(layer_index, action_type)| {
                 action_type == "toggleMode" && self.layer_behavior_id(layer_index) == "looper"
             })
+    }
+
+    /// The layer a Reset click starts over, bound or from the Build row.
+    pub(super) fn reset_click_layer(&self, action: &NativeMenuAction) -> Option<usize> {
+        match action {
+            NativeMenuAction::ResetBehavior => Some(self.active_layer_index),
+            NativeMenuAction::ResetLayerBehavior { layer_index } => Some(*layer_index),
+            _ => None,
+        }
     }
 
     /// The layer and action type of a behavior click, bound or auto-mapped.

@@ -78,6 +78,6 @@ fn every_behavior_action_pressed_in_the_build_menu_changes_what_its_layer_plays(
             covered += 1;
         }
     }
-    assert!(covered > 50, "{covered} actions");
+    assert!(covered > 40, "{covered} actions");
     assert!(idle.is_empty(), "actions that change nothing: {idle:#?}");
 }

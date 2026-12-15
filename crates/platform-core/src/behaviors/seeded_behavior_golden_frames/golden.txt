@@ -609,40 +609,37 @@ forest_fire actions
   ticks 1-96 by 16: 331118ae 732fce83 fd9a646c 8d73064e 327ca84f d18884bc
 
 predator_prey grassGrowChancePct=72
-  ticks 1-96 by 16: ef672cda 748a213a d7e27f1d 972217a5 68f5a3c3 9529ecb7
+  ticks 1-96 by 16: ef672cda 748a213a 0f1796e1 7aff88ce 2b2311cb accf6b3a
 
 predator_prey herbivoreReproducePct=57
-  ticks 1-96 by 16: e49f52f3 bce8f9a0 7e377988 b158b511 fb863903 7ae00389
+  ticks 1-96 by 16: e49f52f3 bce8f9a0 21dc2ae8 548382e5 b7266b18 e5bbed41
 
 predator_prey predatorReproducePct=54
-  ticks 1-96 by 16: ce0bdfb1 f6197455 5a98058d 7fb256e3 ebfcb7b1 fd8c2c61
+  ticks 1-96 by 16: ce0bdfb1 f6197455 24112f36 def73fc9 b41f5e09 779178b0
 
 predator_prey starveTicks=20
-  ticks 1-96 by 16: 77f2e033 76022d2a f33309ed d3a12ee2 9d4a9945 c824df3f
-
-predator_prey actions
-  ticks 1-96 by 16: 03097b14 34d71e95 b0b94db9 f9bdb4cb 42473bd1 1fc66e6e
+  ticks 1-96 by 16: 77f2e033 76022d2a 9f5361ea 533b9611 35419c63 bf2847df
 
 twinkle density=4
-  ticks 1-96 by 16: f227b816 d8b83614 cf7aa2d3 5f083daa dfd6e2e7 810ef02d
+  ticks 1-96 by 16: f227b816 d8b83614 3076f5eb 0c70bfd1 441d8e4b e2c6957c
 
 twinkle birthChancePct=85
-  ticks 1-96 by 16: c63637c5 ab470cd1 833c07b4 32116ab3 c3f27b7a a3208e01
+  ticks 1-96 by 16: c63637c5 ab470cd1 cd9b6711 8e280636 68e8d1e3 28ae6838
 
 twinkle fadeChancePct=63
-  ticks 1-96 by 16: c63637c5 937ba6ba e7eebf47 f1ef4090 94508745 d464a376
+  ticks 1-96 by 16: c63637c5 937ba6ba 49132c29 cdc13648 fe693634 0ff31f05
 
 twinkle starLife=20
-  ticks 1-96 by 16: a121522b b7d2d0fb 31825228 ff523bdd 10001bbf da6a1cc4
+  ticks 1-96 by 16: a121522b b7d2d0fb dbd446f3 4c2522ea 3b25c82d 9dd21f12
 
 twinkle clusterBiasPct=70
-  ticks 1-96 by 16: acf915d6 508cd5aa bdda9b61 b41be473 f310ca45 5b232eb9
+  ticks 1-96 by 16: acf915d6 508cd5aa 6c219874 ab120ea1 26399ece cc9cc9c4
 
 twinkle pattern=32768
-  ticks 1-96 by 16: a3bacde6 ab6d7207 4b240b08 183350df 75af467d 5946d107
+  ticks 1-96 by 16: a3bacde6 ab6d7207 d2eb4715 477f8e54 9ca39591 2a9a66e2
 
 twinkle actions
-  ticks 1-96 by 16: c63637c5 e3321ebe 53ef60c6 9f3b20df 438f0b66 43ba209b
+  ticks 1-96 by 16: c63637c5 e3321ebe cf8f4a1a ab120ea1 2778a035 bb0eb346
 
 ant maxAnts=2
   ticks 1-96 by 16: b2a1b51d 903e4e29 3aca59f0 e7c2d465 512f1ba5 9da176a6
@@ -720,49 +717,49 @@ gravity actions
   ticks 1-96 by 16: 31b546a9 3cb95365 579ad82a 1bf32256 1a3e648f 5b013e8c
 
 boids flockSize=18
-  ticks 1-96 by 16: fbf961f5 f2e75aec 2e6dfa41 267fa36b 62e4f70c 5017630c
+  ticks 1-96 by 16: fbf961f5 f2e75aec 2e6dfa41 df8056e9 2c61554e 8f722086
 
 boids separationPct=72
-  ticks 1-96 by 16: 2d956429 6e0d1ca0 10f06dbc 8ccd6b22 afd9143b c95d9ff3
+  ticks 1-96 by 16: 2d956429 6e0d1ca0 10f06dbc 6883f8e3 76630046 a68da585
 
 boids alignmentPct=67
-  ticks 1-96 by 16: 42df2a2b a92740d7 0ea61fa2 74b36590 1dc40eb0 333a4e21
+  ticks 1-96 by 16: 42df2a2b a92740d7 0ea61fa2 ef52aab8 c9b19eb0 b102bdec
 
 boids cohesionPct=62
-  ticks 1-96 by 16: 40fad84a 7fb09871 57c16c98 8d03b877 65440af9 4528cff4
+  ticks 1-96 by 16: 40fad84a 7fb09871 57c16c98 f169d7eb d8082497 c1a5dd90
 
 boids actions
-  ticks 1-96 by 16: dbe8dd5c e776506a 392d8e03 cbf7e8d1 5afb7b44 8a6f5c13
+  ticks 1-96 by 16: dbe8dd5c e776506a 392d8e03 9715cd1b 122749d0 4126dc61
 
 lava_lamp blobCount=6
-  ticks 1-96 by 16: 9976da78 f88d5c37 221aed97 8a7c0ee8 6184f718 59e852cb
+  ticks 1-96 by 16: 9976da78 f88d5c37 221aed97 bd3e596e 820d87e2 cb50351e
 
 lava_lamp viscosityPct=65
-  ticks 1-96 by 16: 9abc38be 7f31ee4c e5d14700 8242f9c3 46e31458 79a8e824
+  ticks 1-96 by 16: 9abc38be 7f31ee4c e5d14700 bfb610c9 6a189a96 f4a98cd3
 
 lava_lamp heatPct=72
-  ticks 1-96 by 16: 61d47c16 f342aaeb a6b9ff5a 34851e52 77e722cd a4d00193
+  ticks 1-96 by 16: 61d47c16 f342aaeb a6b9ff5a 69d142fc e7176b4f 7bf96c7a
 
 lava_lamp mergePct=62
-  ticks 1-96 by 16: e02f2f9b eb77dc96 dd956ccd acd0f5f6 302e321e ce879156
+  ticks 1-96 by 16: e02f2f9b eb77dc96 dd956ccd 89762ed0 4e635af7 bb74bf06
 
 lava_lamp actions
-  ticks 1-96 by 16: e02f2f9b 7cfa3caa 4415ed31 e406e488 3a907179 c5cf7b85
+  ticks 1-96 by 16: e02f2f9b 7cfa3caa 4415ed31 7d25d7fe 7f67b31a 32880d0a
 
 orbit particleCount=12
-  ticks 1-96 by 16: 23fcea74 f23e68ee 8d129f00 d295a207 fbbb8ef6 bb9fcf8c
+  ticks 1-96 by 16: 23fcea74 f23e68ee 04b2a6ed 4c3ace6a cc11d62d 100d00eb
 
 orbit attractionPct=72
-  ticks 1-96 by 16: bb135557 51e56b97 1d653ffd 339af5f9 0716425d 05396cd5
+  ticks 1-96 by 16: bb135557 51e56b97 718630c3 b659f9d9 a5fc6ea9 7987bd9b
 
 orbit orbitPct=77
-  ticks 1-96 by 16: 39ed5c10 c6595fe7 d767122a a7415f9e a2a7edae b4275e54
+  ticks 1-96 by 16: 39ed5c10 c6595fe7 2499ad87 261b3f51 5f12cb12 569720fc
 
 orbit repelMode="always"
-  ticks 1-96 by 16: dfe01a22 ed283723 76ed5729 e514a998 477924cb 7891b95e
+  ticks 1-96 by 16: dfe01a22 ed283723 a56dfbc7 d3be0299 22079523 9d2c860f
 
 orbit actions
-  ticks 1-96 by 16: bc35707c 8a69033a 886e5cdf 7bfbe824 5b91718e 16520a97
+  ticks 1-96 by 16: bc35707c 8a69033a 06f359c7 28afcdc9 328707c5 61018f3a
 
 sand_ripples windStrengthPct=72
   ticks 1-96 by 16: 4028991f f91062d6 8ac6cfa9 d66c2305 a90433d1 e7c9c1e9
@@ -792,16 +789,16 @@ fractal_explorer actions
   ticks 1-96 by 16: a7af45f5 15fe211c 662ead40 baee73a9 2f465e64 2d279e15
 
 maze_growth carvePct=50
-  ticks 1-96 by 16: 8f71f4f6 aa8e2057 686c194e a241db2c 8185dd5c 3c1e54b2
+  ticks 1-96 by 16: 8f71f4f6 aa8e2057 14ec493e 325913da 85ccc122 cbdfb970
 
 maze_growth collapseAge=48
-  ticks 1-96 by 16: eb444710 bcb0efb0 d753a161 b7857bf8 fe3ef67d 65c328cf
+  ticks 1-96 by 16: eb444710 bcb0efb0 863e77ec 8cbbd856 3b2ec1eb 306575f9
 
 maze_growth walkerCount=5
-  ticks 1-96 by 16: b39e55af 02c841e4 ed1e2497 44e77984 aec7851b b89fb74b
+  ticks 1-96 by 16: b39e55af 02c841e4 47e4b688 48493e74 36f3b1a6 41a69de0
 
 maze_growth actions
-  ticks 1-96 by 16: eb444710 bcb0efb0 e9a1a9e2 b7857bf8 fe3ef67d 49fd8b0d
+  ticks 1-96 by 16: eb444710 bcb0efb0 35265e25 7e1cb837 309344d5 62c1d908
 
 shapes pulseShape="filled"
   ticks 1-96 by 16: c31163e1 05ecdec1 cca7266a 534c57fd d91092db 36229dc9
@@ -930,19 +927,19 @@ reaction_diffusion actions
   ticks 1-96 by 16: 1164ace3 d9799baa ea3b3e68 e73bacfc 3129b05b c8a6070d
 
 rivers rainPct=60
-  ticks 1-96 by 16: 6687b0cd 652b020d f6c4a2b4 b602b404 08ed90a1 2a6a5f4f
+  ticks 1-96 by 16: 6687b0cd 652b020d f6c4a2b4 814936ff 6ef03729 d8636ca8
 
 rivers flowPct=75
-  ticks 1-96 by 16: f325566a 7bd1b379 79da3ce3 27b8f9cf ba5b704d e75b1bb3
+  ticks 1-96 by 16: f325566a 7bd1b379 79da3ce3 db77d97c 59909150 8c0fb399
 
 rivers erosionPct=57
-  ticks 1-96 by 16: 46ac82c1 2c903084 f01102cf 54207a91 e36bb3cc 5ab6f2d9
+  ticks 1-96 by 16: 46ac82c1 2c903084 f01102cf f5b37a79 b77d39cd d2a592a4
 
 rivers evaporationPct=75
-  ticks 1-96 by 16: ef194a59 62f7dff2 8496ef04 97ed60ca 664d92eb e95480ea
+  ticks 1-96 by 16: ef194a59 62f7dff2 8496ef04 0f5bcaa5 ad2c7dd6 bc6d5e06
 
 rivers actions
-  ticks 1-96 by 16: 2f884641 ea8247c9 129ec24f a818eb8a 94260384 fbe8487d
+  ticks 1-96 by 16: 2f884641 ea8247c9 129ec24f 271172ba 2ee1838a 6b332bf1
 
 wave dampingPct=52
   ticks 1-96 by 16: 3b2eb31c ac107474 4fa1212a 9125534a a86f2812 d0660f91
