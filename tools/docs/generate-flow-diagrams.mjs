@@ -47,13 +47,13 @@ const arrows = [
   { d: "M740 235 V325" },
   { d: "M630 355 H490", label: { x: 560, y: 347, text: "MIDI", anchor: "middle" } },
   { d: "M780 385 V410", label: { x: 790, y: 402, text: "audio", anchor: "start" } },
-  { d: "M630 436 H490", label: { x: 560, y: 428, text: "route", anchor: "middle" } },
+  { d: "M630 436 H490", label: { x: 560, y: 452, text: "route", anchor: "middle" } },
   { d: "M380 462 V472 H1000 V462" },
   { d: "M850 436 H950" },
   { d: "M1100 462 V528" },
   { d: "M205 345 H228 V250 H700 V235", dashed: true },
   { d: "M205 436 H240", dashed: true, open: true },
-  { d: "M205 525 H740 V462", dashed: true },
+  { d: "M205 525 H252 V398 H600 V420 H630", dashed: true },
 ];
 
 const neutral = { fill: "#f1f1f1", stroke: "#9a9a9a", text: "#5a5a5a" };

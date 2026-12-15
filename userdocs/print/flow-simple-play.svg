@@ -73,11 +73,11 @@
   <path class="line" d="M780 385 V410"/>
   <text class="label" x="790" y="402" text-anchor="start" fill="#000">audio</text>
   <path class="line" d="M630 436 H490"/>
-  <text class="label" x="560" y="428" text-anchor="middle" fill="#000">route</text>
+  <text class="label" x="560" y="452" text-anchor="middle" fill="#000">route</text>
   <path class="line" d="M380 462 V472 H1000 V462"/>
   <path class="line" d="M850 436 H950"/>
   <path class="line" d="M1100 462 V528"/>
   <path class="line dashed" d="M205 345 H228 V250 H700 V235"/>
   <path class="line dashed open" d="M205 436 H240"/>
-  <path class="line dashed" d="M205 525 H740 V462"/>
+  <path class="line dashed" d="M205 525 H252 V398 H600 V420 H630"/>
 </svg>
