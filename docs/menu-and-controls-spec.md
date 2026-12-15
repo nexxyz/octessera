@@ -997,7 +997,7 @@ behavior primary red), so a mute never reads as a section color.
    While an export or a pre-restore backup runs, the process memory lock is lifted so freed
    memory goes back to the system, then locked again, and the pages that were in RAM before are
    read back in so none stay in swap; every way of starting the transport (the Play button, MIDI Start, MIDI Continue) is refused in the
-   runner with the toast `Exporting...` until the lock is back, those pages are re-touched and the run has ended. The desktop simulator has no Backup / Restore, so none of this
+   runner with the toast `Backup running...` until the lock is back, those pages are re-touched and the run has ended. The desktop simulator has no Backup / Restore, so none of this
    applies there. The answer, the restore's
    progress and its result wake the OLED as well. A failed restore reads `Restore failed` over
    `Nothing was` / `changed.` / `Close` when the live data is as it was (it failed before the
