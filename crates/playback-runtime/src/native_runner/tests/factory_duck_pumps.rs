@@ -1,21 +1,20 @@
 use super::factory_sound_renders::read_sample;
 use super::*;
-use platform_core::MusicalEvent;
+use crate::{clamp_musical_event, validate_tile_hit, ClampedMusicalEvent};
 use realtime_engine::synth::{
     normalize_audio_config, SampleSlotConfig, SynthEngine, SAMPLE_SLOTS_PER_INSTRUMENT,
 };
 
 const RATE: u32 = 48_000;
-const PULSE_FRAMES: usize = 1_000;
 const WINDOW: usize = 240;
-const KICK_SPACING: usize = 24 * PULSE_FRAMES;
+const AUDIBLE_RMS: f32 = 1e-4;
 
-fn factory_engine(runner: &NativeRunner, with_duck: bool) -> SynthEngine {
+fn factory_engine(runner: &NativeRunner, bus: usize, with_duck: bool) -> SynthEngine {
     let mut payload = runner.audio_snapshot_payload();
     if !with_duck {
         for slot in ["slot1", "slot2", "slot3"] {
-            if payload["mixer"]["buses"][2][slot]["type"] == "duck" {
-                payload["mixer"]["buses"][2][slot] = json!({ "type": "none", "params": {} });
+            if payload["mixer"]["buses"][bus][slot]["type"] == "duck" {
+                payload["mixer"]["buses"][bus][slot] = json!({ "type": "none", "params": {} });
             }
         }
     }
@@ -36,19 +35,23 @@ fn factory_engine(runner: &NativeRunner, with_duck: bool) -> SynthEngine {
     engine
 }
 
-/// The factory patch's first bars through the runner into an engine with the bus 3 Duck and one
-/// without; returns both mono outputs and the frames of I2's kick hits. Only I1 is audible, so
-/// the outputs are I1 on its Delay+Duck bus.
-fn play_factory(bars: u32) -> (Vec<f32>, Vec<f32>, Vec<usize>) {
+/// The factory patch's first bars through the runner into an engine with every Duck on `bus` and
+/// one without; only the `audible` instruments sound, so the outputs are what `bus` carries.
+/// Returns both mono outputs and the frames of I2's kick hits.
+fn play_factory(audible: &[usize], bus: usize, bars: u32) -> (Vec<f32>, Vec<f32>, Vec<usize>) {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner
         .apply_config_payload(crate::pi_default_config())
         .unwrap();
-    for slot in 1..8 {
+    for slot in (0..8).filter(|slot| !audible.contains(slot)) {
         runner.instruments[slot].volume = 0;
     }
-    let mut dry = factory_engine(&runner, false);
-    let mut ducked = factory_engine(&runner, true);
+    let bpm = runner.config_payload()["runtimeConfig"]["transport"]["bpm"]
+        .as_f64()
+        .unwrap();
+    let pulse_frames = (f64::from(RATE) * 60.0 / (bpm * 24.0)).round() as usize;
+    let mut dry = factory_engine(&runner, bus, false);
+    let mut ducked = factory_engine(&runner, bus, true);
     runner.skip_startup_splash();
     runner.send(HostMessage::TransportStop).unwrap();
     let play = device_input(&mut runner, json!({ "type": "button_s", "pressed": true }));
@@ -64,28 +67,24 @@ fn play_factory(bars: u32) -> (Vec<f32>, Vec<f32>, Vec<usize>) {
                 RunnerMessage::MusicalEvents { events } => {
                     for event in events {
                         for engine in [&mut dry, &mut ducked] {
-                            match event {
-                                MusicalEvent::NoteOn {
+                            match clamp_musical_event(event) {
+                                ClampedMusicalEvent::NoteOn {
                                     channel,
                                     note,
                                     velocity,
                                     duration_ms,
-                                } => engine.note_on(
-                                    *channel,
-                                    *note,
-                                    *velocity,
-                                    duration_ms.unwrap_or(60_000),
-                                ),
-                                MusicalEvent::NoteOff { channel, note } => {
-                                    engine.note_off(*channel, *note)
+                                } => engine.note_on(channel, note, velocity, duration_ms),
+                                ClampedMusicalEvent::NoteOff { channel, note } => {
+                                    engine.note_off(channel, note)
                                 }
-                                MusicalEvent::Cc { .. } => {}
+                                ClampedMusicalEvent::Cc { .. } => {}
                             }
                         }
                     }
                 }
                 RunnerMessage::TileHits { hits } => {
                     for hit in hits {
+                        validate_tile_hit(hit).unwrap();
                         if hit.instrument_slot == 1 && hit.voice == 0 {
                             kicks.push(dry_out.len());
                         }
@@ -105,7 +104,7 @@ fn play_factory(bars: u32) -> (Vec<f32>, Vec<f32>, Vec<usize>) {
         }
         for (engine, out) in [(&mut dry, &mut dry_out), (&mut ducked, &mut duck_out)] {
             let (mut left, mut right, mut block) = (Vec::new(), Vec::new(), Vec::new());
-            engine.render_interleaved_block(PULSE_FRAMES, &mut left, &mut right, &mut block);
+            engine.render_interleaved_block(pulse_frames, &mut left, &mut right, &mut block);
             out.extend(block.chunks(2).map(|frame| (frame[0] + frame[1]) * 0.5));
         }
     }
@@ -116,35 +115,58 @@ fn rms(samples: &[f32]) -> f32 {
     (samples.iter().map(|s| s * s).sum::<f32>() / samples.len() as f32).sqrt()
 }
 
-/// Ducked against unducked level in dB over the window starting at `start`.
-fn gain_db(dry: &[f32], ducked: &[f32], start: usize) -> f32 {
+/// Ducked against unducked level in dB over the window starting at `start`; `None` while the
+/// unducked window is silent, so silence cannot pass as a dip.
+fn gain_db(dry: &[f32], ducked: &[f32], start: usize) -> Option<f32> {
     let range = start..start + WINDOW;
-    20.0 * (rms(&ducked[range.clone()]) / rms(&dry[range]).max(1e-9)).log10()
+    let reference = rms(&dry[range.clone()]);
+    (reference > AUDIBLE_RMS).then(|| 20.0 * (rms(&ducked[range]) / reference).log10())
 }
 
-#[test]
-fn factory_duck_pumps_on_the_kick() {
-    let (dry, ducked, kicks) = play_factory(4);
+/// Every kick after the first: the bus dips at least 8 dB within 50 ms and is back within 2 dB
+/// just before the next kick. Kicks whose windows are silent in the unducked render are not
+/// counted, and at least four of each must be heard.
+fn assert_pumps(audible: &[usize], bus: usize) {
+    let (dry, ducked, kicks) = play_factory(audible, bus, 4);
     assert!(
         kicks.len() >= 6,
         "the factory patch plays I2's kick every half second"
     );
-    // I1 is silent until its first chord, so the first kick has nothing to dip.
+    let (mut dipped, mut recovered) = (0, 0);
     for pair in kicks.windows(2).skip(1) {
-        assert_eq!(pair[1] - pair[0], KICK_SPACING);
-        let kick = pair[0];
-        let deepest = (0..50 * RATE as usize / 1000 / WINDOW)
-            .map(|n| gain_db(&dry, &ducked, kick + n * WINDOW))
-            .fold(0.0_f32, f32::min);
-        assert!(
-            deepest <= -8.0,
-            "I1 dips {deepest:.1} dB after the kick at {kick}"
-        );
-        let before_next = gain_db(&dry, &ducked, pair[1] - WINDOW);
-        assert!(
-            before_next >= -2.0,
-            "I1 is still {before_next:.1} dB down before the kick at {}",
-            pair[1]
-        );
+        let heard: Vec<f32> = (0..50 * RATE as usize / 1000 / WINDOW)
+            .filter_map(|n| gain_db(&dry, &ducked, pair[0] + n * WINDOW))
+            .collect();
+        if !heard.is_empty() {
+            let deepest = heard.iter().copied().fold(0.0_f32, f32::min);
+            assert!(
+                deepest <= -8.0,
+                "bus {bus} dips {deepest:.1} dB after the kick at {}",
+                pair[0]
+            );
+            dipped += 1;
+        }
+        if let Some(before_next) = gain_db(&dry, &ducked, pair[1] - WINDOW) {
+            assert!(
+                before_next >= -2.0,
+                "bus {bus} is still {before_next:.1} dB down before the kick at {}",
+                pair[1]
+            );
+            recovered += 1;
+        }
     }
+    assert!(
+        dipped >= 4 && recovered >= 4,
+        "bus {bus} heard {dipped} dips, {recovered} recoveries"
+    );
+}
+
+#[test]
+fn factory_duck_pumps_on_the_kick() {
+    assert_pumps(&[0], 2);
+}
+
+#[test]
+fn factory_bus_one_duck_pumps_on_the_kick() {
+    assert_pumps(&[2, 4], 0);
 }

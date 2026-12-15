@@ -66,7 +66,7 @@ The pre-push hook runs it too. The recipe lives in
    the fourth slot; the expected fixture records exactly that.
 3. `I3`: `Type Synth`, `Note Mode hold`, `Mixer > Route B1`.
 4. `FX Buses > B1 > Slot 1`: `Type Delay`. `Slot 2`: `Type Duck`,
-   `Source I2`; check `Amount 60%`.
+   `Source I2`; check `Amount 70%`.
 
 ### 5. Aux, XY, and Play FX
 

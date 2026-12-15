@@ -13,7 +13,7 @@ const FACTORY_PATCH_SEQUENCE: &[&str] = &[
     "Build L3 Looper 8th",
     "Route BPM and layer note/scanning routes",
     "Shape synth/sampler/hold setup and aux assignments",
-    "FX Bus 1 Delay + Duck target I2 amount 60",
+    "FX Bus 1 Delay + Duck target I2 amount 70",
     "Play X/Y bindings and FX block assignments",
     "Build menu generated values are walked, saved, reloaded, and walked again",
     "Transport, mute, looper, X/Y, FX, aux assertions",
@@ -275,10 +275,10 @@ fn expected_factory_patch_fixture() -> Value {
                         "params": {
                             "source": "I2",
                             "sourceTap": "pre",
-                            "threshold": 0.08,
-                            "amountPct": 60,
+                            "threshold": 0.3,
+                            "amountPct": 70,
                             "attackMs": 8,
-                            "releaseMs": 160
+                            "releaseMs": 100
                         }
                     }
                 }]
