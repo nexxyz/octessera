@@ -60,8 +60,8 @@ column.
 
 | Mode | Opened from | What a press does |
 |---|---|---|
-| Sample assignment | `Sampler > Assign` | Stamps the sample slot plus Tile Tune, Fine and Level. Low, Medium and High tiles light magenta, yellow and green, the same less-to-more colors as the probability map; Base tiles gray; other slots dim gray. |
-| Drum assignment | `Drum > Assign` | Stamps the selected voice plus the Tile values. The selected voice's tiles light bright white, other voices dim white. |
+| Sample assignment | `Sampler > Assign` | Stamps the sample slot plus Tile Tune and Fine, and Tile Level while Vel Levels is on. Low, Medium and High tiles light magenta, yellow and green, the same less-to-more colors as the probability map; Base tiles gray; other slots dim gray. |
+| Drum assignment | `Drum > Assign` | Stamps the selected voice plus the Tile values (Tile Level only while Vel Levels is on). The selected voice's tiles light bright white, other voices dim white. |
 | MIDI Drum assignment | `MIDI Drum > Assign` | Stamps Note and Tile Vel. Tiles with that exact stamp light bright white, other stamped tiles dim white. |
 | Trigger probability map | `Link > Lx > Trigger Prob. > Assign` | Cycles the tile through zero, low, high and full (dark, magenta, yellow, green). |
 | Delay Stamps | `Link > Lx > Delay Stamps > Assign` | Cycles the tile through no stamp and stamps 1 to 4 (dark, blue, magenta, yellow, green). |
@@ -73,6 +73,14 @@ column.
 When stamping, pressing a tile that already holds exactly that stamp clears it;
 anything else gets overwritten. More in
 [Drum and Sampler tiles are stamps](sound.md#drum-and-sampler-tiles-are-stamps).
+
+## From tile to sound
+
+Every note takes the same trip: a behavior lights tiles (Build), Link turns
+them into notes, Shape makes them sound, and the Play pages lean in from the
+side. The [detailed version](sound.md#the-whole-path-in-detail) has every stop.
+
+![Simplified tile-to-sound flow, each area in its menu color](print/flow-simple.svg)
 
 ## Tiny survival notes
 

@@ -87,7 +87,8 @@ other gear, record, bring your own sounds or take the thing on stage.
 ### Printables and on-instrument help
 
 - **Printable sheets:** [Quick reference (PDF)](print/quick-reference.pdf),
-  [Tile-to-audio flowchart](print/tile-to-audio-flow.svg). The
+  [Tile-to-audio flowchart](print/tile-to-audio-flow.svg) (the detailed one; the
+  [simple one](print/flow-simple.svg) is on the cheat sheet). The
   [controls cheat sheet](controls-cheat-sheet.md) also prints fine.
 - **On the instrument:** `System > Basic Help` shows the core shortcuts, and
   *Shift* + *Fn* + click *Main* opens help for whatever row is highlighted.

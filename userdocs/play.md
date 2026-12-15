@@ -5,6 +5,8 @@ poke them. This page covers the Play pages, the Faders, the performance
 view and Play FX. The worlds themselves are in
 [Behaviors](behaviors.md).
 
+![Where the Play pages reach in on the way from tile to sound: the Play area, highlighted in yellow](print/flow-simple-play.svg)
+
 Play pages are performance overlays. They borrow the grid for a moment so you
 can play the whole instrument instead of editing one layer.
 

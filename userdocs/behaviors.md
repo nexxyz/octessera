@@ -8,6 +8,8 @@ Run several at once. One layer might be a steady pulse, another a strange
 little colony, another your own fingers. Things get interesting when they
 disagree politely.
 
+![Where behaviors sit on the way from tile to sound: the Build area, highlighted in green](print/flow-simple-build.svg)
+
 The grid only shows the layer you're on. To keep an eye on the others, switch on
 **System > Display > Ghost Tiles** and their lit tiles glow faintly green
 underneath.

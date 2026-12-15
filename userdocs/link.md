@@ -10,6 +10,8 @@ effects.
 Every row here has its own context help on the instrument (hold *Shift* +
 *Fn* and click *Main*). MIDI gear has its own page: [MIDI](midi.md).
 
+![Where Link sits on the way from tile to sound: the Link area, highlighted in magenta](print/flow-simple-link.svg)
+
 ## What counts as a note
 
 Each layer has its own Link page (`Link > L1` to `L8`). A layer can make notes

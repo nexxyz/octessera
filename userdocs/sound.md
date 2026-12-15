@@ -18,7 +18,9 @@ Every row in these menus has its own context help on the instrument (hold
 *Shift* + *Fn* and click *Main*). This page is the map; the help is the street
 view. MIDI gear has its own page: [MIDI](midi.md).
 
-![Tile-to-audio flowchart](print/tile-to-audio-flow.svg)
+![Where Shape sits on the way from tile to sound: the Shape area, highlighted in blue](print/flow-simple-shape.svg)
+
+The [whole path, in detail](#the-whole-path-in-detail) is further down.
 
 ## Shape: what it sounds like
 
@@ -306,6 +308,15 @@ ask a Raspberry to run them all.
 
 Time, frequency and decay rows take finer steps where small changes matter;
 see [curved steps](controls-reference.md#stop-pause-and-curved-steps).
+
+## The whole path, in detail
+
+Here's the full trip from a tile to your ears, with the bend sources, the
+per-voice extras and where each Play page reaches in. You don't need any of it
+to make music, but it's handy when something sounds different from what you
+expected and you want to know which stop to check.
+
+![Detailed tile-to-audio flowchart: Build, Link, Shape and Play, with the bend path, CC In and the Play page inserts](print/tile-to-audio-flow.svg)
 
 ## A patch to try
 
