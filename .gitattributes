@@ -57,3 +57,4 @@ userpatches/kernel/**/*.patch text eol=lf whitespace=-blank-at-eol,-space-before
 /userpatches/overlay/etc/systemd/system/*.service text eol=lf
 /userpatches/overlay/etc/systemd/system/*.socket text eol=lf
 /userpatches/overlay/etc/sudoers.d/* text eol=lf
+/userdocs/print/flow-simple*.svg text eol=lf
