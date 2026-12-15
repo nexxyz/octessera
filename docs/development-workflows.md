@@ -285,7 +285,8 @@ It also runs the Linux-only Pi tests in a `rust:1.99.0-bookworm` container
 through WSL Docker, with the cargo target and registry cached in named volumes:
 the plain host build, as CI's workspace tests run it, and both boards'
 `hardware-*` features with their production cognitive Clippy, as CI's Pi Zero
-host tests job runs them. Without WSL or Docker the step warns and skips; CI
+host tests job runs them, plus an all-targets Clippy per board like CI's Orange
+lint. Without WSL or Docker the step warns and skips; CI
 still runs it.
 
 The hook takes a while. Give `git push` a long timeout rather than skipping it.
