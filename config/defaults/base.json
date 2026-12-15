@@ -6110,7 +6110,7 @@
           },
           "slot3": {
             "params": {
-              "amountPct": 70,
+              "amountPct": 55,
               "attackMs": 8,
               "releaseMs": 100,
               "source": "I2",
@@ -6162,7 +6162,7 @@
           },
           "slot2": {
             "params": {
-              "amountPct": 70,
+              "amountPct": 55,
               "attackMs": 8,
               "releaseMs": 100,
               "source": "I2",

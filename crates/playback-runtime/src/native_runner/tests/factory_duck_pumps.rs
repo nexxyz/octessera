@@ -123,7 +123,7 @@ fn gain_db(dry: &[f32], ducked: &[f32], start: usize) -> Option<f32> {
     (reference > AUDIBLE_RMS).then(|| 20.0 * (rms(&ducked[range]) / reference).log10())
 }
 
-/// Every kick after the first: the bus dips at least 8 dB within 50 ms and is back within 2 dB
+/// Every kick after the first: the bus dips at least 5 dB within 50 ms and is back within 2 dB
 /// just before the next kick. Kicks whose windows are silent in the unducked render are not
 /// counted, and at least four of each must be heard.
 fn assert_pumps(audible: &[usize], bus: usize) {
@@ -140,7 +140,7 @@ fn assert_pumps(audible: &[usize], bus: usize) {
         if !heard.is_empty() {
             let deepest = heard.iter().copied().fold(0.0_f32, f32::min);
             assert!(
-                deepest <= -8.0,
+                deepest <= -5.0,
                 "bus {bus} dips {deepest:.1} dB after the kick at {}",
                 pair[0]
             );
