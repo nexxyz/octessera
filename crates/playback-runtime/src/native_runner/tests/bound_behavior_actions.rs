@@ -486,3 +486,19 @@ fn a_build_action_row_the_switch_drops_returns_to_the_behavior_selector() {
     select_layer(&mut runner, L5);
     assert_eq!(runner.menu.current_key(), Some("layers.0.behaviorId"));
 }
+
+#[test]
+fn fn_aux_on_the_build_reset_row_binds_its_layers_reset() {
+    let mut runner = twinkle_l5_runner();
+    assert!(runner.menu.focus_item_key("behavior.reset"));
+    held(&mut runner, "button_fn", |runner| {
+        device_input(runner, json!({ "type": "encoder_press", "id": "aux1" }));
+    });
+    select_layer(&mut runner, 0);
+
+    assert_eq!(aux1_click(&runner), reset_on(L5));
+    assert_eq!(
+        runner.patch_payload().unwrap()["runtimeConfig"]["auxBindings"]["aux1"]["pressAction"],
+        json!({ "kind": "reset_behavior", "layer": 4 })
+    );
+}
