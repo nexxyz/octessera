@@ -241,7 +241,7 @@ Live Show Mode > End, MIDI port rows, and Bluetooth rows run without confirmatio
 - `MIDI Active` is the global runtime MIDI gate. It selects no port or device.
 - `Send MIDI` picks which instruments' notes reach MIDI out. `MIDI` (the default) sends
   only MIDI Inst. and MIDI Drum slots; `All` also sends Synth, FM, Plucked, Drum and Sampler
-  notes on their slot's channel (slot 1 is channel 1). A Drum hit sends the GM note of its voice's
+  notes on their slot's channel (slot 1 is channel 1), with their filter CCs (74, 71) and their bend as a share of the slot's Bend Range. A Drum hit sends the GM note of its voice's
   Sound (kick 36, rim 37, snare 38, clap 39, closed hat 42, low tom 45, open hat 46, high tom 50),
   a Sampler hit note 36..43 for slots 1..8, each as a 100 ms note at the hit's velocity; Tile
   Tune/Fine do not change the note. Clock and CC out are unaffected. Switching to `MIDI` sends a

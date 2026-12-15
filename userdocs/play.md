@@ -52,7 +52,7 @@ yellow, and assigning Type `none` clears a tile.
 
 Once a patch is going, press *Back* on the main menu. The screen turns into a
 big picture of the master output, with the layer, its Play page and the tempo
-along the top. Play pages work as usual, and the Aux encoders follow along:
+along the top (under external sync, the tempo it is actually following). Play pages work as usual, and the Aux encoders follow along:
 on Play FX they drive the effect, everywhere else the layer's own knobs.
 Click *Main* to swap the picture (scope, spectrum, waterfall, the Aux knobs or
 nothing at all) and turn it to zoom. On the Aux knobs picture, turning *Main*
