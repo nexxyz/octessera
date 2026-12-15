@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="100%" role="graphics-document document" aria-roledescription="flowchart" aria-label="Tile state and live play to sound flowchart">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="100%" role="graphics-document document" aria-roledescription="flowchart" aria-label="Detailed tile state and live play to sound flowchart">
   <defs>
     <marker id="arrow" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse">
       <path d="M0,0 L10,5 L0,10 z" fill="#000"/>
@@ -6,117 +6,155 @@
   </defs>
 
   <style>
-    .box, .group { fill: none; stroke: #000; stroke-width: 2.4; }
-    .group { stroke-width: 2; }
+    .box { fill: #fff; stroke: #000; stroke-width: 2.2; }
+    .group { stroke: #000; stroke-width: 1.6; }
+    .build { fill: #D8F2CF; }
+    .link { fill: #F5DFF1; }
+    .shape { fill: #CDF3FC; }
+    .play { fill: #FFF2C7; }
+    .system { fill: #EEF0F3; }
     .txt { fill: #000; font-family: "Segoe UI", Arial, sans-serif; font-size: 17px; }
-    .title { font-size: 19px; font-weight: 700; }
+    .title { font-size: 18px; font-weight: 700; }
     .group-title { font-size: 18px; font-weight: 700; }
-    .small { font-size: 14px; }
+    .small { font-size: 13.5px; }
     .note-symbol { font-size: 38px; }
-    .line { fill: none; stroke: #000; stroke-width: 2.4; stroke-linecap: square; stroke-linejoin: miter; marker-end: url(#arrow); }
-    .line.thin { stroke-width: 2; }
-    .line.page-control { stroke-dasharray: 7 6; }
+    .line { fill: none; stroke: #000; stroke-width: 2.2; stroke-linecap: square; stroke-linejoin: miter; marker-end: url(#arrow); }
+    .line.page-control { stroke-width: 1.8; stroke-dasharray: 7 6; }
     .label { fill: #000; font-family: "Segoe UI", Arial, sans-serif; font-size: 13px; }
   </style>
 
   <rect width="1600" height="900" fill="#fff"/>
 
+  <g id="groups">
+    <rect class="group build" x="470" y="20" width="520" height="200" rx="8"/>
+    <text class="txt group-title" x="486" y="44">1: Build</text>
+    <rect class="group link" x="250" y="250" width="800" height="280" rx="8"/>
+    <text class="txt group-title" x="266" y="274">2: Link</text>
+    <rect class="group shape" x="250" y="560" width="1000" height="250" rx="8"/>
+    <text class="txt group-title" x="266" y="584">3: Shape</text>
+    <rect class="group play" x="1080" y="250" width="300" height="280" rx="8"/>
+    <text class="txt group-title" x="1096" y="274">4: Play</text>
+  </g>
+
   <g id="nodes">
-    <circle class="box" cx="256" cy="230" r="40"/>
-    <text class="txt title" x="256" y="237" text-anchor="middle">Start</text>
+    <rect class="box" x="600" y="48" width="240" height="56"/>
+    <text class="txt title" x="720" y="82" text-anchor="middle">Behaviors</text>
+    <rect class="box" x="600" y="150" width="240" height="52"/>
+    <text class="txt title" x="720" y="182" text-anchor="middle">Grid Tile State</text>
 
-    <rect class="group" x="480" y="58" width="430" height="208"/>
-    <text class="txt group-title" x="502" y="85">1: Build</text>
-    <rect class="box" x="630" y="70" width="200" height="62"/>
-    <text class="txt title" x="730" y="101" text-anchor="middle" dominant-baseline="middle">Behaviors</text>
-    <rect class="box" x="608" y="190" width="244" height="52"/>
-    <text class="txt title" x="730" y="223" text-anchor="middle">Grid Tile State</text>
+    <rect class="box" x="20" y="355" width="140" height="66"/>
+    <text class="txt title" x="90" y="384" text-anchor="middle">MIDI Keys</text>
+    <text class="txt small" x="90" y="405" text-anchor="middle">(Notes In)</text>
+    <rect class="box" x="20" y="760" width="180" height="66"/>
+    <text class="txt title" x="110" y="789" text-anchor="middle">MIDI CC In</text>
+    <text class="txt small" x="110" y="810" text-anchor="middle">a CC, PB or AT</text>
 
-    <rect class="group" x="330" y="310" width="558" height="146"/>
-    <text class="txt group-title" x="352" y="337">2: Link</text>
-    <rect class="box" x="360" y="352" width="200" height="88"/>
-    <text class="txt title" x="460" y="390" text-anchor="middle">Live Inst</text>
-    <text class="txt small" x="460" y="414" text-anchor="middle">(skips the Events)</text>
+    <rect class="box" x="620" y="280" width="200" height="52"/>
+    <text class="txt title" x="720" y="312" text-anchor="middle">Trigger Prob.</text>
+    <rect class="box" x="620" y="355" width="200" height="76"/>
+    <text class="txt title" x="720" y="381" text-anchor="middle">Note Mapping</text>
+    <text class="txt small" x="720" y="401" text-anchor="middle">pitch, velocity,</text>
+    <text class="txt small" x="720" y="419" text-anchor="middle">X/Y lanes (Bend too)</text>
+    <rect class="box" x="620" y="455" width="200" height="56"/>
+    <text class="txt title" x="720" y="489" text-anchor="middle">Arp, Delay Stamps</text>
+    <rect class="box" x="300" y="355" width="200" height="76"/>
+    <text class="txt title" x="400" y="381" text-anchor="middle">Live Inst</text>
+    <text class="txt small" x="400" y="401" text-anchor="middle">skips Inst, Trig, Delay</text>
+    <text class="txt small" x="400" y="419" text-anchor="middle">and Trigger Prob.</text>
 
-    <rect class="box" x="30" y="400" width="150" height="52"/>
-    <text class="txt title" x="105" y="424" text-anchor="middle">MIDI Keys</text>
-    <text class="txt small" x="105" y="443" text-anchor="middle">(Notes In)</text>
-    <rect class="box" x="630" y="356" width="200" height="82"/>
-    <text class="txt title" x="730" y="379" text-anchor="middle">Note Mapping</text>
-    <text class="txt title" x="730" y="403" text-anchor="middle">&amp; Routing</text>
-    <text class="txt small" x="730" y="427" text-anchor="middle">(Arp, Delay Stamps)</text>
+    <rect class="box" x="1105" y="280" width="250" height="52"/>
+    <text class="txt title" x="1230" y="312" text-anchor="middle">Trigger Gate Page</text>
+    <rect class="box" x="1105" y="355" width="250" height="76"/>
+    <text class="txt title" x="1230" y="381" text-anchor="middle">Transpose Page</text>
+    <text class="txt small" x="1230" y="401" text-anchor="middle">shifts the notes;</text>
+    <text class="txt small" x="1230" y="419" text-anchor="middle">top row: hold to bend</text>
+    <rect class="box" x="1105" y="455" width="120" height="60"/>
+    <text class="txt title" x="1165" y="481" text-anchor="middle">Mix, Pan,</text>
+    <text class="txt title" x="1165" y="503" text-anchor="middle">Route</text>
+    <rect class="box" x="1235" y="455" width="120" height="60"/>
+    <text class="txt title" x="1295" y="491" text-anchor="middle">FX Page</text>
 
-    <rect class="group" x="430" y="486" width="760" height="148"/>
-    <text class="txt group-title" x="478" y="513">3: Shape</text>
-    <rect class="box" x="610" y="532" width="200" height="62"/>
-    <text class="txt title" x="710" y="570" text-anchor="middle">Instrument</text>
-    <rect class="box" x="930" y="504" width="196" height="52"/>
-    <text class="txt title" x="1028" y="537" text-anchor="middle">USB MIDI Output</text>
-    <rect class="box" x="930" y="568" width="196" height="52"/>
-    <text class="txt title" x="1028" y="590" text-anchor="middle">FX Bus</text>
-    <text class="txt small" x="1028" y="609" text-anchor="middle">(optional)</text>
+    <rect class="box" x="300" y="590" width="170" height="90"/>
+    <text class="txt title" x="385" y="614" text-anchor="middle">Bend</text>
+    <text class="txt small" x="385" y="634" text-anchor="middle">row, strip, X/Y lane,</text>
+    <text class="txt small" x="385" y="652" text-anchor="middle">keyboard, CC In PB</text>
+    <text class="txt small" x="385" y="670" text-anchor="middle">&#215; Bend Range</text>
+    <rect class="box" x="520" y="590" width="320" height="120"/>
+    <text class="txt title" x="680" y="618" text-anchor="middle">Instrument</text>
+    <text class="txt small" x="680" y="642" text-anchor="middle">Synth, FM, Plucked, Drum, Sampler</text>
+    <text class="txt small" x="680" y="662" text-anchor="middle">per voice: Vibrato, Glide, Unison (by type)</text>
+    <text class="txt small" x="680" y="682" text-anchor="middle">or MIDI Inst., MIDI Drum</text>
+    <rect class="box" x="300" y="710" width="200" height="66"/>
+    <text class="txt title" x="400" y="738" text-anchor="middle">MIDI Output</text>
+    <text class="txt small" x="400" y="759" text-anchor="middle">device or USB to computer</text>
+    <rect class="box" x="900" y="590" width="180" height="76"/>
+    <text class="txt title" x="990" y="618" text-anchor="middle">Mixer</text>
+    <text class="txt small" x="990" y="640" text-anchor="middle">Volume, Route, Pan</text>
+    <rect class="box" x="900" y="710" width="180" height="66"/>
+    <text class="txt title" x="990" y="738" text-anchor="middle">FX Buses</text>
+    <text class="txt small" x="990" y="759" text-anchor="middle">B1-B4 (optional)</text>
+    <rect class="box" x="1110" y="590" width="120" height="56"/>
+    <text class="txt title" x="1170" y="624" text-anchor="middle">Global FX</text>
+    <rect class="box system" x="1110" y="700" width="120" height="56"/>
+    <text class="txt title" x="1170" y="724" text-anchor="middle">Master Vol</text>
+    <text class="txt small" x="1170" y="744" text-anchor="middle">(System)</text>
 
-    <rect class="group" x="256" y="670" width="912" height="205"/>
-    <text class="txt group-title" x="278" y="697">4: Play</text>
-    <rect class="box" x="310" y="720" width="190" height="62"/>
-    <text class="txt title" x="405" y="748" text-anchor="middle">Transpose,</text>
-    <text class="txt title" x="405" y="771" text-anchor="middle">Probability Pages</text>
-    <rect class="box" x="610" y="720" width="190" height="62"/>
-    <text class="txt title" x="705" y="758" text-anchor="middle">FX Page</text>
-    <rect class="box" x="910" y="702" width="132" height="62"/>
-    <text class="txt title" x="976" y="740" text-anchor="middle">Mixer</text>
-    <rect class="box" x="930" y="792" width="190" height="38"/>
-    <text class="txt title" x="1025" y="818" text-anchor="middle">Global FX</text>
-    <rect class="box" x="740" y="792" width="170" height="38"/>
-    <text class="txt title" x="825" y="818" text-anchor="middle">Mixer, Pan Pages</text>
+    <circle class="box" cx="1430" cy="728" r="64"/>
+    <text class="txt title" x="1430" y="711" text-anchor="middle">Final</text>
+    <text class="txt title" x="1430" y="733" text-anchor="middle">Audio</text>
+    <text class="txt title" x="1430" y="755" text-anchor="middle">Output</text>
+    <text class="txt note-symbol" x="1520" y="680" text-anchor="middle">♫</text>
+    <text class="txt note-symbol" x="1560" y="630" text-anchor="middle">♪</text>
+    <text class="txt note-symbol" x="1515" y="590" text-anchor="middle">♩</text>
+    <text class="txt note-symbol" x="1565" y="555" text-anchor="middle">♬</text>
 
-    <circle class="box" cx="1398" cy="811" r="70"/>
-    <text class="txt title" x="1398" y="794" text-anchor="middle">Final</text>
-    <text class="txt title" x="1398" y="814" text-anchor="middle">Audio</text>
-    <text class="txt title" x="1398" y="834" text-anchor="middle">Output</text>
-    <text class="txt note-symbol" x="1504" y="778" text-anchor="middle">♫</text>
-    <text class="txt note-symbol" x="1552" y="740" text-anchor="middle">♪</text>
-    <text class="txt note-symbol" x="1518" y="700" text-anchor="middle">♩</text>
-    <text class="txt note-symbol" x="1568" y="668" text-anchor="middle">♬</text>
+    <text class="label" x="250" y="850">Solid: notes, bend and audio. Dashed: Play pages steering a stage. The FX Page inserts its effect on one instrument (after Volume,</text>
+    <text class="label" x="250" y="868">before Route and Pan), one bus (after its slot FX) or the master (after Global FX, before Master Vol). A CC In slot can drive any mapped row.</text>
   </g>
 
   <g id="arrows">
-    <path class="line" d="M296 230 H608"/>
-    <path class="line" d="M730 132 V190"/>
-    <path class="line" d="M608 216 H564 V101 H630"/>
-    <text class="label" x="752" y="166" text-anchor="start">Behavior Outcome:</text>
-    <text class="label" x="752" y="180" text-anchor="start">Status / Scan / Press</text>
-    <text class="label" x="602" y="172" text-anchor="middle">Grid State</text>
+    <path class="line" d="M720 104 V150"/>
+    <text class="label" x="732" y="132">status / scan / press</text>
+    <path class="line" d="M600 176 H560 V90 H600"/>
+    <text class="label" x="552" y="140" text-anchor="end">grid state</text>
+    <path class="line" d="M720 202 V280"/>
+    <text class="label" x="732" y="245">events / scan results</text>
+    <path class="line" d="M720 332 V355"/>
+    <path class="line" d="M720 431 V455"/>
 
-    <path class="line" d="M730 242 V356"/>
-    <text class="label" x="752" y="290" text-anchor="start">Events/Scan Results</text>
+    <path class="line" d="M600 64 H400 V355"/>
+    <text class="label" x="390" y="205" text-anchor="end">live presses:</text>
+    <text class="label" x="390" y="220" text-anchor="end">Keys, Looper,</text>
+    <text class="label" x="390" y="235" text-anchor="end">Note Preview</text>
+    <path class="line" d="M160 380 H300"/>
+    <text class="label" x="244" y="372" text-anchor="end">notes, sustain</text>
+    <path class="line" d="M620 380 H500"/>
+    <text class="label" x="560" y="372" text-anchor="middle">pitch (tiles)</text>
+    <path class="line" d="M400 431 V483 H620"/>
+    <text class="label" x="510" y="476" text-anchor="middle">live keys</text>
 
-    <path class="line" d="M730 438 V532"/>
+    <path class="line" d="M90 421 V625 H300"/>
+    <text class="label" x="102" y="560">pitch bend</text>
+    <path class="line" d="M200 793 H270 V660 H300"/>
+    <text class="label" x="208" y="785">PB</text>
+    <path class="line" d="M470 635 H520"/>
+    <path class="line" d="M720 511 V590"/>
+    <text class="label" x="730" y="550">notes</text>
 
-    <path class="line" d="M680 70 V40 H200 V372 H360"/>
-    <text class="label" x="188" y="290" text-anchor="end">Live Presses:</text>
-    <text class="label" x="188" y="304" text-anchor="end">Keys, Looper,</text>
-    <text class="label" x="188" y="318" text-anchor="end">Note Preview</text>
-    <path class="line" d="M180 420 H360"/>
-    <path class="line thin" d="M630 396 H560"/>
-    <text class="label" x="595" y="388" text-anchor="middle">Pitch</text>
-    <text class="label" x="270" y="412" text-anchor="middle">Channel = Layer</text>
-    <path class="line" d="M460 440 V563 H610"/>
-    <text class="label" x="530" y="555" text-anchor="middle">Live Notes</text>
-    <text class="label" x="783" y="475" text-anchor="middle">Note / Grid Tile</text>
+    <path class="line" d="M840 628 H900"/>
+    <text class="label" x="870" y="620" text-anchor="middle">audio</text>
+    <path class="line" d="M600 710 V743 H500"/>
+    <text class="label" x="610" y="736">MIDI</text>
+    <path class="line" d="M990 666 V710"/>
+    <text class="label" x="1000" y="692">Route B1-B4</text>
+    <path class="line" d="M1080 610 H1110"/>
+    <path class="line" d="M1080 743 H1095 V632 H1110"/>
+    <path class="line" d="M1170 646 V700"/>
+    <path class="line" d="M1230 728 H1366"/>
 
-    <path class="line" d="M810 563 H870 V530 H930"/>
-    <text class="label" x="896" y="521" text-anchor="middle">MIDI</text>
-    <path class="line" d="M810 563 H870 V586 H930"/>
-    <text class="label" x="894" y="580" text-anchor="middle">Audio</text>
-
-    <path class="line" d="M1028 620 V680 H976 V702"/>
-    <path class="line" d="M976 764 V792"/>
-    <path class="line" d="M1120 811 H1328"/>
-
-    <path class="line thin page-control" d="M405 720 V470 H680 V438"/>
-    <path class="line thin page-control" d="M705 720 V650 H880 V604 H930"/>
-    <path class="line thin page-control" d="M825 792 V733 H910"/>
-    <path class="line thin page-control" d="M705 782 V856 H1025 V830"/>
+    <path class="line page-control" d="M1105 306 H820"/>
+    <path class="line page-control" d="M1105 393 H820"/>
+    <path class="line page-control" d="M1165 515 V550 H990 V590"/>
+    <path class="line page-control" d="M1295 515 V545 H1230 V560"/>
   </g>
 </svg>
