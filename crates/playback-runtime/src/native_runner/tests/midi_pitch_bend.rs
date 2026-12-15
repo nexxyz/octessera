@@ -222,6 +222,25 @@ fn notes_thru_turning_off_puts_the_forwarded_controls_not_at_rest_back_to_0() {
 }
 
 #[test]
+fn notes_in_turning_off_puts_a_forwarded_held_pedal_back_to_0() {
+    let mut runner = keyboard_runner("keys");
+    runner.layers[2].link.live_slot = MIDI_SLOT;
+    send_cc(&mut runner, 0xB2, 64, 127);
+
+    runner.menu.set_bool_value_for_key("midi.notesIn", false);
+    runner.apply_or_schedule_menu_key("midi.notesIn").unwrap();
+    let released = midi_cc(&runner.messages_without_snapshot().unwrap());
+    assert!(
+        released.contains(&MusicalEvent::Cc {
+            channel: MIDI_OUT_CHANNEL,
+            controller: 64,
+            value: 0,
+        }),
+        "{released:?}"
+    );
+}
+
+#[test]
 fn the_bend_belongs_to_the_slot_so_every_note_path_sounds_bent_without_resending_it() {
     let mut runner = keyboard_runner("keys");
     runner.instruments[0].bend_range = 12;
