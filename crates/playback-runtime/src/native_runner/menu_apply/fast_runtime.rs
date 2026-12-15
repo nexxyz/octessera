@@ -37,6 +37,7 @@ impl NativeRunner {
                 let changed = bool_changed(&mut runner.midi.notes_thru, value);
                 if changed && !value {
                     runner.release_keyboard_notes(true);
+                    runner.release_thru_controls();
                 }
                 if changed {
                     runner.queue_slot_bends();

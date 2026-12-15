@@ -172,6 +172,56 @@ fn notes_thru_forwards_mod_wheel_sustain_and_pressure_to_the_layers_midi_inst_ch
 }
 
 #[test]
+fn notes_thru_turning_off_puts_the_forwarded_controls_not_at_rest_back_to_0() {
+    let mut runner = keyboard_runner("keys");
+    runner.layers[2].link.live_slot = MIDI_SLOT;
+    let out = |controller, value| MusicalEvent::Cc {
+        channel: MIDI_OUT_CHANNEL,
+        controller,
+        value,
+    };
+    send_cc(&mut runner, 0xB2, 1, 77);
+    send_cc(&mut runner, 0xB2, 1, 0);
+    send_cc(&mut runner, 0xB2, 64, 127);
+    runner
+        .send(MidiControlChange::parse(&[0xD2, 90]).unwrap().into())
+        .unwrap();
+
+    runner.menu.set_bool_value_for_key("midi.notesThru", false);
+    runner.apply_or_schedule_menu_key("midi.notesThru").unwrap();
+    let released = midi_cc(&runner.messages_without_snapshot().unwrap());
+    assert!(released.contains(&out(64, 0)), "{released:?}");
+    assert!(
+        released.contains(&out(OUT_CHANNEL_PRESSURE, 0)),
+        "{released:?}"
+    );
+    assert!(
+        !released.contains(&out(1, 0)),
+        "the wheel was at rest: {released:?}"
+    );
+
+    runner.menu.set_bool_value_for_key("midi.notesThru", true);
+    runner.apply_or_schedule_menu_key("midi.notesThru").unwrap();
+    runner.messages_without_snapshot().unwrap();
+    runner.menu.set_bool_value_for_key("midi.notesThru", false);
+    runner.apply_or_schedule_menu_key("midi.notesThru").unwrap();
+    let again = midi_cc(&runner.messages_without_snapshot().unwrap());
+    assert!(
+        !again.iter().any(|event| matches!(
+            event,
+            MusicalEvent::Cc {
+                controller: 1 | 64,
+                ..
+            } | MusicalEvent::Cc {
+                controller: OUT_CHANNEL_PRESSURE,
+                ..
+            }
+        )),
+        "nothing is left to release: {again:?}"
+    );
+}
+
+#[test]
 fn the_bend_belongs_to_the_slot_so_every_note_path_sounds_bent_without_resending_it() {
     let mut runner = keyboard_runner("keys");
     runner.instruments[0].bend_range = 12;

@@ -164,7 +164,8 @@ DAW. Muting a slot in Play Mix silences its MIDI copy too.
 to their own channel, and a MIDI Inst. gets your bend wheel, mod wheel, sustain
 pedal and pressure too: handy for playing outboard gear without re-patching cables. Octessera isn't a MIDI thru box, so this is off by default, and it
 has rough edges with gear that sends notes back. Keep thru off on the gear
-you forward to.
+you forward to. Turning Notes Thru off lets go of whatever it passed on: held
+keys end, and the bend, mod wheel, pedal and pressure go back to rest.
 
 ## Clock
 
