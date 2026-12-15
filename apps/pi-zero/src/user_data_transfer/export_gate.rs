@@ -73,7 +73,10 @@ fn end_question(inner: &TransferInner) {
 
 /// Returns once the export may run: at once when the transport is stopped, otherwise after the
 /// device answered the question and the runtime stopped playback.
-pub(super) fn begin_export(inner: &Arc<TransferInner>) -> Result<ExportRun, ExportError> {
+pub(super) fn begin_export(
+    inner: &Arc<TransferInner>,
+    client_gone: &dyn Fn() -> bool,
+) -> Result<ExportRun, ExportError> {
     {
         let mut state = inner
             .state
@@ -139,6 +142,11 @@ pub(super) fn begin_export(inner: &Arc<TransferInner>) -> Result<ExportRun, Expo
                     "export_declined",
                     "Stop playback to export: it was canceled on the device",
                 )),
+                ExportGate::Asking { answer: None, .. } if client_gone() => Some(error(
+                    409,
+                    "export_abandoned",
+                    "the download was closed before the device answered",
+                )),
                 ExportGate::Asking { deadline, .. } if Instant::now() >= *deadline => Some(error(
                     409,
                     "export_not_confirmed",
@@ -185,14 +193,29 @@ fn wait_for_fresh_transport_state(inner: &TransferInner) {
     }
 }
 
+/// Whether the client hung up: a non-blocking peek reads end-of-stream or an error.
+pub(super) fn peer_closed(stream: &std::net::TcpStream) -> bool {
+    if stream.set_nonblocking(true).is_err() {
+        return false;
+    }
+    let mut byte = [0_u8; 1];
+    let closed = match stream.peek(&mut byte) {
+        Ok(read) => read == 0,
+        Err(error) => error.kind() != std::io::ErrorKind::WouldBlock,
+    };
+    let _ = stream.set_nonblocking(false);
+    closed
+}
+
 /// Runs `work` with playback held and the memory lock lifted. The lock comes back, after the
 /// heap is trimmed, before the hold ends, so playback can never start unlocked.
 pub(super) fn run_export<M: ProcessMemory, T>(
     inner: &Arc<TransferInner>,
     memory: M,
+    client_gone: &dyn Fn() -> bool,
     work: impl FnOnce() -> T,
 ) -> Result<T, ExportError> {
-    let _run = begin_export(inner)?;
+    let _run = begin_export(inner, client_gone)?;
     let _memory = LiftedMemoryLock::lift(memory);
     Ok(work())
 }

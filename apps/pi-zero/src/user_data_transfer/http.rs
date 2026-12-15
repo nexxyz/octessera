@@ -118,11 +118,14 @@ fn handle_export(inner: &Arc<TransferInner>, stream: &mut TcpStream, query: Opti
             return;
         }
     };
-    if let Err(refusal) =
-        export_gate::run_export(inner, crate::audio_priority::BoardProcessMemory, || {
-            serve_export(inner, stream, include_media)
-        })
-    {
+    let watcher = stream.try_clone().ok();
+    let client_gone = || watcher.as_ref().is_some_and(export_gate::peer_closed);
+    if let Err(refusal) = export_gate::run_export(
+        inner,
+        crate::audio_priority::BoardProcessMemory,
+        &client_gone,
+        || serve_export(inner, stream, include_media),
+    ) {
         let body = json!({"error": refusal.code, "detail": refusal.detail});
         respond(
             stream,

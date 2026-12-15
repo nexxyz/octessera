@@ -2,6 +2,8 @@ use super::restore_tests::{restore_archive, restore_request, restore_service_wit
 use super::*;
 use playback_runtime::RuntimeUserDataTransferPhase;
 use std::fs;
+use std::io::{Read, Write};
+use std::net::TcpStream;
 use std::sync::atomic::AtomicBool;
 
 const MAIN: &str = r#"{"type":"encoder_press","id":"main"}"#;
@@ -83,6 +85,22 @@ fn wait_for_phase(service: &UserDataTransferService, phase: RuntimeUserDataTrans
     panic!("the transfer card never showed {phase:?}");
 }
 
+/// Sends an export request like curl does: the client keeps its side open while it waits.
+fn start_export(service: &UserDataTransferService, code: &str) -> TcpStream {
+    let endpoint = service.test_endpoint().unwrap();
+    let mut stream = TcpStream::connect(endpoint).unwrap();
+    stream
+        .set_read_timeout(Some(Duration::from_secs(10)))
+        .unwrap();
+    write!(
+        stream,
+        "GET /export HTTP/1.1\r\nHost: 127.0.0.1:{}\r\nX-Octessera-Transfer-Code: {code}\r\n\r\n",
+        endpoint.port()
+    )
+    .unwrap();
+    stream
+}
+
 fn export_while_asking(
     service: &UserDataTransferService,
     code: &str,
@@ -92,8 +110,11 @@ fn export_while_asking(
     let asker = service.clone();
     let asker_code = code.to_string();
     let request = thread::spawn(move || {
-        let (status, body) = restore_request(&asker, "GET", "/export", &asker_code, &[]);
-        (status, String::from_utf8_lossy(&body).into_owned())
+        let mut stream = start_export(&asker, &asker_code);
+        let mut response = String::new();
+        stream.read_to_string(&mut response).unwrap();
+        let status = response.split(' ').nth(1).unwrap().parse().unwrap();
+        (status, response)
     });
     wait_for_phase(service, RuntimeUserDataTransferPhase::ConfirmExport);
     answer(service);
@@ -205,10 +226,11 @@ fn playback_stays_held_until_the_memory_lock_is_back() {
         calls: calls.clone(),
     };
 
-    let held_during_work =
-        export_gate::run_export(&service.inner, memory, || hold.load(Ordering::Acquire))
-            .ok()
-            .unwrap();
+    let held_during_work = export_gate::run_export(&service.inner, memory, &|| false, || {
+        hold.load(Ordering::Acquire)
+    })
+    .ok()
+    .unwrap();
 
     assert!(held_during_work);
     assert!(!hold.load(Ordering::Acquire));
@@ -232,7 +254,9 @@ fn a_failed_export_still_relocks_before_playback_is_released() {
     };
 
     let result: Result<Result<(), String>, _> =
-        export_gate::run_export(&service.inner, memory, || Err("plan failed".to_string()));
+        export_gate::run_export(&service.inner, memory, &|| false, || {
+            Err("plan failed".to_string())
+        });
 
     assert!(matches!(result, Ok(Err(_))));
     assert!(!hold.load(Ordering::Acquire));
@@ -423,6 +447,31 @@ fn an_export_that_meets_a_waiting_restore_says_so() {
         String::from_utf8_lossy(&body)
     );
     assert!(!input(&service, BACK));
+    service.stop();
+    let _ = fs::remove_dir_all(root);
+}
+
+#[test]
+fn a_client_that_hangs_up_during_the_question_drops_it_without_stopping_playback() {
+    let (service, root, code) = open("export-gate-hangup");
+    service.observe_transport_playing(true);
+    let hold = service.playback_hold_flag();
+    let stream = start_export(&service, &code);
+    wait_for_phase(&service, RuntimeUserDataTransferPhase::ConfirmExport);
+    assert!(hold.load(Ordering::Acquire));
+
+    drop(stream);
+
+    let deadline = Instant::now() + Duration::from_secs(5);
+    while hold.load(Ordering::Acquire) {
+        assert!(Instant::now() < deadline, "the question stayed up");
+        thread::sleep(Duration::from_millis(10));
+    }
+    assert!(!service.transport_stop_requested());
+    assert!(matches!(
+        service.inner.state.lock().unwrap().export,
+        ExportGate::Idle
+    ));
     service.stop();
     let _ = fs::remove_dir_all(root);
 }
