@@ -18,7 +18,9 @@ Every row in these menus has its own context help on the instrument (hold
 *Shift* + *Fn* and click *Main*). This page is the map; the help is the street
 view. MIDI gear has its own page: [MIDI](midi.md).
 
-![Tile-to-audio flowchart](print/tile-to-audio-flow.svg)
+![Where Shape sits on the way from tile to sound: the Shape area, highlighted in blue](print/flow-simple-shape.svg)
+
+The [whole path, in detail](#the-whole-path-in-detail) is further down.
 
 ## Shape: what it sounds like
 
@@ -182,7 +184,9 @@ a single note slides from whichever note of the last chord is closest, which
 for a melody is simply the note before. It works the same whether the note
 comes from a step, an Arp, a Delay copy, the Looper, a press on the grid or a
 MIDI keyboard. The slot keeps listening while Glide is off, so the first slide
-after you turn it on starts from the last notes you played. One catch on the
+after you turn it on starts from the last notes you played. Stop, Panic, a
+patch load or a new Type wipe that memory, so the next note starts clean. One
+catch on the
 keyboard: your fingers never land a chord on exactly the same instant, so a
 played chord glides one note at a time. The Drum kit skips Glide; its Sweep
 Pitch already does the swoopy thing.
@@ -206,9 +210,9 @@ eight voices and the budget all instruments share: at 4 Voices, a two-note
 chord already fills the slot, and a bigger chord steals older notes the way any
 extra note does. When a note has to make way, all its copies go together, and a
 note never sounds with only some of its copies, so nothing is left humming
-detuned on its own. Vibrato, Glide and Bend move every copy. The copies all sit in the
-middle of the stereo picture; for width, add a Chorus or lean on a bus's own
-spread. The Sampler has no Unison; a Chorus on its bus does the same
+detuned on its own. Vibrato, Glide and Bend move every copy. The copies all sit
+where the slot is panned rather than spreading out; for width, add a Chorus or
+lean on a bus's own spread. The Sampler has no Unison; a Chorus on its bus does the same
 thickening.
 
 **Slot Actions** at the bottom of a slot has **Clone**, which copies the slot
@@ -304,6 +308,15 @@ ask a Raspberry to run them all.
 
 Time, frequency and decay rows take finer steps where small changes matter;
 see [curved steps](controls-reference.md#stop-pause-and-curved-steps).
+
+## The whole path, in detail
+
+Here's the full trip from a tile to your ears, with the bend sources, the
+per-voice extras and where each Play page reaches in. You don't need any of it
+to make music, but it's handy when something sounds different from what you
+expected and you want to know which stop to check.
+
+![Detailed tile-to-audio flowchart: Build, Link, Shape and Play, with the bend path, CC In and the Play page inserts](print/tile-to-audio-flow.svg)
 
 ## A patch to try
 

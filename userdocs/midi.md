@@ -73,7 +73,7 @@ keyboard sending drums on channel 10 won't wander in by accident.
   Bend Range`, 2 semitones unless you say otherwise, up to 24; at 0 the wheel
   bends no pitch and is free to drive a target through a CC In slot listening
   to PB, and its MIDI copy stays straight), and a `MIDI Inst.` slot passes the wheel on to its own channel
-  untouched. The sustain
+  untouched while Notes Thru is on. The sustain
   pedal holds the keys you let go of until you lift it (drums ignore it).
   Reset All Controllers, Notes In off and MIDI Active off put the wheel back
   to center and lift the pedal. Panic and loading a patch also bring the Bend
@@ -150,7 +150,8 @@ same channel.
 
 Out of the box only the MIDI slots talk to MIDI out. Set
 `System > MIDI > Send MIDI` to `All` and the Synth, FM, Plucked, Drum
-and Sampler slots send their notes too, each on its slot's channel (slot 1 on
+and Sampler slots send their notes, filter moves (CC 74 and 71) and bend too,
+each on its slot's channel (slot 1 on
 channel 1, and so on), while still playing here. Drums send the General MIDI
 note of their voice and Sampler slots notes 36 to 43, as short 100 ms notes.
 Handy for doubling a part on outboard gear, or for recording the notes in a
@@ -160,10 +161,11 @@ DAW. Muting a slot in Play Mix silences its MIDI copy too.
 
 `MIDI Inst.` and `MIDI Drum` slots ignore the keyboard unless you turn on
 `System > MIDI > Notes Thru`. With it on, enabled MIDI slots pass your keys on
-to their own channel: handy for playing outboard gear without re-patching
-cables. Octessera isn't a MIDI thru box, so this is off by default, and it
+to their own channel, and a MIDI Inst. gets your bend wheel, mod wheel, sustain
+pedal and pressure too: handy for playing outboard gear without re-patching cables. Octessera isn't a MIDI thru box, so this is off by default, and it
 has rough edges with gear that sends notes back. Keep thru off on the gear
-you forward to.
+you forward to. Turning Notes Thru off lets go of whatever it passed on: held
+keys end, and the bend, mod wheel, pedal and pressure go back to rest.
 
 ## Clock
 
@@ -171,7 +173,8 @@ To follow another device's tempo, set `System > MIDI > Sync / Clock > Sync`
 to `external`. The other device then keeps the pace, so a tempo knob or LFO
 no longer changes the speed. Swing and Delay Stamps snap to the incoming
 clock pulses, which is a little coarser. Play then waits for the first clock;
-if no clock can reach Octessera (MIDI Active off, or no MIDI In picked), a
+if no clock can reach Octessera (MIDI Active off, or no MIDI In picked and
+USB MIDI off), a
 toast says `No clock` so you're not left staring at a silent grid.
 
 **Clock Out** sends Octessera's tempo to other gear while Sync is

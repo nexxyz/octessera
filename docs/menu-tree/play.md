@@ -389,7 +389,7 @@ The `ms` rows use the curved time steps from
 - The top row (`y=7`, columns 1..7) is a hold-to-bend strip, not a transpose key: `x=4` is no bend,
   `x=1..3` bend down by 100/67/33 % and `x=5..7` up by 33/67/100 % of each slot's `Bend Range`.
   Holding glides in over `Bend Glide` (the page's one row, 0..1000 ms, default 80, `Off` at 0,
-  saved with the patch) and toasts `Bend <±n%>`; release springs back over 15/8 of it (150 ms at
+  saved with the patch) and toasts `Bend <±n%>` (`Bend +0%` in the middle); release springs back over 15/8 of it (150 ms at
   the default). At `Off` both are instant. A row edit, an Aux, CC In, fader or XY mapping applies
   from the next press or release. It
   bends the slots the layers that are on play (their `Live Inst` and Link note mappings, under the

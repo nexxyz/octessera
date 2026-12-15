@@ -24,7 +24,7 @@ fn refused_with_toast(runner: &mut NativeRunner, messages: &[RunnerMessage]) {
             .toast
             .as_ref()
             .map(|toast| toast.message.as_str()),
-        Some("Exporting...")
+        Some("Backup running...")
     );
     let _ = messages;
 }

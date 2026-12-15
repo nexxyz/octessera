@@ -19,12 +19,12 @@
         <section>
           <h2>Regular controls</h2>
           <table><tbody>
-            <tr><th><i>Turn Main</i></th><td><b>Navigate/edit.</b> Numeric: plain coarse; <i>Fn</i> fine; <i>Shift</i> and <i>Shift</i>+<i>Fn</i> stay coarse. Enum, boolean, and text turns stay ordinary.</td></tr>
+            <tr><th><i>Turn Main</i></th><td><b>Navigate/edit.</b> Numbers coarse, only <i>Fn</i> fine; lists and text: one step</td></tr>
             <tr><th><i>Click Main</i></th><td><b>Menu selection</b>  /  select, edit, confirm</td></tr>
-            <tr><th><i>Back</i></th><td><b>Exit location</b>  /  exit edit, overlay, or menu level; on the main menu, the performance view</td></tr>
+            <tr><th><i>Back</i></th><td><b>Exit</b>  /  edit, overlay, menu level; main menu: performance view</td></tr>
             <tr><th><i>Play</i></th><td><b>Transport</b>  /  play or pause</td></tr>
-            <tr><th><i>Shift</i> + <i>Play</i></th><td><b>Stop</b>  /  external sync arms a one-shot resync</td></tr>
-            <tr><th><i>Fn</i> + <i>Play</i></th><td><b>Reset stop</b>  /  stop, reset position, silence everything</td></tr>
+            <tr><th><i>Shift</i> + <i>Play</i></th><td><b>Stop</b>  /  under external sync, arms a resync at the next bar instead</td></tr>
+            <tr><th><i>Fn</i> + <i>Play</i></th><td><b>Stop, always</b>  /  even in the sample browser or under external sync</td></tr>
             <tr><th><i>Fn</i> + turn Main right</th><td><b>Single step</b>  /  advance one tick while paused/stopped</td></tr>
             <tr><th><i>Fn</i> + <i>Back</i></th><td><b>Leave Play page</b>  /  Back without the performance view</td></tr>
             <tr><th><i>Shift</i> + <i>Back</i></th><td><b>Clear layer</b>  /  re-initialize active layer</td></tr>
@@ -49,8 +49,8 @@
         <section>
           <h2>Special grid modes</h2>
           <table><tbody>
-            <tr><th>Sample / Drum assign</th><td>Stamps a sample, voice or note with its Tile values (tune, level)</td></tr>
-            <tr><th>Probability assign</th><td>Zero, low, high, full. All modes: <i>Shift</i>+tile row, <i>Shift</i>+<i>Fn</i>+tile column</td></tr>
+            <tr><th>Sample / Drum assign</th><td>Stamps sample, voice or note + Tile tune (level with <b>Vel Levels</b> on)</td></tr>
+            <tr><th>Probability assign</th><td>Zero to full. Stamps: <i>Shift</i>+tile row, <i>Shift</i>+<i>Fn</i>+tile column (Arp: row)</td></tr>
             <tr><th>Delay / Note stamps</th><td>Delay: none, then 1 to 4. Note: Tile Note and Level (Mode <b>Stamp</b>)</td></tr>
           </tbody></table>
         </section>
@@ -66,14 +66,14 @@
       </div>
       <div class="column">
         <section>
-          <h2>Behaviors</h2>
+          <h2>Some behaviors</h2>
           <table class="behavior-table"><tbody>
             <tr><th>none</th><td>Inactive layer</td><th>keys</th><td>Finger-drumming</td></tr>
             <tr><th>sequencer</th><td>Manual rhythm anchor</td><th>looper</th><td>Recorded grid gestures</td></tr>
             <tr><th>life</th><td>Birth/survival/death cells</td><th>brain</th><td>Pulses and trails</td></tr>
             <tr><th>ant</th><td>Walking grid agent</td><th>bounce</th><td>Moving collisions</td></tr>
             <tr><th>shapes</th><td>Geometric regions</td><th>raindrops</th><td>Drops and ripples</td></tr>
-            <tr><th>dla</th><td>Branching growth</td><th></th><td></td></tr>
+            <tr><th>dla</th><td>Branching growth</td><th></th><td>and many more under Build</td></tr>
           </tbody></table>
           <p class="compact"><b>Triggers:</b> <b>On</b> tile turns on; <b>Hold</b> stays on; <b>Off</b> turns off. A scan fires the same three: On where a lit run starts, Hold along it, Off at the first dark tile. <b>Live Inst</b>: hand and MIDI keys play at once.</p>
         </section>
@@ -88,7 +88,7 @@
             <tr><th>Faders</th><td>Slider per column, <i>Shift</i>: 8 more. <b>Action Cols</b>: action/step tiles.</td></tr>
             <tr><th>FX</th><td>Press assigned tiles to trigger live effects</td></tr>
             <tr><th>XY</th><td>Two-axis surface for assigned parameters. <i>Shift</i> + press latches; <b>Glide</b> smooths it.</td></tr>
-            <tr><th>Transpose</th><td>Synth, FM, Plucked &amp; enabled MIDI; Sampler/Drum when <b>Follow Transp.</b> is on</td></tr>
+            <tr><th>Transpose</th><td>Synth, FM, Plucked, MIDI Inst.; Sampler/Drum: <b>Follow Transp.</b>; top row: hold to bend</td></tr>
             <tr><th>Rate</th><td>Step rate per layer. <i>Shift</i>: Scan Unit. Lit tile: resync at the next bar.</td></tr>
             <tr><th>Trigger Gate</th><td>Per layer: block, custom probability, or allow</td></tr>
           </tbody></table>
@@ -99,7 +99,7 @@
           <p class="compact"><b>Keyboard</b> (by key position): grid rows 1-4 from <code>C</code> <code>F</code> <code>R</code> <code>4</code>, left <i>Alt</i> 5-8; Aux <code>123</code> <code>QWE</code> <code>ASD</code>.</p>
           <p class="compact">Factory preset hint: <b>life</b> on Layer 1, <b>sequencer</b> rhythm on Layer 2.</p>
           <p class="compact"><b>Sample browser:</b> <code>..</code> parent, <code>[folder]</code> folder, <code>(empty)</code> nothing; <i>Play</i> previews. Long names clip or scroll.</p>
-          <p class="compact"><b>Display:</b> <code>System &gt; Display &gt; Home Visual</code> draws the master as scope, spectrum or waterfall on the home page. <b>Signal</b> on an instrument, bus or Global FX fills the screen with that sound; click <i>Main</i> to flip views. <b>Main Font</b> / <b>Small Font</b>: Octessera or Original.</p>
+          <p class="compact"><b>Display:</b> <code>System &gt; Display &gt; Home Visual</code> shows the master as scope, spectrum or waterfall at home; <b>Signal</b> on an instrument, bus or Global FX shows it; click <i>Main</i> to flip. <b>Main</b> / <b>Small Font</b>: Octessera or Original.</p>
           <p class="compact"><b>Bench safety:</b> Power through the enclosure USB-C breakout; remove both the board microSD card and OLED microSD card before closing the case.</p>
           <p class="note">If the grid behaves unexpectedly, check the OLED. You are probably in an overlay or Play page. Use <i>Back</i> or <i>Fn</i> to leave.</p>
         </section>
@@ -116,7 +116,8 @@
       </div>
     </header>
     <main>
-      <img src="tile-to-audio-flow.svg" alt="Flowchart from behavior and tile state through trigger mapping, or live presses and MIDI keys through Live Inst, to instrument routing, optional FX branches, MIDI, and audio output" class="flowchart-landscape-img">
+      <img src="flow-simple.svg" alt="Simplified flowchart: Build behaviors and grid tile state, Link with Live Inst, MIDI keys and Note Mapping, Shape with instrument, MIDI output, FX buses, mixer and Global FX, steered by the Play pages, to audio output" class="flowchart-landscape-img">
+      <p class="compact">The detailed flow, with bend, vibrato and every Play page insert, is in the Sound guide (userdocs/sound.md).</p>
     </main>
     <footer>octessera  /  tile state  ->  behavior  ->  triggers  ->  Link  ->  instrument  ->  output</footer>
   </section>

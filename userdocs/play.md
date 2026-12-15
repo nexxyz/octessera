@@ -5,6 +5,8 @@ poke them. This page covers the Play pages, the Faders, the performance
 view and Play FX. The worlds themselves are in
 [Behaviors](behaviors.md).
 
+![Where the Play pages reach in on the way from tile to sound: the Play area, highlighted in yellow](print/flow-simple-play.svg)
+
 Play pages are performance overlays. They borrow the grid for a moment so you
 can play the whole instrument instead of editing one layer.
 
@@ -12,7 +14,8 @@ The pages come in two banks on the right-hand grid column. Hold *Fn* for the
 technical ones (from the bottom up: Mix, Pan, Route, Tempo, LFO, Faders) or *Shift* + *Fn* for the
 musical ones (FX, XY, Transpose, Rate, Trigger Gate), then press a tile
 in that column. Unlit tiles are free. *Fn* + *Back*, or *Fn* plus a layer in the left
-column, leaves the page. Plain *Back* does too from inside a menu, but on the main menu it opens
+column, leaves the page. Plain *Back* does too from inside a menu (a *Back* that only finishes a
+row edit keeps the page), but on the main menu it opens
 the [performance view](#playing-from-the-performance-view) instead (unless you turned `View on Back` off).
 
 | Page | What the grid becomes | Use it for |
@@ -51,7 +54,7 @@ yellow, and assigning Type `none` clears a tile.
 
 Once a patch is going, press *Back* on the main menu. The screen turns into a
 big picture of the master output, with the layer, its Play page and the tempo
-along the top. Play pages work as usual, and the Aux encoders follow along:
+along the top (under external sync, the tempo it is actually following). Play pages work as usual, and the Aux encoders follow along:
 on Play FX they drive the effect, everywhere else the layer's own knobs.
 Click *Main* to swap the picture (scope, spectrum, waterfall, the Aux knobs or
 nothing at all) and turn it to zoom. On the Aux knobs picture, turning *Main*

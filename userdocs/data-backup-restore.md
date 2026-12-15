@@ -63,8 +63,8 @@ desktop simulator doesn't have it.
    playing, the OLED shows `Export backup?` and asks `Stop playback and export?`: click *Main* to stop playback and
    export, or press *Back* to cancel. Without an answer for a minute, your
    `curl` gets a 409 with `Stop playback to export` in it. If you hit Ctrl-C on the `curl` while the question is up, the board drops the question and leaves the music alone. If the board is
-   already stopped it just gets on with it. Play (and a MIDI Start) is refused while it runs and just says
-   `Exporting...` until the download finishes; press it again afterwards.
+   already stopped it just gets on with it. Play, MIDI Start and MIDI Continue are refused while it runs and just say
+   `Backup running...` until the download finishes; press it again afterwards.
 
    A damaged preset is left out rather than spoiling the export; the OLED
    says how many (for example `Export: 2 items skipped`). A damaged Default
@@ -107,7 +107,8 @@ anything on that board you want to keep.
 
 4. The upload only prepares the restore. The OLED asks `Restore backup?`:
    click *Main* to apply it or press *Back* to cancel. If the music is playing,
-   applying it stops playback first. Leave it alone for two
+   applying it stops playback first, and Play says `Backup running...` until
+   the restore is done. Leave it alone for two
    minutes and it cancels itself. While it runs, the OLED shows
    `Restoring...` and `Please wait`, and other input is blocked.
 5. Wait for the final result before stopping the service or powering down.

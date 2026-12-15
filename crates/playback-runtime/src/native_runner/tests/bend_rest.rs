@@ -198,4 +198,8 @@ fn panic_releases_a_cc_in_source_on_the_bend_row_so_an_lfo_swings_around_zero_ag
         highest < bend_position(6.0) && lowest > bend_position(-6.0),
         "{lowest}..{highest}"
     );
+    assert!(
+        lowest < bend_position(0.0) && bend_position(0.0) < highest,
+        "{lowest}..{highest}"
+    );
 }

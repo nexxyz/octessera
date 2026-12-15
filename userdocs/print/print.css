@@ -157,6 +157,7 @@ table.small td { width: 35%; }
 
 .flow-page main {
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
 }

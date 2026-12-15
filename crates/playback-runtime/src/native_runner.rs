@@ -390,6 +390,9 @@ pub struct NativeRunner {
     slot_bends: slot_bend::SlotBends,
     /// Whether the sustain pedal is down on each keyboard channel.
     sustain_down: [bool; LAYER_COUNT],
+    /// The mod wheel, sustain pedal and channel pressure Notes Thru last passed on, per MIDI out
+    /// channel, so turning Notes Thru off can put the ones not at rest back to 0.
+    thru_controls: [notes_thru::ThruControls; 16],
     live_keys: Vec<live_keys::LiveKey>,
     faders: play_pages::faders::NativeFaders,
     modulation_process: ModulationProcessState,

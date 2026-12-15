@@ -10,6 +10,8 @@ effects.
 Every row here has its own context help on the instrument (hold *Shift* +
 *Fn* and click *Main*). MIDI gear has its own page: [MIDI](midi.md).
 
+![Where Link sits on the way from tile to sound: the Link area, highlighted in magenta](print/flow-simple-link.svg)
+
 ## What counts as a note
 
 Each layer has its own Link page (`Link > L1` to `L8`). A layer can make notes
@@ -146,9 +148,10 @@ whole with one note, or a held note can ring on.
   **From** to **To** range, with a **Curve** and a small **Grid Offs** nudge.
   Each of the four has its own **Enabled** switch. With both axes on, a tile
   sends the average of the two. These values go out with a note starting, not
-  with it ending, and switching a lane off gives the sound back its own value. **Bend** swings the pitch
-  by up to the instrument's **Bend Range**; 64 is no bend. At a Bend Range of 0
-  nothing bends, and external gear getting a copy of the slot stays straight too.
+  with it ending, and switching a lane off gives the sound back its own value. **Bend** swings an
+  internal instrument's pitch by up to its **Bend Range**; 64 is no bend. At a Bend Range of 0
+  nothing bends, and external gear getting a copy of the slot stays straight too. A MIDI Inst.
+  gets the full bend on its channel, and the gear's own bend range decides how far that goes.
 - **Slot 1** and **Slot 2** can drive any mappable parameter (an FX mix, a
   synth's detune, a bus volume), each with its own **Invert** row. A quick way
   to fill them: highlight a mappable row, hold *Shift* and press one of the lit

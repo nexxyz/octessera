@@ -129,14 +129,14 @@ const ADDED_RUNTIME_KEYS: &[AddedKey] = &[
         default: || Value::Bool(true),
     },
     AddedKey {
-        kinds: SYSTEM_DOCUMENTS,
-        path: &["sound", "voiceStealingMode"],
-        default: || Value::String("auto-balanced".into()),
-    },
-    AddedKey {
         kinds: PATCH_DOCUMENTS,
         path: &["bendGlideMs"],
         default: || Value::from(super::slot_bend::DEFAULT_BEND_GLIDE_MS),
+    },
+    AddedKey {
+        kinds: SYSTEM_DOCUMENTS,
+        path: &["sound", "voiceStealingMode"],
+        default: || Value::String("auto-balanced".into()),
     },
 ];
 
@@ -245,7 +245,9 @@ mod tests {
     fn every_added_key_defaults_to_the_shipped_value() {
         for full in [crate::pi_default_config(), crate::desktop_default_config()] {
             for key in added_keys() {
+                // Kits saved before Base Vel load at 127; new kits ship at 96.
                 if key.path == ["instruments", "*", "drum", "baseVelocity"] {
+                    assert_eq!((key.default)(), Value::from(127));
                     continue;
                 }
                 assert_eq!(value_at(&full, key.path), Some(&(key.default)()));

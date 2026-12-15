@@ -277,6 +277,7 @@ impl NativeRunner {
     /// Releases every keyboard key still down, as Notes In turning off does, or with
     /// `forwarded_only` just the keys forwarded to a MIDI slot, as Notes Thru turning off does.
     pub(super) fn release_keyboard_notes(&mut self, forwarded_only: bool) {
+        self.release_thru_controls();
         if !forwarded_only {
             self.reset_keyboard_bend(None);
             self.sustain_down = [false; LAYER_COUNT];

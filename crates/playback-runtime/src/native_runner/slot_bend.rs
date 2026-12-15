@@ -112,8 +112,10 @@ impl NativeRunner {
     /// channel of the layer whose Live Inst it is, the slot's Bend row, and the Transpose page's
     /// strip when a layer it is on plays the slot.
     fn slot_bend_fraction(&self, slot: usize) -> f32 {
+        let hears_keyboard =
+            self.instruments[slot].kind != InstrumentType::Midi || self.midi.notes_thru;
         let keyboard = (0..LAYER_COUNT)
-            .filter(|&layer| self.layers[layer].link.live_target() == Some(slot))
+            .filter(|&layer| hears_keyboard && self.layers[layer].link.live_target() == Some(slot))
             .map(|layer| fraction(self.slot_bends.keyboard[layer]))
             .sum::<f32>();
         let row = if self.instruments[slot].kind == InstrumentType::Midi {

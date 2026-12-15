@@ -13,7 +13,7 @@ impl NativeRunner {
     pub(super) fn playback_start_refused(&mut self) -> bool {
         let held = self.playback_hold.load(Ordering::Acquire);
         if held {
-            self.show_toast("Exporting...");
+            self.show_toast("Backup running...");
         }
         held
     }
