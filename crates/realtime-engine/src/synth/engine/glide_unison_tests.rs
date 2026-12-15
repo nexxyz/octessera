@@ -400,3 +400,35 @@ fn a_sampler_gate_off_on_the_next_hits_frame_ends_the_legato() {
     assert_eq!(legato_sample_offset(64), 0.0, "released on the hit's frame");
     assert_eq!(legato_sample_offset(65), -7.0, "still held at the hit");
 }
+
+/// A Legato Synth: note 60 from frame 0 with a timed note-off after `gate_ms`, then note 64 on
+/// frame 480 (10 ms), as an Arp turn at full gate plays them; returns note 64's first offset.
+fn legato_arp_offset(gate_ms: u32) -> f32 {
+    let mut engine = engine_for("synth");
+    set(
+        &mut engine,
+        &[
+            (GlideUnisonParamId::GlideTimeMs, 200.0),
+            (GlideUnisonParamId::GlideLegato, 1.0),
+        ],
+    );
+    engine.note_on(0, 60, 110, gate_ms);
+    render(&mut engine, 3);
+    engine.with_event_frame_offset(96, |engine| engine.note_on(0, 64, 110, gate_ms));
+    render(&mut engine, 1);
+    voice_offsets(&mut engine)
+        .into_iter()
+        .find(|(note, _)| *note == 64)
+        .map(|(_, offset)| offset)
+        .unwrap()
+}
+
+#[test]
+fn an_arp_note_at_full_gate_released_on_the_next_notes_frame_does_not_legato_glide() {
+    assert_eq!(
+        legato_arp_offset(10),
+        0.0,
+        "released on the next note's frame"
+    );
+    assert_eq!(legato_arp_offset(11), -4.0, "still held at the next note");
+}
