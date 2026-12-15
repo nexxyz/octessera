@@ -143,9 +143,10 @@ impl NativeRunner {
     /// A turn target's label with the short name of what it belongs to (`I1 Cutoff`, `B3 Mix`,
     /// `L5 Density`, `M Drive`), as the footer hints and the mappings modal show it.
     pub(super) fn aux_turn_label_with_target(turn: &ResolvedAuxTurn) -> String {
+        let label = target_qualifier::qualified_target_label(&turn.key, &turn.label);
         match aux_target_shorthand(&turn.key) {
-            Some(shorthand) if !turn.label.is_empty() => format!("{shorthand} {}", turn.label),
-            _ => turn.label.clone(),
+            Some(shorthand) if !label.is_empty() => format!("{shorthand} {label}"),
+            _ => label,
         }
     }
 
@@ -427,3 +428,4 @@ mod fx_slot_name;
 mod instrument_layouts;
 mod layouts;
 mod overlay;
+mod target_qualifier;

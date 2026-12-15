@@ -390,8 +390,11 @@ impl NativeMenuModel {
     }
 
     pub fn binding_spec_for_key(&self, key: &str) -> Option<NativeParamBindingSpec> {
-        let item = self.key_paths.find(&self.root, key)?;
-        param_binding_from_item_key(item, key.to_string())
+        let chain = self.key_paths.chain(&self.root, key)?;
+        let (item, groups) = chain.split_last()?;
+        let mut binding = param_binding_from_item_key(item, key.to_string())?;
+        super::binding_tree::name_group_switch(&mut binding, item, groups.last().copied());
+        Some(binding)
     }
 
     pub fn current_focus_path(&self) -> String {
@@ -402,7 +405,8 @@ impl NativeMenuModel {
         let siblings = self.current_siblings();
         let item = siblings.get(self.state.cursor.min(siblings.len().saturating_sub(1)))?;
         let key = item.key.clone()?;
-        param_binding_from_item_key(item, key)
+        self.binding_spec_for_key(&key)
+            .or_else(|| param_binding_from_item_key(item, key))
     }
 
     pub fn turn_key(&mut self, key: &str, delta: i8) -> bool {

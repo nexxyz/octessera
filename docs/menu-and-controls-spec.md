@@ -1491,7 +1491,13 @@ is one of the keys under test.
   (`B1 Rvb Mix`, `Cmp` in the master chain); when two or more slots of the bus or master chain
   hold the same effect, each of them adds its slot number (`Dly1`, `Dly3`). The slot's own Type
   row, a row its current effect lacks and an empty slot use the slot number instead
-  (`B1 S2 Type: Delay`), which stays put while Type turns.
+  (`B1 S2 Type: Delay`), which stays put while Type turns. A row whose siblings in the same
+  instrument or layer share its name adds the part it sits in: `I1 Amp Attack`, `I1 Flt Attack`
+  and `I1 Idx Attack` (FM), `I1 O2 Wave`, `I1 Uni Detune`, `I1 Flt Type`, `I1 V3 Decay`,
+  `L1 X Bend From`, `L1 Y Vel To`, `L1 Arp Mode` and `L1 Prob Mode`. A group's `Enabled` switch
+  in an instrument or layer takes the group's name (`I1 Vibrato`, `I1 Vel Levels`,
+  `I1 MIDI Inst.`, `L1 X Bend`); an LFO's stays `LFO1 Enabled`. The footer hints and the mappings
+  popup name targets the same way, and a test holds every bindable key to a target name of its own.
   A label that still does not fit shows its end, the value, at once; a click
   shows its action, `Assign FX`, `L5 Reset`, a slot-bound action with its slot (`I2 S1 Assign`,
   `I3 V2 Assign`, `I1 Clone`), or `L1 Spawn` for an auto-mapped behavior action on the active
