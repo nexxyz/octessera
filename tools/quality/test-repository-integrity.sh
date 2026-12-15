@@ -81,7 +81,7 @@ make_fixture() {
 }
 
 assert_gate() {
-  local fixture="$1" expect_exit="$2" label="$3" expected_class="${4:-}"
+  local fixture="$1" expect_exit="$2" label="$3" expected_class="${4:-}" expected_text="${5:-}"
   set +e
   output="$("$GATE" --root "$fixture" 2>&1)"
   status=$?
@@ -96,7 +96,11 @@ assert_gate() {
               other_ok=0
             fi
           done
-          if [ "$other_ok" -eq 1 ]; then
+          if [ "$other_ok" -eq 1 ] && [ -n "$expected_text" ] && ! printf '%s' "$output" | grep -qF "$expected_text"; then
+            echo "  expected text '$expected_text' missing for $label:"
+            printf '%s\n' "$output" | sed 's/^/    /'
+            report 1 "$label"
+          elif [ "$other_ok" -eq 1 ]; then
             report 0 "$label"
           else
             echo "  unexpected additional class failed for $label:"
@@ -134,6 +138,10 @@ printf 'drifted logo bytes\n' >"$TMP/fixture-assets/assets/octessera-pi-booting.
 # Class 1c: stale-assets drift (stale generated Rust palette output).
 run_case rust-palette
 printf 'stale Rust palette output\n' >"$TMP/fixture-rust-palette/crates/platform-core/src/display_palette.generated.rs"
+
+# Class 1c2: stale-assets drift (stale generated flow diagram).
+run_case flow
+printf '<svg/>\n' >"$TMP/fixture-flow/userdocs/print/flow-simple.svg"
 
 # Class 1d: stale-assets validation (malformed palette value).
 run_case malformed-palette
@@ -175,9 +183,10 @@ printf '#!/bin/sh -e\nif true; then\n' >"$TMP/fixture-sh-syntax/tools/pi-image/s
 # Apply each drift and assert the gate fails with exactly the expected class.
 assert_gate "$TMP/fixture-assets" 1 "assets drift detected" stale-assets
 assert_gate "$TMP/fixture-rust-palette" 1 "stale Rust palette output detected" stale-assets
-assert_gate "$TMP/fixture-malformed-palette" 1 "malformed palette value detected" stale-assets
-assert_gate "$TMP/fixture-missing-palette" 1 "missing palette key detected" stale-assets
-assert_gate "$TMP/fixture-extra-palette" 1 "extra palette key detected" stale-assets
+assert_gate "$TMP/fixture-flow" 1 "stale flow diagram detected" stale-assets "flow-simple.svg is stale"
+assert_gate "$TMP/fixture-malformed-palette" 1 "malformed palette value detected" stale-assets "Invalid display palette 'green'"
+assert_gate "$TMP/fixture-missing-palette" 1 "missing palette key detected" stale-assets "Invalid display palette keys"
+assert_gate "$TMP/fixture-extra-palette" 1 "extra palette key detected" stale-assets "Invalid display palette keys"
 assert_gate "$TMP/fixture-legal" 1 "legal drift detected" legal
 assert_gate "$TMP/fixture-links" 1 "links drift detected" links
 assert_gate "$TMP/fixture-quality" 1 "quality drift detected" quality

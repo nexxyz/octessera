@@ -188,11 +188,11 @@ fn format_vibrato_value(key: &str, raw: &str) -> Option<String> {
     if !key.starts_with("instruments.") {
         return None;
     }
-    let value = raw.parse::<i32>().unwrap_or(0);
     if key.ends_with(".vibrato.rateHz") {
+        let value = raw.parse::<i32>().unwrap_or(0);
         Some(format_fixed_unit(f64::from(value) / 100.0, "Hz"))
     } else if key.ends_with(".vibrato.phaseDeg") {
-        Some(format!("{value}deg"))
+        Some(format!("{}deg", raw.parse::<i32>().unwrap_or(0)))
     } else {
         None
     }

@@ -30,7 +30,7 @@ pub(in crate::native_runner) fn apply_instrument_payload(
     if let Some(note_off) = &slot.note_off {
         instrument.note_off_cuts = note_off == "cut";
     }
-    apply_pitch_motion_payload(slot, instrument);
+    apply_pitch_shaping_payload(slot, instrument);
     instrument.gate.apply(slot);
     if let Some(auto_name) = slot.auto_name {
         instrument.auto_name = auto_name;
@@ -91,7 +91,7 @@ pub(in crate::native_runner) fn apply_instrument_payload(
     }
 }
 
-fn apply_pitch_motion_payload(slot: &InstrumentDto, instrument: &mut NativeInstrumentSlot) {
+fn apply_pitch_shaping_payload(slot: &InstrumentDto, instrument: &mut NativeInstrumentSlot) {
     if let Some(bend_range) = slot.bend_range {
         instrument.bend_range = bend_range.min(super::super::slot_bend::MAX_BEND_RANGE);
     }
