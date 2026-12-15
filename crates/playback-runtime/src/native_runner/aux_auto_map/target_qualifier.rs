@@ -50,9 +50,9 @@ fn target_qualifier(key: &str, label: &str) -> Option<String> {
 /// (the lane's switch): `X Bend`, `Y Vel From`.
 fn link_lane_qualifier(parts: &[&str], label: &str) -> Option<String> {
     let at = parts.iter().position(|part| *part == "link")?;
-    let axis = match parts.get(at + 1)? {
-        &"x" => "X",
-        &"y" => "Y",
+    let axis = match *parts.get(at + 1)? {
+        "x" => "X",
+        "y" => "Y",
         _ => return None,
     };
     let (lane, lane_label) = match *parts.get(at + 2)? {
