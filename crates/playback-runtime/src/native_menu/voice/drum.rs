@@ -67,15 +67,8 @@ pub(super) fn drum_group(config: &InstrumentMenuConfig<'_>, prefix: &str) -> Nat
             127,
             1,
         ),
-        bool_item(
-            "Vel Levels",
-            format!("{prefix}.drum.velocityLevelsEnabled"),
-            levels_enabled,
-        ),
+        velocity_levels_group(drum, prefix, levels_enabled),
     ]);
-    if levels_enabled {
-        level.children.push(velocity_levels_group(drum, prefix));
-    }
     children.extend([
         action_item(
             "Assign",
@@ -120,28 +113,32 @@ pub(super) fn drum_group(config: &InstrumentMenuConfig<'_>, prefix: &str) -> Nat
     group("Drum", children)
 }
 
-fn velocity_levels_group(drum: &serde_json::Value, prefix: &str) -> NativeMenuItem {
+/// The Vel Levels switch, then High, Medium and Low while it is on.
+fn velocity_levels_group(drum: &serde_json::Value, prefix: &str, enabled: bool) -> NativeMenuItem {
     let levels = [
         ("High", "high", 120),
         ("Medium", "medium", 85),
         ("Low", "low", 45),
     ];
-    group(
-        "Vel Levels",
-        levels
-            .into_iter()
-            .map(|(label, level, default)| {
-                number_item(
-                    label,
-                    format!("{prefix}.drum.velocityLevels.{level}"),
-                    config_number(drum, &["velocityLevels", level], default),
-                    1,
-                    127,
-                    1,
-                )
-            })
-            .collect(),
-    )
+    let switch = bool_item(
+        "Enabled",
+        format!("{prefix}.drum.velocityLevelsEnabled"),
+        enabled,
+    );
+    let rows = levels
+        .into_iter()
+        .filter(|_| enabled)
+        .map(|(label, level, default)| {
+            number_item(
+                label,
+                format!("{prefix}.drum.velocityLevels.{level}"),
+                config_number(drum, &["velocityLevels", level], default),
+                1,
+                127,
+                1,
+            )
+        });
+    group("Vel Levels", std::iter::once(switch).chain(rows).collect())
 }
 
 fn drum_voice(drum: &serde_json::Value, index: usize) -> Option<&serde_json::Value> {

@@ -328,7 +328,7 @@ fn drum_slot_filter_volume_actions_and_binding_picker_keep_voice_scope() {
             ("instruments.0.drum.amp.gainPct", "Gain"),
             ("instruments.0.drum.amp.velocitySensitivityPct", "Vel Sens"),
             ("instruments.0.drum.baseVelocity", "Base Vel"),
-            ("instruments.0.drum.velocityLevelsEnabled", "Vel Levels"),
+            ("instruments.0.drum.velocityLevelsEnabled", "Enabled"),
             ("instruments.0.drum.velocityLevels.high", "High"),
             ("instruments.0.drum.velocityLevels.medium", "Medium"),
             ("instruments.0.drum.velocityLevels.low", "Low"),
