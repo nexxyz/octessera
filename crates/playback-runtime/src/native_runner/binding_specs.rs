@@ -73,6 +73,10 @@ pub(super) fn aux_bindings_payload(bindings: &[Option<NativeAuxBinding>]) -> Val
 
 /// A bound click action as saved: an Aux click or a Faders action tile.
 pub(super) fn press_action_payload(action: Option<&NativeMenuAction>) -> Value {
+    debug_assert!(
+        !matches!(action, Some(NativeMenuAction::ResetBehavior)),
+        "a bound Reset takes its layer when it is bound"
+    );
     match action {
         Some(NativeMenuAction::LayerBehaviorAction {
             layer_index,
