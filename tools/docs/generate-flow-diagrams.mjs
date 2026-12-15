@@ -46,13 +46,13 @@ const arrows = [
   { d: "M490 205 H630" },
   { d: "M740 235 V325" },
   { d: "M630 355 H490", label: { x: 560, y: 347, text: "MIDI", anchor: "middle" } },
-  { d: "M680 385 V396 H380 V410" },
   { d: "M780 385 V410", label: { x: 790, y: 402, text: "audio", anchor: "start" } },
-  { d: "M490 436 H630" },
+  { d: "M630 436 H490", label: { x: 560, y: 428, text: "route", anchor: "middle" } },
+  { d: "M380 462 V472 H1000 V462" },
   { d: "M850 436 H950" },
-  { d: "M1050 462 V528" },
+  { d: "M1100 462 V528" },
   { d: "M205 345 H228 V250 H700 V235", dashed: true },
-  { d: "M205 436 H240", dashed: true },
+  { d: "M205 436 H240", dashed: true, open: true },
   { d: "M205 525 H740 V462", dashed: true },
 ];
 
@@ -88,6 +88,7 @@ function render(highlight) {
   out.push(`    .label { font-size: 13px; }`);
   out.push(`    .line { fill: none; stroke: #000; stroke-width: 2.2; marker-end: url(#arrow); }`);
   out.push(`    .line.dashed { stroke-width: 1.8; stroke-dasharray: 7 6; }`);
+  out.push(`    .line.open { marker-end: none; }`);
   out.push(`  </style>`);
   out.push(`  <rect width="1230" height="650" fill="#fff"/>`);
   for (const group of groups) {
@@ -109,11 +110,11 @@ function render(highlight) {
       out.push(text(cx, y - 2, box.small, "small", colors.text));
     }
   }
-  out.push(`  <circle cx="1050" cy="580" r="52" fill="#fff" stroke="#000" stroke-width="2"/>`);
-  out.push(text(1050, 574, "Audio", "title", "#000"));
-  out.push(text(1050, 596, "Output", "title", "#000"));
+  out.push(`  <circle cx="1100" cy="580" r="52" fill="#fff" stroke="#000" stroke-width="2"/>`);
+  out.push(text(1100, 574, "Audio", "title", "#000"));
+  out.push(text(1100, 596, "Output", "title", "#000"));
   for (const arrow of arrows) {
-    out.push(`  <path class="line${arrow.dashed ? " dashed" : ""}" d="${arrow.d}"/>`);
+    out.push(`  <path class="line${arrow.dashed ? " dashed" : ""}${arrow.open ? " open" : ""}" d="${arrow.d}"/>`);
     if (arrow.label) {
       out.push(text(arrow.label.x, arrow.label.y, arrow.label.text, "label", "#000", arrow.label.anchor));
     }
