@@ -30,18 +30,7 @@ pub(in crate::native_runner) fn apply_instrument_payload(
     if let Some(note_off) = &slot.note_off {
         instrument.note_off_cuts = note_off == "cut";
     }
-    if let Some(bend_range) = slot.bend_range {
-        instrument.bend_range = bend_range.min(super::super::slot_bend::MAX_BEND_RANGE);
-    }
-    if let Some(vibrato) = &slot.vibrato {
-        instrument.vibrato.apply_payload(vibrato);
-    }
-    if let Some(glide) = &slot.glide {
-        instrument.glide_unison.apply_glide(glide);
-    }
-    if let Some(unison) = &slot.unison {
-        instrument.glide_unison.apply_unison(unison);
-    }
+    apply_pitch_motion_payload(slot, instrument);
     instrument.gate.apply(slot);
     if let Some(auto_name) = slot.auto_name {
         instrument.auto_name = auto_name;
@@ -99,6 +88,21 @@ pub(in crate::native_runner) fn apply_instrument_payload(
     }
     if let Some(midi_drum) = &slot.midi_drum {
         instrument.midi_drum.apply(midi_drum);
+    }
+}
+
+fn apply_pitch_motion_payload(slot: &InstrumentDto, instrument: &mut NativeInstrumentSlot) {
+    if let Some(bend_range) = slot.bend_range {
+        instrument.bend_range = bend_range.min(super::super::slot_bend::MAX_BEND_RANGE);
+    }
+    if let Some(vibrato) = &slot.vibrato {
+        instrument.vibrato.apply_payload(vibrato);
+    }
+    if let Some(glide) = &slot.glide {
+        instrument.glide_unison.apply_glide(glide);
+    }
+    if let Some(unison) = &slot.unison {
+        instrument.glide_unison.apply_unison(unison);
     }
 }
 
