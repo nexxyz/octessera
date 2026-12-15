@@ -200,6 +200,19 @@ fn main() {
             );
             let rendered = sequence(&mut engine, kind, &[chord], 2_500);
             write_wav(&format!("{dir}/{kind}-unison{voices}.wav"), &rendered);
+            let mut engine = engine_for(kind, false);
+            set(
+                &mut engine,
+                &[
+                    (GlideUnisonParamId::UnisonVoices, voices),
+                    (GlideUnisonParamId::UnisonDetuneCents, 20.0),
+                ],
+            );
+            let rendered = sequence(&mut engine, kind, &[&[12]], 2_500);
+            write_wav(
+                &format!("{dir}/measure/{kind}-unison{voices}-a4.wav"),
+                &rendered,
+            );
         }
     }
     // One sine partial each: A3 then A4 gliding 200 ms, and A4 as 2 copies at 12 and 50 cents.
