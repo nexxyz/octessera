@@ -2087,16 +2087,25 @@ Keys (instruments in either Note Mode):
   played last. A chord's notes take the previous chord's notes in pitch order, lowest from lowest;
   notes past the previous chord's count, and a single note, slide from the nearest previous
   pitch. A hand-played Notes In chord reaches the engine a few ms apart, so its notes glide one
-  after another, each from the note before. `legato` glides only a chord that starts while
-  another note of the slot is still held (Hold mode or a Gate still open); `always` glides from
-  the previous chord even after it ended. Stop and Panic forget the previous chord. A Sampler
-  glides by its hits' tile pitch. `Unison` (Synth, FM, Plucked; `instruments.N.unison`, Voices
-  1..4, default 1 = off, Detune 0..50 c, default 12) sounds each note as Voices copies spaced
-  evenly over Detune cents, centered on the note, each starting at its own oscillator phase
-  (the same phases on every render), all at the slot's pan: width comes from a Chorus or a bus's
-  own spread. The copies are voices of the slot's limit of 8 and the
-  global budget, and a steal takes all of a note's copies together. Vibrato, Glide and Bend move
-  every copy. Glide Time 0 and Voices 1 leave the slot sounding exactly as without them.
+  after another, each from the note before. Two rare timings split or merge chords the same
+  way: a step whose notes reach the audio thread late, across two blocks, plays as two chords,
+  and notes of different pulses pushed to the end of a Stop's cut start on one frame and glide
+  as one chord. `legato` glides only a chord that starts while another note of the slot is still
+  held (Hold mode or a Gate still open; a note-off on the new chord's own frame counts as
+  released); `always` glides from the previous chord even after it ended. The slot remembers its
+  chords while Time is 0 too, so turning Glide on slides from the last notes played. Stop, Panic,
+  a patch load and a change of the slot's Type forget the previous chord. A Sampler glides by its
+  hits' tile pitch. `Unison` (Synth, FM, Plucked; `instruments.N.unison`, Voices 1..4, default 1
+  = off, Detune 0..50 c, default 12) sounds each note as Voices copies spaced evenly over Detune
+  cents, centered on the note, each at `1/sqrt(Voices)` of the note's level so the stack plays
+  about as loud as one note. Synth and FM copies start at their own oscillator phases, Plucked
+  copies from their own pluck noise (the same on every render). All copies sit at the slot's pan:
+  width comes from a Chorus or a bus's own spread. The copies are voices of the slot's limit of
+  8 and of the shared budget: at 4 Voices a two-note chord fills the slot, and a bigger chord
+  steals older notes as any note does. A steal takes all of a note's copies together, and a note
+  sounds all its copies or none (with Voice Stealing off, a note that cannot fit every copy is
+  dropped). Vibrato, Glide and Bend move every copy. Glide Time 0 and Voices 1 leave the slot
+  sounding exactly as without them.
 - The runtime still passes a note-off to the engine and MIDI out only while its note sounds on
   that lane (held, or inside its Gate), so a note-off after a One-Shot note ended on its own sends
   nothing either. A re-strike

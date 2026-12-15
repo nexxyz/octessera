@@ -181,9 +181,11 @@ the new chord has more notes, the extras slide in from the nearest old one, and
 a single note slides from whichever note of the last chord is closest, which
 for a melody is simply the note before. It works the same whether the note
 comes from a step, an Arp, a Delay copy, the Looper, a press on the grid or a
-MIDI keyboard. One catch on the keyboard: your fingers never land a chord on
-exactly the same instant, so a played chord glides one note at a time. The
-Drum kit skips Glide; its Sweep Pitch already does the swoopy thing.
+MIDI keyboard. The slot keeps listening while Glide is off, so the first slide
+after you turn it on starts from the last notes you played. One catch on the
+keyboard: your fingers never land a chord on exactly the same instant, so a
+played chord glides one note at a time. The Drum kit skips Glide; its Sweep
+Pitch already does the swoopy thing.
 
 ### Unison
 
@@ -194,13 +196,17 @@ and pads.
 - **Voices** is how many copies each note plays, 1 to 4. At 1 (the start) it
   is just the plain note.
 - **Detune** is how far apart the outermost copies sit, 0 to 50 cents (12 to
-  start). The copies are spread evenly around the note, and each starts its
-  wave at its own point, so they shimmer instead of starting in lockstep.
+  start). The copies are spread evenly around the note. Synth and FM copies
+  each start their wave at their own point, and Plucked copies each get their
+  own pluck, so they shimmer instead of starting in lockstep.
 
-Each copy is a real voice, so it counts against the slot's eight voices (and
-the shared budget): four copies of a four-note chord fill the slot. When a
-note has to make way, all its copies go together, so nothing is left humming
-on its own. Vibrato, Glide and Bend move every copy. The copies all sit in the
+The copies share out the note's level, so a stack plays about as loud as one
+plain note. Each copy is a real voice, though, so it counts against the slot's
+eight voices and the budget all instruments share: at 4 Voices, a two-note
+chord already fills the slot, and a bigger chord steals older notes the way any
+extra note does. When a note has to make way, all its copies go together, and a
+note never sounds with only some of its copies, so nothing is left humming
+detuned on its own. Vibrato, Glide and Bend move every copy. The copies all sit in the
 middle of the stereo picture; for width, add a Chorus or lean on a bus's own
 spread. The Sampler has no Unison; a Chorus on its bus does the same
 thickening.
