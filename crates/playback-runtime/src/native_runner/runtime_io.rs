@@ -32,7 +32,7 @@ impl NativeRunner {
     }
 
     pub(super) fn send_midi_realtime_start(&mut self) -> Result<Vec<RunnerMessage>, String> {
-        if self.should_ignore_external_start_stop() {
+        if self.should_ignore_external_start_stop() || self.playback_start_refused() {
             return self.messages_with_snapshot();
         }
         self.rewind_keeping_live_keys();
@@ -46,7 +46,10 @@ impl NativeRunner {
     }
 
     pub(super) fn send_midi_realtime_continue(&mut self) -> Result<Vec<RunnerMessage>, String> {
-        if self.should_ignore_external_start_stop() {
+        if self.should_ignore_external_start_stop()
+            || (self.transport.transport != RuntimeTransportState::Playing
+                && self.playback_start_refused())
+        {
             return self.messages_with_snapshot();
         }
         let was_stopped = self.transport.transport == RuntimeTransportState::Stopped;

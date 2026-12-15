@@ -118,6 +118,25 @@ fn handle_export(inner: &Arc<TransferInner>, stream: &mut TcpStream, query: Opti
             return;
         }
     };
+    let watcher = stream.try_clone().ok();
+    let client_gone = || watcher.as_ref().is_some_and(http_protocol::peer_closed);
+    if let Err(refusal) = export_gate::run_export(
+        inner,
+        crate::audio_priority::BoardProcessMemory,
+        &client_gone,
+        || serve_export(inner, stream, include_media),
+    ) {
+        let body = json!({"error": refusal.code, "detail": refusal.detail});
+        respond(
+            stream,
+            refusal.status,
+            "application/json",
+            body.to_string().as_bytes(),
+        );
+    }
+}
+
+fn serve_export(inner: &Arc<TransferInner>, stream: &mut TcpStream, include_media: bool) {
     let plan = match user_export_plan(inner, include_media, || {
         user_data_archive::export_media(
             &inner.samples_dir,

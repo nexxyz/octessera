@@ -67,6 +67,16 @@ impl PiHostAdapter {
         self.core.handle_transfer_input(message)
     }
 
+    pub(crate) fn transport_stop_requested(
+        &self,
+    ) -> Option<crate::user_data_transfer::TransportStop> {
+        self.core.transport_stop_requested()
+    }
+
+    pub(crate) fn transport_stopped(&self, served: crate::user_data_transfer::TransportStop) {
+        self.core.transport_stopped(served);
+    }
+
     pub(crate) fn take_transfer_status(&mut self) -> Option<HostMessage> {
         self.core.take_transfer_status()
     }

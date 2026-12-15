@@ -47,8 +47,11 @@ impl NativeRunner {
             .and_then(|row| menu.line_keys.get(row))
             .and_then(|key| key.as_deref())
             .is_some_and(crate::native_menu::is_link_instrument_key);
-        let mut display = if let Some(transfer) = self.restore_confirmation() {
-            user_data_transfer_display(transfer)
+        let mut display = if let Some(transfer) = self.transfer_confirmation() {
+            user_data_transfer_display(
+                transfer,
+                self.transport.transport == super::super::RuntimeTransportState::Playing,
+            )
         } else if let Some(restore) = &self.display.user_data_restore {
             user_data_restore_display(restore)
         } else if let Some(confirm) = &self.display.confirm_dialog {
@@ -66,7 +69,7 @@ impl NativeRunner {
             .as_ref()
             .filter(|transfer| transfer.visible)
         {
-            user_data_transfer_display(transfer)
+            user_data_transfer_display(transfer, false)
         } else if let Some(modal) = &self.display.usb_sd_transfer_modal {
             usb_sd_transfer_modal_display(modal)
         } else if let Some(modal) = &self.display.system_info_modal {
@@ -91,7 +94,7 @@ impl NativeRunner {
             .is_some_and(|setup| setup.visible);
         if !setup_visible
             && self.display.user_data_restore.is_none()
-            && self.restore_confirmation().is_none()
+            && self.transfer_confirmation().is_none()
         {
             if let Some(error) = &self.display.runtime_error_presentation {
                 display.body_layout = OledDisplayLayout::Rows;

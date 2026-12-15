@@ -39,33 +39,31 @@ fn service(name: &str) -> (UserDataTransferService, PathBuf) {
         serde_json::to_vec(&documents.patch).unwrap(),
     )
     .unwrap();
-    (
-        UserDataTransferService::test(store, samples, random_source()),
-        root,
-    )
+    let service = UserDataTransferService::test(store, samples, random_source());
+    service.test_acknowledge_stops();
+    (service, root)
 }
 
 fn loopback_transfer_service(name: &str) -> (UserDataTransferService, PathBuf) {
     let root = root(name);
-    (
-        UserDataTransferService::new(
-            root.join("store"),
-            root.join("samples"),
-            root.join("recordings"),
-            root.join("screen-recordings"),
-            random_source(),
-            Arc::new(Mutex::new(())),
-            TransferConfig {
-                bind: SocketAddr::new(IpAddr::V4(Ipv4Addr::LOCALHOST), 0),
-                network: TransferNetworkSource::Fixed(RegularWlan0Ipv4 {
-                    address: "192.168.1.20".parse().unwrap(),
-                    netmask: "255.255.255.0".parse().unwrap(),
-                }),
-                loopback_peer: true,
-            },
-        ),
-        root,
-    )
+    let service = UserDataTransferService::new(
+        root.join("store"),
+        root.join("samples"),
+        root.join("recordings"),
+        root.join("screen-recordings"),
+        random_source(),
+        Arc::new(Mutex::new(())),
+        TransferConfig {
+            bind: SocketAddr::new(IpAddr::V4(Ipv4Addr::LOCALHOST), 0),
+            network: TransferNetworkSource::Fixed(RegularWlan0Ipv4 {
+                address: "192.168.1.20".parse().unwrap(),
+                netmask: "255.255.255.0".parse().unwrap(),
+            }),
+            loopback_peer: true,
+        },
+    );
+    service.test_acknowledge_stops();
+    (service, root)
 }
 
 fn random_source() -> RandomSource {

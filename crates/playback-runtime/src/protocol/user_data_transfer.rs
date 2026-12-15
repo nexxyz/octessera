@@ -11,8 +11,17 @@ pub enum RuntimeUserDataTransferPhase {
     Ready,
     /// An uploaded backup waits for Main (apply) or Back (cancel) on the device.
     ConfirmRestore,
+    /// An export request waits for Main (stop playback and export) or Back (cancel).
+    ConfirmExport,
     Closed,
     Unsupported,
+}
+
+impl RuntimeUserDataTransferPhase {
+    /// A question the board answers with Main or Back.
+    pub fn is_confirmation(&self) -> bool {
+        matches!(self, Self::ConfirmRestore | Self::ConfirmExport)
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -26,7 +35,9 @@ pub struct RuntimeUserDataTransferStatus {
 impl RuntimeUserDataTransferStatus {
     pub fn validate(&self) -> Result<(), String> {
         match self.phase {
-            RuntimeUserDataTransferPhase::Ready | RuntimeUserDataTransferPhase::ConfirmRestore => {
+            RuntimeUserDataTransferPhase::Ready
+            | RuntimeUserDataTransferPhase::ConfirmRestore
+            | RuntimeUserDataTransferPhase::ConfirmExport => {
                 let url = self
                     .url
                     .as_deref()

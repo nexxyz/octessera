@@ -176,12 +176,12 @@ impl UserDataTransferService {
             Some("encoder_press")
                 if input.get("id").and_then(serde_json::Value::as_str) == Some("main") =>
             {
-                if self.confirm_pending_restore(true) {
+                if self.confirm_pending_restore(true) || self.answer_export(true) {
                     return false;
                 }
             }
             Some("button_a") if input.get("pressed") == Some(&serde_json::Value::Bool(true)) => {
-                if self.confirm_pending_restore(false) {
+                if self.confirm_pending_restore(false) || self.answer_export(false) {
                     return false;
                 }
             }
@@ -360,6 +360,8 @@ fn transfer_status_for_state(
         .clamp(1, TRANSFER_LIFETIME.as_secs()) as u16;
     let phase = if matches!(state.restore, RestoreState::Pending(_)) {
         RuntimeUserDataTransferPhase::ConfirmRestore
+    } else if matches!(state.export, ExportGate::Asking { answer: None, .. }) {
+        RuntimeUserDataTransferPhase::ConfirmExport
     } else {
         RuntimeUserDataTransferPhase::Ready
     };

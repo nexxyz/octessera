@@ -29,10 +29,8 @@ impl NativeRunner {
             .display
             .user_data_transfer
             .as_ref()
-            .is_some_and(|current| {
-                current.status.phase == RuntimeUserDataTransferPhase::ConfirmRestore
-            });
-        if was_confirming || status.phase == RuntimeUserDataTransferPhase::ConfirmRestore {
+            .is_some_and(|current| current.status.phase.is_confirmation());
+        if was_confirming || status.phase.is_confirmation() {
             // The board takes Main or Back as the answer without the runner seeing it, so the
             // question and whatever follows it must be lit.
             self.record_display_interaction();
@@ -45,14 +43,14 @@ impl NativeRunner {
         });
     }
 
-    /// The board takes Main and Back while an uploaded backup waits, so this question outranks
-    /// every other screen and input route except a restore that is already running.
-    pub(in crate::native_runner) fn restore_confirmation(
+    /// The board takes Main and Back while an uploaded backup or an export request waits, so this
+    /// question outranks every other screen and input route except a restore that is already
+    /// running.
+    pub(in crate::native_runner) fn transfer_confirmation(
         &self,
     ) -> Option<&NativeUserDataTransferState> {
         self.display.user_data_transfer.as_ref().filter(|transfer| {
-            transfer.status.phase == RuntimeUserDataTransferPhase::ConfirmRestore
-                && !self.user_data_restore_is_active()
+            transfer.status.phase.is_confirmation() && !self.user_data_restore_is_active()
         })
     }
 
@@ -66,7 +64,7 @@ impl NativeRunner {
         );
         let back_pressed =
             matches!(input, DeviceInput::ButtonA { pressed } if pressed.unwrap_or(true));
-        if self.restore_confirmation().is_some() {
+        if self.transfer_confirmation().is_some() {
             return self.messages_with_snapshot();
         }
         if main_pressed {

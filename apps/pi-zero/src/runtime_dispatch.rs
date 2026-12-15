@@ -8,6 +8,10 @@ pub(crate) use crate::runtime_output::process_runtime_output;
 
 const PLATFORM_RESULT_BUDGET: usize = 4;
 
+/// A failing stop is logged once, not on every tick it stands.
+static STOP_FAILURE_LOGGED: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
+
 impl crate::runtime_output::PiRuntimeHost for PiHostAdapter {
     #[cfg(board_not_orange)]
     const PREP_BOARD: crate::initial_audio_prep::InitialAudioPrepBoard =
@@ -67,11 +71,42 @@ pub(crate) fn dispatch(
             break;
         }
     }
+    service_transport_stop(playback, runner, adapter)?;
     if !dispatch_input {
         return Ok(());
     }
     let message = crate::hardware_runtime_scheduler::prepare_dispatch_message(playback, message);
     dispatch_runtime_message(playback, runner, adapter, message)
+}
+
+/// Stops a playing transport when an export or restore asked for it, and says so once it no
+/// longer plays; a paused or stopped one is left as it is for an export. A request that is still
+/// standing is retried on the next tick. Every tick polls this, so an idle board answers
+/// without waiting for an input.
+fn service_transport_stop(
+    playback: &mut PlaybackRuntime,
+    runner: &mut NativeRunner,
+    adapter: &mut PiHostAdapter,
+) -> Result<(), String> {
+    let Some(stop) = adapter.transport_stop_requested() else {
+        return Ok(());
+    };
+    let playing = crate::hardware_runtime_scheduler::is_playing(playback);
+    if playing || stop == crate::user_data_transfer::TransportStop::Always {
+        if let Err(error) =
+            dispatch_runtime_message(playback, runner, adapter, HostMessage::TransportStop)
+        {
+            if !STOP_FAILURE_LOGGED.swap(true, std::sync::atomic::Ordering::Relaxed) {
+                eprintln!("pi transport stop for a backup failed: {error}");
+            }
+            return Ok(());
+        }
+    }
+    if !crate::hardware_runtime_scheduler::is_playing(playback) {
+        STOP_FAILURE_LOGGED.store(false, std::sync::atomic::Ordering::Relaxed);
+        adapter.transport_stopped(stop);
+    }
+    Ok(())
 }
 
 pub fn dispatch_runtime_message(
@@ -133,6 +168,7 @@ pub fn handle_deferred_host_work(
     if adapter.shutdown_pending() {
         return Ok(());
     }
+    service_transport_stop(playback, runner, adapter)?;
     let responses = runner.poll_deferred_menu_apply_music_first()?;
     if !responses.is_empty() {
         let output = playback.dispatch_runner_messages(responses, runner, adapter)?;

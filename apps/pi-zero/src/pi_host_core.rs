@@ -99,6 +99,24 @@ impl PiHostCore {
         true
     }
 
+    pub(crate) fn observe_transport_playing(&self, playing: bool) {
+        self.platform_service.observe_transport_playing(playing);
+    }
+
+    pub(crate) fn playback_hold_flag(&self) -> std::sync::Arc<std::sync::atomic::AtomicBool> {
+        self.platform_service.playback_hold_flag()
+    }
+
+    pub(crate) fn transport_stop_requested(
+        &self,
+    ) -> Option<crate::user_data_transfer::TransportStop> {
+        self.platform_service.transport_stop_requested()
+    }
+
+    pub(crate) fn transport_stopped(&self, served: crate::user_data_transfer::TransportStop) {
+        self.platform_service.transport_stopped(served);
+    }
+
     pub(crate) fn take_transfer_status(&mut self) -> Option<HostMessage> {
         self.pending_default_save.cancel_if_invalid(
             self.platform_service.store_write_generation(),

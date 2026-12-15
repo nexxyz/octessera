@@ -260,6 +260,7 @@ mod play_route;
 mod play_tempo;
 mod play_trigger_gate;
 mod play_xy_latch;
+mod playback_hold;
 mod pluck;
 mod pluck_audio;
 mod pluck_device;

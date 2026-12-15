@@ -34,6 +34,7 @@ pub(crate) fn initialize_host_state<H: PiRuntimeHost>(
     runner: &mut NativeRunner,
     host: &mut H,
 ) -> Result<(), String> {
+    runner.set_playback_hold(host.core().playback_hold_flag());
     let output = playback.dispatch_runner_messages(
         vec![RunnerMessage::startup_store_loads()],
         runner,
@@ -49,6 +50,8 @@ pub(crate) fn process_runtime_output<H: PiRuntimeHost>(
     output: RuntimeIngest,
 ) -> Result<(), String> {
     observe_snapshot_messages(host, &output.messages);
+    host.core()
+        .observe_transport_playing(crate::hardware_runtime_scheduler::is_playing(playback));
     host.core_mut()
         .observe_bluetooth_enabled(runner.bluetooth_enabled());
     host.core_mut().observe_wifi_enabled(runner.wifi_enabled());

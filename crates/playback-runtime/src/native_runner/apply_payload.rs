@@ -198,6 +198,7 @@ impl NativeRunner {
         self.sample_browser = source.sample_browser.clone();
         self.audio_revisions = source.audio_revisions.clone();
         self.audio_io = source.audio_io;
+        self.playback_hold = source.playback_hold.clone();
     }
 
     /// What every load keeps: the drum voice the menu shows and the external clock's measured

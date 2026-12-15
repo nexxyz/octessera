@@ -2,6 +2,7 @@ use super::*;
 
 impl UserDataTransferService {
     pub(crate) fn confirm_pending_restore(&self, approved: bool) -> bool {
+        let mut hold = None;
         let pending = {
             let Ok(mut state) = self.inner.state.lock() else {
                 return false;
@@ -24,6 +25,11 @@ impl UserDataTransferService {
                 };
             } else {
                 self.inner.store_write_barrier.invalidate();
+                hold = Some(PlaybackHold::new(&self.inner.playback_hold));
+                super::export_gate::request_transport_stop(
+                    &self.inner,
+                    super::export_gate::TransportStop::Always,
+                );
                 state.restore = RestoreState::Restoring {
                     session: pending.session.clone(),
                 };
@@ -57,6 +63,9 @@ impl UserDataTransferService {
                 let archive_was_there =
                     pre_restore_archive_exists(&inner.store_dir, &worker_session);
                 let result = (|| {
+                    if !super::export_gate::wait_for_transport_stop(&inner) {
+                        return Err("playback did not stop".to_string());
+                    }
                     drop(
                         inner
                             .store_lock
@@ -84,6 +93,7 @@ impl UserDataTransferService {
                         pending.staged,
                     )
                 })();
+                drop(hold);
                 if let Err(error) = &result {
                     eprintln!("restore failed: {error}");
                 }

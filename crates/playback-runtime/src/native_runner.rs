@@ -88,6 +88,7 @@ mod display_deadlines;
 mod display_transients;
 pub(crate) mod drum_config;
 mod patch_completeness;
+mod playback_hold;
 pub(crate) use drum_config::{
     drum_velocity_levels_enabled, drum_voice_default, DEFAULT_BASE_VELOCITY, DRUM_SOUNDS,
 };
@@ -412,6 +413,7 @@ pub struct NativeRunner {
     /// The patch the check before a load prepared, for that load to take instead of preparing
     /// it again.
     prepared_patch_load: Option<PreparedPatchLoad>,
+    playback_hold: std::sync::Arc<std::sync::atomic::AtomicBool>,
     restart_settings: RestartSettingsState,
     #[cfg(test)]
     behavior_state_serialization_calls: Cell<usize>,
