@@ -1,11 +1,19 @@
-//! No menu page shows two rows with one label: every page of the whole tree, pickers opened, on
-//! every behavior (on every layer at once), every instrument type (in every slot at once) and
-//! every FX type (in every bus and master slot offering it at once), each also with every patch
-//! switch on so the rows a switch shows are walked too, and on the factory patch.
+//! Menu labels that must tell rows apart, checked on the whole menu tree with its parameter pickers
+//! opened (`browsable_root`), case by case: the factory patch, then a fresh runner for each
+//! behavior (on all eight layers), each instrument type (in all eight slots) and each FX type (in
+//! every bus and master slot that offers it). Every case but the factory one is checked as it
+//! starts and again with every patch switch on (layer, instrument, mixer, Play, LFO and CC
+//! switches, repeated until each is on or refuses, as an Invert or an LFO's Enabled does without
+//! a target), so the rows a switch shows are walked too.
+//! Rows another enum shows (Note Mode, Loop, a filter or wave type) are walked only in the value
+//! the case starts with: sweeping every enum value would multiply the cases.
+//!
+//! In each, no page may show two rows with one label, and no two bindable keys may share the
+//! target label their toast shows (`I1 Vibrato`, `B1 Rvb Mix`).
 
 use super::*;
-use crate::native_menu::{NativeMenuItem, NativeMenuValue};
-use std::collections::BTreeSet;
+use crate::native_menu::{NativeMenuAction, NativeMenuItem, NativeMenuValue};
+use std::collections::{BTreeMap, BTreeSet};
 
 /// Each page under `node` (its path from the root) whose rows repeat a label, with the label.
 fn duplicate_labels(node: &NativeMenuItem, path: &str, found: &mut BTreeSet<String>) {
@@ -22,10 +30,38 @@ fn duplicate_labels(node: &NativeMenuItem, path: &str, found: &mut BTreeSet<Stri
     }
 }
 
+/// Every key a parameter picker under `node` binds.
+fn bindable_keys(node: &NativeMenuItem, keys: &mut BTreeSet<String>) {
+    if let NativeMenuValue::Action(NativeMenuAction::SetParamBinding { binding, .. }) = &node.value
+    {
+        keys.insert(binding.key.clone());
+    }
+    for child in &node.children {
+        bindable_keys(child, keys);
+    }
+}
+
 fn check(runner: &NativeRunner, case: &str, found: &mut BTreeSet<String>) {
-    let mut here = BTreeSet::new();
-    duplicate_labels(&runner.menu.browsable_root(), "", &mut here);
-    found.extend(here.into_iter().map(|page| format!("{case} {page}")));
+    let root = runner.menu.browsable_root();
+    let mut pages = BTreeSet::new();
+    duplicate_labels(&root, "", &mut pages);
+    found.extend(pages.into_iter().map(|page| format!("{case} {page}")));
+
+    let mut keys = BTreeSet::new();
+    bindable_keys(&root, &mut keys);
+    let mut by_label = BTreeMap::<String, Vec<String>>::new();
+    for key in keys {
+        by_label
+            .entry(runner.aux_key_label_with_target(&key))
+            .or_default()
+            .push(key);
+    }
+    found.extend(
+        by_label
+            .into_iter()
+            .filter(|(_, keys)| keys.len() > 1)
+            .map(|(label, keys)| format!("{case} target {label}: {keys:?}")),
+    );
 }
 
 /// The options of the enum row `key`.
@@ -70,28 +106,38 @@ fn switches_off(node: &NativeMenuItem, keys: &mut Vec<String>) {
     }
 }
 
-/// Turns every patch switch on, again for the switches the first ones show.
+/// Turns every patch switch on, again for the switches the first ones show, until every switch
+/// is on or refuses to turn on: an Invert or an LFO's Enabled stays off while it has no target.
 fn switches_on(runner: &mut NativeRunner) {
-    for _ in 0..3 {
+    let mut refused = BTreeSet::new();
+    for _ in 0..4 {
         let mut keys = Vec::new();
         switches_off(&runner.menu.root, &mut keys);
+        keys.retain(|key| !refused.contains(key));
         if keys.is_empty() {
             return;
         }
-        for key in keys {
-            if runner.menu.set_bool_value_for_key(&key, true) {
-                runner.apply_or_schedule_menu_key(&key).unwrap();
+        for key in &keys {
+            if runner.menu.set_bool_value_for_key(key, true) {
+                runner.apply_or_schedule_menu_key(key).unwrap();
             }
         }
         runner.rebuild_menu();
+        let mut still_off = Vec::new();
+        switches_off(&runner.menu.root, &mut still_off);
+        refused.extend(still_off.into_iter().filter(|key| keys.contains(key)));
     }
+    let mut keys = Vec::new();
+    switches_off(&runner.menu.root, &mut keys);
+    keys.retain(|key| !refused.contains(key));
+    assert!(keys.is_empty(), "switches never tried: {keys:?}");
 }
 
 /// Checks `runner`, then checks it again with every patch switch on.
-fn check_with_switches(runner: &mut NativeRunner, case: &str, found: &mut BTreeSet<String>) {
-    check(runner, case, found);
-    switches_on(runner);
-    check(runner, &format!("{case} (switches on)"), found);
+fn check_with_switches(mut runner: NativeRunner, case: &str, found: &mut BTreeSet<String>) {
+    check(&runner, case, found);
+    switches_on(&mut runner);
+    check(&runner, &format!("{case} (switches on)"), found);
 }
 
 /// The keys of every FX slot's Type row.
@@ -106,34 +152,40 @@ fn fx_type_keys(node: &NativeMenuItem, keys: &mut Vec<String>) {
     }
 }
 
+fn fresh_runner() -> NativeRunner {
+    NativeRunner::new(NativeRunnerConfig::default()).unwrap()
+}
+
 #[test]
-fn no_menu_page_shows_two_rows_with_one_label() {
+fn no_menu_page_repeats_a_label_and_no_two_targets_share_one() {
     let mut found = BTreeSet::new();
 
-    let mut factory = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    let mut factory = fresh_runner();
     factory
         .apply_config_payload(crate::pi_default_config())
         .unwrap();
     check(&factory, "factory", &mut found);
 
-    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     for behavior in platform_core::list_native_behavior_ids() {
+        let mut runner = fresh_runner();
         for layer in (0..LAYER_COUNT).rev() {
             runner.select_layer_behavior(layer, behavior).unwrap();
         }
         runner.rebuild_menu();
-        check_with_switches(&mut runner, behavior, &mut found);
+        check_with_switches(runner, behavior, &mut found);
     }
 
     let instrument_keys = (0..INSTRUMENT_COUNT)
         .map(|slot| format!("instruments.{slot}.type"))
         .collect::<Vec<_>>();
-    for kind in options(&runner, &instrument_keys[0]) {
+    for kind in options(&fresh_runner(), &instrument_keys[0]) {
+        let mut runner = fresh_runner();
         set_all(&mut runner, &instrument_keys, &kind);
-        check_with_switches(&mut runner, &format!("instrument {kind}"), &mut found);
+        check_with_switches(runner, &format!("instrument {kind}"), &mut found);
     }
 
     let mut fx_keys = Vec::new();
+    let runner = fresh_runner();
     fx_type_keys(&runner.menu.root, &mut fx_keys);
     assert!(fx_keys.len() > 4, "{fx_keys:?}");
     let fx_kinds = fx_keys
@@ -141,9 +193,13 @@ fn no_menu_page_shows_two_rows_with_one_label() {
         .flat_map(|key| options(&runner, key))
         .collect::<BTreeSet<_>>();
     for kind in fx_kinds {
+        let mut runner = fresh_runner();
         set_all(&mut runner, &fx_keys, &kind);
-        check_with_switches(&mut runner, &format!("fx {kind}"), &mut found);
+        check_with_switches(runner, &format!("fx {kind}"), &mut found);
     }
 
-    assert!(found.is_empty(), "pages repeating a label: {found:#?}");
+    assert!(
+        found.is_empty(),
+        "labels that do not tell rows apart: {found:#?}"
+    );
 }
