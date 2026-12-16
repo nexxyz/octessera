@@ -1450,28 +1450,29 @@ is one of the keys under test.
   | FX | Aux 1-3 | Shift + Aux 1-3 |
   |---|---|---|
   | reverb | Mix, Decay, Damp | |
-  | delay | FB, Mix, Time (`Time` in ms mode, `Time Note` in note mode) | Spread |
+  | delay | Mix, FB, Time (`Time` in ms mode, `Time Note` in note mode) | Spread |
   | tremolo, auto_pan | Rate, Depth | |
-  | vibrato | Rate, Depth, Base | Mix, FB |
+  | vibrato | Mix, Rate, Depth | Base, FB |
   | chorus | Mix, Depth, Rate | FB, Base |
-  | flanger | FB, Rate, Depth | Mix, Base |
+  | flanger | Mix, FB, Rate | Depth, Base |
   | wah, filter_lfo | Rate, Depth, Center | Q |
   | duck | Amt, Rel, Th | Atk |
-  | bitcrusher | Bits, Div, Mix | |
-  | saturator | Drive, Mix | |
-  | distortion | Drive, Clip, Mix | |
-  | glitch | Chance, Slice, Mix | |
-  | compressor | Thresh, Ratio, Makeup | Atk, Rel, Mix |
-  | eq | Low, Mid, High | MidHz, MidQ, Mix |
-  | vinyl | Crackle, Warp, Sat | Mix |
+  | bitcrusher | Mix, Bits, Div | |
+  | saturator | Mix, Drive | |
+  | distortion | Mix, Drive, Clip | |
+  | glitch | Mix, Chance, Slice | |
+  | compressor | Mix, Thresh, Ratio | Makeup, Atk, Rel |
+  | eq | Mix, Low, Mid | High, MidHz, MidQ |
+  | vinyl | Mix, Crackle, Warp | Sat |
 
   Global FX slots offer `none | vinyl | eq | compressor | saturator | distortion | bitcrusher`
   and use the same layouts.
 
-- Play FX layouts (Aux 1 click is always `Assign FX`): stutter Rate, Depth; freeze Release, Mix;
-  filter_sweep Cutoff, Res, In | Out; pitch_shift Semi, Cents, Mix | In, Out; tape_stop Stop,
-  Start; reverse Length, Mix; trance_gate Rate, Depth, Smooth; dub_throw Time, Fdbk, Mix; wash
-  Size, Mix, Release; hp_riser Cutoff, Res, In | Out; crush Bits, Down, Mix.
+- Play FX layouts (Aux 1 click is always `Assign FX`): stutter Rate, Depth; freeze Mix, Release;
+  filter_sweep Cutoff, Res, In | Out; pitch_shift Mix, Semi, Cents | In, Out; tape_stop Stop,
+  Start; reverse Mix, Length; trance_gate Rate, Depth, Smooth; dub_throw Mix, Time, Fdbk; wash
+  Mix, Size, Release; hp_riser Cutoff, Res, In | Out; crush Mix, Bits, Down.
+- Every FX and Play FX type with a Mix row shows it first, in the menu and on Aux 1.
 - FM Index, Plucked Decay, and the selected Drum voice Tone emit typed controls without
   reinitializing the whole slot.
 - No auto-map applies inside Link. In Play, Play FX params and `Assign` use the Play FX layout

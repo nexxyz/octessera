@@ -128,8 +128,8 @@ pub(crate) fn auto_map_fx_slot_uses_effect_specific_param_layout() {
     assert_eq!(
         runner
             .menu
-            .number_for_key("mixer.buses.0.slot1.vibrato.baseMs"),
-        Some(81)
+            .number_for_key("mixer.buses.0.slot1.vibrato.depthMs"),
+        Some(61)
     );
 }
 
@@ -166,8 +166,8 @@ pub(crate) fn auto_map_global_fx_covers_vinyl_params() {
     assert_eq!(
         runner
             .menu
-            .number_for_key("mixer.master.slots.0.vinyl.warpDepthPct"),
-        Some(6)
+            .number_for_key("mixer.master.slots.0.vinyl.cracklePct"),
+        Some(9)
     );
 }
 

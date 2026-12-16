@@ -485,20 +485,20 @@ Instrument rows offered as modulation, XY, and Aux targets:
 
 | Type | Rows, in order |
 |---|---|
-| `reverb` | Decay, Damp, Mix |
+| `reverb` | Mix, Decay, Damp |
 | `delay` | Mix, Spread, Time Mode [ms \| note], Time (ms mode) or Time Note (note mode), Feedback |
 | `tremolo` | Rate, Depth |
 | `vibrato`, `chorus`, `flanger` | Mix, Rate, Depth, Base, Feedback |
 | `filter_lfo`, `wah` | Rate, Center, Depth, Q |
 | `auto_pan` | Rate, Depth |
-| `vinyl` | Saturation, Crackle, Warp Depth, Mix |
-| `eq` | Low Gain, Mid Gain, High Gain (dB), Mid Freq, Mid Q, Mix |
-| `compressor` | Threshold, Ratio, Attack, Release, Makeup, Mix |
+| `vinyl` | Mix, Saturation, Crackle, Warp Depth |
+| `eq` | Mix, Low Gain, Mid Gain, High Gain (dB), Mid Freq, Mid Q |
+| `compressor` | Mix, Threshold, Ratio, Attack, Release, Makeup |
 | `duck` | Source, Source Tap, Threshold, Amount, Attack, Release |
-| `saturator` | Drive, Mix |
-| `distortion` | Drive, Clip, Mix |
-| `bitcrusher` | Bits, Rate Div, Mix |
-| `glitch` | Chance, Slice, Mix |
+| `saturator` | Mix, Drive |
+| `distortion` | Mix, Drive, Clip |
+| `bitcrusher` | Mix, Bits, Rate Div |
+| `glitch` | Mix, Chance, Slice |
 
 - Selecting a slot Type initializes that effect's parameter defaults immediately. Loaded presets or
   defaults with missing or invalid params are repaired to those defaults.

@@ -196,8 +196,8 @@ mod tests {
             .focus_item_key("mixer.buses.0.slot1.delay.feedback"));
         let hints = runner.aux_hints();
         let turn = |index: usize| hints.normal[index].turn.as_ref().unwrap();
-        assert_eq!(turn(0).text, "B1 FB");
-        assert_eq!(turn(1).text, "B1 Mix");
+        assert_eq!(turn(0).text, "B1 Mix");
+        assert_eq!(turn(1).text, "B1 FB");
         assert_eq!(turn(2).text, "B1 Time");
         assert!(hints.normal.iter().all(|hint| hint.click.is_none()));
         assert_eq!(turn(0).color, palette::BLUE_RGB565);
@@ -232,7 +232,7 @@ mod tests {
         let hints = runner.aux_hints();
         assert!(hints.normal[2].turn.is_none());
         assert!(hints.normal[2].click.is_none());
-        assert_eq!(hints.normal[0].turn.as_ref().unwrap().text, "B1 FB");
+        assert_eq!(hints.normal[0].turn.as_ref().unwrap().text, "B1 Mix");
 
         runner.display.ui.aux_manual_hints = true;
         runner.aux_bindings[2] = None;

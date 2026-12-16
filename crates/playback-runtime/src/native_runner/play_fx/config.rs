@@ -47,8 +47,8 @@ const PLAY_FX_PARAMS: [(&str, &[PlayFxParam]); 11] = [
     (
         "freeze",
         &[
-            param("releaseMs", "Release", 500, 10, 5000, 10),
             param("mixPct", "Mix", 100, 0, 100, 1),
+            param("releaseMs", "Release", 500, 10, 5000, 10),
         ],
     ),
     (
@@ -63,11 +63,11 @@ const PLAY_FX_PARAMS: [(&str, &[PlayFxParam]); 11] = [
     (
         "pitch_shift",
         &[
+            param("mixPct", "Mix", 100, 0, 100, 1),
             param("semitones", "Semitones", 0, -24, 24, 1),
             param("cents", "Cents", 0, -100, 100, 1),
             param("slideInMs", "Slide In", 120, 10, 3000, 10),
             param("slideOutMs", "Slide Out", 180, 10, 3000, 10),
-            param("mixPct", "Mix", 100, 0, 100, 1),
         ],
     ),
     (
@@ -80,8 +80,8 @@ const PLAY_FX_PARAMS: [(&str, &[PlayFxParam]); 11] = [
     (
         "reverse",
         &[
-            param("lengthMs", "Length", 250, 50, 1000, 10),
             param("mixPct", "Mix", 100, 0, 100, 1),
+            param("lengthMs", "Length", 250, 50, 1000, 10),
         ],
     ),
     (
@@ -95,16 +95,16 @@ const PLAY_FX_PARAMS: [(&str, &[PlayFxParam]); 11] = [
     (
         "dub_throw",
         &[
+            param("mixPct", "Mix", 40, 0, 100, 1),
             param("delayNote", "Time", 7, 2, 9, 1),
             param("feedbackPct", "Feedback", 55, 0, 90, 1),
-            param("mixPct", "Mix", 40, 0, 100, 1),
         ],
     ),
     (
         "wash",
         &[
-            param("sizePct", "Size", 80, 0, 100, 1),
             param("mixPct", "Mix", 60, 0, 100, 1),
+            param("sizePct", "Size", 80, 0, 100, 1),
             param("releaseMs", "Release", 2500, 100, 8000, 10),
         ],
     ),
@@ -120,9 +120,9 @@ const PLAY_FX_PARAMS: [(&str, &[PlayFxParam]); 11] = [
     (
         "crush",
         &[
+            param("mixPct", "Mix", 100, 0, 100, 1),
             param("bits", "Bits", 6, 1, 16, 1),
             param("rateDiv", "Downsample", 6, 1, 32, 1),
-            param("mixPct", "Mix", 100, 0, 100, 1),
         ],
     ),
 ];
