@@ -156,16 +156,25 @@ any required key a store lacks.
 ### Typed slots
 
 A slot that holds one type at a time keeps each type's settings in a block of
-its own, named after the type (`instruments.N.fm`). A patch saves the active
-type's block in full and every other block only where it differs from that
-type's code defaults; loading fills the rest from the defaults
-(`native_runner/typed_slot_documents.rs`).
+its own, named after the type: `instruments.N.fm`, `mixer.buses.N.slot1.delay`,
+`mixer.master.slots.N.eq`, `playFx.selected.freeze` and a layer's
+`build.life`. Bindings use the same path (`layers.N.build.life.density`), so no
+key ever names two types' settings. A patch saves the active type's block in
+full and every other block only where it differs from that type's code
+defaults; loading fills the rest from the defaults
+(`native_runner/typed_slot_documents.rs`; a behavior fills its own).
 
 - A new setting in a type's block needs an `added_config_keys.rs` entry only
   for the stores that saved that type as the active one; an inactive block
   fills it from the defaults.
 - A new type needs a block name that no sibling member of the slot already
-  uses.
+  uses (`type`, `behaviorId`, `savedState`, `stepRate`, `seeded`, `fxType`,
+  `targetKey`); `typed_slot_memory.rs` checks it.
+- Patches saved before 0.9.6 kept FX and Play FX settings under `params` and a
+  layer's under `behaviorConfig` and `behaviorConfigHistory`;
+  `native_runner/typed_slot_key_upgrade.rs` moves them into the type blocks on
+  load and repoints their bindings, clearing a binding to a row the slot's type
+  lacks.
 
 ### Release fixtures
 

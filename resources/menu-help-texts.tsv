@@ -589,7 +589,7 @@ play_fx_feedback	Menu > Play > FX > Feedback	key:play.fx.*.feedbackPct	number	Fe
 play_fx_size	Menu > Play > FX > Size	key:play.fx.*.sizePct	number	Size	Sets the wash reverb size from 0 (short tail) to 100 (long swell).	Each tile keeps the value it was assigned with.
 play_fx_bits	Menu > Play > FX > Bits	key:play.fx.*.bits	number	Bits	The crush bit depth, 1 to 16; fewer bits sound grittier.	1 bit keeps only the sign, a fuzzy square wave. Each tile keeps the value it was assigned with.
 play_fx_downsample	Menu > Play > FX > Downsample	key:play.fx.*.rateDiv	number	Downsample	Sets the crush sample-rate divider (1-32). Higher values hold each sample longer for aliasing crunch.	Each tile keeps the value it was assigned with.
-native_behavior_id	*	key:behaviorId	group	Behavior	Picks the little world this layer runs.	Choose a category, then a behavior. Only this layer changes.
+native_behavior_id	*	key:behaviorId	group	Behavior	Picks the little world this layer runs.	Choose a category, then a behavior. Only this layer changes, and each behavior remembers its settings for next time.
 native_layer_behavior_id	*	key:layers.*.behaviorId	group	Layer Behavior	Opens the behavior browser for this layer.	A pick sets that layer's Build rows, Scan Mode, Dir and Note Preview (Axis too for grid sequencers); the active layer stays.
 native_behavior_category_play	*	key:behavior.category.play	group	Human Behaviors	Playable and hand-steered layer behaviors.	Use these for direct input, looping, sequencing, and hand-shaped world-bubbles.
 native_behavior_category_rhythm	*	key:behavior.category.rhythm	group	Rhythm Behaviors	Pattern engines for pulses, breaks, fills, and grooves.	These worlds focus on timing structure before pitch or cellular motion.

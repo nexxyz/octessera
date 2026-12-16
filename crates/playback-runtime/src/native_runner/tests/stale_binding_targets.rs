@@ -50,8 +50,16 @@ fn assert_patch_saves(runner: &NativeRunner, context: &str) {
         .unwrap_or_else(|error| panic!("{context}: {error}"));
 }
 
+/// The key segment that names `kind` under its slot: an instrument type's block, else the type.
+fn namespace(kind: &str) -> &str {
+    InstrumentType::from_wire_name(kind)
+        .and_then(InstrumentType::type_block)
+        .unwrap_or(kind)
+}
+
 /// Collects every target any type offers, then for each type drives each of those bindings
-/// across its full range, as a binding made on another type would: the patch must still save.
+/// across its full range, as a binding made on another type would: one keyed to another type
+/// writes nothing, and the patch must still save.
 fn assert_stale_bindings_keep_the_patch_valid(
     types: &[&str],
     prefix: &str,
@@ -69,9 +77,14 @@ fn assert_stale_bindings_keep_the_patch_valid(
     for current_type in types {
         set_type(&mut runner, current_type);
         for binding in bindings.values() {
+            let bound = binding.key[prefix.len()..].split('.').next().unwrap();
+            let other_type = bound != namespace(current_type)
+                && types.iter().any(|kind| namespace(kind) == bound);
             for value in full_range(binding) {
                 let context = format!("{} on {current_type} = {value}", binding.key);
-                if write(&mut runner, &binding.key, value) {
+                let written = write(&mut runner, &binding.key, value);
+                assert!(!(written && other_type), "{context} wrote another type");
+                if written {
                     assert_patch_saves(&runner, &context);
                 }
             }

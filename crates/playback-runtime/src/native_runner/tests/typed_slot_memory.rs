@@ -309,3 +309,23 @@ fn a_behavior_defaults_row_resets_its_settings_and_keeps_the_world() {
     );
     assert_eq!(toast(&runner), Some("Defaults: life"));
 }
+
+#[test]
+fn no_type_name_collides_with_a_member_of_its_slot() {
+    let build = ["behaviorId", "savedState", "stepRate", "seeded"];
+    for behavior in platform_core::list_native_behavior_ids() {
+        assert!(!build.contains(behavior), "behavior {behavior}");
+    }
+    let fx_types = crate::native_menu::FX_BUS_SLOT_OPTIONS
+        .iter()
+        .chain(crate::native_menu::GLOBAL_FX_SLOT_OPTIONS);
+    for fx_type in fx_types {
+        assert_ne!(*fx_type, "type", "FX type {fx_type}");
+    }
+    for fx_type in crate::native_runner::play_fx::config::play_fx_types() {
+        assert!(
+            !["fxType", "targetKey"].contains(&fx_type),
+            "Play FX type {fx_type}"
+        );
+    }
+}

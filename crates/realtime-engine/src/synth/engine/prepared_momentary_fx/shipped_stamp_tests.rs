@@ -23,12 +23,10 @@ fn shipped_play_fx_stamps() -> Vec<(String, BTreeMap<String, Value>)> {
         .filter_map(|config| {
             let fx_type = config["fxType"].as_str()?;
             (fx_type != "none").then(|| {
-                let mut params: BTreeMap<String, Value> = config["params"]
-                    .as_object()
-                    .unwrap()
-                    .clone()
-                    .into_iter()
-                    .collect();
+                // A stamp keeps its params under `params`, the selected one under its type.
+                let params = config.get("params").unwrap_or(&config[fx_type]);
+                let mut params: BTreeMap<String, Value> =
+                    params.as_object().unwrap().clone().into_iter().collect();
                 for (note_key, pulses_key) in SYNCED_NOTE_KEYS {
                     if params.remove(note_key).is_some() {
                         params.insert(pulses_key.into(), serde_json::json!(24));
