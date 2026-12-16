@@ -171,6 +171,7 @@ impl<'a> ControlDrain<'a> {
             | EngineEvent::TileHit { .. }
             | EngineEvent::NoteOff { .. }
             | EngineEvent::Cc { .. }
+            | EngineEvent::TempoAnchor { .. }
             | EngineEvent::AllNotesOff => {}
         }
         false

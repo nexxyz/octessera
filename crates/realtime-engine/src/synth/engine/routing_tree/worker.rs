@@ -157,6 +157,7 @@ pub(in crate::synth::engine) struct RoutingTreeWorkerContext {
     pub(super) signal_tap: &'static SignalTap,
     pub(super) fx_silence_generation: u32,
     pub(super) fx_cut_generation: u32,
+    pub(super) tempo_clock: crate::synth::tempo_clock::TempoClock,
 }
 
 impl RoutingTreeWorkerContext {
@@ -205,6 +206,7 @@ impl RoutingTreeWorkerContext {
             signal_tap: engine.signal_tap,
             fx_silence_generation: engine.fx_silence_generation,
             fx_cut_generation: engine.fx_cut_generation,
+            tempo_clock: engine.tempo_clock,
         })
     }
 }
@@ -277,7 +279,15 @@ pub(in crate::synth::engine) fn render_owner(
                 &mut routing.scratch.preview_active,
                 &mut routing.retired_preview_samples,
             );
-            super::component_renderer::stage_components(owner, &mut routing, &context, stamp.frames)
+            let mut tempo_clock = context.tempo_clock;
+            tempo_clock.advance_to(stamp.base_sample_clock);
+            super::component_renderer::stage_components(
+                owner,
+                &mut routing,
+                &context,
+                stamp.frames,
+                tempo_clock.bpm(),
+            )
         }
     };
     owner.routing_tree = Some(routing);

@@ -292,6 +292,13 @@ pub(in crate::synth) fn land_loaded_delay_time(kept: &mut FxBusState, loaded: &F
     }
 }
 
+/// Sets a delay line to `time_ms` at once instead of gliding there, as a load lands one.
+pub(in crate::synth) fn land_delay_time(line: &mut FxBusState, time_ms: f32, sample_rate: u32) {
+    if let FxBusState::Delay { buf, idx, cache } = line {
+        land_delay_line(buf, *idx, cache, &DelayCache::new(time_ms, sample_rate));
+    }
+}
+
 pub(in crate::synth) fn master_fx_state_matches_params(
     state: &MasterFxState,
     params: &FxBusParams,

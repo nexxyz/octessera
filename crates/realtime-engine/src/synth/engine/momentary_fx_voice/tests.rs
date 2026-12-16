@@ -1,7 +1,7 @@
 use super::super::control::MOMENTARY_FX_CAPACITY;
 use super::super::render_momentary_fx::process_momentary_fx_states;
 use super::super::{parse_momentary_fx_kind, MomentaryFxParams, MomentaryFxState};
-use super::{prepare_voice_update, MomentaryFxVoice, TranceGateParams};
+use super::{prepare_voice_update, MomentaryFxVoice, SyncedLen, TranceGateParams};
 use crate::synth::MomentaryFxTarget;
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
@@ -20,16 +20,23 @@ fn params(pairs: &[(&str, f64)]) -> BTreeMap<String, Value> {
         .collect()
 }
 
+/// One voice of `fx_type`; a `tempoBpm` entry is not a param but the tempo clock's tempo, which
+/// the voice follows from its first frame as the engine has it do.
 fn state(fx_type: &str, params: &BTreeMap<String, Value>) -> Vec<MomentaryFxState> {
     let kind = parse_momentary_fx_kind(fx_type).expect("known type");
+    let mut params = params.clone();
+    let tempo = params.remove("tempoBpm").and_then(|bpm| bpm.as_f64());
     let mut states = Vec::with_capacity(2);
     states.push(MomentaryFxState::new(
         fx_type.into(),
         kind,
-        params,
+        &params,
         TARGET,
         RATE,
     ));
+    if let Some(bpm) = tempo {
+        states[0].voice.follow_tempo(bpm as f32);
+    }
     states
 }
 
@@ -311,7 +318,7 @@ fn trance_gate_period_follows_the_tempo() {
 }
 
 #[test]
-fn trance_gate_tempo_update_keeps_its_place_in_the_period() {
+fn trance_gate_keeps_its_place_in_the_period_through_a_tempo_or_rate_change() {
     let mut states = state(
         "trance_gate",
         &params(&[("ratePulses", 6.0), ("tempoBpm", 120.0)]),
@@ -319,21 +326,21 @@ fn trance_gate_tempo_update_keeps_its_place_in_the_period() {
     for _ in 0..1_500 {
         let _ = process_momentary_fx_states(&mut states, TARGET, 0.5, 0.5, None);
     }
-    let update = prepare_voice_update(
-        states[0].kind,
-        0,
-        &params(&[("ratePulses", 6.0), ("tempoBpm", 60.0)]),
-        RATE,
-    );
+    states[0].voice.follow_tempo(60.0);
+    let MomentaryFxVoice::TranceGate(voice) = &states[0].voice else {
+        panic!("gate voice");
+    };
+    assert_eq!((voice.period, voice.phase), (12_000.0, 3_000.0));
+    let update = prepare_voice_update(states[0].kind, 0, &params(&[("ratePulses", 3.0)]), RATE);
     let MomentaryFxParams::TranceGate(TranceGateParams { period, .. }) = update.params else {
         panic!("gate update kind");
     };
-    assert_eq!(period, 12_000.0);
+    assert_eq!(period, SyncedLen::Pulses(3.0));
     let _ = states[0].voice.apply_update(update);
     let MomentaryFxVoice::TranceGate(voice) = &states[0].voice else {
         panic!("gate voice");
     };
-    assert_eq!(voice.phase, 3_000.0);
+    assert_eq!((voice.period, voice.phase), (6_000.0, 1_500.0));
 }
 
 #[test]

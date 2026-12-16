@@ -116,6 +116,7 @@ impl SynthEngine {
             *worker = assigned as u8;
         }
         let slot_route = std::array::from_fn(|slot| self.render_plan.instrument_slots[slot].route);
+        let tempo_bpm = self.block_tempo_bpm();
         let scratch = &mut self.block_slot_scratch;
         render_preview_sample_voices_block_into(
             &mut self.preview_sample_voices,
@@ -176,6 +177,7 @@ impl SynthEngine {
                     fx_activity_hold_frames: self.fx_activity_hold_frames,
                     signal: None,
                     signal_tap: self.signal_tap,
+                    tempo_bpm,
                 },
                 MixStageBlock {
                     frames,

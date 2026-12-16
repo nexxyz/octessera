@@ -2,7 +2,7 @@ use super::{
     DrumParamId, DspRuntimeConfig, FmParamId, FxParamId, GlideUnisonParamId, PluckParamId,
     PreparedAudioConfig, PreparedFxBusSlot, PreparedGlobalFxSlot, PreparedInstrumentSlot,
     PreparedInstrumentsConfig, PreparedMomentaryFxStart, PreparedMomentaryFxUpdate,
-    SampleBankConfig, SampleBankParamId, SampleBuffer, SynthParamId, VibratoParamId,
+    SampleBankConfig, SampleBankParamId, SampleBuffer, SynthParamId, TempoAnchor, VibratoParamId,
     VoiceStealingMode,
 };
 use std::sync::mpsc::SyncSender;
@@ -35,6 +35,12 @@ pub enum EngineEvent {
         instrument_slot: u8,
         controller: u8,
         value: u8,
+        at: Option<Instant>,
+    },
+    /// The runner's clock for the engine tempo clock, placed on its frame like a note; it never
+    /// reaches MIDI out.
+    TempoAnchor {
+        anchor: TempoAnchor,
         at: Option<Instant>,
     },
     SetPreparedInstruments {

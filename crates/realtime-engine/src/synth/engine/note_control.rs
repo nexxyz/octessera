@@ -15,6 +15,19 @@ impl SynthEngine {
         result
     }
 
+    /// Anchors the tempo clock at the event's frame.
+    pub fn tempo_anchor(&mut self, anchor: crate::synth::TempoAnchor) {
+        let frame = self.event_block_sample_clock() + u64::from(self.event_frame_offset);
+        self.tempo_clock.anchor(anchor, frame);
+    }
+
+    /// The tempo clock's tempo at the first frame of the block about to render.
+    pub(super) fn block_tempo_bpm(&self) -> f32 {
+        let mut clock = self.tempo_clock;
+        clock.advance_to(self.sample_clock);
+        clock.bpm()
+    }
+
     pub(super) fn event_block_sample_clock(&self) -> u64 {
         #[cfg(feature = "routing-tree-executor")]
         return self

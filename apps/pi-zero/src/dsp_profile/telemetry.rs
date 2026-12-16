@@ -231,6 +231,7 @@ pub(crate) fn apply_events(
                 value,
                 ..
             } => engine.cc(*instrument_slot, *controller, *value),
+            EngineEvent::TempoAnchor { anchor, .. } => engine.tempo_anchor(*anchor),
             EngineEvent::PreparedMomentaryFxStart { config } => {
                 retired.push(engine.apply_prepared_momentary_fx_start(config.clone()))
             }

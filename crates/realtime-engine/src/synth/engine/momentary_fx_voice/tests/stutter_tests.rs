@@ -1,5 +1,12 @@
-use super::super::{StutterParams, StutterVoice};
+use super::super::{StutterParams, StutterVoice, SyncedLen};
 use std::f32::consts::TAU;
+
+fn fixed(depth: f32, segment_len: usize) -> StutterParams {
+    StutterParams {
+        depth,
+        segment: SyncedLen::Frames(segment_len as f32),
+    }
+}
 
 #[test]
 fn stutter_repeats_join_without_a_seam_jump() {
@@ -8,13 +15,7 @@ fn stutter_repeats_join_without_a_seam_jump() {
     let ramp_len = 96;
     let period = segment_len / 3;
     let wave = |frame: usize| (TAU * (frame % period) as f32 / period as f32).sin();
-    let mut voice = StutterVoice::new(
-        StutterParams {
-            depth: 1.0,
-            segment_len,
-        },
-        sample_rate,
-    );
+    let mut voice = StutterVoice::new(fixed(1.0, segment_len), sample_rate);
     for frame in 0..segment_len + ramp_len {
         voice.process(wave(frame), wave(frame));
     }
@@ -30,13 +31,7 @@ fn stutter_repeats_join_without_a_seam_jump() {
 #[test]
 fn stutter_repeats_once_per_segment() {
     let segment_len = 6_000;
-    let mut voice = StutterVoice::new(
-        StutterParams {
-            depth: 1.0,
-            segment_len,
-        },
-        48_000,
-    );
+    let mut voice = StutterVoice::new(fixed(1.0, segment_len), 48_000);
     let output: Vec<f32> = (0..segment_len * 4)
         .map(|frame| voice.process(frame as f32, frame as f32).0)
         .collect();
@@ -54,13 +49,7 @@ fn stutter_repeats_once_per_segment() {
 #[test]
 fn stutter_handles_segments_shorter_than_its_ramp() {
     for segment_len in 1..8 {
-        let mut voice = StutterVoice::new(
-            StutterParams {
-                depth: 1.0,
-                segment_len,
-            },
-            48_000,
-        );
+        let mut voice = StutterVoice::new(fixed(1.0, segment_len), 48_000);
         for frame in 0..64 {
             let (left, right) = voice.process(frame as f32, -(frame as f32));
             assert!(left.is_finite() && right.is_finite());
@@ -71,13 +60,7 @@ fn stutter_handles_segments_shorter_than_its_ramp() {
 #[test]
 fn stutter_release_fades_back_to_the_dry_sound() {
     let segment_len = 6_000;
-    let mut voice = StutterVoice::new(
-        StutterParams {
-            depth: 1.0,
-            segment_len,
-        },
-        48_000,
-    );
+    let mut voice = StutterVoice::new(fixed(1.0, segment_len), 48_000);
     for _ in 0..segment_len + 96 {
         voice.process(1.0, 1.0);
     }
@@ -115,7 +98,7 @@ fn steps_around_a_change(
     input: impl Fn(usize) -> f32,
 ) -> (f32, f32, StutterVoice) {
     let mut voice = StutterVoice::new(first, 48_000);
-    let held_from = first.segment_len * 2;
+    let held_from = voice.segment_len * 2;
     let held: Vec<f32> = (0..held_from * 2)
         .map(|frame| voice.process(input(frame), input(frame)).0)
         .collect();
@@ -134,14 +117,8 @@ fn stutter_depth_change_while_held_glides_without_a_click() {
     let segment_len = 6_000;
     let captured = |frame: usize| if frame < segment_len + 96 { 0.8 } else { 0.0 };
     let (steady, step, _) = steps_around_a_change(
-        StutterParams {
-            depth: 1.0,
-            segment_len,
-        },
-        StutterParams {
-            depth: 0.9,
-            segment_len,
-        },
+        fixed(1.0, segment_len),
+        fixed(0.9, segment_len),
         2 * segment_len,
         captured,
     );
@@ -153,18 +130,8 @@ fn stutter_depth_change_while_held_glides_without_a_click() {
 fn stutter_rate_change_while_held_takes_over_at_the_next_repeat_without_a_click() {
     let sine = |frame: usize| 0.5 * (TAU * 220.0 * frame as f32 / 48_000.0).sin();
     for next in [3_000, 9_000] {
-        let (steady, step, voice) = steps_around_a_change(
-            StutterParams {
-                depth: 1.0,
-                segment_len: 6_000,
-            },
-            StutterParams {
-                depth: 1.0,
-                segment_len: next,
-            },
-            24_000,
-            sine,
-        );
+        let (steady, step, voice) =
+            steps_around_a_change(fixed(1.0, 6_000), fixed(1.0, next), 24_000, sine);
         let bound = steady * 1.5 + 1.0e-3;
         assert!(step <= bound, "{next}: step {step} exceeds {bound}");
         assert_eq!(voice.period, next);
@@ -177,13 +144,7 @@ fn stutter_rate_change_while_held_takes_over_at_the_next_repeat_without_a_click(
 #[test]
 fn a_stepping_tempo_keeps_the_captured_slice_and_retimes_from_the_next_repeat() {
     let input = |frame: usize| (frame as f32 * 0.001).sin() + frame as f32 * 1.0e-6;
-    let mut voice = StutterVoice::new(
-        StutterParams {
-            depth: 1.0,
-            segment_len: 6_000,
-        },
-        48_000,
-    );
+    let mut voice = StutterVoice::new(fixed(1.0, 6_000), 48_000);
     let mut frame = 0;
     let mut play = |voice: &mut StutterVoice, frames: usize| {
         (0..frames)
@@ -200,10 +161,7 @@ fn a_stepping_tempo_keeps_the_captured_slice_and_retimes_from_the_next_repeat() 
     for segment_len in [5_000, 7_500, 6_000, 4_000] {
         assert_eq!(voice.read, 1_000);
         let old_period = voice.period;
-        voice.retime(StutterParams {
-            depth: 1.0,
-            segment_len,
-        });
+        voice.retime(fixed(1.0, segment_len));
         let rest = play(&mut voice, old_period - 1_000);
         assert_eq!(voice.read, 0, "the repeat playing ends at its own length");
         assert_eq!(rest[rest.len() - 1], voice.left[old_period - 1]);
@@ -225,13 +183,7 @@ fn a_stepping_tempo_keeps_the_captured_slice_and_retimes_from_the_next_repeat() 
 
 #[test]
 fn stutter_released_before_its_capture_ends_at_once() {
-    let mut voice = StutterVoice::new(
-        StutterParams {
-            depth: 1.0,
-            segment_len: 6_000,
-        },
-        48_000,
-    );
+    let mut voice = StutterVoice::new(fixed(1.0, 6_000), 48_000);
     voice.process(0.3, 0.3);
     voice.release();
     assert!(voice.finished());

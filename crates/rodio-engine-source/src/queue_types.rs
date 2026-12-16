@@ -96,6 +96,7 @@ pub(crate) fn is_musical_event(event: &EngineEvent) -> bool {
             | EngineEvent::TileHit { .. }
             | EngineEvent::NoteOff { .. }
             | EngineEvent::Cc { .. }
+            | EngineEvent::TempoAnchor { .. }
     )
 }
 

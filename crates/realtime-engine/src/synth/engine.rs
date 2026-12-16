@@ -8,6 +8,7 @@ use super::pluck_string::PluckRings;
 use super::runtime_state::*;
 use super::signal_tap::{master_signal_tap, SignalSource, SignalTap};
 use super::synth_voice_pool::SynthVoicePool;
+use super::tempo_clock::TempoClock;
 use super::types::*;
 use render_voice::{refresh_synth_voice_render_cache, SynthVoiceRenderConfig};
 use serde_json::Value;
@@ -125,6 +126,8 @@ mod steal_fade_tests;
 mod stop_cut_tests;
 mod synth_note_on;
 #[cfg(test)]
+mod tempo_clock_tests;
+#[cfg(test)]
 mod test_support;
 #[cfg(test)]
 mod unison_voice_tests;
@@ -137,7 +140,7 @@ mod voice_lane_allocation_tests;
 
 pub use momentary_fx_voice::{
     CrushParams, DubThrowParams, FreezeParams, OctaveSweepParams, PitchShiftParams, ReverseParams,
-    StutterParams, TapeStopParams, TranceGateParams, WashParams,
+    StutterParams, SyncedLen, TapeStopParams, TranceGateParams, WashParams,
 };
 pub use prepared_control_prepare::{
     prepare_audio_config, prepare_fx_bus_slot, prepare_global_fx_slot,
@@ -247,6 +250,7 @@ pub struct SynthEngine {
     cumulative_voice_steals: u64,
     cumulative_voice_admission_drops: u64,
     momentary_fx: Vec<MomentaryFxState>,
+    tempo_clock: TempoClock,
     fx_activity_hold_frames: u32,
     block_slot_scratch: BlockSlotScratch,
     #[cfg(test)]

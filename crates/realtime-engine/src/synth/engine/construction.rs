@@ -51,6 +51,7 @@ impl SynthEngine {
             cumulative_voice_steals: 0,
             cumulative_voice_admission_drops: 0,
             momentary_fx: Vec::with_capacity(MOMENTARY_FX_CAPACITY),
+            tempo_clock: TempoClock::new(sample_rate),
             fx_activity_hold_frames: (sample_rate.saturating_mul(150) / 1000).max(1),
             block_slot_scratch: BlockSlotScratch::new(),
             #[cfg(test)]

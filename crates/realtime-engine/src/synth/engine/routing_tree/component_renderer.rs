@@ -9,6 +9,7 @@ pub(super) fn stage_components(
     routing: &mut RoutingTreeOwnerData,
     context: &RoutingTreeWorkerContext,
     frames: usize,
+    tempo_bpm: f32,
 ) -> Result<u16, ()> {
     let worker = owner.parity as u8;
     let mut buses: [Option<MixStageBus<'_>>; BUS_COUNT] = std::array::from_fn(|_| None);
@@ -57,6 +58,7 @@ pub(super) fn stage_components(
             fx_activity_hold_frames: context.fx_activity_hold_frames,
             signal: context.signal,
             signal_tap: context.signal_tap,
+            tempo_bpm,
         },
         MixStageBlock {
             frames,

@@ -67,12 +67,7 @@ fn prepared_momentary_updates_cover_every_kind_and_reject_stale_or_wrong_epochs(
         ),
         (
             "trance_gate",
-            vec![
-                ("ratePulses", 6.0),
-                ("depthPct", 90.0),
-                ("smoothPct", 30.0),
-                ("tempoBpm", 120.0),
-            ],
+            vec![("ratePulses", 6.0), ("depthPct", 90.0), ("smoothPct", 30.0)],
             ("depthPct", 40.0),
         ),
         (
@@ -81,7 +76,6 @@ fn prepared_momentary_updates_cover_every_kind_and_reject_stale_or_wrong_epochs(
                 ("timePulses", 12.0),
                 ("feedbackPct", 50.0),
                 ("mixPct", 70.0),
-                ("tempoBpm", 120.0),
             ],
             ("feedbackPct", 20.0),
         ),
@@ -190,7 +184,7 @@ fn prepared_momentary_updates_preserve_buffers_and_are_allocation_free() {
         epoch: 17,
         params: MomentaryFxParams::Stutter(StutterParams {
             depth: 0.2,
-            segment_len: 2_000,
+            segment: SyncedLen::Frames(2_000.0),
         }),
     };
     let (result, allocations, deallocations) =
