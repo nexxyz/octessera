@@ -54,8 +54,9 @@ fn a_count_set_before_the_next_step_survives_a_save_and_reload() {
         let saved = runner.serialized_state_for_layer(0).unwrap();
         let before = saved[count_key].as_u64().unwrap();
 
+        let patch = runner.patch_payload().unwrap();
         let build: crate::native_runner::BuildDto =
-            serde_json::from_value(json!({ "savedState": saved })).unwrap();
+            serde_json::from_value(patch["runtimeConfig"]["layers"][0]["build"].clone()).unwrap();
         runner
             .replace_layer_engine_from_payload(0, behavior, &build)
             .unwrap();

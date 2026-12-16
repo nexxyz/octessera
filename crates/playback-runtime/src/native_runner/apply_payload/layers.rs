@@ -130,9 +130,6 @@ fn apply_layer_build_payload(
             })
             .map(|(id, config)| (id.clone(), config.clone())),
     );
-    if let Some(config) = build.behavior_config(&behavior_id) {
-        layer.behavior_config = config;
-    }
     runner.replace_layer_engine_from_payload(index, &behavior_id, build)?;
     Ok(())
 }

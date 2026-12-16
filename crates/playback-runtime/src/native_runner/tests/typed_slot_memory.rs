@@ -425,3 +425,32 @@ fn no_type_name_collides_with_a_member_of_its_slot() {
         );
     }
 }
+
+#[test]
+fn a_patch_without_a_block_for_the_behavior_a_layer_keeps_loads_its_defaults() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    select_behavior(&mut runner, "life");
+    let mut patch = runner
+        .capture_config_snapshot()
+        .into_local_patch_payload()
+        .unwrap();
+    let build = patch
+        .pointer_mut("/runtimeConfig/layers/0/build")
+        .and_then(Value::as_object_mut)
+        .unwrap();
+    build.remove("life");
+    build.remove("savedState");
+    set_life_interval(&mut runner, 9);
+
+    runner.apply_patch_payload_preserving_device(patch).unwrap();
+
+    let defaults = super::super::behavior_settings::behavior_default_settings("life");
+    assert_eq!(
+        runner.layers[0]
+            .engine
+            .state()
+            .setting("randomTickInterval"),
+        defaults.get("randomTickInterval").cloned()
+    );
+    assert_eq!(runner.layers[0].behavior_config, defaults);
+}
