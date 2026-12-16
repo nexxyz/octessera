@@ -142,6 +142,8 @@ fn switches_on(runner: &mut NativeRunner) {
 
 /// Checks the runner `make` builds, then one with every patch switch on, and names every key the
 /// second one binds as the first, which hides the rows those switches show, would toast it.
+/// A row whose help hangs on its menu path (a bus slot's Attack, worded for Duck or Compressor)
+/// is held to the title that help gives it.
 fn check_with_switches(make: impl Fn() -> NativeRunner, case: &str, found: &mut BTreeSet<String>) {
     let off = make();
     check(&off, case, found);
@@ -159,7 +161,11 @@ fn check_with_switches(make: impl Fn() -> NativeRunner, case: &str, found: &mut 
             Some(group) if item.label == "Enabled" => group,
             _ => item.label,
         };
-        let title = crate::native_help::help_title_for_key(&key);
+        let title = crate::native_help::help_title_for_key(&key).or_else(|| {
+            assert!(on.menu.focus_item_key(&key), "{key}");
+            let target = on.menu.current_help_target()?;
+            crate::native_help::resolve_native_help(&target).map(|help| help.title)
+        });
         if title.as_deref() != Some(row.as_str()) {
             found.insert(format!("help title {key}: {title:?}, row {row:?}"));
         }
