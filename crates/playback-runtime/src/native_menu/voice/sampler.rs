@@ -211,22 +211,27 @@ fn sample_level_group(
             127,
             1,
         ),
-        bool_item(
-            "Vel Levels",
-            format!("{prefix}.sample.velocityLevelsEnabled"),
-            config.slot.sample_velocity_levels_enabled,
-        ),
     ];
-    if config.slot.sample_velocity_levels_enabled {
-        items.push(velocity_levels_group(
-            &format!("{prefix}.sample.velocityLevels"),
-            [
-                config.slot.sample_velocity_high,
-                config.slot.sample_velocity_medium,
-                config.slot.sample_velocity_low,
-            ],
-        ));
+    let enabled = config.slot.sample_velocity_levels_enabled;
+    let mut levels = vec![bool_item(
+        "Enabled",
+        format!("{prefix}.sample.velocityLevelsEnabled"),
+        enabled,
+    )];
+    if enabled {
+        levels.extend(
+            velocity_levels_group(
+                &format!("{prefix}.sample.velocityLevels"),
+                [
+                    config.slot.sample_velocity_high,
+                    config.slot.sample_velocity_medium,
+                    config.slot.sample_velocity_low,
+                ],
+            )
+            .children,
+        );
     }
+    items.push(group("Vel Levels", levels));
     group("Level", items)
 }
 

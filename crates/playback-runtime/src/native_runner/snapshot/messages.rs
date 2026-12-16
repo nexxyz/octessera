@@ -82,13 +82,12 @@ impl NativeRunner {
         }
         let now = self.display.transients.now();
         self.display.transients.advance(now);
-        self.advance_oled_sleep_state();
+        self.advance_presentation_state();
         if self.display.oled_mode == NativeOledMode::Splash
             && self.display.oled_splash_text == super::super::OLED_STARTUP_SPLASH_KEY
         {
             self.display.startup_splash_presented = true;
         }
-        self.advance_toast_state();
         let snapshot = self.next_snapshot()?;
         self.display.transients.acknowledge_snapshot_pending();
         let (persistence_effects, _) = self.pending_persistence_effects();
@@ -221,8 +220,7 @@ impl NativeRunner {
         }
         let pending = self.display.transients.snapshot_pending();
         if requested || pending {
-            self.advance_oled_sleep_state();
-            self.advance_toast_state();
+            self.advance_presentation_state();
             let snapshot = self.capture_scene_with_changed_audio()?.into_snapshot();
             self.display.transients.acknowledge_snapshot_pending();
             messages.push(RunnerMessage::Snapshot { snapshot });

@@ -135,17 +135,20 @@ impl NativeRunner {
         ))
     }
 
+    /// A bound key's row label; for a row the menu does not show right now, its help title.
     pub(super) fn aux_binding_key_label(&self, key: &str) -> String {
         self.aux_key_target_label(key)
+            .or_else(|| crate::native_help::help_title_for_key(key))
             .unwrap_or_else(|| key.rsplit('.').next().unwrap_or(key).into())
     }
 
     /// A turn target's label with the short name of what it belongs to (`I1 Cutoff`, `B3 Mix`,
     /// `L5 Density`, `M Drive`), as the footer hints and the mappings modal show it.
     pub(super) fn aux_turn_label_with_target(turn: &ResolvedAuxTurn) -> String {
+        let label = target_qualifier::qualified_target_label(&turn.key, &turn.label);
         match aux_target_shorthand(&turn.key) {
-            Some(shorthand) if !turn.label.is_empty() => format!("{shorthand} {}", turn.label),
-            _ => turn.label.clone(),
+            Some(shorthand) if !label.is_empty() => format!("{shorthand} {label}"),
+            _ => label,
         }
     }
 
@@ -186,7 +189,7 @@ impl NativeRunner {
     /// layer (`L1 Spawn`), as a bound one names its own.
     pub(super) fn aux_press_label_with_target(&self, press: &ResolvedAuxPress) -> String {
         match press.action {
-            NativeMenuAction::BehaviorAction(_) => {
+            NativeMenuAction::BehaviorAction(_) | NativeMenuAction::ResetBehavior => {
                 format!("L{} {}", self.active_layer_index + 1, press.label)
             }
             _ => press.label.clone(),
@@ -237,10 +240,20 @@ impl NativeRunner {
                 .layer_behavior_action_label(*layer_index, action_type)
                 .map(|label| format!("L{} {label}", layer_index + 1)),
             NativeMenuAction::PlatformEffect(PlatformAction::PlayFxMap) => Some("Assign FX".into()),
-            NativeMenuAction::PlatformEffect(PlatformAction::SampleAssign { .. }) => {
-                Some("Assign".into())
-            }
+            NativeMenuAction::PlatformEffect(PlatformAction::SampleAssign {
+                instrument_slot,
+                sample_slot,
+            }) => Some(format!(
+                "I{} S{} Assign",
+                instrument_slot + 1,
+                sample_slot + 1
+            )),
+            NativeMenuAction::CloneInstrument { index } => Some(format!("I{} Clone", index + 1)),
+            NativeMenuAction::ResetInstrument { index } => Some(format!("I{} Reset", index + 1)),
             NativeMenuAction::ResetBehavior => Some("Reset".into()),
+            NativeMenuAction::ResetLayerBehavior { layer_index } => {
+                Some(format!("L{} Reset", layer_index + 1))
+            }
             NativeMenuAction::PlatformEffect(action) if action.mapping_label().is_some() => {
                 action.mapping_label()
             }
@@ -261,7 +274,10 @@ impl NativeRunner {
             (NativeMenuAction::PlatformEffect(lhs), NativeMenuAction::PlatformEffect(rhs)) => {
                 lhs == rhs
             }
-            (NativeMenuAction::ResetBehavior, NativeMenuAction::ResetBehavior) => true,
+            (
+                NativeMenuAction::ResetBehavior | NativeMenuAction::ResetLayerBehavior { .. },
+                NativeMenuAction::ResetBehavior | NativeMenuAction::ResetLayerBehavior { .. },
+            ) => self.reset_click_layer(left) == self.reset_click_layer(right),
             _ => false,
         }
     }
@@ -414,3 +430,4 @@ mod fx_slot_name;
 mod instrument_layouts;
 mod layouts;
 mod overlay;
+mod target_qualifier;

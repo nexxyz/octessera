@@ -231,7 +231,7 @@ pub(crate) fn fn_aux_binds_note_set_parent_but_not_note_set_leaf() {
 
     runner.aux_bindings[1] = Some(NativeAuxBinding {
         turn_key: Some("masterVolume".into()),
-        press_action: Some(NativeMenuAction::ResetBehavior),
+        press_action: Some(NativeMenuAction::ResetLayerBehavior { layer_index: 0 }),
     });
     runner.display.ui.fn_held = false;
     assert!(runner.menu.focus_item_key(NOTE_SET_KEY));
@@ -255,7 +255,7 @@ pub(crate) fn fn_aux_binds_note_set_parent_but_not_note_set_leaf() {
         runner.aux_bindings[1]
             .as_ref()
             .and_then(|binding| binding.press_action.as_ref()),
-        Some(NativeMenuAction::ResetBehavior)
+        Some(NativeMenuAction::ResetLayerBehavior { layer_index: 0 })
     ));
 }
 

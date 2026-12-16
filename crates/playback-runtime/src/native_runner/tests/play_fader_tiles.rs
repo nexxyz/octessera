@@ -56,7 +56,7 @@ fn tiles_runner() -> NativeRunner {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     set_menu_number(&mut runner, "play.faders.actionCols", 2);
     set_tile_type(&mut runner, "action");
-    press_key(&mut runner, "play.faders.tile.action.reset");
+    press_key(&mut runner, "play.faders.tile.action.behavior.reset");
     press_key(&mut runner, "play.faders.tile.shiftAction.fx_map");
     map_tile(&mut runner, 6, 0);
     assert_eq!(toast(&runner), "Assigned");
@@ -126,7 +126,7 @@ fn map_to_grid_stores_clears_and_back_leaves_unchanged() {
 fn an_action_tile_runs_its_action_and_shift_runs_the_second_one() {
     let mut runner = tiles_runner();
     grid_tap(&mut runner, 6, 0);
-    assert_eq!(toast(&runner), "Behavior reset");
+    assert_eq!(toast(&runner), "Tile: L1 Reset");
 
     held(&mut runner, "button_shift", |runner| grid_tap(runner, 6, 0));
     assert_eq!(toast(&runner), "FX None: press tiles to assign");
@@ -146,7 +146,7 @@ fn an_inactive_or_missing_action_toasts_and_runs_nothing() {
     assert_ne!(runner.instruments[0].kind, InstrumentType::Sampler);
 
     grid_tap(&mut runner, 7, 7);
-    assert_eq!(toast(&runner), "Tile: Assign not active");
+    assert_eq!(toast(&runner), "Tile: I1 S1 Assign not active");
     assert!(runner.grid_assign.is_none());
     held(&mut runner, "button_shift", |runner| grid_tap(runner, 7, 7));
     assert_eq!(toast(&runner), "S+Tile: No binding");
@@ -228,7 +228,7 @@ fn action_columns_and_tiles_round_trip_through_a_saved_patch() {
             "x": 6,
             "y": 0,
             "type": "action",
-            "action": { "kind": "reset_behavior" },
+            "action": { "kind": "reset_behavior", "layer": 0 },
             "shiftAction": { "kind": "platform_effect", "action": "play.fx.map" },
             "target": null,
         })

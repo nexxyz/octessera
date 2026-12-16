@@ -52,7 +52,7 @@ impl NativeRunner {
         }
         match binding
             .as_ref()
-            .and_then(|binding| binding.label.as_deref())
+            .map(|binding| self.aux_key_label_with_target(&binding.key))
         {
             Some(label) => self.show_toast(format!("Assigned {label}")),
             None => self.show_toast("Cleared"),
@@ -273,7 +273,7 @@ impl NativeRunner {
             "invert" => "inverted",
             _ => "assigned",
         };
-        let label = binding.label.as_deref().unwrap_or(&binding.key);
+        let label = self.aux_key_label_with_target(&binding.key);
         self.show_toast(format!("{axis_label}: {label} {action}"));
         self.mark_config_dirty();
         let layer = self.active_layer_index;
@@ -311,8 +311,8 @@ impl NativeRunner {
 
 impl NativeRunner {
     /// Whether a bound click action can run now: a behavior action must be one its layer's
-    /// behavior offers (the active layer's for an auto-mapped one), and a sample assign needs a
-    /// sampler slot.
+    /// behavior offers (the active layer's for an auto-mapped one), a Reset needs a behavior on
+    /// its layer, and a sample assign needs a sampler slot.
     pub(super) fn bound_action_active(&self, action: &NativeMenuAction) -> bool {
         match action {
             NativeMenuAction::BehaviorAction(action_type) => self
@@ -324,6 +324,9 @@ impl NativeRunner {
             } => self
                 .layer_behavior_action_label(*layer_index, action_type)
                 .is_some(),
+            NativeMenuAction::ResetLayerBehavior { layer_index } => {
+                self.layer_behavior_id(*layer_index) != "none"
+            }
             NativeMenuAction::PlatformEffect(PlatformAction::SampleAssign {
                 instrument_slot,
                 ..

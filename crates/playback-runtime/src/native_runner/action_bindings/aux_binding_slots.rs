@@ -154,8 +154,7 @@ impl NativeRunner {
         } else {
             format!("aux:{index}:turn")
         };
-        let binding = key.map(aux_turn_binding_spec);
-        self.menu.show_param_binding(&picker, binding.as_ref());
+        self.show_binding_on_picker(&picker, key.map(aux_turn_binding_spec));
         picker
     }
 
@@ -176,7 +175,10 @@ impl NativeRunner {
         }
     }
 
-    fn aux_bindings_for_bank(&self, shifted: bool) -> &[Option<NativeAuxBinding>] {
+    pub(in crate::native_runner) fn aux_bindings_for_bank(
+        &self,
+        shifted: bool,
+    ) -> &[Option<NativeAuxBinding>] {
         if shifted {
             &self.shift_aux_bindings
         } else {

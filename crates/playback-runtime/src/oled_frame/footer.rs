@@ -162,19 +162,28 @@ fn draw_hint_label(
 /// `text` with lower-case vowels inside words dropped from the right until it fits `room`
 /// pixels; `None` when it already fits.
 pub(super) fn shortened_hint(text: &str, room: usize, font: &PixelFont) -> Option<String> {
-    let mut width = font.width(text);
-    if width <= room {
-        return None;
-    }
+    let width = font.width(text);
+    (width > room)
+        .then(|| without_inner_vowels(text, width - room, |ch| usize::from(font.glyph(ch).advance)))
+}
+
+/// `text` with lower-case vowels inside words dropped from the right until they free `excess`
+/// of the width `advance` gives each character, or none are left: the footer hints' short form.
+pub(crate) fn without_inner_vowels(
+    text: &str,
+    excess: usize,
+    advance: impl Fn(char) -> usize,
+) -> String {
+    let mut freed = 0;
     let mut chars = text.chars().collect::<Vec<_>>();
     let mut index = chars.len();
-    while width > room && index > 1 {
+    while freed < excess && index > 1 {
         index -= 1;
         let inside_word = chars[index - 1].is_alphanumeric();
         if inside_word && matches!(chars[index], 'a' | 'e' | 'i' | 'o' | 'u') {
-            width -= usize::from(font.glyph(chars[index]).advance);
+            freed += advance(chars[index]);
             chars.remove(index);
         }
     }
-    Some(chars.into_iter().collect())
+    chars.into_iter().collect()
 }

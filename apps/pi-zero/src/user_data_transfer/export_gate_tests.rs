@@ -111,8 +111,9 @@ fn export_while_asking(
     let asker_code = code.to_string();
     let request = thread::spawn(move || {
         let mut stream = start_export(&asker, &asker_code);
-        let mut response = String::new();
-        stream.read_to_string(&mut response).unwrap();
+        let mut bytes = Vec::new();
+        stream.read_to_end(&mut bytes).unwrap();
+        let response = String::from_utf8_lossy(&bytes).into_owned();
         let status = response.split(' ').nth(1).unwrap().parse().unwrap();
         (status, response)
     });

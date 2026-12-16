@@ -18,7 +18,7 @@ fn menu_palette_normalize_and_serialization() {
     assert_eq!(m[0].max, Some(100));
     assert_eq!(m[3].key, "starveTicks");
     assert_eq!(m[3].max, Some(32));
-    assert_eq!(m[4].key, "reseedEcosystem");
+    assert_eq!(m.len(), 4);
     let s=PredatorPreyState::restore(serde_json::json!({"tiles":[9,2],"energy":[99],"grassGrowChancePct":999,"herbivoreReproducePct":999,"predatorReproducePct":999,"starveTicks":99,"triggerTypes":["activate"]})).unwrap();
     assert_eq!(s.tiles[0], PREDATOR);
     assert_eq!(s.energy[0], 32);
@@ -195,7 +195,7 @@ fn predator_eat_burst_clips_and_does_not_mutate_or_repeat() {
 }
 
 #[test]
-fn births_and_reseeded_animals_force_activate() {
+fn births_force_activate() {
     let mut c = ctx();
     let mut s = empty();
     s.herbivore_reproduce_pct = 100;
@@ -205,23 +205,6 @@ fn births_and_reseeded_animals_force_activate() {
     let n = PredatorPreyState::on_tick(s, &mut c);
     assert_eq!(n.tiles[grid_index(1, 1)], HERBIVORE);
     assert_eq!(n.trigger_types[grid_index(1, 1)], TileTriggerType::Activate);
-
-    let mut s = empty();
-    s.tiles[0] = HERBIVORE;
-    s.energy[0] = 3;
-    s.tiles[1] = PREDATOR;
-    s.energy[1] = 3;
-    let n = PredatorPreyState::on_input(
-        s,
-        DeviceInput::BehaviorAction(BehaviorActionInput {
-            action_type: "reseedEcosystem".into(),
-        }),
-        &mut c,
-    );
-    for animal in [HERBIVORE, PREDATOR] {
-        let index = n.tiles.iter().position(|tile| *tile == animal).unwrap();
-        assert_eq!(n.trigger_types[index], TileTriggerType::Activate);
-    }
 }
 
 #[test]

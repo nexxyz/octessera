@@ -191,7 +191,7 @@ impl NativeRunner {
         };
         let curve = self.bound_key_curve(&binding.key);
         let value = fader_row_value(y, &binding, curve);
-        let label = binding.label.as_deref().unwrap_or(&binding.key);
+        let label = self.aux_key_label_with_target(&binding.key);
         match self.set_bound_key_value(&binding.key, &value) {
             Ok(true) => {
                 let shown = format_display_value(Some(&binding.key), fader_value_text(&value));

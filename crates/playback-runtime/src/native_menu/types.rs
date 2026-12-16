@@ -49,7 +49,13 @@ pub enum NativeMenuAction {
     ResetInstrument {
         index: usize,
     },
+    /// The Build row's Reset, which starts the active layer's world over.
     ResetBehavior,
+    /// A bound Reset (Aux or Faders tile) that starts its own layer's world over whichever is
+    /// active.
+    ResetLayerBehavior {
+        layer_index: usize,
+    },
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

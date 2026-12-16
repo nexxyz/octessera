@@ -12,8 +12,8 @@ fn menu_normalize_serialize_restore_quiet() {
     assert_eq!(menu[0].key, "carvePct");
     assert_eq!(menu[1].key, "collapseAge");
     assert_eq!(menu[2].key, "walkerCount");
-    assert_eq!(menu[3].key, "restartMaze");
-    assert_eq!(menu[4].key, "collapseMaze");
+    assert_eq!(menu[3].key, "collapseMaze");
+    assert_eq!(menu.len(), 4);
     let state = MazeGrowthState::init(json!({"tiles":[9,2],"visited":[2],"ages":[300],"walkers":[1,1,99],"walkerCount":2,"carvePct":200,"collapseAge":0})).unwrap();
     assert_eq!(state.tiles[0], 3);
     assert_eq!(state.tiles[1], WALKER);
@@ -60,18 +60,8 @@ fn grid_restart_collapse_and_walker_entry() {
         wall.trigger_types[grid_index(0, 0)],
         TileTriggerType::Deactivate
     );
-    let restarted = MazeGrowthState::on_input(
-        wall,
-        DeviceInput::BehaviorAction(BehaviorActionInput {
-            action_type: "restartMaze".into(),
-        }),
-        &mut ctx,
-    );
+    let restarted = MazeGrowthState::init(json!({})).unwrap();
     assert_eq!(restarted.tiles[grid_index(3, 3)], WALKER);
-    assert_eq!(
-        restarted.trigger_types[grid_index(3, 3)],
-        TileTriggerType::Activate
-    );
     let ticked = MazeGrowthState::on_tick(restarted, &mut ctx);
     assert!(ticked.trigger_types.contains(&TileTriggerType::Activate));
     let collapsed = MazeGrowthState::on_input(

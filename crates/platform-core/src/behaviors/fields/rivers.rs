@@ -89,13 +89,6 @@ impl BehaviorWorld for RiversState {
                     }
                 }
             }
-            DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
-                if action_type == "resetTerrain" =>
-            {
-                state.height = default_height();
-                state.water.fill(DAMP);
-                state.sediment.fill(0);
-            }
             _ => return state,
         }
         state.trigger_types = triggers(&prev, &state.water, &forced);
@@ -205,7 +198,6 @@ impl BehaviorWorld for RiversState {
             number_item("erosionPct", "Erosion", 0, 100, 1),
             number_item("evaporationPct", "Evaporation", 0, 100, 1),
             action_item("rainBurst", "Rain Burst"),
-            action_item("resetTerrain", "Reset"),
         ]
     }
 

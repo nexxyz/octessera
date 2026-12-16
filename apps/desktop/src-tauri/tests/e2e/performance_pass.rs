@@ -223,7 +223,7 @@ fn performance_across_both_banks_saves_and_restarts_clean() {
         "B1 muted",
         "LFO1 period 1/8",
         "LFO1 depth 43%",
-        "F1: Volume 43",
+        "F1: I1 Volume 43",
         "L1 rate 1/8",
         "L2 scan 1/8T",
         "L2 resync",

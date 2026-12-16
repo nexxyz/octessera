@@ -210,7 +210,7 @@ Aux mappings modal:
   target as the control's use toast shows it (`Trn I1 Cutoff: 151`, `Clk Assign FX`; `Trn -` when
   unbound), without the manual/auto source: a turn with the short name of what it belongs to and
   its current value (`I1 Cutoff: 151`, `B3 Dly Mix: 35%`, `L5 Density: 3`, `M` for the master
-  chain), a click with its action (`Assign FX`, `L5 Reset`). A long target wraps onto
+  chain), a click with its action (`Assign FX`, `L5 Reseed Stars`). A long target wraps onto
   continuation lines at the text column, right of the gutter, and the `Clk` line follows the last
   of them.
 - Main turn scrolls. Aux turns and clicks do nothing while it is open and do not touch the
@@ -396,6 +396,7 @@ Aux mappings modal:
 Modulation slots, Aux Turn bindings, Play XY axes, LFO targets, MIDI CC In targets, and Play
 Faders slider targets share one menu-mirrored picker.
 
+- The picker row and its `Current` row name the target as its Aux toast does (`Target: I1 Amp Attack`).
 - Children: `(none)`, then `Current: <label>` when bound, then `Range Min` and `Range Max` when the
   binding is numeric and the picker is not an Aux Turn or Faders Tile Map picker (those step their
   row), then the target tree.
@@ -406,7 +407,7 @@ Faders slider targets share one menu-mirrored picker.
   that layer's `layers.N.algorithmStep`, so the binding stays with the layer.
   Under Link, each layer lists its Link menu's settings with the same labels and groups, including
   the rows the menu shows only while Scan Mode, X or Y Steps or a lane is on, and each axis's
-  `Slot 1 Invert` and `Slot 2 Invert`; `BPM`, `Swing A`, `Swing B`, `Velocity Scale` and
+  `Slot 1 Invert` and `Slot 2 Invert`; `BPM`, `Swing A`, `Swing B`, `Vel Scale` and
   `Vel Curve` follow the layers, then a `Mappings` group with each LFO's `Enabled`, `Period` and
   `Depth` and each MIDI CC In slot's `Invert`. Under Play, the FX page's rows come first, then
   `Faders` with each Fader's `Invert` and `S+Invert`, then `XY` with `Invert X`, `Invert Y`,
@@ -844,14 +845,15 @@ behavior primary red), so a mute never reads as a section color.
   color (black on the bar), clips with `..` by `x=116`, 3 columns before the right-aligned `>`,
   and on the selected row scrolls like a long label. A picker's breadcrumb shows only its label
   (`/B/L1: life/Beh.`).
-- A picked target shows its menu label (`Turn: High Prob`, `Current: High Prob`) even when its
-  saved binding kept only the key; the label comes from the picker's own entry. A `Click`/`S+Click`
+- A picked target shows its target name (`Turn: L1 High Prob`, `Current: L1 High Prob`) even when its
+  saved binding kept only the key or an old label; the name is the one its Aux toast gives, and a
+  long `Current` row clips and scrolls like the picker row's value. A `Click`/`S+Click`
   picker shows the bound action's name (`Click: Assign FX`): its own entry's label, else the label of
-  the menu row that runs it (for a behavior action, its Build row on the layer it is bound to, so
-  `Click: Reset` whichever layer is active), and updates in place when a click binding
+  the menu row that runs it (for a behavior action or Reset, its Build row on the layer it is
+  bound to, so `Click: Reset` whichever layer is active), and updates in place when a click binding
   changes.
 - The `Behavior` group of a `Click`/`S+Click` and Tile Map `Action`/`S+Action` picker lists the
-  active layer's actions and follows a Fn + tile layer switch or a behavior pick. A cursor on a
+  active layer's actions and its `Reset`, each bound on that layer, and follows a Fn + tile layer switch or a behavior pick. A cursor on a
   `Behavior` row the new list drops returns to the picker's row. Any other row, a group or an open
   group included, stays selected when the `Behavior` group or the `Current` row comes or goes above
   it.
@@ -1143,8 +1145,11 @@ behavior primary red), so a mute never reads as a section color.
 - Selected long menu rows advance one character every four display snapshot attempts (the host
   supplies a 33 ms attempt cadence while they scroll) with a three-space cycle gap. Short selected rows schedule no scrolling.
 - A replaced toast starts its scroll over. A toast whose end shows schedules no more scroll steps.
-- Aux turn toasts don't scroll: a long one shows its end at once, so the value is visible
-  immediately behind `..` (`..ter Cutoff: 156`), and repeated turns change the value in place.
+- Aux turn toasts don't scroll. One too wide for the 17 columns names its target in the footer
+  hints' short form, lower-case vowels inside words dropped from the right until it fits
+  (`L1 Y Ctff Frm: 64` for `L1 Y Cutoff From`); only if that still does not fit does it show its
+  end at once behind `..`, so the value is always visible. Repeated turns change the value in place
+  and keep the name as shown, shortening it further only when a wider value no longer fits.
 - Context changes show toasts without a prefix: picking a layer toasts it like the root
   breadcrumb (`L3: raindrops`), and picking a Play page toasts the page's menu name (`FX`). Help and confirm modals keep display priority over them. Releasing the Fn + left-column
   layer tile is consumed: it reaches no behavior and redraws nothing.
@@ -1491,9 +1496,21 @@ is one of the keys under test.
   (`B1 Rvb Mix`, `Cmp` in the master chain); when two or more slots of the bus or master chain
   hold the same effect, each of them adds its slot number (`Dly1`, `Dly3`). The slot's own Type
   row, a row its current effect lacks and an empty slot use the slot number instead
-  (`B1 S2 Type: Delay`), which stays put while Type turns.
-  A label that still does not fit shows its end, the value, at once; a click
-  shows its action, `Assign FX`, or `L1 Spawn` for an auto-mapped behavior action on the active
+  (`B1 S2 Type: Delay`), which stays put while Type turns. A row whose siblings in the same
+  instrument or layer share its name adds the part it sits in: `I1 Amp Attack`, `I1 Flt Attack`
+  and `I1 Idx Attack` (FM), `I1 O2 Wave`, `I1 Uni Detune`, `I1 Flt Type`, `I1 V3 Decay`,
+  `L1 X Bend From`, `L1 Y Vel To`, `L1 Arp Mode`, `L1 Arp Length` and `L1 Prob Mode`. A bound
+  row the menu hides right now keeps its name (`L1 X Bend Curve` while the lane is off). A group's `Enabled` switch
+  in an instrument or layer takes the group's name (`I1 Vibrato`, `I1 Vel Levels`,
+  `I1 MIDI Inst.`, `L1 X Bend`); an LFO's stays `LFO1 Enabled`. Every place a binding shows names
+  its target the same way, whatever label the binding was saved with: the footer hints, the mappings
+  popup, the Aux Mappings, CC In, Faders, Tile Map, XY, LFO and layer X/Y slot pickers with their
+  `Current` rows, and the `Assigned`, Faders and XY toasts. A test holds every bindable key to a
+  target name of its own.
+  A turn toast too wide for the OLED takes the footer hints' short form, and one that still does
+  not fit shows its end, the value, at once (see Toasts); a click
+  shows its action, `Assign FX`, `L5 Reset`, a slot-bound action with its slot (`I2 S1 Assign`,
+  `I3 V2 Assign`, `I1 Clone`), or `L1 Spawn` for an auto-mapped behavior action on the active
   layer, unless the action shows its own toast (`Behavior reset`) or opens its confirmation
   (`Confirm Clone`). The Shift bank toasts the same way.
 - Compact control labels: `Trn-1`, `Clk-1`, `S+Trn-1`, `S+Clk-1`. Toasts with no target keep
@@ -1529,12 +1546,16 @@ is one of the keys under test.
 - A Sampler shows only the selected slot's `Start` and `Loop`, but a binding to another slot's
   is not stale either: its turn moves that slot and goes live as a menu edit does, and its toast
   names the slot (`I1 S3 Start`), as the pickers do (`S3 Start`).
-- Press bindings store the behavior action key and the layer it was bound on (`layer`, 0-based, in
-  the saved `pressAction`). A press runs that layer's action whichever layer is active, so a tile
-  bound to L5 Reset resets L5 while L1 is selected; its toast names the layer
-  (`L5 Reset`). Only when that layer's behavior no longer has the action is it
-  `L5 Reset not active`; changing the behavior does not move the binding to another
-  action. Auto-mapped clicks keep acting on the active layer. A Sample Assign press whose
+- Press bindings store the behavior action key, or `reset_behavior` for the layer's Build `Reset`,
+  and the layer it was bound on (`layer`, 0-based and required, in the saved `pressAction`; a
+  binding to a Build row always takes that row's layer). A press runs that layer's action whichever
+  layer is active, so a tile bound to L5 Reset resets L5 while L1 is selected; its toast names the
+  layer (`L5 Reset`). Only when that layer's behavior no longer has the action (for Reset: the layer
+  has no behavior) is it `L5 Reset not active`; changing the behavior does not move the binding to
+  another action. Auto-mapped clicks keep acting on the active layer, and their toast names it.
+  A patch saved before 0.9.6 loads a click bound to Predator Prey's, Boids', Orbit's, Lava Lamp's,
+  Maze Growth's or Rivers' own reset action (dropped as the Build `Reset` does the
+  same) as that layer's `Reset`, and a `Reset` saved without a layer as the saved active layer's. A Sample Assign press whose
   instrument is no longer a Sampler is also `not active`.
 - Scope prefixes are 1-indexed: `B<N>` bus, `I<N>` instrument, `L<N>` layer. Behavior config uses
   the active layer scope.
@@ -1568,7 +1589,7 @@ is one of the keys under test.
   Swing rows, the save, note-mode delays and held Play FX keep the set value, and Stop drops the
   LFO's share. Under external sync the incoming clock sets the pace and an LFO on BPM does
   nothing; a held source still sets the BPM value as the row does there.
-- `Velocity Scale` follows them in the picker's `Link` group; a held source or a Faders press sets
+- `Vel Scale` follows them in the picker's `Link` group; a held source or a Faders press sets
   it like a `Vel Scale` row edit.
 - Changed persistent grid/XY targets from one step share one revision and one delayed autosave
   payload; no immediate full payload or behavior-state serialization is emitted.

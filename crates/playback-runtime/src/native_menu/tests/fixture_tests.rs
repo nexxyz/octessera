@@ -459,7 +459,12 @@ pub(crate) fn contains_aux_click_reset(item: &NativeMenuItem, index: usize) -> b
         action: Some(action),
     }) = &item.value
     {
-        if *action_index == index && matches!(action.as_ref(), NativeMenuAction::ResetBehavior) {
+        if *action_index == index
+            && matches!(
+                action.as_ref(),
+                NativeMenuAction::ResetLayerBehavior { layer_index: 0 }
+            )
+        {
             return true;
         }
     }

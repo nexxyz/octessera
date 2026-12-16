@@ -11,8 +11,8 @@ fn menu_palette_normalize_serialize() {
     assert_eq!(m[0].key, "particleCount");
     assert_eq!(m[0].max, Some(16));
     assert_eq!(m[3].key, "repelMode");
-    assert_eq!(m[4].key, "resetOrbit");
-    assert_eq!(m[5].key, "nudgeAttractor");
+    assert_eq!(m[4].key, "nudgeAttractor");
+    assert_eq!(m.len(), 5);
     let s=OrbitState::restore(serde_json::json!({"x":[999],"y":[-1],"vx":[99],"vy":[-99],"activeCount":99,"attractorX":999,"attractorY":-1,"repelMode":"bad","tickCounter":9,"triggerTypes":["activate"]})).unwrap();
     assert_eq!(s.x[0], WORLD_MAX_X);
     assert_eq!(s.y[0], 0);
@@ -60,18 +60,10 @@ fn tick_reflects_and_orbit_changes_velocity() {
 }
 
 #[test]
-fn reset_and_nudge_are_deterministic() {
+fn the_start_ring_and_nudge_are_deterministic() {
     let mut c = ctx();
-    let s = OrbitState::init(serde_json::json!({"particleCount":2})).unwrap();
-    let reset = OrbitState::on_input(
-        s,
-        DeviceInput::BehaviorAction(BehaviorActionInput {
-            action_type: "resetOrbit".into(),
-        }),
-        &mut c,
-    );
+    let reset = OrbitState::init(serde_json::json!({"particleCount":2})).unwrap();
     assert_eq!(reset.attractor_x, 64);
-    assert!(reset.trigger_types.contains(&TileTriggerType::Activate));
     let nudge = OrbitState::on_input(
         reset.clone(),
         DeviceInput::BehaviorAction(BehaviorActionInput {
@@ -142,11 +134,11 @@ fn seeded_orbit(seed: u64) -> OrbitState {
     crate::behavior_random::LayerRandom::new(Some(seed)).scope(|| {
         let mut c = ctx();
         let mut s = OrbitState::init(Value::Null).unwrap();
-        for action in ["nudgeAttractor", "resetOrbit", "nudgeAttractor"] {
+        for _ in 0..2 {
             s = OrbitState::on_input(
                 s,
                 DeviceInput::BehaviorAction(BehaviorActionInput {
-                    action_type: action.into(),
+                    action_type: "nudgeAttractor".into(),
                 }),
                 &mut c,
             );
@@ -157,7 +149,7 @@ fn seeded_orbit(seed: u64) -> OrbitState {
 }
 
 #[test]
-fn the_start_ring_reset_and_nudges_follow_the_seed() {
+fn the_start_ring_and_nudges_follow_the_seed() {
     assert_eq!(seeded_orbit(5), seeded_orbit(5));
     assert!((0..5).any(|seed| seeded_orbit(seed) != seeded_orbit(5)));
 }

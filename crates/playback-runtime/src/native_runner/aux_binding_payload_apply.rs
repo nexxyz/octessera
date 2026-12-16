@@ -55,7 +55,11 @@ pub(super) fn parse_aux_press_action(value: &Value) -> Option<NativeMenuAction> 
                 index: slot as usize,
             }
         }),
-        "reset_behavior" => Some(NativeMenuAction::ResetBehavior),
+        "reset_behavior" => Some(NativeMenuAction::ResetLayerBehavior {
+            layer_index: usize::try_from(value.get("layer")?.as_u64()?)
+                .ok()
+                .filter(|layer| *layer < LAYER_COUNT)?,
+        }),
         _ => None,
     }
 }

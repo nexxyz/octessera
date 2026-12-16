@@ -47,7 +47,7 @@ pub(super) fn link_global_binding_items(
             target,
         ),
         binding_action(
-            "Velocity Scale",
+            "Vel Scale",
             "sound.velocityScalePct",
             "number",
             Some(0),

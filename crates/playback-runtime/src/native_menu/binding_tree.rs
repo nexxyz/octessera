@@ -24,18 +24,44 @@ pub(super) fn binding_tree_from_menu_item(
     item: &NativeMenuItem,
     target: &str,
 ) -> Option<NativeMenuItem> {
-    if let Some(binding) = binding_spec_from_item(item) {
+    binding_tree_in_group(item, None, target)
+}
+
+fn binding_tree_in_group(
+    item: &NativeMenuItem,
+    parent: Option<&NativeMenuItem>,
+    target: &str,
+) -> Option<NativeMenuItem> {
+    if let Some(mut binding) = binding_spec_from_item(item) {
+        name_group_switch(&mut binding, item, parent);
         return Some(binding_action_from_spec(binding, target));
     }
     let children = item
         .children
         .iter()
-        .filter_map(|child| binding_tree_from_menu_item(child, target))
+        .filter_map(|child| binding_tree_in_group(child, Some(item), target))
         .collect::<Vec<_>>();
     if children.is_empty() {
         None
     } else {
         Some(group(item.label.clone(), children))
+    }
+}
+
+/// An instrument's or layer's group `Enabled` switch binds under the group's name (`Vibrato`,
+/// `Vel Levels`), so its toasts and targets tell the switches of one instrument or layer apart.
+/// An LFO's switch is its own (`LFO1 Enabled`).
+pub(super) fn name_group_switch(
+    binding: &mut NativeParamBindingSpec,
+    item: &NativeMenuItem,
+    parent: Option<&NativeMenuItem>,
+) {
+    if let (Some(parent), NativeMenuValue::Bool { .. }) = (parent, &item.value) {
+        if item.label == "Enabled"
+            && (binding.key.starts_with("instruments.") || binding.key.starts_with("layers."))
+        {
+            binding.label = Some(parent.label.clone());
+        }
     }
 }
 

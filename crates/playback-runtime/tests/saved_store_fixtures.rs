@@ -147,3 +147,54 @@ fn every_in_repo_config_is_in_the_current_schema() {
         assert_round_trips(&documents.system, &documents.patch, name);
     }
 }
+
+/// Twinkle kept its own Reseed Stars: every released default patch's Aux 3 click and first Faders
+/// tile load still bound to it on L5.
+#[test]
+fn every_released_default_patch_keeps_its_reseed_stars_clicks() {
+    let reseed =
+        serde_json::json!({ "kind": "behavior_action", "actionType": "reseedStars", "layer": 4 });
+    for (system, patches) in released_stores() {
+        let name = patches[0].display().to_string();
+        let full =
+            playback_runtime::compose_system_patch_documents(&system, &read_json(&patches[0]))
+                .unwrap_or_else(|error| panic!("{name}: {error}"));
+        let runtime = &playback_runtime::split_system_patch_documents(&full)
+            .unwrap()
+            .patch["runtimeConfig"];
+        assert_eq!(
+            runtime["auxBindings"]["aux3"]["pressAction"], reseed,
+            "{name}"
+        );
+        assert_eq!(runtime["faders"]["tiles"][0]["action"], reseed, "{name}");
+    }
+}
+
+/// A released patch whose clicks are bound to the Build actions 0.9.6 dropped, as the layer's
+/// Reset does the same, loads them as Resets of their layers.
+#[test]
+fn a_released_patch_loads_clicks_on_dropped_actions_as_layer_resets() {
+    let (system, patches) = released_stores().pop().unwrap();
+    let dropped = [
+        "reseedEcosystem",
+        "seedFlock",
+        "resetOrbit",
+        "resetBlobs",
+        "restartMaze",
+        "resetTerrain",
+    ];
+    for (layer, action_type) in dropped.into_iter().enumerate() {
+        let mut patch = read_json(&patches[0]);
+        patch["runtimeConfig"]["auxBindings"]["aux1"]["pressAction"] = serde_json::json!({ "kind": "behavior_action", "actionType": action_type, "layer": layer });
+        let full = playback_runtime::compose_system_patch_documents(&system, &patch)
+            .unwrap_or_else(|error| panic!("{action_type}: {error}"));
+        let saved = playback_runtime::split_system_patch_documents(&full)
+            .unwrap()
+            .patch;
+        assert_eq!(
+            saved["runtimeConfig"]["auxBindings"]["aux1"]["pressAction"],
+            serde_json::json!({ "kind": "reset_behavior", "layer": layer }),
+            "{action_type}"
+        );
+    }
+}

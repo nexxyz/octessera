@@ -188,7 +188,8 @@ fn toast_scroll_deadline_stops_once_its_end_shows() {
 fn aux_turn_toast_schedules_no_scroll_steps() {
     let start = Instant::now();
     let mut runner = runner_at(start);
-    runner.display.held_toast_head = Some("I1 Filter Cutoff: ".into());
+    runner.display.held_turn_toast =
+        Some(("I1 Filter Cutoff: ".into(), "I1 Filter Cutoff: ".into()));
     long_toast(&mut runner, "I1 Filter Cutoff: 56", start);
 
     assert_eq!(runner.next_display_state_deadline_after(Some(start)), None);
@@ -213,8 +214,8 @@ fn continuous_deadline_uses_attempt_time_for_a_long_row() {
     let start = Instant::now();
     let mut runner = runner_at(start);
     runner.layers[0].param_mods.x[0] = Some(NativeParamBinding {
-        key: "instruments.0.sample.filter.resonance".into(),
-        label: Some("Filter Resonance Amount".into()),
+        key: "layers.1.link.x.filterCutoff.enabled".into(),
+        label: None,
         kind: "number".into(),
         min: Some(0.0),
         max: Some(100.0),

@@ -172,7 +172,7 @@ impl BehaviorWorld for TwinkleState {
             number_item("starLife", "Star Life", 1, 32, 1),
             number_item("clusterBiasPct", "Cluster Bias", 0, 100, 1),
             number_item("pattern", "Pattern", 0, 65535, 1),
-            action_item("reseedStars", "Reset"),
+            action_item("reseedStars", "Reseed Stars"),
             action_item("clearStars", "Clear"),
         ]
     }

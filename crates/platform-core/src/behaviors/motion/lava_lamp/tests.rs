@@ -8,7 +8,7 @@ fn ctx() -> BehaviorContext {
 fn menu_serialize_restore() {
     let m = LavaLampState::config_menu();
     assert_eq!(m[0].key, "blobCount");
-    assert_eq!(m[5].key, "resetBlobs");
+    assert_eq!(m.len(), 5);
     let s=LavaLampState::init(json!({"x":[999],"vx":[-99],"radius":[99],"activeCount":99,"blobCount":99,"viscosityPct":200,"heatTicks":9,"lastMergeCount":1})).unwrap();
     assert_eq!(s.x.len(), 8);
     assert_eq!(s.radius[0], 40);
@@ -49,24 +49,7 @@ fn input_actions() {
         &mut c,
     );
     assert_eq!(h.heat_ticks, 1);
-    let r = LavaLampState::on_input(
-        h,
-        DeviceInput::BehaviorAction(BehaviorActionInput {
-            action_type: "resetBlobs".into(),
-        }),
-        &mut c,
-    );
-    assert_eq!(r.active_count, 4);
-    assert_eq!(r.trigger_types[grid_index(2, 1)], TileTriggerType::Activate);
-    let r2 = LavaLampState::on_input(
-        r.clone(),
-        DeviceInput::BehaviorAction(BehaviorActionInput {
-            action_type: "resetBlobs".into(),
-        }),
-        &mut c,
-    );
-    assert_eq!(r2.trigger_types[grid_index(2, 1)], TileTriggerType::Stable);
-    let p = LavaLampState::on_input(r, DeviceInput::GridPress { x: 0, y: 0 }, &mut c);
+    let p = LavaLampState::on_input(h, DeviceInput::GridPress { x: 0, y: 0 }, &mut c);
     assert!(p.trigger_types[grid_index(0, 0)] != TileTriggerType::None)
 }
 
@@ -93,26 +76,8 @@ fn grid_press_at_blob_cap_replaces_nearest_blob() {
 }
 
 #[test]
-fn reset_normalizes_inactive_tail_and_updates_visible_triggers() {
-    let mut c = ctx();
-    let s = LavaLampState::init(json!({
-        "activeCount": 8,
-        "blobCount": 8,
-        "x": [8,24,40,56,72,88,104,120],
-        "y": [120,104,88,72,56,40,24,8],
-        "vx": [12,12,12,12,12,12,12,12],
-        "vy": [-12,-12,-12,-12,-12,-12,-12,-12],
-        "radius": [40,40,40,40,40,40,40,40]
-    }))
-    .unwrap();
-
-    let reset = LavaLampState::on_input(
-        s,
-        DeviceInput::BehaviorAction(BehaviorActionInput {
-            action_type: "resetBlobs".into(),
-        }),
-        &mut c,
-    );
+fn a_fresh_lamp_starts_blobs_past_four_rising_from_the_bottom() {
+    let reset = LavaLampState::init(json!({ "blobCount": 8 })).unwrap();
 
     assert_eq!(reset.active_count, 8);
     assert_eq!(reset.blob_count, 8);
@@ -121,21 +86,12 @@ fn reset_normalizes_inactive_tail_and_updates_visible_triggers() {
     assert_eq!(&reset.vx[4..], &[0, 0, 0, 0]);
     assert_eq!(&reset.vy[4..], &[1, 1, 1, 1]);
     assert_eq!(&reset.radius[4..], &[18, 18, 18, 18]);
-    assert!(reset.trigger_types.contains(&TileTriggerType::Activate));
-    assert!(reset.trigger_types.contains(&TileTriggerType::Deactivate));
 }
 
 #[test]
-fn reset_keeps_blob_count() {
+fn a_fresh_lamp_has_its_blob_count() {
     for count in 1..=8u8 {
-        let s = LavaLampState::init(json!({ "blobCount": count })).unwrap();
-        let reset = LavaLampState::on_input(
-            s,
-            DeviceInput::BehaviorAction(BehaviorActionInput {
-                action_type: "resetBlobs".into(),
-            }),
-            &mut ctx(),
-        );
+        let reset = LavaLampState::init(json!({ "blobCount": count })).unwrap();
         assert_eq!((reset.active_count, reset.blob_count), (count, count));
     }
 }

@@ -6,9 +6,16 @@ impl NativeRunner {
         let now = self.display.transients.now();
         self.display.transients.advance(now);
         self.announce_signal_step(now);
+        self.advance_presentation_state();
+        self.capture_presentation_scene(false)
+    }
+
+    /// What every presented frame brings up to date first: OLED sleep, the toast, and the bound
+    /// pickers' target names after a change of what those names read.
+    pub(super) fn advance_presentation_state(&mut self) {
         self.advance_oled_sleep_state();
         self.advance_toast_state();
-        self.capture_presentation_scene(false)
+        self.show_bound_pickers_if_targets_changed();
     }
 
     pub fn acknowledge_display_scene(&mut self, generation: u64) {

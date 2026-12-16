@@ -92,6 +92,28 @@ pub(crate) fn fn_aux_binds_selected_action_and_aux_press_executes_it() {
 }
 
 #[test]
+pub(crate) fn fn_aux_on_the_build_reset_row_binds_its_layers_reset() {
+    use super::super::bound_behavior_actions::{select_layer, twinkle_l5_runner, L5};
+    let mut runner = twinkle_l5_runner();
+    assert!(runner.menu.focus_item_key("behavior.reset"));
+    held(&mut runner, "button_fn", |runner| {
+        device_input(runner, json!({ "type": "encoder_press", "id": "aux1" }));
+    });
+    select_layer(&mut runner, 0);
+
+    assert_eq!(
+        runner.aux_bindings[0]
+            .as_ref()
+            .and_then(|binding| binding.press_action.clone()),
+        Some(NativeMenuAction::ResetLayerBehavior { layer_index: L5 })
+    );
+    assert_eq!(
+        runner.patch_payload().unwrap()["runtimeConfig"]["auxBindings"]["aux1"]["pressAction"],
+        json!({ "kind": "reset_behavior", "layer": 4 })
+    );
+}
+
+#[test]
 pub(crate) fn edit_mode_keeps_the_row_on_one_line() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     assert!(runner.menu.focus_item_key("masterVolume"));

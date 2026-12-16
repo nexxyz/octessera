@@ -1,8 +1,7 @@
 use crate::behavior::{
-    BehaviorActionInput, BehaviorConfigItem, BehaviorContext, BehaviorRenderModel, DeviceInput,
-    TileTriggerType,
+    BehaviorConfigItem, BehaviorContext, BehaviorRenderModel, DeviceInput, TileTriggerType,
 };
-use crate::behaviors::native_impl::config_items::{action_item, number_item};
+use crate::behaviors::native_impl::config_items::number_item;
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
 use crate::behaviors::native_impl::state_codec::{array_items, capped_field};
 use crate::behaviors::BehaviorWorld;
@@ -14,10 +13,7 @@ use serde_json::Value;
 
 mod simulation;
 
-use simulation::{
-    reseed_extinct, starter, triggers, triggers_from_tiles, triggers_from_tiles_forced, ActorStep,
-    StepBuffers,
-};
+use simulation::{reseed_extinct, starter, triggers, triggers_from_tiles, ActorStep, StepBuffers};
 
 pub(super) const EMPTY: u8 = 0;
 pub(super) const GRASS: u8 = 1;
@@ -81,13 +77,6 @@ impl BehaviorWorld for PredatorPreyState {
                 } else {
                     0
                 };
-            }
-            DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
-                if action_type == "reseedEcosystem" =>
-            {
-                let forced = starter(&mut state);
-                state.trigger_types = triggers_from_tiles_forced(&prev, &state.tiles, &forced);
-                return state;
             }
             _ => return state,
         }
@@ -182,7 +171,6 @@ impl BehaviorWorld for PredatorPreyState {
             number_item("herbivoreReproducePct", "Herbiv. Repro", 0, 100, 1),
             number_item("predatorReproducePct", "Predator Repro", 0, 100, 1),
             number_item("starveTicks", "Starve Ticks", 1, 32, 1),
-            action_item("reseedEcosystem", "Reset"),
         ]
     }
 }

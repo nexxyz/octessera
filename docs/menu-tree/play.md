@@ -245,11 +245,11 @@ The menu lists the technical bank, then the musical bank, then Recording.
   A slider in such a column keeps its target, but presses no longer set it. Each of the column's
   tiles holds one mapping:
   - `action`: a plain press runs `Action`, Shift + press runs `S+Action`, from the same list as an
-    Aux click (the active layer's behavior actions, Sample, Drum and MIDI Drum Assign per
-    instrument, Assign FX, Reset Behavior, Drum Preview, CC Learn, the trigger probability, Delay
-    Stamp, Note Mapping and Arp Pattern Assign, Rec Audio, Rec A+V, Stop) and through the same menu action. A behavior action keeps the layer it was picked
-    on and runs there whichever layer is active (`Tile: L5 Reset`). If that layer's
-    behavior no longer has it, or Sample Assign is on a non-sampler, the press only toasts
+    Aux click (the active layer's behavior actions and Reset, Sample, Drum and MIDI Drum Assign
+    per instrument, Assign FX, Drum Preview, CC Learn, the trigger probability, Delay
+    Stamp, Note Mapping and Arp Pattern Assign, Rec Audio, Rec A+V, Stop) and through the same menu action. A behavior action or Reset keeps the layer it was
+    picked on and runs there whichever layer is active (`Tile: L5 Reset`). If that layer's
+    behavior no longer has it (for Reset: the layer has no behavior), or Sample Assign is on a non-sampler, the press only toasts
     `Tile: L5 Reset not active` (`S+Tile: ...` for Shift); an empty side, or an action-column
     tile with no mapping, toasts `S+Tile: No binding` (`Tile: No binding` without Shift). Otherwise the toast is `Tile: <action>` (`S+Tile: ...` for Shift),
     unless the action shows its own toast (`Behavior reset`, the Assign FX prompt) or opens its

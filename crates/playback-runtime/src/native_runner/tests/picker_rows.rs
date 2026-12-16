@@ -223,7 +223,7 @@ pub(crate) fn picker_list_entries_pick_without_an_action_mark() {
     assert!(runner.menu.focus_item_key("aux:0:turn"));
     let snapshot = press_main(&mut runner);
     assert_eq!(row_kind(&snapshot, "(none)"), "entry");
-    assert_eq!(row_kind(&snapshot, "Current: High Prob"), "action");
+    assert_eq!(row_kind(&snapshot, "Current: L1 High Prob"), "action");
 }
 
 #[test]
@@ -237,10 +237,10 @@ pub(crate) fn a_binding_restored_from_saved_config_shows_its_menu_label() {
 
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.apply_config_payload(payload).unwrap();
-    assert_eq!(label_for_key(&runner, "aux:0:turn"), "Turn: High Prob");
+    assert_eq!(label_for_key(&runner, "aux:0:turn"), "Turn: L1 High Prob");
     assert_eq!(
         label_for_key(&runner, "aux:0:turn.current"),
-        "Current: High Prob"
+        "Current: L1 High Prob"
     );
 }
 
@@ -286,4 +286,37 @@ pub(crate) fn picking_a_clk_action_names_it_on_the_aux_page() {
         aux_picker_label(&runner, "aux1.click.current").as_deref(),
         Some("Click: Assign FX")
     );
+}
+
+#[test]
+fn a_binding_shows_one_target_name_in_its_toast_its_cc_row_and_its_fader_row() {
+    const BUS_MIX: &str = "mixer.buses.0.slot2.params.mixPct";
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    runner
+        .apply_config_payload(crate::pi_default_config())
+        .unwrap();
+    let saved = number_binding(BUS_MIX, "Mix (saved long ago)", 0.0, 100.0, 1.0);
+    runner.aux_bindings[0] = Some(NativeAuxBinding {
+        turn_key: Some(BUS_MIX.into()),
+        press_action: None,
+    });
+    runner.midi_cc_mappings[0].target = Some(saved.clone());
+    runner.faders.sliders[0][0] = Some(saved);
+    runner.rebuild_menu();
+
+    let name = "B1 Rvb Mix";
+    assert_eq!(
+        label_for_key(&runner, "midiCc.0.target"),
+        format!("Target: {name}")
+    );
+    assert_eq!(
+        label_for_key(&runner, "play.faders.0.target"),
+        format!("Target: {name}")
+    );
+    device_input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "delta": 1, "id": "aux1" }),
+    );
+    let toast = runner.display.toast.as_ref().unwrap().message.clone();
+    assert!(toast.starts_with(&format!("{name}: ")), "{toast}");
 }

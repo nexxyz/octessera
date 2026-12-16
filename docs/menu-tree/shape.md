@@ -54,8 +54,7 @@ Shape
 │   │   │   ├── Gain: [0..100] %                 ← kit-wide; default 80
 │   │   │   ├── Vel Sens: [0..100]
 │   │   │   ├── Base Vel: [1..127]               ← used by Base-level tiles; default 96; 127 plays the trigger velocity as it comes
-│   │   │   ├── Vel Levels: [on | off]           ← default on; off: every tile plays at Base Vel, stamped levels kept
-│   │   │   └── Vel Levels (group)               ← High 120, Medium 85, Low 45: [1..127]; only while Vel Levels is on
+│   │   │   └── Vel Levels (group)               ← Enabled: [on | off] (default on; off: every tile plays at Base Vel, stamped levels kept), then High 120, Medium 85, Low 45: [1..127] only while on
 │   │   └── Filter Env (group)                   ← Attack, Decay, Sustain, Release; default A 5 / D 120 / S 70 / R 180
 │   ├── Sampler (group)                          ← type sampler
 │   │   ├── Kit (group)                          ← SDB Kit | Synth Kit | Dist Kit
@@ -80,8 +79,7 @@ Shape
 │   │   │   ├── Gain: [0..300] %                 ← default 100, the sample as recorded
 │   │   │   ├── Vel Sens: [0..100]
 │   │   │   ├── Base Vel: [1..127]               ← used by Base-level tiles
-│   │   │   ├── Vel Levels: [on | off]           ← off: every tile plays at Base Vel, stamped levels kept
-│   │   │   └── Vel Levels (group)               ← High / Medium / Low [1..127]; only while Vel Levels is on
+│   │   │   └── Vel Levels (group)               ← Enabled: [on | off] (off: every tile plays at Base Vel, stamped levels kept), then High / Medium / Low [1..127] only while on
 │   │   ├── Amp Env (group)                      ← default A 0 / D 0 / S 100 / R 5 ms
 │   │   └── Filter Env (group)                   ← moves Cutoff by Env Amount
 │   ├── MIDI Inst. (group)                       ← type midi
@@ -254,7 +252,7 @@ Shape
 - Filter and Level are Drum's own values on Synth's control scales (default Gain 80%, Vel Sens
   100%). Key Tracking moves Cutoff with how far a hit is tuned from its Sound's own note (Tune plus
   the tile's tune), as the Sampler does with a sample's own pitch: an untuned hit plays at Cutoff.
-  Level also holds Base Vel, the Vel Levels switch and the Vel Levels (only while on), with the
+  Level also holds Base Vel and the Vel Levels group (its Enabled switch, then the levels only while on), with the
   Sampler's rule; a new kit starts at Base Vel 96 with Vel Levels on, so Base tiles sit below High; a kit
   saved before the row existed loads at 127 and plays as it did. Filter Env (default A 5,
   D 120, S 70 %, R 180 ms) is what Env Amount moves the kit's cutoff with on each hit; there is no
@@ -268,8 +266,8 @@ Shape
   on), Assign, Tune, Follow Transp., Follow Pitch, Filter, Level, Amp Env, Filter Env.
 - As Drum picks a Voice and edits it, Sample Slot picks a slot and Edit holds that slot's loaded
   sample, Browse, Start, Loop, Loop Start and Loop End (only while Loop is not off) and Loop Fade
-  (only while Loop is forward). Level holds Gain, Vel Sens, Base Vel, the Vel Levels switch and the
-  Vel Levels group (only while on).
+  (only while Loop is forward). Level holds Gain, Vel Sens, Base Vel and the Vel Levels group: its
+  Enabled switch, then High, Medium and Low only while on.
 - SDB Kit, Synth Kit, and Dist Kit replace the slot's eight sample paths, reset each sample
   slot's Start and Loop rows to their defaults, and put Filter, Amp Env, Filter Env and Vel Sens
   back to the Sampler's defaults. Gain, Tune, Base Vel and the Vel Levels, tile assignments and

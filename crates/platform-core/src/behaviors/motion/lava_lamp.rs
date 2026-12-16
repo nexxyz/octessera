@@ -96,11 +96,6 @@ impl BehaviorWorld for LavaLampState {
                 s.trigger_types = triggers(&prev, &prev, &[]);
                 return s;
             }
-            DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
-                if action_type == "resetBlobs" =>
-            {
-                reset_changed(&mut s, &mut forced)
-            }
             _ => return s,
         }
         let next = field(&s);
@@ -177,7 +172,6 @@ impl BehaviorWorld for LavaLampState {
             number_item("heatPct", "Heat", 0, 100, 1),
             number_item("mergePct", "Merge", 0, 100, 1),
             action_item("heatLamp", "Heat Lamp"),
-            action_item("resetBlobs", "Reset"),
         ]
     }
 
@@ -307,17 +301,6 @@ fn reset(s: &mut LavaLampState, f: &mut Vec<usize>) {
     }
     for i in pts.len()..BLOBS {
         rise_from_bottom(s, i);
-    }
-}
-fn reset_changed(s: &mut LavaLampState, f: &mut Vec<usize>) {
-    let before = field(s);
-    reset(s, &mut Vec::new());
-    let after = field(s);
-    for (x, y) in [(2, 1), (5, 2), (3, 5), (6, 6)] {
-        let index = grid_index(x, y);
-        if before[index] != after[index] && after[index] >= VISIBLE {
-            f.push(index);
-        }
     }
 }
 /// The lamp heats its bottom third and cools its top third: warm blobs rise, cooled blobs sink,

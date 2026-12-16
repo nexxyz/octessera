@@ -216,7 +216,7 @@ pub(crate) fn aux_click_on_a_confirmed_action_opens_its_dialog_without_a_label_t
             .toast
             .as_ref()
             .map(|toast| toast.message.as_str()),
-        Some("Clone")
+        Some("I1 Clone")
     );
 }
 

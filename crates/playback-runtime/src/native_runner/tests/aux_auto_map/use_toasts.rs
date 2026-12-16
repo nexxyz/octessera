@@ -1,6 +1,7 @@
 use super::*;
 use crate::native_menu::format_values::format_display_value;
 use crate::native_menu::PlatformAction;
+use crate::native_runner::toast::text::fitted_turn_toast;
 use crate::oled_frame::OledAuxCap;
 
 const BUS_MIX: &str = "mixer.buses.0.slot2.params.mixPct";
@@ -65,12 +66,13 @@ fn a_shifted_aux_turn_toast_names_its_target_without_the_bank() {
 #[test]
 fn an_aux_click_toast_names_its_action_not_the_encoder() {
     let mut runner = bus_mix_runner();
-    runner.aux_bindings[1].as_mut().unwrap().press_action = Some(NativeMenuAction::ResetBehavior);
+    runner.aux_bindings[1].as_mut().unwrap().press_action =
+        Some(NativeMenuAction::ResetLayerBehavior { layer_index: 0 });
     device_input(
         &mut runner,
         json!({ "type": "encoder_press", "id": "aux2" }),
     );
-    assert_eq!(toast(&runner), "Behavior reset");
+    assert_eq!(toast(&runner), "L1 Reset");
 }
 
 #[test]
@@ -191,7 +193,7 @@ fn an_fx_slot_type_turn_names_the_slot_by_number_while_its_effect_changes() {
     assert_eq!(
         toast(&runner),
         format!(
-            "B1 S2 Type: {}",
+            "B1 S2 Typ: {}",
             format_display_value(Some("mixer.buses.0.slot2.type"), value)
         )
     );
@@ -257,6 +259,55 @@ fn the_aux_map_popup_shows_a_turned_target_as_its_toast_did() {
             .cloned()
             .collect::<Vec<_>>()
             .join(" ");
-        assert_eq!(target, format!("Trn {shown}"), "Aux {encoder}");
+        let (head, value) = target
+            .strip_prefix("Trn ")
+            .unwrap()
+            .rsplit_once(": ")
+            .unwrap();
+        assert_eq!(
+            fitted_turn_toast(&format!("{head}: "), value),
+            *shown,
+            "Aux {encoder}"
+        );
     }
+}
+
+#[test]
+fn a_long_turn_toast_shows_the_footer_hints_short_form_with_its_whole_value() {
+    let mut runner = board_runner();
+    let from = "layers.0.link.y.filterCutoff.from";
+    assert!(runner
+        .menu
+        .set_bool_value_for_key("layers.0.link.y.filterCutoff.enabled", true));
+    runner
+        .apply_or_schedule_menu_key("layers.0.link.y.filterCutoff.enabled")
+        .unwrap();
+    runner.aux_bindings[1] = Some(NativeAuxBinding {
+        turn_key: Some(from.into()),
+        press_action: None,
+    });
+    assert_eq!(runner.aux_key_label_with_target(from), "L1 Y Cutoff From");
+    device_input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "id": "aux2", "delta": 1 }),
+    );
+    let message = toast(&runner);
+    assert!(message.starts_with("L1 Y Ctff Frm: "), "{message}");
+    assert!(
+        message.chars().count() <= crate::oled_frame::TOAST_RECT.columns(),
+        "{message}"
+    );
+    assert_eq!(runner.snapshot().unwrap()["display"]["toast"], message);
+}
+
+#[test]
+fn repeated_turns_keep_the_short_head_their_toast_shows() {
+    let mut runner = board_runner();
+    let head = "L1 Y Cutoff From: ".to_string();
+    runner.show_or_queue_aux_turn_toast(head.clone(), "64".into());
+    assert_eq!(toast(&runner), "L1 Y Ctff Frm: 64");
+    runner.show_or_queue_aux_turn_toast(head.clone(), "5".into());
+    assert_eq!(toast(&runner), "L1 Y Ctff Frm: 5");
+    runner.show_or_queue_aux_turn_toast(head, "127".into());
+    assert_eq!(toast(&runner), "L1 Y Ctff Frm: 127");
 }
