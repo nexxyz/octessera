@@ -396,6 +396,7 @@ Aux mappings modal:
 Modulation slots, Aux Turn bindings, Play XY axes, LFO targets, MIDI CC In targets, and Play
 Faders slider targets share one menu-mirrored picker.
 
+- The picker row and its `Current` row name the target as its Aux toast does (`Target: I1 Amp Attack`).
 - Children: `(none)`, then `Current: <label>` when bound, then `Range Min` and `Range Max` when the
   binding is numeric and the picker is not an Aux Turn or Faders Tile Map picker (those step their
   row), then the target tree.
@@ -406,7 +407,7 @@ Faders slider targets share one menu-mirrored picker.
   that layer's `layers.N.algorithmStep`, so the binding stays with the layer.
   Under Link, each layer lists its Link menu's settings with the same labels and groups, including
   the rows the menu shows only while Scan Mode, X or Y Steps or a lane is on, and each axis's
-  `Slot 1 Invert` and `Slot 2 Invert`; `BPM`, `Swing A`, `Swing B`, `Velocity Scale` and
+  `Slot 1 Invert` and `Slot 2 Invert`; `BPM`, `Swing A`, `Swing B`, `Vel Scale` and
   `Vel Curve` follow the layers, then a `Mappings` group with each LFO's `Enabled`, `Period` and
   `Depth` and each MIDI CC In slot's `Invert`. Under Play, the FX page's rows come first, then
   `Faders` with each Fader's `Invert` and `S+Invert`, then `XY` with `Invert X`, `Invert Y`,
@@ -1497,8 +1498,11 @@ is one of the keys under test.
   `L1 X Bend From`, `L1 Y Vel To`, `L1 Arp Mode`, `L1 Arp Length` and `L1 Prob Mode`. A bound
   row the menu hides right now keeps its name (`L1 X Bend Curve` while the lane is off). A group's `Enabled` switch
   in an instrument or layer takes the group's name (`I1 Vibrato`, `I1 Vel Levels`,
-  `I1 MIDI Inst.`, `L1 X Bend`); an LFO's stays `LFO1 Enabled`. The footer hints and the mappings
-  popup name targets the same way, and a test holds every bindable key to a target name of its own.
+  `I1 MIDI Inst.`, `L1 X Bend`); an LFO's stays `LFO1 Enabled`. Every place a binding shows names
+  its target the same way, whatever label the binding was saved with: the footer hints, the mappings
+  popup, the Aux Mappings, CC In, Faders, Tile Map, XY, LFO and layer X/Y slot pickers with their
+  `Current` rows, and the `Assigned`, Faders and XY toasts. A test holds every bindable key to a
+  target name of its own.
   A label that still does not fit shows its end, the value, at once; a click
   shows its action, `Assign FX`, `L5 Reset`, a slot-bound action with its slot (`I2 S1 Assign`,
   `I3 V2 Assign`, `I1 Clone`), or `L1 Spawn` for an auto-mapped behavior action on the active
@@ -1580,7 +1584,7 @@ is one of the keys under test.
   Swing rows, the save, note-mode delays and held Play FX keep the set value, and Stop drops the
   LFO's share. Under external sync the incoming clock sets the pace and an LFO on BPM does
   nothing; a held source still sets the BPM value as the row does there.
-- `Velocity Scale` follows them in the picker's `Link` group; a held source or a Faders press sets
+- `Vel Scale` follows them in the picker's `Link` group; a held source or a Faders press sets
   it like a `Vel Scale` row edit.
 - Changed persistent grid/XY targets from one step share one revision and one delayed autosave
   payload; no immediate full payload or behavior-state serialization is emitted.

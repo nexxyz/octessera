@@ -178,8 +178,8 @@ pub(crate) fn selected_short_menu_row_stays_stable_while_highlighted() {
 pub(crate) fn selected_group_row_scrolls_full_link_target_label() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.layers[0].param_mods.x[0] = Some(number_binding(
-        "instruments.0.sample.filter.resonance",
-        "Filter Resonance Amount",
+        "layers.1.link.x.filterCutoff.enabled",
+        "Stale Saved Name",
         0.0,
         100.0,
         1.0,
@@ -191,13 +191,13 @@ pub(crate) fn selected_group_row_scrolls_full_link_target_label() {
     let initial = runner.snapshot().unwrap();
     let selected_row = initial["selectedRow"].as_u64().unwrap() as usize;
     let initial_line = initial["display"]["lines"][selected_row].as_str().unwrap();
-    assert!(!initial_line.contains("Amount"));
+    assert!(!initial_line.contains("Cutoff >"));
 
     runner.display.menu_scroll_offset = 36;
     let scrolled = runner.snapshot().unwrap();
     let scrolled_line = scrolled["display"]["lines"][selected_row].as_str().unwrap();
     assert!(
-        scrolled_line.contains("Amount >"),
+        scrolled_line.contains("L2 X Filter Cutoff >"),
         "scrolled line was {scrolled_line:?}"
     );
 }

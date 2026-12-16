@@ -52,7 +52,7 @@ impl NativeRunner {
         }
         match binding
             .as_ref()
-            .and_then(|binding| binding.label.as_deref())
+            .map(|binding| self.aux_key_label_with_target(&binding.key))
         {
             Some(label) => self.show_toast(format!("Assigned {label}")),
             None => self.show_toast("Cleared"),
@@ -273,7 +273,7 @@ impl NativeRunner {
             "invert" => "inverted",
             _ => "assigned",
         };
-        let label = binding.label.as_deref().unwrap_or(&binding.key);
+        let label = self.aux_key_label_with_target(&binding.key);
         self.show_toast(format!("{axis_label}: {label} {action}"));
         self.mark_config_dirty();
         let layer = self.active_layer_index;

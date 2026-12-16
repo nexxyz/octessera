@@ -83,7 +83,7 @@ fn a_press_sets_its_target_through_the_range_and_invert() {
     let mut runner = faders_runner();
     grid_tap(&mut runner, 0, 7);
     assert_eq!(velocity(&runner), 200);
-    assert_eq!(toast(&runner), "F1: Velocity Scale 200%");
+    assert_eq!(toast(&runner), "F1: Vel Scale 200%");
     assert_eq!(runner.menu.number_for_key(VELOCITY), Some(200));
     grid_tap(&mut runner, 0, 0);
     assert_eq!(velocity(&runner), 0);
@@ -155,7 +155,7 @@ fn shift_presses_set_the_second_target_of_the_column() {
 
     assert_eq!(high_prob(&runner), 100);
     assert_eq!(velocity(&runner), plain_velocity);
-    assert_eq!(toast(&runner), "S+F1: High Prob 100%");
+    assert_eq!(toast(&runner), "S+F1: L1 High Prob 100%");
 }
 
 #[test]
@@ -314,7 +314,7 @@ fn slider_targets_and_set_values_round_trip_through_a_saved_patch() {
     assert_eq!(velocity(&loaded), expected_velocity);
     assert_eq!(high_prob(&loaded), expected_high_prob);
     assert!(loaded.menu.focus_item_key("play.faders.0.target"));
-    assert_eq!(loaded.menu.current_label(), Some("Target: Velocity Scale"));
+    assert_eq!(loaded.menu.current_label(), Some("Target: Vel Scale"));
 }
 
 #[test]
@@ -358,7 +358,7 @@ fn a_slider_sets_a_behavior_row_of_an_inactive_layer() {
 
     grid_tap(&mut runner, 0, 7);
     assert_eq!(runner.layers[2].behavior_config["randomSeedCells"], 20);
-    assert_eq!(toast(&runner), "F1: Count 20");
+    assert_eq!(toast(&runner), "F1: L3 Count 20");
     grid_tap(&mut runner, 0, 0);
     assert_eq!(runner.layers[2].behavior_config["randomSeedCells"], 0);
     assert_eq!(runner.active_layer_index, 0);

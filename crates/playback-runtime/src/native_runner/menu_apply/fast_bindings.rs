@@ -1,4 +1,7 @@
-use super::super::{param_binding_spec_from_native, NativeRunner};
+use super::super::{
+    aux_turn_binding_spec, param_binding_spec_from_native, NativeParamBinding, NativeRunner,
+};
+use crate::native_menu::{NativeParamBindingSpec, FADER_TILE_TARGET};
 
 impl NativeRunner {
     pub(super) fn apply_binding_range_key_fast(&mut self, key: &str) -> bool {
@@ -22,6 +25,94 @@ impl NativeRunner {
         let binding = self
             .param_binding_target_mut(target)
             .map(|binding| param_binding_spec_from_native(binding));
+        self.show_binding_on_picker(target, binding);
+    }
+
+    /// Shows `binding` on picker `target` under the name its toasts give it, whatever label it
+    /// was saved with.
+    pub(in crate::native_runner) fn show_binding_on_picker(
+        &mut self,
+        target: &str,
+        binding: Option<NativeParamBindingSpec>,
+    ) {
+        let binding = binding.map(|mut binding| {
+            binding.label = Some(self.aux_key_label_with_target(&binding.key));
+            binding
+        });
         self.menu.show_param_binding(target, binding.as_ref());
+    }
+
+    /// Names every bound picker of a rebuilt menu as its toasts do.
+    pub(in crate::native_runner) fn show_bound_pickers(&mut self) {
+        for (target, binding) in self.bound_pickers() {
+            self.menu.show_param_binding(&target, Some(&binding));
+        }
+    }
+
+    /// Every bound picker with its binding under the name its toasts give it.
+    pub(in crate::native_runner) fn bound_pickers(&self) -> Vec<(String, NativeParamBindingSpec)> {
+        let mut pickers = Vec::new();
+        let mut add = |target: String, binding: Option<NativeParamBindingSpec>| {
+            if let Some(mut binding) = binding {
+                binding.label = Some(self.aux_key_label_with_target(&binding.key));
+                pickers.push((target, binding));
+            }
+        };
+        let spec = |binding: &Option<NativeParamBinding>| {
+            binding.as_ref().map(param_binding_spec_from_native)
+        };
+        for (layer, mods) in self
+            .layers
+            .iter()
+            .map(|layer| &layer.param_mods)
+            .enumerate()
+        {
+            for (axis, lanes) in [("x", &mods.x), ("y", &mods.y)] {
+                for (slot, lane) in lanes.iter().enumerate() {
+                    add(format!("param:{layer}:{axis}:{slot}"), spec(lane));
+                }
+            }
+        }
+        add("xy:x".into(), spec(&self.xy.x_binding));
+        add("xy:y".into(), spec(&self.xy.y_binding));
+        for (slot, mapping) in self.midi_cc_mappings.iter().enumerate() {
+            add(format!("midiCc.{slot}.target"), spec(&mapping.target));
+        }
+        for (column, sides) in self.faders.sliders.iter().enumerate() {
+            for (field, side) in ["target", "shiftTarget"].into_iter().zip(sides) {
+                add(format!("play.faders.{column}.{field}"), spec(side));
+            }
+        }
+        for (index, lfo) in self.link_lfos.iter().enumerate() {
+            add(format!("linkLfos.{index}.target"), spec(&lfo.target));
+        }
+        for (bank, shifted) in [("aux", false), ("shiftAux", true)] {
+            for (index, binding) in self.aux_bindings_for_bank(shifted).iter().enumerate() {
+                let key = binding
+                    .as_ref()
+                    .and_then(|binding| binding.turn_key.as_deref());
+                add(
+                    format!("{bank}:{index}:turn"),
+                    key.map(aux_turn_binding_spec),
+                );
+            }
+        }
+        let tile_target = self.faders.draft.target.as_deref();
+        add(
+            FADER_TILE_TARGET.into(),
+            tile_target.map(aux_turn_binding_spec),
+        );
+        pickers
+    }
+
+    /// Shows the Tile Map's parameter target on its picker.
+    pub(in crate::native_runner) fn show_fader_tile_target(&mut self) {
+        let spec = self
+            .faders
+            .draft
+            .target
+            .as_deref()
+            .map(super::super::aux_turn_binding_spec);
+        self.show_binding_on_picker(FADER_TILE_TARGET, spec);
     }
 }

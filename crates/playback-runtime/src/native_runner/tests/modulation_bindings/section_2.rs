@@ -59,7 +59,7 @@ pub(crate) fn xy_mapping_execute_action_keeps_menu_on_xy_axis_picker() {
     );
     assert_eq!(
         runner.menu.current_focus_path(),
-        "Menu > Play > XY > X Axis: Cutoff"
+        "Menu > Play > XY > X Axis: I1 Cutoff"
     );
     let snapshot = runner.snapshot().unwrap();
     assert_eq!(snapshot["display"]["title"], "/P/XY");
