@@ -175,21 +175,17 @@ impl NativeRunner {
 
     /// Sends the held tempo-synced Play FX their lengths at `bpm`.
     pub(in crate::native_runner) fn retime_held_play_fx(&mut self, bpm: f64) {
-        let updates = self
-            .active_play_fx
-            .iter()
-            .filter_map(|active| {
-                let assignment = self.held_play_fx_assignment(active)?;
-                assignment.config.synced_audio_params(bpm).map(|params| {
-                    RuntimeAudioCommand::MomentaryFxUpdate {
-                        id: active.voice_id.clone(),
-                        epoch: 0,
-                        params,
-                    }
-                })
-            })
-            .collect::<Vec<_>>();
-        for update in updates {
+        for index in 0..self.active_play_fx.len() {
+            let active = &mut self.active_play_fx[index];
+            let Some(params) = active.synced.as_mut() else {
+                continue;
+            };
+            params.insert("tempoBpm".into(), serde_json::json!(bpm));
+            let update = RuntimeAudioCommand::MomentaryFxUpdate {
+                id: active.voice_id.clone(),
+                epoch: 0,
+                params: params.clone(),
+            };
             self.queue_audio_command(update);
         }
     }

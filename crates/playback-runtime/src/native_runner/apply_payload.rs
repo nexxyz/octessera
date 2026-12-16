@@ -123,6 +123,11 @@ impl NativeRunner {
         );
         let source_revision = prepared.source_revision;
         self.commit_transaction_candidate(candidate, source_revision, plan)?;
+        for index in 0..self.active_play_fx.len() {
+            let assignment = self.held_play_fx_assignment(&self.active_play_fx[index]);
+            self.active_play_fx[index].synced = assignment
+                .and_then(|assignment| assignment.config.synced_audio_params(self.clock_bpm()));
+        }
         self.play_live.timed_bpm = None;
         self.retime_note_synced();
         for held in held_play_fx {
