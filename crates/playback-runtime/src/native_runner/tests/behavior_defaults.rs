@@ -10,8 +10,9 @@ fn world(runner: &NativeRunner) -> Value {
     runner.serialized_state_for_layer(0).unwrap()
 }
 
-/// A value other than `default` for settings row `row` that the running world takes in place.
-fn in_place_edit(runner: &NativeRunner, defaults: &Value) -> Option<(String, Value)> {
+/// A setting and a value other than its default that the running world takes in place, or with
+/// `in_place` false one it can't take.
+fn edit(runner: &NativeRunner, defaults: &Value, in_place: bool) -> Option<(String, Value)> {
     let engine = &runner.layers[0].engine;
     let state = engine.state();
     let rows = engine.behavior().config_menu(state).ok().flatten()?;
@@ -31,7 +32,9 @@ fn in_place_edit(runner: &NativeRunner, defaults: &Value) -> Option<(String, Val
             candidates
                 .into_iter()
                 .filter_map(|value| state.fit_setting(&row.key, &value))
-                .find(|value| value != default && state.takes_setting_in_place(&row.key, value))
+                .find(|value| {
+                    value != default && state.takes_setting_in_place(&row.key, value) == in_place
+                })
                 .map(|value| (row.key.clone(), value))
         })
 }
@@ -77,7 +80,7 @@ fn defaults_keeps_the_world_of_every_behavior_untouched_or_edited_in_place() {
         );
 
         let defaults = super::super::behavior_settings::behavior_default_settings(behavior);
-        let Some((field, edited)) = in_place_edit(&runner, &defaults) else {
+        let Some((field, edited)) = edit(&runner, &defaults, true) else {
             continue;
         };
         runner
@@ -100,6 +103,53 @@ fn defaults_keeps_the_world_of_every_behavior_untouched_or_edited_in_place() {
             }
         }
     }
+}
+
+#[test]
+fn defaults_after_a_setting_the_world_cannot_take_says_what_restarts_and_does_so() {
+    let mut checked = Vec::new();
+    for behavior in platform_core::list_native_behavior_ids()
+        .iter()
+        .filter(|behavior| **behavior != "none")
+    {
+        let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+        runner.active_layer_index = 0;
+        select_behavior(&mut runner, behavior);
+        let defaults = super::super::behavior_settings::behavior_default_settings(behavior);
+        let Some((field, edited)) = edit(&runner, &defaults, false) else {
+            continue;
+        };
+        runner
+            .apply_layer_behavior_config_deltas(0, &[(field.clone(), edited)])
+            .unwrap();
+        runner.rebuild_menu();
+        press_key(&mut runner, "behavior.typeDefaults");
+        assert!(
+            confirm_text(&runner).ends_with("The world restarts."),
+            "{behavior}.{field}: {}",
+            confirm_text(&runner)
+        );
+        runner.display.confirm_dialog = None;
+        let rebuilds = runner.layer_behavior_rebuilds;
+        confirm_key(&mut runner, "behavior.typeDefaults");
+        assert!(
+            runner.layer_behavior_rebuilds > rebuilds,
+            "{behavior} restarts"
+        );
+        let after = world(&runner);
+        assert_eq!(
+            platform_core::world_setting(&after, &field),
+            defaults.get(&field),
+            "{behavior}.{field} back at its default"
+        );
+        checked.push(*behavior);
+    }
+    // The Sequencer's page rows can't change in place either, but a fresh Sequencer holds none
+    // of them, so its Defaults never changes them and its pattern stays all the same.
+    assert!(
+        !checked.contains(&"sequencer") && checked.contains(&"keys"),
+        "{checked:?}"
+    );
 }
 
 #[test]
