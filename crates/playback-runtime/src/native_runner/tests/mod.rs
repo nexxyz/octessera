@@ -331,6 +331,7 @@ mod transport_phase_resets;
 mod trigger_gates;
 mod trigger_probability_note_offs;
 mod twinkle;
+mod type_return_landing;
 mod typed_slot_memory;
 mod ui_scenario;
 mod usb_role_rows;
