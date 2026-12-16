@@ -130,14 +130,14 @@ impl NativeRunner {
     /// Keeps of every pool only the keys `keeps` names by layer, as Stop, Pause and Play from
     /// Stopped keep the live keys down; their turns start again on the other clock at the next
     /// pulse or tick, but at Pause a turn due on the warped clock falls as far from now as it
-    /// was, at the patch's tempo. Since the Retrig hits still to come go with the queues, each
+    /// was, at the clock's tempo. Since the Retrig hits still to come go with the queues, each
     /// kept key stays until its Off.
     pub(super) fn keep_arp_keys(&mut self, keeps: impl Fn(usize, &KeyPress) -> bool) {
         let struck = self.struck_keys();
         let paused = self.transport.transport == RuntimeTransportState::Paused;
         let place = self.transport.swung_ppqn_pulse * POSITIONS_PER_PULSE;
         let now = self.display.transients.now();
-        let bpm = self.transport.bpm;
+        let bpm = self.clock_bpm();
         for (layer, pools) in self.link_arp.pools.iter_mut().enumerate() {
             let arp = self.layers[layer].link.arp;
             for pool in pools.iter_mut() {
@@ -320,7 +320,7 @@ impl NativeRunner {
         if self.link_arp.pools[layer_index][slot].keys.is_empty() {
             return;
         }
-        let bpm = self.arp_bpm(now);
+        let bpm = self.clock_bpm();
         let pool = &mut self.link_arp.pools[layer_index][slot];
         pool.retime(arp, now, bpm);
         // A pool on the other clock, as the transport started or stopped, starts on this one.

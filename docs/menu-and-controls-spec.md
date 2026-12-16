@@ -302,8 +302,8 @@ Aux mappings modal:
   reads a bar slow and the next fast, leaves the tempo alone. Clocks that arrive together in one
   read are each timed by their own arrival, so they measure the same tempo as clocks arriving one
   at a time.
-- Retiming: what is timed in notes and still sounds (a note-mode bus Delay's Time, held
-  tempo-synced Play FX) follows one rule: it is retimed once the tempo it follows has moved more
+- Retiming: what is timed in notes and still sounds or waits (a note-mode bus Delay's Time, held
+  tempo-synced Play FX, an Arp's turn waiting while stopped or paused) follows one rule: it is retimed once the tempo it follows has moved more
   than 0.25% off the tempo it was last timed to (less than one BPM even at 240, so every BPM step
   retimes). A config or patch load always retimes them; a sync source switch retimes them only
   when the tempo they now follow is more than 0.25% off. A bus Delay glides to
@@ -2216,12 +2216,13 @@ Keys (instruments in either Note Mode):
   instrument.
 - A layer's Arp keeps one pool per instrument of the keys down right now (its tiles from On to
   Off, its live keys and its Notes In keys) and plays them one turn at a time in Mode order every
-  Arp Speed, Synced on the layer's warped clock or Free from the first key, at the patch's BPM
-  while stopped or paused, where a BPM change plays the rest of the waiting turn at the new tempo,
-  as the warped clock does. Pause ends the tiles' keys like a note-off, so only live and Notes In
-  keys arpeggiate through it: a pool held through Pause plays its next turn when it was due
-  rather than at once, and after Resume a Speed after its last paused turn, Synced on its
-  grid's next step at or after that. Keys joining or leaving keep the pattern's place; an empty
+  Arp Speed, Synced on the layer's warped clock or Free from the first key, at the clock's tempo
+  while stopped or paused (the same tempo as everything timed in notes: the measured master
+  under external sync, else the set BPM with any BPM LFO), where a tempo change plays the rest of
+  the waiting turn at the new tempo under the `Retiming` rule, as the warped clock does. Pause
+  ends the tiles' keys like a note-off, so only live and Notes In keys arpeggiate through it: a
+  pool held through Pause plays its next turn when it was due rather than at once, and after
+  Resume a Speed after its last paused turn, Synced on its grid's next step at or after that. Keys joining or leaving keep the pattern's place; an empty
   pool starts it again. A key that no Off reaches stays in the pool until Stop, a drain, a patch load, Reset
   Behavior of its layer or a Reset of its instrument, as a held note that no Off reaches sounds
   on; stamping a tile with another pad takes that tile's keys on the old pad out. An edit

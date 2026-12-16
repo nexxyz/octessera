@@ -141,15 +141,17 @@ impl NativeRunner {
         self.play_live.timed_bpm.unwrap_or_else(|| self.clock_bpm())
     }
 
-    /// Retimes what is timed in notes and sounds, the note-mode bus Delays and the held
-    /// tempo-synced Play FX, once the tempo has moved off the one they were timed to by more
-    /// than the retime share.
+    /// Retimes what is timed in notes and sounds, the note-mode bus Delays, the held
+    /// tempo-synced Play FX and an Arp's turn waiting while the transport does not play, once
+    /// the tempo has moved off the one they were timed to by more than the retime share.
     pub(in crate::native_runner) fn retime_note_timed(&mut self) {
         let bpm = self.clock_bpm();
         if !moved_off(bpm, self.play_live.timed_bpm) {
             return;
         }
-        self.play_live.timed_bpm = Some(bpm);
+        if let Some(timed) = self.play_live.timed_bpm.replace(bpm) {
+            self.retime_stopped_arp_turns(timed, bpm);
+        }
         self.retime_note_mode_bus_delays(bpm);
         self.retime_held_play_fx(bpm);
     }

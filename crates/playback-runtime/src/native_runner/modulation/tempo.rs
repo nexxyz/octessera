@@ -26,7 +26,6 @@ impl NativeRunner {
         if (self.transport.bpm - bpm).abs() <= f64::EPSILON {
             return false;
         }
-        self.retime_stopped_arp_turns(self.transport.bpm, bpm);
         self.transport.bpm = bpm;
         self.retime_note_timed();
         true

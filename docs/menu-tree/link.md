@@ -436,7 +436,8 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   `Timing` `synced` (default) plays turns on the Speed's grid from Play, on the layer's warped
   clock, so swung like the layer; `free` starts the grid with the first key into an empty pool,
   which plays at once. On an external clock a turn plays on the first clock pulse at or after
-  its time. Stopped or paused, both play the keys held at the patch's BPM from the first key
+  its time. Stopped or paused, both play the keys held at the clock's tempo (the measured master
+  under external sync, else the set BPM with any BPM LFO) from the first key
   (the host wakes the runner for each turn); a pool held through Pause plays its next turn as
   far from Pause as it was due, not at once, and after Resume a Speed after the last paused
   turn, `synced` on its grid's next step at or after that. Pause ends the tiles' keys like a
