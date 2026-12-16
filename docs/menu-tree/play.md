@@ -338,10 +338,12 @@ The menu lists the technical bank, then the musical bank, then Recording.
 Stutter's Rate Mode and the Time Mode of `trance_gate` and `dub_throw` work like a bus Delay's
 Time Mode: Hz or ms sets a fixed rate or time, note a note value; only the matching row shows,
 and switching keeps both values. At 120 BPM the default rate and note match. In note mode
-they follow the tempo: the transport tempo, or under external sync the
-incoming clock measured over each bar, and over its first beat after it starts again (once it is more than 1 % off the tempo they were timed to, it retimes them). A tempo change while one is held retimes it: the gate keeps
+they follow the tempo the clock plays (the set BPM with any LFO on it, or under external sync the
+measured incoming clock), retimed by the `Retiming` rule in
+[Transport](../menu-and-controls-spec.md#transport). A tempo
+change while one is held retimes it: the gate keeps
 its place in the period, the stutter keeps its slice and plays the next repeat at the new length,
-and the echo time glides over about 50 ms.
+and the echo time glides over about 50 ms; a let-go dub throw's tail keeps the time it had.
 
 The `ms` rows use the curved time steps from
 [Numeric steps](../menu-and-controls-spec.md#numeric-steps).

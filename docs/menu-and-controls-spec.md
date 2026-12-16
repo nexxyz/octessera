@@ -294,7 +294,8 @@ Aux mappings modal:
   turns, a bus Delay's note Time, tempo-synced Play FX) use the measured clock tempo; the set BPM
   is used only before the clock's first beat is timed. The last measured tempo holds across a
   config or patch load and across a clock restart (the clock gone for a moment), where the first
-  full beat after the restart sets the tempo. Leaving external sync forgets it, so switching back
+  full beat after the restart is read like a bar: it sets the tempo when it is more than 1% off,
+  and a nearer one waits for the next reading to agree, as below. Leaving external sync forgets it, so switching back
   starts from the set BPM until the first beat is timed again. A bar's reading moves the measured
   tempo at once when it is more than 1% off it, a nearer one only once the reading before is off
   it by more than 0.25% to the same side, so clock jitter, one outlier bar, or one late clock that
@@ -304,11 +305,12 @@ Aux mappings modal:
 - Retiming: what is timed in notes and still sounds (a note-mode bus Delay's Time, held
   tempo-synced Play FX) follows one rule: it is retimed once the tempo it follows has moved more
   than 0.25% off the tempo it was last timed to (less than one BPM even at 240, so every BPM step
-  retimes), and when the sync source switches or a config or patch loads. A bus Delay glides to
+  retimes). A config or patch load always retimes them; a sync source switch retimes them only
+  when the tempo they now follow is more than 0.25% off. A bus Delay glides to
   its new Time (as on a Time edit); a Trance Gate keeps its place in the chop; a Stutter keeps the
   slice it caught on the press and plays its next repeat at the new length; a held Dub Throw's
-  echoes bend to the new time. Notes already
-  sounding keep their length.
+  echoes bend to the new time, while a let-go one's tail keeps the time
+  it had. Notes already sounding keep their length.
 - Late pulses: when the runtime falls behind and catches up several pulses in one read, every
   pulse still advances behaviors, Arp clocks, the Looper, LFOs, modulation and random draws, and
   plays its releases. When a read catches up more than a beat, no pulse before its last strikes
