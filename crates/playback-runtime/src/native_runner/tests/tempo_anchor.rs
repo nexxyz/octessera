@@ -12,35 +12,43 @@ fn anchors(messages: &[RunnerMessage]) -> Vec<TempoAnchor> {
         .collect()
 }
 
-/// The first full audio config reaches the engine the host built at startup, still at 120, with
-/// the patch tempo.
+/// At startup the loaded patch's tempo reaches the engine the host built, still at 120, with the
+/// first full audio config.
 #[test]
-fn the_startup_engine_gets_the_patch_tempo_with_the_first_audio_config() {
+fn the_startup_engine_gets_the_patch_tempo() {
+    let mut payload: Value = crate::pi_default_config();
+    payload["runtimeConfig"]["transport"]["bpm"] = json!(90);
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-    assert!(runner.set_transport_bpm(90.0));
-    runner.pending.tempo_anchor = None;
+    runner.apply_config_payload(payload).unwrap();
     let messages = runner.messages_with_snapshot().unwrap();
+    assert!(audio_commands(&messages)
+        .iter()
+        .any(|command| matches!(command, RuntimeAudioCommand::SetAudioConfig { .. })));
     assert_eq!(anchors(&messages), [TempoAnchor::Tempo { bpm: 90.0 }]);
 }
 
-/// A full audio config while playing gives the engine its tempo and leaves its pulse alone: the
-/// next pulse sends no snap.
+/// A Voice Stealing edit while playing sends a full audio config; the engine gets its tempo with
+/// it, and the next pulse snaps nothing.
 #[test]
 fn a_full_audio_config_while_playing_sends_the_tempo_and_no_snap() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    let _ = runner.messages_with_snapshot().unwrap();
     let _ = press_play(&mut runner);
     let _ = internal_pulses(&mut runner, 1);
-    let revision = runner.audio_revisions.revision.saturating_add(1);
-    runner.enqueue_configuration_runtime_plan(
-        crate::native_runner::ConfigurationRuntimePlan::FullRevisionedConfiguration { revision },
-    );
+    assert!(runner.menu.focus_item_key("sound.voiceStealingMode"));
+    let mut messages = Vec::new();
+    for input in [
+        json!({ "type": "encoder_press", "id": "main" }),
+        json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
+        json!({ "type": "encoder_press", "id": "main" }),
+    ] {
+        messages.extend(device_input(&mut runner, input));
+    }
+    messages.extend(runner.messages_with_snapshot().unwrap());
+    assert!(audio_commands(&messages)
+        .iter()
+        .any(|command| matches!(command, RuntimeAudioCommand::SetAudioConfig { .. })));
     let bpm = runner.transport.bpm;
-    assert_eq!(
-        runner.pending.tempo_anchor,
-        Some(TempoAnchor::Tempo { bpm })
-    );
-    assert_eq!(
-        anchors(&internal_pulses(&mut runner, 1)),
-        [TempoAnchor::Tempo { bpm }]
-    );
+    assert_eq!(anchors(&messages), [TempoAnchor::Tempo { bpm }]);
+    assert_eq!(anchors(&internal_pulses(&mut runner, 1)), []);
 }
