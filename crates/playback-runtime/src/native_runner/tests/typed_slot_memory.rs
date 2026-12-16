@@ -121,6 +121,56 @@ fn the_defaults_row_keeps_samples_and_stamped_tiles() {
 }
 
 #[test]
+fn a_midi_defaults_row_keeps_enabled_and_channel_and_says_so() {
+    let mut runner = runner_with_instrument("midi");
+    let slot = &mut runner.instruments[0];
+    (slot.midi_enabled, slot.midi_channel, slot.midi_velocity) = (false, 7, 40);
+    runner.rebuild_menu();
+    super::in_place_menu_actions::press_key(&mut runner, "instruments.0.typeDefaults");
+    let dialog = runner
+        .display
+        .confirm_dialog
+        .as_ref()
+        .unwrap()
+        .lines
+        .join(" ");
+    assert!(dialog.ends_with("Enabled and Channel stay."), "{dialog}");
+    turn(&mut runner, 1);
+    press(&mut runner);
+    let slot = &runner.instruments[0];
+    let fresh = NativeInstrumentSlot::new(0);
+    assert_eq!(
+        (slot.midi_enabled, slot.midi_channel, slot.midi_velocity),
+        (false, 7, fresh.midi_velocity)
+    );
+
+    let mut runner = runner_with_instrument("midi_drum");
+    let drum = &mut runner.instruments[0].midi_drum.settings;
+    (drum.enabled, drum.channel, drum.gate.ms) = (true, 3, 500);
+    runner.rebuild_menu();
+    super::in_place_menu_actions::press_key(&mut runner, "instruments.0.typeDefaults");
+    let dialog = runner
+        .display
+        .confirm_dialog
+        .as_ref()
+        .unwrap()
+        .lines
+        .join(" ");
+    assert!(
+        dialog.ends_with("Stamps, Enabled and Channel stay."),
+        "{dialog}"
+    );
+    turn(&mut runner, 1);
+    press(&mut runner);
+    let drum = &runner.instruments[0].midi_drum.settings;
+    let fresh = NativeInstrumentSlot::new(0).midi_drum.settings;
+    assert_eq!(
+        (drum.enabled, drum.channel, drum.gate.ms),
+        (true, 3, fresh.gate.ms)
+    );
+}
+
+#[test]
 fn the_defaults_row_binds_nothing() {
     let mut runner = bound_synth();
     assert!(runner.menu.focus_item_key("instruments.0.typeDefaults"));

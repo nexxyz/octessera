@@ -91,7 +91,7 @@ Shape
 │   │   ├── Enabled: [on | off]
 │   │   ├── Channel: [1..16]                     ← default the slot number (I3 on channel 3), factory patch included
 │   │   ├── Velocity: [1..127]                   ← default 100; what Link's base velocity sends; stamp levels, X/Y Velocity and Vel Scale/Curve move it
-│   │   └── Defaults (action)
+│   │   └── Defaults (action)                    ← Enabled and Channel stay
 │   ├── MIDI Drum (group)                        ← type midi_drum
 │   │   ├── Enabled: [on | off]                  ← default off
 │   │   ├── Channel: [1..16]                     ← default 10, the GM drum channel, in every slot; a Clone keeps the source's
@@ -101,7 +101,7 @@ Shape
 │   │   ├── Note: [0..127]                       ← stamp value, default 36; shows number, note name and GM drum name, e.g. `36 C2 Kick`
 │   │   ├── Tile Vel: [1..127]                   ← stamp value, default 100
 │   │   ├── Assign (action)                      ← stamps Note + Tile Vel onto grid tiles
-│   │   └── Defaults (action)                    ← stamped tiles stay
+│   │   └── Defaults (action)                    ← stamped tiles, Enabled and Channel stay
 │   ├── Mixer (group)                            ← internal types only (synth, sampler, fm, pluck, drum)
 │   │   ├── Route: [direct | B1 | B2 | B3 | B4]  default direct; stored as fx_bus_n
 │   │   ├── Volume: [0..100]                 default 100

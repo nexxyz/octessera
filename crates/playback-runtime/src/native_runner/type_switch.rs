@@ -118,7 +118,9 @@ impl NativeRunner {
                 kind.type_block()?;
                 let content = match kind {
                     InstrumentType::Sampler => " Samples and stamps stay.",
-                    InstrumentType::Drum | InstrumentType::MidiDrum => " Stamps stay.",
+                    InstrumentType::Drum => " Stamps stay.",
+                    InstrumentType::Midi => " Enabled and Channel stay.",
+                    InstrumentType::MidiDrum => " Stamps, Enabled and Channel stay.",
                     _ => "",
                 };
                 Some((

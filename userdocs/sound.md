@@ -221,7 +221,8 @@ from its defaults. Anything you bound to the Synth's rows (an Aux turn, a fader,
 an LFO...) waits quietly while the slot plays something else, and the switch
 tells you how many bindings just went to sleep. The **Defaults** row at the end
 of each type's page puts that type's settings back to their defaults, after
-asking; your loaded samples, stamped tiles and the other types stay put.
+asking; your loaded samples, stamped tiles, a MIDI slot's Enabled and Channel
+and the other types stay put.
 
 **Slot Actions** at the bottom of a slot has **Clone**, which copies the slot
 to the first empty one (with its MIDI output off), and **Reset**, which empties the slot (Type goes back to none) so you can
