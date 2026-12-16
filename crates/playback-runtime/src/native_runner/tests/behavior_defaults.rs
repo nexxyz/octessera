@@ -129,11 +129,11 @@ fn defaults_after_a_setting_the_world_cannot_take_says_what_restarts_and_does_so
             .unwrap();
         runner.rebuild_menu();
         press_key(&mut runner, "behavior.typeDefaults");
-        let restarts = if platform_core::get_native_behavior(behavior)
-            .unwrap()
-            .is_hand_made()
-        {
+        let native = platform_core::get_native_behavior(behavior).unwrap();
+        let restarts = if native.is_hand_made() {
             "The world restarts; the pattern stays."
+        } else if native.is_pattern() && field != "cycleLength" {
+            "The world restarts; your edits stay."
         } else {
             "The world restarts."
         };
@@ -272,4 +272,53 @@ fn the_defaults_question_follows_a_modulated_setting_that_restarts_the_world() {
         .apply_layer_behavior_config_deltas_from_modulation(0, &[("pattern".into(), default)])
         .unwrap();
     assert!(confirm_text(&runner).ends_with("The world stays."));
+}
+
+/// A pattern's Defaults restart keeps the tiles pressed by hand unless it also puts Cycle back,
+/// which moves where they repeat; the question says which.
+#[test]
+fn pattern_defaults_says_whether_the_pressed_edits_stay() {
+    for (cycle_edited, says) in [
+        (false, "The world restarts; your edits stay."),
+        (true, "The world restarts."),
+    ] {
+        let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+        runner.active_layer_index = 0;
+        select_behavior(&mut runner, "euclid");
+        let defaults = super::super::behavior_settings::behavior_default_settings("euclid");
+        let mut deltas = vec![(
+            "pattern".to_string(),
+            json!(defaults["pattern"].as_i64().unwrap() + 1),
+        )];
+        if cycle_edited {
+            deltas.push((
+                "cycleLength".into(),
+                json!(defaults["cycleLength"].as_i64().unwrap() + 1),
+            ));
+        }
+        runner
+            .apply_layer_behavior_config_deltas(0, &deltas)
+            .unwrap();
+        grid_tap(&mut runner, 2, 3);
+        let edits = world(&runner)["edits"].clone();
+        assert!(!edits.as_array().unwrap().is_empty(), "{edits}");
+        runner.rebuild_menu();
+        press_key(&mut runner, "behavior.typeDefaults");
+        let dialog = runner.display.confirm_dialog.as_ref().unwrap();
+        assert!(dialog.lines.len() <= super::super::OLED_BODY_ROWS - dialog.options.len());
+        assert!(
+            confirm_text(&runner).ends_with(says),
+            "{}",
+            confirm_text(&runner)
+        );
+        runner.display.confirm_dialog = None;
+        confirm_key(&mut runner, "behavior.typeDefaults");
+
+        let after = world(&runner)["edits"].clone();
+        if cycle_edited {
+            assert!(after.as_array().is_none_or(Vec::is_empty), "{after}");
+        } else {
+            assert_eq!(after, edits);
+        }
+    }
 }

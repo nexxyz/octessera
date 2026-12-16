@@ -170,10 +170,14 @@ impl NativeRunner {
                 (behavior_id != "none").then(|| {
                     let hand_made = platform_core::get_native_behavior(behavior_id)
                         .is_some_and(platform_core::NativeBehavior::is_hand_made);
-                    let world = if self.behavior_defaults_change(layer).1 {
+                    let (changes, in_place) = self.behavior_defaults_change(layer);
+                    let defaults = Value::Object(changes.into_iter().collect());
+                    let world = if in_place {
                         " The world stays."
                     } else if hand_made {
                         " The world restarts; the pattern stays."
+                    } else if self.restart_keeps_pattern_edits(layer, &defaults) {
+                        " The world restarts; your edits stay."
                     } else {
                         " The world restarts."
                     };

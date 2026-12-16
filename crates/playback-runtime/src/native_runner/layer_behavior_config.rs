@@ -306,9 +306,19 @@ impl NativeRunner {
         Ok(Value::Object(shown))
     }
 
-    /// A pattern's place in its cycle follows the transport and its pressed edits are made by
-    /// hand, so new settings keep both; a new Cycle moves where the edits repeat, so it clears
-    /// them.
+    /// Whether a pattern restarted with `config` keeps its pressed edits: they are made by hand,
+    /// so new settings keep them, but a new Cycle moves where they repeat and clears them.
+    pub(super) fn restart_keeps_pattern_edits(&self, layer_index: usize, config: &Value) -> bool {
+        let cycle = config.get("cycleLength").and_then(Value::as_u64);
+        matches!(
+            self.layers.get(layer_index).map(|layer| layer.engine.state()),
+            Some(platform_core::NativeBehaviorState::Pattern(state))
+                if cycle.is_none_or(|cycle| cycle == u64::from(state.cycle_length))
+        )
+    }
+
+    /// A pattern's place in its cycle follows the transport, so new settings keep it, and its
+    /// pressed edits as `restart_keeps_pattern_edits` says.
     fn with_pattern_place(&self, layer_index: usize, config: &Value) -> Value {
         let state = match self
             .layers
@@ -318,10 +328,10 @@ impl NativeRunner {
             Some(platform_core::NativeBehaviorState::Pattern(state)) => state,
             _ => return config.clone(),
         };
+        let keeps_edits = self.restart_keeps_pattern_edits(layer_index, config);
         let mut config = config.as_object().cloned().unwrap_or_default();
         config.insert("phase".into(), json!(state.phase));
-        let cycle = config.get("cycleLength").and_then(Value::as_u64);
-        if cycle.is_none_or(|cycle| cycle == u64::from(state.cycle_length)) {
+        if keeps_edits {
             config.insert("edits".into(), json!(state.edits));
         }
         Value::Object(config)
