@@ -310,3 +310,36 @@ fn a_patch_load_puts_the_clock_on_the_loaded_tempo() {
     assert!(!runner.link_lfos[0].enabled);
     assert_eq!(runner.clock_bpm(), 90.0);
 }
+
+/// Switching a running BPM LFO off, or moving it to another target, puts a note-mode bus Delay
+/// back on the set tempo at once.
+#[test]
+fn an_lfo_leaving_bpm_puts_note_mode_delays_back_on_the_set_tempo() {
+    for how in ["off", "retarget"] {
+        let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+        runner.fx_buses[0].slots[0].fx_type = "delay".into();
+        runner.fx_buses[0].slots[0].params = json!({ "timeMode": "note", "timeNote": "1/8", "timeMs": 250, "feedback": 0.35, "mixPct": 35 });
+        runner.rebuild_menu();
+        lfo_on(&mut runner, "transport.bpm", "1/4", 50);
+        press_play(&mut runner);
+        for _ in 0..5 {
+            pulse(&mut runner);
+        }
+        assert_ne!(runner.fx_buses[0].slots[0].params["timeMs"], 250, "{how}");
+
+        if how == "off" {
+            runner
+                .menu
+                .set_bool_value_for_key("linkLfos.0.enabled", false);
+            runner
+                .apply_or_schedule_menu_key("linkLfos.0.enabled")
+                .unwrap();
+        } else {
+            press_key(&mut runner, "linkLfos.0.target.instruments.0.mixer.volume");
+        }
+        pulse(&mut runner);
+
+        assert_eq!(runner.clock_bpm(), 120.0, "{how}");
+        assert_eq!(runner.fx_buses[0].slots[0].params["timeMs"], 250, "{how}");
+    }
+}

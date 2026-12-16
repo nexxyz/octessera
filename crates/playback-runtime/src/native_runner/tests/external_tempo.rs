@@ -403,3 +403,74 @@ fn a_bus_delay_and_a_held_play_fx_retime_on_the_same_bar() {
     assert_eq!(retimes(&mut runner), (true, true));
     assert_eq!(runner.fx_buses[0].slots[0].params["timeMs"], 498);
 }
+
+/// Switching back to internal sync retimes a note-mode bus Delay from the measured tempo to the
+/// set one; a switch whose tempo is within 0.25% of the timed one sends nothing.
+#[test]
+fn a_sync_switch_retimes_a_bus_delay_only_when_the_tempo_moves() {
+    let mut runner = external_runner();
+    runner.transport.bpm = 120.0;
+    runner.fx_buses[0].slots[0].fx_type = "delay".into();
+    runner.fx_buses[0].slots[0].params = json!({ "timeMode": "note", "timeNote": "1/8", "timeMs": 250, "feedback": 0.35, "mixPct": 35 });
+    runner.rebuild_menu();
+    let mut at = Instant::now();
+    runner.observe_external_clock_tempo_at(at);
+    clocks(&mut runner, &mut at, 100.0, 24);
+    assert_eq!(runner.fx_buses[0].slots[0].params["timeMs"], 300);
+    let time_sends = |runner: &mut NativeRunner| {
+        runner
+            .outbox
+            .drain_audio_commands()
+            .iter()
+            .filter(|command| {
+                matches!(
+                    command,
+                    RuntimeAudioCommand::SetFxBusParam {
+                        param: realtime_engine::synth::FxParamId::TimeMs,
+                        ..
+                    }
+                )
+            })
+            .count()
+    };
+    time_sends(&mut runner);
+
+    runner
+        .menu
+        .set_enum_value_for_key("midiSyncMode", "internal");
+    runner.apply_or_schedule_menu_key("midiSyncMode").unwrap();
+    assert_eq!(runner.fx_buses[0].slots[0].params["timeMs"], 250);
+    assert_eq!(time_sends(&mut runner), 1);
+
+    runner
+        .menu
+        .set_enum_value_for_key("midiSyncMode", "external");
+    runner.apply_or_schedule_menu_key("midiSyncMode").unwrap();
+    assert_eq!(
+        runner.clock_bpm(),
+        120.0,
+        "the measured tempo was forgotten"
+    );
+    assert_eq!(time_sends(&mut runner), 0, "the tempo did not move");
+}
+
+/// A patch loaded under an external clock measured at a fractional tempo times its note-mode bus
+/// Delay to that tempo, not the patch's whole BPM.
+#[test]
+fn a_patch_load_times_a_bus_delay_to_a_fractional_measured_tempo() {
+    let mut runner = external_runner();
+    runner.transport.bpm = 120.0;
+    let mut at = Instant::now();
+    runner.observe_external_clock_tempo_at(at);
+    clocks(&mut runner, &mut at, 99.5, 24);
+    let mut patch = runner.patch_payload().unwrap();
+    patch["runtimeConfig"]["mixer"]["buses"][0]["slot1"] = json!({
+        "type": "delay",
+        "delay": { "timeMode": "note", "timeNote": "1/4", "timeMs": 500, "feedback": 0.35, "mixPct": 35 }
+    });
+
+    runner.apply_patch_payload_preserving_device(patch).unwrap();
+
+    assert_eq!(runner.fx_buses[0].slots[0].fx_type, "delay");
+    assert_eq!(runner.fx_buses[0].slots[0].params["timeMs"], 603);
+}
