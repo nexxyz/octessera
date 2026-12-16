@@ -86,8 +86,7 @@ play the effect; let go and it winds down on its own terms.
 
 - Stutter, gate and dub have a **Rate Mode** or **Time Mode**, just like a bus
   Delay: `Hz` or `ms` for a fixed rate or time, `note` to lock it to the
-  tempo (and to an incoming clock, even mid-hold). A dub you let go of trails
-  off at the time it had when you let go.
+  tempo (and to an incoming clock, even mid-hold).
 - Each FX Type keeps its own settings while you flip through the list, and
   **Defaults** at the bottom of the page puts the current one back to stock.
   Tiles you already assigned keep exactly what they got.
