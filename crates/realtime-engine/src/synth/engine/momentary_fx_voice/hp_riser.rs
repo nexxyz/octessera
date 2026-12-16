@@ -1,5 +1,6 @@
 use super::octave_sweep::{OctaveSweep, OctaveSweepParams};
 use super::{ms_param_len, pct_param};
+use crate::synth::fx::blend::lerp2;
 use crate::synth::runtime_state::BiquadState;
 use crate::synth::types::FilterType;
 use serde_json::Value;
@@ -65,9 +66,6 @@ impl HpRiserVoice {
         let wet_l = self.filt_l.process_prepared(left);
         let wet_r = self.filt_r.process_prepared(right);
         let blend = (self.sweep.pos / ENGAGE_SPAN).min(1.0);
-        (
-            left + (wet_l - left) * blend,
-            right + (wet_r - right) * blend,
-        )
+        lerp2((left, right), (wet_l, wet_r), blend)
     }
 }

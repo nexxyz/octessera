@@ -1,4 +1,5 @@
 use super::*;
+use crate::synth::fx::blend::crossfade2;
 
 const TUNED_SAMPLE_RATE: u32 = 44_100;
 
@@ -90,7 +91,7 @@ pub(in crate::synth::fx) fn process_vinyl_mono_bus(
     let noise = next_noise(state) * state.crackle_amp;
     let crackle_l = noise * (1.0 - state.crackle_pan).clamp(0.0, 1.5);
 
-    mix_sample(input, wet_l + crackle_l, params.mix)
+    crossfade(input, wet_l + crackle_l, params.mix)
 }
 
 pub(in crate::synth::fx) fn process_vinyl_stereo(
@@ -123,9 +124,10 @@ pub(in crate::synth::fx) fn process_vinyl_stereo(
     let crackle_l = noise * (1.0 - state.crackle_pan).clamp(0.0, 1.5);
     let crackle_r = noise * (1.0 + state.crackle_pan).clamp(0.0, 1.5);
 
-    (
-        mix_sample(left, wet_l + crackle_l, params.mix),
-        mix_sample(right, wet_r + crackle_r, params.mix),
+    crossfade2(
+        (left, right),
+        (wet_l + crackle_l, wet_r + crackle_r),
+        params.mix,
     )
 }
 

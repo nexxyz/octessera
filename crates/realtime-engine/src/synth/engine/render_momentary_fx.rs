@@ -1,3 +1,4 @@
+use super::super::fx::blend::lerp2;
 use super::retired_state::store_retired_momentary;
 use super::*;
 
@@ -98,7 +99,7 @@ fn process_momentary_fx_state(
         return Some((wet_l, wet_r));
     };
     let gain = fade.toward(0.0);
-    Some((left + (wet_l - left) * gain, right + (wet_r - right) * gain))
+    Some(lerp2((left, right), (wet_l, wet_r), gain))
 }
 
 #[cfg(test)]

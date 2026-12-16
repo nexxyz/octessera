@@ -4,6 +4,7 @@ use super::types::*;
 use std::f32::consts::PI;
 
 mod algorithms;
+pub(super) mod blend;
 mod bus;
 mod master;
 mod state;

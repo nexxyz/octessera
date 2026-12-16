@@ -1,4 +1,5 @@
 use super::{param_f32, pct_param};
+use crate::synth::fx::blend::crossfade_or_dry2;
 use crate::synth::fx::{comb_bank_frame, comb_buffers};
 use crate::synth::runtime_state::ms_to_samples;
 use serde_json::Value;
@@ -98,7 +99,7 @@ impl FreezeVoice {
                 DAMP,
             );
             let activation_gain = self.activation_gain();
-            mix_output(left, right, wet_l, wet_r, mix * activation_gain * fade)
+            crossfade_or_dry2((left, right), (wet_l, wet_r), mix * activation_gain * fade)
         } else {
             let activation_gain = self.activation_gain();
             let inject_gain = self.inject_gain();
@@ -110,7 +111,7 @@ impl FreezeVoice {
                 FEEDBACK,
                 DAMP,
             );
-            mix_output(left, right, wet_l, wet_r, mix * activation_gain)
+            crossfade_or_dry2((left, right), (wet_l, wet_r), mix * activation_gain)
         }
     }
 
@@ -140,14 +141,4 @@ impl FreezeVoice {
         }
         gain
     }
-}
-
-fn mix_output(left: f32, right: f32, wet_l: f32, wet_r: f32, effective_mix: f32) -> (f32, f32) {
-    if effective_mix == 0.0 {
-        return (left, right);
-    }
-    (
-        left * (1.0 - effective_mix) + wet_l * effective_mix,
-        right * (1.0 - effective_mix) + wet_r * effective_mix,
-    )
 }

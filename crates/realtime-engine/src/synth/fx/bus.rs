@@ -1,4 +1,5 @@
 use super::algorithms::*;
+use super::blend::crossfade;
 use super::{FxBusParams, FxBusState, PI};
 
 pub(in crate::synth) fn process_fx_bus_slot(
@@ -76,7 +77,7 @@ pub(in crate::synth) fn process_fx_bus_slot(
             let wet = comb_bank_step(bufs, idxs, lp, [comb_input; 4], decay, damp)
                 .iter()
                 .fold(0.0, |wet, delayed| wet + delayed);
-            (input * (1.0 - mix) + wet * 0.25 * mix).clamp(-1.5, 1.5)
+            crossfade(input, wet * 0.25, mix).clamp(-1.5, 1.5)
         }
         FxBusParams::Glitch {
             chance,

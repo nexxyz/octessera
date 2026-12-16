@@ -193,7 +193,7 @@ pub(in crate::synth) fn process_delay(
     buf[*idx] = (input + delayed * feedback).clamp(-2.0, 2.0);
     *idx = (*idx + 1) % buf.len();
     cache.written = (cache.written + 1).min(buf.len());
-    (input * (1.0 - mix) + delayed * mix).clamp(-1.5, 1.5)
+    crossfade(input, delayed, mix).clamp(-1.5, 1.5)
 }
 
 pub(in crate::synth) fn process_mod_delay(
@@ -219,7 +219,7 @@ pub(in crate::synth) fn process_mod_delay(
     buf[*idx] = (input + delayed * params.feedback).clamp(-2.0, 2.0);
     *idx = (*idx + 1) % buf.len();
     *phase = wrap_phase(*phase + cache.phase_inc);
-    (input * (1.0 - params.mix) + delayed * params.mix).clamp(-1.5, 1.5)
+    crossfade(input, delayed, params.mix).clamp(-1.5, 1.5)
 }
 
 /// Splits the delay into whole samples and a fraction before wrapping, so the fraction keeps

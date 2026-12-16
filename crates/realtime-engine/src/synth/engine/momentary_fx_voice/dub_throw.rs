@@ -1,4 +1,5 @@
 use super::{pct_param, pulses_len, synced_len, synced_pulses, GainRamp, ENVELOPE_MS};
+use crate::synth::fx::blend::send2;
 use crate::synth::fx::{delay_line_state, process_delay, FxBusState};
 use crate::synth::types::MIN_TEMPO_BPM;
 use serde_json::Value;
@@ -127,6 +128,6 @@ impl DubThrowVoice {
             self.quiet_frames = 0;
         }
         let mix = self.params.mix * tail;
-        (left + wet_l * mix, right + wet_r * mix)
+        send2((left, right), (wet_l, wet_r), mix)
     }
 }

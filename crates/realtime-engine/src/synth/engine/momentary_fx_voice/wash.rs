@@ -1,4 +1,5 @@
 use super::{ms_param_len, pct_param, GainRamp, ENVELOPE_MS};
+use crate::synth::fx::blend::lerp2;
 use crate::synth::fx::{comb_bank_frame, comb_buffers, resident_zeros};
 use serde_json::Value;
 use std::collections::BTreeMap;
@@ -126,7 +127,7 @@ impl WashVoice {
             DAMP,
         );
         let mix = self.params.mix * swell;
-        (left + (wet_l - left) * mix, right + (wet_r - right) * mix)
+        lerp2((left, right), (wet_l, wet_r), mix)
     }
 
     fn diffuse(&mut self, index: usize, input: f32) -> f32 {

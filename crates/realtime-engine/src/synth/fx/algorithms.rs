@@ -1,3 +1,4 @@
+use super::blend::crossfade;
 use super::*;
 
 mod comb_bank;
@@ -53,10 +54,6 @@ pub(super) struct CompressorParams {
     pub(super) mix: f32,
 }
 
-pub(super) fn mix_sample(dry: f32, wet: f32, mix: f32) -> f32 {
-    dry * (1.0 - mix) + wet * mix
-}
-
 /// The saturator's `1 / tanh(drive)`, worked out again only when Drive moves.
 #[derive(Clone, Copy, Debug)]
 pub(in crate::synth) struct SaturatorCurve {
@@ -96,14 +93,14 @@ pub(super) fn process_saturator(
     } else {
         (input * drive).tanh() * curve.scale(drive)
     };
-    mix_sample(input, y, mix)
+    crossfade(input, y, mix)
 }
 
 /// Drive is the gain above unity into a hard clip at Clip, so Drive 0 passes the sound clean up
 /// to Clip.
 pub(super) fn process_distortion(input: f32, drive: f32, clip: f32, mix: f32) -> f32 {
     let y = (input * (1.0 + drive)).clamp(-clip, clip);
-    mix_sample(input, y, mix)
+    crossfade(input, y, mix)
 }
 
 /// Chance is rolled once per slice, just before the fade at the end of the slice before. A hit
@@ -199,7 +196,7 @@ pub(super) fn process_glitch(
         *after = 0;
         input
     };
-    input * (1.0 - mix) + wet * mix
+    crossfade(input, wet, mix)
 }
 
 /// A zeroed buffer with every page written, so the audio thread never takes the page faults of
@@ -328,7 +325,7 @@ pub(in crate::synth) fn crush_sample(
         let half_levels = (1_u32 << bits.min(16)) as f32 * 0.5;
         (*last * half_levels).round() / half_levels
     };
-    input * (1.0 - mix) + crushed * mix
+    crossfade(input, crushed, mix)
 }
 
 pub(super) fn process_compressor(
@@ -342,7 +339,7 @@ pub(super) fn process_compressor(
         return input;
     };
     let gain = compressor_gain(env, input.abs(), &params, sample_rate);
-    mix_sample(input, input * gain, params.mix)
+    crossfade(input, input * gain, params.mix)
 }
 
 pub(super) fn compressor_gain(

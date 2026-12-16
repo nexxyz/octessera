@@ -1,4 +1,5 @@
 use super::{param_f32, pct_param, GainRamp, ENVELOPE_MS};
+use crate::synth::fx::blend::crossfade2;
 use crate::synth::fx::resident_zeros;
 use serde_json::Value;
 use std::collections::BTreeMap;
@@ -173,8 +174,7 @@ impl StutterVoice {
                 wet_r = wet_r * fade_in + self.right[end_read] * (1.0 - fade_in);
             }
 
-            l = l * (1.0 - eff_wet) + wet_l * eff_wet;
-            r = r * (1.0 - eff_wet) + wet_r * eff_wet;
+            (l, r) = crossfade2((l, r), (wet_l, wet_r), eff_wet);
             self.write += 1;
             if self.write >= segment_len {
                 self.write = 0;
