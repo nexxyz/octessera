@@ -189,7 +189,7 @@ fn aux_turn_toast_schedules_no_scroll_steps() {
     let start = Instant::now();
     let mut runner = runner_at(start);
     runner.display.held_turn_toast =
-        Some(("I1 Filter Cutoff: ".into(), "I1 Filter Cutoff: 56".into()));
+        Some(("I1 Filter Cutoff: ".into(), "I1 Filter Cutoff: ".into()));
     long_toast(&mut runner, "I1 Filter Cutoff: 56", start);
 
     assert_eq!(runner.next_display_state_deadline_after(Some(start)), None);

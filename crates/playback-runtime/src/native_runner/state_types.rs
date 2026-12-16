@@ -116,7 +116,8 @@ pub(super) struct NativeDisplayState {
     pub(super) toast: Option<NativeToast>,
     pub(super) toast_expires_at: Option<Instant>,
     pub(super) aux_turn_toast_cooldown_until: Option<Instant>,
-    /// The visible Aux turn toast's target head and the message it shows, shortened or not.
+    /// The visible Aux turn toast's target head and the head it shows, shortened or not, which
+    /// stays while repeated turns swap the value.
     pub(super) held_turn_toast: Option<(String, String)>,
     /// The target context the bound pickers were last named in (`aux_target_context`).
     pub(super) bound_pickers_context: Option<u64>,

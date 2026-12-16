@@ -201,15 +201,22 @@ pub(super) fn assert_aux_turn_steps_row(row: &MappableRow) {
         let target = runner.aux_key_label_with_target(row.key);
         assert!(target.contains(&label), "{}: {target}", row.key);
         match toast.rsplit_once(": ") {
-            Some((_, value)) if !toast.starts_with("Trn-") => assert_eq!(
-                toast,
-                fitted_turn_toast(&format!("{target}: "), value),
-                "{}",
+            Some((_, value)) if !toast.starts_with("Trn-") => assert!(
+                shown_for_a_value_this_wide_or_wider(&format!("{target}: "), value, &toast),
+                "{}: {toast}",
                 row.key
             ),
             _ => assert!(toast.contains(&target), "{}: {toast}", row.key),
         }
     }
+}
+
+/// A held turn toast keeps the head an earlier, wider value shortened it to.
+fn shown_for_a_value_this_wide_or_wider(head: &str, value: &str, toast: &str) -> bool {
+    (value.chars().count()..=17).any(|width| {
+        let fitted = fitted_turn_toast(head, &"0".repeat(width));
+        format!("{}{value}", &fitted[..fitted.len() - width]) == toast
+    })
 }
 
 #[test]

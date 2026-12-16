@@ -299,3 +299,15 @@ fn a_long_turn_toast_shows_the_footer_hints_short_form_with_its_whole_value() {
     );
     assert_eq!(runner.snapshot().unwrap()["display"]["toast"], message);
 }
+
+#[test]
+fn repeated_turns_keep_the_short_head_their_toast_shows() {
+    let mut runner = board_runner();
+    let head = "L1 Y Cutoff From: ".to_string();
+    runner.show_or_queue_aux_turn_toast(head.clone(), "64".into());
+    assert_eq!(toast(&runner), "L1 Y Ctff Frm: 64");
+    runner.show_or_queue_aux_turn_toast(head.clone(), "5".into());
+    assert_eq!(toast(&runner), "L1 Y Ctff Frm: 5");
+    runner.show_or_queue_aux_turn_toast(head, "127".into());
+    assert_eq!(toast(&runner), "L1 Y Ctff Frm: 127");
+}

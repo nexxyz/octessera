@@ -2,6 +2,7 @@ use std::time::{Duration, Instant};
 
 use super::super::{NativeRunner, NativeToast, PendingNativeToast, AUTO_SAVE_FLASH_MS};
 use super::text::{fitted_turn_toast, toast_lifetime};
+use crate::oled_frame::TOAST_RECT;
 
 pub(in crate::native_runner) const AUX_TURN_TOAST_HOLD: Duration = Duration::from_millis(1200);
 
@@ -66,7 +67,7 @@ impl NativeRunner {
     /// then stays at its rightmost position.
     pub(in crate::native_runner) fn toast_holds_at_end(&self) -> bool {
         match (&self.display.toast, &self.display.held_turn_toast) {
-            (Some(toast), Some((_, shown))) => toast.message == *shown,
+            (Some(toast), Some((_, shown_head))) => toast.message.starts_with(shown_head.as_str()),
             _ => false,
         }
     }
@@ -133,11 +134,15 @@ impl NativeRunner {
             .is_some_and(|(held, _)| *held == head)
             && self.toast_holds_at_end()
         {
-            let message = fitted_turn_toast(&head, &value);
+            let shown_head = self.display.held_turn_toast.take().map(|(_, shown)| shown);
+            let kept = shown_head
+                .map(|shown| format!("{shown}{value}"))
+                .filter(|message| message.chars().count() <= TOAST_RECT.columns());
+            let message = kept.unwrap_or_else(|| fitted_turn_toast(&head, &value));
             if let Some(toast) = &mut self.display.toast {
                 toast.message.clone_from(&message);
             }
-            self.display.held_turn_toast = Some((head, message));
+            self.display.held_turn_toast = Some((head, shown_head_of(message, &value)));
             self.display.toast_expires_at = Some(now + AUX_TURN_TOAST_HOLD);
             self.pending.pending_aux_turn_toast = None;
             return;
@@ -156,8 +161,14 @@ impl NativeRunner {
             shown_at: self.display.transients.now(),
         });
         self.display.toast_expires_at = Some(now + AUX_TURN_TOAST_HOLD);
-        self.display.held_turn_toast = Some((head, message));
+        self.display.held_turn_toast = Some((head, shown_head_of(message, &value)));
         self.display.aux_turn_toast_cooldown_until = Some(now + Duration::from_millis(500));
         self.pending.pending_aux_turn_toast = None;
     }
+}
+
+/// The head a turn toast shows before its value, shortened or not.
+fn shown_head_of(mut message: String, value: &str) -> String {
+    message.truncate(message.len() - value.len());
+    message
 }
