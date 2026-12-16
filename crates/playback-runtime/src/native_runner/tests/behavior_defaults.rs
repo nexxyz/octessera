@@ -101,3 +101,30 @@ fn defaults_keeps_the_world_of_every_behavior_untouched_or_edited_in_place() {
         }
     }
 }
+
+#[test]
+fn a_patch_saves_every_setting_of_the_behavior_a_layer_plays() {
+    for behavior in platform_core::list_native_behavior_ids()
+        .iter()
+        .filter(|behavior| **behavior != "none")
+    {
+        let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+        runner.active_layer_index = 0;
+        select_behavior(&mut runner, behavior);
+        let payload = runner.config_payload();
+        let patch = crate::split_system_patch_documents(&payload).unwrap().patch;
+        let block = &patch["runtimeConfig"]["layers"][0]["build"][*behavior];
+        let defaults = super::super::behavior_settings::behavior_default_settings(behavior);
+        let defaults = defaults.as_object().unwrap();
+        assert!(
+            !defaults.is_empty() || block.is_object(),
+            "{behavior}: {block}"
+        );
+        for field in defaults.keys() {
+            assert!(
+                block.get(field).is_some(),
+                "{behavior} saves {field}: {block}"
+            );
+        }
+    }
+}

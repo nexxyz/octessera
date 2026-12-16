@@ -78,6 +78,32 @@ pub(super) fn behavior_default_settings(behavior_id: &str) -> Value {
         .unwrap_or_else(|| Value::Object(Map::new()))
 }
 
+/// The settings block a patch saves for the behavior a layer plays: every setting as `config`
+/// holds it, else as the saved `world` has it, else at its default.
+pub(super) fn full_behavior_block(
+    behavior_id: &str,
+    config: &Value,
+    world: Option<&Value>,
+) -> Value {
+    let mut block = behavior_default_settings(behavior_id);
+    let Value::Object(fields) = &mut block else {
+        return block;
+    };
+    for (field, value) in fields.iter_mut() {
+        if let Some(setting) = world.and_then(|world| platform_core::world_setting(world, field)) {
+            *value = setting.clone();
+        }
+    }
+    if let Value::Object(config) = config {
+        fields.extend(
+            config
+                .iter()
+                .map(|(field, value)| (field.clone(), value.clone())),
+        );
+    }
+    block
+}
+
 impl super::NativeRunner {
     /// The key of layer `layer_index`'s setting `field` under the behavior it plays.
     pub(super) fn behavior_setting_key(&self, layer_index: usize, field: &str) -> String {

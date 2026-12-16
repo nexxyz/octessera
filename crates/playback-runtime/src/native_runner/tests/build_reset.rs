@@ -89,7 +89,7 @@ fn menu_number(runner: &NativeRunner, layer: usize, field: &str) -> i32 {
         .unwrap()
 }
 
-/// The shipped patch holds its layers' settings in their saved worlds; Reset starts a layer over
+/// The shipped patch holds its layers' settings in their blocks and saved worlds; Reset starts a layer over
 /// with the values its menu shows.
 #[test]
 fn build_reset_on_a_factory_layer_keeps_the_values_the_menu_shows() {
@@ -122,7 +122,9 @@ fn build_reset_on_a_factory_layer_keeps_the_values_the_menu_shows() {
 #[test]
 fn a_restart_row_on_a_factory_layer_keeps_the_other_rows() {
     let mut runner = factory_runner_with(|patch| {
-        patch["runtimeConfig"]["layers"][4]["build"]["savedState"]["density"] = json!(5);
+        let build = &mut patch["runtimeConfig"]["layers"][4]["build"];
+        build["twinkle"]["density"] = json!(5);
+        build["savedState"]["density"] = json!(5);
     });
     assert_eq!(runner.layers[4].behavior_id, "twinkle");
     runner.rebuild_menu();

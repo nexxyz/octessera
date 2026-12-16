@@ -125,7 +125,7 @@ fn a_manual_save_after_a_lenient_load_writes_the_default_over_the_field() {
     else {
         panic!("expected Save Default");
     };
-    assert_eq!(saved_spawn_step(&payload), (&Value::Null, &json!(0)));
+    assert_eq!(saved_spawn_step(&payload), (&json!(0), &json!(0)));
 }
 
 #[test]
@@ -147,7 +147,7 @@ fn turning_auto_save_back_on_saves_again() {
     }
     assert!(runner.auto_save_default);
     let patch = autosave(&mut runner).expect("autosave after turning it back on");
-    assert_eq!(saved_spawn_step(&patch), (&Value::Null, &json!(0)));
+    assert_eq!(saved_spawn_step(&patch), (&json!(0), &json!(0)));
 }
 
 #[test]

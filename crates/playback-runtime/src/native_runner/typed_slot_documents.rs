@@ -1,10 +1,10 @@
 //! Where a patch document holds each typed slot's type blocks: saving trims the blocks of the
 //! types a slot is not using to what differs from their defaults, and loading fills them back.
 //! An instrument holds a block for every type; an FX slot and the Play FX editor only for the
-//! types they played. A layer's behavior blocks need no filling: a behavior takes its own
-//! defaults for every setting a block leaves out.
+//! types they played. A layer's unused behavior blocks need no filling: a behavior takes its own
+//! defaults for every setting a block leaves out; the playing behavior's block loads in full.
 
-use super::behavior_settings::{behavior_default_settings, is_behavior_block};
+use super::behavior_settings::{behavior_default_settings, full_behavior_block, is_behavior_block};
 use super::instrument_audio_payload::instrument_audio_payload;
 use super::instrument_type::INSTRUMENT_TYPE_BLOCKS;
 use super::play_fx::config::play_fx_default_params;
@@ -210,6 +210,23 @@ pub(super) fn fill_inactive_type_blocks(document: &mut Value) {
                 .entry(block)
                 .or_insert_with(|| Value::Object(Default::default()));
             fill_from_defaults(value, defaults);
+        }
+    }
+    let layers = document
+        .pointer_mut("/runtimeConfig/layers")
+        .and_then(Value::as_array_mut);
+    for build in layers
+        .into_iter()
+        .flatten()
+        .filter_map(|layer| layer.get_mut("build")?.as_object_mut())
+    {
+        let Some(active) = build.get("behaviorId").and_then(Value::as_str) else {
+            continue;
+        };
+        let active = active.to_string();
+        if let Some(block) = build.get(&active).filter(|block| block.is_object()) {
+            let full = full_behavior_block(&active, block, build.get("savedState"));
+            build.insert(active, full);
         }
     }
 }

@@ -5,7 +5,7 @@
 //! slot's type lacks did nothing and goes.
 
 use super::added_config_keys::{for_each_object, for_each_value};
-use super::behavior_settings::behavior_setting_kind;
+use super::behavior_settings::{behavior_setting_kind, full_behavior_block};
 use super::fx_param_specs::fx_type_has_field;
 use super::menu_key_upgrade::LABELED_TARGETS;
 use super::play_fx::config::play_fx_param_specs;
@@ -109,14 +109,12 @@ fn move_behavior_configs(runtime: &mut Value, types: &mut SlotTypes) {
                 build.entry(behavior_id).or_insert(config);
             }
         }
-        let active = active.filter(Value::is_object);
         if kind != "none" {
-            // A null config read its settings from the saved world, as an empty block does, so
-            // a remembered config the world never played does not take its place.
-            build.insert(
-                kind.clone(),
-                active.unwrap_or_else(|| Value::Object(Map::new())),
-            );
+            // A null config read its settings from the saved world, so the world fills what the
+            // config leaves out, and a remembered config the world never played does not.
+            let config = active.filter(Value::is_object).unwrap_or(Value::Null);
+            let block = full_behavior_block(&kind, &config, build.get("savedState"));
+            build.insert(kind.clone(), block);
         }
     }
 }
@@ -174,7 +172,37 @@ fn move_params_under_types(runtime: &mut Value, types: &mut SlotTypes) {
 #[cfg(test)]
 mod tests {
     use super::upgrade_typed_slot_keys;
+    use crate::native_runner::behavior_settings::behavior_default_settings;
     use serde_json::json;
+
+    #[test]
+    fn an_old_behavior_config_moves_in_full_and_its_history_as_saved() {
+        let mut document = json!({ "runtimeConfig": { "layers": [{ "build": {
+            "behaviorId": "life",
+            "behaviorConfig": { "spawnStep": 3 },
+            "behaviorConfigHistory": { "bubbles": { "spawnStep": 2 } },
+            "savedState": { "randomCellsPerTick": 2 }
+        } }] } });
+        upgrade_typed_slot_keys(&mut document);
+        let build = &document["runtimeConfig"]["layers"][0]["build"];
+        let life = build["life"].as_object().unwrap();
+        let defaults = behavior_default_settings("life");
+        let fields = defaults.as_object().unwrap();
+        assert!(
+            fields.keys().eq(life.keys()),
+            "every Life setting: {life:?}"
+        );
+        assert_eq!(life["spawnStep"], 3);
+        assert_eq!(life["randomCellsPerTick"], 2);
+        for (field, value) in fields {
+            if !["spawnStep", "randomCellsPerTick"].contains(&field.as_str()) {
+                assert_eq!(&life[field], value, "{field} at its default");
+            }
+        }
+        assert_eq!(build["bubbles"], json!({ "spawnStep": 2 }));
+        assert!(build.get("behaviorConfig").is_none());
+        assert!(build.get("behaviorConfigHistory").is_none());
+    }
 
     #[test]
     fn old_fx_params_and_their_targets_move_under_the_slot_type() {
