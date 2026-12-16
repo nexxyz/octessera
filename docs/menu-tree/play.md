@@ -31,8 +31,9 @@ Play
 │   ├── FX Type: [none | stutter | freeze | filter sweep | pitch | tape stop | reverse | gate | dub |
 │   │             wash | HP riser | crush]   ← stored as filter_sweep, pitch_shift, tape_stop, trance_gate, dub_throw, hp_riser
 │   ├── Insert: [master | B1..B4 | I1..I8]   ← stored as fx_bus_n and instrument_n
-│   ├── ... params of the FX Type (see Play FX)
+│   ├── ... params of the FX Type (see Play FX); keys `play.fx.<type>.<param>`
 │   ├── Assign (action)
+│   ├── Defaults (action)                ← confirm, then this effect's rows back to their defaults; not on `none`
 │   └── Aux Map (group)                  ← the Play FX params/actions that auto-map to aux, with their aux markers
 ├── XY (group)
 │   ├── X Axis: <target | (none)> (picker)   ← parameter picker
@@ -277,6 +278,9 @@ The menu lists the technical bank, then the musical bank, then Recording.
   already holds the same FX clears it: `Cleared`), and Back leaves assignment without
   changing stored tiles. The tile stores the
   type, `Insert`, and current parameter values. Mapping `none` clears a tile.
+- The editor remembers each `FX Type`'s rows: switching back brings them back, a first pick
+  starts at the defaults, and `Defaults` resets only the selected type's rows; stamped tiles keep
+  theirs (see [Typed slots](../menu-and-controls-spec.md#typed-slots)).
 - `Insert` defaults to `master`. Options list `master`, then the FX buses, then the instruments.
   Insertion points: `instrument_n` on the instrument's outgoing signal before routing/pan; `fx_bus_n`
   on the bus output after its slot FX; `master` after the final mix. An instrument or bus insert

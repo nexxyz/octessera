@@ -108,7 +108,7 @@ pub(crate) fn xy_binding_can_drive_link_fx_bus_and_global_fx_params() {
     runner.set_param_binding_target(
         "xy:y",
         Some(number_binding(
-            "play.fx.params.rateHz",
+            "play.fx.stutter.rateHz",
             "Rate",
             1.0,
             32.0,

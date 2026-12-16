@@ -185,11 +185,15 @@ impl NativeRunner {
             }
             return changed;
         } else if let Some(field) = key.strip_prefix("play.fx.") {
-            if apply_play_fx_binding_value(&mut self.play_fx_selected, field, value) {
-                if let Some(param) = field.strip_prefix("params.") {
+            let old_type = self.play_fx_selected.fx_type.clone();
+            let selected = (&mut self.play_fx_selected, &mut self.play_fx_memory);
+            if apply_play_fx_binding_value(selected, field, value) {
+                if let Some((_, param)) = super::play_fx::config::play_fx_param_key(key) {
                     self.update_held_play_fx_param(param);
                 } else if field == "type" {
                     self.with_menu_config(|menu, config| menu.show_play_fx_rows(config));
+                    let new_type = self.play_fx_selected.fx_type.clone();
+                    self.finish_type_switch("play.fx.", Some(&old_type), Some(new_type));
                 }
                 return true;
             }

@@ -2,14 +2,19 @@
 //! the type the slot left stay saved but do nothing, and a toast counts them.
 
 use super::menu_apply::fast_fx_bus::audio_params_for_fx;
-use super::{fx_default_params, InstrumentType, NativeRunner};
-use crate::native_menu::format_values::fx_type_label;
+use super::play_fx::config::PlayFxConfig;
+use super::{fx_default_params, InstrumentType, NativeRunner, Value};
+use crate::native_menu::format_values::{format_display_value, fx_type_label, title_case};
 use crate::native_menu::TypedSlot;
 use crate::protocol::RuntimeAudioCommand;
 
 /// An FX type's label, `None` for an empty slot.
 fn fx_label(fx_type: &str) -> Option<String> {
     (fx_type != "none").then(|| fx_type_label(fx_type).to_string())
+}
+
+fn play_fx_label(fx_type: &str) -> Option<String> {
+    (fx_type != "none").then(|| title_case(&format_display_value(Some("play.fx.type"), fx_type)))
 }
 
 impl NativeRunner {
@@ -93,6 +98,7 @@ impl NativeRunner {
             TypedSlot::Instrument(index) => self.reset_instrument_type_to_defaults(index),
             TypedSlot::BusFx { bus, slot } => self.reset_bus_fx_to_defaults(bus, slot),
             TypedSlot::MasterFx(slot) => self.reset_master_fx_to_defaults(slot),
+            TypedSlot::PlayFx => self.reset_play_fx_to_defaults(),
         };
         if let Some(label) = label {
             self.show_toast(format!("Defaults: {label}"));
@@ -132,6 +138,11 @@ impl NativeRunner {
                 let fx_type = self.global_fx_slots.get(slot)?;
                 Some((format!("Global Slot {}", slot + 1), fx_label(fx_type)?, ""))
             }
+            TypedSlot::PlayFx => Some((
+                "Play FX".into(),
+                play_fx_label(&self.play_fx_selected.fx_type)?,
+                " Stamped tiles stay.",
+            )),
         }
     }
 
@@ -171,6 +182,22 @@ impl NativeRunner {
         });
         self.rebase_modulation_keys_under(&format!("mixer.master.slots.{slot}.{fx_type}."));
         self.show_global_fx_slot_type(slot);
+        self.mark_fast_autosave_dirty();
+        Some(label)
+    }
+
+    /// The Play FX editor's type takes its default params; `None` when it is `none`. A held
+    /// effect of that type plays them at once; stamped tiles keep theirs.
+    fn reset_play_fx_to_defaults(&mut self) -> Option<String> {
+        let fx_type = self.play_fx_selected.fx_type.clone();
+        let label = play_fx_label(&fx_type)?;
+        let defaults = PlayFxConfig::with_params(&fx_type, "master", &Value::Null).params;
+        self.play_fx_selected.params = defaults.clone();
+        for param in defaults.keys() {
+            self.update_held_play_fx_param(param);
+        }
+        self.rebase_modulation_keys_under(&format!("play.fx.{fx_type}."));
+        self.with_menu_config(|menu, config| menu.show_play_fx_rows(config));
         self.mark_fast_autosave_dirty();
         Some(label)
     }

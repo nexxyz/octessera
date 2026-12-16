@@ -1,7 +1,8 @@
 use super::super::fx_param_specs::fx_field_param;
 use super::super::play_fx::config::{
-    is_play_fx_target, play_fx_param_specs, play_fx_types, PlayFxConfig,
+    is_play_fx_target, play_fx_default_params, play_fx_param_specs, play_fx_types, PlayFxConfig,
 };
+use super::super::type_memory::TypeMemory;
 use super::super::{derive_bus_name, Value, PAN_POSITION_COUNT};
 use super::value::{apply_fx_param_binding_value, apply_fx_slot_type_value, apply_u8_value};
 use crate::native_menu::{is_valid_fx_bus_slot_type, is_valid_global_fx_slot_type};
@@ -64,7 +65,7 @@ pub(super) fn apply_global_fx_binding_value(
 }
 
 pub(super) fn apply_play_fx_binding_value(
-    selected: &mut PlayFxConfig,
+    (selected, memory): (&mut PlayFxConfig, &mut TypeMemory),
     field: &str,
     value: Value,
 ) -> bool {
@@ -79,9 +80,13 @@ pub(super) fn apply_play_fx_binding_value(
             if selected.fx_type == value {
                 return false;
             }
-            *selected = PlayFxConfig::sanitized(value, &selected.target_key, |key| {
-                selected.params.get(key).copied()
-            });
+            let params = memory.switch(
+                &selected.fx_type,
+                selected.params_value(),
+                value,
+                play_fx_default_params,
+            );
+            *selected = PlayFxConfig::with_params(value, &selected.target_key, &params);
             true
         }
         "target" => {
@@ -95,7 +100,13 @@ pub(super) fn apply_play_fx_binding_value(
             true
         }
         field => {
-            let (Some(key), Some(value)) = (field.strip_prefix("params."), value.as_f64()) else {
+            let Some(key) = field
+                .strip_prefix(selected.fx_type.as_str())
+                .and_then(|rest| rest.strip_prefix('.'))
+            else {
+                return false;
+            };
+            let Some(value) = value.as_f64() else {
                 return false;
             };
             let Some(spec) = play_fx_param_specs(&selected.fx_type)

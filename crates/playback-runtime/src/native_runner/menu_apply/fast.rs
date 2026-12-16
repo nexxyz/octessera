@@ -1,5 +1,6 @@
 use std::time::{Duration, Instant};
 
+use super::super::play_fx::config::play_fx_param_key;
 use super::super::NativeRunner;
 pub(super) use super::fast_structural::structural_draft_key;
 
@@ -52,7 +53,7 @@ impl NativeRunner {
         if key == "play.fx.type" {
             return self.fast_play_fx_type_key(key);
         }
-        if key == "play.fx.target" || key.starts_with("play.fx.params.") {
+        if key == "play.fx.target" || play_fx_param_key(key).is_some() {
             return self.fast_play_fx_value_key(key);
         }
         if let Some(applied) = self.apply_runtime_menu_key_fast(key) {

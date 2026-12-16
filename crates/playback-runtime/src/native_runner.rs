@@ -408,6 +408,7 @@ pub struct NativeRunner {
     global_fx_slots: Vec<String>,
     global_fx_params: Vec<Value>,
     global_fx_memory: Vec<type_memory::TypeMemory>,
+    play_fx_memory: type_memory::TypeMemory,
     sample_browser: Option<NativeSampleBrowser>,
     sample_availability: Vec<Vec<NativeSampleAvailability>>,
     sample_builtin_favourite_dirs: Vec<String>,

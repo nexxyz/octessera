@@ -261,6 +261,7 @@ fn is_opaque_path(path: &str) -> bool {
 /// params: the config schema checks them by type.
 fn is_dynamic_params_path(path: &str) -> bool {
     path.ends_with(".params")
+        || path.ends_with(".playFx.selected")
         || (path.contains(".mixer.buses[")
             && [".slot1", ".slot2", ".slot3"]
                 .iter()

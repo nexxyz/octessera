@@ -15,6 +15,7 @@ pub struct NativeConfigSnapshot {
     xy_invert_y: bool,
     layers: Vec<NativeLayerConfigSnapshot>,
     play_fx_selected: play_fx::config::PlayFxConfig,
+    play_fx_memory: super::type_memory::TypeMemory,
     play_fx_assignments: Vec<NativePlayFxAssignment>,
     bpm: f64,
     swing_a: u8,
@@ -139,7 +140,7 @@ impl NativeConfigSnapshot {
                 },
                 "layers": self.layers.into_iter().map(NativeLayerConfigSnapshot::into_payload).collect::<Vec<_>>(),
                 "playFx": {
-                    "selected": self.play_fx_selected,
+                    "selected": self.play_fx_selected.selected_payload(&self.play_fx_memory),
                     "assignments": self.play_fx_assignments.into_iter().map(|assignment| json!({
                         "x": assignment.x,
                         "y": assignment.y,
@@ -275,6 +276,7 @@ impl NativeConfigSnapshot {
             xy_invert_y: runner.xy.invert_y,
             layers,
             play_fx_selected: runner.play_fx_selected.clone(),
+            play_fx_memory: runner.play_fx_memory.clone(),
             play_fx_assignments: runner.play_fx_assignments.clone(),
             bpm: runner.transport.bpm,
             swing_a: runner.transport.swing_a,

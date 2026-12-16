@@ -174,10 +174,10 @@ fn classify_play_key(key: &str) -> Option<(TargetValueKind, TargetMode)> {
     if key == "play.fx.type" || key == "play.fx.target" {
         return Some((TargetValueKind::Enum, TargetMode::Discrete));
     }
-    let field = key.strip_prefix("play.fx.params.")?;
+    let (_, field) = super::super::play_fx::config::play_fx_param_key(key)?;
     Some((
         TargetValueKind::Numeric,
-        super::target_table::play_field_mode(field)?,
+        super::target_table::play_field_mode(field),
     ))
 }
 

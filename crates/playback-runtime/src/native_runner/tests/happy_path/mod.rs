@@ -197,10 +197,10 @@ pub(crate) fn play_pages_fx_mapping_and_momentary_use_are_usable() {
     edit_key_to_value(&mut runner, "play.fx.type", "stutter", 1);
     assert!(runner
         .menu
-        .number_for_key("play.fx.params.rateHz")
+        .number_for_key("play.fx.stutter.rateHz")
         .is_some());
     edit_key_by_turns(&mut runner, "play.fx.target", 1);
-    edit_visible_params(&mut runner, "play.fx.params", fx_param_is_safe);
+    edit_visible_params(&mut runner, "play.fx.stutter", fx_param_is_safe);
 
     assert!(runner.menu.focus_item_key("play.fx.map"));
     let _ = press_main(&mut runner);

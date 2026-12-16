@@ -82,7 +82,7 @@ fn display_value_text(key: &str, raw: String) -> String {
             _ => raw,
         };
     }
-    if let Some(param) = key.strip_prefix("play.fx.params.") {
+    if let Some((_, param)) = crate::native_runner::play_fx::config::play_fx_param_key(key) {
         return format_play_fx_param(param, &raw);
     }
     if key == "play.fx.target" {

@@ -301,7 +301,7 @@ fn a_held_source_on_a_play_fx_row_moves_the_sounding_effect_of_that_type() {
         &mut BTreeMap::new(),
     );
     let binding = NativeParamBinding {
-        key: "play.fx.params.semitones".into(),
+        key: "play.fx.pitch_shift.semitones".into(),
         label: None,
         kind: "number".into(),
         min: Some(-24.0),
@@ -358,8 +358,8 @@ fn a_held_effect_keeps_every_row_turned_since_it_began_sounding() {
     set_menu_enum(&mut runner, "play.fx.type", "pitch_shift");
     let _ = runner.outbox.drain_audio_commands();
 
-    set_menu_number(&mut runner, "play.fx.params.semitones", 3);
-    set_menu_number(&mut runner, "play.fx.params.cents", 40);
+    set_menu_number(&mut runner, "play.fx.pitch_shift.semitones", 3);
+    set_menu_number(&mut runner, "play.fx.pitch_shift.cents", 40);
 
     let params = last_update_params(&mut runner);
     assert_eq!(params["semitones"], json!(3));
@@ -377,7 +377,7 @@ fn a_retimed_held_effect_keeps_the_rate_turned_since_it_began_sounding() {
     let mut runner = mapped_runner(vec![(0, gate)]);
     let _ = press(&mut runner, 0);
     set_menu_enum(&mut runner, "play.fx.type", "trance_gate");
-    set_menu_number(&mut runner, "play.fx.params.rateNote", 5);
+    set_menu_number(&mut runner, "play.fx.trance_gate.rateNote", 5);
     let _ = runner.outbox.drain_audio_commands();
 
     runner.retime_held_play_fx();
@@ -389,22 +389,27 @@ fn a_retimed_held_effect_keeps_the_rate_turned_since_it_began_sounding() {
 }
 
 #[test]
-fn a_mapped_play_fx_type_change_keeps_shared_rows_and_defaults_the_rest() {
+fn a_mapped_play_fx_type_change_carries_nothing_and_brings_each_type_back() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     let apply = |runner: &mut NativeRunner, fx_type: &str| {
         runner.apply_param_binding_value("play.fx.type", json!(fx_type), &mut BTreeMap::new())
     };
     assert!(apply(&mut runner, "freeze"));
     assert!(runner.apply_param_binding_value(
-        "play.fx.params.mixPct",
+        "play.fx.freeze.mixPct",
         json!(30),
         &mut BTreeMap::new()
     ));
     assert!(apply(&mut runner, "pitch_shift"));
     let params = &runner.play_fx_selected.params;
-    assert_eq!(params["mixPct"], 30);
+    assert_eq!(
+        params["mixPct"], 100,
+        "the new type starts at its own defaults"
+    );
     assert_eq!(params["semitones"], 0);
     assert_eq!(params["slideInMs"], 120);
+    assert!(apply(&mut runner, "freeze"));
+    assert_eq!(runner.play_fx_selected.params["mixPct"], 30);
 }
 
 #[test]

@@ -90,19 +90,13 @@ pub(super) fn fx_field_target(field: &str) -> Option<(TargetValueKind, TargetMod
     field_tag(FX_FIELDS, field).map(FieldTag::target)
 }
 
-/// A Play FX row of any type: the percent rows are smooth, the rest step.
-pub(super) fn play_field_mode(field: &str) -> Option<TargetMode> {
-    use super::super::play_fx::config::{play_fx_param_specs, play_fx_types};
-    play_fx_types()
-        .flat_map(play_fx_param_specs)
-        .any(|param| param.key == field)
-        .then(|| {
-            if field.ends_with("Pct") {
-                TargetMode::Numeric
-            } else {
-                TargetMode::Discrete
-            }
-        })
+/// A Play FX row: the percent rows are smooth, the rest step.
+pub(super) fn play_field_mode(field: &str) -> TargetMode {
+    if field.ends_with("Pct") {
+        TargetMode::Numeric
+    } else {
+        TargetMode::Discrete
+    }
 }
 
 const FX_FIELDS: &[(&str, FieldTag)] = &[

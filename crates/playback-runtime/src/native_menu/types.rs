@@ -70,6 +70,7 @@ pub enum TypedSlot {
         slot: usize,
     },
     MasterFx(usize),
+    PlayFx,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

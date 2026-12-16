@@ -394,11 +394,12 @@ Aux mappings modal:
 ### Typed slots
 
 A typed slot holds one type at a time, and each type has its own settings: an instrument's Type,
-and each FX bus and Global FX slot's effect.
+each FX bus and Global FX slot's effect, and the Play FX editor's `FX Type`.
 
 - Every setting of a type has a key of its own under the type's name
   (`instruments.N.fm.index`, `mixer.buses.N.slot1.delay.feedback`,
-  `mixer.master.slots.N.eq.midQ`), so no key ever names two types' settings.
+  `mixer.master.slots.N.eq.midQ`, `play.fx.freeze.mixPct`), so no key ever names two types'
+  settings.
 - The slot remembers each type's settings. Switching type shows the new type's remembered
   settings, or its defaults on first use; nothing carries over between types.
 - A patch saves the slot's current type in full. A type it is not using saves only the settings

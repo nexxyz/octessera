@@ -238,7 +238,7 @@ fn aux_turns_in_the_view_follow_the_layer_or_play_fx_layout() {
     held(&mut runner, &["button_shift", "button_fn"], |runner| {
         grid_tap(runner, 7, 0);
     });
-    assert!(turn_key(&runner, 0).is_some_and(|key| key.starts_with("play.fx.params.")));
+    assert!(turn_key(&runner, 0).is_some_and(|key| key.starts_with("play.fx.")));
 
     runner.aux_auto_map_enabled = false;
     assert_eq!(

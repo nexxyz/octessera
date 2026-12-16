@@ -2,6 +2,7 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
+use super::super::type_memory::TypeMemory;
 use super::super::{json, PlayConfigDto, Value};
 use crate::timing_units::{note_unit_to_pulses, DEFAULT_NOTE_UNIT, NOTE_UNIT_OPTIONS};
 
@@ -152,8 +153,28 @@ pub(crate) fn play_fx_param_specs(fx_type: &str) -> &'static [PlayFxParam] {
         .map_or(&[], |(_, params)| params)
 }
 
-/// A Play FX setup: the selected one, a tile stamp, or the one being stamped. Saved as
-/// `{ "fxType", "targetKey", "params" }`.
+/// A Play FX type's parameters at their defaults, as a block a patch saves.
+pub(crate) fn play_fx_default_params(fx_type: &str) -> Value {
+    Value::Object(
+        play_fx_param_specs(fx_type)
+            .iter()
+            .map(|spec| (spec.key.to_string(), Value::from(spec.default)))
+            .collect(),
+    )
+}
+
+/// The type and parameter a Play FX editor key names: `play.fx.<type>.<param>`, when the type
+/// has that parameter.
+pub(crate) fn play_fx_param_key(key: &str) -> Option<(&str, &str)> {
+    let (fx_type, param) = key.strip_prefix("play.fx.")?.split_once('.')?;
+    play_fx_param_specs(fx_type)
+        .iter()
+        .any(|spec| spec.key == param)
+        .then_some((fx_type, param))
+}
+
+/// A Play FX setup: the selected one, a tile stamp, or the one being stamped. A stamp saves as
+/// `{ "fxType", "targetKey", "params" }`; the selected one keeps its params under its type.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub(in crate::native_runner) struct PlayFxConfig {
@@ -217,6 +238,65 @@ impl PlayFxConfig {
             target_key: target_key.into(),
             params,
         }
+    }
+
+    /// The selected setup a patch saves: its params under its type, beside every other type
+    /// `memory` holds.
+    pub(in crate::native_runner) fn selected_payload(&self, memory: &TypeMemory) -> Value {
+        let mut payload = json!({ "fxType": self.fx_type, "targetKey": self.target_key });
+        if self.fx_type != "none" {
+            payload[self.fx_type.as_str()] = self.params_value();
+        }
+        for (fx_type, params) in memory.members() {
+            payload[fx_type.as_str()] = params.clone();
+        }
+        payload
+    }
+
+    /// The saved selected setup and the remembered params of every other type it carries.
+    pub(in crate::native_runner) fn selected_from_dto(
+        config: &PlayConfigDto,
+    ) -> (Self, TypeMemory) {
+        let fx_type = config.fx_type.as_deref().unwrap_or("none");
+        let params = |fx_type: &str| config.types.get(fx_type).cloned().unwrap_or_default();
+        let selected = Self::with_params(
+            fx_type,
+            config.target_key.as_deref().unwrap_or("master"),
+            &params(fx_type),
+        );
+        let memory = TypeMemory::from_members(
+            config
+                .types
+                .iter()
+                .filter(|(other, _)| {
+                    *other != &selected.fx_type && !play_fx_param_specs(other).is_empty()
+                })
+                .map(|(other, params)| {
+                    let kept = Self::with_params(other, "master", params);
+                    (other.clone(), kept.params_value())
+                }),
+        );
+        (selected, memory)
+    }
+
+    /// The setup of `fx_type` with the params `params` holds, each inside its range.
+    pub(in crate::native_runner) fn with_params(
+        fx_type: &str,
+        target_key: &str,
+        params: &Value,
+    ) -> Self {
+        Self::sanitized(fx_type, target_key, |key| {
+            params.get(key).and_then(Value::as_i64)
+        })
+    }
+
+    pub(in crate::native_runner) fn params_value(&self) -> Value {
+        Value::Object(
+            self.params
+                .iter()
+                .map(|(key, value)| (key.clone(), Value::from(*value)))
+                .collect(),
+        )
     }
 
     fn audio_param_values(&self) -> BTreeMap<String, Value> {

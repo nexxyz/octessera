@@ -290,7 +290,11 @@ fn expected_factory_patch_fixture() -> Value {
                     { "x": 2, "y": 0, "config": pitch_fx(0) },
                     { "x": 3, "y": 0, "config": pitch_fx(7) }
                 ],
-                "selected": pitch_fx(7)
+                "selected": {
+                    "fxType": "pitch_shift",
+                    "targetKey": "master",
+                    "pitch_shift": pitch_fx(7)["params"]
+                }
             },
             "playMode": "fx",
             "xy": {

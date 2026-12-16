@@ -84,6 +84,9 @@ play the effect; let go and it winds down on its own terms.
 | `HP riser` | Sweeps a highpass up for a build-up, then drops back open. |
 | `crush` | Bitcrush and sample-rate grit, from a light fizz to a broken radio. |
 
+- Each FX Type keeps its own settings while you flip through the list, and
+  **Defaults** at the bottom of the page puts the current one back to stock.
+  Tiles you already assigned keep exactly what they got.
 - **Insert** is `master` (the whole mix), one of the FX buses, or a single
   instrument.
 - Two effect types can run at once. While two are held, tiles of a third type

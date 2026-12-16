@@ -373,7 +373,7 @@ fn a_slider_toast_shows_the_value_as_a_sibling_row_does() {
     bind(
         &mut runner,
         "play.faders.0.target",
-        "play.fx.params.releaseMs",
+        "play.fx.wash.releaseMs",
     );
     open_faders(&mut runner);
 

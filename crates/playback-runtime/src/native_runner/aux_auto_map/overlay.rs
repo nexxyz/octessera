@@ -166,7 +166,7 @@ fn aux_overlay_fx_context(key: &str) -> Option<&'static str> {
         Some("FX Bus")
     } else if key.contains("mixer.master.slots.") {
         Some("Global FX")
-    } else if key.contains("play.fx.params.") {
+    } else if crate::native_runner::play_fx::config::play_fx_param_key(key).is_some() {
         Some("Play FX")
     } else {
         None

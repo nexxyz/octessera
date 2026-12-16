@@ -106,11 +106,7 @@ fn a_master_slot_binding_keeps_the_patch_valid_after_the_slot_type_changes() {
 #[test]
 fn a_play_fx_binding_keeps_the_patch_valid_after_the_play_fx_type_changes() {
     let types: Vec<&str> = super::super::play_fx::config::play_fx_types().collect();
-    assert_stale_bindings_keep_the_patch_valid(
-        &types,
-        "play.fx.params.",
-        set_by_binding("play.fx.type"),
-    );
+    assert_stale_bindings_keep_the_patch_valid(&types, "play.fx.", set_by_binding("play.fx.type"));
 }
 
 #[test]

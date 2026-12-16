@@ -294,7 +294,7 @@ pub(crate) fn play_fx_targets_on_fx_bus_3_and_4_round_trip() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     let mut payload = runner.config_payload();
     payload["runtimeConfig"]["playFx"] = json!({
-        "selected": { "fxType": "stutter", "targetKey": "fx_bus_4", "params": {} },
+        "selected": { "fxType": "stutter", "targetKey": "fx_bus_4", "stutter": {} },
         "assignments": [
             { "x": 1, "y": 2, "config": { "fxType": "crush", "targetKey": "fx_bus_3", "params": {} } }
         ]

@@ -95,6 +95,7 @@ fn exempt(key: &str, parent: &str, patch: &Map<String, Value>) -> bool {
         _ if KIND_SHAPED.contains(&parent) => true,
         "params" => patch.contains_key("fxType"),
         _ if FX_SLOTS.contains(&parent) => key != "type",
+        _ if parent == "selected" => key != "fxType" && key != "targetKey",
         "stepRate" => parent == "build" && patch.get("behaviorId") == Some(&"none".into()),
         _ => parent == "build" && BEHAVIOR_OWNED.contains(&key),
     }

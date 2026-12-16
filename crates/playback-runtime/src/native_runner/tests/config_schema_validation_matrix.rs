@@ -188,10 +188,11 @@ pub(crate) fn validation_matrix_preserves_domain_fields_and_error_paths() {
     );
     assert_validation_error(
         "Pitch slide-in range",
-        "runtimeConfig.playFx.selected.params.slideInMs is outside the supported range",
+        "runtimeConfig.playFx.selected.pitch_shift.slideInMs is outside the supported range",
         |payload| {
             payload["runtimeConfig"]["playFx"]["selected"]["fxType"] = json!("pitch_shift");
-            payload["runtimeConfig"]["playFx"]["selected"]["params"] = json!({ "slideInMs": 9 });
+            payload["runtimeConfig"]["playFx"]["selected"]["pitch_shift"] =
+                json!({ "slideInMs": 9 });
         },
     );
     assert_validation_error(

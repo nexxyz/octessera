@@ -208,3 +208,38 @@ fn an_fx_defaults_row_resets_only_the_playing_effect() {
     switch_fx(&mut runner, "mixer.buses.0.slot1.type", "reverb");
     assert_eq!(runner.fx_buses[0].slots[0].params["mixPct"], 9);
 }
+
+#[test]
+fn the_play_fx_editor_remembers_each_type_and_saves_the_unused_ones_as_differences() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    let mut deltas = BTreeMap::new();
+    switch_fx(&mut runner, "play.fx.type", "freeze");
+    runner.aux_bindings[0] = Some(NativeAuxBinding {
+        turn_key: Some("play.fx.freeze.releaseMs".into()),
+        press_action: None,
+    });
+    runner.apply_param_binding_value("play.fx.freeze.releaseMs", json!(900), &mut deltas);
+    runner.display.toast = None;
+
+    switch_fx(&mut runner, "play.fx.type", "wash");
+    assert_eq!(toast(&runner), Some("1 binding not active"));
+    assert_eq!(runner.play_fx_selected.params["releaseMs"], 2500);
+    runner.apply_param_binding_value("play.fx.freeze.releaseMs", json!(40), &mut deltas);
+    assert_eq!(runner.play_fx_selected.params["releaseMs"], 2500);
+
+    let patch = runner.patch_payload().unwrap();
+    let selected = &patch["runtimeConfig"]["playFx"]["selected"];
+    assert_eq!(selected["fxType"], "wash");
+    assert_eq!(selected["freeze"], json!({ "releaseMs": 900 }));
+    assert!(selected.get("params").is_none());
+    let mut loaded = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    loaded.apply_patch_payload_preserving_device(patch).unwrap();
+    assert_eq!(loaded.patch_payload(), runner.patch_payload());
+
+    switch_fx(&mut loaded, "play.fx.type", "freeze");
+    assert_eq!(loaded.play_fx_selected.params["releaseMs"], 900);
+    loaded.rebuild_menu();
+    confirm_key(&mut loaded, "play.fx.typeDefaults");
+    assert_eq!(loaded.play_fx_selected.params["releaseMs"], 500);
+    assert_eq!(toast(&loaded), Some("Defaults: Freeze"));
+}

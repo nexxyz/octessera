@@ -131,6 +131,7 @@ impl NativeRunner {
             global_fx_slots: seed.global_fx_slots,
             global_fx_params: seed.global_fx_params,
             global_fx_memory: vec![Default::default(); platform_core::GLOBAL_FX_SLOT_COUNT],
+            play_fx_memory: Default::default(),
             sample_browser: None,
             sample_availability: seed.sample_availability,
             sample_builtin_favourite_dirs: seed.sample_builtin_favourite_dirs,

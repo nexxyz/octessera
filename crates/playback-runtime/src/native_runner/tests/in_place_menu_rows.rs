@@ -117,7 +117,8 @@ fn play_fx_type_detents_update_their_rows_in_place() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
 
     assert_detents_match_fresh_build(&mut runner, "play.fx.type", &[1, 1, 1, 1, -4, 2]);
-    assert!(runner.menu.focus_item_key("play.fx.params.releaseMs"));
+    let release = format!("play.fx.{}.releaseMs", runner.play_fx_selected.fx_type);
+    assert!(runner.menu.focus_item_key(&release), "{release}");
 }
 
 #[test]

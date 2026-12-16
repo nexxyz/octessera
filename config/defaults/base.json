@@ -6823,7 +6823,7 @@
       ],
       "selected": {
         "fxType": "freeze",
-        "params": {
+        "freeze": {
           "mixPct": 100,
           "releaseMs": 500
         },

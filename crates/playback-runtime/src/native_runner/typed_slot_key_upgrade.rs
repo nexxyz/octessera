@@ -1,11 +1,12 @@
 //! 0.9.6 keyed each typed slot's params under its type's name. Loading a patch saved before then
-//! moves each bus and Global FX slot's `params` under its type, and points every saved target on
-//! one of those params at the typed key; a target on a param the slot's type lacks did nothing
-//! and goes.
+//! moves the `params` of each bus and Global FX slot and of the Play FX editor under its type,
+//! and points every saved target on one of those params at the typed key; a target on a param
+//! the slot's type lacks did nothing and goes.
 
 use super::added_config_keys::{for_each_object, for_each_value};
 use super::fx_param_specs::fx_type_has_field;
 use super::menu_key_upgrade::LABELED_TARGETS;
+use super::play_fx::config::play_fx_param_specs;
 use serde_json::{Map, Value};
 use std::collections::BTreeMap;
 
@@ -17,7 +18,7 @@ pub(super) fn upgrade_typed_slot_keys(document: &mut Value) {
         return;
     };
     let mut types = SlotTypes::new();
-    move_fx_params_under_types(runtime, &mut types);
+    move_params_under_types(runtime, &mut types);
     for path in LABELED_TARGETS {
         for_each_value(runtime, path, &mut |target| {
             let Some(upgraded) = target
@@ -66,15 +67,21 @@ fn fx_field(kind: &str, field: &str) -> bool {
     kind != "none" && fx_type_has_field(kind, field)
 }
 
-/// Moves each FX slot's `params` under its type's name, an empty slot's away, and records each
-/// slot's type in `types`.
-fn move_fx_params_under_types(runtime: &mut Value, types: &mut SlotTypes) {
-    let mut record = |prefix: String, slot: &mut Value| {
+fn play_fx_field(kind: &str, field: &str) -> bool {
+    play_fx_param_specs(kind)
+        .iter()
+        .any(|spec| spec.key == field)
+}
+
+/// Moves the `params` of each FX slot and of the Play FX editor under its type's name, an empty
+/// slot's away, and records each slot's type in `types`.
+fn move_params_under_types(runtime: &mut Value, types: &mut SlotTypes) {
+    let mut record = |prefix: String, slot: &mut Value, type_field: &str, has_field| {
         let Some(slot) = slot.as_object_mut() else {
             return;
         };
         let kind = slot
-            .get("type")
+            .get(type_field)
             .and_then(Value::as_str)
             .unwrap_or("none")
             .to_string();
@@ -83,15 +90,23 @@ fn move_fx_params_under_types(runtime: &mut Value, types: &mut SlotTypes) {
                 slot.entry(kind.clone()).or_insert(params);
             }
         }
-        types.insert(prefix, (kind, fx_field));
+        types.insert(prefix, (kind, has_field));
     };
+    if let Some(selected) = runtime.pointer_mut("/playFx/selected") {
+        record("play.fx".into(), selected, "fxType", play_fx_field);
+    }
     let buses = runtime
         .pointer_mut("/mixer/buses")
         .and_then(Value::as_array_mut);
     for (bus, value) in buses.into_iter().flatten().enumerate() {
         for slot in 1..=3 {
             if let Some(object) = value.get_mut(format!("slot{slot}")) {
-                record(format!("mixer.buses.{bus}.slot{slot}"), object);
+                record(
+                    format!("mixer.buses.{bus}.slot{slot}"),
+                    object,
+                    "type",
+                    fx_field,
+                );
             }
         }
     }
@@ -99,7 +114,12 @@ fn move_fx_params_under_types(runtime: &mut Value, types: &mut SlotTypes) {
         .pointer_mut("/mixer/master/slots")
         .and_then(Value::as_array_mut);
     for (index, slot) in master.into_iter().flatten().enumerate() {
-        record(format!("mixer.master.slots.{index}"), slot);
+        record(
+            format!("mixer.master.slots.{index}"),
+            slot,
+            "type",
+            fx_field,
+        );
     }
 }
 
@@ -120,7 +140,14 @@ mod tests {
                 }],
                 "master": { "slots": [{ "type": "eq", "params": { "midQ": 2 } }] }
             },
-            "auxBindings": { "aux1": { "turnKey": "mixer.buses.0.slot1.params.mixPct" } },
+            "playFx": { "selected": {
+                "fxType": "freeze", "targetKey": "master", "params": { "mixPct": 80 }
+            } },
+            "auxBindings": {
+                "aux1": { "turnKey": "mixer.buses.0.slot1.params.mixPct" },
+                "aux2": { "turnKey": "play.fx.params.mixPct" },
+                "aux3": { "turnKey": "play.fx.params.rateHz" }
+            },
             "linkLfos": [
                 { "target": target("mixer.master.slots.0.params.midQ") },
                 { "target": target("mixer.buses.0.slot3.params.feedback") }
@@ -150,5 +177,14 @@ mod tests {
         );
         assert_eq!(runtime["linkLfos"][1]["target"], json!(null));
         assert_eq!(runtime["faders"]["tiles"][0]["target"], json!(null));
+        assert_eq!(
+            runtime["playFx"]["selected"],
+            json!({ "fxType": "freeze", "targetKey": "master", "freeze": { "mixPct": 80 } })
+        );
+        assert_eq!(
+            runtime["auxBindings"]["aux2"]["turnKey"],
+            "play.fx.freeze.mixPct"
+        );
+        assert_eq!(runtime["auxBindings"]["aux3"]["turnKey"], json!(null));
     }
 }
