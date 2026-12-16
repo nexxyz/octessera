@@ -231,8 +231,8 @@ impl NativeRunner {
                         } else {
                             self.reset_menu_scroll();
                             if editing {
-                                let coarse = !self.display.ui.fn_held
-                                    || self.display.ui.combined_modifier_held;
+                                let coarse = !(self.display.ui.fn_held
+                                    || self.display.ui.combined_modifier_held);
                                 self.menu.turn_with_precision(delta, coarse);
                             } else {
                                 self.menu.turn(delta);

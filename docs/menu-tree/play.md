@@ -255,7 +255,7 @@ The menu lists the technical bank, then the musical bank, then Recording.
     unless the action shows its own toast (`L1: Behavior reset`, the Assign FX prompt) or opens its
     confirmation.
   - `param`: a plain press steps `Target` up one menu step, Shift + press one step down, exactly
-    like an Aux detent turn (coarse, no Fn), through the menu edit, so it saves and autosaves like
+    like an Aux detent turn (normal step, no Fn), through the menu edit, so it saves and autosaves like
     a menu edit. The toast is `Tile: Volume 86` (`S+Tile: ...` for Shift), or
     `Tile: Volume not active` when nothing offers the target right now.
 - Setup: in `Tile Map` pick `Type`, then the actions or the target, then `Assign` and press

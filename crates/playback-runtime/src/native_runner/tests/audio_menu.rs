@@ -232,6 +232,44 @@ pub(crate) fn synth_gain_edits_into_config_payload() {
     );
 }
 
+/// Fn means fine on Main as on Aux, with or without Shift; Shift never changes the step.
+#[test]
+fn a_main_edit_turn_is_fine_with_fn_and_shift_never_changes_the_step() {
+    const KEY: &str = "instruments.0.synth.ampEnv.releaseMs";
+    for (buttons, step) in [
+        (&[][..], 100),
+        (&["button_fn"][..], 25),
+        (&["button_shift"][..], 100),
+        (&["button_shift", "button_fn"][..], 25),
+        (&["button_combined_modifier"][..], 25),
+    ] {
+        let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+        runner
+            .apply_config_payload(config_with(
+                &runner,
+                json!({ "runtimeConfig": { "instruments": [{ "synth": { "ampEnv": { "releaseMs": 1000 } } }] } }),
+            ))
+            .unwrap();
+        assert!(runner.menu.focus_item_key(KEY));
+        let _ = device_input(
+            &mut runner,
+            json!({ "type": "encoder_press", "id": "main" }),
+        );
+        for button in buttons {
+            let _ = device_input(&mut runner, json!({ "type": button, "pressed": true }));
+        }
+        let _ = device_input(
+            &mut runner,
+            json!({ "type": "encoder_turn", "id": "main", "delta": 1 }),
+        );
+        assert_eq!(
+            runner.menu.number_for_key(KEY),
+            Some(1000 + step),
+            "{buttons:?}"
+        );
+    }
+}
+
 #[test]
 fn fine_time_steps_above_one_second_each_show_their_own_value() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
