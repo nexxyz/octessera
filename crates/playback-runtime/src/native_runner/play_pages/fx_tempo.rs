@@ -123,7 +123,7 @@ impl NativeRunner {
 
     /// The tempo the clock follows before an LFO rides it: the measured external clock under
     /// external sync, otherwise the set tempo.
-    pub(in crate::native_runner) fn play_fx_tempo_bpm(&self) -> f64 {
+    pub(in crate::native_runner) fn clock_base_bpm(&self) -> f64 {
         match self.play_live.external_clock.bpm() {
             Some(bpm) if self.transport.sync_source == SyncSource::External => bpm,
             _ => self.transport.bpm,
@@ -134,7 +134,7 @@ impl NativeRunner {
     /// tempo-synced Play FX, once the tempo has moved off the one they were timed to by more
     /// than the retime share.
     pub(in crate::native_runner) fn retime_note_synced(&mut self) {
-        let bpm = self.play_fx_tempo_bpm();
+        let bpm = self.clock_bpm();
         if !moved_off(bpm, self.play_live.timed_bpm) {
             return;
         }
@@ -154,7 +154,7 @@ impl NativeRunner {
     /// Whether the external clock last counted arrived more than a beat ago, at the tempo it
     /// plays at: a stall left it behind.
     pub(in crate::native_runner) fn external_clock_a_beat_behind(&self) -> bool {
-        let beat = Duration::from_secs_f64(60.0 / self.play_fx_tempo_bpm());
+        let beat = Duration::from_secs_f64(60.0 / self.clock_bpm());
         self.transport.sync_source == SyncSource::External
             && self
                 .play_live

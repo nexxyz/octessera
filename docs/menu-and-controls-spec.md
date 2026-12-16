@@ -1631,9 +1631,10 @@ is one of the keys under test.
   layer X/Y, Play XY or MIDI CC In source sets them like a BPM or Swing row edit: the clock
   retimes from its current phase, note-mode delays and held Play FX follow, and the row and the
   save take the held whole value like any held target's. An LFO rides only the clock: the tempo the internal
-  clock runs at, behavior ticks and swing offsets, and the swing each next beat takes. The BPM and
-  Swing rows, the save, note-mode delays and held Play FX keep the set value, and Stop drops the
-  LFO's share. Under external sync the incoming clock sets the pace and an LFO on BPM does
+  clock runs at, and with it everything timed in notes (behavior ticks, swing offsets, a Gate or
+  Arp turn as a note, note-mode bus Delays and held tempo-synced Play FX, retimed as under
+  Retiming), and the swing each next beat takes. The BPM and Swing rows and the save keep the set
+  value, and Stop drops the LFO's share. Under external sync the incoming clock sets the pace and an LFO on BPM does
   nothing; a held source still sets the BPM value as the row does there.
 - `Vel Scale` follows them in the picker's `Link` group; a held source or a Faders press sets
   it like a `Vel Scale` row edit.

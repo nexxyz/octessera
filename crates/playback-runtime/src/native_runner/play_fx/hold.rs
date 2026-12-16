@@ -179,7 +179,7 @@ impl NativeRunner {
         voice_id: &str,
         assignment: &NativePlayFxAssignment,
     ) -> RuntimePlatformEffect {
-        let bpm = self.play_fx_tempo_bpm();
+        let bpm = self.clock_bpm();
         RuntimePlatformEffect::AudioCommand {
             command: RuntimeAudioCommand::MomentaryFxUpdate {
                 id: voice_id.to_string(),
@@ -193,7 +193,7 @@ impl NativeRunner {
         &mut self,
         assignment: &NativePlayFxAssignment,
     ) -> RuntimePlatformEffect {
-        let bpm = self.play_fx_tempo_bpm();
+        let bpm = self.clock_bpm();
         RuntimePlatformEffect::AudioCommand {
             command: RuntimeAudioCommand::MomentaryFxStart {
                 id: play_fx_tile_id(assignment.x, assignment.y),

@@ -147,7 +147,7 @@ impl NativeRunner {
         if !self.shows_performance_view() || !self.presents_full_screen() {
             return String::new();
         }
-        self.play_fx_tempo_bpm().round().to_string()
+        self.clock_base_bpm().round().to_string()
     }
 
     /// The menu page a bound action needs to show what it does: from the view it closes the view

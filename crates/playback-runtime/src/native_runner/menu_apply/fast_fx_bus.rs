@@ -117,7 +117,7 @@ impl NativeRunner {
         key: &str,
         value: Value,
     ) -> bool {
-        let bpm = self.play_fx_tempo_bpm();
+        let bpm = self.clock_bpm();
         let back_to_ms = param_path == "timeMode" && value.as_str() == Some("ms");
         let Some(bus) = self.fx_buses.get_mut(bus_index) else {
             return false;
@@ -336,10 +336,10 @@ impl NativeRunner {
         );
     }
 
-    /// The tempo note-mode delay times follow: the measured clock under an external one, as
-    /// tempo-synced Play FX do, else the set tempo.
+    /// The clock's tempo, which note-mode delay times follow, to the whole BPM the menu's
+    /// delay rows are built at.
     pub(in crate::native_runner) fn current_menu_bpm(&self) -> u16 {
-        crate::delay_timing::visible_bpm_u16(self.play_fx_tempo_bpm())
+        crate::delay_timing::visible_bpm_u16(self.clock_bpm())
     }
 }
 

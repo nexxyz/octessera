@@ -27,7 +27,7 @@ impl NativeRunner {
             ("timeNote", Some(note)) => crate::timing_units::NOTE_UNIT_OPTIONS.contains(&note),
             _ => false,
         };
-        let bpm = self.play_fx_tempo_bpm();
+        let bpm = self.clock_bpm();
         let Some((fx_type, params)) = self
             .fx_buses
             .get_mut(bus_index)

@@ -71,19 +71,22 @@ impl NativeRunner {
         let lfo = &mut self.transport.tempo_lfo;
         let swing = value.map(|value| value.round().clamp(1.0, 7.0) as u8);
         match key {
-            "transport.bpm" => lfo.bpm = value.map(crate::delay_timing::clamp_visible_bpm),
+            "transport.bpm" => {
+                lfo.bpm = value.map(crate::delay_timing::clamp_visible_bpm);
+                self.retime_note_synced();
+            }
             "transport.swingA" => lfo.swing_a = swing,
             "transport.swingB" => lfo.swing_b = swing,
             _ => {}
         }
     }
 
-    /// The tempo the clock runs at: the set tempo, or what an LFO makes of it. Under external
-    /// sync the incoming clock sets the pace, as measured once a bar has come in, so an LFO on
-    /// BPM does nothing.
+    /// The tempo the clock runs at, and the one everything timed in notes follows: the set
+    /// tempo, or what an LFO makes of it. Under external sync the incoming clock sets the pace, as
+    /// measured once a bar has come in, so an LFO on BPM does nothing.
     pub(in crate::native_runner) fn clock_bpm(&self) -> f64 {
         if self.transport.sync_source == super::super::SyncSource::External {
-            return self.play_fx_tempo_bpm();
+            return self.clock_base_bpm();
         }
         self.transport.tempo_lfo.bpm.unwrap_or(self.transport.bpm)
     }

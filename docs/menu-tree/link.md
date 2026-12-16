@@ -351,8 +351,8 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   and CC move it but LFOs do not. The envelopes, the filter envelope, Env Amount, Key Tracking and Vel Sens are not
   LFO targets either: XY, faders, Aux and CC add to them. Drum voice rows, Pick Pos, Pick Depth and
   the velocity levels take whole steps, one source at a time.
-  `BPM`, `Swing A` and `Swing B` are LFO targets too: the LFO moves the tempo the clock runs at and
-  the swing each next beat takes, while the rows and the save keep the set value
+  `BPM`, `Swing A` and `Swing B` are LFO targets too: the LFO moves the tempo the clock runs at, and
+  with it everything timed in notes, and the swing each next beat takes, while the rows and the save keep the set value
   ([Modulation](../menu-and-controls-spec.md#modulation)).
 - `Depth` swings the target around its current value: at 100% the wave reaches half the
   target's range each way, clamped to the range. Claims are validated as described under
