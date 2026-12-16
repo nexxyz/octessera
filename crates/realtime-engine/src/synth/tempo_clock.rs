@@ -71,56 +71,108 @@ pub(crate) fn pulse_frames(pulses: f32, bpm: f32, sample_rate: u32) -> f32 {
     pulses * 60.0 * sample_rate as f32 / (bpm * PULSES_PER_BEAT)
 }
 
-/// The clock in force: `current`, and the latest anchor while its frame is still ahead of the
-/// frames being rendered. A routing-tree source renders a block ahead of the master, so it reaches
-/// an anchor's frame first; each renderer advances its own copy to its block's first frame.
+/// Anchors whose frame is still ahead that the clock holds: a routing-tree source renders a block
+/// ahead of the master, so anchors of two blocks can wait at once, at most one a pulse plus a
+/// retime each.
+const WAITING: usize = 4;
+
+/// The clock in force: `current`, and the anchors whose frames are still ahead of the frames being
+/// rendered, in frame order. Each renderer advances its own copy to its block's first frame.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct TempoClock {
     sample_rate: u32,
     current: TempoSegment,
-    pending: Option<TempoSegment>,
+    waiting: [(TempoAnchor, TempoSegment); WAITING],
+    waiting_len: usize,
 }
 
 impl TempoClock {
     pub(crate) fn new(sample_rate: u32) -> Self {
+        let current = TempoSegment {
+            frame: 0,
+            pulse: 0.0,
+            bpm: DEFAULT_BPM,
+            phase_bpm: f64::from(DEFAULT_BPM),
+        };
         Self {
             sample_rate: sample_rate.max(1),
-            current: TempoSegment {
-                frame: 0,
-                pulse: 0.0,
-                bpm: DEFAULT_BPM,
-                phase_bpm: f64::from(DEFAULT_BPM),
-            },
-            pending: None,
+            current,
+            waiting: [(TempoAnchor::Tempo { bpm: DEFAULT_BPM }, current); WAITING],
+            waiting_len: 0,
         }
     }
 
+    fn waiting(&self) -> &[(TempoAnchor, TempoSegment)] {
+        &self.waiting[..self.waiting_len]
+    }
+
+    /// How many waiting anchors have taken over by `frame`.
+    fn reached(&self, frame: u64) -> usize {
+        self.waiting()
+            .iter()
+            .take_while(|(_, segment)| segment.frame <= frame)
+            .count()
+    }
+
+    #[cfg(test)]
     fn segment_at(&self, frame: u64) -> &TempoSegment {
-        match &self.pending {
-            Some(pending) if pending.frame <= frame => pending,
-            _ => &self.current,
+        match self.reached(frame) {
+            0 => &self.current,
+            reached => &self.waiting[reached - 1].1,
         }
     }
 
-    /// Anchors the clock at `frame`. An anchor before a waiting one replaces it; one after it
-    /// lets the waiting one take over first.
+    /// Anchors the clock at `frame`, among the waiting anchors in frame order; one on a waiting
+    /// anchor's frame replaces it, and the waiting anchors after it re-anchor on it. With every
+    /// place taken the earliest waiting anchor takes over first.
     pub(crate) fn anchor(&mut self, anchor: TempoAnchor, frame: u64) {
-        let segment = self
-            .segment_at(frame)
-            .anchored(anchor, frame, self.sample_rate);
-        if let Some(pending) = self.pending.filter(|pending| pending.frame < frame) {
-            self.current = pending;
+        let mut at = self
+            .waiting()
+            .iter()
+            .take_while(|(_, s)| s.frame < frame)
+            .count();
+        let replaces = self
+            .waiting()
+            .get(at)
+            .is_some_and(|(_, s)| s.frame == frame);
+        if !replaces {
+            if self.waiting_len == WAITING {
+                self.take_over(1);
+                at = at.saturating_sub(1);
+            }
+            self.waiting.copy_within(at..self.waiting_len, at + 1);
+            self.waiting_len += 1;
         }
-        self.pending = Some(segment);
+        self.waiting[at] = (
+            anchor,
+            TempoSegment {
+                frame,
+                ..self.current
+            },
+        );
+        for index in at..self.waiting_len {
+            let base = match index {
+                0 => self.current,
+                _ => self.waiting[index - 1].1,
+            };
+            let (anchor, segment) = self.waiting[index];
+            self.waiting[index].1 = base.anchored(anchor, segment.frame, self.sample_rate);
+        }
     }
 
-    /// Lets a waiting anchor take over once `frame`, the first frame of the next block, reaches
-    /// it.
+    /// Lets the waiting anchors take over once `frame`, the first frame of the next block,
+    /// reaches them.
     pub(crate) fn advance_to(&mut self, frame: u64) {
-        if let Some(pending) = self.pending.filter(|pending| pending.frame <= frame) {
-            self.current = pending;
-            self.pending = None;
+        self.take_over(self.reached(frame));
+    }
+
+    fn take_over(&mut self, count: usize) {
+        if count == 0 {
+            return;
         }
+        self.current = self.waiting[count - 1].1;
+        self.waiting.copy_within(count..self.waiting_len, 0);
+        self.waiting_len -= count;
     }
 
     /// The tempo lengths follow, as the last anchor the clock advanced to set it.

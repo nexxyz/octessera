@@ -162,8 +162,9 @@ fn a_waiting_anchor_takes_over_at_its_frame() {
     assert_eq!(master, source);
 }
 
+/// Two anchors waiting at once each take over at their own frame, not the first one early.
 #[test]
-fn a_later_anchor_lets_the_waiting_one_take_over_first() {
+fn waiting_anchors_take_over_in_frame_order() {
     let mut clock = TempoClock::new(RATE);
     clock.anchor(
         TempoAnchor::Snap {
@@ -173,11 +174,47 @@ fn a_later_anchor_lets_the_waiting_one_take_over_first() {
         1_000,
     );
     clock.anchor(TempoAnchor::Tempo { bpm: 100.0 }, 2_000);
-    assert_eq!(clock.bpm(), 90.0);
+    assert_eq!(clock.bpm(), 120.0);
     assert_eq!(clock.pulse_at(1_000), 0.0);
+    clock.advance_to(999);
+    assert_eq!(clock.bpm(), 120.0, "neither frame is reached");
+    clock.advance_to(1_500);
+    assert_eq!(clock.bpm(), 90.0);
     clock.advance_to(2_000);
     assert_eq!(clock.bpm(), 100.0);
     assert!((clock.pulse_at(2_000) - 1_000.0 / pulse_len(90.0)).abs() < 1e-9);
+}
+
+/// An anchor that arrives after one with a later frame goes before it, and the later one
+/// re-anchors on it: a retime placed early still moves the bar anchor's tempo base.
+#[test]
+fn an_anchor_before_a_waiting_one_goes_first_and_the_later_one_builds_on_it() {
+    let snap = TempoAnchor::Snap {
+        bpm: 90.0,
+        pulse: 0.0,
+    };
+    let tempo = TempoAnchor::Tempo { bpm: 100.0 };
+    let mut in_order = TempoClock::new(RATE);
+    in_order.anchor(snap, 1_000);
+    in_order.anchor(tempo, 2_000);
+    let mut out_of_order = TempoClock::new(RATE);
+    out_of_order.anchor(tempo, 2_000);
+    out_of_order.anchor(snap, 1_000);
+    assert_eq!(out_of_order, in_order);
+}
+
+/// With every waiting place taken, the earliest waiting anchor takes over to make room.
+#[test]
+fn a_full_wait_lets_the_earliest_anchor_take_over() {
+    let mut clock = TempoClock::new(RATE);
+    for (index, bpm) in [60.0, 70.0, 80.0, 90.0, 100.0].into_iter().enumerate() {
+        clock.anchor(TempoAnchor::Tempo { bpm }, 1_000 * (index as u64 + 1));
+    }
+    assert_eq!(clock.bpm(), 60.0);
+    clock.advance_to(4_000);
+    assert_eq!(clock.bpm(), 90.0);
+    clock.advance_to(5_000);
+    assert_eq!(clock.bpm(), 100.0);
 }
 
 /// Panic drops the anchors parked for later and an output rebuild starts a fresh clock at 120
