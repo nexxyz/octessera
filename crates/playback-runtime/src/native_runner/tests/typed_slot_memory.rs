@@ -361,6 +361,35 @@ fn a_behavior_defaults_row_resets_its_settings_and_keeps_the_world() {
 }
 
 #[test]
+fn a_behavior_switched_away_remembers_the_block_a_patch_saves_for_it() {
+    // A layer that starts on the Looper holds no settings of its own: its world has them.
+    let mut runner = NativeRunner::new(NativeRunnerConfig {
+        behavior_id: "looper".into(),
+        ..NativeRunnerConfig::default()
+    })
+    .unwrap();
+    let looper = platform_core::get_native_behavior("looper").unwrap();
+    runner
+        .replace_layer_engine_with_config(0, looper, json!({ "lengthSteps": 8 }), None)
+        .unwrap();
+    assert!(runner.layers[0].behavior_config.is_null());
+    let saved =
+        runner.patch_payload().unwrap()["runtimeConfig"]["layers"][0]["build"]["looper"].clone();
+    assert_eq!(saved["lengthSteps"], 8);
+
+    select_behavior(&mut runner, "life");
+    let remembered = runner.layers[0]
+        .behavior_memory
+        .members()
+        .find(|(id, _)| *id == "looper")
+        .map(|(_, block)| block.clone());
+    assert_eq!(remembered, Some(saved));
+    select_behavior(&mut runner, "looper");
+    let world = runner.serialized_state_for_layer(0).unwrap();
+    assert_eq!(world["lengthSteps"], 8);
+}
+
+#[test]
 fn no_type_name_collides_with_a_member_of_its_slot() {
     let build = ["behaviorId", "savedState", "stepRate", "seeded"];
     for behavior in platform_core::list_native_behavior_ids() {

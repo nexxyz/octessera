@@ -2,21 +2,24 @@ use crate::native_menu::NativeMenuValue;
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
 
+use super::behavior_settings::full_behavior_block;
 use super::NativeRunner;
 
 impl NativeRunner {
-    /// Layer `layer_index` leaves the behavior it plays for `behavior_id`: its memory keeps the
-    /// old behavior's settings and hands back the new one's, or `Null` (a fresh world's) on its
-    /// first use.
+    /// Layer `layer_index` leaves the behavior it plays for `behavior_id`: its memory keeps every
+    /// setting of the old behavior as a patch saves it, and hands back the new one's, or `Null`
+    /// (a fresh world's) on its first use.
     pub(super) fn switch_layer_behavior_config(
         &mut self,
         layer_index: usize,
         behavior_id: &str,
     ) -> Value {
+        let world = self.serialized_state_for_layer(layer_index).ok();
         let Some(layer) = self.layers.get_mut(layer_index) else {
             return Value::Null;
         };
-        let old_config = std::mem::take(&mut layer.behavior_config);
+        let config = std::mem::take(&mut layer.behavior_config);
+        let old_config = full_behavior_block(&layer.behavior_id, &config, world.as_ref());
         layer
             .behavior_memory
             .switch(&layer.behavior_id, old_config, behavior_id, |_| Value::Null)

@@ -65,10 +65,9 @@ fn apply_layer_identity_payload(runner: &mut NativeRunner, index: usize, layer: 
                 .map(|layer| layer.behavior_id.clone())
                 .unwrap_or_else(|| "none".into());
             if previous_behavior_id != behavior_id {
-                let next_config = runner.switch_layer_behavior_config(index, behavior_id);
-                if let Some(layer) = runner.layers.get_mut(index) {
-                    layer.behavior_config = next_config;
-                }
+                // The build replaces the layer's behavior memory; a build without the new
+                // behavior's block reads its settings from its saved world.
+                runner.layers[index].behavior_config = serde_json::Value::Null;
             }
             runner.layers[index].behavior_id = behavior_id.into();
         }
