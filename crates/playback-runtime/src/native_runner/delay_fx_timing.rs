@@ -27,7 +27,7 @@ impl NativeRunner {
             ("timeNote", Some(note)) => crate::timing_units::NOTE_UNIT_OPTIONS.contains(&note),
             _ => false,
         };
-        let bpm = self.clock_bpm();
+        let bpm = self.note_timed_bpm();
         let Some((fx_type, params)) = self
             .fx_buses
             .get_mut(bus_index)
@@ -63,7 +63,7 @@ impl NativeRunner {
         let (slot, field) = rest.split_once('.')?;
         let (slot_type, params) = bus.slot(super::NativeFxBus::slot_index(slot)?)?;
         let field = super::fx_param_specs::fx_field_param(slot_type, field)?;
-        let bpm = self.current_menu_bpm();
+        let bpm = self.note_timed_bpm();
         let hidden = slot_type == "delay"
             && matches!(field, "timeMs" | "timeNote")
             && delay_time_field(params, bpm) != field;

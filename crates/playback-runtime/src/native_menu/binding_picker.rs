@@ -237,12 +237,16 @@ pub(super) fn parameter_tree_groups(
 
     let mut voice_children = instrument_binding_groups(config, target);
     if let Some(item) =
-        binding_tree_from_menu_item(&fx_buses_group(config.fx_buses, config.bpm), target)
+        binding_tree_from_menu_item(&fx_buses_group(config.fx_buses, config.note_bpm), target)
     {
         voice_children.push(item);
     }
     if let Some(item) = binding_tree_from_menu_item(
-        &global_fx_group(config.global_fx_slots, config.global_fx_params, config.bpm),
+        &global_fx_group(
+            config.global_fx_slots,
+            config.global_fx_params,
+            config.note_bpm,
+        ),
         target,
     ) {
         voice_children.push(item);

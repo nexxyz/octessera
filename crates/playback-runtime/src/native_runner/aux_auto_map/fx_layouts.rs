@@ -117,7 +117,7 @@ impl NativeRunner {
                 bus.slot(slot).map(|(_, params)| params)
             });
         params.map_or("timeMs", |params| {
-            crate::native_menu::delay_time_field(params, self.current_menu_bpm())
+            crate::native_menu::delay_time_field(params, self.note_timed_bpm())
         })
     }
 

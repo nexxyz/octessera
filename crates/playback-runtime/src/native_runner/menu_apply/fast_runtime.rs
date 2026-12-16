@@ -217,6 +217,7 @@ impl NativeRunner {
         };
         if self.transport.sync_source != sync_source {
             self.set_sync_source(sync_source);
+            self.retime_note_timed();
             self.mark_system_dirty();
         }
         true

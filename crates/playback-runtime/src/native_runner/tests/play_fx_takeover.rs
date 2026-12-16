@@ -427,7 +427,7 @@ fn a_sync_source_change_retimes_a_held_effect_to_the_tempo_it_now_follows() {
     assert_eq!(press(&mut runner, 0), ["start 0 -"]);
     let _ = runner.outbox.drain_audio_commands();
 
-    runner.set_sync_source(SyncSource::Internal);
+    set_menu_enum(&mut runner, "midiSyncMode", "internal");
 
     let params = last_update_params(&mut runner);
     assert_eq!(params["tempoBpm"], json!(runner.transport.bpm));

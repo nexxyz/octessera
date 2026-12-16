@@ -24,7 +24,7 @@ impl NativeRunner {
             fx_type,
             params,
             slot_index,
-            self.current_menu_bpm(),
+            self.note_timed_bpm(),
         );
         self.show_fx_slot_rows(&format!("{slot_prefix}.type"), &label, &children);
         self.menu.show_shape_group_bindings(GLOBAL_FX_LABEL);
@@ -78,7 +78,7 @@ impl NativeRunner {
         let Some(next_type) = self.menu.value_for_key(key) else {
             return false;
         };
-        let bpm = self.clock_bpm();
+        let bpm = self.note_timed_bpm();
         let (Some(slot), Some(params), Some(memory)) = (
             self.global_fx_slots.get_mut(slot_index),
             self.global_fx_params.get_mut(slot_index),

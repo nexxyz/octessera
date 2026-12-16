@@ -75,7 +75,7 @@ pub(super) struct PlayLiveState {
     /// The XY tile last pressed, whose release ends the touch even after leaving the page.
     pub(super) xy_held_tile: Option<(usize, usize)>,
     pub(super) external_clock: fx_tempo::ExternalClockTempo,
-    /// The tempo what is timed in notes was last retimed to.
+    /// The tempo the sounding note-timed lengths were last retimed to.
     pub(super) timed_bpm: Option<f64>,
 }
 

@@ -150,7 +150,7 @@ impl NativeRunner {
             let slot_index = slot
                 .strip_prefix("slot")
                 .and_then(super::NativeFxBus::slot_index);
-            let bpm = self.clock_bpm();
+            let bpm = self.note_timed_bpm();
             let Some(bus) = self.fx_buses.get_mut(index) else {
                 return false;
             };
@@ -181,7 +181,7 @@ impl NativeRunner {
             let old_type = (field == "type")
                 .then(|| self.global_fx_slots.get(index).cloned())
                 .flatten();
-            let bpm = self.clock_bpm();
+            let bpm = self.note_timed_bpm();
             let changed = apply_global_fx_binding_value(
                 (
                     &mut self.global_fx_slots,

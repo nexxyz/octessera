@@ -117,7 +117,7 @@ impl NativeRunner {
         key: &str,
         value: Value,
     ) -> bool {
-        let bpm = self.clock_bpm();
+        let bpm = self.note_timed_bpm();
         let back_to_ms = param_path == "timeMode" && value.as_str() == Some("ms");
         let Some(bus) = self.fx_buses.get_mut(bus_index) else {
             return false;
@@ -185,7 +185,7 @@ impl NativeRunner {
         let Some(next_type) = self.menu.value_for_key(key) else {
             return false;
         };
-        let bpm = self.clock_bpm();
+        let bpm = self.note_timed_bpm();
         let Some(bus) = self.fx_buses.get_mut(bus_index) else {
             return false;
         };
@@ -254,7 +254,7 @@ impl NativeRunner {
             fx_type,
             params,
             (bus_index, slot_index),
-            self.current_menu_bpm(),
+            self.note_timed_bpm(),
         );
         self.show_fx_slot_rows(&format!("{slot_prefix}.type"), &label, &children);
         self.menu.show_shape_group_bindings(FX_BUSES_LABEL);
@@ -329,18 +329,12 @@ impl NativeRunner {
             fx_type,
             params,
             (bus_index, slot_index),
-            self.current_menu_bpm(),
+            self.note_timed_bpm(),
         );
         self.menu.replace_group_children_containing_direct_key(
             &format!("{slot_prefix}.type"),
             &children,
         );
-    }
-
-    /// The clock's tempo, which note-mode delay times follow, to the whole BPM the menu's
-    /// delay rows are built at.
-    pub(in crate::native_runner) fn current_menu_bpm(&self) -> u16 {
-        crate::delay_timing::visible_bpm_u16(self.clock_bpm())
     }
 }
 

@@ -28,7 +28,7 @@ impl NativeRunner {
         }
         self.retime_stopped_arp_turns(self.transport.bpm, bpm);
         self.transport.bpm = bpm;
-        self.retime_note_synced();
+        self.retime_note_timed();
         true
     }
 
@@ -74,7 +74,7 @@ impl NativeRunner {
         match key {
             "transport.bpm" => {
                 lfo.bpm = value.map(crate::delay_timing::clamp_visible_bpm);
-                self.retime_note_synced();
+                self.retime_note_timed();
             }
             "transport.swingA" => lfo.swing_a = swing,
             "transport.swingB" => lfo.swing_b = swing,

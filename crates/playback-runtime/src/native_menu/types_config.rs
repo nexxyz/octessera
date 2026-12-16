@@ -95,6 +95,8 @@ pub struct NativeMenuConfig<'a> {
     pub xy_invert_x: bool,
     pub xy_invert_y: bool,
     pub bpm: u16,
+    /// The tempo note-mode delay rows are built at: what sounding note-timed lengths play at.
+    pub note_bpm: f64,
     pub swing_a: u8,
     pub swing_b: u8,
     pub sync_source: SyncSource,

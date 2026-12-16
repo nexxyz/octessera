@@ -23,6 +23,17 @@ fn moved_off(bpm: f64, timed: Option<f64>) -> bool {
     timed.is_none_or(|timed| (bpm - timed).abs() > timed * RETIME_SHARE)
 }
 
+/// Whether a bar's `reading` moves the measured tempo `bpm`: at once when it is off it by more
+/// than the jump share, and when it is off by more than the retime share only once the `previous`
+/// reading is off it to the same side too, so jitter and one late clock leave it alone.
+fn reading_moves_tempo(bpm: f64, reading: f64, previous: Option<f64>) -> bool {
+    let same_side_off = |other: f64| {
+        moved_off(other, Some(bpm)) && (other - bpm).signum() == (reading - bpm).signum()
+    };
+    (reading - bpm).abs() > bpm * MEASURED_JUMP_SHARE
+        || (same_side_off(reading) && previous.is_none_or(same_side_off))
+}
+
 /// The external MIDI clock's tempo, measured over each whole 4/4 bar of clock pulses, and over
 /// its first beat after the clock starts again; the last measured tempo holds until then. A
 /// reading moves the tempo as `MEASURED_JUMP_SHARE` says.
@@ -69,14 +80,10 @@ impl ExternalClockTempo {
         self.pulses = 0;
         let reading = clamp_visible_bpm(60.0 * beats / seconds.max(f64::EPSILON));
         let previous = self.reading.replace(reading);
-        let moves = self.bpm.is_none_or(|bpm| {
-            let off = |other: f64| {
-                moved_off(other, Some(bpm)) && (other - bpm).signum() == (reading - bpm).signum()
-            };
-            (reading - bpm).abs() > bpm * MEASURED_JUMP_SHARE
-                || (off(reading) && previous.is_none_or(off))
-        });
-        if moves {
+        if self
+            .bpm
+            .is_none_or(|bpm| reading_moves_tempo(bpm, reading, previous))
+        {
             self.bpm = Some(reading);
         }
         self.bpm
@@ -110,15 +117,13 @@ impl ExternalClockTempo {
 
 impl NativeRunner {
     /// Sets the sync source. Leaving External forgets the measured tempo, so a return to it
-    /// starts from the set BPM until its first beat is timed. What is timed in notes retimes to
-    /// the tempo it now follows.
+    /// starts from the set BPM until its first beat is timed.
     pub(in crate::native_runner) fn set_sync_source(&mut self, sync_source: SyncSource) {
         if self.transport.sync_source == SyncSource::External && sync_source != SyncSource::External
         {
             self.play_live.external_clock = ExternalClockTempo::default();
         }
         self.transport.sync_source = sync_source;
-        self.retime_note_synced();
     }
 
     /// The tempo the clock follows before an LFO rides it: the measured external clock under
@@ -130,10 +135,16 @@ impl NativeRunner {
         }
     }
 
+    /// The tempo what sounds timed in notes plays at: the one it was last retimed to, within the
+    /// retime share of the clock's, or the clock's before the first retime.
+    pub(in crate::native_runner) fn note_timed_bpm(&self) -> f64 {
+        self.play_live.timed_bpm.unwrap_or_else(|| self.clock_bpm())
+    }
+
     /// Retimes what is timed in notes and sounds, the note-mode bus Delays and the held
     /// tempo-synced Play FX, once the tempo has moved off the one they were timed to by more
     /// than the retime share.
-    pub(in crate::native_runner) fn retime_note_synced(&mut self) {
+    pub(in crate::native_runner) fn retime_note_timed(&mut self) {
         let bpm = self.clock_bpm();
         if !moved_off(bpm, self.play_live.timed_bpm) {
             return;
@@ -169,7 +180,7 @@ impl NativeRunner {
     /// in notes once a bar has moved the tempo.
     pub(in crate::native_runner) fn observe_external_clock_tempo_at(&mut self, now: Instant) {
         if self.play_live.external_clock.observe(now).is_some() {
-            self.retime_note_synced();
+            self.retime_note_timed();
         }
     }
 

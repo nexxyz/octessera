@@ -210,7 +210,8 @@ fn under_external_clock_an_lfo_on_bpm_does_nothing() {
 }
 
 /// A running LFO on BPM retimes a note-mode bus Delay and a held Dub Throw with the clock, at
-/// most once a pulse and never more than 0.25% behind it; Stop puts them back on the set tempo.
+/// most once a pulse, both to one tempo that is never more than 0.25% off the clock's; Stop puts
+/// them back on the set tempo.
 #[test]
 fn a_bpm_lfo_retimes_note_mode_delays_and_held_play_fx_with_the_clock() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
@@ -253,6 +254,9 @@ fn a_bpm_lfo_retimes_note_mode_delays_and_held_play_fx_with_the_clock() {
             }
         }
         let timed = runner.play_live.timed_bpm.unwrap();
+        if let Some(sent) = throw_tempos.last() {
+            assert_eq!(*sent, timed, "the throw plays the delay's tempo");
+        }
         assert!(
             (timed - clock).abs() <= clock * 0.0025 + 1e-9,
             "{timed} {clock}"
