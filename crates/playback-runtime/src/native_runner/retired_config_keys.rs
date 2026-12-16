@@ -1,6 +1,5 @@
-use super::added_config_keys::{
-    for_each_object, for_each_value, is_kind, PATCH_DOCUMENTS, SYSTEM_DOCUMENTS,
-};
+use super::added_config_keys::{is_kind, PATCH_DOCUMENTS, SYSTEM_DOCUMENTS};
+use super::json_path::{for_each_object, for_each_value};
 use super::PATCH_KIND;
 use crate::native_menu::section_labels::{is_system_action, is_system_setting_key};
 use crate::native_menu::PlatformAction;

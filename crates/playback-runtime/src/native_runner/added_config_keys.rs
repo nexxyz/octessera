@@ -1,6 +1,7 @@
 use super::config_documents::SYSTEM_DOCUMENT_KIND;
+use super::json_path::for_each_object;
 use super::CONFIG_KIND;
-use serde_json::{json, Map, Value};
+use serde_json::{json, Value};
 
 pub(super) const SYSTEM_DOCUMENTS: &[&str] = &[SYSTEM_DOCUMENT_KIND, CONFIG_KIND];
 pub(super) const PATCH_DOCUMENTS: &[&str] = &[super::PATCH_KIND, CONFIG_KIND];
@@ -238,36 +239,6 @@ pub(super) fn is_kind(document: &Value, kinds: &[&str]) -> bool {
         .get("kind")
         .and_then(Value::as_str)
         .is_some_and(|kind| kinds.contains(&kind))
-}
-
-/// Visits every object `path` leads to from `value`, where a `*` step enters each array item.
-pub(super) fn for_each_object(
-    value: &mut Value,
-    path: &[&str],
-    visit: &mut dyn FnMut(&mut Map<String, Value>),
-) {
-    for_each_value(value, path, &mut |value| {
-        if let Some(object) = value.as_object_mut() {
-            visit(object);
-        }
-    });
-}
-
-/// Visits every value `path` leads to from `value`, where a `*` step enters each array item.
-pub(super) fn for_each_value(value: &mut Value, path: &[&str], visit: &mut dyn FnMut(&mut Value)) {
-    match path.split_first() {
-        None => visit(value),
-        Some((&"*", rest)) => {
-            for item in value.as_array_mut().into_iter().flatten() {
-                for_each_value(item, rest, visit);
-            }
-        }
-        Some((step, rest)) => {
-            if let Some(child) = value.get_mut(*step) {
-                for_each_value(child, rest, visit);
-            }
-        }
-    }
 }
 
 #[cfg(test)]

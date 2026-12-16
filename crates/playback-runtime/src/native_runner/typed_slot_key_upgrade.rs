@@ -4,9 +4,9 @@
 //! points every saved target on one of those params at the typed key; a target on a param the
 //! slot's type lacks did nothing and goes.
 
-use super::added_config_keys::{for_each_object, for_each_value};
 use super::behavior_settings::{behavior_setting_kind, full_behavior_block};
 use super::fx_param_specs::fx_type_has_field;
+use super::json_path::{for_each_object, for_each_value};
 use super::menu_key_upgrade::LABELED_TARGETS;
 use super::play_fx::config::play_fx_param_specs;
 use serde_json::{Map, Value};

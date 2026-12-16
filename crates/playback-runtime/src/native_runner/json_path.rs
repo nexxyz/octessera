@@ -59,3 +59,33 @@ pub(super) fn set_json_path_number(value: &mut Value, path: &[&str], number: f64
         object.insert((*last).to_string(), json!(number.round() as i64));
     }
 }
+
+/// Visits every object `path` leads to from `value`, where a `*` step enters each array item.
+pub(super) fn for_each_object(
+    value: &mut Value,
+    path: &[&str],
+    visit: &mut dyn FnMut(&mut serde_json::Map<String, Value>),
+) {
+    for_each_value(value, path, &mut |value| {
+        if let Some(object) = value.as_object_mut() {
+            visit(object);
+        }
+    });
+}
+
+/// Visits every value `path` leads to from `value`, where a `*` step enters each array item.
+pub(super) fn for_each_value(value: &mut Value, path: &[&str], visit: &mut dyn FnMut(&mut Value)) {
+    match path.split_first() {
+        None => visit(value),
+        Some((&"*", rest)) => {
+            for item in value.as_array_mut().into_iter().flatten() {
+                for_each_value(item, rest, visit);
+            }
+        }
+        Some((step, rest)) => {
+            if let Some(child) = value.get_mut(*step) {
+                for_each_value(child, rest, visit);
+            }
+        }
+    }
+}

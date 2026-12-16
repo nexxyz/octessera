@@ -8,7 +8,7 @@
 //! Reset its layer: an Aux click or Faders tile bound to one of them, or to a Reset without a
 //! layer (which reset the active layer), resets its layer, the saved active layer for the latter.
 
-use super::added_config_keys::{for_each_object, for_each_value};
+use super::json_path::{for_each_object, for_each_value};
 use serde_json::{json, Map, Value};
 
 const BEHAVIOR_ROW: &str = "layers.*.build.behaviorConfig.*";
