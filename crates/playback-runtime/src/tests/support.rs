@@ -178,6 +178,8 @@ pub(crate) struct FakeHost {
     pub midi_flushes: usize,
     /// How many MIDI messages the host had got at each flush.
     pub midi_flush_at: Vec<usize>,
+    /// How many tempo anchors the host had got at each full audio config.
+    pub audio_config_at: Vec<usize>,
 }
 
 impl HostAdapter for FakeHost {
@@ -267,6 +269,9 @@ impl HostAdapter for FakeHost {
         &mut self,
         command: &RuntimeAudioCommand,
     ) -> Result<(), RuntimeAdapterError> {
+        if matches!(command, RuntimeAudioCommand::SetAudioConfig { .. }) {
+            self.audio_config_at.push(self.tempo_anchors.len());
+        }
         self.audio_commands.push(command.clone());
         Ok(())
     }

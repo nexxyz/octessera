@@ -265,3 +265,52 @@ fn a_played_patch_anchors_the_engine_clock_through_every_transport_move() {
         })
     );
 }
+
+/// A preset loaded at a new tempo while a note-mode bus Delay plays sends the engine the new
+/// tempo, unstamped, before the audio config that brings the Delay in, so the Delay lands on the
+/// new tempo's time at once; the snap on the next pulse keeps that tempo.
+#[test]
+fn a_preset_load_at_a_new_tempo_reaches_the_engine_before_its_audio_config() {
+    let (mut runtime, mut runner, mut host, mut now) = stopped();
+    press_play(&mut runtime, &mut runner, &mut host);
+    play_for(&mut runtime, &mut runner, &mut host, &mut now, PULSE * 10);
+    host.tempo_anchors.clear();
+    host.audio_config_at.clear();
+    let mut patch = portable_patch_payload_for_save(&runner.config_payload()).unwrap();
+    patch["runtimeConfig"]["transport"]["bpm"] = json!(90);
+    patch["runtimeConfig"]["mixer"]["buses"][0]["slot1"] = json!({
+        "type": "delay",
+        "delay": { "timeMode": 1, "timeNote": 7, "timeMs": 250, "feedback": 0.35, "mixPct": 35 }
+    });
+
+    runtime
+        .dispatch_host_message(
+            HostMessage::RuntimeResult {
+                result: crate::RuntimeStoreResult::LoadPresetResult {
+                    name: "Slower".into(),
+                    payload: Some(patch),
+                },
+            },
+            &mut runner,
+            &mut host,
+        )
+        .unwrap();
+    play_for(&mut runtime, &mut runner, &mut host, &mut now, PULSE * 3);
+
+    let anchors = take_anchors(&mut host);
+    assert_eq!(
+        anchors.first(),
+        Some(&(TempoAnchor::Tempo { bpm: 90.0 }, None)),
+        "{anchors:?}"
+    );
+    assert!(
+        host.audio_config_at.first().is_some_and(|sent| *sent >= 1),
+        "the tempo goes before the config: {:?}",
+        host.audio_config_at
+    );
+    assert!(anchors.iter().all(|(anchor, _)| match anchor {
+        TempoAnchor::Tempo { bpm }
+        | TempoAnchor::Snap { bpm, .. }
+        | TempoAnchor::Follow { bpm, .. } => *bpm == 90.0,
+    }));
+}

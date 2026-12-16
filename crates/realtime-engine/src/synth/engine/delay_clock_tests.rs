@@ -162,3 +162,29 @@ fn a_note_delay_clamps_to_the_longest_time() {
     render(&mut engine, 256);
     assert_eq!(read_head(&engine), 288_000.0, "6 s, not a 12 s whole note");
 }
+
+/// A patch load at a new tempo sends the tempo anchor first and the config right after, both on
+/// the source's next block, which the routing-tree executor runs a block ahead of the engine's
+/// own clock; the loaded note delay lands on the new tempo's time, with no glide from the old.
+#[cfg(feature = "routing-tree-executor")]
+#[test]
+fn a_load_at_a_new_tempo_a_block_ahead_lands_on_the_new_tempo() {
+    let mut engine = SynthEngine::new(SAMPLE_RATE);
+    engine.set_instruments(config(&[("timeMode", json!(1)), ("timePulses", json!(24))]));
+    render(&mut engine, 256);
+    assert_eq!(read_head(&engine), 24_000.0, "1/4 at 120 BPM");
+    let next_block = engine.sample_clock() + 256;
+    engine.with_routing_tree_source_event_sample_clock(next_block, |engine| {
+        engine.tempo_anchor(TempoAnchor::Tempo { bpm: 90.0 });
+        engine.set_instruments(config(&[
+            ("timeMs", json!(100)),
+            ("timeMode", json!(1)),
+            ("timePulses", json!(24)),
+        ]));
+    });
+    assert!(
+        (read_head(&engine) - 32_000.0).abs() < 0.01,
+        "1/4 at 90 BPM: {}",
+        read_head(&engine)
+    );
+}

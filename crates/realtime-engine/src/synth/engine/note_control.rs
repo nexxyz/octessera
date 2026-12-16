@@ -28,6 +28,14 @@ impl SynthEngine {
         clock.bpm()
     }
 
+    /// The tempo clock's tempo at the first frame of the block an event applies to, anchors sent
+    /// before it included: the routing-tree executor applies events a block ahead.
+    pub(super) fn event_tempo_bpm(&self) -> f32 {
+        let mut clock = self.tempo_clock;
+        clock.advance_to(self.event_block_sample_clock());
+        clock.bpm()
+    }
+
     pub(super) fn event_block_sample_clock(&self) -> u64 {
         #[cfg(feature = "routing-tree-executor")]
         return self
