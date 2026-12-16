@@ -117,6 +117,14 @@ fn fader_value_row(
     Some((normalized.clamp(0.0, 1.0) * TOP_ROW as f32).round() as usize)
 }
 
+/// The encoder curve of a row's value; only numbers have one.
+fn value_curve(value: &NativeMenuValue) -> NumberCurve {
+    match value {
+        NativeMenuValue::Number { curve, .. } => *curve,
+        _ => NumberCurve::Linear,
+    }
+}
+
 fn fader_value_text(value: &Value) -> String {
     match value {
         Value::String(text) => text.clone(),
@@ -248,10 +256,8 @@ impl NativeRunner {
 
     /// The encoder curve of a bound key's row.
     fn bound_key_curve(&self, key: &str) -> NumberCurve {
-        match self.bound_key_item(key).map(|item| item.value) {
-            Some(NativeMenuValue::Number { curve, .. }) => curve,
-            _ => NumberCurve::Linear,
-        }
+        self.bound_key_item(key)
+            .map_or(NumberCurve::Linear, |item| value_curve(&item.value))
     }
 
     /// Each targeted column is a bar up to the row nearest its target's current value, green
@@ -267,14 +273,11 @@ impl NativeRunner {
         let sliders = self.faders.first_action_column();
         for (x, sides) in self.faders.sliders.iter().enumerate().take(sliders) {
             let row = sides[usize::from(shifted)].as_ref().and_then(|binding| {
+                let item = self.bound_key_item(&binding.key)?;
                 let held = self
                     .modulation_process
-                    .held_value(&binding.key, self.bound_key_curve(&binding.key));
-                fader_value_row(
-                    &self.bound_key_item(&binding.key)?.value,
-                    held.as_ref(),
-                    binding,
-                )
+                    .held_value(&binding.key, value_curve(&item.value));
+                fader_value_row(&item.value, held.as_ref(), binding)
             });
             for y in 0..GRID_HEIGHT {
                 let value = match row {
