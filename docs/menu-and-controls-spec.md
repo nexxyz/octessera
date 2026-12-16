@@ -1456,8 +1456,8 @@ is one of the keys under test.
   | chorus | Mix, Depth, Rate | FB, Base |
   | flanger | Mix, FB, Rate | Depth, Base |
   | wah, filter_lfo | Rate, Depth, Center | Q |
-  | duck | Amt, Rel, Th | Atk |
-  | bitcrusher | Mix, Bits, Div | |
+  | duck | Amt, Rel, Thresh | Atk |
+  | bitcrusher | Mix, Bits, Down | |
   | saturator | Mix, Drive | |
   | distortion | Mix, Drive, Clip | |
   | glitch | Mix, Chance, Slice | |
@@ -1470,7 +1470,7 @@ is one of the keys under test.
 
 - Play FX layouts (Aux 1 click is always `Assign FX`): stutter Rate, Depth; freeze Mix, Release;
   filter_sweep Cutoff, Res, In | Out; pitch_shift Mix, Semi, Cents | In, Out; tape_stop Stop,
-  Start; reverse Mix, Length; trance_gate Rate, Depth, Smooth; dub_throw Mix, Time, Fdbk; wash
+  Start; reverse Mix, Length; trance_gate Rate, Depth, Smooth; dub_throw Mix, Time, FB; wash
   Mix, Size, Release; hp_riser Cutoff, Res, In | Out; crush Mix, Bits, Down.
 - Every FX and Play FX type with a Mix row shows it first, in the menu and on Aux 1.
 - FM Index, Plucked Decay, and the selected Drum voice Tone emit typed controls without
@@ -1682,7 +1682,7 @@ is one of the keys under test.
   types, FM Ratio and Fine, values a voice reads only when it starts (Pluck pick, dispersion, and
   body; drum per-sound values; Sampler Tune, Gain, Velocity, Env Amount, Key Tracking, and
   envelope stages before Release; instrument Vibrato Delay and Phase; instrument Glide and
-  Unison), FX Rates, Attack and Release, Glitch Chance and Slice, Bitcrusher Bits and Rate Div,
+  Unison), FX Rates, Attack and Release, Glitch Chance and Slice, Bitcrusher Bits and Downsample,
   and instrument Vibrato Enabled, Depth and Rate (each voice moves its vibrato pitch once per
   render block anyway).
 - Delay Time, in ms or as a note (up to 6 s, a 1/1 at 40 BPM), glides to a new value like tape

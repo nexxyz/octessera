@@ -57,13 +57,13 @@ impl NativeRunner {
             "duck" => aux_auto_map([
                 has("amountPct").then(|| self.turn_slot(key_for("amountPct"), "Amt")),
                 has("releaseMs").then(|| self.turn_slot(key_for("releaseMs"), "Rel")),
-                has("threshold").then(|| self.turn_slot(key_for("threshold"), "Th")),
+                has("threshold").then(|| self.turn_slot(key_for("threshold"), "Thresh")),
                 has("attackMs").then(|| self.turn_slot(key_for("attackMs"), "Atk")),
             ]),
             "bitcrusher" => aux_auto_map([
                 has("mixPct").then(|| self.turn_slot(key_for("mixPct"), "Mix")),
                 has("bits").then(|| self.turn_slot(key_for("bits"), "Bits")),
-                has("rateDiv").then(|| self.turn_slot(key_for("rateDiv"), "Div")),
+                has("rateDiv").then(|| self.turn_slot(key_for("rateDiv"), "Down")),
             ]),
             "saturator" => aux_auto_map([
                 has("mixPct").then(|| self.turn_slot(key_for("mixPct"), "Mix")),
@@ -187,7 +187,7 @@ impl NativeRunner {
             "dub_throw" => aux_auto_map([
                 turn("mixPct", "Mix"),
                 turn("delayNote", "Time"),
-                turn("feedbackPct", "Fdbk"),
+                turn("feedbackPct", "FB"),
             ]),
             "wash" => aux_auto_map([
                 turn("mixPct", "Mix"),

@@ -108,7 +108,7 @@ const FX_PARAMS: [(&str, &[FxParam]); 17] = [
         &[
             MIX,
             param("bits", "Bits", 1, 16, 1, 1.0, 6.0),
-            param("rateDiv", "Rate Div", 1, 128, 1, 1.0, 4.0),
+            param("rateDiv", "Downsample", 1, 128, 1, 1.0, 4.0),
         ],
     ),
     ("vibrato", &modulation(100.0, 6.0, 8.0, 0.0)),

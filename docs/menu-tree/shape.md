@@ -497,7 +497,7 @@ Instrument rows offered as modulation, XY, and Aux targets:
 | `duck` | Source, Source Tap, Threshold, Amount, Attack, Release |
 | `saturator` | Mix, Drive |
 | `distortion` | Mix, Drive, Clip |
-| `bitcrusher` | Mix, Bits, Rate Div |
+| `bitcrusher` | Mix, Bits, Downsample |
 | `glitch` | Mix, Chance, Slice |
 
 - Selecting a slot Type initializes that effect's parameter defaults immediately. Loaded presets or

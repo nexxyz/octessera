@@ -825,9 +825,9 @@ native_fx_base_ms	*	key:mixer.buses.*.slot*.*.baseMs	number	Base	The shortest de
 native_fx_drive	*	key:mixer.*.slots.*.*.drive	number	Drive	Sets the gain into the saturation or clipping (Distortion: up to Clip).	0 passes the sound clean; higher values add more grit.
 native_fx_clip	*	key:mixer.*.slots.*.*.clip	number	Clip	The level the distortion clips at.	Lower values clip harder and sound quieter.
 native_fx_bits	*	key:mixer.buses.*.slot*.*.bits	number	Bits	How many bits each sample keeps, 1 to 16.	Lower values sound rougher; 1 bit keeps only the sign, a fuzzy square wave.
-native_fx_rate_div	*	key:mixer.buses.*.slot*.*.rateDiv	number	Rate Div	How much the bitcrusher lowers the sample rate, 1 to 128.	1 leaves the sample rate alone; higher values hold each sample longer for a grainier, aliased crunch.
+native_fx_rate_div	*	key:mixer.buses.*.slot*.*.rateDiv	number	Downsample	How much the bitcrusher lowers the sample rate, 1 to 128.	1 leaves the sample rate alone; higher values hold each sample longer for a grainier, aliased crunch.
 native_fx_global_bits	*	key:mixer.master.slots.*.*.bits	number	Bits	How many bits each sample of the main mix keeps, 1 to 16.	Lower values sound rougher; 1 bit keeps only the sign, a fuzzy square wave.
-native_fx_global_rate_div	*	key:mixer.master.slots.*.*.rateDiv	number	Rate Div	How much the bitcrusher lowers the main mix's sample rate, 1 to 128.	1 leaves the sample rate alone; higher values hold each sample longer for a grainier, aliased crunch.
+native_fx_global_rate_div	*	key:mixer.master.slots.*.*.rateDiv	number	Downsample	How much the bitcrusher lowers the main mix's sample rate, 1 to 128.	1 leaves the sample rate alone; higher values hold each sample longer for a grainier, aliased crunch.
 native_fx_center_hz	*	key:mixer.buses.*.slot*.*.centerHz	number	Center	The middle of the filter sweep, 40 Hz to 12 kHz.	Filter LFO sweeps a lowpass around it, Wah a narrow band.
 native_fx_q	*	key:mixer.buses.*.slot*.*.q	number	Q	How sharp the swept filter is, 0.25 to 20.	Higher values ring and whistle more; Wah loves a high Q.
 native_fx_decay	*	key:mixer.buses.*.slot*.*.decay	number	Decay	How long the reverb tail rings.	Shown as a rough tail time in seconds; long tails turn into a wash.
@@ -902,7 +902,7 @@ fx_slot_duck	Slot *: Duck		group	Duck	Turns this bus down while another instrume
 fx_slot_tremolo	Slot *: Tremolo		group	Tremolo	Wobbles the volume.	Rate sets the speed, Depth how deep.
 fx_slot_saturator	Slot *: Saturator		group	Saturator	Gentle warmth and grit.	Drive pushes it harder.
 fx_slot_distortion	Slot *: Distortion		group	Distortion	Hard clipping crunch.	Drive and Clip set how nasty.
-fx_slot_bitcrusher	Slot *: Bitcrusher		group	Bitcrusher	Lo-fi digital grit.	Fewer Bits and a higher Rate Div crush harder.
+fx_slot_bitcrusher	Slot *: Bitcrusher		group	Bitcrusher	Lo-fi digital grit.	Fewer Bits and a higher Downsample crush harder.
 fx_slot_vibrato	Slot *: Vibrato		group	Vibrato	Wobbles the pitch.	Rate sets the speed, Depth how far. One LFO for the whole bus; the instrument Vibrato rows wobble each note on its own.
 fx_slot_chorus	Slot *: Chorus		group	Chorus	Thickens the sound with slightly detuned copies.	
 fx_slot_flanger	Slot *: Flanger		group	Flanger	A swooshing jet sweep.	Feedback makes it ring.
