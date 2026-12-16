@@ -174,10 +174,11 @@ Shape
 
 - An entry in FM/Plucked/Synth `Preset` or Sampler/Drum `Kit` opens a confirmation with Cancel
   selected (`Confirm Synth`, `Confirm FM`, `Confirm Plucked`, `Confirm Sampler`, `Confirm Drum`,
-  each asking `Load I<n> <kind> <choice id>?`, for example `Load I2 FM preset soft_keys?`).
+  each asking `Load I<n> <type> preset|kit <entry>?`, for example `Load I2 FM preset Soft Keys?`).
   Nothing changes until Confirm.
-- A confirmed load changes only that slot and shows which slot, type, and entry loaded. The custom
-  name and mixer routing stay. No load plays a preview.
+- A confirmed load changes only that slot and shows which slot, type, and entry loaded, with the
+  same names as the confirmation (`Loaded I2 FM Soft Keys`). The custom name and mixer routing
+  stay. No load plays a preview.
 - `System > Presets` and `System > Saves` remain the separate whole-patch workflow; there is no per-slot kit save manager.
 - The Synth, FM, Plucked and Drum lists come from `resources/instrument-presets.json`: each entry
   is a set of overrides on that type's default, and the first entry (Init, or Default for Drum) is
