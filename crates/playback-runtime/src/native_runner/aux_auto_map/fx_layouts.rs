@@ -175,7 +175,7 @@ impl NativeRunner {
                 turn(shown("rateHz", "rateNote"), "Rate"),
                 turn("depthPct", "Depth"),
             ]),
-            "freeze" => aux_auto_map([turn("mixPct", "Mix"), turn("releaseMs", "Release")]),
+            "freeze" => aux_auto_map([turn("mixPct", "Mix"), turn("releaseMs", "Rel")]),
             "filter_sweep" => aux_auto_map([
                 turn("cutoffPct", "Cutoff"),
                 turn("resonancePct", "Res"),
@@ -204,7 +204,7 @@ impl NativeRunner {
             "wash" => aux_auto_map([
                 turn("mixPct", "Mix"),
                 turn("sizePct", "Size"),
-                turn("releaseMs", "Release"),
+                turn("releaseMs", "Rel"),
             ]),
             "hp_riser" => aux_auto_map([
                 turn("cutoffPct", "Cutoff"),

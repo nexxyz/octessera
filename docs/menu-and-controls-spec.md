@@ -1472,10 +1472,10 @@ is one of the keys under test.
   Global FX slots offer `none | vinyl | eq | compressor | saturator | distortion | bitcrusher`
   and use the same layouts.
 
-- Play FX layouts (Aux 1 click is always `Assign FX`): stutter Rate, Depth; freeze Mix, Release;
+- Play FX layouts (Aux 1 click is always `Assign FX`): stutter Rate, Depth; freeze Mix, Rel;
   filter_sweep Cutoff, Res, In | Out; pitch_shift Mix, Semi, Cents | In, Out; tape_stop Stop,
   Start; reverse Mix, Length; trance_gate Rate, Depth, Smooth; dub_throw Mix, Time, FB; wash
-  Mix, Size, Release; hp_riser Cutoff, Res, In | Out; crush Mix, Bits, Down. Like a bus Delay's
+  Mix, Size, Rel; hp_riser Cutoff, Res, In | Out; crush Mix, Bits, Down. Like a bus Delay's
   Time, the stutter and trance_gate Rate and the dub_throw Time turn the row their Mode shows
   (`Rate` or `Rate Note`, `Time` or `Time Note`).
 - Every FX and Play FX type with a Mix row shows it first, in the menu and on Aux 1.
