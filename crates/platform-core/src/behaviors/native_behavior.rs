@@ -273,6 +273,12 @@ impl NativeBehaviorState {
         }
     }
 
+    /// Whether the running world can take `value`, fitted with `fit_setting`, for the settings
+    /// row `key` without starting over; it changes nothing.
+    pub fn takes_setting_in_place(&self, key: &str, value: &Value) -> bool {
+        self.clone().set_setting(key, value)
+    }
+
     /// True for a Looper that is overdubbing.
     pub fn records_outside_tiles(&self) -> bool {
         matches!(self, NativeBehaviorState::Looper(state)

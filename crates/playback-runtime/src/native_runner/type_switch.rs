@@ -147,10 +147,15 @@ impl NativeRunner {
             TypedSlot::Behavior(layer) => {
                 let behavior_id = &self.layers.get(layer)?.behavior_id;
                 (behavior_id != "none").then(|| {
+                    let world = if self.behavior_defaults_change(layer).1 {
+                        " The world stays."
+                    } else {
+                        " The world restarts."
+                    };
                     (
                         format!("L{}", layer + 1),
                         super::behavior_menu::behavior_display_label(behavior_id),
-                        " The world stays.",
+                        world,
                     )
                 })
             }
@@ -213,21 +218,15 @@ impl NativeRunner {
         Some(label)
     }
 
-    /// Layer `layer`'s behavior takes its default settings back, each as a settings edit would
-    /// set it, so the world keeps going wherever a setting can change in place; `None` without a
-    /// behavior.
+    /// Layer `layer`'s behavior takes back the default of each setting that differs from it, as
+    /// a settings edit would set it, so the world keeps going unless one of them cannot change in
+    /// place; `None` without a behavior.
     fn reset_behavior_to_defaults(&mut self, layer: usize) -> Option<String> {
         let behavior_id = self.layers.get(layer)?.behavior_id.clone();
         if behavior_id == "none" {
             return None;
         }
-        let defaults = super::behavior_settings::behavior_default_settings(&behavior_id);
-        let deltas = defaults
-            .as_object()
-            .into_iter()
-            .flatten()
-            .map(|(field, value)| (field.clone(), value.clone()))
-            .collect::<Vec<_>>();
+        let (deltas, _) = self.behavior_defaults_change(layer);
         if let Err(error) = self.apply_layer_behavior_config_deltas(layer, &deltas) {
             self.show_toast(error);
             return None;

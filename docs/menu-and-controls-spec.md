@@ -412,11 +412,12 @@ an instrument's Type, each FX bus and Global FX slot's effect, and the Play FX e
   active`), after its own toast when it has one (`Loaded I1 fm Bell. 1 binding not active`).
 - The last row of the type's page, `Defaults`, asks first, then puts the current type's settings
   back to their defaults and toasts `Defaults: Synth` (`Defaults: Delay`). It resets settings, never content:
-  loaded samples and stamped tiles stay (the instrument's own `Reset` clears those), a behavior's
-  world keeps going (the layer's `Reset` starts it over), and so do the other types' settings and
-  every binding. The confirmation says what stays
-  (`I2 Sampler settings to defaults? Samples and stamps stay.`, `L1 life settings to defaults?
-  The world stays.`). It cannot be bound: Fn + Aux on it toasts `Nothing to bind`.
+  loaded samples and stamped tiles stay (the instrument's own `Reset` clears those), and so do
+  the other types' settings and every binding. A behavior's Defaults changes only the settings
+  that differ from their defaults, so its world keeps going (the layer's `Reset` starts it over)
+  unless one of those needs a fresh world. The confirmation says what stays, or that the world
+  restarts (`I2 Sampler settings to defaults? Samples and stamps stay.`, `L1 life settings to
+  defaults? The world stays.`, `... The world restarts.`). It cannot be bound: Fn + Aux on it toasts `Nothing to bind`.
 
 ### Parameter target pickers
 

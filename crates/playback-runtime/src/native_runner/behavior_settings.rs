@@ -88,6 +88,35 @@ impl super::NativeRunner {
         format!("layers.{layer_index}.build.{behavior_id}.{field}")
     }
 
+    /// What layer `layer_index`'s Defaults row changes: each setting whose value in the world
+    /// differs from its behavior's default, at that default, and whether the world takes them all
+    /// without starting over.
+    pub(super) fn behavior_defaults_change(
+        &self,
+        layer_index: usize,
+    ) -> (Vec<(String, Value)>, bool) {
+        let Some(layer) = self.layers.get(layer_index) else {
+            return (Vec::new(), true);
+        };
+        let world = self
+            .serialized_state_for_layer(layer_index)
+            .unwrap_or(Value::Null);
+        let changes = behavior_default_settings(&layer.behavior_id)
+            .as_object()
+            .into_iter()
+            .flatten()
+            .filter(|(field, default)| {
+                platform_core::world_setting(&world, field) != Some(*default)
+            })
+            .map(|(field, default)| (field.clone(), default.clone()))
+            .collect::<Vec<_>>();
+        let state = layer.engine.state();
+        let in_place = changes
+            .iter()
+            .all(|(field, value)| state.takes_setting_in_place(field, value));
+        (changes, in_place)
+    }
+
     /// Layer and field of a setting key of the behavior its layer plays now; `None` for any
     /// other key, a key of a behavior the layer does not play among them.
     pub(super) fn active_behavior_setting<'key>(

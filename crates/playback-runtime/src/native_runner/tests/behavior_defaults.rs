@@ -1,0 +1,103 @@
+//! A behavior's Defaults row, over every behavior: it changes only the settings that differ from
+//! their defaults, so on an untouched layer it changes nothing, and after edits the world takes
+//! in place it keeps the world and says so.
+
+use super::in_place_menu_actions::{confirm_key, press_key};
+use super::*;
+use platform_core::BehaviorConfigItemType;
+
+fn world(runner: &NativeRunner) -> Value {
+    runner.serialized_state_for_layer(0).unwrap()
+}
+
+/// A value other than `default` for settings row `row` that the running world takes in place.
+fn in_place_edit(runner: &NativeRunner, defaults: &Value) -> Option<(String, Value)> {
+    let engine = &runner.layers[0].engine;
+    let state = engine.state();
+    let rows = engine.behavior().config_menu(state).ok().flatten()?;
+    rows.into_iter()
+        .filter(|row| row.item_type != BehaviorConfigItemType::Action)
+        .find_map(|row| {
+            let default = defaults.get(&row.key)?;
+            let candidates = match row.item_type {
+                BehaviorConfigItemType::Number => {
+                    let step = i64::from(row.step.unwrap_or(1).max(1));
+                    let number = default.as_i64()?;
+                    vec![json!(number + step), json!(number - step)]
+                }
+                BehaviorConfigItemType::Enum => row.options?.into_iter().map(Value::from).collect(),
+                _ => vec![json!(!default.as_bool()?)],
+            };
+            candidates
+                .into_iter()
+                .filter_map(|value| state.fit_setting(&row.key, &value))
+                .find(|value| value != default && state.takes_setting_in_place(&row.key, value))
+                .map(|value| (row.key.clone(), value))
+        })
+}
+
+fn confirm_text(runner: &NativeRunner) -> String {
+    runner
+        .display
+        .confirm_dialog
+        .as_ref()
+        .map(|dialog| dialog.lines.join(" "))
+        .unwrap_or_default()
+}
+
+#[test]
+fn defaults_keeps_the_world_of_every_behavior_untouched_or_edited_in_place() {
+    for behavior in platform_core::list_native_behavior_ids()
+        .iter()
+        .filter(|behavior| **behavior != "none")
+    {
+        let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+        runner.active_layer_index = 0;
+        select_behavior(&mut runner, behavior);
+        // A world that has played a little: a restart would lose this.
+        for (x, y) in [(2, 3), (5, 1)] {
+            let _ = runner.layers[0]
+                .engine
+                .on_input(DeviceInput::GridPress { x, y });
+        }
+        runner.rebuild_menu();
+        let untouched = world(&runner);
+        press_key(&mut runner, "behavior.typeDefaults");
+        assert!(
+            confirm_text(&runner).contains("The world stays."),
+            "{behavior}: {}",
+            confirm_text(&runner)
+        );
+        runner.display.confirm_dialog = None;
+        confirm_key(&mut runner, "behavior.typeDefaults");
+        assert_eq!(
+            world(&runner),
+            untouched,
+            "{behavior}: Defaults on its defaults"
+        );
+
+        let defaults = super::super::behavior_settings::behavior_default_settings(behavior);
+        let Some((field, edited)) = in_place_edit(&runner, &defaults) else {
+            continue;
+        };
+        runner
+            .apply_layer_behavior_config_deltas(0, &[(field.clone(), edited.clone())])
+            .unwrap();
+        let before = world(&runner);
+        confirm_key(&mut runner, "behavior.typeDefaults");
+        let after = world(&runner);
+        assert_eq!(
+            platform_core::world_setting(&after, &field),
+            defaults.get(&field),
+            "{behavior}.{field} back at its default"
+        );
+        for (key, value) in after.as_object().unwrap() {
+            if before.get(key) != Some(value) {
+                assert!(
+                    before.get(key) == Some(&edited) && Some(value) == defaults.get(&field),
+                    "{behavior}: Defaults after an in-place {field} edit changed {key}"
+                );
+            }
+        }
+    }
+}

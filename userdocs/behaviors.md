@@ -15,8 +15,10 @@ Each layer remembers the settings of every behavior it has played. Try
 left it, and a behavior the layer has never played starts from its defaults.
 Anything bound to the old behavior's rows waits quietly until it returns, and
 the switch tells you how many bindings went to sleep. **Defaults**, the last
-row of the layer's page, asks first and then puts the behavior's settings back;
-the world itself keeps going, so use **Reset** when you want a fresh start.
+row of the layer's page, asks first and then puts the behavior's settings back.
+The world itself keeps going, unless a setting you changed only works on a fresh
+world; then the question says `The world restarts.` before you commit. Use
+**Reset** when you want a fresh start anyway.
 
 The grid only shows the layer you're on. To keep an eye on the others, switch on
 **System > Display > Ghost Tiles** and their lit tiles glow faintly green
