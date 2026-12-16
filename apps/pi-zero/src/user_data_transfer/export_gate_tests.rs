@@ -309,6 +309,11 @@ fn confirming_a_restore_while_playing_stops_playback_before_the_backup_runs() {
 fn the_hold_is_set_before_the_transport_state_is_read() {
     let (service, root, code) = open("export-gate-order");
     let hold = service.playback_hold_flag();
+    // The fresh-state wait ends on the publication below, not on a clock a loaded host can outrun.
+    service
+        .inner
+        .fresh_transport_ms
+        .store(30_000, Ordering::Relaxed);
     let asker = service.clone();
     let request = thread::spawn(move || restore_request(&asker, "GET", "/export", &code, &[]));
     let deadline = Instant::now() + Duration::from_secs(5);
@@ -317,10 +322,21 @@ fn the_hold_is_set_before_the_transport_state_is_read() {
         thread::sleep(Duration::from_millis(1));
     }
 
-    // A Play the runner took just before the hold, published only now.
-    service.observe_transport_playing(true);
-
-    wait_for_phase(&service, RuntimeUserDataTransferPhase::ConfirmExport);
+    // A Play the runner took just before the hold, published only now. The export may not have
+    // started waiting yet, so publish until it asks.
+    let deadline = Instant::now() + Duration::from_secs(5);
+    loop {
+        service.observe_transport_playing(true);
+        let asked = queued_results(&service).into_iter().any(|result| {
+            matches!(&result, RuntimeStoreResult::UserDataTransferStatus { status }
+                if status.phase == RuntimeUserDataTransferPhase::ConfirmExport)
+        });
+        if asked {
+            break;
+        }
+        assert!(Instant::now() < deadline, "the export never asked");
+        thread::sleep(Duration::from_millis(5));
+    }
     assert!(hold.load(Ordering::Acquire));
     assert!(!input(&service, BACK));
     assert_eq!(request.join().unwrap().0, 409);

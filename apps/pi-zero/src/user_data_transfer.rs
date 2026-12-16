@@ -128,6 +128,7 @@ struct TransferInner {
     transport_publications: AtomicU64,
     playback_hold: Arc<AtomicBool>,
     export_confirm_ms: AtomicU64,
+    fresh_transport_ms: AtomicU64,
     open_lock: Mutex<()>,
     state: Mutex<TransferState>,
     restore_worker: Mutex<Option<JoinHandle<()>>>,
@@ -137,6 +138,10 @@ struct TransferInner {
 impl TransferInner {
     fn export_confirm_lifetime(&self) -> Duration {
         Duration::from_millis(self.export_confirm_ms.load(Ordering::Relaxed))
+    }
+
+    fn fresh_transport_wait(&self) -> Duration {
+        Duration::from_millis(self.fresh_transport_ms.load(Ordering::Relaxed))
     }
 }
 
@@ -282,6 +287,9 @@ impl UserDataTransferService {
                 transport_publications: AtomicU64::new(0),
                 playback_hold: Arc::new(AtomicBool::new(false)),
                 export_confirm_ms: AtomicU64::new(EXPORT_CONFIRM_LIFETIME.as_millis() as u64),
+                fresh_transport_ms: AtomicU64::new(
+                    export_gate::FRESH_TRANSPORT_WAIT.as_millis() as u64
+                ),
                 open_lock: Mutex::new(()),
                 state: Mutex::new(TransferState {
                     active: false,

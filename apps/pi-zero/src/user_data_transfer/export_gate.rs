@@ -32,7 +32,7 @@ const TRANSPORT_STOP_WAIT: Duration = if cfg!(test) {
 } else {
     Duration::from_secs(3)
 };
-const FRESH_TRANSPORT_WAIT: Duration = Duration::from_millis(250);
+pub(super) const FRESH_TRANSPORT_WAIT: Duration = Duration::from_millis(250);
 
 /// Where an HTTP export stands. An export runs with playback stopped: while the transport plays
 /// it waits on the device for Main (stop and export) or Back (cancel).
@@ -211,7 +211,7 @@ fn verified_stop(inner: &Arc<TransferInner>, run: ExportRun) -> Result<ExportRun
 /// the wait ends after at most 250 ms and the verified stop that follows covers the rest.
 fn wait_for_fresh_transport_state(inner: &TransferInner) {
     let seen = inner.transport_publications.load(Ordering::Acquire);
-    let deadline = Instant::now() + FRESH_TRANSPORT_WAIT;
+    let deadline = Instant::now() + inner.fresh_transport_wait();
     while inner.transport_publications.load(Ordering::Acquire) == seen && Instant::now() < deadline
     {
         thread::sleep(Duration::from_millis(5));
