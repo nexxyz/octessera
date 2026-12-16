@@ -1,16 +1,19 @@
 //! Menu labels that must tell rows apart, checked on the whole menu tree with its parameter pickers
-//! opened (`browsable_root`), case by case: the factory patch, then a fresh runner for each
-//! behavior (on all eight layers), each instrument type (in all eight slots) and each FX type (in
-//! every bus and master slot that offers it). Every case but the factory one is checked as it
-//! starts and again with every patch switch on (layer, instrument, mixer, Play, LFO and CC
-//! switches, repeated until each is on or refuses, as an Invert or an LFO's Enabled does without
-//! a target), so the rows a switch shows are walked too.
+//! opened (`browsable_root`), case by case: the factory patch, then fresh runners that between
+//! them hold every behavior (eight to a runner, one per layer), every instrument type (one per
+//! slot) and every FX type (filling every slot of a bus, or of the master chain, so its slots
+//! number themselves). Every case but the factory one is checked as it starts and again with every
+//! patch switch on (layer, instrument, mixer, Play, LFO and CC switches, repeated until each is
+//! on or refuses, as an Invert or an LFO's Enabled does without a target), so the rows a switch
+//! shows are walked too. The active layer's Build page, which adds the behavior's actions, is
+//! checked for each behavior on its own.
 //! Rows another enum shows (Note Mode, Loop, a filter or wave type) are walked only in the value
 //! the case starts with: sweeping every enum value would multiply the cases.
 //!
 //! In each, no page may show two rows with one label, no two bindable keys may share the target
-//! label their toast shows (`I1 Vibrato`, `B1 Rvb Mix`), and every key bindable with the switches
-//! on toasts a proper name, never part of its key, also while those switches hide its row.
+//! label their toast shows (`I1 Vibrato`, `B1 Rvb Mix`), every key bindable with the switches on
+//! toasts a proper name, never part of its key, also while those switches hide its row, and the
+//! help of every bindable row the switches show is titled with the row's name.
 
 use super::*;
 use crate::native_menu::{NativeMenuAction, NativeMenuItem, NativeMenuValue};
@@ -42,7 +45,8 @@ fn bindable_keys(node: &NativeMenuItem, keys: &mut BTreeSet<String>) {
     }
 }
 
-fn check(runner: &NativeRunner, case: &str, found: &mut BTreeSet<String>) {
+/// Checks `runner`'s pages and target names; returns the keys its pickers bind.
+fn check(runner: &NativeRunner, case: &str, found: &mut BTreeSet<String>) -> BTreeSet<String> {
     let root = runner.menu.browsable_root();
     let mut pages = BTreeSet::new();
     duplicate_labels(&root, "", &mut pages);
@@ -50,10 +54,10 @@ fn check(runner: &NativeRunner, case: &str, found: &mut BTreeSet<String>) {
 
     let mut keys = BTreeSet::new();
     bindable_keys(&root, &mut keys);
-    let mut by_label = BTreeMap::<String, Vec<String>>::new();
-    for key in keys {
+    let mut by_label = BTreeMap::<String, Vec<&str>>::new();
+    for key in &keys {
         by_label
-            .entry(runner.aux_key_label_with_target(&key))
+            .entry(runner.aux_key_label_with_target(key))
             .or_default()
             .push(key);
     }
@@ -63,6 +67,7 @@ fn check(runner: &NativeRunner, case: &str, found: &mut BTreeSet<String>) {
             .filter(|(_, keys)| keys.len() > 1)
             .map(|(label, keys)| format!("{case} target {label}: {keys:?}")),
     );
+    keys
 }
 
 /// The options of the enum row `key`.
@@ -73,16 +78,17 @@ fn options(runner: &NativeRunner, key: &str) -> Vec<String> {
     }
 }
 
-/// Sets every row in `keys` that offers `value` to it.
-fn set_all(runner: &mut NativeRunner, keys: &[String], value: &str) {
-    for key in keys {
-        if !options(runner, key).iter().any(|option| option == value) {
-            continue;
-        }
+/// Sets each enum row of `rows` to its value.
+fn set_types(runner: &mut NativeRunner, rows: &[(String, String)]) {
+    for (key, value) in rows {
         if runner.menu.set_enum_value_for_key(key, value) {
             runner.apply_or_schedule_menu_key(key).unwrap();
         }
-        assert_eq!(runner.menu.value_for_key(key).as_deref(), Some(value));
+        assert_eq!(
+            runner.menu.value_for_key(key).as_ref(),
+            Some(value),
+            "{key}"
+        );
     }
     runner.rebuild_menu();
 }
@@ -134,7 +140,6 @@ fn switches_on(runner: &mut NativeRunner) {
     assert!(keys.is_empty(), "switches never tried: {keys:?}");
 }
 
-/// Checks `runner`, then checks it again with every patch switch on.
 /// Checks the runner `make` builds, then one with every patch switch on, and names every key the
 /// second one binds as the first, which hides the rows those switches show, would toast it.
 fn check_with_switches(make: impl Fn() -> NativeRunner, case: &str, found: &mut BTreeSet<String>) {
@@ -142,14 +147,21 @@ fn check_with_switches(make: impl Fn() -> NativeRunner, case: &str, found: &mut 
     check(&off, case, found);
     let mut on = make();
     switches_on(&mut on);
-    check(&on, &format!("{case} (switches on)"), found);
-
-    let mut keys = BTreeSet::new();
-    bindable_keys(&on.menu.browsable_root(), &mut keys);
-    for key in keys {
+    for key in check(&on, &format!("{case} (switches on)"), found) {
         let label = off.aux_key_label_with_target(&key);
         if raw_key_fragment(&label) {
             found.insert(format!("{case} hidden target {key}: {label}"));
+        }
+        let Some(item) = on.menu.item_for_key(&key) else {
+            continue;
+        };
+        let row = match on.menu.binding_spec_for_key(&key).and_then(|row| row.label) {
+            Some(group) if item.label == "Enabled" => group,
+            _ => item.label,
+        };
+        let title = crate::native_help::help_title_for_key(&key);
+        if title.as_deref() != Some(row.as_str()) {
+            found.insert(format!("help title {key}: {title:?}, row {row:?}"));
         }
     }
 }
@@ -188,6 +200,29 @@ fn fresh_runner() -> NativeRunner {
     NativeRunner::new(NativeRunnerConfig::default()).unwrap()
 }
 
+/// Each FX slot's Type row with the type it gets in round `round`: every bus, and the master
+/// chain, fills all its slots with one type, so over the rounds every type fills one of each.
+fn fx_round(runner: &NativeRunner, fx_keys: &[String], round: usize) -> Vec<(String, String)> {
+    let mut chains = Vec::<(&str, Vec<&String>)>::new();
+    for key in fx_keys {
+        let chain = key.split(".slot").next().unwrap();
+        match chains.iter_mut().find(|(name, _)| *name == chain) {
+            Some((_, keys)) => keys.push(key),
+            None => chains.push((chain, vec![key])),
+        }
+    }
+    let mut rows = Vec::new();
+    for (index, (_, keys)) in chains.iter().enumerate() {
+        let kinds = options(runner, keys[0]);
+        let like = |other: &(&str, Vec<&String>)| options(runner, other.1[0]) == kinds;
+        let place = chains[..index].iter().filter(|other| like(other)).count();
+        let count = chains.iter().filter(|other| like(other)).count();
+        let kind = &kinds[(round * count + place) % kinds.len()];
+        rows.extend(keys.iter().map(|key| ((*key).clone(), kind.clone())));
+    }
+    rows
+}
+
 #[test]
 fn no_menu_page_repeats_a_label_and_no_two_targets_share_one() {
     let mut found = BTreeSet::new();
@@ -198,45 +233,77 @@ fn no_menu_page_repeats_a_label_and_no_two_targets_share_one() {
         .unwrap();
     check(&factory, "factory", &mut found);
 
-    for behavior in platform_core::list_native_behavior_ids() {
+    let behaviors = platform_core::list_native_behavior_ids();
+    for chunk in behaviors.chunks(LAYER_COUNT) {
         let make = || {
             let mut runner = fresh_runner();
-            for layer in (0..LAYER_COUNT).rev() {
+            for (layer, behavior) in chunk.iter().enumerate().rev() {
                 runner.select_layer_behavior(layer, behavior).unwrap();
             }
             runner.rebuild_menu();
             runner
         };
-        check_with_switches(make, behavior, &mut found);
+        check_with_switches(make, &chunk.join(" "), &mut found);
+    }
+    let mut active = fresh_runner();
+    for behavior in behaviors {
+        active.select_layer_behavior(0, behavior).unwrap();
+        let mut pages = BTreeSet::new();
+        duplicate_labels(&active.menu.root, "", &mut pages);
+        found.extend(
+            pages
+                .into_iter()
+                .map(|page| format!("active {behavior} {page}")),
+        );
     }
 
-    let instrument_keys = (0..INSTRUMENT_COUNT)
-        .map(|slot| format!("instruments.{slot}.type"))
-        .collect::<Vec<_>>();
-    for kind in options(&fresh_runner(), &instrument_keys[0]) {
+    let types = options(&fresh_runner(), "instruments.0.type");
+    for chunk in types.chunks(INSTRUMENT_COUNT) {
+        let rows = chunk
+            .iter()
+            .enumerate()
+            .map(|(slot, kind)| (format!("instruments.{slot}.type"), kind.clone()))
+            .collect::<Vec<_>>();
         let make = || {
             let mut runner = fresh_runner();
-            set_all(&mut runner, &instrument_keys, &kind);
+            set_types(&mut runner, &rows);
             runner
         };
-        check_with_switches(make, &format!("instrument {kind}"), &mut found);
+        check_with_switches(
+            make,
+            &format!("instruments {}", chunk.join(" ")),
+            &mut found,
+        );
     }
 
     let mut fx_keys = Vec::new();
     let runner = fresh_runner();
     fx_type_keys(&runner.menu.root, &mut fx_keys);
     assert!(fx_keys.len() > 4, "{fx_keys:?}");
-    let fx_kinds = fx_keys
+    let mut unfilled = fx_keys
         .iter()
-        .flat_map(|key| options(&runner, key))
+        .flat_map(|key| {
+            let kinds = options(&runner, key);
+            kinds
+                .clone()
+                .into_iter()
+                .map(move |kind| (kinds.clone(), kind))
+        })
         .collect::<BTreeSet<_>>();
-    for kind in fx_kinds {
+    for round in 0.. {
+        if unfilled.is_empty() {
+            break;
+        }
+        let rows = fx_round(&runner, &fx_keys, round);
+        for (key, kind) in &rows {
+            unfilled.remove(&(options(&runner, key), kind.clone()));
+        }
         let make = || {
             let mut runner = fresh_runner();
-            set_all(&mut runner, &fx_keys, &kind);
+            set_types(&mut runner, &rows);
             runner
         };
-        check_with_switches(make, &format!("fx {kind}"), &mut found);
+        check_with_switches(make, &format!("fx round {round}"), &mut found);
     }
 
     assert!(
