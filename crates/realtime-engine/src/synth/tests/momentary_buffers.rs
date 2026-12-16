@@ -22,9 +22,12 @@ fn momentary_stutter_repeats_initial_capture() {
         captured.push(engine.next_sample());
     }
 
-    let (_, _, write, ready, _) = engine.stutter_buf_for_id("a").unwrap();
+    let (_, _, read, ready, _) = engine.stutter_buf_for_id("a").unwrap();
     assert!(ready, "stutter should be ready after capture");
-    assert_eq!(write, 0, "stutter write should be 0 after capture");
+    assert_eq!(
+        read, 0,
+        "stutter reads from the slice's start after capture"
+    );
 
     for _ in 0..ramp_len {
         let _ = engine.next_sample();
@@ -80,7 +83,7 @@ fn momentary_stutter_stop_restores_normal_output() {
 }
 
 #[test]
-fn momentary_stutter_update_resets_segment_state() {
+fn momentary_stutter_update_during_its_capture_keeps_capturing() {
     let mut engine = SynthEngine::new(48_000);
     engine.note_on(0, 60, 120, 1_000);
     engine.momentary_fx_start(
@@ -103,9 +106,12 @@ fn momentary_stutter_update_resets_segment_state() {
     ]);
     engine.momentary_fx_update("a", &params);
 
-    let (_, _, write, ready, ramp_pos) = engine.stutter_buf_for_id("a").unwrap();
-    assert_eq!(write, 0);
-    assert!(!ready);
+    let (left, _, _, ready, ramp_pos) = engine.stutter_buf_for_id("a").unwrap();
+    assert!(!ready, "the longer slice is still being caught");
+    assert!(
+        left[..256].iter().any(|x| *x != 0.0),
+        "what was caught stays"
+    );
     assert_eq!(ramp_pos, 0);
 }
 

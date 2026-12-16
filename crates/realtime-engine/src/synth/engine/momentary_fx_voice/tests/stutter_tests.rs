@@ -150,24 +150,77 @@ fn stutter_depth_change_while_held_glides_without_a_click() {
 }
 
 #[test]
-fn stutter_rate_change_while_held_fades_into_the_new_capture_without_a_click() {
+fn stutter_rate_change_while_held_takes_over_at_the_next_repeat_without_a_click() {
     let sine = |frame: usize| 0.5 * (TAU * 220.0 * frame as f32 / 48_000.0).sin();
-    let (steady, step, voice) = steps_around_a_change(
+    for next in [3_000, 9_000] {
+        let (steady, step, voice) = steps_around_a_change(
+            StutterParams {
+                depth: 1.0,
+                segment_len: 6_000,
+            },
+            StutterParams {
+                depth: 1.0,
+                segment_len: next,
+            },
+            24_000,
+            sine,
+        );
+        let bound = steady * 1.5 + 1.0e-3;
+        assert!(step <= bound, "{next}: step {step} exceeds {bound}");
+        assert_eq!(voice.period, next);
+    }
+}
+
+/// Under a tempo stepping every few repeats a held Stutter keeps the slice it caught on the press
+/// and what followed it: each change lets the repeat playing end at its own length, and the next
+/// repeat and those after it run at the new length, from the start of the same slice.
+#[test]
+fn a_stepping_tempo_keeps_the_captured_slice_and_retimes_from_the_next_repeat() {
+    let input = |frame: usize| (frame as f32 * 0.001).sin() + frame as f32 * 1.0e-6;
+    let mut voice = StutterVoice::new(
         StutterParams {
             depth: 1.0,
             segment_len: 6_000,
         },
-        StutterParams {
-            depth: 1.0,
-            segment_len: 3_000,
-        },
-        12_000,
-        sine,
+        48_000,
     );
-    let bound = steady * 1.5 + 1.0e-3;
-    assert!(step <= bound, "step {step} exceeds {bound}");
-    assert_eq!(voice.params.segment_len, 3_000);
-    assert!(voice.ready, "the new segment was captured");
+    let mut frame = 0;
+    let mut play = |voice: &mut StutterVoice, frames: usize| {
+        (0..frames)
+            .map(|_| {
+                frame += 1;
+                voice.process(input(frame - 1), input(frame - 1)).0
+            })
+            .collect::<Vec<_>>()
+    };
+    play(&mut voice, 6_000 + 96 + 6_000 * 2 + 1_000);
+    let slice: Vec<f32> = voice.left[..6_096].to_vec();
+    let expected_slice: Vec<f32> = (0..6_096).map(input).collect();
+    assert_eq!(slice, expected_slice);
+    for segment_len in [5_000, 7_500, 6_000, 4_000] {
+        assert_eq!(voice.read, 1_000);
+        let old_period = voice.period;
+        voice.retime(StutterParams {
+            depth: 1.0,
+            segment_len,
+        });
+        let rest = play(&mut voice, old_period - 1_000);
+        assert_eq!(voice.read, 0, "the repeat playing ends at its own length");
+        assert_eq!(rest[rest.len() - 1], voice.left[old_period - 1]);
+        let repeats = play(&mut voice, segment_len * 2 + 1_000);
+        for offset in [200, 1_234, segment_len - 1] {
+            assert_eq!(
+                repeats[offset], voice.left[offset],
+                "{segment_len} @ {offset}"
+            );
+            assert_eq!(
+                repeats[segment_len + offset],
+                voice.left[offset],
+                "{segment_len} @ {offset}"
+            );
+        }
+        assert_eq!(voice.left[..6_096], expected_slice[..]);
+    }
 }
 
 #[test]

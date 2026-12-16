@@ -11,7 +11,14 @@ pub(in crate::synth::engine) fn momentary_state(engine: &SynthEngine) -> Vec<Str
             let voice = match &fx.voice {
                 MomentaryFxVoice::Stutter(voice) => format!(
                     "{:?}",
-                    (voice.write, voice.ready, voice.params, voice.ramp_pos)
+                    (
+                        voice.captured,
+                        voice.read,
+                        voice.period,
+                        voice.ready,
+                        voice.params,
+                        voice.ramp_pos
+                    )
                 ),
                 MomentaryFxVoice::Freeze(voice) => format!(
                     "{:?}",

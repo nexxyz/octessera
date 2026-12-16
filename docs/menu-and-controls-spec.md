@@ -305,8 +305,9 @@ Aux mappings modal:
   tempo-synced Play FX) follows one rule: it is retimed once the tempo it follows has moved more
   than 0.25% off the tempo it was last timed to (less than one BPM even at 240, so every BPM step
   retimes), and when the sync source switches or a config or patch loads. A bus Delay glides to
-  its new Time (as on a Time edit); a Trance Gate keeps its place in the chop; a Stutter fades its
-  repeats and captures a fresh slice; a Dub Throw's echoes bend to the new time. Notes already
+  its new Time (as on a Time edit); a Trance Gate keeps its place in the chop; a Stutter keeps the
+  slice it caught on the press and plays its next repeat at the new length; a held Dub Throw's
+  echoes bend to the new time. Notes already
   sounding keep their length.
 - Late pulses: when the runtime falls behind and catches up several pulses in one read, every
   pulse still advances behaviors, Arp clocks, the Looper, LFOs, modulation and random draws, and
