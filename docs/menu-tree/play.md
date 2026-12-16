@@ -204,8 +204,9 @@ The menu lists the technical bank, then the musical bank, then Recording.
 
 - Rows are the global LFOs `Link > Mappings > LFOs > LFO1..LFO8`, LFO1 on the bottom row. Every press goes through
   the menu edit of that LFO, so it is saved with the patch.
-- Column 0 switches `Enabled` (`LFO3 on` / `LFO3 off`). An LFO without a target cannot be switched on:
-  its tile is dark and a press toasts `LFO3: no target`. The phase keeps running while off, so an
+- Column 0 switches `Enabled` (`LFO3 on` / `LFO3 off`). An LFO without a target cannot be switched on,
+  here or with its menu `Enabled` row: its tile is dark and a press changes nothing and toasts
+  `LFO3: No binding`, as an unbound Aux encoder or fader does. The phase keeps running while off, so an
   LFO switched back on comes in at the same point as one that stayed on.
 - Columns `1..7` set `Period` to `1/8`, `1/4`, `1/2`, `1/1`, `2/1`, `4/1`, `8/1`. Pressing the lit
   period again toggles its triplet (`1/4` and `1/4T`). Toast `LFO3 period 1/4T`. The phase is scaled
@@ -430,6 +431,8 @@ The `ms` rows use the curved time steps from
 - Targets come from the shared parameter picker
   ([Parameter target pickers](../menu-and-controls-spec.md#parameter-target-pickers)) and are stored
   under `runtimeConfig.xy`. XY is a global Play source, separate from per-layer Link axis slots.
+- With neither axis bound, a press moves only the marker and toasts `XY: No binding`, as an unbound
+  Aux encoder or fader does.
 - `Release: sample-hold` keeps the last values after lifting; `reset-center` returns X and Y to 0.5.
 - `Invert X`, `Invert Y`, `Glide` and `Release` are mapping targets for Aux turns, Faders,
   MIDI CC In and layer X/Y (not the XY axes themselves, not LFOs); a mapped change takes effect

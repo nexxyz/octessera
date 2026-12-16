@@ -1518,7 +1518,9 @@ is one of the keys under test.
   them to fit the toast width; the mappings popup shows the encoder's cap icon beside `Trn` and
   `Clk` instead; the `Link > Mappings > Aux Mappings` rows spell them out
   (`Turn`, `Click`, `S+Turn`, `S+Click`).
-- Unbound: `Trn-1: No binding`, `S+Clk-1: No binding`.
+- Unbound: `Trn-1: No binding`, `S+Clk-1: No binding`; every unbound control answers the same way
+  and changes nothing (`F3: No binding`, `Tile: No binding`, `LFO3: No binding` for an LFO switched
+  on without a target on its page or menu row, `XY: No binding` for a pad with neither axis bound, whose marker still follows the press).
 - Fn + Aux bind: `Trn-1: Bound I1 Cutoff` for a value, `Clk-3: Bound L1 Seed Random` for an action
   (`S+Trn-1`/`S+Clk-1` for the Shift bank); with nothing bindable selected `Aux-1: Nothing to bind`.
   The instrument rows it binds are listed under

@@ -76,9 +76,33 @@ fn column_zero_toggles_an_lfo_or_says_it_has_no_target() {
     assert!(runner.link_lfos[0].enabled);
 
     let _ = press(&mut runner, 0, 1);
-    assert_eq!(toast(&runner), "LFO2: no target");
+    assert_eq!(toast(&runner), "LFO2: No binding");
     assert!(!runner.link_lfos[1].enabled);
     assert_eq!(tile(&runner, 0, 1), led_rgb(platform_core::palette::BLACK));
+}
+
+/// The menu Enabled row of a target-less LFO answers as its page tile and every unbound control
+/// do: it stays off and toasts No binding.
+#[test]
+fn the_menu_enabled_row_of_an_lfo_without_a_target_stays_off_and_says_no_binding() {
+    let mut runner = lfo_runner();
+    let key = "linkLfos.1.enabled";
+    assert!(runner.menu.set_bool_value_for_key(key, true));
+    runner.apply_or_schedule_menu_key(key).unwrap();
+    assert_eq!(toast(&runner), "LFO2: No binding");
+    assert!(!runner.link_lfos[1].enabled);
+    assert_eq!(runner.menu.value_for_key(key).as_deref(), Some("false"));
+}
+
+/// An XY pad with neither axis bound says so, like an unbound fader; its marker still follows.
+#[test]
+fn an_xy_press_with_no_axis_bound_says_no_binding() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    runner.xy.x_binding = None;
+    runner.xy.y_binding = None;
+    runner.active_play_mode = ActivePlayMode::Page(PlayMode::Xy);
+    let _ = press(&mut runner, 3, 3);
+    assert_eq!(toast(&runner), "XY: No binding");
 }
 
 #[test]

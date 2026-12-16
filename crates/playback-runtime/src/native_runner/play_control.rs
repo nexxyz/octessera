@@ -133,6 +133,9 @@ impl NativeRunner {
     }
 
     pub(super) fn handle_play_xy_press_at(&mut self, x: usize, y: usize, now: std::time::Instant) {
+        if self.xy.x_binding.is_none() && self.xy.y_binding.is_none() {
+            self.show_toast("XY: No binding");
+        }
         self.play_live.xy_latched = self.display.ui.shift_held;
         self.play_live.xy_held_tile = Some((x, y));
         let physical_x = x.min(GRID_WIDTH - 1) as f32 / (GRID_WIDTH - 1) as f32;
