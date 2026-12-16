@@ -7,7 +7,7 @@ pub(crate) fn config_payload_includes_complete_sample_and_fx_param_shapes() {
 
     assert_eq!(
         payload["runtimeConfig"]["instruments"][0]["sample"]["baseVelocity"],
-        100
+        96
     );
     assert_eq!(
         payload["runtimeConfig"]["instruments"][0]["midi"]["velocity"],

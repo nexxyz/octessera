@@ -78,8 +78,8 @@ Shape
 │   │   ├── Level (group)
 │   │   │   ├── Gain: [0..300] %                 ← default 100, the sample as recorded
 │   │   │   ├── Vel Sens: [0..100]
-│   │   │   ├── Base Vel: [1..127]               ← used by Base-level tiles
-│   │   │   └── Vel Levels (group)               ← Enabled: [on | off] (off: every tile plays at Base Vel, stamped levels kept), then High / Medium / Low [1..127] only while on
+│   │   │   ├── Base Vel: [1..127]               ← used by Base-level tiles; default 96, like the Drum
+│   │   │   └── Vel Levels (group)               ← Enabled: [on | off] (default on, like the Drum; off: every tile plays at Base Vel, stamped levels kept), then High / Medium / Low [1..127] only while on
 │   │   ├── Amp Env (group)                      ← default A 0 / D 0 / S 100 / R 5 ms
 │   │   └── Filter Env (group)                   ← moves Cutoff by Env Amount
 │   ├── MIDI Inst. (group)                       ← type midi
@@ -254,7 +254,7 @@ Shape
   100%). Key Tracking moves Cutoff with how far a hit is tuned from its Sound's own note (Tune plus
   the tile's tune), as the Sampler does with a sample's own pitch: an untuned hit plays at Cutoff.
   Level also holds Base Vel and the Vel Levels group (its Enabled switch, then the levels only while on), with the
-  Sampler's rule; a new kit starts at Base Vel 96 with Vel Levels on, so Base tiles sit below High; a kit
+  Sampler's rule; a new kit, like a new Sampler, starts at Base Vel 96 with Vel Levels on, so Base tiles sit below High; a kit
   saved before the row existed loads at 127 and plays as it did. Filter Env (default A 5,
   D 120, S 70 %, R 180 ms) is what Env Amount moves the kit's cutoff with on each hit; there is no
   Amp Env page.

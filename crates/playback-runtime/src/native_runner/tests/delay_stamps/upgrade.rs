@@ -151,6 +151,10 @@ fn the_0815_shipped_defaults_load_as_todays() {
             if instrument["sample"]["amp"]["gainPct"] == 286 {
                 instrument["sample"]["amp"]["gainPct"] = json!(100);
             }
+            if instrument["type"] != "sampler" {
+                instrument["sample"]["baseVelocity"] = json!(96);
+                instrument["sample"]["velocityLevelsEnabled"] = json!(true);
+            }
         }
         for bus in loaded["runtimeConfig"]["mixer"]["buses"]
             .as_array_mut()

@@ -407,7 +407,7 @@ pub(crate) fn sampler_extended_params_edit_into_config_payload() {
     runner.apply_current_menu_edit().unwrap();
 
     let sample = &runner.config_payload()["runtimeConfig"]["instruments"][0]["sample"];
-    assert_eq!(sample["baseVelocity"], 80);
+    assert_eq!(sample["baseVelocity"], 76);
     assert_eq!(sample["velocityLevelsEnabled"], true);
     assert_eq!(sample["velocityLevels"]["high"], 110);
     assert_eq!(sample["filter"]["type"], "highpass");
