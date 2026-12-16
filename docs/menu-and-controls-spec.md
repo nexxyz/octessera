@@ -1443,8 +1443,8 @@ is one of the keys under test.
   | Envelopes (Synth, FM, Plucked, Sampler, Drum Filter Env) | Atk, Dec, Rel | Sus |
   | Synth oscillator | Wave, Level, Detune | PW, Octave |
   | FM tone rows | Index, Ratio, Cutoff | Res, Fine, Gain |
-  | Plucked string rows | Decay, Bright, Pick | Body, Disp, Gain |
-  | Drum Voice/Edit (selected voice) | Tune, Decay, Tone | Level, Noise, Attack |
+  | Plucked string rows | Dec, Bright, Pick | Body, Disp, Gain |
+  | Drum Voice/Edit (selected voice) | Tune, Dec, Tone | Level, Noise, Atk |
   | Drum Base Vel, Vel Levels | Base, Levels, Gain | |
   | Other Sampler rows, Sample Assign | Slot (Assign press), Tune, Base | Levels, Gain |
   | Mixer | Vol, Pan, Route | |
@@ -1453,7 +1453,7 @@ is one of the keys under test.
 
   | FX | Aux 1-3 | Shift + Aux 1-3 |
   |---|---|---|
-  | reverb | Mix, Decay, Damp | |
+  | reverb | Mix, Dec, Damp | |
   | delay | Mix, FB, Time (`Time` in ms mode, `Time Note` in note mode) | Spread |
   | tremolo, auto_pan | Rate, Depth | |
   | vibrato | Mix, Rate, Depth | Base, FB |

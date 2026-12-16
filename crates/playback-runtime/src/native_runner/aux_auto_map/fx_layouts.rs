@@ -14,7 +14,7 @@ impl NativeRunner {
         Some(match slot_type {
             "reverb" => aux_auto_map([
                 has("mixPct").then(|| self.turn_slot(key_for("mixPct"), "Mix")),
-                has("decay").then(|| self.turn_slot(key_for("decay"), "Decay")),
+                has("decay").then(|| self.turn_slot(key_for("decay"), "Dec")),
                 has("damp").then(|| self.turn_slot(key_for("damp"), "Damp")),
             ]),
             "delay" => aux_auto_map([
