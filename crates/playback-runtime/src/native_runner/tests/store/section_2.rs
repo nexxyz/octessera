@@ -118,7 +118,7 @@ pub(crate) fn midi_panic_and_synth_preset_actions_show_toasts() {
         .unwrap();
     assert_eq!(
         runner.display.toast.as_ref().unwrap().message,
-        "Loaded I1 synth saw_lead"
+        "Loaded I1 Synth Saw Lead"
     );
 }
 

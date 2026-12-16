@@ -1,6 +1,6 @@
 //! The bend's resets and its copy to MIDI out: MIDI Active off, Panic, Bend Range changes.
 
-use super::bend_strip::{bend_events, position, settle, strip_runner};
+use super::bend_strip::{bend_events, bend_events_on, position, settle, strip_runner};
 
 use super::*;
 use realtime_engine::synth::{bend_position, BEND_MSB, MIRROR_BEND_MSB};
@@ -201,5 +201,64 @@ fn panic_releases_a_cc_in_source_on_the_bend_row_so_an_lfo_swings_around_zero_ag
     assert!(
         lowest < bend_position(0.0) && bend_position(0.0) < highest,
         "{lowest}..{highest}"
+    );
+}
+
+fn midi_center_on(messages: &[RunnerMessage], channel: u8) -> bool {
+    messages.iter().any(|message| {
+        matches!(message,
+            RunnerMessage::MidiEvents { events } if events.contains(&MusicalEvent::Cc {
+                channel, controller: BEND_MSB, value: 64 }))
+    })
+}
+
+#[test]
+fn reset_puts_a_bent_midi_inst_slots_channel_back_at_center_and_its_bend_row_at_0() {
+    let mut runner = super::midi_note_in::keyboard_runner("keys");
+    runner.instruments[0].kind = InstrumentType::Midi;
+    runner.instruments[0].bend_range = 12;
+    runner.instruments[0].midi_enabled = true;
+    runner.instruments[0].midi_channel = 3;
+    runner.rebuild_menu();
+    runner.instruments[0].bend_pct = 50;
+    settle(&mut runner, Duration::from_millis(300));
+    runner.queue_slot_bends();
+    let bent = runner.messages_without_snapshot().unwrap();
+    assert!(!midi_center_on(&bent, 2), "the slot is bent: {bent:?}");
+
+    runner
+        .execute_menu_action(NativeMenuAction::ResetInstrument { index: 0 })
+        .unwrap();
+    let messages = confirm_current_dialog(&mut runner);
+    assert!(midi_center_on(&messages, 2), "{messages:?}");
+    assert_eq!(runner.instruments[0].bend_pct, 0);
+}
+
+#[test]
+fn a_clone_of_a_bent_slot_starts_at_bend_0_and_sends_no_bend() {
+    let mut runner = strip_runner();
+    runner.instruments[0].bend_range = 12;
+    runner.instruments[1] = NativeInstrumentSlot::reset(1);
+    runner.rebuild_menu();
+    runner.instruments[0].bend_pct = 50;
+    runner.queue_slot_bends();
+    runner.messages_without_snapshot().unwrap();
+
+    runner
+        .execute_menu_action(NativeMenuAction::CloneInstrument { index: 0 })
+        .unwrap();
+    let messages = confirm_current_dialog(&mut runner);
+    assert_eq!(runner.instruments[1].kind, InstrumentType::Synth);
+    assert_eq!(runner.instruments[1].bend_pct, 0);
+    assert_eq!(runner.menu.number_for_key("instruments.1.bend"), Some(0));
+    assert_eq!(
+        runner.instruments[0].bend_pct, 50,
+        "the source keeps its bend"
+    );
+    assert!(
+        bend_events_on(&messages, 1)
+            .iter()
+            .all(|event| event.1 != BEND_MSB || event.2 == 64),
+        "{messages:?}"
     );
 }

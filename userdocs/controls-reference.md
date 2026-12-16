@@ -125,7 +125,7 @@ the page's auto-map wins and your bindings fill in wherever it has nothing.
   Hold *Shift* while turning or clicking to use it. Auto-map puts the three
   most-used controls on the plain encoders and the next three on the *Shift*
   bank.
-- On numbers, a plain Aux turn is coarse and *Fn* + turn is fine; the same
+- On numbers, a plain Aux turn moves in normal steps and *Fn* + turn in fine steps; the same
   goes for *Shift* and *Shift* + *Fn* in the *Shift* bank. Lists and switches
   move one option per detent.
 

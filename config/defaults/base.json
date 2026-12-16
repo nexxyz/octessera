@@ -275,7 +275,7 @@
             "sustainPct": 100
           },
           "assignments": [],
-          "baseVelocity": 100,
+          "baseVelocity": 96,
           "filter": {
             "cutoffHz": 20000,
             "envAmountPct": 0,
@@ -364,7 +364,7 @@
             "low": 45,
             "medium": 85
           },
-          "velocityLevelsEnabled": false
+          "velocityLevelsEnabled": true
         },
         "synth": {
           "amp": {
@@ -818,7 +818,7 @@
             "sustainPct": 100
           },
           "assignments": [],
-          "baseVelocity": 100,
+          "baseVelocity": 96,
           "filter": {
             "cutoffHz": 20000,
             "envAmountPct": 0,
@@ -907,7 +907,7 @@
             "low": 45,
             "medium": 85
           },
-          "velocityLevelsEnabled": false
+          "velocityLevelsEnabled": true
         },
         "synth": {
           "amp": {
@@ -1038,7 +1038,7 @@
             "sustainPct": 100
           },
           "assignments": [],
-          "baseVelocity": 100,
+          "baseVelocity": 96,
           "filter": {
             "cutoffHz": 20000,
             "envAmountPct": 0,
@@ -1127,7 +1127,7 @@
             "low": 45,
             "medium": 85
           },
-          "velocityLevelsEnabled": false
+          "velocityLevelsEnabled": true
         },
         "synth": {
           "amp": {
@@ -1258,7 +1258,7 @@
             "sustainPct": 100
           },
           "assignments": [],
-          "baseVelocity": 100,
+          "baseVelocity": 96,
           "filter": {
             "cutoffHz": 20000,
             "envAmountPct": 0,
@@ -1347,7 +1347,7 @@
             "low": 45,
             "medium": 85
           },
-          "velocityLevelsEnabled": false
+          "velocityLevelsEnabled": true
         },
         "synth": {
           "amp": {
@@ -1612,7 +1612,7 @@
             "sustainPct": 100
           },
           "assignments": [],
-          "baseVelocity": 100,
+          "baseVelocity": 96,
           "filter": {
             "cutoffHz": 20000,
             "envAmountPct": 0,
@@ -1701,7 +1701,7 @@
             "low": 45,
             "medium": 85
           },
-          "velocityLevelsEnabled": false
+          "velocityLevelsEnabled": true
         },
         "synth": {
           "amp": {
@@ -1795,7 +1795,7 @@
             "sustainPct": 100
           },
           "assignments": [],
-          "baseVelocity": 100,
+          "baseVelocity": 96,
           "filter": {
             "cutoffHz": 20000,
             "envAmountPct": 0,
@@ -1884,7 +1884,7 @@
             "low": 45,
             "medium": 85
           },
-          "velocityLevelsEnabled": false
+          "velocityLevelsEnabled": true
         },
         "synth": {
           "amp": {
@@ -1978,7 +1978,7 @@
             "sustainPct": 100
           },
           "assignments": [],
-          "baseVelocity": 100,
+          "baseVelocity": 96,
           "filter": {
             "cutoffHz": 20000,
             "envAmountPct": 0,
@@ -2067,7 +2067,7 @@
             "low": 45,
             "medium": 85
           },
-          "velocityLevelsEnabled": false
+          "velocityLevelsEnabled": true
         },
         "synth": {
           "amp": {

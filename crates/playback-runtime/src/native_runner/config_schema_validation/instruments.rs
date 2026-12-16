@@ -11,7 +11,7 @@ use super::canonical::{
 use super::Value;
 use crate::native_menu::{
     FILTER_ENV_AMOUNT_PCT, FILTER_KEY_TRACKING_PCT, FILTER_RESONANCE, MIDI_DRUM_CHANNELS,
-    MIDI_DRUM_GATE_MS, MIDI_DRUM_NOTES, MIDI_DRUM_VELOCITIES, NOTE_GATE_MS,
+    MIDI_DRUM_NOTES, MIDI_DRUM_VELOCITIES, NOTE_GATE_MS,
 };
 use crate::timing_units::NOTE_UNIT_OPTIONS;
 use platform_core::{NoteBehavior, INSTRUMENT_COUNT, PAN_POSITION_COUNT, SAMPLE_SLOT_COUNT};
@@ -89,16 +89,7 @@ pub(super) fn validate_instruments(runtime: &Map<String, Value>) -> Result<(), S
             }
         }
         validate_glide_unison(instrument, &path)?;
-        enum_field(instrument, "gateMode", &path, &["ms", "note"])?;
-        let (gate_min, gate_max) = NOTE_GATE_MS;
-        unsigned_field(
-            instrument,
-            "gateMs",
-            &path,
-            gate_min.into(),
-            gate_max.into(),
-        )?;
-        enum_field(instrument, "gateNote", &path, NOTE_UNIT_OPTIONS)?;
+        validate_note_gate(instrument, &path)?;
         string_field(instrument, "name", &path)?;
         bool_field(instrument, "autoName", &path)?;
         if let Some(mixer) = object_field(instrument, "mixer", &path)? {
@@ -299,16 +290,23 @@ fn validate_drum(instrument: &Map<String, Value>, path: &str) -> Result<(), Stri
     validate_voice_shaping(drum, &path)
 }
 
+/// Gate Mode, Gate (0 for Off, or its range) and Gate Note, on an instrument or its MIDI Drum.
+fn validate_note_gate(gate: &Map<String, Value>, path: &str) -> Result<(), String> {
+    enum_field(gate, "gateMode", path, &["ms", "note"])?;
+    if gate.get("gateMs").and_then(Value::as_u64) != Some(0) {
+        let (min, max) = NOTE_GATE_MS;
+        unsigned_field(gate, "gateMs", path, min.into(), max.into())?;
+    }
+    enum_field(gate, "gateNote", path, NOTE_UNIT_OPTIONS)
+}
+
 fn validate_midi_drum(instrument: &Map<String, Value>, path: &str) -> Result<(), String> {
     let Some(drum) = object_field(instrument, "midiDrum", path)? else {
         return Ok(());
     };
     let path = format!("{path}.midiDrum");
     bool_field(drum, "enabled", &path)?;
-    if drum.get("gateMs").and_then(Value::as_u64) != Some(0) {
-        let (min, max) = MIDI_DRUM_GATE_MS;
-        unsigned_field(drum, "gateMs", &path, min.into(), max.into())?;
-    }
+    validate_note_gate(drum, &path)?;
     for (key, (min, max)) in [
         ("channel", MIDI_DRUM_CHANNELS),
         ("tileNote", MIDI_DRUM_NOTES),

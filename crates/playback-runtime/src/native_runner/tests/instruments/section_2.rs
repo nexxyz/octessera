@@ -60,6 +60,7 @@ pub(crate) fn sample_assign_mode_supports_shift_row_and_fn_shift_column() {
 pub(crate) fn sample_assignment_stamps_tune_and_level_and_an_exact_restamp_clears() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.instruments[0].kind = InstrumentType::Sampler;
+    runner.instruments[0].sample_velocity_levels_enabled = false;
     runner.instruments[0].tile_stamp = NativeTileStamp {
         tune_semis: 5,
         tune_cents: -10,

@@ -31,7 +31,11 @@ pub(in crate::native_runner) fn apply_instrument_payload(
         instrument.note_off_cuts = note_off == "cut";
     }
     apply_pitch_shaping_payload(slot, instrument);
-    instrument.gate.apply(slot);
+    instrument.gate.apply(
+        slot.gate_mode.as_deref(),
+        slot.gate_ms,
+        slot.gate_note.as_deref(),
+    );
     if let Some(auto_name) = slot.auto_name {
         instrument.auto_name = auto_name;
     }

@@ -23,7 +23,7 @@ the OLED. It always shows what the controls are acting on.
 
 | Control | What it does |
 |---|---|
-| Turn *Main* | Move through the menu. While editing a number, plain turns are coarse and *Fn* turns are fine; *Shift* and *Shift* + *Fn* turns stay coarse. |
+| Turn *Main* | Move through the menu. While editing a number, a plain turn moves in normal steps and an *Fn* turn in fine steps, with or without *Shift*. |
 | Click *Main* | Select a row, enter a group, start or finish an edit, or run an action. |
 | *Back* | Finish the current edit, leave the current overlay, or go up one menu level. On the main menu it opens the performance view (`System > Display > View on Back`). |
 | *Fn* + *Back* | Same as *Back*, but never opens the performance view, so on the main menu it leaves the open Play page. |

@@ -33,7 +33,7 @@ fn numeric_edit_uses_precision_without_interfering_with_playback() {
     button(&mut runner, "button_combined_modifier", false);
     assert_eq!(
         runner.menu.number_for_key("masterVolume"),
-        Some(combined_start + 5)
+        Some(combined_start + 1)
     );
 
     runner.transport.transport = RuntimeTransportState::Paused;

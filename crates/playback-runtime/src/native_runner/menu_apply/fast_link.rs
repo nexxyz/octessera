@@ -9,7 +9,14 @@ impl NativeRunner {
             if suffix == "target.rangeMin" || suffix == "target.rangeMax" {
                 return None;
             }
+            let switched_on =
+                suffix == "enabled" && self.menu.value_for_key(key).as_deref() == Some("true");
             let lfo = self.link_lfos.get_mut(index)?;
+            if switched_on && lfo.target.is_none() {
+                self.menu.set_bool_value_for_key(key, false);
+                self.show_toast(format!("LFO{}: No binding", index + 1));
+                return Some(true);
+            }
             let previous_period = lfo.period.clone();
             let changed = super::link_fx::apply_link_lfo_slot_menu_state(
                 &self.menu,

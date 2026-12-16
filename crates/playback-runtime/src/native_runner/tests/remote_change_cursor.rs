@@ -293,7 +293,7 @@ fn a_cc_in_sampler_or_midi_channel_change_shows_the_new_rows_in_place() {
         (
             "sampler",
             "sample.velocityLevelsEnabled",
-            127,
+            0,
             "mixer.volume",
             "mixer.volume",
         ),

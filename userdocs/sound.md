@@ -232,8 +232,8 @@ Drum and Sampler tiles play what's stamped onto them, not Link's pitch.
 
 Want a chromatic row? Stamp each tile with the next Tile Tune. Want a ghost
 note? Stamp it Low. High, Medium and Low tiles play at the **Level > Vel
-Levels** velocities (on a Sampler, switch **Vel Levels > Enabled** on first; a
-Drum starts with it on); Base tiles play at **Base Vel**. Switch Vel Levels off and every tile
+Levels** velocities (a new Sampler or Drum starts with **Vel Levels > Enabled**
+on; the factory patch's Sampler has it off); Base tiles play at **Base Vel**. Switch Vel Levels off and every tile
 plays like a Base tile again, without forgetting its level: switch it back on
 and your ghost notes return. To change a tile, stamp it again; pressing a tile
 that already matches exactly clears it. Everything else (Tune, Gain, Filter)
@@ -251,7 +251,10 @@ stays slot-wide, and loading a kit swaps the sounds but keeps your stamps.
 - **Note Mode.** `oneshot` gives each trigger a finite note: Drum and Sampler
   tiles play their sample through, and Synth, FM, Plucked and MIDI Inst. slots
   hold each note for their **Gate** (150 ms to start with, or a note length
-  with **Gate Mode** `note`). `hold` keeps a note sounding until a note off
+  with **Gate Mode** `note`; a MIDI Drum has the same Gate rows). On Synth,
+  FM and Plucked, Gate `Off` lets the note ring with no release of its own, so
+  save it for sounds that end by themselves. A MIDI Inst. has no `Off`: its
+  note would hang on your synth until Panic. `hold` keeps a note sounding until a note off
   for its pitch arrives. **Note Off** decides whether a note off may end a
   one-shot note early: `ignore` (the default) lets it play out, `cut` stops it.
   Drum hits are always one-shot. Want staccato blips on one layer and long

@@ -3,6 +3,7 @@ use serde_json::{json, Value};
 use crate::native_menu::format_values::format_display_value;
 
 use super::super::action_bindings::BindingTarget;
+use super::super::aux_turn_input::{row_value_text, BoundEdit};
 use super::super::led_color::LedColor;
 use super::super::menu_apply::fast_values::parse_indexed_key;
 use super::super::modulation::value::{binding_normalized, quantize_binding_value};
@@ -116,6 +117,14 @@ fn fader_value_row(
     Some((normalized.clamp(0.0, 1.0) * TOP_ROW as f32).round() as usize)
 }
 
+/// The encoder curve of a row's value; only numbers have one.
+fn value_curve(value: &NativeMenuValue) -> NumberCurve {
+    match value {
+        NativeMenuValue::Number { curve, .. } => *curve,
+        _ => NumberCurve::Linear,
+    }
+}
+
 fn fader_value_text(value: &Value) -> String {
     match value {
         Value::String(text) => text.clone(),
@@ -193,24 +202,35 @@ impl NativeRunner {
         let value = fader_row_value(y, &binding, curve);
         let label = self.aux_key_label_with_target(&binding.key);
         match self.set_bound_key_value(&binding.key, &value) {
-            Ok(true) => {
-                let shown = format_display_value(Some(&binding.key), fader_value_text(&value));
-                self.show_toast(format!("{head}: {label} {shown}"));
-            }
-            Ok(false) => self.show_toast(format!("{head}: {label} not active")),
+            Ok(BoundEdit::Shown(shown)) => self.show_toast(format!("{head}: {label} {shown}")),
+            Ok(BoundEdit::Refused) => {}
+            Ok(BoundEdit::Inactive) => self.show_toast(format!("{head}: {label} not active")),
             Err(error) => self.show_toast(error),
         }
     }
 
-    /// Writes `value` to a bound key as a menu edit would; false when nothing offers the key.
-    fn set_bound_key_value(&mut self, key: &str, value: &Value) -> Result<bool, String> {
+    /// Writes `value` to a bound key as a menu edit or an Aux turn would, and reports what the
+    /// write did. A delay time its Time Mode hides keeps its value, as on an Aux turn.
+    fn set_bound_key_value(&mut self, key: &str, value: &Value) -> Result<BoundEdit, String> {
+        let requested = format_display_value(Some(key), fader_value_text(value));
         if self.generated_behavior_target_item(key).is_some() {
             self.apply_generated_behavior_target_value(key, &fader_value_text(value))?;
-            return Ok(true);
+            return Ok(BoundEdit::Shown(requested));
         }
         if self.menu.item_for_key(key).is_none() {
-            return Ok(false);
+            if self.hidden_sample_slot_item(key).is_some() {
+                self.set_hidden_sample_slot(key, value.clone());
+                return Ok(BoundEdit::Shown(
+                    self.bound_key_text(key).unwrap_or(requested),
+                ));
+            }
+            return Ok(self
+                .hidden_delay_time_item(key)
+                .map_or(BoundEdit::Inactive, |hidden| {
+                    BoundEdit::Shown(row_value_text(&hidden))
+                }));
         }
+        let before = self.menu_row_value(key);
         match value {
             Value::Number(number) => {
                 let value = number.as_f64().unwrap_or_default().round() as i32;
@@ -222,25 +242,22 @@ impl NativeRunner {
             Value::Bool(on) => {
                 self.menu.set_bool_value_for_key(key, *on);
             }
-            _ => return Ok(false),
+            _ => return Ok(BoundEdit::Inactive),
         }
-        self.apply_or_schedule_menu_key(key)?;
-        Ok(true)
+        self.apply_bound_menu_edit(key, before)
     }
 
-    /// The encoder curve of a bound key's row, from the menu or a generated behavior row.
+    /// The value a bound key's row shows now.
+    fn bound_key_text(&self, key: &str) -> Option<String> {
+        self.bound_key_item(key)
+            .map(|item| row_value_text(&item))
+            .filter(|text| !text.is_empty())
+    }
+
+    /// The encoder curve of a bound key's row.
     fn bound_key_curve(&self, key: &str) -> NumberCurve {
-        match self.bound_key_value(key) {
-            Some(NativeMenuValue::Number { curve, .. }) => curve,
-            _ => NumberCurve::Linear,
-        }
-    }
-
-    /// The current value of a bound key, from the menu or a generated behavior row.
-    fn bound_key_value(&self, key: &str) -> Option<NativeMenuValue> {
-        self.generated_behavior_target_item(key)
-            .or_else(|| self.menu.item_for_key(key))
-            .map(|item| item.value)
+        self.bound_key_item(key)
+            .map_or(NumberCurve::Linear, |item| value_curve(&item.value))
     }
 
     /// Each targeted column is a bar up to the row nearest its target's current value, green
@@ -256,10 +273,11 @@ impl NativeRunner {
         let sliders = self.faders.first_action_column();
         for (x, sides) in self.faders.sliders.iter().enumerate().take(sliders) {
             let row = sides[usize::from(shifted)].as_ref().and_then(|binding| {
+                let item = self.bound_key_item(&binding.key)?;
                 let held = self
                     .modulation_process
-                    .held_value(&binding.key, self.bound_key_curve(&binding.key));
-                fader_value_row(&self.bound_key_value(&binding.key)?, held.as_ref(), binding)
+                    .held_value(&binding.key, value_curve(&item.value));
+                fader_value_row(&item.value, held.as_ref(), binding)
             });
             for y in 0..GRID_HEIGHT {
                 let value = match row {

@@ -113,15 +113,16 @@ impl NativeRunner {
                     "Roll back to the previous release?".into(),
                 ),
                 PlatformAction::FactoryInstrumentLoad { kind, slot, id } => {
-                    let (title, family) = match kind {
-                        FactoryLoadKind::SynthPreset => ("Confirm Synth", "Synth preset"),
-                        FactoryLoadKind::FmPreset => ("Confirm FM", "FM preset"),
-                        FactoryLoadKind::PluckPreset => ("Confirm Plucked", "Plucked preset"),
-                        FactoryLoadKind::SampleKit => ("Confirm Sampler", "Sampler kit"),
-                        FactoryLoadKind::DrumKit => ("Confirm Drum", "Drum kit"),
+                    let (title, collection) = match kind {
+                        FactoryLoadKind::SynthPreset => ("Confirm Synth", "preset"),
+                        FactoryLoadKind::FmPreset => ("Confirm FM", "preset"),
+                        FactoryLoadKind::PluckPreset => ("Confirm Plucked", "preset"),
+                        FactoryLoadKind::SampleKit => ("Confirm Sampler", "kit"),
+                        FactoryLoadKind::DrumKit => ("Confirm Drum", "kit"),
                     };
                     let name = self.menu.action_label(action).unwrap_or_else(|| id.clone());
-                    (title, format!("Load I{} {family} {name}?", slot + 1))
+                    let family = kind.type_label();
+                    (title, format!("Load I{} {family} {collection} {name}?", slot + 1))
                 }
                 _ => return None,
             }
