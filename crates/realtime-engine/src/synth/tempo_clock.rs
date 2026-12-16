@@ -124,7 +124,8 @@ impl TempoClock {
 
     /// Anchors the clock at `frame`, among the waiting anchors in frame order; one on a waiting
     /// anchor's frame replaces it, and the waiting anchors after it re-anchor on it. With every
-    /// place taken the earliest waiting anchor takes over first.
+    /// place taken the earliest waiting anchor takes over first, or, when the new anchor comes
+    /// before it, gives up its place, so no anchor builds on a clock from after its own frame.
     pub(crate) fn anchor(&mut self, anchor: TempoAnchor, frame: u64) {
         let mut at = self
             .waiting()
@@ -134,7 +135,8 @@ impl TempoClock {
         let replaces = self
             .waiting()
             .get(at)
-            .is_some_and(|(_, s)| s.frame == frame);
+            .is_some_and(|(_, s)| s.frame == frame)
+            || (self.waiting_len == WAITING && at == 0);
         if !replaces {
             if self.waiting_len == WAITING {
                 self.take_over(1);

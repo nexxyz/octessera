@@ -217,6 +217,32 @@ fn a_full_wait_lets_the_earliest_anchor_take_over() {
     assert_eq!(clock.bpm(), 100.0);
 }
 
+/// With every waiting place taken, an anchor before all of them takes the earliest one's place
+/// instead of building on a clock from after its own frame.
+#[test]
+fn a_full_wait_never_builds_an_earlier_anchor_on_a_later_one() {
+    let mut clock = TempoClock::new(RATE);
+    for (index, bpm) in [60.0, 70.0, 80.0, 90.0].into_iter().enumerate() {
+        clock.anchor(TempoAnchor::Tempo { bpm }, 2_000 * (index as u64 + 1));
+    }
+    clock.anchor(
+        TempoAnchor::Snap {
+            bpm: 100.0,
+            pulse: 12.0,
+        },
+        1_000,
+    );
+    assert_eq!(clock.bpm(), 120.0, "nothing took over early");
+    assert_eq!(clock.pulse_at(999), 999.0 / pulse_len(120.0));
+    assert_eq!(clock.pulse_at(1_000), 12.0);
+    clock.advance_to(1_000);
+    assert_eq!(clock.bpm(), 100.0);
+    clock.advance_to(4_000);
+    assert_eq!(clock.bpm(), 70.0, "the 60 BPM anchor gave up its place");
+    let expected = 12.0 + 3_000.0 / pulse_len(100.0);
+    assert!((clock.pulse_at(4_000) - expected).abs() < 1e-9);
+}
+
 /// Panic drops the anchors parked for later and an output rebuild starts a fresh clock at 120
 /// from pulse 0; either way the next bar anchor puts the clock on the beat within that bar, and
 /// the phase tempo never strays from the anchor tempo by more than the one-pulse fold.
