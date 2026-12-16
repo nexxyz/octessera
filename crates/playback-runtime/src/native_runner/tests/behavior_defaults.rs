@@ -129,11 +129,11 @@ fn defaults_after_a_setting_the_world_cannot_take_says_what_restarts_and_does_so
             .unwrap();
         runner.rebuild_menu();
         press_key(&mut runner, "behavior.typeDefaults");
-        let native = platform_core::get_native_behavior(behavior).unwrap();
-        let restarts = if native.is_hand_made() {
+        let restarts = if platform_core::get_native_behavior(behavior)
+            .unwrap()
+            .is_hand_made()
+        {
             "The world restarts; the pattern stays."
-        } else if native.is_pattern() && field != "cycleLength" {
-            "The world restarts; your edits stay."
         } else {
             "The world restarts."
         };
@@ -275,12 +275,13 @@ fn the_defaults_question_follows_a_modulated_setting_that_restarts_the_world() {
 }
 
 /// A pattern's Defaults restart keeps the tiles pressed by hand unless it also puts Cycle back,
-/// which moves where they repeat; the question says which.
+/// which moves where they repeat; the question says so only when there are some.
 #[test]
 fn pattern_defaults_says_whether_the_pressed_edits_stay() {
-    for (cycle_edited, says) in [
-        (false, "The world restarts; your edits stay."),
-        (true, "The world restarts."),
+    for (pressed, cycle_edited, says) in [
+        (true, false, "The world restarts; your edits stay."),
+        (true, true, "The world restarts."),
+        (false, false, "The world restarts."),
     ] {
         let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
         runner.active_layer_index = 0;
@@ -299,9 +300,12 @@ fn pattern_defaults_says_whether_the_pressed_edits_stay() {
         runner
             .apply_layer_behavior_config_deltas(0, &deltas)
             .unwrap();
-        grid_tap(&mut runner, 2, 3);
+        if pressed {
+            grid_tap(&mut runner, 2, 3);
+        }
         let edits = world(&runner)["edits"].clone();
-        assert!(!edits.as_array().unwrap().is_empty(), "{edits}");
+        let has_edits = edits.as_array().is_some_and(|edits| !edits.is_empty());
+        assert_eq!(has_edits, pressed, "{edits}");
         runner.rebuild_menu();
         press_key(&mut runner, "behavior.typeDefaults");
         let dialog = runner.display.confirm_dialog.as_ref().unwrap();

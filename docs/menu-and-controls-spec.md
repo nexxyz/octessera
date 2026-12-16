@@ -421,8 +421,9 @@ an instrument's Type, each FX bus and Global FX slot's effect, and the Play FX e
   and Channel stay.`, `L1 life settings to defaults? The world stays.`, `... The world
   restarts.`). A Sequencer's or Looper's restart keeps its drawn pages or recording, and its
   confirmation says `... The world restarts; the pattern stays.`. A pattern behavior's restart
-  keeps the tiles pressed by hand unless Cycle goes back too, which clears them as a Cycle edit
-  does; its confirmation then says `... The world restarts; your edits stay.`. It cannot be bound: Fn + Aux on it toasts `Nothing to bind`.
+  keeps the tiles pressed by hand, and when there are some its confirmation says `... The world
+  restarts; your edits stay.`. When Cycle goes back too, the restart clears them as a Cycle edit
+  does, and the confirmation says `... The world restarts.`. It cannot be bound: Fn + Aux on it toasts `Nothing to bind`.
 
 ### Parameter target pickers
 

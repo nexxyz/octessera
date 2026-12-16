@@ -176,7 +176,9 @@ impl NativeRunner {
                         " The world stays."
                     } else if hand_made {
                         " The world restarts; the pattern stays."
-                    } else if self.restart_keeps_pattern_edits(layer, &defaults) {
+                    } else if has_pattern_edits(self.layers[layer].engine.state())
+                        && self.restart_keeps_pattern_edits(layer, &defaults)
+                    {
                         " The world restarts; your edits stay."
                     } else {
                         " The world restarts."
@@ -262,4 +264,9 @@ impl NativeRunner {
         }
         Some(super::behavior_menu::behavior_display_label(&behavior_id))
     }
+}
+
+/// Whether a pattern world holds tiles pressed by hand.
+fn has_pattern_edits(state: &platform_core::NativeBehaviorState) -> bool {
+    matches!(state, platform_core::NativeBehaviorState::Pattern(state) if !state.edits.is_empty())
 }
