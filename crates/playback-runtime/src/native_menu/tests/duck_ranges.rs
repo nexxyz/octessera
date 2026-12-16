@@ -13,7 +13,7 @@ pub(crate) fn duck_menu_exposes_canonical_parameter_ranges() {
     let mut config = config();
     config.fx_buses = &fx_buses;
     let mut menu = NativeMenuModel::new(config);
-    assert!(menu.focus_item_key("mixer.buses.0.slot2.params.threshold"));
+    assert!(menu.focus_item_key("mixer.buses.0.slot2.duck.threshold"));
 
     for (label, value, min, max) in [
         ("Threshold", 100, 0, 100),
@@ -50,7 +50,7 @@ pub(crate) fn duck_menu_places_source_tap_after_source_and_displays_labels() {
     config.fx_buses = &fx_buses;
     let mut menu = NativeMenuModel::new(config);
 
-    assert!(menu.focus_item_key("mixer.buses.0.slot1.params.sourceTap"));
+    assert!(menu.focus_item_key("mixer.buses.0.slot1.duck.sourceTap"));
     let source_index = menu
         .current_siblings()
         .iter()
@@ -62,7 +62,7 @@ pub(crate) fn duck_menu_places_source_tap_after_source_and_displays_labels() {
         .expect("Duck Source Tap menu item");
     assert_eq!(source_tap.label, "Source Tap");
     assert_eq!(
-        menu.value_for_key("mixer.buses.0.slot1.params.sourceTap"),
+        menu.value_for_key("mixer.buses.0.slot1.duck.sourceTap"),
         Some("post".into())
     );
     assert!(matches!(

@@ -269,7 +269,7 @@ pub(crate) fn held_fx_modulation_between_menu_steps_plays_the_whole_step_it_save
         0,
     )
     .unwrap();
-    let mix = fx_binding("mixer.buses.0.slot1.params.mixPct", 0.0, 100.0, 1.0);
+    let mix = fx_binding("mixer.buses.0.slot1.delay.mixPct", 0.0, 100.0, 1.0);
     runner.set_runtime_source_input(source, mix, 0.333);
     runner.process_dirty_modulation_step(false).unwrap();
 
@@ -299,7 +299,7 @@ pub(crate) fn a_binding_left_behind_by_an_fx_type_change_keeps_the_patch_saveabl
         0,
     )
     .unwrap();
-    let feedback = fx_binding("mixer.buses.0.slot1.params.feedback", 0.0, 95.0, 1.0);
+    let feedback = fx_binding("mixer.buses.0.slot1.delay.feedback", 0.0, 95.0, 1.0);
     runner.set_runtime_source_input(source, feedback.clone(), 0.2);
     runner.process_dirty_modulation_step(false).unwrap();
     runner.fx_buses[0].slots[0].fx_type = "tremolo".into();
@@ -326,7 +326,7 @@ pub(crate) fn releasing_a_hold_after_an_fx_type_change_keeps_the_new_effects_val
         0,
     )
     .unwrap();
-    let mix = fx_binding("mixer.buses.0.slot1.params.mixPct", 0.0, 100.0, 1.0);
+    let mix = fx_binding("mixer.buses.0.slot1.delay.mixPct", 0.0, 100.0, 1.0);
     runner.set_runtime_source_input(source, mix, 0.8);
     runner.process_dirty_modulation_step(false).unwrap();
 

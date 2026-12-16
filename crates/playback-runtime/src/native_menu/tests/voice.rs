@@ -274,9 +274,9 @@ pub(crate) fn binding_target_tree_offers_delay_time_mode_and_the_shown_time_row(
         .unwrap();
     let keys = binding_action_keys(&picker);
 
-    assert!(keys.iter().any(|key| key.ends_with(".params.timeMs")));
-    assert!(keys.iter().any(|key| key.ends_with(".params.timeMode")));
-    assert!(!keys.iter().any(|key| key.ends_with(".params.timeNote")));
+    assert!(keys.iter().any(|key| key.ends_with(".delay.timeMs")));
+    assert!(keys.iter().any(|key| key.ends_with(".delay.timeMode")));
+    assert!(!keys.iter().any(|key| key.ends_with(".delay.timeNote")));
 }
 
 fn binding_action_keys(item: &NativeMenuItem) -> Vec<String> {

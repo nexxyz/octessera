@@ -1,10 +1,13 @@
 //! Where a patch document holds each typed slot's type blocks: saving trims the blocks of the
 //! types a slot is not using to what differs from their defaults, and loading fills them back.
+//! An instrument holds a block for every type; an FX slot only for the types it played.
 
 use super::instrument_audio_payload::instrument_audio_payload;
 use super::instrument_type::INSTRUMENT_TYPE_BLOCKS;
 use super::type_memory::{fill_from_defaults, saved_diff};
-use super::{InstrumentDto, InstrumentType, NativeInstrumentSlot, Value, INSTRUMENT_COUNT};
+use super::{
+    fx_default_params, InstrumentDto, InstrumentType, NativeInstrumentSlot, Value, INSTRUMENT_COUNT,
+};
 use std::sync::OnceLock;
 
 /// Each slot's fresh instrument as a patch saves it, every type block at its defaults.
@@ -51,9 +54,61 @@ fn instruments_mut(document: &mut Value) -> impl Iterator<Item = (usize, &mut Va
         .enumerate()
 }
 
+/// Each bus and Global FX slot of `document`.
+fn fx_slots_mut(document: &mut Value) -> impl Iterator<Item = &mut serde_json::Map<String, Value>> {
+    let mixer = document
+        .get_mut("runtimeConfig")
+        .and_then(|runtime| runtime.get_mut("mixer"))
+        .and_then(Value::as_object_mut);
+    let mut slots = Vec::new();
+    for (key, value) in mixer.into_iter().flatten() {
+        match key.as_str() {
+            "buses" => slots.extend(
+                value
+                    .as_array_mut()
+                    .into_iter()
+                    .flatten()
+                    .filter_map(Value::as_object_mut)
+                    .flat_map(|bus| {
+                        bus.iter_mut()
+                            .filter(|(key, _)| key.starts_with("slot"))
+                            .filter_map(|(_, slot)| slot.as_object_mut())
+                    }),
+            ),
+            "master" => slots.extend(
+                value
+                    .get_mut("slots")
+                    .and_then(Value::as_array_mut)
+                    .into_iter()
+                    .flatten()
+                    .filter_map(Value::as_object_mut),
+            ),
+            _ => {}
+        }
+    }
+    slots.into_iter()
+}
+
+/// The FX types `slot` remembers besides the one it plays.
+fn remembered_fx_types(slot: &serde_json::Map<String, Value>) -> Vec<String> {
+    let active = slot.get("type").and_then(Value::as_str);
+    slot.keys()
+        .filter(|key| *key != "type" && Some(key.as_str()) != active)
+        .cloned()
+        .collect()
+}
+
 /// Keeps of each unused type block only what differs from its defaults, dropping a block that
 /// holds nothing else.
 pub(super) fn trim_inactive_type_blocks(patch: &mut Value) {
+    for slot in fx_slots_mut(patch) {
+        for kind in remembered_fx_types(slot) {
+            match saved_diff(&slot[&kind], &fx_default_params(&kind)) {
+                Some(diff) => slot.insert(kind, diff),
+                None => slot.remove(&kind),
+            };
+        }
+    }
     for (index, instrument) in instruments_mut(patch) {
         let blocks = inactive_instrument_blocks(instrument, index).collect::<Vec<_>>();
         let Some(object) = instrument.as_object_mut() else {
@@ -73,6 +128,14 @@ pub(super) fn trim_inactive_type_blocks(patch: &mut Value) {
 
 /// Gives each unused type block every field its save left out, from that type's defaults.
 pub(super) fn fill_inactive_type_blocks(document: &mut Value) {
+    for slot in fx_slots_mut(document) {
+        for kind in remembered_fx_types(slot) {
+            let defaults = fx_default_params(&kind);
+            if let Some(value) = slot.get_mut(&kind) {
+                fill_from_defaults(value, &defaults);
+            }
+        }
+    }
     for (index, instrument) in instruments_mut(document) {
         let blocks = inactive_instrument_blocks(instrument, index).collect::<Vec<_>>();
         let Some(object) = instrument.as_object_mut() else {

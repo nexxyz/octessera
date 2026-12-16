@@ -63,7 +63,7 @@ pub(crate) fn instrument_dto_types_known_fields_and_drops_unsupported_fields() {
 #[test]
 pub(crate) fn mixer_dto_round_trips_fx_parameter_extensions() {
     let mut runtime = runtime_payload();
-    runtime["mixer"]["buses"][0]["slot1"]["params"]["fxExtension"] = json!({
+    runtime["mixer"]["buses"][0]["slot1"]["delay"]["fxExtension"] = json!({
         "amount": 0.25
     });
 

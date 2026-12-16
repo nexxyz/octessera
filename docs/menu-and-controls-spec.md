@@ -393,10 +393,12 @@ Aux mappings modal:
 
 ### Typed slots
 
-A typed slot holds one type at a time, and each type has its own settings: an instrument's Type.
+A typed slot holds one type at a time, and each type has its own settings: an instrument's Type,
+and each FX bus and Global FX slot's effect.
 
 - Every setting of a type has a key of its own under the type's name
-  (`instruments.N.fm.index`), so no key ever names two types' settings.
+  (`instruments.N.fm.index`, `mixer.buses.N.slot1.delay.feedback`,
+  `mixer.master.slots.N.eq.midQ`), so no key ever names two types' settings.
 - The slot remembers each type's settings. Switching type shows the new type's remembered
   settings, or its defaults on first use; nothing carries over between types.
 - A patch saves the slot's current type in full. A type it is not using saves only the settings
@@ -406,7 +408,7 @@ A typed slot holds one type at a time, and each type has its own settings: an in
   back. A switch that leaves bindings like that toasts `2 bindings not active` (`1 binding not
   active`), after its own toast when it has one (`Loaded I1 fm Bell. 1 binding not active`).
 - The last row of the type's page, `Defaults`, asks first, then puts the current type's settings
-  back to their defaults and toasts `Defaults: Synth`. It resets settings, never content:
+  back to their defaults and toasts `Defaults: Synth` (`Defaults: Delay`). It resets settings, never content:
   loaded samples and stamped tiles stay (the instrument's own `Reset` clears those), and so do
   the other types' settings and every binding. The confirmation says what stays
   (`I2 Sampler settings to defaults? Samples and stamps stay.`). It cannot be bound: Fn + Aux on it toasts `Nothing to bind`.

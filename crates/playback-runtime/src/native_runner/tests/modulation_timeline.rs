@@ -15,12 +15,12 @@ const BEHAVIOR_KEY: &str = "layers.2.build.behaviorConfig.lengthSteps";
 const WATCHED_KEYS: [&str; 10] = [
     "instruments.0.synth.osc2.pulseWidthPct",
     "instruments.0.synth.filter.cutoffHz",
-    "mixer.buses.0.slot1.params.mixPct",
+    "mixer.buses.0.slot1.delay.mixPct",
     "transport.bpm",
     "instruments.1.mixer.volume",
     "instruments.2.mixer.pan",
     "instruments.3.mixer.volume",
-    "mixer.buses.0.slot1.params.feedback",
+    "mixer.buses.0.slot1.delay.feedback",
     "mixer.buses.0.volume",
     BEHAVIOR_KEY,
 ];
@@ -126,10 +126,15 @@ fn modulation_timeline() -> String {
     runner.midi.enabled = true;
     runner.xy.smoothing_ms = 0;
     lfo(&mut runner, 1, "instruments.1.mixer.volume", "1/16");
-    lfo(&mut runner, 2, "mixer.master.slots.0.params.mixPct", "1/4");
+    lfo(
+        &mut runner,
+        2,
+        "mixer.master.slots.0.compressor.mixPct",
+        "1/4",
+    );
     lfo(&mut runner, 3, "mixer.buses.0.volume", "1/2");
     lfo(&mut runner, 4, "transport.bpm", "1/1");
-    lfo(&mut runner, 5, "mixer.buses.0.slot1.params.mixPct", "1/8");
+    lfo(&mut runner, 5, "mixer.buses.0.slot1.delay.mixPct", "1/8");
     lfo(&mut runner, 6, "instruments.1.mixer.volume", "1/2");
     map_cc(
         &mut runner,
@@ -150,7 +155,7 @@ fn modulation_timeline() -> String {
     map_cc(
         &mut runner,
         2,
-        fx_binding("mixer.buses.0.slot1.params.feedback", 0.0, 95.0, 1.0),
+        fx_binding("mixer.buses.0.slot1.delay.feedback", 0.0, 95.0, 1.0),
     );
     map_cc(&mut runner, 3, numeric_binding(BEHAVIOR_KEY, 1.0, 64.0));
     runner.layers[0].param_mods.x[0] =

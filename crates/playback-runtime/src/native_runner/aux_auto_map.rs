@@ -410,7 +410,7 @@ fn a_turn_target_names_the_instrument_bus_layer_or_master_chain_it_belongs_to() 
         Some("I1")
     );
     assert_eq!(
-        shorthand("mixer.buses.2.slot1.params.mixPct").as_deref(),
+        shorthand("mixer.buses.2.slot1.reverb.mixPct").as_deref(),
         Some("B3")
     );
     assert_eq!(
@@ -418,7 +418,7 @@ fn a_turn_target_names_the_instrument_bus_layer_or_master_chain_it_belongs_to() 
         Some("L5")
     );
     assert_eq!(
-        shorthand("mixer.master.slots.0.params.drivePct").as_deref(),
+        shorthand("mixer.master.slots.0.saturator.drive").as_deref(),
         Some("M")
     );
     assert_eq!(shorthand("masterVolume"), None);

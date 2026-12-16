@@ -373,6 +373,7 @@ impl NativeRunner {
 pub(super) mod instrument_values;
 mod layers;
 mod mixer_values;
+pub(super) use mixer_values::GlobalFxSlots;
 mod runtime;
 
 /// A System document as a config of its own, the seed of a patch load's candidate.

@@ -49,7 +49,7 @@
       },
       "aux2": {
         "pressAction": null,
-        "turnKey": "mixer.buses.2.slot1.params.mixPct"
+        "turnKey": "mixer.buses.2.slot1.delay.mixPct"
       },
       "aux3": {
         "pressAction": {
@@ -123,7 +123,7 @@
           "shiftTarget": null,
           "target": {
             "invert": false,
-            "key": "mixer.buses.0.slot2.params.mixPct",
+            "key": "mixer.buses.0.slot2.reverb.mixPct",
             "kind": "number",
             "label": "Mix %",
             "max": 100,
@@ -137,7 +137,7 @@
           "shiftTarget": null,
           "target": {
             "invert": false,
-            "key": "mixer.buses.1.slot1.params.mixPct",
+            "key": "mixer.buses.1.slot1.bitcrusher.mixPct",
             "kind": "number",
             "label": "Mix %",
             "max": 100,
@@ -6091,33 +6091,33 @@
           "name": "Delay+Reverb+Duck",
           "pan": 16,
           "slot1": {
-            "params": {
+            "type": "delay",
+            "delay": {
               "feedback": 0.35,
               "mixPct": 35,
               "timeMode": "note",
               "timeMs": 250,
               "timeNote": "1/8"
-            },
-            "type": "delay"
+            }
           },
           "slot2": {
-            "params": {
+            "type": "reverb",
+            "reverb": {
               "damp": 0.35,
               "decay": 0.72,
               "mixPct": 20
-            },
-            "type": "reverb"
+            }
           },
           "slot3": {
-            "params": {
+            "type": "duck",
+            "duck": {
               "amountPct": 55,
               "attackMs": 8,
               "releaseMs": 100,
               "source": "I2",
               "sourceTap": "pre",
               "threshold": 0.3
-            },
-            "type": "duck"
+            }
           },
           "volumePct": 100
         },
@@ -6126,22 +6126,21 @@
           "name": "Bitcrusher+Saturator",
           "pan": 16,
           "slot1": {
-            "params": {
+            "type": "bitcrusher",
+            "bitcrusher": {
               "bits": 10,
               "mixPct": 25,
               "rateDiv": 2
-            },
-            "type": "bitcrusher"
+            }
           },
           "slot2": {
-            "params": {
+            "type": "saturator",
+            "saturator": {
               "drive": 2.7,
               "mixPct": 42
-            },
-            "type": "saturator"
+            }
           },
           "slot3": {
-            "params": {},
             "type": "none"
           },
           "volumePct": 100
@@ -6151,28 +6150,27 @@
           "name": "Delay+Duck",
           "pan": 16,
           "slot1": {
-            "params": {
+            "type": "delay",
+            "delay": {
               "feedback": 0.35,
               "mixPct": 35,
               "timeMode": "ms",
               "timeMs": 250,
               "timeNote": "1/8"
-            },
-            "type": "delay"
+            }
           },
           "slot2": {
-            "params": {
+            "type": "duck",
+            "duck": {
               "amountPct": 55,
               "attackMs": 8,
               "releaseMs": 100,
               "source": "I2",
               "sourceTap": "pre",
               "threshold": 0.3
-            },
-            "type": "duck"
+            }
           },
           "slot3": {
-            "params": {},
             "type": "none"
           },
           "volumePct": 100
@@ -6182,15 +6180,12 @@
           "name": "None",
           "pan": 16,
           "slot1": {
-            "params": {},
             "type": "none"
           },
           "slot2": {
-            "params": {},
             "type": "none"
           },
           "slot3": {
-            "params": {},
             "type": "none"
           },
           "volumePct": 100
@@ -6199,18 +6194,17 @@
       "master": {
         "slots": [
           {
-            "params": {
+            "type": "compressor",
+            "compressor": {
               "attackMs": 36,
               "makeupDb": 0,
               "mixPct": 100,
               "ratio": 4,
               "releaseMs": 100,
               "thresholdDb": -12
-            },
-            "type": "compressor"
+            }
           },
           {
-            "params": {},
             "type": "none"
           }
         ]
@@ -6235,7 +6229,7 @@
       },
       "aux2": {
         "pressAction": null,
-        "turnKey": "mixer.buses.2.slot1.params.feedback"
+        "turnKey": "mixer.buses.2.slot1.delay.feedback"
       },
       "aux3": {
         "pressAction": {
@@ -6850,7 +6844,7 @@
       "smoothingMs": 300,
       "x": {
         "invert": false,
-        "key": "mixer.buses.0.slot1.params.feedback",
+        "key": "mixer.buses.0.slot1.delay.feedback",
         "kind": "number",
         "label": "Feedback",
         "max": 98,

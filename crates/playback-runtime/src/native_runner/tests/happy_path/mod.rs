@@ -138,9 +138,9 @@ pub(crate) fn fx_bus_and_global_slots_rematerialize_and_params_are_usable() {
     );
     assert!(runner
         .menu
-        .number_for_key("mixer.buses.0.slot1.params.feedback")
+        .number_for_key("mixer.buses.0.slot1.delay.feedback")
         .is_some());
-    edit_visible_params(&mut runner, "mixer.buses.0.slot1.params", fx_param_is_safe);
+    edit_visible_params(&mut runner, "mixer.buses.0.slot1.delay", fx_param_is_safe);
 
     edit_key_to_value(&mut runner, "mixer.buses.3.slot2.type", "tremolo", 1);
     assert_eq!(
@@ -150,7 +150,7 @@ pub(crate) fn fx_bus_and_global_slots_rematerialize_and_params_are_usable() {
             .as_deref(),
         Some("tremolo")
     );
-    edit_visible_params(&mut runner, "mixer.buses.3.slot2.params", fx_param_is_safe);
+    edit_visible_params(&mut runner, "mixer.buses.3.slot2.tremolo", fx_param_is_safe);
 
     edit_key_to_value(&mut runner, "mixer.master.slots.0.type", "vinyl", 1);
     assert_eq!(
@@ -160,7 +160,7 @@ pub(crate) fn fx_bus_and_global_slots_rematerialize_and_params_are_usable() {
             .as_deref(),
         Some("vinyl")
     );
-    edit_visible_params(&mut runner, "mixer.master.slots.0.params", fx_param_is_safe);
+    edit_visible_params(&mut runner, "mixer.master.slots.0.vinyl", fx_param_is_safe);
 
     edit_key_to_value(&mut runner, "mixer.master.slots.1.type", "compressor", 3);
     assert_eq!(
@@ -170,7 +170,11 @@ pub(crate) fn fx_bus_and_global_slots_rematerialize_and_params_are_usable() {
             .as_deref(),
         Some("compressor")
     );
-    edit_visible_params(&mut runner, "mixer.master.slots.1.params", fx_param_is_safe);
+    edit_visible_params(
+        &mut runner,
+        "mixer.master.slots.1.compressor",
+        fx_param_is_safe,
+    );
 }
 
 #[test]

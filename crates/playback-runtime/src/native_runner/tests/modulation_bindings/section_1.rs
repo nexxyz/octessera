@@ -79,7 +79,7 @@ pub(crate) fn menu_binding_actions_update_param_xy_and_aux_targets() {
 pub(crate) fn representative_selector_actions_update_link_aux_and_play_xy_bindings() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     let binding = NativeParamBindingSpec {
-        key: "mixer.buses.0.slot1.params.mixPct".into(),
+        key: "mixer.buses.0.slot1.delay.mixPct".into(),
         label: Some("Mix".into()),
         kind: "number".into(),
         min: Some(0),

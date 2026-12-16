@@ -70,33 +70,52 @@ fn validate_fx_slot_value(
     if !valid {
         return Err(format!("{path}.type has unknown FX slot `{slot_type}`"));
     }
-    if let Some(params) = object_field(slot, "params", path)? {
-        for (key, value) in params {
-            let value_path = format!("{path}.params.{key}");
-            if key == "source" {
-                if slot_type != "duck" || !valid_duck_source(value.as_str()) {
-                    return Err(format!("{value_path} has an invalid source"));
-                }
-            } else if key == "sourceTap" {
-                if slot_type != "duck" {
-                    return Err(format!("{value_path} is not valid for {slot_type}"));
-                }
-                enum_value(value, &value_path, &["pre", "post"])?;
-            } else if key == "timeMode" {
-                if slot_type != "delay" {
-                    return Err(format!("{value_path} is not valid for {slot_type}"));
-                }
-                enum_value(value, &value_path, &["ms", "note"])?;
-            } else if key == "timeNote" {
-                if slot_type != "delay" {
-                    return Err(format!("{value_path} is not valid for {slot_type}"));
-                }
-                enum_value(value, &value_path, crate::timing_units::NOTE_UNIT_OPTIONS)?;
-            } else if let Some((min, max)) = fx_param_range(slot_type, key) {
-                number_value(value, &value_path, min, max)?;
-            } else {
+    for (kind, params) in slot.iter().filter(|(key, _)| *key != "type") {
+        let member_valid = if global {
+            crate::native_menu::is_valid_global_fx_slot_type(kind)
+        } else {
+            crate::native_menu::is_valid_fx_bus_slot_type(kind)
+        };
+        let member_path = format!("{path}.{kind}");
+        if kind == "none" || !member_valid {
+            return Err(format!("{member_path} is not an FX type of this slot"));
+        }
+        validate_fx_params(object_value(params, &member_path)?, kind, &member_path)?;
+    }
+    Ok(())
+}
+
+/// `params` of one FX type, each value checked against that type's param.
+fn validate_fx_params(
+    params: &Map<String, Value>,
+    slot_type: &str,
+    path: &str,
+) -> Result<(), String> {
+    for (key, value) in params {
+        let value_path = format!("{path}.{key}");
+        if key == "source" {
+            if slot_type != "duck" || !valid_duck_source(value.as_str()) {
+                return Err(format!("{value_path} has an invalid source"));
+            }
+        } else if key == "sourceTap" {
+            if slot_type != "duck" {
                 return Err(format!("{value_path} is not valid for {slot_type}"));
             }
+            enum_value(value, &value_path, &["pre", "post"])?;
+        } else if key == "timeMode" {
+            if slot_type != "delay" {
+                return Err(format!("{value_path} is not valid for {slot_type}"));
+            }
+            enum_value(value, &value_path, &["ms", "note"])?;
+        } else if key == "timeNote" {
+            if slot_type != "delay" {
+                return Err(format!("{value_path} is not valid for {slot_type}"));
+            }
+            enum_value(value, &value_path, crate::timing_units::NOTE_UNIT_OPTIONS)?;
+        } else if let Some((min, max)) = fx_param_range(slot_type, key) {
+            number_value(value, &value_path, min, max)?;
+        } else {
+            return Err(format!("{value_path} is not valid for {slot_type}"));
         }
     }
     Ok(())

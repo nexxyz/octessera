@@ -1,8 +1,16 @@
 //! What a typed slot's type switch and its Defaults row do beyond the slot itself: bindings to
 //! the type the slot left stay saved but do nothing, and a toast counts them.
 
-use super::{InstrumentType, NativeRunner};
+use super::menu_apply::fast_fx_bus::audio_params_for_fx;
+use super::{fx_default_params, InstrumentType, NativeRunner};
+use crate::native_menu::format_values::fx_type_label;
 use crate::native_menu::TypedSlot;
+use crate::protocol::RuntimeAudioCommand;
+
+/// An FX type's label, `None` for an empty slot.
+fn fx_label(fx_type: &str) -> Option<String> {
+    (fx_type != "none").then(|| fx_type_label(fx_type).to_string())
+}
 
 impl NativeRunner {
     /// Every saved binding whose key sits under `prefix`: Aux and Shift-Aux turns, CC In, Link
@@ -46,6 +54,24 @@ impl NativeRunner {
             })
     }
 
+    /// After the slot whose keys start with `slot_prefix` switched from `old_type` to `new_type`:
+    /// toasts how many bindings the old type left inactive, and lands the values sources hold
+    /// for the new type's keys.
+    pub(super) fn finish_type_switch(
+        &mut self,
+        slot_prefix: &str,
+        old_type: Option<&str>,
+        new_type: Option<String>,
+    ) {
+        let inactive = old_type.map_or(0, |old| {
+            self.bindings_under(&format!("{slot_prefix}{old}."))
+        });
+        self.show_type_switch_toast(None, inactive);
+        if let Some(new_type) = new_type {
+            self.land_held_values_under(&format!("{slot_prefix}{new_type}."));
+        }
+    }
+
     /// Shows `head`, and after it how many bindings a type switch left inactive, when any did.
     pub(super) fn show_type_switch_toast(&mut self, head: Option<String>, inactive: usize) {
         let note = match inactive {
@@ -65,6 +91,8 @@ impl NativeRunner {
     pub(super) fn reset_type_to_defaults(&mut self, slot: TypedSlot) {
         let label = match slot {
             TypedSlot::Instrument(index) => self.reset_instrument_type_to_defaults(index),
+            TypedSlot::BusFx { bus, slot } => self.reset_bus_fx_to_defaults(bus, slot),
+            TypedSlot::MasterFx(slot) => self.reset_master_fx_to_defaults(slot),
         };
         if let Some(label) = label {
             self.show_toast(format!("Defaults: {label}"));
@@ -92,6 +120,58 @@ impl NativeRunner {
                     content,
                 ))
             }
+            TypedSlot::BusFx { bus, slot } => {
+                let fx_type = &self.fx_buses.get(bus)?.slots.get(slot)?.fx_type;
+                Some((
+                    format!("B{} Slot {}", bus + 1, slot + 1),
+                    fx_label(fx_type)?,
+                    "",
+                ))
+            }
+            TypedSlot::MasterFx(slot) => {
+                let fx_type = self.global_fx_slots.get(slot)?;
+                Some((format!("Global Slot {}", slot + 1), fx_label(fx_type)?, ""))
+            }
         }
+    }
+
+    /// Bus `bus`'s FX slot `slot` takes its type's default params; `None` when it is empty.
+    fn reset_bus_fx_to_defaults(&mut self, bus: usize, slot: usize) -> Option<String> {
+        let fx_slot = self.fx_buses.get_mut(bus)?.slots.get_mut(slot)?;
+        let label = fx_label(&fx_slot.fx_type)?;
+        fx_slot.params = fx_default_params(&fx_slot.fx_type);
+        let (fx_type, params) = (fx_slot.fx_type.clone(), fx_slot.params.clone());
+        self.queue_audio_command(RuntimeAudioCommand::SetFxBusSlot {
+            bus_index: bus,
+            slot_index: slot,
+            generation: 0,
+            fx_type: fx_type.clone(),
+            params: audio_params_for_fx(&fx_type, &params),
+        });
+        self.rebase_modulation_keys_under(&format!(
+            "mixer.buses.{bus}.slot{}.{fx_type}.",
+            slot + 1
+        ));
+        self.show_fx_slot_param_rows(bus, slot, &fx_type, &params);
+        self.mark_fast_autosave_dirty();
+        Some(label)
+    }
+
+    /// Global FX slot `slot` takes its type's default params; `None` when it is empty.
+    fn reset_master_fx_to_defaults(&mut self, slot: usize) -> Option<String> {
+        let fx_type = self.global_fx_slots.get(slot)?.clone();
+        let label = fx_label(&fx_type)?;
+        let params = fx_default_params(&fx_type);
+        *self.global_fx_params.get_mut(slot)? = params.clone();
+        self.queue_audio_command(RuntimeAudioCommand::SetGlobalFxSlot {
+            slot_index: slot,
+            generation: 0,
+            fx_type: fx_type.clone(),
+            params: audio_params_for_fx(&fx_type, &params),
+        });
+        self.rebase_modulation_keys_under(&format!("mixer.master.slots.{slot}.{fx_type}."));
+        self.show_global_fx_slot_type(slot);
+        self.mark_fast_autosave_dirty();
+        Some(label)
     }
 }

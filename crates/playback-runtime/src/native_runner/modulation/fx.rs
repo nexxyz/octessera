@@ -1,3 +1,4 @@
+use super::super::fx_param_specs::fx_field_param;
 use super::super::play_fx::config::{
     is_play_fx_target, play_fx_param_specs, play_fx_types, PlayFxConfig,
 };
@@ -15,17 +16,18 @@ pub(super) fn apply_fx_bus_binding_value(
         ("bus", "pan") => apply_u8_value(&mut bus.pan_pos, value, PAN_POSITION_COUNT - 1),
         ("bus", "volume") => apply_u8_value(&mut bus.volume_pct, value, 100),
         (slot, field) => {
-            let Some((slot_type, params)) = slot
+            let Some(slot) = slot
                 .strip_prefix("slot")
                 .and_then(super::super::NativeFxBus::slot_index)
-                .and_then(|index| bus.slot_mut(index))
+                .and_then(|index| bus.slots.get_mut(index))
             else {
                 return false;
             };
             if field == "type" {
-                apply_fx_slot_type_value(slot_type, params, value, is_valid_fx_bus_slot_type)
-            } else if let Some(param) = field.strip_prefix("params.") {
-                apply_fx_param_binding_value(slot_type, params, param, value)
+                let slot = (&mut slot.fx_type, &mut slot.params, &mut slot.memory);
+                apply_fx_slot_type_value(slot, value, is_valid_fx_bus_slot_type)
+            } else if let Some(param) = fx_field_param(&slot.fx_type, field) {
+                apply_fx_param_binding_value(&slot.fx_type, &mut slot.params, param, value)
             } else {
                 false
             }
@@ -41,25 +43,24 @@ pub(super) fn apply_fx_bus_binding_value(
 }
 
 pub(super) fn apply_global_fx_binding_value(
-    slots: &mut [String],
-    params: &mut [Value],
+    (slots, params, memory): super::super::apply_payload::GlobalFxSlots<'_>,
     index: usize,
     field: &str,
     value: Value,
 ) -> bool {
-    let Some(slot) = slots.get_mut(index) else {
+    let (Some(slot), Some(slot_params), Some(memory)) = (
+        slots.get_mut(index),
+        params.get_mut(index),
+        memory.get_mut(index),
+    ) else {
         return false;
     };
-    let Some(slot_params) = params.get_mut(index) else {
-        return false;
-    };
-    match field {
-        "type" => apply_fx_slot_type_value(slot, slot_params, value, is_valid_global_fx_slot_type),
-        field if field.starts_with("params.") => {
-            apply_fx_param_binding_value(slot, slot_params, &field[7..], value)
-        }
-        _ => false,
+    if field == "type" {
+        let slot = (slot, slot_params, memory);
+        return apply_fx_slot_type_value(slot, value, is_valid_global_fx_slot_type);
     }
+    fx_field_param(slot, field)
+        .is_some_and(|param| apply_fx_param_binding_value(slot, slot_params, param, value))
 }
 
 pub(super) fn apply_play_fx_binding_value(

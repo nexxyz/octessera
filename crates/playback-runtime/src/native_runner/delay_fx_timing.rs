@@ -52,15 +52,16 @@ impl NativeRunner {
         let rest = key.strip_prefix("mixer.buses.")?;
         let (bus_index, rest) = rest.split_once(".slot")?;
         let bus = self.fx_buses.get(bus_index.parse::<usize>().ok()?)?;
-        let (slot, field) = rest.split_once(".params.")?;
+        let (slot, field) = rest.split_once('.')?;
         let (slot_type, params) = bus.slot(super::NativeFxBus::slot_index(slot)?)?;
+        let field = super::fx_param_specs::fx_field_param(slot_type, field)?;
         let bpm = self.current_menu_bpm();
         let hidden = slot_type == "delay"
             && matches!(field, "timeMs" | "timeNote")
             && delay_time_field(params, bpm) != field;
         hidden.then(|| {
             delay_time_row_item(
-                &format!("mixer.buses.{bus_index}.slot{slot}.params"),
+                &format!("mixer.buses.{bus_index}.slot{slot}.delay"),
                 params,
                 bpm,
                 field,

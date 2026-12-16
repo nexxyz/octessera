@@ -223,7 +223,7 @@ fn the_last_manual_source_owns_the_target_and_the_bar_shows_it() {
 #[test]
 fn a_frequency_slider_follows_the_encoder_curve() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-    let center = "mixer.buses.0.slot1.params.centerHz";
+    let center = "mixer.buses.0.slot1.wah.centerHz";
     runner
         .menu
         .set_enum_value_for_key("mixer.buses.0.slot1.type", "wah");

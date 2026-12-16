@@ -5,20 +5,20 @@ use std::collections::BTreeMap;
 
 #[test]
 pub(crate) fn fx_live_endpoint_classification_keeps_geometry_on_full_slots() {
-    for (field, safe) in [
-        ("mixPct", true),
-        ("feedback", true),
-        ("rateHz", true),
-        ("depthPct", true),
-        ("timeMs", false),
-        ("timeMode", false),
-        ("timeNote", false),
-        ("depthMs", false),
-        ("baseMs", false),
-        ("source", false),
-        ("sourceTap", false),
+    for (fx_type, field, safe) in [
+        ("delay", "mixPct", true),
+        ("delay", "feedback", true),
+        ("tremolo", "rateHz", true),
+        ("tremolo", "depthPct", true),
+        ("delay", "timeMs", false),
+        ("delay", "timeMode", false),
+        ("delay", "timeNote", false),
+        ("chorus", "depthMs", false),
+        ("chorus", "baseMs", false),
+        ("duck", "source", false),
+        ("duck", "sourceTap", false),
     ] {
-        let key = format!("mixer.buses.0.slot1.params.{field}");
+        let key = format!("mixer.buses.0.slot1.{fx_type}.{field}");
         assert_eq!(
             crate::native_runner::is_live_link_lfo_target_for_picker(&key),
             safe,
@@ -46,7 +46,7 @@ pub(crate) fn fx_storage_display_codec_materializes_bus_and_global_slots() {
         }
         runner.link_lfos[0].enabled = true;
         runner.link_lfos[0].target = Some(fx_binding(
-            &format!("mixer.buses.0.slot3.params.{param}"),
+            &format!("mixer.buses.0.slot3.{fx_type}.{param}"),
             0.0,
             2000.0,
             1.0,
@@ -54,7 +54,7 @@ pub(crate) fn fx_storage_display_codec_materializes_bus_and_global_slots() {
         if global_supported {
             runner.link_lfos[1].enabled = true;
             runner.link_lfos[1].target = Some(fx_binding(
-                &format!("mixer.master.slots.0.params.{param}"),
+                &format!("mixer.master.slots.0.{fx_type}.{param}"),
                 0.0,
                 2000.0,
                 1.0,
@@ -109,8 +109,8 @@ pub(crate) fn fx_storage_display_codec_materializes_bus_and_global_slots() {
         global_params[param] = json!(storage);
         runner.global_fx_params[0] = global_params;
         let mut effective = BTreeMap::new();
-        effective.insert(format!("mixer.buses.0.slot3.params.{param}"), display);
-        effective.insert(format!("mixer.master.slots.0.params.{param}"), display);
+        effective.insert(format!("mixer.buses.0.slot3.tremolo.{param}"), display);
+        effective.insert(format!("mixer.master.slots.0.compressor.{param}"), display);
         let bus_command = materialize_endpoint(
             &runner,
             &Endpoint::FxBusSlot {
@@ -221,7 +221,7 @@ pub(crate) fn overlaid_endpoint_sibling_edit_rematerializes_complete_fx_slot() {
     runner.fx_buses[0].slots[2].params = json!({ "midQ": 2.5, "q": 6.0, "mixPct": 100 });
     runner.link_lfos[0].enabled = true;
     runner.link_lfos[0].target = Some(fx_binding(
-        "mixer.buses.0.slot3.params.midQ",
+        "mixer.buses.0.slot3.eq.midQ",
         25.0,
         2000.0,
         25.0,
@@ -233,9 +233,9 @@ pub(crate) fn overlaid_endpoint_sibling_edit_rematerializes_complete_fx_slot() {
     runner.rebuild_menu();
     assert!(runner
         .menu
-        .set_number_value_for_key("mixer.buses.0.slot3.params.lowGainDb", 12));
+        .set_number_value_for_key("mixer.buses.0.slot3.eq.lowGainDb", 12));
     runner
-        .apply_or_schedule_menu_key("mixer.buses.0.slot3.params.lowGainDb")
+        .apply_or_schedule_menu_key("mixer.buses.0.slot3.eq.lowGainDb")
         .unwrap();
     assert!(runner
         .outbox
@@ -259,14 +259,14 @@ fn setup_eq_lfo_runner() -> NativeRunner {
     runner.global_fx_params[0] = json!({ "midQ": 2.5, "lowGainDb": 0, "mixPct": 100 });
     runner.link_lfos[0].enabled = true;
     runner.link_lfos[0].target = Some(fx_binding(
-        "mixer.buses.0.slot3.params.midQ",
+        "mixer.buses.0.slot3.eq.midQ",
         25.0,
         2000.0,
         25.0,
     ));
     runner.link_lfos[1].enabled = true;
     runner.link_lfos[1].target = Some(fx_binding(
-        "mixer.master.slots.0.params.midQ",
+        "mixer.master.slots.0.eq.midQ",
         25.0,
         2000.0,
         25.0,
@@ -283,9 +283,9 @@ pub(crate) fn physical_fx_menu_sibling_edits_rematerialize_owned_endpoints() {
     runner.rebuild_menu();
     assert!(runner
         .menu
-        .set_number_value_for_key("mixer.buses.0.slot3.params.lowGainDb", 12));
+        .set_number_value_for_key("mixer.buses.0.slot3.eq.lowGainDb", 12));
     runner
-        .apply_or_schedule_menu_key("mixer.buses.0.slot3.params.lowGainDb")
+        .apply_or_schedule_menu_key("mixer.buses.0.slot3.eq.lowGainDb")
         .unwrap();
     assert!(runner
         .outbox
@@ -302,9 +302,9 @@ pub(crate) fn physical_fx_menu_sibling_edits_rematerialize_owned_endpoints() {
 
     assert!(runner
         .menu
-        .set_number_value_for_key("mixer.master.slots.0.params.lowGainDb", 12));
+        .set_number_value_for_key("mixer.master.slots.0.eq.lowGainDb", 12));
     runner
-        .apply_or_schedule_menu_key("mixer.master.slots.0.params.lowGainDb")
+        .apply_or_schedule_menu_key("mixer.master.slots.0.eq.lowGainDb")
         .unwrap();
     assert!(runner
         .outbox
@@ -326,8 +326,8 @@ pub(crate) fn binding_fx_sibling_edits_rematerialize_owned_endpoints() {
     runner.active_play_mode = ActivePlayMode::Page(PlayMode::Xy);
     runner.xy.smoothing_ms = 0;
     let binding = |key: &str| number_binding(key, "Low Gain", -12.0, 12.0, 1.0);
-    runner.xy.x_binding = Some(binding("mixer.buses.0.slot3.params.lowGainDb"));
-    runner.xy.y_binding = Some(binding("mixer.master.slots.0.params.lowGainDb"));
+    runner.xy.x_binding = Some(binding("mixer.buses.0.slot3.eq.lowGainDb"));
+    runner.xy.y_binding = Some(binding("mixer.master.slots.0.eq.lowGainDb"));
     let _ = runner.messages_with_snapshot().unwrap();
     let messages = device_input(&mut runner, json!({ "type": "grid_press", "x": 7, "y": 7 }));
     let commands = messages

@@ -307,10 +307,7 @@ fn performance_across_both_banks_saves_and_restarts_clean() {
     assert_eq!(config["transport"]["bpm"].as_f64(), Some(tapped));
     assert_eq!(config["transport"]["swingA"], 7);
     assert_eq!(config["instruments"][1]["mixer"]["route"], "fx_bus_2");
-    assert_eq!(
-        config["mixer"]["buses"][0]["slot2"]["params"]["source"],
-        "I3"
-    );
+    assert_eq!(config["mixer"]["buses"][0]["slot2"]["duck"]["source"], "I3");
     assert_eq!(config["linkLfos"][0]["period"], "1/8");
     assert_eq!(config["linkLfos"][0]["depthPct"], 43);
     assert_eq!(

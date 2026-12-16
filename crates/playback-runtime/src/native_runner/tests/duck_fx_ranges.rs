@@ -2,7 +2,7 @@ use super::*;
 
 fn duck_param_payload(runner: &NativeRunner, key: &str, value: Value) -> Value {
     let mut payload = runner.config_payload();
-    payload["runtimeConfig"]["mixer"]["buses"][0]["slot2"]["params"][key] = value;
+    payload["runtimeConfig"]["mixer"]["buses"][0]["slot2"]["duck"][key] = value;
     payload
 }
 
@@ -10,7 +10,7 @@ fn duck_source_tap_payload(runner: &NativeRunner) -> Value {
     let mut payload = runner.config_payload();
     payload["runtimeConfig"]["mixer"]["buses"][0]["slot1"] = json!({
         "type": "duck",
-        "params": {
+        "duck": {
             "source": "I1",
             "sourceTap": "pre",
             "threshold": 0.08,
@@ -33,10 +33,10 @@ pub(crate) fn duck_source_tap_schema_accepts_pre_post_and_omission() {
     let mut payload = duck_source_tap_payload(&runner);
 
     for value in [json!("pre"), json!("post")] {
-        payload["runtimeConfig"]["mixer"]["buses"][0]["slot1"]["params"]["sourceTap"] = value;
+        payload["runtimeConfig"]["mixer"]["buses"][0]["slot1"]["duck"]["sourceTap"] = value;
         validate_config_payload(&payload).unwrap();
     }
-    payload["runtimeConfig"]["mixer"]["buses"][0]["slot1"]["params"]
+    payload["runtimeConfig"]["mixer"]["buses"][0]["slot1"]["duck"]
         .as_object_mut()
         .unwrap()
         .remove("sourceTap");
@@ -49,7 +49,7 @@ pub(crate) fn duck_source_tap_schema_rejects_other_values() {
     let mut payload = duck_source_tap_payload(&runner);
 
     for value in [json!("Pre"), json!("sidechain"), json!(0), Value::Null] {
-        payload["runtimeConfig"]["mixer"]["buses"][0]["slot1"]["params"]["sourceTap"] = value;
+        payload["runtimeConfig"]["mixer"]["buses"][0]["slot1"]["duck"]["sourceTap"] = value;
         assert!(validate_config_payload(&payload)
             .unwrap_err()
             .contains("sourceTap"));
@@ -68,7 +68,7 @@ pub(crate) fn omitted_duck_source_tap_defaults_to_pre() {
                         "buses": [{
                             "slot1": {
                                 "type": "duck",
-                                "params": {
+                                "duck": {
                                     "source": "I1",
                                     "threshold": 0.08,
                                     "amountPct": 60,
@@ -85,14 +85,13 @@ pub(crate) fn omitted_duck_source_tap_defaults_to_pre() {
 
     assert_eq!(runner.fx_buses[0].slots[0].params["sourceTap"], "pre");
     assert_eq!(
-        runner.config_payload()["runtimeConfig"]["mixer"]["buses"][0]["slot1"]["params"]
-            ["sourceTap"],
+        runner.config_payload()["runtimeConfig"]["mixer"]["buses"][0]["slot1"]["duck"]["sourceTap"],
         "pre"
     );
     assert_eq!(
         runner
             .menu
-            .value_for_key("mixer.buses.0.slot1.params.sourceTap"),
+            .value_for_key("mixer.buses.0.slot1.duck.sourceTap"),
         Some("pre".into())
     );
 }
@@ -106,7 +105,7 @@ pub(crate) fn duck_source_tap_fast_edit_persists_and_queues_audio_command() {
     runner.rebuild_menu();
     assert!(runner
         .menu
-        .focus_item_key("mixer.buses.0.slot1.params.sourceTap"));
+        .focus_item_key("mixer.buses.0.slot1.duck.sourceTap"));
     runner.menu.state.editing = true;
 
     let messages = device_input(
@@ -116,8 +115,7 @@ pub(crate) fn duck_source_tap_fast_edit_persists_and_queues_audio_command() {
 
     assert_eq!(runner.fx_buses[0].slots[0].params["sourceTap"], "post");
     assert_eq!(
-        runner.config_payload()["runtimeConfig"]["mixer"]["buses"][0]["slot1"]["params"]
-            ["sourceTap"],
+        runner.config_payload()["runtimeConfig"]["mixer"]["buses"][0]["slot1"]["duck"]["sourceTap"],
         "post"
     );
     assert_eq!(runner.audio_revisions.revision, 0);
@@ -154,7 +152,7 @@ pub(crate) fn duck_fx_menu_serializes_accepted_boundaries_without_rescaling() {
         ("attackMs", 500),
         ("releaseMs", 5000),
     ] {
-        let key = format!("mixer.buses.0.slot2.params.{key}");
+        let key = format!("mixer.buses.0.slot2.duck.{key}");
         assert!(
             runner.menu.set_number_value_for_key(&key, value),
             "{key} menu value was not changed"
@@ -168,7 +166,7 @@ pub(crate) fn duck_fx_menu_serializes_accepted_boundaries_without_rescaling() {
     assert_eq!(params["attackMs"], 500);
     assert_eq!(params["releaseMs"], 5000);
     assert_eq!(
-        runner.config_payload()["runtimeConfig"]["mixer"]["buses"][0]["slot2"]["params"],
+        runner.config_payload()["runtimeConfig"]["mixer"]["buses"][0]["slot2"]["duck"],
         *params
     );
 }

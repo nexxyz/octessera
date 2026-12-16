@@ -31,8 +31,11 @@ impl NativeRunner {
         apply_mixer_payload(
             runtime.mixer.as_ref(),
             &mut self.fx_buses,
-            &mut self.global_fx_slots,
-            &mut self.global_fx_params,
+            (
+                &mut self.global_fx_slots,
+                &mut self.global_fx_params,
+                &mut self.global_fx_memory,
+            ),
             crate::delay_timing::visible_bpm_u16(self.transport.bpm),
         );
         self.apply_ui_payload(runtime);
@@ -57,8 +60,11 @@ impl NativeRunner {
         apply_mixer_payload(
             runtime.mixer.as_ref(),
             &mut self.fx_buses,
-            &mut self.global_fx_slots,
-            &mut self.global_fx_params,
+            (
+                &mut self.global_fx_slots,
+                &mut self.global_fx_params,
+                &mut self.global_fx_memory,
+            ),
             crate::delay_timing::visible_bpm_u16(self.transport.bpm),
         );
         self.apply_aux_mapping_payload(runtime);

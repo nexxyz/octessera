@@ -296,6 +296,10 @@ each effect's **Mix** sets how wet. There are no parallel aux sends.
 | `Saturator` | Soft clipping and warmth | `Distortion` | Hard clipping |
 | `Duck` | Turns this bus down when another instrument or bus is loud | `None` | Passes sound through |
 
+Slots remember their effects the same way the instrument types do: switch a
+slot from Delay to Reverb and back and your echoes are still dialed in, and each
+effect's page ends with its own **Defaults** row.
+
 **Duck** is the pumping trick. Put a pad on Bus 1 with `Duck` sourced from
 your kick instrument, and the pad breathes in time. With **Source Tap** on
 `Pre` the duck listens before the kick's fader, so you can mute the kick in

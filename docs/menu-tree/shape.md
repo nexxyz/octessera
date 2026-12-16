@@ -128,7 +128,8 @@ Shape
 │   ├── B<n>: <bus name> (group)                 ← four buses
 │   │   ├── Slot 1: <Effect> (group)             ← e.g. `Slot 1: Delay`
 │   │   │   ├── Type: [none | tremolo | delay | vibrato | chorus | flanger | filter_lfo | wah | vinyl | eq | compressor | reverb | glitch | auto_pan | duck | saturator | distortion | bitcrusher]
-│   │   │   └── ... params of that Type (see FX parameters)
+│   │   │   ├── ... params of that Type (see FX parameters); keys `mixer.buses.N.slotK.<type>.<param>`
+│   │   │   └── Defaults (action)                ← confirm, then this effect's settings back to their defaults; not on a `none` slot
 │   │   ├── Slot 2: <Effect> (group)
 │   │   ├── Slot 3: <Effect> (group)
 │   │   ├── Volume: [0..100]
@@ -139,7 +140,8 @@ Shape
 └── Global FX (group)
     ├── Slot 1..N: <Effect> (group)              ← N = globalFxSlotCount (2)
     │   ├── Type: [none | vinyl | eq | compressor | saturator | distortion | bitcrusher]
-    │   └── ... params of that Type
+    │   ├── ... params of that Type; keys `mixer.master.slots.N.<type>.<param>`
+    │   └── Defaults (action)
     └── Signal (action)                          ← full-screen picture of the master mix
 ```
 
@@ -522,6 +524,9 @@ Instrument rows offered as modulation, XY, and Aux targets:
   `1..5000 ms`. These menu, saved-config, and realtime ranges are the same; accepted values go to the
   ducking renderer without a narrower range. Tap points are under
   [Routing semantics](#routing-semantics).
+- Each bus and Global FX slot remembers every effect it played: switching back brings that
+  effect's settings back, a first pick starts from its defaults, and bindings to the effect the
+  slot left wait for it (see [Typed slots](../menu-and-controls-spec.md#typed-slots)).
 - When bus 1's config is missing, the menu shows its shipped defaults (`Slot 1: Delay`,
   `Slot 2: Duck`, `Slot 3: None`) rather than the first option; buses 2-4 show `None` slots. Old configs without `slot3` load it as `none`; saved
   configs always include `slot3`.

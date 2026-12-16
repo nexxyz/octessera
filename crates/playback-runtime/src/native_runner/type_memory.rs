@@ -3,6 +3,44 @@
 //! using saves only what differs from that type's defaults, and loads with the rest filled in.
 
 use serde_json::{Map, Value};
+use std::collections::BTreeMap;
+
+/// The values of the types a slot has used and is not using now; the active type's values live
+/// where the slot's hot code reads them.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub(crate) struct TypeMemory {
+    remembered: BTreeMap<String, Value>,
+}
+
+impl TypeMemory {
+    /// Keeps `old_values` as `old_type`'s and hands back `new_type`'s: what it had, or `defaults`
+    /// on its first use. The empty type `none`, and a type left at its defaults, remember
+    /// nothing.
+    pub(super) fn switch(
+        &mut self,
+        old_type: &str,
+        old_values: Value,
+        new_type: &str,
+        defaults: impl Fn(&str) -> Value,
+    ) -> Value {
+        if old_type != "none" && old_values != defaults(old_type) {
+            self.remembered.insert(old_type.into(), old_values);
+        }
+        self.remembered
+            .remove(new_type)
+            .unwrap_or_else(|| defaults(new_type))
+    }
+
+    pub(super) fn members(&self) -> impl Iterator<Item = (&String, &Value)> {
+        self.remembered.iter()
+    }
+
+    pub(super) fn from_members(members: impl IntoIterator<Item = (String, Value)>) -> Self {
+        Self {
+            remembered: members.into_iter().collect(),
+        }
+    }
+}
 
 /// What a saved `value` keeps of a type block: every field that differs from `defaults`, an
 /// object field by field, anything else whole. `None` when nothing differs.

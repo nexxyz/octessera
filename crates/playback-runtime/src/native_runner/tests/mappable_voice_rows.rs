@@ -370,7 +370,7 @@ fn note_delay(runner: &mut NativeRunner) {
     let mut deltas = std::collections::BTreeMap::new();
     for (key, value) in [
         ("mixer.buses.0.slot1.type", json!("delay")),
-        ("mixer.buses.0.slot1.params.timeMode", json!("note")),
+        ("mixer.buses.0.slot1.delay.timeMode", json!("note")),
     ] {
         runner.apply_param_binding_value(key, value, &mut deltas);
     }
@@ -379,8 +379,8 @@ fn note_delay(runner: &mut NativeRunner) {
 #[test]
 fn delay_time_mode_and_time_note_follow_cc_and_aux_turns() {
     for key in [
-        "mixer.buses.0.slot1.params.timeMode",
-        "mixer.buses.0.slot1.params.timeNote",
+        "mixer.buses.0.slot1.delay.timeMode",
+        "mixer.buses.0.slot1.delay.timeNote",
     ] {
         let row = MappableRow {
             key,
@@ -397,7 +397,7 @@ fn a_mapped_delay_time_note_reaches_the_delay_as_its_live_time() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     note_delay(&mut runner);
     runner.rebuild_menu();
-    let key = "mixer.buses.0.slot1.params.timeNote";
+    let key = "mixer.buses.0.slot1.delay.timeNote";
     let Some(NativeMenuValue::Enum { options, .. }) =
         runner.menu.item_for_key(key).map(|item| item.value)
     else {

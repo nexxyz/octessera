@@ -261,7 +261,7 @@ fn expected_factory_patch_fixture() -> Value {
                     "name": "Delay+Duck",
                     "slot1": {
                         "type": "delay",
-                        "params": {
+                        "delay": {
                             "timeMode": "ms",
                             "timeNote": "1/8",
                             "timeMs": 250,
@@ -272,7 +272,7 @@ fn expected_factory_patch_fixture() -> Value {
                     },
                     "slot2": {
                         "type": "duck",
-                        "params": {
+                        "duck": {
                             "source": "I2",
                             "sourceTap": "pre",
                             "threshold": 0.3,

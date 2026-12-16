@@ -4,7 +4,7 @@ use crate::native_menu::PlatformAction;
 use crate::native_runner::toast::text::fitted_turn_toast;
 use crate::oled_frame::OledAuxCap;
 
-const BUS_MIX: &str = "mixer.buses.0.slot2.params.mixPct";
+const BUS_MIX: &str = "mixer.buses.0.slot2.reverb.mixPct";
 
 fn board_runner() -> NativeRunner {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
@@ -119,14 +119,14 @@ fn an_fx_target_names_its_slot_by_short_effect_or_by_number() {
     let mut payload = crate::pi_default_config();
     for slot in ["slot1", "slot3"] {
         payload["runtimeConfig"]["mixer"]["buses"][3][slot] =
-            json!({ "type": "delay", "params": {} });
+            json!({ "type": "delay", "delay": {} });
     }
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.apply_config_payload(payload).unwrap();
     for (key, label) in [
-        ("mixer.buses.0.slot1.params.mixPct", "B1 Dly Mix"),
-        ("mixer.buses.2.slot1.params.mixPct", "B3 Dly Mix"),
-        ("mixer.buses.0.slot1.params.timeMs", "B1 Dly Time"),
+        ("mixer.buses.0.slot1.delay.mixPct", "B1 Dly Mix"),
+        ("mixer.buses.2.slot1.delay.mixPct", "B3 Dly Mix"),
+        ("mixer.buses.0.slot1.delay.timeMs", "B1 Dly Time"),
         ("mixer.buses.3.slot2.type", "B4 S2 Type"),
         ("mixer.buses.0.slot2.type", "B1 S2 Type"),
         ("instruments.0.synth.filter.cutoffHz", "I1 Cutoff"),
@@ -134,10 +134,10 @@ fn an_fx_target_names_its_slot_by_short_effect_or_by_number() {
         assert_eq!(runner.aux_key_label_with_target(key), label, "{key}");
     }
     for (key, name) in [
-        ("mixer.buses.3.slot1.params.mixPct", "Dly1"),
-        ("mixer.buses.3.slot3.params.mixPct", "Dly3"),
-        ("mixer.buses.3.slot2.params.mixPct", "S2"),
-        ("mixer.master.slots.0.params.thresholdDb", "Cmp"),
+        ("mixer.buses.3.slot1.delay.mixPct", "Dly1"),
+        ("mixer.buses.3.slot3.delay.mixPct", "Dly3"),
+        ("mixer.buses.3.slot2.delay.mixPct", "Dly2"),
+        ("mixer.master.slots.0.compressor.thresholdDb", "Cmp"),
         ("mixer.buses.3.pan", ""),
     ] {
         assert_eq!(
@@ -149,14 +149,14 @@ fn an_fx_target_names_its_slot_by_short_effect_or_by_number() {
 }
 
 #[test]
-fn a_stale_fx_turn_names_the_slot_by_number_not_the_effect_it_lacks() {
+fn an_inactive_fx_turn_names_the_effect_it_waits_for() {
     let mut runner = board_runner();
     runner.aux_bindings[0] = Some(NativeAuxBinding {
         turn_key: Some("mixer.buses.0.slot1.type".into()),
         press_action: None,
     });
     runner.aux_bindings[1] = Some(NativeAuxBinding {
-        turn_key: Some("mixer.buses.0.slot1.params.timeNote".into()),
+        turn_key: Some("mixer.buses.0.slot1.delay.timeNote".into()),
         press_action: None,
     });
     for aux in ["aux1", "aux2"] {
@@ -169,7 +169,7 @@ fn a_stale_fx_turn_names_the_slot_by_number_not_the_effect_it_lacks() {
     assert_eq!(runner.fx_buses[0].slots[0].fx_type, "vibrato");
     let message = toast(&runner);
     assert!(
-        message.starts_with("B1 S1 ") && message.ends_with(" not active"),
+        message.starts_with("B1 Dly ") && message.ends_with(" not active"),
         "{message}"
     );
 }
@@ -215,7 +215,7 @@ fn a_short_fx_turn_toast_fits_the_oled_whole() {
 fn the_aux_map_popup_shows_a_turned_target_as_its_toast_did() {
     let mut runner = board_runner();
     runner.aux_bindings[0] = Some(NativeAuxBinding {
-        turn_key: Some("mixer.buses.0.slot2.type".into()),
+        turn_key: Some("mixer.buses.0.slot3.type".into()),
         press_action: None,
     });
     runner.aux_bindings[1] = Some(NativeAuxBinding {

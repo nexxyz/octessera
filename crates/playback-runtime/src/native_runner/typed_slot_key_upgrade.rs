@@ -1,0 +1,154 @@
+//! 0.9.6 keyed each typed slot's params under its type's name. Loading a patch saved before then
+//! moves each bus and Global FX slot's `params` under its type, and points every saved target on
+//! one of those params at the typed key; a target on a param the slot's type lacks did nothing
+//! and goes.
+
+use super::added_config_keys::{for_each_object, for_each_value};
+use super::fx_param_specs::fx_type_has_field;
+use super::menu_key_upgrade::LABELED_TARGETS;
+use serde_json::{Map, Value};
+use std::collections::BTreeMap;
+
+/// A slot's key prefix, the type it plays, and whether that type has a field.
+type SlotTypes = BTreeMap<String, (String, fn(&str, &str) -> bool)>;
+
+pub(super) fn upgrade_typed_slot_keys(document: &mut Value) {
+    let Some(runtime) = document.get_mut("runtimeConfig") else {
+        return;
+    };
+    let mut types = SlotTypes::new();
+    move_fx_params_under_types(runtime, &mut types);
+    for path in LABELED_TARGETS {
+        for_each_value(runtime, path, &mut |target| {
+            let Some(upgraded) = target
+                .get("key")
+                .and_then(Value::as_str)
+                .and_then(|key| typed_key(&types, key))
+            else {
+                return;
+            };
+            match upgraded {
+                Some(key) => target["key"] = Value::from(key),
+                None => *target = Value::Null,
+            }
+        });
+    }
+    let upgrade_field = |object: &mut Map<String, Value>, field: &str| {
+        let upgraded = object
+            .get(field)
+            .and_then(Value::as_str)
+            .and_then(|key| typed_key(&types, key));
+        if let Some(upgraded) = upgraded {
+            object.insert(field.into(), upgraded.map_or(Value::Null, Value::from));
+        }
+    };
+    for bank in ["auxBindings", "shiftAuxBindings"] {
+        for_each_object(runtime, &[bank], &mut |bank| {
+            for binding in bank.values_mut().filter_map(Value::as_object_mut) {
+                upgrade_field(binding, "turnKey");
+            }
+        });
+    }
+    for_each_object(runtime, &["faders", "tiles", "*"], &mut |tile| {
+        upgrade_field(tile, "target");
+    });
+}
+
+/// `key` on an old `params` row: the typed key when the slot's type has the field, `None` when
+/// it does not. Any other key is no old row.
+fn typed_key(types: &SlotTypes, key: &str) -> Option<Option<String>> {
+    let (prefix, field) = key.split_once(".params.")?;
+    let (kind, has_field) = types.get(prefix)?;
+    Some(has_field(kind, field).then(|| format!("{prefix}.{kind}.{field}")))
+}
+
+fn fx_field(kind: &str, field: &str) -> bool {
+    kind != "none" && fx_type_has_field(kind, field)
+}
+
+/// Moves each FX slot's `params` under its type's name, an empty slot's away, and records each
+/// slot's type in `types`.
+fn move_fx_params_under_types(runtime: &mut Value, types: &mut SlotTypes) {
+    let mut record = |prefix: String, slot: &mut Value| {
+        let Some(slot) = slot.as_object_mut() else {
+            return;
+        };
+        let kind = slot
+            .get("type")
+            .and_then(Value::as_str)
+            .unwrap_or("none")
+            .to_string();
+        if let Some(params) = slot.remove("params") {
+            if kind != "none" {
+                slot.entry(kind.clone()).or_insert(params);
+            }
+        }
+        types.insert(prefix, (kind, fx_field));
+    };
+    let buses = runtime
+        .pointer_mut("/mixer/buses")
+        .and_then(Value::as_array_mut);
+    for (bus, value) in buses.into_iter().flatten().enumerate() {
+        for slot in 1..=3 {
+            if let Some(object) = value.get_mut(format!("slot{slot}")) {
+                record(format!("mixer.buses.{bus}.slot{slot}"), object);
+            }
+        }
+    }
+    let master = runtime
+        .pointer_mut("/mixer/master/slots")
+        .and_then(Value::as_array_mut);
+    for (index, slot) in master.into_iter().flatten().enumerate() {
+        record(format!("mixer.master.slots.{index}"), slot);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::upgrade_typed_slot_keys;
+    use serde_json::json;
+
+    #[test]
+    fn old_fx_params_and_their_targets_move_under_the_slot_type() {
+        let target = |key: &str| json!({ "key": key, "label": "Mix" });
+        let mut document = json!({ "runtimeConfig": {
+            "mixer": {
+                "buses": [{
+                    "slot1": { "type": "delay", "params": { "mixPct": 30 } },
+                    "slot2": { "type": "none", "params": {} },
+                    "slot3": { "type": "reverb", "params": { "decay": 0.5 } }
+                }],
+                "master": { "slots": [{ "type": "eq", "params": { "midQ": 2 } }] }
+            },
+            "auxBindings": { "aux1": { "turnKey": "mixer.buses.0.slot1.params.mixPct" } },
+            "linkLfos": [
+                { "target": target("mixer.master.slots.0.params.midQ") },
+                { "target": target("mixer.buses.0.slot3.params.feedback") }
+            ],
+            "faders": { "tiles": [{ "target": "mixer.buses.0.slot2.params.mixPct" }] }
+        }});
+        upgrade_typed_slot_keys(&mut document);
+        let once = document.clone();
+        upgrade_typed_slot_keys(&mut document);
+        assert_eq!(document, once, "a second pass changes nothing");
+        let runtime = &document["runtimeConfig"];
+        let bus = &runtime["mixer"]["buses"][0];
+        assert_eq!(
+            bus["slot1"],
+            json!({ "type": "delay", "delay": { "mixPct": 30 } })
+        );
+        assert_eq!(bus["slot2"], json!({ "type": "none" }));
+        assert_eq!(bus["slot3"]["reverb"]["decay"], 0.5);
+        assert_eq!(runtime["mixer"]["master"]["slots"][0]["eq"]["midQ"], 2);
+        assert_eq!(
+            runtime["auxBindings"]["aux1"]["turnKey"],
+            "mixer.buses.0.slot1.delay.mixPct"
+        );
+        assert_eq!(
+            runtime["linkLfos"][0]["target"]["key"],
+            "mixer.master.slots.0.eq.midQ"
+        );
+        assert_eq!(runtime["linkLfos"][1]["target"], json!(null));
+        assert_eq!(runtime["faders"]["tiles"][0]["target"], json!(null));
+    }
+}

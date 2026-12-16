@@ -91,7 +91,7 @@ const RESET_ACTIONS: &[&str] = &[
 ];
 
 /// Where a patch saves a target with its label, from `runtimeConfig`.
-const LABELED_TARGETS: &[&[&str]] = &[
+pub(super) const LABELED_TARGETS: &[&[&str]] = &[
     &["faders", "sliders", "*", "target"],
     &["faders", "sliders", "*", "shiftTarget"],
     &["linkLfos", "*", "target"],

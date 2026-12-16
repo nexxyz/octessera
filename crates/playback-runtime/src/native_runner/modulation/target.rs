@@ -1,3 +1,5 @@
+use super::super::fx_param_specs::fx_type_has_field;
+use crate::native_menu::{is_valid_fx_bus_slot_type, is_valid_global_fx_slot_type};
 use platform_core::{BUS_COUNT, GLOBAL_FX_SLOT_COUNT, INSTRUMENT_COUNT, LAYER_COUNT};
 
 #[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
@@ -136,11 +138,11 @@ fn classify_bus_key(index: usize, field: &str) -> Option<(TargetValueKind, Targe
             Endpoint::FxBusMixer { index },
         ));
     }
-    let (slot, value_kind, mode) = if let Some((slot, "type")) = parse_fx_slot_type_field(field) {
+    let (slot, value_kind, mode) = if let Some((slot, "type")) = parse_fx_slot_field(field) {
         (slot, TargetValueKind::Enum, TargetMode::Discrete)
     } else {
         let (slot, field) = parse_fx_slot_field(field)?;
-        let (value_kind, mode) = super::target_table::fx_field_target(field)?;
+        let (value_kind, mode) = typed_fx_field_target(field, is_valid_fx_bus_slot_type)?;
         (slot, value_kind, mode)
     };
     Some((
@@ -163,7 +165,7 @@ fn classify_global_fx_key(
     let (value_kind, mode) = if field == "type" {
         (TargetValueKind::Enum, TargetMode::Discrete)
     } else {
-        super::target_table::fx_field_target(field.strip_prefix("params.")?)?
+        typed_fx_field_target(field, is_valid_global_fx_slot_type)?
     };
     Some((value_kind, mode, Endpoint::GlobalFxSlot { slot: index }))
 }
@@ -179,18 +181,20 @@ fn classify_play_key(key: &str) -> Option<(TargetValueKind, TargetMode)> {
     ))
 }
 
-fn parse_fx_slot_field(field: &str) -> Option<(usize, &str)> {
-    let (slot, field) = field.split_once(".params.")?;
-    let slot = match slot {
-        "slot1" => 0,
-        "slot2" => 1,
-        "slot3" => 2,
-        _ => return None,
-    };
-    Some((slot, field))
+/// The target of an FX slot field `<type>.<param>`, when `is_valid` takes the type and the type
+/// has the param.
+fn typed_fx_field_target(
+    field: &str,
+    is_valid: fn(&str) -> bool,
+) -> Option<(TargetValueKind, TargetMode)> {
+    let (fx_type, param) = field.split_once('.')?;
+    if fx_type == "none" || !is_valid(fx_type) || !fx_type_has_field(fx_type, param) {
+        return None;
+    }
+    super::target_table::fx_field_target(param)
 }
 
-fn parse_fx_slot_type_field(field: &str) -> Option<(usize, &str)> {
+fn parse_fx_slot_field(field: &str) -> Option<(usize, &str)> {
     let (slot, field) = field.split_once('.')?;
     let slot = match slot {
         "slot1" => 0,
@@ -219,13 +223,13 @@ mod tests {
         assert_eq!(volume.1, TargetMode::Numeric);
         assert_eq!(volume.2, pan.2);
         assert_eq!(
-            classify_key("mixer.buses.0.slot1.params.feedback")
+            classify_key("mixer.buses.0.slot1.delay.feedback")
                 .unwrap()
                 .2,
-            classify_key("mixer.buses.0.slot1.params.mixPct").unwrap().2
+            classify_key("mixer.buses.0.slot1.delay.mixPct").unwrap().2
         );
         assert_eq!(
-            classify_key("mixer.buses.0.slot1.params.timeMs").unwrap().1,
+            classify_key("mixer.buses.0.slot1.delay.timeMs").unwrap().1,
             TargetMode::Discrete
         );
         for key in [
@@ -234,6 +238,9 @@ mod tests {
             "instruments.99.mixer.volume",
             "layers.0.link.unknown",
             "layers.0.build.behaviorConfig.unknown",
+            "mixer.buses.0.slot1.reverb.feedback",
+            "mixer.buses.0.slot1.params.feedback",
+            "mixer.master.slots.0.delay.feedback",
         ] {
             assert!(classify_key(key).is_none(), "{key} must be unsupported");
         }

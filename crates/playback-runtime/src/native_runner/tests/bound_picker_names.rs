@@ -33,16 +33,16 @@ fn assert_pickers_name(runner: &NativeRunner, key: &str) -> String {
 }
 
 #[test]
-fn a_bus_slot_effect_change_renames_its_bound_pickers() {
+fn a_bus_slot_effect_change_keeps_its_bound_pickers_on_the_effect_they_name() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-    let mix = "mixer.buses.0.slot1.params.mixPct";
+    let mix = "mixer.buses.0.slot1.reverb.mixPct";
     set_menu_enum(&mut runner, "mixer.buses.0.slot1.type", "reverb");
     bind_everywhere(&mut runner, mix);
     assert_eq!(assert_pickers_name(&runner, mix), "B1 Rvb Mix");
 
     set_menu_enum(&mut runner, "mixer.buses.0.slot1.type", "delay");
     runner.messages_with_snapshot().unwrap();
-    assert_eq!(assert_pickers_name(&runner, mix), "B1 Dly Mix");
+    assert_eq!(assert_pickers_name(&runner, mix), "B1 Rvb Mix");
 }
 
 #[test]

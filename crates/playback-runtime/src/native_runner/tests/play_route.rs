@@ -19,15 +19,15 @@ fn route_runner_with_ducks(ducks: &[(usize, usize, &str, &str)]) -> NativeRunner
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     let mut payload = runner.config_payload();
     let mixer = &mut payload["runtimeConfig"]["mixer"];
-    mixer["buses"][0]["slot1"] = json!({ "type": "reverb", "params": fx_default_params("reverb") });
+    mixer["buses"][0]["slot1"] = json!({ "type": "reverb", "reverb": fx_default_params("reverb") });
     for (bus, slot, source, tap) in ducks {
         let mut duck = fx_default_params("duck");
         duck["source"] = json!(source);
         duck["sourceTap"] = json!(tap);
-        mixer["buses"][*bus][format!("slot{slot}")] = json!({ "type": "duck", "params": duck });
+        mixer["buses"][*bus][format!("slot{slot}")] = json!({ "type": "duck", "duck": duck });
     }
     mixer["master"]["slots"][0] =
-        json!({ "type": "compressor", "params": fx_default_params("compressor") });
+        json!({ "type": "compressor", "compressor": fx_default_params("compressor") });
     payload["runtimeConfig"]["instruments"][7]["type"] = json!("midi");
     runner.apply_config_payload(payload).unwrap();
     let _ = runner.messages_with_snapshot().unwrap();
@@ -198,7 +198,7 @@ fn global_fx_bypass_passes_its_slot_through() {
 }
 
 fn duck_source(runner: &NativeRunner, bus: usize, slot: usize) -> String {
-    runner.config_payload()["runtimeConfig"]["mixer"]["buses"][bus][format!("slot{slot}")]["params"]
+    runner.config_payload()["runtimeConfig"]["mixer"]["buses"][bus][format!("slot{slot}")]["duck"]
         ["source"]
         .as_str()
         .unwrap_or_default()
@@ -208,8 +208,8 @@ fn duck_source(runner: &NativeRunner, bus: usize, slot: usize) -> String {
 fn load_duck_sources(runner: &mut NativeRunner, ducks: &[(usize, usize, &str)]) {
     let mut payload = runner.config_payload();
     for (bus, slot, source) in ducks {
-        payload["runtimeConfig"]["mixer"]["buses"][*bus][format!("slot{slot}")]["params"]
-            ["source"] = json!(source);
+        payload["runtimeConfig"]["mixer"]["buses"][*bus][format!("slot{slot}")]["duck"]["source"] =
+            json!(source);
     }
     runner.apply_config_payload(payload).unwrap();
     let _ = runner.messages_with_snapshot().unwrap();
@@ -256,8 +256,8 @@ fn duck_source_press_saves_the_instrument_on_every_bus_duck() {
     assert_eq!(duck_source(&runner, 1, 1), "I3");
     assert_eq!(duck_source(&runner, 2, 2), "I3");
     for key in [
-        "mixer.buses.1.slot1.params.source",
-        "mixer.buses.2.slot2.params.source",
+        "mixer.buses.1.slot1.duck.source",
+        "mixer.buses.2.slot2.duck.source",
     ] {
         assert_eq!(runner.menu.value_for_key(key).as_deref(), Some("I3"));
     }
@@ -313,7 +313,7 @@ fn patch_load_shows_the_loaded_duck_sources() {
     assert_eq!(
         runner
             .menu
-            .value_for_key("mixer.buses.2.slot2.params.source")
+            .value_for_key("mixer.buses.2.slot2.duck.source")
             .as_deref(),
         Some("I4")
     );

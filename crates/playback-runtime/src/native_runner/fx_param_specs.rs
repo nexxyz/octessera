@@ -179,6 +179,38 @@ pub(crate) fn fx_param_specs(slot_type: &str) -> &'static [FxParam] {
         .map_or(&[], |(_, params)| params)
 }
 
+/// The param an FX slot field names when the field sits under `fx_type`: `feedback` in
+/// `delay.feedback` for a Delay.
+pub(crate) fn fx_field_param<'a>(fx_type: &str, field: &'a str) -> Option<&'a str> {
+    field.strip_prefix(fx_type)?.strip_prefix('.')
+}
+
+/// Whether `fx_type` has a param `field`: a number row, or Duck's Source rows or Delay's Time
+/// Mode and Time Note.
+pub(crate) fn fx_type_has_field(fx_type: &str, field: &str) -> bool {
+    fx_param_spec(fx_type, field).is_some()
+        || matches!(
+            (fx_type, field),
+            ("duck", "source" | "sourceTap") | ("delay", "timeMode" | "timeNote")
+        )
+}
+
+/// The FX type and param a bus or master slot key names:
+/// `mixer.buses.0.slot1.delay.feedback` or `mixer.master.slots.0.eq.midQ`.
+pub(crate) fn fx_slot_param_key(key: &str) -> Option<(&str, &str)> {
+    let rest = if let Some(rest) = key.strip_prefix("mixer.buses.") {
+        let (_, rest) = rest.split_once('.')?;
+        let (slot, rest) = rest.split_once('.')?;
+        slot.strip_prefix("slot")?;
+        rest
+    } else {
+        let rest = key.strip_prefix("mixer.master.slots.")?;
+        rest.split_once('.')?.1
+    };
+    let (fx_type, field) = rest.split_once('.')?;
+    fx_type_has_field(fx_type, field).then_some((fx_type, field))
+}
+
 pub(crate) fn fx_param_spec(slot_type: &str, key: &str) -> Option<&'static FxParam> {
     fx_param_specs(slot_type)
         .iter()

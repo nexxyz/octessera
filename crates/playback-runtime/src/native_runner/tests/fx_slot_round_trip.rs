@@ -21,8 +21,8 @@ fn buses_without_derived_delay_time(config: &Value) -> Value {
     for bus in buses.as_array_mut().unwrap() {
         for slot in ["slot1", "slot2", "slot3"] {
             let slot = &mut bus[slot];
-            if slot["params"]["timeMode"] == "note" {
-                slot["params"].as_object_mut().unwrap().remove("timeMs");
+            if slot["delay"]["timeMode"] == "note" {
+                slot["delay"].as_object_mut().unwrap().remove("timeMs");
             }
         }
     }

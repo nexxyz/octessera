@@ -216,7 +216,7 @@ fn aux_turns_in_the_view_follow_the_layer_or_play_fx_layout() {
     let (mut runner, _) = view_runner();
     assert_eq!(
         runner.effective_aux_slot(1).turn.map(|turn| turn.key),
-        Some("mixer.buses.2.slot1.params.mixPct".into())
+        Some("mixer.buses.2.slot1.delay.mixPct".into())
     );
     runner.aux_priority = AuxPriority::Auto;
     back(&mut runner);

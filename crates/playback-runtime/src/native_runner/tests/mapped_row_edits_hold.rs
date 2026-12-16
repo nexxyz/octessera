@@ -44,7 +44,7 @@ fn varied(runner: &mut NativeRunner) {
     let mut deltas = std::collections::BTreeMap::new();
     for (key, value) in [
         ("mixer.buses.0.slot1.type", json!("delay")),
-        ("mixer.buses.0.slot1.params.timeMode", json!("note")),
+        ("mixer.buses.0.slot1.delay.timeMode", json!("note")),
     ] {
         runner.apply_param_binding_value(key, value, &mut deltas);
     }

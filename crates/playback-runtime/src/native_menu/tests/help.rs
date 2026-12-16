@@ -125,7 +125,7 @@ fn fx_bus_parameter_help_target(
         .find(|target| {
             target.label == label
                 && target.key.starts_with("key:mixer.buses.")
-                && target.key.ends_with(&format!(".params.{parameter}"))
+                && target.key.ends_with(&format!(".{slot_type}.{parameter}"))
                 && target.path.contains(&format!("Slot 1: {slot_label}"))
         })
         .unwrap_or_else(|| panic!("missing {slot_type} {parameter} help target"))

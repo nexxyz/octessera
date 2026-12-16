@@ -159,10 +159,10 @@ fn the_0815_shipped_defaults_load_as_todays() {
             .unwrap()
         {
             for slot in ["slot1", "slot2", "slot3"] {
-                if bus[slot]["type"] == "duck" && bus[slot]["params"]["threshold"] == 0.08 {
-                    bus[slot]["params"]["threshold"] = json!(0.3);
-                    bus[slot]["params"]["amountPct"] = json!(55);
-                    bus[slot]["params"]["releaseMs"] = json!(100);
+                if bus[slot]["type"] == "duck" && bus[slot]["duck"]["threshold"] == 0.08 {
+                    bus[slot]["duck"]["threshold"] = json!(0.3);
+                    bus[slot]["duck"]["amountPct"] = json!(55);
+                    bus[slot]["duck"]["releaseMs"] = json!(100);
                 }
             }
         }

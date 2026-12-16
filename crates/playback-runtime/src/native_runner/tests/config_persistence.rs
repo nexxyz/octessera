@@ -214,7 +214,7 @@ pub(crate) fn typed_decode_keeps_opaque_state_and_canonical_bytes_unchanged() {
         .unwrap()
         .insert("opaque".into(), json!({ "history": [1, 2, 3] }));
     build.insert("behaviorConfigHistory".into(), behavior_history.clone());
-    let fx_params = input["runtimeConfig"]["mixer"]["buses"][0]["slot1"]["params"].clone();
+    let fx_params = input["runtimeConfig"]["mixer"]["buses"][0]["slot1"]["delay"].clone();
     let canonical_bytes = serde_json::to_vec(&input).unwrap();
 
     let prepared = prepare_config_payload(input.clone(), &canonical).unwrap();
@@ -230,7 +230,7 @@ pub(crate) fn typed_decode_keeps_opaque_state_and_canonical_bytes_unchanged() {
         behavior_history
     );
     assert_eq!(
-        decoded.runtime_config()["mixer"]["buses"][0]["slot1"]["params"],
+        decoded.runtime_config()["mixer"]["buses"][0]["slot1"]["delay"],
         fx_params
     );
     assert_eq!(
@@ -246,7 +246,7 @@ pub(crate) fn typed_decode_keeps_opaque_state_and_canonical_bytes_unchanged() {
         serde_json::to_vec(&behavior_history).unwrap()
     );
     assert_eq!(
-        serde_json::to_vec(&decoded.runtime_config()["mixer"]["buses"][0]["slot1"]["params"])
+        serde_json::to_vec(&decoded.runtime_config()["mixer"]["buses"][0]["slot1"]["delay"])
             .unwrap(),
         serde_json::to_vec(&fx_params).unwrap()
     );

@@ -253,10 +253,7 @@ impl NativeRunner {
                 }
                 let source = params.get("source").and_then(Value::as_str).unwrap_or("I1");
                 ducks.push((
-                    format!(
-                        "mixer.buses.{bus_index}.slot{}.params.source",
-                        slot_index + 1
-                    ),
+                    format!("mixer.buses.{bus_index}.slot{}.duck.source", slot_index + 1),
                     instrument_source_index(source),
                 ));
             }
@@ -283,7 +280,7 @@ impl NativeRunner {
                         continue;
                     };
                     if overrides.bus_bypassed.get(index) == Some(&true) {
-                        *slot = serde_json::json!({ "type": "none", "params": {} });
+                        *slot = serde_json::json!({ "type": "none" });
                     }
                 }
             }
@@ -295,7 +292,7 @@ impl NativeRunner {
         {
             for (index, slot) in slots.iter_mut().enumerate() {
                 if overrides.global_bypassed.get(index) == Some(&true) {
-                    *slot = serde_json::json!({ "type": "none", "params": {} });
+                    *slot = serde_json::json!({ "type": "none" });
                 }
             }
         }

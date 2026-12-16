@@ -13,6 +13,7 @@ pub(super) use self::sampler::{
 };
 use self::source::{ModulationAxis, ModulationSourceId};
 use self::value::axis_norm;
+use super::fx_param_specs::fx_field_param;
 use super::link_fields::apply_link_binding_value;
 use super::{NativeParamBinding, NativeRunner, Value, GRID_HEIGHT, GRID_WIDTH};
 use platform_core::TileTriggerIntent;
@@ -138,37 +139,49 @@ impl NativeRunner {
         } else if let Some((index, field)) = parse_instrument_binding_key(key) {
             return self.apply_instrument_param_binding(index, field, value);
         } else if let Some((index, slot, field)) = parse_fx_bus_binding_key(key) {
-            if let Some(param @ ("timeMode" | "timeNote")) = field.strip_prefix("params.") {
-                let slot_index = ["slot1", "slot2", "slot3"].iter().position(|s| *s == slot);
-                return slot_index.is_some_and(|slot_index| {
-                    self.apply_delay_timing_binding(index, slot_index, param, value)
-                });
-            }
+            let slot_index = ["slot1", "slot2", "slot3"].iter().position(|s| *s == slot);
             let Some(bus) = self.fx_buses.get_mut(index) else {
                 return false;
             };
+            let old_type = slot_index.and_then(|slot| Some(bus.slots.get(slot)?.fx_type.clone()));
+            let param = old_type
+                .as_deref()
+                .and_then(|kind| fx_field_param(kind, field));
+            if let (Some(slot_index), Some(param @ ("timeMode" | "timeNote"))) = (slot_index, param)
+            {
+                return self.apply_delay_timing_binding(index, slot_index, param, value);
+            }
             let previous_name = (field == "type").then(|| bus.name.clone());
             let changed = apply_fx_bus_binding_value(bus, slot, field, value);
-            let slot_index = ["slot1", "slot2", "slot3"].iter().position(|s| *s == slot);
             if let (Some(slot_index), Some(previous_name)) = (slot_index, previous_name) {
                 if changed {
                     self.show_fx_bus_slot_type(index, slot_index, &previous_name);
+                    let prefix = format!("mixer.buses.{index}.{slot}.");
+                    let new_type = self.fx_buses[index].slots[slot_index].fx_type.clone();
+                    self.finish_type_switch(&prefix, old_type.as_deref(), Some(new_type));
                 }
             }
-            if let Some(slot_index) = slot_index.filter(|_| changed && field == "params.baseMs") {
+            if let Some(slot_index) = slot_index.filter(|_| changed && param == Some("baseMs")) {
                 self.show_fx_slot_rows_after_mapped_edit(index, slot_index);
             }
             return changed;
         } else if let Some((index, field)) = parse_global_fx_binding_key(key) {
+            let old_type = self.global_fx_slots.get(index).cloned();
             let changed = apply_global_fx_binding_value(
-                &mut self.global_fx_slots,
-                &mut self.global_fx_params,
+                (
+                    &mut self.global_fx_slots,
+                    &mut self.global_fx_params,
+                    &mut self.global_fx_memory,
+                ),
                 index,
                 field,
                 value,
             );
             if changed && field == "type" {
                 self.show_global_fx_slot_type(index);
+                let new_type = self.global_fx_slots.get(index).cloned();
+                let prefix = format!("mixer.master.slots.{index}.");
+                self.finish_type_switch(&prefix, old_type.as_deref(), new_type);
             }
             return changed;
         } else if let Some(field) = key.strip_prefix("play.fx.") {
@@ -382,4 +395,4 @@ pub(super) mod target;
 pub(super) mod target_table;
 pub(super) use target_table::instrument_field_target;
 pub(super) mod tempo;
-pub(super) mod value;
+pub(in crate::native_runner) mod value;

@@ -526,17 +526,17 @@ fx_buses_group	Menu > Shape > FX Buses		group	FX Buses	Configures shared audio b
 fx_bus_wild	Menu > Shape > FX Buses > B*: *		group	FX Bus	Builds one shared bus chain for any instruments routed to this bus.	Slot 1 feeds Slot 2 feeds Slot 3, then Volume and Pan place the bus in the stereo main mix.
 fx_bus_volume	Menu > Shape > FX Buses > B*: * > Volume	key:mixer.buses.*.volume	number	Volume	Sets the bus output level from 0 to 100 after the FX chain.	Use it to balance everything routed through this bus.
 fx_bus_pan	Menu > Shape > FX Buses > B*: * > Pan	key:mixer.buses.*.pan	number	Pan	Sets where this bus output sits in the stereo mix.	0 is left, 16 center, 32 right.
-fx_bus_slot1_type	Menu > Shape > FX Buses > B*: * > Slot 1 > Type	key:mixer.buses.*.slot1.type	enum	Type	The effect in this slot, from Delay and Reverb to Bitcrusher; None passes the sound through.	Try Reverb on a pad's bus.
-fx_bus_slot2_type	Menu > Shape > FX Buses > B*: * > Slot 2 > Type	key:mixer.buses.*.slot2.type	enum	Type	The effect in this slot, from Delay and Reverb to Bitcrusher; None passes the sound through.	Try Reverb on a pad's bus.
-fx_bus_slot3_type	Menu > Shape > FX Buses > B*: * > Slot 3 > Type	key:mixer.buses.*.slot3.type	enum	Type	The effect in this slot, from Delay and Reverb to Bitcrusher; None passes the sound through.	Try Reverb on a pad's bus.
-fx_bus_slot1_duck_source	Menu > Shape > FX Buses > B*: * > Slot 1 > duck > Source	key:mixer.buses.*.slot1.params.source	enum	Source	What this duck listens to: I1 to I8, or another bus.	The sound reaching this slot dips by Amount when the source gets loud. Try the kick for the classic pump.
-fx_bus_slot2_duck_source	Menu > Shape > FX Buses > B*: * > Slot 2 > duck > Source	key:mixer.buses.*.slot2.params.source	enum	Source	What this duck listens to: I1 to I8, or another bus.	The sound reaching this slot dips by Amount when the source gets loud. Try the kick for the classic pump.
-fx_bus_slot3_duck_source	Menu > Shape > FX Buses > B*: * > Slot 3 > duck > Source	key:mixer.buses.*.slot3.params.source	enum	Source	What this duck listens to: I1 to I8, or another bus.	The sound reaching this slot dips by Amount when the source gets loud. Try the kick for the classic pump.
-fx_bus_slot1_duck_source_tap	Menu > Shape > FX Buses > B*: * > Slot 1 > duck > Source Tap	key:mixer.buses.*.slot1.params.sourceTap	enum	Source Tap	Pre: the duck hears its source before the fader, so it pumps even when that's turned down or muted.	Post: it follows the fader and the mute. The source's own effects and pan never count.
-fx_bus_slot2_duck_source_tap	Menu > Shape > FX Buses > B*: * > Slot 2 > duck > Source Tap	key:mixer.buses.*.slot2.params.sourceTap	enum	Source Tap	Pre: the duck hears its source before the fader, so it pumps even when that's turned down or muted.	Post: it follows the fader and the mute. The source's own effects and pan never count.
-fx_bus_slot3_duck_source_tap	Menu > Shape > FX Buses > B*: * > Slot 3 > duck > Source Tap	key:mixer.buses.*.slot3.params.sourceTap	enum	Source Tap	Pre: the duck hears its source before the fader, so it pumps even when that's turned down or muted.	Post: it follows the fader and the mute. The source's own effects and pan never count.
+fx_bus_slot1_type	Menu > Shape > FX Buses > B*: * > Slot 1 > Type	key:mixer.buses.*.slot1.type	enum	Type	The effect in this slot, from Delay and Reverb to Bitcrusher; None passes the sound through.	Each effect remembers its own settings when you switch away and back.
+fx_bus_slot2_type	Menu > Shape > FX Buses > B*: * > Slot 2 > Type	key:mixer.buses.*.slot2.type	enum	Type	The effect in this slot, from Delay and Reverb to Bitcrusher; None passes the sound through.	Each effect remembers its own settings when you switch away and back.
+fx_bus_slot3_type	Menu > Shape > FX Buses > B*: * > Slot 3 > Type	key:mixer.buses.*.slot3.type	enum	Type	The effect in this slot, from Delay and Reverb to Bitcrusher; None passes the sound through.	Each effect remembers its own settings when you switch away and back.
+fx_bus_slot1_duck_source	Menu > Shape > FX Buses > B*: * > Slot 1 > duck > Source	key:mixer.buses.*.slot1.*.source	enum	Source	What this duck listens to: I1 to I8, or another bus.	The sound reaching this slot dips by Amount when the source gets loud. Try the kick for the classic pump.
+fx_bus_slot2_duck_source	Menu > Shape > FX Buses > B*: * > Slot 2 > duck > Source	key:mixer.buses.*.slot2.*.source	enum	Source	What this duck listens to: I1 to I8, or another bus.	The sound reaching this slot dips by Amount when the source gets loud. Try the kick for the classic pump.
+fx_bus_slot3_duck_source	Menu > Shape > FX Buses > B*: * > Slot 3 > duck > Source	key:mixer.buses.*.slot3.*.source	enum	Source	What this duck listens to: I1 to I8, or another bus.	The sound reaching this slot dips by Amount when the source gets loud. Try the kick for the classic pump.
+fx_bus_slot1_duck_source_tap	Menu > Shape > FX Buses > B*: * > Slot 1 > duck > Source Tap	key:mixer.buses.*.slot1.*.sourceTap	enum	Source Tap	Pre: the duck hears its source before the fader, so it pumps even when that's turned down or muted.	Post: it follows the fader and the mute. The source's own effects and pan never count.
+fx_bus_slot2_duck_source_tap	Menu > Shape > FX Buses > B*: * > Slot 2 > duck > Source Tap	key:mixer.buses.*.slot2.*.sourceTap	enum	Source Tap	Pre: the duck hears its source before the fader, so it pumps even when that's turned down or muted.	Post: it follows the fader and the mute. The source's own effects and pan never count.
+fx_bus_slot3_duck_source_tap	Menu > Shape > FX Buses > B*: * > Slot 3 > duck > Source Tap	key:mixer.buses.*.slot3.*.sourceTap	enum	Source Tap	Pre: the duck hears its source before the fader, so it pumps even when that's turned down or muted.	Post: it follows the fader and the mute. The source's own effects and pan never count.
 global_fx_group	Menu > Shape > Global FX		group	Global FX	Processes the full stereo main mix after instruments and FX buses are summed together.	These slots run before momentary Play FX and Master Vol, so they color the whole output.
-global_fx_slot_type	Menu > Shape > Global FX > Slot * > Type	key:mixer.master.slots.*.type	enum	Type	The effect in this slot, from Vinyl lo-fi to Bitcrusher; None passes the sound through.	Picking one loads its defaults.
+global_fx_slot_type	Menu > Shape > Global FX > Slot * > Type	key:mixer.master.slots.*.type	enum	Type	The effect in this slot, from Vinyl lo-fi to Bitcrusher; None passes the sound through.	Each effect remembers its own settings when you switch away and back.
 inst_mixer_volume	Menu > Shape > Instrument * > Mixer > Volume	key:instruments.*.mixer.volume	number	Volume	Sets the per-instrument post-voice fader from 0 to 100.	The Play mix page also controls this value from the grid.
 play_section	Menu > Play		group	Play	The live grid pages: Mix, Pan, Route, Tempo, LFO, Faders, FX, XY, Transpose, Rate and Trigger Gate, plus Recording.	Fn + left column selects a layer; Fn + right column a technical page, Shift+Fn + right column a musical page.
 play_page_mix	Menu > Play > Mix	key:play.page.mix	group	Mix	Live grid page: the bottom row mutes each instrument, live only and never saved; the rows above set its volume.	Hold Shift for buses B1-B4 (volume, live mute) and the master volume in the sixth column.
@@ -806,61 +806,61 @@ native_binding_range_min	*	key:*.rangeMin	number	Range Min	The lowest value this
 native_binding_range_max	*	key:*.rangeMax	number	Range Max	The highest value this control may set.	Set it equal to Range Min to pin the control to one value.
 native_link_delay	*	key:layers.*.link.delayStamps.*.delay	enum	Delay	Delays the events of this stamp's tiles by a fraction of the layer's swung step, 0 to 7/8; a scan's step is its scan step.	Everything lands before the layer's next step; an external clock snaps it to its pulses. Live keys never wait for it.
 native_link_retrigger	*	key:layers.*.link.delayStamps.*.retriggerCount	number	Retrig	Splits the rest of the step after the Delay into even hits: the event and this many copies.	All land before the next step; the tile's Off drops the rest. A held live key ratchets the rest of its step.
-native_fx_amount	*	key:mixer.buses.*.slot*.params.amountPct	number	Amount	How far the bus dips while the source is loud, 0–100%.	Higher values pump harder.
+native_fx_amount	*	key:mixer.buses.*.slot*.*.amountPct	number	Amount	How far the bus dips while the source is loud, 0–100%.	Higher values pump harder.
 native_fx_attack	Menu > Shape > FX Buses > B*: * > Slot *: * > Attack		number	Attack	How quickly this effect clamps down once the sound gets loud.	Short values respond faster.
 native_fx_attack_duck	Menu > Shape > FX Buses > B*: * > Slot *: Duck > Attack		number	Attack	How quickly the bus dips once the source gets loud, 1–500 ms.	Short values respond faster.
 native_fx_release	Menu > Shape > FX Buses > B*: * > Slot *: * > Release		number	Release	How quickly this effect lets go once the sound gets quieter.	Longer values decay more slowly.
 native_fx_release_duck	Menu > Shape > FX Buses > B*: * > Slot *: Duck > Release		number	Release	How quickly the bus comes back once the source quiets down, 1–5000 ms.	Longer values give a slower, breathier pump.
-native_fx_threshold	*	key:mixer.buses.*.slot*.params.threshold	number	Threshold	The source level, 0 to 100, where Duck reaches its full Amount; it starts dipping at half that.	Lower values duck sooner; 0 ducks on anything above -60 dB.
-native_fx_threshold_db	*	key:mixer.*.slots.*.params.thresholdDb	number	Threshold	The level, -60 to 0 dB, where the compressor starts squeezing.	Lower values squeeze more of the sound.
-native_fx_mix	*	key:mixer.*.slots.*.params.mixPct	number	Mix	How much of the effect you hear.	0 is the clean sound only; 100 is all effect.
-native_fx_time_mode	*	key:mixer.buses.*.slot*.params.timeMode	enum	Time Mode	ms sets a fixed delay time; Note follows the tempo.	Only the matching time row shows.
-native_fx_time_note	*	key:mixer.buses.*.slot*.params.timeNote	enum	Time Note	The delay time as a note, from 1/32T to 1/1 (T means triplet).	It follows the tempo.
-native_fx_time	*	key:mixer.buses.*.slot*.params.timeMs	number	Time	Sets delay time in milliseconds, up to 6 seconds; shown in ms mode.	A change glides to the new time like tape, and the echoes keep going.
-native_fx_spread	*	key:mixer.buses.*.slot*.params.spreadPct	number	Spread	Widens the whole bus output above about 400 Hz, dry sound included; the bass stays centered.	It scales with Mix; at 0% the bus sits where its Pan puts it.
-native_fx_feedback	*	key:mixer.buses.*.slot*.params.feedback	number	Feedback	How much of the output goes back in.	On Delay it means more repeats; on Flanger and Chorus a stronger ring, and negative values give a hollower one.
-native_fx_depth_pct	*	key:mixer.buses.*.slot*.params.depthPct	number	Depth	How far the wobble swings, 0 to 100%.	On Filter LFO and Wah, 100% sweeps two octaves either side of Center.
-native_fx_depth_ms	*	key:mixer.buses.*.slot*.params.depthMs	number	Depth	How far the delay time sweeps up from Base, 0 to 40 ms: it moves between Base and Base + Depth.	Base + Depth stops at 100 ms, so a long Base leaves less Depth. More depth bends the pitch further; a little goes a long way.
-native_fx_base_ms	*	key:mixer.buses.*.slot*.params.baseMs	number	Base	The shortest delay of the wobble, 0.1 to 80 ms; Depth sweeps up from here.	A few ms flanges, around 20 ms choruses.
-native_fx_drive	*	key:mixer.*.slots.*.params.drive	number	Drive	Sets the gain into the saturation or clipping (Distortion: up to Clip).	0 passes the sound clean; higher values add more grit.
-native_fx_clip	*	key:mixer.*.slots.*.params.clip	number	Clip	The level the distortion clips at.	Lower values clip harder and sound quieter.
-native_fx_bits	*	key:mixer.buses.*.slot*.params.bits	number	Bits	How many bits each sample keeps, 1 to 16.	Lower values sound rougher; 1 bit keeps only the sign, a fuzzy square wave.
-native_fx_rate_div	*	key:mixer.buses.*.slot*.params.rateDiv	number	Rate Div	How much the bitcrusher lowers the sample rate, 1 to 128.	1 leaves the sample rate alone; higher values hold each sample longer for a grainier, aliased crunch.
-native_fx_global_bits	*	key:mixer.master.slots.*.params.bits	number	Bits	How many bits each sample of the main mix keeps, 1 to 16.	Lower values sound rougher; 1 bit keeps only the sign, a fuzzy square wave.
-native_fx_global_rate_div	*	key:mixer.master.slots.*.params.rateDiv	number	Rate Div	How much the bitcrusher lowers the main mix's sample rate, 1 to 128.	1 leaves the sample rate alone; higher values hold each sample longer for a grainier, aliased crunch.
-native_fx_center_hz	*	key:mixer.buses.*.slot*.params.centerHz	number	Center	The middle of the filter sweep, 40 Hz to 12 kHz.	Filter LFO sweeps a lowpass around it, Wah a narrow band.
-native_fx_q	*	key:mixer.buses.*.slot*.params.q	number	Q	How sharp the swept filter is, 0.25 to 20.	Higher values ring and whistle more; Wah loves a high Q.
-native_fx_decay	*	key:mixer.buses.*.slot*.params.decay	number	Decay	How long the reverb tail rings.	Shown as a rough tail time in seconds; long tails turn into a wash.
-native_fx_damp	*	key:mixer.buses.*.slot*.params.damp	number	Damp	How quickly the tail loses its highs.	Higher values give a darker, softer room.
-native_fx_chance	*	key:mixer.buses.*.slot*.params.chancePct	number	Chance	The chance that each slice repeats.	A repeat can roll again and keep looping; at 100% it freezes on one slice.
-native_fx_slice	*	key:mixer.buses.*.slot*.params.sliceMs	number	Slice	How long each glitch slice is, 5 to 500 ms.	Shorter slices sound tighter and more fragmented.
-native_fx_ratio	*	key:mixer.*.slots.*.params.ratio	number	Ratio	How hard it squeezes what goes over the Threshold, 1:1 to 20:1.	Around 4:1 evens things out; 20:1 all but stops the peaks.
-native_fx_makeup	*	key:mixer.*.slots.*.params.makeupDb	number	Makeup	Adds up to 18 dB of gain after compression.	Use it to recover level after gain reduction.
-native_fx_low_gain	*	key:mixer.*.slots.*.params.lowGainDb	number	Low Gain	Adjusts low-band EQ gain.	Negative cuts lows; positive boosts lows.
-native_fx_mid_gain	*	key:mixer.*.slots.*.params.midGainDb	number	Mid Gain	Adjusts mid-band EQ gain.	Negative cuts mids; positive boosts mids.
-native_fx_high_gain	*	key:mixer.*.slots.*.params.highGainDb	number	High Gain	Adjusts high-band EQ gain.	Negative cuts highs; positive boosts highs.
-native_fx_mid_freq	*	key:mixer.*.slots.*.params.midFreqHz	number	Mid Freq	Where the Mid band sits, 40 Hz to 8 kHz.	Low for body or mud, around 1 kHz for honk, high for bite.
-native_fx_mid_q	*	key:mixer.*.slots.*.params.midQ	number	Mid Q	How narrow the Mid band is, 0.25 to 20.	Low values nudge a broad range; high values pick out one spot.
-native_fx_saturation	*	key:mixer.master.slots.*.params.saturationPct	number	Saturation	How hard the vinyl effect drives the sound.	More gives warmer, rounder, more squashed sound.
-native_fx_crackle	*	key:mixer.master.slots.*.params.cracklePct	number	Crackle	How much the record crackles and pops.	Higher values pop more often and louder, scattered across the stereo field.
-native_fx_warp	*	key:mixer.master.slots.*.params.warpDepthPct	number	Warp Depth	How much the record wobbles: a slow wow and a quicker flutter sway the saturation.	More warp also darkens the tone, like a well-loved record.
-native_fx_bus_saturation	*	key:mixer.buses.*.slot*.params.saturationPct	number	Saturation	How hard the vinyl effect drives the sound.	More gives warmer, rounder, more squashed sound.
-native_fx_bus_crackle	*	key:mixer.buses.*.slot*.params.cracklePct	number	Crackle	How much the record crackles and pops.	Higher values pop more often and louder.
-native_fx_bus_warp	*	key:mixer.buses.*.slot*.params.warpDepthPct	number	Warp Depth	How much the record wobbles: a slow wow and a quicker flutter sway the saturation.	More warp also darkens the tone, like a well-loved record.
-native_fx_bus_threshold_db	*	key:mixer.*.slot*.params.thresholdDb	number	Threshold	The level, -60 to 0 dB, where the compressor starts squeezing.	Lower values squeeze more of the sound.
-native_fx_bus_ratio	*	key:mixer.*.slot*.params.ratio	number	Ratio	How hard it squeezes what goes over the Threshold, 1:1 to 20:1.	Around 4:1 evens things out; 20:1 all but stops the peaks.
-native_fx_bus_makeup	*	key:mixer.*.slot*.params.makeupDb	number	Makeup	Adds up to 18 dB of gain after compression.	Use it to recover level after gain reduction.
-native_fx_bus_low_gain	*	key:mixer.*.slot*.params.lowGainDb	number	Low Gain	Adjusts low-band EQ gain.	Negative cuts lows; positive boosts lows.
-native_fx_bus_mid_gain	*	key:mixer.*.slot*.params.midGainDb	number	Mid Gain	Adjusts mid-band EQ gain.	Negative cuts mids; positive boosts mids.
-native_fx_bus_high_gain	*	key:mixer.*.slot*.params.highGainDb	number	High Gain	Adjusts high-band EQ gain.	Negative cuts highs; positive boosts highs.
-native_fx_bus_mid_freq	*	key:mixer.*.slot*.params.midFreqHz	number	Mid Freq	Where the Mid band sits, 40 Hz to 8 kHz.	Low for body or mud, around 1 kHz for honk, high for bite.
-native_fx_bus_mid_q	*	key:mixer.*.slot*.params.midQ	number	Mid Q	How narrow the Mid band is, 0.25 to 20.	Low values nudge a broad range; high values pick out one spot.
-native_fx_bus_clip	*	key:mixer.*.slot*.params.clip	number	Clip	The level the distortion clips at.	Lower values clip harder and sound quieter.
-native_fx_bus_drive	*	key:mixer.*.slot*.params.drive	number	Drive	Sets the gain into the saturation or clipping (Distortion: up to Clip).	0 passes the sound clean; higher values add more grit.
-native_fx_bus_mix	*	key:mixer.*.slot*.params.mixPct	number	Mix	How much of the effect you hear.	0 is the clean sound only; 100 is all effect.
-native_fx_bus_rate_hz	*	key:mixer.*.slot*.params.rateHz	number	Rate	How fast the effect wobbles, in Hz.	Below 1 Hz it drifts; up near 20 Hz it shimmers, and Tremolo goes on to 40 Hz.
-native_fx_global_attack	*	key:mixer.master.slots.*.params.attackMs	number	Attack	How quickly this effect clamps down once the mix gets loud.	Short values respond faster.
-native_fx_global_release	*	key:mixer.master.slots.*.params.releaseMs	number	Release	How quickly this effect lets go once the mix gets quieter.	Longer values decay more slowly.
+native_fx_threshold	*	key:mixer.buses.*.slot*.*.threshold	number	Threshold	The source level, 0 to 100, where Duck reaches its full Amount; it starts dipping at half that.	Lower values duck sooner; 0 ducks on anything above -60 dB.
+native_fx_threshold_db	*	key:mixer.*.slots.*.*.thresholdDb	number	Threshold	The level, -60 to 0 dB, where the compressor starts squeezing.	Lower values squeeze more of the sound.
+native_fx_mix	*	key:mixer.*.slots.*.*.mixPct	number	Mix	How much of the effect you hear.	0 is the clean sound only; 100 is all effect.
+native_fx_time_mode	*	key:mixer.buses.*.slot*.*.timeMode	enum	Time Mode	ms sets a fixed delay time; Note follows the tempo.	Only the matching time row shows.
+native_fx_time_note	*	key:mixer.buses.*.slot*.*.timeNote	enum	Time Note	The delay time as a note, from 1/32T to 1/1 (T means triplet).	It follows the tempo.
+native_fx_time	*	key:mixer.buses.*.slot*.*.timeMs	number	Time	Sets delay time in milliseconds, up to 6 seconds; shown in ms mode.	A change glides to the new time like tape, and the echoes keep going.
+native_fx_spread	*	key:mixer.buses.*.slot*.*.spreadPct	number	Spread	Widens the whole bus output above about 400 Hz, dry sound included; the bass stays centered.	It scales with Mix; at 0% the bus sits where its Pan puts it.
+native_fx_feedback	*	key:mixer.buses.*.slot*.*.feedback	number	Feedback	How much of the output goes back in.	On Delay it means more repeats; on Flanger and Chorus a stronger ring, and negative values give a hollower one.
+native_fx_depth_pct	*	key:mixer.buses.*.slot*.*.depthPct	number	Depth	How far the wobble swings, 0 to 100%.	On Filter LFO and Wah, 100% sweeps two octaves either side of Center.
+native_fx_depth_ms	*	key:mixer.buses.*.slot*.*.depthMs	number	Depth	How far the delay time sweeps up from Base, 0 to 40 ms: it moves between Base and Base + Depth.	Base + Depth stops at 100 ms, so a long Base leaves less Depth. More depth bends the pitch further; a little goes a long way.
+native_fx_base_ms	*	key:mixer.buses.*.slot*.*.baseMs	number	Base	The shortest delay of the wobble, 0.1 to 80 ms; Depth sweeps up from here.	A few ms flanges, around 20 ms choruses.
+native_fx_drive	*	key:mixer.*.slots.*.*.drive	number	Drive	Sets the gain into the saturation or clipping (Distortion: up to Clip).	0 passes the sound clean; higher values add more grit.
+native_fx_clip	*	key:mixer.*.slots.*.*.clip	number	Clip	The level the distortion clips at.	Lower values clip harder and sound quieter.
+native_fx_bits	*	key:mixer.buses.*.slot*.*.bits	number	Bits	How many bits each sample keeps, 1 to 16.	Lower values sound rougher; 1 bit keeps only the sign, a fuzzy square wave.
+native_fx_rate_div	*	key:mixer.buses.*.slot*.*.rateDiv	number	Rate Div	How much the bitcrusher lowers the sample rate, 1 to 128.	1 leaves the sample rate alone; higher values hold each sample longer for a grainier, aliased crunch.
+native_fx_global_bits	*	key:mixer.master.slots.*.*.bits	number	Bits	How many bits each sample of the main mix keeps, 1 to 16.	Lower values sound rougher; 1 bit keeps only the sign, a fuzzy square wave.
+native_fx_global_rate_div	*	key:mixer.master.slots.*.*.rateDiv	number	Rate Div	How much the bitcrusher lowers the main mix's sample rate, 1 to 128.	1 leaves the sample rate alone; higher values hold each sample longer for a grainier, aliased crunch.
+native_fx_center_hz	*	key:mixer.buses.*.slot*.*.centerHz	number	Center	The middle of the filter sweep, 40 Hz to 12 kHz.	Filter LFO sweeps a lowpass around it, Wah a narrow band.
+native_fx_q	*	key:mixer.buses.*.slot*.*.q	number	Q	How sharp the swept filter is, 0.25 to 20.	Higher values ring and whistle more; Wah loves a high Q.
+native_fx_decay	*	key:mixer.buses.*.slot*.*.decay	number	Decay	How long the reverb tail rings.	Shown as a rough tail time in seconds; long tails turn into a wash.
+native_fx_damp	*	key:mixer.buses.*.slot*.*.damp	number	Damp	How quickly the tail loses its highs.	Higher values give a darker, softer room.
+native_fx_chance	*	key:mixer.buses.*.slot*.*.chancePct	number	Chance	The chance that each slice repeats.	A repeat can roll again and keep looping; at 100% it freezes on one slice.
+native_fx_slice	*	key:mixer.buses.*.slot*.*.sliceMs	number	Slice	How long each glitch slice is, 5 to 500 ms.	Shorter slices sound tighter and more fragmented.
+native_fx_ratio	*	key:mixer.*.slots.*.*.ratio	number	Ratio	How hard it squeezes what goes over the Threshold, 1:1 to 20:1.	Around 4:1 evens things out; 20:1 all but stops the peaks.
+native_fx_makeup	*	key:mixer.*.slots.*.*.makeupDb	number	Makeup	Adds up to 18 dB of gain after compression.	Use it to recover level after gain reduction.
+native_fx_low_gain	*	key:mixer.*.slots.*.*.lowGainDb	number	Low Gain	Adjusts low-band EQ gain.	Negative cuts lows; positive boosts lows.
+native_fx_mid_gain	*	key:mixer.*.slots.*.*.midGainDb	number	Mid Gain	Adjusts mid-band EQ gain.	Negative cuts mids; positive boosts mids.
+native_fx_high_gain	*	key:mixer.*.slots.*.*.highGainDb	number	High Gain	Adjusts high-band EQ gain.	Negative cuts highs; positive boosts highs.
+native_fx_mid_freq	*	key:mixer.*.slots.*.*.midFreqHz	number	Mid Freq	Where the Mid band sits, 40 Hz to 8 kHz.	Low for body or mud, around 1 kHz for honk, high for bite.
+native_fx_mid_q	*	key:mixer.*.slots.*.*.midQ	number	Mid Q	How narrow the Mid band is, 0.25 to 20.	Low values nudge a broad range; high values pick out one spot.
+native_fx_saturation	*	key:mixer.master.slots.*.*.saturationPct	number	Saturation	How hard the vinyl effect drives the sound.	More gives warmer, rounder, more squashed sound.
+native_fx_crackle	*	key:mixer.master.slots.*.*.cracklePct	number	Crackle	How much the record crackles and pops.	Higher values pop more often and louder, scattered across the stereo field.
+native_fx_warp	*	key:mixer.master.slots.*.*.warpDepthPct	number	Warp Depth	How much the record wobbles: a slow wow and a quicker flutter sway the saturation.	More warp also darkens the tone, like a well-loved record.
+native_fx_bus_saturation	*	key:mixer.buses.*.slot*.*.saturationPct	number	Saturation	How hard the vinyl effect drives the sound.	More gives warmer, rounder, more squashed sound.
+native_fx_bus_crackle	*	key:mixer.buses.*.slot*.*.cracklePct	number	Crackle	How much the record crackles and pops.	Higher values pop more often and louder.
+native_fx_bus_warp	*	key:mixer.buses.*.slot*.*.warpDepthPct	number	Warp Depth	How much the record wobbles: a slow wow and a quicker flutter sway the saturation.	More warp also darkens the tone, like a well-loved record.
+native_fx_bus_threshold_db	*	key:mixer.*.slot*.*.thresholdDb	number	Threshold	The level, -60 to 0 dB, where the compressor starts squeezing.	Lower values squeeze more of the sound.
+native_fx_bus_ratio	*	key:mixer.*.slot*.*.ratio	number	Ratio	How hard it squeezes what goes over the Threshold, 1:1 to 20:1.	Around 4:1 evens things out; 20:1 all but stops the peaks.
+native_fx_bus_makeup	*	key:mixer.*.slot*.*.makeupDb	number	Makeup	Adds up to 18 dB of gain after compression.	Use it to recover level after gain reduction.
+native_fx_bus_low_gain	*	key:mixer.*.slot*.*.lowGainDb	number	Low Gain	Adjusts low-band EQ gain.	Negative cuts lows; positive boosts lows.
+native_fx_bus_mid_gain	*	key:mixer.*.slot*.*.midGainDb	number	Mid Gain	Adjusts mid-band EQ gain.	Negative cuts mids; positive boosts mids.
+native_fx_bus_high_gain	*	key:mixer.*.slot*.*.highGainDb	number	High Gain	Adjusts high-band EQ gain.	Negative cuts highs; positive boosts highs.
+native_fx_bus_mid_freq	*	key:mixer.*.slot*.*.midFreqHz	number	Mid Freq	Where the Mid band sits, 40 Hz to 8 kHz.	Low for body or mud, around 1 kHz for honk, high for bite.
+native_fx_bus_mid_q	*	key:mixer.*.slot*.*.midQ	number	Mid Q	How narrow the Mid band is, 0.25 to 20.	Low values nudge a broad range; high values pick out one spot.
+native_fx_bus_clip	*	key:mixer.*.slot*.*.clip	number	Clip	The level the distortion clips at.	Lower values clip harder and sound quieter.
+native_fx_bus_drive	*	key:mixer.*.slot*.*.drive	number	Drive	Sets the gain into the saturation or clipping (Distortion: up to Clip).	0 passes the sound clean; higher values add more grit.
+native_fx_bus_mix	*	key:mixer.*.slot*.*.mixPct	number	Mix	How much of the effect you hear.	0 is the clean sound only; 100 is all effect.
+native_fx_bus_rate_hz	*	key:mixer.*.slot*.*.rateHz	number	Rate	How fast the effect wobbles, in Hz.	Below 1 Hz it drifts; up near 20 Hz it shimmers, and Tremolo goes on to 40 Hz.
+native_fx_global_attack	*	key:mixer.master.slots.*.*.attackMs	number	Attack	How quickly this effect clamps down once the mix gets loud.	Short values respond faster.
+native_fx_global_release	*	key:mixer.master.slots.*.*.releaseMs	number	Release	How quickly this effect lets go once the mix gets quieter.	Longer values decay more slowly.
 play_fx_map	Menu > Play > FX > Assign	action:fx_assign_enter	action	Assign FX	Enters FX assignment mode using the current effect type and values.	Press a grid tile to store it; Back exits assignment mode.
 xy_target_x	Menu > Play > XY > X Axis: *	key:xy:x	group	X Axis	The setting the pad's left-right position moves.	Any setting an Aux encoder can turn; (none) clears it.
 xy_target_y	Menu > Play > XY > Y Axis: *	key:xy:y	group	Y Axis	The setting the pad's bottom-top position moves.	Any setting an Aux encoder can turn; (none) clears it.

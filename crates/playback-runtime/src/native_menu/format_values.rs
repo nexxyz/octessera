@@ -150,17 +150,19 @@ fn display_value_text(key: &str, raw: String) -> String {
             .map(|note_set| note_set.compact_label.to_string())
             .unwrap_or(raw);
     }
-    if key.ends_with(".params.source") {
+    if key.ends_with(".duck.source") {
         return raw;
     }
-    if key.ends_with(".params.sourceTap") {
+    if key.ends_with(".duck.sourceTap") {
         return match raw.as_str() {
             "pre" => "Pre".into(),
             "post" => "Post".into(),
             _ => raw,
         };
     }
-    if key.contains(".params.") {
+    if key.contains(".params.")
+        || crate::native_runner::fx_param_specs::fx_slot_param_key(key).is_some()
+    {
         return match raw.parse::<i32>() {
             Ok(value) => format_fx_param_display(key, value),
             Err(_) => raw,

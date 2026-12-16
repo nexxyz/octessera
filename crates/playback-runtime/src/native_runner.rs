@@ -16,7 +16,7 @@ use crate::runtime::RuntimeConfig;
 use crate::timing_units::{note_unit_from_pulses, note_unit_to_pulses};
 use defaults::{
     default_fx_buses, default_global_fx_params, default_global_fx_slots, default_instruments,
-    derive_bus_name, derive_instrument_name, fx_default_params, fx_slot_payload_with_params,
+    derive_bus_name, derive_instrument_name, fx_default_params, fx_slot_payload,
 };
 use grid_assign::GridAssign;
 use modulation::keys::{parse_instrument_binding_key, parse_layer_behavior_config_binding_key};
@@ -229,6 +229,7 @@ mod trigger_probability;
 mod type_memory;
 mod type_switch;
 mod typed_slot_documents;
+mod typed_slot_key_upgrade;
 mod usb_data_role;
 mod user_data;
 mod velocity_curve;
@@ -406,6 +407,7 @@ pub struct NativeRunner {
     fx_buses: Vec<NativeFxBus>,
     global_fx_slots: Vec<String>,
     global_fx_params: Vec<Value>,
+    global_fx_memory: Vec<type_memory::TypeMemory>,
     sample_browser: Option<NativeSampleBrowser>,
     sample_availability: Vec<Vec<NativeSampleAvailability>>,
     sample_builtin_favourite_dirs: Vec<String>,

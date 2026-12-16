@@ -64,6 +64,12 @@ pub enum NativeMenuAction {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TypedSlot {
     Instrument(usize),
+    /// Bus `bus`'s FX slot `slot`, both from 0.
+    BusFx {
+        bus: usize,
+        slot: usize,
+    },
+    MasterFx(usize),
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

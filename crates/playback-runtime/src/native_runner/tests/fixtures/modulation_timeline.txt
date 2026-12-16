@@ -351,11 +351,11 @@
 stop: SetInstrumentMixer { instrument_slot: 1, generation: 1, volume_pct: Some(50.0), pan_pos: Some(16) } | SetSynthParam { instrument_slot: 0, generation: 1, path: "synth.filter.cutoffHz", value: 1195.0 } | SetFxBusParam { bus_index: 0, slot_index: 0, generation: 1, param: Feedback, value: 0.69 }
 menu instruments.0.synth.osc2.pulseWidthPct = Some(90) saved 90
 menu instruments.0.synth.filter.cutoffHz = Some(151) saved 1192
-menu mixer.buses.0.slot1.params.mixPct = Some(35) saved 35
+menu mixer.buses.0.slot1.delay.mixPct = Some(35) saved 35
 menu transport.bpm = Some(120) saved 120
 menu instruments.1.mixer.volume = Some(50) saved 50
 menu instruments.2.mixer.pan = None saved 5
 menu instruments.3.mixer.volume = Some(57) saved 57
-menu mixer.buses.0.slot1.params.feedback = Some(69) saved 0.69
+menu mixer.buses.0.slot1.delay.feedback = Some(69) saved 0.69
 menu mixer.buses.0.volume = Some(80) saved 80
 menu layers.2.build.behaviorConfig.lengthSteps = Some(40) saved 40

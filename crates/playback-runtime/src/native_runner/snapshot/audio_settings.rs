@@ -1,6 +1,7 @@
+use super::super::type_memory::TypeMemory;
 use super::super::{
-    fx_slot_payload_with_params, instrument_audio_payload, json, NativeFxBus, NativeInstrumentSlot,
-    NativeRunner, Value, PAN_POSITION_COUNT,
+    instrument_audio_payload, json, NativeFxBus, NativeInstrumentSlot, NativeRunner, Value,
+    PAN_POSITION_COUNT,
 };
 
 pub(super) fn audio_payload(
@@ -11,7 +12,7 @@ pub(super) fn audio_payload(
 ) -> Value {
     json!({
         "instruments": instruments.iter().map(instrument_audio_payload).collect::<Vec<_>>(),
-        "mixer": mixer_payload(buses, slots, params),
+        "mixer": mixer_payload(buses, slots, params, &[], engine_fx_slot),
         "panPositions": PAN_POSITION_COUNT,
     })
 }
@@ -20,22 +21,32 @@ pub(in crate::native_runner) fn mixer_payload(
     buses: &[NativeFxBus],
     slots: &[String],
     params: &[Value],
+    memory: &[TypeMemory],
+    slot_payload: fn(&str, &Value, &TypeMemory) -> Value,
 ) -> Value {
+    let bus_slot =
+        |slot: &super::super::FxSlot| slot_payload(&slot.fx_type, &slot.params, &slot.memory);
     json!({
         "buses": buses.iter().map(|bus| json!({
             "name": bus.name,
-            "slot1": fx_slot_payload_with_params(&bus.slots[0].fx_type, &bus.slots[0].params),
-            "slot2": fx_slot_payload_with_params(&bus.slots[1].fx_type, &bus.slots[1].params),
-            "slot3": fx_slot_payload_with_params(&bus.slots[2].fx_type, &bus.slots[2].params),
+            "slot1": bus_slot(&bus.slots[0]),
+            "slot2": bus_slot(&bus.slots[1]),
+            "slot3": bus_slot(&bus.slots[2]),
             "pan": bus.pan_pos, "volumePct": bus.volume_pct, "autoName": bus.auto_name
         })).collect::<Vec<_>>(),
         "master": {
             "slots": slots.iter().enumerate().map(|(index, slot_type)| {
                 let params = params.get(index).unwrap_or(&Value::Null);
-                fx_slot_payload_with_params(slot_type, params)
+                let memory = memory.get(index).cloned().unwrap_or_default();
+                slot_payload(slot_type, params, &memory)
             }).collect::<Vec<_>>()
         }
     })
+}
+
+/// An FX slot as the engine takes it: its type and that type's params.
+fn engine_fx_slot(slot_type: &str, params: &Value, _: &TypeMemory) -> Value {
+    json!({ "type": slot_type, "params": params })
 }
 
 impl NativeRunner {

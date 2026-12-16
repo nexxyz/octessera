@@ -91,7 +91,7 @@ fn a_preset_with_another_bus_effect_than_the_live_one_loads_its_own_params() {
         "duck"
     );
     let reverb =
-        json!({ "type": "reverb", "params": { "damp": 0.35, "decay": 0.72, "mixPct": 20 } });
+        json!({ "type": "reverb", "reverb": { "damp": 0.35, "decay": 0.72, "mixPct": 20 } });
     let mut preset = device.patch_payload();
     preset["runtimeConfig"]["mixer"]["buses"][0]["slot3"] = reverb.clone();
     assert_eq!(

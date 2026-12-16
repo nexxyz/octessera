@@ -112,7 +112,7 @@ impl NativeRunner {
             .and_then(|rest| rest.split_once(".slot"))
             .and_then(|(bus, rest)| {
                 let bus = self.fx_buses.get(bus.parse::<usize>().ok()?)?;
-                let slot = NativeFxBus::slot_index(rest.strip_suffix(".params")?)?;
+                let slot = NativeFxBus::slot_index(rest.strip_suffix(".delay")?)?;
                 bus.slot(slot).map(|(_, params)| params)
             });
         params.map_or("timeMs", |params| {
@@ -142,14 +142,17 @@ impl NativeRunner {
         let (slot_type, _) = self.fx_buses.get(bus_index)?.slot(slot)?;
         Some((
             slot_type,
-            format!("mixer.buses.{bus_index}.{slot_name}.params"),
+            format!("mixer.buses.{bus_index}.{slot_name}.{slot_type}"),
         ))
     }
 
     fn global_fx_slot_auto_map_context(&self, layers: &[&str]) -> Option<(&str, String)> {
         let slot_index = layers.get(3)?.parse::<usize>().ok()?;
         let slot_type = self.global_fx_slots.get(slot_index)?.as_str();
-        Some((slot_type, format!("mixer.master.slots.{slot_index}.params")))
+        Some((
+            slot_type,
+            format!("mixer.master.slots.{slot_index}.{slot_type}"),
+        ))
     }
 
     /// Play FX: Aux 1 click always maps the selected effect onto the grid.

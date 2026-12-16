@@ -329,7 +329,7 @@ pub(crate) fn link_lfo_picker_only_exposes_live_safe_targets() {
     assert!(contains_set_binding(
         &menu.browsable_root(),
         target,
-        "mixer.buses.0.slot1.params.feedback"
+        "mixer.buses.0.slot1.delay.feedback"
     ));
     assert!(!contains_set_binding(
         &menu.browsable_root(),
@@ -339,7 +339,7 @@ pub(crate) fn link_lfo_picker_only_exposes_live_safe_targets() {
     assert!(!contains_set_binding(
         &menu.browsable_root(),
         target,
-        "mixer.buses.0.slot1.params.timeMs"
+        "mixer.buses.0.slot1.delay.timeMs"
     ));
     assert!(contains_set_binding(
         &menu.browsable_root(),
@@ -388,12 +388,12 @@ pub(crate) fn parameter_picker_includes_behavior_link_fx_and_global_fx_families(
     assert!(contains_set_binding(
         &menu.browsable_root(),
         "xy:x",
-        "mixer.buses.0.slot1.params.feedback"
+        "mixer.buses.0.slot1.delay.feedback"
     ));
     assert!(contains_set_binding(
         &menu.browsable_root(),
         "xy:x",
-        "mixer.master.slots.0.params.cracklePct"
+        "mixer.master.slots.0.vinyl.cracklePct"
     ));
     assert!(contains_set_binding(
         &menu.browsable_root(),

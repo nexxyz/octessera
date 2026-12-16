@@ -1,11 +1,11 @@
 use super::super::config_dto::{FxBusDto, FxSlotDto, MixerDto};
+use super::super::type_memory::TypeMemory;
 use super::super::{FxSlot, NativeFxBus, Value};
 
 pub(super) fn apply_mixer_payload(
     mixer: Option<&MixerDto>,
     fx_buses: &mut [NativeFxBus],
-    global_fx_slots: &mut [String],
-    global_fx_params: &mut [Value],
+    global_fx: GlobalFxSlots<'_>,
     bpm: u16,
 ) {
     let Some(mixer) = mixer else {
@@ -18,32 +18,28 @@ pub(super) fn apply_mixer_payload(
         .master
         .as_ref()
         .and_then(|master| master.slots.as_ref());
-    for (index, payload) in slots
-        .into_iter()
-        .flatten()
-        .take(global_fx_slots.len())
-        .enumerate()
-    {
-        apply_global_fx_payload(payload, index, global_fx_slots, global_fx_params);
+    let (types, params, memory) = global_fx;
+    for (index, payload) in slots.into_iter().flatten().take(types.len()).enumerate() {
+        let mut slot = FxSlot {
+            fx_type: std::mem::take(&mut types[index]),
+            params: params[index].take(),
+            memory: std::mem::take(&mut memory[index]),
+        };
+        apply_fx_slot_payload(Some(payload), &mut slot, bpm, false);
+        (types[index], params[index], memory[index]) = (slot.fx_type, slot.params, slot.memory);
     }
 }
 
+/// The master slots' types, params and remembered params, as the runner keeps them.
+pub(in crate::native_runner) type GlobalFxSlots<'a> =
+    (&'a mut [String], &'a mut [Value], &'a mut [TypeMemory]);
+
 fn apply_fx_bus_payload(payload: &FxBusDto, bus: &mut NativeFxBus, bpm: u16) {
     let [slot1, slot2, slot3] = &mut bus.slots;
-    apply_fx_bus_slot_payload(
-        payload.slot1.as_ref(),
-        &mut slot1.fx_type,
-        &mut slot1.params,
-        bpm,
-    );
-    apply_fx_bus_slot_payload(
-        payload.slot2.as_ref(),
-        &mut slot2.fx_type,
-        &mut slot2.params,
-        bpm,
-    );
+    apply_fx_slot_payload(payload.slot1.as_ref(), slot1, bpm, true);
+    apply_fx_slot_payload(payload.slot2.as_ref(), slot2, bpm, true);
     if let Some(payload) = &payload.slot3 {
-        apply_fx_bus_slot_payload(Some(payload), &mut slot3.fx_type, &mut slot3.params, bpm);
+        apply_fx_slot_payload(Some(payload), slot3, bpm, true);
     } else {
         *slot3 = FxSlot::default();
     }
@@ -61,52 +57,41 @@ fn apply_fx_bus_payload(payload: &FxBusDto, bus: &mut NativeFxBus, bpm: u16) {
     }
 }
 
-fn apply_fx_bus_slot_payload(
-    slot: Option<&FxSlotDto>,
-    slot_type: &mut String,
-    slot_params: &mut Value,
-    bpm: u16,
-) {
+/// Loads a bus (`bus`) or master slot: its type, that type's params, and the params of each
+/// other type the payload names.
+fn apply_fx_slot_payload(slot: Option<&FxSlotDto>, target: &mut FxSlot, bpm: u16, bus: bool) {
     let Some(slot) = slot else {
         return;
     };
+    let valid = |kind: &str| {
+        if bus {
+            crate::native_menu::is_valid_fx_bus_slot_type(kind)
+        } else {
+            crate::native_menu::is_valid_global_fx_slot_type(kind)
+        }
+    };
     if let Some(kind) = &slot.r#type {
-        *slot_type = if crate::native_menu::is_valid_fx_bus_slot_type(kind) {
+        target.fx_type = if valid(kind) {
             kind.clone()
         } else {
             "none".into()
         };
     }
-    if let Some(params) = slot.params.as_ref().filter(|params| params.is_object()) {
-        *slot_params = sanitized_fx_params(params, slot_type, bpm);
+    let params = |kind: &str| {
+        slot.types
+            .get(kind)
+            .filter(|params| params.is_object())
+            .map(|params| sanitized_fx_params(params, kind, bpm))
+    };
+    if let Some(params) = params(&target.fx_type) {
+        target.params = params;
     }
-    if slot_type == "duck" && slot.params.is_none() {
-        if let Some(object) = slot_params.as_object_mut() {
-            object
-                .entry("sourceTap")
-                .or_insert_with(|| Value::from("pre"));
-        }
-    }
-}
-
-fn apply_global_fx_payload(
-    payload: &FxSlotDto,
-    index: usize,
-    global_fx_slots: &mut [String],
-    global_fx_params: &mut [Value],
-) {
-    if let Some(slot_type) = &payload.r#type {
-        global_fx_slots[index] = if crate::native_menu::is_valid_global_fx_slot_type(slot_type) {
-            slot_type.clone()
-        } else {
-            "none".into()
-        };
-    }
-    if let Some(params) = payload.params.as_ref().filter(|params| params.is_object()) {
-        if let Some(target) = global_fx_params.get_mut(index) {
-            *target = crate::delay_timing::strip_invalid_timing_metadata(params);
-        }
-    }
+    target.memory = TypeMemory::from_members(
+        slot.types
+            .keys()
+            .filter(|kind| **kind != target.fx_type && *kind != "none" && valid(kind))
+            .filter_map(|kind| Some((kind.clone(), params(kind)?))),
+    );
 }
 
 fn sanitized_fx_params(params: &Value, slot_type: &str, bpm: u16) -> Value {

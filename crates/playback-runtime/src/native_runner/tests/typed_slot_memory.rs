@@ -126,3 +126,85 @@ fn the_defaults_row_binds_nothing() {
     assert!(runner.menu.focus_item_key("instruments.0.typeDefaults"));
     assert_eq!(runner.menu.current_binding_target(), (None, None));
 }
+
+fn switch_fx(runner: &mut NativeRunner, key: &str, fx_type: &str) {
+    let mut deltas = BTreeMap::new();
+    runner.apply_param_binding_value(key, json!(fx_type), &mut deltas);
+}
+
+#[test]
+fn an_fx_slot_switch_remembers_each_effect_and_counts_the_bindings_it_leaves() {
+    for (type_key, prefix) in [
+        ("mixer.buses.0.slot1.type", "mixer.buses.0.slot1"),
+        ("mixer.master.slots.0.type", "mixer.master.slots.0"),
+    ] {
+        let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+        switch_fx(&mut runner, type_key, "distortion");
+        let drive = format!("{prefix}.distortion.drive");
+        runner.aux_bindings[0] = Some(NativeAuxBinding {
+            turn_key: Some(drive.clone()),
+            press_action: None,
+        });
+        let mut deltas = BTreeMap::new();
+        runner.apply_param_binding_value(&drive, json!(31), &mut deltas);
+        runner.display.toast = None;
+
+        switch_fx(&mut runner, type_key, "saturator");
+        assert_eq!(toast(&runner), Some("1 binding not active"), "{prefix}");
+        let saturator = fx_default_params("saturator");
+        let params = |runner: &NativeRunner| match prefix {
+            "mixer.buses.0.slot1" => runner.fx_buses[0].slots[0].params.clone(),
+            _ => runner.global_fx_params[0].clone(),
+        };
+        assert_eq!(params(&runner), saturator, "{prefix}");
+        runner.apply_param_binding_value(&drive, json!(5), &mut deltas);
+        assert_eq!(
+            params(&runner),
+            saturator,
+            "an inactive binding writes nothing"
+        );
+
+        switch_fx(&mut runner, type_key, "distortion");
+        assert_eq!(params(&runner)["drive"], 3.1, "{prefix}");
+        assert!(runner.aux_bindings[0].is_some());
+
+        let patch = runner.patch_payload().unwrap();
+        let mut loaded = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+        loaded.apply_patch_payload_preserving_device(patch).unwrap();
+        assert_eq!(loaded.patch_payload(), runner.patch_payload(), "{prefix}");
+    }
+}
+
+#[test]
+fn a_patch_saves_an_unused_effect_only_where_it_differs() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    switch_fx(&mut runner, "mixer.buses.0.slot1.type", "reverb");
+    switch_fx(&mut runner, "mixer.buses.0.slot1.type", "delay");
+    let mut deltas = BTreeMap::new();
+    runner.apply_param_binding_value("mixer.buses.0.slot1.delay.mixPct", json!(12), &mut deltas);
+    switch_fx(&mut runner, "mixer.buses.0.slot1.type", "chorus");
+    let slot = &runner.patch_payload().unwrap()["runtimeConfig"]["mixer"]["buses"][0]["slot1"];
+    assert_eq!(slot["type"], "chorus");
+    assert_eq!(slot["chorus"], fx_default_params("chorus"));
+    assert_eq!(slot["delay"], json!({ "mixPct": 12 }));
+    assert!(slot.get("reverb").is_none());
+}
+
+#[test]
+fn an_fx_defaults_row_resets_only_the_playing_effect() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    switch_fx(&mut runner, "mixer.buses.0.slot1.type", "reverb");
+    let mut deltas = BTreeMap::new();
+    runner.apply_param_binding_value("mixer.buses.0.slot1.reverb.mixPct", json!(9), &mut deltas);
+    switch_fx(&mut runner, "mixer.buses.0.slot1.type", "delay");
+    runner.apply_param_binding_value("mixer.buses.0.slot1.delay.mixPct", json!(9), &mut deltas);
+    runner.rebuild_menu();
+    confirm_key(&mut runner, "mixer.buses.0.slot1.typeDefaults");
+    assert_eq!(
+        runner.fx_buses[0].slots[0].params,
+        fx_default_params("delay")
+    );
+    assert_eq!(toast(&runner), Some("Defaults: Delay"));
+    switch_fx(&mut runner, "mixer.buses.0.slot1.type", "reverb");
+    assert_eq!(runner.fx_buses[0].slots[0].params["mixPct"], 9);
+}

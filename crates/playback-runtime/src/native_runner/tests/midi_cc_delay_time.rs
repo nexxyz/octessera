@@ -26,7 +26,7 @@ fn a_cc_on_a_note_mode_bus_delay_time_in_ms_leaves_the_synced_time_alone() {
     runner.rebuild_menu();
     press_key(
         &mut runner,
-        "midiCc.0.target.mixer.buses.0.slot1.params.timeMs",
+        "midiCc.0.target.mixer.buses.0.slot1.delay.timeMs",
     );
     runner.fx_buses[0].slots[0].params["timeMode"] = json!("note");
 
@@ -54,17 +54,13 @@ fn a_held_cc_on_a_bus_delay_time_lands_when_time_mode_goes_back_to_ms() {
     runner.rebuild_menu();
     press_key(
         &mut runner,
-        "midiCc.0.target.mixer.buses.0.slot1.params.timeMs",
+        "midiCc.0.target.mixer.buses.0.slot1.delay.timeMs",
     );
     runner.fx_buses[0].slots[0].params["timeMode"] = json!("note");
     send_cc_bytes(&mut runner, &[[0xB0, 1, 127]]);
     assert_eq!(runner.fx_buses[0].slots[0].params["timeMs"], 250);
 
-    super::tempo_modulation::set_menu_enum(
-        &mut runner,
-        "mixer.buses.0.slot1.params.timeMode",
-        "ms",
-    );
+    super::tempo_modulation::set_menu_enum(&mut runner, "mixer.buses.0.slot1.delay.timeMode", "ms");
 
     assert_ne!(runner.fx_buses[0].slots[0].params["timeMs"], 250);
 }
@@ -79,9 +75,9 @@ fn delay_with_time_and_mode_ccs(mode: &str) -> NativeRunner {
     runner.fx_buses[0].slots[0].fx_type = "delay".into();
     runner.fx_buses[0].slots[0].params = json!({ "timeMode": "ms", "timeNote": "1/8", "timeMs": 250, "feedback": 0.35, "mixPct": 35 });
     runner.rebuild_menu();
-    super::tempo_modulation::map_cc(&mut runner, 0, "mixer.buses.0.slot1.params.timeMs");
+    super::tempo_modulation::map_cc(&mut runner, 0, "mixer.buses.0.slot1.delay.timeMs");
     runner.rebuild_menu();
-    super::tempo_modulation::map_cc(&mut runner, 1, "mixer.buses.0.slot1.params.timeMode");
+    super::tempo_modulation::map_cc(&mut runner, 1, "mixer.buses.0.slot1.delay.timeMode");
     runner.fx_buses[0].slots[0].params["timeMode"] = json!(mode);
     runner
 }

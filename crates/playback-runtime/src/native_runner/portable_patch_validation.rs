@@ -257,8 +257,15 @@ fn is_opaque_path(path: &str) -> bool {
         .any(|suffix| path.ends_with(suffix))
 }
 
+/// Play FX params, and bus and Global FX slots, whose members past `type` are each FX type's
+/// params: the config schema checks them by type.
 fn is_dynamic_params_path(path: &str) -> bool {
     path.ends_with(".params")
+        || (path.contains(".mixer.buses[")
+            && [".slot1", ".slot2", ".slot3"]
+                .iter()
+                .any(|slot| path.ends_with(slot)))
+        || (path.contains(".mixer.master.slots[") && path.ends_with(']'))
 }
 
 fn is_param_binding_path(path: &str) -> bool {

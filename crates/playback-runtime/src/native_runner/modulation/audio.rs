@@ -2,9 +2,7 @@ use super::super::json_voice_fields::JsonVoice;
 use super::super::voice_param_rows::sampler_row;
 use super::super::voice_shaping_rows::shaping_row;
 use super::super::Value;
-use super::keys::{
-    parse_fx_bus_binding_key, parse_global_fx_binding_key, parse_instrument_binding_key,
-};
+use super::keys::{parse_fx_bus_binding_key, parse_instrument_binding_key};
 use super::target::{classify_key, TargetMode, TargetValueKind};
 use crate::native_menu::{SAMPLE_LOOP_MODES, SAMPLE_START_MAX_PCT};
 use crate::protocol::RuntimeAudioCommand;
@@ -20,19 +18,11 @@ pub(crate) fn is_live_link_lfo_target(key: &str) -> bool {
     if super::tempo::is_tempo_key(key) {
         return true;
     }
-    if let Some((_index, slot, field)) = parse_fx_bus_binding_key(key) {
-        return match (slot, field) {
-            ("bus", "pan" | "volume") => true,
-            ("slot1" | "slot2" | "slot3", field) if field.starts_with("params.") => {
-                realtime_safe_fx_param_id(&field[7..]).is_some()
-            }
-            _ => false,
-        };
+    if let Some((_, field)) = super::super::fx_param_specs::fx_slot_param_key(key) {
+        return realtime_safe_fx_param_id(field).is_some();
     }
-    if let Some((_index, field)) = parse_global_fx_binding_key(key) {
-        return field
-            .strip_prefix("params.")
-            .is_some_and(|field| realtime_safe_fx_param_id(field).is_some());
+    if let Some((_index, slot, field)) = parse_fx_bus_binding_key(key) {
+        return matches!((slot, field), ("bus", "pan" | "volume"));
     }
     parse_instrument_binding_key(key)
         .is_some_and(|(_index, field)| super::target_table::instrument_field_is_live(field))
