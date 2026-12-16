@@ -137,6 +137,7 @@ pub(crate) fn play_fx_overlay_marks_active_and_limited_tiles() {
             fx_type: fx_type.into(),
             voice_id: format!("momentary-fx:{tile}"),
             edits: Default::default(),
+            synced: None,
         })
         .collect();
 

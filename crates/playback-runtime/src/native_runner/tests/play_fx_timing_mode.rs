@@ -52,7 +52,7 @@ fn a_held_effect_follows_the_tempo_in_note_mode_and_keeps_its_fixed_time_otherwi
     let _ = press(&mut runner, 1);
     let _ = runner.outbox.drain_audio_commands();
 
-    runner.retime_held_play_fx();
+    runner.retime_held_play_fx(runner.transport.bpm);
 
     let updates = runner.outbox.drain_audio_commands();
     assert_eq!(updates.len(), 1, "only the note-mode stutter retimes");

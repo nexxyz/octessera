@@ -117,8 +117,7 @@ impl NativeRunner {
         key: &str,
         value: Value,
     ) -> bool {
-        let bpm = self.current_menu_bpm();
-        self.play_live.bus_delay_bpm = None;
+        let bpm = self.note_timed_bpm();
         let back_to_ms = param_path == "timeMode" && value.as_str() == Some("ms");
         let Some(bus) = self.fx_buses.get_mut(bus_index) else {
             return false;
@@ -186,6 +185,7 @@ impl NativeRunner {
         let Some(next_type) = self.menu.value_for_key(key) else {
             return false;
         };
+        let bpm = self.note_timed_bpm();
         let Some(bus) = self.fx_buses.get_mut(bus_index) else {
             return false;
         };
@@ -195,7 +195,7 @@ impl NativeRunner {
         };
         let old_type = slot.fx_type.clone();
         let slot = (&mut slot.fx_type, &mut slot.params, &mut slot.memory);
-        if !apply_fx_slot_type_value(slot, Value::from(next_type), is_valid_fx_bus_slot_type) {
+        if !apply_fx_slot_type_value(slot, Value::from(next_type), is_valid_fx_bus_slot_type, bpm) {
             return true;
         }
         if bus.auto_name {
@@ -254,7 +254,7 @@ impl NativeRunner {
             fx_type,
             params,
             (bus_index, slot_index),
-            self.current_menu_bpm(),
+            self.note_timed_bpm(),
         );
         self.show_fx_slot_rows(&format!("{slot_prefix}.type"), &label, &children);
         self.menu.show_shape_group_bindings(FX_BUSES_LABEL);
@@ -329,18 +329,12 @@ impl NativeRunner {
             fx_type,
             params,
             (bus_index, slot_index),
-            self.current_menu_bpm(),
+            self.note_timed_bpm(),
         );
         self.menu.replace_group_children_containing_direct_key(
             &format!("{slot_prefix}.type"),
             &children,
         );
-    }
-
-    /// The tempo note-mode delay times follow: the measured clock under an external one, as
-    /// tempo-synced Play FX do, else the set tempo.
-    pub(in crate::native_runner) fn current_menu_bpm(&self) -> u16 {
-        crate::delay_timing::visible_bpm_u16(self.play_fx_tempo_bpm())
     }
 }
 
@@ -353,7 +347,7 @@ pub(in crate::native_runner) fn apply_fx_param_value(
     params: &mut Value,
     param_path: &str,
     value: Value,
-    bpm: u16,
+    bpm: f64,
 ) -> bool {
     if param_path == "timeNote" || param_path == "timeMs" {
         if param_path == "timeNote" && !value.is_string() {
@@ -432,14 +426,19 @@ mod tests {
             &mut params,
             "timeNote",
             json!("1/4"),
-            120
+            120.0
         ));
         assert_eq!(params["timeMode"], "ms");
         assert_eq!(params["timeNote"], "1/4");
         assert_eq!(params["timeMs"], 250);
 
         let mut params = json!({ "timeMode": "note", "timeNote": "1/8", "timeMs": 250 });
-        assert!(apply_fx_param_value(&mut params, "timeMs", json!(400), 120));
+        assert!(apply_fx_param_value(
+            &mut params,
+            "timeMs",
+            json!(400),
+            120.0
+        ));
         assert_eq!(params["timeMode"], "note");
         assert_eq!(params["timeMs"], 250);
     }

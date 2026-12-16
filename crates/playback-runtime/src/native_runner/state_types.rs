@@ -412,13 +412,15 @@ pub(super) struct NativePlayFxAssignment {
 
 /// A sounding Play FX type: the lit tile and the engine voice it drives, which a same-type sweep
 /// takeover keeps from the tile that started it. `edits` are the rows turned since it began
-/// sounding; the tile's own stored settings stay as they were.
+/// sounding; the tile's own stored settings stay as they were. `synced` is what it plays while it
+/// follows the tempo, so a retime only changes the tempo in it.
 #[derive(Clone, Debug, PartialEq)]
 pub(super) struct NativeActivePlayFx {
     pub(super) tile_id: String,
     pub(super) fx_type: String,
     pub(super) voice_id: String,
     pub(super) edits: std::collections::BTreeMap<String, i64>,
+    pub(super) synced: Option<std::collections::BTreeMap<String, Value>>,
 }
 
 impl NativeFxBus {

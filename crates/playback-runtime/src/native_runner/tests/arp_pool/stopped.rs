@@ -1,4 +1,4 @@
-//! Stopped or paused, both Timings arpeggiate the keys held at the patch's tempo from the first
+//! Stopped or paused, both Timings arpeggiate the keys held at the clock's tempo from the first
 //! key, on the runner's own ticks; Play puts a pool still held on the warped clock, Synced on
 //! its grid.
 
@@ -37,15 +37,20 @@ fn down(runner: &mut NativeRunner, note: u8) -> Vec<u8> {
         .collect()
 }
 
-/// A sixteenth at the patch's tempo.
+/// A sixteenth at the clock's tempo.
 fn sixteenth(runner: &NativeRunner) -> Duration {
-    Duration::from_secs_f64(15.0 / runner.transport.bpm)
+    Duration::from_secs_f64(15.0 / runner.clock_bpm())
+}
+
+/// Whether two instants are within a microsecond of each other.
+fn near(a: Instant, b: Instant) -> bool {
+    a.max(b) - a.min(b) < Duration::from_micros(1)
 }
 
 /// Stopped or paused, a held chord plays its first turn at once and one turn a Speed after, at
-/// the patch's tempo, in either Timing; the host wakes the runner at each turn.
+/// the clock's tempo, in either Timing; the host wakes the runner at each turn.
 #[test]
-fn stopped_or_paused_held_keys_arpeggiate_at_the_set_tempo() {
+fn stopped_or_paused_held_keys_arpeggiate_at_the_clock_tempo() {
     for (transport, timing) in [
         (RuntimeTransportState::Stopped, ArpTiming::Synced),
         (RuntimeTransportState::Stopped, ArpTiming::Free),
@@ -71,7 +76,29 @@ fn stopped_or_paused_held_keys_arpeggiate_at_the_set_tempo() {
     }
 }
 
-/// A chord held down while playing goes on arpeggiating at the patch's tempo through a Pause, as
+/// A BPM turn while stopped reaches the turn already waiting: the rest of its Speed plays at the
+/// new tempo, as a playing pool's turn does, and the turn after it a whole Speed later.
+#[test]
+fn a_stopped_arp_takes_a_tempo_change_on_its_next_turn() {
+    let start = Instant::now();
+    let mut runner = stopped_keyboard(start);
+    let step = sixteenth(&runner);
+    down(&mut runner, 64);
+    down(&mut runner, 60);
+    runner.display.transients.set_test_now(start + step / 2);
+    super::super::tempo_modulation::set_menu_number(&mut runner, "transport.bpm", 60);
+    let slow = sixteenth(&runner);
+    assert_eq!(slow, step * 2);
+    let next = start + step / 2 + slow / 2;
+    assert_eq!(runner.next_arp_deadline(), Some(next));
+    runner.display.transients.set_test_now(start + step);
+    assert!(tick(&mut runner).is_empty(), "the old tempo's turn is gone");
+    runner.display.transients.set_test_now(next);
+    assert_eq!(tick(&mut runner), [60]);
+    assert_eq!(runner.next_arp_deadline(), Some(next + slow));
+}
+
+/// A chord held down while playing goes on arpeggiating at the clock's tempo through a Pause, as
 /// through Play from Stopped: the keys still down stay in their pool, the next turn a sixteenth
 /// after the one played at Pause rather than at once. A Stop from the Play key,
 /// the host or an external MIDI Stop lets them go: the Arp stops, the key-ups end nothing, and a
@@ -301,4 +328,79 @@ fn a_drain_waiting_at_play_lets_its_live_keys_go() {
         (0, 0, 0),
         "Play lands the waiting drain"
     );
+}
+
+/// Stopped under an external clock, the Arp plays at the master's measured tempo, and when the
+/// master changes tempo its turns follow from the next one.
+#[test]
+fn a_stopped_arp_follows_the_external_masters_tempo() {
+    let start = Instant::now();
+    let mut runner = stopped_keyboard(start);
+    runner.transport.sync_source = SyncSource::External;
+    runner.observe_external_clock_tempo_at(start);
+    let mut at = start;
+    let mut clocks = |runner: &mut NativeRunner, bpm: f64, pulses: u32| {
+        let pulse = Duration::from_secs_f64(60.0 / bpm / 24.0);
+        for _ in 0..pulses {
+            at += pulse;
+            runner.display.transients.set_test_now(at);
+            runner.observe_external_clock_tempo_at(at);
+            tick(runner);
+        }
+        at
+    };
+    let now = clocks(&mut runner, 100.0, 24);
+    assert_eq!(runner.clock_bpm().round(), 100.0);
+    down(&mut runner, 64);
+    down(&mut runner, 60);
+    assert!(near(
+        runner.next_arp_deadline().unwrap(),
+        now + Duration::from_secs_f64(0.15)
+    ));
+
+    clocks(&mut runner, 75.0, 96 * 2);
+    assert_eq!(runner.clock_bpm().round(), 75.0);
+    let due = runner.next_arp_deadline().unwrap();
+    runner.display.transients.set_test_now(due);
+    assert_eq!(tick(&mut runner).len(), 1);
+    assert!(near(
+        runner.next_arp_deadline().unwrap(),
+        due + Duration::from_secs_f64(15.0 / runner.clock_bpm())
+    ));
+}
+
+/// Paused with an LFO riding BPM, the Arp's turns and their notes keep the LFO's tempo, the one
+/// the Gates play at, rather than the set BPM.
+#[test]
+fn a_paused_arp_plays_at_the_lfos_tempo() {
+    let mut runner = keyboard_runner("keys");
+    runner.layers[0].link.arp.mode = ArpMode::Up;
+    super::super::tempo_lfo::lfo_on(&mut runner, "transport.bpm", "1/4", 50);
+    play_key(&mut runner);
+    internal_pulses(&mut runner, 5);
+    let start = Instant::now() + Duration::from_secs(1);
+    runner.display.transients.set_test_now(start);
+    play_key(&mut runner);
+    assert_eq!(runner.transport.transport, RuntimeTransportState::Paused);
+    let bpm = runner.clock_bpm();
+    assert!((bpm - 120.0).abs() > 1.0, "{bpm}");
+
+    let pressed = send_note(&mut runner, [0x90, 60, 90]);
+    let lengths = pressed
+        .iter()
+        .flat_map(|message| match message {
+            RunnerMessage::MusicalEvents { events } => events.as_slice(),
+            _ => &[],
+        })
+        .filter_map(|event| match event {
+            platform_core::MusicalEvent::NoteOn { duration_ms, .. } => *duration_ms,
+            _ => None,
+        })
+        .collect::<Vec<_>>();
+    let gate = f64::from(runner.layers[0].link.arp.gate_pct) / 100.0;
+    assert_eq!(lengths, [(15_000.0 / bpm * gate) as u32]);
+    assert!(near(
+        runner.next_arp_deadline().unwrap(),
+        start + Duration::from_secs_f64(15.0 / bpm)
+    ));
 }

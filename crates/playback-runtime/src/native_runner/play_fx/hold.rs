@@ -1,8 +1,8 @@
 use crate::protocol::{RuntimeAudioCommand, RuntimePlatformEffect};
 
 use super::super::{
-    momentary_fx_target, play_fx_tile_id, NativeActivePlayFx, NativePlayFxAssignment, NativeRunner,
-    PLAY_FX_MAX_CONCURRENT,
+    is_play_fx_tile_id, momentary_fx_target, play_fx_tile_id, NativeActivePlayFx,
+    NativePlayFxAssignment, NativeRunner, PLAY_FX_MAX_CONCURRENT,
 };
 
 const PLAY_FX_MOVING_TYPES: [&str; 3] = ["pitch_shift", "filter_sweep", "hp_riser"];
@@ -47,11 +47,13 @@ impl NativeRunner {
         } else {
             effects.push(self.play_fx_start_effect_for_assignment(&assignment));
         }
+        let synced = assignment.config.synced_audio_params(self.note_timed_bpm());
         self.active_play_fx.push(NativeActivePlayFx {
             tile_id: id,
             fx_type,
             voice_id,
             edits: Default::default(),
+            synced,
         });
         effects
     }
@@ -87,7 +89,7 @@ impl NativeRunner {
             let Some(assignment) = self
                 .play_fx_assignments
                 .iter()
-                .find(|assignment| play_fx_tile_id(assignment.x, assignment.y) == tile_id)
+                .find(|assignment| is_play_fx_tile_id(&tile_id, assignment.x, assignment.y))
                 .filter(|assignment| assignment.config.fx_type.as_str() == fx_type)
                 .cloned()
             else {
@@ -103,11 +105,13 @@ impl NativeRunner {
                     tile_id.clone(),
                 )
             };
+            let synced = assignment.config.synced_audio_params(self.note_timed_bpm());
             self.active_play_fx.push(NativeActivePlayFx {
                 tile_id,
                 fx_type,
                 voice_id,
                 edits: Default::default(),
+                synced,
             });
             return Some(effects);
         }
@@ -134,6 +138,14 @@ impl NativeRunner {
         let Some(assignment) = self.held_play_fx_assignment(&active) else {
             return;
         };
+        let synced = assignment.config.synced_audio_params(self.note_timed_bpm());
+        if let Some(held) = self
+            .active_play_fx
+            .iter_mut()
+            .find(|held| held.voice_id == active.voice_id)
+        {
+            held.synced = synced;
+        }
         if let RuntimePlatformEffect::AudioCommand { command } =
             self.play_fx_update_effect(&active.voice_id, &assignment)
         {
@@ -149,7 +161,7 @@ impl NativeRunner {
         let mut assignment = self
             .play_fx_assignments
             .iter()
-            .find(|assignment| play_fx_tile_id(assignment.x, assignment.y) == active.tile_id)?
+            .find(|assignment| is_play_fx_tile_id(&active.tile_id, assignment.x, assignment.y))?
             .clone();
         assignment.config.params.extend(active.edits.clone());
         Some(assignment)
@@ -170,7 +182,7 @@ impl NativeRunner {
             && self
                 .play_fx_assignments
                 .iter()
-                .find(|assignment| play_fx_tile_id(assignment.x, assignment.y) == sounding_tile_id)
+                .find(|assignment| is_play_fx_tile_id(sounding_tile_id, assignment.x, assignment.y))
                 .is_some_and(|sounding| sounding.config.target_key == next.config.target_key)
     }
 
@@ -179,8 +191,7 @@ impl NativeRunner {
         voice_id: &str,
         assignment: &NativePlayFxAssignment,
     ) -> RuntimePlatformEffect {
-        let bpm = self.play_fx_tempo_bpm();
-        self.play_live.held_fx_bpm = Some(bpm);
+        let bpm = self.note_timed_bpm();
         RuntimePlatformEffect::AudioCommand {
             command: RuntimeAudioCommand::MomentaryFxUpdate {
                 id: voice_id.to_string(),
@@ -194,8 +205,7 @@ impl NativeRunner {
         &mut self,
         assignment: &NativePlayFxAssignment,
     ) -> RuntimePlatformEffect {
-        let bpm = self.play_fx_tempo_bpm();
-        self.play_live.held_fx_bpm = Some(bpm);
+        let bpm = self.note_timed_bpm();
         RuntimePlatformEffect::AudioCommand {
             command: RuntimeAudioCommand::MomentaryFxStart {
                 id: play_fx_tile_id(assignment.x, assignment.y),

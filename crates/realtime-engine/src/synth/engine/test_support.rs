@@ -147,7 +147,7 @@ impl SynthEngine {
                 (
                     voice.left.clone(),
                     voice.right.clone(),
-                    voice.write,
+                    voice.read,
                     voice.ready,
                     voice.ramp_pos,
                 )

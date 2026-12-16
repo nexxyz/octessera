@@ -36,7 +36,7 @@ impl NativeRunner {
                 &mut self.global_fx_params,
                 &mut self.global_fx_memory,
             ),
-            crate::delay_timing::visible_bpm_u16(self.transport.bpm),
+            self.transport.bpm,
         );
         self.apply_ui_payload(runtime);
         self.apply_midi_payload(runtime);
@@ -65,7 +65,7 @@ impl NativeRunner {
                 &mut self.global_fx_params,
                 &mut self.global_fx_memory,
             ),
-            crate::delay_timing::visible_bpm_u16(self.transport.bpm),
+            self.transport.bpm,
         );
         self.apply_aux_mapping_payload(runtime);
         if let Some(mapping_config) = mapping_config {

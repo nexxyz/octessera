@@ -1,6 +1,6 @@
 //! When an Arp pool's turns fall: on the layer's warped clock while the transport plays, Synced
 //! on the Speed's grid from Play or Free from the first key into an empty pool, and at the
-//! patch's tempo from that key while it does not, when the host ticks the runner between
+//! clock's tempo from that key while it does not, when the host ticks the runner between
 //! pulses. A pool on the other clock, as the transport starts or stops, starts on this one, and
 //! one placed under another Speed or Timing plays the new one's next turn when that is sooner.
 //! While an external Start waits for its first clock pulse, no turn plays.
@@ -132,15 +132,6 @@ impl NativeRunner {
         }
     }
 
-    /// The tempo a turn at `now` plays at: the clock's while the transport plays, the patch's
-    /// while it does not.
-    pub(super) fn arp_bpm(&self, now: ArpTime) -> f64 {
-        match now {
-            ArpTime::At(_) => self.clock_bpm(),
-            ArpTime::Stopped(_) => self.transport.bpm,
-        }
-    }
-
     /// The places the layer's pools play their next turns at, on the warped clock.
     pub(super) fn waiting_arp_turns(&self, layer_index: usize) -> impl Iterator<Item = u64> + '_ {
         let on = self
@@ -183,7 +174,7 @@ impl NativeRunner {
             return;
         };
         let now = self.display.transients.now();
-        let bpm = self.transport.bpm;
+        let bpm = self.clock_bpm();
         for (layer, pools) in self.link_arp.pools.iter_mut().enumerate() {
             let arp = self.layers[layer].link.arp;
             for pool in pools.iter_mut() {
@@ -193,6 +184,21 @@ impl NativeRunner {
                     let ahead = (turns * arp.speed.positions() as f64).round() as u64;
                     pool.next = Some(first_turn(&arp, ArpTime::At(place + ahead)));
                 }
+            }
+        }
+    }
+
+    /// After the clock's tempo went from `from_bpm` to `to_bpm`, plays the rest of each turn
+    /// waiting while the transport does not play at the new tempo, as a turn on the warped clock
+    /// plays the rest of its Speed at it.
+    pub(super) fn retime_stopped_arp_turns(&mut self, from_bpm: f64, to_bpm: f64) {
+        let now = self.display.transients.now();
+        for pool in self.link_arp.pools.iter_mut().flatten() {
+            if let Some(ArpTime::Stopped(next)) = pool.next {
+                let rest = next
+                    .saturating_duration_since(now)
+                    .mul_f64(from_bpm / to_bpm);
+                pool.next = Some(ArpTime::Stopped(now + rest));
             }
         }
     }
@@ -218,13 +224,13 @@ impl NativeRunner {
     }
 
     /// When the next turn falls of a pool going while the transport does not play, at the
-    /// patch's tempo; a pool still on the warped clock is due at once.
+    /// clock's tempo; a pool still on the warped clock is due at once.
     pub fn next_arp_deadline(&self) -> Option<Instant> {
         if self.transport.transport == RuntimeTransportState::Playing {
             return None;
         }
         let now = self.display.transients.now();
-        let bpm = self.transport.bpm;
+        let bpm = self.clock_bpm();
         (0..LAYER_COUNT)
             .filter_map(|layer| {
                 let arp = self.layers.get(layer)?.link.arp;
@@ -244,7 +250,7 @@ impl NativeRunner {
             .min()
     }
 
-    /// The turns due while the transport does not play, at the patch's tempo.
+    /// The turns due while the transport does not play, at the clock's tempo.
     pub(super) fn play_stopped_arp_turns(&mut self) -> RoutedMusicalEvents {
         let mut out = RoutedMusicalEvents::default();
         if self.transport.transport == RuntimeTransportState::Playing {

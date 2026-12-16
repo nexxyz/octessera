@@ -138,8 +138,8 @@ fn master_render(kind: &str, mix: Option<f32>) -> Vec<Frame> {
 }
 
 /// The wet signal is the render at mix 1; its state never reads the mix, so every other mix
-/// must be `dry * (1 - mix) + wet * mix` of the same frames. Unless the delays and the reverb
-/// clamp it to 1.5, the mix-1 render is the wet signal itself.
+/// must be `dry * (1 - mix) + wet * mix` of the same frames. The delays and the reverb clamp to
+/// ±1.5; no wet sample may sit there, or the mix-1 render would not be the wet signal.
 fn assert_crossfades(kind: &str, render: fn(&str, Option<f32>) -> Vec<Frame>) {
     let wet = render(kind, Some(100.0));
     let mut changed = 0;
@@ -220,5 +220,59 @@ fn blend_styles_follow_their_formulas() {
             assert_eq!(bits(lerp2(dry, wet, amount)), bits(lerped), "lerp2 {at}");
             assert_eq!(bits(send2(dry, wet, amount)), bits(sent), "send2 {at}");
         }
+    }
+}
+
+/// One Play FX voice of `kind` held on the master for `frames` frames of the input, at `mix`
+/// on its `key`.
+fn play_fx_render(kind: &str, key: &str, mix: f32, frames: usize) -> Vec<(f32, f32)> {
+    use super::momentary_fx_state::MomentaryFxState;
+    use super::render_momentary_fx::process_momentary_fx_states;
+    use crate::synth::MomentaryFxTarget;
+    let params = BTreeMap::from([(key.to_string(), json!(mix))]);
+    let fx_kind = super::parse_momentary_fx_kind(kind).expect("known type");
+    let target = MomentaryFxTarget::Global;
+    let mut states = vec![MomentaryFxState::new(
+        kind.into(),
+        fx_kind,
+        &params,
+        target,
+        RATE,
+    )];
+    (0..frames)
+        .map(|frame| {
+            let (left, right) = (input(frame), input(frame + 1));
+            process_momentary_fx_states(&mut states, target, left, right, None)
+        })
+        .collect()
+}
+
+/// The crossfading Play FX, held past their attack ramps and before any release, play at mix
+/// 0.37 exactly `crossfade(dry, out, 0.37)` of what they play at mix 1 from the same input.
+#[test]
+fn crossfading_play_fx_crossfade_their_own_wet_signal_while_held() {
+    let frames = 2 * RATE as usize;
+    let hold = RATE as usize..frames;
+    for (kind, key) in [
+        ("stutter", "depthPct"),
+        ("pitch_shift", "mixPct"),
+        ("freeze", "mixPct"),
+        ("crush", "mixPct"),
+    ] {
+        let wet = play_fx_render(kind, key, 100.0, frames);
+        let mixed = play_fx_render(kind, key, 37.0, frames);
+        let mut changed = 0;
+        for frame in hold.clone() {
+            let dry = (input(frame), input(frame + 1));
+            changed += usize::from(wet[frame].0.to_bits() != dry.0.to_bits());
+            let expected = crossfade2(dry, wet[frame], 0.37);
+            assert_eq!(
+                (mixed[frame].0.to_bits(), mixed[frame].1.to_bits()),
+                (expected.0.to_bits(), expected.1.to_bits()),
+                "{kind} at frame {frame}: {:?} is not {expected:?}",
+                mixed[frame]
+            );
+        }
+        assert!(changed > hold.len() / 4, "{kind} barely changes its input");
     }
 }

@@ -380,7 +380,7 @@ fn a_retimed_held_effect_keeps_the_rate_turned_since_it_began_sounding() {
     set_menu_number(&mut runner, "play.fx.trance_gate.rateNote", 5);
     let _ = runner.outbox.drain_audio_commands();
 
-    runner.retime_held_play_fx();
+    runner.retime_held_play_fx(runner.transport.bpm);
 
     let pulses = crate::timing_units::note_unit_to_pulses(
         crate::native_runner::play_fx::config::play_fx_note_unit(5),
@@ -427,7 +427,7 @@ fn a_sync_source_change_retimes_a_held_effect_to_the_tempo_it_now_follows() {
     assert_eq!(press(&mut runner, 0), ["start 0 -"]);
     let _ = runner.outbox.drain_audio_commands();
 
-    runner.set_sync_source(SyncSource::Internal);
+    set_menu_enum(&mut runner, "midiSyncMode", "internal");
 
     let params = last_update_params(&mut runner);
     assert_eq!(params["tempoBpm"], json!(runner.transport.bpm));

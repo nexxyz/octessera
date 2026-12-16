@@ -319,6 +319,7 @@ pub(crate) fn config() -> NativeMenuConfig<'static> {
         xy_invert_x: false,
         xy_invert_y: false,
         bpm: 120,
+        note_bpm: 120.0,
         swing_a: 4,
         swing_b: 4,
         sync_source: SyncSource::Internal,

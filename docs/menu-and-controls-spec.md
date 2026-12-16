@@ -294,14 +294,23 @@ Aux mappings modal:
   turns, a bus Delay's note Time, tempo-synced Play FX) use the measured clock tempo; the set BPM
   is used only before the clock's first beat is timed. The last measured tempo holds across a
   config or patch load and across a clock restart (the clock gone for a moment), where the first
-  full beat after the restart sets the tempo. Leaving external sync forgets it, so switching back
-  starts from the set BPM until the first beat is timed again. A bus Delay is retimed once the measured tempo has
-  moved by more than 1%, and more than 0.75 BPM, from the whole BPM it was timed to, or more than 0.75 BPM off it to the
-  same side in two readings in a row, so one outlier bar, or one late clock that reads a bar slow
-  and the next fast, leaves it alone, and also when the sync source switches;
-  held Play FX are retimed only once it has moved by more than 1% from the tempo they
-  were timed to. Clocks that arrive together in one read are each timed by their own arrival, so
-  they measure the same tempo as clocks arriving one at a time.
+  full beat after the restart is read like a bar: it sets the tempo when it is more than 1% off,
+  and a nearer one waits for the next reading to agree, as below. Leaving external sync forgets it, so switching back
+  starts from the set BPM until the first beat is timed again. A bar's reading moves the measured
+  tempo at once when it is more than 1% off it, a nearer one only once the reading before is off
+  it by more than 0.25% to the same side, so clock jitter, one outlier bar, or one late clock that
+  reads a bar slow and the next fast, leaves the tempo alone. Clocks that arrive together in one
+  read are each timed by their own arrival, so they measure the same tempo as clocks arriving one
+  at a time.
+- Retiming: what is timed in notes and still sounds or waits (a note-mode bus Delay's Time, held
+  tempo-synced Play FX, an Arp's turn waiting while stopped or paused) follows one rule: it is retimed once the tempo it follows has moved more
+  than 0.25% off the tempo it was last timed to (less than one BPM even at 240, so every BPM step
+  retimes). A config or patch load always retimes them; a sync source switch retimes them only
+  when the tempo they now follow is more than 0.25% off. A bus Delay glides to
+  its new Time (as on a Time edit); a Trance Gate keeps its place in the chop; a Stutter keeps the
+  slice it caught on the press and plays its next repeat at the new length (a longer repeat runs
+  on into the audio recorded after the slice); a held Dub Throw's
+  echoes bend to the new time. Notes already sounding keep their length.
 - Late pulses: when the runtime falls behind and catches up several pulses in one read, every
   pulse still advances behaviors, Arp clocks, the Looper, LFOs, modulation and random draws, and
   plays its releases. When a read catches up more than a beat, no pulse before its last strikes
@@ -1625,9 +1634,10 @@ is one of the keys under test.
   layer X/Y, Play XY or MIDI CC In source sets them like a BPM or Swing row edit: the clock
   retimes from its current phase, note-mode delays and held Play FX follow, and the row and the
   save take the held whole value like any held target's. An LFO rides only the clock: the tempo the internal
-  clock runs at, behavior ticks and swing offsets, and the swing each next beat takes. The BPM and
-  Swing rows, the save, note-mode delays and held Play FX keep the set value, and Stop drops the
-  LFO's share. Under external sync the incoming clock sets the pace and an LFO on BPM does
+  clock runs at, and with it everything timed in notes (behavior ticks, swing offsets, a Gate or
+  Arp turn as a note, note-mode bus Delays and held tempo-synced Play FX, retimed as under
+  Retiming), and the swing each next beat takes. The BPM and Swing rows and the save keep the set
+  value, and Stop drops the LFO's share. Under external sync the incoming clock sets the pace and an LFO on BPM does
   nothing; a held source still sets the BPM value as the row does there.
 - `Vel Scale` follows them in the picker's `Link` group; a held source or a Faders press sets
   it like a `Vel Scale` row edit.
@@ -2206,11 +2216,13 @@ Keys (instruments in either Note Mode):
   instrument.
 - A layer's Arp keeps one pool per instrument of the keys down right now (its tiles from On to
   Off, its live keys and its Notes In keys) and plays them one turn at a time in Mode order every
-  Arp Speed, Synced on the layer's warped clock or Free from the first key, at the patch's BPM
-  while stopped or paused. Pause ends the tiles' keys like a note-off, so only live and Notes In
-  keys arpeggiate through it: a pool held through Pause plays its next turn when it was due
-  rather than at once, and after Resume a Speed after its last paused turn, Synced on its
-  grid's next step at or after that. Keys joining or leaving keep the pattern's place; an empty
+  Arp Speed, Synced on the layer's warped clock or Free from the first key, at the clock's tempo
+  while stopped or paused (the same tempo as everything timed in notes: the measured master
+  under external sync, else the set BPM with any BPM LFO), where a tempo change plays the rest of
+  the waiting turn at the new tempo under the `Retiming` rule, as the warped clock does. Pause
+  ends the tiles' keys like a note-off, so only live and Notes In keys arpeggiate through it: a
+  pool held through Pause plays its next turn when it was due rather than at once, and after
+  Resume a Speed after its last paused turn, Synced on its grid's next step at or after that. Keys joining or leaving keep the pattern's place; an empty
   pool starts it again. A key that no Off reaches stays in the pool until Stop, a drain, a patch load, Reset
   Behavior of its layer or a Reset of its instrument, as a held note that no Off reaches sounds
   on; stamping a tile with another pad takes that tile's keys on the old pad out. An edit

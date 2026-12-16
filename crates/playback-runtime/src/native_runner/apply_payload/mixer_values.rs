@@ -6,7 +6,7 @@ pub(super) fn apply_mixer_payload(
     mixer: Option<&MixerDto>,
     fx_buses: &mut [NativeFxBus],
     global_fx: GlobalFxSlots<'_>,
-    bpm: u16,
+    bpm: f64,
 ) {
     let Some(mixer) = mixer else {
         return;
@@ -34,7 +34,7 @@ pub(super) fn apply_mixer_payload(
 pub(in crate::native_runner) type GlobalFxSlots<'a> =
     (&'a mut [String], &'a mut [Value], &'a mut [TypeMemory]);
 
-fn apply_fx_bus_payload(payload: &FxBusDto, bus: &mut NativeFxBus, bpm: u16) {
+fn apply_fx_bus_payload(payload: &FxBusDto, bus: &mut NativeFxBus, bpm: f64) {
     let [slot1, slot2, slot3] = &mut bus.slots;
     apply_fx_slot_payload(payload.slot1.as_ref(), slot1, bpm, true);
     apply_fx_slot_payload(payload.slot2.as_ref(), slot2, bpm, true);
@@ -59,7 +59,7 @@ fn apply_fx_bus_payload(payload: &FxBusDto, bus: &mut NativeFxBus, bpm: u16) {
 
 /// Loads a bus (`bus`) or master slot: its type, that type's params, and the params of each
 /// other type the payload names.
-fn apply_fx_slot_payload(slot: Option<&FxSlotDto>, target: &mut FxSlot, bpm: u16, bus: bool) {
+fn apply_fx_slot_payload(slot: Option<&FxSlotDto>, target: &mut FxSlot, bpm: f64, bus: bool) {
     let Some(slot) = slot else {
         return;
     };
@@ -94,7 +94,7 @@ fn apply_fx_slot_payload(slot: Option<&FxSlotDto>, target: &mut FxSlot, bpm: u16
     );
 }
 
-fn sanitized_fx_params(params: &Value, slot_type: &str, bpm: u16) -> Value {
+fn sanitized_fx_params(params: &Value, slot_type: &str, bpm: f64) -> Value {
     if slot_type == "delay" {
         crate::delay_timing::normalized_delay_params(params, bpm)
     } else {

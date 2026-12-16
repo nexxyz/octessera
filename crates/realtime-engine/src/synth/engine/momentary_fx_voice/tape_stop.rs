@@ -1,5 +1,6 @@
 use super::capture_ring::CaptureRing;
 use super::{ms_param_len, GainRamp, HANDOFF_MS};
+use crate::synth::fx::blend::crossfade2;
 use serde_json::Value;
 use std::collections::BTreeMap;
 
@@ -85,11 +86,6 @@ impl TapeStopVoice {
         } else {
             self.handoff.toward(1.0)
         };
-        let tape_gain = level * wet;
-        let dry_gain = 1.0 - wet;
-        (
-            tape_l * tape_gain + left * dry_gain,
-            tape_r * tape_gain + right * dry_gain,
-        )
+        crossfade2((left, right), (tape_l * level, tape_r * level), wet)
     }
 }

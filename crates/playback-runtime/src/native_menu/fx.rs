@@ -11,7 +11,7 @@ use realtime_engine::synth::SignalSource;
 pub(crate) const FX_BUSES_LABEL: &str = "FX Buses";
 pub(crate) const GLOBAL_FX_LABEL: &str = "Global FX";
 
-pub(super) fn fx_buses_group(buses: &[NativeFxBus], bpm: u16) -> NativeMenuItem {
+pub(super) fn fx_buses_group(buses: &[NativeFxBus], bpm: f64) -> NativeMenuItem {
     group(
         FX_BUSES_LABEL,
         buses
@@ -87,7 +87,7 @@ pub(super) fn fx_buses_group(buses: &[NativeFxBus], bpm: u16) -> NativeMenuItem 
 pub(super) fn global_fx_group(
     config: &[String],
     params: &[serde_json::Value],
-    bpm: u16,
+    bpm: f64,
 ) -> NativeMenuItem {
     let mut children: Vec<NativeMenuItem> = (0..GLOBAL_FX_SLOT_COUNT)
         .map(|slot_index| {
@@ -116,7 +116,7 @@ fn fx_slot_group(
     slot_type: &str,
     params: &serde_json::Value,
     slot: TypedSlot,
-    bpm: u16,
+    bpm: f64,
 ) -> NativeMenuItem {
     group(
         label,
@@ -130,7 +130,7 @@ pub(crate) fn fx_bus_slot_children_for_key(
     slot_type: &str,
     params: &serde_json::Value,
     (bus, slot): (usize, usize),
-    bpm: u16,
+    bpm: f64,
 ) -> Vec<NativeMenuItem> {
     fx_slot_children(
         prefix,
@@ -146,7 +146,7 @@ pub(crate) fn global_fx_slot_children_for_key(
     slot_type: &str,
     params: &serde_json::Value,
     slot: usize,
-    bpm: u16,
+    bpm: f64,
 ) -> Vec<NativeMenuItem> {
     fx_slot_children(prefix, slot_type, params, TypedSlot::MasterFx(slot), bpm)
 }
@@ -164,7 +164,7 @@ fn fx_slot_children(
     slot_type: &str,
     params: &serde_json::Value,
     slot: TypedSlot,
-    bpm: u16,
+    bpm: f64,
 ) -> Vec<NativeMenuItem> {
     let (options, bus_index) = match slot {
         TypedSlot::BusFx { bus, .. } => (FX_BUS_SLOT_OPTIONS, Some(bus)),
