@@ -355,6 +355,10 @@ impl SyncedLen {
         Self::Pulses(param_f32(params, key, fallback).round().clamp(1.0, 96.0))
     }
 
+    fn follows_tempo(self) -> bool {
+        matches!(self, Self::Pulses(_))
+    }
+
     fn frames_at(self, bpm: f32, sample_rate: u32) -> f32 {
         match self {
             Self::Frames(frames) => frames,

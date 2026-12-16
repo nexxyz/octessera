@@ -80,8 +80,11 @@ impl TranceGateVoice {
 
     /// A period set in a note value takes the new tempo's length, keeping the gate's place in it.
     pub(super) fn follow_tempo(&mut self, bpm: f32) {
-        if bpm != self.bpm {
-            self.bpm = bpm;
+        if bpm == self.bpm {
+            return;
+        }
+        self.bpm = bpm;
+        if self.params.period.follows_tempo() {
             self.time_period();
         }
     }

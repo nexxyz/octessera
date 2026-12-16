@@ -73,6 +73,37 @@ fn a_note_at_a_steady_tempo_renders_exactly_as_its_fixed_twin() {
     }
 }
 
+/// A fixed Rate or Time renders bit-identical whatever the tempo clock does: a tempo change
+/// every block leaves it alone.
+#[test]
+fn a_fixed_rate_or_time_ignores_tempo_changes() {
+    use super::super::super::render_momentary_fx::process_momentary_fx_states;
+    use super::{sine, state, TARGET};
+    for (fx_type, fixed) in [
+        ("stutter", ("rateHz", 7.0)),
+        ("trance_gate", ("rateHz", 7.0)),
+        ("dub_throw", ("delayMs", 333.0)),
+    ] {
+        let mut moving = state(fx_type, &params(&[fixed]));
+        let mut steady = state(fx_type, &params(&[fixed]));
+        for frame in 0..SAMPLE_RATE as usize * 2 {
+            if frame % 128 == 0 {
+                moving[0]
+                    .voice
+                    .follow_tempo(60.0 + (frame / 128 % 7) as f32 * 13.0);
+            }
+            let x = sine(frame, 220.0);
+            let a = process_momentary_fx_states(&mut moving, TARGET, x, x, None);
+            let b = process_momentary_fx_states(&mut steady, TARGET, x, x, None);
+            assert_eq!(
+                (a.0.to_bits(), a.1.to_bits()),
+                (b.0.to_bits(), b.1.to_bits()),
+                "{fx_type} at frame {frame}"
+            );
+        }
+    }
+}
+
 /// A 1/16 Dub Throw pressed at 240 BPM starts on the 240 BPM Time; from the 120 BPM one its
 /// first echo would come late on a glide still under way.
 #[test]

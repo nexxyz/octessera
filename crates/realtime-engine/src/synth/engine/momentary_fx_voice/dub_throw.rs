@@ -109,6 +109,9 @@ impl DubThrowVoice {
             return;
         }
         self.bpm = bpm;
+        if !self.params.delay.follows_tempo() {
+            return;
+        }
         self.delay_len = self.params.delay.frames_at(bpm, self.sample_rate);
         if self.fresh {
             let time_ms = self.time_ms();
