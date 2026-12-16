@@ -1,6 +1,6 @@
 //! A bound picker keeps naming its target as the target's toast does when what that name reads
-//! changes on a fast path: an FX slot's effect, a layer's behavior (whose rows keep their names,
-//! so a stale picker shows the refresh).
+//! changes on a fast path: an FX slot's effect, a layer's behavior or an instrument's kind (whose
+//! rows keep their names, so a stale picker shows the refresh).
 
 use super::binding_fixtures::number_binding;
 use super::tempo_modulation::set_menu_enum;
@@ -61,4 +61,21 @@ fn a_layer_behavior_change_names_its_bound_pickers_again() {
     runner.select_layer_behavior(2, "life").unwrap();
     runner.messages_with_snapshot().unwrap();
     assert_eq!(assert_pickers_name(&runner, key), "L3 Count");
+}
+
+#[test]
+fn an_instrument_kind_change_names_its_bound_pickers_again() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    let key = "instruments.0.mixer.volume";
+    bind_everywhere(&mut runner, key);
+    let name = assert_pickers_name(&runner, key);
+    let stale = number_binding(key, "Stale", 0.0, 100.0, 1.0);
+    for picker in PICKERS {
+        let spec = super::super::param_binding_spec_from_native(&stale);
+        runner.menu.show_param_binding(picker, Some(&spec));
+    }
+
+    set_menu_enum(&mut runner, "instruments.0.type", "fm");
+    runner.messages_with_snapshot().unwrap();
+    assert_eq!(assert_pickers_name(&runner, key), name);
 }
