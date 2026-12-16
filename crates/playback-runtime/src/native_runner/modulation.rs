@@ -151,17 +151,18 @@ impl NativeRunner {
             let Some(bus) = self.fx_buses.get_mut(index) else {
                 return false;
             };
-            let old_type = slot_index.and_then(|slot| Some(bus.slots.get(slot)?.fx_type.clone()));
-            let param = old_type
-                .as_deref()
-                .and_then(|kind| fx_field_param(kind, field));
+            let slot_type = slot_index
+                .and_then(|slot| bus.slots.get(slot))
+                .map(|slot| slot.fx_type.as_str());
+            let param = slot_type.and_then(|kind| fx_field_param(kind, field));
             if let (Some(slot_index), Some(param @ ("timeMode" | "timeNote"))) = (slot_index, param)
             {
                 return self.apply_delay_timing_binding(index, slot_index, param, value);
             }
-            let previous_name = (field == "type").then(|| bus.name.clone());
+            let previous =
+                (field == "type").then(|| (bus.name.clone(), slot_type.map(String::from)));
             let changed = apply_fx_bus_binding_value(bus, slot, field, value);
-            if let (Some(slot_index), Some(previous_name)) = (slot_index, previous_name) {
+            if let (Some(slot_index), Some((previous_name, old_type))) = (slot_index, previous) {
                 if changed {
                     self.show_fx_bus_slot_type(index, slot_index, &previous_name);
                     let prefix = format!("mixer.buses.{index}.{slot}.");
@@ -174,7 +175,9 @@ impl NativeRunner {
             }
             return changed;
         } else if let Some((index, field)) = parse_global_fx_binding_key(key) {
-            let old_type = self.global_fx_slots.get(index).cloned();
+            let old_type = (field == "type")
+                .then(|| self.global_fx_slots.get(index).cloned())
+                .flatten();
             let changed = apply_global_fx_binding_value(
                 (
                     &mut self.global_fx_slots,
@@ -193,7 +196,7 @@ impl NativeRunner {
             }
             return changed;
         } else if let Some(field) = key.strip_prefix("play.fx.") {
-            let old_type = self.play_fx_selected.fx_type.clone();
+            let old_type = (field == "type").then(|| self.play_fx_selected.fx_type.clone());
             let selected = (&mut self.play_fx_selected, &mut self.play_fx_memory);
             if apply_play_fx_binding_value(selected, field, value) {
                 if let Some((_, param)) = super::play_fx::config::play_fx_param_key(key) {
@@ -204,7 +207,7 @@ impl NativeRunner {
                 } else if field == "type" {
                     self.with_menu_config(|menu, config| menu.show_play_fx_rows(config));
                     let new_type = self.play_fx_selected.fx_type.clone();
-                    self.finish_type_switch("play.fx.", Some(&old_type), Some(new_type));
+                    self.finish_type_switch("play.fx.", old_type.as_deref(), Some(new_type));
                 }
                 return true;
             }
