@@ -168,8 +168,18 @@ impl NativeRunner {
             TypedSlot::Behavior(layer) => {
                 let behavior_id = &self.layers.get(layer)?.behavior_id;
                 (behavior_id != "none").then(|| {
-                    let world = if self.behavior_defaults_change(layer).1 {
+                    let hand_made = platform_core::get_native_behavior(behavior_id)
+                        .is_some_and(platform_core::NativeBehavior::is_hand_made);
+                    let (changes, in_place) = self.behavior_defaults_change(layer);
+                    let defaults = Value::Object(changes.into_iter().collect());
+                    let world = if in_place {
                         " The world stays."
+                    } else if hand_made {
+                        " The world restarts; the pattern stays."
+                    } else if has_pattern_edits(self.layers[layer].engine.state())
+                        && self.restart_keeps_pattern_edits(layer, &defaults)
+                    {
+                        " The world restarts; your edits stay."
                     } else {
                         " The world restarts."
                     };
@@ -254,4 +264,9 @@ impl NativeRunner {
         }
         Some(super::behavior_menu::behavior_display_label(&behavior_id))
     }
+}
+
+/// Whether a pattern world holds tiles pressed by hand.
+fn has_pattern_edits(state: &platform_core::NativeBehaviorState) -> bool {
+    matches!(state, platform_core::NativeBehaviorState::Pattern(state) if !state.edits.is_empty())
 }

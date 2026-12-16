@@ -85,7 +85,7 @@ Build
 │   ├── Auto Label: [on | off]                   ← on: label follows the behavior ID; off: manual text
 │   ├── Name: (text, max 32)                     ← editing sets Auto Label off
 │   ├── Reset (action)                           ← reinitializes the behavior state from the settings the menu shows; hidden for none
-│   └── Defaults (action)                        ← confirm, then the changed settings back to their defaults; the world stays unless one needs a fresh world (the confirmation says so); hidden for none
+│   └── Defaults (action)                        ← confirm, then the changed settings back to their defaults; the world stays unless one needs a fresh world (the confirmation says so; a Sequencer's or Looper's pattern stays even then, and so do a pattern behavior's pressed edits unless Cycle changes); hidden for none
 ├── L2: <label> (group)
 ├── ...                                          ← layerCount groups in total
 └── Seed: [1..9999] step 1                       ← default 1; shared by every Seeded Build and Link layer

@@ -77,13 +77,10 @@ pub(crate) fn send_encoder_press(runner: &mut NativeRunner) -> Vec<RunnerMessage
 #[test]
 pub(crate) fn auto_name_updates_when_engine_behavior_already_matches_menu_value() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-    runner.layers[3].behavior_id = "sequencer".into();
-    runner.layers[3].name = "sequencer".into();
     runner.layers[3].auto_name = true;
     runner.select_active_layer(3).unwrap();
-    runner
-        .rebuild_engine(platform_core::get_native_behavior("none").unwrap())
-        .unwrap();
+    select_behavior(&mut runner, "none");
+    runner.layers[3].name = "sequencer".into();
     runner.rebuild_menu();
 
     select_behavior(&mut runner, "none");

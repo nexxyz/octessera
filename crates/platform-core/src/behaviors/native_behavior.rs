@@ -118,8 +118,9 @@ macro_rules! native_behaviors {
                 }
             }
 
-            /// The whole state, every field a compacted save may leave out included.
-            fn full_state(&self) -> Result<Value, String> {
+            /// The whole state, every setting a save leaves out (a single-page Sequencer's page
+            /// rows) included; `world_setting` reads a setting from it.
+            pub fn full_state(&self) -> Result<Value, String> {
                 match self {
                     $(Self::$world(state) => super::native_impl::serialize(state),)*
                     Self::Pattern(state) => super::native_impl::serialize(state),
@@ -232,6 +233,12 @@ const NATIVE_BEHAVIOR_IDS: [&str; NativeBehavior::ALL.len()] = {
 };
 
 impl NativeBehavior {
+    /// Whether the world is drawn or recorded by hand (the Sequencer's pages, the Looper's
+    /// recording), so a restart for a setting it can't take in place keeps it.
+    pub fn is_hand_made(self) -> bool {
+        matches!(self, NativeBehavior::Sequencer | NativeBehavior::Looper)
+    }
+
     pub fn on_input(
         self,
         state: NativeBehaviorState,
@@ -279,12 +286,6 @@ impl NativeBehaviorState {
             NativeBehaviorState::Sequencer(state) => Some((state.page_x, state.page_y)),
             _ => None,
         }
-    }
-
-    /// The value the world holds for its setting `key`, also when its save leaves the setting
-    /// out (a single-page Sequencer saves without its page rows).
-    pub fn setting(&self, key: &str) -> Option<Value> {
-        super::world_setting(&self.full_state().ok()?, key).cloned()
     }
 
     /// Whether the running world can take `value`, fitted with `fit_setting`, for the settings

@@ -10,6 +10,11 @@ fn world(runner: &NativeRunner) -> Value {
     runner.serialized_state_for_layer(0).unwrap()
 }
 
+fn setting(runner: &NativeRunner, field: &str) -> Option<Value> {
+    let state = runner.layers[0].engine.state().full_state().unwrap();
+    platform_core::world_setting(&state, field).cloned()
+}
+
 /// A setting and a value other than its default that the running world takes in place, or with
 /// `in_place` false one it can't take.
 fn edit(runner: &NativeRunner, defaults: &Value, in_place: bool) -> Option<(String, Value)> {
@@ -90,7 +95,7 @@ fn defaults_keeps_the_world_of_every_behavior_untouched_or_edited_in_place() {
         confirm_key(&mut runner, "behavior.typeDefaults");
         let after = world(&runner);
         assert_eq!(
-            runner.layers[0].engine.state().setting(&field).as_ref(),
+            setting(&runner, &field).as_ref(),
             defaults.get(&field),
             "{behavior}.{field} back at its default"
         );
@@ -124,8 +129,16 @@ fn defaults_after_a_setting_the_world_cannot_take_says_what_restarts_and_does_so
             .unwrap();
         runner.rebuild_menu();
         press_key(&mut runner, "behavior.typeDefaults");
+        let restarts = if platform_core::get_native_behavior(behavior)
+            .unwrap()
+            .is_hand_made()
+        {
+            "The world restarts; the pattern stays."
+        } else {
+            "The world restarts."
+        };
         assert!(
-            confirm_text(&runner).ends_with("The world restarts."),
+            confirm_text(&runner).ends_with(restarts),
             "{behavior}.{field}: {}",
             confirm_text(&runner)
         );
@@ -137,7 +150,7 @@ fn defaults_after_a_setting_the_world_cannot_take_says_what_restarts_and_does_so
             "{behavior} restarts"
         );
         assert_eq!(
-            runner.layers[0].engine.state().setting(&field).as_ref(),
+            setting(&runner, &field).as_ref(),
             defaults.get(&field),
             "{behavior}.{field} back at its default"
         );
@@ -174,19 +187,19 @@ fn sequencer_defaults_goes_back_to_one_page_and_keeps_every_drawn_page() {
     page(&mut runner, 1);
     runner.rebuild_menu();
     press_key(&mut runner, "behavior.typeDefaults");
-    assert!(
-        confirm_text(&runner).ends_with("The world restarts."),
-        "{}",
-        confirm_text(&runner)
+    let dialog = runner.display.confirm_dialog.as_ref().unwrap();
+    assert!(dialog.lines.len() <= super::super::OLED_BODY_ROWS - dialog.options.len());
+    assert_eq!(
+        dialog.lines.join(" "),
+        "L1 sequencer settings to defaults? The world restarts; the pattern stays."
     );
     runner.display.confirm_dialog = None;
     confirm_key(&mut runner, "behavior.typeDefaults");
 
-    let state = runner.layers[0].engine.state();
     for (field, default) in [("pagesX", 1), ("pagesY", 1), ("pageX", 1), ("pageY", 1)] {
-        assert_eq!(state.setting(field), Some(json!(default)), "{field}");
+        assert_eq!(setting(&runner, field), Some(json!(default)), "{field}");
     }
-    assert_eq!(state.setting("advanceSteps"), Some(json!(0)));
+    assert_eq!(setting(&runner, "advanceSteps"), Some(json!(0)));
     let tiles = world(&runner)["tiles"].clone();
     assert_eq!(
         (tiles[0].clone(), tiles[3].clone()),
@@ -259,4 +272,57 @@ fn the_defaults_question_follows_a_modulated_setting_that_restarts_the_world() {
         .apply_layer_behavior_config_deltas_from_modulation(0, &[("pattern".into(), default)])
         .unwrap();
     assert!(confirm_text(&runner).ends_with("The world stays."));
+}
+
+/// A pattern's Defaults restart keeps the tiles pressed by hand unless it also puts Cycle back,
+/// which moves where they repeat; the question says so only when there are some.
+#[test]
+fn pattern_defaults_says_whether_the_pressed_edits_stay() {
+    for (pressed, cycle_edited, says) in [
+        (true, false, "The world restarts; your edits stay."),
+        (true, true, "The world restarts."),
+        (false, false, "The world restarts."),
+    ] {
+        let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+        runner.active_layer_index = 0;
+        select_behavior(&mut runner, "euclid");
+        let defaults = super::super::behavior_settings::behavior_default_settings("euclid");
+        let mut deltas = vec![(
+            "pattern".to_string(),
+            json!(defaults["pattern"].as_i64().unwrap() + 1),
+        )];
+        if cycle_edited {
+            deltas.push((
+                "cycleLength".into(),
+                json!(defaults["cycleLength"].as_i64().unwrap() + 1),
+            ));
+        }
+        runner
+            .apply_layer_behavior_config_deltas(0, &deltas)
+            .unwrap();
+        if pressed {
+            grid_tap(&mut runner, 2, 3);
+        }
+        let edits = world(&runner)["edits"].clone();
+        let has_edits = edits.as_array().is_some_and(|edits| !edits.is_empty());
+        assert_eq!(has_edits, pressed, "{edits}");
+        runner.rebuild_menu();
+        press_key(&mut runner, "behavior.typeDefaults");
+        let dialog = runner.display.confirm_dialog.as_ref().unwrap();
+        assert!(dialog.lines.len() <= super::super::OLED_BODY_ROWS - dialog.options.len());
+        assert!(
+            confirm_text(&runner).ends_with(says),
+            "{}",
+            confirm_text(&runner)
+        );
+        runner.display.confirm_dialog = None;
+        confirm_key(&mut runner, "behavior.typeDefaults");
+
+        let after = world(&runner)["edits"].clone();
+        if cycle_edited {
+            assert!(after.as_array().is_none_or(Vec::is_empty), "{after}");
+        } else {
+            assert_eq!(after, edits);
+        }
+    }
 }

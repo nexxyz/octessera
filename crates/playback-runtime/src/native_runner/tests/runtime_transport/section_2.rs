@@ -86,12 +86,8 @@ pub(crate) fn changing_layer_four_behavior_does_not_reset_layer_two_playback_pha
     let ppqn_before = runner.transport.current_ppqn_pulse;
 
     runner.select_active_layer(3).unwrap();
-    runner
-        .rebuild_engine(platform_core::get_native_behavior("sequencer").unwrap())
-        .unwrap();
-    runner
-        .rebuild_engine(platform_core::get_native_behavior("none").unwrap())
-        .unwrap();
+    select_behavior(&mut runner, "sequencer");
+    select_behavior(&mut runner, "none");
 
     assert_eq!(runner.transport.current_ppqn_pulse, ppqn_before);
     assert_eq!(runner.transport.layer_pulse_accumulators[1], 3);

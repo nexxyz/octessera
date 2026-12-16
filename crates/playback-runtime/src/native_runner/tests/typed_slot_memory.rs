@@ -446,11 +446,11 @@ fn a_patch_without_a_block_for_the_behavior_a_layer_keeps_loads_its_defaults() {
 
     let defaults = super::super::behavior_settings::behavior_default_settings("life");
     assert_eq!(
-        runner.layers[0]
-            .engine
-            .state()
-            .setting("randomTickInterval"),
-        defaults.get("randomTickInterval").cloned()
+        runner
+            .serialized_state_for_layer(0)
+            .unwrap()
+            .get("randomTickInterval"),
+        defaults.get("randomTickInterval")
     );
     assert_eq!(runner.layers[0].behavior_config, defaults);
 }

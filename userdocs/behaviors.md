@@ -17,7 +17,10 @@ Anything bound to the old behavior's rows waits quietly until it returns, and
 the switch tells you how many bindings went to sleep. **Defaults**, the last
 row of the layer's page, asks first and then puts the behavior's settings back.
 The world itself keeps going, unless a setting you changed only works on a fresh
-world; then the question says `The world restarts.` before you commit. Use
+world; then the question says `The world restarts.` before you commit. A
+Sequencer keeps the steps you drew even then, a Looper its recording, and a
+pattern behavior the tiles you pressed (unless Cycle goes back too), and the
+question says so. Use
 **Reset** when you want a fresh start anyway.
 
 The grid only shows the layer you're on. To keep an eye on the others, switch on

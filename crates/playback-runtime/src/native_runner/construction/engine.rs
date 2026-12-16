@@ -18,28 +18,11 @@ impl NativeRunner {
         })
     }
 
-    pub(in crate::native_runner) fn rebuild_engine(
-        &mut self,
-        behavior: NativeBehavior,
-    ) -> Result<(), String> {
-        let behavior_id = behavior.id().to_string();
+    /// Starts the active layer's world over from its settings.
+    pub(in crate::native_runner) fn rebuild_engine(&mut self) -> Result<(), String> {
         let index = self.active_layer_index;
-        let previous_id = self.active_layer().behavior_id.clone();
-        let config = if behavior_id == previous_id {
-            self.active_layer().behavior_config.clone()
-        } else {
-            self.switch_layer_behavior_config(index, &behavior_id)
-        };
-        self.layers[index].behavior_id = behavior_id.clone();
-        if let Err(error) =
-            self.replace_layer_engine_with_config(index, behavior, config.clone(), None)
-        {
-            self.layers[index].behavior_id = previous_id.clone();
-            if behavior_id != previous_id {
-                self.undo_behavior_config_switch(index, &behavior_id, config, &previous_id);
-            }
-            return Err(error);
-        }
+        let config = self.active_layer().behavior_config.clone();
+        self.replace_layer_engine_with_config(index, self.active_behavior(), config.clone(), None)?;
         self.set_layer_behavior_config(index, config);
         Ok(())
     }
