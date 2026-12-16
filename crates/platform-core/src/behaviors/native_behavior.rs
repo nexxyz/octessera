@@ -233,6 +233,12 @@ const NATIVE_BEHAVIOR_IDS: [&str; NativeBehavior::ALL.len()] = {
 };
 
 impl NativeBehavior {
+    /// Whether the world is drawn or recorded by hand (the Sequencer's pages, the Looper's
+    /// recording), so a restart for a setting it can't take in place keeps it.
+    pub fn is_hand_made(self) -> bool {
+        matches!(self, NativeBehavior::Sequencer | NativeBehavior::Looper)
+    }
+
     pub fn on_input(
         self,
         state: NativeBehaviorState,

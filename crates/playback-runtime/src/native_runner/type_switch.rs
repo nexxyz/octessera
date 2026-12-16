@@ -168,8 +168,12 @@ impl NativeRunner {
             TypedSlot::Behavior(layer) => {
                 let behavior_id = &self.layers.get(layer)?.behavior_id;
                 (behavior_id != "none").then(|| {
+                    let hand_made = platform_core::get_native_behavior(behavior_id)
+                        .is_some_and(platform_core::NativeBehavior::is_hand_made);
                     let world = if self.behavior_defaults_change(layer).1 {
                         " The world stays."
+                    } else if hand_made {
+                        " The world restarts; the pattern stays."
                     } else {
                         " The world restarts."
                     };

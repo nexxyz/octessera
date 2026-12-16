@@ -138,9 +138,10 @@ impl NativeRunner {
                 .set_behavior_setting(field, &engine_config[field.as_str()])
         });
         if !in_place {
-            // A setting the running world can't take restarts it; a sequencer's pattern and a
-            // looper's recording are made by hand, so even then they keep them.
-            let saved_state = matches!(behavior_id.as_str(), "sequencer" | "looper")
+            // A setting the running world can't take restarts it; a hand-made world keeps its
+            // pattern even then.
+            let saved_state = behavior
+                .is_hand_made()
                 .then(|| self.serialized_state_for_layer(layer_index).ok())
                 .flatten()
                 .filter(|state| !state.is_null());
