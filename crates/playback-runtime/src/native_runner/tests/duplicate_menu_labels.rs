@@ -6,7 +6,7 @@
 //! patch switch on (layer, instrument, mixer, Play, LFO and CC switches, repeated until each is
 //! on or refuses, as an Invert or an LFO's Enabled does without a target), so the rows a switch
 //! shows are walked too. The active layer's Build page, which adds the behavior's actions, is
-//! checked for each behavior on its own.
+//! checked for each behavior on its own, pickers open and its switches on.
 //! Rows another enum shows (Note Mode, Loop, a filter or wave type) are walked only in the value
 //! the case starts with: sweeping every enum value would multiply the cases.
 //!
@@ -93,9 +93,11 @@ fn set_types(runner: &mut NativeRunner, rows: &[(String, String)]) {
     runner.rebuild_menu();
 }
 
-/// The keys of the patch's switches that are off: layer, instrument, mixer, Play, LFO and CC rows.
+/// The keys of the patch's switches that are off: the active layer's Build switches and layer,
+/// instrument, mixer, Play, LFO and CC rows.
 fn switches_off(node: &NativeMenuItem, keys: &mut Vec<String>) {
-    const PATCH_ROOTS: [&str; 6] = [
+    const PATCH_ROOTS: [&str; 7] = [
+        "behavior.",
         "layers.",
         "instruments.",
         "mixer.",
@@ -254,8 +256,9 @@ fn no_menu_page_repeats_a_label_and_no_two_targets_share_one() {
     let mut active = fresh_runner();
     for behavior in behaviors {
         active.select_layer_behavior(0, behavior).unwrap();
+        switches_on(&mut active);
         let mut pages = BTreeSet::new();
-        duplicate_labels(&active.menu.root, "", &mut pages);
+        duplicate_labels(&active.menu.browsable_root(), "", &mut pages);
         found.extend(
             pages
                 .into_iter()
