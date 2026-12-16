@@ -71,13 +71,16 @@ fn queued_results(service: &UserDataTransferService) -> Vec<RuntimeStoreResult> 
         .collect()
 }
 
+fn phase_shown(service: &UserDataTransferService, phase: &RuntimeUserDataTransferPhase) -> bool {
+    queued_results(service).into_iter().any(|result| {
+        matches!(&result, RuntimeStoreResult::UserDataTransferStatus { status } if status.phase == *phase)
+    })
+}
+
 fn wait_for_phase(service: &UserDataTransferService, phase: RuntimeUserDataTransferPhase) {
     let deadline = Instant::now() + Duration::from_secs(5);
     while Instant::now() < deadline {
-        let shown = queued_results(service).into_iter().any(|result| {
-            matches!(&result, RuntimeStoreResult::UserDataTransferStatus { status } if status.phase == phase)
-        });
-        if shown {
+        if phase_shown(service, &phase) {
             return;
         }
         thread::sleep(Duration::from_millis(10));
@@ -101,6 +104,16 @@ fn start_export(service: &UserDataTransferService, code: &str) -> TcpStream {
     stream
 }
 
+/// Runs an export request that stays open until the answer, and returns its status and text.
+fn export_response(service: &UserDataTransferService, code: &str) -> (u16, String) {
+    let mut stream = start_export(service, code);
+    let mut bytes = Vec::new();
+    stream.read_to_end(&mut bytes).unwrap();
+    let response = String::from_utf8_lossy(&bytes).into_owned();
+    let status = response.split(' ').nth(1).unwrap().parse().unwrap();
+    (status, response)
+}
+
 fn export_while_asking(
     service: &UserDataTransferService,
     code: &str,
@@ -109,14 +122,7 @@ fn export_while_asking(
     service.observe_transport_playing(true);
     let asker = service.clone();
     let asker_code = code.to_string();
-    let request = thread::spawn(move || {
-        let mut stream = start_export(&asker, &asker_code);
-        let mut bytes = Vec::new();
-        stream.read_to_end(&mut bytes).unwrap();
-        let response = String::from_utf8_lossy(&bytes).into_owned();
-        let status = response.split(' ').nth(1).unwrap().parse().unwrap();
-        (status, response)
-    });
+    let request = thread::spawn(move || export_response(&asker, &asker_code));
     wait_for_phase(service, RuntimeUserDataTransferPhase::ConfirmExport);
     answer(service);
     request.join().unwrap()
@@ -175,6 +181,7 @@ fn canceling_an_export_while_playing_ends_the_request_with_an_error() {
 #[test]
 fn an_unanswered_export_question_times_out_with_an_error() {
     let (service, root, code) = open("export-gate-timeout");
+    // Nobody answers the question, so the timeout is the point; keep it short.
     service
         .inner
         .export_confirm_ms
@@ -220,10 +227,6 @@ impl crate::audio_priority::ProcessMemory for WatchingMemory {
 fn playback_stays_held_until_the_memory_lock_is_back() {
     let (service, root, _code) = open("export-gate-hold");
     let _acker = StopAcker::start(&service);
-    service
-        .inner
-        .transport_stop_ms
-        .store(30_000, Ordering::Relaxed);
     let hold = service.playback_hold_flag();
     let calls = Arc::new(Mutex::new(Vec::new()));
     let memory = WatchingMemory {
@@ -251,10 +254,6 @@ fn playback_stays_held_until_the_memory_lock_is_back() {
 fn a_failed_export_still_relocks_before_playback_is_released() {
     let (service, root, _code) = open("export-gate-hold-error");
     let _acker = StopAcker::start(&service);
-    service
-        .inner
-        .transport_stop_ms
-        .store(30_000, Ordering::Relaxed);
     let hold = service.playback_hold_flag();
     let calls = Arc::new(Mutex::new(Vec::new()));
     let memory = WatchingMemory {
@@ -317,13 +316,13 @@ fn confirming_a_restore_while_playing_stops_playback_before_the_backup_runs() {
 fn the_hold_is_set_before_the_transport_state_is_read() {
     let (service, root, code) = open("export-gate-order");
     let hold = service.playback_hold_flag();
-    // The fresh-state wait ends on the publication below, not on a clock a loaded host can outrun.
+    // The fresh-state wait must end on the publication below, not on a clock a loaded host can outrun.
     service
         .inner
         .fresh_transport_ms
         .store(30_000, Ordering::Relaxed);
     let asker = service.clone();
-    let request = thread::spawn(move || restore_request(&asker, "GET", "/export", &code, &[]));
+    let request = thread::spawn(move || export_response(&asker, &code));
     let deadline = Instant::now() + Duration::from_secs(5);
     while !hold.load(Ordering::Acquire) {
         assert!(Instant::now() < deadline, "the export never took the hold");
@@ -335,10 +334,7 @@ fn the_hold_is_set_before_the_transport_state_is_read() {
     let deadline = Instant::now() + Duration::from_secs(5);
     loop {
         service.observe_transport_playing(true);
-        let asked = queued_results(&service).into_iter().any(|result| {
-            matches!(&result, RuntimeStoreResult::UserDataTransferStatus { status }
-                if status.phase == RuntimeUserDataTransferPhase::ConfirmExport)
-        });
+        let asked = phase_shown(&service, &RuntimeUserDataTransferPhase::ConfirmExport);
         if asked {
             break;
         }
@@ -384,6 +380,11 @@ fn a_restore_stops_the_transport_even_when_the_published_state_says_stopped() {
 #[test]
 fn a_stopped_export_without_a_stop_acknowledgement_is_refused_before_it_runs() {
     let (service, root, code) = open("export-gate-no-ack");
+    // Nothing acknowledges the stop here, so the wait must run out; keep it short.
+    service
+        .inner
+        .transport_stop_ms
+        .store(100, Ordering::Relaxed);
 
     let (status, body) = restore_request(&service, "GET", "/export", &code, &[]);
 
@@ -398,6 +399,11 @@ fn a_stopped_export_without_a_stop_acknowledgement_is_refused_before_it_runs() {
 #[test]
 fn a_restore_that_cannot_stop_playback_fails_unchanged_before_the_backup() {
     let (service, root, code) = open("export-gate-restore-no-ack");
+    // Nothing acknowledges the stop here, so the wait must run out; keep it short.
+    service
+        .inner
+        .transport_stop_ms
+        .store(100, Ordering::Relaxed);
     let archive = restore_archive(&service, false);
     assert_eq!(
         restore_request(&service, "POST", "/restore", &code, &archive).0,

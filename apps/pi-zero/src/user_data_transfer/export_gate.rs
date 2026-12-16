@@ -27,11 +27,7 @@ fn stop_value(stop: TransportStop) -> u8 {
 }
 
 pub(super) const EXPORT_CONFIRM_LIFETIME: Duration = Duration::from_secs(60);
-pub(super) const TRANSPORT_STOP_WAIT: Duration = if cfg!(test) {
-    Duration::from_millis(400)
-} else {
-    Duration::from_secs(3)
-};
+pub(super) const TRANSPORT_STOP_WAIT: Duration = Duration::from_secs(3);
 pub(super) const FRESH_TRANSPORT_WAIT: Duration = Duration::from_millis(250);
 
 /// Where an HTTP export stands. An export runs with playback stopped: while the transport plays
