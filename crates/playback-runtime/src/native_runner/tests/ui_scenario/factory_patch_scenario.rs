@@ -220,7 +220,13 @@ fn expected_factory_patch_fixture() -> Value {
                     "name": "sequencer",
                     "build": {
                         "behaviorId": "sequencer",
-                        "sequencer": {},
+                        "sequencer": {
+                            "advanceSteps": 0,
+                            "pageX": 1,
+                            "pageY": 1,
+                            "pagesX": 1,
+                            "pagesY": 1
+                        },
                         "stepRate": "1/8",
                         "savedState": {
                             "tiles": [
