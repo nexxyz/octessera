@@ -185,6 +185,7 @@ impl NativeRunner {
         let Some(next_type) = self.menu.value_for_key(key) else {
             return false;
         };
+        let bpm = self.clock_bpm();
         let Some(bus) = self.fx_buses.get_mut(bus_index) else {
             return false;
         };
@@ -194,7 +195,7 @@ impl NativeRunner {
         };
         let old_type = slot.fx_type.clone();
         let slot = (&mut slot.fx_type, &mut slot.params, &mut slot.memory);
-        if !apply_fx_slot_type_value(slot, Value::from(next_type), is_valid_fx_bus_slot_type) {
+        if !apply_fx_slot_type_value(slot, Value::from(next_type), is_valid_fx_bus_slot_type, bpm) {
             return true;
         }
         if bus.auto_name {

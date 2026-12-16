@@ -78,6 +78,7 @@ impl NativeRunner {
         let Some(next_type) = self.menu.value_for_key(key) else {
             return false;
         };
+        let bpm = self.clock_bpm();
         let (Some(slot), Some(params), Some(memory)) = (
             self.global_fx_slots.get_mut(slot_index),
             self.global_fx_params.get_mut(slot_index),
@@ -91,6 +92,7 @@ impl NativeRunner {
             switched,
             Value::from(next_type),
             is_valid_global_fx_slot_type,
+            bpm,
         ) {
             return true;
         }

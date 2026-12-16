@@ -367,3 +367,55 @@ pub(crate) fn delay_auto_map_puts_the_active_time_row_on_aux_three() {
         assert_eq!(turn.key, format!("mixer.buses.0.slot1.delay.{field}"));
     }
 }
+
+/// A note-mode Delay brought back from the slot's type memory, by the Type row or a mapped
+/// type change, plays its note at the tempo now, not the time it had when it was put away; the
+/// mapped change's slot command is built from the stored params.
+#[test]
+pub(crate) fn a_note_mode_delay_restored_from_type_memory_plays_at_the_tempo_now() {
+    use super::super::tempo_modulation::{set_menu_enum, set_menu_number};
+    for mapped in [false, true] {
+        let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+        runner.transport.bpm = 120.0;
+        runner.fx_buses[0].slots[0].fx_type = "delay".into();
+        runner.fx_buses[0].slots[0].params = json!({ "timeMode": "note", "timeNote": "1/8", "timeMs": 250, "feedback": 0.35, "mixPct": 35 });
+        runner.rebuild_menu();
+        let key = "mixer.buses.0.slot1.type";
+        let switch = |runner: &mut NativeRunner, fx_type: &str| {
+            if mapped {
+                assert!(runner.apply_param_binding_value(
+                    key,
+                    json!(fx_type),
+                    &mut std::collections::BTreeMap::new()
+                ));
+            } else {
+                set_menu_enum(runner, key, fx_type);
+            }
+        };
+        switch(&mut runner, "chorus");
+        set_menu_number(&mut runner, "transport.bpm", 100);
+        runner.outbox.drain_audio_commands();
+
+        switch(&mut runner, "delay");
+
+        assert_eq!(
+            runner.fx_buses[0].slots[0].params["timeMs"], 300,
+            "{mapped}"
+        );
+        if mapped {
+            continue;
+        }
+        let sent =
+            runner
+                .outbox
+                .drain_audio_commands()
+                .into_iter()
+                .find_map(|command| match command {
+                    RuntimeAudioCommand::SetFxBusSlot {
+                        fx_type, params, ..
+                    } if fx_type == "delay" => params.get("timeMs").cloned(),
+                    _ => None,
+                });
+        assert_eq!(sent, Some(json!(300)));
+    }
+}

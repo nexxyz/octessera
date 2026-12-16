@@ -77,11 +77,13 @@ pub(in crate::native_runner) fn apply_i32_value(
 }
 
 /// Switches an FX slot to the type `value` names: the slot remembers the old type's params and
-/// plays the new type's remembered params, or its defaults on first use.
+/// plays the new type's remembered params, or its defaults on first use. A Delay lands with its
+/// note Time timed to `bpm`, the tempo note-mode delays play at now.
 pub(in crate::native_runner) fn apply_fx_slot_type_value(
     slot: (&mut String, &mut Value, &mut TypeMemory),
     value: Value,
     is_valid: fn(&str) -> bool,
+    bpm: f64,
 ) -> bool {
     let (slot_type, params, memory) = slot;
     let Some(value) = value.as_str().filter(|value| is_valid(value)) else {
@@ -91,6 +93,9 @@ pub(in crate::native_runner) fn apply_fx_slot_type_value(
         return false;
     }
     *params = memory.switch(slot_type, std::mem::take(params), value, fx_default_params);
+    if value == "delay" {
+        *params = crate::delay_timing::normalized_delay_params(params, bpm);
+    }
     *slot_type = value.into();
     true
 }

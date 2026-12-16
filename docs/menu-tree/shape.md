@@ -523,7 +523,7 @@ Instrument rows offered as modulation, XY, and Aux targets:
   `timeMs` is materialized, to the nearest ms, from `Time Note` and the current tempo with its
   fraction (with a BPM LFO's share), under external sync the incoming clock's measured tempo, and
   later BPM edits, an LFO on BPM, or a measured tempo moving, retime it (see Retiming in the
-  spec); ms mode stays manual. Runtime/audio commands carry `timeMs` only. `Time Mode` and
+  spec), as does a type switch back to a remembered note-mode Delay; ms mode stays manual. Runtime/audio commands carry `timeMs` only. `Time Mode` and
   `Time Note` are mapping targets (Aux turns, Faders, MIDI CC In, XY, layer X/Y; no LFO), offered
   while their row shows: a mapped change stores them as the menu edit does, swaps the row on a mode
   change, and reaches the delay as its new `Time`, a live parameter, without resetting the slot.
