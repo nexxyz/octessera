@@ -23,21 +23,24 @@ impl NativeRunner {
         behavior: NativeBehavior,
     ) -> Result<(), String> {
         let behavior_id = behavior.id().to_string();
-        let config = if behavior_id == self.active_behavior().id() {
+        let index = self.active_layer_index;
+        let previous_id = self.active_layer().behavior_id.clone();
+        let config = if behavior_id == previous_id {
             self.active_layer().behavior_config.clone()
         } else {
-            self.switch_layer_behavior_config(self.active_layer_index, &behavior_id)
+            self.switch_layer_behavior_config(index, &behavior_id)
         };
-        if let Some(layer) = self.layers.get_mut(self.active_layer_index) {
-            layer.behavior_id = behavior_id.clone();
+        self.layers[index].behavior_id = behavior_id.clone();
+        if let Err(error) =
+            self.replace_layer_engine_with_config(index, behavior, config.clone(), None)
+        {
+            self.layers[index].behavior_id = previous_id.clone();
+            if behavior_id != previous_id {
+                self.undo_behavior_config_switch(index, &behavior_id, config, &previous_id);
+            }
+            return Err(error);
         }
-        self.replace_layer_engine_with_config(
-            self.active_layer_index,
-            behavior,
-            config.clone(),
-            None,
-        )?;
-        self.set_layer_behavior_config(self.active_layer_index, config);
+        self.set_layer_behavior_config(index, config);
         Ok(())
     }
 
