@@ -1,9 +1,10 @@
-use crate::delay_timing::normalized_delay_params;
+use crate::delay_timing::note_ms;
 use crate::native_menu::{
     delay_time_field, delay_time_row_item, play_fx_param_row, NativeMenuItem,
 };
 use crate::protocol::RuntimeAudioCommand;
 use realtime_engine::synth::FxParamId;
+use serde_json::Value;
 
 use super::play_fx::config::{play_fx_hidden_timing_row, play_fx_param_key, play_fx_param_specs};
 
@@ -42,7 +43,6 @@ impl NativeRunner {
         if *params == before {
             return false;
         }
-        self.play_live.bus_delay_bpm = None;
         if param_path == "timeMode" {
             let params = params.clone();
             self.show_fx_slot_param_rows(bus_index, slot_index, "delay", &params);
@@ -90,46 +90,38 @@ impl NativeRunner {
         Some(play_fx_param_row(fx_type, spec, stored(param)? as i32))
     }
 
-    pub(super) fn retime_note_mode_bus_delays(&mut self) -> bool {
-        let bpm = self.play_fx_tempo_bpm();
-        self.play_live.bus_delay_bpm = Some(bpm);
-        let mut changed = false;
-        let mut commands = Vec::new();
-        for (bus_index, bus) in self.fx_buses.iter_mut().enumerate() {
+    /// Times each note-mode bus Delay's Time to `bpm` and sends the delays whose Time moved.
+    pub(super) fn retime_note_mode_bus_delays(&mut self, bpm: f64) {
+        for bus_index in 0..self.fx_buses.len() {
             for slot_index in 0..3 {
-                let (fx_type, params) = bus.slot_mut(slot_index).expect("three bus FX slots");
-                if fx_type != "delay" {
+                let slot = self.fx_buses[bus_index].slot_mut(slot_index);
+                let Some(time_ms) = retime_note_delay(slot, bpm) else {
                     continue;
-                }
-                let normalized = normalized_delay_params(params, bpm);
-                if normalized
-                    .get("timeMode")
-                    .and_then(serde_json::Value::as_str)
-                    != Some("note")
-                {
-                    *params = normalized;
-                    continue;
-                }
-                let before = params.get("timeMs").cloned();
-                *params = normalized;
-                if params.get("timeMs") != before.as_ref() {
-                    changed = true;
-                    if let Some(time_ms) = params.get("timeMs").and_then(serde_json::Value::as_f64)
-                    {
-                        commands.push(RuntimeAudioCommand::SetFxBusParam {
-                            bus_index,
-                            slot_index,
-                            generation: 0,
-                            param: FxParamId::TimeMs,
-                            value: time_ms as f32,
-                        });
-                    }
-                }
+                };
+                self.queue_audio_command(RuntimeAudioCommand::SetFxBusParam {
+                    bus_index,
+                    slot_index,
+                    generation: 0,
+                    param: FxParamId::TimeMs,
+                    value: time_ms as f32,
+                });
             }
         }
-        for command in commands {
-            self.queue_audio_command(command);
-        }
-        changed
     }
+}
+
+/// A note-mode delay's Time at `bpm`, stored in its params when it moved; `None` for any other
+/// slot or a Time that stays.
+fn retime_note_delay(slot: Option<(&mut String, &mut Value)>, bpm: f64) -> Option<i32> {
+    let (fx_type, params) = slot?;
+    if fx_type != "delay" || params.get("timeMode")?.as_str()? != "note" {
+        return None;
+    }
+    let time_ms = note_ms(params.get("timeNote")?.as_str()?, bpm);
+    let stored = params.get_mut("timeMs")?;
+    if stored.as_i64() == Some(i64::from(time_ms)) {
+        return None;
+    }
+    *stored = Value::from(time_ms);
+    Some(time_ms)
 }

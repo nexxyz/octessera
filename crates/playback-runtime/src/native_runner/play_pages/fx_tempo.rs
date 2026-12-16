@@ -8,13 +8,15 @@ use super::super::{NativeRunner, SyncSource};
 
 /// A clock gap this long means the external clock stopped, so the next beat is measured anew.
 const CLOCK_GAP: Duration = Duration::from_millis(250);
-/// Tempo-synced Play FX are retimed when the measured clock moves by more than this share, so
-/// clock jitter does not keep bending a held dub throw's echoes.
-const RETIME_SHARE: f64 = 0.01;
-
-/// A bus Delay is retimed when the measured clock moves this far off the whole BPM it was timed
-/// to, so a one-BPM master change retimes it and clock jitter does not.
-const BUS_DELAY_BAND_BPM: f64 = 0.75;
+/// Everything timed in notes is retimed once the tempo is off the one it was timed to by more
+/// than this share: less than one BPM at 240 (0.42%), so every BPM step retimes, and small
+/// enough that a BPM LFO moves a delay's time in short glided steps rather than audible jumps.
+const RETIME_SHARE: f64 = 0.0025;
+/// A measured clock reading this far off the measured tempo moves it at once; a nearer one
+/// moves it only once the reading before is off it by more than the retime share to the same
+/// side, so clock jitter, one outlier bar or one late clock (which reads a bar slow and the next
+/// fast) leaves the tempo alone.
+const MEASURED_JUMP_SHARE: f64 = 0.01;
 
 /// Whether `bpm` is off the tempo something was `timed` to by more than the retime share.
 fn moved_off(bpm: f64, timed: Option<f64>) -> bool {
@@ -22,13 +24,15 @@ fn moved_off(bpm: f64, timed: Option<f64>) -> bool {
 }
 
 /// The external MIDI clock's tempo, measured over each whole 4/4 bar of clock pulses, and over
-/// its first beat after the clock starts again; the last measured tempo holds until then.
+/// its first beat after the clock starts again; the last measured tempo holds until then. A
+/// reading moves the tempo as `MEASURED_JUMP_SHARE` says.
 #[derive(Clone, Debug, Default)]
 pub(in crate::native_runner) struct ExternalClockTempo {
     beat_start: Option<Instant>,
     last_clock: Option<Instant>,
     pulses: u64,
     bpm: Option<f64>,
+    reading: Option<f64>,
     restarted: bool,
     read: Option<ClockArrival>,
     unread: u32,
@@ -63,9 +67,19 @@ impl ExternalClockTempo {
         self.beat_start = Some(now);
         let beats = self.pulses as f64 / BEAT_PULSES as f64;
         self.pulses = 0;
-        let bpm = clamp_visible_bpm(60.0 * beats / seconds.max(f64::EPSILON));
-        self.bpm = Some(bpm);
-        Some(bpm)
+        let reading = clamp_visible_bpm(60.0 * beats / seconds.max(f64::EPSILON));
+        let previous = self.reading.replace(reading);
+        let moves = self.bpm.is_none_or(|bpm| {
+            let off = |other: f64| {
+                moved_off(other, Some(bpm)) && (other - bpm).signum() == (reading - bpm).signum()
+            };
+            (reading - bpm).abs() > bpm * MEASURED_JUMP_SHARE
+                || (off(reading) && previous.is_none_or(off))
+        });
+        if moves {
+            self.bpm = Some(reading);
+        }
+        self.bpm
     }
 
     pub(in crate::native_runner) fn bpm(&self) -> Option<f64> {
@@ -96,32 +110,37 @@ impl ExternalClockTempo {
 
 impl NativeRunner {
     /// Sets the sync source. Leaving External forgets the measured tempo, so a return to it
-    /// starts from the set BPM until its first beat is timed. A held Play FX retimes to the
-    /// tempo it now follows.
+    /// starts from the set BPM until its first beat is timed. What is timed in notes retimes to
+    /// the tempo it now follows.
     pub(in crate::native_runner) fn set_sync_source(&mut self, sync_source: SyncSource) {
         if self.transport.sync_source == SyncSource::External && sync_source != SyncSource::External
         {
             self.play_live.external_clock = ExternalClockTempo::default();
         }
         self.transport.sync_source = sync_source;
-        self.retime_held_play_fx_if_tempo_moved();
+        self.retime_note_synced();
     }
 
-    /// Retimes the held Play FX when the tempo they follow has moved off the one they were timed to.
-    pub(in crate::native_runner) fn retime_held_play_fx_if_tempo_moved(&mut self) {
-        let held = self.play_live.held_fx_bpm;
-        if held.is_some() && moved_off(self.play_fx_tempo_bpm(), held) {
-            self.retime_held_play_fx();
-        }
-    }
-
-    /// The tempo tempo-synced Play FX follow: the measured external clock under external sync,
-    /// otherwise the transport tempo.
+    /// The tempo the clock follows before an LFO rides it: the measured external clock under
+    /// external sync, otherwise the set tempo.
     pub(in crate::native_runner) fn play_fx_tempo_bpm(&self) -> f64 {
         match self.play_live.external_clock.bpm() {
             Some(bpm) if self.transport.sync_source == SyncSource::External => bpm,
             _ => self.transport.bpm,
         }
+    }
+
+    /// Retimes what is timed in notes and sounds, the note-mode bus Delays and the held
+    /// tempo-synced Play FX, once the tempo has moved off the one they were timed to by more
+    /// than the retime share.
+    pub(in crate::native_runner) fn retime_note_synced(&mut self) {
+        let bpm = self.play_fx_tempo_bpm();
+        if !moved_off(bpm, self.play_live.timed_bpm) {
+            return;
+        }
+        self.play_live.timed_bpm = Some(bpm);
+        self.retime_note_mode_bus_delays(bpm);
+        self.retime_held_play_fx(bpm);
     }
 
     /// Measures the tempo with the current clock read's next clock, at its arrival; returns how
@@ -146,39 +165,16 @@ impl NativeRunner {
                 })
     }
 
-    /// Retimes the held Play FX and the note-mode bus Delays once the tempo has moved off the
-    /// one they were timed to, so a slow drift retimes them once it adds up. A bus Delay follows a
-    /// move over 1%, and over the 0.75 BPM band, at once, a smaller one only once the reading
-    /// before is off to the same side, so one outlier bar or one late clock, which reads a bar
-    /// slow and the next fast, does not retime it, nor a slow master on a half BPM.
+    /// Measures the external clock with a clock that arrived at `now`, and retimes what is timed
+    /// in notes once a bar has moved the tempo.
     pub(in crate::native_runner) fn observe_external_clock_tempo_at(&mut self, now: Instant) {
-        let previous = self.play_live.external_clock.bpm();
-        if self.play_live.external_clock.observe(now).is_none() {
-            return;
-        }
-        let bpm = self.play_fx_tempo_bpm();
-        let timed = self.play_live.bus_delay_bpm;
-        let off_band = |reading: f64| {
-            timed.is_none_or(|timed| {
-                (reading - timed).abs() > BUS_DELAY_BAND_BPM
-                    && (reading - timed).signum() == (bpm - timed).signum()
-            })
-        };
-        let far_off = timed.is_none_or(|timed| {
-            (bpm - timed).abs() > (timed * RETIME_SHARE).max(BUS_DELAY_BAND_BPM)
-        });
-        if far_off || (off_band(bpm) && previous.is_none_or(off_band)) {
-            self.retime_note_mode_bus_delays();
-        }
-        if self.play_live.held_fx_bpm.is_some() && moved_off(bpm, self.play_live.held_fx_bpm) {
-            self.retime_held_play_fx();
+        if self.play_live.external_clock.observe(now).is_some() {
+            self.retime_note_synced();
         }
     }
 
-    /// Sends the held tempo-synced Play FX their lengths at the current tempo.
-    pub(in crate::native_runner) fn retime_held_play_fx(&mut self) {
-        let bpm = self.play_fx_tempo_bpm();
-        self.play_live.held_fx_bpm = Some(bpm);
+    /// Sends the held tempo-synced Play FX their lengths at `bpm`.
+    pub(in crate::native_runner) fn retime_held_play_fx(&mut self, bpm: f64) {
         let updates = self
             .active_play_fx
             .iter()

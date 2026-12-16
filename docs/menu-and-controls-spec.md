@@ -295,13 +295,19 @@ Aux mappings modal:
   is used only before the clock's first beat is timed. The last measured tempo holds across a
   config or patch load and across a clock restart (the clock gone for a moment), where the first
   full beat after the restart sets the tempo. Leaving external sync forgets it, so switching back
-  starts from the set BPM until the first beat is timed again. A bus Delay is retimed once the measured tempo has
-  moved by more than 1%, and more than 0.75 BPM, from the tempo it was timed to, or more than 0.75 BPM off it to the
-  same side in two readings in a row, so one outlier bar, or one late clock that reads a bar slow
-  and the next fast, leaves it alone, and also when the sync source switches;
-  held Play FX are retimed only once it has moved by more than 1% from the tempo they
-  were timed to. Clocks that arrive together in one read are each timed by their own arrival, so
-  they measure the same tempo as clocks arriving one at a time.
+  starts from the set BPM until the first beat is timed again. A bar's reading moves the measured
+  tempo at once when it is more than 1% off it, a nearer one only once the reading before is off
+  it by more than 0.25% to the same side, so clock jitter, one outlier bar, or one late clock that
+  reads a bar slow and the next fast, leaves the tempo alone. Clocks that arrive together in one
+  read are each timed by their own arrival, so they measure the same tempo as clocks arriving one
+  at a time.
+- Retiming: what is timed in notes and still sounds (a note-mode bus Delay's Time, held
+  tempo-synced Play FX) follows one rule: it is retimed once the tempo it follows has moved more
+  than 0.25% off the tempo it was last timed to (less than one BPM even at 240, so every BPM step
+  retimes), and when the sync source switches or a config or patch loads. A bus Delay glides to
+  its new Time (as on a Time edit); a Trance Gate keeps its place in the chop; a Stutter fades its
+  repeats and captures a fresh slice; a Dub Throw's echoes bend to the new time. Notes already
+  sounding keep their length.
 - Late pulses: when the runtime falls behind and catches up several pulses in one read, every
   pulse still advances behaviors, Arp clocks, the Looper, LFOs, modulation and random draws, and
   plays its releases. When a read catches up more than a beat, no pulse before its last strikes

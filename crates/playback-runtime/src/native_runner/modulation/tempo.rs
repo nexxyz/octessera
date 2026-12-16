@@ -27,8 +27,7 @@ impl NativeRunner {
             return false;
         }
         self.transport.bpm = bpm;
-        self.retime_note_mode_bus_delays();
-        self.retime_held_play_fx();
+        self.retime_note_synced();
         true
     }
 

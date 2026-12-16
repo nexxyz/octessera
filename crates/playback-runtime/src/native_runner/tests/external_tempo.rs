@@ -356,3 +356,50 @@ fn clocks_read_together_are_each_timed_by_their_own_arrival() {
     let lengths = alone.iter().map(|note| note.2).collect::<Vec<_>>();
     assert!(lengths.first() != lengths.last(), "{lengths:?}");
 }
+
+/// A note-mode bus Delay and a held Trance Gate retime by one rule: on the same bar, once a
+/// confirmed master move of 0.5% has taken the tempo more than 0.25% off the one they were
+/// timed to, and not for a move under it.
+#[test]
+fn a_bus_delay_and_a_held_play_fx_retime_on_the_same_bar() {
+    let gate =
+        json!({ "fxType": "trance_gate", "targetKey": "master", "params": { "rateNote": 3 } });
+    let mut runner = super::play_fx_takeover::mapped_runner(vec![(0, gate)]);
+    runner.transport.sync_source = SyncSource::External;
+    runner.fx_buses[0].slots[0].fx_type = "delay".into();
+    runner.fx_buses[0].slots[0].params = json!({ "timeMode": "note", "timeNote": "1/4", "timeMs": 500, "feedback": 0.35, "mixPct": 35 });
+    let mut at = Instant::now();
+    runner.observe_external_clock_tempo_at(at);
+    clocks(&mut runner, &mut at, 120.0, 24 + 96);
+    let _ = super::play_fx_takeover::press(&mut runner, 0);
+    let retimes = |runner: &mut NativeRunner| {
+        let commands = runner.outbox.drain_audio_commands();
+        let delay = commands.iter().any(|command| {
+            matches!(
+                command,
+                RuntimeAudioCommand::SetFxBusParam {
+                    param: realtime_engine::synth::FxParamId::TimeMs,
+                    ..
+                }
+            )
+        });
+        let gate = commands
+            .iter()
+            .any(|command| matches!(command, RuntimeAudioCommand::MomentaryFxUpdate { .. }));
+        (delay, gate)
+    };
+    let _ = retimes(&mut runner);
+    for _ in 0..3 {
+        clocks(&mut runner, &mut at, 120.24, 96);
+        assert_eq!(retimes(&mut runner), (false, false), "0.2% stays");
+    }
+    clocks(&mut runner, &mut at, 120.6, 96);
+    assert_eq!(
+        retimes(&mut runner),
+        (false, false),
+        "one reading is not a move"
+    );
+    clocks(&mut runner, &mut at, 120.6, 96);
+    assert_eq!(retimes(&mut runner), (true, true));
+    assert_eq!(runner.fx_buses[0].slots[0].params["timeMs"], 498);
+}

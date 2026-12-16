@@ -380,7 +380,7 @@ fn a_retimed_held_effect_keeps_the_rate_turned_since_it_began_sounding() {
     set_menu_number(&mut runner, "play.fx.trance_gate.rateNote", 5);
     let _ = runner.outbox.drain_audio_commands();
 
-    runner.retime_held_play_fx();
+    runner.retime_held_play_fx(runner.transport.bpm);
 
     let pulses = crate::timing_units::note_unit_to_pulses(
         crate::native_runner::play_fx::config::play_fx_note_unit(5),

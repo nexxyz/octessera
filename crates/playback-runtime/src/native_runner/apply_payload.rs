@@ -122,12 +122,9 @@ impl NativeRunner {
             self.audio_revisions.revision,
         );
         let source_revision = prepared.source_revision;
-        let held_fx_bpm = self.play_live.held_fx_bpm;
         self.commit_transaction_candidate(candidate, source_revision, plan)?;
-        if matches!(kind, LoadKind::FullConfig) {
-            self.play_live.held_fx_bpm = held_fx_bpm;
-            self.retime_held_play_fx_if_tempo_moved();
-        }
+        self.play_live.timed_bpm = None;
+        self.retime_note_synced();
         for held in held_play_fx {
             self.queue_audio_command(crate::protocol::RuntimeAudioCommand::MomentaryFxStop {
                 id: held.voice_id,

@@ -118,7 +118,6 @@ impl NativeRunner {
         value: Value,
     ) -> bool {
         let bpm = self.play_fx_tempo_bpm();
-        self.play_live.bus_delay_bpm = None;
         let back_to_ms = param_path == "timeMode" && value.as_str() == Some("ms");
         let Some(bus) = self.fx_buses.get_mut(bus_index) else {
             return false;
