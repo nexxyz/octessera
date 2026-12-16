@@ -323,7 +323,7 @@ The menu lists the technical bank, then the musical bank, then Recording.
 
 | FX Type | Rows | Behavior |
 |---|---|---|
-| `stutter` | Rate Mode `Hz \| note` (default Hz), Rate `1..32 Hz` (default 8, Hz mode) or Rate Note `1/32T..1/4` (default 1/16, note mode), Depth `0..100` (default 100) | Captures a short segment on press and loops it, and keeps it while held: a Rate or tempo change plays the next repeat at the new length. Rate sets segment length (longer at lower rates, at most 1 s); Depth sets wet mix. A ~2 ms ease-in and a loop-wrap crossfade prevent clicks. |
+| `stutter` | Rate Mode `Hz \| note` (default Hz), Rate `1..32 Hz` (default 8, Hz mode) or Rate Note `1/32T..1/4` (default 1/16, note mode), Depth `0..100` (default 100) | Captures a short segment on press and loops it, and keeps it while held: a Rate or tempo change plays the next repeat at the new length, and a longer repeat runs on into the audio recorded after the slice. Rate sets segment length (longer at lower rates, at most 1 s); Depth sets wet mix. A ~2 ms ease-in and a loop-wrap crossfade prevent clicks. |
 | `freeze` | Mix `0..100` (default 100), Release `10..5000` (default 500) | Captures the early sound burst (about a 120 ms injection window) into a long reverb tail that sustains while held with no new input, darkening and fading over a few seconds. On release the tail fades over Release, then the effect is removed. |
 | `filter_sweep` | Cutoff `0..100` (default 84), Res `0..100` (default 0), Sweep In `10..3000 ms` (default 120), Sweep Out `10..3000 ms` (default 180) | Starts fully open (about 20 kHz, inaudible) and sweeps to the target lowpass cutoff over Sweep In; on release sweeps back open over Sweep Out and is removed. A new target while held (a takeover or an edit) glides there from the current cutoff over Sweep In, evenly in octaves. Cutoff 0 targets 120 Hz (darkest) and 100 targets 8 kHz, evenly in octaves (84 is about 4.1 kHz). |
 | `pitch_shift` | Mix `0..100` (default 100), Semitones `-24..24`, Cents `-100..100`, Slide In `10..3000 ms` (default 120), Slide Out `10..3000 ms` (default 180) | Pitch glides linearly in octaves; a new interval while held (a takeover or an edit) glides there from the current pitch over Slide In. The fixed `PITCH_FILL_FRAMES=1088` live-input fill and the fixed 10 ms wet/dry anti-click envelopes are independent of the slides. |
@@ -342,7 +342,8 @@ they follow the tempo the clock plays (the set BPM with any LFO on it, or under 
 measured incoming clock), retimed by the `Retiming` rule in
 [Transport](../menu-and-controls-spec.md#transport). A tempo
 change while one is held retimes it: the gate keeps
-its place in the period, the stutter keeps its slice and plays the next repeat at the new length,
+its place in the period, the stutter keeps its slice and plays the next repeat at the new length
+(a longer one runs on into the audio recorded after the slice),
 and the echo time glides over about 50 ms.
 
 The `ms` rows use the curved time steps from

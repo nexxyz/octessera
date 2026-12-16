@@ -1,4 +1,4 @@
-//! Stopped or paused, both Timings arpeggiate the keys held at the patch's tempo from the first
+//! Stopped or paused, both Timings arpeggiate the keys held at the clock's tempo from the first
 //! key, on the runner's own ticks; Play puts a pool still held on the warped clock, Synced on
 //! its grid.
 
@@ -48,7 +48,7 @@ fn near(a: Instant, b: Instant) -> bool {
 }
 
 /// Stopped or paused, a held chord plays its first turn at once and one turn a Speed after, at
-/// the patch's tempo, in either Timing; the host wakes the runner at each turn.
+/// the clock's tempo, in either Timing; the host wakes the runner at each turn.
 #[test]
 fn stopped_or_paused_held_keys_arpeggiate_at_the_clock_tempo() {
     for (transport, timing) in [
@@ -98,7 +98,7 @@ fn a_stopped_arp_takes_a_tempo_change_on_its_next_turn() {
     assert_eq!(runner.next_arp_deadline(), Some(next + slow));
 }
 
-/// A chord held down while playing goes on arpeggiating at the patch's tempo through a Pause, as
+/// A chord held down while playing goes on arpeggiating at the clock's tempo through a Pause, as
 /// through Play from Stopped: the keys still down stay in their pool, the next turn a sixteenth
 /// after the one played at Pause rather than at once. A Stop from the Play key,
 /// the host or an external MIDI Stop lets them go: the Arp stops, the key-ups end nothing, and a

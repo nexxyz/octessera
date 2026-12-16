@@ -308,7 +308,8 @@ Aux mappings modal:
   retimes). A config or patch load always retimes them; a sync source switch retimes them only
   when the tempo they now follow is more than 0.25% off. A bus Delay glides to
   its new Time (as on a Time edit); a Trance Gate keeps its place in the chop; a Stutter keeps the
-  slice it caught on the press and plays its next repeat at the new length; a held Dub Throw's
+  slice it caught on the press and plays its next repeat at the new length (a longer repeat runs
+  on into the audio recorded after the slice); a held Dub Throw's
   echoes bend to the new time. Notes already sounding keep their length.
 - Late pulses: when the runtime falls behind and catches up several pulses in one read, every
   pulse still advances behaviors, Arp clocks, the Looper, LFOs, modulation and random draws, and

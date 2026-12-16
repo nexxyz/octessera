@@ -193,7 +193,9 @@ impl NativeRunner {
             let Some(params) = active.synced.as_mut() else {
                 continue;
             };
-            params.insert("tempoBpm".into(), serde_json::json!(bpm));
+            if let Some(tempo) = params.get_mut("tempoBpm") {
+                *tempo = serde_json::json!(bpm);
+            }
             let update = RuntimeAudioCommand::MomentaryFxUpdate {
                 id: active.voice_id.clone(),
                 epoch: 0,
