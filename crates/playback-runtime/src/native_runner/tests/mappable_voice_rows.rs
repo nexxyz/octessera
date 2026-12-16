@@ -392,36 +392,27 @@ fn delay_time_mode_and_time_note_follow_cc_and_aux_turns() {
     }
 }
 
+/// A mapped Time Note steps through note indexes and reaches the delay as its clock pulses.
 #[test]
-fn a_mapped_delay_time_note_reaches_the_delay_as_its_live_time() {
+fn a_mapped_delay_time_note_reaches_the_delay_as_its_live_pulses() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     note_delay(&mut runner);
     runner.rebuild_menu();
     let key = "mixer.buses.0.slot1.delay.timeNote";
-    let Some(NativeMenuValue::Enum { options, .. }) =
+    let Some(NativeMenuValue::Number { min, max, .. }) =
         runner.menu.item_for_key(key).map(|item| item.value)
     else {
-        panic!("{key} is no choice row");
+        panic!("{key} is no number row");
     };
-    let mut binding = numeric_binding(key, 0.0, (options.len() - 1) as f64);
-    binding.kind = "enum".into();
-    binding.options = options.clone();
-    let commands = modulate_to_max(&mut runner, binding);
-    let params = &runner.fx_buses[0].slots[0].params;
-    assert_eq!(params["timeNote"], json!(options.last().unwrap()));
-    let time_ms = params["timeMs"].as_f64().unwrap() as f32;
+    assert_eq!((min, max), (0, 11));
+    let commands = modulate_to_max(&mut runner, numeric_binding(key, 0.0, 11.0));
+    assert_eq!(runner.fx_buses[0].slots[0].params["timeNote"], 11);
     assert!(
         commands.iter().any(|command| matches!(
             command,
             RuntimeAudioCommand::SetFxBusParam { bus_index: 0, slot_index: 0, param, value, .. }
-                if *param == realtime_engine::synth::FxParamId::TimeMs && *value == time_ms
+                if *param == realtime_engine::synth::FxParamId::TimePulses && *value == 96.0
         )),
-        "{commands:?}"
-    );
-    assert!(
-        !commands
-            .iter()
-            .any(|command| matches!(command, RuntimeAudioCommand::SetFxBusSlot { .. })),
         "{commands:?}"
     );
 }

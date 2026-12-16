@@ -306,8 +306,8 @@ Aux mappings modal:
   tempo-synced Play FX held or still ringing, an Arp's turn waiting while stopped or paused) follows one rule: it is retimed once the tempo it follows has moved more
   than 0.25% off the tempo it was last timed to (less than one BPM even at 240, so every BPM step
   retimes). A config or patch load always retimes them; a sync source switch retimes them only
-  when the tempo they now follow is more than 0.25% off. A bus Delay glides to
-  its new Time (as on a Time edit); a Trance Gate keeps its place in the chop; a Stutter keeps the
+  when the tempo they now follow is more than 0.25% off. A note-mode bus Delay
+  plays its note at the engine tempo clock's tempo and glides to its new Time (as on a Time edit); a Trance Gate keeps its place in the chop; a Stutter keeps the
   slice it caught on the press and plays its next repeat at the new length (a longer repeat runs
   on into the audio recorded after the slice); a Dub Throw's
   echoes bend to the new time, held or still ringing after you let go. Notes already sounding keep their length.

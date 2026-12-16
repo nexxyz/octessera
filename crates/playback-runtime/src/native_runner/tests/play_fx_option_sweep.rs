@@ -40,7 +40,7 @@ fn init_synth() -> InstrumentSlotConfig {
 /// Interleaved stereo of the stabs with `fx_type` held from `PRESS_AT` to `RELEASE_AT`.
 fn render(synth: &InstrumentSlotConfig, fx_type: &str, key: &str, value: i64) -> Vec<f32> {
     let defaults = PlayFxConfig::sanitized(fx_type, "master", |_| None).params;
-    let hidden = play_fx_hidden_timing_row(&|param| defaults.get(param).copied(), key);
+    let hidden = play_fx_hidden_timing_row(fx_type, &|param| defaults.get(param).copied(), key);
     let config = PlayFxConfig::sanitized(fx_type, "master", |param| {
         if param == key {
             return Some(value);

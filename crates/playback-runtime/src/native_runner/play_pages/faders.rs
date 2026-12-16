@@ -225,7 +225,7 @@ impl NativeRunner {
                 ));
             }
             return Ok(self
-                .hidden_delay_time_item(key)
+                .hidden_timing_item(key)
                 .map_or(BoundEdit::Inactive, |hidden| {
                     BoundEdit::Shown(row_value_text(&hidden))
                 }));

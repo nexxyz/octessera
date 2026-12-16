@@ -6,13 +6,12 @@ pub(super) fn apply_mixer_payload(
     mixer: Option<&MixerDto>,
     fx_buses: &mut [NativeFxBus],
     global_fx: GlobalFxSlots<'_>,
-    bpm: f64,
 ) {
     let Some(mixer) = mixer else {
         return;
     };
     for (payload, bus) in mixer.buses.iter().flatten().zip(fx_buses.iter_mut()) {
-        apply_fx_bus_payload(payload, bus, bpm);
+        apply_fx_bus_payload(payload, bus);
     }
     let slots = mixer
         .master
@@ -25,7 +24,7 @@ pub(super) fn apply_mixer_payload(
             params: params[index].take(),
             memory: std::mem::take(&mut memory[index]),
         };
-        apply_fx_slot_payload(Some(payload), &mut slot, bpm, false);
+        apply_fx_slot_payload(Some(payload), &mut slot, false);
         (types[index], params[index], memory[index]) = (slot.fx_type, slot.params, slot.memory);
     }
 }
@@ -34,12 +33,12 @@ pub(super) fn apply_mixer_payload(
 pub(in crate::native_runner) type GlobalFxSlots<'a> =
     (&'a mut [String], &'a mut [Value], &'a mut [TypeMemory]);
 
-fn apply_fx_bus_payload(payload: &FxBusDto, bus: &mut NativeFxBus, bpm: f64) {
+fn apply_fx_bus_payload(payload: &FxBusDto, bus: &mut NativeFxBus) {
     let [slot1, slot2, slot3] = &mut bus.slots;
-    apply_fx_slot_payload(payload.slot1.as_ref(), slot1, bpm, true);
-    apply_fx_slot_payload(payload.slot2.as_ref(), slot2, bpm, true);
+    apply_fx_slot_payload(payload.slot1.as_ref(), slot1, true);
+    apply_fx_slot_payload(payload.slot2.as_ref(), slot2, true);
     if let Some(payload) = &payload.slot3 {
-        apply_fx_slot_payload(Some(payload), slot3, bpm, true);
+        apply_fx_slot_payload(Some(payload), slot3, true);
     } else {
         *slot3 = FxSlot::default();
     }
@@ -59,7 +58,7 @@ fn apply_fx_bus_payload(payload: &FxBusDto, bus: &mut NativeFxBus, bpm: f64) {
 
 /// Loads a bus (`bus`) or master slot: its type, that type's params, and the params of each
 /// other type the payload names.
-fn apply_fx_slot_payload(slot: Option<&FxSlotDto>, target: &mut FxSlot, bpm: f64, bus: bool) {
+fn apply_fx_slot_payload(slot: Option<&FxSlotDto>, target: &mut FxSlot, bus: bool) {
     let Some(slot) = slot else {
         return;
     };
@@ -81,7 +80,7 @@ fn apply_fx_slot_payload(slot: Option<&FxSlotDto>, target: &mut FxSlot, bpm: f64
         slot.types
             .get(kind)
             .filter(|params| params.is_object())
-            .map(|params| sanitized_fx_params(params, kind, bpm))
+            .map(|params| sanitized_fx_params(params, kind))
     };
     if let Some(params) = params(&target.fx_type) {
         target.params = params;
@@ -94,9 +93,9 @@ fn apply_fx_slot_payload(slot: Option<&FxSlotDto>, target: &mut FxSlot, bpm: f64
     );
 }
 
-fn sanitized_fx_params(params: &Value, slot_type: &str, bpm: f64) -> Value {
+fn sanitized_fx_params(params: &Value, slot_type: &str) -> Value {
     if slot_type == "delay" {
-        crate::delay_timing::normalized_delay_params(params, bpm)
+        crate::delay_timing::normalized_delay_params(params)
     } else {
         let mut params = crate::delay_timing::strip_invalid_timing_metadata(params);
         if slot_type == "duck" {

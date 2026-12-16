@@ -1,4 +1,6 @@
 use super::super::fx_param_specs::fx_field_param;
+use super::super::menu_apply::fast_fx_bus::live_fx_paths;
+use super::super::timing_rows::note_pulses;
 use super::super::{NativeParamBinding, NativeRunner, Value};
 use super::target::Endpoint;
 use crate::native_runner::InstrumentType;
@@ -315,10 +317,10 @@ pub(super) fn materialize_endpoint_commands(
     }
 }
 
-/// A delay in note mode keeps the time its note and the tempo give it, as a menu or Aux edit of
+/// A delay in note mode plays the time its note and the tempo give it, as a menu or Aux edit of
 /// its Time does, so a mapped Time in ms does not move it.
 pub(super) fn delay_time_is_synced(fx_type: &str, persistent: &Value) -> bool {
-    fx_type == "delay" && persistent["timeMode"] == "note"
+    fx_type == "delay" && persistent["timeMode"] == 1
 }
 
 /// An FX slot's stored params with the modulated `values` under `prefix` laid over them.
@@ -328,21 +330,22 @@ fn fx_slot_audio_params(
     prefix: &str,
     values: &BTreeMap<String, f64>,
 ) -> BTreeMap<String, Value> {
-    let mut params =
-        super::super::menu_apply::fast_fx_bus::audio_params_for_fx(fx_type, persistent);
+    let mut params = persistent.clone();
     let time_synced = delay_time_is_synced(fx_type, persistent);
     for (key, value) in values {
         if let Some(field) = key.strip_prefix(prefix) {
             if time_synced && field == "timeMs" {
                 continue;
             }
-            params.insert(
-                field.into(),
-                super::super::fx_param_codec::display_to_storage(field, *value),
-            );
+            if let Some(params) = params.as_object_mut() {
+                params.insert(
+                    field.into(),
+                    super::super::fx_param_codec::display_to_storage(field, *value),
+                );
+            }
         }
     }
-    params
+    super::super::menu_apply::fast_fx_bus::audio_params_for_fx(fx_type, &params)
 }
 
 /// One live param command per active key under `prefix`, `None` unless every key is a realtime-safe
@@ -357,24 +360,27 @@ fn live_fx_param_commands(
 ) -> Option<Vec<RuntimeAudioCommand>> {
     let mut commands = Vec::new();
     let mut skipped = false;
+    let fx_type = prefix.trim_end_matches('.').rsplit('.').next()?;
     for key in keys {
         let field = key.strip_prefix(prefix)?;
         if time_synced && field == "timeMs" {
             skipped = true;
             continue;
         }
-        let (field, key) = match field {
-            // A delay's Time Mode and Time Note land on its Time, which the binding has stored.
-            "timeMode" | "timeNote" => ("timeMs", &format!("{prefix}timeMs")),
-            _ => (field, key),
-        };
-        let param = super::audio::realtime_safe_fx_param_id(field)?;
-        let value = values
-            .get(key)
-            .copied()
-            .or_else(|| audio_base_value(runner, key))?;
-        let value = super::super::fx_param_codec::display_to_live_value(field, value);
-        commands.push(command(param, value as f32));
+        for (field, audio) in live_fx_paths(fx_type, field) {
+            let param = super::audio::realtime_safe_fx_param_id(audio)?;
+            let key = format!("{prefix}{field}");
+            let value = values
+                .get(&key)
+                .copied()
+                .or_else(|| audio_base_value(runner, &key))?;
+            let value = if field == audio {
+                super::super::fx_param_codec::display_to_live_value(field, value)
+            } else {
+                f64::from(note_pulses(value.round() as i64))
+            };
+            commands.push(command(param, value as f32));
+        }
     }
     (skipped || !commands.is_empty()).then_some(commands)
 }

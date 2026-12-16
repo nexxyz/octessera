@@ -225,6 +225,7 @@ mod system_persistence;
 pub(crate) mod system_scalars;
 #[cfg(any(test, feature = "test-support"))]
 mod test_support;
+pub(crate) mod timing_rows;
 mod toast;
 mod trigger_probability;
 mod type_memory;

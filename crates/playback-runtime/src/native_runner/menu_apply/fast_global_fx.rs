@@ -19,13 +19,7 @@ impl NativeRunner {
         };
         let slot_prefix = format!("mixer.master.slots.{slot_index}");
         let label = slot_group_label(slot_index + 1, fx_type);
-        let children = global_fx_slot_children_for_key(
-            &slot_prefix,
-            fx_type,
-            params,
-            slot_index,
-            self.note_timed_bpm(),
-        );
+        let children = global_fx_slot_children_for_key(&slot_prefix, fx_type, params, slot_index);
         self.show_fx_slot_rows(&format!("{slot_prefix}.type"), &label, &children);
         self.menu.show_shape_group_bindings(GLOBAL_FX_LABEL);
     }
@@ -78,7 +72,6 @@ impl NativeRunner {
         let Some(next_type) = self.menu.value_for_key(key) else {
             return false;
         };
-        let bpm = self.note_timed_bpm();
         let (Some(slot), Some(params), Some(memory)) = (
             self.global_fx_slots.get_mut(slot_index),
             self.global_fx_params.get_mut(slot_index),
@@ -92,7 +85,6 @@ impl NativeRunner {
             switched,
             Value::from(next_type),
             is_valid_global_fx_slot_type,
-            bpm,
         ) {
             return true;
         }

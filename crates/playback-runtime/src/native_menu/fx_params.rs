@@ -1,8 +1,7 @@
 use super::options::duck_source_options;
 use super::{enum_item_from_strings, number_item, NativeMenuItem, NativeMenuValue, NumberCurve};
-use crate::delay_timing::normalized_delay_params;
-use crate::native_runner::fx_param_specs::{fx_param_specs, FxParam, DELAY_TIME_MS};
-use crate::timing_units::{note_unit_selection_index, DEFAULT_NOTE_UNIT, NOTE_UNIT_OPTIONS};
+use crate::native_runner::fx_param_specs::{fx_param_specs, FxParam};
+use crate::native_runner::timing_rows::{mode_value, timing_group, TimingGroup, TimingSection};
 use realtime_engine::synth::MOD_DELAY_MAX_MS;
 
 pub(super) fn fx_param_items(
@@ -10,7 +9,6 @@ pub(super) fn fx_param_items(
     prefix: &str,
     params: &serde_json::Value,
     bus_index: Option<usize>,
-    bpm: f64,
 ) -> Vec<NativeMenuItem> {
     let mut items = if slot_type == "duck" {
         duck_source_items(prefix, params, bus_index)
@@ -18,25 +16,56 @@ pub(super) fn fx_param_items(
         Vec::new()
     };
     for spec in fx_param_specs(slot_type) {
-        if slot_type == "delay" && spec.key == DELAY_TIME_MS.key {
-            items.push(delay_time_mode_item(prefix, params, bpm));
-            items.push(delay_time_row_item(
-                prefix,
-                params,
-                bpm,
-                delay_time_field(params, bpm),
-            ));
-        } else if spec.key == "depthMs" {
-            items.push(fx_number_item(
-                prefix,
-                params,
-                &mod_delay_depth_spec(slot_type, params, spec),
-            ));
-        } else {
-            items.push(fx_number_item(prefix, params, spec));
+        if let Some(group) = timing_group(TimingSection::Fx, slot_type, spec.key) {
+            if group.fixed.first() == Some(&spec.key) {
+                items.push(timing_mode_item(prefix, params, group));
+            }
+            if group.hides(timing_mode(params, group), spec.key) {
+                continue;
+            }
         }
+        items.push(fx_param_row(slot_type, prefix, params, spec));
     }
     items
+}
+
+/// The number row of `spec`, as it shows whatever its timing Mode row says.
+pub(crate) fn fx_param_row(
+    slot_type: &str,
+    prefix: &str,
+    params: &serde_json::Value,
+    spec: &FxParam,
+) -> NativeMenuItem {
+    if spec.key == "depthMs" {
+        fx_number_item(
+            prefix,
+            params,
+            &mod_delay_depth_spec(slot_type, params, spec),
+        )
+    } else {
+        fx_number_item(prefix, params, spec)
+    }
+}
+
+/// The Mode a slot's timing group plays: 1 for its note rows, 0 for its fixed ones.
+pub(crate) fn timing_mode(params: &serde_json::Value, group: &TimingGroup) -> i64 {
+    params.get(group.mode).and_then(mode_value).unwrap_or(0)
+}
+
+/// A Mode row: `Time Mode` for `timeMode`, choosing the fixed unit or `note`.
+fn timing_mode_item(
+    prefix: &str,
+    params: &serde_json::Value,
+    group: &TimingGroup,
+) -> NativeMenuItem {
+    let name = group.mode.strip_suffix("Mode").unwrap_or(group.mode);
+    let label = format!("{} Mode", super::format_values::title_case(name));
+    enum_item_from_strings(
+        &label,
+        format!("{prefix}.{}", group.mode),
+        vec![group.fixed_unit().to_string(), "note".to_string()],
+        usize::from(timing_mode(params, group) == 1),
+    )
 }
 
 /// Vibrato, Chorus and Flanger Depth stops where Base + Depth reaches the engine's longest delay.
@@ -50,63 +79,6 @@ fn mod_delay_depth_spec(slot_type: &str, params: &serde_json::Value, depth: &FxP
         max: depth.max.min(cap).max(depth.min),
         ..*depth
     }
-}
-
-fn delay_time_mode_item(prefix: &str, params: &serde_json::Value, bpm: f64) -> NativeMenuItem {
-    let params = normalized_delay_params(params, bpm);
-    let mode = params
-        .get("timeMode")
-        .and_then(serde_json::Value::as_str)
-        .unwrap_or("ms");
-    let options = vec!["ms".to_string(), "note".to_string()];
-    enum_item_from_strings(
-        "Time Mode",
-        format!("{prefix}.timeMode"),
-        options,
-        if mode == "note" { 1 } else { 0 },
-    )
-}
-
-/// The delay time row its Time Mode shows: `timeNote` in note mode, `timeMs` otherwise.
-pub(crate) fn delay_time_field(params: &serde_json::Value, bpm: f64) -> &'static str {
-    match normalized_delay_params(params, bpm)
-        .get("timeMode")
-        .and_then(serde_json::Value::as_str)
-    {
-        Some("note") => "timeNote",
-        _ => "timeMs",
-    }
-}
-
-/// One delay time row: `timeNote` for that field, `timeMs` otherwise.
-pub(crate) fn delay_time_row_item(
-    prefix: &str,
-    params: &serde_json::Value,
-    bpm: f64,
-    field: &str,
-) -> NativeMenuItem {
-    if field == "timeNote" {
-        delay_time_note_item(prefix, params, bpm)
-    } else {
-        fx_number_item(prefix, params, &DELAY_TIME_MS)
-    }
-}
-
-fn delay_time_note_item(prefix: &str, params: &serde_json::Value, bpm: f64) -> NativeMenuItem {
-    let params = normalized_delay_params(params, bpm);
-    let selected_note = params
-        .get("timeNote")
-        .and_then(serde_json::Value::as_str)
-        .unwrap_or(DEFAULT_NOTE_UNIT);
-    enum_item_from_strings(
-        "Time Note",
-        format!("{prefix}.timeNote"),
-        NOTE_UNIT_OPTIONS
-            .iter()
-            .map(|option| (*option).to_string())
-            .collect(),
-        note_unit_selection_index(selected_note),
-    )
 }
 
 fn duck_source_items(

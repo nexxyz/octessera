@@ -201,7 +201,7 @@ impl NativeRunner {
         self.menu
             .binding_spec_for_key(key)
             .and_then(|binding| binding.label)
-            .or_else(|| self.hidden_delay_time_item(key).map(|item| item.label))
+            .or_else(|| self.hidden_timing_item(key).map(|item| item.label))
             .or_else(|| self.hidden_sample_slot_item(key).map(|item| item.label))
             .or_else(|| {
                 self.generated_behavior_target_item(key)

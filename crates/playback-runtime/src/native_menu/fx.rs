@@ -11,7 +11,7 @@ use realtime_engine::synth::SignalSource;
 pub(crate) const FX_BUSES_LABEL: &str = "FX Buses";
 pub(crate) const GLOBAL_FX_LABEL: &str = "Global FX";
 
-pub(super) fn fx_buses_group(buses: &[NativeFxBus], bpm: f64) -> NativeMenuItem {
+pub(super) fn fx_buses_group(buses: &[NativeFxBus]) -> NativeMenuItem {
     group(
         FX_BUSES_LABEL,
         buses
@@ -31,7 +31,6 @@ pub(super) fn fx_buses_group(buses: &[NativeFxBus], bpm: f64) -> NativeMenuItem 
                                 bus: bus_index,
                                 slot: 0,
                             },
-                            bpm,
                         ),
                         fx_slot_group(
                             slot_group_label(2, &bus.slots[1].fx_type),
@@ -42,7 +41,6 @@ pub(super) fn fx_buses_group(buses: &[NativeFxBus], bpm: f64) -> NativeMenuItem 
                                 bus: bus_index,
                                 slot: 1,
                             },
-                            bpm,
                         ),
                         fx_slot_group(
                             slot_group_label(3, &bus.slots[2].fx_type),
@@ -53,7 +51,6 @@ pub(super) fn fx_buses_group(buses: &[NativeFxBus], bpm: f64) -> NativeMenuItem 
                                 bus: bus_index,
                                 slot: 2,
                             },
-                            bpm,
                         ),
                         number_item(
                             "Volume",
@@ -84,11 +81,7 @@ pub(super) fn fx_buses_group(buses: &[NativeFxBus], bpm: f64) -> NativeMenuItem 
     )
 }
 
-pub(super) fn global_fx_group(
-    config: &[String],
-    params: &[serde_json::Value],
-    bpm: f64,
-) -> NativeMenuItem {
+pub(super) fn global_fx_group(config: &[String], params: &[serde_json::Value]) -> NativeMenuItem {
     let mut children: Vec<NativeMenuItem> = (0..GLOBAL_FX_SLOT_COUNT)
         .map(|slot_index| {
             let prefix = format!("mixer.master.slots.{slot_index}");
@@ -101,7 +94,6 @@ pub(super) fn global_fx_group(
                     slot_type,
                     slot_params,
                     TypedSlot::MasterFx(slot_index),
-                    bpm,
                 ),
             )
         })
@@ -116,12 +108,8 @@ fn fx_slot_group(
     slot_type: &str,
     params: &serde_json::Value,
     slot: TypedSlot,
-    bpm: f64,
 ) -> NativeMenuItem {
-    group(
-        label,
-        fx_slot_children(prefix, slot_type, params, slot, bpm),
-    )
+    group(label, fx_slot_children(prefix, slot_type, params, slot))
 }
 
 /// The rows of bus `bus`'s slot `slot` (from 0), whose keys start with `prefix`.
@@ -130,15 +118,8 @@ pub(crate) fn fx_bus_slot_children_for_key(
     slot_type: &str,
     params: &serde_json::Value,
     (bus, slot): (usize, usize),
-    bpm: f64,
 ) -> Vec<NativeMenuItem> {
-    fx_slot_children(
-        prefix,
-        slot_type,
-        params,
-        TypedSlot::BusFx { bus, slot },
-        bpm,
-    )
+    fx_slot_children(prefix, slot_type, params, TypedSlot::BusFx { bus, slot })
 }
 
 pub(crate) fn global_fx_slot_children_for_key(
@@ -146,9 +127,8 @@ pub(crate) fn global_fx_slot_children_for_key(
     slot_type: &str,
     params: &serde_json::Value,
     slot: usize,
-    bpm: f64,
 ) -> Vec<NativeMenuItem> {
-    fx_slot_children(prefix, slot_type, params, TypedSlot::MasterFx(slot), bpm)
+    fx_slot_children(prefix, slot_type, params, TypedSlot::MasterFx(slot))
 }
 
 pub(crate) fn slot_group_label(slot_number: usize, slot_type: &str) -> String {
@@ -164,7 +144,6 @@ fn fx_slot_children(
     slot_type: &str,
     params: &serde_json::Value,
     slot: TypedSlot,
-    bpm: f64,
 ) -> Vec<NativeMenuItem> {
     let (options, bus_index) = match slot {
         TypedSlot::BusFx { bus, .. } => (FX_BUS_SLOT_OPTIONS, Some(bus)),
@@ -182,7 +161,6 @@ fn fx_slot_children(
             &format!("{prefix}.{slot_type}"),
             params,
             bus_index,
-            bpm,
         ));
         children.push(super::typed_slot::defaults_item(prefix, slot));
     }

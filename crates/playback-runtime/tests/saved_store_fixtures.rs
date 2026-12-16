@@ -198,3 +198,58 @@ fn a_released_patch_loads_clicks_on_dropped_actions_as_layer_resets() {
         );
     }
 }
+
+/// A released patch's target on its bus Delay's Time Note (CC In, Fader, XY or Aux; no LFO takes
+/// it) survives 0.9.6's move of Time Note from a choice of note names to a note index: the target
+/// steps through the indexes, and the Delay keeps its note.
+#[test]
+fn a_released_patch_keeps_its_targets_on_a_delay_time_note() {
+    let (system, patches) = released_stores().pop().unwrap();
+    let notes = [
+        "1/32T", "1/32", "1/16T", "1/16", "1/8T", "1/8", "1/4T", "1/4", "1/2T", "1/2", "1/1T",
+        "1/1",
+    ];
+    let old_key = "mixer.buses.0.slot1.params.timeNote";
+    let key = "mixer.buses.0.slot1.delay.timeNote";
+    let target = serde_json::json!({
+        "invert": false, "key": old_key, "kind": "enum", "label": "Time Note", "options": notes,
+    });
+    let expected = serde_json::json!({
+        "invert": false, "key": key, "kind": "number", "label": "Time Note",
+        "max": 11, "min": 0, "step": 1,
+    });
+    for path in [
+        &["midiCcMappings", "3", "target"][..],
+        &["faders", "sliders", "0", "target"],
+        &["xy", "x"],
+        &["auxBindings", "aux1", "turnKey"],
+    ] {
+        let pointer = format!("/runtimeConfig/{}", path.join("/"));
+        let (old, new) = if path[0] == "auxBindings" {
+            (old_key.into(), key.into())
+        } else {
+            (target.clone(), expected.clone())
+        };
+        let mut patch = read_json(&patches[0]);
+        assert_eq!(
+            patch["runtimeConfig"]["mixer"]["buses"][0]["slot1"]["type"],
+            "delay"
+        );
+        *patch.pointer_mut(&pointer).unwrap() = old;
+
+        let full = playback_runtime::compose_system_patch_documents(&system, &patch)
+            .unwrap_or_else(|error| panic!("{pointer}: {error}"));
+        let saved = playback_runtime::split_system_patch_documents(&full)
+            .unwrap()
+            .patch;
+
+        let delay = &saved["runtimeConfig"]["mixer"]["buses"][0]["slot1"]["delay"];
+        assert_eq!(
+            (&delay["timeMode"], &delay["timeNote"]),
+            (&1.into(), &5.into())
+        );
+        assert_eq!(saved.pointer(&pointer), Some(&new), "{pointer}");
+        let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+        runner.apply_config_payload(full).unwrap();
+    }
+}

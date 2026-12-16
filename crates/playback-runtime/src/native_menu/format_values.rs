@@ -1,3 +1,4 @@
+use crate::native_runner::timing_rows::{note_label, timing_group, TimingSection};
 use realtime_engine::synth::REVERB_COMB_LENGTHS;
 
 /// A row value as the menu shows it: units and display labels for stored ids, every word in
@@ -82,8 +83,8 @@ fn display_value_text(key: &str, raw: String) -> String {
             _ => raw,
         };
     }
-    if let Some((_, param)) = crate::native_runner::play_fx::config::play_fx_param_key(key) {
-        return format_play_fx_param(param, &raw);
+    if let Some((fx_type, param)) = crate::native_runner::play_fx::config::play_fx_param_key(key) {
+        return format_play_fx_param(fx_type, param, &raw);
     }
     if key == "play.fx.target" {
         if let Some(slot) = raw.strip_prefix("instrument_") {
@@ -160,11 +161,8 @@ fn display_value_text(key: &str, raw: String) -> String {
             _ => raw,
         };
     }
-    if crate::native_runner::fx_param_specs::fx_slot_param_key(key).is_some() {
-        return match raw.parse::<i32>() {
-            Ok(value) => format_fx_param_display(key, value),
-            Err(_) => raw,
-        };
+    if let Some((fx_type, field)) = crate::native_runner::fx_param_specs::fx_slot_param_key(key) {
+        return format_fx_slot_param(key, fx_type, field, raw);
     }
     if key.ends_with("Pct") || key.ends_with("Percent") {
         return format!("{}%", raw.parse::<i32>().unwrap_or(0));
@@ -260,15 +258,33 @@ fn format_ms(ms: i32) -> String {
     }
 }
 
-/// A Play FX parameter: stored whole, in the unit its key names.
-fn format_play_fx_param(param: &str, raw: &str) -> String {
-    let value = raw.parse::<i32>().unwrap_or(0);
-    if param.ends_with("Note") {
-        return crate::native_runner::play_fx::config::play_fx_note_unit(i64::from(value)).into();
+/// A bus or master FX slot parameter: a timing group's note row as its note value, any other
+/// number in the unit its key names.
+fn format_fx_slot_param(key: &str, fx_type: &str, field: &str, raw: String) -> String {
+    let note_row = timing_group(TimingSection::Fx, fx_type, field)
+        .is_some_and(|group| group.note.contains(&field));
+    match raw.parse::<i32>() {
+        Ok(value) if note_row => note_label(i64::from(value)).into(),
+        Ok(value) => format_fx_param_display(key, value),
+        Err(_) => raw,
     }
-    if param.ends_with("Mode") {
-        let fixed = if param == "delayMode" { "ms" } else { "Hz" };
-        return if value == 1 { "note" } else { fixed }.into();
+}
+
+/// A Play FX parameter: stored whole, in the unit its key names.
+fn format_play_fx_param(fx_type: &str, param: &str, raw: &str) -> String {
+    let value = raw.parse::<i32>().unwrap_or(0);
+    if let Some(group) = timing_group(TimingSection::PlayFx, fx_type, param) {
+        if group.mode == param {
+            return if value == 1 {
+                "note"
+            } else {
+                group.fixed_unit()
+            }
+            .into();
+        }
+        if group.note.contains(&param) {
+            return note_label(i64::from(value)).into();
+        }
     }
     if param.ends_with("Hz") {
         format!("{value}Hz")

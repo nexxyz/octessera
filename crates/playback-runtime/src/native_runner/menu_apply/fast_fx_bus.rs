@@ -1,7 +1,5 @@
 use super::fast_values::parse_indexed_key;
-use crate::delay_timing::{
-    nearest_note_for_ms, normalized_delay_params, note_ms, strip_delay_timing_metadata,
-};
+use crate::delay_timing::{normalized_delay_params, note_ms};
 use crate::native_menu::{
     fx_bus_slot_children_for_key, slot_group_label, NativeMenuItem, FX_BUSES_LABEL,
 };
@@ -11,6 +9,9 @@ use std::collections::BTreeMap;
 
 use super::super::fx_param_specs::fx_field_param;
 use super::super::modulation::value::apply_fx_slot_type_value;
+use super::super::timing_rows::{
+    mode_value, note_label, note_pulses, timing_groups, TimingSection,
+};
 use super::super::{derive_bus_name, NativeRunner, PAN_POSITION_COUNT};
 use crate::native_menu::is_valid_fx_bus_slot_type;
 
@@ -118,7 +119,7 @@ impl NativeRunner {
         value: Value,
     ) -> bool {
         let bpm = self.note_timed_bpm();
-        let back_to_ms = param_path == "timeMode" && value.as_str() == Some("ms");
+        let back_to_ms = param_path == "timeMode" && mode_value(&value) == Some(0);
         let Some(bus) = self.fx_buses.get_mut(bus_index) else {
             return false;
         };
@@ -140,15 +141,15 @@ impl NativeRunner {
         }
         self.mark_fast_autosave_dirty();
         if !self.rebase_and_recompose_modulation_key(key) {
-            let live_path = if fx_type == "delay" && is_delay_timing_field(param_path) {
-                "timeMs"
-            } else {
-                param_path
-            };
-            if let Some(param) =
-                super::super::modulation::audio::realtime_safe_fx_param_id(live_path)
-            {
-                if let Some(value) = params.get(live_path).and_then(Value::as_f64) {
+            let live = live_fx_paths(&fx_type, param_path)
+                .into_iter()
+                .map(|(_, audio)| {
+                    let param = super::super::modulation::audio::realtime_safe_fx_param_id(audio)?;
+                    Some((param, params.get(audio).and_then(Value::as_f64)?))
+                })
+                .collect::<Option<Vec<_>>>();
+            if let Some(live) = live {
+                for (param, value) in live {
                     self.queue_audio_command(RuntimeAudioCommand::SetFxBusParam {
                         bus_index,
                         slot_index,
@@ -185,7 +186,6 @@ impl NativeRunner {
         let Some(next_type) = self.menu.value_for_key(key) else {
             return false;
         };
-        let bpm = self.note_timed_bpm();
         let Some(bus) = self.fx_buses.get_mut(bus_index) else {
             return false;
         };
@@ -195,7 +195,7 @@ impl NativeRunner {
         };
         let old_type = slot.fx_type.clone();
         let slot = (&mut slot.fx_type, &mut slot.params, &mut slot.memory);
-        if !apply_fx_slot_type_value(slot, Value::from(next_type), is_valid_fx_bus_slot_type, bpm) {
+        if !apply_fx_slot_type_value(slot, Value::from(next_type), is_valid_fx_bus_slot_type) {
             return true;
         }
         if bus.auto_name {
@@ -249,13 +249,8 @@ impl NativeRunner {
         };
         let slot_prefix = format!("mixer.buses.{bus_index}.slot{}", slot_index + 1);
         let label = slot_group_label(slot_index + 1, fx_type);
-        let children = fx_bus_slot_children_for_key(
-            &slot_prefix,
-            fx_type,
-            params,
-            (bus_index, slot_index),
-            self.note_timed_bpm(),
-        );
+        let children =
+            fx_bus_slot_children_for_key(&slot_prefix, fx_type, params, (bus_index, slot_index));
         self.show_fx_slot_rows(&format!("{slot_prefix}.type"), &label, &children);
         self.menu.show_shape_group_bindings(FX_BUSES_LABEL);
     }
@@ -324,13 +319,8 @@ impl NativeRunner {
         params: &Value,
     ) {
         let slot_prefix = format!("mixer.buses.{bus_index}.slot{}", slot_index + 1);
-        let children = fx_bus_slot_children_for_key(
-            &slot_prefix,
-            fx_type,
-            params,
-            (bus_index, slot_index),
-            self.note_timed_bpm(),
-        );
+        let children =
+            fx_bus_slot_children_for_key(&slot_prefix, fx_type, params, (bus_index, slot_index));
         self.menu.replace_group_children_containing_direct_key(
             &format!("{slot_prefix}.type"),
             &children,
@@ -338,59 +328,80 @@ impl NativeRunner {
     }
 }
 
-/// Time Mode, Time Note and Time all land on the delay as its Time in ms.
-fn is_delay_timing_field(param_path: &str) -> bool {
-    matches!(param_path, "timeMs" | "timeNote" | "timeMode")
+/// The saved params an edit of `param_path` moves and the audio param each goes out as: a note
+/// row as its clock pulses, and a Mode row after the fixed rows, so a switch back to them lands
+/// on the fixed values.
+pub(in crate::native_runner) fn live_fx_paths<'a>(
+    fx_type: &str,
+    param_path: &'a str,
+) -> Vec<(&'a str, &'a str)> {
+    for group in timing_groups(TimingSection::Fx, fx_type) {
+        if group.mode == param_path {
+            return group
+                .fixed
+                .iter()
+                .chain([&group.mode])
+                .map(|row| (*row, *row))
+                .collect();
+        }
+        if let Some(pulses) = group.pulses_key(param_path) {
+            return vec![(param_path, pulses)];
+        }
+    }
+    vec![(param_path, param_path)]
 }
 
+/// Sets `param_path` of an FX slot's `params` to `value` as the menu stores it. A Mode row
+/// takes `ms`/`Hz` or `note` (or 0 or 1) and stores 0 or 1; switching a Delay from Note back to
+/// ms writes the Time its note plays at `bpm`, the clock's tempo, so the echoes stay where they
+/// are.
 pub(in crate::native_runner) fn apply_fx_param_value(
     params: &mut Value,
     param_path: &str,
     value: Value,
     bpm: f64,
 ) -> bool {
-    if param_path == "timeNote" || param_path == "timeMs" {
-        if param_path == "timeNote" && !value.is_string() {
-            return false;
-        }
-        let mut next = normalized_delay_params(params, bpm);
-        set_json_leaf(&mut next, param_path, value);
-        *params = normalized_delay_params(&next, bpm);
-        return true;
+    let is_delay_time = matches!(param_path, "timeMs" | "timeNote" | "timeMode");
+    if !is_delay_time || !params.is_object() {
+        return set_json_leaf(params, param_path, value).is_some();
     }
-    if param_path == "timeMode" {
-        let Some(mode) = value.as_str() else {
-            return false;
-        };
-        let mut next = normalized_delay_params(params, bpm);
-        if mode == "note" {
-            let current_ms = next.get("timeMs").and_then(Value::as_i64).unwrap_or(250) as i32;
-            let note = next
-                .get("timeNote")
-                .and_then(Value::as_str)
-                .map(str::to_string)
-                .unwrap_or_else(|| nearest_note_for_ms(current_ms, bpm).to_string());
-            set_json_leaf(&mut next, "timeMode", Value::from("note"));
-            set_json_leaf(&mut next, "timeNote", Value::from(note.clone()));
-            set_json_leaf(&mut next, "timeMs", Value::from(note_ms(&note, bpm)));
-        } else {
-            set_json_leaf(&mut next, "timeMode", Value::from("ms"));
-        }
-        *params = next;
-        return true;
+    let mut next = normalized_delay_params(params);
+    let value = match param_path {
+        "timeMode" => mode_value(&value),
+        _ => value.as_f64().map(|value| value.round() as i64),
+    };
+    let Some(value) = value else {
+        return false;
+    };
+    let was_note = next["timeMode"] == 1;
+    set_json_leaf(&mut next, param_path, Value::from(value));
+    if param_path == "timeMode" && was_note && value == 0 {
+        let note = next["timeNote"].as_i64().unwrap_or(0);
+        set_json_leaf(
+            &mut next,
+            "timeMs",
+            Value::from(note_ms(note_label(note), bpm)),
+        );
     }
-    set_json_leaf(params, param_path, value).is_some()
+    *params = normalized_delay_params(&next);
+    true
 }
 
+/// An FX slot's params as the engine takes them: no Mode row's note row as saved, but the clock
+/// pulses it plays.
 pub(in crate::native_runner) fn audio_params_for_fx(
     fx_type: &str,
     params: &Value,
 ) -> BTreeMap<String, Value> {
-    if fx_type == "delay" {
-        strip_delay_timing_metadata(params).into_iter().collect()
-    } else {
-        value_object_to_map(params)
+    let mut audio = value_object_to_map(params);
+    for group in timing_groups(TimingSection::Fx, fx_type) {
+        for (note, pulses) in group.note.iter().zip(group.pulses) {
+            if let Some(index) = audio.remove(*note).and_then(|index| index.as_i64()) {
+                audio.insert((*pulses).into(), Value::from(note_pulses(index)));
+            }
+        }
     }
+    audio
 }
 
 pub(super) fn set_json_leaf(target: &mut Value, path: &str, value: Value) -> Option<bool> {
@@ -416,30 +427,60 @@ pub(super) fn value_object_to_map(value: &Value) -> BTreeMap<String, Value> {
 
 #[cfg(test)]
 mod tests {
-    use super::apply_fx_param_value;
+    use super::{apply_fx_param_value, audio_params_for_fx};
     use serde_json::json;
 
     #[test]
     fn delay_time_rows_no_longer_switch_time_mode() {
-        let mut params = json!({ "timeMode": "ms", "timeMs": 250 });
+        let mut params = json!({ "timeMode": 0, "timeMs": 250 });
         assert!(apply_fx_param_value(
             &mut params,
             "timeNote",
-            json!("1/4"),
+            json!(7),
             120.0
         ));
-        assert_eq!(params["timeMode"], "ms");
-        assert_eq!(params["timeNote"], "1/4");
+        assert_eq!(params["timeMode"], 0);
+        assert_eq!(params["timeNote"], 7);
         assert_eq!(params["timeMs"], 250);
 
-        let mut params = json!({ "timeMode": "note", "timeNote": "1/8", "timeMs": 250 });
+        let mut params = json!({ "timeMode": 1, "timeNote": 5, "timeMs": 250 });
         assert!(apply_fx_param_value(
             &mut params,
             "timeMs",
             json!(400),
             120.0
         ));
-        assert_eq!(params["timeMode"], "note");
-        assert_eq!(params["timeMs"], 250);
+        assert_eq!(params["timeMode"], 1);
+        assert_eq!(params["timeMs"], 400);
+    }
+
+    #[test]
+    fn a_delay_back_in_ms_keeps_the_time_its_note_played() {
+        let mut params = json!({ "timeMode": 1, "timeNote": 7, "timeMs": 100 });
+        assert!(apply_fx_param_value(
+            &mut params,
+            "timeMode",
+            json!("ms"),
+            90.0
+        ));
+        assert_eq!(
+            params,
+            json!({ "timeMode": 0, "timeNote": 7, "timeMs": 667 })
+        );
+        assert!(apply_fx_param_value(
+            &mut params,
+            "timeMode",
+            json!("note"),
+            90.0
+        ));
+        assert_eq!(params["timeMs"], 667, "switching to note leaves Time alone");
+    }
+
+    #[test]
+    fn a_delay_sends_its_note_as_clock_pulses() {
+        let audio = audio_params_for_fx("delay", &json!({ "timeMode": 1, "timeNote": 7 }));
+        assert_eq!(audio.get("timeNote"), None);
+        assert_eq!(audio["timePulses"], 24);
+        assert_eq!(audio["timeMode"], 1);
     }
 }

@@ -12,7 +12,6 @@ pub(super) fn apply_fx_bus_binding_value(
     slot: &str,
     field: &str,
     value: Value,
-    bpm: f64,
 ) -> bool {
     let changed = match (slot, field) {
         ("bus", "pan") => apply_u8_value(&mut bus.pan_pos, value, PAN_POSITION_COUNT - 1),
@@ -27,7 +26,7 @@ pub(super) fn apply_fx_bus_binding_value(
             };
             if field == "type" {
                 let slot = (&mut slot.fx_type, &mut slot.params, &mut slot.memory);
-                apply_fx_slot_type_value(slot, value, is_valid_fx_bus_slot_type, bpm)
+                apply_fx_slot_type_value(slot, value, is_valid_fx_bus_slot_type)
             } else if let Some(param) = fx_field_param(&slot.fx_type, field) {
                 apply_fx_param_binding_value(&slot.fx_type, &mut slot.params, param, value)
             } else {
@@ -49,7 +48,6 @@ pub(super) fn apply_global_fx_binding_value(
     index: usize,
     field: &str,
     value: Value,
-    bpm: f64,
 ) -> bool {
     let (Some(slot), Some(slot_params), Some(memory)) = (
         slots.get_mut(index),
@@ -60,7 +58,7 @@ pub(super) fn apply_global_fx_binding_value(
     };
     if field == "type" {
         let slot = (slot, slot_params, memory);
-        return apply_fx_slot_type_value(slot, value, is_valid_global_fx_slot_type, bpm);
+        return apply_fx_slot_type_value(slot, value, is_valid_global_fx_slot_type);
     }
     fx_field_param(slot, field)
         .is_some_and(|param| apply_fx_param_binding_value(slot, slot_params, param, value))

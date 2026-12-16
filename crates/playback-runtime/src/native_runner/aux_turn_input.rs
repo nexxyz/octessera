@@ -57,7 +57,7 @@ impl NativeRunner {
             let shown = format_display_value(Some(key), value);
             return Ok((label.into(), BoundEdit::Shown(shown)));
         }
-        Ok(match self.hidden_delay_time_item(key) {
+        Ok(match self.hidden_timing_item(key) {
             Some(hidden) => (
                 hidden.label.clone(),
                 BoundEdit::Shown(row_value_text(&hidden)),

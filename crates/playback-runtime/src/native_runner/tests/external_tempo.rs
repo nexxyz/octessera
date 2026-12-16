@@ -10,6 +10,15 @@ fn external_runner() -> NativeRunner {
     runner
 }
 
+/// The Time bus 1's first Delay plays in note mode: its note at the tempo the engine clock was
+/// last timed to. Its saved Time in ms never moves with the tempo.
+fn heard_ms(runner: &NativeRunner) -> i32 {
+    let params = &runner.fx_buses[0].slots[0].params;
+    assert_eq!(params["timeMode"], 1);
+    let note = crate::native_runner::timing_rows::note_label(params["timeNote"].as_i64().unwrap());
+    crate::delay_timing::note_ms(note, runner.note_timed_bpm())
+}
+
 /// `pulses` clocks at `bpm` from `at`, which ends after the last.
 fn clocks(runner: &mut NativeRunner, at: &mut Instant, bpm: f64, pulses: u32) {
     let pulse = Duration::from_secs_f64(60.0 / bpm / 24.0);
@@ -25,24 +34,18 @@ fn a_note_mode_bus_delay_follows_the_measured_clock() {
     let mut runner = external_runner();
     runner.transport.bpm = 120.0;
     runner.fx_buses[0].slots[0].fx_type = "delay".into();
-    runner.fx_buses[0].slots[0].params = json!({ "timeMode": "note", "timeNote": "1/8", "timeMs": 250, "feedback": 0.35, "mixPct": 35 });
+    runner.fx_buses[0].slots[0].params =
+        json!({ "timeMode": 1, "timeNote": 5, "timeMs": 250, "feedback": 0.35, "mixPct": 35 });
     let mut at = Instant::now();
     runner.observe_external_clock_tempo_at(at);
     clocks(&mut runner, &mut at, 100.0, 96);
 
-    assert_eq!(runner.fx_buses[0].slots[0].params["timeMs"], 300);
-    assert!(runner
-        .outbox
-        .drain_audio_commands()
-        .iter()
-        .any(|command| matches!(
-            command,
-            RuntimeAudioCommand::SetFxBusParam {
-                param: realtime_engine::synth::FxParamId::TimeMs,
-                value,
-                ..
-            } if *value == 300.0
-        )));
+    assert_eq!(heard_ms(&runner), 300);
+    assert_eq!(runner.fx_buses[0].slots[0].params["timeMs"], 250);
+    assert!(matches!(
+        runner.pending.tempo_anchor,
+        Some(crate::protocol::TempoAnchor::Tempo { bpm }) if (bpm - 100.0).abs() < 0.01
+    ));
 }
 
 /// A bus Delay takes the measured tempo with its fraction, and a tempo that then wobbles across
@@ -51,15 +54,16 @@ fn a_note_mode_bus_delay_follows_the_measured_clock() {
 fn a_tempo_wobbling_across_a_whole_bpm_leaves_a_bus_delay_alone() {
     let mut runner = external_runner();
     runner.fx_buses[0].slots[0].fx_type = "delay".into();
-    runner.fx_buses[0].slots[0].params = json!({ "timeMode": "note", "timeNote": "1/8", "timeMs": 250, "feedback": 0.35, "mixPct": 35 });
+    runner.fx_buses[0].slots[0].params =
+        json!({ "timeMode": 1, "timeNote": 5, "timeMs": 250, "feedback": 0.35, "mixPct": 35 });
     let mut at = Instant::now();
     runner.observe_external_clock_tempo_at(at);
     clocks(&mut runner, &mut at, 120.4, 96);
-    assert_eq!(runner.fx_buses[0].slots[0].params["timeMs"], 249);
+    assert_eq!(heard_ms(&runner), 249);
     clocks(&mut runner, &mut at, 120.6, 96);
-    assert_eq!(runner.fx_buses[0].slots[0].params["timeMs"], 249);
+    assert_eq!(heard_ms(&runner), 249);
     clocks(&mut runner, &mut at, 130.0, 200);
-    assert_eq!(runner.fx_buses[0].slots[0].params["timeMs"], 231);
+    assert_eq!(heard_ms(&runner), 231);
 }
 
 /// A slow master on a half BPM times the bus Delay to that half BPM and, wobbling around it,
@@ -68,17 +72,18 @@ fn a_tempo_wobbling_across_a_whole_bpm_leaves_a_bus_delay_alone() {
 fn a_slow_master_on_a_half_bpm_leaves_a_bus_delay_alone() {
     let mut runner = external_runner();
     runner.fx_buses[0].slots[0].fx_type = "delay".into();
-    runner.fx_buses[0].slots[0].params = json!({ "timeMode": "note", "timeNote": "1/8", "timeMs": 250, "feedback": 0.35, "mixPct": 35 });
+    runner.fx_buses[0].slots[0].params =
+        json!({ "timeMode": 1, "timeNote": 5, "timeMs": 250, "feedback": 0.35, "mixPct": 35 });
     let mut at = Instant::now();
     runner.observe_external_clock_tempo_at(at);
     clocks(&mut runner, &mut at, 44.51, 24);
-    assert_eq!(runner.fx_buses[0].slots[0].params["timeMs"], 674);
-    runner.outbox.drain_audio_commands();
+    assert_eq!(heard_ms(&runner), 674);
+    runner.pending.tempo_anchor = None;
     for bpm in [44.49, 44.51, 44.49, 44.51] {
         clocks(&mut runner, &mut at, bpm, 96);
-        assert_eq!(runner.fx_buses[0].slots[0].params["timeMs"], 674, "{bpm}");
+        assert_eq!(heard_ms(&runner), 674, "{bpm}");
     }
-    assert!(runner.outbox.drain_audio_commands().is_empty());
+    assert_eq!(runner.pending.tempo_anchor, None);
 }
 
 /// A loaded patch's note-mode bus Delay takes the measured tempo at once, not the set one.
@@ -87,17 +92,18 @@ fn loading_a_patch_retimes_a_note_mode_bus_delay_to_the_measured_clock() {
     let mut runner = external_runner();
     runner.transport.bpm = 120.0;
     runner.fx_buses[0].slots[0].fx_type = "delay".into();
-    runner.fx_buses[0].slots[0].params = json!({ "timeMode": "note", "timeNote": "1/8", "timeMs": 250, "feedback": 0.35, "mixPct": 35 });
+    runner.fx_buses[0].slots[0].params =
+        json!({ "timeMode": 1, "timeNote": 5, "timeMs": 250, "feedback": 0.35, "mixPct": 35 });
     let mut at = Instant::now();
     runner.observe_external_clock_tempo_at(at);
     clocks(&mut runner, &mut at, 100.0, 96);
-    assert_eq!(runner.fx_buses[0].slots[0].params["timeMs"], 300);
+    assert_eq!(heard_ms(&runner), 300);
 
     let mut payload = runner.config_payload();
     payload["runtimeConfig"]["mixer"]["buses"][0]["slot1"]["delay"]["timeMs"] = json!(250);
     runner.apply_config_payload(payload).unwrap();
     clocks(&mut runner, &mut at, 100.0, 25);
-    assert_eq!(runner.fx_buses[0].slots[0].params["timeMs"], 300);
+    assert_eq!(heard_ms(&runner), 300);
 }
 
 /// A bus Delay edited while the clock is stopped takes the last measured tempo, and the new one
@@ -107,7 +113,8 @@ fn a_bus_delay_edited_during_a_clock_gap_takes_the_last_measured_tempo() {
     let mut runner = external_runner();
     runner.transport.bpm = 120.0;
     runner.fx_buses[0].slots[0].fx_type = "delay".into();
-    runner.fx_buses[0].slots[0].params = json!({ "timeMode": "note", "timeNote": "1/8", "timeMs": 250, "feedback": 0.35, "mixPct": 35 });
+    runner.fx_buses[0].slots[0].params =
+        json!({ "timeMode": 1, "timeNote": 5, "timeMs": 250, "feedback": 0.35, "mixPct": 35 });
     runner.rebuild_menu();
     let mut at = Instant::now();
     runner.observe_external_clock_tempo_at(at);
@@ -116,11 +123,11 @@ fn a_bus_delay_edited_during_a_clock_gap_takes_the_last_measured_tempo() {
     runner.observe_external_clock_tempo_at(at);
 
     let key = "mixer.buses.0.slot1.delay.timeNote";
-    runner.menu.set_enum_value_for_key(key, "1/4");
+    runner.menu.set_number_value_for_key(key, 7);
     runner.apply_or_schedule_menu_key(key).unwrap();
-    assert_eq!(runner.fx_buses[0].slots[0].params["timeMs"], 600);
+    assert_eq!(heard_ms(&runner), 600);
     clocks(&mut runner, &mut at, 90.0, 24);
-    assert_eq!(runner.fx_buses[0].slots[0].params["timeMs"], 667);
+    assert_eq!(heard_ms(&runner), 667);
 }
 
 /// A master moving one whole BPM retimes the bus Delay once two bars confirm it, though that is
@@ -129,15 +136,16 @@ fn a_bus_delay_edited_during_a_clock_gap_takes_the_last_measured_tempo() {
 fn a_one_bpm_master_change_retimes_a_bus_delay() {
     let mut runner = external_runner();
     runner.fx_buses[0].slots[0].fx_type = "delay".into();
-    runner.fx_buses[0].slots[0].params = json!({ "timeMode": "note", "timeNote": "1/8", "timeMs": 250, "feedback": 0.35, "mixPct": 35 });
+    runner.fx_buses[0].slots[0].params =
+        json!({ "timeMode": 1, "timeNote": 5, "timeMs": 250, "feedback": 0.35, "mixPct": 35 });
     let mut at = Instant::now();
     runner.observe_external_clock_tempo_at(at);
     clocks(&mut runner, &mut at, 120.0, 120);
-    assert_eq!(runner.fx_buses[0].slots[0].params["timeMs"], 250);
+    assert_eq!(heard_ms(&runner), 250);
     clocks(&mut runner, &mut at, 121.0, 96);
-    assert_eq!(runner.fx_buses[0].slots[0].params["timeMs"], 250);
+    assert_eq!(heard_ms(&runner), 250);
     clocks(&mut runner, &mut at, 121.0, 96);
-    assert_eq!(runner.fx_buses[0].slots[0].params["timeMs"], 248);
+    assert_eq!(heard_ms(&runner), 248);
 }
 
 /// Clock jitter of about 0.2%, a bar 3 ms late and one outlier bar leave a bus Delay's time alone,
@@ -147,12 +155,13 @@ fn clock_jitter_and_one_outlier_bar_leave_a_bus_delay_alone() {
     for (master, outlier, time_ms) in [(120.0, 120.8, 250), (240.0, 240.8, 125)] {
         let mut runner = external_runner();
         runner.fx_buses[0].slots[0].fx_type = "delay".into();
-        runner.fx_buses[0].slots[0].params = json!({ "timeMode": "note", "timeNote": "1/8", "timeMs": 250, "feedback": 0.35, "mixPct": 35 });
+        runner.fx_buses[0].slots[0].params =
+            json!({ "timeMode": 1, "timeNote": 5, "timeMs": 250, "feedback": 0.35, "mixPct": 35 });
         let mut at = Instant::now();
         runner.observe_external_clock_tempo_at(at);
         clocks(&mut runner, &mut at, master, 24);
-        assert_eq!(runner.fx_buses[0].slots[0].params["timeMs"], time_ms);
-        runner.outbox.drain_audio_commands();
+        assert_eq!(heard_ms(&runner), time_ms);
+        runner.pending.tempo_anchor = None;
         let late_bar = 240.0 / (240.0 / master + 0.003);
         let jitter = [1.002, 0.998, 1.002, 0.998].map(|share| master * share);
         for bar in jitter
@@ -160,12 +169,9 @@ fn clock_jitter_and_one_outlier_bar_leave_a_bus_delay_alone() {
             .chain([late_bar, outlier, master, master])
         {
             clocks(&mut runner, &mut at, bar, 96);
-            assert_eq!(
-                runner.fx_buses[0].slots[0].params["timeMs"], time_ms,
-                "{master}: {bar}"
-            );
+            assert_eq!(heard_ms(&runner), time_ms, "{master}: {bar}");
         }
-        assert!(runner.outbox.drain_audio_commands().is_empty(), "{master}");
+        assert_eq!(runner.pending.tempo_anchor, None, "{master}");
     }
 }
 
@@ -176,11 +182,12 @@ fn one_late_clock_at_a_bar_line_leaves_a_bus_delay_alone() {
     for (master, late, time_ms) in [(120.0, 0.014, 250), (240.0, 0.0035, 125)] {
         let mut runner = external_runner();
         runner.fx_buses[0].slots[0].fx_type = "delay".into();
-        runner.fx_buses[0].slots[0].params = json!({ "timeMode": "note", "timeNote": "1/8", "timeMs": 250, "feedback": 0.35, "mixPct": 35 });
+        runner.fx_buses[0].slots[0].params =
+            json!({ "timeMode": 1, "timeNote": 5, "timeMs": 250, "feedback": 0.35, "mixPct": 35 });
         let mut at = Instant::now();
         runner.observe_external_clock_tempo_at(at);
         clocks(&mut runner, &mut at, master, 24 + 96);
-        runner.outbox.drain_audio_commands();
+        runner.pending.tempo_anchor = None;
         let pulse = Duration::from_secs_f64(60.0 / master / 24.0);
         let late = Duration::from_secs_f64(late);
         clocks(&mut runner, &mut at, master, 95);
@@ -189,11 +196,8 @@ fn one_late_clock_at_a_bar_line_leaves_a_bus_delay_alone() {
         at += pulse - late;
         runner.observe_external_clock_tempo_at(at);
         clocks(&mut runner, &mut at, master, 95 + 96 * 3);
-        assert_eq!(
-            runner.fx_buses[0].slots[0].params["timeMs"], time_ms,
-            "{master}"
-        );
-        assert!(runner.outbox.drain_audio_commands().is_empty(), "{master}");
+        assert_eq!(heard_ms(&runner), time_ms, "{master}");
+        assert_eq!(runner.pending.tempo_anchor, None, "{master}");
     }
 }
 
@@ -261,17 +265,18 @@ fn switching_to_external_sync_retimes_a_note_mode_bus_delay() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.transport.bpm = 120.0;
     runner.fx_buses[0].slots[0].fx_type = "delay".into();
-    runner.fx_buses[0].slots[0].params = json!({ "timeMode": "note", "timeNote": "1/8", "timeMs": 250, "feedback": 0.35, "mixPct": 35 });
+    runner.fx_buses[0].slots[0].params =
+        json!({ "timeMode": 1, "timeNote": 5, "timeMs": 250, "feedback": 0.35, "mixPct": 35 });
     let mut at = Instant::now();
     runner.observe_external_clock_tempo_at(at);
     clocks(&mut runner, &mut at, 100.0, 96);
-    assert_eq!(runner.fx_buses[0].slots[0].params["timeMs"], 250);
+    assert_eq!(heard_ms(&runner), 250);
 
     runner
         .menu
         .set_enum_value_for_key("midiSyncMode", "external");
     runner.apply_or_schedule_menu_key("midiSyncMode").unwrap();
-    assert_eq!(runner.fx_buses[0].slots[0].params["timeMs"], 300);
+    assert_eq!(heard_ms(&runner), 300);
 }
 
 /// After a gap the clock's first beat sets the tempo, rather than the last bar before the gap
@@ -367,7 +372,8 @@ fn a_bus_delay_and_the_engine_tempo_clock_retime_on_the_same_bar() {
     let mut runner = super::play_fx_takeover::mapped_runner(vec![(0, gate)]);
     runner.transport.sync_source = SyncSource::External;
     runner.fx_buses[0].slots[0].fx_type = "delay".into();
-    runner.fx_buses[0].slots[0].params = json!({ "timeMode": "note", "timeNote": "1/4", "timeMs": 500, "feedback": 0.35, "mixPct": 35 });
+    runner.fx_buses[0].slots[0].params =
+        json!({ "timeMode": 1, "timeNote": 7, "timeMs": 500, "feedback": 0.35, "mixPct": 35 });
     let mut at = Instant::now();
     runner.observe_external_clock_tempo_at(at);
     clocks(&mut runner, &mut at, 120.0, 24 + 96);
@@ -378,10 +384,7 @@ fn a_bus_delay_and_the_engine_tempo_clock_retime_on_the_same_bar() {
             matches!(message, RunnerMessage::AudioCommands { commands } if commands.iter().any(
                 |command| matches!(
                     command,
-                    RuntimeAudioCommand::SetFxBusParam {
-                        param: realtime_engine::synth::FxParamId::TimeMs,
-                        ..
-                    }
+                    RuntimeAudioCommand::SetFxBusParam { .. }
                 )
             ))
         });
@@ -402,8 +405,8 @@ fn a_bus_delay_and_the_engine_tempo_clock_retime_on_the_same_bar() {
         "one reading is not a move"
     );
     clocks(&mut runner, &mut at, 120.6, 96);
-    assert_eq!(retimes(&mut runner), (true, true));
-    assert_eq!(runner.fx_buses[0].slots[0].params["timeMs"], 498);
+    assert_eq!(retimes(&mut runner), (false, true));
+    assert_eq!(heard_ms(&runner), 498);
 }
 
 /// Switching back to internal sync retimes a note-mode bus Delay from the measured tempo to the
@@ -413,35 +416,22 @@ fn a_sync_switch_retimes_a_bus_delay_only_when_the_tempo_moves() {
     let mut runner = external_runner();
     runner.transport.bpm = 120.0;
     runner.fx_buses[0].slots[0].fx_type = "delay".into();
-    runner.fx_buses[0].slots[0].params = json!({ "timeMode": "note", "timeNote": "1/8", "timeMs": 250, "feedback": 0.35, "mixPct": 35 });
+    runner.fx_buses[0].slots[0].params =
+        json!({ "timeMode": 1, "timeNote": 5, "timeMs": 250, "feedback": 0.35, "mixPct": 35 });
     runner.rebuild_menu();
     let mut at = Instant::now();
     runner.observe_external_clock_tempo_at(at);
     clocks(&mut runner, &mut at, 100.0, 24);
-    assert_eq!(runner.fx_buses[0].slots[0].params["timeMs"], 300);
-    let time_sends = |runner: &mut NativeRunner| {
-        runner
-            .outbox
-            .drain_audio_commands()
-            .iter()
-            .filter(|command| {
-                matches!(
-                    command,
-                    RuntimeAudioCommand::SetFxBusParam {
-                        param: realtime_engine::synth::FxParamId::TimeMs,
-                        ..
-                    }
-                )
-            })
-            .count()
-    };
+    assert_eq!(heard_ms(&runner), 300);
+    let time_sends =
+        |runner: &mut NativeRunner| usize::from(runner.pending.tempo_anchor.take().is_some());
     time_sends(&mut runner);
 
     runner
         .menu
         .set_enum_value_for_key("midiSyncMode", "internal");
     runner.apply_or_schedule_menu_key("midiSyncMode").unwrap();
-    assert_eq!(runner.fx_buses[0].slots[0].params["timeMs"], 250);
+    assert_eq!(heard_ms(&runner), 250);
     assert_eq!(time_sends(&mut runner), 1);
 
     runner
@@ -468,11 +458,11 @@ fn a_patch_load_times_a_bus_delay_to_a_fractional_measured_tempo() {
     let mut patch = runner.patch_payload().unwrap();
     patch["runtimeConfig"]["mixer"]["buses"][0]["slot1"] = json!({
         "type": "delay",
-        "delay": { "timeMode": "note", "timeNote": "1/4", "timeMs": 500, "feedback": 0.35, "mixPct": 35 }
+        "delay": { "timeMode": 1, "timeNote": 7, "timeMs": 500, "feedback": 0.35, "mixPct": 35 }
     });
 
     runner.apply_patch_payload_preserving_device(patch).unwrap();
 
     assert_eq!(runner.fx_buses[0].slots[0].fx_type, "delay");
-    assert_eq!(runner.fx_buses[0].slots[0].params["timeMs"], 603);
+    assert_eq!(heard_ms(&runner), 603);
 }

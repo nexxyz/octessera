@@ -210,7 +210,7 @@ pub(crate) fn fx_slot_groups_show_selected_effect_params() {
     let mut global_fx_slots = config().global_fx_slots.to_vec();
     let mut global_fx_params = config().global_fx_params.to_vec();
     fx_buses[0].slots[0].fx_type = "delay".into();
-    fx_buses[0].slots[0].params = serde_json::json!({ "timeMode": "note", "timeMs": 333, "feedback": 0.42, "mixPct": 44, "spreadPct": 12 });
+    fx_buses[0].slots[0].params = serde_json::json!({ "timeMode": 1, "timeNote": 6, "timeMs": 333, "feedback": 0.42, "mixPct": 44, "spreadPct": 12 });
     global_fx_slots[0] = "vinyl".into();
     global_fx_params[0] = serde_json::json!({ "cracklePct": 9, "warpDepthPct": 6, "mixPct": 80 });
     let mut config = config();
@@ -228,7 +228,15 @@ pub(crate) fn fx_slot_groups_show_selected_effect_params() {
         .current_siblings()
         .iter()
         .any(|item| item.label == "Time Note"
-            && matches!(item.value, NativeMenuValue::Enum { ref options, selected } if options[selected] == "1/4T")));
+            && matches!(
+                item.value,
+                NativeMenuValue::Number {
+                    value: 6,
+                    min: 0,
+                    max: 11,
+                    ..
+                }
+            )));
     assert!(menu
         .current_siblings()
         .iter()

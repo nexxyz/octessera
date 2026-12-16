@@ -14,21 +14,6 @@ fn saved_configs() -> [(&'static str, Value); 3] {
     ]
 }
 
-/// The buses with each note-mode delay's `timeMs` dropped, since the runner derives it from
-/// the tempo.
-fn buses_without_derived_delay_time(config: &Value) -> Value {
-    let mut buses = config["runtimeConfig"]["mixer"]["buses"].clone();
-    for bus in buses.as_array_mut().unwrap() {
-        for slot in ["slot1", "slot2", "slot3"] {
-            let slot = &mut bus[slot];
-            if slot["delay"]["timeMode"] == "note" {
-                slot["delay"].as_object_mut().unwrap().remove("timeMs");
-            }
-        }
-    }
-    buses
-}
-
 #[test]
 fn fx_bus_slots_save_exactly_as_loaded() {
     for (name, payload) in saved_configs() {
@@ -38,8 +23,7 @@ fn fx_bus_slots_save_exactly_as_loaded() {
         let mut loaded = payload.clone();
         crate::native_runner::typed_slot_documents::fill_type_blocks(&mut loaded);
         assert_eq!(
-            buses_without_derived_delay_time(&saved),
-            buses_without_derived_delay_time(&loaded),
+            saved["runtimeConfig"]["mixer"]["buses"], loaded["runtimeConfig"]["mixer"]["buses"],
             "{name}"
         );
 

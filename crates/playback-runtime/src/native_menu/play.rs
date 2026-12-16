@@ -110,7 +110,7 @@ pub(super) fn play_fx_page_items(config: &NativeMenuConfig) -> Vec<NativeMenuIte
             .and_then(serde_json::Value::as_i64)
     };
     for spec in play_fx_param_specs(&config.play_fx_type) {
-        if play_fx_hidden_timing_row(&stored, spec.key) {
+        if play_fx_hidden_timing_row(&config.play_fx_type, &stored, spec.key) {
             continue;
         }
         children.push(play_fx_param_row(

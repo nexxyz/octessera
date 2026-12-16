@@ -10,8 +10,9 @@ use super::super::{NativeRunner, SyncSource};
 const CLOCK_GAP: Duration = Duration::from_millis(250);
 /// The engine tempo clock, and with it everything timed in notes, is retimed once the tempo is
 /// off the one it was timed to by more than this share: less than one BPM at 240 (0.42%), so
-/// every BPM step retimes, and small enough that a BPM LFO moves a delay's time in short glided
-/// steps rather than audible jumps.
+/// every BPM step retimes, and small enough that under a BPM LFO the lengths timed in notes,
+/// a note Delay's Time among them, follow the tempo in short glided steps rather than audible
+/// jumps.
 const RETIME_SHARE: f64 = 0.0025;
 /// A measured clock reading this far off the measured tempo moves it at once; a nearer one
 /// moves it only once the reading before is off it by more than the retime share to the same
@@ -142,10 +143,10 @@ impl NativeRunner {
         self.play_live.timed_bpm.unwrap_or_else(|| self.clock_bpm())
     }
 
-    /// Retimes what is timed in notes and sounds, the note-mode bus Delays, the engine tempo
-    /// clock (and with it every Play FX playing, held or ringing on) and an Arp's turn waiting
-    /// while the transport does not play, once the tempo has moved off the one they were timed
-    /// to by more than the retime share.
+    /// Retimes what is timed in notes and sounds, the engine tempo clock (and with it every note
+    /// bus Delay and every Play FX playing, held or ringing on) and an Arp's turn waiting while
+    /// the transport does not play, once the tempo has moved off the one they were timed to by
+    /// more than the retime share.
     pub(in crate::native_runner) fn retime_note_timed(&mut self) {
         let bpm = self.clock_bpm();
         if !moved_off(bpm, self.play_live.timed_bpm) {
@@ -154,7 +155,6 @@ impl NativeRunner {
         if let Some(timed) = self.play_live.timed_bpm.replace(bpm) {
             self.retime_stopped_arp_turns(timed, bpm);
         }
-        self.retime_note_mode_bus_delays(bpm);
         self.pending.tempo_anchor = Some(TempoAnchor::Tempo { bpm });
     }
 

@@ -106,7 +106,7 @@ fn bind_aux2_to_bus_delay_mix(runner: &mut NativeRunner) -> &'static str {
     let key = "mixer.buses.0.slot1.delay.mixPct";
     runner.fx_buses[0].slots[0].fx_type = "delay".into();
     runner.fx_buses[0].slots[0].params =
-        json!({ "timeMode": "ms", "timeMs": 250, "feedback": 0.35, "mixPct": 35 });
+        json!({ "timeMode": 0, "timeMs": 250, "feedback": 0.35, "mixPct": 35 });
     runner.rebuild_menu();
     runner.aux_bindings[1] = Some(NativeAuxBinding {
         turn_key: Some(key.into()),

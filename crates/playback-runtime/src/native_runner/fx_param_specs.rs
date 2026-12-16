@@ -1,3 +1,5 @@
+use super::timing_rows::{timing_group, TimingSection};
+
 /// One bus or master FX number parameter: its saved key, menu label, encoder range and
 /// step in menu units, menu units per saved unit, and the value shown when it is unsaved.
 pub(crate) struct FxParam {
@@ -63,8 +65,9 @@ const fn filter_sweep(rate_hz: f64, center_hz: f64, q: f64) -> [FxParam; 4] {
     ]
 }
 
-/// Each FX type's number parameters in menu row order. Delay shows its Time Mode row and
-/// either `timeMs` or `timeNote` where `timeMs` sits; Duck shows Source and Source Tap first.
+/// Each FX type's number parameters in menu row order. A timing group's Mode row shows above its
+/// first fixed row, and only the rows the mode picks show (see `timing_rows`); a note row holds an
+/// index into `LFO_PERIOD_OPTIONS`. Duck shows Source and Source Tap first.
 const FX_PARAMS: [(&str, &[FxParam]); 17] = [
     (
         "duck",
@@ -81,6 +84,7 @@ const FX_PARAMS: [(&str, &[FxParam]); 17] = [
             param("mixPct", "Mix", 0, 100, 1, 1.0, 35.0),
             param("spreadPct", "Spread", 0, 100, 1, 1.0, 0.0),
             DELAY_TIME_MS,
+            param("timeNote", "Time Note", 0, 11, 1, 1.0, 5.0),
             param("feedback", "Feedback", 0, 98, 1, 100.0, 0.35),
         ],
     ),
@@ -185,14 +189,11 @@ pub(crate) fn fx_field_param<'a>(fx_type: &str, field: &'a str) -> Option<&'a st
     field.strip_prefix(fx_type)?.strip_prefix('.')
 }
 
-/// Whether `fx_type` has a param `field`: a number row, or Duck's Source rows or Delay's Time
-/// Mode and Time Note.
+/// Whether `fx_type` has a param `field`: a number row, a timing Mode row, or Duck's Source rows.
 pub(crate) fn fx_type_has_field(fx_type: &str, field: &str) -> bool {
     fx_param_spec(fx_type, field).is_some()
-        || matches!(
-            (fx_type, field),
-            ("duck", "source" | "sourceTap") | ("delay", "timeMode" | "timeNote")
-        )
+        || timing_group(TimingSection::Fx, fx_type, field).is_some()
+        || matches!((fx_type, field), ("duck", "source" | "sourceTap"))
 }
 
 /// The FX type and param a bus or master slot key names:
@@ -219,6 +220,7 @@ pub(crate) fn fx_param_spec(slot_type: &str, key: &str) -> Option<&'static FxPar
 
 #[cfg(test)]
 mod tests {
+    use super::super::timing_rows::timing_groups;
     use super::*;
 
     #[test]
@@ -240,7 +242,11 @@ mod tests {
     fn every_fx_param_range_and_default_matches_the_engine() {
         let close = |menu: f64, engine: f32| (menu - f64::from(engine)).abs() <= 1.0e-6;
         for (slot_type, params) in FX_PARAMS {
+            let group = |key: &str| timing_group(TimingSection::Fx, slot_type, key);
             for param in params {
+                if group(param.key).is_some_and(|group| group.note.contains(&param.key)) {
+                    continue;
+                }
                 let label = format!("{slot_type}.{}", param.key);
                 let (min, max, default) =
                     realtime_engine::synth::fx_param_saved_range(slot_type, param.key)
@@ -257,7 +263,12 @@ mod tests {
             for id in realtime_engine::synth::FxParamId::ALL {
                 let key = serde_json::to_value(id).unwrap();
                 let key = key.as_str().unwrap();
-                if realtime_engine::synth::fx_param_saved_range(slot_type, key).is_some() {
+                let fed_by_timing_rows = group(key).is_some()
+                    || timing_groups(TimingSection::Fx, slot_type)
+                        .any(|group| group.pulses.contains(&key));
+                if realtime_engine::synth::fx_param_saved_range(slot_type, key).is_some()
+                    && !fed_by_timing_rows
+                {
                     assert!(
                         fx_param_spec(slot_type, key).is_some(),
                         "{slot_type}.{key} has no menu row"

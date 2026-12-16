@@ -2,6 +2,7 @@ use super::super::aux_auto_map::{
     aux_auto_map, AuxAutoMap, AuxBindingSource, ResolvedAuxPress, ResolvedAuxSlot, ResolvedAuxTurn,
 };
 use super::super::play_fx::config::play_fx_hidden_timing_row;
+use super::super::timing_rows::{timing_group, TimingSection};
 use super::super::*;
 use crate::native_menu::PlatformAction;
 
@@ -20,8 +21,9 @@ impl NativeRunner {
             "delay" => aux_auto_map([
                 has("mixPct").then(|| self.turn_slot(key_for("mixPct"), "Mix")),
                 has("feedback").then(|| self.turn_slot(key_for("feedback"), "FB")),
-                has("timeMs")
-                    .then(|| self.turn_slot(key_for(self.delay_time_field(&base)), "Time")),
+                has("timeMs").then(|| {
+                    self.turn_slot(key_for(self.fx_timing_row_shown(&base, "timeMs")), "Time")
+                }),
                 has("spreadPct").then(|| self.turn_slot(key_for("spreadPct"), "Spread")),
             ]),
             "tremolo" | "auto_pan" => aux_auto_map([
@@ -106,19 +108,26 @@ impl NativeRunner {
         })
     }
 
-    /// The delay time row its Time Mode shows, for the bus slot whose params live at `base`.
-    fn delay_time_field(&self, base: &str) -> &'static str {
-        let params = base
-            .strip_prefix("mixer.buses.")
-            .and_then(|rest| rest.split_once(".slot"))
-            .and_then(|(bus, rest)| {
-                let bus = self.fx_buses.get(bus.parse::<usize>().ok()?)?;
-                let slot = NativeFxBus::slot_index(rest.strip_suffix(".delay")?)?;
-                bus.slot(slot).map(|(_, params)| params)
-            });
-        params.map_or("timeMs", |params| {
-            crate::native_menu::delay_time_field(params, self.note_timed_bpm())
-        })
+    /// The row a slot's timing Mode shows in place of the fixed row `fixed`, for the slot whose
+    /// params live at `base`: the note row in Note mode, `fixed` otherwise.
+    fn fx_timing_row_shown(&self, base: &str, fixed: &'static str) -> &'static str {
+        let shown_key = format!("{base}.{fixed}");
+        let Some(group) = base
+            .rsplit_once('.')
+            .and_then(|(_, kind)| timing_group(TimingSection::Fx, kind, fixed))
+        else {
+            return fixed;
+        };
+        match self.hidden_timing_item(&shown_key) {
+            Some(_) => group
+                .fixed
+                .iter()
+                .position(|row| *row == fixed)
+                .and_then(|index| group.note.get(index))
+                .copied()
+                .unwrap_or(fixed),
+            None => fixed,
+        }
     }
 
     fn fx_slot_auto_map_context(&self, key: &str) -> Option<(&str, String)> {
@@ -164,7 +173,7 @@ impl NativeRunner {
         };
         let stored = |key: &str| self.play_fx_selected.params.get(key).copied();
         let shown = |fixed: &'static str, note: &'static str| {
-            if play_fx_hidden_timing_row(&stored, fixed) {
+            if play_fx_hidden_timing_row(fx_type, &stored, fixed) {
                 note
             } else {
                 fixed

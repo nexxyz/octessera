@@ -1,20 +1,15 @@
-use crate::delay_timing::note_ms;
-use crate::native_menu::{
-    delay_time_field, delay_time_row_item, play_fx_param_row, NativeMenuItem,
-};
-use crate::protocol::RuntimeAudioCommand;
-use realtime_engine::synth::FxParamId;
-use serde_json::Value;
+use crate::native_menu::{fx_param_row, play_fx_param_row, timing_mode, NativeMenuItem};
 
-use super::play_fx::config::{play_fx_hidden_timing_row, play_fx_param_key, play_fx_param_specs};
-
+use super::fx_param_specs::{fx_field_param, fx_param_spec};
 use super::menu_apply::fast_fx_bus::apply_fx_param_value;
+use super::play_fx::config::{play_fx_hidden_timing_row, play_fx_param_key, play_fx_param_specs};
+use super::timing_rows::{timing_group, TimingSection};
 use super::NativeRunner;
 
 impl NativeRunner {
     /// A mapped Time Mode or Time Note on bus delay `slot_index`, stored as its menu edit stores
-    /// it, with the Time row swapped on a mode change; true when it changed. The modulation sends
-    /// the delay its new Time as a live parameter.
+    /// it, with the rows a mode change shows redrawn; true when it changed. The modulation sends
+    /// the delay its new mode or note as a live parameter.
     pub(super) fn apply_delay_timing_binding(
         &mut self,
         bus_index: usize,
@@ -22,11 +17,6 @@ impl NativeRunner {
         param_path: &str,
         value: serde_json::Value,
     ) -> bool {
-        let valid = match (param_path, value.as_str()) {
-            ("timeMode", Some(mode)) => matches!(mode, "ms" | "note"),
-            ("timeNote", Some(note)) => crate::timing_units::NOTE_UNIT_OPTIONS.contains(&note),
-            _ => false,
-        };
         let bpm = self.note_timed_bpm();
         let Some((fx_type, params)) = self
             .fx_buses
@@ -35,12 +25,11 @@ impl NativeRunner {
         else {
             return false;
         };
-        if !valid || fx_type != "delay" {
+        if fx_type != "delay" {
             return false;
         }
         let before = params.clone();
-        apply_fx_param_value(params, param_path, value, bpm);
-        if *params == before {
+        if !apply_fx_param_value(params, param_path, value, bpm) || *params == before {
             return false;
         }
         if param_path == "timeMode" {
@@ -50,38 +39,56 @@ impl NativeRunner {
         true
     }
 
-    /// The delay time row its Time Mode hides (Time in note mode, Time Note in ms mode), or the
-    /// Play FX rate or time row its Mode hides, built from the stored params so a binding to it
-    /// still reads the stored value.
-    pub(super) fn hidden_delay_time_item(&self, key: &str) -> Option<NativeMenuItem> {
+    /// A timing row its Mode hides, a bus or master FX row or a Play FX one, built from the
+    /// stored params so a binding to it still reads the stored value.
+    pub(super) fn hidden_timing_item(&self, key: &str) -> Option<NativeMenuItem> {
         if key.starts_with("play.fx.") {
             return self.hidden_play_fx_timing_item(key);
         }
-        let rest = key.strip_prefix("mixer.buses.")?;
-        let (bus_index, rest) = rest.split_once(".slot")?;
-        let bus = self.fx_buses.get(bus_index.parse::<usize>().ok()?)?;
-        let (slot, field) = rest.split_once('.')?;
-        let (slot_type, params) = bus.slot(super::NativeFxBus::slot_index(slot)?)?;
-        let field = super::fx_param_specs::fx_field_param(slot_type, field)?;
-        let bpm = self.note_timed_bpm();
-        let hidden = slot_type == "delay"
-            && matches!(field, "timeMs" | "timeNote")
-            && delay_time_field(params, bpm) != field;
-        hidden.then(|| {
-            delay_time_row_item(
-                &format!("mixer.buses.{bus_index}.slot{slot}.delay"),
-                params,
-                bpm,
-                field,
-            )
-        })
+        let (prefix, slot_type, params, field) = self.fx_slot_for_key(key)?;
+        let group = timing_group(TimingSection::Fx, slot_type, field)?;
+        if !group.hides(timing_mode(params, group), field) {
+            return None;
+        }
+        let spec = fx_param_spec(slot_type, field)?;
+        Some(fx_param_row(
+            slot_type,
+            &format!("{prefix}.{slot_type}"),
+            params,
+            spec,
+        ))
+    }
+
+    /// The slot prefix, type, params and field a bus or master FX slot key names.
+    fn fx_slot_for_key<'a>(
+        &self,
+        key: &'a str,
+    ) -> Option<(&'a str, &str, &serde_json::Value, &'a str)> {
+        let (prefix, slot_type, params, rest) =
+            if let Some(rest) = key.strip_prefix("mixer.master.slots.") {
+                let (index, rest) = rest.split_once('.')?;
+                let index = index.parse::<usize>().ok()?;
+                let slot_type = self.global_fx_slots.get(index)?;
+                let params = self.global_fx_params.get(index)?;
+                let prefix = &key[..key.len() - rest.len() - 1];
+                (prefix, slot_type.as_str(), params, rest)
+            } else {
+                let rest = key.strip_prefix("mixer.buses.")?;
+                let (bus_index, after_bus) = rest.split_once(".slot")?;
+                let bus = self.fx_buses.get(bus_index.parse::<usize>().ok()?)?;
+                let (slot, rest) = after_bus.split_once('.')?;
+                let (slot_type, params) = bus.slot(super::NativeFxBus::slot_index(slot)?)?;
+                let prefix = &key[..key.len() - rest.len() - 1];
+                (prefix, slot_type.as_str(), params, rest)
+            };
+        Some((prefix, slot_type, params, fx_field_param(slot_type, rest)?))
     }
 
     fn hidden_play_fx_timing_item(&self, key: &str) -> Option<NativeMenuItem> {
         let (fx_type, param) = play_fx_param_key(key)?;
         let selected = &self.play_fx_selected;
         let stored = |key: &str| selected.params.get(key).copied();
-        if fx_type != selected.fx_type || !play_fx_hidden_timing_row(&stored, param) {
+        if fx_type != selected.fx_type || !play_fx_hidden_timing_row(fx_type, &stored, param) {
             return None;
         }
         let spec = play_fx_param_specs(fx_type)
@@ -89,39 +96,4 @@ impl NativeRunner {
             .find(|spec| spec.key == param)?;
         Some(play_fx_param_row(fx_type, spec, stored(param)? as i32))
     }
-
-    /// Times each note-mode bus Delay's Time to `bpm` and sends the delays whose Time moved.
-    pub(super) fn retime_note_mode_bus_delays(&mut self, bpm: f64) {
-        for bus_index in 0..self.fx_buses.len() {
-            for slot_index in 0..3 {
-                let slot = self.fx_buses[bus_index].slot_mut(slot_index);
-                let Some(time_ms) = retime_note_delay(slot, bpm) else {
-                    continue;
-                };
-                self.queue_audio_command(RuntimeAudioCommand::SetFxBusParam {
-                    bus_index,
-                    slot_index,
-                    generation: 0,
-                    param: FxParamId::TimeMs,
-                    value: time_ms as f32,
-                });
-            }
-        }
-    }
-}
-
-/// A note-mode delay's Time at `bpm`, stored in its params when it moved; `None` for any other
-/// slot or a Time that stays.
-fn retime_note_delay(slot: Option<(&mut String, &mut Value)>, bpm: f64) -> Option<i32> {
-    let (fx_type, params) = slot?;
-    if fx_type != "delay" || params.get("timeMode")?.as_str()? != "note" {
-        return None;
-    }
-    let time_ms = note_ms(params.get("timeNote")?.as_str()?, bpm);
-    let stored = params.get_mut("timeMs")?;
-    if stored.as_i64() == Some(i64::from(time_ms)) {
-        return None;
-    }
-    *stored = Value::from(time_ms);
-    Some(time_ms)
 }

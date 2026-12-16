@@ -820,7 +820,7 @@ native_fx_threshold	*	key:mixer.buses.*.slot*.*.threshold	number	Threshold	The s
 native_fx_threshold_db	*	key:mixer.*.slots.*.*.thresholdDb	number	Threshold	The level, -60 to 0 dB, where the compressor starts squeezing.	Lower values squeeze more of the sound.
 native_fx_mix	*	key:mixer.*.slots.*.*.mixPct	number	Mix	How much of the effect you hear.	0 is the clean sound only; 100 is all effect. Always the first row and Aux 1.
 native_fx_time_mode	*	key:mixer.buses.*.slot*.*.timeMode	enum	Time Mode	ms sets a fixed delay time; Note follows the tempo.	Only the matching time row shows.
-native_fx_time_note	*	key:mixer.buses.*.slot*.*.timeNote	enum	Time Note	The delay time as a note, from 1/32T to 1/1 (T means triplet).	It follows the tempo.
+native_fx_time_note	*	key:mixer.buses.*.slot*.*.timeNote	number	Time Note	The delay time as a note, from 1/32T to 1/1 (T means triplet).	It follows the tempo, or the incoming clock, and glides to the new time when the tempo moves.
 native_fx_time	*	key:mixer.buses.*.slot*.*.timeMs	number	Time	Sets delay time in milliseconds, up to 6 seconds; shown in ms mode.	A change glides to the new time like tape, and the echoes keep going.
 native_fx_spread	*	key:mixer.buses.*.slot*.*.spreadPct	number	Spread	Widens the whole bus output above about 400 Hz, dry sound included; the bass stays centered.	It scales with Mix; at 0% the bus sits where its Pan puts it.
 native_fx_feedback	*	key:mixer.buses.*.slot*.*.feedback	number	Feedback	How much of the output goes back in.	On Delay it means more repeats; on Flanger and Chorus a stronger ring, and negative values give a hollower one.

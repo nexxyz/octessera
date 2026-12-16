@@ -1,0 +1,187 @@
+//! Every row group a Mode row switches: a fixed rate or time in Hz or ms, or a note value that
+//! follows the tempo clock. A Mode row saves 0 for the fixed rows and 1 for the note rows; a note
+//! row saves an index into `LFO_PERIOD_OPTIONS`, and the engine takes it as the clock pulses its
+//! `pulses` key names. Only the rows the mode picks show and sound.
+
+use crate::timing_units::{lfo_period_pulses, DEFAULT_NOTE_UNIT, LFO_PERIOD_OPTIONS};
+use serde_json::Value;
+
+/// Which menu a timing group's rows sit in.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum TimingSection {
+    PlayFx,
+    Fx,
+}
+
+/// One Mode row of the type `kind` and the rows it switches between.
+pub(crate) struct TimingGroup {
+    pub(crate) section: TimingSection,
+    pub(crate) kind: &'static str,
+    pub(crate) mode: &'static str,
+    pub(crate) fixed: &'static [&'static str],
+    pub(crate) note: &'static [&'static str],
+    /// The audio key each note row's clock pulses go to, in `note` order.
+    pub(crate) pulses: &'static [&'static str],
+    /// The Phase Lock row, shown with the note rows.
+    pub(crate) lock: Option<&'static str>,
+}
+
+const fn group(
+    section: TimingSection,
+    kind: &'static str,
+    mode: &'static str,
+    fixed: &'static [&'static str],
+    note: &'static [&'static str],
+    pulses: &'static [&'static str],
+) -> TimingGroup {
+    TimingGroup {
+        section,
+        kind,
+        mode,
+        fixed,
+        note,
+        pulses,
+        lock: None,
+    }
+}
+
+const TIMING_GROUPS: &[TimingGroup] = &[
+    group(
+        TimingSection::PlayFx,
+        "stutter",
+        "rateMode",
+        &["rateHz"],
+        &["rateNote"],
+        &["ratePulses"],
+    ),
+    group(
+        TimingSection::PlayFx,
+        "trance_gate",
+        "rateMode",
+        &["rateHz"],
+        &["rateNote"],
+        &["ratePulses"],
+    ),
+    group(
+        TimingSection::PlayFx,
+        "dub_throw",
+        "delayMode",
+        &["delayMs"],
+        &["delayNote"],
+        &["timePulses"],
+    ),
+    group(
+        TimingSection::Fx,
+        "delay",
+        "timeMode",
+        &["timeMs"],
+        &["timeNote"],
+        &["timePulses"],
+    ),
+];
+
+impl TimingGroup {
+    fn rows(&self) -> impl Iterator<Item = &'static str> {
+        std::iter::once(self.mode)
+            .chain(self.fixed.iter().copied())
+            .chain(self.note.iter().copied())
+            .chain(self.lock)
+    }
+
+    /// Whether the mode `mode` hides `field`: the fixed rows in Note mode, the note rows and
+    /// Phase Lock in fixed mode.
+    pub(crate) fn hides(&self, mode: i64, field: &str) -> bool {
+        if self.fixed.contains(&field) {
+            mode == 1
+        } else if self.note.contains(&field) || self.lock == Some(field) {
+            mode != 1
+        } else {
+            false
+        }
+    }
+
+    /// The audio key the note row `field` sends its clock pulses as.
+    pub(crate) fn pulses_key(&self, field: &str) -> Option<&'static str> {
+        let index = self.note.iter().position(|note| *note == field)?;
+        self.pulses.get(index).copied()
+    }
+
+    /// The fixed unit the mode row's 0 shows: `ms` for a time, `Hz` for a rate.
+    pub(crate) fn fixed_unit(&self) -> &'static str {
+        if self.fixed.iter().all(|row| row.ends_with("Ms")) {
+            "ms"
+        } else {
+            "Hz"
+        }
+    }
+}
+
+/// The timing groups of the type `kind` in `section`.
+pub(crate) fn timing_groups(
+    section: TimingSection,
+    kind: &str,
+) -> impl Iterator<Item = &'static TimingGroup> + '_ {
+    TIMING_GROUPS
+        .iter()
+        .filter(move |group| group.section == section && group.kind == kind)
+}
+
+/// The timing group of the type `kind` in `section` that has the row `field`.
+pub(crate) fn timing_group(
+    section: TimingSection,
+    kind: &str,
+    field: &str,
+) -> Option<&'static TimingGroup> {
+    timing_groups(section, kind).find(|group| group.rows().any(|row| row == field))
+}
+
+/// The note value a note row's index shows.
+pub(crate) fn note_label(index: i64) -> &'static str {
+    usize::try_from(index)
+        .ok()
+        .and_then(|index| LFO_PERIOD_OPTIONS.get(index))
+        .copied()
+        .unwrap_or(DEFAULT_NOTE_UNIT)
+}
+
+/// The clock pulses a note row's index plays.
+pub(crate) fn note_pulses(index: i64) -> u32 {
+    lfo_period_pulses(note_label(index))
+}
+
+/// A Mode row's saved value from a menu choice or a binding: `1` or `note` is the note value,
+/// `0` or the fixed unit the fixed one.
+pub(crate) fn mode_value(value: &Value) -> Option<i64> {
+    match value {
+        Value::String(mode) => Some(i64::from(mode == "note")),
+        Value::Number(_) => value.as_f64().map(|mode| i64::from(mode >= 0.5)),
+        _ => None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_note_row_has_its_pulses_key_and_hides_with_its_fixed_row_flipped() {
+        for group in TIMING_GROUPS {
+            assert_eq!(group.note.len(), group.pulses.len(), "{}", group.kind);
+            for (fixed, note) in group.fixed.iter().zip(group.note) {
+                assert!(!group.hides(0, fixed) && group.hides(1, fixed));
+                assert!(group.hides(0, note) && !group.hides(1, note));
+            }
+            assert!(!group.hides(0, group.mode) && !group.hides(1, group.mode));
+        }
+    }
+
+    #[test]
+    fn a_note_index_names_the_lfo_period_and_its_pulses() {
+        assert_eq!(note_label(0), "1/32T");
+        assert_eq!(note_label(5), "1/8");
+        assert_eq!(note_pulses(7), 24);
+        assert_eq!(note_pulses(17), 768);
+        assert_eq!(note_label(-1), DEFAULT_NOTE_UNIT);
+        assert_eq!(note_label(18), DEFAULT_NOTE_UNIT);
+    }
+}

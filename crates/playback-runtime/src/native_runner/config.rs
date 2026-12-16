@@ -128,7 +128,6 @@ impl NativeRunner {
             xy_invert_x: self.xy.invert_x,
             xy_invert_y: self.xy.invert_y,
             bpm: crate::delay_timing::visible_bpm_u16(self.transport.bpm),
-            note_bpm: self.note_timed_bpm(),
             swing_a: self.transport.swing_a,
             swing_b: self.transport.swing_b,
             sync_source: self.transport.sync_source.clone(),
