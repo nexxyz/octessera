@@ -243,3 +243,69 @@ fn the_play_fx_editor_remembers_each_type_and_saves_the_unused_ones_as_differenc
     assert_eq!(loaded.play_fx_selected.params["releaseMs"], 500);
     assert_eq!(toast(&loaded), Some("Defaults: Freeze"));
 }
+
+const LIFE_INTERVAL: &str = "layers.0.build.life.randomTickInterval";
+
+fn set_life_interval(runner: &mut NativeRunner, interval: i64) {
+    runner
+        .apply_layer_behavior_config_deltas(0, &[("randomTickInterval".into(), json!(interval))])
+        .unwrap();
+}
+
+#[test]
+fn a_layer_remembers_each_behavior_and_saves_the_unused_ones_as_differences() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    set_life_interval(&mut runner, 9);
+    runner.aux_bindings[0] = Some(NativeAuxBinding {
+        turn_key: Some(LIFE_INTERVAL.into()),
+        press_action: None,
+    });
+    runner.display.toast = None;
+
+    select_behavior(&mut runner, "brain");
+    assert_eq!(toast(&runner), Some("1 binding not active"));
+    let build = &runner.patch_payload().unwrap()["runtimeConfig"]["layers"][0]["build"];
+    assert_eq!(build["behaviorId"], "brain");
+    assert!(build["brain"].is_object());
+    assert_eq!(build["life"]["randomTickInterval"], 9);
+    let defaults = super::super::behavior_settings::behavior_default_settings("life");
+    for (field, value) in build["life"].as_object().unwrap() {
+        assert_ne!(
+            defaults.get(field),
+            Some(value),
+            "{field} saves at its default"
+        );
+    }
+
+    let mut loaded = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    loaded
+        .apply_patch_payload_preserving_device(runner.patch_payload().unwrap())
+        .unwrap();
+    assert_eq!(loaded.patch_payload(), runner.patch_payload());
+    select_behavior(&mut loaded, "life");
+    assert_eq!(loaded.menu.number_for_key(LIFE_INTERVAL), Some(9));
+}
+
+#[test]
+fn a_behavior_defaults_row_resets_its_settings_and_keeps_the_world() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    set_life_interval(&mut runner, 9);
+    runner.layers[0]
+        .engine
+        .on_input(DeviceInput::GridPress { x: 2, y: 3 })
+        .unwrap();
+    let cells = runner.active_engine().serialized_state().unwrap()["cells"].clone();
+    runner.rebuild_menu();
+
+    confirm_key(&mut runner, "behavior.typeDefaults");
+    let defaults = super::super::behavior_settings::behavior_default_settings("life");
+    assert_eq!(
+        runner.menu.number_for_key(LIFE_INTERVAL).map(i64::from),
+        defaults["randomTickInterval"].as_i64()
+    );
+    assert_eq!(
+        runner.active_engine().serialized_state().unwrap()["cells"],
+        cells
+    );
+    assert_eq!(toast(&runner), Some("Defaults: life"));
+}

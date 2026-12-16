@@ -16,7 +16,7 @@ fn build_reset_keeps_a_setting_flipped_by_an_action() {
         .unwrap();
     let flipped = dir(&runner);
     assert_ne!(flipped, before);
-    let row = "layers.0.build.behaviorConfig.gravityDir";
+    let row = "layers.0.build.gravity.gravityDir";
     assert_eq!(runner.menu.value_for_key(row).as_deref(), flipped.as_str());
 
     runner
@@ -29,7 +29,7 @@ fn build_reset_keeps_a_setting_flipped_by_an_action() {
     assert_eq!(
         runner
             .menu
-            .value_for_key("layers.0.build.behaviorConfig.gravityDir")
+            .value_for_key("layers.0.build.gravity.gravityDir")
             .map(serde_json::Value::from),
         flipped.as_str().map(serde_json::Value::from)
     );
@@ -85,7 +85,7 @@ fn factory_runner_with(edit: impl FnOnce(&mut Value)) -> NativeRunner {
 fn menu_number(runner: &NativeRunner, layer: usize, field: &str) -> i32 {
     runner
         .menu
-        .number_for_key(&format!("layers.{layer}.build.behaviorConfig.{field}"))
+        .number_for_key(&runner.behavior_setting_key(layer, field))
         .unwrap()
 }
 

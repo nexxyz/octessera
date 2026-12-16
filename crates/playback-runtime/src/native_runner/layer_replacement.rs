@@ -93,10 +93,9 @@ impl NativeRunner {
     ) -> Result<(), String> {
         let behavior = platform_core::get_native_behavior(behavior_id)
             .ok_or_else(|| format!("unsupported native behavior `{behavior_id}`"))?;
-        let mut behavior_config = match &build.behavior_config {
-            Some(config) => config.clone().unwrap_or_default(),
-            None => self.layer_behavior_config(layer_index),
-        };
+        let mut behavior_config = build
+            .behavior_config(behavior_id)
+            .unwrap_or_else(|| self.layer_behavior_config(layer_index));
         let saved_state = build.saved_state.clone().flatten();
         let state = self.state_to_restore(layer_index, behavior, &behavior_config, saved_state);
         let read = state.clone().unwrap_or_else(|| behavior_config.clone());

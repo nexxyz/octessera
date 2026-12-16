@@ -220,7 +220,7 @@ fn aux_turns_in_the_view_follow_the_layer_or_play_fx_layout() {
     );
     runner.aux_priority = AuxPriority::Auto;
     back(&mut runner);
-    let count = "layers.0.build.behaviorConfig.randomCellsPerTick";
+    let count = "layers.0.build.life.randomCellsPerTick";
     let turn_key =
         |runner: &NativeRunner, index| runner.effective_aux_slot(index).turn.map(|turn| turn.key);
     assert_eq!(turn_key(&runner, 1).as_deref(), Some(count));

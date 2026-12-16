@@ -391,12 +391,12 @@ fn a_setting_an_action_turned_stays_turned_at_the_next_settings_change() {
         .execute_menu_action(NativeMenuAction::SelectBehavior("gravity".into()))
         .unwrap();
     runner.rebuild_menu();
-    press_key(&mut runner, "layers.0.build.behaviorConfig.invertGravity");
-    let key = "layers.0.build.behaviorConfig.gravityDir";
+    press_key(&mut runner, "layers.0.build.gravity.invertGravity");
+    let key = "layers.0.build.gravity.gravityDir";
     assert_eq!(runner.menu.value_for_key(key).as_deref(), Some("up"));
 
     runner
-        .edit_menu_key("layers.0.build.behaviorConfig.spawnRatePct", 1)
+        .edit_menu_key("layers.0.build.gravity.spawnRatePct", 1)
         .unwrap();
 
     assert_eq!(
@@ -413,11 +413,11 @@ fn a_shifted_wind_stays_shifted_at_the_next_settings_change() {
         .execute_menu_action(NativeMenuAction::SelectBehavior("sand_ripples".into()))
         .unwrap();
     runner.rebuild_menu();
-    press_key(&mut runner, "layers.0.build.behaviorConfig.shiftWind");
+    press_key(&mut runner, "layers.0.build.sand_ripples.shiftWind");
     assert_eq!(runner.layer_behavior_config(0)["windDir"], "north");
 
     runner
-        .edit_menu_key("layers.0.build.behaviorConfig.windStrengthPct", 1)
+        .edit_menu_key("layers.0.build.sand_ripples.windStrengthPct", 1)
         .unwrap();
 
     assert_eq!(

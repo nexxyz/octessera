@@ -313,10 +313,7 @@ fn compact_paths_name_the_owner_and_the_page_that_holds_the_row() {
             "mixer.master.slots.0.compressor.thresholdDb",
             "Master/Compressor",
         ),
-        (
-            "layers.0.build.behaviorConfig.randomCellsPerTick",
-            "L1/life",
-        ),
+        ("layers.0.build.life.randomCellsPerTick", "L1/life"),
         ("layers.1.algorithmStep", "L2/sequencer"),
         ("layers.0.link.x.filterCutoff.enabled", "L1/X Filter Cutoff"),
         ("linkLfos.1.depthPct", "LFO2"),

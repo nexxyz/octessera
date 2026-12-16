@@ -498,8 +498,8 @@ Raspberry's selected initramfs writes one clean logo+wordmark frame and does not
   (`the patch leaves out <path>`, `native_runner/patch_completeness.rs`): each array item must
   hold what a fresh item holds, and the arrays a fresh patch keeps empty (Play FX stamps, Fader
   tiles, sample and drum assignments) take their item from the shipped factory config. Exempt are
-  a layer's `build.behaviorConfig`, `build.behaviorConfigHistory` and `build.savedState`, an FX
-  slot's or Play FX's `params`, the Step Rate of a layer whose behavior is `none`, and the inside
+  a layer's behavior settings blocks (`build.<behavior>`) and `build.savedState`, the blocks of
+  the effects an FX slot or the Play FX editor is not playing, a Play FX stamp's `params`, the Step Rate of a layer whose behavior is `none`, and the inside
   of action and binding objects, matched by key name (`action`, `shiftAction`, `pressAction`,
   `target`, `shiftTarget`), whose shape depends on their kind and which the config schema
   validates. A full-config apply checks its patch half the same way.

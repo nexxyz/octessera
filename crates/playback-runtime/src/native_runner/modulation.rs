@@ -4,8 +4,8 @@ use self::fx::{
 };
 use self::instrument::apply_instrument_binding_value;
 use self::keys::{
-    parse_fx_bus_binding_key, parse_global_fx_binding_key, parse_instrument_binding_key,
-    parse_layer_behavior_config_binding_key, parse_link_binding_key,
+    parse_behavior_setting_key, parse_fx_bus_binding_key, parse_global_fx_binding_key,
+    parse_instrument_binding_key, parse_link_binding_key,
 };
 use self::mapping_settings::mapping_setting_kind;
 pub(super) use self::sampler::{
@@ -128,7 +128,15 @@ impl NativeRunner {
     ) -> bool {
         if let Some(index) = parse_layer_algorithm_step_binding_key(key) {
             return self.apply_layer_algorithm_step_binding(index, value);
-        } else if let Some((index, field)) = parse_layer_behavior_config_binding_key(key) {
+        } else if let Some((index, behavior_id, field)) = parse_behavior_setting_key(key) {
+            if self
+                .layers
+                .get(index)
+                .map(|layer| layer.behavior_id.as_str())
+                != Some(behavior_id)
+            {
+                return false;
+            }
             behavior_deltas
                 .entry(index)
                 .or_default()

@@ -19,7 +19,7 @@ use defaults::{
     derive_bus_name, derive_instrument_name, fx_default_params, fx_slot_payload,
 };
 use grid_assign::GridAssign;
-use modulation::keys::{parse_instrument_binding_key, parse_layer_behavior_config_binding_key};
+use modulation::keys::{parse_behavior_setting_key, parse_instrument_binding_key};
 #[cfg(test)]
 use modulation::sampler::sampler_assignment_velocity;
 use platform_core::{
@@ -170,6 +170,7 @@ pub(crate) mod voice_param_rows;
 pub(crate) mod voice_shaping_rows;
 pub(crate) use modulation::audio::is_live_link_lfo_target as is_live_link_lfo_target_for_picker;
 mod aux_view;
+mod behavior_settings;
 mod error_presentation_results;
 mod hardware_test;
 mod key_drains;

@@ -393,11 +393,13 @@ Aux mappings modal:
 
 ### Typed slots
 
-A typed slot holds one type at a time, and each type has its own settings: an instrument's Type,
-each FX bus and Global FX slot's effect, and the Play FX editor's `FX Type`.
+A typed slot holds one type at a time, and each type has its own settings: a layer's behavior,
+an instrument's Type, each FX bus and Global FX slot's effect, and the Play FX editor's
+`FX Type`.
 
 - Every setting of a type has a key of its own under the type's name
-  (`instruments.N.fm.index`, `mixer.buses.N.slot1.delay.feedback`,
+  (`layers.N.build.life.randomTickInterval`, `instruments.N.fm.index`,
+  `mixer.buses.N.slot1.delay.feedback`,
   `mixer.master.slots.N.eq.midQ`, `play.fx.freeze.mixPct`), so no key ever names two types'
   settings.
 - The slot remembers each type's settings. Switching type shows the new type's remembered
@@ -410,9 +412,11 @@ each FX bus and Global FX slot's effect, and the Play FX editor's `FX Type`.
   active`), after its own toast when it has one (`Loaded I1 fm Bell. 1 binding not active`).
 - The last row of the type's page, `Defaults`, asks first, then puts the current type's settings
   back to their defaults and toasts `Defaults: Synth` (`Defaults: Delay`). It resets settings, never content:
-  loaded samples and stamped tiles stay (the instrument's own `Reset` clears those), and so do
-  the other types' settings and every binding. The confirmation says what stays
-  (`I2 Sampler settings to defaults? Samples and stamps stay.`). It cannot be bound: Fn + Aux on it toasts `Nothing to bind`.
+  loaded samples and stamped tiles stay (the instrument's own `Reset` clears those), a behavior's
+  world keeps going (the layer's `Reset` starts it over), and so do the other types' settings and
+  every binding. The confirmation says what stays
+  (`I2 Sampler settings to defaults? Samples and stamps stay.`, `L1 life settings to defaults?
+  The world stays.`). It cannot be bound: Fn + Aux on it toasts `Nothing to bind`.
 
 ### Parameter target pickers
 
@@ -425,7 +429,7 @@ Faders slider targets share one menu-mirrored picker.
   row), then the target tree.
 - The tree mirrors the root order (`Build`, `Link`, `Shape`, `Play`). Under Build, layers
   with behavior `none` expose no behavior targets; other layers expose their own Step Rate as
-  `layers.N.algorithmStep` and their config fields/actions as `layers.N.build.behaviorConfig.*`,
+  `layers.N.algorithmStep` and their config fields/actions as `layers.N.build.<behavior>.*`,
   and `Seed` (`randomSeed`) follows the layers. Fn + Aux on the active layer's Step Rate binds
   that layer's `layers.N.algorithmStep`, so the binding stays with the layer.
   Under Link, each layer lists its Link menu's settings with the same labels and groups, including
@@ -1379,9 +1383,9 @@ is one of the keys under test.
 - A regular press triggers the press slot action; a regular turn adjusts the turn slot value. Enum
   turns clamp without wrapping; bool turns go `-1 => Off`, `+1 => On`.
 - `activeBehavior` updates re-initialize behavior state. A setting a behavior action turned
-  (Gravity Dir, Fractal, wind direction, field sign, food layout) is kept in `behaviorConfig`, so
-  the next settings change starts from it.
-- A `behaviorConfig.*` change, whether a menu edit, an Aux turn, a Faders press or a source holding
+  (Gravity Dir, Fractal, wind direction, field sign, food layout) is kept in the behavior's
+  settings block, so the next settings change starts from it.
+- A behavior setting change, whether a menu edit, an Aux turn, a Faders press or a source holding
   the row (layer X/Y, XY, MIDI CC In or an LFO), sets it on the running world: the world, its place
   and its sounding notes stay, and the next step plays the new value. Kuramoto's Frequency Spread retunes the oscillators, Lava Lamp's Blob
   Count adds blobs at the bottom or drops the newest on the next step, Cyclic's States folds
@@ -1562,8 +1566,8 @@ is one of the keys under test.
     (a CC, X/Y slot, LFO or Fader mapped there likewise moves nothing and leaves the patch
     clean until the slot is that type again, when the held value lands at once)
   - Layer scan field while `scanMode` is not `scanning`: `L1 Scan Dir not active`
-  - Behavior config param missing from the current behavior's `configMenu()`:
-    `L1 Count not active`
+  - Layer behavior changed away from the bound behavior's setting (`layers.N.build.life.*`
+    while L1 plays Brain): `L1 Interval not active`, until the layer plays that behavior again
 - A delay in note mode hides `Time`, but a binding to it is not stale: its toast shows the
   note-synced time, which the turn cannot change.
 - A Sampler shows only the selected slot's `Start` and `Loop`, but a binding to another slot's

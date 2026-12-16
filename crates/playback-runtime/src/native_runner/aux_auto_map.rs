@@ -414,7 +414,7 @@ fn a_turn_target_names_the_instrument_bus_layer_or_master_chain_it_belongs_to() 
         Some("B3")
     );
     assert_eq!(
-        shorthand("layers.4.build.behaviorConfig.density").as_deref(),
+        shorthand("layers.4.build.twinkle.density").as_deref(),
         Some("L5")
     );
     assert_eq!(

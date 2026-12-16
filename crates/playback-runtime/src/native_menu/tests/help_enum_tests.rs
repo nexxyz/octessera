@@ -126,7 +126,11 @@ fn representative_behavior_help_menus() -> Vec<NativeMenuModel> {
             if *behavior_id != "none" {
                 enum_items.push(step_rate_item());
             }
-            enum_items.extend(config_items.into_iter().filter_map(behavior_enum_item));
+            enum_items.extend(
+                config_items
+                    .into_iter()
+                    .filter_map(|item| behavior_enum_item(behavior_id, item)),
+            );
 
             let mut config = config();
             config.layer_labels[0] = format!("L1: {behavior_id}");
@@ -156,14 +160,17 @@ fn step_rate_item() -> NativeMenuItem {
     }
 }
 
-fn behavior_enum_item(item: platform_core::BehaviorConfigItem) -> Option<NativeMenuItem> {
+fn behavior_enum_item(
+    behavior_id: &str,
+    item: platform_core::BehaviorConfigItem,
+) -> Option<NativeMenuItem> {
     if !matches!(item.item_type, platform_core::BehaviorConfigItemType::Enum) {
         return None;
     }
     Some(NativeMenuItem {
         label: item.label,
         breadcrumb: None,
-        key: Some(format!("layers.0.build.behaviorConfig.{}", item.key)),
+        key: Some(format!("layers.0.build.{behavior_id}.{}", item.key)),
         value: NativeMenuValue::Enum {
             options: item.options.unwrap_or_default(),
             selected: 0,

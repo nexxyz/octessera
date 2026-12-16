@@ -92,8 +92,13 @@ fn classify_layer_key(
     }
     let value_kind = if field == "algorithmStep" {
         TargetValueKind::Enum
-    } else if let Some(field) = field.strip_prefix("build.behaviorConfig.") {
-        super::target_table::behavior_field_kind(field)?
+    } else if let Some(field) = field.strip_prefix("build.") {
+        let (behavior_id, field) = field.split_once('.')?;
+        match super::super::behavior_settings::behavior_setting_kind(behavior_id, field)? {
+            platform_core::BehaviorConfigItemType::Number => TargetValueKind::Numeric,
+            platform_core::BehaviorConfigItemType::Enum => TargetValueKind::Enum,
+            _ => return None,
+        }
     } else {
         let field = field.strip_prefix("link.")?;
         super::super::link_fields::bindable_link_field_kind(field)?
@@ -237,7 +242,9 @@ mod tests {
             "instruments.0.unknown",
             "instruments.99.mixer.volume",
             "layers.0.link.unknown",
-            "layers.0.build.behaviorConfig.unknown",
+            "layers.0.build.life.unknown",
+            "layers.0.build.behaviorConfig.randomTickInterval",
+            "layers.0.build.brain.randomTickInterval",
             "mixer.buses.0.slot1.reverb.feedback",
             "mixer.buses.0.slot1.params.feedback",
             "mixer.master.slots.0.delay.feedback",

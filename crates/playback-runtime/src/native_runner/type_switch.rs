@@ -99,6 +99,7 @@ impl NativeRunner {
             TypedSlot::BusFx { bus, slot } => self.reset_bus_fx_to_defaults(bus, slot),
             TypedSlot::MasterFx(slot) => self.reset_master_fx_to_defaults(slot),
             TypedSlot::PlayFx => self.reset_play_fx_to_defaults(),
+            TypedSlot::Behavior(layer) => self.reset_behavior_to_defaults(layer),
         };
         if let Some(label) = label {
             self.show_toast(format!("Defaults: {label}"));
@@ -143,6 +144,16 @@ impl NativeRunner {
                 play_fx_label(&self.play_fx_selected.fx_type)?,
                 " Stamped tiles stay.",
             )),
+            TypedSlot::Behavior(layer) => {
+                let behavior_id = &self.layers.get(layer)?.behavior_id;
+                (behavior_id != "none").then(|| {
+                    (
+                        format!("L{}", layer + 1),
+                        super::behavior_menu::behavior_display_label(behavior_id),
+                        " The world stays.",
+                    )
+                })
+            }
         }
     }
 
@@ -200,5 +211,27 @@ impl NativeRunner {
         self.with_menu_config(|menu, config| menu.show_play_fx_rows(config));
         self.mark_fast_autosave_dirty();
         Some(label)
+    }
+
+    /// Layer `layer`'s behavior takes its default settings back, each as a settings edit would
+    /// set it, so the world keeps going wherever a setting can change in place; `None` without a
+    /// behavior.
+    fn reset_behavior_to_defaults(&mut self, layer: usize) -> Option<String> {
+        let behavior_id = self.layers.get(layer)?.behavior_id.clone();
+        if behavior_id == "none" {
+            return None;
+        }
+        let defaults = super::behavior_settings::behavior_default_settings(&behavior_id);
+        let deltas = defaults
+            .as_object()
+            .into_iter()
+            .flatten()
+            .map(|(field, value)| (field.clone(), value.clone()))
+            .collect::<Vec<_>>();
+        if let Err(error) = self.apply_layer_behavior_config_deltas(layer, &deltas) {
+            self.show_toast(error);
+            return None;
+        }
+        Some(super::behavior_menu::behavior_display_label(&behavior_id))
     }
 }

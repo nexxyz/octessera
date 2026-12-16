@@ -358,4 +358,4 @@ menu instruments.2.mixer.pan = None saved 5
 menu instruments.3.mixer.volume = Some(57) saved 57
 menu mixer.buses.0.slot1.delay.feedback = Some(69) saved 0.69
 menu mixer.buses.0.volume = Some(80) saved 80
-menu layers.2.build.behaviorConfig.lengthSteps = Some(40) saved 40
+menu layers.2.build.looper.lengthSteps = Some(40) saved 40

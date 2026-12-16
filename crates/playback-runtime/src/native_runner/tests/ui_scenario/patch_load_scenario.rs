@@ -167,7 +167,7 @@ fn a_preset_with_fewer_fader_tiles_loads_only_its_own() {
         "type": "param",
         "action": null,
         "shiftAction": null,
-        "target": "layers.4.build.behaviorConfig.density"
+        "target": "layers.4.build.twinkle.density"
     }]);
     preset["runtimeConfig"]["faders"]["tiles"] = own.clone();
     assert_eq!(load_preset(&mut device, preset)["faders"]["tiles"], own);

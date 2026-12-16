@@ -122,7 +122,7 @@ fn an_instrument_binding_keeps_the_patch_valid_after_the_instrument_type_changes
 fn a_behavior_binding_keeps_the_patch_valid_after_the_behavior_changes() {
     assert_stale_bindings_keep_the_patch_valid(
         platform_core::list_native_behavior_ids(),
-        "layers.0.build.behaviorConfig.",
+        "layers.0.build.",
         select_behavior,
     );
 }

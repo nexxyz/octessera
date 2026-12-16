@@ -65,7 +65,7 @@ fn a_pressed_hit_previews_only_with_note_preview_and_then_plays_on_the_scan() {
 }
 
 fn turn_setting(runner: &mut NativeRunner, field: &str) {
-    let key = format!("layers.0.build.behaviorConfig.{field}");
+    let key = runner.behavior_setting_key(0, field);
     assert!(runner.menu.focus_item_key(&key), "{key}");
     runner.menu.state.editing = true;
     turn_main(runner, 1);

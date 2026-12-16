@@ -5,10 +5,7 @@ use crate::native_menu::PlatformAction;
 pub(crate) fn auto_map_context_updates_after_navigation_only_group_enter() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     let build_items = &runner.menu.root.children[0].children[0].children;
-    let interval_cursor = child_index_by_key(
-        build_items,
-        "layers.0.build.behaviorConfig.randomTickInterval",
-    );
+    let interval_cursor = child_index_by_key(build_items, "layers.0.build.life.randomTickInterval");
 
     runner.menu.open_labels(&["Build", "L1: life"]);
     runner.menu.state.cursor = interval_cursor;

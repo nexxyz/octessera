@@ -29,7 +29,7 @@ pub(crate) fn active_life_notes_stay_in_mapping_after_menu_changes_and_navigatio
 
     assert!(runner
         .menu
-        .focus_item_key("layers.0.build.behaviorConfig.randomCellsPerTick"));
+        .focus_item_key("layers.0.build.life.randomCellsPerTick"));
     main_press(&mut runner);
     turn_main(&mut runner, 2);
     let behavior_config_change = main_press(&mut runner);

@@ -81,14 +81,17 @@ impl NativeRunner {
     fn is_behavior_auto_map_key(&self, key: &str) -> bool {
         key == "algorithmStep"
             || key == "behaviorId"
-            || key.starts_with(&format!(
-                "layers.{}.build.behaviorConfig.",
-                self.active_layer_index
-            ))
+            || self
+                .active_behavior_setting(key)
+                .is_some_and(|(layer, _)| layer == self.active_layer_index)
     }
 
     fn behavior_auto_map(&self) -> AuxAutoMap {
-        let layer_prefix = format!("layers.{}.build.behaviorConfig", self.active_layer_index);
+        let layer_prefix = format!(
+            "layers.{}.build.{}",
+            self.active_layer_index,
+            self.active_behavior().id()
+        );
         match self.active_behavior().id() {
             "life" => self.with_step_rate([
                 Some(self.turn_slot(format!("{layer_prefix}.randomCellsPerTick"), "Count")),

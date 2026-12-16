@@ -202,7 +202,7 @@ impl NativeRunner {
     pub(super) fn layer_scoped_key(&self, key: String) -> String {
         let layer = self.active_layer_index;
         if let Some(field) = key.strip_prefix("behavior.") {
-            format!("layers.{layer}.build.behaviorConfig.{field}")
+            self.behavior_setting_key(layer, field)
         } else if key == "algorithmStep" {
             format!("layers.{layer}.algorithmStep")
         } else {

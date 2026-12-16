@@ -84,7 +84,8 @@ Build
 │   ├── Seeded: [on | off]                       ← default off; hidden for none
 │   ├── Auto Label: [on | off]                   ← on: label follows the behavior ID; off: manual text
 │   ├── Name: (text, max 32)                     ← editing sets Auto Label off
-│   └── Reset (action)                           ← reinitializes the behavior state from the settings the menu shows; hidden for none
+│   ├── Reset (action)                           ← reinitializes the behavior state from the settings the menu shows; hidden for none
+│   └── Defaults (action)                        ← confirm, then the behavior's settings back to their defaults; the world stays; hidden for none
 ├── L2: <label> (group)
 ├── ...                                          ← layerCount groups in total
 └── Seed: [1..9999] step 1                       ← default 1; shared by every Seeded Build and Link layer
@@ -104,15 +105,20 @@ Build
   blockout, play directly with Note Preview off; every other behavior plays directly with Note
   Preview on. Build itself knows nothing of Link; the values stay editable, and a patch load keeps
   the saved ones. See [Link > Events and scanning](link.md#events-and-scanning).
+- Each layer remembers the settings of every behavior it played (keys
+  `layers.N.build.<behavior>.<setting>`): picking one again brings its settings back, a first pick
+  starts from the behavior's defaults, and bindings to the behavior the layer left wait for it
+  (see [Typed slots](../menu-and-controls-spec.md#typed-slots)). Nothing moves a binding to a
+  similar row of the new behavior.
 - With Auto Label on, the layer label follows the behavior ID (for example `life`, `brain`). Layer
   selectors (Fn + left column, Link layer groups) show the computed label, for example `L1: life`.
 - For behavior `none` the layer group shows only Beh., Auto Label, and Name. Step Rate,
-  config rows, Seeded, and Reset are hidden; stored values are kept.
+  config rows, Seeded, Reset and Defaults are hidden; stored values are kept.
 - `Seed` sits after the layer groups so the Build cursor still lands on the active layer. It is
   persisted per patch as `runtimeConfig.randomSeed`. It is a mapping target (Aux turn, Faders,
   MIDI CC In, XY, layer X/Y; not an LFO): a mapped change moves every Seeded layer onto the new
   seed's streams from its next random draw, as a menu edit does, without resetting a layer. A behavior's own `Pattern` row
-  (`layers.N.build.behaviorConfig.pattern`) is a different thing: it picks that behavior's
+  (`layers.N.build.<behavior>.pattern`) is a different thing: it picks that behavior's
   variation. A patch saved before 0.9.0 called it `Seed` (`behaviorConfig.seed`) and loads it,
   its saved state and its per-behavior history as `pattern`. What Seeded changes and when streams restart is
   defined in [Seeded Randomness](../menu-and-controls-spec.md#seeded-randomness).

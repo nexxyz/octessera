@@ -24,17 +24,37 @@ pub struct BuildDto {
     pub(in crate::native_runner) behavior_id: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     #[serde(default, deserialize_with = "super::deserialize_nullable")]
-    pub(in crate::native_runner) behavior_config: Option<Option<Value>>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    #[serde(default, deserialize_with = "super::deserialize_nullable")]
     pub(in crate::native_runner) saved_state: Option<Option<Value>>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub(in crate::native_runner) behavior_config_history:
-        Option<std::collections::BTreeMap<String, Value>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(in crate::native_runner) seeded: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(in crate::native_runner) step_rate: Option<String>,
+    /// The settings of each behavior the layer played, under its id; a key that names no
+    /// behavior is no Build field and drops.
+    #[serde(flatten, deserialize_with = "behavior_blocks")]
+    pub(in crate::native_runner) behaviors: std::collections::BTreeMap<String, Value>,
+}
+
+impl BuildDto {
+    /// The saved settings of `behavior_id`; an empty block reads its settings from the saved
+    /// world, as a layer with no settings of its own does.
+    pub(in crate::native_runner) fn behavior_config(&self, behavior_id: &str) -> Option<Value> {
+        self.behaviors.get(behavior_id).map(|config| match config {
+            Value::Object(fields) if fields.is_empty() => Value::Null,
+            config => config.clone(),
+        })
+    }
+}
+
+fn behavior_blocks<'de, D>(
+    deserializer: D,
+) -> Result<std::collections::BTreeMap<String, Value>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    let mut blocks = std::collections::BTreeMap::<String, Value>::deserialize(deserializer)?;
+    blocks.retain(|key, _| crate::native_runner::behavior_settings::is_behavior_block(key));
+    Ok(blocks)
 }
 
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]

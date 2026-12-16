@@ -125,15 +125,16 @@ fn apply_layer_build_payload(
         }
     }
     let layer = &mut runner.layers[index];
-    if let Some(history) = &build.behavior_config_history {
-        layer.behavior_config_history = history
-            .iter()
-            .filter(|(_, config)| !config.is_null())
-            .map(|(behavior_id, config)| (behavior_id.clone(), config.clone()))
-            .collect();
-    }
-    if let Some(config) = &build.behavior_config {
-        layer.behavior_config = config.clone().unwrap_or_default();
+    layer.behavior_config_history = build
+        .behaviors
+        .iter()
+        .filter(|(behavior_id, config)| {
+            config.is_object() && super::super::behavior_settings::is_behavior_block(behavior_id)
+        })
+        .map(|(behavior_id, config)| (behavior_id.clone(), config.clone()))
+        .collect();
+    if let Some(config) = build.behavior_config(&behavior_id) {
+        layer.behavior_config = config;
     }
     runner.replace_layer_engine_from_payload(index, &behavior_id, build)?;
     Ok(())

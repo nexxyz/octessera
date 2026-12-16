@@ -71,7 +71,7 @@ fn every_behavior_action_pressed_in_the_build_menu_changes_what_its_layer_plays(
             "{behavior} is not deterministic"
         );
         for action in registered_actions(behavior) {
-            let row = format!("layers.0.build.behaviorConfig.{action}");
+            let row = format!("layers.0.build.{behavior}.{action}");
             if run(behavior, Some(&row)) == unpressed {
                 idle.push(format!("{behavior} {action}"));
             }
@@ -87,13 +87,13 @@ fn physarum_reset_lays_the_food_out_again_from_its_pattern_as_regather_keeps_it(
     let food =
         |runner: &NativeRunner| runner.layers[0].engine.serialized_state().unwrap()["food"].clone();
     let mut runner = tapped_runner("physarum");
-    press_key(&mut runner, "layers.0.build.behaviorConfig.relocateFood");
+    press_key(&mut runner, "layers.0.build.physarum.relocateFood");
     let relocated = food(&runner);
     grid_tap(&mut runner, 0, 0);
     let pressed = food(&runner);
     assert_ne!(pressed, relocated);
 
-    press_key(&mut runner, "layers.0.build.behaviorConfig.seedSlime");
+    press_key(&mut runner, "layers.0.build.physarum.seedSlime");
     assert_eq!(food(&runner), pressed);
 
     runner
@@ -117,7 +117,7 @@ fn cracks_reset_strikes_a_fresh_pane_in_the_middle_as_new_pane_leaves_it_blank()
             .count()
     };
     let mut runner = tapped_runner("cracks");
-    press_key(&mut runner, "layers.0.build.behaviorConfig.replacePane");
+    press_key(&mut runner, "layers.0.build.cracks.replacePane");
     assert_eq!(cracked(&runner), 0);
 
     runner

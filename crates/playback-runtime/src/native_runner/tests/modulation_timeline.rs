@@ -11,7 +11,7 @@ use std::fmt::Write;
 use std::time::{Duration, Instant};
 
 const PULSES: u32 = 96;
-const BEHAVIOR_KEY: &str = "layers.2.build.behaviorConfig.lengthSteps";
+const BEHAVIOR_KEY: &str = "layers.2.build.looper.lengthSteps";
 const WATCHED_KEYS: [&str; 10] = [
     "instruments.0.synth.osc2.pulseWidthPct",
     "instruments.0.synth.filter.cutoffHz",
@@ -282,8 +282,8 @@ fn patch_value(patch: &Value, key: &str) -> Value {
     let config = &patch["runtimeConfig"];
     let parts = key.split('.').collect::<Vec<_>>();
     let found = match parts.as_slice() {
-        ["layers", index, "build", "behaviorConfig", field] => {
-            &config["layers"][index.parse::<usize>().unwrap()]["build"]["behaviorConfig"][*field]
+        ["layers", index, "build", behavior, field] => {
+            &config["layers"][index.parse::<usize>().unwrap()]["build"][*behavior][*field]
         }
         ["transport", field] => &config["transport"][*field],
         ["mixer", "buses", index, "volume"] => {

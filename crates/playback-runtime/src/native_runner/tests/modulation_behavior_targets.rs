@@ -16,11 +16,11 @@ pub(crate) fn behavior_target_picker_uses_each_layers_behavior_and_prunes_none()
     ));
     assert!(contains_key_recursive(
         &config.behavior_target_items[2],
-        "layers.2.build.behaviorConfig.randomSeedCells"
+        "layers.2.build.brain.randomSeedCells"
     ));
     assert!(!contains_key_recursive(
         &config.behavior_target_items[2],
-        "layers.0.build.behaviorConfig.randomCellsPerTick"
+        "layers.0.build.life.randomCellsPerTick"
     ));
 }
 
@@ -62,7 +62,7 @@ pub(crate) fn aux_turn_generated_per_layer_behavior_targets_updates_stored_confi
         press_action: None,
     });
     runner.aux_bindings[1] = Some(NativeAuxBinding {
-        turn_key: Some("layers.2.build.behaviorConfig.randomSeedCells".into()),
+        turn_key: Some("layers.2.build.brain.randomSeedCells".into()),
         press_action: None,
     });
 
@@ -149,7 +149,7 @@ pub(crate) fn unchanged_modulation_avoids_state_serialization_rebuild_and_autosa
         active: true,
     };
     runner.xy.y_binding = Some(number_binding(
-        "layers.1.build.behaviorConfig.randomSeedCells",
+        "layers.1.build.brain.randomSeedCells",
         "Count",
         0.0,
         20.0,
@@ -223,7 +223,7 @@ pub(crate) fn stale_bindings_to_none_behavior_layer_do_not_mutate_hidden_values(
         invert: false,
     });
     runner.xy.y_binding = Some(number_binding(
-        "layers.2.build.behaviorConfig.randomSeedCells",
+        "layers.2.build.brain.randomSeedCells",
         "Count",
         0.0,
         20.0,

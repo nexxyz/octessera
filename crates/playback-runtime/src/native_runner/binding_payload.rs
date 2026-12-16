@@ -141,8 +141,8 @@ pub(super) fn supported_param_binding_key(key: &str) -> bool {
     if matches!(key, "sound.velocityScalePct" | "randomSeed")
         || super::modulation::mapping_settings::mapping_setting_kind(key).is_some()
         || super::modulation::tempo::is_tempo_key(key)
-        || key.starts_with("layers.")
-            && (key.ends_with(".algorithmStep") || key.contains(".build.behaviorConfig."))
+        || key.starts_with("layers.") && key.ends_with(".algorithmStep")
+        || super::parse_behavior_setting_key(key).is_some()
     {
         return true;
     }

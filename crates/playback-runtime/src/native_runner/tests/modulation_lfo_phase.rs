@@ -222,7 +222,7 @@ pub(crate) fn active_lfo_tick_does_not_reapply_unrelated_held_xy_source() {
         active: true,
     };
     runner.xy.x_binding = Some(number_binding(
-        "layers.1.build.behaviorConfig.randomSeedCells",
+        "layers.1.build.brain.randomSeedCells",
         "Seed Tiles",
         0.0,
         20.0,

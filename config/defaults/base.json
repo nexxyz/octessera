@@ -57,7 +57,7 @@
           "kind": "behavior_action",
           "layer": 4
         },
-        "turnKey": "layers.4.build.behaviorConfig.density"
+        "turnKey": "layers.4.build.twinkle.density"
       }
     },
     "bluetooth": {
@@ -180,7 +180,7 @@
         {
           "action": null,
           "shiftAction": null,
-          "target": "layers.4.build.behaviorConfig.density",
+          "target": "layers.4.build.twinkle.density",
           "type": "param",
           "x": 7,
           "y": 6
@@ -188,7 +188,7 @@
         {
           "action": null,
           "shiftAction": null,
-          "target": "layers.4.build.behaviorConfig.birthChancePct",
+          "target": "layers.4.build.twinkle.birthChancePct",
           "type": "param",
           "x": 7,
           "y": 5
@@ -196,7 +196,7 @@
         {
           "action": null,
           "shiftAction": null,
-          "target": "layers.4.build.behaviorConfig.starLife",
+          "target": "layers.4.build.twinkle.starLife",
           "type": "param",
           "x": 7,
           "y": 4
@@ -204,7 +204,7 @@
         {
           "action": null,
           "shiftAction": null,
-          "target": "layers.4.build.behaviorConfig.fadeChancePct",
+          "target": "layers.4.build.twinkle.fadeChancePct",
           "type": "param",
           "x": 7,
           "y": 3
@@ -2502,15 +2502,7 @@
           "scanLanes": "poly"
         },
         "build": {
-          "behaviorConfig": null,
-          "behaviorConfigHistory": {
-            "life": {
-              "gliderSpawnInterval": 0,
-              "randomCellsPerTick": 0,
-              "randomTickInterval": 1,
-              "spawnStep": 0
-            }
-          },
+          "life": {},
           "behaviorId": "life",
           "savedState": {
             "cells": [
@@ -2659,8 +2651,7 @@
       {
         "autoName": true,
         "build": {
-          "behaviorConfig": null,
-          "behaviorConfigHistory": {},
+          "sequencer": {},
           "behaviorId": "sequencer",
           "savedState": {
             "height": 8,
@@ -3121,15 +3112,9 @@
       {
         "autoName": true,
         "build": {
-          "behaviorConfig": {
+          "looper": {
             "lengthSteps": 32,
             "mode": "overdub"
-          },
-          "behaviorConfigHistory": {
-            "looper": {
-              "lengthSteps": 32,
-              "mode": "overdub"
-            }
           },
           "behaviorId": "looper",
           "savedState": {
@@ -3633,8 +3618,7 @@
       {
         "autoName": true,
         "build": {
-          "behaviorConfig": null,
-          "behaviorConfigHistory": {},
+          "sequencer": {},
           "behaviorId": "sequencer",
           "savedState": {
             "height": 8,
@@ -4095,8 +4079,7 @@
       {
         "autoName": true,
         "build": {
-          "behaviorConfig": null,
-          "behaviorConfigHistory": {},
+          "twinkle": {},
           "behaviorId": "twinkle",
           "savedState": {
             "ages": [
@@ -4628,8 +4611,7 @@
       {
         "autoName": true,
         "build": {
-          "behaviorConfig": null,
-          "behaviorConfigHistory": {},
+          "raindrops": {},
           "behaviorId": "raindrops",
           "savedState": {
             "autoDropInterval": 5,
@@ -5159,8 +5141,6 @@
       {
         "autoName": true,
         "build": {
-          "behaviorConfig": null,
-          "behaviorConfigHistory": {},
           "behaviorId": "none",
           "seeded": false
         },
@@ -5550,8 +5530,6 @@
       {
         "autoName": true,
         "build": {
-          "behaviorConfig": null,
-          "behaviorConfigHistory": {},
           "behaviorId": "none",
           "seeded": false
         },

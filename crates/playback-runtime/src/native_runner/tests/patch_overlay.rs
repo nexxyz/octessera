@@ -4,20 +4,24 @@
 use super::*;
 
 /// The runner's whole config with `overlay` merged over it, as one complete versioned payload.
-/// A layer the overlay gives another behavior keeps no saved state or config of the old one.
+/// A layer the overlay gives another behavior keeps no saved state of the old one, and that
+/// behavior reads its settings from its world unless the overlay gives them.
 pub(crate) fn config_with(runner: &NativeRunner, overlay: Value) -> Value {
     let mut payload = merge_values(&runner.config_payload(), &overlay);
     let layers = overlay["runtimeConfig"]["layers"].as_array().cloned();
     for (index, layer) in layers.into_iter().flatten().enumerate() {
         let build = &layer["build"];
-        if build.get("behaviorId").is_none() {
+        let Some(behavior_id) = build.get("behaviorId").and_then(Value::as_str) else {
             continue;
+        };
+        let saved = payload["runtimeConfig"]["layers"][index]["build"]
+            .as_object_mut()
+            .unwrap();
+        if build.get("savedState").is_none() {
+            saved.remove("savedState");
         }
-        let saved = &mut payload["runtimeConfig"]["layers"][index]["build"];
-        for key in ["savedState", "behaviorConfig"] {
-            if build.get(key).is_none() {
-                saved.as_object_mut().unwrap().remove(key);
-            }
+        if behavior_id != "none" && build.get(behavior_id).is_none() {
+            saved.insert(behavior_id.into(), json!({}));
         }
     }
     payload

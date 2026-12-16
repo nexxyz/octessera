@@ -179,7 +179,7 @@ pub(crate) fn config() -> NativeMenuConfig<'static> {
             NativeMenuItem {
                 label: "Count".into(),
                 breadcrumb: None,
-                key: Some("layers.0.build.behaviorConfig.randomCellsPerTick".into()),
+                key: Some("layers.0.build.life.randomCellsPerTick".into()),
                 value: NativeMenuValue::Number {
                     value: 12,
                     min: 0,
@@ -193,7 +193,7 @@ pub(crate) fn config() -> NativeMenuConfig<'static> {
             NativeMenuItem {
                 label: "Interval".into(),
                 breadcrumb: None,
-                key: Some("layers.0.build.behaviorConfig.randomTickInterval".into()),
+                key: Some("layers.0.build.life.randomTickInterval".into()),
                 value: NativeMenuValue::Number {
                     value: 1,
                     min: 1,
@@ -350,7 +350,7 @@ pub(crate) fn behavior_target_items() -> Vec<Vec<NativeMenuItem>> {
                     label: "Count".into(),
                     breadcrumb: None,
                     key: Some(format!(
-                        "layers.{layer_index}.build.behaviorConfig.randomCellsPerTick"
+                        "layers.{layer_index}.build.life.randomCellsPerTick"
                     )),
                     value: NativeMenuValue::Number {
                         value: 12,
@@ -366,7 +366,7 @@ pub(crate) fn behavior_target_items() -> Vec<Vec<NativeMenuItem>> {
                     label: "Interval".into(),
                     breadcrumb: None,
                     key: Some(format!(
-                        "layers.{layer_index}.build.behaviorConfig.randomTickInterval"
+                        "layers.{layer_index}.build.life.randomTickInterval"
                     )),
                     value: NativeMenuValue::Number {
                         value: 1,

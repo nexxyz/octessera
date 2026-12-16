@@ -179,7 +179,7 @@ pub(crate) fn snapshot_keeps_behavior_config_extensions() {
         "extension": { "nested": [1, true, "keep"] }
     });
     let payload = runner.capture_config_snapshot().into_payload();
-    let behavior_config = &payload["runtimeConfig"]["layers"][0]["build"]["behaviorConfig"];
+    let behavior_config = &payload["runtimeConfig"]["layers"][0]["build"]["life"];
     assert_eq!(behavior_config["randomSeedCells"], 3);
     assert_eq!(
         behavior_config["extension"]["nested"],
@@ -205,7 +205,7 @@ pub(crate) fn snapshot_owns_inactive_grid_layer_link_audio_and_sample_config() {
     runner.layers[1].behavior_config = json!({ "opaque": { "extension": true } });
     runner.layers[1]
         .behavior_config_history
-        .insert("sequencer".into(), json!({ "historyExtension": [4, 5] }));
+        .insert("life".into(), json!({ "historyExtension": [4, 5] }));
     runner.layers[1].name = "quiet machine".into();
     runner.layers[1].auto_name = false;
 
@@ -220,12 +220,9 @@ pub(crate) fn snapshot_owns_inactive_grid_layer_link_audio_and_sample_config() {
     assert_eq!(layers[1]["name"], "quiet machine");
     assert_eq!(layers[1]["autoName"], false);
     assert_eq!(layers[1]["build"]["behaviorId"], "sequencer");
+    assert_eq!(layers[1]["build"]["sequencer"]["opaque"]["extension"], true);
     assert_eq!(
-        layers[1]["build"]["behaviorConfig"]["opaque"]["extension"],
-        true
-    );
-    assert_eq!(
-        layers[1]["build"]["behaviorConfigHistory"]["sequencer"]["historyExtension"],
+        layers[1]["build"]["life"]["historyExtension"],
         json!([4, 5])
     );
     assert_eq!(layers[1]["link"]["pitch"]["lowestNote"], 37);

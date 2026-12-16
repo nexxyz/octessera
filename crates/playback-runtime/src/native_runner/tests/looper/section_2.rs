@@ -18,7 +18,7 @@ pub(crate) fn looper_punch_aux_binding_uses_same_action_path() {
     assert_eq!(looper_mode_and_step(&runner).0, "play");
     assert_eq!(runner.active_layer().behavior_config["mode"], "play");
     assert_eq!(
-        runner.config_payload()["runtimeConfig"]["layers"][0]["build"]["behaviorConfig"]["mode"],
+        runner.config_payload()["runtimeConfig"]["layers"][0]["build"]["looper"]["mode"],
         "play"
     );
     assert!(runner.config_dirty);
@@ -101,7 +101,7 @@ pub(crate) fn a_saved_looper_with_steps_past_its_length_loads_and_saves_them_aga
         .patch;
     let steps = json!([[{ "kind": "press", "tile": 26 }], [{ "kind": "press", "tile": 27 }], []]);
     let build = &mut patch["runtimeConfig"]["layers"][0]["build"];
-    build["behaviorConfig"]["lengthSteps"] = json!(1);
+    build["looper"]["lengthSteps"] = json!(1);
     build["savedState"] = json!({ "lengthSteps": 1, "mode": "overdub", "steps": steps });
 
     let mut fresh = NativeRunner::new(NativeRunnerConfig::default()).unwrap();

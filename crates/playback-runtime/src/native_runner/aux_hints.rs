@@ -271,7 +271,7 @@ mod tests {
         assert_eq!(runner.active_behavior().id(), "life");
         assert!(runner
             .menu
-            .focus_item_key("layers.0.build.behaviorConfig.randomCellsPerTick"));
+            .focus_item_key("layers.0.build.life.randomCellsPerTick"));
         let hints = runner.aux_hints();
         let shift = &hints.shift[0];
         assert_eq!(shift.turn.as_ref().unwrap().text, "L1 Interval");

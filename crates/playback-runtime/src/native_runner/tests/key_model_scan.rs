@@ -155,7 +155,7 @@ fn a_build_edit_after_a_scan_dir_flip_keeps_the_line_where_it_was() {
     runner.layer_behavior_rebuilds = 0;
     assert!(runner
         .menu
-        .focus_item_key("layers.0.build.behaviorConfig.advanceSteps"));
+        .focus_item_key("layers.0.build.sequencer.advanceSteps"));
     runner.menu.state.editing = true;
     device_input(
         &mut runner,

@@ -27,7 +27,7 @@ fn loaded(edit: impl FnOnce(&mut Value)) -> NativeRunner {
 fn wrong_spawn_step() -> NativeRunner {
     loaded(|build| {
         assert_eq!(build["behaviorId"], "life");
-        build["behaviorConfig"]["spawnStep"] = json!("x");
+        build["life"]["spawnStep"] = json!("x");
     })
 }
 
@@ -59,7 +59,7 @@ fn autosave(runner: &mut NativeRunner) -> Option<Value> {
 fn saved_spawn_step(patch: &Value) -> (&Value, &Value) {
     let build = &patch["runtimeConfig"]["layers"][0]["build"];
     (
-        &build["behaviorConfig"]["spawnStep"],
+        &build["life"]["spawnStep"],
         &build["savedState"]["spawnStep"],
     )
 }
@@ -108,7 +108,7 @@ fn a_lenient_load_saves_auto_save_off_and_leaves_reboot_allowed() {
 
 #[test]
 fn a_clean_load_keeps_auto_save_and_shows_no_popup() {
-    let mut runner = loaded(|build| build["behaviorConfig"]["spawnStep"] = json!(5));
+    let mut runner = loaded(|build| build["life"]["spawnStep"] = json!(5));
 
     assert!(runner.auto_save_default);
     assert!(runner.display.help_popup.is_none());
@@ -193,7 +193,7 @@ fn the_released_store_and_the_shipped_defaults_load_cleanly() {
 fn a_wrong_kind_sequencer_page_row_turns_auto_save_off_and_names_the_row() {
     let runner = loaded(|build| {
         build["behaviorId"] = json!("sequencer");
-        build["behaviorConfig"] = json!({ "pagesX": "x" });
+        build["sequencer"] = json!({ "pagesX": "x" });
         build["savedState"] = Value::Null;
     });
 

@@ -3,7 +3,7 @@ use super::*;
 use crate::native_runner::modulation::source::ModulationSourceId;
 use crate::{MidiControlChange, MidiControlChangeBatch};
 
-const INTERVAL: &str = "layers.0.build.behaviorConfig.randomTickInterval";
+const INTERVAL: &str = "layers.0.build.life.randomTickInterval";
 const CUTOFF: &str = "instruments.0.synth.filter.cutoffHz";
 
 fn factory_runner() -> NativeRunner {

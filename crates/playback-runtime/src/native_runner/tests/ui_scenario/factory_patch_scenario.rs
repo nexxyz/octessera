@@ -206,8 +206,7 @@ fn expected_factory_patch_fixture() -> Value {
                     "build": {
                         "behaviorId": "life",
                         "stepRate": "1/16",
-                        "behaviorConfig": { "randomTickInterval": 0 },
-                        "behaviorConfigHistory": { "life": { "randomTickInterval": 0 } },
+                        "life": { "randomTickInterval": 0 },
                         "savedState": life_saved_state()
                     },
                     "link": { "pitch": { "startingNote": 62 } }
@@ -216,6 +215,7 @@ fn expected_factory_patch_fixture() -> Value {
                     "name": "sequencer",
                     "build": {
                         "behaviorId": "sequencer",
+                        "sequencer": {},
                         "stepRate": "1/8",
                         "savedState": {
                             "tiles": [
@@ -243,6 +243,7 @@ fn expected_factory_patch_fixture() -> Value {
                     "name": "looper",
                     "build": {
                         "behaviorId": "looper",
+                        "looper": {},
                         "stepRate": "1/8",
                         "savedState": {
                             "lengthSteps": 16,

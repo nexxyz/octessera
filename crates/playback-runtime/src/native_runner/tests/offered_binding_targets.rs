@@ -35,7 +35,8 @@ fn every_behavior_row_a_picker_offers_can_be_assigned() {
     let mut offered = 0;
     for behavior_id in platform_core::list_native_behavior_ids() {
         select_behavior(&mut runner, behavior_id);
-        let (count, refused) = offered_under(&mut runner, "layers.0.build.behaviorConfig.");
+        let (count, refused) =
+            offered_under(&mut runner, &format!("layers.0.build.{behavior_id}."));
         assert_eq!(refused, Vec::<String>::new(), "{behavior_id}");
         offered += count;
     }

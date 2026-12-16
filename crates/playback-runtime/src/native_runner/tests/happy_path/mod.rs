@@ -19,7 +19,7 @@ pub(crate) fn behavior_selector_and_visible_params_are_usable() {
         if behavior_id != "none" {
             edit_visible_params(
                 &mut runner,
-                "layers.0.build.behaviorConfig",
+                &format!("layers.0.build.{behavior_id}"),
                 behavior_param_is_safe,
             );
             assert_snapshot(grid_press(&mut runner, 2, 3));

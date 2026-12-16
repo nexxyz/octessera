@@ -3192,15 +3192,7 @@
       {
         "autoName": true,
         "build": {
-          "behaviorConfig": null,
-          "behaviorConfigHistory": {
-            "life": {
-              "gliderSpawnInterval": 0,
-              "randomCellsPerTick": 0,
-              "randomTickInterval": 1,
-              "spawnStep": 0
-            }
-          },
+          "life": {},
           "behaviorId": "life",
           "savedState": {
             "cells": [
@@ -3604,8 +3596,7 @@
       {
         "autoName": true,
         "build": {
-          "behaviorConfig": null,
-          "behaviorConfigHistory": {},
+          "sequencer": {},
           "behaviorId": "sequencer",
           "savedState": {
             "height": 8,
@@ -3939,15 +3930,9 @@
       {
         "autoName": true,
         "build": {
-          "behaviorConfig": {
+          "looper": {
             "lengthSteps": 32,
             "mode": "overdub"
-          },
-          "behaviorConfigHistory": {
-            "looper": {
-              "lengthSteps": 32,
-              "mode": "overdub"
-            }
           },
           "behaviorId": "looper",
           "savedState": {
@@ -4324,8 +4309,7 @@
       {
         "autoName": true,
         "build": {
-          "behaviorConfig": null,
-          "behaviorConfigHistory": {},
+          "sequencer": {},
           "behaviorId": "sequencer",
           "savedState": {
             "height": 8,
@@ -4659,8 +4643,6 @@
       {
         "autoName": true,
         "build": {
-          "behaviorConfig": null,
-          "behaviorConfigHistory": {},
           "behaviorId": "none",
           "seeded": false
         },
@@ -4923,8 +4905,6 @@
       {
         "autoName": true,
         "build": {
-          "behaviorConfig": null,
-          "behaviorConfigHistory": {},
           "behaviorId": "none",
           "seeded": false
         },
@@ -5187,8 +5167,6 @@
       {
         "autoName": true,
         "build": {
-          "behaviorConfig": null,
-          "behaviorConfigHistory": {},
           "behaviorId": "none",
           "seeded": false
         },
@@ -5451,8 +5429,6 @@
       {
         "autoName": true,
         "build": {
-          "behaviorConfig": null,
-          "behaviorConfigHistory": {},
           "behaviorId": "none",
           "seeded": false
         },

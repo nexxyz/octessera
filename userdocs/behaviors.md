@@ -10,6 +10,14 @@ disagree politely.
 
 ![Where behaviors sit on the way from tile to sound: the Build area, highlighted in green](print/flow-simple-build.svg)
 
+Each layer remembers the settings of every behavior it has played. Try
+`brain` on a `life` layer and switch back: your Life comes back just as you
+left it, and a behavior the layer has never played starts from its defaults.
+Anything bound to the old behavior's rows waits quietly until it returns, and
+the switch tells you how many bindings went to sleep. **Defaults**, the last
+row of the layer's page, asks first and then puts the behavior's settings back;
+the world itself keeps going, so use **Reset** when you want a fresh start.
+
 The grid only shows the layer you're on. To keep an eye on the others, switch on
 **System > Display > Ghost Tiles** and their lit tiles glow faintly green
 underneath.

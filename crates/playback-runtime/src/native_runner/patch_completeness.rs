@@ -6,9 +6,6 @@ use super::{
 };
 use serde_json::Map;
 
-/// A layer's Build data its behavior fills with its own defaults when a patch leaves it out.
-const BEHAVIOR_OWNED: &[&str] = &["behaviorConfig", "behaviorConfigHistory", "savedState"];
-
 /// Where a patch holds bus and Global FX slots, whose members past `type` are each FX type's
 /// params, which the config schema validates.
 const FX_SLOTS: &[&str] = &["slot1", "slot2", "slot3", "slots"];
@@ -97,7 +94,10 @@ fn exempt(key: &str, parent: &str, patch: &Map<String, Value>) -> bool {
         _ if FX_SLOTS.contains(&parent) => key != "type",
         _ if parent == "selected" => key != "fxType" && key != "targetKey",
         "stepRate" => parent == "build" && patch.get("behaviorId") == Some(&"none".into()),
-        _ => parent == "build" && BEHAVIOR_OWNED.contains(&key),
+        _ => {
+            parent == "build"
+                && (key == "savedState" || super::behavior_settings::is_behavior_block(key))
+        }
     }
 }
 

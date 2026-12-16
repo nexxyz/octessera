@@ -48,7 +48,7 @@ fn a_bus_slot_effect_change_keeps_its_bound_pickers_on_the_effect_they_name() {
 #[test]
 fn a_layer_behavior_change_names_its_bound_pickers_again() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-    let key = "layers.2.build.behaviorConfig.randomSeedCells";
+    let key = "layers.2.build.brain.randomSeedCells";
     runner.select_layer_behavior(2, "brain").unwrap();
     bind_everywhere(&mut runner, key);
     assert_eq!(assert_pickers_name(&runner, key), "L3 Count");

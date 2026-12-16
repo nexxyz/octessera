@@ -25,7 +25,7 @@ pub(crate) fn fresh_lightning_target_config_menu_uses_native_defaults() {
 }
 
 fn assert_lightning_defaults(items: &[crate::native_menu::NativeMenuItem], layer_index: usize) {
-    let prefix = format!("layers.{layer_index}.build.behaviorConfig");
+    let prefix = format!("layers.{layer_index}.build.lightning");
     assert_eq!(
         number_for_key(items, &format!("{prefix}.branchChancePct")),
         Some(25)

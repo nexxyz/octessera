@@ -48,7 +48,7 @@ fn a_looper_that_is_not_recording_or_plays_another_slot_records_nothing() {
     let note = tile_notes()[0];
 
     let mut runner = playing_looper();
-    press_key(&mut runner, "layers.0.build.behaviorConfig.toggleMode");
+    press_key(&mut runner, "layers.0.build.looper.toggleMode");
     assert_eq!(looper_mode_and_step(&runner).0, "play");
     send_note(&mut runner, [0x90, note, 100]);
     send_note(&mut runner, [0x80, note, 0]);

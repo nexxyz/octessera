@@ -60,7 +60,7 @@ mod system_connections;
 mod system_io;
 mod system_maintenance;
 mod system_saves;
-mod typed_slot;
+pub(crate) mod typed_slot;
 mod types;
 mod types_config;
 mod voice;

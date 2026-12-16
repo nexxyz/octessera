@@ -188,11 +188,7 @@ impl Run {
         let runner = &mut self.runner;
         place_layer(runner, 2, 3);
         menu_pick(runner, "layers.2.link.mapping.activate.action", 1);
-        menu_pick_value(
-            runner,
-            "layers.2.build.behaviorConfig.quantize",
-            "immediate",
-        );
+        menu_pick_value(runner, "layers.2.build.keys.quantize", "immediate");
         menu_pick_value(runner, "instruments.2.type", "sampler");
         menu_pick_value(runner, "instruments.2.noteBehavior", "oneshot");
         menu_pick_value(runner, "instruments.2.noteOff", "ignore");
@@ -240,7 +236,7 @@ impl Run {
             ("link.scanMode", "none"),
             ("link.triggerProbabilityMode", "full"),
             ("link.arp.mode", "up"),
-            ("build.behaviorConfig.quantize", "step"),
+            ("build.keys.quantize", "step"),
         ] {
             menu_pick_value(runner, &format!("layers.2.{field}"), value);
         }
@@ -315,7 +311,7 @@ impl Run {
     /// all, as a player stamps a poly scan, and its tile sits in a row of its own.
     fn retap_on_a_scan(&mut self, at: &str, step: usize) {
         let runner = &mut self.runner;
-        menu_pick_value(runner, "layers.0.build.behaviorConfig.quantize", "step");
+        menu_pick_value(runner, "layers.0.build.keys.quantize", "step");
         // No Delay or Retrig, so a finger-up's Off plays at once.
         place_layer(runner, 0, 1);
         clear_stamps(runner, 0);

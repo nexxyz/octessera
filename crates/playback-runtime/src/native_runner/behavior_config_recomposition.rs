@@ -9,7 +9,7 @@ impl NativeRunner {
         fields: &[String],
     ) {
         for field in fields {
-            let key = format!("layers.{layer_index}.build.behaviorConfig.{field}");
+            let key = self.behavior_setting_key(layer_index, field);
             self.modulation_process.yield_key_to_edit(&key);
         }
     }

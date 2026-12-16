@@ -81,7 +81,7 @@ impl NativeRunner {
         let current = self.layer_behavior_config_ref(layer_index).clone();
         let mut normalized = BTreeMap::new();
         for (field, value) in deltas {
-            let key = format!("layers.{layer_index}.build.behaviorConfig.{field}");
+            let key = format!("layers.{layer_index}.build.{behavior_id}.{field}");
             let Some(item) = self.generated_behavior_target_item(&key) else {
                 if mark_autosave {
                     return Err(format!("behavior config key is not active: `{key}`"));
@@ -102,7 +102,7 @@ impl NativeRunner {
             .then(|| self.menu.current_key())
             .flatten();
         let changed = normalized.iter().any(|(field, (next_value, item))| {
-            let key = format!("layers.{layer_index}.build.behaviorConfig.{field}");
+            let key = format!("layers.{layer_index}.build.{behavior_id}.{field}");
             let baseline_item = if editing_key == Some(key.as_str()) {
                 self.behavior_target_item_for_layer(layer_index, &key)
                     .unwrap_or_else(|| item.clone())
@@ -152,7 +152,7 @@ impl NativeRunner {
         if mark_autosave {
             self.set_layer_behavior_config(layer_index, behavior_id.as_str(), engine_config);
             for field in fields {
-                let key = format!("layers.{layer_index}.build.behaviorConfig.{field}");
+                let key = format!("layers.{layer_index}.build.{behavior_id}.{field}");
                 if let Some(value) = next_config.get(field).cloned() {
                     self.set_behavior_config_menu_value(&key, &value);
                 }
@@ -259,7 +259,7 @@ impl NativeRunner {
             .unwrap_or_default();
         for (key, value) in changed {
             self.set_behavior_config_menu_value(
-                &format!("layers.{layer_index}.build.behaviorConfig.{key}"),
+                &format!("layers.{layer_index}.build.{behavior_id}.{key}"),
                 &value,
             );
             config.insert(key, value);
@@ -323,8 +323,8 @@ impl NativeRunner {
     }
 
     pub(super) fn apply_behavior_config_menu_key(&mut self, key: &str) -> Result<bool, String> {
-        let Some((layer_index, field)) = parse_behavior_config_key(key) else {
-            return Err(format!("invalid behavior config key: `{key}`"));
+        let Some((layer_index, field)) = self.active_behavior_setting(key) else {
+            return Err(format!("behavior config key is not active: `{key}`"));
         };
         let Some(item) = self.generated_behavior_target_item(key) else {
             return Err(format!("missing behavior config menu item: `{key}`"));
@@ -361,7 +361,7 @@ impl NativeRunner {
     }
 
     pub(super) fn restore_behavior_config_menu_value(&mut self, key: &str) {
-        let Some((layer_index, field)) = parse_behavior_config_key(key) else {
+        let Some((layer_index, field)) = self.active_behavior_setting(key) else {
             return;
         };
         let Some(value) = self
@@ -402,12 +402,6 @@ impl NativeRunner {
             _ => {}
         }
     }
-}
-
-fn parse_behavior_config_key(key: &str) -> Option<(usize, &str)> {
-    let rest = key.strip_prefix("layers.")?;
-    let (index, field) = rest.split_once(".build.behaviorConfig.")?;
-    Some((index.parse().ok()?, field))
 }
 
 fn menu_value_for_item(

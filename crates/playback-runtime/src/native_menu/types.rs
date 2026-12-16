@@ -71,6 +71,7 @@ pub enum TypedSlot {
     },
     MasterFx(usize),
     PlayFx,
+    Behavior(usize),
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

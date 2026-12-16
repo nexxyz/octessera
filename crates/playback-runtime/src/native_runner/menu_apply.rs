@@ -31,17 +31,17 @@ impl NativeRunner {
             &previous_behavior_id,
             previous_config,
         );
-        self.rebase_modulation_keys_under(&format!(
-            "layers.{}.build.behaviorConfig.",
-            self.active_layer_index
-        ));
         if let Some(layer) = self.layers.get_mut(self.active_layer_index) {
             layer.behavior_id = behavior_id.to_string();
         }
         self.apply_behavior_link_defaults(self.active_layer_index, behavior);
         self.sync_active_layer_auto_name(behavior_id);
-        self.remap_bindings_for_behavior_change(behavior_id, self.active_layer_index);
         self.set_layer_behavior_config(self.active_layer_index, behavior_id, next_config);
+        self.finish_type_switch(
+            &format!("layers.{}.build.", self.active_layer_index),
+            Some(&previous_behavior_id),
+            Some(behavior_id.to_string()),
+        );
         Ok(true)
     }
 
@@ -66,14 +66,17 @@ impl NativeRunner {
         self.replace_layer_engine_with_config(layer_index, behavior, next_config.clone(), None)?;
         self.follow_play_origin(layer_index, primed_before);
         self.remember_layer_behavior_config(layer_index, &current_behavior_id, previous_config);
-        self.rebase_modulation_keys_under(&format!("layers.{layer_index}.build.behaviorConfig."));
         if let Some(layer) = self.layers.get_mut(layer_index) {
             layer.behavior_id = behavior_id.to_string();
         }
         self.apply_behavior_link_defaults(layer_index, behavior);
         self.set_layer_behavior_config(layer_index, behavior_id, next_config);
         self.sync_layer_auto_name(layer_index, behavior_id);
-        self.remap_bindings_for_behavior_change(behavior_id, layer_index);
+        self.finish_type_switch(
+            &format!("layers.{layer_index}.build."),
+            Some(&current_behavior_id),
+            Some(behavior_id.to_string()),
+        );
         Ok(true)
     }
 

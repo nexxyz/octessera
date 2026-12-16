@@ -2,7 +2,7 @@
 
 use super::{action_item, NativeMenuAction, NativeMenuItem, TypedSlot};
 
-pub(super) fn defaults_item(prefix: &str, slot: TypedSlot) -> NativeMenuItem {
+pub(crate) fn defaults_item(prefix: &str, slot: TypedSlot) -> NativeMenuItem {
     action_item(
         "Defaults",
         format!("{prefix}.typeDefaults"),

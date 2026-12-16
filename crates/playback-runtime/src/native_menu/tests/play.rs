@@ -368,12 +368,12 @@ pub(crate) fn parameter_picker_includes_behavior_link_fx_and_global_fx_families(
     assert!(contains_set_binding(
         &menu.browsable_root(),
         "xy:x",
-        "layers.0.build.behaviorConfig.randomTickInterval"
+        "layers.0.build.life.randomTickInterval"
     ));
     assert!(contains_set_binding(
         &menu.browsable_root(),
         "xy:x",
-        "layers.1.build.behaviorConfig.randomTickInterval"
+        "layers.1.build.life.randomTickInterval"
     ));
     assert!(contains_set_binding(
         &menu.browsable_root(),

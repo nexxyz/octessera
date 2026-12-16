@@ -340,11 +340,18 @@ impl NativeLayerConfigSnapshot {
                 json!(note_unit_from_pulses(self.step_pulses)),
             );
         }
-        build.insert("behaviorConfig".into(), self.behavior_config);
-        build.insert(
-            "behaviorConfigHistory".into(),
-            Value::Object(self.behavior_config_history.into_iter().collect()),
-        );
+        for (behavior_id, config) in self.behavior_config_history {
+            if behavior_id != self.behavior_id && !config.is_null() {
+                build.insert(behavior_id, config);
+            }
+        }
+        if self.behavior_id != "none" {
+            let active = match self.behavior_config {
+                Value::Null => Value::Object(Default::default()),
+                config => config,
+            };
+            build.insert(self.behavior_id.clone(), active);
+        }
         build.insert("seeded".into(), json!(self.seeded));
         if let Some((behavior, state)) = self.saved_state {
             if let Ok(state) = behavior.serialize(&state) {

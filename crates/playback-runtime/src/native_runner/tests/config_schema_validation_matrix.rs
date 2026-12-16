@@ -273,7 +273,7 @@ fn keys_quantize_accepts_only_the_menu_options_wherever_a_patch_keeps_it() {
             build[field] = json!({ "quantize": quantize });
         }
     };
-    for field in ["behaviorConfig", "savedState"] {
+    for field in ["keys", "savedState"] {
         for quantize in ["immediate", "step"] {
             assert_validation_ok(keys_layer(field, quantize));
         }
@@ -284,11 +284,10 @@ fn keys_quantize_accepts_only_the_menu_options_wherever_a_patch_keeps_it() {
         );
     }
     assert_validation_error(
-        "history",
-        "runtimeConfig.layers[0].build.behaviorConfigHistory.keys.quantize has unknown value `bar`",
+        "remembered",
+        "runtimeConfig.layers[0].build.keys.quantize has unknown value `bar`",
         |payload| {
-            payload["runtimeConfig"]["layers"][0]["build"]["behaviorConfigHistory"] =
-                json!({ "keys": { "quantize": "bar" } })
+            payload["runtimeConfig"]["layers"][0]["build"]["keys"] = json!({ "quantize": "bar" })
         },
     );
 }

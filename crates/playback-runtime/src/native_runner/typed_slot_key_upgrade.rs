@@ -1,9 +1,11 @@
 //! 0.9.6 keyed each typed slot's params under its type's name. Loading a patch saved before then
 //! moves the `params` of each bus and Global FX slot and of the Play FX editor under its type,
-//! and points every saved target on one of those params at the typed key; a target on a param
-//! the slot's type lacks did nothing and goes.
+//! and each layer's `behaviorConfig` and `behaviorConfigHistory` into a block per behavior, and
+//! points every saved target on one of those params at the typed key; a target on a param the
+//! slot's type lacks did nothing and goes.
 
 use super::added_config_keys::{for_each_object, for_each_value};
+use super::behavior_settings::behavior_setting_kind;
 use super::fx_param_specs::fx_type_has_field;
 use super::menu_key_upgrade::LABELED_TARGETS;
 use super::play_fx::config::play_fx_param_specs;
@@ -19,6 +21,7 @@ pub(super) fn upgrade_typed_slot_keys(document: &mut Value) {
     };
     let mut types = SlotTypes::new();
     move_params_under_types(runtime, &mut types);
+    move_behavior_configs(runtime, &mut types);
     for path in LABELED_TARGETS {
         for_each_value(runtime, path, &mut |target| {
             let Some(upgraded) = target
@@ -55,10 +58,12 @@ pub(super) fn upgrade_typed_slot_keys(document: &mut Value) {
     });
 }
 
-/// `key` on an old `params` row: the typed key when the slot's type has the field, `None` when
-/// it does not. Any other key is no old row.
+/// `key` on an old `params` or `behaviorConfig` row: the typed key when the slot's type has the
+/// field, `None` when it does not. Any other key is no old row.
 fn typed_key(types: &SlotTypes, key: &str) -> Option<Option<String>> {
-    let (prefix, field) = key.split_once(".params.")?;
+    let (prefix, field) = key
+        .split_once(".params.")
+        .or_else(|| key.split_once(".behaviorConfig."))?;
     let (kind, has_field) = types.get(prefix)?;
     Some(has_field(kind, field).then(|| format!("{prefix}.{kind}.{field}")))
 }
@@ -71,6 +76,49 @@ fn play_fx_field(kind: &str, field: &str) -> bool {
     play_fx_param_specs(kind)
         .iter()
         .any(|spec| spec.key == field)
+}
+
+fn behavior_field(kind: &str, field: &str) -> bool {
+    behavior_setting_kind(kind, field).is_some()
+}
+
+/// Moves each layer's active behavior config, and every config it remembers, to a block named
+/// after its behavior, and records each layer's behavior in `types`.
+fn move_behavior_configs(runtime: &mut Value, types: &mut SlotTypes) {
+    let layers = runtime.get_mut("layers").and_then(Value::as_array_mut);
+    for (index, layer) in layers.into_iter().flatten().enumerate() {
+        let Some(build) = layer.get_mut("build").and_then(Value::as_object_mut) else {
+            continue;
+        };
+        let kind = build
+            .get("behaviorId")
+            .and_then(Value::as_str)
+            .unwrap_or("none")
+            .to_string();
+        types.insert(
+            format!("layers.{index}.build"),
+            (kind.clone(), behavior_field),
+        );
+        let active = build.remove("behaviorConfig");
+        let history = build.remove("behaviorConfigHistory");
+        if active.is_none() && history.is_none() {
+            continue;
+        }
+        if let Some(Value::Object(history)) = history {
+            for (behavior_id, config) in history.into_iter().filter(|(_, c)| c.is_object()) {
+                build.entry(behavior_id).or_insert(config);
+            }
+        }
+        let active = active.filter(Value::is_object);
+        if kind != "none" {
+            // A null config read its settings from the saved world, as an empty block does, so
+            // a remembered config the world never played does not take its place.
+            build.insert(
+                kind.clone(),
+                active.unwrap_or_else(|| Value::Object(Map::new())),
+            );
+        }
+    }
 }
 
 /// Moves the `params` of each FX slot and of the Play FX editor under its type's name, an empty

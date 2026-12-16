@@ -1,8 +1,10 @@
 //! Where a patch document holds each typed slot's type blocks: saving trims the blocks of the
 //! types a slot is not using to what differs from their defaults, and loading fills them back.
 //! An instrument holds a block for every type; an FX slot and the Play FX editor only for the
-//! types they played.
+//! types they played. A layer's behavior blocks need no filling: a behavior takes its own
+//! defaults for every setting a block leaves out.
 
+use super::behavior_settings::{behavior_default_settings, is_behavior_block};
 use super::instrument_audio_payload::instrument_audio_payload;
 use super::instrument_type::INSTRUMENT_TYPE_BLOCKS;
 use super::play_fx::config::play_fx_default_params;
@@ -158,6 +160,31 @@ pub(super) fn trim_inactive_type_blocks(patch: &mut Value) {
             {
                 Some(diff) => object.insert(block.into(), diff),
                 None => object.remove(block),
+            };
+        }
+    }
+    let layers = patch
+        .pointer_mut("/runtimeConfig/layers")
+        .and_then(Value::as_array_mut);
+    for build in layers
+        .into_iter()
+        .flatten()
+        .filter_map(|layer| layer.get_mut("build")?.as_object_mut())
+    {
+        let active = build.get("behaviorId").cloned();
+        let remembered = build
+            .keys()
+            .filter(|key| Some(Value::from(key.as_str())) != active)
+            .filter(|key| is_behavior_block(key))
+            .cloned()
+            .collect::<Vec<_>>();
+        for behavior_id in remembered {
+            match saved_diff(
+                &build[&behavior_id],
+                &behavior_default_settings(&behavior_id),
+            ) {
+                Some(diff) => build.insert(behavior_id, diff),
+                None => build.remove(&behavior_id),
             };
         }
     }

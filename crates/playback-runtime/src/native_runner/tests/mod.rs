@@ -3,7 +3,7 @@ use std::collections::BTreeMap;
 
 mod patch_overlay;
 pub(crate) use patch_overlay::{config_with, patch_with};
-mod behavior_binding_remap;
+mod behavior_binding_memory;
 mod binding_fixtures;
 pub(crate) use binding_fixtures::{fx_binding, number_binding, numeric_binding, volume_binding};
 mod runner_messages;

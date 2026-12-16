@@ -352,7 +352,7 @@ fn a_slider_sets_a_behavior_row_of_an_inactive_layer() {
     bind(
         &mut runner,
         "play.faders.0.target",
-        "layers.2.build.behaviorConfig.randomSeedCells",
+        "layers.2.build.brain.randomSeedCells",
     );
     open_faders(&mut runner);
 
