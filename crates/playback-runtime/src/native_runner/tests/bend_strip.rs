@@ -250,7 +250,7 @@ fn held_strip_position(runner: &mut NativeRunner, slot: usize, x: usize) -> Opti
     held
 }
 
-fn bend_events_on(messages: &[RunnerMessage], slot: usize) -> Vec<(u8, u8, u8)> {
+pub(super) fn bend_events_on(messages: &[RunnerMessage], slot: usize) -> Vec<(u8, u8, u8)> {
     audio(messages)
         .into_iter()
         .filter_map(|event| match event {

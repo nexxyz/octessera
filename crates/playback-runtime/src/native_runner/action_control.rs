@@ -264,11 +264,13 @@ impl NativeRunner {
     }
 
     fn apply_replaced_instrument(&mut self, index: usize, previous_route: MixerRoute) {
+        self.reset_bend_row(index);
         if self.instruments[index].route != previous_route {
             self.commit_full_configuration_runtime_plan();
         } else {
             self.queue_instrument_slot_config(index);
         }
+        self.queue_slot_bends();
         self.mark_config_dirty();
         self.show_instrument_identity_rows(index);
         self.menu
