@@ -461,9 +461,9 @@ perf_view	Performance View	view:performance	view	Performance View	Back on the ho
 instrument_actions	Menu > Shape > Instrument * > Slot Actions		group	Slot Actions	Copy this instrument into the first empty slot, or reset it.	Both ask before they change anything.
 instrument_clone	Menu > Shape > Instrument * > Slot Actions > Clone	action:instrument_clone	action	Clone	Copies this instrument into the first empty slot, with its MIDI output off.	Handy for trying a variation without losing the original. With no empty slot it says All slots in use.
 instrument_reset	Menu > Shape > Instrument * > Slot Actions > Reset	action:instrument_reset	action	Reset	Empties this slot: its Type goes to None and its settings start fresh.	Only this slot is affected; pick a Type to start again.
-instrument_auto_name	*	key:instruments.*.autoName	bool	Auto Label	When On, the instrument label follows its current type or generated label.	Turn it Off before typing a custom instrument label you want to keep.
+instrument_auto_name	*	key:instruments.*.autoName	bool	Auto Label	When On, the instrument label follows its current type or generated label.	Typing a Name switches it Off for you; switch it On again to follow the type.
 instrument_name	*	key:instruments.*.name	text	Name	Sets the user-visible label for this instrument slot.	Shown in menus, routing targets, and overlays when Auto Label is off.
-bus_auto_name	*	key:mixer.buses.*.autoName	bool	Auto Label	When On, the FX bus label follows its generated default label.	Turn it Off before typing a custom bus label you want to keep.
+bus_auto_name	*	key:mixer.buses.*.autoName	bool	Auto Label	When On, the FX bus label follows its generated default label.	Typing a Name switches it Off for you; switch it On again to name it after its FX.
 bus_name	*	key:mixer.buses.*.name	text	Name	Sets the user-visible label for this FX bus.	Shown in routing menus and bus-related overlays when Auto Label is off.
 velocity_curve	*	key:sound.velocityCurve	enum	Vel Curve	Linear keeps velocity as is; Soft tames accents; Hard widens quiet-to-loud contrast.	Shapes every note last, right before Vel Scale.
 factory_load_action	Menu > System > Maintenance > Reset > Factory Patch	action:factory_load	action	Factory Patch	Loads the factory patch.	A known good place to start from.
