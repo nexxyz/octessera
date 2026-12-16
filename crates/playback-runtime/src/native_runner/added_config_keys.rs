@@ -17,8 +17,9 @@ struct AddedKey {
 /// over from the patch in 0.9.4; the Custom Arp's steps, Degrees, Direction and Length, a
 /// rising run in the layer's key over all eight steps; and a Drum kit's Base Vel and Vel Levels
 /// switch, at 127 and on so a kit saved before them plays its tiles as it did; the Transpose
-/// page's Bend Glide, at 80 ms; each instrument's Vibrato, off at its default settings; and its
-/// Glide and Unison, off at Time 0 and one voice.
+/// page's Bend Glide, at 80 ms; each instrument's Vibrato, off at its default settings; its
+/// Glide and Unison, off at Time 0 and one voice; and a MIDI Drum's Gate Mode and Gate Note, in
+/// ms mode so its saved Gate (or Off) plays as it did.
 const ADDED_RUNTIME_KEYS: &[AddedKey] = &[
     AddedKey {
         kinds: PATCH_DOCUMENTS,
@@ -127,6 +128,22 @@ const ADDED_RUNTIME_KEYS: &[AddedKey] = &[
         kinds: PATCH_DOCUMENTS,
         path: &["instruments", "*", "drum", "velocityLevelsEnabled"],
         default: || Value::Bool(true),
+    },
+    AddedKey {
+        kinds: PATCH_DOCUMENTS,
+        path: &["instruments", "*", "midiDrum", "gateMode"],
+        default: || Value::String("ms".into()),
+    },
+    AddedKey {
+        kinds: PATCH_DOCUMENTS,
+        path: &["instruments", "*", "midiDrum", "gateNote"],
+        default: || {
+            Value::String(
+                crate::native_menu::NativeMenuNoteGate::default()
+                    .note
+                    .into(),
+            )
+        },
     },
     AddedKey {
         kinds: PATCH_DOCUMENTS,
@@ -288,13 +305,18 @@ mod tests {
     #[test]
     fn every_added_key_defaults_to_the_shipped_value() {
         for full in [crate::pi_default_config(), crate::desktop_default_config()] {
+            let mut runner = super::super::NativeRunner::new(Default::default()).unwrap();
+            runner.apply_config_payload(full.clone()).unwrap();
+            let saved = runner.config_payload();
             for key in added_keys() {
                 // Kits saved before Base Vel load at 127; new kits ship at 96.
                 if key.path == ["instruments", "*", "drum", "baseVelocity"] {
                     assert_eq!((key.default)(), Value::from(127));
                     continue;
                 }
-                assert_eq!(value_at(&full, key.path), Some(&(key.default)()));
+                // The shipped config leaves the MIDI Drum blocks to their saved defaults.
+                let shipped = value_at(&full, key.path).or_else(|| value_at(&saved, key.path));
+                assert_eq!(shipped, Some(&(key.default)()), "{:?}", key.path);
             }
         }
     }

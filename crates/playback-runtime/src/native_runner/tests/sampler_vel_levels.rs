@@ -108,3 +108,37 @@ fn sampler_velocity_and_loop_rows_send_no_slot_reload() {
         }
     }
 }
+
+/// A Sampler chosen on a fresh slot, or on any non-Sampler slot of the factory patch, starts as a
+/// new Drum kit does, at Base Vel 96 with Vel Levels on; the factory Sampler keeps its own values.
+#[test]
+fn a_freshly_chosen_sampler_starts_at_the_drum_defaults_and_the_factory_sampler_keeps_its_own() {
+    let fresh = NativeInstrumentSlot::new(0);
+    assert_eq!(
+        (
+            fresh.sample_base_velocity,
+            fresh.sample_velocity_levels_enabled
+        ),
+        (96, true)
+    );
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    runner
+        .apply_config_payload(crate::pi_default_config())
+        .unwrap();
+    for (slot, instrument) in runner.instruments.iter().enumerate() {
+        let expected = if instrument.kind == InstrumentType::Sampler {
+            (100, false)
+        } else {
+            (96, true)
+        };
+        assert_eq!(
+            (
+                instrument.sample_base_velocity,
+                instrument.sample_velocity_levels_enabled
+            ),
+            expected,
+            "I{}",
+            slot + 1
+        );
+    }
+}

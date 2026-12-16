@@ -3,8 +3,9 @@ use super::{
     NativeMenuItem,
 };
 use crate::native_menu::{
-    PlatformAction, MIDI_DRUM_CHANNELS, MIDI_DRUM_GATE_MS, MIDI_DRUM_NOTES, MIDI_DRUM_VELOCITIES,
+    PlatformAction, MIDI_DRUM_CHANNELS, MIDI_DRUM_NOTES, MIDI_DRUM_VELOCITIES,
 };
+use crate::native_runner::InstrumentType;
 
 /// General MIDI percussion names for notes 35..=81, cut to eight characters so `81 A5 Tri Open`
 /// still fits the Note row.
@@ -25,6 +26,11 @@ pub(in crate::native_menu) fn gm_percussion_name(note: i32) -> Option<&'static s
 
 pub(super) fn midi_drum_group(config: &InstrumentMenuConfig<'_>, prefix: &str) -> NativeMenuItem {
     let drum = config.slot.midi_drum.settings;
+    let [gate_mode, gate_length] = super::gate_items(
+        &format!("{prefix}.midiDrum"),
+        drum.gate,
+        InstrumentType::MidiDrum,
+    );
     group(
         "MIDI Drum",
         vec![
@@ -41,14 +47,8 @@ pub(super) fn midi_drum_group(config: &InstrumentMenuConfig<'_>, prefix: &str) -
                 i32::from(MIDI_DRUM_CHANNELS.1),
                 1,
             ),
-            number_item(
-                "Gate",
-                format!("{prefix}.midiDrum.gateMs"),
-                i32::from(drum.gate_ms),
-                0,
-                i32::from(MIDI_DRUM_GATE_MS.1),
-                10,
-            ),
+            gate_mode,
+            gate_length,
             number_item(
                 "Note",
                 format!("{prefix}.midiDrum.tileNote"),

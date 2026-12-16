@@ -37,7 +37,7 @@ pub(crate) fn every_help_tsv_row_is_shown_for_some_live_menu_row() {
 }
 
 /// Menu states the representative menus leave out: Stamp mode, a non-favorite sample folder, a
-/// note-gated synth on a bus, a note-timed delay and a bound fader.
+/// note-gated synth on a bus and a note-gated MIDI Drum, a note-timed delay and a bound fader.
 fn rows_only_other_states_show() -> Vec<NativeMenuModel> {
     let mut menus = Vec::new();
     let mut stamp_link = link_layer();
@@ -65,6 +65,12 @@ fn rows_only_other_states_show() -> Vec<NativeMenuModel> {
     let mut gated = config();
     gated.instruments = &gated_instruments;
     menus.push(NativeMenuModel::new(gated));
+
+    let mut gated_drums = [instrument(InstrumentType::MidiDrum)];
+    gated_drums[0].midi_drum.settings.gate.by_note = true;
+    let mut gated_drum = config();
+    gated_drum.instruments = &gated_drums;
+    menus.push(NativeMenuModel::new(gated_drum));
 
     let mut note_delay_buses = config().fx_buses.to_vec();
     note_delay_buses[0].slots[0].params["timeMode"] = "note".into();

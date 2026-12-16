@@ -51,8 +51,8 @@ Data sources the spec relies on:
 | Combined modifier + Main press | Context help | Opens help for the highlighted menu entry. |
 | Fn + Main press | Aux mappings modal | Opens the scrollable mappings modal from anywhere, stopped or playing. Holding Fn alone does not open it. |
 | Fn + Main turn right, outside edit | Single step | While paused or stopped, advances exactly one behavior generation and stays paused/stopped. While playing, shows `Pause first`. Turning left is consumed with no action. Numeric edit takes priority over this gesture. |
-| Main numeric edit turn | Coarse/fine value change | Plain Main is coarse; Fn+Main is fine. Shift+Main and Shift+Fn+Main stay coarse. Fn does not change enum, bool, or text edit turns. |
-| Aux1–3 numeric turn | Coarse/fine bound value change | In the normal custom/auto-map target, a plain turn is coarse and an Fn turn is fine. In the shifted custom/auto-map target, Shift is coarse and Shift+Fn is fine. |
+| Main numeric edit turn | Normal/fine value change | A plain turn moves in normal steps, Fn in fine steps, with or without Shift: Shift+Main is normal and Shift+Fn+Main is fine. Fn does not change enum, bool, or text edit turns. |
+| Aux1–3 numeric turn | Normal/fine bound value change | In the normal custom/auto-map target, a plain turn moves in normal steps and an Fn turn in fine steps. In the shifted custom/auto-map target, Shift is normal and Shift+Fn is fine. |
 | Fn + Space | Reset stop | Stops/resets as Shift + Space does, under any sync. Takes priority over sample preview. |
 | Combined modifier + Space | Reserved | No-op. |
 | Fn + leftmost grid column | Select layer (1..8) | Makes that layer active and leaves any Play overlay. The menu position does not change. Tiles held on the old layer let go at once ([live presses](#trigger-types)). |
@@ -84,11 +84,11 @@ map, so they work on any layout.
 | Shift + Fn + Space | Shift+Ctrl+Space | Reserved no-op |
 | Shift + Back | Shift+Backspace / Shift+Esc | Clear grid (re-initialize behavior) |
 | Grid tile | 32 grid keys, Left Alt for the top half | Press and release a tile, like the NeoTrellis |
-| Aux encoder 1-3 turn | `1`/`3`, `Q`/`E`, `A`/`D` | Adjust a numeric target coarsely; enum/bool targets keep ordinary discrete turns. Aux encoders 1-3 are PCB `SW2`-`SW4` and use the native GPIO event path on both boards |
+| Aux encoder 1-3 turn | `1`/`3`, `Q`/`E`, `A`/`D` | Adjust a numeric target in normal steps; enum/bool targets keep ordinary discrete turns. Aux encoders 1-3 are PCB `SW2`-`SW4` and use the native GPIO event path on both boards |
 | Aux encoder 1-3 press | `2`, `W`, `S` | Trigger the bound press mapping. On both boards the aux 2 (`SW3`) switch line is the UART TX pin, which the image keeps free by disabling the UART; an unclaimable encoder line shows `HARDWARE FAULT` / `Encoders` on both boards |
 | Fn + Aux encoder press | Ctrl + Aux key | Alternate action: bind the current value as Turn target or the current action as `!` press target |
 | Fn + Main encoder press | Fn+Enter | Open/close the Aux mappings modal; holding Fn alone does not open it |
-| Shift + Aux encoder turn/press | Shift + Aux key | Numeric turns are coarse; uses only the shifted aux binding bank |
+| Shift + Aux encoder turn/press | Shift + Aux key | Numeric turns move in normal steps (fine with Fn); uses only the shifted aux binding bank |
 | Fn + Aux encoder turn | Ctrl + Aux key | Fine numeric turn on the normal custom/auto-map target |
 | Shift + Fn + Aux encoder press | Shift+Ctrl + Aux key | Bind the current value/action into the shifted aux binding bank |
 | Shift + Fn + Aux encoder turn | Shift+Ctrl + Aux key | Fine numeric turn using only the shifted custom bank |
@@ -483,10 +483,11 @@ Faders slider targets share one menu-mirrored picker.
 
 ### Numeric steps
 
-The same rule covers Main and Aux turns, coarse and fine (Fn). Saved values and ranges never
+The same rule covers Main and Aux turns: there are two step sizes, normal and fine (Fn, with or
+without Shift). Saved values and ranges never
 change; only the distance per detent does.
 
-| Row kind | Coarse detent | Fine (Fn) detent |
+| Row kind | Normal detent | Fine (Fn) detent |
 |---|---|---|
 | Linear (default) | `step × m`, where `m = (span + 10·step) / (20·step)` rounded down and clamped to `1..5` | one `step` |
 | Times: every row whose key ends in `Ms` | 1 ms below 20 ms, 5 ms to 100 ms, 25 ms to 1 s, 100 ms above | 0.1 ms below 20 ms where the value stores tenths (otherwise 1 ms), 1 ms to 100 ms, 5 ms to 1 s, 25 ms above |
@@ -977,7 +978,7 @@ behavior primary red), so a mute never reads as a section color.
   The band shows the session visual, which a Main press in the performance view cycles without
   saving; setting `Home Visual` sets both.
 - Bar fractions follow encoder-turn space (see [Numeric steps](#numeric-steps)), so a bar moves
-  evenly per detent: time rows use the share of coarse detents from the minimum, frequency and Q
+  evenly per detent: time rows use the share of normal detents from the minimum, frequency and Q
   rows `log(v/min) / log(max/min)`, reverb `Decay` and delay `Feedback` the log of the distance to
   the top, and every other row, including the instrument cutoff index, the linear share.
 - Bars apply to FX params, synth/FM/sample shaping controls, editable mixer and FX bus volume/pan,
@@ -1541,13 +1542,15 @@ is one of the keys under test.
   not fit shows its end, the value, at once (see Toasts); a click
   shows its action, `Assign FX`, `L5 Reset`, a slot-bound action with its slot (`I2 S1 Assign`,
   `I3 V2 Assign`, `I1 Clone`), or `L1 Spawn` for an auto-mapped behavior action on the active
-  layer, unless the action shows its own toast (`Behavior reset`) or opens its confirmation
+  layer, unless the action shows its own toast (`L1: Behavior reset`) or opens its confirmation
   (`Confirm Clone`). The Shift bank toasts the same way.
 - Compact control labels: `Trn-1`, `Clk-1`, `S+Trn-1`, `S+Clk-1`. Toasts with no target keep
   them to fit the toast width; the mappings popup shows the encoder's cap icon beside `Trn` and
   `Clk` instead; the `Link > Mappings > Aux Mappings` rows spell them out
   (`Turn`, `Click`, `S+Turn`, `S+Click`).
-- Unbound: `Trn-1: No binding`, `S+Clk-1: No binding`.
+- Unbound: `Trn-1: No binding`, `S+Clk-1: No binding`; every unbound control answers the same way
+  and changes nothing (`F3: No binding`, `Tile: No binding`, `LFO3: No binding` for an LFO switched
+  on without a target on its page or menu row, `XY: No binding` for a pad with neither axis bound, whose marker still follows the press).
 - Fn + Aux bind: `Trn-1: Bound I1 Cutoff` for a value, `Clk-3: Bound L1 Seed Random` for an action
   (`S+Trn-1`/`S+Clk-1` for the Shift bank); with nothing bindable selected `Aux-1: Nothing to bind`.
   The instrument rows it binds are listed under
@@ -2149,7 +2152,11 @@ Keys (instruments in either Note Mode):
   lands, as the slot is then: a note still waiting for its tile's Delay Stamp when the slot turns
   `oneshot` takes the Gate, and one waiting when it turns `hold` holds until its release. The
   three rows show only in Note Mode `oneshot`, with only the row their mode uses. A MIDI Drum
-  keeps its own Gate (ms) and a pitched Arp turn its Gate of the Arp Speed. A Notes In key plays a One-Shot slot the same way, its key-up a note-off that ends
+  has its own three Gate rows, alike in every way. `Off` (0, one step below 10 ms) is offered
+  only where notes end on their own: on Synth, FM and Plucked, whose voice fades or is stolen, and
+  on the MIDI Drum, whose hit is the drum box's own. A MIDI Inst. Gate starts at 10 ms, since its
+  note would hang until Panic, and a saved `Off` there (a slot switched from Synth, say) plays
+  10 ms. A pitched Arp turn plays its Gate of the Arp Speed. A Notes In key plays a One-Shot slot the same way, its key-up a note-off that ends
   the note early only with `Note Off` at `cut`.
 - `Glide` (Synth, FM, Plucked, Sampler; `instruments.N.glide`, Time 0..2000 ms, default 0 = off,
   Mode `always` | `legato`, default `always`) slides each new note's pitch in from the slot's

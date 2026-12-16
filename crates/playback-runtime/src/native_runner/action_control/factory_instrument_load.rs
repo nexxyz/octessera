@@ -4,7 +4,7 @@ use super::super::{
     NativeSampleAvailability, Value,
 };
 use crate::instrument_presets::instrument_preset_config;
-use crate::native_menu::{FactoryLoadKind, SAMPLER_KITS};
+use crate::native_menu::{FactoryLoadKind, NativeMenuAction, PlatformAction, SAMPLER_KITS};
 use std::sync::Arc;
 
 /// What a factory load puts into a slot: a family's preset config or a Sampler kit's paths.
@@ -51,14 +51,14 @@ fn keeping_gain(mut config: Value, current: &Value) -> Arc<Value> {
 impl NativeRunner {
     pub(super) fn load_factory_instrument(
         &mut self,
-        kind: FactoryLoadKind,
+        load_kind: FactoryLoadKind,
         slot: usize,
         id: &str,
     ) -> Result<(), String> {
         if self.instruments.get(slot).is_none() {
             return Err(format!("invalid factory instrument slot {slot}"));
         }
-        let load = factory_load(kind, id)?;
+        let load = factory_load(load_kind, id)?;
         let type_name = match &load {
             FactoryLoad::Preset(family, _) => *family,
             FactoryLoad::SampleKit(_) => "sampler",
@@ -108,8 +108,18 @@ impl NativeRunner {
         self.queue_slot_bends();
         self.mark_fast_autosave_dirty();
         self.show_instrument_identity_rows(slot);
+        let action = NativeMenuAction::PlatformEffect(PlatformAction::FactoryInstrumentLoad {
+            kind: load_kind,
+            slot,
+            id: id.into(),
+        });
+        let name = self.menu.action_label(&action).unwrap_or_else(|| id.into());
         self.show_type_switch_toast(
-            Some(format!("Loaded I{} {type_name} {id}", slot + 1)),
+            Some(format!(
+                "Loaded I{} {} {name}",
+                slot + 1,
+                load_kind.type_label()
+            )),
             inactive,
         );
         Ok(())

@@ -343,11 +343,15 @@ fn longest_note_ms(runner: &NativeRunner, swung_from: Option<u64>) -> u32 {
         stretch.max(first_half).max(2.0 - first_half)
     });
     let gates = runner.instruments.iter().flat_map(|instrument| {
-        let duration = u32::from(instrument.midi_drum.settings.gate_ms);
+        let drum_gate = instrument.midi_drum.settings.gate;
         tempos
             .map(|bpm| instrument.gate_length_ms(bpm).unwrap_or(0))
             .into_iter()
-            .chain([duration])
+            .chain(tempos.map(|bpm| {
+                drum_gate
+                    .length_ms(bpm, InstrumentType::MidiDrum)
+                    .unwrap_or(0)
+            }))
     });
     let turns = runner.layers.iter().flat_map(|layer| {
         let arp = &layer.link.arp;

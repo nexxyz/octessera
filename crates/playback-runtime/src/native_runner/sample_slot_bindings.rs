@@ -1,4 +1,5 @@
 use crate::native_menu::{sample_slot_playback_item, NativeMenuItem};
+use serde_json::Value;
 
 use super::aux_generated_behavior_turn::{parse_generated_value, turned_value};
 use super::menu_apply::fast_values::parse_indexed_key;
@@ -33,13 +34,20 @@ impl NativeRunner {
         let item = self.hidden_sample_slot_item(key)?;
         let (value, changed) = turned_value(item.value, delta, coarse)?;
         if changed {
-            let (index, suffix) = parse_indexed_key(key.strip_prefix("instruments.")?)?;
-            let next = parse_generated_value(&value);
-            let mut deltas = std::collections::BTreeMap::new();
-            if self.apply_param_binding_value(key, next.clone(), &mut deltas) {
-                self.send_edited_sample_slot_playback(index, key, suffix, Some(next));
-            }
+            self.set_hidden_sample_slot(key, parse_generated_value(&value));
         }
         Some(value)
+    }
+
+    /// Writes `value` to a hidden slot's Start or Loop as its row would.
+    pub(super) fn set_hidden_sample_slot(&mut self, key: &str, value: Value) {
+        let Some((index, suffix)) = key.strip_prefix("instruments.").and_then(parse_indexed_key)
+        else {
+            return;
+        };
+        let mut deltas = std::collections::BTreeMap::new();
+        if self.apply_param_binding_value(key, value.clone(), &mut deltas) {
+            self.send_edited_sample_slot_playback(index, key, suffix, Some(value));
+        }
     }
 }

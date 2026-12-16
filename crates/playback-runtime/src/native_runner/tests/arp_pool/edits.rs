@@ -301,7 +301,7 @@ fn a_midi_drum_turn_plays_the_current_duration_and_a_cleared_tile_sits_out() {
     drum.kind = InstrumentType::MidiDrum;
     drum.midi_drum.settings.enabled = true;
     drum.midi_drum.settings.channel = 10;
-    drum.midi_drum.settings.gate_ms = 100;
+    drum.midi_drum.settings.gate.ms = 100;
     drum.midi_drum.assignments = vec![NativeMidiDrumTile {
         x,
         y,

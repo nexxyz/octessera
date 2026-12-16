@@ -14,7 +14,7 @@ impl NativeRunner {
         let column = x.min(GRID_WIDTH - 1);
         if column == 0 {
             if lfo.target.is_none() {
-                self.show_toast(format!("LFO{}: no target", index + 1));
+                self.show_toast(format!("LFO{}: No binding", index + 1));
                 return;
             }
             let enabled = !lfo.enabled;

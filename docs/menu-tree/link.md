@@ -362,7 +362,8 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   its position in the cycle instead of jumping.
 - `Enabled`, `Period` and `Depth` are mapping targets for Aux turns, Faders, MIDI CC In, XY and
   layer X/Y (never another LFO); the LFO takes a mapped change at its next step, and a mapped
-  Enabled stays off while the LFO has no Target.
+  Enabled stays off while the LFO has no Target; switching it on from the menu row or the Play LFO
+  page changes nothing and toasts `LFO1: No binding`.
 - LFOs shorter than `1/8` would only get a few clock pulses per wave (`1/32T` is two, so a sine
   sampled on them is always zero). With the internal clock they also move between pulses, on a
   quarter-pulse grid, whenever the runtime wakes between two pulses (about every 8 ms on the

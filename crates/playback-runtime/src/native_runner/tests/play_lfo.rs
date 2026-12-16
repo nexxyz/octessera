@@ -1,3 +1,4 @@
+use super::in_place_menu_actions::press_key;
 use super::*;
 
 fn press(runner: &mut NativeRunner, x: usize, y: usize) -> Vec<RunnerMessage> {
@@ -76,9 +77,33 @@ fn column_zero_toggles_an_lfo_or_says_it_has_no_target() {
     assert!(runner.link_lfos[0].enabled);
 
     let _ = press(&mut runner, 0, 1);
-    assert_eq!(toast(&runner), "LFO2: no target");
+    assert_eq!(toast(&runner), "LFO2: No binding");
     assert!(!runner.link_lfos[1].enabled);
     assert_eq!(tile(&runner, 0, 1), led_rgb(platform_core::palette::BLACK));
+}
+
+/// The menu Enabled row of a target-less LFO answers as its page tile and every unbound control
+/// do: it stays off and toasts No binding.
+#[test]
+fn the_menu_enabled_row_of_an_lfo_without_a_target_stays_off_and_says_no_binding() {
+    let mut runner = lfo_runner();
+    let key = "linkLfos.1.enabled";
+    assert!(runner.menu.set_bool_value_for_key(key, true));
+    runner.apply_or_schedule_menu_key(key).unwrap();
+    assert_eq!(toast(&runner), "LFO2: No binding");
+    assert!(!runner.link_lfos[1].enabled);
+    assert_eq!(runner.menu.value_for_key(key).as_deref(), Some("false"));
+}
+
+/// An XY pad with neither axis bound says so, like an unbound fader; its marker still follows.
+#[test]
+fn an_xy_press_with_no_axis_bound_says_no_binding() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    runner.xy.x_binding = None;
+    runner.xy.y_binding = None;
+    runner.active_play_mode = ActivePlayMode::Page(PlayMode::Xy);
+    let _ = press(&mut runner, 3, 3);
+    assert_eq!(toast(&runner), "XY: No binding");
 }
 
 #[test]
@@ -190,4 +215,66 @@ fn shift_tiles_set_depth_in_seven_steps() {
         tile(&runner, 4, 0),
         led_rgb(dim_rgb(platform_core::palette::MAGENTA, 6))
     );
+}
+
+const LFO2_ENABLED: &str = "linkLfos.1.enabled";
+
+/// Asserts that switching on target-less LFO2 left it off and its refusal toast standing.
+fn assert_refused(runner: &NativeRunner) {
+    assert_eq!(toast(runner), "LFO2: No binding");
+    assert!(!runner.link_lfos[1].enabled);
+    assert_eq!(
+        runner.menu.value_for_key(LFO2_ENABLED).as_deref(),
+        Some("false")
+    );
+}
+
+/// An Aux turn that switches on an LFO with no target leaves its No binding toast standing,
+/// not a stale "on" over it.
+#[test]
+fn an_aux_turn_on_a_target_less_lfo_keeps_its_no_binding_toast() {
+    let mut runner = lfo_runner();
+    runner.aux_bindings[0] = Some(NativeAuxBinding {
+        turn_key: Some(LFO2_ENABLED.into()),
+        press_action: None,
+    });
+    runner.handle_aux_turn(0, 1).unwrap();
+    assert_refused(&runner);
+}
+
+/// A fader param tile stepping a target-less LFO on answers as its Aux sibling does.
+#[test]
+fn a_fader_tile_on_a_target_less_lfo_keeps_its_no_binding_toast() {
+    let mut runner = lfo_runner();
+    assert!(runner
+        .menu
+        .set_number_value_for_key("play.faders.actionCols", 1));
+    runner
+        .apply_or_schedule_menu_key("play.faders.actionCols")
+        .unwrap();
+    assert!(runner
+        .menu
+        .set_enum_value_for_key("play.faders.tile.type", "param"));
+    runner
+        .apply_or_schedule_menu_key("play.faders.tile.type")
+        .unwrap();
+    press_key(
+        &mut runner,
+        &format!("play.faders.tile.target.{LFO2_ENABLED}"),
+    );
+    press_key(&mut runner, "play.faders.tile.map");
+    let _ = press(&mut runner, 7, 3);
+    assert_eq!(toast(&runner), "Assigned");
+    let _ = press(&mut runner, 7, 3);
+    assert_refused(&runner);
+}
+
+/// A slider pushed to the top of a target-less LFO's Enabled answers as its Aux sibling does.
+#[test]
+fn a_slider_on_a_target_less_lfo_keeps_its_no_binding_toast() {
+    let mut runner = lfo_runner();
+    press_key(&mut runner, &format!("play.faders.0.target.{LFO2_ENABLED}"));
+    runner.active_play_mode = ActivePlayMode::Page(PlayMode::Faders);
+    let _ = press(&mut runner, 0, 7);
+    assert_refused(&runner);
 }

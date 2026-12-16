@@ -122,6 +122,19 @@ pub enum FactoryLoadKind {
     DrumKit,
 }
 
+impl FactoryLoadKind {
+    /// The instrument type a load of this family makes the slot, as the menu names it.
+    pub fn type_label(self) -> &'static str {
+        match self {
+            Self::SynthPreset => "Synth",
+            Self::FmPreset => "FM",
+            Self::PluckPreset => "Plucked",
+            Self::SampleKit => "Sampler",
+            Self::DrumKit => "Drum",
+        }
+    }
+}
+
 impl PlatformAction {
     /// The menu section that owns the action, so a hint for it takes that section's colour.
     pub(crate) fn home_section(&self) -> &'static str {

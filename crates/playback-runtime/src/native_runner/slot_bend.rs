@@ -408,12 +408,17 @@ impl NativeRunner {
 
     /// A patch load: the Bend rows are live only, so they start at 0 again.
     pub(super) fn reset_bend_rows(&mut self) {
-        for instrument in &mut self.instruments {
-            instrument.bend_pct = 0;
+        for slot in 0..INSTRUMENT_COUNT {
+            self.reset_bend_row(slot);
         }
-        self.slot_bends.lfo = [None; INSTRUMENT_COUNT];
-        self.slot_bends.row_shown = [0.0; INSTRUMENT_COUNT];
-        self.slot_bends.row_ramp = [None; INSTRUMENT_COUNT];
+    }
+
+    /// `slot`'s Bend row back at 0, after a load or when Clone or Reset replaces the slot.
+    pub(super) fn reset_bend_row(&mut self, slot: usize) {
+        self.instruments[slot].bend_pct = 0;
+        self.slot_bends.lfo[slot] = None;
+        self.slot_bends.row_shown[slot] = 0.0;
+        self.slot_bends.row_ramp[slot] = None;
     }
 
     /// Panic: the live Bend rows and the strip come to rest too, so every slot goes to no bend.

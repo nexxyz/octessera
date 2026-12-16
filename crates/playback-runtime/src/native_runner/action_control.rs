@@ -105,7 +105,7 @@ impl NativeRunner {
             NativeMenuAction::ResetBehavior => {
                 self.reset_layer_behavior(self.active_layer_index)?;
                 self.clear_link_arp_state_for_layer(self.active_layer_index);
-                self.show_toast("Behavior reset");
+                self.show_toast(format!("L{}: Behavior reset", self.active_layer_index + 1));
                 Ok(None)
             }
             NativeMenuAction::ResetLayerBehavior { layer_index } => {
@@ -268,11 +268,13 @@ impl NativeRunner {
     }
 
     fn apply_replaced_instrument(&mut self, index: usize, previous_route: MixerRoute) {
+        self.reset_bend_row(index);
         if self.instruments[index].route != previous_route {
             self.commit_full_configuration_runtime_plan();
         } else {
             self.queue_instrument_slot_config(index);
         }
+        self.queue_slot_bends();
         self.mark_config_dirty();
         self.show_instrument_identity_rows(index);
         self.menu
