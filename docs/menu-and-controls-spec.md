@@ -309,8 +309,7 @@ Aux mappings modal:
   when the tempo they now follow is more than 0.25% off. A bus Delay glides to
   its new Time (as on a Time edit); a Trance Gate keeps its place in the chop; a Stutter keeps the
   slice it caught on the press and plays its next repeat at the new length; a held Dub Throw's
-  echoes bend to the new time, while a let-go one's tail keeps the time
-  it had. Notes already sounding keep their length.
+  echoes bend to the new time. Notes already sounding keep their length.
 - Late pulses: when the runtime falls behind and catches up several pulses in one read, every
   pulse still advances behaviors, Arp clocks, the Looper, LFOs, modulation and random draws, and
   plays its releases. When a read catches up more than a beat, no pulse before its last strikes

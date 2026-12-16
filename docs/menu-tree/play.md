@@ -343,7 +343,7 @@ measured incoming clock), retimed by the `Retiming` rule in
 [Transport](../menu-and-controls-spec.md#transport). A tempo
 change while one is held retimes it: the gate keeps
 its place in the period, the stutter keeps its slice and plays the next repeat at the new length,
-and the echo time glides over about 50 ms; a let-go dub throw's tail keeps the time it had.
+and the echo time glides over about 50 ms.
 
 The `ms` rows use the curved time steps from
 [Numeric steps](../menu-and-controls-spec.md#numeric-steps).
