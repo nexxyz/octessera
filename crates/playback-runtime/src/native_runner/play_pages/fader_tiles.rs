@@ -2,6 +2,7 @@ use super::{ActivePlayMode, PlayMode};
 use serde_json::{json, Value};
 
 use super::super::aux_binding_payload_apply::parse_aux_press_action;
+use super::super::aux_turn_input::BoundEdit;
 use super::super::grid_assign::GridAssign;
 use super::super::led_color::LedColor;
 use super::super::menu_apply::fast::value_changed;
@@ -198,10 +199,11 @@ impl NativeRunner {
     fn step_fader_tile_param(&mut self, key: &str, delta: i8, head: &str) -> Result<(), String> {
         let label = self.aux_binding_key_label(key);
         match self.turn_bound_key(key, &label, delta, true) {
-            Ok(Some((label, value))) => {
+            Ok((label, BoundEdit::Shown(value))) => {
                 self.show_or_queue_aux_turn_toast(format!("{head}: {label} "), value);
             }
-            Ok(None) => self.show_toast(format!("{head}: {label} not active")),
+            Ok((_, BoundEdit::Refused)) => {}
+            Ok((_, BoundEdit::Inactive)) => self.show_toast(format!("{head}: {label} not active")),
             Err(error) => {
                 self.show_toast(error.clone());
                 return Err(error);

@@ -3,7 +3,7 @@ use serde_json::{json, Value};
 use crate::native_menu::format_values::format_display_value;
 
 use super::super::action_bindings::BindingTarget;
-use super::super::aux_turn_input::row_value_text;
+use super::super::aux_turn_input::{row_value_text, BoundEdit};
 use super::super::led_color::LedColor;
 use super::super::menu_apply::fast_values::parse_indexed_key;
 use super::super::modulation::value::{binding_normalized, quantize_binding_value};
@@ -194,30 +194,35 @@ impl NativeRunner {
         let value = fader_row_value(y, &binding, curve);
         let label = self.aux_key_label_with_target(&binding.key);
         match self.set_bound_key_value(&binding.key, &value) {
-            Ok(Some(shown)) => self.show_toast(format!("{head}: {label} {shown}")),
-            Ok(None) => self.show_toast(format!("{head}: {label} not active")),
+            Ok(BoundEdit::Shown(shown)) => self.show_toast(format!("{head}: {label} {shown}")),
+            Ok(BoundEdit::Refused) => {}
+            Ok(BoundEdit::Inactive) => self.show_toast(format!("{head}: {label} not active")),
             Err(error) => self.show_toast(error),
         }
     }
 
-    /// Writes `value` to a bound key as a menu edit or an Aux turn would, and returns the value
-    /// the row shows then; `None` when nothing offers the key. A delay time its Time Mode hides
-    /// keeps its value, as on an Aux turn, and a refused edit shows the value that stayed.
-    fn set_bound_key_value(&mut self, key: &str, value: &Value) -> Result<Option<String>, String> {
+    /// Writes `value` to a bound key as a menu edit or an Aux turn would, and reports what the
+    /// write did. A delay time its Time Mode hides keeps its value, as on an Aux turn.
+    fn set_bound_key_value(&mut self, key: &str, value: &Value) -> Result<BoundEdit, String> {
         let requested = format_display_value(Some(key), fader_value_text(value));
         if self.generated_behavior_target_item(key).is_some() {
             self.apply_generated_behavior_target_value(key, &fader_value_text(value))?;
-            return Ok(Some(requested));
+            return Ok(BoundEdit::Shown(requested));
         }
         if self.menu.item_for_key(key).is_none() {
             if self.hidden_sample_slot_item(key).is_some() {
                 self.set_hidden_sample_slot(key, value.clone());
-                return Ok(Some(self.bound_key_text(key).unwrap_or(requested)));
+                return Ok(BoundEdit::Shown(
+                    self.bound_key_text(key).unwrap_or(requested),
+                ));
             }
             return Ok(self
                 .hidden_delay_time_item(key)
-                .map(|hidden| row_value_text(&hidden)));
+                .map_or(BoundEdit::Inactive, |hidden| {
+                    BoundEdit::Shown(row_value_text(&hidden))
+                }));
         }
+        let before = self.menu_row_value(key);
         match value {
             Value::Number(number) => {
                 let value = number.as_f64().unwrap_or_default().round() as i32;
@@ -229,10 +234,9 @@ impl NativeRunner {
             Value::Bool(on) => {
                 self.menu.set_bool_value_for_key(key, *on);
             }
-            _ => return Ok(None),
+            _ => return Ok(BoundEdit::Inactive),
         }
-        self.apply_or_schedule_menu_key(key)?;
-        Ok(Some(self.bound_key_text(key).unwrap_or(requested)))
+        self.apply_bound_menu_edit(key, before)
     }
 
     /// The value a bound key's row shows now.
