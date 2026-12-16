@@ -314,7 +314,6 @@ fn should_use_number_bar(key: &str) -> bool {
         || key == "screenSleepSeconds"
         || key_lower.ends_with(".fm.index")
         || crate::native_runner::fx_param_specs::fx_slot_param_key(key).is_some()
-        || key.contains(".params.")
         || key_lower.ends_with("pct")
         || key_lower.ends_with("percent")
         || key_lower.ends_with("ms")

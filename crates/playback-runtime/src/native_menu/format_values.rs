@@ -160,9 +160,7 @@ fn display_value_text(key: &str, raw: String) -> String {
             _ => raw,
         };
     }
-    if key.contains(".params.")
-        || crate::native_runner::fx_param_specs::fx_slot_param_key(key).is_some()
-    {
+    if crate::native_runner::fx_param_specs::fx_slot_param_key(key).is_some() {
         return match raw.parse::<i32>() {
             Ok(value) => format_fx_param_display(key, value),
             Err(_) => raw,
