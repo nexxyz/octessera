@@ -328,16 +328,8 @@ impl PlaybackRuntime {
                     }
                 }
                 RunnerMessage::MusicalEvents { events } => {
-                    if let Err(error) = self.schedule_musical_events(events, host) {
-                        self.latch_adapter_failure(
-                            error,
-                            RuntimeErrorDomain::Audio,
-                            RuntimeOperation::MusicalEvent,
-                            None,
-                            None,
-                        );
-                        self.append_presentations(&mut output);
-                    }
+                    let sent = self.schedule_musical_events(events, host);
+                    self.latch_musical_failure(sent, &mut output);
                 }
                 RunnerMessage::MidiEvents { events } => {
                     if let Err(error) = self.schedule_midi_events(events, host) {
@@ -383,29 +375,13 @@ impl PlaybackRuntime {
                 }
                 RunnerMessage::TileHits { hits } => {
                     for hit in hits {
-                        if let Err(error) = self.play_tile_hit(&hit, host) {
-                            self.latch_adapter_failure(
-                                error,
-                                RuntimeErrorDomain::Audio,
-                                RuntimeOperation::MusicalEvent,
-                                None,
-                                None,
-                            );
-                            self.append_presentations(&mut output);
-                        }
+                        let sent = self.play_tile_hit(&hit, host);
+                        self.latch_musical_failure(sent, &mut output);
                     }
                 }
                 RunnerMessage::TempoAnchor { anchor } => {
-                    if let Err(error) = host.handle_tempo_anchor(&anchor, self.sequenced_at) {
-                        self.latch_adapter_failure(
-                            error,
-                            RuntimeErrorDomain::Audio,
-                            RuntimeOperation::MusicalEvent,
-                            None,
-                            None,
-                        );
-                        self.append_presentations(&mut output);
-                    }
+                    let sent = host.handle_tempo_anchor(&anchor, self.sequenced_at);
+                    self.latch_musical_failure(sent, &mut output);
                 }
                 RunnerMessage::RuntimeStatus { status } => {
                     if let Err(error) = self.apply_runtime_status(status, host) {
@@ -475,6 +451,24 @@ impl PlaybackRuntime {
             revision,
         );
         self.latch_error(error);
+    }
+
+    /// Latches a musical event, tile hit or tempo anchor the audio adapter refused.
+    fn latch_musical_failure(
+        &mut self,
+        sent: Result<(), RuntimeAdapterError>,
+        output: &mut RuntimeIngest,
+    ) {
+        if let Err(error) = sent {
+            self.latch_adapter_failure(
+                error,
+                RuntimeErrorDomain::Audio,
+                RuntimeOperation::MusicalEvent,
+                None,
+                None,
+            );
+            self.append_presentations(output);
+        }
     }
 
     fn append_ingested_presentations(
