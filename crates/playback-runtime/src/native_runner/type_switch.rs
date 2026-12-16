@@ -5,7 +5,7 @@ use super::menu_apply::fast_fx_bus::audio_params_for_fx;
 use super::play_fx::config::PlayFxConfig;
 use super::{fx_default_params, InstrumentType, NativeRunner, Value};
 use crate::native_menu::format_values::{format_display_value, fx_type_label, title_case};
-use crate::native_menu::TypedSlot;
+use crate::native_menu::{NativeMenuAction, TypedSlot};
 use crate::protocol::RuntimeAudioCommand;
 
 /// An FX type's label, `None` for an empty slot.
@@ -103,6 +103,25 @@ impl NativeRunner {
         };
         if let Some(label) = label {
             self.show_toast(format!("Defaults: {label}"));
+        }
+    }
+
+    /// Words the open Defaults question of layer `layer`'s behavior again, as a setting its world
+    /// can't take in place moved under it (an LFO, a CC) and may have changed what restarts.
+    pub(super) fn refresh_behavior_defaults_question(&mut self, layer: usize) {
+        let action = NativeMenuAction::TypeDefaults(TypedSlot::Behavior(layer));
+        if self
+            .display
+            .confirm_dialog
+            .as_ref()
+            .is_none_or(|dialog| dialog.action != action)
+        {
+            return;
+        }
+        if let Some(fresh) = self.confirmation_for_action(&action) {
+            if let Some(dialog) = &mut self.display.confirm_dialog {
+                dialog.lines = fresh.lines;
+            }
         }
     }
 

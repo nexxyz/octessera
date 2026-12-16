@@ -178,3 +178,28 @@ fn a_patch_saves_every_setting_of_the_behavior_a_layer_plays() {
         }
     }
 }
+
+#[test]
+fn the_defaults_question_follows_a_modulated_setting_that_restarts_the_world() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    runner.active_layer_index = 0;
+    select_behavior(&mut runner, "twinkle");
+    runner.rebuild_menu();
+    press_key(&mut runner, "behavior.typeDefaults");
+    assert!(confirm_text(&runner).ends_with("The world stays."));
+    let defaults = super::super::behavior_settings::behavior_default_settings("twinkle");
+    let default = defaults["pattern"].clone();
+
+    runner
+        .apply_layer_behavior_config_deltas_from_modulation(0, &[("pattern".into(), json!(5))])
+        .unwrap();
+    assert!(
+        confirm_text(&runner).ends_with("The world restarts."),
+        "{}",
+        confirm_text(&runner)
+    );
+    runner
+        .apply_layer_behavior_config_deltas_from_modulation(0, &[("pattern".into(), default)])
+        .unwrap();
+    assert!(confirm_text(&runner).ends_with("The world stays."));
+}

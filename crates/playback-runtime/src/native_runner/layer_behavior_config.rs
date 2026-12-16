@@ -151,6 +151,7 @@ impl NativeRunner {
                 self.with_pattern_place(layer_index, &shown),
                 saved_state,
             )?;
+            self.refresh_behavior_defaults_question(layer_index);
         }
         if mark_autosave {
             self.set_layer_behavior_config(layer_index, engine_config);
