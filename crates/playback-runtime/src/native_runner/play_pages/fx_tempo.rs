@@ -158,13 +158,13 @@ impl NativeRunner {
         self.pending.tempo_anchor = Some(TempoAnchor::Tempo { bpm });
     }
 
-    /// A loaded config or a rebuilt engine gets the tempo at once and, while playing, a snap to
-    /// the next pulse.
-    pub(in crate::native_runner) fn anchor_rebuilt_tempo_clock(&mut self) {
+    /// A full audio config gives the engine the tempo at once: the first one reaches the engine
+    /// the host built at startup, whose clock runs at 120 until it is told otherwise. It moves no
+    /// pulse; a load snaps on its next pulse by itself.
+    pub(in crate::native_runner) fn anchor_engine_tempo(&mut self) {
         self.pending.tempo_anchor = Some(TempoAnchor::Tempo {
             bpm: self.note_timed_bpm(),
         });
-        self.transport.tempo_snap_due = true;
     }
 
     /// The tempo anchor a played pulse sends: a snap on the first pulse after a rewind or a

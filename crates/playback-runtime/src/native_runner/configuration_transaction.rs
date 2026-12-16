@@ -74,7 +74,7 @@ impl NativeRunner {
                     generation: revision,
                     config: self.dsp_config,
                 });
-                self.anchor_rebuilt_tempo_clock();
+                self.anchor_engine_tempo();
             }
         }
     }
