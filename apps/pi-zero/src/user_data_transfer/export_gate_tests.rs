@@ -343,7 +343,9 @@ fn the_hold_is_set_before_the_transport_state_is_read() {
     }
     assert!(hold.load(Ordering::Acquire));
     assert!(!input(&service, BACK));
-    assert_eq!(request.join().unwrap().0, 409);
+    let (status, body) = request.join().unwrap();
+    assert_eq!(status, 409);
+    assert!(body.contains("export_declined"), "{body}");
     assert!(!hold.load(Ordering::Acquire));
     service.stop();
     let _ = fs::remove_dir_all(root);
