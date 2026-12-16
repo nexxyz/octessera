@@ -179,18 +179,11 @@ impl NativeRunner {
 
                 remaining -= 1;
                 let at = self.observe_next_external_clock().unwrap_or(0);
-                if at != 0 {
-                    out.push(RunnerMessage::SequencedOffset { nanos: at });
-                }
                 self.rewind_keeping_live_keys();
                 self.prime_layer_origins();
-                self.append_pending_transpose_note_offs(&mut out);
                 let events = self.advance_due_layer_ticks()?;
-                if let Some(anchor) = self.pulse_tempo_anchor() {
-                    out.push(RunnerMessage::TempoAnchor { anchor });
-                }
-                self.append_music_first_audio_commands(&mut out);
-                self.push_routed_events(&mut out, events, at);
+                let anchor = self.pulse_tempo_anchor();
+                self.push_pulse_output(&mut out, events, at, anchor);
                 out.extend(self.clock_status_messages()?);
                 continue;
             }
