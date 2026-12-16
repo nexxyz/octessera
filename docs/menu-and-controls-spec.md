@@ -2126,7 +2126,7 @@ Keys (instruments in either Note Mode):
   only where notes end on their own: on Synth, FM and Plucked, whose voice fades or is stolen, and
   on the MIDI Drum, whose hit is the drum box's own. A MIDI Inst. Gate starts at 10 ms, since its
   note would hang until Panic, and a saved `Off` there (a slot switched from Synth, say) plays
-  10 ms. A pitched Arp turn its Gate of the Arp Speed. A Notes In key plays a One-Shot slot the same way, its key-up a note-off that ends
+  10 ms. A pitched Arp turn plays its Gate of the Arp Speed. A Notes In key plays a One-Shot slot the same way, its key-up a note-off that ends
   the note early only with `Note Off` at `cut`.
 - `Glide` (Synth, FM, Plucked, Sampler; `instruments.N.glide`, Time 0..2000 ms, default 0 = off,
   Mode `always` | `legato`, default `always`) slides each new note's pitch in from the slot's
