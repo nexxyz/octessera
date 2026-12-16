@@ -1148,7 +1148,8 @@ behavior primary red), so a mute never reads as a section color.
 - Aux turn toasts don't scroll. One too wide for the 17 columns names its target in the footer
   hints' short form, lower-case vowels inside words dropped from the right until it fits
   (`L1 Y Ctff Frm: 64` for `L1 Y Cutoff From`); only if that still does not fit does it show its
-  end at once behind `..`, so the value is always visible. Repeated turns change the value in place.
+  end at once behind `..`, so the value is always visible. Repeated turns change the value in place
+  and keep the name as shown, shortening it further only when a wider value no longer fits.
 - Context changes show toasts without a prefix: picking a layer toasts it like the root
   breadcrumb (`L3: raindrops`), and picking a Play page toasts the page's menu name (`FX`). Help and confirm modals keep display priority over them. Releasing the Fn + left-column
   layer tile is consumed: it reaches no behavior and redraws nothing.
