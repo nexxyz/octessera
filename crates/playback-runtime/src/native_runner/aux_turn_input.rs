@@ -68,8 +68,8 @@ impl NativeRunner {
 
     /// Applies a bound control's edit to a menu row whose value was `before`, and reports the
     /// row as it is afterwards. An edit that leaves the row as it was (a turn held at an end, a
-    /// bool already set its way) applies nothing; one the apply undoes is refused, and the
-    /// refusal has already toasted why.
+    /// bool already set its way) applies nothing. One the apply undoes while toasting why is
+    /// refused, so that toast stands; one it quietly clamps back shows the value that stayed.
     pub(super) fn apply_bound_menu_edit(
         &mut self,
         key: &str,
@@ -77,8 +77,9 @@ impl NativeRunner {
     ) -> Result<BoundEdit, String> {
         let edited = self.menu_row_value(key);
         if edited != before {
+            let toast_before = self.toast_mark();
             self.apply_or_schedule_menu_key(key)?;
-            if self.menu_row_value(key) == before {
+            if self.menu_row_value(key) == before && self.toast_mark() != toast_before {
                 return Ok(BoundEdit::Refused);
             }
         }
@@ -87,6 +88,16 @@ impl NativeRunner {
             .map(|value| format_display_value(Some(key), value))
             .unwrap_or_else(|| "changed".into());
         Ok(BoundEdit::Shown(shown))
+    }
+
+    /// Which toast is up: every `show_toast` sets a fresh expiry.
+    fn toast_mark(&self) -> (Option<std::time::Instant>, Option<String>) {
+        let message = self
+            .display
+            .toast
+            .as_ref()
+            .map(|toast| toast.message.clone());
+        (self.display.toast_expires_at, message)
     }
 
     /// The raw value of a menu row, `None` when the menu does not show it.

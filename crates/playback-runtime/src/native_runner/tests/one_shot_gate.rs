@@ -361,3 +361,19 @@ fn a_notes_in_key_on_a_one_shot_pitched_slot_plays_its_gate() {
     );
     assert!(runner.keyboard_notes.is_empty());
 }
+
+/// A bound edit the apply quietly puts back, without a toast saying why, shows the value that
+/// stayed instead of passing as refused; only a refusal that toasted keeps the control silent.
+/// Gate's gap does that: 5 ms from 10 lands on Off, standing in for a `before` of Off.
+#[test]
+fn a_bound_edit_put_back_without_a_toast_shows_the_value_that_stayed() {
+    use crate::native_runner::aux_turn_input::BoundEdit;
+    let mut runner = keys_runner();
+    runner.instruments[0].gate.ms = 10;
+    runner.rebuild_menu();
+    let key = "instruments.0.gateMs";
+    assert!(runner.menu.set_number_value_for_key(key, 5));
+    let edit = runner.apply_bound_menu_edit(key, Some("0".into())).unwrap();
+    assert_eq!(runner.menu.number_for_key(key), Some(0));
+    assert!(matches!(&edit, BoundEdit::Shown(value) if value == "Off"));
+}
