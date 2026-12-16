@@ -100,10 +100,7 @@ pub(super) fn apply_play_fx_binding_value(
             true
         }
         field => {
-            let Some(key) = field
-                .strip_prefix(selected.fx_type.as_str())
-                .and_then(|rest| rest.strip_prefix('.'))
-            else {
+            let Some(key) = fx_field_param(&selected.fx_type, field) else {
                 return false;
             };
             let Some(value) = value.as_f64() else {
