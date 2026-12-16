@@ -47,6 +47,15 @@ impl NativeRunner {
         for (target, binding) in self.bound_pickers() {
             self.menu.show_param_binding(&target, Some(&binding));
         }
+        self.display.bound_pickers_context = Some(self.aux_target_context());
+    }
+
+    /// Names the bound pickers again when a behavior, FX slot type or instrument kind changed
+    /// since they were named, whichever path changed it.
+    pub(in crate::native_runner) fn show_bound_pickers_if_targets_changed(&mut self) {
+        if self.display.bound_pickers_context != Some(self.aux_target_context()) {
+            self.show_bound_pickers();
+        }
     }
 
     /// Every bound picker with its binding under the name its toasts give it.

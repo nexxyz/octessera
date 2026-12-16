@@ -108,6 +108,7 @@ mod blockout_breaks;
 mod bluetooth;
 mod bound_behavior_actions;
 mod bound_link_rows;
+mod bound_picker_names;
 mod browser_and_help;
 mod build_reset;
 mod canonical_defaults;

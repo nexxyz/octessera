@@ -108,11 +108,15 @@ impl NativeRunner {
         slots
     }
 
-    /// What decides which bound targets exist: the behavior, the FX slot types and the
-    /// instrument kinds, hashed so the cache check stays cheap on every capture.
-    fn aux_target_context(&self) -> u64 {
+    /// What decides which bound targets exist and what they are called: the layers' behaviors,
+    /// the FX slot types and the instrument kinds, hashed so the check stays cheap on every
+    /// capture.
+    pub(in crate::native_runner) fn aux_target_context(&self) -> u64 {
         let mut hasher = DefaultHasher::new();
         self.active_behavior().id().hash(&mut hasher);
+        for layer in &self.layers {
+            layer.behavior_id.hash(&mut hasher);
+        }
         for bus in &self.fx_buses {
             for slot in &bus.slots {
                 slot.fx_type.hash(&mut hasher);

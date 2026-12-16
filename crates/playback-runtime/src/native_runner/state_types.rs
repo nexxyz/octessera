@@ -118,6 +118,8 @@ pub(super) struct NativeDisplayState {
     pub(super) aux_turn_toast_cooldown_until: Option<Instant>,
     /// The visible Aux turn toast's target head and the message it shows, shortened or not.
     pub(super) held_turn_toast: Option<(String, String)>,
+    /// The target context the bound pickers were last named in (`aux_target_context`).
+    pub(super) bound_pickers_context: Option<u64>,
     pub(super) menu_scroll_offset: usize,
     pub(super) runtime_error_presentation: Option<NativeRuntimeErrorPresentation>,
     /// The background saves whose failure was already on screen. Their retries stay off the
@@ -163,6 +165,7 @@ impl NativeDisplayState {
             toast_expires_at: None,
             aux_turn_toast_cooldown_until: None,
             held_turn_toast: None,
+            bound_pickers_context: None,
             menu_scroll_offset: 0,
             runtime_error_presentation: None,
             shown_save_failures: Vec::new(),
