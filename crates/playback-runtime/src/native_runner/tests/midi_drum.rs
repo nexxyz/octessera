@@ -260,7 +260,7 @@ fn a_held_tile_sends_its_stamp_on_the_channel_and_ends_it_after_duration() {
     let mut rig = Rig::midi_drum();
     rig.turn("instruments.0.midiDrum.channel", -7);
     rig.turn("instruments.0.midiDrum.gateMs", 3);
-    let duration = rig.runner.instruments[0].midi_drum.settings.gate_ms;
+    let duration = rig.runner.instruments[0].midi_drum.settings.gate.ms;
     assert!(duration > 100);
     rig.assign(2, -10);
     rig.press(2, 3);
@@ -290,7 +290,7 @@ fn a_held_tile_sends_its_stamp_on_the_channel_and_ends_it_after_duration() {
 #[test]
 fn a_new_channel_or_switching_off_ends_a_gate_off_hit_on_its_old_channel() {
     let mut rig = Rig::midi_drum();
-    rig.runner.instruments[0].midi_drum.settings.gate_ms = 0;
+    rig.runner.instruments[0].midi_drum.settings.gate.ms = 0;
     rig.assign(2, -10);
     rig.press(2, 3);
     rig.back();

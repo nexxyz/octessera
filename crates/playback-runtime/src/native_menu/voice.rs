@@ -78,9 +78,14 @@ pub(super) fn factory_load_group<'c>(
     ))
 }
 
-/// The Gate rows a One-Shot pitched instrument shows: Gate Mode, then Gate in ms mode or Gate
-/// Note in note mode.
-fn gate_items(prefix: &str, gate: super::NativeMenuNoteGate) -> [NativeMenuItem; 2] {
+/// The Gate rows a One-Shot pitched instrument and a MIDI Drum show: Gate Mode, then Gate in ms
+/// mode or Gate Note in note mode. Gate reaches Off at 0 only on a `kind` whose notes end on
+/// their own; elsewhere it starts at 10 ms, which a saved Off plays as.
+fn gate_items(
+    prefix: &str,
+    gate: super::NativeMenuNoteGate,
+    kind: InstrumentType,
+) -> [NativeMenuItem; 2] {
     let mode = enum_item(
         "Gate Mode",
         format!("{prefix}.gateMode"),
@@ -96,10 +101,15 @@ fn gate_items(prefix: &str, gate: super::NativeMenuNoteGate) -> [NativeMenuItem;
         )
     } else {
         let (min, max) = super::NOTE_GATE_MS;
+        let min = if kind.notes_end_on_their_own() {
+            0
+        } else {
+            min
+        };
         number_item(
             "Gate",
             format!("{prefix}.gateMs"),
-            i32::from(gate.ms),
+            i32::from(gate.ms.max(min)),
             i32::from(min),
             i32::from(max),
             10,
@@ -246,7 +256,7 @@ pub(super) fn instrument_group(config: InstrumentMenuConfig<'_>) -> NativeMenuIt
                 | InstrumentType::Midi
         )
     {
-        children.extend(gate_items(&prefix, config.slot.gate));
+        children.extend(gate_items(&prefix, config.slot.gate, config.slot.kind));
     }
     if config.slot.kind == InstrumentType::Synth {
         children.push(synth_group(&config, &prefix));

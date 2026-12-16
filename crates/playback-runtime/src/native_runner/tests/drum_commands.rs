@@ -351,7 +351,7 @@ fn midi_drum_gate_channel_and_enabled_are_mappable_like_their_midi_inst_twins() 
     bind_and_turn_aux1(&mut runner, "instruments.0.midiDrum.enabled", 1);
     let after = runner.instruments[0].midi_drum.settings;
     assert_ne!(after.channel, before.channel);
-    assert_ne!(after.gate_ms, before.gate_ms);
+    assert_ne!(after.gate.ms, before.gate.ms);
     assert_ne!(after.enabled, before.enabled);
     for field in ["tileNote", "tileVelocity"] {
         assert!(!runner

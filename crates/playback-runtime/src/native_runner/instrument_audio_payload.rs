@@ -35,7 +35,7 @@ pub(super) fn instrument_audio_payload(instrument: &NativeInstrumentSlot) -> Val
         "vibrato": instrument.vibrato.payload(),
         "glide": instrument.glide_unison.glide_payload(),
         "unison": instrument.glide_unison.unison_payload(),
-        "gateMode": if instrument.gate.by_note { "note" } else { "ms" },
+        "gateMode": instrument.gate.mode_wire(),
         "gateMs": instrument.gate.ms,
         "gateNote": instrument.gate.note,
         "autoName": instrument.auto_name,

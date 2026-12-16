@@ -53,6 +53,47 @@ pub(crate) fn a_one_shot_note_holds_the_gate_its_instrument_menu_row_shows() {
     assert!(matches!(pressed[..], [(_, Some(200))]), "{pressed:?}");
 }
 
+/// Gate at Off, the bottom of its row as on the MIDI Drum, gives an internal One-Shot note no
+/// length: its voice ends on its own. A MIDI Inst. note would hang, so its row starts at 10 ms
+/// and a saved Off plays as 10 ms there.
+#[test]
+fn gate_off_lets_an_internal_note_end_on_its_own_and_plays_10_ms_on_a_midi_inst() {
+    let mut runner = keys_runner();
+    runner.rebuild_menu();
+    assert!(runner
+        .menu
+        .set_number_value_for_key("instruments.0.gateMs", 0));
+    runner
+        .apply_or_schedule_menu_key("instruments.0.gateMs")
+        .unwrap();
+    assert_eq!(runner.instruments[0].gate.ms, 0);
+    let pressed = grid(&mut runner, "grid_press", 0, 3);
+    grid(&mut runner, "grid_release", 0, 3);
+    assert!(matches!(pressed[..], [(_, None)]), "{pressed:?}");
+
+    runner.test_set_midi_enabled(true);
+    runner.instruments[0].kind = InstrumentType::Midi;
+    runner.instruments[0].midi_enabled = true;
+    runner.rebuild_menu();
+    let Some(crate::native_menu::NativeMenuValue::Number { value, min, .. }) = runner
+        .menu
+        .item_for_key("instruments.0.gateMs")
+        .map(|item| item.value)
+    else {
+        panic!("a MIDI Inst. shows its Gate");
+    };
+    assert_eq!((value, min), (10, 10));
+    let messages = device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 3 }));
+    let lengths = routed_events(&messages, true)
+        .into_iter()
+        .filter_map(|event| match event {
+            MusicalEvent::NoteOn { duration_ms, .. } => Some(duration_ms),
+            _ => None,
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(lengths, [Some(10)]);
+}
+
 #[test]
 fn a_note_gate_follows_the_tempo_each_note_starts_at() {
     let mut runner = keys_runner();
@@ -79,7 +120,7 @@ fn a_midi_drum_hit_takes_the_duration_its_slot_has_when_it_lands() {
     use crate::native_runner::held_keys::{KeyEvent, KeyPress, Sound};
     let mut runner = keys_runner();
     runner.instruments[0].kind = InstrumentType::MidiDrum;
-    runner.instruments[0].midi_drum.settings.gate_ms = 300;
+    runner.instruments[0].midi_drum.settings.gate.ms = 300;
     let mut keys = vec![KeyEvent::Press(KeyPress {
         slot: 0,
         pitch: 38,

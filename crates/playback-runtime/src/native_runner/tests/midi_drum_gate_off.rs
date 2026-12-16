@@ -1,5 +1,6 @@
 //! MIDI Drum Gate at Off: a Link hit, its Arp turns and its Retrig copies send only their
-//! note-ons, a Notes In key still ends at its key-up, and the row skips from 10 ms to Off.
+//! note-ons, a Notes In key still ends at its key-up, and the row skips from 10 ms to Off. In
+//! Note mode a hit holds its Gate Note at the tempo it starts at, as a One-Shot Gate does.
 
 use super::midi_note_in::{keyboard_runner, midi, send_note, MIDI_SLOT};
 use super::*;
@@ -35,7 +36,7 @@ fn midi_drum_runner() -> NativeRunner {
 }
 
 fn gate(runner: &NativeRunner) -> u16 {
-    runner.instruments[MIDI_SLOT].midi_drum.settings.gate_ms
+    runner.instruments[MIDI_SLOT].midi_drum.settings.gate.ms
 }
 
 /// One fine detent of the Gate row, as Main turns it while Fn is held.
@@ -75,7 +76,7 @@ fn with_gate_off_a_link_hit_its_arp_turns_and_its_retrig_copies_send_no_note_off
 
 fn with_gate_off_sends_no_note_off(mode: ArpMode, retrigger_count: u8) {
     let mut runner = midi_drum_runner();
-    runner.instruments[MIDI_SLOT].midi_drum.settings.gate_ms = 0;
+    runner.instruments[MIDI_SLOT].midi_drum.settings.gate.ms = 0;
     runner.layers[0].link.arp.mode = mode;
     runner.layers[0].link.stamp_every_tile("0", retrigger_count);
     let mut events = midi(&layer_event(
@@ -106,7 +107,7 @@ fn with_gate_off_sends_no_note_off(mode: ArpMode, retrigger_count: u8) {
 #[test]
 fn with_gate_off_a_notes_in_key_still_ends_at_its_key_up() {
     let mut runner = midi_drum_runner();
-    runner.instruments[MIDI_SLOT].midi_drum.settings.gate_ms = 0;
+    runner.instruments[MIDI_SLOT].midi_drum.settings.gate.ms = 0;
     let down = midi(&send_note(&mut runner, [0x90, 38, 90]));
     let up = midi(&send_note(&mut runner, [0x80, 38, 0]));
     assert!(
@@ -150,4 +151,35 @@ fn a_patch_loads_gate_off_or_ten_to_two_thousand_ms_only() {
             assert_eq!(u64::from(gate(&runner)), saved);
         }
     }
+}
+
+#[test]
+fn a_note_mode_gate_follows_the_tempo_each_hit_starts_at() {
+    let mut runner = midi_drum_runner();
+    let prefix = format!("instruments.{MIDI_SLOT}.midiDrum");
+    for (key, value) in [("gateMode", "note"), ("gateNote", "1/8")] {
+        let key = format!("{prefix}.{key}");
+        assert!(runner.menu.set_enum_value_for_key(&key, value), "{key}");
+        runner.apply_or_schedule_menu_key(&key).unwrap();
+    }
+    assert!(runner.menu.item_for_key(&gate_key()).is_none());
+    let mut lengths = Vec::new();
+    for bpm in [120.0, 60.0] {
+        runner.transport.bpm = bpm;
+        let events = midi(&layer_event(
+            &mut runner,
+            0,
+            (2, 3),
+            TileTriggerKind::Activate,
+        ));
+        lengths.extend(events.iter().filter_map(|event| match event {
+            MusicalEvent::NoteOn {
+                note: 38,
+                duration_ms,
+                ..
+            } => Some(*duration_ms),
+            _ => None,
+        }));
+    }
+    assert_eq!(lengths, [Some(250), Some(500)]);
 }

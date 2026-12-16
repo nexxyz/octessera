@@ -141,7 +141,8 @@ usual drum channel, unless you change it) and lets go after **Gate**. Link's
 stamp levels, X/Y Velocity and Vel Scale nudge that velocity just as they do
 a MIDI Inst.'s. Turn
 Gate all the way down, past 10 ms, to `Off` for drum boxes that would rather
-not hear note-offs.
+not hear note-offs, or set **Gate Mode** to `note` and the Gate becomes a note
+length that follows the tempo, just like a MIDI Inst.'s.
 Tiles you didn't stamp stay quiet, which makes it easy to leave holes in a
 pattern. If nothing happens, check that the drum machine is listening on the
 same channel.

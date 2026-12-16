@@ -13,7 +13,7 @@ Shape
 │   ├── Note Mode: [oneshot | hold]              ← default oneshot; hidden for none, Drum and MIDI Drum (both are always one-shot)
 │   ├── Note Off: [cut | ignore]                 ← default ignore; One-Shot instruments only, hidden in hold and for none
 │   ├── Gate Mode: [ms | note]                   ← default ms; One-Shot Synth, FM, Plucked and MIDI Inst. only
-│   ├── Gate: [10..2000] ms (time steps)         ← Gate Mode ms; default 150
+│   ├── Gate: [Off, 10..2000] ms (time steps)    ← Gate Mode ms; default 150; Off is 0, one step below 10 ms, not on MIDI Inst.
 │   ├── Gate Note: [1/32T..1/1]                  ← Gate Mode note instead of Gate; default 1/16
 │   ├── Synth (group)                            ← type synth
 │   │   ├── Preset (group)                       ← Init | Round Bass | Acid Bass | Saw Lead | Soft Pad | Bright Pluck | Brass Stab | Organ | Hollow PWM | Chip Blip | Zap
@@ -89,7 +89,9 @@ Shape
 │   ├── MIDI Drum (group)                        ← type midi_drum
 │   │   ├── Enabled: [on | off]                  ← default off
 │   │   ├── Channel: [1..16]                     ← default 10, the GM drum channel, in every slot; a Clone keeps the source's
-│   │   ├── Gate: [Off, 10..2000] ms (time steps)          ← default 100; Off is 0, one step below 10 ms
+│   │   ├── Gate Mode: [ms | note]               ← default ms; the same three Gate rows as a One-Shot instrument
+│   │   ├── Gate: [Off, 10..2000] ms (time steps)          ← Gate Mode ms; default 100; Off is 0, one step below 10 ms
+│   │   ├── Gate Note: [1/32T..1/1]              ← Gate Mode note instead of Gate; default 1/16
 │   │   ├── Note: [0..127]                       ← stamp value, default 36; shows number, note name and GM drum name, e.g. `36 C2 Kick`
 │   │   ├── Tile Vel: [1..127]                   ← stamp value, default 100
 │   │   └── Assign (action)                      ← stamps Note + Tile Vel onto grid tiles
@@ -159,7 +161,7 @@ Shape
   key were held that long: attack, decay and sustain, then the release (on MIDI out, the
   note-off). Note Off `cut` ends either sooner on a note-off. A Notes In key plays a `oneshot`
   slot the same way; its key-up is that note-off.
-- `Gate Mode` (`instruments.N.gateMode`), `Gate` (`instruments.N.gateMs`, 10..2000 ms) and
+- `Gate Mode` (`instruments.N.gateMode`), `Gate` (`instruments.N.gateMs`, 10..2000 ms, or `Off`) and
   `Gate Note` (`instruments.N.gateNote`, the delay's `1/32T`..`1/1` note values) are saved with
   the patch; defaults `ms`, 150 ms and `1/16`. Only the row the mode uses shows, and changing the
   mode swaps it in place. In note mode the length is taken from the tempo, under external sync the
@@ -167,8 +169,13 @@ Shape
   holds 6 s), and the note plays as the slot's Note Mode is then: one still
   waiting for its tile's Delay Stamp when the slot turns `oneshot` takes the Gate, and one
   waiting when it turns `hold` holds until its release. Gate is a binding target that changes
-  the next notes' length; Gate Mode and Gate Note are not. A MIDI Drum keeps its own Gate (ms)
-  and a pitched Arp turn its Gate of the Arp Speed.
+  the next notes' length; Gate Mode and Gate Note are not. Gate `Off` is offered only where notes
+  end on their own: Synth, FM and Plucked, and the MIDI Drum. There it gives a note no length of
+  its own: it rings until it fades, a note-off with Note Off `cut`, a voice steal, a drain, Stop
+  or Panic (a Pause leaves it ringing), and a binding moved to its bottom turns the Gate Off. A
+  MIDI Inst. note would hang until Panic, so its Gate starts at 10 ms, and a saved `Off` (from a
+  slot switched from Synth) plays 10 ms there. A MIDI Drum has its own
+  three Gate rows, alike in every way, and a pitched Arp turn its Gate of the Arp Speed.
 
 ### Loading presets and kits
 
@@ -370,7 +377,8 @@ Instrument rows offered as modulation, XY, and Aux targets:
   next pluck; a Filter Type change rebuilds the voice; the rest move live.
 - The envelope rows, Vel Sens, Env Amount, Key Tracking and Filter Type are no LFO targets: they
   are not single live values.
-- Synth, FM, Plucked and MIDI Inst. in One-Shot: Gate, while Gate Mode is `ms`.
+- Synth, FM, Plucked and MIDI Inst. in One-Shot: Gate, while Gate Mode is `ms`; MIDI Drum's Gate
+  the same way.
 - Drum: the slot's Gain, Vel Sens, Filter Cutoff, Res, Env Amount and Key Tracking (live), its
   Filter Env (read when a hit starts), its Filter Type (rebuilds the kit, as its menu edit does),
   Base Vel, the Vel Levels switch, Vel Levels High, Medium and Low, Follow Transp. and Follow Pitch
@@ -434,6 +442,8 @@ Instrument rows offered as modulation, XY, and Aux targets:
   as for a MIDI Inst. Unstamped tiles send nothing. Note-offs from Link are ignored. A Link Arp
   re-times these notes like Drum hits and never re-pitches them; each turn plays the slot's
   Gate, a Notes In key's turns included.
+- Gate Mode `note` holds each hit for its Gate Note at the tempo the hit starts at, as a One-Shot
+  instrument's Gate does.
 - Gate `Off` (saved as `gateMs` 0; nothing between 0 and 10 turns, binds or loads) sends
   a Link hit, its Arp turns and its Retrig copies as note-ons alone, with no note-off of their
   own, for gear that ignores or dislikes note-offs. The slot still remembers the notes, so a drain,
@@ -443,9 +453,9 @@ Instrument rows offered as modulation, XY, and Aux targets:
   the MIDI output, Play Mix mute, the trigger gate and trigger probability; Send MIDI does not
   touch it. Link CC lanes go out on its Channel.
 - Each slot saves its stamps and rows with the patch as `instruments[i].midiDrum`
-  (`enabled`, `channel`, `gateMs`, `tileNote`, `tileVelocity`, `assignments: [{x, y, note,
-  velocity}]`). A patch saved before 0.9.0 named Gate `durationMs` and
-  loads it as `gateMs`.
+  (`enabled`, `channel`, `gateMode`, `gateMs`, `gateNote`, `tileNote`, `tileVelocity`,
+  `assignments: [{x, y, note, velocity}]`). A patch saved before 0.9.0 named Gate `durationMs` and
+  loads it as `gateMs`; one saved before Gate Mode loads in `ms` mode at Gate Note `1/16`.
 
 ### Sample browser
 

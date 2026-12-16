@@ -66,6 +66,8 @@ impl NativeRunner {
                     self, index, key, suffix,
                 ))
             }
+            "gateMode" | "gateMs" | "gateNote" | "midiDrum.gateMode" | "midiDrum.gateMs"
+            | "midiDrum.gateNote" => return Some(self.fast_note_gate_key(index, key, suffix)),
             suffix if suffix.starts_with("midiDrum.") => {
                 return Some(self.fast_midi_drum_key(index, key, suffix))
             }
@@ -74,9 +76,6 @@ impl NativeRunner {
             }
             "sample.followTranspose" | "sample.followPitch" => {
                 return Some(self.fast_sample_follow_key(index, key, suffix))
-            }
-            "gateMode" | "gateMs" | "gateNote" => {
-                return Some(self.fast_note_gate_key(index, key, suffix))
             }
             "noteOff" => {
                 let cuts = self.menu.value_for_key(key)? == "cut";

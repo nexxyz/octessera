@@ -1,25 +1,62 @@
-//! Gate: how long a One-Shot Synth, FM, Plucked or MIDI Inst. note holds before it releases, as
-//! if its key were held that long; a note-off ends it sooner when the instrument's Note Off cuts.
+//! Gate: how long a One-Shot Synth, FM, Plucked or MIDI Inst. note, or a MIDI Drum hit, holds
+//! before it releases, as if its key were held that long; a note-off ends it sooner when the
+//! instrument's Note Off cuts. Off gives the note no release of its own.
 
 use super::held_keys::KeyEvent;
 use super::modulation::sampler::{holds_keys, note_off_cuts};
-use super::{InstrumentDto, InstrumentType, NativeInstrumentSlot, NativeRunner};
+use super::{InstrumentType, NativeInstrumentSlot, NativeRunner};
 use crate::delay_timing::clamp_visible_bpm;
 use crate::native_menu::{NativeMenuNoteGate, NOTE_GATE_MS};
 use crate::timing_units::{note_unit_to_pulses, NOTE_UNIT_OPTIONS};
 use platform_core::NoteBehavior;
 
 impl NativeMenuNoteGate {
-    pub(super) fn apply(&mut self, slot: &InstrumentDto) {
-        if let Some(mode) = slot.gate_mode.as_deref() {
+    /// Takes a saved Gate Mode, Gate and Gate Note, each when present.
+    pub(super) fn apply(&mut self, mode: Option<&str>, ms: Option<u16>, note: Option<&str>) {
+        if let Some(mode) = mode {
             self.by_note = mode == "note";
         }
-        if let Some(ms) = slot.gate_ms {
-            self.ms = ms.clamp(NOTE_GATE_MS.0, NOTE_GATE_MS.1);
+        if let Some(ms) = ms {
+            self.ms = gate_across_off(ms.into(), self.ms);
         }
-        if let Some(note) = slot.gate_note.as_deref().and_then(note_unit) {
+        if let Some(note) = note.and_then(note_unit) {
             self.note = note;
         }
+    }
+
+    /// The saved Gate Mode.
+    pub(super) fn mode_wire(&self) -> &'static str {
+        if self.by_note {
+            "note"
+        } else {
+            "ms"
+        }
+    }
+
+    /// How long a note of a `kind` slot holds at `bpm`: the Gate in ms mode, `None` when it is
+    /// Off on a type whose notes end on their own (elsewhere Off plays the shortest Gate), or
+    /// the Gate Note at the tempo when the note starts.
+    pub(super) fn length_ms(&self, bpm: f64, kind: InstrumentType) -> Option<u32> {
+        if !self.by_note {
+            if self.ms == 0 && !kind.notes_end_on_their_own() {
+                return Some(u32::from(NOTE_GATE_MS.0));
+            }
+            return Some(u32::from(self.ms)).filter(|ms| *ms > 0);
+        }
+        let pulses = f64::from(note_unit_to_pulses(self.note));
+        Some((pulses * 2500.0 / clamp_visible_bpm(bpm)).round().max(1.0) as u32)
+    }
+}
+
+/// Gate `value` as it may be: 0 (Off) or 10 to 2000 ms. A value in the gap, as a 1 ms turn
+/// past either end reaches, lands on the gap's far side from `before`.
+pub(super) fn gate_across_off(value: i32, before: u16) -> u16 {
+    let (min, max) = NOTE_GATE_MS;
+    match value {
+        ..=0 => 0,
+        value if value < i32::from(min) && before == 0 => min,
+        value if value < i32::from(min) => 0,
+        value => value.min(i32::from(max)) as u16,
     }
 }
 
@@ -42,18 +79,14 @@ impl NativeInstrumentSlot {
         if plays_tiles || self.note_behavior == NoteBehavior::Hold {
             return None;
         }
-        if !self.gate.by_note {
-            return Some(u32::from(self.gate.ms));
-        }
-        let pulses = f64::from(note_unit_to_pulses(self.gate.note));
-        Some((pulses * 2500.0 / clamp_visible_bpm(bpm)).round().max(1.0) as u32)
+        self.gate.length_ms(bpm, self.kind)
     }
 }
 
 /// Plays each press as its slot is when the press lands, however the slot was when the press was
 /// routed: held down on a Hold slot, ended by an Off as the slot's Note Off says, and held for the
 /// slot's Gate at `bpm` unless it is held down anyway or has a length of its own, an Arp turn's;
-/// a MIDI Drum hit that is not held plays the slot's MIDI Drum Gate.
+/// a MIDI Drum hit that is not held plays the slot's MIDI Drum Gate at `bpm`.
 pub(super) fn land_presses(keys: &mut [KeyEvent], instruments: &[NativeInstrumentSlot], bpm: f64) {
     for event in keys {
         let KeyEvent::Press(press) = event else {
@@ -65,8 +98,11 @@ pub(super) fn land_presses(keys: &mut [KeyEvent], instruments: &[NativeInstrumen
         press.holds |= holds_keys(instrument);
         press.cuts = note_off_cuts(instrument);
         if instrument.kind == InstrumentType::MidiDrum && !press.holds {
-            let gate_ms = u32::from(instrument.midi_drum.settings.gate_ms);
-            press.length_ms = Some(gate_ms).filter(|gate_ms| *gate_ms > 0);
+            press.length_ms = instrument
+                .midi_drum
+                .settings
+                .gate
+                .length_ms(bpm, instrument.kind);
         } else if press.length_ms.is_none() && !press.holds {
             press.length_ms = instrument.gate_length_ms(bpm);
         }
@@ -74,23 +110,29 @@ pub(super) fn land_presses(keys: &mut [KeyEvent], instruments: &[NativeInstrumen
 }
 
 impl NativeRunner {
-    /// Applies an edit of `slot`'s Gate Mode, Gate or Gate Note row.
+    /// Applies an edit of `slot`'s Gate Mode, Gate or Gate Note row, or of its MIDI Drum's.
     pub(super) fn fast_note_gate_key(&mut self, slot: usize, key: &str, field: &str) -> bool {
         let number = self.menu.number_for_key(key);
         let value = self.menu.value_for_key(key);
-        let Some(gate) = self
-            .instruments
-            .get_mut(slot)
-            .map(|instrument| &mut instrument.gate)
-        else {
+        let (field, midi_drum) = match field.strip_prefix("midiDrum.") {
+            Some(field) => (field, true),
+            None => (field, false),
+        };
+        let Some(gate) = self.instruments.get_mut(slot).map(|instrument| {
+            if midi_drum {
+                &mut instrument.midi_drum.settings.gate
+            } else {
+                &mut instrument.gate
+            }
+        }) else {
             return false;
         };
         let before = *gate;
         match field {
             "gateMode" => gate.by_note = value.as_deref() == Some("note"),
             "gateMs" => {
-                if let Some(ms) = number.and_then(|ms| u16::try_from(ms).ok()) {
-                    gate.ms = ms.clamp(NOTE_GATE_MS.0, NOTE_GATE_MS.1);
+                if let Some(ms) = number {
+                    gate.ms = gate_across_off(ms, gate.ms);
                 }
             }
             "gateNote" => {
@@ -100,7 +142,11 @@ impl NativeRunner {
             }
             _ => return false,
         }
-        if *gate != before {
+        let after = *gate;
+        if field == "gateMs" && number.is_some_and(|value| value != i32::from(after.ms)) {
+            self.menu.set_number_value_for_key(key, i32::from(after.ms));
+        }
+        if after != before {
             if field == "gateMode" {
                 self.show_instrument_rows_keeping_cursor(slot);
             }
