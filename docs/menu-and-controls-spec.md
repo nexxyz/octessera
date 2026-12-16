@@ -845,8 +845,9 @@ behavior primary red), so a mute never reads as a section color.
   color (black on the bar), clips with `..` by `x=116`, 3 columns before the right-aligned `>`,
   and on the selected row scrolls like a long label. A picker's breadcrumb shows only its label
   (`/B/L1: life/Beh.`).
-- A picked target shows its menu label (`Turn: High Prob`, `Current: High Prob`) even when its
-  saved binding kept only the key; the label comes from the picker's own entry. A `Click`/`S+Click`
+- A picked target shows its target name (`Turn: L1 High Prob`, `Current: L1 High Prob`) even when its
+  saved binding kept only the key or an old label; the name is the one its Aux toast gives, and a
+  long `Current` row clips and scrolls like the picker row's value. A `Click`/`S+Click`
   picker shows the bound action's name (`Click: Assign FX`): its own entry's label, else the label of
   the menu row that runs it (for a behavior action or Reset, its Build row on the layer it is
   bound to, so `Click: Reset` whichever layer is active), and updates in place when a click binding

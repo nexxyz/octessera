@@ -58,7 +58,7 @@ fn row_shows(row: &OledMenuRowInput, text: &str) -> bool {
 }
 
 /// Whether the clipped `text` of `row` is a name: a file, preset, port, layer, instrument, bus
-/// or behavior name, a text value, or a value picked from a list.
+/// or behavior name, a text value, a value picked from a list, or a picker's `Current` target.
 fn clipped_name(row: &OledMenuRowInput, item: Option<&NativeMenuItem>, text: &str) -> bool {
     let value_part = !row.value.is_empty() && text.ends_with(row.value.as_str());
     if value_part
@@ -72,7 +72,10 @@ fn clipped_name(row: &OledMenuRowInput, item: Option<&NativeMenuItem>, text: &st
     {
         return true;
     }
-    row.kind == OledMenuRowKind::Entry || is_slot_name(&row.label) || is_named(&row.label)
+    row.kind == OledMenuRowKind::Entry
+        || is_slot_name(&row.label)
+        || is_named(&row.label)
+        || row.label.starts_with("Current: ")
 }
 
 /// `L1: life`, `I3: Plucked B1`, `B2: Delay+Reverb`, `S1: kick.wav`: a slot and its name.
