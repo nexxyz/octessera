@@ -71,8 +71,12 @@ pub(super) fn is_behavior_block(key: &str) -> bool {
     key != "none" && platform_core::get_native_behavior(key).is_some()
 }
 
-/// `behavior_id`'s settings as a fresh world has them; an empty object for `none`.
+/// `behavior_id`'s settings as a fresh world has them; `Null` for `none`, which has none, and an
+/// empty object for an unknown behavior.
 pub(super) fn behavior_default_settings(behavior_id: &str) -> Value {
+    if behavior_id == "none" {
+        return Value::Null;
+    }
     behavior_settings(behavior_id)
         .map(|settings| settings.defaults.clone())
         .unwrap_or_else(|| Value::Object(Map::new()))

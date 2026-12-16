@@ -390,6 +390,23 @@ fn a_behavior_switched_away_remembers_the_block_a_patch_saves_for_it() {
 }
 
 #[test]
+fn a_behavior_left_at_its_defaults_is_not_remembered() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    select_behavior(&mut runner, "life");
+    select_behavior(&mut runner, "brain");
+    assert_eq!(runner.layers[0].behavior_memory.members().count(), 0);
+    select_behavior(&mut runner, "life");
+    set_life_interval(&mut runner, 9);
+    select_behavior(&mut runner, "brain");
+    let remembered = runner.layers[0]
+        .behavior_memory
+        .members()
+        .map(|(id, _)| id.as_str())
+        .collect::<Vec<_>>();
+    assert_eq!(remembered, ["life"]);
+}
+
+#[test]
 fn no_type_name_collides_with_a_member_of_its_slot() {
     let build = ["behaviorId", "savedState", "stepRate", "seeded"];
     for behavior in platform_core::list_native_behavior_ids() {

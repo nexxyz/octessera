@@ -2,13 +2,13 @@ use crate::native_menu::NativeMenuValue;
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
 
-use super::behavior_settings::full_behavior_block;
+use super::behavior_settings::{behavior_default_settings, full_behavior_block};
 use super::NativeRunner;
 
 impl NativeRunner {
     /// Layer `layer_index` leaves the behavior it plays for `behavior_id`: its memory keeps every
-    /// setting of the old behavior as a patch saves it, and hands back the new one's, or `Null`
-    /// (a fresh world's) on its first use.
+    /// setting of the old behavior as a patch saves it, unless they are its defaults, and hands
+    /// back the new one's, its defaults on its first use.
     pub(super) fn switch_layer_behavior_config(
         &mut self,
         layer_index: usize,
@@ -20,9 +20,12 @@ impl NativeRunner {
         };
         let config = std::mem::take(&mut layer.behavior_config);
         let old_config = full_behavior_block(&layer.behavior_id, &config, world.as_ref());
-        layer
-            .behavior_memory
-            .switch(&layer.behavior_id, old_config, behavior_id, |_| Value::Null)
+        layer.behavior_memory.switch(
+            &layer.behavior_id,
+            old_config,
+            behavior_id,
+            behavior_default_settings,
+        )
     }
 
     /// Takes back a `switch_layer_behavior_config` to `behavior_id` whose world could not start:
@@ -35,10 +38,12 @@ impl NativeRunner {
         previous_id: &str,
     ) {
         if let Some(layer) = self.layers.get_mut(layer_index) {
-            layer.behavior_config =
-                layer
-                    .behavior_memory
-                    .switch(behavior_id, config, previous_id, |_| Value::Null);
+            layer.behavior_config = layer.behavior_memory.switch(
+                behavior_id,
+                config,
+                previous_id,
+                behavior_default_settings,
+            );
         }
     }
 
