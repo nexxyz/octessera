@@ -19,19 +19,22 @@ const KIND_SHAPED: &[&str] = &[
     "shiftTarget",
 ];
 
-/// Refuses a patch that leaves out a key the fresh template holds. Every item of an array must
-/// hold what the template's item holds; an array a fresh patch keeps empty (Play FX stamps,
-/// Fader tiles, sample and drum assignments) takes its item from the shipped factory config.
+/// Refuses a patch that leaves out a key the fresh template holds, which holds every type block
+/// in full: a patch's unused type blocks are filled from their defaults before this check. Every
+/// item of an array must hold what the template's item holds; an array a fresh patch keeps empty
+/// (Play FX stamps, Fader tiles, sample and drum assignments) takes its item from the shipped
+/// factory config.
 /// Exempt: a layer's behavior-owned Build data, an FX slot's or Play FX's `params`, and the Step
 /// Rate of a layer without a behavior.
 pub(super) fn require_complete_patch(patch: &Value) -> Result<(), String> {
     static TEMPLATE: std::sync::OnceLock<Result<Value, String>> = std::sync::OnceLock::new();
     let template = TEMPLATE
         .get_or_init(|| {
-            let mut template =
-                NativeRunner::new_without_system_baseline(NativeRunnerConfig::default())?
+            let mut template = portable_patch_projection(
+                &NativeRunner::new_without_system_baseline(NativeRunnerConfig::default())?
                     .capture_config_snapshot()
-                    .into_local_patch_payload()?;
+                    .into_payload(),
+            )?;
             fill_empty_arrays(
                 &mut template,
                 &portable_patch_projection(&native_factory_payload())?,

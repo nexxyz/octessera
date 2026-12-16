@@ -391,6 +391,26 @@ Aux mappings modal:
   `I#: name` on the same row (`Instr. I1: Synth`). Long selected values scroll horizontally while
   browsing and editing.
 
+### Typed slots
+
+A typed slot holds one type at a time, and each type has its own settings: an instrument's Type.
+
+- Every setting of a type has a key of its own under the type's name
+  (`instruments.N.fm.index`), so no key ever names two types' settings.
+- The slot remembers each type's settings. Switching type shows the new type's remembered
+  settings, or its defaults on first use; nothing carries over between types.
+- A patch saves the slot's current type in full. A type it is not using saves only the settings
+  that differ from that type's defaults, and loads with the rest at the defaults.
+- A binding (Aux turn, Faders slider or tile, MIDI CC In, LFO, Play XY, layer X/Y slot) to a
+  type the slot is not using stays saved and does nothing, and works again when the type comes
+  back. A switch that leaves bindings like that toasts `2 bindings not active` (`1 binding not
+  active`), after its own toast when it has one (`Loaded I1 fm Bell. 1 binding not active`).
+- The last row of the type's page, `Defaults`, asks first, then puts the current type's settings
+  back to their defaults and toasts `Defaults: Synth`. It resets settings, never content:
+  loaded samples and stamped tiles stay (the instrument's own `Reset` clears those), and so do
+  the other types' settings and every binding. The confirmation says what stays
+  (`I2 Sampler settings to defaults? Samples and stamps stay.`). It cannot be bound: Fn + Aux on it toasts `Nothing to bind`.
+
 ### Parameter target pickers
 
 Modulation slots, Aux Turn bindings, Play XY axes, LFO targets, MIDI CC In targets, and Play

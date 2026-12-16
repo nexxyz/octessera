@@ -1,0 +1,128 @@
+//! Every typed slot remembers each type's values across switches, saves the types it is not
+//! using as their differences from the defaults, leaves bindings to them inactive with a toast,
+//! and puts its active type back to the defaults from its Defaults row.
+
+use super::audio_restart_persistence::{enter_edit, press, turn};
+use super::binding_fixtures::number_binding;
+use super::in_place_menu_actions::confirm_key;
+use super::in_place_menu_rows::runner_with_instrument;
+use super::*;
+
+fn toast(runner: &NativeRunner) -> Option<&str> {
+    runner
+        .display
+        .toast
+        .as_ref()
+        .map(|toast| toast.message.as_str())
+}
+
+fn switch_instrument(runner: &mut NativeRunner, detents: i32) {
+    enter_edit(runner, "instruments.0.type");
+    turn(runner, detents);
+    press(runner);
+}
+
+/// A Synth on I1 with an edited Osc 1 Level, bound on Aux 1 and Play X.
+fn bound_synth() -> NativeRunner {
+    let mut runner = runner_with_instrument("synth");
+    let key = "instruments.0.synth.osc1.levelPct";
+    Arc::make_mut(&mut runner.instruments[0].synth_config)["osc1"]["levelPct"] = json!(41);
+    runner.aux_bindings[0] = Some(NativeAuxBinding {
+        turn_key: Some(key.into()),
+        press_action: None,
+    });
+    runner.xy.x_binding = Some(number_binding(key, "Level", 0.0, 100.0, 1.0));
+    runner.rebuild_menu();
+    runner
+}
+
+#[test]
+fn an_instrument_switch_remembers_each_type_and_counts_the_bindings_it_leaves() {
+    let mut runner = bound_synth();
+    switch_instrument(&mut runner, 3);
+    assert_eq!(runner.instruments[0].kind, InstrumentType::Fm);
+    assert_eq!(toast(&runner), Some("2 bindings not active"));
+    assert_eq!(
+        runner.instruments[0].fm_config.as_ref(),
+        &fm_default_config()
+    );
+    Arc::make_mut(&mut runner.instruments[0].fm_config)["index"] = json!(12);
+
+    switch_instrument(&mut runner, -3);
+    assert_eq!(runner.instruments[0].kind, InstrumentType::Synth);
+    assert_eq!(runner.instruments[0].synth_config["osc1"]["levelPct"], 41);
+    assert_eq!(runner.instruments[0].fm_config["index"], 12);
+    assert!(runner.aux_bindings[0].is_some() && runner.xy.x_binding.is_some());
+
+    switch_instrument(&mut runner, 3);
+    runner.display.toast = None;
+    switch_instrument(&mut runner, 1);
+    assert_eq!(runner.instruments[0].kind, InstrumentType::Pluck);
+    assert_eq!(toast(&runner), None, "no binding sits on FM");
+}
+
+#[test]
+fn a_patch_saves_unused_instrument_types_as_their_differences_and_loads_them_back() {
+    let mut runner = bound_synth();
+    Arc::make_mut(&mut runner.instruments[0].fm_config)["index"] = json!(12);
+    let patch = runner
+        .capture_config_snapshot()
+        .into_local_patch_payload()
+        .unwrap();
+    let instrument = &patch["runtimeConfig"]["instruments"][0];
+    assert_eq!(
+        instrument["synth"],
+        runner.instruments[0].synth_config.as_ref().clone()
+    );
+    assert_eq!(instrument["fm"], json!({ "index": 12 }));
+    for unused in ["pluck", "drum", "midi", "midiDrum"] {
+        assert!(instrument.get(unused).is_none(), "{unused}");
+    }
+    assert!(instrument["sample"].get("slots").is_none());
+
+    let mut loaded = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    loaded.apply_patch_payload_preserving_device(patch).unwrap();
+    assert_eq!(loaded.instruments[0], runner.instruments[0]);
+    assert_eq!(loaded.instruments[1], runner.instruments[1]);
+}
+
+#[test]
+fn the_defaults_row_asks_then_resets_only_the_playing_type() {
+    let mut runner = bound_synth();
+    Arc::make_mut(&mut runner.instruments[0].fm_config)["index"] = json!(12);
+    let fresh = NativeInstrumentSlot::new(0);
+    confirm_key(&mut runner, "instruments.0.typeDefaults");
+    assert_eq!(runner.instruments[0].synth_config, fresh.synth_config);
+    assert_eq!(runner.instruments[0].fm_config["index"], 12);
+    assert!(runner.aux_bindings[0].is_some() && runner.xy.x_binding.is_some());
+    assert_eq!(toast(&runner), Some("Defaults: Synth"));
+}
+
+#[test]
+fn the_defaults_row_keeps_samples_and_stamped_tiles() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    runner
+        .apply_config_payload(crate::desktop_default_config())
+        .unwrap();
+    let sampler = &runner.instruments[1];
+    assert_eq!(sampler.kind, InstrumentType::Sampler);
+    let paths = sampler.sample_paths.clone();
+    let stamps = sampler.sample_assignments.clone();
+    assert!(!stamps.is_empty());
+    runner.instruments[1].sample_gain_pct = 33;
+    confirm_key(&mut runner, "instruments.1.typeDefaults");
+    let sampler = &runner.instruments[1];
+    assert_eq!(
+        sampler.sample_gain_pct,
+        NativeInstrumentSlot::new(1).sample_gain_pct
+    );
+    assert_eq!(sampler.sample_paths, paths);
+    assert_eq!(sampler.sample_assignments, stamps);
+}
+
+#[test]
+fn the_defaults_row_binds_nothing() {
+    let mut runner = bound_synth();
+    assert!(runner.menu.focus_item_key("instruments.0.typeDefaults"));
+    assert_eq!(runner.menu.current_binding_target(), (None, None));
+}

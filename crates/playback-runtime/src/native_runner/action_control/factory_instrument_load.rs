@@ -65,6 +65,7 @@ impl NativeRunner {
         };
         let kind = InstrumentType::from_wire_name(type_name)
             .ok_or_else(|| format!("unknown factory instrument type `{type_name}`"))?;
+        let inactive = self.instrument_switch_inactive(slot, kind);
         if self.instruments[slot].kind != kind {
             self.release_instrument_keys(slot);
         }
@@ -107,7 +108,10 @@ impl NativeRunner {
         self.queue_slot_bends();
         self.mark_fast_autosave_dirty();
         self.show_instrument_identity_rows(slot);
-        self.show_toast(format!("Loaded I{} {type_name} {id}", slot + 1));
+        self.show_type_switch_toast(
+            Some(format!("Loaded I{} {type_name} {id}", slot + 1)),
+            inactive,
+        );
         Ok(())
     }
 }

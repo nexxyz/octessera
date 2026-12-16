@@ -163,7 +163,9 @@ impl NativeRunner {
 
     #[cfg(test)]
     pub(super) fn patch_payload(&self) -> Result<Value, String> {
-        portable_patch_projection(&self.config_payload())
+        let mut patch = portable_patch_projection(&self.config_payload())?;
+        super::typed_slot_documents::trim_inactive_type_blocks(&mut patch);
+        Ok(patch)
     }
 
     #[cfg(test)]

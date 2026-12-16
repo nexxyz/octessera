@@ -219,16 +219,8 @@ pub(super) fn apply_instrument_binding_value(
     true
 }
 
-/// The instrument type a voice field (`fm.ratio`, `sample.slots.0.loop`) belongs to; a mapping
-/// left on it after the slot changed type moves nothing.
+/// The instrument type a voice field (`fm.ratio`, `sample.slots.0.loop`, `midi.channel`)
+/// belongs to; a mapping left on it after the slot changed type moves nothing.
 fn voice_field_kind(field: &str) -> Option<InstrumentType> {
-    match field.split_once('.')?.0 {
-        "synth" => Some(InstrumentType::Synth),
-        "fm" => Some(InstrumentType::Fm),
-        "pluck" => Some(InstrumentType::Pluck),
-        "drum" => Some(InstrumentType::Drum),
-        "sample" => Some(InstrumentType::Sampler),
-        "midiDrum" => Some(InstrumentType::MidiDrum),
-        _ => None,
-    }
+    InstrumentType::from_type_block(field.split_once('.')?.0)
 }

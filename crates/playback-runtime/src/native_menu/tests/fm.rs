@@ -89,10 +89,11 @@ fn fm_type_and_eight_group_rows_use_standard_navigation() {
             "Filter",
             "Level",
             "Amp Env",
-            "Filter Env"
+            "Filter Env",
+            "Defaults"
         ]
     );
-    assert_eq!(fm.children.len(), 7);
+    assert_eq!(fm.children.len(), 8);
     assert_eq!(
         fm.children[1]
             .children
@@ -114,7 +115,7 @@ fn fm_type_and_eight_group_rows_use_standard_navigation() {
     assert_eq!(fm_bindings.label, "FM");
     assert!(menu.focus_current_group_label("FM"));
     let _ = menu.press();
-    assert_eq!(menu.snapshot().lines.len(), 7);
+    assert_eq!(menu.snapshot().lines.len(), 8);
     assert!(menu.focus_item_key("instruments.0.fm.ratio"));
     assert!(menu
         .snapshot()
@@ -430,7 +431,9 @@ fn fm_enum_and_group_help_resolve_to_fm_entries() {
         let entry = crate::native_help::resolve_native_help_entry(&target)
             .unwrap_or_else(|| panic!("FM help missing: {target:?}"));
         assert!(
-            entry.key.contains(".fm.") || entry.path.contains("Instrument * > FM"),
+            entry.key.contains(".fm.")
+                || entry.path.contains("Instrument * > FM")
+                || entry.key == "action:type_defaults",
             "{target:?} resolved to {}",
             entry.key
         );

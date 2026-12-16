@@ -14,6 +14,13 @@ impl NativeRunner {
             NativeMenuAction::ResetInstrument { index } => {
                 Some(("Confirm Reset", format!("Reset instrument I{}?", index + 1)))
             }
+            NativeMenuAction::TypeDefaults(slot) => {
+                let (head, label, content) = self.typed_slot_names(*slot)?;
+                Some((
+                    "Confirm Defaults",
+                    format!("{head} {label} settings to defaults?{content}"),
+                ))
+            }
             _ => None,
         };
         if let Some((title, detail)) = instrument_detail {

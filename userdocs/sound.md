@@ -215,6 +215,14 @@ where the slot is panned rather than spreading out; for width, add a Chorus or
 lean on a bus's own spread. The Sampler has no Unison; a Chorus on its bus does the same
 thickening.
 
+**Each type remembers its own settings.** Flip a slot from Synth to FM and back,
+and your Synth comes back just as you left it; a type you've never used starts
+from its defaults. Anything you bound to the Synth's rows (an Aux turn, a fader,
+an LFO...) waits quietly while the slot plays something else, and the switch
+tells you how many bindings just went to sleep. The **Defaults** row at the end
+of each type's page puts that type's settings back to their defaults, after
+asking; your loaded samples, stamped tiles and the other types stay put.
+
 **Slot Actions** at the bottom of a slot has **Clone**, which copies the slot
 to the first empty one (with its MIDI output off), and **Reset**, which empties the slot (Type goes back to none) so you can
 start it fresh. Both ask first.

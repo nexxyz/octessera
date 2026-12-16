@@ -92,8 +92,9 @@ pub(super) fn require_aux_banks(runtime: &Value, context: &str) -> Result<(), St
     Ok(())
 }
 
-/// A saved patch carries every slot's MIDI Drum block and each sample slot's start and loop, so
-/// loading it never keeps the stamps or loop points of the patch before.
+/// A patch, its unused type blocks filled from their defaults, carries every slot's MIDI Drum
+/// block and each sample slot's start and loop, so loading it never keeps the stamps or loop
+/// points of the patch before.
 pub(super) fn require_patch_instrument_blocks(
     instrument: &Value,
     path: &str,

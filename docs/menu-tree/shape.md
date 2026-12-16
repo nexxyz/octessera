@@ -22,7 +22,8 @@ Shape
 │   │   ├── Filter (group)                       ← Type [lowpass | highpass | bandpass | notch], Cutoff, Res, Env Amount, Key Tracking
 │   │   ├── Level (group)                        ← Gain, Vel Sens
 │   │   ├── Amp Env (group)                      ← Attack, Decay, Sustain, Release
-│   │   └── Filter Env (group)                   ← Attack, Decay, Sustain, Release
+│   │   ├── Filter Env (group)                   ← Attack, Decay, Sustain, Release
+│   │   └── Defaults (action)                    ← confirm, then Synth's settings back to their defaults; every type group ends with it
 │   ├── FM (group)                               ← type fm
 │   │   ├── Preset (group)                       ← Init | Soft Keys | Tine EP | Thump Bass | Swell Bass | Reed Lead | Warm Pad | Mallet | Bell | Glass | Clang
 │   │   ├── Tone (group)                         ← Ratio, Fine, Index, Vel to Index, Mod Shape, Mod Mix
@@ -30,14 +31,16 @@ Shape
 │   │   ├── Filter (group)                       ← Type, Cutoff, Res, Env Amount, Key Tracking
 │   │   ├── Level (group)                        ← Gain, Vel Sens
 │   │   ├── Amp Env (group)
-│   │   └── Filter Env (group)
+│   │   ├── Filter Env (group)
+│   │   └── Defaults (action)
 │   ├── Plucked (group)                          ← type pluck
 │   │   ├── Preset (group)                       ← Init | Nylon | Steel | Muted | Harp | Koto | Kalimba | Pizz | Pluck Bass | Sitar Buzz | Droplet
 │   │   ├── String (group)                       ← Decay, Brightness, Pick Pos, Pick Depth, Stiffness, Body Amt, Body Freq
 │   │   ├── Filter (group)                       ← Type, Cutoff, Res, Env Amount, Key Tracking
 │   │   ├── Level (group)                        ← Gain, Vel Sens
 │   │   ├── Amp Env (group)
-│   │   └── Filter Env (group)
+│   │   ├── Filter Env (group)
+│   │   └── Defaults (action)
 │   ├── Drum (group)                             ← type drum
 │   │   ├── Kit (group)                          ← Default | Tight | Heavy | Boom | Lo-Fi | Electro | Brush | Hand Perc | Minimal | Toy Box
 │   │   ├── Voice: [V1: Kick .. V8: Rim]         ← names follow each voice's current Sound
@@ -55,7 +58,8 @@ Shape
 │   │   │   ├── Vel Sens: [0..100]
 │   │   │   ├── Base Vel: [1..127]               ← used by Base-level tiles; default 96; 127 plays the trigger velocity as it comes
 │   │   │   └── Vel Levels (group)               ← Enabled: [on | off] (default on; off: every tile plays at Base Vel, stamped levels kept), then High 120, Medium 85, Low 45: [1..127] only while on
-│   │   └── Filter Env (group)                   ← Attack, Decay, Sustain, Release; default A 5 / D 120 / S 70 / R 180
+│   │   ├── Filter Env (group)                   ← Attack, Decay, Sustain, Release; default A 5 / D 120 / S 70 / R 180
+│   │   └── Defaults (action)                    ← stamped tiles stay
 │   ├── Sampler (group)                          ← type sampler
 │   │   ├── Kit (group)                          ← SDB Kit | Synth Kit | Dist Kit
 │   │   ├── Sample Slot: [1 | 2 | 3 | 4 | 5 | 6 | 7 | 8]
@@ -81,18 +85,21 @@ Shape
 │   │   │   ├── Base Vel: [1..127]               ← used by Base-level tiles
 │   │   │   └── Vel Levels (group)               ← Enabled: [on | off] (off: every tile plays at Base Vel, stamped levels kept), then High / Medium / Low [1..127] only while on
 │   │   ├── Amp Env (group)                      ← default A 0 / D 0 / S 100 / R 5 ms
-│   │   └── Filter Env (group)                   ← moves Cutoff by Env Amount
+│   │   ├── Filter Env (group)                   ← moves Cutoff by Env Amount
+│   │   └── Defaults (action)                    ← loaded samples and stamped tiles stay
 │   ├── MIDI Inst. (group)                       ← type midi
 │   │   ├── Enabled: [on | off]
 │   │   ├── Channel: [1..16]                     ← default the slot number (I3 on channel 3), factory patch included
-│   │   └── Velocity: [1..127]                   ← default 100; what Link's base velocity sends; stamp levels, X/Y Velocity and Vel Scale/Curve move it
+│   │   ├── Velocity: [1..127]                   ← default 100; what Link's base velocity sends; stamp levels, X/Y Velocity and Vel Scale/Curve move it
+│   │   └── Defaults (action)
 │   ├── MIDI Drum (group)                        ← type midi_drum
 │   │   ├── Enabled: [on | off]                  ← default off
 │   │   ├── Channel: [1..16]                     ← default 10, the GM drum channel, in every slot; a Clone keeps the source's
 │   │   ├── Gate: [Off, 10..2000] ms (time steps)          ← default 100; Off is 0, one step below 10 ms
 │   │   ├── Note: [0..127]                       ← stamp value, default 36; shows number, note name and GM drum name, e.g. `36 C2 Kick`
 │   │   ├── Tile Vel: [1..127]                   ← stamp value, default 100
-│   │   └── Assign (action)                      ← stamps Note + Tile Vel onto grid tiles
+│   │   ├── Assign (action)                      ← stamps Note + Tile Vel onto grid tiles
+│   │   └── Defaults (action)                    ← stamped tiles stay
 │   ├── Mixer (group)                            ← internal types only (synth, sampler, fm, pluck, drum)
 │   │   ├── Route: [direct | B1 | B2 | B3 | B4]  default direct; stored as fx_bus_n
 │   │   ├── Volume: [0..100]                 default 100
@@ -142,6 +149,8 @@ Shape
 
 - Type `none` keeps Type, Auto Label, and Name and hides everything else without deleting stored
   config.
+- Each instrument type remembers its own settings, and bindings to a type the slot is not
+  playing wait for it; see [Typed slots](../menu-and-controls-spec.md#typed-slots).
 - Slot group labels name the loaded effect: `None`, `Delay`, `Duck`, `Reverb`, `Tremolo`,
   `Saturator`, `Distortion`, `Bitcrusher`, `Vibrato`, `Chorus`, `Flanger`, `Filter LFO`, `Wah`,
   `Auto Pan`, `Glitch`, `Compressor`, `EQ`, `Vinyl`.

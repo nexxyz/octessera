@@ -95,7 +95,7 @@ fn v2_drum_assignments_restore_against_empty_or_untuned_current_and_reject_unkno
     let assignment = json!({ "x": 3, "y": 0, "voice": 2, "tuneSemis": 24 });
     edited["runtimeConfig"]["instruments"][0]["drum"]["assignments"] = json!([assignment.clone()]);
     source.apply_config_payload(edited).unwrap();
-    let patch = portable_patch_projection(&source.config_payload()).unwrap();
+    let patch = source.patch_payload().unwrap();
 
     let defaults = NativeRunner::new(NativeRunnerConfig::default())
         .unwrap()

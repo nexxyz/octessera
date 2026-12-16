@@ -172,6 +172,7 @@ pub(crate) fn with_added_keys(document: &Value) -> Value {
     if is_kind(document, PATCH_DOCUMENTS) {
         super::link_timing_upgrade::move_link_timing_into_stamps(&mut upgraded);
         super::menu_key_upgrade::upgrade_menu_keys(&mut upgraded);
+        super::typed_slot_documents::fill_inactive_type_blocks(&mut upgraded);
     }
     for key in added_keys().filter(|key| is_kind(document, key.kinds)) {
         let Some((name, parents)) = key.path.split_last() else {

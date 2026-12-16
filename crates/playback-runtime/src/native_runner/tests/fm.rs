@@ -54,10 +54,9 @@ fn fm_defaults_validate_and_legacy_config_loads_without_a_schema_bump() {
         .as_object_mut()
         .unwrap()
         .remove("fm");
-    legacy["runtimeConfig"]["instruments"][0]["type"] = json!("fm");
     runner.apply_config_payload(legacy).unwrap();
     assert_eq!(runner.config_payload()["schemaVersion"], 2);
-    assert_eq!(runner.instruments[0].kind, InstrumentType::Fm);
+    assert_eq!(runner.instruments[0].kind, InstrumentType::Synth);
     assert_eq!(runner.instruments[0].fm_config, defaults);
 }
 
@@ -75,7 +74,6 @@ fn fm_full_legacy_load_resets_missing_fm_but_a_slot_type_change_preserves_it() {
         {
             slot.as_object_mut().unwrap().remove("fm");
         }
-        legacy["runtimeConfig"]["instruments"][0]["type"] = json!("fm");
         legacy["runtimeConfig"]["instruments"][0]["synth"]["amp"]["gainPct"] = json!(62);
         legacy["runtimeConfig"]["instruments"][0]["sample"]["amp"]["gainPct"] = json!(91);
 

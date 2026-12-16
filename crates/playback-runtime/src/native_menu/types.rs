@@ -56,6 +56,14 @@ pub enum NativeMenuAction {
     ResetLayerBehavior {
         layer_index: usize,
     },
+    /// A typed slot's Defaults row: its active type takes its defaults back. Never bound.
+    TypeDefaults(TypedSlot),
+}
+
+/// A slot that holds one type at a time and remembers each type's values.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TypedSlot {
+    Instrument(usize),
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

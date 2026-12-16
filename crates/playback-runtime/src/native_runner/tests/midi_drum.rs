@@ -412,13 +412,19 @@ fn midi_drum_stamps_and_settings_survive_a_patch_save_and_load() {
     assert_eq!(reloaded.instruments[0].kind, InstrumentType::MidiDrum);
     assert_eq!(reloaded.instruments[0].midi_drum, saved);
 
-    let mut old_patch = documents.patch;
-    old_patch["runtimeConfig"]["instruments"][3]
+    let mut without_block = documents.patch.clone();
+    without_block["runtimeConfig"]["instruments"][0]
         .as_object_mut()
         .unwrap()
         .remove("midiDrum");
-    let error = compose_system_patch_documents(&documents.system, &old_patch).unwrap_err();
-    assert!(error.contains("instruments[3].midiDrum"), "{error}");
+    let error = compose_system_patch_documents(&documents.system, &without_block).unwrap_err();
+    assert!(error.contains("instruments[0].midiDrum"), "{error}");
+    let mut without_unused_block = documents.patch;
+    without_unused_block["runtimeConfig"]["instruments"][3]
+        .as_object_mut()
+        .unwrap()
+        .remove("midiDrum");
+    compose_system_patch_documents(&documents.system, &without_unused_block).unwrap();
 }
 
 fn mirror_rig(kind: &str) -> Rig {

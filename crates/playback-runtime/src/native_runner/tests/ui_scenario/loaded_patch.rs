@@ -5,7 +5,9 @@ use serde_json::{json, Value};
 /// The patch a load of `file` must leave: the file itself in the current schema, its pattern
 /// layers showing their grid at Play.
 pub(super) fn upgraded(file: &Value) -> Value {
-    let patch = portable_patch_projection(&with_added_keys(&without_retired_keys(file))).unwrap();
+    let mut patch =
+        portable_patch_projection(&with_added_keys(&without_retired_keys(file))).unwrap();
+    crate::native_runner::typed_slot_documents::trim_inactive_type_blocks(&mut patch);
     with_pattern_play_grids(patch)
 }
 

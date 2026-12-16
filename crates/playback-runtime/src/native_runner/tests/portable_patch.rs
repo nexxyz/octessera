@@ -162,7 +162,7 @@ pub(crate) fn portable_save_load_round_trip_preserves_canonical_bytes_and_projec
         press_action: None,
     });
     let source_payload = source.config_payload();
-    let saved_patch = portable_patch_projection(&source_payload).unwrap();
+    let saved_patch = portable_patch_payload_for_save(&source_payload).unwrap();
     let saved_bytes = portable_patch_bytes(&source_payload).unwrap();
 
     let mut loaded = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
@@ -224,7 +224,7 @@ fn v2_portable_fm_patch_validates_against_legacy_current_and_reexports_saved_set
     edited["runtimeConfig"]["instruments"][0]["fm"]["ratio"] = json!("8");
     edited["runtimeConfig"]["instruments"][0]["fm"]["index"] = json!(74);
     source.apply_config_payload(edited).unwrap();
-    let patch = portable_patch_projection(&source.config_payload()).unwrap();
+    let patch = source.patch_payload().unwrap();
     let legacy_current = without_fm(
         NativeRunner::new(NativeRunnerConfig::default())
             .unwrap()
@@ -240,7 +240,10 @@ fn v2_portable_fm_patch_validates_against_legacy_current_and_reexports_saved_set
         prepared.payload["runtimeConfig"]["instruments"][0]["fm"]["index"],
         74
     );
-    assert_eq!(portable_patch_projection(&prepared.payload).unwrap(), patch);
+    assert_eq!(
+        portable_patch_payload_for_save(&prepared.payload).unwrap(),
+        patch
+    );
 
     let mut loaded = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     loaded
@@ -262,20 +265,32 @@ fn v2_portable_fm_patch_rejects_unknown_nested_field_against_legacy_current() {
     );
 }
 
-/// A patch without an instrument's FM block would load that block at a default nobody saved,
-/// so the load is refused and nothing changes.
+/// A patch must hold its FM instruments' FM blocks, which nothing else could fill, so a load
+/// without one is refused and nothing changes; another type's slot loads its FM block at the
+/// defaults when the patch leaves it out.
 #[test]
-fn a_patch_without_an_fm_block_is_refused() {
+fn a_patch_without_an_active_fm_block_is_refused() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    runner.instruments[0].kind = InstrumentType::Fm;
+    runner.instruments[1].kind = InstrumentType::Synth;
+    Arc::make_mut(&mut runner.instruments[1].fm_config)["index"] = json!(3);
     let patch = without_fm(runner.patch_payload().unwrap());
     let before = runner.config_payload();
     assert_eq!(
         runner
-            .apply_patch_payload_preserving_device(patch)
+            .apply_patch_payload_preserving_device(patch.clone())
             .unwrap_err(),
         "the patch leaves out runtimeConfig.instruments[0].fm"
     );
     assert_eq!(runner.config_payload(), before);
+
+    let mut patch = patch;
+    patch["runtimeConfig"]["instruments"][0]["type"] = json!("none");
+    runner.apply_patch_payload_preserving_device(patch).unwrap();
+    assert_eq!(
+        runner.instruments[1].fm_config.as_ref(),
+        &fm_default_config()
+    );
 }
 
 #[test]

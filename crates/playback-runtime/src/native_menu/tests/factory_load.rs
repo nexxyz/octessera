@@ -211,6 +211,7 @@ fn sampler_kit_precedes_unchanged_sample_rows_with_or_without_velocity_levels() 
             "Level",
             "Amp Env",
             "Filter Env",
+            "Defaults",
         ]);
         assert_eq!(labels(sampler), expected);
         assert_eq!(
@@ -240,14 +241,14 @@ fn drum_level_is_selected_after_eleven_body_rows_without_losing_scroll() {
     assert!(menu.focus_item_key("instruments.0.type"));
     assert!(menu.focus_current_group_label("Drum"));
     assert_eq!(menu.press(), Some(NativeMenuPressResult::EnteredGroup));
-    assert_eq!(menu.snapshot().scroll.as_ref().unwrap().total_rows, 13);
+    assert_eq!(menu.snapshot().scroll.as_ref().unwrap().total_rows, 14);
     menu.turn(11);
     let snapshot = menu.snapshot();
     assert_eq!(menu.current_item().label, "Level");
     assert_eq!(snapshot.lines.len(), 8);
     assert!(snapshot.lines[snapshot.selected_row.unwrap()].starts_with("  Level"));
     assert!(snapshot.scroll.as_ref().unwrap().scroll_offset > 0);
-    assert_eq!(snapshot.scroll.as_ref().unwrap().total_rows, 13);
+    assert_eq!(snapshot.scroll.as_ref().unwrap().total_rows, 14);
     assert_eq!(menu.press(), Some(NativeMenuPressResult::EnteredGroup));
     assert_eq!(
         menu.current_siblings()

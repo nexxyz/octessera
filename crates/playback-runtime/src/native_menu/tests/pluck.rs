@@ -59,7 +59,8 @@ fn plucked_type_and_eight_rows_use_standard_oled_navigation() {
             "Filter",
             "Level",
             "Amp Env",
-            "Filter Env"
+            "Filter Env",
+            "Defaults"
         ]
     );
     assert_eq!(
@@ -80,7 +81,7 @@ fn plucked_type_and_eight_rows_use_standard_oled_navigation() {
     );
     assert!(menu.focus_current_group_label("Plucked"));
     let _ = menu.press();
-    assert_eq!(menu.snapshot().lines.len(), 6);
+    assert_eq!(menu.snapshot().lines.len(), 7);
     assert!(menu.focus_item_key("instruments.0.pluck.decayMs"));
     let snapshot = menu.snapshot();
     assert!(
@@ -331,7 +332,9 @@ fn plucked_help_resolves_for_groups_and_numeric_controls() {
         let entry = crate::native_help::resolve_native_help_entry(&target)
             .unwrap_or_else(|| panic!("Plucked help missing: {target:?}"));
         assert!(
-            entry.key.contains(".pluck.") || entry.path.contains("Instrument * > Plucked"),
+            entry.key.contains(".pluck.")
+                || entry.path.contains("Instrument * > Plucked")
+                || entry.key == "action:type_defaults",
             "{target:?} resolved to {}",
             entry.key
         );

@@ -153,6 +153,20 @@ any required key a store lacks.
   normalize the existing stores instead (see
   [Normalizing the stores](#normalizing-the-stores)).
 
+### Typed slots
+
+A slot that holds one type at a time keeps each type's settings in a block of
+its own, named after the type (`instruments.N.fm`). A patch saves the active
+type's block in full and every other block only where it differs from that
+type's code defaults; loading fills the rest from the defaults
+(`native_runner/typed_slot_documents.rs`).
+
+- A new setting in a type's block needs an `added_config_keys.rs` entry only
+  for the stores that saved that type as the active one; an inactive block
+  fills it from the defaults.
+- A new type needs a block name that no sibling member of the slot already
+  uses.
+
 ### Release fixtures
 
 - `crates/playback-runtime/tests/fixtures/saved_stores/` keeps a store from

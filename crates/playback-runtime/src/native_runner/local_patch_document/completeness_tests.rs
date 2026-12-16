@@ -82,7 +82,10 @@ fn local_documents_reject_every_shortened_fixed_native_array_before_load() {
         reject_truncated_patch(&system, patch.clone(), pointer, path);
     }
 
-    for instrument in 0..platform_core::INSTRUMENT_COUNT {
+    let sample_banks = (0..platform_core::INSTRUMENT_COUNT).filter(|instrument| {
+        patch["runtimeConfig"]["instruments"][instrument]["sample"]["slots"].is_array()
+    });
+    for instrument in sample_banks {
         reject_truncated_patch(
             &system,
             patch.clone(),

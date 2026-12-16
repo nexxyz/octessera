@@ -147,6 +147,7 @@ fn assert_load_save_is_byte_identical(full: Value) -> (String, String) {
 
 fn every_enum_fixture(round: usize, voice_stealing: &str, play_mode: &str) -> Value {
     let mut full: Value = crate::desktop_default_config();
+    crate::native_runner::typed_slot_documents::fill_inactive_type_blocks(&mut full);
     let runtime = &mut full["runtimeConfig"];
     for (index, kind) in INSTRUMENT_TYPES.iter().enumerate() {
         let instrument = &mut runtime["instruments"][index];
@@ -369,7 +370,7 @@ fn typed_instrument_and_layer_values_load_and_save_byte_identically() {
         }
     }
     let (_, patch) = assert_load_save_is_byte_identical(full);
-    let patch: Value = serde_json::from_str(&patch).unwrap();
+    let patch = crate::native_runner::with_added_keys(&serde_json::from_str(&patch).unwrap());
     let runtime = &patch["runtimeConfig"];
     for index in 0..INSTRUMENT_COUNT {
         for (pointer, value) in typed_instrument_values(index) {

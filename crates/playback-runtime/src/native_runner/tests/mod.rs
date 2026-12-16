@@ -329,6 +329,7 @@ mod transport_phase_resets;
 mod trigger_gates;
 mod trigger_probability_note_offs;
 mod twinkle;
+mod typed_slot_memory;
 mod ui_scenario;
 mod usb_role_rows;
 mod user_data_restore;

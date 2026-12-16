@@ -178,10 +178,7 @@ fn local_default_autosave_backup_recovery_and_load_preserve_paths_and_system_set
         restored.instruments[1].sample_paths[6].as_deref(),
         Some("sd-card/octessera/samples/missing.wav")
     );
-    assert_eq!(
-        portable_patch_projection(&restored.config_payload()).unwrap(),
-        autosave
-    );
+    assert_eq!(restored.patch_payload().unwrap(), autosave);
 }
 
 #[test]

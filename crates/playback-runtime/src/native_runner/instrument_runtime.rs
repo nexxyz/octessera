@@ -30,6 +30,7 @@ impl NativeRunner {
     /// MIDI Drum assign mode on it ends, an auto-named slot takes its new type's name, and its
     /// keys are released. False when the slot is missing or already that type.
     pub(super) fn change_instrument_type(&mut self, index: usize, kind: InstrumentType) -> bool {
+        let inactive = self.instrument_switch_inactive(index, kind);
         let Some(instrument) = self
             .instruments
             .get_mut(index)
@@ -51,6 +52,51 @@ impl NativeRunner {
         }
         self.release_instrument_keys(index);
         self.queue_slot_bends();
+        self.show_type_switch_toast(None, inactive);
         true
+    }
+}
+
+impl NativeRunner {
+    /// Instrument `index`'s type block back to the defaults a fresh slot holds, loaded as a patch
+    /// would load them; the label of its type, `None` for an empty slot.
+    pub(super) fn reset_instrument_type_to_defaults(&mut self, index: usize) -> Option<String> {
+        let kind = self.instruments.get(index)?.kind;
+        let block = kind.type_block()?;
+        let mut fresh = instrument_audio_payload(&NativeInstrumentSlot::new(index))[block].take();
+        keep_type_content(
+            &mut fresh,
+            &instrument_audio_payload(&self.instruments[index])[block],
+        );
+        let defaults = serde_json::from_value::<InstrumentDto>(json!({ block: fresh })).ok()?;
+        self.release_instrument_keys(index);
+        super::apply_payload::instrument_values::apply_instrument_payload(
+            &defaults,
+            &mut self.instruments[index],
+        );
+        self.rebase_modulation_keys_under(&format!("instruments.{index}.{block}."));
+        self.queue_instrument_slot_config(index);
+        self.mark_fast_autosave_dirty();
+        self.show_instrument_identity_rows(index);
+        Some(derive_instrument_name(index, kind))
+    }
+}
+
+/// Defaults resets settings, not content: the stamped tiles, and a Sampler's chosen samples and
+/// selected slot, keep the values `current` holds.
+fn keep_type_content(defaults: &mut Value, current: &Value) {
+    for field in ["assignments", "selectedSlot"] {
+        if let Some(value) = current.get(field) {
+            defaults[field] = value.clone();
+        }
+    }
+    let paths = current["slots"].as_array().into_iter().flatten();
+    for (slot, current) in defaults["slots"]
+        .as_array_mut()
+        .into_iter()
+        .flatten()
+        .zip(paths)
+    {
+        slot["path"] = current["path"].clone();
     }
 }

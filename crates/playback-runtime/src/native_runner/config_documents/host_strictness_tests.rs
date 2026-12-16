@@ -100,7 +100,7 @@ fn the_pi_rejects_every_malformed_document_the_desktop_rejects() {
         |patch| compose_system_patch_documents(&documents.system, patch),
         |desktop, pi| desktop || !pi,
     );
-    assert!(cases >= 1000 && rejected >= 600, "patch {cases} {rejected}");
+    assert!(cases >= 800 && rejected >= 600, "patch {cases} {rejected}");
     let (cases, rejected) = check_malformed(
         &full,
         |full| split_system_patch_documents(full).map(|documents| documents.patch),
