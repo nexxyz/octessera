@@ -252,7 +252,7 @@ The menu lists the technical bank, then the musical bank, then Recording.
     behavior no longer has it (for Reset: the layer has no behavior), or Sample Assign is on a non-sampler, the press only toasts
     `Tile: L5 Reset not active` (`S+Tile: ...` for Shift); an empty side, or an action-column
     tile with no mapping, toasts `S+Tile: No binding` (`Tile: No binding` without Shift). Otherwise the toast is `Tile: <action>` (`S+Tile: ...` for Shift),
-    unless the action shows its own toast (`Behavior reset`, the Assign FX prompt) or opens its
+    unless the action shows its own toast (`L1: Behavior reset`, the Assign FX prompt) or opens its
     confirmation.
   - `param`: a plain press steps `Target` up one menu step, Shift + press one step down, exactly
     like an Aux detent turn (coarse, no Fn), through the menu edit, so it saves and autosaves like

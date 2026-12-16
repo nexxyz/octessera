@@ -1511,7 +1511,7 @@ is one of the keys under test.
   not fit shows its end, the value, at once (see Toasts); a click
   shows its action, `Assign FX`, `L5 Reset`, a slot-bound action with its slot (`I2 S1 Assign`,
   `I3 V2 Assign`, `I1 Clone`), or `L1 Spawn` for an auto-mapped behavior action on the active
-  layer, unless the action shows its own toast (`Behavior reset`) or opens its confirmation
+  layer, unless the action shows its own toast (`L1: Behavior reset`) or opens its confirmation
   (`Confirm Clone`). The Shift bank toasts the same way.
 - Compact control labels: `Trn-1`, `Clk-1`, `S+Trn-1`, `S+Clk-1`. Toasts with no target keep
   them to fit the toast width; the mappings popup shows the encoder's cap icon beside `Trn` and

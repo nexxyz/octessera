@@ -105,7 +105,7 @@ impl NativeRunner {
             NativeMenuAction::ResetBehavior => {
                 self.reset_layer_behavior(self.active_layer_index)?;
                 self.clear_link_arp_state_for_layer(self.active_layer_index);
-                self.show_toast("Behavior reset");
+                self.show_toast(format!("L{}: Behavior reset", self.active_layer_index + 1));
                 Ok(None)
             }
             NativeMenuAction::ResetLayerBehavior { layer_index } => {
