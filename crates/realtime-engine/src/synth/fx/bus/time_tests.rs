@@ -9,7 +9,16 @@ fn run(params: FxBusParams, input: &[f32], sample_rate: u32) -> Vec<f32> {
     let mut state = fx_bus_state_from_params(&params, sample_rate);
     input
         .iter()
-        .map(|sample| process_fx_bus_slot(&params, &mut state, *sample, 0.0, sample_rate))
+        .map(|sample| {
+            process_fx_bus_slot(
+                &params,
+                &mut state,
+                &SyncedRates::resolved(&params, 120.0),
+                *sample,
+                0.0,
+                sample_rate,
+            )
+        })
         .collect()
 }
 
@@ -45,6 +54,8 @@ fn delay_repeats_an_impulse_each_delay_time_scaled_by_feedback_and_mix() {
     let (feedback, mix) = (0.5, 0.4);
     let params = FxBusParams::Delay {
         time_ms: 10.0,
+        time_mode: 0,
+        time_pulses: 12.0,
         feedback,
         mix,
         spread: 0.0,
@@ -61,6 +72,8 @@ fn delay_repeats_an_impulse_each_delay_time_scaled_by_feedback_and_mix() {
 fn a_delay_between_two_frames_splits_the_impulse_between_them() {
     let params = FxBusParams::Delay {
         time_ms: 480.5 / 48.0,
+        time_mode: 0,
+        time_pulses: 12.0,
         feedback: 0.0,
         mix: 1.0,
         spread: 0.0,

@@ -17,6 +17,8 @@ fn fx_state_factories_and_matchers_cover_supported_variants() {
         },
         FxBusParams::Delay {
             time_ms: 20.0,
+            time_mode: 0,
+            time_pulses: 12.0,
             feedback: 0.2,
             mix: 0.3,
             spread: 0.0,
@@ -145,6 +147,8 @@ fn fx_state_factories_and_matchers_cover_supported_variants() {
         &FxBusState::Tremolo { phase: 0.0 },
         &FxBusParams::Delay {
             time_ms: 10.0,
+            time_mode: 0,
+            time_pulses: 12.0,
             feedback: 0.0,
             mix: 0.0,
             spread: 0.0,
@@ -173,6 +177,8 @@ fn process_fx_paths_stay_finite_across_bus_and_master_slots() {
         },
         FxBusParams::Delay {
             time_ms: 5.0,
+            time_mode: 0,
+            time_pulses: 12.0,
             feedback: 0.3,
             mix: 0.5,
             spread: 0.0,
@@ -254,8 +260,22 @@ fn process_fx_paths_stay_finite_across_bus_and_master_slots() {
 
     for param in bus_params {
         let mut state = fx_bus_state_from_params(&param, 48_000);
-        let first = process_fx_bus_slot(&param, &mut state, 0.5, 0.5, 48_000);
-        let second = process_fx_bus_slot(&param, &mut state, 0.25, 0.5, 48_000);
+        let first = process_fx_bus_slot(
+            &param,
+            &mut state,
+            &crate::synth::fx::SyncedRates::resolved(&param, 120.0),
+            0.5,
+            0.5,
+            48_000,
+        );
+        let second = process_fx_bus_slot(
+            &param,
+            &mut state,
+            &crate::synth::fx::SyncedRates::resolved(&param, 120.0),
+            0.25,
+            0.5,
+            48_000,
+        );
         assert!(first.is_finite());
         assert!(second.is_finite());
     }

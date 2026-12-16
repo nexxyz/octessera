@@ -29,6 +29,7 @@ fn run_block(
     duck: f32,
 ) -> f32 {
     scratch.resolved_duck[0][..BLOCK].fill(duck);
+    chain.follow_tempo(120.0, RATE);
     chain
         .process_block(
             scratch,
@@ -108,6 +109,8 @@ fn a_duck_follows_its_sidechain_while_its_own_bus_is_idle() {
 fn a_longer_delay_time_after_the_bus_went_idle_does_not_replay_old_audio() {
     let (mut chain, mut scratch) = one_slot_chain(FxBusParams::Delay {
         time_ms: 100.0,
+        time_mode: 0,
+        time_pulses: 12.0,
         feedback: 0.0,
         mix: 1.0,
         spread: 0.0,

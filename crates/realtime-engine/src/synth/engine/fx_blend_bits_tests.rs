@@ -116,7 +116,14 @@ fn bus_render(kind: &str, mix: Option<f32>) -> Vec<Frame> {
             if mix.is_none() {
                 params = compiled(kind, mix, frame);
             }
-            let out = process_fx_bus_slot(&params, &mut state, input(frame), 0.0, RATE);
+            let out = process_fx_bus_slot(
+                &params,
+                &mut state,
+                &crate::synth::fx::SyncedRates::resolved(&params, 120.0),
+                input(frame),
+                0.0,
+                RATE,
+            );
             (mix_of(&params), [out, out])
         })
         .collect()

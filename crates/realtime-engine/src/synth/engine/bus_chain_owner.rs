@@ -1,7 +1,5 @@
 use super::super::dsp_config::BusIdleThreshold;
-use super::super::fx::{
-    fx_bus_state_can_preserve, land_loaded_delay_time, process_fx_bus_slot, FxBusState,
-};
+use super::super::fx::{fx_bus_state_can_preserve, process_fx_bus_slot, FxBusState, SyncedRates};
 use super::super::fx_param::{FxParamId, FxParamMutation};
 use super::super::fx_param_glide::FxSlotGlides;
 use super::super::fx_params::{FxBusParams, FxKind};
@@ -144,6 +142,7 @@ pub(super) struct BusChainOwner {
     pub(super) slot_state: [FxBusState; BUS_SLOTS_PER_BUS],
     pub(super) slot_costs: [u16; BUS_SLOTS_PER_BUS],
     param_glides: FxSlotGlides<BUS_SLOTS_PER_BUS>,
+    synced: [SyncedRates; BUS_SLOTS_PER_BUS],
     pub(super) active_slot_indices: [usize; BUS_SLOTS_PER_BUS],
     pub(super) active_slot_count: usize,
     pub(super) render_hold_frames: u32,
@@ -165,6 +164,7 @@ impl BusChainOwner {
             slot_state,
             slot_costs,
             param_glides: FxSlotGlides::SETTLED,
+            synced: [SyncedRates::FRESH; BUS_SLOTS_PER_BUS],
             active_slot_indices,
             active_slot_count,
             render_hold_frames: 0,
@@ -212,6 +212,7 @@ impl BusChainOwner {
             processed = process_fx_bus_slot(
                 &self.slot_params[slot_index],
                 &mut self.slot_state[slot_index],
+                &self.synced[slot_index],
                 processed,
                 resolved_duck(slot_index),
                 sample_rate,
@@ -236,6 +237,24 @@ impl BusChainOwner {
         (processed, auto_pan_pos)
     }
 
+    /// Resolves each active slot's clock-timed values at the tempo `bpm` of the block about to
+    /// run.
+    pub(super) fn follow_tempo(&mut self, bpm: f32, sample_rate: u32) {
+        for slot in self
+            .active_slot_indices
+            .iter()
+            .take(self.active_slot_count)
+            .copied()
+        {
+            self.synced[slot].follow(
+                &self.slot_params[slot],
+                &mut self.slot_state[slot],
+                bpm,
+                sample_rate,
+            );
+        }
+    }
+
     #[cfg(test)]
     pub(super) fn process(
         &mut self,
@@ -243,6 +262,7 @@ impl BusChainOwner {
         resolved_duck: &[f32; BUS_SLOTS_PER_BUS],
         sample_rate: u32,
     ) -> BusChainFrameOutput {
+        self.follow_tempo(crate::synth::tempo_clock::DEFAULT_BPM, sample_rate);
         let mut spread = 0.0;
         let (mono, auto_pan_pos) =
             self.process_frame(input, |slot| resolved_duck[slot], sample_rate, &mut spread);
@@ -330,6 +350,9 @@ impl BusChainOwner {
         self.slot_params[slot_index] = params;
         self.slot_costs[slot_index] = cost;
         self.param_glides.settle(slot_index);
+        if !preserved_state {
+            self.synced[slot_index] = SyncedRates::FRESH;
+        }
         self.refresh_active_slots();
         if previous_params != params {
             self.reset_quiet();
@@ -348,7 +371,14 @@ impl BusChainOwner {
         })
     }
 
-    pub(super) fn preserve_state_from(&mut self, previous: &mut Self) {
+    /// Takes over `previous`'s running slot state where the slot can keep it; a kept delay line
+    /// lands on its Time at the clock's `tempo_bpm` at once, as a load lands one.
+    pub(super) fn preserve_state_from(
+        &mut self,
+        previous: &mut Self,
+        tempo_bpm: f32,
+        sample_rate: u32,
+    ) {
         debug_assert_eq!(self.logical_bus_id, previous.logical_bus_id);
         let same_slots = self.slot_params == previous.slot_params;
         self.assigned_worker = previous.assigned_worker;
@@ -364,9 +394,11 @@ impl BusChainOwner {
                     &mut previous.slot_state[slot_index],
                     &mut self.slot_state[slot_index],
                 );
-                land_loaded_delay_time(
+                self.synced[slot_index].follow(
+                    &self.slot_params[slot_index],
                     &mut self.slot_state[slot_index],
-                    &previous.slot_state[slot_index],
+                    tempo_bpm,
+                    sample_rate,
                 );
             }
         }

@@ -85,6 +85,9 @@ pub(super) enum FxBusParams {
     },
     Delay {
         time_ms: f32,
+        /// 0 plays `time_ms`; 1 plays `time_pulses` clock pulses at the tempo clock's tempo.
+        time_mode: u32,
+        time_pulses: f32,
         feedback: f32,
         mix: f32,
         spread: f32,
@@ -175,6 +178,8 @@ pub(super) fn compile_fx_bus_params(cfg: &FxBusSlotConfig) -> FxBusParams {
         },
         FxKind::Delay => FxBusParams::Delay {
             time_ms: ranged("timeMs", FxParamId::TimeMs),
+            time_mode: ranged("timeMode", FxParamId::TimeMode).round() as u32,
+            time_pulses: ranged("timePulses", FxParamId::TimePulses).round(),
             feedback: ranged("feedback", FxParamId::Feedback),
             mix: ranged("mixPct", FxParamId::MixPct),
             spread: ranged("spreadPct", FxParamId::SpreadPct),

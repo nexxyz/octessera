@@ -207,6 +207,7 @@ fn mix_bus_output(
         scratch,
         spread,
     } = lane;
+    chain.follow_tempo(context.tempo_bpm, context.sample_rate);
     let cost = chain.process_block(
         scratch,
         input,

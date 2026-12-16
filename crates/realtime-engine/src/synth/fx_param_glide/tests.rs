@@ -3,6 +3,8 @@ use super::*;
 fn delay(mix: f32) -> FxBusParams {
     FxBusParams::Delay {
         time_ms: 250.0,
+        time_mode: 0,
+        time_pulses: 12.0,
         feedback: 0.35,
         mix,
         spread: 0.0,

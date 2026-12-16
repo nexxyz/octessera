@@ -92,7 +92,10 @@ impl SynthEngine {
             std::mem::take(&mut self.master_slot_state),
             &mut prepared.displaced_master_fx_states,
         );
-        prepared.bus_mix.preserve_state_from(&mut self.bus_mix);
+        let tempo_bpm = self.block_tempo_bpm();
+        prepared
+            .bus_mix
+            .preserve_state_from(&mut self.bus_mix, tempo_bpm, self.sample_rate);
         retired.bus_mix = std::mem::replace(&mut self.bus_mix, prepared.bus_mix);
         self.active_bus_activity_count = self
             .bus_mix

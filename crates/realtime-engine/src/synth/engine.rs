@@ -30,6 +30,8 @@ mod control;
 #[cfg(test)]
 mod control_tests;
 #[cfg(test)]
+mod delay_clock_tests;
+#[cfg(test)]
 mod delay_glide_apply_tests;
 mod duck_source;
 mod dynamic_control;

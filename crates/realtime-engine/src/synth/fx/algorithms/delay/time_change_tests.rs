@@ -1,13 +1,13 @@
 use super::*;
-use crate::synth::fx::{
-    fx_bus_state_can_preserve, fx_bus_state_from_params, land_loaded_delay_time,
-};
+use crate::synth::fx::{fx_bus_state_can_preserve, fx_bus_state_from_params, land_delay_time};
 
 const SAMPLE_RATE: u32 = 48_000;
 
 fn delay(time_ms: f32, feedback: f32) -> FxBusParams {
     FxBusParams::Delay {
         time_ms,
+        time_mode: 0,
+        time_pulses: 12.0,
         feedback,
         mix: 1.0,
         spread: 0.0,
@@ -63,10 +63,7 @@ fn a_load_lands_a_kept_line_on_its_time_at_once_and_keeps_the_echoes() {
     for _ in 1..2_400 {
         output.push(process_delay(&mut kept, 0.0, 100.0, 0.0, 1.0, SAMPLE_RATE));
     }
-    land_loaded_delay_time(
-        &mut kept,
-        &fx_bus_state_from_params(&delay(300.0, 0.0), SAMPLE_RATE),
-    );
+    land_delay_time(&mut kept, 300.0, SAMPLE_RATE);
     for _ in 2_400..16_000 {
         output.push(process_delay(&mut kept, 0.0, 300.0, 0.0, 1.0, SAMPLE_RATE));
     }
@@ -88,10 +85,7 @@ fn a_load_with_a_longer_time_echoes_only_what_the_old_time_still_held() {
     for _ in 0..2_400 {
         process_delay(&mut kept, 0.0, 100.0, 0.0, 1.0, SAMPLE_RATE);
     }
-    land_loaded_delay_time(
-        &mut kept,
-        &fx_bus_state_from_params(&delay(1_000.0, 0.0), SAMPLE_RATE),
-    );
+    land_delay_time(&mut kept, 1_000.0, SAMPLE_RATE);
     let output: Vec<f32> = (0..SAMPLE_RATE)
         .map(|_| process_delay(&mut kept, 0.0, 1_000.0, 0.0, 1.0, SAMPLE_RATE))
         .collect();
@@ -127,10 +121,7 @@ fn a_load_during_a_glide_to_a_shorter_time_keeps_what_the_glide_still_reads() {
     for _ in 0..10 {
         process_delay(&mut kept, 0.5, 100.0, 0.0, 1.0, SAMPLE_RATE);
     }
-    land_loaded_delay_time(
-        &mut kept,
-        &fx_bus_state_from_params(&delay(1_000.0, 0.0), SAMPLE_RATE),
-    );
+    land_delay_time(&mut kept, 1_000.0, SAMPLE_RATE);
     let output: Vec<f32> = (0..2_000)
         .map(|_| process_delay(&mut kept, 0.0, 1_000.0, 0.0, 1.0, SAMPLE_RATE))
         .collect();

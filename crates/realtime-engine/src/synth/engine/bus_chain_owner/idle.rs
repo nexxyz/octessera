@@ -40,7 +40,7 @@ impl BusChainOwner {
             .iter()
             .take(self.active_slot_count)
             .map(|&slot| match self.slot_params[slot] {
-                FxBusParams::Delay { time_ms, .. } => time_ms,
+                FxBusParams::Delay { .. } => self.synced[slot].time_ms,
                 FxBusParams::Glitch { slice_ms, .. } => slice_ms,
                 _ => 0.0,
             })

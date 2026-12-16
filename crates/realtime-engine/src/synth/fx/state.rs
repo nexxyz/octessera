@@ -4,6 +4,7 @@ use super::algorithms::{
     VinylState, DELAY_MAX_MS,
 };
 use super::{BiquadState, FxBusParams};
+use crate::synth::tempo_clock::pulse_frames;
 
 #[derive(Clone, Debug)]
 pub(in crate::synth) enum FxBusState {
@@ -109,6 +110,59 @@ impl FxBusState {
             }
             FxBusState::Eq { channel } => channel.clear_history(),
             FxBusState::Vinyl(state) => *state = VinylState::new(),
+        }
+    }
+}
+
+/// A bus slot's times that follow the tempo clock, resolved once per block from its params, so a
+/// param glide, which rewrites the params every frame, never overwrites them. A fixed Time passes
+/// `time_ms` straight through.
+#[derive(Clone, Copy, Debug)]
+pub(in crate::synth) struct SyncedRates {
+    pub(in crate::synth) time_ms: f32,
+    /// Until the first block after its line was built or loaded, the slot lands its delay line on
+    /// its Time instead of gliding there.
+    fresh: bool,
+}
+
+impl SyncedRates {
+    pub(in crate::synth) const FRESH: Self = Self {
+        time_ms: 0.0,
+        fresh: true,
+    };
+
+    /// The slot's times at the tempo clock's `bpm`.
+    pub(in crate::synth) fn resolved(params: &FxBusParams, bpm: f32) -> Self {
+        let time_ms = match *params {
+            FxBusParams::Delay {
+                time_ms,
+                time_mode: 0,
+                ..
+            } => time_ms,
+            // Frames at 1 kHz are milliseconds.
+            FxBusParams::Delay { time_pulses, .. } => {
+                pulse_frames(time_pulses, bpm, 1_000).clamp(1.0, DELAY_MAX_MS)
+            }
+            _ => 0.0,
+        };
+        Self {
+            time_ms,
+            fresh: false,
+        }
+    }
+
+    /// Resolves the slot at `bpm` for the next block; a fresh delay line lands on its Time.
+    pub(in crate::synth) fn follow(
+        &mut self,
+        params: &FxBusParams,
+        state: &mut FxBusState,
+        bpm: f32,
+        sample_rate: u32,
+    ) {
+        let fresh = self.fresh;
+        *self = Self::resolved(params, bpm);
+        if fresh {
+            land_delay_time(state, self.time_ms, sample_rate);
         }
     }
 }
@@ -278,17 +332,6 @@ pub(in crate::synth) fn fx_bus_state_can_preserve(
             previous.len() >= next.len()
         }
         _ => true,
-    }
-}
-
-/// A load lands a kept delay line on the loaded Time at once instead of gliding there; the
-/// echoes already in the line keep playing. A full apply that carries the Time the line is
-/// already heading for leaves a running glide alone.
-pub(in crate::synth) fn land_loaded_delay_time(kept: &mut FxBusState, loaded: &FxBusState) {
-    if let (FxBusState::Delay { buf, idx, cache }, FxBusState::Delay { cache: loaded, .. }) =
-        (kept, loaded)
-    {
-        land_delay_line(buf, *idx, cache, loaded);
     }
 }
 
