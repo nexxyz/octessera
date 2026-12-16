@@ -36,6 +36,7 @@ pub use error_layout::{
 #[cfg(test)]
 pub(crate) use font::clip_log;
 pub use font::OledFont;
+pub(crate) use footer::without_inner_vowels;
 pub(crate) use header::breadcrumb_fits;
 pub use master_contrast::{oled_master_contrast_step, OLED_MASTER_CONTRAST_STEPS};
 #[cfg(test)]

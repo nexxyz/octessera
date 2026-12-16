@@ -1,5 +1,5 @@
 use super::super::NativeToast;
-use crate::oled_frame::TOAST_RECT;
+use crate::oled_frame::{without_inner_vowels, TOAST_RECT};
 use std::time::{Duration, Instant};
 
 /// A long toast waits, scrolls once at reading speed, and holds its end before it goes.
@@ -14,6 +14,17 @@ pub(in crate::native_runner) fn bank_head(shifted: bool, control: &str) -> Strin
     } else {
         control.into()
     }
+}
+
+/// An Aux turn toast, `head` then `value`: when it is too wide, `head` takes the footer hints'
+/// short form, vowels inside words dropped from the right, so the value still shows whole.
+pub(in crate::native_runner) fn fitted_turn_toast(head: &str, value: &str) -> String {
+    let excess =
+        (head.chars().count() + value.chars().count()).saturating_sub(TOAST_RECT.columns());
+    if excess == 0 {
+        return format!("{head}{value}");
+    }
+    format!("{}{value}", without_inner_vowels(head, excess, |_| 1))
 }
 
 pub(in crate::native_runner) fn clip_display_line(line: &str, width: usize) -> String {
@@ -100,6 +111,22 @@ mod tests {
             message: message.into(),
             shown_at: start,
         }
+    }
+
+    #[test]
+    fn a_long_turn_toast_takes_the_hints_short_form_and_cuts_its_start_only_as_a_last_resort() {
+        assert_eq!(fitted_turn_toast("L1 Count: ", "3"), "L1 Count: 3");
+        assert_eq!(
+            fitted_turn_toast("L1 Y Cutoff Curve: ", "64"),
+            "L1 Y Ctff Crv: 64"
+        );
+        let unfit = fitted_turn_toast("XY Wobble Gap Range: ", "120");
+        assert_eq!(unfit, "XY Wbbl Gp Rng: 120");
+        let start = Instant::now();
+        assert_eq!(
+            scrolled_toast(&toast_at(&unfit, start), start, true),
+            "..bbl Gp Rng: 120"
+        );
     }
 
     #[test]

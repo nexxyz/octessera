@@ -274,24 +274,15 @@ pub(crate) fn repeated_aux_turns_keep_the_toast_at_its_end_and_update_the_value(
     };
 
     let first = turn(&mut runner);
-    assert_eq!(first.chars().count(), TOAST_RECT.columns());
+    assert!(first.chars().count() <= TOAST_RECT.columns(), "{first}");
     assert!(first.ends_with(&current_value(&runner)), "{first}");
-    assert!(runner
-        .display
-        .toast
-        .as_ref()
-        .unwrap()
-        .message
-        .starts_with("L1 Glider Interval: "));
-    let message_length = runner
-        .display
-        .toast
-        .as_ref()
-        .unwrap()
-        .message
-        .chars()
-        .count();
-    assert!(message_length > TOAST_RECT.columns());
+    assert_eq!(
+        runner.display.toast.as_ref().unwrap().message,
+        crate::native_runner::toast::text::fitted_turn_toast(
+            "L1 Glider Interval: ",
+            &current_value(&runner)
+        )
+    );
     let _ = runner.messages_with_snapshot().unwrap();
     let held = runner.snapshot().unwrap()["display"]["toast"]
         .as_str()
@@ -302,9 +293,9 @@ pub(crate) fn repeated_aux_turns_keep_the_toast_at_its_end_and_update_the_value(
     let second = turn(&mut runner);
     let value = current_value(&runner);
     assert!(second.ends_with(&value), "{second}");
-    assert!(second.contains("Interval: "), "{second}");
+    assert!(second.starts_with("L1 Gldr Intrvl: "), "{second}");
     let third = turn(&mut runner);
-    assert_ne!(current_value(&runner), value);
+    assert_ne!(current_value(&runner), value, "{second} {third}");
     assert!(third.ends_with(&current_value(&runner)), "{third}");
 
     runner.age_toast_state_for_test(2500);

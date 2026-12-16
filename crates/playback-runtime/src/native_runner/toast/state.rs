@@ -1,7 +1,7 @@
 use std::time::{Duration, Instant};
 
 use super::super::{NativeRunner, NativeToast, PendingNativeToast, AUTO_SAVE_FLASH_MS};
-use super::text::toast_lifetime;
+use super::text::{fitted_turn_toast, toast_lifetime};
 
 pub(in crate::native_runner) const AUX_TURN_TOAST_HOLD: Duration = Duration::from_millis(1200);
 
@@ -65,8 +65,8 @@ impl NativeRunner {
     /// Whether the visible toast is an Aux turn toast that scrolls once and
     /// then stays at its rightmost position.
     pub(in crate::native_runner) fn toast_holds_at_end(&self) -> bool {
-        match (&self.display.toast, &self.display.held_toast_head) {
-            (Some(toast), Some(head)) => toast.message.starts_with(head.as_str()),
+        match (&self.display.toast, &self.display.held_turn_toast) {
+            (Some(toast), Some((_, shown))) => toast.message == *shown,
             _ => false,
         }
     }
@@ -126,12 +126,18 @@ impl NativeRunner {
         value: String,
     ) {
         let now = Instant::now();
-        if self.display.held_toast_head.as_deref() == Some(head.as_str())
+        if self
+            .display
+            .held_turn_toast
+            .as_ref()
+            .is_some_and(|(held, _)| *held == head)
             && self.toast_holds_at_end()
         {
+            let message = fitted_turn_toast(&head, &value);
             if let Some(toast) = &mut self.display.toast {
-                toast.message = format!("{head}{value}");
+                toast.message.clone_from(&message);
             }
+            self.display.held_turn_toast = Some((head, message));
             self.display.toast_expires_at = Some(now + AUX_TURN_TOAST_HOLD);
             self.pending.pending_aux_turn_toast = None;
             return;
@@ -144,12 +150,13 @@ impl NativeRunner {
             self.pending.pending_aux_turn_toast = Some(PendingNativeToast { head, value });
             return;
         }
+        let message = fitted_turn_toast(&head, &value);
         self.display.toast = Some(NativeToast {
-            message: format!("{head}{value}"),
+            message: message.clone(),
             shown_at: self.display.transients.now(),
         });
         self.display.toast_expires_at = Some(now + AUX_TURN_TOAST_HOLD);
-        self.display.held_toast_head = Some(head);
+        self.display.held_turn_toast = Some((head, message));
         self.display.aux_turn_toast_cooldown_until = Some(now + Duration::from_millis(500));
         self.pending.pending_aux_turn_toast = None;
     }

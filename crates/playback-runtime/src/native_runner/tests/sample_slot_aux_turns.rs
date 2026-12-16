@@ -3,6 +3,7 @@
 
 use super::tempo_modulation::set_menu_enum;
 use super::*;
+use crate::native_runner::toast::text::fitted_turn_toast;
 
 #[test]
 fn an_aux_turn_on_a_slot_start_or_loop_turns_that_slot_while_another_is_shown() {
@@ -42,7 +43,8 @@ fn an_aux_turn_on_a_slot_start_or_loop_turns_that_slot_while_another_is_shown() 
             json!({ "type": "encoder_turn", "id": "aux1", "delta": 1 }),
         );
         let toast = runner.display.toast.as_ref().unwrap().message.clone();
-        assert!(toast.starts_with(&format!("{label}: ")), "{toast}");
+        let (_, value) = toast.rsplit_once(": ").unwrap();
+        assert_eq!(toast, fitted_turn_toast(&format!("{label}: "), value));
         assert_ne!(playback(&runner), before, "{key}");
         let path = format!("sample.slots.0.{field}");
         let commands = messages

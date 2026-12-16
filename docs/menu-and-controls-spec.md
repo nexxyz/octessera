@@ -1145,8 +1145,10 @@ behavior primary red), so a mute never reads as a section color.
 - Selected long menu rows advance one character every four display snapshot attempts (the host
   supplies a 33 ms attempt cadence while they scroll) with a three-space cycle gap. Short selected rows schedule no scrolling.
 - A replaced toast starts its scroll over. A toast whose end shows schedules no more scroll steps.
-- Aux turn toasts don't scroll: a long one shows its end at once, so the value is visible
-  immediately behind `..` (`..ter Cutoff: 156`), and repeated turns change the value in place.
+- Aux turn toasts don't scroll. One too wide for the 17 columns names its target in the footer
+  hints' short form, lower-case vowels inside words dropped from the right until it fits
+  (`L1 Y Ctff Frm: 64` for `L1 Y Cutoff From`); only if that still does not fit does it show its
+  end at once behind `..`, so the value is always visible. Repeated turns change the value in place.
 - Context changes show toasts without a prefix: picking a layer toasts it like the root
   breadcrumb (`L3: raindrops`), and picking a Play page toasts the page's menu name (`FX`). Help and confirm modals keep display priority over them. Releasing the Fn + left-column
   layer tile is consumed: it reaches no behavior and redraws nothing.
@@ -1504,7 +1506,8 @@ is one of the keys under test.
   popup, the Aux Mappings, CC In, Faders, Tile Map, XY, LFO and layer X/Y slot pickers with their
   `Current` rows, and the `Assigned`, Faders and XY toasts. A test holds every bindable key to a
   target name of its own.
-  A label that still does not fit shows its end, the value, at once; a click
+  A turn toast too wide for the OLED takes the footer hints' short form, and one that still does
+  not fit shows its end, the value, at once (see Toasts); a click
   shows its action, `Assign FX`, `L5 Reset`, a slot-bound action with its slot (`I2 S1 Assign`,
   `I3 V2 Assign`, `I1 Clone`), or `L1 Spawn` for an auto-mapped behavior action on the active
   layer, unless the action shows its own toast (`Behavior reset`) or opens its confirmation

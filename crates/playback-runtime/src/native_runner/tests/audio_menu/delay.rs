@@ -102,7 +102,7 @@ pub(crate) fn aux_binding_to_the_hidden_time_ms_row_reports_the_synced_time() {
     assert!(
         toast
             .as_deref()
-            .is_some_and(|toast| toast.contains("Time") && toast.contains("250")),
+            .is_some_and(|toast| toast == "B1 Dly Tim: 250ms"),
         "{toast:?}"
     );
 }
