@@ -24,7 +24,7 @@ pub fn split_system_patch_documents(full_config: &Value) -> Result<SystemPatchDo
     let normalized = normalize_full_config(full_config)?;
     let patch = local_patch_payload_for_save(&normalized)?;
     let mut loaded = patch.clone();
-    super::typed_slot_documents::fill_inactive_type_blocks(&mut loaded);
+    super::typed_slot_documents::fill_type_blocks(&mut loaded);
     require_local_patch_fixed_arrays(&loaded["runtimeConfig"])?;
     split_normalized_documents(&normalized, patch)
 }

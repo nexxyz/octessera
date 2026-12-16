@@ -191,10 +191,16 @@ pub(super) fn trim_inactive_type_blocks(patch: &mut Value) {
     }
 }
 
-/// Gives each unused type block every field its save left out, from that type's defaults.
-pub(super) fn fill_inactive_type_blocks(document: &mut Value) {
+/// Gives each type block every field its save left out: an unused type's and an effect's from
+/// that type's defaults, as for a field the type gained after the save, and the playing
+/// behavior's from its saved world first.
+pub(super) fn fill_type_blocks(document: &mut Value) {
     for (slot, type_field, defaults) in effect_slots_mut(document) {
-        for kind in remembered_types(slot, type_field) {
+        let active = slot
+            .get(type_field)
+            .and_then(Value::as_str)
+            .map(String::from);
+        for kind in remembered_types(slot, type_field).into_iter().chain(active) {
             let defaults = defaults(&kind);
             if let Some(value) = slot.get_mut(&kind) {
                 fill_from_defaults(value, &defaults);

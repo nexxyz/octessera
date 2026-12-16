@@ -35,9 +35,11 @@ fn fx_bus_slots_save_exactly_as_loaded() {
         let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
         runner.apply_config_payload(payload.clone()).unwrap();
         let saved = runner.config_payload();
+        let mut loaded = payload.clone();
+        crate::native_runner::typed_slot_documents::fill_type_blocks(&mut loaded);
         assert_eq!(
             buses_without_derived_delay_time(&saved),
-            buses_without_derived_delay_time(&payload),
+            buses_without_derived_delay_time(&loaded),
             "{name}"
         );
 

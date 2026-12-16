@@ -190,8 +190,8 @@ pub(crate) fn with_added_keys(document: &Value) -> Value {
         super::link_timing_upgrade::move_link_timing_into_stamps(&mut upgraded);
         super::menu_key_upgrade::upgrade_menu_keys(&mut upgraded);
         super::typed_slot_key_upgrade::upgrade_typed_slot_keys(&mut upgraded);
-        super::typed_slot_documents::fill_inactive_type_blocks(&mut upgraded);
-        fill_play_fx_params(&mut upgraded);
+        super::typed_slot_documents::fill_type_blocks(&mut upgraded);
+        fill_play_fx_stamp_params(&mut upgraded);
     }
     for key in added_keys().filter(|key| is_kind(document, key.kinds)) {
         let Some((name, parents)) = key.path.split_last() else {
@@ -206,31 +206,18 @@ pub(crate) fn with_added_keys(document: &Value) -> Value {
     upgraded
 }
 
-/// Gives the selected Play FX and every stamp each param their type added after they were saved
-/// at its default, as Stutter's, Trance Gate's and Dub Throw's Mode, Hz or ms and Note rows in
-/// 0.9.6, so they sound as before.
-fn fill_play_fx_params(document: &mut Value) {
-    let Some(play_fx) = document
-        .pointer_mut("/runtimeConfig/playFx")
-        .and_then(Value::as_object_mut)
-    else {
-        return;
-    };
-    let mut blocks = Vec::new();
-    for (key, value) in play_fx.iter_mut() {
-        match key.as_str() {
-            "selected" => blocks.push((value, None)),
-            "assignments" => blocks.extend(
-                value
-                    .as_array_mut()
-                    .into_iter()
-                    .flatten()
-                    .filter_map(|stamp| Some((stamp.get_mut("config")?, Some("params")))),
-            ),
-            _ => {}
-        }
-    }
-    for (config, params_key) in blocks {
+/// Gives every Play FX stamp each param its type added after it was saved at its default, as
+/// Stutter's, Trance Gate's and Dub Throw's Mode, Hz or ms and Note rows in 0.9.6, so it sounds
+/// as before.
+fn fill_play_fx_stamp_params(document: &mut Value) {
+    let stamps = document
+        .pointer_mut("/runtimeConfig/playFx/assignments")
+        .and_then(Value::as_array_mut);
+    for config in stamps
+        .into_iter()
+        .flatten()
+        .filter_map(|stamp| stamp.get_mut("config"))
+    {
         let Some(fx_type) = config.get("fxType").and_then(Value::as_str) else {
             continue;
         };
@@ -238,8 +225,7 @@ fn fill_play_fx_params(document: &mut Value) {
         else {
             continue;
         };
-        let params_key = params_key.unwrap_or(fx_type).to_string();
-        if let Some(params) = config.get_mut(params_key).and_then(Value::as_object_mut) {
+        if let Some(params) = config.get_mut("params").and_then(Value::as_object_mut) {
             for (key, default) in defaults {
                 params.entry(key).or_insert(default);
             }
