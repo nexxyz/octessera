@@ -7,8 +7,8 @@ use super::performance_view::ViewVisual;
 use super::toast::AUX_TURN_TOAST_HOLD;
 use super::{AuxPriority, NativeRunner};
 use crate::native_menu::format_values::format_display_value;
-use crate::native_menu::item_gauge;
 use crate::native_menu::section_labels::key_home_section_color;
+use crate::native_menu::{item_gauge, NativeMenuItem};
 use crate::oled_frame::{OledAuxCard, OledAuxGauge, OledAuxTurn, OledAuxView, OledBarStyle};
 use std::time::Instant;
 
@@ -123,15 +123,20 @@ impl NativeRunner {
         }
     }
 
+    /// The row a bound key reads: a generated behavior row, a menu row, or a row the menu hides
+    /// that a binding still reaches (a bus Delay time its Time Mode hides, an unselected
+    /// Sampler slot's Start or Loop).
+    pub(super) fn bound_key_item(&self, key: &str) -> Option<NativeMenuItem> {
+        self.generated_behavior_target_item(key)
+            .or_else(|| self.menu.item_for_key(key))
+            .or_else(|| self.hidden_delay_time_item(key))
+            .or_else(|| self.hidden_sample_slot_item(key))
+    }
+
     /// The target's value as its row shows it, and its place on the arc; `None` while no row
     /// holds the target.
     pub(super) fn aux_gauge(&self, key: &str) -> Option<OledAuxGauge> {
-        let item = self
-            .generated_behavior_target_item(key)
-            .or_else(|| self.menu.item_for_key(key))
-            .or_else(|| self.hidden_delay_time_item(key))
-            .or_else(|| self.hidden_sample_slot_item(key))?;
-        let (value, fraction, marker) = item_gauge(&item)?;
+        let (value, fraction, marker) = item_gauge(&self.bound_key_item(key)?)?;
         Some(OledAuxGauge {
             value: format_display_value(Some(key), value),
             fraction,

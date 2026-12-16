@@ -381,3 +381,43 @@ fn a_slider_toast_shows_the_value_as_a_sibling_row_does() {
 
     assert_eq!(toast(&runner), "F1: Release 8.0s");
 }
+
+/// A slider reaches the rows Aux and the fader tiles reach while the menu hides them: an
+/// unselected Sampler slot's Start, and a bus Delay's Time in note mode (shown, not changed).
+#[test]
+fn a_slider_on_a_hidden_row_edits_it_like_aux_and_lights_its_bar() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    runner.instruments[0].kind = InstrumentType::Sampler;
+    runner.instruments[0].selected_sample_slot = 1;
+    runner.fx_buses[0].slots[0].fx_type = "delay".into();
+    runner.fx_buses[0].slots[0].params =
+        json!({ "timeMode": "ms", "timeMs": 250, "feedback": 0.35, "mixPct": 35 });
+    runner.rebuild_menu();
+    bind(
+        &mut runner,
+        "play.faders.0.target",
+        "instruments.0.sample.slots.1.startPct",
+    );
+    bind(
+        &mut runner,
+        "play.faders.1.target",
+        "mixer.buses.0.slot1.params.timeMs",
+    );
+    runner.instruments[0].selected_sample_slot = 0;
+    runner.fx_buses[0].slots[0].params["timeMode"] = json!("note");
+    runner.rebuild_menu();
+    open_faders(&mut runner);
+
+    grid_tap(&mut runner, 0, 7);
+    assert_eq!(toast(&runner), "F1: I1 S2 Start 99%");
+    assert_eq!(
+        runner.instruments[0].sample_playback[1].start_pct, 99,
+        "the hidden slot moved"
+    );
+    assert_eq!(bar_top(&mut runner, 0, LedColor::GREEN), Some(7));
+
+    grid_tap(&mut runner, 1, 0);
+    assert!(toast(&runner).ends_with(" 250ms"), "{}", toast(&runner));
+    assert_eq!(runner.fx_buses[0].slots[0].params["timeMs"], 250);
+    assert!(bar_top(&mut runner, 1, LedColor::GREEN).is_some());
+}

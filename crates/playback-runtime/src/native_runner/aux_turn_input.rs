@@ -71,18 +71,20 @@ impl NativeRunner {
         }
         Ok(self
             .hidden_delay_time_item(key)
-            .map(|hidden| (hidden.label.clone(), hidden_row_value(&hidden))))
+            .map(|hidden| (hidden.label.clone(), row_value_text(&hidden))))
     }
 }
 
-/// A turn on a hidden delay time row reports its stored value: in note mode Time follows the
-/// note, so there is nothing for the turn to change.
-fn hidden_row_value(item: &NativeMenuItem) -> String {
+/// The value a row shows, as a bound control reports it. A turn on a hidden delay time row
+/// reports its stored value this way: in note mode Time follows the note, so there is nothing
+/// for the turn to change.
+pub(super) fn row_value_text(item: &NativeMenuItem) -> String {
     let value = match &item.value {
         NativeMenuValue::Number { value, .. } => value.to_string(),
         NativeMenuValue::Enum { options, selected } => {
             options.get(*selected).cloned().unwrap_or_default()
         }
+        NativeMenuValue::Bool { value } => if *value { "on" } else { "off" }.into(),
         _ => return String::new(),
     };
     format_display_value(item.key.as_deref(), value)
