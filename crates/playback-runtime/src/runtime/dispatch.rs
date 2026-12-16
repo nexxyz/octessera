@@ -395,6 +395,18 @@ impl PlaybackRuntime {
                         }
                     }
                 }
+                RunnerMessage::TempoAnchor { anchor } => {
+                    if let Err(error) = host.handle_tempo_anchor(&anchor, self.sequenced_at) {
+                        self.latch_adapter_failure(
+                            error,
+                            RuntimeErrorDomain::Audio,
+                            RuntimeOperation::AudioCommand,
+                            None,
+                            None,
+                        );
+                        self.append_presentations(&mut output);
+                    }
+                }
                 RunnerMessage::RuntimeStatus { status } => {
                     if let Err(error) = self.apply_runtime_status(status, host) {
                         self.latch_adapter_failure(

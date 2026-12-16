@@ -45,6 +45,7 @@ impl NativeRunner {
         self.transport.awaiting_external_downbeat = false;
         self.play_live.rate_resyncs = [false; GRID_HEIGHT];
         self.transport.current_ppqn_pulse = 0;
+        self.transport.tempo_snap_due = true;
         self.transport.swung_ppqn_pulse = 0;
         self.transport.applied_swing = self.swing();
         self.transport.swing_before = (0, self.transport.applied_swing);

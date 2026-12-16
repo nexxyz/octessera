@@ -101,6 +101,7 @@ impl CapturedOutput {
                 | RunnerMessage::OledFrame { .. }
                 | RunnerMessage::RuntimeConfigChanged { .. }
                 | RunnerMessage::SequencedOffset { .. }
+                | RunnerMessage::TempoAnchor { .. }
                 | RunnerMessage::PresentedRuntimeErrorDismissed => {}
                 RunnerMessage::SilenceInternalAudio => self.silence_count += 1,
             }

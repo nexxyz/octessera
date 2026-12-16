@@ -64,6 +64,8 @@ pub(super) struct NativePendingState {
     pub(super) presentation_deferred: bool,
     pub(super) external_autosave_deferred: bool,
     pub(super) tile_hits: Vec<crate::protocol::TileHit>,
+    /// A retime's tempo anchor, sent with the next pulse or the next messages.
+    pub(super) tempo_anchor: Option<crate::protocol::TempoAnchor>,
     /// Stop cut the sound: the next messages start by silencing the internal audio.
     pub(super) silence_internal_audio: bool,
 }
@@ -236,6 +238,8 @@ pub(super) struct NativeTransportState {
     pub(super) step_modulation: bool,
     /// While a pulse step steps and lands the layers: its pulse is not sent yet.
     pub(super) advancing_layers: bool,
+    /// The next pulse played snaps the engine's tempo clock to it: after a rewind and a Continue.
+    pub(super) tempo_snap_due: bool,
 }
 
 impl NativeTransportState {
@@ -270,6 +274,7 @@ impl NativeTransportState {
             midi_channels_sounded: 0,
             step_modulation: false,
             advancing_layers: false,
+            tempo_snap_due: false,
         }
     }
 }
@@ -412,15 +417,13 @@ pub(super) struct NativePlayFxAssignment {
 
 /// A sounding Play FX type: the lit tile and the engine voice it drives, which a same-type sweep
 /// takeover keeps from the tile that started it. `edits` are the rows turned since it began
-/// sounding; the tile's own stored settings stay as they were. `synced` is what it plays while it
-/// follows the tempo, so a retime only changes the tempo in it.
+/// sounding; the tile's own stored settings stay as they were.
 #[derive(Clone, Debug, PartialEq)]
 pub(super) struct NativeActivePlayFx {
     pub(super) tile_id: String,
     pub(super) fx_type: String,
     pub(super) voice_id: String,
     pub(super) edits: std::collections::BTreeMap<String, i64>,
-    pub(super) synced: Option<std::collections::BTreeMap<String, Value>>,
 }
 
 impl NativeFxBus {

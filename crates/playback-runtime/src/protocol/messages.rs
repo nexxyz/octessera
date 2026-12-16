@@ -22,6 +22,37 @@ pub struct TileHit {
     pub midi_note: u8,
 }
 
+/// Where the runner's 24-PPQN clock is, for the engine's tempo clock, at the time the message
+/// sounds: `pulse` sounds then. A snap puts the engine's pulse there (Start, Continue, a
+/// relocate); a follow, on each bar while playing, leaves it and lets a small error fold into
+/// the next bar; a tempo anchor moves only the tempo (a retime). The tempo is the one everything
+/// timed in notes plays at. It never reaches MIDI out.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum TempoAnchor {
+    Snap { bpm: f64, pulse: u64 },
+    Follow { bpm: f64, pulse: u64 },
+    Tempo { bpm: f64 },
+}
+
+impl TempoAnchor {
+    /// The anchor as the engine's tempo clock takes it.
+    pub fn engine_anchor(self) -> realtime_engine::synth::TempoAnchor {
+        use realtime_engine::synth::TempoAnchor as Engine;
+        match self {
+            Self::Snap { bpm, pulse } => Engine::Snap {
+                bpm: bpm as f32,
+                pulse: pulse as f64,
+            },
+            Self::Follow { bpm, pulse } => Engine::Follow {
+                bpm: bpm as f32,
+                pulse: pulse as f64,
+            },
+            Self::Tempo { bpm } => Engine::Tempo { bpm: bpm as f32 },
+        }
+    }
+}
+
 /// When a clock read's clocks arrived: its first `at`, each next one `apart` after the one
 /// before. Clocks a host read together arrived together, `apart` zero.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -100,6 +131,9 @@ pub enum RunnerMessage {
     },
     TileHits {
         hits: Vec<TileHit>,
+    },
+    TempoAnchor {
+        anchor: TempoAnchor,
     },
     MidiEvents {
         events: Vec<MusicalEvent>,

@@ -338,30 +338,17 @@ impl PlayFxConfig {
             .collect()
     }
 
-    /// The audio-command parameters: `Note` rows become clock pulses, and a tempo-synced type
-    /// carries the tempo it follows. `None` while no row follows it, as in a fixed `Mode`.
-    pub(in crate::native_runner) fn synced_audio_params(
-        &self,
-        bpm: f64,
-    ) -> Option<BTreeMap<String, Value>> {
+    /// The audio-command parameters: `Note` rows become clock pulses, which the engine times at
+    /// its tempo clock's tempo.
+    pub(in crate::native_runner) fn audio_params(&self) -> BTreeMap<String, Value> {
         let mut params = self.audio_param_values();
-        let mut synced = false;
         for (note_key, pulses_key) in SYNCED_NOTE_PARAMS {
             if let Some(index) = params.remove(note_key).and_then(|index| index.as_i64()) {
                 let pulses = note_unit_to_pulses(play_fx_note_unit(index));
                 params.insert(pulses_key.into(), json!(pulses));
-                synced = true;
             }
         }
-        synced.then(|| {
-            params.insert("tempoBpm".into(), json!(bpm));
-            params
-        })
-    }
-
-    pub(in crate::native_runner) fn audio_params(&self, bpm: f64) -> BTreeMap<String, Value> {
-        self.synced_audio_params(bpm)
-            .unwrap_or_else(|| self.audio_param_values())
+        params
     }
 }
 

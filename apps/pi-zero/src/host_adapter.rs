@@ -6,7 +6,9 @@ mod host_adapter_store;
 mod orange_construction;
 
 use crate::audio::AudioService;
-use crate::audio_event::{musical_event_to_engine_event, tile_hit_to_engine_event};
+use crate::audio_event::{
+    musical_event_to_engine_event, tempo_anchor_to_engine_event, tile_hit_to_engine_event,
+};
 use crate::host_audio_command::send_audio_command;
 use crate::midi_host::RuntimeOutputSink;
 use crate::pi_host_core::{
@@ -277,6 +279,20 @@ impl HostAdapter for PiHostAdapter {
         at: Option<Instant>,
     ) -> Result<(), RuntimeAdapterError> {
         self.handle_runtime_tile_hit(hit, at)
+    }
+
+    fn handle_tempo_anchor(
+        &mut self,
+        anchor: &playback_runtime::TempoAnchor,
+        at: Option<Instant>,
+    ) -> Result<(), RuntimeAdapterError> {
+        if self.shutdown_pending() {
+            return Ok(());
+        }
+        let Some(audio) = &self.audio else {
+            return Ok(());
+        };
+        audio.send_realtime(tempo_anchor_to_engine_event(anchor, at))
     }
 
     fn handle_platform_effect(

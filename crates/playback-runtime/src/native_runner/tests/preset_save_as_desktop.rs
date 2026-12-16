@@ -14,6 +14,14 @@ struct DesktopStoreHost {
 }
 
 impl HostAdapter for DesktopStoreHost {
+    fn handle_tempo_anchor(
+        &mut self,
+        _anchor: &crate::protocol::TempoAnchor,
+        _at: Option<std::time::Instant>,
+    ) -> Result<(), crate::protocol::RuntimeAdapterError> {
+        Ok(())
+    }
+
     fn handle_musical_event(
         &mut self,
         event: &MusicalEvent,

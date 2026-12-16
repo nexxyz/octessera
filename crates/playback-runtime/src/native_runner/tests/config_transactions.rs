@@ -182,7 +182,6 @@ pub(crate) fn rejected_candidate_leaves_runtime_state_and_revisions_unchanged() 
         fx_type: "stutter".into(),
         voice_id: "momentary-fx:0:0".into(),
         edits: Default::default(),
-        synced: None,
     }];
     runner.grid_assign = Some(GridAssign::Sample {
         slot: 1,

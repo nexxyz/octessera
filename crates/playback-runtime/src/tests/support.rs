@@ -161,6 +161,7 @@ pub(crate) struct FakeHost {
     pub musical_events: Vec<MusicalEvent>,
     pub tile_hits: Vec<crate::protocol::TileHit>,
     pub tile_hit_at: Vec<Option<Instant>>,
+    pub tempo_anchors: Vec<(crate::protocol::TempoAnchor, Option<Instant>)>,
     pub audio_commands: Vec<RuntimeAudioCommand>,
     pub effects: Vec<RuntimePlatformEffect>,
     pub silence_calls: usize,
@@ -204,6 +205,15 @@ impl HostAdapter for FakeHost {
     ) -> Result<(), RuntimeAdapterError> {
         self.tile_hits.push(hit.clone());
         self.tile_hit_at.push(at);
+        Ok(())
+    }
+
+    fn handle_tempo_anchor(
+        &mut self,
+        anchor: &crate::protocol::TempoAnchor,
+        at: Option<std::time::Instant>,
+    ) -> Result<(), RuntimeAdapterError> {
+        self.tempo_anchors.push((*anchor, at));
         Ok(())
     }
 

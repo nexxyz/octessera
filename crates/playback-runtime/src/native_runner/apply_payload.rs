@@ -123,14 +123,9 @@ impl NativeRunner {
         );
         let source_revision = prepared.source_revision;
         self.commit_transaction_candidate(candidate, source_revision, plan)?;
-        for index in 0..self.active_play_fx.len() {
-            let assignment = self.held_play_fx_assignment(&self.active_play_fx[index]);
-            self.active_play_fx[index].synced = assignment.and_then(|assignment| {
-                assignment.config.synced_audio_params(self.note_timed_bpm())
-            });
-        }
         self.play_live.timed_bpm = None;
         self.retime_note_timed();
+        self.transport.tempo_snap_due = true;
         for held in held_play_fx {
             self.queue_audio_command(crate::protocol::RuntimeAudioCommand::MomentaryFxStop {
                 id: held.voice_id,

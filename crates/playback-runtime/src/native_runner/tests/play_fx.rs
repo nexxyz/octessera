@@ -137,7 +137,6 @@ pub(crate) fn play_fx_overlay_marks_active_and_limited_tiles() {
             fx_type: fx_type.into(),
             voice_id: format!("momentary-fx:{tile}"),
             edits: Default::default(),
-            synced: None,
         })
         .collect();
 
@@ -228,7 +227,7 @@ pub(crate) fn play_fx_map_to_grid_stores_config_and_payload_round_trips() {
 }
 
 #[test]
-pub(crate) fn a_slow_clock_drift_retimes_a_held_dub_throw_once_it_adds_up() {
+pub(crate) fn a_slow_clock_drift_retimes_the_clock_a_held_dub_throw_follows_once_it_adds_up() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.transport.sync_source = SyncSource::External;
     runner.active_play_mode = ActivePlayMode::Page(PlayMode::Fx);
@@ -247,15 +246,14 @@ pub(crate) fn a_slow_clock_drift_retimes_a_held_dub_throw_once_it_adds_up() {
             at += pulse;
             runner.observe_external_clock_tempo_at(at);
         }
-        runner
-            .outbox
-            .drain_audio_commands()
-            .iter()
-            .filter(|command| matches!(command, RuntimeAudioCommand::MomentaryFxUpdate { .. }))
-            .count()
+        usize::from(runner.pending.tempo_anchor.take().is_some())
     };
     // The first beat after the clock starts sets the tempo; whole bars measure it after that.
-    assert_eq!(clocks(&mut runner, 120.0, 24 + 96), 0);
+    assert_eq!(
+        clocks(&mut runner, 120.0, 24 + 96),
+        1,
+        "the first measured tempo"
+    );
     device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 0 }));
 
     assert_eq!(clocks(&mut runner, 120.7, 96), 0, "0.6 % is jitter");

@@ -357,11 +357,11 @@ fn clocks_read_together_are_each_timed_by_their_own_arrival() {
     assert!(lengths.first() != lengths.last(), "{lengths:?}");
 }
 
-/// A note-mode bus Delay and a held Trance Gate retime by one rule: on the same bar, once a
-/// confirmed master move of 0.5% has taken the tempo more than 0.25% off the one they were
-/// timed to, and not for a move under it.
+/// A note-mode bus Delay and the engine tempo clock a held Trance Gate follows retime by one
+/// rule: on the same bar, once a confirmed master move of 0.5% has taken the tempo more than
+/// 0.25% off the one they were timed to, and not for a move under it.
 #[test]
-fn a_bus_delay_and_a_held_play_fx_retime_on_the_same_bar() {
+fn a_bus_delay_and_the_engine_tempo_clock_retime_on_the_same_bar() {
     let gate =
         json!({ "fxType": "trance_gate", "targetKey": "master", "params": { "rateNote": 3 } });
     let mut runner = super::play_fx_takeover::mapped_runner(vec![(0, gate)]);
@@ -383,10 +383,8 @@ fn a_bus_delay_and_a_held_play_fx_retime_on_the_same_bar() {
                 }
             )
         });
-        let gate = commands
-            .iter()
-            .any(|command| matches!(command, RuntimeAudioCommand::MomentaryFxUpdate { .. }));
-        (delay, gate)
+        let clock = runner.pending.tempo_anchor.take().is_some();
+        (delay, clock)
     };
     let _ = retimes(&mut runner);
     for _ in 0..3 {

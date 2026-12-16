@@ -1,7 +1,7 @@
 use crate::host_adapter::DesktopPlaybackHostAdapter;
 use playback_runtime::{
     HostAdapter, HostMessage, MusicalEvent, RuntimeAdapterError, RuntimeAudioCommand,
-    RuntimePlatformRequest, TileHit,
+    RuntimePlatformRequest, TempoAnchor, TileHit,
 };
 
 /// A note-on or tile hit as it reached the engine, before the session stamps its time.
@@ -67,6 +67,14 @@ impl HostAdapter for LoggingAdapter {
             });
         }
         self.inner.handle_tile_hit(hit, None)
+    }
+
+    fn handle_tempo_anchor(
+        &mut self,
+        anchor: &TempoAnchor,
+        _at: Option<std::time::Instant>,
+    ) -> Result<(), RuntimeAdapterError> {
+        self.inner.handle_tempo_anchor(anchor, None)
     }
 
     fn handle_platform_effect(

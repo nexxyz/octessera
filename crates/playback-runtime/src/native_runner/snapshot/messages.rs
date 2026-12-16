@@ -97,6 +97,9 @@ impl NativeRunner {
         }
         self.append_pending_transpose_note_offs(&mut messages);
         self.append_pending_tile_hits(&mut messages);
+        if let Some(anchor) = self.pending.tempo_anchor.take() {
+            messages.push(RunnerMessage::TempoAnchor { anchor });
+        }
         for effect in persistence_effects {
             messages.push(RunnerMessage::PlatformEffects {
                 effects: vec![effect],
@@ -249,6 +252,9 @@ impl NativeRunner {
         }
         self.append_pending_transpose_note_offs(&mut messages);
         self.append_pending_tile_hits(&mut messages);
+        if let Some(anchor) = self.pending.tempo_anchor.take() {
+            messages.push(RunnerMessage::TempoAnchor { anchor });
+        }
         if self.outbox.has_platform_effects() {
             messages.push(RunnerMessage::PlatformEffects {
                 effects: self.outbox.drain_platform_effects(),

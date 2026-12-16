@@ -209,11 +209,11 @@ fn under_external_clock_an_lfo_on_bpm_does_nothing() {
     }
 }
 
-/// A running LFO on BPM retimes a note-mode bus Delay and a held Dub Throw with the clock, at
-/// most once a pulse, both to one tempo that is never more than 0.25% off the clock's; Stop puts
-/// them back on the set tempo.
+/// A running LFO on BPM retimes a note-mode bus Delay and the engine tempo clock a held Dub
+/// Throw follows, at most once a pulse and only past the 0.25% retime share, both to one tempo
+/// that is never more than that share off the clock's; Stop puts them back on the set tempo.
 #[test]
-fn a_bpm_lfo_retimes_note_mode_delays_and_held_play_fx_with_the_clock() {
+fn a_bpm_lfo_retimes_note_mode_delays_and_the_engine_tempo_clock_with_the_clock() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.fx_buses[0].slots[0].fx_type = "delay".into();
     runner.fx_buses[0].slots[0].params = json!({ "timeMode": "note", "timeNote": "1/8", "timeMs": 250, "feedback": 0.35, "mixPct": 35 });
@@ -238,24 +238,38 @@ fn a_bpm_lfo_retimes_note_mode_delays_and_held_play_fx_with_the_clock() {
 
     let (mut delay_times, mut throw_tempos) = (Vec::new(), Vec::new());
     for _ in 0..24 {
-        let commands = sent_commands(&pulse(&mut runner));
+        let messages = pulse(&mut runner);
         let clock = runner.clock_bpm();
-        for command in &commands {
+        for command in &sent_commands(&messages) {
             match command {
                 RuntimeAudioCommand::SetFxBusParam {
                     param: realtime_engine::synth::FxParamId::TimeMs,
                     value,
                     ..
                 } => delay_times.push(*value),
-                RuntimeAudioCommand::MomentaryFxUpdate { params, .. } => {
-                    throw_tempos.push(params["tempoBpm"].as_f64().unwrap());
+                RuntimeAudioCommand::MomentaryFxUpdate { .. } => {
+                    panic!("a held throw follows the engine tempo clock, not updates")
                 }
                 _ => {}
             }
         }
+        for message in &messages {
+            if let RunnerMessage::TempoAnchor {
+                anchor: crate::protocol::TempoAnchor::Tempo { bpm },
+            } = message
+            {
+                if let Some(previous) = throw_tempos.last() {
+                    assert!(
+                        (bpm - previous).abs() > previous * 0.0025,
+                        "{previous} {bpm}"
+                    );
+                }
+                throw_tempos.push(*bpm);
+            }
+        }
         let timed = runner.play_live.timed_bpm.unwrap();
         if let Some(sent) = throw_tempos.last() {
-            assert_eq!(*sent, timed, "the throw plays the delay's tempo");
+            assert_eq!(*sent, timed, "the engine clock plays the delay's tempo");
         }
         assert!(
             (timed - clock).abs() <= clock * 0.0025 + 1e-9,

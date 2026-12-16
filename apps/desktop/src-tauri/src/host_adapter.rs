@@ -235,6 +235,14 @@ impl HostAdapter for DesktopPlaybackHostAdapter {
         self.handle_runtime_tile_hit(hit, at)
     }
 
+    fn handle_tempo_anchor(
+        &mut self,
+        anchor: &playback_runtime::TempoAnchor,
+        at: Option<Instant>,
+    ) -> Result<(), RuntimeAdapterError> {
+        self.handle_runtime_tempo_anchor(anchor, at)
+    }
+
     fn handle_platform_effect(
         &mut self,
         request: &RuntimePlatformRequest,

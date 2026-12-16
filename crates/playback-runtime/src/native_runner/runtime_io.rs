@@ -1,4 +1,4 @@
-use crate::protocol::{ClockArrival, RunnerMessage};
+use crate::protocol::{ClockArrival, RunnerMessage, TempoAnchor};
 use crate::timing_units::{BAR_PULSES, BEAT_PULSES};
 
 use super::held_keys::KeyEvent;
@@ -14,7 +14,8 @@ impl NativeRunner {
         if pulses == 0 {
             self.advance_lfo_sub_pulse()?;
             let events = self.play_stopped_arp_turns();
-            self.push_pulse_output(&mut out, events, 0);
+            let retime = self.pending.tempo_anchor.take();
+            self.push_pulse_output(&mut out, events, 0, retime);
         }
         self.play_clock_pulses(pulses, &mut out)?;
         if self.outbox.has_platform_effects() {
@@ -58,6 +59,7 @@ impl NativeRunner {
             self.prime_layer_origins();
             return self.start_on_the_downbeat();
         }
+        self.transport.tempo_snap_due = true;
         self.resume_arp_clocks();
         self.messages_with_snapshot()
     }
@@ -89,7 +91,8 @@ impl NativeRunner {
     fn play_origin_steps_now(&mut self) -> Result<Vec<RunnerMessage>, String> {
         let events = self.advance_due_layer_ticks()?;
         let mut out = Vec::new();
-        self.push_pulse_output(&mut out, events, 0);
+        let anchor = self.pulse_tempo_anchor();
+        self.push_pulse_output(&mut out, events, 0, anchor);
         out.extend(self.messages_with_snapshot()?);
         Ok(out)
     }
@@ -156,7 +159,8 @@ impl NativeRunner {
             // A Step Rate or Scan Unit set while Start waited sets the length of the first step.
             self.prime_layer_origins();
             let events = self.advance_due_layer_ticks()?;
-            self.push_pulse_output(&mut out, events, 0);
+            let anchor = self.pulse_tempo_anchor();
+            self.push_pulse_output(&mut out, events, 0, anchor);
             out.extend(self.clock_status_messages()?);
         }
         while remaining > 0 {
@@ -182,6 +186,9 @@ impl NativeRunner {
                 self.prime_layer_origins();
                 self.append_pending_transpose_note_offs(&mut out);
                 let events = self.advance_due_layer_ticks()?;
+                if let Some(anchor) = self.pulse_tempo_anchor() {
+                    out.push(RunnerMessage::TempoAnchor { anchor });
+                }
                 self.append_music_first_audio_commands(&mut out);
                 self.push_routed_events(&mut out, events, at);
                 out.extend(self.clock_status_messages()?);
@@ -263,21 +270,27 @@ impl NativeRunner {
                     .for_each(|(_, events)| strike_nothing(events));
             }
             let at = arrived.unwrap_or((f64::from(pulse) * pulse_nanos).round() as u64);
-            self.push_pulse_output(out, events, at);
+            let anchor = self.pulse_tempo_anchor();
+            self.push_pulse_output(out, events, at, anchor);
         }
         Ok(())
     }
 
-    /// Pushes a pulse's output `at` nanos after the stamp. A drain during the step (a binding
-    /// changing a scan setting) ends its notes before the step's own notes start.
+    /// Pushes a pulse's output `at` nanos after the stamp, with its tempo anchor. A drain during
+    /// the step (a binding changing a scan setting) ends its notes before the step's own notes
+    /// start.
     fn push_pulse_output(
         &mut self,
         out: &mut Vec<RunnerMessage>,
         events: RoutedMusicalEvents,
         at: u64,
+        anchor: Option<TempoAnchor>,
     ) {
         if at != 0 {
             out.push(RunnerMessage::SequencedOffset { nanos: at });
+        }
+        if let Some(anchor) = anchor {
+            out.push(RunnerMessage::TempoAnchor { anchor });
         }
         self.append_music_first_audio_commands(out);
         self.append_pending_transpose_note_offs(out);
