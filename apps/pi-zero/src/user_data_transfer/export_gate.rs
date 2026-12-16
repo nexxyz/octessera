@@ -27,7 +27,7 @@ fn stop_value(stop: TransportStop) -> u8 {
 }
 
 pub(super) const EXPORT_CONFIRM_LIFETIME: Duration = Duration::from_secs(60);
-const TRANSPORT_STOP_WAIT: Duration = if cfg!(test) {
+pub(super) const TRANSPORT_STOP_WAIT: Duration = if cfg!(test) {
     Duration::from_millis(400)
 } else {
     Duration::from_secs(3)
@@ -234,7 +234,7 @@ pub(super) fn run_export<M: ProcessMemory, T>(
 /// Waits until the runtime has stopped the transport an approval asked it to stop; a request
 /// nobody answered in time is withdrawn, so a loop that recovers later does not stop playback.
 pub(super) fn wait_for_transport_stop(inner: &TransferInner) -> bool {
-    let deadline = Instant::now() + TRANSPORT_STOP_WAIT;
+    let deadline = Instant::now() + inner.transport_stop_wait();
     loop {
         if inner.stop_requested.load(Ordering::Acquire) == STOP_NONE {
             return true;

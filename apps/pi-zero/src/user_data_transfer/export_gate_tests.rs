@@ -220,6 +220,10 @@ impl crate::audio_priority::ProcessMemory for WatchingMemory {
 fn playback_stays_held_until_the_memory_lock_is_back() {
     let (service, root, _code) = open("export-gate-hold");
     let _acker = StopAcker::start(&service);
+    service
+        .inner
+        .transport_stop_ms
+        .store(30_000, Ordering::Relaxed);
     let hold = service.playback_hold_flag();
     let calls = Arc::new(Mutex::new(Vec::new()));
     let memory = WatchingMemory {
@@ -247,6 +251,10 @@ fn playback_stays_held_until_the_memory_lock_is_back() {
 fn a_failed_export_still_relocks_before_playback_is_released() {
     let (service, root, _code) = open("export-gate-hold-error");
     let _acker = StopAcker::start(&service);
+    service
+        .inner
+        .transport_stop_ms
+        .store(30_000, Ordering::Relaxed);
     let hold = service.playback_hold_flag();
     let calls = Arc::new(Mutex::new(Vec::new()));
     let memory = WatchingMemory {
