@@ -107,7 +107,7 @@ impl NativeRunner {
         if let Value::Object(config) = &mut behavior_config {
             config.retain(|field, _| !unreadable.contains(field));
         }
-        self.set_layer_behavior_config(layer_index, behavior_id, behavior_config);
+        self.set_layer_behavior_config(layer_index, behavior_config);
         self.pending
             .lenient_load_fields
             .extend(unreadable.into_iter().map(|field| (layer_index, field)));
@@ -125,7 +125,7 @@ impl NativeRunner {
         let config = self.layer_behavior_config(layer_index);
         let shown = self.config_with_shown_settings(layer_index, &config)?;
         self.replace_layer_engine_with_config(layer_index, behavior, shown, None)?;
-        self.set_layer_behavior_config(layer_index, &behavior_id, config);
+        self.set_layer_behavior_config(layer_index, config);
         self.mark_fast_autosave_dirty();
         Ok(())
     }

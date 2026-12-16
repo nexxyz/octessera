@@ -63,7 +63,7 @@ impl NativeRunner {
         let config = self.layer_behavior_config(layer_index);
         let mut object = config.as_object().cloned().unwrap_or_default();
         object.insert("mode".into(), Value::from(state.mode.as_str()));
-        self.set_layer_behavior_config(layer_index, "looper", Value::Object(object));
+        self.set_layer_behavior_config(layer_index, Value::Object(object));
         let label = if state.mode.as_str() == "play" {
             "Play"
         } else {
@@ -83,7 +83,7 @@ impl NativeRunner {
             .ok_or_else(|| format!("unsupported native behavior `{behavior_id}`"))?;
         let config = self.layer_behavior_config(layer_index);
         self.replace_layer_engine_with_config(layer_index, behavior, config.clone(), None)?;
-        self.set_layer_behavior_config(layer_index, &behavior_id, config);
+        self.set_layer_behavior_config(layer_index, config);
         Ok(())
     }
 }

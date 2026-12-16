@@ -114,22 +114,9 @@ impl NativeRunner {
             return Ok(());
         }
 
-        let previous = self.active_layer();
-        let previous_behavior_id = previous.behavior_id.clone();
-        let previous_config = previous.behavior_config.clone();
-        self.remember_layer_behavior_config(
-            self.active_layer_index,
-            &previous_behavior_id,
-            previous_config,
-        );
-
         let behavior_id = self.layers[next_index].behavior_id.clone();
         platform_core::get_native_behavior(&behavior_id)
             .ok_or_else(|| format!("unsupported native behavior `{behavior_id}`"))?;
-        let behavior_config = self.layers[next_index]
-            .behavior_config
-            .is_null()
-            .then(|| self.remembered_layer_behavior_config(next_index, &behavior_id));
         let profile = self.interpretation_profile_for_layer(next_index);
         let mapping = self.mapping_config_for_layer(next_index);
         let random_seed = self.layer_random_seed(next_index);
@@ -137,9 +124,6 @@ impl NativeRunner {
         next.engine.set_interpretation_profile(profile);
         next.engine.set_mapping_config(mapping);
         next.engine.set_random_seed(random_seed);
-        if let Some(behavior_config) = behavior_config {
-            next.behavior_config = behavior_config;
-        }
 
         self.active_layer_index = next_index;
         self.display.hdmi.source_layer_index = next_index;

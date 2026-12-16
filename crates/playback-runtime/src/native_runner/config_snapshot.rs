@@ -1,5 +1,4 @@
 use super::*;
-use std::collections::BTreeMap;
 
 pub struct NativeConfigSnapshot {
     revision: u64,
@@ -71,7 +70,7 @@ struct NativeLayerConfigSnapshot {
     behavior_id: String,
     step_pulses: u32,
     behavior_config: Value,
-    behavior_config_history: BTreeMap<String, Value>,
+    behavior_memory: super::type_memory::TypeMemory,
     seeded: bool,
     name: String,
     auto_name: bool,
@@ -238,7 +237,7 @@ impl NativeConfigSnapshot {
                 behavior_id: layer.behavior_id.clone(),
                 step_pulses: runner.layer_step_rate_pulses(index),
                 behavior_config: layer.behavior_config.clone(),
-                behavior_config_history: layer.behavior_config_history.clone(),
+                behavior_memory: layer.behavior_memory.clone(),
                 seeded: layer.seeded,
                 name: if layer.auto_name {
                     layer.behavior_id.clone()
@@ -340,10 +339,8 @@ impl NativeLayerConfigSnapshot {
                 json!(note_unit_from_pulses(self.step_pulses)),
             );
         }
-        for (behavior_id, config) in self.behavior_config_history {
-            if behavior_id != self.behavior_id && !config.is_null() {
-                build.insert(behavior_id, config);
-            }
+        for (behavior_id, config) in self.behavior_memory.members() {
+            build.insert(behavior_id.clone(), config.clone());
         }
         if self.behavior_id != "none" {
             let active = match self.behavior_config {

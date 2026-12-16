@@ -5,43 +5,38 @@ use std::collections::BTreeMap;
 use super::NativeRunner;
 
 impl NativeRunner {
-    pub(super) fn remember_layer_behavior_config(
+    /// Layer `layer_index` leaves the behavior it plays for `behavior_id`: its memory keeps the
+    /// old behavior's settings and hands back the new one's, or `Null` (a fresh world's) on its
+    /// first use.
+    pub(super) fn switch_layer_behavior_config(
+        &mut self,
+        layer_index: usize,
+        behavior_id: &str,
+    ) -> Value {
+        let Some(layer) = self.layers.get_mut(layer_index) else {
+            return Value::Null;
+        };
+        let old_config = std::mem::take(&mut layer.behavior_config);
+        layer
+            .behavior_memory
+            .switch(&layer.behavior_id, old_config, behavior_id, |_| Value::Null)
+    }
+
+    /// Takes back a `switch_layer_behavior_config` to `behavior_id` whose world could not start:
+    /// the layer plays `previous_id` with the settings it had.
+    pub(super) fn undo_behavior_config_switch(
         &mut self,
         layer_index: usize,
         behavior_id: &str,
         config: Value,
+        previous_id: &str,
     ) {
-        if behavior_id == "none" || config.is_null() {
-            return;
+        if let Some(layer) = self.layers.get_mut(layer_index) {
+            layer.behavior_config =
+                layer
+                    .behavior_memory
+                    .switch(behavior_id, config, previous_id, |_| Value::Null);
         }
-        let Some(layer) = self.layers.get_mut(layer_index) else {
-            return;
-        };
-        layer
-            .behavior_config_history
-            .insert(behavior_id.into(), config);
-    }
-
-    pub(super) fn remembered_layer_behavior_config(
-        &self,
-        layer_index: usize,
-        behavior_id: &str,
-    ) -> Value {
-        if behavior_id == "none" {
-            return Value::Null;
-        }
-        let Some(layer) = self.layers.get(layer_index) else {
-            return Value::Null;
-        };
-        layer
-            .behavior_config_history
-            .get(behavior_id)
-            .or_else(|| {
-                (layer.behavior_id == behavior_id && !layer.behavior_config.is_null())
-                    .then_some(&layer.behavior_config)
-            })
-            .cloned()
-            .unwrap_or(Value::Null)
     }
 
     pub(super) fn apply_layer_behavior_config_deltas(
@@ -150,7 +145,7 @@ impl NativeRunner {
             )?;
         }
         if mark_autosave {
-            self.set_layer_behavior_config(layer_index, behavior_id.as_str(), engine_config);
+            self.set_layer_behavior_config(layer_index, engine_config);
             for field in fields {
                 let key = format!("layers.{layer_index}.build.{behavior_id}.{field}");
                 if let Some(value) = next_config.get(field).cloned() {
@@ -264,7 +259,7 @@ impl NativeRunner {
             );
             config.insert(key, value);
         }
-        self.set_layer_behavior_config(layer_index, behavior_id, Value::Object(config));
+        self.set_layer_behavior_config(layer_index, Value::Object(config));
     }
 
     /// The layer's config with every settings row it does not read filled from the running world
@@ -334,16 +329,10 @@ impl NativeRunner {
         self.apply_layer_behavior_config_deltas(layer_index, &[(field.into(), value)])
     }
 
-    pub(super) fn set_layer_behavior_config(
-        &mut self,
-        layer_index: usize,
-        behavior_id: &str,
-        config: Value,
-    ) {
+    pub(super) fn set_layer_behavior_config(&mut self, layer_index: usize, config: Value) {
         if let Some(layer) = self.layers.get_mut(layer_index) {
-            layer.behavior_config = config.clone();
+            layer.behavior_config = config;
         }
-        self.remember_layer_behavior_config(layer_index, behavior_id, config);
     }
 
     pub(super) fn layer_behavior_config(&self, layer_index: usize) -> Value {

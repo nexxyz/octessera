@@ -25,8 +25,6 @@ impl NativeRunner {
         if changed.is_empty() {
             return;
         }
-        let config = layer.behavior_config.clone();
-        self.remember_layer_behavior_config(layer_index, "sequencer", config);
         for (field, page) in changed {
             let key = self.behavior_setting_key(layer_index, field);
             self.set_behavior_config_menu_value(&key, &page);

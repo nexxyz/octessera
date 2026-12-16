@@ -65,12 +65,7 @@ fn apply_layer_identity_payload(runner: &mut NativeRunner, index: usize, layer: 
                 .map(|layer| layer.behavior_id.clone())
                 .unwrap_or_else(|| "none".into());
             if previous_behavior_id != behavior_id {
-                runner.remember_layer_behavior_config(
-                    index,
-                    &previous_behavior_id,
-                    runner.layer_behavior_config(index),
-                );
-                let next_config = runner.remembered_layer_behavior_config(index, behavior_id);
+                let next_config = runner.switch_layer_behavior_config(index, behavior_id);
                 if let Some(layer) = runner.layers.get_mut(index) {
                     layer.behavior_config = next_config;
                 }
@@ -125,14 +120,17 @@ fn apply_layer_build_payload(
         }
     }
     let layer = &mut runner.layers[index];
-    layer.behavior_config_history = build
-        .behaviors
-        .iter()
-        .filter(|(behavior_id, config)| {
-            config.is_object() && super::super::behavior_settings::is_behavior_block(behavior_id)
-        })
-        .map(|(behavior_id, config)| (behavior_id.clone(), config.clone()))
-        .collect();
+    layer.behavior_memory = super::super::type_memory::TypeMemory::from_members(
+        build
+            .behaviors
+            .iter()
+            .filter(|(id, config)| {
+                **id != behavior_id
+                    && config.is_object()
+                    && super::super::behavior_settings::is_behavior_block(id)
+            })
+            .map(|(id, config)| (id.clone(), config.clone())),
+    );
     if let Some(config) = build.behavior_config(&behavior_id) {
         layer.behavior_config = config;
     }

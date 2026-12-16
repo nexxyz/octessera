@@ -158,7 +158,7 @@ fn a_layer_with_no_config_shows_and_resets_to_its_boids_and_orbit_count() {
     ] {
         let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
         select_behavior(&mut runner, behavior);
-        runner.set_layer_behavior_config(0, behavior, json!({}));
+        runner.set_layer_behavior_config(0, json!({}));
         runner.rebuild_menu();
         assert_eq!(menu_number(&runner, 0, key), default, "{behavior} row");
 
@@ -171,7 +171,7 @@ fn a_layer_with_no_config_shows_and_resets_to_its_boids_and_orbit_count() {
                 Some(json!({ "activeCount": count })),
             )
             .unwrap();
-        runner.set_layer_behavior_config(0, behavior, json!({}));
+        runner.set_layer_behavior_config(0, json!({}));
         runner.rebuild_menu();
         assert_eq!(
             menu_number(&runner, 0, key),

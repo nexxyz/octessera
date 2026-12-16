@@ -26,7 +26,7 @@ impl NativeRunner {
         let config = if behavior_id == self.active_behavior().id() {
             self.active_layer().behavior_config.clone()
         } else {
-            self.remembered_layer_behavior_config(self.active_layer_index, &behavior_id)
+            self.switch_layer_behavior_config(self.active_layer_index, &behavior_id)
         };
         if let Some(layer) = self.layers.get_mut(self.active_layer_index) {
             layer.behavior_id = behavior_id.clone();
@@ -37,7 +37,7 @@ impl NativeRunner {
             config.clone(),
             None,
         )?;
-        self.set_layer_behavior_config(self.active_layer_index, &behavior_id, config);
+        self.set_layer_behavior_config(self.active_layer_index, config);
         Ok(())
     }
 

@@ -203,9 +203,10 @@ pub(crate) fn snapshot_owns_inactive_grid_layer_link_audio_and_sample_config() {
     runner.fx_buses[0].volume_pct = 63;
     runner.switch_active_engine(1).unwrap();
     runner.layers[1].behavior_config = json!({ "opaque": { "extension": true } });
-    runner.layers[1]
-        .behavior_config_history
-        .insert("life".into(), json!({ "historyExtension": [4, 5] }));
+    runner.layers[1].behavior_memory = super::super::type_memory::TypeMemory::from_members([(
+        "life".to_string(),
+        json!({ "historyExtension": [4, 5] }),
+    )]);
     runner.layers[1].name = "quiet machine".into();
     runner.layers[1].auto_name = false;
 
