@@ -217,6 +217,25 @@ fn the_strip_does_nothing_while_no_layer_is_on_or_eligible_and_follows_eligibili
     );
 }
 
+#[test]
+fn a_sampler_defaults_row_lets_a_held_strip_go_of_the_slot_it_no_longer_bends() {
+    let mut runner = strip_runner();
+    runner.instruments[0].kind = InstrumentType::Sampler;
+    runner.instruments[0].sample_follow_transpose = true;
+    runner.instruments[0].bend_range = 12;
+    device_input(&mut runner, json!({ "type": "grid_press", "x": 7, "y": 7 }));
+    let held = settle(&mut runner, Duration::from_millis(100));
+    assert_eq!(position(&bend_events(&held)), Some(bend_position(12.0)));
+
+    runner.rebuild_menu();
+    let mut messages =
+        super::in_place_menu_actions::confirm_key(&mut runner, "instruments.0.typeDefaults");
+    messages.extend(runner.messages_without_snapshot().unwrap());
+    assert!(!runner.instruments[0].sample_follow_transpose);
+    let events = bend_events(&messages);
+    assert_eq!(position(&events), Some(8192), "the slot is back at center");
+}
+
 fn factory_strip_runner(slot: usize) -> NativeRunner {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner

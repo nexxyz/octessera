@@ -74,6 +74,7 @@ impl NativeRunner {
             &defaults,
             &mut self.instruments[index],
         );
+        self.queue_slot_bends();
         self.rebase_modulation_keys_under(&format!("instruments.{index}.{block}."));
         self.queue_instrument_slot_config(index);
         self.mark_fast_autosave_dirty();
