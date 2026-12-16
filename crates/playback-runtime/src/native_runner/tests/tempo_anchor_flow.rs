@@ -49,7 +49,10 @@ fn stopped() -> (PlaybackRuntime, NativeRunner, FakeHost, Instant) {
     let now = Instant::now();
     runner.test_set_display_time(now);
     let mut runtime = PlaybackRuntime::new(RuntimeConfig::default());
-    let mut host = FakeHost::default();
+    let mut host = FakeHost {
+        clock: Some(now),
+        ..FakeHost::default()
+    };
     let startup = runner.messages_with_snapshot().unwrap();
     runtime
         .dispatch_runner_messages(startup, &mut runner, &mut host)
@@ -63,7 +66,8 @@ fn stopped() -> (PlaybackRuntime, NativeRunner, FakeHost, Instant) {
     (runtime, runner, host, now)
 }
 
-/// Plays `duration` in 8 ms loop turns, as the board loop does, with the runner's clock along.
+/// Plays `duration` in 8 ms loop turns, as the board loop does, with the runner's and the host's
+/// clocks along.
 fn play_for(
     runtime: &mut PlaybackRuntime,
     runner: &mut NativeRunner,
@@ -75,6 +79,7 @@ fn play_for(
     for _ in 0..duration.as_millis() / turn.as_millis() {
         *now += turn;
         runner.test_set_display_time(*now);
+        host.clock = Some(*now);
         runtime.advance_duration(turn, runner, host).unwrap();
     }
 }
@@ -145,4 +150,118 @@ fn bpm_lfo_retimes_are_stamped_with_their_own_pulse_or_not_at_all() {
             latest = Some(*at);
         }
     }
+}
+
+fn take_anchors(host: &mut FakeHost) -> Vec<(TempoAnchor, Option<Instant>)> {
+    std::mem::take(&mut host.tempo_anchors)
+}
+
+/// The whole user flow, as the host's engine clock hears it: Start snaps it to pulse 0, every
+/// bar follows, Pause and Continue snap it to the pulse playing on, a BPM edit retimes it, a
+/// patch load snaps it at the loaded tempo, and after a Panic the next bar still follows.
+#[test]
+fn a_played_patch_anchors_the_engine_clock_through_every_transport_move() {
+    let (mut runtime, mut runner, mut host, mut now) = stopped();
+    let close = |at: Instant, expected: Instant| {
+        let off = at.max(expected) - at.min(expected);
+        assert!(off < Duration::from_millis(1), "{off:?} off");
+    };
+
+    press_play(&mut runtime, &mut runner, &mut host);
+    let [(start, Some(start_at))] = take_anchors(&mut host)[..] else {
+        panic!("Start sends one stamped anchor");
+    };
+    assert_eq!(
+        start,
+        TempoAnchor::Snap {
+            bpm: 120.0,
+            pulse: 0
+        }
+    );
+
+    play_for(&mut runtime, &mut runner, &mut host, &mut now, PULSE * 100);
+    let [(bar, Some(bar_at))] = take_anchors(&mut host)[..] else {
+        panic!("one stamped anchor in the first bar and a bit");
+    };
+    assert_eq!(
+        bar,
+        TempoAnchor::Follow {
+            bpm: 120.0,
+            pulse: 96
+        }
+    );
+    close(bar_at, start_at + PULSE * 96);
+
+    press_play(&mut runtime, &mut runner, &mut host);
+    play_for(&mut runtime, &mut runner, &mut host, &mut now, PULSE * 10);
+    let paused_on = runner.transport.current_ppqn_pulse;
+    press_play(&mut runtime, &mut runner, &mut host);
+    play_for(&mut runtime, &mut runner, &mut host, &mut now, PULSE * 3);
+    let [(resumed, Some(resumed_at)), ..] = take_anchors(&mut host)[..] else {
+        panic!("Continue sends a stamped anchor");
+    };
+    assert_eq!(
+        resumed,
+        TempoAnchor::Snap {
+            bpm: 120.0,
+            pulse: paused_on + 1
+        }
+    );
+    assert!(resumed_at > bar_at);
+
+    assert!(runner.menu.focus_item_key("transport.bpm"));
+    input(
+        &mut runtime,
+        &mut runner,
+        &mut host,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
+    input(
+        &mut runtime,
+        &mut runner,
+        &mut host,
+        json!({ "type": "encoder_turn", "delta": 10, "id": "main" }),
+    );
+    input(
+        &mut runtime,
+        &mut runner,
+        &mut host,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
+    let bpm = runner.transport.bpm;
+    assert_eq!(
+        take_anchors(&mut host),
+        [(TempoAnchor::Tempo { bpm }, None)]
+    );
+
+    let mut payload = runner.config_payload();
+    payload["runtimeConfig"]["transport"]["bpm"] = json!(100);
+    let before_load = runner.transport.current_ppqn_pulse;
+    runner.apply_config_payload(payload).unwrap();
+    play_for(&mut runtime, &mut runner, &mut host, &mut now, PULSE * 2);
+    let loaded_on = runner.transport.current_ppqn_pulse;
+    let anchors = take_anchors(&mut host);
+    let [(loaded, Some(_)), ..] = anchors[..] else {
+        panic!("the load snaps on its next pulse: {anchors:?}");
+    };
+    let TempoAnchor::Snap { bpm, pulse } = loaded else {
+        panic!("{loaded:?}");
+    };
+    assert_eq!((bpm, pulse), (100.0, before_load + 1));
+
+    runtime.panic(&mut host).unwrap();
+    let next_bar = (loaded_on / 96 + 1) * 96;
+    play_for(&mut runtime, &mut runner, &mut host, &mut now, PULSE * 130);
+    let follows = take_anchors(&mut host)
+        .into_iter()
+        .filter(|(anchor, at)| at.is_some() && matches!(anchor, TempoAnchor::Follow { .. }))
+        .map(|(anchor, _)| anchor)
+        .collect::<Vec<_>>();
+    assert_eq!(
+        follows.first(),
+        Some(&TempoAnchor::Follow {
+            bpm: 100.0,
+            pulse: next_bar
+        })
+    );
 }

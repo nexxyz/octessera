@@ -373,17 +373,21 @@ fn a_bus_delay_and_the_engine_tempo_clock_retime_on_the_same_bar() {
     clocks(&mut runner, &mut at, 120.0, 24 + 96);
     let _ = super::play_fx_takeover::press(&mut runner, 0);
     let retimes = |runner: &mut NativeRunner| {
-        let commands = runner.outbox.drain_audio_commands();
-        let delay = commands.iter().any(|command| {
-            matches!(
-                command,
-                RuntimeAudioCommand::SetFxBusParam {
-                    param: realtime_engine::synth::FxParamId::TimeMs,
-                    ..
-                }
-            )
+        let messages = runner.messages_with_snapshot().unwrap();
+        let delay = messages.iter().any(|message| {
+            matches!(message, RunnerMessage::AudioCommands { commands } if commands.iter().any(
+                |command| matches!(
+                    command,
+                    RuntimeAudioCommand::SetFxBusParam {
+                        param: realtime_engine::synth::FxParamId::TimeMs,
+                        ..
+                    }
+                )
+            ))
         });
-        let clock = runner.pending.tempo_anchor.take().is_some();
+        let clock = messages
+            .iter()
+            .any(|message| matches!(message, RunnerMessage::TempoAnchor { .. }));
         (delay, clock)
     };
     let _ = retimes(&mut runner);
