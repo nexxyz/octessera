@@ -44,6 +44,7 @@ fn inactive_instrument_blocks(
     let defaults = instrument_defaults(index);
     INSTRUMENT_TYPE_BLOCKS
         .into_iter()
+        .map(|(_, block)| block)
         .filter(move |block| Some(*block) != active)
         .filter_map(move |block| Some((block, defaults?.get(block)?)))
 }

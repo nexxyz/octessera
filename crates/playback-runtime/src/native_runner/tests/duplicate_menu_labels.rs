@@ -19,7 +19,6 @@
 
 use super::*;
 use crate::native_menu::{NativeMenuAction, NativeMenuItem, NativeMenuValue};
-use crate::native_runner::instrument_type::INSTRUMENT_TYPE_BLOCKS;
 use std::collections::{BTreeMap, BTreeSet};
 
 /// Each page under `node` (its path from the root) whose rows repeat a label, with the label.
@@ -87,7 +86,7 @@ fn typed_slot(runner: &NativeRunner, key: &str) -> Option<(String, String)> {
     let index = |at: usize| parts.get(at)?.parse::<usize>().ok();
     let (slot, active) = match parts.as_slice() {
         ["layers", _, "build", _, _, ..] => (3, runner.layers.get(index(1)?)?.behavior_id.clone()),
-        ["instruments", _, block, ..] if INSTRUMENT_TYPE_BLOCKS.contains(block) => {
+        ["instruments", _, block, ..] if InstrumentType::from_type_block(block).is_some() => {
             let kind = runner.instruments.get(index(1)?)?.kind;
             (2, kind.type_block().unwrap_or("none").into())
         }
