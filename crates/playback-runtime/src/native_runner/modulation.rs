@@ -147,7 +147,9 @@ impl NativeRunner {
         } else if let Some((index, field)) = parse_instrument_binding_key(key) {
             return self.apply_instrument_param_binding(index, field, value);
         } else if let Some((index, slot, field)) = parse_fx_bus_binding_key(key) {
-            let slot_index = ["slot1", "slot2", "slot3"].iter().position(|s| *s == slot);
+            let slot_index = slot
+                .strip_prefix("slot")
+                .and_then(super::NativeFxBus::slot_index);
             let Some(bus) = self.fx_buses.get_mut(index) else {
                 return false;
             };

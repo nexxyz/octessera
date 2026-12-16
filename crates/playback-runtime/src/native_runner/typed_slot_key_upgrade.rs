@@ -145,7 +145,7 @@ fn move_params_under_types(runtime: &mut Value, types: &mut SlotTypes) {
         .pointer_mut("/mixer/buses")
         .and_then(Value::as_array_mut);
     for (bus, value) in buses.into_iter().flatten().enumerate() {
-        for slot in 1..=3 {
+        for slot in 1..=super::state_types::FX_BUS_SLOT_COUNT {
             if let Some(object) = value.get_mut(format!("slot{slot}")) {
                 record(
                     format!("mixer.buses.{bus}.slot{slot}"),

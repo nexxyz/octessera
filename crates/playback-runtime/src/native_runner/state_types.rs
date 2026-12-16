@@ -307,10 +307,13 @@ impl Default for FxSlot {
     }
 }
 
+/// The FX slots of each bus, `slot1` to `slot3` in its keys.
+pub(super) const FX_BUS_SLOT_COUNT: usize = 3;
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct NativeFxBus {
     pub(crate) name: String,
-    pub(crate) slots: [FxSlot; 3],
+    pub(crate) slots: [FxSlot; FX_BUS_SLOT_COUNT],
     pub(crate) pan_pos: u8,
     pub(crate) volume_pct: u8,
     pub(crate) auto_name: bool,
