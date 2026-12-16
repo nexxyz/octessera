@@ -197,6 +197,21 @@ impl NativeRunner {
         }
     }
 
+    /// After the patch's tempo went from `from_bpm` to `to_bpm`, plays the rest of each turn
+    /// waiting while the transport does not play at the new tempo, as a turn on the warped clock
+    /// plays the rest of its Speed at it.
+    pub(super) fn retime_stopped_arp_turns(&mut self, from_bpm: f64, to_bpm: f64) {
+        let now = self.display.transients.now();
+        for pool in self.link_arp.pools.iter_mut().flatten() {
+            if let Some(ArpTime::Stopped(next)) = pool.next {
+                let rest = next
+                    .saturating_duration_since(now)
+                    .mul_f64(from_bpm / to_bpm);
+                pool.next = Some(ArpTime::Stopped(now + rest));
+            }
+        }
+    }
+
     /// Takes the layer's Retrig hits' keys whose presence ended by now out of their pools.
     pub(super) fn close_arp_windows(&mut self, layer_index: usize) {
         let Some(now) = self.arp_now() else {

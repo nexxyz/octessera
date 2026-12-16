@@ -71,6 +71,28 @@ fn stopped_or_paused_held_keys_arpeggiate_at_the_set_tempo() {
     }
 }
 
+/// A BPM turn while stopped reaches the turn already waiting: the rest of its Speed plays at the
+/// new tempo, as a playing pool's turn does, and the turn after it a whole Speed later.
+#[test]
+fn a_stopped_arp_takes_a_tempo_change_on_its_next_turn() {
+    let start = Instant::now();
+    let mut runner = stopped_keyboard(start);
+    let step = sixteenth(&runner);
+    down(&mut runner, 64);
+    down(&mut runner, 60);
+    runner.display.transients.set_test_now(start + step / 2);
+    super::super::tempo_modulation::set_menu_number(&mut runner, "transport.bpm", 60);
+    let slow = sixteenth(&runner);
+    assert_eq!(slow, step * 2);
+    let next = start + step / 2 + slow / 2;
+    assert_eq!(runner.next_arp_deadline(), Some(next));
+    runner.display.transients.set_test_now(start + step);
+    assert!(tick(&mut runner).is_empty(), "the old tempo's turn is gone");
+    runner.display.transients.set_test_now(next);
+    assert_eq!(tick(&mut runner), [60]);
+    assert_eq!(runner.next_arp_deadline(), Some(next + slow));
+}
+
 /// A chord held down while playing goes on arpeggiating at the patch's tempo through a Pause, as
 /// through Play from Stopped: the keys still down stay in their pool, the next turn a sixteenth
 /// after the one played at Pause rather than at once. A Stop from the Play key,
