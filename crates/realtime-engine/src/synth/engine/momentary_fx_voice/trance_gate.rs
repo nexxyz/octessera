@@ -1,4 +1,4 @@
-use super::{pct_param, synced_len, GainRamp, ENVELOPE_MS};
+use super::{param_f32, pct_param, synced_len, GainRamp, ENVELOPE_MS};
 use serde_json::Value;
 use std::collections::BTreeMap;
 
@@ -15,7 +15,11 @@ pub struct TranceGateParams {
 impl TranceGateParams {
     pub(super) fn from_map(params: &BTreeMap<String, Value>, sample_rate: u32) -> Self {
         Self {
-            period: synced_len(params, "ratePulses", 6.0, sample_rate),
+            period: if params.contains_key("rateHz") {
+                sample_rate as f32 / param_f32(params, "rateHz", 8.0).clamp(1.0, 32.0)
+            } else {
+                synced_len(params, "ratePulses", 6.0, sample_rate)
+            },
             depth: pct_param(params, "depthPct", 100.0),
             smooth: pct_param(params, "smoothPct", 20.0),
         }

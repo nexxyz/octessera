@@ -25,6 +25,9 @@ impl NativeRunner {
         if self.apply_play_fx_menu_state() {
             if let Some((_, param)) = play_fx_param_key(key) {
                 self.update_held_play_fx_param(param);
+                if param.ends_with("Mode") {
+                    self.with_menu_config(|menu, config| menu.show_play_fx_rows(config));
+                }
             }
             self.rebase_and_recompose_modulation_key(key);
             self.mark_fast_autosave_dirty();

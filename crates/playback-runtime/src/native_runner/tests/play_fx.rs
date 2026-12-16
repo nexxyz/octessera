@@ -313,7 +313,13 @@ fn play_fx_setups_save_the_shape_they_load_from() {
     let wire = json!({
         "fxType": "dub_throw",
         "targetKey": "instrument_2",
-        "params": { "delayNote": 7, "feedbackPct": 55, "mixPct": 40 }
+        "params": {
+            "delayMode": 1,
+            "delayMs": 500,
+            "delayNote": 7,
+            "feedbackPct": 55,
+            "mixPct": 40
+        }
     });
     let config = super::super::play_fx::config::PlayFxConfig::from_dto(
         &serde_json::from_value(wire.clone()).unwrap(),

@@ -6231,7 +6231,9 @@
             "fxType": "stutter",
             "params": {
               "depthPct": 100,
-              "rateHz": 8
+              "rateHz": 8,
+              "rateMode": 0,
+              "rateNote": 3
             },
             "targetKey": "master"
           },
@@ -6243,7 +6245,9 @@
             "fxType": "stutter",
             "params": {
               "depthPct": 100,
-              "rateHz": 16
+              "rateHz": 16,
+              "rateMode": 0,
+              "rateNote": 3
             },
             "targetKey": "master"
           },
@@ -6255,7 +6259,9 @@
             "fxType": "stutter",
             "params": {
               "depthPct": 100,
-              "rateHz": 4
+              "rateHz": 4,
+              "rateMode": 0,
+              "rateNote": 3
             },
             "targetKey": "master"
           },
@@ -6267,7 +6273,9 @@
             "fxType": "stutter",
             "params": {
               "depthPct": 60,
-              "rateHz": 32
+              "rateHz": 32,
+              "rateMode": 0,
+              "rateNote": 3
             },
             "targetKey": "master"
           },
@@ -6539,6 +6547,8 @@
             "fxType": "trance_gate",
             "params": {
               "depthPct": 100,
+              "rateHz": 8,
+              "rateMode": 1,
               "rateNote": 3,
               "smoothPct": 20
             },
@@ -6552,6 +6562,8 @@
             "fxType": "trance_gate",
             "params": {
               "depthPct": 100,
+              "rateHz": 8,
+              "rateMode": 1,
               "rateNote": 5,
               "smoothPct": 40
             },
@@ -6565,6 +6577,8 @@
             "fxType": "trance_gate",
             "params": {
               "depthPct": 80,
+              "rateHz": 8,
+              "rateMode": 1,
               "rateNote": 2,
               "smoothPct": 20
             },
@@ -6578,6 +6592,8 @@
             "fxType": "trance_gate",
             "params": {
               "depthPct": 100,
+              "rateHz": 8,
+              "rateMode": 1,
               "rateNote": 1,
               "smoothPct": 0
             },
@@ -6590,6 +6606,8 @@
           "config": {
             "fxType": "dub_throw",
             "params": {
+              "delayMode": 1,
+              "delayMs": 500,
               "delayNote": 7,
               "feedbackPct": 55,
               "mixPct": 40
@@ -6603,6 +6621,8 @@
           "config": {
             "fxType": "dub_throw",
             "params": {
+              "delayMode": 1,
+              "delayMs": 500,
               "delayNote": 5,
               "feedbackPct": 45,
               "mixPct": 50
@@ -6616,6 +6636,8 @@
           "config": {
             "fxType": "dub_throw",
             "params": {
+              "delayMode": 1,
+              "delayMs": 500,
               "delayNote": 4,
               "feedbackPct": 65,
               "mixPct": 70
@@ -6629,6 +6651,8 @@
           "config": {
             "fxType": "dub_throw",
             "params": {
+              "delayMode": 1,
+              "delayMs": 500,
               "delayNote": 9,
               "feedbackPct": 80,
               "mixPct": 30

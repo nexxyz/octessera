@@ -1,6 +1,7 @@
 use super::super::aux_auto_map::{
     aux_auto_map, AuxAutoMap, AuxBindingSource, ResolvedAuxPress, ResolvedAuxSlot, ResolvedAuxTurn,
 };
+use super::super::play_fx::config::play_fx_hidden_timing_row;
 use super::super::*;
 use crate::native_menu::PlatformAction;
 
@@ -161,8 +162,19 @@ impl NativeRunner {
         let turn = |name: &str, label: &str| {
             Some(self.turn_slot(format!("play.fx.{fx_type}.{name}"), label))
         };
+        let stored = |key: &str| self.play_fx_selected.params.get(key).copied();
+        let shown = |fixed: &'static str, note: &'static str| {
+            if play_fx_hidden_timing_row(&stored, fixed) {
+                note
+            } else {
+                fixed
+            }
+        };
         let mut slots = match fx_type {
-            "stutter" => aux_auto_map([turn("rateHz", "Rate"), turn("depthPct", "Depth")]),
+            "stutter" => aux_auto_map([
+                turn(shown("rateHz", "rateNote"), "Rate"),
+                turn("depthPct", "Depth"),
+            ]),
             "freeze" => aux_auto_map([turn("mixPct", "Mix"), turn("releaseMs", "Release")]),
             "filter_sweep" => aux_auto_map([
                 turn("cutoffPct", "Cutoff"),
@@ -180,13 +192,13 @@ impl NativeRunner {
             "tape_stop" => aux_auto_map([turn("stopMs", "Stop"), turn("startMs", "Start")]),
             "reverse" => aux_auto_map([turn("mixPct", "Mix"), turn("lengthMs", "Length")]),
             "trance_gate" => aux_auto_map([
-                turn("rateNote", "Rate"),
+                turn(shown("rateHz", "rateNote"), "Rate"),
                 turn("depthPct", "Depth"),
                 turn("smoothPct", "Smooth"),
             ]),
             "dub_throw" => aux_auto_map([
                 turn("mixPct", "Mix"),
-                turn("delayNote", "Time"),
+                turn(shown("delayMs", "delayNote"), "Time"),
                 turn("feedbackPct", "FB"),
             ]),
             "wash" => aux_auto_map([

@@ -174,6 +174,7 @@ pub(crate) fn with_added_keys(document: &Value) -> Value {
         super::menu_key_upgrade::upgrade_menu_keys(&mut upgraded);
         super::typed_slot_key_upgrade::upgrade_typed_slot_keys(&mut upgraded);
         super::typed_slot_documents::fill_inactive_type_blocks(&mut upgraded);
+        fill_play_fx_params(&mut upgraded);
     }
     for key in added_keys().filter(|key| is_kind(document, key.kinds)) {
         let Some((name, parents)) = key.path.split_last() else {
@@ -186,6 +187,47 @@ pub(crate) fn with_added_keys(document: &Value) -> Value {
         }
     }
     upgraded
+}
+
+/// Gives the selected Play FX and every stamp each param their type added after they were saved
+/// at its default, as Stutter's, Trance Gate's and Dub Throw's Mode, Hz or ms and Note rows in
+/// 0.9.6, so they sound as before.
+fn fill_play_fx_params(document: &mut Value) {
+    let Some(play_fx) = document
+        .pointer_mut("/runtimeConfig/playFx")
+        .and_then(Value::as_object_mut)
+    else {
+        return;
+    };
+    let mut blocks = Vec::new();
+    for (key, value) in play_fx.iter_mut() {
+        match key.as_str() {
+            "selected" => blocks.push((value, None)),
+            "assignments" => blocks.extend(
+                value
+                    .as_array_mut()
+                    .into_iter()
+                    .flatten()
+                    .filter_map(|stamp| Some((stamp.get_mut("config")?, Some("params")))),
+            ),
+            _ => {}
+        }
+    }
+    for (config, params_key) in blocks {
+        let Some(fx_type) = config.get("fxType").and_then(Value::as_str) else {
+            continue;
+        };
+        let Value::Object(defaults) = super::play_fx::config::play_fx_default_params(fx_type)
+        else {
+            continue;
+        };
+        let params_key = params_key.unwrap_or(fx_type).to_string();
+        if let Some(params) = config.get_mut(params_key).and_then(Value::as_object_mut) {
+            for (key, default) in defaults {
+                params.entry(key).or_insert(default);
+            }
+        }
+    }
 }
 
 pub(super) fn is_kind(document: &Value, kinds: &[&str]) -> bool {

@@ -105,14 +105,18 @@ pub(in crate::synth::engine) fn prepare_voice_update(
 /// The parameter keys a Play FX type accepts.
 pub(in crate::synth::engine) fn voice_param_keys(kind: MomentaryFxKind) -> &'static [&'static str] {
     match kind {
-        MomentaryFxKind::Stutter => &["depthPct", "rateHz"],
+        MomentaryFxKind::Stutter => &["depthPct", "rateHz", "ratePulses", "tempoBpm"],
         MomentaryFxKind::Freeze => &["mixPct", "releaseMs"],
         MomentaryFxKind::FilterSweep => &["cutoffPct", "resonancePct", "sweepInMs", "sweepOutMs"],
         MomentaryFxKind::PitchShift => &["semitones", "cents", "mixPct", "slideInMs", "slideOutMs"],
         MomentaryFxKind::TapeStop => &["stopMs", "startMs"],
         MomentaryFxKind::Reverse => &["lengthMs", "mixPct"],
-        MomentaryFxKind::TranceGate => &["ratePulses", "depthPct", "smoothPct", "tempoBpm"],
-        MomentaryFxKind::DubThrow => &["timePulses", "feedbackPct", "mixPct", "tempoBpm"],
+        MomentaryFxKind::TranceGate => {
+            &["rateHz", "ratePulses", "depthPct", "smoothPct", "tempoBpm"]
+        }
+        MomentaryFxKind::DubThrow => {
+            &["delayMs", "timePulses", "feedbackPct", "mixPct", "tempoBpm"]
+        }
         MomentaryFxKind::Wash => &["sizePct", "mixPct", "releaseMs"],
         MomentaryFxKind::HpRiser => &["cutoffPct", "resonancePct", "sweepInMs", "sweepOutMs"],
         MomentaryFxKind::Crush => &["bits", "rateDiv", "mixPct"],

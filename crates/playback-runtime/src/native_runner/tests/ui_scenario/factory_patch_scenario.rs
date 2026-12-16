@@ -372,7 +372,7 @@ fn life_saved_state() -> Value {
 fn stutter_fx() -> Value {
     json!({
         "fxType": "stutter",
-        "params": { "depthPct": 100, "rateHz": 8 },
+        "params": { "depthPct": 100, "rateHz": 8, "rateMode": 0, "rateNote": 3 },
         "targetKey": "master"
     })
 }

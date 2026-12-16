@@ -1,4 +1,4 @@
-use super::{param_f32, pct_param, GainRamp, ENVELOPE_MS};
+use super::{param_f32, pct_param, synced_len, GainRamp, ENVELOPE_MS};
 use crate::synth::fx::blend::crossfade2;
 use crate::synth::fx::resident_zeros;
 use serde_json::Value;
@@ -12,10 +12,14 @@ pub struct StutterParams {
 
 impl StutterParams {
     pub(super) fn from_map(params: &BTreeMap<String, Value>, sample_rate: u32) -> Self {
-        let rate = param_f32(params, "rateHz", 8.0).clamp(1.0, 32.0);
+        let segment_len = if params.contains_key("ratePulses") {
+            synced_len(params, "ratePulses", 6.0, sample_rate)
+        } else {
+            sample_rate as f32 / param_f32(params, "rateHz", 8.0).clamp(1.0, 32.0)
+        };
         Self {
             depth: pct_param(params, "depthPct", 100.0),
-            segment_len: ((sample_rate as f32 / rate) as usize).clamp(48, sample_rate as usize),
+            segment_len: (segment_len as usize).clamp(48, sample_rate as usize),
         }
     }
 }

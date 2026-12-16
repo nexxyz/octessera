@@ -268,6 +268,10 @@ fn format_play_fx_param(param: &str, raw: &str) -> String {
     if param.ends_with("Note") {
         return crate::native_runner::play_fx::config::play_fx_note_unit(i64::from(value)).into();
     }
+    if param.ends_with("Mode") {
+        let fixed = if param == "delayMode" { "ms" } else { "Hz" };
+        return if value == 1 { "note" } else { fixed }.into();
+    }
     if param.ends_with("Hz") {
         format!("{value}Hz")
     } else if param.ends_with("Pct") {

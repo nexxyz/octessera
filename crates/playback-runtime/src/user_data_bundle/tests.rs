@@ -460,7 +460,7 @@ fn a_backup_naming_a_retired_system_setting_restores_without_it() {
 fn a_preset_whose_fx_types_differ_from_the_defaults_exports_and_restores_its_own_params() {
     let stutter = json!({
         "fxType": "stutter",
-        "stutter": { "depthPct": 100, "rateHz": 8 },
+        "stutter": { "depthPct": 100, "rateHz": 8, "rateMode": 0, "rateNote": 3 },
         "targetKey": "master"
     });
     let reverb =

@@ -9,7 +9,7 @@ fn button(runner: &mut NativeRunner, button: &str, pressed: bool) {
     let _ = device_input(runner, json!({ "type": button, "pressed": pressed }));
 }
 
-fn press(runner: &mut NativeRunner, x: usize) -> Vec<String> {
+pub(super) fn press(runner: &mut NativeRunner, x: usize) -> Vec<String> {
     audio(&device_input(
         runner,
         json!({ "type": "grid_press", "x": x, "y": 0 }),
@@ -62,7 +62,7 @@ fn audio(messages: &[RunnerMessage]) -> Vec<String> {
 }
 
 /// A runner on the Play FX page with each `(x, config)` mapped to a tile on row 0.
-fn mapped_runner(tiles: Vec<(usize, Value)>) -> NativeRunner {
+pub(super) fn mapped_runner(tiles: Vec<(usize, Value)>) -> NativeRunner {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     for (x, config) in tiles {
         runner.play_fx_assignments.push(NativePlayFxAssignment {
@@ -338,7 +338,7 @@ fn a_held_source_on_a_play_fx_row_moves_the_sounding_effect_of_that_type() {
     assert_eq!(release(&mut runner, 0), ["stop 0"]);
 }
 
-fn last_update_params(runner: &mut NativeRunner) -> BTreeMap<String, Value> {
+pub(super) fn last_update_params(runner: &mut NativeRunner) -> BTreeMap<String, Value> {
     runner
         .outbox
         .drain_audio_commands()

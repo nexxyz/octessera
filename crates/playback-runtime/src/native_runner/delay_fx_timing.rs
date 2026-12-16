@@ -1,7 +1,11 @@
 use crate::delay_timing::normalized_delay_params;
-use crate::native_menu::{delay_time_field, delay_time_row_item, NativeMenuItem};
+use crate::native_menu::{
+    delay_time_field, delay_time_row_item, play_fx_param_row, NativeMenuItem,
+};
 use crate::protocol::RuntimeAudioCommand;
 use realtime_engine::synth::FxParamId;
+
+use super::play_fx::config::{play_fx_hidden_timing_row, play_fx_param_key, play_fx_param_specs};
 
 use super::menu_apply::fast_fx_bus::apply_fx_param_value;
 use super::NativeRunner;
@@ -46,9 +50,13 @@ impl NativeRunner {
         true
     }
 
-    /// The delay time row its Time Mode hides (Time in note mode, Time Note in ms mode),
-    /// built from the stored params so a binding to it still reads the stored value.
+    /// The delay time row its Time Mode hides (Time in note mode, Time Note in ms mode), or the
+    /// Play FX rate or time row its Mode hides, built from the stored params so a binding to it
+    /// still reads the stored value.
     pub(super) fn hidden_delay_time_item(&self, key: &str) -> Option<NativeMenuItem> {
+        if key.starts_with("play.fx.") {
+            return self.hidden_play_fx_timing_item(key);
+        }
         let rest = key.strip_prefix("mixer.buses.")?;
         let (bus_index, rest) = rest.split_once(".slot")?;
         let bus = self.fx_buses.get(bus_index.parse::<usize>().ok()?)?;
@@ -67,6 +75,19 @@ impl NativeRunner {
                 field,
             )
         })
+    }
+
+    fn hidden_play_fx_timing_item(&self, key: &str) -> Option<NativeMenuItem> {
+        let (fx_type, param) = play_fx_param_key(key)?;
+        let selected = &self.play_fx_selected;
+        let stored = |key: &str| selected.params.get(key).copied();
+        if fx_type != selected.fx_type || !play_fx_hidden_timing_row(&stored, param) {
+            return None;
+        }
+        let spec = play_fx_param_specs(fx_type)
+            .iter()
+            .find(|spec| spec.key == param)?;
+        Some(play_fx_param_row(fx_type, spec, stored(param)? as i32))
     }
 
     pub(super) fn retime_note_mode_bus_delays(&mut self) -> bool {

@@ -1471,7 +1471,9 @@ is one of the keys under test.
 - Play FX layouts (Aux 1 click is always `Assign FX`): stutter Rate, Depth; freeze Mix, Release;
   filter_sweep Cutoff, Res, In | Out; pitch_shift Mix, Semi, Cents | In, Out; tape_stop Stop,
   Start; reverse Mix, Length; trance_gate Rate, Depth, Smooth; dub_throw Mix, Time, FB; wash
-  Mix, Size, Release; hp_riser Cutoff, Res, In | Out; crush Mix, Bits, Down.
+  Mix, Size, Release; hp_riser Cutoff, Res, In | Out; crush Mix, Bits, Down. Like a bus Delay's
+  Time, the stutter and trance_gate Rate and the dub_throw Time turn the row their Mode shows
+  (`Rate` or `Rate Note`, `Time` or `Time Note`).
 - Every FX and Play FX type with a Mix row shows it first, in the menu and on Aux 1.
 - FM Index, Plucked Decay, and the selected Drum voice Tone emit typed controls without
   reinitializing the whole slot.

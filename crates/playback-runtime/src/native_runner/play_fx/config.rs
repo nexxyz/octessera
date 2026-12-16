@@ -35,12 +35,15 @@ const fn param(
 }
 
 /// Each Play FX type's parameters in menu row order. `Note` rows hold an index into
-/// `NOTE_UNIT_OPTIONS`: 0 is 1/32T, 3 is 1/16, 5 is 1/8, 7 is 1/4 and 9 is 1/2.
+/// `NOTE_UNIT_OPTIONS`: 0 is 1/32T, 3 is 1/16, 5 is 1/8, 7 is 1/4 and 9 is 1/2. A `Mode` row
+/// holds 0 for a fixed rate or time and 1 for a note value; see `TIMING_MODES`.
 const PLAY_FX_PARAMS: [(&str, &[PlayFxParam]); 11] = [
     (
         "stutter",
         &[
+            param("rateMode", "Rate Mode", 0, 0, 1, 1),
             param("rateHz", "Rate", 8, 1, 32, 1),
+            param("rateNote", "Rate Note", 3, 0, 7, 1),
             param("depthPct", "Depth", 100, 0, 100, 1),
         ],
     ),
@@ -87,7 +90,9 @@ const PLAY_FX_PARAMS: [(&str, &[PlayFxParam]); 11] = [
     (
         "trance_gate",
         &[
-            param("rateNote", "Rate", 3, 0, 7, 1),
+            param("rateMode", "Rate Mode", 1, 0, 1, 1),
+            param("rateHz", "Rate", 8, 1, 32, 1),
+            param("rateNote", "Rate Note", 3, 0, 7, 1),
             param("depthPct", "Depth", 100, 0, 100, 1),
             param("smoothPct", "Smooth", 20, 0, 100, 1),
         ],
@@ -96,7 +101,9 @@ const PLAY_FX_PARAMS: [(&str, &[PlayFxParam]); 11] = [
         "dub_throw",
         &[
             param("mixPct", "Mix", 40, 0, 100, 1),
-            param("delayNote", "Time", 7, 2, 9, 1),
+            param("delayMode", "Time Mode", 1, 0, 1, 1),
+            param("delayMs", "Time", 500, 50, 2000, 10),
+            param("delayNote", "Time Note", 7, 2, 9, 1),
             param("feedbackPct", "Feedback", 55, 0, 90, 1),
         ],
     ),
@@ -130,6 +137,25 @@ const PLAY_FX_PARAMS: [(&str, &[PlayFxParam]); 11] = [
 /// The note rows of the tempo-synced types and the audio keys that carry them as clock pulses.
 const SYNCED_NOTE_PARAMS: [(&str, &str); 2] =
     [("rateNote", "ratePulses"), ("delayNote", "timePulses")];
+
+/// Like a bus Delay's Time Mode: each `Mode` row picks between a fixed rate or time row and a
+/// note row that follows the clock; only the row it picks shows and sounds.
+const TIMING_MODES: [(&str, &str, &str); 2] = [
+    ("rateMode", "rateHz", "rateNote"),
+    ("delayMode", "delayMs", "delayNote"),
+];
+
+/// Whether `param` is the timing row the setup's `Mode` row hides, reading params through `params`.
+pub(crate) fn play_fx_hidden_timing_row(
+    params: &impl Fn(&str) -> Option<i64>,
+    param: &str,
+) -> bool {
+    TIMING_MODES
+        .iter()
+        .find(|(_, fixed, note)| param == *fixed || param == *note)
+        .and_then(|(mode, fixed, _)| params(mode).map(|mode| (mode == 1) == (param == *fixed)))
+        .unwrap_or(false)
+}
 
 /// The selectable Play FX types in menu order.
 pub(crate) fn play_fx_types() -> impl Iterator<Item = &'static str> {
@@ -299,15 +325,21 @@ impl PlayFxConfig {
         )
     }
 
+    /// Every param that sounds: no `Mode` row, and not the timing row it hides.
     fn audio_param_values(&self) -> BTreeMap<String, Value> {
+        let param = |key: &str| self.params.get(key).copied();
         self.params
             .iter()
+            .filter(|(key, _)| {
+                !TIMING_MODES.iter().any(|(mode, _, _)| mode == key)
+                    && !play_fx_hidden_timing_row(&param, key)
+            })
             .map(|(key, value)| (key.clone(), Value::from(*value)))
             .collect()
     }
 
     /// The audio-command parameters: `Note` rows become clock pulses, and a tempo-synced type
-    /// carries the tempo it follows. `None` for a type that does not follow it.
+    /// carries the tempo it follows. `None` while no row follows it, as in a fixed `Mode`.
     pub(in crate::native_runner) fn synced_audio_params(
         &self,
         bpm: f64,
@@ -315,9 +347,8 @@ impl PlayFxConfig {
         let mut params = self.audio_param_values();
         let mut synced = false;
         for (note_key, pulses_key) in SYNCED_NOTE_PARAMS {
-            if let Some(index) = self.params.get(note_key) {
-                params.remove(note_key);
-                let pulses = note_unit_to_pulses(play_fx_note_unit(*index));
+            if let Some(index) = params.remove(note_key).and_then(|index| index.as_i64()) {
+                let pulses = note_unit_to_pulses(play_fx_note_unit(index));
                 params.insert(pulses_key.into(), json!(pulses));
                 synced = true;
             }

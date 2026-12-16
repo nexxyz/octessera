@@ -1,10 +1,13 @@
 //! Every Play FX option, at its menu minimum, its default and its menu maximum, the others at
 //! their defaults, pressed on the master over Init Synth stabs and let go again: the three
-//! renders must differ, and none may be silent or saturated.
+//! renders must differ, and none may be silent or saturated. A rate or time row its Mode hides
+//! by default is swept in the other Mode.
 
 use super::*;
 use crate::native_menu::{FactoryLoadKind, NativeMenuAction, PlatformAction};
-use crate::native_runner::play_fx::config::{play_fx_param_specs, play_fx_types, PlayFxConfig};
+use crate::native_runner::play_fx::config::{
+    play_fx_hidden_timing_row, play_fx_param_specs, play_fx_types, PlayFxConfig,
+};
 use realtime_engine::synth::{
     prepare_momentary_fx_start_with_epoch, InstrumentSlotConfig, MomentaryFxTarget, SynthEngine,
 };
@@ -37,9 +40,14 @@ fn init_synth() -> InstrumentSlotConfig {
 
 /// Interleaved stereo of the stabs with `fx_type` held from `PRESS_AT` to `RELEASE_AT`.
 fn render(synth: &InstrumentSlotConfig, fx_type: &str, key: &str, value: i64) -> Vec<f32> {
+    let defaults = PlayFxConfig::sanitized(fx_type, "master", |_| None).params;
+    let hidden = play_fx_hidden_timing_row(&|param| defaults.get(param).copied(), key);
     let config = PlayFxConfig::sanitized(fx_type, "master", |param| {
         if param == key {
             return Some(value);
+        }
+        if hidden && param.ends_with("Mode") {
+            return Some(1 - defaults[param]);
         }
         CONTEXT
             .iter()
@@ -136,7 +144,9 @@ fn every_play_fx_option_changes_the_sound_without_silencing_or_clipping_it() {
                 let ((low_name, low_value, low_samples), (high_name, high_value, high_samples)) =
                     (&renders[low], &renders[high]);
                 let apart = difference(low_samples, high_samples);
-                if low_value != high_value && apart < AUDIBLE {
+                // The default rate or time and the default note match at 120 BPM.
+                let mode = spec.key.ends_with("Mode");
+                if low_value != high_value && apart < AUDIBLE && !mode {
                     findings.push(format!(
                         "{fx_type}.{}: {low_name} {low_value} and {high_name} {high_value} sound the same ({apart:.1e})",
                         spec.key
