@@ -218,7 +218,7 @@ fn the_strip_does_nothing_while_no_layer_is_on_or_eligible_and_follows_eligibili
 }
 
 #[test]
-fn a_sampler_defaults_row_lets_a_held_strip_go_of_the_slot_it_no_longer_bends() {
+fn a_sampler_defaults_row_lets_go_of_the_slot_a_held_strip_no_longer_bends() {
     let mut runner = strip_runner();
     runner.instruments[0].kind = InstrumentType::Sampler;
     runner.instruments[0].sample_follow_transpose = true;
