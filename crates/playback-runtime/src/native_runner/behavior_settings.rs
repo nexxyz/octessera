@@ -34,11 +34,19 @@ fn fresh_settings(behavior: NativeBehavior) -> BehaviorSettings {
         .filter(|item| item.item_type != BehaviorConfigItemType::Action)
         .map(|item| (item.key, item.item_type))
         .collect::<Vec<_>>();
+    let world = state
+        .and_then(|state| state.full_state().ok())
+        .unwrap_or(Value::Null);
     let defaults = rows
         .iter()
         .map(|(key, _)| key.as_str())
         .chain(behavior.action_setting_keys().iter().copied())
-        .filter_map(|key| Some((key.to_string(), state.as_ref()?.setting(key)?)))
+        .filter_map(|key| {
+            Some((
+                key.to_string(),
+                platform_core::world_setting(&world, key)?.clone(),
+            ))
+        })
         .collect::<Map<_, _>>();
     BehaviorSettings {
         rows,
@@ -75,7 +83,8 @@ pub(super) fn behavior_default_settings(behavior_id: &str) -> Value {
 }
 
 /// The settings block a patch saves for the behavior a layer plays: every setting as `config`
-/// holds it, else as the saved `world` has it, else at its default.
+/// holds it, else as `world` has it, else at its default. `world` is the world's full state or
+/// its save, which leaves out only settings at their defaults.
 pub(super) fn full_behavior_block(
     behavior_id: &str,
     config: &Value,
@@ -121,11 +130,14 @@ impl super::NativeRunner {
             return (Vec::new(), true);
         };
         let state = layer.engine.state();
+        let world = state.full_state().unwrap_or(Value::Null);
         let changes = behavior_default_settings(&layer.behavior_id)
             .as_object()
             .into_iter()
             .flatten()
-            .filter(|(field, default)| state.setting(field).as_ref() != Some(*default))
+            .filter(|(field, default)| {
+                platform_core::world_setting(&world, field) != Some(*default)
+            })
             .map(|(field, default)| (field.clone(), default.clone()))
             .collect::<Vec<_>>();
         let in_place = changes

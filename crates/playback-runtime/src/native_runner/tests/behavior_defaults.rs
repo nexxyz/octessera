@@ -10,6 +10,11 @@ fn world(runner: &NativeRunner) -> Value {
     runner.serialized_state_for_layer(0).unwrap()
 }
 
+fn setting(runner: &NativeRunner, field: &str) -> Option<Value> {
+    let state = runner.layers[0].engine.state().full_state().unwrap();
+    platform_core::world_setting(&state, field).cloned()
+}
+
 /// A setting and a value other than its default that the running world takes in place, or with
 /// `in_place` false one it can't take.
 fn edit(runner: &NativeRunner, defaults: &Value, in_place: bool) -> Option<(String, Value)> {
@@ -90,7 +95,7 @@ fn defaults_keeps_the_world_of_every_behavior_untouched_or_edited_in_place() {
         confirm_key(&mut runner, "behavior.typeDefaults");
         let after = world(&runner);
         assert_eq!(
-            runner.layers[0].engine.state().setting(&field).as_ref(),
+            setting(&runner, &field).as_ref(),
             defaults.get(&field),
             "{behavior}.{field} back at its default"
         );
@@ -137,7 +142,7 @@ fn defaults_after_a_setting_the_world_cannot_take_says_what_restarts_and_does_so
             "{behavior} restarts"
         );
         assert_eq!(
-            runner.layers[0].engine.state().setting(&field).as_ref(),
+            setting(&runner, &field).as_ref(),
             defaults.get(&field),
             "{behavior}.{field} back at its default"
         );
@@ -182,11 +187,10 @@ fn sequencer_defaults_goes_back_to_one_page_and_keeps_every_drawn_page() {
     runner.display.confirm_dialog = None;
     confirm_key(&mut runner, "behavior.typeDefaults");
 
-    let state = runner.layers[0].engine.state();
     for (field, default) in [("pagesX", 1), ("pagesY", 1), ("pageX", 1), ("pageY", 1)] {
-        assert_eq!(state.setting(field), Some(json!(default)), "{field}");
+        assert_eq!(setting(&runner, field), Some(json!(default)), "{field}");
     }
-    assert_eq!(state.setting("advanceSteps"), Some(json!(0)));
+    assert_eq!(setting(&runner, "advanceSteps"), Some(json!(0)));
     let tiles = world(&runner)["tiles"].clone();
     assert_eq!(
         (tiles[0].clone(), tiles[3].clone()),

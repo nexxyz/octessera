@@ -14,10 +14,10 @@ impl NativeRunner {
         layer_index: usize,
         behavior_id: &str,
     ) -> Value {
-        let world = self.serialized_state_for_layer(layer_index).ok();
         let Some(layer) = self.layers.get_mut(layer_index) else {
             return Value::Null;
         };
+        let world = layer.engine.state().full_state().ok();
         let config = std::mem::take(&mut layer.behavior_config);
         let old_config = full_behavior_block(&layer.behavior_id, &config, world.as_ref());
         layer.behavior_memory.switch(
