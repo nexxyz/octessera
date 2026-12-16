@@ -14,14 +14,15 @@ pub(crate) fn visible_bpm_u16(value: f64) -> u16 {
     clamp_visible_bpm(value).round() as u16
 }
 
-pub(crate) fn note_ms(note: &str, bpm: u16) -> i32 {
-    let bpm = u32::from(bpm.max(1));
-    let pulses = note_unit_to_pulses(note);
-    ((60_000 * pulses + (bpm * 24 / 2)) / (bpm * 24))
-        .clamp(DELAY_TIME_MIN_MS as u32, DELAY_TIME_MAX_MS as u32) as i32
+/// A note's length at `bpm`, fractional tempos included, to the nearest whole ms.
+pub(crate) fn note_ms(note: &str, bpm: f64) -> i32 {
+    let ms_per_pulse = 60_000.0 / 24.0 / bpm.max(1.0);
+    (f64::from(note_unit_to_pulses(note)) * ms_per_pulse)
+        .round()
+        .clamp(f64::from(DELAY_TIME_MIN_MS), f64::from(DELAY_TIME_MAX_MS)) as i32
 }
 
-pub(crate) fn nearest_note_for_ms(time_ms: i32, bpm: u16) -> &'static str {
+pub(crate) fn nearest_note_for_ms(time_ms: i32, bpm: f64) -> &'static str {
     NOTE_UNIT_OPTIONS
         .iter()
         .min_by_key(|note| (note_ms(note, bpm) - time_ms).abs())
@@ -33,7 +34,7 @@ pub(crate) fn valid_note(note: &str) -> bool {
     NOTE_UNIT_OPTIONS.contains(&note)
 }
 
-pub(crate) fn normalized_delay_params(params: &Value, bpm: u16) -> Value {
+pub(crate) fn normalized_delay_params(params: &Value, bpm: f64) -> Value {
     let mut object = params.as_object().cloned().unwrap_or_default();
     let time_ms = object
         .get("timeMs")
@@ -81,4 +82,30 @@ pub(crate) fn strip_invalid_timing_metadata(params: &Value) -> Value {
         object.remove("timeNote");
     }
     params
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// At a whole BPM a note's time is what whole-BPM integer rounding gave, to the ms.
+    #[test]
+    fn whole_bpm_note_times_are_unchanged() {
+        for bpm in 1u32..=300 {
+            for note in NOTE_UNIT_OPTIONS {
+                let pulses = note_unit_to_pulses(note);
+                let whole = ((60_000 * pulses + (bpm * 24 / 2)) / (bpm * 24))
+                    .clamp(DELAY_TIME_MIN_MS as u32, DELAY_TIME_MAX_MS as u32)
+                    as i32;
+                assert_eq!(note_ms(note, f64::from(bpm)), whole, "{note} at {bpm}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_fractional_bpm_times_the_note_at_that_tempo() {
+        assert_eq!(note_ms("1/8", 120.0), 250);
+        assert_eq!(note_ms("1/8", 120.4), 249);
+        assert_eq!(note_ms("1/4", 99.5), 603);
+    }
 }

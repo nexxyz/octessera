@@ -26,7 +26,7 @@ impl NativeRunner {
             ("timeNote", Some(note)) => crate::timing_units::NOTE_UNIT_OPTIONS.contains(&note),
             _ => false,
         };
-        let bpm = self.current_menu_bpm();
+        let bpm = self.play_fx_tempo_bpm();
         let Some((fx_type, params)) = self
             .fx_buses
             .get_mut(bus_index)
@@ -91,8 +91,8 @@ impl NativeRunner {
     }
 
     pub(super) fn retime_note_mode_bus_delays(&mut self) -> bool {
-        let bpm = self.current_menu_bpm();
-        self.play_live.bus_delay_bpm = Some(f64::from(bpm));
+        let bpm = self.play_fx_tempo_bpm();
+        self.play_live.bus_delay_bpm = Some(bpm);
         let mut changed = false;
         let mut commands = Vec::new();
         for (bus_index, bus) in self.fx_buses.iter_mut().enumerate() {

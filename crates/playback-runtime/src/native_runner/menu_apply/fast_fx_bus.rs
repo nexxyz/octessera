@@ -117,7 +117,7 @@ impl NativeRunner {
         key: &str,
         value: Value,
     ) -> bool {
-        let bpm = self.current_menu_bpm();
+        let bpm = self.play_fx_tempo_bpm();
         self.play_live.bus_delay_bpm = None;
         let back_to_ms = param_path == "timeMode" && value.as_str() == Some("ms");
         let Some(bus) = self.fx_buses.get_mut(bus_index) else {
@@ -353,7 +353,7 @@ pub(in crate::native_runner) fn apply_fx_param_value(
     params: &mut Value,
     param_path: &str,
     value: Value,
-    bpm: u16,
+    bpm: f64,
 ) -> bool {
     if param_path == "timeNote" || param_path == "timeMs" {
         if param_path == "timeNote" && !value.is_string() {
@@ -432,14 +432,19 @@ mod tests {
             &mut params,
             "timeNote",
             json!("1/4"),
-            120
+            120.0
         ));
         assert_eq!(params["timeMode"], "ms");
         assert_eq!(params["timeNote"], "1/4");
         assert_eq!(params["timeMs"], 250);
 
         let mut params = json!({ "timeMode": "note", "timeNote": "1/8", "timeMs": 250 });
-        assert!(apply_fx_param_value(&mut params, "timeMs", json!(400), 120));
+        assert!(apply_fx_param_value(
+            &mut params,
+            "timeMs",
+            json!(400),
+            120.0
+        ));
         assert_eq!(params["timeMode"], "note");
         assert_eq!(params["timeMs"], 250);
     }

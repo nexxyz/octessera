@@ -45,7 +45,8 @@ fn a_note_mode_bus_delay_follows_the_measured_clock() {
         )));
 }
 
-/// A measured tempo that wobbles across a whole BPM leaves the bus Delay's time alone.
+/// A bus Delay takes the measured tempo with its fraction, and a tempo that then wobbles across
+/// a whole BPM leaves its time alone.
 #[test]
 fn a_tempo_wobbling_across_a_whole_bpm_leaves_a_bus_delay_alone() {
     let mut runner = external_runner();
@@ -54,15 +55,15 @@ fn a_tempo_wobbling_across_a_whole_bpm_leaves_a_bus_delay_alone() {
     let mut at = Instant::now();
     runner.observe_external_clock_tempo_at(at);
     clocks(&mut runner, &mut at, 120.4, 96);
-    assert_eq!(runner.fx_buses[0].slots[0].params["timeMs"], 250);
+    assert_eq!(runner.fx_buses[0].slots[0].params["timeMs"], 249);
     clocks(&mut runner, &mut at, 120.6, 96);
-    assert_eq!(runner.fx_buses[0].slots[0].params["timeMs"], 250);
+    assert_eq!(runner.fx_buses[0].slots[0].params["timeMs"], 249);
     clocks(&mut runner, &mut at, 130.0, 200);
     assert_eq!(runner.fx_buses[0].slots[0].params["timeMs"], 231);
 }
 
-/// Below 50 BPM, where 1% is less than the 0.75 BPM band, a master on a half BPM leaves the bus
-/// Delay alone instead of flipping it between the two whole BPMs around it.
+/// A slow master on a half BPM times the bus Delay to that half BPM and, wobbling around it,
+/// leaves it alone.
 #[test]
 fn a_slow_master_on_a_half_bpm_leaves_a_bus_delay_alone() {
     let mut runner = external_runner();
@@ -71,11 +72,11 @@ fn a_slow_master_on_a_half_bpm_leaves_a_bus_delay_alone() {
     let mut at = Instant::now();
     runner.observe_external_clock_tempo_at(at);
     clocks(&mut runner, &mut at, 44.51, 24);
-    assert_eq!(runner.fx_buses[0].slots[0].params["timeMs"], 667);
+    assert_eq!(runner.fx_buses[0].slots[0].params["timeMs"], 674);
     runner.outbox.drain_audio_commands();
     for bpm in [44.49, 44.51, 44.49, 44.51] {
         clocks(&mut runner, &mut at, bpm, 96);
-        assert_eq!(runner.fx_buses[0].slots[0].params["timeMs"], 667, "{bpm}");
+        assert_eq!(runner.fx_buses[0].slots[0].params["timeMs"], 674, "{bpm}");
     }
     assert!(runner.outbox.drain_audio_commands().is_empty());
 }

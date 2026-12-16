@@ -53,7 +53,7 @@ fn mod_delay_depth_spec(slot_type: &str, params: &serde_json::Value, depth: &FxP
 }
 
 fn delay_time_mode_item(prefix: &str, params: &serde_json::Value, bpm: u16) -> NativeMenuItem {
-    let params = normalized_delay_params(params, bpm);
+    let params = normalized_delay_params(params, f64::from(bpm));
     let mode = params
         .get("timeMode")
         .and_then(serde_json::Value::as_str)
@@ -69,7 +69,7 @@ fn delay_time_mode_item(prefix: &str, params: &serde_json::Value, bpm: u16) -> N
 
 /// The delay time row its Time Mode shows: `timeNote` in note mode, `timeMs` otherwise.
 pub(crate) fn delay_time_field(params: &serde_json::Value, bpm: u16) -> &'static str {
-    match normalized_delay_params(params, bpm)
+    match normalized_delay_params(params, f64::from(bpm))
         .get("timeMode")
         .and_then(serde_json::Value::as_str)
     {
@@ -93,7 +93,7 @@ pub(crate) fn delay_time_row_item(
 }
 
 fn delay_time_note_item(prefix: &str, params: &serde_json::Value, bpm: u16) -> NativeMenuItem {
-    let params = normalized_delay_params(params, bpm);
+    let params = normalized_delay_params(params, f64::from(bpm));
     let selected_note = params
         .get("timeNote")
         .and_then(serde_json::Value::as_str)

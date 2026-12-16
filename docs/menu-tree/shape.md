@@ -520,9 +520,9 @@ Instrument rows offered as modulation, XY, and Aux targets:
   time in seconds (for example `3.1s`) in menu rows and Aux toasts.
 - Delay: `Time Mode` is the only mode switch, and only the row of the active mode shows: `Time`
   in ms mode, `Time Note` in note mode. Changing `Time Mode` swaps that row in place. In note mode
-  `timeMs` is materialized from `Time Note` and the current BPM, under external sync the incoming
-  clock's measured tempo, and later BPM edits, or a measured tempo moving to another whole BPM,
-  retime it; ms mode stays manual. Runtime/audio commands carry `timeMs` only. `Time Mode` and
+  `timeMs` is materialized, to the nearest ms, from `Time Note` and the current tempo with its
+  fraction, under external sync the incoming clock's measured tempo, and later BPM edits, or a
+  measured tempo moving, retime it; ms mode stays manual. Runtime/audio commands carry `timeMs` only. `Time Mode` and
   `Time Note` are mapping targets (Aux turns, Faders, MIDI CC In, XY, layer X/Y; no LFO), offered
   while their row shows: a mapped change stores them as the menu edit does, swaps the row on a mode
   change, and reaches the delay as its new `Time`, a live parameter, without resetting the slot.
