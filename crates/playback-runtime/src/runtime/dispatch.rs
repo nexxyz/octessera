@@ -387,7 +387,7 @@ impl PlaybackRuntime {
                             self.latch_adapter_failure(
                                 error,
                                 RuntimeErrorDomain::Audio,
-                                RuntimeOperation::AudioCommand,
+                                RuntimeOperation::MusicalEvent,
                                 None,
                                 None,
                             );
@@ -400,7 +400,7 @@ impl PlaybackRuntime {
                         self.latch_adapter_failure(
                             error,
                             RuntimeErrorDomain::Audio,
-                            RuntimeOperation::AudioCommand,
+                            RuntimeOperation::MusicalEvent,
                             None,
                             None,
                         );
