@@ -25,6 +25,7 @@ use playback_runtime::{
     RuntimeAdapterError, RuntimeAudioCommand, RuntimePlatformEffect, RuntimePlatformRequest,
     RuntimeStoreResult, TileHit, UsbDataRole,
 };
+use rodio_engine_source::EngineEvent;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Instant;
@@ -55,13 +56,17 @@ impl PiHostAdapter {
         at: Option<Instant>,
     ) -> Result<(), RuntimeAdapterError> {
         let event = tile_hit_to_engine_event(hit, at)?;
+        self.send_runtime_engine_event(event)
+    }
+
+    /// Sends a runtime's timed engine event to the audio thread, unless it shuts down.
+    fn send_runtime_engine_event(&self, event: EngineEvent) -> Result<(), RuntimeAdapterError> {
         if self.shutdown_pending() {
             return Ok(());
         }
-        if let Some(audio) = &self.audio {
-            audio.send_realtime(event)
-        } else {
-            Ok(())
+        match &self.audio {
+            Some(audio) => audio.send_realtime(event),
+            None => Ok(()),
         }
     }
 
@@ -286,13 +291,7 @@ impl HostAdapter for PiHostAdapter {
         anchor: &playback_runtime::TempoAnchor,
         at: Option<Instant>,
     ) -> Result<(), RuntimeAdapterError> {
-        if self.shutdown_pending() {
-            return Ok(());
-        }
-        let Some(audio) = &self.audio else {
-            return Ok(());
-        };
-        audio.send_realtime(tempo_anchor_to_engine_event(anchor, at))
+        self.send_runtime_engine_event(tempo_anchor_to_engine_event(anchor, at))
     }
 
     fn handle_platform_effect(
