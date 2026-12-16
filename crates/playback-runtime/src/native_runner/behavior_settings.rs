@@ -34,19 +34,11 @@ fn fresh_settings(behavior: NativeBehavior) -> BehaviorSettings {
         .filter(|item| item.item_type != BehaviorConfigItemType::Action)
         .map(|item| (item.key, item.item_type))
         .collect::<Vec<_>>();
-    let world = state
-        .and_then(|state| behavior.serialize(&state).ok())
-        .unwrap_or(Value::Null);
     let defaults = rows
         .iter()
         .map(|(key, _)| key.as_str())
         .chain(behavior.action_setting_keys().iter().copied())
-        .filter_map(|key| {
-            Some((
-                key.to_string(),
-                platform_core::world_setting(&world, key)?.clone(),
-            ))
-        })
+        .filter_map(|key| Some((key.to_string(), state.as_ref()?.setting(key)?)))
         .collect::<Map<_, _>>();
     BehaviorSettings {
         rows,
@@ -128,19 +120,14 @@ impl super::NativeRunner {
         let Some(layer) = self.layers.get(layer_index) else {
             return (Vec::new(), true);
         };
-        let world = self
-            .serialized_state_for_layer(layer_index)
-            .unwrap_or(Value::Null);
+        let state = layer.engine.state();
         let changes = behavior_default_settings(&layer.behavior_id)
             .as_object()
             .into_iter()
             .flatten()
-            .filter(|(field, default)| {
-                platform_core::world_setting(&world, field) != Some(*default)
-            })
+            .filter(|(field, default)| state.setting(field).as_ref() != Some(*default))
             .map(|(field, default)| (field.clone(), default.clone()))
             .collect::<Vec<_>>();
-        let state = layer.engine.state();
         let in_place = changes
             .iter()
             .all(|(field, value)| state.takes_setting_in_place(field, value));

@@ -90,7 +90,7 @@ fn defaults_keeps_the_world_of_every_behavior_untouched_or_edited_in_place() {
         confirm_key(&mut runner, "behavior.typeDefaults");
         let after = world(&runner);
         assert_eq!(
-            platform_core::world_setting(&after, &field),
+            runner.layers[0].engine.state().setting(&field).as_ref(),
             defaults.get(&field),
             "{behavior}.{field} back at its default"
         );
@@ -136,19 +136,71 @@ fn defaults_after_a_setting_the_world_cannot_take_says_what_restarts_and_does_so
             runner.layer_behavior_rebuilds > rebuilds,
             "{behavior} restarts"
         );
-        let after = world(&runner);
         assert_eq!(
-            platform_core::world_setting(&after, &field),
+            runner.layers[0].engine.state().setting(&field).as_ref(),
             defaults.get(&field),
             "{behavior}.{field} back at its default"
         );
         checked.push(*behavior);
     }
-    // The Sequencer's page rows can't change in place either, but a fresh Sequencer holds none
-    // of them, so its Defaults never changes them and its pattern stays all the same.
     assert!(
-        !checked.contains(&"sequencer") && checked.contains(&"keys"),
+        checked.contains(&"sequencer") && checked.contains(&"keys"),
         "{checked:?}"
+    );
+}
+
+#[test]
+fn sequencer_defaults_goes_back_to_one_page_and_keeps_every_drawn_page() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    runner.active_layer_index = 0;
+    select_behavior(&mut runner, "sequencer");
+    runner
+        .apply_layer_behavior_config_deltas(
+            0,
+            &[
+                ("pagesX".into(), json!(2)),
+                ("advanceSteps".into(), json!(4)),
+            ],
+        )
+        .unwrap();
+    grid_tap(&mut runner, 0, 0);
+    let page = |runner: &mut NativeRunner, x: i64| {
+        runner
+            .apply_layer_behavior_config_deltas(0, &[("pageX".into(), json!(x))])
+            .unwrap();
+    };
+    page(&mut runner, 2);
+    grid_tap(&mut runner, 3, 0);
+    page(&mut runner, 1);
+    runner.rebuild_menu();
+    press_key(&mut runner, "behavior.typeDefaults");
+    assert!(
+        confirm_text(&runner).ends_with("The world restarts."),
+        "{}",
+        confirm_text(&runner)
+    );
+    runner.display.confirm_dialog = None;
+    confirm_key(&mut runner, "behavior.typeDefaults");
+
+    let state = runner.layers[0].engine.state();
+    for (field, default) in [("pagesX", 1), ("pagesY", 1), ("pageX", 1), ("pageY", 1)] {
+        assert_eq!(state.setting(field), Some(json!(default)), "{field}");
+    }
+    assert_eq!(state.setting("advanceSteps"), Some(json!(0)));
+    let tiles = world(&runner)["tiles"].clone();
+    assert_eq!(
+        (tiles[0].clone(), tiles[3].clone()),
+        (json!(true), json!(false))
+    );
+
+    runner
+        .apply_layer_behavior_config_deltas(0, &[("pagesX".into(), json!(2))])
+        .unwrap();
+    page(&mut runner, 2);
+    let tiles = world(&runner)["tiles"].clone();
+    assert_eq!(
+        (tiles[0].clone(), tiles[3].clone()),
+        (json!(false), json!(true))
     );
 }
 
@@ -164,16 +216,21 @@ fn a_patch_saves_every_setting_of_the_behavior_a_layer_plays() {
         let payload = runner.config_payload();
         let patch = crate::split_system_patch_documents(&payload).unwrap().patch;
         let block = &patch["runtimeConfig"]["layers"][0]["build"][*behavior];
-        let defaults = super::super::behavior_settings::behavior_default_settings(behavior);
-        let defaults = defaults.as_object().unwrap();
-        assert!(
-            !defaults.is_empty() || block.is_object(),
-            "{behavior}: {block}"
-        );
-        for field in defaults.keys() {
+        assert!(block.is_object(), "{behavior}: {block}");
+        let engine = &runner.layers[0].engine;
+        let rows = engine
+            .behavior()
+            .config_menu(engine.state())
+            .unwrap()
+            .unwrap_or_default();
+        for row in rows
+            .iter()
+            .filter(|row| row.item_type != BehaviorConfigItemType::Action)
+        {
             assert!(
-                block.get(field).is_some(),
-                "{behavior} saves {field}: {block}"
+                block.get(&row.key).is_some(),
+                "{behavior} saves {}: {block}",
+                row.key
             );
         }
     }
