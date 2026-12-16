@@ -17,12 +17,12 @@ pub(crate) fn delay_time_note_converts_at_current_bpm() {
     assert_eq!(
         runner
             .menu
-            .value_for_key("mixer.buses.0.slot1.params.timeNote"),
+            .value_for_key("mixer.buses.0.slot1.delay.timeNote"),
         Some("1/8".into())
     );
     assert!(runner
         .menu
-        .focus_item_key("mixer.buses.0.slot1.params.timeNote"));
+        .focus_item_key("mixer.buses.0.slot1.delay.timeNote"));
     runner.menu.state.editing = true;
     turn_main(&mut runner, 1);
     assert_eq!(runner.fx_buses[0].slots[0].params["timeMs"], 333);
@@ -36,12 +36,12 @@ pub(crate) fn delay_menu_shows_only_the_time_row_of_its_time_mode() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.transport.bpm = 120.0;
     set_bus_delay(&mut runner, "ms", 333);
-    let time_ms = "mixer.buses.0.slot1.params.timeMs";
-    let time_note = "mixer.buses.0.slot1.params.timeNote";
+    let time_ms = "mixer.buses.0.slot1.delay.timeMs";
+    let time_note = "mixer.buses.0.slot1.delay.timeNote";
 
     assert!(runner
         .menu
-        .focus_item_key("mixer.buses.0.slot1.params.timeMode"));
+        .focus_item_key("mixer.buses.0.slot1.delay.timeMode"));
     let labels = |runner: &NativeRunner| {
         runner
             .menu
@@ -52,7 +52,15 @@ pub(crate) fn delay_menu_shows_only_the_time_row_of_its_time_mode() {
     };
     assert_eq!(
         labels(&runner),
-        ["Type", "Mix", "Spread", "Time Mode", "Time", "Feedback"]
+        [
+            "Type",
+            "Mix",
+            "Spread",
+            "Time Mode",
+            "Time",
+            "Feedback",
+            "Defaults"
+        ]
     );
     assert_eq!(runner.menu.value_for_key(time_note), None);
 
@@ -68,7 +76,8 @@ pub(crate) fn delay_menu_shows_only_the_time_row_of_its_time_mode() {
             "Spread",
             "Time Mode",
             "Time Note",
-            "Feedback"
+            "Feedback",
+            "Defaults"
         ]
     );
     assert_eq!(runner.menu.value_for_key(time_note), Some("1/4T".into()));
@@ -86,7 +95,7 @@ pub(crate) fn aux_binding_to_the_hidden_time_ms_row_reports_the_synced_time() {
     runner.transport.bpm = 120.0;
     set_bus_delay(&mut runner, "note", 250);
     runner.aux_bindings[0] = Some(NativeAuxBinding {
-        turn_key: Some("mixer.buses.0.slot1.params.timeMs".into()),
+        turn_key: Some("mixer.buses.0.slot1.delay.timeMs".into()),
         press_action: None,
     });
 
@@ -113,7 +122,7 @@ pub(crate) fn invalid_delay_fields_are_rejected_on_load() {
     let payload = config_with(
         &runner,
         json!({ "runtimeConfig": { "mixer": { "buses": [{
-            "slot1": { "type": "delay", "params": { "timeMode": "banana", "timeNote": "bad", "timeMs": 9999, "feedback": 0.35, "mixPct": 35 } }
+            "slot1": { "type": "delay", "delay": { "timeMode": "banana", "timeNote": "bad", "timeMs": 9999, "feedback": 0.35, "mixPct": 35 } }
         }] } } }),
     );
     assert_rejected_without_byte_changes(&mut runner, payload);
@@ -127,7 +136,7 @@ pub(crate) fn selecting_delay_time_note_updates_time_ms_only_and_sets_it_live() 
     set_bus_delay(&mut runner, "note", 250);
     assert!(runner
         .menu
-        .focus_item_key("mixer.buses.0.slot1.params.timeNote"));
+        .focus_item_key("mixer.buses.0.slot1.delay.timeNote"));
     runner.menu.state.editing = true;
 
     let messages = device_input(
@@ -158,8 +167,7 @@ pub(crate) fn selecting_delay_time_note_updates_time_ms_only_and_sets_it_live() 
             if commands.iter().any(|command| matches!(command, RuntimeAudioCommand::SetFxBusSlot { .. }))
     )));
     assert_eq!(
-        runner.config_payload()["runtimeConfig"]["mixer"]["buses"][0]["slot1"]["params"]
-            ["timeNote"],
+        runner.config_payload()["runtimeConfig"]["mixer"]["buses"][0]["slot1"]["delay"]["timeNote"],
         "1/4T"
     );
 }
@@ -171,7 +179,7 @@ pub(crate) fn delay_time_ms_edit_remains_authoritative() {
     set_bus_delay(&mut runner, "ms", 333);
     assert!(runner
         .menu
-        .focus_item_key("mixer.buses.0.slot1.params.timeMs"));
+        .focus_item_key("mixer.buses.0.slot1.delay.timeMs"));
     runner.menu.state.editing = true;
     runner.menu.turn(-10);
     runner.apply_current_menu_edit().unwrap();
@@ -211,7 +219,7 @@ pub(crate) fn bpm_edit_retimes_note_mode_delay_but_not_ms_mode() {
     assert_eq!(
         runner
             .menu
-            .number_for_key("mixer.buses.0.slot2.params.timeMs"),
+            .number_for_key("mixer.buses.0.slot2.delay.timeMs"),
         Some(250)
     );
     assert!(messages.iter().any(|message| matches!(
@@ -230,7 +238,7 @@ pub(crate) fn bpm_edit_retimes_note_mode_delay_but_not_ms_mode() {
     assert_eq!(
         runner
             .menu
-            .number_for_key("mixer.buses.0.slot3.params.timeMs"),
+            .number_for_key("mixer.buses.0.slot3.delay.timeMs"),
         None
     );
     assert!(messages.iter().any(|message| matches!(
@@ -257,7 +265,7 @@ pub(crate) fn note_mode_delay_config_load_uses_payload_bpm() {
                 "transport": { "bpm": 60 },
                 "mixer": {
                     "buses": [{
-                        "slot1": { "type": "delay", "params": { "timeMode": "note", "timeNote": "1/8", "timeMs": 250, "feedback": 0.35, "mixPct": 35 } }
+                        "slot1": { "type": "delay", "delay": { "timeMode": "note", "timeNote": "1/8", "timeMs": 250, "feedback": 0.35, "mixPct": 35 } }
                     }]
                 }
             }
@@ -277,7 +285,7 @@ pub(crate) fn note_mode_delay_config_load_uses_the_slowest_visible_bpm() {
                 "transport": { "bpm": 40 },
                 "mixer": {
                     "buses": [{
-                        "slot1": { "type": "delay", "params": { "timeMode": "note", "timeNote": "1/8", "timeMs": 250, "feedback": 0.35, "mixPct": 35 } }
+                        "slot1": { "type": "delay", "delay": { "timeMode": "note", "timeNote": "1/8", "timeMs": 250, "feedback": 0.35, "mixPct": 35 } }
                     }]
                 }
             }
@@ -319,14 +327,13 @@ pub(crate) fn sparse_delay_payload_defaults_to_ms_mode_and_audio_strips_timing_m
     assert_eq!(runner.fx_buses[0].slots[0].params["timeMode"], "ms");
     assert_eq!(runner.fx_buses[0].slots[0].params["timeNote"], "1/8");
     assert_eq!(
-        runner.config_payload()["runtimeConfig"]["mixer"]["buses"][0]["slot1"]["params"]
-            ["timeMode"],
+        runner.config_payload()["runtimeConfig"]["mixer"]["buses"][0]["slot1"]["delay"]["timeMode"],
         "ms"
     );
 
     assert!(runner
         .menu
-        .focus_item_key("mixer.buses.0.slot1.params.feedback"));
+        .focus_item_key("mixer.buses.0.slot1.delay.feedback"));
     runner.menu.state.editing = true;
     let messages = device_input(
         &mut runner,
@@ -355,8 +362,8 @@ pub(crate) fn delay_auto_map_puts_the_active_time_row_on_aux_three() {
         set_bus_delay(&mut runner, mode, 250);
         assert!(runner
             .menu
-            .focus_item_key("mixer.buses.0.slot1.params.feedback"));
+            .focus_item_key("mixer.buses.0.slot1.delay.feedback"));
         let turn = runner.effective_aux_slot(2).turn.expect("Aux 3 turn");
-        assert_eq!(turn.key, format!("mixer.buses.0.slot1.params.{field}"));
+        assert_eq!(turn.key, format!("mixer.buses.0.slot1.delay.{field}"));
     }
 }

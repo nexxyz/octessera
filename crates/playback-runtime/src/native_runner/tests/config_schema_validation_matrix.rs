@@ -114,7 +114,7 @@ pub(crate) fn validation_matrix_preserves_domain_fields_and_error_paths() {
         |payload| {
             payload["runtimeConfig"]["linkLfos"][0]["target"] = json!({
                 "kind": "number",
-                "key": "mixer.buses.0.slot1.params.timeMs"
+                "key": "mixer.buses.0.slot1.delay.timeMs"
             })
         },
     );
@@ -188,10 +188,11 @@ pub(crate) fn validation_matrix_preserves_domain_fields_and_error_paths() {
     );
     assert_validation_error(
         "Pitch slide-in range",
-        "runtimeConfig.playFx.selected.params.slideInMs is outside the supported range",
+        "runtimeConfig.playFx.selected.pitch_shift.slideInMs is outside the supported range",
         |payload| {
             payload["runtimeConfig"]["playFx"]["selected"]["fxType"] = json!("pitch_shift");
-            payload["runtimeConfig"]["playFx"]["selected"]["params"] = json!({ "slideInMs": 9 });
+            payload["runtimeConfig"]["playFx"]["selected"]["pitch_shift"] =
+                json!({ "slideInMs": 9 });
         },
     );
     assert_validation_error(
@@ -272,7 +273,7 @@ fn keys_quantize_accepts_only_the_menu_options_wherever_a_patch_keeps_it() {
             build[field] = json!({ "quantize": quantize });
         }
     };
-    for field in ["behaviorConfig", "savedState"] {
+    for field in ["keys", "savedState"] {
         for quantize in ["immediate", "step"] {
             assert_validation_ok(keys_layer(field, quantize));
         }
@@ -283,11 +284,10 @@ fn keys_quantize_accepts_only_the_menu_options_wherever_a_patch_keeps_it() {
         );
     }
     assert_validation_error(
-        "history",
-        "runtimeConfig.layers[0].build.behaviorConfigHistory.keys.quantize has unknown value `bar`",
+        "remembered",
+        "runtimeConfig.layers[0].build.keys.quantize has unknown value `bar`",
         |payload| {
-            payload["runtimeConfig"]["layers"][0]["build"]["behaviorConfigHistory"] =
-                json!({ "keys": { "quantize": "bar" } })
+            payload["runtimeConfig"]["layers"][0]["build"]["keys"] = json!({ "quantize": "bar" })
         },
     );
 }
@@ -302,22 +302,22 @@ fn assert_validation_ok(mutate: impl FnOnce(&mut Value)) {
 pub(crate) fn tremolo_has_no_mix_parameter_to_save() {
     let mut payload: Value = crate::desktop_default_config();
     payload["runtimeConfig"]["mixer"]["buses"][0]["slot1"] =
-        json!({ "type": "tremolo", "params": { "rateHz": 4, "depthPct": 60 } });
+        json!({ "type": "tremolo", "tremolo": { "rateHz": 4, "depthPct": 60 } });
     assert!(validate_config_payload(&payload).is_ok());
-    payload["runtimeConfig"]["mixer"]["buses"][0]["slot1"]["params"]["mixPct"] = json!(35);
+    payload["runtimeConfig"]["mixer"]["buses"][0]["slot1"]["tremolo"]["mixPct"] = json!(35);
     assert!(validate_config_payload(&payload).is_err());
 }
 
 #[test]
 pub(crate) fn a_distortion_clip_above_full_scale_is_refused() {
     let mut payload: Value = crate::desktop_default_config();
-    let distortion = |clip: f64| json!({ "type": "distortion", "params": { "drive": 2.5, "clip": clip, "mixPct": 100 } });
+    let distortion = |clip: f64| json!({ "type": "distortion", "distortion": { "drive": 2.5, "clip": clip, "mixPct": 100 } });
     payload["runtimeConfig"]["mixer"]["master"]["slots"][1] = distortion(1.0);
     assert!(validate_config_payload(&payload).is_ok());
     payload["runtimeConfig"]["mixer"]["master"]["slots"][1] = distortion(2.0);
     let error = validate_config_payload(&payload).unwrap_err();
     assert!(
-        error.contains("runtimeConfig.mixer.master.slots[1].params.clip"),
+        error.contains("runtimeConfig.mixer.master.slots[1].distortion.clip"),
         "{error}"
     );
 }

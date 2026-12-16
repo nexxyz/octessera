@@ -129,7 +129,7 @@ pub(crate) fn multi_target_grid_modulation_aggregates_revision_and_deferred_auto
     runner.layers[0].param_mods.x[0] = Some(volume_binding());
     runner.layers[0].param_mods.x[1] = Some(pan_binding());
     runner.layers[0].param_mods.y[0] = Some(number_binding(
-        "layers.1.build.behaviorConfig.randomSeedCells",
+        "layers.1.build.brain.randomSeedCells",
         "Seed Tiles",
         0.0,
         20.0,

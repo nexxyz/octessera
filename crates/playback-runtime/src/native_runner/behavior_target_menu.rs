@@ -65,7 +65,9 @@ impl NativeRunner {
             ));
         }
         let behavior = platform_core::get_native_behavior(behavior_id)?;
-        let field = key.split_once(".build.behaviorConfig.")?.1;
+        let (_, field) = self
+            .active_behavior_setting(key)
+            .filter(|(layer, _)| *layer == layer_index)?;
         let mut state = self.behavior_state_for_layer(layer_index);
         let items = match behavior.config_menu(&state) {
             Ok(items) => items,
@@ -181,7 +183,7 @@ pub(super) fn behavior_target_menu_item(
     state: &platform_core::NativeBehaviorState,
     item: BehaviorConfigItem,
 ) -> Option<crate::native_menu::NativeMenuItem> {
-    let key = format!("layers.{layer_index}.build.behaviorConfig.{}", item.key);
+    let key = format!("layers.{layer_index}.build.{}.{}", behavior.id(), item.key);
     match item.item_type {
         BehaviorConfigItemType::Number => Some(crate::native_menu::NativeMenuItem {
             label: item.label,

@@ -148,11 +148,11 @@ pub(crate) fn play_fx_type_turn_updates_params_immediately() {
     assert_eq!(runner.play_fx_selected.fx_type, "stutter");
     assert!(runner
         .menu
-        .number_for_key("play.fx.params.rateHz")
+        .number_for_key("play.fx.stutter.rateHz")
         .is_some());
     assert!(runner
         .menu
-        .number_for_key("play.fx.params.depthPct")
+        .number_for_key("play.fx.stutter.depthPct")
         .is_some());
     assert!(runner.pending.pending_menu_apply.is_none());
 }
@@ -194,10 +194,13 @@ pub(crate) fn play_fx_none_exposes_type_without_effect_params() {
         runner.menu.value_for_key("play.fx.type").as_deref(),
         Some("none")
     );
-    assert!(runner.menu.value_for_key("play.fx.params.rateHz").is_none());
     assert!(runner
         .menu
-        .value_for_key("play.fx.params.depthPct")
+        .value_for_key("play.fx.stutter.rateHz")
+        .is_none());
+    assert!(runner
+        .menu
+        .value_for_key("play.fx.stutter.depthPct")
         .is_none());
 }
 

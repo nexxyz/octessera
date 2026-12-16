@@ -158,7 +158,7 @@ fn a_pattern_keeps_its_place_in_the_cycle_when_a_setting_turns() {
     assert!(phase > 2, "{phase}");
 
     runner
-        .edit_menu_key("layers.0.build.behaviorConfig.densityPct", 1)
+        .edit_menu_key("layers.0.build.weave.densityPct", 1)
         .unwrap();
 
     assert_eq!(pattern_phase(&runner, 0), phase);

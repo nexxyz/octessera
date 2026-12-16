@@ -258,23 +258,22 @@ pub(super) fn instrument_group(config: InstrumentMenuConfig<'_>) -> NativeMenuIt
     {
         children.extend(gate_items(&prefix, config.slot.gate, config.slot.kind));
     }
-    if config.slot.kind == InstrumentType::Synth {
-        children.push(synth_group(&config, &prefix));
-    }
-    if config.slot.kind == InstrumentType::Fm {
-        children.push(fm_group(&config, &prefix));
-    }
-    if config.slot.kind == InstrumentType::Pluck {
-        children.push(pluck_group(&config, &prefix));
-    }
-    if config.slot.kind == InstrumentType::Drum {
-        children.push(drum_group(&config, &prefix));
-    }
-    if config.slot.kind == InstrumentType::Sampler {
-        children.push(sampler_group(&config, &prefix));
-    }
+    let mut type_group = match config.slot.kind {
+        InstrumentType::Synth => synth_group(&config, &prefix),
+        InstrumentType::Fm => fm_group(&config, &prefix),
+        InstrumentType::Pluck => pluck_group(&config, &prefix),
+        InstrumentType::Drum => drum_group(&config, &prefix),
+        InstrumentType::Sampler => sampler_group(&config, &prefix),
+        InstrumentType::Midi => midi_group(&config, &prefix),
+        InstrumentType::MidiDrum => midi_drum_group(&config, &prefix),
+        InstrumentType::None => unreachable!("an empty slot returned above"),
+    };
+    type_group.children.push(super::typed_slot::defaults_item(
+        &prefix,
+        super::TypedSlot::Instrument(config.index),
+    ));
+    children.push(type_group);
     if config.slot.kind == InstrumentType::Midi {
-        children.push(midi_group(&config, &prefix));
         children.push(number_item(
             "Bend",
             format!("{prefix}.bend"),
@@ -283,9 +282,6 @@ pub(super) fn instrument_group(config: InstrumentMenuConfig<'_>) -> NativeMenuIt
             100,
             1,
         ));
-    }
-    if config.slot.kind == InstrumentType::MidiDrum {
-        children.push(midi_drum_group(&config, &prefix));
     }
     if matches!(
         config.slot.kind,

@@ -78,12 +78,18 @@ play the effect; let go and it winds down on its own terms.
 | `pitch` | Glides the sound up or down by semitones. |
 | `tape stop` | The tape slows to a halt, pitch and all. Let go and it spins back up. |
 | `reverse` | After one Length of listening, plays what it heard backwards. |
-| `gate` | Chops the sound in time with the tempo, from 1/32T to 1/4. |
-| `dub` | Throws the sound into tempo-synced echoes that keep trailing after you let go. |
+| `gate` | Chops the sound in time with the tempo, from 1/32T to 1/4, or at a fixed rate. |
+| `dub` | Throws the sound into tempo-synced (or fixed-time) echoes that keep trailing after you let go. |
 | `wash` | Swells into a big reverb that keeps listening, then fades over Release. |
 | `HP riser` | Sweeps a highpass up for a build-up, then drops back open. |
 | `crush` | Bitcrush and sample-rate grit, from a light fizz to a broken radio. |
 
+- Stutter, gate and dub have a **Rate Mode** or **Time Mode**, just like a bus
+  Delay: `Hz` or `ms` for a fixed rate or time, `note` to lock it to the
+  tempo (and to an incoming clock, even mid-hold).
+- Each FX Type keeps its own settings while you flip through the list, and
+  **Defaults** at the bottom of the page puts the current one back to stock.
+  Tiles you already assigned keep exactly what they got.
 - **Insert** is `master` (the whole mix), one of the FX buses, or a single
   instrument.
 - Two effect types can run at once. While two are held, tiles of a third type

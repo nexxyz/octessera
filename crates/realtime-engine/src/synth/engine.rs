@@ -38,6 +38,8 @@ mod dynamic_control_tests;
 mod event_offset_tests;
 mod fm_render;
 #[cfg(test)]
+mod fx_blend_bits_tests;
+#[cfg(test)]
 mod fx_param_glide_tests;
 #[cfg(test)]
 mod glide_unison_tests;

@@ -2,6 +2,7 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
+use super::super::type_memory::TypeMemory;
 use super::super::{json, PlayConfigDto, Value};
 use crate::timing_units::{note_unit_to_pulses, DEFAULT_NOTE_UNIT, NOTE_UNIT_OPTIONS};
 
@@ -34,20 +35,23 @@ const fn param(
 }
 
 /// Each Play FX type's parameters in menu row order. `Note` rows hold an index into
-/// `NOTE_UNIT_OPTIONS`: 0 is 1/32T, 3 is 1/16, 5 is 1/8, 7 is 1/4 and 9 is 1/2.
+/// `NOTE_UNIT_OPTIONS`: 0 is 1/32T, 3 is 1/16, 5 is 1/8, 7 is 1/4 and 9 is 1/2. A `Mode` row
+/// holds 0 for a fixed rate or time and 1 for a note value; see `TIMING_MODES`.
 const PLAY_FX_PARAMS: [(&str, &[PlayFxParam]); 11] = [
     (
         "stutter",
         &[
+            param("rateMode", "Rate Mode", 0, 0, 1, 1),
             param("rateHz", "Rate", 8, 1, 32, 1),
+            param("rateNote", "Rate Note", 3, 0, 7, 1),
             param("depthPct", "Depth", 100, 0, 100, 1),
         ],
     ),
     (
         "freeze",
         &[
-            param("releaseMs", "Release", 500, 10, 5000, 10),
             param("mixPct", "Mix", 100, 0, 100, 1),
+            param("releaseMs", "Release", 500, 10, 5000, 10),
         ],
     ),
     (
@@ -62,11 +66,11 @@ const PLAY_FX_PARAMS: [(&str, &[PlayFxParam]); 11] = [
     (
         "pitch_shift",
         &[
+            param("mixPct", "Mix", 100, 0, 100, 1),
             param("semitones", "Semitones", 0, -24, 24, 1),
             param("cents", "Cents", 0, -100, 100, 1),
             param("slideInMs", "Slide In", 120, 10, 3000, 10),
             param("slideOutMs", "Slide Out", 180, 10, 3000, 10),
-            param("mixPct", "Mix", 100, 0, 100, 1),
         ],
     ),
     (
@@ -79,14 +83,16 @@ const PLAY_FX_PARAMS: [(&str, &[PlayFxParam]); 11] = [
     (
         "reverse",
         &[
-            param("lengthMs", "Length", 250, 50, 1000, 10),
             param("mixPct", "Mix", 100, 0, 100, 1),
+            param("lengthMs", "Length", 250, 50, 1000, 10),
         ],
     ),
     (
         "trance_gate",
         &[
-            param("rateNote", "Rate", 3, 0, 7, 1),
+            param("rateMode", "Rate Mode", 1, 0, 1, 1),
+            param("rateHz", "Rate", 8, 1, 32, 1),
+            param("rateNote", "Rate Note", 3, 0, 7, 1),
             param("depthPct", "Depth", 100, 0, 100, 1),
             param("smoothPct", "Smooth", 20, 0, 100, 1),
         ],
@@ -94,16 +100,18 @@ const PLAY_FX_PARAMS: [(&str, &[PlayFxParam]); 11] = [
     (
         "dub_throw",
         &[
-            param("delayNote", "Time", 7, 2, 9, 1),
-            param("feedbackPct", "Feedback", 55, 0, 90, 1),
             param("mixPct", "Mix", 40, 0, 100, 1),
+            param("delayMode", "Time Mode", 1, 0, 1, 1),
+            param("delayMs", "Time", 500, 50, 2000, 10),
+            param("delayNote", "Time Note", 7, 2, 9, 1),
+            param("feedbackPct", "Feedback", 55, 0, 90, 1),
         ],
     ),
     (
         "wash",
         &[
-            param("sizePct", "Size", 80, 0, 100, 1),
             param("mixPct", "Mix", 60, 0, 100, 1),
+            param("sizePct", "Size", 80, 0, 100, 1),
             param("releaseMs", "Release", 2500, 100, 8000, 10),
         ],
     ),
@@ -119,9 +127,9 @@ const PLAY_FX_PARAMS: [(&str, &[PlayFxParam]); 11] = [
     (
         "crush",
         &[
+            param("mixPct", "Mix", 100, 0, 100, 1),
             param("bits", "Bits", 6, 1, 16, 1),
             param("rateDiv", "Downsample", 6, 1, 32, 1),
-            param("mixPct", "Mix", 100, 0, 100, 1),
         ],
     ),
 ];
@@ -129,6 +137,25 @@ const PLAY_FX_PARAMS: [(&str, &[PlayFxParam]); 11] = [
 /// The note rows of the tempo-synced types and the audio keys that carry them as clock pulses.
 const SYNCED_NOTE_PARAMS: [(&str, &str); 2] =
     [("rateNote", "ratePulses"), ("delayNote", "timePulses")];
+
+/// Like a bus Delay's Time Mode: each `Mode` row picks between a fixed rate or time row and a
+/// note row that follows the clock; only the row it picks shows and sounds.
+const TIMING_MODES: [(&str, &str, &str); 2] = [
+    ("rateMode", "rateHz", "rateNote"),
+    ("delayMode", "delayMs", "delayNote"),
+];
+
+/// Whether `param` is the timing row the setup's `Mode` row hides, reading params through `params`.
+pub(crate) fn play_fx_hidden_timing_row(
+    params: &impl Fn(&str) -> Option<i64>,
+    param: &str,
+) -> bool {
+    TIMING_MODES
+        .iter()
+        .find(|(_, fixed, note)| param == *fixed || param == *note)
+        .and_then(|(mode, fixed, _)| params(mode).map(|mode| (mode == 1) == (param == *fixed)))
+        .unwrap_or(false)
+}
 
 /// The selectable Play FX types in menu order.
 pub(crate) fn play_fx_types() -> impl Iterator<Item = &'static str> {
@@ -152,8 +179,28 @@ pub(crate) fn play_fx_param_specs(fx_type: &str) -> &'static [PlayFxParam] {
         .map_or(&[], |(_, params)| params)
 }
 
-/// A Play FX setup: the selected one, a tile stamp, or the one being stamped. Saved as
-/// `{ "fxType", "targetKey", "params" }`.
+/// A Play FX type's parameters at their defaults, as a block a patch saves.
+pub(crate) fn play_fx_default_params(fx_type: &str) -> Value {
+    Value::Object(
+        play_fx_param_specs(fx_type)
+            .iter()
+            .map(|spec| (spec.key.to_string(), Value::from(spec.default)))
+            .collect(),
+    )
+}
+
+/// The type and parameter a Play FX editor key names: `play.fx.<type>.<param>`, when the type
+/// has that parameter.
+pub(crate) fn play_fx_param_key(key: &str) -> Option<(&str, &str)> {
+    let (fx_type, param) = key.strip_prefix("play.fx.")?.split_once('.')?;
+    play_fx_param_specs(fx_type)
+        .iter()
+        .any(|spec| spec.key == param)
+        .then_some((fx_type, param))
+}
+
+/// A Play FX setup: the selected one, a tile stamp, or the one being stamped. A stamp saves as
+/// `{ "fxType", "targetKey", "params" }`; the selected one keeps its params under its type.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub(in crate::native_runner) struct PlayFxConfig {
@@ -219,15 +266,80 @@ impl PlayFxConfig {
         }
     }
 
+    /// The selected setup a patch saves: its params under its type, beside every other type
+    /// `memory` holds.
+    pub(in crate::native_runner) fn selected_payload(&self, memory: &TypeMemory) -> Value {
+        let mut payload = json!({ "fxType": self.fx_type, "targetKey": self.target_key });
+        if self.fx_type != "none" {
+            payload[self.fx_type.as_str()] = self.params_value();
+        }
+        for (fx_type, params) in memory.members() {
+            payload[fx_type.as_str()] = params.clone();
+        }
+        payload
+    }
+
+    /// The saved selected setup and the remembered params of every other type it carries.
+    pub(in crate::native_runner) fn selected_from_dto(
+        config: &PlayConfigDto,
+    ) -> (Self, TypeMemory) {
+        let fx_type = config.fx_type.as_deref().unwrap_or("none");
+        let params = |fx_type: &str| config.types.get(fx_type).cloned().unwrap_or_default();
+        let selected = Self::with_params(
+            fx_type,
+            config.target_key.as_deref().unwrap_or("master"),
+            &params(fx_type),
+        );
+        let memory = TypeMemory::from_members(
+            config
+                .types
+                .iter()
+                .filter(|(other, _)| {
+                    *other != &selected.fx_type && !play_fx_param_specs(other).is_empty()
+                })
+                .map(|(other, params)| {
+                    let kept = Self::with_params(other, "master", params);
+                    (other.clone(), kept.params_value())
+                }),
+        );
+        (selected, memory)
+    }
+
+    /// The setup of `fx_type` with the params `params` holds, each inside its range.
+    pub(in crate::native_runner) fn with_params(
+        fx_type: &str,
+        target_key: &str,
+        params: &Value,
+    ) -> Self {
+        Self::sanitized(fx_type, target_key, |key| {
+            params.get(key).and_then(Value::as_i64)
+        })
+    }
+
+    pub(in crate::native_runner) fn params_value(&self) -> Value {
+        Value::Object(
+            self.params
+                .iter()
+                .map(|(key, value)| (key.clone(), Value::from(*value)))
+                .collect(),
+        )
+    }
+
+    /// Every param that sounds: no `Mode` row, and not the timing row it hides.
     fn audio_param_values(&self) -> BTreeMap<String, Value> {
+        let param = |key: &str| self.params.get(key).copied();
         self.params
             .iter()
+            .filter(|(key, _)| {
+                !TIMING_MODES.iter().any(|(mode, _, _)| mode == key)
+                    && !play_fx_hidden_timing_row(&param, key)
+            })
             .map(|(key, value)| (key.clone(), Value::from(*value)))
             .collect()
     }
 
     /// The audio-command parameters: `Note` rows become clock pulses, and a tempo-synced type
-    /// carries the tempo it follows. `None` for a type that does not follow it.
+    /// carries the tempo it follows. `None` while no row follows it, as in a fixed `Mode`.
     pub(in crate::native_runner) fn synced_audio_params(
         &self,
         bpm: f64,
@@ -235,9 +347,8 @@ impl PlayFxConfig {
         let mut params = self.audio_param_values();
         let mut synced = false;
         for (note_key, pulses_key) in SYNCED_NOTE_PARAMS {
-            if let Some(index) = self.params.get(note_key) {
-                params.remove(note_key);
-                let pulses = note_unit_to_pulses(play_fx_note_unit(*index));
+            if let Some(index) = params.remove(note_key).and_then(|index| index.as_i64()) {
+                let pulses = note_unit_to_pulses(play_fx_note_unit(index));
                 params.insert(pulses_key.into(), json!(pulses));
                 synced = true;
             }

@@ -10,7 +10,7 @@ pub(crate) fn fx_bus_slot_type_edits_into_config_payload() {
         "tremolo"
     );
     assert_eq!(
-        runner.config_payload()["runtimeConfig"]["mixer"]["buses"][0]["slot3"]["params"]["rateHz"],
+        runner.config_payload()["runtimeConfig"]["mixer"]["buses"][0]["slot3"]["tremolo"]["rateHz"],
         4.0
     );
 }
@@ -27,7 +27,7 @@ pub(crate) fn global_fx_slot_type_edits_into_config_payload() {
         "vinyl"
     );
     assert_eq!(
-        runner.config_payload()["runtimeConfig"]["mixer"]["master"]["slots"][0]["params"]
+        runner.config_payload()["runtimeConfig"]["mixer"]["master"]["slots"][0]["vinyl"]
             ["cracklePct"],
         8
     );
@@ -42,16 +42,17 @@ fn a_master_slot_can_select_and_edit_a_bitcrusher() {
     let slot = &runner.config_payload()["runtimeConfig"]["mixer"]["master"]["slots"][0];
     assert_eq!(slot["type"], "bitcrusher");
     assert_eq!(
-        slot["params"],
+        slot["bitcrusher"],
         json!({ "bits": 6, "rateDiv": 4, "mixPct": 100 })
     );
 
     runner.rebuild_menu();
     runner
-        .edit_menu_key("mixer.master.slots.0.params.bits", -2)
+        .edit_menu_key("mixer.master.slots.0.bitcrusher.bits", -2)
         .unwrap();
     assert_eq!(
-        runner.config_payload()["runtimeConfig"]["mixer"]["master"]["slots"][0]["params"]["bits"],
+        runner.config_payload()["runtimeConfig"]["mixer"]["master"]["slots"][0]["bitcrusher"]
+            ["bits"],
         4
     );
 }
@@ -63,8 +64,8 @@ pub(crate) fn fx_params_edit_into_config_payload() {
         .apply_config_payload(config_with(&runner, json!({
             "runtimeConfig": {
                 "mixer": {
-                    "buses": [{ "slot1": { "type": "delay", "params": { "timeMs": 250, "feedback": 0.35, "mixPct": 35 } } }],
-                    "master": { "slots": [{ "type": "distortion", "params": { "drive": 2.5, "clip": 0.6, "mixPct": 100 } }] }
+                    "buses": [{ "slot1": { "type": "delay", "delay": { "timeMs": 250, "feedback": 0.35, "mixPct": 35 } } }],
+                    "master": { "slots": [{ "type": "distortion", "distortion": { "drive": 2.5, "clip": 0.6, "mixPct": 100 } }] }
                 }
             }
         })))
@@ -72,19 +73,19 @@ pub(crate) fn fx_params_edit_into_config_payload() {
     runner.rebuild_menu();
 
     runner
-        .edit_menu_key("mixer.buses.0.slot1.params.feedback", 1)
+        .edit_menu_key("mixer.buses.0.slot1.delay.feedback", 1)
         .unwrap();
     runner
-        .edit_menu_key("mixer.master.slots.0.params.clip", 1)
+        .edit_menu_key("mixer.master.slots.0.distortion.clip", 1)
         .unwrap();
 
     let payload = runner.config_payload();
     assert_eq!(
-        payload["runtimeConfig"]["mixer"]["buses"][0]["slot1"]["params"]["feedback"],
+        payload["runtimeConfig"]["mixer"]["buses"][0]["slot1"]["delay"]["feedback"],
         0.36
     );
     assert_eq!(
-        payload["runtimeConfig"]["mixer"]["master"]["slots"][0]["params"]["clip"],
+        payload["runtimeConfig"]["mixer"]["master"]["slots"][0]["distortion"]["clip"],
         0.65
     );
 }
@@ -94,15 +95,15 @@ pub(crate) fn invalid_bus_and_global_fx_types_are_rejected_on_load() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     let mut payload = runner.config_payload();
     payload["runtimeConfig"]["mixer"]["buses"][0]["slot1"] =
-        json!({ "type": "pitch_shift", "params": {} });
+        json!({ "type": "pitch_shift", "pitch_shift": {} });
     payload["runtimeConfig"]["mixer"]["master"]["slots"][0] =
-        json!({ "type": "delay", "params": {} });
+        json!({ "type": "delay", "delay": {} });
 
     assert_rejected_without_byte_changes(&mut runner, payload);
 }
 
 fn bind_aux2_to_bus_delay_mix(runner: &mut NativeRunner) -> &'static str {
-    let key = "mixer.buses.0.slot1.params.mixPct";
+    let key = "mixer.buses.0.slot1.delay.mixPct";
     runner.fx_buses[0].slots[0].fx_type = "delay".into();
     runner.fx_buses[0].slots[0].params =
         json!({ "timeMode": "ms", "timeMs": 250, "feedback": 0.35, "mixPct": 35 });
@@ -160,7 +161,7 @@ pub(crate) fn mod_delay_depth_row_stops_where_base_plus_depth_reaches_100_ms() {
     runner.fx_buses[0].slots[0].params =
         json!({ "mixPct": 50, "rateHz": 0.8, "depthMs": 40.0, "baseMs": 60.0, "feedback": 0.0 });
     runner.rebuild_menu();
-    let depth = "mixer.buses.0.slot1.params.depthMs";
+    let depth = "mixer.buses.0.slot1.chorus.depthMs";
     let depth_max = |runner: &NativeRunner| match runner.menu.item_for_key(depth).unwrap().value {
         crate::native_menu::NativeMenuValue::Number { value, max, .. } => (value, max),
         _ => panic!("Depth is a number row"),
@@ -169,7 +170,7 @@ pub(crate) fn mod_delay_depth_row_stops_where_base_plus_depth_reaches_100_ms() {
 
     assert!(runner
         .menu
-        .focus_item_key("mixer.buses.0.slot1.params.baseMs"));
+        .focus_item_key("mixer.buses.0.slot1.chorus.baseMs"));
     runner.menu.state.editing = true;
     turn_main(&mut runner, 100);
     assert_eq!(runner.fx_buses[0].slots[0].params["baseMs"], json!(80.0));
@@ -185,14 +186,14 @@ pub(crate) fn a_mapped_base_moves_the_depth_row_top_like_its_menu_edit() {
     runner.fx_buses[0].slots[0].params =
         json!({ "mixPct": 50, "rateHz": 0.8, "depthMs": 10.0, "baseMs": 60.0, "feedback": 0.0 });
     runner.aux_bindings[0] = Some(NativeAuxBinding {
-        turn_key: Some("mixer.buses.0.slot1.params.baseMs".into()),
+        turn_key: Some("mixer.buses.0.slot1.chorus.baseMs".into()),
         press_action: None,
     });
     runner.rebuild_menu();
     let _ = runner.messages_with_snapshot().unwrap();
     let depth_top = |runner: &NativeRunner| match runner
         .menu
-        .item_for_key("mixer.buses.0.slot1.params.depthMs")
+        .item_for_key("mixer.buses.0.slot1.chorus.depthMs")
         .unwrap()
         .value
     {

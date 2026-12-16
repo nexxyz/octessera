@@ -22,20 +22,20 @@ pub(super) fn portable_patch_projection(payload: &Value) -> Result<Value, String
 
 #[cfg(test)]
 pub(super) fn portable_patch_bytes(payload: &Value) -> Result<Vec<u8>, String> {
-    let patch = portable_patch_projection(payload)?;
-    validate_patch_sample_paths(&patch)?;
-    serde_json::to_vec(&patch)
+    serde_json::to_vec(&portable_patch_payload_for_save(payload)?)
         .map_err(|error| format!("portable patch cannot be serialized: {error}"))
 }
 
 pub(super) fn portable_patch_payload_for_save(payload: &Value) -> Result<Value, String> {
-    let patch = portable_patch_projection(payload)?;
+    let mut patch = portable_patch_projection(payload)?;
+    super::typed_slot_documents::trim_inactive_type_blocks(&mut patch);
     validate_patch_sample_paths(&patch)?;
     Ok(patch)
 }
 
 pub(super) fn local_patch_payload_for_save(payload: &Value) -> Result<Value, String> {
-    let patch = portable_patch_projection(payload)?;
+    let mut patch = portable_patch_projection(payload)?;
+    super::typed_slot_documents::trim_inactive_type_blocks(&mut patch);
     validate_patch_fields(&patch, &patch)?;
     validate_patch_sample_paths(&patch)?;
     Ok(patch)

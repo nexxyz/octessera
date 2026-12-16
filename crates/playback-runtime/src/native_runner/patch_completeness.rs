@@ -6,8 +6,9 @@ use super::{
 };
 use serde_json::Map;
 
-/// A layer's Build data its behavior fills with its own defaults when a patch leaves it out.
-const BEHAVIOR_OWNED: &[&str] = &["behaviorConfig", "behaviorConfigHistory", "savedState"];
+/// Where a patch holds bus and Global FX slots, whose members past `type` are each FX type's
+/// params, which the config schema validates.
+const FX_SLOTS: &[&str] = &["slot1", "slot2", "slot3", "slots"];
 
 /// Objects whose shape depends on their kind (an action, a binding), which the config schema
 /// validates; only their presence is checked here.
@@ -19,19 +20,22 @@ const KIND_SHAPED: &[&str] = &[
     "shiftTarget",
 ];
 
-/// Refuses a patch that leaves out a key the fresh template holds. Every item of an array must
-/// hold what the template's item holds; an array a fresh patch keeps empty (Play FX stamps,
-/// Fader tiles, sample and drum assignments) takes its item from the shipped factory config.
-/// Exempt: a layer's behavior-owned Build data, an FX slot's or Play FX's `params`, and the Step
+/// Refuses a patch that leaves out a key the fresh template holds, which holds every type block
+/// in full: a patch's unused type blocks are filled from their defaults before this check. Every
+/// item of an array must hold what the template's item holds; an array a fresh patch keeps empty
+/// (Play FX stamps, Fader tiles, sample and drum assignments) takes its item from the shipped
+/// factory config.
+/// Exempt: a layer's behavior-owned Build data, an FX slot's params, Play FX's `params`, and the Step
 /// Rate of a layer without a behavior.
 pub(super) fn require_complete_patch(patch: &Value) -> Result<(), String> {
     static TEMPLATE: std::sync::OnceLock<Result<Value, String>> = std::sync::OnceLock::new();
     let template = TEMPLATE
         .get_or_init(|| {
-            let mut template =
-                NativeRunner::new_without_system_baseline(NativeRunnerConfig::default())?
+            let mut template = portable_patch_projection(
+                &NativeRunner::new_without_system_baseline(NativeRunnerConfig::default())?
                     .capture_config_snapshot()
-                    .into_local_patch_payload()?;
+                    .into_payload(),
+            )?;
             fill_empty_arrays(
                 &mut template,
                 &portable_patch_projection(&native_factory_payload())?,
@@ -86,9 +90,14 @@ fn keep_common_keys(common: &mut Value, item: &Value) {
 fn exempt(key: &str, parent: &str, patch: &Map<String, Value>) -> bool {
     match key {
         _ if KIND_SHAPED.contains(&parent) => true,
-        "params" => patch.contains_key("type") || patch.contains_key("fxType"),
+        "params" => patch.contains_key("fxType"),
+        _ if FX_SLOTS.contains(&parent) => key != "type",
+        _ if parent == "selected" => key != "fxType" && key != "targetKey",
         "stepRate" => parent == "build" && patch.get("behaviorId") == Some(&"none".into()),
-        _ => parent == "build" && BEHAVIOR_OWNED.contains(&key),
+        _ => {
+            parent == "build"
+                && (key == "savedState" || super::behavior_settings::is_behavior_block(key))
+        }
     }
 }
 

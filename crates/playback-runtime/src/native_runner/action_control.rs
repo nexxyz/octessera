@@ -113,6 +113,10 @@ impl NativeRunner {
                 self.clear_link_arp_state_for_layer(layer_index);
                 Ok(None)
             }
+            NativeMenuAction::TypeDefaults(slot) => {
+                self.reset_type_to_defaults(slot);
+                Ok(None)
+            }
         }
     }
 

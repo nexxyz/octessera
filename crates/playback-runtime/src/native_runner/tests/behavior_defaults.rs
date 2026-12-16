@@ -1,0 +1,262 @@
+//! A behavior's Defaults row, over every behavior: it changes only the settings that differ from
+//! their defaults, so on an untouched layer it changes nothing, and after edits the world takes
+//! in place it keeps the world and says so.
+
+use super::in_place_menu_actions::{confirm_key, press_key};
+use super::*;
+use platform_core::BehaviorConfigItemType;
+
+fn world(runner: &NativeRunner) -> Value {
+    runner.serialized_state_for_layer(0).unwrap()
+}
+
+/// A setting and a value other than its default that the running world takes in place, or with
+/// `in_place` false one it can't take.
+fn edit(runner: &NativeRunner, defaults: &Value, in_place: bool) -> Option<(String, Value)> {
+    let engine = &runner.layers[0].engine;
+    let state = engine.state();
+    let rows = engine.behavior().config_menu(state).ok().flatten()?;
+    rows.into_iter()
+        .filter(|row| row.item_type != BehaviorConfigItemType::Action)
+        .find_map(|row| {
+            let default = defaults.get(&row.key)?;
+            let candidates = match row.item_type {
+                BehaviorConfigItemType::Number => {
+                    let step = i64::from(row.step.unwrap_or(1).max(1));
+                    let number = default.as_i64()?;
+                    vec![json!(number + step), json!(number - step)]
+                }
+                BehaviorConfigItemType::Enum => row.options?.into_iter().map(Value::from).collect(),
+                _ => vec![json!(!default.as_bool()?)],
+            };
+            candidates
+                .into_iter()
+                .filter_map(|value| state.fit_setting(&row.key, &value))
+                .find(|value| {
+                    value != default && state.takes_setting_in_place(&row.key, value) == in_place
+                })
+                .map(|value| (row.key.clone(), value))
+        })
+}
+
+fn confirm_text(runner: &NativeRunner) -> String {
+    runner
+        .display
+        .confirm_dialog
+        .as_ref()
+        .map(|dialog| dialog.lines.join(" "))
+        .unwrap_or_default()
+}
+
+#[test]
+fn defaults_keeps_the_world_of_every_behavior_untouched_or_edited_in_place() {
+    for behavior in platform_core::list_native_behavior_ids()
+        .iter()
+        .filter(|behavior| **behavior != "none")
+    {
+        let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+        runner.active_layer_index = 0;
+        select_behavior(&mut runner, behavior);
+        // A world that has played a little: a restart would lose this.
+        for (x, y) in [(2, 3), (5, 1)] {
+            let _ = runner.layers[0]
+                .engine
+                .on_input(DeviceInput::GridPress { x, y });
+        }
+        runner.rebuild_menu();
+        let untouched = world(&runner);
+        press_key(&mut runner, "behavior.typeDefaults");
+        assert!(
+            confirm_text(&runner).contains("The world stays."),
+            "{behavior}: {}",
+            confirm_text(&runner)
+        );
+        runner.display.confirm_dialog = None;
+        confirm_key(&mut runner, "behavior.typeDefaults");
+        assert_eq!(
+            world(&runner),
+            untouched,
+            "{behavior}: Defaults on its defaults"
+        );
+
+        let defaults = super::super::behavior_settings::behavior_default_settings(behavior);
+        let Some((field, edited)) = edit(&runner, &defaults, true) else {
+            continue;
+        };
+        runner
+            .apply_layer_behavior_config_deltas(0, &[(field.clone(), edited.clone())])
+            .unwrap();
+        let before = world(&runner);
+        confirm_key(&mut runner, "behavior.typeDefaults");
+        let after = world(&runner);
+        assert_eq!(
+            runner.layers[0].engine.state().setting(&field).as_ref(),
+            defaults.get(&field),
+            "{behavior}.{field} back at its default"
+        );
+        for (key, value) in after.as_object().unwrap() {
+            if before.get(key) != Some(value) {
+                assert!(
+                    before.get(key) == Some(&edited) && Some(value) == defaults.get(&field),
+                    "{behavior}: Defaults after an in-place {field} edit changed {key}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn defaults_after_a_setting_the_world_cannot_take_says_what_restarts_and_does_so() {
+    let mut checked = Vec::new();
+    for behavior in platform_core::list_native_behavior_ids()
+        .iter()
+        .filter(|behavior| **behavior != "none")
+    {
+        let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+        runner.active_layer_index = 0;
+        select_behavior(&mut runner, behavior);
+        let defaults = super::super::behavior_settings::behavior_default_settings(behavior);
+        let Some((field, edited)) = edit(&runner, &defaults, false) else {
+            continue;
+        };
+        runner
+            .apply_layer_behavior_config_deltas(0, &[(field.clone(), edited)])
+            .unwrap();
+        runner.rebuild_menu();
+        press_key(&mut runner, "behavior.typeDefaults");
+        assert!(
+            confirm_text(&runner).ends_with("The world restarts."),
+            "{behavior}.{field}: {}",
+            confirm_text(&runner)
+        );
+        runner.display.confirm_dialog = None;
+        let rebuilds = runner.layer_behavior_rebuilds;
+        confirm_key(&mut runner, "behavior.typeDefaults");
+        assert!(
+            runner.layer_behavior_rebuilds > rebuilds,
+            "{behavior} restarts"
+        );
+        assert_eq!(
+            runner.layers[0].engine.state().setting(&field).as_ref(),
+            defaults.get(&field),
+            "{behavior}.{field} back at its default"
+        );
+        checked.push(*behavior);
+    }
+    assert!(
+        checked.contains(&"sequencer") && checked.contains(&"keys"),
+        "{checked:?}"
+    );
+}
+
+#[test]
+fn sequencer_defaults_goes_back_to_one_page_and_keeps_every_drawn_page() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    runner.active_layer_index = 0;
+    select_behavior(&mut runner, "sequencer");
+    runner
+        .apply_layer_behavior_config_deltas(
+            0,
+            &[
+                ("pagesX".into(), json!(2)),
+                ("advanceSteps".into(), json!(4)),
+            ],
+        )
+        .unwrap();
+    grid_tap(&mut runner, 0, 0);
+    let page = |runner: &mut NativeRunner, x: i64| {
+        runner
+            .apply_layer_behavior_config_deltas(0, &[("pageX".into(), json!(x))])
+            .unwrap();
+    };
+    page(&mut runner, 2);
+    grid_tap(&mut runner, 3, 0);
+    page(&mut runner, 1);
+    runner.rebuild_menu();
+    press_key(&mut runner, "behavior.typeDefaults");
+    assert!(
+        confirm_text(&runner).ends_with("The world restarts."),
+        "{}",
+        confirm_text(&runner)
+    );
+    runner.display.confirm_dialog = None;
+    confirm_key(&mut runner, "behavior.typeDefaults");
+
+    let state = runner.layers[0].engine.state();
+    for (field, default) in [("pagesX", 1), ("pagesY", 1), ("pageX", 1), ("pageY", 1)] {
+        assert_eq!(state.setting(field), Some(json!(default)), "{field}");
+    }
+    assert_eq!(state.setting("advanceSteps"), Some(json!(0)));
+    let tiles = world(&runner)["tiles"].clone();
+    assert_eq!(
+        (tiles[0].clone(), tiles[3].clone()),
+        (json!(true), json!(false))
+    );
+
+    runner
+        .apply_layer_behavior_config_deltas(0, &[("pagesX".into(), json!(2))])
+        .unwrap();
+    page(&mut runner, 2);
+    let tiles = world(&runner)["tiles"].clone();
+    assert_eq!(
+        (tiles[0].clone(), tiles[3].clone()),
+        (json!(false), json!(true))
+    );
+}
+
+#[test]
+fn a_patch_saves_every_setting_of_the_behavior_a_layer_plays() {
+    for behavior in platform_core::list_native_behavior_ids()
+        .iter()
+        .filter(|behavior| **behavior != "none")
+    {
+        let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+        runner.active_layer_index = 0;
+        select_behavior(&mut runner, behavior);
+        let payload = runner.config_payload();
+        let patch = crate::split_system_patch_documents(&payload).unwrap().patch;
+        let block = &patch["runtimeConfig"]["layers"][0]["build"][*behavior];
+        assert!(block.is_object(), "{behavior}: {block}");
+        let engine = &runner.layers[0].engine;
+        let rows = engine
+            .behavior()
+            .config_menu(engine.state())
+            .unwrap()
+            .unwrap_or_default();
+        for row in rows
+            .iter()
+            .filter(|row| row.item_type != BehaviorConfigItemType::Action)
+        {
+            assert!(
+                block.get(&row.key).is_some(),
+                "{behavior} saves {}: {block}",
+                row.key
+            );
+        }
+    }
+}
+
+#[test]
+fn the_defaults_question_follows_a_modulated_setting_that_restarts_the_world() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    runner.active_layer_index = 0;
+    select_behavior(&mut runner, "twinkle");
+    runner.rebuild_menu();
+    press_key(&mut runner, "behavior.typeDefaults");
+    assert!(confirm_text(&runner).ends_with("The world stays."));
+    let defaults = super::super::behavior_settings::behavior_default_settings("twinkle");
+    let default = defaults["pattern"].clone();
+
+    runner
+        .apply_layer_behavior_config_deltas_from_modulation(0, &[("pattern".into(), json!(5))])
+        .unwrap();
+    assert!(
+        confirm_text(&runner).ends_with("The world restarts."),
+        "{}",
+        confirm_text(&runner)
+    );
+    runner
+        .apply_layer_behavior_config_deltas_from_modulation(0, &[("pattern".into(), default)])
+        .unwrap();
+    assert!(confirm_text(&runner).ends_with("The world stays."));
+}

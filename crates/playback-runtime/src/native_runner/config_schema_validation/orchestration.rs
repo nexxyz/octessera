@@ -109,7 +109,17 @@ fn validate_play(runtime: &Map<String, Value>) -> Result<(), String> {
         return Ok(());
     };
     if let Some(selected) = play_fx.get("selected") {
-        validate_play_config(selected, "runtimeConfig.playFx.selected")?;
+        let path = "runtimeConfig.playFx.selected";
+        validate_play_config(selected, path)?;
+        for (fx_type, params) in object_value(selected, path)?
+            .iter()
+            .filter(|(key, _)| !matches!(key.as_str(), "fxType" | "targetKey"))
+        {
+            if play_fx_param_specs(fx_type).is_empty() {
+                return Err(format!("{path}.{fx_type} is not a Play FX type"));
+            }
+            validate_play_params(fx_type, params, &format!("{path}.{fx_type}"))?;
+        }
     }
     if let Some(assignments) =
         super::canonical::array_field(play_fx, "assignments", "runtimeConfig.playFx", usize::MAX)?
@@ -137,17 +147,22 @@ fn validate_play_config(value: &Value, path: &str) -> Result<(), String> {
         path,
         &targets.iter().map(String::as_str).collect::<Vec<_>>(),
     )?;
-    if let Some(params) = object_field(object, "params", path)? {
+    if let Some(params) = object.get("params") {
         let fx_type = object
             .get("fxType")
             .and_then(Value::as_str)
             .unwrap_or("none");
-        for (key, value) in params {
-            let Some((min, max)) = play_param_range(fx_type, key) else {
-                return Err(format!("{path}.params.{key} is not valid for {fx_type}"));
-            };
-            signed_value(value, &format!("{path}.params.{key}"), min, max)?;
-        }
+        validate_play_params(fx_type, params, &format!("{path}.params"))?;
+    }
+    Ok(())
+}
+
+fn validate_play_params(fx_type: &str, params: &Value, path: &str) -> Result<(), String> {
+    for (key, value) in object_value(params, path)? {
+        let Some((min, max)) = play_param_range(fx_type, key) else {
+            return Err(format!("{path}.{key} is not valid for {fx_type}"));
+        };
+        signed_value(value, &format!("{path}.{key}"), min, max)?;
     }
     Ok(())
 }

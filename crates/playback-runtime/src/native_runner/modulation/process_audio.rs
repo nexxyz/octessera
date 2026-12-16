@@ -1,3 +1,4 @@
+use super::super::fx_param_specs::fx_field_param;
 use super::super::{NativeParamBinding, NativeRunner, Value};
 use super::target::Endpoint;
 use crate::native_runner::InstrumentType;
@@ -131,24 +132,20 @@ pub(in crate::native_runner) fn audio_base_value(runner: &NativeRunner, key: &st
             ("bus", "volume") => Some(f64::from(bus.volume_pct)),
             ("bus", "pan") => Some(f64::from(bus.pan_pos)),
             (slot, field) => {
-                let (_, params) = bus.slot(super::super::NativeFxBus::slot_index(
+                let (fx_type, params) = bus.slot(super::super::NativeFxBus::slot_index(
                     slot.strip_prefix("slot")?,
                 )?)?;
+                let field = fx_field_param(fx_type, field)?;
                 params
-                    .get(field.strip_prefix("params.")?)
+                    .get(field)
                     .and_then(Value::as_f64)
-                    .map(|value| {
-                        super::super::fx_param_codec::storage_to_display(
-                            field.strip_prefix("params.").unwrap_or(field),
-                            value,
-                        )
-                    })
+                    .map(|value| super::super::fx_param_codec::storage_to_display(field, value))
             }
         };
     }
     let (index, field) = super::keys::parse_global_fx_binding_key(key)?;
     let params = runner.global_fx_params.get(index)?;
-    let field = field.strip_prefix("params.")?;
+    let field = fx_field_param(runner.global_fx_slots.get(index)?, field)?;
     params
         .get(field)
         .and_then(Value::as_f64)
@@ -241,7 +238,7 @@ pub(in crate::native_runner) fn materialize_endpoint(
                 params: fx_slot_audio_params(
                     fx_type,
                     persistent,
-                    &format!("mixer.buses.{bus_index}.slot{}.params.", slot + 1),
+                    &format!("mixer.buses.{bus_index}.slot{}.{fx_type}.", slot + 1),
                     values,
                 ),
             })
@@ -256,7 +253,7 @@ pub(in crate::native_runner) fn materialize_endpoint(
                 params: fx_slot_audio_params(
                     fx_type,
                     persistent,
-                    &format!("mixer.master.slots.{slot}.params."),
+                    &format!("mixer.master.slots.{slot}.{fx_type}."),
                     values,
                 ),
             })
@@ -276,7 +273,11 @@ pub(super) fn materialize_endpoint_commands(
             runner,
             values,
             keys,
-            &format!("mixer.buses.{bus_index}.slot{}.params.", slot + 1),
+            &format!(
+                "mixer.buses.{bus_index}.slot{}.{}.",
+                slot + 1,
+                runner.fx_buses.get(*bus_index)?.slots.get(*slot)?.fx_type
+            ),
             runner
                 .fx_buses
                 .get(*bus_index)
@@ -294,7 +295,10 @@ pub(super) fn materialize_endpoint_commands(
             runner,
             values,
             keys,
-            &format!("mixer.master.slots.{slot}.params."),
+            &format!(
+                "mixer.master.slots.{slot}.{}.",
+                runner.global_fx_slots.get(*slot)?
+            ),
             false,
             |param, value| RuntimeAudioCommand::SetGlobalFxParam {
                 slot_index: *slot,

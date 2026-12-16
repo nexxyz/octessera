@@ -51,7 +51,7 @@ const RECORDING_KEYS: &[&str] = &["maxMinutes"];
 const TRANSPORT_KEYS: &[&str] = &["bpm", "swingA", "swingB"];
 const XY_KEYS: &[&str] = &["x", "y", "smoothingMs", "xInvert", "yInvert"];
 const PLAY_FX_KEYS: &[&str] = &["selected", "assignments"];
-const PLAY_FX_SELECTED_KEYS: &[&str] = &["fxType", "targetKey", "params"];
+const PLAY_FX_SELECTED_KEYS: &[&str] = &["fxType", "targetKey"];
 const PLAY_FX_ASSIGNMENT_KEYS: &[&str] = &["x", "y", "config"];
 const HDMI_KEYS: &[&str] = &["mode", "showGridlines", "cycleMeasures"];
 const DSP_KEYS: &[&str] = &["busIdleThreshold", "workerWarningThreshold"];
@@ -94,8 +94,9 @@ pub(super) fn require_aux_banks(runtime: &Value, context: &str) -> Result<(), St
     Ok(())
 }
 
-/// A saved patch carries every slot's MIDI Drum block and each sample slot's start and loop, so
-/// loading it never keeps the stamps or loop points of the patch before.
+/// A patch, its unused type blocks filled from their defaults, carries every slot's MIDI Drum
+/// block and each sample slot's start and loop, so loading it never keeps the stamps or loop
+/// points of the patch before.
 pub(super) fn require_patch_instrument_blocks(
     instrument: &Value,
     path: &str,
@@ -147,7 +148,11 @@ fn validate_play_fx(runtime: &Value, context: &str) -> Result<(), String> {
     require_nested(runtime, "playFx", PLAY_FX_KEYS, context)?;
     let play_fx = runtime.get("playFx").unwrap();
     if let Some(selected) = play_fx.get("selected").filter(|value| value.is_object()) {
-        require_fields(selected, PLAY_FX_SELECTED_KEYS, &format!("{path}.selected"))?;
+        let selected_path = format!("{path}.selected");
+        require_fields(selected, PLAY_FX_SELECTED_KEYS, &selected_path)?;
+        if let Some(fx_type) = selected["fxType"].as_str().filter(|kind| *kind != "none") {
+            require_fields(selected, &[fx_type], &selected_path)?;
+        }
     }
     let assignments = play_fx
         .get("assignments")

@@ -85,6 +85,9 @@ impl NativeRunner {
         Ok(())
     }
 
+    /// Starts layer `layer_index`'s world from a loaded build: its block for `behavior_id`, or
+    /// without one the settings its saved world holds, else their defaults, never the settings
+    /// the layer had before.
     pub(super) fn replace_layer_engine_from_payload(
         &mut self,
         layer_index: usize,
@@ -93,11 +96,14 @@ impl NativeRunner {
     ) -> Result<(), String> {
         let behavior = platform_core::get_native_behavior(behavior_id)
             .ok_or_else(|| format!("unsupported native behavior `{behavior_id}`"))?;
-        let mut behavior_config = match &build.behavior_config {
-            Some(config) => config.clone().unwrap_or_default(),
-            None => self.layer_behavior_config(layer_index),
-        };
         let saved_state = build.saved_state.clone().flatten();
+        let mut behavior_config = build.behavior_config(behavior_id).unwrap_or_else(|| {
+            super::behavior_settings::full_behavior_block(
+                behavior_id,
+                &Value::Null,
+                saved_state.as_ref(),
+            )
+        });
         let state = self.state_to_restore(layer_index, behavior, &behavior_config, saved_state);
         let read = state.clone().unwrap_or_else(|| behavior_config.clone());
         self.install_layer_engine(layer_index, behavior, behavior_config.clone(), state)?;
@@ -108,7 +114,7 @@ impl NativeRunner {
         if let Value::Object(config) = &mut behavior_config {
             config.retain(|field, _| !unreadable.contains(field));
         }
-        self.set_layer_behavior_config(layer_index, behavior_id, behavior_config);
+        self.set_layer_behavior_config(layer_index, behavior_config);
         self.pending
             .lenient_load_fields
             .extend(unreadable.into_iter().map(|field| (layer_index, field)));
@@ -126,7 +132,7 @@ impl NativeRunner {
         let config = self.layer_behavior_config(layer_index);
         let shown = self.config_with_shown_settings(layer_index, &config)?;
         self.replace_layer_engine_with_config(layer_index, behavior, shown, None)?;
-        self.set_layer_behavior_config(layer_index, &behavior_id, config);
+        self.set_layer_behavior_config(layer_index, config);
         self.mark_fast_autosave_dirty();
         Ok(())
     }

@@ -24,8 +24,14 @@ pub(crate) fn turning_instrument_and_bus_auto_name_on_replaces_manual_names() {
 #[test]
 pub(crate) fn build_layer_rows_put_auto_label_and_name_after_the_behavior_rows() {
     for (behavior_id, tail) in [
-        ("life", &["Seeded", "Auto Label", "Name", "Reset"][..]),
-        ("brain", &["Seeded", "Auto Label", "Name", "Reset"][..]),
+        (
+            "life",
+            &["Seeded", "Auto Label", "Name", "Reset", "Defaults"][..],
+        ),
+        (
+            "brain",
+            &["Seeded", "Auto Label", "Name", "Reset", "Defaults"][..],
+        ),
         ("none", &["Auto Label", "Name"][..]),
     ] {
         let mut runner = NativeRunner::new(NativeRunnerConfig {

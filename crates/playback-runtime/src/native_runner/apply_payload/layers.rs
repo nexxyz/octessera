@@ -65,15 +65,9 @@ fn apply_layer_identity_payload(runner: &mut NativeRunner, index: usize, layer: 
                 .map(|layer| layer.behavior_id.clone())
                 .unwrap_or_else(|| "none".into());
             if previous_behavior_id != behavior_id {
-                runner.remember_layer_behavior_config(
-                    index,
-                    &previous_behavior_id,
-                    runner.layer_behavior_config(index),
-                );
-                let next_config = runner.remembered_layer_behavior_config(index, behavior_id);
-                if let Some(layer) = runner.layers.get_mut(index) {
-                    layer.behavior_config = next_config;
-                }
+                // The build replaces the layer's behavior memory; a build without the new
+                // behavior's block reads its settings from its saved world.
+                runner.layers[index].behavior_config = serde_json::Value::Null;
             }
             runner.layers[index].behavior_id = behavior_id.into();
         }
@@ -125,16 +119,17 @@ fn apply_layer_build_payload(
         }
     }
     let layer = &mut runner.layers[index];
-    if let Some(history) = &build.behavior_config_history {
-        layer.behavior_config_history = history
+    layer.behavior_memory = super::super::type_memory::TypeMemory::from_members(
+        build
+            .behaviors
             .iter()
-            .filter(|(_, config)| !config.is_null())
-            .map(|(behavior_id, config)| (behavior_id.clone(), config.clone()))
-            .collect();
-    }
-    if let Some(config) = &build.behavior_config {
-        layer.behavior_config = config.clone().unwrap_or_default();
-    }
+            .filter(|(id, config)| {
+                **id != behavior_id
+                    && config.is_object()
+                    && super::super::behavior_settings::is_behavior_block(id)
+            })
+            .map(|(id, config)| (id.clone(), config.clone())),
+    );
     runner.replace_layer_engine_from_payload(index, &behavior_id, build)?;
     Ok(())
 }

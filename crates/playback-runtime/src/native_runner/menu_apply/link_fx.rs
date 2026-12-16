@@ -1,6 +1,6 @@
 use super::super::link_fields::{set_link_fields, LinkFieldKind};
 use super::super::modulation::value::{apply_bool_value, apply_string_value, apply_u8_value};
-use super::super::play_fx::config::{play_fx_param_specs, PlayFxConfig};
+use super::super::play_fx::config::{play_fx_default_params, play_fx_param_specs, PlayFxConfig};
 use super::super::{parse_named_slot_index, NativeLinkLayer, NativeMenuModel, NativeRunner, Value};
 impl NativeRunner {
     pub(in crate::native_runner) fn apply_play_fx_menu_state(&mut self) -> bool {
@@ -13,18 +13,28 @@ impl NativeRunner {
             .menu
             .value_for_key("play.fx.target")
             .unwrap_or_else(|| before.target_key.clone());
-        let params = play_fx_param_specs(&fx_type)
-            .iter()
-            .map(|spec| {
-                let value = self
-                    .menu
-                    .number_for_key(&format!("play.fx.params.{}", spec.key))
-                    .map(i64::from)
-                    .or_else(|| before.params.get(spec.key).copied())
-                    .unwrap_or_else(|| i64::from(spec.default));
-                (spec.key.to_string(), value)
-            })
-            .collect();
+        let params = if fx_type == before.fx_type {
+            play_fx_param_specs(&fx_type)
+                .iter()
+                .map(|spec| {
+                    let value = self
+                        .menu
+                        .number_for_key(&format!("play.fx.{fx_type}.{}", spec.key))
+                        .map(i64::from)
+                        .or_else(|| before.params.get(spec.key).copied())
+                        .unwrap_or_else(|| i64::from(spec.default));
+                    (spec.key.to_string(), value)
+                })
+                .collect()
+        } else {
+            let switched = self.play_fx_memory.switch(
+                &before.fx_type,
+                before.params_value(),
+                &fx_type,
+                play_fx_default_params,
+            );
+            PlayFxConfig::with_params(&fx_type, &target_key, &switched).params
+        };
         self.play_fx_selected = PlayFxConfig {
             fx_type,
             target_key,

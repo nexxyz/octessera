@@ -22,7 +22,8 @@ Shape
 │   │   ├── Filter (group)                       ← Type [lowpass | highpass | bandpass | notch], Cutoff, Res, Env Amount, Key Tracking
 │   │   ├── Level (group)                        ← Gain, Vel Sens
 │   │   ├── Amp Env (group)                      ← Attack, Decay, Sustain, Release
-│   │   └── Filter Env (group)                   ← Attack, Decay, Sustain, Release
+│   │   ├── Filter Env (group)                   ← Attack, Decay, Sustain, Release
+│   │   └── Defaults (action)                    ← confirm, then Synth's settings back to their defaults; every type group ends with it
 │   ├── FM (group)                               ← type fm
 │   │   ├── Preset (group)                       ← Init | Soft Keys | Tine EP | Thump Bass | Swell Bass | Reed Lead | Warm Pad | Mallet | Bell | Glass | Clang
 │   │   ├── Tone (group)                         ← Ratio, Fine, Index, Vel to Index, Mod Shape, Mod Mix
@@ -30,14 +31,16 @@ Shape
 │   │   ├── Filter (group)                       ← Type, Cutoff, Res, Env Amount, Key Tracking
 │   │   ├── Level (group)                        ← Gain, Vel Sens
 │   │   ├── Amp Env (group)
-│   │   └── Filter Env (group)
+│   │   ├── Filter Env (group)
+│   │   └── Defaults (action)
 │   ├── Plucked (group)                          ← type pluck
 │   │   ├── Preset (group)                       ← Init | Nylon | Steel | Muted | Harp | Koto | Kalimba | Pizz | Pluck Bass | Sitar Buzz | Droplet
 │   │   ├── String (group)                       ← Decay, Brightness, Pick Pos, Pick Depth, Stiffness, Body Amt, Body Freq
 │   │   ├── Filter (group)                       ← Type, Cutoff, Res, Env Amount, Key Tracking
 │   │   ├── Level (group)                        ← Gain, Vel Sens
 │   │   ├── Amp Env (group)
-│   │   └── Filter Env (group)
+│   │   ├── Filter Env (group)
+│   │   └── Defaults (action)
 │   ├── Drum (group)                             ← type drum
 │   │   ├── Kit (group)                          ← Default | Tight | Heavy | Boom | Lo-Fi | Electro | Brush | Hand Perc | Minimal | Toy Box
 │   │   ├── Voice: [V1: Kick .. V8: Rim]         ← names follow each voice's current Sound
@@ -55,7 +58,8 @@ Shape
 │   │   │   ├── Vel Sens: [0..100]
 │   │   │   ├── Base Vel: [1..127]               ← used by Base-level tiles; default 96; 127 plays the trigger velocity as it comes
 │   │   │   └── Vel Levels (group)               ← Enabled: [on | off] (default on; off: every tile plays at Base Vel, stamped levels kept), then High 120, Medium 85, Low 45: [1..127] only while on
-│   │   └── Filter Env (group)                   ← Attack, Decay, Sustain, Release; default A 5 / D 120 / S 70 / R 180
+│   │   ├── Filter Env (group)                   ← Attack, Decay, Sustain, Release; default A 5 / D 120 / S 70 / R 180
+│   │   └── Defaults (action)                    ← stamped tiles stay
 │   ├── Sampler (group)                          ← type sampler
 │   │   ├── Kit (group)                          ← SDB Kit | Synth Kit | Dist Kit
 │   │   ├── Sample Slot: [1 | 2 | 3 | 4 | 5 | 6 | 7 | 8]
@@ -81,11 +85,13 @@ Shape
 │   │   │   ├── Base Vel: [1..127]               ← used by Base-level tiles; default 96, like the Drum
 │   │   │   └── Vel Levels (group)               ← Enabled: [on | off] (default on, like the Drum; off: every tile plays at Base Vel, stamped levels kept), then High / Medium / Low [1..127] only while on
 │   │   ├── Amp Env (group)                      ← default A 0 / D 0 / S 100 / R 5 ms
-│   │   └── Filter Env (group)                   ← moves Cutoff by Env Amount
+│   │   ├── Filter Env (group)                   ← moves Cutoff by Env Amount
+│   │   └── Defaults (action)                    ← loaded samples and stamped tiles stay
 │   ├── MIDI Inst. (group)                       ← type midi
 │   │   ├── Enabled: [on | off]
 │   │   ├── Channel: [1..16]                     ← default the slot number (I3 on channel 3), factory patch included
-│   │   └── Velocity: [1..127]                   ← default 100; what Link's base velocity sends; stamp levels, X/Y Velocity and Vel Scale/Curve move it
+│   │   ├── Velocity: [1..127]                   ← default 100; what Link's base velocity sends; stamp levels, X/Y Velocity and Vel Scale/Curve move it
+│   │   └── Defaults (action)                    ← Enabled and Channel stay
 │   ├── MIDI Drum (group)                        ← type midi_drum
 │   │   ├── Enabled: [on | off]                  ← default off
 │   │   ├── Channel: [1..16]                     ← default 10, the GM drum channel, in every slot; a Clone keeps the source's
@@ -94,7 +100,8 @@ Shape
 │   │   ├── Gate Note: [1/32T..1/1]              ← Gate Mode note instead of Gate; default 1/16
 │   │   ├── Note: [0..127]                       ← stamp value, default 36; shows number, note name and GM drum name, e.g. `36 C2 Kick`
 │   │   ├── Tile Vel: [1..127]                   ← stamp value, default 100
-│   │   └── Assign (action)                      ← stamps Note + Tile Vel onto grid tiles
+│   │   ├── Assign (action)                      ← stamps Note + Tile Vel onto grid tiles
+│   │   └── Defaults (action)                    ← stamped tiles, Enabled and Channel stay
 │   ├── Mixer (group)                            ← internal types only (synth, sampler, fm, pluck, drum)
 │   │   ├── Route: [direct | B1 | B2 | B3 | B4]  default direct; stored as fx_bus_n
 │   │   ├── Volume: [0..100]                 default 100
@@ -123,7 +130,8 @@ Shape
 │   ├── B<n>: <bus name> (group)                 ← four buses
 │   │   ├── Slot 1: <Effect> (group)             ← e.g. `Slot 1: Delay`
 │   │   │   ├── Type: [none | tremolo | delay | vibrato | chorus | flanger | filter_lfo | wah | vinyl | eq | compressor | reverb | glitch | auto_pan | duck | saturator | distortion | bitcrusher]
-│   │   │   └── ... params of that Type (see FX parameters)
+│   │   │   ├── ... params of that Type (see FX parameters); keys `mixer.buses.N.slotK.<type>.<param>`
+│   │   │   └── Defaults (action)                ← confirm, then this effect's settings back to their defaults; not on a `none` slot
 │   │   ├── Slot 2: <Effect> (group)
 │   │   ├── Slot 3: <Effect> (group)
 │   │   ├── Volume: [0..100]
@@ -134,7 +142,8 @@ Shape
 └── Global FX (group)
     ├── Slot 1..N: <Effect> (group)              ← N = globalFxSlotCount (2)
     │   ├── Type: [none | vinyl | eq | compressor | saturator | distortion | bitcrusher]
-    │   └── ... params of that Type
+    │   ├── ... params of that Type; keys `mixer.master.slots.N.<type>.<param>`
+    │   └── Defaults (action)
     └── Signal (action)                          ← full-screen picture of the master mix
 ```
 
@@ -144,6 +153,8 @@ Shape
 
 - Type `none` keeps Type, Auto Label, and Name and hides everything else without deleting stored
   config.
+- Each instrument type remembers its own settings, and bindings to a type the slot is not
+  playing wait for it; see [Typed slots](../menu-and-controls-spec.md#typed-slots).
 - Slot group labels name the loaded effect: `None`, `Delay`, `Duck`, `Reverb`, `Tremolo`,
   `Saturator`, `Distortion`, `Bitcrusher`, `Vibrato`, `Chorus`, `Flanger`, `Filter LFO`, `Wah`,
   `Auto Pan`, `Glitch`, `Compressor`, `EQ`, `Vinyl`.
@@ -485,20 +496,20 @@ Instrument rows offered as modulation, XY, and Aux targets:
 
 | Type | Rows, in order |
 |---|---|
-| `reverb` | Decay, Damp, Mix |
+| `reverb` | Mix, Decay, Damp |
 | `delay` | Mix, Spread, Time Mode [ms \| note], Time (ms mode) or Time Note (note mode), Feedback |
 | `tremolo` | Rate, Depth |
 | `vibrato`, `chorus`, `flanger` | Mix, Rate, Depth, Base, Feedback |
 | `filter_lfo`, `wah` | Rate, Center, Depth, Q |
 | `auto_pan` | Rate, Depth |
-| `vinyl` | Saturation, Crackle, Warp Depth, Mix |
-| `eq` | Low Gain, Mid Gain, High Gain (dB), Mid Freq, Mid Q, Mix |
-| `compressor` | Threshold, Ratio, Attack, Release, Makeup, Mix |
+| `vinyl` | Mix, Saturation, Crackle, Warp Depth |
+| `eq` | Mix, Low Gain, Mid Gain, High Gain (dB), Mid Freq, Mid Q |
+| `compressor` | Mix, Threshold, Ratio, Attack, Release, Makeup |
 | `duck` | Source, Source Tap, Threshold, Amount, Attack, Release |
-| `saturator` | Drive, Mix |
-| `distortion` | Drive, Clip, Mix |
-| `bitcrusher` | Bits, Rate Div, Mix |
-| `glitch` | Chance, Slice, Mix |
+| `saturator` | Mix, Drive |
+| `distortion` | Mix, Drive, Clip |
+| `bitcrusher` | Mix, Bits, Downsample |
+| `glitch` | Mix, Chance, Slice |
 
 - Selecting a slot Type initializes that effect's parameter defaults immediately. Loaded presets or
   defaults with missing or invalid params are repaired to those defaults.
@@ -524,6 +535,9 @@ Instrument rows offered as modulation, XY, and Aux targets:
   `1..5000 ms`. These menu, saved-config, and realtime ranges are the same; accepted values go to the
   ducking renderer without a narrower range. Tap points are under
   [Routing semantics](#routing-semantics).
+- Each bus and Global FX slot remembers every effect it played: switching back brings that
+  effect's settings back, a first pick starts from its defaults, and bindings to the effect the
+  slot left wait for it (see [Typed slots](../menu-and-controls-spec.md#typed-slots)).
 - When bus 1's config is missing, the menu shows its shipped defaults (`Slot 1: Delay`,
   `Slot 2: Duck`, `Slot 3: None`) rather than the first option; buses 2-4 show `None` slots. Old configs without `slot3` load it as `none`; saved
   configs always include `slot3`.

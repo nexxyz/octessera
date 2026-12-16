@@ -4,8 +4,8 @@ use self::fx::{
 };
 use self::instrument::apply_instrument_binding_value;
 use self::keys::{
-    parse_fx_bus_binding_key, parse_global_fx_binding_key, parse_instrument_binding_key,
-    parse_layer_behavior_config_binding_key, parse_link_binding_key,
+    parse_behavior_setting_key, parse_fx_bus_binding_key, parse_global_fx_binding_key,
+    parse_instrument_binding_key, parse_link_binding_key,
 };
 use self::mapping_settings::mapping_setting_kind;
 pub(super) use self::sampler::{
@@ -13,6 +13,7 @@ pub(super) use self::sampler::{
 };
 use self::source::{ModulationAxis, ModulationSourceId};
 use self::value::axis_norm;
+use super::fx_param_specs::fx_field_param;
 use super::link_fields::apply_link_binding_value;
 use super::{NativeParamBinding, NativeRunner, Value, GRID_HEIGHT, GRID_WIDTH};
 use platform_core::TileTriggerIntent;
@@ -127,7 +128,15 @@ impl NativeRunner {
     ) -> bool {
         if let Some(index) = parse_layer_algorithm_step_binding_key(key) {
             return self.apply_layer_algorithm_step_binding(index, value);
-        } else if let Some((index, field)) = parse_layer_behavior_config_binding_key(key) {
+        } else if let Some((index, behavior_id, field)) = parse_behavior_setting_key(key) {
+            if self
+                .layers
+                .get(index)
+                .map(|layer| layer.behavior_id.as_str())
+                != Some(behavior_id)
+            {
+                return false;
+            }
             behavior_deltas
                 .entry(index)
                 .or_default()
@@ -138,45 +147,69 @@ impl NativeRunner {
         } else if let Some((index, field)) = parse_instrument_binding_key(key) {
             return self.apply_instrument_param_binding(index, field, value);
         } else if let Some((index, slot, field)) = parse_fx_bus_binding_key(key) {
-            if let Some(param @ ("timeMode" | "timeNote")) = field.strip_prefix("params.") {
-                let slot_index = ["slot1", "slot2", "slot3"].iter().position(|s| *s == slot);
-                return slot_index.is_some_and(|slot_index| {
-                    self.apply_delay_timing_binding(index, slot_index, param, value)
-                });
-            }
+            let slot_index = slot
+                .strip_prefix("slot")
+                .and_then(super::NativeFxBus::slot_index);
             let Some(bus) = self.fx_buses.get_mut(index) else {
                 return false;
             };
-            let previous_name = (field == "type").then(|| bus.name.clone());
+            let slot_type = slot_index
+                .and_then(|slot| bus.slots.get(slot))
+                .map(|slot| slot.fx_type.as_str());
+            let param = slot_type.and_then(|kind| fx_field_param(kind, field));
+            if let (Some(slot_index), Some(param @ ("timeMode" | "timeNote"))) = (slot_index, param)
+            {
+                return self.apply_delay_timing_binding(index, slot_index, param, value);
+            }
+            let previous =
+                (field == "type").then(|| (bus.name.clone(), slot_type.map(String::from)));
             let changed = apply_fx_bus_binding_value(bus, slot, field, value);
-            let slot_index = ["slot1", "slot2", "slot3"].iter().position(|s| *s == slot);
-            if let (Some(slot_index), Some(previous_name)) = (slot_index, previous_name) {
+            if let (Some(slot_index), Some((previous_name, old_type))) = (slot_index, previous) {
                 if changed {
                     self.show_fx_bus_slot_type(index, slot_index, &previous_name);
+                    let prefix = format!("mixer.buses.{index}.{slot}.");
+                    let new_type = self.fx_buses[index].slots[slot_index].fx_type.clone();
+                    self.finish_type_switch(&prefix, old_type.as_deref(), Some(new_type));
                 }
             }
-            if let Some(slot_index) = slot_index.filter(|_| changed && field == "params.baseMs") {
+            if let Some(slot_index) = slot_index.filter(|_| changed && param == Some("baseMs")) {
                 self.show_fx_slot_rows_after_mapped_edit(index, slot_index);
             }
             return changed;
         } else if let Some((index, field)) = parse_global_fx_binding_key(key) {
+            let old_type = (field == "type")
+                .then(|| self.global_fx_slots.get(index).cloned())
+                .flatten();
             let changed = apply_global_fx_binding_value(
-                &mut self.global_fx_slots,
-                &mut self.global_fx_params,
+                (
+                    &mut self.global_fx_slots,
+                    &mut self.global_fx_params,
+                    &mut self.global_fx_memory,
+                ),
                 index,
                 field,
                 value,
             );
             if changed && field == "type" {
                 self.show_global_fx_slot_type(index);
+                let new_type = self.global_fx_slots.get(index).cloned();
+                let prefix = format!("mixer.master.slots.{index}.");
+                self.finish_type_switch(&prefix, old_type.as_deref(), new_type);
             }
             return changed;
         } else if let Some(field) = key.strip_prefix("play.fx.") {
-            if apply_play_fx_binding_value(&mut self.play_fx_selected, field, value) {
-                if let Some(param) = field.strip_prefix("params.") {
+            let old_type = (field == "type").then(|| self.play_fx_selected.fx_type.clone());
+            let selected = (&mut self.play_fx_selected, &mut self.play_fx_memory);
+            if apply_play_fx_binding_value(selected, field, value) {
+                if let Some((_, param)) = super::play_fx::config::play_fx_param_key(key) {
                     self.update_held_play_fx_param(param);
+                    if param.ends_with("Mode") {
+                        self.with_menu_config(|menu, config| menu.show_play_fx_rows(config));
+                    }
                 } else if field == "type" {
                     self.with_menu_config(|menu, config| menu.show_play_fx_rows(config));
+                    let new_type = self.play_fx_selected.fx_type.clone();
+                    self.finish_type_switch("play.fx.", old_type.as_deref(), Some(new_type));
                 }
                 return true;
             }
@@ -382,4 +415,4 @@ pub(super) mod target;
 pub(super) mod target_table;
 pub(super) use target_table::instrument_field_target;
 pub(super) mod tempo;
-pub(super) mod value;
+pub(in crate::native_runner) mod value;

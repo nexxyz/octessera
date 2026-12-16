@@ -1,5 +1,5 @@
 use super::super::{NativeParamBinding, NativeRunner, Value};
-use super::keys::parse_layer_behavior_config_binding_key;
+use super::keys::parse_behavior_setting_key;
 use super::process::ModulationProcessState;
 use super::process_audio::queue_changed_instrument_commands;
 use super::target::Endpoint;
@@ -31,7 +31,7 @@ pub(super) fn apply_persistent_modulation_values(
         {
             continue;
         }
-        if let Some((index, _)) = parse_layer_behavior_config_binding_key(key) {
+        if let Some((index, _, _)) = parse_behavior_setting_key(key) {
             behavior_keys.entry(index).or_default().push(key.clone());
         } else {
             changed_keys.insert(key.clone());

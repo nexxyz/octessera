@@ -31,10 +31,13 @@ pub(in crate::native_runner) fn parse_instrument_binding_key(key: &str) -> Optio
     Some((index.parse::<usize>().ok()?, field))
 }
 
-pub(in crate::native_runner) fn parse_layer_behavior_config_binding_key(
+/// A behavior setting key `layers.N.build.<behaviorId>.<field>`: the layer, the behavior and the
+/// field.
+pub(in crate::native_runner) fn parse_behavior_setting_key(
     key: &str,
-) -> Option<(usize, &str)> {
-    let rest = key.strip_prefix("layers.")?;
-    let (index, field) = rest.split_once(".build.behaviorConfig.")?;
-    Some((index.parse::<usize>().ok()?, field))
+) -> Option<(usize, &str, &str)> {
+    let (index, rest) = key.strip_prefix("layers.")?.split_once(".build.")?;
+    let (behavior_id, field) = rest.split_once('.')?;
+    platform_core::get_native_behavior(behavior_id).filter(|_| behavior_id != "none")?;
+    Some((index.parse::<usize>().ok()?, behavior_id, field))
 }

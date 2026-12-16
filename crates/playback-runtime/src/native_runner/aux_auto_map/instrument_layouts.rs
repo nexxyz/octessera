@@ -107,11 +107,11 @@ pub(super) fn instrument_drum_voice_auto_map(
     let base = format!("{prefix}.drum.voices.{voice}");
     Some(aux_auto_map([
         Some(runner.turn_slot(format!("{base}.tuneSemis"), "Tune")),
-        Some(runner.turn_slot(format!("{base}.decayMs"), "Decay")),
+        Some(runner.turn_slot(format!("{base}.decayMs"), "Dec")),
         Some(runner.turn_slot(format!("{base}.tonePct"), "Tone")),
         Some(runner.turn_slot(format!("{base}.levelPct"), "Level")),
         Some(runner.turn_slot(format!("{base}.noiseMixPct"), "Noise")),
-        Some(runner.turn_slot(format!("{base}.attackMs"), "Attack")),
+        Some(runner.turn_slot(format!("{base}.attackMs"), "Atk")),
     ]))
 }
 
@@ -160,7 +160,7 @@ pub(super) fn instrument_pluck_string_auto_map(
         return None;
     }
     Some(aux_auto_map([
-        Some(runner.turn_slot(format!("{prefix}.pluck.decayMs"), "Decay")),
+        Some(runner.turn_slot(format!("{prefix}.pluck.decayMs"), "Dec")),
         Some(runner.turn_slot(format!("{prefix}.pluck.brightnessPct"), "Bright")),
         Some(runner.turn_slot(format!("{prefix}.pluck.pickPositionPct"), "Pick")),
         Some(runner.turn_slot(format!("{prefix}.pluck.bodyAmountPct"), "Body")),

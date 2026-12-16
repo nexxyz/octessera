@@ -206,8 +206,12 @@ fn expected_factory_patch_fixture() -> Value {
                     "build": {
                         "behaviorId": "life",
                         "stepRate": "1/16",
-                        "behaviorConfig": { "randomTickInterval": 0 },
-                        "behaviorConfigHistory": { "life": { "randomTickInterval": 0 } },
+                        "life": {
+                            "gliderSpawnInterval": 0,
+                            "randomCellsPerTick": 0,
+                            "randomTickInterval": 0,
+                            "spawnStep": 0
+                        },
                         "savedState": life_saved_state()
                     },
                     "link": { "pitch": { "startingNote": 62 } }
@@ -216,6 +220,13 @@ fn expected_factory_patch_fixture() -> Value {
                     "name": "sequencer",
                     "build": {
                         "behaviorId": "sequencer",
+                        "sequencer": {
+                            "advanceSteps": 0,
+                            "pageX": 1,
+                            "pageY": 1,
+                            "pagesX": 1,
+                            "pagesY": 1
+                        },
                         "stepRate": "1/8",
                         "savedState": {
                             "tiles": [
@@ -243,6 +254,7 @@ fn expected_factory_patch_fixture() -> Value {
                     "name": "looper",
                     "build": {
                         "behaviorId": "looper",
+                        "looper": { "lengthSteps": 16 },
                         "stepRate": "1/8",
                         "savedState": {
                             "lengthSteps": 16,
@@ -261,7 +273,7 @@ fn expected_factory_patch_fixture() -> Value {
                     "name": "Delay+Duck",
                     "slot1": {
                         "type": "delay",
-                        "params": {
+                        "delay": {
                             "timeMode": "ms",
                             "timeNote": "1/8",
                             "timeMs": 250,
@@ -272,7 +284,7 @@ fn expected_factory_patch_fixture() -> Value {
                     },
                     "slot2": {
                         "type": "duck",
-                        "params": {
+                        "duck": {
                             "source": "I2",
                             "sourceTap": "pre",
                             "threshold": 0.3,
@@ -290,7 +302,11 @@ fn expected_factory_patch_fixture() -> Value {
                     { "x": 2, "y": 0, "config": pitch_fx(0) },
                     { "x": 3, "y": 0, "config": pitch_fx(7) }
                 ],
-                "selected": pitch_fx(7)
+                "selected": {
+                    "fxType": "pitch_shift",
+                    "targetKey": "master",
+                    "pitch_shift": pitch_fx(7)["params"]
+                }
             },
             "playMode": "fx",
             "xy": {
@@ -367,7 +383,7 @@ fn life_saved_state() -> Value {
 fn stutter_fx() -> Value {
     json!({
         "fxType": "stutter",
-        "params": { "depthPct": 100, "rateHz": 8 },
+        "params": { "depthPct": 100, "rateHz": 8, "rateMode": 0, "rateNote": 3 },
         "targetKey": "master"
     })
 }

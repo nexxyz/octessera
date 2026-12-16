@@ -59,13 +59,13 @@ TAPE_STOP = {"fxType": "tape_stop", "params": {"startMs": 300, "stopMs": 200}, "
 
 
 def none_layer(layer):
-    layer["build"] = {"behaviorConfig": None, "behaviorConfigHistory": {}, "behaviorId": "none", "seeded": False}
+    layer["build"] = {"behaviorId": "none", "seeded": False}
     layer["name"] = "none"
 
 
 def sequencer(layer, slot, tiles):
     none_layer(layer)
-    layer["build"].update(behaviorId="sequencer", stepRate="1/8",
+    layer["build"].update(behaviorId="sequencer", sequencer={}, stepRate="1/8",
                           savedState={"tiles": [(i % 8, i // 8) in tiles for i in range(64)], "width": 8, "height": 8})
     layer["name"] = "sequencer"
     link = layer["link"]
@@ -91,7 +91,8 @@ def chromatic(layer):
 def looper(layer, slot, length):
     sequencer(layer, slot, set())
     config = {"lengthSteps": length, "mode": "overdub"}
-    layer["build"].update(behaviorId="looper", behaviorConfig=config, behaviorConfigHistory={"looper": config},
+    del layer["build"]["sequencer"]
+    layer["build"].update(behaviorId="looper", looper=config,
                           savedState=dict(config, steps=[[] for _ in range(length)]))
     layer["link"].update(notePreview=True, scanMode="none")
     layer["name"] = "looper"
@@ -174,8 +175,8 @@ def main():
             # The engine keeps eight full voices near -6 dBFS, so 12 dB of compressor makeup at ratio 1 drives it
             # to about 2x full scale; Master Vol 20 brings it back to about -8 dBFS.
             slots = music["mixer"]["master"]["slots"]
-            slots[:] = [{"params": {"attackMs": 36, "makeupDb": 12, "mixPct": 100, "ratio": 1, "releaseMs": 100,
-                                    "thresholdDb": 0}, "type": "compressor"}] + [{"params": {}, "type": "none"}] * (len(slots) - 1)
+            slots[:] = [{"compressor": {"attackMs": 36, "makeupDb": 12, "mixPct": 100, "ratio": 1, "releaseMs": 100,
+                                    "thresholdDb": 0}, "type": "compressor"}] + [{"type": "none"}] * (len(slots) - 1)
             music["sound"].update(velocityScalePct=200)
     elif setup in ("usb_looper", "usb_notes_in"):
         midi_rig(config)

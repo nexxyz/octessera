@@ -118,6 +118,14 @@ macro_rules! native_behaviors {
                 }
             }
 
+            /// The whole state, every field a compacted save may leave out included.
+            fn full_state(&self) -> Result<Value, String> {
+                match self {
+                    $(Self::$world(state) => super::native_impl::serialize(state),)*
+                    Self::Pattern(state) => super::native_impl::serialize(state),
+                }
+            }
+
             fn config_menu(&self) -> Vec<BehaviorConfigItem> {
                 match self {
                     $(Self::$world(_) => <$state>::config_menu(),)*
@@ -271,6 +279,18 @@ impl NativeBehaviorState {
             NativeBehaviorState::Sequencer(state) => Some((state.page_x, state.page_y)),
             _ => None,
         }
+    }
+
+    /// The value the world holds for its setting `key`, also when its save leaves the setting
+    /// out (a single-page Sequencer saves without its page rows).
+    pub fn setting(&self, key: &str) -> Option<Value> {
+        super::world_setting(&self.full_state().ok()?, key).cloned()
+    }
+
+    /// Whether the running world can take `value`, fitted with `fit_setting`, for the settings
+    /// row `key` without starting over; it changes nothing.
+    pub fn takes_setting_in_place(&self, key: &str, value: &Value) -> bool {
+        self.clone().set_setting(key, value)
     }
 
     /// True for a Looper that is overdubbing.

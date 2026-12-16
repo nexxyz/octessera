@@ -93,7 +93,7 @@ fn loading_a_patch_retimes_a_note_mode_bus_delay_to_the_measured_clock() {
     assert_eq!(runner.fx_buses[0].slots[0].params["timeMs"], 300);
 
     let mut payload = runner.config_payload();
-    payload["runtimeConfig"]["mixer"]["buses"][0]["slot1"]["params"]["timeMs"] = json!(250);
+    payload["runtimeConfig"]["mixer"]["buses"][0]["slot1"]["delay"]["timeMs"] = json!(250);
     runner.apply_config_payload(payload).unwrap();
     clocks(&mut runner, &mut at, 100.0, 25);
     assert_eq!(runner.fx_buses[0].slots[0].params["timeMs"], 300);
@@ -114,7 +114,7 @@ fn a_bus_delay_edited_during_a_clock_gap_takes_the_last_measured_tempo() {
     at += Duration::from_secs(5);
     runner.observe_external_clock_tempo_at(at);
 
-    let key = "mixer.buses.0.slot1.params.timeNote";
+    let key = "mixer.buses.0.slot1.delay.timeNote";
     runner.menu.set_enum_value_for_key(key, "1/4");
     runner.apply_or_schedule_menu_key(key).unwrap();
     assert_eq!(runner.fx_buses[0].slots[0].params["timeMs"], 600);

@@ -460,11 +460,11 @@ fn a_backup_naming_a_retired_system_setting_restores_without_it() {
 fn a_preset_whose_fx_types_differ_from_the_defaults_exports_and_restores_its_own_params() {
     let stutter = json!({
         "fxType": "stutter",
-        "params": { "depthPct": 100, "rateHz": 8 },
+        "stutter": { "depthPct": 100, "rateHz": 8, "rateMode": 0, "rateNote": 3 },
         "targetKey": "master"
     });
     let reverb =
-        json!({ "type": "reverb", "params": { "damp": 0.35, "decay": 0.72, "mixPct": 20 } });
+        json!({ "type": "reverb", "reverb": { "damp": 0.35, "decay": 0.72, "mixPct": 20 } });
     let mut preset = patch();
     preset["runtimeConfig"]["playFx"]["selected"] = stutter.clone();
     preset["runtimeConfig"]["mixer"]["buses"][0]["slot3"] = reverb.clone();

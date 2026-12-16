@@ -215,6 +215,15 @@ where the slot is panned rather than spreading out; for width, add a Chorus or
 lean on a bus's own spread. The Sampler has no Unison; a Chorus on its bus does the same
 thickening.
 
+**Each type remembers its own settings.** Flip a slot from Synth to FM and back,
+and your Synth comes back just as you left it; a type you've never used starts
+from its defaults. Anything you bound to the Synth's rows (an Aux turn, a fader,
+an LFO...) waits quietly while the slot plays something else, and the switch
+tells you how many bindings just went to sleep. The **Defaults** row at the end
+of each type's page puts that type's settings back to their defaults, after
+asking; your loaded samples, stamped tiles, a MIDI slot's Enabled and Channel
+and the other types stay put.
+
 **Slot Actions** at the bottom of a slot has **Clone**, which copies the slot
 to the first empty one (with its MIDI output off), and **Reset**, which empties the slot (Type goes back to none) so you can
 start it fresh. Both ask first.
@@ -290,6 +299,10 @@ each effect's **Mix** sets how wet. There are no parallel aux sends.
 | `EQ` | Three-band tone shaping (±12 dB) | `Compressor` | Evens out levels |
 | `Saturator` | Soft clipping and warmth | `Distortion` | Hard clipping |
 | `Duck` | Turns this bus down when another instrument or bus is loud | `None` | Passes sound through |
+
+Slots remember their effects the same way the instrument types do: switch a
+slot from Delay to Reverb and back and your echoes are still dialed in, and each
+effect's page ends with its own **Defaults** row.
 
 **Duck** is the pumping trick. Put a pad on Bus 1 with `Duck` sourced from
 your kick instrument, and the pad breathes in time. With **Source Tap** on

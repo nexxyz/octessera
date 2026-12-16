@@ -7,7 +7,7 @@ use crate::native_runner::modulation::sampler::{
 pub(crate) fn play_fx_payload_sanitizes_type_target_and_params() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.apply_play_fx_payload(&serde_json::from_value(json!({
-        "selected": { "fxType": "stutter", "targetKey": "bad", "params": { "rateHz": 99, "depthPct": -5, "ignored": 42 } },
+        "selected": { "fxType": "stutter", "targetKey": "bad", "stutter": { "rateHz": 99, "depthPct": -5, "ignored": 42 } },
         "assignments": [
             { "x": 1, "y": 2, "config": { "fxType": "pitch_shift", "targetKey": "instrument_8", "params": { "semitones": 99, "cents": -200, "slideInMs": 1, "slideOutMs": 4000, "mixPct": 250 } } }
         ]

@@ -50,8 +50,16 @@ fn assert_patch_saves(runner: &NativeRunner, context: &str) {
         .unwrap_or_else(|error| panic!("{context}: {error}"));
 }
 
+/// The key segment that names `kind` under its slot: an instrument type's block, else the type.
+fn namespace(kind: &str) -> &str {
+    InstrumentType::from_wire_name(kind)
+        .and_then(InstrumentType::type_block)
+        .unwrap_or(kind)
+}
+
 /// Collects every target any type offers, then for each type drives each of those bindings
-/// across its full range, as a binding made on another type would: the patch must still save.
+/// across its full range, as a binding made on another type would: one keyed to another type
+/// writes nothing, and the patch must still save.
 fn assert_stale_bindings_keep_the_patch_valid(
     types: &[&str],
     prefix: &str,
@@ -69,9 +77,14 @@ fn assert_stale_bindings_keep_the_patch_valid(
     for current_type in types {
         set_type(&mut runner, current_type);
         for binding in bindings.values() {
+            let bound = binding.key[prefix.len()..].split('.').next().unwrap();
+            let other_type = bound != namespace(current_type)
+                && types.iter().any(|kind| namespace(kind) == bound);
             for value in full_range(binding) {
                 let context = format!("{} on {current_type} = {value}", binding.key);
-                if write(&mut runner, &binding.key, value) {
+                let written = write(&mut runner, &binding.key, value);
+                assert!(!(written && other_type), "{context} wrote another type");
+                if written {
                     assert_patch_saves(&runner, &context);
                 }
             }
@@ -106,11 +119,7 @@ fn a_master_slot_binding_keeps_the_patch_valid_after_the_slot_type_changes() {
 #[test]
 fn a_play_fx_binding_keeps_the_patch_valid_after_the_play_fx_type_changes() {
     let types: Vec<&str> = super::super::play_fx::config::play_fx_types().collect();
-    assert_stale_bindings_keep_the_patch_valid(
-        &types,
-        "play.fx.params.",
-        set_by_binding("play.fx.type"),
-    );
+    assert_stale_bindings_keep_the_patch_valid(&types, "play.fx.", set_by_binding("play.fx.type"));
 }
 
 #[test]
@@ -126,7 +135,7 @@ fn an_instrument_binding_keeps_the_patch_valid_after_the_instrument_type_changes
 fn a_behavior_binding_keeps_the_patch_valid_after_the_behavior_changes() {
     assert_stale_bindings_keep_the_patch_valid(
         platform_core::list_native_behavior_ids(),
-        "layers.0.build.behaviorConfig.",
+        "layers.0.build.",
         select_behavior,
     );
 }

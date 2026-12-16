@@ -195,7 +195,7 @@ pub(crate) fn fx_param_fast_path_uses_direct_audio_command_without_revision_bump
     runner.audio_revisions.last_snapshot = Some(0);
     assert!(runner
         .menu
-        .focus_item_key("mixer.buses.0.slot1.params.depthPct"));
+        .focus_item_key("mixer.buses.0.slot1.tremolo.depthPct"));
     runner.menu.state.editing = true;
 
     let _ = device_input(&mut runner, json!({ "type": "button_fn", "pressed": true }));
@@ -235,7 +235,7 @@ pub(crate) fn fx_param_fast_path_preserves_scaled_values() {
     runner.audio_revisions.last_snapshot = Some(0);
     assert!(runner
         .menu
-        .focus_item_key("mixer.buses.0.slot1.params.rateHz"));
+        .focus_item_key("mixer.buses.0.slot1.tremolo.rateHz"));
     runner.menu.state.editing = true;
 
     let _ = device_input(&mut runner, json!({ "type": "button_fn", "pressed": true }));

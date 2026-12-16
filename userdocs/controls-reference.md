@@ -124,7 +124,9 @@ the page's auto-map wins and your bindings fill in wherever it has nothing.
 - *Shift* + *Fn* + click an Aux encoder binds into the *Shift* bank instead.
   Hold *Shift* while turning or clicking to use it. Auto-map puts the three
   most-used controls on the plain encoders and the next three on the *Shift*
-  bank.
+  bank. On any effect with a Mix (an FX bus or Global FX slot, or Play FX),
+  Mix is the first row of its page and Aux 1's turn, so the wet/dry knob is
+  always in the same place.
 - On numbers, a plain Aux turn moves in normal steps and *Fn* + turn in fine steps; the same
   goes for *Shift* and *Shift* + *Fn* in the *Shift* bank. Lists and switches
   move one option per detent.

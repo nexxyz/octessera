@@ -1,5 +1,6 @@
 use super::capture_ring::CaptureRing;
 use super::{ms_param_len, pct_param, GainRamp, HANDOFF_MS};
+use crate::synth::fx::blend::lerp2;
 use serde_json::Value;
 use std::collections::BTreeMap;
 
@@ -104,7 +105,7 @@ impl ReverseVoice {
             self.fade_pos = 0;
         }
         let gain = self.params.mix * self.wet.toward(if self.releasing { 0.0 } else { 1.0 });
-        (left + (wet_l - left) * gain, right + (wet_r - right) * gain)
+        lerp2((left, right), (wet_l, wet_r), gain)
     }
 
     fn newest_head(&self) -> ReverseHead {

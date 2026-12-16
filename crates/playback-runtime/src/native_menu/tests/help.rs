@@ -125,7 +125,7 @@ fn fx_bus_parameter_help_target(
         .find(|target| {
             target.label == label
                 && target.key.starts_with("key:mixer.buses.")
-                && target.key.ends_with(&format!(".params.{parameter}"))
+                && target.key.ends_with(&format!(".{slot_type}.{parameter}"))
                 && target.path.contains(&format!("Slot 1: {slot_label}"))
         })
         .unwrap_or_else(|| panic!("missing {slot_type} {parameter} help target"))
@@ -253,49 +253,49 @@ pub(crate) fn affected_behavior_help_targets_keep_one_accurate_row() {
         (
             "Menu > Build > L*: * > Cell Life",
             "*",
-            "key:layers.*.build.behaviorConfig.cellLife",
+            "key:layers.*.build.*.cellLife",
             "number",
             &["crystal growth", "dla"],
         ),
         (
             "Menu > Build > L*: * > Pattern",
             "*",
-            "key:layers.*.build.behaviorConfig.pattern",
+            "key:layers.*.build.*.pattern",
             "number",
             &["stars", "pattern"],
         ),
         (
             "Menu > Build > L*: * > Erosion",
             "*",
-            "key:layers.*.build.behaviorConfig.erosionPct",
+            "key:layers.*.build.*.erosionPct",
             "number",
             &["sand ripples", "rivers"],
         ),
         (
             "Menu > Build > L*: * > Diffusion",
             "*",
-            "key:layers.*.build.behaviorConfig.diffusionPct",
+            "key:layers.*.build.*.diffusionPct",
             "number",
             &["ink", "reaction diffusion"],
         ),
         (
             "Menu > Build > L*: * > Growth",
             "*",
-            "key:layers.*.build.behaviorConfig.growthPct",
+            "key:layers.*.build.*.growthPct",
             "number",
             &["coral", "vines"],
         ),
         (
             "Menu > Build > L*: * > Branch",
             "*",
-            "key:layers.*.build.behaviorConfig.branchPct",
+            "key:layers.*.build.*.branchPct",
             "number",
             &["cracks", "vines"],
         ),
         (
             "Menu > Build > L*: * > Evaporation",
             "*",
-            "key:layers.*.build.behaviorConfig.evaporationPct",
+            "key:layers.*.build.*.evaporationPct",
             "number",
             &["physarum", "rivers"],
         ),
@@ -344,7 +344,7 @@ pub(crate) fn affected_behavior_help_targets_keep_one_accurate_row() {
 
     let fallback = NativeMenuHelpTarget {
         path: "Menu > Build > L*: * > Range Min".into(),
-        key: "key:layers.*.build.behaviorConfig.rangeMin".into(),
+        key: "key:layers.*.build.*.rangeMin".into(),
         kind: "number".into(),
         label: "Range Min".into(),
     };

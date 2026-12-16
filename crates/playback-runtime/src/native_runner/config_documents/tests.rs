@@ -374,7 +374,8 @@ fn split_and_composition_reject_wrong_envelopes_dropped_fields_and_invalid_sampl
         .as_array_mut()
         .unwrap()
         .iter_mut()
-        .flat_map(|instrument| instrument["sample"]["slots"].as_array_mut().unwrap())
+        .filter_map(|instrument| instrument["sample"]["slots"].as_array_mut())
+        .flatten()
         .find(|slot| slot["path"].as_str().is_some())
         .unwrap();
     slot["path"] = json!("samples/../outside.wav");

@@ -166,7 +166,7 @@ fn aux_overlay_fx_context(key: &str) -> Option<&'static str> {
         Some("FX Bus")
     } else if key.contains("mixer.master.slots.") {
         Some("Global FX")
-    } else if key.contains("play.fx.params.") {
+    } else if crate::native_runner::play_fx::config::play_fx_param_key(key).is_some() {
         Some("Play FX")
     } else {
         None
@@ -174,7 +174,7 @@ fn aux_overlay_fx_context(key: &str) -> Option<&'static str> {
 }
 
 fn aux_overlay_behavior_context(key: &str) -> Option<&'static str> {
-    if key.starts_with("layers.") && key.contains(".behaviorConfig.") {
+    if super::super::parse_behavior_setting_key(key).is_some() {
         Some(BUILD_LABEL)
     } else {
         None

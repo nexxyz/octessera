@@ -328,8 +328,9 @@ pub(super) fn fuzz_runner(seed: u64) -> NativeRunner {
 fn new_behavior(runner: &mut NativeRunner, layer: usize, behavior: NativeBehavior, config: Value) {
     runner.layers[layer].behavior_id = behavior.id().into();
     runner
-        .replace_layer_engine_with_config(layer, behavior, config, None)
+        .replace_layer_engine_with_config(layer, behavior, config.clone(), None)
         .unwrap();
+    runner.set_layer_behavior_config(layer, config);
 }
 
 fn set_rows(link: &mut NativeLinkLayer, slot: usize, on: TriggerAction) {

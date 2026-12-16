@@ -223,7 +223,7 @@ fn the_last_manual_source_owns_the_target_and_the_bar_shows_it() {
 #[test]
 fn a_frequency_slider_follows_the_encoder_curve() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-    let center = "mixer.buses.0.slot1.params.centerHz";
+    let center = "mixer.buses.0.slot1.wah.centerHz";
     runner
         .menu
         .set_enum_value_for_key("mixer.buses.0.slot1.type", "wah");
@@ -352,7 +352,7 @@ fn a_slider_sets_a_behavior_row_of_an_inactive_layer() {
     bind(
         &mut runner,
         "play.faders.0.target",
-        "layers.2.build.behaviorConfig.randomSeedCells",
+        "layers.2.build.brain.randomSeedCells",
     );
     open_faders(&mut runner);
 
@@ -373,7 +373,7 @@ fn a_slider_toast_shows_the_value_as_a_sibling_row_does() {
     bind(
         &mut runner,
         "play.faders.0.target",
-        "play.fx.params.releaseMs",
+        "play.fx.wash.releaseMs",
     );
     open_faders(&mut runner);
 
@@ -401,7 +401,7 @@ fn a_slider_on_a_hidden_row_edits_it_like_aux_and_lights_its_bar() {
     bind(
         &mut runner,
         "play.faders.1.target",
-        "mixer.buses.0.slot1.params.timeMs",
+        "mixer.buses.0.slot1.delay.timeMs",
     );
     runner.instruments[0].selected_sample_slot = 0;
     runner.fx_buses[0].slots[0].params["timeMode"] = json!("note");

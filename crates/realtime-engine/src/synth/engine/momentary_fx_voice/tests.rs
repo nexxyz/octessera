@@ -458,3 +458,4 @@ mod retarget_tests;
 mod stutter_tests;
 mod sweep_voice_tests;
 mod tail_tests;
+mod timing_mode_tests;

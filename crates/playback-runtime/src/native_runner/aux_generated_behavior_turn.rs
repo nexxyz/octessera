@@ -44,8 +44,9 @@ impl NativeRunner {
             self.mark_fast_autosave_dirty();
             return Ok(());
         }
-        let (index, field) = parse_layer_behavior_config_key(key)
-            .ok_or_else(|| format!("invalid generated behavior target key `{key}`"))?;
+        let (index, field) = self
+            .active_behavior_setting(key)
+            .ok_or_else(|| format!("behavior config key is not active: `{key}`"))?;
         self.apply_layer_behavior_config_deltas(
             index,
             &[(field.into(), parse_generated_value(value))],
@@ -93,10 +94,4 @@ pub(super) fn turned_value(
 
 fn turn_index(selected: usize, len: usize, delta: i8) -> Option<usize> {
     (len > 0).then(|| (selected as i32 + i32::from(delta)).clamp(0, len as i32 - 1) as usize)
-}
-
-fn parse_layer_behavior_config_key(key: &str) -> Option<(usize, &str)> {
-    let rest = key.strip_prefix("layers.")?;
-    let (index, field) = rest.split_once(".build.behaviorConfig.")?;
-    Some((index.parse().ok()?, field))
 }

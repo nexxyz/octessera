@@ -49,7 +49,7 @@
       },
       "aux2": {
         "pressAction": null,
-        "turnKey": "mixer.buses.2.slot1.params.mixPct"
+        "turnKey": "mixer.buses.2.slot1.delay.mixPct"
       },
       "aux3": {
         "pressAction": {
@@ -57,7 +57,7 @@
           "kind": "behavior_action",
           "layer": 4
         },
-        "turnKey": "layers.4.build.behaviorConfig.density"
+        "turnKey": "layers.4.build.twinkle.density"
       }
     },
     "bluetooth": {
@@ -123,7 +123,7 @@
           "shiftTarget": null,
           "target": {
             "invert": false,
-            "key": "mixer.buses.0.slot2.params.mixPct",
+            "key": "mixer.buses.0.slot2.reverb.mixPct",
             "kind": "number",
             "label": "Mix %",
             "max": 100,
@@ -137,7 +137,7 @@
           "shiftTarget": null,
           "target": {
             "invert": false,
-            "key": "mixer.buses.1.slot1.params.mixPct",
+            "key": "mixer.buses.1.slot1.bitcrusher.mixPct",
             "kind": "number",
             "label": "Mix %",
             "max": 100,
@@ -180,7 +180,7 @@
         {
           "action": null,
           "shiftAction": null,
-          "target": "layers.4.build.behaviorConfig.density",
+          "target": "layers.4.build.twinkle.density",
           "type": "param",
           "x": 7,
           "y": 6
@@ -188,7 +188,7 @@
         {
           "action": null,
           "shiftAction": null,
-          "target": "layers.4.build.behaviorConfig.birthChancePct",
+          "target": "layers.4.build.twinkle.birthChancePct",
           "type": "param",
           "x": 7,
           "y": 5
@@ -196,7 +196,7 @@
         {
           "action": null,
           "shiftAction": null,
-          "target": "layers.4.build.behaviorConfig.starLife",
+          "target": "layers.4.build.twinkle.starLife",
           "type": "param",
           "x": 7,
           "y": 4
@@ -204,7 +204,7 @@
         {
           "action": null,
           "shiftAction": null,
-          "target": "layers.4.build.behaviorConfig.fadeChancePct",
+          "target": "layers.4.build.twinkle.fadeChancePct",
           "type": "param",
           "x": 7,
           "y": 3
@@ -2502,15 +2502,7 @@
           "scanLanes": "poly"
         },
         "build": {
-          "behaviorConfig": null,
-          "behaviorConfigHistory": {
-            "life": {
-              "gliderSpawnInterval": 0,
-              "randomCellsPerTick": 0,
-              "randomTickInterval": 1,
-              "spawnStep": 0
-            }
-          },
+          "life": {},
           "behaviorId": "life",
           "savedState": {
             "cells": [
@@ -2659,8 +2651,7 @@
       {
         "autoName": true,
         "build": {
-          "behaviorConfig": null,
-          "behaviorConfigHistory": {},
+          "sequencer": {},
           "behaviorId": "sequencer",
           "savedState": {
             "height": 8,
@@ -3121,15 +3112,9 @@
       {
         "autoName": true,
         "build": {
-          "behaviorConfig": {
+          "looper": {
             "lengthSteps": 32,
             "mode": "overdub"
-          },
-          "behaviorConfigHistory": {
-            "looper": {
-              "lengthSteps": 32,
-              "mode": "overdub"
-            }
           },
           "behaviorId": "looper",
           "savedState": {
@@ -3633,8 +3618,7 @@
       {
         "autoName": true,
         "build": {
-          "behaviorConfig": null,
-          "behaviorConfigHistory": {},
+          "sequencer": {},
           "behaviorId": "sequencer",
           "savedState": {
             "height": 8,
@@ -4095,8 +4079,7 @@
       {
         "autoName": true,
         "build": {
-          "behaviorConfig": null,
-          "behaviorConfigHistory": {},
+          "twinkle": {},
           "behaviorId": "twinkle",
           "savedState": {
             "ages": [
@@ -4628,8 +4611,7 @@
       {
         "autoName": true,
         "build": {
-          "behaviorConfig": null,
-          "behaviorConfigHistory": {},
+          "raindrops": {},
           "behaviorId": "raindrops",
           "savedState": {
             "autoDropInterval": 5,
@@ -5159,8 +5141,6 @@
       {
         "autoName": true,
         "build": {
-          "behaviorConfig": null,
-          "behaviorConfigHistory": {},
           "behaviorId": "none",
           "seeded": false
         },
@@ -5550,8 +5530,6 @@
       {
         "autoName": true,
         "build": {
-          "behaviorConfig": null,
-          "behaviorConfigHistory": {},
           "behaviorId": "none",
           "seeded": false
         },
@@ -6091,33 +6069,33 @@
           "name": "Delay+Reverb+Duck",
           "pan": 16,
           "slot1": {
-            "params": {
+            "type": "delay",
+            "delay": {
               "feedback": 0.35,
               "mixPct": 35,
               "timeMode": "note",
               "timeMs": 250,
               "timeNote": "1/8"
-            },
-            "type": "delay"
+            }
           },
           "slot2": {
-            "params": {
+            "type": "reverb",
+            "reverb": {
               "damp": 0.35,
               "decay": 0.72,
               "mixPct": 20
-            },
-            "type": "reverb"
+            }
           },
           "slot3": {
-            "params": {
+            "type": "duck",
+            "duck": {
               "amountPct": 55,
               "attackMs": 8,
               "releaseMs": 100,
               "source": "I2",
               "sourceTap": "pre",
               "threshold": 0.3
-            },
-            "type": "duck"
+            }
           },
           "volumePct": 100
         },
@@ -6126,22 +6104,21 @@
           "name": "Bitcrusher+Saturator",
           "pan": 16,
           "slot1": {
-            "params": {
+            "type": "bitcrusher",
+            "bitcrusher": {
               "bits": 10,
               "mixPct": 25,
               "rateDiv": 2
-            },
-            "type": "bitcrusher"
+            }
           },
           "slot2": {
-            "params": {
+            "type": "saturator",
+            "saturator": {
               "drive": 2.7,
               "mixPct": 42
-            },
-            "type": "saturator"
+            }
           },
           "slot3": {
-            "params": {},
             "type": "none"
           },
           "volumePct": 100
@@ -6151,28 +6128,27 @@
           "name": "Delay+Duck",
           "pan": 16,
           "slot1": {
-            "params": {
+            "type": "delay",
+            "delay": {
               "feedback": 0.35,
               "mixPct": 35,
               "timeMode": "ms",
               "timeMs": 250,
               "timeNote": "1/8"
-            },
-            "type": "delay"
+            }
           },
           "slot2": {
-            "params": {
+            "type": "duck",
+            "duck": {
               "amountPct": 55,
               "attackMs": 8,
               "releaseMs": 100,
               "source": "I2",
               "sourceTap": "pre",
               "threshold": 0.3
-            },
-            "type": "duck"
+            }
           },
           "slot3": {
-            "params": {},
             "type": "none"
           },
           "volumePct": 100
@@ -6182,15 +6158,12 @@
           "name": "None",
           "pan": 16,
           "slot1": {
-            "params": {},
             "type": "none"
           },
           "slot2": {
-            "params": {},
             "type": "none"
           },
           "slot3": {
-            "params": {},
             "type": "none"
           },
           "volumePct": 100
@@ -6199,18 +6172,17 @@
       "master": {
         "slots": [
           {
-            "params": {
+            "type": "compressor",
+            "compressor": {
               "attackMs": 36,
               "makeupDb": 0,
               "mixPct": 100,
               "ratio": 4,
               "releaseMs": 100,
               "thresholdDb": -12
-            },
-            "type": "compressor"
+            }
           },
           {
-            "params": {},
             "type": "none"
           }
         ]
@@ -6235,7 +6207,7 @@
       },
       "aux2": {
         "pressAction": null,
-        "turnKey": "mixer.buses.2.slot1.params.feedback"
+        "turnKey": "mixer.buses.2.slot1.delay.feedback"
       },
       "aux3": {
         "pressAction": {
@@ -6259,7 +6231,9 @@
             "fxType": "stutter",
             "params": {
               "depthPct": 100,
-              "rateHz": 8
+              "rateHz": 8,
+              "rateMode": 0,
+              "rateNote": 3
             },
             "targetKey": "master"
           },
@@ -6271,7 +6245,9 @@
             "fxType": "stutter",
             "params": {
               "depthPct": 100,
-              "rateHz": 16
+              "rateHz": 16,
+              "rateMode": 0,
+              "rateNote": 3
             },
             "targetKey": "master"
           },
@@ -6283,7 +6259,9 @@
             "fxType": "stutter",
             "params": {
               "depthPct": 100,
-              "rateHz": 4
+              "rateHz": 4,
+              "rateMode": 0,
+              "rateNote": 3
             },
             "targetKey": "master"
           },
@@ -6295,7 +6273,9 @@
             "fxType": "stutter",
             "params": {
               "depthPct": 60,
-              "rateHz": 32
+              "rateHz": 32,
+              "rateMode": 0,
+              "rateNote": 3
             },
             "targetKey": "master"
           },
@@ -6567,6 +6547,8 @@
             "fxType": "trance_gate",
             "params": {
               "depthPct": 100,
+              "rateHz": 8,
+              "rateMode": 1,
               "rateNote": 3,
               "smoothPct": 20
             },
@@ -6580,6 +6562,8 @@
             "fxType": "trance_gate",
             "params": {
               "depthPct": 100,
+              "rateHz": 8,
+              "rateMode": 1,
               "rateNote": 5,
               "smoothPct": 40
             },
@@ -6593,6 +6577,8 @@
             "fxType": "trance_gate",
             "params": {
               "depthPct": 80,
+              "rateHz": 8,
+              "rateMode": 1,
               "rateNote": 2,
               "smoothPct": 20
             },
@@ -6606,6 +6592,8 @@
             "fxType": "trance_gate",
             "params": {
               "depthPct": 100,
+              "rateHz": 8,
+              "rateMode": 1,
               "rateNote": 1,
               "smoothPct": 0
             },
@@ -6618,6 +6606,8 @@
           "config": {
             "fxType": "dub_throw",
             "params": {
+              "delayMode": 1,
+              "delayMs": 500,
               "delayNote": 7,
               "feedbackPct": 55,
               "mixPct": 40
@@ -6631,6 +6621,8 @@
           "config": {
             "fxType": "dub_throw",
             "params": {
+              "delayMode": 1,
+              "delayMs": 500,
               "delayNote": 5,
               "feedbackPct": 45,
               "mixPct": 50
@@ -6644,6 +6636,8 @@
           "config": {
             "fxType": "dub_throw",
             "params": {
+              "delayMode": 1,
+              "delayMs": 500,
               "delayNote": 4,
               "feedbackPct": 65,
               "mixPct": 70
@@ -6657,6 +6651,8 @@
           "config": {
             "fxType": "dub_throw",
             "params": {
+              "delayMode": 1,
+              "delayMs": 500,
               "delayNote": 9,
               "feedbackPct": 80,
               "mixPct": 30
@@ -6829,7 +6825,7 @@
       ],
       "selected": {
         "fxType": "freeze",
-        "params": {
+        "freeze": {
           "mixPct": 100,
           "releaseMs": 500
         },
@@ -6850,7 +6846,7 @@
       "smoothingMs": 300,
       "x": {
         "invert": false,
-        "key": "mixer.buses.0.slot1.params.feedback",
+        "key": "mixer.buses.0.slot1.delay.feedback",
         "kind": "number",
         "label": "Feedback",
         "max": 98,

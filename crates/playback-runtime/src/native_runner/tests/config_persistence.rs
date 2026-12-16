@@ -56,15 +56,13 @@ pub(crate) fn unknown_fields_are_tolerated_and_removed_from_canonical_output() {
     input["runtimeConfig"]["layers"][0]["build"]["unknownWorld"] = json!({ "value": "discard me" });
     input["runtimeConfig"]["instruments"][0]["sample"]["unknownSample"] =
         json!({ "value": "discard me" });
-    input["runtimeConfig"]["layers"][0]["build"]["behaviorConfigHistory"]["opaque-extension"] =
-        json!({ "sentinel": "keep me" });
+    input["runtimeConfig"]["layers"][0]["build"]["brain"] = json!({ "sentinel": "keep me" });
 
     runner.apply_config_payload(input).unwrap();
 
     let output = runner.config_payload();
     let mut expected = canonical;
-    expected["runtimeConfig"]["layers"][0]["build"]["behaviorConfigHistory"]["opaque-extension"] =
-        json!({ "sentinel": "keep me" });
+    expected["runtimeConfig"]["layers"][0]["build"]["brain"] = json!({ "sentinel": "keep me" });
     assert_eq!(output, expected);
     assert!(output.as_object().unwrap().get("unknownEnvelope").is_none());
     assert!(output["runtimeConfig"]
@@ -83,8 +81,7 @@ pub(crate) fn unknown_fields_are_tolerated_and_removed_from_canonical_output() {
         .get("unknownSample")
         .is_none());
     assert_eq!(
-        output["runtimeConfig"]["layers"][0]["build"]["behaviorConfigHistory"]["opaque-extension"]
-            ["sentinel"],
+        output["runtimeConfig"]["layers"][0]["build"]["brain"]["sentinel"],
         "keep me"
     );
 }
@@ -196,7 +193,7 @@ pub(crate) fn typed_decode_keeps_opaque_state_and_canonical_bytes_unchanged() {
     let build = input["runtimeConfig"]["layers"][0]["build"]
         .as_object_mut()
         .unwrap();
-    let mut behavior_config = match build.get("behaviorConfig") {
+    let mut behavior_config = match build.get("life") {
         Some(value) if value.is_object() => value.clone(),
         _ => json!({}),
     };
@@ -204,17 +201,10 @@ pub(crate) fn typed_decode_keeps_opaque_state_and_canonical_bytes_unchanged() {
         .as_object_mut()
         .unwrap()
         .insert("opaque".into(), json!({ "nested": [true, null, "value"] }));
-    build.insert("behaviorConfig".into(), behavior_config.clone());
-    let mut behavior_history = build
-        .get("behaviorConfigHistory")
-        .cloned()
-        .unwrap_or_else(|| json!({}));
-    behavior_history
-        .as_object_mut()
-        .unwrap()
-        .insert("opaque".into(), json!({ "history": [1, 2, 3] }));
-    build.insert("behaviorConfigHistory".into(), behavior_history.clone());
-    let fx_params = input["runtimeConfig"]["mixer"]["buses"][0]["slot1"]["params"].clone();
+    build.insert("life".into(), behavior_config.clone());
+    let behavior_history = json!({ "opaque": { "history": [1, 2, 3] } });
+    build.insert("brain".into(), behavior_history.clone());
+    let fx_params = input["runtimeConfig"]["mixer"]["buses"][0]["slot1"]["delay"].clone();
     let canonical_bytes = serde_json::to_vec(&input).unwrap();
 
     let prepared = prepare_config_payload(input.clone(), &canonical).unwrap();
@@ -222,41 +212,37 @@ pub(crate) fn typed_decode_keeps_opaque_state_and_canonical_bytes_unchanged() {
     let prepared_bytes = serde_json::to_vec(&prepared.payload).unwrap();
     let decoded = &prepared.envelope;
     assert_eq!(
-        decoded.runtime_config()["layers"][0]["build"]["behaviorConfig"],
+        decoded.runtime_config()["layers"][0]["build"]["life"],
         behavior_config
     );
     assert_eq!(
-        decoded.runtime_config()["layers"][0]["build"]["behaviorConfigHistory"],
+        decoded.runtime_config()["layers"][0]["build"]["brain"],
         behavior_history
     );
     assert_eq!(
-        decoded.runtime_config()["mixer"]["buses"][0]["slot1"]["params"],
+        decoded.runtime_config()["mixer"]["buses"][0]["slot1"]["delay"],
         fx_params
     );
     assert_eq!(
-        serde_json::to_vec(&decoded.runtime_config()["layers"][0]["build"]["behaviorConfig"])
-            .unwrap(),
+        serde_json::to_vec(&decoded.runtime_config()["layers"][0]["build"]["life"]).unwrap(),
         serde_json::to_vec(&behavior_config).unwrap()
     );
     assert_eq!(
-        serde_json::to_vec(
-            &decoded.runtime_config()["layers"][0]["build"]["behaviorConfigHistory"]
-        )
-        .unwrap(),
+        serde_json::to_vec(&decoded.runtime_config()["layers"][0]["build"]["brain"]).unwrap(),
         serde_json::to_vec(&behavior_history).unwrap()
     );
     assert_eq!(
-        serde_json::to_vec(&decoded.runtime_config()["mixer"]["buses"][0]["slot1"]["params"])
+        serde_json::to_vec(&decoded.runtime_config()["mixer"]["buses"][0]["slot1"]["delay"])
             .unwrap(),
         serde_json::to_vec(&fx_params).unwrap()
     );
     assert_eq!(
-        decoded.runtime_config()["layers"][0]["build"]["behaviorConfig"]["opaque"],
-        input["runtimeConfig"]["layers"][0]["build"]["behaviorConfig"]["opaque"]
+        decoded.runtime_config()["layers"][0]["build"]["life"]["opaque"],
+        input["runtimeConfig"]["layers"][0]["build"]["life"]["opaque"]
     );
     assert_eq!(
-        decoded.runtime_config()["layers"][0]["build"]["behaviorConfigHistory"]["opaque"],
-        input["runtimeConfig"]["layers"][0]["build"]["behaviorConfigHistory"]["opaque"]
+        decoded.runtime_config()["layers"][0]["build"]["brain"]["opaque"],
+        input["runtimeConfig"]["layers"][0]["build"]["brain"]["opaque"]
     );
     assert_eq!(
         serde_json::to_vec(&prepared.payload).unwrap(),
@@ -360,16 +346,13 @@ pub(crate) fn opaque_subtrees_accept_colliding_scalar_names_but_canonical_paths_
         .as_object_mut()
         .unwrap();
     let collision = opaque_scalar_collision_fixture();
-    build.insert("behaviorConfig".into(), collision.clone());
-    build.insert(
-        "behaviorConfigHistory".into(),
-        json!({ "collision": collision.clone() }),
-    );
+    build.insert("life".into(), collision.clone());
+    build.insert("brain".into(), collision.clone());
     build.insert("savedState".into(), collision.clone());
 
     validate_config_payload(&payload).unwrap();
     let prepared = prepare_config_payload(payload.clone(), &canonical).unwrap();
-    for key in ["behaviorConfig", "savedState"] {
+    for key in ["life", "brain", "savedState"] {
         let output = prepared.payload["runtimeConfig"]["layers"][0]["build"][key]
             .as_object()
             .unwrap();
@@ -377,24 +360,17 @@ pub(crate) fn opaque_subtrees_accept_colliding_scalar_names_but_canonical_paths_
             assert_eq!(output.get(field), Some(value));
         }
     }
-    let history = prepared.payload["runtimeConfig"]["layers"][0]["build"]["behaviorConfigHistory"]
-        ["collision"]
-        .as_object()
-        .unwrap();
-    for (field, value) in collision.as_object().unwrap() {
-        assert_eq!(history.get(field), Some(value));
-    }
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.apply_config_payload(payload).unwrap();
     let output = runner.config_payload();
     for (field, value) in collision.as_object().unwrap() {
         assert_eq!(
-            output["runtimeConfig"]["layers"][0]["build"]["behaviorConfig"].get(field),
+            output["runtimeConfig"]["layers"][0]["build"]["life"].get(field),
             Some(value)
         );
     }
     assert_eq!(
-        output["runtimeConfig"]["layers"][0]["build"]["behaviorConfigHistory"]["collision"],
+        output["runtimeConfig"]["layers"][0]["build"]["brain"],
         collision
     );
 

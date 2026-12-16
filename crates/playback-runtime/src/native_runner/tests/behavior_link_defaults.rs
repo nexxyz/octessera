@@ -89,7 +89,7 @@ fn a_patch_load_keeps_the_saved_scan_mode_and_note_preview() {
     let mut payload = runner.config_payload();
     let layer = &mut payload["runtimeConfig"]["layers"][1];
     layer["build"]["behaviorId"] = json!("sequencer");
-    layer["build"]["behaviorConfig"] = Value::Null;
+    layer["build"]["sequencer"] = json!({});
     layer["build"]["savedState"] = Value::Null;
     layer["link"]["scanMode"] = json!("none");
     layer["link"]["notePreview"] = json!(false);

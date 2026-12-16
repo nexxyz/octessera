@@ -26,14 +26,16 @@ pub(super) fn walk_scalars(value: &Value, path: &str) -> Result<(), String> {
 }
 
 fn is_opaque_scalar_subtree(path: &str) -> bool {
-    [
-        ".behaviorConfig",
-        ".behaviorConfigHistory",
-        ".savedState",
-        ".params",
-    ]
-    .iter()
-    .any(|suffix| path.ends_with(suffix))
+    [".savedState", ".params"]
+        .iter()
+        .any(|suffix| path.ends_with(suffix))
+        || is_behavior_block(path)
+}
+
+/// A layer's settings block of one behavior, whose fields the behavior validates itself.
+fn is_behavior_block(path: &str) -> bool {
+    path.rsplit_once(".build.")
+        .is_some_and(|(_, key)| crate::native_runner::behavior_settings::is_behavior_block(key))
 }
 
 fn validate_scalar(key: &str, value: &Value, path: &str) -> Result<(), String> {

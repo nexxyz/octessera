@@ -10,14 +10,11 @@ fn held_by_y_slot(field: &str, min: i64, max: i64) -> NativeRunner {
     let mut patch = documents.patch;
     let build = &mut patch["runtimeConfig"]["layers"][0]["build"];
     assert_eq!(build["behaviorId"], "life");
-    assert_eq!(
-        build["behaviorConfigHistory"]["life"]["randomTickInterval"],
-        1
-    );
-    assert_eq!(build["behaviorConfigHistory"]["life"]["spawnStep"], 0);
-    build["behaviorConfigHistory"]["brain"] = json!({ "spawnStep": 5 });
+    assert_eq!(build["savedState"]["randomTickInterval"], 1);
+    assert_eq!(build["savedState"]["spawnStep"], 0);
+    build["brain"] = json!({ "spawnStep": 5 });
     patch["runtimeConfig"]["layers"][0]["paramMods"]["y"][0] = json!({
-        "key": format!("layers.0.build.behaviorConfig.{field}"),
+        "key": format!("layers.0.build.life.{field}"),
         "label": field,
         "kind": "number",
         "min": 0,
@@ -64,16 +61,10 @@ pub(crate) fn a_held_y_slot_on_the_interval_saves_and_remembers_what_it_set() {
     let mut runner = held_by_y_slot("randomTickInterval", 10, 20);
     let held = live(&runner, "randomTickInterval");
 
-    assert_eq!(
-        saved_build(&runner)["behaviorConfig"]["randomTickInterval"],
-        held
-    );
+    assert_eq!(saved_build(&runner)["life"]["randomTickInterval"], held);
 
     select_behavior(&mut runner, "brain");
-    assert_eq!(
-        saved_build(&runner)["behaviorConfigHistory"]["life"]["randomTickInterval"],
-        held
-    );
+    assert_eq!(saved_build(&runner)["life"]["randomTickInterval"], held);
     select_behavior(&mut runner, "life");
     assert_eq!(live(&runner, "randomTickInterval"), held);
     assert_eq!(engine(&runner, "randomTickInterval"), held);
@@ -81,7 +72,7 @@ pub(crate) fn a_held_y_slot_on_the_interval_saves_and_remembers_what_it_set() {
 
 #[test]
 pub(crate) fn a_layer_switch_keeps_the_held_interval_playing_and_remembered() {
-    let key = "layers.0.build.behaviorConfig.randomTickInterval";
+    let key = "layers.0.build.life.randomTickInterval";
     let mut runner = held_by_y_slot("randomTickInterval", 10, 20);
     let held = live(&runner, "randomTickInterval");
 
@@ -91,17 +82,14 @@ pub(crate) fn a_layer_switch_keeps_the_held_interval_playing_and_remembered() {
     assert_eq!(engine(&runner, "randomTickInterval"), held);
     assert_eq!(runner.menu.number_for_key(key), Some(held as i32));
 
-    let cells = "layers.0.build.behaviorConfig.randomCellsPerTick";
+    let cells = "layers.0.build.life.randomCellsPerTick";
     let cells_before = runner.menu.number_for_key(cells).unwrap();
     enter_edit(&mut runner, cells);
     turn(&mut runner, 1);
     press(&mut runner);
     assert_eq!(runner.menu.number_for_key(cells), Some(cells_before + 1));
     assert_eq!(engine(&runner, "randomTickInterval"), held);
-    assert_eq!(
-        saved_build(&runner)["behaviorConfigHistory"]["life"]["randomTickInterval"],
-        held
-    );
+    assert_eq!(saved_build(&runner)["life"]["randomTickInterval"], held);
 }
 
 #[test]
@@ -113,7 +101,6 @@ pub(crate) fn a_behavior_switch_keeps_the_held_value_out_of_the_new_behavior() {
 
     let build = saved_build(&runner);
     assert_eq!(build["behaviorId"], "brain");
-    assert_eq!(build["behaviorConfig"]["spawnStep"], 5);
-    assert_eq!(build["behaviorConfigHistory"]["brain"]["spawnStep"], 5);
-    assert_eq!(build["behaviorConfigHistory"]["life"]["spawnStep"], held);
+    assert_eq!(build["brain"]["spawnStep"], 5);
+    assert_eq!(build["life"]["spawnStep"], held);
 }

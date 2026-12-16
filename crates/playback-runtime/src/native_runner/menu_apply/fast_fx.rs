@@ -1,26 +1,21 @@
-use super::super::play_fx::config::PlayFxConfig;
+use super::super::play_fx::config::play_fx_param_key;
 use super::super::NativeRunner;
 use super::fast_values::parse_indexed_key;
 use crate::native_menu::FX_BUSES_LABEL;
 
 impl NativeRunner {
     pub(super) fn fast_play_fx_type_key(&mut self, key: &str) -> bool {
-        let before = self.play_fx_selected.clone();
-        let Some(fx_type) = self.menu.value_for_key(key) else {
+        if self.menu.value_for_key(key).is_none() {
             return false;
-        };
-        let target = self
-            .menu
-            .value_for_key("play.fx.target")
-            .unwrap_or_else(|| before.target_key.clone());
-        self.play_fx_selected =
-            PlayFxConfig::sanitized(&fx_type, &target, |key| before.params.get(key).copied());
-        if self.play_fx_selected != before {
+        }
+        let old_type = self.play_fx_selected.fx_type.clone();
+        if self.apply_play_fx_menu_state() {
             self.with_menu_config(|menu, config| menu.show_play_fx_rows(config));
             self.mark_fast_autosave_dirty();
-            if self.play_fx_selected.fx_type != before.fx_type {
+            let new_type = self.play_fx_selected.fx_type.clone();
+            if new_type != old_type {
                 self.rebase_and_recompose_modulation_key(key);
-                self.rebase_modulation_keys_under("play.fx.params.");
+                self.finish_type_switch("play.fx.", Some(&old_type), Some(new_type));
             }
         }
         true
@@ -28,8 +23,11 @@ impl NativeRunner {
 
     pub(super) fn fast_play_fx_value_key(&mut self, key: &str) -> bool {
         if self.apply_play_fx_menu_state() {
-            if let Some(param) = key.strip_prefix("play.fx.params.") {
+            if let Some((_, param)) = play_fx_param_key(key) {
                 self.update_held_play_fx_param(param);
+                if param.ends_with("Mode") {
+                    self.with_menu_config(|menu, config| menu.show_play_fx_rows(config));
+                }
             }
             self.rebase_and_recompose_modulation_key(key);
             self.mark_fast_autosave_dirty();
@@ -42,10 +40,7 @@ impl NativeRunner {
             return true;
         }
         if key == "play.fx.type" {
-            if self.apply_play_fx_menu_state() {
-                self.mark_config_dirty();
-            }
-            return true;
+            return self.fast_play_fx_type_key(key);
         }
         if let Some(rest) = key.strip_prefix("mixer.buses.") {
             let Some((bus_index, rest)) = parse_indexed_key(rest) else {

@@ -284,7 +284,7 @@ pub(crate) fn current_schema_rejects_unknown_enums() {
 pub(crate) fn current_schema_rejects_malformed_nested_fields() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     let mut payload = runner.config_payload();
-    payload["runtimeConfig"]["mixer"]["buses"][0]["slot1"]["params"] = json!("broken");
+    payload["runtimeConfig"]["mixer"]["buses"][0]["slot1"]["reverb"] = json!("broken");
 
     assert_rejected_without_byte_changes(&mut runner, payload);
 }

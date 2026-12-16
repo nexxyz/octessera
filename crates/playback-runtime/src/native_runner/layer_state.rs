@@ -114,22 +114,9 @@ impl NativeRunner {
             return Ok(());
         }
 
-        let previous = self.active_layer();
-        let previous_behavior_id = previous.behavior_id.clone();
-        let previous_config = previous.behavior_config.clone();
-        self.remember_layer_behavior_config(
-            self.active_layer_index,
-            &previous_behavior_id,
-            previous_config,
-        );
-
         let behavior_id = self.layers[next_index].behavior_id.clone();
         platform_core::get_native_behavior(&behavior_id)
             .ok_or_else(|| format!("unsupported native behavior `{behavior_id}`"))?;
-        let behavior_config = self.layers[next_index]
-            .behavior_config
-            .is_null()
-            .then(|| self.remembered_layer_behavior_config(next_index, &behavior_id));
         let profile = self.interpretation_profile_for_layer(next_index);
         let mapping = self.mapping_config_for_layer(next_index);
         let random_seed = self.layer_random_seed(next_index);
@@ -137,9 +124,6 @@ impl NativeRunner {
         next.engine.set_interpretation_profile(profile);
         next.engine.set_mapping_config(mapping);
         next.engine.set_random_seed(random_seed);
-        if let Some(behavior_config) = behavior_config {
-            next.behavior_config = behavior_config;
-        }
 
         self.active_layer_index = next_index;
         self.display.hdmi.source_layer_index = next_index;
@@ -156,57 +140,6 @@ impl NativeRunner {
         match self.layers.get(index) {
             Some(layer) => layer.engine.serialized_state(),
             None => Ok(Value::Null),
-        }
-    }
-
-    pub(super) fn remap_bindings_for_behavior_change(
-        &mut self,
-        to_behavior_id: &str,
-        layer_index: usize,
-    ) {
-        let Some(to_behavior) = platform_core::get_native_behavior(to_behavior_id) else {
-            return;
-        };
-        let mut slots: Vec<&mut Option<NativeParamBinding>> = Vec::new();
-        for layer in &mut self.layers {
-            slots.extend(layer.param_mods.x.iter_mut());
-            slots.extend(layer.param_mods.y.iter_mut());
-        }
-        slots.push(&mut self.xy.x_binding);
-        slots.push(&mut self.xy.y_binding);
-        slots.extend(
-            self.midi_cc_mappings
-                .iter_mut()
-                .map(|slot| &mut slot.target),
-        );
-        slots.extend(self.faders.sliders.iter_mut().flatten());
-        for slot in slots {
-            if let Some(next) = slot
-                .clone()
-                .and_then(|current| remap_behavior_param_binding(current, to_behavior, layer_index))
-            {
-                *slot = Some(next);
-            }
-        }
-
-        for binding in self
-            .aux_bindings
-            .iter_mut()
-            .chain(&mut self.shift_aux_bindings)
-        {
-            let Some(aux) = binding else {
-                continue;
-            };
-            if let Some(turn_key) = aux.turn_key.clone() {
-                if let Some(remapped) =
-                    remap_behavior_binding_key(&turn_key, to_behavior, layer_index)
-                {
-                    aux.turn_key = Some(remapped.key);
-                }
-            }
-            if aux.turn_key.is_none() && aux.press_action.is_none() {
-                *binding = None;
-            }
         }
     }
 }

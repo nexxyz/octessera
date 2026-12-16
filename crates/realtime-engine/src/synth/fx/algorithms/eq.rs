@@ -1,4 +1,4 @@
-use super::mix_sample;
+use crate::synth::fx::blend::crossfade;
 use crate::synth::fx::{BiquadState, FxBusState};
 use std::f32::consts::PI;
 
@@ -98,7 +98,7 @@ pub(in crate::synth) fn process_eq(
         return input;
     };
     let wet = process_eq_channel(channel, input, &params, sample_rate);
-    mix_sample(input, wet, params.mix)
+    crossfade(input, wet, params.mix)
 }
 
 pub(in crate::synth) fn process_eq_channel(

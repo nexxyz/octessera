@@ -154,7 +154,7 @@ fn plucked_string_auto_map_turns_decay_without_replacing_any_slot() {
     assert_map(
         &runner,
         [
-            Some(("instruments.0.pluck.decayMs", "Decay")),
+            Some(("instruments.0.pluck.decayMs", "Dec")),
             Some(("instruments.0.pluck.brightnessPct", "Bright")),
             Some(("instruments.0.pluck.pickPositionPct", "Pick")),
             Some(("instruments.0.pluck.bodyAmountPct", "Body")),
@@ -162,7 +162,7 @@ fn plucked_string_auto_map_turns_decay_without_replacing_any_slot() {
             Some(("instruments.0.pluck.amp.gainPct", "Gain")),
         ],
     );
-    assert_overlay(&mut runner, "Aux Map", ["Decay", "Bright", "Pick"]);
+    assert_overlay(&mut runner, "Aux Map", ["Dec", "Bright", "Pick"]);
     device_input(&mut runner, json!({ "type": "button_fn", "pressed": true }));
     let commands = turn(&mut runner, "aux1");
     device_input(
@@ -227,11 +227,11 @@ fn drum_voice_auto_map_follows_selected_voice_and_edits_only_its_tone() {
         &runner,
         [
             Some(("instruments.0.drum.voices.0.tuneSemis", "Tune")),
-            Some(("instruments.0.drum.voices.0.decayMs", "Decay")),
+            Some(("instruments.0.drum.voices.0.decayMs", "Dec")),
             Some(("instruments.0.drum.voices.0.tonePct", "Tone")),
             Some(("instruments.0.drum.voices.0.levelPct", "Level")),
             Some(("instruments.0.drum.voices.0.noiseMixPct", "Noise")),
-            Some(("instruments.0.drum.voices.0.attackMs", "Attack")),
+            Some(("instruments.0.drum.voices.0.attackMs", "Atk")),
         ],
     );
     runner.menu.state.editing = true;
@@ -244,14 +244,14 @@ fn drum_voice_auto_map_follows_selected_voice_and_edits_only_its_tone() {
     focus(&mut runner, "instruments.0.drum.voice");
     let voice_two = [
         Some(("instruments.0.drum.voices.2.tuneSemis", "Tune")),
-        Some(("instruments.0.drum.voices.2.decayMs", "Decay")),
+        Some(("instruments.0.drum.voices.2.decayMs", "Dec")),
         Some(("instruments.0.drum.voices.2.tonePct", "Tone")),
         Some(("instruments.0.drum.voices.2.levelPct", "Level")),
         Some(("instruments.0.drum.voices.2.noiseMixPct", "Noise")),
-        Some(("instruments.0.drum.voices.2.attackMs", "Attack")),
+        Some(("instruments.0.drum.voices.2.attackMs", "Atk")),
     ];
     assert_map(&runner, voice_two);
-    assert_overlay(&mut runner, "Aux Map", ["Tune", "Decay", "Tone"]);
+    assert_overlay(&mut runner, "Aux Map", ["Tune", "Dec", "Tone"]);
     focus(&mut runner, "instruments.0.drum.voices.2.tonePct");
     assert_map(&runner, voice_two);
     let original = runner.instruments[0].drum_config["voices"][0].clone();

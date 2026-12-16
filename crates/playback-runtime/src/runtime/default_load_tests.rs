@@ -53,7 +53,7 @@ fn ordinary_invalid_default_load_returns_typed_failure_without_clearing_store_er
         .unwrap();
     let before = runner.capture_config_snapshot().into_payload();
     let mut patch = documents().1;
-    patch["runtimeConfig"]["instruments"][0]["sample"]["slots"][0]["path"] =
+    patch["runtimeConfig"]["instruments"][1]["sample"]["slots"][0]["path"] =
         json!("C:/invalid/local.wav");
     let request = runtime.next_platform_request(RuntimePlatformEffect::StoreLoadDefault);
     runner.register_platform_request(&request);
@@ -111,7 +111,7 @@ fn native_runner_send_and_runtime_handoff_share_local_patch_rejection() {
     let (_, mut runner, _) = runtime_runner();
     let before = runner.capture_config_snapshot().into_payload();
     let mut patch = documents().1;
-    patch["runtimeConfig"]["instruments"][0]["sample"]["slots"][0]["path"] =
+    patch["runtimeConfig"]["instruments"][1]["sample"]["slots"][0]["path"] =
         json!("C:/invalid/local.wav");
 
     let messages = runner
@@ -145,7 +145,7 @@ fn native_runner_send_and_runtime_handoff_share_local_patch_rejection() {
     let request = runtime.next_platform_request(RuntimePlatformEffect::StoreLoadDefault);
     fresh_runner.register_platform_request(&request);
     let mut invalid_patch = documents().1;
-    invalid_patch["runtimeConfig"]["instruments"][0]["sample"]["slots"][0]["path"] =
+    invalid_patch["runtimeConfig"]["instruments"][1]["sample"]["slots"][0]["path"] =
         json!("C:/invalid/local.wav");
     let ingest = runtime
         .dispatch_host_message(

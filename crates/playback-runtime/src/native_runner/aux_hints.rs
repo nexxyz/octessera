@@ -193,11 +193,11 @@ mod tests {
         let mut runner = runner();
         assert!(runner
             .menu
-            .focus_item_key("mixer.buses.0.slot1.params.feedback"));
+            .focus_item_key("mixer.buses.0.slot1.delay.feedback"));
         let hints = runner.aux_hints();
         let turn = |index: usize| hints.normal[index].turn.as_ref().unwrap();
-        assert_eq!(turn(0).text, "B1 FB");
-        assert_eq!(turn(1).text, "B1 Mix");
+        assert_eq!(turn(0).text, "B1 Mix");
+        assert_eq!(turn(1).text, "B1 FB");
         assert_eq!(turn(2).text, "B1 Time");
         assert!(hints.normal.iter().all(|hint| hint.click.is_none()));
         assert_eq!(turn(0).color, palette::BLUE_RGB565);
@@ -213,7 +213,7 @@ mod tests {
         let mut runner = runner();
         assert!(runner
             .menu
-            .focus_item_key("mixer.buses.0.slot1.params.feedback"));
+            .focus_item_key("mixer.buses.0.slot1.delay.feedback"));
         runner.aux_bindings[2] = Some(NativeAuxBinding {
             turn_key: Some("transport.bpm".into()),
             press_action: Some(NativeMenuAction::PlatformEffect(PlatformAction::PlayFxMap)),
@@ -232,7 +232,7 @@ mod tests {
         let hints = runner.aux_hints();
         assert!(hints.normal[2].turn.is_none());
         assert!(hints.normal[2].click.is_none());
-        assert_eq!(hints.normal[0].turn.as_ref().unwrap().text, "B1 FB");
+        assert_eq!(hints.normal[0].turn.as_ref().unwrap().text, "B1 Mix");
 
         runner.display.ui.aux_manual_hints = true;
         runner.aux_bindings[2] = None;
@@ -244,12 +244,12 @@ mod tests {
     fn a_manual_hint_whose_target_left_with_its_fx_type_shows_nothing() {
         let mut runner = runner();
         runner.aux_bindings[1] = Some(NativeAuxBinding {
-            turn_key: Some("mixer.buses.0.slot1.params.spreadPct".into()),
+            turn_key: Some("mixer.buses.0.slot1.delay.spreadPct".into()),
             press_action: None,
         });
         assert!(runner
             .menu
-            .focus_item_key("mixer.buses.0.slot1.params.feedback"));
+            .focus_item_key("mixer.buses.0.slot1.delay.feedback"));
         assert_eq!(
             runner.aux_hints().normal[1].turn.as_ref().unwrap().text,
             "B1 Spread"
@@ -259,7 +259,7 @@ mod tests {
         assert_ne!(runner.fx_buses[0].slots[0].fx_type, "delay");
         assert!(runner
             .menu
-            .binding_spec_for_key("mixer.buses.0.slot1.params.spreadPct")
+            .binding_spec_for_key("mixer.buses.0.slot1.delay.spreadPct")
             .is_none());
         assert!(runner.aux_hints().normal[1].turn.is_none());
     }
@@ -271,7 +271,7 @@ mod tests {
         assert_eq!(runner.active_behavior().id(), "life");
         assert!(runner
             .menu
-            .focus_item_key("layers.0.build.behaviorConfig.randomCellsPerTick"));
+            .focus_item_key("layers.0.build.life.randomCellsPerTick"));
         let hints = runner.aux_hints();
         let shift = &hints.shift[0];
         assert_eq!(shift.turn.as_ref().unwrap().text, "L1 Interval");

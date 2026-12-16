@@ -12,7 +12,7 @@ pub(crate) fn inactive_layer_encoder_config_edit_rebuilds_only_target_layer() {
         .as_i64()
         .unwrap();
     let active_before = runner.active_engine().serialized_state().unwrap();
-    let key = "layers.1.build.behaviorConfig.randomSeedCells";
+    let key = "layers.1.build.brain.randomSeedCells";
     assert!(runner.menu.focus_item_key(key));
     runner.menu.state.editing = true;
 
@@ -44,7 +44,7 @@ pub(crate) fn inactive_layer_aux_config_edit_changes_execution_state() {
         .unwrap();
     let active_before = runner.active_engine().serialized_state().unwrap();
     runner.aux_bindings[0] = Some(NativeAuxBinding {
-        turn_key: Some("layers.1.build.behaviorConfig.randomSeedCells".into()),
+        turn_key: Some("layers.1.build.brain.randomSeedCells".into()),
         press_action: None,
     });
 
@@ -67,7 +67,7 @@ pub(crate) fn inactive_layer_xy_modulation_changes_execution_state() {
     runner.active_play_mode = ActivePlayMode::Page(PlayMode::Xy);
     runner.xy.smoothing_ms = 0;
     runner.xy.y_binding = Some(number_binding(
-        "layers.1.build.behaviorConfig.randomSeedCells",
+        "layers.1.build.brain.randomSeedCells",
         "Count",
         0.0,
         20.0,
@@ -109,7 +109,7 @@ pub(crate) fn a_patch_without_saved_state_starts_fresh_and_explicit_saved_state_
     let mut fresh = patch_with(
         &runner,
         json!({ "runtimeConfig": { "layers": [{ "build": {
-            "behaviorConfig": { "randomCellsPerTick": 2 }
+            "life": { "randomCellsPerTick": 2 }
         } }] } }),
     );
     fresh["runtimeConfig"]["layers"][0]["build"]
@@ -143,7 +143,7 @@ pub(crate) fn a_patch_without_saved_state_starts_fresh_and_explicit_saved_state_
                     "layers": [{
                         "build": {
                             "behaviorId": "life",
-                            "behaviorConfig": { "randomCellsPerTick": 3 },
+                            "life": { "randomCellsPerTick": 3 },
                             "savedState": saved_state
                         }
                     }]
@@ -199,8 +199,7 @@ pub(crate) fn behavior_config_history_round_trips_through_config_payload() {
 
     let payload = runner.config_payload();
     assert_eq!(
-        payload["runtimeConfig"]["layers"][1]["build"]["behaviorConfigHistory"]["life"]
-            ["randomCellsPerTick"],
+        payload["runtimeConfig"]["layers"][1]["build"]["life"]["randomCellsPerTick"],
         7
     );
 
@@ -312,7 +311,7 @@ pub(crate) fn an_in_place_setting_edit_keeps_every_link_arp_pool() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     put_arp_key(&mut runner, 0, 0, 60);
     put_arp_key(&mut runner, 1, 0, 64);
-    let key = "layers.0.build.behaviorConfig.randomCellsPerTick";
+    let key = "layers.0.build.life.randomCellsPerTick";
     assert!(runner.menu.focus_item_key(key));
     runner.menu.state.editing = true;
     runner.layer_behavior_rebuilds = 0;
@@ -361,11 +360,11 @@ pub(crate) fn batched_target_deltas_compare_only_the_final_value() {
 }
 
 #[test]
-pub(crate) fn fast_behavior_edit_reports_replacement_errors_without_committing() {
+pub(crate) fn fast_behavior_edit_on_a_layer_left_by_its_behavior_reports_without_committing() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.layers[0].behavior_id = "unsupported-behavior".into();
     let before = runner.layers[0].behavior_config.clone();
-    let key = "layers.0.build.behaviorConfig.randomCellsPerTick";
+    let key = "layers.0.build.life.randomCellsPerTick";
     assert!(runner.menu.focus_item_key(key));
     runner.menu.state.editing = true;
 
@@ -381,6 +380,6 @@ pub(crate) fn fast_behavior_edit_reports_replacement_errors_without_committing()
             .toast
             .as_ref()
             .map(|toast| toast.message.as_str()),
-        Some("unsupported native behavior `unsupported-behavior`")
+        Some("behavior config key is not active: `layers.0.build.life.randomCellsPerTick`")
     );
 }

@@ -124,6 +124,10 @@ impl NativeRunner {
             children: vec![],
             pick: crate::native_menu::NativeMenuPick::None,
         });
+        items.push(crate::native_menu::typed_slot::defaults_item(
+            "behavior",
+            crate::native_menu::TypedSlot::Behavior(layer_index),
+        ));
         items
     }
 

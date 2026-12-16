@@ -21,8 +21,8 @@ fn buses_without_derived_delay_time(config: &Value) -> Value {
     for bus in buses.as_array_mut().unwrap() {
         for slot in ["slot1", "slot2", "slot3"] {
             let slot = &mut bus[slot];
-            if slot["params"]["timeMode"] == "note" {
-                slot["params"].as_object_mut().unwrap().remove("timeMs");
+            if slot["delay"]["timeMode"] == "note" {
+                slot["delay"].as_object_mut().unwrap().remove("timeMs");
             }
         }
     }
@@ -35,9 +35,11 @@ fn fx_bus_slots_save_exactly_as_loaded() {
         let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
         runner.apply_config_payload(payload.clone()).unwrap();
         let saved = runner.config_payload();
+        let mut loaded = payload.clone();
+        crate::native_runner::typed_slot_documents::fill_type_blocks(&mut loaded);
         assert_eq!(
             buses_without_derived_delay_time(&saved),
-            buses_without_derived_delay_time(&payload),
+            buses_without_derived_delay_time(&loaded),
             "{name}"
         );
 

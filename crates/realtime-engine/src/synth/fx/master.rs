@@ -1,4 +1,5 @@
 use super::algorithms::*;
+use super::blend::crossfade2;
 use super::{master_fx_state_from_params, FxBusParams, MasterFxState};
 
 pub(in crate::synth) fn process_master_fx_slot(
@@ -46,10 +47,7 @@ pub(in crate::synth) fn process_master_fx_slot(
             };
             let detector = left.abs().max(right.abs());
             let gain = compressor_gain(env, detector, &params, sample_rate);
-            (
-                mix_sample(left, left * gain, mix),
-                mix_sample(right, right * gain, mix),
-            )
+            crossfade2((left, right), (left * gain, right * gain), mix)
         }
         FxBusParams::Eq {
             low_gain_db,
@@ -73,7 +71,7 @@ pub(in crate::synth) fn process_master_fx_slot(
             };
             let wet_l = process_eq_channel(l.as_mut(), left, &eq_params, sample_rate);
             let wet_r = process_eq_channel(r.as_mut(), right, &eq_params, sample_rate);
-            (mix_sample(left, wet_l, mix), mix_sample(right, wet_r, mix))
+            crossfade2((left, right), (wet_l, wet_r), mix)
         }
         FxBusParams::Vinyl {
             saturation,

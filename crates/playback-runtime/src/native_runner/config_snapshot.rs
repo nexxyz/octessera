@@ -1,5 +1,4 @@
 use super::*;
-use std::collections::BTreeMap;
 
 pub struct NativeConfigSnapshot {
     revision: u64,
@@ -15,6 +14,7 @@ pub struct NativeConfigSnapshot {
     xy_invert_y: bool,
     layers: Vec<NativeLayerConfigSnapshot>,
     play_fx_selected: play_fx::config::PlayFxConfig,
+    play_fx_memory: super::type_memory::TypeMemory,
     play_fx_assignments: Vec<NativePlayFxAssignment>,
     bpm: f64,
     swing_a: u8,
@@ -31,6 +31,7 @@ pub struct NativeConfigSnapshot {
     fx_buses: Vec<NativeFxBus>,
     global_fx_slots: Vec<String>,
     global_fx_params: Vec<Value>,
+    global_fx_memory: Vec<super::type_memory::TypeMemory>,
     master_volume: u8,
     random_seed: u16,
     bend_glide_ms: u16,
@@ -69,7 +70,7 @@ struct NativeLayerConfigSnapshot {
     behavior_id: String,
     step_pulses: u32,
     behavior_config: Value,
-    behavior_config_history: BTreeMap<String, Value>,
+    behavior_memory: super::type_memory::TypeMemory,
     seeded: bool,
     name: String,
     auto_name: bool,
@@ -138,7 +139,7 @@ impl NativeConfigSnapshot {
                 },
                 "layers": self.layers.into_iter().map(NativeLayerConfigSnapshot::into_payload).collect::<Vec<_>>(),
                 "playFx": {
-                    "selected": self.play_fx_selected,
+                    "selected": self.play_fx_selected.selected_payload(&self.play_fx_memory),
                     "assignments": self.play_fx_assignments.into_iter().map(|assignment| json!({
                         "x": assignment.x,
                         "y": assignment.y,
@@ -164,6 +165,8 @@ impl NativeConfigSnapshot {
                     &self.fx_buses,
                     &self.global_fx_slots,
                     &self.global_fx_params,
+                    &self.global_fx_memory,
+                    super::fx_slot_payload,
                 ),
                 "masterVolume": self.master_volume,
                 "randomSeed": self.random_seed,
@@ -234,7 +237,7 @@ impl NativeConfigSnapshot {
                 behavior_id: layer.behavior_id.clone(),
                 step_pulses: runner.layer_step_rate_pulses(index),
                 behavior_config: layer.behavior_config.clone(),
-                behavior_config_history: layer.behavior_config_history.clone(),
+                behavior_memory: layer.behavior_memory.clone(),
                 seeded: layer.seeded,
                 name: if layer.auto_name {
                     layer.behavior_id.clone()
@@ -272,6 +275,7 @@ impl NativeConfigSnapshot {
             xy_invert_y: runner.xy.invert_y,
             layers,
             play_fx_selected: runner.play_fx_selected.clone(),
+            play_fx_memory: runner.play_fx_memory.clone(),
             play_fx_assignments: runner.play_fx_assignments.clone(),
             bpm: runner.transport.bpm,
             swing_a: runner.transport.swing_a,
@@ -288,6 +292,7 @@ impl NativeConfigSnapshot {
             fx_buses: runner.fx_buses.clone(),
             global_fx_slots: runner.global_fx_slots.clone(),
             global_fx_params: runner.global_fx_params.clone(),
+            global_fx_memory: runner.global_fx_memory.clone(),
             master_volume: runner.display.ui.master_volume,
             random_seed: runner.random_seed,
             bend_glide_ms: runner.slot_bends.glide_ms,
@@ -334,18 +339,24 @@ impl NativeLayerConfigSnapshot {
                 json!(note_unit_from_pulses(self.step_pulses)),
             );
         }
-        build.insert("behaviorConfig".into(), self.behavior_config);
-        build.insert(
-            "behaviorConfigHistory".into(),
-            Value::Object(self.behavior_config_history.into_iter().collect()),
-        );
+        for (behavior_id, config) in self.behavior_memory.members() {
+            build.insert(behavior_id.clone(), config.clone());
+        }
+        let saved_state = self
+            .saved_state
+            .and_then(|(behavior, state)| behavior.serialize(&state).ok())
+            .filter(|state| !state.is_null());
+        if self.behavior_id != "none" {
+            let active = super::behavior_settings::full_behavior_block(
+                &self.behavior_id,
+                &self.behavior_config,
+                saved_state.as_ref(),
+            );
+            build.insert(self.behavior_id.clone(), active);
+        }
         build.insert("seeded".into(), json!(self.seeded));
-        if let Some((behavior, state)) = self.saved_state {
-            if let Ok(state) = behavior.serialize(&state) {
-                if !state.is_null() {
-                    build.insert("savedState".into(), state);
-                }
-            }
+        if let Some(state) = saved_state {
+            build.insert("savedState".into(), state);
         }
         json!({
             "build": Value::Object(build),

@@ -9,7 +9,7 @@ const HAT_ONLY_TILE: u8 = 2 * 8;
 fn sequencer_pages_advance_every_bar_in_step_with_scanning() {
     let mut take = builder();
     take.open(&["Build", "L2:"]);
-    let config = "layers.1.build.behaviorConfig";
+    let config = "layers.1.build.sequencer";
     take.set_number("Pages X", &format!("{config}.pagesX"), 2);
     take.set_number("Page X", &format!("{config}.pageX"), 2);
     take.select_layer_now(1);

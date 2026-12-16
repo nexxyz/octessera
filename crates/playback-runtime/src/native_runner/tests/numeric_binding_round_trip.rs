@@ -129,7 +129,8 @@ fn every_offered_fx_target_writes_the_value_its_menu_row_shows() {
         let mut deltas = BTreeMap::new();
         runner.apply_param_binding_value("mixer.buses.0.slot1.type", json!(fx), &mut deltas);
         assert_eq!(runner.fx_buses[0].slots[0].fx_type, fx);
-        let checked = assert_targets_with_prefix(&mut runner, "mixer.buses.0.slot1.params.");
+        let checked =
+            assert_targets_with_prefix(&mut runner, &format!("mixer.buses.0.slot1.{fx}."));
         assert!(checked >= 1, "{fx} offered no numeric targets");
     }
     for fx in ["vinyl", "eq", "compressor", "saturator", "distortion"] {
@@ -137,7 +138,8 @@ fn every_offered_fx_target_writes_the_value_its_menu_row_shows() {
         let mut deltas = BTreeMap::new();
         runner.apply_param_binding_value("mixer.master.slots.0.type", json!(fx), &mut deltas);
         assert_eq!(runner.global_fx_slots[0], fx);
-        let checked = assert_targets_with_prefix(&mut runner, "mixer.master.slots.0.params.");
+        let checked =
+            assert_targets_with_prefix(&mut runner, &format!("mixer.master.slots.0.{fx}."));
         assert!(checked >= 1, "global {fx} offered no numeric targets");
     }
 }

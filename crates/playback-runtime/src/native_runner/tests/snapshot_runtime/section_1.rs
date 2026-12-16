@@ -255,7 +255,7 @@ pub(crate) fn repeated_aux_turns_keep_the_toast_at_its_end_and_update_the_value(
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.aux_auto_map_enabled = false;
     runner.aux_bindings[0] = Some(NativeAuxBinding {
-        turn_key: Some("layers.0.build.behaviorConfig.gliderSpawnInterval".into()),
+        turn_key: Some("layers.0.build.life.gliderSpawnInterval".into()),
         press_action: None,
     });
     let turn = |runner: &mut NativeRunner| {

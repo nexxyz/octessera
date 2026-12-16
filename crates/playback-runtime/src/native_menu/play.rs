@@ -5,7 +5,10 @@ use super::{
     NativeMenuItem, NativeMenuValue, PlatformAction,
 };
 use crate::native_menu::section_labels::PLAY_LABEL;
-use crate::native_runner::play_fx::config::{play_fx_param_specs, play_fx_targets, play_fx_types};
+use crate::native_runner::play_fx::config::{
+    play_fx_hidden_timing_row, play_fx_param_key, play_fx_param_specs, play_fx_targets,
+    play_fx_types, PlayFxParam,
+};
 use crate::native_runner::play_pages::{PlayMode, PLAY_PAGES};
 
 pub(super) fn play_group(config: &NativeMenuConfig) -> NativeMenuItem {
@@ -69,7 +72,7 @@ fn play_aux_map_items(config: &NativeMenuConfig) -> Vec<NativeMenuItem> {
         .filter(|item| {
             item.key
                 .as_deref()
-                .is_some_and(|key| key.starts_with("play.fx.params."))
+                .is_some_and(|key| play_fx_param_key(key).is_some())
                 || matches!(
                     &item.value,
                     NativeMenuValue::Action(NativeMenuAction::PlatformEffect(
@@ -100,14 +103,20 @@ pub(super) fn play_fx_page_items(config: &NativeMenuConfig) -> Vec<NativeMenuIte
                 .unwrap_or(0),
         ),
     ];
+    let stored = |key: &str| {
+        config
+            .play_fx_params
+            .get(key)
+            .and_then(serde_json::Value::as_i64)
+    };
     for spec in play_fx_param_specs(&config.play_fx_type) {
-        children.push(number_item(
-            spec.label,
-            format!("play.fx.params.{}", spec.key),
+        if play_fx_hidden_timing_row(&stored, spec.key) {
+            continue;
+        }
+        children.push(play_fx_param_row(
+            &config.play_fx_type,
+            spec,
             number_param(&config.play_fx_params, spec.key, spec.default),
-            spec.min,
-            spec.max,
-            spec.step,
         ));
     }
     children.push(action_item(
@@ -115,7 +124,25 @@ pub(super) fn play_fx_page_items(config: &NativeMenuConfig) -> Vec<NativeMenuIte
         "play.fx.map",
         NativeMenuAction::PlatformEffect(PlatformAction::PlayFxMap),
     ));
+    if config.play_fx_type != "none" {
+        children.push(super::typed_slot::defaults_item(
+            "play.fx",
+            super::TypedSlot::PlayFx,
+        ));
+    }
     children
+}
+
+/// The menu row of Play FX `fx_type`'s parameter `spec`, showing `value`.
+pub(crate) fn play_fx_param_row(fx_type: &str, spec: &PlayFxParam, value: i32) -> NativeMenuItem {
+    number_item(
+        spec.label,
+        format!("play.fx.{fx_type}.{}", spec.key),
+        value,
+        spec.min,
+        spec.max,
+        spec.step,
+    )
 }
 
 fn number_param(

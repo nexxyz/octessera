@@ -87,8 +87,8 @@ fn play(fx_type: &str, edit: impl FnOnce(&mut ScenarioBuilder), hold: bool, seco
 
 fn play_filter_sweep(hold: bool) -> Take {
     let edit = |take: &mut ScenarioBuilder| {
-        take.set_number("Sweep In", "play.fx.params.sweepInMs", 10);
-        take.set_number("Sweep Out", "play.fx.params.sweepOutMs", 10);
+        take.set_number("Sweep In", "play.fx.filter_sweep.sweepInMs", 10);
+        take.set_number("Sweep Out", "play.fx.filter_sweep.sweepOutMs", 10);
     };
     play("filter_sweep", edit, hold, 16.0)
 }

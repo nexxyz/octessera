@@ -290,7 +290,7 @@ pub(crate) fn picking_a_clk_action_names_it_on_the_aux_page() {
 
 #[test]
 fn a_binding_shows_one_target_name_in_its_toast_its_cc_row_and_its_fader_row() {
-    const BUS_MIX: &str = "mixer.buses.0.slot2.params.mixPct";
+    const BUS_MIX: &str = "mixer.buses.0.slot2.reverb.mixPct";
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner
         .apply_config_payload(crate::pi_default_config())

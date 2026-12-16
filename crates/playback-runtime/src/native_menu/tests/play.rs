@@ -221,8 +221,8 @@ pub(crate) fn pitch_fx_page_exposes_independent_slide_rows() {
     menu.open_labels(&["Play", "FX"]);
     let rows = menu.current_siblings();
     for (label, key, value) in [
-        ("Slide In", "play.fx.params.slideInMs", 120),
-        ("Slide Out", "play.fx.params.slideOutMs", 180),
+        ("Slide In", "play.fx.pitch_shift.slideInMs", 120),
+        ("Slide Out", "play.fx.pitch_shift.slideOutMs", 180),
     ] {
         let row = rows
             .iter()
@@ -329,7 +329,7 @@ pub(crate) fn link_lfo_picker_only_exposes_live_safe_targets() {
     assert!(contains_set_binding(
         &menu.browsable_root(),
         target,
-        "mixer.buses.0.slot1.params.feedback"
+        "mixer.buses.0.slot1.delay.feedback"
     ));
     assert!(!contains_set_binding(
         &menu.browsable_root(),
@@ -339,7 +339,7 @@ pub(crate) fn link_lfo_picker_only_exposes_live_safe_targets() {
     assert!(!contains_set_binding(
         &menu.browsable_root(),
         target,
-        "mixer.buses.0.slot1.params.timeMs"
+        "mixer.buses.0.slot1.delay.timeMs"
     ));
     assert!(contains_set_binding(
         &menu.browsable_root(),
@@ -368,12 +368,12 @@ pub(crate) fn parameter_picker_includes_behavior_link_fx_and_global_fx_families(
     assert!(contains_set_binding(
         &menu.browsable_root(),
         "xy:x",
-        "layers.0.build.behaviorConfig.randomTickInterval"
+        "layers.0.build.life.randomTickInterval"
     ));
     assert!(contains_set_binding(
         &menu.browsable_root(),
         "xy:x",
-        "layers.1.build.behaviorConfig.randomTickInterval"
+        "layers.1.build.life.randomTickInterval"
     ));
     assert!(contains_set_binding(
         &menu.browsable_root(),
@@ -388,17 +388,17 @@ pub(crate) fn parameter_picker_includes_behavior_link_fx_and_global_fx_families(
     assert!(contains_set_binding(
         &menu.browsable_root(),
         "xy:x",
-        "mixer.buses.0.slot1.params.feedback"
+        "mixer.buses.0.slot1.delay.feedback"
     ));
     assert!(contains_set_binding(
         &menu.browsable_root(),
         "xy:x",
-        "mixer.master.slots.0.params.cracklePct"
+        "mixer.master.slots.0.vinyl.cracklePct"
     ));
     assert!(contains_set_binding(
         &menu.browsable_root(),
         "xy:x",
-        "play.fx.params.rateHz"
+        "play.fx.stutter.rateHz"
     ));
 }
 
@@ -481,11 +481,11 @@ pub(crate) fn play_fx_rows_show_short_type_names_and_note_values() {
     }
     for (index, note) in [(0, "1/32T"), (3, "1/16"), (7, "1/4"), (9, "1/2")] {
         assert_eq!(
-            format_display_value(Some("play.fx.params.rateNote"), index),
+            format_display_value(Some("play.fx.trance_gate.rateNote"), index),
             note
         );
         assert_eq!(
-            format_display_value(Some("play.fx.params.delayNote"), index),
+            format_display_value(Some("play.fx.dub_throw.delayNote"), index),
             note
         );
     }

@@ -150,6 +150,7 @@ fn menu_action_help_target(action: &NativeMenuAction) -> (String, String) {
         NativeMenuAction::ResetInstrument { .. } => {
             ("action:instrument_reset".into(), "action".into())
         }
+        NativeMenuAction::TypeDefaults(_) => ("action:type_defaults".into(), "action".into()),
         NativeMenuAction::PlatformEffect(effect) => {
             (platform_action_help_key(effect), "action".into())
         }

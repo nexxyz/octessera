@@ -48,7 +48,7 @@ pub(crate) fn invalid_timing_menu_labels_use_the_canonical_default() {
         crate::timing_units::DEFAULT_NOTE_UNIT
     );
     assert_eq!(
-        selected_option(&root, "mixer.buses.0.slot1.params.timeNote"),
+        selected_option(&root, "mixer.buses.0.slot1.delay.timeNote"),
         crate::timing_units::DEFAULT_NOTE_UNIT
     );
 }

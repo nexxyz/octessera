@@ -47,6 +47,8 @@ fn local_sample_runner() -> (NativeRunner, Value) {
         .into_local_patch_payload()
         .unwrap();
     payload["runtimeConfig"]["instruments"][0]["type"] = json!("sampler");
+    payload["runtimeConfig"]["instruments"][0]["sample"] =
+        runner.test_config_payload()["runtimeConfig"]["instruments"][0]["sample"].clone();
     payload["runtimeConfig"]["instruments"][0]["sample"]["slots"][0]["path"] =
         json!("userdata/User Kit/custom.wav");
     payload["runtimeConfig"]["instruments"][0]["sample"]["slots"][4]["path"] =

@@ -3,7 +3,7 @@ use super::*;
 #[test]
 pub(crate) fn keyed_behavior_menu_leaf_takes_over_a_held_value_in_place() {
     let mut runner = brain_target_runner();
-    let key = "layers.1.build.behaviorConfig.randomSeedCells";
+    let key = "layers.1.build.brain.randomSeedCells";
     runner.active_play_mode = ActivePlayMode::Page(PlayMode::Xy);
     runner.xy.touch = NativeXyTouch {
         x: 1.0,
@@ -44,7 +44,7 @@ pub(crate) fn keyed_behavior_menu_leaf_takes_over_a_held_value_in_place() {
 #[test]
 pub(crate) fn aux_behavior_turn_takes_over_a_held_value_in_place() {
     let mut runner = brain_target_runner();
-    let key = "layers.1.build.behaviorConfig.randomSeedCells";
+    let key = "layers.1.build.brain.randomSeedCells";
     runner.active_play_mode = ActivePlayMode::Page(PlayMode::Xy);
     runner.xy.touch = NativeXyTouch {
         x: 0.5,
@@ -93,7 +93,7 @@ pub(crate) fn physical_aux_turn_takes_over_its_held_target_only() {
         display_y: 0.5,
         active: true,
     };
-    let key = "layers.1.build.behaviorConfig.randomSeedCells";
+    let key = "layers.1.build.brain.randomSeedCells";
     runner.xy.x_binding = Some(number_binding(key, "Seed Tiles", 0.0, 20.0, 1.0));
     runner.refresh_xy_runtime_sources();
     runner.process_dirty_modulation_step(false).unwrap();
@@ -181,7 +181,7 @@ pub(crate) fn physical_aux_turn_takes_over_its_held_target_only() {
     assert_eq!(saves.len(), 1);
     assert_eq!(saves[0].1, Some(crate::DefaultSaveMode::Deferred));
     assert_eq!(
-        saves[0].0["runtimeConfig"]["layers"][1]["build"]["behaviorConfig"]["randomSeedCells"],
+        saves[0].0["runtimeConfig"]["layers"][1]["build"]["brain"]["randomSeedCells"],
         base_before + 2
     );
     assert!(runner.behavior_state_serialization_calls.get() > 0);
@@ -190,8 +190,8 @@ pub(crate) fn physical_aux_turn_takes_over_its_held_target_only() {
 #[test]
 pub(crate) fn physical_aux_binding_selection_keeps_normal_and_shifted_turn_banks() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-    let normal_key = "layers.0.build.behaviorConfig.randomCellsPerTick";
-    let shifted_key = "layers.0.build.behaviorConfig.randomTickInterval";
+    let normal_key = "layers.0.build.life.randomCellsPerTick";
+    let shifted_key = "layers.0.build.life.randomTickInterval";
 
     bind_aux_turn_physical(&mut runner, normal_key, false);
     bind_aux_turn_physical(&mut runner, shifted_key, true);
@@ -228,7 +228,7 @@ fn bind_aux_turn_physical(runner: &mut NativeRunner, key: &str, shifted: bool) {
 #[test]
 pub(crate) fn a_modulated_spawn_interval_keeps_the_life_world() {
     let mut runner = brain_target_runner();
-    let key = "layers.0.build.behaviorConfig.randomTickInterval";
+    let key = "layers.0.build.life.randomTickInterval";
     for (x, y) in [(1, 1), (2, 1), (3, 1), (6, 6)] {
         grid_tap(&mut runner, x, y);
     }
@@ -287,7 +287,7 @@ pub(crate) fn a_held_blob_count_leaves_a_pressed_lava_blob_alone() {
 pub(crate) fn a_modulated_paddle_size_reaches_the_running_game() {
     let mut runner = brain_target_runner();
     runner.select_layer_behavior(1, "pong").unwrap();
-    let key = "layers.1.build.behaviorConfig.paddleSize";
+    let key = "layers.1.build.pong.paddleSize";
     runner.layer_behavior_rebuilds = 0;
     runner.active_play_mode = ActivePlayMode::Page(PlayMode::Xy);
     runner.xy.touch = NativeXyTouch {

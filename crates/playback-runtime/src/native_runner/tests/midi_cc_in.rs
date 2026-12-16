@@ -370,7 +370,7 @@ fn the_cc_row_skips_the_reserved_numbers() {
 #[test]
 fn a_menu_edit_takes_a_cc_held_play_fx_row_back() {
     let mut runner = midi_runner();
-    let key = "play.fx.params.mixPct";
+    let key = "play.fx.freeze.mixPct";
     runner.menu.set_enum_value_for_key("play.fx.type", "freeze");
     runner.apply_or_schedule_menu_key("play.fx.type").unwrap();
     runner.make_deferred_work_due_now();

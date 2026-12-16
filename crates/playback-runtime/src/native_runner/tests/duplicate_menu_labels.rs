@@ -13,7 +13,9 @@
 //! In each, no page may show two rows with one label, no two bindable keys may share the target
 //! label their toast shows (`I1 Vibrato`, `B1 Rvb Mix`), every key bindable with the switches on
 //! toasts a proper name, never part of its key, also while those switches hide its row, and the
-//! help of every bindable row the switches show is titled with the row's name.
+//! help of every bindable row the switches show is titled with the row's name. Every bindable key
+//! under a typed slot (a layer's behavior, an instrument, a bus or Global FX slot, the Play FX
+//! editor) names the type the slot plays, so no key can be offered under two of its types.
 
 use super::*;
 use crate::native_menu::{NativeMenuAction, NativeMenuItem, NativeMenuValue};
@@ -54,6 +56,13 @@ fn check(runner: &NativeRunner, case: &str, found: &mut BTreeSet<String>) -> BTr
 
     let mut keys = BTreeSet::new();
     bindable_keys(&root, &mut keys);
+    for key in &keys {
+        if let Some((slot, active)) = typed_slot(runner, key) {
+            if key.strip_prefix(&format!("{slot}.{active}.")).is_none() {
+                found.insert(format!("{case} key {key} lacks {slot}'s type {active}"));
+            }
+        }
+    }
     let mut by_label = BTreeMap::<String, Vec<&str>>::new();
     for key in &keys {
         by_label
@@ -68,6 +77,31 @@ fn check(runner: &NativeRunner, case: &str, found: &mut BTreeSet<String>) -> BTr
             .map(|(label, keys)| format!("{case} target {label}: {keys:?}")),
     );
     keys
+}
+
+/// The typed slot `key` belongs to, as its key prefix and the namespace of the type it plays now;
+/// `None` for a key outside every typed slot.
+fn typed_slot(runner: &NativeRunner, key: &str) -> Option<(String, String)> {
+    let parts = key.split('.').collect::<Vec<_>>();
+    let index = |at: usize| parts.get(at)?.parse::<usize>().ok();
+    let (slot, active) = match parts.as_slice() {
+        ["layers", _, "build", _, _, ..] => (3, runner.layers.get(index(1)?)?.behavior_id.clone()),
+        ["instruments", _, block, ..] if InstrumentType::from_type_block(block).is_some() => {
+            let kind = runner.instruments.get(index(1)?)?.kind;
+            (2, kind.type_block().unwrap_or("none").into())
+        }
+        ["mixer", "buses", _, slot, _, _, ..] => {
+            let slot = slot.strip_prefix("slot")?.parse::<usize>().ok()?;
+            let bus = runner.fx_buses.get(index(2)?)?;
+            (4, bus.slots.get(slot - 1)?.fx_type.clone())
+        }
+        ["mixer", "master", "slots", _, _, _, ..] => {
+            (4, runner.global_fx_slots.get(index(3)?)?.clone())
+        }
+        ["play", "fx", _, _, ..] => (2, runner.play_fx_selected.fx_type.clone()),
+        _ => return None,
+    };
+    Some((parts[..slot].join("."), active))
 }
 
 /// The options of the enum row `key`.
@@ -344,4 +378,40 @@ fn a_switched_off_lanes_curve_toasts_its_name() {
         runner.aux_key_label_with_target("layers.0.link.x.bend.curve"),
         "L1 X Bend Curve"
     );
+}
+
+#[test]
+fn typed_slot_keys_name_their_slot_and_its_type() {
+    let runner = fresh_runner();
+    let fx_type = runner.fx_buses[0].slots[0].fx_type.clone();
+    for (key, slot, active) in [
+        (
+            "layers.0.build.life.randomTickInterval",
+            "layers.0.build",
+            "life",
+        ),
+        ("instruments.0.fm.index", "instruments.0", "synth"),
+        (
+            "mixer.buses.0.slot1.params.mixPct",
+            "mixer.buses.0.slot1",
+            &fx_type,
+        ),
+        ("play.fx.freeze.mixPct", "play.fx", "none"),
+    ] {
+        assert_eq!(
+            typed_slot(&runner, key),
+            Some((slot.to_string(), active.to_string())),
+            "{key}"
+        );
+    }
+    for key in [
+        "layers.0.build.seeded",
+        "layers.0.algorithmStep",
+        "instruments.0.mixer.volume",
+        "mixer.buses.0.slot1.type",
+        "mixer.master.slots.0.type",
+        "play.fx.type",
+    ] {
+        assert_eq!(typed_slot(&runner, key), None, "{key}");
+    }
 }

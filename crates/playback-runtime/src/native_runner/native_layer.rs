@@ -4,7 +4,6 @@ use super::trigger_probability::{TileProbabilityMap, FULL_PROBABILITY_MAP};
 use super::TriggerProbabilityMode;
 use platform_core::NativeLayerEngine;
 use serde_json::Value;
-use std::collections::BTreeMap;
 
 pub(super) struct NativeLayer {
     pub(super) behavior_id: String,
@@ -12,7 +11,8 @@ pub(super) struct NativeLayer {
     pub(super) auto_name: bool,
     pub(super) seeded: bool,
     pub(super) behavior_config: Value,
-    pub(super) behavior_config_history: BTreeMap<String, Value>,
+    /// The settings of the behaviors this layer played and is not playing now.
+    pub(super) behavior_memory: super::type_memory::TypeMemory,
     pub(super) engine: NativeLayerEngine,
     pub(super) link: NativeLinkLayer,
     pub(super) param_mods: NativeParamMods,
@@ -42,7 +42,7 @@ impl NativeLayer {
             auto_name: true,
             seeded: false,
             behavior_config,
-            behavior_config_history: BTreeMap::new(),
+            behavior_memory: Default::default(),
             engine,
             link: default_link_layer(index),
             param_mods: NativeParamMods::default(),

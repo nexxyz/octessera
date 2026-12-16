@@ -3,7 +3,9 @@ use crate::native_menu::{global_fx_slot_children_for_key, slot_group_label, GLOB
 use crate::protocol::RuntimeAudioCommand;
 use serde_json::Value;
 
-use super::super::{fx_default_params, NativeRunner};
+use super::super::modulation::value::apply_fx_slot_type_value;
+use super::super::NativeRunner;
+use crate::native_menu::is_valid_global_fx_slot_type;
 
 impl NativeRunner {
     /// Shows Global FX slot `slot_index` after its type changed, as `show_fx_bus_slot_type` does
@@ -17,8 +19,13 @@ impl NativeRunner {
         };
         let slot_prefix = format!("mixer.master.slots.{slot_index}");
         let label = slot_group_label(slot_index + 1, fx_type);
-        let children =
-            global_fx_slot_children_for_key(&slot_prefix, fx_type, params, self.current_menu_bpm());
+        let children = global_fx_slot_children_for_key(
+            &slot_prefix,
+            fx_type,
+            params,
+            slot_index,
+            self.current_menu_bpm(),
+        );
         self.show_fx_slot_rows(&format!("{slot_prefix}.type"), &label, &children);
         self.menu.show_shape_group_bindings(GLOBAL_FX_LABEL);
     }
@@ -71,17 +78,22 @@ impl NativeRunner {
         let Some(next_type) = self.menu.value_for_key(key) else {
             return false;
         };
-        let Some(slot) = self.global_fx_slots.get_mut(slot_index) else {
+        let (Some(slot), Some(params), Some(memory)) = (
+            self.global_fx_slots.get_mut(slot_index),
+            self.global_fx_params.get_mut(slot_index),
+            self.global_fx_memory.get_mut(slot_index),
+        ) else {
             return false;
         };
-        if *slot == next_type {
+        let old_type = slot.clone();
+        let switched = (&mut *slot, &mut *params, memory);
+        if !apply_fx_slot_type_value(
+            switched,
+            Value::from(next_type),
+            is_valid_global_fx_slot_type,
+        ) {
             return true;
         }
-        *slot = next_type;
-        let Some(params) = self.global_fx_params.get_mut(slot_index) else {
-            return false;
-        };
-        *params = fx_default_params(slot);
         let fx_type = slot.clone();
         let params = value_object_to_map(params);
         let slot_prefix = format!("mixer.master.slots.{slot_index}");
@@ -95,7 +107,8 @@ impl NativeRunner {
                 params,
             });
         }
-        self.rebase_modulation_keys_under(&format!("{slot_prefix}.params."));
+        let new_type = Some(self.global_fx_slots[slot_index].clone());
+        self.finish_type_switch(&format!("{slot_prefix}."), Some(&old_type), new_type);
         true
     }
 }

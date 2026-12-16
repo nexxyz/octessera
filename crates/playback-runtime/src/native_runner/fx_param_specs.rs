@@ -93,22 +93,22 @@ const FX_PARAMS: [(&str, &[FxParam]); 17] = [
     ),
     (
         "saturator",
-        &[param("drive", "Drive", 0, 200, 1, 10.0, 1.8), MIX],
+        &[MIX, param("drive", "Drive", 0, 200, 1, 10.0, 1.8)],
     ),
     (
         "distortion",
         &[
+            MIX,
             param("drive", "Drive", 0, 500, 5, 10.0, 2.5),
             param("clip", "Clip", 5, 100, 5, 100.0, 0.6),
-            MIX,
         ],
     ),
     (
         "bitcrusher",
         &[
-            param("bits", "Bits", 1, 16, 1, 1.0, 6.0),
-            param("rateDiv", "Rate Div", 1, 128, 1, 1.0, 4.0),
             MIX,
+            param("bits", "Bits", 1, 16, 1, 1.0, 6.0),
+            param("rateDiv", "Downsample", 1, 128, 1, 1.0, 4.0),
         ],
     ),
     ("vibrato", &modulation(100.0, 6.0, 8.0, 0.0)),
@@ -119,9 +119,9 @@ const FX_PARAMS: [(&str, &[FxParam]); 17] = [
     (
         "reverb",
         &[
+            param("mixPct", "Mix", 0, 100, 1, 1.0, 30.0),
             param("decay", "Decay", 0, 995, 5, 1000.0, 0.72),
             param("damp", "Damp", 0, 98, 1, 100.0, 0.35),
-            param("mixPct", "Mix", 0, 100, 1, 1.0, 30.0),
         ],
     ),
     (
@@ -134,40 +134,40 @@ const FX_PARAMS: [(&str, &[FxParam]); 17] = [
     (
         "glitch",
         &[
+            MIX,
             param("chancePct", "Chance", 0, 100, 1, 1.0, 8.0),
             param("sliceMs", "Slice", 5, 500, 5, 1.0, 80.0),
-            MIX,
         ],
     ),
     (
         "compressor",
         &[
+            MIX,
             param("thresholdDb", "Threshold", -120, 0, 1, 2.0, -24.0),
             param("ratio", "Ratio", 2, 40, 1, 2.0, 4.0),
             param("attackMs", "Attack", 1, 200, 1, 1.0, 10.0),
             param("releaseMs", "Release", 5, 2000, 5, 1.0, 100.0),
             param("makeupDb", "Makeup", 0, 36, 1, 2.0, 0.0),
-            MIX,
         ],
     ),
     (
         "eq",
         &[
+            MIX,
             param("lowGainDb", "Low Gain", -24, 24, 1, 2.0, 0.0),
             param("midGainDb", "Mid Gain", -24, 24, 1, 2.0, 0.0),
             param("highGainDb", "High Gain", -24, 24, 1, 2.0, 0.0),
             param("midFreqHz", "Mid Freq", 40, 8000, 10, 1.0, 1000.0),
             param("midQ", "Mid Q", 25, 2000, 25, 100.0, 1.0),
-            MIX,
         ],
     ),
     (
         "vinyl",
         &[
+            MIX,
             param("saturationPct", "Saturation", 0, 100, 1, 1.0, 15.0),
             param("cracklePct", "Crackle", 0, 100, 1, 1.0, 8.0),
             param("warpDepthPct", "Warp Depth", 0, 100, 1, 1.0, 5.0),
-            MIX,
         ],
     ),
 ];
@@ -177,6 +177,38 @@ pub(crate) fn fx_param_specs(slot_type: &str) -> &'static [FxParam] {
         .iter()
         .find(|(name, _)| *name == slot_type)
         .map_or(&[], |(_, params)| params)
+}
+
+/// The param an FX slot field names when the field sits under `fx_type`: `feedback` in
+/// `delay.feedback` for a Delay.
+pub(crate) fn fx_field_param<'a>(fx_type: &str, field: &'a str) -> Option<&'a str> {
+    field.strip_prefix(fx_type)?.strip_prefix('.')
+}
+
+/// Whether `fx_type` has a param `field`: a number row, or Duck's Source rows or Delay's Time
+/// Mode and Time Note.
+pub(crate) fn fx_type_has_field(fx_type: &str, field: &str) -> bool {
+    fx_param_spec(fx_type, field).is_some()
+        || matches!(
+            (fx_type, field),
+            ("duck", "source" | "sourceTap") | ("delay", "timeMode" | "timeNote")
+        )
+}
+
+/// The FX type and param a bus or master slot key names:
+/// `mixer.buses.0.slot1.delay.feedback` or `mixer.master.slots.0.eq.midQ`.
+pub(crate) fn fx_slot_param_key(key: &str) -> Option<(&str, &str)> {
+    let rest = if let Some(rest) = key.strip_prefix("mixer.buses.") {
+        let (_, rest) = rest.split_once('.')?;
+        let (slot, rest) = rest.split_once('.')?;
+        slot.strip_prefix("slot")?;
+        rest
+    } else {
+        let rest = key.strip_prefix("mixer.master.slots.")?;
+        rest.split_once('.')?.1
+    };
+    let (fx_type, field) = rest.split_once('.')?;
+    fx_type_has_field(fx_type, field).then_some((fx_type, field))
 }
 
 pub(crate) fn fx_param_spec(slot_type: &str, key: &str) -> Option<&'static FxParam> {

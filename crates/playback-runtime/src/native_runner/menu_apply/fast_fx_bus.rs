@@ -9,7 +9,10 @@ use crate::protocol::RuntimeAudioCommand;
 use serde_json::Value;
 use std::collections::BTreeMap;
 
-use super::super::{derive_bus_name, fx_default_params, NativeRunner, PAN_POSITION_COUNT};
+use super::super::fx_param_specs::fx_field_param;
+use super::super::modulation::value::apply_fx_slot_type_value;
+use super::super::{derive_bus_name, NativeRunner, PAN_POSITION_COUNT};
+use crate::native_menu::is_valid_fx_bus_slot_type;
 
 impl NativeRunner {
     pub(super) fn apply_fx_menu_key_fast(&mut self, key: &str) -> Option<bool> {
@@ -21,19 +24,22 @@ impl NativeRunner {
             if rest == "volume" {
                 return Some(self.fast_fx_bus_volume_key(bus_index, key));
             }
-            let (slot_name, param_path) = rest.split_once(".params.")?;
+            let (slot_name, field) = rest.split_once('.')?;
             let slot_index = match slot_name {
                 "slot1" => 0,
                 "slot2" => 1,
                 "slot3" => 2,
                 _ => return Some(false),
             };
-            return Some(self.fast_fx_bus_param_key(bus_index, slot_index, param_path, key));
+            let fx_type = &self.fx_buses.get(bus_index)?.slots[slot_index].fx_type;
+            let param_path = fx_field_param(fx_type, field)?.to_string();
+            return Some(self.fast_fx_bus_param_key(bus_index, slot_index, &param_path, key));
         }
         if let Some(rest) = key.strip_prefix("mixer.master.slots.") {
-            let (slot_index, rest) = parse_indexed_key(rest)?;
-            let param_path = rest.strip_prefix("params.")?;
-            return Some(self.fast_global_fx_param_key(slot_index, param_path, key));
+            let (slot_index, field) = parse_indexed_key(rest)?;
+            let param_path = fx_field_param(self.global_fx_slots.get(slot_index)?, field)?;
+            let param_path = param_path.to_string();
+            return Some(self.fast_global_fx_param_key(slot_index, &param_path, key));
         }
         None
     }
@@ -164,7 +170,7 @@ impl NativeRunner {
         }
         if back_to_ms {
             self.land_held_values_under(&format!(
-                "mixer.buses.{bus_index}.slot{}.params.timeMs",
+                "mixer.buses.{bus_index}.slot{}.delay.timeMs",
                 slot_index + 1
             ));
         }
@@ -184,14 +190,14 @@ impl NativeRunner {
             return false;
         };
         let previous_name = bus.name.clone();
-        let Some((slot_type, slot_params)) = bus.slot_mut(slot_index) else {
+        let Some(slot) = bus.slots.get_mut(slot_index) else {
             return false;
         };
-        if *slot_type == next_type {
+        let old_type = slot.fx_type.clone();
+        let slot = (&mut slot.fx_type, &mut slot.params, &mut slot.memory);
+        if !apply_fx_slot_type_value(slot, Value::from(next_type), is_valid_fx_bus_slot_type) {
             return true;
         }
-        *slot_type = next_type;
-        *slot_params = fx_default_params(slot_type);
         if bus.auto_name {
             bus.name = derive_bus_name(bus);
         }
@@ -213,7 +219,8 @@ impl NativeRunner {
                 params,
             });
         }
-        self.rebase_modulation_keys_under(&format!("{slot_prefix}.params."));
+        let new_type = self.fx_buses[bus_index].slots[slot_index].fx_type.clone();
+        self.finish_type_switch(&format!("{slot_prefix}."), Some(&old_type), Some(new_type));
         true
     }
 
@@ -246,7 +253,7 @@ impl NativeRunner {
             &slot_prefix,
             fx_type,
             params,
-            bus_index,
+            (bus_index, slot_index),
             self.current_menu_bpm(),
         );
         self.show_fx_slot_rows(&format!("{slot_prefix}.type"), &label, &children);
@@ -321,7 +328,7 @@ impl NativeRunner {
             &slot_prefix,
             fx_type,
             params,
-            bus_index,
+            (bus_index, slot_index),
             self.current_menu_bpm(),
         );
         self.menu.replace_group_children_containing_direct_key(

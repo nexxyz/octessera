@@ -5,10 +5,7 @@ use crate::native_menu::PlatformAction;
 pub(crate) fn auto_map_context_updates_after_navigation_only_group_enter() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     let build_items = &runner.menu.root.children[0].children[0].children;
-    let interval_cursor = child_index_by_key(
-        build_items,
-        "layers.0.build.behaviorConfig.randomTickInterval",
-    );
+    let interval_cursor = child_index_by_key(build_items, "layers.0.build.life.randomTickInterval");
 
     runner.menu.open_labels(&["Build", "L1: life"]);
     runner.menu.state.cursor = interval_cursor;
@@ -115,7 +112,7 @@ pub(crate) fn auto_map_fx_slot_uses_effect_specific_param_layout() {
     let slot1_group = 0;
     let slot1_children =
         &voice_children[fx_buses_group].children[bus_group].children[slot1_group].children;
-    let rate_cursor = child_index_by_key(slot1_children, "mixer.buses.0.slot1.params.rateHz");
+    let rate_cursor = child_index_by_key(slot1_children, "mixer.buses.0.slot1.vibrato.rateHz");
     runner.menu.state.stack = vec![2, fx_buses_group, bus_group, slot1_group];
     runner.menu.state.cursor = rate_cursor;
 
@@ -131,8 +128,8 @@ pub(crate) fn auto_map_fx_slot_uses_effect_specific_param_layout() {
     assert_eq!(
         runner
             .menu
-            .number_for_key("mixer.buses.0.slot1.params.baseMs"),
-        Some(81)
+            .number_for_key("mixer.buses.0.slot1.vibrato.depthMs"),
+        Some(61)
     );
 }
 
@@ -152,7 +149,7 @@ pub(crate) fn auto_map_global_fx_covers_vinyl_params() {
     let global_fx_group = child_index_by_label(voice_children, "Global FX");
     let slot_group = 0;
     let slot_children = &voice_children[global_fx_group].children[slot_group].children;
-    let mix_cursor = child_index_by_key(slot_children, "mixer.master.slots.0.params.mixPct");
+    let mix_cursor = child_index_by_key(slot_children, "mixer.master.slots.0.vinyl.mixPct");
     runner.menu.state.stack = vec![2, global_fx_group, slot_group];
     runner.menu.state.cursor = mix_cursor;
 
@@ -169,8 +166,8 @@ pub(crate) fn auto_map_global_fx_covers_vinyl_params() {
     assert_eq!(
         runner
             .menu
-            .number_for_key("mixer.master.slots.0.params.warpDepthPct"),
-        Some(6)
+            .number_for_key("mixer.master.slots.0.vinyl.cracklePct"),
+        Some(9)
     );
 }
 

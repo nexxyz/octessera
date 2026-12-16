@@ -294,7 +294,7 @@ pub(crate) fn play_fx_targets_on_fx_bus_3_and_4_round_trip() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     let mut payload = runner.config_payload();
     payload["runtimeConfig"]["playFx"] = json!({
-        "selected": { "fxType": "stutter", "targetKey": "fx_bus_4", "params": {} },
+        "selected": { "fxType": "stutter", "targetKey": "fx_bus_4", "stutter": {} },
         "assignments": [
             { "x": 1, "y": 2, "config": { "fxType": "crush", "targetKey": "fx_bus_3", "params": {} } }
         ]
@@ -313,7 +313,13 @@ fn play_fx_setups_save_the_shape_they_load_from() {
     let wire = json!({
         "fxType": "dub_throw",
         "targetKey": "instrument_2",
-        "params": { "delayNote": 7, "feedbackPct": 55, "mixPct": 40 }
+        "params": {
+            "delayMode": 1,
+            "delayMs": 500,
+            "delayNote": 7,
+            "feedbackPct": 55,
+            "mixPct": 40
+        }
     });
     let config = super::super::play_fx::config::PlayFxConfig::from_dto(
         &serde_json::from_value(wire.clone()).unwrap(),

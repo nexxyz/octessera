@@ -1,12 +1,8 @@
 use super::config_document_presence::require_full_runtime_presence;
 use super::{
     validate_audio_outputs, validate_canonical_lfo_bank_shape, validate_config_payload,
-    with_added_keys, without_retired_keys, ConfigDto, Value, INSTRUMENT_COUNT,
+    with_added_keys, without_retired_keys, ConfigDto, Value,
 };
-
-mod missing_field_defaults;
-
-use missing_field_defaults::default_missing_instrument_blocks_in_full_config;
 
 pub(super) const CONFIG_KIND: &str = "octessera.config";
 pub(super) const PATCH_KIND: &str = "octessera.patch";
@@ -30,7 +26,6 @@ pub(super) fn prepare_config_payload(
         return Err("runtimeConfig.linkLfos must be supplied in a v2 full config".into());
     }
     validate_supplied_audio_outputs(&input)?;
-    default_missing_instrument_blocks_in_full_config(&mut input);
     super::drum_config::normalize_complete_voice_bank(&mut input);
     require_full_runtime_presence(&input["runtimeConfig"], "full config.runtimeConfig")?;
     let mut payload = input;

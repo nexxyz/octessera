@@ -216,11 +216,11 @@ fn aux_turns_in_the_view_follow_the_layer_or_play_fx_layout() {
     let (mut runner, _) = view_runner();
     assert_eq!(
         runner.effective_aux_slot(1).turn.map(|turn| turn.key),
-        Some("mixer.buses.2.slot1.params.mixPct".into())
+        Some("mixer.buses.2.slot1.delay.mixPct".into())
     );
     runner.aux_priority = AuxPriority::Auto;
     back(&mut runner);
-    let count = "layers.0.build.behaviorConfig.randomCellsPerTick";
+    let count = "layers.0.build.life.randomCellsPerTick";
     let turn_key =
         |runner: &NativeRunner, index| runner.effective_aux_slot(index).turn.map(|turn| turn.key);
     assert_eq!(turn_key(&runner, 1).as_deref(), Some(count));
@@ -238,7 +238,7 @@ fn aux_turns_in_the_view_follow_the_layer_or_play_fx_layout() {
     held(&mut runner, &["button_shift", "button_fn"], |runner| {
         grid_tap(runner, 7, 0);
     });
-    assert!(turn_key(&runner, 0).is_some_and(|key| key.starts_with("play.fx.params.")));
+    assert!(turn_key(&runner, 0).is_some_and(|key| key.starts_with("play.fx.")));
 
     runner.aux_auto_map_enabled = false;
     assert_eq!(

@@ -61,7 +61,8 @@ fn drum_type_hides_note_mode_and_lists_drum_rows() {
             "Follow Pitch",
             "Filter",
             "Level",
-            "Filter Env"
+            "Filter Env",
+            "Defaults"
         ]
     );
     assert_eq!(
@@ -391,7 +392,8 @@ fn drum_help_covers_voice_edits_and_actions() {
             entry.key.contains(".drum.")
                 || entry.key.contains(".tile.")
                 || entry.key.starts_with("action:drum.")
-                || entry.path.contains("Instrument * > Drum"),
+                || entry.path.contains("Instrument * > Drum")
+                || entry.key == "action:type_defaults",
             "{target:?} resolved to {}",
             entry.key
         );

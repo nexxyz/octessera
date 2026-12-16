@@ -2,9 +2,16 @@ use super::*;
 use crate::synth::MomentaryFxTarget;
 
 /// The runtime sends tempo-synced `Note` rows as clock pulses with the tempo they follow
-/// (`play_fx_synced_audio_params` in playback-runtime).
+/// (`synced_audio_params` in playback-runtime).
 const SYNCED_NOTE_KEYS: [(&str, &str); 2] =
     [("rateNote", "ratePulses"), ("delayNote", "timePulses")];
+
+/// It sends no `Mode` row, and only the rate or time row the Mode picks: 0 the fixed one, 1 the
+/// note.
+const TIMING_MODES: [(&str, &str, &str); 2] = [
+    ("rateMode", "rateHz", "rateNote"),
+    ("delayMode", "delayMs", "delayNote"),
+];
 
 fn shipped_play_fx_stamps() -> Vec<(String, BTreeMap<String, Value>)> {
     let path = concat!(
@@ -23,12 +30,15 @@ fn shipped_play_fx_stamps() -> Vec<(String, BTreeMap<String, Value>)> {
         .filter_map(|config| {
             let fx_type = config["fxType"].as_str()?;
             (fx_type != "none").then(|| {
-                let mut params: BTreeMap<String, Value> = config["params"]
-                    .as_object()
-                    .unwrap()
-                    .clone()
-                    .into_iter()
-                    .collect();
+                // A stamp keeps its params under `params`, the selected one under its type.
+                let params = config.get("params").unwrap_or(&config[fx_type]);
+                let mut params: BTreeMap<String, Value> =
+                    params.as_object().unwrap().clone().into_iter().collect();
+                for (mode, fixed, note) in TIMING_MODES {
+                    if let Some(mode) = params.remove(mode) {
+                        params.remove(if mode == 1 { fixed } else { note });
+                    }
+                }
                 for (note_key, pulses_key) in SYNCED_NOTE_KEYS {
                     if params.remove(note_key).is_some() {
                         params.insert(pulses_key.into(), serde_json::json!(24));

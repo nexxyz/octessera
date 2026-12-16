@@ -72,7 +72,7 @@ fn a_preset_with_another_play_fx_than_the_live_one_loads_its_own_params() {
     );
     let stutter = json!({
         "fxType": "stutter",
-        "params": { "depthPct": 100, "rateHz": 8 },
+        "stutter": { "depthPct": 100, "rateHz": 8, "rateMode": 0, "rateNote": 3 },
         "targetKey": "master"
     });
     let mut preset = device.patch_payload();
@@ -91,7 +91,7 @@ fn a_preset_with_another_bus_effect_than_the_live_one_loads_its_own_params() {
         "duck"
     );
     let reverb =
-        json!({ "type": "reverb", "params": { "damp": 0.35, "decay": 0.72, "mixPct": 20 } });
+        json!({ "type": "reverb", "reverb": { "damp": 0.35, "decay": 0.72, "mixPct": 20 } });
     let mut preset = device.patch_payload();
     preset["runtimeConfig"]["mixer"]["buses"][0]["slot3"] = reverb.clone();
     assert_eq!(
@@ -167,7 +167,7 @@ fn a_preset_with_fewer_fader_tiles_loads_only_its_own() {
         "type": "param",
         "action": null,
         "shiftAction": null,
-        "target": "layers.4.build.behaviorConfig.density"
+        "target": "layers.4.build.twinkle.density"
     }]);
     preset["runtimeConfig"]["faders"]["tiles"] = own.clone();
     assert_eq!(load_preset(&mut device, preset)["faders"]["tiles"], own);

@@ -83,7 +83,7 @@ pub(crate) fn xy_binding_can_drive_link_fx_bus_and_global_fx_params() {
         1.0,
     ));
     runner.xy.y_binding = Some(number_binding(
-        "mixer.buses.0.slot1.params.feedback",
+        "mixer.buses.0.slot1.delay.feedback",
         "Feedback",
         0.0,
         98.0,
@@ -98,7 +98,7 @@ pub(crate) fn xy_binding_can_drive_link_fx_bus_and_global_fx_params() {
     runner.set_param_binding_target(
         "xy:x",
         Some(number_binding(
-            "mixer.master.slots.0.params.cracklePct",
+            "mixer.master.slots.0.vinyl.cracklePct",
             "Crackle",
             0.0,
             100.0,
@@ -108,7 +108,7 @@ pub(crate) fn xy_binding_can_drive_link_fx_bus_and_global_fx_params() {
     runner.set_param_binding_target(
         "xy:y",
         Some(number_binding(
-            "play.fx.params.rateHz",
+            "play.fx.stutter.rateHz",
             "Rate",
             1.0,
             32.0,
@@ -138,14 +138,14 @@ pub(crate) fn xy_fx_param_bindings_emit_live_audio_commands_and_scale_mid_q() {
     runner.global_fx_slots[0] = "eq".into();
     runner.global_fx_params[0] = json!({ "midQ": 1.0, "mixPct": 100 });
     runner.xy.x_binding = Some(number_binding(
-        "mixer.buses.0.slot3.params.midQ",
+        "mixer.buses.0.slot3.eq.midQ",
         "Mid Q",
         25.0,
         2000.0,
         25.0,
     ));
     runner.xy.y_binding = Some(number_binding(
-        "mixer.master.slots.0.params.midQ",
+        "mixer.master.slots.0.eq.midQ",
         "Mid Q",
         25.0,
         2000.0,

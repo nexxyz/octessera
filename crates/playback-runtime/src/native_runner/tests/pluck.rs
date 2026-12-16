@@ -130,7 +130,6 @@ fn pluck_legacy_full_defaults_and_a_slot_type_change_preserves_existing() {
         {
             slot.as_object_mut().unwrap().remove("pluck");
         }
-        legacy["runtimeConfig"]["instruments"][0]["type"] = json!("pluck");
         let mut edited = runner.config_payload();
         edited["runtimeConfig"]["instruments"][0]["pluck"]["decayMs"] = json!(3200);
         runner.apply_config_payload(edited).unwrap();

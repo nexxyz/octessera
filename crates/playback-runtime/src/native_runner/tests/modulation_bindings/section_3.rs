@@ -20,8 +20,8 @@ pub(crate) fn config_payload_includes_complete_sample_and_fx_param_shapes() {
     assert!(payload["runtimeConfig"]["instruments"][0]["sample"]["ampEnv"].is_object());
     assert!(payload["runtimeConfig"]["instruments"][0]["sample"]["filter"].is_object());
     assert!(payload["runtimeConfig"]["instruments"][0]["sample"]["filterEnv"].is_object());
-    assert!(payload["runtimeConfig"]["mixer"]["buses"][0]["slot1"]["params"].is_object());
-    assert!(payload["runtimeConfig"]["mixer"]["master"]["slots"][0]["params"].is_object());
+    assert!(payload["runtimeConfig"]["mixer"]["buses"][0]["slot1"]["type"].is_string());
+    assert!(payload["runtimeConfig"]["mixer"]["master"]["slots"][0]["type"].is_string());
 
     payload["runtimeConfig"]["instruments"][0]["sample"]["baseVelocity"] = json!(72);
     let sample = &mut payload["runtimeConfig"]["instruments"][0]["sample"];
@@ -34,9 +34,9 @@ pub(crate) fn config_payload_includes_complete_sample_and_fx_param_shapes() {
     midi["channel"] = json!(7);
     midi["velocity"] = json!(66);
     payload["runtimeConfig"]["mixer"]["buses"][0]["slot1"] =
-        json!({ "type": "delay", "params": { "timeMs": 333, "feedback": 0.42, "mixPct": 44 } });
+        json!({ "type": "delay", "delay": { "timeMs": 333, "feedback": 0.42, "mixPct": 44 } });
     payload["runtimeConfig"]["mixer"]["master"]["slots"][0] =
-        json!({ "type": "distortion", "params": { "drive": 3.5, "clip": 0.75, "mixPct": 88 } });
+        json!({ "type": "distortion", "distortion": { "drive": 3.5, "clip": 0.75, "mixPct": 88 } });
     runner.apply_config_payload(payload).unwrap();
     assert_eq!(runner.instruments[0].sample_base_velocity, 72);
     assert_eq!(runner.instruments[0].sample_amp_env["attackMs"], 11);
@@ -48,11 +48,11 @@ pub(crate) fn config_payload_includes_complete_sample_and_fx_param_shapes() {
     assert_eq!(runner.global_fx_params[0]["drive"], 3.5);
     let round_trip = runner.config_payload();
     assert_eq!(
-        round_trip["runtimeConfig"]["mixer"]["buses"][0]["slot1"]["params"]["timeMs"],
+        round_trip["runtimeConfig"]["mixer"]["buses"][0]["slot1"]["delay"]["timeMs"],
         333
     );
     assert_eq!(
-        round_trip["runtimeConfig"]["mixer"]["master"]["slots"][0]["params"]["clip"],
+        round_trip["runtimeConfig"]["mixer"]["master"]["slots"][0]["distortion"]["clip"],
         0.75
     );
 }
@@ -60,7 +60,7 @@ pub(crate) fn config_payload_includes_complete_sample_and_fx_param_shapes() {
 #[test]
 pub(crate) fn interactive_exclusive_claim_conflict_is_transactional() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-    let exclusive = numeric_binding("mixer.buses.0.slot1.params.timeMs", 0.0, 2000.0);
+    let exclusive = numeric_binding("mixer.buses.0.slot1.delay.timeMs", 0.0, 2000.0);
     runner.set_param_binding_target("param:0:x:0", Some(exclusive.clone()));
     assert!(runner.layers[0].param_mods.x[0].is_some());
     assert!(runner.menu.focus_item_key("param:0:y:0"));

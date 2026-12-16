@@ -2,7 +2,7 @@ use super::fx_params::fx_param_items;
 use super::options::{FX_BUS_SLOT_OPTIONS, GLOBAL_FX_SLOT_OPTIONS};
 use super::{
     bool_item, enum_item, group, number_item, selected_index, signal_item, text_item,
-    NativeMenuItem,
+    NativeMenuItem, TypedSlot,
 };
 use crate::native_runner::NativeFxBus;
 use platform_core::GLOBAL_FX_SLOT_COUNT;
@@ -27,8 +27,10 @@ pub(super) fn fx_buses_group(buses: &[NativeFxBus], bpm: u16) -> NativeMenuItem 
                             &format!("{prefix}.slot1"),
                             &bus.slots[0].fx_type,
                             &bus.slots[0].params,
-                            FX_BUS_SLOT_OPTIONS,
-                            Some(bus_index),
+                            TypedSlot::BusFx {
+                                bus: bus_index,
+                                slot: 0,
+                            },
                             bpm,
                         ),
                         fx_slot_group(
@@ -36,8 +38,10 @@ pub(super) fn fx_buses_group(buses: &[NativeFxBus], bpm: u16) -> NativeMenuItem 
                             &format!("{prefix}.slot2"),
                             &bus.slots[1].fx_type,
                             &bus.slots[1].params,
-                            FX_BUS_SLOT_OPTIONS,
-                            Some(bus_index),
+                            TypedSlot::BusFx {
+                                bus: bus_index,
+                                slot: 1,
+                            },
                             bpm,
                         ),
                         fx_slot_group(
@@ -45,8 +49,10 @@ pub(super) fn fx_buses_group(buses: &[NativeFxBus], bpm: u16) -> NativeMenuItem 
                             &format!("{prefix}.slot3"),
                             &bus.slots[2].fx_type,
                             &bus.slots[2].params,
-                            FX_BUS_SLOT_OPTIONS,
-                            Some(bus_index),
+                            TypedSlot::BusFx {
+                                bus: bus_index,
+                                slot: 2,
+                            },
                             bpm,
                         ),
                         number_item(
@@ -94,8 +100,7 @@ pub(super) fn global_fx_group(
                     &prefix,
                     slot_type,
                     slot_params,
-                    GLOBAL_FX_SLOT_OPTIONS,
-                    None,
+                    TypedSlot::MasterFx(slot_index),
                     bpm,
                 ),
             )
@@ -110,29 +115,28 @@ fn fx_slot_group(
     prefix: &str,
     slot_type: &str,
     params: &serde_json::Value,
-    options: &[&str],
-    bus_index: Option<usize>,
+    slot: TypedSlot,
     bpm: u16,
 ) -> NativeMenuItem {
     group(
         label,
-        fx_slot_children(prefix, slot_type, params, options, bus_index, bpm),
+        fx_slot_children(prefix, slot_type, params, slot, bpm),
     )
 }
 
+/// The rows of bus `bus`'s slot `slot` (from 0), whose keys start with `prefix`.
 pub(crate) fn fx_bus_slot_children_for_key(
     prefix: &str,
     slot_type: &str,
     params: &serde_json::Value,
-    bus_index: usize,
+    (bus, slot): (usize, usize),
     bpm: u16,
 ) -> Vec<NativeMenuItem> {
     fx_slot_children(
         prefix,
         slot_type,
         params,
-        FX_BUS_SLOT_OPTIONS,
-        Some(bus_index),
+        TypedSlot::BusFx { bus, slot },
         bpm,
     )
 }
@@ -141,9 +145,10 @@ pub(crate) fn global_fx_slot_children_for_key(
     prefix: &str,
     slot_type: &str,
     params: &serde_json::Value,
+    slot: usize,
     bpm: u16,
 ) -> Vec<NativeMenuItem> {
-    fx_slot_children(prefix, slot_type, params, GLOBAL_FX_SLOT_OPTIONS, None, bpm)
+    fx_slot_children(prefix, slot_type, params, TypedSlot::MasterFx(slot), bpm)
 }
 
 pub(crate) fn slot_group_label(slot_number: usize, slot_type: &str) -> String {
@@ -153,26 +158,33 @@ pub(crate) fn slot_group_label(slot_number: usize, slot_type: &str) -> String {
     )
 }
 
+/// A slot's Type row, then its type's rows keyed under the type's name, then Defaults.
 fn fx_slot_children(
     prefix: &str,
     slot_type: &str,
     params: &serde_json::Value,
-    options: &[&str],
-    bus_index: Option<usize>,
+    slot: TypedSlot,
     bpm: u16,
 ) -> Vec<NativeMenuItem> {
+    let (options, bus_index) = match slot {
+        TypedSlot::BusFx { bus, .. } => (FX_BUS_SLOT_OPTIONS, Some(bus)),
+        _ => (GLOBAL_FX_SLOT_OPTIONS, None),
+    };
     let mut children = vec![enum_item(
         "Type",
         format!("{prefix}.type"),
         options.to_vec(),
         selected_index(options, slot_type),
     )];
-    children.extend(fx_param_items(
-        slot_type,
-        &format!("{prefix}.params"),
-        params,
-        bus_index,
-        bpm,
-    ));
+    if slot_type != "none" {
+        children.extend(fx_param_items(
+            slot_type,
+            &format!("{prefix}.{slot_type}"),
+            params,
+            bus_index,
+            bpm,
+        ));
+        children.push(super::typed_slot::defaults_item(prefix, slot));
+    }
     children
 }

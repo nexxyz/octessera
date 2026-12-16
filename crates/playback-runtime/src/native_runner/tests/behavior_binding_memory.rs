@@ -1,7 +1,7 @@
 use super::*;
 
-const LIFE_KEY: &str = "layers.0.build.behaviorConfig.randomTickInterval";
-const OTHER_KEY: &str = "layers.1.build.behaviorConfig.randomTickInterval";
+const LIFE_KEY: &str = "layers.0.build.life.randomTickInterval";
+const OTHER_KEY: &str = "layers.1.build.life.randomTickInterval";
 
 fn life_runner() -> NativeRunner {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
@@ -22,39 +22,58 @@ fn aux_turn(key: &str) -> Option<NativeAuxBinding> {
 }
 
 #[test]
-fn changing_one_layers_behavior_remaps_only_the_bindings_that_target_it() {
+fn a_behavior_switch_keeps_every_binding_and_its_own_come_back_with_the_behavior() {
     let mut runner = life_runner();
     let binding = |key| Some(number_binding(key, "Interval", 1.0, 20.0, 1.0));
     runner.aux_bindings[0] = aux_turn(LIFE_KEY);
     runner.aux_bindings[1] = aux_turn(OTHER_KEY);
     runner.shift_aux_bindings[0] = aux_turn(LIFE_KEY);
     runner.midi_cc_mappings[0].target = binding(LIFE_KEY);
-    runner.midi_cc_mappings[1].target = binding(OTHER_KEY);
     runner.faders.sliders[0][1] = binding(LIFE_KEY);
     runner.xy.x_binding = binding(LIFE_KEY);
     runner.layers[2].param_mods.x[0] = binding(LIFE_KEY);
-    runner.layers[2].param_mods.y[0] = binding(OTHER_KEY);
+    runner.display.toast = None;
 
-    runner.select_layer_behavior(0, "brain").unwrap();
-
-    let brain = "layers.0.build.behaviorConfig.seedInterval";
+    select_behavior(&mut runner, "brain");
+    assert_eq!(
+        runner
+            .display
+            .toast
+            .as_ref()
+            .map(|toast| toast.message.as_str()),
+        Some("6 bindings not active")
+    );
     let turn =
         |binding: &Option<NativeAuxBinding>| binding.as_ref().and_then(|aux| aux.turn_key.clone());
-    assert_eq!(turn(&runner.aux_bindings[0]).as_deref(), Some(brain));
-    assert_eq!(turn(&runner.shift_aux_bindings[0]).as_deref(), Some(brain));
+    assert_eq!(turn(&runner.aux_bindings[0]).as_deref(), Some(LIFE_KEY));
     assert_eq!(turn(&runner.aux_bindings[1]).as_deref(), Some(OTHER_KEY));
-    assert_eq!(bound_key(&runner.midi_cc_mappings[0].target), Some(brain));
     assert_eq!(
-        bound_key(&runner.midi_cc_mappings[1].target),
-        Some(OTHER_KEY)
+        bound_key(&runner.midi_cc_mappings[0].target),
+        Some(LIFE_KEY)
     );
-    assert_eq!(bound_key(&runner.faders.sliders[0][1]), Some(brain));
-    assert_eq!(bound_key(&runner.xy.x_binding), Some(brain));
-    assert_eq!(bound_key(&runner.layers[2].param_mods.x[0]), Some(brain));
+    assert_eq!(bound_key(&runner.xy.x_binding), Some(LIFE_KEY));
+    let mut deltas = BTreeMap::new();
+    assert!(!runner.apply_param_binding_value(LIFE_KEY, json!(9), &mut deltas));
+    assert!(
+        deltas.is_empty(),
+        "a key of the behavior the layer left writes nothing"
+    );
+
+    device_input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "id": "aux1", "delta": 1 }),
+    );
     assert_eq!(
-        bound_key(&runner.layers[2].param_mods.y[0]),
-        Some(OTHER_KEY)
+        runner
+            .display
+            .toast
+            .as_ref()
+            .map(|toast| toast.message.as_str()),
+        Some("L1 Interval not active")
     );
+
+    select_behavior(&mut runner, "life");
+    assert!(runner.apply_param_binding_value(LIFE_KEY, json!(9), &mut deltas));
 }
 
 #[test]

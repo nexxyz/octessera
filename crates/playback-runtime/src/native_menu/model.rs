@@ -376,7 +376,8 @@ impl NativeMenuModel {
             (_, NativeMenuValue::Action(NativeMenuAction::SelectBehavior(_)))
             | (_, NativeMenuValue::Action(NativeMenuAction::SelectLayerBehavior { .. }))
             | (_, NativeMenuValue::Action(NativeMenuAction::SelectNoteSet { .. }))
-            | (_, NativeMenuValue::Action(NativeMenuAction::NavigateBack)) => (None, None),
+            | (_, NativeMenuValue::Action(NativeMenuAction::NavigateBack))
+            | (_, NativeMenuValue::Action(NativeMenuAction::TypeDefaults(_))) => (None, None),
             (_, NativeMenuValue::Action(action)) => (None, Some(action.clone())),
             _ => (None, None),
         }

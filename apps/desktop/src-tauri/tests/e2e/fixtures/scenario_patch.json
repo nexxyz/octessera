@@ -3192,15 +3192,7 @@
       {
         "autoName": true,
         "build": {
-          "behaviorConfig": null,
-          "behaviorConfigHistory": {
-            "life": {
-              "gliderSpawnInterval": 0,
-              "randomCellsPerTick": 0,
-              "randomTickInterval": 1,
-              "spawnStep": 0
-            }
-          },
+          "life": {},
           "behaviorId": "life",
           "savedState": {
             "cells": [
@@ -3604,8 +3596,7 @@
       {
         "autoName": true,
         "build": {
-          "behaviorConfig": null,
-          "behaviorConfigHistory": {},
+          "sequencer": {},
           "behaviorId": "sequencer",
           "savedState": {
             "height": 8,
@@ -3939,15 +3930,9 @@
       {
         "autoName": true,
         "build": {
-          "behaviorConfig": {
+          "looper": {
             "lengthSteps": 32,
             "mode": "overdub"
-          },
-          "behaviorConfigHistory": {
-            "looper": {
-              "lengthSteps": 32,
-              "mode": "overdub"
-            }
           },
           "behaviorId": "looper",
           "savedState": {
@@ -4324,8 +4309,7 @@
       {
         "autoName": true,
         "build": {
-          "behaviorConfig": null,
-          "behaviorConfigHistory": {},
+          "sequencer": {},
           "behaviorId": "sequencer",
           "savedState": {
             "height": 8,
@@ -4659,8 +4643,6 @@
       {
         "autoName": true,
         "build": {
-          "behaviorConfig": null,
-          "behaviorConfigHistory": {},
           "behaviorId": "none",
           "seeded": false
         },
@@ -4923,8 +4905,6 @@
       {
         "autoName": true,
         "build": {
-          "behaviorConfig": null,
-          "behaviorConfigHistory": {},
           "behaviorId": "none",
           "seeded": false
         },
@@ -5187,8 +5167,6 @@
       {
         "autoName": true,
         "build": {
-          "behaviorConfig": null,
-          "behaviorConfigHistory": {},
           "behaviorId": "none",
           "seeded": false
         },
@@ -5451,8 +5429,6 @@
       {
         "autoName": true,
         "build": {
-          "behaviorConfig": null,
-          "behaviorConfigHistory": {},
           "behaviorId": "none",
           "seeded": false
         },
@@ -5826,28 +5802,27 @@
           "name": "Delay+Duck",
           "pan": 16,
           "slot1": {
-            "params": {
+            "type": "delay",
+            "delay": {
               "feedback": 0.35,
               "mixPct": 35,
               "timeMode": "ms",
               "timeMs": 250,
               "timeNote": "1/8"
-            },
-            "type": "delay"
+            }
           },
           "slot2": {
-            "params": {
+            "type": "duck",
+            "duck": {
               "amountPct": 50,
               "attackMs": 8,
               "releaseMs": 160,
               "source": "I2",
               "sourceTap": "pre",
               "threshold": 0.08
-            },
-            "type": "duck"
+            }
           },
           "slot3": {
-            "params": {},
             "type": "none"
           },
           "volumePct": 100
@@ -5857,22 +5832,21 @@
           "name": "Bitcrusher+Saturator",
           "pan": 16,
           "slot1": {
-            "params": {
+            "type": "bitcrusher",
+            "bitcrusher": {
               "bits": 10,
               "mixPct": 25,
               "rateDiv": 2
-            },
-            "type": "bitcrusher"
+            }
           },
           "slot2": {
-            "params": {
+            "type": "saturator",
+            "saturator": {
               "drive": 2.7,
               "mixPct": 42
-            },
-            "type": "saturator"
+            }
           },
           "slot3": {
-            "params": {},
             "type": "none"
           },
           "volumePct": 100
@@ -5882,15 +5856,12 @@
           "name": "None",
           "pan": 16,
           "slot1": {
-            "params": {},
             "type": "none"
           },
           "slot2": {
-            "params": {},
             "type": "none"
           },
           "slot3": {
-            "params": {},
             "type": "none"
           },
           "volumePct": 100
@@ -5900,15 +5871,12 @@
           "name": "None",
           "pan": 16,
           "slot1": {
-            "params": {},
             "type": "none"
           },
           "slot2": {
-            "params": {},
             "type": "none"
           },
           "slot3": {
-            "params": {},
             "type": "none"
           },
           "volumePct": 100
@@ -5917,18 +5885,17 @@
       "master": {
         "slots": [
           {
-            "params": {
+            "type": "compressor",
+            "compressor": {
               "attackMs": 36,
               "makeupDb": 0,
               "mixPct": 100,
               "ratio": 4,
               "releaseMs": 100,
               "thresholdDb": -12
-            },
-            "type": "compressor"
+            }
           },
           {
-            "params": {},
             "type": "none"
           }
         ]
@@ -5944,7 +5911,9 @@
             "fxType": "stutter",
             "params": {
               "depthPct": 100,
-              "rateHz": 8
+              "rateHz": 8,
+              "rateMode": 0,
+              "rateNote": 3
             },
             "targetKey": "master"
           },
@@ -5956,7 +5925,9 @@
             "fxType": "stutter",
             "params": {
               "depthPct": 100,
-              "rateHz": 8
+              "rateHz": 8,
+              "rateMode": 0,
+              "rateNote": 3
             },
             "targetKey": "master"
           },
@@ -5968,7 +5939,9 @@
             "fxType": "stutter",
             "params": {
               "depthPct": 100,
-              "rateHz": 8
+              "rateHz": 8,
+              "rateMode": 0,
+              "rateNote": 3
             },
             "targetKey": "master"
           },
@@ -5980,7 +5953,9 @@
             "fxType": "stutter",
             "params": {
               "depthPct": 100,
-              "rateHz": 8
+              "rateHz": 8,
+              "rateMode": 0,
+              "rateNote": 3
             },
             "targetKey": "master"
           },
@@ -6038,7 +6013,7 @@
       ],
       "selected": {
         "fxType": "freeze",
-        "params": {
+        "freeze": {
           "mixPct": 100,
           "releaseMs": 500
         },

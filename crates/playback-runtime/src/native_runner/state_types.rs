@@ -288,11 +288,13 @@ pub(super) struct NativeAuxBinding {
     pub(super) press_action: Option<NativeMenuAction>,
 }
 
-/// One FX bus slot: its FX type (`none` when empty) and that type's params.
+/// One FX bus slot: its FX type (`none` when empty), that type's params, and the params of the
+/// other types it played.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct FxSlot {
     pub(crate) fx_type: String,
     pub(crate) params: Value,
+    pub(crate) memory: super::type_memory::TypeMemory,
 }
 
 impl Default for FxSlot {
@@ -300,14 +302,18 @@ impl Default for FxSlot {
         Self {
             fx_type: "none".into(),
             params: json!({}),
+            memory: Default::default(),
         }
     }
 }
 
+/// The FX slots of each bus, `slot1` to `slot3` in its keys.
+pub(super) const FX_BUS_SLOT_COUNT: usize = 3;
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct NativeFxBus {
     pub(crate) name: String,
-    pub(crate) slots: [FxSlot; 3],
+    pub(crate) slots: [FxSlot; FX_BUS_SLOT_COUNT],
     pub(crate) pan_pos: u8,
     pub(crate) volume_pct: u8,
     pub(crate) auto_name: bool,

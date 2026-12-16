@@ -4,6 +4,7 @@ use super::super::live_pitch_shift::{
     PITCH_DEFAULT_SLIDE_OUT_MS, PITCH_FILL_FRAMES,
 };
 use super::{param_f32, pct_param};
+use crate::synth::fx::blend::crossfade2;
 use crate::synth::runtime_state::ms_to_samples;
 use serde_json::Value;
 use std::collections::BTreeMap;
@@ -167,10 +168,7 @@ impl PitchShiftVoice {
             };
             let wet_gain = mix * activation * release_gain;
             self.release_pos += 1;
-            return (
-                left * (1.0 - wet_gain) + wet_l * wet_gain,
-                right * (1.0 - wet_gain) + wet_r * wet_gain,
-            );
+            return crossfade2((left, right), (wet_l, wet_r), wet_gain);
         }
         let ramp = if self.ramp_pos < self.ramp_len {
             let ramp = self.ramp_pos as f32 / self.ramp_len as f32;
@@ -180,9 +178,6 @@ impl PitchShiftVoice {
             1.0
         };
         let wet_mix = mix * ramp;
-        (
-            left * (1.0 - wet_mix) + wet_l * wet_mix,
-            right * (1.0 - wet_mix) + wet_r * wet_mix,
-        )
+        crossfade2((left, right), (wet_l, wet_r), wet_mix)
     }
 }

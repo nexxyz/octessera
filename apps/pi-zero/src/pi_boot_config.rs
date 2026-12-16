@@ -137,6 +137,9 @@ mod tests {
         let pair = split_system_patch_documents(&full_default()).unwrap();
         let mut unsafe_patch = pair.patch.clone();
         unsafe_patch["runtimeConfig"]["instruments"][0]["type"] = serde_json::json!("sampler");
+        // The patch saves only an unused type's differences, so the Sampler block comes whole.
+        unsafe_patch["runtimeConfig"]["instruments"][0]["sample"] =
+            full_default()["runtimeConfig"]["instruments"][0]["sample"].clone();
         unsafe_patch["runtimeConfig"]["instruments"][0]["sample"]["slots"][0]["path"] =
             serde_json::json!("../escape.wav");
         write_pair(&root, &pair.system, &unsafe_patch);

@@ -239,10 +239,7 @@ pub(crate) fn custom_binding_wins_on_the_build_behavior_row_under_manual_priorit
 pub(crate) fn auto_map_build_life_turn_and_press_follow_behavior_context() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     let life_items = &runner.menu.root.children[0].children[0].children;
-    let interval_cursor = child_index_by_key(
-        life_items,
-        "layers.0.build.behaviorConfig.randomTickInterval",
-    );
+    let interval_cursor = child_index_by_key(life_items, "layers.0.build.life.randomTickInterval");
     runner.menu.open_labels(&["Build", "L1: life"]);
     runner.menu.state.cursor = interval_cursor;
 

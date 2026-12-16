@@ -123,13 +123,15 @@ fn a_0815_patch_loads_its_on_timing_as_stamp_one_on_every_patch_path() {
 }
 
 /// The shipped defaults as 0.8.15 generated them, every row at no Delay or Retrig, load with
-/// no stamp painted and save as today's defaults, and so does the 0.8.15 store's default patch.
+/// no stamp painted and as today's defaults load, and so does the 0.8.15 store's default patch.
 #[test]
 fn the_0815_shipped_defaults_load_as_todays() {
     let stored = stored_0815_patch(&[[("0", 0); 3]; LAYER_COUNT]);
-    let today = split_system_patch_documents(&crate::pi_default_config())
-        .unwrap()
-        .patch;
+    let today = super::super::super::with_added_keys(
+        &split_system_patch_documents(&crate::pi_default_config())
+            .unwrap()
+            .patch,
+    );
     assert_ne!(stored, today);
     // 0.9.5 moved the factory patch's MIDI channels from 1 to each slot's number and its Sampler
     // Gain from 286% to 100%, the same recorded level; 0.9.6 moved the factory Ducks to Threshold
@@ -161,10 +163,10 @@ fn the_0815_shipped_defaults_load_as_todays() {
             .unwrap()
         {
             for slot in ["slot1", "slot2", "slot3"] {
-                if bus[slot]["type"] == "duck" && bus[slot]["params"]["threshold"] == 0.08 {
-                    bus[slot]["params"]["threshold"] = json!(0.3);
-                    bus[slot]["params"]["amountPct"] = json!(55);
-                    bus[slot]["params"]["releaseMs"] = json!(100);
+                if bus[slot]["type"] == "duck" && bus[slot]["duck"]["threshold"] == 0.08 {
+                    bus[slot]["duck"]["threshold"] = json!(0.3);
+                    bus[slot]["duck"]["amountPct"] = json!(55);
+                    bus[slot]["duck"]["releaseMs"] = json!(100);
                 }
             }
         }
@@ -174,7 +176,7 @@ fn the_0815_shipped_defaults_load_as_todays() {
     for today in [crate::pi_default_config(), crate::desktop_default_config()] {
         let old = as_saved_by_0815(&today, &[[("0", 0); 3]; LAYER_COUNT]);
         assert_ne!(old, today);
-        assert_eq!(loaded(&old), today);
+        assert_eq!(loaded(&old), super::super::super::with_added_keys(&today));
     }
 }
 

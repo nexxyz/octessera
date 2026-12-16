@@ -1,4 +1,5 @@
-use super::{pct_param, pulses_len, synced_len, synced_pulses, GainRamp, ENVELOPE_MS};
+use super::{param_f32, pct_param, pulses_len, synced_len, synced_pulses, GainRamp, ENVELOPE_MS};
+use crate::synth::fx::blend::send2;
 use crate::synth::fx::{delay_line_state, process_delay, FxBusState};
 use crate::synth::types::MIN_TEMPO_BPM;
 use serde_json::Value;
@@ -11,7 +12,8 @@ const SILENT_LEVEL: f32 = 1.0e-4;
 const TAIL_LIMIT_SECONDS: u32 = 10;
 const TAIL_FADE_MS: u32 = 1_000;
 const DEFAULT_PULSES: f32 = 24.0;
-/// The longest Time a held throw can be retimed to: a 1/2 note.
+/// The longest Time a held throw can be retimed to: a 1/2 note, 3 s at the slowest tempo and so
+/// longer than the longest fixed Time.
 const LONGEST_PULSES: f32 = 48.0;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -24,7 +26,12 @@ pub struct DubThrowParams {
 impl DubThrowParams {
     pub(super) fn from_map(params: &BTreeMap<String, Value>, sample_rate: u32) -> Self {
         Self {
-            delay_len: synced_len(params, "timePulses", DEFAULT_PULSES, sample_rate),
+            delay_len: if params.contains_key("delayMs") {
+                param_f32(params, "delayMs", 500.0).clamp(50.0, 2_000.0) * sample_rate as f32
+                    / 1_000.0
+            } else {
+                synced_len(params, "timePulses", DEFAULT_PULSES, sample_rate)
+            },
             feedback: pct_param(params, "feedbackPct", 55.0).min(0.9),
             mix: pct_param(params, "mixPct", 70.0),
         }
@@ -127,6 +134,6 @@ impl DubThrowVoice {
             self.quiet_frames = 0;
         }
         let mix = self.params.mix * tail;
-        (left + wet_l * mix, right + wet_r * mix)
+        send2((left, right), (wet_l, wet_r), mix)
     }
 }

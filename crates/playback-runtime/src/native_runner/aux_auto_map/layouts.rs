@@ -9,6 +9,7 @@ use super::instrument_layouts::{
 };
 use crate::native_menu::section_labels::{LINK_LABEL, PLAY_LABEL};
 use crate::native_menu::PlatformAction;
+use crate::native_runner::play_fx::config::play_fx_param_key;
 
 impl NativeRunner {
     pub(in crate::native_runner) fn resolve_aux_auto_map(
@@ -22,7 +23,7 @@ impl NativeRunner {
         }
 
         if path.contains(PLAY_LABEL)
-            && (selected_key.is_some_and(|key| key.starts_with("play.fx.params."))
+            && (selected_key.is_some_and(|key| play_fx_param_key(key).is_some())
                 || selected_action
                     .map(|action| {
                         matches!(
@@ -80,14 +81,17 @@ impl NativeRunner {
     fn is_behavior_auto_map_key(&self, key: &str) -> bool {
         key == "algorithmStep"
             || key == "behaviorId"
-            || key.starts_with(&format!(
-                "layers.{}.build.behaviorConfig.",
-                self.active_layer_index
-            ))
+            || self
+                .active_behavior_setting(key)
+                .is_some_and(|(layer, _)| layer == self.active_layer_index)
     }
 
     fn behavior_auto_map(&self) -> AuxAutoMap {
-        let layer_prefix = format!("layers.{}.build.behaviorConfig", self.active_layer_index);
+        let layer_prefix = format!(
+            "layers.{}.build.{}",
+            self.active_layer_index,
+            self.active_behavior().id()
+        );
         match self.active_behavior().id() {
             "life" => self.with_step_rate([
                 Some(self.turn_slot(format!("{layer_prefix}.randomCellsPerTick"), "Count")),

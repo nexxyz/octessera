@@ -60,6 +60,7 @@ mod system_connections;
 mod system_io;
 mod system_maintenance;
 mod system_saves;
+pub(crate) mod typed_slot;
 mod types;
 mod types_config;
 mod voice;
@@ -89,6 +90,7 @@ pub(in crate::native_menu) use item_builders::*;
 pub(crate) use link_delay_stamps::delay_stamp_group_label;
 pub use model_input::NativeMenuPressResult;
 pub(crate) use options::{is_valid_fx_bus_slot_type, is_valid_global_fx_slot_type};
+pub(crate) use play::play_fx_param_row;
 pub(crate) use play_faders::{FADERS_PAGE_KEY, FADER_TILE_TARGET, FADER_TILE_TYPES};
 pub use types::*;
 

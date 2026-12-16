@@ -19,7 +19,7 @@ pub(crate) fn behavior_selector_and_visible_params_are_usable() {
         if behavior_id != "none" {
             edit_visible_params(
                 &mut runner,
-                "layers.0.build.behaviorConfig",
+                &format!("layers.0.build.{behavior_id}"),
                 behavior_param_is_safe,
             );
             assert_snapshot(grid_press(&mut runner, 2, 3));
@@ -138,9 +138,9 @@ pub(crate) fn fx_bus_and_global_slots_rematerialize_and_params_are_usable() {
     );
     assert!(runner
         .menu
-        .number_for_key("mixer.buses.0.slot1.params.feedback")
+        .number_for_key("mixer.buses.0.slot1.delay.feedback")
         .is_some());
-    edit_visible_params(&mut runner, "mixer.buses.0.slot1.params", fx_param_is_safe);
+    edit_visible_params(&mut runner, "mixer.buses.0.slot1.delay", fx_param_is_safe);
 
     edit_key_to_value(&mut runner, "mixer.buses.3.slot2.type", "tremolo", 1);
     assert_eq!(
@@ -150,7 +150,7 @@ pub(crate) fn fx_bus_and_global_slots_rematerialize_and_params_are_usable() {
             .as_deref(),
         Some("tremolo")
     );
-    edit_visible_params(&mut runner, "mixer.buses.3.slot2.params", fx_param_is_safe);
+    edit_visible_params(&mut runner, "mixer.buses.3.slot2.tremolo", fx_param_is_safe);
 
     edit_key_to_value(&mut runner, "mixer.master.slots.0.type", "vinyl", 1);
     assert_eq!(
@@ -160,7 +160,7 @@ pub(crate) fn fx_bus_and_global_slots_rematerialize_and_params_are_usable() {
             .as_deref(),
         Some("vinyl")
     );
-    edit_visible_params(&mut runner, "mixer.master.slots.0.params", fx_param_is_safe);
+    edit_visible_params(&mut runner, "mixer.master.slots.0.vinyl", fx_param_is_safe);
 
     edit_key_to_value(&mut runner, "mixer.master.slots.1.type", "compressor", 3);
     assert_eq!(
@@ -170,7 +170,11 @@ pub(crate) fn fx_bus_and_global_slots_rematerialize_and_params_are_usable() {
             .as_deref(),
         Some("compressor")
     );
-    edit_visible_params(&mut runner, "mixer.master.slots.1.params", fx_param_is_safe);
+    edit_visible_params(
+        &mut runner,
+        "mixer.master.slots.1.compressor",
+        fx_param_is_safe,
+    );
 }
 
 #[test]
@@ -193,10 +197,10 @@ pub(crate) fn play_pages_fx_mapping_and_momentary_use_are_usable() {
     edit_key_to_value(&mut runner, "play.fx.type", "stutter", 1);
     assert!(runner
         .menu
-        .number_for_key("play.fx.params.rateHz")
+        .number_for_key("play.fx.stutter.rateHz")
         .is_some());
     edit_key_by_turns(&mut runner, "play.fx.target", 1);
-    edit_visible_params(&mut runner, "play.fx.params", fx_param_is_safe);
+    edit_visible_params(&mut runner, "play.fx.stutter", fx_param_is_safe);
 
     assert!(runner.menu.focus_item_key("play.fx.map"));
     let _ = press_main(&mut runner);

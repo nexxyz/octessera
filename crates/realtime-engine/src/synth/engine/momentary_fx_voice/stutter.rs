@@ -1,4 +1,5 @@
-use super::{param_f32, pct_param, GainRamp, ENVELOPE_MS};
+use super::{param_f32, pct_param, synced_len, GainRamp, ENVELOPE_MS};
+use crate::synth::fx::blend::crossfade2;
 use crate::synth::fx::resident_zeros;
 use serde_json::Value;
 use std::collections::BTreeMap;
@@ -11,10 +12,14 @@ pub struct StutterParams {
 
 impl StutterParams {
     pub(super) fn from_map(params: &BTreeMap<String, Value>, sample_rate: u32) -> Self {
-        let rate = param_f32(params, "rateHz", 8.0).clamp(1.0, 32.0);
+        let segment_len = if params.contains_key("ratePulses") {
+            synced_len(params, "ratePulses", 6.0, sample_rate)
+        } else {
+            sample_rate as f32 / param_f32(params, "rateHz", 8.0).clamp(1.0, 32.0)
+        };
         Self {
             depth: pct_param(params, "depthPct", 100.0),
-            segment_len: ((sample_rate as f32 / rate) as usize).clamp(48, sample_rate as usize),
+            segment_len: (segment_len as usize).clamp(48, sample_rate as usize),
         }
     }
 }
@@ -173,8 +178,7 @@ impl StutterVoice {
                 wet_r = wet_r * fade_in + self.right[end_read] * (1.0 - fade_in);
             }
 
-            l = l * (1.0 - eff_wet) + wet_l * eff_wet;
-            r = r * (1.0 - eff_wet) + wet_r * eff_wet;
+            (l, r) = crossfade2((l, r), (wet_l, wet_r), eff_wet);
             self.write += 1;
             if self.write >= segment_len {
                 self.write = 0;

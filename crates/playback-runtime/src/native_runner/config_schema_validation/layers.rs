@@ -6,6 +6,7 @@ use super::instruments::{validate_tile_level, validate_velocity_levels};
 use super::mapping_bindings::{validate_mapping, validate_slot_field};
 use super::modulation::validate_layer_modulation;
 use super::Value;
+use crate::native_runner::behavior_settings::is_behavior_block;
 use crate::native_runner::delay_stamps::{DELAY_STAMP_COUNT, MAX_RETRIGGER_COUNT};
 use crate::native_runner::link_arp_pattern::PATTERN_STEPS;
 use crate::native_runner::trigger_probability::TileProbability;
@@ -38,23 +39,14 @@ pub(super) fn validate_layers(runtime: &Map<String, Value>) -> Result<(), String
                 NOTE_UNIT_OPTIONS,
             )?;
             bool_field(build, "seeded", &format!("{path}.build"))?;
-            for key in ["behaviorConfig", "savedState", "behaviorConfigHistory"] {
-                if let Some(value) = build.get(key) {
-                    if !value.is_null() && !value.is_object() {
-                        return Err(format!("{path}.build.{key} must be an object or null"));
-                    }
+            if let Some(value) = build.get("savedState") {
+                if !value.is_null() && !value.is_object() {
+                    return Err(format!("{path}.build.savedState must be an object or null"));
                 }
             }
-            if let Some(history) = build
-                .get("behaviorConfigHistory")
-                .and_then(Value::as_object)
-            {
-                for (behavior_id, config) in history {
-                    if !config.is_null() && !config.is_object() {
-                        return Err(format!(
-                            "{path}.build.behaviorConfigHistory.{behavior_id} must be an object or null"
-                        ));
-                    }
+            for (key, value) in build {
+                if is_behavior_block(key) && !value.is_object() {
+                    return Err(format!("{path}.build.{key} must be an object"));
                 }
             }
             validate_keys_quantize(build, &format!("{path}.build"))?;
@@ -69,16 +61,9 @@ pub(super) fn validate_layers(runtime: &Map<String, Value>) -> Result<(), String
 
 fn validate_keys_quantize(build: &Map<String, Value>, path: &str) -> Result<(), String> {
     let options = KeysQuantize::ALL.map(KeysQuantize::wire_name);
-    let mut keys_documents = vec![(
-        build
-            .get("behaviorConfigHistory")
-            .and_then(|history| history.get("keys")),
-        format!("{path}.behaviorConfigHistory.keys"),
-    )];
+    let mut keys_documents = vec![(build.get("keys"), format!("{path}.keys"))];
     if build.get("behaviorId").and_then(Value::as_str) == Some("keys") {
-        for key in ["behaviorConfig", "savedState"] {
-            keys_documents.push((build.get(key), format!("{path}.{key}")));
-        }
+        keys_documents.push((build.get("savedState"), format!("{path}.savedState")));
     }
     for (document, document_path) in keys_documents {
         if let Some(document) = document.and_then(Value::as_object) {

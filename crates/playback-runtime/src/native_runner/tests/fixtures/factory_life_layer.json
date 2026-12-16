@@ -383,16 +383,8 @@
     "scanLanes": "poly"
   },
   "build": {
-    "behaviorConfig": null,
-    "behaviorConfigHistory": {
-      "life": {
-        "gliderSpawnInterval": 0,
-        "randomCellsPerTick": 0,
-        "randomTickInterval": 1,
-        "spawnStep": 0
-      }
-    },
     "behaviorId": "life",
+    "life": {},
     "savedState": {
       "cells": [
         false,

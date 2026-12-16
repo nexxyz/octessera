@@ -82,7 +82,7 @@ fn display_value_text(key: &str, raw: String) -> String {
             _ => raw,
         };
     }
-    if let Some(param) = key.strip_prefix("play.fx.params.") {
+    if let Some((_, param)) = crate::native_runner::play_fx::config::play_fx_param_key(key) {
         return format_play_fx_param(param, &raw);
     }
     if key == "play.fx.target" {
@@ -150,17 +150,17 @@ fn display_value_text(key: &str, raw: String) -> String {
             .map(|note_set| note_set.compact_label.to_string())
             .unwrap_or(raw);
     }
-    if key.ends_with(".params.source") {
+    if key.ends_with(".duck.source") {
         return raw;
     }
-    if key.ends_with(".params.sourceTap") {
+    if key.ends_with(".duck.sourceTap") {
         return match raw.as_str() {
             "pre" => "Pre".into(),
             "post" => "Post".into(),
             _ => raw,
         };
     }
-    if key.contains(".params.") {
+    if crate::native_runner::fx_param_specs::fx_slot_param_key(key).is_some() {
         return match raw.parse::<i32>() {
             Ok(value) => format_fx_param_display(key, value),
             Err(_) => raw,
@@ -265,6 +265,10 @@ fn format_play_fx_param(param: &str, raw: &str) -> String {
     let value = raw.parse::<i32>().unwrap_or(0);
     if param.ends_with("Note") {
         return crate::native_runner::play_fx::config::play_fx_note_unit(i64::from(value)).into();
+    }
+    if param.ends_with("Mode") {
+        let fixed = if param == "delayMode" { "ms" } else { "Hz" };
+        return if value == 1 { "note" } else { fixed }.into();
     }
     if param.ends_with("Hz") {
         format!("{value}Hz")

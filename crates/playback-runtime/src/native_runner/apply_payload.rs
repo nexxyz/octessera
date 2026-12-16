@@ -345,7 +345,11 @@ impl NativeRunner {
         let config = |config: Option<&PlayConfigDto>| {
             config.map_or_else(PlayFxConfig::default, PlayFxConfig::from_dto)
         };
-        self.play_fx_selected = config(play_fx.selected.as_ref());
+        (self.play_fx_selected, self.play_fx_memory) = play_fx
+            .selected
+            .as_ref()
+            .map(PlayFxConfig::selected_from_dto)
+            .unwrap_or_default();
         self.play_fx_assignments = play_fx
             .assignments
             .iter()
@@ -373,6 +377,7 @@ impl NativeRunner {
 pub(super) mod instrument_values;
 mod layers;
 mod mixer_values;
+pub(super) use mixer_values::GlobalFxSlots;
 mod runtime;
 
 /// A System document as a config of its own, the seed of a patch load's candidate.

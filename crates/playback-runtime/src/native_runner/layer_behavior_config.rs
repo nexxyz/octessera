@@ -2,46 +2,49 @@ use crate::native_menu::NativeMenuValue;
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
 
+use super::behavior_settings::{behavior_default_settings, full_behavior_block};
 use super::NativeRunner;
 
 impl NativeRunner {
-    pub(super) fn remember_layer_behavior_config(
+    /// Layer `layer_index` leaves the behavior it plays for `behavior_id`: its memory keeps every
+    /// setting of the old behavior as a patch saves it, unless they are its defaults, and hands
+    /// back the new one's, its defaults on its first use.
+    pub(super) fn switch_layer_behavior_config(
+        &mut self,
+        layer_index: usize,
+        behavior_id: &str,
+    ) -> Value {
+        let world = self.serialized_state_for_layer(layer_index).ok();
+        let Some(layer) = self.layers.get_mut(layer_index) else {
+            return Value::Null;
+        };
+        let config = std::mem::take(&mut layer.behavior_config);
+        let old_config = full_behavior_block(&layer.behavior_id, &config, world.as_ref());
+        layer.behavior_memory.switch(
+            &layer.behavior_id,
+            old_config,
+            behavior_id,
+            behavior_default_settings,
+        )
+    }
+
+    /// Takes back a `switch_layer_behavior_config` to `behavior_id` whose world could not start:
+    /// the layer plays `previous_id` with the settings it had.
+    pub(super) fn undo_behavior_config_switch(
         &mut self,
         layer_index: usize,
         behavior_id: &str,
         config: Value,
+        previous_id: &str,
     ) {
-        if behavior_id == "none" || config.is_null() {
-            return;
+        if let Some(layer) = self.layers.get_mut(layer_index) {
+            layer.behavior_config = layer.behavior_memory.switch(
+                behavior_id,
+                config,
+                previous_id,
+                behavior_default_settings,
+            );
         }
-        let Some(layer) = self.layers.get_mut(layer_index) else {
-            return;
-        };
-        layer
-            .behavior_config_history
-            .insert(behavior_id.into(), config);
-    }
-
-    pub(super) fn remembered_layer_behavior_config(
-        &self,
-        layer_index: usize,
-        behavior_id: &str,
-    ) -> Value {
-        if behavior_id == "none" {
-            return Value::Null;
-        }
-        let Some(layer) = self.layers.get(layer_index) else {
-            return Value::Null;
-        };
-        layer
-            .behavior_config_history
-            .get(behavior_id)
-            .or_else(|| {
-                (layer.behavior_id == behavior_id && !layer.behavior_config.is_null())
-                    .then_some(&layer.behavior_config)
-            })
-            .cloned()
-            .unwrap_or(Value::Null)
     }
 
     pub(super) fn apply_layer_behavior_config_deltas(
@@ -81,7 +84,7 @@ impl NativeRunner {
         let current = self.layer_behavior_config_ref(layer_index).clone();
         let mut normalized = BTreeMap::new();
         for (field, value) in deltas {
-            let key = format!("layers.{layer_index}.build.behaviorConfig.{field}");
+            let key = format!("layers.{layer_index}.build.{behavior_id}.{field}");
             let Some(item) = self.generated_behavior_target_item(&key) else {
                 if mark_autosave {
                     return Err(format!("behavior config key is not active: `{key}`"));
@@ -102,7 +105,7 @@ impl NativeRunner {
             .then(|| self.menu.current_key())
             .flatten();
         let changed = normalized.iter().any(|(field, (next_value, item))| {
-            let key = format!("layers.{layer_index}.build.behaviorConfig.{field}");
+            let key = format!("layers.{layer_index}.build.{behavior_id}.{field}");
             let baseline_item = if editing_key == Some(key.as_str()) {
                 self.behavior_target_item_for_layer(layer_index, &key)
                     .unwrap_or_else(|| item.clone())
@@ -148,11 +151,12 @@ impl NativeRunner {
                 self.with_pattern_place(layer_index, &shown),
                 saved_state,
             )?;
+            self.refresh_behavior_defaults_question(layer_index);
         }
         if mark_autosave {
-            self.set_layer_behavior_config(layer_index, behavior_id.as_str(), engine_config);
+            self.set_layer_behavior_config(layer_index, engine_config);
             for field in fields {
-                let key = format!("layers.{layer_index}.build.behaviorConfig.{field}");
+                let key = format!("layers.{layer_index}.build.{behavior_id}.{field}");
                 if let Some(value) = next_config.get(field).cloned() {
                     self.set_behavior_config_menu_value(&key, &value);
                 }
@@ -259,12 +263,12 @@ impl NativeRunner {
             .unwrap_or_default();
         for (key, value) in changed {
             self.set_behavior_config_menu_value(
-                &format!("layers.{layer_index}.build.behaviorConfig.{key}"),
+                &format!("layers.{layer_index}.build.{behavior_id}.{key}"),
                 &value,
             );
             config.insert(key, value);
         }
-        self.set_layer_behavior_config(layer_index, behavior_id, Value::Object(config));
+        self.set_layer_behavior_config(layer_index, Value::Object(config));
     }
 
     /// The layer's config with every settings row it does not read filled from the running world
@@ -323,8 +327,8 @@ impl NativeRunner {
     }
 
     pub(super) fn apply_behavior_config_menu_key(&mut self, key: &str) -> Result<bool, String> {
-        let Some((layer_index, field)) = parse_behavior_config_key(key) else {
-            return Err(format!("invalid behavior config key: `{key}`"));
+        let Some((layer_index, field)) = self.active_behavior_setting(key) else {
+            return Err(format!("behavior config key is not active: `{key}`"));
         };
         let Some(item) = self.generated_behavior_target_item(key) else {
             return Err(format!("missing behavior config menu item: `{key}`"));
@@ -334,16 +338,10 @@ impl NativeRunner {
         self.apply_layer_behavior_config_deltas(layer_index, &[(field.into(), value)])
     }
 
-    pub(super) fn set_layer_behavior_config(
-        &mut self,
-        layer_index: usize,
-        behavior_id: &str,
-        config: Value,
-    ) {
+    pub(super) fn set_layer_behavior_config(&mut self, layer_index: usize, config: Value) {
         if let Some(layer) = self.layers.get_mut(layer_index) {
-            layer.behavior_config = config.clone();
+            layer.behavior_config = config;
         }
-        self.remember_layer_behavior_config(layer_index, behavior_id, config);
     }
 
     pub(super) fn layer_behavior_config(&self, layer_index: usize) -> Value {
@@ -361,7 +359,7 @@ impl NativeRunner {
     }
 
     pub(super) fn restore_behavior_config_menu_value(&mut self, key: &str) {
-        let Some((layer_index, field)) = parse_behavior_config_key(key) else {
+        let Some((layer_index, field)) = self.active_behavior_setting(key) else {
             return;
         };
         let Some(value) = self
@@ -402,12 +400,6 @@ impl NativeRunner {
             _ => {}
         }
     }
-}
-
-fn parse_behavior_config_key(key: &str) -> Option<(usize, &str)> {
-    let rest = key.strip_prefix("layers.")?;
-    let (index, field) = rest.split_once(".build.behaviorConfig.")?;
-    Some((index.parse().ok()?, field))
 }
 
 fn menu_value_for_item(

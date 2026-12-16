@@ -1,6 +1,7 @@
 use crate::native_menu::format_values::{fx_type_label, instrument_kind_label};
 
 use super::fx_param_specs::fx_param_specs;
+use super::type_memory::TypeMemory;
 use super::{
     binding_number, json, InstrumentType, NativeFxBus, NativeInstrumentSlot, NativeLinkLayer,
     Value, BUS_COUNT, GLOBAL_FX_SLOT_COUNT, INSTRUMENT_COUNT,
@@ -59,8 +60,19 @@ pub(super) fn default_global_fx_params() -> Vec<Value> {
     vec![json!({}); GLOBAL_FX_SLOT_COUNT]
 }
 
-pub(super) fn fx_slot_payload_with_params(slot_type: &str, params: &Value) -> Value {
-    json!({ "type": slot_type, "params": params })
+/// An FX slot as a patch holds it: its type, that type's params under its name, and each other
+/// type it played under that type's name.
+pub(super) fn fx_slot_payload(slot_type: &str, params: &Value, memory: &TypeMemory) -> Value {
+    let mut slot = serde_json::Map::from_iter([("type".to_string(), json!(slot_type))]);
+    if slot_type != "none" {
+        slot.insert(slot_type.into(), params.clone());
+    }
+    slot.extend(
+        memory
+            .members()
+            .map(|(kind, values)| (kind.clone(), values.clone())),
+    );
+    Value::Object(slot)
 }
 
 pub(super) fn fx_default_params(slot_type: &str) -> Value {

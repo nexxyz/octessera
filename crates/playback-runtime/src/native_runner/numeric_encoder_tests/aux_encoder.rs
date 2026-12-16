@@ -109,7 +109,7 @@ fn aux_binding_press_banks_nonnumeric_turns_and_no_fallback_are_preserved() {
 #[test]
 fn generated_behavior_aux_target_uses_the_shared_numeric_rate() {
     let mut runner = runner();
-    let key = "layers.0.build.behaviorConfig.randomCellsPerTick";
+    let key = "layers.0.build.life.randomCellsPerTick";
     let item = runner
         .menu
         .item_for_key(key)

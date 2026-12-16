@@ -4,12 +4,20 @@ use super::*;
 type Rows = &'static [(&'static str, f64, f64)];
 
 /// Every Play FX type's rows as (key, min, max), from the ranges the Play page spec gives them,
-/// the tempo-synced types with the tempo range too: Rate `1/32T..1/4` and Time `1/16T..1/2` in
-/// pulses at 24 PPQN.
-const RANGES: [(&str, Rows); 11] = [
+/// the tempo-synced rows with the tempo range too: Rate Note `1/32T..1/4` and Time Note
+/// `1/16T..1/2` in pulses at 24 PPQN. Stutter, Trance Gate and Dub Throw come in each Mode.
+const RANGES: [(&str, Rows); 14] = [
     (
         "stutter",
         &[("rateHz", 1.0, 32.0), ("depthPct", 0.0, 100.0)],
+    ),
+    (
+        "stutter",
+        &[
+            ("ratePulses", 2.0, 24.0),
+            ("depthPct", 0.0, 100.0),
+            ("tempoBpm", 40.0, 240.0),
+        ],
     ),
     (
         "freeze",
@@ -52,12 +60,28 @@ const RANGES: [(&str, Rows); 11] = [
         ],
     ),
     (
+        "trance_gate",
+        &[
+            ("rateHz", 1.0, 32.0),
+            ("depthPct", 0.0, 100.0),
+            ("smoothPct", 0.0, 100.0),
+        ],
+    ),
+    (
         "dub_throw",
         &[
             ("timePulses", 4.0, 48.0),
             ("feedbackPct", 0.0, 90.0),
             ("mixPct", 0.0, 100.0),
             ("tempoBpm", 40.0, 240.0),
+        ],
+    ),
+    (
+        "dub_throw",
+        &[
+            ("delayMs", 50.0, 2_000.0),
+            ("feedbackPct", 0.0, 90.0),
+            ("mixPct", 0.0, 100.0),
         ],
     ),
     (

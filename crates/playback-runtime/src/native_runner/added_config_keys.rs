@@ -1,6 +1,7 @@
 use super::config_documents::SYSTEM_DOCUMENT_KIND;
+use super::json_path::for_each_object;
 use super::CONFIG_KIND;
-use serde_json::{json, Map, Value};
+use serde_json::{json, Value};
 
 pub(super) const SYSTEM_DOCUMENTS: &[&str] = &[SYSTEM_DOCUMENT_KIND, CONFIG_KIND];
 pub(super) const PATCH_DOCUMENTS: &[&str] = &[super::PATCH_KIND, CONFIG_KIND];
@@ -189,6 +190,9 @@ pub(crate) fn with_added_keys(document: &Value) -> Value {
     if is_kind(document, PATCH_DOCUMENTS) {
         super::link_timing_upgrade::move_link_timing_into_stamps(&mut upgraded);
         super::menu_key_upgrade::upgrade_menu_keys(&mut upgraded);
+        super::typed_slot_key_upgrade::upgrade_typed_slot_keys(&mut upgraded);
+        super::typed_slot_documents::fill_type_blocks(&mut upgraded);
+        fill_play_fx_stamp_params(&mut upgraded);
     }
     for key in added_keys().filter(|key| is_kind(document, key.kinds)) {
         let Some((name, parents)) = key.path.split_last() else {
@@ -203,41 +207,38 @@ pub(crate) fn with_added_keys(document: &Value) -> Value {
     upgraded
 }
 
+/// Gives every Play FX stamp each param its type added after it was saved at its default, as
+/// Stutter's, Trance Gate's and Dub Throw's Mode, Hz or ms and Note rows in 0.9.6, so it sounds
+/// as before.
+fn fill_play_fx_stamp_params(document: &mut Value) {
+    let stamps = document
+        .pointer_mut("/runtimeConfig/playFx/assignments")
+        .and_then(Value::as_array_mut);
+    for config in stamps
+        .into_iter()
+        .flatten()
+        .filter_map(|stamp| stamp.get_mut("config"))
+    {
+        let Some(fx_type) = config.get("fxType").and_then(Value::as_str) else {
+            continue;
+        };
+        let Value::Object(defaults) = super::play_fx::config::play_fx_default_params(fx_type)
+        else {
+            continue;
+        };
+        if let Some(params) = config.get_mut("params").and_then(Value::as_object_mut) {
+            for (key, default) in defaults {
+                params.entry(key).or_insert(default);
+            }
+        }
+    }
+}
+
 pub(super) fn is_kind(document: &Value, kinds: &[&str]) -> bool {
     document
         .get("kind")
         .and_then(Value::as_str)
         .is_some_and(|kind| kinds.contains(&kind))
-}
-
-/// Visits every object `path` leads to from `value`, where a `*` step enters each array item.
-pub(super) fn for_each_object(
-    value: &mut Value,
-    path: &[&str],
-    visit: &mut dyn FnMut(&mut Map<String, Value>),
-) {
-    for_each_value(value, path, &mut |value| {
-        if let Some(object) = value.as_object_mut() {
-            visit(object);
-        }
-    });
-}
-
-/// Visits every value `path` leads to from `value`, where a `*` step enters each array item.
-pub(super) fn for_each_value(value: &mut Value, path: &[&str], visit: &mut dyn FnMut(&mut Value)) {
-    match path.split_first() {
-        None => visit(value),
-        Some((&"*", rest)) => {
-            for item in value.as_array_mut().into_iter().flatten() {
-                for_each_value(item, rest, visit);
-            }
-        }
-        Some((step, rest)) => {
-            if let Some(child) = value.get_mut(*step) {
-                for_each_value(child, rest, visit);
-            }
-        }
-    }
 }
 
 #[cfg(test)]

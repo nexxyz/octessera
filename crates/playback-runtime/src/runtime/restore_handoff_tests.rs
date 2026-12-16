@@ -163,7 +163,7 @@ fn matching_system_then_patch_restore_acknowledges_once_after_native_apply() {
     system["runtimeConfig"]["displayBrightness"] = json!(4);
     patch["runtimeConfig"]["transport"]["bpm"] = json!(133.0);
     patch["runtimeConfig"]["transport"]["bpm"] = json!(133.0);
-    patch["runtimeConfig"]["instruments"][0]["sample"]["slots"][0]["path"] =
+    patch["runtimeConfig"]["instruments"][1]["sample"]["slots"][0]["path"] =
         json!("userdata/User Kit/restore.wav");
     host.system_reply = Some(RuntimeStoreResult::LoadSystemResult {
         payload: Some(system),

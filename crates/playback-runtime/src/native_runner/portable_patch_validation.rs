@@ -59,7 +59,7 @@ fn validate_value(value: &Value, template: &Value, path: &str) -> Result<(), Str
     if is_layer_build_path(path) {
         // Which build keys a layer carries depends on its behavior, so the current layer is no
         // template for the loaded one; its keys are checked by name, its state stays opaque.
-        return validate_object_keys(value, path, BUILD_FIELDS);
+        return validate_build_keys(value, path);
     }
     if path.ends_with(".faders.tiles") {
         return validate_fader_tiles(value, path);
@@ -84,6 +84,21 @@ fn validate_value(value: &Value, template: &Value, path: &str) -> Result<(), Str
             }
         }
         _ => {}
+    }
+    Ok(())
+}
+
+/// A layer's Build keeps its own fields and a settings block per behavior it played.
+fn validate_build_keys(value: &Value, path: &str) -> Result<(), String> {
+    let Some(object) = value.as_object() else {
+        return Ok(());
+    };
+    for key in object.keys() {
+        if !BUILD_FIELDS.contains(&key.as_str())
+            && !super::behavior_settings::is_behavior_block(key)
+        {
+            return Err(format!("{path}.{key} is unknown in a v2 portable patch"));
+        }
     }
     Ok(())
 }
@@ -252,13 +267,19 @@ fn validate_play_assignment_config(value: &Value, path: &str) -> Result<(), Stri
 }
 
 fn is_opaque_path(path: &str) -> bool {
-    [".behaviorConfig", ".behaviorConfigHistory", ".savedState"]
-        .iter()
-        .any(|suffix| path.ends_with(suffix))
+    path.ends_with(".savedState")
 }
 
+/// Play FX params, and bus and Global FX slots, whose members past `type` are each FX type's
+/// params: the config schema checks them by type.
 fn is_dynamic_params_path(path: &str) -> bool {
     path.ends_with(".params")
+        || path.ends_with(".playFx.selected")
+        || (path.contains(".mixer.buses[")
+            && [".slot1", ".slot2", ".slot3"]
+                .iter()
+                .any(|slot| path.ends_with(slot)))
+        || (path.contains(".mixer.master.slots[") && path.ends_with(']'))
 }
 
 fn is_param_binding_path(path: &str) -> bool {
@@ -297,14 +318,7 @@ const PARAM_BINDING_FIELDS: &[&str] = &[
 const AUX_BINDING_FIELDS: &[&str] = &["turnKey", "pressAction"];
 const PRESS_ACTION_FIELDS: &[&str] = &["kind", "actionType", "layer", "action", "slot"];
 const FADER_TILE_FIELDS: &[&str] = &["x", "y", "type", "action", "shiftAction", "target"];
-const BUILD_FIELDS: &[&str] = &[
-    "behaviorId",
-    "behaviorConfig",
-    "savedState",
-    "behaviorConfigHistory",
-    "seeded",
-    "stepRate",
-];
+const BUILD_FIELDS: &[&str] = &["behaviorId", "savedState", "seeded", "stepRate"];
 const SYSTEM_FIELDS: &[&str] = &["playMode"];
 const SAMPLE_ASSIGNMENT_FIELDS: &[&str] =
     &["level", "sampleSlot", "x", "y", "tuneSemis", "tuneCents"];

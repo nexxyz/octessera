@@ -391,6 +391,36 @@ Aux mappings modal:
   `I#: name` on the same row (`Instr. I1: Synth`). Long selected values scroll horizontally while
   browsing and editing.
 
+### Typed slots
+
+A typed slot holds one type at a time, and each type has its own settings: a layer's behavior,
+an instrument's Type, each FX bus and Global FX slot's effect, and the Play FX editor's
+`FX Type`.
+
+- Every setting of a type has a key of its own under the type's name
+  (`layers.N.build.life.randomTickInterval`, `instruments.N.fm.index`,
+  `mixer.buses.N.slot1.delay.feedback`,
+  `mixer.master.slots.N.eq.midQ`, `play.fx.freeze.mixPct`), so no key ever names two types'
+  settings.
+- The slot remembers each type's settings. Switching type shows the new type's remembered
+  settings, or its defaults on first use; nothing carries over between types.
+- A patch saves the slot's current type in full. A type it is not using saves only the settings
+  that differ from that type's defaults, and loads with the rest at the defaults.
+- A binding (Aux turn, Faders slider or tile, MIDI CC In, LFO, Play XY, layer X/Y slot) to a
+  type the slot is not using stays saved and does nothing, and works again when the type comes
+  back. A switch that leaves bindings like that toasts `2 bindings not active` (`1 binding not
+  active`), after its own toast when it has one (`Loaded I1 fm Bell. 1 binding not active`).
+- The last row of the type's page, `Defaults`, asks first, then puts the current type's settings
+  back to their defaults and toasts `Defaults: Synth` (`Defaults: Delay`). It resets settings, never content
+  or routing: loaded samples and stamped tiles stay (the instrument's own `Reset` clears those), a
+  MIDI Inst.'s or MIDI Drum's `Enabled` and `Channel` stay, and so do the other types' settings
+  and every binding. A behavior's Defaults changes only the settings that differ from their
+  defaults, so its world keeps going (the layer's `Reset` starts it over) unless one of those
+  needs a fresh world. The confirmation says what stays, or that the world restarts (`I2 Sampler
+  settings to defaults? Samples and stamps stay.`, `I5 MIDI Inst. settings to defaults? Enabled
+  and Channel stay.`, `L1 life settings to defaults? The world stays.`, `... The world
+  restarts.`). It cannot be bound: Fn + Aux on it toasts `Nothing to bind`.
+
 ### Parameter target pickers
 
 Modulation slots, Aux Turn bindings, Play XY axes, LFO targets, MIDI CC In targets, and Play
@@ -402,7 +432,7 @@ Faders slider targets share one menu-mirrored picker.
   row), then the target tree.
 - The tree mirrors the root order (`Build`, `Link`, `Shape`, `Play`). Under Build, layers
   with behavior `none` expose no behavior targets; other layers expose their own Step Rate as
-  `layers.N.algorithmStep` and their config fields/actions as `layers.N.build.behaviorConfig.*`,
+  `layers.N.algorithmStep` and their config fields/actions as `layers.N.build.<behavior>.*`,
   and `Seed` (`randomSeed`) follows the layers. Fn + Aux on the active layer's Step Rate binds
   that layer's `layers.N.algorithmStep`, so the binding stays with the layer.
   Under Link, each layer lists its Link menu's settings with the same labels and groups, including
@@ -1357,9 +1387,9 @@ is one of the keys under test.
 - A regular press triggers the press slot action; a regular turn adjusts the turn slot value. Enum
   turns clamp without wrapping; bool turns go `-1 => Off`, `+1 => On`.
 - `activeBehavior` updates re-initialize behavior state. A setting a behavior action turned
-  (Gravity Dir, Fractal, wind direction, field sign, food layout) is kept in `behaviorConfig`, so
-  the next settings change starts from it.
-- A `behaviorConfig.*` change, whether a menu edit, an Aux turn, a Faders press or a source holding
+  (Gravity Dir, Fractal, wind direction, field sign, food layout) is kept in the behavior's
+  settings block, so the next settings change starts from it.
+- A behavior setting change, whether a menu edit, an Aux turn, a Faders press or a source holding
   the row (layer X/Y, XY, MIDI CC In or an LFO), sets it on the running world: the world, its place
   and its sounding notes stay, and the next step plays the new value. Kuramoto's Frequency Spread retunes the oscillators, Lava Lamp's Blob
   Count adds blobs at the bottom or drops the newest on the next step, Cyclic's States folds
@@ -1413,8 +1443,8 @@ is one of the keys under test.
   | Envelopes (Synth, FM, Plucked, Sampler, Drum Filter Env) | Atk, Dec, Rel | Sus |
   | Synth oscillator | Wave, Level, Detune | PW, Octave |
   | FM tone rows | Index, Ratio, Cutoff | Res, Fine, Gain |
-  | Plucked string rows | Decay, Bright, Pick | Body, Disp, Gain |
-  | Drum Voice/Edit (selected voice) | Tune, Decay, Tone | Level, Noise, Attack |
+  | Plucked string rows | Dec, Bright, Pick | Body, Disp, Gain |
+  | Drum Voice/Edit (selected voice) | Tune, Dec, Tone | Level, Noise, Atk |
   | Drum Base Vel, Vel Levels | Base, Levels, Gain | |
   | Other Sampler rows, Sample Assign | Slot (Assign press), Tune, Base | Levels, Gain |
   | Mixer | Vol, Pan, Route | |
@@ -1423,29 +1453,32 @@ is one of the keys under test.
 
   | FX | Aux 1-3 | Shift + Aux 1-3 |
   |---|---|---|
-  | reverb | Mix, Decay, Damp | |
-  | delay | FB, Mix, Time (`Time` in ms mode, `Time Note` in note mode) | Spread |
+  | reverb | Mix, Dec, Damp | |
+  | delay | Mix, FB, Time (`Time` in ms mode, `Time Note` in note mode) | Spread |
   | tremolo, auto_pan | Rate, Depth | |
-  | vibrato | Rate, Depth, Base | Mix, FB |
+  | vibrato | Mix, Rate, Depth | Base, FB |
   | chorus | Mix, Depth, Rate | FB, Base |
-  | flanger | FB, Rate, Depth | Mix, Base |
+  | flanger | Mix, FB, Rate | Depth, Base |
   | wah, filter_lfo | Rate, Depth, Center | Q |
-  | duck | Amt, Rel, Th | Atk |
-  | bitcrusher | Bits, Div, Mix | |
-  | saturator | Drive, Mix | |
-  | distortion | Drive, Clip, Mix | |
-  | glitch | Chance, Slice, Mix | |
-  | compressor | Thresh, Ratio, Makeup | Atk, Rel, Mix |
-  | eq | Low, Mid, High | MidHz, MidQ, Mix |
-  | vinyl | Crackle, Warp, Sat | Mix |
+  | duck | Amt, Rel, Thresh | Atk |
+  | bitcrusher | Mix, Bits, Down | |
+  | saturator | Mix, Drive | |
+  | distortion | Mix, Drive, Clip | |
+  | glitch | Mix, Chance, Slice | |
+  | compressor | Mix, Thresh, Ratio | Makeup, Atk, Rel |
+  | eq | Mix, Low, Mid | High, MidHz, MidQ |
+  | vinyl | Mix, Crackle, Warp | Sat |
 
   Global FX slots offer `none | vinyl | eq | compressor | saturator | distortion | bitcrusher`
   and use the same layouts.
 
-- Play FX layouts (Aux 1 click is always `Assign FX`): stutter Rate, Depth; freeze Release, Mix;
-  filter_sweep Cutoff, Res, In | Out; pitch_shift Semi, Cents, Mix | In, Out; tape_stop Stop,
-  Start; reverse Length, Mix; trance_gate Rate, Depth, Smooth; dub_throw Time, Fdbk, Mix; wash
-  Size, Mix, Release; hp_riser Cutoff, Res, In | Out; crush Bits, Down, Mix.
+- Play FX layouts (Aux 1 click is always `Assign FX`): stutter Rate, Depth; freeze Mix, Rel;
+  filter_sweep Cutoff, Res, In | Out; pitch_shift Mix, Semi, Cents | In, Out; tape_stop Stop,
+  Start; reverse Mix, Length; trance_gate Rate, Depth, Smooth; dub_throw Mix, Time, FB; wash
+  Mix, Size, Rel; hp_riser Cutoff, Res, In | Out; crush Mix, Bits, Down. Like a bus Delay's
+  Time, the stutter and trance_gate Rate and the dub_throw Time turn the row their Mode shows
+  (`Rate` or `Rate Note`, `Time` or `Time Note`).
+- Every FX and Play FX type with a Mix row shows it first, in the menu and on Aux 1.
 - FM Index, Plucked Decay, and the selected Drum voice Tone emit typed controls without
   reinitializing the whole slot.
 - No auto-map applies inside Link. In Play, Play FX params and `Assign` use the Play FX layout
@@ -1542,8 +1575,8 @@ is one of the keys under test.
     (a CC, X/Y slot, LFO or Fader mapped there likewise moves nothing and leaves the patch
     clean until the slot is that type again, when the held value lands at once)
   - Layer scan field while `scanMode` is not `scanning`: `L1 Scan Dir not active`
-  - Behavior config param missing from the current behavior's `configMenu()`:
-    `L1 Count not active`
+  - Layer behavior changed away from the bound behavior's setting (`layers.N.build.life.*`
+    while L1 plays Brain): `L1 Interval not active`, until the layer plays that behavior again
 - A delay in note mode hides `Time`, but a binding to it is not stale: its toast shows the
   note-synced time, which the turn cannot change.
 - A Sampler shows only the selected slot's `Start` and `Loop`, but a binding to another slot's
@@ -1657,7 +1690,7 @@ is one of the keys under test.
   types, FM Ratio and Fine, values a voice reads only when it starts (Pluck pick, dispersion, and
   body; drum per-sound values; Sampler Tune, Gain, Velocity, Env Amount, Key Tracking, and
   envelope stages before Release; instrument Vibrato Delay and Phase; instrument Glide and
-  Unison), FX Rates, Attack and Release, Glitch Chance and Slice, Bitcrusher Bits and Rate Div,
+  Unison), FX Rates, Attack and Release, Glitch Chance and Slice, Bitcrusher Bits and Downsample,
   and instrument Vibrato Enabled, Depth and Rate (each voice moves its vibrato pitch once per
   render block anyway).
 - Delay Time, in ms or as a note (up to 6 s, a 1/1 at 40 BPM), glides to a new value like tape

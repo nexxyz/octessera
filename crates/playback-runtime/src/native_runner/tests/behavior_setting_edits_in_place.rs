@@ -33,7 +33,7 @@ fn a_knob_turn_on_a_life_setting_keeps_the_drawn_grid() {
     let drawn = world_without(&runner, 0, "randomTickInterval");
     runner.layer_behavior_rebuilds = 0;
 
-    let key = "layers.0.build.behaviorConfig.randomTickInterval";
+    let key = "layers.0.build.life.randomTickInterval";
     let before = runner.menu.number_for_key(key).unwrap();
     enter_edit(&mut runner, key);
     turn(&mut runner, 1);
@@ -85,7 +85,7 @@ fn a_pattern_turn_starts_twinkle_over_on_the_new_layout_at_once() {
     let sky = runner.layers[4].engine.state().clone();
     runner.layer_behavior_rebuilds = 0;
 
-    let key = "layers.4.build.behaviorConfig.pattern";
+    let key = "layers.4.build.twinkle.pattern";
     let before = runner.menu.number_for_key(key).unwrap();
     enter_edit(&mut runner, key);
     turn(&mut runner, 1);

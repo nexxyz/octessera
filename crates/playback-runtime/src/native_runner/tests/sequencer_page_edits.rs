@@ -1,7 +1,7 @@
 use super::*;
 
 fn edit_page_setting(runner: &mut NativeRunner, field: &str, delta: i32) {
-    let key = format!("layers.0.build.behaviorConfig.{field}");
+    let key = runner.behavior_setting_key(0, field);
     assert!(runner.menu.focus_item_key(&key), "{key}");
     runner.menu.state.editing = true;
     turn_main(runner, delta);
@@ -43,11 +43,8 @@ fn page_rows_follow_advance_and_a_settings_edit_keeps_the_page_in_view() {
         .unwrap() as u32;
     let step = runner.step_pulses_for_layer(0);
     internal_pulses(&mut runner, step * (advance + 1));
-    let page_row = |runner: &NativeRunner| {
-        runner
-            .menu
-            .number_for_key("layers.0.build.behaviorConfig.pageX")
-    };
+    let page_row =
+        |runner: &NativeRunner| runner.menu.number_for_key("layers.0.build.sequencer.pageX");
     assert_eq!(runner.layers[0].engine.state().page_in_view(), Some((2, 1)));
     assert_eq!(page_row(&runner), Some(2), "the row shows the page playing");
     edit_page_setting(&mut runner, "advanceSteps", 1);
@@ -86,7 +83,7 @@ fn a_rate_resync_takes_an_advancing_sequencer_back_to_its_first_page() {
     }
 
     assert_eq!(page(&runner), Some((1, 1)));
-    let row = "layers.0.build.behaviorConfig.pageX";
+    let row = "layers.0.build.sequencer.pageX";
     assert_eq!(runner.menu.number_for_key(row), Some(1));
 }
 
