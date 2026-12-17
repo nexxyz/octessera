@@ -1,4 +1,5 @@
 use super::*;
+use crate::user_data_transfer::http_protocol::copy_request_body;
 use crate::user_data_transfer::restore_tests::{restore_request, restore_service};
 use std::io::{Read, Write};
 use std::net::Shutdown;
