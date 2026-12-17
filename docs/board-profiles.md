@@ -207,7 +207,7 @@ The Raspberry Seesaw bus is the hardware I2C controller at 400 kHz, scanned on
 interrupt rather than by polling. An LED frame writes and latches only the
 NeoTrellis boards whose pixels changed (all four after a restart or a failed
 write), then leaves the bus idle for 1 ms while they refresh. The sleep twinkle
-keeps at most two grid tiles lit, so each of its frames touches at most two
+keeps at most three grid tiles lit, so each of its frames touches at most three
 boards.
 
 The controller's clock-stretching defect can still, very rarely, hang a Seesaw

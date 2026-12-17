@@ -4,15 +4,15 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 const GRID_LED_COUNT: usize = 64;
 const KEY_LED_COUNT: usize = 4;
-const MAX_GRID_PULSES: usize = 2;
+const MAX_GRID_PULSES: usize = 3;
 const MAX_KEY_PULSES: usize = 1;
 const ANIMATION_TICK: Duration = Duration::from_millis(100);
 const PULSE_MIN: Duration = Duration::from_millis(2_000);
 const PULSE_MAX: Duration = Duration::from_millis(4_000);
-const GRID_SPAWN_MIN: Duration = Duration::from_millis(2_500);
-const GRID_SPAWN_MAX: Duration = Duration::from_millis(5_500);
-const KEY_SPAWN_MIN: Duration = Duration::from_millis(6_000);
-const KEY_SPAWN_MAX: Duration = Duration::from_millis(11_000);
+const GRID_SPAWN_MIN: Duration = Duration::from_millis(750);
+const GRID_SPAWN_MAX: Duration = Duration::from_millis(2_000);
+const KEY_SPAWN_MIN: Duration = Duration::from_millis(2_500);
+const KEY_SPAWN_MAX: Duration = Duration::from_millis(5_000);
 
 const SLEEP_COLORS: [[u8; 3]; 5] = [
     palette::BLUE,

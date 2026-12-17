@@ -132,13 +132,13 @@ fn sleeping_stars_stay_few_slow_and_spaced_over_ten_minutes() {
     while now < end {
         let frames = animation.frames_at(now);
         let lit = |colors: &[[u8; 3]]| colors.iter().filter(|color| **color != [0; 3]).count();
-        assert!(lit(&frames.grid) <= 2);
+        assert!(lit(&frames.grid) <= 3);
         assert!(lit(&frames.keys) <= 1);
         grid_windows.extend(animation.grid_pulse_windows());
         key_windows.extend(animation.key_pulse_windows());
-        assert!(animation.grid_pulse_windows().len() <= 2);
+        assert!(animation.grid_pulse_windows().len() <= 3);
         let deadline = animation.next_deadline().unwrap();
-        assert!(deadline > now && deadline <= now + Duration::from_secs(11));
+        assert!(deadline > now && deadline <= now + Duration::from_secs(5));
         now = deadline;
     }
 
@@ -154,13 +154,13 @@ fn sleeping_stars_stay_few_slow_and_spaced_over_ten_minutes() {
     let grid_starts = starts(&grid_windows);
     assert!(grid_starts
         .windows(2)
-        .all(|pair| pair[1].duration_since(pair[0]) >= Duration::from_millis(2_500)));
-    assert!((110..=190).contains(&grid_starts.len()));
+        .all(|pair| pair[1].duration_since(pair[0]) >= Duration::from_millis(750)));
+    assert!((300..=480).contains(&grid_starts.len()));
     let key_starts = starts(&key_windows);
     assert!(key_starts
         .windows(2)
-        .all(|pair| pair[1].duration_since(pair[0]) >= Duration::from_secs(6)));
-    assert!((50..=95).contains(&key_starts.len()));
+        .all(|pair| pair[1].duration_since(pair[0]) >= Duration::from_millis(2_500)));
+    assert!((100..=160).contains(&key_starts.len()));
 }
 
 #[test]
