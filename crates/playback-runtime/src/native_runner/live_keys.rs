@@ -106,6 +106,7 @@ impl NativeRunner {
         self.forget_keyboard_notes(Some(layer_index), 0);
         self.sound_keys(&mut released);
         self.pending_note_offs.extend(released);
+        self.release_left_thru_controls();
     }
 
     /// Forgets `layer_index`'s live keys and every other layer's on a slot in the `slots` bit

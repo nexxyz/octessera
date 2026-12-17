@@ -281,7 +281,8 @@ impl NativeRunner {
     }
 
     /// Queues the position of every slot whose bend moved since it was last sent. A slot whose
-    /// destination changed (its type, its MIDI channel) leaves the old one at center first.
+    /// destination changed (its type, its MIDI channel) leaves the old one at center first, and
+    /// one that stops copying its bend to MIDI out (MIDI Drum, Off) leaves its copy at center.
     fn queue_slot_bends_at(&mut self, now: Instant) {
         self.advance_midi_row_ramps(now);
         for slot in 0..INSTRUMENT_COUNT {
@@ -313,7 +314,7 @@ impl NativeRunner {
                 continue;
             }
             self.slot_bends.sent[slot] = Some(want);
-            self.send_bend(want, mirrors);
+            self.send_bend(want, mirrors || current.share != want.share);
         }
     }
 

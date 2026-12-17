@@ -193,6 +193,7 @@ impl NativeRunner {
     /// press sounds the old instrument, no other instrument keeps a forgotten lane note, and a
     /// scan strikes its lit tiles again.
     pub(super) fn release_instrument_keys(&mut self, slot: usize) {
+        self.release_left_thru_controls();
         let mut released = RoutedMusicalEvents::default();
         let slots = u32::try_from(slot)
             .ok()

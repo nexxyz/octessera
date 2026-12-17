@@ -327,6 +327,7 @@ mod tempo_anchor;
 mod tempo_anchor_flow;
 mod tempo_lfo;
 mod tempo_modulation;
+mod thru_control_rest;
 mod tick_phases;
 mod transport_origins;
 mod transport_phase_resets;

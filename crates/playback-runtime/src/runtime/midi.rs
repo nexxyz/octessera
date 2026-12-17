@@ -63,6 +63,7 @@ impl PlaybackRuntime {
         host: &mut H,
     ) -> Result<(), RuntimeAdapterError> {
         if !self.config.midi_out_enabled {
+            self.hold_bends(&events);
             return Ok(());
         }
         let step_at = self.sequenced_at;

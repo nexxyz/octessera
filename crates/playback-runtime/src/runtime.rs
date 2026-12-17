@@ -249,6 +249,8 @@ pub struct PlaybackRuntime {
     sent_midi_notes: midi_echo::SentMidiNotes,
     /// The most significant bits of the pitch bend each MIDI channel is about to send.
     bend_msb: [u8; 16],
+    /// The last pitch bend each MIDI channel was given while MIDI out was off, sent once it is on.
+    held_bends: [Option<u16>; 16],
     /// The key of the poly pressure each MIDI channel is about to send.
     poly_key: [u8; 16],
     /// The same for an internal slot's bend a mirrored copy is made of.

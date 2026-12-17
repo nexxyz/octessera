@@ -79,7 +79,8 @@ keyboard sending drums on channel 10 won't wander in by accident.
   to center and lift the pedal. Panic and loading a patch also bring the Bend
   rows, the Transpose bend strip and a Link Bend lane's last bend home, so every slot (and any gear on a
   `MIDI Inst.` channel) is back at no bend (an LFO on a Bend row keeps
-  swinging around 0, though); Stop leaves the bend alone.
+  swinging around 0, though); Stop leaves the bend alone. Bend a `MIDI Inst.`
+  while MIDI is off and the gear catches up once MIDI is back on.
 - Stop, Panic, loading a patch and switching MIDI Active or Notes In off let
   go of every key still held. Pause doesn't: a key you're still holding keeps
   playing.
@@ -166,7 +167,9 @@ to their own channel, and a MIDI Inst. gets your bend wheel, mod wheel, sustain
 pedal and pressure too: handy for playing outboard gear without re-patching cables. Octessera isn't a MIDI thru box, so this is off by default, and it
 has rough edges with gear that sends notes back. Keep thru off on the gear
 you forward to. Turning Notes Thru off lets go of whatever it passed on: held
-keys end, and the bend, mod wheel, pedal and pressure go back to rest.
+keys end, and the bend, mod wheel, pedal and pressure go back to rest. Moving
+the Live Inst elsewhere, or changing the slot's type or channel, does the same
+for the channel you just left.
 
 ## Clock
 
