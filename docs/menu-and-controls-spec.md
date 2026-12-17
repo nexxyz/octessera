@@ -291,7 +291,8 @@ Aux mappings modal:
   origin tick at reported PPQN 0, and other layers get no zero-elapsed tick. The next clock reports PPQN 1
   and does not repeat the origin tick.
 - External clock tempo: under external sync, tempo-following lengths (Gate as a note, Link Arp
-  turns, a bus Delay's note Time, bus FX note rates, slices and releases, tempo-synced Play FX)
+  turns, a bus Delay's note Time, bus FX and instrument Vibrato note rates, slices and releases,
+  tempo-synced Play FX)
   use the measured clock tempo; the set BPM
   is used only before the clock's first beat is timed. The last measured tempo holds across a
   config or patch load and across a clock restart (the clock gone for a moment), where the first
@@ -304,15 +305,16 @@ Aux mappings modal:
   read are each timed by their own arrival, so they measure the same tempo as clocks arriving one
   at a time.
 - Retiming: what is timed in notes and still sounds or waits (a note-mode bus Delay's Time, a
-  bus FX note Rate, Glitch Slice or Duck Release, tempo-synced Play FX held or still ringing, an
+  bus FX note Rate, Glitch Slice or Duck Release, an instrument Vibrato's Rate Note on sounding
+  notes, tempo-synced Play FX held or still ringing, an
   Arp's turn waiting while stopped or paused) follows one rule: it is retimed once the tempo it follows has moved more
   than 0.25% off the tempo it was last timed to (less than one BPM even at 240, so every BPM step
   retimes). A config or patch load always retimes them; a sync source switch retimes them only
-  when the tempo they now follow is more than 0.25% off. A note-rate instrument Vibrato follows
-  the engine tempo clock the same way, sounding notes included: its rate moves when the clock's
-  tempo does, and with Phase Lock on it keeps its place on the beat. A note-mode bus Delay
-  plays its note at the engine tempo clock's tempo and glides to its new Time (as on a Time edit);
-  a bus LFO in Note mode changes speed from where its wave is, and with Phase Lock on it stays on
+  when the tempo they now follow is more than 0.25% off. Each plays its note at the engine
+  tempo clock's tempo and takes the new one its own way: a note-mode bus Delay glides to its new
+  Time (as on a Time edit);
+  a bus LFO or an instrument Vibrato in Note mode changes speed from where its wave is, and with
+  Phase Lock on it stays on
   the beat (see the Phase Lock rule below); a Glitch takes its new Slice at the next slice and a
   Duck's Release changes at once; a Trance Gate keeps its place in the chop; a Stutter keeps the
   slice it caught on the press and plays its next repeat at the new length (a longer repeat runs
@@ -1621,8 +1623,11 @@ is one of the keys under test.
   - Layer scan field while `scanMode` is not `scanning`: `L1 Scan Dir not active`
   - Layer behavior changed away from the bound behavior's setting (`layers.N.build.life.*`
     while L1 plays Brain): `L1 Interval not active`, until the layer plays that behavior again
-- A delay in note mode hides `Time`, but a binding to it is not stale: its toast shows the
-  stored ms Time, which the turn cannot change and which plays again in ms mode.
+- A timing row its Mode hides (a note-mode Delay's `Time`, an LFO's `Rate`, Glitch's `Slice`,
+  Duck's `Release`, a Play FX's Hz or ms rows) is not stale: a binding to it shows the stored
+  value in its toast, and a turn, CC, X/Y slot, LFO or Fader on it changes nothing, in the sound
+  or the patch, until the Mode goes back to Hz or ms, when the value held there lands at once.
+  An auto-mapped Aux turn takes the row the Mode shows instead (see the FX slot layouts).
 - A Sampler shows only the selected slot's `Start` and `Loop`, but a binding to another slot's
   is not stale either: its turn moves that slot and goes live as a menu edit does, and its toast
   names the slot (`I1 S3 Start`), as the pickers do (`S3 Start`).
@@ -1663,11 +1668,11 @@ is one of the keys under test.
   the value of the held source that owns its target.
 - `BPM`, `Swing A` and `Swing B` follow the layers in the picker's `Link` group and take every source. A held
   layer X/Y, Play XY or MIDI CC In source sets them like a BPM or Swing row edit: the clock
-  retimes from its current phase, note-mode delays and held Play FX follow, and the row and the
+  retimes from its current phase, everything timed in notes follows (as under Retiming), and the
+  row and the
   save take the held whole value like any held target's. An LFO rides only the clock: the tempo the internal
   clock runs at, and with it everything timed in notes (behavior ticks, swing offsets, a Gate or
-  Arp turn as a note, note-mode bus Delays and sounding tempo-synced Play FX, retimed as under
-  Retiming), and the swing each next beat takes. The BPM and Swing rows and the save keep the set
+  Arp turn as a note, and the rest as under Retiming), and the swing each next beat takes. The BPM and Swing rows and the save keep the set
   value, and Stop drops the LFO's share. Under external sync the incoming clock sets the pace and an LFO on BPM does
   nothing; a held source still sets the BPM value as the row does there.
 - `Vel Scale` follows them in the picker's `Link` group; a held source or a Faders press sets
@@ -1737,7 +1742,8 @@ is one of the keys under test.
   envelope stages before Release; instrument Vibrato Delay, and Phase unless the Vibrato is in
   Note mode with Phase Lock on, where a Phase edit moves the sounding notes' wobble and eases
   them onto it as a Rate Note change does; instrument Glide and Unison), FX Rates, Attack and
-  Release, Glitch Chance and Slice, every Mode row, note row and Phase Lock, Bitcrusher Bits and
+  Release, Glitch Chance and Slice, every Mode row, note row and Phase Lock (a locked LFO or
+  Vibrato then eases onto its new grid, see Phase Lock), Bitcrusher Bits and
   Downsample,
   and instrument Vibrato Enabled, Depth and Rate (each voice moves its vibrato pitch once per
   render block anyway).
