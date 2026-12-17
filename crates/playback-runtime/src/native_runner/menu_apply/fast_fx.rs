@@ -30,8 +30,11 @@ impl NativeRunner {
                 self.play_fx_param_changed(param, was);
             }
             self.rebase_and_recompose_modulation_key(key);
-            for fixed in fixed_rows_of_mode_key(key) {
-                self.land_held_values_under(&fixed);
+            let now = param.and_then(|param| self.play_fx_selected.params.get(param));
+            if now == Some(&0) {
+                for fixed in fixed_rows_of_mode_key(key) {
+                    self.land_held_values_under(&fixed);
+                }
             }
             self.mark_fast_autosave_dirty();
         }

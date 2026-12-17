@@ -166,7 +166,7 @@ pub(crate) fn play_fx_fixed_row_silenced(
     param: &str,
 ) -> bool {
     timing_group(TimingSection::PlayFx, fx_type, param)
-        .is_some_and(|group| group.fixed.contains(&param) && params(group.mode) == Some(1))
+        .is_some_and(|group| group.silences(param, params(group.mode)))
 }
 
 /// The selectable Play FX types in menu order.

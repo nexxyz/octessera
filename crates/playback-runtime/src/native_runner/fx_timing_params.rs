@@ -40,7 +40,7 @@ pub(super) fn live_fx_paths<'a>(
 /// there leaves the slot alone, as a menu edit of the hidden row does.
 pub(super) fn fixed_row_silenced(fx_type: &str, params: &Value, field: &str) -> bool {
     timing_group(TimingSection::Fx, fx_type, field)
-        .is_some_and(|group| group.fixed.contains(&field) && group.mode_of(params) == 1)
+        .is_some_and(|group| group.silences(field, Some(group.mode_of(params))))
 }
 
 /// Sets `param_path` of an FX slot's `params` to `value` as the menu stores it. A Mode row takes

@@ -188,6 +188,12 @@ impl TimingGroup {
         }
     }
 
+    /// Whether the Mode `mode` silences `field`: a fixed row in Note mode leaves a mapped or
+    /// modulated value alone until the Mode goes back.
+    pub(crate) fn silences(&self, field: &str, mode: Option<i64>) -> bool {
+        self.fixed.contains(&field) && mode == Some(1)
+    }
+
     /// The audio key the note row `field` sends its clock pulses as.
     pub(crate) fn pulses_key(&self, field: &str) -> Option<&'static str> {
         let index = self.note.iter().position(|note| *note == field)?;
