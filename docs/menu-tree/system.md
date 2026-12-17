@@ -589,6 +589,10 @@ Board-only (Raspberry and Orange); desktop reports it as board-only.
   IP, port, code, expiry, and `> Stop service`. Back hides the card while the service keeps running;
   Stop closes it and revokes the code. The card ranks after confirmation dialogs and the setup
   portal, ahead of system info and help. Desktop has no Backup / Restore row.
+- Past the 15 minutes every new request gets HTTP 410 `session_expired`. A backup download or
+  upload already running may finish, for up to two hours from its own start, after which the
+  service closes and cuts it off. A staged restore keeps the service open until it is confirmed
+  and done, or until its two-minute prompt times out.
 - The `.oct` archive carries music, selected portable preferences, and optionally media. It is not a
   complete device backup: USB role, MIDI/audio endpoint IDs, and favorites stay local to the
   destination. Rolling `Saves > Backups` are separate and patch-only.
