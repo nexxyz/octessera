@@ -235,6 +235,37 @@ fn back_in_ms_each_length_keeps_the_time_its_note_played() {
 }
 
 #[test]
+fn back_in_hz_a_rate_keeps_the_rate_its_note_played_in_whole_hz_within_its_row() {
+    let rate_back_in_hz = |fx_type: &str, bpm: f64, note: i32| {
+        let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+        assert!(runner.set_transport_bpm(bpm));
+        set_menu_enum(&mut runner, "play.fx.type", fx_type);
+        if runner.play_fx_selected.params["rateMode"] == 0 {
+            set_menu_number(&mut runner, &format!("play.fx.{fx_type}.rateMode"), 1);
+        }
+        set_menu_number(&mut runner, &format!("play.fx.{fx_type}.rateNote"), note);
+        set_menu_number(&mut runner, &format!("play.fx.{fx_type}.rateMode"), 0);
+        runner.play_fx_selected.params["rateHz"]
+    };
+
+    assert_eq!(
+        rate_back_in_hz("stutter", 100.0, 5),
+        3,
+        "a 1/8 at 100 BPM is 3.33 Hz"
+    );
+    assert_eq!(
+        rate_back_in_hz("trance_gate", 90.0, 2),
+        9,
+        "a 1/16T at 90 BPM"
+    );
+    assert_eq!(
+        rate_back_in_hz("stutter", 240.0, 0),
+        32,
+        "a 1/32T at 240 BPM is 48 Hz"
+    );
+}
+
+#[test]
 fn a_mapped_note_past_its_range_stores_the_last_note() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     set_menu_enum(&mut runner, "play.fx.type", "reverse");

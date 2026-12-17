@@ -86,7 +86,8 @@ play the effect; let go and it winds down on its own terms.
 
 - Stutter, gate and dub have a **Rate Mode** or **Time Mode**, just like a bus
   Delay: `Hz` or `ms` for a fixed rate or time, `note` to lock it to the
-  tempo (and to an incoming clock, even mid-hold).
+  tempo (and to an incoming clock, even mid-hold). Flip back and the speed
+  stays where the note had it.
 - Filter sweep, HP riser and tape stop get a **Time Mode** too, and reverse a
   **Length Mode**. One switch moves both sweep (or stop and start) times onto
   note values, so a 1/1 riser takes exactly one bar at whatever tempo you are

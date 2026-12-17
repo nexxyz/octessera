@@ -338,9 +338,10 @@ The menu lists the technical bank, then the musical bank, then Recording.
 Stutter's Rate Mode, the Time Mode of `trance_gate`, `dub_throw`, `filter_sweep`, `hp_riser` and
 `tape_stop`, and Reverse's Length Mode work like a bus Delay's Time Mode: Hz or ms sets a fixed
 rate or time, note a note value; only the matching rows show. One Time Mode switches both of a
-type's times. Switching to note keeps the Hz or ms values; switching from note back to ms writes
-each ms row the time its note played at the clock's tempo (inside the row's range), so the
-effect keeps its time; a Hz rate keeps its value. A note value longer or shorter than its ms row
+type's times. Switching to note keeps the Hz or ms values; switching from note back to Hz or ms
+writes each fixed row the rate or time its note played at the clock's tempo (in whole Hz or ms,
+inside the row's range), so the effect keeps its speed. A CC or other source held on a hidden Hz
+or ms row moves nothing until the Mode goes back, and then lands its value there. A note value longer or shorter than its ms row
 allows plays at that row's end, as a note Delay does. At 120 BPM the default rate and note of
 stutter, gate and dub match; the length types default to ms, so their notes only sound once you
 switch. In note mode they follow the tempo the clock plays (the set BPM with any LFO on it, or under external sync the

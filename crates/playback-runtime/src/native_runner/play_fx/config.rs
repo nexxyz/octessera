@@ -5,7 +5,6 @@ use serde::{Deserialize, Serialize};
 use super::super::timing_rows::{note_pulses, timing_group, TimingSection};
 use super::super::type_memory::TypeMemory;
 use super::super::{json, PlayConfigDto, Value};
-use crate::delay_timing::pulses_ms;
 
 /// One Play FX parameter: its saved key, menu label, default, range and encoder step.
 pub(crate) struct PlayFxParam {
@@ -159,6 +158,17 @@ pub(crate) fn play_fx_hidden_timing_row(
         .unwrap_or(false)
 }
 
+/// Whether `param` is a fixed timing row its Mode silences: a mapped or modulated value there
+/// leaves the setup alone until the Mode goes back, as on a bus slot.
+pub(crate) fn play_fx_fixed_row_silenced(
+    fx_type: &str,
+    params: &impl Fn(&str) -> Option<i64>,
+    param: &str,
+) -> bool {
+    timing_group(TimingSection::PlayFx, fx_type, param)
+        .is_some_and(|group| group.fixed.contains(&param) && params(group.mode) == Some(1))
+}
+
 /// The selectable Play FX types in menu order.
 pub(crate) fn play_fx_types() -> impl Iterator<Item = &'static str> {
     std::iter::once("none").chain(PLAY_FX_PARAMS.iter().map(|(name, _)| *name))
@@ -309,9 +319,9 @@ impl PlayFxConfig {
         })
     }
 
-    /// After the Mode row `mode` switched from note values (`was` 1) back to ms, each fixed row
-    /// it shows again takes the time its note played at `bpm`, the clock's tempo, so the effect
-    /// keeps its time as a bus Delay does; returns the rows it wrote.
+    /// After the Mode row `mode` switched from note values (`was` 1) back to Hz or ms, each fixed
+    /// row it shows again takes the rate or time its note played at `bpm`, the clock's tempo, as
+    /// on a bus slot; returns the rows it wrote.
     pub(in crate::native_runner) fn keep_note_times(
         &mut self,
         mode: &str,
@@ -319,21 +329,24 @@ impl PlayFxConfig {
         bpm: f64,
     ) -> Vec<&'static str> {
         let Some(group) = timing_group(TimingSection::PlayFx, &self.fx_type, mode)
-            .filter(|group| group.mode == mode && group.unit == "ms")
+            .filter(|group| group.mode == mode)
             .filter(|_| was == Some(1) && self.params.get(mode) == Some(&0))
         else {
             return Vec::new();
         };
+        let params = &self.params;
+        let played = group
+            .fixed_from_notes(|note| params.get(note).copied(), bpm)
+            .collect::<Vec<_>>();
         let mut written = Vec::new();
-        for (fixed, note) in group.fixed.iter().zip(group.note) {
+        for (fixed, played) in played {
             let spec = play_fx_param_specs(&self.fx_type)
                 .iter()
-                .find(|spec| spec.key == *fixed);
-            if let (Some(index), Some(spec)) = (self.params.get(*note), spec) {
-                let ms = pulses_ms(note_pulses(*index), bpm);
-                let ms = ms.clamp(i64::from(spec.min), i64::from(spec.max));
-                self.params.insert((*fixed).into(), ms);
-                written.push(*fixed);
+                .find(|spec| spec.key == fixed);
+            if let Some(spec) = spec {
+                let value = (played.round() as i64).clamp(i64::from(spec.min), i64::from(spec.max));
+                self.params.insert(fixed.into(), value);
+                written.push(fixed);
             }
         }
         written

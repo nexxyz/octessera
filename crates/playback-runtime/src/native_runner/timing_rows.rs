@@ -3,6 +3,7 @@
 //! row saves an index into `LFO_PERIOD_OPTIONS`, and the engine takes it as the clock pulses its
 //! `pulses` key names. Only the rows the mode picks show and sound.
 
+use crate::delay_timing::{pulses_hz, pulses_ms};
 use crate::timing_units::{lfo_period_pulses, DEFAULT_NOTE_UNIT, LFO_PERIOD_OPTIONS};
 use serde_json::Value;
 
@@ -191,6 +192,28 @@ impl TimingGroup {
     pub(crate) fn pulses_key(&self, field: &str) -> Option<&'static str> {
         let index = self.note.iter().position(|note| *note == field)?;
         self.pulses.get(index).copied()
+    }
+
+    /// Each fixed row with the Hz or ms its note row plays at `bpm`, `note_index` giving that
+    /// note row's saved index. A switch from Note back to the fixed unit writes these, rounded and
+    /// clamped to each row, so what you hear stays where it is.
+    pub(crate) fn fixed_from_notes<'a>(
+        &'a self,
+        note_index: impl Fn(&str) -> Option<i64> + 'a,
+        bpm: f64,
+    ) -> impl Iterator<Item = (&'static str, f64)> + 'a {
+        self.fixed
+            .iter()
+            .zip(self.note)
+            .filter_map(move |(fixed, note)| {
+                let pulses = note_pulses(note_index(note)?);
+                let played = if self.unit == "Hz" {
+                    pulses_hz(pulses, bpm)
+                } else {
+                    pulses_ms(pulses, bpm) as f64
+                };
+                Some((*fixed, played))
+            })
     }
 
     /// The Mode a slot's `params` play: 1 for the note rows, 0 for the fixed ones.

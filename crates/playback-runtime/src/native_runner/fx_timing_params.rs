@@ -11,7 +11,6 @@ use super::json_path::{set_json_leaf, value_object_to_map};
 use super::timing_rows::{
     lock_value, mode_value, note_pulses, timing_group, timing_groups, TimingSection,
 };
-use crate::delay_timing::{pulses_hz, pulses_ms};
 
 /// The saved params an edit of `param_path` moves and the audio param each goes out as: a note
 /// row as its clock pulses, and a Mode row after the fixed rows, so a switch back to them lands
@@ -78,28 +77,19 @@ pub(super) fn apply_fx_param_value(
         return false;
     };
     if group.mode == param_path && value == 0 && group.mode_of(params) == 1 {
-        for (fixed, note) in group.fixed.iter().zip(group.note) {
-            if let Some(saved) = fixed_from_note(fx_type, params, group.unit, note, bpm)
-                .and_then(|played| saved_fixed(fx_type, fixed, played))
-            {
+        let note_index = |note: &str| {
+            let saved = params.get(note).and_then(Value::as_i64);
+            saved.or_else(|| fx_param_spec(fx_type, note).map(|spec| spec.default as i64))
+        };
+        let played = group.fixed_from_notes(note_index, bpm).collect::<Vec<_>>();
+        for (fixed, played) in played {
+            if let Some(saved) = saved_fixed(fx_type, fixed, played) {
                 set_json_leaf(params, fixed, saved);
             }
         }
     }
     set_json_leaf(params, param_path, value);
     true
-}
-
-/// The Hz or ms the note row `note` of `params` plays at `bpm`.
-fn fixed_from_note(fx_type: &str, params: &Value, unit: &str, note: &str, bpm: f64) -> Option<f64> {
-    let saved = params.get(note).and_then(Value::as_i64);
-    let index = saved.or_else(|| fx_param_spec(fx_type, note).map(|spec| spec.default as i64))?;
-    let pulses = note_pulses(index);
-    Some(if unit == "Hz" {
-        pulses_hz(pulses, bpm)
-    } else {
-        pulses_ms(pulses, bpm) as f64
-    })
 }
 
 /// A fixed row's `value` as the menu saves it: inside the row's range, to the row's whole menu
