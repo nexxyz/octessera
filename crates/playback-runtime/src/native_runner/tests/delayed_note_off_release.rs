@@ -181,6 +181,33 @@ fn a_good_preset_load_releases_held_notes_before_the_candidate_is_built() {
     }
 }
 
+/// A Saved Copy loads as a preset does, so it drains the same way.
+#[test]
+fn a_good_saved_copy_load_releases_held_notes_before_the_candidate_is_built() {
+    for midi in [false, true] {
+        let mut runner = delayed_release_runner(midi);
+        let pressed = device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
+        let note = note_events(&pressed, midi, true)[0];
+
+        let released = runner.drain_before_config_load(&HostMessage::RuntimeResult {
+            result: crate::RuntimeStoreResult::LoadSavedCopyResult {
+                name: "copy-1".into(),
+                payload: Some(patch_with(
+                    &runner,
+                    json!({ "runtimeConfig": { "activeBehavior": "sequencer" } }),
+                )),
+            },
+        });
+
+        assert_eq!(
+            note_events(&released, midi, false),
+            vec![note],
+            "midi {midi}"
+        );
+        assert_eq!(runner.held_keys.held_count(), 0, "midi {midi}");
+    }
+}
+
 #[test]
 fn a_refused_preset_load_releases_nothing() {
     let mut runner = delayed_release_runner(false);

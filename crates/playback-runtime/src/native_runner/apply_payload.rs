@@ -29,7 +29,7 @@ impl NativeRunner {
         self.outbox.push_platform_effect(panic);
     }
 
-    /// For a preset or default patch load whose payload prepares cleanly: ends every held and
+    /// For a preset, saved copy or default patch load whose payload prepares cleanly: ends every held and
     /// queued note now and returns the note-offs, so the host can send them before the
     /// candidate runner's build stalls the runtime. A payload that would be refused drains nothing.
     pub fn drain_before_config_load(
@@ -53,6 +53,10 @@ impl NativeRunner {
         }
         let prepares = match result {
             crate::RuntimeStoreResult::LoadPresetResult {
+                payload: Some(payload),
+                ..
+            }
+            | crate::RuntimeStoreResult::LoadSavedCopyResult {
                 payload: Some(payload),
                 ..
             } => self.prepare_patch_load(payload).is_ok(),
