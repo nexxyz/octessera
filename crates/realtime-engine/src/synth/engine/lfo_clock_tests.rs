@@ -390,3 +390,38 @@ fn a_locked_lfo_glides_to_its_grid_after_a_note_lock_phase_or_mode_change() {
         );
     }
 }
+
+/// A slow locked LFO (2/1 and 8/1 at 120 BPM) whose Phase edit leaves it most of half a wave
+/// behind its grid lands there within about a second and a half instead of halting until the grid
+/// comes round, and no block moves it faster than 4 Hz.
+#[test]
+fn a_slow_locked_lfo_far_behind_its_grid_lands_within_a_second_and_a_half() {
+    let block_seconds = BLOCK as f64 / f64::from(SAMPLE_RATE);
+    for pulses in [192_u32, 768] {
+        let mut engine = holding(
+            "tremolo",
+            &[("rateMode", json!(1)), ("ratePulses", json!(pulses))],
+        );
+        for _ in 0..20 {
+            render(&mut engine);
+        }
+        engine.set_fx_bus_param(0, 0, FxParamId::PhaseDeg, 100.0);
+        let mut largest = 0.0_f64;
+        for _ in 0..(1.65 / block_seconds) as usize {
+            let before = lfo_phase(&engine);
+            render(&mut engine);
+            largest = largest.max((lfo_phase(&engine) - before).rem_euclid(TAU));
+        }
+        assert!(
+            largest <= TAU * 4.0 * block_seconds + 1.0e-4,
+            "{pulses}: {largest} rad in one block"
+        );
+        let pulse = engine.sample_clock as f64 * 48.0 / f64::from(SAMPLE_RATE);
+        let expected = TAU * ((pulse / f64::from(pulses)) + 100.0 / 360.0).rem_euclid(1.0);
+        let off = (lfo_phase(&engine) - expected).rem_euclid(TAU);
+        assert!(
+            off.min(TAU - off) < 1.0e-3,
+            "{pulses}: {off} rad off its grid"
+        );
+    }
+}

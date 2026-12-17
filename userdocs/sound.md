@@ -157,8 +157,8 @@ the tempo, riding the beat.
 - **Phase Lock** shows under Rate Note and starts on. Locked, every note
   of the slot wobbles together on the beat, however late you play it, and
   Phase slides the wobble against the beat. Change the note, the Phase, the
-  mode or the lock while notes ring and they ease onto the new beat instead of
-  jumping.
+  mode or the lock while notes ring and they ease onto the new beat within
+  about a second and a half instead of jumping.
   Unlocked, each note starts its own wobble over, as in Hz mode.
 - **Delay** lets each note start dead straight and then fades the wobble in
   over that long, up to 2 seconds. Long pads love a few hundred ms here. A
@@ -339,7 +339,9 @@ Vibrato's: 0 the middle heading up, 90 the top, 270 the bottom. Set it to 90
 and the Tremolo swells on the beat instead of dipping, and the Auto Pan lands
 hard right. Vibrato, Chorus and Flanger are the odd ones out: they wobble a
 tiny delay, so their pitch peaks at 180 and dips at 0. Flip the note, the lock
-or the Phase mid-groove and it eases onto the new grid instead of jumping.
+or the Phase mid-groove and it eases onto the new grid within about a second
+and a half instead of jumping; a slow sweep that would have to wait longer for
+the beat to come round hurries forward to meet it instead.
 Turn it off and the wobble keeps the speed but wanders off on its own.
 Glitch's **Slice** and Duck's **Release** can follow a note too, which makes
 for a very tidy pump.
