@@ -1,6 +1,5 @@
 use super::super::midi_results::midi_port_rows;
 use super::super::{AudioOutputSet, NativeRunner, UsbDataRole};
-use super::fast::value_changed;
 
 impl NativeRunner {
     pub(super) fn fast_usb_midi_out_menu_key(&mut self) -> bool {
@@ -11,10 +10,19 @@ impl NativeRunner {
         else {
             return false;
         };
-        if value_changed(&mut self.audio_io.usb_midi_out_enabled, value) {
+        if self.audio_io.usb_midi_out_enabled != value {
+            self.end_notes_on_usb_midi_ports();
+            self.audio_io.usb_midi_out_enabled = value;
             self.mark_system_dirty();
         }
         true
+    }
+
+    /// The notes held out on the MIDI ports and the keys a keyboard holds there end before a
+    /// USB switch moves those ports, as a MIDI Out or MIDI In pick ends them.
+    fn end_notes_on_usb_midi_ports(&mut self) {
+        self.release_held_midi_keys();
+        self.release_keyboard_notes(false);
     }
 
     pub(super) fn fast_usb_data_role_menu_key(&mut self) -> bool {
@@ -40,7 +48,9 @@ impl NativeRunner {
             self.show_toast("Stop SD2 transfer before selecting Host");
             return true;
         }
-        if value_changed(&mut self.audio_io.usb_data_role, role) {
+        if self.audio_io.usb_data_role != role {
+            self.end_notes_on_usb_midi_ports();
+            self.audio_io.usb_data_role = role;
             if role.is_host() {
                 self.audio_io.audio_outputs = AudioOutputSet::from_flags(
                     self.audio_io.audio_outputs.dac(),

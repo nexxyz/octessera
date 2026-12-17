@@ -585,7 +585,10 @@ change; only the distance per detent does.
   System document and saved patch load. The menu is built once after both loads finish, so the
   first menu shown is the saved patch's. A missing saved patch starts on defaults, and a failed
   load shows its error frame over that menu.
-- Picking another MIDI Out (or Disconnect) first ends the MIDI notes still held, on the old port.
+- Picking another MIDI Out (or Disconnect) first ends the MIDI notes still held, on the old port,
+  and so does switching USB MIDI or USB Role, which moves MIDI out between the computer and the
+  MIDI Host ports; those also let every held Notes In key up, as a MIDI In pick does. A One-Shot
+  note's Gate note-off still waiting goes to the old port too, not later to the new one.
 - Picking another MIDI In (or Disconnect) lets every held Notes In key up at once, as its key-up
   will never come; an unplugged MIDI In does the same through the host's All Notes Off below.
 - Active Sensing (`0xFE`): once MIDI In has sent it, more than 300 ms without it lets every held
