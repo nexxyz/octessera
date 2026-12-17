@@ -3,7 +3,7 @@ use super::super::fx::{fx_bus_state_can_preserve, process_fx_bus_slot, FxBusStat
 use super::super::fx_param::{FxParamId, FxParamMutation};
 use super::super::fx_param_glide::FxSlotGlides;
 use super::super::fx_params::{FxBusParams, FxKind};
-use super::super::tempo_clock::BlockTempo;
+use super::super::tempo_clock::Beat;
 use super::super::types::BUS_SLOTS_PER_BUS;
 #[cfg(feature = "routing-tree-executor")]
 use super::source_worker_load::SOURCE_WORKER_MAX_COST_UNITS;
@@ -240,7 +240,7 @@ impl BusChainOwner {
 
     /// Resolves each active slot's clock-timed values at the `tempo` of the block about to run,
     /// a locked LFO's phase included.
-    pub(super) fn follow_tempo(&mut self, tempo: &BlockTempo, sample_rate: u32) {
+    pub(super) fn follow_tempo(&mut self, tempo: &Beat, sample_rate: u32) {
         for slot in self
             .active_slot_indices
             .iter()
@@ -261,7 +261,7 @@ impl BusChainOwner {
         resolved_duck: &[f32; BUS_SLOTS_PER_BUS],
         sample_rate: u32,
     ) -> BusChainFrameOutput {
-        let tempo = BlockTempo::steady(crate::synth::tempo_clock::DEFAULT_BPM);
+        let tempo = Beat::DEFAULT;
         self.follow_tempo(&tempo, sample_rate);
         let mut spread = 0.0;
         let (mono, auto_pan_pos) =

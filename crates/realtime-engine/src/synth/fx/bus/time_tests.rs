@@ -55,8 +55,11 @@ fn delay_repeats_an_impulse_each_delay_time_scaled_by_feedback_and_mix() {
     let (feedback, mix) = (0.5, 0.4);
     let params = FxBusParams::Delay {
         time_ms: 10.0,
-        time_mode: 0,
-        time_pulses: 12.0,
+        time_sync: ClockSync {
+            pulses: 12.0,
+            lock: false,
+            ..ClockSync::FIXED
+        },
         feedback,
         mix,
         spread: 0.0,
@@ -73,8 +76,11 @@ fn delay_repeats_an_impulse_each_delay_time_scaled_by_feedback_and_mix() {
 fn a_delay_between_two_frames_splits_the_impulse_between_them() {
     let params = FxBusParams::Delay {
         time_ms: 480.5 / 48.0,
-        time_mode: 0,
-        time_pulses: 12.0,
+        time_sync: ClockSync {
+            pulses: 12.0,
+            lock: false,
+            ..ClockSync::FIXED
+        },
         feedback: 0.0,
         mix: 1.0,
         spread: 0.0,

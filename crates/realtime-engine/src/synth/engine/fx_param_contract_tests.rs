@@ -127,7 +127,7 @@ struct FxParamBits {
 }
 
 fn sync_bits(sync: ClockSync) -> [u32; 3] {
-    [sync.mode, sync.pulses.to_bits(), u32::from(sync.lock)]
+    [u32::from(sync.mode), sync.pulses.to_bits(), u32::from(sync.lock)]
 }
 
 fn fx_param_bits(params: FxBusParams) -> FxParamBits {
@@ -147,19 +147,17 @@ fn fx_param_bits(params: FxBusParams) -> FxParamBits {
         }
         FxBusParams::Delay {
             time_ms,
-            time_mode,
-            time_pulses,
+            time_sync,
             feedback,
             mix,
             spread,
         } => {
+            bits.sync = sync_bits(time_sync);
             bits.variant = 2;
             bits.floats[0] = time_ms.to_bits();
             bits.floats[1] = feedback.to_bits();
             bits.floats[2] = mix.to_bits();
             bits.floats[3] = spread.to_bits();
-            bits.floats[4] = time_pulses.to_bits();
-            bits.integers[0] = time_mode as usize;
         }
         FxBusParams::ModDelay {
             kind,
@@ -363,8 +361,11 @@ fn representative_params() -> [FxBusParams; 15] {
         },
         FxBusParams::Delay {
             time_ms: 20.0,
-            time_mode: 0,
-            time_pulses: 12.0,
+            time_sync: ClockSync {
+                pulses: 12.0,
+                lock: false,
+                ..ClockSync::FIXED
+            },
             feedback: 0.2,
             mix: 0.3,
             spread: 0.4,
@@ -449,8 +450,11 @@ fn representative_params() -> [FxBusParams; 15] {
 fn delay_time_is_a_live_param_clamped_to_its_six_second_line() {
     let mut delay = FxBusParams::Delay {
         time_ms: 250.0,
-        time_mode: 0,
-        time_pulses: 12.0,
+        time_sync: ClockSync {
+            pulses: 12.0,
+            lock: false,
+            ..ClockSync::FIXED
+        },
         feedback: 0.35,
         mix: 0.35,
         spread: 0.0,

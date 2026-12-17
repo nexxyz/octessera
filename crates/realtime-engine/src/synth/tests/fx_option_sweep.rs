@@ -6,7 +6,7 @@ use crate::synth::fx::{
     process_master_fx_slot, FxBusState, SyncedRates,
 };
 use crate::synth::fx_params::compile_fx_bus_params;
-use crate::synth::tempo_clock::BlockTempo;
+use crate::synth::tempo_clock::Beat;
 use crate::synth::{fx_param_saved_range, FxBusSlotConfig, FxParamId};
 use serde_json::json;
 use std::collections::BTreeMap;
@@ -77,13 +77,13 @@ const EXCUSED: [(&str, &str, &str, &str); 5] = [
         "tremolo",
         "rateMode",
         "sound the same",
-        "deliberate: note mode lands on 1/8 at 120 BPM, the 4 Hz default; lfo_clock_tests cover it",
+        "deliberate: note mode runs 1/8 at 120 BPM, as fast as the 4 Hz default; only the speed matches, the locked phase differs, which this sweep's level checks do not tell apart; lfo_clock_tests cover it",
     ),
     (
         "filter_lfo",
         "rateMode",
         "sound the same",
-        "deliberate: note mode lands on 1/1 at 120 BPM, the 0.5 Hz default; lfo_clock_tests cover it",
+        "deliberate: note mode runs 1/1 at 120 BPM, as fast as the 0.5 Hz default; only the speed matches, the locked phase differs, which this sweep's level checks do not tell apart; lfo_clock_tests cover it",
     ),
     (
         "compressor",
@@ -162,9 +162,9 @@ fn render_bus(kind: &str, key: &str, value: f32) -> Vec<f32> {
     (0..frames(kind))
         .map(|frame| {
             if frame % BLOCK_FRAMES == 0 {
-                let tempo = BlockTempo {
+                let tempo = Beat {
                     pulse: frame as f64 * PULSES_PER_SECOND / f64::from(SAMPLE_RATE),
-                    ..BlockTempo::steady(120.0)
+                    ..Beat::DEFAULT
                 };
                 synced.follow(&params, &mut state, tempo.bpm, SAMPLE_RATE);
                 synced.lock_phase(&params, &mut state, &tempo);

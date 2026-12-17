@@ -284,7 +284,7 @@ pub(in crate::synth::engine) fn render_owner(
                 &mut routing,
                 &context,
                 stamp.frames,
-                context.tempo_clock.block_at(stamp.base_sample_clock),
+                context.tempo_clock.beat_at(stamp.base_sample_clock),
             )
         }
     };

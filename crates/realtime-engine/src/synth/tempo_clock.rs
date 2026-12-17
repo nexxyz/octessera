@@ -77,34 +77,32 @@ pub(crate) fn pulse_hz(pulses: f32, bpm: f32) -> f32 {
     bpm * PULSES_PER_BEAT / (60.0 * pulses)
 }
 
-/// The clock at a block's first frame: lengths and free rates at `bpm`, and the `pulse` sounding
-/// there with the `phase_bpm` it moves at, which a phase-locked LFO follows.
+/// The clock at one frame: the pulse sounding there, the tempo lengths and free rates follow,
+/// and the tempo a locked phase runs at, the bar's small error folded in.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub(crate) struct BlockTempo {
-    pub(crate) bpm: f32,
+pub(crate) struct Beat {
     pub(crate) pulse: f64,
+    pub(crate) bpm: f32,
     pub(crate) phase_bpm: f64,
 }
 
-impl BlockTempo {
-    /// A steady `bpm` from pulse 0.
+impl Beat {
+    /// The clock before its first anchor, at its first frame.
     #[cfg(test)]
-    pub(crate) fn steady(bpm: f32) -> Self {
-        Self {
-            bpm,
-            pulse: 0.0,
-            phase_bpm: f64::from(bpm),
-        }
-    }
+    pub(crate) const DEFAULT: Self = Self {
+        pulse: 0.0,
+        bpm: DEFAULT_BPM,
+        phase_bpm: DEFAULT_BPM as f64,
+    };
 
     /// How far through a cycle `pulses` long the clock is, in turns from 0 up to 1.
     pub(crate) fn cycle_turns(&self, pulses: f32) -> f64 {
         (self.pulse / f64::from(pulses)).rem_euclid(1.0)
     }
 
-    /// The rate of a cycle `pulses` long at the phase tempo.
-    pub(crate) fn phase_hz(&self, pulses: f32) -> f64 {
-        self.phase_bpm * f64::from(PULSES_PER_BEAT) / (60.0 * f64::from(pulses))
+    /// The rate of a cycle `pulses` long at the phase tempo, which a locked phase runs at.
+    pub(crate) fn phase_hz(&self, pulses: f32) -> f32 {
+        pulse_hz(pulses, self.phase_bpm as f32)
     }
 }
 
@@ -151,7 +149,6 @@ impl TempoClock {
             .count()
     }
 
-    #[cfg(test)]
     fn segment_at(&self, frame: u64) -> &TempoSegment {
         match self.reached(frame) {
             0 => &self.current,
@@ -219,13 +216,14 @@ impl TempoClock {
         self.current.bpm
     }
 
-    /// The clock at `frame`, the first frame of a block, with the anchors reached by then.
-    pub(crate) fn block_at(mut self, frame: u64) -> BlockTempo {
-        self.advance_to(frame);
-        BlockTempo {
-            bpm: self.current.bpm,
-            pulse: self.current.pulse_at(frame, self.sample_rate),
-            phase_bpm: self.current.phase_bpm,
+    /// The clock at `frame`, anchors waiting before it included: what a block starting there
+    /// reads once.
+    pub(crate) fn beat_at(&self, frame: u64) -> Beat {
+        let segment = self.segment_at(frame);
+        Beat {
+            pulse: segment.pulse_at(frame, self.sample_rate),
+            bpm: segment.bpm,
+            phase_bpm: segment.phase_bpm,
         }
     }
 

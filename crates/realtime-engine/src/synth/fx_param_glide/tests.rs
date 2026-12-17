@@ -4,8 +4,11 @@ use crate::synth::fx_params::ClockSync;
 fn delay(mix: f32) -> FxBusParams {
     FxBusParams::Delay {
         time_ms: 250.0,
-        time_mode: 0,
-        time_pulses: 12.0,
+        time_sync: ClockSync {
+            pulses: 12.0,
+            lock: false,
+            ..ClockSync::FIXED
+        },
         feedback: 0.35,
         mix,
         spread: 0.0,

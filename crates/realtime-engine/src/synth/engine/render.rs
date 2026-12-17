@@ -160,7 +160,7 @@ impl SynthEngine {
             _ => RenderPlanRoute::Direct,
         });
         let signal = self.signal_tap.selected();
-        let tempo = self.block_tempo();
+        let tempo = self.beat();
         let scratch = &mut self.block_slot_scratch;
         for buffer in scratch.bus_input.iter_mut().take(bus_count) {
             buffer[..frames].fill(0.0);

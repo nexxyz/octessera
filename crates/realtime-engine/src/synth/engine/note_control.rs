@@ -22,8 +22,8 @@ impl SynthEngine {
     }
 
     /// The tempo clock at the first frame of the block about to render.
-    pub(super) fn block_tempo(&self) -> crate::synth::tempo_clock::BlockTempo {
-        self.tempo_clock.block_at(self.sample_clock)
+    pub(super) fn beat(&self) -> crate::synth::tempo_clock::Beat {
+        self.tempo_clock.beat_at(self.sample_clock)
     }
 
     /// The tempo clock's tempo at the first frame of the block an event applies to, anchors sent

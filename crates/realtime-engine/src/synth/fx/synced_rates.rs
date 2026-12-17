@@ -2,11 +2,17 @@ use super::state::{land_delay_time, FxBusState};
 use super::{FxBusParams, PI};
 use crate::synth::fx_param::{fx_param_range, ranged_fx_kind, FxParamId};
 use crate::synth::fx_params::ClockSync;
-use crate::synth::tempo_clock::{pulse_frames, pulse_hz, BlockTempo};
+use crate::synth::tempo_clock::{pulse_frames, pulse_hz, Beat};
 
 /// Where in its wave a locked LFO sits on the clock's grid: three quarters of a turn, the bottom
 /// of the sine, so a locked Tremolo dips on the beat.
 const LOCKED_GRID_TURNS: f64 = 0.75;
+/// How fast a locked LFO a change moved off its grid closes the gap: its rate gains the gap's
+/// turns over this many seconds, so it glides back like the clock folds a bar's drift, without a
+/// step in the sound.
+const CATCH_UP_SECONDS: f32 = 0.25;
+/// A gap this small lands in one go.
+const CAUGHT_RADIANS: f32 = 0.01;
 
 /// A bus slot's times and rates that follow the tempo clock, resolved once per block from its
 /// params, so a param glide, which rewrites the params every frame, never overwrites them. A fixed
@@ -20,6 +26,10 @@ pub(in crate::synth) struct SyncedRates {
     /// Until the first block after its line was built or loaded, the slot lands its delay line on
     /// its Time instead of gliding there.
     fresh: bool,
+    /// The note pulses a locked LFO was on the grid of last block, None while it was not locked.
+    locked_pulses: Option<f32>,
+    /// A locked LFO a change moved off its grid catches up instead of jumping.
+    catching_up: bool,
 }
 
 impl SyncedRates {
@@ -27,6 +37,8 @@ impl SyncedRates {
         time_ms: 0.0,
         rate_hz: 0.0,
         fresh: true,
+        locked_pulses: None,
+        catching_up: false,
     };
 
     /// The slot's times and rates at the tempo clock's `bpm`.
@@ -42,18 +54,8 @@ impl SyncedRates {
         };
         let (time_ms, rate_hz) = match *params {
             FxBusParams::Delay {
-                time_ms,
-                time_mode,
-                time_pulses,
-                ..
-            } => {
-                let sync = ClockSync {
-                    mode: time_mode,
-                    pulses: time_pulses,
-                    lock: false,
-                };
-                (time(time_ms, sync, FxParamId::TimeMs), 0.0)
-            }
+                time_ms, time_sync, ..
+            } => (time(time_ms, time_sync, FxParamId::TimeMs), 0.0),
             FxBusParams::Glitch {
                 slice_ms,
                 slice_sync,
@@ -77,6 +79,8 @@ impl SyncedRates {
             time_ms,
             rate_hz,
             fresh: false,
+            locked_pulses: locked_pulses(params),
+            catching_up: false,
         }
     }
 
@@ -89,38 +93,62 @@ impl SyncedRates {
         bpm: f32,
         sample_rate: u32,
     ) {
-        let fresh = self.fresh;
+        let last = *self;
         *self = Self::resolved(params, bpm);
-        if fresh {
+        if last.fresh {
             land_delay_time(state, self.time_ms, sample_rate);
+        } else {
+            self.locked_pulses = last.locked_pulses;
+            self.catching_up = last.catching_up;
         }
     }
 
     /// A locked note LFO takes its phase from the clock at the block's first frame and runs at
     /// the clock's phase tempo, so the next block starts where this one leaves off. While its
     /// note is faster or slower than its Rate row allows, it runs at that limit from where it is.
+    /// After a Mode, note or Phase Lock change, or once back in range, it catches up with its
+    /// grid over a short glide instead of jumping there; a Start or a load still lands it at once.
     pub(in crate::synth) fn lock_phase(
         &mut self,
         params: &FxBusParams,
         state: &mut FxBusState,
-        tempo: &BlockTempo,
+        beat: &Beat,
     ) {
-        let Some((_, sync)) = lfo_rate(params).filter(|(_, sync)| sync.is_note() && sync.lock)
-        else {
+        let Some(pulses) = locked_pulses(params) else {
+            self.locked_pulses = None;
+            self.catching_up = false;
             return;
         };
+        let moved = self.locked_pulses.replace(pulses) != Some(pulses);
         let (min, max) = rate_range(params);
-        let hz = tempo.phase_hz(sync.pulses);
-        if hz > f64::from(max) || hz < f64::from(min) {
-            self.rate_hz = (hz as f32).clamp(min, max);
+        let hz = beat.phase_hz(pulses);
+        if hz > max || hz < min {
+            self.rate_hz = hz.clamp(min, max);
+            self.catching_up = true;
             return;
         }
-        self.rate_hz = hz as f32;
-        if let Some(phase) = state.lfo_phase_mut() {
-            let turns = (tempo.cycle_turns(sync.pulses) + LOCKED_GRID_TURNS).fract();
-            *phase = (2.0 * std::f64::consts::PI * turns) as f32 % (2.0 * PI);
+        self.rate_hz = hz;
+        let Some(phase) = state.lfo_phase_mut() else {
+            return;
+        };
+        let turns = (beat.cycle_turns(pulses) + LOCKED_GRID_TURNS).fract();
+        let grid = (2.0 * std::f64::consts::PI * turns) as f32 % (2.0 * PI);
+        self.catching_up |= moved;
+        let gap = (grid - *phase + PI).rem_euclid(2.0 * PI) - PI;
+        if !self.catching_up || gap.abs() <= CAUGHT_RADIANS {
+            *phase = grid;
+            self.catching_up = false;
+        } else {
+            self.rate_hz = (hz + gap / (2.0 * PI * CATCH_UP_SECONDS)).max(0.0);
         }
     }
+}
+
+/// The note pulses a locked note LFO sits on the grid of.
+fn locked_pulses(params: &FxBusParams) -> Option<f32> {
+    lfo_rate(params)
+        .filter(|(_, sync)| sync.is_note() && sync.lock)
+        .map(|(_, sync)| sync.pulses)
 }
 
 /// An LFO slot's fixed Rate and the sync its Mode row picks.

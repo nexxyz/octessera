@@ -1,7 +1,7 @@
 use super::super::fx::FxBusState;
 use super::*;
 use crate::synth::{
-    default_synth_config, FxBusConfig, FxBusSlotConfig, InstrumentMixerConfig,
+    default_synth_config, FxBusConfig, FxBusSlotConfig, FxParamId, InstrumentMixerConfig,
     InstrumentSlotConfig, InstrumentsConfig, MixerConfig, MixerRoute, TempoAnchor,
     DEFAULT_PAN_POSITIONS,
 };
@@ -76,6 +76,13 @@ fn holding(kind: &str, slot: &[(&str, Value)]) -> SynthEngine {
     engine.set_instruments(config(kind, slot));
     engine.note_on(0, 60, 100, 60_000);
     engine
+}
+
+fn lfo_phase(engine: &SynthEngine) -> f64 {
+    match &engine.bus_mix.chains[0].slot_state[0] {
+        FxBusState::Tremolo { phase } | FxBusState::ModDelay { phase, .. } => f64::from(*phase),
+        _ => panic!("LFO state"),
+    }
 }
 
 fn phase(engine: &SynthEngine) -> f64 {
@@ -233,7 +240,7 @@ fn a_load_lands_a_locked_lfo_on_the_beat() {
 }
 
 #[test]
-fn a_clamped_locked_lfo_only_advances_and_snaps_back_once_in_range() {
+fn a_clamped_locked_lfo_only_advances_and_glides_back_once_in_range() {
     let fastest = [
         ("rateMode", json!(1)),
         ("ratePulses", json!(2)),
@@ -245,23 +252,34 @@ fn a_clamped_locked_lfo_only_advances_and_snaps_back_once_in_range() {
         pulse: 0.0,
     });
     render(&mut engine);
-    let step = TAU * 40.0 * BLOCK as f64 / f64::from(SAMPLE_RATE);
+    let block_turns = BLOCK as f64 / f64::from(SAMPLE_RATE);
     for _ in 0..40 {
         let before = phase(&engine);
         render(&mut engine);
-        let advanced = (phase(&engine) - before - step).rem_euclid(TAU);
+        let advanced = (phase(&engine) - before - TAU * 40.0 * block_turns).rem_euclid(TAU);
         let advanced = advanced.min(TAU - advanced);
         assert!(advanced < 1.0e-3, "48 Hz is past 40 Hz: {advanced} rad off");
     }
     let back = engine.sample_clock;
     let pulse_at_back = back as f64 * 96.0 / f64::from(SAMPLE_RATE);
     engine.tempo_anchor(TempoAnchor::Tempo { bpm: 120.0 });
-    render(&mut engine);
+    // Back at 24 Hz it glides to its grid at no more than 2 Hz off its rate.
+    let largest_glide = TAU * 2.0 * block_turns + 1.0e-4;
+    for _ in 0..400 {
+        let before = phase(&engine);
+        render(&mut engine);
+        let off_rate = (phase(&engine) - before - TAU * 24.0 * block_turns).rem_euclid(TAU);
+        let off_rate = off_rate.min(TAU - off_rate);
+        assert!(off_rate <= largest_glide, "{off_rate} rad off its rate");
+    }
     let pulse = pulse_at_back + (engine.sample_clock - back) as f64 * 48.0 / 48_000.0;
     let expected = TAU * ((pulse / 2.0) + 0.75).rem_euclid(1.0);
     let off = (phase(&engine) - expected).rem_euclid(TAU);
     let off = off.min(TAU - off);
-    assert!(off < 1.0e-3, "24 Hz at 120 BPM snaps back: {off} rad off");
+    assert!(
+        off < 1.0e-3,
+        "24 Hz at 120 BPM is back on its grid: {off} rad off"
+    );
 }
 
 #[test]
@@ -294,4 +312,58 @@ fn a_locked_tremolo_under_a_tempo_sweep_never_steps() {
         largest <= steady_step * 1.06,
         "{largest} rad per block against {steady_step}"
     );
+}
+
+/// A Rate Note, Phase Lock or Rate Mode change while a locked Tremolo, Chorus or Flanger plays
+/// glides it to its new grid: no block moves its phase more than its rate plus the 2 Hz glide, so
+/// its gain or delay read never steps, and it ends on the grid.
+#[test]
+fn a_locked_lfo_glides_to_its_grid_after_a_note_lock_or_mode_change() {
+    let block_turns = BLOCK as f64 / f64::from(SAMPLE_RATE);
+    let largest_step = TAU * (2.0 + 2.0) * block_turns + 1.0e-4;
+    let changes = [
+        (FxParamId::RatePulses, 48.0),
+        (FxParamId::PhaseLock, 0.0),
+        (FxParamId::PhaseLock, 1.0),
+        (FxParamId::RateMode, 0.0),
+        (FxParamId::RateMode, 1.0),
+        (FxParamId::RatePulses, 24.0),
+    ];
+    for kind in ["tremolo", "chorus", "flanger"] {
+        let mut engine = holding(
+            kind,
+            &[
+                ("rateHz", json!(1.3)),
+                ("rateMode", json!(1)),
+                ("ratePulses", json!(24)),
+            ],
+        );
+        for _ in 0..20 {
+            render(&mut engine);
+        }
+        let mut largest = 0.0_f64;
+        for (id, value) in changes {
+            engine.set_fx_bus_param(0, 0, id, value);
+            for _ in 0..61 {
+                let before = lfo_phase(&engine);
+                render(&mut engine);
+                let step = (lfo_phase(&engine) - before).rem_euclid(TAU);
+                largest = largest.max(step.min(TAU - step));
+            }
+        }
+        assert!(
+            largest <= largest_step,
+            "{kind}: {largest} rad in one block"
+        );
+        for _ in 0..400 {
+            render(&mut engine);
+        }
+        let pulse = engine.sample_clock as f64 * 48.0 / f64::from(SAMPLE_RATE);
+        let expected = TAU * ((pulse / 24.0) + 0.75).rem_euclid(1.0);
+        let off = (lfo_phase(&engine) - expected).rem_euclid(TAU);
+        assert!(
+            off.min(TAU - off) < 1.0e-3,
+            "{kind}: {off} rad off its grid"
+        );
+    }
 }

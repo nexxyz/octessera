@@ -2,7 +2,7 @@ use super::super::mix_stage::{stage_mix_block, MixStageBlock, MixStageBus, MixSt
 use super::super::render_routing::FxBusOutputSpreadState;
 use super::super::source_worker::lifecycle::OwnerEnvelope;
 use super::worker::{RoutingTreeOwnerData, RoutingTreeWorkerContext};
-use crate::synth::tempo_clock::BlockTempo;
+use crate::synth::tempo_clock::Beat;
 use crate::synth::types::BUS_COUNT;
 
 pub(super) fn stage_components(
@@ -10,7 +10,7 @@ pub(super) fn stage_components(
     routing: &mut RoutingTreeOwnerData,
     context: &RoutingTreeWorkerContext,
     frames: usize,
-    tempo: BlockTempo,
+    tempo: Beat,
 ) -> Result<u16, ()> {
     let worker = owner.parity as u8;
     let mut buses: [Option<MixStageBus<'_>>; BUS_COUNT] = std::array::from_fn(|_| None);

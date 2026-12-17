@@ -93,21 +93,21 @@ fn a_locked_note_lfo_takes_its_phase_from_the_clock() {
     );
     let mut state = FxBusState::Tremolo { phase: 1.0 };
     let mut synced = SyncedRates::resolved(&locked, 120.0);
-    let on_the_beat = BlockTempo {
+    let on_the_beat = Beat {
         pulse: 48.0,
-        ..BlockTempo::steady(120.0)
+        ..Beat::DEFAULT
     };
     synced.lock_phase(&locked, &mut state, &on_the_beat);
     let bottom = tremolo_phase(&state) - 1.5 * PI;
     assert!(bottom.abs() < 1.0e-6, "the bottom of the sine on the beat");
-    let an_eighth_later = BlockTempo {
+    let an_eighth_later = Beat {
         pulse: 60.0,
         ..on_the_beat
     };
     synced.lock_phase(&locked, &mut state, &an_eighth_later);
     assert!((tremolo_phase(&state) - 0.5 * PI).abs() < 1.0e-6);
 
-    let folded = BlockTempo {
+    let folded = Beat {
         phase_bpm: 121.2,
         ..on_the_beat
     };
@@ -125,10 +125,10 @@ fn an_unlocked_or_fixed_lfo_keeps_its_own_phase() {
         let mut state = FxBusState::Tremolo { phase: 1.0 };
         let mut synced = SyncedRates::resolved(&unlocked, 120.0);
         let rate = synced.rate_hz;
-        let tempo = BlockTempo {
+        let tempo = Beat {
             pulse: 7.0,
             phase_bpm: 130.0,
-            ..BlockTempo::steady(120.0)
+            ..Beat::DEFAULT
         };
         synced.lock_phase(&unlocked, &mut state, &tempo);
         assert_eq!(tremolo_phase(&state), 1.0);
@@ -144,17 +144,36 @@ fn a_clamped_locked_lfo_runs_on_from_where_it_is() {
     );
     let mut state = FxBusState::Tremolo { phase: 1.0 };
     let mut synced = SyncedRates::resolved(&fastest, 240.0);
-    synced.lock_phase(&fastest, &mut state, &BlockTempo::steady(240.0));
+    synced.lock_phase(
+        &fastest,
+        &mut state,
+        &Beat {
+            bpm: 240.0,
+            phase_bpm: 240.0,
+            ..Beat::DEFAULT
+        },
+    );
     assert_eq!(tremolo_phase(&state), 1.0, "48 Hz is past 40 Hz: no reset");
     assert_eq!(synced.rate_hz, 40.0);
-    let in_range = BlockTempo {
+    let in_range = Beat {
         pulse: 3.0,
-        ..BlockTempo::steady(120.0)
+        ..Beat::DEFAULT
+    };
+    synced.lock_phase(&fastest, &mut state, &in_range);
+    assert_eq!(
+        tremolo_phase(&state),
+        1.0,
+        "back in range, it glides to its grid"
+    );
+    let gap = 0.5 * PI - 1.0;
+    assert!((synced.rate_hz - (24.0 + gap / (2.0 * PI * 0.25))).abs() < 1.0e-4);
+    state = FxBusState::Tremolo {
+        phase: 0.5 * PI + 0.005,
     };
     synced.lock_phase(&fastest, &mut state, &in_range);
     assert!(
         (tremolo_phase(&state) - 0.5 * PI).abs() < 1.0e-6,
-        "re-snapped"
+        "caught up"
     );
     assert_eq!(synced.rate_hz, 24.0);
 }

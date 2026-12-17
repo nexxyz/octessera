@@ -1,13 +1,17 @@
 use super::*;
 use crate::synth::fx::{fx_bus_state_can_preserve, fx_bus_state_from_params, land_delay_time};
+use crate::synth::fx_params::ClockSync;
 
 const SAMPLE_RATE: u32 = 48_000;
 
 fn delay(time_ms: f32, feedback: f32) -> FxBusParams {
     FxBusParams::Delay {
         time_ms,
-        time_mode: 0,
-        time_pulses: 12.0,
+        time_sync: ClockSync {
+            pulses: 12.0,
+            lock: false,
+            ..ClockSync::FIXED
+        },
         feedback,
         mix: 1.0,
         spread: 0.0,

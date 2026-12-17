@@ -34,8 +34,11 @@ fn every_whitelisted_fx_param_has_owned_clamping_and_compatibility() {
 
     let mut delay = FxBusParams::Delay {
         time_ms: 20.0,
-        time_mode: 0,
-        time_pulses: 12.0,
+        time_sync: ClockSync {
+            pulses: 12.0,
+            lock: false,
+            ..ClockSync::FIXED
+        },
         feedback: 0.2,
         mix: 0.3,
         spread: 0.4,

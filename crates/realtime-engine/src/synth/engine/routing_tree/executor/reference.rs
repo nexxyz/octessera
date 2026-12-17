@@ -116,7 +116,7 @@ impl SynthEngine {
             *worker = assigned as u8;
         }
         let slot_route = std::array::from_fn(|slot| self.render_plan.instrument_slots[slot].route);
-        let tempo = self.block_tempo();
+        let tempo = self.beat();
         let scratch = &mut self.block_slot_scratch;
         render_preview_sample_voices_block_into(
             &mut self.preview_sample_voices,
