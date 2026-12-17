@@ -237,3 +237,83 @@ fn gadget_reports_and_pick_answers_say_they_answer_a_pick() {
         })
     ));
 }
+
+/// USB MIDI switched on and off again before the gadget reports leaves nothing to report: the
+/// appear checks that follow send no status.
+#[test]
+fn usb_midi_switched_off_before_the_gadget_reports_cancels_its_report() {
+    let (events, received) = crate::runtime_handoff::channel();
+    let mut host = MidiConnections::new(events, Arc::new(|_| {}), false);
+    host.set_test_backend(gadget_backend((Vec::new(), Vec::new())));
+    host.set_usb_midi_out_enabled(true);
+    host.set_usb_midi_out_enabled(false);
+    let _ = statuses(&received);
+    let checks = u64::from(super::connections::GADGET_APPEAR_CHECKS);
+    run_checks(&mut host, Instant::now(), 1..=checks + 3);
+    assert!(statuses(&received).is_empty());
+}
+
+/// A MIDI Out pick while the gadget's appear checks run answers for MIDI Out; when the checks
+/// run out only MIDI In reports.
+#[test]
+fn a_pick_during_the_appear_checks_answers_for_its_direction_alone() {
+    let (events, received) = crate::runtime_handoff::channel();
+    let mut host = MidiConnections::new(events, Arc::new(|_| {}), false);
+    host.set_test_backend(gadget_backend((Vec::new(), Vec::new())));
+    host.set_usb_midi_out_enabled(true);
+    run_checks(&mut host, Instant::now(), 1..=2);
+    let answer = host
+        .handle_selection(&playback_runtime::RuntimePlatformEffect::MidiSelectOutput { id: None });
+    assert!(matches!(
+        answer,
+        Some(RuntimeStoreResult::MidiStatus {
+            ok: false,
+            answers_pick: true,
+            ..
+        })
+    ));
+    let checks = u64::from(super::connections::GADGET_APPEAR_CHECKS);
+    run_checks(&mut host, Instant::now(), 3..=checks + 4);
+    assert_eq!(
+        kinds(statuses(&received)),
+        vec![(false, Some(MidiPortDirection::In))]
+    );
+}
+
+/// A connected gadget that goes away after it reported reports each direction lost once, as no
+/// pick's answer, when its appear checks run out.
+#[test]
+fn a_gadget_lost_after_it_reported_reports_each_direction_lost_once() {
+    let (events, received) = crate::runtime_handoff::channel();
+    let mut host = MidiConnections::new(events, Arc::new(|_| {}), false);
+    host.set_test_backend(gadget_backend(
+        super::startup_tests::test_gadget_port_names(),
+    ));
+    host.set_usb_midi_out_enabled(true);
+    let start = Instant::now();
+    run_checks(&mut host, start, 1..=2);
+    assert_eq!(statuses(&received).len(), 2, "the switch's answers");
+    host.set_test_backend(gadget_backend((Vec::new(), Vec::new())));
+    host.port_watch.assume_known(vec![("midiC9D0".into(), 1)]);
+    let checks = u64::from(super::connections::GADGET_APPEAR_CHECKS);
+    run_checks(&mut host, start, 3..=checks * 2 + 6);
+    let lost = received
+        .try_iter()
+        .filter_map(|event| match event {
+            MidiConnectEvent::Result(RuntimeStoreResult::MidiStatus {
+                ok,
+                port,
+                answers_pick,
+                ..
+            }) => Some((ok, port, answers_pick)),
+            _ => None,
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(
+        lost,
+        vec![
+            (false, Some(MidiPortDirection::Out), false),
+            (false, Some(MidiPortDirection::In), false)
+        ]
+    );
+}

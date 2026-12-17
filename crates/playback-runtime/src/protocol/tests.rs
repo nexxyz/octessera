@@ -479,3 +479,14 @@ fn optional_identity_wraps_only_when_a_request_id_is_present() {
         result.with_identity("audio-3".into(), Some(3))
     );
 }
+
+#[test]
+fn a_midi_status_without_answers_pick_parses_as_no_pick_answer() {
+    assert!(matches!(
+        serde_json::from_value(json!({ "type": "midi_status", "ok": false, "port": "out" })),
+        Ok(RuntimeStoreResult::MidiStatus {
+            answers_pick: false,
+            ..
+        })
+    ));
+}

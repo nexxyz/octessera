@@ -144,10 +144,10 @@ fn a_failed_panic_keeps_the_port_marks() {
     assert!(picked(&rig, "midi.input.out-1"));
 }
 
-/// A MIDI In the host fails to reconnect while a MIDI Out pick waits says MIDI In is lost and
-/// keeps its mark; the Out pick's own answer still counts as that pick's.
+/// A MIDI In the host fails to reconnect says MIDI In is lost and keeps its mark, even right
+/// after a MIDI Out pick; that pick's own answer then marks MIDI Out.
 #[test]
-fn an_in_reconnect_failure_while_an_out_pick_waits_blames_only_the_in() {
+fn an_in_reconnect_failure_blames_only_the_in() {
     let mut rig = midi_ports_rig();
     rig.press_main_on("midi.output.out-2");
     host_status(
@@ -203,6 +203,34 @@ fn a_saved_port_the_host_fails_to_connect_after_a_load_reads_as_a_failed_pick() 
         "out-1",
     );
     assert!(picked(&rig, "midi.input.out-1"));
+}
+
+/// A failed status that answers a pick, a selection or the gadget's report after USB MIDI
+/// switches on, reads failed and unmarks its list; any other failure reads lost and keeps the
+/// mark; an ok status of either kind marks the list again.
+#[test]
+fn a_status_maps_to_its_toast_and_mark_by_whether_it_answers_a_pick() {
+    let out = Some(MidiPortDirection::Out);
+    for (answers_pick, toast_text, marked) in [
+        (true, "MIDI Out failed", false),
+        (false, "MIDI Out lost", true),
+    ] {
+        let mut rig = midi_ports_rig();
+        host_status(&mut rig, out, false, !answers_pick, ("out-1", "out-1"));
+        assert_eq!(toast(&rig), toast_text);
+        assert_eq!(picked(&rig, "midi.output.out-1"), marked, "{toast_text}");
+    }
+    for answers_pick in [true, false] {
+        let mut rig = midi_ports_rig();
+        host_status(&mut rig, out, false, false, ("out-1", "out-1"));
+        host_status(&mut rig, out, false, true, ("out-1", "out-1"));
+        assert!(!picked(&rig, "midi.output.out-1"));
+        host_status(&mut rig, out, true, !answers_pick, ("out-1", "out-1"));
+        assert!(
+            picked(&rig, "midi.output.out-1"),
+            "answers pick {answers_pick}"
+        );
+    }
 }
 
 /// A MIDI In list answer clears only the MIDI In list error it may have shown, not another
