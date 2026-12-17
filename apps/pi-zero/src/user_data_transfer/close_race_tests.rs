@@ -150,3 +150,39 @@ fn closing_during_a_mid_body_upload_aborts_it_and_allows_reopening() {
     service.stop();
     let _ = fs::remove_dir_all(root);
 }
+
+/// A transfer still running when the session's 15 minutes run out finishes: the session closes
+/// once it is done, not in the middle of a long media backup or upload.
+#[test]
+fn the_session_outlives_its_deadline_while_a_transfer_runs() {
+    let (service, root) = restore_service("expiry-mid-body");
+    service.start().unwrap();
+    let endpoint = service.test_endpoint().unwrap();
+    let code = service.test_code().unwrap();
+    let store = service.inner.store_dir.clone();
+    let mut stream = TcpStream::connect(endpoint).unwrap();
+    write!(
+        stream,
+        "POST /restore HTTP/1.1\r\nHost: {endpoint}\r\nX-Octessera-Transfer-Code: {code}\r\nContent-Length: 1000000\r\n\r\n"
+    )
+    .unwrap();
+    stream.write_all(&[0; 16 * 1024]).unwrap();
+    wait_for_received_upload(&store, 16 * 1024);
+
+    service.inner.state.lock().unwrap().expires_at = Some(Instant::now() - Duration::from_secs(1));
+    service.expire_if_needed();
+    stream.write_all(&[0; 16 * 1024]).unwrap();
+    wait_for_received_upload(&store, 32 * 1024);
+    assert_eq!(service.test_code(), Some(code));
+
+    drop(stream);
+    let deadline = Instant::now() + crate::test_hang_guard::TEST_HANG_GUARD;
+    while service.test_code().is_some() {
+        assert!(Instant::now() < deadline, "the session never closed");
+        service.expire_if_needed();
+        thread::sleep(Duration::from_millis(5));
+    }
+    wait_for_server_exit(&service);
+    service.stop();
+    let _ = fs::remove_dir_all(root);
+}

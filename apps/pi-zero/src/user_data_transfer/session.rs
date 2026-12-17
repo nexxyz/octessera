@@ -136,13 +136,15 @@ impl UserDataTransferService {
 
     fn expire_if_needed_locked(&self) {
         let now = Instant::now();
-        let portal_expired = self
-            .inner
-            .state
-            .lock()
-            .ok()
-            .and_then(|state| state.expires_at)
-            .is_some_and(|deadline| now >= deadline);
+        // A backup or upload still running finishes first; the session closes after it.
+        let portal_expired = !self.inner.transferring.load(Ordering::Acquire)
+            && self
+                .inner
+                .state
+                .lock()
+                .ok()
+                .and_then(|state| state.expires_at)
+                .is_some_and(|deadline| now >= deadline);
         if portal_expired {
             self.revoke();
             return;
@@ -239,8 +241,11 @@ impl UserDataTransferService {
         request: Option<&RuntimePlatformRequest>,
     ) -> Option<RuntimeUserDataTransferStatus> {
         let now = Instant::now();
+        let transferring = self.inner.transferring.load(Ordering::Acquire);
         let mut state = self.inner.state.lock().ok()?;
-        if !state.active || state.expires_at.is_some_and(|deadline| now >= deadline) {
+        if !state.active
+            || !transferring && state.expires_at.is_some_and(|deadline| now >= deadline)
+        {
             return None;
         }
         if let Some(request) = request {

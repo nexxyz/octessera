@@ -39,7 +39,9 @@ pub(super) fn run_server(inner: Arc<TransferInner>, listener: TcpListener) {
                     );
                     continue;
                 }
+                inner.transferring.store(true, Ordering::Release);
                 handle_connection(&inner, &mut stream);
+                inner.transferring.store(false, Ordering::Release);
             }
             Err(error) if error.kind() == io::ErrorKind::WouldBlock => {
                 thread::sleep(ACCEPT_POLL);
