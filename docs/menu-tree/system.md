@@ -317,8 +317,10 @@ Live Show Mode > End, MIDI port rows, and Bluetooth rows run without confirmatio
   these limits whatever Notes Thru says. Keep the forwarding device's thru off. It is a System
   setting, not saved with patches.
 - `MIDI Host` lists `MIDI Out` then `MIDI In`. Each starts with `Disconnect`, followed by one action
-  per detected port. A pick or Disconnect saves System as soon as the host reports the new port,
-  like any other System preference and whether or not `Auto Save` is on; port IDs stay local.
+  per detected port; `▸` marks the port picked, as in the other picker lists, and a pick toasts
+  it (`MIDI Out: <name>`, `MIDI In off` for Disconnect). A pick or Disconnect saves System as soon
+  as the host reports the new port, like any other System preference and whether or not
+  `Auto Save` is on; port IDs stay local.
 - `USB MIDI` is the computer-facing gadget MIDI interface. While it is on it owns both Gadget
   MIDI input and output, and Host-selected input/output IDs are ignored. Orange keeps those Host
   selections for use after USB MIDI is turned off. USB MIDI applies live: turning it on or off

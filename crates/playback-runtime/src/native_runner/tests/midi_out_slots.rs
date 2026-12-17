@@ -231,3 +231,65 @@ fn the_echo_guard_takes_a_same_named_in_and_out_as_one_device() {
     assert!(!host_picks("name:Synth", "name:Pads"));
     assert!(!host_picks("name:Synth", "name:Synth Pro"));
 }
+
+/// The MIDI Out and MIDI In lists mark the port picked, as the other picker lists mark their
+/// entry, and a pick toasts the port it picked.
+#[test]
+fn midi_port_lists_mark_the_picked_port_and_a_pick_toasts_it() {
+    let mut rig = Rig::new("midi");
+    let ports = vec![
+        crate::MidiPort {
+            id: "out-1".into(),
+            name: "Pads".into(),
+        },
+        crate::MidiPort {
+            id: "out-2".into(),
+            name: "Synth".into(),
+        },
+    ];
+    for result in [
+        crate::RuntimeStoreResult::MidiListOutputsResult {
+            outputs: ports.clone(),
+        },
+        crate::RuntimeStoreResult::MidiListInputsResult { inputs: ports },
+    ] {
+        rig.runtime
+            .dispatch_host_message(
+                HostMessage::RuntimeResult { result },
+                &mut rig.runner,
+                &mut rig.host,
+            )
+            .unwrap();
+    }
+    let picked = |rig: &Rig, key: &str| {
+        rig.runner.menu.item_for_key(key).unwrap().pick
+            == crate::native_menu::NativeMenuPick::Active
+    };
+    assert!(picked(&rig, "midi.output.out-1"));
+    assert!(!picked(&rig, "midi.output.out-2"));
+
+    rig.press_main_on("midi.output.out-2");
+    let toast = rig.runner.display.toast.as_ref().unwrap().message.clone();
+    assert_eq!(toast, "MIDI Out: Synth");
+    rig.runtime
+        .dispatch_host_message(
+            HostMessage::RuntimeResult {
+                result: crate::RuntimeStoreResult::MidiStatus {
+                    ok: true,
+                    message: None,
+                    selected_out_id: Some("out-2".into()),
+                    selected_in_id: Some("out-1".into()),
+                },
+            },
+            &mut rig.runner,
+            &mut rig.host,
+        )
+        .unwrap();
+    assert!(picked(&rig, "midi.output.out-2"));
+    assert!(!picked(&rig, "midi.output.out-1"));
+    assert!(picked(&rig, "midi.input.out-1"));
+
+    rig.press_main_on("midi.input.none");
+    let toast = rig.runner.display.toast.as_ref().unwrap().message.clone();
+    assert_eq!(toast, "MIDI In off");
+}

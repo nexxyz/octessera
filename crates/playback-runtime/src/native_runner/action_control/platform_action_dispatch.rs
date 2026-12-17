@@ -55,7 +55,8 @@ impl NativeRunner {
                 self.show_toast("MIDI panic sent");
                 self.platform_effect_for_action(&action)
             }
-            PlatformAction::MidiOutput(_) => {
+            PlatformAction::MidiOutput(ref id) => {
+                self.show_toast(self.midi_port_pick_toast(true, id.as_deref()));
                 // Held MIDI notes end on the port they went out on, before the switch.
                 self.release_held_midi_keys();
                 if let Some(effect) = self.platform_effect_for_action(&action)? {
@@ -63,7 +64,8 @@ impl NativeRunner {
                 }
                 Ok(None)
             }
-            PlatformAction::MidiInput(_) => {
+            PlatformAction::MidiInput(ref id) => {
+                self.show_toast(self.midi_port_pick_toast(false, id.as_deref()));
                 // The keys the old port's keyboard holds have no key-up coming.
                 self.release_keyboard_notes(false);
                 self.platform_effect_for_action(&action)

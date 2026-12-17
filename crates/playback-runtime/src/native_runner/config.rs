@@ -106,8 +106,14 @@ impl NativeRunner {
             preset_names: self.patch_store.preset_names.clone(),
             preset_draft_name: self.patch_store.preset_draft_name.clone(),
             preset_rename_source: self.patch_store.preset_rename_source.clone(),
-            midi_outputs: super::midi_results::midi_port_rows(&self.midi_outputs),
-            midi_inputs: super::midi_results::midi_port_rows(&self.midi_inputs),
+            midi_outputs: super::midi_results::midi_port_rows(
+                &self.midi_outputs,
+                self.midi.output_id.as_deref(),
+            ),
+            midi_inputs: super::midi_results::midi_port_rows(
+                &self.midi_inputs,
+                self.midi.input_id.as_deref(),
+            ),
             bluetooth_enabled: self.bluetooth.enabled,
             wifi_enabled: self.wifi_enabled,
             bluetooth_audio: self.bluetooth.audio,

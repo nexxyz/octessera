@@ -64,8 +64,8 @@ impl NativeRunner {
                 role.is_host(),
                 self.audio_io.audio_outputs.usb(),
                 self.audio_io.usb_midi_out_enabled,
-                &midi_port_rows(&self.midi_outputs),
-                &midi_port_rows(&self.midi_inputs),
+                &midi_port_rows(&self.midi_outputs, self.midi.output_id.as_deref()),
+                &midi_port_rows(&self.midi_inputs, self.midi.input_id.as_deref()),
             );
             self.mark_system_dirty();
         }

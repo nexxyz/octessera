@@ -149,8 +149,8 @@ pub(super) fn usb_audio_item(enabled: bool) -> NativeMenuItem {
 }
 
 pub(super) fn midi_host_group(
-    outputs: &[(String, String)],
-    inputs: &[(String, String)],
+    outputs: &[(String, String, bool)],
+    inputs: &[(String, String, bool)],
 ) -> NativeMenuItem {
     group(
         MIDI_HOST_LABEL,
@@ -168,7 +168,7 @@ pub(super) fn usb_midi_item(usb_midi_out_enabled: bool) -> NativeMenuItem {
 pub(super) fn midi_ports_group(
     label: &str,
     action: fn(Option<String>) -> PlatformAction,
-    ports: &[(String, String)],
+    ports: &[(String, String, bool)],
 ) -> NativeMenuItem {
     let key_prefix = midi_ports_key_prefix(action);
     let mut children = vec![action_item(
@@ -176,12 +176,16 @@ pub(super) fn midi_ports_group(
         format!("{key_prefix}.none"),
         NativeMenuAction::PlatformEffect(action(None)),
     )];
-    children.extend(ports.iter().map(|(id, name)| {
-        action_item(
+    children.extend(ports.iter().map(|(id, name, picked)| {
+        let mut item = action_item(
             name.clone(),
             format!("{key_prefix}.{id}"),
             NativeMenuAction::PlatformEffect(action(Some(id.clone()))),
-        )
+        );
+        if *picked {
+            item.pick = super::NativeMenuPick::Active;
+        }
+        item
     }));
     group(label, children)
 }
