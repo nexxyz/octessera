@@ -1,4 +1,4 @@
-use super::fast_fx_bus::{set_json_leaf, value_object_to_map};
+use super::super::json_path::{set_json_leaf, value_object_to_map};
 use crate::native_menu::{global_fx_slot_children_for_key, slot_group_label, GLOBAL_FX_LABEL};
 use crate::protocol::RuntimeAudioCommand;
 use serde_json::Value;

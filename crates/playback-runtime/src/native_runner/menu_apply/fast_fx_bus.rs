@@ -4,7 +4,6 @@ use crate::native_menu::{
 };
 use crate::protocol::RuntimeAudioCommand;
 use serde_json::Value;
-use std::collections::BTreeMap;
 
 use super::super::fx_param_specs::fx_field_param;
 use super::super::fx_timing_params::{apply_fx_param_value, audio_params_for_fx, live_fx_paths};
@@ -328,29 +327,4 @@ impl NativeRunner {
             &children,
         );
     }
-}
-
-pub(in crate::native_runner) fn set_json_leaf(
-    target: &mut Value,
-    path: &str,
-    value: Value,
-) -> Option<bool> {
-    let object = target.as_object_mut()?;
-    let changed = object.get(path) != Some(&value);
-    if changed {
-        object.insert(path.to_string(), value);
-    }
-    Some(changed)
-}
-
-pub(in crate::native_runner) fn value_object_to_map(value: &Value) -> BTreeMap<String, Value> {
-    value
-        .as_object()
-        .map(|object| {
-            object
-                .iter()
-                .map(|(key, value)| (key.clone(), value.clone()))
-                .collect()
-        })
-        .unwrap_or_default()
 }

@@ -5,7 +5,7 @@ use serde_json::Value;
 use std::collections::BTreeMap;
 
 use super::fx_param_specs::fx_param_spec;
-use super::menu_apply::fast_fx_bus::{set_json_leaf, value_object_to_map};
+use super::json_path::{set_json_leaf, value_object_to_map};
 use super::timing_rows::{mode_value, note_pulses, timing_group, timing_groups, TimingSection};
 use crate::delay_timing::pulses_ms;
 
