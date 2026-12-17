@@ -1,6 +1,6 @@
 use super::*;
 use expiry::outlives_deadline;
-pub(super) use expiry::{deadline_passed, revoke_inner, MAX_TRANSFER_TIME};
+pub(super) use expiry::{deadline_passed, revoke_inner};
 use status::{identified_transfer_status, transfer_closed_status, transfer_status_for_state};
 pub(super) use status::{queue_runtime_status, queue_transfer_status};
 
@@ -177,6 +177,14 @@ impl UserDataTransferService {
     #[cfg(test)]
     pub(crate) fn test_end_lifetime(&self) {
         self.inner.state.lock().unwrap().expires_at = Some(Instant::now());
+    }
+
+    /// Ends the session's lifetime and the running request's time now, as both running out do.
+    #[cfg(test)]
+    pub(crate) fn test_end_transfer_time(&self) {
+        let mut state = self.inner.state.lock().unwrap();
+        state.expires_at = Some(Instant::now());
+        state.request_in_flight = None;
     }
 
     #[cfg(test)]

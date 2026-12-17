@@ -5,8 +5,7 @@ use super::super::*;
 use super::{queue_transfer_status, transfer_closed_status};
 
 /// The longest one backup or upload may run: a full bundle with media at about 2.5 MB/s.
-pub(in crate::user_data_transfer) const MAX_TRANSFER_TIME: Duration =
-    Duration::from_secs(2 * 60 * 60);
+const MAX_TRANSFER_TIME: Duration = Duration::from_secs(2 * 60 * 60);
 
 impl UserDataTransferService {
     pub(crate) fn expire_if_needed(&self) {

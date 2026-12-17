@@ -91,25 +91,24 @@ pub(super) fn read_request(
     })
 }
 
-/// Copies `length` body bytes to `file`, giving up when the transfer closes or `until` passes,
-/// checked after every read however little it brought.
+/// Copies `length` body bytes to `file`, giving up when the transfer closes, which its deadline
+/// does too, checked after every read however little it brought.
 pub(super) fn copy_request_body(
     stream: &mut TcpStream,
     file: &mut File,
     mut length: u64,
     stop: &AtomicBool,
-    until: Instant,
 ) -> Result<(), ArchiveError> {
     let mut buffer = [0; 16 * 1024];
     while length > 0 {
         if stop.load(Ordering::Acquire) {
             return Err("user-data transfer closed".into());
         }
-        if Instant::now() >= until {
-            return Err("user-data transfer took too long".into());
-        }
         let amount = (length as usize).min(buffer.len());
-        let read = stream.read(&mut buffer[..amount]).map_err(io_error)?;
+        let read = match stream.read(&mut buffer[..amount]) {
+            Err(error) if error.kind() == std::io::ErrorKind::Interrupted => continue,
+            read => read.map_err(io_error)?,
+        };
         if read == 0 {
             return Err(io_error(std::io::ErrorKind::UnexpectedEof.into()));
         }

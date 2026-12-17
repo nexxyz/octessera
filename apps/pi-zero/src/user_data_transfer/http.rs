@@ -1,5 +1,5 @@
 use super::http_protocol::{read_request, respond};
-use super::session::{deadline_passed, MAX_TRANSFER_TIME};
+use super::session::deadline_passed;
 use super::*;
 use std::io;
 use std::net::{IpAddr, Ipv4Addr, SocketAddr, TcpListener, TcpStream};
@@ -106,7 +106,6 @@ fn handle_connection(inner: &Arc<TransferInner>, stream: &mut TcpStream) {
         return;
     }
     let _in_flight = transfer.then_some(InFlight(inner));
-    let until = Instant::now() + MAX_TRANSFER_TIME;
     match (request.method.as_str(), request.path.as_str()) {
         ("GET", "/") => respond(
             stream,
@@ -114,9 +113,9 @@ fn handle_connection(inner: &Arc<TransferInner>, stream: &mut TcpStream) {
             "text/html; charset=utf-8",
             b"<h1>Octessera transfer</h1>",
         ),
-        ("GET", "/export") => handle_export(inner, stream, request.query.as_deref(), until),
+        ("GET", "/export") => handle_export(inner, stream, request.query.as_deref()),
         ("GET", "/restore/status") => handle_restore_status(inner, stream),
-        ("POST", "/restore") => handle_restore_upload(inner, stream, request.content_length, until),
+        ("POST", "/restore") => handle_restore_upload(inner, stream, request.content_length),
         _ => respond(
             stream,
             405,

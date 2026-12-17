@@ -13,7 +13,6 @@ pub(super) fn handle_export(
     inner: &Arc<TransferInner>,
     stream: &mut TcpStream,
     query: Option<&str>,
-    until: Instant,
 ) {
     let include_media = match query {
         None => false,
@@ -34,7 +33,7 @@ pub(super) fn handle_export(
         inner,
         crate::audio_priority::BoardProcessMemory,
         &client_gone,
-        || serve_export(inner, stream, include_media, until),
+        || serve_export(inner, stream, include_media),
     ) {
         let body = json!({"error": refusal.code, "detail": refusal.detail});
         respond(
@@ -46,12 +45,7 @@ pub(super) fn handle_export(
     }
 }
 
-fn serve_export(
-    inner: &Arc<TransferInner>,
-    stream: &mut TcpStream,
-    include_media: bool,
-    until: Instant,
-) {
+fn serve_export(inner: &Arc<TransferInner>, stream: &mut TcpStream, include_media: bool) {
     let plan = match user_export_plan(inner, include_media, || {
         user_data_archive::export_media(
             &inner.samples_dir,
@@ -121,7 +115,6 @@ fn serve_export(
         &mut StoppableStream {
             stream,
             stop: &inner.stop,
-            until,
         },
     );
 }
@@ -129,16 +122,12 @@ fn serve_export(
 struct StoppableStream<'a> {
     stream: &'a mut TcpStream,
     stop: &'a AtomicBool,
-    until: Instant,
 }
 
 impl Write for StoppableStream<'_> {
     fn write(&mut self, buffer: &[u8]) -> io::Result<usize> {
         if self.stop.load(Ordering::Acquire) {
             return Err(io::Error::other("user-data transfer closed"));
-        }
-        if Instant::now() >= self.until {
-            return Err(io::Error::other("user-data transfer took too long"));
         }
         self.stream.write(buffer)
     }

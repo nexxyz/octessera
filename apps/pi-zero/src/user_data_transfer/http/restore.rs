@@ -39,7 +39,6 @@ pub(super) fn handle_restore_upload(
     inner: &Arc<TransferInner>,
     stream: &mut TcpStream,
     length: Option<u64>,
-    until: Instant,
 ) {
     let Some(length) = length else {
         respond(
@@ -95,7 +94,7 @@ pub(super) fn handle_restore_upload(
             .create_new(true)
             .open(&upload_path)
             .map_err(io_error)?;
-        copy_request_body(stream, &mut file, length, &inner.stop, until)?;
+        copy_request_body(stream, &mut file, length, &inner.stop)?;
         file.sync_all().map_err(io_error)?;
         let _staging = inner
             .stage_gate
