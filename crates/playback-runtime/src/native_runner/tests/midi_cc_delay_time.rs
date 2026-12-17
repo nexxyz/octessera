@@ -285,3 +285,25 @@ fn a_held_cc_on_a_tape_stop_stop_lands_when_time_mode_goes_back_to_ms() {
     assert_eq!(updates[0].get("stopMs"), Some(&json!(2_000)));
     assert_eq!(updates[0].get("startMs"), Some(&json!(250)));
 }
+
+/// The mapped sibling: a CC held on Tape Stop's Stop lands when a CC on its Time Mode takes it
+/// back to ms.
+#[test]
+fn a_held_cc_on_a_tape_stop_stop_lands_when_a_mapped_time_mode_goes_back_to_ms() {
+    use super::tempo_modulation::{map_cc, set_menu_enum};
+    let mut runner = midi_runner();
+    set_menu_enum(&mut runner, "play.fx.type", "tape_stop");
+    map_cc(&mut runner, 0, "play.fx.tape_stop.stopMs");
+    map_cc(&mut runner, 1, "play.fx.tape_stop.timeMode");
+    send_cc_bytes(&mut runner, &[[0xB0, 2, 127]]);
+    let stop_ms = runner.play_fx_selected.params["stopMs"];
+
+    send_cc_bytes(&mut runner, &[[0xB0, 1, 127]]);
+    assert_eq!(runner.play_fx_selected.params["stopMs"], stop_ms);
+
+    send_cc_bytes(&mut runner, &[[0xB0, 2, 0]]);
+
+    assert_eq!(runner.play_fx_selected.params["timeMode"], 0);
+    assert_eq!(runner.play_fx_selected.params["stopMs"], 2_000);
+    assert_eq!(runner.play_fx_selected.params["startMs"], 250);
+}
