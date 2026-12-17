@@ -597,7 +597,8 @@ Board-only (Raspberry and Orange); desktop reports it as board-only.
   recovery: `Recovery Copy` (`recovery-save.json`, written by the recovery save Reboot and Shutdown run),
   then the rolling backups newest first, each labeled by its save time in UTC as `Bak MM-DD HH:MM`
   (the latest 20); later backups of the same minute, as a board without a clock saves them after
-  each boot, add `#2`, `#3` and so on, so a backup keeps its label when another one lands. Each
+  each boot, add `#2`, `#3` and so on, counted among the backups kept: a new backup takes the next
+  number, but when the oldest of a minute rotates out the rest move down one. Each
   row carries the copy's id (`recovery`, or `bak-<stamp>`, the backup's file name), captured when
   the list was read.
   Opening the page emits `StoreListSavedCopies`; `Refresh List` does the same. An empty list shows

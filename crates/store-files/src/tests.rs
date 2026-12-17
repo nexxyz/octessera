@@ -212,8 +212,7 @@ fn saved_copies_list_the_recovery_copy_then_the_backups_newest_first_by_save_tim
 }
 
 /// A board without a clock saves its backups within the same minute after each boot; their
-/// rows still tell apart, the later ones numbered after the first, so a row's label stays when
-/// another backup comes along.
+/// rows still tell apart, the later ones numbered after the first.
 #[test]
 fn saved_copies_saved_in_the_same_minute_get_distinct_labels() {
     let dir = temp_dir("same-minute");
