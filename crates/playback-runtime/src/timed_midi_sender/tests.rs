@@ -337,3 +337,40 @@ fn an_untimed_message_never_overtakes_a_waiting_stamped_one_of_its_stream() {
         assert_eq!(rest, expected, "flush {flush}");
     }
 }
+
+/// A live key pressed and let go while a stamped note-off of its note waits: Stop's flush and a
+/// port switch send the waiting untimed note-on before the note-off that ends it, so the gear is
+/// left with nothing held, and a port switch also sends an untimed bend that waited.
+#[test]
+fn a_waiting_untimed_note_on_leaves_before_the_later_note_off_of_its_note() {
+    let later = Instant::now() + FAR;
+    let fill = |schedule: &mut MidiSchedule| {
+        schedule.push(later, vec![0x80, 60, 0]);
+        schedule.push(later, vec![0xE0, 0, 80]);
+        schedule.push_untimed(later, vec![0x90, 60, 100]);
+        schedule.push_untimed(later, vec![0xE0, 0, 64]);
+        schedule.push_untimed(later, vec![0x80, 60, 0]);
+    };
+    let mut schedule = MidiSchedule::default();
+    fill(&mut schedule);
+    assert_eq!(
+        schedule.flush(),
+        vec![
+            vec![0x80, 60, 0],
+            vec![0x90, 60, 100],
+            vec![0x80, 60, 0],
+            vec![0xE0, 0, 64],
+        ]
+    );
+    assert_eq!(schedule.next_due(), None);
+    fill(&mut schedule);
+    assert_eq!(
+        schedule.take_note_offs(),
+        vec![
+            vec![0x80, 60, 0],
+            vec![0x90, 60, 100],
+            vec![0xE0, 0, 64],
+            vec![0x80, 60, 0],
+        ]
+    );
+}

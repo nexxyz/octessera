@@ -1,4 +1,4 @@
-use std::cmp::Reverse;
+use std::cmp::{Ordering, Reverse};
 use std::collections::BinaryHeap;
 use std::sync::mpsc::{self, SyncSender};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
@@ -286,8 +286,34 @@ fn handle(command: Command, schedule: &mut MidiSchedule, output: &mut Output) {
 }
 
 /// A message waiting for its time: when it is due, its arrival number, whether it came untimed
-/// and only waits behind stamped messages of its stream, and its bytes.
-type Waiting = (Instant, u64, bool, Vec<u8>);
+/// and only waits behind stamped messages of its stream, and its bytes. Messages leave in time
+/// order, those due together in arrival order.
+struct Waiting {
+    at: Instant,
+    seq: u64,
+    untimed: bool,
+    bytes: Vec<u8>,
+}
+
+impl PartialEq for Waiting {
+    fn eq(&self, other: &Self) -> bool {
+        (self.at, self.seq) == (other.at, other.seq)
+    }
+}
+
+impl Eq for Waiting {}
+
+impl PartialOrd for Waiting {
+    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
+        Some(self.cmp(other))
+    }
+}
+
+impl Ord for Waiting {
+    fn cmp(&self, other: &Self) -> Ordering {
+        (self.at, self.seq).cmp(&(other.at, other.seq))
+    }
+}
 
 #[derive(Default)]
 pub(crate) struct MidiSchedule {
@@ -305,7 +331,12 @@ impl MidiSchedule {
     }
 
     fn push_entry(&mut self, at: Instant, untimed: bool, bytes: Vec<u8>) {
-        self.heap.push(Reverse((at, self.next_seq, untimed, bytes)));
+        self.heap.push(Reverse(Waiting {
+            at,
+            seq: self.next_seq,
+            untimed,
+            bytes,
+        }));
         self.next_seq = self.next_seq.wrapping_add(1);
     }
 
@@ -314,53 +345,57 @@ impl MidiSchedule {
         let wanted = stream(bytes)?;
         self.heap
             .iter()
-            .filter(|Reverse((_, _, _, waiting))| stream(waiting) == Some(wanted))
-            .map(|Reverse((at, _, _, _))| *at)
+            .filter(|Reverse(waiting)| stream(&waiting.bytes) == Some(wanted))
+            .map(|Reverse(waiting)| waiting.at)
             .max()
     }
 
     pub(crate) fn next_due(&self) -> Option<Instant> {
-        self.heap.peek().map(|Reverse((at, _, _, _))| *at)
+        self.heap.peek().map(|Reverse(waiting)| waiting.at)
     }
 
     pub(crate) fn pop_due(&mut self, now: Instant) -> Option<Vec<u8>> {
         if self.next_due()? > now {
             return None;
         }
-        self.heap.pop().map(|Reverse((_, _, _, bytes))| bytes)
+        self.heap.pop().map(|Reverse(waiting)| waiting.bytes)
     }
 
+    /// Takes the note-offs and the untimed messages that waited behind their stream, in the
+    /// order they were due, for a sink about to change, and drops the rest.
     fn take_note_offs(&mut self) -> Vec<Vec<u8>> {
         let mut pending = std::mem::take(&mut self.heap).into_sorted_vec();
         pending.reverse();
         pending
             .into_iter()
-            .map(|Reverse((_, _, _, bytes))| bytes)
-            .filter(|bytes| is_note_off(bytes))
+            .map(|Reverse(waiting)| waiting)
+            .filter(|waiting| waiting.untimed || is_note_off(&waiting.bytes))
+            .map(|waiting| waiting.bytes)
             .collect()
     }
 
     /// Takes the note-offs, in time order, then the All Notes Offs, as a MIDI Stop stamps ahead,
     /// then the untimed messages that waited behind their stream, and drops what else waits, but
     /// a note-on no waiting note-off of its note follows, a key kept down through Pause, stays for
-    /// its time, and so do clocks, of pulses already played.
+    /// its time, and so do clocks, of pulses already played. An untimed note-on a waiting
+    /// note-off of its note follows leaves among the note-offs, ahead of that one.
     pub(crate) fn flush(&mut self) -> Vec<Vec<u8>> {
         let latest_first = std::mem::take(&mut self.heap).into_sorted_vec();
-        let mut note_offs = Vec::new();
+        let mut note_offs: Vec<Vec<u8>> = Vec::new();
         let mut all_notes_offs = Vec::new();
         let mut untimed_messages = Vec::new();
-        for Reverse((at, seq, untimed, bytes)) in latest_first {
-            if is_note_off(&bytes) {
-                note_offs.push(bytes);
+        for Reverse(waiting) in latest_first {
+            let bytes = &waiting.bytes;
+            let note_on = bytes.first().is_some_and(|status| status & 0xF0 == 0x90);
+            let turned_off = note_on && note_offs.iter().any(|off| same_note(off, bytes));
+            if is_note_off(bytes) || waiting.untimed && turned_off {
+                note_offs.push(waiting.bytes);
             } else if matches!(bytes[..], [status, 123, _] if status & 0xF0 == 0xB0) {
-                all_notes_offs.push(bytes);
-            } else if untimed {
-                untimed_messages.push(bytes);
-            } else if bytes[..] == [0xF8]
-                || bytes.first().is_some_and(|status| status & 0xF0 == 0x90)
-                    && !note_offs.iter().any(|off| same_note(off, &bytes))
-            {
-                self.heap.push(Reverse((at, seq, untimed, bytes)));
+                all_notes_offs.push(waiting.bytes);
+            } else if waiting.untimed {
+                untimed_messages.push(waiting.bytes);
+            } else if bytes[..] == [0xF8] || note_on && !turned_off {
+                self.heap.push(Reverse(waiting));
             }
         }
         untimed_messages.extend(all_notes_offs);
