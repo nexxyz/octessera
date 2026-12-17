@@ -70,12 +70,12 @@ impl PlaybackRuntime {
         }
         for channel in 0..16u8 {
             if let Some(position) = self.held_bends[usize::from(channel)].take() {
-                let bytes = [
-                    0xE0 | channel,
-                    (position & 0x7F) as u8,
-                    (position >> 7) as u8,
-                ];
-                self.send_midi_message(&bytes, None, RuntimeOperation::MidiEvent, host)?;
+                for (controller, value) in [
+                    (BEND_MSB, (position >> 7) as u8),
+                    (BEND_LSB, (position & 0x7F) as u8),
+                ] {
+                    self.send_control_change_midi(channel, controller, value, host)?;
+                }
             }
         }
         Ok(())
