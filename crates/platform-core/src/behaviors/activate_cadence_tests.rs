@@ -110,3 +110,14 @@ fn default_behaviors_keep_their_activate_cadence() {
 fn default_behaviors_keep_their_activate_cadence_heavy_sweep() {
     check_cadence(200, 3000);
 }
+
+/// A Reaction-Diffusion scheduled splash lands on a tile dark since the tick began, so it always
+/// sounds: this salt's splash once hit a tile the step had just dimmed, which kept its note and
+/// left 16 ticks without an Activate.
+#[test]
+fn reaction_diffusion_scheduled_splashes_always_sound() {
+    let behavior = get_native_behavior("reaction_diffusion").unwrap();
+    let salt = 32_u64.wrapping_mul(0x9E37_79B9_7F4A_7C15);
+    let ticks = 1200;
+    assert!(longest_gap(&activate_ticks(behavior, salt, ticks), ticks) <= 8);
+}

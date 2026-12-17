@@ -124,7 +124,7 @@ impl BehaviorWorld for ReactionDiffusionState {
             && state.tick_counter % u64::from(state.seed_interval)
                 == u64::from(state.spawn_step % state.seed_interval)
         {
-            seed_dark_tile(&mut state)
+            seed_dark_tile(&mut state, &lit_start)
         } else {
             vec![]
         };
@@ -239,11 +239,12 @@ fn seed(s: &mut ReactionDiffusionState) -> Vec<usize> {
     f
 }
 
-/// Splashes a random tile that shows no B yet, so scheduled seeds land on fresh ground; while
-/// fewer than an eighth of the tiles are dark the schedule waits.
-fn seed_dark_tile(s: &mut ReactionDiffusionState) -> Vec<usize> {
+/// Splashes a random tile that shows no B and showed none when the tick began, so scheduled seeds
+/// land on fresh ground and sound; while fewer than an eighth of the tiles are dark the schedule
+/// waits.
+fn seed_dark_tile(s: &mut ReactionDiffusionState, lit_start: &[bool]) -> Vec<usize> {
     let dark = (0..TILE_COUNT)
-        .filter(|i| s.b[*i] < VISIBLE)
+        .filter(|i| s.b[*i] < VISIBLE && !lit_start[*i])
         .collect::<Vec<_>>();
     if dark.len() * 8 < TILE_COUNT {
         return vec![];
