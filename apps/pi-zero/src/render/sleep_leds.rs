@@ -7,20 +7,19 @@ const KEY_LED_COUNT: usize = 4;
 const MAX_GRID_PULSES: usize = 2;
 const MAX_KEY_PULSES: usize = 1;
 const ANIMATION_TICK: Duration = Duration::from_millis(100);
-const PULSE_MIN: Duration = Duration::from_millis(4_000);
-const PULSE_MAX: Duration = Duration::from_millis(8_000);
-const GRID_SPAWN_MIN: Duration = Duration::from_millis(1_500);
-const GRID_SPAWN_MAX: Duration = Duration::from_millis(4_000);
-const KEY_SPAWN_MIN: Duration = Duration::from_millis(3_000);
-const KEY_SPAWN_MAX: Duration = Duration::from_millis(7_000);
+const PULSE_MIN: Duration = Duration::from_millis(2_000);
+const PULSE_MAX: Duration = Duration::from_millis(4_000);
+const GRID_SPAWN_MIN: Duration = Duration::from_millis(2_500);
+const GRID_SPAWN_MAX: Duration = Duration::from_millis(5_500);
+const KEY_SPAWN_MIN: Duration = Duration::from_millis(6_000);
+const KEY_SPAWN_MAX: Duration = Duration::from_millis(11_000);
 
-const SLEEP_COLORS: [[u8; 3]; 6] = [
+const SLEEP_COLORS: [[u8; 3]; 5] = [
     palette::BLUE,
     palette::GREEN,
     palette::MAGENTA,
     palette::YELLOW,
     palette::WHITE,
-    palette::GRAY,
 ];
 
 #[derive(Clone, Copy)]

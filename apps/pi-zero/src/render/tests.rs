@@ -138,13 +138,13 @@ fn sleeping_stars_stay_few_slow_and_spaced_over_ten_minutes() {
         key_windows.extend(animation.key_pulse_windows());
         assert!(animation.grid_pulse_windows().len() <= 2);
         let deadline = animation.next_deadline().unwrap();
-        assert!(deadline > now && deadline <= now + Duration::from_secs(7));
+        assert!(deadline > now && deadline <= now + Duration::from_secs(11));
         now = deadline;
     }
 
     for (_, started, ended) in grid_windows.iter().chain(&key_windows) {
         let length = ended.duration_since(*started);
-        assert!((Duration::from_secs(4)..=Duration::from_secs(8)).contains(&length));
+        assert!((Duration::from_secs(2)..=Duration::from_secs(4)).contains(&length));
     }
     let starts = |windows: &std::collections::BTreeSet<(usize, Instant, Instant)>| {
         let mut starts = windows.iter().map(|window| window.1).collect::<Vec<_>>();
@@ -154,40 +154,48 @@ fn sleeping_stars_stay_few_slow_and_spaced_over_ten_minutes() {
     let grid_starts = starts(&grid_windows);
     assert!(grid_starts
         .windows(2)
-        .all(|pair| pair[1].duration_since(pair[0]) >= Duration::from_millis(1_500)));
-    assert!((150..=400).contains(&grid_starts.len()));
+        .all(|pair| pair[1].duration_since(pair[0]) >= Duration::from_millis(2_500)));
+    assert!((110..=190).contains(&grid_starts.len()));
     let key_starts = starts(&key_windows);
     assert!(key_starts
         .windows(2)
-        .all(|pair| pair[1].duration_since(pair[0]) >= Duration::from_secs(4)));
-    assert!((40..=150).contains(&key_starts.len()));
+        .all(|pair| pair[1].duration_since(pair[0]) >= Duration::from_secs(6)));
+    assert!((50..=95).contains(&key_starts.len()));
 }
 
 #[test]
-fn sleeping_star_fades_in_and_out_one_step_per_tick_with_a_slow_start() {
-    let start = Instant::now();
-    let mut animation = SleepLedAnimation::with_seed(5);
-    animation.enter(start, 0.25, 0.25);
-    let _ = animation.frames_at(start);
-    let (key, started, ended) = animation.key_pulse_windows()[0];
-    let ticks = ended.duration_since(started).as_millis() / 100;
-    let levels = (0..=ticks as u32)
-        .map(|tick| {
-            let frame = animation.frames_at(started + Duration::from_millis(100) * tick);
-            frame.keys[key].into_iter().max().unwrap()
-        })
-        .collect::<Vec<_>>();
+fn sleeping_star_fades_in_and_out_two_steps_per_tick_at_most_with_a_slow_start() {
+    let mut shortest = Duration::MAX;
+    for seed in 1..=200 {
+        let start = Instant::now();
+        let mut animation = SleepLedAnimation::with_seed(seed);
+        animation.enter(start, 0.25, 0.25);
+        let _ = animation.frames_at(start);
+        let (key, started, ended) = animation.key_pulse_windows()[0];
+        shortest = shortest.min(ended.duration_since(started));
+        let ticks = ended.duration_since(started).as_millis() / 100;
+        let levels = (0..=ticks as u32)
+            .map(|tick| {
+                let frame = animation.frames_at(started + Duration::from_millis(100) * tick);
+                frame.keys[key].into_iter().max().unwrap()
+            })
+            .collect::<Vec<_>>();
 
-    let peak_at = levels.len() / 2;
-    let peak = levels[peak_at];
-    assert!(peak > 0 && peak <= scale([255; 3], sleep_dim_brightness(0.25))[0]);
-    assert!(levels[..=peak_at].windows(2).all(|pair| pair[0] <= pair[1]));
-    assert!(levels[peak_at..].windows(2).all(|pair| pair[0] >= pair[1]));
-    assert!(levels.windows(2).all(|pair| pair[0].abs_diff(pair[1]) <= 1));
-    let first_lit = levels.iter().position(|level| *level != 0).unwrap();
+        let peak_at = levels.len() / 2;
+        let peak = levels[peak_at];
+        assert!(peak > 0 && peak <= scale([255; 3], sleep_dim_brightness(0.25))[0]);
+        assert!(levels[..=peak_at].windows(2).all(|pair| pair[0] <= pair[1]));
+        assert!(levels[peak_at..].windows(2).all(|pair| pair[0] >= pair[1]));
+        assert!(levels.windows(2).all(|pair| pair[0].abs_diff(pair[1]) <= 2));
+        let first_lit = levels.iter().position(|level| *level != 0).unwrap();
+        assert!(
+            first_lit * 100 >= levels.len() * 6,
+            "seed {seed}: first lit at tick {first_lit}"
+        );
+    }
     assert!(
-        first_lit * 100 >= levels.len() * 6,
-        "first lit at tick {first_lit}"
+        shortest <= Duration::from_millis(2_100),
+        "shortest {shortest:?}"
     );
 }
 

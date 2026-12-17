@@ -1935,7 +1935,7 @@ Save/Load, Panic, reboot, recording, and setup are actions, not saved fields.
   Play FX, fader or XY tile ends; the dialog stays open and ignores other grid input.
 - Once `OLED Sleep` turns `display.off` on, Pi replaces semantic grid and NeoKey output with a 10 Hz
   sparse dim-star animation of independently pulsing stars: at most two grid stars, a new one tried
-  every 1.5-4 s, and one NeoKey star tried every 3-7 s, each glowing for 4-8 s on a squared-sine
+  every 2.5-5.5 s, and one NeoKey star tried every 6-11 s, each glowing for 2-4 s on a squared-sine
   envelope that lingers near dark so the lowest LED steps pass slowly. It ignores `ledsDimmed`,
   stays within the sleep dim scale, and keeps a zero-brightness blackout dark. The desktop
   simulator has no star animation: its grid and NeoKeys go on showing the live frame at the Dim
