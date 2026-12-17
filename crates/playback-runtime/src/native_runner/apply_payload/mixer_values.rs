@@ -124,9 +124,11 @@ mod tests {
     /// does.
     #[test]
     fn a_delay_drops_stray_lfo_timing_rows() {
-        let params = json!({ "timeMs": 250, "phaseLock": true, "phaseDeg": 90 });
+        let params = json!({ "timeMs": 250, "timeMode": 1, "timeNote": 5, "phaseLock": true, "phaseDeg": 90 });
         let loaded = sanitized_fx_params(&params, "delay");
         assert!(loaded.get("phaseLock").is_none() && loaded.get("phaseDeg").is_none());
         assert_eq!(loaded["timeMs"], 250);
+        assert_eq!(loaded["timeMode"], 1);
+        assert_eq!(loaded["timeNote"], 5);
     }
 }

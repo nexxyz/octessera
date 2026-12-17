@@ -336,11 +336,11 @@ Aux mappings modal:
   or a measured clock moving bends its speed without a jump. A Rate Mode, Rate Note, Phase or
   Phase Lock change while it plays glides it onto its new grid within about a second and a half
   (its speed bends by at most 2 Hz), so the change never clicks. With the transport stopped it
-  keeps moving with the clock at its tempo. A
-  note faster or slower than its `Rate` row allows (Tremolo 0.05..40 Hz, the others 0.02..20 Hz; a
-  1/32T at 240 BPM is 48 Hz) plays at that limit and runs on from where it is, off the grid, until
-  the tempo brings it back in range, where it glides back onto the beat the same way. With Phase
-  Lock off a Note-mode LFO runs free at its note's speed, from where it is. Hz mode is unchanged.
+  keeps moving with the clock at its tempo. A note faster or slower than its `Rate` row allows
+  (Tremolo 0.05..40 Hz, the others 0.02..20 Hz; a 1/32T at 240 BPM is 48 Hz) plays at that limit and
+  runs on from where it is, off the grid, until the tempo brings it back in range, where it glides
+  back onto the beat the same way. With Phase Lock off a Note-mode LFO runs free at its note's
+  speed, from where it is. Hz mode is unchanged.
   An instrument Vibrato in Note mode with Phase Lock on follows the same rule in every voice, with
   Phase read the same way (default 0, the sine's middle heading up): each note starts on the
   beat, and a Rate Mode, Rate Note, Phase or Phase Lock change while it sounds, or a return into
@@ -1750,10 +1750,8 @@ is one of the keys under test.
   envelope stages before Release; instrument Vibrato Delay, and Phase unless the Vibrato is in
   Note mode with Phase Lock on, where a Phase edit moves the sounding notes' wobble and eases
   them onto it as a Rate Note change does; instrument Glide and Unison), FX Rates, Attack and
-  Release, Glitch Chance and Slice, every Mode row, note row, Phase Lock and bus LFO Phase (a
-  locked LFO or
-  Vibrato then eases onto its new grid, see Phase Lock), Bitcrusher Bits and
-  Downsample,
+  Release, Glitch Chance and Slice, every Mode row, note row, Phase Lock and bus LFO Phase (a locked
+  LFO or Vibrato then eases onto its new grid, see Phase Lock), Bitcrusher Bits and Downsample,
   and instrument Vibrato Enabled, Depth and Rate (each voice moves its vibrato pitch once per
   render block anyway).
 - Bus Delay and Dub Throw Time, in ms or as a note (a bus Delay up to 6 s, a 1/1 at 40 BPM),

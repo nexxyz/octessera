@@ -53,8 +53,8 @@ fn display_value_text(key: &str, raw: String) -> String {
     }
     if key.ends_with(".phaseDeg") {
         return match raw.parse::<f64>() {
-            Ok(degrees) => format!("{}deg", degrees.round()),
-            Err(_) => raw,
+            Ok(degrees) if degrees.is_finite() => format!("{}deg", degrees.round() as i64),
+            _ => raw,
         };
     }
     if let Some(text) = format_vibrato_value(key, &raw) {
