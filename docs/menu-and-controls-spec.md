@@ -291,7 +291,8 @@ Aux mappings modal:
   origin tick at reported PPQN 0, and other layers get no zero-elapsed tick. The next clock reports PPQN 1
   and does not repeat the origin tick.
 - External clock tempo: under external sync, tempo-following lengths (Gate as a note, Link Arp
-  turns, a bus Delay's note Time, tempo-synced Play FX) use the measured clock tempo; the set BPM
+  turns, a bus Delay's note Time, bus FX note rates, slices and releases, tempo-synced Play FX)
+  use the measured clock tempo; the set BPM
   is used only before the clock's first beat is timed. The last measured tempo holds across a
   config or patch load and across a clock restart (the clock gone for a moment), where the first
   full beat after the restart is read like a bar: it sets the tempo when it is more than 1% off,
@@ -302,15 +303,30 @@ Aux mappings modal:
   reads a bar slow and the next fast, leaves the tempo alone. Clocks that arrive together in one
   read are each timed by their own arrival, so they measure the same tempo as clocks arriving one
   at a time.
-- Retiming: what is timed in notes and still sounds or waits (a note-mode bus Delay's Time,
-  tempo-synced Play FX held or still ringing, an Arp's turn waiting while stopped or paused) follows one rule: it is retimed once the tempo it follows has moved more
+- Retiming: what is timed in notes and still sounds or waits (a note-mode bus Delay's Time, a
+  bus FX note Rate, Glitch Slice or Duck Release, tempo-synced Play FX held or still ringing, an
+  Arp's turn waiting while stopped or paused) follows one rule: it is retimed once the tempo it follows has moved more
   than 0.25% off the tempo it was last timed to (less than one BPM even at 240, so every BPM step
   retimes). A config or patch load always retimes them; a sync source switch retimes them only
   when the tempo they now follow is more than 0.25% off. A note-mode bus Delay
-  plays its note at the engine tempo clock's tempo and glides to its new Time (as on a Time edit); a Trance Gate keeps its place in the chop; a Stutter keeps the
+  plays its note at the engine tempo clock's tempo and glides to its new Time (as on a Time edit);
+  a bus LFO in Note mode changes speed from where its wave is, and with Phase Lock on it stays on
+  the beat (see the Phase Lock rule below); a Glitch takes its new Slice at the next slice and a
+  Duck's Release changes at once; a Trance Gate keeps its place in the chop; a Stutter keeps the
   slice it caught on the press and plays its next repeat at the new length (a longer repeat runs
   on into the audio recorded after the slice); a Dub Throw's
   echoes bend to the new time, held or still ringing after you let go. Notes already sounding keep their length.
+- Phase Lock: a bus LFO (Tremolo, Vibrato, Chorus, Flanger, Filter LFO, Wah, Auto Pan) in Note
+  mode with Phase Lock on takes its phase from the engine tempo clock at the start of every audio
+  block: the bottom of its wave falls on each multiple of its note from the song's start, so a 1/4
+  Tremolo dips right on every beat and a 1/1 Filter LFO sits lowest on every downbeat. Start,
+  Continue, a rewind and a load line it up at once; a tempo change, a BPM LFO or a measured clock
+  moving bends its speed without a jump. With the transport stopped it keeps moving with the
+  clock at its tempo. A note faster or slower than its `Rate` row allows (Tremolo
+  0.05..40 Hz, the others 0.02..20 Hz; a 1/32T at 240 BPM is 48 Hz) plays at that limit and runs
+  on from where it is, off the grid, until the tempo brings it back in range, where it snaps back
+  onto the beat. With Phase Lock off a Note-mode LFO runs free at its note's speed, from where it
+  is. Hz mode is unchanged.
 - Late pulses: when the runtime falls behind and catches up several pulses in one read, every
   pulse still advances behaviors, Arp clocks, the Looper, LFOs, modulation and random draws, and
   plays its releases. When a read catches up more than a beat, no pulse before its last strikes
@@ -514,7 +530,7 @@ change; only the distance per detent does.
   rows ignore the row's linear `step`.
 - Time rows include envelope Attack/Decay/Release on every instrument; Plucked Decay; Drum Decay,
   Attack, and Sweep Time; instrument Vibrato `Delay`; `Note Length`, MIDI Drum `Gate`, bus FX
-  delay/slice/compressor/duck times, mod-delay `Base` and `Depth` (stored in tenths), and the Play
+  delay/slice/compressor/duck times in ms mode, mod-delay `Base` and `Depth` (stored in tenths), and the Play
   FX times (Freeze `Release`, Filter Sweep `Sweep In`/`Sweep Out`, Pitch Shift
   `Slide In`/`Slide Out`).
 - Frequency rows include Plucked `Body Freq`, instrument Vibrato `Rate`, FX `Rate`, `Center`, EQ
@@ -1482,6 +1498,9 @@ is one of the keys under test.
   | eq | Mix, Low, Mid | High, MidHz, MidQ |
   | vinyl | Mix, Crackle, Warp | Sat |
 
+  Like the Delay's Time, a Rate, the Glitch's Slice and the Duck's Rel turn the row their Mode
+  shows (`Rate` or `Rate Note`, `Slice` or `Slice Note`, `Release` or `Release Note`).
+
   Global FX slots offer `none | vinyl | eq | compressor | saturator | distortion | bitcrusher`
   and use the same layouts.
 
@@ -1704,7 +1723,8 @@ is one of the keys under test.
   types, FM Ratio and Fine, values a voice reads only when it starts (Pluck pick, dispersion, and
   body; drum per-sound values; Sampler Tune, Gain, Velocity, Env Amount, Key Tracking, and
   envelope stages before Release; instrument Vibrato Delay and Phase; instrument Glide and
-  Unison), FX Rates, Attack and Release, Glitch Chance and Slice, Bitcrusher Bits and Downsample,
+  Unison), FX Rates, Attack and Release, Glitch Chance and Slice, every Mode row, note row and
+  Phase Lock, Bitcrusher Bits and Downsample,
   and instrument Vibrato Enabled, Depth and Rate (each voice moves its vibrato pitch once per
   render block anyway).
 - Delay Time, in ms or as a note (up to 6 s, a 1/1 at 40 BPM), glides to a new value like tape

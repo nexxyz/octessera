@@ -498,18 +498,18 @@ Instrument rows offered as modulation, XY, and Aux targets:
 |---|---|
 | `reverb` | Mix, Decay, Damp |
 | `delay` | Mix, Spread, Time Mode [ms \| note], Time (ms mode) or Time Note (note mode), Feedback |
-| `tremolo` | Rate, Depth |
-| `vibrato`, `chorus`, `flanger` | Mix, Rate, Depth, Base, Feedback |
-| `filter_lfo`, `wah` | Rate, Center, Depth, Q |
-| `auto_pan` | Rate, Depth |
+| `tremolo` | Rate Mode [Hz \| note], Rate (Hz mode) or Rate Note and Phase Lock (note mode), Depth |
+| `vibrato`, `chorus`, `flanger` | Mix, Rate Mode, Rate or Rate Note and Phase Lock, Depth, Base, Feedback |
+| `filter_lfo`, `wah` | Rate Mode, Rate or Rate Note and Phase Lock, Center, Depth, Q |
+| `auto_pan` | Rate Mode, Rate or Rate Note and Phase Lock, Depth |
 | `vinyl` | Mix, Saturation, Crackle, Warp Depth |
 | `eq` | Mix, Low Gain, Mid Gain, High Gain (dB), Mid Freq, Mid Q |
 | `compressor` | Mix, Threshold, Ratio, Attack, Release, Makeup |
-| `duck` | Source, Source Tap, Threshold, Amount, Attack, Release |
+| `duck` | Source, Source Tap, Threshold, Amount, Attack, Release Mode [ms \| note], Release (ms mode) or Release Note (note mode) |
 | `saturator` | Mix, Drive |
 | `distortion` | Mix, Drive, Clip |
 | `bitcrusher` | Mix, Bits, Downsample |
-| `glitch` | Mix, Chance, Slice |
+| `glitch` | Mix, Chance, Slice Mode [ms \| note], Slice (ms mode) or Slice Note (note mode) |
 
 - Selecting a slot Type initializes that effect's parameter defaults immediately. Loaded presets or
   defaults with missing or invalid params are repaired to those defaults.
@@ -532,10 +532,25 @@ Instrument rows offered as modulation, XY, and Aux targets:
   the note values. An Aux binding to `Time` keeps working in note mode: its toast shows the stored
   ms time, which the turn cannot change. `Spread` (`0..100`) widens only the final bus
   output; with Mix 0 and Spread 100 there is no widening.
+- Rates, Slice and Release: the seven LFO types (Tremolo, Vibrato, Chorus, Flanger, Filter LFO,
+  Wah, Auto Pan) have a `Rate Mode`, Glitch a `Slice Mode` and Duck a `Release Mode`, each working
+  like the Delay's `Time Mode`: it sits above the row it switches, saves `0` (Hz or ms, the
+  default, so a patch that never switches sounds as before) or `1` (note), and only the active
+  mode's rows show. The note rows (`rateNote`, `sliceNote`, `releaseNote`) save an index of their
+  note value: `Rate Note` `1/32T..8/1` (defaults Tremolo 1/8, Vibrato 1/4, Chorus 1/1, Flanger
+  2/1, Filter LFO 1/1, Wah 1/4, Auto Pan 1/2), `Slice Note` `1/32T..1/4` (default 1/16), `Release
+  Note` `1/32T..1/1` (default 1/8). The engine plays them on its tempo clock like the note Delay
+  (see Retiming in the spec), clamped to the fixed row's range (Rate 0.05..40 Hz on Tremolo,
+  0.02..20 Hz on the others; Slice 5..500 ms; Release 1..5000 ms). Switching back to Hz or ms
+  writes the rate or time the note played at the clock's tempo into the fixed row once, so what
+  you hear stays put. `Phase Lock` [Off | On] (`phaseLock`, default On) shows under `Rate Note` in
+  note mode only and pins the LFO's phase to the beat (see Phase Lock in the spec). The Mode,
+  note and Phase Lock rows are mapping targets like the Delay's (no LFO); an Aux turn on `Rate`,
+  `Slice` or `Rel` turns the row the Mode shows. Global FX slots offer none of these types.
 - Duck: `Source` lists `I1..I8`, then the other buses `B<n>` (never the duck's own bus). `Source Tap`
   stores `pre|post` and displays `Pre|Post`; a missing value in a legacy patch behaves as `pre`.
   `Threshold` is `0..1` (shown as `0..100`), `Amount` `0..100`, `Attack` `1..500 ms`, `Release`
-  `1..5000 ms`. These menu, saved-config, and realtime ranges are the same; accepted values go to the
+  `1..5000 ms` (or its note, above). These menu, saved-config, and realtime ranges are the same; accepted values go to the
   ducking renderer without a narrower range. Tap points are under
   [Routing semantics](#routing-semantics).
 - Each bus and Global FX slot remembers every effect it played: switching back brings that
