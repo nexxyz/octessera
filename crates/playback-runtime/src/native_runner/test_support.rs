@@ -25,6 +25,12 @@ impl NativeRunner {
             self.midi.enabled, enabled,
             "midiEnabled menu row is missing"
         );
+        #[cfg(test)]
+        if enabled && !self.display.transients.has_test_now_override() {
+            self.display
+                .transients
+                .set_test_now(std::time::Instant::now());
+        }
     }
 
     #[cfg(test)]
