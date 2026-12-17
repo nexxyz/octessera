@@ -163,6 +163,36 @@ fn an_in_reconnect_failure_while_an_out_pick_waits_blames_only_the_in() {
     assert!(picked(&rig, "midi.input.out-1"));
 }
 
+/// The saved ports a System load asks the host for are picks: a failed answer toasts and unmarks
+/// its list as a failed pick does, not as a lost port.
+#[test]
+fn a_saved_port_the_host_fails_to_connect_after_a_load_reads_as_a_failed_pick() {
+    let mut rig = midi_ports_rig();
+    rig.runner.apply_midi_payload(
+        &crate::native_runner::RuntimeConfigDto::from_value(&serde_json::json!({
+            "midi": { "outId": "out-2" }
+        }))
+        .unwrap(),
+    );
+    midi_status(
+        &mut rig,
+        Some(MidiPortDirection::Out),
+        false,
+        "out-2",
+        "out-1",
+    );
+    assert_eq!(toast(&rig), "MIDI Out failed");
+    assert!(!picked(&rig, "midi.output.out-2"));
+    midi_status(
+        &mut rig,
+        Some(MidiPortDirection::In),
+        true,
+        "out-2",
+        "out-1",
+    );
+    assert!(picked(&rig, "midi.input.out-1"));
+}
+
 /// A MIDI In list answer clears only the MIDI In list error it may have shown, not another
 /// runtime error.
 #[test]

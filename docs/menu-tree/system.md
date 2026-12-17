@@ -318,8 +318,8 @@ Live Show Mode > End, MIDI port rows, and Bluetooth rows run without confirmatio
   setting, not saved with patches.
 - `MIDI Host` lists `MIDI Out` then `MIDI In`. Each starts with `Disconnect`, followed by one action
   per detected port; `▸` marks the port picked, as in the other picker lists, and a pick toasts
-  it (`MIDI Out: <name>`, `MIDI In off` for Disconnect). When the host cannot connect a pick it
-  toasts `MIDI Out failed` (or `MIDI In failed`) and that list shows no `▸` until its next port
+  it (`MIDI Out: <name>`, `MIDI In off` for Disconnect). When the host cannot connect a pick, or
+  a saved port that boot or a System load asks for, it toasts `MIDI Out failed` (or `MIDI In failed`) and that list shows no `▸` until its next port
   list or a pick that connects. A picked port the host fails to reconnect, after its device
   comes or goes, toasts `MIDI Out lost` (or `MIDI In lost`) and keeps its `▸`. A Panic the host
   fails to send toasts `MIDI panic failed` and leaves the marks alone. A pick or Disconnect
