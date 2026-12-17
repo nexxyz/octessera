@@ -308,7 +308,9 @@ Aux mappings modal:
   Arp's turn waiting while stopped or paused) follows one rule: it is retimed once the tempo it follows has moved more
   than 0.25% off the tempo it was last timed to (less than one BPM even at 240, so every BPM step
   retimes). A config or patch load always retimes them; a sync source switch retimes them only
-  when the tempo they now follow is more than 0.25% off. A note-mode bus Delay
+  when the tempo they now follow is more than 0.25% off. A note-rate instrument Vibrato follows
+  the engine tempo clock the same way, sounding notes included: its rate moves when the clock's
+  tempo does, and with Phase Lock on it keeps its place on the beat. A note-mode bus Delay
   plays its note at the engine tempo clock's tempo and glides to its new Time (as on a Time edit);
   a bus LFO in Note mode changes speed from where its wave is, and with Phase Lock on it stays on
   the beat (see the Phase Lock rule below); a Glitch takes its new Slice at the next slice and a
