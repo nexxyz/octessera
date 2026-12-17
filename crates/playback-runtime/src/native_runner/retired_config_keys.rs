@@ -37,11 +37,15 @@ const RETIRED_RUNTIME_KEYS: &[RetiredKey] = &[
 /// Loading drops each runtime key in `RETIRED_RUNTIME_KEYS` from documents of the listed kinds
 /// when its saved value passes the entry's check (a `*` step stands for every array item), and a
 /// patch's mappings on a System setting or action, retired ones included, load with no target:
-/// mappings are for performance. Use an entry only for a value that can go; anything a save still
-/// needs means normalizing the existing stores.
+/// mappings are for performance. A patch's root `mappingConfig` goes too: Link sets every field it
+/// held per layer. Use an entry only for a value that can go; anything a save still needs means
+/// normalizing the existing stores.
 pub(crate) fn without_retired_keys(document: &Value) -> Value {
     let mut cleaned = without_runtime_keys(document, RETIRED_RUNTIME_KEYS);
     if is_kind(document, PATCH_DOCUMENTS) {
+        if let Some(object) = cleaned.as_object_mut() {
+            object.remove("mappingConfig");
+        }
         if let Some(runtime) = cleaned.get_mut("runtimeConfig") {
             without_system_targets(runtime);
         }
@@ -180,5 +184,19 @@ mod tests {
             without_runtime_keys(&patch, &keys)["runtimeConfig"]["layers"],
             json!([{ "link": { "kept": 1 } }, { "link": { "retiredTestKey": 2 } }])
         );
+    }
+
+    /// Link sets every note-mapping field per layer, so a patch saves no root `mappingConfig`
+    /// and an older one that has it loads without it.
+    #[test]
+    fn a_patch_saves_no_mapping_config_and_an_old_one_loads_without_it() {
+        let full: Value = crate::pi_default_config();
+        let documents = split_system_patch_documents(&full).unwrap();
+        assert!(documents.patch.get("mappingConfig").is_none());
+        let mut old_patch = documents.patch.clone();
+        old_patch["mappingConfig"] = json!({ "baseMidiNote": 24, "scale": [0, 3, 5, 7, 10] });
+        let composed = compose_system_patch_documents(&documents.system, &old_patch)
+            .expect("a patch with a root mappingConfig loads");
+        assert!(composed.get("mappingConfig").is_none());
     }
 }

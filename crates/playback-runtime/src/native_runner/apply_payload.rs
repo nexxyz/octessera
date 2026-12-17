@@ -307,9 +307,9 @@ impl NativeRunner {
         self.apply_play_and_xy_payload(&typed, runtime);
         self.apply_instruments_payload(typed.instruments.as_deref().unwrap_or_default());
         if apply_device {
-            self.apply_runtime_ui_and_sound_payload(&typed, envelope.mapping_config())?;
+            self.apply_runtime_ui_and_sound_payload(&typed)?;
         } else {
-            self.apply_patch_runtime_payload(&typed, envelope.mapping_config())?;
+            self.apply_patch_runtime_payload(&typed)?;
         }
         self.resample_xy_runtime_sources();
         self.apply_hdmi_payload(&typed);

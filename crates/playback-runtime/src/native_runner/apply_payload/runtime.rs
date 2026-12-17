@@ -8,7 +8,7 @@ use super::super::system_scalars::{
 };
 use super::super::{
     json, velocity_curve_from_id, AudioOutputSet, AuxPriority, InstrumentDto, NativeRunner,
-    RuntimeConfigDto, SyncSource, Value, VoiceStealingMode,
+    RuntimeConfigDto, SyncSource, VoiceStealingMode,
 };
 use super::instrument_values::apply_instrument_payload;
 use super::mixer_values::apply_mixer_payload;
@@ -23,7 +23,6 @@ impl NativeRunner {
     pub(super) fn apply_runtime_ui_and_sound_payload(
         &mut self,
         runtime: &RuntimeConfigDto,
-        mapping_config: Option<&Value>,
     ) -> Result<(), String> {
         self.apply_sound_payload(runtime)?;
         self.dsp_config = runtime.dsp.unwrap_or_default();
@@ -41,17 +40,12 @@ impl NativeRunner {
         self.apply_midi_payload(runtime);
         self.apply_usb_payload(runtime);
         self.apply_recording_payload(runtime);
-        if let Some(mapping_config) = mapping_config {
-            self.base_mapping_config = serde_json::from_value(mapping_config.clone())
-                .map_err(|error| format!("invalid mappingConfig: {error}"))?;
-        }
         Ok(())
     }
 
     pub(super) fn apply_patch_runtime_payload(
         &mut self,
         runtime: &RuntimeConfigDto,
-        mapping_config: Option<&Value>,
     ) -> Result<(), String> {
         self.apply_sound_payload(runtime)?;
         self.dsp_config = runtime.dsp.unwrap_or_default();
@@ -66,10 +60,6 @@ impl NativeRunner {
             ),
         );
         self.apply_aux_mapping_payload(runtime);
-        if let Some(mapping_config) = mapping_config {
-            self.base_mapping_config = serde_json::from_value(mapping_config.clone())
-                .map_err(|error| format!("invalid mappingConfig: {error}"))?;
-        }
         Ok(())
     }
 

@@ -13,12 +13,6 @@ pub(super) fn validate_patch_fields(payload: &Value, current: &Value) -> Result<
                     .ok_or_else(|| "current configuration is missing runtimeConfig".to_string())?;
                 validate_value(value, template, "$.runtimeConfig")?;
             }
-            "mappingConfig" => {
-                let template = current
-                    .get("mappingConfig")
-                    .ok_or_else(|| "current configuration is missing mappingConfig".to_string())?;
-                validate_value(value, template, "$.mappingConfig")?;
-            }
             "system" => {
                 validate_object_keys(value, "$.system", SYSTEM_FIELDS)?;
             }
