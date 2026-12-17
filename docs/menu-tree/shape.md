@@ -532,8 +532,8 @@ Instrument rows offered as modulation, XY, and Aux targets:
   targets (Aux turns, Faders, MIDI CC In, XY, layer X/Y; no LFO), offered while their row shows:
   a mapped change stores them as the menu edit does, swaps the row on a mode change, and reaches
   the delay as a live parameter without resetting the slot; a target on `Time Note` steps through
-  the note values. An Aux binding to `Time` keeps working in note mode: its toast shows the stored
-  ms time, which the turn cannot change. `Spread` (`0..100`) widens only the final bus
+  the note values. A binding to `Time` is not stale in note mode: its toast shows the stored
+  ms time, which the turn cannot change (see the spec's rule on hidden timing rows). `Spread` (`0..100`) widens only the final bus
   output; with Mix 0 and Spread 100 there is no widening.
 - Rates, Slice and Release: the seven LFO types (Tremolo, Vibrato, Chorus, Flanger, Filter LFO,
   Wah, Auto Pan) have a `Rate Mode`, Glitch a `Slice Mode` and Duck a `Release Mode`, each working
