@@ -49,6 +49,10 @@ const fn rate_note(default: f64) -> FxParam {
     param("rateNote", "Rate Note", 0, 17, 1, 1.0, default)
 }
 
+/// A locked bus LFO's Phase: where in its wave it sits on the beat, in degrees as the instrument
+/// Vibrato's (0 the middle rising, 90 the top), from the bottom, where it always sat.
+const PHASE: FxParam = param("phaseDeg", "Phase", 0, 360, 5, 1.0, 270.0);
+
 /// Vibrato, Chorus and Flanger share their rows and ranges; only the defaults differ.
 const fn modulation(
     mix: f64,
@@ -56,11 +60,12 @@ const fn modulation(
     depth_ms: f64,
     base_ms: f64,
     feedback: f64,
-) -> [FxParam; 6] {
+) -> [FxParam; 7] {
     [
         param("mixPct", "Mix", 0, 100, 1, 1.0, mix),
         param("rateHz", "Rate", 2, 2000, 5, 100.0, 0.8),
         rate_note(rate_note_default),
+        PHASE,
         param("depthMs", "Depth", 0, 400, 1, 10.0, depth_ms),
         param("baseMs", "Base", 1, 800, 1, 10.0, base_ms),
         param("feedback", "Feedback", -95, 95, 1, 100.0, feedback),
@@ -73,10 +78,11 @@ const fn filter_sweep(
     rate_note_default: f64,
     center_hz: f64,
     q: f64,
-) -> [FxParam; 5] {
+) -> [FxParam; 6] {
     [
         param("rateHz", "Rate", 2, 2000, 5, 100.0, rate_hz),
         rate_note(rate_note_default),
+        PHASE,
         param("centerHz", "Center", 40, 12000, 20, 1.0, center_hz),
         param("depthPct", "Depth", 0, 100, 1, 1.0, 70.0),
         param("q", "Q", 25, 2000, 25, 100.0, q),
@@ -112,6 +118,7 @@ const FX_PARAMS: [(&str, &[FxParam]); 17] = [
         &[
             param("rateHz", "Rate", 5, 4000, 5, 100.0, 4.0),
             rate_note(5.0),
+            PHASE,
             param("depthPct", "Depth", 0, 100, 1, 1.0, 60.0),
         ],
     ),
@@ -153,6 +160,7 @@ const FX_PARAMS: [(&str, &[FxParam]); 17] = [
         &[
             param("rateHz", "Rate", 2, 2000, 5, 100.0, 0.5),
             rate_note(9.0),
+            PHASE,
             param("depthPct", "Depth", 0, 100, 1, 1.0, 100.0),
         ],
     ),

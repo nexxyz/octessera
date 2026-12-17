@@ -47,11 +47,12 @@ const COMPILED_KEYS: [&str; 2] = ["depthMs", "baseMs"];
 /// Settings the swept ones need to be heard: a flat EQ ignores its Mid Freq, Mid Q and Mix, and
 /// at 8% Chance a Glitch of 1/16 or longer never repeats in the render.
 const CONTEXT: [(&str, &str, f32); 2] = [("eq", "midGainDb", 9.0), ("glitch", "chancePct", 50.0)];
-/// A note's pulses and Phase Lock sound only with their Mode on Note, so they sweep there.
-const NOTE_MODE: [(&str, &str); 5] = [
+/// A note's pulses, Phase Lock and Phase sound only with their Mode on Note, so they sweep there.
+const NOTE_MODE: [(&str, &str); 6] = [
     ("timePulses", "timeMode"),
     ("ratePulses", "rateMode"),
     ("phaseLock", "rateMode"),
+    ("phaseDeg", "rateMode"),
     ("slicePulses", "sliceMode"),
     ("releasePulses", "releaseMode"),
 ];
@@ -229,7 +230,12 @@ fn difference_db(a: &[f32], b: &[f32]) -> f32 {
 fn sweep(kind: &str, render: fn(&str, &str, f32) -> Vec<f32>, findings: &mut Vec<String>) {
     for key in keys(kind) {
         let (min, max, default) = fx_param_saved_range(kind, &key).unwrap();
-        let mut values = vec![min, default, max];
+        let mut values = if key == "phaseDeg" {
+            // 0 and 360 are one point of the wave, so Phase sweeps its default against the top.
+            vec![default, 90.0]
+        } else {
+            vec![min, default, max]
+        };
         values.dedup();
         let renders: Vec<Vec<f32>> = values
             .iter()

@@ -28,6 +28,9 @@ pub(crate) struct TimingGroup {
     pub(crate) pulses: &'static [&'static str],
     /// The Phase Lock row, shown with the note rows.
     pub(crate) lock: Option<&'static str>,
+    /// A bus LFO's Phase row, shown under Phase Lock while the lock is on; the instrument
+    /// Vibrato's Phase also places each unlocked note, so it is no row of its timing group.
+    pub(crate) phase: Option<&'static str>,
 }
 
 const fn group(
@@ -48,13 +51,19 @@ const fn group(
         note,
         pulses,
         lock: None,
+        phase: None,
     }
 }
 
-/// An LFO's Rate Mode: Rate in Hz or a Rate Note, with Phase Lock in Note mode.
+/// An LFO's Rate Mode: Rate in Hz or a Rate Note, with Phase Lock in Note mode, and a bus LFO's
+/// Phase with it.
 const fn lfo_rate(section: TimingSection, kind: &'static str) -> TimingGroup {
     TimingGroup {
         lock: Some("phaseLock"),
+        phase: match section {
+            TimingSection::Fx => Some("phaseDeg"),
+            _ => None,
+        },
         ..group(
             section,
             kind,
@@ -174,18 +183,34 @@ impl TimingGroup {
             .chain(self.fixed.iter().copied())
             .chain(self.note.iter().copied())
             .chain(self.lock)
+            .chain(self.phase)
     }
 
-    /// Whether the mode `mode` hides `field`: the fixed rows in Note mode, the note rows and
-    /// Phase Lock in fixed mode.
+    /// Whether the mode `mode` hides `field`: the fixed rows in Note mode, the note rows, Phase
+    /// Lock and Phase in fixed mode. `slot_hides` also hides Phase while Phase Lock is off.
     pub(crate) fn hides(&self, mode: i64, field: &str) -> bool {
         if self.fixed.contains(&field) {
             mode == 1
-        } else if self.note.contains(&field) || self.lock == Some(field) {
+        } else if self.note.contains(&field)
+            || self.lock == Some(field)
+            || self.phase == Some(field)
+        {
             mode != 1
         } else {
             false
         }
+    }
+
+    /// Whether a bus or master FX slot's `params` hide `field`: what its Mode hides, and Phase
+    /// while Phase Lock is off.
+    pub(crate) fn slot_hides(&self, params: &Value, field: &str) -> bool {
+        let unlocked = || {
+            self.lock
+                .and_then(|lock| params.get(lock))
+                .and_then(lock_value)
+                == Some(false)
+        };
+        self.hides(self.mode_of(params), field) || (self.phase == Some(field) && unlocked())
     }
 
     /// Whether the Mode `mode` silences `field`: a fixed row in Note mode leaves a mapped or
@@ -247,11 +272,15 @@ pub(crate) fn timing_group(
     timing_groups(section, kind).find(|group| group.rows().any(|row| row == field))
 }
 
-/// Whether `field` is a Mode, note or Phase Lock row of any type's timing group in `section`.
+/// Whether `field` is a Mode, note, Phase Lock or Phase row of any type's timing group in
+/// `section`.
 pub(crate) fn is_switch_row(section: TimingSection, field: &str) -> bool {
     TIMING_GROUPS.iter().any(|group| {
         group.section == section
-            && (group.mode == field || group.note.contains(&field) || group.lock == Some(field))
+            && (group.mode == field
+                || group.note.contains(&field)
+                || group.lock == Some(field)
+                || group.phase == Some(field))
     })
 }
 
@@ -321,6 +350,20 @@ mod tests {
                 assert!(group.hides(0, note) && !group.hides(1, note));
             }
             assert!(!group.hides(0, group.mode) && !group.hides(1, group.mode));
+            for shown_with_notes in group.lock.into_iter().chain(group.phase) {
+                assert!(group.hides(0, shown_with_notes) && !group.hides(1, shown_with_notes));
+            }
+            if let Some(phase) = group.phase {
+                let locked = serde_json::json!({ group.mode: 1 });
+                let unlocked = serde_json::json!({ group.mode: 1, "phaseLock": false });
+                assert!(!group.slot_hides(&locked, phase) && group.slot_hides(&unlocked, phase));
+            }
+            assert_eq!(
+                group.phase.is_some(),
+                group.lock.is_some() && group.section == TimingSection::Fx,
+                "{}",
+                group.kind
+            );
         }
     }
 

@@ -95,7 +95,9 @@ fn apply_fx_slot_payload(slot: Option<&FxSlotDto>, target: &mut FxSlot, bus: boo
 
 fn sanitized_fx_params(params: &Value, slot_type: &str) -> Value {
     if slot_type == "delay" {
-        crate::delay_timing::normalized_delay_params(params)
+        crate::delay_timing::normalized_delay_params(
+            &crate::delay_timing::strip_invalid_timing_metadata(slot_type, params),
+        )
     } else {
         let mut params = crate::delay_timing::strip_invalid_timing_metadata(slot_type, params);
         if slot_type == "duck" {
@@ -110,5 +112,21 @@ fn sanitized_fx_params(params: &Value, slot_type: &str) -> Value {
             }
         }
         params
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::sanitized_fx_params;
+    use serde_json::json;
+
+    /// A saved Delay drops another type's Phase Lock and Phase rows on load, as every other type
+    /// does.
+    #[test]
+    fn a_delay_drops_stray_lfo_timing_rows() {
+        let params = json!({ "timeMs": 250, "phaseLock": true, "phaseDeg": 90 });
+        let loaded = sanitized_fx_params(&params, "delay");
+        assert!(loaded.get("phaseLock").is_none() && loaded.get("phaseDeg").is_none());
+        assert_eq!(loaded["timeMs"], 250);
     }
 }

@@ -55,7 +55,8 @@ pub(crate) fn normalized_delay_params(params: &Value) -> Value {
     Value::Object(object)
 }
 
-/// A bus or master FX type's params without another type's timing Mode or note rows.
+/// A bus or master FX type's params without another type's timing Mode, note, Phase Lock or Phase
+/// rows.
 pub(crate) fn strip_invalid_timing_metadata(slot_type: &str, params: &Value) -> Value {
     let mut params = params.clone();
     if let Some(object) = params.as_object_mut() {
@@ -71,6 +72,18 @@ pub(crate) fn strip_invalid_timing_metadata(slot_type: &str, params: &Value) -> 
 mod tests {
     use super::*;
     use crate::timing_units::{note_unit_to_pulses, NOTE_UNIT_OPTIONS};
+
+    /// A type without an LFO drops Phase and Phase Lock; a bus LFO keeps its Phase.
+    #[test]
+    fn stray_phase_rows_are_stripped_only_where_they_do_not_belong() {
+        let stray = json!({ "phaseDeg": 90, "phaseLock": true, "mixPct": 30 });
+        assert_eq!(
+            strip_invalid_timing_metadata("reverb", &stray),
+            json!({ "mixPct": 30 })
+        );
+        let phase = json!({ "phaseDeg": 90 });
+        assert_eq!(strip_invalid_timing_metadata("tremolo", &phase), phase);
+    }
 
     /// At a whole BPM a note's time is what whole-BPM integer rounding gave, to the ms.
     #[test]

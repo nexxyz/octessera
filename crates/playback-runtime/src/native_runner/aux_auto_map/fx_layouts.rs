@@ -117,7 +117,7 @@ impl NativeRunner {
                 let group = timing_group(TimingSection::Fx, kind, fixed)?;
                 let index = group.fixed.iter().position(|row| *row == fixed)?;
                 group
-                    .hides(group.mode_of(params), fixed)
+                    .slot_hides(params, fixed)
                     .then(|| group.note.get(index).copied())
                     .flatten()
             })

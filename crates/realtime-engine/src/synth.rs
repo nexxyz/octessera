@@ -7,6 +7,7 @@ mod engine_event;
 mod fx;
 mod fx_param;
 mod fx_param_glide;
+mod fx_param_ranges;
 mod fx_params;
 mod grid_lock;
 mod note_glide;

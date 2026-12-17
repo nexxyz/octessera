@@ -64,6 +64,7 @@ pub(in crate::native_runner) fn realtime_safe_fx_param_id(field: &str) -> Option
         "rateMode" => FxParamId::RateMode,
         "ratePulses" => FxParamId::RatePulses,
         "phaseLock" => FxParamId::PhaseLock,
+        "phaseDeg" => FxParamId::PhaseDeg,
         "sliceMode" => FxParamId::SliceMode,
         "slicePulses" => FxParamId::SlicePulses,
         "releaseMode" => FxParamId::ReleaseMode,

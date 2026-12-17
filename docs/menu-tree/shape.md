@@ -501,10 +501,10 @@ Instrument rows offered as modulation, XY, and Aux targets:
 |---|---|
 | `reverb` | Mix, Decay, Damp |
 | `delay` | Mix, Spread, Time Mode [ms \| note], Time (ms mode) or Time Note (note mode), Feedback |
-| `tremolo` | Rate Mode [Hz \| note], Rate (Hz mode) or Rate Note and Phase Lock (note mode), Depth |
-| `vibrato`, `chorus`, `flanger` | Mix, Rate Mode, Rate or Rate Note and Phase Lock, Depth, Base, Feedback |
-| `filter_lfo`, `wah` | Rate Mode, Rate or Rate Note and Phase Lock, Center, Depth, Q |
-| `auto_pan` | Rate Mode, Rate or Rate Note and Phase Lock, Depth |
+| `tremolo` | Rate Mode [Hz \| note], Rate (Hz mode) or Rate Note, Phase Lock and Phase (note mode, Phase while locked), Depth |
+| `vibrato`, `chorus`, `flanger` | Mix, Rate Mode, Rate or Rate Note, Phase Lock and Phase, Depth, Base, Feedback |
+| `filter_lfo`, `wah` | Rate Mode, Rate or Rate Note, Phase Lock and Phase, Center, Depth, Q |
+| `auto_pan` | Rate Mode, Rate or Rate Note, Phase Lock and Phase, Depth |
 | `vinyl` | Mix, Saturation, Crackle, Warp Depth |
 | `eq` | Mix, Low Gain, Mid Gain, High Gain (dB), Mid Freq, Mid Q |
 | `compressor` | Mix, Threshold, Ratio, Attack, Release, Makeup |
@@ -547,10 +547,17 @@ Instrument rows offered as modulation, XY, and Aux targets:
   0.02..20 Hz on the others; Slice 5..500 ms; Release 1..5000 ms). Switching back to Hz or ms
   writes the rate or time the note played at the clock's tempo into the fixed row once, so what
   you hear stays put. `Phase Lock` [Off | On] (`phaseLock`, default On) shows under `Rate Note` in
-  note mode only and pins the LFO's phase to the beat, the low point of what it moves on each
-  multiple of its note (see Phase Lock in the spec). The Mode,
-  note and Phase Lock rows are mapping targets like the Delay's (no LFO); an Aux turn on `Rate`,
-  `Slice` or `Rel` turns the row the Mode shows. Global FX slots offer none of these types.
+  note mode only and pins the LFO's phase to the beat, at its Phase (default the low point of
+  what it moves) on each multiple of its note (see Phase Lock in the spec). `Phase` [0..360] deg
+  step 5 (`phaseDeg`, default 270) shows under it only while Phase Lock is on in note mode, and
+  sets where in its wave the LFO sits on the beat, read as the instrument Vibrato's Phase: 0 the
+  middle rising, 90 the top, 270 the bottom (the low point, as before the row existed). Vibrato,
+  Chorus and Flanger move a delay time, so 90 is their longest delay and their pitch is highest
+  at 180 and lowest at 0. An edit eases the LFO onto its new grid. Turning Phase Lock off hides
+  it in place, as Rate Mode swaps its rows, and a binding to it then follows the hidden-row rule.
+  The Mode, note, Phase Lock and Phase rows are mapping targets like the Delay's (no LFO; Phase
+  takes whole steps like the instrument Vibrato's); an Aux turn on `Rate`, `Slice` or `Rel` turns
+  the row the Mode shows. Global FX slots offer none of these types.
 - Duck: `Source` lists `I1..I8`, then the other buses `B<n>` (never the duck's own bus). `Source Tap`
   stores `pre|post` and displays `Pre|Post`; a missing value in a legacy patch behaves as `pre`.
   `Threshold` is `0..1` (shown as `0..100`), `Amount` `0..100`, `Attack` `1..500 ms`, `Release`

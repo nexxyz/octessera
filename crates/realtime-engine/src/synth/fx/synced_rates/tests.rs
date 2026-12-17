@@ -115,6 +115,43 @@ fn a_locked_note_lfo_takes_its_phase_from_the_clock() {
     assert!((synced.rate_hz - 2.02).abs() < 1.0e-6, "the phase tempo");
 }
 
+/// Phase reads as the instrument Vibrato's: 270, the default, is the low point on the beat, as
+/// without the row; 90 puts the top there and 0 the middle rising, and a Phase edit glides onto
+/// the new grid instead of jumping.
+#[test]
+fn a_locked_lfo_sits_its_phase_on_the_beat() {
+    let on_the_beat = Beat {
+        pulse: 48.0,
+        ..Beat::DEFAULT
+    };
+    let locked_at = |phase: Option<f32>| {
+        let mut values = vec![("rateMode", json!(1)), ("ratePulses", json!(24))];
+        values.extend(phase.map(|phase| ("phaseDeg", json!(phase))));
+        let params = params("tremolo", &values);
+        let mut state = FxBusState::Tremolo { phase: 1.0 };
+        SyncedRates::resolved(&params, 120.0).lock_phase(&params, &mut state, &on_the_beat);
+        tremolo_phase(&state)
+    };
+    assert_eq!(locked_at(Some(270.0)), locked_at(None));
+    assert!((locked_at(None) - 1.5 * PI).abs() < 1.0e-6, "the bottom");
+    assert!((locked_at(Some(90.0)) - 0.5 * PI).abs() < 1.0e-6, "the top");
+    assert!(locked_at(Some(0.0)).abs() < 1.0e-6, "the middle rising");
+
+    let mut moved = params(
+        "tremolo",
+        &[("rateMode", json!(1)), ("ratePulses", json!(24))],
+    );
+    let mut state = FxBusState::Tremolo { phase: 1.0 };
+    let mut synced = SyncedRates::resolved(&moved, 120.0);
+    synced.lock_phase(&moved, &mut state, &on_the_beat);
+    let bottom = tremolo_phase(&state);
+    crate::synth::fx_param::apply_fx_param(&mut moved, FxParamId::PhaseDeg, 0.0);
+    synced.follow(&moved, &mut state, 120.0, 48_000);
+    synced.lock_phase(&moved, &mut state, &on_the_beat);
+    assert_eq!(tremolo_phase(&state), bottom, "no jump");
+    assert!(synced.rate_hz > 2.0, "it glides ahead onto the new grid");
+}
+
 #[test]
 fn an_unlocked_or_fixed_lfo_keeps_its_own_phase() {
     for values in [

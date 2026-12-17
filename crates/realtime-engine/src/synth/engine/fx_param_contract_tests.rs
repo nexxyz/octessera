@@ -47,6 +47,7 @@ fn fx_param_ids_match_the_exact_camel_case_bridge_names() {
         (FxParamId::SlicePulses, "slicePulses"),
         (FxParamId::ReleaseMode, "releaseMode"),
         (FxParamId::ReleasePulses, "releasePulses"),
+        (FxParamId::PhaseDeg, "phaseDeg"),
     ];
     assert_eq!(expected.len(), FxParamId::ALL.len());
     for ((id, name), expected_id) in expected.into_iter().zip(FxParamId::ALL) {
@@ -123,11 +124,16 @@ struct FxParamBits {
     variant: u8,
     floats: [u32; 6],
     integers: [usize; 2],
-    sync: [u32; 3],
+    sync: [u32; 4],
 }
 
-fn sync_bits(sync: ClockSync) -> [u32; 3] {
-    [u32::from(sync.mode), sync.pulses.to_bits(), u32::from(sync.lock)]
+fn sync_bits(sync: ClockSync) -> [u32; 4] {
+    [
+        u32::from(sync.mode),
+        sync.pulses.to_bits(),
+        u32::from(sync.lock),
+        sync.phase_deg.to_bits(),
+    ]
 }
 
 fn fx_param_bits(params: FxBusParams) -> FxParamBits {
@@ -135,7 +141,7 @@ fn fx_param_bits(params: FxBusParams) -> FxParamBits {
         variant: 0,
         floats: [0; 6],
         integers: [0; 2],
-        sync: [0; 3],
+        sync: [0; 4],
     };
     match params {
         FxBusParams::None => {}
