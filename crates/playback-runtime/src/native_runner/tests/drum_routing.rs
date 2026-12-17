@@ -1,5 +1,5 @@
 use super::super::algorithm::LinkRoutingInput;
-use super::super::modulation::sampler::apply_sampler_assignments_for_instruments_routed;
+use super::super::modulation::tile_routing::route_tile_events;
 use super::*;
 
 fn intent(x: usize, y: usize) -> platform_core::TileTriggerIntent {
@@ -47,7 +47,7 @@ fn hits(messages: &[RunnerMessage]) -> Vec<crate::protocol::TileHit> {
 fn paired_intents_select_world_tiles_not_melodic_notes_and_unpaired_notes_are_silent() {
     let runner = drum_runner();
     let instruments = &runner.instruments;
-    let routed = apply_sampler_assignments_for_instruments_routed(
+    let routed = route_tile_events(
         vec![note(), note(), note()],
         &[intent(2, 0), intent(3, 0), intent(2, 1)],
         0,
@@ -92,7 +92,7 @@ fn paired_intents_select_world_tiles_not_melodic_notes_and_unpaired_notes_are_si
                 .unwrap(),
         9
     );
-    let unpaired = apply_sampler_assignments_for_instruments_routed(
+    let unpaired = route_tile_events(
         vec![
             note(),
             MusicalEvent::NoteOff {
@@ -118,7 +118,7 @@ fn missing_or_malformed_tile_tune_plays_at_zero_and_out_of_range_clamps_like_the
         .unwrap()
         .remove("tuneSemis");
     let route = |runner: &NativeRunner| {
-        apply_sampler_assignments_for_instruments_routed(
+        route_tile_events(
             vec![note()],
             &[intent(2, 0)],
             0,
@@ -213,7 +213,7 @@ fn saved_hold_is_effectively_oneshot_and_probability_zero_blocks_behavior_hits()
     payload["runtimeConfig"]["instruments"][0]["noteOff"] = json!("cut");
     runner.apply_config_payload(payload).unwrap();
     runner.messages_without_snapshot().unwrap();
-    assert!(!crate::native_runner::modulation::sampler::holds_keys(
+    assert!(!crate::native_runner::modulation::tile_routing::holds_keys(
         &runner.instruments[0]
     ));
     let press = device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 0 }));

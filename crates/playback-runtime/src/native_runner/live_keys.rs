@@ -12,9 +12,7 @@
 use super::held_keys::KeyEvent;
 use super::instrument_runtime::trigger_target;
 use super::link_step_span::StepSpan;
-use super::modulation::{
-    apply_sampler_assignments_for_instruments_routed, shape_routed_velocities, RoutedMusicalEvents,
-};
+use super::modulation::{route_tile_events, shape_routed_velocities, RoutedMusicalEvents};
 use super::{NativeLinkLayer, NativeRunner, GRID_WIDTH, INSTRUMENT_COUNT};
 use crate::timing_units::LinkDelay;
 use platform_core::{
@@ -198,7 +196,7 @@ impl NativeRunner {
         let transpose_offset = self.play_transpose_offset_for_layer(layer_index);
         let route = |intent: TileTriggerIntent| {
             let mapped = map_intents_to_musical_events(&[intent], &mapping);
-            let mut routed = apply_sampler_assignments_for_instruments_routed(
+            let mut routed = route_tile_events(
                 mapped.events,
                 &mapped.event_intents,
                 0,

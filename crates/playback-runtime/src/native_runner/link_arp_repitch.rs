@@ -10,7 +10,7 @@
 use super::instrument_runtime::trigger_target;
 use super::link_arp_order::NoteId;
 use super::link_arp_pool::PoolKey;
-use super::modulation::sampler::press_at_lanes;
+use super::modulation::tile_routing::press_at_lanes;
 use super::modulation::RoutedMusicalEvents;
 use super::{ArpMode, NativeRunner, GRID_HEIGHT, GRID_WIDTH};
 use platform_core::{

@@ -21,7 +21,7 @@ use defaults::{
 use grid_assign::GridAssign;
 use modulation::keys::{parse_behavior_setting_key, parse_instrument_binding_key};
 #[cfg(test)]
-use modulation::sampler::sampler_assignment_velocity;
+use modulation::tile_routing::sampler_assignment_velocity;
 use platform_core::{
     AxisStrategy, BehaviorActionInput, BehaviorConfigItem, BehaviorConfigItemType, DeviceInput,
     GlobalSoundConfig, GridInteraction, InterpretationProfile, NativeBehavior, NativeBehaviorState,
@@ -309,7 +309,7 @@ use link_payload::*;
 use local_patch_document::*;
 use modulation::instrument_numeric::*;
 use modulation::process::ModulationProcessState;
-use modulation::sampler::RoutedMusicalEvents;
+use modulation::tile_routing::RoutedMusicalEvents;
 use native_layer::NativeLayer;
 use outbox::NativeRunnerOutbox;
 use pan_position::*;

@@ -309,7 +309,7 @@ fn fm_scalar_outbox_coalesces_and_replacement_advances_generation() {
 
 #[test]
 fn fm_held_notes_transpose_and_route_to_internal_audio_on_the_original_slot() {
-    use crate::native_runner::modulation::sampler::apply_sampler_assignments_for_instruments_routed;
+    use crate::native_runner::modulation::tile_routing::route_tile_events;
 
     let mut instrument = NativeInstrumentSlot::new(0);
     instrument.kind = InstrumentType::Fm;
@@ -326,7 +326,7 @@ fn fm_held_notes_transpose_and_route_to_internal_audio_on_the_original_slot() {
         kind: platform_core::TileTriggerKind::Activate,
     };
     let mut held = crate::native_runner::held_keys::HeldKeys::default();
-    let note_on = apply_sampler_assignments_for_instruments_routed(
+    let note_on = route_tile_events(
         vec![MusicalEvent::NoteOn {
             channel: 0,
             note: 60,
@@ -355,7 +355,7 @@ fn fm_held_notes_transpose_and_route_to_internal_audio_on_the_original_slot() {
         "fx_bus_2"
     );
 
-    let note_off = apply_sampler_assignments_for_instruments_routed(
+    let note_off = route_tile_events(
         vec![MusicalEvent::NoteOff {
             channel: 0,
             note: 60,

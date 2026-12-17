@@ -13,7 +13,7 @@ use super::link_arp_clock::{first_turn, is_due, turn_after, turn_length, ArpTime
 use super::link_arp_order::{shifted, Pattern, PatternNote};
 use super::link_arp_pool::{LinkArpState, Upcoming};
 use super::link_step_span::POSITIONS_PER_PULSE;
-use super::modulation::sampler::{lane_controls, press_at_lanes};
+use super::modulation::tile_routing::{lane_controls, press_at_lanes};
 use super::modulation::RoutedMusicalEvents;
 use super::{ArpMode, InstrumentType, NativeLinkArp, NativeRunner, RuntimeTransportState};
 use crate::protocol::MIN_NOTE_DURATION_MS;

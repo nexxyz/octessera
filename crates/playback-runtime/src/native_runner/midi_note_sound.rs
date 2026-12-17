@@ -5,7 +5,7 @@
 
 use super::drum_config::drum_voice_midi_note;
 use super::held_keys::Sound;
-use super::modulation::sampler::{drum_hit_for_intent, sampler_hit_for_intent};
+use super::modulation::tile_routing::{drum_hit_for_intent, sampler_hit_for_intent};
 use super::{InstrumentType, NativeInstrumentSlot, GRID_HEIGHT, GRID_WIDTH};
 use crate::protocol::TileHit;
 use crate::runtime::MidiNote;

@@ -8,7 +8,7 @@
 use super::held_keys::{KeyEvent, KeyPress};
 use super::live_keys::LiveFinger;
 use super::midi_note_sound::keyboard_sound;
-use super::modulation::sampler::{holds_keys, note_off_cuts, shape_press_velocity};
+use super::modulation::tile_routing::{holds_keys, note_off_cuts, shape_press_velocity};
 use super::modulation::{shape_routed_velocities, RoutedMusicalEvents};
 use super::LAYER_COUNT;
 use super::{InstrumentType, NativeRunner};

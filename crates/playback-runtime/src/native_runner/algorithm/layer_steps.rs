@@ -3,7 +3,7 @@ use super::{
     NativeRunner, ScanMode, SyncSource, TickPhase,
 };
 use crate::native_runner::link_step_span::{StepSpan, POSITIONS_PER_PULSE};
-use crate::native_runner::modulation::sampler::holds_keys;
+use crate::native_runner::modulation::tile_routing::holds_keys;
 use crate::native_runner::RoutedMusicalEvents;
 use crate::pulse_stage_profile::PulseStage;
 use platform_core::{NativeBehaviorState, TileTriggerIntent};

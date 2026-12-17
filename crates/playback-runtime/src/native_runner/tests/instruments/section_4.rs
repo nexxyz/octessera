@@ -1,5 +1,5 @@
 use super::*;
-use crate::native_runner::modulation::sampler::apply_sampler_assignments_for_instruments_routed;
+use crate::native_runner::modulation::tile_routing::route_tile_events;
 
 #[test]
 pub(crate) fn play_transpose_offsets_note_based_routes_but_not_default_sampler_tiles() {
@@ -9,7 +9,7 @@ pub(crate) fn play_transpose_offsets_note_based_routes_but_not_default_sampler_t
         degree: 0,
         kind: platform_core::TileTriggerKind::Activate,
     };
-    let synth = apply_sampler_assignments_for_instruments_routed(
+    let synth = route_tile_events(
         vec![MusicalEvent::NoteOn {
             channel: 0,
             note: 60,
@@ -28,7 +28,7 @@ pub(crate) fn play_transpose_offsets_note_based_routes_but_not_default_sampler_t
         [MusicalEvent::NoteOn { note: 67, .. }]
     ));
 
-    let midi = apply_sampler_assignments_for_instruments_routed(
+    let midi = route_tile_events(
         vec![MusicalEvent::NoteOn {
             channel: 0,
             note: 60,
@@ -62,7 +62,7 @@ pub(crate) fn play_transpose_offsets_note_based_routes_but_not_default_sampler_t
     ));
 
     let sampler_hit = |follow_transpose: bool, follow_pitch: bool, note: u8| {
-        apply_sampler_assignments_for_instruments_routed(
+        route_tile_events(
             vec![MusicalEvent::NoteOn {
                 channel: 0,
                 note,
@@ -134,7 +134,7 @@ pub(crate) fn play_transpose_note_off_uses_original_transposed_note() {
         ..NativeInstrumentSlot::new(0)
     }];
     let mut active_notes = crate::native_runner::held_keys::HeldKeys::default();
-    let note_on = apply_sampler_assignments_for_instruments_routed(
+    let note_on = route_tile_events(
         vec![MusicalEvent::NoteOn {
             channel: 0,
             note: 60,
@@ -153,7 +153,7 @@ pub(crate) fn play_transpose_note_off_uses_original_transposed_note() {
         [MusicalEvent::NoteOn { note: 67, .. }]
     ));
 
-    let note_off = apply_sampler_assignments_for_instruments_routed(
+    let note_off = route_tile_events(
         vec![MusicalEvent::NoteOff {
             channel: 0,
             note: 60,
@@ -186,7 +186,7 @@ pub(crate) fn a_release_ends_every_voice_its_key_still_sounds_on_a_one_shot_inst
     }];
     let mut active_notes = crate::native_runner::held_keys::HeldKeys::default();
 
-    let _ = apply_sampler_assignments_for_instruments_routed(
+    let _ = route_tile_events(
         vec![MusicalEvent::NoteOn {
             channel: 0,
             note: 60,
@@ -206,7 +206,7 @@ pub(crate) fn a_release_ends_every_voice_its_key_still_sounds_on_a_one_shot_inst
         "a One-Shot key is not held down"
     );
 
-    let _ = apply_sampler_assignments_for_instruments_routed(
+    let _ = route_tile_events(
         vec![MusicalEvent::NoteOn {
             channel: 0,
             note: 60,
@@ -220,7 +220,7 @@ pub(crate) fn a_release_ends_every_voice_its_key_still_sounds_on_a_one_shot_inst
         0,
     )
     .sounded_through(&mut active_notes, &instruments);
-    let note_off = apply_sampler_assignments_for_instruments_routed(
+    let note_off = route_tile_events(
         vec![MusicalEvent::NoteOff {
             channel: 0,
             note: 60,
@@ -264,7 +264,7 @@ pub(crate) fn sampler_hold_release_uses_the_final_routed_note_without_intent() {
     }];
     let mut active_notes = crate::native_runner::held_keys::HeldKeys::default();
 
-    let note_on = apply_sampler_assignments_for_instruments_routed(
+    let note_on = route_tile_events(
         vec![MusicalEvent::NoteOn {
             channel: 0,
             note: 60,
@@ -288,7 +288,7 @@ pub(crate) fn sampler_hold_release_uses_the_final_routed_note_without_intent() {
         }]
     ));
 
-    let note_off = apply_sampler_assignments_for_instruments_routed(
+    let note_off = route_tile_events(
         vec![MusicalEvent::NoteOff {
             channel: 0,
             note: 60,
@@ -327,7 +327,7 @@ pub(crate) fn play_transpose_tracks_clamped_explicit_release_notes() {
         ..NativeInstrumentSlot::new(0)
     }];
     let mut active_notes = crate::native_runner::held_keys::HeldKeys::default();
-    let _ = apply_sampler_assignments_for_instruments_routed(
+    let _ = route_tile_events(
         vec![MusicalEvent::NoteOn {
             channel: 0,
             note: 127,
@@ -341,7 +341,7 @@ pub(crate) fn play_transpose_tracks_clamped_explicit_release_notes() {
         7,
     )
     .sounded_through(&mut active_notes, &instruments);
-    let note_off = apply_sampler_assignments_for_instruments_routed(
+    let note_off = route_tile_events(
         vec![MusicalEvent::NoteOff {
             channel: 0,
             note: 127,

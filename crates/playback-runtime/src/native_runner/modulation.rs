@@ -7,10 +7,10 @@ use self::keys::{
     parse_instrument_binding_key, parse_link_binding_key,
 };
 use self::mapping_settings::mapping_setting_kind;
-pub(super) use self::sampler::{
-    apply_sampler_assignments_for_instruments_routed, shape_routed_velocities, RoutedMusicalEvents,
-};
 use self::source::{ModulationAxis, ModulationSourceId};
+pub(super) use self::tile_routing::{
+    route_tile_events, shape_routed_velocities, RoutedMusicalEvents,
+};
 use self::value::axis_norm;
 use super::fx_param_specs::fx_field_param;
 use super::link_fields::apply_link_binding_value;
@@ -322,10 +322,10 @@ pub(super) mod process_audio;
 mod process_sources;
 mod process_transient;
 pub(super) mod process_values;
-pub(super) mod sampler;
 pub(super) mod source;
 pub(super) mod target;
 pub(super) mod target_table;
+pub(super) mod tile_routing;
 pub(super) use target_table::instrument_field_target;
 pub(super) mod tempo;
 pub(in crate::native_runner) mod value;

@@ -243,14 +243,14 @@ fn unknown_catalog_ids_and_invalid_slots_leave_patch_and_audio_unchanged() {
 fn a_factory_drum_kit_on_a_hold_slot_holds_no_keys() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.instruments[1].note_behavior = NoteBehavior::Hold;
-    assert!(crate::native_runner::modulation::sampler::holds_keys(
+    assert!(crate::native_runner::modulation::tile_routing::holds_keys(
         &runner.instruments[1]
     ));
     runner
         .execute_confirmed_action(factory_load(FactoryLoadKind::DrumKit, 1, "heavy"))
         .unwrap();
     assert_eq!(runner.instruments[1].kind, InstrumentType::Drum);
-    assert!(!crate::native_runner::modulation::sampler::holds_keys(
+    assert!(!crate::native_runner::modulation::tile_routing::holds_keys(
         &runner.instruments[1]
     ));
 }

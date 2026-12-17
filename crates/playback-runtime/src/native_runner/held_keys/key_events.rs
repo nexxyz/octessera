@@ -1,7 +1,7 @@
 //! What the held keys hear: the presses, releases and controls a step, live input or a Delay
 //! sends them, in order, and what a pressed key sounds as.
 
-use super::super::modulation::sampler::tile_release;
+use super::super::modulation::tile_routing::tile_release;
 use super::super::modulation::RoutedMusicalEvents;
 use crate::protocol::TileHit;
 use platform_core::MusicalEvent;
@@ -100,7 +100,8 @@ pub(in crate::native_runner) struct KeyPress {
     pub(in crate::native_runner) cuts: bool,
     /// The tile it was pressed from, for each Arp turn to play it at the X/Y lanes as they are
     /// then; None for a key from no tile.
-    pub(in crate::native_runner) lane_source: Option<super::super::modulation::sampler::LaneSource>,
+    pub(in crate::native_runner) lane_source:
+        Option<super::super::modulation::tile_routing::LaneSource>,
     /// The tile its On came from, or on a scan the lane, whose Off drops it while it waits for
     /// its Delay or Retrig; None for Notes In and events with no tile.
     pub(in crate::native_runner) origin: Option<u8>,

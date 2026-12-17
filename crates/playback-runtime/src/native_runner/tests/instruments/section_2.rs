@@ -1,7 +1,5 @@
 use super::*;
-use crate::native_runner::modulation::sampler::{
-    apply_sampler_assignments_for_instruments, apply_sampler_assignments_for_instruments_routed,
-};
+use crate::native_runner::modulation::tile_routing::{route_tile_events, sounded_tile_events};
 
 #[test]
 pub(crate) fn play_fx_payload_sanitizes_type_target_and_params() {
@@ -175,7 +173,7 @@ pub(crate) fn link_velocity_and_filter_lanes_modulate_mapped_events() {
     }];
 
     let synths = (0..3).map(NativeInstrumentSlot::new).collect::<Vec<_>>();
-    let out = apply_sampler_assignments_for_instruments(events, &intents, 0, &synths, Some(&sense));
+    let out = sounded_tile_events(events, &intents, 0, &synths, Some(&sense));
 
     assert!(matches!(
         out.as_slice(),
@@ -213,7 +211,7 @@ pub(crate) fn midi_instrument_channel_remaps_note_and_cc_events() {
         kind: platform_core::TileTriggerKind::Activate,
     };
 
-    let out = apply_sampler_assignments_for_instruments(
+    let out = sounded_tile_events(
         vec![MusicalEvent::NoteOn {
             channel: 0,
             note: 60,
@@ -253,7 +251,7 @@ pub(crate) fn midi_instrument_slot_two_routes_only_to_midi_channel_one() {
     };
 
     let mut held = crate::native_runner::held_keys::HeldKeys::default();
-    let routed = apply_sampler_assignments_for_instruments_routed(
+    let routed = route_tile_events(
         vec![MusicalEvent::NoteOn {
             channel: 2,
             note: 64,
@@ -279,7 +277,7 @@ pub(crate) fn midi_instrument_slot_two_routes_only_to_midi_channel_one() {
     ));
 
     instruments[2].midi_enabled = false;
-    let muted = apply_sampler_assignments_for_instruments_routed(
+    let muted = route_tile_events(
         vec![MusicalEvent::NoteOn {
             channel: 2,
             note: 64,
@@ -297,7 +295,7 @@ pub(crate) fn midi_instrument_slot_two_routes_only_to_midi_channel_one() {
     assert!(muted.midi.is_empty());
 
     instruments[2].midi_enabled = true;
-    let note_off = apply_sampler_assignments_for_instruments_routed(
+    let note_off = route_tile_events(
         vec![MusicalEvent::NoteOff {
             channel: 2,
             note: 64,
@@ -319,7 +317,7 @@ pub(crate) fn midi_instrument_slot_two_routes_only_to_midi_channel_one() {
     ));
 
     instruments[2].midi_enabled = false;
-    let muted_note_off = apply_sampler_assignments_for_instruments_routed(
+    let muted_note_off = route_tile_events(
         vec![MusicalEvent::NoteOff {
             channel: 2,
             note: 64,

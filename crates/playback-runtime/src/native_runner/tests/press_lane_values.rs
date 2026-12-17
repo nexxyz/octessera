@@ -140,7 +140,7 @@ fn tile_press_with_cutoff(x: usize, cutoff_value: u8, pitch: u8, velocity: u8) -
     let KeyEvent::Press(mut key) = press(pitch, velocity) else {
         unreachable!("a press");
     };
-    key.lane_source = Some(crate::native_runner::modulation::sampler::LaneSource {
+    key.lane_source = Some(crate::native_runner::modulation::tile_routing::LaneSource {
         intent: platform_core::TileTriggerIntent {
             x,
             y: 0,

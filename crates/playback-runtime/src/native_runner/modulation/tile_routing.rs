@@ -31,29 +31,22 @@ pub(in crate::native_runner) use tile_hits::{
 };
 
 #[cfg(test)]
-pub(in crate::native_runner) fn apply_sampler_assignments_for_instruments(
+pub(in crate::native_runner) fn sounded_tile_events(
     events: Vec<MusicalEvent>,
     intents: &[TileTriggerIntent],
     mapped_event_offset: usize,
     instruments: &[super::super::NativeInstrumentSlot],
     sense: Option<&NativeLinkLayer>,
 ) -> Vec<MusicalEvent> {
-    let routed = apply_sampler_assignments_for_instruments_routed(
-        events,
-        intents,
-        mapped_event_offset,
-        instruments,
-        sense,
-        0,
-    )
-    .sounded(instruments);
+    let routed = route_tile_events(events, intents, mapped_event_offset, instruments, sense, 0)
+        .sounded(instruments);
     routed.audio.into_iter().chain(routed.midi).collect()
 }
 
 /// Routes a step's events: each note-on becomes a press of the key the event names, sounding as
 /// its instrument plays it now (Play Transpose, MIDI channel, Drum or Sampler tile); each note-off
 /// a release of that key. A press takes its Note Mode and Gate when it lands.
-pub(in crate::native_runner) fn apply_sampler_assignments_for_instruments_routed(
+pub(in crate::native_runner) fn route_tile_events(
     events: Vec<MusicalEvent>,
     intents: &[TileTriggerIntent],
     mapped_event_offset: usize,

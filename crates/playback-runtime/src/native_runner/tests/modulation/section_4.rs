@@ -1,6 +1,6 @@
 use super::*;
 use crate::native_runner::link_fields::apply_link_binding_value;
-use crate::native_runner::modulation::sampler::{
+use crate::native_runner::modulation::tile_routing::{
     bend_lane_position, bend_share_from_intent, cc_events_from_intent, value_from_lane,
     velocity_from_intent,
 };

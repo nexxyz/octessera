@@ -3,7 +3,7 @@
 //! instrument's Note Off cuts. Off gives the note no release of its own.
 
 use super::held_keys::KeyEvent;
-use super::modulation::sampler::{holds_keys, note_off_cuts};
+use super::modulation::tile_routing::{holds_keys, note_off_cuts};
 use super::{InstrumentType, NativeInstrumentSlot, NativeRunner};
 use crate::delay_timing::clamp_visible_bpm;
 use crate::native_menu::{NativeMenuNoteGate, NOTE_GATE_MS};
