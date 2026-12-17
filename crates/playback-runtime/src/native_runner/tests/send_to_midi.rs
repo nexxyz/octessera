@@ -290,3 +290,38 @@ fn a_filter_lane_switched_off_sends_no_midi_copy_middle_while_another_layer_play
         .iter()
         .any(|message| message[0] == 0xB0 && message[1] == 74));
 }
+
+/// Under Send MIDI `all`, with no other lane on the copy's channel, a Cutoff lane switched off
+/// tells the engine 64 and then forgets the CC, and MIDI out gets the copy's 64 once.
+#[test]
+fn a_filter_lane_switched_off_sends_the_engine_64_then_forget_and_one_midi_copy() {
+    let mut rig = Rig::new("synth");
+    rig.turn_send_to_midi(1);
+    rig.press_tile();
+    rig.take_midi();
+    rig.host.musical_events.clear();
+    let key = "layers.0.link.x.filterCutoff.enabled";
+    assert!(rig.runner.menu.set_bool_value_for_key(key, false));
+    rig.runner.apply_or_schedule_menu_key(key).unwrap();
+    rig.input(json!({ "type": "other" }));
+    let slot_ccs: Vec<(u8, u8)> = rig
+        .host
+        .musical_events
+        .iter()
+        .filter_map(|event| match *event {
+            MusicalEvent::Cc {
+                channel: 0,
+                controller: controller @ (71 | 74 | 135),
+                value,
+            } => Some((controller, value)),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(slot_ccs, vec![(74, 64), (135, 74)]);
+    let copies: Vec<Vec<u8>> = rig
+        .take_midi()
+        .into_iter()
+        .filter(|message| message[0] & 0xF0 == 0xB0 && matches!(message[1], 71 | 74))
+        .collect();
+    assert_eq!(copies, vec![vec![0xB0, 74, 64]]);
+}

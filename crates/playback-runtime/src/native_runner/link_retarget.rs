@@ -155,7 +155,7 @@ impl NativeRunner {
         let driven = [0, 1].map(|kind| {
             (0..super::INSTRUMENT_COUNT)
                 .filter(|slot| reached[kind] >> slot & 1 == 1)
-                .filter_map(|slot| self.filter_wire_channel(slot, copied))
+                .filter_map(|slot| self.filter_destination(slot, copied)?.1)
                 .fold(0u16, |channels, channel| channels | 1 << channel)
         });
         let mut reset = [0u16; 2];
@@ -182,18 +182,23 @@ impl NativeRunner {
             .fold(0u16, |mask, routing| mask | routing.target_slots())
     }
 
-    /// The MIDI channel `slot`'s filter CCs reach gear on: a MIDI Inst.'s or MIDI Drum's own, or
-    /// an internal slot's own number while Send MIDI copies it (`copied`).
-    fn filter_wire_channel(&self, slot: usize, copied: u16) -> Option<u8> {
+    /// Where `slot`'s filter CCs go: whether it is a MIDI slot rather than an internal one, and
+    /// the MIDI channel they reach gear on, a MIDI Inst.'s or MIDI Drum's own or an internal
+    /// slot's own number while Send MIDI copies it (`copied`). None for an Off slot.
+    fn filter_destination(&self, slot: usize, copied: u16) -> Option<(bool, Option<u8>)> {
         let instrument = self.instruments.get(slot)?;
         match instrument.kind {
-            InstrumentType::Midi | InstrumentType::MidiDrum => instrument.midi_output_channel(),
+            InstrumentType::Midi | InstrumentType::MidiDrum => {
+                Some((true, instrument.midi_output_channel()))
+            }
             InstrumentType::None => None,
             InstrumentType::Synth
             | InstrumentType::Sampler
             | InstrumentType::Fm
             | InstrumentType::Pluck
-            | InstrumentType::Drum => (copied >> slot & 1 == 1).then_some(slot as u8),
+            | InstrumentType::Drum => {
+                Some((false, (copied >> slot & 1 == 1).then_some(slot as u8)))
+            }
         }
     }
 
@@ -201,20 +206,18 @@ impl NativeRunner {
     /// 64 unless that channel is in `busy`, an internal slot's 64 going out as its Send MIDI copy.
     /// Returns the channel bit it reset, if any.
     fn neutralize_filter_cc(&mut self, slot: usize, controller: u8, busy: u16, copied: u16) -> u16 {
-        let Some(kind) = self.instruments.get(slot).map(|instrument| instrument.kind) else {
+        let Some((midi, wire)) = self.filter_destination(slot, copied) else {
             return 0;
         };
-        let claimed = self
-            .filter_wire_channel(slot, copied)
-            .filter(|channel| busy >> channel & 1 == 0);
+        let claimed = wire.filter(|channel| busy >> channel & 1 == 0);
         let middle = |channel| platform_core::MusicalEvent::Cc {
             channel,
             controller,
             value: 64,
         };
-        if kind.is_midi() {
+        if midi {
             self.pending_note_offs.midi.extend(claimed.map(middle));
-        } else if kind != InstrumentType::None {
+        } else {
             let audio = &mut self.pending_note_offs.audio;
             audio.extend(claimed.map(|_| middle(slot as u8)));
             audio.push(platform_core::MusicalEvent::Cc {

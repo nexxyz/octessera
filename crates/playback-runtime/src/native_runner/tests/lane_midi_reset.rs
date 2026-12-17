@@ -173,25 +173,36 @@ fn a_shared_midi_channel_gets_one_filter_64_and_none_while_another_lane_plays_it
 }
 
 /// A layer that leaves the MIDI Drum but keeps its Filter lane on the MIDI Inst. sharing the
-/// drum's channel sends that channel no 64: the lane still plays the gear there.
+/// drum's channel sends that channel no 64: the lane still plays the gear there. With the MIDI
+/// Inst. on another channel the same move gives the drum's channel its 64.
 #[test]
 fn a_layer_leaving_one_slot_of_a_channel_it_still_plays_sends_no_filter_64() {
     for controller in [74, 71] {
-        let mut runner = shared_channel_runner();
-        runner.layers[0].link.deactivate.slot = 1;
-        set_filter_lane(&mut runner.layers[0].link, controller, true);
-        runner.rebuild_menu();
-        for key in [
-            "layers.0.link.mapping.activate.slot",
-            "layers.0.link.mapping.stable.slot",
-            "layers.0.link.liveInst",
+        for (inst_channel, expected) in [
+            (CHANNEL, vec![]),
+            (CHANNEL + 1, vec![(CHANNEL, controller, 64)]),
         ] {
-            runner.edit_menu_key(key, 1).unwrap();
+            let mut runner = shared_channel_runner();
+            runner.instruments[1].midi_channel = inst_channel + 1;
+            runner.layers[0].link.deactivate.slot = 1;
+            set_filter_lane(&mut runner.layers[0].link, controller, true);
+            runner.rebuild_menu();
+            for key in [
+                "layers.0.link.mapping.activate.slot",
+                "layers.0.link.mapping.stable.slot",
+                "layers.0.link.liveInst",
+            ] {
+                runner.edit_menu_key(key, 1).unwrap();
+            }
+            assert_eq!(runner.layers[0].link.activate.slot, 1);
+            assert_eq!(runner.layers[0].link.live_slot, 1);
+            let messages = runner.messages_without_snapshot().unwrap();
+            assert_eq!(
+                midi_filter_ccs(&messages),
+                expected,
+                "{controller} {inst_channel}"
+            );
         }
-        assert_eq!(runner.layers[0].link.activate.slot, 1);
-        assert_eq!(runner.layers[0].link.live_slot, 1);
-        let messages = runner.messages_without_snapshot().unwrap();
-        assert!(midi_filter_ccs(&messages).is_empty(), "{controller}");
     }
 }
 
