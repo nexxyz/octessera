@@ -95,7 +95,12 @@ fn handle_connection(inner: &Arc<TransferInner>, stream: &mut TcpStream) {
         );
         return;
     }
-    if request.path != "/" && !authorized(inner, request.headers.get("x-octessera-transfer-code")) {
+    let transfer = matches!(
+        (request.method.as_str(), request.path.as_str()),
+        ("GET", "/export") | ("POST", "/restore")
+    );
+    let code = request.headers.get("x-octessera-transfer-code");
+    if request.path != "/" && !authorized(inner, code, transfer) {
         respond(
             stream,
             401,
@@ -104,6 +109,7 @@ fn handle_connection(inner: &Arc<TransferInner>, stream: &mut TcpStream) {
         );
         return;
     }
+    let _in_flight = transfer.then_some(InFlight(inner));
     match (request.method.as_str(), request.path.as_str()) {
         ("GET", "/") => respond(
             stream,
@@ -111,13 +117,9 @@ fn handle_connection(inner: &Arc<TransferInner>, stream: &mut TcpStream) {
             "text/html; charset=utf-8",
             b"<h1>Octessera transfer</h1>",
         ),
-        ("GET", "/export") => in_flight(inner, || {
-            handle_export(inner, stream, request.query.as_deref())
-        }),
+        ("GET", "/export") => handle_export(inner, stream, request.query.as_deref()),
         ("GET", "/restore/status") => handle_restore_status(inner, stream),
-        ("POST", "/restore") => in_flight(inner, || {
-            handle_restore_upload(inner, stream, request.content_length)
-        }),
+        ("POST", "/restore") => handle_restore_upload(inner, stream, request.content_length),
         _ => respond(
             stream,
             405,
@@ -127,14 +129,17 @@ fn handle_connection(inner: &Arc<TransferInner>, stream: &mut TcpStream) {
     }
 }
 
-/// Runs an authorized backup or upload as the request in flight, which the session's deadline
-/// lets finish.
-fn in_flight(inner: &TransferInner, serve: impl FnOnce()) {
-    if let Ok(mut state) = inner.state.lock() {
-        state.request_in_flight = Some(Instant::now());
-    }
-    serve();
-    if let Ok(mut state) = inner.state.lock() {
+/// The authorized backup or upload in flight, which the session's deadline lets finish; it ends
+/// when this drops, even on a panic.
+struct InFlight<'a>(&'a TransferInner);
+
+impl Drop for InFlight<'_> {
+    fn drop(&mut self) {
+        let mut state = self
+            .0
+            .state
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         state.request_in_flight = None;
     }
 }
@@ -317,8 +322,9 @@ fn restore_slot_code(inner: &Arc<TransferInner>) -> Option<String> {
 }
 
 /// Only a wrong code counts toward revocation; a browser's own requests, such as its favicon
-/// fetch, carry no code at all.
-fn authorized(inner: &Arc<TransferInner>, candidate: Option<&String>) -> bool {
+/// fetch, carry no code at all. An authorized `transfer` starts as the request in flight under
+/// the same lock, so the deadline cannot pass between the two.
+fn authorized(inner: &Arc<TransferInner>, candidate: Option<&String>, transfer: bool) -> bool {
     let Some(candidate) = candidate else {
         return false;
     };
@@ -341,6 +347,9 @@ fn authorized(inner: &Arc<TransferInner>, candidate: Option<&String>) -> bool {
             }
             return false;
         }
+    }
+    if valid && transfer {
+        state.request_in_flight = Some(Instant::now());
     }
     valid
 }
