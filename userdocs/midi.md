@@ -80,7 +80,8 @@ keyboard sending drums on channel 10 won't wander in by accident.
   rows, the Transpose bend strip and a Link Bend lane's last bend home, so every slot (and any gear on a
   `MIDI Inst.` channel) is back at no bend (an LFO on a Bend row keeps
   swinging around 0, though); Stop leaves the bend alone. Bend a `MIDI Inst.`
-  while MIDI is off and the gear catches up once MIDI is back on.
+  while MIDI is off and the gear catches up once MIDI is back on. Panic also
+  sends every bend again, in case your gear lost track of it.
 - Stop, Panic, loading a patch and switching MIDI Active or Notes In off let
   go of every key still held. Pause doesn't: a key you're still holding keeps
   playing.

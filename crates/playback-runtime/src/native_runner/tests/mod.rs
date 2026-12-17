@@ -183,6 +183,7 @@ mod key_model_retarget;
 mod key_model_scan;
 mod keyboard_sustain;
 mod lane_bend;
+mod lane_bend_order;
 mod lane_values;
 mod layer_replacement;
 mod layer_select_presentation;

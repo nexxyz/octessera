@@ -10,7 +10,7 @@ use std::time::{Duration, Instant};
 fn bend_row_to(runner: &mut NativeRunner, pct: i16, at: Instant) -> Vec<RunnerMessage> {
     runner.instruments[0].bend_pct = pct;
     runner.queue_slot_bends_at(at);
-    runner.advance_bend_strip_at(at + Duration::from_millis(100));
+    runner.advance_bends_at(at + Duration::from_millis(100));
     runner.messages_without_snapshot().unwrap()
 }
 

@@ -65,33 +65,26 @@ impl NativeRunner {
     }
 
     fn glide_strip_to(&mut self, target: f32, duration: Duration, now: Instant) {
-        self.advance_bend_strip_at(now);
+        self.advance_bends_at(now);
         self.slot_bends.strip_glide = Some(StripGlide {
             from: self.slot_bends.strip,
             target,
             started_at: now,
             duration,
         });
-        self.advance_bend_strip_at(now);
+        self.advance_bends_at(now);
     }
 
-    /// When the strip's glide ends, for the host to tick until.
-    pub(in crate::native_runner) fn next_bend_strip_deadline(&self) -> Option<Instant> {
-        self.slot_bends
-            .strip_glide
-            .iter()
-            .chain(self.slot_bends.row_ramp.iter().flatten())
-            .filter_map(|glide| glide.started_at.checked_add(glide.duration))
-            .min()
+    /// When the strip's glide ends.
+    pub(super) fn strip_glide_end(&self) -> Option<Instant> {
+        let glide = self.slot_bends.strip_glide?;
+        glide.started_at.checked_add(glide.duration)
     }
 
-    /// Moves the strip along its glide to `now` and queues the slots' new positions.
-    pub(in crate::native_runner) fn advance_bend_strip_at(&mut self, now: Instant) {
+    /// Moves the strip along its glide to `now`; false while it is not gliding.
+    pub(super) fn advance_strip_glide(&mut self, now: Instant) -> bool {
         let Some(glide) = self.slot_bends.strip_glide else {
-            if self.slot_bends.row_ramp.iter().any(Option::is_some) {
-                self.queue_slot_bends_at(now);
-            }
-            return;
+            return false;
         };
         let progress = if glide.duration.is_zero() {
             1.0
@@ -106,6 +99,6 @@ impl NativeRunner {
             self.slot_bends.strip = glide.target;
             self.slot_bends.strip_glide = None;
         }
-        self.queue_slot_bends_at(now);
+        true
     }
 }

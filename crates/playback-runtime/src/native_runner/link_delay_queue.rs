@@ -43,6 +43,23 @@ fn pressed_tile(event: &KeyEvent) -> Option<(usize, usize)> {
     }
 }
 
+/// Removes the presses `drops` picks from `keys`, each with the lane bend its tile sent just
+/// before it.
+fn drop_presses(keys: &mut Vec<KeyEvent>, drops: impl Fn(&KeyEvent) -> bool) {
+    let mut index = keys.len();
+    while index > 0 {
+        index -= 1;
+        if !drops(&keys[index]) {
+            continue;
+        }
+        keys.remove(index);
+        if index > 0 && matches!(keys[index - 1], KeyEvent::LaneBend { .. }) {
+            index -= 1;
+            keys.remove(index);
+        }
+    }
+}
+
 fn in_tables(tile: usize, slot: usize) -> Option<(usize, usize)> {
     (tile < 64 && slot < INSTRUMENT_COUNT).then_some((tile, slot))
 }
@@ -198,8 +215,8 @@ impl NativeRunner {
         };
         queue.retain_mut(|entry| {
             if entry.routing < routing {
-                entry.events.keys.retain(|event| {
-                    !pressed_tile(event).is_some_and(|(tile, slot)| released[tile] >> slot & 1 == 1)
+                drop_presses(&mut entry.events.keys, |event| {
+                    pressed_tile(event).is_some_and(|(tile, slot)| released[tile] >> slot & 1 == 1)
                 });
             }
             !entry.events.is_empty()
@@ -352,8 +369,8 @@ impl NativeRunner {
         }
         queue.retain_mut(|entry| {
             let routing = entry.routing;
-            entry.events.keys.retain(|event| {
-                !pressed_tile(event).is_some_and(|(tile, slot)| routing < released[tile][slot])
+            drop_presses(&mut entry.events.keys, |event| {
+                pressed_tile(event).is_some_and(|(tile, slot)| routing < released[tile][slot])
             });
             if !group.contains(&entry.due) {
                 return !entry.events.is_empty();

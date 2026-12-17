@@ -236,13 +236,18 @@ impl Default for HeldKeys {
 }
 
 impl HeldKeys {
-    /// Plays `events` into `out` in order, under each instrument's Note Mode.
+    /// Plays `events` into `out` in order, under each instrument's Note Mode. Lane bends go
+    /// through the runner's slot bends (`sound_keys`), never here.
     pub(in crate::native_runner) fn play(
         &mut self,
-        events: Vec<KeyEvent>,
+        events: impl IntoIterator<Item = KeyEvent>,
         out: &mut RoutedMusicalEvents,
     ) {
         for event in events {
+            debug_assert!(
+                !matches!(event, KeyEvent::LaneBend { .. }),
+                "a lane bend reached the held keys"
+            );
             match event {
                 KeyEvent::Press(press) => self.press(press, out),
                 KeyEvent::Release {

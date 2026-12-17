@@ -128,7 +128,7 @@ fn a_bend_lane_sends_no_bend_to_a_midi_drum() {
 }
 
 /// An internal slot's lane bend follows its Bend Range, and Send MIDI copies its share; at Bend
-/// Range 0 nothing bends, here or on the copy.
+/// Range 0 the engine does not bend and the copy says center.
 #[test]
 fn an_internal_slots_lane_bend_follows_its_bend_range_and_its_send_midi_copy() {
     use realtime_engine::synth::{bend_position, MIRROR_BEND_LSB, MIRROR_BEND_MSB};
@@ -162,12 +162,107 @@ fn an_internal_slots_lane_bend_follows_its_bend_range_and_its_send_midi_copy() {
         };
         let copied = pair(MIRROR_BEND_MSB, MIRROR_BEND_LSB);
         if range == 0 {
-            assert_eq!((pair(128, 129), copied), (None, None), "nothing bends");
+            assert_eq!(
+                (pair(128, 129), copied),
+                (None, Some(8192)),
+                "nothing bends"
+            );
             continue;
         }
         let share = copied.unwrap();
         assert_ne!(share, 8192, "the lane bends");
         let fraction = (f32::from(share) - 8192.0) / 8192.0;
         assert_eq!(pair(128, 129), Some(bend_position(fraction * 12.0)));
+    }
+}
+
+/// A Synth on slot 0, Bend Range 12, whose layer's Y Bend lane is on.
+fn internal_lane_runner() -> NativeRunner {
+    let mut runner = super::midi_note_in::keyboard_runner("keys");
+    runner.instruments[0].kind = InstrumentType::Synth;
+    runner.instruments[0].bend_range = 12;
+    runner.layers[0].link.y.bend.enabled = true;
+    runner.rebuild_menu();
+    runner
+}
+
+/// Presses and lets go of the top row's tile, returning what the press sent.
+fn tap(runner: &mut NativeRunner) -> Vec<RunnerMessage> {
+    let pressed = device_input(runner, json!({ "type": "grid_press", "x": 2, "y": 7 }));
+    device_input(runner, json!({ "type": "grid_release", "x": 2, "y": 7 }));
+    runner.messages_without_snapshot().unwrap();
+    pressed
+}
+
+/// The lane's bend holds until the slot's own bend moves: the same tile bends the engine no
+/// further but sends its Send MIDI copy again, the strip takes over and springs back to center,
+/// and a keyboard bend replaces it.
+#[test]
+fn a_lane_bend_holds_until_the_slots_own_bend_moves() {
+    use super::bend_rest::mirrored_msbs;
+    use super::bend_strip::{bend_events_on, position};
+    use realtime_engine::synth::bend_position;
+    use std::time::{Duration, Instant};
+    let mut runner = internal_lane_runner();
+    let lane = position(&bend_events_on(&tap(&mut runner), 0)).unwrap();
+    assert_ne!(lane, bend_position(0.0));
+    let again = tap(&mut runner);
+    assert!(bend_events_on(&again, 0).is_empty(), "{again:?}");
+    assert_eq!(mirrored_msbs(&again).len(), 1, "the copy goes out again");
+
+    let at = Instant::now();
+    runner.press_bend_strip(7, at);
+    runner.advance_bends_at(at + Duration::from_secs(1));
+    let held = runner.messages_without_snapshot().unwrap();
+    assert_eq!(
+        position(&bend_events_on(&held, 0)),
+        Some(bend_position(12.0 * 8191.0 / 8192.0))
+    );
+    runner.release_bend_strip(7, at + Duration::from_secs(1));
+    runner.advance_bends_at(at + Duration::from_secs(3));
+    let back = runner.messages_without_snapshot().unwrap();
+    assert_eq!(
+        position(&bend_events_on(&back, 0)),
+        Some(bend_position(0.0))
+    );
+
+    assert_eq!(position(&bend_events_on(&tap(&mut runner), 0)), Some(lane));
+    let change = crate::MidiControlChange::parse(&[0xE0, 0, 0x60]).unwrap();
+    let wheel = runner.send(change.into()).unwrap();
+    assert_eq!(
+        position(&bend_events_on(&wheel, 0)),
+        Some(bend_position(6.0))
+    );
+}
+
+/// A Type change, even to another internal type, and a factory preset of the same type drop the
+/// lane's bend, so the slot's engine bend goes back to center.
+#[test]
+fn a_type_change_or_a_same_type_preset_drops_a_lane_bend() {
+    use super::bend_strip::{bend_events_on, position};
+    use realtime_engine::synth::bend_position;
+    for preset in [false, true] {
+        let mut runner = internal_lane_runner();
+        tap(&mut runner);
+        if preset {
+            runner
+                .execute_confirmed_action(NativeMenuAction::PlatformEffect(
+                    crate::native_menu::PlatformAction::FactoryInstrumentLoad {
+                        kind: crate::native_menu::FactoryLoadKind::SynthPreset,
+                        slot: 0,
+                        id: "organ".into(),
+                    },
+                ))
+                .unwrap();
+        } else {
+            runner.edit_menu_key("instruments.0.type", 1).unwrap();
+            assert_ne!(runner.instruments[0].kind, InstrumentType::Synth);
+        }
+        let messages = runner.messages_without_snapshot().unwrap();
+        assert_eq!(
+            position(&bend_events_on(&messages, 0)),
+            Some(bend_position(0.0)),
+            "preset {preset}: {messages:?}"
+        );
     }
 }

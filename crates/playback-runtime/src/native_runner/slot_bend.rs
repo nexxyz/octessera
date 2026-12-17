@@ -3,7 +3,8 @@
 //! a full bend) and gets its position as two engine Cc events; a MIDI Inst. slot sends the
 //! keyboard's pitch bend on its own channel as it came, since the instrument on the other end
 //! owns the range. A Link Bend lane's tile bend replaces the slot's own until that moves, and
-//! goes out the same way, so what was sent always shows what each slot's place last heard.
+//! goes out the same way, so what was sent tracks what each slot's place was last sent (a bend
+//! sent with a later step's offset can still reach the wire after one queued since).
 
 mod strip;
 
@@ -46,13 +47,13 @@ struct SentBend {
 }
 
 /// A tile's bend latched from a Link Bend lane: its 14-bit share of the range, and the slot's own
-/// bend (keyboard, row and strip) and its place (engine slot or MIDI channel) when it came; the
-/// slot drops it once either moves.
+/// bend (keyboard, row and strip) and its place (engine slot or MIDI channel, and type) when it
+/// came; the slot drops it once either moves.
 #[derive(Clone, Copy, Debug)]
 struct LaneBend {
     share: u16,
     own: f32,
-    place: (bool, u8),
+    place: (bool, u8, InstrumentType),
 }
 
 #[derive(Clone, Debug)]
@@ -214,6 +215,28 @@ impl NativeRunner {
         }
     }
 
+    /// When the strip's glide or a MIDI Inst.'s Bend row ramp ends, for the host to tick until.
+    pub(super) fn next_bend_deadline(&self) -> Option<Instant> {
+        self.strip_glide_end()
+            .into_iter()
+            .chain(
+                self.slot_bends
+                    .row_ramp
+                    .iter()
+                    .flatten()
+                    .filter_map(|ramp| ramp.started_at.checked_add(ramp.duration)),
+            )
+            .min()
+    }
+
+    /// Moves the strip and the Bend row ramps to `now` and queues the slots' new positions.
+    pub(super) fn advance_bends_at(&mut self, now: Instant) {
+        let gliding = self.advance_strip_glide(now);
+        if gliding || self.slot_bends.row_ramp.iter().any(Option::is_some) {
+            self.queue_slot_bends_at(now);
+        }
+    }
+
     pub(super) fn queue_slot_bends(&mut self) {
         self.queue_slot_bends_at(Instant::now());
     }
@@ -248,9 +271,27 @@ impl NativeRunner {
         self.slot_bends.lane[slot] = Some(LaneBend {
             share,
             own,
-            place: (place.external, place.channel),
+            place: (place.external, place.channel, self.instruments[slot].kind),
         });
+        let sent = (out.audio.len(), out.midi.len());
         self.sync_slot_bend(slot, &mut out.audio, &mut out.midi);
+        // Gear may share the channel with another slot or have lost the bend, so a tile always
+        // sends it there, as each note did with its own bend before; the engine keeps one copy.
+        if let (true, Some(bend)) = (
+            sent == (out.audio.len(), out.midi.len()),
+            self.slot_bends.sent[slot],
+        ) {
+            if bend.external {
+                out.midi.extend(cc_pair(bend.channel, bend.position));
+            } else {
+                out.audio.extend(cc_pair_on(
+                    bend.channel,
+                    bend.share,
+                    MIRROR_BEND_MSB,
+                    MIRROR_BEND_LSB,
+                ));
+            }
+        }
     }
 
     /// Sends `slot`'s bend into `audio` and `midi` if it moved since it was last sent.
@@ -263,8 +304,9 @@ impl NativeRunner {
         let own = self.slot_bend_fraction(slot);
         let (mut want, mut mirrors) = self.wanted_bend(slot, own);
         let place = (want.external, want.channel);
-        self.slot_bends.lane[slot] =
-            self.slot_bends.lane[slot].filter(|lane| lane.own == own && lane.place == place);
+        let kind = self.instruments[slot].kind;
+        self.slot_bends.lane[slot] = self.slot_bends.lane[slot]
+            .filter(|lane| lane.own == own && lane.place == (place.0, place.1, kind));
         if let Some(lane) = self.slot_bends.lane[slot] {
             (want, mirrors) = self.wanted_bend(slot, fraction(lane.share));
         }
