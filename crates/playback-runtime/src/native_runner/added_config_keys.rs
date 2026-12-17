@@ -189,6 +189,26 @@ const TEST_ADDED_KEYS: &[AddedKey] = &[
     },
 ];
 
+/// `defaults` of an instrument's type block `block` as a load fills a saved block that leaves
+/// them out: with the defaults of the keys added to it after release, which an older save lacks.
+pub(super) fn instrument_block_as_loaded(block: &str, defaults: &Value) -> Value {
+    let mut loaded = defaults.clone();
+    for key in added_keys().filter(|key| is_kind_of(key.kinds, PATCH_DOCUMENTS)) {
+        if let ["instruments", "*", added_block, name] = key.path {
+            if *added_block == block {
+                if let Some(object) = loaded.as_object_mut() {
+                    object.insert((*name).to_string(), (key.default)());
+                }
+            }
+        }
+    }
+    loaded
+}
+
+fn is_kind_of(kinds: &[&str], wanted: &[&str]) -> bool {
+    kinds.iter().any(|kind| wanted.contains(kind))
+}
+
 fn added_keys() -> impl Iterator<Item = &'static AddedKey> {
     let test_keys = if cfg!(test) { TEST_ADDED_KEYS } else { &[] };
     ADDED_RUNTIME_KEYS.iter().chain(test_keys)
@@ -371,5 +391,26 @@ mod tests {
                 "instrument {index}"
             );
         }
+    }
+
+    /// A parked kit at the new-kit Base Vel of 96 saves it, since a block that leaves it out
+    /// loads at 127, and loads back at 96.
+    #[test]
+    fn a_parked_kit_at_base_vel_96_saves_and_loads_at_96() {
+        let mut runner = super::super::NativeRunner::new(Default::default()).unwrap();
+        let mut payload = runner.config_payload();
+        payload["runtimeConfig"]["instruments"][1]["type"] = json!("synth");
+        payload["runtimeConfig"]["instruments"][1]["drum"]["baseVelocity"] = json!(96);
+        runner.apply_config_payload(payload).unwrap();
+        let documents = split_system_patch_documents(&runner.config_payload()).unwrap();
+        assert_eq!(
+            documents.patch["runtimeConfig"]["instruments"][1]["drum"]["baseVelocity"],
+            json!(96)
+        );
+        let composed = compose_system_patch_documents(&documents.system, &documents.patch).unwrap();
+        assert_eq!(
+            composed["runtimeConfig"]["instruments"][1]["drum"]["baseVelocity"],
+            json!(96)
+        );
     }
 }
