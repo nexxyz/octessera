@@ -119,7 +119,6 @@ impl NativeRunner {
                 if let Some(mode) = play_mode_from_page_label(label) {
                     self.play_mode = mode;
                     self.active_play_mode = ActivePlayMode::Page(self.play_mode);
-                    self.mark_config_dirty();
                     return Ok(());
                 }
                 if let Some(layer) = label

@@ -172,3 +172,24 @@ fn an_open_play_page_suppresses_the_shift_hint() {
         "no param-mod lanes to assign on a Play page"
     );
 }
+
+/// Opening a Play page is navigation, as picking a layer is: it leaves the patch unchanged.
+#[test]
+fn opening_a_play_page_leaves_the_patch_unchanged() {
+    for page in ["FX", "XY", "Faders", "Mix"] {
+        let mut runner = drum_runner();
+        runner.mark_config_clean();
+        runner.menu.open_labels(&["Play"]);
+        assert!(runner.menu.focus_current_group_label(page), "{page}");
+        device_input(
+            &mut runner,
+            json!({ "type": "encoder_press", "id": "main" }),
+        );
+        assert_eq!(
+            runner.active_play_mode,
+            super::super::play_pages::ActivePlayMode::Page(runner.play_mode),
+            "{page} opens"
+        );
+        assert!(!runner.config_dirty, "{page}");
+    }
+}
