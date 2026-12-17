@@ -83,16 +83,25 @@ fn device_input(rig: &mut Rig, input: Value) {
 
 /// A MIDI slot sending over the USB MIDI gadget, its MIDI Host port unpicked, holding one note.
 fn usb_midi_rig_holding_a_note() -> (Rig, Vec<u8>) {
+    usb_midi_rig_playing(NoteBehavior::Hold)
+}
+
+/// A USB MIDI note on the computer's port: held, or a One-Shot whose Gate note-off still waits.
+fn usb_midi_rig_playing(note_behavior: NoteBehavior) -> (Rig, Vec<u8>) {
     let mut rig = Rig::new("midi");
     rig.turn("instruments.0.midi.enabled", 1);
-    rig.runner.instruments[0].note_behavior = NoteBehavior::Hold;
+    rig.runner.instruments[0].note_behavior = note_behavior;
     rig.runner.midi.output_id = None;
     rig.runner.audio_io.usb_data_role_available = true;
     rig.runner.audio_io.jack_audio_required = true;
     rig.runner.audio_io.usb_midi_out_enabled = true;
     rig.runner.rebuild_menu();
     device_input(&mut rig, json!({ "type": "other" }));
-    rig.hold(2, 3);
+    if note_behavior == NoteBehavior::Hold {
+        rig.hold(2, 3);
+    } else {
+        rig.press(2, 3);
+    }
     let on = rig.take_notes();
     assert_eq!(on.len(), 1, "{on:?}");
     (rig, on[0].clone())
@@ -175,6 +184,62 @@ fn picking_another_midi_out_sends_a_waiting_gate_note_off_to_the_old_port() {
         !rig.runtime.has_scheduled_midi(),
         "nothing waits to reach the new port"
     );
+}
+
+/// Turning USB MIDI off sends a Gate note-off still waiting at once, to the port its note went
+/// to; an HDMI audio toggle moves no MIDI port and leaves it waiting.
+#[test]
+fn only_a_usb_midi_switch_sends_a_waiting_gate_note_off_early() {
+    let (mut rig, on) = usb_midi_rig_playing(NoteBehavior::Oneshot);
+    assert!(
+        rig.runtime.has_scheduled_midi(),
+        "the Gate holds the note-off"
+    );
+    rig.turn("audioOutputs.hdmi", 1);
+    assert!(rig.take_notes().is_empty());
+    assert!(rig.runtime.has_scheduled_midi());
+
+    rig.turn("usb.midiOutEnabled", -1);
+    assert_eq!(
+        rig.take_notes(),
+        vec![vec![0x80 | (on[0] & 0x0F), on[1], 64]]
+    );
+    assert!(!rig.runtime.has_scheduled_midi());
+}
+
+/// Load System that turns USB MIDI off ends the notes held there first, as the USB MIDI row does.
+#[test]
+fn load_system_turning_usb_midi_off_ends_held_notes_on_it_first() {
+    let (mut rig, on) = usb_midi_rig_holding_a_note();
+    let mut system = crate::split_system_patch_documents(&rig.runner.config_payload())
+        .unwrap()
+        .system;
+    system["runtimeConfig"]["usb"]["midiOutEnabled"] = json!(false);
+    let request = crate::RuntimePlatformRequest::new(
+        RuntimePlatformEffect::StoreLoadSystem,
+        "load-system".into(),
+        None,
+    );
+    rig.runner.register_platform_request(&request);
+    rig.runtime
+        .dispatch_host_message(
+            HostMessage::RuntimeResult {
+                result: crate::RuntimeStoreResult::LoadSystemResult {
+                    payload: Some(system),
+                }
+                .with_identity(request.request_id, request.revision),
+            },
+            &mut rig.runner,
+            &mut rig.host,
+        )
+        .unwrap();
+
+    assert!(!rig.runner.audio_io.usb_midi_out_enabled);
+    assert_eq!(
+        rig.take_notes(),
+        vec![vec![0x80 | (on[0] & 0x0F), on[1], 64]]
+    );
+    assert_eq!(rig.runner.held_keys.held_count(), 0);
 }
 
 /// The echo guard is armed only while MIDI In and MIDI Out are the same device, the only way

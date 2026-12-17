@@ -154,6 +154,9 @@ pub enum RunnerMessage {
     PresentedRuntimeErrorDismissed,
     /// Stop's cut: the host silences the internal audio at once, as Panic does.
     SilenceInternalAudio,
+    /// USB MIDI or the USB role moves the MIDI ports next: the Gate note-offs still waiting go
+    /// out now, on the port their notes went to.
+    SendWaitingMidiNoteOffs,
 }
 
 impl RunnerMessage {

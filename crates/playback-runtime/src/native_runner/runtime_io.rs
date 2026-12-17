@@ -22,6 +22,9 @@ impl NativeRunner {
             self.push_pulse_output(&mut out, events, 0, retime);
         }
         self.play_clock_pulses(pulses, &mut out)?;
+        if std::mem::take(&mut self.pending.send_waiting_midi_note_offs) {
+            out.push(RunnerMessage::SendWaitingMidiNoteOffs);
+        }
         if self.outbox.has_platform_effects() {
             out.push(RunnerMessage::PlatformEffects {
                 effects: self.outbox.drain_platform_effects(),

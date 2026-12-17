@@ -22,23 +22,8 @@ impl PlaybackRuntime {
             // Another MIDI In, or none, has not sensed anything yet.
             self.active_sensing_at = None;
         }
-        if matches!(
-            effect,
-            RuntimePlatformEffect::MidiSelectOutput { .. }
-                | RuntimePlatformEffect::ApplyDeviceConfig { .. }
-        ) {
-            // A Gate note-off still waiting ends its note on the port it went to, before the
-            // switch: a MIDI Out pick, or a USB setting that moves USB MIDI.
-            if let Err(error) = self.flush_scheduled_midi_now(host) {
-                self.clear_scheduled_midi();
-                self.latch_adapter_failure(
-                    error,
-                    crate::protocol::RuntimeErrorDomain::Midi,
-                    RuntimeOperation::MidiMessage,
-                    None,
-                    None,
-                );
-            }
+        if matches!(effect, RuntimePlatformEffect::MidiSelectOutput { .. }) {
+            self.send_waiting_midi_note_offs(host);
         }
         let request = self.next_platform_request(effect);
         if let Some(runner) = runner.as_deref_mut() {

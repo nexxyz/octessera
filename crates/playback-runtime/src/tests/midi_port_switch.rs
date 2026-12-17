@@ -1,6 +1,7 @@
 //! A One-Shot MIDI note's Gate note-off still waiting when MIDI Out moves to another port (a MIDI
-//! Out pick, or a USB switch that moves USB MIDI) leaves at once, to the port its note went to,
-//! instead of later to the new one.
+//! Out pick, or the runner's cue that USB MIDI or the USB role moves) leaves at once, to the port
+//! its note went to, instead of later to the new one; a device setting that moves no MIDI port
+//! leaves it waiting.
 
 use crate::tests::support::FakeHost;
 use crate::{
@@ -23,7 +24,7 @@ fn playing() -> RunnerMessage {
     }
 }
 
-fn gated_note_off_after(effect: RuntimePlatformEffect) -> (Vec<Vec<u8>>, bool) {
+fn gated_note_off_after(message: RunnerMessage) -> (Vec<Vec<u8>>, bool) {
     let mut runtime = PlaybackRuntime::new(RuntimeConfig {
         midi_out_enabled: true,
         ..RuntimeConfig::default()
@@ -46,30 +47,38 @@ fn gated_note_off_after(effect: RuntimePlatformEffect) -> (Vec<Vec<u8>>, bool) {
     assert!(runtime.has_scheduled_midi(), "the Gate holds the note-off");
     host.midi_messages.clear();
     runtime
-        .ingest_runner_messages(
-            vec![RunnerMessage::PlatformEffects {
-                effects: vec![effect],
-            }],
-            &mut host,
-        )
+        .ingest_runner_messages(vec![message], &mut host)
         .unwrap();
     (host.midi_messages, runtime.has_scheduled_midi())
 }
 
+fn effect(effect: RuntimePlatformEffect) -> RunnerMessage {
+    RunnerMessage::PlatformEffects {
+        effects: vec![effect],
+    }
+}
+
 #[test]
 fn a_midi_out_pick_sends_a_waiting_gate_note_off_first() {
-    let (sent, waiting) = gated_note_off_after(RuntimePlatformEffect::MidiSelectOutput {
+    let (sent, waiting) = gated_note_off_after(effect(RuntimePlatformEffect::MidiSelectOutput {
         id: Some("out-2".into()),
-    });
+    }));
     assert_eq!(sent, vec![vec![0x82, 62, 64]]);
     assert!(!waiting);
 }
 
 #[test]
-fn a_usb_switch_sends_a_waiting_gate_note_off_first() {
-    let (sent, waiting) = gated_note_off_after(RuntimePlatformEffect::ApplyDeviceConfig {
-        payload: serde_json::json!({}),
-    });
+fn a_usb_midi_move_sends_a_waiting_gate_note_off_first() {
+    let (sent, waiting) = gated_note_off_after(RunnerMessage::SendWaitingMidiNoteOffs);
     assert_eq!(sent, vec![vec![0x82, 62, 64]]);
     assert!(!waiting);
+}
+
+#[test]
+fn a_device_setting_that_moves_no_midi_port_leaves_the_gate_waiting() {
+    let (sent, waiting) = gated_note_off_after(effect(RuntimePlatformEffect::ApplyDeviceConfig {
+        payload: serde_json::json!({}),
+    }));
+    assert!(sent.is_empty(), "{sent:?}");
+    assert!(waiting);
 }

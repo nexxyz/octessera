@@ -18,11 +18,13 @@ impl NativeRunner {
         true
     }
 
-    /// The notes held out on the MIDI ports and the keys a keyboard holds there end before a
-    /// USB switch moves those ports, as a MIDI Out or MIDI In pick ends them.
-    fn end_notes_on_usb_midi_ports(&mut self) {
+    /// The notes held out on the MIDI ports, the keys a keyboard holds there and the Gate
+    /// note-offs still waiting end before a USB switch moves those ports, as a MIDI Out or
+    /// MIDI In pick ends them.
+    pub(in crate::native_runner) fn end_notes_on_usb_midi_ports(&mut self) {
         self.release_held_midi_keys();
         self.release_keyboard_notes(false);
+        self.pending.send_waiting_midi_note_offs = true;
     }
 
     pub(super) fn fast_usb_data_role_menu_key(&mut self) -> bool {

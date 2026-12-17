@@ -103,6 +103,9 @@ impl NativeRunner {
                 effects: vec![effect],
             });
         }
+        if std::mem::take(&mut self.pending.send_waiting_midi_note_offs) {
+            messages.push(RunnerMessage::SendWaitingMidiNoteOffs);
+        }
         if self.outbox.has_platform_effects() {
             messages.push(RunnerMessage::PlatformEffects {
                 effects: self.outbox.drain_platform_effects(),
@@ -251,6 +254,9 @@ impl NativeRunner {
         self.append_pending_transpose_note_offs(&mut messages);
         self.append_pending_tile_hits(&mut messages);
         self.append_pending_tempo_anchor(&mut messages);
+        if std::mem::take(&mut self.pending.send_waiting_midi_note_offs) {
+            messages.push(RunnerMessage::SendWaitingMidiNoteOffs);
+        }
         if self.outbox.has_platform_effects() {
             messages.push(RunnerMessage::PlatformEffects {
                 effects: self.outbox.drain_platform_effects(),
