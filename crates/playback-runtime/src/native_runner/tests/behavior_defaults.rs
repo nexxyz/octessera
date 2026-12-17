@@ -374,3 +374,32 @@ fn defaults_puts_back_a_setting_an_action_turned() {
         );
     }
 }
+
+/// A Blob Count set while the transport is stopped waits for the lamp's next step; Defaults puts
+/// it back all the same, so the lamp does not grow to it after.
+#[test]
+fn defaults_puts_back_a_lava_lamp_count_still_waiting_for_its_step() {
+    use super::audio_restart_persistence::{enter_edit, press, turn};
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    runner.active_layer_index = 0;
+    select_behavior(&mut runner, "lava_lamp");
+    runner.rebuild_menu();
+    let default = setting(&runner, "blobCount");
+    enter_edit(&mut runner, "layers.0.build.lava_lamp.blobCount");
+    turn(&mut runner, 2);
+    press(&mut runner);
+    assert_eq!(
+        runner
+            .menu
+            .number_for_key("layers.0.build.lava_lamp.blobCount"),
+        Some(6)
+    );
+
+    press_key(&mut runner, "behavior.typeDefaults");
+    runner.display.confirm_dialog = None;
+    confirm_key(&mut runner, "behavior.typeDefaults");
+    runner.layers[0].engine.tick().unwrap();
+
+    assert_eq!(setting(&runner, "blobCount"), default);
+    assert_eq!(world(&runner)["activeCount"], json!(4));
+}

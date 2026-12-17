@@ -43,7 +43,8 @@ pub struct LavaLampState {
     pub tick_counter: u64,
     #[serde(rename = "lastMergeCount", skip_serializing, skip_deserializing)]
     pub last_merge_count: u8,
-    /// The Blob Count set since the last step, which the next step brings the lamp to; saved
+    /// The Blob Count set since the last step, which the next step brings the lamp to (Blob Count
+    /// already says it, so a settings read sees the count asked for); saved
     /// only while pending, so a lamp saved while stopped keeps it, and a merge, which lowers
     /// `activeCount` alone, is not mistaken for a count still to grow to.
     #[serde(rename = "blobTarget", skip_serializing_if = "Option::is_none")]
@@ -156,7 +157,10 @@ impl BehaviorWorld for LavaLampState {
     fn set_setting(s: &mut Self, key: &str, value: &Value) -> bool {
         let number = value.as_u64().unwrap_or(0) as u8;
         match key {
-            "blobCount" => s.blob_target = Some(number),
+            "blobCount" => {
+                s.blob_count = number.clamp(1, BLOBS as u8);
+                s.blob_target = Some(s.blob_count);
+            }
             "viscosityPct" => s.viscosity_pct = number,
             "heatPct" => s.heat_pct = number,
             "mergePct" => s.merge_pct = number,
