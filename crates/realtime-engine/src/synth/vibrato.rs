@@ -76,13 +76,19 @@ impl VibratoConfig {
         }
     }
 
-    /// The rate in Hz this block plays, and where a voice's LFO sits on the beat when it follows
-    /// the beat this block: Rate as it is in Hz mode, the note at the clock's tempo in Note mode,
-    /// clamped to the Hz range. A locked note snaps to the beat, at the tempo the clock's phase
-    /// runs at; clamped, it only snaps a voice's first block and then runs free at the clamped
-    /// rate, as no clamped note can sit on its grid.
+    /// The rate every voice of the slot plays this block, read once per slot from the clock at
+    /// the block's first frame: Rate as it is in Hz mode, the note at the clock's tempo in Note
+    /// mode, clamped to the Hz range. A locked note snaps to the beat, at the tempo the clock's
+    /// phase runs at; clamped, it only snaps a voice's first block and then runs free at the
+    /// clamped rate, as no clamped note can sit on its grid.
     #[inline]
-    fn block_rate(&self, beat: &Beat) -> (f32, Option<BeatPhase>) {
+    pub(crate) fn block_rate(&self, beat: &Beat) -> VibratoRate {
+        let (hz, on_beat) = self.rate_and_beat(beat);
+        VibratoRate { hz, on_beat }
+    }
+
+    #[inline]
+    fn rate_and_beat(&self, beat: &Beat) -> (f32, Option<BeatPhase>) {
         if self.rate_mode == 0 {
             return (self.rate_centi_hz * 0.01, None);
         }
@@ -166,6 +172,27 @@ enum BeatPhase {
     First(f32),
 }
 
+/// A slot's vibrato rate for one block, which each of its voices reads.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct VibratoRate {
+    hz: f32,
+    on_beat: Option<BeatPhase>,
+}
+
+impl Default for VibratoRate {
+    fn default() -> Self {
+        VibratoConfig::default().block_rate(&Beat::DEFAULT)
+    }
+}
+
+/// Every slot's vibrato rate for the block whose first frame the clock reads as `beat`.
+pub(crate) fn block_rates(
+    mods: &[super::runtime_state::InstrumentMod; super::types::INSTRUMENT_SLOT_COUNT],
+    beat: &Beat,
+) -> [VibratoRate; super::types::INSTRUMENT_SLOT_COUNT] {
+    std::array::from_fn(|slot| mods[slot].vibrato.block_rate(beat))
+}
+
 /// One voice's vibrato LFO: where it is in its cycle, in turns, how long it has run, and the
 /// Delay its note started with (a Delay edit reaches new notes only).
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -190,11 +217,14 @@ impl VibratoVoice {
     pub(super) fn next_block_st(
         &mut self,
         config: &VibratoConfig,
-        beat: &Beat,
+        rate: &VibratoRate,
         frames: usize,
         sample_rate: u32,
     ) -> f32 {
-        let (rate_hz, on_beat) = config.block_rate(beat);
+        let VibratoRate {
+            hz: rate_hz,
+            on_beat,
+        } = *rate;
         match on_beat {
             Some(BeatPhase::Every(phase)) => self.phase = phase,
             Some(BeatPhase::First(phase)) if self.elapsed_frames == 0 => self.phase = phase,
@@ -218,13 +248,13 @@ impl VibratoVoice {
 pub(super) fn voice_pitch_st(
     bend_st: f32,
     config: &VibratoConfig,
-    beat: &Beat,
+    rate: &VibratoRate,
     voice: &mut VibratoVoice,
     frames: usize,
     sample_rate: u32,
 ) -> f32 {
     if config.is_active() {
-        bend_st + voice.next_block_st(config, beat, frames, sample_rate)
+        bend_st + voice.next_block_st(config, rate, frames, sample_rate)
     } else {
         bend_st
     }

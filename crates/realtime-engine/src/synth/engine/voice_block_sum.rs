@@ -88,7 +88,7 @@ pub(super) fn sum_synth_voice(
             revision: context.revisions[slot],
             mods: context.mods[slot],
             level_ramp: context.level_ramps[slot],
-            beat: context.beat,
+            vibrato_rate: context.vibrato_rates[slot],
         },
         voice_block,
     );
@@ -105,9 +105,10 @@ pub(super) fn sum_sample_voice(
     sum: &mut SlotBlockSum<'_>,
 ) -> usize {
     let sample_rate = context.sample_rate;
-    if let Some(mods) = context.mods.get(voice.instrument_slot as usize) {
+    let slot = voice.instrument_slot as usize;
+    if let (Some(mods), Some(rate)) = (context.mods.get(slot), context.vibrato_rates.get(slot)) {
         let audible = frames.saturating_sub(voice.start_delay as usize);
-        voice.follow_slot_mods(*mods, &context.beat, audible, sample_rate);
+        voice.follow_slot_mods(*mods, rate, audible, sample_rate);
     }
     let rendered = render_sample_voice_block(voice, frames, sample_rate, voice_block);
     #[cfg(test)]
@@ -190,7 +191,7 @@ mod tests {
         let sample = engine.sample_voice_pool.lane_mut(4).expect("sample lane");
         sample.instrument_slot = invalid;
         sample.active = true;
-        let context = engine.synth_source_context();
+        let context = engine.synth_source_context(0);
         let mut slot_out: [Vec<f32>; INSTRUMENT_SLOT_COUNT] =
             std::array::from_fn(|_| vec![0.0; 32]);
         let mut voice_block = vec![0.0; 32];
@@ -211,7 +212,7 @@ mod tests {
             SampleSourceContext {
                 sample_rate: 48_000,
                 mods: engine.mods,
-                beat: context.beat,
+                vibrato_rates: context.vibrato_rates,
             },
             &mut voice_block,
             &mut sum,

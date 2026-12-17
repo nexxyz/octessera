@@ -135,7 +135,8 @@ fn routing_tree_global_fx_type_change_keeps_the_assignment_valid() {
         assert!(
             super::super::routing_tree::worker::RoutingTreeWorkerContext::from_engine(
                 &engine,
-                &assignment
+                &assignment,
+                0
             )
             .is_some(),
             "{kind}"

@@ -44,7 +44,7 @@ fn ratios(config: &VibratoConfig, blocks: usize) -> Vec<f64> {
             bend_ratio(voice_pitch_st(
                 0.0,
                 config,
-                &beat(),
+                &config.block_rate(&beat()),
                 &mut voice,
                 BLOCK,
                 RATE,
@@ -76,13 +76,18 @@ fn depth_in_cents_sets_the_peak_ratio() {
     for depth in [1.0, 20.0, 50.0, 100.0] {
         let config = config(depth, 5.5, 0.0, 90.0);
         let mut voice = VibratoVoice::start(&config);
-        let peak = bend_ratio(voice.next_block_st(&config, &beat(), BLOCK, RATE));
+        let peak =
+            bend_ratio(voice.next_block_st(&config, &config.block_rate(&beat()), BLOCK, RATE));
         let expected = (f64::from(depth) / 1200.0).exp2();
         assert!((peak - expected).abs() < 1e-6, "{depth}: {peak} {expected}");
     }
     let config = config(100.0, 5.5, 0.0, 270.0);
-    let trough =
-        bend_ratio(VibratoVoice::start(&config).next_block_st(&config, &beat(), BLOCK, RATE));
+    let trough = bend_ratio(VibratoVoice::start(&config).next_block_st(
+        &config,
+        &config.block_rate(&beat()),
+        BLOCK,
+        RATE,
+    ));
     assert!((trough - 2f64.powf(-1.0 / 12.0)).abs() < 1e-6, "{trough}");
 }
 
@@ -96,7 +101,12 @@ fn every_note_starts_at_the_phase() {
         (360.0, 0.0),
     ] {
         let config = config(40.0, 5.5, 0.0, phase);
-        let first = VibratoVoice::start(&config).next_block_st(&config, &beat(), BLOCK, RATE);
+        let first = VibratoVoice::start(&config).next_block_st(
+            &config,
+            &config.block_rate(&beat()),
+            BLOCK,
+            RATE,
+        );
         assert!((first - 0.4 * sign).abs() < 1e-5, "{phase}: {first}");
     }
 }
@@ -105,12 +115,15 @@ fn every_note_starts_at_the_phase() {
 fn a_delay_starts_the_note_straight_and_fades_the_vibrato_in() {
     let config = config(30.0, 5.0, 500.0, 90.0);
     let mut voice = VibratoVoice::start(&config);
-    assert_eq!(voice.next_block_st(&config, &beat(), BLOCK, RATE), 0.0);
+    assert_eq!(
+        voice.next_block_st(&config, &config.block_rate(&beat()), BLOCK, RATE),
+        0.0
+    );
     let delay_frames = RATE as usize / 2;
     let mut frame = BLOCK;
     let mut peaks = Vec::new();
     while frame < delay_frames * 2 {
-        let offset = voice.next_block_st(&config, &beat(), BLOCK, RATE);
+        let offset = voice.next_block_st(&config, &config.block_rate(&beat()), BLOCK, RATE);
         let fade = (frame as f32 / delay_frames as f32).min(1.0);
         assert!(offset.abs() <= 0.3 * fade + 1e-6, "frame {frame}: {offset}");
         peaks.push((frame, offset.abs()));
@@ -134,7 +147,14 @@ fn off_or_depth_zero_leaves_the_bend_and_the_lfo_untouched() {
         let mut voice = VibratoVoice::start(&config);
         let before = voice;
         for bend in [0.0, -0.0, 2.5, -12.0] {
-            let pitch = voice_pitch_st(bend, &config, &beat(), &mut voice, BLOCK, RATE);
+            let pitch = voice_pitch_st(
+                bend,
+                &config,
+                &config.block_rate(&beat()),
+                &mut voice,
+                BLOCK,
+                RATE,
+            );
             assert_eq!(pitch.to_bits(), f32::to_bits(bend));
         }
         assert_eq!(voice, before);
@@ -146,7 +166,14 @@ fn off_or_depth_zero_leaves_the_bend_and_the_lfo_untouched() {
 fn the_bend_and_the_vibrato_multiply() {
     let config = config(50.0, 5.5, 0.0, 90.0);
     let mut voice = VibratoVoice::start(&config);
-    let pitch = voice_pitch_st(2.0, &config, &beat(), &mut voice, BLOCK, RATE);
+    let pitch = voice_pitch_st(
+        2.0,
+        &config,
+        &config.block_rate(&beat()),
+        &mut voice,
+        BLOCK,
+        RATE,
+    );
     let ratio = bend_ratio(pitch);
     let expected = bend_ratio(2.0) * (0.5_f64 / 12.0).exp2();
     assert!((ratio - expected).abs() < 1e-6, "{ratio} {expected}");
@@ -226,10 +253,10 @@ fn a_delay_edit_reaches_new_notes_only() {
         delay_ms: 0.0,
         ..started
     };
-    let _ = held.next_block_st(&edited, &beat(), BLOCK, RATE);
-    let held_offset = held.next_block_st(&edited, &beat(), BLOCK, RATE);
+    let _ = held.next_block_st(&edited, &edited.block_rate(&beat()), BLOCK, RATE);
+    let held_offset = held.next_block_st(&edited, &edited.block_rate(&beat()), BLOCK, RATE);
     let mut fresh = VibratoVoice::start(&edited);
-    let fresh_offset = fresh.next_block_st(&edited, &beat(), BLOCK, RATE);
+    let fresh_offset = fresh.next_block_st(&edited, &edited.block_rate(&beat()), BLOCK, RATE);
     assert!(
         held_offset.abs() < 0.4 * 0.01,
         "the held note keeps fading in over its own 1 s Delay: {held_offset}"
@@ -258,7 +285,7 @@ fn offsets(config: &VibratoConfig, clock: &TempoClock, from: usize, blocks: usiz
     (from..from + blocks)
         .map(|block| {
             let beat = clock.beat_at((block * BLOCK) as u64);
-            voice.next_block_st(config, &beat, BLOCK, RATE)
+            voice.next_block_st(config, &config.block_rate(&beat), BLOCK, RATE)
         })
         .collect()
 }
@@ -309,7 +336,7 @@ fn a_locked_phase_is_an_offset_from_the_beat() {
         let mut voice = VibratoVoice::start(&config);
         for beat in 1..5 {
             let at = clock.beat_at(beat * beat_frames);
-            let offset = voice.next_block_st(&config, &at, BLOCK, RATE);
+            let offset = voice.next_block_st(&config, &config.block_rate(&at), BLOCK, RATE);
             assert!(
                 (offset - expected).abs() < 1e-5,
                 "{phase} beat {beat}: {offset}"
@@ -332,12 +359,14 @@ fn a_locked_note_sits_on_the_beat_after_start_and_after_a_tempo_change() {
     let config = note(24.0, true, 90.0);
     let mut voice = VibratoVoice::start(&config);
     let at = clock.beat_at(start);
-    assert!((voice.next_block_st(&config, &at, BLOCK, RATE) - 0.4).abs() < 1e-5);
+    assert!(
+        (voice.next_block_st(&config, &config.block_rate(&at), BLOCK, RATE) - 0.4).abs() < 1e-5
+    );
     let retime = start + 3 * 28_800;
     clock.anchor(TempoAnchor::Tempo { bpm: 80.0 }, retime);
     for beat in 0..4 {
         let at = clock.beat_at(retime + beat * 36_000);
-        let offset = voice.next_block_st(&config, &at, BLOCK, RATE);
+        let offset = voice.next_block_st(&config, &config.block_rate(&at), BLOCK, RATE);
         assert!(
             (offset - 0.4).abs() < 1e-4,
             "beat {beat} at 80 BPM: {offset}"
@@ -356,12 +385,12 @@ fn a_clamped_locked_note_runs_free_and_snaps_back_once_in_range() {
     let mut expected = 0.0_f32;
     for block in 0..400 {
         let at = clock.beat_at((block * BLOCK) as u64);
-        voice.next_block_st(&config, &at, BLOCK, RATE);
+        voice.next_block_st(&config, &config.block_rate(&at), BLOCK, RATE);
         expected = (expected + step).fract();
         assert_eq!(voice.phase.to_bits(), expected.to_bits(), "block {block}");
     }
     let at = clock.beat_at(retime);
-    voice.next_block_st(&config, &at, BLOCK, RATE);
+    voice.next_block_st(&config, &config.block_rate(&at), BLOCK, RATE);
     let on_beat = (at.pulse / 96.0).rem_euclid(1.0) as f32;
     assert!(
         ((voice.phase - step).rem_euclid(1.0) - on_beat).abs() < 1e-6,
@@ -379,8 +408,8 @@ fn a_note_rate_clamps_to_the_hz_range_at_both_ends() {
     let fast = started_at(240.0).beat_at(0);
     let slow = started_at(40.0).beat_at(0);
     for lock in [false, true] {
-        assert_eq!(note(2.0, lock, 0.0).block_rate(&fast).0, 12.0);
-        assert_eq!(note(96.0, lock, 0.0).block_rate(&slow).0, 0.5);
+        assert_eq!(note(2.0, lock, 0.0).block_rate(&fast).hz, 12.0);
+        assert_eq!(note(96.0, lock, 0.0).block_rate(&slow).hz, 0.5);
     }
 }
 

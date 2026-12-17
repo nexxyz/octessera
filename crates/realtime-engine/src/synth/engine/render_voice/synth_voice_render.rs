@@ -9,7 +9,7 @@ use super::{
 };
 use crate::synth::engine::instrument_param_glide::LevelRamp;
 use crate::synth::pluck_string::PluckRing;
-use crate::synth::tempo_clock::Beat;
+use crate::synth::vibrato::VibratoRate;
 
 #[derive(Clone, Copy)]
 pub(in crate::synth::engine) struct SynthSourceContext {
@@ -19,8 +19,8 @@ pub(in crate::synth::engine) struct SynthSourceContext {
     pub(in crate::synth::engine) revisions: [u32; INSTRUMENT_SLOT_COUNT],
     pub(in crate::synth::engine) mods: [InstrumentMod; INSTRUMENT_SLOT_COUNT],
     pub(in crate::synth::engine) level_ramps: [Option<LevelRamp>; INSTRUMENT_SLOT_COUNT],
-    /// The tempo clock at the block's first frame, which a Note Vibrato reads.
-    pub(in crate::synth::engine) beat: Beat,
+    /// Each slot's vibrato rate this block, read from the tempo clock at its first frame.
+    pub(in crate::synth::engine) vibrato_rates: [VibratoRate; INSTRUMENT_SLOT_COUNT],
 }
 
 #[derive(Clone, Copy)]
@@ -31,7 +31,7 @@ pub(in crate::synth::engine) struct SynthVoiceFrameContext {
     pub(in crate::synth::engine) revision: u32,
     pub(in crate::synth::engine) mods: InstrumentMod,
     pub(in crate::synth::engine) level_ramp: Option<LevelRamp>,
-    pub(in crate::synth::engine) beat: Beat,
+    pub(in crate::synth::engine) vibrato_rate: VibratoRate,
 }
 
 #[cfg(test)]
@@ -117,7 +117,7 @@ fn follow_slot_bend(voice: &mut Voice, context: &SynthVoiceFrameContext, frames:
         crate::synth::vibrato::voice_pitch_st(
             context.mods.bend_st,
             &context.mods.vibrato,
-            &context.beat,
+            &context.vibrato_rate,
             &mut voice.vibrato,
             frames,
             context.sample_rate,

@@ -164,6 +164,7 @@ impl RoutingTreeWorkerContext {
     pub(in crate::synth::engine) fn from_engine(
         engine: &SynthEngine,
         assignment: &RoutingTreeAssignment,
+        base_sample_clock: u64,
     ) -> Option<Self> {
         let bus_count = engine.bus_mix.pan_pos.len();
         if bus_count > BUS_COUNT
@@ -199,7 +200,7 @@ impl RoutingTreeWorkerContext {
             mixer_gain_ramps: engine.mixer_gain_ramps,
             bus_count,
             sample_rate: engine.sample_rate,
-            synth_context: engine.synth_source_context(),
+            synth_context: engine.synth_source_context(base_sample_clock),
             bus_idle_threshold: engine.dsp_config.bus_idle_threshold,
             fx_activity_hold_frames: engine.fx_activity_hold_frames,
             signal: engine.signal_tap.selected(),
@@ -213,7 +214,7 @@ impl RoutingTreeWorkerContext {
 
 pub(in crate::synth::engine) fn render_owner(
     owner: &mut OwnerEnvelope,
-    mut context: RoutingTreeWorkerContext,
+    context: RoutingTreeWorkerContext,
     stamp: WorkStamp,
 ) -> Result<u16, ()> {
     if owner.parity >= ROUTING_TREE_WORKER_COUNT
@@ -260,7 +261,6 @@ pub(in crate::synth::engine) fn render_owner(
         let Some(source_bank) = routing.source_bank.as_mut() else {
             return Err(());
         };
-        context.synth_context.beat = context.tempo_clock.beat_at(stamp.base_sample_clock);
         render_routing_tree_sources(
             source_bank,
             stamp.frames,

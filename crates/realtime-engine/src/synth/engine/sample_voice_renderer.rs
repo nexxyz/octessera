@@ -4,12 +4,13 @@ use super::sample_voice::{SampleBufferView, SampleVoice};
 use super::sample_voice_loop::{
     Hermite, SampleCursor, SampleInterpolation, SampleVoiceLoop, WholeFrames,
 };
+use crate::synth::vibrato::VibratoRate;
 
 #[derive(Clone, Copy)]
 pub(super) struct SampleSourceContext {
     pub(super) sample_rate: u32,
     pub(super) mods: [InstrumentMod; INSTRUMENT_SLOT_COUNT],
-    pub(super) beat: crate::synth::tempo_clock::Beat,
+    pub(super) vibrato_rates: [VibratoRate; INSTRUMENT_SLOT_COUNT],
 }
 
 /// The frame path, which picks the voice's cursor every frame; the block paths pick it once.

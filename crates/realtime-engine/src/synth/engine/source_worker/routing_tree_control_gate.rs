@@ -30,7 +30,9 @@ impl SourceWorkerRuntime {
             second.return_fault();
             return None;
         };
-        let Some(context) = RoutingTreeWorkerContext::from_engine(engine, &assignment) else {
+        let Some(context) =
+            RoutingTreeWorkerContext::from_engine(engine, &assignment, effective_sample_clock)
+        else {
             first.return_fault();
             second.return_fault();
             return None;
