@@ -7,6 +7,9 @@ use super::params;
 
 const SAMPLE_RATE: u32 = 48_000;
 
+/// A voice's params as (key, value) pairs.
+type Pairs = &'static [(&'static str, f64)];
+
 #[test]
 fn stutter_takes_a_fixed_rate_or_a_note_that_follows_the_tempo() {
     let fixed = StutterParams::from_map(&params(&[("rateHz", 8.0)]), SAMPLE_RATE);
@@ -51,7 +54,7 @@ fn dub_throw_takes_a_fixed_time_or_a_note_that_follows_the_tempo() {
 fn a_note_at_a_steady_tempo_renders_exactly_as_its_fixed_twin() {
     use super::super::super::render_momentary_fx::process_momentary_fx_states;
     use super::{sine, state, TARGET};
-    let twins: [(&str, &[(&str, f64)], &[(&str, f64)]); 7] = [
+    let twins: [(&str, Pairs, Pairs); 7] = [
         ("stutter", &[("ratePulses", 6.0)], &[("rateHz", 8.0)]),
         ("trance_gate", &[("ratePulses", 6.0)], &[("rateHz", 8.0)]),
         ("dub_throw", &[("timePulses", 24.0)], &[("delayMs", 500.0)]),
