@@ -135,3 +135,44 @@ fn a_res_lane_switched_off_keeps_the_cutoff_another_layers_lane_plays() {
     let messages = runner.messages_without_snapshot().unwrap();
     assert_eq!(controllers(&messages, &[135]), vec![(135, 71)]);
 }
+
+/// A MIDI Inst. whose Res lane switches off gets CC 71 back at 64, the middle, as Cutoff's CC 74
+/// does, and keeps CC 74 while another layer's Cutoff lane still plays it.
+#[test]
+fn a_res_lane_switched_off_sends_a_midi_inst_cc71_at_64() {
+    let mut runner = lane_runner();
+    runner.instruments[0].kind = InstrumentType::Midi;
+    runner.instruments[0].midi_enabled = true;
+    runner.layers[0].link.x.filter_cutoff.enabled = false;
+    runner.layers[0].link.x.filter_resonance.enabled = true;
+    let other = &mut runner.layers[1].link;
+    other.activate.slot = 0;
+    other.stable.slot = 0;
+    other.deactivate.slot = 0;
+    other.live_slot = 0;
+    other.x.filter_cutoff.enabled = true;
+    runner.rebuild_menu();
+    device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
+    runner.messages_without_snapshot().unwrap();
+    let key = "layers.0.link.x.filterResonance.enabled";
+    assert!(runner.menu.set_bool_value_for_key(key, false));
+    runner.apply_or_schedule_menu_key(key).unwrap();
+    let messages = runner.messages_without_snapshot().unwrap();
+    let midi_filter_ccs: Vec<(u8, u8)> = messages
+        .iter()
+        .filter_map(|message| match message {
+            RunnerMessage::MidiEvents { events } => Some(events.clone()),
+            _ => None,
+        })
+        .flatten()
+        .filter_map(|event| match event {
+            MusicalEvent::Cc {
+                controller: controller @ (71 | 74),
+                value,
+                ..
+            } => Some((controller, value)),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(midi_filter_ccs, vec![(71, 64)]);
+}

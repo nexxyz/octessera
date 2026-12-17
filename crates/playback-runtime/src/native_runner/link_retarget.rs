@@ -146,8 +146,8 @@ impl NativeRunner {
     /// A lane of layer `layer` switched off, or an instrument it no longer plays, gives its
     /// latched value back (a slot's bend follows from `queue_slot_bends`): Filter Cutoff and Res
     /// forget their CC on an internal slot, each unless another layer's lane of the same kind
-    /// still reaches the slot (a MIDI Inst. gets CC 74 at 64, the middle; Res has no middle to
-    /// send), and Bend goes back to the slot's own bend.
+    /// still reaches the slot (a MIDI Inst. gets that CC, 74 or 71, at 64, the middle), and Bend
+    /// goes back to the slot's own bend.
     fn neutralize_lanes(&mut self, layer: usize, slots: u16, [cutoff, resonance, bend]: [bool; 3]) {
         let reached_elsewhere = |kind: usize| {
             self.layers
@@ -166,14 +166,17 @@ impl NativeRunner {
             let cutoff = cutoff && cutoff_elsewhere >> slot & 1 == 0;
             let resonance = resonance && resonance_elsewhere >> slot & 1 == 0;
             if instrument.kind == super::InstrumentType::Midi {
-                if let (true, Some(channel)) = (cutoff, instrument.midi_output_channel()) {
-                    self.pending_note_offs
-                        .midi
-                        .push(platform_core::MusicalEvent::Cc {
-                            channel,
-                            controller: 74,
-                            value: 64,
-                        });
+                let channel = instrument.midi_output_channel();
+                for (reset, controller) in [(cutoff, 74), (resonance, 71)] {
+                    if let (true, Some(channel)) = (reset, channel) {
+                        self.pending_note_offs
+                            .midi
+                            .push(platform_core::MusicalEvent::Cc {
+                                channel,
+                                controller,
+                                value: 64,
+                            });
+                    }
                 }
             } else {
                 for (forget, value) in [(cutoff, 74), (resonance, 71)] {
