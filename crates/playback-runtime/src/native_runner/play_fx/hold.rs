@@ -115,10 +115,9 @@ impl NativeRunner {
     }
 
     /// A change of the Play FX row `param`, which held `was`, by menu edit, Aux or modulation. A
-    /// Mode switch from note values back to ms first writes each fixed row the time its note
-    /// played; the sounding effect gets every changed row, and a Mode switch shows the rows of the
-    /// new Mode. A source still holding a written row (a CC, an Aux or a fader) lands its value
-    /// there, as on a bus slot.
+    /// Mode switch from note values back to Hz or ms first writes each fixed row the rate or time
+    /// its note played; the sounding effect gets every changed row, and a Mode switch shows the
+    /// rows of the new Mode.
     pub(in crate::native_runner) fn play_fx_param_changed(
         &mut self,
         param: &str,
@@ -126,16 +125,12 @@ impl NativeRunner {
     ) {
         let bpm = self.note_timed_bpm();
         let written = self.play_fx_selected.keep_note_times(param, was, bpm);
-        for fixed in &written {
+        for fixed in written {
             self.update_held_play_fx_param(fixed);
         }
         self.update_held_play_fx_param(param);
         if param.ends_with("Mode") {
             self.with_menu_config(|menu, config| menu.show_play_fx_rows(config));
-        }
-        let fx_type = self.play_fx_selected.fx_type.clone();
-        for fixed in written {
-            self.land_held_values_under(&format!("play.fx.{fx_type}.{fixed}"));
         }
     }
 

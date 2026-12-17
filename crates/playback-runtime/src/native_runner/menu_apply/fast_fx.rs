@@ -1,3 +1,4 @@
+use super::super::modulation::process::fixed_rows_of_mode_key;
 use super::super::play_fx::config::play_fx_param_key;
 use super::super::NativeRunner;
 use super::fast_values::parse_indexed_key;
@@ -29,6 +30,9 @@ impl NativeRunner {
                 self.play_fx_param_changed(param, was);
             }
             self.rebase_and_recompose_modulation_key(key);
+            for fixed in fixed_rows_of_mode_key(key) {
+                self.land_held_values_under(&fixed);
+            }
             self.mark_fast_autosave_dirty();
         }
         true

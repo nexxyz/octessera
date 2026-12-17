@@ -7,6 +7,7 @@ use serde_json::Value;
 
 use super::super::fx_param_specs::fx_field_param;
 use super::super::fx_timing_params::{apply_fx_param_value, audio_params_for_fx, live_fx_paths};
+use super::super::modulation::process::fixed_rows_of_mode_key;
 use super::super::modulation::value::apply_fx_slot_type_value;
 use super::super::timing_rows::{mode_value, timing_group, TimingSection};
 use super::super::{derive_bus_name, NativeRunner, PAN_POSITION_COUNT};
@@ -166,13 +167,9 @@ impl NativeRunner {
                 });
             }
         }
-        if let Some(group) = back_to_fixed {
-            for fixed in group.fixed {
-                self.land_held_values_under(&format!(
-                    "mixer.buses.{bus_index}.slot{}.{}.{fixed}",
-                    slot_index + 1,
-                    group.kind
-                ));
+        if back_to_fixed.is_some() {
+            for fixed in fixed_rows_of_mode_key(key) {
+                self.land_held_values_under(&fixed);
             }
         }
         true
