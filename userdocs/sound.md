@@ -315,7 +315,10 @@ Pan) have a **Rate Mode**, just like the Delay's Time Mode: `Hz` for a free
 speed, `note` to tie it to the tempo, from a twitchy 1/32T up to one slow swing
 every eight bars. In note mode **Phase Lock** (on to start) also pins the wave
 to the beat, so a 1/4 Tremolo dips exactly on every beat and stays there when
-you change the tempo or hit Start. Turn it off and the wobble keeps the speed
+you change the tempo or hit Start. Every wobbler sits at its low point on the
+beat: quietest, darkest, as far left as it pans, or (Vibrato, Chorus, Flanger)
+right at its natural pitch. Flip the note or the lock mid-groove and it eases onto
+the new grid instead of jumping. Turn it off and the wobble keeps the speed
 but wanders off on its own. Glitch's **Slice** and Duck's **Release** can
 follow a note too, which makes for a very tidy pump.
 

@@ -318,15 +318,18 @@ Aux mappings modal:
   echoes bend to the new time, held or still ringing after you let go. Notes already sounding keep their length.
 - Phase Lock: a bus LFO (Tremolo, Vibrato, Chorus, Flanger, Filter LFO, Wah, Auto Pan) in Note
   mode with Phase Lock on takes its phase from the engine tempo clock at the start of every audio
-  block: the bottom of its wave falls on each multiple of its note from the song's start, so a 1/4
-  Tremolo dips right on every beat and a 1/1 Filter LFO sits lowest on every downbeat. Start,
-  Continue, a rewind and a load line it up at once; a tempo change, a BPM LFO or a measured clock
-  moving bends its speed without a jump. With the transport stopped it keeps moving with the
-  clock at its tempo. A note faster or slower than its `Rate` row allows (Tremolo
-  0.05..40 Hz, the others 0.02..20 Hz; a 1/32T at 240 BPM is 48 Hz) plays at that limit and runs
-  on from where it is, off the grid, until the tempo brings it back in range, where it snaps back
-  onto the beat. With Phase Lock off a Note-mode LFO runs free at its note's speed, from where it
-  is. Hz mode is unchanged.
+  block. On each multiple of its note from the song's start a locked LFO is at the minimum of what
+  it moves: Tremolo quietest, Filter LFO and Wah at their lowest cutoff, Auto Pan at its leftmost, and
+  bus Vibrato, Chorus and Flanger at their pitch center (their shortest delay). So a 1/4 Tremolo
+  dips right on every beat and a 1/1 Filter LFO sits lowest on every downbeat. Start, Continue, a
+  rewind and a load line it up at once; a tempo change, a BPM LFO or a measured clock moving bends
+  its speed without a jump. A Rate Mode, Rate Note or Phase Lock change while it plays glides it
+  onto its new grid within about a second and a half (its speed bends by at most 2 Hz), so the
+  change never clicks. With the transport stopped it keeps moving with the clock at its tempo. A
+  note faster or slower than its `Rate` row allows (Tremolo 0.05..40 Hz, the others 0.02..20 Hz; a
+  1/32T at 240 BPM is 48 Hz) plays at that limit and runs on from where it is, off the grid, until
+  the tempo brings it back in range, where it glides back onto the beat the same way. With Phase
+  Lock off a Note-mode LFO runs free at its note's speed, from where it is. Hz mode is unchanged.
 - Late pulses: when the runtime falls behind and catches up several pulses in one read, every
   pulse still advances behaviors, Arp clocks, the Looper, LFOs, modulation and random draws, and
   plays its releases. When a read catches up more than a beat, no pulse before its last strikes

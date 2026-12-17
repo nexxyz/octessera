@@ -544,7 +544,8 @@ Instrument rows offered as modulation, XY, and Aux targets:
   0.02..20 Hz on the others; Slice 5..500 ms; Release 1..5000 ms). Switching back to Hz or ms
   writes the rate or time the note played at the clock's tempo into the fixed row once, so what
   you hear stays put. `Phase Lock` [Off | On] (`phaseLock`, default On) shows under `Rate Note` in
-  note mode only and pins the LFO's phase to the beat (see Phase Lock in the spec). The Mode,
+  note mode only and pins the LFO's phase to the beat, the low point of what it moves on each
+  multiple of its note (see Phase Lock in the spec). The Mode,
   note and Phase Lock rows are mapping targets like the Delay's (no LFO); an Aux turn on `Rate`,
   `Slice` or `Rel` turns the row the Mode shows. Global FX slots offer none of these types.
 - Duck: `Source` lists `I1..I8`, then the other buses `B<n>` (never the duck's own bus). `Source Tap`
