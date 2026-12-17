@@ -1648,7 +1648,8 @@ is one of the keys under test.
   another action. Auto-mapped clicks keep acting on the active layer, and their toast names it.
   A patch saved before 0.9.6 loads a click bound to Predator Prey's, Boids', Orbit's, Lava Lamp's,
   Maze Growth's or Rivers' own reset action (dropped as the Build `Reset` does the
-  same) as that layer's `Reset`, and a `Reset` saved without a layer as the saved active layer's. A Sample Assign press whose
+  same) unbound, since a `Reset` wipes more (Sequencer pages, a Looper recording), and a `Reset`
+  saved without a layer as the saved active layer's. A Sample Assign press whose
   instrument is no longer a Sampler is also `not active`.
 - Scope prefixes are 1-indexed: `B<N>` bus, `I<N>` instrument, `L<N>` layer. Behavior config uses
   the active layer scope.
