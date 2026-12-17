@@ -315,7 +315,7 @@ fn a_bend_moved_while_midi_is_off_reaches_a_midi_inst_slots_channel_once_midi_is
     runner.test_set_midi_enabled(true);
     let sent = pass(&mut runner, Vec::new());
     assert_eq!(
-        sent.iter().filter(|bytes| bytes[0] == 0xE2).last(),
+        sent.iter().rfind(|bytes| bytes[0] == 0xE2),
         Some(&vec![0xE2, 0x7F, 0x7F]),
         "{sent:?}"
     );

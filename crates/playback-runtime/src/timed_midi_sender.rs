@@ -285,11 +285,13 @@ fn handle(command: Command, schedule: &mut MidiSchedule, output: &mut Output) {
     }
 }
 
-/// The messages waiting for their time, each with its arrival number and whether it came
-/// untimed and only waits behind stamped messages of its stream.
+/// A message waiting for its time: when it is due, its arrival number, whether it came untimed
+/// and only waits behind stamped messages of its stream, and its bytes.
+type Waiting = (Instant, u64, bool, Vec<u8>);
+
 #[derive(Default)]
 pub(crate) struct MidiSchedule {
-    heap: BinaryHeap<Reverse<(Instant, u64, bool, Vec<u8>)>>,
+    heap: BinaryHeap<Reverse<Waiting>>,
     next_seq: u64,
 }
 
