@@ -30,6 +30,12 @@ pub(crate) fn pulses_ms(pulses: u32, bpm: f64) -> i32 {
         .clamp(f64::from(DELAY_TIME_MIN_MS), f64::from(DELAY_TIME_MAX_MS)) as i32
 }
 
+/// How long `pulses` clock pulses last at `bpm`, to the nearest whole ms.
+pub(crate) fn note_ms(pulses: u32, bpm: f64) -> i64 {
+    let ms_per_pulse = 60_000.0 / PPQN / bpm.max(1.0);
+    (f64::from(pulses) * ms_per_pulse).round() as i64
+}
+
 /// A delay's params with Time inside its range, Time Mode 0 (ms) or 1 (note), and Time Note an
 /// index of a note it offers; a missing one takes its default.
 pub(crate) fn normalized_delay_params(params: &Value) -> Value {

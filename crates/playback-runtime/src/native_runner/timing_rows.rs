@@ -129,6 +129,42 @@ const TIMING_GROUPS: &[TimingGroup] = &[
         &["releasePulses"],
     ),
     lfo_rate(TimingSection::Instrument, "vibrato"),
+    group(
+        TimingSection::PlayFx,
+        "filter_sweep",
+        "timeMode",
+        "ms",
+        &["sweepInMs", "sweepOutMs"],
+        &["sweepInNote", "sweepOutNote"],
+        &["sweepInPulses", "sweepOutPulses"],
+    ),
+    group(
+        TimingSection::PlayFx,
+        "hp_riser",
+        "timeMode",
+        "ms",
+        &["sweepInMs", "sweepOutMs"],
+        &["sweepInNote", "sweepOutNote"],
+        &["sweepInPulses", "sweepOutPulses"],
+    ),
+    group(
+        TimingSection::PlayFx,
+        "tape_stop",
+        "timeMode",
+        "ms",
+        &["stopMs", "startMs"],
+        &["stopNote", "startNote"],
+        &["stopPulses", "startPulses"],
+    ),
+    group(
+        TimingSection::PlayFx,
+        "reverse",
+        "lengthMode",
+        "ms",
+        &["lengthMs"],
+        &["lengthNote"],
+        &["lengthPulses"],
+    ),
 ];
 
 impl TimingGroup {

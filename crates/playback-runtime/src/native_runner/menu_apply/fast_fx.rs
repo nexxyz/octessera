@@ -22,12 +22,11 @@ impl NativeRunner {
     }
 
     pub(super) fn fast_play_fx_value_key(&mut self, key: &str) -> bool {
+        let param = play_fx_param_key(key).map(|(_, param)| param);
+        let was = param.and_then(|param| self.play_fx_selected.params.get(param).copied());
         if self.apply_play_fx_menu_state() {
-            if let Some((_, param)) = play_fx_param_key(key) {
-                self.update_held_play_fx_param(param);
-                if param.ends_with("Mode") {
-                    self.with_menu_config(|menu, config| menu.show_play_fx_rows(config));
-                }
+            if let Some(param) = param {
+                self.play_fx_param_changed(param, was);
             }
             self.rebase_and_recompose_modulation_key(key);
             self.mark_fast_autosave_dirty();

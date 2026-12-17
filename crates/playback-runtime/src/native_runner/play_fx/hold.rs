@@ -114,6 +114,25 @@ impl NativeRunner {
         Some(vec![play_fx_stop_effect(active.voice_id)])
     }
 
+    /// A change of the Play FX row `param`, which held `was`, by menu edit, Aux or modulation. A
+    /// Mode switch from note values back to ms first writes each fixed row the time its note
+    /// played; the sounding effect gets every changed row, and a Mode switch shows the rows of the
+    /// new Mode.
+    pub(in crate::native_runner) fn play_fx_param_changed(
+        &mut self,
+        param: &str,
+        was: Option<i64>,
+    ) {
+        let bpm = self.note_timed_bpm();
+        for fixed in self.play_fx_selected.keep_note_times(param, was, bpm) {
+            self.update_held_play_fx_param(fixed);
+        }
+        self.update_held_play_fx_param(param);
+        if param.ends_with("Mode") {
+            self.with_menu_config(|menu, config| menu.show_play_fx_rows(config));
+        }
+    }
+
     /// A Play FX row change, by menu edit, Aux or modulation, reaches the sounding effect of the
     /// row's type: it gets its tile's settings with every row changed since it began sounding.
     /// The tile keeps its stored settings, so a takeover or fallback plays them again.

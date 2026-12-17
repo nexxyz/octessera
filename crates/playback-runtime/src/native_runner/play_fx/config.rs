@@ -5,6 +5,7 @@ use serde::{Deserialize, Serialize};
 use super::super::timing_rows::{note_pulses, timing_group, TimingSection};
 use super::super::type_memory::TypeMemory;
 use super::super::{json, PlayConfigDto, Value};
+use crate::delay_timing::note_ms;
 
 /// One Play FX parameter: its saved key, menu label, default, range and encoder step.
 pub(crate) struct PlayFxParam {
@@ -35,7 +36,8 @@ const fn param(
 }
 
 /// Each Play FX type's parameters in menu row order. `Note` rows hold an index into
-/// `LFO_PERIOD_OPTIONS`: 0 is 1/32T, 3 is 1/16, 5 is 1/8, 7 is 1/4 and 9 is 1/2. A `Mode` row
+/// `LFO_PERIOD_OPTIONS`: 0 is 1/32T, 3 is 1/16, 5 is 1/8, 7 is 1/4, 9 is 1/2, 11 is 1/1 and 15
+/// is 4/1. A `Mode` row
 /// holds 0 for a fixed rate or time and 1 for a note value; see `timing_rows`.
 const PLAY_FX_PARAMS: [(&str, &[PlayFxParam]); 11] = [
     (
@@ -59,8 +61,11 @@ const PLAY_FX_PARAMS: [(&str, &[PlayFxParam]); 11] = [
         &[
             param("cutoffPct", "Cutoff", 84, 0, 100, 1),
             param("resonancePct", "Res", 0, 0, 100, 1),
+            param("timeMode", "Time Mode", 0, 0, 1, 1),
             param("sweepInMs", "Sweep In", 120, 10, 3000, 10),
+            param("sweepInNote", "Sweep In Note", 7, 0, 11, 1),
             param("sweepOutMs", "Sweep Out", 180, 10, 3000, 10),
+            param("sweepOutNote", "Sweep Out Note", 5, 0, 11, 1),
         ],
     ),
     (
@@ -76,15 +81,20 @@ const PLAY_FX_PARAMS: [(&str, &[PlayFxParam]); 11] = [
     (
         "tape_stop",
         &[
+            param("timeMode", "Time Mode", 0, 0, 1, 1),
             param("stopMs", "Stop", 700, 50, 2000, 10),
+            param("stopNote", "Stop Note", 7, 3, 11, 1),
             param("startMs", "Start", 300, 10, 2000, 10),
+            param("startNote", "Start Note", 5, 3, 11, 1),
         ],
     ),
     (
         "reverse",
         &[
             param("mixPct", "Mix", 100, 0, 100, 1),
+            param("lengthMode", "Length Mode", 0, 0, 1, 1),
             param("lengthMs", "Length", 250, 50, 1000, 10),
+            param("lengthNote", "Length Note", 5, 0, 7, 1),
         ],
     ),
     (
@@ -120,8 +130,11 @@ const PLAY_FX_PARAMS: [(&str, &[PlayFxParam]); 11] = [
         &[
             param("cutoffPct", "Cutoff", 60, 0, 100, 1),
             param("resonancePct", "Res", 30, 0, 100, 1),
+            param("timeMode", "Time Mode", 0, 0, 1, 1),
             param("sweepInMs", "Sweep In", 2000, 10, 8000, 10),
+            param("sweepInNote", "Sweep In Note", 11, 0, 15, 1),
             param("sweepOutMs", "Sweep Out", 150, 10, 3000, 10),
+            param("sweepOutNote", "Sweep Out Note", 5, 0, 11, 1),
         ],
     ),
     (
@@ -294,6 +307,36 @@ impl PlayFxConfig {
         Self::sanitized(fx_type, target_key, |key| {
             params.get(key).and_then(Value::as_i64)
         })
+    }
+
+    /// After the Mode row `mode` switched from note values (`was` 1) back to ms, each fixed row
+    /// it shows again takes the time its note played at `bpm`, the clock's tempo, so the effect
+    /// keeps its time as a bus Delay does; returns the rows it wrote.
+    pub(in crate::native_runner) fn keep_note_times(
+        &mut self,
+        mode: &str,
+        was: Option<i64>,
+        bpm: f64,
+    ) -> Vec<&'static str> {
+        let Some(group) = timing_group(TimingSection::PlayFx, &self.fx_type, mode)
+            .filter(|group| group.mode == mode && group.unit == "ms")
+            .filter(|_| was == Some(1) && self.params.get(mode) == Some(&0))
+        else {
+            return Vec::new();
+        };
+        let mut written = Vec::new();
+        for (fixed, note) in group.fixed.iter().zip(group.note) {
+            let spec = play_fx_param_specs(&self.fx_type)
+                .iter()
+                .find(|spec| spec.key == *fixed);
+            if let (Some(index), Some(spec)) = (self.params.get(*note), spec) {
+                let ms = note_ms(note_pulses(*index), bpm);
+                let ms = ms.clamp(i64::from(spec.min), i64::from(spec.max));
+                self.params.insert((*fixed).into(), ms);
+                written.push(*fixed);
+            }
+        }
+        written
     }
 
     pub(in crate::native_runner) fn params_value(&self) -> Value {
