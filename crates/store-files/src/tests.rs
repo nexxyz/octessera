@@ -211,6 +211,32 @@ fn saved_copies_list_the_recovery_copy_then_the_backups_newest_first_by_save_tim
     let _ = fs::remove_dir_all(dir);
 }
 
+/// A board without a clock saves its backups within the same minute after each boot; their
+/// rows still tell apart, the older ones numbered after the newest.
+#[test]
+fn saved_copies_saved_in_the_same_minute_get_distinct_labels() {
+    let dir = temp_dir("same-minute");
+    fs::create_dir_all(dir.join("backups")).unwrap();
+    for stamp in ["180000", "180001", "180002", "240000"] {
+        fs::write(dir.join("backups").join(format!("bak-{stamp}.json")), "{}").unwrap();
+    }
+
+    let labels: Vec<String> = saved_copies(&dir)
+        .into_iter()
+        .map(|(_, label)| label)
+        .collect();
+    assert_eq!(
+        labels,
+        [
+            "Bak 01-01 00:04",
+            "Bak 01-01 00:03",
+            "Bak 01-01 00:03 #2",
+            "Bak 01-01 00:03 #3"
+        ]
+    );
+    let _ = fs::remove_dir_all(dir);
+}
+
 #[test]
 fn a_failed_atomic_write_names_the_path_and_leaves_no_temp_file() {
     let dir = temp_dir("atomic-failure");

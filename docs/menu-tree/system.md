@@ -594,7 +594,8 @@ Board-only (Raspberry and Orange); desktop reports it as board-only.
 - `Saved Copies` (`Maintenance`, both boards and the desktop) lists what the patch store keeps for
   recovery: `Recovery Copy` (`recovery-save.json`, written by the recovery save Reboot and Shutdown run),
   then the rolling backups newest first, each labeled by its save time in UTC as `Bak MM-DD HH:MM`
-  (the latest 20). Each row carries the copy's id (`recovery`, or `bak-<stamp>`, the backup's file
+  (the latest 20); older backups of the same minute, as a board without a clock saves them after
+  each boot, add `#2`, `#3` and so on. Each row carries the copy's id (`recovery`, or `bak-<stamp>`, the backup's file
   name), captured when the list was read.
   Opening the page emits `StoreListSavedCopies`; `Refresh List` does the same. An empty list shows
   only `Refresh List`.

@@ -191,11 +191,20 @@ pub fn saved_copies(store_dir: &Path) -> Vec<(String, String)> {
     let recovery = recovery_patch_path(store_dir)
         .is_file()
         .then(|| (RECOVERY_COPY_ID.to_string(), "Recovery Copy".to_string()));
+    let mut seen = std::collections::HashMap::<String, usize>::new();
     let backups = rotated_backups_newest_first(&store_dir.join("backups"))
         .into_iter()
         .filter_map(|path| {
             let stamp = backup_stamp(&path)?;
-            Some((format!("bak-{stamp}"), format!("Bak {}", utc_label(stamp))))
+            let label = format!("Bak {}", utc_label(stamp));
+            // Backups of the same minute, as a board without a clock saves them, get numbered.
+            let count = seen.entry(label.clone()).or_default();
+            *count += 1;
+            let label = match *count {
+                1 => label,
+                count => format!("{label} #{count}"),
+            };
+            Some((format!("bak-{stamp}"), label))
         });
     recovery.into_iter().chain(backups).collect()
 }
