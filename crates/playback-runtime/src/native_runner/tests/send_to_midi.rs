@@ -265,3 +265,28 @@ fn filter_lanes_switched_off_send_an_internal_slots_midi_copy_its_middle() {
         .collect();
     assert_eq!(filter_ccs, vec![vec![0xB0, 74, 64], vec![0xB0, 71, 64]]);
 }
+
+/// Under Send MIDI `all`, a Cutoff lane switched off sends the internal slot's MIDI copy no 64
+/// while another layer's Cutoff lane still reaches the slot.
+#[test]
+fn a_filter_lane_switched_off_sends_no_midi_copy_middle_while_another_layer_plays_it() {
+    let mut rig = Rig::new("synth");
+    let other = &mut rig.runner.layers[1].link;
+    other.activate.slot = 0;
+    other.stable.slot = 0;
+    other.deactivate.slot = 0;
+    other.live_slot = 0;
+    other.x.filter_cutoff.enabled = true;
+    rig.runner.rebuild_menu();
+    rig.turn_send_to_midi(1);
+    rig.press_tile();
+    rig.take_midi();
+    let key = "layers.0.link.x.filterCutoff.enabled";
+    assert!(rig.runner.menu.set_bool_value_for_key(key, false));
+    rig.runner.apply_or_schedule_menu_key(key).unwrap();
+    rig.input(json!({ "type": "other" }));
+    assert!(!rig
+        .take_midi()
+        .iter()
+        .any(|message| message[0] == 0xB0 && message[1] == 74));
+}

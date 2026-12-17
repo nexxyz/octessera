@@ -6,8 +6,8 @@
 //! leave its pools going: each turn plays the Arp as it is then.
 
 use super::{
-    scan_line_strategy, ArpMode, NativeLinkLayer, NativeRunner, ScanAxis, ScanDirection, ScanLanes,
-    ScanMode, TriggerAction, TriggerProbabilityMode,
+    scan_line_strategy, ArpMode, InstrumentType, NativeLinkLayer, NativeRunner, ScanAxis,
+    ScanDirection, ScanLanes, ScanMode, TriggerAction, TriggerProbabilityMode,
 };
 use platform_core::{NativeBehavior, PlayStyle};
 
@@ -148,7 +148,7 @@ impl NativeRunner {
     /// slot: Filter Cutoff and Res forget their CC on an internal slot, and Bend goes back to the
     /// slot's own bend. A MIDI Inst. gets that CC, 74 or 71, at 64, the middle, and so does an
     /// internal slot's copy on MIDI out: the runtime copies the 64 under Send MIDI and the engine
-    /// forgets it with the rest.
+    /// forgets it with the rest. A MIDI Drum and an Off slot get no filter CC.
     fn neutralize_lanes(&mut self, layer: usize, slots: u16, [cutoff, resonance, bend]: [bool; 3]) {
         let reached_elsewhere = |kind: usize| {
             self.layers
@@ -167,7 +167,7 @@ impl NativeRunner {
             let free = |kind: usize| elsewhere[kind] >> slot & 1 == 0;
             let (cutoff, resonance, bend) =
                 (cutoff && free(0), resonance && free(1), bend && free(2));
-            if instrument.kind == super::InstrumentType::Midi {
+            if instrument.kind == InstrumentType::Midi {
                 let channel = instrument.midi_output_channel();
                 for (reset, controller) in [(cutoff, 74), (resonance, 71)] {
                     if let (true, Some(channel)) = (reset, channel) {
@@ -180,7 +180,14 @@ impl NativeRunner {
                             });
                     }
                 }
-            } else {
+            } else if matches!(
+                instrument.kind,
+                InstrumentType::Synth
+                    | InstrumentType::Sampler
+                    | InstrumentType::Fm
+                    | InstrumentType::Pluck
+                    | InstrumentType::Drum
+            ) {
                 for (forget, controller) in [(cutoff, 74), (resonance, 71)] {
                     if forget {
                         for (controller, value) in [

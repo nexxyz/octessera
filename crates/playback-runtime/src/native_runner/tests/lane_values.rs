@@ -55,7 +55,10 @@ fn switching_a_lane_off_gives_the_slot_its_neutral_value_back() {
         runner.apply_or_schedule_menu_key(key).unwrap();
     }
     let messages = runner.messages_without_snapshot().unwrap();
-    assert_eq!(controllers(&messages, &[135]), vec![(135, 74)]);
+    assert_eq!(
+        controllers(&messages, &[74, 135]),
+        vec![(74, 64), (135, 74)]
+    );
     let bend = controllers(&messages, &[BEND_MSB, BEND_LSB]);
     let centre = bend_position(0.0);
     assert_eq!(
@@ -219,4 +222,64 @@ fn a_res_lane_switched_off_sends_a_midi_inst_cc71_at_64() {
         })
         .collect();
     assert_eq!(midi_filter_ccs, vec![(71, 64)]);
+}
+
+/// A Bend lane switched off, or its layer moved to another instrument, leaves the bend alone on
+/// an instrument another layer's Bend lane still reaches.
+#[test]
+fn a_bend_lane_leaving_a_slot_keeps_the_bend_another_layers_lane_plays() {
+    for move_away in [false, true] {
+        let mut runner = lane_runner();
+        runner.instruments[1].kind = InstrumentType::Synth;
+        let other = &mut runner.layers[1].link;
+        other.activate.slot = 0;
+        other.stable.slot = 0;
+        other.deactivate.slot = 0;
+        other.live_slot = 0;
+        other.y.bend.enabled = true;
+        runner.rebuild_menu();
+        device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 7 }));
+        device_input(
+            &mut runner,
+            json!({ "type": "grid_release", "x": 2, "y": 7 }),
+        );
+        runner.messages_without_snapshot().unwrap();
+        if move_away {
+            for key in [
+                "layers.0.link.mapping.activate.slot",
+                "layers.0.link.mapping.stable.slot",
+                "layers.0.link.mapping.deactivate.slot",
+                "layers.0.link.liveInst",
+            ] {
+                runner.edit_menu_key(key, 1).unwrap();
+            }
+        } else {
+            let key = "layers.0.link.y.bend.enabled";
+            assert!(runner.menu.set_bool_value_for_key(key, false));
+            runner.apply_or_schedule_menu_key(key).unwrap();
+        }
+        let messages = runner.messages_without_snapshot().unwrap();
+        assert!(
+            controllers(&messages, &[BEND_MSB, BEND_LSB]).is_empty(),
+            "move away {move_away}"
+        );
+    }
+}
+
+/// A Filter lane switched off on a MIDI Drum or an Off slot sends nothing: neither renders the
+/// internal filter, so the slot channel gets no CC 74 at 64 to copy to MIDI out.
+#[test]
+fn a_filter_lane_switched_off_on_a_midi_drum_or_off_slot_sends_nothing() {
+    for kind in [InstrumentType::MidiDrum, InstrumentType::None] {
+        let mut runner = lane_runner();
+        runner.instruments[0].kind = kind;
+        runner.rebuild_menu();
+        device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
+        runner.messages_without_snapshot().unwrap();
+        let key = "layers.0.link.x.filterCutoff.enabled";
+        assert!(runner.menu.set_bool_value_for_key(key, false));
+        runner.apply_or_schedule_menu_key(key).unwrap();
+        let messages = runner.messages_without_snapshot().unwrap();
+        assert!(controllers(&messages, &[74, 135]).is_empty(), "{kind:?}");
+    }
 }

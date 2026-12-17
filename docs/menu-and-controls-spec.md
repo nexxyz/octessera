@@ -1722,8 +1722,9 @@ is one of the keys under test.
     stepping, not post-quantize.
   - `Velocity` replaces the trigger's velocity with the lane value; a stamp level scales it and Vel
     Curve and Vel Scale shape it last (see [Trigger types](#trigger-types)). `Filter Cutoff` emits CC74 (lowpass cutoff)
-    and `Filter Res` emits CC71 (lowpass resonance), and `Bend` sends its value as a 14-bit pitch bend (64 is no bend, 0 and 127 the ends of the slot's Bend Range, so an internal slot at Bend Range 0 neither bends nor sends a bent copy to MIDI out; a MIDI Inst. slot gets it on its channel as one pitch bend with the note-on, not a ramp; a MIDI Drum or an Off slot gets none) that holds like the others until the slot's own bend (keyboard, Bend row, strip) moves, the slot changes type or channel, a factory preset, Reset or Clone replaces it, or Panic or a patch load. A tile whose bend the slot already has bends the engine no further, but MIDI out gets it again with every tile, on a MIDI Inst.'s channel or a Send MIDI copy, so gear that lost it catches up; two slots that share a MIDI channel share one bend on the gear. An internal instrument keeps the last CC74/CC71
-    value until a patch load, Panic, Stop, or a change of its instrument type; Pause keeps it. CC74 moves
+    and `Filter Res` emits CC71 (lowpass resonance), and `Bend` sends its value as a 14-bit pitch bend (64 is no bend, 0 and 127 the ends of the slot's Bend Range, so an internal slot at Bend Range 0 neither bends nor sends a bent copy to MIDI out; a MIDI Inst. slot gets it on its channel as one pitch bend with the note-on, not a ramp; a MIDI Drum or an Off slot gets none) that holds like the others until the slot's own bend (keyboard, Bend row, strip) moves, the slot changes type or channel, a factory preset, Reset or Clone replaces it, Panic or a patch load, or its lane switches off or the layer leaves the slot. A tile whose bend the slot already has bends the engine no further, but MIDI out gets it again with every tile, on a MIDI Inst.'s channel or a Send MIDI copy, so gear that lost it catches up; two slots that share a MIDI channel share one bend on the gear. An internal instrument keeps the last CC74/CC71
+    value until a patch load, Panic, Stop, a change of its instrument type, or its lane switches
+    off or the layer leaves the slot; Pause keeps it. CC74 moves
     the instrument's own cutoff, with its Filter Env and Key Tracking, evenly in pitch: 64 leaves it
     alone, 0 and 127 take it about 3.5 octaves down or up. CC71 replaces the resonance.
   - When both the X and the Y lane of a kind are on (Velocity, Filter Cutoff, Filter Res, Bend), the
@@ -1737,7 +1738,8 @@ is one of the keys under test.
     or Live Inst away from a slot while the lane stays on, forgets its value on the internal slots
     it no longer reaches: Cutoff and Res return to the instrument's own, Bend to the slot's own
     bend; a MIDI Inst. gets CC74 (Cutoff) or CC71 (Res) at 64, the middle, and its own bend, and
-    so does an internal slot's copy on MIDI out under `Send MIDI` `all`.
+    so does an internal slot's copy on MIDI out under `Send MIDI` `all`; a MIDI Drum or an Off
+    slot gets no CC.
     Each kind is kept on a slot another layer's lane of that kind still reaches.
   - Each value lane applies its curve after `Grid Offs`: `linear` maps position `t` directly,
     `curve` uses the quadratic ease-in `t²`. Both clamp `t` to `0..1`, hit `From` and `To` exactly,
