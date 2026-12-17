@@ -84,14 +84,17 @@ impl NativeRunner {
         let current = self.layer_behavior_config_ref(layer_index).clone();
         let mut normalized = BTreeMap::new();
         let mut action_settings = BTreeMap::new();
+        let mut setting_values = None;
         for (field, value) in deltas {
             let key = format!("layers.{layer_index}.build.{behavior_id}.{field}");
             if behavior.action_setting_keys().contains(&field.as_str()) {
-                if !self
-                    .behavior_setting_values(layer_index)
-                    .contains(&(field.clone(), value.clone()))
-                {
-                    action_settings.insert(field.clone(), value.clone());
+                let value = behavior
+                    .fit_action_setting(field, value)
+                    .ok_or_else(|| format!("invalid value for behavior config key `{key}`"))?;
+                let current =
+                    setting_values.get_or_insert_with(|| self.behavior_setting_values(layer_index));
+                if !current.contains(&(field.clone(), value.clone())) {
+                    action_settings.insert(field.clone(), value);
                 }
                 continue;
             }

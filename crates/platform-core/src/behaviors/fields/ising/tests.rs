@@ -157,3 +157,18 @@ fn flip_odds_follow_metropolis_in_whole_units() {
     );
     assert_eq!(flip_threshold(1_000_000, 1), 0);
 }
+
+/// Field Sign, which Flip Field turns and no row shows, fits as the world reads it back.
+#[test]
+fn field_sign_fits_as_the_world_reads_it() {
+    let ising = crate::NativeBehavior::Ising;
+    assert_eq!(
+        ising.fit_action_setting("fieldSign", &json!(-9)),
+        Some(json!(-1))
+    );
+    assert_eq!(
+        ising.fit_action_setting("fieldSign", &json!(1)),
+        Some(json!(1))
+    );
+    assert_eq!(ising.fit_action_setting("temperaturePct", &json!(50)), None);
+}

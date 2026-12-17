@@ -1,5 +1,6 @@
 use super::{native_impl, NativeBehavior};
 use crate::behavior::GridInteraction;
+use serde_json::Value;
 
 /// How a behavior is usually played: a grid sequencer is read by a line moving across it, a
 /// generative world plays its own changes, and the immediate-play behaviors and games are played
@@ -22,6 +23,15 @@ impl NativeBehavior {
             NativeBehavior::SandRipples => &["windDir"],
             _ => &[],
         }
+    }
+
+    /// `value` as the behavior reads back its action-turned setting `key`; None for no such key.
+    pub fn fit_action_setting(self, key: &str, value: &Value) -> Option<Value> {
+        if !self.action_setting_keys().contains(&key) {
+            return None;
+        }
+        let state = self.init(serde_json::json!({ key: value })).ok()?;
+        self.serialize(&state).ok()?.get(key).cloned()
     }
 
     /// How the behavior is usually played; a layer that picks it takes that style's Link setup.
