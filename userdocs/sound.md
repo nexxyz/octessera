@@ -151,11 +151,13 @@ the tempo, riding the beat.
 - **Rate Note** takes its place in Note mode: one wobble per note value, from
   1/32T to 1/1 (1/16 to start), so the wobble follows the tempo. It stays
   between 0.5 and 12 Hz, so a 1/32T at a frantic tempo just wobbles as fast as
-  it can, running free and off the beat until the tempo lets it back in.
+  it can, running free and off the beat until the tempo lets it back in, then
+  eases back onto the beat.
 - **Phase Lock** shows under Rate Note and starts on. Locked, every note
   of the slot wobbles together on the beat, however late you play it, and
-  Phase slides the wobble against the beat. Unlocked, each note starts its own
-  wobble over, as in Hz mode.
+  Phase slides the wobble against the beat. Change the note, the mode or the
+  lock while notes ring and they ease onto the new beat instead of jumping.
+  Unlocked, each note starts its own wobble over, as in Hz mode.
 - **Delay** lets each note start dead straight and then fades the wobble in
   over that long, up to 2 seconds. Long pads love a few hundred ms here. A
   change reaches the next notes you play; ones already sounding keep fading in

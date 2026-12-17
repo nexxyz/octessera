@@ -332,6 +332,10 @@ Aux mappings modal:
   1/32T at 240 BPM is 48 Hz) plays at that limit and runs on from where it is, off the grid, until
   the tempo brings it back in range, where it glides back onto the beat the same way. With Phase
   Lock off a Note-mode LFO runs free at its note's speed, from where it is. Hz mode is unchanged.
+  An instrument Vibrato in Note mode with Phase Lock on follows the same rule in every voice, with
+  Phase as its offset from the beat (0 the sine's middle heading up): each note starts on the
+  beat, and a Rate Mode, Rate Note or Phase Lock change while it sounds, or a return into its
+  0.5..12 Hz range, glides it onto the beat the same way.
 - Late pulses: when the runtime falls behind and catches up several pulses in one read, every
   pulse still advances behaviors, Arp clocks, the Looper, LFOs, modulation and random draws, and
   plays its releases. When a read catches up more than a beat, no pulse before its last strikes
