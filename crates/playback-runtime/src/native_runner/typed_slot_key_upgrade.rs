@@ -2,17 +2,14 @@
 //! moves the `params` of each bus and Global FX slot and of the Play FX editor under its type,
 //! and each layer's `behaviorConfig` and `behaviorConfigHistory` into a block per behavior, and
 //! points every saved target on one of those params at the typed key; a target on a param the
-//! slot's type lacks did nothing and goes. A bus Delay's Time Mode becomes 0 (ms) or 1 (note) and
-//! its Time Note an index of its note value, and a target on Time Note a number target that steps
-//! through those indexes.
+//! slot's type lacks did nothing and goes.
 
 use super::behavior_settings::{behavior_setting_kind, full_behavior_block};
 use super::fx_param_specs::fx_type_has_field;
 use super::json_path::{for_each_object, for_each_value};
 use super::menu_key_upgrade::LABELED_TARGETS;
 use super::play_fx::config::play_fx_param_specs;
-use crate::timing_units::NOTE_UNIT_OPTIONS;
-use serde_json::{json, Map, Value};
+use serde_json::{Map, Value};
 use std::collections::BTreeMap;
 
 /// A slot's key prefix, the type it plays, and whether that type has a field.
@@ -25,7 +22,6 @@ pub(super) fn upgrade_typed_slot_keys(document: &mut Value) {
     let mut types = SlotTypes::new();
     move_params_under_types(runtime, &mut types);
     move_behavior_configs(runtime, &mut types);
-    number_delay_times(runtime);
     for path in LABELED_TARGETS {
         for_each_value(runtime, path, &mut |target| {
             let upgraded = target
@@ -37,7 +33,6 @@ pub(super) fn upgrade_typed_slot_keys(document: &mut Value) {
                 Some(None) => *target = Value::Null,
                 None => {}
             }
-            number_delay_time_note_target(target);
         });
     }
     let upgrade_field = |object: &mut Map<String, Value>, field: &str| {
@@ -59,51 +54,6 @@ pub(super) fn upgrade_typed_slot_keys(document: &mut Value) {
     for_each_object(runtime, &["faders", "tiles", "*"], &mut |tile| {
         upgrade_field(tile, "target");
     });
-}
-
-/// Each bus Delay block's Time Mode as 0 or 1 and its Time Note as its index, active or kept.
-fn number_delay_times(runtime: &mut Value) {
-    for_each_object(runtime, &["mixer", "buses", "*"], &mut |bus| {
-        for slot in bus.values_mut() {
-            let Some(delay) = slot.get_mut("delay").and_then(Value::as_object_mut) else {
-                continue;
-            };
-            let mode = match delay.get("timeMode").and_then(Value::as_str) {
-                Some("ms") => Some(0),
-                Some("note") => Some(1),
-                _ => None,
-            };
-            if let Some(mode) = mode {
-                delay.insert("timeMode".into(), json!(mode));
-            }
-            let note = delay.get("timeNote").and_then(Value::as_str);
-            if let Some(index) =
-                note.and_then(|note| NOTE_UNIT_OPTIONS.iter().position(|option| *option == note))
-            {
-                delay.insert("timeNote".into(), json!(index));
-            }
-        }
-    });
-}
-
-/// A target on a bus Delay's Time Note chose among its notes; it now steps through their
-/// indexes.
-fn number_delay_time_note_target(target: &mut Value) {
-    let on_time_note = target
-        .get("key")
-        .and_then(Value::as_str)
-        .is_some_and(|key| key.starts_with("mixer.buses.") && key.ends_with(".delay.timeNote"));
-    let Some(target) = target.as_object_mut().filter(|_| on_time_note) else {
-        return;
-    };
-    if target.get("kind").and_then(Value::as_str) != Some("enum") {
-        return;
-    }
-    target.insert("kind".into(), json!("number"));
-    target.insert("min".into(), json!(0));
-    target.insert("max".into(), json!(NOTE_UNIT_OPTIONS.len() - 1));
-    target.insert("step".into(), json!(1));
-    target.remove("options");
 }
 
 /// `key` on an old `params` or `behaviorConfig` row: the typed key when the slot's type has the

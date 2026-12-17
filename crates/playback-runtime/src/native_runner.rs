@@ -81,6 +81,7 @@ mod defaults;
 mod deferred_flush;
 mod delay_fx_timing;
 mod delay_stamps;
+mod delay_time_upgrade;
 mod device_config_apply;
 mod device_input;
 mod display_animations;
