@@ -1591,7 +1591,7 @@ is one of the keys under test.
   - Layer behavior changed away from the bound behavior's setting (`layers.N.build.life.*`
     while L1 plays Brain): `L1 Interval not active`, until the layer plays that behavior again
 - A delay in note mode hides `Time`, but a binding to it is not stale: its toast shows the
-  note-synced time, which the turn cannot change.
+  stored ms Time, which the turn cannot change and which plays again in ms mode.
 - A Sampler shows only the selected slot's `Start` and `Loop`, but a binding to another slot's
   is not stale either: its turn moves that slot and goes live as a menu edit does, and its toast
   names the slot (`I1 S3 Start`), as the pickers do (`S3 Start`).

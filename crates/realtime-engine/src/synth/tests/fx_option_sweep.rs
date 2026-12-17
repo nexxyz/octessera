@@ -57,13 +57,13 @@ const EXCUSED: [(&str, &str, &str, &str); 4] = [
         "delay",
         "timeMode",
         "sound the same",
-        "the default note, 1/8 at 120 BPM, is the default 250 ms; delay_clock_tests cover it",
+        "deliberate: note mode lands on 1/8 at 120 BPM, the 250 ms default; delay_clock_tests cover it",
     ),
     (
         "delay",
         "timePulses",
         "sound the same",
-        "the note plays only in Note mode; delay_clock_tests cover it",
+        "deliberate: the sweep plays ms mode, where the note is silent; delay_clock_tests cover it",
     ),
     (
         "compressor",
