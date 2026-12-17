@@ -383,6 +383,18 @@ fn hz_mode_and_an_unlocked_note_at_120_render_as_before_on_every_voice_type() {
     }
 }
 
+/// The pitch offset in semitones the slot's first voice plays this block.
+fn first_voice_bend(engine: &mut SynthEngine, kind: &str) -> f32 {
+    if kind == "sampler" {
+        let lane = engine.sample_voice_pool.slot_lanes(0).unwrap()[0];
+        engine.sample_voice_pool.lane_mut(lane).unwrap().bend_st
+    } else {
+        first_synth_voice(engine).bend_st
+    }
+}
+
+/// A locked 1/4 at the clock's 120 BPM, started late, plays depth x sin(pulse / 24 + Phase) at
+/// every block's first frame on every voice type.
 #[test]
 fn a_locked_note_moves_every_voice_type_on_the_beat() {
     for kind in KINDS {
@@ -391,24 +403,25 @@ fn a_locked_note_moves_every_voice_type_on_the_beat() {
             &mut engine,
             &[
                 (VibratoParamId::Enabled, 1.0),
+                (VibratoParamId::DepthCents, 50.0),
+                (VibratoParamId::PhaseDeg, 45.0),
                 (VibratoParamId::RateMode, 1.0),
                 (VibratoParamId::RatePulses, 24.0),
             ],
         );
-        render(&mut engine, 30);
+        render(&mut engine, 31);
         play_chord(&mut engine, kind);
-        let late = render(&mut engine, 100);
-        let unlocked = chord_render(
-            kind,
-            &[
-                (VibratoParamId::Enabled, 1.0),
-                (VibratoParamId::RateMode, 1.0),
-                (VibratoParamId::RatePulses, 24.0),
-                (VibratoParamId::PhaseLock, 0.0),
-            ],
-        );
-        assert!(late.iter().all(|sample| sample.is_finite()), "{kind}");
-        assert!(!renders_match(&late, &unlocked[..late.len()]), "{kind}");
+        for block in 31..131 {
+            render(&mut engine, 1);
+            let pulse = (block * BLOCK) as f64 * 24.0 * 120.0 / (60.0 * f64::from(RATE));
+            let turns = (pulse / 24.0 + 45.0 / 360.0).rem_euclid(1.0) as f32;
+            let expected = 0.5 * crate::sine::sin_turns(turns);
+            let bend = first_voice_bend(&mut engine, kind);
+            assert!(
+                (bend - expected).abs() < 1e-4,
+                "{kind} block {block}: {bend} vs {expected}"
+            );
+        }
     }
 }
 
