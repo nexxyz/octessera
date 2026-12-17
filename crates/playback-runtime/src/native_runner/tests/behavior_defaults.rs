@@ -326,3 +326,51 @@ fn pattern_defaults_says_whether_the_pressed_edits_stay() {
         }
     }
 }
+
+/// A setting turned by an action that has no row of its own (Flip Field, Shift Wind, Relocate
+/// Food) goes back to its default with the rest.
+#[test]
+fn defaults_puts_back_a_setting_an_action_turned() {
+    for (behavior, action, field) in [
+        ("ising", "flipField", "fieldSign"),
+        ("sand_ripples", "shiftWind", "windDir"),
+        ("physarum", "relocateFood", "foodPattern"),
+    ] {
+        let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+        runner.active_layer_index = 0;
+        select_behavior(&mut runner, behavior);
+        runner.rebuild_menu();
+        let default = setting(&runner, field);
+        press_key(&mut runner, &format!("layers.0.build.{behavior}.{action}"));
+        assert_ne!(
+            setting(&runner, field),
+            default,
+            "{behavior}: {action} turns {field}"
+        );
+        runner.display.toast = None;
+        press_key(&mut runner, "behavior.typeDefaults");
+        runner.display.confirm_dialog = None;
+        confirm_key(&mut runner, "behavior.typeDefaults");
+        let toast = runner
+            .display
+            .toast
+            .as_ref()
+            .map(|toast| toast.message.clone());
+        assert!(
+            toast
+                .as_deref()
+                .is_some_and(|toast| toast.starts_with("Defaults: ")),
+            "{behavior}: {toast:?}"
+        );
+        assert_eq!(
+            setting(&runner, field),
+            default,
+            "{behavior}.{field} back at its default"
+        );
+        assert_eq!(
+            runner.layer_behavior_config(0).get(field),
+            default.as_ref(),
+            "{behavior}: the kept config follows"
+        );
+    }
+}

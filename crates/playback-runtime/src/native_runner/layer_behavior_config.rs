@@ -83,8 +83,18 @@ impl NativeRunner {
             .ok_or_else(|| format!("unsupported native behavior `{behavior_id}`"))?;
         let current = self.layer_behavior_config_ref(layer_index).clone();
         let mut normalized = BTreeMap::new();
+        let mut action_settings = BTreeMap::new();
         for (field, value) in deltas {
             let key = format!("layers.{layer_index}.build.{behavior_id}.{field}");
+            if behavior.action_setting_keys().contains(&field.as_str()) {
+                if !self
+                    .behavior_setting_values(layer_index)
+                    .contains(&(field.clone(), value.clone()))
+                {
+                    action_settings.insert(field.clone(), value.clone());
+                }
+                continue;
+            }
             let Some(item) = self.generated_behavior_target_item(&key) else {
                 if mark_autosave {
                     return Err(format!("behavior config key is not active: `{key}`"));
@@ -95,7 +105,7 @@ impl NativeRunner {
                 .ok_or_else(|| format!("invalid value for behavior config key `{key}`"))?;
             normalized.insert(field.clone(), (next_value, item));
         }
-        if normalized.is_empty() {
+        if normalized.is_empty() && action_settings.is_empty() {
             return Ok(false);
         }
         let editing_key = self
@@ -118,15 +128,20 @@ impl NativeRunner {
                 .or_else(|| menu_item_value(&baseline_item.value));
             current_value.as_ref() != Some(next_value)
         });
-        if !changed {
+        if !changed && action_settings.is_empty() {
             return Ok(false);
         }
 
-        let fields = normalized.keys().cloned().collect::<Vec<_>>();
+        let fields = normalized
+            .keys()
+            .chain(action_settings.keys())
+            .cloned()
+            .collect::<Vec<_>>();
         let mut next = current.as_object().cloned().unwrap_or_default();
         for (field, (value, _)) in normalized {
             next.insert(field, value);
         }
+        next.extend(action_settings);
         let next_config = Value::Object(next);
         if mark_autosave {
             self.yield_behavior_config_fields_to_edit(layer_index, &fields);
