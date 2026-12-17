@@ -281,10 +281,12 @@ impl NativeRunner {
         if field == "drum.voice" {
             return self.apply_drum_voice_binding(index, &value);
         }
+        let bpm = self.note_timed_bpm();
         let Some(instrument) = self.instruments.get_mut(index) else {
             return false;
         };
         let before = instrument.clone();
+        let kept_rate = instrument.vibrato.keep_note_rate(field, &value, bpm);
         apply_instrument_binding_value(instrument, field, value);
         let route = |slot: &super::NativeInstrumentSlot| {
             (
@@ -296,6 +298,20 @@ impl NativeRunner {
             )
         };
         let (changed, rerouted) = (*instrument != before, route(instrument) != route(&before));
+        let held = !self
+            .modulation_process
+            .keys_under(&format!("instruments.{index}.vibrato.rateHz"))
+            .is_empty();
+        if let Some(rate) = kept_rate.filter(|_| !held) {
+            self.queue_audio_command(super::vibrato::vibrato_audio_command(
+                index,
+                "vibrato.rateHz",
+                rate,
+            ));
+        }
+        let Some(instrument) = self.instruments.get(index) else {
+            return false;
+        };
         let sampler = instrument.kind == super::InstrumentType::Sampler;
         let drum = instrument.kind == super::InstrumentType::Drum;
         if rerouted {

@@ -99,6 +99,14 @@ impl NativeVibrato {
         rate_group().hides(i64::from(self.by_note), field)
     }
 
+    /// Whether the Rate Mode silences `field` (`vibrato.rateHz` in Note mode): a mapped or
+    /// modulated value there leaves the Vibrato alone until the Mode goes back to Hz.
+    pub(crate) fn silences(&self, field: &str) -> bool {
+        field
+            .strip_prefix("vibrato.")
+            .is_some_and(|row| rate_group().silences(row, Some(i64::from(self.by_note))))
+    }
+
     /// Takes the keys a saved `vibrato` object has; validation has range-checked them.
     pub(crate) fn apply_payload(&mut self, payload: &super::config_dto::VibratoDto) {
         if let Some(enabled) = payload.enabled {
@@ -127,6 +135,21 @@ impl NativeVibrato {
     /// The stored value of a number row field.
     pub(crate) fn number(&self, field: &str) -> Option<f64> {
         vibrato_row(field).map(|(index, _)| f64::from(self.values[index]))
+    }
+
+    /// A Rate Mode switch from Note back to Hz writes the rate the note played at `bpm` into Rate,
+    /// as on a bus slot, so the speed stays put; returns the Rate to send the engine when it moved.
+    pub(crate) fn keep_note_rate(&mut self, field: &str, value: &Value, bpm: f64) -> Option<f32> {
+        if field != RATE_MODE_FIELD || !self.by_note || switch_value(field, value) != Some(false) {
+            return None;
+        }
+        let values = self.values;
+        let note_index =
+            |note: &str| vibrato_row(&format!("vibrato.{note}")).map(|(i, _)| i64::from(values[i]));
+        let (fixed, played) = rate_group().fixed_from_notes(note_index, bpm).next()?;
+        let (index, row) = vibrato_row(&format!("vibrato.{fixed}"))?;
+        let kept = clamp_row(row, played * 100.0);
+        (std::mem::replace(&mut self.values[index], kept) != kept).then_some(kept as f32)
     }
 
     /// Stores a switch row's value, On or Phase Lock `true` or `false`, Rate Mode its unit or

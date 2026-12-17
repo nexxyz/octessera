@@ -148,6 +148,7 @@ the tempo, riding the beat.
   expressive and starts being seasick.
 - **Rate Mode** picks how you set the speed: **Hz** (the start) or **Note**.
 - **Rate** is how fast it wobbles in Hz mode, 0.5 to 12 Hz (5.5 to start).
+  Switch back from Note and it keeps the speed the note had.
 - **Rate Note** takes its place in Note mode: one wobble per note value, from
   1/32T to 1/1 (1/16 to start), so the wobble follows the tempo. It stays
   between 0.5 and 12 Hz, so a 1/32T at a frantic tempo just wobbles as fast as

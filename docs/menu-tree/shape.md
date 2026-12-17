@@ -111,7 +111,7 @@ Shape
 │   ├── Vibrato (group)                          ← internal types only; saved with the patch (`instruments.N.vibrato`); every voice runs its own LFO in the engine, on top of the slot's bend; in Hz mode, or in Note mode with Phase Lock off, it restarts at Phase on each note; with Phase Lock on every voice sits on the beat; never sent to MIDI out
 │   │   ├── Enabled: [on | off]                  ← default off; off or Depth 0 leave every voice on its plain path
 │   │   ├── Depth: [0..100] c                    ← default 20; the swing either way, in cents
-│   │   ├── Rate Mode: [Hz | note]               ← default Hz; saved `rateMode` 0 (Hz) or 1 (note); only the matching rate row shows
+│   │   ├── Rate Mode: [Hz | note]               ← default Hz; saved `rateMode` 0 (Hz) or 1 (note); only the matching rate row shows; switching back to Hz writes the rate the Rate Note played at the clock's tempo into Rate (to 0.01 Hz, inside 0.5..12), so the speed stays put
 │   │   ├── Rate: [0.5..12] Hz (frequency steps) ← Hz mode; default 5.5; saved in hundredths of a hertz (`rateHz` 50..1200)
 │   │   ├── Rate Note: [1/32T..1/1]              ← note mode; default 1/16; saved `rateNote` as its index (0..11); one LFO cycle per note value at the engine tempo clock's tempo (the set tempo with a BPM LFO's share, under external sync the measured one); a note past 0.5..12 Hz plays at that end
 │   │   ├── Phase Lock: [on | off]               ← note mode; default on; on: every voice of the slot shares one LFO position on the beat (it keeps running while stopped and lands on the beat at Start), so notes started at different times wobble together and Phase offsets the wobble from the beat; each note starts on the beat; a Rate Mode, Rate Note, Phase or Phase Lock change while a note sounds glides its LFO onto the beat like a bus LFO's (see Phase Lock in the spec); while the note is clamped to 0.5..12 Hz it runs free at the clamped rate and glides back onto the beat once the note is in range; off: each note restarts at Phase
@@ -532,8 +532,8 @@ Instrument rows offered as modulation, XY, and Aux targets:
   targets (Aux turns, Faders, MIDI CC In, XY, layer X/Y; no LFO), offered while their row shows:
   a mapped change stores them as the menu edit does, swaps the row on a mode change, and reaches
   the delay as a live parameter without resetting the slot; a target on `Time Note` steps through
-  the note values. An Aux binding to `Time` keeps working in note mode: its toast shows the stored
-  ms time, which the turn cannot change. `Spread` (`0..100`) widens only the final bus
+  the note values. A binding to `Time` is not stale in note mode: its toast shows the stored
+  ms time, which the turn cannot change (see the spec's rule on hidden timing rows). `Spread` (`0..100`) widens only the final bus
   output; with Mix 0 and Spread 100 there is no widening.
 - Rates, Slice and Release: the seven LFO types (Tremolo, Vibrato, Chorus, Flanger, Filter LFO,
   Wah, Auto Pan) have a `Rate Mode`, Glitch a `Slice Mode` and Duck a `Release Mode`, each working

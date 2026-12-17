@@ -345,14 +345,9 @@ or ms row moves nothing until the Mode goes back, and then lands its value there
 allows plays at that row's end, as a note Delay does. At 120 BPM the default rate and note of
 stutter, gate and dub match; the length types default to ms, so their notes only sound once you
 switch. In note mode they follow the tempo the clock plays (the set BPM with any LFO on it, or under external sync the
-measured incoming clock), retimed by the `Retiming` rule in
-[Transport](../menu-and-controls-spec.md#transport). A tempo
-change while one sounds retimes it, a let-go Dub Throw's ringing echoes too: the gate keeps
-its place in the period, the stutter keeps its slice and plays the next repeat at the new length
-(a longer one runs on into the audio recorded after the slice),
-the echo time glides over about 50 ms, a sweep or a tape going on from where it is at the new
-speed, and a reverse playing the window it is in out and the next one at the new Length (as
-after a turned Length).
+measured incoming clock). The `Retiming` rule in
+[Transport](../menu-and-controls-spec.md#transport) says what each does when the tempo moves
+while it sounds, a let-go Dub Throw's ringing echoes included.
 
 The `ms` rows use the curved time steps from
 [Numeric steps](../menu-and-controls-spec.md#numeric-steps).

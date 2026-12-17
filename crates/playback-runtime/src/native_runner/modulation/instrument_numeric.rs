@@ -23,6 +23,9 @@ pub(in crate::native_runner) fn apply_instrument_numeric_binding_value(
         return true;
     }
     if field.starts_with("vibrato.") {
+        if instrument.vibrato.silences(field) {
+            return false;
+        }
         instrument.vibrato.set_number(field, value);
         return instrument.vibrato.number(field).is_some();
     }

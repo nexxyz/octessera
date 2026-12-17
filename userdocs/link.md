@@ -268,8 +268,8 @@ alongside the Aux and MIDI CC In slots.
   rushes the offbeat. A new ratio kicks in at the next beat.
 - BPM and both Swing rows can be steered like any other parameter: a CC knob
   or the XY pad moves them, an LFO makes the music breathe around the BPM you
-  set. Everything that keeps time in notes breathes along: note-mode Delays,
-  Gates, the Arp and the tempo-synced Play FX while you hold them. Under an external MIDI clock the other device keeps the pace (see
+  set. Everything that keeps time in notes breathes along: note-mode effects
+  and Vibrato, Gates, the Arp and the tempo-synced Play FX while you hold them. Under an external MIDI clock the other device keeps the pace (see
   [MIDI clock](midi.md#clock)).
 - **Vel Scale** and **Vel Curve** sit right below them and have the last word
   on how hard every note plays, whatever layer, finger, Arp turn or keyboard

@@ -11,8 +11,8 @@ use super::source::ModulationSourceId;
 use super::tempo::{is_tempo_key, TEMPO_KEYS};
 use std::collections::{BTreeMap, BTreeSet};
 
-/// The fixed rows of the timing Mode a bus, master or Play FX key names, under their full keys: a
-/// Mode back to Hz or ms lands a value held there.
+/// The fixed rows of the timing Mode a bus, master, Play FX or instrument Vibrato key names, under
+/// their full keys: a Mode back to Hz or ms lands a value held there.
 pub(in crate::native_runner) fn fixed_rows_of_mode_key(
     key: &str,
 ) -> impl Iterator<Item = String> + '_ {
@@ -22,7 +22,13 @@ pub(in crate::native_runner) fn fixed_rows_of_mode_key(
         super::super::play_fx::config::play_fx_param_key(key)
             .map(|(fx_type, field)| (TimingSection::PlayFx, fx_type, field))
     };
+    let vibrato = || {
+        let (_, field) = super::keys::parse_instrument_binding_key(key)?;
+        let field = field.strip_prefix("vibrato.")?;
+        Some((TimingSection::Instrument, "vibrato", field))
+    };
     slot.or_else(play)
+        .or_else(vibrato)
         .and_then(|(section, fx_type, field)| {
             let group =
                 timing_group(section, fx_type, field).filter(|group| group.mode == field)?;

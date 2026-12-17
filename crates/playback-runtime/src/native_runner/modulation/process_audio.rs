@@ -49,7 +49,8 @@ pub(super) fn queue_changed_instrument_commands(
         {
             continue;
         }
-        if field == "bend" {
+        // Skipped outright: a field with no command would resend the whole slot config.
+        if field == "bend" || instrument.vibrato.silences(field) {
             continue;
         }
         if field == "noteBehavior" {
@@ -110,6 +111,9 @@ fn instrument_audio_command_for_kind(
         || field.starts_with("pluck.") && instrument.kind != InstrumentType::Pluck
         || field.starts_with("drum.") && instrument.kind != InstrumentType::Drum
     {
+        return None;
+    }
+    if instrument.vibrato.silences(field) {
         return None;
     }
     let value = super::audio::sounding_sample_value(instrument, field, value);
