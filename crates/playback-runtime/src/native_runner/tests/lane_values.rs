@@ -66,3 +66,28 @@ fn switching_a_lane_off_gives_the_slot_its_neutral_value_back() {
         ]
     );
 }
+
+/// A Filter lane whose layer moves to another instrument gives the old one its own filter back, as
+/// switching the lane off does, instead of leaving it latched at the lane's last value.
+#[test]
+fn moving_a_lane_layer_to_another_instrument_gives_the_old_one_its_filter_back() {
+    let mut runner = lane_runner();
+    runner.instruments[1].kind = InstrumentType::Synth;
+    device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
+    device_input(
+        &mut runner,
+        json!({ "type": "grid_release", "x": 2, "y": 3 }),
+    );
+    runner.messages_without_snapshot().unwrap();
+    for key in [
+        "layers.0.link.mapping.activate.slot",
+        "layers.0.link.mapping.stable.slot",
+        "layers.0.link.mapping.deactivate.slot",
+        "layers.0.link.liveInst",
+    ] {
+        runner.edit_menu_key(key, 1).unwrap();
+    }
+    assert!(runner.layers[0].link.live_slot != 0);
+    let messages = runner.messages_without_snapshot().unwrap();
+    assert_eq!(controllers(&messages, &[135]), vec![(135, 0)]);
+}

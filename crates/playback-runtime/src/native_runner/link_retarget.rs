@@ -136,9 +136,15 @@ impl NativeRunner {
         if off(0) || off(1) || off(2) {
             self.neutralize_lanes(before.target_slots(), [off(0), off(1), off(2)]);
         }
+        let left = before.target_slots() & !after.target_slots();
+        let kept = |kind: usize| before.lanes_on[kind] && after.lanes_on[kind];
+        if left != 0 && (kept(0) || kept(1)) {
+            self.neutralize_lanes(left, [kept(0), kept(1), false]);
+        }
     }
 
-    /// A lane switched off gives its latched value back: Filter Cutoff and Res forget their CC
+    /// A lane switched off, or an instrument its layer no longer plays, gives its latched value
+    /// back (a slot's bend follows from `queue_slot_bends`): Filter Cutoff and Res forget their CC
     /// on an internal slot (a MIDI Inst. gets CC 74 at 64, the middle; Res has no middle to
     /// send), and Bend goes back to the slot's own bend.
     fn neutralize_lanes(&mut self, slots: u16, [cutoff, resonance, bend]: [bool; 3]) {
