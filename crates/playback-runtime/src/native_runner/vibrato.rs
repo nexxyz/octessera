@@ -99,6 +99,14 @@ impl NativeVibrato {
         rate_group().hides(i64::from(self.by_note), field)
     }
 
+    /// Whether the Rate Mode silences `field` (`vibrato.rateHz` in Note mode): a mapped or
+    /// modulated value there leaves the Vibrato alone until the Mode goes back to Hz.
+    pub(crate) fn silences(&self, field: &str) -> bool {
+        field
+            .strip_prefix("vibrato.")
+            .is_some_and(|row| rate_group().silences(row, Some(i64::from(self.by_note))))
+    }
+
     /// Takes the keys a saved `vibrato` object has; validation has range-checked them.
     pub(crate) fn apply_payload(&mut self, payload: &super::config_dto::VibratoDto) {
         if let Some(enabled) = payload.enabled {

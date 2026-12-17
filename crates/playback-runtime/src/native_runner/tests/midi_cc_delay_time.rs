@@ -177,6 +177,50 @@ fn a_held_cc_on_a_bus_lfo_rate_lands_when_a_mapped_rate_mode_goes_back_to_hz() {
     );
 }
 
+/// A Vibrato's Rate held by a CC while its Rate Mode is Note stays silent and unsaved, and lands
+/// once a mapped Rate Mode goes back to Hz, as a bus LFO's Rate does.
+#[test]
+fn a_held_cc_on_an_instrument_vibrato_rate_lands_when_a_mapped_rate_mode_goes_back_to_hz() {
+    let mut runner = midi_runner();
+    runner.instruments[0].kind = InstrumentType::Synth;
+    runner.instruments[0].vibrato.enabled = true;
+    runner.rebuild_menu();
+    super::tempo_modulation::map_cc(&mut runner, 0, "instruments.0.vibrato.rateHz");
+    runner.rebuild_menu();
+    super::tempo_modulation::map_cc(&mut runner, 1, "instruments.0.vibrato.rateMode");
+    runner.instruments[0].vibrato.by_note = true;
+    let saved = runner.instruments[0].vibrato.number("vibrato.rateHz");
+
+    let sent = send_one_cc(&mut runner, [0xB0, 1, 127]);
+    assert_eq!(
+        runner.instruments[0].vibrato.number("vibrato.rateHz"),
+        saved
+    );
+    assert!(
+        !sent.iter().any(|command| matches!(
+            command,
+            RuntimeAudioCommand::SetVibratoParam { path, .. } if path == "vibrato.rateHz"
+        )),
+        "{sent:?}"
+    );
+
+    let sent = send_one_cc(&mut runner, [0xB0, 2, 0]);
+
+    assert!(!runner.instruments[0].vibrato.by_note);
+    assert_eq!(
+        runner.instruments[0].vibrato.number("vibrato.rateHz"),
+        Some(1200.0)
+    );
+    assert!(
+        sent.iter().any(|command| matches!(
+            command,
+            RuntimeAudioCommand::SetVibratoParam { path, value, .. }
+                if path == "vibrato.rateHz" && *value == 1200.0
+        )),
+        "{sent:?}"
+    );
+}
+
 fn tremolo_with_a_cc_on(field: &str, params: serde_json::Value) -> NativeRunner {
     let mut runner = midi_runner();
     runner.fx_buses[0].slots[0].fx_type = "tremolo".into();

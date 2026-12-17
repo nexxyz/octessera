@@ -1624,7 +1624,7 @@ is one of the keys under test.
   - Layer behavior changed away from the bound behavior's setting (`layers.N.build.life.*`
     while L1 plays Brain): `L1 Interval not active`, until the layer plays that behavior again
 - A timing row its Mode hides (a note-mode Delay's `Time`, an LFO's `Rate`, Glitch's `Slice`,
-  Duck's `Release`, a Play FX's Hz or ms rows) is not stale: a binding to it shows the stored
+  Duck's `Release`, an instrument Vibrato's `Rate`, a Play FX's Hz or ms rows) is not stale: a binding to it shows the stored
   value in its toast, and a turn, CC, X/Y slot, LFO or Fader on it changes nothing, in the sound
   or the patch, until the Mode goes back to Hz or ms, when the value held there lands at once.
   An auto-mapped Aux turn takes the row the Mode shows instead (see the FX slot layouts).
