@@ -103,9 +103,9 @@ fn panic_and_a_patch_load_put_a_link_bend_lanes_bend_back_at_rest() {
     }
 }
 
-/// Filter lanes whose layer moves to another instrument give the old one its own cutoff and
-/// resonance back, one forget message each, as switching the lanes off does, instead of leaving
-/// it latched at the lanes' last values.
+/// Filter and Bend lanes whose layer moves to another instrument give the old one its own
+/// cutoff, resonance and bend back, one forget message per filter CC, as switching the lanes off
+/// does, instead of leaving it latched at the lanes' last values.
 #[test]
 fn moving_a_lane_layer_to_another_instrument_gives_the_old_one_its_filter_back() {
     let mut runner = lane_runner();
@@ -129,6 +129,14 @@ fn moving_a_lane_layer_to_another_instrument_gives_the_old_one_its_filter_back()
     assert!(runner.layers[0].link.live_slot != 0);
     let messages = runner.messages_without_snapshot().unwrap();
     assert_eq!(controllers(&messages, &[135]), vec![(135, 74), (135, 71)]);
+    let centre = bend_position(0.0);
+    assert_eq!(
+        controllers(&messages, &[BEND_MSB, BEND_LSB]),
+        vec![
+            (BEND_MSB, (centre >> 7) as u8),
+            (BEND_LSB, (centre & 0x7F) as u8)
+        ]
+    );
 }
 
 /// Switching a Filter lane off leaves the filter alone on an instrument another layer's Filter

@@ -138,17 +138,17 @@ impl NativeRunner {
         }
         let left = before.target_slots() & !after.target_slots();
         let kept = |kind: usize| before.lanes_on[kind] && after.lanes_on[kind];
-        if left != 0 && (kept(0) || kept(1)) {
-            self.neutralize_lanes(index, left, [kept(0), kept(1), false]);
+        if left != 0 && (kept(0) || kept(1) || kept(2)) {
+            self.neutralize_lanes(index, left, [kept(0), kept(1), kept(2)]);
         }
     }
 
     /// A lane of layer `layer` switched off, or an instrument it no longer plays, gives its
-    /// latched value back (a slot's bend follows from `queue_slot_bends`): Filter Cutoff and Res
-    /// forget their CC on an internal slot, each unless another layer's lane of the same kind
-    /// still reaches the slot, and Bend goes back to the slot's own bend. A MIDI Inst. gets that
-    /// CC, 74 or 71, at 64, the middle, and so does an internal slot's copy on MIDI out: the
-    /// runtime copies the 64 under Send MIDI and the engine forgets it with the rest.
+    /// latched value back, each kind unless another layer's lane of that kind still reaches the
+    /// slot: Filter Cutoff and Res forget their CC on an internal slot, and Bend goes back to the
+    /// slot's own bend. A MIDI Inst. gets that CC, 74 or 71, at 64, the middle, and so does an
+    /// internal slot's copy on MIDI out: the runtime copies the 64 under Send MIDI and the engine
+    /// forgets it with the rest.
     fn neutralize_lanes(&mut self, layer: usize, slots: u16, [cutoff, resonance, bend]: [bool; 3]) {
         let reached_elsewhere = |kind: usize| {
             self.layers
@@ -159,13 +159,14 @@ impl NativeRunner {
                 .filter(|routing| routing.lanes_on[kind])
                 .fold(0u16, |mask, routing| mask | routing.target_slots())
         };
-        let (cutoff_elsewhere, resonance_elsewhere) = (reached_elsewhere(0), reached_elsewhere(1));
+        let elsewhere = [0, 1, 2].map(reached_elsewhere);
         for slot in (0..super::INSTRUMENT_COUNT).filter(|slot| slots >> slot & 1 == 1) {
             let Some(instrument) = self.instruments.get(slot) else {
                 continue;
             };
-            let cutoff = cutoff && cutoff_elsewhere >> slot & 1 == 0;
-            let resonance = resonance && resonance_elsewhere >> slot & 1 == 0;
+            let free = |kind: usize| elsewhere[kind] >> slot & 1 == 0;
+            let (cutoff, resonance, bend) =
+                (cutoff && free(0), resonance && free(1), bend && free(2));
             if instrument.kind == super::InstrumentType::Midi {
                 let channel = instrument.midi_output_channel();
                 for (reset, controller) in [(cutoff, 74), (resonance, 71)] {
