@@ -474,8 +474,9 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   down, or one down and 12 up; an empty step rests, its turn passing silently. Notes stay within
   0..127. The scale and root are read at each turn, so a scale change plays from the next step (the keys held stay down, see below); the root follows the lowest key as keys join and leave, and keys
   joining or leaving keep the step the pattern is at (it starts again from step 1 only from an
-  empty pool, as the other modes do). Octaves does not apply and its row is hidden; a Drum or
-  Sampler pool plays its lowest pad unpitched on each step that is not a rest. Speed, Timing,
+  empty pool, as the other modes do). Octaves does not apply and its row is hidden; a Drum, Sampler or
+  MIDI Drum pool (or a MIDI Inst. on a MIDI Drum's channel) plays its lowest pad or drum note
+  unpitched on each step that is not a rest. Speed, Timing,
   Gate, Retrig windows and every other rule here apply as for the other modes.
 - `Pattern > Assign` shows the pattern on the grid until Back: column 1..8 is step 1..8, row 1
   (bottom) to 8 degree 1 to 8. A press on a step's tile steps it `note`, `octave`, `flat`,

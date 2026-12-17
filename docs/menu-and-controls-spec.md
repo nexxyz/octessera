@@ -455,8 +455,9 @@ an instrument's Type, each FX bus and Global FX slot's effect, and the Play FX e
   that differ from that type's defaults, and loads with the rest at the defaults. A setting added
   after a release is the exception: a saved block that leaves it out loads it at the value it had
   before it existed, so a parked type that saves any other change keeps it too. A parked Drum kit
-  with other changes therefore saves its Base Vel (96 by default) unless it is 127, since a block
-  without Base Vel loads at 127; a parked kit with no changes saves nothing and loads at the defaults.
+  with other changes therefore always saves its Base Vel: 96, the default, because a block without
+  Base Vel loads at 127, and any other value because it differs from 96. A parked kit with no
+  changes saves nothing and loads at the defaults.
 - A binding (Aux turn, Faders slider or tile, MIDI CC In, LFO, Play XY, layer X/Y slot) to a
   type the slot is not using stays saved and does nothing, and works again when the type comes
   back. A switch that leaves bindings like that toasts `2 bindings not active` (`1 binding not
@@ -619,8 +620,8 @@ change; only the distance per detent does.
   client and port numbers a hub re-enumeration changes; with identical devices the first listed
   wins. A remembered port that fails to connect stays selected and saved too, and its connect
   error shows as a MIDI error; at boot or a System load that failure toasts `MIDI Out failed` (or
-  `MIDI In failed`), as a pick does, and its list shows no ▸ until a later port list or a pick
-  that connects. A board reconnects a connected MIDI In port only when its own
+  `MIDI In failed`), as a pick does, and its list shows no ▸ until a later port list or the port
+  connects. A board reconnects a connected MIDI In port only when its own
   device node was replaced or its exact port is no longer listed, so replugging another device
   leaves its keys down. The desktop lists its MIDI inputs once a second while a MIDI In port is
   picked, and its MIDI outputs once a second, so it notices a picked port's device unplugged
