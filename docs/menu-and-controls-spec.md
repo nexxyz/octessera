@@ -319,7 +319,7 @@ Aux mappings modal:
   on into the audio recorded after the slice); a Dub Throw's
   echoes bend to the new time, held or still ringing after you let go; a Filter Sweep or HP
   Riser sweep and a Tape Stop's slowdown or spin-up go on from where they are at the new speed,
-  and a Reverse window plays out at the new Length. Notes already sounding keep their length.
+  and a Reverse plays the window it is in out and the next one at the new Length. Notes already sounding keep their length.
 - Phase Lock: a bus LFO (Tremolo, Vibrato, Chorus, Flanger, Filter LFO, Wah, Auto Pan) in Note
   mode with Phase Lock on takes its phase from the engine tempo clock at the start of every audio
   block. On each multiple of its note from the song's start a locked LFO is at the minimum of what
