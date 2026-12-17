@@ -145,24 +145,26 @@ impl NativeRunner {
 
     /// A lane of layer `layer` switched off, or an instrument it no longer plays, gives its
     /// latched value back (a slot's bend follows from `queue_slot_bends`): Filter Cutoff and Res
-    /// forget their CC on an internal slot (a MIDI Inst. gets CC 74 at 64, the middle; Res has no
-    /// middle to send), unless another layer's Cutoff or Res lane still reaches the slot, and Bend
-    /// goes back to the slot's own bend.
+    /// forget their CC on an internal slot, each unless another layer's lane of the same kind
+    /// still reaches the slot (a MIDI Inst. gets CC 74 at 64, the middle; Res has no middle to
+    /// send), and Bend goes back to the slot's own bend.
     fn neutralize_lanes(&mut self, layer: usize, slots: u16, [cutoff, resonance, bend]: [bool; 3]) {
-        let filtered_elsewhere = self
-            .layers
-            .iter()
-            .enumerate()
-            .filter(|(other, _)| *other != layer)
-            .map(|(_, other)| LinkRouting::of(&other.link))
-            .filter(|routing| routing.lanes_on[0] || routing.lanes_on[1])
-            .fold(0u16, |mask, routing| mask | routing.target_slots());
+        let reached_elsewhere = |kind: usize| {
+            self.layers
+                .iter()
+                .enumerate()
+                .filter(|(other, _)| *other != layer)
+                .map(|(_, other)| LinkRouting::of(&other.link))
+                .filter(|routing| routing.lanes_on[kind])
+                .fold(0u16, |mask, routing| mask | routing.target_slots())
+        };
+        let (cutoff_elsewhere, resonance_elsewhere) = (reached_elsewhere(0), reached_elsewhere(1));
         for slot in (0..super::INSTRUMENT_COUNT).filter(|slot| slots >> slot & 1 == 1) {
             let Some(instrument) = self.instruments.get(slot) else {
                 continue;
             };
-            let filter_kept = filtered_elsewhere >> slot & 1 == 1;
-            let (cutoff, resonance) = (cutoff && !filter_kept, resonance && !filter_kept);
+            let cutoff = cutoff && cutoff_elsewhere >> slot & 1 == 0;
+            let resonance = resonance && resonance_elsewhere >> slot & 1 == 0;
             if instrument.kind == super::InstrumentType::Midi {
                 if let (true, Some(channel)) = (cutoff, instrument.midi_output_channel()) {
                     self.pending_note_offs
@@ -174,12 +176,17 @@ impl NativeRunner {
                         });
                 }
             } else if cutoff || resonance {
+                let value = match (cutoff, resonance) {
+                    (true, false) => 74,
+                    (false, true) => 71,
+                    _ => 0,
+                };
                 self.pending_note_offs
                     .audio
                     .push(platform_core::MusicalEvent::Cc {
                         channel: slot as u8,
                         controller: realtime_engine::synth::FORGET_FILTER_CC,
-                        value: 0,
+                        value,
                     });
             }
             if bend {

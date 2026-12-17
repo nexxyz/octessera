@@ -173,6 +173,18 @@ fn the_forget_filter_message_clears_a_slots_latched_cc74_and_cc71_and_keeps_its_
 }
 
 #[test]
+fn the_forget_filter_message_naming_one_cc_keeps_the_other() {
+    let mut engine = synth_engine();
+    engine.cc(0, 74, 100);
+    engine.cc(0, 71, 90);
+    engine.cc(0, crate::synth::FORGET_FILTER_CC, 74);
+    assert!(engine.mods[0].cutoff_cc.is_none() && engine.mods[0].resonance_cc.is_some());
+    engine.cc(0, 74, 100);
+    engine.cc(0, crate::synth::FORGET_FILTER_CC, 71);
+    assert!(engine.mods[0].cutoff_cc.is_some() && engine.mods[0].resonance_cc.is_none());
+}
+
+#[test]
 fn a_bend_sent_to_a_slot_that_is_off_still_lands_so_the_next_type_starts_unbent() {
     let mut engine = synth_engine();
     bend_to(&mut engine, 0, bend_position(2.0));

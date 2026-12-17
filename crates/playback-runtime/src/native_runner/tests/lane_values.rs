@@ -55,7 +55,7 @@ fn switching_a_lane_off_gives_the_slot_its_neutral_value_back() {
         runner.apply_or_schedule_menu_key(key).unwrap();
     }
     let messages = runner.messages_without_snapshot().unwrap();
-    assert_eq!(controllers(&messages, &[135]), vec![(135, 0)]);
+    assert_eq!(controllers(&messages, &[135]), vec![(135, 74)]);
     let bend = controllers(&messages, &[BEND_MSB, BEND_LSB]);
     let centre = bend_position(0.0);
     assert_eq!(
@@ -89,7 +89,7 @@ fn moving_a_lane_layer_to_another_instrument_gives_the_old_one_its_filter_back()
     }
     assert!(runner.layers[0].link.live_slot != 0);
     let messages = runner.messages_without_snapshot().unwrap();
-    assert_eq!(controllers(&messages, &[135]), vec![(135, 0)]);
+    assert_eq!(controllers(&messages, &[135]), vec![(135, 74)]);
 }
 
 /// Switching a Filter lane off leaves the filter alone on an instrument another layer's Filter
@@ -109,4 +109,26 @@ fn a_filter_lane_switched_off_keeps_the_filter_another_layers_lane_plays() {
     runner.apply_or_schedule_menu_key(key).unwrap();
     let messages = runner.messages_without_snapshot().unwrap();
     assert!(controllers(&messages, &[135]).is_empty());
+}
+
+/// Switching a Res lane off forgets only Res on an instrument another layer's Cutoff lane plays,
+/// and a MIDI Inst. there keeps its CC 74.
+#[test]
+fn a_res_lane_switched_off_keeps_the_cutoff_another_layers_lane_plays() {
+    let mut runner = lane_runner();
+    runner.layers[0].link.x.filter_cutoff.enabled = false;
+    runner.layers[0].link.x.filter_resonance.enabled = true;
+    let other = &mut runner.layers[1].link;
+    other.activate.slot = 0;
+    other.stable.slot = 0;
+    other.deactivate.slot = 0;
+    other.live_slot = 0;
+    other.x.filter_cutoff.enabled = true;
+    runner.rebuild_menu();
+    device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
+    let key = "layers.0.link.x.filterResonance.enabled";
+    assert!(runner.menu.set_bool_value_for_key(key, false));
+    runner.apply_or_schedule_menu_key(key).unwrap();
+    let messages = runner.messages_without_snapshot().unwrap();
+    assert_eq!(controllers(&messages, &[135]), vec![(135, 71)]);
 }

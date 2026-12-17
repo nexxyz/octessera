@@ -1729,6 +1729,7 @@ is one of the keys under test.
     Live Inst away from a slot while the lane stays on, forgets its value on the internal slots
     it no longer reaches: Cutoff and Res return to the instrument's own, Bend to the slot's own
     bend; a MIDI Inst. gets CC74 at 64 and its own bend, and nothing for Res, which has no middle.
+    Each kind is kept on a slot another layer's lane of that kind still reaches.
   - Each value lane applies its curve after `Grid Offs`: `linear` maps position `t` directly,
     `curve` uses the quadratic ease-in `t²`. Both clamp `t` to `0..1`, hit `From` and `To` exactly,
     and stay inside the inclusive range between them, including when `From > To`.
