@@ -1,7 +1,6 @@
-use super::export_gate_session_tests::*;
+use super::export_gate_test_support::*;
 use super::restore_tests::{restore_archive, restore_request};
 use super::*;
-use playback_runtime::RuntimeUserDataTransferPhase;
 use std::fs;
 
 #[test]
@@ -22,45 +21,6 @@ fn confirming_a_restore_while_playing_stops_playback_before_the_backup_runs() {
     let status = restore_request(&service, "GET", "/restore/status", &code, &[]);
     assert!(String::from_utf8(status.1).unwrap().contains("restored"));
     service.store_write_barrier().acknowledge();
-    service.stop();
-    let _ = fs::remove_dir_all(root);
-}
-
-#[test]
-fn the_hold_is_set_before_the_transport_state_is_read() {
-    let (service, root, code) = open("export-gate-order");
-    let hold = service.playback_hold_flag();
-    // The fresh-state wait must end on the publication below, not on a clock a loaded host can outrun.
-    service
-        .inner
-        .fresh_transport_ms
-        .store(30_000, Ordering::Relaxed);
-    let asker = service.clone();
-    let request = thread::spawn(move || export_response(&asker, &code));
-    let deadline = Instant::now() + Duration::from_secs(5);
-    while !hold.load(Ordering::Acquire) {
-        assert!(Instant::now() < deadline, "the export never took the hold");
-        thread::sleep(Duration::from_millis(1));
-    }
-
-    // A Play the runner took just before the hold, published only now. The export may not have
-    // started waiting yet, so publish until it asks.
-    let deadline = Instant::now() + Duration::from_secs(5);
-    loop {
-        service.observe_transport_playing(true);
-        let asked = phase_shown(&service, &RuntimeUserDataTransferPhase::ConfirmExport);
-        if asked {
-            break;
-        }
-        assert!(Instant::now() < deadline, "the export never asked");
-        thread::sleep(Duration::from_millis(5));
-    }
-    assert!(hold.load(Ordering::Acquire));
-    assert!(!input(&service, BACK));
-    let (status, body) = request.join().unwrap();
-    assert_eq!(status, 409);
-    assert!(body.contains("export_declined"), "{body}");
-    assert!(!hold.load(Ordering::Acquire));
     service.stop();
     let _ = fs::remove_dir_all(root);
 }
@@ -174,28 +134,6 @@ fn a_restore_releases_the_hold_before_it_publishes_that_it_finished() {
     }
     service.join_restore_worker();
     service.store_write_barrier().acknowledge();
-    service.stop();
-    let _ = fs::remove_dir_all(root);
-}
-
-#[test]
-fn an_export_that_meets_a_waiting_restore_says_so() {
-    let (service, root, code) = open("export-gate-busy");
-    let archive = restore_archive(&service, false);
-    assert_eq!(
-        restore_request(&service, "POST", "/restore", &code, &archive).0,
-        202
-    );
-
-    let (status, body) = restore_request(&service, "GET", "/export", &code, &[]);
-
-    assert_eq!(status, 409);
-    assert!(
-        String::from_utf8_lossy(&body).contains("waiting for Main or Back"),
-        "{}",
-        String::from_utf8_lossy(&body)
-    );
-    assert!(!input(&service, BACK));
     service.stop();
     let _ = fs::remove_dir_all(root);
 }

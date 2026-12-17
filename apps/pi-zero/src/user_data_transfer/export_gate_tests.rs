@@ -1,5 +1,5 @@
-use super::export_gate_session_tests::*;
-use super::restore_tests::restore_request;
+use super::export_gate_test_support::*;
+use super::restore_tests::{restore_archive, restore_request};
 use super::*;
 use playback_runtime::RuntimeUserDataTransferPhase;
 use std::fs;
@@ -93,6 +93,28 @@ fn a_client_that_hangs_up_during_the_question_drops_it_without_stopping_playback
         service.inner.state.lock().unwrap().export,
         ExportGate::Idle
     ));
+    service.stop();
+    let _ = fs::remove_dir_all(root);
+}
+
+#[test]
+fn an_export_that_meets_a_waiting_restore_says_so() {
+    let (service, root, code) = open("export-gate-busy");
+    let archive = restore_archive(&service, false);
+    assert_eq!(
+        restore_request(&service, "POST", "/restore", &code, &archive).0,
+        202
+    );
+
+    let (status, body) = restore_request(&service, "GET", "/export", &code, &[]);
+
+    assert_eq!(status, 409);
+    assert!(
+        String::from_utf8_lossy(&body).contains("waiting for Main or Back"),
+        "{}",
+        String::from_utf8_lossy(&body)
+    );
+    assert!(!input(&service, BACK));
     service.stop();
     let _ = fs::remove_dir_all(root);
 }

@@ -348,9 +348,9 @@ mod close_race_tests;
 #[cfg(test)]
 mod export_gate_hold_tests;
 #[cfg(test)]
-mod export_gate_session_tests;
-#[cfg(test)]
 mod export_gate_stop_tests;
+#[cfg(test)]
+mod export_gate_test_support;
 #[cfg(test)]
 mod export_gate_tests;
 #[cfg(test)]

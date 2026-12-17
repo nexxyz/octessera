@@ -1,4 +1,4 @@
-use super::export_gate_session_tests::*;
+use super::export_gate_test_support::*;
 use super::restore_tests::restore_request;
 use super::*;
 use std::fs;
@@ -93,6 +93,45 @@ fn an_http_export_releases_the_playback_hold_when_it_ends() {
         200
     );
 
+    assert!(!hold.load(Ordering::Acquire));
+    service.stop();
+    let _ = fs::remove_dir_all(root);
+}
+
+#[test]
+fn the_hold_is_set_before_the_transport_state_is_read() {
+    let (service, root, code) = open("export-gate-order");
+    let hold = service.playback_hold_flag();
+    // The fresh-state wait must end on the publication below, not on a clock a loaded host can outrun.
+    service
+        .inner
+        .fresh_transport_ms
+        .store(30_000, Ordering::Relaxed);
+    let asker = service.clone();
+    let request = thread::spawn(move || export_response(&asker, &code));
+    let deadline = Instant::now() + Duration::from_secs(5);
+    while !hold.load(Ordering::Acquire) {
+        assert!(Instant::now() < deadline, "the export never took the hold");
+        thread::sleep(Duration::from_millis(1));
+    }
+
+    // A Play the runner took just before the hold, published only now. The export may not have
+    // started waiting yet, so publish until it asks.
+    let deadline = Instant::now() + Duration::from_secs(5);
+    loop {
+        service.observe_transport_playing(true);
+        let asked = phase_shown(&service, &RuntimeUserDataTransferPhase::ConfirmExport);
+        if asked {
+            break;
+        }
+        assert!(Instant::now() < deadline, "the export never asked");
+        thread::sleep(Duration::from_millis(5));
+    }
+    assert!(hold.load(Ordering::Acquire));
+    assert!(!input(&service, BACK));
+    let (status, body) = request.join().unwrap();
+    assert_eq!(status, 409);
+    assert!(body.contains("export_declined"), "{body}");
     assert!(!hold.load(Ordering::Acquire));
     service.stop();
     let _ = fs::remove_dir_all(root);
