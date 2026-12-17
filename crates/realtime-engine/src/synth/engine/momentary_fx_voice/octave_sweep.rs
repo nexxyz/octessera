@@ -22,7 +22,7 @@ pub(in crate::synth::engine) struct OctaveSweep {
     bpm: f32,
     sample_rate: u32,
     /// The sweep's step per frame at `bpm`, in and out.
-    pub(in crate::synth::engine) steps: (f32, f32),
+    steps: (f32, f32),
     pub(in crate::synth::engine) pos: f32,
     glide_from: (f32, f32),
     glide_pos: f32,

@@ -39,7 +39,7 @@ pub(in crate::synth::engine) struct TapeStopVoice {
     bpm: f32,
     sample_rate: u32,
     /// The speed change per frame at `bpm`, stopping and starting.
-    pub(in crate::synth::engine) steps: (f32, f32),
+    steps: (f32, f32),
     ring: CaptureRing,
     speed: f32,
     lag: f32,
