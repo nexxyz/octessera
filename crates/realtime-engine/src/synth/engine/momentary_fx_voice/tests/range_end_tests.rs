@@ -149,11 +149,15 @@ const RANGES: [(&str, Rows); 18] = [
     ),
 ];
 
-/// How far a filter sweep at full Res over its shortest Sweep In and Out (10 ms, or a 1/32T at
-/// any tempo) may step past the held
-/// steps, at press and at release: as its cutoff passes the 220 Hz tone the filter rings, by up
-/// to its resonance gain, a Q of 12 for `filter_sweep` and about 8 for `hp_riser`. A sweep that
-/// never crosses the tone, or a slower one, gets no more room, nor does the removal.
+/// The longest sweep the ranges below reach that rings through the tone: the shortest note row,
+/// a 1/32T, at the slowest tempo, 40 BPM. The ms rows' shortest is 10 ms.
+const FAST_SWEEP_MS: f32 = 2.0 * 2_500.0 / 40.0;
+
+/// How far a filter sweep at full Res may step past the held steps, at press and at release,
+/// over a fast Sweep In or Out, at most `FAST_SWEEP_MS`: as its cutoff passes the 220 Hz tone the
+/// filter rings, by up to its resonance gain, a Q of 12 for `filter_sweep` and about 8 for
+/// `hp_riser`. A sweep that never crosses the tone, or a slower one, gets no more room, nor does
+/// the removal.
 fn ring_gains(fx_type: &str, params: &BTreeMap<String, Value>) -> [f32; 2] {
     let at = |key: &str| params.get(key).and_then(Value::as_f64).unwrap_or(0.0) as f32;
     let cutoff = at("cutoffPct") / 100.0;
@@ -163,8 +167,13 @@ fn ring_gains(fx_type: &str, params: &BTreeMap<String, Value>) -> [f32; 2] {
         _ => (false, 1.0),
     };
     let rings = |ms: &str, pulses: &str| {
-        let shortest = at(ms) == 10.0 || at(pulses) == 2.0;
-        if crosses && at("resonancePct") == 100.0 && shortest {
+        let len_ms = if params.contains_key(ms) {
+            at(ms)
+        } else {
+            at(pulses) * 2_500.0 / at("tempoBpm")
+        };
+        let fast = len_ms <= FAST_SWEEP_MS;
+        if crosses && at("resonancePct") == 100.0 && fast {
             gain
         } else {
             1.0
