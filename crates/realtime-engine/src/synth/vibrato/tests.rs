@@ -374,8 +374,39 @@ fn a_locked_note_sits_on_the_beat_after_start_and_after_a_tempo_change() {
     }
 }
 
+/// Plays `blocks` blocks of a held note from block `first`, asserting no block moves its LFO
+/// further than its rate plus the 2 Hz glide, or back by more than the 0.01 radians it lands
+/// from, and returns how far, in turns, it then sits off the beat.
+fn glide(
+    voice: &mut VibratoVoice,
+    config: &VibratoConfig,
+    clock: &TempoClock,
+    first: usize,
+    blocks: usize,
+) -> f32 {
+    let block_rate = |block: usize| config.block_rate(&clock.beat_at((block * BLOCK) as u64));
+    for block in first..first + blocks {
+        let rate = block_rate(block);
+        let last = voice.phase;
+        voice.next_block_st(config, &rate, BLOCK, RATE);
+        let step = grid_gap(voice.phase, last, 1.0);
+        let most = (rate.hz.clamp(VIBRATO_RATE_HZ.0, VIBRATO_RATE_HZ.1) + 2.0) * BLOCK as f32
+            / RATE as f32;
+        let least = -0.01 / TAU;
+        assert!(
+            (least - 1e-6..=most + 1e-6).contains(&step),
+            "block {block}: {step} turns, from {least} to {most}"
+        );
+    }
+    let grid = block_rate(first + blocks)
+        .on_beat
+        .expect("a locked note")
+        .grid;
+    grid_gap(grid, voice.phase, 1.0).abs()
+}
+
 #[test]
-fn a_clamped_locked_note_runs_free_and_snaps_back_once_in_range() {
+fn a_clamped_locked_note_runs_free_and_glides_back_once_in_range() {
     let retime = 400 * BLOCK as u64;
     let mut clock = started_at(40.0);
     clock.anchor(TempoAnchor::Tempo { bpm: 120.0 }, retime);
@@ -389,27 +420,49 @@ fn a_clamped_locked_note_runs_free_and_snaps_back_once_in_range() {
         expected = (expected + step).fract();
         assert_eq!(voice.phase.to_bits(), expected.to_bits(), "block {block}");
     }
-    let at = clock.beat_at(retime);
-    voice.next_block_st(&config, &config.block_rate(&at), BLOCK, RATE);
-    let on_beat = (at.pulse / 96.0).rem_euclid(1.0) as f32;
     assert!(
-        ((voice.phase - step).rem_euclid(1.0) - on_beat).abs() < 1e-6,
-        "{} vs {on_beat}",
-        voice.phase
+        glide(&mut voice, &config, &clock, 400, 1) > 0.01,
+        "the clamped run had drifted off the grid and does not jump back"
     );
-    assert!(
-        (on_beat - expected).abs() > 0.01,
-        "the clamped run had drifted off the grid"
-    );
+    assert!(glide(&mut voice, &config, &clock, 401, 800) < 1e-5);
 }
 
 #[test]
-fn a_note_rate_clamps_to_the_hz_range_at_both_ends() {
+fn a_held_locked_note_glides_onto_the_beat_after_a_note_or_lock_change() {
+    let clock = started_at(120.0);
+    let mut config = note(24.0, true, 90.0);
+    let mut voice = VibratoVoice::start(&config);
+    assert!(glide(&mut voice, &config, &clock, 0, 100) < 1e-5);
+    config.rate_pulses = 36.0;
+    assert!(glide(&mut voice, &config, &clock, 100, 1) > 0.01);
+    assert!(glide(&mut voice, &config, &clock, 101, 800) < 1e-5);
+    config.phase_lock = false;
+    for block in 901..1_000 {
+        let rate = config.block_rate(&clock.beat_at((block * BLOCK) as u64));
+        voice.next_block_st(&config, &rate, BLOCK, RATE);
+    }
+    config.phase_lock = true;
+    config.phase_deg = 0.0;
+    assert!(glide(&mut voice, &config, &clock, 1_000, 1) > 0.01);
+    assert!(glide(&mut voice, &config, &clock, 1_001, 800) < 1e-5);
+}
+
+#[test]
+fn a_note_rate_plays_inside_the_hz_range_at_both_ends() {
     let fast = started_at(240.0).beat_at(0);
     let slow = started_at(40.0).beat_at(0);
     for lock in [false, true] {
-        assert_eq!(note(2.0, lock, 0.0).block_rate(&fast).hz, 12.0);
-        assert_eq!(note(96.0, lock, 0.0).block_rate(&slow).hz, 0.5);
+        for (pulses, beat, hz) in [(2.0, &fast, 12.0), (96.0, &slow, 0.5)] {
+            let config = note(pulses, lock, 0.0);
+            let mut voice = VibratoVoice::start(&config);
+            voice.next_block_st(&config, &config.block_rate(beat), BLOCK, RATE);
+            let turns = voice.phase - VibratoVoice::start(&config).phase;
+            let expected = hz * BLOCK as f32 / RATE as f32;
+            assert!(
+                (turns - expected).abs() < 1e-6,
+                "{pulses} lock {lock}: {turns}"
+            );
+        }
     }
 }
 

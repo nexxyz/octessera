@@ -4,10 +4,12 @@
 //! note value on the tempo clock; with Phase Lock on every voice sits on the beat instead of
 //! restarting, and Phase is its offset from the beat.
 
+use super::grid_lock::{grid_gap, GridLock};
 use super::scalar_param::{ScalarMutation, VibratoParamId};
-use super::tempo_clock::Beat;
+use super::tempo_clock::{pulse_hz, Beat};
 use crate::sine::sin_turns;
 use serde::{Deserialize, Serialize};
+use std::f32::consts::TAU;
 
 pub const VIBRATO_DEPTH_CENTS_MAX: f32 = 100.0;
 /// Rate is saved in hundredths of a hertz, as the FX Rate rows are.
@@ -16,9 +18,11 @@ pub const VIBRATO_DELAY_MS_MAX: f32 = 2000.0;
 pub const VIBRATO_PHASE_DEG_MAX: f32 = 360.0;
 /// A Note rate in clock pulses, 1/32T to 1/1.
 pub const VIBRATO_RATE_PULSES: (f32, f32) = (2.0, 96.0);
-/// Clock pulses per beat over seconds per minute: a note of `p` pulses at `bpm` runs at
-/// `bpm / (p * 2.5)` Hz.
-const PULSE_MINUTE_SHARE: f32 = 2.5;
+/// The Rate range in Hz a Note rate stays inside.
+const VIBRATO_RATE_HZ: (f32, f32) = (
+    VIBRATO_RATE_CENTI_HZ.0 * 0.01,
+    VIBRATO_RATE_CENTI_HZ.1 * 0.01,
+);
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
@@ -78,37 +82,24 @@ impl VibratoConfig {
 
     /// The rate every voice of the slot plays this block, read once per slot from the clock at
     /// the block's first frame: Rate as it is in Hz mode, the note at the clock's tempo in Note
-    /// mode, clamped to the Hz range. A locked note snaps to the beat, at the tempo the clock's
-    /// phase runs at; clamped, it only snaps a voice's first block and then runs free at the
-    /// clamped rate, as no clamped note can sit on its grid.
+    /// mode, inside the Hz range. A locked note gives the clock's phase tempo and where on the
+    /// beat its voices belong, which each voice reaches through its own [`GridLock`].
     #[inline]
     pub(crate) fn block_rate(&self, beat: &Beat) -> VibratoRate {
-        let (hz, on_beat) = self.rate_and_beat(beat);
-        VibratoRate { hz, on_beat }
-    }
-
-    #[inline]
-    fn rate_and_beat(&self, beat: &Beat) -> (f32, Option<BeatPhase>) {
         if self.rate_mode == 0 {
-            return (self.rate_centi_hz * 0.01, None);
+            return VibratoRate::free(self.rate_centi_hz * 0.01);
         }
-        let (min, max) = (
-            VIBRATO_RATE_CENTI_HZ.0 * 0.01,
-            VIBRATO_RATE_CENTI_HZ.1 * 0.01,
-        );
         if !self.phase_lock {
-            let hz = beat.bpm / (self.rate_pulses * PULSE_MINUTE_SHARE);
-            return (hz.clamp(min, max), None);
+            let hz = pulse_hz(self.rate_pulses, beat.bpm);
+            return VibratoRate::free(hz.clamp(VIBRATO_RATE_HZ.0, VIBRATO_RATE_HZ.1));
         }
-        let pulses = f64::from(self.rate_pulses);
-        let hz = (beat.phase_bpm / (pulses * f64::from(PULSE_MINUTE_SHARE))) as f32;
-        let phase = (beat.pulse / pulses + f64::from(self.phase_deg / VIBRATO_PHASE_DEG_MAX))
-            .rem_euclid(1.0) as f32;
-        let clamped = hz.clamp(min, max);
-        if clamped == hz {
-            (hz, Some(BeatPhase::Every(phase)))
-        } else {
-            (clamped, Some(BeatPhase::First(phase)))
+        let offset = f64::from(self.phase_deg / VIBRATO_PHASE_DEG_MAX);
+        VibratoRate {
+            hz: beat.phase_hz(self.rate_pulses) as f32,
+            on_beat: Some(OnBeat {
+                pulses: self.rate_pulses,
+                grid: (beat.cycle_turns(self.rate_pulses) + offset).fract() as f32,
+            }),
         }
     }
 
@@ -164,19 +155,26 @@ fn changed(changed: bool) -> ScalarMutation {
     }
 }
 
-/// Where a locked voice's LFO sits on the beat this block: every block while the note's rate
-/// is in range, only on the voice's first block while it is clamped.
+/// Where a locked voice's LFO belongs on the beat this block, in turns, and the note it is
+/// locked to.
 #[derive(Clone, Copy, Debug, PartialEq)]
-enum BeatPhase {
-    Every(f32),
-    First(f32),
+struct OnBeat {
+    pulses: f32,
+    grid: f32,
 }
 
-/// A slot's vibrato rate for one block, which each of its voices reads.
+/// A slot's vibrato rate for one block, which each of its voices reads: a free rate, or a locked
+/// note's clock rate, which may be out of range, and its place on the beat.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct VibratoRate {
     hz: f32,
-    on_beat: Option<BeatPhase>,
+    on_beat: Option<OnBeat>,
+}
+
+impl VibratoRate {
+    const fn free(hz: f32) -> Self {
+        Self { hz, on_beat: None }
+    }
 }
 
 impl Default for VibratoRate {
@@ -201,13 +199,14 @@ pub(crate) fn block_rates(
     })
 }
 
-/// One voice's vibrato LFO: where it is in its cycle, in turns, how long it has run, and the
-/// Delay its note started with (a Delay edit reaches new notes only).
+/// One voice's vibrato LFO: where it is in its cycle, in turns, how long it has run, the Delay
+/// its note started with (a Delay edit reaches new notes only), and its hold on the beat.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub(super) struct VibratoVoice {
     phase: f32,
     elapsed_frames: u32,
     delay_ms: f32,
+    grid: GridLock,
 }
 
 impl VibratoVoice {
@@ -217,6 +216,7 @@ impl VibratoVoice {
             phase: config.phase_deg.clamp(0.0, VIBRATO_PHASE_DEG_MAX) / VIBRATO_PHASE_DEG_MAX,
             elapsed_frames: 0,
             delay_ms: config.delay_ms.clamp(0.0, VIBRATO_DELAY_MS_MAX),
+            grid: GridLock::landed(None),
         }
     }
 
@@ -229,15 +229,7 @@ impl VibratoVoice {
         frames: usize,
         sample_rate: u32,
     ) -> f32 {
-        let VibratoRate {
-            hz: rate_hz,
-            on_beat,
-        } = *rate;
-        match on_beat {
-            Some(BeatPhase::Every(phase)) => self.phase = phase,
-            Some(BeatPhase::First(phase)) if self.elapsed_frames == 0 => self.phase = phase,
-            _ => {}
-        }
+        let rate_hz = self.locked_rate_hz(rate);
         let delay_frames = self.delay_ms * 0.001 * sample_rate as f32;
         let fade = if delay_frames <= 0.0 {
             1.0
@@ -248,6 +240,29 @@ impl VibratoVoice {
         self.phase = (self.phase + rate_hz * frames as f32 / sample_rate as f32).fract();
         self.elapsed_frames = self.elapsed_frames.saturating_add(frames as u32);
         offset
+    }
+
+    /// The rate this voice plays this block. A locked voice starts on the beat and stays there;
+    /// after a note, Mode or Phase Lock change, or once its note is back in range, it glides
+    /// onto the beat as the bus LFOs do.
+    #[inline]
+    fn locked_rate_hz(&mut self, rate: &VibratoRate) -> f32 {
+        let Some(OnBeat { pulses, grid }) = rate.on_beat else {
+            self.grid = GridLock::landed(None);
+            return rate.hz;
+        };
+        if self.elapsed_frames == 0 {
+            self.grid = GridLock::landed(Some(pulses));
+            self.phase = grid;
+        }
+        let gap = grid_gap(grid, self.phase, 1.0) * TAU;
+        let (hz, lands) = self
+            .grid
+            .rate_hz(pulses, rate.hz, VIBRATO_RATE_HZ, Some(gap));
+        if lands {
+            self.phase = grid;
+        }
+        hz
     }
 }
 
