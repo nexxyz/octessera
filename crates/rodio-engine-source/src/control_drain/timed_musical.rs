@@ -106,6 +106,7 @@ fn apply_musical(
             controller,
             value,
         } => engine.cc(instrument_slot, controller, value),
+        MusicalEvent::TempoAnchor(anchor) => engine.tempo_anchor(anchor),
     };
     ControlDrain::apply_source_event(engine, source_event_sample_clock, |engine| {
         if offset == 0 {

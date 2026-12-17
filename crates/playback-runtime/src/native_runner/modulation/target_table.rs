@@ -105,7 +105,7 @@ const FX_FIELDS: &[(&str, FieldTag)] = &[
     ("mixPct", Additive),
     ("spreadPct", Additive),
     ("timeMode", Enum),
-    ("timeNote", Enum),
+    ("timeNote", Stepped),
     ("timeMs", Stepped),
     ("feedback", Additive),
     ("rateHz", Additive),

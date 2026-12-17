@@ -1,6 +1,7 @@
 use crate::host_adapter::DesktopPlaybackHostAdapter;
 use playback_runtime::{
     clamp_musical_event, ClampedMusicalEvent, MusicalEvent, RuntimeAdapterError, RuntimeOperation,
+    TempoAnchor,
 };
 use rodio_engine_source::EngineEvent;
 use std::time::Instant;
@@ -41,5 +42,19 @@ impl DesktopPlaybackHostAdapter {
             },
         };
         self.send_engine_event(event, RuntimeOperation::MusicalEvent)
+    }
+
+    pub(super) fn handle_runtime_tempo_anchor(
+        &mut self,
+        anchor: &TempoAnchor,
+        at: Option<Instant>,
+    ) -> Result<(), RuntimeAdapterError> {
+        self.send_engine_event(
+            EngineEvent::TempoAnchor {
+                anchor: anchor.engine_anchor(),
+                at,
+            },
+            RuntimeOperation::MusicalEvent,
+        )
     }
 }

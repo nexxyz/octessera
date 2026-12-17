@@ -24,16 +24,14 @@ pub(super) fn upgrade_typed_slot_keys(document: &mut Value) {
     move_behavior_configs(runtime, &mut types);
     for path in LABELED_TARGETS {
         for_each_value(runtime, path, &mut |target| {
-            let Some(upgraded) = target
+            let upgraded = target
                 .get("key")
                 .and_then(Value::as_str)
-                .and_then(|key| typed_key(&types, key))
-            else {
-                return;
-            };
+                .and_then(|key| typed_key(&types, key));
             match upgraded {
-                Some(key) => target["key"] = Value::from(key),
-                None => *target = Value::Null,
+                Some(Some(key)) => target["key"] = Value::from(key),
+                Some(None) => *target = Value::Null,
+                None => {}
             }
         });
     }

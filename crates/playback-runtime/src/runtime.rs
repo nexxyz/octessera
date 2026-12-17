@@ -179,6 +179,13 @@ pub trait HostAdapter {
         ))
     }
 
+    /// Anchors the internal engine's tempo clock; it never reaches MIDI out.
+    fn handle_tempo_anchor(
+        &mut self,
+        anchor: &crate::protocol::TempoAnchor,
+        at: Option<Instant>,
+    ) -> Result<(), RuntimeAdapterError>;
+
     fn handle_platform_effect(
         &mut self,
         request: &RuntimePlatformRequest,

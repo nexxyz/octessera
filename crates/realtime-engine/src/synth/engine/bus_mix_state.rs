@@ -21,8 +21,14 @@ impl BusMixState {
             && self.output_spread_state.is_empty()
     }
 
-    /// Carries running chain and spread state over from `previous` by logical bus.
-    pub(super) fn preserve_state_from(&mut self, previous: &mut Self) {
+    /// Carries running chain and spread state over from `previous` by logical bus; a kept delay
+    /// line lands on its Time at the clock's `tempo_bpm`.
+    pub(super) fn preserve_state_from(
+        &mut self,
+        previous: &mut Self,
+        tempo_bpm: f32,
+        sample_rate: u32,
+    ) {
         for (next, previous) in self
             .output_spread_state
             .iter_mut()
@@ -36,7 +42,7 @@ impl BusMixState {
                 .iter_mut()
                 .find(|previous| previous.logical_bus_id == next.logical_bus_id)
             {
-                next.preserve_state_from(previous);
+                next.preserve_state_from(previous, tempo_bpm, sample_rate);
             }
         }
     }

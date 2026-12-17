@@ -2,7 +2,7 @@ use realtime_engine::synth::{
     BusIdleThreshold, CrushParams, DrumParamId, DspRuntimeConfig, DubThrowParams, FmParamId,
     FreezeParams, FxParamId, GlideUnisonParamId, MomentaryFxParams, OctaveSweepParams,
     PitchShiftParams, PluckParamId, PreparedMomentaryFxUpdate, ReverseParams, SampleBankParamId,
-    StutterParams, SynthParamId, TapeStopParams, TranceGateParams, VibratoParamId,
+    StutterParams, SyncedLen, SynthParamId, TapeStopParams, TranceGateParams, VibratoParamId,
     VoiceStealingMode, WashParams, WorkerWarningThreshold, BUS_COUNT, BUS_SLOTS_PER_BUS,
     GLOBAL_FX_SLOT_COUNT, INSTRUMENT_SLOT_COUNT,
 };
@@ -290,7 +290,10 @@ pub(super) fn decode_voice_mode(value: u64) -> VoiceStealingMode {
 
 pub(super) fn encode_momentary(update: PreparedMomentaryFxUpdate) -> (u8, [u32; 4]) {
     match update.params {
-        MomentaryFxParams::Stutter(p) => (0, [p.depth.to_bits(), p.segment_len as u32, 0, 0]),
+        MomentaryFxParams::Stutter(p) => {
+            let (segment, synced) = encode_synced_len(p.segment);
+            (0, [p.depth.to_bits(), segment, synced, 0])
+        }
         MomentaryFxParams::Freeze(p) => (1, [p.mix.to_bits(), p.release_len, 0, 0]),
         MomentaryFxParams::FilterSweep(p) => (
             2,
@@ -312,19 +315,14 @@ pub(super) fn encode_momentary(update: PreparedMomentaryFxUpdate) -> (u8, [u32; 
         ),
         MomentaryFxParams::TapeStop(p) => (4, [p.stop_len, p.start_len, 0, 0]),
         MomentaryFxParams::Reverse(p) => (5, [p.window_len, p.mix.to_bits(), 0, 0]),
-        MomentaryFxParams::TranceGate(p) => (
-            6,
-            [p.period.to_bits(), p.depth.to_bits(), p.smooth.to_bits(), 0],
-        ),
-        MomentaryFxParams::DubThrow(p) => (
-            7,
-            [
-                p.delay_len.to_bits(),
-                p.feedback.to_bits(),
-                p.mix.to_bits(),
-                0,
-            ],
-        ),
+        MomentaryFxParams::TranceGate(p) => {
+            let (period, synced) = encode_synced_len(p.period);
+            (6, [period, p.depth.to_bits(), p.smooth.to_bits(), synced])
+        }
+        MomentaryFxParams::DubThrow(p) => {
+            let (delay, synced) = encode_synced_len(p.delay);
+            (7, [delay, p.feedback.to_bits(), p.mix.to_bits(), synced])
+        }
         MomentaryFxParams::Wash(p) => (
             8,
             [
@@ -356,7 +354,7 @@ pub(super) fn decode_momentary(
     let params = match kind {
         0 => MomentaryFxParams::Stutter(StutterParams {
             depth: float(0),
-            segment_len: values[1] as usize,
+            segment: decode_synced_len(values[1], values[2]),
         }),
         1 => MomentaryFxParams::Freeze(FreezeParams {
             mix: float(0),
@@ -383,12 +381,12 @@ pub(super) fn decode_momentary(
             mix: float(1),
         }),
         6 => MomentaryFxParams::TranceGate(TranceGateParams {
-            period: float(0),
+            period: decode_synced_len(values[0], values[3]),
             depth: float(1),
             smooth: float(2),
         }),
         7 => MomentaryFxParams::DubThrow(DubThrowParams {
-            delay_len: float(0),
+            delay: decode_synced_len(values[0], values[3]),
             feedback: float(1),
             mix: float(2),
         }),
@@ -407,6 +405,23 @@ pub(super) fn decode_momentary(
         _ => return None,
     };
     Some(PreparedMomentaryFxUpdate { epoch, params })
+}
+
+/// A Play FX length's value bits, and 1 for pulses or 0 for frames.
+fn encode_synced_len(len: SyncedLen) -> (u32, u32) {
+    match len {
+        SyncedLen::Frames(frames) => (frames.to_bits(), 0),
+        SyncedLen::Pulses(pulses) => (pulses.to_bits(), 1),
+    }
+}
+
+fn decode_synced_len(value: u32, synced: u32) -> SyncedLen {
+    let value = f32::from_bits(value);
+    if synced == 1 {
+        SyncedLen::Pulses(value)
+    } else {
+        SyncedLen::Frames(value)
+    }
 }
 
 #[cfg(test)]

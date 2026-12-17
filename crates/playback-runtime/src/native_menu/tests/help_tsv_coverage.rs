@@ -73,7 +73,7 @@ fn rows_only_other_states_show() -> Vec<NativeMenuModel> {
     menus.push(NativeMenuModel::new(gated_drum));
 
     let mut note_delay_buses = config().fx_buses.to_vec();
-    note_delay_buses[0].slots[0].params["timeMode"] = "note".into();
+    note_delay_buses[0].slots[0].params["timeMode"] = 1.into();
     let mut note_delay = config();
     note_delay.fx_buses = &note_delay_buses;
     menus.push(NativeMenuModel::new(note_delay));

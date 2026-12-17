@@ -25,7 +25,14 @@ fn reverb_up_to_decay_point_nine_matches_the_unscaled_comb_input() {
         let mut lp = [0.0; 4];
         for frame in 0..20_000 {
             let x = input(frame);
-            let actual = process_fx_bus_slot(&params, &mut state, x, 0.0, RATE);
+            let actual = process_fx_bus_slot(
+                &params,
+                &mut state,
+                &crate::synth::fx::SyncedRates::resolved(&params, 120.0),
+                x,
+                0.0,
+                RATE,
+            );
             let wet = comb_bank_step(&mut bufs, &mut idxs, &mut lp, [x; 4], decay, 0.3)
                 .iter()
                 .fold(0.0, |wet, delayed| wet + delayed);

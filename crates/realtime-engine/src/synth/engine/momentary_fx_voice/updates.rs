@@ -49,7 +49,11 @@ impl MomentaryFxVoice {
                 ScalarMutation::Changed
             }
             (Self::DubThrow(voice), MomentaryFxParams::DubThrow(next)) => {
-                replace(&mut voice.params, next)
+                if voice.params == next {
+                    return ScalarMutation::Unchanged;
+                }
+                voice.retime(next);
+                ScalarMutation::Changed
             }
             (Self::Wash(voice), MomentaryFxParams::Wash(next)) => replace(&mut voice.params, next),
             (Self::HpRiser(voice), MomentaryFxParams::HpRiser(next)) => voice.sweep.update(next),
@@ -105,18 +109,14 @@ pub(in crate::synth::engine) fn prepare_voice_update(
 /// The parameter keys a Play FX type accepts.
 pub(in crate::synth::engine) fn voice_param_keys(kind: MomentaryFxKind) -> &'static [&'static str] {
     match kind {
-        MomentaryFxKind::Stutter => &["depthPct", "rateHz", "ratePulses", "tempoBpm"],
+        MomentaryFxKind::Stutter => &["depthPct", "rateHz", "ratePulses"],
         MomentaryFxKind::Freeze => &["mixPct", "releaseMs"],
         MomentaryFxKind::FilterSweep => &["cutoffPct", "resonancePct", "sweepInMs", "sweepOutMs"],
         MomentaryFxKind::PitchShift => &["semitones", "cents", "mixPct", "slideInMs", "slideOutMs"],
         MomentaryFxKind::TapeStop => &["stopMs", "startMs"],
         MomentaryFxKind::Reverse => &["lengthMs", "mixPct"],
-        MomentaryFxKind::TranceGate => {
-            &["rateHz", "ratePulses", "depthPct", "smoothPct", "tempoBpm"]
-        }
-        MomentaryFxKind::DubThrow => {
-            &["delayMs", "timePulses", "feedbackPct", "mixPct", "tempoBpm"]
-        }
+        MomentaryFxKind::TranceGate => &["rateHz", "ratePulses", "depthPct", "smoothPct"],
+        MomentaryFxKind::DubThrow => &["delayMs", "timePulses", "feedbackPct", "mixPct"],
         MomentaryFxKind::Wash => &["sizePct", "mixPct", "releaseMs"],
         MomentaryFxKind::HpRiser => &["cutoffPct", "resonancePct", "sweepInMs", "sweepOutMs"],
         MomentaryFxKind::Crush => &["bits", "rateDiv", "mixPct"],

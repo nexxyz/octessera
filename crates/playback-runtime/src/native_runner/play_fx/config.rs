@@ -2,9 +2,9 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
+use super::super::timing_rows::{note_pulses, timing_group, TimingSection};
 use super::super::type_memory::TypeMemory;
 use super::super::{json, PlayConfigDto, Value};
-use crate::timing_units::{note_unit_to_pulses, DEFAULT_NOTE_UNIT, NOTE_UNIT_OPTIONS};
 
 /// One Play FX parameter: its saved key, menu label, default, range and encoder step.
 pub(crate) struct PlayFxParam {
@@ -35,8 +35,8 @@ const fn param(
 }
 
 /// Each Play FX type's parameters in menu row order. `Note` rows hold an index into
-/// `NOTE_UNIT_OPTIONS`: 0 is 1/32T, 3 is 1/16, 5 is 1/8, 7 is 1/4 and 9 is 1/2. A `Mode` row
-/// holds 0 for a fixed rate or time and 1 for a note value; see `TIMING_MODES`.
+/// `LFO_PERIOD_OPTIONS`: 0 is 1/32T, 3 is 1/16, 5 is 1/8, 7 is 1/4 and 9 is 1/2. A `Mode` row
+/// holds 0 for a fixed rate or time and 1 for a note value; see `timing_rows`.
 const PLAY_FX_PARAMS: [(&str, &[PlayFxParam]); 11] = [
     (
         "stutter",
@@ -134,41 +134,21 @@ const PLAY_FX_PARAMS: [(&str, &[PlayFxParam]); 11] = [
     ),
 ];
 
-/// The note rows of the tempo-synced types and the audio keys that carry them as clock pulses.
-const SYNCED_NOTE_PARAMS: [(&str, &str); 2] =
-    [("rateNote", "ratePulses"), ("delayNote", "timePulses")];
-
-/// Like a bus Delay's Time Mode: each `Mode` row picks between a fixed rate or time row and a
-/// note row that follows the clock; only the row it picks shows and sounds.
-const TIMING_MODES: [(&str, &str, &str); 2] = [
-    ("rateMode", "rateHz", "rateNote"),
-    ("delayMode", "delayMs", "delayNote"),
-];
-
-/// Whether `param` is the timing row the setup's `Mode` row hides, reading params through `params`.
+/// Whether `param` of `fx_type` is a timing row its `Mode` row hides, reading params through
+/// `params`.
 pub(crate) fn play_fx_hidden_timing_row(
+    fx_type: &str,
     params: &impl Fn(&str) -> Option<i64>,
     param: &str,
 ) -> bool {
-    TIMING_MODES
-        .iter()
-        .find(|(_, fixed, note)| param == *fixed || param == *note)
-        .and_then(|(mode, fixed, _)| params(mode).map(|mode| (mode == 1) == (param == *fixed)))
+    timing_group(TimingSection::PlayFx, fx_type, param)
+        .and_then(|group| Some(group.hides(params(group.mode)?, param)))
         .unwrap_or(false)
 }
 
 /// The selectable Play FX types in menu order.
 pub(crate) fn play_fx_types() -> impl Iterator<Item = &'static str> {
     std::iter::once("none").chain(PLAY_FX_PARAMS.iter().map(|(name, _)| *name))
-}
-
-/// The note value a Play FX `Note` row shows.
-pub(crate) fn play_fx_note_unit(index: i64) -> &'static str {
-    usize::try_from(index)
-        .ok()
-        .and_then(|index| NOTE_UNIT_OPTIONS.get(index))
-        .copied()
-        .unwrap_or(DEFAULT_NOTE_UNIT)
 }
 
 /// The parameters of a Play FX type; `none` and unknown types have none.
@@ -325,43 +305,25 @@ impl PlayFxConfig {
         )
     }
 
-    /// Every param that sounds: no `Mode` row, and not the timing row it hides.
-    fn audio_param_values(&self) -> BTreeMap<String, Value> {
+    /// The audio-command parameters: every param that sounds, with no `Mode` row and not the
+    /// timing row it hides, and `Note` rows as clock pulses, which the engine times at its tempo
+    /// clock's tempo.
+    pub(in crate::native_runner) fn audio_params(&self) -> BTreeMap<String, Value> {
         let param = |key: &str| self.params.get(key).copied();
-        self.params
-            .iter()
-            .filter(|(key, _)| {
-                !TIMING_MODES.iter().any(|(mode, _, _)| mode == key)
-                    && !play_fx_hidden_timing_row(&param, key)
-            })
-            .map(|(key, value)| (key.clone(), Value::from(*value)))
-            .collect()
-    }
-
-    /// The audio-command parameters: `Note` rows become clock pulses, and a tempo-synced type
-    /// carries the tempo it follows. `None` while no row follows it, as in a fixed `Mode`.
-    pub(in crate::native_runner) fn synced_audio_params(
-        &self,
-        bpm: f64,
-    ) -> Option<BTreeMap<String, Value>> {
-        let mut params = self.audio_param_values();
-        let mut synced = false;
-        for (note_key, pulses_key) in SYNCED_NOTE_PARAMS {
-            if let Some(index) = params.remove(note_key).and_then(|index| index.as_i64()) {
-                let pulses = note_unit_to_pulses(play_fx_note_unit(index));
-                params.insert(pulses_key.into(), json!(pulses));
-                synced = true;
+        let mut params = BTreeMap::new();
+        for (key, value) in &self.params {
+            let group = timing_group(TimingSection::PlayFx, &self.fx_type, key);
+            if group.is_some_and(|group| group.mode == key)
+                || play_fx_hidden_timing_row(&self.fx_type, &param, key)
+            {
+                continue;
             }
+            match group.and_then(|group| group.pulses_key(key)) {
+                Some(pulses) => params.insert(pulses.into(), json!(note_pulses(*value))),
+                None => params.insert(key.clone(), Value::from(*value)),
+            };
         }
-        synced.then(|| {
-            params.insert("tempoBpm".into(), json!(bpm));
-            params
-        })
-    }
-
-    pub(in crate::native_runner) fn audio_params(&self, bpm: f64) -> BTreeMap<String, Value> {
-        self.synced_audio_params(bpm)
-            .unwrap_or_else(|| self.audio_param_values())
+        params
     }
 }
 

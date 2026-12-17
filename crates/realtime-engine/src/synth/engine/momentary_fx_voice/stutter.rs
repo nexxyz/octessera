@@ -1,25 +1,28 @@
-use super::{param_f32, pct_param, synced_len, GainRamp, ENVELOPE_MS};
+use super::{param_f32, pct_param, GainRamp, SyncedLen, ENVELOPE_MS};
 use crate::synth::fx::blend::crossfade2;
 use crate::synth::fx::resident_zeros;
+use crate::synth::tempo_clock::DEFAULT_BPM;
 use serde_json::Value;
 use std::collections::BTreeMap;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct StutterParams {
     pub depth: f32,
-    pub segment_len: usize,
+    pub segment: SyncedLen,
 }
 
 impl StutterParams {
     pub(super) fn from_map(params: &BTreeMap<String, Value>, sample_rate: u32) -> Self {
-        let segment_len = if params.contains_key("ratePulses") {
-            synced_len(params, "ratePulses", 6.0, sample_rate)
+        let segment = if params.contains_key("ratePulses") {
+            SyncedLen::pulses(params, "ratePulses", 6.0)
         } else {
-            sample_rate as f32 / param_f32(params, "rateHz", 8.0).clamp(1.0, 32.0)
+            SyncedLen::Frames(
+                sample_rate as f32 / param_f32(params, "rateHz", 8.0).clamp(1.0, 32.0),
+            )
         };
         Self {
             depth: pct_param(params, "depthPct", 100.0),
-            segment_len: (segment_len as usize).clamp(48, sample_rate as usize),
+            segment,
         }
     }
 }
@@ -33,6 +36,10 @@ impl StutterParams {
 #[derive(Clone, Debug)]
 pub(in crate::synth::engine) struct StutterVoice {
     pub(in crate::synth::engine) params: StutterParams,
+    /// The segment length at `bpm`, at most a second.
+    pub(in crate::synth::engine) segment_len: usize,
+    bpm: f32,
+    sample_rate: u32,
     pub(in crate::synth::engine) left: Vec<f32>,
     pub(in crate::synth::engine) right: Vec<f32>,
     /// Frames of the target recorded from the press.
@@ -60,8 +67,11 @@ fn ramp_for(ramp_len: usize, period: usize) -> usize {
 impl StutterVoice {
     pub(super) fn new(params: StutterParams, sample_rate: u32) -> Self {
         let ramp_len = ((sample_rate as f32 * 0.002) as usize).max(1);
-        Self {
+        let mut voice = Self {
             params,
+            segment_len: 0,
+            bpm: DEFAULT_BPM,
+            sample_rate,
             left: resident_zeros(sample_rate as usize + ramp_len),
             right: resident_zeros(sample_rate as usize + ramp_len),
             captured: 0,
@@ -74,7 +84,9 @@ impl StutterVoice {
             ramp_from: 0.0,
             releasing: false,
             release_fade: GainRamp::new(1.0, ENVELOPE_MS, sample_rate),
-        }
+        };
+        voice.time_segment();
+        voice
     }
 
     /// A new Depth eases to its level; a new segment length plays from the next repeat on.
@@ -84,14 +96,28 @@ impl StutterVoice {
             self.ramp_pos = 0;
         }
         self.params = params;
+        self.time_segment();
+    }
+
+    /// A segment set in a note value takes the new tempo's length from the next repeat on.
+    pub(super) fn follow_tempo(&mut self, bpm: f32) {
+        if bpm == self.bpm {
+            return;
+        }
+        self.bpm = bpm;
+        if self.params.segment.follows_tempo() {
+            self.time_segment();
+        }
+    }
+
+    fn time_segment(&mut self) {
+        let frames = self.params.segment.frames_at(self.bpm, self.sample_rate);
+        self.segment_len = (frames as usize).min(self.sample_rate as usize);
     }
 
     /// The segment length asked for, within the line.
     fn segment_len(&self) -> usize {
-        self.params
-            .segment_len
-            .min(self.left.len() - self.ramp_len)
-            .max(1)
+        self.segment_len.min(self.left.len() - self.ramp_len).max(1)
     }
 
     /// The longest repeat up to the segment length whose following audio is recorded.

@@ -1,10 +1,11 @@
 use super::algorithms::*;
 use super::blend::crossfade;
-use super::{FxBusParams, FxBusState, PI};
+use super::{FxBusParams, FxBusState, SyncedRates, PI};
 
 pub(in crate::synth) fn process_fx_bus_slot(
     params: &FxBusParams,
     state: &mut FxBusState,
+    synced: &SyncedRates,
     input: f32,
     resolved_duck_source: f32,
     sample_rate: u32,
@@ -20,12 +21,9 @@ pub(in crate::synth) fn process_fx_bus_slot(
             *phase = wrap_phase(*phase + 2.0 * PI * rate_hz / sample_rate as f32);
             input * gain
         }
-        FxBusParams::Delay {
-            time_ms,
-            feedback,
-            mix,
-            spread: _,
-        } => process_delay(state, input, time_ms, feedback, mix, sample_rate),
+        FxBusParams::Delay { feedback, mix, .. } => {
+            process_delay(state, input, synced.time_ms, feedback, mix, sample_rate)
+        }
         FxBusParams::ModDelay {
             rate_hz,
             depth_ms,

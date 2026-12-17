@@ -15,6 +15,7 @@ use self::source::{ModulationAxis, ModulationSourceId};
 use self::value::axis_norm;
 use super::fx_param_specs::fx_field_param;
 use super::link_fields::apply_link_binding_value;
+use super::timing_rows::{timing_group, TimingSection};
 use super::{NativeParamBinding, NativeRunner, Value, GRID_HEIGHT, GRID_WIDTH};
 use platform_core::TileTriggerIntent;
 
@@ -150,7 +151,6 @@ impl NativeRunner {
             let slot_index = slot
                 .strip_prefix("slot")
                 .and_then(super::NativeFxBus::slot_index);
-            let bpm = self.note_timed_bpm();
             let Some(bus) = self.fx_buses.get_mut(index) else {
                 return false;
             };
@@ -158,13 +158,16 @@ impl NativeRunner {
                 .and_then(|slot| bus.slots.get(slot))
                 .map(|slot| slot.fx_type.as_str());
             let param = slot_type.and_then(|kind| fx_field_param(kind, field));
-            if let (Some(slot_index), Some(param @ ("timeMode" | "timeNote"))) = (slot_index, param)
-            {
-                return self.apply_delay_timing_binding(index, slot_index, param, value);
+            let timing_switch = slot_type.zip(param).is_some_and(|(kind, param)| {
+                timing_group(TimingSection::Fx, kind, param)
+                    .is_some_and(|group| !group.fixed.contains(&param))
+            });
+            if let (Some(slot_index), Some(param), true) = (slot_index, param, timing_switch) {
+                return self.apply_fx_timing_binding(index, slot_index, param, value);
             }
             let previous =
                 (field == "type").then(|| (bus.name.clone(), slot_type.map(String::from)));
-            let changed = apply_fx_bus_binding_value(bus, slot, field, value, bpm);
+            let changed = apply_fx_bus_binding_value(bus, slot, field, value);
             if let (Some(slot_index), Some((previous_name, old_type))) = (slot_index, previous) {
                 if changed {
                     self.show_fx_bus_slot_type(index, slot_index, &previous_name);
@@ -181,7 +184,6 @@ impl NativeRunner {
             let old_type = (field == "type")
                 .then(|| self.global_fx_slots.get(index).cloned())
                 .flatten();
-            let bpm = self.note_timed_bpm();
             let changed = apply_global_fx_binding_value(
                 (
                     &mut self.global_fx_slots,
@@ -191,7 +193,6 @@ impl NativeRunner {
                 index,
                 field,
                 value,
-                bpm,
             );
             if changed && field == "type" {
                 self.show_global_fx_slot_type(index);

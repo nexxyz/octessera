@@ -4,6 +4,7 @@
 use super::play_fx_takeover::{last_update_params, mapped_runner, press};
 use super::tempo_modulation::{set_menu_enum, set_menu_number};
 use super::*;
+use crate::protocol::TempoAnchor;
 
 fn shown(runner: &NativeRunner, key: &str) -> bool {
     runner.menu.item_for_key(key).is_some()
@@ -15,9 +16,9 @@ fn a_rate_mode_shows_one_rate_row_and_sounds_only_that_one() {
     set_menu_enum(&mut runner, "play.fx.type", "stutter");
     assert!(shown(&runner, "play.fx.stutter.rateHz"));
     assert!(!shown(&runner, "play.fx.stutter.rateNote"));
-    let params = runner.play_fx_selected.audio_params(120.0);
+    let params = runner.play_fx_selected.audio_params();
     assert_eq!(params.get("rateHz"), Some(&json!(8)));
-    for key in ["rateMode", "rateNote", "ratePulses", "tempoBpm"] {
+    for key in ["rateMode", "rateNote", "ratePulses"] {
         assert!(!params.contains_key(key), "{key} in {params:?}");
     }
 
@@ -25,9 +26,8 @@ fn a_rate_mode_shows_one_rate_row_and_sounds_only_that_one() {
 
     assert!(!shown(&runner, "play.fx.stutter.rateHz"));
     assert!(shown(&runner, "play.fx.stutter.rateNote"));
-    let params = runner.play_fx_selected.audio_params(120.0);
+    let params = runner.play_fx_selected.audio_params();
     assert_eq!(params.get("ratePulses"), Some(&json!(6)));
-    assert_eq!(params.get("tempoBpm"), Some(&json!(120.0)));
     assert!(!params.contains_key("rateHz"));
     assert_eq!(
         runner.play_fx_selected.params["rateHz"], 8,
@@ -35,8 +35,10 @@ fn a_rate_mode_shows_one_rate_row_and_sounds_only_that_one() {
     );
 }
 
+/// A held effect sounds its note as clock pulses and the engine times them at its tempo clock,
+/// so a tempo change sends that clock a new tempo and no held effect an update.
 #[test]
-fn a_held_effect_follows_the_tempo_in_note_mode_and_keeps_its_fixed_time_otherwise() {
+fn a_tempo_change_retimes_held_effects_through_the_engine_tempo_clock() {
     let stutter = json!({
         "fxType": "stutter",
         "targetKey": "master",
@@ -51,16 +53,19 @@ fn a_held_effect_follows_the_tempo_in_note_mode_and_keeps_its_fixed_time_otherwi
     let _ = press(&mut runner, 0);
     let _ = press(&mut runner, 1);
     let _ = runner.outbox.drain_audio_commands();
+    runner.pending.tempo_anchor = None;
 
-    runner.retime_held_play_fx(runner.transport.bpm);
+    assert!(runner.set_transport_bpm(90.0));
 
-    let updates = runner.outbox.drain_audio_commands();
-    assert_eq!(updates.len(), 1, "only the note-mode stutter retimes");
-    let RuntimeAudioCommand::MomentaryFxUpdate { params, .. } = &updates[0] else {
-        panic!("an update");
-    };
-    assert_eq!(params.get("ratePulses"), Some(&json!(12)));
-    assert!(params.contains_key("tempoBpm"));
+    assert!(runner
+        .outbox
+        .drain_audio_commands()
+        .iter()
+        .all(|command| !matches!(command, RuntimeAudioCommand::MomentaryFxUpdate { .. })));
+    assert_eq!(
+        runner.pending.tempo_anchor,
+        Some(TempoAnchor::Tempo { bpm: 90.0 })
+    );
 }
 
 #[test]
@@ -80,7 +85,6 @@ fn switching_the_mode_of_a_held_effect_sends_it_the_rate_it_now_shows() {
     let params = last_update_params(&mut runner);
     assert_eq!(params.get("rateHz"), Some(&json!(8)));
     assert!(!params.contains_key("ratePulses"));
-    assert!(!params.contains_key("tempoBpm"));
 }
 
 #[test]

@@ -1,7 +1,7 @@
 //! What a typed slot's type switch and its Defaults row do beyond the slot itself: bindings to
 //! the type the slot left stay saved but do nothing, and a toast counts them.
 
-use super::menu_apply::fast_fx_bus::audio_params_for_fx;
+use super::fx_timing_params::audio_params_for_fx;
 use super::play_fx::config::PlayFxConfig;
 use super::{fx_default_params, InstrumentType, NativeRunner, Value};
 use crate::native_menu::format_values::{format_display_value, fx_type_label, title_case};

@@ -46,12 +46,24 @@ const COMPILED_KEYS: [&str; 2] = ["depthMs", "baseMs"];
 /// Settings the swept ones need to be heard: a flat EQ ignores its Mid Freq, Mid Q and Mix.
 const CONTEXT: [(&str, &str, f32); 1] = [("eq", "midGainDb", 9.0)];
 /// Findings accepted on purpose: the check each option is let off, with the reason.
-const EXCUSED: [(&str, &str, &str, &str); 2] = [
+const EXCUSED: [(&str, &str, &str, &str); 4] = [
     (
         "delay",
         "spreadPct",
         "sound the same",
         "Spread widens the bus output after the slot; spread_balance_tests cover it",
+    ),
+    (
+        "delay",
+        "timeMode",
+        "sound the same",
+        "deliberate: note mode lands on 1/8 at 120 BPM, the 250 ms default; delay_clock_tests cover it",
+    ),
+    (
+        "delay",
+        "timePulses",
+        "sound the same",
+        "deliberate: the sweep plays ms mode, where the note is silent; delay_clock_tests cover it",
     ),
     (
         "compressor",
@@ -125,7 +137,14 @@ fn render_bus(kind: &str, key: &str, value: f32) -> Vec<f32> {
     (0..frames(kind))
         .map(|frame| {
             let x = input(frame);
-            let y = process_fx_bus_slot(&params, &mut state, x, duck_source(frame), SAMPLE_RATE);
+            let y = process_fx_bus_slot(
+                &params,
+                &mut state,
+                &crate::synth::fx::SyncedRates::resolved(&params, 120.0),
+                x,
+                duck_source(frame),
+                SAMPLE_RATE,
+            );
             match state {
                 FxBusState::AutoPan { pos, .. } => x * pos,
                 _ => y,

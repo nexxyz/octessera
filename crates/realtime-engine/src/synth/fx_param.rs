@@ -39,10 +39,12 @@ pub enum FxParamId {
     CracklePct,
     WarpDepthPct,
     TimeMs,
+    TimeMode,
+    TimePulses,
 }
 
 impl FxParamId {
-    pub const ALL: [Self; 31] = [
+    pub const ALL: [Self; 33] = [
         Self::RateHz,
         Self::DepthPct,
         Self::Feedback,
@@ -74,6 +76,8 @@ impl FxParamId {
         Self::CracklePct,
         Self::WarpDepthPct,
         Self::TimeMs,
+        Self::TimeMode,
+        Self::TimePulses,
     ];
 
     const fn is_percent(self) -> bool {
@@ -94,7 +98,7 @@ impl FxParamId {
 /// `ALL` lists every id at its discriminant, so a latest-value cell indexes by `id as usize`.
 /// A new id goes last, both in the enum and in `ALL`, so one left out of `ALL` fails here.
 const _: () = {
-    assert!(FxParamId::TimeMs as usize + 1 == FxParamId::ALL.len());
+    assert!(FxParamId::TimePulses as usize + 1 == FxParamId::ALL.len());
     let mut index = 0;
     while index < FxParamId::ALL.len() {
         assert!(FxParamId::ALL[index] as usize == index);
@@ -113,6 +117,8 @@ pub(super) const fn fx_param_range(kind: FxKind, id: FxParamId) -> Option<(f32, 
         (K::Delay, P::MixPct) => (0.0, 100.0, 35.0),
         (K::Delay, P::SpreadPct) => (0.0, 100.0, 0.0),
         (K::Delay, P::TimeMs) => (1.0, DELAY_MAX_MS, 250.0),
+        (K::Delay, P::TimeMode) => (0.0, 1.0, 0.0),
+        (K::Delay, P::TimePulses) => (2.0, 96.0, 12.0),
         (K::Vibrato | K::Chorus | K::Flanger, P::RateHz) => (0.02, 20.0, 0.8),
         (K::Vibrato | K::Chorus, P::Feedback) => (-0.95, 0.95, 0.0),
         (K::Flanger, P::Feedback) => (-0.95, 0.95, 0.35),
@@ -235,11 +241,15 @@ pub(super) fn apply_fx_param(
         },
         FxBusParams::Delay {
             time_ms,
+            time_mode,
+            time_pulses,
             feedback,
             mix,
             spread,
         } => match id {
             FxParamId::TimeMs => set_f32(time_ms, value),
+            FxParamId::TimeMode => set_u32(time_mode, value.round() as u32),
+            FxParamId::TimePulses => set_f32(time_pulses, value.round()),
             FxParamId::Feedback => set_f32(feedback, value),
             FxParamId::MixPct => set_f32(mix, value),
             FxParamId::SpreadPct => set_f32(spread, value),

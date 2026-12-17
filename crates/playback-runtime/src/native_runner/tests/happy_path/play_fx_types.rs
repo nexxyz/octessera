@@ -98,17 +98,12 @@ pub(crate) fn every_new_play_fx_type_maps_to_a_tile_and_plays_while_held() {
         match fx_type {
             "trance_gate" => {
                 assert_eq!(params.get("ratePulses"), Some(&json!(6)), "1/16 in pulses");
-                assert_eq!(params.get("tempoBpm"), Some(&json!(runner.transport.bpm)));
                 assert!(!params.contains_key("rateNote"));
             }
             "dub_throw" => {
                 assert_eq!(params.get("timePulses"), Some(&json!(24)), "1/4 in pulses");
-                assert!(params.contains_key("tempoBpm"));
             }
-            _ => assert!(
-                !params.contains_key("tempoBpm"),
-                "{fx_type} is not tempo-synced"
-            ),
+            _ => {}
         }
         assert!(contains_momentary_stop(&grid_release(
             &mut runner,
@@ -148,19 +143,23 @@ pub(crate) fn a_tempo_change_retimes_a_held_trance_gate() {
     let messages = edit_key_by_turns(&mut runner, "transport.bpm", 10);
     let bpm = runner.transport.bpm;
     let retimed = messages.iter().any(|message| {
+        *message
+            == RunnerMessage::TempoAnchor {
+                anchor: crate::protocol::TempoAnchor::Tempo { bpm },
+            }
+    });
+    assert!(retimed, "the engine clock takes the new tempo {bpm}");
+    let updated = messages.iter().any(|message| {
         matches!(
             message,
             RunnerMessage::AudioCommands { commands }
                 if commands.iter().any(|command| matches!(
                     command,
-                    RuntimeAudioCommand::MomentaryFxUpdate { id, params, .. }
-                        if id == "momentary-fx:0:6"
-                            && params.get("tempoBpm") == Some(&json!(bpm))
-                            && params.get("ratePulses") == Some(&json!(6))
+                    RuntimeAudioCommand::MomentaryFxUpdate { .. }
                 ))
         )
     });
-    assert!(retimed, "held gate follows the new tempo {bpm}");
+    assert!(!updated, "the held gate follows that clock");
 }
 
 #[test]

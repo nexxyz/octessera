@@ -3,7 +3,7 @@ use super::super::super::fx_params::{FxBusParams, ModDelayKind};
 
 #[test]
 fn fx_param_id_is_a_closed_camel_case_whitelist() {
-    assert_eq!(FxParamId::ALL.len(), 31);
+    assert_eq!(FxParamId::ALL.len(), 33);
     for id in FxParamId::ALL {
         let encoded = serde_json::to_string(&id).expect("FX parameter id serializes");
         let decoded: FxParamId = serde_json::from_str(&encoded).expect("FX parameter id parses");
@@ -33,6 +33,8 @@ fn every_whitelisted_fx_param_has_owned_clamping_and_compatibility() {
 
     let mut delay = FxBusParams::Delay {
         time_ms: 20.0,
+        time_mode: 0,
+        time_pulses: 12.0,
         feedback: 0.2,
         mix: 0.3,
         spread: 0.4,

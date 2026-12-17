@@ -128,9 +128,9 @@ pub(crate) fn fx_bus() -> NativeFxBus {
         "feedback": 0.35,
         "mixPct": 35,
         "spreadPct": 0,
-        "timeMode": "ms",
+        "timeMode": 0,
         "timeMs": 250,
-        "timeNote": "1/8"
+        "timeNote": 5
     });
     bus.slots[1].fx_type = "duck".into();
     bus.slots[1].params = serde_json::json!({
@@ -319,7 +319,6 @@ pub(crate) fn config() -> NativeMenuConfig<'static> {
         xy_invert_x: false,
         xy_invert_y: false,
         bpm: 120,
-        note_bpm: 120.0,
         swing_a: 4,
         swing_b: 4,
         sync_source: SyncSource::Internal,

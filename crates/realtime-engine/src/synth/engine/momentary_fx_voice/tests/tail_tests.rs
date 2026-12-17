@@ -103,3 +103,48 @@ fn a_long_high_feedback_dub_tail_fades_out_after_its_limit() {
         "faded out before removal"
     );
 }
+
+/// Let go of a 1/8 Dub Throw at 120 BPM, then turn the tempo to 90: the echoes still ringing
+/// move to the 90 BPM 1/8 apart once the delay line has glided there.
+#[test]
+fn a_released_dub_throw_tail_follows_a_tempo_change() {
+    let mut states = state(
+        "dub_throw",
+        &params(&[
+            ("timePulses", 12.0),
+            ("feedbackPct", 70.0),
+            ("mixPct", 100.0),
+            ("tempoBpm", 120.0),
+        ]),
+    );
+    let mut retired: Retired = std::array::from_fn(|_| None);
+    let mut output = Vec::new();
+    for frame in 0..70_000 {
+        if frame == 4_000 {
+            states[0].stop();
+        }
+        if frame == 15_000 {
+            states[0].voice.follow_tempo(90.0);
+        }
+        let x = if (1_000..1_500).contains(&frame) {
+            sine(frame - 1_000, 500.0)
+        } else {
+            0.0
+        };
+        let (left, _) = process_momentary_fx_states(&mut states, TARGET, x, x, Some(&mut retired));
+        output.push(left);
+    }
+    let onset = |from: usize| from + output[from..].iter().position(|x| x.abs() > 0.02).unwrap();
+    let dry = onset(0);
+    let first = onset(dry + 2_000);
+    let second = onset(first + 2_000);
+    let third = onset(second + 2_000);
+    assert!(
+        (first - dry).abs_diff(12_000) <= 2,
+        "first echo {first} after {dry}, the 120 BPM 1/8"
+    );
+    assert!(
+        (third - second).abs_diff(16_000) <= 2,
+        "echoes {second} and {third} sit a 90 BPM 1/8 apart"
+    );
+}

@@ -1,4 +1,5 @@
 use super::*;
+use std::collections::BTreeMap;
 
 pub(super) fn value_i32_at(value: &Value, path: &[&str], fallback: i32) -> i32 {
     let mut current = value;
@@ -88,4 +89,25 @@ pub(super) fn for_each_value(value: &mut Value, path: &[&str], visit: &mut dyn F
             }
         }
     }
+}
+
+pub(super) fn set_json_leaf(target: &mut Value, path: &str, value: Value) -> Option<bool> {
+    let object = target.as_object_mut()?;
+    let changed = object.get(path) != Some(&value);
+    if changed {
+        object.insert(path.to_string(), value);
+    }
+    Some(changed)
+}
+
+pub(super) fn value_object_to_map(value: &Value) -> BTreeMap<String, Value> {
+    value
+        .as_object()
+        .map(|object| {
+            object
+                .iter()
+                .map(|(key, value)| (key.clone(), value.clone()))
+                .collect()
+        })
+        .unwrap_or_default()
 }

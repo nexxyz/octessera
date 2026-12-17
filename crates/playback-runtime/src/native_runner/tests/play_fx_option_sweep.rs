@@ -13,7 +13,6 @@ use realtime_engine::synth::{
 };
 
 const SAMPLE_RATE: u32 = 44_100;
-const BPM: f64 = 120.0;
 const STAB_FRAMES: usize = SAMPLE_RATE as usize / 4;
 const PRESS_AT: usize = SAMPLE_RATE as usize / 4;
 const RELEASE_AT: usize = SAMPLE_RATE as usize * 5 / 4;
@@ -41,7 +40,7 @@ fn init_synth() -> InstrumentSlotConfig {
 /// Interleaved stereo of the stabs with `fx_type` held from `PRESS_AT` to `RELEASE_AT`.
 fn render(synth: &InstrumentSlotConfig, fx_type: &str, key: &str, value: i64) -> Vec<f32> {
     let defaults = PlayFxConfig::sanitized(fx_type, "master", |_| None).params;
-    let hidden = play_fx_hidden_timing_row(&|param| defaults.get(param).copied(), key);
+    let hidden = play_fx_hidden_timing_row(fx_type, &|param| defaults.get(param).copied(), key);
     let config = PlayFxConfig::sanitized(fx_type, "master", |param| {
         if param == key {
             return Some(value);
@@ -60,7 +59,7 @@ fn render(synth: &InstrumentSlotConfig, fx_type: &str, key: &str, value: i64) ->
         "sweep".into(),
         1,
         fx_type.into(),
-        config.audio_params(BPM),
+        config.audio_params(),
         MomentaryFxTarget::Global,
         SAMPLE_RATE,
     )
@@ -144,7 +143,8 @@ fn every_play_fx_option_changes_the_sound_without_silencing_or_clipping_it() {
                 let ((low_name, low_value, low_samples), (high_name, high_value, high_samples)) =
                     (&renders[low], &renders[high]);
                 let apart = difference(low_samples, high_samples);
-                // The default rate or time and the default note match at 120 BPM.
+                // The default rate or time and the default note match at 120 BPM, the engine
+                // tempo clock's before its first anchor.
                 let mode = spec.key.ends_with("Mode");
                 if low_value != high_value && apart < AUDIBLE && !mode {
                     findings.push(format!(

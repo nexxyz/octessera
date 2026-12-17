@@ -1,6 +1,7 @@
-use super::{param_f32, pct_param, pulses_len, synced_len, synced_pulses, GainRamp, ENVELOPE_MS};
+use super::{param_f32, pct_param, GainRamp, SyncedLen, ENVELOPE_MS};
 use crate::synth::fx::blend::send2;
-use crate::synth::fx::{delay_line_state, process_delay, FxBusState};
+use crate::synth::fx::{delay_line_state, land_delay_time, process_delay, FxBusState};
+use crate::synth::tempo_clock::{pulse_frames, DEFAULT_BPM};
 use crate::synth::types::MIN_TEMPO_BPM;
 use serde_json::Value;
 use std::collections::BTreeMap;
@@ -12,13 +13,13 @@ const SILENT_LEVEL: f32 = 1.0e-4;
 const TAIL_LIMIT_SECONDS: u32 = 10;
 const TAIL_FADE_MS: u32 = 1_000;
 const DEFAULT_PULSES: f32 = 24.0;
-/// The longest Time a held throw can be retimed to: a 1/2 note, 3 s at the slowest tempo and so
+/// The longest Time a throw can be retimed to: a 1/2 note, 3 s at the slowest tempo and so
 /// longer than the longest fixed Time.
 const LONGEST_PULSES: f32 = 48.0;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct DubThrowParams {
-    pub delay_len: f32,
+    pub delay: SyncedLen,
     pub feedback: f32,
     pub mix: f32,
 }
@@ -26,11 +27,13 @@ pub struct DubThrowParams {
 impl DubThrowParams {
     pub(super) fn from_map(params: &BTreeMap<String, Value>, sample_rate: u32) -> Self {
         Self {
-            delay_len: if params.contains_key("delayMs") {
-                param_f32(params, "delayMs", 500.0).clamp(50.0, 2_000.0) * sample_rate as f32
-                    / 1_000.0
+            delay: if params.contains_key("delayMs") {
+                SyncedLen::Frames(
+                    param_f32(params, "delayMs", 500.0).clamp(50.0, 2_000.0) * sample_rate as f32
+                        / 1_000.0,
+                )
             } else {
-                synced_len(params, "timePulses", DEFAULT_PULSES, sample_rate)
+                SyncedLen::pulses(params, "timePulses", DEFAULT_PULSES)
             },
             feedback: pct_param(params, "feedbackPct", 55.0).min(0.9),
             mix: pct_param(params, "mixPct", 70.0),
@@ -39,11 +42,16 @@ impl DubThrowParams {
 }
 
 /// Sends the target into a pair of bus delay lines while held. After release the send closes and
-/// the echoes keep trailing off; the voice ends once a full delay time has passed in silence, or
-/// after the tail limit and its fade.
+/// the echoes keep trailing off, at a Time set in a note value still following the tempo; the
+/// voice ends once a full delay time has passed in silence, or after the tail limit and its fade.
 #[derive(Clone, Debug)]
 pub(in crate::synth::engine) struct DubThrowVoice {
     pub(super) params: DubThrowParams,
+    /// The delay time in frames at `bpm`.
+    pub(in crate::synth::engine) delay_len: f32,
+    bpm: f32,
+    /// Until its first frame the throw takes the tempo clock's Time at once, not by a glide.
+    fresh: bool,
     delay_l: FxBusState,
     delay_r: FxBusState,
     max_len: f32,
@@ -57,17 +65,20 @@ pub(in crate::synth::engine) struct DubThrowVoice {
 }
 
 impl DubThrowVoice {
-    pub(super) fn new(
-        params: DubThrowParams,
-        params_map: &BTreeMap<String, Value>,
-        sample_rate: u32,
-    ) -> Self {
-        let pulses = synced_pulses(params_map, "timePulses", DEFAULT_PULSES).max(LONGEST_PULSES);
-        let max_len = pulses_len(pulses, MIN_TEMPO_BPM, sample_rate);
+    pub(super) fn new(params: DubThrowParams, sample_rate: u32) -> Self {
+        let pulses = match params.delay {
+            SyncedLen::Pulses(pulses) => pulses,
+            SyncedLen::Frames(_) => DEFAULT_PULSES,
+        };
+        let max_len = pulse_frames(pulses.max(LONGEST_PULSES), MIN_TEMPO_BPM, sample_rate);
         let longest_ms = max_len * 1_000.0 / sample_rate as f32;
-        let time_ms = params.delay_len.min(max_len) * 1_000.0 / sample_rate as f32;
+        let delay_len = params.delay.frames_at(DEFAULT_BPM, sample_rate);
+        let time_ms = delay_len.min(max_len) * 1_000.0 / sample_rate as f32;
         Self {
             params,
+            delay_len,
+            bpm: DEFAULT_BPM,
+            fresh: true,
             delay_l: delay_line_state(longest_ms, time_ms, sample_rate),
             delay_r: delay_line_state(longest_ms, time_ms, sample_rate),
             max_len,
@@ -82,9 +93,35 @@ impl DubThrowVoice {
     }
 
     pub(super) fn revive(&mut self, params: DubThrowParams) {
-        self.params = params;
+        self.retime(params);
         self.releasing = false;
         self.tail_frames = 0;
+    }
+
+    pub(super) fn retime(&mut self, params: DubThrowParams) {
+        self.params = params;
+        self.delay_len = params.delay.frames_at(self.bpm, self.sample_rate);
+    }
+
+    /// A Time set in a note value glides to the new tempo's, held or ringing after release.
+    pub(super) fn follow_tempo(&mut self, bpm: f32) {
+        if bpm == self.bpm {
+            return;
+        }
+        self.bpm = bpm;
+        if !self.params.delay.follows_tempo() {
+            return;
+        }
+        self.delay_len = self.params.delay.frames_at(bpm, self.sample_rate);
+        if self.fresh {
+            let time_ms = self.time_ms();
+            land_delay_time(&mut self.delay_l, time_ms, self.sample_rate);
+            land_delay_time(&mut self.delay_r, time_ms, self.sample_rate);
+        }
+    }
+
+    fn time_ms(&self) -> f32 {
+        self.delay_len() * 1_000.0 / self.sample_rate as f32
     }
 
     pub(super) fn silence(&mut self) {
@@ -103,7 +140,7 @@ impl DubThrowVoice {
     }
 
     fn delay_len(&self) -> f32 {
-        self.params.delay_len.min(self.max_len)
+        self.delay_len.min(self.max_len)
     }
 
     pub(super) fn process(&mut self, left: f32, right: f32) -> (f32, f32) {
@@ -116,7 +153,8 @@ impl DubThrowVoice {
         } else {
             1.0
         });
-        let time_ms = self.delay_len() * 1_000.0 / self.sample_rate as f32;
+        self.fresh = false;
+        let time_ms = self.time_ms();
         let feedback = self.params.feedback;
         let rate = self.sample_rate;
         let wet_l = process_delay(&mut self.delay_l, left * send, time_ms, feedback, 1.0, rate);

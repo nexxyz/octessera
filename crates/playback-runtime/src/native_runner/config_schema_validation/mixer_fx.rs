@@ -4,6 +4,7 @@ use super::canonical::{
 };
 use super::Value;
 use crate::native_runner::fx_param_specs::{fx_param_spec, FxParam};
+use crate::native_runner::timing_rows::{timing_group, TimingSection};
 use platform_core::{BUS_COUNT, INSTRUMENT_COUNT, PAN_POSITION_COUNT};
 use serde_json::Map;
 
@@ -102,16 +103,10 @@ fn validate_fx_params(
                 return Err(format!("{value_path} is not valid for {slot_type}"));
             }
             enum_value(value, &value_path, &["pre", "post"])?;
-        } else if key == "timeMode" {
-            if slot_type != "delay" {
-                return Err(format!("{value_path} is not valid for {slot_type}"));
-            }
-            enum_value(value, &value_path, &["ms", "note"])?;
-        } else if key == "timeNote" {
-            if slot_type != "delay" {
-                return Err(format!("{value_path} is not valid for {slot_type}"));
-            }
-            enum_value(value, &value_path, crate::timing_units::NOTE_UNIT_OPTIONS)?;
+        } else if timing_group(TimingSection::Fx, slot_type, key)
+            .is_some_and(|group| group.mode == key)
+        {
+            number_value(value, &value_path, 0.0, 1.0)?;
         } else if let Some((min, max)) = fx_param_range(slot_type, key) {
             number_value(value, &value_path, min, max)?;
         } else {

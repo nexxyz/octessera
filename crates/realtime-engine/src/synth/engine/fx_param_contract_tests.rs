@@ -37,6 +37,8 @@ fn fx_param_ids_match_the_exact_camel_case_bridge_names() {
         (FxParamId::CracklePct, "cracklePct"),
         (FxParamId::WarpDepthPct, "warpDepthPct"),
         (FxParamId::TimeMs, "timeMs"),
+        (FxParamId::TimeMode, "timeMode"),
+        (FxParamId::TimePulses, "timePulses"),
     ];
     assert_eq!(expected.len(), FxParamId::ALL.len());
     for ((id, name), expected_id) in expected.into_iter().zip(FxParamId::ALL) {
@@ -130,6 +132,8 @@ fn fx_param_bits(params: FxBusParams) -> FxParamBits {
         }
         FxBusParams::Delay {
             time_ms,
+            time_mode,
+            time_pulses,
             feedback,
             mix,
             spread,
@@ -139,6 +143,8 @@ fn fx_param_bits(params: FxBusParams) -> FxParamBits {
             bits.floats[1] = feedback.to_bits();
             bits.floats[2] = mix.to_bits();
             bits.floats[3] = spread.to_bits();
+            bits.floats[4] = time_pulses.to_bits();
+            bits.integers[0] = time_mode as usize;
         }
         FxBusParams::ModDelay {
             kind,
@@ -337,6 +343,8 @@ fn representative_params() -> [FxBusParams; 15] {
         },
         FxBusParams::Delay {
             time_ms: 20.0,
+            time_mode: 0,
+            time_pulses: 12.0,
             feedback: 0.2,
             mix: 0.3,
             spread: 0.4,
@@ -421,6 +429,8 @@ fn representative_params() -> [FxBusParams; 15] {
 fn delay_time_is_a_live_param_clamped_to_its_six_second_line() {
     let mut delay = FxBusParams::Delay {
         time_ms: 250.0,
+        time_mode: 0,
+        time_pulses: 12.0,
         feedback: 0.35,
         mix: 0.35,
         spread: 0.0,

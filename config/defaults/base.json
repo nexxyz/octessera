@@ -6073,9 +6073,9 @@
             "delay": {
               "feedback": 0.35,
               "mixPct": 35,
-              "timeMode": "note",
+              "timeMode": 1,
               "timeMs": 250,
-              "timeNote": "1/8"
+              "timeNote": 5
             }
           },
           "slot2": {
@@ -6132,9 +6132,9 @@
             "delay": {
               "feedback": 0.35,
               "mixPct": 35,
-              "timeMode": "ms",
+              "timeMode": 0,
               "timeMs": 250,
-              "timeNote": "1/8"
+              "timeNote": 5
             }
           },
           "slot2": {

@@ -33,6 +33,8 @@ const EXPECTED: &[(&str, FxParamId, f32, f32, f32)] = &[
     ("delay", FxParamId::MixPct, 0.0, 100.0, 35.0),
     ("delay", FxParamId::SpreadPct, 0.0, 100.0, 0.0),
     ("delay", FxParamId::TimeMs, 1.0, 6000.0, 250.0),
+    ("delay", FxParamId::TimeMode, 0.0, 1.0, 0.0),
+    ("delay", FxParamId::TimePulses, 2.0, 96.0, 12.0),
     ("vibrato", FxParamId::RateHz, 0.02, 20.0, 0.8),
     ("vibrato", FxParamId::Feedback, -0.95, 0.95, 0.0),
     ("vibrato", FxParamId::MixPct, 0.0, 100.0, 100.0),

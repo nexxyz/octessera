@@ -1,5 +1,6 @@
 use super::tempo_modulation::{set_menu_enum, set_menu_number};
 use super::*;
+use crate::protocol::TempoAnchor;
 
 const PITCH: [(usize, i64); 3] = [(0, 12), (1, 7), (2, 5)];
 const STUTTER_X: usize = 3;
@@ -372,23 +373,6 @@ fn a_held_effect_keeps_every_row_turned_since_it_began_sounding() {
 }
 
 #[test]
-fn a_retimed_held_effect_keeps_the_rate_turned_since_it_began_sounding() {
-    let gate = json!({ "fxType": "trance_gate", "targetKey": "master", "params": {} });
-    let mut runner = mapped_runner(vec![(0, gate)]);
-    let _ = press(&mut runner, 0);
-    set_menu_enum(&mut runner, "play.fx.type", "trance_gate");
-    set_menu_number(&mut runner, "play.fx.trance_gate.rateNote", 5);
-    let _ = runner.outbox.drain_audio_commands();
-
-    runner.retime_held_play_fx(runner.transport.bpm);
-
-    let pulses = crate::timing_units::note_unit_to_pulses(
-        crate::native_runner::play_fx::config::play_fx_note_unit(5),
-    );
-    assert_eq!(last_update_params(&mut runner)["ratePulses"], json!(pulses));
-}
-
-#[test]
 fn a_mapped_play_fx_type_change_carries_nothing_and_brings_each_type_back() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     let apply = |runner: &mut NativeRunner, fx_type: &str| {
@@ -413,7 +397,7 @@ fn a_mapped_play_fx_type_change_carries_nothing_and_brings_each_type_back() {
 }
 
 #[test]
-fn a_sync_source_change_retimes_a_held_effect_to_the_tempo_it_now_follows() {
+fn a_sync_source_change_retimes_the_engine_clock_to_the_tempo_it_now_follows() {
     let gate =
         json!({ "fxType": "trance_gate", "targetKey": "master", "params": { "rateNote": 3 } });
     let mut runner = mapped_runner(vec![(0, gate)]);
@@ -425,30 +409,38 @@ fn a_sync_source_change_retimes_a_held_effect_to_the_tempo_it_now_follows() {
         runner.observe_external_clock_tempo_at(at);
     }
     assert_eq!(press(&mut runner, 0), ["start 0 -"]);
-    let _ = runner.outbox.drain_audio_commands();
+    runner.pending.tempo_anchor = None;
 
     set_menu_enum(&mut runner, "midiSyncMode", "internal");
 
-    let params = last_update_params(&mut runner);
-    assert_eq!(params["tempoBpm"], json!(runner.transport.bpm));
+    assert_eq!(
+        runner.pending.tempo_anchor,
+        Some(TempoAnchor::Tempo {
+            bpm: runner.transport.bpm
+        })
+    );
 }
 
 #[test]
-fn a_full_config_load_that_changes_the_tempo_retimes_a_held_effect() {
+fn a_full_config_load_anchors_the_engine_clock_at_its_tempo() {
     for (held_at, loaded) in [(90.0, 120.0), (120.0, 60.0)] {
         let gate =
             json!({ "fxType": "trance_gate", "targetKey": "master", "params": { "rateNote": 3 } });
         let mut runner = mapped_runner(vec![(0, gate)]);
         assert!(runner.set_transport_bpm(held_at) || runner.transport.bpm == held_at);
         assert_eq!(press(&mut runner, 0), ["start 0 -"]);
-        let _ = runner.outbox.drain_audio_commands();
+        runner.pending.tempo_anchor = None;
         let mut payload = runner.config_payload();
         payload["runtimeConfig"]["transport"]["bpm"] = json!(loaded);
 
         runner.apply_config_payload(payload).unwrap();
 
         assert_eq!(runner.transport.bpm, loaded);
-        let params = last_update_params(&mut runner);
-        assert_eq!(params["tempoBpm"], json!(loaded), "{held_at} -> {loaded}");
+        assert_eq!(
+            runner.pending.tempo_anchor,
+            Some(TempoAnchor::Tempo { bpm: loaded }),
+            "{held_at} -> {loaded}"
+        );
+        assert!(runner.transport.tempo_snap_due);
     }
 }

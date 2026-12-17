@@ -302,15 +302,15 @@ Aux mappings modal:
   reads a bar slow and the next fast, leaves the tempo alone. Clocks that arrive together in one
   read are each timed by their own arrival, so they measure the same tempo as clocks arriving one
   at a time.
-- Retiming: what is timed in notes and still sounds or waits (a note-mode bus Delay's Time, held
-  tempo-synced Play FX, an Arp's turn waiting while stopped or paused) follows one rule: it is retimed once the tempo it follows has moved more
+- Retiming: what is timed in notes and still sounds or waits (a note-mode bus Delay's Time,
+  tempo-synced Play FX held or still ringing, an Arp's turn waiting while stopped or paused) follows one rule: it is retimed once the tempo it follows has moved more
   than 0.25% off the tempo it was last timed to (less than one BPM even at 240, so every BPM step
   retimes). A config or patch load always retimes them; a sync source switch retimes them only
-  when the tempo they now follow is more than 0.25% off. A bus Delay glides to
-  its new Time (as on a Time edit); a Trance Gate keeps its place in the chop; a Stutter keeps the
+  when the tempo they now follow is more than 0.25% off. A note-mode bus Delay
+  plays its note at the engine tempo clock's tempo and glides to its new Time (as on a Time edit); a Trance Gate keeps its place in the chop; a Stutter keeps the
   slice it caught on the press and plays its next repeat at the new length (a longer repeat runs
-  on into the audio recorded after the slice); a held Dub Throw's
-  echoes bend to the new time. Notes already sounding keep their length.
+  on into the audio recorded after the slice); a Dub Throw's
+  echoes bend to the new time, held or still ringing after you let go. Notes already sounding keep their length.
 - Late pulses: when the runtime falls behind and catches up several pulses in one read, every
   pulse still advances behaviors, Arp clocks, the Looper, LFOs, modulation and random draws, and
   plays its releases. When a read catches up more than a beat, no pulse before its last strikes
@@ -1591,7 +1591,7 @@ is one of the keys under test.
   - Layer behavior changed away from the bound behavior's setting (`layers.N.build.life.*`
     while L1 plays Brain): `L1 Interval not active`, until the layer plays that behavior again
 - A delay in note mode hides `Time`, but a binding to it is not stale: its toast shows the
-  note-synced time, which the turn cannot change.
+  stored ms Time, which the turn cannot change and which plays again in ms mode.
 - A Sampler shows only the selected slot's `Start` and `Loop`, but a binding to another slot's
   is not stale either: its turn moves that slot and goes live as a menu edit does, and its toast
   names the slot (`I1 S3 Start`), as the pickers do (`S3 Start`).
@@ -1635,7 +1635,7 @@ is one of the keys under test.
   retimes from its current phase, note-mode delays and held Play FX follow, and the row and the
   save take the held whole value like any held target's. An LFO rides only the clock: the tempo the internal
   clock runs at, and with it everything timed in notes (behavior ticks, swing offsets, a Gate or
-  Arp turn as a note, note-mode bus Delays and held tempo-synced Play FX, retimed as under
+  Arp turn as a note, note-mode bus Delays and sounding tempo-synced Play FX, retimed as under
   Retiming), and the swing each next beat takes. The BPM and Swing rows and the save keep the set
   value, and Stop drops the LFO's share. Under external sync the incoming clock sets the pace and an LFO on BPM does
   nothing; a held source still sets the BPM value as the row does there.

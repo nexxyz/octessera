@@ -19,7 +19,8 @@ fn shown(key: &str, raw: &str) -> String {
 fn values_show_their_unit_without_a_space_and_off_where_zero_switches_off() {
     for (key, raw, expected) in [
         ("mixer.buses.0.slot1.delay.timeMode", "note", "Note"),
-        ("mixer.buses.0.slot1.delay.timeNote", "1/8", "1/8"),
+        ("mixer.buses.0.slot1.delay.timeNote", "5", "1/8"),
+        ("mixer.buses.0.slot1.delay.timeNote", "11", "1/1"),
         ("mixer.buses.0.slot1.delay.feedback", "49", "49"),
         ("mixer.buses.0.slot1.filter_lfo.centerHz", "1600", "1.6kHz"),
         ("mixer.buses.0.slot1.tremolo.rateHz", "450", "4.5Hz"),

@@ -65,6 +65,8 @@ fn every_persistent_fx_owner_path_is_bit_exact_to_the_slot_kernel() {
         },
         FxBusParams::Delay {
             time_ms: 20.0,
+            time_mode: 0,
+            time_pulses: 12.0,
             feedback: 0.2,
             mix: 0.3,
             spread: 0.7,
@@ -156,7 +158,14 @@ fn every_persistent_fx_owner_path_is_bit_exact_to_the_slot_kernel() {
             [1, 0, 0],
         );
         for input in [0.5, 0.25] {
-            let expected = process_fx_bus_slot(&param, &mut legacy_state, input, 0.5, 48_000);
+            let expected = process_fx_bus_slot(
+                &param,
+                &mut legacy_state,
+                &crate::synth::fx::SyncedRates::resolved(&param, 120.0),
+                input,
+                0.5,
+                48_000,
+            );
             let expected_auto_pan = match &legacy_state {
                 FxBusState::AutoPan { pos, .. } => Some(pos.to_bits()),
                 _ => None,
@@ -296,6 +305,8 @@ fn slot_and_threshold_changes_reset_only_quiet_observation() {
     owner.quiet_frames = 12;
     let params = FxBusParams::Delay {
         time_ms: 2.0,
+        time_mode: 0,
+        time_pulses: 12.0,
         feedback: 0.2,
         mix: 0.5,
         spread: 0.0,
@@ -321,6 +332,8 @@ fn parking_does_not_advance_or_reset_state_for_delay_reverb_glitch_or_vinyl() {
     let params = [
         FxBusParams::Delay {
             time_ms: 2.0,
+            time_mode: 0,
+            time_pulses: 12.0,
             feedback: 0.7,
             mix: 0.6,
             spread: 0.0,

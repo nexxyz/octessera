@@ -153,15 +153,11 @@ fn every_momentary_type_update_round_trips_through_its_cell() {
         ("reverse", params(&[("lengthMs", 320.0), ("mixPct", 65.0)])),
         (
             "trance_gate",
-            params(&[("ratePulses", 4.0), ("depthPct", 80.0), ("tempoBpm", 133.0)]),
+            params(&[("ratePulses", 4.0), ("depthPct", 80.0)]),
         ),
         (
             "dub_throw",
-            params(&[
-                ("timePulses", 18.0),
-                ("feedbackPct", 70.0),
-                ("tempoBpm", 97.0),
-            ]),
+            params(&[("timePulses", 18.0), ("feedbackPct", 70.0)]),
         ),
         (
             "wash",

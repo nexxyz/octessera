@@ -176,12 +176,16 @@ fn routing_tree_scalar_control_returns_the_same_owner_pair() {
 fn prepared_delay_geometry_grows_and_declines_without_callback_resize() {
     let small = FxBusParams::Delay {
         time_ms: 10.0,
+        time_mode: 0,
+        time_pulses: 12.0,
         feedback: 0.2,
         mix: 0.3,
         spread: 0.0,
     };
     let large = FxBusParams::Delay {
         time_ms: 40.0,
+        time_mode: 0,
+        time_pulses: 12.0,
         feedback: 0.2,
         mix: 0.3,
         spread: 0.0,

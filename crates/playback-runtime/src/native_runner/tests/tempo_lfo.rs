@@ -209,14 +209,16 @@ fn under_external_clock_an_lfo_on_bpm_does_nothing() {
     }
 }
 
-/// A running LFO on BPM retimes a note-mode bus Delay and a held Dub Throw with the clock, at
-/// most once a pulse, both to one tempo that is never more than 0.25% off the clock's; Stop puts
-/// them back on the set tempo.
+/// A running LFO on BPM retimes the engine tempo clock a note-mode bus Delay and a held Dub Throw
+/// follow, at most once a pulse and only past the 0.25% retime share, to a tempo never more than
+/// that share off the clock's; the Delay's saved Time stays and no Time is sent. Stop puts the
+/// clock back on the set tempo.
 #[test]
-fn a_bpm_lfo_retimes_note_mode_delays_and_held_play_fx_with_the_clock() {
+fn a_bpm_lfo_retimes_the_engine_tempo_clock_note_mode_delays_follow() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.fx_buses[0].slots[0].fx_type = "delay".into();
-    runner.fx_buses[0].slots[0].params = json!({ "timeMode": "note", "timeNote": "1/8", "timeMs": 250, "feedback": 0.35, "mixPct": 35 });
+    runner.fx_buses[0].slots[0].params =
+        json!({ "timeMode": 1, "timeNote": 5, "timeMs": 250, "feedback": 0.35, "mixPct": 35 });
     runner.rebuild_menu();
     runner.play_fx_assignments.push(NativePlayFxAssignment {
         x: 0,
@@ -236,40 +238,46 @@ fn a_bpm_lfo_retimes_note_mode_delays_and_held_play_fx_with_the_clock() {
         "the dub throw is held"
     );
 
-    let (mut delay_times, mut throw_tempos) = (Vec::new(), Vec::new());
+    let mut throw_tempos = Vec::new();
     for _ in 0..24 {
-        let commands = sent_commands(&pulse(&mut runner));
+        let messages = pulse(&mut runner);
         let clock = runner.clock_bpm();
-        for command in &commands {
+        for command in &sent_commands(&messages) {
             match command {
                 RuntimeAudioCommand::SetFxBusParam {
                     param: realtime_engine::synth::FxParamId::TimeMs,
-                    value,
                     ..
-                } => delay_times.push(*value),
-                RuntimeAudioCommand::MomentaryFxUpdate { params, .. } => {
-                    throw_tempos.push(params["tempoBpm"].as_f64().unwrap());
+                } => panic!("a note delay follows the engine tempo clock, not Time sends"),
+                RuntimeAudioCommand::MomentaryFxUpdate { .. } => {
+                    panic!("a held throw follows the engine tempo clock, not updates")
                 }
                 _ => {}
             }
         }
+        for message in &messages {
+            if let RunnerMessage::TempoAnchor {
+                anchor: crate::protocol::TempoAnchor::Tempo { bpm },
+            } = message
+            {
+                if let Some(previous) = throw_tempos.last() {
+                    assert!(
+                        (bpm - previous).abs() > previous * 0.0025,
+                        "{previous} {bpm}"
+                    );
+                }
+                throw_tempos.push(*bpm);
+            }
+        }
         let timed = runner.play_live.timed_bpm.unwrap();
         if let Some(sent) = throw_tempos.last() {
-            assert_eq!(*sent, timed, "the throw plays the delay's tempo");
+            assert_eq!(*sent, timed, "the engine clock plays the timed tempo");
         }
         assert!(
             (timed - clock).abs() <= clock * 0.0025 + 1e-9,
             "{timed} {clock}"
         );
-        assert_eq!(
-            runner.fx_buses[0].slots[0].params["timeMs"],
-            crate::delay_timing::note_ms("1/8", timed)
-        );
+        assert_eq!(runner.fx_buses[0].slots[0].params["timeMs"], 250);
     }
-    assert!(
-        delay_times.len() > 12 && delay_times.len() <= 24,
-        "{delay_times:?}"
-    );
     assert!(
         throw_tempos.len() > 12 && throw_tempos.len() <= 24,
         "{throw_tempos:?}"
@@ -281,7 +289,7 @@ fn a_bpm_lfo_retimes_note_mode_delays_and_held_play_fx_with_the_clock() {
 
     runner.send_transport_stop().unwrap();
     assert_eq!(runner.clock_bpm(), 120.0);
-    assert_eq!(runner.fx_buses[0].slots[0].params["timeMs"], 250);
+    assert_eq!(runner.play_live.timed_bpm, Some(120.0));
 }
 
 #[test]
@@ -311,21 +319,22 @@ fn a_patch_load_puts_the_clock_on_the_loaded_tempo() {
     assert_eq!(runner.clock_bpm(), 90.0);
 }
 
-/// Switching a running BPM LFO off, or moving it to another target, puts a note-mode bus Delay
-/// back on the set tempo at once.
+/// Switching a running BPM LFO off, or moving it to another target, puts the engine tempo clock
+/// note-mode bus Delays follow back on the set tempo at once.
 #[test]
-fn an_lfo_leaving_bpm_puts_note_mode_delays_back_on_the_set_tempo() {
+fn an_lfo_leaving_bpm_puts_the_engine_tempo_clock_back_on_the_set_tempo() {
     for how in ["off", "retarget"] {
         let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
         runner.fx_buses[0].slots[0].fx_type = "delay".into();
-        runner.fx_buses[0].slots[0].params = json!({ "timeMode": "note", "timeNote": "1/8", "timeMs": 250, "feedback": 0.35, "mixPct": 35 });
+        runner.fx_buses[0].slots[0].params =
+            json!({ "timeMode": 1, "timeNote": 5, "timeMs": 250, "feedback": 0.35, "mixPct": 35 });
         runner.rebuild_menu();
         lfo_on(&mut runner, "transport.bpm", "1/4", 50);
         press_play(&mut runner);
         for _ in 0..5 {
             pulse(&mut runner);
         }
-        assert_ne!(runner.fx_buses[0].slots[0].params["timeMs"], 250, "{how}");
+        assert_ne!(runner.play_live.timed_bpm, Some(120.0), "{how}");
 
         if how == "off" {
             runner
@@ -340,6 +349,7 @@ fn an_lfo_leaving_bpm_puts_note_mode_delays_back_on_the_set_tempo() {
         pulse(&mut runner);
 
         assert_eq!(runner.clock_bpm(), 120.0, "{how}");
+        assert_eq!(runner.play_live.timed_bpm, Some(120.0), "{how}");
         assert_eq!(runner.fx_buses[0].slots[0].params["timeMs"], 250, "{how}");
     }
 }

@@ -29,6 +29,7 @@ fn compiles_fx_bus_params_with_expected_defaults_and_clamps() {
             feedback,
             mix,
             spread,
+            ..
         } => {
             assert_close(time_ms, 6_000.0);
             assert_close(feedback, 0.98);

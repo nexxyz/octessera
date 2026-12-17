@@ -1,6 +1,6 @@
 use playback_runtime::{
     clamp_musical_event, validate_tile_hit, ClampedMusicalEvent, MusicalEvent, RuntimeAdapterError,
-    TileHit,
+    TempoAnchor, TileHit,
 };
 use rodio_engine_source::EngineEvent;
 use std::time::Instant;
@@ -53,6 +53,16 @@ pub(crate) fn tile_hit_to_engine_event(
         velocity: hit.velocity,
         at,
     })
+}
+
+pub(crate) fn tempo_anchor_to_engine_event(
+    anchor: &TempoAnchor,
+    at: Option<Instant>,
+) -> EngineEvent {
+    EngineEvent::TempoAnchor {
+        anchor: anchor.engine_anchor(),
+        at,
+    }
 }
 
 #[cfg(test)]

@@ -1,17 +1,13 @@
-use super::commands::include_shown_oled_frame;
 use super::queue::{queue_by_priority, run_command_batch, BatchStep};
 use super::{
     observe_accepted_snapshot_revision, periodic_snapshot_due, timed_display_snapshot_due,
     xy_glide_tick_due, WorkerCommand, PLAYING_SNAPSHOT_INTERVAL_MS,
 };
-use crate::types::encode_runtime_responses;
 use playback_runtime::{
     CoreRunner, HostAdapter, HostMessage, MusicalEvent, NativeRunner, NativeRunnerConfig,
-    PlaybackRuntime, RunnerMessage, RuntimeAdapterError, RuntimeConfig, RuntimeErrorCode,
-    RuntimeErrorDomain, RuntimeErrorMetadata, RuntimeOperation, RuntimePlatformRequest,
-    RuntimeRecovery, SyncSource,
+    PlaybackRuntime, RunnerMessage, RuntimeAdapterError, RuntimeConfig, RuntimePlatformRequest,
+    SyncSource,
 };
-use serde_json::json;
 use std::collections::VecDeque;
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
@@ -278,6 +274,14 @@ struct WorkerTestHost {
 }
 
 impl HostAdapter for WorkerTestHost {
+    fn handle_tempo_anchor(
+        &mut self,
+        _anchor: &playback_runtime::TempoAnchor,
+        _at: Option<std::time::Instant>,
+    ) -> Result<(), playback_runtime::RuntimeAdapterError> {
+        Ok(())
+    }
+
     fn handle_musical_event(
         &mut self,
         event: &MusicalEvent,
@@ -325,96 +329,6 @@ impl HostAdapter for WorkerTestHost {
     }
 }
 
-#[test]
-fn worker_emits_typed_fault_over_fresh_trusted_snapshot() {
-    let mut playback = PlaybackRuntime::new(RuntimeConfig::default());
-    let mut host = WorkerTestHost::default();
-    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-    let seed = runner
-        .send(HostMessage::TransportPulseStep {
-            pulses: 0,
-            source: SyncSource::Internal,
-            at_ppqn_pulse: None,
-            request_snapshot: Some(true),
-        })
-        .unwrap();
-    playback.ingest_runner_messages(seed, &mut host).unwrap();
-
-    playback.latch_error(RuntimeErrorMetadata {
-        domain: RuntimeErrorDomain::Audio,
-        code: RuntimeErrorCode::OperationFailed,
-        operation: RuntimeOperation::AudioCommand,
-        recovery: RuntimeRecovery::RetainLastGood,
-        request_id: Some("audio-request".into()),
-        revision: Some(9),
-        message: Some("queue full".into()),
-        preset_name: None,
-    });
-    let fresh = runner
-        .send(HostMessage::TransportPulseStep {
-            pulses: 1,
-            source: SyncSource::Internal,
-            at_ppqn_pulse: None,
-            request_snapshot: Some(true),
-        })
-        .unwrap();
-    let output = playback
-        .ingest_runner_messages_with_output(fresh, &mut host)
-        .unwrap();
-    let values = encode_runtime_responses(output.messages).unwrap();
-
-    let frame_index = values
-        .iter()
-        .position(|value| value["type"] == "oled_frame")
-        .expect("fault output should include an OLED frame");
-    let snapshot_index = values
-        .iter()
-        .position(|value| value["type"] == "snapshot")
-        .expect("fault output should include a snapshot");
-    assert!(frame_index < snapshot_index);
-    let frame_revision = values[frame_index]["revision"]
-        .as_u64()
-        .expect("OLED frame revision should be positive");
-    assert!(frame_revision > 0);
-    assert_eq!(
-        values[snapshot_index]["snapshot"]["oledFrameRevision"],
-        frame_revision
-    );
-    assert_eq!(
-        values[snapshot_index]["snapshot"]["runtimeError"]["revision"],
-        9
-    );
-    assert!(values.iter().any(|value| {
-        value["type"] == "runtime_status"
-            && value["status"]["error"]["operation"] == "audio_command"
-            && value["status"]["error"]["requestId"] == "audio-request"
-    }));
-    assert!(playback.last_good_snapshot().is_some());
-}
-
-#[test]
-fn worker_rejects_non_object_snapshot_without_panic_or_raw_output() {
-    let mut playback = PlaybackRuntime::new(RuntimeConfig::default());
-    let mut host = WorkerTestHost::default();
-    let output = playback
-        .ingest_runner_messages_with_output(
-            vec![RunnerMessage::Snapshot {
-                snapshot: json!(false),
-            }],
-            &mut host,
-        )
-        .unwrap();
-    let values = encode_runtime_responses(output.messages).unwrap();
-
-    assert!(values.iter().all(|value| value["type"] != "audio_error"));
-    assert!(output
-        .follow_ups
-        .iter()
-        .any(|message| matches!(message, HostMessage::TransportStop)));
-    assert_eq!(host.midi_messages.len(), 32);
-    assert!(playback.last_good_snapshot().is_none());
-}
-
 /// A lost Notes In port's All Notes Off, or an All Sound Off or channel mode change, runs in
 /// arrival order with the keys, so a key struck on the next port right after it stays down.
 #[test]
@@ -450,48 +364,6 @@ fn all_off_runs_in_arrival_order_with_the_keys(controller: u8) {
     assert_eq!(steps, ["off", "key"]);
 }
 
-/// The runtime sent the frame on show before the UI listened, so the UI's start reply carries it.
-#[test]
-fn the_start_reply_carries_the_oled_frame_already_sent() {
-    let mut playback = PlaybackRuntime::new(RuntimeConfig::default());
-    let mut host = WorkerTestHost::default();
-    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-    let step = HostMessage::TransportPulseStep {
-        pulses: 0,
-        source: SyncSource::Internal,
-        at_ppqn_pulse: None,
-        request_snapshot: Some(true),
-    };
-    let is_frame = |message: &RunnerMessage| matches!(message, RunnerMessage::OledFrame { .. });
-    let startup = playback
-        .ingest_runner_messages_with_output(runner.send(step.clone()).unwrap(), &mut host)
-        .unwrap();
-    assert!(startup.messages.iter().any(is_frame));
-    let mut reply = playback
-        .ingest_runner_messages_with_output(runner.send(step).unwrap(), &mut host)
-        .unwrap()
-        .messages;
-    assert!(!reply.iter().any(is_frame));
-
-    include_shown_oled_frame(&playback, &mut reply);
-    include_shown_oled_frame(&playback, &mut reply);
-
-    assert_eq!(reply.iter().filter(|message| is_frame(message)).count(), 1);
-    let values = encode_runtime_responses(reply).unwrap();
-    let frame_index = values
-        .iter()
-        .position(|value| value["type"] == "oled_frame")
-        .unwrap();
-    let snapshot_index = values
-        .iter()
-        .position(|value| value["type"] == "snapshot")
-        .unwrap();
-    assert!(frame_index < snapshot_index);
-    assert_eq!(
-        values[frame_index]["revision"],
-        values[snapshot_index]["snapshot"]["oledFrameRevision"]
-    );
-}
-
 mod advance_clock;
+mod runtime_output;
 mod worker_loop;

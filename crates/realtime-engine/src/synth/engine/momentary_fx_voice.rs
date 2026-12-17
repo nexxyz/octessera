@@ -1,6 +1,6 @@
 use super::momentary_fx_state::MomentaryFxKind;
 use crate::synth::runtime_state::{ms_to_samples, BiquadState};
-use crate::synth::types::{MAX_TEMPO_BPM, MIN_TEMPO_BPM};
+use crate::synth::tempo_clock::pulse_frames;
 use serde_json::Value;
 use std::collections::BTreeMap;
 
@@ -50,9 +50,6 @@ use wash::WashVoice;
 pub(super) const ENVELOPE_MS: u32 = 5;
 /// Fade length where a voice hands its wet path back to the dry signal.
 const HANDOFF_MS: u32 = 10;
-/// Tempo-synced lengths follow `tempoBpm`, which the runtime resolves from the transport.
-const DEFAULT_BPM: f32 = 120.0;
-const PULSES_PER_BEAT: f32 = 24.0;
 
 /// The DSP state of a Play FX, with its parameters next to it. The type is chosen once per frame
 /// for the active effect; each type has its own frame function.
@@ -108,7 +105,6 @@ impl MomentaryFxVoice {
             ))),
             MomentaryFxKind::DubThrow => Self::DubThrow(Box::new(DubThrowVoice::new(
                 DubThrowParams::from_map(params, sample_rate),
-                params,
                 sample_rate,
             ))),
             MomentaryFxKind::Wash => Self::Wash(Box::new(WashVoice::new(
@@ -139,6 +135,24 @@ impl MomentaryFxVoice {
             Self::Wash(voice) => voice.process(left, right),
             Self::HpRiser(voice) => voice.process(left, right),
             Self::Crush(voice) => voice.process(left, right),
+        }
+    }
+
+    /// Times the lengths set in note values at `bpm`, the tempo clock's at the start of the block
+    /// about to play; held and released voices alike.
+    pub(super) fn follow_tempo(&mut self, bpm: f32) {
+        match self {
+            Self::Stutter(voice) => voice.follow_tempo(bpm),
+            Self::TranceGate(voice) => voice.follow_tempo(bpm),
+            Self::DubThrow(voice) => voice.follow_tempo(bpm),
+            Self::Freeze(_)
+            | Self::FilterSweep(_)
+            | Self::PitchShift(_)
+            | Self::TapeStop(_)
+            | Self::Reverse(_)
+            | Self::Wash(_)
+            | Self::HpRiser(_)
+            | Self::Crush(_) => {}
         }
     }
 
@@ -219,6 +233,20 @@ impl MomentaryFxVoice {
     pub(super) fn stutter(&self) -> &StutterVoice {
         let Self::Stutter(voice) = self else {
             panic!("not a stutter voice");
+        };
+        voice
+    }
+
+    pub(super) fn trance_gate(&self) -> &TranceGateVoice {
+        let Self::TranceGate(voice) = self else {
+            panic!("not a trance_gate voice");
+        };
+        voice
+    }
+
+    pub(super) fn dub_throw(&self) -> &DubThrowVoice {
+        let Self::DubThrow(voice) = self else {
+            panic!("not a dub_throw voice");
         };
         voice
     }
@@ -314,27 +342,29 @@ fn ms_param_len(
     .max(1)
 }
 
-fn synced_pulses(params: &BTreeMap<String, Value>, key: &str, fallback: f32) -> f32 {
-    param_f32(params, key, fallback).round().clamp(1.0, 96.0)
+/// A length a Play FX row sets: fixed frames, or 24-PPQN clock pulses the voice times at the
+/// engine tempo clock's tempo.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum SyncedLen {
+    Frames(f32),
+    Pulses(f32),
 }
 
-/// Frames in `pulses` 24-PPQN clock pulses at `bpm`.
-fn pulses_len(pulses: f32, bpm: f32, sample_rate: u32) -> f32 {
-    pulses * 60.0 * sample_rate as f32 / (bpm * PULSES_PER_BEAT)
-}
+impl SyncedLen {
+    fn pulses(params: &BTreeMap<String, Value>, key: &str, fallback: f32) -> Self {
+        Self::Pulses(param_f32(params, key, fallback).round().clamp(1.0, 96.0))
+    }
 
-fn synced_len(
-    params: &BTreeMap<String, Value>,
-    key: &str,
-    fallback_pulses: f32,
-    sample_rate: u32,
-) -> f32 {
-    let bpm = param_f32(params, "tempoBpm", DEFAULT_BPM).clamp(MIN_TEMPO_BPM, MAX_TEMPO_BPM);
-    pulses_len(
-        synced_pulses(params, key, fallback_pulses),
-        bpm,
-        sample_rate,
-    )
+    fn follows_tempo(self) -> bool {
+        matches!(self, Self::Pulses(_))
+    }
+
+    fn frames_at(self, bpm: f32, sample_rate: u32) -> f32 {
+        match self {
+            Self::Frames(frames) => frames,
+            Self::Pulses(pulses) => pulse_frames(pulses, bpm, sample_rate),
+        }
+    }
 }
 
 #[cfg(test)]

@@ -1,16 +1,14 @@
 use super::fast_values::parse_indexed_key;
-use crate::delay_timing::{
-    nearest_note_for_ms, normalized_delay_params, note_ms, strip_delay_timing_metadata,
-};
 use crate::native_menu::{
     fx_bus_slot_children_for_key, slot_group_label, NativeMenuItem, FX_BUSES_LABEL,
 };
 use crate::protocol::RuntimeAudioCommand;
 use serde_json::Value;
-use std::collections::BTreeMap;
 
 use super::super::fx_param_specs::fx_field_param;
+use super::super::fx_timing_params::{apply_fx_param_value, audio_params_for_fx, live_fx_paths};
 use super::super::modulation::value::apply_fx_slot_type_value;
+use super::super::timing_rows::{mode_value, timing_group, TimingSection};
 use super::super::{derive_bus_name, NativeRunner, PAN_POSITION_COUNT};
 use crate::native_menu::is_valid_fx_bus_slot_type;
 
@@ -118,21 +116,23 @@ impl NativeRunner {
         value: Value,
     ) -> bool {
         let bpm = self.note_timed_bpm();
-        let back_to_ms = param_path == "timeMode" && value.as_str() == Some("ms");
         let Some(bus) = self.fx_buses.get_mut(bus_index) else {
             return false;
         };
         let Some((fx_type, params)) = bus.slot_mut(slot_index) else {
             return false;
         };
+        let mode_row = timing_group(TimingSection::Fx, fx_type, param_path)
+            .filter(|group| group.mode == param_path);
+        let back_to_fixed = mode_row.filter(|_| mode_value(&value) == Some(0));
         let before = params.clone();
-        if !apply_fx_param_value(params, param_path, value, bpm) {
+        if !apply_fx_param_value(fx_type, params, param_path, value, bpm) {
             return false;
         }
         if before == *params {
             return true;
         }
-        let row_params = matches!(param_path, "timeMode" | "baseMs").then(|| params.clone());
+        let row_params = (mode_row.is_some() || param_path == "baseMs").then(|| params.clone());
         let fx_type = fx_type.clone();
         let params = audio_params_for_fx(&fx_type, params);
         if let Some(slot_params) = row_params {
@@ -140,15 +140,14 @@ impl NativeRunner {
         }
         self.mark_fast_autosave_dirty();
         if !self.rebase_and_recompose_modulation_key(key) {
-            let live_path = if fx_type == "delay" && is_delay_timing_field(param_path) {
-                "timeMs"
-            } else {
-                param_path
-            };
-            if let Some(param) =
-                super::super::modulation::audio::realtime_safe_fx_param_id(live_path)
-            {
-                if let Some(value) = params.get(live_path).and_then(Value::as_f64) {
+            let live = live_fx_paths(&fx_type, param_path)
+                .map(|(_, audio)| {
+                    let param = super::super::modulation::audio::realtime_safe_fx_param_id(audio)?;
+                    Some((param, params.get(audio).and_then(Value::as_f64)?))
+                })
+                .collect::<Option<Vec<_>>>();
+            if let Some(live) = live {
+                for (param, value) in live {
                     self.queue_audio_command(RuntimeAudioCommand::SetFxBusParam {
                         bus_index,
                         slot_index,
@@ -167,11 +166,14 @@ impl NativeRunner {
                 });
             }
         }
-        if back_to_ms {
-            self.land_held_values_under(&format!(
-                "mixer.buses.{bus_index}.slot{}.delay.timeMs",
-                slot_index + 1
-            ));
+        if let Some(group) = back_to_fixed {
+            for fixed in group.fixed {
+                self.land_held_values_under(&format!(
+                    "mixer.buses.{bus_index}.slot{}.{}.{fixed}",
+                    slot_index + 1,
+                    group.kind
+                ));
+            }
         }
         true
     }
@@ -185,7 +187,6 @@ impl NativeRunner {
         let Some(next_type) = self.menu.value_for_key(key) else {
             return false;
         };
-        let bpm = self.note_timed_bpm();
         let Some(bus) = self.fx_buses.get_mut(bus_index) else {
             return false;
         };
@@ -195,7 +196,7 @@ impl NativeRunner {
         };
         let old_type = slot.fx_type.clone();
         let slot = (&mut slot.fx_type, &mut slot.params, &mut slot.memory);
-        if !apply_fx_slot_type_value(slot, Value::from(next_type), is_valid_fx_bus_slot_type, bpm) {
+        if !apply_fx_slot_type_value(slot, Value::from(next_type), is_valid_fx_bus_slot_type) {
             return true;
         }
         if bus.auto_name {
@@ -249,13 +250,8 @@ impl NativeRunner {
         };
         let slot_prefix = format!("mixer.buses.{bus_index}.slot{}", slot_index + 1);
         let label = slot_group_label(slot_index + 1, fx_type);
-        let children = fx_bus_slot_children_for_key(
-            &slot_prefix,
-            fx_type,
-            params,
-            (bus_index, slot_index),
-            self.note_timed_bpm(),
-        );
+        let children =
+            fx_bus_slot_children_for_key(&slot_prefix, fx_type, params, (bus_index, slot_index));
         self.show_fx_slot_rows(&format!("{slot_prefix}.type"), &label, &children);
         self.menu.show_shape_group_bindings(FX_BUSES_LABEL);
     }
@@ -324,122 +320,11 @@ impl NativeRunner {
         params: &Value,
     ) {
         let slot_prefix = format!("mixer.buses.{bus_index}.slot{}", slot_index + 1);
-        let children = fx_bus_slot_children_for_key(
-            &slot_prefix,
-            fx_type,
-            params,
-            (bus_index, slot_index),
-            self.note_timed_bpm(),
-        );
+        let children =
+            fx_bus_slot_children_for_key(&slot_prefix, fx_type, params, (bus_index, slot_index));
         self.menu.replace_group_children_containing_direct_key(
             &format!("{slot_prefix}.type"),
             &children,
         );
-    }
-}
-
-/// Time Mode, Time Note and Time all land on the delay as its Time in ms.
-fn is_delay_timing_field(param_path: &str) -> bool {
-    matches!(param_path, "timeMs" | "timeNote" | "timeMode")
-}
-
-pub(in crate::native_runner) fn apply_fx_param_value(
-    params: &mut Value,
-    param_path: &str,
-    value: Value,
-    bpm: f64,
-) -> bool {
-    if param_path == "timeNote" || param_path == "timeMs" {
-        if param_path == "timeNote" && !value.is_string() {
-            return false;
-        }
-        let mut next = normalized_delay_params(params, bpm);
-        set_json_leaf(&mut next, param_path, value);
-        *params = normalized_delay_params(&next, bpm);
-        return true;
-    }
-    if param_path == "timeMode" {
-        let Some(mode) = value.as_str() else {
-            return false;
-        };
-        let mut next = normalized_delay_params(params, bpm);
-        if mode == "note" {
-            let current_ms = next.get("timeMs").and_then(Value::as_i64).unwrap_or(250) as i32;
-            let note = next
-                .get("timeNote")
-                .and_then(Value::as_str)
-                .map(str::to_string)
-                .unwrap_or_else(|| nearest_note_for_ms(current_ms, bpm).to_string());
-            set_json_leaf(&mut next, "timeMode", Value::from("note"));
-            set_json_leaf(&mut next, "timeNote", Value::from(note.clone()));
-            set_json_leaf(&mut next, "timeMs", Value::from(note_ms(&note, bpm)));
-        } else {
-            set_json_leaf(&mut next, "timeMode", Value::from("ms"));
-        }
-        *params = next;
-        return true;
-    }
-    set_json_leaf(params, param_path, value).is_some()
-}
-
-pub(in crate::native_runner) fn audio_params_for_fx(
-    fx_type: &str,
-    params: &Value,
-) -> BTreeMap<String, Value> {
-    if fx_type == "delay" {
-        strip_delay_timing_metadata(params).into_iter().collect()
-    } else {
-        value_object_to_map(params)
-    }
-}
-
-pub(super) fn set_json_leaf(target: &mut Value, path: &str, value: Value) -> Option<bool> {
-    let object = target.as_object_mut()?;
-    let changed = object.get(path) != Some(&value);
-    if changed {
-        object.insert(path.to_string(), value);
-    }
-    Some(changed)
-}
-
-pub(super) fn value_object_to_map(value: &Value) -> BTreeMap<String, Value> {
-    value
-        .as_object()
-        .map(|object| {
-            object
-                .iter()
-                .map(|(key, value)| (key.clone(), value.clone()))
-                .collect()
-        })
-        .unwrap_or_default()
-}
-
-#[cfg(test)]
-mod tests {
-    use super::apply_fx_param_value;
-    use serde_json::json;
-
-    #[test]
-    fn delay_time_rows_no_longer_switch_time_mode() {
-        let mut params = json!({ "timeMode": "ms", "timeMs": 250 });
-        assert!(apply_fx_param_value(
-            &mut params,
-            "timeNote",
-            json!("1/4"),
-            120.0
-        ));
-        assert_eq!(params["timeMode"], "ms");
-        assert_eq!(params["timeNote"], "1/4");
-        assert_eq!(params["timeMs"], 250);
-
-        let mut params = json!({ "timeMode": "note", "timeNote": "1/8", "timeMs": 250 });
-        assert!(apply_fx_param_value(
-            &mut params,
-            "timeMs",
-            json!(400),
-            120.0
-        ));
-        assert_eq!(params["timeMode"], "note");
-        assert_eq!(params["timeMs"], 250);
     }
 }

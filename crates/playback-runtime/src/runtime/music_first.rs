@@ -183,6 +183,15 @@ mod tests {
             self.inner.handle_tile_hit(hit, at)
         }
 
+        fn handle_tempo_anchor(
+            &mut self,
+            anchor: &crate::protocol::TempoAnchor,
+            at: Option<std::time::Instant>,
+        ) -> Result<(), RuntimeAdapterError> {
+            self.calls.push("tempo");
+            self.inner.handle_tempo_anchor(anchor, at)
+        }
+
         fn handle_audio_command(
             &mut self,
             command: &RuntimeAudioCommand,

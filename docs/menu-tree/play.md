@@ -341,7 +341,7 @@ and switching keeps both values. At 120 BPM the default rate and note match. In 
 they follow the tempo the clock plays (the set BPM with any LFO on it, or under external sync the
 measured incoming clock), retimed by the `Retiming` rule in
 [Transport](../menu-and-controls-spec.md#transport). A tempo
-change while one is held retimes it: the gate keeps
+change while one sounds retimes it, a let-go Dub Throw's ringing echoes too: the gate keeps
 its place in the period, the stutter keeps its slice and plays the next repeat at the new length
 (a longer one runs on into the audio recorded after the slice),
 and the echo time glides over about 50 ms.

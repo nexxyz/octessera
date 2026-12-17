@@ -1,8 +1,8 @@
 use super::*;
 use crate::synth::MomentaryFxTarget;
 
-/// The runtime sends tempo-synced `Note` rows as clock pulses with the tempo they follow
-/// (`synced_audio_params` in playback-runtime).
+/// The runtime sends tempo-synced `Note` rows as clock pulses, timed by the engine tempo clock
+/// (`audio_params` in playback-runtime).
 const SYNCED_NOTE_KEYS: [(&str, &str); 2] =
     [("rateNote", "ratePulses"), ("delayNote", "timePulses")];
 
@@ -42,7 +42,6 @@ fn shipped_play_fx_stamps() -> Vec<(String, BTreeMap<String, Value>)> {
                 for (note_key, pulses_key) in SYNCED_NOTE_KEYS {
                     if params.remove(note_key).is_some() {
                         params.insert(pulses_key.into(), serde_json::json!(24));
-                        params.insert("tempoBpm".into(), serde_json::json!(120.0));
                     }
                 }
                 (fx_type.to_string(), params)

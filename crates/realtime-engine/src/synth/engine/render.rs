@@ -160,6 +160,7 @@ impl SynthEngine {
             _ => RenderPlanRoute::Direct,
         });
         let signal = self.signal_tap.selected();
+        let tempo_bpm = self.block_tempo_bpm();
         let scratch = &mut self.block_slot_scratch;
         for buffer in scratch.bus_input.iter_mut().take(bus_count) {
             buffer[..frames].fill(0.0);
@@ -201,6 +202,7 @@ impl SynthEngine {
                 fx_activity_hold_frames: self.fx_activity_hold_frames,
                 signal,
                 signal_tap: self.signal_tap,
+                tempo_bpm,
             },
             MixStageBlock {
                 frames,
@@ -265,6 +267,15 @@ impl SynthEngine {
         left: &mut [f32],
         right: &mut [f32],
     ) {
+        self.tempo_clock.advance_to(self.sample_clock);
+        let bpm = self.tempo_clock.bpm();
+        for fx in self
+            .momentary_fx
+            .iter_mut()
+            .filter(|fx| fx.target == MomentaryFxTarget::Global)
+        {
+            fx.voice.follow_tempo(bpm);
+        }
         let mut clipped = false;
         for frame in 0..frames {
             let sources_active = self.block_slot_scratch.source_active[frame]

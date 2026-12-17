@@ -191,6 +191,7 @@ pub(crate) fn with_added_keys(document: &Value) -> Value {
         super::link_timing_upgrade::move_link_timing_into_stamps(&mut upgraded);
         super::menu_key_upgrade::upgrade_menu_keys(&mut upgraded);
         super::typed_slot_key_upgrade::upgrade_typed_slot_keys(&mut upgraded);
+        super::delay_time_upgrade::number_delay_times(&mut upgraded);
         super::typed_slot_documents::fill_type_blocks(&mut upgraded);
         fill_play_fx_stamp_params(&mut upgraded);
     }

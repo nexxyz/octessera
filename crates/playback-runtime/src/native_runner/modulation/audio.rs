@@ -59,6 +59,8 @@ pub(in crate::native_runner) fn realtime_safe_fx_param_id(field: &str) -> Option
         "spreadPct" => FxParamId::SpreadPct,
         "threshold" => FxParamId::Threshold,
         "timeMs" => FxParamId::TimeMs,
+        "timeMode" => FxParamId::TimeMode,
+        "timePulses" => FxParamId::TimePulses,
         "thresholdDb" => FxParamId::ThresholdDb,
         "warpDepthPct" => FxParamId::WarpDepthPct,
         _ => return None,

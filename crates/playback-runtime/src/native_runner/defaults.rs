@@ -1,6 +1,7 @@
 use crate::native_menu::format_values::{fx_type_label, instrument_kind_label};
 
 use super::fx_param_specs::fx_param_specs;
+use super::timing_rows::TimingSection;
 use super::type_memory::TypeMemory;
 use super::{
     binding_number, json, InstrumentType, NativeFxBus, NativeInstrumentSlot, NativeLinkLayer,
@@ -80,16 +81,12 @@ pub(super) fn fx_default_params(slot_type: &str) -> Value {
         .iter()
         .map(|param| (param.key.to_string(), binding_number(param.default)))
         .collect::<serde_json::Map<_, _>>();
-    match slot_type {
-        "delay" => {
-            params.insert("timeMode".into(), json!("ms"));
-            params.insert("timeNote".into(), json!("1/8"));
-        }
-        "duck" => {
-            params.insert("source".into(), json!("I1"));
-            params.insert("sourceTap".into(), json!("pre"));
-        }
-        _ => {}
+    for group in super::timing_rows::timing_groups(TimingSection::Fx, slot_type) {
+        params.insert(group.mode.into(), json!(0));
+    }
+    if slot_type == "duck" {
+        params.insert("source".into(), json!("I1"));
+        params.insert("sourceTap".into(), json!("pre"));
     }
     Value::Object(params)
 }

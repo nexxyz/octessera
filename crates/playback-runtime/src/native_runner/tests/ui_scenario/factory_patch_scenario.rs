@@ -274,8 +274,8 @@ fn expected_factory_patch_fixture() -> Value {
                     "slot1": {
                         "type": "delay",
                         "delay": {
-                            "timeMode": "ms",
-                            "timeNote": "1/8",
+                            "timeMode": 0,
+                            "timeNote": 5,
                             "timeMs": 250,
                             "feedback": 0.35,
                             "mixPct": 35,

@@ -129,7 +129,7 @@ impl NativeRunner {
     pub(super) fn bound_key_item(&self, key: &str) -> Option<NativeMenuItem> {
         self.generated_behavior_target_item(key)
             .or_else(|| self.menu.item_for_key(key))
-            .or_else(|| self.hidden_delay_time_item(key))
+            .or_else(|| self.hidden_timing_item(key))
             .or_else(|| self.hidden_sample_slot_item(key))
     }
 

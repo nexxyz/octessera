@@ -1,16 +1,18 @@
 use std::time::{Duration, Instant};
 
 use crate::delay_timing::clamp_visible_bpm;
-use crate::protocol::{ClockArrival, RuntimeAudioCommand};
+use crate::protocol::{ClockArrival, RuntimeTransportState, TempoAnchor};
 use crate::timing_units::{BAR_PULSES, BEAT_PULSES};
 
 use super::super::{NativeRunner, SyncSource};
 
 /// A clock gap this long means the external clock stopped, so the next beat is measured anew.
 const CLOCK_GAP: Duration = Duration::from_millis(250);
-/// Everything timed in notes is retimed once the tempo is off the one it was timed to by more
-/// than this share: less than one BPM at 240 (0.42%), so every BPM step retimes, and small
-/// enough that a BPM LFO moves a delay's time in short glided steps rather than audible jumps.
+/// The engine tempo clock, and with it everything timed in notes, is retimed once the tempo is
+/// off the one it was timed to by more than this share: less than one BPM at 240 (0.42%), so
+/// every BPM step retimes, and small enough that under a BPM LFO the lengths timed in notes,
+/// a note Delay's Time among them, follow the tempo in short glided steps rather than audible
+/// jumps.
 const RETIME_SHARE: f64 = 0.0025;
 /// A measured clock reading this far off the measured tempo moves it at once; a nearer one
 /// moves it only once the reading before is off it by more than the retime share to the same
@@ -141,9 +143,10 @@ impl NativeRunner {
         self.play_live.timed_bpm.unwrap_or_else(|| self.clock_bpm())
     }
 
-    /// Retimes what is timed in notes and sounds, the note-mode bus Delays, the held
-    /// tempo-synced Play FX and an Arp's turn waiting while the transport does not play, once
-    /// the tempo has moved off the one they were timed to by more than the retime share.
+    /// Retimes what is timed in notes and sounds, the engine tempo clock (and with it every note
+    /// bus Delay and every Play FX playing, held or ringing on) and an Arp's turn waiting while
+    /// the transport does not play, once the tempo has moved off the one they were timed to by
+    /// more than the retime share.
     pub(in crate::native_runner) fn retime_note_timed(&mut self) {
         let bpm = self.clock_bpm();
         if !moved_off(bpm, self.play_live.timed_bpm) {
@@ -152,8 +155,34 @@ impl NativeRunner {
         if let Some(timed) = self.play_live.timed_bpm.replace(bpm) {
             self.retime_stopped_arp_turns(timed, bpm);
         }
-        self.retime_note_mode_bus_delays(bpm);
-        self.retime_held_play_fx(bpm);
+        self.pending.tempo_anchor = Some(TempoAnchor::Tempo { bpm });
+    }
+
+    /// A full audio config gives the engine the tempo at once: the first one reaches the engine
+    /// the host built at startup, whose clock runs at 120 until it is told otherwise. It moves no
+    /// pulse; a load snaps on its next pulse by itself.
+    pub(in crate::native_runner) fn anchor_engine_tempo(&mut self) {
+        self.pending.tempo_anchor = Some(TempoAnchor::Tempo {
+            bpm: self.note_timed_bpm(),
+        });
+    }
+
+    /// The tempo anchor a played pulse sends: a snap on the first pulse after a rewind or a
+    /// Continue, a follow on every bar, otherwise a retime's waiting anchor.
+    pub(in crate::native_runner) fn pulse_tempo_anchor(&mut self) -> Option<TempoAnchor> {
+        let retime = self.pending.tempo_anchor.take();
+        if self.transport.transport != RuntimeTransportState::Playing {
+            return retime;
+        }
+        let bpm = self.note_timed_bpm();
+        let pulse = self.transport.current_ppqn_pulse;
+        if std::mem::take(&mut self.transport.tempo_snap_due) {
+            Some(TempoAnchor::Snap { bpm, pulse })
+        } else if pulse.is_multiple_of(BAR_PULSES) {
+            Some(TempoAnchor::Follow { bpm, pulse })
+        } else {
+            retime
+        }
     }
 
     /// Measures the tempo with the current clock read's next clock, at its arrival; returns how
@@ -183,25 +212,6 @@ impl NativeRunner {
     pub(in crate::native_runner) fn observe_external_clock_tempo_at(&mut self, now: Instant) {
         if self.play_live.external_clock.observe(now).is_some() {
             self.retime_note_timed();
-        }
-    }
-
-    /// Sends the held tempo-synced Play FX their lengths at `bpm`.
-    pub(in crate::native_runner) fn retime_held_play_fx(&mut self, bpm: f64) {
-        for index in 0..self.active_play_fx.len() {
-            let active = &mut self.active_play_fx[index];
-            let Some(params) = active.synced.as_mut() else {
-                continue;
-            };
-            if let Some(tempo) = params.get_mut("tempoBpm") {
-                *tempo = serde_json::json!(bpm);
-            }
-            let update = RuntimeAudioCommand::MomentaryFxUpdate {
-                id: active.voice_id.clone(),
-                epoch: 0,
-                params: params.clone(),
-            };
-            self.queue_audio_command(update);
         }
     }
 }

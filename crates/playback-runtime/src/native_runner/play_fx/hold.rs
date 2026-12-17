@@ -47,13 +47,11 @@ impl NativeRunner {
         } else {
             effects.push(self.play_fx_start_effect_for_assignment(&assignment));
         }
-        let synced = assignment.config.synced_audio_params(self.note_timed_bpm());
         self.active_play_fx.push(NativeActivePlayFx {
             tile_id: id,
             fx_type,
             voice_id,
             edits: Default::default(),
-            synced,
         });
         effects
     }
@@ -105,13 +103,11 @@ impl NativeRunner {
                     tile_id.clone(),
                 )
             };
-            let synced = assignment.config.synced_audio_params(self.note_timed_bpm());
             self.active_play_fx.push(NativeActivePlayFx {
                 tile_id,
                 fx_type,
                 voice_id,
                 edits: Default::default(),
-                synced,
             });
             return Some(effects);
         }
@@ -138,14 +134,6 @@ impl NativeRunner {
         let Some(assignment) = self.held_play_fx_assignment(&active) else {
             return;
         };
-        let synced = assignment.config.synced_audio_params(self.note_timed_bpm());
-        if let Some(held) = self
-            .active_play_fx
-            .iter_mut()
-            .find(|held| held.voice_id == active.voice_id)
-        {
-            held.synced = synced;
-        }
         if let RuntimePlatformEffect::AudioCommand { command } =
             self.play_fx_update_effect(&active.voice_id, &assignment)
         {
@@ -191,12 +179,11 @@ impl NativeRunner {
         voice_id: &str,
         assignment: &NativePlayFxAssignment,
     ) -> RuntimePlatformEffect {
-        let bpm = self.note_timed_bpm();
         RuntimePlatformEffect::AudioCommand {
             command: RuntimeAudioCommand::MomentaryFxUpdate {
                 id: voice_id.to_string(),
                 epoch: 0,
-                params: assignment.config.audio_params(bpm),
+                params: assignment.config.audio_params(),
             },
         }
     }
@@ -205,13 +192,12 @@ impl NativeRunner {
         &mut self,
         assignment: &NativePlayFxAssignment,
     ) -> RuntimePlatformEffect {
-        let bpm = self.note_timed_bpm();
         RuntimePlatformEffect::AudioCommand {
             command: RuntimeAudioCommand::MomentaryFxStart {
                 id: play_fx_tile_id(assignment.x, assignment.y),
                 epoch: 0,
                 fx_type: assignment.config.fx_type.as_str().to_string(),
-                params: assignment.config.audio_params(bpm),
+                params: assignment.config.audio_params(),
                 target: momentary_fx_target(&assignment.config.target_key),
             },
         }

@@ -1,4 +1,5 @@
-use super::{param_f32, pct_param, synced_len, GainRamp, ENVELOPE_MS};
+use super::{param_f32, pct_param, GainRamp, SyncedLen, ENVELOPE_MS};
+use crate::synth::tempo_clock::DEFAULT_BPM;
 use serde_json::Value;
 use std::collections::BTreeMap;
 
@@ -7,7 +8,7 @@ const MIN_EDGE_MS: f32 = 1.0;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct TranceGateParams {
-    pub period: f32,
+    pub period: SyncedLen,
     pub depth: f32,
     pub smooth: f32,
 }
@@ -16,9 +17,11 @@ impl TranceGateParams {
     pub(super) fn from_map(params: &BTreeMap<String, Value>, sample_rate: u32) -> Self {
         Self {
             period: if params.contains_key("rateHz") {
-                sample_rate as f32 / param_f32(params, "rateHz", 8.0).clamp(1.0, 32.0)
+                SyncedLen::Frames(
+                    sample_rate as f32 / param_f32(params, "rateHz", 8.0).clamp(1.0, 32.0),
+                )
             } else {
-                synced_len(params, "ratePulses", 6.0, sample_rate)
+                SyncedLen::pulses(params, "ratePulses", 6.0)
             },
             depth: pct_param(params, "depthPct", 100.0),
             smooth: pct_param(params, "smoothPct", 20.0),
@@ -31,6 +34,10 @@ impl TranceGateParams {
 #[derive(Clone, Debug)]
 pub(in crate::synth::engine) struct TranceGateVoice {
     pub(super) params: TranceGateParams,
+    /// The period in frames at `bpm`.
+    pub(in crate::synth::engine) period: f32,
+    bpm: f32,
+    sample_rate: u32,
     pub(super) phase: f32,
     min_edge: f32,
     depth: GainRamp,
@@ -41,6 +48,9 @@ impl TranceGateVoice {
     pub(super) fn new(params: TranceGateParams, sample_rate: u32) -> Self {
         Self {
             params,
+            period: params.period.frames_at(DEFAULT_BPM, sample_rate),
+            bpm: DEFAULT_BPM,
+            sample_rate,
             phase: 0.0,
             min_edge: MIN_EDGE_MS * sample_rate as f32 / 1_000.0,
             depth: GainRamp::new(0.0, ENVELOPE_MS, sample_rate),
@@ -62,14 +72,31 @@ impl TranceGateVoice {
         self.releasing && self.depth.value() <= 0.0
     }
 
-    /// Keeps the gate's place within the period when the tempo changes.
+    /// Keeps the gate's place within the period when the Rate changes.
     pub(super) fn retime(&mut self, params: TranceGateParams) {
-        self.phase = self.phase / self.params.period * params.period;
         self.params = params;
+        self.time_period();
+    }
+
+    /// A period set in a note value takes the new tempo's length, keeping the gate's place in it.
+    pub(super) fn follow_tempo(&mut self, bpm: f32) {
+        if bpm == self.bpm {
+            return;
+        }
+        self.bpm = bpm;
+        if self.params.period.follows_tempo() {
+            self.time_period();
+        }
+    }
+
+    fn time_period(&mut self) {
+        let period = self.params.period.frames_at(self.bpm, self.sample_rate);
+        self.phase = self.phase / self.period * period;
+        self.period = period;
     }
 
     pub(super) fn process(&mut self, left: f32, right: f32) -> (f32, f32) {
-        let period = self.params.period;
+        let period = self.period;
         let half = period * 0.5;
         let edge = (self.params.smooth * half * 0.5)
             .max(self.min_edge)

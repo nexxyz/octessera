@@ -519,16 +519,18 @@ Instrument rows offered as modulation, XY, and Aux targets:
 - Reverb `Decay` is stored as a feedback coefficient (`0..0.995`) and displayed as approximate tail
   time in seconds (for example `3.1s`) in menu rows and Aux toasts.
 - Delay: `Time Mode` is the only mode switch, and only the row of the active mode shows: `Time`
-  in ms mode, `Time Note` in note mode. Changing `Time Mode` swaps that row in place. In note mode
-  `timeMs` is materialized, to the nearest ms, from `Time Note` and the current tempo with its
-  fraction (with a BPM LFO's share), under external sync the incoming clock's measured tempo, and
-  later BPM edits, an LFO on BPM, or a measured tempo moving, retime it (see Retiming in the
-  spec), as does a type switch back to a remembered note-mode Delay; ms mode stays manual. Runtime/audio commands carry `timeMs` only. `Time Mode` and
-  `Time Note` are mapping targets (Aux turns, Faders, MIDI CC In, XY, layer X/Y; no LFO), offered
-  while their row shows: a mapped change stores them as the menu edit does, swaps the row on a mode
-  change, and reaches the delay as its new `Time`, a live parameter, without resetting the slot.
-  An Aux binding to `Time` keeps working in note mode: its toast
-  shows the note-synced time, which the turn cannot change. `Spread` (`0..100`) widens only the final bus
+  in ms mode, `Time Note` in note mode. Changing `Time Mode` swaps that row in place. `timeMode`
+  saves `0` (ms) or `1` (note) and `timeNote` the index of its note value (`1/32T..1/1`, default
+  `1/8`). In note mode the engine plays the note at the engine tempo clock's tempo (the set tempo
+  with its fraction and a BPM LFO's share, under external sync the measured one), so BPM edits, an
+  LFO on BPM, a measured tempo moving or a patch load glide the delay to its new time (see Retiming
+  in the spec); `timeMs` keeps the ms row's value. Switching back to ms mode writes the time the
+  note played into `timeMs` once, so the echoes stay put. `Time Mode` and `Time Note` are mapping
+  targets (Aux turns, Faders, MIDI CC In, XY, layer X/Y; no LFO), offered while their row shows:
+  a mapped change stores them as the menu edit does, swaps the row on a mode change, and reaches
+  the delay as a live parameter without resetting the slot; a target on `Time Note` steps through
+  the note values. An Aux binding to `Time` keeps working in note mode: its toast shows the stored
+  ms time, which the turn cannot change. `Spread` (`0..100`) widens only the final bus
   output; with Mix 0 and Spread 100 there is no widening.
 - Duck: `Source` lists `I1..I8`, then the other buses `B<n>` (never the duck's own bus). `Source Tap`
   stores `pre|post` and displays `Pre|Post`; a missing value in a legacy patch behaves as `pre`.

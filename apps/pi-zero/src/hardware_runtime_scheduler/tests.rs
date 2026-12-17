@@ -27,6 +27,14 @@ impl CoreRunner for TestRunner {
 }
 
 impl HostAdapter for TestHost {
+    fn handle_tempo_anchor(
+        &mut self,
+        _anchor: &playback_runtime::TempoAnchor,
+        _at: Option<std::time::Instant>,
+    ) -> Result<(), playback_runtime::RuntimeAdapterError> {
+        Ok(())
+    }
+
     fn handle_musical_event(
         &mut self,
         _event: &MusicalEvent,

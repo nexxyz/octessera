@@ -391,7 +391,7 @@ fn a_slider_on_a_hidden_row_edits_it_like_aux_and_lights_its_bar() {
     runner.instruments[0].selected_sample_slot = 1;
     runner.fx_buses[0].slots[0].fx_type = "delay".into();
     runner.fx_buses[0].slots[0].params =
-        json!({ "timeMode": "ms", "timeMs": 250, "feedback": 0.35, "mixPct": 35 });
+        json!({ "timeMode": 0, "timeMs": 250, "feedback": 0.35, "mixPct": 35 });
     runner.rebuild_menu();
     bind(
         &mut runner,
@@ -404,7 +404,7 @@ fn a_slider_on_a_hidden_row_edits_it_like_aux_and_lights_its_bar() {
         "mixer.buses.0.slot1.delay.timeMs",
     );
     runner.instruments[0].selected_sample_slot = 0;
-    runner.fx_buses[0].slots[0].params["timeMode"] = json!("note");
+    runner.fx_buses[0].slots[0].params["timeMode"] = json!(1);
     runner.rebuild_menu();
     open_faders(&mut runner);
 

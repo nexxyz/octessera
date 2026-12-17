@@ -19,6 +19,7 @@ mod signal_tap;
 mod slot_bend;
 mod steal_declick;
 mod synth_voice_pool;
+mod tempo_clock;
 #[cfg(test)]
 mod tests;
 mod types;
@@ -52,7 +53,7 @@ pub use engine::{
     RetiredAudioState, ReverseParams, SourceWorkerHealth, SourceWorkerHealthSnapshot,
     SourceWorkerMode, SourceWorkerRenderDisposition, SourceWorkerRetirement,
     SourceWorkerRetirementError, SourceWorkerShutdown, SourceWorkerStartHook, StutterParams,
-    SynthEngine, TapeStopParams, TranceGateParams, WashParams, WorkStamp,
+    SyncedLen, SynthEngine, TapeStopParams, TranceGateParams, WashParams, WorkStamp,
     BLOCK_SLOT_SCRATCH_FRAMES, BUS_CHAIN_SLOT_COST_UNITS, SOURCE_WORKER_MAX_COST_UNITS,
     SOURCE_WORKER_SAMPLE_COST_UNITS, SOURCE_WORKER_SYNTH_COST_UNITS,
 };
@@ -76,6 +77,7 @@ pub use slot_bend::{
     bend_position, bend_semitones, BEND_LSB, BEND_MSB, BEND_SPAN_ST, FORGET_FILTER_CC,
     MIRROR_BEND_LSB, MIRROR_BEND_MSB, OUT_CHANNEL_PRESSURE, OUT_POLY_KEY, OUT_POLY_PRESSURE,
 };
+pub use tempo_clock::TempoAnchor;
 pub use types::{
     default_synth_config, AudioLoadStatus, BlockPeak, DrumAssignment, DrumConfig, DrumSound,
     DrumVoiceConfig, EnvConfig, FilterConfig, FilterType, FmConfig, FmRatio, FxBusConfig,

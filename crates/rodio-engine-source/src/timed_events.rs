@@ -4,6 +4,7 @@
 
 use super::EngineEvent;
 use crate::source_state::SourceOwned;
+use realtime_engine::synth::TempoAnchor;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
 use std::time::Instant;
@@ -36,7 +37,7 @@ impl LateTimedEvents {
 const NANOS_PER_SECOND: i128 = 1_000_000_000;
 const NO_ANCHOR: i128 = i128::MAX;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) enum MusicalEvent {
     NoteOn {
         instrument_slot: u8,
@@ -60,6 +61,7 @@ pub(crate) enum MusicalEvent {
         controller: u8,
         value: u8,
     },
+    TempoAnchor(TempoAnchor),
 }
 
 impl MusicalEvent {
@@ -121,6 +123,7 @@ impl MusicalEvent {
                 },
                 at,
             ),
+            EngineEvent::TempoAnchor { anchor, at } => (Self::TempoAnchor(anchor), at),
             _ => return None,
         })
     }
@@ -143,7 +146,7 @@ impl MusicalEvent {
                 tile,
                 ..
             } => Some((instrument_slot, Some(voice), tile)),
-            Self::Cc { .. } => None,
+            Self::Cc { .. } | Self::TempoAnchor(_) => None,
         }
     }
 }

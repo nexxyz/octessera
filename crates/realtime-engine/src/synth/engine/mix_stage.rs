@@ -29,6 +29,8 @@ pub(super) struct MixStageContext<'a> {
     pub(super) fx_activity_hold_frames: u32,
     pub(super) signal: Option<SignalSource>,
     pub(super) signal_tap: &'static SignalTap,
+    /// The tempo clock's tempo at the block's first frame.
+    pub(super) tempo_bpm: f32,
 }
 
 /// One block's rendered sources and where the pass mixes them. `left`, `right` and `bus_active`
@@ -101,6 +103,13 @@ pub(super) fn stage_mix_block(
     let ramps = context.ramps;
     let ramping = ramps.mix_active();
     let any_momentary = !momentary.states.is_empty();
+    for fx in momentary
+        .states
+        .iter_mut()
+        .filter(|fx| fx.target != MomentaryFxTarget::Global)
+    {
+        fx.voice.follow_tempo(context.tempo_bpm);
+    }
     let duck_slots = duck_slots(context, buses)?;
     let any_duck = duck_slots.iter().flatten().any(|duck| *duck);
     for frame in 0..frames {
@@ -198,6 +207,7 @@ fn mix_bus_output(
         scratch,
         spread,
     } = lane;
+    chain.follow_tempo(context.tempo_bpm, context.sample_rate);
     let cost = chain.process_block(
         scratch,
         input,
