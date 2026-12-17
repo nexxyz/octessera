@@ -8,6 +8,7 @@ pub(super) mod blend;
 mod bus;
 mod master;
 mod state;
+mod synced_rates;
 
 pub use algorithms::REVERB_COMB_LENGTHS;
 pub(super) use algorithms::{
@@ -21,5 +22,5 @@ pub(super) use state::fx_bus_state_matches_params;
 pub(super) use state::{
     fx_bus_state_can_preserve, fx_bus_state_from_params, land_delay_time,
     master_fx_state_from_params, master_fx_state_matches_params, FxBusState, MasterFxState,
-    SyncedRates,
 };
+pub(super) use synced_rates::SyncedRates;
