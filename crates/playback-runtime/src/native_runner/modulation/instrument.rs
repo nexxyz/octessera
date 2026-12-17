@@ -195,7 +195,13 @@ pub(super) fn apply_instrument_binding_value(
             };
             instrument.sample_velocity_levels_enabled = value;
         }
-        field if instrument.vibrato.set_switch(field, &value).is_some() => {}
+        super::super::vibrato::ENABLED_FIELD
+        | super::super::vibrato::PHASE_LOCK_FIELD
+        | super::super::vibrato::RATE_MODE_FIELD => {
+            if instrument.vibrato.set_switch(field, &value).is_none() {
+                return false;
+            }
+        }
         super::super::glide_unison::MODE_FIELD => {
             let Some(value) = value.as_str() else {
                 return false;
