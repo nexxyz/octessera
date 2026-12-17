@@ -126,6 +126,19 @@ mod tests {
         assert_eq!(config.detune_cents, 0.0);
     }
 
+    /// Two copies a phase `x` apart sum a harmonic `h` at `1 + cos(2 pi h x)` times one voice's
+    /// power: no `x` keeps a sine within 1 dB without cutting the second harmonic by over 8 dB.
+    #[test]
+    fn two_copies_cannot_keep_both_the_level_and_the_second_harmonic() {
+        let db = |h: f64, x: f64| 10.0 * (1.0 + (std::f64::consts::TAU * h * x).cos()).log10();
+        for step in 0..10_000 {
+            let x = f64::from(step) / 10_000.0;
+            if db(1.0, x).abs() <= 1.0 {
+                assert!(db(2.0, x) < -8.0, "{x}: {} dB", db(2.0, x));
+            }
+        }
+    }
+
     #[test]
     fn copy_phases_are_distinct_and_the_first_starts_at_zero() {
         for copies in 2..=usize::from(UNISON_VOICES_MAX) {
