@@ -48,10 +48,11 @@ pub enum FxParamId {
     SlicePulses,
     ReleaseMode,
     ReleasePulses,
+    PhaseDeg,
 }
 
 impl FxParamId {
-    pub const ALL: [Self; 40] = [
+    pub const ALL: [Self; 41] = [
         Self::RateHz,
         Self::DepthPct,
         Self::Feedback,
@@ -92,6 +93,7 @@ impl FxParamId {
         Self::SlicePulses,
         Self::ReleaseMode,
         Self::ReleasePulses,
+        Self::PhaseDeg,
     ];
 
     const fn is_percent(self) -> bool {
@@ -112,7 +114,7 @@ impl FxParamId {
 /// `ALL` lists every id at its discriminant, so a latest-value cell indexes by `id as usize`.
 /// A new id goes last, both in the enum and in `ALL`, so one left out of `ALL` fails here.
 const _: () = {
-    assert!(FxParamId::ReleasePulses as usize + 1 == FxParamId::ALL.len());
+    assert!(FxParamId::PhaseDeg as usize + 1 == FxParamId::ALL.len());
     let mut index = 0;
     while index < FxParamId::ALL.len() {
         assert!(FxParamId::ALL[index] as usize == index);
@@ -140,6 +142,10 @@ pub(super) const fn fx_param_range(kind: FxKind, id: FxParamId) -> Option<(f32, 
             K::Tremolo | K::Vibrato | K::Chorus | K::Flanger | K::FilterLfo | K::Wah | K::AutoPan,
             P::PhaseLock,
         ) => (0.0, 1.0, 1.0),
+        (
+            K::Tremolo | K::Vibrato | K::Chorus | K::Flanger | K::FilterLfo | K::Wah | K::AutoPan,
+            P::PhaseDeg,
+        ) => (0.0, 360.0, 0.0),
         (K::Glitch, P::SliceMode) => (0.0, 1.0, 0.0),
         (K::Glitch, P::SlicePulses) => (2.0, 24.0, 6.0),
         (K::Duck, P::ReleaseMode) => (0.0, 1.0, 0.0),
@@ -421,8 +427,8 @@ pub(super) fn apply_fx_param(
     }
 }
 
-/// A Mode row, its note's pulses or an LFO's Phase Lock; the range check before it already
-/// rejected an id the slot's type has no row for.
+/// A Mode row, its note's pulses or an LFO's Phase Lock or Phase; the range check before it
+/// already rejected an id the slot's type has no row for.
 fn set_clock_sync(sync: &mut ClockSync, id: FxParamId, value: f32) -> FxParamMutation {
     match id {
         FxParamId::RateMode
@@ -440,6 +446,7 @@ fn set_clock_sync(sync: &mut ClockSync, id: FxParamId, value: f32) -> FxParamMut
             let lock = value >= 0.5;
             changed(std::mem::replace(&mut sync.lock, lock) != lock)
         }
+        FxParamId::PhaseDeg => set_f32(&mut sync.phase_deg, value),
         _ => FxParamMutation::Rejected,
     }
 }

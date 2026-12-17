@@ -324,12 +324,15 @@ Aux mappings modal:
   and a Reverse plays the window it is in out and the next one at the new Length. Notes already sounding keep their length.
 - Phase Lock: a bus LFO (Tremolo, Vibrato, Chorus, Flanger, Filter LFO, Wah, Auto Pan) in Note
   mode with Phase Lock on takes its phase from the engine tempo clock at the start of every audio
-  block. On each multiple of its note from the song's start a locked LFO is at the minimum of what
-  it moves: Tremolo quietest, Filter LFO and Wah at their lowest cutoff, Auto Pan at its leftmost, and
-  bus Vibrato, Chorus and Flanger at their pitch center (their shortest delay). So a 1/4 Tremolo
-  dips right on every beat and a 1/1 Filter LFO sits lowest on every downbeat. Start, Continue, a
+  block. At `Phase` 0 (the default), on each multiple of its note from the song's start a locked
+  LFO is at the minimum of what it moves: Tremolo quietest, Filter LFO and Wah at their lowest
+  cutoff, Auto Pan at its leftmost, and bus Vibrato, Chorus and Flanger at their pitch center
+  (their shortest delay). So a 1/4 Tremolo dips right on every beat and a 1/1 Filter LFO sits
+  lowest on every downbeat. `Phase` (0..360 degrees) moves that point later in the wave: at 90
+  the LFO is halfway up on the beat, at 180 at its maximum (Tremolo loudest, Auto Pan rightmost).
+  Start, Continue, a
   rewind and a load line it up at once; a tempo change, a BPM LFO or a measured clock moving bends
-  its speed without a jump. A Rate Mode, Rate Note or Phase Lock change while it plays glides it
+  its speed without a jump. A Rate Mode, Rate Note, Phase or Phase Lock change while it plays glides it
   onto its new grid within about a second and a half (its speed bends by at most 2 Hz), so the
   change never clicks. With the transport stopped it keeps moving with the clock at its tempo. A
   note faster or slower than its `Rate` row allows (Tremolo 0.05..40 Hz, the others 0.02..20 Hz; a
@@ -1742,7 +1745,7 @@ is one of the keys under test.
   envelope stages before Release; instrument Vibrato Delay, and Phase unless the Vibrato is in
   Note mode with Phase Lock on, where a Phase edit moves the sounding notes' wobble and eases
   them onto it as a Rate Note change does; instrument Glide and Unison), FX Rates, Attack and
-  Release, Glitch Chance and Slice, every Mode row, note row and Phase Lock (a locked LFO or
+  Release, Glitch Chance and Slice, every Mode row, note row, Phase Lock and bus LFO Phase (a locked LFO or
   Vibrato then eases onto its new grid, see Phase Lock), Bitcrusher Bits and
   Downsample,
   and instrument Vibrato Enabled, Depth and Rate (each voice moves its vibrato pitch once per

@@ -47,6 +47,7 @@ fn fx_param_ids_match_the_exact_camel_case_bridge_names() {
         (FxParamId::SlicePulses, "slicePulses"),
         (FxParamId::ReleaseMode, "releaseMode"),
         (FxParamId::ReleasePulses, "releasePulses"),
+        (FxParamId::PhaseDeg, "phaseDeg"),
     ];
     assert_eq!(expected.len(), FxParamId::ALL.len());
     for ((id, name), expected_id) in expected.into_iter().zip(FxParamId::ALL) {

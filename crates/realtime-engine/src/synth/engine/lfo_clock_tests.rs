@@ -118,6 +118,7 @@ fn an_lfo_slot_with_its_mode_note_and_lock_at_their_defaults_plays_as_one_withou
             ("rateMode", json!(0)),
             ("ratePulses", json!(pulses)),
             ("phaseLock", json!(1)),
+            ("phaseDeg", json!(0)),
         ];
         assert_eq!(played(kind, &fixed), played(kind, &with_defaults), "{kind}");
     }
@@ -334,17 +335,19 @@ fn a_locked_tremolo_under_a_tempo_sweep_never_steps() {
     );
 }
 
-/// A Rate Note, Phase Lock or Rate Mode change while a locked Tremolo, Chorus or Flanger plays
+/// A Rate Note, Phase Lock, Phase or Rate Mode change while a locked Tremolo, Chorus or Flanger plays
 /// glides it to its new grid: no block moves its phase more than its rate plus the 2 Hz glide, so
 /// its gain or delay read never steps, and it ends on the grid.
 #[test]
-fn a_locked_lfo_glides_to_its_grid_after_a_note_lock_or_mode_change() {
+fn a_locked_lfo_glides_to_its_grid_after_a_note_lock_phase_or_mode_change() {
     let block_turns = BLOCK as f64 / f64::from(SAMPLE_RATE);
     let largest_step = TAU * (2.0 + 2.0) * block_turns + 1.0e-4;
     let changes = [
         (FxParamId::RatePulses, 48.0),
         (FxParamId::PhaseLock, 0.0),
         (FxParamId::PhaseLock, 1.0),
+        (FxParamId::PhaseDeg, 180.0),
+        (FxParamId::PhaseDeg, 0.0),
         (FxParamId::RateMode, 0.0),
         (FxParamId::RateMode, 1.0),
         (FxParamId::RatePulses, 24.0),

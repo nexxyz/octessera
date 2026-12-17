@@ -114,6 +114,7 @@ const FX_FIELDS: &[(&str, FieldTag)] = &[
     ("rateMode", Enum),
     ("rateNote", Stepped),
     ("phaseLock", Bool),
+    ("phaseDeg", Stepped),
     ("depthPct", Additive),
     ("drive", Additive),
     ("clip", Additive),

@@ -333,8 +333,10 @@ every eight bars. In note mode **Phase Lock** (on to start) also pins the wave
 to the beat, so a 1/4 Tremolo dips exactly on every beat and stays there when
 you change the tempo or hit Start. Every wobbler sits at its low point on the
 beat: quietest, darkest, as far left as it pans, or (Vibrato, Chorus, Flanger)
-right at its natural pitch. Flip the note or the lock mid-groove and it eases onto
-the new grid instead of jumping. Turn it off and the wobble keeps the speed
+right at its natural pitch. **Phase**, right under the lock, slides that point
+around the wave: at 180 the Tremolo swells on the beat instead of dipping, and
+the Auto Pan lands hard right. Flip the note, the lock or the Phase mid-groove
+and it eases onto the new grid instead of jumping. Turn it off and the wobble keeps the speed
 but wanders off on its own. Glitch's **Slice** and Duck's **Release** can
 follow a note too, which makes for a very tidy pump.
 

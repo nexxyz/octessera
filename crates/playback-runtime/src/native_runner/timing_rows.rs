@@ -28,6 +28,9 @@ pub(crate) struct TimingGroup {
     pub(crate) pulses: &'static [&'static str],
     /// The Phase Lock row, shown with the note rows.
     pub(crate) lock: Option<&'static str>,
+    /// A bus LFO's Phase row, shown under Phase Lock with the note rows; the instrument Vibrato's
+    /// Phase also places each unlocked note, so it is no row of its timing group.
+    pub(crate) phase: Option<&'static str>,
 }
 
 const fn group(
@@ -48,13 +51,19 @@ const fn group(
         note,
         pulses,
         lock: None,
+        phase: None,
     }
 }
 
-/// An LFO's Rate Mode: Rate in Hz or a Rate Note, with Phase Lock in Note mode.
+/// An LFO's Rate Mode: Rate in Hz or a Rate Note, with Phase Lock in Note mode, and a bus LFO's
+/// Phase with it.
 const fn lfo_rate(section: TimingSection, kind: &'static str) -> TimingGroup {
     TimingGroup {
         lock: Some("phaseLock"),
+        phase: match section {
+            TimingSection::Fx => Some("phaseDeg"),
+            _ => None,
+        },
         ..group(
             section,
             kind,
@@ -174,14 +183,18 @@ impl TimingGroup {
             .chain(self.fixed.iter().copied())
             .chain(self.note.iter().copied())
             .chain(self.lock)
+            .chain(self.phase)
     }
 
-    /// Whether the mode `mode` hides `field`: the fixed rows in Note mode, the note rows and
-    /// Phase Lock in fixed mode.
+    /// Whether the mode `mode` hides `field`: the fixed rows in Note mode, the note rows, Phase
+    /// Lock and Phase in fixed mode.
     pub(crate) fn hides(&self, mode: i64, field: &str) -> bool {
         if self.fixed.contains(&field) {
             mode == 1
-        } else if self.note.contains(&field) || self.lock == Some(field) {
+        } else if self.note.contains(&field)
+            || self.lock == Some(field)
+            || self.phase == Some(field)
+        {
             mode != 1
         } else {
             false
@@ -321,6 +334,15 @@ mod tests {
                 assert!(group.hides(0, note) && !group.hides(1, note));
             }
             assert!(!group.hides(0, group.mode) && !group.hides(1, group.mode));
+            for shown_with_notes in group.lock.into_iter().chain(group.phase) {
+                assert!(group.hides(0, shown_with_notes) && !group.hides(1, shown_with_notes));
+            }
+            assert_eq!(
+                group.phase.is_some(),
+                group.lock.is_some() && group.section == TimingSection::Fx,
+                "{}",
+                group.kind
+            );
         }
     }
 

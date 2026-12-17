@@ -324,6 +324,27 @@ fn a_cc_on_phase_lock_flips_it_and_sends_the_lock() {
     assert_eq!(sent_fx_param(&sent, phase_lock), Some(1.0), "{sent:?}");
 }
 
+/// A CC on Phase saves whole degrees and sends the locked LFO its new offset live; in Hz mode,
+/// where Phase hides, it is not stale and still saves, as a CC on Rate Note does.
+#[test]
+fn a_cc_on_phase_saves_and_sends_the_offset() {
+    let mut runner = tremolo_with_a_cc_on(
+        "phaseDeg",
+        json!({ "rateMode": 1, "rateNote": 7, "rateHz": 4.0 }),
+    );
+    let phase = realtime_engine::synth::FxParamId::PhaseDeg;
+
+    let sent = send_one_cc(&mut runner, [0xB0, 1, 127]);
+    assert_eq!(runner.fx_buses[0].slots[0].params["phaseDeg"], 360);
+    assert_eq!(sent_fx_param(&sent, phase), Some(360.0), "{sent:?}");
+
+    runner.fx_buses[0].slots[0].params["rateMode"] = json!(0);
+    runner.rebuild_menu();
+    let sent = send_one_cc(&mut runner, [0xB0, 1, 0]);
+    assert_eq!(runner.fx_buses[0].slots[0].params["phaseDeg"], 0);
+    assert_eq!(sent_fx_param(&sent, phase), Some(0.0), "{sent:?}");
+}
+
 /// A mapped Rate Mode going back to Hz with nothing held on Rate writes the rate its note played,
 /// as a Delay's Time Mode going back to ms does.
 #[test]

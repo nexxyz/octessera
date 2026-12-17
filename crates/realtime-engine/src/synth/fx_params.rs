@@ -79,11 +79,14 @@ pub(super) enum DuckSourceTap {
 /// A rate or time a Mode row can put on the tempo clock: `mode` 0 plays the fixed Hz or ms, 1 a
 /// cycle or length `pulses` clock pulses long. A locked rate also takes its phase from the clock;
 /// only the LFO rates have a Phase Lock row, so a time (Delay, Glitch, Duck) is never locked.
+/// `phase_deg` is a locked LFO's Phase, how far past the low point of its wave it sits on the
+/// beat.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) struct ClockSync {
     pub(super) mode: u8,
     pub(super) pulses: f32,
     pub(super) lock: bool,
+    pub(super) phase_deg: f32,
 }
 
 impl ClockSync {
@@ -93,6 +96,7 @@ impl ClockSync {
         mode: 0,
         pulses: 24.0,
         lock: true,
+        phase_deg: 0.0,
     };
 
     /// Whether the clock times the value.
@@ -327,10 +331,11 @@ fn filter_lfo(ranged: &impl Fn(&str, FxParamId) -> f32, kind: FilterLfoKind) -> 
     }
 }
 
-/// An LFO's Rate Mode, Rate Note pulses and Phase Lock.
+/// An LFO's Rate Mode, Rate Note pulses, Phase Lock and Phase.
 fn rate_sync(ranged: &impl Fn(&str, FxParamId) -> f32) -> ClockSync {
     ClockSync {
         lock: ranged("phaseLock", FxParamId::PhaseLock) >= 0.5,
+        phase_deg: ranged("phaseDeg", FxParamId::PhaseDeg),
         ..time_sync(
             ranged,
             ("rateMode", FxParamId::RateMode),
@@ -349,6 +354,7 @@ fn time_sync(
         mode: u8::from(ranged(mode_key, mode_id) >= 0.5),
         pulses: ranged(pulses_key, pulses_id).round(),
         lock: false,
+        phase_deg: 0.0,
     }
 }
 
