@@ -228,6 +228,22 @@ fn a_sample_slot_modulation_selects_only_a_samplers_slots() {
     );
 }
 
+/// A Sample Slot binding that names no number leaves the slot as it is.
+#[test]
+fn a_sample_slot_binding_that_is_no_number_selects_nothing() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    runner.instruments[0].kind = InstrumentType::Sampler;
+    runner.instruments[0].selected_sample_slot = 2;
+    for value in ["NaN", "inf", "-inf", "slot"] {
+        assert!(!runner.apply_instrument_param_binding(
+            0,
+            "sample.selectedSlot",
+            Value::String(value.into()),
+        ));
+        assert_eq!(runner.instruments[0].selected_sample_slot, 2, "{value}");
+    }
+}
+
 #[test]
 fn sampler_envelope_and_filter_shape_rows_take_every_binding_and_load_back_from_a_save() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();

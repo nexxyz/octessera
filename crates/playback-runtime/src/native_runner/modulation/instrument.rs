@@ -4,7 +4,7 @@ use super::super::{
 };
 use crate::native_menu::{SAMPLE_LOOP_MODES, SAMPLE_START_MAX_PCT};
 use crate::native_runner::voice_param_rows::FM_RATIOS;
-use crate::native_runner::InstrumentType;
+use crate::native_runner::{InstrumentType, NativeRunner};
 use platform_core::NoteBehavior;
 use std::sync::Arc;
 
@@ -215,4 +215,123 @@ pub(super) fn apply_instrument_binding_value(
 /// belongs to; a mapping left on it after the slot changed type moves nothing.
 fn voice_field_kind(field: &str) -> Option<InstrumentType> {
     InstrumentType::from_type_block(field.split_once('.')?.0)
+}
+
+impl NativeRunner {
+    /// Applies a binding to instrument `index`; one that changes its type or MIDI route releases
+    /// its keys, as the menu edit does, a type change through the menu's own path.
+    pub(in crate::native_runner) fn apply_instrument_param_binding(
+        &mut self,
+        index: usize,
+        field: &str,
+        value: Value,
+    ) -> bool {
+        if field == "type" {
+            let changed = value
+                .as_str()
+                .and_then(super::super::InstrumentType::from_wire_name)
+                .is_some_and(|kind| self.change_instrument_type(index, kind));
+            if changed {
+                let open_path = self.menu.open_path_rows();
+                self.show_instrument_identity_rows(index);
+                self.menu.keep_open_path(&open_path);
+            }
+            return changed;
+        }
+        if field == "drum.voice" {
+            return self.apply_drum_voice_binding(index, &value);
+        }
+        if field == "sample.selectedSlot" {
+            return self.apply_sample_slot_binding(index, &value);
+        }
+        let bpm = self.note_timed_bpm();
+        let Some(instrument) = self.instruments.get_mut(index) else {
+            return false;
+        };
+        let before = instrument.clone();
+        let kept_rate = instrument.vibrato.keep_note_rate(field, &value, bpm);
+        apply_instrument_binding_value(instrument, field, value);
+        let route = |slot: &super::super::NativeInstrumentSlot| {
+            (
+                slot.kind,
+                slot.midi_enabled,
+                slot.midi_channel,
+                slot.midi_drum.settings.enabled,
+                slot.midi_drum.settings.channel,
+            )
+        };
+        let (changed, rerouted) = (*instrument != before, route(instrument) != route(&before));
+        let held = !self
+            .modulation_process
+            .keys_under(&format!("instruments.{index}.vibrato.rateHz"))
+            .is_empty();
+        if let Some(rate) = kept_rate.filter(|_| !held) {
+            self.queue_audio_command(super::super::vibrato::vibrato_audio_command(
+                index,
+                "vibrato.rateHz",
+                rate,
+            ));
+        }
+        let Some(instrument) = self.instruments.get(index) else {
+            return false;
+        };
+        let sampler = instrument.kind == super::super::InstrumentType::Sampler;
+        let drum = instrument.kind == super::super::InstrumentType::Drum;
+        if rerouted {
+            self.release_instrument_keys(index);
+            self.with_menu_config(|menu, config| menu.show_instrument_label(config, index));
+        }
+        if changed {
+            match field {
+                "noteBehavior" | "mixer.route" | super::super::vibrato::RATE_MODE_FIELD => {
+                    self.show_instrument_rows_keeping_cursor(index)
+                }
+                "sample.velocityLevelsEnabled" if sampler => {
+                    self.show_instrument_rows_keeping_cursor(index);
+                }
+                "drum.velocityLevelsEnabled" if drum => {
+                    self.show_instrument_rows_keeping_cursor(index);
+                }
+                field
+                    if sampler
+                        && field.starts_with("sample.slots.")
+                        && field.ends_with(".loop") =>
+                {
+                    self.show_instrument_rows_keeping_cursor(index)
+                }
+                _ => {}
+            }
+        }
+        changed
+    }
+
+    /// Selects the Drum voice a mapped Voice row names (`V3: Snare`), as the menu edit does.
+    fn apply_drum_voice_binding(&mut self, index: usize, value: &Value) -> bool {
+        let voice = value
+            .as_str()
+            .and_then(|label| label.strip_prefix('V'))
+            .and_then(|rest| rest.split(':').next())
+            .and_then(|number| number.parse::<usize>().ok())
+            .and_then(|number| number.checked_sub(1))
+            .filter(|voice| *voice < 8);
+        voice.is_some_and(|voice| self.select_drum_voice(index, voice))
+    }
+
+    /// Selects the Sample Slot a mapped row or a modulation names (`3`, counted from 1), as the
+    /// menu edit does.
+    fn apply_sample_slot_binding(&mut self, index: usize, value: &Value) -> bool {
+        let number = match value {
+            Value::String(text) => text.parse::<f64>().ok(),
+            value => value.as_f64(),
+        };
+        let slot = number
+            .filter(|number| number.is_finite())
+            .and_then(|number| {
+                (number
+                    .round()
+                    .clamp(1.0, platform_core::SAMPLE_SLOT_COUNT as f64) as usize)
+                    .checked_sub(1)
+            });
+        slot.is_some_and(|slot| self.select_sample_slot(index, slot))
+    }
 }
