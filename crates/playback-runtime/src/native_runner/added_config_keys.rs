@@ -189,20 +189,17 @@ const TEST_ADDED_KEYS: &[AddedKey] = &[
     },
 ];
 
-/// `defaults` of an instrument's type block `block` as a load fills a saved block that leaves
-/// them out: with the defaults of the keys added to it after release, which an older save lacks.
-pub(super) fn instrument_block_as_loaded(block: &str, defaults: &Value) -> Value {
-    let mut loaded = defaults.clone();
-    for key in added_keys().filter(|key| is_kind_of(key.kinds, PATCH_DOCUMENTS)) {
-        if let ["instruments", "*", added_block, name] = key.path {
-            if *added_block == block {
-                if let Some(object) = loaded.as_object_mut() {
-                    object.insert((*name).to_string(), (key.default)());
-                }
+/// Each key added to an instrument's type block `block` after release, with the value a saved
+/// block without it loads at.
+pub(super) fn instrument_block_added_keys(block: &str) -> impl Iterator<Item = (&str, Value)> {
+    added_keys()
+        .filter(|key| is_kind_of(key.kinds, PATCH_DOCUMENTS))
+        .filter_map(move |key| match key.path {
+            ["instruments", "*", added_block, name] if *added_block == block => {
+                Some((*name, (key.default)()))
             }
-        }
-    }
-    loaded
+            _ => None,
+        })
 }
 
 fn is_kind_of(kinds: &[&str], wanted: &[&str]) -> bool {
@@ -393,24 +390,24 @@ mod tests {
         }
     }
 
-    /// A parked kit at the new-kit Base Vel of 96 saves it, since a block that leaves it out
-    /// loads at 127, and loads back at 96.
+    /// A parked kit saves and loads back at its Base Vel, the new-kit 96 as well as the 127 a
+    /// saved block without the key loads at, also when another of its settings is changed.
     #[test]
-    fn a_parked_kit_at_base_vel_96_saves_and_loads_at_96() {
-        let mut runner = super::super::NativeRunner::new(Default::default()).unwrap();
-        let mut payload = runner.config_payload();
-        payload["runtimeConfig"]["instruments"][1]["type"] = json!("synth");
-        payload["runtimeConfig"]["instruments"][1]["drum"]["baseVelocity"] = json!(96);
-        runner.apply_config_payload(payload).unwrap();
-        let documents = split_system_patch_documents(&runner.config_payload()).unwrap();
-        assert_eq!(
-            documents.patch["runtimeConfig"]["instruments"][1]["drum"]["baseVelocity"],
-            json!(96)
-        );
-        let composed = compose_system_patch_documents(&documents.system, &documents.patch).unwrap();
-        assert_eq!(
-            composed["runtimeConfig"]["instruments"][1]["drum"]["baseVelocity"],
-            json!(96)
-        );
+    fn a_parked_kit_loads_back_at_its_base_vel() {
+        for (base_vel, follow_pitch) in [(96, false), (96, true), (127, false), (127, true)] {
+            let mut runner = super::super::NativeRunner::new(Default::default()).unwrap();
+            let mut payload = runner.config_payload();
+            payload["runtimeConfig"]["instruments"][1]["type"] = json!("synth");
+            payload["runtimeConfig"]["instruments"][1]["drum"]["baseVelocity"] = json!(base_vel);
+            payload["runtimeConfig"]["instruments"][1]["drum"]["followPitch"] = json!(follow_pitch);
+            runner.apply_config_payload(payload).unwrap();
+            let documents = split_system_patch_documents(&runner.config_payload()).unwrap();
+            let composed =
+                compose_system_patch_documents(&documents.system, &documents.patch).unwrap();
+            assert_eq!(
+                composed["runtimeConfig"]["instruments"][1]["drum"]["baseVelocity"],
+                json!(base_vel)
+            );
+        }
     }
 }

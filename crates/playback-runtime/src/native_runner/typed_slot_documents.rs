@@ -4,7 +4,7 @@
 //! types they played. A layer's unused behavior blocks need no filling: a behavior takes its own
 //! defaults for every setting a block leaves out; the playing behavior's block loads in full.
 
-use super::added_config_keys::instrument_block_as_loaded;
+use super::added_config_keys::instrument_block_added_keys;
 use super::behavior_settings::{behavior_default_settings, full_behavior_block, is_behavior_block};
 use super::instrument_audio_payload::instrument_audio_payload;
 use super::instrument_type::INSTRUMENT_TYPE_BLOCKS;
@@ -156,13 +156,19 @@ pub(super) fn trim_inactive_type_blocks(patch: &mut Value) {
             continue;
         };
         for (block, defaults) in blocks {
-            // A field left out loads as an added key's default, so one at another value stays.
-            let loaded = instrument_block_as_loaded(block, defaults);
-            match object
-                .get(block)
-                .and_then(|value| saved_diff(value, &loaded))
-            {
-                Some(diff) => object.insert(block.into(), diff),
+            let Some(value) = object.get(block) else {
+                continue;
+            };
+            match saved_diff(value, defaults) {
+                Some(mut diff) => {
+                    // A kept block loads a missing added key at its old value, not the default.
+                    for (name, missing) in instrument_block_added_keys(block) {
+                        if value.get(name).is_some_and(|saved| *saved != missing) {
+                            diff[name] = value[name].clone();
+                        }
+                    }
+                    object.insert(block.into(), diff)
+                }
                 None => object.remove(block),
             };
         }
