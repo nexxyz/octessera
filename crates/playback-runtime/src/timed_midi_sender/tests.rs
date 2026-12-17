@@ -298,3 +298,42 @@ fn timed_messages_behind_the_next_deadline_still_go_out_in_order() {
         vec![vec![0x90, 60, 100], vec![0x80, 60, 0]]
     );
 }
+
+/// An untimed bend waits behind a stamped bend of its channel that is not due yet, so the gear
+/// ends where the latest bend put it; another channel's bend still goes out at once, and a Stop's
+/// flush sends the waiting untimed bend rather than dropping it with the stamped one.
+#[test]
+fn an_untimed_message_never_overtakes_a_waiting_stamped_one_of_its_stream() {
+    for flush in [false, true] {
+        let (tx, rx) = mpsc::channel();
+        let mut output = Output::default();
+        output.replace(Some(Box::new(move |bytes| {
+            tx.send(bytes.to_vec()).map_err(|error| error.to_string())
+        })));
+        let mut schedule = MidiSchedule::default();
+        let later = Instant::now() + FAR;
+        let send = |at, bytes: &[u8]| Command::Send {
+            at,
+            bytes: bytes.to_vec(),
+        };
+        handle(
+            send(Some(later), &[0xE0, 0, 80]),
+            &mut schedule,
+            &mut output,
+        );
+        handle(send(None, &[0xE0, 0, 64]), &mut schedule, &mut output);
+        handle(send(None, &[0xE1, 0, 64]), &mut schedule, &mut output);
+        assert_eq!(rx.try_iter().collect::<Vec<_>>(), vec![vec![0xE1, 0, 64]]);
+        let rest: Vec<_> = if flush {
+            schedule.flush()
+        } else {
+            std::iter::from_fn(|| schedule.pop_due(later)).collect()
+        };
+        let expected = if flush {
+            vec![vec![0xE0, 0, 64]]
+        } else {
+            vec![vec![0xE0, 0, 80], vec![0xE0, 0, 64]]
+        };
+        assert_eq!(rest, expected, "flush {flush}");
+    }
+}

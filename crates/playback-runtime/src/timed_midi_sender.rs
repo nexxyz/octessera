@@ -250,11 +250,15 @@ fn run(shared: &Shared) {
 fn handle(command: Command, schedule: &mut MidiSchedule, output: &mut Output) {
     match command {
         Command::Send { at: None, bytes } => {
-            // Stamped messages already due go out first, so this one cannot pass them.
+            // Stamped messages already due go out first, so this one cannot pass them, and it
+            // waits behind any of its stream that are not due yet.
             while let Some(due) = schedule.pop_due(Instant::now()) {
                 output.emit(&due);
             }
-            output.emit(&bytes);
+            match schedule.latest_of_stream(&bytes) {
+                Some(at) => schedule.push_untimed(at, bytes),
+                None => output.emit(&bytes),
+            }
         }
         Command::Send {
             at: Some(at),
@@ -281,27 +285,47 @@ fn handle(command: Command, schedule: &mut MidiSchedule, output: &mut Output) {
     }
 }
 
+/// The messages waiting for their time, each with its arrival number and whether it came
+/// untimed and only waits behind stamped messages of its stream.
 #[derive(Default)]
 pub(crate) struct MidiSchedule {
-    heap: BinaryHeap<Reverse<(Instant, u64, Vec<u8>)>>,
+    heap: BinaryHeap<Reverse<(Instant, u64, bool, Vec<u8>)>>,
     next_seq: u64,
 }
 
 impl MidiSchedule {
     pub(crate) fn push(&mut self, at: Instant, bytes: Vec<u8>) {
-        self.heap.push(Reverse((at, self.next_seq, bytes)));
+        self.push_entry(at, false, bytes);
+    }
+
+    pub(crate) fn push_untimed(&mut self, at: Instant, bytes: Vec<u8>) {
+        self.push_entry(at, true, bytes);
+    }
+
+    fn push_entry(&mut self, at: Instant, untimed: bool, bytes: Vec<u8>) {
+        self.heap.push(Reverse((at, self.next_seq, untimed, bytes)));
         self.next_seq = self.next_seq.wrapping_add(1);
     }
 
+    /// When the last waiting message of `bytes`'s stream is due, if one waits.
+    pub(crate) fn latest_of_stream(&self, bytes: &[u8]) -> Option<Instant> {
+        let wanted = stream(bytes)?;
+        self.heap
+            .iter()
+            .filter(|Reverse((_, _, _, waiting))| stream(waiting) == Some(wanted))
+            .map(|Reverse((at, _, _, _))| *at)
+            .max()
+    }
+
     pub(crate) fn next_due(&self) -> Option<Instant> {
-        self.heap.peek().map(|Reverse((at, _, _))| *at)
+        self.heap.peek().map(|Reverse((at, _, _, _))| *at)
     }
 
     pub(crate) fn pop_due(&mut self, now: Instant) -> Option<Vec<u8>> {
         if self.next_due()? > now {
             return None;
         }
-        self.heap.pop().map(|Reverse((_, _, bytes))| bytes)
+        self.heap.pop().map(|Reverse((_, _, _, bytes))| bytes)
     }
 
     fn take_note_offs(&mut self) -> Vec<Vec<u8>> {
@@ -309,37 +333,54 @@ impl MidiSchedule {
         pending.reverse();
         pending
             .into_iter()
-            .map(|Reverse((_, _, bytes))| bytes)
+            .map(|Reverse((_, _, _, bytes))| bytes)
             .filter(|bytes| is_note_off(bytes))
             .collect()
     }
 
     /// Takes the note-offs, in time order, then the All Notes Offs, as a MIDI Stop stamps ahead,
-    /// and drops what else waits, but a note-on no waiting note-off of its note follows, a key
-    /// kept down through Pause, stays for its time, and so do clocks, of pulses already played.
+    /// then the untimed messages that waited behind their stream, and drops what else waits, but
+    /// a note-on no waiting note-off of its note follows, a key kept down through Pause, stays for
+    /// its time, and so do clocks, of pulses already played.
     pub(crate) fn flush(&mut self) -> Vec<Vec<u8>> {
         let latest_first = std::mem::take(&mut self.heap).into_sorted_vec();
         let mut note_offs = Vec::new();
         let mut all_notes_offs = Vec::new();
-        for Reverse((at, seq, bytes)) in latest_first {
+        let mut untimed_messages = Vec::new();
+        for Reverse((at, seq, untimed, bytes)) in latest_first {
             if is_note_off(&bytes) {
                 note_offs.push(bytes);
             } else if matches!(bytes[..], [status, 123, _] if status & 0xF0 == 0xB0) {
                 all_notes_offs.push(bytes);
+            } else if untimed {
+                untimed_messages.push(bytes);
             } else if bytes[..] == [0xF8]
                 || bytes.first().is_some_and(|status| status & 0xF0 == 0x90)
                     && !note_offs.iter().any(|off| same_note(off, &bytes))
             {
-                self.heap.push(Reverse((at, seq, bytes)));
+                self.heap.push(Reverse((at, seq, untimed, bytes)));
             }
         }
-        all_notes_offs.extend(note_offs);
-        all_notes_offs.reverse();
-        all_notes_offs
+        untimed_messages.extend(all_notes_offs);
+        untimed_messages.extend(note_offs);
+        untimed_messages.reverse();
+        untimed_messages
     }
 
     fn clear(&mut self) {
         self.heap.clear();
+    }
+}
+
+/// The stream of a channel message whose order on the wire matters: a note's on and off, one
+/// controller or key pressure, or a channel's program, pressure or bend. System messages have none.
+fn stream(bytes: &[u8]) -> Option<(u8, u8)> {
+    let status = *bytes.first()?;
+    match status & 0xF0 {
+        0x80 | 0x90 => Some((0x90 | status & 0x0F, *bytes.get(1)?)),
+        0xA0 | 0xB0 => Some((status, *bytes.get(1)?)),
+        0xC0..=0xE0 => Some((status, 0)),
+        _ => None,
     }
 }
 

@@ -279,15 +279,23 @@ impl Wire {
                 || matches!(status & 0xF0, 0x80 | 0x90) && keys.contains(&(channel, data))
                 || status & 0xF0 == 0xB0 && [120, 123].contains(&data);
             let bytes = bytes.clone();
-            match stamp {
-                Some(at) if at > now => {
-                    self.sender.push(at, bytes.clone());
+            let waits = match stamp {
+                Some(at) if at > now => Some((at, false)),
+                _ => self.sender.latest_of_stream(&bytes).map(|at| (at, true)),
+            };
+            match waits {
+                Some((at, untimed)) => {
+                    if untimed {
+                        self.sender.push_untimed(at, bytes.clone());
+                    } else {
+                        self.sender.push(at, bytes.clone());
+                    }
                     self.waiting
                         .entry(bytes)
                         .or_default()
                         .push((at, (gate, cut)));
                 }
-                _ => self.leave(now, &bytes, (gate, cut), false),
+                None => self.leave(now, &bytes, (gate, cut), false),
             }
         }
         let effects = &self.host.effects[mark.effects..];
