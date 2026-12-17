@@ -453,3 +453,30 @@ fn bending_a_plucked_string_down_does_not_pluck_it_again() {
     }
     assert_eq!(state.seed, seed, "no new noise after the pluck");
 }
+
+#[test]
+fn a_pluck_gliding_up_excites_the_whole_string_it_starts_on() {
+    let mut engine = pluck_engine(PluckConfig::default(), 48_000);
+    assert_ne!(
+        engine.set_glide_unison_param(0, crate::synth::GlideUnisonParamId::GlideTimeMs, 200.0),
+        ScalarMutation::Rejected
+    );
+    let (mut left, mut right, mut out) = (Vec::new(), Vec::new(), Vec::new());
+    engine.note_on(0, 40, 100, 2_000);
+    engine.render_interleaved_block(4_800, &mut left, &mut right, &mut out);
+    engine.note_on(0, 76, 100, 2_000);
+    engine.render_interleaved_block(128, &mut left, &mut right, &mut out);
+    let lanes = engine.synth_voice_pool.slot_lanes(0).unwrap().to_vec();
+    let pluck = lanes
+        .into_iter()
+        .filter_map(|lane| engine.synth_voice_pool.lane(lane))
+        .find(|voice| voice.midi_note == 76)
+        .map(|voice| voice.pluck)
+        .unwrap();
+    assert!(
+        pluck.excitation_len >= pluck.delay,
+        "the string reads {} frames back but only {} were plucked",
+        pluck.delay,
+        pluck.excitation_len
+    );
+}
