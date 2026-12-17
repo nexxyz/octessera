@@ -188,6 +188,12 @@ pub(in crate::native_runner) enum KeyEvent {
         midi: bool,
         event: MusicalEvent,
     },
+    /// A Link Bend lane's tile bend for `slot`, a 14-bit share of its range: the runner sends it
+    /// through the slot's bend, in order with the notes around it.
+    LaneBend {
+        slot: u8,
+        share: u16,
+    },
     /// Where one tick ends and the next begins at one time, as a round or phase of a pulse step
     /// changes: releases go before presses only within a tick.
     NextTick,
@@ -248,7 +254,7 @@ impl HeldKeys {
                 } => self.release_where(slots, |key| !(spares_keyboard && key.keyboard), out),
                 KeyEvent::Control { midi: false, event } => out.audio.push(event),
                 KeyEvent::Control { midi: true, event } => out.midi.push(event),
-                KeyEvent::NextTick => {}
+                KeyEvent::LaneBend { .. } | KeyEvent::NextTick => {}
             }
         }
     }

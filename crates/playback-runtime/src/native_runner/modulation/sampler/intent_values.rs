@@ -1,12 +1,10 @@
 use super::super::super::{LaneCurve, NativeLinkLayer, NativeValueLane, GRID_HEIGHT, GRID_WIDTH};
 use platform_core::{MusicalEvent, TileTriggerIntent};
-use realtime_engine::synth::{bend_position, BEND_LSB, BEND_MSB, MIRROR_BEND_LSB, MIRROR_BEND_MSB};
 
 pub(in crate::native_runner) fn cc_events_from_intent(
     intent: &TileTriggerIntent,
     sense: &NativeLinkLayer,
     channel: u8,
-    internal_bend_range: Option<u8>,
 ) -> Vec<MusicalEvent> {
     let mut events = Vec::new();
     let channel = channel.min(15);
@@ -26,40 +24,15 @@ pub(in crate::native_runner) fn cc_events_from_intent(
             });
         }
     }
-    if let Some(value) = lanes(&sense.x.bend, &sense.y.bend) {
-        let share = bend_lane_position(value);
-        let (position, controllers) = match internal_bend_range {
-            Some(range) => {
-                let fraction = crate::native_runner::slot_bend::fraction(share);
-                let mirrored = if range == 0 {
-                    bend_lane_position(64)
-                } else {
-                    share
-                };
-                (
-                    bend_position(fraction * f32::from(range)),
-                    vec![
-                        (BEND_MSB, BEND_LSB, None),
-                        (MIRROR_BEND_MSB, MIRROR_BEND_LSB, Some(mirrored)),
-                    ],
-                )
-            }
-            None => (share, vec![(BEND_MSB, BEND_LSB, None)]),
-        };
-        for (msb, lsb, own) in controllers {
-            let position = own.unwrap_or(position);
-            for (controller, value) in
-                [(msb, (position >> 7) as u8), (lsb, (position & 0x7F) as u8)]
-            {
-                events.push(MusicalEvent::Cc {
-                    channel,
-                    controller,
-                    value,
-                });
-            }
-        }
-    }
     events
+}
+
+/// The bend `sense`'s X/Y Bend lanes give `intent`'s tile, as a 14-bit share of the range.
+pub(in crate::native_runner) fn bend_share_from_intent(
+    intent: &TileTriggerIntent,
+    sense: &NativeLinkLayer,
+) -> Option<u16> {
+    lane_average(intent, &sense.x.bend, &sense.y.bend).map(bend_lane_position)
 }
 
 /// The value of an X and a Y lane of one kind: the enabled one, or their average when both are.

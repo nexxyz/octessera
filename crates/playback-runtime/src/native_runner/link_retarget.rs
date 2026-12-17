@@ -166,7 +166,7 @@ impl NativeRunner {
                     });
             }
             if bend {
-                self.resend_slot_bend(slot);
+                self.forget_lane_bend(slot);
             }
         }
     }

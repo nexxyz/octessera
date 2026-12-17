@@ -16,7 +16,9 @@ mod lane_press;
 pub(in crate::native_runner) use intent_values::bend_lane_position;
 #[cfg(test)]
 pub(in crate::native_runner) use intent_values::value_from_lane;
-pub(in crate::native_runner) use intent_values::{cc_events_from_intent, velocity_from_intent};
+pub(in crate::native_runner) use intent_values::{
+    bend_share_from_intent, cc_events_from_intent, velocity_from_intent,
+};
 pub(in crate::native_runner) use lane_press::{
     lane_controls, press_at_lanes, shape_press_velocity, shape_routed_velocities, LaneSource,
 };

@@ -2,9 +2,13 @@
 //! of layer Ln, as its notes play there. An internal slot bends by its Bend Range (semitones at
 //! a full bend) and gets its position as two engine Cc events; a MIDI Inst. slot sends the
 //! keyboard's pitch bend on its own channel as it came, since the instrument on the other end
-//! owns the range.
+//! owns the range. A Link Bend lane's tile bend replaces the slot's own until that moves, and
+//! goes out the same way, so what was sent always shows what each slot's place last heard.
 
-use super::{InstrumentType, NativeRunner, TriggerAction, LAYER_COUNT};
+mod strip;
+
+use super::modulation::RoutedMusicalEvents;
+use super::{InstrumentType, NativeRunner, LAYER_COUNT};
 use crate::protocol::RunnerMessage;
 use crate::runtime::MidiControlChange;
 use platform_core::{MusicalEvent, INSTRUMENT_COUNT};
@@ -19,14 +23,9 @@ const CENTER: u16 = 8192;
 /// spring back takes 15/8 of it, so the default 80 ms returns over 150 ms.
 pub(crate) const DEFAULT_BEND_GLIDE_MS: u16 = 80;
 pub(crate) const MAX_BEND_GLIDE_MS: i32 = 1000;
-const SPRING_BACK_NUM: u64 = 15;
-const SPRING_BACK_DEN: u64 = 8;
 pub(crate) const BEND_GLIDE_KEY: &str = "play.transpose.bendGlideMs";
 /// How long a MIDI Inst. slot's Bend row takes to ramp, as an internal slot's glide does.
 const ROW_GLIDE: Duration = Duration::from_millis(10);
-
-/// The strip's positions, left to right, as shares of each slot's Bend Range.
-pub(super) const STRIP_PERCENT: [i16; 7] = [-100, -67, -33, 0, 33, 67, 100];
 
 #[derive(Clone, Copy, Debug)]
 struct StripGlide {
@@ -46,6 +45,16 @@ struct SentBend {
     share: u16,
 }
 
+/// A tile's bend latched from a Link Bend lane: its 14-bit share of the range, and the slot's own
+/// bend (keyboard, row and strip) and its place (engine slot or MIDI channel) when it came; the
+/// slot drops it once either moves.
+#[derive(Clone, Copy, Debug)]
+struct LaneBend {
+    share: u16,
+    own: f32,
+    place: (bool, u8),
+}
+
 #[derive(Clone, Debug)]
 pub(super) struct SlotBends {
     /// The pitch bend each keyboard channel last sent, 14 bits.
@@ -54,6 +63,8 @@ pub(super) struct SlotBends {
     sent: [Option<SentBend>; INSTRUMENT_COUNT],
     /// A Link LFO on a slot's Bend row: the row's value with the LFO on it, in percent.
     lfo: [Option<f64>; INSTRUMENT_COUNT],
+    /// A Link Bend lane's last tile bend on each slot, until the slot's own bend moves.
+    lane: [Option<LaneBend>; INSTRUMENT_COUNT],
     /// The strip's current share of the Bend Range, -1 to +1, and the glide moving it.
     strip: f32,
     strip_glide: Option<StripGlide>,
@@ -73,6 +84,7 @@ impl Default for SlotBends {
             keyboard: [CENTER; LAYER_COUNT],
             sent: [None; INSTRUMENT_COUNT],
             lfo: [None; INSTRUMENT_COUNT],
+            lane: [None; INSTRUMENT_COUNT],
             strip: 0.0,
             strip_glide: None,
             strip_held: None,
@@ -105,6 +117,29 @@ fn cc_pair_on(channel: u8, position: u16, msb: u8, lsb: u8) -> [MusicalEvent; 2]
             value: (position & 0x7F) as u8,
         },
     ]
+}
+
+/// Sends `bend` to the engine slot, with Send MIDI's copy of its share when `mirrors`, or to its
+/// MIDI channel.
+fn send_bend(
+    bend: SentBend,
+    mirrors: bool,
+    audio: &mut Vec<MusicalEvent>,
+    midi: &mut Vec<MusicalEvent>,
+) {
+    if bend.external {
+        midi.extend(cc_pair(bend.channel, bend.position));
+        return;
+    }
+    audio.extend(cc_pair(bend.channel, bend.position));
+    if mirrors {
+        audio.extend(cc_pair_on(
+            bend.channel,
+            bend.share,
+            MIRROR_BEND_MSB,
+            MIRROR_BEND_LSB,
+        ));
+    }
 }
 
 impl NativeRunner {
@@ -172,108 +207,11 @@ impl NativeRunner {
         }
     }
 
-    /// Whether the strip bends `slot`: a layer Play Transpose is on for plays it, as its Live
-    /// Inst or from a note mapping, under the same eligibility as Transpose.
-    fn strip_bends_slot(&self, slot: usize) -> bool {
-        (0..LAYER_COUNT).any(|layer| {
-            if !self.play_transpose_layer_on(layer) {
-                return false;
-            }
-            let link = &self.layers[layer].link;
-            [
-                (link.activate.slot, link.activate.action),
-                (link.stable.slot, link.stable.action),
-                (link.deactivate.slot, link.deactivate.action),
-                (link.live_slot, TriggerAction::NoteOn),
-            ]
-            .into_iter()
-            .any(|(played, action)| {
-                played == slot && self.play_transpose_target_eligible(slot, action)
-            })
-        })
-    }
-
     /// A Link LFO's value for slot `index`'s Bend row, or `None` once it stops.
     pub(super) fn set_bend_row_lfo(&mut self, index: usize, value: Option<f64>) {
         if let Some(lfo) = self.slot_bends.lfo.get_mut(index) {
             *lfo = value;
         }
-    }
-
-    /// The strip column `x` (1..=7) goes down: its glide in starts, unless no layer that is on
-    /// plays a slot it can bend, which Transpose refuses the same way.
-    pub(super) fn press_bend_strip(&mut self, x: usize, now: Instant) {
-        if !(0..INSTRUMENT_COUNT).any(|slot| self.strip_bends_slot(slot)) {
-            return;
-        }
-        let percent = STRIP_PERCENT[x - 1];
-        self.slot_bends.strip_held = Some(x);
-        self.glide_strip_to(
-            f32::from(percent) / 100.0,
-            Duration::from_millis(u64::from(self.slot_bends.glide_ms)),
-            now,
-        );
-        self.show_toast(format!("Bend {percent:+}%"));
-    }
-
-    /// The finger lifts: the strip springs back to no bend.
-    pub(super) fn release_bend_strip(&mut self, x: usize, now: Instant) {
-        if self.slot_bends.strip_held == Some(x) {
-            self.slot_bends.strip_held = None;
-            let back = Duration::from_micros(
-                u64::from(self.slot_bends.glide_ms) * 1000 * SPRING_BACK_NUM / SPRING_BACK_DEN,
-            );
-            self.glide_strip_to(0.0, back, now);
-        }
-    }
-
-    pub(super) fn bend_strip_held(&self) -> Option<usize> {
-        self.slot_bends.strip_held
-    }
-
-    fn glide_strip_to(&mut self, target: f32, duration: Duration, now: Instant) {
-        self.advance_bend_strip_at(now);
-        self.slot_bends.strip_glide = Some(StripGlide {
-            from: self.slot_bends.strip,
-            target,
-            started_at: now,
-            duration,
-        });
-        self.advance_bend_strip_at(now);
-    }
-
-    /// When the strip's glide ends, for the host to tick until.
-    pub(super) fn next_bend_strip_deadline(&self) -> Option<Instant> {
-        self.slot_bends
-            .strip_glide
-            .iter()
-            .chain(self.slot_bends.row_ramp.iter().flatten())
-            .filter_map(|glide| glide.started_at.checked_add(glide.duration))
-            .min()
-    }
-
-    /// Moves the strip along its glide to `now` and queues the slots' new positions.
-    pub(super) fn advance_bend_strip_at(&mut self, now: Instant) {
-        let Some(glide) = self.slot_bends.strip_glide else {
-            if self.slot_bends.row_ramp.iter().any(Option::is_some) {
-                self.queue_slot_bends_at(now);
-            }
-            return;
-        };
-        let progress = if glide.duration.is_zero() {
-            1.0
-        } else {
-            (now.saturating_duration_since(glide.started_at)
-                .as_secs_f32()
-                / glide.duration.as_secs_f32())
-            .clamp(0.0, 1.0)
-        };
-        self.slot_bends.strip = glide.from + (glide.target - glide.from) * progress;
-        if progress >= 1.0 {
-            self.slot_bends.strip = glide.target;
-            self.slot_bends.strip_glide = None;
-        }
-        self.queue_slot_bends_at(now);
     }
 
     pub(super) fn queue_slot_bends(&mut self) {
@@ -285,37 +223,74 @@ impl NativeRunner {
     /// one that stops copying its bend to MIDI out (MIDI Drum, Off) leaves its copy at center.
     pub(super) fn queue_slot_bends_at(&mut self, now: Instant) {
         self.advance_midi_row_ramps(now);
+        let mut audio = std::mem::take(&mut self.pending_note_offs.audio);
+        let mut midi = std::mem::take(&mut self.pending_note_offs.midi);
         for slot in 0..INSTRUMENT_COUNT {
-            let fraction = self.slot_bend_fraction(slot);
-            let (want, mirrors) = self.wanted_bend(slot, fraction);
-            let mut sent = self.slot_bends.sent[slot];
-            if let Some(old) =
-                sent.filter(|old| (old.external, old.channel) != (want.external, want.channel))
-            {
-                if old.position != CENTER || old.share != CENTER {
-                    self.send_bend(
-                        SentBend {
-                            position: CENTER,
-                            share: CENTER,
-                            ..old
-                        },
-                        old.share != CENTER,
-                    );
-                }
-                sent = None;
-            }
-            let current = sent.unwrap_or(SentBend {
-                position: CENTER,
-                share: CENTER,
-                ..want
-            });
-            if (current.position, current.share) == (want.position, want.share) {
-                self.slot_bends.sent[slot] = sent.or(Some(current));
-                continue;
-            }
-            self.slot_bends.sent[slot] = Some(want);
-            self.send_bend(want, mirrors || current.share != want.share);
+            self.sync_slot_bend(slot, &mut audio, &mut midi);
         }
+        self.pending_note_offs.audio = audio;
+        self.pending_note_offs.midi = midi;
+    }
+
+    /// A Link Bend lane's tile bend `share` for `slot`, sent into `out` in order with the notes
+    /// around it; it holds until the slot's own bend moves.
+    pub(super) fn play_lane_bend(
+        &mut self,
+        slot: usize,
+        share: u16,
+        out: &mut RoutedMusicalEvents,
+    ) {
+        if slot >= INSTRUMENT_COUNT {
+            return;
+        }
+        let own = self.slot_bend_fraction(slot);
+        let (place, _) = self.wanted_bend(slot, own);
+        self.slot_bends.lane[slot] = Some(LaneBend {
+            share,
+            own,
+            place: (place.external, place.channel),
+        });
+        self.sync_slot_bend(slot, &mut out.audio, &mut out.midi);
+    }
+
+    /// Sends `slot`'s bend into `audio` and `midi` if it moved since it was last sent.
+    fn sync_slot_bend(
+        &mut self,
+        slot: usize,
+        audio: &mut Vec<MusicalEvent>,
+        midi: &mut Vec<MusicalEvent>,
+    ) {
+        let own = self.slot_bend_fraction(slot);
+        let (mut want, mut mirrors) = self.wanted_bend(slot, own);
+        let place = (want.external, want.channel);
+        self.slot_bends.lane[slot] =
+            self.slot_bends.lane[slot].filter(|lane| lane.own == own && lane.place == place);
+        if let Some(lane) = self.slot_bends.lane[slot] {
+            (want, mirrors) = self.wanted_bend(slot, fraction(lane.share));
+        }
+        let mut sent = self.slot_bends.sent[slot];
+        if let Some(old) = sent.filter(|old| (old.external, old.channel) != place) {
+            if old.position != CENTER || old.share != CENTER {
+                let rest = SentBend {
+                    position: CENTER,
+                    share: CENTER,
+                    ..old
+                };
+                send_bend(rest, old.share != CENTER, audio, midi);
+            }
+            sent = None;
+        }
+        let current = sent.unwrap_or(SentBend {
+            position: CENTER,
+            share: CENTER,
+            ..want
+        });
+        if (current.position, current.share) == (want.position, want.share) {
+            self.slot_bends.sent[slot] = sent.or(Some(current));
+            return;
+        }
+        self.slot_bends.sent[slot] = Some(want);
+        send_bend(want, mirrors || current.share != want.share, audio, midi);
     }
 
     /// Where `slot`'s bend goes and at what position, and whether Send MIDI copies it: an internal
@@ -365,26 +340,6 @@ impl NativeRunner {
         }
     }
 
-    fn send_bend(&mut self, bend: SentBend, mirrors: bool) {
-        if bend.external {
-            self.pending_note_offs
-                .midi
-                .extend(cc_pair(bend.channel, bend.position));
-            return;
-        }
-        self.pending_note_offs
-            .audio
-            .extend(cc_pair(bend.channel, bend.position));
-        if mirrors {
-            self.pending_note_offs.audio.extend(cc_pair_on(
-                bend.channel,
-                bend.share,
-                MIRROR_BEND_MSB,
-                MIRROR_BEND_LSB,
-            ));
-        }
-    }
-
     /// A keyboard's pitch bend on `change.channel` bends the Live Inst of its layer.
     pub(super) fn send_keyboard_bend(
         &mut self,
@@ -398,38 +353,27 @@ impl NativeRunner {
         self.messages_without_snapshot()
     }
 
-    /// Sends `slot`'s own bend again, which a Link Bend lane's latched value no longer matches.
-    pub(super) fn resend_slot_bend(&mut self, slot: usize) {
-        self.force_bend_resend(slot);
+    /// A Bend lane switched off: `slot` goes back to its own bend.
+    pub(super) fn forget_lane_bend(&mut self, slot: usize) {
+        self.slot_bends.lane[slot] = None;
         self.queue_slot_bends();
     }
 
-    /// Makes the next queue send `slot`'s bend whatever was sent last, where it was sent: a slot
-    /// that moved since leaves that place at center first.
-    fn force_bend_resend(&mut self, slot: usize) {
-        let place = self.slot_bends.sent[slot].unwrap_or(self.wanted_bend(slot, 0.0).0);
-        self.slot_bends.sent[slot] = Some(SentBend {
-            position: u16::MAX,
-            share: u16::MAX,
-            ..place
-        });
-    }
-
-    /// Sends `slot`'s bend again on the next queue when the slot can bend (any type but Off and
-    /// MIDI Drum, a MIDI Inst. with a channel), and puts the place it last went at center when the
-    /// slot moved: a tile's Bend lane may have bent either without `sent` knowing.
-    pub(super) fn force_resting_bend(&mut self, slot: usize) {
-        let want = self.wanted_bend(slot, 0.0).0;
-        let moved = self.slot_bends.sent[slot]
-            .is_some_and(|old| (old.external, old.channel) != (want.external, want.channel));
-        let instrument = &self.instruments[slot];
-        let can_bend = match instrument.kind {
-            InstrumentType::Midi => instrument.midi_output_channel().is_some(),
-            InstrumentType::MidiDrum | InstrumentType::None => false,
-            _ => true,
-        };
-        if moved || can_bend {
-            self.force_bend_resend(slot);
+    /// Panic: every slot that can bend (any type but Off and MIDI Drum, a MIDI Inst. while its
+    /// MIDI Inst. toggle is on) sends its bend again on the next queue, whatever went last, so
+    /// gear that lost it hears it.
+    pub(super) fn resend_all_bends(&mut self) {
+        for slot in 0..INSTRUMENT_COUNT {
+            let instrument = &self.instruments[slot];
+            let can_bend = match instrument.kind {
+                InstrumentType::Midi => instrument.midi_output_channel().is_some(),
+                InstrumentType::MidiDrum | InstrumentType::None => false,
+                _ => true,
+            };
+            if let Some(sent) = self.slot_bends.sent[slot].as_mut().filter(|_| can_bend) {
+                sent.position = u16::MAX;
+                sent.share = u16::MAX;
+            }
         }
     }
 
@@ -444,18 +388,15 @@ impl NativeRunner {
     pub(super) fn reset_bend_row(&mut self, slot: usize) {
         self.instruments[slot].bend_pct = 0;
         self.slot_bends.lfo[slot] = None;
+        self.slot_bends.lane[slot] = None;
         self.slot_bends.row_shown[slot] = 0.0;
         self.slot_bends.row_ramp[slot] = None;
     }
 
-    /// Panic and a patch load: the live Bend rows and the strip come to rest too, and every slot
-    /// that can bend sends its bend again, so a tile's latched bend goes to no bend as well; a
-    /// slot that moved leaves its old place at center.
+    /// Panic and a patch load: the live Bend rows, the Bend lanes' tile bends and the strip come
+    /// to rest too; a slot the load moved leaves its old place at center.
     pub(super) fn rest_all_bends(&mut self) {
         self.reset_bend_rows();
-        for slot in 0..INSTRUMENT_COUNT {
-            self.force_resting_bend(slot);
-        }
         for slot in 0..INSTRUMENT_COUNT {
             let key = format!("instruments.{slot}.bend");
             self.menu.set_number_value_for_key(&key, 0);

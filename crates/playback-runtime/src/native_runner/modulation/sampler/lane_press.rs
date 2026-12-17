@@ -4,8 +4,9 @@
 
 use super::tile_hits::scale_velocity;
 use super::{
-    cc_events_from_intent, instrument_route, midi_event_channel, press_for_intent, push_control,
-    velocity_from_intent, InstrumentRoute, KeyEvent, KeyPress, RoutedMusicalEvents, Sound,
+    bend_share_from_intent, cc_events_from_intent, instrument_route, midi_event_channel,
+    press_for_intent, push_control, velocity_from_intent, InstrumentRoute, InstrumentType,
+    KeyEvent, KeyPress, RoutedMusicalEvents, Sound,
 };
 use crate::native_runner::instrument_runtime::BASE_TRIGGER_VELOCITY;
 use crate::native_runner::{NativeInstrumentSlot, NativeLinkLayer};
@@ -74,7 +75,8 @@ pub(in crate::native_runner) fn shape_routed_velocities(
     }
 }
 
-/// Pushes the filter controls `sense`'s X/Y lanes send for `intent`'s tile on `slot`.
+/// Pushes the filter controls and the bend `sense`'s X/Y lanes send for `intent`'s tile on
+/// `slot`. A MIDI Drum, which never bends, and a slot that plays nothing get no bend.
 pub(in crate::native_runner) fn push_lane_controls(
     out: &mut RoutedMusicalEvents,
     instruments: &[NativeInstrumentSlot],
@@ -84,15 +86,18 @@ pub(in crate::native_runner) fn push_lane_controls(
 ) {
     let route = instrument_route(instruments, slot);
     let channel = midi_event_channel(instruments, slot);
-    let internal_bend_range = matches!(route, InstrumentRoute::InternalAudio)
-        .then(|| {
-            instruments
-                .get(usize::from(slot))
-                .map(|slot| slot.bend_range)
-        })
-        .flatten();
-    for event in cc_events_from_intent(intent, sense, channel, internal_bend_range) {
+    for event in cc_events_from_intent(intent, sense, channel) {
         push_control(out, route, event);
+    }
+    let bends = !matches!(route, InstrumentRoute::Muted)
+        && instruments
+            .get(usize::from(slot))
+            .is_some_and(|instrument| instrument.kind != InstrumentType::MidiDrum);
+    if let Some(share) = bends
+        .then(|| bend_share_from_intent(intent, sense))
+        .flatten()
+    {
+        out.keys.push(KeyEvent::LaneBend { slot, share });
     }
 }
 

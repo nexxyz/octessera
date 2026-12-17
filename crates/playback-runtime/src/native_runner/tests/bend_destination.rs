@@ -14,7 +14,7 @@ fn bend_row_to(runner: &mut NativeRunner, pct: i16, at: Instant) -> Vec<RunnerMe
     runner.messages_without_snapshot().unwrap()
 }
 
-fn midi_inst_runner() -> NativeRunner {
+pub(super) fn midi_inst_runner() -> NativeRunner {
     let mut runner = super::midi_note_in::keyboard_runner("keys");
     runner.instruments[0].kind = InstrumentType::Midi;
     runner.instruments[0].midi_enabled = true;
@@ -23,7 +23,7 @@ fn midi_inst_runner() -> NativeRunner {
     runner
 }
 
-fn midi_bends_on(messages: &[RunnerMessage], channel: u8) -> usize {
+pub(super) fn midi_bends_on(messages: &[RunnerMessage], channel: u8) -> usize {
     messages
         .iter()
         .filter_map(|message| match message {
@@ -165,80 +165,5 @@ fn panic_and_a_load_send_no_bend_for_off_or_midi_drum_slots() {
             })
             .count();
         assert_eq!(bends, 0, "{messages:?}");
-    }
-}
-
-/// A MIDI Inst. on slot 0 whose layer's Y Bend lane bent its channel from the top row's tile.
-fn lane_bent() -> NativeRunner {
-    let mut runner = midi_inst_runner();
-    runner.layers[0].link.y.bend.enabled = true;
-    runner.rebuild_menu();
-    runner.queue_slot_bends();
-    let press = device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 7 }));
-    device_input(
-        &mut runner,
-        json!({ "type": "grid_release", "x": 2, "y": 7 }),
-    );
-    assert!(midi_bends_on(&press, 2) > 0 && !midi_center_on(&press, 2));
-    runner.messages_without_snapshot().unwrap();
-    runner
-}
-
-/// A load that moves a slot a Bend lane bent leaves its old channel at center.
-#[test]
-fn a_load_moving_a_lane_bent_midi_inst_slot_centers_its_old_channel() {
-    for change in ["channel", "type"] {
-        let mut runner = lane_bent();
-        let mut payload = runner.config_payload();
-        let slot = &mut payload["runtimeConfig"]["instruments"][0];
-        if change == "channel" {
-            slot["midi"]["channel"] = json!(5);
-        } else {
-            slot["type"] = json!("synth");
-        }
-        runner.apply_config_payload(payload).unwrap();
-        let loaded = runner.messages_without_snapshot().unwrap();
-        assert!(midi_center_on(&loaded, 2), "{change}: {loaded:?}");
-    }
-}
-
-/// Panic rests a lane's bend on a slot its layer no longer plays.
-#[test]
-fn panic_centers_a_lane_bend_on_a_slot_the_layer_left() {
-    let mut runner = lane_bent();
-    runner.edit_menu_key("layers.0.link.liveInst", 1).unwrap();
-    runner.messages_without_snapshot().unwrap();
-    assert_ne!(runner.layers[0].link.live_slot, 0);
-    runner
-        .execute_platform_action(crate::native_menu::PlatformAction::MidiPanic)
-        .unwrap();
-    let panic = runner.messages_without_snapshot().unwrap();
-    assert!(midi_center_on(&panic, 2), "{panic:?}");
-}
-
-/// Reset and a factory preset on a slot a Bend lane bent leave its channel at center.
-#[test]
-fn reset_or_a_factory_preset_centers_a_lane_bent_midi_inst_channel() {
-    for reset in [true, false] {
-        let mut runner = lane_bent();
-        let mut messages = if reset {
-            runner
-                .execute_menu_action(NativeMenuAction::ResetInstrument { index: 0 })
-                .unwrap();
-            confirm_current_dialog(&mut runner)
-        } else {
-            runner
-                .execute_confirmed_action(NativeMenuAction::PlatformEffect(
-                    crate::native_menu::PlatformAction::FactoryInstrumentLoad {
-                        kind: crate::native_menu::FactoryLoadKind::SynthPreset,
-                        slot: 0,
-                        id: "organ".into(),
-                    },
-                ))
-                .unwrap();
-            Vec::new()
-        };
-        messages.extend(runner.messages_without_snapshot().unwrap());
-        assert!(midi_center_on(&messages, 2), "reset {reset}: {messages:?}");
     }
 }

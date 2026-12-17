@@ -24,7 +24,18 @@ impl NativeRunner {
         releases_before_presses(&mut events.keys);
         dedupe_note_ons(events, &self.instruments);
         super::note_gate::land_presses(&mut events.keys, &self.instruments, self.clock_bpm());
-        let keys = std::mem::take(&mut events.keys);
+        let mut keys = std::mem::take(&mut events.keys);
+        while let Some(at) = keys
+            .iter()
+            .position(|key| matches!(key, KeyEvent::LaneBend { .. }))
+        {
+            let rest = keys.split_off(at + 1);
+            if let Some(KeyEvent::LaneBend { slot, share }) = keys.pop() {
+                self.held_keys.play(keys, events);
+                self.play_lane_bend(usize::from(slot), share, events);
+            }
+            keys = rest;
+        }
         self.held_keys.play(keys, events);
         for event in &events.midi {
             if let MusicalEvent::NoteOn { channel, .. } = event {

@@ -16,7 +16,7 @@ pub(super) fn releases_before_presses(keys: &mut [KeyEvent]) {
                 continue;
             }
             KeyEvent::Release { .. } | KeyEvent::ReleaseAll { .. } => {}
-            KeyEvent::Press(_) | KeyEvent::Control { .. } => continue,
+            KeyEvent::Press(_) | KeyEvent::Control { .. } | KeyEvent::LaneBend { .. } => continue,
         }
         let first_press = keys[tick_start..index].iter().position(
             |earlier| matches!(earlier, KeyEvent::Press(press) if releases(&keys[index], press)),
@@ -39,7 +39,10 @@ fn releases(event: &KeyEvent, press: &KeyPress) -> bool {
             slots,
             spares_keyboard,
         } => slots & (1 << press.slot) != 0 && !(*spares_keyboard && press.keyboard.is_some()),
-        KeyEvent::Press(_) | KeyEvent::Control { .. } | KeyEvent::NextTick => false,
+        KeyEvent::Press(_)
+        | KeyEvent::Control { .. }
+        | KeyEvent::LaneBend { .. }
+        | KeyEvent::NextTick => false,
     }
 }
 
