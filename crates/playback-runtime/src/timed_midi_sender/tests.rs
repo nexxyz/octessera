@@ -340,7 +340,8 @@ fn an_untimed_message_never_overtakes_a_waiting_stamped_one_of_its_stream() {
 
 /// A live key pressed and let go while a stamped note-off of its note waits: Stop's flush and a
 /// port switch send the waiting untimed note-on before the note-off that ends it, so the gear is
-/// left with nothing held, and a port switch also sends an untimed bend that waited.
+/// left with nothing held; a port switch also sends an untimed bend that waited, and drops an
+/// untimed note-on nothing ends, which would hang on the old port.
 #[test]
 fn a_waiting_untimed_note_on_leaves_before_the_later_note_off_of_its_note() {
     let later = Instant::now() + FAR;
@@ -364,6 +365,7 @@ fn a_waiting_untimed_note_on_leaves_before_the_later_note_off_of_its_note() {
     );
     assert_eq!(schedule.next_due(), None);
     fill(&mut schedule);
+    schedule.push_untimed(later, vec![0x90, 62, 100]);
     assert_eq!(
         schedule.take_note_offs(),
         vec![

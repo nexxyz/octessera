@@ -362,16 +362,30 @@ impl MidiSchedule {
     }
 
     /// Takes the note-offs and the untimed messages that waited behind their stream, in the
-    /// order they were due, for a sink about to change, and drops the rest.
+    /// order they were due, for a sink about to change, and drops the rest: an untimed note-on
+    /// goes only ahead of a later note-off of its note, so the old sink keeps no note sounding.
     fn take_note_offs(&mut self) -> Vec<Vec<u8>> {
-        let mut pending = std::mem::take(&mut self.heap).into_sorted_vec();
-        pending.reverse();
-        pending
-            .into_iter()
-            .map(|Reverse(waiting)| waiting)
-            .filter(|waiting| waiting.untimed || is_note_off(&waiting.bytes))
-            .map(|waiting| waiting.bytes)
-            .collect()
+        let latest_first = std::mem::take(&mut self.heap).into_sorted_vec();
+        let mut taken: Vec<Vec<u8>> = Vec::new();
+        for Reverse(waiting) in latest_first {
+            let bytes = &waiting.bytes;
+            let note_on = bytes.first().is_some_and(|status| status & 0xF0 == 0x90);
+            let kept = if is_note_off(bytes) {
+                true
+            } else if note_on {
+                waiting.untimed
+                    && taken
+                        .iter()
+                        .any(|off| is_note_off(off) && same_note(off, bytes))
+            } else {
+                waiting.untimed
+            };
+            if kept {
+                taken.push(waiting.bytes);
+            }
+        }
+        taken.reverse();
+        taken
     }
 
     /// Takes the note-offs, in time order, then the All Notes Offs, as a MIDI Stop stamps ahead,
