@@ -76,11 +76,36 @@ pub(super) enum DuckSourceTap {
     Post,
 }
 
+/// A rate or time a Mode row can put on the tempo clock: `mode` 0 plays the fixed Hz or ms, 1 a
+/// cycle or length `pulses` clock pulses long. A locked rate also takes its phase from the clock.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(super) struct ClockSync {
+    pub(super) mode: u32,
+    pub(super) pulses: f32,
+    pub(super) lock: bool,
+}
+
+impl ClockSync {
+    /// The fixed Hz or ms value plays.
+    #[cfg(test)]
+    pub(super) const FIXED: Self = Self {
+        mode: 0,
+        pulses: 24.0,
+        lock: true,
+    };
+
+    /// Whether the clock times the value.
+    pub(super) fn is_note(&self) -> bool {
+        self.mode == 1
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) enum FxBusParams {
     None,
     Tremolo {
         rate_hz: f32,
+        rate_sync: ClockSync,
         depth: f32,
     },
     Delay {
@@ -95,6 +120,7 @@ pub(super) enum FxBusParams {
     ModDelay {
         kind: ModDelayKind,
         rate_hz: f32,
+        rate_sync: ClockSync,
         depth_ms: f32,
         base_ms: f32,
         feedback: f32,
@@ -103,6 +129,7 @@ pub(super) enum FxBusParams {
     FilterLfo {
         kind: FilterLfoKind,
         rate_hz: f32,
+        rate_sync: ClockSync,
         depth: f32,
         center_hz: f32,
         q: f32,
@@ -115,10 +142,12 @@ pub(super) enum FxBusParams {
     Glitch {
         chance: f32,
         slice_ms: f32,
+        slice_sync: ClockSync,
         mix: f32,
     },
     AutoPan {
         rate_hz: f32,
+        rate_sync: ClockSync,
         depth: f32,
     },
     Duck {
@@ -128,6 +157,7 @@ pub(super) enum FxBusParams {
         amount: f32,
         attack_ms: f32,
         release_ms: f32,
+        release_sync: ClockSync,
     },
     Saturator {
         drive: f32,
@@ -174,6 +204,7 @@ pub(super) fn compile_fx_bus_params(cfg: &FxBusSlotConfig) -> FxBusParams {
         FxKind::None => FxBusParams::None,
         FxKind::Tremolo => FxBusParams::Tremolo {
             rate_hz: ranged("rateHz", FxParamId::RateHz),
+            rate_sync: rate_sync(&ranged),
             depth: ranged("depthPct", FxParamId::DepthPct),
         },
         FxKind::Delay => FxBusParams::Delay {
@@ -187,8 +218,8 @@ pub(super) fn compile_fx_bus_params(cfg: &FxBusSlotConfig) -> FxBusParams {
         FxKind::Vibrato => mod_delay(cfg, ranged, ModDelayKind::Vibrato),
         FxKind::Chorus => mod_delay(cfg, ranged, ModDelayKind::Chorus),
         FxKind::Flanger => mod_delay(cfg, ranged, ModDelayKind::Flanger),
-        FxKind::FilterLfo => filter_lfo(ranged, FilterLfoKind::FilterLfo),
-        FxKind::Wah => filter_lfo(ranged, FilterLfoKind::Wah),
+        FxKind::FilterLfo => filter_lfo(&ranged, FilterLfoKind::FilterLfo),
+        FxKind::Wah => filter_lfo(&ranged, FilterLfoKind::Wah),
         FxKind::Reverb => FxBusParams::Reverb {
             mix: ranged("mixPct", FxParamId::MixPct),
             decay: ranged("decay", FxParamId::Decay),
@@ -197,10 +228,16 @@ pub(super) fn compile_fx_bus_params(cfg: &FxBusSlotConfig) -> FxBusParams {
         FxKind::Glitch => FxBusParams::Glitch {
             chance: ranged("chancePct", FxParamId::ChancePct),
             slice_ms: ranged("sliceMs", FxParamId::SliceMs),
+            slice_sync: ClockSync {
+                mode: ranged("sliceMode", FxParamId::SliceMode).round() as u32,
+                pulses: ranged("slicePulses", FxParamId::SlicePulses).round(),
+                lock: false,
+            },
             mix: ranged("mixPct", FxParamId::MixPct),
         },
         FxKind::AutoPan => FxBusParams::AutoPan {
             rate_hz: ranged("rateHz", FxParamId::RateHz),
+            rate_sync: rate_sync(&ranged),
             depth: ranged("depthPct", FxParamId::DepthPct),
         },
         FxKind::Duck => FxBusParams::Duck {
@@ -210,6 +247,11 @@ pub(super) fn compile_fx_bus_params(cfg: &FxBusSlotConfig) -> FxBusParams {
             amount: ranged("amountPct", FxParamId::AmountPct),
             attack_ms: ranged("attackMs", FxParamId::AttackMs),
             release_ms: ranged("releaseMs", FxParamId::ReleaseMs),
+            release_sync: ClockSync {
+                mode: ranged("releaseMode", FxParamId::ReleaseMode).round() as u32,
+                pulses: ranged("releasePulses", FxParamId::ReleasePulses).round(),
+                lock: false,
+            },
         },
         FxKind::Saturator => FxBusParams::Saturator {
             drive: ranged("drive", FxParamId::Drive),
@@ -264,6 +306,7 @@ fn mod_delay(
     FxBusParams::ModDelay {
         kind,
         rate_hz: ranged("rateHz", FxParamId::RateHz),
+        rate_sync: rate_sync(&ranged),
         depth_ms: compiled_param(cfg, fx_kind, "depthMs").min(MOD_DELAY_MAX_MS - base_ms),
         base_ms,
         feedback: ranged("feedback", FxParamId::Feedback),
@@ -271,13 +314,23 @@ fn mod_delay(
     }
 }
 
-fn filter_lfo(ranged: impl Fn(&str, FxParamId) -> f32, kind: FilterLfoKind) -> FxBusParams {
+fn filter_lfo(ranged: &impl Fn(&str, FxParamId) -> f32, kind: FilterLfoKind) -> FxBusParams {
     FxBusParams::FilterLfo {
         kind,
         rate_hz: ranged("rateHz", FxParamId::RateHz),
+        rate_sync: rate_sync(ranged),
         depth: ranged("depthPct", FxParamId::DepthPct),
         center_hz: ranged("centerHz", FxParamId::CenterHz),
         q: ranged("q", FxParamId::Q),
+    }
+}
+
+/// An LFO's Rate Mode, Rate Note pulses and Phase Lock.
+fn rate_sync(ranged: &impl Fn(&str, FxParamId) -> f32) -> ClockSync {
+    ClockSync {
+        mode: ranged("rateMode", FxParamId::RateMode).round() as u32,
+        pulses: ranged("ratePulses", FxParamId::RatePulses).round(),
+        lock: ranged("phaseLock", FxParamId::PhaseLock) >= 0.5,
     }
 }
 

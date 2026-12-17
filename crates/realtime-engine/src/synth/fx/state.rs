@@ -73,6 +73,17 @@ pub(in crate::synth) enum FxBusState {
 }
 
 impl FxBusState {
+    /// The phase of a Tremolo, Vibrato, Chorus, Flanger, Filter LFO, Wah or Auto Pan's LFO.
+    pub(in crate::synth) fn lfo_phase_mut(&mut self) -> Option<&mut f32> {
+        match self {
+            FxBusState::Tremolo { phase }
+            | FxBusState::ModDelay { phase, .. }
+            | FxBusState::FilterLfo { phase, .. }
+            | FxBusState::AutoPan { phase, .. } => Some(phase),
+            _ => None,
+        }
+    }
+
     /// Clears the signal history a non-finite sample can leave behind, in place and without
     /// allocating.
     pub(in crate::synth) fn silence(&mut self) {

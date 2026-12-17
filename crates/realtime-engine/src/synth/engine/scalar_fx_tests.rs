@@ -1,3 +1,4 @@
+use crate::synth::fx_params::ClockSync;
 use super::super::fx::{fx_bus_state_from_params, FxBusState, MasterFxState};
 use super::super::fx_param::{FxParamId, FxParamMutation};
 use super::super::fx_params::ModDelayKind;
@@ -195,7 +196,7 @@ fn prepared_delay_geometry_grows_and_declines_without_callback_resize() {
 
     let small = FxBusParams::ModDelay {
         kind: ModDelayKind::Chorus,
-        rate_hz: 0.8,
+        rate_hz: 0.8, rate_sync: ClockSync::FIXED,
         depth_ms: 4.0,
         base_ms: 8.0,
         feedback: 0.2,
@@ -203,7 +204,7 @@ fn prepared_delay_geometry_grows_and_declines_without_callback_resize() {
     };
     let large = FxBusParams::ModDelay {
         kind: ModDelayKind::Chorus,
-        rate_hz: 0.8,
+        rate_hz: 0.8, rate_sync: ClockSync::FIXED,
         depth_ms: 20.0,
         base_ms: 30.0,
         feedback: 0.2,

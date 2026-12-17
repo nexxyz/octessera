@@ -13,7 +13,8 @@ pub(super) fn fx_param_glide_frames(sample_rate: u32) -> u32 {
 /// Levels, gains, feedback, filter centers and Q glide. Rates switch at once because the LFO
 /// phase carries on smoothly anyway; attack and release times, Glitch chance and slice length,
 /// and the Bitcrusher's bits and rate divider are steps or time constants, not levels. Delay
-/// Time, its mode and its note switch here and glide inside the delay line.
+/// Time, its mode and its note switch here and glide inside the delay line. A Mode row, a note
+/// and Phase Lock switch too.
 fn glides(id: FxParamId) -> bool {
     !matches!(
         id,
@@ -27,6 +28,13 @@ fn glides(id: FxParamId) -> bool {
             | FxParamId::TimeMs
             | FxParamId::TimeMode
             | FxParamId::TimePulses
+            | FxParamId::RateMode
+            | FxParamId::RatePulses
+            | FxParamId::PhaseLock
+            | FxParamId::SliceMode
+            | FxParamId::SlicePulses
+            | FxParamId::ReleaseMode
+            | FxParamId::ReleasePulses
     )
 }
 

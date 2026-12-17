@@ -51,6 +51,8 @@ mod idle_chain_tests;
 mod inline_source_executor;
 mod instrument_param_glide;
 #[cfg(test)]
+mod lfo_clock_tests;
+#[cfg(test)]
 mod lifecycle_tests;
 #[cfg(test)]
 mod live_param_glide_cost_tests;

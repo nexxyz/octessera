@@ -1,5 +1,5 @@
 use super::fx::DELAY_MAX_MS;
-use super::fx_params::{FilterLfoKind, FxBusParams, FxKind, ModDelayKind};
+use super::fx_params::{ClockSync, FilterLfoKind, FxBusParams, FxKind, ModDelayKind};
 use serde::{Deserialize, Serialize};
 
 pub use super::scalar_param::ScalarMutation as FxParamMutation;
@@ -41,10 +41,17 @@ pub enum FxParamId {
     TimeMs,
     TimeMode,
     TimePulses,
+    RateMode,
+    RatePulses,
+    PhaseLock,
+    SliceMode,
+    SlicePulses,
+    ReleaseMode,
+    ReleasePulses,
 }
 
 impl FxParamId {
-    pub const ALL: [Self; 33] = [
+    pub const ALL: [Self; 40] = [
         Self::RateHz,
         Self::DepthPct,
         Self::Feedback,
@@ -78,6 +85,13 @@ impl FxParamId {
         Self::TimeMs,
         Self::TimeMode,
         Self::TimePulses,
+        Self::RateMode,
+        Self::RatePulses,
+        Self::PhaseLock,
+        Self::SliceMode,
+        Self::SlicePulses,
+        Self::ReleaseMode,
+        Self::ReleasePulses,
     ];
 
     const fn is_percent(self) -> bool {
@@ -98,7 +112,7 @@ impl FxParamId {
 /// `ALL` lists every id at its discriminant, so a latest-value cell indexes by `id as usize`.
 /// A new id goes last, both in the enum and in `ALL`, so one left out of `ALL` fails here.
 const _: () = {
-    assert!(FxParamId::TimePulses as usize + 1 == FxParamId::ALL.len());
+    assert!(FxParamId::ReleasePulses as usize + 1 == FxParamId::ALL.len());
     let mut index = 0;
     while index < FxParamId::ALL.len() {
         assert!(FxParamId::ALL[index] as usize == index);
@@ -113,6 +127,23 @@ pub(super) const fn fx_param_range(kind: FxKind, id: FxParamId) -> Option<(f32, 
     Some(match (kind, id) {
         (K::Tremolo, P::RateHz) => (0.05, 40.0, 4.0),
         (K::Tremolo, P::DepthPct) => (0.0, 100.0, 60.0),
+        (K::Tremolo, P::RatePulses) => (2.0, 768.0, 12.0),
+        (K::Vibrato | K::Wah, P::RatePulses) => (2.0, 768.0, 24.0),
+        (K::Chorus | K::FilterLfo, P::RatePulses) => (2.0, 768.0, 96.0),
+        (K::Flanger, P::RatePulses) => (2.0, 768.0, 192.0),
+        (K::AutoPan, P::RatePulses) => (2.0, 768.0, 48.0),
+        (
+            K::Tremolo | K::Vibrato | K::Chorus | K::Flanger | K::FilterLfo | K::Wah | K::AutoPan,
+            P::RateMode,
+        ) => (0.0, 1.0, 0.0),
+        (
+            K::Tremolo | K::Vibrato | K::Chorus | K::Flanger | K::FilterLfo | K::Wah | K::AutoPan,
+            P::PhaseLock,
+        ) => (0.0, 1.0, 1.0),
+        (K::Glitch, P::SliceMode) => (0.0, 1.0, 0.0),
+        (K::Glitch, P::SlicePulses) => (2.0, 24.0, 6.0),
+        (K::Duck, P::ReleaseMode) => (0.0, 1.0, 0.0),
+        (K::Duck, P::ReleasePulses) => (2.0, 96.0, 12.0),
         (K::Delay, P::Feedback) => (0.0, 0.98, 0.35),
         (K::Delay, P::MixPct) => (0.0, 100.0, 35.0),
         (K::Delay, P::SpreadPct) => (0.0, 100.0, 0.0),
@@ -234,10 +265,14 @@ pub(super) fn apply_fx_param(
     let value = clamp_fx_param(id, range, value);
     match params {
         FxBusParams::None => FxParamMutation::Rejected,
-        FxBusParams::Tremolo { rate_hz, depth } => match id {
+        FxBusParams::Tremolo {
+            rate_hz,
+            rate_sync,
+            depth,
+        } => match id {
             FxParamId::RateHz => set_f32(rate_hz, value),
             FxParamId::DepthPct => set_f32(depth, value),
-            _ => FxParamMutation::Rejected,
+            _ => set_rate_sync(rate_sync, id, value),
         },
         FxBusParams::Delay {
             time_ms,
@@ -257,6 +292,7 @@ pub(super) fn apply_fx_param(
         },
         FxBusParams::ModDelay {
             rate_hz,
+            rate_sync,
             feedback,
             mix,
             ..
@@ -264,10 +300,11 @@ pub(super) fn apply_fx_param(
             FxParamId::RateHz => set_f32(rate_hz, value),
             FxParamId::Feedback => set_f32(feedback, value),
             FxParamId::MixPct => set_f32(mix, value),
-            _ => FxParamMutation::Rejected,
+            _ => set_rate_sync(rate_sync, id, value),
         },
         FxBusParams::FilterLfo {
             rate_hz,
+            rate_sync,
             depth,
             center_hz,
             q,
@@ -277,7 +314,7 @@ pub(super) fn apply_fx_param(
             FxParamId::CenterHz => set_f32(center_hz, value),
             FxParamId::DepthPct => set_f32(depth, value),
             FxParamId::Q => set_f32(q, value),
-            _ => FxParamMutation::Rejected,
+            _ => set_rate_sync(rate_sync, id, value),
         },
         FxBusParams::Reverb { mix, decay, damp } => match id {
             FxParamId::Decay => set_f32(decay, value),
@@ -288,29 +325,39 @@ pub(super) fn apply_fx_param(
         FxBusParams::Glitch {
             chance,
             slice_ms,
+            slice_sync,
             mix,
         } => match id {
             FxParamId::ChancePct => set_f32(chance, value),
             FxParamId::SliceMs => set_f32(slice_ms, value),
+            FxParamId::SliceMode => set_u32(&mut slice_sync.mode, value.round() as u32),
+            FxParamId::SlicePulses => set_f32(&mut slice_sync.pulses, value.round()),
             FxParamId::MixPct => set_f32(mix, value),
             _ => FxParamMutation::Rejected,
         },
-        FxBusParams::AutoPan { rate_hz, depth } => match id {
+        FxBusParams::AutoPan {
+            rate_hz,
+            rate_sync,
+            depth,
+        } => match id {
             FxParamId::RateHz => set_f32(rate_hz, value),
             FxParamId::DepthPct => set_f32(depth, value),
-            _ => FxParamMutation::Rejected,
+            _ => set_rate_sync(rate_sync, id, value),
         },
         FxBusParams::Duck {
             threshold,
             amount,
             attack_ms,
             release_ms,
+            release_sync,
             ..
         } => match id {
             FxParamId::Threshold => set_f32(threshold, value),
             FxParamId::AmountPct => set_f32(amount, value),
             FxParamId::AttackMs => set_f32(attack_ms, value),
             FxParamId::ReleaseMs => set_f32(release_ms, value),
+            FxParamId::ReleaseMode => set_u32(&mut release_sync.mode, value.round() as u32),
+            FxParamId::ReleasePulses => set_f32(&mut release_sync.pulses, value.round()),
             _ => FxParamMutation::Rejected,
         },
         FxBusParams::Saturator { drive, mix } => match id {
@@ -378,6 +425,24 @@ pub(super) fn apply_fx_param(
             FxParamId::MixPct => set_f32(mix, value),
             _ => FxParamMutation::Rejected,
         },
+    }
+}
+
+/// An LFO's Rate Mode, Rate Note pulses or Phase Lock.
+fn set_rate_sync(sync: &mut ClockSync, id: FxParamId, value: f32) -> FxParamMutation {
+    match id {
+        FxParamId::RateMode => set_u32(&mut sync.mode, value.round() as u32),
+        FxParamId::RatePulses => set_f32(&mut sync.pulses, value.round()),
+        FxParamId::PhaseLock => {
+            let lock = value >= 0.5;
+            if sync.lock == lock {
+                FxParamMutation::Unchanged
+            } else {
+                sync.lock = lock;
+                FxParamMutation::Changed
+            }
+        }
+        _ => FxParamMutation::Rejected,
     }
 }
 

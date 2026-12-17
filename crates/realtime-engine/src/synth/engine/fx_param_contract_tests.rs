@@ -1,3 +1,4 @@
+use crate::synth::fx_params::ClockSync;
 use super::super::super::fx_param::{apply_fx_param, FxParamId, FxParamMutation};
 use super::super::super::fx_params::{
     DuckSource, DuckSourceTap, FilterLfoKind, FxBusParams, ModDelayKind,
@@ -39,6 +40,13 @@ fn fx_param_ids_match_the_exact_camel_case_bridge_names() {
         (FxParamId::TimeMs, "timeMs"),
         (FxParamId::TimeMode, "timeMode"),
         (FxParamId::TimePulses, "timePulses"),
+        (FxParamId::RateMode, "rateMode"),
+        (FxParamId::RatePulses, "ratePulses"),
+        (FxParamId::PhaseLock, "phaseLock"),
+        (FxParamId::SliceMode, "sliceMode"),
+        (FxParamId::SlicePulses, "slicePulses"),
+        (FxParamId::ReleaseMode, "releaseMode"),
+        (FxParamId::ReleasePulses, "releasePulses"),
     ];
     assert_eq!(expected.len(), FxParamId::ALL.len());
     for ((id, name), expected_id) in expected.into_iter().zip(FxParamId::ALL) {
@@ -50,7 +58,7 @@ fn fx_param_ids_match_the_exact_camel_case_bridge_names() {
 #[test]
 fn repeated_and_clamp_equivalent_inputs_are_unchanged() {
     let mut tremolo = FxBusParams::Tremolo {
-        rate_hz: 1.0,
+        rate_hz: 1.0, rate_sync: ClockSync::FIXED,
         depth: 0.5,
     };
     assert_eq!(
@@ -115,6 +123,11 @@ struct FxParamBits {
     variant: u8,
     floats: [u32; 6],
     integers: [usize; 2],
+    sync: [u32; 3],
+}
+
+fn sync_bits(sync: ClockSync) -> [u32; 3] {
+    [sync.mode, sync.pulses.to_bits(), u32::from(sync.lock)]
 }
 
 fn fx_param_bits(params: FxBusParams) -> FxParamBits {
@@ -122,10 +135,12 @@ fn fx_param_bits(params: FxBusParams) -> FxParamBits {
         variant: 0,
         floats: [0; 6],
         integers: [0; 2],
+        sync: [0; 3],
     };
     match params {
         FxBusParams::None => {}
-        FxBusParams::Tremolo { rate_hz, depth } => {
+        FxBusParams::Tremolo { rate_hz, rate_sync, depth } => {
+            bits.sync = sync_bits(rate_sync);
             bits.variant = 1;
             bits.floats[0] = rate_hz.to_bits();
             bits.floats[1] = depth.to_bits();
@@ -148,12 +163,13 @@ fn fx_param_bits(params: FxBusParams) -> FxParamBits {
         }
         FxBusParams::ModDelay {
             kind,
-            rate_hz,
+            rate_hz, rate_sync,
             depth_ms,
             base_ms,
             feedback,
             mix,
         } => {
+            bits.sync = sync_bits(rate_sync);
             bits.variant = 3;
             bits.integers[0] = match kind {
                 ModDelayKind::Vibrato => 0,
@@ -168,11 +184,12 @@ fn fx_param_bits(params: FxBusParams) -> FxParamBits {
         }
         FxBusParams::FilterLfo {
             kind,
-            rate_hz,
+            rate_hz, rate_sync,
             depth,
             center_hz,
             q,
         } => {
+            bits.sync = sync_bits(rate_sync);
             bits.variant = 4;
             bits.integers[0] = match kind {
                 FilterLfoKind::FilterLfo => 0,
@@ -191,15 +208,17 @@ fn fx_param_bits(params: FxBusParams) -> FxParamBits {
         }
         FxBusParams::Glitch {
             chance,
-            slice_ms,
+            slice_ms, slice_sync,
             mix,
         } => {
+            bits.sync = sync_bits(slice_sync);
             bits.variant = 6;
             bits.floats[0] = chance.to_bits();
             bits.floats[1] = slice_ms.to_bits();
             bits.floats[2] = mix.to_bits();
         }
-        FxBusParams::AutoPan { rate_hz, depth } => {
+        FxBusParams::AutoPan { rate_hz, rate_sync, depth } => {
+            bits.sync = sync_bits(rate_sync);
             bits.variant = 7;
             bits.floats[0] = rate_hz.to_bits();
             bits.floats[1] = depth.to_bits();
@@ -210,8 +229,9 @@ fn fx_param_bits(params: FxBusParams) -> FxParamBits {
             threshold,
             amount,
             attack_ms,
-            release_ms,
+            release_ms, release_sync,
         } => {
+            bits.sync = sync_bits(release_sync);
             bits.variant = 8;
             bits.integers[0] = match source {
                 DuckSource::Instrument(index) => index.wrapping_mul(2),
@@ -338,7 +358,7 @@ fn representative_params() -> [FxBusParams; 15] {
     [
         FxBusParams::None,
         FxBusParams::Tremolo {
-            rate_hz: 1.0,
+            rate_hz: 1.0, rate_sync: ClockSync::FIXED,
             depth: 0.5,
         },
         FxBusParams::Delay {
@@ -351,7 +371,7 @@ fn representative_params() -> [FxBusParams; 15] {
         },
         FxBusParams::ModDelay {
             kind: ModDelayKind::Chorus,
-            rate_hz: 1.0,
+            rate_hz: 1.0, rate_sync: ClockSync::FIXED,
             depth_ms: 4.0,
             base_ms: 8.0,
             feedback: 0.2,
@@ -359,7 +379,7 @@ fn representative_params() -> [FxBusParams; 15] {
         },
         FxBusParams::FilterLfo {
             kind: FilterLfoKind::FilterLfo,
-            rate_hz: 1.0,
+            rate_hz: 1.0, rate_sync: ClockSync::FIXED,
             depth: 0.5,
             center_hz: 1_000.0,
             q: 1.0,
@@ -371,11 +391,11 @@ fn representative_params() -> [FxBusParams; 15] {
         },
         FxBusParams::Glitch {
             chance: 0.3,
-            slice_ms: 80.0,
+            slice_ms: 80.0, slice_sync: ClockSync::FIXED,
             mix: 0.3,
         },
         FxBusParams::AutoPan {
-            rate_hz: 1.0,
+            rate_hz: 1.0, rate_sync: ClockSync::FIXED,
             depth: 0.5,
         },
         FxBusParams::Duck {
@@ -384,7 +404,7 @@ fn representative_params() -> [FxBusParams; 15] {
             threshold: 0.5,
             amount: 0.5,
             attack_ms: 8.0,
-            release_ms: 160.0,
+            release_ms: 160.0, release_sync: ClockSync::FIXED,
         },
         FxBusParams::Saturator {
             drive: 1.0,

@@ -24,6 +24,7 @@ impl BusChainOwner {
                 advance_idle_duck(
                     &mut self.slot_state[slot],
                     &self.slot_params[slot],
+                    self.synced[slot].time_ms,
                     peak,
                     idle.len(),
                     sample_rate,
@@ -40,8 +41,7 @@ impl BusChainOwner {
             .iter()
             .take(self.active_slot_count)
             .map(|&slot| match self.slot_params[slot] {
-                FxBusParams::Delay { .. } => self.synced[slot].time_ms,
-                FxBusParams::Glitch { slice_ms, .. } => slice_ms,
+                FxBusParams::Delay { .. } | FxBusParams::Glitch { .. } => self.synced[slot].time_ms,
                 _ => 0.0,
             })
             .fold(0.0_f32, f32::max);

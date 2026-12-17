@@ -237,27 +237,21 @@ pub(super) fn glitch_state(sample_rate: u32) -> FxBusState {
 }
 
 /// Moves an idle bus's Duck envelope over `frames` toward the sidechain's peak in that span, in
-/// one step, so the pump keeps time while the ducked bus itself is silent.
+/// one step, so the pump keeps time while the ducked bus itself is silent. `release_ms` is the
+/// Release the slot plays, fixed or on the clock.
 pub(in crate::synth) fn advance_idle_duck(
     state: &mut FxBusState,
     params: &FxBusParams,
+    release_ms: f32,
     source_peak: f32,
     frames: usize,
     sample_rate: u32,
 ) {
-    let (
-        FxBusState::Duck { env },
-        FxBusParams::Duck {
-            attack_ms,
-            release_ms,
-            ..
-        },
-    ) = (state, params)
-    else {
+    let (FxBusState::Duck { env }, FxBusParams::Duck { attack_ms, .. }) = (state, params) else {
         return;
     };
     let x = source_peak.min(1.0);
-    let ms = if x > *env { *attack_ms } else { *release_ms };
+    let ms = if x > *env { *attack_ms } else { release_ms };
     let coef = 1.0 / (ms / 1000.0 * sample_rate as f32).max(1.0);
     *env = x + (*env - x) * (1.0 - coef).powi(frames as i32);
 }

@@ -1,5 +1,6 @@
 use super::*;
 use crate::synth::fx::fx_bus_state_from_params;
+use crate::synth::fx_params::ClockSync;
 
 const SAMPLE_RATE: u32 = 48_000;
 
@@ -8,6 +9,7 @@ fn tremolo_gain_swings_from_full_level_down_by_the_depth() {
     let depth = 0.6;
     let params = FxBusParams::Tremolo {
         rate_hz: 1.0,
+        rate_sync: ClockSync::FIXED,
         depth,
     };
     let mut state = fx_bus_state_from_params(&params, SAMPLE_RATE);
@@ -43,6 +45,7 @@ fn auto_pan_passes_the_signal_and_moves_its_position_with_the_lfo() {
     for depth in [1.0, 0.5] {
         let params = FxBusParams::AutoPan {
             rate_hz: 1.0,
+            rate_sync: ClockSync::FIXED,
             depth,
         };
         let mut state = fx_bus_state_from_params(&params, SAMPLE_RATE);
@@ -101,6 +104,7 @@ fn duck_reaches_the_amount_at_the_threshold_from_half_of_it() {
             amount,
             attack_ms: 1.0,
             release_ms: 1.0,
+            release_sync: ClockSync::FIXED,
         };
         let mut state = fx_bus_state_from_params(&params, SAMPLE_RATE);
         let mut output = 0.0;

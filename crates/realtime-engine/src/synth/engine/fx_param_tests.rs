@@ -1,9 +1,10 @@
+use crate::synth::fx_params::ClockSync;
 use super::super::super::fx_param::{apply_fx_param, FxParamId, FxParamMutation};
 use super::super::super::fx_params::{FxBusParams, ModDelayKind};
 
 #[test]
 fn fx_param_id_is_a_closed_camel_case_whitelist() {
-    assert_eq!(FxParamId::ALL.len(), 33);
+    assert_eq!(FxParamId::ALL.len(), 40);
     for id in FxParamId::ALL {
         let encoded = serde_json::to_string(&id).expect("FX parameter id serializes");
         let decoded: FxParamId = serde_json::from_str(&encoded).expect("FX parameter id parses");
@@ -22,7 +23,7 @@ fn fx_param_id_is_a_closed_camel_case_whitelist() {
 #[test]
 fn every_whitelisted_fx_param_has_owned_clamping_and_compatibility() {
     let mut tremolo = FxBusParams::Tremolo {
-        rate_hz: 1.0,
+        rate_hz: 1.0, rate_sync: ClockSync::FIXED,
         depth: 0.5,
     };
     assert_changed(&mut tremolo, FxParamId::RateHz, 100.0);
@@ -49,7 +50,7 @@ fn every_whitelisted_fx_param_has_owned_clamping_and_compatibility() {
 
     let mut mod_delay = FxBusParams::ModDelay {
         kind: ModDelayKind::Chorus,
-        rate_hz: 1.0,
+        rate_hz: 1.0, rate_sync: ClockSync::FIXED,
         depth_ms: 4.0,
         base_ms: 8.0,
         feedback: 0.2,
@@ -65,7 +66,7 @@ fn every_whitelisted_fx_param_has_owned_clamping_and_compatibility() {
 
     let mut filter = FxBusParams::FilterLfo {
         kind: super::super::super::fx_params::FilterLfoKind::FilterLfo,
-        rate_hz: 1.0,
+        rate_hz: 1.0, rate_sync: ClockSync::FIXED,
         depth: 0.5,
         center_hz: 1_000.0,
         q: 1.0,
@@ -93,7 +94,7 @@ fn every_whitelisted_fx_param_has_owned_clamping_and_compatibility() {
 
     let mut glitch = FxBusParams::Glitch {
         chance: 0.3,
-        slice_ms: 80.0,
+        slice_ms: 80.0, slice_sync: ClockSync::FIXED,
         mix: 0.3,
     };
     assert_changed(&mut glitch, FxParamId::ChancePct, -1.0);
@@ -104,7 +105,7 @@ fn every_whitelisted_fx_param_has_owned_clamping_and_compatibility() {
     assert_eq!(glitch_mix(&glitch), 1.0);
 
     let mut auto_pan = FxBusParams::AutoPan {
-        rate_hz: 1.0,
+        rate_hz: 1.0, rate_sync: ClockSync::FIXED,
         depth: 0.5,
     };
     assert_changed(&mut auto_pan, FxParamId::RateHz, -1.0);
@@ -118,7 +119,7 @@ fn every_whitelisted_fx_param_has_owned_clamping_and_compatibility() {
         threshold: 0.5,
         amount: 0.5,
         attack_ms: 8.0,
-        release_ms: 160.0,
+        release_ms: 160.0, release_sync: ClockSync::FIXED,
     };
     assert_changed(&mut duck, FxParamId::Threshold, -1.0);
     assert_eq!(duck_threshold(&duck), 0.0);

@@ -21,11 +21,9 @@ impl SynthEngine {
         self.tempo_clock.anchor(anchor, frame);
     }
 
-    /// The tempo clock's tempo at the first frame of the block about to render.
-    pub(super) fn block_tempo_bpm(&self) -> f32 {
-        let mut clock = self.tempo_clock;
-        clock.advance_to(self.sample_clock);
-        clock.bpm()
+    /// The tempo clock at the first frame of the block about to render.
+    pub(super) fn block_tempo(&self) -> crate::synth::tempo_clock::BlockTempo {
+        self.tempo_clock.block_at(self.sample_clock)
     }
 
     /// The tempo clock's tempo at the first frame of the block an event applies to, anchors sent

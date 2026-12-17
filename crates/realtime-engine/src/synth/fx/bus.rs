@@ -12,30 +12,29 @@ pub(in crate::synth) fn process_fx_bus_slot(
 ) -> f32 {
     match *params {
         FxBusParams::None => input,
-        FxBusParams::Tremolo { rate_hz, depth } => {
+        FxBusParams::Tremolo { depth, .. } => {
             let FxBusState::Tremolo { phase } = state else {
                 *state = FxBusState::Tremolo { phase: 0.0 };
                 return input;
             };
             let gain = (1.0 - depth) + depth * ((crate::sine::sin_radians(*phase) + 1.0) * 0.5);
-            *phase = wrap_phase(*phase + 2.0 * PI * rate_hz / sample_rate as f32);
+            *phase = wrap_phase(*phase + 2.0 * PI * synced.rate_hz / sample_rate as f32);
             input * gain
         }
         FxBusParams::Delay { feedback, mix, .. } => {
             process_delay(state, input, synced.time_ms, feedback, mix, sample_rate)
         }
         FxBusParams::ModDelay {
-            rate_hz,
             depth_ms,
             base_ms,
             feedback,
             mix,
-            kind: _,
+            ..
         } => process_mod_delay(
             state,
             input,
             ModDelayParams {
-                rate_hz,
+                rate_hz: synced.rate_hz,
                 depth_ms,
                 base_ms,
                 feedback,
@@ -45,16 +44,16 @@ pub(in crate::synth) fn process_fx_bus_slot(
         ),
         FxBusParams::FilterLfo {
             kind,
-            rate_hz,
             depth,
             center_hz,
             q,
+            ..
         } => process_filter_lfo(
             state,
             input,
             FilterLfoParams {
                 kind,
-                rate_hz,
+                rate_hz: synced.rate_hz,
                 depth,
                 center_hz,
                 q,
@@ -77,12 +76,10 @@ pub(in crate::synth) fn process_fx_bus_slot(
                 .fold(0.0, |wet, delayed| wet + delayed);
             crossfade(input, wet * 0.25, mix).clamp(-1.5, 1.5)
         }
-        FxBusParams::Glitch {
-            chance,
-            slice_ms,
-            mix,
-        } => process_glitch(state, input, chance, slice_ms, mix, sample_rate),
-        FxBusParams::AutoPan { rate_hz, depth } => {
+        FxBusParams::Glitch { chance, mix, .. } => {
+            process_glitch(state, input, chance, synced.time_ms, mix, sample_rate)
+        }
+        FxBusParams::AutoPan { depth, .. } => {
             let FxBusState::AutoPan { phase, pos } = state else {
                 *state = FxBusState::AutoPan {
                     phase: 0.0,
@@ -91,14 +88,13 @@ pub(in crate::synth) fn process_fx_bus_slot(
                 return input;
             };
             *pos = 0.5 + (crate::sine::sin_radians(*phase) * 0.5 * depth);
-            *phase = wrap_phase(*phase + 2.0 * PI * rate_hz / sample_rate as f32);
+            *phase = wrap_phase(*phase + 2.0 * PI * synced.rate_hz / sample_rate as f32);
             input
         }
         FxBusParams::Duck {
             threshold,
             amount,
             attack_ms,
-            release_ms,
             ..
         } => process_duck_source(
             state,
@@ -107,7 +103,7 @@ pub(in crate::synth) fn process_fx_bus_slot(
                 threshold,
                 amount,
                 attack_ms,
-                release_ms,
+                release_ms: synced.time_ms,
             },
             resolved_duck_source,
             sample_rate,

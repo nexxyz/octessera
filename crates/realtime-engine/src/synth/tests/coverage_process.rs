@@ -6,6 +6,7 @@ use super::super::fx::{
 use super::super::fx_params::{
     DuckSource, DuckSourceTap, FilterLfoKind, FxBusParams, ModDelayKind,
 };
+use crate::synth::fx_params::ClockSync;
 
 #[test]
 fn fx_state_factories_and_matchers_cover_supported_variants() {
@@ -13,6 +14,7 @@ fn fx_state_factories_and_matchers_cover_supported_variants() {
         FxBusParams::None,
         FxBusParams::Tremolo {
             rate_hz: 2.0,
+            rate_sync: ClockSync::FIXED,
             depth: 0.5,
         },
         FxBusParams::Delay {
@@ -26,6 +28,7 @@ fn fx_state_factories_and_matchers_cover_supported_variants() {
         FxBusParams::ModDelay {
             kind: ModDelayKind::Chorus,
             rate_hz: 0.5,
+            rate_sync: ClockSync::FIXED,
             depth_ms: 3.0,
             base_ms: 8.0,
             feedback: 0.0,
@@ -34,6 +37,7 @@ fn fx_state_factories_and_matchers_cover_supported_variants() {
         FxBusParams::FilterLfo {
             kind: FilterLfoKind::FilterLfo,
             rate_hz: 0.5,
+            rate_sync: ClockSync::FIXED,
             depth: 0.7,
             center_hz: 1_000.0,
             q: 0.8,
@@ -46,10 +50,12 @@ fn fx_state_factories_and_matchers_cover_supported_variants() {
         FxBusParams::Glitch {
             chance: 1.0,
             slice_ms: 10.0,
+            slice_sync: ClockSync::FIXED,
             mix: 0.6,
         },
         FxBusParams::AutoPan {
             rate_hz: 0.5,
+            rate_sync: ClockSync::FIXED,
             depth: 1.0,
         },
         FxBusParams::Duck {
@@ -59,6 +65,7 @@ fn fx_state_factories_and_matchers_cover_supported_variants() {
             amount: 0.5,
             attack_ms: 10.0,
             release_ms: 50.0,
+            release_sync: ClockSync::FIXED,
         },
         FxBusParams::Saturator {
             drive: 2.0,
@@ -173,6 +180,7 @@ fn process_fx_paths_stay_finite_across_bus_and_master_slots() {
         FxBusParams::None,
         FxBusParams::Tremolo {
             rate_hz: 2.0,
+            rate_sync: ClockSync::FIXED,
             depth: 0.8,
         },
         FxBusParams::Delay {
@@ -186,6 +194,7 @@ fn process_fx_paths_stay_finite_across_bus_and_master_slots() {
         FxBusParams::ModDelay {
             kind: ModDelayKind::Chorus,
             rate_hz: 0.7,
+            rate_sync: ClockSync::FIXED,
             depth_ms: 4.0,
             base_ms: 8.0,
             feedback: 0.2,
@@ -194,6 +203,7 @@ fn process_fx_paths_stay_finite_across_bus_and_master_slots() {
         FxBusParams::FilterLfo {
             kind: FilterLfoKind::Wah,
             rate_hz: 1.2,
+            rate_sync: ClockSync::FIXED,
             depth: 0.7,
             center_hz: 900.0,
             q: 6.0,
@@ -206,10 +216,12 @@ fn process_fx_paths_stay_finite_across_bus_and_master_slots() {
         FxBusParams::Glitch {
             chance: 1.0,
             slice_ms: 8.0,
+            slice_sync: ClockSync::FIXED,
             mix: 1.0,
         },
         FxBusParams::AutoPan {
             rate_hz: 0.5,
+            rate_sync: ClockSync::FIXED,
             depth: 1.0,
         },
         FxBusParams::Duck {
@@ -219,6 +231,7 @@ fn process_fx_paths_stay_finite_across_bus_and_master_slots() {
             amount: 0.6,
             attack_ms: 5.0,
             release_ms: 20.0,
+            release_sync: ClockSync::FIXED,
         },
         FxBusParams::Saturator {
             drive: 2.0,

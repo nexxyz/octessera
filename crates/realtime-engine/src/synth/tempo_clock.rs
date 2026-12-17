@@ -71,6 +71,43 @@ pub(crate) fn pulse_frames(pulses: f32, bpm: f32, sample_rate: u32) -> f32 {
     pulses * 60.0 * sample_rate as f32 / (bpm * PULSES_PER_BEAT)
 }
 
+/// The rate of a cycle `pulses` clock pulses long at `bpm`: the one rate formula every synced
+/// rate uses.
+pub(crate) fn pulse_hz(pulses: f32, bpm: f32) -> f32 {
+    bpm * PULSES_PER_BEAT / (60.0 * pulses)
+}
+
+/// The clock at a block's first frame: lengths and free rates at `bpm`, and the `pulse` sounding
+/// there with the `phase_bpm` it moves at, which a phase-locked LFO follows.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct BlockTempo {
+    pub(crate) bpm: f32,
+    pub(crate) pulse: f64,
+    pub(crate) phase_bpm: f64,
+}
+
+impl BlockTempo {
+    /// A steady `bpm` from pulse 0.
+    #[cfg(test)]
+    pub(crate) fn steady(bpm: f32) -> Self {
+        Self {
+            bpm,
+            pulse: 0.0,
+            phase_bpm: f64::from(bpm),
+        }
+    }
+
+    /// How far through a cycle `pulses` long the clock is, in turns from 0 up to 1.
+    pub(crate) fn cycle_turns(&self, pulses: f32) -> f64 {
+        (self.pulse / f64::from(pulses)).rem_euclid(1.0)
+    }
+
+    /// The rate of a cycle `pulses` long at the phase tempo.
+    pub(crate) fn phase_hz(&self, pulses: f32) -> f64 {
+        self.phase_bpm * f64::from(PULSES_PER_BEAT) / (60.0 * f64::from(pulses))
+    }
+}
+
 /// Anchors whose frame is still ahead that the clock holds: a routing-tree source renders a block
 /// ahead of the master, so anchors of two blocks can wait at once, at most one a pulse plus a
 /// retime each.
@@ -180,6 +217,16 @@ impl TempoClock {
     /// The tempo lengths follow, as the last anchor the clock advanced to set it.
     pub(crate) fn bpm(&self) -> f32 {
         self.current.bpm
+    }
+
+    /// The clock at `frame`, the first frame of a block, with the anchors reached by then.
+    pub(crate) fn block_at(mut self, frame: u64) -> BlockTempo {
+        self.advance_to(frame);
+        BlockTempo {
+            bpm: self.current.bpm,
+            pulse: self.current.pulse_at(frame, self.sample_rate),
+            phase_bpm: self.current.phase_bpm,
+        }
     }
 
     /// The pulse sounding at `frame`.

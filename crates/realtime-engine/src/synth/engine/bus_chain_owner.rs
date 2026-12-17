@@ -3,6 +3,7 @@ use super::super::fx::{fx_bus_state_can_preserve, process_fx_bus_slot, FxBusStat
 use super::super::fx_param::{FxParamId, FxParamMutation};
 use super::super::fx_param_glide::FxSlotGlides;
 use super::super::fx_params::{FxBusParams, FxKind};
+use super::super::tempo_clock::BlockTempo;
 use super::super::types::BUS_SLOTS_PER_BUS;
 #[cfg(feature = "routing-tree-executor")]
 use super::source_worker_load::SOURCE_WORKER_MAX_COST_UNITS;
@@ -237,21 +238,19 @@ impl BusChainOwner {
         (processed, auto_pan_pos)
     }
 
-    /// Resolves each active slot's clock-timed values at the tempo `bpm` of the block about to
-    /// run.
-    pub(super) fn follow_tempo(&mut self, bpm: f32, sample_rate: u32) {
+    /// Resolves each active slot's clock-timed values at the `tempo` of the block about to run,
+    /// a locked LFO's phase included.
+    pub(super) fn follow_tempo(&mut self, tempo: &BlockTempo, sample_rate: u32) {
         for slot in self
             .active_slot_indices
             .iter()
             .take(self.active_slot_count)
             .copied()
         {
-            self.synced[slot].follow(
-                &self.slot_params[slot],
-                &mut self.slot_state[slot],
-                bpm,
-                sample_rate,
-            );
+            let synced = &mut self.synced[slot];
+            let (params, state) = (&self.slot_params[slot], &mut self.slot_state[slot]);
+            synced.follow(params, state, tempo.bpm, sample_rate);
+            synced.lock_phase(params, state, tempo);
         }
     }
 
@@ -262,7 +261,8 @@ impl BusChainOwner {
         resolved_duck: &[f32; BUS_SLOTS_PER_BUS],
         sample_rate: u32,
     ) -> BusChainFrameOutput {
-        self.follow_tempo(crate::synth::tempo_clock::DEFAULT_BPM, sample_rate);
+        let tempo = BlockTempo::steady(crate::synth::tempo_clock::DEFAULT_BPM);
+        self.follow_tempo(&tempo, sample_rate);
         let mut spread = 0.0;
         let (mono, auto_pan_pos) =
             self.process_frame(input, |slot| resolved_duck[slot], sample_rate, &mut spread);
