@@ -239,6 +239,26 @@ fn a_load_lands_a_locked_lfo_on_the_beat() {
     assert!(frames_off_the_beat(phase(&engine), pulse, 120.0).abs() <= 1.0);
 }
 
+/// A load that keeps the slot but moves its locked note lands it on the new note's grid at once.
+#[test]
+fn a_load_moving_a_locked_note_lands_on_its_new_grid_at_once() {
+    let mut engine = holding("tremolo", &locked_quarter());
+    for _ in 0..7 {
+        render(&mut engine);
+    }
+    let half = [
+        ("rateMode", json!(1)),
+        ("ratePulses", json!(48)),
+        ("phaseLock", json!(1)),
+    ];
+    engine.set_instruments(config("tremolo", &half));
+    render(&mut engine);
+    let pulse = engine.sample_clock as f64 * 48.0 / f64::from(SAMPLE_RATE);
+    let expected = TAU * ((pulse / 48.0) + 0.75).rem_euclid(1.0);
+    let off = (phase(&engine) - expected).rem_euclid(TAU);
+    assert!(off.min(TAU - off) < 1.0e-3, "{off} rad off the 1/2 grid");
+}
+
 #[test]
 fn a_clamped_locked_lfo_only_advances_and_glides_back_once_in_range() {
     let fastest = [
