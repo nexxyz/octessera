@@ -346,6 +346,12 @@ fn remove_stage_root(path: &Path) {
 #[cfg(test)]
 mod close_race_tests;
 #[cfg(test)]
+mod export_gate_hold_tests;
+#[cfg(test)]
+mod export_gate_session_tests;
+#[cfg(test)]
+mod export_gate_stop_tests;
+#[cfg(test)]
 mod export_gate_tests;
 #[cfg(test)]
 mod lifecycle_tests;
