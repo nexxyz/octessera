@@ -136,9 +136,9 @@ impl NativeRunner {
                 instrument_slot,
                 sample_slot,
             } => {
+                self.select_sample_slot(instrument_slot, sample_slot);
                 self.grid_assign = Some(GridAssign::Sample {
                     slot: instrument_slot,
-                    sample_slot,
                 });
                 self.show_toast(format!("S{}: press tiles to assign", sample_slot + 1));
                 Ok(None)

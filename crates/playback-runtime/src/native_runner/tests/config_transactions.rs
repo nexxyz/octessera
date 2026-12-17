@@ -183,10 +183,7 @@ pub(crate) fn rejected_candidate_leaves_runtime_state_and_revisions_unchanged() 
         voice_id: "momentary-fx:0:0".into(),
         edits: Default::default(),
     }];
-    runner.grid_assign = Some(GridAssign::Sample {
-        slot: 1,
-        sample_slot: 2,
-    });
+    runner.grid_assign = Some(GridAssign::Sample { slot: 1 });
     let before_payload = runner.config_payload();
     let before_snapshot = runner.snapshot().unwrap();
     let before_transport = runner.transport.clone();

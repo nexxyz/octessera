@@ -13,11 +13,35 @@ impl NativeRunner {
         {
             return;
         }
-        self.grid_assign = Some(GridAssign::Drum {
-            slot,
-            voice: voice as u8,
-        });
+        if self.drum_selected_voices[slot] != voice {
+            self.drum_selected_voices[slot] = voice;
+            self.show_instrument_rows_keeping_cursor(slot);
+            self.rebase_and_recompose_modulation_key(&format!("instruments.{slot}.drum.voice"));
+        }
+        self.grid_assign = Some(GridAssign::Drum { slot });
         self.show_toast(format!("V{}: press tiles to assign", voice + 1));
+    }
+
+    /// Selects Sample Slot `sample_slot` of sampler `slot` as its row does, for an Assign that
+    /// stamps it.
+    pub(super) fn select_sample_slot(&mut self, slot: usize, sample_slot: usize) {
+        let Some(instrument) = self
+            .instruments
+            .get_mut(slot)
+            .filter(|instrument| instrument.kind == InstrumentType::Sampler)
+        else {
+            return;
+        };
+        let sample_slot = sample_slot.min(7);
+        if instrument.selected_sample_slot == sample_slot {
+            return;
+        }
+        instrument.selected_sample_slot = sample_slot;
+        self.show_sampler_rows_for_slot(slot);
+        self.rebase_and_recompose_modulation_key(&format!(
+            "instruments.{slot}.sample.selectedSlot"
+        ));
+        self.mark_fast_autosave_dirty();
     }
 
     pub(super) fn preview_drum_voice(&mut self, slot: usize, voice: usize) {

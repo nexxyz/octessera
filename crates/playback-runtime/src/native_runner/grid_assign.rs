@@ -6,9 +6,17 @@ use crate::native_menu::section_labels::{BUILD_LABEL, LINK_LABEL, PLAY_LABEL, SH
 #[derive(Clone, Debug, PartialEq)]
 pub(super) enum GridAssign {
     PlayFx(super::play_fx::config::PlayFxConfig),
-    Sample { slot: usize, sample_slot: usize },
-    Drum { slot: usize, voice: u8 },
-    MidiDrum { slot: usize },
+    /// Stamps the instrument's Sample Slot as it is at each press.
+    Sample {
+        slot: usize,
+    },
+    /// Stamps the kit's selected Voice as it is at each press.
+    Drum {
+        slot: usize,
+    },
+    MidiDrum {
+        slot: usize,
+    },
     TriggerProbability(usize),
     DelayStamp(usize),
     NoteStamp(usize),
@@ -22,10 +30,12 @@ impl NativeRunner {
         match self.grid_assign {
             None => return false,
             Some(GridAssign::PlayFx(_)) => self.handle_play_fx_assignment_grid_press(x, y),
-            Some(GridAssign::Sample { slot, sample_slot }) => {
+            Some(GridAssign::Sample { slot }) => {
+                let sample_slot = self.assigned_sample_slot(slot);
                 self.handle_sample_assignment_grid_press(slot, sample_slot, x, y);
             }
-            Some(GridAssign::Drum { slot, voice }) => {
+            Some(GridAssign::Drum { slot }) => {
+                let voice = self.assigned_drum_voice(slot);
                 self.handle_drum_assignment_grid_press(slot, voice, x, y);
             }
             Some(GridAssign::MidiDrum { slot }) => {
@@ -86,6 +96,18 @@ impl NativeRunner {
         if let Some(tile) = map.get_mut(y * GRID_WIDTH + x) {
             *tile = value;
         }
+    }
+
+    /// The Sample Slot a Sample Assign on instrument `slot` stamps now.
+    pub(super) fn assigned_sample_slot(&self, slot: usize) -> usize {
+        self.instruments
+            .get(slot)
+            .map_or(0, |instrument| instrument.selected_sample_slot)
+    }
+
+    /// The Voice a Drum Assign on instrument `slot` stamps now.
+    pub(super) fn assigned_drum_voice(&self, slot: usize) -> u8 {
+        self.drum_selected_voices.get(slot).copied().unwrap_or(0) as u8
     }
 
     pub(super) fn enter_root_group(&mut self, label: Option<&str>) {

@@ -34,13 +34,7 @@ fn sampler_assign_drops_the_auto_map_from_caps_hints_and_turns_but_keeps_manual_
         &mut runner,
         json!({ "type": "encoder_press", "id": "aux1" }),
     );
-    assert_eq!(
-        runner.grid_assign,
-        Some(GridAssign::Sample {
-            slot: 0,
-            sample_slot: 0
-        })
-    );
+    assert_eq!(runner.grid_assign, Some(GridAssign::Sample { slot: 0 }));
     assert!(row_caps(&runner).is_empty());
     for (layer, index) in [("normal", 0), ("normal", 1), ("shift", 0), ("shift", 1)] {
         assert_eq!(

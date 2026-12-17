@@ -63,14 +63,11 @@ fn entering_an_assign_mode_replaces_the_previous_one() {
                 instrument_slot: 3,
                 sample_slot: 1,
             },
-            GridAssign::Sample {
-                slot: 3,
-                sample_slot: 1,
-            },
+            GridAssign::Sample { slot: 3 },
         ),
         (
             PlatformAction::DrumAssign { slot: 0, voice: 4 },
-            GridAssign::Drum { slot: 0, voice: 4 },
+            GridAssign::Drum { slot: 0 },
         ),
         (
             PlatformAction::MidiDrumAssign(1),
@@ -89,10 +86,7 @@ fn entering_an_assign_mode_replaces_the_previous_one() {
         &mut runner,
         PlatformAction::DrumAssign { slot: 0, voice: 1 },
     );
-    assert_eq!(
-        runner.grid_assign,
-        Some(GridAssign::Drum { slot: 0, voice: 1 })
-    );
+    assert_eq!(runner.grid_assign, Some(GridAssign::Drum { slot: 0 }));
 }
 
 #[test]
@@ -192,4 +186,54 @@ fn opening_a_play_page_leaves_the_patch_unchanged() {
         );
         assert!(!runner.config_dirty, "{page}");
     }
+}
+
+/// A Voice or Sample Slot turned while Assign runs is what the next tiles take, as a MIDI Drum's
+/// Note turned while its Assign runs is.
+#[test]
+fn assign_stamps_the_voice_or_sample_slot_selected_now() {
+    let mut runner = drum_runner();
+    runner.edit_menu_key("instruments.2.type", 1).unwrap();
+    runner.rebuild_menu();
+    assert_eq!(runner.instruments[2].kind, InstrumentType::Sampler);
+
+    let assign = format!("drum.assign.0.{}", runner.drum_selected_voices[0]);
+    assert!(runner.menu.focus_item_key(&assign), "{assign}");
+    device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
+    runner.edit_menu_key("instruments.0.drum.voice", 2).unwrap();
+    device_input(&mut runner, json!({ "type": "grid_press", "x": 1, "y": 1 }));
+    let stamped = runner.instruments[0].drum_config["assignments"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|tile| tile["x"] == 1 && tile["y"] == 1)
+        .cloned()
+        .unwrap();
+    assert_eq!(stamped["voice"], json!(runner.drum_selected_voices[0]));
+    assert_eq!(runner.drum_selected_voices[0], 2);
+    back(&mut runner);
+
+    let assign = format!(
+        "sample.assign.2.{}",
+        runner.instruments[2].selected_sample_slot
+    );
+    assert!(runner.menu.focus_item_key(&assign), "{assign}");
+    device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
+    runner
+        .edit_menu_key("instruments.2.sample.selectedSlot", 3)
+        .unwrap();
+    device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 2 }));
+    let stamped = runner.instruments[2]
+        .sample_assignments
+        .iter()
+        .find(|tile| (tile.x, tile.y) == (2, 2))
+        .map(|tile| tile.sample_slot);
+    assert_eq!(runner.instruments[2].selected_sample_slot, 3);
+    assert_eq!(stamped, Some(3));
 }

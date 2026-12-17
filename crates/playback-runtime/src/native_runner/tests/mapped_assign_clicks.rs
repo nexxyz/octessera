@@ -139,9 +139,10 @@ fn bound_drum_midi_drum_and_note_assigns_wait_for_a_tile_and_are_not_active_on_a
 
     bind_aux1_click(&mut runner, "drum_assign.0.2");
     click_aux1(&mut runner);
+    assert_eq!(runner.grid_assign, Some(GridAssign::Drum { slot: 0 }));
     assert_eq!(
-        runner.grid_assign,
-        Some(GridAssign::Drum { slot: 0, voice: 2 })
+        runner.drum_selected_voices[0], 2,
+        "the bound voice is selected"
     );
     runner.grid_assign = None;
     runner.instruments[0].kind = InstrumentType::Synth;

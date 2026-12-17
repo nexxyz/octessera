@@ -423,7 +423,10 @@ Instrument rows offered as modulation, XY, and Aux targets:
 ### Sample assignment
 
 - Enter with `Shape > <slot> > Sampler > Assign`. The OLED toasts
-  `S<n>: press tiles to assign`; Back exits without changing mappings.
+  `S<n>: press tiles to assign`; Back exits without changing mappings. Each press stamps the
+  Sample Slot selected at that moment, so turning `Sample Slot` (by its row or a bound Aux) while
+  assigning moves on to the next slot, as a MIDI Drum's Note does. A bound `Sample Assign` click
+  selects slot 1 as it enters.
 - One stamp per tile. A plain press stamps that tile, Shift + press its whole world-space row
   (bottom row `y=0`), and combined modifier + press its column, with the same values on every tile.
 - If every target tile already holds exactly that stamp, the press clears them and toasts
@@ -440,7 +443,8 @@ Instrument rows offered as modulation, XY, and Aux targets:
 ### Drum assignment
 
 - Drum `Assign` uses the same gestures, clear rule, and toast (prefix `V`, for example
-  `V1 +7 -25c High`). Back exits without undoing work.
+  `V1 +7 -25c High`). Back exits without undoing work. Each press stamps the Voice selected at
+  that moment; a bound `Drum Assign` click selects its voice as it enters.
 - Drum hits follow the normal behavior/Link/probability/timing path. To finger-drum, give a layer
   the `keys` behavior and map it to the Drum slot.
 
