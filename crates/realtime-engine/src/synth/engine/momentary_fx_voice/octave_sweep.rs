@@ -1,19 +1,28 @@
 use super::super::super::scalar_param::ScalarMutation;
+use super::{MsRange, SyncedLen};
+use crate::synth::tempo_clock::DEFAULT_BPM;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct OctaveSweepParams {
     pub target_octaves: f32,
     pub q: f32,
-    pub sweep_in_step: f32,
-    pub sweep_out_step: f32,
+    pub sweep_in: SyncedLen,
+    pub sweep_out: SyncedLen,
 }
 
 /// The sweep of Filter Sweep and HP Riser: from the filter's open end towards the target cutoff
 /// while held, evenly in octaves, and back open on release. A new target glides there from the
-/// current one over Sweep In, also in octaves.
+/// current one over Sweep In, also in octaves. A Sweep In or Out set in a note value follows the
+/// tempo clock from where the sweep is.
 #[derive(Clone, Debug)]
 pub(in crate::synth::engine) struct OctaveSweep {
     pub(super) params: OctaveSweepParams,
+    /// The ms ranges of Sweep In and Out, which a note value clamps to.
+    ranges: (MsRange, MsRange),
+    bpm: f32,
+    sample_rate: u32,
+    /// The sweep's step per frame at `bpm`, in and out.
+    pub(in crate::synth::engine) steps: (f32, f32),
     pub(in crate::synth::engine) pos: f32,
     glide_from: (f32, f32),
     glide_pos: f32,
@@ -21,13 +30,42 @@ pub(in crate::synth::engine) struct OctaveSweep {
 }
 
 impl OctaveSweep {
-    pub(super) fn new(params: OctaveSweepParams) -> Self {
-        Self {
+    pub(super) fn new(
+        params: OctaveSweepParams,
+        ranges: (MsRange, MsRange),
+        sample_rate: u32,
+    ) -> Self {
+        let mut sweep = Self {
             params,
+            ranges,
+            bpm: DEFAULT_BPM,
+            sample_rate,
+            steps: (0.0, 0.0),
             pos: 0.0,
             glide_from: (params.target_octaves, params.q),
             glide_pos: 1.0,
             releasing: false,
+        };
+        sweep.time_steps();
+        sweep
+    }
+
+    fn time_steps(&mut self) {
+        let frames = |len: SyncedLen, range| len.frames_within(self.bpm, self.sample_rate, range);
+        self.steps = (
+            1.0 / frames(self.params.sweep_in, self.ranges.0),
+            1.0 / frames(self.params.sweep_out, self.ranges.1),
+        );
+    }
+
+    /// A Sweep In or Out set in a note value takes the new tempo's speed from where it is.
+    pub(super) fn follow_tempo(&mut self, bpm: f32) {
+        if bpm == self.bpm {
+            return;
+        }
+        self.bpm = bpm;
+        if self.params.sweep_in.follows_tempo() || self.params.sweep_out.follows_tempo() {
+            self.time_steps();
         }
     }
 
@@ -45,6 +83,7 @@ impl OctaveSweep {
             self.glide_pos = 0.0;
         }
         self.params = next;
+        self.time_steps();
         ScalarMutation::Changed
     }
 
@@ -72,19 +111,19 @@ impl OctaveSweep {
 
     pub(super) fn advance(&mut self) {
         self.pos = if self.releasing {
-            (self.pos - self.params.sweep_out_step).max(0.0)
+            (self.pos - self.steps.1).max(0.0)
         } else {
-            (self.pos + self.params.sweep_in_step).min(1.0)
+            (self.pos + self.steps.0).min(1.0)
         };
         if self.glide_pos < 1.0 {
-            self.glide_pos = (self.glide_pos + self.params.sweep_in_step).min(1.0);
+            self.glide_pos = (self.glide_pos + self.steps.0).min(1.0);
         }
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{OctaveSweep, OctaveSweepParams, ScalarMutation};
+    use super::{OctaveSweep, OctaveSweepParams, ScalarMutation, SyncedLen};
 
     fn fnv(hash: u64, value: f32) -> u64 {
         (hash ^ u64::from(value.to_bits())).wrapping_mul(0x0000_0100_0000_01b3)
@@ -97,16 +136,17 @@ mod tests {
         let first = OctaveSweepParams {
             target_octaves: -7.375,
             q: 6.25,
-            sweep_in_step: 1.0 / 9_600.0,
-            sweep_out_step: 1.0 / 4_800.0,
+            sweep_in: SyncedLen::Frames(9_600.0),
+            sweep_out: SyncedLen::Frames(4_800.0),
         };
         let next = OctaveSweepParams {
             target_octaves: -2.5,
             q: 1.5,
-            sweep_in_step: 1.0 / 7_200.0,
-            sweep_out_step: 1.0 / 2_400.0,
+            sweep_in: SyncedLen::Frames(7_200.0),
+            sweep_out: SyncedLen::Frames(2_400.0),
         };
-        let mut sweep = OctaveSweep::new(first);
+        let range = (10.0, 3_000.0);
+        let mut sweep = OctaveSweep::new(first, (range, range), 48_000);
         let mut hash = 0xcbf2_9ce4_8422_2325;
         let mut frame = 0;
         while !sweep.finished() {
@@ -115,7 +155,7 @@ mod tests {
                 6_000 => assert_eq!(sweep.update(next), ScalarMutation::Changed),
                 10_000 => {
                     let steps_only = OctaveSweepParams {
-                        sweep_in_step: 1.0 / 3_000.0,
+                        sweep_in: SyncedLen::Frames(3_000.0),
                         ..next
                     };
                     assert_eq!(sweep.update(steps_only), ScalarMutation::Changed);

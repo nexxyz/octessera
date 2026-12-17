@@ -175,6 +175,22 @@ fn every_momentary_type_update_round_trips_through_its_cell() {
             "crush",
             params(&[("bits", 3.0), ("rateDiv", 12.0), ("mixPct", 50.0)]),
         ),
+        (
+            "filter_sweep",
+            params(&[("sweepInPulses", 24.0), ("sweepOutMs", 500.0)]),
+        ),
+        (
+            "hp_riser",
+            params(&[("sweepInMs", 900.0), ("sweepOutPulses", 12.0)]),
+        ),
+        (
+            "tape_stop",
+            params(&[("stopPulses", 48.0), ("startPulses", 6.0)]),
+        ),
+        (
+            "reverse",
+            params(&[("lengthPulses", 12.0), ("mixPct", 65.0)]),
+        ),
     ];
     let mut kinds = Vec::new();
     for (fx_type, params) in updates {

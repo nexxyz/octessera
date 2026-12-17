@@ -145,14 +145,11 @@ impl MomentaryFxVoice {
             Self::Stutter(voice) => voice.follow_tempo(bpm),
             Self::TranceGate(voice) => voice.follow_tempo(bpm),
             Self::DubThrow(voice) => voice.follow_tempo(bpm),
-            Self::Freeze(_)
-            | Self::FilterSweep(_)
-            | Self::PitchShift(_)
-            | Self::TapeStop(_)
-            | Self::Reverse(_)
-            | Self::Wash(_)
-            | Self::HpRiser(_)
-            | Self::Crush(_) => {}
+            Self::FilterSweep(voice) => voice.sweep.follow_tempo(bpm),
+            Self::HpRiser(voice) => voice.sweep.follow_tempo(bpm),
+            Self::TapeStop(voice) => voice.follow_tempo(bpm),
+            Self::Reverse(voice) => voice.follow_tempo(bpm),
+            Self::Freeze(_) | Self::PitchShift(_) | Self::Wash(_) | Self::Crush(_) => {}
         }
     }
 
@@ -350,9 +347,45 @@ pub enum SyncedLen {
     Pulses(f32),
 }
 
+/// The shortest and longest time a Play FX length row sets, in ms.
+type MsRange = (f32, f32);
+
+/// The longest note value a Play FX length row sends, a 4/1: HP Riser's longest Sweep In.
+const LONGEST_LENGTH_PULSES: f32 = 384.0;
+
 impl SyncedLen {
     fn pulses(params: &BTreeMap<String, Value>, key: &str, fallback: f32) -> Self {
         Self::Pulses(param_f32(params, key, fallback).round().clamp(1.0, 96.0))
+    }
+
+    /// A length row: its note value when the runtime sends `pulses_key`, else the fixed time
+    /// `ms_key` within `range`.
+    fn note_or_ms(
+        params: &BTreeMap<String, Value>,
+        pulses_key: &str,
+        ms_key: &str,
+        fallback_ms: f32,
+        range: MsRange,
+        sample_rate: u32,
+    ) -> Self {
+        if params.contains_key(pulses_key) {
+            let pulses = param_f32(params, pulses_key, 24.0).round();
+            Self::Pulses(pulses.clamp(1.0, LONGEST_LENGTH_PULSES))
+        } else {
+            let (min, max) = range;
+            Self::Frames(ms_param_len(params, ms_key, fallback_ms, min, max, sample_rate) as f32)
+        }
+    }
+
+    /// The frames at `bpm`, a note value clamped to its fixed row's `range` as a note Delay is.
+    fn frames_within(self, bpm: f32, sample_rate: u32, range: MsRange) -> f32 {
+        match self {
+            Self::Frames(frames) => frames,
+            Self::Pulses(pulses) => pulse_frames(pulses, bpm, sample_rate).clamp(
+                ms_to_samples(range.0, sample_rate) as f32,
+                ms_to_samples(range.1, sample_rate) as f32,
+            ),
+        }
     }
 
     fn follows_tempo(self) -> bool {

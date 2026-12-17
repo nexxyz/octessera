@@ -4,9 +4,11 @@ use super::*;
 type Rows = &'static [(&'static str, f64, f64)];
 
 /// Every Play FX type's rows as (key, min, max), from the ranges the Play page spec gives them,
-/// the tempo-synced rows with the tempo range too: Rate Note `1/32T..1/4` and Time Note
-/// `1/16T..1/2` in pulses at 24 PPQN. Stutter, Trance Gate and Dub Throw come in each Mode.
-const RANGES: [(&str, Rows); 14] = [
+/// the tempo-synced rows with the tempo range too: Rate Note `1/32T..1/4`, Time Note
+/// `1/16T..1/2`, the sweeps' Sweep In and Out `1/32T..1/1` (HP Riser's Sweep In to `4/1`), Tape
+/// Stop's `1/16..1/1` and Reverse's Length `1/32T..1/4` in pulses at 24 PPQN. Every type with a
+/// Mode comes in each Mode.
+const RANGES: [(&str, Rows); 18] = [
     (
         "stutter",
         &[("rateHz", 1.0, 32.0), ("depthPct", 0.0, 100.0)],
@@ -33,6 +35,16 @@ const RANGES: [(&str, Rows); 14] = [
         ],
     ),
     (
+        "filter_sweep",
+        &[
+            ("cutoffPct", 0.0, 100.0),
+            ("resonancePct", 0.0, 100.0),
+            ("sweepInPulses", 2.0, 96.0),
+            ("sweepOutPulses", 2.0, 96.0),
+            ("tempoBpm", 40.0, 240.0),
+        ],
+    ),
+    (
         "pitch_shift",
         &[
             ("semitones", -24.0, 24.0),
@@ -47,8 +59,24 @@ const RANGES: [(&str, Rows); 14] = [
         &[("stopMs", 50.0, 2_000.0), ("startMs", 10.0, 2_000.0)],
     ),
     (
+        "tape_stop",
+        &[
+            ("stopPulses", 6.0, 96.0),
+            ("startPulses", 6.0, 96.0),
+            ("tempoBpm", 40.0, 240.0),
+        ],
+    ),
+    (
         "reverse",
         &[("lengthMs", 50.0, 1_000.0), ("mixPct", 0.0, 100.0)],
+    ),
+    (
+        "reverse",
+        &[
+            ("lengthPulses", 2.0, 24.0),
+            ("mixPct", 0.0, 100.0),
+            ("tempoBpm", 40.0, 240.0),
+        ],
     ),
     (
         "trance_gate",
@@ -102,6 +130,16 @@ const RANGES: [(&str, Rows); 14] = [
         ],
     ),
     (
+        "hp_riser",
+        &[
+            ("cutoffPct", 0.0, 100.0),
+            ("resonancePct", 0.0, 100.0),
+            ("sweepInPulses", 2.0, 384.0),
+            ("sweepOutPulses", 2.0, 96.0),
+            ("tempoBpm", 40.0, 240.0),
+        ],
+    ),
+    (
         "crush",
         &[
             ("bits", 1.0, 16.0),
@@ -111,7 +149,8 @@ const RANGES: [(&str, Rows); 14] = [
     ),
 ];
 
-/// How far a filter sweep at full Res over its shortest Sweep In and Out may step past the held
+/// How far a filter sweep at full Res over its shortest Sweep In and Out (10 ms, or a 1/32T at
+/// any tempo) may step past the held
 /// steps, at press and at release: as its cutoff passes the 220 Hz tone the filter rings, by up
 /// to its resonance gain, a Q of 12 for `filter_sweep` and about 8 for `hp_riser`. A sweep that
 /// never crosses the tone, or a slower one, gets no more room, nor does the removal.
@@ -123,14 +162,18 @@ fn ring_gains(fx_type: &str, params: &BTreeMap<String, Value>) -> [f32; 2] {
         "hp_riser" => (80.0 * 100.0_f32.powf(cutoff) > 220.0, 8.0),
         _ => (false, 1.0),
     };
-    let rings = |key: &str| {
-        if crosses && at("resonancePct") == 100.0 && at(key) == 10.0 {
+    let rings = |ms: &str, pulses: &str| {
+        let shortest = at(ms) == 10.0 || at(pulses) == 2.0;
+        if crosses && at("resonancePct") == 100.0 && shortest {
             gain
         } else {
             1.0
         }
     };
-    [rings("sweepInMs"), rings("sweepOutMs")]
+    [
+        rings("sweepInMs", "sweepInPulses"),
+        rings("sweepOutMs", "sweepOutPulses"),
+    ]
 }
 
 /// Every Play FX type at every corner of its rows' ranges, each row at its min or its max, sounds

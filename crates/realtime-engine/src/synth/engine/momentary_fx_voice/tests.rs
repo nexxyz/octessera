@@ -429,11 +429,11 @@ fn filter_sweep_times_stay_within_their_menu_range() {
     let sweep = |ms: f64| {
         let params = params(&[("sweepInMs", ms), ("sweepOutMs", ms)]);
         let sweep = super::OctaveSweepParams::filter_sweep(&params, RATE);
-        (sweep.sweep_in_step, sweep.sweep_out_step)
+        (sweep.sweep_in, sweep.sweep_out)
     };
     assert_eq!(sweep(0.0), sweep(10.0));
     assert_eq!(sweep(60_000.0), sweep(3_000.0));
-    assert_eq!(sweep(3_000.0).0, 1.0 / (RATE as f32 * 3.0));
+    assert_eq!(sweep(3_000.0).0, SyncedLen::Frames(RATE as f32 * 3.0));
 }
 
 #[test]

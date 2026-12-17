@@ -3,14 +3,32 @@ use crate::synth::MomentaryFxTarget;
 
 /// The runtime sends tempo-synced `Note` rows as clock pulses, timed by the engine tempo clock
 /// (`audio_params` in playback-runtime).
-const SYNCED_NOTE_KEYS: [(&str, &str); 2] =
-    [("rateNote", "ratePulses"), ("delayNote", "timePulses")];
+const SYNCED_NOTE_KEYS: [(&str, &str); 7] = [
+    ("rateNote", "ratePulses"),
+    ("delayNote", "timePulses"),
+    ("sweepInNote", "sweepInPulses"),
+    ("sweepOutNote", "sweepOutPulses"),
+    ("stopNote", "stopPulses"),
+    ("startNote", "startPulses"),
+    ("lengthNote", "lengthPulses"),
+];
 
-/// It sends no `Mode` row, and only the rate or time row the Mode picks: 0 the fixed one, 1 the
-/// note.
-const TIMING_MODES: [(&str, &str, &str); 2] = [
-    ("rateMode", "rateHz", "rateNote"),
-    ("delayMode", "delayMs", "delayNote"),
+/// It sends no `Mode` row, and only the rate or time rows the Mode picks: 0 the fixed ones, 1
+/// the notes.
+const TIMING_MODES: [(&str, &[&str], &[&str]); 5] = [
+    ("rateMode", &["rateHz"], &["rateNote"]),
+    ("delayMode", &["delayMs"], &["delayNote"]),
+    (
+        "timeMode",
+        &["sweepInMs", "sweepOutMs"],
+        &["sweepInNote", "sweepOutNote"],
+    ),
+    (
+        "timeMode",
+        &["stopMs", "startMs"],
+        &["stopNote", "startNote"],
+    ),
+    ("lengthMode", &["lengthMs"], &["lengthNote"]),
 ];
 
 fn shipped_play_fx_stamps() -> Vec<(String, BTreeMap<String, Value>)> {
@@ -35,8 +53,13 @@ fn shipped_play_fx_stamps() -> Vec<(String, BTreeMap<String, Value>)> {
                 let mut params: BTreeMap<String, Value> =
                     params.as_object().unwrap().clone().into_iter().collect();
                 for (mode, fixed, note) in TIMING_MODES {
+                    if !params.contains_key(fixed[0]) {
+                        continue;
+                    }
                     if let Some(mode) = params.remove(mode) {
-                        params.remove(if mode == 1 { fixed } else { note });
+                        for hidden in if mode == 1 { fixed } else { note } {
+                            params.remove(*hidden);
+                        }
                     }
                 }
                 for (note_key, pulses_key) in SYNCED_NOTE_KEYS {

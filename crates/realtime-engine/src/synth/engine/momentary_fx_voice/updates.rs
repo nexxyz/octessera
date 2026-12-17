@@ -36,10 +36,18 @@ impl MomentaryFxVoice {
             }
             (Self::PitchShift(voice), MomentaryFxParams::PitchShift(next)) => voice.update(next),
             (Self::TapeStop(voice), MomentaryFxParams::TapeStop(next)) => {
-                replace(&mut voice.params, next)
+                if voice.params == next {
+                    return ScalarMutation::Unchanged;
+                }
+                voice.retime(next);
+                ScalarMutation::Changed
             }
             (Self::Reverse(voice), MomentaryFxParams::Reverse(next)) => {
-                replace(&mut voice.params, next)
+                if voice.params == next {
+                    return ScalarMutation::Unchanged;
+                }
+                voice.retime(next);
+                ScalarMutation::Changed
             }
             (Self::TranceGate(voice), MomentaryFxParams::TranceGate(next)) => {
                 if voice.params == next {
@@ -111,14 +119,20 @@ pub(in crate::synth::engine) fn voice_param_keys(kind: MomentaryFxKind) -> &'sta
     match kind {
         MomentaryFxKind::Stutter => &["depthPct", "rateHz", "ratePulses"],
         MomentaryFxKind::Freeze => &["mixPct", "releaseMs"],
-        MomentaryFxKind::FilterSweep => &["cutoffPct", "resonancePct", "sweepInMs", "sweepOutMs"],
+        MomentaryFxKind::FilterSweep | MomentaryFxKind::HpRiser => &[
+            "cutoffPct",
+            "resonancePct",
+            "sweepInMs",
+            "sweepInPulses",
+            "sweepOutMs",
+            "sweepOutPulses",
+        ],
         MomentaryFxKind::PitchShift => &["semitones", "cents", "mixPct", "slideInMs", "slideOutMs"],
-        MomentaryFxKind::TapeStop => &["stopMs", "startMs"],
-        MomentaryFxKind::Reverse => &["lengthMs", "mixPct"],
+        MomentaryFxKind::TapeStop => &["stopMs", "stopPulses", "startMs", "startPulses"],
+        MomentaryFxKind::Reverse => &["lengthMs", "lengthPulses", "mixPct"],
         MomentaryFxKind::TranceGate => &["rateHz", "ratePulses", "depthPct", "smoothPct"],
         MomentaryFxKind::DubThrow => &["delayMs", "timePulses", "feedbackPct", "mixPct"],
         MomentaryFxKind::Wash => &["sizePct", "mixPct", "releaseMs"],
-        MomentaryFxKind::HpRiser => &["cutoffPct", "resonancePct", "sweepInMs", "sweepOutMs"],
         MomentaryFxKind::Crush => &["bits", "rateDiv", "mixPct"],
     }
 }
