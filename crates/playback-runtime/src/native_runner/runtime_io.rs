@@ -1,4 +1,5 @@
 use crate::protocol::{ClockArrival, RunnerMessage, TempoAnchor};
+use crate::pulse_stage_profile::PulseStage;
 use crate::timing_units::{BAR_PULSES, BEAT_PULSES};
 
 use super::held_keys::KeyEvent;
@@ -10,10 +11,13 @@ impl NativeRunner {
         pulses: u32,
         request_snapshot: Option<bool>,
     ) -> Result<Vec<RunnerMessage>, String> {
+        crate::pulse_stage_profile::lap(PulseStage::Other);
         let mut out = Vec::new();
         if pulses == 0 {
             self.advance_lfo_sub_pulse()?;
+            crate::pulse_stage_profile::lap(PulseStage::Modulation);
             let events = self.play_stopped_arp_turns();
+            crate::pulse_stage_profile::lap(PulseStage::Arp);
             let retime = self.pending.tempo_anchor.take();
             self.push_pulse_output(&mut out, events, 0, retime);
         }
@@ -28,7 +32,9 @@ impl NativeRunner {
                 commands: self.outbox.drain_audio_commands(),
             });
         }
+        crate::pulse_stage_profile::lap(PulseStage::Emit);
         self.append_snapshot_and_status(&mut out, request_snapshot.unwrap_or(false))?;
+        crate::pulse_stage_profile::lap(PulseStage::Status);
         Ok(out)
     }
 
@@ -252,6 +258,7 @@ impl NativeRunner {
             self.transport.current_ppqn_pulse = self.transport.current_ppqn_pulse.saturating_add(1);
             let mut events = self.advance_algorithm()?;
             events.extend(self.play_stopped_arp_turns());
+            crate::pulse_stage_profile::lap(PulseStage::Arp);
             if missed && pulse + 1 < pulses || self.external_clock_a_beat_behind() {
                 let strike_nothing = |events: &mut RoutedMusicalEvents| {
                     events.keys.retain(|key| !matches!(key, KeyEvent::Press(_)))
@@ -288,6 +295,7 @@ impl NativeRunner {
         self.append_music_first_audio_commands(out);
         self.append_pending_transpose_note_offs(out);
         self.push_routed_events(out, events, at);
+        crate::pulse_stage_profile::lap(PulseStage::Emit);
     }
 
     /// Pushes a pulse's events `at` nanos after the stamp, then each swung group after an offset
@@ -299,17 +307,27 @@ impl NativeRunner {
         at: u64,
     ) {
         self.sound_keys(&mut events);
+        #[cfg(feature = "profiling")]
+        let mut sounded = events.audio.len() + events.midi.len();
         push_event_messages(out, events);
         let swung = std::mem::take(&mut self.transport.swung_events);
         if swung.is_empty() && at == 0 {
+            #[cfg(feature = "profiling")]
+            crate::pulse_stage_profile::note_pulse_events(sounded);
             return;
         }
         for (nanos, mut events) in swung {
             self.sound_keys(&mut events);
+            #[cfg(feature = "profiling")]
+            {
+                sounded += events.audio.len() + events.midi.len();
+            }
             out.push(RunnerMessage::SequencedOffset { nanos: at + nanos });
             push_event_messages(out, events);
         }
         out.push(RunnerMessage::SequencedOffset { nanos: 0 });
+        #[cfg(feature = "profiling")]
+        crate::pulse_stage_profile::note_pulse_events(sounded);
     }
 }
 

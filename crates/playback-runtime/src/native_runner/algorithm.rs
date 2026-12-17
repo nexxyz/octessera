@@ -3,6 +3,7 @@ use super::trigger_probability::trigger_probability_allows;
 use super::{
     NativeRunner, RuntimeTransportState, ScanMode, SyncSource, TransportFlash, GRID_HEIGHT,
 };
+use crate::pulse_stage_profile::PulseStage;
 use crate::timing_units::{BAR_PULSES, BEAT_PULSES};
 use platform_core::{DeviceInput, StepPhase};
 use swing::Swing;
@@ -50,10 +51,12 @@ impl NativeRunner {
 
     /// Plays the clock pulse just counted into `current_ppqn_pulse`.
     pub(super) fn advance_algorithm(&mut self) -> Result<RoutedMusicalEvents, String> {
+        crate::pulse_stage_profile::lap(PulseStage::Clock);
         if self.transport.transport != RuntimeTransportState::Playing {
             return Ok(RoutedMusicalEvents::default());
         }
         self.advance_global_lfo_audio()?;
+        crate::pulse_stage_profile::lap(PulseStage::Modulation);
         let swung_pulses = self.consume_swung_pulses();
         self.accumulate_layer_pulses(swung_pulses);
         self.apply_due_rate_resyncs();
@@ -62,6 +65,7 @@ impl NativeRunner {
 
     /// Steps the due layers over the pulse this pulse step plays.
     pub(super) fn advance_due_layer_ticks(&mut self) -> Result<RoutedMusicalEvents, String> {
+        crate::pulse_stage_profile::lap(PulseStage::Clock);
         let mut layer_ticks = std::mem::take(&mut self.transport.layer_tick_buffers);
         layer_ticks.resize_with(self.layers.len(), Vec::new);
         layer_ticks.iter_mut().for_each(Vec::clear);
@@ -81,6 +85,7 @@ impl NativeRunner {
             let now = self.display.transients.now();
             self.display.transients.trigger_event_dot(now);
         }
+        crate::pulse_stage_profile::lap(PulseStage::Link);
         Ok(events)
     }
 

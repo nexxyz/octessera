@@ -50,6 +50,8 @@ run_pre_push_checks() {
     cargo test --workspace --exclude octessera-desktop --exclude rodio-engine-source \
     --exclude platform-core --exclude playback-runtime --exclude realtime-engine \
     --features octessera-pi/profiling
+  run_check "cargo test playback-runtime profiling" \
+    cargo test -p playback-runtime --features profiling --lib dispatch_profile
   run_check "cargo test pi routing-tree executor" \
     cargo test -p realtime-engine -p rodio-engine-source --features rodio-engine-source/routing-tree-executor
   run_check "factory patch UI scenario" \

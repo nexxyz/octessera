@@ -132,7 +132,7 @@ impl PlaybackRuntime {
             let send_started = self
                 .dispatch_profile
                 .as_ref()
-                .and_then(|profile| profile.start());
+                .and_then(|profile| profile.start_send(&next));
             let responses = if store_result_handoff {
                 runner.send_store_result_handoff(next).map(
                     |(responses, accepted, rehydration_accepted)| {
@@ -147,7 +147,7 @@ impl PlaybackRuntime {
                 runner.send(next)
             };
             if let Some(profile) = self.dispatch_profile.as_mut() {
-                profile.record(Stage::Runner, send_started);
+                profile.record_send(send_started);
             }
             let responses = match responses {
                 Ok(responses) => responses,

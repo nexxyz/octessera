@@ -115,6 +115,38 @@ start the service again.
   profile.
 - `OCTESSERA_AUDIO_RENDER_QUANTUM_FRAMES` tries an alternate render quantum.
 
+With `OCTESSERA_RUNTIME_TIMING_TRACE=1` (the timing smoke sets it) every build
+logs a `runtime-timing playing` line per 5 s window. Its timings cover only the
+internal clock's pulse steps while playing (those that play pulses or ask for a
+snapshot) and the follow-up sends the runtime makes for one in the same
+dispatch, such as a store result; key presses, MIDI and external clock sends
+are not timed. A profiling build appends where `runner_send` spent its time:
+
+- `rs_clock`, `rs_engine`, `rs_link`, `rs_arp`, `rs_modulation`, `rs_emit`,
+  `rs_status`, `rs_other`: `[n= avg_us= max_us=]` spans that add up to each
+  timed `runner_send`. Clock is the transport and swing bookkeeping before the
+  layers step; Engine the behavior ticks with their trigger probability draws,
+  and an engine taking its layer's Link settings; Link the queue landings,
+  drains, storing the probability random stream, the sequencer page sync, step
+  counting, routing to the Arp and grouping the ticks; Arp the Arp clocks,
+  turns, windows and live tiles; Modulation the global LFO, the short LFOs
+  between pulses and step modulation; Emit building the output messages;
+  Status the snapshot/status append; Other getting to and back from the step.
+- A timed pulse-free step (one asking for a snapshot between pulses, which
+  also moves the short LFOs) shows only `rs_modulation`, `rs_arp`, `rs_emit`
+  and `rs_status`, plus its way in and out in `rs_other`. A timed follow-up
+  send is not a pulse step and lands whole in `rs_other`.
+- `max_pulse_events`: the most musical events one pulse sounded in the window.
+- `slowest_send=[us= clock= engine= link= arp= modulation= emit= status= other= events=]`:
+  the window's slowest `runner_send`, its stage split in microseconds, and the
+  most events one of its pulses sounded.
+
+The probes cost time themselves, so a profiling build's `runner_send` and
+`dispatch` numbers run a little higher than a production build's and are not
+comparable with profiling baselines taken before these fields existed. The
+extra fields go at the end, so the smoke's and the scenario checks' parsing of
+the earlier fields is unchanged.
+
 PC-side probes do not measure hardware audio timing. For rhythmic timing on the
 real loop, use the timing smoke below.
 
@@ -142,7 +174,9 @@ Afterwards it restores the installed service, checks that the original presets
 are unchanged, and prints underruns, pulse cadence, and runtime lateness for
 the last 5 s window, plus the whole-run maxima `runtime_late_wholerun_max` and
 `loop_gap_wholerun_max` and the count of windows over the limit (a window is
-5 s, numbered from 1). Logs land in `target/board-timing-smoke/`.
+5 s, numbered from 1). A profiling candidate's summary also shows that window's
+`max_pulse_events` and `slowest_send`. Logs land in
+`target/board-timing-smoke/`.
 
 - It fails with a `FAILED: runtime loop stall` line when the whole-run
   `runtime_late` max exceeds `runtime_late_limit_us` (1000 us, at the top of

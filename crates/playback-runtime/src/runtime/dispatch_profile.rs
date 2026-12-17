@@ -101,6 +101,12 @@ pub(super) struct RuntimeDispatchProfile {
     snapshot_requests: u64,
     pub(super) snapshots_received: u64,
     spans: [Span; 9],
+    #[cfg(feature = "profiling")]
+    pulse_stages: [Span; crate::pulse_stage_profile::STAGE_COUNT],
+    #[cfg(feature = "profiling")]
+    max_pulse_events: usize,
+    #[cfg(feature = "profiling")]
+    slowest_send: Option<(Duration, crate::pulse_stage_profile::PulseStageTimes)>,
 }
 
 impl RuntimeDispatchProfile {
@@ -128,6 +134,12 @@ impl RuntimeDispatchProfile {
             snapshot_requests: 0,
             snapshots_received: 0,
             spans: [Span::default(); 9],
+            #[cfg(feature = "profiling")]
+            pulse_stages: [Span::default(); crate::pulse_stage_profile::STAGE_COUNT],
+            #[cfg(feature = "profiling")]
+            max_pulse_events: 0,
+            #[cfg(feature = "profiling")]
+            slowest_send: None,
         }
     }
 
@@ -149,6 +161,51 @@ impl RuntimeDispatchProfile {
         }
     }
 
+    /// Starts timing a runner send of `message`; a profiling build also starts splitting a pulse
+    /// step into pulse stages, and charges any other send whole to Other.
+    pub(super) fn start_send(&self, message: &crate::protocol::HostMessage) -> Option<Instant> {
+        let started = self.start();
+        #[cfg(feature = "profiling")]
+        if let Some(started) = started {
+            let pulse_step = matches!(
+                message,
+                crate::protocol::HostMessage::TransportPulseStep { .. }
+            );
+            crate::pulse_stage_profile::begin(started, pulse_step);
+        }
+        #[cfg(not(feature = "profiling"))]
+        let _ = message;
+        started
+    }
+
+    /// Ends a runner send's span; a profiling build closes its pulse stages at the same instant.
+    pub(super) fn record_send(&mut self, started: Option<Instant>) {
+        let Some(started) = started else {
+            return;
+        };
+        let ended = Instant::now();
+        self.spans[Stage::Runner as usize].add(ended - started);
+        #[cfg(feature = "profiling")]
+        if let Some(times) = crate::pulse_stage_profile::finish(ended) {
+            self.record_pulse_stages(ended - started, times);
+        }
+    }
+
+    #[cfg(feature = "profiling")]
+    fn record_pulse_stages(
+        &mut self,
+        send: Duration,
+        times: crate::pulse_stage_profile::PulseStageTimes,
+    ) {
+        for (span, elapsed) in self.pulse_stages.iter_mut().zip(times.elapsed) {
+            span.add(elapsed);
+        }
+        self.max_pulse_events = self.max_pulse_events.max(times.max_pulse_events);
+        if self.slowest_send.is_none_or(|(slowest, _)| send > slowest) {
+            self.slowest_send = Some((send, times));
+        }
+    }
+
     pub(super) fn status_start(&self) -> Option<Instant> {
         (self.active && self.status_only).then(Instant::now)
     }
@@ -159,11 +216,37 @@ impl RuntimeDispatchProfile {
         if self.window.elapsed() < Duration::from_secs(5) {
             return;
         }
-        let s = &self.spans;
-        eprintln!("runtime-timing playing dispatches={} pulses={} max_pulses={} snapshot_requests={} snapshots_received={} dispatch=[{}] runner_send=[{}] ingest=[{}] status_only_refresh=[{}] status_clone=[{}] status_compare=[{}] status_frame=[{}] append_presentations=[{}] full_snapshot_refresh=[{}]",
-            self.dispatches, self.pulses, self.max_pulses, self.snapshot_requests, self.snapshots_received,
-            s[0], s[1], s[2], s[3], s[4], s[5], s[6], s[7], s[8]);
+        eprintln!("{}", self.timing_line());
         *self = Self::new();
+    }
+
+    fn timing_line(&self) -> String {
+        let s = &self.spans;
+        #[cfg(feature = "profiling")]
+        let pulse_stages = self.pulse_stages_text();
+        #[cfg(not(feature = "profiling"))]
+        let pulse_stages = "";
+        format!("runtime-timing playing dispatches={} pulses={} max_pulses={} snapshot_requests={} snapshots_received={} dispatch=[{}] runner_send=[{}] ingest=[{}] status_only_refresh=[{}] status_clone=[{}] status_compare=[{}] status_frame=[{}] append_presentations=[{}] full_snapshot_refresh=[{}]{}",
+            self.dispatches, self.pulses, self.max_pulses, self.snapshot_requests, self.snapshots_received,
+            s[0], s[1], s[2], s[3], s[4], s[5], s[6], s[7], s[8], pulse_stages)
+    }
+
+    #[cfg(feature = "profiling")]
+    fn pulse_stages_text(&self) -> String {
+        use crate::pulse_stage_profile::PulseStage;
+        let mut text = String::new();
+        for (stage, span) in PulseStage::ALL.iter().zip(&self.pulse_stages) {
+            text.push_str(&format!(" rs_{}=[{span}]", stage.name()));
+        }
+        text.push_str(&format!(" max_pulse_events={}", self.max_pulse_events));
+        if let Some((send, times)) = &self.slowest_send {
+            text.push_str(&format!(" slowest_send=[us={}", send.as_micros()));
+            for (stage, elapsed) in PulseStage::ALL.iter().zip(times.elapsed) {
+                text.push_str(&format!(" {}={}", stage.name(), elapsed.as_micros()));
+            }
+            text.push_str(&format!(" events={}]", times.max_pulse_events));
+        }
+        text
     }
 }
 

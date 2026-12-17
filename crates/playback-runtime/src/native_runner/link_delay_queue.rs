@@ -237,6 +237,7 @@ impl NativeRunner {
             let last = self.last_landing_at(index, limit, next);
             let mut landed = RoutedMusicalEvents::default();
             self.take_landed(index, next..=last, &mut landed);
+            crate::pulse_stage_profile::lap(crate::pulse_stage_profile::PulseStage::Link);
             let events = self.play_through_arp(index, landed, Some(last));
             let (round, phase) = rounds.of(last);
             ticks.push(LayerTick {

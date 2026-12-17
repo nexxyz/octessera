@@ -12,6 +12,7 @@ mod native_runner;
 pub mod oled_frame;
 mod preset_name_policy;
 mod protocol;
+mod pulse_stage_profile;
 mod runtime;
 mod runtime_audio_command;
 pub mod sample_sandbox;

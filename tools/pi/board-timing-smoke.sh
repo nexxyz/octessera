@@ -46,7 +46,7 @@ remote ssh -Target "$target" "rm -rf $root"
 
 journal="$out/journal.log"
 echo "underruns=$(grep -c 'underrun occurred' "$journal" || true)"
-grep 'runtime-timing playing' "$journal" | tail -n 1 | grep -o 'dispatches=[0-9]* pulses=[0-9]* max_pulses=[0-9]*\|dispatch=\[[^]]*\]' || true
+grep 'runtime-timing playing' "$journal" | tail -n 1 | grep -o 'dispatches=[0-9]* pulses=[0-9]* max_pulses=[0-9]*\|dispatch=\[[^]]*\]\|max_pulse_events=[0-9]*\|slowest_send=\[[^]]*\]' || true
 grep 'pi-ui-profile' "$journal" | tail -n 1 | grep -o 'runtime_late=[^ ]* [^ ]* [^ ]*' || true
 stall=$(awk -v limit="$runtime_late_limit_us" '
   !/pi-ui-profile/ { next }

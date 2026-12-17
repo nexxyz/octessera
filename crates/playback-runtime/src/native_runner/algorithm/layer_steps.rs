@@ -5,6 +5,7 @@ use super::{
 use crate::native_runner::link_step_span::{StepSpan, POSITIONS_PER_PULSE};
 use crate::native_runner::modulation::sampler::holds_keys;
 use crate::native_runner::RoutedMusicalEvents;
+use crate::pulse_stage_profile::PulseStage;
 use platform_core::{NativeBehaviorState, TileTriggerIntent};
 
 pub(in crate::native_runner) type ModulationUpdates = Vec<(usize, Vec<TileTriggerIntent>)>;
@@ -21,9 +22,11 @@ impl NativeRunner {
     /// turns off and on again with the drain that change leaves, lands at the next pulse's first
     /// landing.
     pub(super) fn advance_layers(&mut self, layer_ticks: &mut [LayerTicks]) -> Result<(), String> {
+        crate::pulse_stage_profile::lap(PulseStage::Link);
         for index in 0..layer_ticks.len() {
             self.start_arp_clocks(index);
         }
+        crate::pulse_stage_profile::lap(PulseStage::Arp);
         let mut modulation_updates = Vec::new();
         let internal = self.transport.sync_source != SyncSource::External;
         let mut earlier = None;
@@ -70,6 +73,7 @@ impl NativeRunner {
         for index in 0..layer_ticks.len() {
             self.close_arp_windows(index);
         }
+        crate::pulse_stage_profile::lap(PulseStage::Arp);
         Ok(())
     }
 
@@ -100,6 +104,7 @@ impl NativeRunner {
     fn drain_before_step(&mut self, index: usize, rest: u32, round: u64, ticks: &mut LayerTicks) {
         // The selected layer's engine follows every edit at once; another one takes its Link at
         // its own steps.
+        crate::pulse_stage_profile::lap(PulseStage::Link);
         if index != self.active_layer_index && !self.inactive_layer_is_idle(index) {
             let profile = self.interpretation_profile_for_layer(index);
             let mapping = self.mapping_config_for_layer(index);
@@ -107,6 +112,7 @@ impl NativeRunner {
             engine.set_interpretation_profile(profile);
             engine.set_mapping_config(mapping);
         }
+        crate::pulse_stage_profile::lap(PulseStage::Engine);
         let events = self.take_layer_drain(index);
         ticks.push(LayerTick {
             offset: self.swing_offset_nanos(rest),
@@ -158,9 +164,11 @@ impl NativeRunner {
         let holds = |slot: usize| instruments.get(slot).is_some_and(holds_keys);
         let layer = &mut self.layers[index];
         let (link, probability_map) = (&layer.link, &layer.trigger_probability_map);
+        crate::pulse_stage_profile::lap(PulseStage::Link);
         let tick = layer.engine.tick_filtered(|intent| {
             trigger_probability_allows(Some(link), Some(probability_map), &mut rng, intent, holds)
         })?;
+        crate::pulse_stage_profile::lap(PulseStage::Engine);
         self.store_probability_rng(index, rng);
         self.sync_sequencer_page_rows(index);
         self.count_layer_step(index);
@@ -180,8 +188,10 @@ impl NativeRunner {
             span,
         )?;
         landed.keys.splice(0..0, flushed);
+        crate::pulse_stage_profile::lap(PulseStage::Link);
         let mut events = self.play_through_arp(index, landed, span.map(StepSpan::start));
         events.extend(self.play_live_tiles(index, &tick.live_tiles, span));
+        crate::pulse_stage_profile::lap(PulseStage::Arp);
         Ok((events, tick.mapped_intents))
     }
 
@@ -199,9 +209,12 @@ impl NativeRunner {
             keys: self.flush_link_events(index),
             ..RoutedMusicalEvents::default()
         };
+        crate::pulse_stage_profile::lap(PulseStage::Link);
         self.layers[index].engine.advance_interpretation_tick();
+        crate::pulse_stage_profile::lap(PulseStage::Engine);
         self.count_layer_step(index);
         let at = self.layer_step_span(index).map(StepSpan::start);
+        crate::pulse_stage_profile::lap(PulseStage::Link);
         self.play_through_arp(index, landed, at)
     }
 
@@ -217,10 +230,12 @@ impl NativeRunner {
         &mut self,
         modulation_updates: ModulationUpdates,
     ) {
+        crate::pulse_stage_profile::lap(PulseStage::Link);
         self.transport.step_modulation = true;
         for (index, mapped_intents) in modulation_updates {
             self.apply_runtime_modulation(&mapped_intents, index);
         }
         self.transport.step_modulation = false;
+        crate::pulse_stage_profile::lap(PulseStage::Modulation);
     }
 }

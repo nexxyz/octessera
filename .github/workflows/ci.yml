@@ -157,6 +157,8 @@ jobs:
         run: cargo test -p rodio-engine-source
       - name: Run Pi routing-tree executor tests
         run: cargo test -p realtime-engine -p rodio-engine-source --features rodio-engine-source/routing-tree-executor
+      - name: Run playback-runtime profiling-shape dispatch profile tests
+        run: cargo test -p playback-runtime --features profiling --lib dispatch_profile
       - name: Run vendored CPAL ALSA unit tests
         run: bash tools/quality/test-vendored-cpal-alsa.sh
       - name: Detect parity-sensitive changes
