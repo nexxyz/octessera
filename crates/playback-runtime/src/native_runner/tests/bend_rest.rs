@@ -86,7 +86,7 @@ fn a_bend_row_binding_on_an_aux_turn_marks_no_patch_dirty() {
     );
 }
 
-fn mirrored_msbs(messages: &[RunnerMessage]) -> Vec<u8> {
+pub(super) fn mirrored_msbs(messages: &[RunnerMessage]) -> Vec<u8> {
     messages
         .iter()
         .filter_map(|message| match message {
@@ -204,7 +204,7 @@ fn panic_releases_a_cc_in_source_on_the_bend_row_so_an_lfo_swings_around_zero_ag
     );
 }
 
-fn midi_center_on(messages: &[RunnerMessage], channel: u8) -> bool {
+pub(super) fn midi_center_on(messages: &[RunnerMessage], channel: u8) -> bool {
     messages.iter().any(|message| {
         matches!(message,
             RunnerMessage::MidiEvents { events } if events.contains(&MusicalEvent::Cc {
@@ -260,63 +260,5 @@ fn a_clone_of_a_bent_slot_starts_at_bend_0_and_sends_no_bend() {
             .iter()
             .all(|event| event.1 != BEND_MSB || event.2 == 64),
         "{messages:?}"
-    );
-}
-
-#[test]
-fn a_type_change_to_midi_drum_or_off_puts_the_send_midi_copy_of_a_bent_slot_at_center() {
-    for kind in ["midi_drum", "none"] {
-        let mut runner = super::midi_note_in::keyboard_runner("keys");
-        runner.instruments[0].bend_range = 12;
-        runner.instruments[0].bend_pct = 50;
-        settle(&mut runner, Duration::from_millis(300));
-        runner.queue_slot_bends();
-        let bent = runner.messages_without_snapshot().unwrap();
-        assert_ne!(mirrored_msbs(&bent).last(), Some(&64), "the copy is bent");
-
-        super::tempo_modulation::set_menu_enum(&mut runner, "instruments.0.type", kind);
-        let messages = runner.messages_without_snapshot().unwrap();
-        assert_eq!(mirrored_msbs(&messages).last(), Some(&64), "{kind}");
-    }
-}
-
-/// A MIDI Inst. slot's Bend row moved while MIDI Active is off reaches its channel once MIDI is
-/// on again, as a Send MIDI copy's bend does.
-#[test]
-fn a_bend_moved_while_midi_is_off_reaches_a_midi_inst_slots_channel_once_midi_is_on() {
-    let mut runner = super::midi_note_in::keyboard_runner("keys");
-    runner.instruments[0].kind = InstrumentType::Midi;
-    runner.instruments[0].midi_enabled = true;
-    runner.instruments[0].midi_channel = 3;
-    runner.audio_io.usb_midi_out_enabled = true;
-    runner.rebuild_menu();
-    let mut runtime = crate::PlaybackRuntime::new(crate::RuntimeConfig {
-        bpm: 120.0,
-        sync_source: crate::SyncSource::Internal,
-        midi_clock_out_enabled: false,
-        midi_out_enabled: true,
-        midi_out_internal_channels: 0,
-        midi_echo_guard: false,
-    });
-    let mut host = crate::tests::support::FakeHost::default();
-    let mut pass = |runner: &mut NativeRunner, mut messages: Vec<RunnerMessage>| {
-        messages.extend(runner.messages_without_snapshot().unwrap());
-        runner.append_runtime_config_if_changed(&mut messages);
-        runtime.ingest_runner_messages(messages, &mut host).unwrap();
-        std::mem::take(&mut host.midi_messages)
-    };
-    pass(&mut runner, Vec::new());
-    runner.test_set_midi_enabled(false);
-    pass(&mut runner, Vec::new());
-    runner.instruments[0].bend_pct = 100;
-    runner.queue_slot_bends();
-    let moved = settle(&mut runner, Duration::from_millis(600));
-    assert!(pass(&mut runner, moved).is_empty(), "MIDI out is off");
-    runner.test_set_midi_enabled(true);
-    let sent = pass(&mut runner, Vec::new());
-    assert_eq!(
-        sent.iter().rfind(|bytes| bytes[0] == 0xE2),
-        Some(&vec![0xE2, 0x7F, 0x7F]),
-        "{sent:?}"
     );
 }

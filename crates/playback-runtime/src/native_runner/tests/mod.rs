@@ -102,6 +102,7 @@ mod behavior_link_defaults;
 mod behavior_menu_defaults;
 mod behavior_palette;
 mod behavior_setting_edits_in_place;
+mod bend_destination;
 mod bend_glide;
 mod bend_rest;
 mod bend_strip;

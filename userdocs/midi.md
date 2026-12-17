@@ -168,8 +168,8 @@ pedal and pressure too: handy for playing outboard gear without re-patching cabl
 has rough edges with gear that sends notes back. Keep thru off on the gear
 you forward to. Turning Notes Thru off lets go of whatever it passed on: held
 keys end, and the bend, mod wheel, pedal and pressure go back to rest. Moving
-the Live Inst elsewhere, or changing the slot's type or channel, does the same
-for the channel you just left.
+the Live Inst elsewhere, changing, resetting or loading a preset into the slot,
+or loading a patch does the same for the channel you just left.
 
 ## Clock
 

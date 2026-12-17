@@ -283,7 +283,7 @@ impl NativeRunner {
     /// Queues the position of every slot whose bend moved since it was last sent. A slot whose
     /// destination changed (its type, its MIDI channel) leaves the old one at center first, and
     /// one that stops copying its bend to MIDI out (MIDI Drum, Off) leaves its copy at center.
-    fn queue_slot_bends_at(&mut self, now: Instant) {
+    pub(super) fn queue_slot_bends_at(&mut self, now: Instant) {
         self.advance_midi_row_ramps(now);
         for slot in 0..INSTRUMENT_COUNT {
             let fraction = self.slot_bend_fraction(slot);
@@ -400,11 +400,29 @@ impl NativeRunner {
 
     /// Sends `slot`'s own bend again, which a Link Bend lane's latched value no longer matches.
     pub(super) fn resend_slot_bend(&mut self, slot: usize) {
-        if let Some(sent) = self.slot_bends.sent[slot].as_mut() {
-            sent.position = u16::MAX;
-            sent.share = u16::MAX;
-        }
+        self.force_bend_resend(slot);
         self.queue_slot_bends();
+    }
+
+    /// Makes the next queue send `slot`'s bend whatever was sent last, where it was sent: a slot
+    /// that moved since leaves that place at center first.
+    fn force_bend_resend(&mut self, slot: usize) {
+        let place = self.slot_bends.sent[slot].unwrap_or(self.wanted_bend(slot, 0.0).0);
+        self.slot_bends.sent[slot] = Some(SentBend {
+            position: u16::MAX,
+            share: u16::MAX,
+            ..place
+        });
+    }
+
+    /// The slots a layer with a Link Bend lane on plays, whose bend a tile may have latched.
+    pub(super) fn bend_lane_slots(&self) -> u16 {
+        (0..self.layers.len())
+            .filter(|&layer| {
+                let link = &self.layers[layer].link;
+                link.x.bend.enabled || link.y.bend.enabled
+            })
+            .fold(0, |slots, layer| slots | self.layer_target_slots(layer))
     }
 
     /// A patch load: the Bend rows are live only, so they start at 0 again.
@@ -422,16 +440,13 @@ impl NativeRunner {
         self.slot_bends.row_ramp[slot] = None;
     }
 
-    /// Panic and a patch load: the live Bend rows and the strip come to rest too, and every
-    /// slot's bend goes out again, so a slot a Link Bend lane bent goes to no bend as well.
-    pub(super) fn rest_all_bends(&mut self) {
+    /// Panic and a patch load: the live Bend rows and the strip come to rest too, and the bend of
+    /// every slot in `lane_slots` (those a Link Bend lane played) goes out again, so a tile's
+    /// latched bend goes to no bend as well; a slot that moved leaves its old place at center.
+    pub(super) fn rest_all_bends(&mut self, lane_slots: u16) {
         self.reset_bend_rows();
-        for slot in 0..INSTRUMENT_COUNT {
-            self.slot_bends.sent[slot] = Some(SentBend {
-                position: u16::MAX,
-                share: u16::MAX,
-                ..self.wanted_bend(slot, 0.0).0
-            });
+        for slot in (0..INSTRUMENT_COUNT).filter(|slot| lane_slots >> slot & 1 == 1) {
+            self.force_bend_resend(slot);
         }
         for slot in 0..INSTRUMENT_COUNT {
             let key = format!("instruments.{slot}.bend");
