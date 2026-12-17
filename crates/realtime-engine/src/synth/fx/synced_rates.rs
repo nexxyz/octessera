@@ -121,7 +121,7 @@ impl SyncedRates {
         };
         let moved = self.locked_pulses.replace(pulses) != Some(pulses);
         let (min, max) = rate_range(params);
-        let hz = beat.phase_hz(pulses);
+        let hz = beat.phase_hz(pulses) as f32;
         if hz > max || hz < min {
             self.rate_hz = hz.clamp(min, max);
             self.catching_up = true;

@@ -72,9 +72,14 @@ pub(crate) fn pulse_frames(pulses: f32, bpm: f32, sample_rate: u32) -> f32 {
 }
 
 /// The rate of a cycle `pulses` clock pulses long at `bpm`: the one rate formula every synced
-/// rate uses.
+/// rate uses, in f64 for a phase tempo.
+pub(crate) fn pulse_hz_f64(pulses: f64, bpm: f64) -> f64 {
+    bpm * f64::from(PULSES_PER_BEAT) / (60.0 * pulses)
+}
+
+/// [`pulse_hz_f64`] at a tempo lengths and free rates follow.
 pub(crate) fn pulse_hz(pulses: f32, bpm: f32) -> f32 {
-    bpm * PULSES_PER_BEAT / (60.0 * pulses)
+    pulse_hz_f64(f64::from(pulses), f64::from(bpm)) as f32
 }
 
 /// The clock at one frame: the pulse sounding there, the tempo lengths and free rates follow,
@@ -101,8 +106,8 @@ impl Beat {
     }
 
     /// The rate of a cycle `pulses` long at the phase tempo, which a locked phase runs at.
-    pub(crate) fn phase_hz(&self, pulses: f32) -> f32 {
-        pulse_hz(pulses, self.phase_bpm as f32)
+    pub(crate) fn phase_hz(&self, pulses: f32) -> f64 {
+        pulse_hz_f64(f64::from(pulses), self.phase_bpm)
     }
 }
 
