@@ -23,7 +23,7 @@ pub(super) fn fx_param_items(
             if group.fixed.first() == Some(&spec.key) {
                 items.push(timing_mode_item(prefix, params, group));
             }
-            if group.hides(group.mode_of(params), spec.key) {
+            if group.slot_hides(params, spec.key) {
                 continue;
             }
         }

@@ -229,12 +229,13 @@ fn difference_db(a: &[f32], b: &[f32]) -> f32 {
 
 fn sweep(kind: &str, render: fn(&str, &str, f32) -> Vec<f32>, findings: &mut Vec<String>) {
     for key in keys(kind) {
-        let (min, mut max, default) = fx_param_saved_range(kind, &key).unwrap();
-        if key == "phaseDeg" {
-            // 360 degrees is 0 again, so Phase sweeps its half turn in place of the top.
-            max *= 0.5;
-        }
-        let mut values = vec![min, default, max];
+        let (min, max, default) = fx_param_saved_range(kind, &key).unwrap();
+        let mut values = if key == "phaseDeg" {
+            // 0 and 360 are one point of the wave, so Phase sweeps its default against the top.
+            vec![default, 90.0]
+        } else {
+            vec![min, default, max]
+        };
         values.dedup();
         let renders: Vec<Vec<f32>> = values
             .iter()

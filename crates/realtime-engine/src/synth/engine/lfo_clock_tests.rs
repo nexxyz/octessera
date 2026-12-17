@@ -118,7 +118,7 @@ fn an_lfo_slot_with_its_mode_note_and_lock_at_their_defaults_plays_as_one_withou
             ("rateMode", json!(0)),
             ("ratePulses", json!(pulses)),
             ("phaseLock", json!(1)),
-            ("phaseDeg", json!(0)),
+            ("phaseDeg", json!(270)),
         ];
         assert_eq!(played(kind, &fixed), played(kind, &with_defaults), "{kind}");
     }
@@ -346,8 +346,8 @@ fn a_locked_lfo_glides_to_its_grid_after_a_note_lock_phase_or_mode_change() {
         (FxParamId::RatePulses, 48.0),
         (FxParamId::PhaseLock, 0.0),
         (FxParamId::PhaseLock, 1.0),
-        (FxParamId::PhaseDeg, 180.0),
-        (FxParamId::PhaseDeg, 0.0),
+        (FxParamId::PhaseDeg, 90.0),
+        (FxParamId::PhaseDeg, 270.0),
         (FxParamId::RateMode, 0.0),
         (FxParamId::RateMode, 1.0),
         (FxParamId::RatePulses, 24.0),

@@ -324,13 +324,13 @@ Aux mappings modal:
   and a Reverse plays the window it is in out and the next one at the new Length. Notes already sounding keep their length.
 - Phase Lock: a bus LFO (Tremolo, Vibrato, Chorus, Flanger, Filter LFO, Wah, Auto Pan) in Note
   mode with Phase Lock on takes its phase from the engine tempo clock at the start of every audio
-  block. At `Phase` 0 (the default), on each multiple of its note from the song's start a locked
-  LFO is at the minimum of what it moves: Tremolo quietest, Filter LFO and Wah at their lowest
-  cutoff, Auto Pan at its leftmost, and bus Vibrato, Chorus and Flanger at their pitch center
-  (their shortest delay). So a 1/4 Tremolo dips right on every beat and a 1/1 Filter LFO sits
-  lowest on every downbeat. `Phase` (0..360 degrees) moves that point later in the wave: at 90
-  the LFO is halfway up on the beat, at 180 at its maximum (Tremolo loudest, Auto Pan rightmost).
-  Start, Continue, a
+  block, and on each multiple of its note from the song's start it sits at its `Phase`, read as
+  the instrument Vibrato's: 0 the middle of the wave rising, 90 the top, 270 the bottom. At the
+  default 270 a locked LFO is at the minimum of what it moves: Tremolo quietest, Filter LFO and
+  Wah at their lowest cutoff, Auto Pan at its leftmost, and bus Vibrato, Chorus and Flanger at
+  their pitch center (their shortest delay). So a 1/4 Tremolo dips right on every beat and a 1/1
+  Filter LFO sits lowest on every downbeat; at 90 the Tremolo is loudest and the Auto Pan
+  rightmost on the beat. Start, Continue, a
   rewind and a load line it up at once; a tempo change, a BPM LFO or a measured clock moving bends
   its speed without a jump. A Rate Mode, Rate Note, Phase or Phase Lock change while it plays glides it
   onto its new grid within about a second and a half (its speed bends by at most 2 Hz), so the
@@ -340,7 +340,7 @@ Aux mappings modal:
   the tempo brings it back in range, where it glides back onto the beat the same way. With Phase
   Lock off a Note-mode LFO runs free at its note's speed, from where it is. Hz mode is unchanged.
   An instrument Vibrato in Note mode with Phase Lock on follows the same rule in every voice, with
-  Phase as its offset from the beat (0 the sine's middle heading up): each note starts on the
+  Phase read the same way (default 0, the sine's middle heading up): each note starts on the
   beat, and a Rate Mode, Rate Note, Phase or Phase Lock change while it sounds, or a return into
   its 0.5..12 Hz range, glides it onto the beat the same way.
 - Late pulses: when the runtime falls behind and catches up several pulses in one read, every
@@ -1631,6 +1631,9 @@ is one of the keys under test.
   value in its toast, and a turn, CC, X/Y slot, LFO or Fader on it changes nothing, in the sound
   or the patch, until the Mode goes back to Hz or ms, when the value held there lands at once.
   An auto-mapped FX Aux turn takes the row the Mode shows instead (see the FX slot layouts).
+  A bus FX note row, Phase Lock or Phase hidden in Hz or ms mode, or a bus LFO's Phase hidden
+  while Phase Lock is off, is not stale either: a binding to it shows the stored value in its
+  toast and a turn on it stores and sends its value, which plays once the row shows again.
 - A Sampler shows only the selected slot's `Start` and `Loop`, but a binding to another slot's
   is not stale either: its turn moves that slot and goes live as a menu edit does, and its toast
   names the slot (`I1 S3 Start`), as the pickers do (`S3 Start`).

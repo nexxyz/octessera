@@ -125,6 +125,8 @@ impl NativeRunner {
         };
         let mode_row = timing_group(TimingSection::Fx, fx_type, param_path)
             .filter(|group| group.mode == param_path);
+        let lock_row = timing_group(TimingSection::Fx, fx_type, param_path)
+            .is_some_and(|group| group.lock == Some(param_path));
         let back_to_fixed = mode_row.filter(|_| mode_value(&value) == Some(0));
         let before = params.clone();
         if !apply_fx_param_value(fx_type, params, param_path, value, bpm) {
@@ -133,7 +135,8 @@ impl NativeRunner {
         if before == *params {
             return true;
         }
-        let row_params = (mode_row.is_some() || param_path == "baseMs").then(|| params.clone());
+        let row_params =
+            (mode_row.is_some() || lock_row || param_path == "baseMs").then(|| params.clone());
         let fx_type = fx_type.clone();
         let params = audio_params_for_fx(&fx_type, params);
         if let Some(slot_params) = row_params {
@@ -307,8 +310,9 @@ impl NativeRunner {
         self.show_fx_slot_param_rows(bus_index, slot_index, &fx_type, &params);
     }
 
-    /// Redraws a slot's rows whose shape follows another row: Time Mode swaps the delay's time
-    /// row, and Base sets how far a Vibrato, Chorus or Flanger Depth goes.
+    /// Redraws a slot's rows whose shape follows another row: a Mode swaps its fixed and note rows,
+    /// Phase Lock shows or hides Phase, and Base sets how far a Vibrato, Chorus or Flanger Depth
+    /// goes.
     pub(in crate::native_runner) fn show_fx_slot_param_rows(
         &mut self,
         bus_index: usize,

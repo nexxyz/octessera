@@ -49,9 +49,9 @@ const fn rate_note(default: f64) -> FxParam {
     param("rateNote", "Rate Note", 0, 17, 1, 1.0, default)
 }
 
-/// A locked bus LFO's Phase in degrees past the low point of its wave on the beat, as the
-/// instrument Vibrato's Phase row.
-const PHASE: FxParam = param("phaseDeg", "Phase", 0, 360, 5, 1.0, 0.0);
+/// A locked bus LFO's Phase: where in its wave it sits on the beat, in degrees as the instrument
+/// Vibrato's (0 the middle rising, 90 the top), from the bottom, where it always sat.
+const PHASE: FxParam = param("phaseDeg", "Phase", 0, 360, 5, 1.0, 270.0);
 
 /// Vibrato, Chorus and Flanger share their rows and ranges; only the defaults differ.
 const fn modulation(

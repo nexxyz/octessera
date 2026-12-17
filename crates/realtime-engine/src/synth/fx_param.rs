@@ -145,7 +145,7 @@ pub(super) const fn fx_param_range(kind: FxKind, id: FxParamId) -> Option<(f32, 
         (
             K::Tremolo | K::Vibrato | K::Chorus | K::Flanger | K::FilterLfo | K::Wah | K::AutoPan,
             P::PhaseDeg,
-        ) => (0.0, 360.0, 0.0),
+        ) => (0.0, 360.0, 270.0),
         (K::Glitch, P::SliceMode) => (0.0, 1.0, 0.0),
         (K::Glitch, P::SlicePulses) => (2.0, 24.0, 6.0),
         (K::Duck, P::ReleaseMode) => (0.0, 1.0, 0.0),

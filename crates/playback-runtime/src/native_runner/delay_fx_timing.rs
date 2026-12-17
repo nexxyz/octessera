@@ -8,7 +8,7 @@ use super::NativeRunner;
 
 impl NativeRunner {
     /// A mapped timing Mode or note row on bus FX slot `slot_index`, stored as its menu edit
-    /// stores it, with the rows a mode change shows redrawn; true when it changed. The modulation
+    /// stores it, with the rows a Mode or Phase Lock change shows redrawn; true when it changed. The modulation
     /// sends the slot its new mode or note as a live parameter.
     pub(super) fn apply_fx_timing_binding(
         &mut self,
@@ -32,15 +32,16 @@ impl NativeRunner {
         if !apply_fx_param_value(fx_type, params, param_path, value, bpm) || *params == before {
             return false;
         }
-        if group.mode == param_path {
+        if group.mode == param_path || group.lock == Some(param_path) {
             let (fx_type, params) = (fx_type.clone(), params.clone());
             self.show_fx_slot_param_rows(bus_index, slot_index, &fx_type, &params);
         }
         true
     }
 
-    /// A timing row its Mode hides, a bus or master FX row, a Play FX one or an instrument's
-    /// Vibrato Rate, built from the stored params so a binding to it still reads the stored value.
+    /// A timing row its Mode hides (or Phase Lock, for a bus LFO's Phase), a bus or master FX row,
+    /// a Play FX one or an instrument's Vibrato Rate, built from the stored params so a binding to
+    /// it still reads the stored value.
     pub(super) fn hidden_timing_item(&self, key: &str) -> Option<NativeMenuItem> {
         if key.starts_with("play.fx.") {
             return self.hidden_play_fx_timing_item(key);
@@ -50,7 +51,7 @@ impl NativeRunner {
         }
         let (prefix, slot_type, params, field) = self.fx_slot_for_key(key)?;
         let group = timing_group(TimingSection::Fx, slot_type, field)?;
-        if !group.hides(group.mode_of(params), field) {
+        if !group.slot_hides(params, field) {
             return None;
         }
         let prefix = format!("{prefix}.{slot_type}");

@@ -115,10 +115,11 @@ fn a_locked_note_lfo_takes_its_phase_from_the_clock() {
     assert!((synced.rate_hz - 2.02).abs() < 1.0e-6, "the phase tempo");
 }
 
-/// Phase 0 is the low point on the beat, as without the row; 180 puts the top there, and a Phase
-/// edit glides onto the new grid instead of jumping.
+/// Phase reads as the instrument Vibrato's: 270, the default, is the low point on the beat, as
+/// without the row; 90 puts the top there and 0 the middle rising, and a Phase edit glides onto
+/// the new grid instead of jumping.
 #[test]
-fn a_locked_lfo_sits_its_phase_past_the_low_point_on_the_beat() {
+fn a_locked_lfo_sits_its_phase_on_the_beat() {
     let on_the_beat = Beat {
         pulse: 48.0,
         ..Beat::DEFAULT
@@ -131,12 +132,10 @@ fn a_locked_lfo_sits_its_phase_past_the_low_point_on_the_beat() {
         SyncedRates::resolved(&params, 120.0).lock_phase(&params, &mut state, &on_the_beat);
         tremolo_phase(&state)
     };
-    assert_eq!(locked_at(Some(0.0)), locked_at(None));
-    assert!(
-        (locked_at(Some(180.0)) - 0.5 * PI).abs() < 1.0e-6,
-        "the top"
-    );
-    assert!((locked_at(Some(90.0))).abs() < 1.0e-6, "the middle rising");
+    assert_eq!(locked_at(Some(270.0)), locked_at(None));
+    assert!((locked_at(None) - 1.5 * PI).abs() < 1.0e-6, "the bottom");
+    assert!((locked_at(Some(90.0)) - 0.5 * PI).abs() < 1.0e-6, "the top");
+    assert!(locked_at(Some(0.0)).abs() < 1.0e-6, "the middle rising");
 
     let mut moved = params(
         "tremolo",
@@ -146,7 +145,7 @@ fn a_locked_lfo_sits_its_phase_past_the_low_point_on_the_beat() {
     let mut synced = SyncedRates::resolved(&moved, 120.0);
     synced.lock_phase(&moved, &mut state, &on_the_beat);
     let bottom = tremolo_phase(&state);
-    crate::synth::fx_param::apply_fx_param(&mut moved, FxParamId::PhaseDeg, 90.0);
+    crate::synth::fx_param::apply_fx_param(&mut moved, FxParamId::PhaseDeg, 0.0);
     synced.follow(&moved, &mut state, 120.0, 48_000);
     synced.lock_phase(&moved, &mut state, &on_the_beat);
     assert_eq!(tremolo_phase(&state), bottom, "no jump");

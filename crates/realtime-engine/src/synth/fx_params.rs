@@ -79,8 +79,7 @@ pub(super) enum DuckSourceTap {
 /// A rate or time a Mode row can put on the tempo clock: `mode` 0 plays the fixed Hz or ms, 1 a
 /// cycle or length `pulses` clock pulses long. A locked rate also takes its phase from the clock;
 /// only the LFO rates have a Phase Lock row, so a time (Delay, Glitch, Duck) is never locked.
-/// `phase_deg` is a locked LFO's Phase, how far past the low point of its wave it sits on the
-/// beat.
+/// `phase_deg` is a locked LFO's Phase, where in its sine it sits on the beat.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) struct ClockSync {
     pub(super) mode: u8,
@@ -96,7 +95,7 @@ impl ClockSync {
         mode: 0,
         pulses: 24.0,
         lock: true,
-        phase_deg: 0.0,
+        phase_deg: 270.0,
     };
 
     /// Whether the clock times the value.

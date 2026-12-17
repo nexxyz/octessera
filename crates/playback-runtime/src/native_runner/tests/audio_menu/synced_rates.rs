@@ -185,7 +185,7 @@ pub(crate) fn every_synced_bus_fx_swaps_its_rows_and_starts_on_its_note_default(
         );
         assert_eq!(
             runner.menu.number_for_key(&phase),
-            (note == "rateNote").then_some(0),
+            (note == "rateNote").then_some(270),
             "{fx_type}"
         );
         let mode_key = format!("mixer.buses.0.slot1.{fx_type}.{mode}");
@@ -198,7 +198,8 @@ pub(crate) fn every_synced_bus_fx_swaps_its_rows_and_starts_on_its_note_default(
     }
 }
 
-/// A Phase turn saves whole degrees in Vibrato Phase's coarse steps, shows them as it does and sends the engine the
+/// A Phase turn from its 270 default saves whole degrees in Vibrato Phase's coarse steps, shows
+/// them as it does and sends the engine the
 /// new offset live, without rebuilding the slot; the patch keeps it through a save and a load.
 #[test]
 pub(crate) fn phase_edits_save_send_and_reload() {
@@ -211,32 +212,32 @@ pub(crate) fn phase_edits_save_send_and_reload() {
         &mut runner,
         json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
     );
-    assert_eq!(runner.fx_buses[0].slots[0].params["phaseDeg"], 20);
-    assert!(sent_params(&messages).contains(&(FxParamId::PhaseDeg, 20.0)));
+    assert_eq!(runner.fx_buses[0].slots[0].params["phaseDeg"], 290);
+    assert!(sent_params(&messages).contains(&(FxParamId::PhaseDeg, 290.0)));
     assert!(!messages.iter().any(|message| matches!(
         message,
         RunnerMessage::AudioCommands { commands }
             if commands.iter().any(|command| matches!(command, RuntimeAudioCommand::SetFxBusSlot { .. }))
     )));
     assert_eq!(
-        crate::native_menu::format_values::format_display_value(Some(PHASE), 20),
-        "20deg"
+        crate::native_menu::format_values::format_display_value(Some(PHASE), 290),
+        "290deg"
     );
 
     let saved = runner.config_payload();
     let tremolo = &saved["runtimeConfig"]["mixer"]["buses"][0]["slot1"]["tremolo"];
-    assert_eq!(tremolo["phaseDeg"], 20);
+    assert_eq!(tremolo["phaseDeg"], 290);
     let mut reloaded = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     reloaded.apply_config_payload(saved).unwrap();
-    assert_eq!(reloaded.fx_buses[0].slots[0].params["phaseDeg"], 20);
+    assert_eq!(reloaded.fx_buses[0].slots[0].params["phaseDeg"], 290);
     assert!(reloaded.menu.focus_item_key(PHASE));
-    assert_eq!(reloaded.menu.number_for_key(PHASE), Some(20));
+    assert_eq!(reloaded.menu.number_for_key(PHASE), Some(290));
 }
 
-/// A patch saved before the Phase row loads its locked LFO at Phase 0, the low point on the beat
+/// A patch saved before the Phase row loads its locked LFO at Phase 270, the low point on the beat
 /// it always had.
 #[test]
-pub(crate) fn a_patch_without_phase_loads_at_phase_zero() {
+pub(crate) fn a_patch_without_phase_loads_at_its_low_point() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     set_bus_tremolo(&mut runner, json!({ "rateMode": 1, "rateNote": 7 }));
     let mut saved = runner.config_payload();
@@ -246,9 +247,52 @@ pub(crate) fn a_patch_without_phase_loads_at_phase_zero() {
 
     let mut reloaded = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     reloaded.apply_config_payload(saved).unwrap();
-    assert_eq!(reloaded.fx_buses[0].slots[0].params["phaseDeg"], 0);
+    assert_eq!(reloaded.fx_buses[0].slots[0].params["phaseDeg"], 270);
     assert!(reloaded.menu.focus_item_key(PHASE));
-    assert_eq!(reloaded.menu.number_for_key(PHASE), Some(0));
+    assert_eq!(reloaded.menu.number_for_key(PHASE), Some(270));
+}
+
+/// Turning Phase Lock off hides Phase in place, as Rate Mode swaps its rows, and on shows it
+/// again; the edit stays a live parameter, not a slot rebuild.
+#[test]
+pub(crate) fn phase_lock_off_hides_phase_in_place() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    let _ = runner.messages_with_snapshot().unwrap();
+    set_bus_tremolo(
+        &mut runner,
+        json!({ "rateMode": 1, "rateNote": 7, "phaseDeg": 90 }),
+    );
+    assert!(runner.menu.focus_item_key(PHASE_LOCK));
+    runner.menu.state.editing = true;
+    let messages = device_input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "delta": -1, "id": "main" }),
+    );
+    assert_eq!(
+        labels(&runner),
+        [
+            "Type",
+            "Rate Mode",
+            "Rate Note",
+            "Phase Lock",
+            "Depth",
+            "Defaults"
+        ]
+    );
+    assert_eq!(runner.menu.number_for_key(PHASE), None);
+    assert!(!messages.iter().any(|message| matches!(
+        message,
+        RunnerMessage::AudioCommands { commands }
+            if commands.iter().any(|command| matches!(command, RuntimeAudioCommand::SetFxBusSlot { .. }))
+    )));
+    let hidden = runner
+        .hidden_timing_item(PHASE)
+        .expect("a hidden Phase row");
+    assert_eq!(hidden.label, "Phase");
+
+    turn_main(&mut runner, 1);
+    assert!(labels(&runner).contains(&"Phase".to_string()));
+    assert_eq!(runner.menu.number_for_key(PHASE), Some(90));
 }
 
 /// An Aux turn on a note-mode slot's Rate turns its Rate Note, as a Delay's Time does.

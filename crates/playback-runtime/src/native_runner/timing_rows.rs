@@ -28,8 +28,8 @@ pub(crate) struct TimingGroup {
     pub(crate) pulses: &'static [&'static str],
     /// The Phase Lock row, shown with the note rows.
     pub(crate) lock: Option<&'static str>,
-    /// A bus LFO's Phase row, shown under Phase Lock with the note rows; the instrument Vibrato's
-    /// Phase also places each unlocked note, so it is no row of its timing group.
+    /// A bus LFO's Phase row, shown under Phase Lock while the lock is on; the instrument
+    /// Vibrato's Phase also places each unlocked note, so it is no row of its timing group.
     pub(crate) phase: Option<&'static str>,
 }
 
@@ -187,7 +187,7 @@ impl TimingGroup {
     }
 
     /// Whether the mode `mode` hides `field`: the fixed rows in Note mode, the note rows, Phase
-    /// Lock and Phase in fixed mode.
+    /// Lock and Phase in fixed mode. `slot_hides` also hides Phase while Phase Lock is off.
     pub(crate) fn hides(&self, mode: i64, field: &str) -> bool {
         if self.fixed.contains(&field) {
             mode == 1
@@ -199,6 +199,18 @@ impl TimingGroup {
         } else {
             false
         }
+    }
+
+    /// Whether a bus or master FX slot's `params` hide `field`: what its Mode hides, and Phase
+    /// while Phase Lock is off.
+    pub(crate) fn slot_hides(&self, params: &Value, field: &str) -> bool {
+        let unlocked = || {
+            self.lock
+                .and_then(|lock| params.get(lock))
+                .and_then(lock_value)
+                == Some(false)
+        };
+        self.hides(self.mode_of(params), field) || (self.phase == Some(field) && unlocked())
     }
 
     /// Whether the Mode `mode` silences `field`: a fixed row in Note mode leaves a mapped or
@@ -336,6 +348,11 @@ mod tests {
             assert!(!group.hides(0, group.mode) && !group.hides(1, group.mode));
             for shown_with_notes in group.lock.into_iter().chain(group.phase) {
                 assert!(group.hides(0, shown_with_notes) && !group.hides(1, shown_with_notes));
+            }
+            if let Some(phase) = group.phase {
+                let locked = serde_json::json!({ group.mode: 1 });
+                let unlocked = serde_json::json!({ group.mode: 1, "phaseLock": false });
+                assert!(!group.slot_hides(&locked, phase) && group.slot_hides(&unlocked, phase));
             }
             assert_eq!(
                 group.phase.is_some(),
