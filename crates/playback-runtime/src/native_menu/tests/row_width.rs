@@ -193,3 +193,21 @@ fn every_menu_row_fits_its_oled_slot_in_pixels() {
         report.join("\n")
     );
 }
+
+/// Every Play FX row shows its label and its widest value unclipped, each note row at every note
+/// value it offers.
+#[test]
+fn every_play_fx_row_fits_its_label_and_widest_value() {
+    use crate::native_runner::play_fx::config::{play_fx_param_specs, play_fx_types};
+    for fx_type in play_fx_types() {
+        for spec in play_fx_param_specs(fx_type) {
+            let key = format!("play.fx.{fx_type}.{}", spec.key);
+            for value in spec.min..=spec.max {
+                let shown =
+                    crate::native_menu::format_values::format_display_value(Some(&key), value);
+                let line = format!("{} {shown}", spec.label);
+                assert!(line.chars().count() <= 18, "{key}: {line:?} clips");
+            }
+        }
+    }
+}
