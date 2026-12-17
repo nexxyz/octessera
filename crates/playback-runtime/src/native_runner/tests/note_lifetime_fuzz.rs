@@ -64,6 +64,7 @@ mod sinks;
 mod transport;
 mod wire;
 mod wire_gates;
+mod wire_notes;
 
 use super::*;
 use crate::native_runner::held_keys::Sound;

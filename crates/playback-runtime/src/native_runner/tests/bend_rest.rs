@@ -86,7 +86,7 @@ fn a_bend_row_binding_on_an_aux_turn_marks_no_patch_dirty() {
     );
 }
 
-fn mirrored_msbs(messages: &[RunnerMessage]) -> Vec<u8> {
+pub(super) fn mirrored_msbs(messages: &[RunnerMessage]) -> Vec<u8> {
     messages
         .iter()
         .filter_map(|message| match message {
@@ -204,7 +204,7 @@ fn panic_releases_a_cc_in_source_on_the_bend_row_so_an_lfo_swings_around_zero_ag
     );
 }
 
-fn midi_center_on(messages: &[RunnerMessage], channel: u8) -> bool {
+pub(super) fn midi_center_on(messages: &[RunnerMessage], channel: u8) -> bool {
     messages.iter().any(|message| {
         matches!(message,
             RunnerMessage::MidiEvents { events } if events.contains(&MusicalEvent::Cc {

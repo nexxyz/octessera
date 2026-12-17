@@ -212,6 +212,7 @@ fn saved_hold_is_effectively_oneshot_and_probability_zero_blocks_behavior_hits()
     ]);
     payload["runtimeConfig"]["instruments"][0]["noteOff"] = json!("cut");
     runner.apply_config_payload(payload).unwrap();
+    runner.messages_without_snapshot().unwrap();
     assert!(!crate::native_runner::modulation::sampler::holds_keys(
         &runner.instruments[0]
     ));

@@ -1,5 +1,6 @@
-use std::cmp::Reverse;
-use std::collections::BinaryHeap;
+mod midi_schedule;
+
+pub(crate) use midi_schedule::MidiSchedule;
 use std::sync::mpsc::{self, SyncSender};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use std::time::Instant;
@@ -250,11 +251,15 @@ fn run(shared: &Shared) {
 fn handle(command: Command, schedule: &mut MidiSchedule, output: &mut Output) {
     match command {
         Command::Send { at: None, bytes } => {
-            // Stamped messages already due go out first, so this one cannot pass them.
+            // Stamped messages already due go out first, so this one cannot pass them, and it
+            // waits behind any of its stream that are not due yet.
             while let Some(due) = schedule.pop_due(Instant::now()) {
                 output.emit(&due);
             }
-            output.emit(&bytes);
+            match schedule.latest_of_stream(&bytes) {
+                Some(at) => schedule.push_untimed(at, bytes),
+                None => output.emit(&bytes),
+            }
         }
         Command::Send {
             at: Some(at),
@@ -278,80 +283,6 @@ fn handle(command: Command, schedule: &mut MidiSchedule, output: &mut Output) {
             }
             output.replace(next);
         }
-    }
-}
-
-#[derive(Default)]
-pub(crate) struct MidiSchedule {
-    heap: BinaryHeap<Reverse<(Instant, u64, Vec<u8>)>>,
-    next_seq: u64,
-}
-
-impl MidiSchedule {
-    pub(crate) fn push(&mut self, at: Instant, bytes: Vec<u8>) {
-        self.heap.push(Reverse((at, self.next_seq, bytes)));
-        self.next_seq = self.next_seq.wrapping_add(1);
-    }
-
-    pub(crate) fn next_due(&self) -> Option<Instant> {
-        self.heap.peek().map(|Reverse((at, _, _))| *at)
-    }
-
-    pub(crate) fn pop_due(&mut self, now: Instant) -> Option<Vec<u8>> {
-        if self.next_due()? > now {
-            return None;
-        }
-        self.heap.pop().map(|Reverse((_, _, bytes))| bytes)
-    }
-
-    fn take_note_offs(&mut self) -> Vec<Vec<u8>> {
-        let mut pending = std::mem::take(&mut self.heap).into_sorted_vec();
-        pending.reverse();
-        pending
-            .into_iter()
-            .map(|Reverse((_, _, bytes))| bytes)
-            .filter(|bytes| is_note_off(bytes))
-            .collect()
-    }
-
-    /// Takes the note-offs, in time order, then the All Notes Offs, as a MIDI Stop stamps ahead,
-    /// and drops what else waits, but a note-on no waiting note-off of its note follows, a key
-    /// kept down through Pause, stays for its time, and so do clocks, of pulses already played.
-    pub(crate) fn flush(&mut self) -> Vec<Vec<u8>> {
-        let latest_first = std::mem::take(&mut self.heap).into_sorted_vec();
-        let mut note_offs = Vec::new();
-        let mut all_notes_offs = Vec::new();
-        for Reverse((at, seq, bytes)) in latest_first {
-            if is_note_off(&bytes) {
-                note_offs.push(bytes);
-            } else if matches!(bytes[..], [status, 123, _] if status & 0xF0 == 0xB0) {
-                all_notes_offs.push(bytes);
-            } else if bytes[..] == [0xF8]
-                || bytes.first().is_some_and(|status| status & 0xF0 == 0x90)
-                    && !note_offs.iter().any(|off| same_note(off, &bytes))
-            {
-                self.heap.push(Reverse((at, seq, bytes)));
-            }
-        }
-        all_notes_offs.extend(note_offs);
-        all_notes_offs.reverse();
-        all_notes_offs
-    }
-
-    fn clear(&mut self) {
-        self.heap.clear();
-    }
-}
-
-fn same_note(a: &[u8], b: &[u8]) -> bool {
-    a[0] & 0x0F == b[0] & 0x0F && a.get(1) == b.get(1)
-}
-
-fn is_note_off(bytes: &[u8]) -> bool {
-    match bytes {
-        [status, ..] if status & 0xF0 == 0x80 => true,
-        [status, _, 0, ..] => status & 0xF0 == 0x90,
-        _ => false,
     }
 }
 

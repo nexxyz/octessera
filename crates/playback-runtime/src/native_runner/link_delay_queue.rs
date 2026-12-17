@@ -10,6 +10,7 @@ use super::held_keys::{KeyEvent, KeyPress};
 use super::link_step_span::{StepSpan, POSITIONS_PER_PULSE};
 use super::live_keys::LiveFinger;
 use super::modulation::RoutedMusicalEvents;
+use super::tick_keys::drop_presses;
 use super::{
     DelayedRoutedEvents, NativeRunner, RuntimeTransportState, SyncSource, INSTRUMENT_COUNT,
 };
@@ -198,8 +199,8 @@ impl NativeRunner {
         };
         queue.retain_mut(|entry| {
             if entry.routing < routing {
-                entry.events.keys.retain(|event| {
-                    !pressed_tile(event).is_some_and(|(tile, slot)| released[tile] >> slot & 1 == 1)
+                drop_presses(&mut entry.events.keys, |event| {
+                    pressed_tile(event).is_some_and(|(tile, slot)| released[tile] >> slot & 1 == 1)
                 });
             }
             !entry.events.is_empty()
@@ -352,8 +353,8 @@ impl NativeRunner {
         }
         queue.retain_mut(|entry| {
             let routing = entry.routing;
-            entry.events.keys.retain(|event| {
-                !pressed_tile(event).is_some_and(|(tile, slot)| routing < released[tile][slot])
+            drop_presses(&mut entry.events.keys, |event| {
+                pressed_tile(event).is_some_and(|(tile, slot)| routing < released[tile][slot])
             });
             if !group.contains(&entry.due) {
                 return !entry.events.is_empty();

@@ -5,6 +5,7 @@
 //! the Gate the runner gave each note.
 
 use super::super::*;
+use super::wire_notes::{copies, cuts, gates};
 use crate::protocol::ClockArrival;
 use crate::runtime::{CoreRunner, RuntimeConfig};
 use crate::tests::support::FakeHost;
@@ -231,7 +232,9 @@ impl Wire {
     /// Takes what the host got since `mark` through the sender as its thread does: first what
     /// fell due since the last call leaves at its time; then, in order, each flush sends the
     /// waiting note-offs, keeps a note-on no waiting note-off of its note follows and drops the
-    /// rest; a stamped message waits for its time; anything else leaves now. A Panic clears the
+    /// rest; a stamped message waits for its time (one already due leaves now, in stamp order);
+    /// an untimed one leaves now, after what is due, or waits behind a waiting stamped message of
+    /// its stream. A Panic clears the
     /// sender and sends its own messages. Each note-on on the wire is the runner's next note-on
     /// of its key in `messages`, a Send MIDI copy's included, in order, so a Notes Thru or Hold
     /// note-on, with no length, bounds nothing; a One-Shot's takes the length the runner gave it,
@@ -279,17 +282,29 @@ impl Wire {
                 || matches!(status & 0xF0, 0x80 | 0x90) && keys.contains(&(channel, data))
                 || status & 0xF0 == 0xB0 && [120, 123].contains(&data);
             let bytes = bytes.clone();
-            match stamp {
-                Some(at) if at > now => {
-                    self.sender.push(at, bytes.clone());
+            let waits = match stamp {
+                Some(at) => Some((at, false)),
+                None => {
+                    self.send_due_now(now);
+                    self.sender.latest_of_stream(&bytes).map(|at| (at, true))
+                }
+            };
+            match waits {
+                Some((at, untimed)) => {
+                    if untimed {
+                        self.sender.push_untimed(at, bytes.clone());
+                    } else {
+                        self.sender.push(at, bytes.clone());
+                    }
                     self.waiting
                         .entry(bytes)
                         .or_default()
                         .push((at, (gate, cut)));
                 }
-                _ => self.leave(now, &bytes, (gate, cut), false),
+                None => self.leave(now, &bytes, (gate, cut), false),
             }
         }
+        self.send_due_now(now);
         let effects = &self.host.effects[mark.effects..];
         if effects.contains(&RuntimePlatformEffect::MidiPanic) {
             self.sender = MidiSchedule::default();
@@ -313,6 +328,15 @@ impl Wire {
             let bytes = self.sender.pop_due(now).unwrap();
             let tag = self.take_waiting(&bytes, Some(at));
             self.leave(at, &bytes, tag, false);
+        }
+    }
+
+    /// Sends what is due by `now` at once, as the sender does with a stamp already passed.
+    fn send_due_now(&mut self, now: Instant) {
+        while let Some(at) = self.sender.next_due().filter(|at| *at <= now) {
+            let bytes = self.sender.pop_due(now).unwrap();
+            let tag = self.take_waiting(&bytes, Some(at));
+            self.leave(now, &bytes, tag, false);
         }
     }
 
@@ -341,108 +365,4 @@ impl Wire {
             cut: cut || flushed,
         });
     }
-}
-
-/// Whether the runtime copies `slot`'s internal notes to MIDI out: Send MIDI all inst.
-fn copies(config: &RuntimeConfig, slot: u8) -> bool {
-    config.midi_out_enabled
-        && config
-            .midi_out_internal_channels
-            .checked_shr(u32::from(slot))
-            .is_some_and(|channels| channels & 1 != 0)
-}
-
-/// Each note-on the runner played for the wire, in order, as its (channel, note) and length:
-/// its MIDI notes and the Send MIDI copies of its internal notes and tile hits, each copied as
-/// Send MIDI stood when the runtime took it, from `config` on through each config change.
-fn gates(messages: &[RunnerMessage], config: &RuntimeConfig) -> Vec<((u8, u8), Option<u32>)> {
-    let mut config = config;
-    let mut gates = Vec::new();
-    for message in messages {
-        match message {
-            RunnerMessage::RuntimeConfigChanged { config: next } => config = next,
-            RunnerMessage::MidiEvents { events } | RunnerMessage::MusicalEvents { events } => {
-                let midi = matches!(message, RunnerMessage::MidiEvents { .. });
-                for event in events {
-                    if let MusicalEvent::NoteOn {
-                        channel,
-                        note,
-                        duration_ms,
-                        ..
-                    } = *event
-                    {
-                        if midi || copies(config, channel) {
-                            gates.push(((channel & 15, note), duration_ms));
-                        }
-                    }
-                }
-            }
-            RunnerMessage::TileHits { hits } => {
-                for hit in hits {
-                    if hit.velocity > 0 && copies(config, hit.instrument_slot) {
-                        let key = (hit.instrument_slot & 15, hit.midi_note);
-                        gates.push((key, Some(100)));
-                    }
-                }
-            }
-            _ => {}
-        }
-    }
-    gates
-}
-
-/// The keys, as (channel, note), the runner struck or ended for the wire in `messages`, and
-/// the channels it sent All Notes Off on: a note of theirs may end before its Gate. A note-on
-/// is copied as Send MIDI stood when the runtime took it, and joins `copied`; the next internal
-/// note-off of a key in `copied` ends the copy still sounding there, even after Send MIDI stopped
-/// copying its channel, and takes the key out of it.
-fn cuts(
-    messages: &[RunnerMessage],
-    config: &RuntimeConfig,
-    copied: &mut BTreeSet<(u8, u8)>,
-) -> (BTreeSet<(u8, u8)>, u16) {
-    let mut config = config;
-    let (mut keys, mut channels) = (BTreeSet::new(), 0_u16);
-    for message in messages {
-        match message {
-            RunnerMessage::RuntimeConfigChanged { config: next } => config = next,
-            RunnerMessage::MidiEvents { events } | RunnerMessage::MusicalEvents { events } => {
-                let midi = matches!(message, RunnerMessage::MidiEvents { .. });
-                for event in events {
-                    match *event {
-                        MusicalEvent::NoteOn { channel, note, .. }
-                            if midi || copies(config, channel) =>
-                        {
-                            if !midi {
-                                copied.insert((channel & 15, note));
-                            }
-                            keys.insert((channel & 15, note));
-                        }
-                        MusicalEvent::NoteOff { channel, note } => {
-                            let key = (channel & 15, note);
-                            let ended_copy = !midi && copied.remove(&key);
-                            if midi || copies(config, channel) || ended_copy {
-                                keys.insert(key);
-                            }
-                        }
-                        MusicalEvent::Cc {
-                            channel,
-                            controller: 120 | 123,
-                            ..
-                        } if midi => channels |= 1 << (channel & 15),
-                        _ => {}
-                    }
-                }
-            }
-            RunnerMessage::TileHits { hits } => {
-                for hit in hits {
-                    if copies(config, hit.instrument_slot) {
-                        keys.insert((hit.instrument_slot & 15, hit.midi_note));
-                    }
-                }
-            }
-            _ => {}
-        }
-    }
-    (keys, channels)
 }

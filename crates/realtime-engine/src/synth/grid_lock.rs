@@ -6,9 +6,13 @@
 use std::f32::consts::TAU;
 
 /// How fast a locked LFO a change moved off its grid closes the gap: its rate gains the gap's
-/// turns over this many seconds, as the clock folds a bar's drift. The gap is never more than
-/// half a turn, so the glide adds at most 2 Hz, and one behind the LFO slows it at most to a halt.
+/// turns over this many seconds, as the clock folds a bar's drift. Within half a turn the glide
+/// adds at most 2 Hz, and one behind the LFO slows it at most to a halt.
 const CATCH_UP_SECONDS: f32 = 0.25;
+/// How long a locked LFO behind its grid may wait for it at its own rate: further behind than
+/// its rate covers in this time (a note slower than 1 Hz), it runs ahead to the grid instead, at
+/// up to 4 Hz, so every catch-up lands within about a second and a half.
+const LONGEST_WAIT_SECONDS: f32 = 0.5;
 /// A gap this small lands in one go.
 const CAUGHT_RADIANS: f32 = 0.01;
 
@@ -54,6 +58,11 @@ impl GridLock {
             self.catching_up = false;
             (hz, true)
         } else {
+            let gap = if gap < -TAU * hz * LONGEST_WAIT_SECONDS {
+                gap + TAU
+            } else {
+                gap
+            };
             ((hz + gap / (TAU * CATCH_UP_SECONDS)).max(0.0), false)
         }
     }

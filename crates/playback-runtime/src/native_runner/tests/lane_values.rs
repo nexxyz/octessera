@@ -66,3 +66,39 @@ fn switching_a_lane_off_gives_the_slot_its_neutral_value_back() {
         ]
     );
 }
+
+#[test]
+fn panic_and_a_patch_load_put_a_link_bend_lanes_bend_back_at_rest() {
+    let centre = bend_position(0.0);
+    let rest = vec![
+        (BEND_MSB, (centre >> 7) as u8),
+        (BEND_LSB, (centre & 0x7F) as u8),
+    ];
+    for load in [false, true] {
+        let mut runner = lane_runner();
+        let press = device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 7 }));
+        assert_ne!(
+            controllers(&press, &[BEND_MSB, BEND_LSB]),
+            rest,
+            "the lane bends"
+        );
+        device_input(
+            &mut runner,
+            json!({ "type": "grid_release", "x": 2, "y": 7 }),
+        );
+        if load {
+            let patch = runner.config_payload();
+            runner.apply_config_payload(patch).unwrap();
+        } else {
+            runner
+                .execute_platform_action(crate::native_menu::PlatformAction::MidiPanic)
+                .unwrap();
+        }
+        let messages = runner.messages_without_snapshot().unwrap();
+        assert_eq!(
+            controllers(&messages, &[BEND_MSB, BEND_LSB]),
+            rest,
+            "load {load}"
+        );
+    }
+}

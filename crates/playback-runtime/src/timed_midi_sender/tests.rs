@@ -28,52 +28,6 @@ fn received_until_marker(rx: &Receiver<Vec<u8>>) -> Vec<Vec<u8>> {
 }
 
 #[test]
-fn schedule_releases_messages_in_time_then_arrival_order() {
-    let origin = Instant::now();
-    let mut schedule = MidiSchedule::default();
-    schedule.push(origin + Duration::from_millis(2), vec![2]);
-    schedule.push(origin + Duration::from_millis(1), vec![1]);
-    schedule.push(origin + Duration::from_millis(2), vec![3]);
-
-    assert_eq!(schedule.pop_due(origin), None);
-    assert_eq!(schedule.next_due(), Some(origin + Duration::from_millis(1)));
-    let later = origin + Duration::from_millis(2);
-    let released: Vec<_> = std::iter::from_fn(|| schedule.pop_due(later)).collect();
-    assert_eq!(released, vec![vec![1], vec![2], vec![3]]);
-}
-
-#[test]
-fn schedule_flush_keeps_only_note_offs_in_time_order() {
-    let origin = Instant::now();
-    let mut schedule = MidiSchedule::default();
-    schedule.push(origin + Duration::from_millis(3), vec![0x80, 62, 0]);
-    schedule.push(origin + Duration::from_millis(1), vec![0x90, 64, 100]);
-    schedule.push(origin + Duration::from_millis(2), vec![0x91, 60, 0]);
-    schedule.push(origin + Duration::from_millis(2), vec![0xF8]);
-    schedule.push(origin + Duration::from_millis(2), vec![0xB0, 1, 64]);
-
-    assert_eq!(
-        schedule.take_note_offs(),
-        vec![vec![0x91, 60, 0], vec![0x80, 62, 0]]
-    );
-    assert_eq!(schedule.next_due(), None);
-}
-
-#[test]
-fn flush_keeps_a_note_on_whose_note_no_waiting_note_off_ends() {
-    let origin = Instant::now();
-    let mut schedule = MidiSchedule::default();
-    schedule.push(origin + Duration::from_millis(1), vec![0x90, 60, 100]);
-    schedule.push(origin + Duration::from_millis(1), vec![0x80, 60, 0]);
-    schedule.push(origin + Duration::from_millis(2), vec![0x90, 64, 100]);
-    schedule.push(origin + Duration::from_millis(2), vec![0x91, 60, 100]);
-
-    assert_eq!(schedule.flush(), vec![vec![0x80, 60, 0]]);
-    let kept: Vec<_> = std::iter::from_fn(|| schedule.pop_due(origin + FAR)).collect();
-    assert_eq!(kept, vec![vec![0x90, 64, 100], vec![0x91, 60, 100]]);
-}
-
-#[test]
 fn untimed_messages_send_immediately_in_order() {
     let (mut sender, rx) = channel_sender();
     sender
@@ -296,5 +250,83 @@ fn timed_messages_behind_the_next_deadline_still_go_out_in_order() {
     assert_eq!(
         received_until_marker(&rx),
         vec![vec![0x90, 60, 100], vec![0x80, 60, 0]]
+    );
+}
+
+/// An untimed bend waits behind a stamped bend of its channel that is not due yet, so the gear
+/// ends where the latest bend put it; another channel's bend still goes out at once, and a Stop's
+/// flush sends the waiting untimed bend rather than dropping it with the stamped one.
+#[test]
+fn an_untimed_message_never_overtakes_a_waiting_stamped_one_of_its_stream() {
+    for flush in [false, true] {
+        let (tx, rx) = mpsc::channel();
+        let mut output = Output::default();
+        output.replace(Some(Box::new(move |bytes| {
+            tx.send(bytes.to_vec()).map_err(|error| error.to_string())
+        })));
+        let mut schedule = MidiSchedule::default();
+        let later = Instant::now() + FAR;
+        let send = |at, bytes: &[u8]| Command::Send {
+            at,
+            bytes: bytes.to_vec(),
+        };
+        handle(
+            send(Some(later), &[0xE0, 0, 80]),
+            &mut schedule,
+            &mut output,
+        );
+        handle(send(None, &[0xE0, 0, 64]), &mut schedule, &mut output);
+        handle(send(None, &[0xE1, 0, 64]), &mut schedule, &mut output);
+        assert_eq!(rx.try_iter().collect::<Vec<_>>(), vec![vec![0xE1, 0, 64]]);
+        let rest: Vec<_> = if flush {
+            schedule.flush()
+        } else {
+            std::iter::from_fn(|| schedule.pop_due(later)).collect()
+        };
+        let expected = if flush {
+            vec![vec![0xE0, 0, 64]]
+        } else {
+            vec![vec![0xE0, 0, 80], vec![0xE0, 0, 64]]
+        };
+        assert_eq!(rest, expected, "flush {flush}");
+    }
+}
+
+/// A live key pressed and let go while a stamped note-off of its note waits: Stop's flush and a
+/// port switch send the waiting untimed note-on before the note-off that ends it, so the gear is
+/// left with nothing held; a port switch also sends an untimed bend that waited, and drops an
+/// untimed note-on nothing ends, which would hang on the old port.
+#[test]
+fn a_waiting_untimed_note_on_leaves_before_the_later_note_off_of_its_note() {
+    let later = Instant::now() + FAR;
+    let fill = |schedule: &mut MidiSchedule| {
+        schedule.push(later, vec![0x80, 60, 0]);
+        schedule.push(later, vec![0xE0, 0, 80]);
+        schedule.push_untimed(later, vec![0x90, 60, 100]);
+        schedule.push_untimed(later, vec![0xE0, 0, 64]);
+        schedule.push_untimed(later, vec![0x80, 60, 0]);
+    };
+    let mut schedule = MidiSchedule::default();
+    fill(&mut schedule);
+    assert_eq!(
+        schedule.flush(),
+        vec![
+            vec![0x80, 60, 0],
+            vec![0x90, 60, 100],
+            vec![0x80, 60, 0],
+            vec![0xE0, 0, 64],
+        ]
+    );
+    assert_eq!(schedule.next_due(), None);
+    fill(&mut schedule);
+    schedule.push_untimed(later, vec![0x90, 62, 100]);
+    assert_eq!(
+        schedule.take_note_offs(),
+        vec![
+            vec![0x80, 60, 0],
+            vec![0x90, 60, 100],
+            vec![0xE0, 0, 64],
+            vec![0x80, 60, 0],
+        ]
     );
 }

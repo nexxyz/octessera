@@ -335,7 +335,9 @@ Aux mappings modal:
   lowest at 0. Start, Continue, a rewind and a load line it up at once; a tempo change, a BPM LFO
   or a measured clock moving bends its speed without a jump. A Rate Mode, Rate Note, Phase or
   Phase Lock change while it plays glides it onto its new grid within about a second and a half
-  (its speed bends by at most 2 Hz), so the change never clicks. With the transport stopped it
+  (its speed bends by at most 2 Hz; a note slower than 1 Hz further behind its grid than it
+  travels in half a second runs ahead to it instead, at up to 4 Hz, rather than stopping to
+  wait), so the change never clicks. With the transport stopped it
   keeps moving with the clock at its tempo. A note faster or slower than its `Rate` row allows
   (Tremolo 0.05..40 Hz, the others 0.02..20 Hz; a 1/32T at 240 BPM is 48 Hz) plays at that limit and
   runs on from where it is, off the grid, until the tempo brings it back in range, where it glides
@@ -656,7 +658,9 @@ change; only the distance per detent does.
   echo bookkeeping idle (Send MIDI `All` copies of keys on internal slots still use it).
   Turning Notes Thru off in the menu sends a note-off for every forwarded key still held, as Notes In off does,
   puts each forwarded mod wheel, sustain pedal and channel pressure that is not at 0 back to 0 on its channel
-  (Notes In off, MIDI Active off, a MIDI In change and Panic do the same),
+  (Notes In off, MIDI Active off, a MIDI In change, Panic and a patch load do the same; a Live
+  Inst, type, channel or MIDI on/off change, a Reset or a factory preset load does it for each
+  channel no layer passes its controls on to any more, as the bend goes to center there),
   and leaves keys held on internal slots alone. Octessera takes a MIDI keyboard as input; it is not
   a MIDI thru box, so forwarding stays a convenience with known edges (below). The echo guard below is armed only while MIDI In and MIDI Out are the same device (same port ID, or the same port name without its `#n` repeat suffix, as most USB gear names its In and Out alike) or USB MIDI to a computer is on (`RuntimeConfig.midiEchoGuard`); with In and Out on different devices nothing can come back, so every key plays. Armed, an incoming CC, pitch bend or channel pressure with the same value as one Octessera sent on that channel and controller within 250 ms (20 ms for one passed on from MIDI In, as for a relayed note) is dropped too, once per sent message, so a keyboard's own bend sweep, bend return and quick pedal tap still get through Notes Thru while only their echoes drop, so an X/Y lane's CC 74/71 echoed back cannot move a CC In target, and Panic's own CC 120/121/123 coming back cannot let held keys up. An echoed Start, Continue or Stop is dropped whichever devices In and Out are, as one can come back through a chain of devices and would restart the song every time. An incoming note-on is taken as an echo and dropped (no sound, no forward, no recording) when Octessera itself played a note-on on that channel and key to MIDI out (a layer's MIDI part, a Keys press, a Send MIDI copy) less than 250 ms before, at any velocity, counting from when it goes on the wire or is due to; the trade-off is that a player really pressing that channel and key within that window is not heard. A key-up releases only a key Notes In pressed, so the echo of Octessera's own note-off ends nothing. A key forwarded from MIDI In drops one identical note-on (channel, note, velocity) as its echo until 250 ms after the forwarded note went out, or, once its key-up has come in, until 20 ms after, so a tap released before a fast thru sends it back does not loop either. 20 ms covers a fast echo's round trip and stays under 32nds at 240 BPM (31 ms), so a drum machine's 16ths or 32nds go out. Forwarding's known limits, accepted rather than fixed: identical note-ons closer together than 20 ms on a forwarding slot lose every other hit, each second one being taken as the first one's echo; a thru that echoes each note twice loops, as only the first echo is recognized; when the slot's MIDI channel differs from the keyboard channel, the key-up does not clear the forwarded note's echo entry, so one identical note-on on the slot's channel within 250 ms of the forward can be swallowed; a thru whose round trip takes longer than 20 ms can loop a short tap; a thru whose round trip takes longer than 250 ms loops every key, held or not, as each late echo plays, is forwarded again, and has its echoed note-off release the new entry; and under Send MIDI `All` the Send MIDI copies of keys played on internal slots are passed on too, so they carry these same limits whatever Notes Thru says. Keep the forwarding device's thru off. Note-offs are never dropped, so a player repeating a key, even at a fixed velocity, plays every hit at least 20 ms apart; an incoming note-off leaves Octessera's own notes remembered, as a device echoes a retrigger's note-off right before its note-on. Panic, a patch load, MIDI Active off, Notes In off and Stop send a note-off for every held
   keyboard note, forwarded ones included; Pause keeps a key still down sounding until its
@@ -673,10 +677,10 @@ change; only the distance per detent does.
   (and a slot's Vibrato, `instruments.N.vibrato`, multiplies on top per voice, see
   [menu-tree/shape.md](menu-tree/shape.md); it never reaches MIDI out);
   a MIDI Inst. slot sends the bend on its own channel unchanged (14 bits) while Notes Thru is on, and gets no keyboard bend with it off (turning Notes Thru on sends the wheel's share at once, and turning it off sends the slot's bend without the wheel). Send MIDI `All` copies
-  an internal slot's bend to MIDI out as its share of the slot's Bend Range (14 bits, 8192 the center), as a keyboard's bend passes through; the receiving synth's bend range should match the slot's Bend Range; while that Bend Range is 0 the copy stays at center. A MIDI Inst. slot sends its Bend row and strip moves as a pitch bend ramp over the 10 ms slot glide, one bend per tick and none while unchanged. The strip's own glide is `Play > Transpose > Bend Glide` (`bendGlideMs`, 0..1000 ms, default 80, saved with the patch, mappable): the strip reaches a held column over that time and springs back over 15/8 of it (80 ms in, 150 ms out by default; both instant at 0, a single bend each way). The ramp is paced by time, one bend per host tick, so a long glide has as many steps per second as a short one, on a MIDI Inst. slot and in the Send MIDI `All` copy of an internal slot's bend alike. The echo guard drops a
+  an internal slot's bend to MIDI out as its share of the slot's Bend Range (14 bits, 8192 the center), as a keyboard's bend passes through; the receiving synth's bend range should match the slot's Bend Range; while that Bend Range is 0 the copy stays at center, and a type change to MIDI Drum or Off puts it at center. A MIDI Inst. slot's bend moved while MIDI out is off (MIDI Active off, or no MIDI Out) reaches its channel once MIDI out is on again. A MIDI Inst. slot sends its Bend row and strip moves as a pitch bend ramp over the 10 ms slot glide, one bend per tick and none while unchanged. The strip's own glide is `Play > Transpose > Bend Glide` (`bendGlideMs`, 0..1000 ms, default 80, saved with the patch, mappable): the strip reaches a held column over that time and springs back over 15/8 of it (80 ms in, 150 ms out by default; both instant at 0, a single bend each way). The ramp is paced by time, one bend per host tick, so a long glide has as many steps per second as a short one, on a MIDI Inst. slot and in the Send MIDI `All` copy of an internal slot's bend alike. The echo guard drops a
   pitch bend or channel pressure coming back with the value just sent, as it does a CC.
   Reset All Controllers (CC 121) on a channel, Notes In off and MIDI Active off put the keyboard's bend
-  back to center, and Panic and a patch load put every bend at rest (keyboard, live Bend rows, released from whatever holds them (CC In, Aux, fader, XY) so moving that control again takes the row back, strip; a Link LFO on a Bend row keeps swinging around 0; a MIDI Inst. slot's channel and Send MIDI copies get center too); Stop leaves it. The sustain pedal (CC 64, 64 and up is down) on channel n holds
+  back to center, and Panic and a patch load put every bend at rest (keyboard, live Bend rows, released from whatever holds them (CC In, Aux, fader, XY) so moving that control again takes the row back, strip, a Link Bend lane's last tile bend; Panic also sends the bend again on every slot that can bend, so all but Off and MIDI Drum (a MIDI Inst. only while its MIDI Inst. toggle is on), and an Off or MIDI Drum slot gets none; a slot the load moves to another channel or type leaves its old channel and Send MIDI copy at center, as any Type, Channel or MIDI Inst. toggle change, Reset, Clone and a factory preset do for the slot they change; a Link LFO on a Bend row keeps swinging around 0; a MIDI Inst. slot's channel and Send MIDI copies get center too); Stop leaves it. The sustain pedal (CC 64, 64 and up is down) on channel n holds
   that layer's keys that come up: they stay in its live keys and Arp pool and let go together at
   the pedal's release, where an overdubbing Looper records the release; a Drum slot ignores the
   pedal, a One-Shot with Note Off `cut` is cut then. All Sound Off, All Notes Off, channel mode
@@ -1710,16 +1714,20 @@ is one of the keys under test.
     stepping, not post-quantize.
   - `Velocity` replaces the trigger's velocity with the lane value; a stamp level scales it and Vel
     Curve and Vel Scale shape it last (see [Trigger types](#trigger-types)). `Filter Cutoff` emits CC74 (lowpass cutoff)
-    and `Filter Res` emits CC71 (lowpass resonance), and `Bend` sends its value as a 14-bit pitch bend (64 is no bend, 0 and 127 the ends of the slot's Bend Range, so an internal slot at Bend Range 0 neither bends nor sends a bent copy to MIDI out; a MIDI Inst. slot gets it on its channel as one pitch bend with the note-on, not a ramp) that holds like the others until the next bend, Panic or a patch load. An internal instrument keeps the last CC74/CC71
+    and `Filter Res` emits CC71 (lowpass resonance), and `Bend` sends its value as a 14-bit pitch bend (64 is no bend, 0 and 127 the ends of the slot's Bend Range, so an internal slot at Bend Range 0 neither bends nor sends a bent copy to MIDI out; a MIDI Inst. slot gets it on its channel as one pitch bend with the note-on, not a ramp; a MIDI Drum or an Off slot gets none) that holds like the others until the slot's own bend (keyboard, Bend row, strip) moves, the slot changes type or channel, a factory preset, Reset or Clone replaces it, or Panic or a patch load. A tile whose bend the slot already has bends the engine no further, but MIDI out gets it again with every tile, on a MIDI Inst.'s channel or a Send MIDI copy, so gear that lost it catches up; two slots that share a MIDI channel share one bend on the gear. An internal instrument keeps the last CC74/CC71
     value until a patch load, Panic, Stop, or a change of its instrument type; Pause keeps it. CC74 moves
     the instrument's own cutoff, with its Filter Env and Key Tracking, evenly in pitch: 64 leaves it
     alone, 0 and 127 take it about 3.5 octaves down or up. CC71 replaces the resonance.
   - When both the X and the Y lane of a kind are on (Velocity, Filter Cutoff, Filter Res, Bend), the
     tile sends the average of the two, one value per kind. Filter Cutoff, Filter Res and Bend send
     with a note-on only, never with its note-off, so a ringing note keeps its sound when its tile
-    goes dark. Switching a lane off (both axes of a kind) forgets its value on the internal slots
-    it reached: Cutoff and Res return to the instrument's own, Bend to the slot's own bend; a MIDI
-    Inst. gets CC74 at 64 and its own bend, and nothing for Res, which has no middle.
+    goes dark. They ride with that note-on: a tile that strikes nothing sends none; when presses of
+    one key merge, the loudest sounds where it is with its own tile's values; and when a Delay drops
+    a copy, a muted MIDI slot or a long catch-up skips a strike, the values of the press that does
+    not sound go with it. An Arp turn sends each Octaves copy its tile's values, so every copy
+    carries its own. Switching a lane off (both axes of a kind) forgets its value on the internal
+    slots it reached: Cutoff and Res return to the instrument's own, Bend to the slot's own bend; a
+    MIDI Inst. gets CC74 at 64 and its own bend, and nothing for Res, which has no middle.
   - Each value lane applies its curve after `Grid Offs`: `linear` maps position `t` directly,
     `curve` uses the quadratic ease-in `t²`. Both clamp `t` to `0..1`, hit `From` and `To` exactly,
     and stay inside the inclusive range between them, including when `From > To`.
@@ -2153,8 +2161,9 @@ Keys (instruments in either Note Mode):
 - Within one layer step every release of a key plays before any press of it, whatever layer,
   source or Delay produced them, and the layers sound in layer order, whichever layer is
   selected. After scheduling, presses of one key, or of one sound, that land on one step merge
-  into the loudest, whole, and the first of equals in layer order wins. Drum hits never merge,
-  Sampler tiles only when they play one sample at one pitch. Note-ons and note-offs are plain
+  into the loudest, whole and in its place (with its tile's lane values), and the first of equals
+  in layer order wins. Drum hits never merge, Sampler tiles only when they play one sample at one
+  pitch. Note-ons and note-offs are plain
   events: each plays on its own when its tile's Delay Stamp is up, no note-off is aimed at an
   earlier note-on, and any note-off of a key ends whatever holds that key, whoever struck it. A
   note-off that nothing holds is a harmless no-op. A tile plays like a key: while it is down its
@@ -2241,7 +2250,11 @@ Keys (instruments in either Note Mode):
   hits' tile pitch. `Unison` (Synth, FM, Plucked; `instruments.N.unison`, Voices 1..4, default 1
   = off, Detune 0..50 c, default 12) sounds each note as Voices copies spaced evenly over Detune
   cents, centered on the note, each at `1/sqrt(Voices)` of the note's level so the stack plays
-  about as loud as one note. Synth and FM copies start at their own oscillator phases, Plucked
+  about as loud as one note. Synth and FM copies start at their own oscillator phases, picked for
+  Detune 0, where the copies never drift apart: 3 or 4 copies of a sine, saw, square, triangle
+  or default FM note stay within 1 dB of one note with none of the first 8 harmonics more than
+  3 dB down; 2 copies start nearly together and play up to 3 dB louder, since any pair of phases
+  that keeps a sine within 1 dB cuts its second harmonic by more than 8 dB. Plucked
   copies from their own pluck noise (the same on every render). All copies sit at the slot's pan:
   width comes from a Chorus or a bus's own spread. The copies are voices of the slot's limit of
   8 and of the shared budget: at 4 Voices a two-note chord fills the slot, and a bigger chord

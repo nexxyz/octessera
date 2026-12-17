@@ -360,7 +360,7 @@ impl NativeRunner {
             Turn::Custom(note) => note.as_slice(),
         };
         let mut struck_turn = false;
-        for (index, note) in notes.iter().enumerate() {
+        for note in notes {
             let key = &keys[note.key];
             let again = match key.press.keyboard {
                 Some(velocity) => self.keyboard_press_now(&key.press, velocity, transpose_offset),
@@ -375,10 +375,7 @@ impl NativeRunner {
             let Some(mut press) = again else {
                 continue;
             };
-            // A key's Octaves copies struck together send its tile's filter once.
-            if !notes[..index].iter().any(|before| before.key == note.key) {
-                out.extend(lane_controls(&key.press, &self.instruments, sense));
-            }
+            out.extend(lane_controls(&key.press, &self.instruments, sense));
             press.holds = false;
             if struck(&press) {
                 struck_turn = true;

@@ -24,8 +24,16 @@ impl NativeRunner {
         releases_before_presses(&mut events.keys);
         dedupe_note_ons(events, &self.instruments);
         super::note_gate::land_presses(&mut events.keys, &self.instruments, self.clock_bpm());
-        let keys = std::mem::take(&mut events.keys);
-        self.held_keys.play(keys, events);
+        let mut keys = std::mem::take(&mut events.keys).into_iter().peekable();
+        while keys.peek().is_some() {
+            let run = std::iter::from_fn(|| {
+                keys.next_if(|key| !matches!(key, KeyEvent::LaneBend { .. }))
+            });
+            self.held_keys.play(run, events);
+            if let Some(KeyEvent::LaneBend { slot, share }) = keys.next() {
+                self.play_lane_bend(usize::from(slot), share, events);
+            }
+        }
         for event in &events.midi {
             if let MusicalEvent::NoteOn { channel, .. } = event {
                 self.transport.midi_channels_sounded |= 1 << (channel & 15);
@@ -193,6 +201,7 @@ impl NativeRunner {
     /// press sounds the old instrument, no other instrument keeps a forgotten lane note, and a
     /// scan strikes its lit tiles again.
     pub(super) fn release_instrument_keys(&mut self, slot: usize) {
+        self.release_left_thru_controls();
         let mut released = RoutedMusicalEvents::default();
         let slots = u32::try_from(slot)
             .ok()

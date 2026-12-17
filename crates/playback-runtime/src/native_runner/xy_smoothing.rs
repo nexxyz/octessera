@@ -12,7 +12,7 @@ pub(super) fn normalize_xy_smoothing_ms(value: u64) -> u16 {
 impl NativeRunner {
     pub fn next_xy_glide_deadline(&self) -> Option<Instant> {
         [
-            self.next_bend_strip_deadline(),
+            self.next_bend_deadline(),
             self.xy
                 .x_glide
                 .as_ref()
@@ -63,7 +63,7 @@ impl NativeRunner {
     }
 
     pub(super) fn advance_xy_smoothing_at(&mut self, now: Instant) -> Result<(), String> {
-        self.advance_bend_strip_at(now);
+        self.advance_bends_at(now);
         let x_changed = advance_xy_axis(&mut self.xy.touch.x, &mut self.xy.x_glide, now);
         let y_changed = advance_xy_axis(&mut self.xy.touch.y, &mut self.xy.y_glide, now);
         if !(x_changed || y_changed) {

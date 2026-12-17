@@ -37,8 +37,8 @@ pub(super) struct PluckState {
     pub(super) write: usize,
     pub(super) emitted: u32,
     pub(super) delay: usize,
-    /// The frames of noise the pluck excites the string with: its delay when it was plucked, so a
-    /// bend that lengthens the delay later does not pluck it again.
+    /// The frames of noise the pluck excites the string with: its longest delay before its first
+    /// frame, so a bend that lengthens the delay later does not pluck it again.
     pub(super) excitation_len: usize,
     pub(super) fraction: f32,
     pub(super) pick_offset: usize,
@@ -152,8 +152,17 @@ impl PluckState {
 
     /// Sets the delay for the voice's own dispersion, after its loss or brightness moved. When the
     /// held coefficient no longer lets the loop close, it is picked again for the string's own
-    /// Stiffness before the plain string is the last resort.
+    /// Stiffness before the plain string is the last resort. Before the first frame (a Glide
+    /// starting from a lower note) the pluck excites at least the string it starts on.
     pub(super) fn retune(&mut self, freq_hz: f32, sample_rate: u32) -> f32 {
+        let delay = self.retune_delay(freq_hz, sample_rate);
+        if self.emitted == 0 {
+            self.excitation_len = self.excitation_len.max(self.delay);
+        }
+        delay
+    }
+
+    fn retune_delay(&mut self, freq_hz: f32, sample_rate: u32) -> f32 {
         let held = self.dispersion_coefficient;
         let tuned = self
             .delay_for(freq_hz, sample_rate, held)

@@ -285,9 +285,10 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   source or Delay produced them, and the layers' events sound in layer order, whichever layer is
   selected: a tile going dark never silences a note another tile starts on the same step. After
   Delay/Retrig scheduling, the note-ons that sound on one step play one hit per instrument and
-  key, or per sound (MIDI channel and note on MIDI out): the loudest wins whole, with its
-  velocity, length and tile, and the first of equals in layer order wins a tie. A second note-off
-  of the key finds nothing left to end. Every On and Off plays on its own once its Delay is up
+  key, or per sound (MIDI channel and note on MIDI out): the loudest wins whole and in its place,
+  with its velocity, length, tile and its tile's lane values, and the first of equals in layer
+  order wins a tie. A second note-off of the key finds nothing left to end. Every On and Off plays
+  on its own once its Delay is up
   and no Off is aimed at an earlier On: any Off of a key ends whatever holds it. A tile plays like
   a key: its Off (a scan lane's Off on a scan), when it lands, drops the tile's delayed On and
   Retrig copies still waiting in the step on the Off's instrument and takes its key out of that
@@ -509,7 +510,7 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
 - Each turn strikes its key from a tile anew, as its instrument plays the tile then: a pad's Tune
   and Level, a MIDI Drum's note, the tile's stamp level, Play Transpose, Vel Scale and Vel Curve,
   and the layer's X/Y Velocity and filter lanes at its tile, its
-  filter controls going out right before it, once for Octaves copies struck together. A tile its
+  filter controls going out right before it and before each of its Octaves copies. A tile its
   instrument plays nothing for at that turn, such as a MIDI Drum tile cleared, sits the turn out.
   A MIDI keyboard's key plays its own note and velocity under the Play Transpose (with In Transp.), Vel Curve and Vel Scale as they are at that turn. Every edit that does
   not drain the layer (Speed, Timing, Gate, Octaves, Mode between modes, the lanes, from the menu

@@ -387,6 +387,12 @@ mod fm_spectral_tests;
 mod pluck_tests;
 
 #[cfg(test)]
+mod pluck_bend_glide_tests;
+
+#[cfg(test)]
+mod pluck_control_tests;
+
+#[cfg(test)]
 mod pluck_decay_tests;
 
 #[cfg(test)]

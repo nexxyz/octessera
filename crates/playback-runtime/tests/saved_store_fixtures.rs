@@ -96,6 +96,7 @@ fn every_released_patch_loads_the_same_with_or_without_the_drain() {
             let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
             runner.skip_startup_splash();
             runner.apply_config_payload(full.clone()).unwrap();
+            runner.messages_with_snapshot().unwrap();
             runner
         });
         for path in patches {

@@ -16,18 +16,10 @@ impl NativeRunner {
     /// channel; a poly pressure's key moves with In Transp. like the key's note.
     pub(super) fn forward_keyboard_control(&mut self, change: &MidiControlChange) {
         let layer = usize::from(change.channel);
-        if !(self.midi.notes_in && self.midi.notes_thru) || layer >= LAYER_COUNT {
+        if !(self.midi.notes_in && self.midi.notes_thru) {
             return;
         }
-        let Some(instrument) = self.layers[layer]
-            .link
-            .live_target()
-            .and_then(|slot| self.instruments.get(slot))
-            .filter(|instrument| instrument.kind == InstrumentType::Midi)
-        else {
-            return;
-        };
-        let Some(channel) = instrument.midi_output_channel() else {
+        let Some(channel) = self.thru_channel(layer) else {
             return;
         };
         let cc = |controller, value| MusicalEvent::Cc {
@@ -59,10 +51,37 @@ impl NativeRunner {
         self.pending_note_offs.midi.extend(events);
     }
 
+    /// The channel layer `layer`'s controls pass on to: its Live Inst's, a MIDI Inst. slot's.
+    fn thru_channel(&self, layer: usize) -> Option<u8> {
+        self.layers
+            .get(layer)?
+            .link
+            .live_target()
+            .and_then(|slot| self.instruments.get(slot))
+            .filter(|instrument| instrument.kind == InstrumentType::Midi)?
+            .midi_output_channel()
+    }
+
     /// Notes Thru turning off: every channel it left with the mod wheel, the pedal or pressure
     /// away from 0 gets that control back at 0.
     pub(super) fn release_thru_controls(&mut self) {
+        self.release_thru_controls_except(0);
+    }
+
+    /// A Live Inst, type or channel change: a channel no layer's controls pass on to any more
+    /// gets its forwarded controls back at 0, as its keys are let up.
+    pub(super) fn release_left_thru_controls(&mut self) {
+        let kept = (0..LAYER_COUNT)
+            .filter_map(|layer| self.thru_channel(layer))
+            .fold(0_u16, |kept, channel| kept | 1 << (channel & 0x0F));
+        self.release_thru_controls_except(kept);
+    }
+
+    fn release_thru_controls_except(&mut self, kept: u16) {
         for (channel, held) in self.thru_controls.iter_mut().enumerate() {
+            if kept >> channel & 1 == 1 {
+                continue;
+            }
             for (slot, controller) in [1, 64, OUT_CHANNEL_PRESSURE].into_iter().enumerate() {
                 if std::mem::take(&mut held.0[slot]) != 0 {
                     self.pending_note_offs.midi.push(MusicalEvent::Cc {

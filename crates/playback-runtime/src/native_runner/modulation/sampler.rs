@@ -1,91 +1,34 @@
 use super::super::NativeLinkLayer;
 use crate::native_runner::held_keys::{KeyEvent, KeyPress, Sound};
 use crate::native_runner::{ArpMode, InstrumentType};
-use crate::protocol::TileHit;
 use platform_core::{MusicalEvent, NoteBehavior, TileTriggerIntent};
 
-mod key_origin;
-mod tile_hits;
-use tile_hits::velocity_against_base;
-pub(in crate::native_runner) use tile_hits::{
-    drum_hit_for_intent, sampler_hit_for_intent, tile_release,
-};
+mod event_route;
 mod intent_values;
+mod key_origin;
 mod lane_press;
+mod routed_events;
+mod tile_hits;
+
+pub(in crate::native_runner) use event_route::event_channel;
+use event_route::{instrument_route, push_control, route_event_without_intent, set_event_channel};
+pub(super) use event_route::{midi_event_channel, InstrumentRoute};
 #[cfg(test)]
 pub(in crate::native_runner) use intent_values::bend_lane_position;
 #[cfg(test)]
 pub(in crate::native_runner) use intent_values::value_from_lane;
-pub(in crate::native_runner) use intent_values::{cc_events_from_intent, velocity_from_intent};
+pub(in crate::native_runner) use intent_values::{
+    bend_share_from_intent, cc_events_from_intent, velocity_from_intent,
+};
 pub(in crate::native_runner) use lane_press::{
     lane_controls, press_at_lanes, shape_press_velocity, shape_routed_velocities, LaneSource,
 };
 use lane_press::{push_lane_controls, tile_press};
-
-/// What routing sends on: note-ons and note-offs as key presses and releases, played through the
-/// held keys when they sound, and everything else on its output lane.
-#[derive(Clone, Debug, Default, PartialEq)]
-pub(in crate::native_runner) struct RoutedMusicalEvents {
-    pub(in crate::native_runner) audio: Vec<MusicalEvent>,
-    pub(in crate::native_runner) midi: Vec<MusicalEvent>,
-    pub(in crate::native_runner) tiles: Vec<TileHit>,
-    pub(in crate::native_runner) keys: Vec<KeyEvent>,
-}
-
-impl RoutedMusicalEvents {
-    pub(in crate::native_runner) fn is_empty(&self) -> bool {
-        self.audio.is_empty()
-            && self.midi.is_empty()
-            && self.tiles.is_empty()
-            && self.keys.is_empty()
-    }
-
-    pub(in crate::native_runner) fn extend(&mut self, other: RoutedMusicalEvents) {
-        self.audio.extend(other.audio);
-        self.midi.extend(other.midi);
-        self.tiles.extend(other.tiles);
-        self.keys.extend(other.keys);
-    }
-
-    #[cfg(test)]
-    pub(in crate::native_runner) fn presses(&self) -> impl Iterator<Item = &KeyPress> {
-        self.keys.iter().filter_map(|event| match event {
-            KeyEvent::Press(press) => Some(press),
-            _ => None,
-        })
-    }
-
-    /// What each press sounds as, in order, before the held keys merge or strike any again.
-    #[cfg(test)]
-    pub(in crate::native_runner) fn pressed_sounds(&self) -> Self {
-        let mut sounds = Self::default();
-        for press in self.presses() {
-            press.sound_into(&mut sounds);
-        }
-        sounds
-    }
-
-    /// Sounds the presses and releases as an instrument that holds no key yet plays them.
-    #[cfg(test)]
-    pub(in crate::native_runner) fn sounded(
-        self,
-        instruments: &[super::super::NativeInstrumentSlot],
-    ) -> Self {
-        self.sounded_through(&mut Default::default(), instruments)
-    }
-
-    /// Sounds the presses and releases through the keys `held` holds.
-    #[cfg(test)]
-    pub(in crate::native_runner) fn sounded_through(
-        mut self,
-        held: &mut crate::native_runner::held_keys::HeldKeys,
-        instruments: &[super::super::NativeInstrumentSlot],
-    ) -> Self {
-        crate::native_runner::note_gate::land_presses(&mut self.keys, instruments, 120.0);
-        held.play(std::mem::take(&mut self.keys), &mut self);
-        self
-    }
-}
+pub(in crate::native_runner) use routed_events::RoutedMusicalEvents;
+use tile_hits::velocity_against_base;
+pub(in crate::native_runner) use tile_hits::{
+    drum_hit_for_intent, sampler_hit_for_intent, tile_release,
+};
 
 #[cfg(test)]
 pub(in crate::native_runner) fn apply_sampler_assignments_for_instruments(
@@ -147,11 +90,10 @@ pub(in crate::native_runner) fn apply_sampler_assignments_for_instruments_routed
             ),
             _ => None,
         };
-        // The Arp sends a press's filter controls with each of its turns.
-        let arp_takes =
-            press.is_some() && sense.is_some_and(|sense| sense.arp.mode != ArpMode::None);
-        let note_on = matches!(event, MusicalEvent::NoteOn { .. });
-        if let Some(sense) = sense.filter(|_| !arp_takes && note_on) {
+        // The lane values ride with the press they come before; the Arp sends them with each of
+        // its turns instead.
+        let arp_takes = sense.is_some_and(|sense| sense.arp.mode != ArpMode::None);
+        if let Some(sense) = sense.filter(|_| press.is_some() && !arp_takes) {
             push_lane_controls(&mut routed, instruments, intent, channel, sense);
         }
         match *event {
@@ -170,7 +112,7 @@ pub(in crate::native_runner) fn apply_sampler_assignments_for_instruments_routed
             MusicalEvent::Cc { .. } => {
                 let mut event = event.clone();
                 set_event_channel(&mut event, midi_event_channel(instruments, channel));
-                push_control(&mut routed, route, event);
+                push_control(&mut routed, route, event, false);
             }
         }
     }
@@ -331,128 +273,6 @@ fn pitched_sound(
 
 fn transpose_note(note: &mut u8, offset: i8) {
     *note = ((*note as i16) + offset as i16).clamp(0, 127) as u8;
-}
-
-#[derive(Clone, Copy)]
-pub(super) enum InstrumentRoute {
-    InternalAudio,
-    ExternalMidi,
-    Muted,
-}
-
-fn instrument_route(
-    instruments: &[super::super::NativeInstrumentSlot],
-    slot_channel: u8,
-) -> InstrumentRoute {
-    let Some(instrument) = instruments.get(slot_channel as usize) else {
-        return InstrumentRoute::InternalAudio;
-    };
-    if !instrument.kind.is_midi() {
-        return InstrumentRoute::InternalAudio;
-    }
-    if instrument.midi_output_channel().is_some() {
-        InstrumentRoute::ExternalMidi
-    } else {
-        InstrumentRoute::Muted
-    }
-}
-
-/// Routes an event that names no tile: a note-on sounds untransposed on its slot, on a MIDI Inst.
-/// at its MIDI Velocity, and a Drum or MIDI Drum slot, which plays tiles, takes no such note-on.
-fn route_event_without_intent(
-    mut event: MusicalEvent,
-    instruments: &[super::super::NativeInstrumentSlot],
-    out: &mut RoutedMusicalEvents,
-) {
-    let channel = event_channel(&event);
-    let instrument = instruments.get(usize::from(channel));
-    match event {
-        MusicalEvent::NoteOff { channel, note } => {
-            out.keys.push(KeyEvent::release(channel, note, None));
-            return;
-        }
-        MusicalEvent::NoteOn { note, velocity, .. } => {
-            if instrument.is_some_and(|instrument| {
-                matches!(
-                    instrument.kind,
-                    InstrumentType::Drum | InstrumentType::MidiDrum
-                )
-            }) {
-                return;
-            }
-            let sound = match (instrument_route(instruments, channel), instrument) {
-                (InstrumentRoute::InternalAudio, _) => Sound::Audio {
-                    channel,
-                    note,
-                    velocity,
-                },
-                (InstrumentRoute::ExternalMidi, Some(instrument)) => Sound::Midi {
-                    channel: midi_event_channel(instruments, channel),
-                    note,
-                    velocity: velocity_against_base(instrument.midi_velocity, velocity),
-                },
-                (InstrumentRoute::ExternalMidi | InstrumentRoute::Muted, _) => return,
-            };
-            out.keys.push(KeyEvent::Press(KeyPress {
-                slot: channel,
-                pitch: note,
-                sound,
-                length_ms: None,
-                holds: false,
-                cuts: instrument.is_none_or(note_off_cuts),
-                lane_source: None,
-                origin: None,
-                keyboard: None,
-                arp_gap: None,
-                #[cfg(test)]
-                layer: None,
-                #[cfg(test)]
-                live: false,
-            }));
-            return;
-        }
-        MusicalEvent::Cc { .. } => {}
-    }
-    let route = instrument_route(instruments, channel);
-    if matches!(route, InstrumentRoute::ExternalMidi) {
-        set_event_channel(&mut event, midi_event_channel(instruments, channel));
-    }
-    push_control(out, route, event);
-}
-
-fn push_control(out: &mut RoutedMusicalEvents, route: InstrumentRoute, event: MusicalEvent) {
-    let midi = match route {
-        InstrumentRoute::InternalAudio => false,
-        InstrumentRoute::ExternalMidi => true,
-        InstrumentRoute::Muted => return,
-    };
-    out.keys.push(KeyEvent::Control { midi, event });
-}
-
-pub(in crate::native_runner) fn event_channel(event: &MusicalEvent) -> u8 {
-    match event {
-        MusicalEvent::NoteOn { channel, .. }
-        | MusicalEvent::NoteOff { channel, .. }
-        | MusicalEvent::Cc { channel, .. } => *channel,
-    }
-}
-
-fn set_event_channel(event: &mut MusicalEvent, next_channel: u8) {
-    match event {
-        MusicalEvent::NoteOn { channel, .. }
-        | MusicalEvent::NoteOff { channel, .. }
-        | MusicalEvent::Cc { channel, .. } => *channel = next_channel,
-    }
-}
-
-pub(super) fn midi_event_channel(
-    instruments: &[super::super::NativeInstrumentSlot],
-    slot_channel: u8,
-) -> u8 {
-    instruments
-        .get(slot_channel as usize)
-        .and_then(super::super::NativeInstrumentSlot::midi_output_channel)
-        .unwrap_or(slot_channel)
 }
 
 pub(in crate::native_runner) fn sampler_assignment_velocity(

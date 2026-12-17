@@ -172,3 +172,100 @@ fn with_voice_stealing_off_a_note_sounds_all_its_copies_or_none() {
     engine.note_on(0, 110, 110, 60_000);
     assert_eq!(engine.synth_voice_pool.inactive_lane_count(), 0);
 }
+
+/// The left channel of a held A3 from 200 ms on, played as `voices` copies at Detune 0 on
+/// `kind`, a Synth with both oscillators on `waveform`.
+fn held_at_detune_0(kind: &str, waveform: WaveformId, voices: f32) -> Vec<f32> {
+    let mut synth = default_synth_config();
+    synth.osc1.waveform = waveform;
+    synth.osc2.waveform = waveform;
+    let mut engine = SynthEngine::new(RATE);
+    engine.set_instruments(InstrumentsConfig {
+        instruments: vec![serde_json::from_value(serde_json::json!({
+            "type": kind,
+            "synth": serde_json::to_value(synth).unwrap(),
+            "fm": serde_json::to_value(FmConfig::default()).unwrap(),
+            "mixer": { "route": "direct", "pan": DEFAULT_PAN_POSITIONS / 2, "volume": 100.0 },
+        }))
+        .unwrap()],
+        mixer: None,
+        pan_positions: DEFAULT_PAN_POSITIONS,
+        master_volume: 100.0,
+    });
+    set(
+        &mut engine,
+        &[
+            (GlideUnisonParamId::UnisonVoices, voices),
+            (GlideUnisonParamId::UnisonDetuneCents, 0.0),
+        ],
+    );
+    engine.note_on(0, 57, 110, 5_000);
+    let rendered = render(&mut engine, 200);
+    rendered[RATE as usize / 5 * 2..]
+        .iter()
+        .step_by(2)
+        .copied()
+        .collect()
+}
+
+/// The power of `signal` at `hz`, through a Hann window.
+fn power_at(signal: &[f32], hz: f32) -> f32 {
+    let len = signal.len() as f32;
+    let (mut re, mut im) = (0.0_f32, 0.0_f32);
+    for (index, sample) in signal.iter().enumerate() {
+        let t = index as f32;
+        let window = 0.5 - 0.5 * (std::f32::consts::TAU * t / len).cos();
+        let angle = std::f32::consts::TAU * hz * t / RATE as f32;
+        re += sample * window * angle.cos();
+        im += sample * window * angle.sin();
+    }
+    re * re + im * im
+}
+
+fn db(ratio: f32) -> f32 {
+    10.0 * ratio.log10()
+}
+
+/// At Detune 0 the copies never drift apart, so their starting phases set the sound for good:
+/// 3 or 4 copies keep a sine, saw, square, triangle or FM note within 1 dB of one voice, 2 within
+/// 3 dB, and none of the first 8 harmonics one voice plays drops by more than 3 dB.
+#[test]
+fn unison_at_detune_0_keeps_the_level_and_every_low_harmonic_of_one_voice() {
+    let sounds = [
+        ("synth", WaveformId::Sine),
+        ("synth", WaveformId::Saw),
+        ("synth", WaveformId::Square),
+        ("synth", WaveformId::Triangle),
+        ("fm", WaveformId::Saw),
+    ];
+    for (kind, waveform) in sounds {
+        let one = held_at_detune_0(kind, waveform, 1.0);
+        let power = |signal: &[f32]| signal.iter().map(|sample| sample * sample).sum::<f32>();
+        let harmonics = |signal: &[f32]| -> Vec<f32> {
+            (1..=8)
+                .map(|h| power_at(signal, 220.0 * h as f32))
+                .collect()
+        };
+        let one_harmonics = harmonics(&one);
+        let loudest = one_harmonics.iter().copied().fold(0.0, f32::max);
+        for voices in [2.0, 3.0, 4.0] {
+            let copies = held_at_detune_0(kind, waveform, voices);
+            let level = db(power(&copies) / power(&one));
+            let bound = if voices == 2.0 { 3.0 } else { 1.0 };
+            assert!(
+                level.abs() < bound,
+                "{kind} {waveform:?} x{voices}: {level} dB"
+            );
+            for (h, (copied, single)) in harmonics(&copies).iter().zip(&one_harmonics).enumerate() {
+                if *single > loudest * 1e-4 {
+                    let cut = db(copied / single);
+                    assert!(
+                        cut > -3.0,
+                        "{kind} {waveform:?} x{voices} h{}: {cut} dB",
+                        h + 1
+                    );
+                }
+            }
+        }
+    }
+}

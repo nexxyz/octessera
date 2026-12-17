@@ -285,7 +285,7 @@ impl UnisonCopy {
         }
         Self {
             cents: unison.copy_cents(copy),
-            phase: crate::synth::unison::copy_phase(copy),
+            phase: crate::synth::unison::copy_phase(copy, copies),
             gain: (copies as f32).sqrt().recip(),
             seed: (copy as u32).wrapping_mul(0x2545_f491),
         }

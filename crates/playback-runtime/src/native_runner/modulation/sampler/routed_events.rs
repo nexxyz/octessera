@@ -1,0 +1,76 @@
+//! What routing hands on: the keys a step presses and releases, in order with its controls, and
+//! the tiles it hit.
+
+use crate::native_runner::held_keys::KeyEvent;
+use crate::protocol::TileHit;
+use platform_core::MusicalEvent;
+
+/// What routing sends on: note-ons and note-offs as key presses and releases, played through the
+/// held keys when they sound, and everything else on its output lane.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub(in crate::native_runner) struct RoutedMusicalEvents {
+    pub(in crate::native_runner) audio: Vec<MusicalEvent>,
+    pub(in crate::native_runner) midi: Vec<MusicalEvent>,
+    pub(in crate::native_runner) tiles: Vec<TileHit>,
+    pub(in crate::native_runner) keys: Vec<KeyEvent>,
+}
+
+impl RoutedMusicalEvents {
+    pub(in crate::native_runner) fn is_empty(&self) -> bool {
+        self.audio.is_empty()
+            && self.midi.is_empty()
+            && self.tiles.is_empty()
+            && self.keys.is_empty()
+    }
+
+    pub(in crate::native_runner) fn extend(&mut self, other: RoutedMusicalEvents) {
+        self.audio.extend(other.audio);
+        self.midi.extend(other.midi);
+        self.tiles.extend(other.tiles);
+        self.keys.extend(other.keys);
+    }
+
+    #[cfg(test)]
+    pub(in crate::native_runner) fn presses(
+        &self,
+    ) -> impl Iterator<Item = &crate::native_runner::held_keys::KeyPress> {
+        self.keys.iter().filter_map(|event| match event {
+            KeyEvent::Press(press) => Some(press),
+            _ => None,
+        })
+    }
+
+    /// What each press sounds as, in order, before the held keys merge or strike any again.
+    #[cfg(test)]
+    pub(in crate::native_runner) fn pressed_sounds(&self) -> Self {
+        let mut sounds = Self::default();
+        for press in self.presses() {
+            press.sound_into(&mut sounds);
+        }
+        sounds
+    }
+
+    /// Sounds the presses and releases as an instrument that holds no key yet plays them.
+    #[cfg(test)]
+    pub(in crate::native_runner) fn sounded(
+        self,
+        instruments: &[crate::native_runner::NativeInstrumentSlot],
+    ) -> Self {
+        self.sounded_through(&mut Default::default(), instruments)
+    }
+
+    /// Sounds the presses and releases through the keys `held` holds.
+    #[cfg(test)]
+    pub(in crate::native_runner) fn sounded_through(
+        mut self,
+        held: &mut crate::native_runner::held_keys::HeldKeys,
+        instruments: &[crate::native_runner::NativeInstrumentSlot],
+    ) -> Self {
+        crate::native_runner::note_gate::land_presses(&mut self.keys, instruments, 120.0);
+        let keys = std::mem::take(&mut self.keys)
+            .into_iter()
+            .filter(|key| !matches!(key, KeyEvent::LaneBend { .. }));
+        held.play(keys, &mut self);
+        self
+    }
+}

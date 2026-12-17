@@ -1,0 +1,196 @@
+//! What the held keys hear: the presses, releases and controls a step, live input or a Delay
+//! sends them, in order, and what a pressed key sounds as.
+
+use super::super::modulation::sampler::tile_release;
+use super::super::modulation::RoutedMusicalEvents;
+use crate::protocol::TileHit;
+use platform_core::MusicalEvent;
+
+/// What a pressed key sounds as on its instrument.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub(in crate::native_runner) enum Sound {
+    Audio { channel: u8, note: u8, velocity: u8 },
+    Midi { channel: u8, note: u8, velocity: u8 },
+    Drum(TileHit),
+    Sample(TileHit),
+}
+
+/// The voice a sound plays: two keys with one voice share it.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(super) enum Voice {
+    Audio(u8, u8),
+    Midi(u8, u8),
+    Tile(u8, u8, u8),
+}
+
+impl Sound {
+    pub(super) fn voice(&self) -> Voice {
+        match self {
+            Self::Audio { channel, note, .. } => Voice::Audio(*channel, *note),
+            Self::Midi { channel, note, .. } => Voice::Midi(*channel, *note),
+            Self::Drum(hit) | Self::Sample(hit) => {
+                Voice::Tile(hit.instrument_slot, hit.voice, hit.tile)
+            }
+        }
+    }
+
+    pub(in crate::native_runner) fn velocity(&self) -> u8 {
+        match self {
+            Self::Audio { velocity, .. } | Self::Midi { velocity, .. } => *velocity,
+            Self::Drum(hit) | Self::Sample(hit) => hit.velocity,
+        }
+    }
+
+    pub(in crate::native_runner) fn note_mut(&mut self) -> Option<&mut u8> {
+        match self {
+            Self::Audio { note, .. } | Self::Midi { note, .. } => Some(note),
+            Self::Drum(_) | Self::Sample(_) => None,
+        }
+    }
+
+    /// The sample pad (Sampler sample slot or Drum kit voice) a tile plays; on Drum and Sampler
+    /// slots a key is its pitch on that pad, so pads never cut each other.
+    pub(in crate::native_runner) fn pad(&self) -> Option<u8> {
+        match self {
+            Self::Drum(hit) | Self::Sample(hit) => Some(hit.voice),
+            Self::Audio { .. } | Self::Midi { .. } => None,
+        }
+    }
+
+    pub(in crate::native_runner) fn same_voice(&self, other: &Self) -> bool {
+        self.voice() == other.voice()
+    }
+
+    pub(super) fn end_into(&self, out: &mut RoutedMusicalEvents) {
+        match self {
+            Self::Audio { channel, note, .. } => out.audio.push(MusicalEvent::NoteOff {
+                channel: *channel,
+                note: *note,
+            }),
+            Self::Midi { channel, note, .. } => out.midi.push(MusicalEvent::NoteOff {
+                channel: *channel,
+                note: *note,
+            }),
+            Self::Drum(hit) => out.tiles.push(TileHit {
+                velocity: 0,
+                ..hit.clone()
+            }),
+            Self::Sample(hit) => {
+                out.tiles
+                    .push(tile_release(hit.instrument_slot, hit.voice, hit.tile))
+            }
+        }
+    }
+}
+
+/// A source's note-on for `slot`'s key `pitch`, with what it sounds as.
+#[derive(Clone, Debug, PartialEq)]
+pub(in crate::native_runner) struct KeyPress {
+    pub(in crate::native_runner) slot: u8,
+    pub(in crate::native_runner) pitch: u8,
+    pub(in crate::native_runner) sound: Sound,
+    /// How long the note sounds on its own: a One-Shot instrument's Gate, an Arp turn's Gate or
+    /// a MIDI Drum's Duration; None while it sounds until a release or plays its sample out.
+    pub(in crate::native_runner) length_ms: Option<u32>,
+    /// Down until a release: as its slot holds keys when the press lands, or always for a Notes
+    /// In key on a MIDI Drum, held until its key-up.
+    pub(in crate::native_runner) holds: bool,
+    /// False for a One-Shot instrument set to ignore note-offs: its release ends the key but
+    /// leaves the sound to play out.
+    pub(in crate::native_runner) cuts: bool,
+    /// The tile it was pressed from, for each Arp turn to play it at the X/Y lanes as they are
+    /// then; None for a key from no tile.
+    pub(in crate::native_runner) lane_source: Option<super::super::modulation::sampler::LaneSource>,
+    /// The tile its On came from, or on a scan the lane, whose Off drops it while it waits for
+    /// its Delay or Retrig; None for Notes In and events with no tile.
+    pub(in crate::native_runner) origin: Option<u8>,
+    /// The velocity of the Notes In key that pressed it, if one did: a closing Trigger Gate
+    /// leaves it down, and each Arp turn strikes it again from this velocity.
+    pub(in crate::native_runner) keyboard: Option<u8>,
+    /// While its layer's Arp is on, its place among its event's Retrig hits: each earlier hit
+    /// keeps the key in its Arp pool for the Arp Gate of the gap, the last until its Off. None
+    /// for a press with no Retrig copies.
+    pub(in crate::native_runner) arp_gap: Option<super::super::link_arp_pool::ArpGap>,
+    /// The layer whose Link routed it, for tests that trace a held key back to its tile.
+    #[cfg(test)]
+    pub(in crate::native_runner) layer: Option<usize>,
+    /// Whether it was pressed live, by a finger or a step's live tile, for tests that hold such a
+    /// key to its finger-up whatever the Off row plays.
+    #[cfg(test)]
+    pub(in crate::native_runner) live: bool,
+}
+
+impl KeyPress {
+    pub(in crate::native_runner) fn sound_into(&self, out: &mut RoutedMusicalEvents) {
+        match &self.sound {
+            Sound::Audio {
+                channel,
+                note,
+                velocity,
+            } => out.audio.push(self.note_on(*channel, *note, *velocity)),
+            Sound::Midi {
+                channel,
+                note,
+                velocity,
+            } => out.midi.push(self.note_on(*channel, *note, *velocity)),
+            Sound::Drum(hit) | Sound::Sample(hit) => out.tiles.push(hit.clone()),
+        }
+    }
+
+    fn note_on(&self, channel: u8, note: u8, velocity: u8) -> MusicalEvent {
+        MusicalEvent::NoteOn {
+            channel,
+            note,
+            velocity,
+            duration_ms: self.length_ms,
+        }
+    }
+}
+
+impl KeyEvent {
+    /// The release of `slot`'s key `pitch`, on `pad` or with no pad on every pad.
+    pub(in crate::native_runner) fn release(slot: u8, pitch: u8, pad: Option<u8>) -> Self {
+        Self::Release {
+            slot,
+            pitch,
+            pad,
+            tile: None,
+        }
+    }
+}
+
+/// What sources send the instrument keyboards, in the order they play.
+#[derive(Clone, Debug, PartialEq)]
+pub(in crate::native_runner) enum KeyEvent {
+    Press(KeyPress),
+    /// Releases `slot`'s key `pitch`, on one sample pad or, with no pad, on every pad.
+    Release {
+        slot: u8,
+        pitch: u8,
+        pad: Option<u8>,
+        /// The tile its Off came from, or on a scan the lane, as a press's origin.
+        tile: Option<u8>,
+    },
+    /// Releases every key the slots in this bit mask hold, but with `spares_keyboard` the keys
+    /// Notes In pressed, which a closing Trigger Gate leaves down.
+    ReleaseAll {
+        slots: u16,
+        spares_keyboard: bool,
+    },
+    /// A CC on the internal (`midi` false) or MIDI lane, in order with the notes around it; a
+    /// `lane` one is a tile's X/Y lane value, which rides with the press right after it.
+    Control {
+        midi: bool,
+        lane: bool,
+        event: MusicalEvent,
+    },
+    /// A Link Bend lane's tile bend for `slot`, a 14-bit share of its range: the runner sends it
+    /// through the slot's bend, in order with the notes around it.
+    LaneBend {
+        slot: u8,
+        share: u16,
+    },
+    /// Where one tick ends and the next begins at one time, as a round or phase of a pulse step
+    /// changes: releases go before presses only within a tick.
+    NextTick,
+}

@@ -68,10 +68,23 @@ impl UnisonConfig {
     }
 }
 
-/// The oscillator phase, in turns, copy `copy` starts at: the golden-ratio sequence, so no two
-/// copies start together and every render repeats.
-pub(super) fn copy_phase(copy: usize) -> f32 {
-    (copy as f32 * 0.618_034).fract()
+/// The oscillator phase, in turns, copy `copy` of `copies` starts at. Every render repeats, and
+/// at Detune 0, where the copies never drift apart, 3 or 4 copies of a sine, saw, square,
+/// triangle or default FM note come out within 1 dB of one voice, with none of its first 8
+/// harmonics more than 3 dB down. Two copies at one pitch cannot have both: any pair of phases
+/// that keeps a sine within 1 dB cuts its second harmonic by more than 8 dB, so a pair starts
+/// nearly together and plays up to 3 dB louder.
+pub(super) fn copy_phase(copy: usize, copies: usize) -> f32 {
+    const PHASES: [[f32; 4]; 3] = [
+        [0.0, 0.04, 0.0, 0.0],
+        [0.0, 0.025, 0.35, 0.0],
+        [0.0, 0.16, 0.17, 0.51],
+    ];
+    PHASES
+        .get(copies.wrapping_sub(2))
+        .and_then(|phases| phases.get(copy))
+        .copied()
+        .unwrap_or(0.0)
 }
 
 #[cfg(test)]
@@ -113,13 +126,28 @@ mod tests {
         assert_eq!(config.detune_cents, 0.0);
     }
 
+    /// Two copies a phase `x` apart sum a harmonic `h` at `1 + cos(2 pi h x)` times two
+    /// uncorrelated copies' power: no `x` keeps a sine within 1 dB without cutting the second harmonic by over 8 dB.
+    #[test]
+    fn two_copies_cannot_keep_both_the_level_and_the_second_harmonic() {
+        let db = |h: f64, x: f64| 10.0 * (1.0 + (std::f64::consts::TAU * h * x).cos()).log10();
+        for step in 0..10_000 {
+            let x = f64::from(step) / 10_000.0;
+            if db(1.0, x).abs() <= 1.0 {
+                assert!(db(2.0, x) < -8.0, "{x}: {} dB", db(2.0, x));
+            }
+        }
+    }
+
     #[test]
     fn copy_phases_are_distinct_and_the_first_starts_at_zero() {
-        let phases = [0, 1, 2, 3].map(copy_phase);
-        assert_eq!(phases[0], 0.0);
-        for (index, phase) in phases.iter().enumerate() {
-            assert!((0.0..1.0).contains(phase));
-            assert!(phases[..index].iter().all(|other| other != phase));
+        for copies in 2..=usize::from(UNISON_VOICES_MAX) {
+            let phases: Vec<_> = (0..copies).map(|copy| copy_phase(copy, copies)).collect();
+            assert_eq!(phases[0], 0.0);
+            for (index, phase) in phases.iter().enumerate() {
+                assert!((0.0..1.0).contains(phase));
+                assert!(phases[..index].iter().all(|other| other != phase));
+            }
         }
     }
 }

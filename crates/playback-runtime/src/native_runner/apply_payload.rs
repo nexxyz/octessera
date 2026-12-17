@@ -248,6 +248,7 @@ impl NativeRunner {
     ) -> Result<(), String> {
         let ended_live = std::mem::take(&mut self.play_live);
         self.drain_all_layer_notes();
+        self.release_thru_controls();
         candidate.pending_note_offs = self.pending_note_offs.clone();
         candidate.held_keys = std::mem::take(&mut self.held_keys);
         candidate.preserve_sample_availability_from(self);
