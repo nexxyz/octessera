@@ -71,7 +71,7 @@ impl SyncedRates {
             time_ms,
             rate_hz,
             fresh: false,
-            grid: GridLock::landed(locked_pulses(params)),
+            grid: GridLock::landed(locked_pulses(params).map(|pulses| (pulses, 0.0))),
         }
     }
 
@@ -115,7 +115,9 @@ impl SyncedRates {
             .as_ref()
             .map(|phase| grid_gap(grid, **phase, 2.0 * PI));
         let hz = beat.phase_hz(pulses) as f32;
-        let (rate_hz, lands) = self.grid.rate_hz(pulses, hz, rate_range(params), gap);
+        let (rate_hz, lands) = self
+            .grid
+            .rate_hz((pulses, 0.0), hz, rate_range(params), gap);
         self.rate_hz = rate_hz;
         if let Some(phase) = phase.filter(|_| lands) {
             *phase = grid;

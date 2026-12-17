@@ -12,36 +12,36 @@ const CATCH_UP_SECONDS: f32 = 0.25;
 /// A gap this small lands in one go.
 const CAUGHT_RADIANS: f32 = 0.01;
 
-/// An LFO's hold on its grid: the note it was locked to last block, and whether a change moved
-/// it off the grid.
+/// An LFO's hold on its grid: the grid it was locked to last block, as its note in pulses and
+/// its offset from the beat in turns, and whether a change moved it off the grid.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub(crate) struct GridLock {
-    pulses: Option<f32>,
+    grid: Option<(f32, f32)>,
     catching_up: bool,
 }
 
 impl GridLock {
-    /// An LFO that is on the grid of a note `pulses` long, or not locked at all.
-    pub(crate) const fn landed(pulses: Option<f32>) -> Self {
+    /// An LFO that is on `grid`, a note in pulses and an offset in turns, or not locked at all.
+    pub(crate) const fn landed(grid: Option<(f32, f32)>) -> Self {
         Self {
-            pulses,
+            grid,
             catching_up: false,
         }
     }
 
-    /// The rate a locked LFO on the grid of a note `pulses` long runs this block, from its clock
-    /// rate `hz` and the `range` its Rate row allows, and whether it lands on its grid now.
-    /// `gap_radians` is how far the grid is ahead of the LFO, within half a turn either way, if
-    /// the LFO is there to move. Past its range it runs at the limit from where it is; after a
-    /// note or lock change, or once back in range, it glides onto its grid.
+    /// The rate a locked LFO on `grid`, a note in pulses and an offset in turns, runs this block,
+    /// from its clock rate `hz` and the `range` its Rate row allows, and whether it lands on its
+    /// grid now. `gap_radians` is how far the grid is ahead of the LFO, within half a turn either
+    /// way, if the LFO is there to move. Past its range it runs at the limit from where it is;
+    /// after a note, offset or lock change, or once back in range, it glides onto its grid.
     pub(crate) fn rate_hz(
         &mut self,
-        pulses: f32,
+        grid: (f32, f32),
         hz: f32,
         (min, max): (f32, f32),
         gap_radians: Option<f32>,
     ) -> (f32, bool) {
-        let moved = self.pulses.replace(pulses) != Some(pulses);
+        let moved = self.grid.replace(grid) != Some(grid);
         if hz > max || hz < min {
             self.catching_up = true;
             return (hz.clamp(min, max), false);

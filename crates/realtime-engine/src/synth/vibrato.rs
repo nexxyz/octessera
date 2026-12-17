@@ -93,12 +93,13 @@ impl VibratoConfig {
             let hz = pulse_hz(self.rate_pulses, beat.bpm);
             return VibratoRate::free(hz.clamp(VIBRATO_RATE_HZ.0, VIBRATO_RATE_HZ.1));
         }
-        let offset = f64::from(self.phase_deg / VIBRATO_PHASE_DEG_MAX);
+        let offset = self.phase_deg / VIBRATO_PHASE_DEG_MAX;
         VibratoRate {
             hz: beat.phase_hz(self.rate_pulses) as f32,
             on_beat: Some(OnBeat {
                 pulses: self.rate_pulses,
-                grid: (beat.cycle_turns(self.rate_pulses) + offset).fract() as f32,
+                offset,
+                grid: (beat.cycle_turns(self.rate_pulses) + f64::from(offset)).fract() as f32,
             }),
         }
     }
@@ -155,11 +156,12 @@ fn changed(changed: bool) -> ScalarMutation {
     }
 }
 
-/// Where a locked voice's LFO belongs on the beat this block, in turns, and the note it is
-/// locked to.
+/// Where a locked voice's LFO belongs on the beat this block, in turns, and the note and Phase
+/// offset it is locked to.
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct OnBeat {
     pulses: f32,
+    offset: f32,
     grid: f32,
 }
 
@@ -243,22 +245,29 @@ impl VibratoVoice {
     }
 
     /// The rate this voice plays this block. A locked voice starts on the beat and stays there;
-    /// after a note, Mode or Phase Lock change, or once its note is back in range, it glides
-    /// onto the beat as the bus LFOs do.
+    /// after a note, Phase, Mode or Phase Lock change, or once its note is back in range, it
+    /// glides onto the beat as the bus LFOs do.
     #[inline]
     fn locked_rate_hz(&mut self, rate: &VibratoRate) -> f32 {
-        let Some(OnBeat { pulses, grid }) = rate.on_beat else {
-            self.grid = GridLock::landed(None);
+        let Some(OnBeat {
+            pulses,
+            offset,
+            grid,
+        }) = rate.on_beat
+        else {
+            if self.grid != GridLock::landed(None) {
+                self.grid = GridLock::landed(None);
+            }
             return rate.hz;
         };
         if self.elapsed_frames == 0 {
-            self.grid = GridLock::landed(Some(pulses));
+            self.grid = GridLock::landed(Some((pulses, offset)));
             self.phase = grid;
         }
         let gap = grid_gap(grid, self.phase, 1.0) * TAU;
         let (hz, lands) = self
             .grid
-            .rate_hz(pulses, rate.hz, VIBRATO_RATE_HZ, Some(gap));
+            .rate_hz((pulses, offset), rate.hz, VIBRATO_RATE_HZ, Some(gap));
         if lands {
             self.phase = grid;
         }

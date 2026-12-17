@@ -425,6 +425,57 @@ fn a_locked_note_moves_every_voice_type_on_the_beat() {
     }
 }
 
+/// A Phase edit sent to the engine while a locked chord sounds eases every voice type onto the
+/// new offset: no block moves the pitch further than the glide allows, and it ends on the beat
+/// at the new Phase (the drum hit dies away before the glide ends, so it is held to the step).
+#[test]
+fn a_phase_edit_on_a_held_locked_note_glides_every_voice_type_onto_it() {
+    let on_beat = |block: usize, phase_deg: f64| {
+        let pulse = (block * BLOCK) as f64 * 24.0 * 120.0 / (60.0 * f64::from(RATE));
+        let turns = (pulse / 24.0 + phase_deg / 360.0).rem_euclid(1.0) as f32;
+        0.5 * crate::sine::sin_turns(turns)
+    };
+    // 0.5 semitones at most 2 Hz plus the 2 Hz glide, over one block.
+    let most_step = 0.5 * std::f32::consts::TAU * 4.0 * BLOCK as f32 / RATE as f32;
+    for kind in KINDS {
+        let mut engine = engine_for(kind);
+        set_vibrato(
+            &mut engine,
+            &[
+                (VibratoParamId::Enabled, 1.0),
+                (VibratoParamId::DepthCents, 50.0),
+                (VibratoParamId::RateMode, 1.0),
+                (VibratoParamId::RatePulses, 24.0),
+            ],
+        );
+        play_chord(&mut engine, kind);
+        render(&mut engine, 50);
+        let mut last = first_voice_bend(&mut engine, kind);
+        assert!((last - on_beat(49, 0.0)).abs() < 1e-4, "{kind}");
+        set_vibrato(&mut engine, &[(VibratoParamId::PhaseDeg, 90.0)]);
+        for block in 50..600 {
+            render(&mut engine, 1);
+            if kind == "drum" && engine.synth_voice_pool.slot_lanes(0).unwrap().is_empty() {
+                break;
+            }
+            let bend = first_voice_bend(&mut engine, kind);
+            assert!(
+                (bend - last).abs() <= most_step + 1e-4,
+                "{kind} block {block}: {last} to {bend}"
+            );
+            last = bend;
+        }
+        if kind == "drum" {
+            continue;
+        }
+        assert!(
+            (last - on_beat(599, 90.0)).abs() < 1e-4,
+            "{kind}: {last} vs {}",
+            on_beat(599, 90.0)
+        );
+    }
+}
+
 #[test]
 fn locked_synth_notes_started_apart_share_their_pitch_offset_every_block() {
     let mut engine = engine_for("synth");

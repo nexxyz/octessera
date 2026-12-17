@@ -448,6 +448,17 @@ fn a_held_locked_note_glides_onto_the_beat_after_a_note_or_lock_change() {
 }
 
 #[test]
+fn a_phase_edit_on_a_held_locked_note_glides_onto_the_new_offset() {
+    let clock = started_at(120.0);
+    let mut config = note(24.0, true, 0.0);
+    let mut voice = VibratoVoice::start(&config);
+    assert!(glide(&mut voice, &config, &clock, 0, 100) < 1e-5);
+    config.phase_deg = 90.0;
+    assert!(glide(&mut voice, &config, &clock, 100, 1) > 0.2);
+    assert!(glide(&mut voice, &config, &clock, 101, 800) < 1e-5);
+}
+
+#[test]
 fn a_note_rate_plays_inside_the_hz_range_at_both_ends() {
     let fast = started_at(240.0).beat_at(0);
     let slow = started_at(40.0).beat_at(0);
