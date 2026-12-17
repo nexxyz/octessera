@@ -2,7 +2,7 @@ use super::http_protocol::{copy_request_body, read_request, respond};
 use super::restore_space::{
     available_space, validate_free_space, validate_upload_space, TRANSFER_TEMP_PREFIX,
 };
-use super::session::deadline_passed;
+use super::session::{deadline_passed, MAX_TRANSFER_TIME};
 use super::*;
 use crate::user_data_archive::{self, io_error, ArchiveError};
 use serde_json::json;
@@ -110,6 +110,7 @@ fn handle_connection(inner: &Arc<TransferInner>, stream: &mut TcpStream) {
         return;
     }
     let _in_flight = transfer.then_some(InFlight(inner));
+    let until = Instant::now() + MAX_TRANSFER_TIME;
     match (request.method.as_str(), request.path.as_str()) {
         ("GET", "/") => respond(
             stream,
@@ -117,9 +118,9 @@ fn handle_connection(inner: &Arc<TransferInner>, stream: &mut TcpStream) {
             "text/html; charset=utf-8",
             b"<h1>Octessera transfer</h1>",
         ),
-        ("GET", "/export") => handle_export(inner, stream, request.query.as_deref()),
+        ("GET", "/export") => handle_export(inner, stream, request.query.as_deref(), until),
         ("GET", "/restore/status") => handle_restore_status(inner, stream),
-        ("POST", "/restore") => handle_restore_upload(inner, stream, request.content_length),
+        ("POST", "/restore") => handle_restore_upload(inner, stream, request.content_length, until),
         _ => respond(
             stream,
             405,
@@ -167,7 +168,12 @@ fn handle_restore_status(inner: &Arc<TransferInner>, stream: &mut TcpStream) {
     respond(stream, 200, "application/json", &body);
 }
 
-fn handle_restore_upload(inner: &Arc<TransferInner>, stream: &mut TcpStream, length: Option<u64>) {
+fn handle_restore_upload(
+    inner: &Arc<TransferInner>,
+    stream: &mut TcpStream,
+    length: Option<u64>,
+    until: Instant,
+) {
     let Some(length) = length else {
         respond(
             stream,
@@ -222,7 +228,7 @@ fn handle_restore_upload(inner: &Arc<TransferInner>, stream: &mut TcpStream, len
             .create_new(true)
             .open(&upload_path)
             .map_err(io_error)?;
-        copy_request_body(stream, &mut file, length, &inner.stop)?;
+        copy_request_body(stream, &mut file, length, &inner.stop, until)?;
         file.sync_all().map_err(io_error)?;
         let _staging = inner
             .stage_gate

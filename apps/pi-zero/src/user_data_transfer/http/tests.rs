@@ -134,3 +134,37 @@ fn a_client_that_trickles_its_headers_runs_out_of_time() {
     assert!(elapsed < Duration::from_secs(1), "{elapsed:?}");
     client.join().unwrap();
 }
+
+/// A client trickling its upload a byte at a time is cut off once the transfer's time is up,
+/// not after it finally sends the whole body.
+#[test]
+fn a_trickling_upload_stops_when_its_time_is_up() {
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let address = listener.local_addr().unwrap();
+    let trickle = thread::spawn(move || {
+        let mut client = TcpStream::connect(address).unwrap();
+        for _ in 0..100 {
+            if client.write_all(b"x").is_err() {
+                break;
+            }
+            thread::sleep(Duration::from_millis(20));
+        }
+    });
+    let (mut stream, _) = listener.accept().unwrap();
+    stream.set_read_timeout(Some(IO_TIMEOUT)).unwrap();
+    let path = std::env::temp_dir().join(format!("trickle-{}", std::process::id()));
+    let mut file = fs::File::create(&path).unwrap();
+    let started = Instant::now();
+    let copied = copy_request_body(
+        &mut stream,
+        &mut file,
+        100,
+        &AtomicBool::new(false),
+        started + Duration::from_millis(200),
+    );
+    assert!(copied.is_err());
+    assert!(started.elapsed() < Duration::from_secs(1));
+    drop(stream);
+    trickle.join().unwrap();
+    let _ = fs::remove_file(path);
+}

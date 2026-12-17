@@ -91,21 +91,30 @@ pub(super) fn read_request(
     })
 }
 
+/// Copies `length` body bytes to `file`, giving up when the transfer closes or `until` passes,
+/// checked after every read however little it brought.
 pub(super) fn copy_request_body(
     stream: &mut TcpStream,
     file: &mut File,
     mut length: u64,
     stop: &AtomicBool,
+    until: Instant,
 ) -> Result<(), ArchiveError> {
     let mut buffer = [0; 16 * 1024];
     while length > 0 {
         if stop.load(Ordering::Acquire) {
             return Err("user-data transfer closed".into());
         }
+        if Instant::now() >= until {
+            return Err("user-data transfer took too long".into());
+        }
         let amount = (length as usize).min(buffer.len());
-        stream.read_exact(&mut buffer[..amount]).map_err(io_error)?;
-        file.write_all(&buffer[..amount]).map_err(io_error)?;
-        length -= amount as u64;
+        let read = stream.read(&mut buffer[..amount]).map_err(io_error)?;
+        if read == 0 {
+            return Err(io_error(std::io::ErrorKind::UnexpectedEof.into()));
+        }
+        file.write_all(&buffer[..read]).map_err(io_error)?;
+        length -= read as u64;
     }
     Ok(())
 }

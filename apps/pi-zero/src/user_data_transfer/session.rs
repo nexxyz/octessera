@@ -7,7 +7,7 @@ pub(super) const IO_TIMEOUT: Duration = Duration::from_secs(5);
 pub(super) const REQUEST_HEAD_DEADLINE: Duration = Duration::from_secs(10);
 const TRANSFER_LIFETIME: Duration = Duration::from_secs(15 * 60);
 /// The longest one backup or upload may run: a full bundle with media at about 2.5 MB/s.
-const MAX_TRANSFER_TIME: Duration = Duration::from_secs(2 * 60 * 60);
+pub(super) const MAX_TRANSFER_TIME: Duration = Duration::from_secs(2 * 60 * 60);
 pub(super) const RESTORE_CONFIRM_LIFETIME: Duration = Duration::from_secs(2 * 60);
 pub(super) const ACCEPT_POLL: Duration = Duration::from_millis(25);
 
