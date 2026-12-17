@@ -198,35 +198,30 @@ impl NativeRunner {
     }
 
     /// Gives `slot` `controller` back: an internal slot forgets it, and its MIDI channel gets it at
-    /// 64 unless that channel is in `busy`. Returns the channel bit it reset, if any.
+    /// 64 unless that channel is in `busy`, an internal slot's 64 going out as its Send MIDI copy.
+    /// Returns the channel bit it reset, if any.
     fn neutralize_filter_cc(&mut self, slot: usize, controller: u8, busy: u16, copied: u16) -> u16 {
-        let wire = self.filter_wire_channel(slot, copied);
-        let claimed = wire.filter(|channel| busy >> channel & 1 == 0);
+        let Some(kind) = self.instruments.get(slot).map(|instrument| instrument.kind) else {
+            return 0;
+        };
+        let claimed = self
+            .filter_wire_channel(slot, copied)
+            .filter(|channel| busy >> channel & 1 == 0);
         let middle = |channel| platform_core::MusicalEvent::Cc {
             channel,
             controller,
             value: 64,
         };
-        match self.instruments[slot].kind {
-            InstrumentType::Midi | InstrumentType::MidiDrum => {
-                self.pending_note_offs.midi.extend(claimed.map(middle));
-            }
-            InstrumentType::None => {}
-            InstrumentType::Synth
-            | InstrumentType::Sampler
-            | InstrumentType::Fm
-            | InstrumentType::Pluck
-            | InstrumentType::Drum => {
-                let audio = &mut self.pending_note_offs.audio;
-                if claimed.is_some() || wire.is_none() {
-                    audio.push(middle(slot as u8));
-                }
-                audio.push(platform_core::MusicalEvent::Cc {
-                    channel: slot as u8,
-                    controller: realtime_engine::synth::FORGET_FILTER_CC,
-                    value: controller,
-                });
-            }
+        if kind.is_midi() {
+            self.pending_note_offs.midi.extend(claimed.map(middle));
+        } else if kind != InstrumentType::None {
+            let audio = &mut self.pending_note_offs.audio;
+            audio.extend(claimed.map(|_| middle(slot as u8)));
+            audio.push(platform_core::MusicalEvent::Cc {
+                channel: slot as u8,
+                controller: realtime_engine::synth::FORGET_FILTER_CC,
+                value: controller,
+            });
         }
         claimed.map_or(0, |channel| 1 << channel)
     }

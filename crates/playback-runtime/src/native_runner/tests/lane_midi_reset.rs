@@ -116,6 +116,17 @@ fn a_midi_drum_gets_each_filter_cc_at_64_when_its_lane_goes_off_or_leaves() {
                 vec![(CHANNEL, controller, 64)],
                 "{controller} leaves {leaves}"
             );
+            assert!(
+                !audio(&messages).iter().any(|event| matches!(
+                    event,
+                    MusicalEvent::Cc {
+                        channel: 0,
+                        controller: 71 | 74 | 135,
+                        ..
+                    }
+                )),
+                "{controller} leaves {leaves}"
+            );
         }
     }
 }
@@ -158,6 +169,29 @@ fn a_shared_midi_channel_gets_one_filter_64_and_none_while_another_lane_plays_it
             vec![(CHANNEL, controller, 64)],
             "{controller}"
         );
+    }
+}
+
+/// A layer that leaves the MIDI Drum but keeps its Filter lane on the MIDI Inst. sharing the
+/// drum's channel sends that channel no 64: the lane still plays the gear there.
+#[test]
+fn a_layer_leaving_one_slot_of_a_channel_it_still_plays_sends_no_filter_64() {
+    for controller in [74, 71] {
+        let mut runner = shared_channel_runner();
+        runner.layers[0].link.deactivate.slot = 1;
+        set_filter_lane(&mut runner.layers[0].link, controller, true);
+        runner.rebuild_menu();
+        for key in [
+            "layers.0.link.mapping.activate.slot",
+            "layers.0.link.mapping.stable.slot",
+            "layers.0.link.liveInst",
+        ] {
+            runner.edit_menu_key(key, 1).unwrap();
+        }
+        assert_eq!(runner.layers[0].link.activate.slot, 1);
+        assert_eq!(runner.layers[0].link.live_slot, 1);
+        let messages = runner.messages_without_snapshot().unwrap();
+        assert!(midi_filter_ccs(&messages).is_empty(), "{controller}");
     }
 }
 
