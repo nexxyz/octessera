@@ -330,7 +330,8 @@ Live Show Mode > End, MIDI port rows, and Bluetooth rows run without confirmatio
   MIDI input and output, and Host-selected input/output IDs are ignored. Orange keeps those Host
   selections for use after USB MIDI is turned off. USB MIDI applies live: turning it on or off
   rebuilds the USB gadget, and the gadget MIDI port connects as soon as it appears. Switching it
-  on counts as a pick of both directions: each reports once, connected when it appears, or
+  on, from its row once the edit ends or by a Load System or restore, counts as a pick of both
+  directions: each reports once, connected when it appears, or
   `MIDI Out failed` (or `MIDI In failed`) if it has not appeared within about ten seconds.
 - General MIDI enable, ports, clock, and sync stay under `System > MIDI`. Incoming Control Changes
   drive `Link > Mappings > MIDI CC In` ([link.md](link.md#midi-cc-in)) and incoming notes drive `Notes In`,

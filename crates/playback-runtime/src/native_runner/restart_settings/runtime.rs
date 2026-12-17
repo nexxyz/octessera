@@ -52,6 +52,9 @@ impl NativeRunner {
         }
         self.save_system_document(&document);
         if super::super::device_config_apply::is_device_config_key(key) {
+            if key == "usb.midiOutEnabled" && self.audio_io.usb_midi_out_enabled {
+                self.midi_picks.usb_midi_switched_on();
+            }
             self.apply_device_config(document);
         }
     }

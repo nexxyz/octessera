@@ -3,7 +3,9 @@ use crate::protocol::{MidiPort, MidiPortDirection, RuntimeStoreResult, MIDI_INPU
 
 use super::NativeRunner;
 
-/// The MIDI Out and the MIDI In pick, each waiting for its answer or failed to connect.
+/// The MIDI Out and the MIDI In pick, each waiting for its answer or failed to connect. A switch
+/// of USB MIDI to on counts as a pick too: the host reports each gadget direction once after it,
+/// unless a pick asked after the switch answers first.
 #[derive(Clone, Copy, Debug, Default)]
 pub(super) struct MidiPicks {
     out: MidiPick,
@@ -13,12 +15,20 @@ pub(super) struct MidiPicks {
 #[derive(Clone, Copy, Debug, Default)]
 struct MidiPick {
     waiting: bool,
+    gadget_report_due: bool,
     failed: bool,
 }
 
 impl MidiPicks {
     pub(super) fn picked(&mut self, port: MidiPortDirection) {
-        self.pick_mut(port).waiting = true;
+        let pick = self.pick_mut(port);
+        pick.waiting = true;
+        pick.gadget_report_due = false;
+    }
+
+    pub(super) fn usb_midi_switched_on(&mut self) {
+        self.out.gadget_report_due = true;
+        self.input.gadget_report_due = true;
     }
 
     fn pick_mut(&mut self, port: MidiPortDirection) -> &mut MidiPick {
@@ -97,7 +107,7 @@ impl NativeRunner {
             MidiPortDirection::In => "MIDI In",
         };
         let pick = self.midi_picks.pick_mut(port);
-        if std::mem::take(&mut pick.waiting) {
+        if std::mem::take(&mut pick.waiting) || std::mem::take(&mut pick.gadget_report_due) {
             pick.failed = !ok;
             if !ok {
                 self.show_toast(format!("{label} failed"));

@@ -342,6 +342,7 @@ mod twinkle;
 mod type_return_landing;
 mod typed_slot_memory;
 mod ui_scenario;
+mod usb_midi_picks;
 mod usb_role_rows;
 mod user_data_restore;
 mod user_data_restore_rehydration;

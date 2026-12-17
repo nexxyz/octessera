@@ -1,7 +1,7 @@
 //! The MIDI Out and MIDI In picker lists: the picked port's mark, the pick toasts, and a pick,
 //! reconnect or Panic the host fails.
 use super::midi_drum::Rig;
-use crate::{CoreRunner, HostMessage, MidiPortDirection};
+use crate::{HostMessage, MidiPortDirection};
 
 fn midi_ports_rig() -> Rig {
     let mut rig = Rig::new("midi");
@@ -213,33 +213,4 @@ fn a_midi_in_list_answer_leaves_other_runtime_errors_shown() {
         )
         .unwrap();
     assert_eq!(rig.runner.display.runtime_error_presentation, Some(other));
-}
-
-/// Switching USB MIDI on counts as a pick of both directions: a gadget direction the host never
-/// sees reads as a failed pick, not a lost port.
-#[test]
-fn a_gadget_that_never_appears_after_usb_midi_switches_on_reads_as_a_failed_pick() {
-    let mut runner = super::device_config_apply::board_runner(false);
-    let status = |runner: &mut crate::NativeRunner, port, ok| {
-        runner
-            .send(HostMessage::RuntimeResult {
-                result: crate::RuntimeStoreResult::MidiStatus {
-                    ok,
-                    message: (!ok).then(|| "USB MIDI gadget output not found".into()),
-                    selected_out_id: None,
-                    selected_in_id: None,
-                    port: Some(port),
-                },
-            })
-            .unwrap();
-    };
-    status(&mut runner, MidiPortDirection::Out, true);
-    status(&mut runner, MidiPortDirection::In, true);
-    super::device_config_apply::commit_setting(&mut runner, "usb.midiOutEnabled", 1);
-    assert!(runner.audio_io.usb_midi_out_enabled);
-    status(&mut runner, MidiPortDirection::Out, false);
-    assert_eq!(
-        runner.display.toast.as_ref().unwrap().message,
-        "MIDI Out failed"
-    );
 }
