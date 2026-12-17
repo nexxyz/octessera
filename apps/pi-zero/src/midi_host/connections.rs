@@ -57,9 +57,10 @@ pub(super) struct MidiConnections {
     usb_midi_out_enabled: bool,
     pub(super) port_watch: PortWatch,
     pub(super) gadget_appear_checks: u8,
-    /// The gadget output and input whose status USB MIDI switched on has yet to report, unless a
-    /// pick of that direction answered first.
-    gadget_status_due: (bool, bool),
+    /// The gadget output and input status still to report: `Some(true)` for the pick USB MIDI
+    /// switching on counts as, unless a pick of that direction answered first, `Some(false)` for
+    /// a connected direction lost until its appear checks end.
+    gadget_status_due: (Option<bool>, Option<bool>),
     #[cfg(test)]
     test_backend: Option<TestMidiBackend>,
 }
@@ -84,7 +85,7 @@ impl MidiConnections {
             usb_midi_out_enabled,
             port_watch: PortWatch::default(),
             gadget_appear_checks: 0,
-            gadget_status_due: (false, false),
+            gadget_status_due: (None, None),
             #[cfg(test)]
             test_backend: None,
         }
@@ -147,12 +148,12 @@ impl MidiConnections {
         match effect {
             RuntimePlatformEffect::MidiSelectOutput { id } => {
                 let result = self.select_output(id.clone());
-                self.gadget_status_due.0 = false;
+                self.gadget_status_due.0 = None;
                 Some(self.status_result(result, MidiPortDirection::Out, true))
             }
             RuntimePlatformEffect::MidiSelectInput { id } => {
                 let result = self.select_input(id.clone());
-                self.gadget_status_due.1 = false;
+                self.gadget_status_due.1 = None;
                 Some(self.status_result(result, MidiPortDirection::In, true))
             }
             _ => None,

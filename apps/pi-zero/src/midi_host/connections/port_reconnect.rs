@@ -93,12 +93,13 @@ impl MidiConnections {
         if self.usb_midi_out_enabled != enabled {
             self.usb_midi_out_enabled = enabled;
             self.gadget_appear_checks = GADGET_APPEAR_CHECKS;
-            self.gadget_status_due = (enabled, enabled);
+            self.gadget_status_due = (enabled.then_some(true), enabled.then_some(true));
             self.reconnect(true, true);
         }
     }
 
     fn reconnect(&mut self, reconnect_output: bool, reconnect_input: bool) {
+        let was_connected = (self.midi_output_connected, self.midi_input_connected());
         let output = if reconnect_output {
             self.select_output(self.host_midi_output_id.clone())
         } else {
@@ -126,11 +127,21 @@ impl MidiConnections {
             }
             return;
         }
-        for (reconnected, result, port) in [
-            (reconnect_output, &output, MidiPortDirection::Out),
-            (reconnect_input, &input, MidiPortDirection::In),
+        for (reconnected, result, port, was_connected) in [
+            (
+                reconnect_output,
+                &output,
+                MidiPortDirection::Out,
+                was_connected.0,
+            ),
+            (
+                reconnect_input,
+                &input,
+                MidiPortDirection::In,
+                was_connected.1,
+            ),
         ] {
-            self.report_gadget_status(reconnected, result, port);
+            self.report_gadget_status(reconnected, was_connected, result, port);
         }
         match output.and(input) {
             Ok(()) => {
@@ -144,11 +155,14 @@ impl MidiConnections {
         }
     }
 
-    /// After USB MIDI is switched on, reports each gadget direction once: when it connects, or
-    /// failed when its appear checks run out.
+    /// After USB MIDI is switched on, reports each gadget direction once, as the pick's answer:
+    /// when it connects, or failed when its appear checks run out. A connected direction that
+    /// fails to reconnect later reports lost once, when its appear checks run out, and nothing
+    /// if it comes back first.
     fn report_gadget_status(
         &mut self,
         reconnected: bool,
+        was_connected: bool,
         result: &Result<(), String>,
         port: MidiPortDirection,
     ) {
@@ -156,11 +170,18 @@ impl MidiConnections {
             MidiPortDirection::Out => &mut self.gadget_status_due.0,
             MidiPortDirection::In => &mut self.gadget_status_due.1,
         };
-        if !reconnected || !*due || result.is_err() && self.gadget_appear_checks > 0 {
+        if reconnected && was_connected && result.is_err() && due.is_none() {
+            *due = Some(false);
+        }
+        if !reconnected || result.is_err() && self.gadget_appear_checks > 0 {
             return;
         }
-        *due = false;
-        let status = self.status_result(result.clone(), port, true);
-        self.emit(MidiConnectEvent::Result(status));
+        let Some(answers_pick) = due.take() else {
+            return;
+        };
+        if answers_pick || result.is_err() {
+            let status = self.status_result(result.clone(), port, answers_pick);
+            self.emit(MidiConnectEvent::Result(status));
+        }
     }
 }
