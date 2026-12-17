@@ -139,7 +139,8 @@ for when Route goes back to `direct`. Play Mix and Play Pan edit the same values
 
 Every internal instrument (Synth, FM, Plucked, Drum and Sampler) has a
 **Vibrato** group just under its Bend rows: a little pitch wobble that each
-note runs on its own, the way a singer or a violinist does it.
+note runs on its own, the way a singer or a violinist does it, or, locked to
+the tempo, riding the beat.
 
 - **Enabled** switches it on. It starts off, and off costs nothing at all.
 - **Depth** is how far the pitch swings either way, in cents (0 to 100, 20 to
@@ -150,7 +151,7 @@ note runs on its own, the way a singer or a violinist does it.
 - **Rate Note** takes its place in Note mode: one wobble per note value, from
   1/32T to 1/1 (1/16 to start), so the wobble follows the tempo. It stays
   between 0.5 and 12 Hz, so a 1/32T at a frantic tempo just wobbles as fast as
-  it can.
+  it can, running free and off the beat until the tempo lets it back in.
 - **Phase Lock** shows under Rate Note and starts on. Locked, every note
   of the slot wobbles together on the beat, however late you play it, and
   Phase slides the wobble against the beat. Unlocked, each note starts its own
