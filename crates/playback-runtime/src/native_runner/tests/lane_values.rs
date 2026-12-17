@@ -266,20 +266,74 @@ fn a_bend_lane_leaving_a_slot_keeps_the_bend_another_layers_lane_plays() {
     }
 }
 
-/// A Filter lane switched off on a MIDI Drum or an Off slot sends nothing: neither renders the
-/// internal filter, so the slot channel gets no CC 74 at 64 to copy to MIDI out.
+/// A Filter lane switched off on a MIDI Drum gives the drum gear CC 74 back at 64 on the drum's
+/// own MIDI channel, as a MIDI Inst. gets it, after the lane played it there.
 #[test]
-fn a_filter_lane_switched_off_on_a_midi_drum_or_off_slot_sends_nothing() {
-    for kind in [InstrumentType::MidiDrum, InstrumentType::None] {
-        let mut runner = lane_runner();
-        runner.instruments[0].kind = kind;
-        runner.rebuild_menu();
-        device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
-        runner.messages_without_snapshot().unwrap();
-        let key = "layers.0.link.x.filterCutoff.enabled";
-        assert!(runner.menu.set_bool_value_for_key(key, false));
-        runner.apply_or_schedule_menu_key(key).unwrap();
-        let messages = runner.messages_without_snapshot().unwrap();
-        assert!(controllers(&messages, &[74, 135]).is_empty(), "{kind:?}");
-    }
+fn a_filter_lane_switched_off_sends_a_midi_drum_cc74_at_64_on_its_channel() {
+    let mut runner = lane_runner();
+    runner.test_set_midi_enabled(true);
+    runner.instruments[0].kind = InstrumentType::MidiDrum;
+    runner.instruments[0].midi_drum.settings.enabled = true;
+    runner.instruments[0].midi_drum.settings.channel = 10;
+    runner.instruments[0].midi_drum.assignments =
+        vec![crate::native_runner::midi_drum::NativeMidiDrumTile {
+            x: 2,
+            y: 3,
+            note: 38,
+            velocity: 90,
+        }];
+    runner.rebuild_menu();
+    runner.refresh_active_mapping_config();
+    let midi_filter_ccs = |messages: &[RunnerMessage]| -> Vec<(u8, u8, u8)> {
+        messages
+            .iter()
+            .filter_map(|message| match message {
+                RunnerMessage::MidiEvents { events } => Some(events.clone()),
+                _ => None,
+            })
+            .flatten()
+            .filter_map(|event| match event {
+                MusicalEvent::Cc {
+                    channel,
+                    controller: controller @ (71 | 74),
+                    value,
+                } => Some((channel, controller, value)),
+                _ => None,
+            })
+            .collect()
+    };
+    let played = device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
+    runner.messages_without_snapshot().unwrap();
+    assert!(midi_filter_ccs(&played)
+        .iter()
+        .any(|&(channel, controller, _)| (channel, controller) == (9, 74)));
+    let key = "layers.0.link.x.filterCutoff.enabled";
+    assert!(runner.menu.set_bool_value_for_key(key, false));
+    runner.apply_or_schedule_menu_key(key).unwrap();
+    let messages = runner.messages_without_snapshot().unwrap();
+    assert_eq!(midi_filter_ccs(&messages), vec![(9, 74, 64)]);
+    assert!(controllers(&messages, &[74, 135]).is_empty());
+}
+
+/// A Filter lane switched off on an Off slot sends nothing: it renders no filter and plays no
+/// MIDI channel, so there is no CC 74 at 64 to send or copy to MIDI out.
+#[test]
+fn a_filter_lane_switched_off_on_an_off_slot_sends_nothing() {
+    let mut runner = lane_runner();
+    runner.instruments[0].kind = InstrumentType::None;
+    runner.rebuild_menu();
+    device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
+    runner.messages_without_snapshot().unwrap();
+    let key = "layers.0.link.x.filterCutoff.enabled";
+    assert!(runner.menu.set_bool_value_for_key(key, false));
+    runner.apply_or_schedule_menu_key(key).unwrap();
+    let messages = runner.messages_without_snapshot().unwrap();
+    assert!(controllers(&messages, &[74, 135]).is_empty());
+    assert!(!messages.iter().any(|message| matches!(
+        message,
+        RunnerMessage::MidiEvents { events } if events.iter().any(|event| matches!(
+            event,
+            MusicalEvent::Cc { controller: 71 | 74, .. }
+        ))
+    )));
 }

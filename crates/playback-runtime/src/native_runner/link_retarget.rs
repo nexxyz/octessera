@@ -146,9 +146,9 @@ impl NativeRunner {
     /// A lane of layer `layer` switched off, or an instrument it no longer plays, gives its
     /// latched value back, each kind unless another layer's lane of that kind still reaches the
     /// slot: Filter Cutoff and Res forget their CC on an internal slot, and Bend goes back to the
-    /// slot's own bend. A MIDI Inst. gets that CC, 74 or 71, at 64, the middle, and so does an
-    /// internal slot's copy on MIDI out: the runtime copies the 64 under Send MIDI and the engine
-    /// forgets it with the rest. A MIDI Drum and an Off slot get no filter CC.
+    /// slot's own bend. A MIDI Inst. or MIDI Drum gets that CC, 74 or 71, at 64, the middle, on its
+    /// own channel, and so does an internal slot's copy on MIDI out: the runtime copies the 64
+    /// under Send MIDI and the engine forgets it with the rest. An Off slot gets no filter CC.
     fn neutralize_lanes(&mut self, layer: usize, slots: u16, [cutoff, resonance, bend]: [bool; 3]) {
         let reached_elsewhere = |kind: usize| {
             self.layers
@@ -168,7 +168,7 @@ impl NativeRunner {
             let (cutoff, resonance, bend) =
                 (cutoff && free(0), resonance && free(1), bend && free(2));
             match instrument.kind {
-                InstrumentType::Midi => {
+                InstrumentType::Midi | InstrumentType::MidiDrum => {
                     let channel = instrument.midi_output_channel();
                     for (reset, controller) in [(cutoff, 74), (resonance, 71)] {
                         if let (true, Some(channel)) = (reset, channel) {
@@ -204,7 +204,7 @@ impl NativeRunner {
                         }
                     }
                 }
-                InstrumentType::MidiDrum | InstrumentType::None => {}
+                InstrumentType::None => {}
             }
             if bend {
                 self.forget_lane_bend(slot);
