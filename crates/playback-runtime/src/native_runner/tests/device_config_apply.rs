@@ -414,6 +414,7 @@ fn inactive_midi_retains_host_ids_through_usb_status_and_reload() {
                     message: None,
                     selected_out_id: Some("name:Host Out".into()),
                     selected_in_id: Some("name:Host In".into()),
+                    port: None,
                 },
             })
             .unwrap();

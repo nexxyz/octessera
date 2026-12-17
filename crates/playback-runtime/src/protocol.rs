@@ -44,7 +44,7 @@ pub use platform::{
     DefaultSaveMode, PresetSaveMode, RuntimePlatformEffect, RuntimePlatformRequest,
 };
 pub use recording_status::{finished_recording_status, recording_failure, recording_start_status};
-pub use results::{MidiPort, RuntimeStoreResult, SampleEntry};
+pub use results::{MidiPort, MidiPortDirection, RuntimeStoreResult, SampleEntry};
 pub(crate) use runtime_error::{
     enum_text, is_midi_input_list_failure, MIDI_INPUTS_ERROR_LINE, MIDI_INPUTS_ERROR_TITLE,
 };

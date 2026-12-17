@@ -38,6 +38,7 @@ fn connected(runner: &mut NativeRunner, out_id: Option<&str>, in_id: Option<&str
                 message: None,
                 selected_out_id: out_id.map(Into::into),
                 selected_in_id: in_id.map(Into::into),
+                port: None,
             },
         })
         .unwrap();
@@ -127,6 +128,7 @@ fn unchanged_midi_status_does_not_save_system() {
                 message: Some("Panic sent".into()),
                 selected_out_id: None,
                 selected_in_id: None,
+                port: None,
             },
         })
         .unwrap();
@@ -161,6 +163,7 @@ fn failed_connect_of_a_saved_port_keeps_it_and_a_later_connect_reports_ok() {
                     message: message.map(Into::into),
                     selected_out_id: Some("out1".into()),
                     selected_in_id: Some("in1".into()),
+                    port: None,
                 },
             })
             .unwrap();
@@ -181,6 +184,7 @@ fn a_not_connected_midi_status_raises_no_error() {
         message: Some("not connected".into()),
         selected_out_id: Some("out1".into()),
         selected_in_id: None,
+        port: None,
     };
     assert!(status.error_facts().is_none());
 }

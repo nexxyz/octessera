@@ -54,7 +54,7 @@ fn midi_status(result: Option<RuntimeStoreResult>) -> Option<(bool, Option<Strin
 }
 
 #[test]
-fn gadget_selection_waits_for_the_pair_before_emitting_success() {
+fn a_gadget_pick_answers_for_its_own_direction() {
     let (output_names, input_names) = test_gadget_port_names();
     let mut host = connections(true, output_names, input_names, [Ok(()), Ok(())]);
     assert_eq!(
@@ -66,14 +66,15 @@ fn gadget_selection_waits_for_the_pair_before_emitting_success() {
     );
 
     let output = host.handle_selection(&RuntimePlatformEffect::MidiSelectOutput { id: None });
-    assert_eq!(midi_status(output), None);
+    assert_eq!(midi_status(output), Some((true, None)));
 
     let input = host.handle_selection(&RuntimePlatformEffect::MidiSelectInput { id: None });
     assert_eq!(midi_status(input), Some((true, None)));
 }
 
+/// In USB MIDI gadget mode the gadget output's old error fails no MIDI In pick.
 #[test]
-fn gadget_output_failure_remains_failed_after_input_success() {
+fn an_old_gadget_output_error_does_not_fail_an_input_pick() {
     let (output_names, input_names) = test_gadget_port_names();
     let mut host = connections(
         true,
@@ -89,10 +90,7 @@ fn gadget_output_failure_remains_failed_after_input_success() {
     );
 
     let input = host.handle_selection(&RuntimePlatformEffect::MidiSelectInput { id: None });
-    assert_eq!(
-        midi_status(input),
-        Some((false, Some("output failed".into())))
-    );
+    assert_eq!(midi_status(input), Some((true, None)));
 }
 
 #[test]
@@ -319,9 +317,14 @@ fn midi_requests_answer_later_through_the_connection_worker() {
 
     assert!(matches!(
         host.drain_results().as_slice(),
-        [HostMessage::RuntimeResult {
-            result: RuntimeStoreResult::MidiStatus { ok: true, .. },
-        }]
+        [
+            HostMessage::RuntimeResult {
+                result: RuntimeStoreResult::MidiStatus { ok: true, .. },
+            },
+            HostMessage::RuntimeResult {
+                result: RuntimeStoreResult::MidiStatus { ok: true, .. },
+            }
+        ]
     ));
 }
 

@@ -1,7 +1,7 @@
-//! The MIDI Out and MIDI In picker lists: the picked port's mark, the pick toasts and a pick the
-//! host fails to connect.
+//! The MIDI Out and MIDI In picker lists: the picked port's mark, the pick toasts, and a pick,
+//! reconnect or Panic the host fails.
 use super::midi_drum::Rig;
-use crate::HostMessage;
+use crate::{HostMessage, MidiPortDirection};
 
 fn midi_ports_rig() -> Rig {
     let mut rig = Rig::new("midi");
@@ -36,7 +36,7 @@ fn answer(rig: &mut Rig, result: crate::RuntimeStoreResult) {
         .unwrap();
 }
 
-fn midi_status(rig: &mut Rig, ok: bool, out: &str, input: &str) {
+fn midi_status(rig: &mut Rig, port: Option<MidiPortDirection>, ok: bool, out: &str, input: &str) {
     answer(
         rig,
         crate::RuntimeStoreResult::MidiStatus {
@@ -44,6 +44,7 @@ fn midi_status(rig: &mut Rig, ok: bool, out: &str, input: &str) {
             message: (!ok).then(|| "port busy".into()),
             selected_out_id: Some(out.into()),
             selected_in_id: Some(input.into()),
+            port,
         },
     );
 }
@@ -66,7 +67,13 @@ fn midi_port_lists_mark_the_picked_port_and_a_pick_toasts_it() {
 
     rig.press_main_on("midi.output.out-2");
     assert_eq!(toast(&rig), "MIDI Out: Synth");
-    midi_status(&mut rig, true, "out-2", "out-1");
+    midi_status(
+        &mut rig,
+        Some(MidiPortDirection::Out),
+        true,
+        "out-2",
+        "out-1",
+    );
     assert!(picked(&rig, "midi.output.out-2"));
     assert!(!picked(&rig, "midi.output.out-1"));
     assert!(picked(&rig, "midi.input.out-1"));
@@ -81,7 +88,13 @@ fn midi_port_lists_mark_the_picked_port_and_a_pick_toasts_it() {
 fn a_failed_pick_unmarks_only_its_own_list() {
     let mut rig = midi_ports_rig();
     rig.press_main_on("midi.output.out-2");
-    midi_status(&mut rig, false, "out-2", "out-1");
+    midi_status(
+        &mut rig,
+        Some(MidiPortDirection::Out),
+        false,
+        "out-2",
+        "out-1",
+    );
     assert_eq!(toast(&rig), "MIDI Out failed");
     assert!(!picked(&rig, "midi.output.out-1"));
     assert!(!picked(&rig, "midi.output.out-2"));
@@ -94,23 +107,59 @@ fn a_failed_pick_unmarks_only_its_own_list() {
         "the first press closes the error page"
     );
     rig.press_main_on("midi.input.out-2");
-    midi_status(&mut rig, true, "out-2", "out-2");
+    midi_status(
+        &mut rig,
+        Some(MidiPortDirection::In),
+        true,
+        "out-2",
+        "out-2",
+    );
     assert_eq!(toast(&rig), "MIDI In: Synth");
     assert!(picked(&rig, "midi.input.out-2"));
     assert!(!picked(&rig, "midi.output.out-2"));
 }
 
-/// A Panic the host fails to send is no pick: both lists keep their marks and no pick toast
-/// shows.
+/// A Panic the host fails to send says so and is no pick: both lists keep their marks.
 #[test]
 fn a_failed_panic_keeps_the_port_marks() {
     let mut rig = midi_ports_rig();
     rig.runner
         .execute_platform_action(crate::native_menu::PlatformAction::MidiPanic)
         .unwrap();
-    midi_status(&mut rig, false, "out-1", "out-1");
-    assert_eq!(toast(&rig), "MIDI panic sent");
+    midi_status(&mut rig, None, false, "out-1", "out-1");
+    assert_eq!(toast(&rig), "MIDI panic failed");
     assert!(picked(&rig, "midi.output.out-1"));
+    assert!(picked(&rig, "midi.input.out-1"));
+}
+
+/// A MIDI In the host fails to reconnect while a MIDI Out pick waits says MIDI In is lost and
+/// keeps its mark; the Out pick's own answer still counts as that pick's.
+#[test]
+fn an_in_reconnect_failure_while_an_out_pick_waits_blames_only_the_in() {
+    let mut rig = midi_ports_rig();
+    rig.press_main_on("midi.output.out-2");
+    midi_status(
+        &mut rig,
+        Some(MidiPortDirection::In),
+        false,
+        "out-1",
+        "out-1",
+    );
+    assert_eq!(toast(&rig), "MIDI In lost");
+    assert!(picked(&rig, "midi.input.out-1"));
+    assert!(picked(&rig, "midi.output.out-1"));
+
+    rig.press_main_on("midi.output.out-2");
+    rig.press_main_on("midi.output.out-2");
+    midi_status(
+        &mut rig,
+        Some(MidiPortDirection::Out),
+        true,
+        "out-2",
+        "out-1",
+    );
+    assert_eq!(toast(&rig), "MIDI Out: Synth");
+    assert!(picked(&rig, "midi.output.out-2"));
     assert!(picked(&rig, "midi.input.out-1"));
 }
 

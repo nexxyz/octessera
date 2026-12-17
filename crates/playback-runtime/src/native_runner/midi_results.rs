@@ -1,26 +1,31 @@
 use crate::native_menu::PlatformAction;
-use crate::protocol::{MidiPort, RuntimeStoreResult, MIDI_INPUTS_ERROR_TITLE};
+use crate::protocol::{MidiPort, MidiPortDirection, RuntimeStoreResult, MIDI_INPUTS_ERROR_TITLE};
 
 use super::NativeRunner;
 
-/// A MIDI Out or MIDI In pick the host has yet to answer, and which list's pick it failed to
-/// connect.
+/// The MIDI Out and the MIDI In pick, each waiting for its answer or failed to connect.
 #[derive(Clone, Copy, Debug, Default)]
 pub(super) struct MidiPicks {
-    pending: Option<MidiPortList>,
-    out_failed: bool,
-    in_failed: bool,
+    out: MidiPick,
+    input: MidiPick,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub(super) enum MidiPortList {
-    Out,
-    In,
+#[derive(Clone, Copy, Debug, Default)]
+struct MidiPick {
+    waiting: bool,
+    failed: bool,
 }
 
 impl MidiPicks {
-    pub(super) fn picked(&mut self, list: Option<MidiPortList>) {
-        self.pending = list;
+    pub(super) fn picked(&mut self, port: MidiPortDirection) {
+        self.pick_mut(port).waiting = true;
+    }
+
+    fn pick_mut(&mut self, port: MidiPortDirection) -> &mut MidiPick {
+        match port {
+            MidiPortDirection::Out => &mut self.out,
+            MidiPortDirection::In => &mut self.input,
+        }
     }
 }
 
@@ -29,7 +34,7 @@ impl NativeRunner {
         match result {
             RuntimeStoreResult::MidiListOutputsResult { outputs } => {
                 self.midi_outputs = outputs;
-                self.midi_picks.out_failed = false;
+                self.midi_picks.out.failed = false;
                 self.show_midi_port_lists();
             }
             RuntimeStoreResult::MidiListInputsResult { inputs } => {
@@ -42,7 +47,7 @@ impl NativeRunner {
                 {
                     self.display.runtime_error_presentation = None;
                 }
-                self.midi_picks.in_failed = false;
+                self.midi_picks.input.failed = false;
                 self.show_midi_port_lists();
                 self.warn_when_the_midi_in_is_unplugged();
             }
@@ -51,21 +56,14 @@ impl NativeRunner {
                 message,
                 selected_out_id,
                 selected_in_id,
+                port,
             } => {
                 let selection_changed =
                     self.midi.output_id != selected_out_id || self.midi.input_id != selected_in_id;
-                let answered = self.midi_picks.pending.take();
-                match answered {
-                    Some(MidiPortList::Out) => self.midi_picks.out_failed = !ok,
-                    Some(MidiPortList::In) => self.midi_picks.in_failed = !ok,
+                match port {
+                    Some(port) => self.note_midi_port_status(port, ok),
+                    None if !ok => self.show_toast("MIDI panic failed"),
                     None => {}
-                }
-                if !ok {
-                    match answered {
-                        Some(MidiPortList::Out) => self.show_toast("MIDI Out failed"),
-                        Some(MidiPortList::In) => self.show_toast("MIDI In failed"),
-                        None => {}
-                    }
                 }
                 self.midi_status = Some(message.unwrap_or_else(|| {
                     if ok {
@@ -76,7 +74,7 @@ impl NativeRunner {
                 }));
                 self.midi.output_id = selected_out_id;
                 self.midi.input_id = selected_in_id;
-                if selection_changed || answered.is_some() {
+                if selection_changed || port.is_some() {
                     self.show_midi_port_lists();
                 }
                 if selection_changed {
@@ -91,6 +89,26 @@ impl NativeRunner {
 }
 
 impl NativeRunner {
+    /// A status for `port`: the answer to its pick when one waits, which marks it failed or
+    /// connected, else a reconnect, whose failure keeps the mark and says the port is lost.
+    fn note_midi_port_status(&mut self, port: MidiPortDirection, ok: bool) {
+        let label = match port {
+            MidiPortDirection::Out => "MIDI Out",
+            MidiPortDirection::In => "MIDI In",
+        };
+        let pick = self.midi_picks.pick_mut(port);
+        if std::mem::take(&mut pick.waiting) {
+            pick.failed = !ok;
+            if !ok {
+                self.show_toast(format!("{label} failed"));
+            }
+        } else if ok {
+            pick.failed = false;
+        } else {
+            self.show_toast(format!("{label} lost"));
+        }
+    }
+
     /// The MIDI Out and MIDI In lists with the picked port of each marked, none in a list whose
     /// pick the host failed to connect.
     fn show_midi_port_lists(&mut self) {
@@ -98,12 +116,12 @@ impl NativeRunner {
             .midi
             .output_id
             .as_deref()
-            .filter(|_| !self.midi_picks.out_failed);
+            .filter(|_| !self.midi_picks.out.failed);
         let input = self
             .midi
             .input_id
             .as_deref()
-            .filter(|_| !self.midi_picks.in_failed);
+            .filter(|_| !self.midi_picks.input.failed);
         let outputs = midi_port_rows(&self.midi_outputs, output);
         let inputs = midi_port_rows(&self.midi_inputs, input);
         self.menu

@@ -320,9 +320,11 @@ Live Show Mode > End, MIDI port rows, and Bluetooth rows run without confirmatio
   per detected port; `▸` marks the port picked, as in the other picker lists, and a pick toasts
   it (`MIDI Out: <name>`, `MIDI In off` for Disconnect). When the host cannot connect a pick it
   toasts `MIDI Out failed` (or `MIDI In failed`) and that list shows no `▸` until its next port
-  list or pick; a failed Panic is no pick and leaves the marks alone. A pick or Disconnect saves System as soon
-  as the host reports the new port, like any other System preference and whether or not
-  `Auto Save` is on; port IDs stay local.
+  list or a pick that connects. A picked port the host fails to reconnect, after its device
+  comes or goes, toasts `MIDI Out lost` (or `MIDI In lost`) and keeps its `▸`. A Panic the host
+  fails to send toasts `MIDI panic failed` and leaves the marks alone. A pick or Disconnect
+  saves System as soon as the host reports the new port, like any other System preference and
+  whether or not `Auto Save` is on; port IDs stay local.
 - `USB MIDI` is the computer-facing gadget MIDI interface. While it is on it owns both Gadget
   MIDI input and output, and Host-selected input/output IDs are ignored. Orange keeps those Host
   selections for use after USB MIDI is turned off. USB MIDI applies live: turning it on or off

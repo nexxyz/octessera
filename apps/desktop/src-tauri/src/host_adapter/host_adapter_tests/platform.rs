@@ -150,7 +150,8 @@ fn midi_panic_returns_native_status_result() {
                 ok: true,
                 message: Some("Panic sent".into()),
                 selected_out_id: None,
-                selected_in_id: None
+                selected_in_id: None,
+                port: None,
             }
         }]
     );
@@ -172,6 +173,7 @@ fn midi_status(
                     message,
                     selected_out_id,
                     selected_in_id,
+                    ..
                 },
         }] => (
             *ok,
@@ -212,8 +214,7 @@ fn missing_remembered_midi_ports_stay_selected_as_not_connected() {
         &mut adapter,
         RuntimePlatformEffect::MidiSelectOutput { id: None },
     );
-    assert!(ok);
-    assert_eq!(message.as_deref(), Some("not connected"));
+    assert!(ok && message.is_none(), "a pick answers for its own port");
     assert_eq!((out_id, in_id), (None, missing));
 
     let (ok, message, out_id, in_id) = midi_status(

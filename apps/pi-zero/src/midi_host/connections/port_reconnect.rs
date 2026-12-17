@@ -5,6 +5,7 @@ use super::{MidiConnectEvent, MidiConnections, GADGET_APPEAR_CHECKS};
 use crate::midi_host::port_identity::is_usb_gadget_midi_name;
 use crate::midi_host::port_watch::NodeChange;
 use playback_runtime::midi_port_ids;
+use playback_runtime::MidiPortDirection;
 use std::time::Instant;
 
 impl MidiConnections {
@@ -96,32 +97,32 @@ impl MidiConnections {
         }
     }
 
-    fn reconnect(&mut self, output: bool, input: bool) {
-        let output = if output {
+    fn reconnect(&mut self, reconnect_output: bool, reconnect_input: bool) {
+        let output = if reconnect_output {
             self.select_output(self.host_midi_output_id.clone())
         } else {
             Ok(())
         };
-        let input = if input {
+        let input = if reconnect_input {
             self.select_input(self.host_midi_input_id.clone())
         } else {
             Ok(())
         };
         if !self.usb_midi_out_enabled {
             self.gadget_appear_checks = 0;
-            match (output, input) {
-                (Ok(()), Ok(())) => {
-                    if let Some(status) = self.status_result(Ok(())) {
-                        self.emit(MidiConnectEvent::Result(status));
-                    }
+            for (reconnected, result, port) in [
+                (reconnect_output, output, MidiPortDirection::Out),
+                (reconnect_input, input, MidiPortDirection::In),
+            ] {
+                if !reconnected {
+                    continue;
                 }
-                (output, input) => {
-                    if let Err(error) = output {
-                        eprintln!("MIDI output reconnect failed: {error}");
-                    }
-                    if let Err(error) = input {
-                        eprintln!("MIDI input reconnect failed: {error}");
-                    }
+                if let Err(error) = &result {
+                    eprintln!("MIDI {port:?} reconnect failed: {error}");
+                }
+                if let Some((ok, message)) = self.selection_status(result) {
+                    let status = self.midi_status(ok, message, port);
+                    self.emit(MidiConnectEvent::Result(status));
                 }
             }
             return;

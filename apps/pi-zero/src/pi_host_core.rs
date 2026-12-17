@@ -221,6 +221,7 @@ impl PiHostCore {
             message: Some(result.err().unwrap_or_else(|| "Panic sent".into())),
             selected_out_id: self.midi.selected_output_id(),
             selected_in_id: self.midi.selected_input_id(),
+            port: None,
         }
     }
 

@@ -92,6 +92,9 @@ pub enum RuntimeStoreResult {
         selected_out_id: Option<String>,
         #[serde(default, rename = "selectedInId")]
         selected_in_id: Option<String>,
+        /// The port the status answers for, picked or reconnected; none for a Panic.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        port: Option<MidiPortDirection>,
     },
     SampleListResult {
         #[serde(rename = "instrumentSlot")]
@@ -179,6 +182,13 @@ pub enum RuntimeStoreResult {
     BluetoothStatus {
         status: RuntimeBluetoothStatus,
     },
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum MidiPortDirection {
+    Out,
+    In,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

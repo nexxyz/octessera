@@ -17,7 +17,9 @@ machines on the other end of a cable.
 A pick shows a toast with the port's name (`MIDI Out: <name>`), and the list
 marks the picked port with `▸`. If the board can't open it, you get
 `MIDI Out failed` (or `MIDI In failed`) instead and no mark in that list. A device you
-picked stays picked while it's unplugged and reconnects when it comes back.
+picked stays picked while it's unplugged and reconnects when it comes back; if that
+reconnect fails, `MIDI Out lost` (or `MIDI In lost`) pops up and the mark stays, so you
+know which device to wiggle.
 
 ## Knobs and faders: MIDI CC In
 

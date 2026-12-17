@@ -5,8 +5,8 @@
 
 use midir::MidiInputConnection;
 use playback_runtime::{
-    midi_port_ids, midi_port_names, midi_ports, MidiPort, MidiSink, RuntimePlatformEffect,
-    RuntimePlatformRequest, RuntimeStoreResult,
+    midi_port_ids, midi_port_names, midi_ports, MidiPort, MidiPortDirection, MidiSink,
+    RuntimePlatformEffect, RuntimePlatformRequest, RuntimeStoreResult,
 };
 use std::sync::mpsc::{Receiver, RecvTimeoutError};
 use std::sync::Arc;
@@ -146,24 +146,78 @@ impl MidiConnections {
         match effect {
             RuntimePlatformEffect::MidiSelectOutput { id } => {
                 let result = self.select_output(id.clone());
-                self.status_result(result)
+                Some(self.status_result(result, MidiPortDirection::Out))
             }
             RuntimePlatformEffect::MidiSelectInput { id } => {
                 let result = self.select_input(id.clone());
-                self.status_result(result)
+                Some(self.status_result(result, MidiPortDirection::In))
             }
             _ => None,
         }
     }
 
-    fn status_result(&self, result: Result<(), String>) -> Option<RuntimeStoreResult> {
-        self.selection_status(result)
-            .map(|(ok, message)| RuntimeStoreResult::MidiStatus {
-                ok,
-                message,
-                selected_out_id: self.host_midi_output_id.clone(),
-                selected_in_id: self.host_midi_input_id.clone(),
-            })
+    /// The answer to a pick of `port`: its own result and connection only.
+    fn status_result(
+        &self,
+        result: Result<(), String>,
+        port: MidiPortDirection,
+    ) -> RuntimeStoreResult {
+        let (ok, message) = self.port_status(result, port);
+        self.midi_status(ok, message, port)
+    }
+
+    fn midi_status(
+        &self,
+        ok: bool,
+        message: Option<String>,
+        port: MidiPortDirection,
+    ) -> RuntimeStoreResult {
+        RuntimeStoreResult::MidiStatus {
+            ok,
+            message,
+            selected_out_id: self.host_midi_output_id.clone(),
+            selected_in_id: self.host_midi_input_id.clone(),
+            port: Some(port),
+        }
+    }
+
+    /// Whether `port` connected after `result`: its error, else in USB MIDI gadget mode whether
+    /// its gadget direction is up, else whether its remembered MIDI Host port is plugged in.
+    fn port_status(
+        &self,
+        result: Result<(), String>,
+        port: MidiPortDirection,
+    ) -> (bool, Option<String>) {
+        let (id, connected, error, direction) = match port {
+            MidiPortDirection::Out => (
+                &self.host_midi_output_id,
+                self.midi_output_connected,
+                &self.midi_output_error,
+                "output",
+            ),
+            MidiPortDirection::In => (
+                &self.host_midi_input_id,
+                self.midi_input_connected(),
+                &self.midi_input_error,
+                "input",
+            ),
+        };
+        if let Some(message) = result.err().or_else(|| error.clone()) {
+            return (false, Some(message));
+        }
+        if self.usb_midi_out_enabled {
+            return match connected {
+                true => (true, None),
+                false => (
+                    false,
+                    Some(format!("USB MIDI gadget {direction} not connected")),
+                ),
+            };
+        }
+        if id.is_some() && !connected {
+            return (true, Some("not connected".into()));
+        }
+        (true, None)
     }
 
     fn emit(&self, event: MidiConnectEvent) {

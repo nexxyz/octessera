@@ -1,9 +1,10 @@
 use super::super::grid_assign::GridAssign;
 use super::super::midi_cc_in::MIDI_CC_SLOT_COUNT;
-use super::super::midi_results::{midi_port_pick_toast, MidiPortList};
+use super::super::midi_results::midi_port_pick_toast;
 use super::super::play_pages::{ActivePlayMode, PlayMode};
 use super::super::{InstrumentType, NativeRunner, GRID_HEIGHT, LAYER_COUNT};
 use crate::native_menu::PlatformAction;
+use crate::protocol::MidiPortDirection;
 use crate::protocol::RuntimePlatformEffect;
 
 impl NativeRunner {
@@ -54,7 +55,6 @@ impl NativeRunner {
                 // Every key goes, and so do the Arp's and the Delay queues' notes still to come.
                 self.drain_all_layer_notes();
                 self.show_toast("MIDI panic sent");
-                self.midi_picks.picked(None);
                 self.platform_effect_for_action(&action)
             }
             PlatformAction::MidiOutput(ref id) => {
@@ -63,7 +63,7 @@ impl NativeRunner {
                     &self.midi_outputs,
                     id.as_deref(),
                 ));
-                self.midi_picks.picked(Some(MidiPortList::Out));
+                self.midi_picks.picked(MidiPortDirection::Out);
                 // Held MIDI notes end on the port they went out on, before the switch.
                 self.release_held_midi_keys();
                 if let Some(effect) = self.platform_effect_for_action(&action)? {
@@ -77,7 +77,7 @@ impl NativeRunner {
                     &self.midi_inputs,
                     id.as_deref(),
                 ));
-                self.midi_picks.picked(Some(MidiPortList::In));
+                self.midi_picks.picked(MidiPortDirection::In);
                 // The keys the old port's keyboard holds have no key-up coming.
                 self.release_keyboard_notes(false);
                 self.platform_effect_for_action(&action)
