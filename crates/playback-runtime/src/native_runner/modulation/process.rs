@@ -1,3 +1,4 @@
+use super::super::timing_rows::{timing_group, TimingSection};
 use super::super::{NativeParamBinding, NativeRunner, Value};
 use super::process_application::{
     apply_composed_audio_commands, apply_persistent_modulation_values,
@@ -9,6 +10,24 @@ use super::process_values::held_played_value;
 use super::source::ModulationSourceId;
 use super::tempo::{is_tempo_key, TEMPO_KEYS};
 use std::collections::{BTreeMap, BTreeSet};
+
+/// The fixed rows of the timing Mode a bus or master FX slot key names, under their full keys: a
+/// mapped Mode back to Hz or ms lands a value held there.
+fn fixed_rows_of_mode_key(key: &str) -> Vec<String> {
+    let Some((fx_type, field)) = super::super::fx_param_specs::fx_slot_param_key(key) else {
+        return Vec::new();
+    };
+    let prefix = &key[..key.len() - field.len()];
+    timing_group(TimingSection::Fx, fx_type, field)
+        .filter(|group| group.mode == field)
+        .map_or_else(Vec::new, |group| {
+            group
+                .fixed
+                .iter()
+                .map(|fixed| format!("{prefix}{fixed}"))
+                .collect()
+        })
+}
 
 impl ModulationProcessState {
     fn process(
@@ -115,8 +134,7 @@ impl ModulationProcessState {
             .chain(
                 changed_keys
                     .iter()
-                    .filter_map(|key| key.strip_suffix("timeMode"))
-                    .map(|prefix| format!("{prefix}timeMs")),
+                    .flat_map(|key| fixed_rows_of_mode_key(key)),
             )
             .collect::<Vec<_>>();
         if !redirtied.is_empty() {

@@ -37,7 +37,8 @@ pub(crate) fn every_help_tsv_row_is_shown_for_some_live_menu_row() {
 }
 
 /// Menu states the representative menus leave out: Stamp mode, a non-favorite sample folder, a
-/// note-gated synth on a bus and a note-gated MIDI Drum, a note-timed delay and a bound fader.
+/// note-gated synth on a bus and a note-gated MIDI Drum, every bus FX timing group in Note mode
+/// and a bound fader.
 fn rows_only_other_states_show() -> Vec<NativeMenuModel> {
     let mut menus = Vec::new();
     let mut stamp_link = link_layer();
@@ -72,11 +73,26 @@ fn rows_only_other_states_show() -> Vec<NativeMenuModel> {
     gated_drum.instruments = &gated_drums;
     menus.push(NativeMenuModel::new(gated_drum));
 
-    let mut note_delay_buses = config().fx_buses.to_vec();
-    note_delay_buses[0].slots[0].params["timeMode"] = 1.into();
-    let mut note_delay = config();
-    note_delay.fx_buses = &note_delay_buses;
-    menus.push(NativeMenuModel::new(note_delay));
+    let note_buses = FX_BUS_SLOT_OPTIONS
+        .iter()
+        .flat_map(|fx_type| {
+            crate::native_runner::timing_rows::timing_groups(
+                crate::native_runner::timing_rows::TimingSection::Fx,
+                fx_type,
+            )
+        })
+        .map(|group| {
+            let mut buses = config().fx_buses.to_vec();
+            buses[0].slots[0].fx_type = group.kind.into();
+            buses[0].slots[0].params = serde_json::json!({ group.mode: 1 });
+            buses
+        })
+        .collect::<Vec<_>>();
+    for buses in &note_buses {
+        let mut note_timed = config();
+        note_timed.fx_buses = buses;
+        menus.push(NativeMenuModel::new(note_timed));
+    }
 
     let mut targeted = config();
     targeted.faders.targets[0][0] = Some(NativeParamBindingSpec {

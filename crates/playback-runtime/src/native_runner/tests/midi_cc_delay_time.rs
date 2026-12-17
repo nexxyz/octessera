@@ -135,3 +135,44 @@ fn a_mapped_time_mode_switching_to_note_sends_the_mode_not_a_held_cc_time() {
         .collect();
     assert_eq!(modes.last(), Some(&1.0), "{sent:?}");
 }
+
+/// A Tremolo's Rate held by a CC while its Rate Mode is Note stays silent, and lands once a
+/// mapped Rate Mode goes back to Hz, as a Delay's Time does.
+#[test]
+fn a_held_cc_on_a_bus_lfo_rate_lands_when_a_mapped_rate_mode_goes_back_to_hz() {
+    let mut runner = midi_runner();
+    runner.fx_buses[0].slots[0].fx_type = "tremolo".into();
+    runner.fx_buses[0].slots[0].params = json!({ "rateMode": 0, "rateHz": 4.0, "depthPct": 60 });
+    runner.rebuild_menu();
+    super::tempo_modulation::map_cc(&mut runner, 0, "mixer.buses.0.slot1.tremolo.rateHz");
+    runner.rebuild_menu();
+    super::tempo_modulation::map_cc(&mut runner, 1, "mixer.buses.0.slot1.tremolo.rateMode");
+    runner.fx_buses[0].slots[0].params["rateMode"] = json!(1);
+
+    let sent = send_one_cc(&mut runner, [0xB0, 1, 127]);
+    assert_eq!(runner.fx_buses[0].slots[0].params["rateHz"], 4.0);
+    assert!(
+        !sent.iter().any(|command| matches!(
+            command,
+            RuntimeAudioCommand::SetFxBusParam { param, .. }
+                if *param == realtime_engine::synth::FxParamId::RateHz
+        )),
+        "{sent:?}"
+    );
+
+    let sent = send_one_cc(&mut runner, [0xB0, 2, 0]);
+
+    assert_eq!(runner.fx_buses[0].slots[0].params["rateMode"], 0);
+    let held = runner.fx_buses[0].slots[0].params["rateHz"]
+        .as_f64()
+        .unwrap();
+    assert_eq!(held, 40.0);
+    assert!(
+        sent.iter().any(|command| matches!(
+            command,
+            RuntimeAudioCommand::SetFxBusParam { param, value, .. }
+                if *param == realtime_engine::synth::FxParamId::RateHz && *value == 40.0
+        )),
+        "{sent:?}"
+    );
+}

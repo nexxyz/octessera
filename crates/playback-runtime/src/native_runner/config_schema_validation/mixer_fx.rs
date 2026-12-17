@@ -104,7 +104,7 @@ fn validate_fx_params(
             }
             enum_value(value, &value_path, &["pre", "post"])?;
         } else if timing_group(TimingSection::Fx, slot_type, key)
-            .is_some_and(|group| group.mode == key)
+            .is_some_and(|group| group.mode == key || group.lock == Some(key))
         {
             number_value(value, &value_path, 0.0, 1.0)?;
         } else if let Some((min, max)) = fx_param_range(slot_type, key) {
