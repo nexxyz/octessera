@@ -270,3 +270,21 @@ fn the_next_bar_anchor_recovers_from_a_panic_or_a_rebuild_without_a_tempo_swing(
         assert_eq!(clock.bpm(), bpm);
     }
 }
+
+/// A retime on the frame of a waiting Snap keeps the Snap: the pulse lands there, at the retime's
+/// tempo, as a Snap and then a Tempo in turn would leave it.
+#[test]
+fn a_tempo_on_a_waiting_snaps_frame_keeps_the_snap_and_takes_its_tempo() {
+    let mut clock = TempoClock::new(RATE);
+    clock.advance_to(1_000);
+    let snap = TempoAnchor::Snap {
+        bpm: 100.0,
+        pulse: 48.0,
+    };
+    clock.anchor(snap, 5_000);
+    clock.anchor(TempoAnchor::Tempo { bpm: 140.0 }, 5_000);
+    clock.advance_to(5_000);
+    assert_eq!(clock.pulse_at(5_000), 48.0);
+    assert_eq!(clock.bpm(), 140.0);
+    assert_eq!(clock.beat_at(5_000).phase_bpm, 140.0);
+}

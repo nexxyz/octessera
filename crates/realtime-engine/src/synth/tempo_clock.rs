@@ -161,20 +161,31 @@ impl TempoClock {
     }
 
     /// Anchors the clock at `frame`, among the waiting anchors in frame order; one on a waiting
-    /// anchor's frame replaces it, and the waiting anchors after it re-anchor on it. With every
-    /// place taken the earliest waiting anchor takes over first, or, when the new anchor comes
-    /// before it, gives up its place, so no anchor builds on a clock from after its own frame.
+    /// anchor's frame replaces it (a Tempo there only retimes it, so a Snap or Follow keeps its
+    /// pulse), and the waiting anchors after it re-anchor on it. With every place taken the
+    /// earliest waiting anchor takes over first, or, when the new anchor comes before it, gives up
+    /// its place, so no anchor builds on a clock from after its own frame.
     pub(crate) fn anchor(&mut self, anchor: TempoAnchor, frame: u64) {
         let mut at = self
             .waiting()
             .iter()
             .take_while(|(_, s)| s.frame < frame)
             .count();
-        let replaces = self
+        let same_frame = self
             .waiting()
             .get(at)
-            .is_some_and(|(_, s)| s.frame == frame)
-            || (self.waiting_len == WAITING && at == 0);
+            .filter(|(_, s)| s.frame == frame)
+            .map(|(waiting, _)| *waiting);
+        let anchor = match (anchor, same_frame) {
+            (TempoAnchor::Tempo { bpm }, Some(TempoAnchor::Snap { pulse, .. })) => {
+                TempoAnchor::Snap { bpm, pulse }
+            }
+            (TempoAnchor::Tempo { bpm }, Some(TempoAnchor::Follow { pulse, .. })) => {
+                TempoAnchor::Follow { bpm, pulse }
+            }
+            _ => anchor,
+        };
+        let replaces = same_frame.is_some() || (self.waiting_len == WAITING && at == 0);
         if !replaces {
             if self.waiting_len == WAITING {
                 self.take_over(1);
