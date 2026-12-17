@@ -18,7 +18,7 @@ const EVERY_STEP: &str = "a physical extreme: a drop or seed on every step outpa
 const NO_ZOOM: &str = "0 is off: with no zoom the view circles the same spot";
 const NO_SPREAD: &str = "0 is off: fire never spreads, so only single trees burn in a full forest";
 const RESEED: &str = "0 is off: the seed colonies never grow, bleach after 32 steps and are replanted on the same bottom tiles, so only that replant accent repeats";
-const PUMPED: &str = "a physical extreme: a Wave impulse or Ink drop every step pumps the field faster than Damping or Fade drains it";
+const PUMPED: &str = "a physical extreme: a Wave impulse every step or two, or an Ink drop every step, pumps the field faster than Damping or Fade drains it";
 const SLOWEST: &str =
     "the slowest setting: growth, seeding, wind or fading comes less than once in ten steps";
 const ROW_ACCENT: &str =
@@ -250,6 +250,8 @@ pub(super) const EXPECTED: &[(&str, &[&str])] = &[
         &[
             "wave: autoImpulseInterval=1 untouched saturates",
             "wave: autoImpulseInterval=1 pressed saturates",
+            "wave: autoImpulseInterval=2 untouched saturates",
+            "wave: autoImpulseInterval=2 pressed saturates",
             "ink: autoDropInterval=1 untouched saturates",
             "ink: autoDropInterval=1 pressed saturates",
         ],
