@@ -1,0 +1,68 @@
+//! How an LFO locked to the tempo clock stays on its grid, shared by the bus LFOs and every
+//! voice's instrument Vibrato: on the grid it runs at the clock's phase tempo and lands there
+//! each block; a change that moves it off its grid closes the gap over a short glide instead of
+//! jumping, so the sound never steps.
+
+use std::f32::consts::TAU;
+
+/// How fast a locked LFO a change moved off its grid closes the gap: its rate gains the gap's
+/// turns over this many seconds, as the clock folds a bar's drift. The gap is never more than
+/// half a turn, so the glide adds at most 2 Hz, and one behind the LFO slows it at most to a halt.
+const CATCH_UP_SECONDS: f32 = 0.25;
+/// A gap this small lands in one go.
+const CAUGHT_RADIANS: f32 = 0.01;
+
+/// An LFO's hold on its grid: the note it was locked to last block, and whether a change moved
+/// it off the grid.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub(crate) struct GridLock {
+    pulses: Option<f32>,
+    catching_up: bool,
+}
+
+impl GridLock {
+    /// An LFO that is on the grid of a note `pulses` long, or not locked at all.
+    pub(crate) const fn landed(pulses: Option<f32>) -> Self {
+        Self {
+            pulses,
+            catching_up: false,
+        }
+    }
+
+    /// The rate a locked LFO on the grid of a note `pulses` long runs this block, from its clock
+    /// rate `hz` and the `range` its Rate row allows, and whether it lands on its grid now.
+    /// `gap_radians` is how far the grid is ahead of the LFO, within half a turn either way, if
+    /// the LFO is there to move. Past its range it runs at the limit from where it is; after a
+    /// note or lock change, or once back in range, it glides onto its grid.
+    pub(crate) fn rate_hz(
+        &mut self,
+        pulses: f32,
+        hz: f32,
+        (min, max): (f32, f32),
+        gap_radians: Option<f32>,
+    ) -> (f32, bool) {
+        let moved = self.pulses.replace(pulses) != Some(pulses);
+        if hz > max || hz < min {
+            self.catching_up = true;
+            return (hz.clamp(min, max), false);
+        }
+        let Some(gap) = gap_radians else {
+            return (hz, false);
+        };
+        self.catching_up |= moved;
+        if !self.catching_up || gap.abs() <= CAUGHT_RADIANS {
+            self.catching_up = false;
+            (hz, true)
+        } else {
+            ((hz + gap / (TAU * CATCH_UP_SECONDS)).max(0.0), false)
+        }
+    }
+}
+
+/// How far `grid` is ahead of `phase`, both in a cycle `cycle` long, within half a cycle either
+/// way.
+#[inline]
+pub(crate) fn grid_gap(grid: f32, phase: f32, cycle: f32) -> f32 {
+    let half = 0.5 * cycle;
+    (grid - phase + half).rem_euclid(cycle) - half
+}

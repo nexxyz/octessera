@@ -2,17 +2,12 @@ use super::state::{land_delay_time, FxBusState};
 use super::{FxBusParams, PI};
 use crate::synth::fx_param::{fx_param_range, ranged_fx_kind, FxParamId};
 use crate::synth::fx_params::ClockSync;
+use crate::synth::grid_lock::{grid_gap, GridLock};
 use crate::synth::tempo_clock::{pulse_frames, pulse_hz, Beat};
 
 /// Where in its wave a locked LFO sits on the clock's grid: three quarters of a turn, the bottom
 /// of the sine, so a locked Tremolo dips on the beat.
 const LOCKED_GRID_TURNS: f64 = 0.75;
-/// How fast a locked LFO a change moved off its grid closes the gap: its rate gains the gap's
-/// turns over this many seconds, so it glides back like the clock folds a bar's drift, without a
-/// step in the sound.
-const CATCH_UP_SECONDS: f32 = 0.25;
-/// A gap this small lands in one go.
-const CAUGHT_RADIANS: f32 = 0.01;
 
 /// A bus slot's times and rates that follow the tempo clock, resolved once per block from its
 /// params, so a param glide, which rewrites the params every frame, never overwrites them. A fixed
@@ -26,10 +21,8 @@ pub(in crate::synth) struct SyncedRates {
     /// Until the first block after its line was built or loaded, the slot lands its delay line on
     /// its Time instead of gliding there.
     fresh: bool,
-    /// The note pulses a locked LFO was on the grid of last block, None while it was not locked.
-    locked_pulses: Option<f32>,
-    /// A locked LFO a change moved off its grid catches up instead of jumping.
-    catching_up: bool,
+    /// A locked LFO's hold on its grid.
+    grid: GridLock,
 }
 
 impl SyncedRates {
@@ -37,8 +30,7 @@ impl SyncedRates {
         time_ms: 0.0,
         rate_hz: 0.0,
         fresh: true,
-        locked_pulses: None,
-        catching_up: false,
+        grid: GridLock::landed(None),
     };
 
     /// The slot's times and rates at the tempo clock's `bpm`.
@@ -79,8 +71,7 @@ impl SyncedRates {
             time_ms,
             rate_hz,
             fresh: false,
-            locked_pulses: locked_pulses(params),
-            catching_up: false,
+            grid: GridLock::landed(locked_pulses(params)),
         }
     }
 
@@ -98,8 +89,7 @@ impl SyncedRates {
         if last.fresh {
             land_delay_time(state, self.time_ms, sample_rate);
         } else {
-            self.locked_pulses = last.locked_pulses;
-            self.catching_up = last.catching_up;
+            self.grid = last.grid;
         }
     }
 
@@ -115,31 +105,20 @@ impl SyncedRates {
         beat: &Beat,
     ) {
         let Some(pulses) = locked_pulses(params) else {
-            self.locked_pulses = None;
-            self.catching_up = false;
-            return;
-        };
-        let moved = self.locked_pulses.replace(pulses) != Some(pulses);
-        let (min, max) = rate_range(params);
-        let hz = beat.phase_hz(pulses) as f32;
-        if hz > max || hz < min {
-            self.rate_hz = hz.clamp(min, max);
-            self.catching_up = true;
-            return;
-        }
-        self.rate_hz = hz;
-        let Some(phase) = state.lfo_phase_mut() else {
+            self.grid = GridLock::landed(None);
             return;
         };
         let turns = (beat.cycle_turns(pulses) + LOCKED_GRID_TURNS).fract();
         let grid = (2.0 * std::f64::consts::PI * turns) as f32 % (2.0 * PI);
-        self.catching_up |= moved;
-        let gap = (grid - *phase + PI).rem_euclid(2.0 * PI) - PI;
-        if !self.catching_up || gap.abs() <= CAUGHT_RADIANS {
+        let phase = state.lfo_phase_mut();
+        let gap = phase
+            .as_ref()
+            .map(|phase| grid_gap(grid, **phase, 2.0 * PI));
+        let hz = beat.phase_hz(pulses) as f32;
+        let (rate_hz, lands) = self.grid.rate_hz(pulses, hz, rate_range(params), gap);
+        self.rate_hz = rate_hz;
+        if let Some(phase) = phase.filter(|_| lands) {
             *phase = grid;
-            self.catching_up = false;
-        } else {
-            self.rate_hz = (hz + gap / (2.0 * PI * CATCH_UP_SECONDS)).max(0.0);
         }
     }
 }
