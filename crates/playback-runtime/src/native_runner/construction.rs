@@ -58,7 +58,6 @@ impl NativeRunner {
         }
         let mut runner = Self {
             base_interpretation_profile: config.interpretation_profile,
-            base_mapping_config: config.mapping_config,
             global_sound: seed.global_sound,
             dsp_config: seed.dsp_config,
             audio_io: seed.audio_io,

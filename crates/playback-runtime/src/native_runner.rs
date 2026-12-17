@@ -348,7 +348,6 @@ const DEFERRED_MENU_APPLY_MS: u64 = 24;
 
 pub struct NativeRunner {
     base_interpretation_profile: InterpretationProfile,
-    base_mapping_config: platform_core::MappingConfig,
     global_sound: GlobalSoundConfig,
     dsp_config: DspRuntimeConfig,
     audio_io: audio_io_settings::NativeAudioIoSettings,

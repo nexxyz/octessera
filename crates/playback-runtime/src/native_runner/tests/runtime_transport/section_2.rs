@@ -184,8 +184,7 @@ pub(crate) fn inactive_scanning_layer_uses_its_sampler_slot_after_config_load() 
                     }
                 }
             ]
-        },
-        "mappingConfig": platform_core::default_mapping_config()
+        }
     });
     runner
         .apply_patch_payload_preserving_device(patch_with(&runner, payload))

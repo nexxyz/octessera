@@ -102,25 +102,6 @@ pub(crate) fn link_pitch_mapping_uses_lowest_starting_highest_and_both_axis_step
     ));
 }
 
-#[test]
-pub(crate) fn layer_mapping_derives_from_stable_base_config_and_layer_slot_defaults() {
-    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-    runner.base_mapping_config.base_midi_note = 40;
-    runner.base_mapping_config.starting_midi_note = 43;
-    runner.base_mapping_config.max_midi_note = 88;
-    runner.base_mapping_config.activate.channel = 9;
-    runner.layers[1].link.x.pitch_steps = 0;
-    runner.layers[1].link.y.pitch_steps = 0;
-
-    let layer_two_mapping = runner.mapping_config_for_layer(1);
-
-    assert_eq!(layer_two_mapping.base_midi_note, 36);
-    assert_eq!(layer_two_mapping.starting_midi_note, 60);
-    assert_eq!(layer_two_mapping.max_midi_note, 74);
-    assert_eq!(layer_two_mapping.activate.channel, 1);
-    assert_eq!(layer_two_mapping.stable.channel, 1);
-}
-
 /// A Looper, which Play primes to step on its first clock, keeps its grid from that step when its
 /// Step Rate changes while an external Start waits for that clock: 1/16T at Play, 1/32 before the
 /// first clock, steps on clocks 0, 3, 6 and 9, not one clock early from the second on.
