@@ -113,6 +113,9 @@ fn read_pulses(runner: &mut NativeRunner, pulses: u32, batched: bool) -> Vec<Run
         .into_iter()
         .flat_map(|pulses| {
             if external {
+                // Clocks arrive on the test clock, 120 BPM apart, so a stalled test thread
+                // cannot read as a late clock.
+                runner.test_advance_display_time(Duration::from_micros(20_833) * pulses);
                 runner
                     .send(HostMessage::MidiRealtimeClock {
                         pulses,
