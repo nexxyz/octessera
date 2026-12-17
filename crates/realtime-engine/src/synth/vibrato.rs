@@ -185,12 +185,20 @@ impl Default for VibratoRate {
     }
 }
 
-/// Every slot's vibrato rate for the block whose first frame the clock reads as `beat`.
+/// Every slot's vibrato rate for the block whose first frame the clock reads as `beat`; a slot
+/// whose vibrato is off or at Depth 0 moves no voice, so it skips the clock.
 pub(crate) fn block_rates(
     mods: &[super::runtime_state::InstrumentMod; super::types::INSTRUMENT_SLOT_COUNT],
     beat: &Beat,
 ) -> [VibratoRate; super::types::INSTRUMENT_SLOT_COUNT] {
-    std::array::from_fn(|slot| mods[slot].vibrato.block_rate(beat))
+    std::array::from_fn(|slot| {
+        let config = &mods[slot].vibrato;
+        if config.is_active() {
+            config.block_rate(beat)
+        } else {
+            VibratoRate::default()
+        }
+    })
 }
 
 /// One voice's vibrato LFO: where it is in its cycle, in turns, how long it has run, and the
