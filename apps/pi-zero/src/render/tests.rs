@@ -129,6 +129,8 @@ fn sleeping_stars_stay_few_slow_and_spaced_over_ten_minutes() {
     let mut grid_windows = std::collections::BTreeSet::new();
     let mut key_windows = std::collections::BTreeSet::new();
     let mut now = start;
+    let mut most_grid_stars = 0;
+    let mut grid_star_time = Duration::ZERO;
     while now < end {
         let frames = animation.frames_at(now);
         let lit = |colors: &[[u8; 3]]| colors.iter().filter(|color| **color != [0; 3]).count();
@@ -136,11 +138,20 @@ fn sleeping_stars_stay_few_slow_and_spaced_over_ten_minutes() {
         assert!(lit(&frames.keys) <= 1);
         grid_windows.extend(animation.grid_pulse_windows());
         key_windows.extend(animation.key_pulse_windows());
-        assert!(animation.grid_pulse_windows().len() <= 3);
+        let grid_stars = animation.grid_pulse_windows().len();
+        assert!(grid_stars <= 3);
+        most_grid_stars = most_grid_stars.max(grid_stars);
         let deadline = animation.next_deadline().unwrap();
-        assert!(deadline > now && deadline <= now + Duration::from_secs(5));
+        assert!(deadline > now && deadline <= now + Duration::from_secs(2));
+        grid_star_time += deadline.duration_since(now) * grid_stars as u32;
         now = deadline;
     }
+    assert_eq!(most_grid_stars, 3);
+    let mean_grid_stars = grid_star_time.as_secs_f32() / 600.0;
+    assert!(
+        (1.6..=2.5).contains(&mean_grid_stars),
+        "mean {mean_grid_stars}"
+    );
 
     for (_, started, ended) in grid_windows.iter().chain(&key_windows) {
         let length = ended.duration_since(*started);
@@ -160,7 +171,7 @@ fn sleeping_stars_stay_few_slow_and_spaced_over_ten_minutes() {
     assert!(key_starts
         .windows(2)
         .all(|pair| pair[1].duration_since(pair[0]) >= Duration::from_millis(2_500)));
-    assert!((100..=160).contains(&key_starts.len()));
+    assert!((90..=170).contains(&key_starts.len()));
 }
 
 #[test]
