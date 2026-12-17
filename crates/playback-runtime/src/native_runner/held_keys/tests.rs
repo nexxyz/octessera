@@ -1,4 +1,5 @@
 use super::*;
+use platform_core::MusicalEvent;
 
 const SYNTH: u8 = 0;
 

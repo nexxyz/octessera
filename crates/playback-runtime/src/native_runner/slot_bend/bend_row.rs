@@ -1,0 +1,60 @@
+//! A slot's live Bend row: its value with a Link LFO on it, and the short ramp a MIDI Inst. slot
+//! sends it as.
+
+use super::StripGlide;
+use crate::native_runner::{InstrumentType, NativeRunner};
+use platform_core::INSTRUMENT_COUNT;
+use std::time::{Duration, Instant};
+
+/// How long a MIDI Inst. slot's Bend row takes to ramp, as an internal slot's glide does.
+const ROW_GLIDE: Duration = Duration::from_millis(10);
+
+impl NativeRunner {
+    /// The Bend row's value for `slot` as a share of its range, with a Link LFO on it.
+    pub(super) fn bend_row_target(&self, slot: usize) -> f32 {
+        self.slot_bends.lfo[slot]
+            .map_or(f32::from(self.instruments[slot].bend_pct), |lfo| lfo as f32)
+            / 100.0
+    }
+
+    /// Moves a MIDI Inst. slot's Bend row to `now` along its glide (the engine glides an internal
+    /// slot's own), so the slot sends a pitch bend ramp, one value a tick, not a step.
+    pub(super) fn advance_midi_row_ramps(&mut self, now: Instant) {
+        for slot in 0..INSTRUMENT_COUNT {
+            if self.instruments[slot].kind != InstrumentType::Midi {
+                self.slot_bends.row_ramp[slot] = None;
+                self.slot_bends.row_shown[slot] = self.bend_row_target(slot);
+                continue;
+            }
+            let target = self.bend_row_target(slot);
+            let shown = self.slot_bends.row_shown[slot];
+            let moving = self.slot_bends.row_ramp[slot].is_some_and(|ramp| ramp.target == target);
+            if !moving && shown != target {
+                self.slot_bends.row_ramp[slot] = Some(StripGlide {
+                    from: shown,
+                    target,
+                    started_at: now,
+                    duration: ROW_GLIDE,
+                });
+            }
+            let Some(ramp) = self.slot_bends.row_ramp[slot] else {
+                continue;
+            };
+            let progress = (now.saturating_duration_since(ramp.started_at).as_secs_f32()
+                / ramp.duration.as_secs_f32())
+            .clamp(0.0, 1.0);
+            self.slot_bends.row_shown[slot] = ramp.from + (ramp.target - ramp.from) * progress;
+            if progress >= 1.0 {
+                self.slot_bends.row_shown[slot] = ramp.target;
+                self.slot_bends.row_ramp[slot] = None;
+            }
+        }
+    }
+
+    /// A Link LFO's value for slot `index`'s Bend row, or `None` once it stops.
+    pub(in crate::native_runner) fn set_bend_row_lfo(&mut self, index: usize, value: Option<f64>) {
+        if let Some(lfo) = self.slot_bends.lfo.get_mut(index) {
+            *lfo = value;
+        }
+    }
+}

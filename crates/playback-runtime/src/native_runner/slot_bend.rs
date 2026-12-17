@@ -6,14 +6,19 @@
 //! goes out the same way, so what was sent tracks what each slot's place was last sent (a bend
 //! sent with a later step's offset can still reach the wire after one queued since).
 
+mod bend_row;
+mod bend_wire;
+mod rest;
 mod strip;
+
+use bend_wire::{cc_pair, cc_pair_on, send_bend};
 
 use super::modulation::RoutedMusicalEvents;
 use super::{InstrumentType, NativeRunner, LAYER_COUNT};
 use crate::protocol::RunnerMessage;
 use crate::runtime::MidiControlChange;
 use platform_core::{MusicalEvent, INSTRUMENT_COUNT};
-use realtime_engine::synth::{bend_position, BEND_LSB, BEND_MSB, MIRROR_BEND_LSB, MIRROR_BEND_MSB};
+use realtime_engine::synth::{bend_position, MIRROR_BEND_LSB, MIRROR_BEND_MSB};
 use std::time::{Duration, Instant};
 
 pub(crate) const DEFAULT_BEND_RANGE: u8 = 2;
@@ -25,9 +30,6 @@ const CENTER: u16 = 8192;
 pub(crate) const DEFAULT_BEND_GLIDE_MS: u16 = 80;
 pub(crate) const MAX_BEND_GLIDE_MS: i32 = 1000;
 pub(crate) const BEND_GLIDE_KEY: &str = "play.transpose.bendGlideMs";
-/// How long a MIDI Inst. slot's Bend row takes to ramp, as an internal slot's glide does.
-const ROW_GLIDE: Duration = Duration::from_millis(10);
-
 #[derive(Clone, Copy, Debug)]
 struct StripGlide {
     from: f32,
@@ -101,48 +103,6 @@ pub(super) fn fraction(position: u16) -> f32 {
     (f32::from(position) - f32::from(CENTER)) / f32::from(CENTER)
 }
 
-fn cc_pair(channel: u8, position: u16) -> [MusicalEvent; 2] {
-    cc_pair_on(channel, position, BEND_MSB, BEND_LSB)
-}
-
-fn cc_pair_on(channel: u8, position: u16, msb: u8, lsb: u8) -> [MusicalEvent; 2] {
-    [
-        MusicalEvent::Cc {
-            channel,
-            controller: msb,
-            value: (position >> 7) as u8,
-        },
-        MusicalEvent::Cc {
-            channel,
-            controller: lsb,
-            value: (position & 0x7F) as u8,
-        },
-    ]
-}
-
-/// Sends `bend` to the engine slot, with Send MIDI's copy of its share when `mirrors`, or to its
-/// MIDI channel.
-fn send_bend(
-    bend: SentBend,
-    mirrors: bool,
-    audio: &mut Vec<MusicalEvent>,
-    midi: &mut Vec<MusicalEvent>,
-) {
-    if bend.external {
-        midi.extend(cc_pair(bend.channel, bend.position));
-        return;
-    }
-    audio.extend(cc_pair(bend.channel, bend.position));
-    if mirrors {
-        audio.extend(cc_pair_on(
-            bend.channel,
-            bend.share,
-            MIRROR_BEND_MSB,
-            MIRROR_BEND_LSB,
-        ));
-    }
-}
-
 impl NativeRunner {
     /// The bend of `slot` as a fraction of its range, -1 to +1: the keyboard's pitch bend on the
     /// channel of the layer whose Live Inst it is, the slot's Bend row, and the Transpose page's
@@ -165,54 +125,6 @@ impl NativeRunner {
             0.0
         };
         (keyboard + row + strip).clamp(-1.0, 1.0)
-    }
-
-    /// The Bend row's value for `slot` as a share of its range, with a Link LFO on it.
-    fn bend_row_target(&self, slot: usize) -> f32 {
-        self.slot_bends.lfo[slot]
-            .map_or(f32::from(self.instruments[slot].bend_pct), |lfo| lfo as f32)
-            / 100.0
-    }
-
-    /// Moves a MIDI Inst. slot's Bend row to `now` along its glide (the engine glides an internal
-    /// slot's own), so the slot sends a pitch bend ramp, one value a tick, not a step.
-    fn advance_midi_row_ramps(&mut self, now: Instant) {
-        for slot in 0..INSTRUMENT_COUNT {
-            if self.instruments[slot].kind != InstrumentType::Midi {
-                self.slot_bends.row_ramp[slot] = None;
-                self.slot_bends.row_shown[slot] = self.bend_row_target(slot);
-                continue;
-            }
-            let target = self.bend_row_target(slot);
-            let shown = self.slot_bends.row_shown[slot];
-            let moving = self.slot_bends.row_ramp[slot].is_some_and(|ramp| ramp.target == target);
-            if !moving && shown != target {
-                self.slot_bends.row_ramp[slot] = Some(StripGlide {
-                    from: shown,
-                    target,
-                    started_at: now,
-                    duration: ROW_GLIDE,
-                });
-            }
-            let Some(ramp) = self.slot_bends.row_ramp[slot] else {
-                continue;
-            };
-            let progress = (now.saturating_duration_since(ramp.started_at).as_secs_f32()
-                / ramp.duration.as_secs_f32())
-            .clamp(0.0, 1.0);
-            self.slot_bends.row_shown[slot] = ramp.from + (ramp.target - ramp.from) * progress;
-            if progress >= 1.0 {
-                self.slot_bends.row_shown[slot] = ramp.target;
-                self.slot_bends.row_ramp[slot] = None;
-            }
-        }
-    }
-
-    /// A Link LFO's value for slot `index`'s Bend row, or `None` once it stops.
-    pub(super) fn set_bend_row_lfo(&mut self, index: usize, value: Option<f64>) {
-        if let Some(lfo) = self.slot_bends.lfo.get_mut(index) {
-            *lfo = value;
-        }
     }
 
     /// When the strip's glide or a MIDI Inst.'s Bend row ramp ends, for the host to tick until.
@@ -278,7 +190,7 @@ impl NativeRunner {
         // sends it there, as each note did with its own bend before; the engine keeps one copy,
         // and at Bend Range 0, where an internal slot's copy stays at center, nothing goes again.
         if let (false, Some(bend)) = (resent, self.slot_bends.sent[slot]) {
-            let copied = self.instruments[slot].bend_range != 0 || bend.share != CENTER;
+            let copied = self.instruments[slot].bend_range != 0;
             if bend.external {
                 out.midi.extend(cc_pair(bend.channel, bend.position));
             } else if copied {
@@ -393,71 +305,5 @@ impl NativeRunner {
             self.queue_slot_bends();
         }
         self.messages_without_snapshot()
-    }
-
-    /// A Bend lane switched off: `slot` goes back to its own bend.
-    pub(super) fn forget_lane_bend(&mut self, slot: usize) {
-        self.slot_bends.lane[slot] = None;
-        self.queue_slot_bends();
-    }
-
-    /// Panic: every slot that can bend (any type but Off and MIDI Drum, a MIDI Inst. while its
-    /// MIDI Inst. toggle is on) sends its bend again on the next queue, whatever went last, so
-    /// gear that lost it hears it.
-    pub(super) fn resend_all_bends(&mut self) {
-        for slot in 0..INSTRUMENT_COUNT {
-            let instrument = &self.instruments[slot];
-            let can_bend = match instrument.kind {
-                InstrumentType::Midi => instrument.midi_output_channel().is_some(),
-                InstrumentType::MidiDrum | InstrumentType::None => false,
-                _ => true,
-            };
-            if let Some(sent) = self.slot_bends.sent[slot].as_mut().filter(|_| can_bend) {
-                sent.position = u16::MAX;
-                sent.share = u16::MAX;
-            }
-        }
-    }
-
-    /// A patch load: the Bend rows are live only, so they start at 0 again.
-    pub(super) fn reset_bend_rows(&mut self) {
-        for slot in 0..INSTRUMENT_COUNT {
-            self.reset_bend_row(slot);
-        }
-    }
-
-    /// `slot`'s Bend row back at 0, after a load or when Clone or Reset replaces the slot.
-    pub(super) fn reset_bend_row(&mut self, slot: usize) {
-        self.instruments[slot].bend_pct = 0;
-        self.slot_bends.lfo[slot] = None;
-        self.slot_bends.lane[slot] = None;
-        self.slot_bends.row_shown[slot] = 0.0;
-        self.slot_bends.row_ramp[slot] = None;
-    }
-
-    /// Panic and a patch load: the live Bend rows, the Bend lanes' tile bends and the strip come
-    /// to rest too; a slot the load moved leaves its old place at center.
-    pub(super) fn rest_all_bends(&mut self) {
-        self.reset_bend_rows();
-        for slot in 0..INSTRUMENT_COUNT {
-            let key = format!("instruments.{slot}.bend");
-            self.menu.set_number_value_for_key(&key, 0);
-            self.rebase_and_recompose_modulation_key(&key);
-        }
-        self.slot_bends.strip = 0.0;
-        self.slot_bends.strip_glide = None;
-        self.slot_bends.strip_held = None;
-        self.reset_keyboard_bend(None);
-    }
-
-    /// Back to no keyboard bend: Reset All Controllers on `channel`, Notes In turning off, a
-    /// Panic or a patch load. Every channel when `channel` is `None`.
-    pub(super) fn reset_keyboard_bend(&mut self, channel: Option<u8>) {
-        for (layer, position) in self.slot_bends.keyboard.iter_mut().enumerate() {
-            if channel.is_none_or(|channel| usize::from(channel) == layer) {
-                *position = CENTER;
-            }
-        }
-        self.queue_slot_bends();
     }
 }
