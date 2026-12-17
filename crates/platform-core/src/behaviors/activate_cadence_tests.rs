@@ -111,6 +111,16 @@ fn default_behaviors_keep_their_activate_cadence_heavy_sweep() {
     check_cadence(200, 3000);
 }
 
+/// An Ink scheduled drop lands on a tile dark since the tick began, so it always sounds: this
+/// salt's drops once hit tiles whose notes still sounded and left 48 ticks without an Activate.
+#[test]
+fn ink_scheduled_drops_always_sound() {
+    let behavior = get_native_behavior("ink").unwrap();
+    let salt = 21_u64.wrapping_mul(0x9E37_79B9_7F4A_7C15);
+    let ticks = 3000;
+    assert!(longest_gap(&activate_ticks(behavior, salt, ticks), ticks) <= 32);
+}
+
 /// A Reaction-Diffusion scheduled splash lands on a tile dark since the tick began, so it always
 /// sounds: this salt's splash once hit a tile the step had just dimmed, which kept its note and
 /// left 16 ticks without an Activate.

@@ -109,8 +109,7 @@ impl BehaviorWorld for InkState {
             && state.tick_counter % u64::from(state.auto_drop_interval)
                 == u64::from(state.spawn_step % state.auto_drop_interval)
         {
-            let index = crate::behavior_random::rng().gen_range(0..TILE_COUNT);
-            drop_splash_at(&mut state, index % GRID_WIDTH, index / GRID_WIDTH)
+            drop_on_dark_tile(&mut state, &lit_start)
         } else {
             vec![]
         };
@@ -215,6 +214,19 @@ fn drop_splash_at(state: &mut InkState, x: usize, y: usize) -> Vec<usize> {
         }
     }
     affected
+}
+
+/// Drops on a random tile that shows no ink and showed none when the tick began, so the drop
+/// always plays; with no such tile the drop waits.
+fn drop_on_dark_tile(state: &mut InkState, lit_start: &[bool]) -> Vec<usize> {
+    let dark = (0..TILE_COUNT)
+        .filter(|i| state.ink[*i] < VISIBLE && !lit_start[*i])
+        .collect::<Vec<_>>();
+    if dark.is_empty() {
+        return vec![];
+    }
+    let index = dark[crate::behavior_random::rng().gen_range(0..dark.len())];
+    drop_splash_at(state, index % GRID_WIDTH, index / GRID_WIDTH)
 }
 
 fn neighbor_average(values: &[u8], x: usize, y: usize) -> i16 {

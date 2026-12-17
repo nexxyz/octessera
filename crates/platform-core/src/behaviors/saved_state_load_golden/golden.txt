@@ -411,7 +411,7 @@ shapes [].ox: a43acd0e
 shapes [].oy: 7cbea1a0
 shapes [].radius: dff2ce33
 ink base: e5ef8f83
-ink autoDropInterval: ebe45b0b
+ink autoDropInterval: 4936300b
 ink autoDropInterval wrong kind: 6384480b
 ink diffusionPct: 1a2b0d8d
 ink diffusionPct wrong kind: 6384480b
@@ -423,7 +423,7 @@ ink ink: 64b10043
 ink ink wrong kind: 10eba9f9
 ink mode: 8ca35589
 ink mode wrong kind: fb4d02f3
-ink spawnStep: f8cfcc68
+ink spawnStep: 12e7980d
 ink spawnStep wrong kind: 6384480b
 ink triggerTypes: 0ca82ad0
 ink triggerTypes wrong kind: 46c1aee5
