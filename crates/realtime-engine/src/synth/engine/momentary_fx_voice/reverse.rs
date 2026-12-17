@@ -38,13 +38,16 @@ struct ReverseHead {
 }
 
 /// Captures one Length after the press, then plays each latest Length backwards. Consecutive
-/// windows overlap by a short crossfade; the wet mix ramps in and out around them. A Length set
-/// in a note value follows the tempo clock: the window playing ends at the new Length.
+/// windows overlap by a short crossfade; the wet mix ramps in and out around them. A new Length,
+/// turned or a note value following the tempo clock, plays from the next window on: the window
+/// playing plays out at the Length it began with.
 #[derive(Clone, Debug)]
 pub(in crate::synth::engine) struct ReverseVoice {
     pub(super) params: ReverseParams,
-    /// The Length in frames at `bpm`.
-    pub(in crate::synth::engine) window_len: u32,
+    /// The Length in frames at `bpm`, which the next window plays.
+    window_len: u32,
+    /// The length of the window playing, once the first Length is captured.
+    playing: Option<u32>,
     bpm: f32,
     sample_rate: u32,
     ring: CaptureRing,
@@ -65,6 +68,7 @@ impl ReverseVoice {
         let mut voice = Self {
             params,
             window_len: 0,
+            playing: None,
             bpm: DEFAULT_BPM,
             sample_rate,
             ring: CaptureRing::new(2 * max_window + fade_len as usize + 8),
@@ -122,14 +126,16 @@ impl ReverseVoice {
 
     pub(super) fn process(&mut self, left: f32, right: f32) -> (f32, f32) {
         self.ring.push(left, right);
-        let window = self.window_len.max(3 * self.fade_len);
-        if self.captured < window {
-            self.captured += 1;
-            if self.captured < window || self.releasing {
-                return (left, right);
+        let window = match self.playing {
+            Some(window) => window,
+            None => {
+                self.captured += 1;
+                if self.captured < self.next_window() || self.releasing {
+                    return (left, right);
+                }
+                self.start_window()
             }
-            self.head = self.newest_head();
-        }
+        };
         let (mut wet_l, mut wet_r) = self.read(self.head);
         if self.fade_pos < self.fade_len {
             let (old_l, old_r) = self.read(self.fading);
@@ -142,18 +148,26 @@ impl ReverseVoice {
         self.head.pos += 1;
         if self.head.pos >= (window - self.fade_len) as usize {
             self.fading = self.head;
-            self.head = self.newest_head();
+            self.start_window();
             self.fade_pos = 0;
         }
         let gain = self.params.mix * self.wet.toward(if self.releasing { 0.0 } else { 1.0 });
         lerp2((left, right), (wet_l, wet_r), gain)
     }
 
-    fn newest_head(&self) -> ReverseHead {
-        ReverseHead {
+    fn next_window(&self) -> u32 {
+        self.window_len.max(3 * self.fade_len)
+    }
+
+    /// Starts a window at the newest frame, at the Length set now.
+    fn start_window(&mut self) -> u32 {
+        let window = self.next_window();
+        self.head = ReverseHead {
             start: self.ring.index_back(0),
             pos: 0,
-        }
+        };
+        self.playing = Some(window);
+        window
     }
 
     fn read(&self, head: ReverseHead) -> (f32, f32) {

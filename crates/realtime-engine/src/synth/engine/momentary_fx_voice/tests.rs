@@ -460,6 +460,7 @@ fn crush_quantizes_to_its_bit_depth_and_holds_samples() {
 }
 
 mod freeze_tests;
+mod length_tempo_tests;
 mod range_end_tests;
 mod retarget_tests;
 mod stutter_tests;
