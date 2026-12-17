@@ -124,8 +124,8 @@ fn merged(velocities: (u8, u8)) -> Vec<String> {
         .collect()
 }
 
-/// The louder press wins whole, its tile's lane values in the first one's place; a quieter later
-/// press leaves with its own, so no bend follows the surviving note-on.
+/// The louder press wins whole in its own place, with its tile's lane values; a quieter press
+/// leaves with its own, so no bend follows the surviving note-on.
 #[test]
 fn a_merged_press_sounds_with_the_loudest_tiles_lane_values() {
     let down = format!("bend {}", bend_position(-6.0) >> 7);
@@ -134,9 +134,9 @@ fn a_merged_press_sounds_with_the_loudest_tiles_lane_values() {
     assert_eq!(merged((100, 80)), ["cc74 20", &down, "on v100"]);
 }
 
-/// A tile press from tile `x` at `pitch` and `velocity`, its X/Y lane values `cutoff` right
-/// before it, as routing and each Arp copy send them.
-fn tile_press(x: usize, cutoff_value: u8, pitch: u8, velocity: u8) -> [KeyEvent; 2] {
+/// A press from tile `x` at `pitch` and `velocity`, with the Filter Cutoff lane value
+/// `cutoff_value` right before it, as routing and each Arp copy send it.
+fn tile_press_with_cutoff(x: usize, cutoff_value: u8, pitch: u8, velocity: u8) -> Vec<KeyEvent> {
     let KeyEvent::Press(mut key) = press(pitch, velocity) else {
         unreachable!("a press");
     };
@@ -148,10 +148,15 @@ fn tile_press(x: usize, cutoff_value: u8, pitch: u8, velocity: u8) -> [KeyEvent;
             degree: 0,
         },
     });
-    [cutoff(cutoff_value, true), KeyEvent::Press(key)]
+    vec![cutoff(cutoff_value, true), KeyEvent::Press(key)]
 }
 
-fn deduped(presses: &[[KeyEvent; 2]]) -> Vec<String> {
+/// `presses` with a lane bend of `share` ahead of their lane values.
+fn bent(share: u16, presses: Vec<KeyEvent>) -> Vec<KeyEvent> {
+    [vec![lane_bend(share)], presses].concat()
+}
+
+fn deduped(presses: &[Vec<KeyEvent>]) -> Vec<String> {
     let mut events = RoutedMusicalEvents {
         keys: presses.concat(),
         ..RoutedMusicalEvents::default()
@@ -166,25 +171,31 @@ fn deduped(presses: &[[KeyEvent; 2]]) -> Vec<String> {
 fn a_merged_octaves_copy_leaves_with_its_own_tiles_lane_values() {
     assert_eq!(
         deduped(&[
-            tile_press(0, 20, 60, 80),
-            tile_press(0, 20, 72, 80),
-            tile_press(1, 30, 60, 100),
+            bent(100, tile_press_with_cutoff(0, 20, 60, 80)),
+            bent(100, tile_press_with_cutoff(0, 20, 72, 80)),
+            tile_press_with_cutoff(1, 30, 60, 100),
         ]),
-        ["cc 20 lane", "on 72 v80", "cc 30 lane", "on 60 v100"]
+        [
+            "bend 100",
+            "cc 20 lane",
+            "on 72 v80",
+            "cc 30 lane",
+            "on 60 v100"
+        ]
     );
     assert_eq!(
         deduped(&[
-            tile_press(0, 20, 72, 80),
-            tile_press(1, 30, 60, 100),
-            tile_press(1, 30, 72, 100),
+            tile_press_with_cutoff(0, 20, 72, 80),
+            tile_press_with_cutoff(1, 30, 60, 100),
+            tile_press_with_cutoff(1, 30, 72, 100),
         ]),
         ["cc 30 lane", "on 60 v100", "cc 30 lane", "on 72 v100"]
     );
 }
 
 /// A ChordStrike turn with Octaves 1 strikes both keys and their octaves in pitch order, which
-/// puts a copy of another tile between a key and its own copy; each note-on still comes right after
-/// its own tile's Filter Cutoff value.
+/// puts a copy of another tile between a key and its own copy; each note-on still comes right
+/// after its own tile's Filter Cutoff value.
 #[test]
 fn each_chord_strike_octaves_copy_comes_with_its_own_tiles_lane_values() {
     let mut runner = super::arp_pool::arp_keys(ArpMode::ChordStrike, "1/8");

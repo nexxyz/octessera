@@ -341,51 +341,73 @@ pub(crate) fn probability_filtering_happens_before_local_dedupe() {
     );
 }
 
-/// The louder press sounds in its own place, after the CC sent before it.
+/// A note-off of a key that comes after a press of it on one tick plays before the loudest press,
+/// which sounds whole in its own place, after the CC sent before it; the quieter press leaves.
 #[test]
 pub(crate) fn a_note_off_after_a_press_of_its_key_on_one_tick_plays_before_the_loudest_press() {
+    use crate::native_runner::held_keys::KeyEvent;
+    use crate::native_runner::tick_keys::{dedupe_note_ons, releases_before_presses};
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     let activate = intent(platform_core::TileTriggerKind::Activate);
-    let messages = runner
-        .routed_outside_step_messages(
+    let intents = vec![Some(activate); 5];
+    let routed = runner
+        .route_outside_step(
             0,
-            vec![
-                platform_core::MusicalEvent::NoteOn {
-                    channel: 0,
-                    note: 60,
-                    velocity: 50,
-                    duration_ms: None,
-                },
-                platform_core::MusicalEvent::Cc {
-                    channel: 0,
-                    controller: 74,
-                    value: 40,
-                },
-                platform_core::MusicalEvent::NoteOff {
-                    channel: 0,
-                    note: 60,
-                },
-                platform_core::MusicalEvent::NoteOn {
-                    channel: 0,
-                    note: 60,
-                    velocity: 100,
-                    duration_ms: None,
-                },
-                platform_core::MusicalEvent::Cc {
-                    channel: 0,
-                    controller: 74,
-                    value: 50,
-                },
-            ],
-            &[
-                Some(activate.clone()),
-                Some(activate.clone()),
-                Some(activate.clone()),
-                Some(activate.clone()),
-                Some(activate),
-            ],
+            crate::native_runner::algorithm::LinkRoutingInput {
+                events: vec![
+                    platform_core::MusicalEvent::NoteOn {
+                        channel: 0,
+                        note: 60,
+                        velocity: 50,
+                        duration_ms: None,
+                    },
+                    platform_core::MusicalEvent::Cc {
+                        channel: 0,
+                        controller: 74,
+                        value: 40,
+                    },
+                    platform_core::MusicalEvent::NoteOff {
+                        channel: 0,
+                        note: 60,
+                    },
+                    platform_core::MusicalEvent::NoteOn {
+                        channel: 0,
+                        note: 60,
+                        velocity: 100,
+                        duration_ms: None,
+                    },
+                    platform_core::MusicalEvent::Cc {
+                        channel: 0,
+                        controller: 74,
+                        value: 50,
+                    },
+                ],
+                event_intents: &intents,
+                transpose_offset: 0,
+            },
         )
         .unwrap();
+    let mut ordered = RoutedMusicalEvents {
+        keys: routed.keys.clone(),
+        ..RoutedMusicalEvents::default()
+    };
+    releases_before_presses(&mut ordered.keys);
+    dedupe_note_ons(&mut ordered, &runner.instruments);
+    let order: Vec<_> = ordered
+        .keys
+        .iter()
+        .map(|key| match key {
+            KeyEvent::Release { pitch, .. } => format!("off {pitch}"),
+            KeyEvent::Press(press) => format!("on {} v{}", press.pitch, press.sound.velocity()),
+            KeyEvent::Control {
+                event: platform_core::MusicalEvent::Cc { value, .. },
+                ..
+            } => format!("cc {value}"),
+            other => format!("{other:?}"),
+        })
+        .collect();
+    assert_eq!(order, ["off 60", "cc 40", "on 60 v100", "cc 50"]);
+    let messages = runner.messages_with_routed_events(routed).unwrap();
 
     assert_eq!(
         audio_events(&messages),
