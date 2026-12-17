@@ -90,11 +90,7 @@ pub(crate) const CADENCE: &[Row] = &[
         "scheduled splashes keep the pattern moving",
     ),
     row("rivers", Within(4), "rain falls every tick"),
-    row(
-        "wave",
-        Within(24),
-        "impulses keep travelling; a swell that rises again while its note still sounds holds it",
-    ),
+    row("wave", Within(8), "impulses land on a 4-tick cadence"),
     row(
         "cracks",
         Within(8),

@@ -121,6 +121,16 @@ fn ink_scheduled_drops_always_sound() {
     assert!(longest_gap(&activate_ticks(behavior, salt, ticks), ticks) <= 32);
 }
 
+/// A Wave scheduled impulse strikes a tile dark since the tick began, so it always sounds: this
+/// salt's impulses once hit tiles whose notes still sounded and left 14 ticks without an Activate.
+#[test]
+fn wave_scheduled_impulses_always_sound() {
+    let behavior = get_native_behavior("wave").unwrap();
+    let salt = 106_u64.wrapping_mul(0x9E37_79B9_7F4A_7C15);
+    let ticks = 3000;
+    assert!(longest_gap(&activate_ticks(behavior, salt, ticks), ticks) <= 4);
+}
+
 /// A Reaction-Diffusion scheduled splash lands on a tile dark since the tick began, so it always
 /// sounds: this salt's splash once hit a tile the step had just dimmed, which kept its note and
 /// left 16 ticks without an Activate.

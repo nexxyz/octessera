@@ -542,25 +542,25 @@ rivers triggerTypes: 85dc5cf6
 rivers triggerTypes wrong kind: d50ce709
 rivers water: f40653fd
 rivers water wrong kind: 1d4282ea
-wave base: 17df22c2
-wave autoImpulseInterval: 922fdaf1
-wave autoImpulseInterval wrong kind: e55ca52e
-wave dampingPct: 7585e1ae
-wave dampingPct wrong kind: e55ca52e
-wave displacement: e3b6ad0e
-wave displacement wrong kind: 53c4b77c
-wave impulseStrength: 8244f5fc
-wave impulseStrength wrong kind: e55ca52e
-wave mode: 79d4706d
-wave mode wrong kind: bb48500a
-wave spawnStep: 04536498
-wave spawnStep wrong kind: e55ca52e
-wave tensionPct: f3b5cdf2
-wave tensionPct wrong kind: e55ca52e
-wave triggerTypes: 2c1ec9cb
-wave triggerTypes wrong kind: 4b818498
-wave velocity: b98881d2
-wave velocity wrong kind: d1fd8233
+wave base: 0ea258e6
+wave autoImpulseInterval: e53cdbd0
+wave autoImpulseInterval wrong kind: 6f233aad
+wave dampingPct: a5c2f512
+wave dampingPct wrong kind: 6f233aad
+wave displacement: 78f20879
+wave displacement wrong kind: 87113d4f
+wave impulseStrength: 2ee9c085
+wave impulseStrength wrong kind: 6f233aad
+wave mode: d7abc389
+wave mode wrong kind: 6ea3423b
+wave spawnStep: bfc6b02c
+wave spawnStep wrong kind: 6f233aad
+wave tensionPct: a9435900
+wave tensionPct wrong kind: 6f233aad
+wave triggerTypes: dc411efb
+wave triggerTypes wrong kind: e7a0aa49
+wave velocity: 5c159248
+wave velocity wrong kind: 88c6e2d6
 cracks base: 003ef079
 cracks branchPct: 97b769f7
 cracks branchPct wrong kind: 905383fb

@@ -116,9 +116,7 @@ impl BehaviorWorld for WaveState {
             && state.tick_counter % u64::from(state.auto_impulse_interval)
                 == u64::from(state.spawn_step % state.auto_impulse_interval)
         {
-            let index = crate::behavior_random::rng().gen_range(0..TILE_COUNT);
-            impulse(&mut state, index);
-            vec![index]
+            impulse_on_dark_tile(&mut state, &lit_start)
         } else {
             vec![]
         };
@@ -175,6 +173,20 @@ impl BehaviorWorld for WaveState {
     fn reset_transport_phase(state: &mut Self) {
         state.tick_counter = 0;
     }
+}
+
+/// Strikes a random tile that shows no swing and showed none when the tick began, so the impulse
+/// always plays; with no such tile that impulse is skipped.
+fn impulse_on_dark_tile(state: &mut WaveState, lit_start: &[bool]) -> Vec<usize> {
+    let dark = (0..TILE_COUNT)
+        .filter(|i| state.displacement[*i].abs() < VISIBLE && !lit_start[*i])
+        .collect::<Vec<_>>();
+    if dark.is_empty() {
+        return vec![];
+    }
+    let index = dark[crate::behavior_random::rng().gen_range(0..dark.len())];
+    impulse(state, index);
+    vec![index]
 }
 
 fn state_from_config(config: &Value) -> WaveState {
