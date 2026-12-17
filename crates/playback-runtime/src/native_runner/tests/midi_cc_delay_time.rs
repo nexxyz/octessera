@@ -211,14 +211,7 @@ fn a_held_cc_on_an_instrument_vibrato_rate_lands_when_a_mapped_rate_mode_goes_ba
         runner.instruments[0].vibrato.number("vibrato.rateHz"),
         Some(1200.0)
     );
-    assert!(
-        sent.iter().any(|command| matches!(
-            command,
-            RuntimeAudioCommand::SetVibratoParam { path, value, .. }
-                if path == "vibrato.rateHz" && *value == 1200.0
-        )),
-        "{sent:?}"
-    );
+    assert_eq!(sent_vibrato_rates(&sent), [1200.0], "{sent:?}");
 }
 
 fn vibrato_in_note_mode_with_ccs() -> NativeRunner {

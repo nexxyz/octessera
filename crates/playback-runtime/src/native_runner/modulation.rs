@@ -298,7 +298,11 @@ impl NativeRunner {
             )
         };
         let (changed, rerouted) = (*instrument != before, route(instrument) != route(&before));
-        if let Some(rate) = kept_rate {
+        let held = !self
+            .modulation_process
+            .keys_under(&format!("instruments.{index}.vibrato.rateHz"))
+            .is_empty();
+        if let Some(rate) = kept_rate.filter(|_| !held) {
             self.queue_audio_command(super::vibrato::vibrato_audio_command(
                 index,
                 "vibrato.rateHz",
