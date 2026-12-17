@@ -14,8 +14,10 @@ machines on the other end of a cable.
    computer instead, switch on `System > MIDI > USB MIDI` and use the
    computer port. [USB roles](hardware/usb-roles.md) has the wiring.
 
-A device you picked stays picked while it's unplugged and reconnects when it
-comes back.
+A pick shows a toast with the port's name (`MIDI Out: <name>`), and the list
+marks the picked port with `▸`. If the board can't open it, you get
+`MIDI Out failed` (or `MIDI In failed`) instead and no mark. A device you
+picked stays picked while it's unplugged and reconnects when it comes back.
 
 ## Knobs and faders: MIDI CC In
 

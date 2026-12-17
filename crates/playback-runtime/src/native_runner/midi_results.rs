@@ -1,5 +1,5 @@
 use crate::native_menu::PlatformAction;
-use crate::protocol::{MidiPort, RuntimeStoreResult};
+use crate::protocol::{MidiPort, RuntimeStoreResult, MIDI_INPUTS_ERROR_TITLE};
 
 use super::NativeRunner;
 
@@ -8,12 +8,19 @@ impl NativeRunner {
         match result {
             RuntimeStoreResult::MidiListOutputsResult { outputs } => {
                 self.midi_outputs = outputs;
-                self.show_midi_port_lists();
+                self.show_midi_port_lists(true);
             }
             RuntimeStoreResult::MidiListInputsResult { inputs } => {
                 self.midi_inputs = inputs;
-                self.display.runtime_error_presentation = None;
-                self.show_midi_port_lists();
+                if self
+                    .display
+                    .runtime_error_presentation
+                    .as_ref()
+                    .is_some_and(|shown| shown.title == MIDI_INPUTS_ERROR_TITLE)
+                {
+                    self.display.runtime_error_presentation = None;
+                }
+                self.show_midi_port_lists(true);
                 self.warn_when_the_midi_in_is_unplugged();
             }
             RuntimeStoreResult::MidiStatus {
@@ -22,8 +29,16 @@ impl NativeRunner {
                 selected_out_id,
                 selected_in_id,
             } => {
-                let selection_changed =
-                    self.midi.output_id != selected_out_id || self.midi.input_id != selected_in_id;
+                let out_changed = self.midi.output_id != selected_out_id;
+                let in_changed = self.midi.input_id != selected_in_id;
+                let selection_changed = out_changed || in_changed;
+                if !ok {
+                    self.show_toast(match (out_changed, in_changed) {
+                        (true, false) => "MIDI Out failed",
+                        (false, true) => "MIDI In failed",
+                        _ => "MIDI failed",
+                    });
+                }
                 self.midi_status = Some(message.unwrap_or_else(|| {
                     if ok {
                         "MIDI ok".into()
@@ -33,8 +48,10 @@ impl NativeRunner {
                 }));
                 self.midi.output_id = selected_out_id;
                 self.midi.input_id = selected_in_id;
+                if selection_changed || !ok {
+                    self.show_midi_port_lists(ok);
+                }
                 if selection_changed {
-                    self.show_midi_port_lists();
                     self.mark_system_dirty();
                     self.save_system_change();
                 }
@@ -46,32 +63,30 @@ impl NativeRunner {
 }
 
 impl NativeRunner {
-    /// The MIDI Out and MIDI In lists with the picked port of each marked.
-    fn show_midi_port_lists(&mut self) {
-        let outputs = midi_port_rows(&self.midi_outputs, self.midi.output_id.as_deref());
+    /// The MIDI Out and MIDI In lists with the picked port of each marked, none while the host
+    /// failed to connect the pick.
+    fn show_midi_port_lists(&mut self, connected: bool) {
+        let output = self.midi.output_id.as_deref().filter(|_| connected);
+        let input = self.midi.input_id.as_deref().filter(|_| connected);
+        let outputs = midi_port_rows(&self.midi_outputs, output);
+        let inputs = midi_port_rows(&self.midi_inputs, input);
         self.menu
             .show_midi_ports("MIDI Out", PlatformAction::MidiOutput, &outputs);
-        let inputs = midi_port_rows(&self.midi_inputs, self.midi.input_id.as_deref());
         self.menu
             .show_midi_ports("MIDI In", PlatformAction::MidiInput, &inputs);
     }
+}
 
-    /// The toast a MIDI Out or MIDI In pick shows: the port's name, or `off` for Disconnect.
-    pub(super) fn midi_port_pick_toast(&self, output: bool, id: Option<&str>) -> String {
-        let (label, ports) = if output {
-            ("MIDI Out", &self.midi_outputs)
-        } else {
-            ("MIDI In", &self.midi_inputs)
-        };
-        let Some(id) = id else {
-            return format!("{label} off");
-        };
-        let name = ports
-            .iter()
-            .find(|port| port.id == id)
-            .map_or(id, |port| port.name.as_str());
-        format!("{label}: {name}")
-    }
+/// The toast a pick from the `label` list shows: the port's name, or `off` for Disconnect.
+pub(super) fn midi_port_pick_toast(label: &str, ports: &[MidiPort], id: Option<&str>) -> String {
+    let Some(id) = id else {
+        return format!("{label} off");
+    };
+    let name = ports
+        .iter()
+        .find(|port| port.id == id)
+        .map_or(id, |port| port.name.as_str());
+    format!("{label}: {name}")
 }
 
 /// The menu rows of `ports`, `selected` marked as the picked one.

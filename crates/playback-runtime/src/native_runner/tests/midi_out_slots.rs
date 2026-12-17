@@ -357,4 +357,46 @@ fn midi_port_lists_mark_the_picked_port_and_a_pick_toasts_it() {
     rig.press_main_on("midi.input.none");
     let toast = rig.runner.display.toast.as_ref().unwrap().message.clone();
     assert_eq!(toast, "MIDI In off");
+
+    rig.press_main_on("midi.output.out-1");
+    rig.runtime
+        .dispatch_host_message(
+            HostMessage::RuntimeResult {
+                result: crate::RuntimeStoreResult::MidiStatus {
+                    ok: false,
+                    message: Some("port busy".into()),
+                    selected_out_id: Some("out-1".into()),
+                    selected_in_id: Some("out-1".into()),
+                },
+            },
+            &mut rig.runner,
+            &mut rig.host,
+        )
+        .unwrap();
+    let toast = rig.runner.display.toast.as_ref().unwrap().message.clone();
+    assert_eq!(toast, "MIDI Out failed");
+    assert!(!picked(&rig, "midi.output.out-1"));
+    assert!(!picked(&rig, "midi.output.out-2"));
+}
+
+/// A MIDI In list answer clears only the MIDI In list error it may have shown, not another
+/// runtime error.
+#[test]
+fn a_midi_in_list_answer_leaves_other_runtime_errors_shown() {
+    let mut rig = Rig::new("midi");
+    let other = super::super::NativeRuntimeErrorPresentation {
+        title: "RECORDING".into(),
+        lines: vec!["Disk full".into()],
+    };
+    rig.runner.display.runtime_error_presentation = Some(other.clone());
+    rig.runtime
+        .dispatch_host_message(
+            HostMessage::RuntimeResult {
+                result: crate::RuntimeStoreResult::MidiListInputsResult { inputs: vec![] },
+            },
+            &mut rig.runner,
+            &mut rig.host,
+        )
+        .unwrap();
+    assert_eq!(rig.runner.display.runtime_error_presentation, Some(other));
 }

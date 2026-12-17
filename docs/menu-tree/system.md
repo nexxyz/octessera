@@ -318,7 +318,9 @@ Live Show Mode > End, MIDI port rows, and Bluetooth rows run without confirmatio
   setting, not saved with patches.
 - `MIDI Host` lists `MIDI Out` then `MIDI In`. Each starts with `Disconnect`, followed by one action
   per detected port; `▸` marks the port picked, as in the other picker lists, and a pick toasts
-  it (`MIDI Out: <name>`, `MIDI In off` for Disconnect). A pick or Disconnect saves System as soon
+  it (`MIDI Out: <name>`, `MIDI In off` for Disconnect). When the host cannot connect a pick it
+  toasts `MIDI Out failed` (or `MIDI In failed`) and the lists show no `▸` until the next port
+  list. A pick or Disconnect saves System as soon
   as the host reports the new port, like any other System preference and whether or not
   `Auto Save` is on; port IDs stay local.
 - `USB MIDI` is the computer-facing gadget MIDI interface. While it is on it owns both Gadget
