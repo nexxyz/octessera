@@ -421,9 +421,17 @@ impl NativeRunner {
         self.slot_bends.row_ramp[slot] = None;
     }
 
-    /// Panic: the live Bend rows and the strip come to rest too, so every slot goes to no bend.
+    /// Panic and a patch load: the live Bend rows and the strip come to rest too, and every
+    /// slot's bend goes out again, so a slot a Link Bend lane bent goes to no bend as well.
     pub(super) fn rest_all_bends(&mut self) {
         self.reset_bend_rows();
+        for slot in 0..INSTRUMENT_COUNT {
+            self.slot_bends.sent[slot] = Some(SentBend {
+                position: u16::MAX,
+                share: u16::MAX,
+                ..self.wanted_bend(slot, 0.0).0
+            });
+        }
         for slot in 0..INSTRUMENT_COUNT {
             let key = format!("instruments.{slot}.bend");
             self.menu.set_number_value_for_key(&key, 0);
