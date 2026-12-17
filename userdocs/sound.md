@@ -221,7 +221,8 @@ and pads.
   own pluck, so they shimmer instead of starting in lockstep.
 
 The copies share out the note's level, so a stack plays about as loud as one
-plain note. Each copy is a real voice, though, so it counts against the slot's
+plain note, even at Detune 0, where they never drift apart: their starting
+points are picked so they add up rather than cancel. Each copy is a real voice, though, so it counts against the slot's
 eight voices and the budget all instruments share: at 4 Voices, a two-note
 chord already fills the slot, and a bigger chord steals older notes the way any
 extra note does. When a note has to make way, all its copies go together, and a

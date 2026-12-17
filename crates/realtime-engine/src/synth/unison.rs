@@ -68,10 +68,21 @@ impl UnisonConfig {
     }
 }
 
-/// The oscillator phase, in turns, copy `copy` starts at: the golden-ratio sequence, so no two
-/// copies start together and every render repeats.
-pub(super) fn copy_phase(copy: usize) -> f32 {
-    (copy as f32 * 0.618_034).fract()
+/// The oscillator phase, in turns, copy `copy` of `copies` starts at: no two copies start
+/// together, every render repeats, and the copies add up about as loud as one voice (within
+/// 0.7 dB for a sine, saw, square or triangle), so at a low Detune, where they drift apart only
+/// slowly, turning Unison on keeps the level its `1/sqrt(Voices)` gain is made for.
+pub(super) fn copy_phase(copy: usize, copies: usize) -> f32 {
+    const PHASES: [[f32; 4]; 3] = [
+        [0.0, 0.25, 0.0, 0.0],
+        [0.0, 0.15, 0.37, 0.0],
+        [0.0, 0.15, 0.3, 0.45],
+    ];
+    PHASES
+        .get(copies.wrapping_sub(2))
+        .and_then(|phases| phases.get(copy))
+        .copied()
+        .unwrap_or(0.0)
 }
 
 #[cfg(test)]
@@ -115,11 +126,13 @@ mod tests {
 
     #[test]
     fn copy_phases_are_distinct_and_the_first_starts_at_zero() {
-        let phases = [0, 1, 2, 3].map(copy_phase);
-        assert_eq!(phases[0], 0.0);
-        for (index, phase) in phases.iter().enumerate() {
-            assert!((0.0..1.0).contains(phase));
-            assert!(phases[..index].iter().all(|other| other != phase));
+        for copies in 2..=usize::from(UNISON_VOICES_MAX) {
+            let phases: Vec<_> = (0..copies).map(|copy| copy_phase(copy, copies)).collect();
+            assert_eq!(phases[0], 0.0);
+            for (index, phase) in phases.iter().enumerate() {
+                assert!((0.0..1.0).contains(phase));
+                assert!(phases[..index].iter().all(|other| other != phase));
+            }
         }
     }
 }
