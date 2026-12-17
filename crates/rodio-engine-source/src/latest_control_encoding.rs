@@ -309,11 +309,7 @@ pub(super) fn encode_momentary(update: PreparedMomentaryFxUpdate) -> (u8, [u32; 
                 0,
             ],
         ),
-        MomentaryFxParams::TapeStop(p) => {
-            let (stop, stop_synced) = encode_synced_len(p.stop);
-            let (start, start_synced) = encode_synced_len(p.start);
-            (4, [stop, stop_synced, start, start_synced, 0])
-        }
+        MomentaryFxParams::TapeStop(p) => (4, encode_two_lengths(p.stop, p.start, [0, 0])),
         MomentaryFxParams::Reverse(p) => {
             let (length, synced) = encode_synced_len(p.length);
             (5, [length, p.mix.to_bits(), synced, 0, 0])
@@ -344,25 +340,44 @@ pub(super) fn encode_momentary(update: PreparedMomentaryFxUpdate) -> (u8, [u32; 
     }
 }
 
-/// A sweep's target, Q and Sweep In and Out, the last word flagging which of them are pulses.
-fn encode_sweep(p: OctaveSweepParams) -> [u32; MOMENTARY_WORDS] {
-    let (sweep_in, in_synced) = encode_synced_len(p.sweep_in);
-    let (sweep_out, out_synced) = encode_synced_len(p.sweep_out);
+/// Two lengths in words 2 and 3 after the type's `head` words, the last word flagging which of
+/// them are pulses (bit 0 the first, bit 1 the second).
+fn encode_two_lengths(
+    first: SyncedLen,
+    second: SyncedLen,
+    head: [u32; 2],
+) -> [u32; MOMENTARY_WORDS] {
+    let (first, first_synced) = encode_synced_len(first);
+    let (second, second_synced) = encode_synced_len(second);
     [
-        p.target_octaves.to_bits(),
-        p.q.to_bits(),
-        sweep_in,
-        sweep_out,
-        in_synced | out_synced << 1,
+        head[0],
+        head[1],
+        first,
+        second,
+        first_synced | second_synced << 1,
     ]
 }
 
+fn decode_two_lengths(values: [u32; MOMENTARY_WORDS]) -> (SyncedLen, SyncedLen) {
+    (
+        decode_synced_len(values[2], values[4] & 1),
+        decode_synced_len(values[3], values[4] >> 1 & 1),
+    )
+}
+
+/// A sweep's target and Q, then its Sweep In and Out.
+fn encode_sweep(p: OctaveSweepParams) -> [u32; MOMENTARY_WORDS] {
+    let head = [p.target_octaves.to_bits(), p.q.to_bits()];
+    encode_two_lengths(p.sweep_in, p.sweep_out, head)
+}
+
 fn decode_sweep(values: [u32; MOMENTARY_WORDS]) -> OctaveSweepParams {
+    let (sweep_in, sweep_out) = decode_two_lengths(values);
     OctaveSweepParams {
         target_octaves: f32::from_bits(values[0]),
         q: f32::from_bits(values[1]),
-        sweep_in: decode_synced_len(values[2], values[4] & 1),
-        sweep_out: decode_synced_len(values[3], values[4] >> 1 & 1),
+        sweep_in,
+        sweep_out,
     }
 }
 
@@ -388,10 +403,10 @@ pub(super) fn decode_momentary(
             slide_in_len: values[2].max(1),
             slide_out_len: values[3].max(1),
         }),
-        4 => MomentaryFxParams::TapeStop(TapeStopParams {
-            stop: decode_synced_len(values[0], values[1]),
-            start: decode_synced_len(values[2], values[3]),
-        }),
+        4 => {
+            let (stop, start) = decode_two_lengths(values);
+            MomentaryFxParams::TapeStop(TapeStopParams { stop, start })
+        }
         5 => MomentaryFxParams::Reverse(ReverseParams {
             length: decode_synced_len(values[0], values[2]),
             mix: float(1),
