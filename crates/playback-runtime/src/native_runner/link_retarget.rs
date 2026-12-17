@@ -134,82 +134,101 @@ impl NativeRunner {
         self.queue_slot_bends();
         let off = |kind: usize| before.lanes_on[kind] && !after.lanes_on[kind];
         if off(0) || off(1) || off(2) {
-            self.neutralize_lanes(index, before.target_slots(), [off(0), off(1), off(2)]);
+            self.neutralize_lanes(before.target_slots(), [off(0), off(1), off(2)]);
         }
         let left = before.target_slots() & !after.target_slots();
         let kept = |kind: usize| before.lanes_on[kind] && after.lanes_on[kind];
         if left != 0 && (kept(0) || kept(1) || kept(2)) {
-            self.neutralize_lanes(index, left, [kept(0), kept(1), kept(2)]);
+            self.neutralize_lanes(left, [kept(0), kept(1), kept(2)]);
         }
     }
 
-    /// A lane of layer `layer` switched off, or an instrument it no longer plays, gives its
-    /// latched value back, each kind unless another layer's lane of that kind still reaches the
-    /// slot: Filter Cutoff and Res forget their CC on an internal slot, and Bend goes back to the
-    /// slot's own bend. A MIDI Inst. or MIDI Drum gets that CC, 74 or 71, at 64, the middle, on its
-    /// own channel, and so does an internal slot's copy on MIDI out: the runtime copies the 64
-    /// under Send MIDI and the engine forgets it with the rest. An Off slot gets no filter CC.
-    fn neutralize_lanes(&mut self, layer: usize, slots: u16, [cutoff, resonance, bend]: [bool; 3]) {
-        let reached_elsewhere = |kind: usize| {
-            self.layers
-                .iter()
-                .enumerate()
-                .filter(|(other, _)| *other != layer)
-                .map(|(_, other)| LinkRouting::of(&other.link))
-                .filter(|routing| routing.lanes_on[kind])
-                .fold(0u16, |mask, routing| mask | routing.target_slots())
-        };
-        let elsewhere = [0, 1, 2].map(reached_elsewhere);
+    /// A lane switched off, or the `slots` its layer no longer plays, give their latched value
+    /// back, each kind unless a lane of that kind still reaches the slot: Filter Cutoff and Res
+    /// forget their CC on an internal slot, and Bend goes back to the slot's own bend. Gear on a
+    /// MIDI channel gets that CC, 74 or 71, at 64, the middle, once per channel, from a MIDI Inst.
+    /// or MIDI Drum on it or an internal slot Send MIDI copies there, and not while a lane of that
+    /// kind still plays another slot on that channel. An Off slot gets no filter CC.
+    fn neutralize_lanes(&mut self, slots: u16, [cutoff, resonance, bend]: [bool; 3]) {
+        let reached = [0, 1, 2].map(|kind| self.lane_reached_slots(kind));
+        let copied = self.midi_internal_note_channels();
+        let driven = [0, 1].map(|kind| {
+            (0..super::INSTRUMENT_COUNT)
+                .filter(|slot| reached[kind] >> slot & 1 == 1)
+                .filter_map(|slot| self.filter_wire_channel(slot, copied))
+                .fold(0u16, |channels, channel| channels | 1 << channel)
+        });
+        let mut reset = [0u16; 2];
         for slot in (0..super::INSTRUMENT_COUNT).filter(|slot| slots >> slot & 1 == 1) {
-            let Some(instrument) = self.instruments.get(slot) else {
-                continue;
-            };
-            let free = |kind: usize| elsewhere[kind] >> slot & 1 == 0;
-            let (cutoff, resonance, bend) =
-                (cutoff && free(0), resonance && free(1), bend && free(2));
-            match instrument.kind {
-                InstrumentType::Midi | InstrumentType::MidiDrum => {
-                    let channel = instrument.midi_output_channel();
-                    for (reset, controller) in [(cutoff, 74), (resonance, 71)] {
-                        if let (true, Some(channel)) = (reset, channel) {
-                            self.pending_note_offs
-                                .midi
-                                .push(platform_core::MusicalEvent::Cc {
-                                    channel,
-                                    controller,
-                                    value: 64,
-                                });
-                        }
-                    }
+            let free = |kind: usize| reached[kind] >> slot & 1 == 0;
+            for (kind, on, controller) in [(0, cutoff, 74), (1, resonance, 71)] {
+                if on && free(kind) {
+                    let busy = driven[kind] | reset[kind];
+                    reset[kind] |= self.neutralize_filter_cc(slot, controller, busy, copied);
                 }
-                InstrumentType::Synth
-                | InstrumentType::Sampler
-                | InstrumentType::Fm
-                | InstrumentType::Pluck
-                | InstrumentType::Drum => {
-                    for (forget, controller) in [(cutoff, 74), (resonance, 71)] {
-                        if forget {
-                            for (controller, value) in [
-                                (controller, 64),
-                                (realtime_engine::synth::FORGET_FILTER_CC, controller),
-                            ] {
-                                self.pending_note_offs.audio.push(
-                                    platform_core::MusicalEvent::Cc {
-                                        channel: slot as u8,
-                                        controller,
-                                        value,
-                                    },
-                                );
-                            }
-                        }
-                    }
-                }
-                InstrumentType::None => {}
             }
-            if bend {
+            if bend && free(2) {
                 self.forget_lane_bend(slot);
             }
         }
+    }
+
+    /// The slots a lane of `kind` (Filter Cutoff, Filter Res, Bend) reaches on any layer.
+    fn lane_reached_slots(&self, kind: usize) -> u16 {
+        self.layers
+            .iter()
+            .map(|layer| LinkRouting::of(&layer.link))
+            .filter(|routing| routing.lanes_on[kind])
+            .fold(0u16, |mask, routing| mask | routing.target_slots())
+    }
+
+    /// The MIDI channel `slot`'s filter CCs reach gear on: a MIDI Inst.'s or MIDI Drum's own, or
+    /// an internal slot's own number while Send MIDI copies it (`copied`).
+    fn filter_wire_channel(&self, slot: usize, copied: u16) -> Option<u8> {
+        let instrument = self.instruments.get(slot)?;
+        match instrument.kind {
+            InstrumentType::Midi | InstrumentType::MidiDrum => instrument.midi_output_channel(),
+            InstrumentType::None => None,
+            InstrumentType::Synth
+            | InstrumentType::Sampler
+            | InstrumentType::Fm
+            | InstrumentType::Pluck
+            | InstrumentType::Drum => (copied >> slot & 1 == 1).then_some(slot as u8),
+        }
+    }
+
+    /// Gives `slot` `controller` back: an internal slot forgets it, and its MIDI channel gets it at
+    /// 64 unless that channel is in `busy`. Returns the channel bit it reset, if any.
+    fn neutralize_filter_cc(&mut self, slot: usize, controller: u8, busy: u16, copied: u16) -> u16 {
+        let wire = self.filter_wire_channel(slot, copied);
+        let claimed = wire.filter(|channel| busy >> channel & 1 == 0);
+        let middle = |channel| platform_core::MusicalEvent::Cc {
+            channel,
+            controller,
+            value: 64,
+        };
+        match self.instruments[slot].kind {
+            InstrumentType::Midi | InstrumentType::MidiDrum => {
+                self.pending_note_offs.midi.extend(claimed.map(middle));
+            }
+            InstrumentType::None => {}
+            InstrumentType::Synth
+            | InstrumentType::Sampler
+            | InstrumentType::Fm
+            | InstrumentType::Pluck
+            | InstrumentType::Drum => {
+                let audio = &mut self.pending_note_offs.audio;
+                if claimed.is_some() || wire.is_none() {
+                    audio.push(middle(slot as u8));
+                }
+                audio.push(platform_core::MusicalEvent::Cc {
+                    channel: slot as u8,
+                    controller: realtime_engine::synth::FORGET_FILTER_CC,
+                    value: controller,
+                });
+            }
+        }
+        claimed.map_or(0, |channel| 1 << channel)
     }
 
     /// A layer that picks `behavior` takes its play style's scan setup and Note Preview: a grid

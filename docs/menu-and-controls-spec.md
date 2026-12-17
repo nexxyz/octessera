@@ -1747,7 +1747,10 @@ is one of the keys under test.
     bend; a MIDI Inst. gets CC74 (Cutoff) or CC71 (Res) at 64, the middle, and its own bend, a
     MIDI Drum gets the same CC at 64 on its own channel, and so does an internal slot's copy on
     MIDI out under `Send MIDI` `all`; an Off slot gets no CC.
-    Each kind is kept on a slot another layer's lane of that kind still reaches.
+    Each kind is kept on a slot another layer's lane of that kind still reaches. A MIDI channel
+    gets each CC at 64 once, however many of its slots the lane leaves, and none while a lane of
+    that kind still plays another slot on that channel (a MIDI Inst., a MIDI Drum, or an internal
+    slot's Send MIDI copy); an internal slot still forgets its own value then.
   - Each value lane applies its curve after `Grid Offs`: `linear` maps position `t` directly,
     `curve` uses the quadratic ease-in `t²`. Both clamp `t` to `0..1`, hit `From` and `To` exactly,
     and stay inside the inclusive range between them, including when `From > To`.
