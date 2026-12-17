@@ -63,9 +63,9 @@ const PLAY_FX_PARAMS: [(&str, &[PlayFxParam]); 11] = [
             param("resonancePct", "Res", 0, 0, 100, 1),
             param("timeMode", "Time Mode", 0, 0, 1, 1),
             param("sweepInMs", "Sweep In", 120, 10, 3000, 10),
-            param("sweepInNote", "Sweep In Note", 7, 0, 11, 1),
+            param("sweepInNote", "In Note", 7, 0, 11, 1),
             param("sweepOutMs", "Sweep Out", 180, 10, 3000, 10),
-            param("sweepOutNote", "Sweep Out Note", 5, 0, 11, 1),
+            param("sweepOutNote", "Out Note", 5, 0, 11, 1),
         ],
     ),
     (
@@ -132,9 +132,9 @@ const PLAY_FX_PARAMS: [(&str, &[PlayFxParam]); 11] = [
             param("resonancePct", "Res", 30, 0, 100, 1),
             param("timeMode", "Time Mode", 0, 0, 1, 1),
             param("sweepInMs", "Sweep In", 2000, 10, 8000, 10),
-            param("sweepInNote", "Sweep In Note", 11, 0, 15, 1),
+            param("sweepInNote", "In Note", 11, 0, 15, 1),
             param("sweepOutMs", "Sweep Out", 150, 10, 3000, 10),
-            param("sweepOutNote", "Sweep Out Note", 5, 0, 11, 1),
+            param("sweepOutNote", "Out Note", 5, 0, 11, 1),
         ],
     ),
     (

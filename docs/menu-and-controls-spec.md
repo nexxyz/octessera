@@ -1521,7 +1521,7 @@ is one of the keys under test.
   Mix, Size, Rel; hp_riser Cutoff, Res, In | Out; crush Mix, Bits, Down. Like a bus Delay's
   Time, the stutter and trance_gate Rate, the dub_throw Time, the filter_sweep and hp_riser In
   and Out, the tape_stop Stop and Start and the reverse Length turn the row their Mode shows
-  (`Rate` or `Rate Note`, `Time` or `Time Note`, `Sweep In` or `Sweep In Note`, and so on).
+  (`Rate` or `Rate Note`, `Time` or `Time Note`, `Sweep In` or `In Note`, and so on).
 - Every FX and Play FX type with a Mix row shows it first, in the menu and on Aux 1.
 - FM Index, Plucked Decay, and the selected Drum voice Tone emit typed controls without
   reinitializing the whole slot.
