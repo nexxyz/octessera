@@ -1,5 +1,6 @@
 //! A Load System that turns USB MIDI on asks for the saved ports before the switch, and the
 //! gadget's report after it still answers a pick.
+use super::audio_restart_persistence::{back, enter_edit, press, turn};
 use super::device_config_apply::board_runner;
 use super::*;
 use crate::{MidiPortDirection, RuntimePlatformRequest};
@@ -67,4 +68,28 @@ fn a_load_system_that_turns_usb_midi_on_reads_a_missing_gadget_as_a_failed_pick(
     status(&mut runner, MidiPortDirection::In, true, true);
     status(&mut runner, MidiPortDirection::Out, false, true);
     assert_eq!(toast(&runner), "MIDI Out failed");
+}
+
+/// USB MIDI turned on and back off within one edit, ended with Main or Back, stays off and
+/// applies nothing.
+#[test]
+fn usb_midi_turned_on_and_back_within_one_edit_stays_off() {
+    for finish_with_back in [false, true] {
+        let mut runner = answered_runner();
+        enter_edit(&mut runner, "usb.midiOutEnabled");
+        turn(&mut runner, 1);
+        turn(&mut runner, -1);
+        let messages = if finish_with_back {
+            back(&mut runner)
+        } else {
+            press(&mut runner)
+        };
+        assert!(
+            !runner.audio_io.usb_midi_out_enabled,
+            "back {finish_with_back}"
+        );
+        assert!(!effects(&messages)
+            .iter()
+            .any(|effect| matches!(effect, RuntimePlatformEffect::ApplyDeviceConfig { .. })));
+    }
 }

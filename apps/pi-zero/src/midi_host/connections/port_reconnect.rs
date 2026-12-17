@@ -1,7 +1,7 @@
 //! Reconnecting the selected MIDI ports when the ALSA MIDI devices change or
 //! USB MIDI switches between the gadget and the MIDI Host ports.
 
-use super::{MidiConnectEvent, MidiConnections, GADGET_APPEAR_CHECKS};
+use super::{GadgetReport, MidiConnectEvent, MidiConnections, GADGET_APPEAR_CHECKS};
 use crate::midi_host::port_identity::is_usb_gadget_midi_name;
 use crate::midi_host::port_watch::NodeChange;
 use playback_runtime::midi_port_ids;
@@ -93,7 +93,8 @@ impl MidiConnections {
         if self.usb_midi_out_enabled != enabled {
             self.usb_midi_out_enabled = enabled;
             self.gadget_appear_checks = GADGET_APPEAR_CHECKS;
-            self.gadget_status_due = (enabled.then_some(true), enabled.then_some(true));
+            let report = enabled.then_some(GadgetReport::PickAnswer);
+            self.gadget_status_due = (report, report);
             self.reconnect(true, true);
         }
     }
@@ -155,10 +156,10 @@ impl MidiConnections {
         }
     }
 
-    /// After USB MIDI is switched on, reports each gadget direction once, as the pick's answer:
-    /// when it connects, or failed when its appear checks run out. A connected direction that
-    /// fails to reconnect later reports lost once, when its appear checks run out, and nothing
-    /// if it comes back first.
+    /// Sends the report a gadget direction owes. After USB MIDI switches on, each direction
+    /// answers that pick once: connected when it appears, or failed when its appear checks run
+    /// out. A connected direction that fails to reconnect later reports lost once, when its
+    /// appear checks run out. It reports nothing if it comes back first.
     fn report_gadget_status(
         &mut self,
         reconnected: bool,
@@ -171,17 +172,17 @@ impl MidiConnections {
             MidiPortDirection::In => &mut self.gadget_status_due.1,
         };
         if reconnected && was_connected && result.is_err() && due.is_none() {
-            *due = Some(false);
+            *due = Some(GadgetReport::Lost);
         }
         if !reconnected || result.is_err() && self.gadget_appear_checks > 0 {
             return;
         }
-        let Some(answers_pick) = due.take() else {
-            return;
+        let answers_pick = match (due.take(), result) {
+            (None, _) | (Some(GadgetReport::Lost), Ok(())) => return,
+            (Some(GadgetReport::PickAnswer), _) => true,
+            (Some(GadgetReport::Lost), Err(_)) => false,
         };
-        if answers_pick || result.is_err() {
-            let status = self.status_result(result.clone(), port, answers_pick);
-            self.emit(MidiConnectEvent::Result(status));
-        }
+        let status = self.status_result(result.clone(), port, answers_pick);
+        self.emit(MidiConnectEvent::Result(status));
     }
 }

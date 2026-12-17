@@ -241,7 +241,7 @@ fn seed(s: &mut ReactionDiffusionState) -> Vec<usize> {
 
 /// Splashes a random tile that shows no B and showed none when the tick began, so scheduled seeds
 /// land on fresh ground and sound; while fewer than an eighth of the tiles stay dark through the
-/// tick the schedule waits.
+/// tick that splash is skipped.
 fn seed_dark_tile(s: &mut ReactionDiffusionState, lit_start: &[bool]) -> Vec<usize> {
     let dark = (0..TILE_COUNT)
         .filter(|i| s.b[*i] < VISIBLE && !lit_start[*i])

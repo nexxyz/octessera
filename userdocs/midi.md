@@ -21,6 +21,8 @@ picked stays picked while it's unplugged and reconnects when it comes back; if t
 reconnect fails, `MIDI Out lost` (or `MIDI In lost`) pops up and the mark stays, so you
 know which device to wiggle. Switching `USB MIDI` on works like a pick too: if the computer
 port hasn't shown up after about ten seconds, you get `MIDI Out failed` (or `MIDI In failed`).
+If the computer port goes away later and isn't back within about ten seconds, you get
+`MIDI Out lost` (or `MIDI In lost`).
 
 ## Knobs and faders: MIDI CC In
 

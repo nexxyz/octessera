@@ -217,7 +217,7 @@ fn drop_splash_at(state: &mut InkState, x: usize, y: usize) -> Vec<usize> {
 }
 
 /// Drops on a random tile that shows no ink and showed none when the tick began, so the drop
-/// always plays; with no such tile the drop waits.
+/// always plays; with no such tile that drop is skipped.
 fn drop_on_dark_tile(state: &mut InkState, lit_start: &[bool]) -> Vec<usize> {
     let dark = (0..TILE_COUNT)
         .filter(|i| state.ink[*i] < VISIBLE && !lit_start[*i])

@@ -27,6 +27,15 @@ mod port_status;
 pub(super) const GADGET_APPEAR_CHECKS: u8 = 10;
 const PORT_CHECK_WAKE: Duration = Duration::from_secs(1);
 
+/// The status a gadget direction still owes the runtime.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum GadgetReport {
+    /// USB MIDI switched on, which counts as a pick of the direction.
+    PickAnswer,
+    /// The connected direction went away.
+    Lost,
+}
+
 pub(super) enum MidiConnectCommand {
     Request(RuntimePlatformRequest),
     SetUsbMidiOutEnabled(bool),
@@ -57,10 +66,10 @@ pub(super) struct MidiConnections {
     usb_midi_out_enabled: bool,
     pub(super) port_watch: PortWatch,
     pub(super) gadget_appear_checks: u8,
-    /// The gadget output and input status still to report: `Some(true)` for the pick USB MIDI
-    /// switching on counts as, unless a pick of that direction answered first, `Some(false)` for
-    /// a connected direction lost until its appear checks end.
-    gadget_status_due: (Option<bool>, Option<bool>),
+    /// The report each gadget direction, output then input, still owes. Switching USB MIDI on
+    /// owes a pick answer, and a connected direction that fails to reconnect owes a lost report.
+    /// A pick of that direction or switching USB MIDI off cancels it.
+    gadget_status_due: (Option<GadgetReport>, Option<GadgetReport>),
     #[cfg(test)]
     test_backend: Option<TestMidiBackend>,
 }
