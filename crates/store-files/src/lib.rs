@@ -185,27 +185,31 @@ pub fn rotated_backups_newest_first(dir: &Path) -> Vec<PathBuf> {
 pub const RECOVERY_COPY_ID: &str = "recovery";
 
 /// The patch copies a player can load back, as (id, label): the recovery copy, then the rolling
-/// backups newest first, each labeled by its save time in UTC (`Bak 12-14 14:05`). The id names
-/// the file, so a backup written later never changes what an earlier pick loads.
+/// backups newest first, each labeled by its save time in UTC (`Bak 12-14 14:05`), later
+/// backups of the same minute numbered `#2`, `#3`. The id names the file, so a backup written
+/// later never changes what an earlier pick loads.
 pub fn saved_copies(store_dir: &Path) -> Vec<(String, String)> {
     let recovery = recovery_patch_path(store_dir)
         .is_file()
         .then(|| (RECOVERY_COPY_ID.to_string(), "Recovery Copy".to_string()));
     let mut seen = std::collections::HashMap::<String, usize>::new();
-    let backups = rotated_backups_newest_first(&store_dir.join("backups"))
-        .into_iter()
-        .filter_map(|path| {
-            let stamp = backup_stamp(&path)?;
-            let label = format!("Bak {}", utc_label(stamp));
-            // Backups of the same minute, as a board without a clock saves them, get numbered.
-            let count = seen.entry(label.clone()).or_default();
-            *count += 1;
-            let label = match *count {
-                1 => label,
-                count => format!("{label} #{count}"),
-            };
-            Some((format!("bak-{stamp}"), label))
-        });
+    let mut backups: Vec<(String, String)> =
+        rotated_backups_newest_first(&store_dir.join("backups"))
+            .into_iter()
+            .rev()
+            .filter_map(|path| {
+                let stamp = backup_stamp(&path)?;
+                let label = format!("Bak {}", utc_label(stamp));
+                let count = seen.entry(label.clone()).or_default();
+                *count += 1;
+                let label = match *count {
+                    1 => label,
+                    count => format!("{label} #{count}"),
+                };
+                Some((format!("bak-{stamp}"), label))
+            })
+            .collect();
+    backups.reverse();
     recovery.into_iter().chain(backups).collect()
 }
 

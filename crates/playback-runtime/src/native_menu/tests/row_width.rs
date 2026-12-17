@@ -210,3 +210,24 @@ fn every_play_fx_row_fits_its_label_and_widest_value() {
         .collect::<Vec<_>>();
     assert!(clipped.is_empty(), "clipped Play FX rows: {clipped:#?}");
 }
+
+/// A Saved Copies row, as long as a board without a clock numbers them, fits beside its `!`.
+#[test]
+fn the_longest_saved_copy_label_fits_its_row() {
+    let copies: Vec<(String, String)> = ["Bak 12-14 14:05 #20", "Bak 12-28 23:58 #20"]
+        .into_iter()
+        .map(|label| ("bak-1".into(), label.into()))
+        .collect();
+    let group = crate::native_menu::system_maintenance::saved_copies_group(&copies);
+    for item in group
+        .children
+        .iter()
+        .filter(|item| item.label.starts_with("Bak"))
+    {
+        let row = oled_row(item).unwrap();
+        assert_eq!(row.kind, OledMenuRowKind::Action);
+        for font in FONTS {
+            assert!(!menu_row_clips(&row, false, font), "{} {font:?}", row.label);
+        }
+    }
+}

@@ -58,10 +58,10 @@ a computer. `System > Maintenance > Saved Copies` lists the **Recovery Copy**
 (what Reboot and Shutdown tuck away when you leave edits unsaved) and the
 rolling backups, newest first, each named by when it was saved (`Bak 12-14 14:05`, in UTC,
 so it may differ from your clock). A board that doesn't know the time yet can save several in
-the same minute; the older ones get a `#2`, `#3` tacked on so you can still tell them apart. Pick one and confirm: it replaces
-the patch you're playing, the same way loading a preset does, and leaves your
-System settings alone. If you want to keep what's playing, save it as a preset
-first. The list is read when you open the page. What you pick is the copy you saw, even
+the same minute; the later ones get a `#2`, `#3` tacked on so you can still tell them apart.
+Pick one and confirm: it replaces the patch you're playing, the same way loading
+a preset does, and leaves your System settings alone. If you want to keep what's
+playing, save it as a preset first. The list is read when you open the page. What you pick is the copy you saw, even
 if a newer backup lands meanwhile; if it has been rotated out, you get a toast
 and a fresh list. `Refresh List` at the bottom reads it again on demand.
 
