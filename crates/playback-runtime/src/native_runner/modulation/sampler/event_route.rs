@@ -8,13 +8,13 @@ use crate::native_runner::{InstrumentType, NativeInstrumentSlot};
 use platform_core::MusicalEvent;
 
 #[derive(Clone, Copy)]
-pub(in crate::native_runner) enum InstrumentRoute {
+pub(in crate::native_runner::modulation) enum InstrumentRoute {
     InternalAudio,
     ExternalMidi,
     Muted,
 }
 
-pub(super) fn instrument_route(
+pub(in crate::native_runner::modulation) fn instrument_route(
     instruments: &[NativeInstrumentSlot],
     slot_channel: u8,
 ) -> InstrumentRoute {
@@ -33,7 +33,7 @@ pub(super) fn instrument_route(
 
 /// Routes an event that names no tile: a note-on sounds untransposed on its slot, on a MIDI Inst.
 /// at its MIDI Velocity, and a Drum or MIDI Drum slot, which plays tiles, takes no such note-on.
-pub(super) fn route_event_without_intent(
+pub(in crate::native_runner::modulation) fn route_event_without_intent(
     mut event: MusicalEvent,
     instruments: &[NativeInstrumentSlot],
     out: &mut RoutedMusicalEvents,
@@ -95,7 +95,7 @@ pub(super) fn route_event_without_intent(
 }
 
 /// Pushes `event` on `route`'s lane; `lane` marks a tile's X/Y lane value.
-pub(super) fn push_control(
+pub(in crate::native_runner::modulation) fn push_control(
     out: &mut RoutedMusicalEvents,
     route: InstrumentRoute,
     event: MusicalEvent,
@@ -117,7 +117,10 @@ pub(in crate::native_runner) fn event_channel(event: &MusicalEvent) -> u8 {
     }
 }
 
-pub(super) fn set_event_channel(event: &mut MusicalEvent, next_channel: u8) {
+pub(in crate::native_runner::modulation) fn set_event_channel(
+    event: &mut MusicalEvent,
+    next_channel: u8,
+) {
     match event {
         MusicalEvent::NoteOn { channel, .. }
         | MusicalEvent::NoteOff { channel, .. }
@@ -125,7 +128,7 @@ pub(super) fn set_event_channel(event: &mut MusicalEvent, next_channel: u8) {
     }
 }
 
-pub(in crate::native_runner) fn midi_event_channel(
+pub(in crate::native_runner::modulation) fn midi_event_channel(
     instruments: &[NativeInstrumentSlot],
     slot_channel: u8,
 ) -> u8 {

@@ -3,6 +3,7 @@ use crate::pulse_stage_profile::PulseStage;
 use crate::timing_units::{BAR_PULSES, BEAT_PULSES};
 
 use super::held_keys::KeyEvent;
+use super::tick_keys::drop_presses;
 use super::{NativeRunner, RoutedMusicalEvents, RuntimeTransportState, SyncSource, TransportFlash};
 
 impl NativeRunner {
@@ -261,9 +262,7 @@ impl NativeRunner {
             crate::pulse_stage_profile::lap(PulseStage::Arp);
             if missed && pulse + 1 < pulses || self.external_clock_a_beat_behind() {
                 let strike_nothing = |events: &mut RoutedMusicalEvents| {
-                    super::tick_keys::drop_presses(&mut events.keys, |key| {
-                        matches!(key, KeyEvent::Press(_))
-                    })
+                    drop_presses(&mut events.keys, |key| matches!(key, KeyEvent::Press(_)))
                 };
                 strike_nothing(&mut events);
                 let swung = &mut self.transport.swung_events;

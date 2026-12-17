@@ -3,20 +3,16 @@ use crate::native_runner::held_keys::{KeyEvent, KeyPress, Sound};
 use crate::native_runner::{ArpMode, InstrumentType};
 use platform_core::{MusicalEvent, NoteBehavior, TileTriggerIntent};
 
-mod key_origin;
-mod tile_hits;
-use tile_hits::velocity_against_base;
-pub(in crate::native_runner) use tile_hits::{
-    drum_hit_for_intent, sampler_hit_for_intent, tile_release,
-};
 mod event_route;
 mod intent_values;
+mod key_origin;
+mod lane_press;
 mod routed_events;
+mod tile_hits;
+
 pub(in crate::native_runner) use event_route::event_channel;
 use event_route::{instrument_route, push_control, route_event_without_intent, set_event_channel};
 pub(super) use event_route::{midi_event_channel, InstrumentRoute};
-pub(in crate::native_runner) use routed_events::RoutedMusicalEvents;
-mod lane_press;
 #[cfg(test)]
 pub(in crate::native_runner) use intent_values::bend_lane_position;
 #[cfg(test)]
@@ -28,6 +24,11 @@ pub(in crate::native_runner) use lane_press::{
     lane_controls, press_at_lanes, shape_press_velocity, shape_routed_velocities, LaneSource,
 };
 use lane_press::{push_lane_controls, tile_press};
+pub(in crate::native_runner) use routed_events::RoutedMusicalEvents;
+use tile_hits::velocity_against_base;
+pub(in crate::native_runner) use tile_hits::{
+    drum_hit_for_intent, sampler_hit_for_intent, tile_release,
+};
 
 #[cfg(test)]
 pub(in crate::native_runner) fn apply_sampler_assignments_for_instruments(

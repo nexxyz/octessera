@@ -509,7 +509,7 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
 - Each turn strikes its key from a tile anew, as its instrument plays the tile then: a pad's Tune
   and Level, a MIDI Drum's note, the tile's stamp level, Play Transpose, Vel Scale and Vel Curve,
   and the layer's X/Y Velocity and filter lanes at its tile, its
-  filter controls going out right before it, once for Octaves copies struck together. A tile its
+  filter controls going out right before it and before each of its Octaves copies. A tile its
   instrument plays nothing for at that turn, such as a MIDI Drum tile cleared, sits the turn out.
   A MIDI keyboard's key plays its own note and velocity under the Play Transpose (with In Transp.), Vel Curve and Vel Scale as they are at that turn. Every edit that does
   not drain the layer (Speed, Timing, Gate, Octaves, Mode between modes, the lanes, from the menu

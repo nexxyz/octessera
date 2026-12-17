@@ -1,5 +1,6 @@
 use super::held_keys::{KeyEvent, KeyPress, Sound};
 use super::modulation::RoutedMusicalEvents;
+use super::tick_keys::drop_presses;
 use super::{NativeRunner, Value, BUS_COUNT, INSTRUMENT_COUNT};
 use crate::native_runner::InstrumentType;
 use crate::protocol::RuntimeAudioCommand;
@@ -144,7 +145,7 @@ impl NativeRunner {
         if muted == 0 {
             return;
         }
-        super::tick_keys::drop_presses(
+        drop_presses(
             &mut events.keys,
             |event| matches!(event, KeyEvent::Press(KeyPress { slot, sound: Sound::Midi { .. }, .. }) if muted >> slot & 1 == 1),
         );

@@ -1722,13 +1722,12 @@ is one of the keys under test.
     tile sends the average of the two, one value per kind. Filter Cutoff, Filter Res and Bend send
     with a note-on only, never with its note-off, so a ringing note keeps its sound when its tile
     goes dark. They ride with that note-on: a tile that strikes nothing sends none; when presses of
-    one key merge, the loudest sounds with its own tile's values; and when a Delay drops a copy, a
-    muted MIDI slot or a long catch-up skips a strike, the values of the press that does not sound
-    go with it. An Arp turn sends a tile's values once, before its first Octaves copy, so if that
-    copy merges away they stay for the next. Switching a lane off (both axes of a kind) forgets its
-    value on the internal slots it reached: Cutoff and Res return to the instrument's own, Bend to
-    the slot's own bend; a MIDI Inst. gets CC74 at 64 and its own bend, and nothing for Res, which
-    has no middle.
+    one key merge, the loudest sounds where it is with its own tile's values; and when a Delay drops
+    a copy, a muted MIDI slot or a long catch-up skips a strike, the values of the press that does
+    not sound go with it. An Arp turn sends each Octaves copy its tile's values, so every copy
+    carries its own. Switching a lane off (both axes of a kind) forgets its value on the internal
+    slots it reached: Cutoff and Res return to the instrument's own, Bend to the slot's own bend; a
+    MIDI Inst. gets CC74 at 64 and its own bend, and nothing for Res, which has no middle.
   - Each value lane applies its curve after `Grid Offs`: `linear` maps position `t` directly,
     `curve` uses the quadratic ease-in `t²`. Both clamp `t` to `0..1`, hit `From` and `To` exactly,
     and stay inside the inclusive range between them, including when `From > To`.
@@ -2162,9 +2161,9 @@ Keys (instruments in either Note Mode):
 - Within one layer step every release of a key plays before any press of it, whatever layer,
   source or Delay produced them, and the layers sound in layer order, whichever layer is
   selected. After scheduling, presses of one key, or of one sound, that land on one step merge
-  into the loudest, whole (with its tile's lane values), and the first of equals in layer order
-  wins. Drum hits never merge,
-  Sampler tiles only when they play one sample at one pitch. Note-ons and note-offs are plain
+  into the loudest, whole and in its place (with its tile's lane values), and the first of equals
+  in layer order wins. Drum hits never merge, Sampler tiles only when they play one sample at one
+  pitch. Note-ons and note-offs are plain
   events: each plays on its own when its tile's Delay Stamp is up, no note-off is aimed at an
   earlier note-on, and any note-off of a key ends whatever holds that key, whoever struck it. A
   note-off that nothing holds is a harmless no-op. A tile plays like a key: while it is down its

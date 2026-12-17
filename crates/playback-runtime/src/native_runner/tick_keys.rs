@@ -49,9 +49,8 @@ fn releases(event: &KeyEvent, press: &KeyPress) -> bool {
 }
 
 /// The presses that sound together on one tick play one hit per key, or per sound, whatever
-/// layer, event kind or Delay produced them: the loudest, or the first of the loudest, whole,
-/// with its tile's lane values in the first one's place. The lane values of a press that loses
-/// stay for an Arp Octaves copy of its tile right after it, which has none of its own.
+/// layer, event kind or Delay produced them: the loudest, or the first of the loudest, whole and
+/// in its place; each other press leaves with its tile's lane values.
 /// Presses on either side of a release or a step boundary keep both. On a Sampler, tiles stamped
 /// with the same sample and pitch merge; Drum hits never do.
 pub(super) fn dedupe_note_ons(
@@ -73,25 +72,21 @@ pub(super) fn dedupe_note_ons(
         match earlier {
             Some(first) if matches!(&keys[first], KeyEvent::Press(other) if merges(other, press, instruments)) =>
             {
-                let start = lane_values_start(keys, index);
-                let mut values: Vec<_> = keys.drain(start..=index).collect();
-                let Some(KeyEvent::Press(later)) = values.pop() else {
-                    unreachable!("checked a press");
-                };
-                index = start;
                 let KeyEvent::Press(kept) = &keys[first] else {
                     unreachable!("checked a press");
                 };
-                if later.sound.velocity() > kept.sound.velocity() {
-                    let first_start = lane_values_start(keys, first);
-                    index = index + values.len() - (first - first_start);
-                    keys[first] = KeyEvent::Press(later);
-                    keys.splice(first_start..first, values);
-                } else if matches!(keys.get(start), Some(KeyEvent::Press(next))
-                    if later.lane_source.is_some() && (next.slot, &next.lane_source) == (later.slot, &later.lane_source))
-                {
-                    keys.splice(start..start, values);
-                }
+                let loser = if press.sound.velocity() > kept.sound.velocity() {
+                    first
+                } else {
+                    index
+                };
+                let start = lane_values_start(keys, loser);
+                keys.drain(start..=loser);
+                index = if loser == index {
+                    start
+                } else {
+                    index - (loser + 1 - start) + 1
+                };
             }
             _ => index += 1,
         }

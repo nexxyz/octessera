@@ -341,6 +341,7 @@ pub(crate) fn probability_filtering_happens_before_local_dedupe() {
     );
 }
 
+/// The louder press sounds in its own place, after the CC sent before it.
 #[test]
 pub(crate) fn a_note_off_after_a_press_of_its_key_on_one_tick_plays_before_the_loudest_press() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
@@ -389,16 +390,16 @@ pub(crate) fn a_note_off_after_a_press_of_its_key_on_one_tick_plays_before_the_l
     assert_eq!(
         audio_events(&messages),
         vec![
+            platform_core::MusicalEvent::Cc {
+                channel: 0,
+                controller: 74,
+                value: 40,
+            },
             platform_core::MusicalEvent::NoteOn {
                 channel: 0,
                 note: 60,
                 velocity: 100,
                 duration_ms: Some(150),
-            },
-            platform_core::MusicalEvent::Cc {
-                channel: 0,
-                controller: 74,
-                value: 40,
             },
             platform_core::MusicalEvent::Cc {
                 channel: 0,

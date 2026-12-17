@@ -1,4 +1,5 @@
 use super::held_keys::{KeyEvent, Sound};
+use super::tick_keys::drop_presses;
 use super::{NativeRunner, NativeSampleAssignment, NativeTileStamp, GRID_HEIGHT, GRID_WIDTH};
 use crate::native_runner::InstrumentType;
 use serde_json::{json, Value};
@@ -126,7 +127,7 @@ impl NativeRunner {
         };
         for queue in &mut self.delayed_link_events {
             for entry in queue.iter_mut() {
-                super::tick_keys::drop_presses(
+                drop_presses(
                     &mut entry.events.keys,
                     |event| matches!(event, KeyEvent::Press(press) if on_old_pad(&press.sound)),
                 );

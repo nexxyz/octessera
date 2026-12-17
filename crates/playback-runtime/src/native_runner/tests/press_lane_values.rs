@@ -134,48 +134,111 @@ fn a_merged_press_sounds_with_the_loudest_tiles_lane_values() {
     assert_eq!(merged((100, 80)), ["cc74 20", &down, "on v100"]);
 }
 
-/// An Arp turn sends a tile's lane values once, before its first Octaves copy: when that copy
-/// merges into a louder press of its key, the values stay for the copy an octave up.
-#[test]
-fn an_octaves_copy_keeps_its_tiles_lane_values_when_the_first_copy_merges() {
-    let from = |x: usize, pitch: u8, velocity: u8| {
-        let KeyEvent::Press(mut key) = press(pitch, velocity) else {
-            unreachable!("a press");
-        };
-        key.lane_source = Some(crate::native_runner::modulation::sampler::LaneSource {
-            intent: platform_core::TileTriggerIntent {
-                x,
-                y: 0,
-                kind: platform_core::TileTriggerKind::Activate,
-                degree: 0,
-            },
-        });
-        KeyEvent::Press(key)
+/// A tile press from tile `x` at `pitch` and `velocity`, its X/Y lane values `cutoff` right
+/// before it, as routing and each Arp copy send them.
+fn tile_press(x: usize, cutoff_value: u8, pitch: u8, velocity: u8) -> [KeyEvent; 2] {
+    let KeyEvent::Press(mut key) = press(pitch, velocity) else {
+        unreachable!("a press");
     };
+    key.lane_source = Some(crate::native_runner::modulation::sampler::LaneSource {
+        intent: platform_core::TileTriggerIntent {
+            x,
+            y: 0,
+            kind: platform_core::TileTriggerKind::Activate,
+            degree: 0,
+        },
+    });
+    [cutoff(cutoff_value, true), KeyEvent::Press(key)]
+}
+
+fn deduped(presses: &[[KeyEvent; 2]]) -> Vec<String> {
     let mut events = RoutedMusicalEvents {
-        keys: vec![
-            cutoff(20, true),
-            lane_bend(100),
-            from(0, 60, 100),
-            cutoff(30, true),
-            lane_bend(200),
-            from(1, 60, 80),
-            from(1, 72, 80),
-        ],
+        keys: presses.concat(),
         ..RoutedMusicalEvents::default()
     };
     crate::native_runner::tick_keys::dedupe_note_ons(&mut events, &[]);
+    shape(&events.keys)
+}
+
+/// Each Octaves copy carries its own tile's values, so a merge keeps the winner where it is and
+/// drops the loser with its own values, whichever copy of which tile merges.
+#[test]
+fn a_merged_octaves_copy_leaves_with_its_own_tiles_lane_values() {
     assert_eq!(
-        shape(&events.keys),
-        [
-            "cc 20 lane",
-            "bend 100",
-            "on 60 v100",
-            "cc 30 lane",
-            "bend 200",
-            "on 72 v80"
-        ]
+        deduped(&[
+            tile_press(0, 20, 60, 80),
+            tile_press(0, 20, 72, 80),
+            tile_press(1, 30, 60, 100),
+        ]),
+        ["cc 20 lane", "on 72 v80", "cc 30 lane", "on 60 v100"]
     );
+    assert_eq!(
+        deduped(&[
+            tile_press(0, 20, 72, 80),
+            tile_press(1, 30, 60, 100),
+            tile_press(1, 30, 72, 100),
+        ]),
+        ["cc 30 lane", "on 60 v100", "cc 30 lane", "on 72 v100"]
+    );
+}
+
+/// A ChordStrike turn with Octaves 1 strikes both keys and their octaves in pitch order, which
+/// puts a copy of another tile between a key and its own copy; each note-on still comes right after
+/// its own tile's Filter Cutoff value.
+#[test]
+fn each_chord_strike_octaves_copy_comes_with_its_own_tiles_lane_values() {
+    let mut runner = super::arp_pool::arp_keys(ArpMode::ChordStrike, "1/8");
+    runner.instruments[0].kind = InstrumentType::Synth;
+    runner.layers[0].link.x.filter_cutoff.enabled = true;
+    runner.layers[0].link.arp.octave_spread = 1;
+    runner.rebuild_menu();
+    super::arp_pool::press(&mut runner, 1);
+    super::arp_pool::press(&mut runner, 3);
+    let events = super::midi_note_in::audio(&internal_pulses(&mut runner, 24));
+    let mut cutoffs = std::collections::BTreeMap::new();
+    let mut struck = 0;
+    for (index, event) in events.iter().enumerate() {
+        let MusicalEvent::NoteOn { note, .. } = *event else {
+            continue;
+        };
+        let Some(MusicalEvent::Cc {
+            controller: 74,
+            value,
+            ..
+        }) = index.checked_sub(1).map(|before| &events[before])
+        else {
+            panic!("note {note} has no cutoff right before it: {events:?}");
+        };
+        assert_eq!(
+            *cutoffs.entry(note % 12).or_insert(value),
+            value,
+            "{events:?}"
+        );
+        struck += 1;
+    }
+    assert!(struck >= 4, "{events:?}");
+    assert_eq!(cutoffs.len(), 2, "{events:?}");
+    assert_ne!(cutoffs.values().next(), cutoffs.values().last());
+}
+
+/// Restamping a tile drops its press still waiting for a Delay Stamp, and its X Cutoff value
+/// with it.
+#[test]
+fn a_restamp_dropped_delay_copy_takes_its_lane_values_along() {
+    use super::sampler_tiles::{held_on, intent, route, sampler_runner};
+    let mut runner = sampler_runner("hold");
+    runner.layers[0].link.x.filter_cutoff.enabled = true;
+    runner.layers[0].link.stamp_every_tile("1/2", 0);
+    let on = [Some(intent(1, platform_core::TileTriggerKind::Activate))];
+    assert!(route(&mut runner, vec![held_on()], &on).is_empty());
+    let waiting = |runner: &NativeRunner| {
+        let queues = runner.delayed_link_events.iter().flatten();
+        let keys = queues.flat_map(|entry| &entry.events.keys);
+        shape(&keys.cloned().collect::<Vec<_>>())
+    };
+    assert_eq!(waiting(&runner).len(), 2, "{:?}", waiting(&runner));
+    runner.handle_sample_assignment_grid_press(0, 5, 1, 0);
+    assert_eq!(waiting(&runner), Vec::<String>::new());
 }
 
 /// A release that moves ahead of a press of its key moves ahead of the press's lane values too.

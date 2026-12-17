@@ -42,14 +42,19 @@ fn every_turn_sends_its_own_tiles_x_filter_right_before_its_note() {
     );
 }
 
-/// A key's Octaves copies struck together send its tile's filter once.
+/// Each of a key's Octaves copies struck together sends its tile's filter right before it.
 #[test]
-fn octaves_copies_struck_together_send_their_tiles_filter_once() {
+fn each_octaves_copy_struck_together_sends_its_tiles_filter() {
     let [a, ..] = row_notes();
     let mut runner = filtered(ArpMode::ChordStrike, "1/8", (30, 30));
     runner.layers[0].link.arp.octave_spread = 1;
     press(&mut runner, 1);
-    let turn = ["cc30".to_string(), format!("+{a}"), format!("+{}", a + 12)];
+    let turn = [
+        "cc30".to_string(),
+        format!("+{a}"),
+        "cc30".to_string(),
+        format!("+{}", a + 12),
+    ];
     assert_eq!(
         cutoffs_and_notes(&mut runner, 24),
         [turn.clone(), turn].concat()
