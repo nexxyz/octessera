@@ -126,8 +126,8 @@ mod tests {
         assert_eq!(config.detune_cents, 0.0);
     }
 
-    /// Two copies a phase `x` apart sum a harmonic `h` at `1 + cos(2 pi h x)` times one voice's
-    /// power: no `x` keeps a sine within 1 dB without cutting the second harmonic by over 8 dB.
+    /// Two copies a phase `x` apart sum a harmonic `h` at `1 + cos(2 pi h x)` times two
+    /// uncorrelated copies' power: no `x` keeps a sine within 1 dB without cutting the second harmonic by over 8 dB.
     #[test]
     fn two_copies_cannot_keep_both_the_level_and_the_second_harmonic() {
         let db = |h: f64, x: f64| 10.0 * (1.0 + (std::f64::consts::TAU * h * x).cos()).log10();
