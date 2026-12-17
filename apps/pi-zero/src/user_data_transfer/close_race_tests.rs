@@ -232,3 +232,36 @@ fn a_bundle_uploaded_across_the_deadline_can_still_be_confirmed() {
     service.stop();
     let _ = fs::remove_dir_all(root);
 }
+
+/// A restore staged before the deadline that times out after it reports timed_out, then the
+/// session closes.
+#[test]
+fn a_staged_restore_that_times_out_past_the_deadline_reports_timed_out() {
+    let (service, root) = restore_service("expiry-timeout");
+    service.start().unwrap();
+    let code = service.test_code().unwrap();
+    let archive = restore_archive(&service, false);
+    assert_eq!(
+        restore_request(&service, "POST", "/restore", &code, &archive).0,
+        202
+    );
+    service.test_end_lifetime();
+    if let Ok(mut state) = service.inner.state.lock() {
+        if let RestoreState::Pending(pending) = &mut state.restore {
+            pending.expires_at = Instant::now();
+        }
+    }
+    service.expire_if_needed();
+    let state = service.inner.state.lock().unwrap();
+    assert!(matches!(
+        state.restore,
+        RestoreState::Finished {
+            status: "timed_out",
+            ..
+        }
+    ));
+    assert!(state.code.is_none());
+    drop(state);
+    service.stop();
+    let _ = fs::remove_dir_all(root);
+}

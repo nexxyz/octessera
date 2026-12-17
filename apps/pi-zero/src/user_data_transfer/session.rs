@@ -138,15 +138,6 @@ impl UserDataTransferService {
 
     fn expire_if_needed_locked(&self) {
         let now = Instant::now();
-        let portal_expired = self
-            .inner
-            .state
-            .lock()
-            .is_ok_and(|state| deadline_passed(&state, now) && !outlives_deadline(&state, now));
-        if portal_expired {
-            self.revoke();
-            return;
-        }
         let pending = self.inner.state.lock().ok().and_then(|mut state| {
             if !matches!(&state.restore, RestoreState::Pending(pending) if now >= pending.expires_at) {
                 return None;
@@ -168,6 +159,14 @@ impl UserDataTransferService {
         });
         if let Some(pending) = pending {
             super::remove_stage(&pending.staged);
+        }
+        let portal_expired = self
+            .inner
+            .state
+            .lock()
+            .is_ok_and(|state| deadline_passed(&state, now) && !outlives_deadline(&state, now));
+        if portal_expired {
+            self.revoke();
         }
     }
 
