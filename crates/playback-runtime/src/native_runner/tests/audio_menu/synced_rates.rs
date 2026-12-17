@@ -240,6 +240,10 @@ pub(crate) fn phase_edits_save_send_and_reload() {
         crate::native_menu::format_values::format_display_value(Some(PHASE), 90),
         "90deg"
     );
+    assert_eq!(
+        crate::native_menu::format_values::format_display_value(Some(PHASE), "89.6"),
+        "90deg"
+    );
 
     let saved = runner.config_payload();
     let tremolo = &saved["runtimeConfig"]["mixer"]["buses"][0]["slot1"]["tremolo"];

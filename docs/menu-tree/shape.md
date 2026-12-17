@@ -553,11 +553,11 @@ Instrument rows offered as modulation, XY, and Aux targets:
   sets where in its wave the LFO sits on the beat, read as the instrument Vibrato's Phase: 0 the
   middle rising, 90 the top, 270 the bottom (the low point, as before the row existed). Vibrato,
   Chorus and Flanger move a delay time, so 90 is their longest delay and their pitch is highest
-  at 180 and lowest at 0. An edit eases the LFO onto its new grid. Turning Phase Lock off hides it in place, as Rate Mode swaps its rows, and a
-  binding to it then follows the hidden-row rule. The Mode,
-  note, Phase Lock and Phase rows are mapping targets like the Delay's (no LFO; Phase takes whole
-  steps like the instrument Vibrato's); an Aux turn on `Rate`,
-  `Slice` or `Rel` turns the row the Mode shows. Global FX slots offer none of these types.
+  at 180 and lowest at 0. An edit eases the LFO onto its new grid. Turning Phase Lock off hides
+  it in place, as Rate Mode swaps its rows, and a binding to it then follows the hidden-row rule.
+  The Mode, note, Phase Lock and Phase rows are mapping targets like the Delay's (no LFO; Phase
+  takes whole steps like the instrument Vibrato's); an Aux turn on `Rate`, `Slice` or `Rel` turns
+  the row the Mode shows. Global FX slots offer none of these types.
 - Duck: `Source` lists `I1..I8`, then the other buses `B<n>` (never the duck's own bus). `Source Tap`
   stores `pre|post` and displays `Pre|Post`; a missing value in a legacy patch behaves as `pre`.
   `Threshold` is `0..1` (shown as `0..100`), `Amount` `0..100`, `Attack` `1..500 ms`, `Release`

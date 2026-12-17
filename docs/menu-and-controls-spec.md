@@ -334,8 +334,9 @@ Aux mappings modal:
   pitch follows the wave's slope: at 90 the delay is longest, the pitch is highest at 180 and
   lowest at 0. Start, Continue, a rewind and a load line it up at once; a tempo change, a BPM LFO
   or a measured clock moving bends its speed without a jump. A Rate Mode, Rate Note, Phase or
-  Phase Lock change while it plays glides it onto its new grid within about a second and a half (its speed bends by at most 2 Hz), so the
-  change never clicks. With the transport stopped it keeps moving with the clock at its tempo. A
+  Phase Lock change while it plays glides it onto its new grid within about a second and a half
+  (its speed bends by at most 2 Hz), so the change never clicks. With the transport stopped it
+  keeps moving with the clock at its tempo. A
   note faster or slower than its `Rate` row allows (Tremolo 0.05..40 Hz, the others 0.02..20 Hz; a
   1/32T at 240 BPM is 48 Hz) plays at that limit and runs on from where it is, off the grid, until
   the tempo brings it back in range, where it glides back onto the beat the same way. With Phase
@@ -1749,7 +1750,8 @@ is one of the keys under test.
   envelope stages before Release; instrument Vibrato Delay, and Phase unless the Vibrato is in
   Note mode with Phase Lock on, where a Phase edit moves the sounding notes' wobble and eases
   them onto it as a Rate Note change does; instrument Glide and Unison), FX Rates, Attack and
-  Release, Glitch Chance and Slice, every Mode row, note row, Phase Lock and bus LFO Phase (a locked LFO or
+  Release, Glitch Chance and Slice, every Mode row, note row, Phase Lock and bus LFO Phase (a
+  locked LFO or
   Vibrato then eases onto its new grid, see Phase Lock), Bitcrusher Bits and
   Downsample,
   and instrument Vibrato Enabled, Depth and Rate (each voice moves its vibrato pitch once per

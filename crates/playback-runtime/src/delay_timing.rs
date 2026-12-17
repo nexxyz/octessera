@@ -73,6 +73,18 @@ mod tests {
     use super::*;
     use crate::timing_units::{note_unit_to_pulses, NOTE_UNIT_OPTIONS};
 
+    /// A type without an LFO drops Phase and Phase Lock; a bus LFO keeps its Phase.
+    #[test]
+    fn stray_phase_rows_are_stripped_only_where_they_do_not_belong() {
+        let stray = json!({ "phaseDeg": 90, "phaseLock": true, "mixPct": 30 });
+        assert_eq!(
+            strip_invalid_timing_metadata("reverb", &stray),
+            json!({ "mixPct": 30 })
+        );
+        let phase = json!({ "phaseDeg": 90 });
+        assert_eq!(strip_invalid_timing_metadata("tremolo", &phase), phase);
+    }
+
     /// At a whole BPM a note's time is what whole-BPM integer rounding gave, to the ms.
     #[test]
     fn whole_bpm_note_times_are_unchanged() {

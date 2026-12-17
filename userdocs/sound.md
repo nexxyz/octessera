@@ -340,8 +340,9 @@ and the Tremolo swells on the beat instead of dipping, and the Auto Pan lands
 hard right. Vibrato, Chorus and Flanger are the odd ones out: they wobble a
 tiny delay, so their pitch peaks at 180 and dips at 0. Flip the note, the lock
 or the Phase mid-groove and it eases onto the new grid instead of jumping.
-Turn it off and the wobble keeps the speed but wanders off on its own. Glitch's **Slice** and Duck's **Release** can
-follow a note too, which makes for a very tidy pump.
+Turn it off and the wobble keeps the speed but wanders off on its own.
+Glitch's **Slice** and Duck's **Release** can follow a note too, which makes
+for a very tidy pump.
 
 Choosing a Type loads sensible starting values, so it's safe to try things.
 All twelve slots can be busy at once, but see the

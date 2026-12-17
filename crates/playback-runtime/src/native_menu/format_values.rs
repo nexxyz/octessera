@@ -52,7 +52,10 @@ fn display_value_text(key: &str, raw: String) -> String {
         return format!("{:+}c", raw.parse::<i32>().unwrap_or(0));
     }
     if key.ends_with(".phaseDeg") {
-        return format!("{}deg", raw.parse::<i32>().unwrap_or(0));
+        return match raw.parse::<f64>() {
+            Ok(degrees) => format!("{}deg", degrees.round()),
+            Err(_) => raw,
+        };
     }
     if let Some(text) = format_vibrato_value(key, &raw) {
         return text;
