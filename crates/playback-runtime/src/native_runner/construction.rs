@@ -46,7 +46,6 @@ impl NativeRunner {
                 behavior,
                 config.behavior_config.clone(),
                 config.interpretation_profile.clone(),
-                config.mapping_config.clone(),
                 index,
             )?;
             layers.push(NativeLayer::new(
