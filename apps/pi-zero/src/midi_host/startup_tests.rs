@@ -31,7 +31,7 @@ fn connections(
     connections
 }
 
-fn test_gadget_port_names() -> (Vec<String>, Vec<String>) {
+pub(super) fn test_gadget_port_names() -> (Vec<String>, Vec<String>) {
     (
         vec![
             "MIDI Through Port-0".into(),
@@ -246,8 +246,12 @@ fn gadget_retries_reconnect_only_the_missing_input_and_keep_the_output_sink() {
 
     assert!(host.midi_output_connected && host.midi_input_connected());
     assert!(outputs_sent > 0);
-    assert_eq!(sent.try_iter().count(), 0);
-    assert!(host.midi_output_connected && host.midi_input_connected());
+    assert!(
+        !sent
+            .try_iter()
+            .any(|event| matches!(event, MidiConnectEvent::Output(_))),
+        "the output sink stays"
+    );
 }
 
 #[test]
@@ -286,7 +290,6 @@ fn usb_midi_switches_live_between_the_gadget_and_remembered_host_ports() {
         [Ok(()), Ok(())],
     ));
     host.set_usb_midi_out_enabled(true);
-    assert!(host.midi_output_connected && host.midi_input_connected());
     assert!(host.midi_output_connected && host.midi_input_connected());
     assert_eq!(host.host_midi_output_id.as_deref(), Some("name:Keyboard"));
 

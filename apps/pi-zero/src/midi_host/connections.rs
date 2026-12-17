@@ -57,6 +57,8 @@ pub(super) struct MidiConnections {
     usb_midi_out_enabled: bool,
     pub(super) port_watch: PortWatch,
     pub(super) gadget_appear_checks: u8,
+    /// The gadget output and input whose status USB MIDI switched on has yet to report.
+    gadget_status_due: (bool, bool),
     #[cfg(test)]
     test_backend: Option<TestMidiBackend>,
 }
@@ -81,6 +83,7 @@ impl MidiConnections {
             usb_midi_out_enabled,
             port_watch: PortWatch::default(),
             gadget_appear_checks: 0,
+            gadget_status_due: (false, false),
             #[cfg(test)]
             test_backend: None,
         }
