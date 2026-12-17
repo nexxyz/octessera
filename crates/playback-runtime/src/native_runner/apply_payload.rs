@@ -249,7 +249,6 @@ impl NativeRunner {
         let ended_live = std::mem::take(&mut self.play_live);
         self.drain_all_layer_notes();
         self.release_thru_controls();
-        let lane_slots = self.bend_lane_slots();
         candidate.pending_note_offs = self.pending_note_offs.clone();
         candidate.held_keys = std::mem::take(&mut self.held_keys);
         candidate.preserve_sample_availability_from(self);
@@ -265,7 +264,7 @@ impl NativeRunner {
         candidate.slot_bends = self.slot_bends.clone();
         candidate.slot_bends.glide_ms = bend_glide_ms;
         *self = candidate;
-        self.rest_all_bends(lane_slots);
+        self.rest_all_bends();
         self.pending.factory_load_due_at = None;
         if let Some(key) = focused_key {
             self.menu.focus_item_key(&key);

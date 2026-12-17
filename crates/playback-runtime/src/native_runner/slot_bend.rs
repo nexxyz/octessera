@@ -415,14 +415,22 @@ impl NativeRunner {
         });
     }
 
-    /// The slots a layer with a Link Bend lane on plays, whose bend a tile may have latched.
-    pub(super) fn bend_lane_slots(&self) -> u16 {
-        (0..self.layers.len())
-            .filter(|&layer| {
-                let link = &self.layers[layer].link;
-                link.x.bend.enabled || link.y.bend.enabled
-            })
-            .fold(0, |slots, layer| slots | self.layer_target_slots(layer))
+    /// Sends `slot`'s bend again on the next queue when the slot can bend (any type but Off and
+    /// MIDI Drum, a MIDI Inst. with a channel), and puts the place it last went at center when the
+    /// slot moved: a tile's Bend lane may have bent either without `sent` knowing.
+    pub(super) fn force_resting_bend(&mut self, slot: usize) {
+        let want = self.wanted_bend(slot, 0.0).0;
+        let moved = self.slot_bends.sent[slot]
+            .is_some_and(|old| (old.external, old.channel) != (want.external, want.channel));
+        let instrument = &self.instruments[slot];
+        let can_bend = match instrument.kind {
+            InstrumentType::Midi => instrument.midi_output_channel().is_some(),
+            InstrumentType::MidiDrum | InstrumentType::None => false,
+            _ => true,
+        };
+        if moved || can_bend {
+            self.force_bend_resend(slot);
+        }
     }
 
     /// A patch load: the Bend rows are live only, so they start at 0 again.
@@ -440,13 +448,13 @@ impl NativeRunner {
         self.slot_bends.row_ramp[slot] = None;
     }
 
-    /// Panic and a patch load: the live Bend rows and the strip come to rest too, and the bend of
-    /// every slot in `lane_slots` (those a Link Bend lane played) goes out again, so a tile's
-    /// latched bend goes to no bend as well; a slot that moved leaves its old place at center.
-    pub(super) fn rest_all_bends(&mut self, lane_slots: u16) {
+    /// Panic and a patch load: the live Bend rows and the strip come to rest too, and every slot
+    /// that can bend sends its bend again, so a tile's latched bend goes to no bend as well; a
+    /// slot that moved leaves its old place at center.
+    pub(super) fn rest_all_bends(&mut self) {
         self.reset_bend_rows();
-        for slot in (0..INSTRUMENT_COUNT).filter(|slot| lane_slots >> slot & 1 == 1) {
-            self.force_bend_resend(slot);
+        for slot in 0..INSTRUMENT_COUNT {
+            self.force_resting_bend(slot);
         }
         for slot in 0..INSTRUMENT_COUNT {
             let key = format!("instruments.{slot}.bend");
