@@ -146,8 +146,9 @@ impl NativeRunner {
     /// A lane of layer `layer` switched off, or an instrument it no longer plays, gives its
     /// latched value back (a slot's bend follows from `queue_slot_bends`): Filter Cutoff and Res
     /// forget their CC on an internal slot, each unless another layer's lane of the same kind
-    /// still reaches the slot (a MIDI Inst. gets that CC, 74 or 71, at 64, the middle), and Bend
-    /// goes back to the slot's own bend.
+    /// still reaches the slot, and Bend goes back to the slot's own bend. A MIDI Inst. gets that
+    /// CC, 74 or 71, at 64, the middle, and so does an internal slot's copy on MIDI out: the
+    /// runtime copies the 64 under Send MIDI and the engine forgets it with the rest.
     fn neutralize_lanes(&mut self, layer: usize, slots: u16, [cutoff, resonance, bend]: [bool; 3]) {
         let reached_elsewhere = |kind: usize| {
             self.layers
@@ -179,15 +180,20 @@ impl NativeRunner {
                     }
                 }
             } else {
-                for (forget, value) in [(cutoff, 74), (resonance, 71)] {
+                for (forget, controller) in [(cutoff, 74), (resonance, 71)] {
                     if forget {
-                        self.pending_note_offs
-                            .audio
-                            .push(platform_core::MusicalEvent::Cc {
-                                channel: slot as u8,
-                                controller: realtime_engine::synth::FORGET_FILTER_CC,
-                                value,
-                            });
+                        for (controller, value) in [
+                            (controller, 64),
+                            (realtime_engine::synth::FORGET_FILTER_CC, controller),
+                        ] {
+                            self.pending_note_offs
+                                .audio
+                                .push(platform_core::MusicalEvent::Cc {
+                                    channel: slot as u8,
+                                    controller,
+                                    value,
+                                });
+                        }
                     }
                 }
             }

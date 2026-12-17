@@ -1728,7 +1728,8 @@ is one of the keys under test.
     goes dark. Switching a lane off (both axes of a kind), or moving the layer's On/Hold/Off or
     Live Inst away from a slot while the lane stays on, forgets its value on the internal slots
     it no longer reaches: Cutoff and Res return to the instrument's own, Bend to the slot's own
-    bend; a MIDI Inst. gets CC74 (Cutoff) or CC71 (Res) at 64, the middle, and its own bend.
+    bend; a MIDI Inst. gets CC74 (Cutoff) or CC71 (Res) at 64, the middle, and its own bend, and
+    so does an internal slot's copy on MIDI out under `Send MIDI` `all`.
     Each kind is kept on a slot another layer's lane of that kind still reaches.
   - Each value lane applies its curve after `Grid Offs`: `linear` maps position `t` directly,
     `curve` uses the quadratic ease-in `t²`. Both clamp `t` to `0..1`, hit `From` and `To` exactly,
