@@ -1,5 +1,5 @@
-//! Stutter's Rate Mode and the Time Modes of Trance Gate and Dub Throw work like a bus Delay's
-//! Time Mode: only the row the Mode picks shows and sounds, and a note follows the tempo.
+//! Every Play FX Rate, Time or Length Mode works like a bus Delay's Time Mode: only the rows the
+//! Mode picks show and sound, and a note follows the tempo.
 
 use super::play_fx_takeover::{last_update_params, mapped_runner, press};
 use super::tempo_modulation::{set_menu_enum, set_menu_number};
@@ -221,6 +221,16 @@ fn back_in_ms_each_length_keeps_the_time_its_note_played() {
     assert_eq!(
         runner.play_fx_selected.params["sweepInMs"], 8_000,
         "a 4/1 at 60 BPM stops at Sweep In's 8 s"
+    );
+
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    assert!(runner.set_transport_bpm(90.0));
+    set_menu_enum(&mut runner, "play.fx.type", "dub_throw");
+    set_menu_number(&mut runner, "play.fx.dub_throw.delayNote", 5);
+    set_menu_number(&mut runner, "play.fx.dub_throw.delayMode", 0);
+    assert_eq!(
+        runner.play_fx_selected.params["delayMs"], 333,
+        "a dub throw's 1/8 at 90 BPM"
     );
 }
 
