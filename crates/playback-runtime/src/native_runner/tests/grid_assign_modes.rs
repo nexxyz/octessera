@@ -7,6 +7,7 @@ fn drum_runner() -> NativeRunner {
     let mut payload = runner.config_payload();
     payload["runtimeConfig"]["instruments"][0]["type"] = json!("drum");
     payload["runtimeConfig"]["instruments"][1]["type"] = json!("midi_drum");
+    payload["runtimeConfig"]["instruments"][2]["type"] = json!("sampler");
     runner.apply_config_payload(payload).unwrap();
     runner.display.oled_mode = NativeOledMode::Normal;
     runner.display.oled_splash_text.clear();
@@ -60,10 +61,10 @@ fn entering_an_assign_mode_replaces_the_previous_one() {
         ),
         (
             PlatformAction::SampleAssign {
-                instrument_slot: 3,
+                instrument_slot: 2,
                 sample_slot: 1,
             },
-            GridAssign::Sample { slot: 3 },
+            GridAssign::Sample { slot: 2 },
         ),
         (
             PlatformAction::DrumAssign { slot: 0, voice: 4 },
@@ -103,7 +104,7 @@ fn one_back_press_leaves_any_assign_mode_and_keeps_the_menu_where_it_was() {
         enter(
             &mut runner,
             PlatformAction::SampleAssign {
-                instrument_slot: 3,
+                instrument_slot: 2,
                 sample_slot: 0,
             },
         );
@@ -193,8 +194,6 @@ fn opening_a_play_page_leaves_the_patch_unchanged() {
 #[test]
 fn assign_stamps_the_voice_or_sample_slot_selected_now() {
     let mut runner = drum_runner();
-    runner.edit_menu_key("instruments.2.type", 1).unwrap();
-    runner.rebuild_menu();
     assert_eq!(runner.instruments[2].kind, InstrumentType::Sampler);
 
     let assign = format!("drum.assign.0.{}", runner.drum_selected_voices[0]);
@@ -236,4 +235,20 @@ fn assign_stamps_the_voice_or_sample_slot_selected_now() {
         .map(|tile| tile.sample_slot);
     assert_eq!(runner.instruments[2].selected_sample_slot, 3);
     assert_eq!(stamped, Some(3));
+}
+
+/// A Sample Assign on an instrument that is not a Sampler enters no assign mode, as a Drum
+/// Assign on a non-Drum does.
+#[test]
+fn sample_assign_on_a_non_sampler_does_nothing() {
+    let mut runner = drum_runner();
+    enter(
+        &mut runner,
+        PlatformAction::SampleAssign {
+            instrument_slot: 3,
+            sample_slot: 9,
+        },
+    );
+    assert_eq!(runner.grid_assign, None);
+    assert!(runner.display.toast.is_none());
 }

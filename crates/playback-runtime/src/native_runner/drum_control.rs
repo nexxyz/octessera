@@ -4,6 +4,21 @@ use crate::native_runner::InstrumentType;
 use crate::protocol::TileHit;
 
 impl NativeRunner {
+    /// Selects voice `voice` of Drum kit `slot` as its Voice row does, the rows following;
+    /// whether it changed.
+    pub(super) fn select_drum_voice(&mut self, slot: usize, voice: usize) -> bool {
+        let is_drum = self
+            .instruments
+            .get(slot)
+            .is_some_and(|instrument| instrument.kind == InstrumentType::Drum);
+        if !is_drum || voice >= 8 || self.drum_selected_voices[slot] == voice {
+            return false;
+        }
+        self.drum_selected_voices[slot] = voice;
+        self.show_instrument_rows_keeping_cursor(slot);
+        true
+    }
+
     pub(super) fn enter_drum_assign(&mut self, slot: usize, voice: usize) {
         if self
             .instruments
@@ -13,35 +28,11 @@ impl NativeRunner {
         {
             return;
         }
-        if self.drum_selected_voices[slot] != voice {
-            self.drum_selected_voices[slot] = voice;
-            self.show_instrument_rows_keeping_cursor(slot);
+        if self.select_drum_voice(slot, voice) {
             self.rebase_and_recompose_modulation_key(&format!("instruments.{slot}.drum.voice"));
         }
         self.grid_assign = Some(GridAssign::Drum { slot });
         self.show_toast(format!("V{}: press tiles to assign", voice + 1));
-    }
-
-    /// Selects Sample Slot `sample_slot` of sampler `slot` as its row does, for an Assign that
-    /// stamps it.
-    pub(super) fn select_sample_slot(&mut self, slot: usize, sample_slot: usize) {
-        let Some(instrument) = self
-            .instruments
-            .get_mut(slot)
-            .filter(|instrument| instrument.kind == InstrumentType::Sampler)
-        else {
-            return;
-        };
-        let sample_slot = sample_slot.min(7);
-        if instrument.selected_sample_slot == sample_slot {
-            return;
-        }
-        instrument.selected_sample_slot = sample_slot;
-        self.show_sampler_rows_for_slot(slot);
-        self.rebase_and_recompose_modulation_key(&format!(
-            "instruments.{slot}.sample.selectedSlot"
-        ));
-        self.mark_fast_autosave_dirty();
     }
 
     pub(super) fn preview_drum_voice(&mut self, slot: usize, voice: usize) {

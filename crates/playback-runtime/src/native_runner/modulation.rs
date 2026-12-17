@@ -352,22 +352,7 @@ impl NativeRunner {
             .and_then(|number| number.parse::<usize>().ok())
             .and_then(|number| number.checked_sub(1))
             .filter(|voice| *voice < 8);
-        let is_drum = self
-            .instruments
-            .get(index)
-            .is_some_and(|instrument| instrument.kind == super::InstrumentType::Drum);
-        let (Some(voice), true) = (voice, is_drum) else {
-            return false;
-        };
-        let Some(selected) = self.drum_selected_voices.get_mut(index) else {
-            return false;
-        };
-        if *selected == voice {
-            return false;
-        }
-        *selected = voice;
-        self.show_instrument_rows_keeping_cursor(index);
-        true
+        voice.is_some_and(|voice| self.select_drum_voice(index, voice))
     }
 
     pub(super) fn reset_global_lfo_phases(&mut self) {
