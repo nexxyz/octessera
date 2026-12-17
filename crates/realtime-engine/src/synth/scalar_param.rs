@@ -103,14 +103,18 @@ voice_param_ids!(PluckParamId {
     FilterEnvReleaseMs => "pluck.filterEnv.releaseMs",
 });
 
-// A slot's Vibrato, which every internal voice of the slot follows; Enabled takes `1` on and
-// `0` off, Rate hundredths of a hertz.
+// A slot's Vibrato, which every internal voice of the slot follows; Enabled and Phase Lock take
+// `1` on and `0` off, Rate hundredths of a hertz, Rate Mode `0` for Hz and `1` for the note
+// Rate Pulses long on the tempo clock.
 voice_param_ids!(VibratoParamId {
     Enabled => "vibrato.enabled",
     DepthCents => "vibrato.depthCents",
     RateHz => "vibrato.rateHz",
     DelayMs => "vibrato.delayMs",
     PhaseDeg => "vibrato.phaseDeg",
+    RateMode => "vibrato.rateMode",
+    RatePulses => "vibrato.ratePulses",
+    PhaseLock => "vibrato.phaseLock",
 });
 
 // A slot's Glide and Unison, which its new notes follow; Legato takes `1` and Always `0`.

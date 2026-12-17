@@ -88,6 +88,7 @@ pub(super) fn sum_synth_voice(
             revision: context.revisions[slot],
             mods: context.mods[slot],
             level_ramp: context.level_ramps[slot],
+            beat: context.beat,
         },
         voice_block,
     );
@@ -106,7 +107,7 @@ pub(super) fn sum_sample_voice(
     let sample_rate = context.sample_rate;
     if let Some(mods) = context.mods.get(voice.instrument_slot as usize) {
         let audible = frames.saturating_sub(voice.start_delay as usize);
-        voice.follow_slot_mods(*mods, audible, sample_rate);
+        voice.follow_slot_mods(*mods, &context.beat, audible, sample_rate);
     }
     let rendered = render_sample_voice_block(voice, frames, sample_rate, voice_block);
     #[cfg(test)]
@@ -210,6 +211,7 @@ mod tests {
             SampleSourceContext {
                 sample_rate: 48_000,
                 mods: engine.mods,
+                beat: context.beat,
             },
             &mut voice_block,
             &mut sum,

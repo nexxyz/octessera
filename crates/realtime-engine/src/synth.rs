@@ -95,7 +95,7 @@ pub use types::{
 pub use unison::{UnisonConfig, UNISON_DETUNE_CENTS_MAX, UNISON_VOICES_MAX};
 pub use vibrato::{
     VibratoConfig, VIBRATO_DELAY_MS_MAX, VIBRATO_DEPTH_CENTS_MAX, VIBRATO_PHASE_DEG_MAX,
-    VIBRATO_RATE_CENTI_HZ,
+    VIBRATO_RATE_CENTI_HZ, VIBRATO_RATE_PULSES,
 };
 pub use voicing_config::VoicingConfig;
 

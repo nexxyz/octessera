@@ -102,6 +102,7 @@ impl SampleVoice {
     pub(super) fn follow_slot_mods(
         &mut self,
         mods: InstrumentMod,
+        beat: &crate::synth::tempo_clock::Beat,
         frames: usize,
         sample_rate: u32,
     ) {
@@ -109,6 +110,7 @@ impl SampleVoice {
             crate::synth::vibrato::voice_pitch_st(
                 mods.bend_st,
                 &mods.vibrato,
+                beat,
                 &mut self.vibrato,
                 frames,
                 sample_rate,

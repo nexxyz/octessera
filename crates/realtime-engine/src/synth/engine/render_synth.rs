@@ -43,6 +43,7 @@ impl SynthEngine {
             revision: self.synth_render_revisions[slot_idx],
             mods: self.mods[slot_idx],
             level_ramp: None,
+            beat: self.tempo_clock.beat_at(frame_sample_clock),
         };
         let mut sample = 0.0;
         let mut active = false;

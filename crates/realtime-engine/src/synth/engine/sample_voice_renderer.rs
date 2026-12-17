@@ -9,6 +9,7 @@ use super::sample_voice_loop::{
 pub(super) struct SampleSourceContext {
     pub(super) sample_rate: u32,
     pub(super) mods: [InstrumentMod; INSTRUMENT_SLOT_COUNT],
+    pub(super) beat: crate::synth::tempo_clock::Beat,
 }
 
 /// The frame path, which picks the voice's cursor every frame; the block paths pick it once.

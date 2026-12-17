@@ -342,3 +342,98 @@ fn a_high_plucked_note_at_the_widest_fastest_vibrato_stays_finite_and_smooth() {
         largest_jump(&plain)
     );
 }
+
+fn renders_match(a: &[f32], b: &[f32]) -> bool {
+    a.len() == b.len() && a.iter().zip(b).all(|(a, b)| a.to_bits() == b.to_bits())
+}
+
+/// A slot saved before Rate Mode, Rate Note and Phase Lock renders as one with them at their
+/// defaults, and an unlocked 1/4 at the clock's 120 BPM as Rate 2 Hz, on every voice type.
+#[test]
+fn hz_mode_and_an_unlocked_note_at_120_render_as_before_on_every_voice_type() {
+    let saved = |vibrato: serde_json::Value| {
+        serde_json::from_value::<crate::synth::VibratoConfig>(vibrato).unwrap()
+    };
+    let before = saved(serde_json::json!({ "enabled": true, "depthCents": 60, "rateHz": 200 }));
+    let defaults = saved(serde_json::json!({
+        "enabled": true, "depthCents": 60, "rateHz": 200,
+        "rateMode": 0, "ratePulses": 6, "phaseLock": true,
+    }));
+    assert_eq!(before, defaults);
+    for kind in KINDS {
+        let hz = chord_render(
+            kind,
+            &[
+                (VibratoParamId::Enabled, 1.0),
+                (VibratoParamId::DepthCents, 60.0),
+                (VibratoParamId::RateHz, 200.0),
+            ],
+        );
+        let note = chord_render(
+            kind,
+            &[
+                (VibratoParamId::Enabled, 1.0),
+                (VibratoParamId::DepthCents, 60.0),
+                (VibratoParamId::RateMode, 1.0),
+                (VibratoParamId::RatePulses, 24.0),
+                (VibratoParamId::PhaseLock, 0.0),
+            ],
+        );
+        assert!(renders_match(&hz, &note), "{kind}");
+    }
+}
+
+#[test]
+fn a_locked_note_moves_every_voice_type_on_the_beat() {
+    for kind in KINDS {
+        let mut engine = engine_for(kind);
+        set_vibrato(
+            &mut engine,
+            &[
+                (VibratoParamId::Enabled, 1.0),
+                (VibratoParamId::RateMode, 1.0),
+                (VibratoParamId::RatePulses, 24.0),
+            ],
+        );
+        render(&mut engine, 30);
+        play_chord(&mut engine, kind);
+        let late = render(&mut engine, 100);
+        let unlocked = chord_render(
+            kind,
+            &[
+                (VibratoParamId::Enabled, 1.0),
+                (VibratoParamId::RateMode, 1.0),
+                (VibratoParamId::RatePulses, 24.0),
+                (VibratoParamId::PhaseLock, 0.0),
+            ],
+        );
+        assert!(late.iter().all(|sample| sample.is_finite()), "{kind}");
+        assert!(!renders_match(&late, &unlocked[..late.len()]), "{kind}");
+    }
+}
+
+#[test]
+fn locked_synth_notes_started_apart_share_their_pitch_offset_every_block() {
+    let mut engine = engine_for("synth");
+    set_vibrato(
+        &mut engine,
+        &[
+            (VibratoParamId::Enabled, 1.0),
+            (VibratoParamId::DepthCents, 50.0),
+            (VibratoParamId::RateMode, 1.0),
+            (VibratoParamId::RatePulses, 6.0),
+        ],
+    );
+    engine.note_on(0, 60, 110, 5_000);
+    render(&mut engine, 47);
+    engine.note_on(0, 64, 110, 5_000);
+    for block in 0..200 {
+        render(&mut engine, 1);
+        let lanes = engine.synth_voice_pool.slot_lanes(0).unwrap().to_vec();
+        let [first, second] = lanes[..] else {
+            panic!("two voices");
+        };
+        let bend = |lane| engine.synth_voice_pool.lane(lane).unwrap().bend_st;
+        assert_eq!(bend(first).to_bits(), bend(second).to_bits(), "{block}");
+    }
+}

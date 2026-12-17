@@ -106,6 +106,7 @@ fn finished_voices_stop_rendering_and_leave_their_slot_lanes_on_compaction() {
             SampleSourceContext {
                 sample_rate: 48_000,
                 mods: engine.mods,
+                beat: synth_context.beat,
             },
             &mut voice_block,
             &mut sum,

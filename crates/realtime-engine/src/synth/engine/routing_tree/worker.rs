@@ -213,7 +213,7 @@ impl RoutingTreeWorkerContext {
 
 pub(in crate::synth::engine) fn render_owner(
     owner: &mut OwnerEnvelope,
-    context: RoutingTreeWorkerContext,
+    mut context: RoutingTreeWorkerContext,
     stamp: WorkStamp,
 ) -> Result<u16, ()> {
     if owner.parity >= ROUTING_TREE_WORKER_COUNT
@@ -260,6 +260,7 @@ pub(in crate::synth::engine) fn render_owner(
         let Some(source_bank) = routing.source_bank.as_mut() else {
             return Err(());
         };
+        context.synth_context.beat = context.tempo_clock.beat_at(stamp.base_sample_clock);
         render_routing_tree_sources(
             source_bank,
             stamp.frames,

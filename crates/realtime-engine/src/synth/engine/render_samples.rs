@@ -227,7 +227,8 @@ impl SynthEngine {
             };
             debug_assert_eq!(voice.instrument_slot as usize, slot);
             let audible = usize::from(voice.start_delay == 0);
-            voice.follow_slot_mods(self.mods[slot], audible, self.sample_rate);
+            let beat = self.tempo_clock.beat_at(self.sample_clock);
+            voice.follow_slot_mods(self.mods[slot], &beat, audible, self.sample_rate);
             voice.shape.tick_pending_release(self.sample_rate);
             let sample = if voice.start_delay > 0 {
                 voice.start_delay -= 1;

@@ -17,6 +17,7 @@ impl SynthEngine {
             revisions: self.synth_render_revisions,
             mods: self.mods,
             level_ramps: self.instrument_param_glides.level_ramps,
+            beat: self.tempo_clock.beat_at(self.sample_clock),
         }
     }
 
@@ -88,6 +89,7 @@ impl SynthEngine {
             return;
         }
         self.advance_instrument_param_glides(frames);
+        let beat = self.tempo_clock.beat_at(self.sample_clock);
         let scratch = &mut self.block_slot_scratch;
         executor.render_sample_sources(
             frames,
@@ -95,6 +97,7 @@ impl SynthEngine {
             SampleSourceContext {
                 sample_rate: self.sample_rate,
                 mods: self.mods,
+                beat,
             },
             SourceRenderOutput {
                 slot_out: &mut scratch.slot_out,
@@ -114,6 +117,7 @@ impl SynthEngine {
                 revisions: self.synth_render_revisions,
                 mods: self.mods,
                 level_ramps: self.instrument_param_glides.level_ramps,
+                beat,
             },
             SourceRenderOutput {
                 slot_out: &mut scratch.slot_out,

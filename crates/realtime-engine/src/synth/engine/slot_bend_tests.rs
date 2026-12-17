@@ -128,14 +128,15 @@ fn a_sample_voice_steps_by_the_bend_ratio_and_is_exactly_unbent_at_zero() {
     let mut voice = sample_voice::SampleVoice::off();
     voice.step = 1.0;
     let mut mods = InstrumentMod::new();
+    let beat = crate::synth::tempo_clock::TempoClock::new(48_000).beat_at(0);
     mods.bend_st = 12.0;
-    voice.follow_slot_mods(mods, 128, 48_000);
+    voice.follow_slot_mods(mods, &beat, 128, 48_000);
     assert_eq!(voice.bent_step(), 2.0);
     mods.bend_st = 2.0;
-    voice.follow_slot_mods(mods, 128, 48_000);
+    voice.follow_slot_mods(mods, &beat, 128, 48_000);
     assert_eq!(voice.bent_step(), f64::from(2.0_f32 / 12.0).exp2());
     mods.bend_st = 0.0;
-    voice.follow_slot_mods(mods, 128, 48_000);
+    voice.follow_slot_mods(mods, &beat, 128, 48_000);
     assert_eq!(voice.bent_step(), 1.0);
 }
 
