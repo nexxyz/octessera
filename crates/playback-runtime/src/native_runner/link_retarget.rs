@@ -175,19 +175,18 @@ impl NativeRunner {
                             value: 64,
                         });
                 }
-            } else if cutoff || resonance {
-                let value = match (cutoff, resonance) {
-                    (true, false) => 74,
-                    (false, true) => 71,
-                    _ => 0,
-                };
-                self.pending_note_offs
-                    .audio
-                    .push(platform_core::MusicalEvent::Cc {
-                        channel: slot as u8,
-                        controller: realtime_engine::synth::FORGET_FILTER_CC,
-                        value,
-                    });
+            } else {
+                for (forget, value) in [(cutoff, 74), (resonance, 71)] {
+                    if forget {
+                        self.pending_note_offs
+                            .audio
+                            .push(platform_core::MusicalEvent::Cc {
+                                channel: slot as u8,
+                                controller: realtime_engine::synth::FORGET_FILTER_CC,
+                                value,
+                            });
+                    }
+                }
             }
             if bend {
                 self.resend_slot_bend(slot);
