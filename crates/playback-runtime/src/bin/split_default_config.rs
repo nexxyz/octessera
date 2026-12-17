@@ -34,10 +34,13 @@ fn main() -> ExitCode {
 fn split_to_directory(full: &Value, output_dir: &Path) -> Result<(), String> {
     let documents = split_system_patch_documents(full)
         .map_err(|error| format!("input config is invalid: {error}"))?;
-    let system_bytes = serde_json::to_vec_pretty(&documents.system)
+    let mut system_bytes = serde_json::to_vec_pretty(&documents.system)
         .map_err(|error| format!("cannot serialize System document: {error}"))?;
-    let patch_bytes = serde_json::to_vec_pretty(&documents.patch)
+    let mut patch_bytes = serde_json::to_vec_pretty(&documents.patch)
         .map_err(|error| format!("cannot serialize Patch document: {error}"))?;
+
+    system_bytes.push(b'\n');
+    patch_bytes.push(b'\n');
 
     let output_exists = validate_output_directory(output_dir)?;
     if !output_exists {
