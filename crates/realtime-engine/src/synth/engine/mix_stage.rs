@@ -1,6 +1,7 @@
 use super::super::dsp_config::BusIdleThreshold;
 use super::super::fx_params::{DuckSource, FxBusParams};
 use super::super::signal_tap::{SignalSource, SignalTap};
+use super::super::tempo_clock::Beat;
 use super::super::types::{MomentaryFxTarget, BUS_COUNT, BUS_SLOTS_PER_BUS, INSTRUMENT_SLOT_COUNT};
 use super::bus_chain_owner::{BusChainBlockScratch, BusChainFrameOutput, BusChainOwner};
 use super::control::MOMENTARY_FX_CAPACITY;
@@ -29,8 +30,8 @@ pub(super) struct MixStageContext<'a> {
     pub(super) fx_activity_hold_frames: u32,
     pub(super) signal: Option<SignalSource>,
     pub(super) signal_tap: &'static SignalTap,
-    /// The tempo clock's tempo at the block's first frame.
-    pub(super) tempo_bpm: f32,
+    /// The tempo clock at the block's first frame.
+    pub(super) tempo: Beat,
 }
 
 /// One block's rendered sources and where the pass mixes them. `left`, `right` and `bus_active`
@@ -108,7 +109,7 @@ pub(super) fn stage_mix_block(
         .iter_mut()
         .filter(|fx| fx.target != MomentaryFxTarget::Global)
     {
-        fx.voice.follow_tempo(context.tempo_bpm);
+        fx.voice.follow_tempo(context.tempo.bpm);
     }
     let duck_slots = duck_slots(context, buses)?;
     let any_duck = duck_slots.iter().flatten().any(|duck| *duck);
@@ -207,7 +208,7 @@ fn mix_bus_output(
         scratch,
         spread,
     } = lane;
-    chain.follow_tempo(context.tempo_bpm, context.sample_rate);
+    chain.follow_tempo(&context.tempo, context.sample_rate);
     let cost = chain.process_block(
         scratch,
         input,

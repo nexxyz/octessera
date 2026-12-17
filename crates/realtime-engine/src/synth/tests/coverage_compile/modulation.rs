@@ -9,7 +9,12 @@ fn compiles_fx_bus_params_with_expected_defaults_and_clamps() {
             ("depthPct".to_string(), json!(150.0)),
         ]),
     )) {
-        FxBusParams::Tremolo { rate_hz, depth } => {
+        FxBusParams::Tremolo {
+            rate_hz,
+            rate_sync,
+            depth,
+        } => {
+            assert_eq!((rate_sync.mode, rate_sync.lock), (0, true));
             assert_close(rate_hz, 40.0);
             assert_close(depth, 1.0);
         }
@@ -99,10 +104,12 @@ fn compiles_fx_bus_params_with_expected_defaults_and_clamps() {
         FxBusParams::FilterLfo {
             kind,
             rate_hz,
+            rate_sync,
             depth,
             center_hz,
             q,
         } => {
+            assert_eq!((rate_sync.mode, rate_sync.lock), (0, true));
             assert!(matches!(kind, FilterLfoKind::FilterLfo));
             assert_close(rate_hz, 0.02);
             assert_close(depth, 0.35);
@@ -155,8 +162,10 @@ fn compiles_fx_bus_params_with_expected_defaults_and_clamps() {
         FxBusParams::Glitch {
             chance,
             slice_ms,
+            slice_sync,
             mix,
         } => {
+            assert_eq!((slice_sync.mode, slice_sync.lock), (0, false));
             assert_close(chance, 0.25);
             assert_close(slice_ms, 5.0);
             assert_close(mix, 1.0);
@@ -171,7 +180,12 @@ fn compiles_fx_bus_params_with_expected_defaults_and_clamps() {
             ("depthPct".to_string(), json!(75.0)),
         ]),
     )) {
-        FxBusParams::AutoPan { rate_hz, depth } => {
+        FxBusParams::AutoPan {
+            rate_hz,
+            rate_sync,
+            depth,
+        } => {
+            assert_eq!((rate_sync.mode, rate_sync.lock), (0, true));
             assert_close(rate_hz, 20.0);
             assert_close(depth, 0.75);
         }

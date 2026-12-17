@@ -1,12 +1,14 @@
 use super::super::fx::fx_bus_state_from_params;
 use super::render_routing::{render_bus_stereo_output, FxBusOutputSpreadState};
 use super::*;
+use crate::synth::fx_params::ClockSync;
 
 const SAMPLE_RATE: u32 = 48_000;
 
 fn auto_pan_chain(depth: f32) -> BusChainOwner {
     let params = FxBusParams::AutoPan {
         rate_hz: 1.0,
+        rate_sync: ClockSync::FIXED,
         depth,
     };
     BusChainOwner::new(

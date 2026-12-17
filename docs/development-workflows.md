@@ -164,9 +164,11 @@ full and every other block only where it differs from that type's code
 defaults; loading fills the rest from the defaults
 (`native_runner/typed_slot_documents.rs`; a behavior fills its own).
 
-- A new setting in a type's block needs an `added_config_keys.rs` entry only
-  for the stores that saved that type as the active one; an inactive block
-  fills it from the defaults.
+- A new setting in an FX slot's or the Play FX editor's type block needs no
+  `added_config_keys.rs` entry: loading fills every block, the playing type's
+  too, from that type's defaults (Play FX stamps fill theirs in
+  `added_config_keys.rs`). An instrument's playing type block still needs an
+  entry; its inactive blocks fill from the defaults.
 - A new type needs a block name that no sibling member of the slot already
   uses (`type`, `behaviorId`, `savedState`, `stepRate`, `seeded`, `fxType`,
   `targetKey`); `typed_slot_memory.rs` checks it.

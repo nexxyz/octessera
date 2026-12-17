@@ -1,3 +1,4 @@
+use crate::synth::fx_params::ClockSync;
 use super::super::fx::{fx_bus_state_from_params, FxBusState, MasterFxState};
 use super::super::fx_param::{FxParamId, FxParamMutation};
 use super::super::fx_params::ModDelayKind;
@@ -176,16 +177,22 @@ fn routing_tree_scalar_control_returns_the_same_owner_pair() {
 fn prepared_delay_geometry_grows_and_declines_without_callback_resize() {
     let small = FxBusParams::Delay {
         time_ms: 10.0,
-        time_mode: 0,
-        time_pulses: 12.0,
+        time_sync: ClockSync {
+            pulses: 12.0,
+            lock: false,
+            ..ClockSync::FIXED
+        },
         feedback: 0.2,
         mix: 0.3,
         spread: 0.0,
     };
     let large = FxBusParams::Delay {
         time_ms: 40.0,
-        time_mode: 0,
-        time_pulses: 12.0,
+        time_sync: ClockSync {
+            pulses: 12.0,
+            lock: false,
+            ..ClockSync::FIXED
+        },
         feedback: 0.2,
         mix: 0.3,
         spread: 0.0,
@@ -195,7 +202,7 @@ fn prepared_delay_geometry_grows_and_declines_without_callback_resize() {
 
     let small = FxBusParams::ModDelay {
         kind: ModDelayKind::Chorus,
-        rate_hz: 0.8,
+        rate_hz: 0.8, rate_sync: ClockSync::FIXED,
         depth_ms: 4.0,
         base_ms: 8.0,
         feedback: 0.2,
@@ -203,7 +210,7 @@ fn prepared_delay_geometry_grows_and_declines_without_callback_resize() {
     };
     let large = FxBusParams::ModDelay {
         kind: ModDelayKind::Chorus,
-        rate_hz: 0.8,
+        rate_hz: 0.8, rate_sync: ClockSync::FIXED,
         depth_ms: 20.0,
         base_ms: 30.0,
         feedback: 0.2,

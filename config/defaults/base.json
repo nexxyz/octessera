@@ -6091,7 +6091,9 @@
             "duck": {
               "amountPct": 55,
               "attackMs": 8,
+              "releaseMode": 0,
               "releaseMs": 100,
+              "releaseNote": 5,
               "source": "I2",
               "sourceTap": "pre",
               "threshold": 0.3
@@ -6142,7 +6144,9 @@
             "duck": {
               "amountPct": 55,
               "attackMs": 8,
+              "releaseMode": 0,
               "releaseMs": 100,
+              "releaseNote": 5,
               "source": "I2",
               "sourceTap": "pre",
               "threshold": 0.3

@@ -1,6 +1,7 @@
 use super::*;
 use crate::synth::fx::algorithms::REVERB_COMB_LENGTHS;
 use crate::synth::fx::fx_bus_state_from_params;
+use crate::synth::fx_params::ClockSync;
 use crate::synth::fx_params::ModDelayKind;
 
 const SAMPLE_RATE: u32 = 48_000;
@@ -54,8 +55,11 @@ fn delay_repeats_an_impulse_each_delay_time_scaled_by_feedback_and_mix() {
     let (feedback, mix) = (0.5, 0.4);
     let params = FxBusParams::Delay {
         time_ms: 10.0,
-        time_mode: 0,
-        time_pulses: 12.0,
+        time_sync: ClockSync {
+            pulses: 12.0,
+            lock: false,
+            ..ClockSync::FIXED
+        },
         feedback,
         mix,
         spread: 0.0,
@@ -72,8 +76,11 @@ fn delay_repeats_an_impulse_each_delay_time_scaled_by_feedback_and_mix() {
 fn a_delay_between_two_frames_splits_the_impulse_between_them() {
     let params = FxBusParams::Delay {
         time_ms: 480.5 / 48.0,
-        time_mode: 0,
-        time_pulses: 12.0,
+        time_sync: ClockSync {
+            pulses: 12.0,
+            lock: false,
+            ..ClockSync::FIXED
+        },
         feedback: 0.0,
         mix: 1.0,
         spread: 0.0,
@@ -91,6 +98,7 @@ fn mod_delay_without_depth_is_a_fixed_delay_at_the_base_time() {
     let params = FxBusParams::ModDelay {
         kind: ModDelayKind::Chorus,
         rate_hz: 0.8,
+        rate_sync: ClockSync::FIXED,
         depth_ms: 0.0,
         base_ms: 5.0,
         feedback,
@@ -110,6 +118,7 @@ fn vibrato_delay_time_follows_the_lfo_between_base_and_base_plus_depth() {
     let params = FxBusParams::ModDelay {
         kind: ModDelayKind::Vibrato,
         rate_hz,
+        rate_sync: ClockSync::FIXED,
         depth_ms,
         base_ms,
         feedback: 0.0,
@@ -213,6 +222,7 @@ fn glitch(chance: f32, slice_ms: f32, mix: f32) -> FxBusParams {
     FxBusParams::Glitch {
         chance,
         slice_ms,
+        slice_sync: ClockSync::FIXED,
         mix,
     }
 }

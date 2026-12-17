@@ -83,6 +83,9 @@ pub(super) fn fx_default_params(slot_type: &str) -> Value {
         .collect::<serde_json::Map<_, _>>();
     for group in super::timing_rows::timing_groups(TimingSection::Fx, slot_type) {
         params.insert(group.mode.into(), json!(0));
+        if let Some(lock) = group.lock {
+            params.insert(lock.into(), json!(true));
+        }
     }
     if slot_type == "duck" {
         params.insert("source".into(), json!("I1"));

@@ -9,6 +9,7 @@ use super::super::types::{
 };
 use super::bus_chain_owner::fx_kind_cost;
 use super::*;
+use crate::synth::fx_params::ClockSync;
 
 #[test]
 fn cost_table_is_exhaustive_and_worker_capacity_is_symbolic() {
@@ -43,6 +44,7 @@ fn exact_threshold_requires_exact_zero() {
         0,
         [FxBusParams::Tremolo {
             rate_hz: 1.0,
+            rate_sync: ClockSync::FIXED,
             depth: 0.0,
         }; BUS_SLOTS_PER_BUS],
         std::array::from_fn(|_| FxBusState::None),
@@ -61,12 +63,16 @@ fn every_persistent_fx_owner_path_is_bit_exact_to_the_slot_kernel() {
         FxBusParams::None,
         FxBusParams::Tremolo {
             rate_hz: 2.0,
+            rate_sync: ClockSync::FIXED,
             depth: 0.5,
         },
         FxBusParams::Delay {
             time_ms: 20.0,
-            time_mode: 0,
-            time_pulses: 12.0,
+            time_sync: ClockSync {
+                pulses: 12.0,
+                lock: false,
+                ..ClockSync::FIXED
+            },
             feedback: 0.2,
             mix: 0.3,
             spread: 0.7,
@@ -74,6 +80,7 @@ fn every_persistent_fx_owner_path_is_bit_exact_to_the_slot_kernel() {
         FxBusParams::ModDelay {
             kind: ModDelayKind::Chorus,
             rate_hz: 0.5,
+            rate_sync: ClockSync::FIXED,
             depth_ms: 3.0,
             base_ms: 8.0,
             feedback: 0.0,
@@ -82,6 +89,7 @@ fn every_persistent_fx_owner_path_is_bit_exact_to_the_slot_kernel() {
         FxBusParams::FilterLfo {
             kind: FilterLfoKind::FilterLfo,
             rate_hz: 0.5,
+            rate_sync: ClockSync::FIXED,
             depth: 0.7,
             center_hz: 1_000.0,
             q: 0.8,
@@ -94,10 +102,12 @@ fn every_persistent_fx_owner_path_is_bit_exact_to_the_slot_kernel() {
         FxBusParams::Glitch {
             chance: 1.0,
             slice_ms: 10.0,
+            slice_sync: ClockSync::FIXED,
             mix: 0.6,
         },
         FxBusParams::AutoPan {
             rate_hz: 0.5,
+            rate_sync: ClockSync::FIXED,
             depth: 1.0,
         },
         FxBusParams::Duck {
@@ -107,6 +117,7 @@ fn every_persistent_fx_owner_path_is_bit_exact_to_the_slot_kernel() {
             amount: 0.6,
             attack_ms: 5.0,
             release_ms: 20.0,
+            release_sync: ClockSync::FIXED,
         },
         FxBusParams::Saturator {
             drive: 2.0,
@@ -235,6 +246,7 @@ fn duck_reads_pre_chain_inputs_independently_of_bus_processing_order() {
         amount: 0.8,
         attack_ms: 1.0,
         release_ms: 10.0,
+        release_sync: ClockSync::FIXED,
     };
     let snapshot = [0.4, 0.8];
     let mut first = BusChainOwner::new(
@@ -305,8 +317,11 @@ fn slot_and_threshold_changes_reset_only_quiet_observation() {
     owner.quiet_frames = 12;
     let params = FxBusParams::Delay {
         time_ms: 2.0,
-        time_mode: 0,
-        time_pulses: 12.0,
+        time_sync: ClockSync {
+            pulses: 12.0,
+            lock: false,
+            ..ClockSync::FIXED
+        },
         feedback: 0.2,
         mix: 0.5,
         spread: 0.0,
@@ -332,8 +347,11 @@ fn parking_does_not_advance_or_reset_state_for_delay_reverb_glitch_or_vinyl() {
     let params = [
         FxBusParams::Delay {
             time_ms: 2.0,
-            time_mode: 0,
-            time_pulses: 12.0,
+            time_sync: ClockSync {
+                pulses: 12.0,
+                lock: false,
+                ..ClockSync::FIXED
+            },
             feedback: 0.7,
             mix: 0.6,
             spread: 0.0,
@@ -346,6 +364,7 @@ fn parking_does_not_advance_or_reset_state_for_delay_reverb_glitch_or_vinyl() {
         FxBusParams::Glitch {
             chance: 1.0,
             slice_ms: 8.0,
+            slice_sync: ClockSync::FIXED,
             mix: 0.8,
         },
         FxBusParams::Vinyl {

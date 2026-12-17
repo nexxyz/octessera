@@ -1,6 +1,6 @@
 use super::canonical::{
-    array_field, bool_field, enum_value, number_value, object_field, object_value, string_field,
-    unsigned_field,
+    array_field, bool_field, bool_value, enum_value, number_value, object_field, object_value,
+    string_field, unsigned_field,
 };
 use super::Value;
 use crate::native_runner::fx_param_specs::{fx_param_spec, FxParam};
@@ -103,6 +103,10 @@ fn validate_fx_params(
                 return Err(format!("{value_path} is not valid for {slot_type}"));
             }
             enum_value(value, &value_path, &["pre", "post"])?;
+        } else if timing_group(TimingSection::Fx, slot_type, key)
+            .is_some_and(|group| group.lock == Some(key))
+        {
+            bool_value(value, &value_path)?;
         } else if timing_group(TimingSection::Fx, slot_type, key)
             .is_some_and(|group| group.mode == key)
         {

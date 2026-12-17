@@ -3,9 +3,10 @@
 //! scale, and sound different from the other two.
 use crate::synth::fx::{
     fx_bus_state_from_params, master_fx_state_from_params, process_fx_bus_slot,
-    process_master_fx_slot, FxBusState,
+    process_master_fx_slot, FxBusState, SyncedRates,
 };
 use crate::synth::fx_params::compile_fx_bus_params;
+use crate::synth::tempo_clock::Beat;
 use crate::synth::{fx_param_saved_range, FxBusSlotConfig, FxParamId};
 use serde_json::json;
 use std::collections::BTreeMap;
@@ -43,10 +44,23 @@ const GLOBAL_TYPES: [&str; 6] = [
     "bitcrusher",
 ];
 const COMPILED_KEYS: [&str; 2] = ["depthMs", "baseMs"];
-/// Settings the swept ones need to be heard: a flat EQ ignores its Mid Freq, Mid Q and Mix.
-const CONTEXT: [(&str, &str, f32); 1] = [("eq", "midGainDb", 9.0)];
+/// Settings the swept ones need to be heard: a flat EQ ignores its Mid Freq, Mid Q and Mix, and
+/// at 8% Chance a Glitch of 1/16 or longer never repeats in the render.
+const CONTEXT: [(&str, &str, f32); 2] = [("eq", "midGainDb", 9.0), ("glitch", "chancePct", 50.0)];
+/// A note's pulses and Phase Lock sound only with their Mode on Note, so they sweep there.
+const NOTE_MODE: [(&str, &str); 5] = [
+    ("timePulses", "timeMode"),
+    ("ratePulses", "rateMode"),
+    ("phaseLock", "rateMode"),
+    ("slicePulses", "sliceMode"),
+    ("releasePulses", "releaseMode"),
+];
+/// The tempo clock's pulse rate at the sweep's 120 BPM.
+const PULSES_PER_SECOND: f64 = 48.0;
+/// The sweep resolves the clock-timed values once per this many frames, as a block does.
+const BLOCK_FRAMES: usize = 64;
 /// Findings accepted on purpose: the check each option is let off, with the reason.
-const EXCUSED: [(&str, &str, &str, &str); 4] = [
+const EXCUSED: [(&str, &str, &str, &str); 5] = [
     (
         "delay",
         "spreadPct",
@@ -60,10 +74,16 @@ const EXCUSED: [(&str, &str, &str, &str); 4] = [
         "deliberate: note mode lands on 1/8 at 120 BPM, the 250 ms default; delay_clock_tests cover it",
     ),
     (
-        "delay",
-        "timePulses",
+        "tremolo",
+        "rateMode",
         "sound the same",
-        "deliberate: the sweep plays ms mode, where the note is silent; delay_clock_tests cover it",
+        "deliberate: note mode runs 1/8 at 120 BPM, as fast as the 4 Hz default; only the speed matches, the locked phase differs, which this sweep's level checks do not tell apart; lfo_clock_tests cover it",
+    ),
+    (
+        "filter_lfo",
+        "rateMode",
+        "sound the same",
+        "deliberate: note mode runs 1/1 at 120 BPM, as fast as the 0.5 Hz default; only the speed matches, the locked phase differs, which this sweep's level checks do not tell apart; lfo_clock_tests cover it",
     ),
     (
         "compressor",
@@ -123,6 +143,9 @@ fn config(kind: &str, key: &str, value: f32) -> FxBusSlotConfig {
         .filter(|(context_kind, _, _)| *context_kind == kind)
         .map(|(_, context_key, value)| (context_key.to_string(), json!(value)))
         .collect();
+    if let Some((_, mode)) = NOTE_MODE.iter().find(|(note, _)| *note == key) {
+        params.insert((*mode).into(), json!(1));
+    }
     params.insert(key.into(), json!(value));
     FxBusSlotConfig::Config {
         kind: kind.into(),
@@ -130,17 +153,27 @@ fn config(kind: &str, key: &str, value: f32) -> FxBusSlotConfig {
     }
 }
 
-/// The mono bus output; Auto Pan reports its pan position instead, since it moves only that.
+/// The mono bus output; Auto Pan reports its pan position instead, since it moves only that. The
+/// clock-timed values follow a steady 120 BPM clock block by block.
 fn render_bus(kind: &str, key: &str, value: f32) -> Vec<f32> {
     let params = compile_fx_bus_params(&config(kind, key, value));
     let mut state = fx_bus_state_from_params(&params, SAMPLE_RATE);
+    let mut synced = SyncedRates::FRESH;
     (0..frames(kind))
         .map(|frame| {
+            if frame % BLOCK_FRAMES == 0 {
+                let tempo = Beat {
+                    pulse: frame as f64 * PULSES_PER_SECOND / f64::from(SAMPLE_RATE),
+                    ..Beat::DEFAULT
+                };
+                synced.follow(&params, &mut state, tempo.bpm, SAMPLE_RATE);
+                synced.lock_phase(&params, &mut state, &tempo);
+            }
             let x = input(frame);
             let y = process_fx_bus_slot(
                 &params,
                 &mut state,
-                &crate::synth::fx::SyncedRates::resolved(&params, 120.0),
+                &synced,
                 x,
                 duck_source(frame),
                 SAMPLE_RATE,

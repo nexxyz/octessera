@@ -44,11 +44,23 @@ const fn param(
 const MIX: FxParam = param("mixPct", "Mix", 0, 100, 1, 1.0, 100.0);
 pub(crate) const DELAY_TIME_MS: FxParam = param("timeMs", "Time", 1, 6000, 5, 1.0, 250.0);
 
+/// A bus LFO's Rate Note: an index into `LFO_PERIOD_OPTIONS`, 1/32T to 8/1.
+const fn rate_note(default: f64) -> FxParam {
+    param("rateNote", "Rate Note", 0, 17, 1, 1.0, default)
+}
+
 /// Vibrato, Chorus and Flanger share their rows and ranges; only the defaults differ.
-const fn modulation(mix: f64, depth_ms: f64, base_ms: f64, feedback: f64) -> [FxParam; 5] {
+const fn modulation(
+    mix: f64,
+    rate_note_default: f64,
+    depth_ms: f64,
+    base_ms: f64,
+    feedback: f64,
+) -> [FxParam; 6] {
     [
         param("mixPct", "Mix", 0, 100, 1, 1.0, mix),
         param("rateHz", "Rate", 2, 2000, 5, 100.0, 0.8),
+        rate_note(rate_note_default),
         param("depthMs", "Depth", 0, 400, 1, 10.0, depth_ms),
         param("baseMs", "Base", 1, 800, 1, 10.0, base_ms),
         param("feedback", "Feedback", -95, 95, 1, 100.0, feedback),
@@ -56,9 +68,15 @@ const fn modulation(mix: f64, depth_ms: f64, base_ms: f64, feedback: f64) -> [Fx
 }
 
 /// Filter LFO and Wah share their rows and ranges; only the defaults differ.
-const fn filter_sweep(rate_hz: f64, center_hz: f64, q: f64) -> [FxParam; 4] {
+const fn filter_sweep(
+    rate_hz: f64,
+    rate_note_default: f64,
+    center_hz: f64,
+    q: f64,
+) -> [FxParam; 5] {
     [
         param("rateHz", "Rate", 2, 2000, 5, 100.0, rate_hz),
+        rate_note(rate_note_default),
         param("centerHz", "Center", 40, 12000, 20, 1.0, center_hz),
         param("depthPct", "Depth", 0, 100, 1, 1.0, 70.0),
         param("q", "Q", 25, 2000, 25, 100.0, q),
@@ -76,6 +94,7 @@ const FX_PARAMS: [(&str, &[FxParam]); 17] = [
             param("amountPct", "Amount", 0, 100, 1, 1.0, 70.0),
             param("attackMs", "Attack", 1, 500, 1, 1.0, 8.0),
             param("releaseMs", "Release", 1, 5000, 5, 1.0, 100.0),
+            param("releaseNote", "Release Note", 0, 11, 1, 1.0, 5.0),
         ],
     ),
     (
@@ -92,6 +111,7 @@ const FX_PARAMS: [(&str, &[FxParam]); 17] = [
         "tremolo",
         &[
             param("rateHz", "Rate", 5, 4000, 5, 100.0, 4.0),
+            rate_note(5.0),
             param("depthPct", "Depth", 0, 100, 1, 1.0, 60.0),
         ],
     ),
@@ -115,11 +135,11 @@ const FX_PARAMS: [(&str, &[FxParam]); 17] = [
             param("rateDiv", "Downsample", 1, 128, 1, 1.0, 4.0),
         ],
     ),
-    ("vibrato", &modulation(100.0, 6.0, 8.0, 0.0)),
-    ("chorus", &modulation(45.0, 14.0, 22.0, 0.0)),
-    ("flanger", &modulation(45.0, 2.0, 3.0, 0.35)),
-    ("filter_lfo", &filter_sweep(0.5, 1600.0, 1.0)),
-    ("wah", &filter_sweep(1.2, 900.0, 6.0)),
+    ("vibrato", &modulation(100.0, 7.0, 6.0, 8.0, 0.0)),
+    ("chorus", &modulation(45.0, 11.0, 14.0, 22.0, 0.0)),
+    ("flanger", &modulation(45.0, 13.0, 2.0, 3.0, 0.35)),
+    ("filter_lfo", &filter_sweep(0.5, 11.0, 1600.0, 1.0)),
+    ("wah", &filter_sweep(1.2, 7.0, 900.0, 6.0)),
     (
         "reverb",
         &[
@@ -132,6 +152,7 @@ const FX_PARAMS: [(&str, &[FxParam]); 17] = [
         "auto_pan",
         &[
             param("rateHz", "Rate", 2, 2000, 5, 100.0, 0.5),
+            rate_note(9.0),
             param("depthPct", "Depth", 0, 100, 1, 1.0, 100.0),
         ],
     ),
@@ -141,6 +162,7 @@ const FX_PARAMS: [(&str, &[FxParam]); 17] = [
             MIX,
             param("chancePct", "Chance", 0, 100, 1, 1.0, 8.0),
             param("sliceMs", "Slice", 5, 500, 5, 1.0, 80.0),
+            param("sliceNote", "Slice Note", 0, 7, 1, 1.0, 3.0),
         ],
     ),
     (
@@ -189,7 +211,8 @@ pub(crate) fn fx_field_param<'a>(fx_type: &str, field: &'a str) -> Option<&'a st
     field.strip_prefix(fx_type)?.strip_prefix('.')
 }
 
-/// Whether `fx_type` has a param `field`: a number row, a timing Mode row, or Duck's Source rows.
+/// Whether `fx_type` has a param `field`: a number row, a timing Mode or Phase Lock row, or Duck's
+/// Source rows.
 pub(crate) fn fx_type_has_field(fx_type: &str, field: &str) -> bool {
     fx_param_spec(fx_type, field).is_some()
         || timing_group(TimingSection::Fx, fx_type, field).is_some()

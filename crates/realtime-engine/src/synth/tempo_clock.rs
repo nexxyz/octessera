@@ -71,6 +71,46 @@ pub(crate) fn pulse_frames(pulses: f32, bpm: f32, sample_rate: u32) -> f32 {
     pulses * 60.0 * sample_rate as f32 / (bpm * PULSES_PER_BEAT)
 }
 
+/// The rate of a cycle `pulses` clock pulses long at `bpm`: the one rate formula every synced
+/// rate uses, in f64 for a phase tempo.
+pub(crate) fn pulse_hz_f64(pulses: f64, bpm: f64) -> f64 {
+    bpm * f64::from(PULSES_PER_BEAT) / (60.0 * pulses)
+}
+
+/// [`pulse_hz_f64`] at a tempo lengths and free rates follow.
+pub(crate) fn pulse_hz(pulses: f32, bpm: f32) -> f32 {
+    pulse_hz_f64(f64::from(pulses), f64::from(bpm)) as f32
+}
+
+/// The clock at one frame: the pulse sounding there, the tempo lengths and free rates follow,
+/// and the tempo a locked phase runs at, the bar's small error folded in.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct Beat {
+    pub(crate) pulse: f64,
+    pub(crate) bpm: f32,
+    pub(crate) phase_bpm: f64,
+}
+
+impl Beat {
+    /// The clock before its first anchor, at its first frame.
+    #[cfg(test)]
+    pub(crate) const DEFAULT: Self = Self {
+        pulse: 0.0,
+        bpm: DEFAULT_BPM,
+        phase_bpm: DEFAULT_BPM as f64,
+    };
+
+    /// How far through a cycle `pulses` long the clock is, in turns from 0 up to 1.
+    pub(crate) fn cycle_turns(&self, pulses: f32) -> f64 {
+        (self.pulse / f64::from(pulses)).rem_euclid(1.0)
+    }
+
+    /// The rate of a cycle `pulses` long at the phase tempo, which a locked phase runs at.
+    pub(crate) fn phase_hz(&self, pulses: f32) -> f64 {
+        pulse_hz_f64(f64::from(pulses), self.phase_bpm)
+    }
+}
+
 /// Anchors whose frame is still ahead that the clock holds: a routing-tree source renders a block
 /// ahead of the master, so anchors of two blocks can wait at once, at most one a pulse plus a
 /// retime each.
@@ -114,7 +154,6 @@ impl TempoClock {
             .count()
     }
 
-    #[cfg(test)]
     fn segment_at(&self, frame: u64) -> &TempoSegment {
         match self.reached(frame) {
             0 => &self.current,
@@ -180,6 +219,17 @@ impl TempoClock {
     /// The tempo lengths follow, as the last anchor the clock advanced to set it.
     pub(crate) fn bpm(&self) -> f32 {
         self.current.bpm
+    }
+
+    /// The clock at `frame`, anchors waiting before it included: what a block starting there
+    /// reads once.
+    pub(crate) fn beat_at(&self, frame: u64) -> Beat {
+        let segment = self.segment_at(frame);
+        Beat {
+            pulse: segment.pulse_at(frame, self.sample_rate),
+            bpm: segment.bpm,
+            phase_bpm: segment.phase_bpm,
+        }
     }
 
     /// The pulse sounding at `frame`.

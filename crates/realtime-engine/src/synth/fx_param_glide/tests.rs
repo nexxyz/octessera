@@ -1,10 +1,14 @@
 use super::*;
+use crate::synth::fx_params::ClockSync;
 
 fn delay(mix: f32) -> FxBusParams {
     FxBusParams::Delay {
         time_ms: 250.0,
-        time_mode: 0,
-        time_pulses: 12.0,
+        time_sync: ClockSync {
+            pulses: 12.0,
+            lock: false,
+            ..ClockSync::FIXED
+        },
         feedback: 0.35,
         mix,
         spread: 0.0,
@@ -50,6 +54,7 @@ fn a_filter_center_glides_evenly_in_pitch() {
     let mut current = FxBusParams::FilterLfo {
         kind: crate::synth::fx_params::FilterLfoKind::Wah,
         rate_hz: 1.0,
+        rate_sync: ClockSync::FIXED,
         depth: 0.5,
         center_hz: 400.0,
         q: 1.0,

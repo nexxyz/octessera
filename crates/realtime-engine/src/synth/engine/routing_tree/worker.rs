@@ -279,14 +279,12 @@ pub(in crate::synth::engine) fn render_owner(
                 &mut routing.scratch.preview_active,
                 &mut routing.retired_preview_samples,
             );
-            let mut tempo_clock = context.tempo_clock;
-            tempo_clock.advance_to(stamp.base_sample_clock);
             super::component_renderer::stage_components(
                 owner,
                 &mut routing,
                 &context,
                 stamp.frames,
-                tempo_clock.bpm(),
+                context.tempo_clock.beat_at(stamp.base_sample_clock),
             )
         }
     };

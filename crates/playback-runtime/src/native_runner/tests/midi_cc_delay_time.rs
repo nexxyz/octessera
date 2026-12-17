@@ -135,3 +135,103 @@ fn a_mapped_time_mode_switching_to_note_sends_the_mode_not_a_held_cc_time() {
         .collect();
     assert_eq!(modes.last(), Some(&1.0), "{sent:?}");
 }
+
+/// A Tremolo's Rate held by a CC while its Rate Mode is Note stays silent, and lands once a
+/// mapped Rate Mode goes back to Hz, as a Delay's Time does.
+#[test]
+fn a_held_cc_on_a_bus_lfo_rate_lands_when_a_mapped_rate_mode_goes_back_to_hz() {
+    let mut runner = midi_runner();
+    runner.fx_buses[0].slots[0].fx_type = "tremolo".into();
+    runner.fx_buses[0].slots[0].params = json!({ "rateMode": 0, "rateHz": 4.0, "depthPct": 60 });
+    runner.rebuild_menu();
+    super::tempo_modulation::map_cc(&mut runner, 0, "mixer.buses.0.slot1.tremolo.rateHz");
+    runner.rebuild_menu();
+    super::tempo_modulation::map_cc(&mut runner, 1, "mixer.buses.0.slot1.tremolo.rateMode");
+    runner.fx_buses[0].slots[0].params["rateMode"] = json!(1);
+
+    let sent = send_one_cc(&mut runner, [0xB0, 1, 127]);
+    assert_eq!(runner.fx_buses[0].slots[0].params["rateHz"], 4.0);
+    assert!(
+        !sent.iter().any(|command| matches!(
+            command,
+            RuntimeAudioCommand::SetFxBusParam { param, .. }
+                if *param == realtime_engine::synth::FxParamId::RateHz
+        )),
+        "{sent:?}"
+    );
+
+    let sent = send_one_cc(&mut runner, [0xB0, 2, 0]);
+
+    assert_eq!(runner.fx_buses[0].slots[0].params["rateMode"], 0);
+    let held = runner.fx_buses[0].slots[0].params["rateHz"]
+        .as_f64()
+        .unwrap();
+    assert_eq!(held, 40.0);
+    assert!(
+        sent.iter().any(|command| matches!(
+            command,
+            RuntimeAudioCommand::SetFxBusParam { param, value, .. }
+                if *param == realtime_engine::synth::FxParamId::RateHz && *value == 40.0
+        )),
+        "{sent:?}"
+    );
+}
+
+fn tremolo_with_a_cc_on(field: &str, params: serde_json::Value) -> NativeRunner {
+    let mut runner = midi_runner();
+    runner.fx_buses[0].slots[0].fx_type = "tremolo".into();
+    runner.fx_buses[0].slots[0].params = params;
+    runner.rebuild_menu();
+    super::tempo_modulation::map_cc(
+        &mut runner,
+        0,
+        &format!("mixer.buses.0.slot1.tremolo.{field}"),
+    );
+    runner
+}
+
+fn sent_fx_param(
+    sent: &[RuntimeAudioCommand],
+    id: realtime_engine::synth::FxParamId,
+) -> Option<f32> {
+    sent.iter().rev().find_map(|command| match command {
+        RuntimeAudioCommand::SetFxBusParam { param, value, .. } if *param == id => Some(*value),
+        _ => None,
+    })
+}
+
+/// A CC on Phase Lock flips it, saves it as on or off and sends the engine the lock live.
+#[test]
+fn a_cc_on_phase_lock_flips_it_and_sends_the_lock() {
+    let mut runner = tremolo_with_a_cc_on(
+        "phaseLock",
+        json!({ "rateMode": 1, "rateNote": 7, "phaseLock": true, "rateHz": 4.0 }),
+    );
+    let phase_lock = realtime_engine::synth::FxParamId::PhaseLock;
+
+    let sent = send_one_cc(&mut runner, [0xB0, 1, 0]);
+    assert_eq!(runner.fx_buses[0].slots[0].params["phaseLock"], false);
+    assert_eq!(sent_fx_param(&sent, phase_lock), Some(0.0), "{sent:?}");
+
+    let sent = send_one_cc(&mut runner, [0xB0, 1, 127]);
+    assert_eq!(runner.fx_buses[0].slots[0].params["phaseLock"], true);
+    assert_eq!(sent_fx_param(&sent, phase_lock), Some(1.0), "{sent:?}");
+}
+
+/// A mapped Rate Mode going back to Hz with nothing held on Rate writes the rate its note played,
+/// as a Delay's Time Mode going back to ms does.
+#[test]
+fn a_mapped_rate_mode_back_to_hz_keeps_the_rate_its_note_played() {
+    let mut runner = tremolo_with_a_cc_on(
+        "rateMode",
+        json!({ "rateMode": 1, "rateNote": 7, "rateHz": 4.0, "depthPct": 60 }),
+    );
+
+    let sent = send_one_cc(&mut runner, [0xB0, 1, 0]);
+
+    let params = &runner.fx_buses[0].slots[0].params;
+    assert_eq!(params["rateMode"], 0);
+    assert_eq!(params["rateHz"], 2.0, "a 1/4 at 120 BPM");
+    let rate_hz = realtime_engine::synth::FxParamId::RateHz;
+    assert_eq!(sent_fx_param(&sent, rate_hz), Some(2.0), "{sent:?}");
+}

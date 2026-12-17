@@ -11,7 +11,9 @@ impl NativeRunner {
         let (slot_type, base) = self.fx_slot_auto_map_context(key)?;
         let params = fx_default_params(slot_type);
         let has = |name: &str| params.get(name).is_some();
-        let key_for = |name: &str| format!("{base}.{name}");
+        // A row a timing Mode hides maps the row shown in its place.
+        let key_for =
+            |name: &'static str| format!("{base}.{}", self.fx_timing_row_shown(&base, name));
         Some(match slot_type {
             "reverb" => aux_auto_map([
                 has("mixPct").then(|| self.turn_slot(key_for("mixPct"), "Mix")),
@@ -21,9 +23,7 @@ impl NativeRunner {
             "delay" => aux_auto_map([
                 has("mixPct").then(|| self.turn_slot(key_for("mixPct"), "Mix")),
                 has("feedback").then(|| self.turn_slot(key_for("feedback"), "FB")),
-                has("timeMs").then(|| {
-                    self.turn_slot(key_for(self.fx_timing_row_shown(&base, "timeMs")), "Time")
-                }),
+                has("timeMs").then(|| self.turn_slot(key_for("timeMs"), "Time")),
                 has("spreadPct").then(|| self.turn_slot(key_for("spreadPct"), "Spread")),
             ]),
             "tremolo" | "auto_pan" => aux_auto_map([

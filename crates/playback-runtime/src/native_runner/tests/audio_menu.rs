@@ -3,6 +3,7 @@ use crate::native_menu::PlatformAction;
 
 mod delay;
 mod fx;
+mod synced_rates;
 
 #[test]
 pub(crate) fn usb_sd_transfer_actions_are_confirmed_and_emit_effects() {

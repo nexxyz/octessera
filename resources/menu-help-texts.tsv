@@ -815,13 +815,20 @@ native_fx_amount	*	key:mixer.buses.*.slot*.*.amountPct	number	Amount	How far the
 native_fx_attack	Menu > Shape > FX Buses > B*: * > Slot *: * > Attack		number	Attack	How quickly this effect clamps down once the sound gets loud.	Short values respond faster.
 native_fx_attack_duck	Menu > Shape > FX Buses > B*: * > Slot *: Duck > Attack		number	Attack	How quickly the bus dips once the source gets loud, 1–500 ms.	Short values respond faster.
 native_fx_release	Menu > Shape > FX Buses > B*: * > Slot *: * > Release		number	Release	How quickly this effect lets go once the sound gets quieter.	Longer values decay more slowly.
-native_fx_release_duck	Menu > Shape > FX Buses > B*: * > Slot *: Duck > Release		number	Release	How quickly the bus comes back once the source quiets down, 1–5000 ms.	Longer values give a slower, breathier pump.
+native_fx_release_duck	Menu > Shape > FX Buses > B*: * > Slot *: Duck > Release		number	Release	How quickly the bus comes back once the source quiets down, 1–5000 ms; shown in ms mode.	Longer values give a slower, breathier pump.
 native_fx_threshold	*	key:mixer.buses.*.slot*.*.threshold	number	Threshold	The source level, 0 to 100, where Duck reaches its full Amount; it starts dipping at half that.	Lower values duck sooner; 0 ducks on anything above -60 dB.
 native_fx_threshold_db	*	key:mixer.*.slots.*.*.thresholdDb	number	Threshold	The level, -60 to 0 dB, where the compressor starts squeezing.	Lower values squeeze more of the sound.
 native_fx_mix	*	key:mixer.*.slots.*.*.mixPct	number	Mix	How much of the effect you hear.	0 is the clean sound only; 100 is all effect. Always the first row and Aux 1.
 native_fx_time_mode	*	key:mixer.buses.*.slot*.*.timeMode	enum	Time Mode	ms sets a fixed delay time; Note follows the tempo.	Only the matching time row shows.
 native_fx_time_note	*	key:mixer.buses.*.slot*.*.timeNote	number	Time Note	The delay time as a note, from 1/32T to 1/1 (T means triplet).	It follows the tempo, or the incoming clock, and glides to the new time when the tempo moves.
 native_fx_time	*	key:mixer.buses.*.slot*.*.timeMs	number	Time	Sets delay time in milliseconds, up to 6 seconds; shown in ms mode.	A change glides to the new time like tape, and the echoes keep going.
+native_fx_rate_mode	*	key:mixer.buses.*.slot*.*.rateMode	enum	Rate Mode	Hz sets a fixed rate; Note follows the tempo.	Only the matching rate row shows. Switching back to Hz keeps the speed the note had.
+native_fx_rate_note	*	key:mixer.buses.*.slot*.*.rateNote	number	Rate Note	One wobble per note value, from 1/32T to 8/1 (T means triplet).	It follows the tempo, or the incoming clock. A note past the Hz row's range stops at its limit.
+native_fx_phase_lock	*	key:mixer.buses.*.slot*.*.phaseLock	bool	Phase Lock	On pins the wobble to the beat: a 1/4 Tremolo dips right on every beat, and Start lines it up again.	It keeps moving while stopped. Off lets it run free at the note's speed.
+native_fx_slice_mode	*	key:mixer.buses.*.slot*.*.sliceMode	enum	Slice Mode	ms sets a fixed slice length; Note follows the tempo.	Only the matching slice row shows. Switching back to ms keeps the length the note had.
+native_fx_slice_note	*	key:mixer.buses.*.slot*.*.sliceNote	number	Slice Note	The glitch slice as a note, from 1/32T to 1/4 (T means triplet).	It follows the tempo, or the incoming clock; a slice longer than 500 ms stops there.
+native_fx_release_mode	*	key:mixer.buses.*.slot*.*.releaseMode	enum	Release Mode	ms sets a fixed release; Note follows the tempo.	Only the matching release row shows. Switching back to ms keeps the release the note had.
+native_fx_release_note	*	key:mixer.buses.*.slot*.*.releaseNote	number	Release Note	How long the bus takes to come back, as a note from 1/32T to 1/1 (T means triplet).	It follows the tempo, or the incoming clock, so the pump breathes in time.
 native_fx_spread	*	key:mixer.buses.*.slot*.*.spreadPct	number	Spread	Widens the whole bus output above about 400 Hz, dry sound included; the bass stays centered.	It scales with Mix; at 0% the bus sits where its Pan puts it.
 native_fx_feedback	*	key:mixer.buses.*.slot*.*.feedback	number	Feedback	How much of the output goes back in.	On Delay it means more repeats; on Flanger and Chorus a stronger ring, and negative values give a hollower one.
 native_fx_depth_pct	*	key:mixer.buses.*.slot*.*.depthPct	number	Depth	How far the wobble swings, 0 to 100%.	On Filter LFO and Wah, 100% sweeps two octaves either side of Center.
@@ -838,7 +845,7 @@ native_fx_q	*	key:mixer.buses.*.slot*.*.q	number	Q	How sharp the swept filter is
 native_fx_decay	*	key:mixer.buses.*.slot*.*.decay	number	Decay	How long the reverb tail rings.	Shown as a rough tail time in seconds; long tails turn into a wash.
 native_fx_damp	*	key:mixer.buses.*.slot*.*.damp	number	Damp	How quickly the tail loses its highs.	Higher values give a darker, softer room.
 native_fx_chance	*	key:mixer.buses.*.slot*.*.chancePct	number	Chance	The chance that each slice repeats.	A repeat can roll again and keep looping; at 100% it freezes on one slice.
-native_fx_slice	*	key:mixer.buses.*.slot*.*.sliceMs	number	Slice	How long each glitch slice is, 5 to 500 ms.	Shorter slices sound tighter and more fragmented.
+native_fx_slice	*	key:mixer.buses.*.slot*.*.sliceMs	number	Slice	How long each glitch slice is, 5 to 500 ms; shown in ms mode.	Shorter slices sound tighter and more fragmented.
 native_fx_ratio	*	key:mixer.*.slots.*.*.ratio	number	Ratio	How hard it squeezes what goes over the Threshold, 1:1 to 20:1.	Around 4:1 evens things out; 20:1 all but stops the peaks.
 native_fx_makeup	*	key:mixer.*.slots.*.*.makeupDb	number	Makeup	Adds up to 18 dB of gain after compression.	Use it to recover level after gain reduction.
 native_fx_low_gain	*	key:mixer.*.slots.*.*.lowGainDb	number	Low Gain	Adjusts low-band EQ gain.	Negative cuts lows; positive boosts lows.
@@ -863,7 +870,7 @@ native_fx_bus_mid_q	*	key:mixer.*.slot*.*.midQ	number	Mid Q	How narrow the Mid b
 native_fx_bus_clip	*	key:mixer.*.slot*.*.clip	number	Clip	The level the distortion clips at.	Lower values clip harder and sound quieter.
 native_fx_bus_drive	*	key:mixer.*.slot*.*.drive	number	Drive	Sets the gain into the saturation or clipping (Distortion: up to Clip).	0 passes the sound clean; higher values add more grit.
 native_fx_bus_mix	*	key:mixer.*.slot*.*.mixPct	number	Mix	How much of the effect you hear.	0 is the clean sound only; 100 is all effect. Always the first row and Aux 1.
-native_fx_bus_rate_hz	*	key:mixer.*.slot*.*.rateHz	number	Rate	How fast the effect wobbles, in Hz.	Below 1 Hz it drifts; up near 20 Hz it shimmers, and Tremolo goes on to 40 Hz.
+native_fx_bus_rate_hz	*	key:mixer.*.slot*.*.rateHz	number	Rate	How fast the effect wobbles, in Hz; shown in Hz mode.	Below 1 Hz it drifts; up near 20 Hz it shimmers, and Tremolo goes on to 40 Hz.
 native_fx_global_attack	*	key:mixer.master.slots.*.*.attackMs	number	Attack	How quickly this effect clamps down once the mix gets loud.	Short values respond faster.
 native_fx_global_release	*	key:mixer.master.slots.*.*.releaseMs	number	Release	How quickly this effect lets go once the mix gets quieter.	Longer values decay more slowly.
 play_fx_map	Menu > Play > FX > Assign	action:fx_assign_enter	action	Assign FX	Enters FX assignment mode using the current effect type and values.	Press a grid tile to store it; Back exits assignment mode.

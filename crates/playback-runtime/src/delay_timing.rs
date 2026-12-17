@@ -3,6 +3,7 @@ use serde_json::{json, Value};
 
 use crate::native_runner::fx_param_specs::fx_param_spec;
 use crate::native_runner::timing_rows::{is_switch_row, timing_group, TimingSection};
+use crate::runtime::PPQN;
 
 pub(crate) const DELAY_TIME_MIN_MS: i32 = 1;
 pub(crate) const DELAY_TIME_MAX_MS: i32 = 6000;
@@ -15,10 +16,15 @@ pub(crate) fn visible_bpm_u16(value: f64) -> u16 {
     clamp_visible_bpm(value).round() as u16
 }
 
+/// The rate of a cycle `pulses` clock pulses long at `bpm`, fractional tempos included.
+pub(crate) fn pulses_hz(pulses: u32, bpm: f64) -> f64 {
+    bpm * PPQN / (60.0 * f64::from(pulses))
+}
+
 /// How long `pulses` clock pulses last at `bpm`, fractional tempos included, to the nearest whole
 /// ms a Delay Time takes.
 pub(crate) fn pulses_ms(pulses: u32, bpm: f64) -> i32 {
-    let ms_per_pulse = 60_000.0 / 24.0 / bpm.max(1.0);
+    let ms_per_pulse = 60_000.0 / PPQN / bpm.max(1.0);
     (f64::from(pulses) * ms_per_pulse)
         .round()
         .clamp(f64::from(DELAY_TIME_MIN_MS), f64::from(DELAY_TIME_MAX_MS)) as i32

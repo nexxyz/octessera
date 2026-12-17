@@ -1,4 +1,4 @@
-use crate::native_menu::{fx_param_row, play_fx_param_row, NativeMenuItem};
+use crate::native_menu::{fx_param_row, phase_lock_item, play_fx_param_row, NativeMenuItem};
 
 use super::fx_param_specs::{fx_field_param, fx_param_spec};
 use super::fx_timing_params::apply_fx_param_value;
@@ -50,13 +50,12 @@ impl NativeRunner {
         if !group.hides(group.mode_of(params), field) {
             return None;
         }
+        let prefix = format!("{prefix}.{slot_type}");
+        if group.lock == Some(field) {
+            return phase_lock_item(&prefix, params, group);
+        }
         let spec = fx_param_spec(slot_type, field)?;
-        Some(fx_param_row(
-            slot_type,
-            &format!("{prefix}.{slot_type}"),
-            params,
-            spec,
-        ))
+        Some(fx_param_row(slot_type, &prefix, params, spec))
     }
 
     /// The slot prefix, type, params and field a bus or master FX slot key names.

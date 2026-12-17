@@ -1,13 +1,17 @@
 //! How a bus or master FX slot's timing rows are stored from an edit and reach the engine: a Mode
-//! row stores 0 or 1, a note row stores its note index and goes out as the clock pulses it plays.
+//! row stores 0 or 1, Phase Lock true or false, and a note row its note index, which goes out as
+//! the clock pulses it plays.
 
 use serde_json::Value;
 use std::collections::BTreeMap;
 
+use super::fx_param_codec::display_to_storage;
 use super::fx_param_specs::fx_param_spec;
 use super::json_path::{set_json_leaf, value_object_to_map};
-use super::timing_rows::{mode_value, note_pulses, timing_group, timing_groups, TimingSection};
-use crate::delay_timing::pulses_ms;
+use super::timing_rows::{
+    lock_value, mode_value, note_pulses, timing_group, timing_groups, TimingSection,
+};
+use crate::delay_timing::{pulses_hz, pulses_ms};
 
 /// The saved params an edit of `param_path` moves and the audio param each goes out as: a note
 /// row as its clock pulses, and a Mode row after the fixed rows, so a switch back to them lands
@@ -41,9 +45,10 @@ pub(super) fn fixed_row_silenced(fx_type: &str, params: &Value, field: &str) -> 
 }
 
 /// Sets `param_path` of an FX slot's `params` to `value` as the menu stores it. A Mode row takes
-/// its unit or `note` (or 0 or 1) and stores 0 or 1; a switch from Note back to ms writes each
-/// fixed row the time its note plays at `bpm`, the clock's tempo, so the echoes stay where they
-/// are.
+/// its unit or `note` (or 0 or 1) and stores 0 or 1; Phase Lock takes true or false (or a number,
+/// on from 0.5) and stores true or false. A
+/// switch from Note back to Hz or ms writes each fixed row the rate or time its note plays at
+/// `bpm`, the clock's tempo, so what you hear stays where it is.
 pub(super) fn apply_fx_param_value(
     fx_type: &str,
     params: &mut Value,
@@ -56,28 +61,56 @@ pub(super) fn apply_fx_param_value(
     else {
         return set_json_leaf(params, param_path, value).is_some();
     };
-    let value = if group.mode == param_path {
-        mode_value(&value)
+    let value = if group.fixed.contains(&param_path) {
+        value
+            .as_f64()
+            .and_then(|value| saved_fixed(fx_type, param_path, value))
+    } else if group.mode == param_path {
+        mode_value(&value).map(Value::from)
+    } else if group.lock == Some(param_path) {
+        lock_value(&value).map(Value::Bool)
     } else {
         value
             .as_f64()
-            .map(|value| in_range(fx_type, param_path, value.round() as i64))
+            .map(|value| Value::from(in_range(fx_type, param_path, value.round() as i64)))
     };
     let Some(value) = value else {
         return false;
     };
-    if group.mode == param_path && value == 0 && group.mode_of(params) == 1 && group.unit == "ms" {
+    if group.mode == param_path && value == 0 && group.mode_of(params) == 1 {
         for (fixed, note) in group.fixed.iter().zip(group.note) {
-            let saved = params.get(*note).and_then(Value::as_i64);
-            let default = || fx_param_spec(fx_type, note).map(|spec| spec.default as i64);
-            if let Some(index) = saved.or_else(default) {
-                let ms = i64::from(pulses_ms(note_pulses(index), bpm));
-                set_json_leaf(params, fixed, Value::from(in_range(fx_type, fixed, ms)));
+            if let Some(saved) = fixed_from_note(fx_type, params, group.unit, note, bpm)
+                .and_then(|played| saved_fixed(fx_type, fixed, played))
+            {
+                set_json_leaf(params, fixed, saved);
             }
         }
     }
-    set_json_leaf(params, param_path, Value::from(value));
+    set_json_leaf(params, param_path, value);
     true
+}
+
+/// The Hz or ms the note row `note` of `params` plays at `bpm`.
+fn fixed_from_note(fx_type: &str, params: &Value, unit: &str, note: &str, bpm: f64) -> Option<f64> {
+    let saved = params.get(note).and_then(Value::as_i64);
+    let index = saved.or_else(|| fx_param_spec(fx_type, note).map(|spec| spec.default as i64))?;
+    let pulses = note_pulses(index);
+    Some(if unit == "Hz" {
+        pulses_hz(pulses, bpm)
+    } else {
+        f64::from(pulses_ms(pulses, bpm))
+    })
+}
+
+/// A fixed row's `value` as the menu saves it: inside the row's range, to the row's whole menu
+/// unit (1 ms, 0.01 Hz) as a CC value lands, not its encoder step, so the time or rate a note
+/// played stays where it was.
+fn saved_fixed(fx_type: &str, field: &str, value: f64) -> Option<Value> {
+    let spec = fx_param_spec(fx_type, field)?;
+    let menu = (value * spec.scale)
+        .round()
+        .clamp(f64::from(spec.min), f64::from(spec.max));
+    Some(display_to_storage(field, menu))
 }
 
 fn in_range(fx_type: &str, field: &str, value: i64) -> i64 {
@@ -87,13 +120,18 @@ fn in_range(fx_type: &str, field: &str, value: i64) -> i64 {
 }
 
 /// An FX slot's params as the engine takes them: no Mode row's note row as saved, but the clock
-/// pulses it plays.
+/// pulses it plays, and Phase Lock as 1 or 0 like every other live param.
 pub(super) fn audio_params_for_fx(fx_type: &str, params: &Value) -> BTreeMap<String, Value> {
     let mut audio = value_object_to_map(params);
     for group in timing_groups(TimingSection::Fx, fx_type) {
         for (note, pulses) in group.note.iter().zip(group.pulses) {
             if let Some(index) = audio.remove(*note).and_then(|index| index.as_i64()) {
                 audio.insert((*pulses).into(), Value::from(note_pulses(index)));
+            }
+        }
+        if let Some(lock) = group.lock {
+            if let Some(on) = audio.get(lock).and_then(lock_value) {
+                audio.insert(lock.into(), Value::from(u8::from(on)));
             }
         }
     }

@@ -10,7 +10,7 @@ const FONTS: [OledFont; 2] = [OledFont::Octessera, OledFont::Original];
 
 const NUMBER_SAMPLES: i32 = 2000;
 
-fn shown_values(item: &NativeMenuItem) -> Vec<NativeMenuValue> {
+pub(super) fn shown_values(item: &NativeMenuItem) -> Vec<NativeMenuValue> {
     match &item.value {
         NativeMenuValue::Enum { options, .. } => (0..options.len())
             .map(|selected| NativeMenuValue::Enum {

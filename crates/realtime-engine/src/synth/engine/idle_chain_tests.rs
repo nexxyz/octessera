@@ -4,6 +4,7 @@ use super::super::fx_param::FxParamId;
 use super::super::fx_params::{DuckSource, DuckSourceTap, FxBusParams};
 use super::bus_chain_owner::{BusChainBlockScratch, BusChainSlot};
 use super::*;
+use crate::synth::fx_params::ClockSync;
 use serde_json::json;
 
 const RATE: u32 = 48_000;
@@ -29,7 +30,7 @@ fn run_block(
     duck: f32,
 ) -> f32 {
     scratch.resolved_duck[0][..BLOCK].fill(duck);
-    chain.follow_tempo(120.0, RATE);
+    chain.follow_tempo(&crate::synth::tempo_clock::Beat::DEFAULT, RATE);
     chain
         .process_block(
             scratch,
@@ -82,6 +83,7 @@ fn a_duck_follows_its_sidechain_while_its_own_bus_is_idle() {
         amount: 1.0,
         attack_ms: 1.0,
         release_ms: 200.0,
+        release_sync: ClockSync::FIXED,
     });
     run_block(&mut chain, &mut scratch, 0.05, 0.0);
     while chain.is_active() {
@@ -109,8 +111,11 @@ fn a_duck_follows_its_sidechain_while_its_own_bus_is_idle() {
 fn a_longer_delay_time_after_the_bus_went_idle_does_not_replay_old_audio() {
     let (mut chain, mut scratch) = one_slot_chain(FxBusParams::Delay {
         time_ms: 100.0,
-        time_mode: 0,
-        time_pulses: 12.0,
+        time_sync: ClockSync {
+            pulses: 12.0,
+            lock: false,
+            ..ClockSync::FIXED
+        },
         feedback: 0.0,
         mix: 1.0,
         spread: 0.0,

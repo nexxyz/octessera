@@ -49,6 +49,22 @@ const fn group(
     }
 }
 
+/// An LFO's Rate Mode: Rate in Hz or a Rate Note, with Phase Lock in Note mode.
+const fn lfo_rate(section: TimingSection, kind: &'static str) -> TimingGroup {
+    TimingGroup {
+        lock: Some("phaseLock"),
+        ..group(
+            section,
+            kind,
+            "rateMode",
+            "Hz",
+            &["rateHz"],
+            &["rateNote"],
+            &["ratePulses"],
+        )
+    }
+}
+
 const TIMING_GROUPS: &[TimingGroup] = &[
     group(
         TimingSection::PlayFx,
@@ -85,6 +101,31 @@ const TIMING_GROUPS: &[TimingGroup] = &[
         &["timeMs"],
         &["timeNote"],
         &["timePulses"],
+    ),
+    lfo_rate(TimingSection::Fx, "tremolo"),
+    lfo_rate(TimingSection::Fx, "vibrato"),
+    lfo_rate(TimingSection::Fx, "chorus"),
+    lfo_rate(TimingSection::Fx, "flanger"),
+    lfo_rate(TimingSection::Fx, "filter_lfo"),
+    lfo_rate(TimingSection::Fx, "wah"),
+    lfo_rate(TimingSection::Fx, "auto_pan"),
+    group(
+        TimingSection::Fx,
+        "glitch",
+        "sliceMode",
+        "ms",
+        &["sliceMs"],
+        &["sliceNote"],
+        &["slicePulses"],
+    ),
+    group(
+        TimingSection::Fx,
+        "duck",
+        "releaseMode",
+        "ms",
+        &["releaseMs"],
+        &["releaseNote"],
+        &["releasePulses"],
     ),
 ];
 
@@ -139,10 +180,11 @@ pub(crate) fn timing_group(
     timing_groups(section, kind).find(|group| group.rows().any(|row| row == field))
 }
 
-/// Whether `field` is a Mode or note row of any type's timing group in `section`.
+/// Whether `field` is a Mode, note or Phase Lock row of any type's timing group in `section`.
 pub(crate) fn is_switch_row(section: TimingSection, field: &str) -> bool {
     TIMING_GROUPS.iter().any(|group| {
-        group.section == section && (group.mode == field || group.note.contains(&field))
+        group.section == section
+            && (group.mode == field || group.note.contains(&field) || group.lock == Some(field))
     })
 }
 
@@ -184,6 +226,17 @@ pub(crate) fn mode_value(value: &Value) -> Option<i64> {
     match value {
         Value::String(mode) => Some(i64::from(mode == "note")),
         Value::Number(_) => value.as_f64().map(|mode| i64::from(mode >= 0.5)),
+        _ => None,
+    }
+}
+
+/// A Phase Lock row's saved on or off from its menu toggle or a binding: `true`, `"true"` or a
+/// number from 0.5 up is on.
+pub(crate) fn lock_value(value: &Value) -> Option<bool> {
+    match value {
+        Value::Bool(lock) => Some(*lock),
+        Value::String(lock) => Some(lock == "true"),
+        Value::Number(_) => value.as_f64().map(|lock| lock >= 0.5),
         _ => None,
     }
 }

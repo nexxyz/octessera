@@ -290,7 +290,9 @@ fn expected_factory_patch_fixture() -> Value {
                             "threshold": 0.3,
                             "amountPct": 70,
                             "attackMs": 8,
-                            "releaseMs": 100
+                            "releaseMode": 0,
+                            "releaseMs": 100,
+                            "releaseNote": 5
                         }
                     }
                 }]

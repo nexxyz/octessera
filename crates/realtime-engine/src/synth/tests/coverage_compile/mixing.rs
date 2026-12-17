@@ -22,7 +22,9 @@ fn compiles_mixing_fx_params_with_expected_defaults_and_clamps() {
                 amount,
                 attack_ms,
                 release_ms,
+                release_sync,
             } => {
+                assert_eq!((release_sync.mode, release_sync.lock), (0, false));
                 assert!(matches!(source, DuckSource::Bus(1)));
                 assert_eq!(source_tap, DuckSourceTap::Pre);
                 assert_close(threshold, threshold_value);
