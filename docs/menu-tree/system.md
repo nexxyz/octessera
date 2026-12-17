@@ -318,17 +318,20 @@ Live Show Mode > End, MIDI port rows, and Bluetooth rows run without confirmatio
   setting, not saved with patches.
 - `MIDI Host` lists `MIDI Out` then `MIDI In`. Each starts with `Disconnect`, followed by one action
   per detected port; `▸` marks the port picked, as in the other picker lists, and a pick toasts
-  it (`MIDI Out: <name>`, `MIDI In off` for Disconnect). When the host cannot connect a pick, or
-  a saved port that boot or a System load asks for, it toasts `MIDI Out failed` (or `MIDI In failed`) and that list shows no `▸` until its next port
-  list or a pick that connects. A picked port the host fails to reconnect, after its device
-  comes or goes, toasts `MIDI Out lost` (or `MIDI In lost`) and keeps its `▸`. A Panic the host
-  fails to send toasts `MIDI panic failed` and leaves the marks alone. A pick or Disconnect
-  saves System as soon as the host reports the new port, like any other System preference and
-  whether or not `Auto Save` is on; port IDs stay local.
+  it (`MIDI Out: <name>`, `MIDI In off` for Disconnect). When the host cannot connect a pick,
+  a saved port that boot or a System load asks for, or a gadget direction after `USB MIDI` is
+  switched on, it toasts `MIDI Out failed` (or `MIDI In failed`) and that list shows no `▸`
+  until its next port list or a pick that connects. A picked port the host fails to reconnect,
+  after its device comes or goes, toasts `MIDI Out lost` (or `MIDI In lost`) and keeps its `▸`.
+  A Panic the host fails to send toasts `MIDI panic failed` and leaves the marks alone. A pick
+  or Disconnect saves System as soon as the host reports the new port, like any other System
+  preference and whether or not `Auto Save` is on; port IDs stay local.
 - `USB MIDI` is the computer-facing gadget MIDI interface. While it is on it owns both Gadget
   MIDI input and output, and Host-selected input/output IDs are ignored. Orange keeps those Host
   selections for use after USB MIDI is turned off. USB MIDI applies live: turning it on or off
-  rebuilds the USB gadget, and the gadget MIDI port connects as soon as it appears.
+  rebuilds the USB gadget, and the gadget MIDI port connects as soon as it appears. Switching it
+  on counts as a pick of both directions: each reports once, connected when it appears, or
+  `MIDI Out failed` (or `MIDI In failed`) if it has not appeared within about ten seconds.
 - General MIDI enable, ports, clock, and sync stay under `System > MIDI`. Incoming Control Changes
   drive `Link > Mappings > MIDI CC In` ([link.md](link.md#midi-cc-in)) and incoming notes drive `Notes In`,
   both under the same gate and port.

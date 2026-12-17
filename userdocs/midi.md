@@ -19,7 +19,8 @@ marks the picked port with `▸`. If the board can't open it, you get
 `MIDI Out failed` (or `MIDI In failed`) instead and no mark in that list. A device you
 picked stays picked while it's unplugged and reconnects when it comes back; if that
 reconnect fails, `MIDI Out lost` (or `MIDI In lost`) pops up and the mark stays, so you
-know which device to wiggle.
+know which device to wiggle. Switching `USB MIDI` on works like a pick too: if the computer
+port hasn't shown up after about ten seconds, you get `MIDI Out failed` (or `MIDI In failed`).
 
 ## Knobs and faders: MIDI CC In
 

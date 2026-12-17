@@ -118,3 +118,88 @@ fn a_failed_input_reconnect_reports_for_midi_in() {
         .collect::<Vec<_>>();
     assert_eq!(statuses, vec![(false, Some(MidiPortDirection::In))]);
 }
+
+fn run_checks(host: &mut MidiConnections, start: Instant, seconds: std::ops::RangeInclusive<u64>) {
+    for second in seconds {
+        host.reconnect_if_ports_changed(start + Duration::from_secs(second));
+    }
+}
+
+fn kinds(
+    statuses: Vec<(bool, Option<MidiPortDirection>, Option<String>)>,
+) -> Vec<(bool, Option<MidiPortDirection>)> {
+    statuses
+        .into_iter()
+        .map(|(ok, port, _)| (ok, port))
+        .collect()
+}
+
+/// A toggle switched off and on again mid-checks starts its reports over: one failure per
+/// direction when the new checks run out, none left over from the first toggle.
+#[test]
+fn a_toggle_switched_off_and_on_mid_checks_reports_each_direction_once() {
+    let (events, received) = crate::runtime_handoff::channel();
+    let mut host = MidiConnections::new(events, Arc::new(|_| {}), false);
+    host.set_test_backend(gadget_backend((Vec::new(), Vec::new())));
+    host.set_usb_midi_out_enabled(true);
+    let start = Instant::now();
+    run_checks(&mut host, start, 1..=3);
+    host.set_usb_midi_out_enabled(false);
+    host.set_usb_midi_out_enabled(true);
+    let _ = statuses(&received);
+    let checks = u64::from(super::connections::GADGET_APPEAR_CHECKS);
+    run_checks(&mut host, start, 4..=checks + 6);
+    assert_eq!(
+        kinds(statuses(&received)),
+        vec![
+            (false, Some(MidiPortDirection::Out)),
+            (false, Some(MidiPortDirection::In))
+        ]
+    );
+}
+
+/// A gadget whose output appears while its input never does reports the output connected and
+/// the input failed when the checks run out, once each.
+#[test]
+fn one_gadget_direction_connects_while_the_other_runs_out() {
+    let (events, received) = crate::runtime_handoff::channel();
+    let mut host = MidiConnections::new(events, Arc::new(|_| {}), false);
+    let (outputs, _) = super::startup_tests::test_gadget_port_names();
+    host.set_test_backend(gadget_backend((outputs, Vec::new())));
+    host.set_usb_midi_out_enabled(true);
+    assert_eq!(
+        kinds(statuses(&received)),
+        vec![(true, Some(MidiPortDirection::Out))]
+    );
+    let checks = u64::from(super::connections::GADGET_APPEAR_CHECKS);
+    run_checks(&mut host, Instant::now(), 1..=checks + 3);
+    assert_eq!(
+        kinds(statuses(&received)),
+        vec![(false, Some(MidiPortDirection::In))]
+    );
+}
+
+/// A pick's answer is its direction's report: the gadget connecting after it reports nothing
+/// more for that direction.
+#[test]
+fn a_pick_after_a_toggle_answers_for_its_direction_alone() {
+    let (events, received) = crate::runtime_handoff::channel();
+    let mut host = MidiConnections::new(events, Arc::new(|_| {}), false);
+    host.set_test_backend(gadget_backend((Vec::new(), Vec::new())));
+    host.set_usb_midi_out_enabled(true);
+    let answer = host
+        .handle_selection(&playback_runtime::RuntimePlatformEffect::MidiSelectOutput { id: None });
+    assert!(matches!(
+        answer,
+        Some(RuntimeStoreResult::MidiStatus { ok: false, .. })
+    ));
+    let _ = statuses(&received);
+    host.set_test_backend(gadget_backend(
+        super::startup_tests::test_gadget_port_names(),
+    ));
+    run_checks(&mut host, Instant::now(), 1..=3);
+    assert_eq!(
+        kinds(statuses(&received)),
+        vec![(true, Some(MidiPortDirection::In))]
+    );
+}

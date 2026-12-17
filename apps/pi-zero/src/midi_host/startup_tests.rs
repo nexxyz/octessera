@@ -246,11 +246,19 @@ fn gadget_retries_reconnect_only_the_missing_input_and_keep_the_output_sink() {
 
     assert!(host.midi_output_connected && host.midi_input_connected());
     assert!(outputs_sent > 0);
-    assert!(
-        !sent
-            .try_iter()
-            .any(|event| matches!(event, MidiConnectEvent::Output(_))),
-        "the output sink stays"
+    let events: Vec<_> = sent
+        .try_iter()
+        .map(|event| match event {
+            MidiConnectEvent::Result(RuntimeStoreResult::MidiStatus { ok, port, .. }) => {
+                Some((ok, port))
+            }
+            _ => None,
+        })
+        .collect();
+    assert_eq!(
+        events,
+        vec![Some((true, Some(playback_runtime::MidiPortDirection::In)))],
+        "only the input reports, and the output sink stays"
     );
 }
 

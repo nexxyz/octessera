@@ -13,6 +13,12 @@ impl NativeRunner {
         if self.audio_io.usb_midi_out_enabled != value {
             self.end_notes_on_usb_midi_ports();
             self.audio_io.usb_midi_out_enabled = value;
+            if value {
+                self.midi_picks
+                    .picked(crate::protocol::MidiPortDirection::Out);
+                self.midi_picks
+                    .picked(crate::protocol::MidiPortDirection::In);
+            }
             self.mark_system_dirty();
         }
         true
