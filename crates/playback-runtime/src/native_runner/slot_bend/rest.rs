@@ -22,7 +22,11 @@ impl NativeRunner {
             let can_bend = match instrument.kind {
                 InstrumentType::Midi => instrument.midi_output_channel().is_some(),
                 InstrumentType::MidiDrum | InstrumentType::None => false,
-                _ => true,
+                InstrumentType::Synth
+                | InstrumentType::Sampler
+                | InstrumentType::Fm
+                | InstrumentType::Pluck
+                | InstrumentType::Drum => true,
             };
             if let Some(sent) = self.slot_bends.sent[slot].as_mut().filter(|_| can_bend) {
                 sent.position = u16::MAX;
