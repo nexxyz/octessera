@@ -34,6 +34,13 @@ pub(crate) fn title_case(text: &str) -> String {
     shown
 }
 
+fn phase_degrees_text(raw: String) -> String {
+    match raw.parse::<f64>() {
+        Ok(degrees) if degrees.is_finite() => format!("{}deg", degrees.round() as i64),
+        _ => raw,
+    }
+}
+
 fn display_value_text(key: &str, raw: String) -> String {
     if key.starts_with("instruments.") && key.ends_with(".fm.ratio") {
         return match raw.as_str() {
@@ -52,10 +59,7 @@ fn display_value_text(key: &str, raw: String) -> String {
         return format!("{:+}c", raw.parse::<i32>().unwrap_or(0));
     }
     if key.ends_with(".phaseDeg") {
-        return match raw.parse::<f64>() {
-            Ok(degrees) if degrees.is_finite() => format!("{}deg", degrees.round() as i64),
-            _ => raw,
-        };
+        return phase_degrees_text(raw);
     }
     if let Some(text) = format_vibrato_value(key, &raw) {
         return text;
