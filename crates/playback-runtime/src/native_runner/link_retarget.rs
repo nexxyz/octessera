@@ -167,43 +167,44 @@ impl NativeRunner {
             let free = |kind: usize| elsewhere[kind] >> slot & 1 == 0;
             let (cutoff, resonance, bend) =
                 (cutoff && free(0), resonance && free(1), bend && free(2));
-            if instrument.kind == InstrumentType::Midi {
-                let channel = instrument.midi_output_channel();
-                for (reset, controller) in [(cutoff, 74), (resonance, 71)] {
-                    if let (true, Some(channel)) = (reset, channel) {
-                        self.pending_note_offs
-                            .midi
-                            .push(platform_core::MusicalEvent::Cc {
-                                channel,
-                                controller,
-                                value: 64,
-                            });
-                    }
-                }
-            } else if matches!(
-                instrument.kind,
-                InstrumentType::Synth
-                    | InstrumentType::Sampler
-                    | InstrumentType::Fm
-                    | InstrumentType::Pluck
-                    | InstrumentType::Drum
-            ) {
-                for (forget, controller) in [(cutoff, 74), (resonance, 71)] {
-                    if forget {
-                        for (controller, value) in [
-                            (controller, 64),
-                            (realtime_engine::synth::FORGET_FILTER_CC, controller),
-                        ] {
+            match instrument.kind {
+                InstrumentType::Midi => {
+                    let channel = instrument.midi_output_channel();
+                    for (reset, controller) in [(cutoff, 74), (resonance, 71)] {
+                        if let (true, Some(channel)) = (reset, channel) {
                             self.pending_note_offs
-                                .audio
+                                .midi
                                 .push(platform_core::MusicalEvent::Cc {
-                                    channel: slot as u8,
+                                    channel,
                                     controller,
-                                    value,
+                                    value: 64,
                                 });
                         }
                     }
                 }
+                InstrumentType::Synth
+                | InstrumentType::Sampler
+                | InstrumentType::Fm
+                | InstrumentType::Pluck
+                | InstrumentType::Drum => {
+                    for (forget, controller) in [(cutoff, 74), (resonance, 71)] {
+                        if forget {
+                            for (controller, value) in [
+                                (controller, 64),
+                                (realtime_engine::synth::FORGET_FILTER_CC, controller),
+                            ] {
+                                self.pending_note_offs.audio.push(
+                                    platform_core::MusicalEvent::Cc {
+                                        channel: slot as u8,
+                                        controller,
+                                        value,
+                                    },
+                                );
+                            }
+                        }
+                    }
+                }
+                InstrumentType::MidiDrum | InstrumentType::None => {}
             }
             if bend {
                 self.forget_lane_bend(slot);
