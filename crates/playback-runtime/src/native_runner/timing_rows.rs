@@ -18,6 +18,8 @@ pub(crate) struct TimingGroup {
     pub(crate) section: TimingSection,
     pub(crate) kind: &'static str,
     pub(crate) mode: &'static str,
+    /// The unit the fixed rows are in, which the Mode row's 0 shows: `ms` or `Hz`.
+    pub(crate) unit: &'static str,
     pub(crate) fixed: &'static [&'static str],
     pub(crate) note: &'static [&'static str],
     /// The audio key each note row's clock pulses go to, in `note` order.
@@ -30,6 +32,7 @@ const fn group(
     section: TimingSection,
     kind: &'static str,
     mode: &'static str,
+    unit: &'static str,
     fixed: &'static [&'static str],
     note: &'static [&'static str],
     pulses: &'static [&'static str],
@@ -38,6 +41,7 @@ const fn group(
         section,
         kind,
         mode,
+        unit,
         fixed,
         note,
         pulses,
@@ -50,6 +54,7 @@ const TIMING_GROUPS: &[TimingGroup] = &[
         TimingSection::PlayFx,
         "stutter",
         "rateMode",
+        "Hz",
         &["rateHz"],
         &["rateNote"],
         &["ratePulses"],
@@ -58,6 +63,7 @@ const TIMING_GROUPS: &[TimingGroup] = &[
         TimingSection::PlayFx,
         "trance_gate",
         "rateMode",
+        "Hz",
         &["rateHz"],
         &["rateNote"],
         &["ratePulses"],
@@ -66,6 +72,7 @@ const TIMING_GROUPS: &[TimingGroup] = &[
         TimingSection::PlayFx,
         "dub_throw",
         "delayMode",
+        "ms",
         &["delayMs"],
         &["delayNote"],
         &["timePulses"],
@@ -74,6 +81,7 @@ const TIMING_GROUPS: &[TimingGroup] = &[
         TimingSection::Fx,
         "delay",
         "timeMode",
+        "ms",
         &["timeMs"],
         &["timeNote"],
         &["timePulses"],
@@ -106,13 +114,9 @@ impl TimingGroup {
         self.pulses.get(index).copied()
     }
 
-    /// The fixed unit the mode row's 0 shows: `ms` for a time, `Hz` for a rate.
-    pub(crate) fn fixed_unit(&self) -> &'static str {
-        if self.fixed.iter().all(|row| row.ends_with("Ms")) {
-            "ms"
-        } else {
-            "Hz"
-        }
+    /// The Mode a slot's `params` play: 1 for the note rows, 0 for the fixed ones.
+    pub(crate) fn mode_of(&self, params: &Value) -> i64 {
+        params.get(self.mode).and_then(mode_value).unwrap_or(0)
     }
 }
 
@@ -133,6 +137,31 @@ pub(crate) fn timing_group(
     field: &str,
 ) -> Option<&'static TimingGroup> {
     timing_groups(section, kind).find(|group| group.rows().any(|row| row == field))
+}
+
+/// Whether `field` is a Mode or note row of any type's timing group in `section`.
+pub(crate) fn is_switch_row(section: TimingSection, field: &str) -> bool {
+    TIMING_GROUPS.iter().any(|group| {
+        group.section == section && (group.mode == field || group.note.contains(&field))
+    })
+}
+
+/// What a timing row's saved `value` shows: the Mode row its unit or `note`, a note row its note
+/// value; `None` for any other row.
+pub(crate) fn timing_row_label(
+    section: TimingSection,
+    kind: &str,
+    field: &str,
+    value: i64,
+) -> Option<&'static str> {
+    let group = timing_group(section, kind, field)?;
+    if group.mode == field {
+        Some(if value == 1 { "note" } else { group.unit })
+    } else if group.note.contains(&field) {
+        Some(note_label(value))
+    } else {
+        None
+    }
 }
 
 /// The note value a note row's index shows.

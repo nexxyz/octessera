@@ -112,22 +112,16 @@ impl NativeRunner {
     /// params live at `base`: the note row in Note mode, `fixed` otherwise.
     fn fx_timing_row_shown(&self, base: &str, fixed: &'static str) -> &'static str {
         let shown_key = format!("{base}.{fixed}");
-        let Some(group) = base
-            .rsplit_once('.')
-            .and_then(|(_, kind)| timing_group(TimingSection::Fx, kind, fixed))
-        else {
-            return fixed;
-        };
-        match self.hidden_timing_item(&shown_key) {
-            Some(_) => group
-                .fixed
-                .iter()
-                .position(|row| *row == fixed)
-                .and_then(|index| group.note.get(index))
-                .copied()
-                .unwrap_or(fixed),
-            None => fixed,
-        }
+        self.fx_slot_for_key(&shown_key)
+            .and_then(|(_, kind, params, _)| {
+                let group = timing_group(TimingSection::Fx, kind, fixed)?;
+                let index = group.fixed.iter().position(|row| *row == fixed)?;
+                group
+                    .hides(group.mode_of(params), fixed)
+                    .then(|| group.note.get(index).copied())
+                    .flatten()
+            })
+            .unwrap_or(fixed)
     }
 
     fn fx_slot_auto_map_context(&self, key: &str) -> Option<(&str, String)> {

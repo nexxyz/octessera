@@ -2,9 +2,7 @@ use realtime_engine::synth::{MAX_TEMPO_BPM, MIN_TEMPO_BPM};
 use serde_json::{json, Value};
 
 use crate::native_runner::fx_param_specs::fx_param_spec;
-use crate::timing_units::note_unit_to_pulses;
-#[cfg(test)]
-use crate::timing_units::NOTE_UNIT_OPTIONS;
+use crate::native_runner::timing_rows::{is_switch_row, timing_group, TimingSection};
 
 pub(crate) const DELAY_TIME_MIN_MS: i32 = 1;
 pub(crate) const DELAY_TIME_MAX_MS: i32 = 6000;
@@ -17,10 +15,11 @@ pub(crate) fn visible_bpm_u16(value: f64) -> u16 {
     clamp_visible_bpm(value).round() as u16
 }
 
-/// A note's length at `bpm`, fractional tempos included, to the nearest whole ms.
-pub(crate) fn note_ms(note: &str, bpm: f64) -> i32 {
+/// How long `pulses` clock pulses last at `bpm`, fractional tempos included, to the nearest whole
+/// ms a Delay Time takes.
+pub(crate) fn pulses_ms(pulses: u32, bpm: f64) -> i32 {
     let ms_per_pulse = 60_000.0 / 24.0 / bpm.max(1.0);
-    (f64::from(note_unit_to_pulses(note)) * ms_per_pulse)
+    (f64::from(pulses) * ms_per_pulse)
         .round()
         .clamp(f64::from(DELAY_TIME_MIN_MS), f64::from(DELAY_TIME_MAX_MS)) as i32
 }
@@ -52,11 +51,14 @@ pub(crate) fn normalized_delay_params(params: &Value) -> Value {
     Value::Object(object)
 }
 
-pub(crate) fn strip_invalid_timing_metadata(params: &Value) -> Value {
+/// A bus or master FX type's params without another type's timing Mode or note rows.
+pub(crate) fn strip_invalid_timing_metadata(slot_type: &str, params: &Value) -> Value {
     let mut params = params.clone();
     if let Some(object) = params.as_object_mut() {
-        object.remove("timeMode");
-        object.remove("timeNote");
+        object.retain(|key, _| {
+            !is_switch_row(TimingSection::Fx, key)
+                || timing_group(TimingSection::Fx, slot_type, key).is_some()
+        });
     }
     params
 }
@@ -64,6 +66,7 @@ pub(crate) fn strip_invalid_timing_metadata(params: &Value) -> Value {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::timing_units::{note_unit_to_pulses, NOTE_UNIT_OPTIONS};
 
     /// At a whole BPM a note's time is what whole-BPM integer rounding gave, to the ms.
     #[test]
@@ -74,15 +77,15 @@ mod tests {
                 let whole = ((60_000 * pulses + (bpm * 24 / 2)) / (bpm * 24))
                     .clamp(DELAY_TIME_MIN_MS as u32, DELAY_TIME_MAX_MS as u32)
                     as i32;
-                assert_eq!(note_ms(note, f64::from(bpm)), whole, "{note} at {bpm}");
+                assert_eq!(pulses_ms(pulses, f64::from(bpm)), whole, "{note} at {bpm}");
             }
         }
     }
 
     #[test]
     fn a_fractional_bpm_times_the_note_at_that_tempo() {
-        assert_eq!(note_ms("1/8", 120.0), 250);
-        assert_eq!(note_ms("1/8", 120.4), 249);
-        assert_eq!(note_ms("1/4", 99.5), 603);
+        assert_eq!(pulses_ms(12, 120.0), 250);
+        assert_eq!(pulses_ms(12, 120.4), 249);
+        assert_eq!(pulses_ms(24, 99.5), 603);
     }
 }

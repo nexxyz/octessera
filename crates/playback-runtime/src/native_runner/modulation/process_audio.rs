@@ -1,5 +1,5 @@
 use super::super::fx_param_specs::fx_field_param;
-use super::super::menu_apply::fast_fx_bus::live_fx_paths;
+use super::super::fx_timing_params::{audio_params_for_fx, fixed_row_silenced, live_fx_paths};
 use super::super::timing_rows::note_pulses;
 use super::super::{NativeParamBinding, NativeRunner, Value};
 use super::target::Endpoint;
@@ -284,7 +284,7 @@ pub(super) fn materialize_endpoint_commands(
                 .fx_buses
                 .get(*bus_index)
                 .and_then(|bus| bus.slot(*slot))
-                .is_some_and(|(fx_type, params)| delay_time_is_synced(fx_type, params)),
+                .map(|(_, params)| params),
             |param, value| RuntimeAudioCommand::SetFxBusParam {
                 bus_index: *bus_index,
                 slot_index: *slot,
@@ -301,7 +301,7 @@ pub(super) fn materialize_endpoint_commands(
                 "mixer.master.slots.{slot}.{}.",
                 runner.global_fx_slots.get(*slot)?
             ),
-            false,
+            runner.global_fx_params.get(*slot),
             |param, value| RuntimeAudioCommand::SetGlobalFxParam {
                 slot_index: *slot,
                 generation: 0,
@@ -317,12 +317,6 @@ pub(super) fn materialize_endpoint_commands(
     }
 }
 
-/// A delay in note mode plays the time its note and the tempo give it, as a menu or Aux edit of
-/// its Time does, so a mapped Time in ms does not move it.
-pub(super) fn delay_time_is_synced(fx_type: &str, persistent: &Value) -> bool {
-    fx_type == "delay" && persistent["timeMode"] == 1
-}
-
 /// An FX slot's stored params with the modulated `values` under `prefix` laid over them.
 fn fx_slot_audio_params(
     fx_type: &str,
@@ -331,10 +325,9 @@ fn fx_slot_audio_params(
     values: &BTreeMap<String, f64>,
 ) -> BTreeMap<String, Value> {
     let mut params = persistent.clone();
-    let time_synced = delay_time_is_synced(fx_type, persistent);
     for (key, value) in values {
         if let Some(field) = key.strip_prefix(prefix) {
-            if time_synced && field == "timeMs" {
+            if fixed_row_silenced(fx_type, persistent, field) {
                 continue;
             }
             if let Some(params) = params.as_object_mut() {
@@ -345,7 +338,7 @@ fn fx_slot_audio_params(
             }
         }
     }
-    super::super::menu_apply::fast_fx_bus::audio_params_for_fx(fx_type, &params)
+    audio_params_for_fx(fx_type, &params)
 }
 
 /// One live param command per active key under `prefix`, `None` unless every key is a realtime-safe
@@ -355,7 +348,7 @@ fn live_fx_param_commands(
     values: &BTreeMap<String, f64>,
     keys: &BTreeSet<String>,
     prefix: &str,
-    time_synced: bool,
+    slot_params: Option<&Value>,
     command: impl Fn(FxParamId, f32) -> RuntimeAudioCommand,
 ) -> Option<Vec<RuntimeAudioCommand>> {
     let mut commands = Vec::new();
@@ -363,19 +356,25 @@ fn live_fx_param_commands(
     let fx_type = prefix.trim_end_matches('.').rsplit('.').next()?;
     for key in keys {
         let field = key.strip_prefix(prefix)?;
-        if time_synced && field == "timeMs" {
+        if slot_params.is_some_and(|params| fixed_row_silenced(fx_type, params, field)) {
             skipped = true;
             continue;
         }
-        for (field, audio) in live_fx_paths(fx_type, field) {
+        for (row, audio) in live_fx_paths(fx_type, field) {
             let param = super::audio::realtime_safe_fx_param_id(audio)?;
-            let key = format!("{prefix}{field}");
-            let value = values
-                .get(&key)
-                .copied()
-                .or_else(|| audio_base_value(runner, &key))?;
-            let value = if field == audio {
-                super::super::fx_param_codec::display_to_live_value(field, value)
+            let value = |key: &str| {
+                values
+                    .get(key)
+                    .copied()
+                    .or_else(|| audio_base_value(runner, key))
+            };
+            let value = if row == field {
+                value(key)
+            } else {
+                value(&format!("{prefix}{row}"))
+            }?;
+            let value = if row == audio {
+                super::super::fx_param_codec::display_to_live_value(row, value)
             } else {
                 f64::from(note_pulses(value.round() as i64))
             };

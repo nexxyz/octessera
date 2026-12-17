@@ -1,7 +1,7 @@
 use super::options::duck_source_options;
 use super::{enum_item_from_strings, number_item, NativeMenuItem, NativeMenuValue, NumberCurve};
 use crate::native_runner::fx_param_specs::{fx_param_specs, FxParam};
-use crate::native_runner::timing_rows::{mode_value, timing_group, TimingGroup, TimingSection};
+use crate::native_runner::timing_rows::{timing_group, TimingGroup, TimingSection};
 use realtime_engine::synth::MOD_DELAY_MAX_MS;
 
 pub(super) fn fx_param_items(
@@ -20,7 +20,7 @@ pub(super) fn fx_param_items(
             if group.fixed.first() == Some(&spec.key) {
                 items.push(timing_mode_item(prefix, params, group));
             }
-            if group.hides(timing_mode(params, group), spec.key) {
+            if group.hides(group.mode_of(params), spec.key) {
                 continue;
             }
         }
@@ -47,11 +47,6 @@ pub(crate) fn fx_param_row(
     }
 }
 
-/// The Mode a slot's timing group plays: 1 for its note rows, 0 for its fixed ones.
-pub(crate) fn timing_mode(params: &serde_json::Value, group: &TimingGroup) -> i64 {
-    params.get(group.mode).and_then(mode_value).unwrap_or(0)
-}
-
 /// A Mode row: `Time Mode` for `timeMode`, choosing the fixed unit or `note`.
 fn timing_mode_item(
     prefix: &str,
@@ -63,8 +58,8 @@ fn timing_mode_item(
     enum_item_from_strings(
         &label,
         format!("{prefix}.{}", group.mode),
-        vec![group.fixed_unit().to_string(), "note".to_string()],
-        usize::from(timing_mode(params, group) == 1),
+        vec![group.unit.to_string(), "note".to_string()],
+        usize::from(group.mode_of(params) == 1),
     )
 }
 

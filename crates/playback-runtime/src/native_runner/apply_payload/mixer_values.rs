@@ -97,7 +97,7 @@ fn sanitized_fx_params(params: &Value, slot_type: &str) -> Value {
     if slot_type == "delay" {
         crate::delay_timing::normalized_delay_params(params)
     } else {
-        let mut params = crate::delay_timing::strip_invalid_timing_metadata(params);
+        let mut params = crate::delay_timing::strip_invalid_timing_metadata(slot_type, params);
         if slot_type == "duck" {
             let Some(object) = params.as_object_mut() else {
                 return params;

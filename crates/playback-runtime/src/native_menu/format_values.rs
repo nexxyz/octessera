@@ -1,4 +1,4 @@
-use crate::native_runner::timing_rows::{note_label, timing_group, TimingSection};
+use crate::native_runner::timing_rows::{timing_row_label, TimingSection};
 use realtime_engine::synth::REVERB_COMB_LENGTHS;
 
 /// A row value as the menu shows it: units and display labels for stored ids, every word in
@@ -261,30 +261,18 @@ fn format_ms(ms: i32) -> String {
 /// A bus or master FX slot parameter: a timing group's note row as its note value, any other
 /// number in the unit its key names.
 fn format_fx_slot_param(key: &str, fx_type: &str, field: &str, raw: String) -> String {
-    let note_row = timing_group(TimingSection::Fx, fx_type, field)
-        .is_some_and(|group| group.note.contains(&field));
-    match raw.parse::<i32>() {
-        Ok(value) if note_row => note_label(i64::from(value)).into(),
-        Ok(value) => format_fx_param_display(key, value),
-        Err(_) => raw,
-    }
+    let Ok(value) = raw.parse::<i32>() else {
+        return raw;
+    };
+    timing_row_label(TimingSection::Fx, fx_type, field, i64::from(value))
+        .map_or_else(|| format_fx_param_display(key, value), str::to_owned)
 }
 
 /// A Play FX parameter: stored whole, in the unit its key names.
 fn format_play_fx_param(fx_type: &str, param: &str, raw: &str) -> String {
     let value = raw.parse::<i32>().unwrap_or(0);
-    if let Some(group) = timing_group(TimingSection::PlayFx, fx_type, param) {
-        if group.mode == param {
-            return if value == 1 {
-                "note"
-            } else {
-                group.fixed_unit()
-            }
-            .into();
-        }
-        if group.note.contains(&param) {
-            return note_label(i64::from(value)).into();
-        }
+    if let Some(label) = timing_row_label(TimingSection::PlayFx, fx_type, param, i64::from(value)) {
+        return label.into();
     }
     if param.ends_with("Hz") {
         format!("{value}Hz")

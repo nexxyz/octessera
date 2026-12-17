@@ -101,7 +101,7 @@ pub(super) fn apply_fx_param_binding_value(
     key: &str,
     value: Value,
 ) -> bool {
-    if key == "timeMs" && super::process_audio::delay_time_is_synced(fx_type, params) {
+    if super::super::fx_timing_params::fixed_row_silenced(fx_type, params, key) {
         return false;
     }
     let mut map = params.as_object().cloned().unwrap_or_default();

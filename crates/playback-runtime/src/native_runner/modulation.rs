@@ -15,6 +15,7 @@ use self::source::{ModulationAxis, ModulationSourceId};
 use self::value::axis_norm;
 use super::fx_param_specs::fx_field_param;
 use super::link_fields::apply_link_binding_value;
+use super::timing_rows::{timing_group, TimingSection};
 use super::{NativeParamBinding, NativeRunner, Value, GRID_HEIGHT, GRID_WIDTH};
 use platform_core::TileTriggerIntent;
 
@@ -157,9 +158,12 @@ impl NativeRunner {
                 .and_then(|slot| bus.slots.get(slot))
                 .map(|slot| slot.fx_type.as_str());
             let param = slot_type.and_then(|kind| fx_field_param(kind, field));
-            if let (Some(slot_index), Some(param @ ("timeMode" | "timeNote"))) = (slot_index, param)
-            {
-                return self.apply_delay_timing_binding(index, slot_index, param, value);
+            let timing_switch = slot_type.zip(param).is_some_and(|(kind, param)| {
+                timing_group(TimingSection::Fx, kind, param)
+                    .is_some_and(|group| !group.fixed.contains(&param))
+            });
+            if let (Some(slot_index), Some(param), true) = (slot_index, param, timing_switch) {
+                return self.apply_fx_timing_binding(index, slot_index, param, value);
             }
             let previous =
                 (field == "type").then(|| (bus.name.clone(), slot_type.map(String::from)));

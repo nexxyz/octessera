@@ -1,16 +1,16 @@
-use crate::native_menu::{fx_param_row, play_fx_param_row, timing_mode, NativeMenuItem};
+use crate::native_menu::{fx_param_row, play_fx_param_row, NativeMenuItem};
 
 use super::fx_param_specs::{fx_field_param, fx_param_spec};
-use super::menu_apply::fast_fx_bus::apply_fx_param_value;
+use super::fx_timing_params::apply_fx_param_value;
 use super::play_fx::config::{play_fx_hidden_timing_row, play_fx_param_key, play_fx_param_specs};
 use super::timing_rows::{timing_group, TimingSection};
 use super::NativeRunner;
 
 impl NativeRunner {
-    /// A mapped Time Mode or Time Note on bus delay `slot_index`, stored as its menu edit stores
-    /// it, with the rows a mode change shows redrawn; true when it changed. The modulation sends
-    /// the delay its new mode or note as a live parameter.
-    pub(super) fn apply_delay_timing_binding(
+    /// A mapped timing Mode or note row on bus FX slot `slot_index`, stored as its menu edit
+    /// stores it, with the rows a mode change shows redrawn; true when it changed. The modulation
+    /// sends the slot its new mode or note as a live parameter.
+    pub(super) fn apply_fx_timing_binding(
         &mut self,
         bus_index: usize,
         slot_index: usize,
@@ -25,16 +25,16 @@ impl NativeRunner {
         else {
             return false;
         };
-        if fx_type != "delay" {
+        let Some(group) = timing_group(TimingSection::Fx, fx_type, param_path) else {
             return false;
-        }
+        };
         let before = params.clone();
-        if !apply_fx_param_value(params, param_path, value, bpm) || *params == before {
+        if !apply_fx_param_value(fx_type, params, param_path, value, bpm) || *params == before {
             return false;
         }
-        if param_path == "timeMode" {
-            let params = params.clone();
-            self.show_fx_slot_param_rows(bus_index, slot_index, "delay", &params);
+        if group.mode == param_path {
+            let (fx_type, params) = (fx_type.clone(), params.clone());
+            self.show_fx_slot_param_rows(bus_index, slot_index, &fx_type, &params);
         }
         true
     }
@@ -47,7 +47,7 @@ impl NativeRunner {
         }
         let (prefix, slot_type, params, field) = self.fx_slot_for_key(key)?;
         let group = timing_group(TimingSection::Fx, slot_type, field)?;
-        if !group.hides(timing_mode(params, group), field) {
+        if !group.hides(group.mode_of(params), field) {
             return None;
         }
         let spec = fx_param_spec(slot_type, field)?;
@@ -60,7 +60,7 @@ impl NativeRunner {
     }
 
     /// The slot prefix, type, params and field a bus or master FX slot key names.
-    fn fx_slot_for_key<'a>(
+    pub(super) fn fx_slot_for_key<'a>(
         &self,
         key: &'a str,
     ) -> Option<(&'a str, &str, &serde_json::Value, &'a str)> {

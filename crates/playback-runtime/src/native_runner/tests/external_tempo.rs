@@ -15,8 +15,9 @@ fn external_runner() -> NativeRunner {
 fn heard_ms(runner: &NativeRunner) -> i32 {
     let params = &runner.fx_buses[0].slots[0].params;
     assert_eq!(params["timeMode"], 1);
-    let note = crate::native_runner::timing_rows::note_label(params["timeNote"].as_i64().unwrap());
-    crate::delay_timing::note_ms(note, runner.note_timed_bpm())
+    let pulses =
+        crate::native_runner::timing_rows::note_pulses(params["timeNote"].as_i64().unwrap());
+    crate::delay_timing::pulses_ms(pulses, runner.note_timed_bpm())
 }
 
 /// `pulses` clocks at `bpm` from `at`, which ends after the last.
