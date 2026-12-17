@@ -91,3 +91,22 @@ fn moving_a_lane_layer_to_another_instrument_gives_the_old_one_its_filter_back()
     let messages = runner.messages_without_snapshot().unwrap();
     assert_eq!(controllers(&messages, &[135]), vec![(135, 0)]);
 }
+
+/// Switching a Filter lane off leaves the filter alone on an instrument another layer's Filter
+/// lane still plays.
+#[test]
+fn a_filter_lane_switched_off_keeps_the_filter_another_layers_lane_plays() {
+    let mut runner = lane_runner();
+    let other = &mut runner.layers[1].link;
+    other.activate.slot = 0;
+    other.stable.slot = 0;
+    other.deactivate.slot = 0;
+    other.live_slot = 0;
+    other.x.filter_cutoff.enabled = true;
+    device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
+    let key = "layers.0.link.x.filterCutoff.enabled";
+    assert!(runner.menu.set_bool_value_for_key(key, false));
+    runner.apply_or_schedule_menu_key(key).unwrap();
+    let messages = runner.messages_without_snapshot().unwrap();
+    assert!(controllers(&messages, &[135]).is_empty());
+}
