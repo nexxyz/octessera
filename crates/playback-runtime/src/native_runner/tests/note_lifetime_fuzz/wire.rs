@@ -231,7 +231,9 @@ impl Wire {
     /// Takes what the host got since `mark` through the sender as its thread does: first what
     /// fell due since the last call leaves at its time; then, in order, each flush sends the
     /// waiting note-offs, keeps a note-on no waiting note-off of its note follows and drops the
-    /// rest; a stamped message waits for its time; anything else leaves now. A Panic clears the
+    /// rest; a stamped message waits for its time (one already due leaves now, in stamp order);
+    /// an untimed one leaves now, after what is due, or waits behind a waiting stamped message of
+    /// its stream. A Panic clears the
     /// sender and sends its own messages. Each note-on on the wire is the runner's next note-on
     /// of its key in `messages`, a Send MIDI copy's included, in order, so a Notes Thru or Hold
     /// note-on, with no length, bounds nothing; a One-Shot's takes the length the runner gave it,
@@ -280,8 +282,11 @@ impl Wire {
                 || status & 0xF0 == 0xB0 && [120, 123].contains(&data);
             let bytes = bytes.clone();
             let waits = match stamp {
-                Some(at) if at > now => Some((at, false)),
-                _ => self.sender.latest_of_stream(&bytes).map(|at| (at, true)),
+                Some(at) => Some((at, false)),
+                None => {
+                    self.send_due_now(now);
+                    self.sender.latest_of_stream(&bytes).map(|at| (at, true))
+                }
             };
             match waits {
                 Some((at, untimed)) => {
@@ -298,6 +303,7 @@ impl Wire {
                 None => self.leave(now, &bytes, (gate, cut), false),
             }
         }
+        self.send_due_now(now);
         let effects = &self.host.effects[mark.effects..];
         if effects.contains(&RuntimePlatformEffect::MidiPanic) {
             self.sender = MidiSchedule::default();
@@ -321,6 +327,15 @@ impl Wire {
             let bytes = self.sender.pop_due(now).unwrap();
             let tag = self.take_waiting(&bytes, Some(at));
             self.leave(at, &bytes, tag, false);
+        }
+    }
+
+    /// Sends what is due by `now` at once, as the sender does with a stamp already passed.
+    fn send_due_now(&mut self, now: Instant) {
+        while let Some(at) = self.sender.next_due().filter(|at| *at <= now) {
+            let bytes = self.sender.pop_due(now).unwrap();
+            let tag = self.take_waiting(&bytes, Some(at));
+            self.leave(now, &bytes, tag, false);
         }
     }
 
