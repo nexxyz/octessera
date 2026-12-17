@@ -214,14 +214,10 @@ fn every_play_fx_row_fits_its_label_and_widest_value() {
 /// A Saved Copies row, as long as a board without a clock numbers them, fits beside its `!`.
 #[test]
 fn the_longest_saved_copy_label_fits_its_row() {
-    let copies: Vec<(String, String)> = [
-        "Bak 12-28 23:58",
-        "Bak 12-28 23:58:58",
-        "12-28 23:58:58 #20",
-    ]
-    .into_iter()
-    .map(|label| ("bak-1".into(), label.into()))
-    .collect();
+    let copies: Vec<(String, String)> = ["Bak 12-28 23:58:58", "12-28 23:58:58 #20"]
+        .into_iter()
+        .map(|label| ("bak-1".into(), label.into()))
+        .collect();
     let group = crate::native_menu::system_maintenance::saved_copies_group(&copies);
     let rows: Vec<_> = group
         .children

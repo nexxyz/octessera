@@ -95,7 +95,7 @@ System
 │   │   ├── Apply: (action)              ← Raspberry and Orange
 │   │   └── Rollback: (action)           ← Raspberry and Orange
 │   ├── Backup / Restore: (action)       ← Raspberry and Orange
-│   ├── Saved Copies (group)             ← Recovery Copy, then backups newest first as `Bak MM-DD HH:MM` (UTC save time), then Refresh List
+│   ├── Saved Copies (group)             ← Recovery Copy, then backups newest first as `Bak MM-DD HH:MM:SS` (UTC save time; `MM-DD HH:MM:SS #n` for a later one of the same second), then Refresh List
 │   ├── Hardware Test: (action)
 │   ├── Reset (group)
 │   │   ├── Empty Patch: (action)
@@ -597,12 +597,12 @@ Board-only (Raspberry and Orange); desktop reports it as board-only.
 
 - `Saved Copies` (`Maintenance`, both boards and the desktop) lists what the patch store keeps for
   recovery: `Recovery Copy` (`recovery-save.json`, written by the recovery save Reboot and Shutdown run),
-  then the rolling backups newest first, each labeled by its save time in UTC as `Bak MM-DD HH:MM`
-  (the latest 20). A later backup of the same minute adds its seconds (`Bak MM-DD HH:MM:SS`), read
-  from its own stamp; a later one of the same second, as a board without a clock saves them after
-  each boot, shows `MM-DD HH:MM:SS #2`, `#3` and so on (no `Bak`, so the row fits). A new backup
-  never changes the other rows' labels; only when rotation drops the oldest of a minute does the
-  next one of that minute take its plain `Bak MM-DD HH:MM` label. Each
+  then the rolling backups newest first, each labeled by its save time in UTC as
+  `Bak MM-DD HH:MM:SS` (the latest 20). A later backup of the same second, as a board without a
+  clock saves them after each boot, shows `MM-DD HH:MM:SS #2`, `#3` and so on (no `Bak`, so the
+  row fits), counted among the backups kept. A new backup never changes the other rows' labels;
+  a label changes only when rotation drops the oldest backup of a second that has `#n` rows:
+  the next one of that second takes its `Bak` label and the rest move down one number. Each
   row carries the copy's id (`recovery`, or `bak-<stamp>`, the backup's file name), captured when
   the list was read.
   Opening the page emits `StoreListSavedCopies`; `Refresh List` does the same. An empty list shows

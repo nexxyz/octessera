@@ -192,9 +192,9 @@ fn saved_copies_list_the_recovery_copy_then_the_backups_newest_first_by_save_tim
             ("recovery".to_string(), "Recovery Copy".to_string()),
             (
                 "bak-1765721100000".to_string(),
-                "Bak 12-14 14:05".to_string()
+                "Bak 12-14 14:05:00".to_string()
             ),
-            ("bak-1000".to_string(), "Bak 01-01 00:00".to_string()),
+            ("bak-1000".to_string(), "Bak 01-01 00:00:01".to_string()),
         ]
     );
     assert_eq!(
@@ -212,8 +212,8 @@ fn saved_copies_list_the_recovery_copy_then_the_backups_newest_first_by_save_tim
 }
 
 /// A board without a clock saves its backups within the same minute after each boot; their
-/// rows still tell apart, a later one by its seconds, a later one of the same second numbered
-/// after the first, and a new backup leaves the others' labels as they were.
+/// rows still tell apart by their seconds, a later one of the same second numbered after the
+/// first, and a new backup leaves the others' labels as they were.
 #[test]
 fn saved_copies_saved_in_the_same_minute_get_distinct_labels() {
     let dir = temp_dir("same-minute");
@@ -229,11 +229,11 @@ fn saved_copies_saved_in_the_same_minute_get_distinct_labels() {
     assert_eq!(
         labels,
         [
-            "Bak 01-01 00:04",
+            "Bak 01-01 00:04:00",
             "Bak 01-01 00:03:37",
             "01-01 00:03:00 #3",
             "01-01 00:03:00 #2",
-            "Bak 01-01 00:03"
+            "Bak 01-01 00:03:00"
         ]
     );
     fs::write(dir.join("backups").join("bak-180003.json"), "{}").unwrap();

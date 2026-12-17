@@ -185,16 +185,14 @@ pub fn rotated_backups_newest_first(dir: &Path) -> Vec<PathBuf> {
 pub const RECOVERY_COPY_ID: &str = "recovery";
 
 /// The patch copies a player can load back, as (id, label): the recovery copy, then the rolling
-/// backups newest first, each labeled by its save time in UTC (`Bak 12-14 14:05`), a later
-/// backup of the same minute with its seconds (`Bak 12-14 14:05:37`), and a later one of the
-/// same second numbered `#2`, `#3` in place of the `Bak`, for the row's width
+/// backups newest first, each labeled by its save time in UTC (`Bak 12-14 14:05:37`), a later
+/// one of the same second numbered `#2`, `#3` in place of the `Bak`, for the row's width
 /// (`12-14 14:05:37 #2`). The id names the file, so a backup written later never changes what
 /// an earlier pick loads.
 pub fn saved_copies(store_dir: &Path) -> Vec<(String, String)> {
     let recovery = recovery_patch_path(store_dir)
         .is_file()
         .then(|| (RECOVERY_COPY_ID.to_string(), "Recovery Copy".to_string()));
-    let mut minutes = std::collections::HashSet::<u128>::new();
     let mut seconds = std::collections::HashMap::<u128, usize>::new();
     let mut backups: Vec<(String, String)> =
         rotated_backups_newest_first(&store_dir.join("backups"))
@@ -203,13 +201,11 @@ pub fn saved_copies(store_dir: &Path) -> Vec<(String, String)> {
             .filter_map(|path| {
                 let stamp = backup_stamp(&path)?;
                 let time = utc_label(stamp);
-                let second = stamp / 1000 % 60;
                 let count = seconds.entry(stamp / 1000).or_default();
                 *count += 1;
-                let label = match (minutes.insert(stamp / 60_000), *count) {
-                    (true, _) => format!("Bak {time}"),
-                    (false, 1) => format!("Bak {time}:{second:02}"),
-                    (false, count) => format!("{time}:{second:02} #{count}"),
+                let label = match *count {
+                    1 => format!("Bak {time}"),
+                    count => format!("{time} #{count}"),
                 };
                 Some((format!("bak-{stamp}"), label))
             })
@@ -230,7 +226,7 @@ pub fn saved_copy_path(store_dir: &Path, id: &str) -> Option<PathBuf> {
     Some(store_dir.join("backups").join(format!("{id}.json")))
 }
 
-/// `MM-DD HH:MM` (UTC) of a backup stamp in milliseconds since the epoch.
+/// `MM-DD HH:MM:SS` (UTC) of a backup stamp in milliseconds since the epoch.
 fn utc_label(millis: u128) -> String {
     let seconds = (millis / 1000) as u64;
     let days = (seconds / 86_400) as i64;
@@ -249,9 +245,10 @@ fn utc_label(millis: u128) -> String {
         month_index - 9
     };
     format!(
-        "{month:02}-{day:02} {:02}:{:02}",
+        "{month:02}-{day:02} {:02}:{:02}:{:02}",
         minutes / 60,
-        minutes % 60
+        minutes % 60,
+        seconds % 60
     )
 }
 
