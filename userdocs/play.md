@@ -87,6 +87,12 @@ play the effect; let go and it winds down on its own terms.
 - Stutter, gate and dub have a **Rate Mode** or **Time Mode**, just like a bus
   Delay: `Hz` or `ms` for a fixed rate or time, `note` to lock it to the
   tempo (and to an incoming clock, even mid-hold).
+- Filter sweep, HP riser and tape stop get a **Time Mode** too, and reverse a
+  **Length Mode**. One switch moves both sweep (or stop and start) times onto
+  note values, so a 1/1 riser takes exactly one bar at whatever tempo you are
+  at, and keeps up if the tempo moves mid-build. Switch back to
+  `ms` and the times stay where the notes had them. They start out in `ms`, so
+  your old tiles sound just as they did.
 - Each FX Type keeps its own settings while you flip through the list, and
   **Defaults** at the bottom of the page puts the current one back to stock.
   Tiles you already assigned keep exactly what they got.
