@@ -415,6 +415,12 @@ fn a_mapped_delay_time_note_reaches_the_delay_as_its_live_pulses() {
         )),
         "{commands:?}"
     );
+    assert!(
+        !commands
+            .iter()
+            .any(|command| matches!(command, RuntimeAudioCommand::SetFxBusSlot { .. })),
+        "a mapped note goes out live, never as a whole slot: {commands:?}"
+    );
 }
 
 #[test]
