@@ -1,5 +1,7 @@
 use crate::native_runner::timing_rows::{timing_row_label, TimingSection};
-use realtime_engine::synth::REVERB_COMB_LENGTHS;
+use fx_values::{format_fx_slot_param, format_play_fx_param};
+
+mod fx_values;
 
 /// A row value as the menu shows it: units and display labels for stored ids, every word in
 /// Title Case.
@@ -186,12 +188,17 @@ fn format_vibrato_value(key: &str, raw: &str) -> Option<String> {
     if !key.starts_with("instruments.") {
         return None;
     }
+    let field = key.rsplit_once(".vibrato.")?.1;
+    if let Some(label) = raw
+        .parse::<i64>()
+        .ok()
+        .and_then(|value| timing_row_label(TimingSection::Instrument, "vibrato", field, value))
+    {
+        return Some(label.into());
+    }
     if key.ends_with(".vibrato.rateHz") {
         let value = raw.parse::<i32>().unwrap_or(0);
         Some(format_fixed_unit(f64::from(value) / 100.0, "Hz"))
-    } else if key.ends_with(".vibrato.rateNote") {
-        let index = raw.parse::<i64>().unwrap_or(0);
-        Some(crate::native_runner::timing_rows::note_label(index).into())
     } else if key.ends_with(".vibrato.phaseDeg") {
         Some(format!("{}deg", raw.parse::<i32>().unwrap_or(0)))
     } else {
@@ -241,7 +248,7 @@ fn format_seconds(seconds: i32) -> String {
     }
 }
 
-fn format_hz(hz: i32) -> String {
+pub(super) fn format_hz(hz: i32) -> String {
     if hz >= 1000 {
         format!("{}kHz", format_fixed(f64::from(hz) / 1000.0, 1))
     } else {
@@ -249,7 +256,7 @@ fn format_hz(hz: i32) -> String {
     }
 }
 
-fn format_ms(ms: i32) -> String {
+pub(super) fn format_ms(ms: i32) -> String {
     if ms.abs() >= 1000 && ms % 100 != 0 {
         let centis = (ms.abs() + 5) / 10;
         let sign = if ms < 0 { "-" } else { "" };
@@ -258,37 +265,6 @@ fn format_ms(ms: i32) -> String {
         format!("{:.1}s", f64::from(ms) / 1000.0)
     } else {
         format!("{ms}ms")
-    }
-}
-
-/// A bus or master FX slot parameter: a timing group's note row as its note value, any other
-/// number in the unit its key names.
-fn format_fx_slot_param(key: &str, fx_type: &str, field: &str, raw: String) -> String {
-    let Ok(value) = raw.parse::<i32>() else {
-        return raw;
-    };
-    timing_row_label(TimingSection::Fx, fx_type, field, i64::from(value))
-        .map_or_else(|| format_fx_param_display(key, value), str::to_owned)
-}
-
-/// A Play FX parameter: stored whole, in the unit its key names.
-fn format_play_fx_param(fx_type: &str, param: &str, raw: &str) -> String {
-    let value = raw.parse::<i32>().unwrap_or(0);
-    if let Some(label) = timing_row_label(TimingSection::PlayFx, fx_type, param, i64::from(value)) {
-        return label.into();
-    }
-    if param.ends_with("Hz") {
-        format!("{value}Hz")
-    } else if param.ends_with("Pct") {
-        format!("{value}%")
-    } else if param.ends_with("Ms") {
-        format_ms(value)
-    } else if param == "semitones" {
-        format!("{value}st")
-    } else if param == "cents" {
-        format!("{value}c")
-    } else {
-        value.to_string()
     }
 }
 
@@ -399,58 +375,13 @@ pub(super) fn compact_route_value(value: &str) -> String {
         .unwrap_or_else(|| value.into())
 }
 
-fn format_fx_param_display(key: &str, value: i32) -> String {
-    if key.ends_with(".decay") {
-        return format_reverb_decay_seconds(value as f64 / 1000.0);
-    }
-    if key.ends_with("rateHz") {
-        return format_fixed_unit(value as f64 / 100.0, "Hz");
-    }
-    if key.ends_with("Hz") {
-        return format_hz(value);
-    }
-    if key.ends_with("Db") || key.ends_with("GainDb") || key.ends_with("thresholdDb") {
-        return format!("{:+.1}dB", value as f64 / 2.0);
-    }
-    if key.ends_with("clip") || key.ends_with("q") || key.ends_with("midQ") {
-        return format_fixed(value as f64 / 100.0, 2);
-    }
-    if key.ends_with("depthMs") || key.ends_with("baseMs") {
-        return format!("{}ms", format_fixed(value as f64 / 10.0, 1));
-    }
-    if key.ends_with("drive") {
-        return format_fixed(value as f64 / 10.0, 1);
-    }
-    if key.ends_with("ratio") {
-        return format!("{}:1", format_fixed(value as f64 / 2.0, 1));
-    }
-    if key.ends_with("Pct") {
-        return format!("{value}%");
-    }
-    if key.ends_with("Ms") {
-        return format_ms(value);
-    }
-    value.to_string()
-}
-
-fn format_fixed_unit(value: f64, unit: &str) -> String {
+pub(super) fn format_fixed_unit(value: f64, unit: &str) -> String {
     format!("{}{unit}", format_fixed(value, 2))
 }
 
-fn format_fixed(value: f64, digits: usize) -> String {
+pub(super) fn format_fixed(value: f64, digits: usize) -> String {
     let text = format!("{value:.digits$}");
     text.trim_end_matches('0').trim_end_matches('.').to_string()
-}
-
-fn format_reverb_decay_seconds(value: f64) -> String {
-    let feedback = value.clamp(0.0, 0.995);
-    if feedback <= 0.0 {
-        return "0.0s".into();
-    }
-    let comb_samples: usize = REVERB_COMB_LENGTHS.iter().sum();
-    let average_delay_seconds = comb_samples as f64 / 4.0 / 44_100.0;
-    let seconds = (-3.0 * average_delay_seconds) / feedback.log10();
-    format!("{seconds:.1}s")
 }
 
 pub(crate) fn format_note_with_midi(note: i32) -> String {
