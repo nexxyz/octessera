@@ -6,6 +6,8 @@ pub(super) const MAX_HEADER_BYTES: usize = 16 * 1024;
 pub(super) const IO_TIMEOUT: Duration = Duration::from_secs(5);
 pub(super) const REQUEST_HEAD_DEADLINE: Duration = Duration::from_secs(10);
 const TRANSFER_LIFETIME: Duration = Duration::from_secs(15 * 60);
+/// The longest one backup or upload may run: a full bundle with media at about 2.5 MB/s.
+const MAX_TRANSFER_TIME: Duration = Duration::from_secs(2 * 60 * 60);
 pub(super) const RESTORE_CONFIRM_LIFETIME: Duration = Duration::from_secs(2 * 60);
 pub(super) const ACCEPT_POLL: Duration = Duration::from_millis(25);
 
@@ -136,15 +138,11 @@ impl UserDataTransferService {
 
     fn expire_if_needed_locked(&self) {
         let now = Instant::now();
-        // A backup or upload still running finishes first; the session closes after it.
-        let portal_expired = !self.inner.transferring.load(Ordering::Acquire)
-            && self
-                .inner
-                .state
-                .lock()
-                .ok()
-                .and_then(|state| state.expires_at)
-                .is_some_and(|deadline| now >= deadline);
+        let portal_expired = self
+            .inner
+            .state
+            .lock()
+            .is_ok_and(|state| deadline_passed(&state, now) && !outlives_deadline(&state, now));
         if portal_expired {
             self.revoke();
             return;
@@ -224,6 +222,12 @@ impl UserDataTransferService {
         self.inner.state.lock().ok()?.endpoint
     }
 
+    /// Ends the session's lifetime now, as its deadline passing does.
+    #[cfg(test)]
+    pub(crate) fn test_end_lifetime(&self) {
+        self.inner.state.lock().unwrap().expires_at = Some(Instant::now());
+    }
+
     #[cfg(test)]
     pub(crate) fn test_code(&self) -> Option<String> {
         self.inner.state.lock().ok()?.code.clone()
@@ -241,11 +245,8 @@ impl UserDataTransferService {
         request: Option<&RuntimePlatformRequest>,
     ) -> Option<RuntimeUserDataTransferStatus> {
         let now = Instant::now();
-        let transferring = self.inner.transferring.load(Ordering::Acquire);
         let mut state = self.inner.state.lock().ok()?;
-        if !state.active
-            || !transferring && state.expires_at.is_some_and(|deadline| now >= deadline)
-        {
+        if !state.active || deadline_passed(&state, now) && !outlives_deadline(&state, now) {
             return None;
         }
         if let Some(request) = request {
@@ -348,6 +349,21 @@ fn transfer_closed_status() -> RuntimeUserDataTransferStatus {
         code: None,
         expires_in_seconds: None,
     }
+}
+
+pub(super) fn deadline_passed(state: &TransferState, now: Instant) -> bool {
+    state.expires_at.is_some_and(|deadline| now >= deadline)
+}
+
+/// Past its deadline a session takes no new request but stays open for the backup or upload
+/// still running, up to `MAX_TRANSFER_TIME` from its start, and for an uploaded restore waiting
+/// for its confirmation or running.
+fn outlives_deadline(state: &TransferState, now: Instant) -> bool {
+    state
+        .request_in_flight
+        .is_some_and(|started| now < started + MAX_TRANSFER_TIME)
+        || matches!(&state.restore, RestoreState::Pending(pending) if now < pending.expires_at)
+        || matches!(state.restore, RestoreState::Restoring { .. })
 }
 
 fn transfer_status_for_state(

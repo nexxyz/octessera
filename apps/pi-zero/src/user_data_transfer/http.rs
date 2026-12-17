@@ -2,6 +2,7 @@ use super::http_protocol::{copy_request_body, read_request, respond, response_he
 use super::restore_space::{
     available_space, validate_free_space, validate_upload_space, TRANSFER_TEMP_PREFIX,
 };
+use super::session::deadline_passed;
 use super::*;
 use crate::user_data_archive::{self, io_error, ArchiveError, ExportPlan, MediaFile};
 use serde_json::json;
@@ -39,9 +40,7 @@ pub(super) fn run_server(inner: Arc<TransferInner>, listener: TcpListener) {
                     );
                     continue;
                 }
-                inner.transferring.store(true, Ordering::Release);
                 handle_connection(&inner, &mut stream);
-                inner.transferring.store(false, Ordering::Release);
             }
             Err(error) if error.kind() == io::ErrorKind::WouldBlock => {
                 thread::sleep(ACCEPT_POLL);
@@ -64,6 +63,19 @@ fn handle_connection(inner: &Arc<TransferInner>, stream: &mut TcpStream) {
             return;
         }
     };
+    if inner
+        .state
+        .lock()
+        .map_or(true, |state| deadline_passed(&state, Instant::now()))
+    {
+        respond(
+            stream,
+            410,
+            "application/json",
+            br#"{"error":"session_expired"}"#,
+        );
+        return;
+    }
     if request.headers.get("host") != Some(&expected_host(inner))
         || request
             .headers
@@ -94,15 +106,31 @@ fn handle_connection(inner: &Arc<TransferInner>, stream: &mut TcpStream) {
             "text/html; charset=utf-8",
             b"<h1>Octessera transfer</h1>",
         ),
-        ("GET", "/export") => handle_export(inner, stream, request.query.as_deref()),
+        ("GET", "/export") => in_flight(inner, || {
+            handle_export(inner, stream, request.query.as_deref())
+        }),
         ("GET", "/restore/status") => handle_restore_status(inner, stream),
-        ("POST", "/restore") => handle_restore_upload(inner, stream, request.content_length),
+        ("POST", "/restore") => in_flight(inner, || {
+            handle_restore_upload(inner, stream, request.content_length)
+        }),
         _ => respond(
             stream,
             405,
             "application/json",
             br#"{"error":"method_not_allowed"}"#,
         ),
+    }
+}
+
+/// Runs an authorized backup or upload as the request in flight, which the session's deadline
+/// lets finish.
+fn in_flight(inner: &TransferInner, serve: impl FnOnce()) {
+    if let Ok(mut state) = inner.state.lock() {
+        state.request_in_flight = Some(Instant::now());
+    }
+    serve();
+    if let Ok(mut state) = inner.state.lock() {
+        state.request_in_flight = None;
     }
 }
 
@@ -441,6 +469,9 @@ fn authorized(inner: &Arc<TransferInner>, candidate: Option<&String>) -> bool {
     let Ok(mut state) = inner.state.lock() else {
         return false;
     };
+    if deadline_passed(&state, Instant::now()) {
+        return false;
+    }
     let valid = match (state.active, state.code.as_deref()) {
         (true, Some(expected)) => constant_time_equal(expected.as_bytes(), candidate.as_bytes()),
         _ => false,
