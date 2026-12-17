@@ -205,7 +205,7 @@ fn rate_mode_note_shows_rate_note_and_phase_lock_under_it_and_sends_the_engine_p
         ]
     );
     assert_eq!(
-        runner.menu.current_key().as_deref(),
+        runner.menu.current_key(),
         Some("instruments.0.vibrato.rateMode"),
         "the cursor stays on Rate Mode"
     );
