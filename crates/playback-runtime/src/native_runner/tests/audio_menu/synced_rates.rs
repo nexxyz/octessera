@@ -129,7 +129,7 @@ pub(crate) fn phase_lock_saves_and_sends_its_switch() {
     let _ = runner.messages_with_snapshot().unwrap();
     set_bus_tremolo(
         &mut runner,
-        json!({ "rateMode": 1, "rateNote": 7, "phaseLock": 1 }),
+        json!({ "rateMode": 1, "rateNote": 7, "phaseLock": true }),
     );
     assert!(runner.menu.focus_item_key(PHASE_LOCK));
     runner.menu.state.editing = true;
@@ -137,12 +137,12 @@ pub(crate) fn phase_lock_saves_and_sends_its_switch() {
         &mut runner,
         json!({ "type": "encoder_turn", "delta": -1, "id": "main" }),
     );
-    assert_eq!(runner.fx_buses[0].slots[0].params["phaseLock"], 0);
+    assert_eq!(runner.fx_buses[0].slots[0].params["phaseLock"], false);
     assert!(sent_params(&messages).contains(&(FxParamId::PhaseLock, 0.0)));
     assert_eq!(
         runner.config_payload()["runtimeConfig"]["mixer"]["buses"][0]["slot1"]["tremolo"]
             ["phaseLock"],
-        0
+        false
     );
 }
 

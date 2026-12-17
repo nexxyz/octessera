@@ -56,3 +56,39 @@ pub(crate) fn scan_unit_binding_keeps_the_canonical_note_option_order() {
             .collect::<Vec<_>>()
     );
 }
+
+/// Every bus FX row, in each of its timing modes, fits its label and its widest value in the 18
+/// columns a value row has, so no label clips: "Release Note 1/32T" is exactly 18.
+#[test]
+pub(crate) fn every_bus_fx_row_fits_its_label_and_widest_value() {
+    use crate::native_menu::format::format_item_row;
+    use crate::native_runner::timing_rows::{timing_groups, TimingSection};
+    for fx_type in crate::native_menu::options::FX_BUS_SLOT_OPTIONS {
+        let modes: Vec<_> = timing_groups(TimingSection::Fx, fx_type)
+            .map(|group| group.mode)
+            .collect();
+        for mode in [0, 1] {
+            let params = serde_json::Value::Object(
+                modes
+                    .iter()
+                    .map(|key| ((*key).to_string(), serde_json::json!(mode)))
+                    .collect(),
+            );
+            let prefix = format!("mixer.buses.0.slot1.{fx_type}");
+            for item in super::super::fx_params::fx_param_items(fx_type, &prefix, &params, Some(0))
+            {
+                for value in super::row_width::shown_values(&item) {
+                    let shown = NativeMenuItem {
+                        value,
+                        ..item.clone()
+                    };
+                    let Some(row) = format_item_row(&shown, false, false).1 else {
+                        continue;
+                    };
+                    let width = row.label.chars().count() + 1 + row.value.chars().count();
+                    assert!(width <= 18, "{fx_type}: {} {}", row.label, row.value);
+                }
+            }
+        }
+    }
+}

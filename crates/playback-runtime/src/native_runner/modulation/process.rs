@@ -13,19 +13,19 @@ use std::collections::{BTreeMap, BTreeSet};
 
 /// The fixed rows of the timing Mode a bus or master FX slot key names, under their full keys: a
 /// mapped Mode back to Hz or ms lands a value held there.
-fn fixed_rows_of_mode_key(key: &str) -> Vec<String> {
-    let Some((fx_type, field)) = super::super::fx_param_specs::fx_slot_param_key(key) else {
-        return Vec::new();
-    };
-    let prefix = &key[..key.len() - field.len()];
-    timing_group(TimingSection::Fx, fx_type, field)
-        .filter(|group| group.mode == field)
-        .map_or_else(Vec::new, |group| {
+fn fixed_rows_of_mode_key(key: &str) -> impl Iterator<Item = String> + '_ {
+    super::super::fx_param_specs::fx_slot_param_key(key)
+        .and_then(|(fx_type, field)| {
+            let group = timing_group(TimingSection::Fx, fx_type, field)
+                .filter(|group| group.mode == field)?;
+            Some((&key[..key.len() - field.len()], group))
+        })
+        .into_iter()
+        .flat_map(|(prefix, group)| {
             group
                 .fixed
                 .iter()
-                .map(|fixed| format!("{prefix}{fixed}"))
-                .collect()
+                .map(move |fixed| format!("{prefix}{fixed}"))
         })
 }
 

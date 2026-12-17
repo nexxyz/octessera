@@ -49,12 +49,12 @@ const fn group(
     }
 }
 
-/// A bus LFO's Rate Mode: Rate in Hz or a Rate Note, with Phase Lock in Note mode.
-const fn lfo_rate(kind: &'static str) -> TimingGroup {
+/// An LFO's Rate Mode: Rate in Hz or a Rate Note, with Phase Lock in Note mode.
+const fn lfo_rate(section: TimingSection, kind: &'static str) -> TimingGroup {
     TimingGroup {
         lock: Some("phaseLock"),
         ..group(
-            TimingSection::Fx,
+            section,
             kind,
             "rateMode",
             "Hz",
@@ -102,13 +102,13 @@ const TIMING_GROUPS: &[TimingGroup] = &[
         &["timeNote"],
         &["timePulses"],
     ),
-    lfo_rate("tremolo"),
-    lfo_rate("vibrato"),
-    lfo_rate("chorus"),
-    lfo_rate("flanger"),
-    lfo_rate("filter_lfo"),
-    lfo_rate("wah"),
-    lfo_rate("auto_pan"),
+    lfo_rate(TimingSection::Fx, "tremolo"),
+    lfo_rate(TimingSection::Fx, "vibrato"),
+    lfo_rate(TimingSection::Fx, "chorus"),
+    lfo_rate(TimingSection::Fx, "flanger"),
+    lfo_rate(TimingSection::Fx, "filter_lfo"),
+    lfo_rate(TimingSection::Fx, "wah"),
+    lfo_rate(TimingSection::Fx, "auto_pan"),
     group(
         TimingSection::Fx,
         "glitch",
@@ -230,12 +230,13 @@ pub(crate) fn mode_value(value: &Value) -> Option<i64> {
     }
 }
 
-/// A Phase Lock row's saved value, 1 for On, from its menu toggle or a binding.
-pub(crate) fn lock_value(value: &Value) -> Option<i64> {
+/// A Phase Lock row's saved on or off from its menu toggle or a binding: `true`, `"true"` or a
+/// number from 0.5 up is on.
+pub(crate) fn lock_value(value: &Value) -> Option<bool> {
     match value {
-        Value::Bool(lock) => Some(i64::from(*lock)),
-        Value::String(lock) => Some(i64::from(lock == "true")),
-        Value::Number(_) => value.as_f64().map(|lock| i64::from(lock >= 0.5)),
+        Value::Bool(lock) => Some(*lock),
+        Value::String(lock) => Some(lock == "true"),
+        Value::Number(_) => value.as_f64().map(|lock| lock >= 0.5),
         _ => None,
     }
 }

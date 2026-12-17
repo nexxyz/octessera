@@ -18,25 +18,24 @@ pub(super) fn fx_param_items(
         Vec::new()
     };
     for spec in fx_param_specs(slot_type) {
-        if let Some(group) = timing_group(TimingSection::Fx, slot_type, spec.key) {
+        let group = timing_group(TimingSection::Fx, slot_type, spec.key);
+        if let Some(group) = group {
             if group.fixed.first() == Some(&spec.key) {
                 items.push(timing_mode_item(prefix, params, group));
             }
             if group.hides(group.mode_of(params), spec.key) {
                 continue;
             }
-            items.push(fx_param_row(slot_type, prefix, params, spec));
-            if group.note.last() == Some(&spec.key) {
-                items.extend(phase_lock_item(prefix, params, group));
-            }
-            continue;
         }
         items.push(fx_param_row(slot_type, prefix, params, spec));
+        if let Some(group) = group.filter(|group| group.note.last() == Some(&spec.key)) {
+            items.extend(phase_lock_item(prefix, params, group));
+        }
     }
     items
 }
 
-/// A timing group's Phase Lock row, On unless saved Off; `None` for a group without one.
+/// A timing group's Phase Lock row, On unless saved false; `None` for a group without one.
 pub(crate) fn phase_lock_item(
     prefix: &str,
     params: &serde_json::Value,
@@ -45,8 +44,8 @@ pub(crate) fn phase_lock_item(
     let lock = group.lock?;
     let on = params
         .get(lock)
-        .and_then(serde_json::Value::as_f64)
-        .is_none_or(|value| value >= 0.5);
+        .and_then(serde_json::Value::as_bool)
+        .unwrap_or(true);
     Some(bool_item("Phase Lock", format!("{prefix}.{lock}"), on))
 }
 

@@ -138,10 +138,13 @@ pub(in crate::native_runner) fn audio_base_value(runner: &NativeRunner, key: &st
                     slot.strip_prefix("slot")?,
                 )?)?;
                 let field = fx_field_param(fx_type, field)?;
-                params
-                    .get(field)
-                    .and_then(Value::as_f64)
-                    .map(|value| super::super::fx_param_codec::storage_to_display(field, value))
+                let value = params.get(field)?;
+                let value = value
+                    .as_f64()
+                    .or_else(|| value.as_bool().map(|on| f64::from(u8::from(on))))?;
+                Some(super::super::fx_param_codec::storage_to_display(
+                    field, value,
+                ))
             }
         };
     }
