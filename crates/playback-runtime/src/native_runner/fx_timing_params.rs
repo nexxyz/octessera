@@ -98,7 +98,7 @@ fn fixed_from_note(fx_type: &str, params: &Value, unit: &str, note: &str, bpm: f
     Some(if unit == "Hz" {
         pulses_hz(pulses, bpm)
     } else {
-        f64::from(pulses_ms(pulses, bpm))
+        pulses_ms(pulses, bpm) as f64
     })
 }
 
