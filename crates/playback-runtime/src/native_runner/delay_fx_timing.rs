@@ -39,11 +39,14 @@ impl NativeRunner {
         true
     }
 
-    /// A timing row its Mode hides, a bus or master FX row or a Play FX one, built from the
-    /// stored params so a binding to it still reads the stored value.
+    /// A timing row its Mode hides, a bus or master FX row, a Play FX one or an instrument's
+    /// Vibrato Rate, built from the stored params so a binding to it still reads the stored value.
     pub(super) fn hidden_timing_item(&self, key: &str) -> Option<NativeMenuItem> {
         if key.starts_with("play.fx.") {
             return self.hidden_play_fx_timing_item(key);
+        }
+        if key.starts_with("instruments.") {
+            return self.hidden_vibrato_item(key);
         }
         let (prefix, slot_type, params, field) = self.fx_slot_for_key(key)?;
         let group = timing_group(TimingSection::Fx, slot_type, field)?;
@@ -56,6 +59,20 @@ impl NativeRunner {
         }
         let spec = fx_param_spec(slot_type, field)?;
         Some(fx_param_row(slot_type, &prefix, params, spec))
+    }
+
+    /// A Vibrato rate row its Rate Mode hides (`instruments.0.vibrato.rateHz` in Note mode).
+    fn hidden_vibrato_item(&self, key: &str) -> Option<NativeMenuItem> {
+        let (voice_key, field) = key.rsplit_once('.')?;
+        let index = voice_key
+            .strip_prefix("instruments.")?
+            .strip_suffix(".vibrato")?
+            .parse::<usize>()
+            .ok()?;
+        let vibrato = &self.instruments.get(index)?.vibrato;
+        vibrato
+            .hides(field)
+            .then(|| crate::native_menu::vibrato_item(voice_key, vibrato, field))?
     }
 
     /// The slot prefix, type, params and field a bus or master FX slot key names.

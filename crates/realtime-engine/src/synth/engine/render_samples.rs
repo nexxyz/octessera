@@ -210,6 +210,7 @@ impl SynthEngine {
         if !self.active_sample_slots[slot] {
             return SlotFrameOutput::default();
         }
+        let rates = self.vibrato_rates_at(self.sample_clock);
         let mut out = 0.0;
         let mut slot_active = false;
         if !self.sample_voice_pool.compact_slot_lanes(slot) {
@@ -227,7 +228,7 @@ impl SynthEngine {
             };
             debug_assert_eq!(voice.instrument_slot as usize, slot);
             let audible = usize::from(voice.start_delay == 0);
-            voice.follow_slot_mods(self.mods[slot], audible, self.sample_rate);
+            voice.follow_slot_mods(self.mods[slot], &rates[slot], audible, self.sample_rate);
             voice.shape.tick_pending_release(self.sample_rate);
             let sample = if voice.start_delay > 0 {
                 voice.start_delay -= 1;

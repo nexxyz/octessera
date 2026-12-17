@@ -11,6 +11,7 @@ use serde_json::Value;
 pub(crate) enum TimingSection {
     PlayFx,
     Fx,
+    Instrument,
 }
 
 /// One Mode row of the type `kind` and the rows it switches between.
@@ -127,6 +128,7 @@ const TIMING_GROUPS: &[TimingGroup] = &[
         &["releaseNote"],
         &["releasePulses"],
     ),
+    lfo_rate(TimingSection::Instrument, "vibrato"),
 ];
 
 impl TimingGroup {

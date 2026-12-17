@@ -9,7 +9,8 @@ use crate::simd::interleave_stereo;
 
 impl SynthEngine {
     #[cfg(any(test, feature = "routing-tree-executor"))]
-    pub(super) fn synth_source_context(&self) -> SynthSourceContext {
+    /// The voices' view of every slot for the block starting at `frame`.
+    pub(super) fn synth_source_context(&self, frame: u64) -> SynthSourceContext {
         SynthSourceContext {
             sample_rate: self.sample_rate,
             configs: self.instruments,
@@ -17,7 +18,16 @@ impl SynthEngine {
             revisions: self.synth_render_revisions,
             mods: self.mods,
             level_ramps: self.instrument_param_glides.level_ramps,
+            vibrato_rates: self.vibrato_rates_at(frame),
         }
+    }
+
+    /// Each slot's vibrato rate for the block starting at `frame`.
+    pub(super) fn vibrato_rates_at(
+        &self,
+        frame: u64,
+    ) -> [crate::synth::vibrato::VibratoRate; INSTRUMENT_SLOT_COUNT] {
+        crate::synth::vibrato::block_rates(&self.mods, &self.tempo_clock.beat_at(frame))
     }
 
     pub fn next_sample(&mut self) -> f32 {
@@ -88,6 +98,7 @@ impl SynthEngine {
             return;
         }
         self.advance_instrument_param_glides(frames);
+        let vibrato_rates = self.vibrato_rates_at(self.sample_clock);
         let scratch = &mut self.block_slot_scratch;
         executor.render_sample_sources(
             frames,
@@ -95,6 +106,7 @@ impl SynthEngine {
             SampleSourceContext {
                 sample_rate: self.sample_rate,
                 mods: self.mods,
+                vibrato_rates,
             },
             SourceRenderOutput {
                 slot_out: &mut scratch.slot_out,
@@ -114,6 +126,7 @@ impl SynthEngine {
                 revisions: self.synth_render_revisions,
                 mods: self.mods,
                 level_ramps: self.instrument_param_glides.level_ramps,
+                vibrato_rates,
             },
             SourceRenderOutput {
                 slot_out: &mut scratch.slot_out,

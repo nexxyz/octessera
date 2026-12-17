@@ -146,6 +146,40 @@ fn every_voice_kind_with_vibrato_renders_the_same_on_the_routing_tree_workers() 
 }
 
 #[test]
+fn every_voice_kind_with_a_locked_note_vibrato_renders_the_same_on_the_routing_tree_workers() {
+    use crate::synth::{TempoAnchor, VibratoParamId};
+    for kind in KINDS {
+        let label = format!("{kind} with a locked note vibrato");
+        let mut routed = SynthEngine::new(48_000);
+        let mut inline = SynthEngine::new(48_000);
+        for engine in [&mut routed, &mut inline] {
+            engine.set_instruments(one_instrument_config(kind, "direct"));
+            engine.set_vibrato_param(0, VibratoParamId::Enabled, 1.0);
+            engine.set_vibrato_param(0, VibratoParamId::DepthCents, 60.0);
+            engine.set_vibrato_param(0, VibratoParamId::RateMode, 1.0);
+            engine.set_vibrato_param(0, VibratoParamId::RatePulses, 12.0);
+            engine.tempo_anchor(TempoAnchor::Snap {
+                bpm: 100.0,
+                pulse: 0.0,
+            });
+            start_voices(engine, kind);
+        }
+        assert_worker_render_matches_inline(
+            &mut routed,
+            &mut inline,
+            &label,
+            |engine, block, routed| {
+                if block + usize::from(routed) == 20 {
+                    engine.with_event_frame_offset(40, |engine| {
+                        engine.tempo_anchor(TempoAnchor::Tempo { bpm: 137.0 });
+                    });
+                }
+            },
+        );
+    }
+}
+
+#[test]
 fn glides_and_unison_copies_render_the_same_on_the_routing_tree_workers() {
     use crate::synth::GlideUnisonParamId;
     for kind in ["synth", "fm", "pluck", "sampler"] {

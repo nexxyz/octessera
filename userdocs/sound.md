@@ -139,24 +139,39 @@ for when Route goes back to `direct`. Play Mix and Play Pan edit the same values
 
 Every internal instrument (Synth, FM, Plucked, Drum and Sampler) has a
 **Vibrato** group just under its Bend rows: a little pitch wobble that each
-note runs on its own, the way a singer or a violinist does it.
+note runs on its own, the way a singer or a violinist does it, or, locked to
+the tempo, riding the beat.
 
 - **Enabled** switches it on. It starts off, and off costs nothing at all.
 - **Depth** is how far the pitch swings either way, in cents (0 to 100, 20 to
   start). A hundred cents is a semitone, which is about where it stops being
   expressive and starts being seasick.
-- **Rate** is how fast it wobbles, 0.5 to 12 Hz (5.5 to start).
+- **Rate Mode** picks how you set the speed: **Hz** (the start) or **Note**.
+- **Rate** is how fast it wobbles in Hz mode, 0.5 to 12 Hz (5.5 to start).
+- **Rate Note** takes its place in Note mode: one wobble per note value, from
+  1/32T to 1/1 (1/16 to start), so the wobble follows the tempo. It stays
+  between 0.5 and 12 Hz, so a 1/32T at a frantic tempo just wobbles as fast as
+  it can, running free and off the beat until the tempo lets it back in, then
+  eases back onto the beat.
+- **Phase Lock** shows under Rate Note and starts on. Locked, every note
+  of the slot wobbles together on the beat, however late you play it, and
+  Phase slides the wobble against the beat. Change the note, the Phase, the
+  mode or the lock while notes ring and they ease onto the new beat instead of
+  jumping.
+  Unlocked, each note starts its own wobble over, as in Hz mode.
 - **Delay** lets each note start dead straight and then fades the wobble in
   over that long, up to 2 seconds. Long pads love a few hundred ms here. A
   change reaches the next notes you play; ones already sounding keep fading in
   the way they started.
 - **Phase** is where each note's wobble begins, 0 to 360 degrees: 0 starts in
   the middle heading up, 90 at the top, 270 at the bottom. Every note starts
-  over at Phase, so a chord's notes wobble together.
+  over at Phase, so a chord's notes wobble together. With Phase Lock on it is
+  where the wobble sits against the beat instead, and ringing notes ease over
+  to it.
 
 This is not the **Vibrato** effect on an FX bus: that one is a single LFO
 wobbling everything on the bus together, while this one lives inside each note
-and starts over with it.
+and starts over with it (or, locked, rides the beat).
 
 Vibrato rides on top of Bend, so the wheel, the Transpose strip and a Link
 Bend lane still work while it wobbles, and it stays inside the instrument: no

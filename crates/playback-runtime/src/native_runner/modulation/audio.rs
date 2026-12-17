@@ -126,12 +126,11 @@ pub(in crate::native_runner) fn instrument_modulation_audio_command(
     if let Some(command) = sample_slot_audio_command(index, field, value) {
         return Some(command);
     }
-    if field == super::super::vibrato::ENABLED_FIELD {
-        let enabled = value.as_bool()?;
+    if let Some(on) = super::super::vibrato::switch_value(field, value) {
         return Some(super::super::vibrato::vibrato_audio_command(
             index,
             field,
-            f32::from(u8::from(enabled)),
+            f32::from(u8::from(on)),
         ));
     }
     if let Some(value) = super::super::glide_unison::glide_unison_engine_value(field, value) {

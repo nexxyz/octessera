@@ -118,24 +118,56 @@ fn gate_items(
     [mode, length]
 }
 
-/// The Vibrato group every internal instrument shows next to its Bend rows.
+/// The Vibrato group every internal instrument shows next to its Bend rows: Rate Mode above the
+/// Rate it switches, and Phase Lock under Rate Note, which only Note mode shows.
 fn vibrato_group(
     prefix: &str,
     vibrato: &crate::native_runner::vibrato::NativeVibrato,
 ) -> NativeMenuItem {
     let voice_key = format!("{prefix}.vibrato");
-    let mut children = vec![bool_item(
-        "Enabled",
-        format!("{voice_key}.enabled"),
-        vibrato.enabled,
-    )];
-    children.extend(
-        crate::native_runner::vibrato::VIBRATO_ROWS
-            .iter()
-            .zip(vibrato.values)
-            .map(|(row, value)| super::voice_shaping_groups::shaping_item(&voice_key, row, value)),
-    );
+    let rate = crate::native_runner::vibrato::rate_group();
+    let mut fields = vec!["enabled"];
+    for row in &crate::native_runner::vibrato::VIBRATO_ROWS {
+        let field = row.path[0];
+        if rate.fixed.first() == Some(&field) {
+            fields.push(rate.mode);
+        }
+        fields.push(field);
+        if rate.note.contains(&field) {
+            fields.extend(rate.lock);
+        }
+    }
+    let children = fields
+        .into_iter()
+        .filter(|field| !vibrato.hides(field))
+        .filter_map(|field| vibrato_item(&voice_key, vibrato, field))
+        .collect();
     group("Vibrato", children)
+}
+
+/// The Vibrato row `field` of `voice_key` (`instruments.0.vibrato`), shown or hidden by Rate Mode.
+pub(crate) fn vibrato_item(
+    voice_key: &str,
+    vibrato: &crate::native_runner::vibrato::NativeVibrato,
+    field: &str,
+) -> Option<NativeMenuItem> {
+    use crate::native_runner::vibrato::{rate_group, vibrato_row};
+    let key = format!("{voice_key}.{field}");
+    let rate = rate_group();
+    Some(match field {
+        "enabled" => bool_item("Enabled", key, vibrato.enabled),
+        _ if rate.lock == Some(field) => bool_item("Phase Lock", key, vibrato.phase_lock),
+        _ if rate.mode == field => enum_item(
+            "Rate Mode",
+            key,
+            vec![rate.unit, "note"],
+            usize::from(vibrato.by_note),
+        ),
+        _ => {
+            let (index, row) = vibrato_row(&format!("vibrato.{field}"))?;
+            super::voice_shaping_groups::shaping_item(voice_key, row, vibrato.values[index])
+        }
+    })
 }
 
 /// The Glide group a pitched internal instrument shows after Vibrato: Time, then Mode.

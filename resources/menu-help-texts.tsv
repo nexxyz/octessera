@@ -690,12 +690,15 @@ native_sampler_follow_transpose	*	key:instruments.*.sample.followTranspose	bool	
 native_sampler_follow_pitch	*	key:instruments.*.sample.followPitch	bool	Follow Pitch	When on, tiles play the Link note, with C4 at the stamped pitch.	Stamp Tile Tune/Fine so each sample sounds right at C4; off plays stamped pitch only.
 native_bend_range	*	key:instruments.*.bendRange	number	Bend Range	How many semitones a full pitch bend moves this instrument, 0 to 24.	The wheel bends the Live Inst by this much. At 0 it bends no pitch, so CC In PB can use it.
 native_bend	*	key:instruments.*.bend	number	Bend	Bends this instrument up or down by this share of its Bend Range, as a live knob.	Bind it to an LFO or Aux for sweeps. Never saved: 0 after a load, Panic, Clone or Reset. A MIDI Inst. sends it as a pitch bend on its channel.
-native_vibrato_group	Menu > Shape > Instrument * > Vibrato		group	Vibrato	A pitch wobble on every voice of this slot, each note with its own LFO.	Each note starts at Phase and fades in over Delay; it rides on top of Bend and never reaches MIDI out.
+native_vibrato_group	Menu > Shape > Instrument * > Vibrato		group	Vibrato	A pitch wobble on every voice of this slot, each note with its own LFO.	In Hz or unlocked each note starts at Phase; locked, all ride the beat. Delay fades it in; it sits on Bend and never reaches MIDI out.
 native_vibrato_enabled	*	key:instruments.*.vibrato.enabled	bool	Vibrato	Switches this slot's vibrato on or off.	Off costs nothing, and so does Depth 0.
 native_vibrato_depth	*	key:instruments.*.vibrato.depthCents	number	Depth	How far the pitch swings either way, 0 to 100 cents; 100 cents is a semitone.	Around 10 to 25 sounds like a singer; 100 is a whole semitone of seasick wobble.
-native_vibrato_rate	*	key:instruments.*.vibrato.rateHz	number	Rate	How fast the pitch wobbles, 0.5 to 12 Hz.	Five or six sounds like a voice or a violin; slow it right down for a lazy tape drift.
+native_vibrato_rate	*	key:instruments.*.vibrato.rateHz	number	Rate	How fast the pitch wobbles, 0.5 to 12 Hz; shown in Hz mode.	Five or six sounds like a voice or a violin; slow it right down for a lazy tape drift.
+native_vibrato_rate_mode	*	key:instruments.*.vibrato.rateMode	enum	Rate Mode	Hz sets a fixed rate; Note follows the tempo, like a bus Delay's Time Mode.	Only the matching rate row shows; Note also shows Phase Lock.
+native_vibrato_rate_note	*	key:instruments.*.vibrato.rateNote	number	Rate Note	One wobble per note value, from 1/32T to 1/1; shown in Note mode.	It follows the tempo, or the incoming clock, within 0.5 to 12 Hz; past either end it runs free at that end, off the beat, and eases back in range.
+native_vibrato_phase_lock	*	key:instruments.*.vibrato.phaseLock	bool	Phase Lock	On: every note wobbles together on the beat; off: each note starts over at Phase.	It lands on the beat at Start; Phase moves it against the beat, and a change mid-note eases over. Past 0.5 to 12 Hz it runs free.
 native_vibrato_delay	*	key:instruments.*.vibrato.delayMs	number	Delay	How long each note takes to fade its vibrato in, up to 2 seconds.	At 0 the wobble starts at once; longer lets a note start straight and then bloom. Edits reach new notes only.
-native_vibrato_phase	*	key:instruments.*.vibrato.phaseDeg	number	Phase	Where every note's wobble starts, 0 to 360 degrees.	0 starts in the middle heading up, 90 at the top, 270 at the bottom.
+native_vibrato_phase	*	key:instruments.*.vibrato.phaseDeg	number	Phase	Where each note's wobble starts, 0 to 360 degrees; with Phase Lock on, where it sits against the beat.	0 starts in the middle heading up, 90 at the top, 270 at the bottom. Locked, ringing notes ease over to a new Phase.
 native_glide_group	Menu > Shape > Instrument * > Glide		group	Glide	Each new note slides in from the last chord's pitches, a classic portamento.	Chords slide note by note, lowest from lowest; a lone note slides from the nearest pitch the slot just played.
 native_glide_time	*	key:instruments.*.glide.timeMs	number	Time	How long each slide takes, whatever the leap, up to 2 seconds; Off is no glide.	A few tens of ms is a gentle swoop; half a second is a full-on siren.
 native_glide_mode	*	key:instruments.*.glide.mode	enum	Mode	Always glides every note; Legato only when the new note overlaps a held one.	Legato wants Hold mode or a long Gate; detached notes then start clean.
@@ -915,7 +918,7 @@ fx_slot_tremolo	Slot *: Tremolo		group	Tremolo	Wobbles the volume.	Rate sets the
 fx_slot_saturator	Slot *: Saturator		group	Saturator	Gentle warmth and grit.	Drive pushes it harder.
 fx_slot_distortion	Slot *: Distortion		group	Distortion	Hard clipping crunch.	Drive and Clip set how nasty.
 fx_slot_bitcrusher	Slot *: Bitcrusher		group	Bitcrusher	Lo-fi digital grit.	Fewer Bits and a higher Downsample crush harder.
-fx_slot_vibrato	Slot *: Vibrato		group	Vibrato	Wobbles the pitch.	Rate sets the speed, Depth how far. One LFO for the whole bus; the instrument Vibrato rows wobble each note on its own.
+fx_slot_vibrato	Slot *: Vibrato		group	Vibrato	Wobbles the pitch.	Rate sets the speed, Depth how far. One LFO for the whole bus; instrument Vibrato restarts per note, or with Phase Lock on rides the beat.
 fx_slot_chorus	Slot *: Chorus		group	Chorus	Thickens the sound with slightly detuned copies.	
 fx_slot_flanger	Slot *: Flanger		group	Flanger	A swooshing jet sweep.	Feedback makes it ring.
 fx_slot_filter_lfo	Slot *: Filter LFO		group	Filter LFO	A filter that sweeps up and down by itself.	Center sets where, Depth how far.

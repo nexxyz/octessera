@@ -11,7 +11,7 @@ pub(super) fn audio_payload(
     params: &[Value],
 ) -> Value {
     json!({
-        "instruments": instruments.iter().map(instrument_audio_payload).collect::<Vec<_>>(),
+        "instruments": instruments.iter().map(instrument_engine_payload).collect::<Vec<_>>(),
         "mixer": mixer_payload(buses, slots, params, &[], engine_fx_slot),
         "panPositions": PAN_POSITION_COUNT,
     })
@@ -44,6 +44,13 @@ pub(in crate::native_runner) fn mixer_payload(
     })
 }
 
+/// An instrument as the engine takes it: its Vibrato Rate Note as clock pulses.
+fn instrument_engine_payload(instrument: &NativeInstrumentSlot) -> Value {
+    let mut payload = instrument_audio_payload(instrument);
+    payload["vibrato"] = instrument.vibrato.engine_payload();
+    payload
+}
+
 /// An FX slot as the engine takes it: its type and that type's params.
 fn engine_fx_slot(slot_type: &str, params: &Value, _: &TypeMemory) -> Value {
     json!({ "type": slot_type, "params": params })
@@ -51,7 +58,7 @@ fn engine_fx_slot(slot_type: &str, params: &Value, _: &TypeMemory) -> Value {
 
 impl NativeRunner {
     pub(in crate::native_runner) fn instrument_audio_config(&self, index: usize) -> Option<Value> {
-        self.instruments.get(index).map(instrument_audio_payload)
+        self.instruments.get(index).map(instrument_engine_payload)
     }
 
     pub(in crate::native_runner) fn audio_snapshot_payload(&self) -> Value {

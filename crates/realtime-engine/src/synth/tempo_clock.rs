@@ -93,7 +93,6 @@ pub(crate) struct Beat {
 
 impl Beat {
     /// The clock before its first anchor, at its first frame.
-    #[cfg(test)]
     pub(crate) const DEFAULT: Self = Self {
         pulse: 0.0,
         bpm: DEFAULT_BPM,

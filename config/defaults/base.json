@@ -250,7 +250,10 @@
           "depthCents": 20,
           "rateHz": 550,
           "delayMs": 0,
-          "phaseDeg": 0
+          "phaseDeg": 0,
+          "rateMode": 0,
+          "rateNote": 3,
+          "phaseLock": true
         },
         "glide": {
           "timeMs": 0,
@@ -433,7 +436,10 @@
           "depthCents": 20,
           "rateHz": 550,
           "delayMs": 0,
-          "phaseDeg": 0
+          "phaseDeg": 0,
+          "rateMode": 0,
+          "rateNote": 3,
+          "phaseLock": true
         },
         "glide": {
           "timeMs": 0,
@@ -761,7 +767,10 @@
           "depthCents": 20,
           "rateHz": 550,
           "delayMs": 0,
-          "phaseDeg": 0
+          "phaseDeg": 0,
+          "rateMode": 0,
+          "rateNote": 3,
+          "phaseLock": true
         },
         "glide": {
           "timeMs": 0,
@@ -1013,7 +1022,10 @@
           "depthCents": 20,
           "rateHz": 550,
           "delayMs": 0,
-          "phaseDeg": 0
+          "phaseDeg": 0,
+          "rateMode": 0,
+          "rateNote": 3,
+          "phaseLock": true
         },
         "glide": {
           "timeMs": 0,
@@ -1233,7 +1245,10 @@
           "depthCents": 20,
           "rateHz": 550,
           "delayMs": 0,
-          "phaseDeg": 0
+          "phaseDeg": 0,
+          "rateMode": 0,
+          "rateNote": 3,
+          "phaseLock": true
         },
         "glide": {
           "timeMs": 0,
@@ -1587,7 +1602,10 @@
           "depthCents": 20,
           "rateHz": 550,
           "delayMs": 0,
-          "phaseDeg": 0
+          "phaseDeg": 0,
+          "rateMode": 0,
+          "rateNote": 3,
+          "phaseLock": true
         },
         "glide": {
           "timeMs": 0,
@@ -1770,7 +1788,10 @@
           "depthCents": 20,
           "rateHz": 550,
           "delayMs": 0,
-          "phaseDeg": 0
+          "phaseDeg": 0,
+          "rateMode": 0,
+          "rateNote": 3,
+          "phaseLock": true
         },
         "glide": {
           "timeMs": 0,
@@ -1953,7 +1974,10 @@
           "depthCents": 20,
           "rateHz": 550,
           "delayMs": 0,
-          "phaseDeg": 0
+          "phaseDeg": 0,
+          "rateMode": 0,
+          "rateNote": 3,
+          "phaseLock": true
         },
         "glide": {
           "timeMs": 0,

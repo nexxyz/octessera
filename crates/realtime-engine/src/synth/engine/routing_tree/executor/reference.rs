@@ -220,6 +220,7 @@ impl SynthEngine {
         if !self.voice_pools_home() || frames > BLOCK_SLOT_SCRATCH_FRAMES {
             return false;
         }
+        let vibrato_rates = self.vibrato_rates_at(self.sample_clock);
         {
             let scratch = &mut self.block_slot_scratch;
             let executor = scratch
@@ -235,6 +236,7 @@ impl SynthEngine {
                 SampleSourceContext {
                     sample_rate: self.sample_rate,
                     mods: self.mods,
+                    vibrato_rates,
                 },
                 SourceRenderOutput {
                     slot_out: &mut scratch.slot_out,
@@ -260,6 +262,7 @@ impl SynthEngine {
                 revisions: self.synth_render_revisions,
                 mods: self.mods,
                 level_ramps: self.instrument_param_glides.level_ramps,
+                vibrato_rates,
             },
             SourceRenderOutput {
                 slot_out: &mut scratch.slot_out,

@@ -57,6 +57,7 @@ fn fm_type_and_eight_group_rows_use_standard_navigation() {
         [
             ("Enabled", Some("instruments.0.vibrato.enabled")),
             ("Depth", Some("instruments.0.vibrato.depthCents")),
+            ("Rate Mode", Some("instruments.0.vibrato.rateMode")),
             ("Rate", Some("instruments.0.vibrato.rateHz")),
             ("Delay", Some("instruments.0.vibrato.delayMs")),
             ("Phase", Some("instruments.0.vibrato.phaseDeg")),

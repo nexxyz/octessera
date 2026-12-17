@@ -153,7 +153,9 @@ impl SourceWorkerRuntime {
             self.latch_dispatch_failure(0b11);
             return false;
         };
-        let Some(context) = RoutingTreeWorkerContext::from_engine(engine, &assignment) else {
+        let Some(context) =
+            RoutingTreeWorkerContext::from_engine(engine, &assignment, base_sample_clock)
+        else {
             self.latch_invalid_block();
             return false;
         };

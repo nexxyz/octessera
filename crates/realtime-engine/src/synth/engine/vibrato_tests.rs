@@ -342,3 +342,5 @@ fn a_high_plucked_note_at_the_widest_fastest_vibrato_stays_finite_and_smooth() {
         largest_jump(&plain)
     );
 }
+
+mod note_rate;

@@ -129,7 +129,13 @@ pub struct VibratoDto {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(in crate::native_runner) depth_cents: Option<u16>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub(in crate::native_runner) rate_mode: Option<u8>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub(in crate::native_runner) rate_hz: Option<u16>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(in crate::native_runner) rate_note: Option<u16>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(in crate::native_runner) phase_lock: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(in crate::native_runner) delay_ms: Option<u16>,
     #[serde(skip_serializing_if = "Option::is_none")]

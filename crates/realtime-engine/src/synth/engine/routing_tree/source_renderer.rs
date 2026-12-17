@@ -53,6 +53,7 @@ pub(super) fn render_routing_tree_sources(
             SampleSourceContext {
                 sample_rate,
                 mods: synth_context.mods,
+                vibrato_rates: synth_context.vibrato_rates,
             },
             &mut scratch.voice_block,
             &mut sum,

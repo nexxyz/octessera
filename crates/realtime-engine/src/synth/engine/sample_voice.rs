@@ -1,6 +1,7 @@
 use super::super::steal_declick::STEAL_FADE_FRAMES;
 use super::super::voice_pool::PooledVoice;
 use super::*;
+use crate::synth::vibrato::VibratoRate;
 #[cfg(test)]
 use std::cell::Cell;
 
@@ -102,6 +103,7 @@ impl SampleVoice {
     pub(super) fn follow_slot_mods(
         &mut self,
         mods: InstrumentMod,
+        rate: &VibratoRate,
         frames: usize,
         sample_rate: u32,
     ) {
@@ -109,6 +111,7 @@ impl SampleVoice {
             crate::synth::vibrato::voice_pitch_st(
                 mods.bend_st,
                 &mods.vibrato,
+                rate,
                 &mut self.vibrato,
                 frames,
                 sample_rate,

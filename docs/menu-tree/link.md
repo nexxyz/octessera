@@ -344,8 +344,9 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   Sampler Gain, Cutoff and Res.
   Those three are the Sampler rows the engine changes as a single live value: Cutoff and Res
   glide on sounding hits, and Gain is read when a hit starts, so each hit takes the LFO's value
-  at that moment. Every internal slot's Vibrato Depth and Rate are LFO targets too; its Delay and
-  Phase take whole steps, and XY, faders, Aux and CC reach all its rows. Glide Time and Unison
+  at that moment. Every internal slot's Vibrato Depth and Rate are LFO targets too; its Delay,
+  Phase and Rate Note take whole steps, Rate Mode is a choice and Phase Lock a switch, and XY,
+  faders, Aux and CC reach all its rows. Glide Time and Unison
   Detune are LFO targets as well; Unison Voices takes whole steps and Glide Mode is a choice, so
   XY, faders, Aux and CC reach them. Sampler Tune is a whole-semitone setting, so XY, layer axes
   and CC move it but LFOs do not. The envelopes, the filter envelope, Env Amount, Key Tracking and Vel Sens are not

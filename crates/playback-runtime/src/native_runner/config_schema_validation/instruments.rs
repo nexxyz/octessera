@@ -78,6 +78,8 @@ pub(super) fn validate_instruments(runtime: &Map<String, Value>) -> Result<(), S
         if let Some(vibrato) = object_field(instrument, "vibrato", &path)? {
             let vibrato_path = format!("{path}.vibrato");
             bool_field(vibrato, "enabled", &vibrato_path)?;
+            bool_field(vibrato, "phaseLock", &vibrato_path)?;
+            unsigned_field(vibrato, "rateMode", &vibrato_path, 0, 1)?;
             for row in &super::super::vibrato::VIBRATO_ROWS {
                 unsigned_field(
                     vibrato,

@@ -83,7 +83,7 @@ fn finished_voices_stop_rendering_and_leave_their_slot_lanes_on_compaction() {
 
     assert_eq!(engine.synth_voice_pool.slot_lanes(0), Some(&[0, 2][..]));
     assert_eq!(engine.sample_voice_pool.slot_lanes(1), Some(&[0, 2][..]));
-    let synth_context = engine.synth_source_context();
+    let synth_context = engine.synth_source_context(0);
     let mut voice_block = vec![0.0; 128];
 
     for (frames, clock, rendered, prefix) in [(128, 0, [2, 2], 128), (64, 128, [1, 1], 64)] {
@@ -106,6 +106,7 @@ fn finished_voices_stop_rendering_and_leave_their_slot_lanes_on_compaction() {
             SampleSourceContext {
                 sample_rate: 48_000,
                 mods: engine.mods,
+                vibrato_rates: synth_context.vibrato_rates,
             },
             &mut voice_block,
             &mut sum,
