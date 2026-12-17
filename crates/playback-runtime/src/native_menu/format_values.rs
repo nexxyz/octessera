@@ -189,6 +189,9 @@ fn format_vibrato_value(key: &str, raw: &str) -> Option<String> {
     if key.ends_with(".vibrato.rateHz") {
         let value = raw.parse::<i32>().unwrap_or(0);
         Some(format_fixed_unit(f64::from(value) / 100.0, "Hz"))
+    } else if key.ends_with(".vibrato.rateNote") {
+        let index = raw.parse::<i64>().unwrap_or(0);
+        Some(crate::native_runner::timing_rows::note_label(index).into())
     } else if key.ends_with(".vibrato.phaseDeg") {
         Some(format!("{}deg", raw.parse::<i32>().unwrap_or(0)))
     } else {

@@ -19,8 +19,9 @@ struct AddedKey {
 /// rising run in the layer's key over all eight steps; and a Drum kit's Base Vel and Vel Levels
 /// switch, at 127 and on so a kit saved before them plays its tiles as it did; the Transpose
 /// page's Bend Glide, at 80 ms; each instrument's Vibrato, off at its default settings; its
-/// Glide and Unison, off at Time 0 and one voice; and a MIDI Drum's Gate Mode and Gate Note, in
-/// ms mode so its saved Gate (or Off) plays as it did.
+/// Glide and Unison, off at Time 0 and one voice; a MIDI Drum's Gate Mode and Gate Note, in
+/// ms mode so its saved Gate (or Off) plays as it did; and the Vibrato's Rate Mode, Rate Note and
+/// Phase Lock of 0.9.6, in Hz so its saved Rate plays as it did.
 const ADDED_RUNTIME_KEYS: &[AddedKey] = &[
     AddedKey {
         kinds: PATCH_DOCUMENTS,
@@ -155,6 +156,21 @@ const ADDED_RUNTIME_KEYS: &[AddedKey] = &[
         kinds: SYSTEM_DOCUMENTS,
         path: &["sound", "voiceStealingMode"],
         default: || Value::String("auto-balanced".into()),
+    },
+    AddedKey {
+        kinds: PATCH_DOCUMENTS,
+        path: &["instruments", "*", "vibrato", "rateMode"],
+        default: || Value::from(0),
+    },
+    AddedKey {
+        kinds: PATCH_DOCUMENTS,
+        path: &["instruments", "*", "vibrato", "rateNote"],
+        default: || super::vibrato::NativeVibrato::default().payload()["rateNote"].take(),
+    },
+    AddedKey {
+        kinds: PATCH_DOCUMENTS,
+        path: &["instruments", "*", "vibrato", "phaseLock"],
+        default: || Value::Bool(true),
     },
 ];
 

@@ -305,7 +305,9 @@ impl NativeRunner {
         }
         if changed {
             match field {
-                "noteBehavior" | "mixer.route" => self.show_instrument_rows_keeping_cursor(index),
+                "noteBehavior" | "mixer.route" | super::vibrato::RATE_MODE_FIELD => {
+                    self.show_instrument_rows_keeping_cursor(index)
+                }
                 "sample.velocityLevelsEnabled" if sampler => {
                     self.show_instrument_rows_keeping_cursor(index);
                 }

@@ -1,19 +1,26 @@
-//! An internal instrument slot's Vibrato rows: On, Depth, Rate, Delay and Phase. The patch saves
-//! them with the slot; the engine runs the LFO on every voice of the slot.
+//! An internal instrument slot's Vibrato rows: On, Depth, Rate Mode, Rate in Hz or as a note with
+//! Phase Lock, Delay and Phase. The patch saves them with the slot; the engine runs the LFO on
+//! every voice of the slot, a note on its tempo clock.
 
 use super::modulation::target_table::FieldTag::{Live, Stepped};
+use super::timing_rows::{mode_value, note_pulses, timing_groups, TimingGroup, TimingSection};
 use super::voice_shaping_rows::{row, row_in, ShapingRow};
 use super::Value;
 use crate::protocol::RuntimeAudioCommand;
 use serde_json::json;
 
 pub(crate) const ENABLED_FIELD: &str = "vibrato.enabled";
+pub(crate) const RATE_MODE_FIELD: &str = "vibrato.rateMode";
+pub(crate) const PHASE_LOCK_FIELD: &str = "vibrato.phaseLock";
+const RATE_NOTE_FIELD: &str = "vibrato.rateNote";
 
-/// Depth in cents, Rate in hundredths of a hertz (as the FX Rate rows), Delay in ms and Phase in
-/// degrees; the engine clamps to the same ranges.
-pub(crate) const VIBRATO_ROWS: [ShapingRow; 4] = [
+/// Depth in cents, Rate in hundredths of a hertz (as the FX Rate rows), Rate Note an index into
+/// `LFO_PERIOD_OPTIONS` from 1/32T to 1/1, Delay in ms and Phase in degrees; the engine clamps to
+/// the same ranges.
+pub(crate) const VIBRATO_ROWS: [ShapingRow; 5] = [
     row(&["depthCents"], "Depth", (0, 100), 1, 20, Live),
     row(&["rateHz"], "Rate", (50, 1200), 10, 550, Live),
+    row(&["rateNote"], "Rate Note", (0, 11), 1, 3, Stepped),
     row(&["delayMs"], "Delay", (0, 2000), 10, 0, Stepped),
     row(&["phaseDeg"], "Phase", (0, 360), 5, 0, Stepped),
 ];
@@ -21,17 +28,29 @@ pub(crate) const VIBRATO_ROWS: [ShapingRow; 4] = [
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct NativeVibrato {
     pub(crate) enabled: bool,
+    /// Rate Mode: the Rate Note row on the tempo clock rather than Rate in Hz.
+    pub(crate) by_note: bool,
+    pub(crate) phase_lock: bool,
     /// The values of `VIBRATO_ROWS`, in order.
-    pub(crate) values: [i32; 4],
+    pub(crate) values: [i32; 5],
 }
 
 impl Default for NativeVibrato {
     fn default() -> Self {
         Self {
             enabled: false,
+            by_note: false,
+            phase_lock: true,
             values: VIBRATO_ROWS.map(|row| row.default),
         }
     }
+}
+
+/// The Vibrato's Rate Mode row and the rows it switches.
+pub(crate) fn rate_group() -> &'static TimingGroup {
+    timing_groups(TimingSection::Instrument, "vibrato")
+        .next()
+        .expect("the Vibrato timing group")
 }
 
 /// The row at `field` (`vibrato.depthCents`) and its index in `VIBRATO_ROWS`.
@@ -47,11 +66,31 @@ pub(crate) fn vibrato_row(field: &str) -> Option<(usize, &'static ShapingRow)> {
 
 impl NativeVibrato {
     pub(crate) fn payload(&self) -> Value {
-        let mut payload = json!({ "enabled": self.enabled });
+        let mut payload = json!({
+            "enabled": self.enabled,
+            "rateMode": i32::from(self.by_note),
+            "phaseLock": self.phase_lock,
+        });
         for (row, value) in VIBRATO_ROWS.iter().zip(self.values) {
             payload[row.path[0]] = Value::from(value);
         }
         payload
+    }
+
+    /// The payload as the engine takes it: Rate Note as the clock pulses it plays.
+    pub(crate) fn engine_payload(&self) -> Value {
+        let mut payload = self.payload();
+        if let Value::Object(fields) = &mut payload {
+            if let Some(note) = fields.remove("rateNote").and_then(|note| note.as_i64()) {
+                fields.insert("ratePulses".into(), Value::from(note_pulses(note)));
+            }
+        }
+        payload
+    }
+
+    /// Which rows the Rate Mode hides: the Hz row in Note mode, Rate Note and Phase Lock in Hz.
+    pub(crate) fn hides(&self, field: &str) -> bool {
+        rate_group().hides(i64::from(self.by_note), field)
     }
 
     /// Takes the keys a saved `vibrato` object has; validation has range-checked them.
@@ -59,9 +98,16 @@ impl NativeVibrato {
         if let Some(enabled) = payload.enabled {
             self.enabled = enabled;
         }
+        if let Some(mode) = payload.rate_mode {
+            self.by_note = mode == 1;
+        }
+        if let Some(lock) = payload.phase_lock {
+            self.phase_lock = lock;
+        }
         let saved = [
             payload.depth_cents,
             payload.rate_hz,
+            payload.rate_note,
             payload.delay_ms,
             payload.phase_deg,
         ];
@@ -75,6 +121,18 @@ impl NativeVibrato {
     /// The stored value of a number row field.
     pub(crate) fn number(&self, field: &str) -> Option<f64> {
         vibrato_row(field).map(|(index, _)| f64::from(self.values[index]))
+    }
+
+    /// Stores a switch row's value, On or Phase Lock `true` or `false`, Rate Mode its unit or
+    /// `note` (or 0 or 1); the engine value it sends when it changed.
+    pub(crate) fn set_switch(&mut self, field: &str, value: &Value) -> Option<Option<f32>> {
+        let set = switch_value(field, value)?;
+        let stored = match field {
+            ENABLED_FIELD => &mut self.enabled,
+            PHASE_LOCK_FIELD => &mut self.phase_lock,
+            _ => &mut self.by_note,
+        };
+        Some((std::mem::replace(stored, set) != set).then_some(f32::from(u8::from(set))))
     }
 
     /// Stores a number row's value; true when it changed.
@@ -93,12 +151,29 @@ fn clamp_row(row: &ShapingRow, value: f64) -> i32 {
         .clamp(f64::from(row.range.0), f64::from(row.range.1)) as i32
 }
 
-/// The engine command setting `field` (`vibrato.rateHz`) of slot `index`; On takes `1` or `0`.
+/// What a switch row's `value` sets: On or Phase Lock, or Rate Mode `true` for Note; `None` for
+/// any other row or value.
+pub(crate) fn switch_value(field: &str, value: &Value) -> Option<bool> {
+    match field {
+        ENABLED_FIELD | PHASE_LOCK_FIELD => value.as_bool(),
+        RATE_MODE_FIELD => mode_value(value).map(|mode| mode == 1),
+        _ => None,
+    }
+}
+
+/// The engine command setting `field` (`vibrato.rateHz`) of slot `index`; On, Rate Mode and
+/// Phase Lock take `1` or `0`, and Rate Note goes out as the clock pulses it plays.
 pub(crate) fn vibrato_audio_command(index: usize, field: &str, value: f32) -> RuntimeAudioCommand {
+    let (path, value) = if field == RATE_NOTE_FIELD {
+        let pulses = note_pulses(i64::from(value.round() as i32));
+        ("vibrato.ratePulses", pulses as f32)
+    } else {
+        (field, value)
+    };
     RuntimeAudioCommand::SetVibratoParam {
         instrument_slot: index,
         generation: 0,
-        path: field.into(),
+        path: path.into(),
         value,
     }
 }
@@ -119,13 +194,16 @@ mod tests {
         let mut vibrato = NativeVibrato::default();
         assert_eq!(
             vibrato.payload(),
-            json!({ "enabled": false, "depthCents": 20, "rateHz": 550, "delayMs": 0, "phaseDeg": 0 })
+            json!({
+                "enabled": false, "depthCents": 20, "rateMode": 0, "rateHz": 550, "rateNote": 3,
+                "phaseLock": true, "delayMs": 0, "phaseDeg": 0
+            })
         );
         vibrato.apply_payload(
             &serde_json::from_value(json!({ "enabled": true, "depthCents": 40, "phaseDeg": 90 }))
                 .unwrap(),
         );
-        assert_eq!(vibrato.values, [40, 550, 0, 90]);
+        assert_eq!(vibrato.values, [40, 550, 3, 0, 90]);
         assert!(vibrato.enabled);
         let mut copy = NativeVibrato::default();
         copy.apply_payload(&serde_json::from_value(vibrato.payload()).unwrap());
@@ -136,20 +214,28 @@ mod tests {
     fn the_rows_match_the_engine_ranges() {
         use realtime_engine::synth::{
             VibratoConfig, VIBRATO_DELAY_MS_MAX, VIBRATO_DEPTH_CENTS_MAX, VIBRATO_PHASE_DEG_MAX,
-            VIBRATO_RATE_CENTI_HZ,
+            VIBRATO_RATE_CENTI_HZ, VIBRATO_RATE_PULSES,
         };
         let ranges = VIBRATO_ROWS.map(|row| (row.range.0 as f32, row.range.1 as f32));
+        let pulses = |index: f32| note_pulses(index as i64) as f32;
         assert_eq!(
-            ranges,
+            [
+                ranges[0],
+                ranges[1],
+                (pulses(ranges[2].0), pulses(ranges[2].1)),
+                ranges[3],
+                ranges[4]
+            ],
             [
                 (0.0, VIBRATO_DEPTH_CENTS_MAX),
                 VIBRATO_RATE_CENTI_HZ,
+                VIBRATO_RATE_PULSES,
                 (0.0, VIBRATO_DELAY_MS_MAX),
                 (0.0, VIBRATO_PHASE_DEG_MAX),
             ]
         );
         let engine: VibratoConfig =
-            serde_json::from_value(NativeVibrato::default().payload()).unwrap();
+            serde_json::from_value(NativeVibrato::default().engine_payload()).unwrap();
         assert_eq!(engine, VibratoConfig::default());
     }
 }
