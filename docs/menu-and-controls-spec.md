@@ -317,7 +317,9 @@ Aux mappings modal:
   Duck's Release changes at once; a Trance Gate keeps its place in the chop; a Stutter keeps the
   slice it caught on the press and plays its next repeat at the new length (a longer repeat runs
   on into the audio recorded after the slice); a Dub Throw's
-  echoes bend to the new time, held or still ringing after you let go. Notes already sounding keep their length.
+  echoes bend to the new time, held or still ringing after you let go; a Filter Sweep or HP
+  Riser sweep and a Tape Stop's slowdown or spin-up go on from where they are at the new speed,
+  and a Reverse plays the window it is in out and the next one at the new Length. Notes already sounding keep their length.
 - Phase Lock: a bus LFO (Tremolo, Vibrato, Chorus, Flanger, Filter LFO, Wah, Auto Pan) in Note
   mode with Phase Lock on takes its phase from the engine tempo clock at the start of every audio
   block. On each multiple of its note from the song's start a locked LFO is at the minimum of what
@@ -540,8 +542,8 @@ change; only the distance per detent does.
 - Time rows include envelope Attack/Decay/Release on every instrument; Plucked Decay; Drum Decay,
   Attack, and Sweep Time; instrument Vibrato `Delay`; `Note Length`, MIDI Drum `Gate`, bus FX
   delay/slice/compressor/duck times in ms mode, mod-delay `Base` and `Depth` (stored in tenths), and the Play
-  FX times (Freeze `Release`, Filter Sweep `Sweep In`/`Sweep Out`, Pitch Shift
-  `Slide In`/`Slide Out`).
+  FX times (Freeze and Wash `Release`, Filter Sweep and HP Riser `Sweep In`/`Sweep Out`, Pitch
+  Shift `Slide In`/`Slide Out`, Tape Stop `Stop`/`Start`, Reverse `Length`, Dub Throw `Time`).
 - Frequency rows include Plucked `Body Freq`, instrument Vibrato `Rate`, FX `Rate`, `Center`, EQ
   `Mid Freq`, and the Play Stutter `Rate`. Instrument filter cutoffs keep their logarithmic `0..255`
   index with linear steps.
@@ -1517,8 +1519,9 @@ is one of the keys under test.
   filter_sweep Cutoff, Res, In | Out; pitch_shift Mix, Semi, Cents | In, Out; tape_stop Stop,
   Start; reverse Mix, Length; trance_gate Rate, Depth, Smooth; dub_throw Mix, Time, FB; wash
   Mix, Size, Rel; hp_riser Cutoff, Res, In | Out; crush Mix, Bits, Down. Like a bus Delay's
-  Time, the stutter and trance_gate Rate and the dub_throw Time turn the row their Mode shows
-  (`Rate` or `Rate Note`, `Time` or `Time Note`).
+  Time, the stutter and trance_gate Rate, the dub_throw Time, the filter_sweep and hp_riser In
+  and Out, the tape_stop Stop and Start and the reverse Length turn the row their Mode shows
+  (`Rate` or `Rate Note`, `Time` or `Time Note`, `Sweep In` or `In Note`, and so on).
 - Every FX and Play FX type with a Mix row shows it first, in the menu and on Aux 1.
 - FM Index, Plucked Decay, and the selected Drum voice Tone emit typed controls without
   reinitializing the whole slot.

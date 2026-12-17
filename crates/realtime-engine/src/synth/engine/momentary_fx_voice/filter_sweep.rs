@@ -1,23 +1,25 @@
 use super::octave_sweep::{OctaveSweep, OctaveSweepParams};
-use super::{ms_param_len, pct_param};
+use super::{pct_param, MsRange, SyncedLen};
 use crate::synth::runtime_state::BiquadState;
 use crate::synth::types::FilterType;
 use serde_json::Value;
 use std::collections::BTreeMap;
 
 const OPEN_CUTOFF_HZ: f32 = 20_000.0;
+const SWEEP_MS: MsRange = (10.0, 3_000.0);
 
 impl OctaveSweepParams {
     /// Cutoff 0 targets 120 Hz and 100 targets 8 kHz, evenly in octaves.
     pub(super) fn filter_sweep(params: &BTreeMap<String, Value>, sample_rate: u32) -> Self {
-        let in_len = ms_param_len(params, "sweepInMs", 200.0, 10.0, 3_000.0, sample_rate) as f32;
-        let out_len = ms_param_len(params, "sweepOutMs", 500.0, 10.0, 3_000.0, sample_rate) as f32;
+        let len = |pulses_key, ms_key, fallback| {
+            SyncedLen::note_or_ms(params, pulses_key, ms_key, fallback, SWEEP_MS, sample_rate)
+        };
         let target_hz = 120.0 * (8_000.0_f32 / 120.0).powf(pct_param(params, "cutoffPct", 76.0));
         Self {
             target_octaves: (target_hz / OPEN_CUTOFF_HZ).log2(),
             q: 0.5 + pct_param(params, "resonancePct", 70.0) * 11.5,
-            sweep_in_step: 1.0 / in_len,
-            sweep_out_step: 1.0 / out_len,
+            sweep_in: len("sweepInPulses", "sweepInMs", 200.0),
+            sweep_out: len("sweepOutPulses", "sweepOutMs", 500.0),
         }
     }
 }
@@ -34,7 +36,7 @@ pub(in crate::synth::engine) struct FilterSweepVoice {
 impl FilterSweepVoice {
     pub(super) fn new(params: OctaveSweepParams, sample_rate: u32) -> Self {
         Self {
-            sweep: OctaveSweep::new(params),
+            sweep: OctaveSweep::new(params, (SWEEP_MS, SWEEP_MS), sample_rate),
             filt_l: BiquadState::new(),
             filt_r: BiquadState::new(),
             sample_rate,

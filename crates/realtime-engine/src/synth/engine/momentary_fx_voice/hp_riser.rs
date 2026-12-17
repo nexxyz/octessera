@@ -1,5 +1,5 @@
 use super::octave_sweep::{OctaveSweep, OctaveSweepParams};
-use super::{ms_param_len, pct_param};
+use super::{pct_param, MsRange, SyncedLen};
 use crate::synth::fx::blend::lerp2;
 use crate::synth::runtime_state::BiquadState;
 use crate::synth::types::FilterType;
@@ -12,18 +12,21 @@ const OPEN_HZ: f32 = 20.0;
 /// The wet path blends in over the first tenth of the sweep, so the filter's phase shift near
 /// its open end never shows up as a step when it engages or hands back to the dry signal.
 const ENGAGE_SPAN: f32 = 0.1;
+const SWEEP_IN_MS: MsRange = (10.0, 8_000.0);
+const SWEEP_OUT_MS: MsRange = (10.0, 3_000.0);
 
 impl OctaveSweepParams {
     /// Cutoff 0 targets 80 Hz and 100 about 8 kHz, evenly in octaves.
     pub(super) fn hp_riser(params: &BTreeMap<String, Value>, sample_rate: u32) -> Self {
         let target_hz = 80.0 * 100.0_f32.powf(pct_param(params, "cutoffPct", 60.0));
-        let sweep_in = ms_param_len(params, "sweepInMs", 2_000.0, 10.0, 8_000.0, sample_rate);
-        let sweep_out = ms_param_len(params, "sweepOutMs", 150.0, 10.0, 3_000.0, sample_rate);
+        let len = |pulses_key, ms_key, fallback, range| {
+            SyncedLen::note_or_ms(params, pulses_key, ms_key, fallback, range, sample_rate)
+        };
         Self {
             target_octaves: (target_hz / OPEN_HZ).log2(),
             q: FRAC_1_SQRT_2 + pct_param(params, "resonancePct", 30.0) * 7.3,
-            sweep_in_step: 1.0 / sweep_in as f32,
-            sweep_out_step: 1.0 / sweep_out as f32,
+            sweep_in: len("sweepInPulses", "sweepInMs", 2_000.0, SWEEP_IN_MS),
+            sweep_out: len("sweepOutPulses", "sweepOutMs", 150.0, SWEEP_OUT_MS),
         }
     }
 }
@@ -46,7 +49,7 @@ impl HpRiserVoice {
 
     pub(super) fn new(params: OctaveSweepParams, sample_rate: u32) -> Self {
         Self {
-            sweep: OctaveSweep::new(params),
+            sweep: OctaveSweep::new(params, (SWEEP_IN_MS, SWEEP_OUT_MS), sample_rate),
             filt_l: BiquadState::new(),
             filt_r: BiquadState::new(),
             sample_rate,

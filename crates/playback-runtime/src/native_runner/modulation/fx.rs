@@ -1,6 +1,7 @@
 use super::super::fx_param_specs::fx_field_param;
 use super::super::play_fx::config::{
-    is_play_fx_target, play_fx_default_params, play_fx_param_specs, play_fx_types, PlayFxConfig,
+    is_play_fx_target, play_fx_default_params, play_fx_fixed_row_silenced, play_fx_param_specs,
+    play_fx_types, PlayFxConfig,
 };
 use super::super::type_memory::TypeMemory;
 use super::super::{derive_bus_name, Value, PAN_POSITION_COUNT};
@@ -103,6 +104,10 @@ pub(super) fn apply_play_fx_binding_value(
             let Some(key) = fx_field_param(&selected.fx_type, field) else {
                 return false;
             };
+            let mode = |row: &str| selected.params.get(row).copied();
+            if play_fx_fixed_row_silenced(&selected.fx_type, &mode, key) {
+                return false;
+            }
             let Some(value) = value.as_f64() else {
                 return false;
             };

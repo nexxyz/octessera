@@ -225,7 +225,8 @@ pub(crate) fn with_added_keys(document: &Value) -> Value {
 }
 
 /// Gives every Play FX stamp each param its type added after it was saved at its default, as
-/// Stutter's, Trance Gate's and Dub Throw's Mode, Hz or ms and Note rows in 0.9.6, so it sounds
+/// Stutter's, Trance Gate's and Dub Throw's Mode, Hz or ms and Note rows in 0.9.6, and the Time
+/// or Length Mode and Note rows of Filter Sweep, HP Riser, Tape Stop and Reverse, so it sounds
 /// as before.
 fn fill_play_fx_stamp_params(document: &mut Value) {
     let stamps = document

@@ -35,8 +35,9 @@ const fn param(
 }
 
 /// Each Play FX type's parameters in menu row order. `Note` rows hold an index into
-/// `LFO_PERIOD_OPTIONS`: 0 is 1/32T, 3 is 1/16, 5 is 1/8, 7 is 1/4 and 9 is 1/2. A `Mode` row
-/// holds 0 for a fixed rate or time and 1 for a note value; see `timing_rows`.
+/// `LFO_PERIOD_OPTIONS`: 0 is 1/32T, 3 is 1/16, 5 is 1/8, 7 is 1/4, 9 is 1/2, 11 is 1/1 and 15
+/// is 4/1. A `Mode` row holds 0 for a fixed rate or time and 1 for a note value; see
+/// `timing_rows`.
 const PLAY_FX_PARAMS: [(&str, &[PlayFxParam]); 11] = [
     (
         "stutter",
@@ -59,8 +60,11 @@ const PLAY_FX_PARAMS: [(&str, &[PlayFxParam]); 11] = [
         &[
             param("cutoffPct", "Cutoff", 84, 0, 100, 1),
             param("resonancePct", "Res", 0, 0, 100, 1),
+            param("timeMode", "Time Mode", 0, 0, 1, 1),
             param("sweepInMs", "Sweep In", 120, 10, 3000, 10),
+            param("sweepInNote", "In Note", 7, 0, 11, 1),
             param("sweepOutMs", "Sweep Out", 180, 10, 3000, 10),
+            param("sweepOutNote", "Out Note", 5, 0, 11, 1),
         ],
     ),
     (
@@ -76,15 +80,20 @@ const PLAY_FX_PARAMS: [(&str, &[PlayFxParam]); 11] = [
     (
         "tape_stop",
         &[
+            param("timeMode", "Time Mode", 0, 0, 1, 1),
             param("stopMs", "Stop", 700, 50, 2000, 10),
+            param("stopNote", "Stop Note", 7, 3, 11, 1),
             param("startMs", "Start", 300, 10, 2000, 10),
+            param("startNote", "Start Note", 5, 3, 11, 1),
         ],
     ),
     (
         "reverse",
         &[
             param("mixPct", "Mix", 100, 0, 100, 1),
+            param("lengthMode", "Length Mode", 0, 0, 1, 1),
             param("lengthMs", "Length", 250, 50, 1000, 10),
+            param("lengthNote", "Length Note", 5, 0, 7, 1),
         ],
     ),
     (
@@ -120,8 +129,11 @@ const PLAY_FX_PARAMS: [(&str, &[PlayFxParam]); 11] = [
         &[
             param("cutoffPct", "Cutoff", 60, 0, 100, 1),
             param("resonancePct", "Res", 30, 0, 100, 1),
+            param("timeMode", "Time Mode", 0, 0, 1, 1),
             param("sweepInMs", "Sweep In", 2000, 10, 8000, 10),
+            param("sweepInNote", "In Note", 11, 0, 15, 1),
             param("sweepOutMs", "Sweep Out", 150, 10, 3000, 10),
+            param("sweepOutNote", "Out Note", 5, 0, 11, 1),
         ],
     ),
     (
@@ -144,6 +156,17 @@ pub(crate) fn play_fx_hidden_timing_row(
     timing_group(TimingSection::PlayFx, fx_type, param)
         .and_then(|group| Some(group.hides(params(group.mode)?, param)))
         .unwrap_or(false)
+}
+
+/// Whether `param` is a fixed timing row its Mode silences: a mapped or modulated value there
+/// leaves the setup alone until the Mode goes back, as on a bus slot.
+pub(crate) fn play_fx_fixed_row_silenced(
+    fx_type: &str,
+    params: &impl Fn(&str) -> Option<i64>,
+    param: &str,
+) -> bool {
+    timing_group(TimingSection::PlayFx, fx_type, param)
+        .is_some_and(|group| group.silences(param, params(group.mode)))
 }
 
 /// The selectable Play FX types in menu order.
@@ -294,6 +317,39 @@ impl PlayFxConfig {
         Self::sanitized(fx_type, target_key, |key| {
             params.get(key).and_then(Value::as_i64)
         })
+    }
+
+    /// After the Mode row `mode` switched from note values (`was` 1) back to Hz or ms, each fixed
+    /// row it shows again takes the rate or time its note played at `bpm`, the clock's tempo, as
+    /// on a bus slot; returns the rows it wrote.
+    pub(in crate::native_runner) fn keep_note_times(
+        &mut self,
+        mode: &str,
+        was: Option<i64>,
+        bpm: f64,
+    ) -> Vec<&'static str> {
+        let Some(group) = timing_group(TimingSection::PlayFx, &self.fx_type, mode)
+            .filter(|group| group.mode == mode)
+            .filter(|_| was == Some(1) && self.params.get(mode) == Some(&0))
+        else {
+            return Vec::new();
+        };
+        let params = &self.params;
+        let played = group
+            .fixed_from_notes(|note| params.get(note).copied(), bpm)
+            .collect::<Vec<_>>();
+        let mut written = Vec::new();
+        for (fixed, played) in played {
+            let spec = play_fx_param_specs(&self.fx_type)
+                .iter()
+                .find(|spec| spec.key == fixed);
+            if let Some(spec) = spec {
+                let value = (played.round() as i64).clamp(i64::from(spec.min), i64::from(spec.max));
+                self.params.insert(fixed.into(), value);
+                written.push(fixed);
+            }
+        }
+        written
     }
 
     pub(in crate::native_runner) fn params_value(&self) -> Value {

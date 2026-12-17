@@ -6,6 +6,9 @@ use super::params;
 
 const SAMPLE_RATE: u32 = 48_000;
 
+/// A voice's params as (key, value) pairs.
+type Pairs = &'static [(&'static str, f64)];
+
 #[test]
 fn stutter_takes_a_fixed_rate_or_a_note_that_follows_the_tempo() {
     let fixed = StutterParams::from_map(&params(&[("rateHz", 8.0)]), SAMPLE_RATE);
@@ -50,13 +53,26 @@ fn dub_throw_takes_a_fixed_time_or_a_note_that_follows_the_tempo() {
 fn a_note_at_a_steady_tempo_renders_exactly_as_its_fixed_twin() {
     use super::super::super::render_momentary_fx::process_momentary_fx_states;
     use super::{sine, state, TARGET};
-    for (fx_type, note, fixed) in [
-        ("stutter", ("ratePulses", 6.0), ("rateHz", 8.0)),
-        ("trance_gate", ("ratePulses", 6.0), ("rateHz", 8.0)),
-        ("dub_throw", ("timePulses", 24.0), ("delayMs", 500.0)),
-    ] {
-        let mut synced = state(fx_type, &params(&[note]));
-        let mut twin = state(fx_type, &params(&[fixed]));
+    let twins: [(&str, Pairs, Pairs); 7] = [
+        ("stutter", &[("ratePulses", 6.0)], &[("rateHz", 8.0)]),
+        ("trance_gate", &[("ratePulses", 6.0)], &[("rateHz", 8.0)]),
+        ("dub_throw", &[("timePulses", 24.0)], &[("delayMs", 500.0)]),
+        (
+            "filter_sweep",
+            &[("sweepInPulses", 96.0)],
+            &[("sweepInMs", 2_000.0)],
+        ),
+        (
+            "hp_riser",
+            &[("sweepInPulses", 96.0)],
+            &[("sweepInMs", 2_000.0)],
+        ),
+        ("tape_stop", &[("stopPulses", 24.0)], &[("stopMs", 500.0)]),
+        ("reverse", &[("lengthPulses", 12.0)], &[("lengthMs", 250.0)]),
+    ];
+    for (fx_type, note, fixed) in twins {
+        let mut synced = state(fx_type, &params(note));
+        let mut twin = state(fx_type, &params(fixed));
         for frame in 0..SAMPLE_RATE as usize * 2 {
             if frame % 128 == 0 {
                 synced[0].voice.follow_tempo(120.0);
@@ -83,6 +99,10 @@ fn a_fixed_rate_or_time_ignores_tempo_changes() {
         ("stutter", ("rateHz", 7.0)),
         ("trance_gate", ("rateHz", 7.0)),
         ("dub_throw", ("delayMs", 333.0)),
+        ("filter_sweep", ("sweepInMs", 1_333.0)),
+        ("hp_riser", ("sweepInMs", 1_333.0)),
+        ("tape_stop", ("stopMs", 333.0)),
+        ("reverse", ("lengthMs", 333.0)),
     ] {
         let mut moving = state(fx_type, &params(&[fixed]));
         let mut steady = state(fx_type, &params(&[fixed]));

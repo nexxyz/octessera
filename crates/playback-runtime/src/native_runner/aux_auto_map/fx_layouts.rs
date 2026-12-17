@@ -179,11 +179,11 @@ impl NativeRunner {
                 turn("depthPct", "Depth"),
             ]),
             "freeze" => aux_auto_map([turn("mixPct", "Mix"), turn("releaseMs", "Rel")]),
-            "filter_sweep" => aux_auto_map([
+            "filter_sweep" | "hp_riser" => aux_auto_map([
                 turn("cutoffPct", "Cutoff"),
                 turn("resonancePct", "Res"),
-                turn("sweepInMs", "In"),
-                turn("sweepOutMs", "Out"),
+                turn(shown("sweepInMs", "sweepInNote"), "In"),
+                turn(shown("sweepOutMs", "sweepOutNote"), "Out"),
             ]),
             "pitch_shift" => aux_auto_map([
                 turn("mixPct", "Mix"),
@@ -192,8 +192,14 @@ impl NativeRunner {
                 turn("slideInMs", "In"),
                 turn("slideOutMs", "Out"),
             ]),
-            "tape_stop" => aux_auto_map([turn("stopMs", "Stop"), turn("startMs", "Start")]),
-            "reverse" => aux_auto_map([turn("mixPct", "Mix"), turn("lengthMs", "Length")]),
+            "tape_stop" => aux_auto_map([
+                turn(shown("stopMs", "stopNote"), "Stop"),
+                turn(shown("startMs", "startNote"), "Start"),
+            ]),
+            "reverse" => aux_auto_map([
+                turn("mixPct", "Mix"),
+                turn(shown("lengthMs", "lengthNote"), "Length"),
+            ]),
             "trance_gate" => aux_auto_map([
                 turn(shown("rateHz", "rateNote"), "Rate"),
                 turn("depthPct", "Depth"),
@@ -208,12 +214,6 @@ impl NativeRunner {
                 turn("mixPct", "Mix"),
                 turn("sizePct", "Size"),
                 turn("releaseMs", "Rel"),
-            ]),
-            "hp_riser" => aux_auto_map([
-                turn("cutoffPct", "Cutoff"),
-                turn("resonancePct", "Res"),
-                turn("sweepInMs", "In"),
-                turn("sweepOutMs", "Out"),
             ]),
             "crush" => aux_auto_map([
                 turn("mixPct", "Mix"),

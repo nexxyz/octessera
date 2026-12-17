@@ -3,6 +3,7 @@
 //! row saves an index into `LFO_PERIOD_OPTIONS`, and the engine takes it as the clock pulses its
 //! `pulses` key names. Only the rows the mode picks show and sound.
 
+use crate::delay_timing::{pulses_hz, pulses_ms};
 use crate::timing_units::{lfo_period_pulses, DEFAULT_NOTE_UNIT, LFO_PERIOD_OPTIONS};
 use serde_json::Value;
 
@@ -129,6 +130,42 @@ const TIMING_GROUPS: &[TimingGroup] = &[
         &["releasePulses"],
     ),
     lfo_rate(TimingSection::Instrument, "vibrato"),
+    group(
+        TimingSection::PlayFx,
+        "filter_sweep",
+        "timeMode",
+        "ms",
+        &["sweepInMs", "sweepOutMs"],
+        &["sweepInNote", "sweepOutNote"],
+        &["sweepInPulses", "sweepOutPulses"],
+    ),
+    group(
+        TimingSection::PlayFx,
+        "hp_riser",
+        "timeMode",
+        "ms",
+        &["sweepInMs", "sweepOutMs"],
+        &["sweepInNote", "sweepOutNote"],
+        &["sweepInPulses", "sweepOutPulses"],
+    ),
+    group(
+        TimingSection::PlayFx,
+        "tape_stop",
+        "timeMode",
+        "ms",
+        &["stopMs", "startMs"],
+        &["stopNote", "startNote"],
+        &["stopPulses", "startPulses"],
+    ),
+    group(
+        TimingSection::PlayFx,
+        "reverse",
+        "lengthMode",
+        "ms",
+        &["lengthMs"],
+        &["lengthNote"],
+        &["lengthPulses"],
+    ),
 ];
 
 impl TimingGroup {
@@ -151,10 +188,38 @@ impl TimingGroup {
         }
     }
 
+    /// Whether the Mode `mode` silences `field`: a fixed row in Note mode leaves a mapped or
+    /// modulated value alone until the Mode goes back.
+    pub(crate) fn silences(&self, field: &str, mode: Option<i64>) -> bool {
+        self.fixed.contains(&field) && mode == Some(1)
+    }
+
     /// The audio key the note row `field` sends its clock pulses as.
     pub(crate) fn pulses_key(&self, field: &str) -> Option<&'static str> {
         let index = self.note.iter().position(|note| *note == field)?;
         self.pulses.get(index).copied()
+    }
+
+    /// Each fixed row with the Hz or ms its note row plays at `bpm`, `note_index` giving that
+    /// note row's saved index. A switch from Note back to the fixed unit writes these, rounded and
+    /// clamped to each row, so what you hear stays where it is.
+    pub(crate) fn fixed_from_notes<'a>(
+        &'a self,
+        note_index: impl Fn(&str) -> Option<i64> + 'a,
+        bpm: f64,
+    ) -> impl Iterator<Item = (&'static str, f64)> + 'a {
+        self.fixed
+            .iter()
+            .zip(self.note)
+            .filter_map(move |(fixed, note)| {
+                let pulses = note_pulses(note_index(note)?);
+                let played = if self.unit == "Hz" {
+                    pulses_hz(pulses, bpm)
+                } else {
+                    pulses_ms(pulses, bpm) as f64
+                };
+                Some((*fixed, played))
+            })
     }
 
     /// The Mode a slot's `params` play: 1 for the note rows, 0 for the fixed ones.

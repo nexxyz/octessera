@@ -6365,7 +6365,10 @@
               "cutoffPct": 84,
               "resonancePct": 0,
               "sweepInMs": 120,
-              "sweepOutMs": 180
+              "sweepInNote": 7,
+              "sweepOutMs": 180,
+              "sweepOutNote": 5,
+              "timeMode": 0
             },
             "targetKey": "master"
           },
@@ -6379,7 +6382,10 @@
               "cutoffPct": 63,
               "resonancePct": 60,
               "sweepInMs": 120,
-              "sweepOutMs": 300
+              "sweepInNote": 7,
+              "sweepOutMs": 300,
+              "sweepOutNote": 5,
+              "timeMode": 0
             },
             "targetKey": "master"
           },
@@ -6393,7 +6399,10 @@
               "cutoffPct": 49,
               "resonancePct": 30,
               "sweepInMs": 1500,
-              "sweepOutMs": 1500
+              "sweepInNote": 7,
+              "sweepOutMs": 1500,
+              "sweepOutNote": 5,
+              "timeMode": 0
             },
             "targetKey": "master"
           },
@@ -6407,7 +6416,10 @@
               "cutoffPct": 92,
               "resonancePct": 80,
               "sweepInMs": 40,
-              "sweepOutMs": 80
+              "sweepInNote": 7,
+              "sweepOutMs": 80,
+              "sweepOutNote": 5,
+              "timeMode": 0
             },
             "targetKey": "master"
           },
@@ -6479,7 +6491,10 @@
             "fxType": "tape_stop",
             "params": {
               "startMs": 300,
-              "stopMs": 700
+              "startNote": 5,
+              "stopMs": 700,
+              "stopNote": 7,
+              "timeMode": 0
             },
             "targetKey": "master"
           },
@@ -6491,7 +6506,10 @@
             "fxType": "tape_stop",
             "params": {
               "startMs": 100,
-              "stopMs": 200
+              "startNote": 5,
+              "stopMs": 200,
+              "stopNote": 7,
+              "timeMode": 0
             },
             "targetKey": "master"
           },
@@ -6503,7 +6521,10 @@
             "fxType": "tape_stop",
             "params": {
               "startMs": 700,
-              "stopMs": 1600
+              "startNote": 5,
+              "stopMs": 1600,
+              "stopNote": 7,
+              "timeMode": 0
             },
             "targetKey": "master"
           },
@@ -6515,7 +6536,10 @@
             "fxType": "tape_stop",
             "params": {
               "startMs": 40,
-              "stopMs": 1200
+              "startNote": 5,
+              "stopMs": 1200,
+              "stopNote": 7,
+              "timeMode": 0
             },
             "targetKey": "master"
           },
@@ -6526,7 +6550,9 @@
           "config": {
             "fxType": "reverse",
             "params": {
+              "lengthMode": 0,
               "lengthMs": 250,
+              "lengthNote": 5,
               "mixPct": 100
             },
             "targetKey": "master"
@@ -6538,7 +6564,9 @@
           "config": {
             "fxType": "reverse",
             "params": {
+              "lengthMode": 0,
               "lengthMs": 125,
+              "lengthNote": 5,
               "mixPct": 100
             },
             "targetKey": "master"
@@ -6550,7 +6578,9 @@
           "config": {
             "fxType": "reverse",
             "params": {
+              "lengthMode": 0,
               "lengthMs": 500,
+              "lengthNote": 5,
               "mixPct": 100
             },
             "targetKey": "master"
@@ -6562,7 +6592,9 @@
           "config": {
             "fxType": "reverse",
             "params": {
+              "lengthMode": 0,
               "lengthMs": 1000,
+              "lengthNote": 5,
               "mixPct": 60
             },
             "targetKey": "master"
@@ -6749,7 +6781,10 @@
               "cutoffPct": 60,
               "resonancePct": 30,
               "sweepInMs": 2000,
-              "sweepOutMs": 150
+              "sweepInNote": 11,
+              "sweepOutMs": 150,
+              "sweepOutNote": 5,
+              "timeMode": 0
             },
             "targetKey": "master"
           },
@@ -6763,7 +6798,10 @@
               "cutoffPct": 80,
               "resonancePct": 60,
               "sweepInMs": 4000,
-              "sweepOutMs": 150
+              "sweepInNote": 11,
+              "sweepOutMs": 150,
+              "sweepOutNote": 5,
+              "timeMode": 0
             },
             "targetKey": "master"
           },
@@ -6777,7 +6815,10 @@
               "cutoffPct": 40,
               "resonancePct": 10,
               "sweepInMs": 500,
-              "sweepOutMs": 400
+              "sweepInNote": 11,
+              "sweepOutMs": 400,
+              "sweepOutNote": 5,
+              "timeMode": 0
             },
             "targetKey": "master"
           },
@@ -6791,7 +6832,10 @@
               "cutoffPct": 95,
               "resonancePct": 75,
               "sweepInMs": 8000,
-              "sweepOutMs": 80
+              "sweepInNote": 11,
+              "sweepOutMs": 80,
+              "sweepOutNote": 5,
+              "timeMode": 0
             },
             "targetKey": "master"
           },

@@ -31,8 +31,8 @@ Play
 │   ├── FX Type: [none | stutter | freeze | filter sweep | pitch | tape stop | reverse | gate | dub |
 │   │             wash | HP riser | crush]   ← stored as filter_sweep, pitch_shift, tape_stop, trance_gate, dub_throw, hp_riser
 │   ├── Insert: [master | B1..B4 | I1..I8]   ← stored as fx_bus_n and instrument_n
-│   ├── ... params of the FX Type (see Play FX); keys `play.fx.<type>.<param>`; a Rate or Time
-│   │       Mode shows only its matching row
+│   ├── ... params of the FX Type (see Play FX); keys `play.fx.<type>.<param>`; a Rate, Time or
+│   │       Length Mode shows only its matching rows
 │   ├── Assign (action)
 │   ├── Defaults (action)                ← confirm, then this effect's rows back to their defaults; not on `none`
 │   └── Aux Map (group)                  ← the Play FX params/actions that auto-map to aux, with their aux markers
@@ -325,26 +325,34 @@ The menu lists the technical bank, then the musical bank, then Recording.
 |---|---|---|
 | `stutter` | Rate Mode `Hz \| note` (default Hz), Rate `1..32 Hz` (default 8, Hz mode) or Rate Note `1/32T..1/4` (default 1/16, note mode), Depth `0..100` (default 100) | Captures a short segment on press and loops it, and keeps it while held: a Rate or tempo change plays the next repeat at the new length, and a longer repeat runs on into the audio recorded after the slice. Rate sets segment length (longer at lower rates, at most 1 s); Depth sets wet mix. A ~2 ms ease-in and a loop-wrap crossfade prevent clicks. |
 | `freeze` | Mix `0..100` (default 100), Release `10..5000` (default 500) | Captures the early sound burst (about a 120 ms injection window) into a long reverb tail that sustains while held with no new input, darkening and fading over a few seconds. On release the tail fades over Release, then the effect is removed. |
-| `filter_sweep` | Cutoff `0..100` (default 84), Res `0..100` (default 0), Sweep In `10..3000 ms` (default 120), Sweep Out `10..3000 ms` (default 180) | Starts fully open (about 20 kHz, inaudible) and sweeps to the target lowpass cutoff over Sweep In; on release sweeps back open over Sweep Out and is removed. A new target while held (a takeover or an edit) glides there from the current cutoff over Sweep In, evenly in octaves. Cutoff 0 targets 120 Hz (darkest) and 100 targets 8 kHz, evenly in octaves (84 is about 4.1 kHz). |
+| `filter_sweep` | Cutoff `0..100` (default 84), Res `0..100` (default 0), Time Mode `ms \| note` (default ms), Sweep In `10..3000 ms` (default 120) and Sweep Out `10..3000 ms` (default 180) in ms mode, or In Note `1/32T..1/1` (default 1/4) and Out Note `1/32T..1/1` (default 1/8) in note mode | Starts fully open (about 20 kHz, inaudible) and sweeps to the target lowpass cutoff over Sweep In; on release sweeps back open over Sweep Out and is removed. A new target while held (a takeover or an edit) glides there from the current cutoff over Sweep In, evenly in octaves. Cutoff 0 targets 120 Hz (darkest) and 100 targets 8 kHz, evenly in octaves (84 is about 4.1 kHz). |
 | `pitch_shift` | Mix `0..100` (default 100), Semitones `-24..24`, Cents `-100..100`, Slide In `10..3000 ms` (default 120), Slide Out `10..3000 ms` (default 180) | Pitch glides linearly in octaves; a new interval while held (a takeover or an edit) glides there from the current pitch over Slide In. The fixed `PITCH_FILL_FRAMES=1088` live-input fill and the fixed 10 ms wet/dry anti-click envelopes are independent of the slides. |
-| `tape_stop` | Stop `50..2000 ms` (default 700), Start `10..2000 ms` (default 300) | Plays the target from a 2 s capture ring whose read speed ramps linearly to zero over Stop while held, so pitch and speed fall together; the last 15 % of the slowdown fades to silence. On release the speed ramps back to one over Start (from the live input if the tape had stopped), then a 10 ms crossfade hands back to the dry signal. |
-| `reverse` | Mix `0..100` (default 100), Length `50..1000 ms` (default 250) | Passes the dry signal while it captures one Length after the press, then plays each latest Length backwards, window after window. Windows overlap by a 5 ms crossfade, and the wet mix ramps in and out over 10 ms. |
+| `tape_stop` | Time Mode `ms \| note` (default ms), Stop `50..2000 ms` (default 700) and Start `10..2000 ms` (default 300) in ms mode, or Stop Note `1/16..1/1` (default 1/4) and Start Note `1/16..1/1` (default 1/8) in note mode | Plays the target from a 2 s capture ring whose read speed ramps linearly to zero over Stop while held, so pitch and speed fall together; the last 15 % of the slowdown fades to silence. On release the speed ramps back to one over Start (from the live input if the tape had stopped), then a 10 ms crossfade hands back to the dry signal. |
+| `reverse` | Mix `0..100` (default 100), Length Mode `ms \| note` (default ms), Length `50..1000 ms` (default 250, ms mode) or Length Note `1/32T..1/4` (default 1/8, note mode) | Passes the dry signal while it captures one Length after the press, then plays each latest Length backwards, window after window. A new Length (an edit, or a note value at a new tempo) takes over at the next window. Windows overlap by a 5 ms crossfade, and the wet mix ramps in and out over 10 ms. |
 | `trance_gate` (`gate`) | Rate Mode `Hz \| note` (default note), Rate `1..32 Hz` (default 8, Hz mode) or Rate Note `1/32T..1/4` (default 1/16, note mode), Depth `0..100` (default 100), Smooth `0..100` (default 20) | A square volume chop, open for the first half of each Rate period and starting open at the press. Smooth sets the smoothstep edge length (at least 1 ms, at most a quarter period). Depth eases in and out over 5 ms. |
 | `dub_throw` (`dub`) | Mix `0..100` (default 40), Time Mode `ms \| note` (default note), Time `50..2000 ms` (default 500, ms mode) or Time Note `1/16T..1/2` (default 1/4, note mode), Feedback `0..90` (default 55) | Sends the target into a stereo pair of bus delay lines while held and adds the echoes to the dry signal. On release the send closes over 5 ms and the echoes trail off; the effect is removed once a whole delay time has passed below -80 dB, or fades out over 1 s once it has rung for 10 s. |
 | `wash` | Mix `0..100` (default 60), Size `0..100` (default 80), Release `100..8000` (default 2500) | Diffuses the target into freeze's comb network at twice the size, with Size setting the feedback, and swells the wet mix in over 250 ms while held. Unlike freeze it keeps taking input. On release the send closes and the tail fades out over Release, then the effect is removed. |
-| `hp_riser` | Cutoff `0..100` (default 60), Res `0..100` (default 30), Sweep In `10..8000 ms` (default 2000), Sweep Out `10..3000 ms` (default 150) | filter_sweep's highpass counterpart: from fully open (20 Hz) it rises evenly in octaves to the target over Sweep In, with the resonance following, and sweeps back open over Sweep Out on release. A new target while held (a takeover or an edit) glides there from the current cutoff over Sweep In, evenly in octaves. Cutoff 0 targets about 80 Hz, 100 about 8 kHz. The wet path blends in over the first tenth of the sweep. |
+| `hp_riser` | Cutoff `0..100` (default 60), Res `0..100` (default 30), Time Mode `ms \| note` (default ms), Sweep In `10..8000 ms` (default 2000) and Sweep Out `10..3000 ms` (default 150) in ms mode, or In Note `1/32T..4/1` (default 1/1) and Out Note `1/32T..1/1` (default 1/8) in note mode | filter_sweep's highpass counterpart: from fully open (20 Hz) it rises evenly in octaves to the target over Sweep In, with the resonance following, and sweeps back open over Sweep Out on release. A new target while held (a takeover or an edit) glides there from the current cutoff over Sweep In, evenly in octaves. Cutoff 0 targets about 80 Hz, 100 about 8 kHz. The wet path blends in over the first tenth of the sweep. |
 | `crush` | Mix `0..100` (default 100), Bits `1..16` (default 6), Downsample `1..32` (default 6) | The bus bitcrusher on each channel: bit depth plus sample-and-hold rate reduction. The mix eases in and out over 5 ms. |
 
-Stutter's Rate Mode and the Time Mode of `trance_gate` and `dub_throw` work like a bus Delay's
-Time Mode: Hz or ms sets a fixed rate or time, note a note value; only the matching row shows,
-and switching keeps both values. At 120 BPM the default rate and note match. In note mode
-they follow the tempo the clock plays (the set BPM with any LFO on it, or under external sync the
+Stutter's Rate Mode, the Time Mode of `trance_gate`, `dub_throw`, `filter_sweep`, `hp_riser` and
+`tape_stop`, and Reverse's Length Mode work like a bus Delay's Time Mode: Hz or ms sets a fixed
+rate or time, note a note value; only the matching rows show. One Time Mode switches both of a
+type's times. Switching to note keeps the Hz or ms values; switching from note back to Hz or ms
+writes each fixed row the rate or time its note played at the clock's tempo (in whole Hz or ms,
+inside the row's range), so the effect keeps its speed. A CC or other source held on a hidden Hz
+or ms row moves nothing until the Mode goes back, and then lands its value there. A note value longer or shorter than its ms row
+allows plays at that row's end, as a note Delay does. At 120 BPM the default rate and note of
+stutter, gate and dub match; the length types default to ms, so their notes only sound once you
+switch. In note mode they follow the tempo the clock plays (the set BPM with any LFO on it, or under external sync the
 measured incoming clock), retimed by the `Retiming` rule in
 [Transport](../menu-and-controls-spec.md#transport). A tempo
 change while one sounds retimes it, a let-go Dub Throw's ringing echoes too: the gate keeps
 its place in the period, the stutter keeps its slice and plays the next repeat at the new length
 (a longer one runs on into the audio recorded after the slice),
-and the echo time glides over about 50 ms.
+the echo time glides over about 50 ms, a sweep or a tape going on from where it is at the new
+speed, and a reverse playing the window it is in out and the next one at the new Length (as
+after a turned Length).
 
 The `ms` rows use the curved time steps from
 [Numeric steps](../menu-and-controls-spec.md#numeric-steps).

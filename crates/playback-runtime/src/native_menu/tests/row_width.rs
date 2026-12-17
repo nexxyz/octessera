@@ -193,3 +193,20 @@ fn every_menu_row_fits_its_oled_slot_in_pixels() {
         report.join("\n")
     );
 }
+
+/// Every Play FX row, the note and fixed rows a Mode hides included, shows its label and every
+/// value it offers unclipped on the OLED in both fonts.
+#[test]
+fn every_play_fx_row_fits_its_label_and_widest_value() {
+    use crate::native_menu::play_fx_param_row;
+    use crate::native_runner::play_fx::config::{play_fx_param_specs, play_fx_types};
+    let clipped = play_fx_types()
+        .flat_map(|fx_type| {
+            play_fx_param_specs(fx_type)
+                .iter()
+                .map(move |spec| play_fx_param_row(fx_type, spec, spec.default))
+        })
+        .filter_map(|row| first_clipped_row(&row))
+        .collect::<Vec<_>>();
+    assert!(clipped.is_empty(), "clipped Play FX rows: {clipped:#?}");
+}

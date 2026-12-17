@@ -288,22 +288,17 @@ pub(super) fn decode_voice_mode(value: u64) -> VoiceStealingMode {
     }
 }
 
-pub(super) fn encode_momentary(update: PreparedMomentaryFxUpdate) -> (u8, [u32; 4]) {
+/// The words a Play FX update cell holds.
+pub(super) const MOMENTARY_WORDS: usize = 5;
+
+pub(super) fn encode_momentary(update: PreparedMomentaryFxUpdate) -> (u8, [u32; MOMENTARY_WORDS]) {
     match update.params {
         MomentaryFxParams::Stutter(p) => {
             let (segment, synced) = encode_synced_len(p.segment);
-            (0, [p.depth.to_bits(), segment, synced, 0])
+            (0, [p.depth.to_bits(), segment, synced, 0, 0])
         }
-        MomentaryFxParams::Freeze(p) => (1, [p.mix.to_bits(), p.release_len, 0, 0]),
-        MomentaryFxParams::FilterSweep(p) => (
-            2,
-            [
-                p.target_octaves.to_bits(),
-                p.q.to_bits(),
-                p.sweep_in_step.to_bits(),
-                p.sweep_out_step.to_bits(),
-            ],
-        ),
+        MomentaryFxParams::Freeze(p) => (1, [p.mix.to_bits(), p.release_len, 0, 0, 0]),
+        MomentaryFxParams::FilterSweep(p) => (2, encode_sweep(p)),
         MomentaryFxParams::PitchShift(p) => (
             3,
             [
@@ -311,17 +306,24 @@ pub(super) fn encode_momentary(update: PreparedMomentaryFxUpdate) -> (u8, [u32; 
                 p.mix.to_bits(),
                 p.slide_in_len,
                 p.slide_out_len,
+                0,
             ],
         ),
-        MomentaryFxParams::TapeStop(p) => (4, [p.stop_len, p.start_len, 0, 0]),
-        MomentaryFxParams::Reverse(p) => (5, [p.window_len, p.mix.to_bits(), 0, 0]),
+        MomentaryFxParams::TapeStop(p) => (4, encode_two_lengths(p.stop, p.start, [0, 0])),
+        MomentaryFxParams::Reverse(p) => {
+            let (length, synced) = encode_synced_len(p.length);
+            (5, [length, p.mix.to_bits(), synced, 0, 0])
+        }
         MomentaryFxParams::TranceGate(p) => {
             let (period, synced) = encode_synced_len(p.period);
-            (6, [period, p.depth.to_bits(), p.smooth.to_bits(), synced])
+            (
+                6,
+                [period, p.depth.to_bits(), p.smooth.to_bits(), synced, 0],
+            )
         }
         MomentaryFxParams::DubThrow(p) => {
             let (delay, synced) = encode_synced_len(p.delay);
-            (7, [delay, p.feedback.to_bits(), p.mix.to_bits(), synced])
+            (7, [delay, p.feedback.to_bits(), p.mix.to_bits(), synced, 0])
         }
         MomentaryFxParams::Wash(p) => (
             8,
@@ -330,25 +332,59 @@ pub(super) fn encode_momentary(update: PreparedMomentaryFxUpdate) -> (u8, [u32; 
                 p.mix().to_bits(),
                 p.release_len(),
                 0,
+                0,
             ],
         ),
-        MomentaryFxParams::HpRiser(p) => (
-            9,
-            [
-                p.target_octaves.to_bits(),
-                p.q.to_bits(),
-                p.sweep_in_step.to_bits(),
-                p.sweep_out_step.to_bits(),
-            ],
-        ),
-        MomentaryFxParams::Crush(p) => (10, [p.bits, p.rate_div, p.mix.to_bits(), 0]),
+        MomentaryFxParams::HpRiser(p) => (9, encode_sweep(p)),
+        MomentaryFxParams::Crush(p) => (10, [p.bits, p.rate_div, p.mix.to_bits(), 0, 0]),
+    }
+}
+
+/// Two lengths in words 2 and 3 after the type's `head` words, the last word flagging which of
+/// them are pulses (bit 0 the first, bit 1 the second).
+fn encode_two_lengths(
+    first: SyncedLen,
+    second: SyncedLen,
+    head: [u32; 2],
+) -> [u32; MOMENTARY_WORDS] {
+    let (first, first_synced) = encode_synced_len(first);
+    let (second, second_synced) = encode_synced_len(second);
+    [
+        head[0],
+        head[1],
+        first,
+        second,
+        first_synced | second_synced << 1,
+    ]
+}
+
+fn decode_two_lengths(values: [u32; MOMENTARY_WORDS]) -> (SyncedLen, SyncedLen) {
+    (
+        decode_synced_len(values[2], values[4] & 1),
+        decode_synced_len(values[3], values[4] >> 1 & 1),
+    )
+}
+
+/// A sweep's target and Q, then its Sweep In and Out.
+fn encode_sweep(p: OctaveSweepParams) -> [u32; MOMENTARY_WORDS] {
+    let head = [p.target_octaves.to_bits(), p.q.to_bits()];
+    encode_two_lengths(p.sweep_in, p.sweep_out, head)
+}
+
+fn decode_sweep(values: [u32; MOMENTARY_WORDS]) -> OctaveSweepParams {
+    let (sweep_in, sweep_out) = decode_two_lengths(values);
+    OctaveSweepParams {
+        target_octaves: f32::from_bits(values[0]),
+        q: f32::from_bits(values[1]),
+        sweep_in,
+        sweep_out,
     }
 }
 
 pub(super) fn decode_momentary(
     epoch: u64,
     kind: u8,
-    values: [u32; 4],
+    values: [u32; MOMENTARY_WORDS],
 ) -> Option<PreparedMomentaryFxUpdate> {
     let float = |index: usize| f32::from_bits(values[index]);
     let params = match kind {
@@ -360,24 +396,19 @@ pub(super) fn decode_momentary(
             mix: float(0),
             release_len: values[1],
         }),
-        2 => MomentaryFxParams::FilterSweep(OctaveSweepParams {
-            target_octaves: float(0),
-            q: float(1),
-            sweep_in_step: float(2),
-            sweep_out_step: float(3),
-        }),
+        2 => MomentaryFxParams::FilterSweep(decode_sweep(values)),
         3 => MomentaryFxParams::PitchShift(PitchShiftParams {
             target_octaves: float(0),
             mix: float(1),
             slide_in_len: values[2].max(1),
             slide_out_len: values[3].max(1),
         }),
-        4 => MomentaryFxParams::TapeStop(TapeStopParams {
-            stop_len: values[0].max(1),
-            start_len: values[1].max(1),
-        }),
+        4 => {
+            let (stop, start) = decode_two_lengths(values);
+            MomentaryFxParams::TapeStop(TapeStopParams { stop, start })
+        }
         5 => MomentaryFxParams::Reverse(ReverseParams {
-            window_len: values[0],
+            length: decode_synced_len(values[0], values[2]),
             mix: float(1),
         }),
         6 => MomentaryFxParams::TranceGate(TranceGateParams {
@@ -391,12 +422,7 @@ pub(super) fn decode_momentary(
             mix: float(2),
         }),
         8 => MomentaryFxParams::Wash(WashParams::new(float(0), float(1), values[2].max(1))),
-        9 => MomentaryFxParams::HpRiser(OctaveSweepParams {
-            target_octaves: float(0),
-            q: float(1),
-            sweep_in_step: float(2),
-            sweep_out_step: float(3),
-        }),
+        9 => MomentaryFxParams::HpRiser(decode_sweep(values)),
         10 => MomentaryFxParams::Crush(CrushParams {
             bits: values[0],
             rate_div: values[1],

@@ -1,5 +1,5 @@
 use crate::latest_control_encoding::{
-    decode_momentary, encode_momentary, EMPTY_EPOCH, MOMENTARY_SLOT_COUNT,
+    decode_momentary, encode_momentary, EMPTY_EPOCH, MOMENTARY_SLOT_COUNT, MOMENTARY_WORDS,
 };
 use crate::queue_types::{QueueKind, QueueSendError};
 use realtime_engine::synth::PreparedMomentaryFxUpdate;
@@ -12,7 +12,7 @@ struct MomentaryUpdateCell {
     cancelled_epoch: AtomicU64,
     epoch: AtomicU64,
     kind: AtomicU8,
-    values: [AtomicU32; 4],
+    values: [AtomicU32; MOMENTARY_WORDS],
     revision: AtomicU64,
 }
 

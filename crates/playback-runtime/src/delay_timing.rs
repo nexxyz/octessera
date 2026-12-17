@@ -22,12 +22,10 @@ pub(crate) fn pulses_hz(pulses: u32, bpm: f64) -> f64 {
 }
 
 /// How long `pulses` clock pulses last at `bpm`, fractional tempos included, to the nearest whole
-/// ms a Delay Time takes.
-pub(crate) fn pulses_ms(pulses: u32, bpm: f64) -> i32 {
+/// ms; each caller clamps it to its own row's range.
+pub(crate) fn pulses_ms(pulses: u32, bpm: f64) -> i64 {
     let ms_per_pulse = 60_000.0 / PPQN / bpm.max(1.0);
-    (f64::from(pulses) * ms_per_pulse)
-        .round()
-        .clamp(f64::from(DELAY_TIME_MIN_MS), f64::from(DELAY_TIME_MAX_MS)) as i32
+    (f64::from(pulses) * ms_per_pulse).round() as i64
 }
 
 /// A delay's params with Time inside its range, Time Mode 0 (ms) or 1 (note), and Time Note an
@@ -80,9 +78,7 @@ mod tests {
         for bpm in 1u32..=300 {
             for note in NOTE_UNIT_OPTIONS {
                 let pulses = note_unit_to_pulses(note);
-                let whole = ((60_000 * pulses + (bpm * 24 / 2)) / (bpm * 24))
-                    .clamp(DELAY_TIME_MIN_MS as u32, DELAY_TIME_MAX_MS as u32)
-                    as i32;
+                let whole = i64::from((60_000 * pulses + (bpm * 24 / 2)) / (bpm * 24));
                 assert_eq!(pulses_ms(pulses, f64::from(bpm)), whole, "{note} at {bpm}");
             }
         }
