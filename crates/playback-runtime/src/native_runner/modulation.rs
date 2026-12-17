@@ -281,6 +281,9 @@ impl NativeRunner {
         if field == "drum.voice" {
             return self.apply_drum_voice_binding(index, &value);
         }
+        if field == "sample.selectedSlot" {
+            return self.apply_sample_slot_binding(index, &value);
+        }
         let bpm = self.note_timed_bpm();
         let Some(instrument) = self.instruments.get_mut(index) else {
             return false;
@@ -329,7 +332,6 @@ impl NativeRunner {
                 "drum.velocityLevelsEnabled" if drum => {
                     self.show_instrument_rows_keeping_cursor(index);
                 }
-                "sample.selectedSlot" if sampler => self.show_sampler_rows_for_slot(index),
                 field
                     if sampler
                         && field.starts_with("sample.slots.")
@@ -353,6 +355,22 @@ impl NativeRunner {
             .and_then(|number| number.checked_sub(1))
             .filter(|voice| *voice < 8);
         voice.is_some_and(|voice| self.select_drum_voice(index, voice))
+    }
+
+    /// Selects the Sample Slot a mapped row or a modulation names (`3`, counted from 1), as the
+    /// menu edit does.
+    fn apply_sample_slot_binding(&mut self, index: usize, value: &Value) -> bool {
+        let number = match value {
+            Value::String(text) => text.parse::<f64>().ok(),
+            value => value.as_f64(),
+        };
+        number.is_some_and(|number| {
+            let slot = number
+                .round()
+                .clamp(1.0, platform_core::SAMPLE_SLOT_COUNT as f64)
+                as usize;
+            self.select_sample_slot(index, slot - 1)
+        })
     }
 
     pub(super) fn reset_global_lfo_phases(&mut self) {

@@ -196,6 +196,38 @@ fn runner_only_sample_modulation_does_not_replace_audio_slot() {
         )));
 }
 
+/// A Sample Slot modulation selects through the same path as the row: only on a Sampler, and
+/// within its slots.
+#[test]
+fn a_sample_slot_modulation_selects_only_a_samplers_slots() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    runner.instruments[0].kind = InstrumentType::Synth;
+    runner.layers[0].param_mods.x[0] = Some(numeric_binding(
+        "instruments.0.sample.selectedSlot",
+        1.0,
+        12.0,
+    ));
+    let press_column = |runner: &mut NativeRunner, x: usize| {
+        runner.apply_runtime_modulation(
+            &[platform_core::TileTriggerIntent {
+                x,
+                y: 0,
+                degree: 0,
+                kind: platform_core::TileTriggerKind::Activate,
+            }],
+            0,
+        );
+    };
+    press_column(&mut runner, 7);
+    assert_eq!(runner.instruments[0].selected_sample_slot, 0);
+    runner.instruments[0].kind = InstrumentType::Sampler;
+    press_column(&mut runner, 6);
+    assert_eq!(
+        runner.instruments[0].selected_sample_slot,
+        platform_core::SAMPLE_SLOT_COUNT - 1
+    );
+}
+
 #[test]
 fn sampler_envelope_and_filter_shape_rows_take_every_binding_and_load_back_from_a_save() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
