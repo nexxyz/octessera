@@ -226,7 +226,9 @@ Aux mappings modal:
   on, clock arrives from the picked MIDI In or, while USB MIDI is on, from the computer. Play from
   Stopped under external sync waits for the first clock; when none can come it toasts
   `No clock: MIDI is off` (MIDI Active off) or `No clock: no MIDI In` (no MIDI In picked and USB
-  MIDI off), and Play stays waiting.
+  MIDI off), and Play stays waiting. With a MIDI In picked and USB MIDI off, Play asks the host
+  for the MIDI In list; if the picked port is not on it while Play still waits, it toasts
+  `No clock: MIDI In unplugged`.
 - Stop, accepted MIDI Start, and resync reset the transport origin, the generic scan cursor, the
   autonomous Build cadence, Pattern phase, and the Looper playback position. Evolved worlds,
   configuration, and recorded loops are kept; other behavior-owned state follows each behavior's
@@ -587,7 +589,12 @@ change; only the distance per detent does.
   System document and saved patch load. The menu is built once after both loads finish, so the
   first menu shown is the saved patch's. A missing saved patch starts on defaults, and a failed
   load shows its error frame over that menu.
-- Picking another MIDI Out (or Disconnect) first ends the MIDI notes still held, on the old port.
+- Picking another MIDI Out (or Disconnect) first ends the MIDI notes still held, on the old port,
+  and so does a change of USB MIDI or USB Role, by its row, Load System or a restore, which moves
+  MIDI out between the computer and the MIDI Host ports; those also let every held Notes In key
+  up, as a MIDI In pick does. A One-Shot note's Gate note-off still waiting goes to the old port
+  too, not later to the new one. A device setting that moves no MIDI port (USB Audio, HDMI audio)
+  leaves held and waiting notes alone.
 - Picking another MIDI In (or Disconnect) lets every held Notes In key up at once, as its key-up
   will never come; an unplugged MIDI In does the same through the host's All Notes Off below.
 - Active Sensing (`0xFE`): once MIDI In has sent it, more than 300 ms without it lets every held
@@ -1652,7 +1659,8 @@ is one of the keys under test.
   another action. Auto-mapped clicks keep acting on the active layer, and their toast names it.
   A patch saved before 0.9.6 loads a click bound to Predator Prey's, Boids', Orbit's, Lava Lamp's,
   Maze Growth's or Rivers' own reset action (dropped as the Build `Reset` does the
-  same) as that layer's `Reset`, and a `Reset` saved without a layer as the saved active layer's. A Sample Assign press whose
+  same) unbound, since a `Reset` wipes more (Sequencer pages, a Looper recording), and a `Reset`
+  saved without a layer as the saved active layer's. A Sample Assign press whose
   instrument is no longer a Sampler is also `not active`.
 - Scope prefixes are 1-indexed: `B<N>` bus, `I<N>` instrument, `L<N>` layer. Behavior config uses
   the active layer scope.
@@ -1725,9 +1733,12 @@ is one of the keys under test.
     one key merge, the loudest sounds where it is with its own tile's values; and when a Delay drops
     a copy, a muted MIDI slot or a long catch-up skips a strike, the values of the press that does
     not sound go with it. An Arp turn sends each Octaves copy its tile's values, so every copy
-    carries its own. Switching a lane off (both axes of a kind) forgets its value on the internal
-    slots it reached: Cutoff and Res return to the instrument's own, Bend to the slot's own bend; a
-    MIDI Inst. gets CC74 at 64 and its own bend, and nothing for Res, which has no middle.
+    carries its own. Switching a lane off (both axes of a kind), or moving the layer's On/Hold/Off
+    or Live Inst away from a slot while the lane stays on, forgets its value on the internal slots
+    it no longer reaches: Cutoff and Res return to the instrument's own, Bend to the slot's own
+    bend; a MIDI Inst. gets CC74 (Cutoff) or CC71 (Res) at 64, the middle, and its own bend, and
+    so does an internal slot's copy on MIDI out under `Send MIDI` `all`.
+    Each kind is kept on a slot another layer's lane of that kind still reaches.
   - Each value lane applies its curve after `Grid Offs`: `linear` maps position `t` directly,
     `curve` uses the quadratic ease-in `t²`. Both clamp `t` to `0..1`, hit `From` and `To` exactly,
     and stay inside the inclusive range between them, including when `From > To`.

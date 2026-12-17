@@ -102,7 +102,8 @@ impl CapturedOutput {
                 | RunnerMessage::RuntimeConfigChanged { .. }
                 | RunnerMessage::SequencedOffset { .. }
                 | RunnerMessage::TempoAnchor { .. }
-                | RunnerMessage::PresentedRuntimeErrorDismissed => {}
+                | RunnerMessage::PresentedRuntimeErrorDismissed
+                | RunnerMessage::SendWaitingMidiNoteOffs => {}
                 RunnerMessage::SilenceInternalAudio => self.silence_count += 1,
             }
         }

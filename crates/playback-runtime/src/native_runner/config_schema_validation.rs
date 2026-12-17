@@ -33,9 +33,6 @@ fn validate_payload(root: &Map<String, Value>) -> Result<(), String> {
         .ok_or_else(|| "configuration runtimeConfig must be an object".to_string())?;
     scalar::walk_scalars(&Value::Object(root.clone()), "configuration")?;
     orchestration::validate_runtime(runtime)?;
-    if let Some(mapping) = root.get("mappingConfig") {
-        mapping_bindings::validate_mapping_config(mapping)?;
-    }
     orchestration::validate_system(root)
 }
 

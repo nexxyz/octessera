@@ -144,12 +144,10 @@ fn compose_system_patch_documents_structure(
 ) -> Result<Value, String> {
     let system = &with_added_keys(&without_retired_keys(system));
     let patch = &with_added_keys(&without_retired_keys(patch));
-    let system_runtime =
-        document_runtime(system, SYSTEM_DOCUMENT_KIND, SYSTEM_DOCUMENT_VERSION, false)?;
-    let patch_runtime = document_runtime(patch, PATCH_KIND, CONFIG_SCHEMA_VERSION, true)?;
+    let system_runtime = document_runtime(system, SYSTEM_DOCUMENT_KIND, SYSTEM_DOCUMENT_VERSION)?;
+    let patch_runtime = document_runtime(patch, PATCH_KIND, CONFIG_SCHEMA_VERSION)?;
     require_local_patch_fixed_arrays(patch_runtime)?;
     require_aux_banks(patch_runtime, "patch.runtimeConfig")?;
-    require_mapping_config(patch, "patch document")?;
 
     let runtime_config = compose_runtime_config(patch_runtime, system_runtime)?;
     require_full_runtime_presence(&runtime_config, "composed runtimeConfig")?;
@@ -174,15 +172,12 @@ fn compose_system_patch_documents_structure(
         .get("playMode")
         .and_then(Value::as_str)
         .ok_or_else(|| "patch document is missing runtimeConfig.playMode".to_string())?;
-    let mut full = json!({
+    let full = json!({
         "kind": CONFIG_KIND,
         "schemaVersion": CONFIG_SCHEMA_VERSION,
         "runtimeConfig": runtime_config,
         "system": { "playMode": play_mode },
     });
-    if let Some(mapping_config) = patch.get("mappingConfig") {
-        full["mappingConfig"] = mapping_config.clone();
-    }
     validate_config_payload(&full)?;
     validate_patch_fields(&full, &full)?;
     Ok(full)
@@ -200,7 +195,6 @@ fn normalize_full_config(full_config: &Value) -> Result<Value, String> {
     }
     validate_config_payload(full_config)?;
     validate_patch_fields(full_config, full_config)?;
-    require_mapping_config(full_config, "full config")?;
 
     let typed_runtime = config.typed_runtime_config_value()?;
     validate_projection_preserves_data(config.runtime_config(), &typed_runtime, "runtimeConfig")?;
@@ -227,15 +221,12 @@ fn document_runtime<'a>(
     document: &'a Value,
     expected_kind: &str,
     expected_version: u64,
-    allow_mapping_config: bool,
 ) -> Result<&'a Value, String> {
     let object = document
         .as_object()
         .ok_or_else(|| format!("{expected_kind} document must be an object"))?;
     for key in object.keys() {
-        let allowed = matches!(key.as_str(), "kind" | "schemaVersion" | "runtimeConfig")
-            || (allow_mapping_config && key == "mappingConfig");
-        if !allowed {
+        if !matches!(key.as_str(), "kind" | "schemaVersion" | "runtimeConfig") {
             return Err(format!(
                 "{expected_kind} document has unsupported field `{key}`"
             ));
@@ -253,13 +244,6 @@ fn document_runtime<'a>(
         .get("runtimeConfig")
         .filter(|runtime| runtime.is_object())
         .ok_or_else(|| format!("{expected_kind} document is missing runtimeConfig object"))
-}
-
-fn require_mapping_config(document: &Value, context: &str) -> Result<(), String> {
-    if !document.get("mappingConfig").is_some_and(Value::is_object) {
-        return Err(format!("{context} mappingConfig must be an object"));
-    }
-    Ok(())
 }
 
 fn validate_full_system(system: Option<&Value>, runtime_play_mode: &str) -> Result<(), String> {

@@ -1,8 +1,10 @@
 use super::super::grid_assign::GridAssign;
 use super::super::midi_cc_in::MIDI_CC_SLOT_COUNT;
+use super::super::midi_results::midi_port_pick_toast;
 use super::super::play_pages::{ActivePlayMode, PlayMode};
-use super::super::{NativeRunner, GRID_HEIGHT, LAYER_COUNT};
+use super::super::{InstrumentType, NativeRunner, GRID_HEIGHT, LAYER_COUNT};
 use crate::native_menu::PlatformAction;
+use crate::protocol::MidiPortDirection;
 use crate::protocol::RuntimePlatformEffect;
 
 impl NativeRunner {
@@ -55,7 +57,13 @@ impl NativeRunner {
                 self.show_toast("MIDI panic sent");
                 self.platform_effect_for_action(&action)
             }
-            PlatformAction::MidiOutput(_) => {
+            PlatformAction::MidiOutput(ref id) => {
+                self.show_toast(midi_port_pick_toast(
+                    "MIDI Out",
+                    &self.midi_outputs,
+                    id.as_deref(),
+                ));
+                self.midi_picks.picked(MidiPortDirection::Out);
                 // Held MIDI notes end on the port they went out on, before the switch.
                 self.release_held_midi_keys();
                 if let Some(effect) = self.platform_effect_for_action(&action)? {
@@ -63,7 +71,13 @@ impl NativeRunner {
                 }
                 Ok(None)
             }
-            PlatformAction::MidiInput(_) => {
+            PlatformAction::MidiInput(ref id) => {
+                self.show_toast(midi_port_pick_toast(
+                    "MIDI In",
+                    &self.midi_inputs,
+                    id.as_deref(),
+                ));
+                self.midi_picks.picked(MidiPortDirection::In);
                 // The keys the old port's keyboard holds have no key-up coming.
                 self.release_keyboard_notes(false);
                 self.platform_effect_for_action(&action)
@@ -136,11 +150,24 @@ impl NativeRunner {
                 instrument_slot,
                 sample_slot,
             } => {
+                if self
+                    .instruments
+                    .get(instrument_slot)
+                    .is_none_or(|instrument| instrument.kind != InstrumentType::Sampler)
+                {
+                    return Ok(None);
+                }
+                if self.select_sample_slot(instrument_slot, sample_slot) {
+                    self.rebase_and_recompose_modulation_key(&format!(
+                        "instruments.{instrument_slot}.sample.selectedSlot"
+                    ));
+                    self.mark_fast_autosave_dirty();
+                }
                 self.grid_assign = Some(GridAssign::Sample {
                     slot: instrument_slot,
-                    sample_slot,
                 });
-                self.show_toast(format!("S{}: press tiles to assign", sample_slot + 1));
+                let shown = self.instruments[instrument_slot].selected_sample_slot;
+                self.show_toast(format!("S{}: press tiles to assign", shown + 1));
                 Ok(None)
             }
             PlatformAction::DrumAssign { slot, voice } => {

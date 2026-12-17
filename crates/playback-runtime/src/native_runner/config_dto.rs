@@ -34,7 +34,6 @@ pub(super) struct ConfigDto {
     schema_version: u64,
     revision: Option<u64>,
     runtime_config: Value,
-    mapping_config: Option<Value>,
     system: Option<Value>,
     extensions: Map<String, Value>,
 }
@@ -89,12 +88,7 @@ impl ConfigDto {
         for (key, value) in object {
             if !matches!(
                 key.as_str(),
-                "kind"
-                    | "schemaVersion"
-                    | "revision"
-                    | "runtimeConfig"
-                    | "mappingConfig"
-                    | "system"
+                "kind" | "schemaVersion" | "revision" | "runtimeConfig" | "system"
             ) {
                 extensions.insert(key.clone(), value.clone());
             }
@@ -105,7 +99,6 @@ impl ConfigDto {
             schema_version,
             revision,
             runtime_config,
-            mapping_config: object.get("mappingConfig").cloned(),
             system: object.get("system").cloned(),
             extensions,
         })
@@ -136,10 +129,6 @@ impl ConfigDto {
 
     pub(super) fn typed_runtime_config_value(&self) -> Result<Value, String> {
         self.typed_runtime_config()?.applied_value()
-    }
-
-    pub(super) fn mapping_config(&self) -> Option<&Value> {
-        self.mapping_config.as_ref()
     }
 
     pub(super) fn system(&self) -> Option<&Value> {

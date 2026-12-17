@@ -160,10 +160,6 @@ pub(crate) fn prepared_envelopes_decode_as_current_typed_envelopes() {
         &prepared.payload["runtimeConfig"]
     );
     assert_eq!(
-        prepared.envelope.mapping_config(),
-        prepared.payload.as_object().unwrap().get("mappingConfig")
-    );
-    assert_eq!(
         prepared.envelope.system(),
         prepared.payload.as_object().unwrap().get("system")
     );

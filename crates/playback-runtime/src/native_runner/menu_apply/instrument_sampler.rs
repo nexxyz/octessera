@@ -1,9 +1,12 @@
-use super::super::{set_json_path_string, value_string_at, NativeInstrumentSlot, NativeRunner};
+use super::super::{
+    set_json_path_string, value_string_at, InstrumentType, NativeInstrumentSlot, NativeRunner,
+};
 use super::fast::value_changed;
 use crate::native_menu::{
     NativeMenuModel, NativeSamplePlayback, SAMPLE_LOOP_FADE_MAX_MS, SAMPLE_LOOP_MODES,
     SAMPLE_START_MAX_PCT,
 };
+use platform_core::SAMPLE_SLOT_COUNT;
 use std::sync::Arc;
 
 impl NativeRunner {
@@ -11,6 +14,17 @@ impl NativeRunner {
         let Some(field) = key.strip_prefix(&format!("instruments.{index}.sample.")) else {
             return false;
         };
+        if field == "selectedSlot" {
+            let Some(slot) = self
+                .menu
+                .value_for_key(key)
+                .and_then(|value| value.parse::<usize>().ok())
+                .and_then(|value| value.checked_sub(1))
+            else {
+                return false;
+            };
+            return self.select_sample_slot(index, slot);
+        }
         let Some(instrument) = self.instruments.get_mut(index) else {
             return false;
         };
@@ -28,6 +42,28 @@ impl NativeRunner {
             return apply_sample_playback_field(&mut self.menu, key, name, playback);
         }
         apply_sampler_menu_field(&self.menu, key, field, instrument)
+    }
+
+    /// Selects Sample Slot `sample_slot` of Sampler `index` as its row does, the rows following;
+    /// whether it changed.
+    pub(in crate::native_runner) fn select_sample_slot(
+        &mut self,
+        index: usize,
+        sample_slot: usize,
+    ) -> bool {
+        let Some(instrument) = self
+            .instruments
+            .get_mut(index)
+            .filter(|instrument| instrument.kind == InstrumentType::Sampler)
+        else {
+            return false;
+        };
+        let sample_slot = sample_slot.min(SAMPLE_SLOT_COUNT - 1);
+        if !value_changed(&mut instrument.selected_sample_slot, sample_slot) {
+            return false;
+        }
+        self.show_sampler_rows_for_slot(index);
+        true
     }
 }
 
@@ -82,11 +118,6 @@ fn apply_sampler_menu_field(
 ) -> bool {
     let level = |value: i32| value.clamp(1, 127) as u8;
     match field {
-        "selectedSlot" => menu
-            .value_for_key(key)
-            .and_then(|value| value.parse::<usize>().ok())
-            .and_then(|value| value.checked_sub(1))
-            .is_some_and(|slot| value_changed(&mut instrument.selected_sample_slot, slot.min(7))),
         "baseVelocity" => menu
             .number_for_key(key)
             .is_some_and(|value| value_changed(&mut instrument.sample_base_velocity, level(value))),

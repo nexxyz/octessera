@@ -206,6 +206,7 @@ pub(crate) fn midi_store_results_update_native_snapshot_state() {
                 message: Some("No device".into()),
                 selected_out_id: Some("out1".into()),
                 selected_in_id: Some("in1".into()),
+                port: None,
             },
         })
         .unwrap();

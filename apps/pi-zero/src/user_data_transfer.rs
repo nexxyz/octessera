@@ -172,6 +172,8 @@ struct TransferState {
     endpoint: Option<SocketAddr>,
     network: Option<RegularWlan0Ipv4>,
     expires_at: Option<Instant>,
+    /// When the backup or upload being served started.
+    request_in_flight: Option<Instant>,
     auth_failures: u8,
     request_identity: Option<TransferIdentity>,
     runtime_statuses: VecDeque<QueuedRuntimeStatus>,
@@ -305,6 +307,7 @@ impl UserDataTransferService {
                     endpoint: None,
                     network: None,
                     expires_at: None,
+                    request_in_flight: None,
                     auth_failures: 0,
                     request_identity: None,
                     runtime_statuses: VecDeque::new(),

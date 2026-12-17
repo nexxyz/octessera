@@ -131,8 +131,10 @@ pub(super) fn upgrade_menu_keys(document: &mut Value) {
     }
     let active_layer = runtime.get("activeLayerIndex").cloned().unwrap_or(json!(0));
     let upgrade_click = |object: &mut Map<String, Value>, field: &str| {
-        if let Some(Value::Object(action)) = object.get_mut(field) {
-            upgrade_reset_click(action, &active_layer);
+        if object.get(field).is_some_and(is_dropped_reset_click) {
+            object.insert(field.into(), Value::Null);
+        } else if let Some(Value::Object(action)) = object.get_mut(field) {
+            give_reset_its_layer(action, &active_layer);
         }
     };
     for bank in ["auxBindings", "shiftAuxBindings"] {
@@ -150,18 +152,18 @@ pub(super) fn upgrade_menu_keys(document: &mut Value) {
     });
 }
 
-/// A click bound to a dropped Reset-like action resets its layer, and a Reset bound without a
-/// layer resets `active_layer`, the layer it acted on.
-fn upgrade_reset_click(action: &mut Map<String, Value>, active_layer: &Value) {
-    let dropped = action.get("kind") == Some(&json!("behavior_action"))
+/// A click bound to a Reset-like action 0.9.6 dropped: it loads unbound, since the layer's Reset
+/// that replaced it wipes more and asks first.
+fn is_dropped_reset_click(action: &Value) -> bool {
+    action.get("kind") == Some(&json!("behavior_action"))
         && action
             .get("actionType")
             .and_then(Value::as_str)
-            .is_some_and(|action_type| RESET_ACTIONS.contains(&action_type));
-    if dropped {
-        action.remove("actionType");
-        action.insert("kind".into(), json!("reset_behavior"));
-    }
+            .is_some_and(|action_type| RESET_ACTIONS.contains(&action_type))
+}
+
+/// A Reset bound without a layer resets `active_layer`, the layer it acted on.
+fn give_reset_its_layer(action: &mut Map<String, Value>, active_layer: &Value) {
     if action.get("kind") == Some(&json!("reset_behavior")) && !action.contains_key("layer") {
         action.insert("layer".into(), active_layer.clone());
     }

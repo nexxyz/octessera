@@ -95,7 +95,7 @@ System
 │   │   ├── Apply: (action)              ← Raspberry and Orange
 │   │   └── Rollback: (action)           ← Raspberry and Orange
 │   ├── Backup / Restore: (action)       ← Raspberry and Orange
-│   ├── Saved Copies (group)             ← Recovery Copy, then backups newest first as `Bak MM-DD HH:MM` (UTC save time), then Refresh List
+│   ├── Saved Copies (group)             ← Recovery Copy, then backups newest first as `Bak MM-DD HH:MM:SS` (UTC save time; `MM-DD HH:MM:SS #n` for a later one of the same second), then Refresh List
 │   ├── Hardware Test: (action)
 │   ├── Reset (group)
 │   │   ├── Empty Patch: (action)
@@ -317,12 +317,21 @@ Live Show Mode > End, MIDI port rows, and Bluetooth rows run without confirmatio
   these limits whatever Notes Thru says. Keep the forwarding device's thru off. It is a System
   setting, not saved with patches.
 - `MIDI Host` lists `MIDI Out` then `MIDI In`. Each starts with `Disconnect`, followed by one action
-  per detected port. A pick or Disconnect saves System as soon as the host reports the new port,
-  like any other System preference and whether or not `Auto Save` is on; port IDs stay local.
+  per detected port; `▸` marks the port picked, as in the other picker lists, and a pick toasts
+  it (`MIDI Out: <name>`, `MIDI In off` for Disconnect). When the host cannot connect a pick,
+  a saved port that boot or a System load asks for, or a gadget direction after `USB MIDI` is
+  switched on, it toasts `MIDI Out failed` (or `MIDI In failed`) and that list shows no `▸`
+  until its next port list or a pick that connects. A picked port the host fails to reconnect,
+  after its device comes or goes, toasts `MIDI Out lost` (or `MIDI In lost`) and keeps its `▸`.
+  A Panic the host fails to send toasts `MIDI panic failed` and leaves the marks alone. A pick
+  or Disconnect saves System as soon as the host reports the new port, like any other System
+  preference and whether or not `Auto Save` is on; port IDs stay local.
 - `USB MIDI` is the computer-facing gadget MIDI interface. While it is on it owns both Gadget
   MIDI input and output, and Host-selected input/output IDs are ignored. Orange keeps those Host
   selections for use after USB MIDI is turned off. USB MIDI applies live: turning it on or off
-  rebuilds the USB gadget, and the gadget MIDI port connects as soon as it appears.
+  rebuilds the USB gadget, and the gadget MIDI port connects as soon as it appears. Switching it
+  on counts as a pick of both directions: each reports once, connected when it appears, or
+  `MIDI Out failed` (or `MIDI In failed`) if it has not appeared within about ten seconds.
 - General MIDI enable, ports, clock, and sync stay under `System > MIDI`. Incoming Control Changes
   drive `Link > Mappings > MIDI CC In` ([link.md](link.md#midi-cc-in)) and incoming notes drive `Notes In`,
   both under the same gate and port.
@@ -591,9 +600,14 @@ Board-only (Raspberry and Orange); desktop reports it as board-only.
 
 - `Saved Copies` (`Maintenance`, both boards and the desktop) lists what the patch store keeps for
   recovery: `Recovery Copy` (`recovery-save.json`, written by the recovery save Reboot and Shutdown run),
-  then the rolling backups newest first, each labeled by its save time in UTC as `Bak MM-DD HH:MM`
-  (the latest 20). Each row carries the copy's id (`recovery`, or `bak-<stamp>`, the backup's file
-  name), captured when the list was read.
+  then the rolling backups newest first, each labeled by its save time in UTC as
+  `Bak MM-DD HH:MM:SS` (the latest 20). A later backup of the same second, as a board without a
+  clock saves them after each boot, shows `MM-DD HH:MM:SS #2`, `#3` and so on (no `Bak`, so the
+  row fits), counted among the backups kept. A new backup never changes the other rows' labels;
+  a label changes only when rotation drops the oldest backup of a second that has `#n` rows:
+  the next one of that second takes its `Bak` label and the rest move down one number. Each
+  row carries the copy's id (`recovery`, or `bak-<stamp>`, the backup's file name), captured when
+  the list was read.
   Opening the page emits `StoreListSavedCopies`; `Refresh List` does the same. An empty list shows
   only `Refresh List`.
 - Picking a copy asks `Confirm Load`, waits for a pending patch save like any patch load, then

@@ -249,6 +249,8 @@ mod input_loss_tests;
 mod port_identity;
 mod port_watch;
 #[cfg(test)]
+mod reconnect_status_tests;
+#[cfg(test)]
 mod startup_tests;
 #[cfg(test)]
 mod test_backend;

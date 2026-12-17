@@ -46,7 +46,6 @@ impl NativeRunner {
                 behavior,
                 config.behavior_config.clone(),
                 config.interpretation_profile.clone(),
-                config.mapping_config.clone(),
                 index,
             )?;
             layers.push(NativeLayer::new(
@@ -58,7 +57,6 @@ impl NativeRunner {
         }
         let mut runner = Self {
             base_interpretation_profile: config.interpretation_profile,
-            base_mapping_config: config.mapping_config,
             global_sound: seed.global_sound,
             dsp_config: seed.dsp_config,
             audio_io: seed.audio_io,
@@ -78,6 +76,7 @@ impl NativeRunner {
             midi_outputs: seed.midi_outputs,
             midi_inputs: seed.midi_inputs,
             midi_status: None,
+            midi_picks: Default::default(),
             bluetooth: Default::default(),
             wifi_enabled: true,
             voice_stealing_mode: seed.voice_stealing_mode,

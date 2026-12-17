@@ -22,6 +22,9 @@ impl PlaybackRuntime {
             // Another MIDI In, or none, has not sensed anything yet.
             self.active_sensing_at = None;
         }
+        if matches!(effect, RuntimePlatformEffect::MidiSelectOutput { .. }) {
+            self.send_waiting_midi_note_offs(host);
+        }
         let request = self.next_platform_request(effect);
         if let Some(runner) = runner.as_deref_mut() {
             runner.register_platform_request(&request);

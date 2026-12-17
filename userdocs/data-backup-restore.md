@@ -28,7 +28,10 @@ desktop simulator doesn't have it.
 
 1. On the board, choose `System > Maintenance > Backup / Restore`.
 2. The OLED shows the board's `IP`, `PORT 8081`, a 10-character `CODE` and how
-   long is left (15 minutes). The code is case-sensitive and never uses
+   long is left (15 minutes). When time is up the board takes no new
+   requests, but a download or upload already running gets to finish (for
+   up to two hours), and a restore you just uploaded still waits for you
+   to confirm it. The code is case-sensitive and never uses
    look-alike characters, so what you read is what you type. The board needs
    a network address for this.
 3. On a computer on the same network, download the backup:

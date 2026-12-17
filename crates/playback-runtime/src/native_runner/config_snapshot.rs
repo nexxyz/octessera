@@ -63,7 +63,6 @@ pub struct NativeConfigSnapshot {
     shift_aux_bindings: Vec<Option<NativeAuxBinding>>,
     midi: super::midi_settings::NativeMidiSettings,
     sync_source: SyncSource,
-    base_mapping_config: platform_core::MappingConfig,
 }
 
 struct NativeLayerConfigSnapshot {
@@ -223,7 +222,6 @@ impl NativeConfigSnapshot {
                     "maxMinutes": self.audio_io.recording_max_minutes
                 }
             },
-            "mappingConfig": self.base_mapping_config,
             "system": { "playMode": self.play_mode }
         })
     }
@@ -324,7 +322,6 @@ impl NativeConfigSnapshot {
             shift_aux_bindings: runner.shift_aux_bindings.clone(),
             midi: runner.midi.clone(),
             sync_source: runner.transport.sync_source.clone(),
-            base_mapping_config: runner.base_mapping_config.clone(),
         }
     }
 }

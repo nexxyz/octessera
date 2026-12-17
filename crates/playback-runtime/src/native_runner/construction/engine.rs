@@ -5,14 +5,13 @@ impl NativeRunner {
         behavior: NativeBehavior,
         behavior_config: Value,
         interpretation_profile: InterpretationProfile,
-        mapping_config: platform_core::MappingConfig,
         layer_index: usize,
     ) -> Result<NativeLayerEngine, String> {
         NativeLayerEngine::new(NativeLayerEngineConfig {
             behavior,
             behavior_config,
             interpretation_profile,
-            mapping_config,
+            mapping_config: platform_core::default_mapping_config(),
             layer_index,
             random_seed: None,
         })

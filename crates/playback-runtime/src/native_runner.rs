@@ -348,7 +348,6 @@ const DEFERRED_MENU_APPLY_MS: u64 = 24;
 
 pub struct NativeRunner {
     base_interpretation_profile: InterpretationProfile,
-    base_mapping_config: platform_core::MappingConfig,
     global_sound: GlobalSoundConfig,
     dsp_config: DspRuntimeConfig,
     audio_io: audio_io_settings::NativeAudioIoSettings,
@@ -364,6 +363,7 @@ pub struct NativeRunner {
     midi_outputs: Vec<MidiPort>,
     midi_inputs: Vec<MidiPort>,
     midi_status: Option<String>,
+    midi_picks: midi_results::MidiPicks,
     bluetooth: bluetooth::NativeBluetoothState,
     /// Board Wi-Fi radio switch; it lasts across reboots and Live Show Mode never changes it.
     wifi_enabled: bool,

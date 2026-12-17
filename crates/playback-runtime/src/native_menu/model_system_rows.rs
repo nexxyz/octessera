@@ -22,8 +22,8 @@ impl NativeMenuModel {
         host_role: bool,
         usb_audio: bool,
         usb_midi_out_enabled: bool,
-        midi_outputs: &[(String, String)],
-        midi_inputs: &[(String, String)],
+        midi_outputs: &[(String, String, bool)],
+        midi_inputs: &[(String, String, bool)],
     ) {
         if let Some(audio) = self.system_group_containing("audioOutputs.hdmi") {
             audio
@@ -86,7 +86,7 @@ impl NativeMenuModel {
         &mut self,
         label: &str,
         action: fn(Option<String>) -> PlatformAction,
-        ports: &[(String, String)],
+        ports: &[(String, String, bool)],
     ) {
         let open_path = self.open_path_rows();
         let prefix = midi_ports_key_prefix(action);

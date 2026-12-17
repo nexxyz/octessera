@@ -34,13 +34,7 @@ fn sampler_assign_drops_the_auto_map_from_caps_hints_and_turns_but_keeps_manual_
         &mut runner,
         json!({ "type": "encoder_press", "id": "aux1" }),
     );
-    assert_eq!(
-        runner.grid_assign,
-        Some(GridAssign::Sample {
-            slot: 0,
-            sample_slot: 0
-        })
-    );
+    assert_eq!(runner.grid_assign, Some(GridAssign::Sample { slot: 0 }));
     assert!(row_caps(&runner).is_empty());
     for (layer, index) in [("normal", 0), ("normal", 1), ("shift", 0), ("shift", 1)] {
         assert_eq!(
@@ -69,4 +63,29 @@ fn sampler_assign_drops_the_auto_map_from_caps_hints_and_turns_but_keeps_manual_
     device_input(&mut runner, json!({ "type": "button_a", "pressed": true }));
     assert_eq!(runner.grid_assign, None);
     assert!(!row_caps(&runner).is_empty());
+}
+
+/// The auto-mapped Slot knob's press assigns the slot it was just turned to.
+#[test]
+fn the_auto_mapped_assign_press_takes_the_slot_aux_turned_to() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    runner.instruments[0].kind = InstrumentType::Sampler;
+    runner.rebuild_menu();
+    runner.skip_startup_splash();
+    assert!(runner
+        .menu
+        .focus_item_key("instruments.0.sample.baseVelocity"));
+    device_input(
+        &mut runner,
+        json!({ "type": "encoder_turn", "id": "aux1", "delta": 4 }),
+    );
+    assert_eq!(runner.instruments[0].selected_sample_slot, 4);
+    device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "aux1" }),
+    );
+    assert_eq!(runner.grid_assign, Some(GridAssign::Sample { slot: 0 }));
+    assert_eq!(runner.instruments[0].selected_sample_slot, 4);
+    let toast = runner.display.toast.as_ref().unwrap().message.clone();
+    assert_eq!(toast, "S5: press tiles to assign");
 }

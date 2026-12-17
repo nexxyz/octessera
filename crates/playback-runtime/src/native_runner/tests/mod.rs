@@ -219,6 +219,7 @@ mod midi_note_in_pads;
 mod midi_notes_thru;
 mod midi_out_slots;
 mod midi_pitch_bend;
+mod midi_port_lists;
 mod midi_port_save;
 mod missed_pulses;
 mod modal_releases;

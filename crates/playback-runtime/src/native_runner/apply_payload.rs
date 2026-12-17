@@ -29,7 +29,7 @@ impl NativeRunner {
         self.outbox.push_platform_effect(panic);
     }
 
-    /// For a preset or default patch load whose payload prepares cleanly: ends every held and
+    /// For a preset, saved copy or default patch load whose payload prepares cleanly: ends every held and
     /// queued note now and returns the note-offs, so the host can send them before the
     /// candidate runner's build stalls the runtime. A payload that would be refused drains nothing.
     pub fn drain_before_config_load(
@@ -53,6 +53,10 @@ impl NativeRunner {
         }
         let prepares = match result {
             crate::RuntimeStoreResult::LoadPresetResult {
+                payload: Some(payload),
+                ..
+            }
+            | crate::RuntimeStoreResult::LoadSavedCopyResult {
                 payload: Some(payload),
                 ..
             } => self.prepare_patch_load(payload).is_ok(),
@@ -304,9 +308,9 @@ impl NativeRunner {
         self.apply_play_and_xy_payload(&typed, runtime);
         self.apply_instruments_payload(typed.instruments.as_deref().unwrap_or_default());
         if apply_device {
-            self.apply_runtime_ui_and_sound_payload(&typed, envelope.mapping_config())?;
+            self.apply_runtime_ui_and_sound_payload(&typed)?;
         } else {
-            self.apply_patch_runtime_payload(&typed, envelope.mapping_config())?;
+            self.apply_patch_runtime_payload(&typed)?;
         }
         self.resample_xy_runtime_sources();
         self.apply_hdmi_payload(&typed);

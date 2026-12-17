@@ -1,35 +1,5 @@
 {
   "kind": "octessera.config",
-  "mappingConfig": {
-    "activate": {
-      "action": "note_on",
-      "channel": 0,
-      "velocity": 96
-    },
-    "baseMidiNote": 24,
-    "columnStepDegrees": 1,
-    "deactivate": {
-      "action": "note_off",
-      "channel": 0,
-      "velocity": 68
-    },
-    "maxMidiNote": 84,
-    "rangeMode": "wrap",
-    "rowStepDegrees": 3,
-    "scale": [
-      0,
-      3,
-      5,
-      7,
-      10
-    ],
-    "stable": {
-      "action": "none",
-      "channel": 0,
-      "velocity": 88
-    },
-    "startingMidiNote": 24
-  },
   "revision": 0,
   "runtimeConfig": {
     "activeBehavior": "life",

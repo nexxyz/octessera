@@ -52,7 +52,6 @@ fn assert_round_trip(source: Value) {
     assert_eq!(documents.patch["schemaVersion"], CONFIG_SCHEMA_VERSION);
     assert!(documents.system.get("revision").is_none());
     assert!(documents.patch.get("revision").is_none());
-    assert_eq!(documents.patch["mappingConfig"], full["mappingConfig"]);
     assert_eq!(documents.patch["runtimeConfig"]["playMode"], "pan");
     assert_eq!(documents.system["runtimeConfig"]["masterVolume"], 37);
     assert_eq!(documents.system["runtimeConfig"]["displayBrightness"], 11);
@@ -157,7 +156,6 @@ fn assert_round_trip(source: Value) {
         composed["runtimeConfig"]["sound"],
         normalized["runtimeConfig"]["sound"]
     );
-    assert_eq!(composed["mappingConfig"], full["mappingConfig"]);
     assert_eq!(
         composed["runtimeConfig"]["auxBindings"]["aux1"]["turnKey"],
         "layers.0.link.triggerProbabilityHighPct"

@@ -252,3 +252,46 @@ pub(crate) fn play_under_external_sync_warns_when_no_clock_can_arrive() {
         "external Sync follows the clock with no other switch"
     );
 }
+
+/// Play under external Sync with a MIDI In picked but not plugged in says so, as it does when no
+/// MIDI In is picked, once the port list shows it missing.
+#[test]
+fn play_under_external_sync_warns_when_the_picked_midi_in_is_unplugged() {
+    let toast = |runner: &NativeRunner| runner.display.toast.as_ref().map(|t| t.message.clone());
+    for plugged in [false, true] {
+        let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+        runner.test_set_midi_enabled(true);
+        runner.midi.input_id = Some("keys".into());
+        runner.transport.sync_source = SyncSource::External;
+        let messages = device_input(&mut runner, json!({ "type": "button_s", "pressed": true }));
+        assert!(
+            messages.iter().any(|message| matches!(
+                message,
+                RunnerMessage::PlatformEffects { effects }
+                    if effects.contains(&RuntimePlatformEffect::MidiListInputsRequest)
+            )),
+            "Play asks which MIDI In ports are there"
+        );
+        let mut inputs = vec![crate::MidiPort {
+            id: "pads".into(),
+            name: "Pads".into(),
+        }];
+        if plugged {
+            inputs.push(crate::MidiPort {
+                id: "keys".into(),
+                name: "Keys".into(),
+            });
+        }
+        runner
+            .send(HostMessage::RuntimeResult {
+                result: crate::RuntimeStoreResult::MidiListInputsResult { inputs },
+            })
+            .unwrap();
+        let shown = toast(&runner);
+        if plugged {
+            assert!(!shown.is_some_and(|toast| toast.starts_with("No clock")));
+        } else {
+            assert_eq!(shown.as_deref(), Some("No clock: MIDI In unplugged"));
+        }
+    }
+}

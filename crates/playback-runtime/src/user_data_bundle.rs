@@ -18,7 +18,9 @@ pub const USER_DATA_MAX_BUNDLE_BYTES: usize = 32 * 1024 * 1024;
 pub const USER_DATA_MAX_PRESETS: usize = 256;
 pub const USER_DATA_MAX_PRESET_NAME_CHARS: usize = 96;
 pub const USER_DATA_MAX_MEDIA_REFERENCES: usize = 256;
-pub const USER_DATA_MAX_MANIFEST_ENTRIES: usize = 512;
+/// Metadata, current and default state and preferences, then every preset and media reference.
+pub const USER_DATA_MAX_MANIFEST_ENTRIES: usize =
+    4 + USER_DATA_MAX_PRESETS + USER_DATA_MAX_MEDIA_REFERENCES;
 pub const USER_DATA_MAX_ITEM_BYTES: usize = 512 * 1024;
 pub const USER_DATA_MAX_METADATA_CHARS: usize = 96;
 pub const USER_DATA_MAX_MEDIA_BYTES: u64 = 4 * 1024 * 1024 * 1024;

@@ -114,10 +114,12 @@ impl NativeRunner {
         self.apply_scan_progress_overlay(&mut leds);
         self.apply_play_overlay(&mut leds, transient);
         match self.grid_assign {
-            Some(GridAssign::Sample { slot, sample_slot }) => {
+            Some(GridAssign::Sample { slot }) => {
+                let sample_slot = self.assigned_sample_slot(slot);
                 self.apply_sample_assignment_overlay(slot, sample_slot, &mut leds);
             }
-            Some(GridAssign::Drum { slot, voice }) => {
+            Some(GridAssign::Drum { slot }) => {
+                let voice = self.assigned_drum_voice(slot);
                 self.apply_drum_assignment_overlay(slot, voice, &mut leds);
             }
             Some(GridAssign::MidiDrum { slot }) => {

@@ -32,10 +32,8 @@ pub(crate) fn play_fx_payload_sanitizes_type_target_and_params() {
 pub(crate) fn sample_assign_mode_supports_shift_row_and_fn_shift_column() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.instruments[0].kind = InstrumentType::Sampler;
-    runner.grid_assign = Some(GridAssign::Sample {
-        slot: 0,
-        sample_slot: 2,
-    });
+    runner.instruments[0].selected_sample_slot = 2;
+    runner.grid_assign = Some(GridAssign::Sample { slot: 0 });
 
     runner.display.ui.shift_held = true;
     runner.handle_grid_assign_press(1, 3);
@@ -66,10 +64,8 @@ pub(crate) fn sample_assignment_stamps_tune_and_level_and_an_exact_restamp_clear
         tune_cents: -10,
         level: Some("medium".into()),
     };
-    runner.grid_assign = Some(GridAssign::Sample {
-        slot: 0,
-        sample_slot: 2,
-    });
+    runner.instruments[0].selected_sample_slot = 2;
+    runner.grid_assign = Some(GridAssign::Sample { slot: 0 });
 
     runner.handle_grid_assign_press(1, 3);
     let stamped = NativeSampleAssignment {

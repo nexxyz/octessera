@@ -118,10 +118,7 @@ fn a_press_outside_the_grid_stamps_nothing_shows_no_toast_and_leaves_the_config_
     assert!(!runner.config_dirty);
 
     runner.instruments[1].kind = InstrumentType::Sampler;
-    runner.grid_assign = Some(GridAssign::Sample {
-        slot: 1,
-        sample_slot: 0,
-    });
+    runner.grid_assign = Some(GridAssign::Sample { slot: 1 });
     runner.display.ui.shift_held = true;
     runner.handle_grid_assign_press(0, GRID_HEIGHT);
     assert!(runner.instruments[1].sample_assignments.is_empty());

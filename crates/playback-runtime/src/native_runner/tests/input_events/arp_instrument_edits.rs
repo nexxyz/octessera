@@ -164,10 +164,7 @@ fn a_type_binding_ends_its_assign_mode_and_renames_the_slot_like_the_menu() {
         if from == InstrumentType::Drum {
             runner.enter_drum_assign(0, 0);
         } else if from == InstrumentType::Sampler {
-            runner.grid_assign = Some(GridAssign::Sample {
-                slot: 0,
-                sample_slot: 0,
-            });
+            runner.grid_assign = Some(GridAssign::Sample { slot: 0 });
         } else {
             runner.enter_midi_drum_assign(0);
         }

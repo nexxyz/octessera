@@ -115,13 +115,7 @@ pub(crate) fn auto_map_press_enters_sample_assign_and_prefixes_assign_action() {
         json!({ "type": "encoder_press", "id": "aux1" }),
     );
 
-    assert_eq!(
-        runner.grid_assign,
-        Some(GridAssign::Sample {
-            slot: 0,
-            sample_slot: 0
-        })
-    );
+    assert_eq!(runner.grid_assign, Some(GridAssign::Sample { slot: 0 }));
 }
 
 #[test]

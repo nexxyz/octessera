@@ -239,3 +239,29 @@ fn send_to_midi_row_shows_its_help_and_survives_a_system_save() {
         Some("all")
     );
 }
+
+/// Under Send MIDI `all`, Cutoff and Res lanes switched off on an internal slot send its copy
+/// on MIDI out CC 74 and CC 71 back at 64, as a MIDI Inst. gets them.
+#[test]
+fn filter_lanes_switched_off_send_an_internal_slots_midi_copy_its_middle() {
+    let mut rig = Rig::new("synth");
+    rig.runner.layers[0].link.x.filter_resonance.enabled = true;
+    rig.runner.rebuild_menu();
+    rig.turn_send_to_midi(1);
+    rig.press_tile();
+    rig.take_midi();
+    for key in [
+        "layers.0.link.x.filterCutoff.enabled",
+        "layers.0.link.x.filterResonance.enabled",
+    ] {
+        assert!(rig.runner.menu.set_bool_value_for_key(key, false), "{key}");
+        rig.runner.apply_or_schedule_menu_key(key).unwrap();
+    }
+    rig.input(json!({ "type": "other" }));
+    let filter_ccs: Vec<Vec<u8>> = rig
+        .take_midi()
+        .into_iter()
+        .filter(|message| message[0] == 0xB0 && matches!(message[1], 71 | 74))
+        .collect();
+    assert_eq!(filter_ccs, vec![vec![0xB0, 74, 64], vec![0xB0, 71, 64]]);
+}

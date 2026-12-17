@@ -9,14 +9,11 @@ pub(super) fn portable_patch_projection(payload: &Value) -> Result<Value, String
         .get("runtimeConfig")
         .cloned()
         .unwrap_or_else(|| payload.clone());
-    let mut patch = json!({
+    let patch = json!({
         "kind": "octessera.patch",
         "schemaVersion": 2,
         "runtimeConfig": patch_runtime_config(runtime)?,
     });
-    if let Some(mapping_config) = payload.get("mappingConfig") {
-        patch["mappingConfig"] = mapping_config.clone();
-    }
     Ok(canonicalize_json(patch))
 }
 

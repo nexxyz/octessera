@@ -1,4 +1,11 @@
 use super::*;
+use expiry::outlives_deadline;
+pub(super) use expiry::{deadline_passed, revoke_inner};
+use status::{identified_transfer_status, transfer_closed_status, transfer_status_for_state};
+pub(super) use status::{queue_runtime_status, queue_transfer_status};
+
+mod expiry;
+mod status;
 
 pub(super) const TRANSFER_PORT: u16 = 8081;
 pub(super) const MAX_AUTH_FAILURES: u8 = 5;
@@ -127,50 +134,6 @@ impl UserDataTransferService {
         self.inner.store_write_barrier.clone()
     }
 
-    pub(crate) fn expire_if_needed(&self) {
-        let Ok(_open_guard) = self.inner.open_lock.lock() else {
-            return;
-        };
-        self.expire_if_needed_locked();
-    }
-
-    fn expire_if_needed_locked(&self) {
-        let now = Instant::now();
-        let portal_expired = self
-            .inner
-            .state
-            .lock()
-            .ok()
-            .and_then(|state| state.expires_at)
-            .is_some_and(|deadline| now >= deadline);
-        if portal_expired {
-            self.revoke();
-            return;
-        }
-        let pending = self.inner.state.lock().ok().and_then(|mut state| {
-            if !matches!(&state.restore, RestoreState::Pending(pending) if now >= pending.expires_at) {
-                return None;
-            }
-            match std::mem::replace(&mut state.restore, RestoreState::None) {
-                RestoreState::Pending(pending) => {
-                    state.restore = RestoreState::Finished {
-                        session: pending.session.clone(),
-                        status: "timed_out",
-                    };
-                    queue_transfer_status(&mut state);
-                    Some(*pending)
-                }
-                other => {
-                    state.restore = other;
-                    None
-                }
-            }
-        });
-        if let Some(pending) = pending {
-            super::remove_stage(&pending.staged);
-        }
-    }
-
     pub(crate) fn handle_physical_input(&self, input: &serde_json::Value) -> bool {
         match input.get("type").and_then(serde_json::Value::as_str) {
             Some("encoder_press")
@@ -200,18 +163,6 @@ impl UserDataTransferService {
         !restoring
     }
 
-    pub(crate) fn take_runtime_status(&self) -> Option<HostMessage> {
-        let queued = {
-            let mut state = self.inner.state.lock().ok()?;
-            state.runtime_statuses.pop_front()?
-        };
-        Some(HostMessage::RuntimeResult {
-            result: queued
-                .result
-                .with_identity(queued.identity.request_id, queued.identity.revision),
-        })
-    }
-
     #[cfg(test)]
     pub(crate) fn store_lock(&self) -> Arc<Mutex<()>> {
         self.inner.store_lock.clone()
@@ -222,16 +173,23 @@ impl UserDataTransferService {
         self.inner.state.lock().ok()?.endpoint
     }
 
+    /// Ends the session's lifetime now, as its deadline passing does.
+    #[cfg(test)]
+    pub(crate) fn test_end_lifetime(&self) {
+        self.inner.state.lock().unwrap().expires_at = Some(Instant::now());
+    }
+
+    /// Ends the session's lifetime and the running request's time now, as both running out do.
+    #[cfg(test)]
+    pub(crate) fn test_end_transfer_time(&self) {
+        let mut state = self.inner.state.lock().unwrap();
+        state.expires_at = Some(Instant::now());
+        state.request_in_flight = None;
+    }
+
     #[cfg(test)]
     pub(crate) fn test_code(&self) -> Option<String> {
         self.inner.state.lock().ok()?.code.clone()
-    }
-
-    fn revoke(&self) {
-        let pending = revoke_inner(&self.inner);
-        if let Some(pending) = pending {
-            super::remove_stage(&pending.staged);
-        }
     }
 
     fn active_status(
@@ -240,7 +198,7 @@ impl UserDataTransferService {
     ) -> Option<RuntimeUserDataTransferStatus> {
         let now = Instant::now();
         let mut state = self.inner.state.lock().ok()?;
-        if !state.active || state.expires_at.is_some_and(|deadline| now >= deadline) {
+        if !state.active || deadline_passed(&state, now) && !outlives_deadline(&state, now) {
             return None;
         }
         if let Some(request) = request {
@@ -317,62 +275,6 @@ impl OpenError {
     }
 }
 
-impl From<&RuntimePlatformRequest> for TransferIdentity {
-    fn from(request: &RuntimePlatformRequest) -> Self {
-        Self {
-            request_id: request.request_id.clone(),
-            revision: request.revision,
-        }
-    }
-}
-
-fn identified_transfer_status(
-    status: RuntimeUserDataTransferStatus,
-    request: &RuntimePlatformRequest,
-) -> HostMessage {
-    HostMessage::RuntimeResult {
-        result: RuntimeStoreResult::UserDataTransferStatus { status }
-            .with_identity(request.request_id.clone(), request.revision),
-    }
-}
-
-fn transfer_closed_status() -> RuntimeUserDataTransferStatus {
-    RuntimeUserDataTransferStatus {
-        phase: RuntimeUserDataTransferPhase::Closed,
-        url: None,
-        code: None,
-        expires_in_seconds: None,
-    }
-}
-
-fn transfer_status_for_state(
-    state: &TransferState,
-    now: Instant,
-) -> Option<RuntimeUserDataTransferStatus> {
-    let code = state.code.as_ref()?.clone();
-    let endpoint = state.endpoint?;
-    let network = state.network?;
-    let expires_at = state.expires_at?;
-    let remaining = expires_at.saturating_duration_since(now);
-    let expires_in_seconds = remaining
-        .as_secs()
-        .saturating_add(u64::from(remaining.subsec_nanos() > 0))
-        .clamp(1, TRANSFER_LIFETIME.as_secs()) as u16;
-    let phase = if matches!(state.restore, RestoreState::Pending(_)) {
-        RuntimeUserDataTransferPhase::ConfirmRestore
-    } else if matches!(state.export, ExportGate::Asking { answer: None, .. }) {
-        RuntimeUserDataTransferPhase::ConfirmExport
-    } else {
-        RuntimeUserDataTransferPhase::Ready
-    };
-    Some(RuntimeUserDataTransferStatus {
-        phase,
-        url: Some(format!("http://{}:{}", network.address, endpoint.port())),
-        code: Some(code),
-        expires_in_seconds: Some(expires_in_seconds),
-    })
-}
-
 fn clear_session(inner: &TransferInner) -> Option<PendingRestore> {
     let Ok(mut state) = inner.state.lock() else {
         return None;
@@ -383,55 +285,6 @@ fn clear_session(inner: &TransferInner) -> Option<PendingRestore> {
     state.network = None;
     state.expires_at = None;
     state.auth_failures = 0;
-    match std::mem::replace(&mut state.restore, RestoreState::None) {
-        RestoreState::Pending(pending) => Some(*pending),
-        RestoreState::Restoring { session } => {
-            state.restore = RestoreState::Restoring { session };
-            None
-        }
-        other => {
-            state.restore = other;
-            None
-        }
-    }
-}
-
-pub(super) fn queue_runtime_status(state: &mut TransferState, result: RuntimeStoreResult) {
-    let Some(identity) = state.request_identity.clone() else {
-        return;
-    };
-    state
-        .runtime_statuses
-        .push_back(QueuedRuntimeStatus { result, identity });
-}
-
-/// Tells the device card that a restore started or stopped waiting for its confirmation.
-pub(super) fn queue_transfer_status(state: &mut TransferState) {
-    if let Some(status) = transfer_status_for_state(state, Instant::now()) {
-        queue_runtime_status(state, RuntimeStoreResult::UserDataTransferStatus { status });
-    }
-}
-
-pub(super) fn revoke_inner(inner: &TransferInner) -> Option<PendingRestore> {
-    inner.stop.store(true, Ordering::Release);
-    let Ok(mut state) = inner.state.lock() else {
-        return None;
-    };
-    let was_active = state.active;
-    state.active = false;
-    state.code = None;
-    state.endpoint = None;
-    state.network = None;
-    state.expires_at = None;
-    state.auth_failures = 0;
-    if was_active {
-        queue_runtime_status(
-            &mut state,
-            RuntimeStoreResult::UserDataTransferStatus {
-                status: transfer_closed_status(),
-            },
-        );
-    }
     match std::mem::replace(&mut state.restore, RestoreState::None) {
         RestoreState::Pending(pending) => Some(*pending),
         RestoreState::Restoring { session } => {

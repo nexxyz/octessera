@@ -201,9 +201,7 @@ impl NativeRunner {
     pub(super) fn fast_full_instrument_sample_key(&mut self, index: usize, key: &str) -> bool {
         let changed = self.apply_sampler_menu_key(index, key);
         if changed {
-            if key.ends_with(".selectedSlot") {
-                self.show_sampler_rows_for_slot(index);
-            } else if key.ends_with(".velocityLevelsEnabled") {
+            if key.ends_with(".velocityLevelsEnabled") {
                 self.show_instrument_rows_keeping_cursor(index);
             }
             if sample_row_is_runtime_only(key) {

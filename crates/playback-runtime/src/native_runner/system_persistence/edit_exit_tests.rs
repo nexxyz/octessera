@@ -23,6 +23,7 @@ fn midi_status(runner: &mut NativeRunner) {
                 message: None,
                 selected_out_id: Some("external-output".into()),
                 selected_in_id: None,
+                port: None,
             },
         })
         .unwrap();

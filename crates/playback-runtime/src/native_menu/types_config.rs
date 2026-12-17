@@ -78,8 +78,9 @@ pub struct NativeMenuConfig<'a> {
     pub preset_names: Vec<String>,
     pub preset_draft_name: String,
     pub preset_rename_source: Option<String>,
-    pub midi_outputs: Vec<(String, String)>,
-    pub midi_inputs: Vec<(String, String)>,
+    /// Each port as (id, name, whether it is the one picked).
+    pub midi_outputs: Vec<(String, String, bool)>,
+    pub midi_inputs: Vec<(String, String, bool)>,
     pub bluetooth_enabled: bool,
     pub wifi_enabled: bool,
     pub bluetooth_audio: bool,

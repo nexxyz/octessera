@@ -322,6 +322,9 @@ impl PlaybackRuntime {
                         self.append_presentations(&mut output);
                     }
                 }
+                RunnerMessage::SendWaitingMidiNoteOffs => {
+                    self.send_waiting_midi_note_offs(host);
+                }
                 RunnerMessage::PlatformEffects { effects } => {
                     for effect in effects {
                         self.forward_platform_effect(effect, &mut runner, host, &mut output);

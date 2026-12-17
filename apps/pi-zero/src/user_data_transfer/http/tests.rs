@@ -1,6 +1,6 @@
 use super::*;
 use crate::user_data_transfer::restore_tests::{restore_request, restore_service};
-use std::io::Read;
+use std::io::{Read, Write};
 use std::net::Shutdown;
 
 fn status_without_code(service: &UserDataTransferService, path: &str) -> u16 {
@@ -133,4 +133,56 @@ fn a_client_that_trickles_its_headers_runs_out_of_time() {
     assert!(result.is_err());
     assert!(elapsed < Duration::from_secs(1), "{elapsed:?}");
     client.join().unwrap();
+}
+
+/// A client trickling its upload a byte at a time is cut off once the transfer's time is up,
+/// not after it finally sends the whole body.
+#[test]
+fn a_trickling_upload_stops_when_its_time_is_up() {
+    let (service, root) = restore_service("trickle-time-up");
+    service.start().unwrap();
+    let endpoint = service.test_endpoint().unwrap();
+    let code = service.test_code().unwrap();
+    let mut stream = TcpStream::connect(endpoint).unwrap();
+    write!(
+        stream,
+        "POST /restore HTTP/1.1\r\nHost: {endpoint}\r\nX-Octessera-Transfer-Code: {code}\r\nContent-Length: 1000000\r\n\r\nx"
+    )
+    .unwrap();
+    crate::user_data_transfer::close_race_tests::wait_for_received_upload(
+        &service.inner.store_dir,
+        1,
+    );
+    let trickling = Arc::new(AtomicBool::new(true));
+    let trickle = {
+        let mut client = stream.try_clone().unwrap();
+        let trickling = trickling.clone();
+        thread::spawn(move || {
+            while trickling.load(Ordering::Acquire) && client.write_all(b"x").is_ok() {
+                thread::sleep(Duration::from_millis(20));
+            }
+        })
+    };
+
+    service.test_end_transfer_time();
+    service.expire_if_needed();
+    let started = Instant::now();
+    stream
+        .set_read_timeout(Some(Duration::from_secs(2)))
+        .unwrap();
+    let mut response = Vec::new();
+    let closed = stream.read_to_end(&mut response);
+    assert!(
+        !closed.as_ref().is_err_and(|error| matches!(
+            error.kind(),
+            std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut
+        )),
+        "{closed:?}"
+    );
+    assert!(started.elapsed() < Duration::from_secs(1));
+    assert_eq!(service.test_code(), None);
+    trickling.store(false, Ordering::Release);
+    trickle.join().unwrap();
+    service.stop();
+    let _ = fs::remove_dir_all(root);
 }

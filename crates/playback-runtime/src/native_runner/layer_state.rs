@@ -27,9 +27,9 @@ impl NativeRunner {
         sense: Option<&NativeLinkLayer>,
     ) -> platform_core::MappingConfig {
         let Some(sense) = sense else {
-            return self.base_mapping_config.clone();
+            return platform_core::default_mapping_config();
         };
-        let mut mapping = self.base_mapping_config.clone();
+        let mut mapping = platform_core::default_mapping_config();
         mapping.base_midi_note = i32::from(sense.lowest_note.min(sense.highest_note));
         mapping.starting_midi_note = i32::from(sense.starting_note);
         mapping.max_midi_note = i32::from(sense.lowest_note.max(sense.highest_note));

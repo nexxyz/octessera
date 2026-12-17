@@ -172,9 +172,9 @@ fn every_released_default_patch_keeps_its_reseed_stars_clicks() {
 }
 
 /// A released patch whose clicks are bound to the Build actions 0.9.6 dropped, as the layer's
-/// Reset does the same, loads them as Resets of their layers.
+/// Reset does the same, loads them unbound: a Reset wipes more than they did and asks first.
 #[test]
-fn a_released_patch_loads_clicks_on_dropped_actions_as_layer_resets() {
+fn a_released_patch_loads_clicks_on_dropped_actions_unbound() {
     let (system, patches) = released_stores().pop().unwrap();
     let dropped = [
         "reseedEcosystem",
@@ -194,7 +194,7 @@ fn a_released_patch_loads_clicks_on_dropped_actions_as_layer_resets() {
             .patch;
         assert_eq!(
             saved["runtimeConfig"]["auxBindings"]["aux1"]["pressAction"],
-            serde_json::json!({ "kind": "reset_behavior", "layer": layer }),
+            serde_json::Value::Null,
             "{action_type}"
         );
     }

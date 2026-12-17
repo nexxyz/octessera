@@ -192,9 +192,9 @@ fn saved_copies_list_the_recovery_copy_then_the_backups_newest_first_by_save_tim
             ("recovery".to_string(), "Recovery Copy".to_string()),
             (
                 "bak-1765721100000".to_string(),
-                "Bak 12-14 14:05".to_string()
+                "Bak 12-14 14:05:00".to_string()
             ),
-            ("bak-1000".to_string(), "Bak 01-01 00:00".to_string()),
+            ("bak-1000".to_string(), "Bak 01-01 00:00:01".to_string()),
         ]
     );
     assert_eq!(
@@ -208,6 +208,41 @@ fn saved_copies_list_the_recovery_copy_then_the_backups_newest_first_by_save_tim
     assert_eq!(saved_copy_path(&dir, "bak-"), None);
     assert_eq!(saved_copy_path(&dir, "bak-../x"), None);
     assert_eq!(saved_copy_path(&dir, "../system"), None);
+    let _ = fs::remove_dir_all(dir);
+}
+
+/// A board without a clock saves its backups within the same minute after each boot; their
+/// rows still tell apart by their seconds, a later one of the same second numbered after the
+/// first, and a new backup leaves the others' labels as they were.
+#[test]
+fn saved_copies_saved_in_the_same_minute_get_distinct_labels() {
+    let dir = temp_dir("same-minute");
+    fs::create_dir_all(dir.join("backups")).unwrap();
+    for stamp in ["180000", "180001", "180002", "217000", "240000"] {
+        fs::write(dir.join("backups").join(format!("bak-{stamp}.json")), "{}").unwrap();
+    }
+
+    let labels: Vec<String> = saved_copies(&dir)
+        .into_iter()
+        .map(|(_, label)| label)
+        .collect();
+    assert_eq!(
+        labels,
+        [
+            "Bak 01-01 00:04:00",
+            "Bak 01-01 00:03:37",
+            "01-01 00:03:00 #3",
+            "01-01 00:03:00 #2",
+            "Bak 01-01 00:03:00"
+        ]
+    );
+    fs::write(dir.join("backups").join("bak-180003.json"), "{}").unwrap();
+    fs::write(dir.join("backups").join("bak-217001.json"), "{}").unwrap();
+    let copies = saved_copies(&dir);
+    assert!(copies.contains(&("bak-180002".to_string(), "01-01 00:03:00 #3".to_string())));
+    assert!(copies.contains(&("bak-180003".to_string(), "01-01 00:03:00 #4".to_string())));
+    assert!(copies.contains(&("bak-217000".to_string(), "Bak 01-01 00:03:37".to_string())));
+    assert!(copies.contains(&("bak-217001".to_string(), "01-01 00:03:37 #2".to_string())));
     let _ = fs::remove_dir_all(dir);
 }
 

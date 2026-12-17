@@ -1,6 +1,5 @@
 use super::super::midi_results::midi_port_rows;
 use super::super::{AudioOutputSet, NativeRunner, UsbDataRole};
-use super::fast::value_changed;
 
 impl NativeRunner {
     pub(super) fn fast_usb_midi_out_menu_key(&mut self) -> bool {
@@ -11,10 +10,27 @@ impl NativeRunner {
         else {
             return false;
         };
-        if value_changed(&mut self.audio_io.usb_midi_out_enabled, value) {
+        if self.audio_io.usb_midi_out_enabled != value {
+            self.end_notes_on_usb_midi_ports();
+            self.audio_io.usb_midi_out_enabled = value;
+            if value {
+                self.midi_picks
+                    .picked(crate::protocol::MidiPortDirection::Out);
+                self.midi_picks
+                    .picked(crate::protocol::MidiPortDirection::In);
+            }
             self.mark_system_dirty();
         }
         true
+    }
+
+    /// The notes held out on the MIDI ports, the keys a keyboard holds there and the Gate
+    /// note-offs still waiting end before a USB switch moves those ports, as a MIDI Out or
+    /// MIDI In pick ends them.
+    pub(in crate::native_runner) fn end_notes_on_usb_midi_ports(&mut self) {
+        self.release_held_midi_keys();
+        self.release_keyboard_notes(false);
+        self.pending.send_waiting_midi_note_offs = true;
     }
 
     pub(super) fn fast_usb_data_role_menu_key(&mut self) -> bool {
@@ -40,7 +56,9 @@ impl NativeRunner {
             self.show_toast("Stop SD2 transfer before selecting Host");
             return true;
         }
-        if value_changed(&mut self.audio_io.usb_data_role, role) {
+        if self.audio_io.usb_data_role != role {
+            self.end_notes_on_usb_midi_ports();
+            self.audio_io.usb_data_role = role;
             if role.is_host() {
                 self.audio_io.audio_outputs = AudioOutputSet::from_flags(
                     self.audio_io.audio_outputs.dac(),
@@ -54,8 +72,8 @@ impl NativeRunner {
                 role.is_host(),
                 self.audio_io.audio_outputs.usb(),
                 self.audio_io.usb_midi_out_enabled,
-                &midi_port_rows(&self.midi_outputs),
-                &midi_port_rows(&self.midi_inputs),
+                &midi_port_rows(&self.midi_outputs, self.midi.output_id.as_deref()),
+                &midi_port_rows(&self.midi_inputs, self.midi.input_id.as_deref()),
             );
             self.mark_system_dirty();
         }

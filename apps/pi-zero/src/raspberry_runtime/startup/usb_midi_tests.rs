@@ -112,7 +112,7 @@ fn assert_starts_with_midi_error_frame(mut started: Started, message: &str) {
 fn saved_usb_midi_without_the_boot_gadget_starts_with_a_midi_error_frame() {
     assert_starts_with_midi_error_frame(
         start_with_saved_midi(true, None),
-        "USB MIDI gadget output not found",
+        "USB MIDI gadget input not found",
     );
 }
 

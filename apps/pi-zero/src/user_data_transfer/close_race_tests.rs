@@ -150,3 +150,118 @@ fn closing_during_a_mid_body_upload_aborts_it_and_allows_reopening() {
     service.stop();
     let _ = fs::remove_dir_all(root);
 }
+
+/// A transfer still running when the session's 15 minutes run out finishes: the session closes
+/// once it is done, not in the middle of a long media backup or upload.
+#[test]
+fn the_session_outlives_its_deadline_while_a_transfer_runs() {
+    let (service, root) = restore_service("expiry-mid-body");
+    service.start().unwrap();
+    let endpoint = service.test_endpoint().unwrap();
+    let code = service.test_code().unwrap();
+    let store = service.inner.store_dir.clone();
+    let mut stream = TcpStream::connect(endpoint).unwrap();
+    write!(
+        stream,
+        "POST /restore HTTP/1.1\r\nHost: {endpoint}\r\nX-Octessera-Transfer-Code: {code}\r\nContent-Length: 1000000\r\n\r\n"
+    )
+    .unwrap();
+    stream.write_all(&[0; 16 * 1024]).unwrap();
+    wait_for_received_upload(&store, 16 * 1024);
+
+    service.test_end_lifetime();
+    service.expire_if_needed();
+    stream.write_all(&[0; 16 * 1024]).unwrap();
+    wait_for_received_upload(&store, 32 * 1024);
+    assert_eq!(service.test_code(), Some(code));
+
+    drop(stream);
+    let deadline = Instant::now() + crate::test_hang_guard::TEST_HANG_GUARD;
+    while service.test_code().is_some() {
+        assert!(Instant::now() < deadline, "the session never closed");
+        service.expire_if_needed();
+        thread::sleep(Duration::from_millis(5));
+    }
+    wait_for_server_exit(&service);
+    service.stop();
+    let _ = fs::remove_dir_all(root);
+}
+
+#[test]
+fn a_request_after_the_deadline_is_refused() {
+    let (service, root) = restore_service("expiry-refuses");
+    service.start().unwrap();
+    let code = service.test_code().unwrap();
+    service.test_end_lifetime();
+    assert_eq!(
+        restore_request(&service, "GET", "/restore/status", &code, b"").0,
+        410
+    );
+    service.stop();
+    let _ = fs::remove_dir_all(root);
+}
+
+#[test]
+fn a_bundle_uploaded_across_the_deadline_can_still_be_confirmed() {
+    let (service, root) = restore_service("expiry-confirm");
+    service.start().unwrap();
+    let endpoint = service.test_endpoint().unwrap();
+    let code = service.test_code().unwrap();
+    let store = service.inner.store_dir.clone();
+    let archive = restore_archive(&service, false);
+    let (head, tail) = archive.split_at(16 * 1024);
+    let mut stream = TcpStream::connect(endpoint).unwrap();
+    write!(
+        stream,
+        "POST /restore HTTP/1.1\r\nHost: {endpoint}\r\nX-Octessera-Transfer-Code: {code}\r\nContent-Length: {}\r\n\r\n",
+        archive.len()
+    )
+    .unwrap();
+    stream.write_all(head).unwrap();
+    wait_for_received_upload(&store, head.len() as u64);
+
+    service.test_end_lifetime();
+    service.expire_if_needed();
+    stream.write_all(tail).unwrap();
+    let mut response = String::new();
+    stream.read_to_string(&mut response).unwrap();
+    assert!(response.starts_with("HTTP/1.1 202"), "{response}");
+    service.expire_if_needed();
+    assert_eq!(service.test_code(), Some(code));
+    assert!(service.confirm_pending_restore(true));
+    service.stop();
+    let _ = fs::remove_dir_all(root);
+}
+
+/// A restore staged before the deadline that times out after it reports timed_out, then the
+/// session closes.
+#[test]
+fn a_staged_restore_that_times_out_past_the_deadline_reports_timed_out() {
+    let (service, root) = restore_service("expiry-timeout");
+    service.start().unwrap();
+    let code = service.test_code().unwrap();
+    let archive = restore_archive(&service, false);
+    assert_eq!(
+        restore_request(&service, "POST", "/restore", &code, &archive).0,
+        202
+    );
+    service.test_end_lifetime();
+    if let Ok(mut state) = service.inner.state.lock() {
+        if let RestoreState::Pending(pending) = &mut state.restore {
+            pending.expires_at = Instant::now();
+        }
+    }
+    service.expire_if_needed();
+    let state = service.inner.state.lock().unwrap();
+    assert!(matches!(
+        state.restore,
+        RestoreState::Finished {
+            status: "timed_out",
+            ..
+        }
+    ));
+    assert!(state.code.is_none());
+    drop(state);
+    service.stop();
+    let _ = fs::remove_dir_all(root);
+}

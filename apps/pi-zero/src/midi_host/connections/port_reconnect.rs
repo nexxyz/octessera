@@ -5,6 +5,7 @@ use super::{MidiConnectEvent, MidiConnections, GADGET_APPEAR_CHECKS};
 use crate::midi_host::port_identity::is_usb_gadget_midi_name;
 use crate::midi_host::port_watch::NodeChange;
 use playback_runtime::midi_port_ids;
+use playback_runtime::MidiPortDirection;
 use std::time::Instant;
 
 impl MidiConnections {
@@ -92,39 +93,44 @@ impl MidiConnections {
         if self.usb_midi_out_enabled != enabled {
             self.usb_midi_out_enabled = enabled;
             self.gadget_appear_checks = GADGET_APPEAR_CHECKS;
+            self.gadget_status_due = (enabled, enabled);
             self.reconnect(true, true);
         }
     }
 
-    fn reconnect(&mut self, output: bool, input: bool) {
-        let output = if output {
+    fn reconnect(&mut self, reconnect_output: bool, reconnect_input: bool) {
+        let output = if reconnect_output {
             self.select_output(self.host_midi_output_id.clone())
         } else {
             Ok(())
         };
-        let input = if input {
+        let input = if reconnect_input {
             self.select_input(self.host_midi_input_id.clone())
         } else {
             Ok(())
         };
         if !self.usb_midi_out_enabled {
             self.gadget_appear_checks = 0;
-            match (output, input) {
-                (Ok(()), Ok(())) => {
-                    if let Some(status) = self.status_result(Ok(())) {
-                        self.emit(MidiConnectEvent::Result(status));
-                    }
+            for (reconnected, result, port) in [
+                (reconnect_output, output, MidiPortDirection::Out),
+                (reconnect_input, input, MidiPortDirection::In),
+            ] {
+                if !reconnected {
+                    continue;
                 }
-                (output, input) => {
-                    if let Err(error) = output {
-                        eprintln!("MIDI output reconnect failed: {error}");
-                    }
-                    if let Err(error) = input {
-                        eprintln!("MIDI input reconnect failed: {error}");
-                    }
+                if let Err(error) = &result {
+                    eprintln!("MIDI {port:?} reconnect failed: {error}");
                 }
+                let status = self.status_result(result, port);
+                self.emit(MidiConnectEvent::Result(status));
             }
             return;
+        }
+        for (reconnected, result, port) in [
+            (reconnect_output, &output, MidiPortDirection::Out),
+            (reconnect_input, &input, MidiPortDirection::In),
+        ] {
+            self.report_gadget_status(reconnected, result, port);
         }
         match output.and(input) {
             Ok(()) => {
@@ -136,5 +142,25 @@ impl MidiConnections {
             }
             Err(_) => {}
         }
+    }
+
+    /// After USB MIDI is switched on, reports each gadget direction once: when it connects, or
+    /// failed when its appear checks run out.
+    fn report_gadget_status(
+        &mut self,
+        reconnected: bool,
+        result: &Result<(), String>,
+        port: MidiPortDirection,
+    ) {
+        let due = match port {
+            MidiPortDirection::Out => &mut self.gadget_status_due.0,
+            MidiPortDirection::In => &mut self.gadget_status_due.1,
+        };
+        if !reconnected || !*due || result.is_err() && self.gadget_appear_checks > 0 {
+            return;
+        }
+        *due = false;
+        let status = self.status_result(result.clone(), port);
+        self.emit(MidiConnectEvent::Result(status));
     }
 }

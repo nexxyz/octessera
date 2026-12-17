@@ -157,11 +157,6 @@ pub(crate) fn validation_matrix_preserves_domain_fields_and_error_paths() {
         },
     );
     assert_validation_error(
-        "root mapping scale",
-        "mappingConfig.scale[0] is outside the supported range",
-        |payload| payload["mappingConfig"]["scale"][0] = json!(12),
-    );
-    assert_validation_error(
         "active behavior",
         "runtimeConfig.activeBehavior has unknown behavior `broken`",
         |payload| payload["runtimeConfig"]["activeBehavior"] = json!("broken"),

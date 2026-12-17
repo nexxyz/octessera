@@ -41,13 +41,13 @@ fn a_saved_copy_is_listed_confirmed_and_loaded_as_the_whole_patch() {
     runner
         .send(list_result(&[
             ("recovery", "Recovery Copy"),
-            ("bak-300", "Bak 12-14 14:05"),
-            ("bak-200", "Bak 12-14 09:30"),
+            ("bak-300", "Bak 12-14 14:05:00"),
+            ("bak-200", "Bak 12-14 09:30:00"),
         ]))
         .unwrap();
     assert!(runner.menu.focus_item_key("savedCopy.load.bak-300"));
     assert!(runner.menu.focus_item_key("savedCopy.load.recovery"));
-    runner.menu.select_label("Bak 12-14 09:30");
+    runner.menu.select_label("Bak 12-14 09:30:00");
     let confirmation = press(&mut runner);
     assert_eq!(
         snapshot_from(&confirmation)["display"]["title"],
@@ -56,7 +56,7 @@ fn a_saved_copy_is_listed_confirmed_and_loaded_as_the_whole_patch() {
     assert!(effects(&confirmation).is_empty());
     let dialog = runner.display.confirm_dialog.as_ref().unwrap();
     let text = dialog.lines.join(" ");
-    assert!(text.starts_with("Load Bak 12-14 09:30? "));
+    assert!(text.starts_with("Load Bak 12-14 09:30:00? "));
     assert!(!text.contains("bak-200"));
 
     runner.display.confirm_dialog.as_mut().unwrap().cursor = 1;
@@ -106,14 +106,14 @@ fn a_newer_backup_in_between_does_not_change_which_copy_a_pick_loads() {
         .menu
         .open_labels(&["System", "Maintenance", "Saved Copies"]);
     runner
-        .send(list_result(&[("bak-200", "Bak 12-14 09:30")]))
+        .send(list_result(&[("bak-200", "Bak 12-14 09:30:00")]))
         .unwrap();
-    runner.menu.select_label("Bak 12-14 09:30");
+    runner.menu.select_label("Bak 12-14 09:30:00");
     press(&mut runner);
     runner
         .send(list_result(&[
-            ("bak-300", "Bak 12-14 14:05"),
-            ("bak-200", "Bak 12-14 09:30"),
+            ("bak-300", "Bak 12-14 14:05:00"),
+            ("bak-200", "Bak 12-14 09:30:00"),
         ]))
         .unwrap();
 

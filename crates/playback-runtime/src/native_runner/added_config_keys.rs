@@ -189,6 +189,23 @@ const TEST_ADDED_KEYS: &[AddedKey] = &[
     },
 ];
 
+/// Each key added to an instrument's type block `block` after release, with the value a saved
+/// block without it loads at.
+pub(super) fn instrument_block_added_keys(block: &str) -> impl Iterator<Item = (&str, Value)> {
+    added_keys()
+        .filter(|key| is_kind_of(key.kinds, PATCH_DOCUMENTS))
+        .filter_map(move |key| match key.path {
+            ["instruments", "*", added_block, name] if *added_block == block => {
+                Some((*name, (key.default)()))
+            }
+            _ => None,
+        })
+}
+
+fn is_kind_of(kinds: &[&str], wanted: &[&str]) -> bool {
+    kinds.iter().any(|kind| wanted.contains(kind))
+}
+
 fn added_keys() -> impl Iterator<Item = &'static AddedKey> {
     let test_keys = if cfg!(test) { TEST_ADDED_KEYS } else { &[] };
     ADDED_RUNTIME_KEYS.iter().chain(test_keys)
@@ -203,13 +220,12 @@ fn added_keys() -> impl Iterator<Item = &'static AddedKey> {
 /// the renamed and moved menu rows (`menu_key_upgrade`).
 pub(crate) fn with_added_keys(document: &Value) -> Value {
     let mut upgraded = document.clone();
-    if is_kind(document, PATCH_DOCUMENTS) {
+    let patch = is_kind(document, PATCH_DOCUMENTS);
+    if patch {
         super::link_timing_upgrade::move_link_timing_into_stamps(&mut upgraded);
         super::menu_key_upgrade::upgrade_menu_keys(&mut upgraded);
         super::typed_slot_key_upgrade::upgrade_typed_slot_keys(&mut upgraded);
         super::delay_time_upgrade::number_delay_times(&mut upgraded);
-        super::typed_slot_documents::fill_type_blocks(&mut upgraded);
-        fill_play_fx_stamp_params(&mut upgraded);
     }
     for key in added_keys().filter(|key| is_kind(document, key.kinds)) {
         let Some((name, parents)) = key.path.split_last() else {
@@ -220,6 +236,12 @@ pub(crate) fn with_added_keys(document: &Value) -> Value {
                 object.entry(name.to_string()).or_insert_with(key.default);
             });
         }
+    }
+    // A saved type block takes an added key's default before the rest of its type's defaults,
+    // so a parked one loads as an active one does.
+    if patch {
+        super::typed_slot_documents::fill_type_blocks(&mut upgraded);
+        fill_play_fx_stamp_params(&mut upgraded);
     }
     upgraded
 }
@@ -345,5 +367,47 @@ mod tests {
                 }
             })
         );
+    }
+
+    /// A kit parked behind another type before Base Vel existed loads at 127 like an active one,
+    /// not at the 96 a new kit ships with.
+    #[test]
+    fn a_parked_kit_saved_before_base_vel_loads_at_127() {
+        let patch = json!({
+            "kind": "octessera.patch",
+            "runtimeConfig": { "instruments": [
+                { "type": "synth", "drum": { "kitId": "default" } },
+                { "type": "drum", "drum": { "kitId": "default" } },
+            ] }
+        });
+        let loaded = with_added_keys(&patch);
+        for index in 0..2 {
+            assert_eq!(
+                loaded["runtimeConfig"]["instruments"][index]["drum"]["baseVelocity"],
+                json!(127),
+                "instrument {index}"
+            );
+        }
+    }
+
+    /// A parked kit saves and loads back at its Base Vel, the new-kit 96 as well as the 127 a
+    /// saved block without the key loads at, also when another of its settings is changed.
+    #[test]
+    fn a_parked_kit_loads_back_at_its_base_vel() {
+        for (base_vel, follow_pitch) in [(96, false), (96, true), (127, false), (127, true)] {
+            let mut runner = super::super::NativeRunner::new(Default::default()).unwrap();
+            let mut payload = runner.config_payload();
+            payload["runtimeConfig"]["instruments"][1]["type"] = json!("synth");
+            payload["runtimeConfig"]["instruments"][1]["drum"]["baseVelocity"] = json!(base_vel);
+            payload["runtimeConfig"]["instruments"][1]["drum"]["followPitch"] = json!(follow_pitch);
+            runner.apply_config_payload(payload).unwrap();
+            let documents = split_system_patch_documents(&runner.config_payload()).unwrap();
+            let composed =
+                compose_system_patch_documents(&documents.system, &documents.patch).unwrap();
+            assert_eq!(
+                composed["runtimeConfig"]["instruments"][1]["drum"]["baseVelocity"],
+                json!(base_vel)
+            );
+        }
     }
 }

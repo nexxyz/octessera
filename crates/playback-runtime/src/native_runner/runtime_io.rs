@@ -23,6 +23,9 @@ impl NativeRunner {
             self.push_pulse_output(&mut out, events, 0, retime);
         }
         self.play_clock_pulses(pulses, &mut out)?;
+        if std::mem::take(&mut self.pending.send_waiting_midi_note_offs) {
+            out.push(RunnerMessage::SendWaitingMidiNoteOffs);
+        }
         if self.outbox.has_platform_effects() {
             out.push(RunnerMessage::PlatformEffects {
                 effects: self.outbox.drain_platform_effects(),
@@ -81,15 +84,39 @@ impl NativeRunner {
         self.play_origin_steps_now()
     }
 
-    /// Play under external Sync waits for the first clock; a toast says when none can come.
+    /// Play under external Sync waits for the first clock; a toast says when none can come. With
+    /// a MIDI In picked, it asks for the port list, whose answer says whether it is plugged in.
     pub(super) fn warn_when_no_clock_can_arrive(&mut self) {
         if self.transport.sync_source != SyncSource::External {
             return;
         }
         if !self.midi.enabled {
             self.show_toast("No clock: MIDI is off");
-        } else if self.midi.input_id.is_none() && !self.audio_io.usb_midi_out_enabled {
-            self.show_toast("No clock: no MIDI In");
+        } else if !self.audio_io.usb_midi_out_enabled {
+            match self.midi.input_id {
+                None => self.show_toast("No clock: no MIDI In"),
+                Some(_) => self
+                    .outbox
+                    .push_platform_effect(crate::RuntimePlatformEffect::MidiListInputsRequest),
+            }
+        }
+    }
+
+    /// While Play under external Sync still waits for its first clock, a MIDI In port list
+    /// without the picked MIDI In says it is unplugged.
+    pub(super) fn warn_when_the_midi_in_is_unplugged(&mut self) {
+        let waiting = self.transport.sync_source == SyncSource::External
+            && self.transport.transport == RuntimeTransportState::Playing
+            && self.transport.awaiting_external_downbeat
+            && self.midi.enabled
+            && !self.audio_io.usb_midi_out_enabled;
+        let unplugged = self
+            .midi
+            .input_id
+            .as_deref()
+            .is_some_and(|id| self.midi_inputs.iter().all(|port| port.id != id));
+        if waiting && unplugged {
+            self.show_toast("No clock: MIDI In unplugged");
         }
     }
 

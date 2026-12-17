@@ -68,6 +68,8 @@ pub(super) struct NativePendingState {
     pub(super) tempo_anchor: Option<crate::protocol::TempoAnchor>,
     /// Stop cut the sound: the next messages start by silencing the internal audio.
     pub(super) silence_internal_audio: bool,
+    /// The MIDI ports move: the next messages start by sending the waiting Gate note-offs.
+    pub(super) send_waiting_midi_note_offs: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

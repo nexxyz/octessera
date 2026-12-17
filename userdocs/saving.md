@@ -56,11 +56,15 @@ remember their samples by path, including your own and SD-card samples.
 Octessera keeps safety copies of your patch, and you can load one back without
 a computer. `System > Maintenance > Saved Copies` lists the **Recovery Copy**
 (what Reboot and Shutdown tuck away when you leave edits unsaved) and the
-rolling backups, newest first, each named by when it was saved (`Bak 12-14 14:05`, in UTC,
-so it may differ from your clock). Pick one and confirm: it replaces
-the patch you're playing, the same way loading a preset does, and leaves your
-System settings alone. If you want to keep what's playing, save it as a preset
-first. The list is read when you open the page. What you pick is the copy you saw, even
+rolling backups, newest first, each named by when it was saved, down to the second
+(`Bak 12-14 14:05:37`, in UTC, so it may differ from your clock). A board that doesn't know the
+time yet can save several in the same second; the later ones get a `#2`, `#3` tacked on instead
+of the `Bak` (`12-14 14:05:37 #2`), so you can still tell them apart. When the oldest of those
+rotates out, the others shuffle down a number; otherwise a label never changes. Whatever the
+label, the copy you pick is the one you saw.
+Pick one and confirm: it replaces the patch you're playing, the same way loading
+a preset does, and leaves your System settings alone. If you want to keep what's
+playing, save it as a preset first. The list is read when you open the page. What you pick is the copy you saw, even
 if a newer backup lands meanwhile; if it has been rotated out, you get a toast
 and a fresh list. `Refresh List` at the bottom reads it again on demand.
 

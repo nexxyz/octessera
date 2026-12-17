@@ -2,10 +2,10 @@ use super::{host_adapter_recording, AppExit, DesktopPlaybackHostAdapter};
 use crate::desktop_platform_service::DesktopPlatformServiceKind;
 use crate::midi;
 use playback_runtime::{
-    HostAdapter, HostMessage, RuntimeAdapterError, RuntimeOperation, RuntimePlatformEffect,
-    RuntimePlatformRequest, RuntimeSetupPortalErrorCode, RuntimeSetupPortalPhase,
-    RuntimeSetupPortalStatus, RuntimeStoreResult, RuntimeUserDataTransferPhase,
-    RuntimeUserDataTransferStatus,
+    HostAdapter, HostMessage, MidiPortDirection, RuntimeAdapterError, RuntimeOperation,
+    RuntimePlatformEffect, RuntimePlatformRequest, RuntimeSetupPortalErrorCode,
+    RuntimeSetupPortalPhase, RuntimeSetupPortalStatus, RuntimeStoreResult,
+    RuntimeUserDataTransferPhase, RuntimeUserDataTransferStatus,
 };
 use std::process::Command;
 
@@ -218,24 +218,27 @@ impl DesktopPlaybackHostAdapter {
                 let result = midi::select_output(id.clone(), &mut self.midi_out);
                 self.selected_midi_output_id = id.clone();
                 self.midi_output_missing = result == Ok(false);
-                Ok(vec![self.midi_selection_status(result)])
+                Ok(vec![
+                    self.midi_selection_status(result, MidiPortDirection::Out)
+                ])
             }
             RuntimePlatformEffect::MidiSelectInput { id } => {
                 self.selected_midi_input_id = id.clone();
                 Ok(vec![self.connect_selected_midi_input()])
             }
             RuntimePlatformEffect::MidiPanic => {
-                let audio_error = self.silence_internal_audio().err();
-                let midi_error = self.panic_external_midi().err();
-                if let Some(error) = audio_error.or(midi_error) {
-                    return Err(error);
-                }
+                self.silence_internal_audio()?;
+                let result = self.panic_external_midi();
                 Ok(vec![HostMessage::RuntimeResult {
                     result: RuntimeStoreResult::MidiStatus {
-                        ok: true,
-                        message: Some("Panic sent".into()),
+                        ok: result.is_ok(),
+                        message: Some(result.err().map_or_else(
+                            || "Panic sent".into(),
+                            |error| error.facts.message.unwrap_or_default(),
+                        )),
                         selected_out_id: self.selected_midi_output_id.clone(),
                         selected_in_id: self.selected_midi_input_id.clone(),
+                        port: None,
                     },
                 }])
             }
@@ -321,7 +324,7 @@ impl DesktopPlaybackHostAdapter {
             return None;
         }
         self.midi_input_missing = connected == Ok(false);
-        Some(self.midi_selection_status(connected))
+        Some(self.midi_selection_status(connected, MidiPortDirection::In))
     }
 
     /// Connects the picked MIDI Out again when the outputs `listed` show its device unplugged or
@@ -333,7 +336,7 @@ impl DesktopPlaybackHostAdapter {
         }
         let result = midi::select_output(Some(id), &mut self.midi_out);
         self.midi_output_missing = result == Ok(false);
-        Some(self.midi_selection_status(result))
+        Some(self.midi_selection_status(result, MidiPortDirection::Out))
     }
 
     fn connect_selected_midi_input(&mut self) -> HostMessage {
@@ -343,17 +346,23 @@ impl DesktopPlaybackHostAdapter {
             &self.midi_in_handler,
         );
         self.midi_input_missing = result == Ok(false);
-        self.midi_selection_status(result)
+        self.midi_selection_status(result, MidiPortDirection::In)
     }
 
     /// Like the boards: a remembered port that is not plugged in stays selected, reported as
     /// not connected rather than as an error.
-    fn midi_selection_status(&self, connected: Result<bool, String>) -> HostMessage {
+    fn midi_selection_status(
+        &self,
+        connected: Result<bool, String>,
+        port: MidiPortDirection,
+    ) -> HostMessage {
+        let missing = match port {
+            MidiPortDirection::Out => self.midi_output_missing,
+            MidiPortDirection::In => self.midi_input_missing,
+        };
         let (ok, message) = match connected {
             Err(error) => (false, Some(error)),
-            Ok(_) if self.midi_output_missing || self.midi_input_missing => {
-                (true, Some("not connected".to_string()))
-            }
+            Ok(_) if missing => (true, Some("not connected".to_string())),
             Ok(_) => (true, None),
         };
         HostMessage::RuntimeResult {
@@ -362,6 +371,7 @@ impl DesktopPlaybackHostAdapter {
                 message,
                 selected_out_id: self.selected_midi_output_id.clone(),
                 selected_in_id: self.selected_midi_input_id.clone(),
+                port: Some(port),
             },
         }
     }

@@ -269,6 +269,21 @@ impl PlaybackRuntime {
         Ok(())
     }
 
+    /// Sends the Gate note-offs still waiting before the MIDI ports move, to the port their
+    /// notes went to; a failed send drops them and latches the MIDI error.
+    pub(super) fn send_waiting_midi_note_offs<H: HostAdapter>(&mut self, host: &mut H) {
+        if let Err(error) = self.flush_scheduled_midi_now(host) {
+            self.clear_scheduled_midi();
+            self.latch_adapter_failure(
+                error,
+                crate::protocol::RuntimeErrorDomain::Midi,
+                RuntimeOperation::MidiMessage,
+                None,
+                None,
+            );
+        }
+    }
+
     pub(super) fn clear_scheduled_midi(&mut self) {
         self.scheduled_note_offs.clear();
         self.scheduled_note_offs_dirty = false;

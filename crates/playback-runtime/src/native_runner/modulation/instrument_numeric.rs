@@ -74,9 +74,6 @@ pub(in crate::native_runner) fn apply_instrument_numeric_binding_value(
         "sample.baseVelocity" => {
             instrument.sample_base_velocity = value.round().clamp(1.0, 127.0) as u8
         }
-        "sample.selectedSlot" => {
-            instrument.selected_sample_slot = value.round().clamp(1.0, 8.0) as usize - 1
-        }
         "drum.baseVelocity" => {
             Arc::make_mut(&mut instrument.drum_config)["baseVelocity"] =
                 super::super::json!(value.round().clamp(1.0, 127.0) as i32);

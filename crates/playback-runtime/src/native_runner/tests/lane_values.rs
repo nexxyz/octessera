@@ -55,7 +55,7 @@ fn switching_a_lane_off_gives_the_slot_its_neutral_value_back() {
         runner.apply_or_schedule_menu_key(key).unwrap();
     }
     let messages = runner.messages_without_snapshot().unwrap();
-    assert_eq!(controllers(&messages, &[135]), vec![(135, 0)]);
+    assert_eq!(controllers(&messages, &[135]), vec![(135, 74)]);
     let bend = controllers(&messages, &[BEND_MSB, BEND_LSB]);
     let centre = bend_position(0.0);
     assert_eq!(
@@ -101,4 +101,114 @@ fn panic_and_a_patch_load_put_a_link_bend_lanes_bend_back_at_rest() {
             "load {load}"
         );
     }
+}
+
+/// Filter lanes whose layer moves to another instrument give the old one its own cutoff and
+/// resonance back, one forget message each, as switching the lanes off does, instead of leaving
+/// it latched at the lanes' last values.
+#[test]
+fn moving_a_lane_layer_to_another_instrument_gives_the_old_one_its_filter_back() {
+    let mut runner = lane_runner();
+    runner.layers[0].link.x.filter_resonance.enabled = true;
+    runner.instruments[1].kind = InstrumentType::Synth;
+    runner.rebuild_menu();
+    device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
+    device_input(
+        &mut runner,
+        json!({ "type": "grid_release", "x": 2, "y": 3 }),
+    );
+    runner.messages_without_snapshot().unwrap();
+    for key in [
+        "layers.0.link.mapping.activate.slot",
+        "layers.0.link.mapping.stable.slot",
+        "layers.0.link.mapping.deactivate.slot",
+        "layers.0.link.liveInst",
+    ] {
+        runner.edit_menu_key(key, 1).unwrap();
+    }
+    assert!(runner.layers[0].link.live_slot != 0);
+    let messages = runner.messages_without_snapshot().unwrap();
+    assert_eq!(controllers(&messages, &[135]), vec![(135, 74), (135, 71)]);
+}
+
+/// Switching a Filter lane off leaves the filter alone on an instrument another layer's Filter
+/// lane still plays.
+#[test]
+fn a_filter_lane_switched_off_keeps_the_filter_another_layers_lane_plays() {
+    let mut runner = lane_runner();
+    let other = &mut runner.layers[1].link;
+    other.activate.slot = 0;
+    other.stable.slot = 0;
+    other.deactivate.slot = 0;
+    other.live_slot = 0;
+    other.x.filter_cutoff.enabled = true;
+    device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
+    let key = "layers.0.link.x.filterCutoff.enabled";
+    assert!(runner.menu.set_bool_value_for_key(key, false));
+    runner.apply_or_schedule_menu_key(key).unwrap();
+    let messages = runner.messages_without_snapshot().unwrap();
+    assert!(controllers(&messages, &[135]).is_empty());
+}
+
+/// Switching a Res lane off forgets only Res on an instrument another layer's Cutoff lane plays,
+/// and a MIDI Inst. there keeps its CC 74.
+#[test]
+fn a_res_lane_switched_off_keeps_the_cutoff_another_layers_lane_plays() {
+    let mut runner = lane_runner();
+    runner.layers[0].link.x.filter_cutoff.enabled = false;
+    runner.layers[0].link.x.filter_resonance.enabled = true;
+    let other = &mut runner.layers[1].link;
+    other.activate.slot = 0;
+    other.stable.slot = 0;
+    other.deactivate.slot = 0;
+    other.live_slot = 0;
+    other.x.filter_cutoff.enabled = true;
+    runner.rebuild_menu();
+    device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
+    let key = "layers.0.link.x.filterResonance.enabled";
+    assert!(runner.menu.set_bool_value_for_key(key, false));
+    runner.apply_or_schedule_menu_key(key).unwrap();
+    let messages = runner.messages_without_snapshot().unwrap();
+    assert_eq!(controllers(&messages, &[135]), vec![(135, 71)]);
+}
+
+/// A MIDI Inst. whose Res lane switches off gets CC 71 back at 64, the middle, as Cutoff's CC 74
+/// does, and keeps CC 74 while another layer's Cutoff lane still plays it.
+#[test]
+fn a_res_lane_switched_off_sends_a_midi_inst_cc71_at_64() {
+    let mut runner = lane_runner();
+    runner.instruments[0].kind = InstrumentType::Midi;
+    runner.instruments[0].midi_enabled = true;
+    runner.layers[0].link.x.filter_cutoff.enabled = false;
+    runner.layers[0].link.x.filter_resonance.enabled = true;
+    let other = &mut runner.layers[1].link;
+    other.activate.slot = 0;
+    other.stable.slot = 0;
+    other.deactivate.slot = 0;
+    other.live_slot = 0;
+    other.x.filter_cutoff.enabled = true;
+    runner.rebuild_menu();
+    device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
+    runner.messages_without_snapshot().unwrap();
+    let key = "layers.0.link.x.filterResonance.enabled";
+    assert!(runner.menu.set_bool_value_for_key(key, false));
+    runner.apply_or_schedule_menu_key(key).unwrap();
+    let messages = runner.messages_without_snapshot().unwrap();
+    let midi_filter_ccs: Vec<(u8, u8)> = messages
+        .iter()
+        .filter_map(|message| match message {
+            RunnerMessage::MidiEvents { events } => Some(events.clone()),
+            _ => None,
+        })
+        .flatten()
+        .filter_map(|event| match event {
+            MusicalEvent::Cc {
+                controller: controller @ (71 | 74),
+                value,
+                ..
+            } => Some((controller, value)),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(midi_filter_ccs, vec![(71, 64)]);
 }

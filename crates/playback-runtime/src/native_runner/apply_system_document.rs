@@ -82,6 +82,14 @@ impl NativeRunner {
         if self.menu.is_built() {
             self.rebuild_menu();
         }
+        let usb_midi_moves = (device_before.1, device_before.2)
+            != (
+                self.audio_io.usb_midi_out_enabled,
+                self.audio_io.usb_data_role,
+            );
+        if usb_midi_moves && self.audio_io.jack_audio_required {
+            self.end_notes_on_usb_midi_ports();
+        }
 
         Ok(device_before
             != (
