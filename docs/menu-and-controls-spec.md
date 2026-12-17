@@ -226,7 +226,9 @@ Aux mappings modal:
   on, clock arrives from the picked MIDI In or, while USB MIDI is on, from the computer. Play from
   Stopped under external sync waits for the first clock; when none can come it toasts
   `No clock: MIDI is off` (MIDI Active off) or `No clock: no MIDI In` (no MIDI In picked and USB
-  MIDI off), and Play stays waiting.
+  MIDI off), and Play stays waiting. With a MIDI In picked and USB MIDI off, Play asks the host
+  for the MIDI In list; if the picked port is not on it while Play still waits, it toasts
+  `No clock: MIDI In unplugged`.
 - Stop, accepted MIDI Start, and resync reset the transport origin, the generic scan cursor, the
   autonomous Build cadence, Pattern phase, and the Looper playback position. Evolved worlds,
   configuration, and recorded loops are kept; other behavior-owned state follows each behavior's

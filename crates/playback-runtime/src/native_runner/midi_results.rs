@@ -14,6 +14,7 @@ impl NativeRunner {
                 self.midi_inputs = inputs;
                 self.display.runtime_error_presentation = None;
                 self.show_midi_port_lists();
+                self.warn_when_the_midi_in_is_unplugged();
             }
             RuntimeStoreResult::MidiStatus {
                 ok,
