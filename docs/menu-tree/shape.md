@@ -425,8 +425,9 @@ Instrument rows offered as modulation, XY, and Aux targets:
 - Enter with `Shape > <slot> > Sampler > Assign`. The OLED toasts
   `S<n>: press tiles to assign`; Back exits without changing mappings. Each press stamps the
   Sample Slot selected at that moment, so turning `Sample Slot` (by its row or a bound Aux) while
-  assigning moves on to the next slot, as a MIDI Drum's Note does. A bound `Sample Assign` click
-  selects slot 1 as it enters.
+  assigning moves on to the next slot, as a MIDI Drum's Note does. The row and the auto-mapped
+  `Slot` click enter with the slot selected now; a bound `Sample Assign` click selects the slot it
+  was bound with as it enters (slot 1 when picked from the Click list).
 - One stamp per tile. A plain press stamps that tile, Shift + press its whole world-space row
   (bottom row `y=0`), and combined modifier + press its column, with the same values on every tile.
 - If every target tile already holds exactly that stamp, the press clears them and toasts

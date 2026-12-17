@@ -161,7 +161,6 @@ pub(super) fn trim_inactive_type_blocks(patch: &mut Value) {
             };
             match saved_diff(value, defaults) {
                 Some(mut diff) => {
-                    // A kept block loads a missing added key at its old value, not the default.
                     for (name, missing) in instrument_block_added_keys(block) {
                         if value.get(name).is_some_and(|saved| *saved != missing) {
                             diff[name] = value[name].clone();

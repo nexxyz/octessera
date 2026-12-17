@@ -60,7 +60,7 @@ column.
 
 | Mode | Opened from | What a press does |
 |---|---|---|
-| Sample assignment | `Sampler > Assign` | Stamps the sample slot plus Tile Tune and Fine, and Tile Level while Vel Levels is on. Low, Medium and High tiles light magenta, yellow and green, the same less-to-more colors as the probability map; Base tiles gray; other slots dim gray. |
+| Sample assignment | `Sampler > Assign` | Stamps the selected sample slot plus Tile Tune and Fine, and Tile Level while Vel Levels is on. Low, Medium and High tiles light magenta, yellow and green, the same less-to-more colors as the probability map; Base tiles gray; other slots dim gray. |
 | Drum assignment | `Drum > Assign` | Stamps the selected voice plus the Tile values (Tile Level only while Vel Levels is on). The selected voice's tiles light bright white, other voices dim white. |
 | MIDI Drum assignment | `MIDI Drum > Assign` | Stamps Note and Tile Vel. Tiles with that exact stamp light bright white, other stamped tiles dim white. |
 | Trigger probability map | `Link > Lx > Trigger Prob. > Assign` | Cycles the tile through zero, low, high and full (dark, magenta, yellow, green). |
