@@ -3,12 +3,34 @@ use crate::protocol::{MidiPort, RuntimeStoreResult, MIDI_INPUTS_ERROR_TITLE};
 
 use super::NativeRunner;
 
+/// A MIDI Out or MIDI In pick the host has yet to answer, and which list's pick it failed to
+/// connect.
+#[derive(Clone, Copy, Debug, Default)]
+pub(super) struct MidiPicks {
+    pending: Option<MidiPortList>,
+    out_failed: bool,
+    in_failed: bool,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(super) enum MidiPortList {
+    Out,
+    In,
+}
+
+impl MidiPicks {
+    pub(super) fn picked(&mut self, list: Option<MidiPortList>) {
+        self.pending = list;
+    }
+}
+
 impl NativeRunner {
     pub(super) fn apply_midi_result(&mut self, result: RuntimeStoreResult) -> Result<(), String> {
         match result {
             RuntimeStoreResult::MidiListOutputsResult { outputs } => {
                 self.midi_outputs = outputs;
-                self.show_midi_port_lists(true);
+                self.midi_picks.out_failed = false;
+                self.show_midi_port_lists();
             }
             RuntimeStoreResult::MidiListInputsResult { inputs } => {
                 self.midi_inputs = inputs;
@@ -20,7 +42,8 @@ impl NativeRunner {
                 {
                     self.display.runtime_error_presentation = None;
                 }
-                self.show_midi_port_lists(true);
+                self.midi_picks.in_failed = false;
+                self.show_midi_port_lists();
                 self.warn_when_the_midi_in_is_unplugged();
             }
             RuntimeStoreResult::MidiStatus {
@@ -29,15 +52,20 @@ impl NativeRunner {
                 selected_out_id,
                 selected_in_id,
             } => {
-                let out_changed = self.midi.output_id != selected_out_id;
-                let in_changed = self.midi.input_id != selected_in_id;
-                let selection_changed = out_changed || in_changed;
+                let selection_changed =
+                    self.midi.output_id != selected_out_id || self.midi.input_id != selected_in_id;
+                let answered = self.midi_picks.pending.take();
+                match answered {
+                    Some(MidiPortList::Out) => self.midi_picks.out_failed = !ok,
+                    Some(MidiPortList::In) => self.midi_picks.in_failed = !ok,
+                    None => {}
+                }
                 if !ok {
-                    self.show_toast(match (out_changed, in_changed) {
-                        (true, false) => "MIDI Out failed",
-                        (false, true) => "MIDI In failed",
-                        _ => "MIDI failed",
-                    });
+                    match answered {
+                        Some(MidiPortList::Out) => self.show_toast("MIDI Out failed"),
+                        Some(MidiPortList::In) => self.show_toast("MIDI In failed"),
+                        None => {}
+                    }
                 }
                 self.midi_status = Some(message.unwrap_or_else(|| {
                     if ok {
@@ -48,8 +76,8 @@ impl NativeRunner {
                 }));
                 self.midi.output_id = selected_out_id;
                 self.midi.input_id = selected_in_id;
-                if selection_changed || !ok {
-                    self.show_midi_port_lists(ok);
+                if selection_changed || answered.is_some() {
+                    self.show_midi_port_lists();
                 }
                 if selection_changed {
                     self.mark_system_dirty();
@@ -63,11 +91,19 @@ impl NativeRunner {
 }
 
 impl NativeRunner {
-    /// The MIDI Out and MIDI In lists with the picked port of each marked, none while the host
-    /// failed to connect the pick.
-    fn show_midi_port_lists(&mut self, connected: bool) {
-        let output = self.midi.output_id.as_deref().filter(|_| connected);
-        let input = self.midi.input_id.as_deref().filter(|_| connected);
+    /// The MIDI Out and MIDI In lists with the picked port of each marked, none in a list whose
+    /// pick the host failed to connect.
+    fn show_midi_port_lists(&mut self) {
+        let output = self
+            .midi
+            .output_id
+            .as_deref()
+            .filter(|_| !self.midi_picks.out_failed);
+        let input = self
+            .midi
+            .input_id
+            .as_deref()
+            .filter(|_| !self.midi_picks.in_failed);
         let outputs = midi_port_rows(&self.midi_outputs, output);
         let inputs = midi_port_rows(&self.midi_inputs, input);
         self.menu
