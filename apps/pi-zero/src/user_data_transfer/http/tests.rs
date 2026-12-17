@@ -1,6 +1,6 @@
 use super::*;
 use crate::user_data_transfer::restore_tests::{restore_request, restore_service};
-use std::io::Read;
+use std::io::{Read, Write};
 use std::net::Shutdown;
 
 fn status_without_code(service: &UserDataTransferService, path: &str) -> u16 {
