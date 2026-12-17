@@ -273,17 +273,15 @@ impl NativeRunner {
             own,
             place: (place.external, place.channel, self.instruments[slot].kind),
         });
-        let sent = (out.audio.len(), out.midi.len());
-        self.sync_slot_bend(slot, &mut out.audio, &mut out.midi);
+        let resent = self.sync_slot_bend(slot, &mut out.audio, &mut out.midi);
         // Gear may share the channel with another slot or have lost the bend, so a tile always
-        // sends it there, as each note did with its own bend before; the engine keeps one copy.
-        if let (true, Some(bend)) = (
-            sent == (out.audio.len(), out.midi.len()),
-            self.slot_bends.sent[slot],
-        ) {
+        // sends it there, as each note did with its own bend before; the engine keeps one copy,
+        // and at Bend Range 0, where an internal slot's copy stays at center, nothing goes again.
+        if let (false, Some(bend)) = (resent, self.slot_bends.sent[slot]) {
+            let copied = self.instruments[slot].bend_range != 0 || bend.share != CENTER;
             if bend.external {
                 out.midi.extend(cc_pair(bend.channel, bend.position));
-            } else {
+            } else if copied {
                 out.audio.extend(cc_pair_on(
                     bend.channel,
                     bend.share,
@@ -294,13 +292,14 @@ impl NativeRunner {
         }
     }
 
-    /// Sends `slot`'s bend into `audio` and `midi` if it moved since it was last sent.
+    /// Sends `slot`'s bend into `audio` and `midi` if it moved since it was last sent; true when
+    /// its place got a bend.
     fn sync_slot_bend(
         &mut self,
         slot: usize,
         audio: &mut Vec<MusicalEvent>,
         midi: &mut Vec<MusicalEvent>,
-    ) {
+    ) -> bool {
         let own = self.slot_bend_fraction(slot);
         let (mut want, mut mirrors) = self.wanted_bend(slot, own);
         let place = (want.external, want.channel);
@@ -329,10 +328,11 @@ impl NativeRunner {
         });
         if (current.position, current.share) == (want.position, want.share) {
             self.slot_bends.sent[slot] = sent.or(Some(current));
-            return;
+            return false;
         }
         self.slot_bends.sent[slot] = Some(want);
         send_bend(want, mirrors || current.share != want.share, audio, midi);
+        true
     }
 
     /// Where `slot`'s bend goes and at what position, and whether Send MIDI copies it: an internal

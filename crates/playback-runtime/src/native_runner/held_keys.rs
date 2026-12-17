@@ -183,9 +183,11 @@ pub(in crate::native_runner) enum KeyEvent {
         slots: u16,
         spares_keyboard: bool,
     },
-    /// A CC on the internal (`midi` false) or MIDI lane, in order with the notes around it.
+    /// A CC on the internal (`midi` false) or MIDI lane, in order with the notes around it; a
+    /// `lane` one is a tile's X/Y lane value, which rides with the press right after it.
     Control {
         midi: bool,
+        lane: bool,
         event: MusicalEvent,
     },
     /// A Link Bend lane's tile bend for `slot`, a 14-bit share of its range: the runner sends it
@@ -257,8 +259,8 @@ impl HeldKeys {
                     slots,
                     spares_keyboard,
                 } => self.release_where(slots, |key| !(spares_keyboard && key.keyboard), out),
-                KeyEvent::Control { midi: false, event } => out.audio.push(event),
-                KeyEvent::Control { midi: true, event } => out.midi.push(event),
+                KeyEvent::Control { midi, event, .. } if midi => out.midi.push(event),
+                KeyEvent::Control { event, .. } => out.audio.push(event),
                 KeyEvent::LaneBend { .. } | KeyEvent::NextTick => {}
             }
         }

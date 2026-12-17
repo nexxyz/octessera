@@ -278,6 +278,7 @@ mod portable_patch;
 mod portable_patch_samples;
 mod preset_save_as_desktop;
 mod press_changes;
+mod press_lane_values;
 mod recording;
 mod remote_change_cursor;
 mod restart_dialog_snapshots;

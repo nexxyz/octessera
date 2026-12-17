@@ -6,6 +6,7 @@
 use super::catch_up_order::ON_OFF;
 use super::scan_events::{scan_runner, set_actions};
 use super::*;
+use realtime_engine::synth::{BEND_MSB, MIRROR_BEND_MSB};
 
 /// Layer 0 strikes a Hold note on alternate 1/16 steps and ends it on the steps between, with
 /// Retrig 3, so each pulse step has presses and releases to play.
@@ -18,6 +19,17 @@ fn striking_runner() -> NativeRunner {
 
 /// When after the read's stamp each note-on sounds, in pulses.
 fn note_on_pulses(runner: &NativeRunner, messages: &[RunnerMessage]) -> Vec<f64> {
+    pulses_of(runner, messages, |event| {
+        matches!(event, MusicalEvent::NoteOn { .. })
+    })
+}
+
+/// When after the read's stamp each event `picks` sounds, in pulses.
+fn pulses_of(
+    runner: &NativeRunner,
+    messages: &[RunnerMessage],
+    picks: impl Fn(&MusicalEvent) -> bool,
+) -> Vec<f64> {
     let pulse_nanos = 60e9 / (24.0 * runner.clock_bpm());
     let mut at = 0;
     let mut pulses = Vec::new();
@@ -27,7 +39,7 @@ fn note_on_pulses(runner: &NativeRunner, messages: &[RunnerMessage]) -> Vec<f64>
             RunnerMessage::MusicalEvents { events } => pulses.extend(
                 events
                     .iter()
-                    .filter(|event| matches!(event, MusicalEvent::NoteOn { .. }))
+                    .filter(|event| picks(event))
                     .map(|_| at as f64 / pulse_nanos),
             ),
             _ => {}
@@ -98,6 +110,36 @@ fn a_stall_over_an_arp_with_retrig_resumes_in_time_and_every_key_ends() {
         runner.layers[0].link.arp.mode = ArpMode::Up;
         runner
     }));
+}
+
+/// The pulses a stall skips drop each press with its tile's lane values: no filter CC or lane
+/// bend of a press that never sounds goes out ahead of the stall's last pulse.
+#[test]
+fn a_stall_drops_the_lane_values_of_the_presses_it_skips() {
+    let mut runner = striking_runner();
+    runner.instruments[0].kind = InstrumentType::Synth;
+    runner.instruments[0].bend_range = 12;
+    runner.layers[0].link.x.filter_cutoff.enabled = true;
+    runner.layers[0].link.y.bend.enabled = true;
+    runner.rebuild_menu();
+    for _ in 0..6 {
+        internal_pulses(&mut runner, 1);
+    }
+    let messages = internal_pulses(&mut runner, 96);
+    let lane_values = pulses_of(&runner, &messages, |event| {
+        matches!(
+            event,
+            MusicalEvent::Cc {
+                controller: 74 | BEND_MSB | MIRROR_BEND_MSB,
+                ..
+            }
+        )
+    });
+    assert!(!lane_values.is_empty());
+    assert!(
+        lane_values.iter().all(|pulse| *pulse >= 95.0),
+        "{lane_values:?}"
+    );
 }
 
 /// A 2 s stall under an external clock, whose host hands the runtime one clock per message: the

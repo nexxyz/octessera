@@ -6,7 +6,8 @@ use super::modulation::RoutedMusicalEvents;
 use super::{InstrumentType, NativeInstrumentSlot};
 
 /// Within a tick every release of a key plays before any press of it, whatever layer, source or
-/// Delay produced them, so a key that goes dark on one tile as it lights on another sounds.
+/// Delay produced them, so a key that goes dark on one tile as it lights on another sounds; the
+/// press keeps its tile's lane values right before it.
 pub(super) fn releases_before_presses(keys: &mut [KeyEvent]) {
     let mut tick_start = 0;
     for index in 0..keys.len() {
@@ -22,7 +23,8 @@ pub(super) fn releases_before_presses(keys: &mut [KeyEvent]) {
             |earlier| matches!(earlier, KeyEvent::Press(press) if releases(&keys[index], press)),
         );
         if let Some(first) = first_press {
-            keys[tick_start + first..=index].rotate_right(1);
+            let start = lane_values_start(keys, tick_start + first);
+            keys[start..=index].rotate_right(1);
         }
     }
 }
@@ -69,9 +71,12 @@ pub(super) fn dedupe_note_ons(
         match earlier {
             Some(first) if matches!(&keys[first], KeyEvent::Press(other) if merges(other, press, instruments)) =>
             {
+                let start = lane_values_start(keys, index);
                 let KeyEvent::Press(louder) = keys.remove(index) else {
                     unreachable!("checked a press");
                 };
+                keys.drain(start..index);
+                index = start;
                 if let KeyEvent::Press(first) = &mut keys[first] {
                     if louder.sound.velocity() > first.sound.velocity() {
                         *first = louder;
@@ -79,6 +84,33 @@ pub(super) fn dedupe_note_ons(
                 }
             }
             _ => index += 1,
+        }
+    }
+}
+
+/// Where the lane values a tile sent for the press at `index` start: the CCs and bend of its
+/// X/Y lanes right before it.
+fn lane_values_start(keys: &[KeyEvent], index: usize) -> usize {
+    keys[..index]
+        .iter()
+        .rposition(|event| {
+            !matches!(
+                event,
+                KeyEvent::LaneBend { .. } | KeyEvent::Control { lane: true, .. }
+            )
+        })
+        .map_or(0, |earlier| earlier + 1)
+}
+
+/// Removes the presses `drops` picks from `keys`, each with its tile's lane values.
+pub(super) fn drop_presses(keys: &mut Vec<KeyEvent>, drops: impl Fn(&KeyEvent) -> bool) {
+    let mut index = keys.len();
+    while index > 0 {
+        index -= 1;
+        if drops(&keys[index]) {
+            let start = lane_values_start(keys, index);
+            keys.drain(start..=index);
+            index = start;
         }
     }
 }

@@ -261,8 +261,8 @@ impl NativeRunner {
             crate::pulse_stage_profile::lap(PulseStage::Arp);
             if missed && pulse + 1 < pulses || self.external_clock_a_beat_behind() {
                 let strike_nothing = |events: &mut RoutedMusicalEvents| {
-                    events.keys.retain(|key| {
-                        !matches!(key, KeyEvent::Press(_) | KeyEvent::LaneBend { .. })
+                    super::tick_keys::drop_presses(&mut events.keys, |key| {
+                        matches!(key, KeyEvent::Press(_))
                     })
                 };
                 strike_nothing(&mut events);

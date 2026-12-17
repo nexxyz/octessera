@@ -1721,8 +1721,10 @@ is one of the keys under test.
   - When both the X and the Y lane of a kind are on (Velocity, Filter Cutoff, Filter Res, Bend), the
     tile sends the average of the two, one value per kind. Filter Cutoff, Filter Res and Bend send
     with a note-on only, never with its note-off, so a ringing note keeps its sound when its tile
-    goes dark. Switching a lane off (both axes of a kind) forgets its value on the internal slots
-    it reached: Cutoff and Res return to the instrument's own, Bend to the slot's own bend; a MIDI
+    goes dark. They ride with that note-on: a tile that strikes nothing sends none, and when two
+    presses of one key merge, a Delay drops a copy or a long catch-up skips a strike, the lane
+    values of the press that does not sound go with it. Switching a lane off (both axes of a kind)
+    forgets its value on the internal slots it reached: Cutoff and Res return to the instrument's own, Bend to the slot's own bend; a MIDI
     Inst. gets CC74 at 64 and its own bend, and nothing for Res, which has no middle.
   - Each value lane applies its curve after `Grid Offs`: `linear` maps position `t` directly,
     `curve` uses the quadratic ease-in `t²`. Both clamp `t` to `0..1`, hit `From` and `To` exactly,

@@ -76,8 +76,8 @@ pub(in crate::native_runner) fn shape_routed_velocities(
 }
 
 /// Pushes the filter controls and the bend `sense`'s X/Y lanes send for `intent`'s tile on
-/// `slot`. A MIDI Drum, which never bends, an Off slot and a slot that plays nothing get no
-/// bend.
+/// `slot`, ahead of the press they ride with. A MIDI Drum, which never bends, an Off slot and a
+/// slot that plays nothing get no bend.
 pub(in crate::native_runner) fn push_lane_controls(
     out: &mut RoutedMusicalEvents,
     instruments: &[NativeInstrumentSlot],
@@ -88,7 +88,7 @@ pub(in crate::native_runner) fn push_lane_controls(
     let route = instrument_route(instruments, slot);
     let channel = midi_event_channel(instruments, slot);
     for event in cc_events_from_intent(intent, sense, channel) {
-        push_control(out, route, event);
+        push_control(out, route, event, true);
     }
     let bends = !matches!(route, InstrumentRoute::Muted)
         && instruments

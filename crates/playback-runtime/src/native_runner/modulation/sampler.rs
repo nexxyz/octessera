@@ -84,7 +84,10 @@ impl RoutedMusicalEvents {
         instruments: &[super::super::NativeInstrumentSlot],
     ) -> Self {
         crate::native_runner::note_gate::land_presses(&mut self.keys, instruments, 120.0);
-        held.play(std::mem::take(&mut self.keys), &mut self);
+        let keys = std::mem::take(&mut self.keys)
+            .into_iter()
+            .filter(|key| !matches!(key, KeyEvent::LaneBend { .. }));
+        held.play(keys, &mut self);
         self
     }
 }
@@ -149,11 +152,10 @@ pub(in crate::native_runner) fn apply_sampler_assignments_for_instruments_routed
             ),
             _ => None,
         };
-        // The Arp sends a press's filter controls with each of its turns.
-        let arp_takes =
-            press.is_some() && sense.is_some_and(|sense| sense.arp.mode != ArpMode::None);
-        let note_on = matches!(event, MusicalEvent::NoteOn { .. });
-        if let Some(sense) = sense.filter(|_| !arp_takes && note_on) {
+        // The lane values ride with the press they come before; the Arp sends them with each of
+        // its turns instead.
+        let arp_takes = sense.is_some_and(|sense| sense.arp.mode != ArpMode::None);
+        if let Some(sense) = sense.filter(|_| press.is_some() && !arp_takes) {
             push_lane_controls(&mut routed, instruments, intent, channel, sense);
         }
         match *event {
@@ -172,7 +174,7 @@ pub(in crate::native_runner) fn apply_sampler_assignments_for_instruments_routed
             MusicalEvent::Cc { .. } => {
                 let mut event = event.clone();
                 set_event_channel(&mut event, midi_event_channel(instruments, channel));
-                push_control(&mut routed, route, event);
+                push_control(&mut routed, route, event, false);
             }
         }
     }
@@ -419,16 +421,22 @@ fn route_event_without_intent(
     if matches!(route, InstrumentRoute::ExternalMidi) {
         set_event_channel(&mut event, midi_event_channel(instruments, channel));
     }
-    push_control(out, route, event);
+    push_control(out, route, event, false);
 }
 
-fn push_control(out: &mut RoutedMusicalEvents, route: InstrumentRoute, event: MusicalEvent) {
+/// Pushes `event` on `route`'s lane; `lane` marks a tile's X/Y lane value.
+fn push_control(
+    out: &mut RoutedMusicalEvents,
+    route: InstrumentRoute,
+    event: MusicalEvent,
+    lane: bool,
+) {
     let midi = match route {
         InstrumentRoute::InternalAudio => false,
         InstrumentRoute::ExternalMidi => true,
         InstrumentRoute::Muted => return,
     };
-    out.keys.push(KeyEvent::Control { midi, event });
+    out.keys.push(KeyEvent::Control { midi, lane, event });
 }
 
 pub(in crate::native_runner) fn event_channel(event: &MusicalEvent) -> u8 {

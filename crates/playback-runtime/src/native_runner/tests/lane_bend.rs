@@ -164,8 +164,8 @@ fn an_internal_slots_lane_bend_follows_its_bend_range_and_its_send_midi_copy() {
         if range == 0 {
             assert_eq!(
                 (pair(128, 129), copied),
-                (None, Some(8192)),
-                "nothing bends"
+                (None, None),
+                "nothing bends and no copy goes out"
             );
             continue;
         }

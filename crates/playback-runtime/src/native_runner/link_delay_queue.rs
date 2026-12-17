@@ -10,6 +10,7 @@ use super::held_keys::{KeyEvent, KeyPress};
 use super::link_step_span::{StepSpan, POSITIONS_PER_PULSE};
 use super::live_keys::LiveFinger;
 use super::modulation::RoutedMusicalEvents;
+use super::tick_keys::drop_presses;
 use super::{
     DelayedRoutedEvents, NativeRunner, RuntimeTransportState, SyncSource, INSTRUMENT_COUNT,
 };
@@ -40,23 +41,6 @@ fn pressed_tile(event: &KeyEvent) -> Option<(usize, usize)> {
     match event {
         KeyEvent::Press(press) => in_tables(usize::from(press.origin?), usize::from(press.slot)),
         _ => None,
-    }
-}
-
-/// Removes the presses `drops` picks from `keys`, each with the lane bend its tile sent just
-/// before it.
-fn drop_presses(keys: &mut Vec<KeyEvent>, drops: impl Fn(&KeyEvent) -> bool) {
-    let mut index = keys.len();
-    while index > 0 {
-        index -= 1;
-        if !drops(&keys[index]) {
-            continue;
-        }
-        keys.remove(index);
-        if index > 0 && matches!(keys[index - 1], KeyEvent::LaneBend { .. }) {
-            index -= 1;
-            keys.remove(index);
-        }
     }
 }
 
