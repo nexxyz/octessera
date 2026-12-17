@@ -165,7 +165,7 @@ const ADDED_RUNTIME_KEYS: &[AddedKey] = &[
     AddedKey {
         kinds: PATCH_DOCUMENTS,
         path: &["instruments", "*", "vibrato", "rateNote"],
-        default: || super::vibrato::NativeVibrato::default().payload()["rateNote"].take(),
+        default: || Value::from(super::vibrato::RATE_NOTE_ROW.default),
     },
     AddedKey {
         kinds: PATCH_DOCUMENTS,

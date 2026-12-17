@@ -12,7 +12,10 @@ use serde_json::json;
 pub(crate) const ENABLED_FIELD: &str = "vibrato.enabled";
 pub(crate) const RATE_MODE_FIELD: &str = "vibrato.rateMode";
 pub(crate) const PHASE_LOCK_FIELD: &str = "vibrato.phaseLock";
-const RATE_NOTE_FIELD: &str = "vibrato.rateNote";
+
+/// Rate Note, an index into `LFO_PERIOD_OPTIONS` from 1/32T to 1/1, 1/16 to start.
+pub(crate) const RATE_NOTE_ROW: ShapingRow =
+    row(&["rateNote"], "Rate Note", (0, 11), 1, 3, Stepped);
 
 /// Depth in cents, Rate in hundredths of a hertz (as the FX Rate rows), Rate Note an index into
 /// `LFO_PERIOD_OPTIONS` from 1/32T to 1/1, Delay in ms and Phase in degrees; the engine clamps to
@@ -20,7 +23,7 @@ const RATE_NOTE_FIELD: &str = "vibrato.rateNote";
 pub(crate) const VIBRATO_ROWS: [ShapingRow; 5] = [
     row(&["depthCents"], "Depth", (0, 100), 1, 20, Live),
     row(&["rateHz"], "Rate", (50, 1200), 10, 550, Live),
-    row(&["rateNote"], "Rate Note", (0, 11), 1, 3, Stepped),
+    RATE_NOTE_ROW,
     row(&["delayMs"], "Delay", (0, 2000), 10, 0, Stepped),
     row(&["phaseDeg"], "Phase", (0, 360), 5, 0, Stepped),
 ];
@@ -77,12 +80,15 @@ impl NativeVibrato {
         payload
     }
 
-    /// The payload as the engine takes it: Rate Note as the clock pulses it plays.
+    /// The payload as the engine takes it: each note row as the clock pulses it plays.
     pub(crate) fn engine_payload(&self) -> Value {
         let mut payload = self.payload();
+        let group = rate_group();
         if let Value::Object(fields) = &mut payload {
-            if let Some(note) = fields.remove("rateNote").and_then(|note| note.as_i64()) {
-                fields.insert("ratePulses".into(), Value::from(note_pulses(note)));
+            for (note, pulses) in group.note.iter().zip(group.pulses) {
+                if let Some(index) = fields.remove(*note).and_then(|index| index.as_i64()) {
+                    fields.insert((*pulses).into(), Value::from(note_pulses(index)));
+                }
             }
         }
         payload
@@ -164,16 +170,20 @@ pub(crate) fn switch_value(field: &str, value: &Value) -> Option<bool> {
 /// The engine command setting `field` (`vibrato.rateHz`) of slot `index`; On, Rate Mode and
 /// Phase Lock take `1` or `0`, and Rate Note goes out as the clock pulses it plays.
 pub(crate) fn vibrato_audio_command(index: usize, field: &str, value: f32) -> RuntimeAudioCommand {
-    let (path, value) = if field == RATE_NOTE_FIELD {
-        let pulses = note_pulses(i64::from(value.round() as i32));
-        ("vibrato.ratePulses", pulses as f32)
-    } else {
-        (field, value)
+    let pulses = field
+        .strip_prefix("vibrato.")
+        .and_then(|row| rate_group().pulses_key(row));
+    let (path, value) = match pulses {
+        Some(pulses) => (
+            format!("vibrato.{pulses}"),
+            note_pulses(i64::from(value.round() as i32)) as f32,
+        ),
+        None => (field.to_string(), value),
     };
     RuntimeAudioCommand::SetVibratoParam {
         instrument_slot: index,
         generation: 0,
-        path: path.into(),
+        path,
         value,
     }
 }
