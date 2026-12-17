@@ -323,7 +323,8 @@ Live Show Mode > End, MIDI port rows, and Bluetooth rows run without confirmatio
   switched on, it toasts `MIDI Out failed` (or `MIDI In failed`) and that list shows no `▸`
   until its next port list or a pick that connects. A picked port stays picked while its device is
   gone and reconnects when it comes back; if that reconnect fails, it toasts `MIDI Out lost` (or
-  `MIDI In lost`) and keeps its `▸`.
+  `MIDI In lost`) and keeps its `▸`. A `USB MIDI` gadget direction that goes away and does not
+  come back within its checks toasts `MIDI Out lost` (or `MIDI In lost`) the same way.
   A Panic the host fails to send toasts `MIDI panic failed` and leaves the marks alone. A pick
   or Disconnect saves System as soon as the host reports the new port, like any other System
   preference and whether or not `Auto Save` is on; port IDs stay local.
