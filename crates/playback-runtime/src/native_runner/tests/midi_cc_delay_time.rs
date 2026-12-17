@@ -234,4 +234,24 @@ fn a_mapped_rate_mode_back_to_hz_keeps_the_rate_its_note_played() {
     assert_eq!(params["rateHz"], 2.0, "a 1/4 at 120 BPM");
     let rate_hz = realtime_engine::synth::FxParamId::RateHz;
     assert_eq!(sent_fx_param(&sent, rate_hz), Some(2.0), "{sent:?}");
+
+/// A Play FX length's sibling of the bus Delay case: a CC held on Tape Stop's Stop while the
+/// Time Mode plays notes lands on Stop when the Mode goes back to ms, over the note's time.
+#[test]
+fn a_held_cc_on_a_tape_stop_stop_lands_when_time_mode_goes_back_to_ms() {
+    use super::tempo_modulation::{set_menu_enum, set_menu_number};
+    let mut runner = midi_runner();
+    set_menu_enum(&mut runner, "play.fx.type", "tape_stop");
+    press_key(&mut runner, "midiCc.0.target.play.fx.tape_stop.stopMs");
+    set_menu_number(&mut runner, "play.fx.tape_stop.timeMode", 1);
+    send_cc_bytes(&mut runner, &[[0xB0, 1, 127]]);
+    assert_eq!(runner.play_fx_selected.params["stopMs"], 2_000);
+
+    set_menu_number(&mut runner, "play.fx.tape_stop.timeMode", 0);
+
+    assert_eq!(
+        runner.play_fx_selected.params["stopMs"], 2_000,
+        "the held CC wins over the note's 500 ms"
+    );
+    assert_eq!(runner.play_fx_selected.params["startMs"], 250);
 }
