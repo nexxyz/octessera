@@ -334,8 +334,8 @@ Aux mappings modal:
   Lock off a Note-mode LFO runs free at its note's speed, from where it is. Hz mode is unchanged.
   An instrument Vibrato in Note mode with Phase Lock on follows the same rule in every voice, with
   Phase as its offset from the beat (0 the sine's middle heading up): each note starts on the
-  beat, and a Rate Mode, Rate Note or Phase Lock change while it sounds, or a return into its
-  0.5..12 Hz range, glides it onto the beat the same way.
+  beat, and a Rate Mode, Rate Note, Phase or Phase Lock change while it sounds, or a return into
+  its 0.5..12 Hz range, glides it onto the beat the same way.
 - Late pulses: when the runtime falls behind and catches up several pulses in one read, every
   pulse still advances behaviors, Arp clocks, the Looper, LFOs, modulation and random draws, and
   plays its releases. When a read catches up more than a beat, no pulse before its last strikes
@@ -1731,9 +1731,11 @@ is one of the keys under test.
 - Everything else switches at once: envelope times and sustain, waveforms, octaves, filter and FX
   types, FM Ratio and Fine, values a voice reads only when it starts (Pluck pick, dispersion, and
   body; drum per-sound values; Sampler Tune, Gain, Velocity, Env Amount, Key Tracking, and
-  envelope stages before Release; instrument Vibrato Delay and Phase; instrument Glide and
-  Unison), FX Rates, Attack and Release, Glitch Chance and Slice, every Mode row, note row and
-  Phase Lock, Bitcrusher Bits and Downsample,
+  envelope stages before Release; instrument Vibrato Delay, and Phase unless the Vibrato is in
+  Note mode with Phase Lock on, where a Phase edit moves the sounding notes' wobble and eases
+  them onto it as a Rate Note change does; instrument Glide and Unison), FX Rates, Attack and
+  Release, Glitch Chance and Slice, every Mode row, note row and Phase Lock, Bitcrusher Bits and
+  Downsample,
   and instrument Vibrato Enabled, Depth and Rate (each voice moves its vibrato pitch once per
   render block anyway).
 - Delay Time, in ms or as a note (up to 6 s, a 1/1 at 40 BPM), glides to a new value like tape
