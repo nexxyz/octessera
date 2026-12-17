@@ -50,8 +50,9 @@ Then, in roughly the order you'll want them:
 - [Play pages](play.md): Mix, Faders, the performance view and Play FX.
 - [Changing the sound](sound.md): instruments, factory sounds, the mixer, FX
   buses and Global FX, and a patch to try. Tempo sync lives here (Vibrato and the bus
-  effects, with Phase Lock to keep them on the beat) and in the
-  [Play FX](play.md) tiles: look for the **Rate Mode** and **Time Mode** rows.
+  effects, where Phase Lock keeps the LFO effects and Vibrato on the beat) and in the
+  [Play FX](play.md) tiles: look for the **Rate Mode**, **Time Mode** and
+  similar Mode rows.
 - [Saving your music](saving.md): patches, presets, the startup patch and
   Auto Save.
 - [Link: going deeper](link.md): which tile changes become notes, scanning,

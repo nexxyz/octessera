@@ -17,6 +17,8 @@ pub(super) fn apply_vibrato_menu_key(
         .contains(&field)
         .then(|| runner.menu.value_for_key(key));
     let number = runner.menu.number_for_key(key);
+    let bpm = runner.note_timed_bpm();
+    let mut kept_rate = None;
     let Some(vibrato) = runner
         .instruments
         .get_mut(index)
@@ -30,6 +32,7 @@ pub(super) fn apply_vibrato_menu_key(
                 "true" | "false" => Value::Bool(value == "true"),
                 _ => Value::String(value),
             };
+            kept_rate = vibrato.keep_note_rate(field, &value, bpm);
             let Some(stored) = vibrato.set_switch(field, &value) else {
                 return false;
             };
@@ -50,6 +53,9 @@ pub(super) fn apply_vibrato_menu_key(
     };
     if field == RATE_MODE_FIELD {
         runner.show_instrument_rows_keeping_cursor(index);
+    }
+    if let Some(rate) = kept_rate {
+        runner.queue_audio_command(vibrato_audio_command(index, "vibrato.rateHz", rate));
     }
     if !runner.rebase_and_recompose_modulation_key(key) {
         runner.queue_audio_command(vibrato_audio_command(index, field, stored));

@@ -221,6 +221,75 @@ fn a_held_cc_on_an_instrument_vibrato_rate_lands_when_a_mapped_rate_mode_goes_ba
     );
 }
 
+fn vibrato_in_note_mode_with_ccs() -> NativeRunner {
+    let mut runner = midi_runner();
+    runner.instruments[0].kind = InstrumentType::Synth;
+    runner.instruments[0].vibrato.enabled = true;
+    runner.instruments[0]
+        .vibrato
+        .set_number("vibrato.rateNote", 7.0);
+    runner.rebuild_menu();
+    super::tempo_modulation::map_cc(&mut runner, 0, "instruments.0.vibrato.rateHz");
+    runner.rebuild_menu();
+    super::tempo_modulation::map_cc(&mut runner, 1, "instruments.0.vibrato.rateMode");
+    runner.instruments[0].vibrato.by_note = true;
+    runner.rebuild_menu();
+    runner
+}
+
+fn sent_vibrato_rates(sent: &[RuntimeAudioCommand]) -> Vec<f32> {
+    sent.iter()
+        .filter_map(|command| match command {
+            RuntimeAudioCommand::SetVibratoParam { path, value, .. }
+                if path == "vibrato.rateHz" =>
+            {
+                Some(*value)
+            }
+            _ => None,
+        })
+        .collect()
+}
+
+/// The menu sibling: a CC held on Rate lands when the Rate Mode menu row goes back to Hz.
+#[test]
+fn a_held_cc_on_an_instrument_vibrato_rate_lands_when_the_rate_mode_menu_goes_back_to_hz() {
+    let mut runner = vibrato_in_note_mode_with_ccs();
+    send_cc_bytes(&mut runner, &[[0xB0, 1, 127]]);
+    assert_eq!(
+        runner.instruments[0].vibrato.number("vibrato.rateHz"),
+        Some(550.0)
+    );
+
+    super::tempo_modulation::set_menu_enum(&mut runner, "instruments.0.vibrato.rateMode", "Hz");
+
+    assert!(!runner.instruments[0].vibrato.by_note);
+    assert_eq!(
+        runner.instruments[0].vibrato.number("vibrato.rateHz"),
+        Some(1200.0)
+    );
+}
+
+/// Back to Hz with nothing held, Rate keeps the speed its note played: a 1/4 at 120 BPM is 2 Hz,
+/// sent to the engine once.
+#[test]
+fn a_vibrato_back_in_hz_keeps_the_rate_its_note_played_by_menu_and_by_mapped_mode() {
+    let mut runner = vibrato_in_note_mode_with_ccs();
+    super::tempo_modulation::set_menu_enum(&mut runner, "instruments.0.vibrato.rateMode", "Hz");
+    assert_eq!(
+        runner.instruments[0].vibrato.number("vibrato.rateHz"),
+        Some(200.0)
+    );
+
+    let mut runner = vibrato_in_note_mode_with_ccs();
+    let sent = send_one_cc(&mut runner, [0xB0, 2, 0]);
+    assert!(!runner.instruments[0].vibrato.by_note);
+    assert_eq!(
+        runner.instruments[0].vibrato.number("vibrato.rateHz"),
+        Some(200.0)
+    );
+    assert_eq!(sent_vibrato_rates(&sent), [200.0], "{sent:?}");
+}
+
 fn tremolo_with_a_cc_on(field: &str, params: serde_json::Value) -> NativeRunner {
     let mut runner = midi_runner();
     runner.fx_buses[0].slots[0].fx_type = "tremolo".into();

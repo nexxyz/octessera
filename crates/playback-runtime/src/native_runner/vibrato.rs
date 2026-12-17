@@ -137,6 +137,21 @@ impl NativeVibrato {
         vibrato_row(field).map(|(index, _)| f64::from(self.values[index]))
     }
 
+    /// A Rate Mode switch from Note back to Hz writes the rate the note played at `bpm` into Rate,
+    /// as on a bus slot, so the speed stays put; returns the Rate to send the engine when it moved.
+    pub(crate) fn keep_note_rate(&mut self, field: &str, value: &Value, bpm: f64) -> Option<f32> {
+        if field != RATE_MODE_FIELD || !self.by_note || switch_value(field, value) != Some(false) {
+            return None;
+        }
+        let values = self.values;
+        let note_index =
+            |note: &str| vibrato_row(&format!("vibrato.{note}")).map(|(i, _)| i64::from(values[i]));
+        let (fixed, played) = rate_group().fixed_from_notes(note_index, bpm).next()?;
+        let (index, row) = vibrato_row(&format!("vibrato.{fixed}"))?;
+        let kept = clamp_row(row, played * 100.0);
+        (std::mem::replace(&mut self.values[index], kept) != kept).then_some(kept as f32)
+    }
+
     /// Stores a switch row's value, On or Phase Lock `true` or `false`, Rate Mode its unit or
     /// `note` (or 0 or 1); the engine value it sends when it changed.
     pub(crate) fn set_switch(&mut self, field: &str, value: &Value) -> Option<Option<f32>> {

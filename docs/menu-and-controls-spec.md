@@ -1627,7 +1627,7 @@ is one of the keys under test.
   Duck's `Release`, an instrument Vibrato's `Rate`, a Play FX's Hz or ms rows) is not stale: a binding to it shows the stored
   value in its toast, and a turn, CC, X/Y slot, LFO or Fader on it changes nothing, in the sound
   or the patch, until the Mode goes back to Hz or ms, when the value held there lands at once.
-  An auto-mapped Aux turn takes the row the Mode shows instead (see the FX slot layouts).
+  An auto-mapped FX Aux turn takes the row the Mode shows instead (see the FX slot layouts).
 - A Sampler shows only the selected slot's `Start` and `Loop`, but a binding to another slot's
   is not stale either: its turn moves that slot and goes live as a menu edit does, and its toast
   names the slot (`I1 S3 Start`), as the pickers do (`S3 Start`).
@@ -1747,8 +1747,8 @@ is one of the keys under test.
   Downsample,
   and instrument Vibrato Enabled, Depth and Rate (each voice moves its vibrato pitch once per
   render block anyway).
-- Delay Time, in ms or as a note (up to 6 s, a 1/1 at 40 BPM), glides to a new value like tape
-  on a 50 ms curve whenever it changes live: a menu edit, a tempo change in note mode, Aux, a
+- Bus Delay and Dub Throw Time, in ms or as a note (a bus Delay up to 6 s, a 1/1 at 40 BPM),
+  glides to a new value like tape on a 50 ms curve whenever it changes live: a menu edit, a tempo change in note mode, Aux, a
   Fader, or modulation. A patch or config load lands on its Time at once. Either way the echoes
   already in the line keep playing.
 - Patch and config loads, slot rebuilds, and instrument type changes land on their values without

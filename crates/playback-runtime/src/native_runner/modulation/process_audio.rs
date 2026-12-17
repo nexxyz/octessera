@@ -49,6 +49,7 @@ pub(super) fn queue_changed_instrument_commands(
         {
             continue;
         }
+        // Skipped outright: a field with no command would resend the whole slot config.
         if field == "bend" || instrument.vibrato.silences(field) {
             continue;
         }
