@@ -293,4 +293,6 @@ pub(super) fn voice_pitch_st(
 }
 
 #[cfg(test)]
+mod note_rate_tests;
+#[cfg(test)]
 mod tests;
