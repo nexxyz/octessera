@@ -2245,9 +2245,11 @@ Keys (instruments in either Note Mode):
   hits' tile pitch. `Unison` (Synth, FM, Plucked; `instruments.N.unison`, Voices 1..4, default 1
   = off, Detune 0..50 c, default 12) sounds each note as Voices copies spaced evenly over Detune
   cents, centered on the note, each at `1/sqrt(Voices)` of the note's level so the stack plays
-  about as loud as one note. Synth and FM copies start at their own oscillator phases, picked so
-  the stack also adds up about as loud as one note where the copies never drift apart (within
-  0.7 dB for a sine, saw, square or triangle at Detune 0), Plucked
+  about as loud as one note. Synth and FM copies start at their own oscillator phases, picked for
+  Detune 0, where the copies never drift apart: 3 or 4 copies of a sine, saw, square, triangle
+  or default FM note stay within 1 dB of one note with none of the first 8 harmonics more than
+  3 dB down; 2 copies start nearly together and play up to 3 dB louder, since any pair of phases
+  that keeps a sine within 1 dB cuts its second harmonic by more than 8 dB. Plucked
   copies from their own pluck noise (the same on every render). All copies sit at the slot's pan:
   width comes from a Chorus or a bus's own spread. The copies are voices of the slot's limit of
   8 and of the shared budget: at 4 Voices a two-note chord fills the slot, and a bigger chord

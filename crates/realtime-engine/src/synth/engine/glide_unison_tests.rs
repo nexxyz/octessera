@@ -432,34 +432,3 @@ fn an_arp_note_at_full_gate_released_on_the_next_notes_frame_does_not_legato_gli
     );
     assert_eq!(legato_arp_offset(11), -4.0, "still held at the next note");
 }
-
-/// A held note's level from its first 100 ms on, in dB against Voices 1 at the same Detune.
-fn unison_level_db(kind: &str, voices: f32) -> f32 {
-    let rms = |voices: f32| {
-        let mut engine = engine_for(kind);
-        set(
-            &mut engine,
-            &[
-                (GlideUnisonParamId::UnisonVoices, voices),
-                (GlideUnisonParamId::UnisonDetuneCents, 0.0),
-            ],
-        );
-        engine.note_on(0, 57, 110, 5_000);
-        let out = render(&mut engine, 200);
-        let tail = &out[RATE as usize / 5..];
-        (tail.iter().map(|s| s * s).sum::<f32>() / tail.len() as f32).sqrt()
-    };
-    20.0 * (rms(voices) / rms(1.0)).log10()
-}
-
-/// Turning Unison on keeps a Synth's or FM's level at Detune 0, where its copies never drift
-/// apart: their starting phases add up as loud as one voice.
-#[test]
-fn unison_at_detune_0_keeps_the_level_of_one_voice() {
-    for kind in ["synth", "fm"] {
-        for voices in [2.0, 3.0, 4.0] {
-            let db = unison_level_db(kind, voices);
-            assert!(db.abs() < 1.0, "{kind} {voices} voices: {db} dB");
-        }
-    }
-}

@@ -68,15 +68,17 @@ impl UnisonConfig {
     }
 }
 
-/// The oscillator phase, in turns, copy `copy` of `copies` starts at: no two copies start
-/// together, every render repeats, and the copies add up about as loud as one voice (within
-/// 0.7 dB for a sine, saw, square or triangle), so at a low Detune, where they drift apart only
-/// slowly, turning Unison on keeps the level its `1/sqrt(Voices)` gain is made for.
+/// The oscillator phase, in turns, copy `copy` of `copies` starts at. Every render repeats, and
+/// at Detune 0, where the copies never drift apart, 3 or 4 copies of a sine, saw, square,
+/// triangle or default FM note come out within 1 dB of one voice, with none of its first 8
+/// harmonics more than 3 dB down. Two copies at one pitch cannot have both: any pair of phases
+/// that keeps a sine within 1 dB cuts its second harmonic by more than 8 dB, so a pair starts
+/// nearly together and plays up to 3 dB louder.
 pub(super) fn copy_phase(copy: usize, copies: usize) -> f32 {
     const PHASES: [[f32; 4]; 3] = [
-        [0.0, 0.25, 0.0, 0.0],
-        [0.0, 0.15, 0.37, 0.0],
-        [0.0, 0.15, 0.3, 0.45],
+        [0.0, 0.04, 0.0, 0.0],
+        [0.0, 0.025, 0.35, 0.0],
+        [0.0, 0.16, 0.17, 0.51],
     ];
     PHASES
         .get(copies.wrapping_sub(2))
