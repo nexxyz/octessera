@@ -335,9 +335,9 @@ fn a_locked_tremolo_under_a_tempo_sweep_never_steps() {
     );
 }
 
-/// A Rate Note, Phase Lock, Phase or Rate Mode change while a locked Tremolo, Chorus or Flanger plays
-/// glides it to its new grid: no block moves its phase more than its rate plus the 2 Hz glide, so
-/// its gain or delay read never steps, and it ends on the grid.
+/// A Rate Note, Phase Lock, Phase or Rate Mode change while a locked Tremolo, Chorus or Flanger
+/// plays glides it to its new grid: no block moves its phase more than its rate plus the 2 Hz
+/// glide, so its gain or delay read never steps, and it ends on the grid.
 #[test]
 fn a_locked_lfo_glides_to_its_grid_after_a_note_lock_phase_or_mode_change() {
     let block_turns = BLOCK as f64 / f64::from(SAMPLE_RATE);

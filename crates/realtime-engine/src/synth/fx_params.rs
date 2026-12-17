@@ -1,4 +1,5 @@
-use super::fx_param::{clamp_fx_param, fx_param_range, FxParamId};
+use super::fx_param::FxParamId;
+use super::fx_param_ranges::{clamp_fx_param, fx_param_range};
 use super::types::FxBusSlotConfig;
 use serde::de::IntoDeserializer;
 use serde::Deserialize;
@@ -353,7 +354,7 @@ fn time_sync(
         mode: u8::from(ranged(mode_key, mode_id) >= 0.5),
         pulses: ranged(pulses_key, pulses_id).round(),
         lock: false,
-        phase_deg: 0.0,
+        phase_deg: 270.0,
     }
 }
 

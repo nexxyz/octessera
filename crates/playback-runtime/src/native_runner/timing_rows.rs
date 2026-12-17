@@ -272,11 +272,15 @@ pub(crate) fn timing_group(
     timing_groups(section, kind).find(|group| group.rows().any(|row| row == field))
 }
 
-/// Whether `field` is a Mode, note or Phase Lock row of any type's timing group in `section`.
+/// Whether `field` is a Mode, note, Phase Lock or Phase row of any type's timing group in
+/// `section`.
 pub(crate) fn is_switch_row(section: TimingSection, field: &str) -> bool {
     TIMING_GROUPS.iter().any(|group| {
         group.section == section
-            && (group.mode == field || group.note.contains(&field) || group.lock == Some(field))
+            && (group.mode == field
+                || group.note.contains(&field)
+                || group.lock == Some(field)
+                || group.phase == Some(field))
     })
 }
 

@@ -547,12 +547,13 @@ Instrument rows offered as modulation, XY, and Aux targets:
   0.02..20 Hz on the others; Slice 5..500 ms; Release 1..5000 ms). Switching back to Hz or ms
   writes the rate or time the note played at the clock's tempo into the fixed row once, so what
   you hear stays put. `Phase Lock` [Off | On] (`phaseLock`, default On) shows under `Rate Note` in
-  note mode only and pins the LFO's phase to the beat, the low point of what it moves on each
-  multiple of its note (see Phase Lock in the spec). `Phase` [0..360] deg step 5 (`phaseDeg`,
-  default 270) shows under it only while Phase Lock is on in note mode, and sets where in its
-  wave the LFO sits on the beat, read as the instrument Vibrato's Phase: 0 the middle rising, 90
-  the top, 270 the bottom (the low point, as before the row existed); an edit eases the LFO onto
-  its new grid. Turning Phase Lock off hides it in place, as Rate Mode swaps its rows, and a
+  note mode only and pins the LFO's phase to the beat, at its Phase (default the low point of
+  what it moves) on each multiple of its note (see Phase Lock in the spec). `Phase` [0..360] deg
+  step 5 (`phaseDeg`, default 270) shows under it only while Phase Lock is on in note mode, and
+  sets where in its wave the LFO sits on the beat, read as the instrument Vibrato's Phase: 0 the
+  middle rising, 90 the top, 270 the bottom (the low point, as before the row existed). Vibrato,
+  Chorus and Flanger move a delay time, so 90 is their longest delay and their pitch is highest
+  at 180 and lowest at 0. An edit eases the LFO onto its new grid. Turning Phase Lock off hides it in place, as Rate Mode swaps its rows, and a
   binding to it then follows the hidden-row rule. The Mode,
   note, Phase Lock and Phase rows are mapping targets like the Delay's (no LFO; Phase takes whole
   steps like the instrument Vibrato's); an Aux turn on `Rate`,

@@ -198,40 +198,57 @@ pub(crate) fn every_synced_bus_fx_swaps_its_rows_and_starts_on_its_note_default(
     }
 }
 
-/// A Phase turn from its 270 default saves whole degrees in Vibrato Phase's coarse steps, shows
-/// them as it does and sends the engine the
-/// new offset live, without rebuilding the slot; the patch keeps it through a save and a load.
+/// A Phase turn from its 270 default moves as the same turn on an instrument Vibrato's Phase at
+/// 270 does, shows whole degrees as it does and sends the engine the new offset live, without
+/// rebuilding the slot; the patch keeps it through a save and a load.
 #[test]
 pub(crate) fn phase_edits_save_send_and_reload() {
+    let turn = json!({ "type": "encoder_turn", "delta": 1, "id": "main" });
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     let _ = runner.messages_with_snapshot().unwrap();
+    let vibrato_phase = "instruments.0.vibrato.phaseDeg";
+    assert!(runner.instruments[0]
+        .vibrato
+        .set_number("vibrato.phaseDeg", 270.0));
+    runner.rebuild_menu();
+    assert!(runner.menu.focus_item_key(vibrato_phase));
+    runner.menu.state.editing = true;
+    device_input(&mut runner, turn.clone());
+    let expected = runner.instruments[0]
+        .vibrato
+        .number("vibrato.phaseDeg")
+        .unwrap() as i32;
+    assert_ne!(expected, 270);
+    runner.menu.state.editing = false;
+
     set_bus_tremolo(&mut runner, json!({ "rateMode": 1, "rateNote": 7 }));
     assert!(runner.menu.focus_item_key(PHASE));
     runner.menu.state.editing = true;
-    let messages = device_input(
-        &mut runner,
-        json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
-    );
-    assert_eq!(runner.fx_buses[0].slots[0].params["phaseDeg"], 290);
-    assert!(sent_params(&messages).contains(&(FxParamId::PhaseDeg, 290.0)));
+    let messages = device_input(&mut runner, turn);
+    assert_eq!(runner.fx_buses[0].slots[0].params["phaseDeg"], expected);
+    assert!(sent_params(&messages).contains(&(FxParamId::PhaseDeg, expected as f32)));
     assert!(!messages.iter().any(|message| matches!(
         message,
         RunnerMessage::AudioCommands { commands }
             if commands.iter().any(|command| matches!(command, RuntimeAudioCommand::SetFxBusSlot { .. }))
     )));
     assert_eq!(
-        crate::native_menu::format_values::format_display_value(Some(PHASE), 290),
-        "290deg"
+        crate::native_menu::format_values::format_display_value(Some(PHASE), expected),
+        crate::native_menu::format_values::format_display_value(Some(vibrato_phase), expected),
+    );
+    assert_eq!(
+        crate::native_menu::format_values::format_display_value(Some(PHASE), 90),
+        "90deg"
     );
 
     let saved = runner.config_payload();
     let tremolo = &saved["runtimeConfig"]["mixer"]["buses"][0]["slot1"]["tremolo"];
-    assert_eq!(tremolo["phaseDeg"], 290);
+    assert_eq!(tremolo["phaseDeg"], expected);
     let mut reloaded = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     reloaded.apply_config_payload(saved).unwrap();
-    assert_eq!(reloaded.fx_buses[0].slots[0].params["phaseDeg"], 290);
+    assert_eq!(reloaded.fx_buses[0].slots[0].params["phaseDeg"], expected);
     assert!(reloaded.menu.focus_item_key(PHASE));
-    assert_eq!(reloaded.menu.number_for_key(PHASE), Some(290));
+    assert_eq!(reloaded.menu.number_for_key(PHASE), Some(expected));
 }
 
 /// A patch saved before the Phase row loads its locked LFO at Phase 270, the low point on the beat

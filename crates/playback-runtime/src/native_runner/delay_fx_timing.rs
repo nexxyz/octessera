@@ -7,9 +7,9 @@ use super::timing_rows::{timing_group, TimingSection};
 use super::NativeRunner;
 
 impl NativeRunner {
-    /// A mapped timing Mode or note row on bus FX slot `slot_index`, stored as its menu edit
-    /// stores it, with the rows a Mode or Phase Lock change shows redrawn; true when it changed. The modulation
-    /// sends the slot its new mode or note as a live parameter.
+    /// A mapped timing Mode, note, Phase Lock or Phase row on bus FX slot `slot_index`, stored as
+    /// its menu edit stores it, with the rows a Mode or Phase Lock change shows redrawn; true when
+    /// it changed. The modulation sends the slot its new value as a live parameter.
     pub(super) fn apply_fx_timing_binding(
         &mut self,
         bus_index: usize,

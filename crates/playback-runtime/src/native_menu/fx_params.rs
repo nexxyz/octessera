@@ -3,7 +3,7 @@ use super::{
     bool_item, enum_item_from_strings, number_item, NativeMenuItem, NativeMenuValue, NumberCurve,
 };
 use crate::native_runner::fx_param_specs::{fx_param_specs, FxParam};
-use crate::native_runner::timing_rows::{timing_group, TimingGroup, TimingSection};
+use crate::native_runner::timing_rows::{lock_value, timing_group, TimingGroup, TimingSection};
 use realtime_engine::synth::MOD_DELAY_MAX_MS;
 
 pub(super) fn fx_param_items(
@@ -42,10 +42,7 @@ pub(crate) fn phase_lock_item(
     group: &TimingGroup,
 ) -> Option<NativeMenuItem> {
     let lock = group.lock?;
-    let on = params
-        .get(lock)
-        .and_then(serde_json::Value::as_bool)
-        .unwrap_or(true);
+    let on = params.get(lock).and_then(lock_value).unwrap_or(true);
     Some(bool_item("Phase Lock", format!("{prefix}.{lock}"), on))
 }
 

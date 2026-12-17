@@ -55,7 +55,8 @@ pub(crate) fn normalized_delay_params(params: &Value) -> Value {
     Value::Object(object)
 }
 
-/// A bus or master FX type's params without another type's timing Mode or note rows.
+/// A bus or master FX type's params without another type's timing Mode, note, Phase Lock or Phase
+/// rows.
 pub(crate) fn strip_invalid_timing_metadata(slot_type: &str, params: &Value) -> Value {
     let mut params = params.clone();
     if let Some(object) = params.as_object_mut() {

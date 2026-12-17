@@ -1,6 +1,5 @@
-use super::super::super::fx_param::{
-    apply_fx_param, fx_param_range, ranged_fx_kind, FxParamId, FxParamMutation,
-};
+use super::super::super::fx_param::{apply_fx_param, ranged_fx_kind, FxParamId, FxParamMutation};
+use super::super::super::fx_param_ranges::fx_param_range;
 use super::super::super::fx_params::{compile_fx_bus_params, FxKind};
 use super::super::super::types::FxBusSlotConfig;
 

@@ -1,6 +1,7 @@
 use super::state::{land_delay_time, FxBusState};
 use super::{FxBusParams, PI};
-use crate::synth::fx_param::{fx_param_range, ranged_fx_kind, FxParamId};
+use crate::synth::fx_param::{ranged_fx_kind, FxParamId};
+use crate::synth::fx_param_ranges::fx_param_range;
 use crate::synth::fx_params::ClockSync;
 use crate::synth::grid_lock::{grid_gap, GridLock};
 use crate::synth::tempo_clock::{pulse_frames, pulse_hz, Beat};

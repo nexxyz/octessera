@@ -328,12 +328,13 @@ Aux mappings modal:
   the instrument Vibrato's: 0 the middle of the wave rising, 90 the top, 270 the bottom. At the
   default 270 a locked LFO is at the minimum of what it moves: Tremolo quietest, Filter LFO and
   Wah at their lowest cutoff, Auto Pan at its leftmost, and bus Vibrato, Chorus and Flanger at
-  their pitch center (their shortest delay). So a 1/4 Tremolo dips right on every beat and a 1/1
-  Filter LFO sits lowest on every downbeat; at 90 the Tremolo is loudest and the Auto Pan
-  rightmost on the beat. Start, Continue, a
-  rewind and a load line it up at once; a tempo change, a BPM LFO or a measured clock moving bends
-  its speed without a jump. A Rate Mode, Rate Note, Phase or Phase Lock change while it plays glides it
-  onto its new grid within about a second and a half (its speed bends by at most 2 Hz), so the
+  their shortest delay (their pitch passing through center). So a 1/4 Tremolo dips right on every
+  beat and a 1/1 Filter LFO sits lowest on every downbeat; at 90 the Tremolo is loudest and the
+  Auto Pan rightmost on the beat. Bus Vibrato, Chorus and Flanger move a delay time, so their
+  pitch follows the wave's slope: at 90 the delay is longest, the pitch is highest at 180 and
+  lowest at 0. Start, Continue, a rewind and a load line it up at once; a tempo change, a BPM LFO
+  or a measured clock moving bends its speed without a jump. A Rate Mode, Rate Note, Phase or
+  Phase Lock change while it plays glides it onto its new grid within about a second and a half (its speed bends by at most 2 Hz), so the
   change never clicks. With the transport stopped it keeps moving with the clock at its tempo. A
   note faster or slower than its `Rate` row allows (Tremolo 0.05..40 Hz, the others 0.02..20 Hz; a
   1/32T at 240 BPM is 48 Hz) plays at that limit and runs on from where it is, off the grid, until

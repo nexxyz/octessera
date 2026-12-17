@@ -61,9 +61,6 @@ fn format_fx_param_display(key: &str, value: i32) -> String {
     if key.ends_with("ratio") {
         return format!("{}:1", format_fixed(value as f64 / 2.0, 1));
     }
-    if key.ends_with("phaseDeg") {
-        return format!("{value}deg");
-    }
     if key.ends_with("Pct") {
         return format!("{value}%");
     }

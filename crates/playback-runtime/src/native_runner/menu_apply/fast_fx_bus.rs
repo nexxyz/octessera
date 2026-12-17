@@ -123,10 +123,9 @@ impl NativeRunner {
         let Some((fx_type, params)) = bus.slot_mut(slot_index) else {
             return false;
         };
-        let mode_row = timing_group(TimingSection::Fx, fx_type, param_path)
-            .filter(|group| group.mode == param_path);
-        let lock_row = timing_group(TimingSection::Fx, fx_type, param_path)
-            .is_some_and(|group| group.lock == Some(param_path));
+        let group = timing_group(TimingSection::Fx, fx_type, param_path);
+        let mode_row = group.filter(|group| group.mode == param_path);
+        let lock_row = group.is_some_and(|group| group.lock == Some(param_path));
         let back_to_fixed = mode_row.filter(|_| mode_value(&value) == Some(0));
         let before = params.clone();
         if !apply_fx_param_value(fx_type, params, param_path, value, bpm) {
