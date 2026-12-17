@@ -3,35 +3,15 @@ use crate::protocol::{MidiPort, MidiPortDirection, RuntimeStoreResult, MIDI_INPU
 
 use super::NativeRunner;
 
-/// The MIDI Out and the MIDI In pick, each waiting for its answer or failed to connect. A switch
-/// of USB MIDI to on counts as a pick too: the host reports each gadget direction once after it,
-/// unless a pick asked after the switch answers first.
+/// The MIDI Out and the MIDI In list whose pick the host failed to connect, shown unmarked.
 #[derive(Clone, Copy, Debug, Default)]
-pub(super) struct MidiPicks {
-    out: MidiPick,
-    input: MidiPick,
+pub(super) struct FailedMidiPicks {
+    out: bool,
+    input: bool,
 }
 
-#[derive(Clone, Copy, Debug, Default)]
-struct MidiPick {
-    waiting: bool,
-    gadget_report_due: bool,
-    failed: bool,
-}
-
-impl MidiPicks {
-    pub(super) fn picked(&mut self, port: MidiPortDirection) {
-        let pick = self.pick_mut(port);
-        pick.waiting = true;
-        pick.gadget_report_due = false;
-    }
-
-    pub(super) fn usb_midi_switched_on(&mut self) {
-        self.out.gadget_report_due = true;
-        self.input.gadget_report_due = true;
-    }
-
-    fn pick_mut(&mut self, port: MidiPortDirection) -> &mut MidiPick {
+impl FailedMidiPicks {
+    fn port_mut(&mut self, port: MidiPortDirection) -> &mut bool {
         match port {
             MidiPortDirection::Out => &mut self.out,
             MidiPortDirection::In => &mut self.input,
@@ -44,7 +24,7 @@ impl NativeRunner {
         match result {
             RuntimeStoreResult::MidiListOutputsResult { outputs } => {
                 self.midi_outputs = outputs;
-                self.midi_picks.out.failed = false;
+                self.failed_midi_picks.out = false;
                 self.show_midi_port_lists();
             }
             RuntimeStoreResult::MidiListInputsResult { inputs } => {
@@ -57,7 +37,7 @@ impl NativeRunner {
                 {
                     self.display.runtime_error_presentation = None;
                 }
-                self.midi_picks.input.failed = false;
+                self.failed_midi_picks.input = false;
                 self.show_midi_port_lists();
                 self.warn_when_the_midi_in_is_unplugged();
             }
@@ -67,11 +47,12 @@ impl NativeRunner {
                 selected_out_id,
                 selected_in_id,
                 port,
+                answers_pick,
             } => {
                 let selection_changed =
                     self.midi.output_id != selected_out_id || self.midi.input_id != selected_in_id;
                 match port {
-                    Some(port) => self.note_midi_port_status(port, ok),
+                    Some(port) => self.note_midi_port_status(port, ok, answers_pick),
                     None if !ok => self.show_toast("MIDI panic failed"),
                     None => {}
                 }
@@ -99,21 +80,19 @@ impl NativeRunner {
 }
 
 impl NativeRunner {
-    /// A status for `port`: the answer to its pick when one waits, which marks it failed or
-    /// connected, else a reconnect, whose failure keeps the mark and says the port is lost.
-    fn note_midi_port_status(&mut self, port: MidiPortDirection, ok: bool) {
+    /// A status for `port`: the host's answer to a pick, which marks the list failed or connected,
+    /// or a reconnect, whose failure keeps the mark and says the port is lost.
+    fn note_midi_port_status(&mut self, port: MidiPortDirection, ok: bool, answers_pick: bool) {
         let label = match port {
             MidiPortDirection::Out => "MIDI Out",
             MidiPortDirection::In => "MIDI In",
         };
-        let pick = self.midi_picks.pick_mut(port);
-        if std::mem::take(&mut pick.waiting) || std::mem::take(&mut pick.gadget_report_due) {
-            pick.failed = !ok;
-            if !ok {
-                self.show_toast(format!("{label} failed"));
-            }
-        } else if ok {
-            pick.failed = false;
+        let failed = self.failed_midi_picks.port_mut(port);
+        if ok {
+            *failed = false;
+        } else if answers_pick {
+            *failed = true;
+            self.show_toast(format!("{label} failed"));
         } else {
             self.show_toast(format!("{label} lost"));
         }
@@ -126,12 +105,12 @@ impl NativeRunner {
             .midi
             .output_id
             .as_deref()
-            .filter(|_| !self.midi_picks.out.failed);
+            .filter(|_| !self.failed_midi_picks.out);
         let input = self
             .midi
             .input_id
             .as_deref()
-            .filter(|_| !self.midi_picks.input.failed);
+            .filter(|_| !self.failed_midi_picks.input);
         let outputs = midi_port_rows(&self.midi_outputs, output);
         let inputs = midi_port_rows(&self.midi_inputs, input);
         self.menu

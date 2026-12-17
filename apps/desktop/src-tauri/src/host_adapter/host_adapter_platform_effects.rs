@@ -218,9 +218,11 @@ impl DesktopPlaybackHostAdapter {
                 let result = midi::select_output(id.clone(), &mut self.midi_out);
                 self.selected_midi_output_id = id.clone();
                 self.midi_output_missing = result == Ok(false);
-                Ok(vec![
-                    self.midi_selection_status(result, MidiPortDirection::Out)
-                ])
+                Ok(vec![self.midi_selection_status(
+                    result,
+                    MidiPortDirection::Out,
+                    true,
+                )])
             }
             RuntimePlatformEffect::MidiSelectInput { id } => {
                 self.selected_midi_input_id = id.clone();
@@ -239,6 +241,7 @@ impl DesktopPlaybackHostAdapter {
                         selected_out_id: self.selected_midi_output_id.clone(),
                         selected_in_id: self.selected_midi_input_id.clone(),
                         port: None,
+                        answers_pick: false,
                     },
                 }])
             }
@@ -324,7 +327,7 @@ impl DesktopPlaybackHostAdapter {
             return None;
         }
         self.midi_input_missing = connected == Ok(false);
-        Some(self.midi_selection_status(connected, MidiPortDirection::In))
+        Some(self.midi_selection_status(connected, MidiPortDirection::In, false))
     }
 
     /// Connects the picked MIDI Out again when the outputs `listed` show its device unplugged or
@@ -336,7 +339,7 @@ impl DesktopPlaybackHostAdapter {
         }
         let result = midi::select_output(Some(id), &mut self.midi_out);
         self.midi_output_missing = result == Ok(false);
-        Some(self.midi_selection_status(result, MidiPortDirection::Out))
+        Some(self.midi_selection_status(result, MidiPortDirection::Out, false))
     }
 
     fn connect_selected_midi_input(&mut self) -> HostMessage {
@@ -346,15 +349,16 @@ impl DesktopPlaybackHostAdapter {
             &self.midi_in_handler,
         );
         self.midi_input_missing = result == Ok(false);
-        self.midi_selection_status(result, MidiPortDirection::In)
+        self.midi_selection_status(result, MidiPortDirection::In, true)
     }
 
     /// Like the boards: a remembered port that is not plugged in stays selected, reported as
-    /// not connected rather than as an error.
+    /// not connected rather than as an error; `answers_pick` for a pick's answer.
     fn midi_selection_status(
         &self,
         connected: Result<bool, String>,
         port: MidiPortDirection,
+        answers_pick: bool,
     ) -> HostMessage {
         let missing = match port {
             MidiPortDirection::Out => self.midi_output_missing,
@@ -372,6 +376,7 @@ impl DesktopPlaybackHostAdapter {
                 selected_out_id: self.selected_midi_output_id.clone(),
                 selected_in_id: self.selected_midi_input_id.clone(),
                 port: Some(port),
+                answers_pick,
             },
         }
     }

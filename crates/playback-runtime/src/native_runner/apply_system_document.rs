@@ -89,9 +89,6 @@ impl NativeRunner {
             );
         if usb_midi_moves && self.audio_io.jack_audio_required {
             self.end_notes_on_usb_midi_ports();
-            if self.audio_io.usb_midi_out_enabled && !device_before.1 {
-                self.midi_picks.usb_midi_switched_on();
-            }
         }
 
         Ok(device_before

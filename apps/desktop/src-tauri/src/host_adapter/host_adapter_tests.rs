@@ -128,7 +128,7 @@ fn a_reconnect_the_input_watch_made_reports_its_status_without_opening_a_port() 
     assert!(matches!(
         status,
         Some(playback_runtime::HostMessage::RuntimeResult {
-            result: playback_runtime::RuntimeStoreResult::MidiStatus { ok: true, message: Some(ref message), .. }
+            result: playback_runtime::RuntimeStoreResult::MidiStatus { ok: true, message: Some(ref message), answers_pick: false, .. }
         }) if message == "not connected"
     ));
     assert!(adapter.midi_in.lock().unwrap().is_none());
@@ -153,7 +153,7 @@ fn a_picked_midi_out_reconnects_when_its_device_goes_or_comes_back() {
     assert!(matches!(
         status,
         Some(playback_runtime::HostMessage::RuntimeResult {
-            result: playback_runtime::RuntimeStoreResult::MidiStatus { ok: true, message: Some(ref message), .. }
+            result: playback_runtime::RuntimeStoreResult::MidiStatus { ok: true, message: Some(ref message), answers_pick: false, .. }
         }) if message == "not connected"
     ));
     assert!(adapter.midi_output_missing);

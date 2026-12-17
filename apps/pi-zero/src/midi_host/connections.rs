@@ -148,12 +148,12 @@ impl MidiConnections {
             RuntimePlatformEffect::MidiSelectOutput { id } => {
                 let result = self.select_output(id.clone());
                 self.gadget_status_due.0 = false;
-                Some(self.status_result(result, MidiPortDirection::Out))
+                Some(self.status_result(result, MidiPortDirection::Out, true))
             }
             RuntimePlatformEffect::MidiSelectInput { id } => {
                 let result = self.select_input(id.clone());
                 self.gadget_status_due.1 = false;
-                Some(self.status_result(result, MidiPortDirection::In))
+                Some(self.status_result(result, MidiPortDirection::In, true))
             }
             _ => None,
         }

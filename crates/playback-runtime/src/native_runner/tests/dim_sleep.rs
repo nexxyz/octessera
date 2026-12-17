@@ -196,6 +196,7 @@ pub(crate) fn runtime_and_transport_messages_do_not_wake_oled() {
                 selected_out_id: None,
                 selected_in_id: None,
                 port: None,
+                answers_pick: false,
             },
         })
         .unwrap();

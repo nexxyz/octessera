@@ -1,10 +1,11 @@
-//! Switching USB MIDI on counts as a pick of both directions, so the gadget's report answers it.
+//! Switching USB MIDI on counts as a pick of both directions: the host marks the gadget's one
+//! report after the switch as a pick's answer, and a reconnect as none.
 use super::audio_restart_persistence::{back, enter_edit, press, turn};
 use super::device_config_apply::{board_runner, commit_setting};
 use super::*;
 use crate::{MidiPortDirection, RuntimePlatformRequest};
 
-fn status(runner: &mut NativeRunner, port: MidiPortDirection, ok: bool) {
+fn status(runner: &mut NativeRunner, port: MidiPortDirection, ok: bool, answers_pick: bool) {
     runner
         .send(HostMessage::RuntimeResult {
             result: RuntimeStoreResult::MidiStatus {
@@ -13,6 +14,7 @@ fn status(runner: &mut NativeRunner, port: MidiPortDirection, ok: bool) {
                 selected_out_id: None,
                 selected_in_id: None,
                 port: Some(port),
+                answers_pick,
             },
         })
         .unwrap();
@@ -24,8 +26,8 @@ fn toast(runner: &NativeRunner) -> String {
 
 fn answered_runner() -> NativeRunner {
     let mut runner = board_runner(false);
-    status(&mut runner, MidiPortDirection::Out, true);
-    status(&mut runner, MidiPortDirection::In, true);
+    status(&mut runner, MidiPortDirection::Out, true, true);
+    status(&mut runner, MidiPortDirection::In, true, true);
     runner
 }
 
@@ -36,7 +38,7 @@ fn a_gadget_that_never_appears_after_usb_midi_switches_on_reads_as_a_failed_pick
     let mut runner = answered_runner();
     commit_setting(&mut runner, "usb.midiOutEnabled", 1);
     assert!(runner.audio_io.usb_midi_out_enabled);
-    status(&mut runner, MidiPortDirection::Out, false);
+    status(&mut runner, MidiPortDirection::Out, false, true);
     assert_eq!(toast(&runner), "MIDI Out failed");
 }
 
@@ -55,7 +57,7 @@ fn usb_midi_turned_on_and_back_within_one_edit_leaves_no_pick_waiting() {
             press(&mut runner);
         }
         assert!(!runner.audio_io.usb_midi_out_enabled);
-        status(&mut runner, MidiPortDirection::Out, false);
+        status(&mut runner, MidiPortDirection::Out, false, false);
         assert_eq!(toast(&runner), "MIDI Out lost", "back {finish_with_back}");
     }
 }
@@ -93,8 +95,36 @@ fn a_load_system_that_turns_usb_midi_on_reads_a_missing_gadget_as_a_failed_pick(
         })
         .collect();
     assert_eq!(order, vec!["select out", "apply"]);
-    status(&mut runner, MidiPortDirection::Out, true);
-    status(&mut runner, MidiPortDirection::In, true);
-    status(&mut runner, MidiPortDirection::Out, false);
+    status(&mut runner, MidiPortDirection::Out, true, true);
+    status(&mut runner, MidiPortDirection::In, true, true);
+    status(&mut runner, MidiPortDirection::Out, false, true);
+    assert_eq!(toast(&runner), "MIDI Out failed");
+}
+
+/// A pick answered before USB MIDI switches on, as when one comes between a restore and the
+/// switch it defers, leaves the gadget's report after the switch a pick's answer.
+#[test]
+fn a_pick_before_a_deferred_usb_midi_switch_leaves_the_gadget_report_a_failed_pick() {
+    let mut runner = answered_runner();
+    runner
+        .execute_platform_action(crate::native_menu::PlatformAction::MidiOutput(None))
+        .unwrap();
+    status(&mut runner, MidiPortDirection::Out, true, true);
+    commit_setting(&mut runner, "usb.midiOutEnabled", 1);
+    status(&mut runner, MidiPortDirection::Out, false, true);
+    assert_eq!(toast(&runner), "MIDI Out failed");
+}
+
+/// A gadget that connects the moment USB MIDI switches on reports at once; a pick asked after it
+/// that fails still reads as a failed pick, not a lost port.
+#[test]
+fn a_failed_pick_after_an_instant_gadget_connect_reads_as_failed() {
+    let mut runner = answered_runner();
+    commit_setting(&mut runner, "usb.midiOutEnabled", 1);
+    status(&mut runner, MidiPortDirection::Out, true, true);
+    runner
+        .execute_platform_action(crate::native_menu::PlatformAction::MidiOutput(None))
+        .unwrap();
+    status(&mut runner, MidiPortDirection::Out, false, true);
     assert_eq!(toast(&runner), "MIDI Out failed");
 }

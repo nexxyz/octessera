@@ -5,28 +5,22 @@ use super::MidiConnections;
 use playback_runtime::{MidiPortDirection, RuntimeStoreResult};
 
 impl MidiConnections {
-    /// The status of `port` after a pick or a reconnect: its own result and connection only.
+    /// The status of `port` after a pick or a reconnect: its own result and connection only,
+    /// `answers_pick` for a pick's answer.
     pub(super) fn status_result(
         &self,
         result: Result<(), String>,
         port: MidiPortDirection,
+        answers_pick: bool,
     ) -> RuntimeStoreResult {
         let (ok, message) = self.port_status(result, port);
-        self.midi_status(ok, message, port)
-    }
-
-    pub(super) fn midi_status(
-        &self,
-        ok: bool,
-        message: Option<String>,
-        port: MidiPortDirection,
-    ) -> RuntimeStoreResult {
         RuntimeStoreResult::MidiStatus {
             ok,
             message,
             selected_out_id: self.host_midi_output_id.clone(),
             selected_in_id: self.host_midi_input_id.clone(),
             port: Some(port),
+            answers_pick,
         }
     }
 

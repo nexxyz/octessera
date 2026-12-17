@@ -222,6 +222,7 @@ impl PiHostCore {
             selected_out_id: self.midi.selected_output_id(),
             selected_in_id: self.midi.selected_input_id(),
             port: None,
+            answers_pick: false,
         }
     }
 

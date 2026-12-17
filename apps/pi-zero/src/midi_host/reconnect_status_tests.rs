@@ -110,13 +110,16 @@ fn a_failed_input_reconnect_reports_for_midi_in() {
     let statuses = received
         .try_iter()
         .filter_map(|event| match event {
-            MidiConnectEvent::Result(RuntimeStoreResult::MidiStatus { ok, port, .. }) => {
-                Some((ok, port))
-            }
+            MidiConnectEvent::Result(RuntimeStoreResult::MidiStatus {
+                ok,
+                port,
+                answers_pick,
+                ..
+            }) => Some((ok, port, answers_pick)),
             _ => None,
         })
         .collect::<Vec<_>>();
-    assert_eq!(statuses, vec![(false, Some(MidiPortDirection::In))]);
+    assert_eq!(statuses, vec![(false, Some(MidiPortDirection::In), false)]);
 }
 
 fn run_checks(host: &mut MidiConnections, start: Instant, seconds: std::ops::RangeInclusive<u64>) {
@@ -202,4 +205,35 @@ fn a_pick_after_a_toggle_answers_for_its_direction_alone() {
         kinds(statuses(&received)),
         vec![(true, Some(MidiPortDirection::In))]
     );
+}
+
+/// The gadget's one report per direction after USB MIDI switches on, and a pick's answer, tell
+/// the runtime they answer a pick.
+#[test]
+fn gadget_reports_and_pick_answers_say_they_answer_a_pick() {
+    let (events, received) = crate::runtime_handoff::channel();
+    let mut host = MidiConnections::new(events, Arc::new(|_| {}), false);
+    host.set_test_backend(gadget_backend((Vec::new(), Vec::new())));
+    host.set_usb_midi_out_enabled(true);
+    let checks = u64::from(super::connections::GADGET_APPEAR_CHECKS);
+    run_checks(&mut host, Instant::now(), 1..=checks + 1);
+    let answers = |event| match event {
+        MidiConnectEvent::Result(RuntimeStoreResult::MidiStatus { answers_pick, .. }) => {
+            Some(answers_pick)
+        }
+        _ => None,
+    };
+    assert_eq!(
+        received.try_iter().filter_map(answers).collect::<Vec<_>>(),
+        vec![true, true]
+    );
+    let answer = host
+        .handle_selection(&playback_runtime::RuntimePlatformEffect::MidiSelectOutput { id: None });
+    assert!(matches!(
+        answer,
+        Some(RuntimeStoreResult::MidiStatus {
+            answers_pick: true,
+            ..
+        })
+    ));
 }

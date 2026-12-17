@@ -36,7 +36,18 @@ fn answer(rig: &mut Rig, result: crate::RuntimeStoreResult) {
         .unwrap();
 }
 
+/// A pick's answer from the host, or a Panic's status when there is no port.
 fn midi_status(rig: &mut Rig, port: Option<MidiPortDirection>, ok: bool, out: &str, input: &str) {
+    host_status(rig, port, ok, false, (out, input));
+}
+
+fn host_status(
+    rig: &mut Rig,
+    port: Option<MidiPortDirection>,
+    ok: bool,
+    reconnect: bool,
+    (out, input): (&str, &str),
+) {
     answer(
         rig,
         crate::RuntimeStoreResult::MidiStatus {
@@ -45,6 +56,7 @@ fn midi_status(rig: &mut Rig, port: Option<MidiPortDirection>, ok: bool, out: &s
             selected_out_id: Some(out.into()),
             selected_in_id: Some(input.into()),
             port,
+            answers_pick: port.is_some() && !reconnect,
         },
     );
 }
@@ -138,12 +150,12 @@ fn a_failed_panic_keeps_the_port_marks() {
 fn an_in_reconnect_failure_while_an_out_pick_waits_blames_only_the_in() {
     let mut rig = midi_ports_rig();
     rig.press_main_on("midi.output.out-2");
-    midi_status(
+    host_status(
         &mut rig,
         Some(MidiPortDirection::In),
         false,
-        "out-1",
-        "out-1",
+        true,
+        ("out-1", "out-1"),
     );
     assert_eq!(toast(&rig), "MIDI In lost");
     assert!(picked(&rig, "midi.input.out-1"));

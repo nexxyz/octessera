@@ -282,10 +282,6 @@ impl NativeRunner {
 
     /// Asks the host for the saved MIDI ports, a pick of each that its answer marks or unmarks.
     fn queue_midi_selection_effects(&mut self) {
-        self.midi_picks
-            .picked(crate::protocol::MidiPortDirection::Out);
-        self.midi_picks
-            .picked(crate::protocol::MidiPortDirection::In);
         self.outbox
             .push_platform_effect(RuntimePlatformEffect::MidiSelectOutput {
                 id: self.midi.output_id.clone(),

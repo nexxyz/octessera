@@ -95,6 +95,14 @@ pub enum RuntimeStoreResult {
         /// The port the status answers for, picked or reconnected; none for a Panic.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         port: Option<MidiPortDirection>,
+        /// Whether the host answers a pick: a selection, or the gadget's one report after USB
+        /// MIDI switches on; a reconnect does not.
+        #[serde(
+            default,
+            rename = "answersPick",
+            skip_serializing_if = "std::ops::Not::not"
+        )]
+        answers_pick: bool,
     },
     SampleListResult {
         #[serde(rename = "instrumentSlot")]

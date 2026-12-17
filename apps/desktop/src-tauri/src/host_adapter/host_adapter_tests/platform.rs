@@ -152,6 +152,7 @@ fn midi_panic_returns_native_status_result() {
                 selected_out_id: None,
                 selected_in_id: None,
                 port: None,
+                answers_pick: false,
             }
         }]
     );
@@ -173,6 +174,7 @@ fn midi_status(
                     message,
                     selected_out_id,
                     selected_in_id,
+                    answers_pick: true,
                     ..
                 },
         }] => (
