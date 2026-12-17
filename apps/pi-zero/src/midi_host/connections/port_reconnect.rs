@@ -120,10 +120,9 @@ impl MidiConnections {
                 if let Err(error) = &result {
                     eprintln!("MIDI {port:?} reconnect failed: {error}");
                 }
-                if let Some((ok, message)) = self.selection_status(result) {
-                    let status = self.midi_status(ok, message, port);
-                    self.emit(MidiConnectEvent::Result(status));
-                }
+                let (ok, message) = self.reconnect_status(result);
+                let status = self.midi_status(ok, message, port);
+                self.emit(MidiConnectEvent::Result(status));
             }
             return;
         }

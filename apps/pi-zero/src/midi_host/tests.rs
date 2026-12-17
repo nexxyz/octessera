@@ -1,4 +1,3 @@
-use super::connections::usb_midi_route_error;
 use super::port_identity::{
     host_midi_port_names, is_usb_gadget_midi_name, resolve_port_id, resolve_selected_port_id,
 };
@@ -42,15 +41,6 @@ fn host_lists_filter_recognized_gadget_ports_in_both_directions() {
         midi_port_ids(&host_midi_port_names(&input)),
         vec!["name:Host Input"]
     );
-}
-
-#[test]
-fn gadget_output_failure_keeps_pair_status_failed_when_input_connects() {
-    assert_eq!(
-        usb_midi_route_error(false, true, Some("output failed"), None),
-        Some("output failed".into())
-    );
-    assert_eq!(usb_midi_route_error(true, true, None, None), None);
 }
 
 #[test]

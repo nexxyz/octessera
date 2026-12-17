@@ -20,6 +20,7 @@ use super::port_watch::PortWatch;
 use super::test_backend::TestMidiBackend;
 
 mod port_reconnect;
+mod port_status;
 
 /// Port checks (one a second) that a just-enabled or rebuilt USB MIDI gadget
 /// gets to appear before its absence is logged.
@@ -48,8 +49,6 @@ pub(super) struct MidiConnections {
     pub(super) host_midi_input_id: Option<String>,
     midi_output_error: Option<String>,
     midi_input_error: Option<String>,
-    midi_output_attempted: bool,
-    midi_input_attempted: bool,
     pub(super) midi_output_connected: bool,
     /// The ID of the port the output is connected to.
     pub(super) midi_output_port: Option<String>,
@@ -76,8 +75,6 @@ impl MidiConnections {
             host_midi_input_id: None,
             midi_output_error: None,
             midi_input_error: None,
-            midi_output_attempted: false,
-            midi_input_attempted: false,
             midi_output_connected: false,
             midi_output_port: None,
             midi_input_port: None,
@@ -156,70 +153,6 @@ impl MidiConnections {
         }
     }
 
-    /// The answer to a pick of `port`: its own result and connection only.
-    fn status_result(
-        &self,
-        result: Result<(), String>,
-        port: MidiPortDirection,
-    ) -> RuntimeStoreResult {
-        let (ok, message) = self.port_status(result, port);
-        self.midi_status(ok, message, port)
-    }
-
-    fn midi_status(
-        &self,
-        ok: bool,
-        message: Option<String>,
-        port: MidiPortDirection,
-    ) -> RuntimeStoreResult {
-        RuntimeStoreResult::MidiStatus {
-            ok,
-            message,
-            selected_out_id: self.host_midi_output_id.clone(),
-            selected_in_id: self.host_midi_input_id.clone(),
-            port: Some(port),
-        }
-    }
-
-    /// Whether `port` connected after `result`: its error, else in USB MIDI gadget mode whether
-    /// its gadget direction is up, else whether its remembered MIDI Host port is plugged in.
-    fn port_status(
-        &self,
-        result: Result<(), String>,
-        port: MidiPortDirection,
-    ) -> (bool, Option<String>) {
-        let (id, connected, error, direction) = match port {
-            MidiPortDirection::Out => (
-                &self.host_midi_output_id,
-                self.midi_output_connected,
-                &self.midi_output_error,
-                "output",
-            ),
-            MidiPortDirection::In => (
-                &self.host_midi_input_id,
-                self.midi_input_connected(),
-                &self.midi_input_error,
-                "input",
-            ),
-        };
-        if let Some(message) = result.err().or_else(|| error.clone()) {
-            return (false, Some(message));
-        }
-        if self.usb_midi_out_enabled {
-            return match connected {
-                true => (true, None),
-                false => (
-                    false,
-                    Some(format!("USB MIDI gadget {direction} not connected")),
-                ),
-            };
-        }
-        if id.is_some() && !connected {
-            return (true, Some("not connected".into()));
-        }
-        (true, None)
-    }
-
     fn emit(&self, event: MidiConnectEvent) {
         let _ = self.events.send(event);
     }
@@ -261,7 +194,6 @@ impl MidiConnections {
     pub(super) fn select_output(&mut self, requested: Option<String>) -> Result<(), String> {
         self.host_midi_output_id = requested.clone();
         self.midi_output_error = None;
-        self.midi_output_attempted = true;
         self.midi_output_connected = false;
         self.midi_output_port = None;
         if !self.usb_midi_out_enabled && requested.is_none() {
@@ -297,7 +229,6 @@ impl MidiConnections {
         }
         self.host_midi_input_id = requested.clone();
         self.midi_input_error = None;
-        self.midi_input_attempted = true;
         if !self.usb_midi_out_enabled && requested.is_none() {
             return Ok(());
         }
@@ -322,56 +253,6 @@ impl MidiConnections {
         self.midi_input_port
             .as_deref()
             .is_some_and(|port| super::port_watch::port_on_nodes(port, recreated))
-    }
-
-    /// A remembered MIDI Host port that is not plugged in, so it stays selected but unconnected.
-    fn remembered_host_port_missing(&self) -> bool {
-        let missing = |id: &Option<String>, connected: bool, error: &Option<String>| {
-            id.is_some() && !connected && error.is_none()
-        };
-        missing(
-            &self.host_midi_output_id,
-            self.midi_output_connected,
-            &self.midi_output_error,
-        ) || missing(
-            &self.host_midi_input_id,
-            self.midi_input_connected(),
-            &self.midi_input_error,
-        )
-    }
-
-    pub(super) fn selection_status(
-        &self,
-        result: Result<(), String>,
-    ) -> Option<(bool, Option<String>)> {
-        if !self.usb_midi_out_enabled {
-            return Some(match result {
-                Err(error) => (false, Some(error)),
-                Ok(()) if self.remembered_host_port_missing() => {
-                    (true, Some("not connected".into()))
-                }
-                Ok(()) => (true, None),
-            });
-        }
-        if let Some(message) = self
-            .midi_output_error
-            .as_deref()
-            .or(self.midi_input_error.as_deref())
-            .map(str::to_string)
-            .or_else(|| result.err())
-        {
-            return Some((false, Some(message)));
-        }
-        if !self.midi_output_attempted || !self.midi_input_attempted {
-            return None;
-        }
-        let message = usb_midi_route_error(
-            self.midi_output_connected,
-            self.midi_input_connected(),
-            None,
-            None,
-        );
-        Some((message.is_none(), message))
     }
 
     fn connect_output(&mut self, requested: Option<&str>) -> Result<Option<MidiSink>, String> {
@@ -488,17 +369,4 @@ fn log_unplugged_port(direction: &str, requested: Option<&str>) {
     if let Some(id) = requested {
         eprintln!("MIDI {direction} {id} is not plugged in; it connects when it appears");
     }
-}
-
-pub(super) fn usb_midi_route_error(
-    output_connected: bool,
-    input_connected: bool,
-    output_error: Option<&str>,
-    input_error: Option<&str>,
-) -> Option<String> {
-    output_error
-        .map(str::to_string)
-        .or_else(|| (!output_connected).then(|| "USB MIDI gadget output not connected".into()))
-        .or_else(|| input_error.map(str::to_string))
-        .or_else(|| (!input_connected).then(|| "USB MIDI gadget input not connected".into()))
 }
