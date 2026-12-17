@@ -158,7 +158,8 @@ fn flip_odds_follow_metropolis_in_whole_units() {
     assert_eq!(flip_threshold(1_000_000, 1), 0);
 }
 
-/// Field Sign, which Flip Field turns and no row shows, fits as the world reads it back.
+/// Field Sign, which Flip Field turns and no row shows, fits as the world reads it back; a key
+/// that is no action setting fits nothing.
 #[test]
 fn field_sign_fits_as_the_world_reads_it() {
     let ising = crate::NativeBehavior::Ising;

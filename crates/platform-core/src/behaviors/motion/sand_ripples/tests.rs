@@ -167,3 +167,13 @@ fn a_deposit_raises_the_crest_to_the_sand_height_it_carried() {
         assert_eq!(s.crest[1], crest);
     }
 }
+
+/// Wind Dir, which Shift Wind turns and no row shows, fits as the world reads it: a direction it
+/// knows, anything else east.
+#[test]
+fn wind_dir_fits_as_the_world_reads_it() {
+    let sand = crate::NativeBehavior::SandRipples;
+    let fit = |value| sand.fit_action_setting("windDir", &value);
+    assert_eq!(fit(json!("north")), Some(json!("north")));
+    assert_eq!(fit(json!("up")), Some(json!("east")));
+}

@@ -25,7 +25,8 @@ impl NativeBehavior {
         }
     }
 
-    /// `value` as the behavior reads back its action-turned setting `key`; None for no such key.
+    /// `value` as the behavior reads back its action-turned setting `key`, which falls back to
+    /// the setting's default for a value it cannot read; None for no such key.
     pub fn fit_action_setting(self, key: &str, value: &Value) -> Option<Value> {
         if !self.action_setting_keys().contains(&key) {
             return None;

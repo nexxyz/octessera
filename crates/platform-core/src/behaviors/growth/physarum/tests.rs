@@ -291,3 +291,14 @@ fn pressed_food_stays_while_the_drifting_food_moves() {
     }
     assert_eq!(state.food.iter().filter(|food| **food == 1).count(), 4);
 }
+
+/// Food Pattern, which Relocate Food turns and no row shows, fits as the world reads it: capped
+/// at its last pattern, anything unreadable the first.
+#[test]
+fn food_pattern_fits_as_the_world_reads_it() {
+    let physarum = crate::NativeBehavior::Physarum;
+    let fit = |value| physarum.fit_action_setting("foodPattern", &value);
+    assert_eq!(fit(serde_json::json!(2)), Some(serde_json::json!(2)));
+    assert_eq!(fit(serde_json::json!(9)), Some(serde_json::json!(3)));
+    assert_eq!(fit(serde_json::json!("x")), Some(serde_json::json!(0)));
+}
