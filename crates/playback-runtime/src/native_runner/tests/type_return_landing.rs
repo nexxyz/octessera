@@ -94,3 +94,77 @@ fn a_cc_held_while_away_lands_when_the_type_returns_and_an_aux_turn_writes_again
         );
     }
 }
+
+/// The cutoff an audio command plays on instrument 1's Synth, if it is about it.
+fn synth_cutoff(command: &RuntimeAudioCommand) -> Option<f32> {
+    match command {
+        RuntimeAudioCommand::SetSynthParam {
+            instrument_slot: 0,
+            path,
+            value,
+            ..
+        } if path == "synth.filter.cutoffHz" => Some(*value),
+        _ => None,
+    }
+}
+
+/// The cutoffs instrument 1's Synth gets over `pulses` played pulses from `start`.
+fn played_cutoffs(
+    runner: &mut NativeRunner,
+    start: std::time::Instant,
+    first: u32,
+    pulses: u32,
+) -> Vec<f32> {
+    let pulse_time = std::time::Duration::from_secs_f64(60.0 / (runner.transport.bpm * 24.0));
+    let mut cutoffs = Vec::new();
+    for pulse in first..first + pulses {
+        runner
+            .display
+            .transients
+            .set_test_now(start + pulse_time * pulse);
+        for message in internal_pulses(runner, 1) {
+            if let RunnerMessage::AudioCommands { commands } = message {
+                cutoffs.extend(commands.iter().filter_map(synth_cutoff));
+            }
+        }
+    }
+    cutoffs
+}
+
+#[test]
+fn an_lfo_on_another_types_row_moves_nothing_while_away_and_moves_it_again_on_return() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    let key = "instruments.0.synth.filter.cutoffHz";
+    runner.rebuild_menu();
+    super::in_place_menu_actions::press_key(&mut runner, &format!("linkLfos.0.target.{key}"));
+    set_menu_enum(&mut runner, "linkLfos.0.period", "1/4");
+    runner.link_lfos[0].depth_pct = 100;
+    runner.link_lfos[0].enabled = true;
+    let start = std::time::Instant::now();
+    runner.display.transients.set_test_now(start);
+    let _ = device_input(&mut runner, json!({ "type": "button_s", "pressed": true }));
+    let _ = device_input(&mut runner, json!({ "type": "button_s", "pressed": false }));
+    assert_eq!(runner.transport.transport, RuntimeTransportState::Playing);
+    let home = played_cutoffs(&mut runner, start, 0, 24);
+    assert!(home.windows(2).any(|pair| pair[0] != pair[1]), "{home:?}");
+
+    switch(&mut runner, Some("instruments.0.type"), "fm");
+    let stored = runner.instruments[0].synth_config.clone();
+    let away = played_cutoffs(&mut runner, start, 24, 24);
+    assert!(
+        away.is_empty(),
+        "nothing goes out while the slot plays FM: {away:?}"
+    );
+    assert_eq!(
+        runner.instruments[0].synth_config, stored,
+        "the patch stays clean"
+    );
+
+    switch(&mut runner, Some("instruments.0.type"), "synth");
+    let back = played_cutoffs(&mut runner, start, 48, 24);
+    assert!(back.windows(2).any(|pair| pair[0] != pair[1]), "{back:?}");
+    assert_eq!(
+        runner.instruments[0].synth_config, stored,
+        "an LFO stores nothing"
+    );
+}

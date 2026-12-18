@@ -335,14 +335,15 @@ The menu lists the technical bank, then the musical bank, then Recording.
 | `hp_riser` | Cutoff `0..100` (default 60), Res `0..100` (default 30), Time Mode `ms \| note` (default ms), Sweep In `10..8000 ms` (default 2000) and Sweep Out `10..3000 ms` (default 150) in ms mode, or In Note `1/32T..4/1` (default 1/1) and Out Note `1/32T..1/1` (default 1/8) in note mode | filter_sweep's highpass counterpart: from fully open (20 Hz) it rises evenly in octaves to the target over Sweep In, with the resonance following, and sweeps back open over Sweep Out on release. A new target while held (a takeover or an edit) glides there from the current cutoff over Sweep In, evenly in octaves. Cutoff 0 targets about 80 Hz, 100 about 8 kHz. The wet path blends in over the first tenth of the sweep. |
 | `crush` | Mix `0..100` (default 100), Bits `1..16` (default 6), Downsample `1..32` (default 6) | The bus bitcrusher on each channel: bit depth plus sample-and-hold rate reduction. The mix eases in and out over 5 ms. |
 
-Stutter's Rate Mode, the Time Mode of `trance_gate`, `dub_throw`, `filter_sweep`, `hp_riser` and
+Stutter's Rate Mode, trance_gate's Rate Mode, the Time Mode of `dub_throw`, `filter_sweep`, `hp_riser` and
 `tape_stop`, and Reverse's Length Mode work like a bus Delay's Time Mode: Hz or ms sets a fixed
 rate or time, note a note value; only the matching rows show. One Time Mode switches both of a
 type's times. Switching to note keeps the Hz or ms values; switching from note back to Hz or ms
 writes each fixed row the rate or time its note played at the clock's tempo (in whole Hz or ms,
 inside the row's range), so the effect keeps its speed. A CC or other source held on a hidden Hz
 or ms row moves nothing until the Mode goes back, and then lands its value there. A note value longer or shorter than its ms row
-allows plays at that row's end, as a note Delay does. At 120 BPM the default rate and note of
+allows plays at that row's end, as a note Delay does, in the sweeps, Tape Stop and Reverse. Dub
+Throw's Time Note is not clamped: a 1/2 at the slowest tempo is 3 s, past its 2000 ms row. At 120 BPM the default rate and note of
 stutter, gate and dub match; the length types default to ms, so their notes only sound once you
 switch. In note mode they follow the tempo the clock plays (the set BPM with any LFO on it, or under external sync the
 measured incoming clock). The `Retiming` rule in

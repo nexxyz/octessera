@@ -189,8 +189,9 @@ it still had waiting are dropped.
 What you play live never waits. While you hold it, the tile's Retrig chops the
 rest of that step into repeats; let go and the rest are dropped.
 
-Patches from 0.8.15 and older load with their On event's old Delay and Retrig
-in stamp 1, painted on every tile.
+Patches saved by 0.8.15, before the stamps existed, load with their On event's
+old Delay and Retrig in stamp 1, painted on every tile, if that event waited or
+repeated at all. The Hold and Off events' old Delay and Retrig are dropped.
 
 ### Trigger probability: not every time
 

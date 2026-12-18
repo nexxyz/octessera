@@ -270,13 +270,13 @@ Live Show Mode > End, MIDI port rows, and Bluetooth rows run without confirmatio
   X/Y lane's CC 74/71 coming back cannot move a CC In target). An echoed Start/Continue/Stop is
   dropped whichever devices In and Out are.
   That is any note-on on a channel and key Octessera played itself (MIDI
-  Inst. and MIDI Drum parts, Keys presses, Send MIDI `All` copies) less than 250 ms before,
+  Inst. and MIDI Drum parts, Keys presses, Send MIDI `All` copies) within 250 ms before,
   at any velocity, so a thru faster than that cannot loop them; a key really played on that channel and
   key within those 250 ms is not heard. For keys forwarded from MIDI In, an identical note-on
   (channel, note, velocity) arriving within 250 ms of the note going out is the echo, and after the
   key-up only until 20 ms after, so a short tap through a fast thru does not loop. Note-offs
   always get through, so a real key-up is never lost, and pressing the key again plays, unless
-  Octessera itself played that channel and key less than 250 ms before. Stop,
+  Octessera itself played that channel and key within 250 ms before. Stop,
   Panic, a patch load, MIDI Active off and Notes In off release every held keyboard note, forwarded
   ones too, and Pause keeps the keys still down; a keyboard's All Sound Off (CC 120), All Notes Off (CC 123) or channel mode change (CC 124-127) releases the keys still down on its channel. The
   sustain pedal (CC 64) on a channel holds that layer's keys that come up while it is down (a

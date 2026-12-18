@@ -151,9 +151,11 @@ the tempo, riding the beat.
   Switch back from Note and it keeps the speed the note had.
 - **Rate Note** takes its place in Note mode: one wobble per note value, from
   1/32T to 1/1 (1/16 to start), so the wobble follows the tempo. It stays
-  between 0.5 and 12 Hz, so a 1/32T at a frantic tempo just wobbles as fast as
-  it can, running free and off the beat until the tempo lets it back in, then
-  eases back onto the beat.
+  between 0.5 and 12 Hz, so a note the tempo would push outside that just
+  wobbles as fast (or slow) as it can, running free and off the beat until the
+  tempo lets it back in, then eases back onto the beat. That happens sooner
+  than you might think: a 1/32T runs free above 60 BPM, a 1/32 above 90, and a
+  1/1 below 120.
 - **Phase Lock** shows under Rate Note and starts on. Locked, every note
   of the slot wobbles together on the beat, however late you play it, and
   Phase slides the wobble against the beat. Change the note, the Phase, the
@@ -332,7 +334,8 @@ should stop the pumping too.
 The wobbly ones (Tremolo, Vibrato, Chorus, Flanger, Filter LFO, Wah and Auto
 Pan) have a **Rate Mode**, just like the Delay's Time Mode: `Hz` for a free
 speed, `note` to tie it to the tempo, from a twitchy 1/32T up to one slow swing
-every eight bars. In note mode **Phase Lock** (on to start) also pins the wave
+every eight bars. Each wobbler has a speed range, and a note the tempo pushes
+outside it runs at the limit, off the beat, until the tempo brings it back. In note mode **Phase Lock** (on to start) also pins the wave
 to the beat, so a 1/4 Tremolo dips exactly on every beat and stays there when
 you change the tempo or hit Start. Every wobbler sits at its low point on the
 beat: quietest, darkest, as far left as it pans, or (Vibrato, Chorus, Flanger)
@@ -347,6 +350,10 @@ and a half instead of jumping. Nudge the Phase back a little on a slow sweep
 and it just dawdles until the beat catches up; send it back further and it
 hurries on round to meet the beat instead, whichever gets there sooner.
 Turn it off and the wobble keeps the speed but wanders off on its own.
+A knob, fader, CC, X/Y or LFO bound to the Hz row (or a Delay's ms Time) while
+note mode hides it does nothing. When you switch back, a CC or X/Y lands the
+value it holds at once; a knob or fader turned meanwhile left no trace, so you
+get what the note was playing.
 Glitch's **Slice** and Duck's **Release** can follow a note too, which makes
 for a very tidy pump.
 

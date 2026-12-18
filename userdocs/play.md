@@ -28,7 +28,7 @@ the [performance view](#playing-from-the-performance-view) instead (unless you t
 | Faders | Eight vertical sliders, one per column; press a row to set that column's parameter there. Hold *Shift* for a second set of eight. | Riding 16 parameters of your choice, like a little fader box. |
 | FX | Tiles you've assigned momentary effects to. | Press to start an effect, release to stop it. |
 | XY | A two-axis touch surface. | Steering whatever you assign under `Play > XY > X Axis` and `Y Axis`. **Invert X**/**Invert Y** flip an axis, **Glide** smooths the moves, and **Release** picks whether it stays put or springs back to the center when you let go. *Shift* + tile parks it there after you let go. |
-| Transpose | Left column turns each layer's transpose on or off (*Shift* + left column: all of them at once); the rest is a three-octave piano, and the top row is a hold-to-bend strip (center is no bend, springs back when you let go). **Bend Glide** sets how fast the strip gets there: 80 ms to start with, up to a full second for a lazy dive, and Off for a hard jump. Letting go takes almost twice as long. | Shifting Synth, FM, Plucked and enabled MIDI notes. Sampler and Drum tiles only follow when their **Follow Transp.** is on. The transposing itself isn't saved with the patch; Bend Glide is. |
+| Transpose | Left column turns each layer's transpose on or off (*Shift* + left column: all of them at once); the rest is a three-octave piano, and the top row is a hold-to-bend strip (center is no bend, springs back when you let go). **Bend Glide** sets how fast the strip gets there: 80 ms to start with, up to a full second for a lazy dive, and Off for a hard jump. Letting go takes almost twice as long. | Shifting Synth, FM, Plucked and enabled MIDI notes. Sampler and Drum tiles only follow when their **Follow Transp.** is on. The bend strip follows the same rules: it bends only what a layer with its transpose switched on plays, so a layer that's switched off, a Sampler or Drum without Follow Transp., or a disabled MIDI slot stays straight. The transposing itself isn't saved with the patch; Bend Glide is. |
 | Rate | One row per layer, bottom row is Layer 1; the columns are step rates from 1/32 to 1/2, straight green and triplets blue. Hold *Shift* for each scanning layer's Scan Unit (straight in white). | Speeding a layer up or slowing it down mid-groove. Press a layer's lit tile to pull it back onto the bar at the next bar line. |
 | Trigger Gate | One row per layer, bottom row is Layer 1. The first three columns pick `0%`, `custom` or `100%`. | Blocking, allowing or probability-gating each layer live. The bottom row's right three tiles set every layer with a behavior at once. Empty layers stay dark and are left alone. |
 
@@ -87,7 +87,10 @@ play the effect; let go and it winds down on its own terms.
 - Stutter, gate and dub have a **Rate Mode** or **Time Mode**, just like a bus
   Delay: `Hz` or `ms` for a fixed rate or time, `note` to lock it to the
   tempo (and to an incoming clock, even mid-hold). Flip back and the speed
-  stays where the note had it.
+  stays where the note had it. A knob, fader, CC, X/Y or LFO bound to the Hz
+  or ms row while a note mode hides it does nothing. When you flip back, a CC
+  or X/Y lands the value it holds at once; a knob or fader turned meanwhile
+  left no trace, so you get the speed the note had.
 - Filter sweep, HP riser and tape stop get a **Time Mode** too, and reverse a
   **Length Mode**. One switch moves both sweep (or stop and start) times onto
   note values, so a 1/1 riser takes exactly one bar at whatever tempo you are
@@ -95,7 +98,8 @@ play the effect; let go and it winds down on its own terms.
   `ms` and the times stay where the notes had them. They start out in `ms`, so
   your old tiles sound just as they did.
 - Each FX Type keeps its own settings while you flip through the list, and
-  **Defaults** at the bottom of the page puts the current one back to stock.
+  **Defaults** (just above Aux Map, at the end of the effect's own rows) puts
+  the current one back to stock.
   Tiles you already assigned keep exactly what they got.
 - **Insert** is `master` (the whole mix), one of the FX buses, or a single
   instrument.

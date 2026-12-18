@@ -90,7 +90,9 @@ keyboard sending drums on channel 10 won't wander in by accident.
   only lets an internal instrument shake off a Link Bend lane's last bend,
   on its Send MIDI copy too (a `MIDI Inst.` keeps whatever it got, unless a Send MIDI copy shares its channel). Bend a `MIDI Inst.`
   while MIDI is off and the gear catches up once MIDI is back on. Panic also
-  sends every bend again, in case your gear lost track of it.
+  sends every bend again, in case your gear lost track of it, and tells all 16
+  MIDI channels All Sound Off, Reset All Controllers and All Notes Off, so a
+  stuck wheel, pedal or knob position on your gear gets cleared too.
 - Stop, Panic, loading a patch and switching MIDI Active or Notes In off let
   go of every key still held. Pause doesn't: a key you're still holding keeps
   playing.
@@ -189,7 +191,8 @@ no longer changes the speed. Swing and Delay Stamps snap to the incoming
 clock pulses, which is a little coarser. Play then waits for the first clock;
 if no clock can reach Octessera (MIDI Active off, no MIDI In picked and
 USB MIDI off, or the picked MIDI In unplugged), a toast says `No clock` so
-you're not left staring at a silent grid.
+you're not left staring at a silent grid. There used to be a separate Clock In
+switch; it retired in 0.9.6, and `external` alone now listens for the clock.
 
 **Clock Out** sends Octessera's tempo to other gear while Sync is
 `internal`; on an external clock it stays quiet. The clock keeps ticking while
