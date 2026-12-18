@@ -87,7 +87,7 @@ Highlight a row with *Main*, hold *Shift* and *Fn*, then click *Main*. Turn
 Help belongs to the highlighted row, whether it's a parameter, action,
 selector or mode. For another row, close help, highlight that row and ask
 again. Hold *Shift*, *Fn* or both for more than a second and the OLED reminds
-you what they do. `System > Basic Help` shows the core shortcuts in one place.
+you what they do (the Shift reminder stays quiet while a Play page is open, because Shift + grid means something else there). `System > Basic Help` shows the core shortcuts in one place.
 
 ## Aux mappings modal
 

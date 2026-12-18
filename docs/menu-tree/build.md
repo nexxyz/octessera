@@ -193,7 +193,7 @@ A grid press flips its tile and keeps the flip as an edit on top of what the pat
 | brain | Count: [0..20] | number, step 1 (default 2); a scheduled seed and Seed Random light Count plus Fire Threshold minus 1 cells at a random spot: Fire Threshold of them around one resting cell, so it fires on the next step at any Fire Threshold, the rest on the nearest tiles that do not touch it; Seed Random at Count 0 seeds as Count 1 |
 | brain | !Seed Random | action |
 | cyclic | States: [3..8] | number, step 1 (default 4) |
-| cyclic | Threshold: [1..8] | number, step 1 (default 2); every neighbor counts once; at Range 2 each step asks for 4 times as many neighbors, so Threshold 6 and up moves cells only by chance there, rarer as it rises |
+| cyclic | Threshold: [1..8] | number, step 1 (default 2); every neighbor counts once; at Range 2 each step asks for 4 times as many neighbors, so Threshold 7 and up moves cells only by chance there (6 needs all 24 neighbors), rarer as it rises |
 | cyclic | Range: [1..2] | number, step 1 (default 1) |
 | cyclic | !Seed Random | action |
 | forest_fire | Tree Density: [0..100] | number, step 1 (default 34) |

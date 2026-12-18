@@ -815,7 +815,7 @@ native_param_browser_synth	Menu > * > Shape > Instrument * > Synth		group	Synth	
 native_param_browser_drum	Menu > * > Shape > Instrument * > Drum		group	Drum	The settings of the selected drum voice and the whole kit you can pick.	Tune, Decay, Tone and Attack change the next hit, not one already ringing.
 native_param_browser_drum_edit	Menu > * > Shape > Instrument * > Drum > Edit		group	Edit	Bind Tune, Decay, Tone, Attack, Sweep Pitch, Sweep Time, Noise or Level of the selected voice.	The saved binding names its voice number; edits affect later hits.
 native_param_browser_drum_filter	Menu > * > Shape > Instrument * > Drum > Filter		group	Filter	Bind this slot's filter: Type, Cutoff, Res, Env Amount or Key Tracking.	Link LFOs only list the number rows.
-native_param_browser_drum_volume	Menu > * > Shape > Instrument * > Drum > Level		group	Level	Bind kit-wide Gain, Vel Sens, or the High, Medium and Low Vel Levels.	Gain sits before the slot's Mixer volume.
+native_param_browser_drum_volume	Menu > * > Shape > Instrument * > Drum > Level		group	Level	Bind kit-wide Gain, Vel Sens, Base Vel, the Vel Levels switch, or the High, Medium and Low levels.	Gain sits before the slot's Mixer volume.
 native_param_browser_pluck	Menu > * > Shape > Instrument * > Plucked		group	Plucked	The Plucked settings you can pick.	Pick Pos changes the next pluck, not one already ringing.
 native_binding_range_min	*	key:*.rangeMin	number	Range Min	The lowest value this control may set.	Use Min and Max to keep a control in a sweet spot.
 native_binding_range_max	*	key:*.rangeMax	number	Range Max	The highest value this control may set.	Set it equal to Range Min to pin the control to one value.
@@ -920,7 +920,7 @@ binding_play_transpose_group	Play > Transpose		group	Transpose	The Transpose pag
 inst_mixer_pan_from_bus	Mixer > Pan: from bus		group	Pan: from bus	This instrument plays through an FX bus, and bus inputs are mono, so the bus's Pan places it.	Set Route to direct to pan it here.
 fx_slot_none	Slot *: None		group	Empty Slot	An empty effect slot.	Open it and pick a Type to add an effect.
 fx_slot_delay	Slot *: Delay		group	Delay	Echoes, either in milliseconds or in time with the tempo.	Feedback sets how many repeats; Spread widens them.
-fx_slot_reverb	Slot *: Reverb		group	Reverb	A room around the sound.	Decay sets its size, Damp darkens the tail.
+fx_slot_reverb	Slot *: Reverb		group	Reverb	A room around the sound.	Decay sets how long the tail rings, Damp darkens it.
 fx_slot_duck	Slot *: Duck		group	Duck	Turns this bus down while another instrument or bus plays.	The classic pumping sidechain trick.
 fx_slot_tremolo	Slot *: Tremolo		group	Tremolo	Wobbles the volume.	Rate sets the speed, Depth how deep.
 fx_slot_saturator	Slot *: Saturator		group	Saturator	Gentle warmth and grit.	Drive pushes it harder.
@@ -978,7 +978,7 @@ env_drum_filterEnv_sustainPct	*	key:instruments.*.drum.filterEnv.sustainPct	numb
 env_drum_filterEnv_releaseMs	*	key:instruments.*.drum.filterEnv.releaseMs	number	Release	How long the filter takes to fade after the note ends.	
 sampler_filter_group	Instrument * > Sampler > Filter		group	Filter	The sampler's filter: type, cutoff, resonance, envelope amount and key tracking.	Lowpass with Cutoff all the way up, Res 0 and Env Amount 0 leaves samples untouched.
 sampler_vel_levels_group	Instrument * > Sampler > Level > Vel Levels		group	Vel Levels	How hard tiles stamped High, Medium and Low play.	Enabled switches them on and shows the three; stamp levels onto tiles with Tile Level and Assign.
-sampler_edit_group	Instrument * > Sampler > Edit		group	Edit	The selected slot's sample, Browse, Start and Loop.	Pick the slot with Sample Slot first; each slot keeps its own. Loop Start, End and Fade appear once Loop is on.
+sampler_edit_group	Instrument * > Sampler > Edit		group	Edit	The selected slot's sample, Browse, Start and Loop.	Pick the slot with Sample Slot first; each slot keeps its own. Loop Start and End appear once Loop is on; Loop Fade only while it loops Forward.
 sampler_level_group	Instrument * > Sampler > Level		group	Level	Gain, velocity response and the velocities Assign stamps.	Base Vel plays Base tiles; Vel Levels adds High, Medium and Low.
 faders_tile_action_actions	Tile Map > *Action: * > Actions		group	Actions	Assign FX for a tile press.	Pick one, then Assign to stamp it on tiles.
 faders_tile_action_sample	Tile Map > *Action: * > Sample Assign		group	Sample Assign	Lets a tile press open sample assignment for one instrument.	Pick the instrument.

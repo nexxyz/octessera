@@ -279,7 +279,7 @@ stays slot-wide, and loading a kit swaps the sounds but keeps your stamps.
 - **Note Mode.** `oneshot` gives each trigger a finite note: Drum and Sampler
   tiles play their sample through, and Synth, FM, Plucked and MIDI Inst. slots
   hold each note for their **Gate** (150 ms to start with, or a note length
-  with **Gate Mode** `note`; a MIDI Drum has the same Gate rows). On Synth,
+  with **Gate Mode** `note`; a MIDI Drum has the same Gate rows, starting at 100 ms). On Synth,
   FM and Plucked, Gate `Off` lets the note ring with no release of its own, so
   save it for sounds that end by themselves. A MIDI Inst. has no `Off`: its
   note would hang on your synth until Panic. `hold` keeps a note sounding until a note off

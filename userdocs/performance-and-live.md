@@ -5,7 +5,7 @@ board quiet in front of an audience.
 
 ## Practical performance
 
-These are planning targets for dense patches, not hard limits:
+These are planning targets for dense patches: what each mode carries comfortably, not a limit the mode sets.
 
 | Board and Perf. Mode | Synth voices | Sample voices | Bus FX | Global FX |
 |---|---:|---:|---:|---:|
