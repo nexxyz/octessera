@@ -2,9 +2,10 @@
 //! of layer Ln, as its notes play there. An internal slot bends by its Bend Range (semitones at
 //! a full bend) and gets its position as two engine Cc events; a MIDI Inst. slot sends the
 //! keyboard's pitch bend on its own channel as it came, since the instrument on the other end
-//! owns the range. A Link Bend lane's tile bend replaces the slot's own until that moves, and
-//! goes out the same way, so what was sent tracks what each slot's place was last sent (a bend
-//! sent with a later step's offset can still reach the wire after one queued since).
+//! owns the range. A Link Bend lane's tile bend replaces the slot's own until that moves (or
+//! Stop, on an internal slot), and goes out the same way, so what was sent tracks what each
+//! slot's place was last sent (a bend sent with a later step's offset can still reach the wire
+//! after one queued since).
 
 mod bend_row;
 mod bend_wire;
@@ -168,7 +169,7 @@ impl NativeRunner {
     }
 
     /// A Link Bend lane's tile bend `share` for `slot`, sent into `out` in order with the notes
-    /// around it; it holds until the slot's own bend moves.
+    /// around it; it holds until the slot's own bend moves or, on an internal slot, Stop.
     pub(super) fn play_lane_bend(
         &mut self,
         slot: usize,

@@ -266,3 +266,136 @@ fn a_type_change_or_a_same_type_preset_drops_a_lane_bend() {
         );
     }
 }
+
+/// Stops the transport by `path`: Shift+S, the host's Stop, or a MIDI Stop.
+fn stop(runner: &mut NativeRunner, path: &str) -> Vec<RunnerMessage> {
+    runner.midi.respond_to_start_stop = true;
+    let mut messages = match path {
+        "shift+s" => {
+            let mut messages =
+                device_input(runner, json!({ "type": "button_shift", "pressed": true }));
+            messages.extend(device_input(
+                runner,
+                json!({ "type": "button_s", "pressed": true }),
+            ));
+            messages.extend(device_input(
+                runner,
+                json!({ "type": "button_shift", "pressed": false }),
+            ));
+            messages
+        }
+        "host" => runner.send(HostMessage::TransportStop).unwrap(),
+        _ => runner.send(HostMessage::MidiRealtimeStop).unwrap(),
+    };
+    messages.extend(runner.messages_without_snapshot().unwrap());
+    assert_eq!(
+        runner.transport.transport,
+        RuntimeTransportState::Stopped,
+        "{path}"
+    );
+    messages
+}
+
+const STOP_PATHS: [&str; 3] = ["shift+s", "host", "midi stop"];
+
+fn no_midi_bend(messages: &[RunnerMessage]) -> bool {
+    (0..16).all(|channel| midi_bends_on(messages, channel) == 0)
+}
+
+/// Stop, from every path, takes an internal slot's lane bend back to its own bend without a
+/// Send MIDI copy, and nothing follows later; after Play the next tile bends again.
+#[test]
+fn stop_drops_an_internal_slots_lane_bend_and_the_next_tile_after_play_bends_again() {
+    use super::bend_rest::mirrored_msbs;
+    use super::bend_strip::{bend_events_on, position};
+    use realtime_engine::synth::bend_position;
+    for path in STOP_PATHS {
+        let mut runner = internal_lane_runner();
+        let lane = position(&bend_events_on(&tap(&mut runner), 0)).unwrap();
+        assert_ne!(lane, bend_position(0.0));
+        let stopped = stop(&mut runner, path);
+        assert_eq!(
+            position(&bend_events_on(&stopped, 0)),
+            Some(bend_position(0.0)),
+            "{path}: {stopped:?}"
+        );
+        assert!(mirrored_msbs(&stopped).is_empty(), "{path}: {stopped:?}");
+        assert!(no_midi_bend(&stopped), "{path}: {stopped:?}");
+        runner.queue_slot_bends();
+        let later = runner.messages_without_snapshot().unwrap();
+        assert!(bend_events_on(&later, 0).is_empty(), "{path}: {later:?}");
+        assert!(mirrored_msbs(&later).is_empty(), "{path}: {later:?}");
+
+        device_input(&mut runner, json!({ "type": "button_s", "pressed": true }));
+        assert_eq!(runner.transport.transport, RuntimeTransportState::Playing);
+        runner.messages_without_snapshot().unwrap();
+        let again = tap(&mut runner);
+        assert_eq!(
+            position(&bend_events_on(&again, 0)),
+            Some(lane),
+            "{path}: {again:?}"
+        );
+        assert_eq!(mirrored_msbs(&again).len(), 1, "{path}: the copy follows");
+    }
+}
+
+/// Stop leaves a MIDI Inst. slot's lane bend on its channel: no bend goes out, then or later.
+#[test]
+fn stop_keeps_a_midi_inst_slots_lane_bend_and_sends_no_bend() {
+    for path in STOP_PATHS {
+        let mut runner = lane_bent();
+        let stopped = stop(&mut runner, path);
+        assert!(no_midi_bend(&stopped), "{path}: {stopped:?}");
+        runner.queue_slot_bends();
+        let later = runner.messages_without_snapshot().unwrap();
+        assert!(no_midi_bend(&later), "{path}: {later:?}");
+    }
+}
+
+/// An internal slot whose Send MIDI copy carries its lane bend: Stop sends MIDI out no bend.
+#[test]
+fn stop_sends_no_midi_bend_for_an_internal_slots_send_midi_copy() {
+    let is_bend = |bytes: &Vec<u8>| bytes.first().is_some_and(|status| status & 0xF0 == 0xE0);
+    for stop in [
+        HostMessage::TransportStop,
+        HostMessage::MidiRealtimeStop,
+        HostMessage::DeviceInput {
+            input: json!({ "type": "button_fn", "pressed": true }),
+            request_snapshot: None,
+        },
+    ] {
+        let mut rig = super::midi_drum::Rig::new("synth");
+        rig.runner.instruments[0].bend_range = 12;
+        rig.runner.midi.respond_to_start_stop = true;
+        rig.runner.layers[0].link.y.bend.enabled = true;
+        rig.runner.rebuild_menu();
+        rig.turn("midi.sendInstruments", 1);
+        rig.press(2, 7);
+        let sent = std::mem::take(&mut rig.host.midi_messages);
+        assert!(sent.iter().any(is_bend), "the copy bends: {sent:?}");
+        let fn_stop = matches!(stop, HostMessage::DeviceInput { .. });
+        rig.runtime
+            .dispatch_host_message(stop, &mut rig.runner, &mut rig.host)
+            .unwrap();
+        if fn_stop {
+            for input in [
+                json!({ "type": "button_s", "pressed": true }),
+                json!({ "type": "button_fn", "pressed": false }),
+            ] {
+                let message = HostMessage::DeviceInput {
+                    input,
+                    request_snapshot: None,
+                };
+                rig.runtime
+                    .dispatch_host_message(message, &mut rig.runner, &mut rig.host)
+                    .unwrap();
+            }
+        }
+        assert_eq!(
+            rig.runner.transport.transport,
+            RuntimeTransportState::Stopped
+        );
+        let stopped = std::mem::take(&mut rig.host.midi_messages);
+        assert!(!stopped.iter().any(is_bend), "{stopped:?}");
+    }
+}

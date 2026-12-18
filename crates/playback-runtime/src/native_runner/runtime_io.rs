@@ -150,6 +150,7 @@ impl NativeRunner {
         self.transport.transport = RuntimeTransportState::Stopped;
         self.reset_transport_position();
         self.queue_all_notes_off_for_sounded_midi_channels();
+        self.rest_internal_lane_bends();
         self.display.transients.end_sample_preview();
         self.pending.silence_internal_audio = true;
     }

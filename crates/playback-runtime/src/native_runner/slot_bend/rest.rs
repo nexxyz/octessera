@@ -1,7 +1,8 @@
 //! Bends coming to rest: Panic, a patch load, Reset, Clone, a Bend lane switched off and a
-//! keyboard's Reset All Controllers put a slot's bend back where it starts, and Panic sends every
-//! bend again for gear that lost it.
+//! keyboard's Reset All Controllers put a slot's bend back where it starts, Stop drops an internal
+//! slot's lane bend, and Panic sends every bend again for gear that lost it.
 
+use super::bend_wire::cc_pair;
 use super::CENTER;
 use crate::native_runner::{InstrumentType, NativeRunner};
 use platform_core::INSTRUMENT_COUNT;
@@ -11,6 +12,37 @@ impl NativeRunner {
     pub(in crate::native_runner) fn forget_lane_bend(&mut self, slot: usize) {
         self.slot_bends.lane[slot] = None;
         self.queue_slot_bends();
+    }
+
+    /// Stop: every internal slot drops its Link Bend lane's tile bend, and its engine slot goes
+    /// back to its own bend. Send MIDI's copy keeps the tile's bend, as external MIDI does, until
+    /// the slot's bend moves again; a MIDI Inst. keeps its lane bend.
+    pub(in crate::native_runner) fn rest_internal_lane_bends(&mut self) {
+        for slot in 0..INSTRUMENT_COUNT {
+            let internal = match self.instruments[slot].kind {
+                InstrumentType::Synth
+                | InstrumentType::Sampler
+                | InstrumentType::Fm
+                | InstrumentType::Pluck
+                | InstrumentType::Drum => true,
+                InstrumentType::Midi | InstrumentType::MidiDrum | InstrumentType::None => false,
+            };
+            if !internal || self.slot_bends.lane[slot].take().is_none() {
+                continue;
+            }
+            let (want, _) = self.wanted_bend(slot, self.slot_bend_fraction(slot));
+            let Some(sent) = self.slot_bends.sent[slot]
+                .filter(|sent| (sent.external, sent.channel) == (want.external, want.channel))
+            else {
+                continue;
+            };
+            if sent.position != want.position {
+                self.pending_note_offs
+                    .audio
+                    .extend(cc_pair(want.channel, want.position));
+            }
+            self.slot_bends.sent[slot] = Some(want);
+        }
     }
 
     /// Panic: every slot that can bend (any type but Off and MIDI Drum, a MIDI Inst. while its
