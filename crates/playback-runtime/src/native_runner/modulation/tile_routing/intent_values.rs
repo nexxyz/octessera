@@ -1,5 +1,6 @@
 use super::super::super::{LaneCurve, NativeLinkLayer, NativeValueLane, GRID_HEIGHT, GRID_WIDTH};
 use platform_core::{MusicalEvent, TileTriggerIntent};
+use realtime_engine::synth::{FILTER_CUTOFF_CC, FILTER_RESONANCE_CC};
 
 pub(in crate::native_runner) fn cc_events_from_intent(
     intent: &TileTriggerIntent,
@@ -10,9 +11,12 @@ pub(in crate::native_runner) fn cc_events_from_intent(
     let channel = channel.min(15);
     let lanes = |x: &NativeValueLane, y: &NativeValueLane| lane_average(intent, x, y);
     for (controller, value) in [
-        (74, lanes(&sense.x.filter_cutoff, &sense.y.filter_cutoff)),
         (
-            71,
+            FILTER_CUTOFF_CC,
+            lanes(&sense.x.filter_cutoff, &sense.y.filter_cutoff),
+        ),
+        (
+            FILTER_RESONANCE_CC,
             lanes(&sense.x.filter_resonance, &sense.y.filter_resonance),
         ),
     ] {

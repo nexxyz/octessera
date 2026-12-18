@@ -2,7 +2,7 @@ use super::state::{land_delay_time, FxBusState};
 use super::{FxBusParams, PI};
 use crate::synth::fx_param::{ranged_fx_kind, FxParamId};
 use crate::synth::fx_param_ranges::fx_param_range;
-use crate::synth::fx_params::ClockSync;
+use crate::synth::fx_params::{ClockSync, FxKind};
 use crate::synth::grid_lock::{grid_gap, GridLock};
 use crate::synth::tempo_clock::{pulse_frames, pulse_hz, Beat};
 
@@ -129,20 +129,113 @@ enum ClockSynced {
 }
 
 fn clock_synced(params: &FxBusParams) -> ClockSynced {
-    match *params {
+    let rows = ClockRows::of(ranged_fx_kind(params));
+    let mut params = *params;
+    let Some((value, &mut sync)) = clock_sync_mut(&mut params) else {
+        return ClockSynced::Fixed;
+    };
+    match rows {
+        ClockRows::Time { ms, .. } => ClockSynced::Time(value, sync, ms),
+        ClockRows::Rate => ClockSynced::Rate(value, sync),
+        ClockRows::Fixed => ClockSynced::Fixed,
+    }
+}
+
+/// The rows that put an FX kind on the tempo clock: a time's ms, Mode and note rows, an LFO's
+/// Rate Mode, Rate Note, Phase Lock and Phase rows, or none. A new tempo-synced kind goes here
+/// and in `clock_sync_mut`; its ranges and live edits follow from them.
+#[derive(Clone, Copy)]
+pub(in crate::synth) enum ClockRows {
+    Time {
+        ms: FxParamId,
+        mode: FxParamId,
+        pulses: FxParamId,
+    },
+    Rate,
+    Fixed,
+}
+
+impl ClockRows {
+    pub(in crate::synth) const fn of(kind: FxKind) -> Self {
+        use FxParamId as P;
+        match kind {
+            FxKind::Delay => Self::Time {
+                ms: P::TimeMs,
+                mode: P::TimeMode,
+                pulses: P::TimePulses,
+            },
+            FxKind::Glitch => Self::Time {
+                ms: P::SliceMs,
+                mode: P::SliceMode,
+                pulses: P::SlicePulses,
+            },
+            FxKind::Duck => Self::Time {
+                ms: P::ReleaseMs,
+                mode: P::ReleaseMode,
+                pulses: P::ReleasePulses,
+            },
+            FxKind::Tremolo
+            | FxKind::Vibrato
+            | FxKind::Chorus
+            | FxKind::Flanger
+            | FxKind::FilterLfo
+            | FxKind::Wah
+            | FxKind::AutoPan => Self::Rate,
+            FxKind::None
+            | FxKind::Reverb
+            | FxKind::Saturator
+            | FxKind::Distortion
+            | FxKind::Bitcrusher
+            | FxKind::Compressor
+            | FxKind::Eq
+            | FxKind::Vinyl => Self::Fixed,
+        }
+    }
+
+    pub(in crate::synth) const fn is_mode(self, id: FxParamId) -> bool {
+        match self {
+            Self::Time { mode, .. } => mode as usize == id as usize,
+            Self::Rate => matches!(id, FxParamId::RateMode),
+            Self::Fixed => false,
+        }
+    }
+
+    pub(in crate::synth) const fn is_pulses(self, id: FxParamId) -> bool {
+        match self {
+            Self::Time { pulses, .. } => pulses as usize == id as usize,
+            Self::Rate => matches!(id, FxParamId::RatePulses),
+            Self::Fixed => false,
+        }
+    }
+
+    pub(in crate::synth) const fn is_rate(self) -> bool {
+        matches!(self, Self::Rate)
+    }
+
+    /// Whether `id` is a row that sets the kind's `ClockSync`.
+    pub(in crate::synth) const fn syncs(self, id: FxParamId) -> bool {
+        self.is_mode(id)
+            || self.is_pulses(id)
+            || (self.is_rate() && matches!(id, FxParamId::PhaseLock | FxParamId::PhaseDeg))
+    }
+}
+
+/// A slot's fixed time or rate and the sync that can put it on the tempo clock.
+pub(in crate::synth) fn clock_sync_mut(params: &mut FxBusParams) -> Option<(f32, &mut ClockSync)> {
+    match params {
         FxBusParams::Delay {
             time_ms, time_sync, ..
-        } => ClockSynced::Time(time_ms, time_sync, FxParamId::TimeMs),
+        } => Some((*time_ms, time_sync)),
         FxBusParams::Glitch {
             slice_ms,
             slice_sync,
             ..
-        } => ClockSynced::Time(slice_ms, slice_sync, FxParamId::SliceMs),
+        } => Some((*slice_ms, slice_sync)),
         FxBusParams::Duck {
             release_ms,
             release_sync,
             ..
-        } => ClockSynced::Time(release_ms, release_sync, FxParamId::ReleaseMs),
+        } => Some((*release_ms, release_sync)),
         FxBusParams::Tremolo {
             rate_hz, rate_sync, ..
         }
@@ -154,7 +247,7 @@ fn clock_synced(params: &FxBusParams) -> ClockSynced {
         }
         | FxBusParams::AutoPan {
             rate_hz, rate_sync, ..
-        } => ClockSynced::Rate(rate_hz, rate_sync),
+        } => Some((*rate_hz, rate_sync)),
         FxBusParams::None
         | FxBusParams::Reverb { .. }
         | FxBusParams::Saturator { .. }
@@ -162,7 +255,7 @@ fn clock_synced(params: &FxBusParams) -> ClockSynced {
         | FxBusParams::Bitcrusher { .. }
         | FxBusParams::Compressor { .. }
         | FxBusParams::Eq { .. }
-        | FxBusParams::Vinyl { .. } => ClockSynced::Fixed,
+        | FxBusParams::Vinyl { .. } => None,
     }
 }
 

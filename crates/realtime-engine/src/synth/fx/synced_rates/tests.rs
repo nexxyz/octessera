@@ -1,5 +1,7 @@
 use super::*;
+use crate::synth::fx_param::apply_fx_param;
 use crate::synth::fx_params::compile_fx_bus_params;
+use crate::synth::tests::FX_KIND_NAMES;
 use crate::synth::FxBusSlotConfig;
 use serde_json::{json, Value};
 
@@ -213,4 +215,34 @@ fn a_clamped_locked_lfo_runs_on_from_where_it_is() {
         "caught up"
     );
     assert_eq!(synced.rate_hz, 24.0);
+}
+
+#[test]
+fn a_kind_has_clock_rows_exactly_when_its_params_carry_a_clock_sync() {
+    for kind in FX_KIND_NAMES {
+        let mut params = params(kind, &[]);
+        let rows = ClockRows::of(ranged_fx_kind(&params));
+        let (value_row, mode_row) = match rows {
+            ClockRows::Time { ms, mode, .. } => (ms, mode),
+            ClockRows::Rate => (FxParamId::RateHz, FxParamId::RateMode),
+            ClockRows::Fixed => {
+                assert!(clock_sync_mut(&mut params).is_none(), "{kind}");
+                continue;
+            }
+        };
+        let (min, max, _) = fx_param_range(ranged_fx_kind(&params), value_row).unwrap();
+        for value in [min, max] {
+            apply_fx_param(&mut params, value_row, value);
+            assert_eq!(
+                clock_sync_mut(&mut params).map(|(fixed, _)| fixed),
+                Some(value),
+                "{kind}: {value_row:?} is the value its clock sync replaces"
+            );
+        }
+        apply_fx_param(&mut params, mode_row, 1.0);
+        assert!(
+            clock_sync_mut(&mut params).is_some_and(|(_, sync)| sync.is_note()),
+            "{kind}: {mode_row:?} sets its clock sync"
+        );
+    }
 }

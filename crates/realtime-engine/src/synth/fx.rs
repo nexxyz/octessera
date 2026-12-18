@@ -23,4 +23,4 @@ pub(super) use state::{
     fx_bus_state_can_preserve, fx_bus_state_from_params, land_delay_time,
     master_fx_state_from_params, master_fx_state_matches_params, FxBusState, MasterFxState,
 };
-pub(super) use synced_rates::SyncedRates;
+pub(super) use synced_rates::{clock_sync_mut, ClockRows, SyncedRates};

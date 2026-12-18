@@ -17,9 +17,13 @@ pub const OUT_POLY_PRESSURE: u8 = 132;
 /// receives it.
 pub const MIRROR_BEND_MSB: u8 = 133;
 pub const MIRROR_BEND_LSB: u8 = 134;
-/// Makes a slot forget a latched filter CC, as a Link filter lane switched off does: value 74
-/// forgets its CC74 cutoff, 71 its CC71 resonance, any other nothing. For the engine only, MIDI
-/// out never sees it.
+/// The MIDI Control Change numbers a Link Filter Cutoff and Filter Res lane send, which an
+/// internal slot plays as its filter cutoff and resonance.
+pub const FILTER_CUTOFF_CC: u8 = 74;
+pub const FILTER_RESONANCE_CC: u8 = 71;
+/// Makes a slot forget a latched filter CC, as a Link filter lane switched off does: value
+/// `FILTER_CUTOFF_CC` forgets its cutoff, `FILTER_RESONANCE_CC` its resonance, any other
+/// nothing. For the engine only, MIDI out never sees it.
 pub const FORGET_FILTER_CC: u8 = 135;
 /// The semitones a full bend of 16383 or 0 reaches either side of the center, 8192.
 pub const BEND_SPAN_ST: f32 = 24.0;

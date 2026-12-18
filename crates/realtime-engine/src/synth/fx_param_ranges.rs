@@ -1,7 +1,7 @@
 //! The range every FX kind keeps each of its params in, and the default a param it leaves out
 //! takes.
 
-use super::fx::DELAY_MAX_MS;
+use super::fx::{ClockRows, DELAY_MAX_MS};
 use super::fx_param::FxParamId;
 use super::fx_params::FxKind;
 
@@ -17,27 +17,15 @@ pub(super) const fn fx_param_range(kind: FxKind, id: FxParamId) -> Option<(f32, 
         (K::Chorus | K::FilterLfo, P::RatePulses) => (2.0, 768.0, 96.0),
         (K::Flanger, P::RatePulses) => (2.0, 768.0, 192.0),
         (K::AutoPan, P::RatePulses) => (2.0, 768.0, 48.0),
-        (
-            K::Tremolo | K::Vibrato | K::Chorus | K::Flanger | K::FilterLfo | K::Wah | K::AutoPan,
-            P::RateMode,
-        ) => (0.0, 1.0, 0.0),
-        (
-            K::Tremolo | K::Vibrato | K::Chorus | K::Flanger | K::FilterLfo | K::Wah | K::AutoPan,
-            P::PhaseLock,
-        ) => (0.0, 1.0, 1.0),
-        (
-            K::Tremolo | K::Vibrato | K::Chorus | K::Flanger | K::FilterLfo | K::Wah | K::AutoPan,
-            P::PhaseDeg,
-        ) => (0.0, 360.0, 270.0),
-        (K::Glitch, P::SliceMode) => (0.0, 1.0, 0.0),
+        (kind, id) if ClockRows::of(kind).is_mode(id) => (0.0, 1.0, 0.0),
+        (kind, P::PhaseLock) if ClockRows::of(kind).is_rate() => (0.0, 1.0, 1.0),
+        (kind, P::PhaseDeg) if ClockRows::of(kind).is_rate() => (0.0, 360.0, 270.0),
         (K::Glitch, P::SlicePulses) => (2.0, 24.0, 6.0),
-        (K::Duck, P::ReleaseMode) => (0.0, 1.0, 0.0),
         (K::Duck, P::ReleasePulses) => (2.0, 96.0, 12.0),
         (K::Delay, P::Feedback) => (0.0, 0.98, 0.35),
         (K::Delay, P::MixPct) => (0.0, 100.0, 35.0),
         (K::Delay, P::SpreadPct) => (0.0, 100.0, 0.0),
         (K::Delay, P::TimeMs) => (1.0, DELAY_MAX_MS, 250.0),
-        (K::Delay, P::TimeMode) => (0.0, 1.0, 0.0),
         (K::Delay, P::TimePulses) => (2.0, 96.0, 12.0),
         (K::Vibrato | K::Chorus | K::Flanger, P::RateHz) => (0.02, 20.0, 0.8),
         (K::Vibrato | K::Chorus, P::Feedback) => (-0.95, 0.95, 0.0),

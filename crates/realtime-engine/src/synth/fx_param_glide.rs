@@ -1,5 +1,6 @@
-use super::fx_param::{apply_fx_param, FxParamId, FxParamMutation};
-use super::fx_params::FxBusParams;
+use super::fx::ClockRows;
+use super::fx_param::{apply_fx_param, ranged_fx_kind, FxParamId, FxParamMutation};
+use super::fx_params::{FxBusParams, FxKind};
 
 /// How long a live bus or master FX change takes to land, matching the instrument glides.
 const FX_PARAM_GLIDE_MS: f32 = 10.0;
@@ -13,30 +14,21 @@ pub(super) fn fx_param_glide_frames(sample_rate: u32) -> u32 {
 /// Levels, gains, feedback, filter centers and Q glide. Rates switch at once because the LFO
 /// phase carries on smoothly anyway; attack and release times, Glitch chance and slice length,
 /// and the Bitcrusher's bits and rate divider are steps or time constants, not levels. Delay
-/// Time, its mode and its note switch here and glide inside the delay line. A Mode row, a note,
-/// Phase Lock and Phase switch too; a locked LFO glides onto its new grid on its own.
-fn glides(id: FxParamId) -> bool {
-    !matches!(
-        id,
-        FxParamId::RateHz
-            | FxParamId::ChancePct
-            | FxParamId::SliceMs
-            | FxParamId::AttackMs
-            | FxParamId::ReleaseMs
-            | FxParamId::Bits
-            | FxParamId::RateDiv
-            | FxParamId::TimeMs
-            | FxParamId::TimeMode
-            | FxParamId::TimePulses
-            | FxParamId::RateMode
-            | FxParamId::RatePulses
-            | FxParamId::PhaseLock
-            | FxParamId::PhaseDeg
-            | FxParamId::SliceMode
-            | FxParamId::SlicePulses
-            | FxParamId::ReleaseMode
-            | FxParamId::ReleasePulses
-    )
+/// Time switches here and glides inside the delay line. The rows that put the kind on the tempo
+/// clock switch too; a locked LFO glides onto its new grid on its own.
+fn glides(kind: FxKind, id: FxParamId) -> bool {
+    !ClockRows::of(kind).syncs(id)
+        && !matches!(
+            id,
+            FxParamId::RateHz
+                | FxParamId::ChancePct
+                | FxParamId::SliceMs
+                | FxParamId::AttackMs
+                | FxParamId::ReleaseMs
+                | FxParamId::Bits
+                | FxParamId::RateDiv
+                | FxParamId::TimeMs
+        )
 }
 
 /// Where one FX slot's live parameters are heading. The slot's params hold the values it plays;
@@ -76,7 +68,7 @@ impl FxParamGlide {
         if mutation != FxParamMutation::Changed {
             return mutation;
         }
-        if glides(id) {
+        if glides(ranged_fx_kind(&target), id) {
             *self = Self {
                 target,
                 remaining: frames.max(1),
@@ -350,7 +342,24 @@ fn glide_fields(current: &mut FxBusParams, target: &FxBusParams, f: f32) {
             line(warp_depth, to_warp, f);
             line(mix, to_mix, f);
         }
-        _ => {}
+        (
+            P::None
+            | P::Tremolo { .. }
+            | P::Delay { .. }
+            | P::ModDelay { .. }
+            | P::FilterLfo { .. }
+            | P::Reverb { .. }
+            | P::Glitch { .. }
+            | P::AutoPan { .. }
+            | P::Duck { .. }
+            | P::Saturator { .. }
+            | P::Distortion { .. }
+            | P::Bitcrusher { .. }
+            | P::Compressor { .. }
+            | P::Eq { .. }
+            | P::Vinyl { .. },
+            _,
+        ) => {}
     }
 }
 

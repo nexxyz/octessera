@@ -20,6 +20,28 @@ mod routing_active_slots;
 mod routing_gating;
 mod voices;
 
+/// Every FX kind's config name, as `FxKind::parse` reads it.
+pub(super) const FX_KIND_NAMES: [&str; 18] = [
+    "none",
+    "tremolo",
+    "delay",
+    "vibrato",
+    "chorus",
+    "flanger",
+    "filter_lfo",
+    "wah",
+    "reverb",
+    "glitch",
+    "auto_pan",
+    "duck",
+    "saturator",
+    "distortion",
+    "bitcrusher",
+    "compressor",
+    "eq",
+    "vinyl",
+];
+
 fn sample_bank(samples: Vec<f32>) -> SampleBankConfig {
     let mut bank = SampleBankConfig::default();
     bank.slots[0].buffer = Some(SampleBuffer {

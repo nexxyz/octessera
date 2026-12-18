@@ -1,28 +1,8 @@
 use super::super::super::fx_param::{apply_fx_param, ranged_fx_kind, FxParamId, FxParamMutation};
 use super::super::super::fx_param_ranges::fx_param_range;
 use super::super::super::fx_params::{compile_fx_bus_params, FxKind};
+use super::super::super::tests::FX_KIND_NAMES;
 use super::super::super::types::FxBusSlotConfig;
-
-const KINDS: [&str; 18] = [
-    "none",
-    "tremolo",
-    "delay",
-    "vibrato",
-    "chorus",
-    "flanger",
-    "filter_lfo",
-    "wah",
-    "reverb",
-    "glitch",
-    "auto_pan",
-    "duck",
-    "saturator",
-    "distortion",
-    "bitcrusher",
-    "compressor",
-    "eq",
-    "vinyl",
-];
 
 #[rustfmt::skip]
 const EXPECTED: &[(&str, FxParamId, f32, f32, f32)] = &[
@@ -142,9 +122,42 @@ fn compile_with(kind: &str, id: FxParamId, value: Option<f32>) -> FxBusSlotConfi
     }
 }
 
+/// Each kind's entry in `FX_KIND_NAMES`. A new `FxKind` fails to compile here until it has an
+/// arm, and its arm's index fails to compile until the list holds its name.
+fn listed_name(kind: FxKind) -> &'static str {
+    match kind {
+        FxKind::None => FX_KIND_NAMES[0],
+        FxKind::Tremolo => FX_KIND_NAMES[1],
+        FxKind::Delay => FX_KIND_NAMES[2],
+        FxKind::Vibrato => FX_KIND_NAMES[3],
+        FxKind::Chorus => FX_KIND_NAMES[4],
+        FxKind::Flanger => FX_KIND_NAMES[5],
+        FxKind::FilterLfo => FX_KIND_NAMES[6],
+        FxKind::Wah => FX_KIND_NAMES[7],
+        FxKind::Reverb => FX_KIND_NAMES[8],
+        FxKind::Glitch => FX_KIND_NAMES[9],
+        FxKind::AutoPan => FX_KIND_NAMES[10],
+        FxKind::Duck => FX_KIND_NAMES[11],
+        FxKind::Saturator => FX_KIND_NAMES[12],
+        FxKind::Distortion => FX_KIND_NAMES[13],
+        FxKind::Bitcrusher => FX_KIND_NAMES[14],
+        FxKind::Compressor => FX_KIND_NAMES[15],
+        FxKind::Eq => FX_KIND_NAMES[16],
+        FxKind::Vinyl => FX_KIND_NAMES[17],
+    }
+}
+
+#[test]
+fn every_listed_name_parses_to_its_own_kind() {
+    for name in FX_KIND_NAMES {
+        let kind = FxKind::parse(name).unwrap_or_else(|| panic!("{name} does not parse"));
+        assert_eq!(listed_name(kind), name);
+    }
+}
+
 #[test]
 fn every_kind_and_param_keeps_its_range() {
-    for kind_name in KINDS {
+    for kind_name in FX_KIND_NAMES {
         let kind = FxKind::parse(kind_name).unwrap();
         for id in FxParamId::ALL {
             assert_eq!(
@@ -158,7 +171,7 @@ fn every_kind_and_param_keeps_its_range() {
 
 #[test]
 fn compile_and_live_apply_share_every_range() {
-    for kind_name in KINDS {
+    for kind_name in FX_KIND_NAMES {
         let kind = FxKind::parse(kind_name).unwrap();
         for id in FxParamId::ALL {
             let mut live = compile_fx_bus_params(&compile_with(kind_name, id, None));
@@ -184,7 +197,7 @@ fn compile_and_live_apply_share_every_range() {
 
 #[test]
 fn compiled_params_keep_the_kind_their_ranges_come_from() {
-    for kind_name in KINDS {
+    for kind_name in FX_KIND_NAMES {
         let kind = FxKind::parse(kind_name).unwrap();
         let params = compile_fx_bus_params(&FxBusSlotConfig::Kind(kind_name.into()));
         assert_eq!(ranged_fx_kind(&params), kind, "{kind_name}");

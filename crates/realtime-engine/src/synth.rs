@@ -76,8 +76,9 @@ pub use scalar_param::{
 };
 pub use signal_tap::{master_signal_tap, SignalSource, SignalTap};
 pub use slot_bend::{
-    bend_position, bend_semitones, BEND_LSB, BEND_MSB, BEND_SPAN_ST, FORGET_FILTER_CC,
-    MIRROR_BEND_LSB, MIRROR_BEND_MSB, OUT_CHANNEL_PRESSURE, OUT_POLY_KEY, OUT_POLY_PRESSURE,
+    bend_position, bend_semitones, BEND_LSB, BEND_MSB, BEND_SPAN_ST, FILTER_CUTOFF_CC,
+    FILTER_RESONANCE_CC, FORGET_FILTER_CC, MIRROR_BEND_LSB, MIRROR_BEND_MSB, OUT_CHANNEL_PRESSURE,
+    OUT_POLY_KEY, OUT_POLY_PRESSURE,
 };
 pub use tempo_clock::TempoAnchor;
 pub use types::{

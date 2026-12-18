@@ -11,6 +11,7 @@ use super::{
     ScanMode, TriggerAction, TriggerProbabilityMode,
 };
 use platform_core::{NativeBehavior, PlayStyle};
+use realtime_engine::synth::{FILTER_CUTOFF_CC, FILTER_RESONANCE_CC};
 
 /// What of a layer's Link decides where its presses and releases go; cheap to copy before an
 /// edit.
@@ -170,7 +171,10 @@ impl NativeRunner {
         let mut reset = [0u16; 2];
         for slot in (0..super::INSTRUMENT_COUNT).filter(|slot| slots >> slot & 1 == 1) {
             let free = |kind: usize| reached[kind] >> slot & 1 == 0;
-            for (kind, on, controller) in [(0, cutoff, 74), (1, resonance, 71)] {
+            for (kind, on, controller) in [
+                (0, cutoff, FILTER_CUTOFF_CC),
+                (1, resonance, FILTER_RESONANCE_CC),
+            ] {
                 if on && free(kind) {
                     let busy = driven[kind] | reset[kind];
                     reset[kind] |= self.neutralize_filter_cc(slot, controller, busy, copied);

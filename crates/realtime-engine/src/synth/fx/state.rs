@@ -297,7 +297,23 @@ pub(in crate::synth) fn fx_bus_state_can_preserve(
         | (FxBusState::ModDelay { buf: previous, .. }, FxBusState::ModDelay { buf: next, .. }) => {
             previous.len() >= next.len()
         }
-        _ => true,
+        (
+            FxBusState::None
+            | FxBusState::Tremolo { .. }
+            | FxBusState::Delay { .. }
+            | FxBusState::ModDelay { .. }
+            | FxBusState::FilterLfo { .. }
+            | FxBusState::Duck { .. }
+            | FxBusState::Bitcrusher { .. }
+            | FxBusState::Reverb { .. }
+            | FxBusState::Glitch { .. }
+            | FxBusState::AutoPan { .. }
+            | FxBusState::Compressor { .. }
+            | FxBusState::Eq { .. }
+            | FxBusState::Saturator(..)
+            | FxBusState::Vinyl(..),
+            _,
+        ) => true,
     }
 }
 

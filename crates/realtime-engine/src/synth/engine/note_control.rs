@@ -1,6 +1,8 @@
 use super::retired_state::{store_retired_preview, store_retired_preview_buffer};
 use super::*;
-use crate::synth::{bend_semitones, BEND_LSB, BEND_MSB, FORGET_FILTER_CC};
+use crate::synth::{
+    bend_semitones, BEND_LSB, BEND_MSB, FILTER_CUTOFF_CC, FILTER_RESONANCE_CC, FORGET_FILTER_CC,
+};
 
 impl SynthEngine {
     /// Applies the musical events in `apply` `offset` frames into the next rendered block.
@@ -206,13 +208,13 @@ impl SynthEngine {
         }
         if controller == FORGET_FILTER_CC {
             match value {
-                74 => self.mods[slot].cutoff_cc = None,
-                71 => self.mods[slot].resonance_cc = None,
+                FILTER_CUTOFF_CC => self.mods[slot].cutoff_cc = None,
+                FILTER_RESONANCE_CC => self.mods[slot].resonance_cc = None,
                 _ => {}
             }
-        } else if controller == 74 {
+        } else if controller == FILTER_CUTOFF_CC {
             self.mods[slot].cutoff_cc = Some((value as f32 / 127.0).clamp(0.0, 1.0));
-        } else if controller == 71 {
+        } else if controller == FILTER_RESONANCE_CC {
             self.mods[slot].resonance_cc = Some((value as f32 / 127.0).clamp(0.0, 1.0));
         } else if controller == BEND_MSB {
             self.mods[slot].bend_msb = value.min(127);
