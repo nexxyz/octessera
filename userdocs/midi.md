@@ -88,7 +88,7 @@ keyboard sending drums on channel 10 won't wander in by accident.
   `MIDI Inst.` channel) is back at no bend (an LFO on a Bend row keeps
   swinging around 0, though); Stop leaves the wheel, rows and strip alone and
   only lets an internal instrument shake off a Link Bend lane's last bend,
-  on its Send MIDI copy too (a `MIDI Inst.` keeps whatever it got). Bend a `MIDI Inst.`
+  on its Send MIDI copy too (a `MIDI Inst.` keeps whatever it got, unless a Send MIDI copy shares its channel). Bend a `MIDI Inst.`
   while MIDI is off and the gear catches up once MIDI is back on. Panic also
   sends every bend again, in case your gear lost track of it.
 - Stop, Panic, loading a patch and switching MIDI Active or Notes In off let

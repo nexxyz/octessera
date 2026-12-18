@@ -184,6 +184,7 @@ mod key_model_scan;
 mod keyboard_sustain;
 mod lane_bend;
 mod lane_bend_order;
+mod lane_bend_stop;
 mod lane_midi_reset;
 mod lane_values;
 mod layer_replacement;

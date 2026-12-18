@@ -89,7 +89,7 @@ fn a_one_read_glitch_on_the_bus_is_no_press() {
 }
 
 #[test]
-fn a_press_whose_reread_glitches_waits_for_a_settle_rescan() {
+fn a_press_after_a_disagreeing_pair_counts_on_the_settle_rescan() {
     let (transport, state) = fake_state();
     let mut neokey = NeoKey::from_transport(Box::new(transport)).unwrap();
     {
