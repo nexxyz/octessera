@@ -1,4 +1,5 @@
-//! What both hosts report for one MIDI port after a pick or a reconnect.
+//! What both hosts tell the runtime about their MIDI: a port's status after a pick or a
+//! reconnect, a Panic's status, and the keys a closed MIDI In lets up.
 
 use crate::{MidiPortDirection, RuntimeStoreResult};
 
@@ -24,6 +25,30 @@ pub fn midi_port_status(
         selected_in_id: selected.1,
         port: Some(port),
         answers_pick,
+    }
+}
+
+/// The status a Panic answers with: `Panic sent`, or its error. `selected` is the host's
+/// remembered (out, in) pair.
+pub fn midi_panic_status(
+    result: Result<(), String>,
+    selected: (Option<String>, Option<String>),
+) -> RuntimeStoreResult {
+    RuntimeStoreResult::MidiStatus {
+        ok: result.is_ok(),
+        message: Some(result.err().unwrap_or_else(|| "Panic sent".into())),
+        selected_out_id: selected.0,
+        selected_in_id: selected.1,
+        port: None,
+        answers_pick: false,
+    }
+}
+
+/// Sends the runtime All Notes Off (CC 123) on every channel once a MIDI In connection is closed,
+/// so the keys its device held go up.
+pub fn release_closed_midi_input_keys(handler: &dyn Fn(Vec<u8>)) {
+    for channel in 0..16 {
+        handler(vec![0xB0 | channel, 123, 0]);
     }
 }
 

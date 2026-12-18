@@ -1,8 +1,8 @@
 use midir::MidiInputConnection;
 use midir::{Ignore, MidiInput, MidiOutput};
 use playback_runtime::{
-    midi_port_ids, midi_port_names, midi_ports, resolve_midi_port_id, MidiPort, MidiPortMatch,
-    TimedMidiSender,
+    midi_port_ids, midi_port_names, midi_ports, release_closed_midi_input_keys,
+    resolve_midi_port_id, MidiPort, MidiPortMatch, TimedMidiSender,
 };
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -238,9 +238,7 @@ fn plug_changed<C>(
 fn close_input<C>(slot: &mut Option<(String, Option<C>)>, handler: &dyn Fn(Vec<u8>)) {
     if let Some((_, Some(connection))) = slot.take() {
         drop(connection);
-        for channel in 0..16 {
-            handler(vec![0xB0 | channel, 123, 0]);
-        }
+        release_closed_midi_input_keys(handler);
     }
 }
 

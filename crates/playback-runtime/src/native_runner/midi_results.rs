@@ -3,19 +3,22 @@ use crate::protocol::{MidiPort, MidiPortDirection, RuntimeStoreResult, MIDI_INPU
 
 use super::NativeRunner;
 
-/// The MIDI Out and the MIDI In list whose pick the host failed to connect, shown unmarked until
-/// a status for that list says it connected; a port list refresh keeps it.
+/// What the host last reported about the picked ports: the MIDI Out and the MIDI In list whose
+/// pick it failed to connect, shown unmarked until a status for that list says it connected (a
+/// port list refresh keeps it), and why its last MIDI In status says the port is not connected,
+/// as Play's clock warning words it (`None` before the first status and while connected).
 #[derive(Clone, Copy, Debug, Default)]
-pub(super) struct FailedMidiPicks {
-    out: bool,
-    input: bool,
+pub(super) struct MidiPortReports {
+    out_failed: bool,
+    in_failed: bool,
+    pub(super) in_down: Option<&'static str>,
 }
 
-impl FailedMidiPicks {
-    fn port_mut(&mut self, port: MidiPortDirection) -> &mut bool {
+impl MidiPortReports {
+    fn failed_mut(&mut self, port: MidiPortDirection) -> &mut bool {
         match port {
-            MidiPortDirection::Out => &mut self.out,
-            MidiPortDirection::In => &mut self.input,
+            MidiPortDirection::Out => &mut self.out_failed,
+            MidiPortDirection::In => &mut self.in_failed,
         }
     }
 }
@@ -38,7 +41,7 @@ impl NativeRunner {
                     self.display.runtime_error_presentation = None;
                 }
                 self.show_midi_port_lists();
-                self.warn_when_the_midi_in_is_unplugged();
+                self.warn_when_the_midi_in_is_down();
             }
             RuntimeStoreResult::MidiStatus {
                 ok,
@@ -51,7 +54,10 @@ impl NativeRunner {
                 let selection_changed =
                     self.midi.output_id != selected_out_id || self.midi.input_id != selected_in_id;
                 match port {
-                    Some(port) => self.note_midi_port_status(port, ok, answers_pick),
+                    Some(port) => {
+                        let connected = ok && message.is_none();
+                        self.note_midi_port_status(port, ok, connected, answers_pick);
+                    }
                     None if !ok => self.show_toast("MIDI panic failed"),
                     None => {}
                 }
@@ -80,13 +86,27 @@ impl NativeRunner {
 
 impl NativeRunner {
     /// A status for `port`: the host's answer to a pick, which marks the list failed or connected,
-    /// or a reconnect, whose failure keeps the mark and says the port is lost.
-    fn note_midi_port_status(&mut self, port: MidiPortDirection, ok: bool, answers_pick: bool) {
+    /// or a reconnect, whose failure keeps the mark and says the port is lost. Either says whether
+    /// the port is `connected`.
+    fn note_midi_port_status(
+        &mut self,
+        port: MidiPortDirection,
+        ok: bool,
+        connected: bool,
+        answers_pick: bool,
+    ) {
         let label = match port {
             MidiPortDirection::Out => "MIDI Out",
-            MidiPortDirection::In => "MIDI In",
+            MidiPortDirection::In => {
+                self.midi_port_reports.in_down = match (ok, connected) {
+                    (false, _) => Some("No clock: MIDI In failed"),
+                    (true, false) => Some("No clock: MIDI In unplugged"),
+                    (true, true) => None,
+                };
+                "MIDI In"
+            }
         };
-        let failed = self.failed_midi_picks.port_mut(port);
+        let failed = self.midi_port_reports.failed_mut(port);
         if ok {
             *failed = false;
         } else if answers_pick {
@@ -104,12 +124,12 @@ impl NativeRunner {
             .midi
             .output_id
             .as_deref()
-            .filter(|_| !self.failed_midi_picks.out);
+            .filter(|_| !self.midi_port_reports.out_failed);
         let input = self
             .midi
             .input_id
             .as_deref()
-            .filter(|_| !self.failed_midi_picks.input);
+            .filter(|_| !self.midi_port_reports.in_failed);
         let outputs = midi_port_rows(&self.midi_outputs, output);
         let inputs = midi_port_rows(&self.midi_inputs, input);
         self.menu
@@ -131,24 +151,16 @@ pub(super) fn midi_port_pick_toast(label: &str, ports: &[MidiPort], id: Option<&
     format!("{label}: {name}")
 }
 
-/// The listed ID of the picked port `id`, found by the boards' rule: a list can arrive after a
-/// hub re-enumerates and before the board's reconnect reports the port's new ALSA address. The
-/// desktop's port names carry no ALSA address, so for it this is the exact ID.
-pub(super) fn listed_midi_port(ports: &[MidiPort], id: &str) -> Option<String> {
-    let ids = ports.iter().map(|port| port.id.clone()).collect::<Vec<_>>();
-    crate::resolve_midi_port_id(id, &ids, crate::MidiPortMatch::IgnoringAlsaAddress)
-}
-
-/// The menu rows of `ports`, `selected` marked as the picked one.
+/// The menu rows of `ports`, `selected` marked as the picked one. The host reports the ID of the
+/// port it connected, so only that exact ID is marked.
 pub(super) fn midi_port_rows(
     ports: &[MidiPort],
     selected: Option<&str>,
 ) -> Vec<(String, String, bool)> {
-    let picked = selected.and_then(|id| listed_midi_port(ports, id));
     ports
         .iter()
         .map(|port| {
-            let marked = picked.as_deref() == Some(port.id.as_str());
+            let marked = selected == Some(port.id.as_str());
             (port.id.clone(), port.name.clone(), marked)
         })
         .collect()

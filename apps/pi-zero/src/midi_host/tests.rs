@@ -5,13 +5,17 @@ use super::port_identity::{
 use super::test_backend::TestMidiBackend;
 use super::MidiHost;
 use playback_runtime::{
-    midi_port_ids, HostMessage, MidiPortMatch, RuntimePlatformEffect, RuntimePlatformRequest,
+    midi_port_ids, HostMessage, MidiPortFinder, RuntimePlatformEffect, RuntimePlatformRequest,
     RuntimeStoreResult,
 };
 use std::sync::Arc;
 
+fn finder() -> MidiPortFinder {
+    MidiPortFinder::default()
+}
+
 fn resolve_port_id(requested: &str, ids: &[String]) -> Option<String> {
-    playback_runtime::resolve_midi_port_id(requested, ids, MidiPortMatch::IgnoringAlsaAddress)
+    finder().find_and_note(requested, ids)
 }
 
 #[test]
@@ -78,17 +82,17 @@ fn host_selection_requires_an_exact_stable_identity() {
 fn host_selection_survives_a_changed_alsa_client_number() {
     let ids = midi_port_ids(&[
         "Keys:Keys MIDI 1 24:0".into(),
-        "Keys:Keys MIDI 1 28:0".into(),
+        "Pads:Pads MIDI 1 28:0".into(),
     ]);
     assert_eq!(
         resolve_port_id("name:Keys:Keys MIDI 1 20:0", &ids).unwrap(),
         "name:Keys:Keys MIDI 1 24:0"
     );
     assert_eq!(
-        resolve_port_id("name:Keys:Keys MIDI 1 28:0", &ids).unwrap(),
-        "name:Keys:Keys MIDI 1 28:0"
+        resolve_port_id("name:Pads:Pads MIDI 1 28:0", &ids).unwrap(),
+        "name:Pads:Pads MIDI 1 28:0"
     );
-    assert!(resolve_port_id("name:Pads:Pads MIDI 1 20:0", &ids).is_none());
+    assert!(resolve_port_id("name:Drums:Drums MIDI 1 20:0", &ids).is_none());
 }
 
 #[test]
@@ -105,7 +109,7 @@ fn gadget_input_auto_selection_uses_the_gadget_endpoint() {
     let names = vec!["Host Input".into(), "f_midi 20:0".into()];
     let ids = midi_port_ids(&names);
     assert_eq!(
-        resolve_selected_port_id(None, &names, &ids, true, "input").unwrap(),
+        resolve_selected_port_id(None, &names, &ids, true, "input", &mut finder()).unwrap(),
         Some("name:f_midi 20:0".into())
     );
 }
@@ -119,7 +123,14 @@ fn gadget_endpoint_missing_reports_the_required_direction() {
         ("output", "USB MIDI gadget output not found"),
     ] {
         assert_eq!(
-            resolve_selected_port_id(Some("name:Host Input"), &names, &ids, true, direction),
+            resolve_selected_port_id(
+                Some("name:Host Input"),
+                &names,
+                &ids,
+                true,
+                direction,
+                &mut finder()
+            ),
             Err(message.into())
         );
     }
@@ -130,7 +141,15 @@ fn normal_host_input_selection_stays_requested() {
     let names = vec!["Host Input".into(), "f_midi 20:0".into()];
     let ids = midi_port_ids(&names);
     assert_eq!(
-        resolve_selected_port_id(Some("name:Host Input"), &names, &ids, false, "input").unwrap(),
+        resolve_selected_port_id(
+            Some("name:Host Input"),
+            &names,
+            &ids,
+            false,
+            "input",
+            &mut finder()
+        )
+        .unwrap(),
         Some("name:Host Input".into())
     );
 }
@@ -141,8 +160,15 @@ fn gadget_selection_takes_precedence_for_input_and_output() {
     let ids = midi_port_ids(&names);
     for direction in ["input", "output"] {
         assert_eq!(
-            resolve_selected_port_id(Some("name:Host Port"), &names, &ids, true, direction)
-                .unwrap(),
+            resolve_selected_port_id(
+                Some("name:Host Port"),
+                &names,
+                &ids,
+                true,
+                direction,
+                &mut finder()
+            )
+            .unwrap(),
             Some("name:Octessera MIDI".into())
         );
     }

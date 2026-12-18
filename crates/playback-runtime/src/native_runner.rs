@@ -363,7 +363,7 @@ pub struct NativeRunner {
     midi_outputs: Vec<MidiPort>,
     midi_inputs: Vec<MidiPort>,
     midi_status: Option<String>,
-    failed_midi_picks: midi_results::FailedMidiPicks,
+    midi_port_reports: midi_results::MidiPortReports,
     bluetooth: bluetooth::NativeBluetoothState,
     /// Board Wi-Fi radio switch; it lasts across reboots and Live Show Mode never changes it.
     wifi_enabled: bool,

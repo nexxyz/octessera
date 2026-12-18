@@ -26,9 +26,9 @@ pub mod user_data_bundle;
 
 pub use deferred_default_save::{DeferredDefaultSave, DeferredDefaultSaveEntry};
 pub use midi_port_identity::{
-    midi_port_ids, midi_port_names, midi_ports, resolve_midi_port_id, MidiPortMatch,
+    midi_port_ids, midi_port_names, midi_ports, resolve_midi_port_id, MidiPortFinder, MidiPortMatch,
 };
-pub use midi_port_status::midi_port_status;
+pub use midi_port_status::{midi_panic_status, midi_port_status, release_closed_midi_input_keys};
 pub use native_runner::{
     compose_system_patch_documents, is_valid_fx_string_param, saved_patch_header,
     set_signal_analysis_worker_start, split_system_patch_documents, AudioOptimization,

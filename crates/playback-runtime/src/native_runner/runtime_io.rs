@@ -103,19 +103,17 @@ impl NativeRunner {
         }
     }
 
-    /// While Play under external Sync still waits for its first clock, a MIDI In port list
-    /// without the picked MIDI In says it is unplugged.
-    pub(super) fn warn_when_the_midi_in_is_unplugged(&mut self) {
+    /// While Play under external Sync still waits for its first clock, a MIDI In port list says
+    /// the picked MIDI In is unplugged or failed when the host's last status for it says so.
+    pub(super) fn warn_when_the_midi_in_is_down(&mut self) {
         let waiting = self.transport.sync_source == SyncSource::External
             && self.transport.transport == RuntimeTransportState::Playing
             && self.transport.awaiting_external_downbeat
             && self.midi.enabled
             && !self.audio_io.usb_midi_out_enabled;
-        let unplugged = self.midi.input_id.as_deref().is_some_and(|id| {
-            super::midi_results::listed_midi_port(&self.midi_inputs, id).is_none()
-        });
-        if waiting && unplugged {
-            self.show_toast("No clock: MIDI In unplugged");
+        let picked = self.midi.input_id.is_some();
+        if let Some(down) = self.midi_port_reports.in_down.filter(|_| waiting && picked) {
+            self.show_toast(down);
         }
     }
 

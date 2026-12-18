@@ -196,6 +196,7 @@ impl NativeRunner {
         self.midi_outputs = source.midi_outputs.clone();
         self.midi_inputs = source.midi_inputs.clone();
         self.midi_status = source.midi_status.clone();
+        self.midi_port_reports = source.midi_port_reports;
         self.patch_store = source.patch_store.clone();
         self.sample_browser = source.sample_browser.clone();
         self.audio_revisions = source.audio_revisions.clone();

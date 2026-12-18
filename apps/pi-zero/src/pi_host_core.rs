@@ -215,15 +215,13 @@ impl PiHostCore {
     }
 
     pub(crate) fn midi_panic_status(&mut self) -> RuntimeStoreResult {
-        let result = self.midi.panic();
-        RuntimeStoreResult::MidiStatus {
-            ok: result.is_ok(),
-            message: Some(result.err().unwrap_or_else(|| "Panic sent".into())),
-            selected_out_id: self.midi.selected_output_id(),
-            selected_in_id: self.midi.selected_input_id(),
-            port: None,
-            answers_pick: false,
-        }
+        playback_runtime::midi_panic_status(
+            self.midi.panic(),
+            (
+                self.midi.selected_output_id(),
+                self.midi.selected_input_id(),
+            ),
+        )
     }
 
     pub(crate) fn handle_store_effect(

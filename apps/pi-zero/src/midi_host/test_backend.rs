@@ -2,7 +2,7 @@
 //! queued connect results instead of ALSA.
 
 use super::port_identity::resolve_selected_port_id;
-use playback_runtime::{midi_port_ids, MidiSink};
+use playback_runtime::{midi_port_ids, MidiPortFinder, MidiSink};
 use std::collections::VecDeque;
 
 pub(super) struct TestMidiBackend {
@@ -19,6 +19,7 @@ impl TestMidiBackend {
         requested: Option<&str>,
         direction: &str,
         usb_midi_out_enabled: bool,
+        finder: &mut MidiPortFinder,
     ) -> Result<Option<String>, String> {
         let names = if direction == "output" {
             &self.output_names
@@ -26,7 +27,14 @@ impl TestMidiBackend {
             &self.input_names
         };
         let ids = midi_port_ids(names);
-        match resolve_selected_port_id(requested, names, &ids, usb_midi_out_enabled, direction)? {
+        match resolve_selected_port_id(
+            requested,
+            names,
+            &ids,
+            usb_midi_out_enabled,
+            direction,
+            finder,
+        )? {
             None => Ok(None),
             Some(id) => self
                 .selection_results

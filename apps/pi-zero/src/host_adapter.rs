@@ -337,7 +337,39 @@ impl HostAdapter for PiHostAdapter {
                 self.handle_audio_command(command)?;
                 return Ok(Vec::new());
             }
-            _ => return Ok(unsupported_messages(request)),
+            RuntimePlatformEffect::StoreListPresets
+            | RuntimePlatformEffect::StoreLoadPreset { .. }
+            | RuntimePlatformEffect::StoreListSavedCopies
+            | RuntimePlatformEffect::StoreLoadSavedCopy { .. }
+            | RuntimePlatformEffect::StoreSavePreset { .. }
+            | RuntimePlatformEffect::StoreDeletePreset { .. }
+            | RuntimePlatformEffect::StoreRenamePreset { .. }
+            | RuntimePlatformEffect::StoreLoadDefault
+            | RuntimePlatformEffect::StoreSaveDefault { .. }
+            | RuntimePlatformEffect::StoreLoadSystem
+            | RuntimePlatformEffect::StoreResetSystem
+            | RuntimePlatformEffect::StoreSaveSystem { .. }
+            | RuntimePlatformEffect::StoreSaveBackup { .. }
+            | RuntimePlatformEffect::StoreSaveRecovery { .. }
+            | RuntimePlatformEffect::UsbSdTransferStop
+            | RuntimePlatformEffect::MaintenanceHold { .. }
+            | RuntimePlatformEffect::BluetoothScan { .. }
+            | RuntimePlatformEffect::BluetoothDevice { .. }
+            | RuntimePlatformEffect::MidiListOutputsRequest
+            | RuntimePlatformEffect::MidiListInputsRequest
+            | RuntimePlatformEffect::MidiSelectOutput { .. }
+            | RuntimePlatformEffect::MidiSelectInput { .. }
+            | RuntimePlatformEffect::UpdateCheck
+            | RuntimePlatformEffect::UpdateApply
+            | RuntimePlatformEffect::Rollback
+            | RuntimePlatformEffect::SystemInfoRequest
+            | RuntimePlatformEffect::SetupPortalOpen
+            | RuntimePlatformEffect::SetupPortalClose
+            | RuntimePlatformEffect::UserDataTransferOpen
+            | RuntimePlatformEffect::UserDataTransferClose
+            | RuntimePlatformEffect::SampleListRequest { .. } => {
+                return Ok(unsupported_messages(request));
+            }
         };
         Ok(vec![HostMessage::RuntimeResult { result }])
     }

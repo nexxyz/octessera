@@ -227,8 +227,10 @@ Aux mappings modal:
   Stopped under external sync waits for the first clock; when none can come it toasts
   `No clock: MIDI is off` (MIDI Active off) or `No clock: no MIDI In` (no MIDI In picked and USB
   MIDI off), and Play stays waiting. With a MIDI In picked and USB MIDI off, Play asks the host
-  for the MIDI In list; if the picked port is not on it while Play still waits, it toasts
-  `No clock: MIDI In unplugged`.
+  for the MIDI In list; when it comes while Play still waits, it toasts `No clock: MIDI In unplugged` if the
+  host's last status for the picked port says it is not connected, or `No clock: MIDI In failed` if that
+  status is a connect error (a listed port the host could not open, such as a Windows port another
+  app holds). Before the host's first status for the MIDI In it toasts nothing.
 - Stop, accepted MIDI Start, and resync reset the transport origin, the generic scan cursor, the
   autonomous Build cadence, Pattern phase, and the Looper playback position. Evolved worlds,
   configuration, and recorded loops are kept; other behavior-owned state follows each behavior's
@@ -619,10 +621,24 @@ change; only the distance per detent does.
   computer that is not reading the USB MIDI gadget) is logged, not shown as an error. The same
   watch reconnects the USB MIDI gadget port after a live gadget rebuild. A board matches a saved
   MIDI Host port by device and port name when no port has the exact saved ID, ignoring the ALSA
-  client and port numbers a hub re-enumeration changes; with identical devices the first listed
-  wins. The port it connects that way becomes the remembered one, saved under its new ID, so its
-  list marks it. A port list that comes before that reconnect finds the remembered port by the
-  same rule, so it marks it and Play's clock check does not call it unplugged. A remembered port that fails to connect stays selected and saved too, and its connect
+  client and port numbers a hub re-enumeration changes, when exactly one listed port has that name
+  and it is not a port the board saw listed beside the remembered one and still lists. A request
+  naming an older address of the port connected now keeps that port, even with its twin listed.
+  With two identical devices the board has seen side by side, unplugging the picked one leaves it
+  picked and `not connected`, and the other one is not connected in its place. If only one of two
+  identical devices is plugged in at boot, or the other one is unplugged and plugged back in (at
+  any address, its old one included) while the picked one is away, the board takes it as the
+  pick, since it cannot tell it from the picked one under a new address. If both come back in the
+  same port scan under new addresses that neither held before (a hub re-enumeration, or other
+  devices taking their old addresses at boot), neither is taken: the pick stays `not connected`
+  until the user picks it again. If one of them comes back alone first, it is taken, as at a boot
+  with only one plugged in. If they swap addresses, or one lands on the other's old address, the board takes
+  whichever now holds the saved address. The port it connects that way becomes the remembered one, saved under its new ID, so its
+  list marks it. The runtime follows the host's statuses rather than matching names itself: a list
+  marks only the exact ID the host last reported, so a port list that comes before that reconnect
+  shows no ▸ until the reconnect's status arrives, and Play's clock check calls the MIDI In
+  unplugged (or failed) only when the host's last status for it says it is not connected (or
+  failed to connect). A remembered port that fails to connect stays selected and saved too, and its connect
   error shows as a MIDI error; at boot or a System load that failure toasts `MIDI Out failed` (or
   `MIDI In failed`), as a pick does, and its list shows no ▸ until the port
   connects; a port list refresh leaves it unmarked. A board reconnects a connected MIDI In port

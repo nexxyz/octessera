@@ -19,7 +19,14 @@ marks the picked port with `▸`. If the board can't open it, you get
 `MIDI Out failed` (or `MIDI In failed`) instead and no mark in that list. A device you
 picked stays picked while it's unplugged and reconnects when it comes back; if that
 reconnect fails, `MIDI Out lost` (or `MIDI In lost`) pops up and the mark stays, so you
-know which device to wiggle. Switching `USB MIDI` on works like a pick too: if the computer
+know which device to wiggle. Got two identical devices? Once the board has seen them side by
+side, unplug the picked one and it waits for it rather than grabbing its twin. But if only one
+of them is plugged in at boot, or you unplug and replug the twin while the picked one is away
+(wherever it lands), the board takes that one as the pick, because without serial numbers it
+can't tell the two apart. If both turn up at the same moment at addresses neither had before
+(a hub re-enumerating, say, or other USB gear grabbing their old ones at boot), neither
+connects; just pick yours again. If one shows up a beat before the other, that early bird
+becomes the pick. If they swap addresses, the one sitting at your saved address wins. Switching `USB MIDI` on works like a pick too: if the computer
 port hasn't shown up after about ten seconds, you get `MIDI Out failed` (or `MIDI In failed`).
 If the computer port goes away later and isn't back within about ten seconds, you get
 `MIDI Out lost` (or `MIDI In lost`).
@@ -189,9 +196,11 @@ To follow another device's tempo, set `System > MIDI > Sync / Clock > Sync`
 to `external`. The other device then keeps the pace, so a tempo knob or LFO
 no longer changes the speed. Swing and Delay Stamps snap to the incoming
 clock pulses, which is a little coarser. Play then waits for the first clock;
-if no clock can reach Octessera (MIDI Active off, no MIDI In picked and
-USB MIDI off, or the picked MIDI In unplugged), a toast says `No clock` so
-you're not left staring at a silent grid. There used to be a separate Clock In
+if no clock can reach Octessera, a toast says why, so you're not left staring
+at a silent grid: `No clock: MIDI is off` (MIDI Active off), `No clock: no MIDI In`
+(no MIDI In picked and USB MIDI off), or `No clock: MIDI In unplugged` or
+`No clock: MIDI In failed` when the picked MIDI In was last seen unplugged or
+wouldn't open (on the Windows simulator, another app may be holding it). There used to be a separate Clock In
 switch; it retired in 0.9.6, and `external` alone now listens for the clock.
 
 **Clock Out** sends Octessera's tempo to other gear while Sync is

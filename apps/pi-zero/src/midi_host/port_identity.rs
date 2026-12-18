@@ -1,4 +1,4 @@
-use playback_runtime::{resolve_midi_port_id, MidiPortMatch};
+use playback_runtime::MidiPortFinder;
 
 pub(super) fn resolve_selected_port_id(
     requested: Option<&str>,
@@ -6,6 +6,7 @@ pub(super) fn resolve_selected_port_id(
     ids: &[String],
     usb_midi_enabled: bool,
     direction: &str,
+    finder: &mut MidiPortFinder,
 ) -> Result<Option<String>, String> {
     if usb_midi_enabled {
         let index = names
@@ -18,9 +19,7 @@ pub(super) fn resolve_selected_port_id(
             .map(Some)
             .ok_or_else(|| format!("USB MIDI gadget {direction} disappeared"));
     }
-    Ok(requested.and_then(|requested| {
-        resolve_midi_port_id(requested, ids, MidiPortMatch::IgnoringAlsaAddress)
-    }))
+    Ok(requested.and_then(|requested| finder.find_and_note(requested, ids)))
 }
 
 pub(super) fn is_usb_gadget_midi_name(name: &str) -> bool {

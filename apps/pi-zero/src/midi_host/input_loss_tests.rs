@@ -83,7 +83,7 @@ fn a_keyboard_listed_under_a_new_client_number_is_reconnected() {
 }
 
 #[test]
-fn unplugging_one_of_two_identical_keyboards_switches_to_the_other() {
+fn unplugging_one_of_two_identical_keyboards_lets_its_keys_up_and_leaves_the_other() {
     let (mut host, received) = input_on("Keyboard:Keyboard MIDI 1 20:0");
     host.set_test_backend(backend(
         &[
@@ -100,7 +100,11 @@ fn unplugging_one_of_two_identical_keyboards_switches_to_the_other() {
 
     devices_changed(&mut host, &["Keyboard:Keyboard MIDI 1 24:0"], 1);
 
-    assert!(host.midi_input_connected());
+    assert!(!host.midi_input_connected());
+    assert_eq!(
+        host.host_midi_input_id.as_deref(),
+        Some("name:Keyboard:Keyboard MIDI 1 20:0")
+    );
     assert_eq!(*received.lock().unwrap(), all_notes_off());
 }
 

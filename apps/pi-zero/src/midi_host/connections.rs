@@ -5,8 +5,9 @@
 
 use midir::MidiInputConnection;
 use playback_runtime::{
-    midi_port_ids, midi_port_names, midi_ports, MidiPort, MidiPortDirection, MidiSink,
-    RuntimePlatformEffect, RuntimePlatformRequest, RuntimeStoreResult,
+    midi_port_ids, midi_port_names, midi_ports, release_closed_midi_input_keys, MidiPort,
+    MidiPortDirection, MidiPortFinder, MidiSink, RuntimePlatformEffect, RuntimePlatformRequest,
+    RuntimeStoreResult,
 };
 use std::sync::mpsc::{Receiver, RecvTimeoutError};
 use std::sync::Arc;
@@ -64,6 +65,8 @@ pub(super) struct MidiConnections {
     /// The ID of the port the input is connected to.
     midi_input_port: Option<String>,
     usb_midi_out_enabled: bool,
+    /// How the output, then the input, finds its remembered port among the listed ones.
+    port_finders: (MidiPortFinder, MidiPortFinder),
     pub(super) port_watch: PortWatch,
     pub(super) gadget_appear_checks: u8,
     /// The report each gadget direction, output then input, still owes. Switching USB MIDI on
@@ -92,6 +95,7 @@ impl MidiConnections {
             midi_output_port: None,
             midi_input_port: None,
             usb_midi_out_enabled,
+            port_finders: (MidiPortFinder::default(), MidiPortFinder::default()),
             port_watch: PortWatch::default(),
             gadget_appear_checks: 0,
             gadget_status_due: (None, None),
@@ -244,9 +248,7 @@ impl MidiConnections {
     pub(super) fn select_input(&mut self, requested: Option<String>) -> Result<(), String> {
         self.midi_in = None;
         if self.midi_input_port.take().is_some() {
-            for channel in 0..16 {
-                (self.midi_in_handler)(vec![0xB0 | channel, 123, 0]);
-            }
+            release_closed_midi_input_keys(&*self.midi_in_handler);
         }
         self.host_midi_input_id = requested.clone();
         self.midi_input_error = None;
@@ -301,8 +303,14 @@ impl MidiConnections {
         let (out, ports) = midi_outputs()?;
         let names = midi_port_names(&ports, |port| out.port_name(port));
         let ids = midi_port_ids(&names);
-        let Some(id) =
-            resolve_selected_port_id(requested, &names, &ids, self.usb_midi_out_enabled, "output")?
+        let Some(id) = resolve_selected_port_id(
+            requested,
+            &names,
+            &ids,
+            self.usb_midi_out_enabled,
+            "output",
+            &mut self.port_finders.0,
+        )?
         else {
             return Ok(None);
         };
@@ -327,8 +335,14 @@ impl MidiConnections {
         input.ignore(midir::Ignore::None);
         let names = midi_port_names(&ports, |port| input.port_name(port));
         let ids = midi_port_ids(&names);
-        let Some(id) =
-            resolve_selected_port_id(requested, &names, &ids, self.usb_midi_out_enabled, "input")?
+        let Some(id) = resolve_selected_port_id(
+            requested,
+            &names,
+            &ids,
+            self.usb_midi_out_enabled,
+            "input",
+            &mut self.port_finders.1,
+        )?
         else {
             return Ok(None);
         };
@@ -360,8 +374,13 @@ impl MidiConnections {
         #[cfg(test)]
         {
             let usb_midi_out_enabled = self.usb_midi_out_enabled;
+            let finder = if direction == "output" {
+                &mut self.port_finders.0
+            } else {
+                &mut self.port_finders.1
+            };
             self.test_backend.as_mut().map(|backend| {
-                backend.take_selection_result(requested, direction, usb_midi_out_enabled)
+                backend.take_selection_result(requested, direction, usb_midi_out_enabled, finder)
             })
         }
         #[cfg(not(test))]

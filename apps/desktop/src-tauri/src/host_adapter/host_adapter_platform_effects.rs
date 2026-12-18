@@ -2,10 +2,10 @@ use super::{host_adapter_recording, AppExit, DesktopPlaybackHostAdapter};
 use crate::desktop_platform_service::DesktopPlatformServiceKind;
 use crate::midi;
 use playback_runtime::{
-    midi_port_status, HostAdapter, HostMessage, MidiPortDirection, RuntimeAdapterError,
-    RuntimeOperation, RuntimePlatformEffect, RuntimePlatformRequest, RuntimeSetupPortalErrorCode,
-    RuntimeSetupPortalPhase, RuntimeSetupPortalStatus, RuntimeStoreResult,
-    RuntimeUserDataTransferPhase, RuntimeUserDataTransferStatus,
+    midi_panic_status, midi_port_status, HostAdapter, HostMessage, MidiPortDirection,
+    RuntimeAdapterError, RuntimeOperation, RuntimePlatformEffect, RuntimePlatformRequest,
+    RuntimeSetupPortalErrorCode, RuntimeSetupPortalPhase, RuntimeSetupPortalStatus,
+    RuntimeStoreResult, RuntimeUserDataTransferPhase, RuntimeUserDataTransferStatus,
 };
 use std::process::Command;
 
@@ -230,19 +230,17 @@ impl DesktopPlaybackHostAdapter {
             }
             RuntimePlatformEffect::MidiPanic => {
                 self.silence_internal_audio()?;
-                let result = self.panic_external_midi();
+                let result = self
+                    .panic_external_midi()
+                    .map_err(|error| error.facts.message.unwrap_or_default());
                 Ok(vec![HostMessage::RuntimeResult {
-                    result: RuntimeStoreResult::MidiStatus {
-                        ok: result.is_ok(),
-                        message: Some(result.err().map_or_else(
-                            || "Panic sent".into(),
-                            |error| error.facts.message.unwrap_or_default(),
-                        )),
-                        selected_out_id: self.selected_midi_output_id.clone(),
-                        selected_in_id: self.selected_midi_input_id.clone(),
-                        port: None,
-                        answers_pick: false,
-                    },
+                    result: midi_panic_status(
+                        result,
+                        (
+                            self.selected_midi_output_id.clone(),
+                            self.selected_midi_input_id.clone(),
+                        ),
+                    ),
                 }])
             }
             RuntimePlatformEffect::Reboot

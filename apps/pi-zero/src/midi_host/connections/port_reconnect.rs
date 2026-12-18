@@ -34,16 +34,8 @@ impl MidiConnections {
             }
             NodeChange::AddedOrRemoved => {
                 self.gadget_appear_checks = GADGET_APPEAR_CHECKS;
-                let output = self.port_needs_reconnect(
-                    self.midi_output_port.as_deref(),
-                    &self.host_midi_output_id,
-                    || self.output_port_names(),
-                );
-                let input = self.port_needs_reconnect(
-                    self.midi_input_port.as_deref(),
-                    &self.host_midi_input_id,
-                    || self.input_port_names(),
-                );
+                let output = self.port_needs_reconnect(MidiPortDirection::Out);
+                let input = self.port_needs_reconnect(MidiPortDirection::In);
                 if output || input {
                     self.reconnect(output, input);
                 } else {
@@ -61,13 +53,23 @@ impl MidiConnections {
     /// A gadget direction reconnects only when it is not connected or the exact gadget port it is
     /// connected to is no longer listed, so another MIDI device coming or going leaves the gadget
     /// input's keys down. A Host port reconnects when the exact port it is connected to is no
-    /// longer listed, even if another listed port now matches the saved one by name.
-    fn port_needs_reconnect(
-        &self,
-        connected: Option<&str>,
-        id: &Option<String>,
-        names: impl FnOnce() -> Result<Vec<String>, String>,
-    ) -> bool {
+    /// longer listed, even if another listed port now matches the saved one by name; while it is
+    /// listed, its finder notes the ports beside it.
+    fn port_needs_reconnect(&mut self, port: MidiPortDirection) -> bool {
+        let (connected, id) = match port {
+            MidiPortDirection::Out => (
+                self.midi_output_port.clone(),
+                self.host_midi_output_id.clone(),
+            ),
+            MidiPortDirection::In => (
+                self.midi_input_port.clone(),
+                self.host_midi_input_id.clone(),
+            ),
+        };
+        let names = || match port {
+            MidiPortDirection::Out => self.output_port_names(),
+            MidiPortDirection::In => self.input_port_names(),
+        };
         if self.usb_midi_out_enabled {
             let Some(connected) = connected else {
                 return true;
@@ -76,16 +78,27 @@ impl MidiConnections {
                 midi_port_ids(&names)
                     .iter()
                     .zip(&names)
-                    .any(|(id, name)| id == connected && is_usb_gadget_midi_name(name))
+                    .any(|(id, name)| *id == connected && is_usb_gadget_midi_name(name))
             });
         }
-        if id.is_none() {
+        let Some(id) = id else {
             return false;
-        }
+        };
         let Some(connected) = connected else {
             return true;
         };
-        !names().is_ok_and(|names| midi_port_ids(&names).iter().any(|id| id == connected))
+        let Ok(ids) = names().map(|names| midi_port_ids(&names)) else {
+            return true;
+        };
+        if !ids.contains(&connected) {
+            return true;
+        }
+        let finder = match port {
+            MidiPortDirection::Out => &mut self.port_finders.0,
+            MidiPortDirection::In => &mut self.port_finders.1,
+        };
+        finder.find_and_note(&id, &ids);
+        false
     }
 
     /// Switches between the USB MIDI gadget port and the remembered MIDI Host ports.
