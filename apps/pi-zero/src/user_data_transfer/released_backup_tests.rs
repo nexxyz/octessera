@@ -14,7 +14,7 @@ fn a_backup_written_by_released_0_9_1_restores() {
         restore_request(&service, "POST", "/restore", &code, RELEASED_0_9_1_BACKUP).0,
         202
     );
-    service.handle_physical_input(&serde_json::json!({"type":"encoder_press","id":"main"}));
+    service.test_press(&serde_json::json!({"type":"encoder_press","id":"main"}));
     service.join_restore_worker();
     let status = restore_request(&service, "GET", "/restore/status", &code, &[]);
     let status_body = String::from_utf8(status.1).unwrap();

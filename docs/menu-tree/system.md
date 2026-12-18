@@ -590,14 +590,15 @@ Board-only (Raspberry and Orange); desktop reports it as board-only.
   IP, port, code, expiry, and `> Stop service`. Back hides the card while the service keeps running;
   Stop closes it and revokes the code. While a backup download or upload is running, Stop first
   asks `Stop service?`: Main stops the service and cuts that transfer, Back keeps both and
-  returns to the card. If the transfer ends while the question shows, the service stops, unless it was an upload that staged a restore: then `Restore backup?` replaces the question and decides. The card ranks after confirmation dialogs and the setup
+  returns to the card. If the transfer ends while the question shows, the service stops, unless it was an upload that staged a restore: then `Restore backup?` replaces the question and decides. Main or Back answers only the question on the card the OLED last drew: a press that comes while the drawn card still shows a question the service has moved on from is used up, so a press meant for `Stop service?` never confirms the restore that replaced it. The card ranks after confirmation dialogs and the setup
   portal, ahead of system info and help. Desktop has no Backup / Restore row.
 - Past the 15 minutes every new request gets HTTP 410 `session_expired`. A backup download or
   upload already running may finish, for up to two hours from its own start, after which the
   service closes and cuts it off. A staged restore keeps the service open until it is confirmed
-  and done, or until its two-minute prompt times out. Choosing Backup / Restore again while such a
-  transfer still runs gives the service a new 15 minutes under the same code, so the card's code
-  works again.
+  and done, or until its two-minute prompt times out. Choosing Backup / Restore again once the
+  15 minutes are up, while such a transfer still runs or such a restore still waits or runs,
+  gives the service a new 15 minutes under the same code, so the card's code works again;
+  choosing it before then keeps the deadline it has.
 - The `.oct` archive carries music, selected portable preferences, and optionally media. It is not a
   complete device backup: USB role, MIDI/audio endpoint IDs, and favorites stay local to the
   destination. Rolling `Saves > Backups` are separate and patch-only.

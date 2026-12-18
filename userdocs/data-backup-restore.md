@@ -31,8 +31,10 @@ desktop simulator doesn't have it.
    long is left (15 minutes). When time is up the board takes no new
    requests, but a download or upload already running gets to finish (for
    up to two hours), and a restore you just uploaded still waits for you
-   to confirm it. Choosing `Backup / Restore` again while that transfer
-   runs gives you a fresh 15 minutes with the same code. The code is case-sensitive and never uses
+   to confirm it. Choosing `Backup / Restore` again after the 15 minutes
+   are up, while that transfer runs or that restore still waits or runs,
+   gives you a fresh 15 minutes with the same code; choosing it before then
+   just shows the card again, and the clock keeps counting. The code is case-sensitive and never uses
    look-alike characters, so what you read is what you type. The board needs
    a network address for this.
 3. On a computer on the same network, download the backup:

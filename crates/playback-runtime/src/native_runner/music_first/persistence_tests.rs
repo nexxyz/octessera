@@ -7,7 +7,7 @@ use std::sync::Arc;
 fn native_save_result_is_music_first_without_snapshot_or_payload_serialization() {
     let mut runner = playing_default();
     let initial = runner.capture_display_scene().unwrap();
-    runner.acknowledge_display_scene(initial.generation());
+    runner.acknowledge_display_scene(initial.generation(), None);
     assert!(!runner.display_scene_pending());
     runner.mark_config_dirty();
     let revision = runner.config_revision;
@@ -71,7 +71,7 @@ fn native_save_result_is_music_first_without_snapshot_or_payload_serialization()
     let scene_snapshot = saved_scene.into_snapshot();
     assert_eq!(scene_snapshot["display"]["toast"], "Patch saved");
     assert_eq!(scene_snapshot["settings"]["autoSaveFlash"], "flash");
-    runner.acknowledge_display_scene(saved_generation);
+    runner.acknowledge_display_scene(saved_generation, None);
     assert!(!runner.display_scene_pending());
 }
 
@@ -79,7 +79,7 @@ fn native_save_result_is_music_first_without_snapshot_or_payload_serialization()
 fn successful_native_backup_is_music_first_without_replacing_default_baseline() {
     let mut runner = playing_default();
     let initial = runner.capture_display_scene().unwrap();
-    runner.acknowledge_display_scene(initial.generation());
+    runner.acknowledge_display_scene(initial.generation(), None);
     let baseline = Arc::clone(&runner.restart_settings.persisted_default);
     let mut runtime = crate::PlaybackRuntime::new(crate::RuntimeConfig::default());
     let mut host = FakeHost::default();

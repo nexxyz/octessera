@@ -104,6 +104,8 @@ pub(super) struct NativeDisplayState {
     pub(super) hardware_test: Option<NativeHardwareTest>,
     pub(super) setup_portal: Option<NativeSetupPortalState>,
     pub(super) user_data_transfer: Option<NativeUserDataTransferState>,
+    /// The transfer question on the last scene the display drew, which Main or Back answers.
+    pub(super) drawn_transfer_question: Option<RuntimeUserDataTransferPhase>,
     pub(super) user_data_restore: Option<NativeUserDataRestoreState>,
     pub(super) transients: display_transients::DisplayTransients,
     pub(super) signal: super::signal_view::SignalTapReader,
@@ -159,6 +161,7 @@ impl NativeDisplayState {
             hardware_test: None,
             setup_portal: None,
             user_data_transfer: None,
+            drawn_transfer_question: None,
             user_data_restore: None,
             transients: display_transients::DisplayTransients::new(now),
             signal: super::signal_view::SignalTapReader::default(),

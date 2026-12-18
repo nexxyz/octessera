@@ -11,7 +11,7 @@ fn status(service: &UserDataTransferService, code: &str) -> String {
 }
 
 fn press(service: &UserDataTransferService, input: serde_json::Value) {
-    service.handle_physical_input(&input);
+    service.test_press(&input);
 }
 
 fn upload(service: &UserDataTransferService, code: &str) -> u16 {
@@ -291,7 +291,7 @@ fn confirmation_publishes_blocking_status_before_store_worker_runs() {
         RuntimeUserDataTransferPhase::ConfirmRestore
     );
     let store_guard = service.inner.store_lock.lock().unwrap();
-    assert!(!service.handle_physical_input(&serde_json::json!({
+    assert!(!service.test_press(&serde_json::json!({
         "type":"encoder_press",
         "id":"main"
     })));
@@ -307,7 +307,7 @@ fn confirmation_publishes_blocking_status_before_store_worker_runs() {
         } if request_id == "restore-status"
             && matches!(result.as_ref(), RuntimeStoreResult::UserDataRestoreStatus { status } if status.phase == RuntimeUserDataRestorePhase::Restoring)
     ));
-    assert!(!service.handle_physical_input(&serde_json::json!({"type":"grid_press"})));
+    assert!(!service.test_press(&serde_json::json!({"type":"grid_press"})));
     drop(store_guard);
     service.stop();
     let _ = fs::remove_dir_all(root);

@@ -141,3 +141,62 @@ fn an_upload_staging_a_restore_while_stop_service_is_asked_asks_restore_backup_i
     service.stop();
     let _ = fs::remove_dir_all(root);
 }
+
+#[test]
+fn a_main_press_meant_for_stop_service_does_not_confirm_a_restore_the_card_has_not_shown() {
+    let (service, root) = restore_service("stop-asked-press-race");
+    service.start().unwrap();
+    let endpoint = service.test_endpoint().unwrap();
+    let code = service.test_code().unwrap();
+    let store = service.inner.store_dir.clone();
+    let archive = restore_archive(&service, false);
+    let (head, tail) = archive.split_at(16 * 1024);
+    let mut stream = TcpStream::connect(endpoint).unwrap();
+    write!(
+        stream,
+        "POST /restore HTTP/1.1\r\nHost: {endpoint}\r\nX-Octessera-Transfer-Code: {code}\r\nContent-Length: {}\r\n\r\n",
+        archive.len()
+    )
+    .unwrap();
+    stream.write_all(head).unwrap();
+    wait_for_received_upload(&store, head.len() as u64);
+    assert_eq!(transfer_phase(close(&service, 2)), ConfirmStop);
+    stream.write_all(tail).unwrap();
+    let mut response = String::new();
+    stream.read_to_string(&mut response).unwrap();
+    assert!(response.starts_with("HTTP/1.1 202"), "{response}");
+
+    let main = serde_json::from_str(MAIN).unwrap();
+    assert!(
+        !service.handle_physical_input(&main, Some(ConfirmStop)),
+        "the press meant for Stop service? is used up"
+    );
+    assert!(
+        matches!(
+            service.inner.state.lock().unwrap().restore,
+            RestoreState::Pending(_)
+        ),
+        "the restore still waits for its own answer"
+    );
+    assert_eq!(service.test_code(), Some(code.clone()), "still running");
+
+    let mut last = None;
+    while let Some(status) = service.take_runtime_status() {
+        last = Some(transfer_phase(status));
+    }
+    assert_eq!(last, Some(ConfirmRestore));
+    assert!(
+        !service.handle_physical_input(&serde_json::from_str(BACK).unwrap(), last),
+        "Back answers the Restore backup? the card now shows"
+    );
+    assert!(matches!(
+        service.inner.state.lock().unwrap().restore,
+        RestoreState::Finished {
+            outcome: RestoreOutcome::Cancelled,
+            ..
+        }
+    ));
+    assert_eq!(service.test_code(), Some(code), "Back keeps the service");
+    service.stop();
+    let _ = fs::remove_dir_all(root);
+}

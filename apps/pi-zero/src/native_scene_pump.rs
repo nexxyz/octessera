@@ -1,12 +1,14 @@
 use crate::hardware_runtime_scheduler::DisplaySnapshotDue;
 use crate::host_adapter::PiHostAdapter;
 use crate::render_loop::RenderWorker;
-use playback_runtime::{NativeRunner, PlaybackRuntime};
+use playback_runtime::{NativeRunner, PlaybackRuntime, RuntimeUserDataTransferPhase};
 use std::sync::mpsc::TryRecvError;
 use std::time::Instant;
 
 struct PendingNativeScene {
     generation: u64,
+    /// The transfer question the scene shows, none when a full-screen runtime error covers it.
+    transfer_question: Option<RuntimeUserDataTransferPhase>,
     #[cfg(feature = "profiling")]
     cutoff_value: Option<u16>,
     receiver: crate::runtime_handoff::Receiver<crate::render_loop_queue::NativeSceneCompletion>,
@@ -49,7 +51,11 @@ impl NativeScenePump {
                     #[cfg(feature = "profiling")]
                     self.study_cutoffs
                         .record_frame(pending.cutoff_value, &receipt);
-                    completed.push((pending.generation, receipt));
+                    completed.push((
+                        pending.generation,
+                        pending.transfer_question.clone(),
+                        receipt,
+                    ));
                     false
                 }
                 Err(TryRecvError::Empty) => true,
@@ -60,9 +66,9 @@ impl NativeScenePump {
                     false
                 }
             });
-        for (pending_generation, receipt) in completed {
+        for (pending_generation, transfer_question, receipt) in completed {
             if receipt.result.is_ok() {
-                runner.acknowledge_display_scene(receipt.generation);
+                runner.acknowledge_display_scene(receipt.generation, transfer_question);
                 debug_assert!(receipt.frame_revision.is_some());
             }
             if self.generation == Some(receipt.generation)
@@ -114,6 +120,10 @@ impl NativeScenePump {
             return None;
         }
         let (metrics, error) = playback.native_presentation_state();
+        let transfer_question = scene
+            .transfer_question()
+            .filter(|_| !playback.shows_full_screen_error())
+            .cloned();
         #[cfg(feature = "profiling")]
         let cutoff_value = self
             .study_cutoffs
@@ -124,6 +134,7 @@ impl NativeScenePump {
         if let Ok(receiver) = worker.publish_native_scene(scene, metrics, error) {
             self.pending.push(PendingNativeScene {
                 generation,
+                transfer_question,
                 #[cfg(feature = "profiling")]
                 cutoff_value,
                 receiver,
@@ -146,3 +157,5 @@ impl NativeScenePump {
 mod orange_tests;
 #[cfg(all(test, board_not_orange))]
 mod raspberry_tests;
+#[cfg(all(test, board_not_orange))]
+mod transfer_question_tests;

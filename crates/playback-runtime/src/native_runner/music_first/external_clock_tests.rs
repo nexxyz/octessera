@@ -10,7 +10,7 @@ fn external_clock_resync_uses_music_first_only_while_already_playing() {
     runner.transport.current_ppqn_pulse = 95;
     runner.transport.pending_resync = true;
     let initial = runner.capture_display_scene().unwrap();
-    runner.acknowledge_display_scene(initial.generation());
+    runner.acknowledge_display_scene(initial.generation(), None);
     let generation = runner.display.transients.generation();
     let no_clock = runner
         .send_music_first(HostMessage::MidiRealtimeClock {
@@ -81,7 +81,7 @@ fn external_start_from_stop_defers_its_presentation_to_the_scene_pump() {
         .send_music_first(HostMessage::MidiRealtimeStop)
         .unwrap();
     let initial = runner.capture_display_scene().unwrap();
-    runner.acknowledge_display_scene(initial.generation());
+    runner.acknowledge_display_scene(initial.generation(), None);
 
     let started = runner
         .send_music_first(HostMessage::MidiRealtimeStart)

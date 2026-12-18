@@ -317,8 +317,12 @@ impl PiPlatformService {
         Ok(())
     }
 
-    pub(crate) fn handle_transfer_input(&self, input: &serde_json::Value) -> bool {
-        self.user_data_transfer.handle_physical_input(input)
+    pub(crate) fn handle_transfer_input(
+        &self,
+        input: &serde_json::Value,
+        drawn: Option<playback_runtime::RuntimeUserDataTransferPhase>,
+    ) -> bool {
+        self.user_data_transfer.handle_physical_input(input, drawn)
     }
 
     pub(crate) fn observe_transport_playing(&self, playing: bool) {

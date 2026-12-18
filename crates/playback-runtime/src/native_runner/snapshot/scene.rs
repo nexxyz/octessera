@@ -17,7 +17,7 @@ use crate::oled_frame::{
     OledSaveFlash, OledScrollInput, OledSignalView, OledSplash, OledTransportFlash,
     OledTransportIcon, OledTransportInput,
 };
-use crate::protocol::MidiPort;
+use crate::protocol::{MidiPort, RuntimeUserDataTransferPhase};
 use platform_core::{BehaviorRenderModel, GlobalSoundConfig};
 
 mod conversion;
@@ -94,6 +94,7 @@ pub struct PresentationScene {
     title_right: String,
     aux_view: Option<OledAuxView>,
     audio: Option<AudioScene>,
+    transfer_question: Option<RuntimeUserDataTransferPhase>,
 }
 
 impl NativeRunner {
@@ -279,6 +280,10 @@ impl NativeRunner {
             title_right: self.performance_view_tempo(),
             aux_view: self.aux_view_presentation(menu_frame, now),
             audio,
+            transfer_question: self
+                .transfer_confirmation()
+                .filter(|_| menu_frame)
+                .map(|transfer| transfer.status.phase.clone()),
         })
     }
 }
@@ -286,6 +291,12 @@ impl NativeRunner {
 impl PresentationScene {
     pub fn generation(&self) -> u64 {
         self.generation
+    }
+
+    /// The transfer question this scene shows, which a Main or Back press answers once it is
+    /// drawn; none on a dark or splash OLED.
+    pub fn transfer_question(&self) -> Option<&RuntimeUserDataTransferPhase> {
+        self.transfer_question.as_ref()
     }
 
     /// The recording pulse only moves while the menu shows, so a dark or splash OLED

@@ -160,7 +160,7 @@ fn upload_requires_limits_and_physical_cancel_before_mutation() {
     let archive = restore_archive(&service, false);
     let staged = restore_request(&service, "POST", "/restore", &code, &archive);
     assert_eq!(staged.0, 202);
-    service.handle_physical_input(&serde_json::json!({
+    service.test_press(&serde_json::json!({
         "type":"button_a",
         "pressed":true
     }));
@@ -214,7 +214,7 @@ fn confirmed_restore_writes_backup_and_preserves_protected_files() {
         restore_request(&service, "POST", "/restore", &code, &archive).0,
         202
     );
-    service.handle_physical_input(&serde_json::json!({
+    service.test_press(&serde_json::json!({
         "type":"encoder_press",
         "id":"main"
     }));
@@ -296,7 +296,7 @@ fn active_recording_restore_is_rejected_before_tree_mutation() {
         restore_request(&service, "POST", "/restore", &code, &archive).0,
         202
     );
-    service.handle_physical_input(&serde_json::json!({
+    service.test_press(&serde_json::json!({
         "type":"encoder_press",
         "id":"main"
     }));
@@ -396,7 +396,7 @@ fn confirmation_input_is_consumed_when_restore_finishes_immediately() {
         restore_request(&service, "POST", "/restore", &code, &archive).0,
         202
     );
-    assert!(!service.handle_physical_input(&serde_json::json!({
+    assert!(!service.test_press(&serde_json::json!({
         "type":"encoder_press",
         "id":"main"
     })));

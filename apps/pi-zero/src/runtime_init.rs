@@ -115,7 +115,7 @@ pub(crate) fn publish_initial_scene(
     let (metrics, error) = playback.native_presentation_state();
     let (frame_revision, pixels) =
         render_worker.publish_initial_native_scene(scene, metrics, error)?;
-    runner.acknowledge_display_scene(generation);
+    runner.acknowledge_display_scene(generation, None);
     if let Some(audio) = adapter.audio_service() {
         audio.submit_accepted_oled_frame_shared(frame_revision, pixels)?;
         render_worker.set_recording_audio(audio);

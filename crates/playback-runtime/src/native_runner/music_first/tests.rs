@@ -235,7 +235,7 @@ fn music_first_queues_initial_config_before_pulse_notes_and_preserves_display_ed
     assert_eq!(shown["transportFlash"], "beat");
     assert_eq!(shown["eventDotLevel"], 4);
     assert!(runner.display.transients.snapshot_pending());
-    runner.acknowledge_display_scene(shown_generation);
+    runner.acknowledge_display_scene(shown_generation, None);
     assert!(!runner.display.transients.snapshot_pending());
     assert!(!runner.display_scene_pending());
     runner.test_set_display_time(now + Duration::from_millis(200));
@@ -262,7 +262,7 @@ fn music_first_queues_initial_config_before_pulse_notes_and_preserves_display_ed
 fn explicit_request_survives_capture_until_scene_is_accepted() {
     let mut runner = playing_default();
     let initial = runner.capture_display_scene().unwrap();
-    runner.acknowledge_display_scene(initial.generation());
+    runner.acknowledge_display_scene(initial.generation(), None);
     assert!(!runner.display_scene_pending());
     let suppressed = runner
         .send_music_first(HostMessage::DeviceInput {
@@ -284,7 +284,7 @@ fn explicit_request_survives_capture_until_scene_is_accepted() {
     assert!(runner.display_scene_pending());
     let requested = runner.capture_display_scene().unwrap();
     assert!(runner.display_scene_pending());
-    runner.acknowledge_display_scene(requested.generation());
+    runner.acknowledge_display_scene(requested.generation(), None);
     assert!(!runner.display_scene_pending());
 }
 
@@ -375,12 +375,12 @@ fn stale_scene_ack_keeps_new_beat_expiry_and_explicit_request_due() {
             request_snapshot: Some(false),
         })
         .unwrap();
-    runner.acknowledge_display_scene(old_token);
+    runner.acknowledge_display_scene(old_token, None);
     assert!(runner.display_scene_pending());
     let beat = runner.capture_display_scene().unwrap();
     let beat_token = beat.generation();
     assert_eq!(beat.into_snapshot()["transportFlash"], "beat");
-    runner.acknowledge_display_scene(beat_token);
+    runner.acknowledge_display_scene(beat_token, None);
     assert!(!runner.display_scene_pending());
     runner.test_set_display_time(start + Duration::from_millis(300));
     runner
@@ -391,7 +391,7 @@ fn stale_scene_ack_keeps_new_beat_expiry_and_explicit_request_due() {
             request_snapshot: Some(false),
         })
         .unwrap();
-    runner.acknowledge_display_scene(beat_token);
+    runner.acknowledge_display_scene(beat_token, None);
     assert!(runner.display_scene_pending());
     let expired = runner.capture_display_scene().unwrap();
     let expired_token = expired.generation();
@@ -404,10 +404,10 @@ fn stale_scene_ack_keeps_new_beat_expiry_and_explicit_request_due() {
             request_snapshot: Some(true),
         })
         .unwrap();
-    runner.acknowledge_display_scene(expired_token);
+    runner.acknowledge_display_scene(expired_token, None);
     assert!(runner.display_scene_pending());
     let requested = runner.capture_display_scene().unwrap();
-    runner.acknowledge_display_scene(requested.generation());
+    runner.acknowledge_display_scene(requested.generation(), None);
     assert!(!runner.display_scene_pending());
     let old_menu = runner.capture_display_scene().unwrap();
     runner
@@ -416,6 +416,6 @@ fn stale_scene_ack_keeps_new_beat_expiry_and_explicit_request_due() {
             request_snapshot: Some(false),
         })
         .unwrap();
-    runner.acknowledge_display_scene(old_menu.generation());
+    runner.acknowledge_display_scene(old_menu.generation(), None);
     assert!(runner.display_scene_pending());
 }

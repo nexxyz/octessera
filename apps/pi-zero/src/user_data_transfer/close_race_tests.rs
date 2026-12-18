@@ -18,7 +18,7 @@ fn close_request() -> RuntimePlatformRequest {
 /// Stop service from the card, answering its question with Main when a transfer runs.
 pub(super) fn stop_service(service: &UserDataTransferService) {
     service.close(&close_request());
-    service.handle_physical_input(&serde_json::json!({"type": "encoder_press", "id": "main"}));
+    service.test_press(&serde_json::json!({"type": "encoder_press", "id": "main"}));
 }
 
 fn transfer_entries(store: &Path) -> Vec<String> {

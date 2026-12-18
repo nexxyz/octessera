@@ -92,9 +92,13 @@ impl PiHostCore {
         }
     }
 
-    pub(crate) fn handle_transfer_input(&self, message: &HostMessage) -> bool {
+    pub(crate) fn handle_transfer_input(
+        &self,
+        message: &HostMessage,
+        drawn: Option<playback_runtime::RuntimeUserDataTransferPhase>,
+    ) -> bool {
         if let HostMessage::DeviceInput { input, .. } = message {
-            return self.platform_service.handle_transfer_input(input);
+            return self.platform_service.handle_transfer_input(input, drawn);
         }
         true
     }

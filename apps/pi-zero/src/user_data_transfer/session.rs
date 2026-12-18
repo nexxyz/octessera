@@ -206,29 +206,51 @@ impl UserDataTransferService {
         self.inner.store_write_barrier.clone()
     }
 
-    pub(crate) fn handle_physical_input(&self, input: &serde_json::Value) -> bool {
+    /// Main or Back answers the question on the card the display last drew, `drawn`.
+    pub(crate) fn handle_physical_input(
+        &self,
+        input: &serde_json::Value,
+        drawn: Option<RuntimeUserDataTransferPhase>,
+    ) -> bool {
         match input.get("type").and_then(serde_json::Value::as_str) {
             Some("encoder_press")
                 if input.get("id").and_then(serde_json::Value::as_str) == Some("main") =>
             {
-                if self.confirm_pending_restore(true)
-                    || self.answer_export(true)
-                    || self.answer_stop(true)
-                {
+                if self.answer_drawn_question(drawn, true) {
                     return false;
                 }
             }
             Some("button_a") if input.get("pressed") == Some(&serde_json::Value::Bool(true)) => {
-                if self.confirm_pending_restore(false)
-                    || self.answer_export(false)
-                    || self.answer_stop(false)
-                {
+                if self.answer_drawn_question(drawn, false) {
                     return false;
                 }
             }
             _ => return self.input_allowed(),
         }
         self.input_allowed()
+    }
+
+    /// While the drawn card still shows a question the service has moved on from, such as
+    /// `Stop service?` just as a staged upload swaps it for `Restore backup?`, the press answers
+    /// nothing and is used up.
+    fn answer_drawn_question(
+        &self,
+        drawn: Option<RuntimeUserDataTransferPhase>,
+        approved: bool,
+    ) -> bool {
+        match drawn {
+            Some(RuntimeUserDataTransferPhase::ConfirmRestore) => {
+                self.confirm_pending_restore(approved);
+            }
+            Some(RuntimeUserDataTransferPhase::ConfirmExport) => {
+                self.answer_export(approved);
+            }
+            Some(RuntimeUserDataTransferPhase::ConfirmStop) => {
+                self.answer_stop(approved);
+            }
+            _ => return false,
+        }
+        true
     }
 
     fn input_allowed(&self) -> bool {
@@ -267,6 +289,22 @@ impl UserDataTransferService {
             session.expires_at = Instant::now();
         }
         state.request_in_flight = None;
+    }
+
+    /// The question the card shows for where the service is now, as the display draws it before
+    /// anyone can press Main or Back on it.
+    #[cfg(test)]
+    pub(crate) fn test_card_question(&self) -> Option<RuntimeUserDataTransferPhase> {
+        let state = self.inner.state.lock().unwrap();
+        transfer_status_for_state(&state, Instant::now())
+            .map(|status| status.phase)
+            .filter(RuntimeUserDataTransferPhase::is_confirmation)
+    }
+
+    /// Main or Back on the card the display drew for where the service is now.
+    #[cfg(test)]
+    pub(crate) fn test_press(&self, input: &serde_json::Value) -> bool {
+        self.handle_physical_input(input, self.test_card_question())
     }
 
     #[cfg(test)]

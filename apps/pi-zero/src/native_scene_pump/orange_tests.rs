@@ -313,7 +313,7 @@ fn runtime_error_and_dismissal_are_captured_as_native_scenes() {
     assert!(!scheduler.snapshot_unpresented(&playback));
     let error_generation = pump.generation.take().unwrap();
     pump.pending.clear();
-    runner.acknowledge_display_scene(error_generation);
+    runner.acknowledge_display_scene(error_generation, None);
 
     playback
         .dispatch_host_message_music_first(

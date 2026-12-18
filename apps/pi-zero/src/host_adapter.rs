@@ -70,8 +70,12 @@ impl PiHostAdapter {
         }
     }
 
-    pub(crate) fn handle_transfer_input(&self, message: &HostMessage) -> bool {
-        self.core.handle_transfer_input(message)
+    pub(crate) fn handle_transfer_input(
+        &self,
+        message: &HostMessage,
+        drawn: Option<playback_runtime::RuntimeUserDataTransferPhase>,
+    ) -> bool {
+        self.core.handle_transfer_input(message, drawn)
     }
 
     pub(crate) fn transport_stop_requested(

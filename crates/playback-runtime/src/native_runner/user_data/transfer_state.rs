@@ -43,6 +43,12 @@ impl NativeRunner {
         });
     }
 
+    /// The transfer question on the last scene the display drew: the one a Main or Back press
+    /// answers, even when a newer question already replaced it in the runner.
+    pub fn drawn_transfer_question(&self) -> Option<RuntimeUserDataTransferPhase> {
+        self.display.drawn_transfer_question.clone()
+    }
+
     /// The board takes Main and Back while an uploaded backup or an export request waits, so this
     /// question outranks every other screen and input route except a restore that is already
     /// running.

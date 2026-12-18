@@ -18,7 +18,14 @@ impl NativeRunner {
         self.show_bound_pickers_if_targets_changed();
     }
 
-    pub fn acknowledge_display_scene(&mut self, generation: u64) {
+    /// The display drew the scene of `generation`, showing the transfer `question` it carried
+    /// unless the host covered it.
+    pub fn acknowledge_display_scene(
+        &mut self,
+        generation: u64,
+        question: Option<crate::protocol::RuntimeUserDataTransferPhase>,
+    ) {
+        self.display.drawn_transfer_question = question;
         if generation == self.display.transients.generation() {
             self.display.transients.acknowledge_snapshot_pending();
         }
@@ -148,7 +155,7 @@ mod tests {
         let start = Instant::now();
         runner.test_set_display_time(start);
         let initial = runner.capture_display_scene().unwrap();
-        runner.acknowledge_display_scene(initial.generation());
+        runner.acknowledge_display_scene(initial.generation(), None);
         assert_eq!(runner.pending_display_scene_generation(), None);
 
         let audio_revision = runner.audio_revisions.last_snapshot;
@@ -165,7 +172,7 @@ mod tests {
         assert_eq!(runner.audio_revisions.last_snapshot, audio_revision);
         let scene = runner.capture_display_scene().unwrap();
         assert_eq!(scene.generation(), requested);
-        runner.acknowledge_display_scene(requested);
+        runner.acknowledge_display_scene(requested, None);
         assert_eq!(runner.pending_display_scene_generation(), None);
 
         runner
@@ -178,7 +185,7 @@ mod tests {
         assert!(menu_generation > requested);
         let menu_scene = runner.capture_display_scene().unwrap();
         assert_eq!(menu_scene.generation(), menu_generation);
-        runner.acknowledge_display_scene(menu_generation);
+        runner.acknowledge_display_scene(menu_generation, None);
 
         runner
             .send_music_first(HostMessage::TransportPulseStep {
@@ -192,7 +199,7 @@ mod tests {
         assert!(beat_generation > menu_generation);
         let beat_scene = runner.capture_display_scene().unwrap();
         assert_eq!(beat_scene.generation(), beat_generation);
-        runner.acknowledge_display_scene(beat_generation);
+        runner.acknowledge_display_scene(beat_generation, None);
 
         runner.test_set_display_time(start + Duration::from_millis(200));
         let expiry_generation = runner.pending_display_scene_generation().unwrap();
@@ -206,7 +213,7 @@ mod tests {
         let expired_snapshot = expired_scene.into_snapshot();
         assert_eq!(expired_snapshot["eventDotLevel"], 3);
         assert_eq!(expired_snapshot["transportFlash"], "none");
-        runner.acknowledge_display_scene(expiry_generation);
+        runner.acknowledge_display_scene(expiry_generation, None);
         assert_eq!(runner.pending_display_scene_generation(), None);
     }
 

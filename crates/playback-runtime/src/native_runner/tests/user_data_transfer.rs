@@ -366,3 +366,101 @@ fn the_restore_question_says_it_stops_playback_only_while_playing() {
         ])
     );
 }
+
+/// Captures a scene and has the display draw it with the question it carries.
+fn draw_scene(runner: &mut NativeRunner) -> Option<RuntimeUserDataTransferPhase> {
+    let scene = runner.capture_display_scene().unwrap();
+    runner.acknowledge_display_scene(scene.generation(), scene.transfer_question().cloned());
+    runner.drawn_transfer_question()
+}
+
+#[test]
+fn a_press_answers_the_transfer_question_on_the_last_drawn_scene() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    runner
+        .apply_store_result(transfer_result(RuntimeUserDataTransferPhase::ConfirmStop))
+        .unwrap();
+    assert_eq!(runner.drawn_transfer_question(), None, "nothing drawn yet");
+    assert_eq!(
+        draw_scene(&mut runner),
+        Some(RuntimeUserDataTransferPhase::ConfirmStop)
+    );
+
+    runner
+        .apply_store_result(transfer_result(
+            RuntimeUserDataTransferPhase::ConfirmRestore,
+        ))
+        .unwrap();
+    let restore_scene = runner.capture_display_scene().unwrap();
+    assert_eq!(
+        runner.drawn_transfer_question(),
+        Some(RuntimeUserDataTransferPhase::ConfirmStop),
+        "a captured scene the display has not drawn yet does not count"
+    );
+    runner.acknowledge_display_scene(
+        restore_scene.generation(),
+        restore_scene.transfer_question().cloned(),
+    );
+    assert_eq!(
+        runner.drawn_transfer_question(),
+        Some(RuntimeUserDataTransferPhase::ConfirmRestore)
+    );
+
+    runner.apply_store_result(ready_result()).unwrap();
+    assert_eq!(draw_scene(&mut runner), None);
+}
+
+#[test]
+fn an_older_scene_still_in_flight_draws_its_own_question() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    runner
+        .apply_store_result(transfer_result(RuntimeUserDataTransferPhase::ConfirmStop))
+        .unwrap();
+    let stop_scene = runner.capture_display_scene().unwrap();
+    runner
+        .apply_store_result(transfer_result(
+            RuntimeUserDataTransferPhase::ConfirmRestore,
+        ))
+        .unwrap();
+    runner.display.transients.mark_presentation_due();
+    let restore_scene = runner.capture_display_scene().unwrap();
+    assert_eq!(
+        stop_scene.transfer_question(),
+        Some(&RuntimeUserDataTransferPhase::ConfirmStop)
+    );
+    assert_eq!(
+        restore_scene.transfer_question(),
+        Some(&RuntimeUserDataTransferPhase::ConfirmRestore)
+    );
+}
+
+#[test]
+fn a_dark_or_splash_scene_carries_no_question() {
+    let restore_runner = || {
+        let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+        runner.skip_startup_splash();
+        runner
+            .apply_store_result(transfer_result(
+                RuntimeUserDataTransferPhase::ConfirmRestore,
+            ))
+            .unwrap();
+        runner
+    };
+
+    let mut shown = restore_runner();
+    assert_eq!(
+        draw_scene(&mut shown),
+        Some(RuntimeUserDataTransferPhase::ConfirmRestore)
+    );
+
+    let mut dark = restore_runner();
+    dark.test_set_oled_off();
+    assert_eq!(draw_scene(&mut dark), None, "a dark OLED");
+
+    let mut splash = restore_runner();
+    splash.display.oled_mode = NativeOledMode::Splash;
+    splash.display.oled_splash_text = OLED_STARTUP_SPLASH_KEY.into();
+    splash.display.oled_splash_until =
+        Some(splash.display.transients.now() + Duration::from_secs(5));
+    assert_eq!(draw_scene(&mut splash), None, "the startup splash");
+}

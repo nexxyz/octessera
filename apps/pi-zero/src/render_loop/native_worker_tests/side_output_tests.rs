@@ -163,9 +163,9 @@ fn blocked_worker_publishes_beat_onset_then_expiry_without_blocking_scene_submit
     let onset_revision = onset_frame.frame_revision.unwrap();
     let expiry_revision = expiry_frame.frame_revision.unwrap();
     assert!(expiry_revision > onset_revision);
-    runner.acknowledge_display_scene(onset_generation);
+    runner.acknowledge_display_scene(onset_generation, None);
     assert!(runner.display_scene_pending());
-    runner.acknowledge_display_scene(expiry_generation);
+    runner.acknowledge_display_scene(expiry_generation, None);
     assert!(!runner.display_scene_pending());
     worker.publish_shutdown().unwrap();
 }

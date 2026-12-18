@@ -63,8 +63,8 @@ pub(crate) fn dispatch(
         return Ok(());
     }
     // A full-screen runtime error is drawn over the restore question, so it gets the press first.
-    let dispatch_input =
-        playback.shows_full_screen_error() || adapter.handle_transfer_input(&message);
+    let dispatch_input = playback.shows_full_screen_error()
+        || adapter.handle_transfer_input(&message, runner.drawn_transfer_question());
     while let Some(status) = adapter.take_transfer_status() {
         if let Err(error) = dispatch_runtime_message(playback, runner, adapter, status) {
             eprintln!("pi transfer status dispatch failed: {error}");

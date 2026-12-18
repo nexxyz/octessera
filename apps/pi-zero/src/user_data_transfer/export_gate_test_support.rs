@@ -9,7 +9,7 @@ pub(super) const MAIN: &str = r#"{"type":"encoder_press","id":"main"}"#;
 pub(super) const BACK: &str = r#"{"type":"button_a","pressed":true}"#;
 
 pub(super) fn input(service: &UserDataTransferService, json: &str) -> bool {
-    service.handle_physical_input(&serde_json::from_str(json).unwrap())
+    service.test_press(&serde_json::from_str(json).unwrap())
 }
 
 pub(super) fn open(name: &str) -> (UserDataTransferService, std::path::PathBuf, String) {

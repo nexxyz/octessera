@@ -212,7 +212,7 @@ fn matching_preset_result_uses_frozen_rename_context_and_authoritative_catalog_o
         scene.into_snapshot()["display"]["toast"],
         "Renamed to Target"
     );
-    runner.acknowledge_display_scene(scene_generation);
+    runner.acknowledge_display_scene(scene_generation, None);
 
     let duplicate = runtime
         .dispatch_host_message_music_first(
