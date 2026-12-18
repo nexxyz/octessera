@@ -12,17 +12,7 @@ pub(crate) enum QueueEventClass {
 
 impl QueueEventClass {
     pub(crate) fn from_event(event: &EngineEvent) -> Self {
-        if is_musical_event(event) {
-            return Self::Musical;
-        }
-        if matches!(event, EngineEvent::ProbeMark { .. }) {
-            return Self::StructuralBarrier;
-        }
-        if is_retirement_producing_event(event) {
-            Self::StructuralRetiring
-        } else {
-            Self::StructuralNonRetiring
-        }
+        event_route(event).1
     }
 }
 
@@ -68,49 +58,43 @@ impl Display for QueueSendError {
 
 impl std::error::Error for QueueSendError {}
 
-pub(crate) fn is_latest_event(event: &EngineEvent) -> bool {
-    matches!(
-        event,
-        EngineEvent::SetMasterVolume { .. }
-            | EngineEvent::SetDspConfig { .. }
-            | EngineEvent::SetVoiceStealingMode { .. }
-            | EngineEvent::SetInstrumentMixer { .. }
-            | EngineEvent::SetFxBusMixer { .. }
-            | EngineEvent::SetSynthParam { .. }
-            | EngineEvent::SetFmParam { .. }
-            | EngineEvent::SetPluckParam { .. }
-            | EngineEvent::SetDrumParam { .. }
-            | EngineEvent::SetSampleBankParam { .. }
-            | EngineEvent::SetVibratoParam { .. }
-            | EngineEvent::SetGlideUnisonParam { .. }
-            | EngineEvent::SetFxBusParam { .. }
-            | EngineEvent::SetGlobalFxParam { .. }
-            | EngineEvent::MomentaryFxUpdate(_)
-    )
-}
-
-pub(crate) fn is_musical_event(event: &EngineEvent) -> bool {
-    matches!(
-        event,
-        EngineEvent::NoteOn { .. }
-            | EngineEvent::TileHit { .. }
-            | EngineEvent::NoteOff { .. }
-            | EngineEvent::Cc { .. }
-            | EngineEvent::TempoAnchor { .. }
-    )
-}
-
-fn is_retirement_producing_event(event: &EngineEvent) -> bool {
-    matches!(
-        event,
-        EngineEvent::SetPreparedInstruments { .. }
-            | EngineEvent::SetPreparedAudioConfig { .. }
-            | EngineEvent::SetPreparedInstrumentOwner { .. }
-            | EngineEvent::SetPreparedSampleBank { .. }
-            | EngineEvent::SetPreparedFxBusSlot { .. }
-            | EngineEvent::SetPreparedGlobalFxSlot { .. }
-            | EngineEvent::PreparedMomentaryFxStart { .. }
-            | EngineEvent::MomentaryFxStop { .. }
-            | EngineEvent::PreviewSample { .. }
-    )
+/// The lane every event crosses to the audio thread on and how the drain orders it, in one
+/// exhaustive list so a new event has to pick both. Musical events are fenced: an AllNotesOff
+/// discards every musical event sent before it that the audio thread has not taken yet, a Cc or a
+/// TempoAnchor as much as a note. Latest, preview and structural events pass the fence.
+pub(crate) fn event_route(event: &EngineEvent) -> (QueueKind, QueueEventClass) {
+    use EngineEvent as E;
+    match event {
+        E::AllNotesOff => (QueueKind::Emergency, QueueEventClass::Emergency),
+        E::NoteOn { .. }
+        | E::TileHit { .. }
+        | E::NoteOff { .. }
+        | E::Cc { .. }
+        | E::TempoAnchor { .. } => (QueueKind::Musical, QueueEventClass::Musical),
+        E::SetMasterVolume { .. }
+        | E::SetDspConfig { .. }
+        | E::SetVoiceStealingMode { .. }
+        | E::SetInstrumentMixer { .. }
+        | E::SetFxBusMixer { .. }
+        | E::SetSynthParam { .. }
+        | E::SetFmParam { .. }
+        | E::SetPluckParam { .. }
+        | E::SetDrumParam { .. }
+        | E::SetSampleBankParam { .. }
+        | E::SetVibratoParam { .. }
+        | E::SetGlideUnisonParam { .. }
+        | E::SetFxBusParam { .. }
+        | E::SetGlobalFxParam { .. }
+        | E::MomentaryFxUpdate(_) => (QueueKind::Latest, QueueEventClass::StructuralNonRetiring),
+        E::PreviewSample { .. } => (QueueKind::Preview, QueueEventClass::StructuralRetiring),
+        E::SetPreparedInstruments { .. }
+        | E::SetPreparedAudioConfig { .. }
+        | E::SetPreparedInstrumentOwner { .. }
+        | E::SetPreparedSampleBank { .. }
+        | E::SetPreparedFxBusSlot { .. }
+        | E::SetPreparedGlobalFxSlot { .. }
+        | E::PreparedMomentaryFxStart { .. }
+        | E::MomentaryFxStop { .. } => (QueueKind::Structural, QueueEventClass::StructuralRetiring),
+        E::ProbeMark { .. } => (QueueKind::Structural, QueueEventClass::StructuralBarrier),
+    }
 }

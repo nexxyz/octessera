@@ -23,6 +23,10 @@ impl EngineEventSender {
             .load(std::sync::atomic::Ordering::Relaxed)
     }
 
+    /// Sends `event` on its lane (`queue_types::event_route`). An `AllNotesOff` is a fence: the
+    /// audio thread discards every musical event (note, tile hit, Cc, tempo anchor) sent before
+    /// it and not yet taken, so whatever must still reach the engine after a silence, such as a
+    /// bend back at center, is sent after the `AllNotesOff`, never before it.
     pub fn send(&self, event: EngineEvent) -> Result<(), QueueSendError> {
         match event {
             EngineEvent::PreparedMomentaryFxStart { config } => {
@@ -40,28 +44,23 @@ impl EngineEventSender {
     }
 
     fn send_general(&self, event: EngineEvent) -> Result<(), QueueSendError> {
-        if matches!(event, EngineEvent::AllNotesOff) {
-            // A preview still queued would sound after the silence; it is freed here, off the
-            // audio thread.
-            while self.preview_drop_rx.try_recv().is_ok() {}
-            let sequence = self.next_sequence.fetch_add(1, Ordering::Relaxed);
-            return self.send_emergency(sequence);
-        }
-        if is_latest_event(&event) {
-            if !self.receiver_alive.load(Ordering::Acquire) {
-                return Err(QueueSendError::disconnected(QueueKind::Latest));
+        match event_route(&event).0 {
+            QueueKind::Emergency => {
+                // A preview still queued would sound after the silence; it is freed here, off
+                // the audio thread.
+                while self.preview_drop_rx.try_recv().is_ok() {}
+                let sequence = self.next_sequence.fetch_add(1, Ordering::Relaxed);
+                self.send_emergency(sequence)
             }
-            return self.latest.publish_event(event);
+            QueueKind::Latest => {
+                if !self.receiver_alive.load(Ordering::Acquire) {
+                    return Err(QueueSendError::disconnected(QueueKind::Latest));
+                }
+                self.latest.publish_event(event)
+            }
+            QueueKind::Preview => self.send_preview(event),
+            queue => self.send_queued(event, queue),
         }
-        if matches!(event, EngineEvent::PreviewSample { .. }) {
-            return self.send_preview(event);
-        }
-        let queue = if is_musical_event(&event) {
-            QueueKind::Musical
-        } else {
-            QueueKind::Structural
-        };
-        self.send_queued(event, queue)
     }
 
     fn send_queued(&self, event: EngineEvent, queue: QueueKind) -> Result<(), QueueSendError> {

@@ -10,6 +10,8 @@ use std::time::{Duration, Instant};
 
 #[derive(Clone)]
 pub enum EngineEvent {
+    /// Silences every voice and fences the musical events: the queue discards every note, tile
+    /// hit, Cc and tempo anchor sent before it that the audio thread has not taken yet.
     AllNotesOff,
     NoteOn {
         instrument_slot: u8,
