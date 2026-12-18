@@ -44,9 +44,9 @@ const NEOKEY_REFRESH_WRITES: usize = NEOKEY_SETUP_WRITES + 2;
 const SETUP_WRITES_PER_PART: usize = 2;
 
 mod debounce;
-use debounce::NeoKeyDebouncer;
 #[cfg(test)]
 use debounce::NEOKEY_LOCKOUT;
+use debounce::{confirmed_by_reread, NeoKeyDebouncer};
 
 impl NeoKey {
     #[cfg(feature = "raspberry-pi-zero-2w")]
@@ -127,8 +127,15 @@ impl NeoKey {
     }
 
     pub fn scan(&mut self) -> Result<Vec<(u8, bool)>, String> {
-        let sampled = neokey_buttons_from_raw(self.raw_button_state()?);
+        let mut sampled = neokey_buttons_from_raw(self.raw_button_state()?);
+        let stable = self.debouncer.stable();
+        let mut unconfirmed = [false; 4];
+        if sampled != stable {
+            let reread = neokey_buttons_from_raw(self.raw_button_state()?);
+            (sampled, unconfirmed) = confirmed_by_reread(sampled, reread, stable);
+        }
         let stable_buttons = self.debouncer.update(sampled, Instant::now());
+        self.debouncer.retry(unconfirmed);
         Ok((0..4)
             .map(|key| (key, stable_buttons[usize::from(key)]))
             .collect())

@@ -183,11 +183,12 @@ calls can still outlast the bound.
   16 MHz.
 
 Like the Raspberry, the Orange scans the NeoTrellis and NeoKey when INT falls or
-stays low, plus a 100 ms safety poll. The NeoKey only reports key levels, so
-while one of its keys is inside the 10 ms debounce the scan repeats every 4 ms
-until it settles. A line that is still low after a scan found no input is held,
-not signalling, and is rescanned at most every 10 ms until it rises or a new
-edge arrives.
+stays low, plus a 100 ms safety poll. The NeoKey only reports key levels: a
+key's change counts at once when an immediate reread agrees, then the key
+ignores changes for 8 ms. While a key read differently inside that lockout, or
+its two reads disagreed, the scan repeats every 4 ms until it settles. A line
+that is still low after a scan found no input is held, not signalling, and is
+rescanned at most every 10 ms until it rises or a new edge arrives.
 
 Runtime readiness means healthy required audio, initialized control-surface
 devices, and the first rendered snapshot.

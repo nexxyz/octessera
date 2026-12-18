@@ -56,6 +56,82 @@ fn a_release_after_the_lockout_counts_at_once_and_locks_again() {
 }
 
 #[test]
+fn a_glitch_the_reread_does_not_confirm_keeps_the_stable_level() {
+    assert_eq!(
+        confirmed_by_reread(
+            [true, true, false, false],
+            [true, false, false, false],
+            [false; 4]
+        ),
+        (KEY0, [false, true, false, false])
+    );
+}
+
+#[test]
+fn a_release_the_reread_does_not_confirm_keeps_the_key_held() {
+    assert_eq!(confirmed_by_reread([false; 4], KEY0, KEY0), (KEY0, KEY0));
+}
+
+/// The NeoKey reports pressed keys as low bits 4 to 7.
+const RAW_NOTHING_PRESSED: u32 = 0xF0;
+const RAW_KEY0_PRESSED: u32 = 0xE0;
+
+#[test]
+fn a_one_read_glitch_on_the_bus_is_no_press() {
+    let (transport, state) = fake_state();
+    let mut neokey = NeoKey::from_transport(Box::new(transport)).unwrap();
+    lock_state(&state).glitched_gpio_read = Some(RAW_KEY0_PRESSED);
+
+    assert!(neokey.scan().unwrap().iter().all(|(_, pressed)| !pressed));
+    assert!(neokey.settling());
+    assert!(neokey.scan().unwrap().iter().all(|(_, pressed)| !pressed));
+    assert!(!neokey.settling());
+}
+
+#[test]
+fn a_press_whose_reread_glitches_waits_for_a_settle_rescan() {
+    let (transport, state) = fake_state();
+    let mut neokey = NeoKey::from_transport(Box::new(transport)).unwrap();
+    {
+        let mut state = lock_state(&state);
+        state.raw_state = RAW_NOTHING_PRESSED;
+        state.glitched_gpio_read = Some(RAW_KEY0_PRESSED);
+    }
+
+    assert_eq!(neokey.scan().unwrap()[0], (0, false));
+    assert!(neokey.settling());
+    lock_state(&state).raw_state = RAW_KEY0_PRESSED;
+    assert_eq!(neokey.scan().unwrap()[0], (0, true));
+}
+
+#[test]
+fn a_real_press_counts_on_the_scan_that_first_sees_it() {
+    let (transport, state) = fake_state();
+    let mut neokey = NeoKey::from_transport(Box::new(transport)).unwrap();
+    lock_state(&state).raw_state = RAW_KEY0_PRESSED;
+
+    assert_eq!(neokey.scan().unwrap()[0], (0, true));
+}
+
+/// The board app's `NEOKEY_SETTLE_SCAN_INTERVAL` (apps/pi-zero seesaw_io/scan_schedule.rs).
+const SETTLE_RESCAN: Duration = Duration::from_millis(4);
+
+#[test]
+fn a_release_inside_the_lockout_lands_within_one_rescan_after_it() {
+    let mut debouncer = NeoKeyDebouncer::default();
+    let start = Instant::now();
+
+    debouncer.update(KEY0, start);
+    let mut scan_at = start + Duration::from_millis(1);
+    while debouncer.update([false; 4], scan_at) == KEY0 {
+        assert!(debouncer.settling());
+        scan_at += SETTLE_RESCAN;
+    }
+    assert!(scan_at < start + NEOKEY_LOCKOUT + SETTLE_RESCAN);
+    assert!(!debouncer.settling());
+}
+
+#[test]
 fn keys_lock_out_independently() {
     let mut debouncer = NeoKeyDebouncer::default();
     let start = Instant::now();
@@ -87,6 +163,7 @@ struct FakeState {
     transactions: Vec<Transaction>,
     hw_id: u8,
     raw_state: u32,
+    glitched_gpio_read: Option<u32>,
     fail_write_at: Option<usize>,
     fail_read_at: Option<usize>,
     fail_reads: bool,
@@ -132,7 +209,10 @@ impl SeesawTransport for FakeTransport {
         }
         let response = match (base, function) {
             (SEESAW_STATUS_BASE, SEESAW_HW_ID) => vec![state.hw_id],
-            (SEESAW_GPIO_BASE, SEESAW_GPIO_BULK) => state.raw_state.to_be_bytes().to_vec(),
+            (SEESAW_GPIO_BASE, SEESAW_GPIO_BULK) => {
+                let raw = state.glitched_gpio_read.take().unwrap_or(state.raw_state);
+                raw.to_be_bytes().to_vec()
+            }
             _ => vec![0; buffer.len()],
         };
         if response.len() != buffer.len() {
@@ -146,6 +226,7 @@ impl SeesawTransport for FakeTransport {
 fn fake_state() -> (FakeTransport, Arc<Mutex<FakeState>>) {
     let state = Arc::new(Mutex::new(FakeState {
         hw_id: 0x84,
+        raw_state: RAW_NOTHING_PRESSED,
         ..FakeState::default()
     }));
     (
@@ -241,7 +322,7 @@ fn retains_injected_transport_for_scan_and_led_transactions() {
     let mut neokey = NeoKey::from_transport(Box::new(transport)).unwrap();
     lock_state(&state).transactions.clear();
 
-    assert_eq!(neokey.raw_button_state().unwrap(), 0);
+    assert_eq!(neokey.raw_button_state().unwrap(), RAW_NOTHING_PRESSED);
     neokey.set_led(2, 0x11, 0x22, 0x33).unwrap();
 
     assert_eq!(
