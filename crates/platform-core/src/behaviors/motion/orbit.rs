@@ -48,6 +48,9 @@ pub struct OrbitState {
     pub repel_mode: String,
     #[serde(rename = "tickCounter", skip_serializing, skip_deserializing)]
     pub tick_counter: u64,
+    /// The count asked for, which `activeCount` reaches on the next step after it is set.
+    #[serde(rename = "particleCount")]
+    pub particle_count: usize,
     /// The count set while it ran, or a saved count still to grow to, which its next step brings
     /// it to.
     #[serde(skip)]
@@ -149,7 +152,10 @@ impl BehaviorWorld for OrbitState {
             "attractionPct" => state.attraction_pct = number as u8,
             "orbitPct" => state.orbit_pct = number as u8,
             "repelMode" => state.repel_mode = value.as_str().unwrap_or_default().into(),
-            "particleCount" => state.count_target = Some(number as usize),
+            "particleCount" => {
+                state.particle_count = (number as usize).clamp(1, MAX_PARTICLES);
+                state.count_target = Some(state.particle_count);
+            }
             _ => return false,
         }
         true
@@ -193,6 +199,7 @@ fn from_config(v: &Value) -> OrbitState {
         attractor_vx: val(field(v, "attractorVx"), 3, -SPEED, SPEED),
         attractor_vy: val(field(v, "attractorVy"), 2, -SPEED, SPEED),
         active_count,
+        particle_count: usize::from(requested),
         trigger_types: Vec::new(),
         played: PlayedTiles::default(),
         attraction_pct: capped_field(v, "attractionPct", 45, 100),

@@ -38,6 +38,9 @@ pub struct BoidsState {
     pub cohesion_pct: u8,
     #[serde(rename = "tickCounter", skip_serializing, skip_deserializing)]
     pub tick_counter: u64,
+    /// The count asked for, which `activeCount` reaches on the next step after it is set.
+    #[serde(rename = "flockSize")]
+    pub flock_size: usize,
     /// The count set while it ran, or a saved count still to grow to, which its next step brings
     /// it to.
     #[serde(skip)]
@@ -167,7 +170,10 @@ impl BehaviorWorld for BoidsState {
             "separationPct" => state.separation_pct = number as u8,
             "alignmentPct" => state.alignment_pct = number as u8,
             "cohesionPct" => state.cohesion_pct = number as u8,
-            "flockSize" => state.count_target = Some(number as usize),
+            "flockSize" => {
+                state.flock_size = (number as usize).clamp(1, MAX_BOIDS);
+                state.count_target = Some(state.flock_size);
+            }
             _ => return false,
         }
         true
@@ -197,6 +203,7 @@ fn from_config(v: &Value) -> BoidsState {
         vx: particle_axis(array_items(v, "vx"), 1, -SPEED, SPEED, MAX_BOIDS),
         vy: particle_axis(array_items(v, "vy"), 1, -SPEED, SPEED, MAX_BOIDS),
         active_count,
+        flock_size: usize::from(requested),
         trigger_types: Vec::new(),
         separation_pct: capped_field(v, "separationPct", 45, 100),
         alignment_pct: capped_field(v, "alignmentPct", 35, 100),

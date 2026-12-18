@@ -9,15 +9,17 @@ pub fn serialize<T: Serialize>(state: &T) -> Result<Value, String> {
     serde_json::to_value(state).map_err(|error| error.to_string())
 }
 
-/// Settings a behavior keeps in its state under another name: Boids' and Orbit's counts.
-/// A setting missing here only goes unchecked: its wrong-kind value is not reported.
+/// Boids' and Orbit's count rows, which a world saved before it held them under their own names
+/// keeps only as its `activeCount`.
 const STATE_NAMES: [(&str, &str); 2] = [
     ("flockSize", "activeCount"),
     ("particleCount", "activeCount"),
 ];
 
-/// The value a running world holds for the setting `key`: under its own name, or under the name
-/// the state keeps it as (Boids' and Orbit's counts are `activeCount`).
+/// The value a world or its save holds for the setting `key`: under its own name, else, for an
+/// old Boids or Orbit save without its count row, as its `activeCount`. A live world always holds
+/// the row; only a patch load filling the playing behavior's block from such a save reaches the
+/// fallback, which keeps the saved count instead of the default.
 pub fn world_setting<'a>(state: &'a Value, key: &str) -> Option<&'a Value> {
     state.get(key).or_else(|| {
         let (_, name) = STATE_NAMES.iter().find(|(setting, _)| *setting == key)?;

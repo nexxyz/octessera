@@ -55,7 +55,7 @@ pub struct PhysarumState {
     #[serde(rename = "tickCounter", skip_serializing, skip_deserializing)]
     pub tick_counter: u64,
     /// The count set while it ran, or a saved count still to grow to, which its next step brings
-    /// it to.
+    /// it to (Agent Count already says it, so a settings read sees the count asked for).
     #[serde(skip)]
     pub count_target: Option<usize>,
 }
@@ -188,7 +188,10 @@ impl BehaviorWorld for PhysarumState {
             "turnBiasPct" => state.turn_bias_pct = number as u8,
             "depositAmount" => state.deposit_amount = number as u8,
             "evaporationPct" => state.evaporation_pct = number as u8,
-            "agentCount" => state.count_target = Some(number as usize),
+            "agentCount" => {
+                state.agent_count = (number as usize).clamp(1, MAX_AGENTS);
+                state.count_target = Some(state.agent_count);
+            }
             _ => return false,
         }
         true

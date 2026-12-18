@@ -375,31 +375,54 @@ fn defaults_puts_back_a_setting_an_action_turned() {
     }
 }
 
-/// A Blob Count set while the transport is stopped waits for the lamp's next step; Defaults puts
-/// it back all the same, so the lamp does not grow to it after.
+/// The live paddle height of a Pong world: the fewer lit tiles of its two paddle columns, as the
+/// ball lights at most one of them.
+fn paddle_height(runner: &NativeRunner) -> Value {
+    let tiles = runner.layers[0].engine.model().unwrap().tiles;
+    let lit = |x| {
+        (0..GRID_HEIGHT)
+            .filter(|&y| tiles[platform_core::grid_index(x, y)])
+            .count()
+    };
+    json!(lit(0).min(lit(GRID_WIDTH - 1)))
+}
+
+/// A count or size set while the transport is stopped waits for the world's next step; Defaults
+/// puts it back all the same, so the world does not grow to it after: the live count (Pong's
+/// paddle height) is the world's default after its next step.
 #[test]
-fn defaults_puts_back_a_lava_lamp_count_still_waiting_for_its_step() {
+fn defaults_puts_back_a_count_still_waiting_for_its_step() {
     use super::audio_restart_persistence::{enter_edit, press, turn};
-    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-    runner.active_layer_index = 0;
-    select_behavior(&mut runner, "lava_lamp");
-    runner.rebuild_menu();
-    let default = setting(&runner, "blobCount");
-    enter_edit(&mut runner, "layers.0.build.lava_lamp.blobCount");
-    turn(&mut runner, 2);
-    press(&mut runner);
-    assert_eq!(
-        runner
-            .menu
-            .number_for_key("layers.0.build.lava_lamp.blobCount"),
-        Some(6)
-    );
+    for (behavior, field) in [
+        ("lava_lamp", "blobCount"),
+        ("physarum", "agentCount"),
+        ("boids", "flockSize"),
+        ("orbit", "particleCount"),
+        ("pong", "paddleSize"),
+    ] {
+        let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+        runner.active_layer_index = 0;
+        select_behavior(&mut runner, behavior);
+        runner.rebuild_menu();
+        let default = setting(&runner, field);
+        let key = format!("layers.0.build.{behavior}.{field}");
+        enter_edit(&mut runner, &key);
+        turn(&mut runner, 1);
+        let asked = runner.menu.number_for_key(&key).map(Value::from);
+        press(&mut runner);
+        assert_ne!(asked, default, "{behavior}");
+        assert_eq!(setting(&runner, field), asked, "{behavior} reads as asked");
 
-    press_key(&mut runner, "behavior.typeDefaults");
-    runner.display.confirm_dialog = None;
-    confirm_key(&mut runner, "behavior.typeDefaults");
-    runner.layers[0].engine.tick().unwrap();
+        press_key(&mut runner, "behavior.typeDefaults");
+        runner.display.confirm_dialog = None;
+        confirm_key(&mut runner, "behavior.typeDefaults");
+        runner.layers[0].engine.tick().unwrap();
 
-    assert_eq!(setting(&runner, "blobCount"), default);
-    assert_eq!(world(&runner)["activeCount"], json!(4));
+        assert_eq!(setting(&runner, field), default, "{behavior}");
+        let live = match behavior {
+            "pong" => paddle_height(&runner),
+            _ => world(&runner)["activeCount"].clone(),
+        };
+        assert_eq!(Some(live), default, "{behavior} live after its step");
+    }
 }

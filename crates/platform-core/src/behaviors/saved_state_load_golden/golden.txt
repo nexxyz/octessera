@@ -239,29 +239,29 @@ gravity tiles: fedfa68d
 gravity tiles wrong kind: d4dda9fc
 gravity triggerTypes: 3adbd501
 gravity triggerTypes wrong kind: 138d1242
-boids base: 7a00406e
-boids activeCount: a9a6aec3
-boids activeCount wrong kind: 4c40b6e4
-boids alignmentPct: 46aa2a1d
-boids alignmentPct wrong kind: 4c40b6e4
-boids cohesionPct: 0e752be5
-boids cohesionPct wrong kind: 4c40b6e4
-boids flockSize: 6068f3e1
-boids flockSize wrong kind: 4c40b6e4
-boids mode: 62f13348
-boids mode wrong kind: 649bd145
-boids separationPct: f0055576
-boids separationPct wrong kind: 4c40b6e4
-boids triggerTypes: 7a4873d7
-boids triggerTypes wrong kind: a264ec45
-boids vx: ec7a448f
-boids vx wrong kind: da0f1c84
-boids vy: 39bb5fef
-boids vy wrong kind: e9aa4da4
-boids x: c3b60e34
-boids x wrong kind: ffa29b0b
-boids y: f13e2fc7
-boids y wrong kind: 8196e3b2
+boids base: 27444bcc
+boids activeCount: acb8e938
+boids activeCount wrong kind: b19932c7
+boids alignmentPct: 9da5b4e7
+boids alignmentPct wrong kind: b19932c7
+boids cohesionPct: dc0b75b9
+boids cohesionPct wrong kind: b19932c7
+boids flockSize: d8068d01
+boids flockSize wrong kind: b19932c7
+boids mode: 098be5d7
+boids mode wrong kind: ad3985e7
+boids separationPct: 704a85f6
+boids separationPct wrong kind: b19932c7
+boids triggerTypes: 3aee725a
+boids triggerTypes wrong kind: 42cb7057
+boids vx: 6983b086
+boids vx wrong kind: 5030a5c1
+boids vy: b98d16ff
+boids vy wrong kind: f1b3d75e
+boids x: 69ebd501
+boids x wrong kind: a3bd3057
+boids y: 5288545d
+boids y wrong kind: b787561b
 lava_lamp base: 19c5b2cb
 lava_lamp activeCount: a973e481
 lava_lamp activeCount wrong kind: 221beef4
@@ -287,37 +287,37 @@ lava_lamp x: 9958d4be
 lava_lamp x wrong kind: 6987dd08
 lava_lamp y: 2ecbd446
 lava_lamp y wrong kind: ff38b1eb
-orbit base: 5ae0c088
-orbit activeCount: 3d6378c8
-orbit activeCount wrong kind: 963fc1b6
-orbit attractionPct: a385ff22
-orbit attractionPct wrong kind: 963fc1b6
-orbit attractorVx: 9eae204e
-orbit attractorVx wrong kind: 963fc1b6
-orbit attractorVy: 3c1d24ee
-orbit attractorVy wrong kind: 963fc1b6
-orbit attractorX: 8e11cb97
-orbit attractorX wrong kind: 316d903e
-orbit attractorY: 30a70318
-orbit attractorY wrong kind: d4c11b3c
-orbit mode: 689d55d4
-orbit mode wrong kind: 4fe2a2a5
-orbit orbitPct: 45fc8fff
-orbit orbitPct wrong kind: 963fc1b6
-orbit particleCount: a8116343
-orbit particleCount wrong kind: 963fc1b6
-orbit repelMode: 7845a0d1
-orbit repelMode wrong kind: 4fe2a2a5
-orbit triggerTypes: 52d87d8c
-orbit triggerTypes wrong kind: 41f887a0
-orbit vx: 2660983a
-orbit vx wrong kind: 17d542d6
-orbit vy: 0f64d744
-orbit vy wrong kind: b9fd686e
-orbit x: dbbd171c
-orbit x wrong kind: 769591bf
-orbit y: f60a69f3
-orbit y wrong kind: 10e83335
+orbit base: ff37bec9
+orbit activeCount: eddcf7f7
+orbit activeCount wrong kind: b0c3918c
+orbit attractionPct: b518d66b
+orbit attractionPct wrong kind: b0c3918c
+orbit attractorVx: 4d361572
+orbit attractorVx wrong kind: b0c3918c
+orbit attractorVy: c18c9049
+orbit attractorVy wrong kind: b0c3918c
+orbit attractorX: 749ee5b5
+orbit attractorX wrong kind: 1e1a6800
+orbit attractorY: 999988f5
+orbit attractorY wrong kind: 01990fee
+orbit mode: 7e58a750
+orbit mode wrong kind: e08d8ee8
+orbit orbitPct: e2c18b7f
+orbit orbitPct wrong kind: b0c3918c
+orbit particleCount: d8026113
+orbit particleCount wrong kind: b0c3918c
+orbit repelMode: ff6940b0
+orbit repelMode wrong kind: e08d8ee8
+orbit triggerTypes: 71812b42
+orbit triggerTypes wrong kind: 1c3294a8
+orbit vx: a06cb943
+orbit vx wrong kind: 4a9dee4a
+orbit vy: 80df3019
+orbit vy wrong kind: 2398bb04
+orbit x: 87e36edc
+orbit x wrong kind: b0eca406
+orbit y: 565f2ea4
+orbit y wrong kind: 4f514e7a
 sand_ripples base: efb6c163
 sand_ripples crest: 410ff383
 sand_ripples crest wrong kind: 5e9dd66e
@@ -677,29 +677,29 @@ vines tiles: bba4bc93
 vines tiles wrong kind: 4ba931de
 vines triggerTypes: e5ab6340
 vines triggerTypes wrong kind: 1cd943fb
-pong base: 343934bb
-pong ball: be154fa2
-pong ball wrong kind: 900a335e
-pong colorScheme: a08289c3
-pong colorScheme wrong kind: 3003fd77
-pong cpuSkillPct: 91d0098f
-pong cpuSkillPct wrong kind: 2ef53b8f
-pong mode: 4bb55f35
-pong mode wrong kind: c2814fb6
-pong paddleSize: aa508660
-pong paddleSize wrong kind: 2ef53b8f
-pong paddles: 898846eb
-pong paddles wrong kind: 784d5f47
-pong plan: be2261dd
-pong plan wrong kind: 900a335e
-pong score: 5ee832bc
-pong score wrong kind: 784d5f47
-pong serveDir: 227392b0
-pong serveDir wrong kind: 2ef53b8f
-pong servePause: 8e995b3b
-pong servePause wrong kind: 2ef53b8f
-pong triggerTypes: ecaf1bfa
-pong triggerTypes wrong kind: 0b338aa5
+pong base: 25eb1438
+pong ball: a219d362
+pong ball wrong kind: 9747e10d
+pong colorScheme: df772ca3
+pong colorScheme wrong kind: 74b20e86
+pong cpuSkillPct: abbb46b2
+pong cpuSkillPct wrong kind: 5b40aaa9
+pong mode: 122dad2b
+pong mode wrong kind: 4cdb1be3
+pong paddleSize: 32849562
+pong paddleSize wrong kind: 5b40aaa9
+pong paddles: 4897141a
+pong paddles wrong kind: 8a253ca3
+pong plan: ae54f9f7
+pong plan wrong kind: 9747e10d
+pong score: c77a8729
+pong score wrong kind: 8a253ca3
+pong serveDir: fa8f61f5
+pong serveDir wrong kind: 5b40aaa9
+pong servePause: cd614fc1
+pong servePause wrong kind: 5b40aaa9
+pong triggerTypes: 2068c6d3
+pong triggerTypes wrong kind: f7a3533c
 blockout base: 894b6c55
 blockout ball: 5e11b78c
 blockout ball wrong kind: c1aa2278

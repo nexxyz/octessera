@@ -33,15 +33,16 @@ pub struct PongState {
     pub serve_dir: i8,
     #[serde(rename = "cpuSkillPct")]
     pub cpu_skill_pct: u8,
+    /// The Paddle Size asked for, which a setting reads; the next step brings the paddles to it.
     #[serde(rename = "paddleSize")]
-    pub paddle_size: u8,
+    pub paddle_setting: u8,
     #[serde(rename = "colorScheme")]
     pub color_scheme: String,
     #[serde(rename = "triggerTypes", skip_serializing, default)]
     pub trigger_types: Vec<TileTriggerType>,
-    /// The Paddle Size set while the game ran, which its next step brings the paddles to.
+    /// The paddles' size now; the next step brings it to Paddle Size.
     #[serde(skip)]
-    pub paddle_target: Option<u8>,
+    pub paddle_size: u8,
 }
 
 #[derive(Default, Deserialize)]
@@ -109,8 +110,8 @@ impl BehaviorWorld for PongState {
 
     fn on_tick(mut state: PongState, _: &mut BehaviorContext) -> PongState {
         let previous = tiles(&state);
-        if let Some(size) = state.paddle_target.take() {
-            state.paddle_size = size.clamp(2, 4);
+        if state.paddle_size != state.paddle_setting {
+            state.paddle_size = state.paddle_setting;
             for start in &mut state.paddles {
                 *start = (*start).min(GRID_HEIGHT as u8 - state.paddle_size);
             }
@@ -177,7 +178,7 @@ impl BehaviorWorld for PongState {
         match key {
             "cpuSkillPct" => state.cpu_skill_pct = number as u8,
             "colorScheme" => state.color_scheme = value.as_str().unwrap_or_default().into(),
-            "paddleSize" => state.paddle_target = Some(number as u8),
+            "paddleSize" => state.paddle_setting = (number as u8).clamp(2, 4),
             _ => return false,
         }
         true
@@ -219,7 +220,7 @@ fn from_value(value: Value) -> PongState {
         paddle_size,
         color_scheme: color_scheme(config.color_scheme),
         trigger_types: Vec::new(),
-        paddle_target: None,
+        paddle_setting: paddle_size,
     };
     if !restored {
         let dir = serve_slope(false);
