@@ -42,10 +42,8 @@ run_pre_push_checks() {
   run_check "pnpm capabilities:test" corepack pnpm run capabilities:test
   run_check "pnpm test:coverage" corepack pnpm run test:coverage
   run_check "cargo fmt" cargo fmt --all --check
-  run_check "repository integrity fixtures" bash ./tools/quality/test-repository-integrity.sh
+  run_check "script tests" bash ./tools/quality/script-tests.sh hook
   run_check "repository integrity gate" bash ./tools/quality/repository-integrity.sh
-  run_check "legal packaging tests" python3 -m unittest discover -s tools/legal -p 'test_*.py'
-  run_check "a53 erratum 843419 check tests" python3 tools/quality/test_check_a53_erratum_843419.py
   run_check "cargo test" \
     cargo test --workspace --exclude octessera-desktop --exclude rodio-engine-source \
     --exclude platform-core --exclude playback-runtime --exclude realtime-engine \

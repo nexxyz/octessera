@@ -297,8 +297,8 @@ git config core.hooksPath .githooks
 
 `.githooks/pre-push` delegates to `tools/quality/pre-push.sh`; the check list is
 `tools/quality/pre-push-checks.sh`. It runs lint, typecheck, format checks, the
-JS tests under coverage, `cargo fmt`, the repository integrity fixtures and
-gate, the `tools/legal` packaging tests, the remaining workspace and
+JS tests under coverage, `cargo fmt`, the script tests, the repository
+integrity gate, the remaining workspace and
 routing-tree-executor
 Rust tests, the [factory patch UI scenario](factory-patch-ui-scenario.md) and
 the screen sweep, Rust coverage (the `platform-core`, `playback-runtime`, and
@@ -313,6 +313,18 @@ the plain host build, as CI's workspace tests run it, and both boards'
 host tests job runs them, plus an all-targets Clippy per board like CI's Orange
 lint. Without WSL or Docker the step warns and skips; CI
 still runs it.
+
+Script tests (`test-*`/`test_*` shell, Python and PowerShell scripts under
+`tools/` and `hardware/`) are listed once, in `tools/quality/script-tests.txt`,
+with their CI job and where they run: `both` (the CI job and the hook), `linux`
+(CI only, because they need Linux tools or sudo, or crawl in Git Bash). The
+PowerShell tests target the built-in Windows PowerShell 5.1 and run in CI's
+Windows job and the hook. Each CI job runs `tools/quality/script-tests.sh ci
+<job>`; the hook runs `script-tests.sh hook`. A new test goes in that one file;
+a test script that is not named there (or, for a `test_*.py`, under a listed
+`discover -s` directory), or that is named twice, fails the check in the hook
+and in CI. Tests another script already runs, and the CadQuery enclosure tests
+run by hand (see `hardware/enclosure/CAD_WORKFLOW.md`), are listed with job `-`.
 
 The hook takes a while. Give `git push` a long timeout rather than skipping it.
 

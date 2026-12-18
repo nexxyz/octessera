@@ -159,8 +159,8 @@ jobs:
         run: cargo test -p realtime-engine -p rodio-engine-source --features rodio-engine-source/routing-tree-executor
       - name: Run playback-runtime profiling-shape dispatch profile tests
         run: cargo test -p playback-runtime --features profiling --lib dispatch_profile
-      - name: Run vendored CPAL ALSA unit tests
-        run: bash tools/quality/test-vendored-cpal-alsa.sh
+      - name: Run script tests
+        run: bash tools/quality/script-tests.sh ci rust_test
       - name: Detect parity-sensitive changes
         id: parity_changes
         if: github.event_name == 'pull_request'
@@ -321,32 +321,14 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends cpio device-tree-compiler dosfstools exfatprogs initramfs-tools shellcheck zstd
           for script in tools/pi/board-profile.sh tools/pi/build-pi-cross-wsl.sh tools/orange-pi/input-routing-provision.sh; do bash -n "$script"; done
-          bash tools/pi/test-board-profile.sh
-          python3 tools/pi-image/test-board-profile.py
-          python3 tools/quality/test_check_a53_erratum_843419.py
-          bash tools/armbian-image/test-orange-storage-lifecycle.sh
-          python3 tools/armbian-image/test-orange-storage-control.py
-          bash tools/pi/provision/test-provision-host-isolation.sh
-          python3 tools/pi-image/test-welcome.py
-          bash tools/pi-image/test-show-hold-apply.sh
-          bash tools/pi-image/test-network-health.sh
-          bash tools/armbian-image/validate.sh
           shellcheck userpatches/overlay/usr/local/sbin/octessera-orange-usb-gadget tools/orange-pi/input-routing-provision.sh tools/orange-pi/test-orange-pi-usb-gadget.sh tools/orange-pi/test-orange-pi-usb-gadget-electrical.sh tools/orange-pi/test-orange-pi-usb-gadget-fixture.sh tools/orange-pi/test-orange-pi-usb-gadget-function.sh tools/orange-pi/test-orange-pi-usb-gadget-host-enumeration.sh tools/orange-pi/test-orange-pi-usb-gadget-passive.sh tools/pi-image/stage4-octessera/files/root/usr/local/sbin/octessera-usb-gadget tools/storage/octessera-sd-card-lib.sh tools/pi-image/test-usb-gadget.sh tools/pi-image/test-usb-gadget-electrical.sh tools/pi-image/test-usb-gadget-fixture.sh tools/pi-image/test-usb-gadget-gadget.sh tools/pi-image/test-usb-gadget-host.sh tools/pi-image/test-usb-gadget-layout.sh tools/pi-image/stage4-octessera/02-setup-service/00-run.sh tools/pi-image/stage4-octessera/03-boot-config/00-run.sh tools/pi/provision/provision.sh tools/armbian-image/stage-canonical-welcome.sh tools/armbian-image/validation-assertions.sh
           shellcheck tools/pi-image/export-image-octessera/02-sanitize-userconf/00-run.sh
           shellcheck tools/pi-image/test-show-hold-apply.sh tools/pi-image/stage4-octessera/files/root/usr/local/sbin/octessera-show-hold-apply userpatches/overlay/usr/local/sbin/octessera-show-hold-apply tools/pi-image/test-network-health.sh tools/pi-image/stage4-octessera/files/root/usr/local/bin/octessera-network-health
           shellcheck tools/pi/install-cross.sh tools/pi/provision/test-provision.sh tools/pi/provision/test-provision-role-cases.sh tools/pi/provision/test-provision-host-isolation.sh
           shellcheck userpatches/overlay/usr/local/lib/octessera/orange-image-mode.sh userpatches/extensions/octessera_midi.sh userpatches/overlay/usr/local/share/octessera/device-tree/armbian-env-token.sh userpatches/overlay/usr/local/share/octessera/device-tree/spi-overlay-validation.sh userpatches/overlay/usr/local/share/octessera/device-tree/input-routing-overlay-validation.sh userpatches/overlay/usr/local/share/octessera/device-tree/input-routing-boot-config.sh userpatches/overlay/usr/local/share/octessera/device-tree/boot-dtb-selection.sh userpatches/overlay/usr/local/share/octessera/device-tree/orange-ahub-overlay-validation.sh userpatches/overlay/usr/local/lib/octessera/orange-sample-assets.sh tools/armbian-image/validation-runner.sh tools/armbian-image/validation-assertions.sh tools/armbian-image/validate.sh tools/armbian-image/smoke-built-image.sh tools/armbian-image/validate-device-tree.sh tools/armbian-image/validate-image-tests.sh tools/armbian-image/test-validation-runner.sh tools/armbian-image/test-musical-assets.sh tools/armbian-image/test-image-mode.sh tools/armbian-image/test-orange-alsa-sequencer.sh tools/armbian-image/test-daemon-cpu-fence.sh tools/armbian-image/test-orange-boot-splash-premount.sh userpatches/overlay/etc/initramfs-tools/scripts/init-premount/octessera-orange-boot-splash tools/armbian-image/test-armbian-usb-quirks-boot-rewrite.sh userpatches/overlay/usr/local/lib/octessera/armbian-usb-quirks-boot-rewrite.sh
           shellcheck tools/board-dev/dev-runtime.sh tools/board-dev/board-check.sh tools/board-dev/board-scenarios.sh tools/board-dev/board-scenarios-payload.sh tools/board-dev/board-scenarios-system.sh tools/board-dev/board-scenarios-stores.sh tools/pi/board-timing-smoke.sh
-          bash tools/orange-pi/test-orange-pi-usb-gadget.sh
-          bash tools/pi-image/test-usb-gadget.sh
-          sudo bash tools/pi-image/test-usb-role.sh
-          bash tools/quality/test-domain-runner-ordering.sh
-          python3 tools/docs/test_release_documentation.py
           shellcheck tools/storage/octessera-sd-card tools/storage/octessera-sd-card-lib.sh tools/armbian-image/test-sd-card-dirty-flag.sh tools/armbian-image/test-orange-storage-lifecycle.sh userpatches/overlay/usr/local/sbin/octessera-orange-storage
-
-          python3 -m unittest tools.samples.test_sample_library
-          python3 -m unittest tools/board-dev/test_board_scenarios_usb_checks.py tools/board-dev/test_host_usb_midi.py
-          sudo env "PATH=$PATH" "CARGO_HOME=${CARGO_HOME:-$HOME/.cargo}" "RUSTUP_HOME=${RUSTUP_HOME:-$HOME/.rustup}" bash tools/pi-image/test-musical-assets.sh
+          bash tools/quality/script-tests.sh ci board_profile_scripts
 
   board_profile_powershell:
     name: Board profile PowerShell checks
@@ -354,30 +336,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v6
-      - name: Validate Raspberry profile boundaries
-        shell: pwsh
-        run: ./tools/pi/test-board-profile.ps1
-      - name: Validate Raspberry preflight shared-evidence sanitization
-        shell: pwsh
-        run: ./tools/pi/test-pi-preflight.ps1
-      - name: Validate board SSH wrapper
-        shell: pwsh
-        run: ./tools/board-dev/test-with-board-ssh.ps1
-      - name: Validate factory default rollout checks
-        shell: pwsh
-        run: ./tools/board-dev/test-install-factory-default.ps1
-      - name: Validate fast deployment target handling
-        shell: pwsh
-        run: ./tools/pi/test-deploy-rpi-fast.ps1
-      - name: Validate Pi provisioning wrapper flags
-        shell: pwsh
-        run: ./tools/pi/test-provision-pi.ps1
-      - name: Validate Orange profile PowerShell scripts
-        shell: pwsh
-        run: |
-          ./tools/orange-pi/test-build-opi-cross.ps1
-          ./tools/orange-pi/test-deploy-opi-fast.ps1
-          ./tools/orange-pi/test-provision-input-routing.ps1
+      - name: Run PowerShell script tests
+        shell: bash
+        run: bash tools/quality/script-tests.sh ci board_profile_powershell
 
   legal_packaging:
     name: Legal packaging tests
@@ -390,7 +351,7 @@ jobs:
       - name: Fetch locked Cargo metadata inputs
         run: cargo fetch --locked
       - name: Run lightweight legal packaging tests
-        run: python3 -m unittest discover -s tools/legal -p 'test_*.py'
+        run: bash tools/quality/script-tests.sh ci legal_packaging
 
   repository_integrity:
     name: Repository integrity gate
@@ -409,16 +370,14 @@ jobs:
           cache: pnpm
       - name: Install deps
         run: pnpm install --frozen-lockfile
-      - name: Verify hardware artifact inventory
-        run: python3 hardware/test_artifact_inventory.py
       - name: Install shellcheck
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends shellcheck
       - name: Lint integrity gate scripts
-        run: shellcheck tools/quality/repository-integrity.sh tools/quality/test-repository-integrity.sh
-      - name: Run repository integrity fixtures
-        run: bash tools/quality/test-repository-integrity.sh
-      - name: Test generated image equivalence
-        run: python3 -m unittest tools/assets/test_generated_image_equivalence.py
+        run: shellcheck tools/quality/repository-integrity.sh tools/quality/test-repository-integrity.sh tools/quality/script-tests.sh
+      - name: Check every script test is listed once
+        run: bash tools/quality/script-tests.sh check
+      - name: Run script tests
+        run: bash tools/quality/script-tests.sh ci repository_integrity
       - name: Run repository integrity gate
         run: bash tools/quality/repository-integrity.sh
 
@@ -431,8 +390,7 @@ jobs:
       - name: Check current application versions
         run: |
           python3 tools/release/check_version_consistency.py
-          python3 tools/release/test_version_consistency.py
-          python3 -m unittest discover -s tools/release -p 'test_*.py'
+          bash tools/quality/script-tests.sh ci release_version
 
   workflow_lint:
     name: Workflow lint
@@ -458,7 +416,7 @@ jobs:
       - name: Install shell checks
         run: sudo apt-get update && sudo apt-get install -y shellcheck
       - name: Check updater
-        run: timeout 300 python3 -m unittest discover -s tools/device-update -p 'test_*.py'
+        run: bash tools/quality/script-tests.sh ci updater_protocol
       - name: Check image shell scripts
         run: |
           shellcheck tools/pi-image/stage4-octessera/00-install-deps/00-run-chroot.sh tools/pi-image/stage4-octessera/02-setup-service/00-run.sh tools/pi-image/verify-sanitized-image.sh

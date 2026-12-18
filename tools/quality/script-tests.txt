@@ -1,0 +1,113 @@
+# Script tests: the one list CI and the pre-push hook read (tools/quality/script-tests.sh).
+# <ci job> <where> <command>
+#   both     CI job and the pre-push hook (Windows Git Bash)
+#   linux    CI only: fails on Windows (Linux tools, sudo, symlinks, CI deps) or, like show-hold-apply
+#            and network-health, takes minutes in Git Bash for what Linux does in seconds
+#   (the PowerShell tests target the built-in Windows PowerShell 5.1: CI's windows-latest job and the hook)
+# Job "-" names a test another entry or release-board-artifacts.yml runs, or one run only by hand; never run from here.
+# A test script under tools/ or hardware/ that is not named here (or under a "discover -s" directory) fails the check.
+
+repository_integrity   both     python3 hardware/test_artifact_inventory.py
+repository_integrity   both     bash tools/quality/test-repository-integrity.sh
+repository_integrity   both     python3 -m unittest tools/assets/test_generated_image_equivalence.py
+legal_packaging        both     python3 -m unittest discover -s tools/legal -p 'test_*.py'
+release_version        both     python3 -m unittest discover -s tools/release -p 'test_*.py'
+updater_protocol       linux    timeout 300 python3 -m unittest discover -s tools/device-update -p 'test_*.py'
+rust_test              linux    bash tools/quality/test-vendored-cpal-alsa.sh
+
+board_profile_scripts  both     bash tools/pi/test-board-profile.sh
+board_profile_scripts  both     python3 tools/pi-image/test-board-profile.py
+board_profile_scripts  both     python3 tools/quality/test_check_a53_erratum_843419.py
+board_profile_scripts  linux    bash tools/armbian-image/test-orange-storage-lifecycle.sh
+board_profile_scripts  both     python3 tools/armbian-image/test-orange-storage-control.py
+board_profile_scripts  both     bash tools/pi/provision/test-provision-host-isolation.sh
+board_profile_scripts  linux    python3 tools/pi-image/test-welcome.py
+board_profile_scripts  linux    bash tools/pi-image/test-show-hold-apply.sh
+board_profile_scripts  linux    bash tools/pi-image/test-network-health.sh
+board_profile_scripts  linux    bash tools/armbian-image/validate.sh
+board_profile_scripts  linux    bash tools/orange-pi/test-orange-pi-usb-gadget.sh
+board_profile_scripts  linux    bash tools/pi-image/test-usb-gadget.sh
+board_profile_scripts  linux    sudo bash tools/pi-image/test-usb-role.sh
+board_profile_scripts  both     bash tools/quality/test-domain-runner-ordering.sh
+board_profile_scripts  both     python3 tools/docs/test_release_documentation.py
+board_profile_scripts  both     python3 -m unittest tools/samples/test_sample_library.py
+board_profile_scripts  both     python3 -m unittest tools/board-dev/test_board_scenarios_usb_checks.py tools/board-dev/test_host_usb_midi.py
+board_profile_scripts  linux    sudo env "PATH=$PATH" "CARGO_HOME=${CARGO_HOME:-$HOME/.cargo}" "RUSTUP_HOME=${RUSTUP_HOME:-$HOME/.rustup}" bash tools/pi-image/test-musical-assets.sh
+
+board_profile_powershell both    powershell -NoProfile -ExecutionPolicy Bypass -Command '& ./tools/pi/test-board-profile.ps1; exit $LASTEXITCODE'
+board_profile_powershell both    powershell -NoProfile -ExecutionPolicy Bypass -Command '& ./tools/pi/test-pi-preflight.ps1; exit $LASTEXITCODE'
+board_profile_powershell both    powershell -NoProfile -ExecutionPolicy Bypass -Command '& ./tools/board-dev/test-with-board-ssh.ps1; exit $LASTEXITCODE'
+board_profile_powershell both    powershell -NoProfile -ExecutionPolicy Bypass -Command '& ./tools/board-dev/test-install-factory-default.ps1; exit $LASTEXITCODE'
+board_profile_powershell both    powershell -NoProfile -ExecutionPolicy Bypass -Command '& ./tools/pi/test-deploy-rpi-fast.ps1; exit $LASTEXITCODE'
+board_profile_powershell both    powershell -NoProfile -ExecutionPolicy Bypass -Command '& ./tools/pi/test-provision-pi.ps1; exit $LASTEXITCODE'
+board_profile_powershell both    powershell -NoProfile -ExecutionPolicy Bypass -Command '& ./tools/orange-pi/test-build-opi-cross.ps1; exit $LASTEXITCODE'
+board_profile_powershell both    powershell -NoProfile -ExecutionPolicy Bypass -Command '& ./tools/orange-pi/test-deploy-opi-fast.ps1; exit $LASTEXITCODE'
+board_profile_powershell both    powershell -NoProfile -ExecutionPolicy Bypass -Command '& ./tools/orange-pi/test-provision-input-routing.ps1; exit $LASTEXITCODE'
+
+# Run by tools/armbian-image/validate.sh through validate-image-tests.sh
+- nested tools/armbian-image/test-armbian-usb-quirks-boot-rewrite.sh
+- nested tools/armbian-image/test-daemon-cpu-fence.sh
+- nested tools/armbian-image/test-device-config.py
+- nested tools/armbian-image/test-image-mode.sh
+- nested tools/armbian-image/test-musical-assets.sh
+- nested tools/armbian-image/test-octessera-sd-card.sh
+- nested tools/armbian-image/test-orange-alsa-sequencer.sh
+- nested tools/armbian-image/test-orange-audio-extension.sh
+- nested tools/armbian-image/test-orange-boot-splash-hook.sh
+- nested tools/armbian-image/test-orange-boot-splash-premount.sh
+- nested tools/armbian-image/test-orange-device-apply.py
+- nested tools/armbian-image/test-orange-hdmi-rsyslog.sh
+- nested tools/armbian-image/test-orange-kernel-package.sh
+- nested tools/armbian-image/test-orange-runtime-identity.py
+- nested tools/armbian-image/test-orange-runtime-service.sh
+- nested tools/armbian-image/test-sd-card-dirty-flag.sh
+- nested tools/armbian-image/test-setup-config.py
+- nested tools/armbian-image/test-setup-entry.py
+- nested tools/armbian-image/test-setup-flow.py
+- nested tools/armbian-image/test-setup-hotspot.py
+- nested tools/armbian-image/test-setup-http.py
+- nested tools/armbian-image/test-setup-layer.sh
+- nested tools/armbian-image/test-setup-readiness.py
+- nested tools/armbian-image/test-setup-request.py
+- nested tools/armbian-image/test-setup-state.py
+- nested tools/armbian-image/test-setup-ui.py
+- nested tools/armbian-image/test-validation-negative-fixtures.sh
+- nested tools/armbian-image/test-validation-runner.sh
+- nested tools/armbian-image/test_orange_oled_handoff.py
+- nested tools/armbian-image/test_orange_oled_lifecycle.py
+- nested tools/armbian-image/test_orange_oled_logo.py
+- nested tools/armbian-image/test_orange_oled_off.py
+- nested tools/armbian-image/test_orange_oled_readiness.py
+- nested tools/pi-image/test-rpi-boot-services.sh
+- nested tools/pi-image/test-rpi-boot-splash.sh
+- nested tools/pi-image/test-rpi-kernel-image.py
+- nested tools/pi-kernel/test-rpi-kernel.py
+# Run by test-orange-pi-usb-gadget.sh and test-usb-gadget.sh
+- nested tools/orange-pi/test-orange-pi-usb-gadget-electrical.sh
+- nested tools/orange-pi/test-orange-pi-usb-gadget-fixture.sh
+- nested tools/orange-pi/test-orange-pi-usb-gadget-function.sh
+- nested tools/orange-pi/test-orange-pi-usb-gadget-host-enumeration.sh
+- nested tools/orange-pi/test-orange-pi-usb-gadget-passive.sh
+- nested tools/pi-image/test-usb-gadget-electrical.sh
+- nested tools/pi-image/test-usb-gadget-fixture.sh
+- nested tools/pi-image/test-usb-gadget-gadget.sh
+- nested tools/pi-image/test-usb-gadget-host.sh
+- nested tools/pi-image/test-usb-gadget-layout.sh
+# Run by test-provision-host-isolation.sh
+- nested tools/pi/provision/test-provision.sh
+- nested tools/pi/provision/test-provision-role-cases.sh
+# Run by release-board-artifacts.yml after the kernel build; test-rpi-kernel-image.sh also by validate-image-tests.sh
+- release tools/pi-kernel/test-rpi-kernel.sh
+- nested tools/pi-image/test-rpi-kernel-image.sh
+# Need CadQuery (even test_cad_source_structure.py imports the upstream CadQuery module), which CI does
+# not install; nothing automated runs them, only the manual pre-generation commands in
+# hardware/enclosure/CAD_WORKFLOW.md
+- manual hardware/enclosure/test_cad_source_structure.py
+- manual hardware/enclosure/test_protective_case.py
+- manual hardware/enclosure/test_protective_case_adversarial.py
+- manual hardware/enclosure/test_protective_case_bottom_latches.py
+- manual hardware/enclosure/test_protective_case_branding.py
+- manual hardware/enclosure/test_protective_case_device_fit.py
+- manual hardware/enclosure/test_protective_case_device_orientation.py
+- manual hardware/enclosure/test_protective_case_foam_landing_pads.py
+- manual hardware/enclosure/test_protective_case_mating_interface.py
