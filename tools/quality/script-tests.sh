@@ -22,11 +22,13 @@ entries() {
 }
 
 check() {
-  local failed=0 path pattern listed lines
+  local failed=0 path listed lines
   lines="$(grep -vE '^[[:space:]]*(#|$)' "$manifest")"
   while read -r path; do
-    pattern="$(sed 's/[.[\*^$()+?{|]/\\&/g' <<<"$path")"
-    listed="$(grep -cE -- "(^|[[:space:]'\"]|\./)$pattern([[:space:];'\"]|$)" <<<"$lines")"
+    listed="$(awk -v path="$path" '{
+      n = split($0, words, /[[:space:];"\047]+/)
+      for (i = 1; i <= n; i++) { word = words[i]; sub(/^\.\//, "", word); if (word == path) count++ }
+    } END { print count + 0 }' <<<"$lines")"
     [[ "$(basename "$path")" == test_*.py ]] && grep -qE -- "discover -s $(dirname "$path") " <<<"$lines" && listed=$((listed + 1))
     if ((listed > 1)); then
       echo "script test listed $listed times in tools/quality/script-tests.txt: $path" >&2
