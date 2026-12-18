@@ -14,6 +14,7 @@ impl NativeRunner {
     ) -> Result<Vec<RunnerMessage>, String> {
         crate::pulse_stage_profile::lap(PulseStage::Other);
         let mut out = Vec::new();
+        self.append_pending_silence(&mut out);
         if pulses == 0 {
             self.advance_lfo_sub_pulse()?;
             crate::pulse_stage_profile::lap(PulseStage::Modulation);
@@ -123,6 +124,7 @@ impl NativeRunner {
     fn play_origin_steps_now(&mut self) -> Result<Vec<RunnerMessage>, String> {
         let events = self.advance_due_layer_ticks()?;
         let mut out = Vec::new();
+        self.append_pending_silence(&mut out);
         let anchor = self.pulse_tempo_anchor();
         self.push_pulse_output(&mut out, events, 0, anchor);
         out.extend(self.messages_with_snapshot()?);
@@ -185,6 +187,7 @@ impl NativeRunner {
         }
         let mut remaining = pulses;
         let mut out = Vec::new();
+        self.append_pending_silence(&mut out);
         if self.transport.awaiting_external_downbeat {
             self.transport.awaiting_external_downbeat = false;
             // A resync armed while the downbeat waited lands on it, which already starts the bar.
@@ -338,7 +341,7 @@ impl NativeRunner {
         self.sound_keys(&mut events);
         #[cfg(feature = "profiling")]
         let mut sounded = events.audio.len() + events.midi.len();
-        push_event_messages(out, events);
+        self.push_event_messages(out, events);
         let swung = std::mem::take(&mut self.transport.swung_events);
         if swung.is_empty() && at == 0 {
             #[cfg(feature = "profiling")]
@@ -352,26 +355,35 @@ impl NativeRunner {
                 sounded += events.audio.len() + events.midi.len();
             }
             out.push(RunnerMessage::SequencedOffset { nanos: at + nanos });
-            push_event_messages(out, events);
+            self.push_event_messages(out, events);
         }
         out.push(RunnerMessage::SequencedOffset { nanos: 0 });
         #[cfg(feature = "profiling")]
         crate::pulse_stage_profile::note_pulse_events(sounded);
     }
-}
 
-pub(super) fn push_event_messages(out: &mut Vec<RunnerMessage>, events: RoutedMusicalEvents) {
-    if !events.audio.is_empty() {
-        out.push(RunnerMessage::MusicalEvents {
-            events: events.audio,
-        });
-    }
-    if !events.midi.is_empty() {
-        out.push(RunnerMessage::MidiEvents {
-            events: events.midi,
-        });
-    }
-    if !events.tiles.is_empty() {
-        out.push(RunnerMessage::TileHits { hits: events.tiles });
+    /// Every event leaves through here, so a waiting silence or Panic always goes out before it.
+    pub(super) fn push_event_messages(
+        &mut self,
+        out: &mut Vec<RunnerMessage>,
+        events: RoutedMusicalEvents,
+    ) {
+        if events.is_empty() {
+            return;
+        }
+        self.append_pending_silence(out);
+        if !events.audio.is_empty() {
+            out.push(RunnerMessage::MusicalEvents {
+                events: events.audio,
+            });
+        }
+        if !events.midi.is_empty() {
+            out.push(RunnerMessage::MidiEvents {
+                events: events.midi,
+            });
+        }
+        if !events.tiles.is_empty() {
+            out.push(RunnerMessage::TileHits { hits: events.tiles });
+        }
     }
 }

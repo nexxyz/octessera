@@ -78,7 +78,7 @@ impl NativeRunner {
         if !routed.is_empty() {
             let now = self.display.transients.now();
             self.display.transients.trigger_event_dot(now);
-            super::runtime_io::push_event_messages(&mut messages, routed);
+            self.push_event_messages(&mut messages, routed);
         }
         messages.extend(self.messages_without_snapshot()?);
         Ok(messages)
@@ -101,7 +101,7 @@ impl NativeRunner {
         }
         self.sound_keys(&mut routed);
         let mut messages = Vec::new();
-        super::runtime_io::push_event_messages(&mut messages, routed);
+        self.push_event_messages(&mut messages, routed);
         messages.extend(self.messages_without_snapshot()?);
         Ok(messages)
     }

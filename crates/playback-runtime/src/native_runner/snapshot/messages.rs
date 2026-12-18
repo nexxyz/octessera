@@ -1,7 +1,6 @@
 use crate::protocol::{RunnerMessage, RuntimePlatformEffect, RuntimeStatus, RuntimeStatusState};
 
 use super::super::restart_settings::DefaultSaveScope;
-use super::super::runtime_io::push_event_messages;
 use super::super::{NativeOledMode, NativeRunner};
 
 impl NativeRunner {
@@ -269,7 +268,10 @@ impl NativeRunner {
     /// Stop's silence goes first, and a waiting Panic, as a patch load or Wi-Fi Setup sends,
     /// right after: the host's Panic silences the internal audio too, and a silence drops every
     /// engine event queued before it, such as the bends the Panic puts back at center.
-    fn append_pending_silence(&mut self, messages: &mut Vec<RunnerMessage>) {
+    pub(in crate::native_runner) fn append_pending_silence(
+        &mut self,
+        messages: &mut Vec<RunnerMessage>,
+    ) {
         if std::mem::take(&mut self.pending.silence_internal_audio) {
             messages.push(RunnerMessage::SilenceInternalAudio);
         }
@@ -285,7 +287,7 @@ impl NativeRunner {
         messages: &mut Vec<RunnerMessage>,
     ) {
         let events = std::mem::take(&mut self.pending_note_offs);
-        push_event_messages(messages, events);
+        self.push_event_messages(messages, events);
     }
 
     fn append_pending_tile_hits(&mut self, messages: &mut Vec<RunnerMessage>) {
@@ -375,7 +377,7 @@ impl NativeRunner {
         if !events.is_empty() {
             let now = self.display.transients.now();
             self.display.transients.trigger_event_dot(now);
-            push_event_messages(&mut messages, events);
+            self.push_event_messages(&mut messages, events);
         }
         Ok(messages)
     }
@@ -390,7 +392,7 @@ impl NativeRunner {
         if !events.is_empty() {
             let now = self.display.transients.now();
             self.display.transients.trigger_event_dot(now);
-            push_event_messages(&mut messages, events);
+            self.push_event_messages(&mut messages, events);
         }
         Ok(messages)
     }

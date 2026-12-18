@@ -3,7 +3,7 @@
 
 use super::led_color::LedColor;
 use super::snapshot::display::DisplaySnapshot;
-use super::{display_index, NativeRunner, GRID_HEIGHT, GRID_WIDTH};
+use super::{display_index, NativeRunner, RoutedMusicalEvents, GRID_HEIGHT, GRID_WIDTH};
 use crate::oled_frame::OledDisplayLayout;
 use crate::protocol::RunnerMessage;
 use platform_core::{DeviceInput, MusicalEvent};
@@ -325,14 +325,16 @@ impl NativeRunner {
         }
         let mut messages = self.messages_with_snapshot()?;
         if let (HardwareTestOutcome::PlayTone, Some(slot)) = (outcome, tone_slot) {
-            messages.push(RunnerMessage::MusicalEvents {
-                events: vec![MusicalEvent::NoteOn {
+            let tone = RoutedMusicalEvents {
+                audio: vec![MusicalEvent::NoteOn {
                     channel: slot,
                     note: TONE_NOTE,
                     velocity: 100,
                     duration_ms: Some(TONE_MS),
                 }],
-            });
+                ..Default::default()
+            };
+            self.push_event_messages(&mut messages, tone);
         }
         Ok(messages)
     }
