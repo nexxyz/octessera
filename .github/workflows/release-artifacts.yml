@@ -104,7 +104,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm run tauri:build
       - name: Prepare Windows assets
-        shell: pwsh
+        shell: powershell
         run: |
           $assetDir = New-Item -ItemType Directory -Force -Path "release-assets"
           $installers = @(Get-ChildItem -Path "target/release/bundle/nsis" -Filter "*.exe")
@@ -115,12 +115,13 @@ jobs:
           $portableAsset = Join-Path $assetDir "${{ needs.release_info.outputs.asset_prefix }}-windows-portable.zip"
           Copy-Item -LiteralPath $installers[0].FullName -Destination $installerAsset
           python tools/legal/package_portable_zip.py --repository-root . --executable $portable --output $portableAsset
+          if ($LASTEXITCODE -ne 0) { throw "portable zip packaging failed" }
           $files = @(Get-ChildItem -LiteralPath $assetDir -File)
           if ($files.Count -ne 2) { throw "Expected exactly two Windows payload files" }
           $lines = $files | ForEach-Object { $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $_.FullName).Hash.ToLower(); "$hash  $($_.Name)" }
           $lines | Set-Content -LiteralPath (Join-Path $assetDir "SHA256SUMS-windows.txt")
       - name: Verify Windows NSIS resource tree
-        shell: pwsh
+        shell: powershell
         run: |
           $installRoot = Join-Path $env:RUNNER_TEMP "octessera-nsis-resource-check"
           if (Test-Path -LiteralPath $installRoot) { Remove-Item -LiteralPath $installRoot -Recurse -Force }
@@ -141,6 +142,7 @@ jobs:
             )
             if ($resourceRoots.Count -ne 1) { throw "Expected exactly one extracted direct samples/legal resource root, found $($resourceRoots.Count)" }
             python tools/release/verify_desktop_artifact.py --repository-root . --resource-root $resourceRoots[0].FullName
+            if ($LASTEXITCODE -ne 0) { throw "desktop artifact verification failed" }
           } finally {
             if (Test-Path -LiteralPath $installRoot) { Remove-Item -LiteralPath $installRoot -Recurse -Force }
           }

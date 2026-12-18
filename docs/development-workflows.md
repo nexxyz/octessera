@@ -23,8 +23,9 @@ to play the thing rather than change it, the
   `package.json` scripts run Python tools.
 - WSL2 with Docker for the Pi cross-builds and the pre-push hook's Linux Pi
   host tests. Without them the hook step warns and skips.
-- PowerShell for the board tools under `tools/pi/`, `tools/orange-pi/`, and
-  `tools/board-dev/`.
+- Windows PowerShell 5.1 (built into Windows) for the board tools under
+  `tools/pi/`, `tools/orange-pi/`, and `tools/board-dev/`. Our scripts and
+  their tests target 5.1 only; PowerShell 7 is not needed.
 
 ## Install
 
@@ -317,14 +318,21 @@ still runs it.
 Script tests (`test-*`/`test_*` shell, Python and PowerShell scripts under
 `tools/` and `hardware/`) are listed once, in `tools/quality/script-tests.txt`,
 with their CI job and where they run: `both` (the CI job and the hook), `linux`
-(CI only, because they need Linux tools or sudo, or crawl in Git Bash). The
-PowerShell tests target the built-in Windows PowerShell 5.1 and run in CI's
-Windows job and the hook. Each CI job runs `tools/quality/script-tests.sh ci
-<job>`; the hook runs `script-tests.sh hook`. A new test goes in that one file;
-a test script that is not named there (or, for a `test_*.py`, under a listed
-`discover -s` directory), or that is named twice, fails the check in the hook
-and in CI. Tests another script already runs, and the CadQuery enclosure tests
-run by hand (see `hardware/enclosure/CAD_WORKFLOW.md`), are listed with job `-`.
+or `windows` (that CI job only, because they need Linux tools or sudo, or crawl
+in Git Bash). The PowerShell tests run in CI's Windows job and the hook. Each
+CI job runs `tools/quality/script-tests.sh ci <job>`; the hook runs
+`script-tests.sh hook`. A new test goes in that one file. Tests another script
+or workflow runs (such as the image source tests in
+`tools/armbian-image/validate-image-tests.sh`, which `validate.sh` runs) are
+listed as `- - <test> <runner>`, and the CadQuery enclosure tests run by hand
+(see `hardware/enclosure/CAD_WORKFLOW.md`) as `- - <test> manual`.
+`script-tests.sh check` fails in the hook and in CI when a test script (`.sh`,
+`.py`, `.ps1`, `.mjs`) is not named there (or, for a `test_*.py`, under a
+listed `discover -s` directory) or is named twice; when a `where` is not
+`both`, `linux` or `windows`; when a job is not a `ci.yml` job that runs
+`script-tests.sh ci <job>`, or such a job has no entry; and when a runner does
+not name its test outside a comment, or is not itself listed, run by a listed
+runner, or a workflow.
 
 The hook takes a while. Give `git push` a long timeout rather than skipping it.
 
