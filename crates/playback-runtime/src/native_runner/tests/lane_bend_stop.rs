@@ -2,8 +2,11 @@
 //! slot and on its Send MIDI copy, and leaves a MIDI Inst.'s lane bend on its channel.
 
 use super::bend_destination::midi_bends_on;
+use super::bend_rest::mirrored_msbs;
+use super::bend_strip::{bend_events_on, position};
 use super::lane_bend::{internal_lane_runner, lane_bent, tap};
 use super::*;
+use realtime_engine::synth::bend_position;
 
 /// Stops the transport by `path`: Shift+S, the host's Stop, or a MIDI Stop.
 fn stop(runner: &mut NativeRunner, path: &str) -> Vec<RunnerMessage> {
@@ -45,9 +48,6 @@ fn no_midi_bend(messages: &[RunnerMessage]) -> bool {
 /// and on its Send MIDI copy, and nothing follows later; after Play the next tile bends again.
 #[test]
 fn stop_drops_an_internal_slots_lane_bend_and_the_next_tile_after_play_bends_again() {
-    use super::bend_rest::mirrored_msbs;
-    use super::bend_strip::{bend_events_on, position};
-    use realtime_engine::synth::bend_position;
     for path in STOP_PATHS {
         let mut runner = internal_lane_runner();
         let lane = position(&bend_events_on(&tap(&mut runner), 0)).unwrap();
@@ -81,9 +81,6 @@ fn stop_drops_an_internal_slots_lane_bend_and_the_next_tile_after_play_bends_aga
 /// With the Bend row at 50, Stop takes the lane's bend back to the row's bend, not to center.
 #[test]
 fn stop_takes_an_internal_slots_lane_bend_back_to_its_bend_row() {
-    use super::bend_rest::mirrored_msbs;
-    use super::bend_strip::{bend_events_on, position};
-    use realtime_engine::synth::bend_position;
     let mut runner = internal_lane_runner();
     runner.instruments[0].bend_pct = 50;
     runner.queue_slot_bends();

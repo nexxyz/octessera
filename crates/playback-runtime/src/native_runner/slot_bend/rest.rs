@@ -2,7 +2,6 @@
 //! keyboard's Reset All Controllers put a slot's bend back where it starts, Stop takes an internal
 //! slot's lane bend back to its own bend, and Panic sends every bend again for gear that lost it.
 
-use super::bend_wire::send_bend;
 use super::CENTER;
 use crate::native_runner::{InstrumentType, NativeRunner};
 use platform_core::INSTRUMENT_COUNT;
@@ -15,27 +14,23 @@ impl NativeRunner {
     }
 
     /// Stop: every internal slot drops its Link Bend lane's tile bend, and its engine slot and
-    /// Send MIDI's copy go back to its own bend; a MIDI Inst. keeps its lane bend. The pair goes
-    /// even when it matches what was sent, as Stop drops engine events still waiting to play; a
-    /// slot whose bend went nowhere yet or to another place follows the usual sync.
+    /// Send MIDI's copy go back to its own bend; a MIDI Inst. keeps its lane bend. Like Panic,
+    /// the bend goes again even when it matches what was sent, as Stop drops engine events still
+    /// waiting to play.
     pub(in crate::native_runner) fn rest_internal_lane_bends(&mut self) {
-        let mut moved = false;
+        let mut rested = false;
         for slot in 0..INSTRUMENT_COUNT {
-            let (want, internal) = self.wanted_bend(slot, self.slot_bend_fraction(slot));
+            let (_, internal) = self.wanted_bend(slot, self.slot_bend_fraction(slot));
             if !internal || self.slot_bends.lane[slot].take().is_none() {
                 continue;
             }
-            let place = (want.external, want.channel);
-            if self.slot_bends.sent[slot].is_none_or(|sent| (sent.external, sent.channel) != place)
-            {
-                moved = true;
-                continue;
+            if let Some(sent) = self.slot_bends.sent[slot].as_mut() {
+                sent.position = u16::MAX;
+                sent.share = u16::MAX;
             }
-            let pending = &mut self.pending_note_offs;
-            send_bend(want, true, &mut pending.audio, &mut pending.midi);
-            self.slot_bends.sent[slot] = Some(want);
+            rested = true;
         }
-        if moved {
+        if rested {
             self.queue_slot_bends();
         }
     }
