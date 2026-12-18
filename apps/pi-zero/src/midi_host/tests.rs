@@ -1,7 +1,18 @@
+use super::connections::MidiConnections;
 use super::port_identity::{
-    host_midi_port_names, is_usb_gadget_midi_name, resolve_port_id, resolve_selected_port_id,
+    host_midi_port_names, is_usb_gadget_midi_name, resolve_selected_port_id,
 };
-use playback_runtime::midi_port_ids;
+use super::test_backend::TestMidiBackend;
+use super::MidiHost;
+use playback_runtime::{
+    midi_port_ids, HostMessage, MidiPortMatch, RuntimePlatformEffect, RuntimePlatformRequest,
+    RuntimeStoreResult,
+};
+use std::sync::Arc;
+
+fn resolve_port_id(requested: &str, ids: &[String]) -> Option<String> {
+    playback_runtime::resolve_midi_port_id(requested, ids, MidiPortMatch::IgnoringAlsaAddress)
+}
 
 #[test]
 fn usb_gadget_midi_names_include_kernel_f_midi_port() {
@@ -133,6 +144,92 @@ fn gadget_selection_takes_precedence_for_input_and_output() {
             resolve_selected_port_id(Some("name:Host Port"), &names, &ids, true, direction)
                 .unwrap(),
             Some("name:Octessera MIDI".into())
+        );
+    }
+}
+
+fn select(host: &mut MidiHost, effect: RuntimePlatformEffect) {
+    assert!(host.request(&RuntimePlatformRequest::new(
+        effect,
+        "midi-request".into(),
+        Some(7)
+    )));
+}
+
+/// A saved port listed under a new ALSA address is reported, and then remembered, by the id the
+/// port lists show, so its list marks it and a Panic status names it too.
+#[test]
+fn a_port_found_under_a_new_alsa_address_reports_its_listed_id() {
+    let mut host = MidiHost::new(Arc::new(|_| {}), false);
+    host.set_test_backend(
+        ["Synth 24:0".to_string()],
+        ["Keys:Keys MIDI 1 24:0".to_string()],
+        [Ok(()), Ok(())],
+    );
+    select(
+        &mut host,
+        RuntimePlatformEffect::MidiSelectOutput {
+            id: Some("name:Synth 20:0".into()),
+        },
+    );
+    select(
+        &mut host,
+        RuntimePlatformEffect::MidiSelectInput {
+            id: Some("name:Keys:Keys MIDI 1 20:0".into()),
+        },
+    );
+    host.sync_worker();
+
+    let last = host
+        .drain_results()
+        .into_iter()
+        .rev()
+        .find_map(|message| match message {
+            HostMessage::RuntimeResult {
+                result:
+                    RuntimeStoreResult::MidiStatus {
+                        selected_out_id,
+                        selected_in_id,
+                        ..
+                    },
+            } => Some((selected_out_id, selected_in_id)),
+            _ => None,
+        });
+    let listed = (
+        Some("name:Synth 24:0".to_string()),
+        Some("name:Keys:Keys MIDI 1 24:0".to_string()),
+    );
+    assert_eq!(last, Some(listed.clone()));
+    assert_eq!(
+        (host.selected_output_id(), host.selected_input_id()),
+        listed
+    );
+}
+
+/// An unplugged saved port keeps its saved id, and the USB MIDI gadget never replaces the
+/// remembered MIDI Host ports.
+#[test]
+fn unplugged_ports_and_the_gadget_leave_the_saved_ids_alone() {
+    let backend = |names: &[&str]| TestMidiBackend {
+        output_names: names.iter().map(|name| (*name).to_string()).collect(),
+        input_names: names.iter().map(|name| (*name).to_string()).collect(),
+        selection_results: [Ok(()), Ok(())].into_iter().collect(),
+        input_list_error: None,
+    };
+    let saved = || Some("name:Synth 20:0".to_string());
+    for (usb_midi, names) in [(false, Vec::new()), (true, vec!["Octessera MIDI"])] {
+        let (events, _) = crate::runtime_handoff::channel();
+        let mut host = MidiConnections::new(events, Arc::new(|_| {}), usb_midi);
+        host.set_test_backend(backend(&names));
+        assert_eq!(host.select_output(saved()), Ok(()));
+        assert_eq!(host.select_input(saved()), Ok(()));
+        assert_eq!(host.midi_output_connected, usb_midi);
+        assert_eq!(
+            (
+                host.host_midi_output_id.clone(),
+                host.host_midi_input_id.clone()
+            ),
+            (saved(), saved())
         );
     }
 }

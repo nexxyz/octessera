@@ -207,6 +207,8 @@ impl MidiConnections {
         Ok(midi_port_names(&ports, |port| input.port_name(port)))
     }
 
+    /// Connects MIDI Out to `requested`. A MIDI Host port found by name under a new ALSA address
+    /// becomes the remembered one, as for MIDI In, so the status names the port the lists show.
     pub(super) fn select_output(&mut self, requested: Option<String>) -> Result<(), String> {
         self.host_midi_output_id = requested.clone();
         self.midi_output_error = None;
@@ -220,6 +222,9 @@ impl MidiConnections {
         self.midi_output_connected = matches!(result, Ok(Some(_)));
         if matches!(result, Ok(None)) {
             log_unplugged_port("output", requested.as_deref());
+        }
+        if !self.usb_midi_out_enabled && self.midi_output_port.is_some() {
+            self.host_midi_output_id.clone_from(&self.midi_output_port);
         }
         match result {
             Ok(sink) => {
@@ -253,7 +258,12 @@ impl MidiConnections {
             .unwrap_or_else(|| self.select_input_native(requested.as_deref()));
         match &result {
             Ok(None) => log_unplugged_port("input", requested.as_deref()),
-            Ok(port) => self.midi_input_port.clone_from(port),
+            Ok(port) => {
+                self.midi_input_port.clone_from(port);
+                if !self.usb_midi_out_enabled {
+                    self.host_midi_input_id.clone_from(port);
+                }
+            }
             Err(error) => self.midi_input_error = Some(error.clone()),
         }
         result.map(|_| ())

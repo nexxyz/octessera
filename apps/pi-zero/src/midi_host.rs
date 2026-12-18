@@ -1,6 +1,6 @@
 use playback_runtime::{
     HostAdapter, HostMessage, MidiControlChangeBatch, NativeRunner, PlaybackRuntime,
-    RuntimePlatformEffect, RuntimePlatformRequest, TimedMidiSender,
+    RuntimePlatformEffect, RuntimePlatformRequest, RuntimeStoreResult, TimedMidiSender,
 };
 use std::sync::mpsc::{self, Sender};
 use std::sync::Arc;
@@ -156,7 +156,8 @@ impl MidiHost {
         self.command(MidiConnectCommand::SetUsbMidiOutEnabled(enabled));
     }
 
-    /// Installs the output the worker connected and returns its results for the runner.
+    /// Installs the output the worker connected and returns its results for the runner. A status
+    /// carries the worker's remembered ports, which a Panic status repeats.
     pub(crate) fn drain_results(&mut self) -> Vec<HostMessage> {
         let mut results = Vec::new();
         while let Ok(event) = self.events.try_recv() {
@@ -167,6 +168,15 @@ impl MidiHost {
                     }
                 }
                 MidiConnectEvent::Result(result) => {
+                    if let RuntimeStoreResult::MidiStatus {
+                        selected_out_id,
+                        selected_in_id,
+                        ..
+                    } = &result
+                    {
+                        self.host_midi_output_id.clone_from(selected_out_id);
+                        self.host_midi_input_id.clone_from(selected_in_id);
+                    }
                     results.push(HostMessage::RuntimeResult { result });
                 }
             }
@@ -250,6 +260,8 @@ mod port_identity;
 mod port_watch;
 #[cfg(test)]
 mod reconnect_status_tests;
+#[cfg(test)]
+mod renumbered_port_tests;
 #[cfg(test)]
 mod startup_tests;
 #[cfg(test)]

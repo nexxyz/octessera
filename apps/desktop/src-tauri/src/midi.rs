@@ -1,6 +1,9 @@
 use midir::MidiInputConnection;
 use midir::{Ignore, MidiInput, MidiOutput};
-use playback_runtime::{midi_port_ids, midi_port_names, midi_ports, MidiPort, TimedMidiSender};
+use playback_runtime::{
+    midi_port_ids, midi_port_names, midi_ports, resolve_midi_port_id, MidiPort, MidiPortMatch,
+    TimedMidiSender,
+};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -242,9 +245,9 @@ fn close_input<C>(slot: &mut Option<(String, Option<C>)>, handler: &dyn Fn(Vec<u
 }
 
 fn port_position(id: &str, names: &[String]) -> Option<usize> {
-    midi_port_ids(names)
-        .iter()
-        .position(|port_id| port_id == id)
+    let ids = midi_port_ids(names);
+    let id = resolve_midi_port_id(id, &ids, MidiPortMatch::Exact)?;
+    ids.iter().position(|port_id| *port_id == id)
 }
 
 #[cfg(test)]

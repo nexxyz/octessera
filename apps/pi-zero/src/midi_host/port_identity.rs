@@ -1,36 +1,4 @@
-/// An exact id wins; otherwise the first listed id with the same device and port names, since
-/// the ALSA client and port numbers (` 20:0`) change when a hub re-enumerates.
-pub(super) fn resolve_port_id(requested: &str, ids: &[String]) -> Option<String> {
-    ids.iter()
-        .find(|id| *id == requested)
-        .or_else(|| {
-            let requested = without_alsa_address(requested);
-            ids.iter().find(|id| without_alsa_address(id) == requested)
-        })
-        .cloned()
-}
-
-fn without_alsa_address(id: &str) -> String {
-    let (name, repeat) = id
-        .rsplit_once('#')
-        .filter(|(_, repeat)| {
-            !repeat.is_empty() && repeat.bytes().all(|byte| byte.is_ascii_digit())
-        })
-        .unwrap_or((id, ""));
-    let name = match name.rsplit_once(' ') {
-        Some((name, address)) if is_alsa_address(address) => name,
-        _ => name,
-    };
-    format!("{name}#{repeat}")
-}
-
-fn is_alsa_address(text: &str) -> bool {
-    text.split_once(':').is_some_and(|(client, port)| {
-        [client, port]
-            .iter()
-            .all(|part| !part.is_empty() && part.bytes().all(|byte| byte.is_ascii_digit()))
-    })
-}
+use playback_runtime::{resolve_midi_port_id, MidiPortMatch};
 
 pub(super) fn resolve_selected_port_id(
     requested: Option<&str>,
@@ -50,7 +18,9 @@ pub(super) fn resolve_selected_port_id(
             .map(Some)
             .ok_or_else(|| format!("USB MIDI gadget {direction} disappeared"));
     }
-    Ok(requested.and_then(|requested| resolve_port_id(requested, ids)))
+    Ok(requested.and_then(|requested| {
+        resolve_midi_port_id(requested, ids, MidiPortMatch::IgnoringAlsaAddress)
+    }))
 }
 
 pub(super) fn is_usb_gadget_midi_name(name: &str) -> bool {

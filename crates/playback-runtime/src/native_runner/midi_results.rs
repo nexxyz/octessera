@@ -3,7 +3,8 @@ use crate::protocol::{MidiPort, MidiPortDirection, RuntimeStoreResult, MIDI_INPU
 
 use super::NativeRunner;
 
-/// The MIDI Out and the MIDI In list whose pick the host failed to connect, shown unmarked.
+/// The MIDI Out and the MIDI In list whose pick the host failed to connect, shown unmarked until
+/// a status for that list says it connected; a port list refresh keeps it.
 #[derive(Clone, Copy, Debug, Default)]
 pub(super) struct FailedMidiPicks {
     out: bool,
@@ -24,7 +25,6 @@ impl NativeRunner {
         match result {
             RuntimeStoreResult::MidiListOutputsResult { outputs } => {
                 self.midi_outputs = outputs;
-                self.failed_midi_picks.out = false;
                 self.show_midi_port_lists();
             }
             RuntimeStoreResult::MidiListInputsResult { inputs } => {
@@ -37,7 +37,6 @@ impl NativeRunner {
                 {
                     self.display.runtime_error_presentation = None;
                 }
-                self.failed_midi_picks.input = false;
                 self.show_midi_port_lists();
                 self.warn_when_the_midi_in_is_unplugged();
             }
@@ -132,16 +131,25 @@ pub(super) fn midi_port_pick_toast(label: &str, ports: &[MidiPort], id: Option<&
     format!("{label}: {name}")
 }
 
+/// The listed ID of the picked port `id`, found by the boards' rule: a list can arrive after a
+/// hub re-enumerates and before the board's reconnect reports the port's new ALSA address. The
+/// desktop's port names carry no ALSA address, so for it this is the exact ID.
+pub(super) fn listed_midi_port(ports: &[MidiPort], id: &str) -> Option<String> {
+    let ids = ports.iter().map(|port| port.id.clone()).collect::<Vec<_>>();
+    crate::resolve_midi_port_id(id, &ids, crate::MidiPortMatch::IgnoringAlsaAddress)
+}
+
 /// The menu rows of `ports`, `selected` marked as the picked one.
 pub(super) fn midi_port_rows(
     ports: &[MidiPort],
     selected: Option<&str>,
 ) -> Vec<(String, String, bool)> {
+    let picked = selected.and_then(|id| listed_midi_port(ports, id));
     ports
         .iter()
         .map(|port| {
-            let picked = selected == Some(port.id.as_str());
-            (port.id.clone(), port.name.clone(), picked)
+            let marked = picked.as_deref() == Some(port.id.as_str());
+            (port.id.clone(), port.name.clone(), marked)
         })
         .collect()
 }

@@ -2,8 +2,8 @@ use super::{host_adapter_recording, AppExit, DesktopPlaybackHostAdapter};
 use crate::desktop_platform_service::DesktopPlatformServiceKind;
 use crate::midi;
 use playback_runtime::{
-    HostAdapter, HostMessage, MidiPortDirection, RuntimeAdapterError, RuntimeOperation,
-    RuntimePlatformEffect, RuntimePlatformRequest, RuntimeSetupPortalErrorCode,
+    midi_port_status, HostAdapter, HostMessage, MidiPortDirection, RuntimeAdapterError,
+    RuntimeOperation, RuntimePlatformEffect, RuntimePlatformRequest, RuntimeSetupPortalErrorCode,
     RuntimeSetupPortalPhase, RuntimeSetupPortalStatus, RuntimeStoreResult,
     RuntimeUserDataTransferPhase, RuntimeUserDataTransferStatus,
 };
@@ -364,20 +364,17 @@ impl DesktopPlaybackHostAdapter {
             MidiPortDirection::Out => self.midi_output_missing,
             MidiPortDirection::In => self.midi_input_missing,
         };
-        let (ok, message) = match connected {
-            Err(error) => (false, Some(error)),
-            Ok(_) if missing => (true, Some("not connected".to_string())),
-            Ok(_) => (true, None),
-        };
         HostMessage::RuntimeResult {
-            result: RuntimeStoreResult::MidiStatus {
-                ok,
-                message,
-                selected_out_id: self.selected_midi_output_id.clone(),
-                selected_in_id: self.selected_midi_input_id.clone(),
-                port: Some(port),
+            result: midi_port_status(
+                port,
+                connected.err(),
+                missing,
+                (
+                    self.selected_midi_output_id.clone(),
+                    self.selected_midi_input_id.clone(),
+                ),
                 answers_pick,
-            },
+            ),
         }
     }
 }

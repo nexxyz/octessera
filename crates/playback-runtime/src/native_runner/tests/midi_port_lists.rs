@@ -131,6 +131,36 @@ fn a_failed_pick_unmarks_only_its_own_list() {
     assert!(!picked(&rig, "midi.output.out-2"));
 }
 
+/// A port list refresh is no connect: a failed pick's list stays unmarked through it, and the
+/// mark comes back when a status says that port connected.
+#[test]
+fn a_failed_picks_list_stays_unmarked_through_a_port_list_refresh_until_it_connects() {
+    let mut rig = midi_ports_rig();
+    let ports = rig.runner.midi_outputs.clone();
+    for port in [MidiPortDirection::Out, MidiPortDirection::In] {
+        midi_status(&mut rig, Some(port), false, "out-2", "out-2");
+        answer(
+            &mut rig,
+            crate::RuntimeStoreResult::MidiListOutputsResult {
+                outputs: ports.clone(),
+            },
+        );
+        answer(
+            &mut rig,
+            crate::RuntimeStoreResult::MidiListInputsResult {
+                inputs: ports.clone(),
+            },
+        );
+        let key = match port {
+            MidiPortDirection::Out => "midi.output.out-2",
+            MidiPortDirection::In => "midi.input.out-2",
+        };
+        assert!(!picked(&rig, key), "{port:?} after a list refresh");
+        host_status(&mut rig, Some(port), true, true, ("out-2", "out-2"));
+        assert!(picked(&rig, key), "{port:?} after it connects");
+    }
+}
+
 /// A Panic the host fails to send says so and is no pick: both lists keep their marks.
 #[test]
 fn a_failed_panic_keeps_the_port_marks() {

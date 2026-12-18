@@ -110,11 +110,9 @@ impl NativeRunner {
             && self.transport.awaiting_external_downbeat
             && self.midi.enabled
             && !self.audio_io.usb_midi_out_enabled;
-        let unplugged = self
-            .midi
-            .input_id
-            .as_deref()
-            .is_some_and(|id| self.midi_inputs.iter().all(|port| port.id != id));
+        let unplugged = self.midi.input_id.as_deref().is_some_and(|id| {
+            super::midi_results::listed_midi_port(&self.midi_inputs, id).is_none()
+        });
         if waiting && unplugged {
             self.show_toast("No clock: MIDI In unplugged");
         }

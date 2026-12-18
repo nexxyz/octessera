@@ -6,6 +6,7 @@ mod deferred_default_save;
 mod delay_timing;
 mod instrument_presets;
 mod midi_port_identity;
+mod midi_port_status;
 mod native_help;
 mod native_menu;
 mod native_runner;
@@ -24,7 +25,10 @@ mod timing_units;
 pub mod user_data_bundle;
 
 pub use deferred_default_save::{DeferredDefaultSave, DeferredDefaultSaveEntry};
-pub use midi_port_identity::{midi_port_ids, midi_port_names, midi_ports};
+pub use midi_port_identity::{
+    midi_port_ids, midi_port_names, midi_ports, resolve_midi_port_id, MidiPortMatch,
+};
+pub use midi_port_status::midi_port_status;
 pub use native_runner::{
     compose_system_patch_documents, is_valid_fx_string_param, saved_patch_header,
     set_signal_analysis_worker_start, split_system_patch_documents, AudioOptimization,

@@ -620,10 +620,13 @@ change; only the distance per detent does.
   watch reconnects the USB MIDI gadget port after a live gadget rebuild. A board matches a saved
   MIDI Host port by device and port name when no port has the exact saved ID, ignoring the ALSA
   client and port numbers a hub re-enumeration changes; with identical devices the first listed
-  wins. A remembered port that fails to connect stays selected and saved too, and its connect
+  wins. The port it connects that way becomes the remembered one, saved under its new ID, so its
+  list marks it. A port list that comes before that reconnect finds the remembered port by the
+  same rule, so it marks it and Play's clock check does not call it unplugged. A remembered port that fails to connect stays selected and saved too, and its connect
   error shows as a MIDI error; at boot or a System load that failure toasts `MIDI Out failed` (or
-  `MIDI In failed`), as a pick does, and its list shows no ▸ until a later port list or the port
-  connects. A board reconnects a connected MIDI In port only when its own
+  `MIDI In failed`), as a pick does, and its list shows no ▸ until the port
+  connects; a port list refresh leaves it unmarked. A board reconnects a connected MIDI In port
+  only when its own
   device node was replaced or its exact port is no longer listed, so replugging another device
   leaves its keys down. The desktop lists its MIDI inputs once a second while a MIDI In port is
   picked, and its MIDI outputs once a second, so it notices a picked port's device unplugged

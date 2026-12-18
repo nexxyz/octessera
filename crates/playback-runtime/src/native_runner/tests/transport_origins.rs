@@ -295,3 +295,31 @@ fn play_under_external_sync_warns_when_the_picked_midi_in_is_unplugged() {
         }
     }
 }
+
+/// A hub that re-enumerates lists the picked MIDI In under a new ALSA address before the board's
+/// reconnect reports it: Play still waits for its clock without calling it unplugged, and the
+/// list marks it.
+#[test]
+fn a_picked_midi_in_listed_under_a_new_alsa_address_is_not_unplugged() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    runner.test_set_midi_enabled(true);
+    runner.midi.input_id = Some("name:Keys:Keys MIDI 1 20:0".into());
+    runner.transport.sync_source = SyncSource::External;
+    device_input(&mut runner, json!({ "type": "button_s", "pressed": true }));
+    let inputs = vec![crate::MidiPort {
+        id: "name:Keys:Keys MIDI 1 24:0".into(),
+        name: "Keys:Keys MIDI 1 24:0".into(),
+    }];
+    runner
+        .send(HostMessage::RuntimeResult {
+            result: crate::RuntimeStoreResult::MidiListInputsResult { inputs },
+        })
+        .unwrap();
+    let toast = runner.display.toast.as_ref().map(|t| t.message.clone());
+    assert!(!toast.is_some_and(|toast| toast.starts_with("No clock")));
+    let rows = super::super::midi_results::midi_port_rows(
+        &runner.midi_inputs,
+        runner.midi.input_id.as_deref(),
+    );
+    assert!(rows[0].2, "the list marks the port under its new address");
+}
