@@ -437,7 +437,9 @@ The `ms` rows use the curved time steps from
   plays a step on the bar, its scan restarting at its first position there; any other layer plays
   its first step, at its first scan position, one step after the bar. A resync cuts no note: a
   scan compares its first position with the tiles it saw last, so a lane it leaves dark plays its
-  Off there. A resync that takes a Sequencer back to page 1 turns the page as Advance does, so
+  Off there, and a layer that does not scan plays at its first step each tile's change since before
+  the resync, as it plays a press: a tile it leaves dark plays its Off, and one lit before the resync
+  and at its first step is not struck again. A resync that takes a Sequencer back to page 1 turns the page as Advance does, so
   page 1's first lit column strikes as a downbeat. Stop and every patch load drop a resync that
   has not landed yet.
 - LEDs: the current value bright, the others dim; straight values green (Step Rate) or white

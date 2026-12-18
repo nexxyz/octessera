@@ -416,3 +416,119 @@ fn a_resync_back_to_page_one_strikes_its_first_lit_column() {
     assert_eq!(strikes, 1, "page 1's first column is a downbeat");
     assert_eq!(runner.held_keys.held(0).len(), 1);
 }
+
+/// A layer that does not scan on a Hold instrument: Looper, Sequencer or pattern; `layer` 0.
+fn direct_hold_runner(
+    behavior: NativeBehavior,
+    config: Value,
+    saved: Option<Value>,
+) -> NativeRunner {
+    let mut runner = rate_runner();
+    runner
+        .replace_layer_engine_with_config(0, behavior, config, saved)
+        .unwrap();
+    let link = &mut runner.layers[0].link;
+    link.scan_mode = ScanMode::None;
+    link.activate.slot = 0;
+    link.deactivate.slot = 0;
+    runner.refresh_active_mapping_config();
+    runner.refresh_active_interpretation_profile();
+    runner.instruments[0].note_behavior = NoteBehavior::Hold;
+    runner.transport.transport = RuntimeTransportState::Playing;
+    runner
+}
+
+/// Resyncs layer 1 on the bar at pulse 96 and returns the bar step's messages.
+fn resync_layer_one_at_the_bar(runner: &mut NativeRunner) -> Vec<RunnerMessage> {
+    let _ = press(runner, 4, 0);
+    assert_eq!(toast(runner), "L1 resync");
+    let messages = internal_pulses(runner, 6);
+    assert_eq!(runner.transport.current_ppqn_pulse, 96);
+    assert!(!runner.play_live.rate_resyncs[0]);
+    messages
+}
+
+/// A Rate resync that takes a direct Looper back to a loop start where a replayed tile is dark
+/// ends that tile's Hold note on the bar, as the tile goes dark there, instead of leaving it
+/// sounding until the loop lights the tile again.
+#[test]
+fn a_resync_ends_the_note_of_a_looper_tile_it_leaves_dark() {
+    let tile = GRID_WIDTH + 2;
+    let mut steps = vec![json!([]); 16];
+    steps[2] = json!([{ "tile": tile, "kind": "press" }]);
+    steps[14] = json!([{ "tile": tile, "kind": "release" }]);
+    let saved = json!({ "mode": "play", "lengthSteps": 16, "steps": steps });
+    let mut runner = direct_hold_runner(NativeBehavior::Looper, Value::Null, Some(saved));
+    for _ in 0..90 {
+        let _ = internal_pulses(&mut runner, 1);
+    }
+    assert_eq!(runner.held_keys.held(0).len(), 1, "the loop holds the tile");
+    let _ = resync_layer_one_at_the_bar(&mut runner);
+    assert_eq!(
+        runner.held_keys.held(0),
+        Vec::<u8>::new(),
+        "the loop start leaves the tile dark"
+    );
+    let strikes = |messages: &[RunnerMessage]| {
+        musical_note_ons(messages)
+            .into_iter()
+            .filter(|(channel, _)| *channel == 0)
+            .count()
+    };
+    let restruck = (0..30)
+        .map(|_| strikes(&internal_pulses(&mut runner, 1)))
+        .sum::<usize>();
+    assert_eq!(restruck, 1, "step 2 strikes it again");
+    assert_eq!(runner.held_keys.held(0).len(), 1);
+}
+
+/// A Rate resync that takes a direct Advance Sequencer back to page 1 ends, at its first step after
+/// the bar, the Hold note of a tile page 1 leaves dark and strikes page 1's own, as an Advance
+/// page turn does.
+#[test]
+fn a_resync_back_to_page_one_ends_a_direct_sequencer_tile_it_leaves_dark() {
+    let lane = |row: usize| {
+        (0..GRID_WIDTH * GRID_HEIGHT)
+            .map(|tile| tile == row * GRID_WIDTH + 2)
+            .collect::<Vec<_>>()
+    };
+    let saved = json!({
+        "width": GRID_WIDTH,
+        "height": GRID_HEIGHT,
+        "tiles": lane(1),
+        "pagesX": 2,
+        "pageX": 1,
+        "advanceSteps": 6,
+        "pages": [
+            { "x": 1, "y": 1, "tiles": lane(1) },
+            { "x": 2, "y": 1, "tiles": lane(3) },
+        ],
+    });
+    let mut runner = direct_hold_runner(NativeBehavior::Sequencer, Value::Null, Some(saved));
+    let mut held_on_page_two = Vec::new();
+    for _ in 0..90 {
+        let _ = internal_pulses(&mut runner, 1);
+        if runner.layers[0].engine.state().page_in_view() == Some((2, 1)) {
+            held_on_page_two = runner.held_keys.held(0);
+        }
+    }
+    assert_eq!(
+        runner.layers[0].engine.state().page_in_view(),
+        Some((2, 1)),
+        "page 2 in view before the bar"
+    );
+    assert_eq!(held_on_page_two.len(), 1, "page 2's tile sounds");
+    let _ = resync_layer_one_at_the_bar(&mut runner);
+    assert_eq!(
+        runner.held_keys.held(0),
+        held_on_page_two,
+        "its first step comes after the bar"
+    );
+    for _ in 0..12 {
+        let _ = internal_pulses(&mut runner, 1);
+    }
+    assert_eq!(runner.transport.layer_ticks[0], 1);
+    let held = runner.held_keys.held(0);
+    assert_eq!(held.len(), 1, "page 1's tile alone sounds: {held:?}");
+    assert_ne!(held, held_on_page_two, "page 2's tile ended");
+}

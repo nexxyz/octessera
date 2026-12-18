@@ -61,8 +61,8 @@ pub struct NativeLayerEngine {
     step_phase: StepPhase,
     /// The tiles under the scan bar at its last step, one per bar position.
     scan_bar: [bool; SCAN_BAR_LEN],
-    /// The grid before the first input since the last step that changed tiles it did not play
-    /// live, so the next step plays what the inputs changed.
+    /// The grid before the first input or Rate resync since the last step that changed tiles it
+    /// did not play live, so the next step plays what they changed.
     unplayed_before: Option<GridSnapshot>,
     /// The page in view before a Rate resync, so the next step still turns the page it jumped from.
     page_before_resync: Option<Option<(usize, usize)>>,
@@ -372,19 +372,31 @@ impl NativeLayerEngine {
     }
 
     pub fn reset_transport_phase(&mut self) {
-        self.restart_transport_phase();
+        self.restart_phase();
         self.scan_bar = [false; SCAN_BAR_LEN];
         self.unplayed_before = None;
+        self.page_before_resync = None;
         self.tile_notes.forget_strikes();
     }
 
     /// Starts the step count and the behavior's own phase over, as a Rate resync does, but keeps
     /// what the scan bar saw, the strikes and the waiting presses, so the notes still sounding get
-    /// their Offs, and the page it jumped from, so the next step turns the page.
+    /// their Offs, and the page it jumped from, so the next step turns the page. On a layer that
+    /// does not scan the next step plays what the restart changed, as it plays a press; a grid
+    /// that does not render keeps nothing, and the next step reports that render error.
     pub fn restart_transport_phase(&mut self) {
-        self.tick = 0;
         self.page_before_resync
             .get_or_insert(self.state.page_in_view());
+        if !self.interpretation_profile.scans() && self.unplayed_before.is_none() {
+            if let Ok(model) = self.model() {
+                self.unplayed_before = Some(to_snapshot(&model));
+            }
+        }
+        self.restart_phase();
+    }
+
+    fn restart_phase(&mut self) {
+        self.tick = 0;
         let state = &mut self.state;
         self.random.scope(|| state.reset_transport_phase());
     }
