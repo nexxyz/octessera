@@ -448,14 +448,33 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   turn plays, so a key held through it plays on the downbeat alone. A Speed or Timing edit
   plays the new Speed's next turn when that comes sooner than the one waiting.
 - A key joining or leaving keeps the pattern's place: the next turn plays the note that was due
-  next, or, if its key left, the next one of the pass still down, `bounce` staying on its way up
-  or down; when `bounce`'s top or bottom note leaves just as it is due, it turns at the new top
-  or bottom, so no note plays twice in a row (`B C B A`, not `B C C B`; `C B C D`, not
-  `C B B C`). The pattern starts again from its first note, and `free` its grid, only when a key
-  goes into a pool that was empty before: keys leaving and joining at one instant, as a scan line
-  moving on or a tile handing its pitch to another, keep the place and the grid. A pass ends
-  after its last turn and the next one starts afresh: `rotating` one place further along, `random`
-  in a new order with every key once a pass.
+  next. If that note's key left, it plays the next note of the pass still down, `bounce` staying
+  on its way up or down. When `bounce`'s top or bottom note leaves just as it is due, it turns at
+  the new top or bottom, so no note plays twice in a row (`B C B A`, not `B C C B`; `C B C D`, not
+  `C B B C`).
+- A key that joins plays in the current pass when its place is still ahead, before the note due
+  next if it sorts before that one; otherwise it waits for the next pass. In `up`, `down`, `bounce`
+  and `octave spread`, "ahead" means it sorts past the note played last, the way the pattern is
+  going, even if that note's key has left since. So in `up`, a key pressed just after `C`'s turn
+  that sorts between `C` and the `E` due next plays before `E`. With `C E G` held in `up`, `E`
+  just played, `E` let go and `D` pressed, together or one after the other, `G` plays next and `D`
+  waits for the next pass. The note played last is not ahead of itself: `E` let go and pressed
+  again before the next turn still gives `G` next. Once `bounce` has played its top it is on its
+  way down for the rest of the pass, so a key joining above waits for the next pass, whether the
+  top's key stays or leaves. A Mode or Octaves change ranks the notes another way, so until the
+  next turn a joining key plays as in the modes without a way.
+- `outside in`, `rotating` and `random` have no such way: there a new key plays in the pass when
+  its place in the new pattern comes after the note due next, or right before it with only other
+  new keys between. `strum` plays keys in the order they went down, so a new key comes last and
+  plays in the pass.
+- A pass that just played its last note lets a new key in the same way. In `up`, a single `C`
+  playing and `E` pressed a moment later gives `C E`, not `C C E`, while a key below the note
+  played waits and the next pass starts from the beginning.
+- The pattern starts again from its first note, and `free` its grid, only when a key goes into a
+  pool that was empty before: keys leaving and joining at one instant, as a scan line moving on or
+  a tile handing its pitch to another, keep the place and the grid. A pass ends after its last
+  turn and the next one starts afresh: `rotating` one place further along, `random` in a new order
+  with every key once a pass.
 - Modes over the pool: `up` and `down` by pitch, `bounce` up and back, `outside in`, `rotating`,
   `random`, `octave spread`, `strum` (one key a turn, in joining order, with its Octaves copies),
   `direct` and `chord strike` (the whole pool every turn, in joining or pitch order), and `custom`

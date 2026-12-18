@@ -1,6 +1,7 @@
 //! One Arp pool: an instrument's keys down on one layer, in the order they joined, and where its
 //! pattern is. A key joining or leaving, a release or a Retrig window closing alike, keeps the
-//! pattern's place: it goes on from the note due next.
+//! pattern's place: it goes on from the note due next, or from a key that joined just before that
+//! note.
 
 use super::held_keys::KeyPress;
 use super::link_arp_clock::ArpTime;
@@ -47,6 +48,10 @@ pub(super) struct ArpPool {
     pub(super) keys: Vec<PoolKey>,
     pub(super) place: usize,
     pub(super) last: Option<NoteId>,
+    /// Where the note it played last sorts, as `rank` has it, even once that note's key left.
+    pub(super) played: Option<(i32, i8)>,
+    /// Whether this pass has played its top on Bounce.
+    pub(super) turned: bool,
     pub(super) rotation: usize,
     pub(super) seed: u32,
     pub(super) next: Option<ArpTime>,
@@ -62,9 +67,14 @@ pub(super) struct ArpPool {
     pub(super) dropped_log: Vec<(u8, Option<u8>)>,
 }
 
-/// The notes a pool's pass still plays before keys join or leave, the next one first; empty once
-/// its pass is over.
-pub(super) type Upcoming = Vec<NoteId>;
+/// A pool's pass as it was before keys join or leave: its notes in the order they play, those
+/// from its place on still to play, on Up, Down, Bounce and Octave Spread where the note it
+/// played last sorts, as `rank` has it, and whether it has turned at its top on Bounce.
+pub(super) struct PassNotes {
+    pub(super) notes: Vec<NoteId>,
+    pub(super) played: Option<(i32, i8)>,
+    pub(super) turned: bool,
+}
 
 impl ArpPool {
     /// The pool's pattern for its current pass under `arp`; hand it back with `put_back`.
@@ -86,32 +96,44 @@ impl ArpPool {
         self.scratch = pattern.into_buffer();
     }
 
-    /// The notes the pool's pass still plays; None for an empty pool, and for a Custom one,
-    /// whose place is its step whatever keys join or leave.
-    pub(super) fn upcoming(
+    /// The notes of the pool's pass; None for an empty pool, and for a Custom one, whose place is
+    /// its step whatever keys join or leave.
+    pub(super) fn pass_notes(
         &mut self,
         arp: &NativeLinkArp,
         struck: impl Fn(&KeyPress) -> bool,
-    ) -> Option<Upcoming> {
+    ) -> Option<PassNotes> {
         if self.keys.is_empty() || arp.mode == ArpMode::Custom {
             return None;
         }
         let pattern = self.pattern(arp, struck);
-        let ids = (self.place..pattern.turns())
+        let notes = (0..pattern.turns())
             .filter_map(|place| pattern.id_at(&self.keys, place))
             .collect();
+        let sorted = matches!(
+            arp.mode,
+            ArpMode::Up | ArpMode::Down | ArpMode::Bounce | ArpMode::OctaveSpread
+        );
         self.put_back(pattern);
-        Some(ids)
+        Some(PassNotes {
+            notes,
+            played: self.played.filter(|_| sorted),
+            turned: self.turned && arp.mode == ArpMode::Bounce,
+        })
     }
 
-    /// Goes on after keys joined or left from the first note of `upcoming` still in the
-    /// pattern, so keys leaving before it skip nothing, on Bounce on the leg that note was on and
-    /// never the note it played last, so it turns at a new top without playing it twice; a pass
-    /// that was over, or whose notes still to play all left, is over, so the next turn starts a
-    /// new one.
+    /// Goes on after keys joined or left from the first note of `pass` still to play and still
+    /// in the pattern, so keys leaving before it skip nothing, on Bounce on the leg that note was
+    /// on and never the note it played last, so it turns at a new top without playing it twice.
+    /// Keys that joined just before that note play first when their place is still ahead in this
+    /// pass: on Up, Down, Bounce and Octave Spread when they sort past the note it played last,
+    /// on its leg's way, even if that note left, and on Bounce once it has turned at its top only
+    /// on the way down; on the other modes always. A pass that was over, or whose notes still to
+    /// play all left, takes the keys that joined at its end the same way; with none ahead it is
+    /// over, so the next turn starts a new one, keys that joined in their places there.
     pub(super) fn follow(
         &mut self,
-        upcoming: Upcoming,
+        pass: PassNotes,
         arp: &NativeLinkArp,
         struck: impl Fn(&KeyPress) -> bool,
     ) {
@@ -119,9 +141,12 @@ impl ArpPool {
             return;
         }
         // Only Bounce plays a note twice a pass: once before its turn-around and once after.
-        let turns = self.place + upcoming.len();
+        let turns = pass.notes.len();
         let pattern = self.pattern(arp, struck);
-        self.place = upcoming
+        let next = pass
+            .notes
+            .get(self.place..)
+            .unwrap_or_default()
             .iter()
             .enumerate()
             .find_map(|(index, id)| {
@@ -131,8 +156,30 @@ impl ArpPool {
                 }
                 let down = bounce && 2 * (self.place + index) > turns;
                 pattern.place_of(&self.keys, *id, down)
-            })
-            .unwrap_or(pattern.turns());
+            });
+        let ahead = |place: usize| {
+            let Some(played) = pass.played else {
+                return true;
+            };
+            let rank = pattern.rank_at(&self.keys, place);
+            // Ties sort the key that joined last after: the way up past the note played, the way
+            // down before it.
+            let down = arp.mode == ArpMode::Down
+                || (arp.mode == ArpMode::Bounce && 2 * place > pattern.turns());
+            if pass.turned && !down {
+                return false;
+            }
+            rank.is_some_and(|rank| if down { rank < played } else { rank >= played })
+        };
+        // The note it played last, pressed again, is not ahead of itself.
+        let joined = |place: &usize| {
+            pattern
+                .id_at(&self.keys, *place)
+                .is_some_and(|id| !pass.notes.contains(&id) && Some(id) != self.last)
+                && ahead(*place)
+        };
+        let next = next.unwrap_or(pattern.turns());
+        self.place = (0..next).rev().take_while(joined).last().unwrap_or(next);
         self.put_back(pattern);
     }
 
@@ -173,10 +220,10 @@ impl ArpPool {
         if !self.keys.iter().any(closes) {
             return;
         }
-        let upcoming = self.upcoming(arp, struck);
+        let pass = self.pass_notes(arp, struck);
         self.keys.retain(|key| !closes(key));
-        if let Some(upcoming) = upcoming {
-            self.follow(upcoming, arp, struck);
+        if let Some(pass) = pass {
+            self.follow(pass, arp, struck);
         }
     }
 

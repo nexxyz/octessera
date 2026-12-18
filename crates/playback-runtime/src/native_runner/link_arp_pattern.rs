@@ -222,6 +222,7 @@ impl NativeRunner {
         let step = pattern.step_at(pool.place);
         pool.place += 1;
         pool.last = None;
+        pool.played = None;
         pool.step = Some(step);
         let played = pattern.steps[step]?;
         let (key, lowest) = pool

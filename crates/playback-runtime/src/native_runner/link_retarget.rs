@@ -3,7 +3,8 @@
 //! instrument or action, Scan Mode, Axis, Sections or Lanes, the Arp turned on or off, the gate
 //! closing) drains the instruments the old note-on rows and Live Inst played; a Live Inst change
 //! lets up only the layer's live keys; a Scan Dir flip turns the line round. Other Arp edits
-//! leave its pools going: each turn plays the Arp as it is then.
+//! leave its pools going: each turn plays the Arp as it is then; a Mode or Octaves change only
+//! forgets where the note played last sorts, as the new order ranks notes another way.
 
 use super::{
     scan_line_strategy, ArpMode, NativeLinkLayer, NativeRunner, ScanAxis, ScanDirection, ScanLanes,
@@ -24,6 +25,7 @@ pub(super) struct LinkRouting {
     scan_sections: u8,
     scan_lanes: ScanLanes,
     arp_mode: ArpMode,
+    arp_octaves: u8,
     gate: TriggerProbabilityMode,
     /// Whether an X or Y lane is on: Filter Cutoff, Filter Res and Bend.
     lanes_on: [bool; 3],
@@ -45,6 +47,7 @@ impl LinkRouting {
             scan_sections: link.scan_sections,
             scan_lanes: link.scan_lanes,
             arp_mode: link.arp.mode,
+            arp_octaves: link.arp.octave_spread,
             gate: link.trigger_probability_mode,
             lanes_on: [
                 link.x.filter_cutoff.enabled || link.y.filter_cutoff.enabled,
@@ -121,6 +124,12 @@ impl NativeRunner {
         } else if after.gate != TriggerProbabilityMode::Zero {
             layer.trigger_gate_restore_mode = None;
         }
+        if (before.arp_mode, before.arp_octaves) != (after.arp_mode, after.arp_octaves) {
+            for pool in &mut self.link_arp.pools[index] {
+                pool.played = None;
+                pool.turned = false;
+            }
+        }
         if before.live_slot != after.live_slot {
             self.let_up_layer_live_keys(index);
             self.queue_slot_bends();
@@ -190,6 +199,10 @@ impl NativeRunner {
         if instrument.kind.sounds_internally() {
             return Some((false, (copied >> slot & 1 == 1).then_some(slot as u8)));
         }
+        instrument
+            .kind
+            .is_midi()
+            .then(|| (true, instrument.midi_output_channel()))
     }
 
     /// Gives `slot` `controller` back: an internal slot forgets it, and its MIDI channel gets it at
@@ -199,10 +212,6 @@ impl NativeRunner {
         let Some((midi, wire)) = self.filter_destination(slot, copied) else {
             return 0;
         };
-        instrument
-            .kind
-            .is_midi()
-            .then(|| (true, instrument.midi_output_channel()))
         let claimed = wire.filter(|channel| busy >> channel & 1 == 0);
         let middle = |channel| platform_core::MusicalEvent::Cc {
             channel,

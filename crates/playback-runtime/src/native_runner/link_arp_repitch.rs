@@ -8,8 +8,8 @@
 //! whose later hits go stays until its Off, or comes back if its window closed already.
 
 use super::instrument_runtime::trigger_target;
-use super::link_arp_order::NoteId;
-use super::link_arp_pool::PoolKey;
+use super::link_arp_order::{rank, NoteId};
+use super::link_arp_pool::{PassNotes, PoolKey};
 use super::modulation::tile_routing::press_at_lanes;
 use super::modulation::RoutedMusicalEvents;
 use super::{ArpMode, NativeRunner, GRID_HEIGHT, GRID_WIDTH};
@@ -133,7 +133,7 @@ impl NativeRunner {
             });
         let mut moved = Vec::with_capacity(intents.len());
         for (slot, pool) in pools.iter_mut().enumerate() {
-            let upcoming = pool.upcoming(&arp, struck);
+            let pass = pool.pass_notes(&arp, struck);
             let first = moved.len();
             for key in &mut pool.keys {
                 let Some(source) = &key.press.lane_source else {
@@ -181,8 +181,23 @@ impl NativeRunner {
                     .map_or(note, |moved| (moved.to.0, moved.to.1, note.2))
             };
             pool.last = pool.last.map(rename);
-            if let Some(upcoming) = upcoming {
-                pool.follow(upcoming.into_iter().map(rename).collect(), &arp, struck);
+            let played = pool.played.and(pool.last).and_then(|(pitch, pad, shift)| {
+                let key = pool.keys.iter().find(|key| id(key) == (pitch, pad))?;
+                Some(rank(arp.mode, &key.press, shift))
+            });
+            pool.played = played.or(pool.played);
+            if let Some(pass) = pass {
+                let notes = pass.notes.into_iter().map(rename).collect();
+                let played = pass.played.and(pool.played);
+                pool.follow(
+                    PassNotes {
+                        notes,
+                        played,
+                        ..pass
+                    },
+                    &arp,
+                    struck,
+                );
             }
         }
         moved

@@ -2310,7 +2310,7 @@ Keys (instruments in either Note Mode):
   the waiting turn at the new tempo under the `Retiming` rule, as the warped clock does. Pause
   ends the tiles' keys like a note-off, so only live and Notes In keys arpeggiate through it: a
   pool held through Pause plays its next turn when it was due rather than at once, and after
-  Resume a Speed after its last paused turn, Synced on its grid's next step at or after that. Keys joining or leaving keep the pattern's place; an empty
+  Resume a Speed after its last paused turn, Synced on its grid's next step at or after that. Keys joining or leaving keep the pattern's place, a joining key playing in the current pass when its place is still ahead, else in the next pass (on Up, Down, Bounce and Octave Spread ahead of the note played last in the pattern's direction, even when that note's key has left since, that note pressed again not being ahead of itself, and on Bounce once it played its top only on the way down; after a Mode or Octaves change, until the next turn, and on Outside In, Rotating and Random when its place in the new pattern comes after the note due next or right before it with only other new keys between; on Strum, which plays keys in the order they went down, always; a pass that just played its last note takes a joining key the same way, so a key that sorts past the note played follows it at once and one behind it waits for the next pass, which starts from the beginning); an empty
   pool starts it again. A key that no Off reaches stays in the pool until Stop, a drain, a patch load, Reset
   Behavior of its layer or a Reset of its instrument, as a held note that no Off reaches sounds
   on; stamping a tile with another pad takes that tile's keys on the old pad out. An edit

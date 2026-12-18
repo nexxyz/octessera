@@ -11,7 +11,7 @@
 use super::held_keys::{KeyEvent, KeyPress};
 use super::link_arp_clock::{first_turn, is_due, turn_after, turn_length, ArpTime};
 use super::link_arp_order::{shifted, Pattern, PatternNote};
-use super::link_arp_pool::{LinkArpState, Upcoming};
+use super::link_arp_pool::{LinkArpState, PassNotes};
 use super::link_step_span::POSITIONS_PER_PULSE;
 use super::modulation::tile_routing::{lane_controls, press_at_lanes};
 use super::modulation::RoutedMusicalEvents;
@@ -39,11 +39,11 @@ impl NativeRunner {
             return;
         };
         for pool in pools.iter_mut() {
-            let upcoming = pool.upcoming(&arp, struck);
+            let pass = pool.pass_notes(&arp, struck);
             pool.keys.retain(|key| key.press.keyboard.is_some());
-            match upcoming {
+            match pass {
                 _ if pool.keys.is_empty() => *pool = Default::default(),
-                Some(upcoming) => pool.follow(upcoming, &arp, struck),
+                Some(pass) => pool.follow(pass, &arp, struck),
                 None => {}
             }
         }
@@ -60,10 +60,10 @@ impl NativeRunner {
             } = release
             {
                 if let Some(pool) = self.link_arp.pools[layer_index].get_mut(usize::from(*slot)) {
-                    let upcoming = pool.upcoming(&arp, struck);
+                    let pass = pool.pass_notes(&arp, struck);
                     pool.let_go(*pitch, *pad);
-                    if let Some(upcoming) = upcoming {
-                        pool.follow(upcoming, &arp, struck);
+                    if let Some(pass) = pass {
+                        pool.follow(pass, &arp, struck);
                     }
                 }
             }
@@ -98,10 +98,10 @@ impl NativeRunner {
                 self.start_arp_pool(layer_index, slot, &arp, now);
                 continue;
             }
-            let upcoming = pool.upcoming(&arp, struck);
+            let pass = pool.pass_notes(&arp, struck);
             pool.join(press, &arp, None);
-            if let Some(upcoming) = upcoming {
-                pool.follow(upcoming, &arp, struck);
+            if let Some(pass) = pass {
+                pool.follow(pass, &arp, struck);
             }
         }
     }
@@ -118,10 +118,10 @@ impl NativeRunner {
                     pool.dropped_log
                         .push((key.press.pitch, key.press.sound.pad()));
                 }
-                let upcoming = pool.upcoming(&arp, struck);
+                let pass = pool.pass_notes(&arp, struck);
                 pool.keys.retain(|key| !drops(&key.press));
-                if let Some(upcoming) = upcoming {
-                    pool.follow(upcoming, &arp, struck);
+                if let Some(pass) = pass {
+                    pool.follow(pass, &arp, struck);
                 }
             }
         }
@@ -141,10 +141,10 @@ impl NativeRunner {
         for (layer, pools) in self.link_arp.pools.iter_mut().enumerate() {
             let arp = self.layers[layer].link.arp;
             for pool in pools.iter_mut() {
-                let upcoming = pool.upcoming(&arp, struck);
+                let pass = pool.pass_notes(&arp, struck);
                 pool.keys.retain(|key| keeps(layer, &key.press));
-                if let Some(upcoming) = upcoming {
-                    pool.follow(upcoming, &arp, struck);
+                if let Some(pass) = pass {
+                    pool.follow(pass, &arp, struck);
                 }
                 for key in &mut pool.keys {
                     key.until = None;
@@ -212,9 +212,9 @@ impl NativeRunner {
             _ => touched,
         });
         let pools = &mut self.link_arp.pools[layer_index];
-        let upcoming: [Option<Upcoming>; INSTRUMENT_COUNT] = std::array::from_fn(|slot| {
+        let passes: [Option<PassNotes>; INSTRUMENT_COUNT] = std::array::from_fn(|slot| {
             (touched >> slot & 1 == 1)
-                .then(|| pools[slot].upcoming(arp, struck))
+                .then(|| pools[slot].pass_notes(arp, struck))
                 .flatten()
         });
         let mut keys = Vec::with_capacity(landed.len());
@@ -258,9 +258,9 @@ impl NativeRunner {
                 other => keys.push(other),
             }
         }
-        for (slot, upcoming) in upcoming.into_iter().enumerate() {
-            if let Some(upcoming) = upcoming.filter(|_| started >> slot & 1 == 0) {
-                self.link_arp.pools[layer_index][slot].follow(upcoming, arp, struck);
+        for (slot, pass) in passes.into_iter().enumerate() {
+            if let Some(pass) = pass.filter(|_| started >> slot & 1 == 0) {
+                self.link_arp.pools[layer_index][slot].follow(pass, arp, struck);
             }
         }
         if let Some(now) = now {
@@ -283,6 +283,8 @@ impl NativeRunner {
         let pool = &mut self.link_arp.pools[layer_index][slot];
         pool.place = 0;
         pool.last = None;
+        pool.played = None;
+        pool.turned = false;
         pool.step = None;
         pool.rotation = 0;
         match now {
@@ -417,11 +419,14 @@ impl NativeRunner {
             pattern = pool.pattern(arp, struck);
             let repeats = pool.last.is_some() && pattern.id_at(&pool.keys, 0) == pool.last;
             pool.place = usize::from(arp.mode == ArpMode::Bounce && repeats && pattern.turns() > 1);
+            pool.turned = false;
         }
         let pool = &mut self.link_arp.pools[layer_index][slot];
         let place = pool.place;
         pool.place += 1;
         pool.last = pattern.id_at(&pool.keys, place);
+        pool.played = pattern.rank_at(&pool.keys, place);
+        pool.turned |= arp.mode == ArpMode::Bounce && 2 * place >= pattern.turns();
         pool.step = None;
         (pattern, place)
     }

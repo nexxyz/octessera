@@ -47,7 +47,8 @@ fn a_turns_gate_follows_the_swung_length_of_its_turn() {
 }
 
 /// Octaves and Mode from the menu and Gate from a binding, each turned while a chord is held,
-/// play from the next turn and leave the keys down.
+/// play from the next turn and leave the keys down; Octaves and Mode, which rank the notes
+/// another way, forget where the note played last sorts.
 #[test]
 fn mode_octaves_and_gate_edits_play_from_the_next_turn() {
     let [a, b, ..] = row_notes();
@@ -56,11 +57,20 @@ fn mode_octaves_and_gate_edits_play_from_the_next_turn() {
     press(&mut runner, 1);
     press(&mut runner, 2);
     let full = Some(200);
+    let ranked = |runner: &NativeRunner| {
+        runner.link_arp.pools[0]
+            .iter()
+            .any(|pool| pool.played.is_some())
+    };
     assert_eq!(struck(&mut runner, 12), [(a, full)]);
+    assert!(ranked(&runner));
     set_number(&mut runner, "layers.0.link.arp.octaveSpread", 1);
+    assert!(!ranked(&runner), "an Octaves change");
     assert_eq!(struck(&mut runner, 12), [(b, full)]);
+    assert!(ranked(&runner));
     runner.edit_menu_key("layers.0.link.arp.mode", 1).unwrap();
     assert_eq!(runner.layers[0].link.arp.mode, ArpMode::Down);
+    assert!(!ranked(&runner), "a Mode change");
     // Down over b+12 a+12 b a from its third place, then a new pass.
     assert_eq!(struck(&mut runner, 24), [(b, full), (a, full)]);
     assert!(runner.apply_param_binding_value(

@@ -9,6 +9,7 @@ mod custom;
 mod edits;
 mod lanes;
 mod lifetimes;
+mod pass_joins;
 mod pitch_move_tracking;
 mod pitch_moves;
 mod retrig_windows;
@@ -29,9 +30,9 @@ pub(super) fn arp_keys(mode: ArpMode, speed: &str) -> NativeRunner {
 const TILES: [(usize, usize); 4] = [(1, 1), (2, 2), (4, 3), (6, 5)];
 
 /// Presses the `index`th of `TILES`.
-pub(super) fn press(runner: &mut NativeRunner, index: usize) {
+pub(super) fn press(runner: &mut NativeRunner, index: usize) -> Vec<RunnerMessage> {
     let (x, y) = TILES[index - 1];
-    device_input(runner, json!({ "type": "grid_press", "x": x, "y": y }));
+    device_input(runner, json!({ "type": "grid_press", "x": x, "y": y }))
 }
 
 fn release(runner: &mut NativeRunner, index: usize) {
@@ -149,6 +150,72 @@ fn a_key_joining_or_leaving_keeps_the_patterns_place() {
     // 12 a, 18 c ends the pass; b joins at 24, where a new pass plays a b c and starts again at
     // 42 with a. At 48 a leaves and d joins: the pass goes on from b, its next note.
     assert_eq!(notes(&played), [a, c, a, b, c, a, b, c, d]);
+}
+
+/// Two fingers down on one pulse, the first already playing its turn there: the second key's
+/// notes whose places are still ahead in that pass play in it, even when the pass was over, as a
+/// single note's is; the next pass starts from its first note with the new key in its place.
+#[test]
+fn a_key_joining_after_the_first_turn_plays_in_that_pass() {
+    let [a, b, ..] = row_notes();
+    for (mode, octaves, expected) in [
+        (
+            ArpMode::Up,
+            2,
+            vec![a, b, a + 12, b + 12, a + 24, b + 24, a, b],
+        ),
+        (ArpMode::Up, 0, vec![a, b, a, b, a]),
+        (ArpMode::Down, 1, vec![a + 12, b, a, b + 12, a + 12, b, a]),
+        (ArpMode::Bounce, 1, vec![a, b, a + 12, b + 12, a + 12, b, a]),
+        (ArpMode::OctaveSpread, 1, vec![a, a + 12, b, b + 12, a]),
+        (ArpMode::OutsideIn, 1, vec![a, b + 12, b, a + 12, a]),
+        (ArpMode::Strum, 1, vec![a, a + 12, b, b + 12, a, a + 12]),
+    ] {
+        let mut runner = arp_keys(mode, "1/16");
+        runner
+            .replace_layer_engine_with_config(
+                0,
+                NativeBehavior::Keys,
+                json!({ "quantize": "immediate" }),
+                None,
+            )
+            .unwrap();
+        runner.layers[0].link.arp.octave_spread = octaves;
+        turns(&mut runner, 12);
+        let mut played = Vec::new();
+        for index in 1..=2 {
+            played.extend(musical_note_ons(&press(&mut runner, index)));
+        }
+        let mut played = played.into_iter().map(|(_, note)| note).collect::<Vec<_>>();
+        played.extend(notes(&turns(&mut runner, 6 * expected.len() as u32)));
+        played.truncate(expected.len());
+        assert_eq!(played, expected, "{mode:?} Octaves {octaves}");
+    }
+}
+
+/// The key played last leaves as another joins at one step: the new key plays in that pass only
+/// when it sorts past the note that played, on its leg's way, even though that note left; one
+/// that sorts before it waits for its place in the next pass (on Bounce the way down).
+#[test]
+fn a_key_joining_as_the_key_played_last_leaves_plays_in_the_pass_only_if_ahead() {
+    let [a, b, c, d] = row_notes();
+    for (mode, held, leaves, joins, expected) in [
+        (ArpMode::Up, [1, 3, 4], 3, 2, [a, c, d, a, b, d]),
+        (ArpMode::Down, [1, 2, 4], 2, 3, [d, b, a, d, c, a]),
+        (ArpMode::Bounce, [1, 3, 4], 3, 2, [a, c, d, b, a, b]),
+        (ArpMode::Up, [1, 2, 4], 2, 3, [a, b, c, d, a, c]),
+        (ArpMode::Down, [1, 3, 4], 3, 2, [d, c, b, a, d, b]),
+    ] {
+        let mut runner = arp_keys(mode, "1/16");
+        for x in held {
+            press(&mut runner, x);
+        }
+        let mut played = turns(&mut runner, 23);
+        release(&mut runner, leaves);
+        press(&mut runner, joins);
+        played.extend(turns(&mut runner, 24));
+        assert_eq!(notes(&played), expected, "{mode:?} {held:?}");
+    }
 }
 
 /// The key due next and an earlier one let go together at a step: the pattern goes on from the

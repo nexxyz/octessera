@@ -60,18 +60,10 @@ impl Pattern {
                     shift: 12 * octave as i8,
                 })
         }));
-        let order = |note: &PatternNote| order_of(&keys[note.key].press);
         match pass.mode {
             ArpMode::None | ArpMode::Direct | ArpMode::Strum => {}
-            ArpMode::OctaveSpread => {
-                notes.sort_unstable_by_key(|note| (order(note), note.shift, note.key));
-            }
-            _ => notes.sort_unstable_by_key(|note| {
-                (
-                    i32::from(order(note)) + i32::from(note.shift),
-                    note.shift,
-                    note.key,
-                )
+            mode => notes.sort_unstable_by_key(|note| {
+                (rank(mode, &keys[note.key].press, note.shift), note.key)
             }),
         }
         match pass.mode {
@@ -130,6 +122,12 @@ impl Pattern {
         Some((press.pitch, press.sound.pad(), note.shift))
     }
 
+    /// Where the note turn `place` starts with sorts, as `rank` has it.
+    pub(super) fn rank_at(&self, keys: &[PoolKey], place: usize) -> Option<(i32, i8)> {
+        let note = self.turn(place).first()?;
+        Some(rank(self.mode, &keys[note.key].press, note.shift))
+    }
+
     /// The first turn that starts with note `id`, or with `last` the last one, as on Bounce's way
     /// down.
     pub(super) fn place_of(&self, keys: &[PoolKey], id: NoteId, last: bool) -> Option<usize> {
@@ -149,6 +147,17 @@ pub(super) fn order_of(press: &KeyPress) -> u16 {
         Sound::Drum(hit) | Sound::Sample(hit) => {
             (u16::from(hit.voice) + 2) * 128 + u16::from(press.pitch)
         }
+    }
+}
+
+/// Where the note of `press` `shift` semitones up sorts before `mode` orders it, the key that
+/// joined first going first on a tie: Octave Spread by its key, then the copy, the others by its
+/// note.
+pub(super) fn rank(mode: ArpMode, press: &KeyPress, shift: i8) -> (i32, i8) {
+    let order = i32::from(order_of(press));
+    match mode {
+        ArpMode::OctaveSpread => (order, shift),
+        _ => (order + i32::from(shift), shift),
     }
 }
 
