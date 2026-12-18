@@ -337,9 +337,11 @@ Aux mappings modal:
   lowest at 0. Start, Continue, a rewind and a load line it up at once; a tempo change, a BPM LFO
   or a measured clock moving bends its speed without a jump. A Rate Mode, Rate Note, Phase or
   Phase Lock change while it plays glides it onto its new grid within about a second and a half
-  (its speed bends by at most 2 Hz; a note slower than 1 Hz further behind its grid than it
-  travels in half a second runs ahead to it instead, at up to 4 Hz, rather than stopping to
-  wait), so the change never clicks. With the transport stopped it
+  (its speed bends by at most 2 Hz), so the change never clicks. A grid that moved back behind
+  the LFO takes whichever way lands sooner: the LFO slows down, to no less than a quarter of its
+  speed, until the grid catches up, or, if that would take longer, runs on round to it at up to
+  4 Hz faster; so a small Phase step back on a slow note slows it briefly instead of sweeping a
+  whole wave, and it never stops. With the transport stopped it
   keeps moving with the clock at its tempo. A note faster or slower than its `Rate` row allows
   (Tremolo 0.05..40 Hz, the others 0.02..20 Hz; a 1/32T at 240 BPM is 48 Hz) plays at that limit and
   runs on from where it is, off the grid, until the tempo brings it back in range, where it glides

@@ -168,3 +168,44 @@ fn a_slow_locked_lfo_far_behind_its_grid_lands_within_a_second_and_a_half() {
         );
     }
 }
+
+/// A locked 8/1 Chorus at 60 BPM (1/32 Hz) whose Phase steps back 5 or 10 degrees slows down
+/// until its grid catches up, landing within about a second and a half: no block moves it by more
+/// than twice its own step (the sample-by-sample phase rounds a slow LFO's steps) or back by more
+/// than the 0.01 radians it lands from, so it never sweeps the cycle round to the grid.
+#[test]
+fn a_slow_locked_lfo_a_little_ahead_of_its_grid_slows_down_to_it() {
+    let block_seconds = BLOCK as f64 / f64::from(SAMPLE_RATE);
+    let own_step = TAU * block_seconds / 32.0;
+    for back in [5.0_f32, 10.0] {
+        let mut engine = holding(
+            "chorus",
+            &[("rateMode", json!(1)), ("ratePulses", json!(768))],
+        );
+        engine.tempo_anchor(TempoAnchor::Snap {
+            bpm: 60.0,
+            pulse: 0.0,
+        });
+        for _ in 0..20 {
+            render(&mut engine);
+        }
+        engine.set_fx_bus_param(0, 0, FxParamId::PhaseDeg, 270.0 - back);
+        let (start, mut elapsed) = (lfo_phase(&engine), 0.0_f64);
+        for _ in 0..(1.5 / block_seconds) as usize {
+            let before = lfo_phase(&engine);
+            render(&mut engine);
+            elapsed += block_seconds;
+            let step = (lfo_phase(&engine) - before + TAU / 2.0).rem_euclid(TAU) - TAU / 2.0;
+            assert!(
+                step > -0.01 && step < 2.0 * own_step,
+                "{back}°: {step} rad in one block against {own_step}"
+            );
+        }
+        let expected = start + TAU * (elapsed / 32.0 - f64::from(back) / 360.0);
+        let off = (lfo_phase(&engine) - expected).rem_euclid(TAU);
+        assert!(
+            off.min(TAU - off) < 1.0e-3,
+            "{back}°: {off} rad off its grid"
+        );
+    }
+}

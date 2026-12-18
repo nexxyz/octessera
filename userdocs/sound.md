@@ -343,8 +343,9 @@ and the Tremolo swells on the beat instead of dipping, and the Auto Pan lands
 hard right. Vibrato, Chorus and Flanger are the odd ones out: they wobble a
 tiny delay, so their pitch peaks at 180 and dips at 0. Flip the note, the lock
 or the Phase mid-groove and it eases onto the new grid within about a second
-and a half instead of jumping; a slow sweep that would have to wait longer for
-the beat to come round hurries forward to meet it instead.
+and a half instead of jumping. Nudge the Phase back a little on a slow sweep
+and it just dawdles until the beat catches up; send it back further and it
+hurries on round to meet the beat instead, whichever gets there sooner.
 Turn it off and the wobble keeps the speed but wanders off on its own.
 Glitch's **Slice** and Duck's **Release** can follow a note too, which makes
 for a very tidy pump.

@@ -7,12 +7,12 @@ use std::f32::consts::TAU;
 
 /// How fast a locked LFO a change moved off its grid closes the gap: its rate gains the gap's
 /// turns over this many seconds, as the clock folds a bar's drift. Within half a turn the glide
-/// adds at most 2 Hz, and one behind the LFO slows it at most to a halt.
+/// adds at most 2 Hz, and running round to a grid behind it, when that lands sooner than slowing,
+/// adds up to 4 Hz; otherwise a grid behind the LFO slows it instead.
 const CATCH_UP_SECONDS: f32 = 0.25;
-/// How long a locked LFO behind its grid may wait for it at its own rate: further behind than
-/// its rate covers in this time (a note slower than 1 Hz), it runs ahead to the grid instead, at
-/// up to 4 Hz, so every catch-up lands within about a second and a half.
-const LONGEST_WAIT_SECONDS: f32 = 0.5;
+/// The slowest a locked LFO ahead of its grid plays while the grid catches up, as a share of its
+/// own rate, so it never stops.
+const SLOWEST_SHARE: f32 = 0.25;
 /// A gap this small lands in one go.
 const CAUGHT_RADIANS: f32 = 0.01;
 
@@ -37,7 +37,8 @@ impl GridLock {
     /// from its clock rate `hz` and the `range` its Rate row allows, and whether it lands on its
     /// grid now. `gap_radians` is how far the grid is ahead of the LFO, within half a turn either
     /// way, if the LFO is there to move. Past its range it runs at the limit from where it is;
-    /// after a note, offset or lock change, or once back in range, it glides onto its grid.
+    /// after a note, offset or lock change, or once back in range, it glides onto its grid,
+    /// whichever way lands sooner.
     pub(crate) fn rate_hz(
         &mut self,
         grid: (f32, f32),
@@ -58,14 +59,28 @@ impl GridLock {
             self.catching_up = false;
             (hz, true)
         } else {
-            let gap = if gap < -TAU * hz * LONGEST_WAIT_SECONDS {
+            let gap = if gap < 0.0 && !lands_sooner_slowing(-gap, hz) {
                 gap + TAU
             } else {
                 gap
             };
-            ((hz + gap / (TAU * CATCH_UP_SECONDS)).max(0.0), false)
+            (
+                (hz + gap / (TAU * CATCH_UP_SECONDS)).max(SLOWEST_SHARE * hz),
+                false,
+            )
         }
     }
+}
+
+/// Whether a locked LFO at `hz` that is `ahead` radians past its grid lands on it sooner by
+/// slowing down, to no less than [`SLOWEST_SHARE`] of its rate, than by running ahead the rest of
+/// the turn at up to 4 Hz more. Either way it lands within about a second and a half; a slow LFO
+/// that a small Phase edit put a little ahead slows down rather than sweeping a whole cycle.
+fn lands_sooner_slowing(ahead: f32, hz: f32) -> bool {
+    let closing = (1.0 - SLOWEST_SHARE) * TAU * hz;
+    let glide = closing * CATCH_UP_SECONDS;
+    let gliding = |radians: f32| CATCH_UP_SECONDS * (radians / CAUGHT_RADIANS).max(1.0).ln();
+    (ahead - glide).max(0.0) <= closing * (gliding(TAU - ahead) - gliding(ahead.min(glide)))
 }
 
 /// How far `grid` is ahead of `phase`, both in a cycle `cycle` long, within half a cycle either
@@ -75,3 +90,6 @@ pub(crate) fn grid_gap(grid: f32, phase: f32, cycle: f32) -> f32 {
     let half = 0.5 * cycle;
     (grid - phase + half).rem_euclid(cycle) - half
 }
+
+#[cfg(test)]
+mod tests;
