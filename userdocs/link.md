@@ -221,6 +221,16 @@ your own over whatever you hold (see below).
   fingers while you hold them, MIDI keys while pressed. Add or lift a finger
   and the pattern changes on the fly. A scanning layer hands the Arp the
   column under the line.
+- A key you add mid-pattern doesn't make the Arp start over. In `up`,
+  `down`, `bounce` and `octave spread` it plays in this pass if it sorts
+  ahead of the note just played, the way the pattern is going; otherwise it
+  waits for the next pass. A pass that has just played its last note lets
+  it in too, so a lone `C` with `E` added a moment later gives `C E`, not
+  `C C E`. `outside in`, `rotating` and `random` have no "way" to go: a new
+  key plays in this pass when its spot comes after the note due next (or
+  right before it, with only other newcomers in between).
+  `strum` plays keys in the order they went down, so a newcomer simply
+  goes last.
 - **Speed** is a note value from `1/64` to `1/1` (factory `1/16`).
   **Timing** `synced` keeps to the beat grid; `free` starts the moment the
   first key goes down, which feels nice for playing by hand.

@@ -106,6 +106,7 @@ Shape
 │   │   ├── Route: [direct | B1 | B2 | B3 | B4]  default direct; stored as fx_bus_n
 │   │   ├── Volume: [0..100]                 default 100
 │   │   └── Pan: [0..32]                         ← 33-position scale, 16 = center; bus-routed slots show a dim `Pan: from bus` row instead (bus inputs are mono; the bus pans them)
+│   ├── Signal (action)                          ← internal types only; full-screen scope / spectrum / waterfall of this slot
 │   ├── Bend Range: [0..24] st                   ← internal types only; saved (`instruments.N.bendRange`), default 2; how far a full pitch bend moves this slot; 0 means the wheel bends no pitch, so it is free to drive targets through CC In PB
 │   ├── Bend: [-100..100] %                      ← internal types and MIDI Inst. (which sends it as a pitch bend ramp on its channel); live only, never saved, 0 after a load, Panic, Clone or Reset; an internal slot's share of its Bend Range, a MIDI Inst.'s share of a full pitch bend (it has no Bend Range row); a binding target (Aux, faders, XY, LFOs, CC In, X/Y)
 │   ├── Vibrato (group)                          ← internal types only; saved with the patch (`instruments.N.vibrato`); every voice runs its own LFO in the engine, on top of the slot's bend; in Hz mode, or in Note mode with Phase Lock off, it restarts at Phase on each note; with Phase Lock on every voice sits on the beat; never sent to MIDI out
@@ -123,7 +124,6 @@ Shape
 │   ├── Unison (group)                           ← Synth, FM and Plucked only (a Sampler thickens with the Chorus FX); saved with the patch (`instruments.N.unison`)
 │   │   ├── Voices: [1..4]                       ← default 1 (off); each note sounds this many copies at 1/sqrt(Voices) level each, each one a voice of the slot's limit of 8 and the shared budget (at 4, two notes fill the slot); a note sounds all its copies or none, and a steal takes them together
 │   │   └── Detune: [0..50] c                    ← default 12; cents between the lowest and highest copy, the copies spaced evenly and centered on the note; Synth and FM copies start at their own phases (at Detune 0, 3 or 4 copies of a sine, saw, square, triangle or default FM note stay within 1 dB of one voice with none of the first 8 harmonics more than 3 dB down; 2 copies start nearly together and play up to 3 dB louder), Plucked copies from their own pluck; all copies sit at the slot's pan (width comes from Chorus or a bus's spread)
-│   ├── Signal (action)                          ← internal types only; full-screen scope / spectrum / waterfall of this slot
 │   ├── Auto Label: [on | off]                   ← on: label follows Type (`Synth`, `FM`, `Plucked`, `Drum`, `Sampler`, `MIDI Inst.`, `MIDI Drum`)
 │   ├── Name: (text, max 32)                     ← editing sets Auto Label off; uppercase, lowercase, digits, space, `_`, `-`
 │   └── Slot Actions (group)                     ← hidden for none

@@ -340,8 +340,10 @@ Stutter's Rate Mode, trance_gate's Rate Mode, the Time Mode of `dub_throw`, `fil
 rate or time, note a note value; only the matching rows show. One Time Mode switches both of a
 type's times. Switching to note keeps the Hz or ms values; switching from note back to Hz or ms
 writes each fixed row the rate or time its note played at the clock's tempo (in whole Hz or ms,
-inside the row's range), so the effect keeps its speed. A CC or other source held on a hidden Hz
-or ms row moves nothing until the Mode goes back, and then lands its value there. A note value longer or shorter than its ms row
+inside the row's range), so the effect keeps its speed. A control on a hidden Hz or ms row moves
+nothing until the Mode goes back. Then a CC or X/Y slot lands the value it holds there, an LFO
+moves around whatever the row lands on, and an Aux turn or a Fader, which stored nothing, leaves
+the rate or time the note played. A note value longer or shorter than its ms row
 allows plays at that row's end, as a note Delay does, in the sweeps, Tape Stop and Reverse. Dub
 Throw's Time Note is not clamped: a 1/2 at the slowest tempo is 3 s, past its 2000 ms row. At 120 BPM the default rate and note of
 stutter, gate and dub match; the length types default to ms, so their notes only sound once you
