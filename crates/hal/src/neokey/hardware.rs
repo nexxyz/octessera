@@ -46,7 +46,7 @@ const SETUP_WRITES_PER_PART: usize = 2;
 mod debounce;
 use debounce::NeoKeyDebouncer;
 #[cfg(test)]
-use debounce::NEOKEY_DEBOUNCE;
+use debounce::NEOKEY_LOCKOUT;
 
 impl NeoKey {
     #[cfg(feature = "raspberry-pi-zero-2w")]

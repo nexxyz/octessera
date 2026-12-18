@@ -1,129 +1,69 @@
 use super::*;
 use std::sync::{Arc, Mutex, MutexGuard};
 
+const KEY0: [bool; 4] = [true, false, false, false];
+
 #[test]
-fn suppresses_short_press_pulse() {
+fn a_press_counts_on_its_first_edge() {
     let mut debouncer = NeoKeyDebouncer::default();
     let start = Instant::now();
 
     assert_eq!(debouncer.update([false; 4], start), [false; 4]);
-    assert_eq!(
-        debouncer.update(
-            [false, false, false, true],
-            start + Duration::from_millis(4)
-        ),
-        [false; 4]
-    );
-    assert_eq!(
-        debouncer.update([false; 4], start + Duration::from_millis(25)),
-        [false; 4]
-    );
-}
-
-#[test]
-fn accepts_press_after_debounce_window() {
-    let mut debouncer = NeoKeyDebouncer::default();
-    let start = Instant::now();
-
-    assert_eq!(
-        debouncer.update([true, false, false, false], start),
-        [false; 4]
-    );
-    assert_eq!(
-        debouncer.update(
-            [true, false, false, false],
-            start + NEOKEY_DEBOUNCE - Duration::from_millis(1),
-        ),
-        [false; 4]
-    );
-    assert_eq!(
-        debouncer.update([true, false, false, false], start + NEOKEY_DEBOUNCE,),
-        [true, false, false, false]
-    );
-}
-
-#[test]
-fn debounces_release_too() {
-    let mut debouncer = NeoKeyDebouncer::default();
-    let start = Instant::now();
-
-    debouncer.update([false, true, false, false], start);
-    assert_eq!(
-        debouncer.update([false, true, false, false], start + NEOKEY_DEBOUNCE),
-        [false, true, false, false]
-    );
-    assert_eq!(
-        debouncer.update(
-            [false, false, false, false],
-            start + NEOKEY_DEBOUNCE + Duration::from_millis(10),
-        ),
-        [false, true, false, false]
-    );
-    assert_eq!(
-        debouncer.update(
-            [false, false, false, false],
-            start + NEOKEY_DEBOUNCE + Duration::from_millis(40),
-        ),
-        [false; 4]
-    );
-}
-
-#[test]
-fn chatter_resets_debounce_window() {
-    let mut debouncer = NeoKeyDebouncer::default();
-    let start = Instant::now();
-    let pressed = [true, false, false, false];
-
-    debouncer.update(pressed, start);
-    debouncer.update([false; 4], start + Duration::from_millis(2));
-    let restarted = start + Duration::from_millis(4);
-    assert_eq!(debouncer.update(pressed, restarted), [false; 4]);
-    assert_eq!(
-        debouncer.update(
-            pressed,
-            restarted + NEOKEY_DEBOUNCE - Duration::from_millis(1)
-        ),
-        [false; 4]
-    );
-    assert_eq!(
-        debouncer.update(pressed, restarted + NEOKEY_DEBOUNCE),
-        pressed
-    );
-}
-
-#[test]
-fn settles_only_while_a_change_awaits_confirmation() {
-    let mut debouncer = NeoKeyDebouncer::default();
-    let start = Instant::now();
-    let pressed = [false, false, true, false];
-
+    assert_eq!(debouncer.update(KEY0, start), KEY0);
     assert!(!debouncer.settling());
-    debouncer.update(pressed, start);
+}
+
+#[test]
+fn bounce_inside_the_lockout_is_ignored() {
+    let mut debouncer = NeoKeyDebouncer::default();
+    let start = Instant::now();
+
+    debouncer.update(KEY0, start);
+    let bounce = start + Duration::from_millis(1);
+    assert_eq!(debouncer.update([false; 4], bounce), KEY0);
     assert!(debouncer.settling());
-    debouncer.update(pressed, start + NEOKEY_DEBOUNCE);
+    let bounce_back = start + Duration::from_millis(2);
+    assert_eq!(debouncer.update(KEY0, bounce_back), KEY0);
     assert!(!debouncer.settling());
 }
 
 #[test]
-fn buttons_debounce_independently() {
+fn a_release_inside_the_lockout_lands_on_the_next_scan_after_it() {
     let mut debouncer = NeoKeyDebouncer::default();
     let start = Instant::now();
 
-    debouncer.update([true, false, false, false], start);
-    debouncer.update(
-        [true, true, false, false],
-        start + Duration::from_millis(10),
+    debouncer.update(KEY0, start);
+    let early_release = start + NEOKEY_LOCKOUT - Duration::from_millis(1);
+    assert_eq!(debouncer.update([false; 4], early_release), KEY0);
+    assert!(debouncer.settling());
+    assert_eq!(
+        debouncer.update([false; 4], start + NEOKEY_LOCKOUT),
+        [false; 4]
     );
+    assert!(!debouncer.settling());
+}
 
+#[test]
+fn a_release_after_the_lockout_counts_at_once_and_locks_again() {
+    let mut debouncer = NeoKeyDebouncer::default();
+    let start = Instant::now();
+
+    debouncer.update(KEY0, start);
+    let release = start + Duration::from_millis(40);
+    assert_eq!(debouncer.update([false; 4], release), [false; 4]);
+    let release_bounce = release + Duration::from_millis(2);
+    assert_eq!(debouncer.update(KEY0, release_bounce), [false; 4]);
+}
+
+#[test]
+fn keys_lock_out_independently() {
+    let mut debouncer = NeoKeyDebouncer::default();
+    let start = Instant::now();
+
+    debouncer.update(KEY0, start);
+    let second = start + Duration::from_millis(1);
     assert_eq!(
-        debouncer.update([true, true, false, false], start + NEOKEY_DEBOUNCE),
-        [true, false, false, false]
-    );
-    assert_eq!(
-        debouncer.update(
-            [true, true, false, false],
-            start + Duration::from_millis(10) + NEOKEY_DEBOUNCE,
-        ),
+        debouncer.update([false, true, false, false], second),
         [true, true, false, false]
     );
 }
