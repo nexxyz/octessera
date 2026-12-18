@@ -143,8 +143,10 @@ impl NativeRunner {
         self.messages_with_snapshot()
     }
 
-    /// Stop's cut, which the next messages carry out: the internal audio goes silent first.
+    /// Stop's cut, which the next messages carry out: the internal audio goes silent first, and a
+    /// drum preview still waiting is dropped, so no hit sounds after the silence or a Panic.
     pub(super) fn stop_cutting_every_sound(&mut self) {
+        self.pending.tile_hits.clear();
         self.transport.transport = RuntimeTransportState::Stopped;
         self.reset_transport_position();
         self.queue_all_notes_off_for_sounded_midi_channels();

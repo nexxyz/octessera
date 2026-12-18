@@ -101,9 +101,16 @@ pub(crate) fn configure_wifi_replay_confirms_with_one_stop_panic_and_portal_effe
             .count(),
         1
     );
-    assert!(effects
+    let panics = confirmed
         .iter()
-        .any(|effect| matches!(effect, RuntimePlatformEffect::MidiPanic)));
+        .filter_map(|message| match message {
+            RunnerMessage::PlatformEffects { effects } => Some(effects),
+            _ => None,
+        })
+        .flatten()
+        .filter(|effect| matches!(effect, RuntimePlatformEffect::MidiPanic))
+        .count();
+    assert_eq!(panics, 1, "{confirmed:?}");
     assert!(runner.wifi_enabled);
     assert!(effects
         .iter()

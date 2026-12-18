@@ -92,9 +92,7 @@ impl NativeRunner {
         self.display.transients.acknowledge_snapshot_pending();
         let (persistence_effects, _) = self.pending_persistence_effects();
         let mut messages = Vec::with_capacity(5);
-        if std::mem::take(&mut self.pending.silence_internal_audio) {
-            messages.push(RunnerMessage::SilenceInternalAudio);
-        }
+        self.append_pending_silence(&mut messages);
         self.append_pending_transpose_note_offs(&mut messages);
         self.append_pending_tile_hits(&mut messages);
         self.append_pending_tempo_anchor(&mut messages);
@@ -248,9 +246,7 @@ impl NativeRunner {
 
     fn drain_pending_output(&mut self) -> Vec<RunnerMessage> {
         let mut messages = Vec::with_capacity(4);
-        if std::mem::take(&mut self.pending.silence_internal_audio) {
-            messages.push(RunnerMessage::SilenceInternalAudio);
-        }
+        self.append_pending_silence(&mut messages);
         self.append_pending_transpose_note_offs(&mut messages);
         self.append_pending_tile_hits(&mut messages);
         self.append_pending_tempo_anchor(&mut messages);
@@ -268,6 +264,20 @@ impl NativeRunner {
             });
         }
         messages
+    }
+
+    /// Stop's silence goes first, and a waiting Panic, as a patch load or Wi-Fi Setup sends,
+    /// right after: the host's Panic silences the internal audio too, and a silence drops every
+    /// engine event queued before it, such as the bends the Panic puts back at center.
+    fn append_pending_silence(&mut self, messages: &mut Vec<RunnerMessage>) {
+        if std::mem::take(&mut self.pending.silence_internal_audio) {
+            messages.push(RunnerMessage::SilenceInternalAudio);
+        }
+        if let Some(panic) = self.outbox.take_midi_panic() {
+            messages.push(RunnerMessage::PlatformEffects {
+                effects: vec![panic],
+            });
+        }
     }
 
     pub(in crate::native_runner) fn append_pending_transpose_note_offs(

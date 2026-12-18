@@ -10,7 +10,7 @@ const LOG_STEP: f64 = 1.003;
 
 /// Magnitude spectrum on a log-frequency grid (60 Hz up, `LOG_STEP` apart) of `seconds` of
 /// mono audio from `frame`.
-fn log_spectrum(session: &HeadlessSession, frame: usize, seconds: f64) -> Vec<f64> {
+pub(crate) fn log_spectrum(session: &HeadlessSession, frame: usize, seconds: f64) -> Vec<f64> {
     let rate = f64::from(session.sample_rate());
     let audio = session.audio();
     let len = (seconds * rate) as usize;
@@ -35,22 +35,33 @@ fn log_spectrum(session: &HeadlessSession, frame: usize, seconds: f64) -> Vec<f6
     spectrum
 }
 
-/// How far `higher`'s spectrum sits above `lower`'s, as a frequency ratio: the log-frequency
-/// shift that lines the two spectra up best. Robust to a drum's inharmonic modes.
-fn pitch_ratio(lower: &[f64], higher: &[f64]) -> f64 {
-    let best = (0..300)
+/// How far `other`'s spectrum sits from `reference`'s, as a frequency ratio, above 1 when higher
+/// and below when lower: the log-frequency shift that lines the two spectra up best. Robust to a
+/// drum's inharmonic modes.
+pub(crate) fn pitch_ratio(reference: &[f64], other: &[f64]) -> f64 {
+    let best = (-299..300_i32)
         .map(|shift| {
-            let score: f64 = lower
-                .iter()
-                .zip(higher.iter().skip(shift))
-                .map(|(a, b)| a * b)
-                .sum();
+            let skip = shift.unsigned_abs() as usize;
+            let score: f64 = if shift >= 0 {
+                reference
+                    .iter()
+                    .zip(other.iter().skip(skip))
+                    .map(|(a, b)| a * b)
+                    .sum()
+            } else {
+                reference
+                    .iter()
+                    .skip(skip)
+                    .zip(other.iter())
+                    .map(|(a, b)| a * b)
+                    .sum()
+            };
             (shift, score)
         })
         .max_by(|a, b| a.1.total_cmp(&b.1))
         .unwrap()
         .0;
-    LOG_STEP.powi(best as i32)
+    LOG_STEP.powi(best)
 }
 
 #[test]

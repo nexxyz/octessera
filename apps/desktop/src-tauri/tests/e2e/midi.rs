@@ -18,7 +18,7 @@ const DRUM_CHANNEL: u8 = 10;
 const L3_TILES: [(usize, usize); 2] = [(1, 6), (2, 5)];
 const STAMPED_NOTES: [i32; 2] = [36, 38];
 
-fn start(root: &std::path::Path) -> HeadlessSession {
+pub(crate) fn start(root: &std::path::Path) -> HeadlessSession {
     HeadlessSession::start(root.join("store"), root.join("media"))
         .unwrap_or_else(|error| panic!("midi: session failed to start: {error}"))
 }
@@ -30,7 +30,7 @@ fn config(session: &HeadlessSession) -> Value {
 /// MIDI Active on, then the test port picked under MIDI Host for MIDI Out and MIDI In; both save
 /// System without Save System. Opening a port list scans this computer's ports; the test port
 /// replaces that answer once it is in.
-fn enable_midi(session: &mut HeadlessSession) {
+pub(crate) fn enable_midi(session: &mut HeadlessSession) {
     open(session, &["System", "MIDI"]);
     set_until(session, "MIDI Active", |session| {
         config(session)["midi"]["enabled"] == true

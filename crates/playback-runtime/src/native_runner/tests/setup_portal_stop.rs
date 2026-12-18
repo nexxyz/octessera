@@ -203,3 +203,46 @@ pub(crate) fn a_wifi_chip_crash_during_stop_hotspot_keeps_the_card_visible() {
     ));
     assert_ne!(snapshot_from(&dismissed)["display"]["title"], "Wi-Fi Setup");
 }
+
+fn queue_drum_preview(runner: &mut NativeRunner) {
+    runner.instruments[0].kind = InstrumentType::Drum;
+    runner.rebuild_menu();
+    runner.preview_drum_voice(0, 0);
+    assert!(!runner.pending.tile_hits.is_empty());
+}
+
+fn assert_panic_without_hits(messages: &[RunnerMessage]) {
+    assert!(has_effect(messages, &RuntimePlatformEffect::MidiPanic));
+    assert!(!messages
+        .iter()
+        .any(|message| matches!(message, RunnerMessage::TileHits { .. })));
+}
+
+#[test]
+fn wifi_setup_drops_a_drum_preview_queued_before_it() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig {
+        jack_audio_required: true,
+        ..NativeRunnerConfig::default()
+    })
+    .unwrap();
+    assert!(runner.menu.focus_item_key("system.configureWifi"));
+    let _ = send_main(&mut runner, json!({"type":"encoder_press","id":"main"}));
+    runner.display.confirm_dialog.as_mut().unwrap().cursor = 1;
+    queue_drum_preview(&mut runner);
+    assert_panic_without_hits(&send_main(
+        &mut runner,
+        json!({"type":"encoder_press","id":"main"}),
+    ));
+}
+
+#[test]
+fn a_patch_load_drops_a_drum_preview_queued_before_it() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    let patch = runner
+        .capture_config_snapshot()
+        .into_local_patch_payload()
+        .unwrap();
+    queue_drum_preview(&mut runner);
+    runner.apply_patch_payload_preserving_device(patch).unwrap();
+    assert_panic_without_hits(&runner.messages_without_snapshot().unwrap());
+}

@@ -463,6 +463,15 @@ impl NativeRunnerOutbox {
         std::mem::take(&mut self.platform_effects)
     }
 
+    /// Every waiting Panic, as one, taken out of the other platform effects so it goes out first,
+    /// before them.
+    pub(super) fn take_midi_panic(&mut self) -> Option<RuntimePlatformEffect> {
+        let waiting = self.platform_effects.len();
+        self.platform_effects
+            .retain(|effect| !matches!(effect, RuntimePlatformEffect::MidiPanic));
+        (self.platform_effects.len() < waiting).then_some(RuntimePlatformEffect::MidiPanic)
+    }
+
     pub(super) fn drain_audio_commands(&mut self) -> Vec<RuntimeAudioCommand> {
         std::mem::take(&mut self.audio_commands)
     }

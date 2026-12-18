@@ -46,7 +46,7 @@ pub(crate) fn save_as(session: &mut HeadlessSession, suffix: &str) {
     session.settle().unwrap();
 }
 
-fn load_preset(session: &mut HeadlessSession, suffix: &str) {
+pub(crate) fn load_preset(session: &mut HeadlessSession, suffix: &str) {
     open(session, &["System", "Presets", "Load"]);
     session.settle().unwrap();
     select_where(session, |row| row.ends_with(suffix), suffix);

@@ -296,3 +296,20 @@ fn merges_instrument_and_bus_mixer_partials() {
         }
     ));
 }
+
+#[test]
+fn every_waiting_panic_goes_out_as_one() {
+    let mut outbox = NativeRunnerOutbox::default();
+    outbox.push_platform_effect(RuntimePlatformEffect::MidiPanic);
+    outbox.push_platform_effect(RuntimePlatformEffect::SetupPortalOpen);
+    outbox.push_platform_effect(RuntimePlatformEffect::MidiPanic);
+    assert_eq!(
+        outbox.take_midi_panic(),
+        Some(RuntimePlatformEffect::MidiPanic)
+    );
+    assert_eq!(
+        outbox.drain_platform_effects(),
+        vec![RuntimePlatformEffect::SetupPortalOpen]
+    );
+    assert_eq!(outbox.take_midi_panic(), None);
+}
