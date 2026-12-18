@@ -23,6 +23,8 @@ impl Run {
         } else {
             0
         };
+        self.bend_a_row(at);
+        let bends = self.engine_bends();
         let wired = self.wire.as_ref().map(|wire| wire.sent.len());
         let messages = match (&mut self.wire, midi) {
             (Some(wire), true) => {
@@ -40,6 +42,11 @@ impl Run {
             return;
         }
         self.counts.stops += 1;
+        assert_eq!(
+            self.engine_bends(),
+            bends,
+            "{at}: Stop leaves each engine slot and its Send MIDI copy at its own bend"
+        );
         self.assert_after_stop(at, &messages, sounded);
         self.unsettle(true);
         self.idle(at);
@@ -127,6 +134,7 @@ impl Run {
     /// Panic ends every key, and hands the host its Panic, which silences the internal audio and
     /// sends All Notes Off on every channel.
     pub(super) fn panic(&mut self, at: &str) {
+        self.bend_a_row(at);
         let action = crate::native_menu::PlatformAction::MidiPanic;
         // The menu hands the host the effect its action returns, with the next messages.
         if let Some(effect) = self.runner.execute_platform_action(action).unwrap() {
@@ -142,6 +150,7 @@ impl Run {
         });
         assert!(panics, "{at}: Panic hands the host no Panic");
         self.hear(at, &messages);
+        self.sinks.bends.assert_at_rest(at);
     }
 
     /// Two steps' time passing with the transport stopped or paused: an external master keeps

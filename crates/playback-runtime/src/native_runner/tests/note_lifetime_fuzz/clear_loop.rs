@@ -6,7 +6,7 @@ use super::changes::{
     clear_stamps, menu_bool, menu_pick, menu_pick_value, menu_shown, number_if_shown,
     pick_value_if_shown, place_layer, set_x_binding,
 };
-use super::setup::LOOPER;
+use super::setup::{KEYS_LAYERS, LOOPER};
 use super::{Run, TILES};
 use platform_core::DeviceInput;
 
@@ -70,6 +70,7 @@ impl Run {
         let looper_step = self.runner.step_pulses_for_layer(LOOPER);
         self.pulses_for(at, looper_step);
         self.lift_elsewhere(at, None, tile, step);
+        self.lift_the_pad_elsewhere(at, step);
         let (x, y) = (tile % GRID_WIDTH, tile / GRID_WIDTH);
         self.press(at, LOOPER, DeviceInput::GridPress { x, y });
         self.looper_held = Some((x, y));
@@ -179,6 +180,20 @@ impl Run {
         self.runner
             .handle_sample_assignment_grid_press(2, usize::from(PAD), x, y);
         tile
+    }
+
+    /// Lets go of every Keys layer's tile stamped with the pad on the Sampler: a press of
+    /// one sample at one pitch on the Looper's step merges into one hit, the first in layer order
+    /// winning, so a Keys layer holding it would take the replay's place on every pass.
+    fn lift_the_pad_elsewhere(&mut self, at: &str, step: usize) {
+        let pads = self.runner.tile_pads(2);
+        for layer in 0..KEYS_LAYERS {
+            for index in (0..TILES).filter(|index| pads[*index] == Some(PAD)) {
+                if self.lit[layer][index] {
+                    self.set_tile(at, layer, index, false, step);
+                }
+            }
+        }
     }
 
     /// Whether the Sampler holds the sample the Looper plays back on `tile`.

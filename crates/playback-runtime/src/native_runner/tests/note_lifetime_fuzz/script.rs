@@ -408,6 +408,11 @@ fn every_note_ends_once_its_tiles_go_dark_whichever_layer_is_selected() {
                 );
             }
             assert!(first.cuts > 0, "seed {seed}: no end cut a One-Shot");
+            let (copies, midi) = first.bends.bent;
+            assert!(
+                copies > 0 && midi > 0,
+                "seed {seed}: {copies} bent Send MIDI copies and {midi} bent MIDI channels heard"
+            );
             for (selected, other) in (1..).zip(others) {
                 let other = other
                     .join()

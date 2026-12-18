@@ -51,6 +51,16 @@ impl NativeRunner {
         }
     }
 
+    /// Ends every MIDI Inst. slot's Bend row ramp at its target, as the ramp's time running out
+    /// does, so a test needs no made-up time past its end.
+    #[cfg(test)]
+    pub(in crate::native_runner) fn finish_midi_row_ramps(&mut self) {
+        for slot in 0..INSTRUMENT_COUNT {
+            self.slot_bends.row_ramp[slot] = None;
+            self.slot_bends.row_shown[slot] = self.bend_row_target(slot);
+        }
+    }
+
     /// A Link LFO's value for slot `index`'s Bend row, or `None` once it stops.
     pub(in crate::native_runner) fn set_bend_row_lfo(&mut self, index: usize, value: Option<f64>) {
         if let Some(lfo) = self.slot_bends.lfo.get_mut(index) {

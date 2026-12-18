@@ -215,6 +215,20 @@ impl Wire {
         messages
     }
 
+    /// Whether the realtime `byte` arriving now is taken as the echo of the same message this
+    /// runtime sent: one that went on the wire, or is due to, up to 250 ms ago, as the runtime's
+    /// echo guard counts it.
+    pub(super) fn echoes(&self, byte: u8) -> bool {
+        let now = self.host.clock.unwrap();
+        let window = Duration::from_millis(250);
+        let due = self.waiting.get(&vec![byte]).into_iter().flatten();
+        (self.sent.iter())
+            .filter(|sent| sent.bytes[0] == byte)
+            .map(|sent| sent.at)
+            .chain(due.map(|(at, _)| *at))
+            .any(|at| now <= at + window)
+    }
+
     /// The channels an All Notes Off went out on since the `from`th message on the wire.
     pub(super) fn all_notes_off_since(&self, from: usize) -> u16 {
         self.sent[from..]

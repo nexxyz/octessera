@@ -50,7 +50,7 @@ impl Run {
             10 => self.chord(&at),
             14 => self.midi_start_or_continue(&at, true),
             15 => self.midi_start_or_continue(&at, false),
-            16 => self.resync(&at),
+            16 => self.resync(&at, false),
             _ => {}
         }
     }
@@ -132,6 +132,7 @@ impl Run {
         if load == Load::Other {
             self.counts.other_loads += 1;
         }
+        self.bend_a_row(at);
         let mut payload = self.runner.config_payload();
         if self.rng.chance(30) {
             payload["runtimeConfig"]["transport"]["bpm"] = json!(60 + self.rng.below(120));
@@ -174,6 +175,7 @@ impl Run {
         assert_eq!(held, 0, "{at}: a patch load leaves {held} keys held");
         let messages = self.runner.messages_without_snapshot().unwrap();
         self.hear(at, &messages);
+        self.sinks.bends.assert_at_rest(at);
         for layer in 0..KEYS_LAYERS {
             let tiles = self.runner.layers[layer].engine.model().unwrap().tiles;
             self.lit[layer].copy_from_slice(&tiles);

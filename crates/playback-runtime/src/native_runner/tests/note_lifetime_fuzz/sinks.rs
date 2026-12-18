@@ -26,6 +26,8 @@ pub(super) struct Sinks {
     pub(super) stamp: u64,
     /// For a clock read, the swung pulse the layers had stepped to before it.
     pub(super) swung_from: Option<u64>,
+    /// The bend each engine slot, its Send MIDI copy and each MIDI channel holds.
+    pub(super) bends: super::bends::HeldBends,
 }
 
 /// The held keys, as (slot, pitch, pad), that sound each voice before a call.
@@ -84,6 +86,7 @@ impl Sinks {
             started: BTreeSet::new(),
             cut: BTreeSet::new(),
         };
+        self.bends.hear(messages);
         let mut words = Vec::new();
         let longest = longest_note_ms(runner, self.swung_from.take());
         for message in messages {

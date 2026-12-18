@@ -48,6 +48,7 @@
 //! 1-12.
 
 mod alone;
+mod bends;
 mod bounds;
 mod changes;
 mod clear_loop;

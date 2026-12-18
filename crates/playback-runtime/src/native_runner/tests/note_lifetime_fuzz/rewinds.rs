@@ -14,17 +14,25 @@ impl Run {
     /// a live key down on a layer without an Arp holds, as Pause does; on an external clock it
     /// then waits for the next clock, so exactly those keys are left held. Continue plays on.
     /// Only those the runtime takes count: a Start that rewound, and a Continue while the MIDI
-    /// settings take Start and Stop, which changes nothing a run can see while playing.
+    /// settings take Start and Stop, which changes nothing a run can see while playing. On the
+    /// wire, one up to 250 ms after Octessera sent the same message would be taken as its echo
+    /// and ignored, so it comes once that window has passed.
     pub(super) fn midi_start_or_continue(&mut self, at: &str, start: bool) {
         self.ensure_playing(at);
-        let midi = &self.runner.midi;
-        let taken = midi.enabled && midi.respond_to_start_stop;
-        let rings = self.ringing_keys();
         let (byte, message) = if start {
             (0xFA, HostMessage::MidiRealtimeStart)
         } else {
             (0xFB, HostMessage::MidiRealtimeContinue)
         };
+        let mut waited = 0;
+        while self.wire.as_ref().is_some_and(|wire| wire.echoes(byte)) {
+            assert!(waited < 1000, "{at}: the echo window never passed");
+            self.pulse(&format!("{at}echo{waited}"));
+            waited += 1;
+        }
+        let rings = self.ringing_keys();
+        let midi = &self.runner.midi;
+        let taken = midi.enabled && midi.respond_to_start_stop;
         // The wire's realtime bytes go through the runtime, which puts their output on the wire.
         if let Some(wire) = &mut self.wire {
             let messages = wire.midi_realtime(&mut self.runner, byte);
@@ -59,8 +67,10 @@ impl Run {
 
     /// A resync while playing: Shift + Play on an external clock, else the lit Step Rate tile of
     /// a random layer pressed on the Rate page, opened with Shift + Fn and left with Fn and the
-    /// selected layer's tile. The clock then runs until it lands at the next bar line.
-    pub(super) fn resync(&mut self, at: &str) {
+    /// selected layer's tile. The clock then runs until it lands at the next bar line. A finger
+    /// on a tile the page presses would be let up by its release: a scheduled resync (`lift`)
+    /// lets it go first, so every seed resyncs, while a random one skips.
+    pub(super) fn resync(&mut self, at: &str, lift: bool) {
         self.ensure_playing(at);
         let inputs = if self.external {
             vec![
@@ -83,15 +93,22 @@ impl Run {
                 return;
             }
             let (x, layer) = lit[self.rng.below(lit.len() as u64) as usize];
-            // A finger on a tile the page presses would be let up by its release; the left
-            // column is checked whole, so every selection skips alike.
+            // The left column is checked whole, so every selection does alike.
             let mut page = vec![(GRID_WIDTH - 1, 3), (x, layer)];
             page.extend((0..GRID_HEIGHT).map(|y| (0, y)));
-            if page
-                .iter()
-                .any(|(x, y)| self.fingers.contains_key(&(y * GRID_WIDTH + x)))
-            {
-                return;
+            for (x, y) in page {
+                let index = y * GRID_WIDTH + x;
+                let Some(&finger) = self.fingers.get(&index) else {
+                    continue;
+                };
+                if !lift {
+                    return;
+                }
+                if self.lit[finger][index] {
+                    self.set_tile(at, finger, index, false, self.step);
+                } else {
+                    self.finger(at, finger, index, false);
+                }
             }
             let tap = |x: usize, y: usize| {
                 [

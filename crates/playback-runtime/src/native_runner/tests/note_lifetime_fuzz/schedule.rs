@@ -29,7 +29,7 @@ impl Run {
             40 => self.stop(&at, step, true),
             60 => self.clear_loop_under_a_keyboard_key(&at, step),
             50 => self.midi_start_or_continue(&at, true),
-            70 | 130 => self.resync(&at),
+            70 | 130 => self.resync(&at, true),
             90 => self.pause(&at),
             110 => self.midi_start_or_continue(&at, false),
             _ => {}
