@@ -11,7 +11,7 @@ use std::sync::Arc;
 pub(crate) const APPLY_FAILED_MESSAGE: &str = "USB apply failed, reboot to apply";
 const SD2_PENDING_MESSAGE: &str = "Saved, applies when SD2 stops";
 #[cfg(board_not_orange)]
-const HELPER_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(15);
+const ROOT_UNIT_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(15);
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum UsbChange {
@@ -121,7 +121,7 @@ pub(crate) fn production_usb_applier() -> UsbApplier {
 /// Root work runs as its own systemd unit: sudo from inside the app's service
 /// would inherit its narrow capability bounding set.
 pub(crate) fn run_unit(verb: &str, unit: &str) -> Result<(), String> {
-    run_bounded(unit_command(verb, unit), HELPER_TIMEOUT)
+    run_bounded(unit_command(verb, unit), ROOT_UNIT_TIMEOUT)
         .map_err(|error| format!("{unit}: {error}"))
 }
 

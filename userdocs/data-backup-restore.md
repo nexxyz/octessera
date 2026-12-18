@@ -31,7 +31,8 @@ desktop simulator doesn't have it.
    long is left (15 minutes). When time is up the board takes no new
    requests, but a download or upload already running gets to finish (for
    up to two hours), and a restore you just uploaded still waits for you
-   to confirm it. The code is case-sensitive and never uses
+   to confirm it. Choosing `Backup / Restore` again while that transfer
+   runs gives you a fresh 15 minutes with the same code. The code is case-sensitive and never uses
    look-alike characters, so what you read is what you type. The board needs
    a network address for this.
 3. On a computer on the same network, download the backup:
@@ -83,6 +84,11 @@ desktop simulator doesn't have it.
 
 *Back* hides the OLED card while the service keeps running. Choose
 **> Stop service** when you're finished; the code also expires on its own.
+If a download or upload is still running, the board asks first: Main stops
+it anyway, Back lets it finish. If it finishes while you're still deciding,
+the board takes that as a yes and stops the service, unless an upload just
+finished and is ready to restore: then it asks **Restore backup?** instead,
+and that answer counts.
 
 ## Restore onto a board
 

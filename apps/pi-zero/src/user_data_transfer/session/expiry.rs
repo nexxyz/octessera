@@ -25,7 +25,7 @@ impl UserDataTransferService {
                 RestoreState::Pending(pending) => {
                     state.restore = RestoreState::Finished {
                         session: pending.session.clone(),
-                        status: "timed_out",
+                        outcome: RestoreOutcome::TimedOut,
                     };
                     queue_transfer_status(&mut state);
                     Some(*pending)
@@ -49,7 +49,7 @@ impl UserDataTransferService {
         }
     }
 
-    fn revoke(&self) {
+    pub(super) fn revoke(&self) {
         let pending = revoke_inner(&self.inner);
         if let Some(pending) = pending {
             super::remove_stage(&pending.staged);
@@ -58,7 +58,10 @@ impl UserDataTransferService {
 }
 
 pub(in crate::user_data_transfer) fn deadline_passed(state: &TransferState, now: Instant) -> bool {
-    state.expires_at.is_some_and(|deadline| now >= deadline)
+    state
+        .session
+        .as_ref()
+        .is_some_and(|session| now >= session.expires_at)
 }
 
 /// Past its deadline a session takes no new request but stays open for the backup or upload
@@ -72,26 +75,37 @@ pub(super) fn outlives_deadline(state: &TransferState, now: Instant) -> bool {
         || matches!(state.restore, RestoreState::Restoring { .. })
 }
 
+/// Revokes the session and tells the device card it closed.
 pub(in crate::user_data_transfer) fn revoke_inner(inner: &TransferInner) -> Option<PendingRestore> {
     inner.stop.store(true, Ordering::Release);
     let Ok(mut state) = inner.state.lock() else {
         return None;
     };
-    let was_active = state.active;
-    state.active = false;
-    state.code = None;
-    state.endpoint = None;
-    state.network = None;
-    state.expires_at = None;
-    state.auth_failures = 0;
+    revoke_locked(inner, &mut state)
+}
+
+pub(super) fn revoke_locked(
+    inner: &TransferInner,
+    state: &mut TransferState,
+) -> Option<PendingRestore> {
+    inner.stop.store(true, Ordering::Release);
+    let was_active = state.session.is_some();
+    let pending = end_session_state(state);
     if was_active {
         queue_runtime_status(
-            &mut state,
+            state,
             RuntimeStoreResult::UserDataTransferStatus {
                 status: transfer_closed_status(),
             },
         );
     }
+    pending
+}
+
+/// The one session reset: no code, address or deadline. A staged restore comes back for its
+/// stage to be removed; a running restore stays.
+pub(super) fn end_session_state(state: &mut TransferState) -> Option<PendingRestore> {
+    state.session = None;
     match std::mem::replace(&mut state.restore, RestoreState::None) {
         RestoreState::Pending(pending) => Some(*pending),
         RestoreState::Restoring { session } => {

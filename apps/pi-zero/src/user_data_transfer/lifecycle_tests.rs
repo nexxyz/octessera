@@ -100,11 +100,7 @@ fn staging_that_finishes_after_close_never_arms_and_reopen_never_waits_for_it() 
         thread::spawn(move || restore_request(&service, "POST", "/restore", &code, &archive).0)
     };
     wait_for_received_upload(&store, length);
-    service.close(&RuntimePlatformRequest::new(
-        RuntimePlatformEffect::UserDataTransferClose,
-        "close".into(),
-        None,
-    ));
+    super::close_race_tests::stop_service(&service);
 
     let reopen_started = Instant::now();
     assert_eq!(
@@ -262,7 +258,7 @@ fn the_device_card_asks_while_an_upload_waits_and_returns_after_cancel_or_timeou
     let _ = fs::remove_dir_all(root);
 }
 
-fn transfer_phase(message: HostMessage) -> RuntimeUserDataTransferPhase {
+pub(super) fn transfer_phase(message: HostMessage) -> RuntimeUserDataTransferPhase {
     let HostMessage::RuntimeResult {
         result: RuntimeStoreResult::Identified { result, .. },
     } = message

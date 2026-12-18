@@ -588,12 +588,16 @@ Board-only (Raspberry and Orange); desktop reports it as board-only.
   the case-sensitive `USER_DATA_TRANSFER_CODE_ALPHABET`, which leaves out the look-alikes `0`, `1`,
   `5`, `6`, `8`, `B`, `G`, `I`, `O`, `S`, `l` and `o`. The OLED card shows
   IP, port, code, expiry, and `> Stop service`. Back hides the card while the service keeps running;
-  Stop closes it and revokes the code. The card ranks after confirmation dialogs and the setup
+  Stop closes it and revokes the code. While a backup download or upload is running, Stop first
+  asks `Stop service?`: Main stops the service and cuts that transfer, Back keeps both and
+  returns to the card. If the transfer ends while the question shows, the service stops, unless it was an upload that staged a restore: then `Restore backup?` replaces the question and decides. The card ranks after confirmation dialogs and the setup
   portal, ahead of system info and help. Desktop has no Backup / Restore row.
 - Past the 15 minutes every new request gets HTTP 410 `session_expired`. A backup download or
   upload already running may finish, for up to two hours from its own start, after which the
   service closes and cuts it off. A staged restore keeps the service open until it is confirmed
-  and done, or until its two-minute prompt times out.
+  and done, or until its two-minute prompt times out. Choosing Backup / Restore again while such a
+  transfer still runs gives the service a new 15 minutes under the same code, so the card's code
+  works again.
 - The `.oct` archive carries music, selected portable preferences, and optionally media. It is not a
   complete device backup: USB role, MIDI/audio endpoint IDs, and favorites stay local to the
   destination. Rolling `Saves > Backups` are separate and patch-only.

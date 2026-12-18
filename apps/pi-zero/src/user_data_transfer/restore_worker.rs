@@ -7,7 +7,7 @@ impl UserDataTransferService {
             let Ok(mut state) = self.inner.state.lock() else {
                 return false;
             };
-            if !state.active || self.inner.stop.load(Ordering::Acquire) {
+            if state.session.is_none() || self.inner.stop.load(Ordering::Acquire) {
                 return false;
             }
             let pending = match std::mem::replace(&mut state.restore, RestoreState::None) {
@@ -21,7 +21,7 @@ impl UserDataTransferService {
             if !approved {
                 state.restore = RestoreState::Finished {
                     session: pending.session.clone(),
-                    status: "cancelled",
+                    outcome: RestoreOutcome::Cancelled,
                 };
             } else {
                 self.inner.store_write_barrier.invalidate();
@@ -105,7 +105,7 @@ impl UserDataTransferService {
                 if let Ok(mut state) = inner.state.lock() {
                     state.restore = RestoreState::Finished {
                         session: worker_session,
-                        status: restore_finished_status(&result),
+                        outcome: restore_outcome(&result),
                     };
                     super::queue_runtime_status(
                         &mut state,
@@ -130,7 +130,7 @@ fn fail_restore_start(inner: &Arc<TransferInner>, stage_root: &Path, session: St
     if let Ok(mut state) = inner.state.lock() {
         state.restore = RestoreState::Finished {
             session,
-            status: "failed",
+            outcome: RestoreOutcome::Failed,
         };
         super::queue_runtime_status(
             &mut state,
@@ -166,22 +166,22 @@ fn pre_restore_archive_exists(store_dir: &Path, session: &str) -> bool {
     })
 }
 
-fn restore_finished_status(result: &Result<(), String>) -> &'static str {
+fn restore_outcome(result: &Result<(), String>) -> RestoreOutcome {
     if result.is_ok() {
-        "restored"
+        RestoreOutcome::Restored
     } else if result
         .as_ref()
         .err()
         .is_some_and(|error| error.contains("audio recording is active"))
     {
-        "blocked_recording_active"
+        RestoreOutcome::BlockedRecordingActive
     } else if result
         .as_ref()
         .err()
         .is_some_and(|error| error == crate::user_data_restore::EARLIER_RESTORE_UNFINISHED)
     {
-        "blocked_earlier_restore"
+        RestoreOutcome::BlockedEarlierRestore
     } else {
-        "failed"
+        RestoreOutcome::Failed
     }
 }

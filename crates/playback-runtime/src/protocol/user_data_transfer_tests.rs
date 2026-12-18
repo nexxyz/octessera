@@ -104,3 +104,17 @@ fn user_data_transfer_effects_and_unsupported_status_bind_operation_metadata() {
     assert_eq!(facts.code, RuntimeErrorCode::Unsupported);
     assert_eq!(facts.operation, RuntimeOperation::UserDataTransfer);
 }
+
+#[test]
+fn the_stop_question_is_a_confirmation_that_keeps_the_card_fields() {
+    let status = RuntimeUserDataTransferStatus {
+        phase: RuntimeUserDataTransferPhase::ConfirmStop,
+        ..ready_status()
+    };
+    assert!(status.phase.is_confirmation());
+    assert_eq!(status.validate(), Ok(()));
+    assert_eq!(
+        serde_json::to_value(&status).unwrap()["phase"],
+        json!("confirm_stop")
+    );
+}

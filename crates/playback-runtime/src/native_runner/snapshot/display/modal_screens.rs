@@ -231,6 +231,15 @@ pub(super) fn user_data_transfer_display(
                 "Back: Cancel".into(),
             ],
         ),
+        RuntimeUserDataTransferPhase::ConfirmStop => (
+            "Stop service?".into(),
+            vec![
+                "A transfer is".into(),
+                "still running.".into(),
+                "Main: Stop it".into(),
+                "Back: Keep".into(),
+            ],
+        ),
         RuntimeUserDataTransferPhase::Unsupported => (
             "Backup / Restore".into(),
             vec![

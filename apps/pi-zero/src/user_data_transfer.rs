@@ -167,18 +167,26 @@ enum TransferNetworkSource {
 }
 
 struct TransferState {
-    active: bool,
-    code: Option<String>,
-    endpoint: Option<SocketAddr>,
-    network: Option<RegularWlan0Ipv4>,
-    expires_at: Option<Instant>,
+    /// The open session, none while the service is closed.
+    session: Option<OpenSession>,
     /// When the backup or upload being served started.
     request_in_flight: Option<Instant>,
-    auth_failures: u8,
     request_identity: Option<TransferIdentity>,
     runtime_statuses: VecDeque<QueuedRuntimeStatus>,
     restore: RestoreState,
     export: ExportGate,
+}
+
+/// What an open session serves under: its code, where it listens, and until when it takes new
+/// requests.
+struct OpenSession {
+    code: String,
+    endpoint: SocketAddr,
+    network: RegularWlan0Ipv4,
+    expires_at: Instant,
+    auth_failures: u8,
+    /// Stop service came while a backup or upload ran and waits for Main or Back.
+    stop_asked: bool,
 }
 
 #[derive(Clone)]
@@ -200,8 +208,32 @@ enum RestoreState {
     },
     Finished {
         session: String,
-        status: &'static str,
+        outcome: RestoreOutcome,
     },
+}
+
+/// How a restore ended, as `GET /restore/status` names it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum RestoreOutcome {
+    Restored,
+    BlockedRecordingActive,
+    BlockedEarlierRestore,
+    Failed,
+    Cancelled,
+    TimedOut,
+}
+
+impl RestoreOutcome {
+    fn wire_name(self) -> &'static str {
+        match self {
+            Self::Restored => "restored",
+            Self::BlockedRecordingActive => "blocked_recording_active",
+            Self::BlockedEarlierRestore => "blocked_earlier_restore",
+            Self::Failed => "failed",
+            Self::Cancelled => "cancelled",
+            Self::TimedOut => "timed_out",
+        }
+    }
 }
 
 struct PendingRestore {
@@ -302,13 +334,8 @@ impl UserDataTransferService {
                 ),
                 open_lock: Mutex::new(()),
                 state: Mutex::new(TransferState {
-                    active: false,
-                    code: None,
-                    endpoint: None,
-                    network: None,
-                    expires_at: None,
+                    session: None,
                     request_in_flight: None,
-                    auth_failures: 0,
                     request_identity: None,
                     runtime_statuses: VecDeque::new(),
                     restore: RestoreState::None,
@@ -362,5 +389,9 @@ mod lifecycle_tests;
 mod released_backup_tests;
 #[cfg(test)]
 mod restore_tests;
+#[cfg(test)]
+mod session_lifetime_tests;
+#[cfg(test)]
+mod stop_question_tests;
 #[cfg(test)]
 mod tests;

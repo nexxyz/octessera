@@ -13,6 +13,9 @@ pub enum RuntimeUserDataTransferPhase {
     ConfirmRestore,
     /// An export request waits for Main (stop playback and export) or Back (cancel).
     ConfirmExport,
+    /// Stop service while a backup or upload runs waits for Main (stop and cut it) or Back
+    /// (keep the service).
+    ConfirmStop,
     Closed,
     Unsupported,
 }
@@ -20,7 +23,10 @@ pub enum RuntimeUserDataTransferPhase {
 impl RuntimeUserDataTransferPhase {
     /// A question the board answers with Main or Back.
     pub fn is_confirmation(&self) -> bool {
-        matches!(self, Self::ConfirmRestore | Self::ConfirmExport)
+        matches!(
+            self,
+            Self::ConfirmRestore | Self::ConfirmExport | Self::ConfirmStop
+        )
     }
 }
 
@@ -37,7 +43,8 @@ impl RuntimeUserDataTransferStatus {
         match self.phase {
             RuntimeUserDataTransferPhase::Ready
             | RuntimeUserDataTransferPhase::ConfirmRestore
-            | RuntimeUserDataTransferPhase::ConfirmExport => {
+            | RuntimeUserDataTransferPhase::ConfirmExport
+            | RuntimeUserDataTransferPhase::ConfirmStop => {
                 let url = self
                     .url
                     .as_deref()

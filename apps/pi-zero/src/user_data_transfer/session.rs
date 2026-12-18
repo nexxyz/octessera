@@ -1,4 +1,5 @@
 use super::*;
+use expiry::end_session_state;
 use expiry::outlives_deadline;
 pub(super) use expiry::{deadline_passed, revoke_inner};
 use status::{identified_transfer_status, transfer_closed_status, transfer_status_for_state};
@@ -15,6 +16,29 @@ pub(super) const REQUEST_HEAD_DEADLINE: Duration = Duration::from_secs(10);
 const TRANSFER_LIFETIME: Duration = Duration::from_secs(15 * 60);
 pub(super) const RESTORE_CONFIRM_LIFETIME: Duration = Duration::from_secs(2 * 60);
 pub(super) const ACCEPT_POLL: Duration = Duration::from_millis(25);
+
+/// The last backup or upload ended while `Stop service?` was showing: nothing runs any more and
+/// the user already asked to stop, so the service stops as Stop with nothing running does. An
+/// upload that staged a restore leaves the question to `Restore backup?` instead.
+pub(super) fn stop_if_asked_and_idle(inner: &TransferInner) {
+    let _open_guard = inner.open_lock.lock().ok();
+    let pending = inner.state.lock().ok().and_then(|mut state| {
+        let staged = matches!(state.restore, RestoreState::Pending(_));
+        let in_flight = state.request_in_flight.is_some();
+        let session = state.session.as_mut()?;
+        if !session.stop_asked || in_flight {
+            return None;
+        }
+        if staged {
+            session.stop_asked = false;
+            return None;
+        }
+        expiry::revoke_locked(inner, &mut state)
+    });
+    if let Some(pending) = pending {
+        super::remove_stage(&pending.staged);
+    }
+}
 
 impl UserDataTransferService {
     #[cfg(test)]
@@ -38,10 +62,51 @@ impl UserDataTransferService {
         }
     }
 
+    /// Stop service. While a backup or upload runs it asks first, as an export asks to stop
+    /// playback: Main stops the service and cuts the transfer, Back keeps both.
     pub(crate) fn close(&self, request: &RuntimePlatformRequest) -> HostMessage {
         let _open_guard = self.inner.open_lock.lock().ok();
+        if let Some(question) = self.ask_before_stopping(request) {
+            return identified_transfer_status(question, request);
+        }
         self.end_session();
         identified_transfer_status(transfer_closed_status(), request)
+    }
+
+    fn ask_before_stopping(
+        &self,
+        request: &RuntimePlatformRequest,
+    ) -> Option<RuntimeUserDataTransferStatus> {
+        let mut state = self.inner.state.lock().ok()?;
+        let transferring = state.request_in_flight.is_some();
+        let session = state.session.as_mut()?;
+        if !transferring || session.stop_asked {
+            return None;
+        }
+        session.stop_asked = true;
+        state.request_identity = Some(request.into());
+        transfer_status_for_state(&state, Instant::now())
+    }
+
+    /// Answers the Stop service question: `approved` stops the service, else the card returns.
+    fn answer_stop(&self, approved: bool) -> bool {
+        {
+            let Ok(mut state) = self.inner.state.lock() else {
+                return false;
+            };
+            let Some(session) = state.session.as_mut().filter(|session| session.stop_asked) else {
+                return false;
+            };
+            session.stop_asked = false;
+            if !approved {
+                queue_transfer_status(&mut state);
+                return true;
+            }
+        }
+        let _open_guard = self.inner.open_lock.lock().ok();
+        self.revoke();
+        self.join_restore_worker();
+        true
     }
 
     pub(super) fn start_session(
@@ -79,12 +144,14 @@ impl UserDataTransferService {
                 .lock()
                 .map_err(lock_error)
                 .map_err(OpenError::Failed)?;
-            state.active = true;
-            state.code = Some(code);
-            state.endpoint = Some(endpoint);
-            state.network = Some(network);
-            state.expires_at = Some(Instant::now() + TRANSFER_LIFETIME);
-            state.auth_failures = 0;
+            state.session = Some(OpenSession {
+                code,
+                endpoint,
+                network,
+                expires_at: Instant::now() + TRANSFER_LIFETIME,
+                auth_failures: 0,
+                stop_asked: false,
+            });
             state.request_identity = request.map(TransferIdentity::from);
             if !matches!(state.restore, RestoreState::Restoring { .. }) {
                 state.restore = RestoreState::None;
@@ -117,7 +184,12 @@ impl UserDataTransferService {
 
     fn end_session(&self) {
         self.inner.stop.store(true, Ordering::Release);
-        let pending = clear_session(&self.inner);
+        let pending = self
+            .inner
+            .state
+            .lock()
+            .ok()
+            .and_then(|mut state| end_session_state(&mut state));
         if let Some(pending) = pending {
             super::remove_stage(&pending.staged);
         }
@@ -139,12 +211,18 @@ impl UserDataTransferService {
             Some("encoder_press")
                 if input.get("id").and_then(serde_json::Value::as_str) == Some("main") =>
             {
-                if self.confirm_pending_restore(true) || self.answer_export(true) {
+                if self.confirm_pending_restore(true)
+                    || self.answer_export(true)
+                    || self.answer_stop(true)
+                {
                     return false;
                 }
             }
             Some("button_a") if input.get("pressed") == Some(&serde_json::Value::Bool(true)) => {
-                if self.confirm_pending_restore(false) || self.answer_export(false) {
+                if self.confirm_pending_restore(false)
+                    || self.answer_export(false)
+                    || self.answer_stop(false)
+                {
                     return false;
                 }
             }
@@ -170,36 +248,48 @@ impl UserDataTransferService {
 
     #[cfg(test)]
     pub(crate) fn test_endpoint(&self) -> Option<SocketAddr> {
-        self.inner.state.lock().ok()?.endpoint
+        Some(self.inner.state.lock().ok()?.session.as_ref()?.endpoint)
     }
 
     /// Ends the session's lifetime now, as its deadline passing does.
     #[cfg(test)]
     pub(crate) fn test_end_lifetime(&self) {
-        self.inner.state.lock().unwrap().expires_at = Some(Instant::now());
+        if let Some(session) = self.inner.state.lock().unwrap().session.as_mut() {
+            session.expires_at = Instant::now();
+        }
     }
 
     /// Ends the session's lifetime and the running request's time now, as both running out do.
     #[cfg(test)]
     pub(crate) fn test_end_transfer_time(&self) {
         let mut state = self.inner.state.lock().unwrap();
-        state.expires_at = Some(Instant::now());
+        if let Some(session) = state.session.as_mut() {
+            session.expires_at = Instant::now();
+        }
         state.request_in_flight = None;
     }
 
     #[cfg(test)]
     pub(crate) fn test_code(&self) -> Option<String> {
-        self.inner.state.lock().ok()?.code.clone()
+        Some(self.inner.state.lock().ok()?.session.as_ref()?.code.clone())
     }
 
+    /// The open session's status. Opening a session kept past its deadline by a running transfer
+    /// gives it a new lifetime, as opening an ended one does, so its card offers a code that
+    /// works. The code stays, since a running upload must still match it when it ends.
     fn active_status(
         &self,
         request: Option<&RuntimePlatformRequest>,
     ) -> Option<RuntimeUserDataTransferStatus> {
         let now = Instant::now();
         let mut state = self.inner.state.lock().ok()?;
-        if !state.active || deadline_passed(&state, now) && !outlives_deadline(&state, now) {
+        let past_deadline = deadline_passed(&state, now);
+        if past_deadline && !outlives_deadline(&state, now) {
             return None;
+        }
+        let session = state.session.as_mut()?;
+        if past_deadline {
+            session.expires_at = now + TRANSFER_LIFETIME;
         }
         if let Some(request) = request {
             state.request_identity = Some(request.into());
@@ -271,29 +361,6 @@ impl OpenError {
     fn message(self) -> String {
         match self {
             Self::Unavailable(message) | Self::Failed(message) => message,
-        }
-    }
-}
-
-fn clear_session(inner: &TransferInner) -> Option<PendingRestore> {
-    let Ok(mut state) = inner.state.lock() else {
-        return None;
-    };
-    state.active = false;
-    state.code = None;
-    state.endpoint = None;
-    state.network = None;
-    state.expires_at = None;
-    state.auth_failures = 0;
-    match std::mem::replace(&mut state.restore, RestoreState::None) {
-        RestoreState::Pending(pending) => Some(*pending),
-        RestoreState::Restoring { session } => {
-            state.restore = RestoreState::Restoring { session };
-            None
-        }
-        other => {
-            state.restore = other;
-            None
         }
     }
 }

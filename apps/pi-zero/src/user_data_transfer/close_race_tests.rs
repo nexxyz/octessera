@@ -15,6 +15,12 @@ fn close_request() -> RuntimePlatformRequest {
     )
 }
 
+/// Stop service from the card, answering its question with Main when a transfer runs.
+pub(super) fn stop_service(service: &UserDataTransferService) {
+    service.close(&close_request());
+    service.handle_physical_input(&serde_json::json!({"type": "encoder_press", "id": "main"}));
+}
+
 fn transfer_entries(store: &Path) -> Vec<String> {
     fs::read_dir(store)
         .unwrap()
@@ -75,7 +81,7 @@ fn closing_during_an_upload_never_arms_a_restore() {
         thread::spawn(move || restore_request(&service, "POST", "/restore", &code, &archive))
     };
     wait_for_received_upload(&store, length);
-    service.close(&close_request());
+    stop_service(&service);
     drop(store_guard);
     let (status, body) = uploader.join().unwrap();
 
@@ -102,7 +108,7 @@ fn reopening_while_an_upload_still_finishes_reports_still_closing() {
         thread::spawn(move || restore_request(&service, "POST", "/restore", &code, &archive))
     };
     wait_for_received_upload(&store, length);
-    service.close(&close_request());
+    stop_service(&service);
 
     assert_eq!(
         service.start(),
@@ -134,7 +140,7 @@ fn closing_during_a_mid_body_upload_aborts_it_and_allows_reopening() {
     wait_for_received_upload(&store, 16 * 1024);
 
     let started = Instant::now();
-    service.close(&close_request());
+    stop_service(&service);
     assert!(started.elapsed() < Duration::from_secs(2));
     stream
         .set_read_timeout(Some(Duration::from_secs(5)))
@@ -233,6 +239,45 @@ fn a_bundle_uploaded_across_the_deadline_can_still_be_confirmed() {
     let _ = fs::remove_dir_all(root);
 }
 
+/// Opening Backup / Restore again while an upload outlives the deadline gives the session a new
+/// 15 minutes under the same code: the card's code works and its time is true, and the upload
+/// still finishes.
+#[test]
+fn reopening_past_the_deadline_during_a_transfer_renews_the_same_code() {
+    let (service, root) = restore_service("expiry-reopen");
+    service.start().unwrap();
+    let endpoint = service.test_endpoint().unwrap();
+    let code = service.test_code().unwrap();
+    let store = service.inner.store_dir.clone();
+    let archive = restore_archive(&service, false);
+    let (head, tail) = archive.split_at(16 * 1024);
+    let mut stream = TcpStream::connect(endpoint).unwrap();
+    write!(
+        stream,
+        "POST /restore HTTP/1.1\r\nHost: {endpoint}\r\nX-Octessera-Transfer-Code: {code}\r\nContent-Length: {}\r\n\r\n",
+        archive.len()
+    )
+    .unwrap();
+    stream.write_all(head).unwrap();
+    wait_for_received_upload(&store, head.len() as u64);
+    service.test_end_lifetime();
+
+    let status = service.start_session(None).unwrap();
+    assert_eq!(status.code.as_deref(), Some(code.as_str()));
+    assert_eq!(status.expires_in_seconds, Some(15 * 60));
+
+    stream.write_all(tail).unwrap();
+    let mut response = String::new();
+    stream.read_to_string(&mut response).unwrap();
+    assert!(response.starts_with("HTTP/1.1 202"), "{response}");
+    assert_ne!(
+        restore_request(&service, "GET", "/restore/status", &code, b"").0,
+        410
+    );
+    service.stop();
+    let _ = fs::remove_dir_all(root);
+}
+
 /// A restore staged before the deadline that times out after it reports timed_out, then the
 /// session closes.
 #[test]
@@ -256,11 +301,11 @@ fn a_staged_restore_that_times_out_past_the_deadline_reports_timed_out() {
     assert!(matches!(
         state.restore,
         RestoreState::Finished {
-            status: "timed_out",
+            outcome: RestoreOutcome::TimedOut,
             ..
         }
     ));
-    assert!(state.code.is_none());
+    assert!(state.session.is_none());
     drop(state);
     service.stop();
     let _ = fs::remove_dir_all(root);

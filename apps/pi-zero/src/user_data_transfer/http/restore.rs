@@ -25,8 +25,8 @@ pub(super) fn handle_restore_status(inner: &Arc<TransferInner>, stream: &mut Tcp
             RestoreState::Restoring { session } => {
                 json!({"status":"restoring","session":session})
             }
-            RestoreState::Finished { session, status } => {
-                json!({"status":status,"session":session})
+            RestoreState::Finished { session, outcome } => {
+                json!({"status":outcome.wire_name(),"session":session})
             }
         })
         .unwrap_or_else(|| json!({"status":"unavailable"}));
@@ -157,8 +157,10 @@ pub(super) fn handle_restore_upload(
             return;
         };
         if inner.stop.load(Ordering::Acquire)
-            || !state.active
-            || state.code.as_ref() != Some(&transfer_code)
+            || state
+                .session
+                .as_ref()
+                .is_none_or(|session| session.code != transfer_code)
         {
             drop(state);
             super::remove_stage(&staged);
@@ -185,10 +187,11 @@ pub(super) fn handle_restore_upload(
 
 fn restore_slot_code(inner: &Arc<TransferInner>) -> Option<String> {
     let state = inner.state.lock().ok()?;
-    let available = state.active
-        && matches!(
-            &state.restore,
-            RestoreState::None | RestoreState::Finished { .. }
-        );
-    available.then(|| state.code.clone()).flatten()
+    let available = matches!(
+        &state.restore,
+        RestoreState::None | RestoreState::Finished { .. }
+    );
+    available
+        .then(|| state.session.as_ref().map(|session| session.code.clone()))
+        .flatten()
 }

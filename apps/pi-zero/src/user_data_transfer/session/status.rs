@@ -50,10 +50,14 @@ pub(super) fn transfer_status_for_state(
     state: &TransferState,
     now: Instant,
 ) -> Option<RuntimeUserDataTransferStatus> {
-    let code = state.code.as_ref()?.clone();
-    let endpoint = state.endpoint?;
-    let network = state.network?;
-    let expires_at = state.expires_at?;
+    let OpenSession {
+        code,
+        endpoint,
+        network,
+        expires_at,
+        ..
+    } = state.session.as_ref()?;
+    let (endpoint, network, expires_at) = (*endpoint, *network, *expires_at);
     let remaining = expires_at.saturating_duration_since(now);
     let expires_in_seconds = remaining
         .as_secs()
@@ -63,13 +67,19 @@ pub(super) fn transfer_status_for_state(
         RuntimeUserDataTransferPhase::ConfirmRestore
     } else if matches!(state.export, ExportGate::Asking { answer: None, .. }) {
         RuntimeUserDataTransferPhase::ConfirmExport
+    } else if state
+        .session
+        .as_ref()
+        .is_some_and(|session| session.stop_asked)
+    {
+        RuntimeUserDataTransferPhase::ConfirmStop
     } else {
         RuntimeUserDataTransferPhase::Ready
     };
     Some(RuntimeUserDataTransferStatus {
         phase,
         url: Some(format!("http://{}:{}", network.address, endpoint.port())),
-        code: Some(code),
+        code: Some(code.clone()),
         expires_in_seconds: Some(expires_in_seconds),
     })
 }

@@ -1,5 +1,5 @@
 use super::http_protocol::{read_request, respond};
-use super::session::deadline_passed;
+use super::session::{deadline_passed, stop_if_asked_and_idle};
 use super::*;
 use std::io;
 use std::net::{IpAddr, Ipv4Addr, SocketAddr, TcpListener, TcpStream};
@@ -22,7 +22,7 @@ pub(super) fn run_server(inner: Arc<TransferInner>, listener: TcpListener) {
         if !inner
             .state
             .lock()
-            .map(|state| state.active)
+            .map(|state| state.session.is_some())
             .unwrap_or(false)
         {
             break;
@@ -126,17 +126,26 @@ fn handle_connection(inner: &Arc<TransferInner>, stream: &mut TcpStream) {
 }
 
 /// The authorized backup or upload in flight, which the session's deadline lets finish; it ends
-/// when this drops, even on a panic.
+/// when this drops, even on a panic. Ending while `Stop service?` is asked stops the service.
 struct InFlight<'a>(&'a TransferInner);
 
 impl Drop for InFlight<'_> {
     fn drop(&mut self) {
-        let mut state = self
-            .0
-            .state
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
-        state.request_in_flight = None;
+        let stop_asked = {
+            let mut state = self
+                .0
+                .state
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            state.request_in_flight = None;
+            state
+                .session
+                .as_ref()
+                .is_some_and(|session| session.stop_asked)
+        };
+        if stop_asked {
+            stop_if_asked_and_idle(self.0);
+        }
     }
 }
 
@@ -153,13 +162,13 @@ fn authorized(inner: &Arc<TransferInner>, candidate: Option<&String>, transfer: 
     if deadline_passed(&state, Instant::now()) {
         return false;
     }
-    let valid = match (state.active, state.code.as_deref()) {
-        (true, Some(expected)) => constant_time_equal(expected.as_bytes(), candidate.as_bytes()),
-        _ => false,
+    let Some(session) = state.session.as_mut() else {
+        return false;
     };
+    let valid = constant_time_equal(session.code.as_bytes(), candidate.as_bytes());
     if !valid {
-        state.auth_failures = state.auth_failures.saturating_add(1);
-        if state.auth_failures >= MAX_AUTH_FAILURES {
+        session.auth_failures = session.auth_failures.saturating_add(1);
+        if session.auth_failures >= MAX_AUTH_FAILURES {
             drop(state);
             if let Some(pending) = super::revoke_inner(inner) {
                 super::remove_stage(&pending.staged);
@@ -181,7 +190,7 @@ fn peer_allowed(inner: &Arc<TransferInner>, peer: SocketAddr) -> bool {
         .state
         .lock()
         .ok()
-        .and_then(|state| state.network)
+        .and_then(|state| state.session.as_ref().map(|session| session.network))
         .is_some_and(|network| matches!(peer.ip(), IpAddr::V4(ip) if network.contains(ip)))
 }
 
@@ -190,7 +199,12 @@ fn expected_host(inner: &Arc<TransferInner>) -> String {
         .state
         .lock()
         .ok()
-        .and_then(|state| state.endpoint.zip(state.network))
+        .and_then(|state| {
+            state
+                .session
+                .as_ref()
+                .map(|session| (session.endpoint, session.network))
+        })
         .map(|(endpoint, network)| format!("{}:{}", network.address, endpoint.port()))
         .unwrap_or_else(|| format!("0.0.0.0:{TRANSFER_PORT}"))
 }
