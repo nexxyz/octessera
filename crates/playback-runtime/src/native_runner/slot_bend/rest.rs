@@ -1,8 +1,8 @@
 //! Bends coming to rest: Panic, a patch load, Reset, Clone, a Bend lane switched off and a
-//! keyboard's Reset All Controllers put a slot's bend back where it starts, Stop drops an internal
-//! slot's lane bend, and Panic sends every bend again for gear that lost it.
+//! keyboard's Reset All Controllers put a slot's bend back where it starts, Stop takes an internal
+//! slot's lane bend back to its own bend, and Panic sends every bend again for gear that lost it.
 
-use super::bend_wire::cc_pair;
+use super::bend_wire::send_bend;
 use super::CENTER;
 use crate::native_runner::{InstrumentType, NativeRunner};
 use platform_core::INSTRUMENT_COUNT;
@@ -14,33 +14,22 @@ impl NativeRunner {
         self.queue_slot_bends();
     }
 
-    /// Stop: every internal slot drops its Link Bend lane's tile bend, and its engine slot goes
-    /// back to its own bend. Send MIDI's copy keeps the tile's bend, as external MIDI does, until
-    /// the slot's bend moves again; a MIDI Inst. keeps its lane bend.
+    /// Stop: every internal slot drops its Link Bend lane's tile bend, and its engine slot and
+    /// Send MIDI's copy go back to its own bend; a MIDI Inst. keeps its lane bend. The pair goes
+    /// even when it matches what was sent, as Stop drops engine events still waiting to play.
     pub(in crate::native_runner) fn rest_internal_lane_bends(&mut self) {
         for slot in 0..INSTRUMENT_COUNT {
-            let internal = match self.instruments[slot].kind {
-                InstrumentType::Synth
-                | InstrumentType::Sampler
-                | InstrumentType::Fm
-                | InstrumentType::Pluck
-                | InstrumentType::Drum => true,
-                InstrumentType::Midi | InstrumentType::MidiDrum | InstrumentType::None => false,
-            };
+            let (want, internal) = self.wanted_bend(slot, self.slot_bend_fraction(slot));
             if !internal || self.slot_bends.lane[slot].take().is_none() {
                 continue;
             }
-            let (want, _) = self.wanted_bend(slot, self.slot_bend_fraction(slot));
-            let Some(sent) = self.slot_bends.sent[slot]
-                .filter(|sent| (sent.external, sent.channel) == (want.external, want.channel))
-            else {
+            let place = (want.external, want.channel);
+            if self.slot_bends.sent[slot].is_none_or(|sent| (sent.external, sent.channel) != place)
+            {
                 continue;
-            };
-            if sent.position != want.position {
-                self.pending_note_offs
-                    .audio
-                    .extend(cc_pair(want.channel, want.position));
             }
+            let pending = &mut self.pending_note_offs;
+            send_bend(want, true, &mut pending.audio, &mut pending.midi);
             self.slot_bends.sent[slot] = Some(want);
         }
     }

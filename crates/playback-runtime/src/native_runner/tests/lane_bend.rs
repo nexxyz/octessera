@@ -285,7 +285,8 @@ fn stop(runner: &mut NativeRunner, path: &str) -> Vec<RunnerMessage> {
             messages
         }
         "host" => runner.send(HostMessage::TransportStop).unwrap(),
-        _ => runner.send(HostMessage::MidiRealtimeStop).unwrap(),
+        "midi stop" => runner.send(HostMessage::MidiRealtimeStop).unwrap(),
+        other => unreachable!("{other}"),
     };
     messages.extend(runner.messages_without_snapshot().unwrap());
     assert_eq!(
@@ -302,8 +303,8 @@ fn no_midi_bend(messages: &[RunnerMessage]) -> bool {
     (0..16).all(|channel| midi_bends_on(messages, channel) == 0)
 }
 
-/// Stop, from every path, takes an internal slot's lane bend back to its own bend without a
-/// Send MIDI copy, and nothing follows later; after Play the next tile bends again.
+/// Stop, from every path, takes an internal slot's lane bend back to its own bend, on the engine
+/// and on its Send MIDI copy, and nothing follows later; after Play the next tile bends again.
 #[test]
 fn stop_drops_an_internal_slots_lane_bend_and_the_next_tile_after_play_bends_again() {
     use super::bend_rest::mirrored_msbs;
@@ -319,7 +320,7 @@ fn stop_drops_an_internal_slots_lane_bend_and_the_next_tile_after_play_bends_aga
             Some(bend_position(0.0)),
             "{path}: {stopped:?}"
         );
-        assert!(mirrored_msbs(&stopped).is_empty(), "{path}: {stopped:?}");
+        assert_eq!(mirrored_msbs(&stopped), [64], "{path}: {stopped:?}");
         assert!(no_midi_bend(&stopped), "{path}: {stopped:?}");
         runner.queue_slot_bends();
         let later = runner.messages_without_snapshot().unwrap();
@@ -339,6 +340,28 @@ fn stop_drops_an_internal_slots_lane_bend_and_the_next_tile_after_play_bends_aga
     }
 }
 
+/// With the Bend row at 50, Stop takes the lane's bend back to the row's bend, not to center.
+#[test]
+fn stop_takes_an_internal_slots_lane_bend_back_to_its_bend_row() {
+    use super::bend_rest::mirrored_msbs;
+    use super::bend_strip::{bend_events_on, position};
+    use realtime_engine::synth::bend_position;
+    let mut runner = internal_lane_runner();
+    runner.instruments[0].bend_pct = 50;
+    runner.queue_slot_bends();
+    let row = runner.messages_without_snapshot().unwrap();
+    assert_eq!(position(&bend_events_on(&row, 0)), Some(bend_position(6.0)));
+    let lane = position(&bend_events_on(&tap(&mut runner), 0)).unwrap();
+    assert_ne!(lane, bend_position(6.0));
+    let stopped = stop(&mut runner, "host");
+    assert_eq!(
+        position(&bend_events_on(&stopped, 0)),
+        Some(bend_position(6.0)),
+        "{stopped:?}"
+    );
+    assert_eq!(mirrored_msbs(&stopped), [96], "{stopped:?}");
+}
+
 /// Stop leaves a MIDI Inst. slot's lane bend on its channel: no bend goes out, then or later.
 #[test]
 fn stop_keeps_a_midi_inst_slots_lane_bend_and_sends_no_bend() {
@@ -352,10 +375,34 @@ fn stop_keeps_a_midi_inst_slots_lane_bend_and_sends_no_bend() {
     }
 }
 
-/// An internal slot whose Send MIDI copy carries its lane bend: Stop sends MIDI out no bend.
+/// An internal slot whose Send MIDI copy carries its lane bend: Send MIDI All on slot 0, Bend
+/// Range 12, and the top row's tile bent the copy.
+fn send_midi_lane_rig() -> super::midi_drum::Rig {
+    let mut rig = super::midi_drum::Rig::new("synth");
+    rig.runner.instruments[0].bend_range = 12;
+    rig.runner.midi.respond_to_start_stop = true;
+    rig.runner.layers[0].link.y.bend.enabled = true;
+    rig.runner.rebuild_menu();
+    rig.turn("midi.sendInstruments", 1);
+    rig.press(2, 7);
+    let sent = std::mem::take(&mut rig.host.midi_messages);
+    let bend = sent.iter().rev().find(|bytes| is_bend(bytes));
+    assert!(
+        bend.is_some_and(|bytes| bytes[..] != MIDI_CENTER),
+        "the copy bends: {sent:?}"
+    );
+    rig
+}
+
+const MIDI_CENTER: [u8; 3] = [0xE0, 0, 64];
+
+fn is_bend(bytes: &[u8]) -> bool {
+    bytes.first().is_some_and(|status| status & 0xF0 == 0xE0)
+}
+
+/// Stop, from every path, sends an internal slot's Send MIDI copy its own bend, center here.
 #[test]
-fn stop_sends_no_midi_bend_for_an_internal_slots_send_midi_copy() {
-    let is_bend = |bytes: &Vec<u8>| bytes.first().is_some_and(|status| status & 0xF0 == 0xE0);
+fn stop_sends_an_internal_slots_send_midi_copy_its_own_bend() {
     for stop in [
         HostMessage::TransportStop,
         HostMessage::MidiRealtimeStop,
@@ -364,15 +411,7 @@ fn stop_sends_no_midi_bend_for_an_internal_slots_send_midi_copy() {
             request_snapshot: None,
         },
     ] {
-        let mut rig = super::midi_drum::Rig::new("synth");
-        rig.runner.instruments[0].bend_range = 12;
-        rig.runner.midi.respond_to_start_stop = true;
-        rig.runner.layers[0].link.y.bend.enabled = true;
-        rig.runner.rebuild_menu();
-        rig.turn("midi.sendInstruments", 1);
-        rig.press(2, 7);
-        let sent = std::mem::take(&mut rig.host.midi_messages);
-        assert!(sent.iter().any(is_bend), "the copy bends: {sent:?}");
+        let mut rig = send_midi_lane_rig();
         let fn_stop = matches!(stop, HostMessage::DeviceInput { .. });
         rig.runtime
             .dispatch_host_message(stop, &mut rig.runner, &mut rig.host)
@@ -396,6 +435,31 @@ fn stop_sends_no_midi_bend_for_an_internal_slots_send_midi_copy() {
             RuntimeTransportState::Stopped
         );
         let stopped = std::mem::take(&mut rig.host.midi_messages);
-        assert!(!stopped.iter().any(is_bend), "{stopped:?}");
+        let bends: Vec<_> = stopped.iter().filter(|bytes| is_bend(bytes)).collect();
+        assert_eq!(bends, [&MIDI_CENTER.to_vec()], "{stopped:?}");
+    }
+}
+
+/// After Stop, a Type change to MIDI Drum or Bend Range 0 leaves the Send MIDI copy at center.
+#[test]
+fn after_stop_a_type_or_bend_range_change_leaves_the_send_midi_copy_at_center() {
+    for (key, detents) in [("instruments.0.type", 6), ("instruments.0.bendRange", -12)] {
+        let mut rig = send_midi_lane_rig();
+        rig.runtime
+            .dispatch_host_message(HostMessage::TransportStop, &mut rig.runner, &mut rig.host)
+            .unwrap();
+        rig.turn(key, detents);
+        let slot = &rig.runner.instruments[0];
+        assert!(
+            slot.kind == InstrumentType::MidiDrum || slot.bend_range == 0,
+            "{key}"
+        );
+        let after = std::mem::take(&mut rig.host.midi_messages);
+        let last = after.iter().rev().find(|bytes| is_bend(bytes));
+        assert_eq!(
+            last.map(Vec::as_slice),
+            Some(&MIDI_CENTER[..]),
+            "{key}: {after:?}"
+        );
     }
 }
