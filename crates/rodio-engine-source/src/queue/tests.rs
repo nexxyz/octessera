@@ -206,6 +206,65 @@ fn panic_is_prioritized_and_cancels_older_musical_events() {
     ));
 }
 
+/// The rule playback-runtime's tests model the engine with (`engine_messages_after_silences`):
+/// of the musical events the audio thread has not taken yet, a note, a tile hit and a CC alike,
+/// only those sent after the last AllNotesOff are played.
+#[test]
+fn only_musical_events_sent_after_the_last_all_notes_off_are_played() {
+    let note_on = |note| EngineEvent::NoteOn {
+        instrument_slot: 0,
+        note,
+        velocity: 100,
+        duration_ms: 100,
+        at: None,
+    };
+    let note_off = |note| EngineEvent::NoteOff {
+        instrument_slot: 0,
+        note,
+        at: None,
+    };
+    let cc = |value| EngineEvent::Cc {
+        instrument_slot: 0,
+        controller: 1,
+        value,
+        at: None,
+    };
+    let hit = |velocity| EngineEvent::TileHit {
+        instrument_slot: 1,
+        voice: 0,
+        tile: 3,
+        pitch_cents: 0,
+        velocity,
+        at: None,
+    };
+    let (sender, mut receiver) = event_queue();
+    for event in [note_on(60), cc(10), hit(100), note_off(60)] {
+        sender.send(event).unwrap();
+    }
+    sender.send(EngineEvent::AllNotesOff).unwrap();
+    for event in [cc(20), note_on(61), hit(0)] {
+        sender.send(event).unwrap();
+    }
+    sender.send(EngineEvent::AllNotesOff).unwrap();
+    for event in [note_off(62), cc(30), hit(90)] {
+        sender.send(event).unwrap();
+    }
+    let received = std::iter::from_fn(|| receiver.try_recv().ok()).collect::<Vec<_>>();
+    assert!(
+        matches!(
+            received.as_slice(),
+            [
+                EngineEvent::AllNotesOff,
+                EngineEvent::NoteOff { note: 62, .. },
+                EngineEvent::Cc { value: 30, .. },
+                EngineEvent::TileHit { velocity: 90, .. },
+            ]
+        ),
+        "{} events played",
+        received.len()
+    );
+}
+
 #[test]
 fn structural_and_musical_events_share_sequence_order() {
     let (sender, mut receiver) = event_queue();

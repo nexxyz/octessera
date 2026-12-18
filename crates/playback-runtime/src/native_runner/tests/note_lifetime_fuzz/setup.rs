@@ -126,8 +126,14 @@ impl Rng {
     }
 }
 
-/// Behaviors that animate their tiles on their own; each seed gives the last layer one.
-const WANDERERS: [NativeBehavior; 12] = [
+/// Behaviors that animate their tiles on their own; each seed gives the last layer one. It plays
+/// its slot directly, not scanning, so the pattern behaviors, which redraw their tiles when a
+/// resync restarts them, show what a resync does to a direct layer's notes.
+const WANDERERS: [NativeBehavior; 16] = [
+    NativeBehavior::Euclid,
+    NativeBehavior::Groove,
+    NativeBehavior::Ostinato,
+    NativeBehavior::Clave,
     NativeBehavior::Bounce,
     NativeBehavior::Bubbles,
     NativeBehavior::Ant,
@@ -149,7 +155,9 @@ const WANDERERS: [NativeBehavior; 12] = [
 /// play Keys on slots 2 and 3, layer 4 the plain Keys layer, 5 an overdubbing Looper on the MIDI
 /// Inst., 6 a two-page Sequencer scanning slot 1 in poly lanes, 7 a dark, unspawning Life on the
 /// FM with Note Preview off, so its next step plays what a press changed, and 8 a seed's
-/// self-animating behavior on slot 7. Layer 2 is the only layer on its Hold Synth. Layer 1 scans
+/// self-animating behavior on slot 7, whose Y Bend lane bends the slot by each tile's row, and
+/// the MIDI Inst. while a Stop points its taps there. Layer 2 is the only layer on its Hold
+/// Synth. Layer 1 scans
 /// slot 1 with Note Preview at step quantize, in poly lanes on poly seeds, else in mono lanes with
 /// a seed's Sections on even seeds, a seed's Delay Stamp waiting on two tiles in three of its scan;
 /// on the other seeds it plays Keys on the FM, whose Off waits
@@ -159,8 +167,9 @@ const WANDERERS: [NativeBehavior; 12] = [
 /// with Notes Thru on, so keyboard keys reach the MIDI Inst. too, and the schedule turns it off
 /// and on again while keys are down. Every layer is seeded, so each draws its own random stream
 /// whichever layer is selected. On a seed in three some of layers 1, 2, 3, the Looper and the
-/// Sequencer play note stamps on part of their tiles.
-pub(super) fn fuzz_runner(seed: u64) -> NativeRunner {
+/// Sequencer play note stamps on part of their tiles. Returns the runner, stopped, and what its
+/// Stop and the lane's menu edit sent, for the sinks to hear.
+pub(super) fn fuzz_runner(seed: u64) -> (NativeRunner, Vec<RunnerMessage>) {
     let mut runner = NativeRunner::new(NativeRunnerConfig {
         behavior_id: "keys".into(),
         ..NativeRunnerConfig::default()
@@ -320,9 +329,15 @@ pub(super) fn fuzz_runner(seed: u64) -> NativeRunner {
         runner.layers[layer].engine.set_mapping_config(mapping);
     }
     runner.skip_startup_splash();
-    runner.send(HostMessage::TransportStop).unwrap();
+    let mut messages = runner.send(HostMessage::TransportStop).unwrap();
+    // The wanderer bends its slot by each tile's row, so Stop has a lane bend to take back.
+    runner.select_active_layer(WANDERER).unwrap();
+    let lane = format!("layers.{WANDERER}.link.y.bend.enabled");
+    super::changes::menu_bool(&mut runner, &lane, true);
+    runner.select_active_layer(0).unwrap();
+    messages.extend(runner.messages_without_snapshot().unwrap());
     runner.rebuild_menu();
-    runner
+    (runner, messages)
 }
 
 fn new_behavior(runner: &mut NativeRunner, layer: usize, behavior: NativeBehavior, config: Value) {

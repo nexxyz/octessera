@@ -101,6 +101,7 @@ mod platform;
 mod preset_case;
 mod recording;
 mod sampler;
+mod silence_fence;
 mod startup_menu;
 mod store;
 mod store_load_admission;

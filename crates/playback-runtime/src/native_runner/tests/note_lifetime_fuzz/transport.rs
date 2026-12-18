@@ -2,7 +2,9 @@
 //! stopped or paused, a key let up then, and Play again.
 
 use super::super::*;
+use super::bends::sends_midi_bend;
 use super::changes::CHANGED;
+use super::setup::WANDERER_SLOT;
 use super::Run;
 use crate::native_runner::held_keys::KeyEvent;
 use std::collections::BTreeSet;
@@ -15,17 +17,28 @@ impl Run {
     /// no key stays held nor any live key down, the internal audio is silenced and All Notes Off
     /// goes to every MIDI channel that sounded since the last Stop, on the wire too. Time passes
     /// stopped, a keyboard key comes up, which strikes nothing, a Keys tile is pressed, and on
-    /// Play only a Note Preview press still under its finger sounds.
+    /// Play only a Note Preview press still under its finger sounds. A MIDI Stop on the wire
+    /// comes once the echo window of Octessera's own Stop has passed, so every Stop lands and
+    /// ends the notes the wanderer's taps left on the MIDI Inst.
     pub(super) fn stop(&mut self, at: &str, step: usize, midi: bool) {
         self.ensure_playing(at);
+        let mut waited = 0;
+        while midi && self.wire.as_ref().is_some_and(|wire| wire.echoes(0xFC)) {
+            assert!(waited < 1000, "{at}: the echo window never passed");
+            self.pulse(&format!("{at}echo{waited}"));
+            waited += 1;
+        }
+        self.bend_a_row(at);
+        self.bend_the_lane(at, step);
+        let midi_lane_bent = self.bend_the_midi_lane(at, step);
+        let (bends, lane_bent) = self.own_bends_after_stop();
+        let midi_bends = self.sinks.bends.midi_bends();
+        let wired = self.wire.as_ref().map(|wire| wire.sent.len());
         let sounded = if self.runner.midi.enabled {
             self.runner.transport.midi_channels_sounded
         } else {
             0
         };
-        self.bend_a_row(at);
-        let bends = self.engine_bends();
-        let wired = self.wire.as_ref().map(|wire| wire.sent.len());
         let messages = match (&mut self.wire, midi) {
             (Some(wire), true) => {
                 let messages = wire.midi_realtime(&mut self.runner, 0xFC);
@@ -38,15 +51,31 @@ impl Run {
         if self.wire.is_none() || !midi {
             self.hear(at, &messages);
         }
-        if self.runner.transport.transport != RuntimeTransportState::Stopped {
-            return;
-        }
+        assert_eq!(
+            self.runner.transport.transport,
+            RuntimeTransportState::Stopped,
+            "{at}: Stop does not land"
+        );
         self.counts.stops += 1;
+        self.counts.lane_stops += usize::from(lane_bent);
+        self.counts.midi_lane_stops += usize::from(midi_lane_bent);
+        assert_eq!(
+            self.sinks.bends.midi_bends(),
+            midi_bends,
+            "{at}: Stop leaves a MIDI Inst. at the bend its lane held"
+        );
+        // The runner's MIDI out carries the MIDI Inst.'s bends only; a Send MIDI copy's bend
+        // leaves through the engine's copy, so on a channel the two share only the copy moves.
+        assert!(
+            !messages.iter().any(sends_midi_bend),
+            "{at}: Stop sends a MIDI Inst. bend, where a MIDI Inst. keeps its lane bend"
+        );
         assert_eq!(
             self.engine_bends(),
             bends,
             "{at}: Stop leaves each engine slot and its Send MIDI copy at its own bend"
         );
+        self.point_the_wanderer(at, WANDERER_SLOT);
         self.assert_after_stop(at, &messages, sounded);
         self.unsettle(true);
         self.idle(at);
@@ -98,16 +127,25 @@ impl Run {
         let note = 48 + self.rng.below(24) as u8;
         self.notes_in(at, channel, note, 100);
         let rings = self.ringing_keys();
+        let (kept, ended) = self.paused_voices(&rings);
+        let arps = self.arp_voices();
+        let from = self.sinks.started.len();
         self.input(at, json!({ "type": "button_s", "pressed": true }));
         if self.runner.transport.transport != RuntimeTransportState::Paused {
             return;
         }
         self.counts.pauses += 1;
         self.assert_rings(&format!("{at} Pause"), &rings);
+        self.assert_rings_out(&format!("{at} Pause"), (from, &arps), &kept, &ended);
         self.unsettle(true);
         self.idle(at);
         self.assert_rings(&format!("{at} Pause later"), &rings);
+        self.assert_rings_out(&format!("{at} Pause later"), (from, &arps), &kept, &ended);
         let own = self.keys_only_held_by(channel, note);
+        let others = self.voices_of(|key| !own.contains(key));
+        let own_voices = self.voices_of(|key| own.contains(key));
+        let arps = self.arp_voices();
+        let from = self.sinks.started.len();
         self.notes_in(at, channel, note, 0);
         let held = self.holding_keys();
         let kept = own
@@ -118,6 +156,9 @@ impl Run {
             kept.is_empty(),
             "{at}: a keyboard key let up while paused leaves {kept:?} held"
         );
+        let ended = own_voices.difference(&others).cloned().collect();
+        let none = BTreeSet::new();
+        self.assert_rings_out(&format!("{at} key-up"), (from, &arps), &none, &ended);
         let before = self.fingerprints();
         self.change();
         self.unsettle_changed(&before);
@@ -248,6 +289,89 @@ impl Run {
                         == 1
             })
             .collect()
+    }
+
+    /// The voices the held keys sound before Pause: the held notes of `rings` sounding now, which
+    /// ring on, and the voices only the other keys sound, which Pause ends.
+    fn paused_voices(
+        &self,
+        rings: &BTreeSet<(u8, u8, Option<u8>)>,
+    ) -> (BTreeSet<String>, BTreeSet<String>) {
+        let kept = self.voices_of(|key| rings.contains(key));
+        let ended = self.voices_of(|key| !rings.contains(key));
+        let ringing = kept
+            .difference(&ended)
+            .filter(|voice| self.sinks.open_count(voice) > 0)
+            .cloned()
+            .collect();
+        (ringing, ended.difference(&kept).cloned().collect())
+    }
+
+    /// The voices the held keys `keys` picks sound.
+    fn voices_of(&self, keys: impl Fn(&(u8, u8, Option<u8>)) -> bool) -> BTreeSet<String> {
+        (0..INSTRUMENT_COUNT as u8)
+            .flat_map(|slot| {
+                let held = self.runner.held_keys.keys_of(slot).into_iter();
+                held.filter(|(_, _, holds, ..)| *holds)
+                    .map(move |(pitch, sound, ..)| ((slot, pitch, sound.pad()), sound))
+            })
+            .filter(|(key, _)| keys(key))
+            .map(|(_, sound)| super::voice_name(&sound))
+            .collect()
+    }
+
+    /// The lanes an Arp's turns sound on while paused, as voice name prefixes: those of the slots
+    /// a layer whose Arp is on plays with a live key down, and their MIDI channel. Send MIDI
+    /// copies leave through the runtime, not the runner's MIDI out the sinks hear.
+    fn arp_voices(&self) -> Vec<String> {
+        let runner = &self.runner;
+        let mut lanes = Vec::new();
+        for (layer, _) in runner.live_key_fingers() {
+            let link = &runner.layers[layer].link;
+            if link.arp.mode == ArpMode::None {
+                continue;
+            }
+            for slot in [link.live_slot, link.activate.slot] {
+                lanes.extend([format!("a{slot}."), format!("t{slot}.")]);
+                let instrument = runner.instruments.get(slot);
+                let channel = instrument.and_then(|instrument| instrument.midi_output_channel());
+                lanes.extend(channel.map(|channel| format!("m{channel}.")));
+            }
+        }
+        lanes
+    }
+
+    /// What went out since the sinks' start `from` while paused: no voice started but an Arp's
+    /// turn on a lane in `arps`, every voice in `ended` has no held note sounding, and every
+    /// voice in `kept` still sounds one.
+    fn assert_rings_out(
+        &self,
+        at: &str,
+        (from, arps): (usize, &[String]),
+        kept: &BTreeSet<String>,
+        ended: &BTreeSet<String>,
+    ) {
+        let started = self.sinks.started[from..]
+            .iter()
+            .filter(|voice| !arps.iter().any(|lane| voice.starts_with(lane.as_str())))
+            .collect::<Vec<_>>();
+        assert!(started.is_empty(), "{at}: paused, {started:?} start");
+        let sounding = ended
+            .iter()
+            .filter(|voice| self.sinks.open_count(voice) > 0)
+            .collect::<Vec<_>>();
+        assert!(
+            sounding.is_empty(),
+            "{at}: paused, {sounding:?} sound on, which no live key holds"
+        );
+        let cut = kept
+            .iter()
+            .filter(|voice| self.sinks.open_count(voice) == 0)
+            .collect::<Vec<_>>();
+        assert!(
+            cut.is_empty(),
+            "{at}: paused, {cut:?} end, which live keys hold"
+        );
     }
 
     /// Stop cuts: no key stays held, nor any live key down, a finger's or a keyboard's; and

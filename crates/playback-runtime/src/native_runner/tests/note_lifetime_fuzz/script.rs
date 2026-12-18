@@ -19,8 +19,9 @@ const FRAME_CHECKS: usize = 3;
 fn play(seed: u64, selected: usize, pace: Pace) -> (Sinks, usize) {
     let mut folds = 0;
     let origin = std::time::Instant::now();
+    let (runner, setup) = fuzz_runner(seed);
     let mut run = Run {
-        runner: fuzz_runner(seed),
+        runner,
         sinks: Sinks::default(),
         rng: Rng(seed.wrapping_mul(0x9e37_79b9_7f4a_7c15) | 1),
         reads: Rng(super::setup::seed_option(seed, 8, u64::MAX) | 1),
@@ -56,6 +57,7 @@ fn play(seed: u64, selected: usize, pace: Pace) -> (Sinks, usize) {
         stage: "start".into(),
     };
     run.runner.test_set_display_time(run.clock);
+    run.hear("setup", &setup);
     if run.external {
         run.runner.transport.sync_source = SyncSource::External;
     }
@@ -136,21 +138,38 @@ fn play(seed: u64, selected: usize, pace: Pace) -> (Sinks, usize) {
         stalls == 0 || late > 0,
         "seed {seed}: {stalls} external stalls strike nothing in their last beat before its last pulse"
     );
-    // Every run stops, pauses with an edit at rest, restarts and resyncs, and checks what each
-    // lets go of.
+    // Every run stops, pauses with an edit at rest, restarts and resyncs, the Looper included,
+    // and checks what each lets go of. The Looper lands with a replayed key held but on the
+    // stalling run, where another layer's key on the Sampler may share the replay's pitch and pad
+    // and end it first.
     let Counts {
         stops,
+        lane_stops,
+        midi_lane_stops,
         pauses,
         paused_edits,
         starts,
         continues,
         resyncs,
+        looper_restarts,
+        looper_resyncs,
         ..
     } = run.counts;
     assert!(
-        stops > 0 && pauses > 0 && paused_edits > 0 && starts > 0 && continues > 0 && resyncs > 0,
-        "seed {seed}: {stops} Stops, {pauses} Pauses with {paused_edits} edits at rest, \
-         {starts} MIDI Starts, {continues} Continues and {resyncs} resyncs checked"
+        stops > 0
+            && lane_stops > 0
+            && midi_lane_stops > 0
+            && pauses > 0
+            && paused_edits > 0
+            && starts > 0
+            && continues > 0
+            && resyncs > 0
+            && looper_restarts > 0
+            && (looper_resyncs > 0 || pace == Pace::Stalling),
+        "seed {seed}: {stops} Stops, {lane_stops} of them on a lane bend, {midi_lane_stops} on a MIDI Inst. lane bend, {pauses} Pauses with \
+         {paused_edits} edits at rest, {starts} MIDI Starts, {continues} Continues and \
+         {resyncs} resyncs checked, {looper_restarts} of them restarting the Looper, \
+         {looper_resyncs} landing with a replayed key held"
     );
     run.stage = "arp tiles".into();
     run.step = STEPS;
@@ -345,10 +364,11 @@ fn sounds_alike(voice: &str, voices: &Voices, other: &Voices) -> bool {
             .all(|((word, when), (other, at))| word == other && when.abs_diff(*at) <= 2)
 }
 
-/// Seeds 1-12, or those `OCTESSERA_FUZZ_SEEDS` names: one seed, or a range such as `1-200`.
+/// Seeds 1-16, one per wanderer, or those `OCTESSERA_FUZZ_SEEDS` names: one seed, or a range
+/// such as `1-200`.
 fn seeds() -> std::ops::RangeInclusive<u64> {
     let Ok(seeds) = std::env::var("OCTESSERA_FUZZ_SEEDS") else {
-        return 1..=12;
+        return 1..=16;
     };
     let number = |text: &str| text.trim().parse::<u64>().expect("OCTESSERA_FUZZ_SEEDS");
     match seeds.split_once('-') {

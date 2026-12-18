@@ -108,7 +108,7 @@ impl Run {
         }
     }
 
-    fn shown(&self, layer: usize) -> Shown {
+    pub(super) fn shown(&self, layer: usize) -> Shown {
         let engine = &self.runner.layers[layer].engine;
         Shown {
             tiles: engine.model().unwrap().tiles.try_into().unwrap(),

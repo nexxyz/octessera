@@ -50,7 +50,7 @@ impl Run {
             10 => self.chord(&at),
             14 => self.midi_start_or_continue(&at, true),
             15 => self.midi_start_or_continue(&at, false),
-            16 => self.resync(&at, false),
+            16 => self.resync(&at, false, None),
             _ => {}
         }
     }

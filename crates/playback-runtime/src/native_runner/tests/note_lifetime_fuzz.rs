@@ -28,9 +28,12 @@
 //! a resync, by Shift + Play on an external clock or the Rate page, at least once: right after
 //! an external Start the keys held are exactly those live keys hold; right after Stop and Panic
 //! no key is held, Stop silences the internal audio and sends All Notes Off on each MIDI channel
-//! that sounded, on the wire too, and Panic hands the host its Panic; Pause keeps exactly the
-//! keys a live key down on a layer without an Arp holds, also while time passes, and a key let up
-//! then ends them. Clear Loop under a keyboard key for the replayed pad ends the Sampler's sample. An
+//! that sounded, on the wire too, and Panic hands the host its Panic; Stop takes the wanderer's
+//! Bend lane bend back to its slot's own bend but leaves a MIDI Inst. at its lane bend, sending it
+//! no bend; a Rate resync of the Looper lets go, by its next step, every key it held that the
+//! restart leaves dark; Pause keeps exactly the keys a live key down on a
+//! layer without an Arp holds, also while time passes, and a key let up then ends them, and what
+//! goes out agrees: nothing starts while paused, those keys' notes sound on and the others' end. Clear Loop under a keyboard key for the replayed pad ends the Sampler's sample. An
 //! Off row sent nowhere or to another instrument, and Prob Note Off with every
 //! trigger dropped, leave keys sounding by design until the drain that puts them back; otherwise
 //! every layer keeps its Off row on note off, on the instrument its other rows play, and scans in
@@ -45,7 +48,7 @@
 //! patch load moves them off that.
 //!
 //! `OCTESSERA_FUZZ_SEEDS` runs one seed (`7`) or a range of them (`1-200`) instead of seeds
-//! 1-12.
+//! 1-16, one per wanderer.
 
 mod alone;
 mod bends;
@@ -180,6 +183,10 @@ struct Counts {
     /// Stops and Pauses that took, whose checks ran.
     stops: usize,
     pauses: usize,
+    /// Stops that found the wanderer's slot held away from center by its Bend lane.
+    lane_stops: usize,
+    /// Stops that found the MIDI Inst.'s channel held away from its own bend by a lane.
+    midi_lane_stops: usize,
     /// Stops after which the wire owed All Notes Off on some channel.
     wired_stops: usize,
     /// MIDI Starts and Continues while playing, resyncs that landed, and edits while paused.
@@ -187,6 +194,10 @@ struct Counts {
     continues: usize,
     resyncs: usize,
     paused_edits: usize,
+    /// Resyncs that restarted the Looper, whose let-go check ran, and those of them that landed
+    /// with a replayed key held.
+    looper_restarts: usize,
+    looper_resyncs: usize,
 }
 
 /// A failure names the seed, the selected layer, where the script was and the last sink lines.

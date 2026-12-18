@@ -34,8 +34,34 @@ const LOOPER_ROWS: [&str; 16] = [
     "pitch.mode",
 ];
 
+/// The Looper's Build Step Rate row, put on a Rate page column so the page can resync it; the
+/// selected layer's shows without its layer.
+fn looper_rate_key(runner: &NativeRunner) -> String {
+    match runner.active_layer_index {
+        LOOPER => "algorithmStep".into(),
+        _ => format!("layers.{LOOPER}.algorithmStep"),
+    }
+}
+
 fn looper_key(row: &str) -> String {
     format!("layers.{LOOPER}.link.{row}")
+}
+
+/// The Looper's slots, Link rows, Step Rate, X bindings and mode, as a phase that changes them
+/// found them.
+pub(super) struct LooperSetup {
+    slots: [(&'static str, usize); 4],
+    rows: [Option<String>; LOOPER_ROWS.len()],
+    rate: Option<String>,
+    bindings: Vec<Option<NativeParamBinding>>,
+    mode: Value,
+}
+
+/// A Looper action, as its bound click runs it.
+pub(super) fn looper_action(action_type: &str) -> DeviceInput {
+    DeviceInput::BehaviorAction(platform_core::BehaviorActionInput {
+        action_type: action_type.into(),
+    })
 }
 
 impl Run {
@@ -48,25 +74,10 @@ impl Run {
         if self.runner.transport.transport != RuntimeTransportState::Playing {
             self.input(at, json!({ "type": "button_s", "pressed": true }));
         }
-        let link = &self.runner.layers[LOOPER].link;
-        let slots = [
-            ("mapping.activate.slot", link.activate.slot),
-            ("mapping.stable.slot", link.stable.slot),
-            ("mapping.deactivate.slot", link.deactivate.slot),
-            ("liveInst", link.live_slot),
-        ];
-        let rows = LOOPER_ROWS.map(|row| menu_shown(&mut self.runner, &looper_key(row)));
-        let bindings = self.runner.layers[LOOPER].param_mods.x.clone();
-        let mode = self.runner.layers[LOOPER].behavior_config["mode"].clone();
-        self.loop_on_the_sampler(at);
+        let setup = self.loop_on_the_sampler(at);
         let tile = self.pad_tile();
-        let action = |action_type: &str| {
-            DeviceInput::BehaviorAction(platform_core::BehaviorActionInput {
-                action_type: action_type.into(),
-            })
-        };
-        self.press(at, LOOPER, action("setMode:overdub"));
-        self.press(at, LOOPER, action("clearLoop"));
+        self.press(at, LOOPER, looper_action("setMode:overdub"));
+        self.press(at, LOOPER, looper_action("clearLoop"));
         let looper_step = self.runner.step_pulses_for_layer(LOOPER);
         self.pulses_for(at, looper_step);
         self.lift_elsewhere(at, None, tile, step);
@@ -86,7 +97,7 @@ impl Run {
             self.pulse(&format!("{at}{waited}"));
             waited += 1;
         }
-        self.press(at, LOOPER, action("clearLoop"));
+        self.press(at, LOOPER, looper_action("clearLoop"));
         self.notes_in(at, LOOPER as u8, PAD_NOTE, 100);
         self.pulses_for(at, looper_step + 1);
         assert!(
@@ -96,6 +107,18 @@ impl Run {
         );
         self.notes_in(at, LOOPER as u8, PAD_NOTE, 0);
         self.pulses_for(at, looper_step);
+        self.loop_back_home(at, setup);
+    }
+
+    /// The Looper's slots, Link rows, X bindings and mode go back to what `setup` kept of them.
+    pub(super) fn loop_back_home(&mut self, at: &str, setup: LooperSetup) {
+        let LooperSetup {
+            slots,
+            rows,
+            rate,
+            bindings,
+            mode,
+        } = setup;
         let runner = &mut self.runner;
         for (row, slot) in slots
             .into_iter()
@@ -119,23 +142,42 @@ impl Run {
                 }
             }
         }
+        if let Some(rate) = rate {
+            menu_pick_value(runner, &looper_rate_key(runner), &rate);
+        }
         for (slot, binding) in bindings.into_iter().enumerate() {
             set_x_binding(runner, LOOPER, slot, binding);
         }
         if let Some(mode) = mode.as_str() {
-            self.press(at, LOOPER, action(&format!("setMode:{mode}")));
+            self.press(at, LOOPER, looper_action(&format!("setMode:{mode}")));
         }
         let messages = self.runner.messages_without_snapshot().unwrap();
         self.hear(at, &messages);
     }
 
     /// The Looper's rows and Live Inst on the Hold Sampler of slot 3, each press on at once and
-    /// its release a plain Off, mapped by scale, with nothing that moves, drops or delays them.
-    fn loop_on_the_sampler(&mut self, at: &str) {
+    /// its release a plain Off, mapped by scale, with nothing that moves, drops or delays them,
+    /// and its Step Rate 1/8, a Rate page column. Returns what `loop_back_home` puts back.
+    pub(super) fn loop_on_the_sampler(&mut self, at: &str) -> LooperSetup {
+        let rate_key = looper_rate_key(&self.runner);
+        let link = &self.runner.layers[LOOPER].link;
+        let setup = LooperSetup {
+            slots: [
+                ("mapping.activate.slot", link.activate.slot),
+                ("mapping.stable.slot", link.stable.slot),
+                ("mapping.deactivate.slot", link.deactivate.slot),
+                ("liveInst", link.live_slot),
+            ],
+            rows: LOOPER_ROWS.map(|row| menu_shown(&mut self.runner, &looper_key(row))),
+            rate: menu_shown(&mut self.runner, &rate_key),
+            bindings: self.runner.layers[LOOPER].param_mods.x.clone(),
+            mode: self.runner.layers[LOOPER].behavior_config["mode"].clone(),
+        };
         let runner = &mut self.runner;
         for slot in 0..2 {
             set_x_binding(runner, LOOPER, slot, None);
         }
+        menu_pick_value(runner, &looper_rate_key(runner), "1/8");
         menu_pick_value(runner, "instruments.2.type", "sampler");
         menu_pick_value(runner, "instruments.2.noteBehavior", "hold");
         if runner.instrument_muted(2) {
@@ -166,6 +208,7 @@ impl Run {
         }
         let messages = self.runner.messages_without_snapshot().unwrap();
         self.hear(at, &messages);
+        setup
     }
 
     /// The tile the keyboard key for `PAD` records on: the Sampler's first tile stamped with it,

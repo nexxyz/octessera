@@ -450,6 +450,8 @@ mod orange_update_tests;
 mod power_tests;
 #[cfg(all(test, board_not_orange))]
 mod sd2_transfer_tests;
+#[cfg(all(test, board_not_orange))]
+mod silence_fence_tests;
 #[cfg(test)]
 mod system_store_tests;
 #[cfg(all(test, board_not_orange))]

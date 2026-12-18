@@ -28,6 +28,8 @@ pub(super) struct Sinks {
     pub(super) swung_from: Option<u64>,
     /// The bend each engine slot, its Send MIDI copy and each MIDI channel holds.
     pub(super) bends: super::bends::HeldBends,
+    /// Every voice started, in order.
+    pub(super) started: Vec<String>,
 }
 
 /// The held keys, as (slot, pitch, pad), that sound each voice before a call.
@@ -225,6 +227,7 @@ impl Sinks {
         } else {
             self.finite.insert(voice.into(), 1);
         }
+        self.started.push(voice.into());
         let kind = kind.map_or("none".into(), |kind| format!("{kind:?}"));
         *self.starts.entry(kind).or_default() += 1;
     }

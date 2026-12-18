@@ -4,8 +4,10 @@
 
 use super::super::silence_fence::engine_messages_after_silences;
 use super::super::*;
-use super::setup::PLAIN_SLOT;
+use super::changes::menu_pick;
+use super::setup::{PLAIN_SLOT, WANDERER, WANDERER_SLOT};
 use super::Run;
+use platform_core::DeviceInput;
 use realtime_engine::synth::{BEND_LSB, BEND_MSB, MIRROR_BEND_LSB, MIRROR_BEND_MSB};
 use std::collections::BTreeMap;
 use std::time::Instant;
@@ -20,8 +22,8 @@ pub(super) struct HeldBends {
     engine: BTreeMap<u8, (u8, u8)>,
     /// Each engine slot's last Send MIDI copy, MSB and LSB.
     mirror: BTreeMap<u8, (u8, u8)>,
-    /// Each MIDI channel's last bend MSB.
-    midi: BTreeMap<u8, u8>,
+    /// Each MIDI channel's last bend, MSB and LSB.
+    midi: BTreeMap<u8, (u8, u8)>,
     /// Bends heard away from center: Send MIDI copies and MIDI channel bends.
     pub(super) bent: (usize, usize),
 }
@@ -33,9 +35,12 @@ impl HeldBends {
                 continue;
             };
             for (channel, controller, value) in events.iter().filter_map(bend_cc) {
+                let held = self.midi.entry(channel).or_insert((64, 0));
                 if controller == BEND_MSB {
-                    self.midi.insert(channel, value);
+                    held.0 = value;
                     self.bent.1 += usize::from(value != 64);
+                } else if controller == BEND_LSB {
+                    held.1 = value;
                 }
             }
         }
@@ -57,6 +62,11 @@ impl HeldBends {
                 }
             }
         }
+    }
+
+    /// Each MIDI channel's last bend, MSB and LSB.
+    pub(super) fn midi_bends(&self) -> BTreeMap<u8, (u8, u8)> {
+        self.midi.clone()
     }
 
     /// Each engine slot's bend and its Send MIDI copy.
@@ -81,10 +91,15 @@ impl HeldBends {
         let midi = self
             .midi
             .iter()
-            .filter(|(_, msb)| **msb != 64)
+            .filter(|(_, bend)| **bend != (64, 0))
             .collect::<Vec<_>>();
         assert!(midi.is_empty(), "{at}: MIDI out still holds bends {midi:?}");
     }
+}
+
+/// Whether `message` puts a bend on MIDI out.
+pub(super) fn sends_midi_bend(message: &RunnerMessage) -> bool {
+    matches!(message, RunnerMessage::MidiEvents { events } if events.iter().any(|event| bend_cc(event).is_some()))
 }
 
 fn bend_cc(event: &MusicalEvent) -> Option<(u8, u8, u8)> {
@@ -119,9 +134,105 @@ impl Run {
         self.hear(at, &messages);
     }
 
-    /// Stop leaves every engine slot and its Send MIDI copy at its own bend: with no Link Bend
-    /// lane in the fuzz, the bend it held before Stop.
+    /// A tap on the wanderer's bottom row, which Note Preview plays, so its slot's Bend lane
+    /// holds the slot away from center when nothing it played since the last rest did.
+    pub(super) fn bend_the_lane(&mut self, at: &str, step: usize) {
+        if self.engine_bends()[WANDERER_SLOT] != (CENTER, CENTER) {
+            return;
+        }
+        self.lift_elsewhere(at, None, 0, step);
+        for input in [
+            DeviceInput::GridPress { x: 0, y: 0 },
+            DeviceInput::GridRelease { x: 0, y: 0 },
+        ] {
+            self.press(at, WANDERER, input);
+        }
+    }
+
+    /// Taps along the wanderer's top row, played on the MIDI Inst., unmuted meanwhile, until the
+    /// wanderer's Y Bend lane bends it off the bend its Bend row left on its MIDI channel. Note
+    /// Preview plays each tap at once on the Live Inst.; a game leaves a press to the behavior,
+    /// whose next step plays it on the On row, so that row goes there instead, its Off row staying
+    /// on its own slot, which leaves those notes sounding by design until Stop.
+    /// `point_the_wanderer` takes the row home after Stop. True when the lane moved the MIDI
+    /// channel's bend.
+    pub(super) fn bend_the_midi_lane(&mut self, at: &str, step: usize) -> bool {
+        let channel = self.runner.instruments[MIDI_SLOT].midi_output_channel();
+        let held = |run: &Self| {
+            channel.and_then(|channel| run.sinks.bends.midi_bends().get(&channel).copied())
+        };
+        let before = held(self);
+        if before.is_none() {
+            return false;
+        }
+        // A muted slot gets no lane bend.
+        let muted = self.runner.instrument_muted(MIDI_SLOT);
+        if muted {
+            self.runner.toggle_instrument_mute(MIDI_SLOT);
+        }
+        self.point_the_wanderer(at, MIDI_SLOT);
+        let y = GRID_HEIGHT - 1;
+        for x in 0..GRID_WIDTH {
+            if held(self) != before {
+                break;
+            }
+            self.lift_elsewhere(at, None, y * GRID_WIDTH + x, step);
+            for input in [
+                DeviceInput::GridPress { x, y },
+                DeviceInput::GridRelease { x, y },
+            ] {
+                self.press(at, WANDERER, input);
+            }
+            if self.wanderer_plays_a_game() {
+                let pulses = self.runner.step_pulses_for_layer(WANDERER);
+                for offset in 0..pulses {
+                    self.pulse(&format!("{at}b{x}.{offset}"));
+                }
+            }
+        }
+        let bent = held(self) != before;
+        if muted {
+            self.runner.toggle_instrument_mute(MIDI_SLOT);
+            let messages = self.runner.messages_without_snapshot().unwrap();
+            self.hear(at, &messages);
+        }
+        bent
+    }
+
+    /// Whether the wanderer is a game, which plays no press live.
+    fn wanderer_plays_a_game(&self) -> bool {
+        let behavior = self.runner.layers[WANDERER].engine.behavior();
+        behavior.play_style() == platform_core::PlayStyle::Game
+    }
+
+    /// The wanderer's row that plays a tap, its Live Inst. or a game's On row, on `slot`, as the
+    /// menu points it.
+    pub(super) fn point_the_wanderer(&mut self, at: &str, slot: usize) {
+        let row = if self.wanderer_plays_a_game() {
+            "mapping.activate.slot"
+        } else {
+            "liveInst"
+        };
+        let key = format!("layers.{WANDERER}.link.{row}");
+        menu_pick(&mut self.runner, &key, slot as u64 + 1);
+        let messages = self.runner.messages_without_snapshot().unwrap();
+        self.hear(at, &messages);
+    }
+
+    /// Each engine slot's bend and its Send MIDI copy, as the engine heard them.
     pub(super) fn engine_bends(&self) -> Vec<(u16, u16)> {
         self.sinks.bends.engine_bends()
+    }
+
+    /// The bends Stop leaves each engine slot and its Send MIDI copy at, each slot's own: the
+    /// wanderer's slot, which only its Y Bend lane bends, back at center, every other slot where
+    /// it is, as the wanderer's lane bends the MIDI Inst. only while it plays MIDI. Also whether
+    /// the lane holds the wanderer's slot away from center now, so Stop has a lane bend to take
+    /// back.
+    pub(super) fn own_bends_after_stop(&self) -> (Vec<(u16, u16)>, bool) {
+        let mut bends = self.engine_bends();
+        let lane_bent = bends[WANDERER_SLOT] != (CENTER, CENTER);
+        bends[WANDERER_SLOT] = (CENTER, CENTER);
+        (bends, lane_bent)
     }
 }

@@ -5,7 +5,9 @@ use super::changes::{
     clear_stamps, menu_bool, menu_number, menu_pick, menu_pick_value, number_if_shown, paint_stamp,
     place_layer, set_x_binding, x_binding, CHANGED,
 };
-use super::setup::{instrument, pinned, random_note_stamp, LOOPER, PLAIN_SLOT, SEQUENCER};
+use super::setup::{
+    instrument, pinned, random_note_stamp, LOOPER, PLAIN_SLOT, SEQUENCER, WANDERER,
+};
 use super::{Run, STEP};
 
 impl Run {
@@ -15,8 +17,11 @@ impl Run {
     /// Sampler's lit tiles, a quantized tile tapped twice on a scan, layers 1 to 3 picked again
     /// as Keys, layers 2 and 3 alone on Hold Synths, straight swing, and once each a One-Shot
     /// press that lands on a slot gone Hold, a MIDI Stop, Clear Loop under a keyboard key, a
-    /// Pause, a MIDI Start and a Continue while playing and two resyncs; and Prob Note Off on with every trigger dropped until the Off
-    /// rows go back, another patch loaded, and the Drum turned MIDI Drum until the slots go home.
+    /// Pause, a MIDI Start and a Continue while playing and three resyncs, the second on the
+    /// wanderer and the third on the Looper, on a Hold Sampler with a loop that lights a replayed
+    /// tile wherever the resync lands, where the Rate page shows them; and Prob Note Off on with
+    /// every trigger dropped until the Off rows go back, another patch loaded, and the Drum turned
+    /// MIDI Drum until the slots go home.
     pub(super) fn scheduled(&mut self, step: usize) {
         let at = format!("{step}#");
         if [20, 40, 50, 60, 70, 90, 110, 130].contains(&step) {
@@ -29,7 +34,10 @@ impl Run {
             40 => self.stop(&at, step, true),
             60 => self.clear_loop_under_a_keyboard_key(&at, step),
             50 => self.midi_start_or_continue(&at, true),
-            70 | 130 => self.resync(&at, true),
+            70 => self.resync(&at, true, None),
+            // The wanderer plays its slot directly.
+            130 => self.resync(&at, true, Some(WANDERER)),
+            150 => self.resync_a_covering_loop(&at, step),
             90 => self.pause(&at),
             110 => self.midi_start_or_continue(&at, false),
             _ => {}
