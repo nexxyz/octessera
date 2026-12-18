@@ -15,7 +15,7 @@ use super::link_arp_pool::{LinkArpState, Upcoming};
 use super::link_step_span::POSITIONS_PER_PULSE;
 use super::modulation::tile_routing::{lane_controls, press_at_lanes};
 use super::modulation::RoutedMusicalEvents;
-use super::{ArpMode, InstrumentType, NativeLinkArp, NativeRunner, RuntimeTransportState};
+use super::{ArpMode, NativeLinkArp, NativeRunner, RuntimeTransportState};
 use crate::protocol::MIN_NOTE_DURATION_MS;
 use platform_core::INSTRUMENT_COUNT;
 
@@ -441,12 +441,10 @@ impl NativeRunner {
             .take(INSTRUMENT_COUNT)
             .enumerate()
             .filter(|(_, instrument)| {
-                matches!(
-                    instrument.kind,
-                    InstrumentType::Drum | InstrumentType::Sampler | InstrumentType::MidiDrum
-                ) || instrument
-                    .midi_output_channel()
-                    .is_some_and(|channel| channels & 1 << channel != 0)
+                instrument.kind.plays_pads()
+                    || instrument
+                        .midi_output_channel()
+                        .is_some_and(|channel| channels & 1 << channel != 0)
             })
             .fold(0_u16, |slots, (slot, _)| slots | 1 << slot)
     }

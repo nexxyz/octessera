@@ -307,10 +307,7 @@ fn plays_one_shot(runner: &NativeRunner, midi: bool, channel: u8) -> bool {
         if midi {
             kind == InstrumentType::Midi
         } else {
-            matches!(
-                kind,
-                InstrumentType::Synth | InstrumentType::Fm | InstrumentType::Pluck
-            )
+            kind.is_pitched_voice()
         }
     };
     !slots.is_empty()

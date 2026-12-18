@@ -40,12 +40,10 @@ pub(super) fn queue_changed_instrument_commands(
             runner.queue_instrument_slot_config(index);
             continue;
         }
+        // A MIDI slot gets no engine command; a voice field of another type, MIDI-only
+        // (midi.*, midiDrum.*) fields on an internal slot included, is skipped.
         if instrument.kind.is_midi()
-            || field.starts_with("synth.") && instrument.kind != InstrumentType::Synth
-            || field.starts_with("fm.") && instrument.kind != InstrumentType::Fm
-            || field.starts_with("pluck.") && instrument.kind != InstrumentType::Pluck
-            || field.starts_with("drum.") && instrument.kind != InstrumentType::Drum
-            || field.starts_with("sample.") && instrument.kind != InstrumentType::Sampler
+            || InstrumentType::from_voice_field(field).is_some_and(|kind| kind != instrument.kind)
         {
             continue;
         }
@@ -105,12 +103,9 @@ fn instrument_audio_command_for_kind(
     field: &str,
     value: &Value,
 ) -> Option<RuntimeAudioCommand> {
-    if field.starts_with("synth.") && instrument.kind != InstrumentType::Synth
-        || field.starts_with("sample.") && instrument.kind != InstrumentType::Sampler
-        || field.starts_with("fm.") && instrument.kind != InstrumentType::Fm
-        || field.starts_with("pluck.") && instrument.kind != InstrumentType::Pluck
-        || field.starts_with("drum.") && instrument.kind != InstrumentType::Drum
-    {
+    // MIDI-only (midi.*, midiDrum.*) fields on a slot of another type are skipped, as are any
+    // other type's voice fields.
+    if InstrumentType::from_voice_field(field).is_some_and(|kind| kind != instrument.kind) {
         return None;
     }
     if instrument.vibrato.silences(field) {

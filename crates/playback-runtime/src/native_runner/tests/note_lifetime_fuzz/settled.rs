@@ -314,10 +314,8 @@ impl Run {
             && link.arp.mode == ArpMode::None
             && link.trigger_probability_mode == TriggerProbabilityMode::Full
             && mods.x.iter().chain(&mods.y).all(Option::is_none);
-        let padless_hold = matches!(
-            instrument.kind,
-            InstrumentType::Synth | InstrumentType::Fm | InstrumentType::Pluck
-        ) && instrument.note_behavior == NoteBehavior::Hold;
+        let padless_hold =
+            instrument.kind.is_pitched_voice() && instrument.note_behavior == NoteBehavior::Hold;
         let alone = (0..LAYER_COUNT).all(|other| other == layer || !self.plays(other, slot))
             && !runner
                 .keyboard_sounds()

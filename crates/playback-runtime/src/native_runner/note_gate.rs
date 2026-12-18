@@ -72,11 +72,7 @@ impl NativeInstrumentSlot {
     /// instrument; None on a Hold one, on a Drum or Sampler, which plays its sample out, and on a
     /// MIDI Drum, which has its own Gate.
     pub(super) fn gate_length_ms(&self, bpm: f64) -> Option<u32> {
-        let plays_tiles = matches!(
-            self.kind,
-            InstrumentType::Drum | InstrumentType::Sampler | InstrumentType::MidiDrum
-        );
-        if plays_tiles || self.note_behavior == NoteBehavior::Hold {
+        if self.kind.plays_pads() || self.note_behavior == NoteBehavior::Hold {
             return None;
         }
         self.gate.length_ms(bpm, self.kind)

@@ -6,8 +6,8 @@
 //! leave its pools going: each turn plays the Arp as it is then.
 
 use super::{
-    scan_line_strategy, ArpMode, InstrumentType, NativeLinkLayer, NativeRunner, ScanAxis,
-    ScanDirection, ScanLanes, ScanMode, TriggerAction, TriggerProbabilityMode,
+    scan_line_strategy, ArpMode, NativeLinkLayer, NativeRunner, ScanAxis, ScanDirection, ScanLanes,
+    ScanMode, TriggerAction, TriggerProbabilityMode,
 };
 use platform_core::{NativeBehavior, PlayStyle};
 
@@ -187,18 +187,8 @@ impl NativeRunner {
     /// slot's own number while Send MIDI copies it (`copied`). None for an Off slot.
     fn filter_destination(&self, slot: usize, copied: u16) -> Option<(bool, Option<u8>)> {
         let instrument = self.instruments.get(slot)?;
-        match instrument.kind {
-            InstrumentType::Midi | InstrumentType::MidiDrum => {
-                Some((true, instrument.midi_output_channel()))
-            }
-            InstrumentType::None => None,
-            InstrumentType::Synth
-            | InstrumentType::Sampler
-            | InstrumentType::Fm
-            | InstrumentType::Pluck
-            | InstrumentType::Drum => {
-                Some((false, (copied >> slot & 1 == 1).then_some(slot as u8)))
-            }
+        if instrument.kind.sounds_internally() {
+            return Some((false, (copied >> slot & 1 == 1).then_some(slot as u8)));
         }
     }
 
@@ -209,6 +199,10 @@ impl NativeRunner {
         let Some((midi, wire)) = self.filter_destination(slot, copied) else {
             return 0;
         };
+        instrument
+            .kind
+            .is_midi()
+            .then(|| (true, instrument.midi_output_channel()))
         let claimed = wire.filter(|channel| busy >> channel & 1 == 0);
         let middle = |channel| platform_core::MusicalEvent::Cc {
             channel,

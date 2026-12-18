@@ -33,10 +33,7 @@ pub(crate) fn glides(kind: InstrumentType) -> bool {
 
 /// The types Unison doubles: the oscillator voices; a Sampler thickens through Chorus instead.
 pub(crate) fn doubles(kind: InstrumentType) -> bool {
-    matches!(
-        kind,
-        InstrumentType::Synth | InstrumentType::Fm | InstrumentType::Pluck
-    )
+    kind.is_pitched_voice()
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

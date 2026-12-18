@@ -259,10 +259,7 @@ pub(super) fn instrument_group(config: InstrumentMenuConfig<'_>) -> NativeMenuIt
         ));
         return group(config.label.clone(), children);
     }
-    let strikes = matches!(
-        config.slot.kind,
-        InstrumentType::Drum | InstrumentType::MidiDrum
-    );
+    let strikes = config.slot.kind.strikes();
     if !strikes {
         children.push(enum_item(
             "Note Mode",
@@ -315,14 +312,7 @@ pub(super) fn instrument_group(config: InstrumentMenuConfig<'_>) -> NativeMenuIt
             1,
         ));
     }
-    if matches!(
-        config.slot.kind,
-        InstrumentType::Synth
-            | InstrumentType::Sampler
-            | InstrumentType::Fm
-            | InstrumentType::Pluck
-            | InstrumentType::Drum
-    ) {
+    if config.slot.kind.sounds_internally() {
         children.push(mixer_group(&config, &prefix));
         children.push(signal_item(
             format!("signal.instrument.{}", config.index),

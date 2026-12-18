@@ -267,19 +267,15 @@ impl NativeRunner {
             position,
             share,
         };
-        match instrument.kind {
-            InstrumentType::Synth
-            | InstrumentType::Sampler
-            | InstrumentType::Fm
-            | InstrumentType::Pluck
-            | InstrumentType::Drum => (
+        match (instrument.kind.can_bend(), instrument.kind.is_midi()) {
+            (true, false) => (
                 internal(
                     bend_position(fraction * f32::from(instrument.bend_range)),
                     mirrored,
                 ),
                 true,
             ),
-            InstrumentType::Midi => match instrument.midi_output_channel() {
+            (true, true) => match instrument.midi_output_channel() {
                 Some(channel) => (
                     SentBend {
                         external: true,
@@ -291,7 +287,7 @@ impl NativeRunner {
                 ),
                 None => (internal(CENTER, CENTER), false),
             },
-            InstrumentType::MidiDrum | InstrumentType::None => (internal(CENTER, CENTER), false),
+            (false, _) => (internal(CENTER, CENTER), false),
         }
     }
 

@@ -4,7 +4,7 @@
 use super::tile_hits::velocity_against_base;
 use super::{note_off_cuts, RoutedMusicalEvents};
 use crate::native_runner::held_keys::{KeyEvent, KeyPress, Sound};
-use crate::native_runner::{InstrumentType, NativeInstrumentSlot};
+use crate::native_runner::NativeInstrumentSlot;
 use platform_core::MusicalEvent;
 
 #[derive(Clone, Copy)]
@@ -46,12 +46,7 @@ pub(in crate::native_runner::modulation) fn route_event_without_intent(
             return;
         }
         MusicalEvent::NoteOn { note, velocity, .. } => {
-            if instrument.is_some_and(|instrument| {
-                matches!(
-                    instrument.kind,
-                    InstrumentType::Drum | InstrumentType::MidiDrum
-                )
-            }) {
+            if instrument.is_some_and(|instrument| instrument.kind.strikes()) {
                 return;
             }
             let sound = match (instrument_route(instruments, channel), instrument) {

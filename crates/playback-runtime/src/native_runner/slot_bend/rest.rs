@@ -3,7 +3,7 @@
 //! slot's lane bend back to its own bend, and Panic sends every bend again for gear that lost it.
 
 use super::CENTER;
-use crate::native_runner::{InstrumentType, NativeRunner};
+use crate::native_runner::NativeRunner;
 use platform_core::INSTRUMENT_COUNT;
 
 impl NativeRunner {
@@ -41,15 +41,8 @@ impl NativeRunner {
     pub(in crate::native_runner) fn resend_all_bends(&mut self) {
         for slot in 0..INSTRUMENT_COUNT {
             let instrument = &self.instruments[slot];
-            let can_bend = match instrument.kind {
-                InstrumentType::Midi => instrument.midi_output_channel().is_some(),
-                InstrumentType::MidiDrum | InstrumentType::None => false,
-                InstrumentType::Synth
-                | InstrumentType::Sampler
-                | InstrumentType::Fm
-                | InstrumentType::Pluck
-                | InstrumentType::Drum => true,
-            };
+            let can_bend = instrument.kind.can_bend()
+                && (!instrument.kind.is_midi() || instrument.midi_output_channel().is_some());
             if let Some(sent) = self.slot_bends.sent[slot].as_mut().filter(|_| can_bend) {
                 sent.position = u16::MAX;
                 sent.share = u16::MAX;

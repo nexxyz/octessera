@@ -1,6 +1,5 @@
 //! System > Maintenance > Hardware Test: a guided check of the grid LEDs and tiles, the four keys,
 //! the encoders and the audio path, driven entirely by the instrument's own controls.
-use crate::native_runner::InstrumentType;
 
 use super::led_color::LedColor;
 use super::snapshot::display::DisplaySnapshot;
@@ -307,12 +306,7 @@ impl NativeRunner {
         let tone_slot = self
             .instruments
             .iter()
-            .position(|instrument| {
-                matches!(
-                    instrument.kind,
-                    InstrumentType::Synth | InstrumentType::Fm | InstrumentType::Pluck
-                )
-            })
+            .position(|instrument| instrument.kind.is_pitched_voice())
             .map(|slot| slot as u8);
         self.display.hardware_test = Some(NativeHardwareTest::new(tone_slot));
     }

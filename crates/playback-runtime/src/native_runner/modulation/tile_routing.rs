@@ -220,11 +220,7 @@ pub(in crate::native_runner) fn note_off_cuts(
 pub(in crate::native_runner) fn holds_keys(
     instrument: &super::super::NativeInstrumentSlot,
 ) -> bool {
-    let strikes = matches!(
-        instrument.kind,
-        InstrumentType::Drum | InstrumentType::MidiDrum
-    );
-    !strikes && instrument.note_behavior == NoteBehavior::Hold
+    !instrument.kind.strikes() && instrument.note_behavior == NoteBehavior::Hold
 }
 
 /// What a pitched instrument sounds for `note` on `channel` under `transpose_offset`: an internal
@@ -239,7 +235,7 @@ fn pitched_sound(
 ) -> Option<Sound> {
     let instrument = instruments.get(usize::from(channel))?;
     match (instrument.kind, instrument_route(instruments, channel)) {
-        (InstrumentType::Synth | InstrumentType::Fm | InstrumentType::Pluck, _) => {
+        (kind, _) if kind.is_pitched_voice() => {
             transpose_note(&mut note, transpose_offset);
             Some(Sound::Audio {
                 channel,

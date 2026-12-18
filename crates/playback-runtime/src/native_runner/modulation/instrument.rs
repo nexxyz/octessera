@@ -42,7 +42,7 @@ pub(super) fn apply_instrument_binding_value(
     field: &str,
     value: Value,
 ) -> bool {
-    if voice_field_kind(field).is_some_and(|kind| kind != instrument.kind) {
+    if InstrumentType::from_voice_field(field).is_some_and(|kind| kind != instrument.kind) {
         return false;
     }
     match field {
@@ -209,12 +209,6 @@ pub(super) fn apply_instrument_binding_value(
         }
     }
     true
-}
-
-/// The instrument type a voice field (`fm.ratio`, `sample.slots.0.loop`, `midi.channel`)
-/// belongs to; a mapping left on it after the slot changed type moves nothing.
-fn voice_field_kind(field: &str) -> Option<InstrumentType> {
-    InstrumentType::from_type_block(field.split_once('.')?.0)
 }
 
 impl NativeRunner {

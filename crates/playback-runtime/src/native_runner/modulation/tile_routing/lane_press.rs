@@ -5,8 +5,8 @@
 use super::tile_hits::scale_velocity;
 use super::{
     bend_share_from_intent, cc_events_from_intent, instrument_route, midi_event_channel,
-    press_for_intent, push_control, velocity_from_intent, InstrumentRoute, InstrumentType,
-    KeyEvent, KeyPress, RoutedMusicalEvents, Sound,
+    press_for_intent, push_control, velocity_from_intent, InstrumentRoute, KeyEvent, KeyPress,
+    RoutedMusicalEvents, Sound,
 };
 use crate::native_runner::instrument_runtime::BASE_TRIGGER_VELOCITY;
 use crate::native_runner::{NativeInstrumentSlot, NativeLinkLayer};
@@ -93,12 +93,7 @@ pub(in crate::native_runner) fn push_lane_controls(
     let bends = !matches!(route, InstrumentRoute::Muted)
         && instruments
             .get(usize::from(slot))
-            .is_some_and(|instrument| {
-                !matches!(
-                    instrument.kind,
-                    InstrumentType::MidiDrum | InstrumentType::None
-                )
-            });
+            .is_some_and(|instrument| instrument.kind.can_bend());
     if let Some(share) = bends
         .then(|| bend_share_from_intent(intent, sense))
         .flatten()

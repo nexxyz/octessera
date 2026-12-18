@@ -29,7 +29,7 @@ pub(super) fn instrument_audio_payload(instrument: &NativeInstrumentSlot) -> Val
         .collect::<Vec<_>>();
     json!({
         "type": instrument.kind,
-        "noteBehavior": if matches!(instrument.kind, InstrumentType::Drum | InstrumentType::MidiDrum) { "oneshot" } else { instrument.note_behavior.wire_name() },
+        "noteBehavior": if instrument.kind.strikes() { "oneshot" } else { instrument.note_behavior.wire_name() },
         "noteOff": if instrument.note_off_cuts { "cut" } else { "ignore" },
         "bendRange": instrument.bend_range,
         "vibrato": instrument.vibrato.payload(),

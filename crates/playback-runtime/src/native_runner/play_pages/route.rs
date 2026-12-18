@@ -1,4 +1,3 @@
-use crate::native_runner::InstrumentType;
 use realtime_engine::synth::MixerRoute;
 use serde_json::Value;
 
@@ -265,7 +264,7 @@ impl NativeRunner {
     pub(in crate::native_runner) fn instrument_has_audio(&self, index: usize) -> bool {
         self.instruments
             .get(index)
-            .is_some_and(|slot| slot.kind != InstrumentType::None && !slot.kind.is_midi())
+            .is_some_and(|slot| slot.kind.sounds_internally())
     }
 
     fn override_mixer_payload(&self, config: &mut Value) {
