@@ -1,5 +1,6 @@
 use super::added_config_keys::{is_kind, PATCH_DOCUMENTS, SYSTEM_DOCUMENTS};
 use super::json_path::{for_each_object, for_each_value};
+use super::menu_key_upgrade::LABELED_TARGETS;
 use super::PATCH_KIND;
 use crate::native_menu::section_labels::{is_system_action, is_system_setting_key};
 use crate::native_menu::PlatformAction;
@@ -67,16 +68,7 @@ fn without_system_targets(runtime: &mut Value) {
         clear_system_click(tile, "action");
         clear_system_click(tile, "shiftAction");
     });
-    let bindings: [&[&str]; 7] = [
-        &["midiCcMappings", "*", "target"],
-        &["faders", "sliders", "*", "target"],
-        &["faders", "sliders", "*", "shiftTarget"],
-        &["xy", "x"],
-        &["xy", "y"],
-        &["layers", "*", "paramMods", "x", "*"],
-        &["layers", "*", "paramMods", "y", "*"],
-    ];
-    for path in bindings {
+    for path in LABELED_TARGETS {
         for_each_value(runtime, path, &mut clear_system_binding);
     }
 }

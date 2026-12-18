@@ -41,28 +41,14 @@ impl SyncedRates {
             // Frames at 1 kHz are milliseconds.
             pulse_frames(sync.pulses, bpm, 1_000).clamp(min, max)
         };
-        let (time_ms, rate_hz) = match *params {
-            FxBusParams::Delay {
-                time_ms, time_sync, ..
-            } => (time(time_ms, time_sync, FxParamId::TimeMs), 0.0),
-            FxBusParams::Glitch {
-                slice_ms,
-                slice_sync,
-                ..
-            } => (time(slice_ms, slice_sync, FxParamId::SliceMs), 0.0),
-            FxBusParams::Duck {
-                release_ms,
-                release_sync,
-                ..
-            } => (time(release_ms, release_sync, FxParamId::ReleaseMs), 0.0),
-            _ => match lfo_rate(params) {
-                Some((_, sync)) if sync.is_note() => {
-                    let (min, max) = rate_range(params);
-                    (0.0, pulse_hz(sync.pulses, bpm).clamp(min, max))
-                }
-                Some((rate_hz, _)) => (0.0, rate_hz),
-                None => (0.0, 0.0),
-            },
+        let (time_ms, rate_hz) = match clock_synced(params) {
+            ClockSynced::Time(fixed, sync, id) => (time(fixed, sync, id), 0.0),
+            ClockSynced::Rate(_, sync) if sync.is_note() => {
+                let (min, max) = rate_range(params);
+                (0.0, pulse_hz(sync.pulses, bpm).clamp(min, max))
+            }
+            ClockSynced::Rate(rate_hz, _) => (0.0, rate_hz),
+            ClockSynced::Fixed => (0.0, 0.0),
         };
         Self {
             time_ms,
@@ -126,14 +112,37 @@ impl SyncedRates {
 /// The grid a locked note LFO sits on: its note in pulses and its Phase in turns, where in its
 /// sine it is on the beat (0 the middle rising, a quarter the top, three quarters the bottom).
 fn locked_grid(params: &FxBusParams) -> Option<(f32, f32)> {
-    lfo_rate(params)
-        .filter(|(_, sync)| sync.is_note() && sync.lock)
-        .map(|(_, sync)| (sync.pulses, sync.phase_deg / 360.0))
+    match clock_synced(params) {
+        ClockSynced::Rate(_, sync) if sync.is_note() && sync.lock => {
+            Some((sync.pulses, sync.phase_deg / 360.0))
+        }
+        _ => None,
+    }
 }
 
-/// An LFO slot's fixed Rate and the sync its Mode row picks.
-fn lfo_rate(params: &FxBusParams) -> Option<(f32, ClockSync)> {
+/// What of a slot follows the tempo clock: its Time (the fixed value, the sync its Mode row picks
+/// and the row whose range a note time stays inside), its LFO Rate, or nothing.
+enum ClockSynced {
+    Time(f32, ClockSync, FxParamId),
+    Rate(f32, ClockSync),
+    Fixed,
+}
+
+fn clock_synced(params: &FxBusParams) -> ClockSynced {
     match *params {
+        FxBusParams::Delay {
+            time_ms, time_sync, ..
+        } => ClockSynced::Time(time_ms, time_sync, FxParamId::TimeMs),
+        FxBusParams::Glitch {
+            slice_ms,
+            slice_sync,
+            ..
+        } => ClockSynced::Time(slice_ms, slice_sync, FxParamId::SliceMs),
+        FxBusParams::Duck {
+            release_ms,
+            release_sync,
+            ..
+        } => ClockSynced::Time(release_ms, release_sync, FxParamId::ReleaseMs),
         FxBusParams::Tremolo {
             rate_hz, rate_sync, ..
         }
@@ -145,8 +154,15 @@ fn lfo_rate(params: &FxBusParams) -> Option<(f32, ClockSync)> {
         }
         | FxBusParams::AutoPan {
             rate_hz, rate_sync, ..
-        } => Some((rate_hz, rate_sync)),
-        _ => None,
+        } => ClockSynced::Rate(rate_hz, rate_sync),
+        FxBusParams::None
+        | FxBusParams::Reverb { .. }
+        | FxBusParams::Saturator { .. }
+        | FxBusParams::Distortion { .. }
+        | FxBusParams::Bitcrusher { .. }
+        | FxBusParams::Compressor { .. }
+        | FxBusParams::Eq { .. }
+        | FxBusParams::Vinyl { .. } => ClockSynced::Fixed,
     }
 }
 

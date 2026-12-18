@@ -80,7 +80,16 @@ impl FxBusState {
             | FxBusState::ModDelay { phase, .. }
             | FxBusState::FilterLfo { phase, .. }
             | FxBusState::AutoPan { phase, .. } => Some(phase),
-            _ => None,
+            FxBusState::None
+            | FxBusState::Delay { .. }
+            | FxBusState::Duck { .. }
+            | FxBusState::Bitcrusher { .. }
+            | FxBusState::Reverb { .. }
+            | FxBusState::Glitch { .. }
+            | FxBusState::Compressor { .. }
+            | FxBusState::Eq { .. }
+            | FxBusState::Saturator(_)
+            | FxBusState::Vinyl(_) => None,
         }
     }
 

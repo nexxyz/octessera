@@ -65,6 +65,15 @@ pub(crate) fn patch_load_drops_mappings_on_system_settings_and_actions() {
     });
     runtime["faders"]["sliders"][0]["shiftTarget"] = system_binding("masterVolume");
     runtime["midiCcMappings"][0]["target"] = system_binding("displayBrightness");
+    runtime["linkLfos"][0]["target"] = system_binding("gridBrightness");
+    runtime["linkLfos"][1]["target"] = json!({
+        "key": "instruments.0.mixer.volume",
+        "label": "Volume",
+        "kind": "number",
+        "min": 0,
+        "max": 100,
+        "invert": false
+    });
     runtime["xy"]["x"] = json!({
         "key": "sound.voiceStealingMode",
         "label": "Polyphony",
@@ -110,6 +119,14 @@ pub(crate) fn patch_load_drops_mappings_on_system_settings_and_actions() {
     assert_eq!(loaded.xy.x_binding, None);
     assert!(loaded.xy.y_binding.is_some());
     assert_eq!(loaded.layers[0].param_mods.y[1], None);
+    assert_eq!(loaded.link_lfos[0].target, None);
+    assert_eq!(
+        loaded.link_lfos[1]
+            .target
+            .as_ref()
+            .map(|target| target.key.as_str()),
+        Some("instruments.0.mixer.volume")
+    );
 }
 
 #[test]
