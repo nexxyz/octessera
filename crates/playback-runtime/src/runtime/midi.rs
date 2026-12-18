@@ -18,6 +18,7 @@ impl PlaybackRuntime {
         for event in events {
             let mut at = step_at;
             let copied = matches!(event, MusicalEvent::NoteOn { channel, .. }
+                | MusicalEvent::NoteOff { channel, .. }
                 if copies_channel(&self.config, channel));
             if !self
                 .sounding_notes
@@ -71,6 +72,7 @@ impl PlaybackRuntime {
         for event in events {
             let mut at = step_at;
             let copied = matches!(event, MusicalEvent::NoteOn { channel, .. }
+                | MusicalEvent::NoteOff { channel, .. }
                 if copies_channel(&self.config, channel));
             if !self
                 .sounding_notes

@@ -57,12 +57,21 @@ impl SoundingNotes {
         }
         let pressing = matches!(event, MusicalEvent::NoteOn { .. });
         // While Send MIDI copies the channel, a copy and a MIDI Inst. note share its channel and
-        // pitch on the wire, so a live press also waits for the other lane's waiting press.
+        // pitch on the wire, so neither a sequenced press nor release sounds before the other
+        // lane's latest press: the sender sends by stamp, and one ahead of an earlier press would
+        // end the key before that press sounds and take its end along, leaving it sounding. A live
+        // press waits for it in its own lane's order instead; a press no longer kept sounded by
+        // now, as `keep_order` forgets one.
         let shared = (!audio, key.1, key.2);
-        if let Some(&(pressed, _)) = self.latest.get(&shared).filter(|_| copied) {
-            if pressing && at.is_none() && pressed > host_now {
-                let own = self.latest.entry(key).or_insert((host_now, host_now));
-                own.0 = own.0.max(pressed);
+        let pressed = self.latest.get(&shared).map_or(host_now, |times| times.0);
+        if copied && pressed > at.unwrap_or(host_now) {
+            match at {
+                Some(at) => *at = pressed,
+                None if pressing => {
+                    let own = self.latest.entry(key).or_insert((host_now, host_now));
+                    own.0 = own.0.max(pressed);
+                }
+                None => {}
             }
         }
         keep_order(&mut self.latest, key, pressing, at, host_now);

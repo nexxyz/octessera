@@ -2144,7 +2144,9 @@ Keys (instruments in either Note Mode):
   internal note's release sends no second note-off.
   A live strike never goes out before a sequenced note-on of its channel and pitch still waiting
   for its time, whether that is a Send MIDI copy or a MIDI Inst note, so it takes the key over
-  after it and its own end never silences a later held note.
+  after it and its own end never silences a later held note. Nor does a sequenced strike or
+  release, a stall's catch-up included, go out before the other one's strike sent ahead of it on
+  that channel and pitch, so whatever ends the key always comes after the note it ends.
 - Nothing releases a key implicitly: a key no note-off reaches keeps sounding. The default On =
   `note on` and Off = `note off` covers the usual case. An Off mapped to `none` or to another
   instrument, or Hold Trig playing a `hold` instrument with no note-off on that pitch, leaves the
