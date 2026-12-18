@@ -322,3 +322,97 @@ fn stop_and_clear_all_drop_a_pending_resync() {
     runner.clear_patch_state().unwrap();
     assert!(!runner.play_live.rate_resyncs.contains(&true));
 }
+
+/// A Rate resync that takes a mono-lane Sequencer scan back to its first column while a lane's
+/// note sounds ends that note at the bar, where the lane goes dark, instead of leaving it held
+/// until the bar crosses the tile again a lap later.
+#[test]
+fn a_resync_jump_ends_the_note_of_a_lane_it_leaves_dark() {
+    let mut runner = rate_runner();
+    let tiles = (0..GRID_WIDTH * GRID_HEIGHT)
+        .map(|tile| tile == GRID_WIDTH + 2)
+        .collect::<Vec<_>>();
+    let saved = json!({ "width": GRID_WIDTH, "height": GRID_HEIGHT, "tiles": tiles });
+    runner
+        .replace_layer_engine_with_config(0, NativeBehavior::Sequencer, Value::Null, Some(saved))
+        .unwrap();
+    let link = &mut runner.layers[0].link;
+    link.scan_mode = ScanMode::Scanning;
+    link.scan_axis = ScanAxis::Columns;
+    link.scan_lanes = ScanLanes::Mono;
+    link.scan_unit = "1/8T".into();
+    link.activate.slot = 0;
+    link.deactivate.slot = 0;
+    runner.refresh_active_mapping_config();
+    runner.refresh_active_interpretation_profile();
+    runner.instruments[0].note_behavior = NoteBehavior::Hold;
+    runner.transport.transport = RuntimeTransportState::Playing;
+
+    for _ in 0..90 {
+        let _ = internal_pulses(&mut runner, 1);
+    }
+    assert_eq!(runner.held_keys.held(0).len(), 1, "column 2 sounds");
+    shift_press(&mut runner, 3, 0);
+    assert_eq!(toast(&runner), "L1 resync");
+    let _ = internal_pulses(&mut runner, 6);
+    assert_eq!(runner.transport.current_ppqn_pulse, 96);
+    assert!(!runner.play_live.rate_resyncs[0]);
+    assert_eq!(
+        runner.held_keys.held(0),
+        Vec::<u8>::new(),
+        "the bar's jump to column 0 ends lane 1's note"
+    );
+}
+
+/// A Rate resync that takes a paging Sequencer back to page 1 turns the page as Advance does:
+/// a lane lit on the page it leaves and on page 1's first column strikes again on the bar, as a
+/// downbeat, instead of holding on.
+#[test]
+fn a_resync_back_to_page_one_strikes_its_first_lit_column() {
+    let mut runner = rate_runner();
+    let lane = |columns: std::ops::Range<usize>| {
+        (0..GRID_WIDTH * GRID_HEIGHT)
+            .map(|tile| tile / GRID_WIDTH == 1 && columns.contains(&(tile % GRID_WIDTH)))
+            .collect::<Vec<_>>()
+    };
+    let saved = json!({
+        "width": GRID_WIDTH,
+        "height": GRID_HEIGHT,
+        "tiles": lane(0..GRID_WIDTH),
+        "pagesX": 2,
+        "pageX": 2,
+        "advanceSteps": 64,
+        "pages": [
+            { "x": 1, "y": 1, "tiles": lane(0..1) },
+            { "x": 2, "y": 1, "tiles": lane(0..GRID_WIDTH) },
+        ],
+    });
+    runner
+        .replace_layer_engine_with_config(0, NativeBehavior::Sequencer, Value::Null, Some(saved))
+        .unwrap();
+    let link = &mut runner.layers[0].link;
+    link.scan_mode = ScanMode::Scanning;
+    link.scan_axis = ScanAxis::Columns;
+    link.scan_lanes = ScanLanes::Mono;
+    link.scan_unit = "1/8T".into();
+    link.activate.slot = 0;
+    link.deactivate.slot = 0;
+    runner.refresh_active_mapping_config();
+    runner.refresh_active_interpretation_profile();
+    runner.instruments[0].note_behavior = NoteBehavior::Hold;
+    runner.transport.transport = RuntimeTransportState::Playing;
+
+    for _ in 0..90 {
+        let _ = internal_pulses(&mut runner, 1);
+    }
+    assert_eq!(runner.held_keys.held(0).len(), 1, "page 2's lane sounds");
+    shift_press(&mut runner, 3, 0);
+    assert_eq!(toast(&runner), "L1 resync");
+    let strikes = musical_note_ons(&internal_pulses(&mut runner, 6))
+        .into_iter()
+        .filter(|(channel, _)| *channel == 0)
+        .count();
+    assert_eq!(runner.transport.current_ppqn_pulse, 96);
+    assert_eq!(strikes, 1, "page 1's first column is a downbeat");
+    assert_eq!(runner.held_keys.held(0).len(), 1);
+}

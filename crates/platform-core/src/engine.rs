@@ -64,6 +64,8 @@ pub struct NativeLayerEngine {
     /// The grid before the first input since the last step that changed tiles it did not play
     /// live, so the next step plays what the inputs changed.
     unplayed_before: Option<GridSnapshot>,
+    /// The page in view before a Rate resync, so the next step still turns the page it jumped from.
+    page_before_resync: Option<Option<(usize, usize)>>,
     tile_notes: TileNotes,
 }
 
@@ -103,6 +105,7 @@ impl NativeLayerEngine {
             step_phase: StepPhase::Stopped,
             scan_bar: [false; SCAN_BAR_LEN],
             unplayed_before: None,
+            page_before_resync: None,
             tile_notes: TileNotes::new(),
         })
     }
@@ -234,7 +237,10 @@ impl NativeLayerEngine {
         mut filter_intent: impl FnMut(&TileTriggerIntent) -> bool,
     ) -> Result<NativeTickResult, String> {
         let before = self.behavior.render_model(&self.state)?;
-        let page_before = self.state.page_in_view();
+        let page_before = self
+            .page_before_resync
+            .take()
+            .unwrap_or_else(|| self.state.page_in_view());
         let behavior = self.behavior;
         let state = self.state.clone();
         self.state = self
@@ -366,10 +372,19 @@ impl NativeLayerEngine {
     }
 
     pub fn reset_transport_phase(&mut self) {
-        self.tick = 0;
+        self.restart_transport_phase();
         self.scan_bar = [false; SCAN_BAR_LEN];
         self.unplayed_before = None;
         self.tile_notes.forget_strikes();
+    }
+
+    /// Starts the step count and the behavior's own phase over, as a Rate resync does, but keeps
+    /// what the scan bar saw, the strikes and the waiting presses, so the notes still sounding get
+    /// their Offs, and the page it jumped from, so the next step turns the page.
+    pub fn restart_transport_phase(&mut self) {
+        self.tick = 0;
+        self.page_before_resync
+            .get_or_insert(self.state.page_in_view());
         let state = &mut self.state;
         self.random.scope(|| state.reset_transport_phase());
     }

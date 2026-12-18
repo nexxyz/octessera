@@ -111,7 +111,7 @@ impl NativeRunner {
                         | platform_core::NativeBehaviorState::Looper(_)
                         | platform_core::NativeBehaviorState::Sequencer(_)
                 ) {
-                    slot.engine.reset_transport_phase();
+                    slot.engine.restart_transport_phase();
                 }
             }
             self.sync_sequencer_page_rows(layer);

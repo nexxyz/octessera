@@ -434,7 +434,11 @@ The `ms` rows use the curved time steps from
   only a Looper's position, a Sequencer's Advance count and page, and a pattern's cycle start
   over with it, and every other behavior keeps its own phase. A layer Play primes (the Looper, a pattern behavior, a scanning Sequencer)
   plays a step on the bar, its scan restarting at its first position there; any other layer plays
-  its first step, at its first scan position, one step after the bar. Stop and every patch load drop a resync that has not landed yet.
+  its first step, at its first scan position, one step after the bar. A resync cuts no note: a
+  scan compares its first position with the tiles it saw last, so a lane it leaves dark plays its
+  Off there. A resync that takes a Sequencer back to page 1 turns the page as Advance does, so
+  page 1's first lit column strikes as a downbeat. Stop and every patch load drop a resync that
+  has not landed yet.
 - LEDs: the current value bright, the others dim; straight values green (Step Rate) or white
   (Scan Unit), triplets blue in both views. A layer on a value outside these eight (`1/32T`, `1/2T`,
   `1/1T`, `1/1`) shows no bright tile. `none` layers are dark and ignore presses.
