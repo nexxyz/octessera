@@ -621,8 +621,8 @@ change; only the distance per detent does.
   computer that is not reading the USB MIDI gadget) is logged, not shown as an error. The same
   watch reconnects the USB MIDI gadget port after a live gadget rebuild. A board matches a saved
   MIDI Host port by device and port name when no port has the exact saved ID, ignoring the ALSA
-  client and port numbers a hub re-enumeration changes, when exactly one listed port has that name
-  and it is not a port the board saw listed beside the remembered one and still lists. A request
+  client and port numbers a hub re-enumeration changes, when exactly one listed port with that name
+  is left after leaving out the ports the board saw listed beside the remembered one. A request
   naming an older address of the port connected now keeps that port, even with its twin listed.
   With two identical devices the board has seen side by side, unplugging the picked one leaves it
   picked and `not connected`, and the other one is not connected in its place. If only one of two
