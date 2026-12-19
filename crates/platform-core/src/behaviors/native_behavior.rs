@@ -141,6 +141,13 @@ macro_rules! native_behaviors {
                 }
             }
 
+            pub(crate) fn forget_presses_ahead(&mut self) {
+                match self {
+                    $(Self::$world(state) => <$state>::forget_presses_ahead(state),)*
+                    Self::Pattern(_) => {}
+                }
+            }
+
             /// Sets the settings row `key` to `value`, already fitted with `fit_setting`, on the
             /// running world; false, changing nothing, for a row the world must start over for.
             pub(crate) fn set_setting(&mut self, key: &str, value: &Value) -> bool {

@@ -69,6 +69,11 @@ impl NativeLayerEngine {
         self.tile_notes.forget_strikes();
     }
 
+    /// Forgets the presses kept for the next step, as Stop does; see `BehaviorWorld`.
+    pub fn forget_presses_ahead(&mut self) {
+        self.state.forget_presses_ahead();
+    }
+
     /// Starts the step count and the behavior's own phase over, as a Rate resync does, but keeps
     /// what the scan bar saw, the strikes and the waiting presses, so the notes still sounding get
     /// their Offs, and the page it jumped from, so the next step turns the page. On a layer that

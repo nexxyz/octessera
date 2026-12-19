@@ -29,10 +29,15 @@ impl NativeRunner {
     pub(in crate::native_runner) fn reset_transport_position(&mut self) {
         self.drain_all_layer_notes();
         self.rewind_transport();
+        for layer in &mut self.layers {
+            layer.engine.forget_presses_ahead();
+        }
     }
 
     /// Play from Stopped, an external Start and a resync rewind as a reset does, but the keys
-    /// still under the fingers or down on a keyboard stay down, so the Arp goes on playing them.
+    /// still under the fingers or down on a keyboard stay down, so the Arp goes on playing them,
+    /// a Looper press that sounded live ahead of step 0 is not played again there, and a Keys
+    /// tap still waiting for its step plays on the first one.
     pub(in crate::native_runner) fn rewind_keeping_live_keys(&mut self) {
         self.drain_all_but_live_keys();
         self.rewind_transport();

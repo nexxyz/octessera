@@ -143,8 +143,9 @@ impl BehaviorWorld for KeysState {
         }
     }
 
-    /// Stop or reset drops taps still waiting for a step, so none sounds at the next Play.
-    fn reset_transport_phase(state: &mut KeysState) {
+    /// Stop drops taps still waiting for a step, so none sounds at the next Play; a restart that
+    /// keeps playing plays them on its first step.
+    fn forget_presses_ahead(state: &mut KeysState) {
         state.pressed_tiles = vec![false; TILE_COUNT];
     }
 
@@ -430,6 +431,14 @@ mod tests {
             &mut running,
         );
         assert!(tapped.pressed_tiles[grid_index(4, 4)]);
+        let mut restarted = tapped.clone();
+        KeysState::reset_transport_phase(&mut restarted);
+        let ticked = KeysState::on_tick(restarted, &mut running);
+        assert!(
+            ticked.tiles[grid_index(4, 4)],
+            "a restart that keeps playing plays a tap still waiting on its first step"
+        );
+        KeysState::forget_presses_ahead(&mut tapped);
         KeysState::reset_transport_phase(&mut tapped);
         let ticked = KeysState::on_tick(tapped, &mut running);
         assert!(

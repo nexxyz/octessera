@@ -2028,7 +2028,9 @@ Input events:
   semantics and can overdub step-quantized press/release events into its loop. Grid presses and
   keyboard notes record by one rule. While playing, an event goes to the nearest step: in the first
   half of a step, that step (it already sounded live, so it plays from the next pass); in the
-  second half, the next step, which skips that event once on this pass so it does not hit twice.
+  second half, the next step, which skips that event once on this pass so it does not hit twice;
+  a restart (a resync, an accepted MIDI Start) keeps the skip for step 0, and
+  Stop forgets it, so the next Play's step 0 plays the event.
   Play primes the Looper like a scanning Sequencer, so step 1 sounds at Play. Stopped or paused, it goes to the step the
   playhead waits on, which single-stepping moves. A
   release that would share its press's step goes one step later, so a short note survives. A release
@@ -2073,7 +2075,8 @@ changes play nothing on their own; on a Sequencer page turn a lit tile after a l
 an On, and the old page's Offs still play.
 A press plays live, at once, on the layer's `Live Inst`: Keys at `immediate` quantize and the
 Looper always, Keys at `step` while the transport is stopped or paused (a tap still waiting for
-a step when Stop comes is dropped, so none sounds at the next Play), a grid sequencer or generative world with `Note Preview` (default on) on, a game
+a step when Stop comes is dropped, so none sounds at the next Play, while a resync or an
+accepted MIDI Start plays it on its first step), a grid sequencer or generative world with `Note Preview` (default on) on, a game
 never. Its key goes down at the press and up when the finger lets go, playing, paused or
 stopped, whatever the tile shows. A finger-up goes only to the layer that took the press, so its
 Looper or Keys lets the tile up and an overdub records the release, and never to a layer that

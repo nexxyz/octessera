@@ -217,3 +217,41 @@ fn a_tap_late_in_step_one_lands_on_step_two_without_a_double_hit() {
         );
     }
 }
+
+/// A tap late in the loop's last step lands on step 0 and sounded live: a MIDI Start right after
+/// it, which keeps playing from step 0, does not play it again there, but after Stop the next
+/// Play's step 0 plays it as any recorded press.
+#[test]
+fn a_tap_ahead_of_step_0_sounds_once_through_a_start_and_again_after_stop() {
+    let notes = tile_notes();
+    for keyboard in [false, true] {
+        for stopped in [false, true] {
+            let label = format!("keyboard {keyboard}, stopped {stopped}");
+            let mut runner = playing_looper();
+            let tile = tile_index(keyboard, &notes);
+            internal_pulses(&mut runner, 18);
+            assert_eq!(
+                tap(&mut runner, keyboard, notes[0]),
+                1,
+                "{label}: sounds live"
+            );
+            assert_eq!(
+                steps(&runner)[0],
+                json!([{ "tile": tile, "kind": "press" }])
+            );
+            let mut messages = if stopped {
+                press_play(&mut runner)
+            } else {
+                let start = runner.send(HostMessage::MidiRealtimeStart).unwrap();
+                assert_eq!(
+                    runner.transport.current_ppqn_pulse, 0,
+                    "{label}: Start rewinds"
+                );
+                start
+            };
+            assert_eq!(runner.transport.transport, RuntimeTransportState::Playing);
+            messages.extend(internal_pulses(&mut runner, 6));
+            assert_eq!(note_ons(&messages), usize::from(stopped), "{label}: step 0");
+        }
+    }
+}

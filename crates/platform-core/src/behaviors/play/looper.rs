@@ -217,10 +217,15 @@ impl BehaviorWorld for LooperState {
     fn reset_transport_phase(state: &mut LooperState) {
         let previous = state.tiles.clone();
         state.step_index = 0;
-        state.skip_once = Default::default();
+        // A press that sounded live ahead of step 0 is not played again there.
+        state.skip_once.retain(|&(marked, _, _)| marked == 0);
         state.playback_tiles.fill(false);
         state.tiles = down_tiles(state);
         state.trigger_types = trigger_types_from_tiles(&previous, &state.tiles);
+    }
+
+    fn forget_presses_ahead(state: &mut LooperState) {
+        state.skip_once.clear();
     }
 
     fn render_model(state: &LooperState) -> BehaviorRenderModel {

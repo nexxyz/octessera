@@ -157,3 +157,47 @@ fn a_keyboard_key_held_past_the_wrap_plays_on_until_its_release() {
     state = LooperState::on_tick(state, &mut context);
     assert!(!state.tiles[tile]);
 }
+
+/// A pad tapped late in the loop's last step lands on step 0 and sounded live: a restart that
+/// keeps playing, such as a resync on that bar, does not play it again on step 0, while after
+/// Stop the loop's step 0 plays it as any recorded press.
+#[test]
+fn a_tap_ahead_of_step_0_is_not_played_again_after_a_restart_but_is_after_stop() {
+    for stopped in [false, true] {
+        let mut context = phase_context(StepPhase::SecondHalf);
+        let mut state =
+            LooperState::init(serde_json::json!({ "mode": "overdub", "lengthSteps": 4 })).unwrap();
+        for _ in 0..4 {
+            state = LooperState::on_tick(state, &mut context);
+        }
+        let tile = grid_index(2, 2);
+        state = LooperState::on_input(state, DeviceInput::GridPress { x: 2, y: 2 }, &mut context);
+        state = LooperState::on_input(state, DeviceInput::GridRelease { x: 2, y: 2 }, &mut context);
+        assert_eq!(state.steps[0], vec![press(tile)]);
+        if stopped {
+            LooperState::forget_presses_ahead(&mut state);
+        }
+        LooperState::reset_transport_phase(&mut state);
+        state = LooperState::on_tick(state, &mut context);
+        assert_eq!(state.tiles[tile], stopped, "stopped {stopped}");
+    }
+}
+
+/// A restart takes the loop back to step 0, so a tap that landed ahead on a later step is played
+/// there as any recorded press: it sounded live long before the loop gets there again.
+#[test]
+fn a_restart_plays_a_tap_that_landed_ahead_on_a_later_step() {
+    let mut context = phase_context(StepPhase::SecondHalf);
+    let mut state =
+        LooperState::init(serde_json::json!({ "mode": "overdub", "lengthSteps": 4 })).unwrap();
+    state = LooperState::on_tick(state, &mut context);
+    let tile = grid_index(2, 2);
+    state = LooperState::on_input(state, DeviceInput::GridPress { x: 2, y: 2 }, &mut context);
+    state = LooperState::on_input(state, DeviceInput::GridRelease { x: 2, y: 2 }, &mut context);
+    assert_eq!(state.steps[1], vec![press(tile)]);
+    LooperState::reset_transport_phase(&mut state);
+    state = LooperState::on_tick(state, &mut context);
+    assert!(!state.tiles[tile], "step 0");
+    state = LooperState::on_tick(state, &mut context);
+    assert!(state.tiles[tile], "step 1 plays it");
+}

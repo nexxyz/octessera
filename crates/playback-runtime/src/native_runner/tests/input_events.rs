@@ -437,3 +437,45 @@ fn scanning_sequencer_runner() -> NativeRunner {
     runner.refresh_active_interpretation_profile();
     runner
 }
+
+/// A Keys tap at step quantize still waiting for its step when a MIDI Start restarts the
+/// transport plays on the first step after it, as it would have on its own step, while one still
+/// waiting at Stop does not sound at the next Play.
+#[test]
+fn a_waiting_step_quantized_keys_tap_plays_after_a_start_but_not_after_stop() {
+    for stopped in [false, true] {
+        let mut runner = NativeRunner::new(NativeRunnerConfig {
+            behavior_id: "keys".into(),
+            behavior_config: json!({ "quantize": "step" }),
+            ..NativeRunnerConfig::default()
+        })
+        .unwrap();
+        runner.test_set_midi_enabled(true);
+        runner.transport.transport = RuntimeTransportState::Playing;
+        let _ = internal_pulses(&mut runner, 8);
+        let mut messages =
+            device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
+        messages.extend(device_input(
+            &mut runner,
+            json!({ "type": "grid_release", "x": 2, "y": 3 }),
+        ));
+        assert!(
+            musical_note_ons(&messages).is_empty(),
+            "stopped {stopped}: it waits"
+        );
+        let mut messages = if stopped {
+            runner.send(HostMessage::TransportStop).unwrap();
+            device_input(&mut runner, json!({ "type": "button_s", "pressed": true }))
+        } else {
+            runner.send(HostMessage::MidiRealtimeStart).unwrap()
+        };
+        assert_eq!(runner.transport.transport, RuntimeTransportState::Playing);
+        assert_eq!(runner.transport.current_ppqn_pulse, 0, "stopped {stopped}");
+        messages.extend(internal_pulses(&mut runner, 24));
+        assert_eq!(
+            musical_note_ons(&messages).len(),
+            usize::from(!stopped),
+            "stopped {stopped}"
+        );
+    }
+}
