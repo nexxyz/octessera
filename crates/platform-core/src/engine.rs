@@ -6,7 +6,7 @@ use crate::interpretation::{
     interpret_grid_step, interpret_scan_step, GridSnapshot, InterpretationProfile,
     TileTriggerIntent,
 };
-use crate::interpretation_scan::{compute_degree, scan_line};
+use crate::interpretation_scan::compute_degree;
 use crate::mapping::{
     activate_tile_for_note, map_intents_to_musical_events, MappingConfig, TriggerAction,
 };
@@ -14,6 +14,7 @@ use crate::MusicalEvent;
 use crate::{PlayStyle, TileTriggerKind};
 use serde_json::Value;
 use tile_notes::TileNotes;
+use transport_phase::SCAN_BAR_LEN;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct NativeLayerEngineConfig {
@@ -324,106 +325,6 @@ impl NativeLayerEngine {
         self.interpretation_profile = interpretation_profile;
     }
 
-    /// Stores the tiles under the bar at this step, position by position, for the next step to
-    /// compare with, whichever section or way the bar moves next.
-    fn remember_scan_bar(&mut self, next: &GridSnapshot) {
-        let strategy = &self.interpretation_profile.state.tick;
-        let line = scan_line(next.width, next.height, self.tick, strategy);
-        for (seen, tile) in self.scan_bar.iter_mut().zip(line) {
-            *seen = next.tiles.get(tile).copied().unwrap_or(false);
-        }
-    }
-
-    /// The tiles under the scan bar at the step that sounded last, before the first step those it
-    /// plays first; none when the layer does not scan.
-    pub fn shown_scan_line(&self) -> impl Iterator<Item = usize> {
-        let tiles = if self.interpretation_profile.scans() {
-            scan_line(
-                GRID_WIDTH,
-                GRID_HEIGHT,
-                self.tick.saturating_sub(1),
-                &self.interpretation_profile.state.tick,
-            )
-        } else {
-            Vec::new()
-        };
-        tiles.into_iter()
-    }
-
-    /// Keeps the scan line where `before`, the scan it ran until now, left it when it starts
-    /// running the other way.
-    pub fn turn_scan_line_round(&mut self, before: &crate::TickStrategy) {
-        self.tick = crate::interpretation_scan::turned_round_tick(
-            GRID_WIDTH,
-            GRID_HEIGHT,
-            self.tick,
-            before,
-        );
-    }
-
-    /// Whether inputs changed tiles that wait for the next step to play them.
-    pub fn has_unplayed_presses(&self) -> bool {
-        self.unplayed_before.is_some()
-    }
-
-    /// Forgets what the scan bar saw, so its next step compares with dark tiles.
-    pub fn forget_scanned_line(&mut self) {
-        self.scan_bar = [false; SCAN_BAR_LEN];
-    }
-
-    pub fn reset_transport_phase(&mut self) {
-        self.restart_phase();
-        self.scan_bar = [false; SCAN_BAR_LEN];
-        self.unplayed_before = None;
-        self.page_before_resync = None;
-        self.tile_notes.forget_strikes();
-    }
-
-    /// Starts the step count and the behavior's own phase over, as a Rate resync does, but keeps
-    /// what the scan bar saw, the strikes and the waiting presses, so the notes still sounding get
-    /// their Offs, and the page it jumped from, so the next step turns the page. On a layer that
-    /// does not scan the next step plays what the restart changed, as it plays a press; a grid
-    /// that does not render keeps nothing, and the next step reports that render error.
-    pub fn restart_transport_phase(&mut self) {
-        self.page_before_resync
-            .get_or_insert(self.state.page_in_view());
-        if !self.interpretation_profile.scans() && self.unplayed_before.is_none() {
-            if let Ok(model) = self.model() {
-                self.unplayed_before = Some(to_snapshot(&model));
-            }
-        }
-        self.restart_phase();
-    }
-
-    fn restart_phase(&mut self) {
-        self.tick = 0;
-        let state = &mut self.state;
-        self.random.scope(|| state.reset_transport_phase());
-    }
-
-    pub fn set_random_seed(&mut self, seed: RandomSeed) {
-        if self.random.random_seed() != Some(seed) {
-            self.random = LayerRandom::for_seed(Some(seed));
-        }
-    }
-
-    pub fn restart_random(&mut self) {
-        self.random.restart();
-    }
-
-    pub fn interpretation_tick(&self) -> usize {
-        self.tick
-    }
-
-    pub fn set_interpretation_tick(&mut self, tick: usize) {
-        self.tick = tick;
-    }
-
-    /// Counts one step without ticking the behavior.
-    pub fn advance_interpretation_tick(&mut self) {
-        self.tick = self.tick.saturating_add(1);
-    }
-
     pub fn state(&self) -> &NativeBehaviorState {
         &self.state
     }
@@ -477,14 +378,13 @@ impl NativeLayerEngine {
         let waiting_offs = self.remember_unplayed(&before, &after, &live)?;
         Ok(recorded.then_some(waiting_offs))
     }
-}
 
-/// The longest scan bar: a whole column or row.
-const SCAN_BAR_LEN: usize = if GRID_WIDTH > GRID_HEIGHT {
-    GRID_WIDTH
-} else {
-    GRID_HEIGHT
-};
+    pub fn set_random_seed(&mut self, seed: RandomSeed) {
+        if self.random.random_seed() != Some(seed) {
+            self.random = LayerRandom::for_seed(Some(seed));
+        }
+    }
+}
 
 fn to_snapshot(model: &BehaviorRenderModel) -> GridSnapshot {
     GridSnapshot {
@@ -496,6 +396,7 @@ fn to_snapshot(model: &BehaviorRenderModel) -> GridSnapshot {
 }
 
 mod tile_notes;
+mod transport_phase;
 mod unplayed_presses;
 
 #[cfg(test)]
