@@ -434,16 +434,17 @@ The `ms` rows use the curved time steps from
   and changes nothing (the page never turns scanning on). Releasing Shift returns to Step Rate.
 - Pressing the lit tile of a layer, in either view, arms a resync for it (`L3 resync`) instead of
   changing a value: at the next bar line its steps and scan follow the bar grid again, as at Play;
-  only a Looper's position, a Sequencer's Advance count and page, and a pattern's cycle start
-  over with it, and every other behavior keeps its own phase. A layer Play primes (the Looper, a pattern behavior, a scanning Sequencer)
-  plays a step on the bar, its scan restarting at its first position there; any other layer plays
-  its first step, at its first scan position, one step after the bar. A resync cuts no note: a
-  scan compares its first position with the tiles it saw last, so a lane it leaves dark plays its
-  Off there, and a layer that does not scan plays at its first step each tile's change since before
-  the resync, as it plays a press: a tile it leaves dark plays its Off, and one lit before the resync
-  and at its first step is not struck again. A resync that takes a Sequencer back to page 1 turns the page as Advance does, so
-  page 1's first lit column strikes as a downbeat. Stop and every patch load drop a resync that
-  has not landed yet.
+  only a Looper's position, a Sequencer's Advance count and page, and a pattern's cycle start over
+  with it, and every other behavior keeps its own phase. A layer Play primes (the Looper, a
+  pattern behavior, a scanning Sequencer) plays a step on the bar, its scan restarting at its
+  first position there; any other layer plays its first step, at its first scan position, one step
+  after the bar. A resync cuts no note: a scan compares its first position with the tiles it saw
+  last, so a lane it leaves dark plays its Off there, and a layer that does not scan plays at its
+  first step each tile's change since before the resync, as it plays a press: a tile it leaves
+  dark plays its Off, and one lit before the resync and at its first step is not struck again
+  unless that step strikes it, as a Looper step that recorded a press on it does. A resync that
+  takes a Sequencer back to page 1 turns the page as Advance does, so page 1's first lit column
+  strikes as a downbeat. Stop and every patch load drop a resync that has not landed yet.
 - LEDs: the current value bright, the others dim; straight values green (Step Rate) or white
   (Scan Unit), triplets blue in both views. A layer on a value outside these eight (`1/32T`, `1/2T`,
   `1/1T`, `1/1`) shows no bright tile. `none` layers are dark and ignore presses.

@@ -297,3 +297,36 @@ fn a_resync_back_to_page_one_ends_a_direct_sequencer_tile_it_leaves_dark() {
     assert_eq!(held.len(), 1, "page 1's tile alone sounds: {held:?}");
     assert_ne!(held, held_on_page_two, "page 2's tile ended");
 }
+
+/// A Rate resync of a direct Looper whose loop strikes the same tile on every step, as a hat on
+/// every sixteenth, still strikes it on the bar's step, though the tile was lit from the step
+/// before: the recorded press strikes it again there as on any other step.
+#[test]
+fn a_resync_keeps_a_looper_strike_on_a_tile_lit_from_the_step_before() {
+    let tile = GRID_WIDTH + 2;
+    let steps = vec![json!([{ "tile": tile, "kind": "press" }]); 16];
+    let saved = json!({ "mode": "play", "lengthSteps": 16, "steps": steps });
+    let mut runner = direct_hold_runner(NativeBehavior::Looper, Value::Null, Some(saved));
+    for _ in 0..90 {
+        let _ = internal_pulses(&mut runner, 1);
+    }
+    assert_eq!(runner.held_keys.held(0).len(), 1, "the loop holds the tile");
+    let strikes = |messages: &[RunnerMessage]| {
+        musical_note_ons(messages)
+            .into_iter()
+            .filter(|(channel, _)| *channel == 0)
+            .count()
+    };
+    let mut struck = strikes(&resync_layer_one_at_the_bar(&mut runner));
+    assert_eq!(struck, 1, "the bar's step strikes the tile");
+    for _ in 0..12 {
+        struck += strikes(&internal_pulses(&mut runner, 1));
+    }
+    let steps_played = usize::try_from(runner.transport.layer_ticks[0]).unwrap();
+    assert!(steps_played >= 2, "the bar's step and the next");
+    assert_eq!(
+        struck, steps_played,
+        "every step strikes the tile, the bar's too"
+    );
+    assert_eq!(runner.held_keys.held(0).len(), 1);
+}

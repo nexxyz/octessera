@@ -2089,7 +2089,8 @@ Inst and Trig, the stamp's Delay and Trigger Prob (a closed trigger gate too; on
 `none` keeps it silent). The key-up drops its Retrig copies still to come,
 lets its key go from the Arp pool and repeats nothing. Whatever else a press changes, a tile it darkened among them, and with Note
 Preview off the press itself, a direct layer's next step plays as each changed tile's change
-since before the press, so a tile that ends where it started plays no On or Off; a scanning layer plays only its line. A
+since before the press, so a tile that ends where it started plays no On or Off unless the step itself strikes it, as a
+Looper step's recorded press does; a scanning layer plays only its line. A
 step's or press's modulation lands after its notes, on every layer alike. Picking a behavior
 sets Scan Mode and Note Preview from its play style; see
 [Link > Events and scanning](menu-tree/link.md#events-and-scanning).

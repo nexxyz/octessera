@@ -272,6 +272,7 @@ impl NativeLayerEngine {
                     &next,
                     &self.interpretation_profile,
                     stable,
+                    self.behavior == NativeBehavior::Looper,
                     intents,
                 ),
                 None => intents,
