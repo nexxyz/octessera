@@ -47,7 +47,11 @@ fn unison_copies_sit_evenly_over_the_detune_at_distinct_phases() {
 fn a_steal_takes_a_notes_copies_together_and_leaves_no_orphan() {
     let mut engine = engine_for("synth");
     set(&mut engine, &[(GlideUnisonParamId::UnisonVoices, 4.0)]);
-    for note in [60, 64, 67] {
+    let notes: Vec<u8> = (0..=engine.slot_voice_limit() / 4)
+        .map(|index| 40 + 2 * index as u8)
+        .collect();
+    let (&last, earlier) = notes.split_last().unwrap();
+    for &note in &notes {
         engine.note_on(0, note, 110, 5_000);
         render(&mut engine, 20);
     }
@@ -57,7 +61,7 @@ fn a_steal_takes_a_notes_copies_together_and_leaves_no_orphan() {
         .filter_map(|lane| engine.synth_voice_pool.lane(*lane).copied())
         .filter(|voice| voice.active)
         .collect();
-    for note in [60, 64, 67] {
+    for &note in &notes {
         let copies: Vec<_> = voices
             .iter()
             .filter(|voice| voice.midi_note == note)
@@ -77,12 +81,12 @@ fn a_steal_takes_a_notes_copies_together_and_leaves_no_orphan() {
         .filter(|voice| !voice.declick.is_fading())
         .map(|voice| voice.midi_note)
         .collect();
-    assert_eq!(sounding.len(), MAX_SYNTH_VOICES_PER_SLOT);
-    assert_eq!(sounding.iter().filter(|note| **note == 67).count(), 4);
+    assert_eq!(sounding.len(), engine.slot_voice_limit());
+    assert_eq!(sounding.iter().filter(|note| **note == last).count(), 4);
     assert_eq!(
-        [60, 64]
+        earlier
             .iter()
-            .filter(|note| sounding.contains(note))
+            .filter(|note| !sounding.contains(note))
             .count(),
         1,
         "{sounding:?}"

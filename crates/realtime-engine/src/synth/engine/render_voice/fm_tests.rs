@@ -264,14 +264,13 @@ fn fm_index_is_finite_bounded_and_high_notes_limit_modulation() {
 fn fm_uses_synth_admission_and_retires_voices_on_type_switch() {
     let fm = FmConfig::default();
     let mut engine = fm_engine(fm, "direct", None);
-    engine.set_voice_stealing_mode(VoiceStealingMode::Fixed16);
-    for note in 60..(60 + MAX_SYNTH_VOICES_PER_SLOT as u8 + 1) {
+    for note in 60..(60 + engine.slot_voice_limit() as u8 + 1) {
         engine.note_on(0, note, 127, 10_000);
     }
     engine.render_through_steal_fades();
     assert_eq!(
         engine.profile_snapshot().active_synth_voices,
-        MAX_SYNTH_VOICES_PER_SLOT
+        engine.slot_voice_limit()
     );
     assert!(engine.profile_snapshot().cumulative_voice_steals >= 1);
     engine.note_off(0, 68);

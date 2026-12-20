@@ -15,7 +15,7 @@ fn sounding_source(tap: &'static SignalTap) -> EngineSource {
         at: None,
     })
     .unwrap();
-    let mut source = EngineSource::with_block_frames(rx, 48_000, 32);
+    let mut source = EngineSource::with_block_frames(rx, 48_000, 32, SYNTH_VOICE_LANE_CAPACITY);
     source.set_signal_tap_for_test(tap);
     source
 }
@@ -128,7 +128,7 @@ fn assert_instrument_and_bus_taps(source: &mut EngineSource) {
 #[test]
 fn the_inline_engine_taps_its_instrument_and_bus_blocks() {
     let (_tx, rx) = bus_routed_synth_events();
-    let mut source = EngineSource::with_block_frames(rx, 48_000, 128);
+    let mut source = EngineSource::with_block_frames(rx, 48_000, 128, SYNTH_VOICE_LANE_CAPACITY);
     assert_instrument_and_bus_taps(&mut source);
 }
 

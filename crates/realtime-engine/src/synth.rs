@@ -188,8 +188,8 @@ mod capability_tests {
 
     #[test]
     fn physical_voice_lane_capacities_match_the_capability_contract() {
-        assert_eq!(SYNTH_VOICE_LANE_CAPACITY, 64);
-        assert_eq!(SAMPLE_VOICE_LANE_CAPACITY, 64);
+        assert_eq!(SYNTH_VOICE_LANE_CAPACITY, 128);
+        assert_eq!(SAMPLE_VOICE_LANE_CAPACITY, 128);
         assert_eq!(
             SAMPLE_VOICE_RETIREMENT_CAPACITY,
             SAMPLE_VOICE_LANE_CAPACITY + (2 * MAX_CONTROL_EVENTS_PER_CALLBACK)

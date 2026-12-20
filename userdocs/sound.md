@@ -227,9 +227,10 @@ plain note. At Detune 0, where they never drift apart, their starting points
 are picked so 3 or 4 copies keep the level and tone of one note (within 1 dB,
 no low harmonic more than 3 dB down). Two copies can't manage both at once, so
 they start nearly together and come out up to 3 dB louder. Each copy is a real voice, though, so it counts against the slot's
-eight voices and the budget all instruments share: at 4 Voices, a two-note
-chord already fills the slot, and a bigger chord steals older notes the way any
-extra note does. When a note has to make way, all its copies go together, and a
+voices (a quarter of what the board plays at once) and the budget all
+instruments share: at 4 Voices, a four-note chord already fills a slot on the
+Raspberry in Latency, and a bigger chord steals older notes the way any extra
+note does. When a note has to make way, all its copies go together, and a
 note never sounds with only some of its copies, so nothing is left humming
 detuned on its own. Vibrato, Glide and Bend move every copy. The copies all sit
 where the slot is panned rather than spreading out; for width, add a Chorus or

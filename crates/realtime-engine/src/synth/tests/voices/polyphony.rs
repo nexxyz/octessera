@@ -68,7 +68,7 @@ fn fixed_polyphony_counts_sampler_voices_with_the_synth_voices() {
 
 #[test]
 fn a_full_sampler_steals_a_releasing_voice_before_an_older_held_one() {
-    let mut engine = mixed_engine(VoiceStealingMode::Fixed16);
+    let mut engine = mixed_engine(VoiceStealingMode::AutoBalanced);
     for note in 0..MAX_SAMPLE_VOICES_PER_SLOT {
         engine.note_on(4, 36 + note as u8, 100, 60_000);
         render_ms(&mut engine, 5);

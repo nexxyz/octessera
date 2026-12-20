@@ -7,7 +7,7 @@ use crate::audio_priority::{
     InjectedSchedulingOutcomes, SchedulingFailureStage, SchedulingSyscall,
 };
 use crate::audio_stream_health::AudioStreamStatus;
-use realtime_engine::synth::SourceWorkerHealth;
+use realtime_engine::synth::{SourceWorkerHealth, SYNTH_VOICE_LANE_CAPACITY};
 use rodio_engine_source::{event_queue, new_pcm_mirror};
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::cell::Cell;
@@ -149,7 +149,7 @@ fn strict_callback_qualifies_before_consuming_the_first_sample_and_only_once() {
         })
         .unwrap();
     let (mut callback_source, _retirement_waiter) = CallbackSource::new(
-        super::EngineSource::with_block_frames(engine_rx, 48_000, 128),
+        super::EngineSource::with_block_frames(engine_rx, 48_000, 128, SYNTH_VOICE_LANE_CAPACITY),
         false,
     );
     let health = AudioStreamHealth::new("Jack".into());
@@ -223,7 +223,7 @@ fn strict_callback_failure_silences_without_source_access_or_retry() {
         })
         .unwrap();
     let (mut callback_source, _retirement_waiter) = CallbackSource::new(
-        super::EngineSource::with_block_frames(engine_rx, 48_000, 128),
+        super::EngineSource::with_block_frames(engine_rx, 48_000, 128, SYNTH_VOICE_LANE_CAPACITY),
         false,
     );
     let health = AudioStreamHealth::new("Jack".into());
@@ -274,7 +274,7 @@ fn strict_callback_setup_and_silence_do_not_allocate_or_deallocate() {
     let _guard = install_test_scheduling(InjectedSchedulingOutcomes::success_for_cpu(1));
     let (_engine_tx, engine_rx) = event_queue();
     let (mut callback_source, _retirement_waiter) = CallbackSource::new(
-        super::EngineSource::with_block_frames(engine_rx, 48_000, 128),
+        super::EngineSource::with_block_frames(engine_rx, 48_000, 128, SYNTH_VOICE_LANE_CAPACITY),
         false,
     );
     let health = AudioStreamHealth::new("Jack".into());
@@ -311,7 +311,7 @@ fn mix_tap_callback_ingress_does_not_allocate_after_setup() {
     }));
     let (_engine_tx, engine_rx) = event_queue();
     let (mut callback_source, _retirement_waiter) = CallbackSource::new(
-        super::EngineSource::with_block_frames(engine_rx, 48_000, 128),
+        super::EngineSource::with_block_frames(engine_rx, 48_000, 128, SYNTH_VOICE_LANE_CAPACITY),
         false,
     );
     let health = AudioStreamHealth::new("Jack".into());
@@ -414,7 +414,7 @@ fn strict_timeout_wins_during_setup_without_source_advance_or_retry() {
         })
         .unwrap();
     let (callback_source, _retirement_waiter) = CallbackSource::new(
-        super::EngineSource::with_block_frames(engine_rx, 48_000, 128),
+        super::EngineSource::with_block_frames(engine_rx, 48_000, 128, SYNTH_VOICE_LANE_CAPACITY),
         false,
     );
     let health = AudioStreamHealth::new("Jack".into());

@@ -6,7 +6,10 @@ board quiet in front of an audience.
 ## Practical performance
 
 These are planning targets for dense patches: what each mode carries
-comfortably, not a limit the mode sets.
+comfortably with room to spare. The hard limit the mode sets is higher: the
+Raspberry plays at most 64 voices at once in Latency and 80 in Capacity, the
+Orange 96 and 128 (the desktop simulator plays as an Orange in Latency), and
+any one instrument gets at most a quarter of that.
 
 | Board and Perf. Mode | Synth voices | Sample voices | Bus FX | Global FX |
 |---|---:|---:|---:|---:|

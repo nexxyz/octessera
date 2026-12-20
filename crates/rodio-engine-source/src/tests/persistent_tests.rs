@@ -30,7 +30,10 @@ pub(super) fn persistent_source(
 
 fn inline_source(block_frames: usize) -> (EngineEventSender, EngineSource) {
     let (tx, rx) = event_queue();
-    (tx, EngineSource::with_block_frames(rx, RATE, block_frames))
+    (
+        tx,
+        EngineSource::with_block_frames(rx, RATE, block_frames, SYNTH_VOICE_LANE_CAPACITY),
+    )
 }
 
 fn block_bits(source: &mut EngineSource, frames: usize) -> Vec<u32> {

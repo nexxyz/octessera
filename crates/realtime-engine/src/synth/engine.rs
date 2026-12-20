@@ -140,6 +140,8 @@ mod vibrato_tests;
 mod voice_block_sum;
 mod voice_budget;
 #[cfg(test)]
+mod voice_cap_tests;
+#[cfg(test)]
 mod voice_lane_allocation_tests;
 
 pub use momentary_fx_voice::{

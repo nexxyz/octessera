@@ -106,7 +106,7 @@ impl SynthEngine {
         }
         let victim_lane = if self.voice_stealing_mode == VoiceStealingMode::None {
             None
-        } else if active >= MAX_SAMPLE_VOICES_PER_SLOT {
+        } else if active >= self.slot_voice_limit() {
             self.sample_slot_steal_lane(slot).or_else(|| {
                 first_inactive_lane
                     .is_none()

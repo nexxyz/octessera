@@ -46,6 +46,7 @@ pub const SAMPLE_VOICE_RETIREMENT_CAPACITY: usize =
 pub(super) const VOICE_PARTITION_COUNT: usize = 2;
 const _: () = assert!(SYNTH_VOICE_LANE_CAPACITY <= (u8::MAX as usize) + 1);
 const _: () = assert!(SAMPLE_VOICE_LANE_CAPACITY <= (u8::MAX as usize) + 1);
+const _: () = assert!(MAX_SYNTH_VOICES_PER_SLOT * 4 >= SYNTH_VOICE_LANE_CAPACITY);
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(tag = "type", rename_all = "snake_case")]

@@ -166,7 +166,8 @@ fn inline_status_attempt_advances_cadence_when_queue_is_full() {
     for _ in 0..super::telemetry::TELEMETRY_QUEUE_CAPACITY {
         assert!(load_tx.try_send(empty_status()));
     }
-    let mut source = EngineSource::with_load_status_tx(rx, RATE, Some(load_tx));
+    let mut source =
+        EngineSource::with_load_status_tx(rx, RATE, Some(load_tx), SYNTH_VOICE_LANE_CAPACITY);
     let expired = expired_report();
     source.last_load_report = expired;
 
@@ -182,7 +183,8 @@ fn inline_status_attempt_advances_cadence_when_queue_is_disconnected() {
     let (_tx, rx) = event_queue();
     let (load_tx, load_rx) = audio_load_status_channel();
     drop(load_rx);
-    let mut source = EngineSource::with_load_status_tx(rx, RATE, Some(load_tx));
+    let mut source =
+        EngineSource::with_load_status_tx(rx, RATE, Some(load_tx), SYNTH_VOICE_LANE_CAPACITY);
     let expired = expired_report();
     source.last_load_report = expired;
 

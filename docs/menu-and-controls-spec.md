@@ -2311,9 +2311,9 @@ Keys (instruments in either Note Mode):
   3 dB down; 2 copies start nearly together and play up to 3 dB louder, since any pair of phases
   that keeps a sine within 1 dB cuts its second harmonic by more than 8 dB. Plucked
   copies from their own pluck noise (the same on every render). All copies sit at the slot's pan:
-  width comes from a Chorus or a bus's own spread. The copies are voices of the slot's limit of
-  8 and of the shared budget: at 4 Voices a two-note chord fills the slot, and a bigger chord
-  steals older notes as any note does. A steal takes all of a note's copies together, and a note
+  width comes from a Chorus or a bus's own spread. The copies are voices of the slot's limit (a
+  quarter of the board's voice cap, 16 to 32) and of the shared budget: at 4 Voices a four-note
+  chord fills a Raspberry slot in Latency, and a bigger chord steals older notes as any note does. A steal takes all of a note's copies together, and a note
   sounds all its copies or none (with Voice Stealing off, a note that cannot fit every copy is
   dropped). Vibrato, Glide and Bend move every copy. Glide Time 0 and Voices 1 leave the slot
   sounding exactly as without them.

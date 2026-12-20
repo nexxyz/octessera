@@ -1,7 +1,14 @@
 use super::*;
 
 impl SynthEngine {
+    /// An engine with every lane of the voice pools in use.
     pub fn new(sample_rate: u32) -> Self {
+        Self::with_voice_cap(sample_rate, SYNTH_VOICE_LANE_CAPACITY)
+    }
+
+    /// An engine that plays at most `voice_cap` voices; the board's audio profile sets it for each
+    /// Perf. Mode, and it holds for the engine's lifetime.
+    pub fn with_voice_cap(sample_rate: u32, voice_cap: usize) -> Self {
         let default = default_synth_config();
         let default_render = SynthVoiceRenderConfig::from_config(default);
         Self {
@@ -16,9 +23,9 @@ impl SynthEngine {
             mods: [InstrumentMod::new(); INSTRUMENT_SLOT_COUNT],
             voicing: Default::default(),
             next_unison_group: 0,
-            synth_voice_pool: SynthVoicePool::new(),
+            synth_voice_pool: SynthVoicePool::new(voice_cap),
             synth_voice_rings: crate::synth::pluck_string::new_pluck_rings(),
-            sample_voice_pool: SampleVoicePool::new(),
+            sample_voice_pool: SampleVoicePool::new(voice_cap),
             active_synth_slots: [false; INSTRUMENT_SLOT_COUNT],
             active_sample_slots: [false; INSTRUMENT_SLOT_COUNT],
             preview_sample_voices: std::array::from_fn(|_| None),

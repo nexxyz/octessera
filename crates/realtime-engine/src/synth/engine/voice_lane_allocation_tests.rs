@@ -1,9 +1,10 @@
 use super::*;
-use crate::synth::types::{SAMPLE_VOICE_LANE_CAPACITY, SYNTH_VOICE_LANE_CAPACITY};
 use crate::synth::{SampleBankConfig, SampleBuffer, VoiceStealingMode};
 
 const STEPS: usize = 96;
 const BLOCK: usize = 128;
+/// A small cap keeps each instrument at 8 voices, so the bursts fill instruments and the pool.
+const VOICE_CAP: usize = 32;
 
 fn allocation_config() -> InstrumentsConfig {
     let mut synth = default_synth_config();
@@ -28,7 +29,7 @@ fn allocation_config() -> InstrumentsConfig {
 }
 
 fn allocation_engine(mode: VoiceStealingMode) -> SynthEngine {
-    let mut engine = SynthEngine::new(48_000);
+    let mut engine = SynthEngine::with_voice_cap(48_000, VOICE_CAP);
     engine.set_instruments(allocation_config());
     let mut banks = vec![SampleBankConfig::default(); INSTRUMENT_SLOT_COUNT];
     for bank in &mut banks {
@@ -71,7 +72,7 @@ fn fold_lanes(engine: &SynthEngine, digest: &mut u64) {
         *digest ^= byte;
         *digest = digest.wrapping_mul(0x100_0000_01b3);
     };
-    for lane in 0..SYNTH_VOICE_LANE_CAPACITY {
+    for lane in 0..VOICE_CAP {
         let voice = engine.synth_voice_pool.lane(lane).expect("synth lane");
         fold(u64::from(voice.active));
         if voice.active {
@@ -80,7 +81,7 @@ fn fold_lanes(engine: &SynthEngine, digest: &mut u64) {
             fold(u64::from(voice.declick.is_fading()));
         }
     }
-    for lane in 0..SAMPLE_VOICE_LANE_CAPACITY {
+    for lane in 0..VOICE_CAP {
         let voice = engine.sample_voice_pool.lane(lane).expect("sample lane");
         fold(u64::from(voice.active));
         if voice.active {
@@ -118,12 +119,12 @@ fn inline_voice_allocation_and_stealing_pick_the_same_lanes() {
     assert_eq!(
         digests,
         [
-            18_422_257_704_142_792_583,
-            9_267_285_790_204_511_107,
-            18_219_397_122_152_592_595,
-            4_258_326_685_914_179_228,
-            4_258_326_685_914_179_228,
-            4_258_326_685_914_179_228
+            5_088_318_660_444_669_874,
+            8_070_348_867_179_985_155,
+            4_265_335_286_895_634_771,
+            3_407_603_757_872_466_558,
+            3_407_603_757_872_466_558,
+            3_407_603_757_872_466_558
         ]
     );
 }
@@ -166,12 +167,12 @@ fn routing_tree_voice_allocation_and_stealing_pick_the_same_lanes() {
     assert_eq!(
         digests,
         [
-            10_869_772_237_058_568_583,
-            16_211_287_938_302_886_275,
-            8_571_856_661_827_581_011,
-            11_343_765_831_863_596_060,
-            11_343_765_831_863_596_060,
-            11_343_765_831_863_596_060
+            4_146_972_780_604_602_418,
+            6_507_247_303_301_398_019,
+            17_885_791_826_406_561_491,
+            12_920_210_625_376_362_622,
+            12_920_210_625_376_362_622,
+            12_920_210_625_376_362_622
         ]
     );
 }

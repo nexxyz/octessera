@@ -48,7 +48,10 @@ fn note_on(at: Option<Instant>) -> EngineEvent {
 
 pub(super) fn inline_source() -> (EngineEventSender, EngineSource) {
     let (tx, rx) = event_queue();
-    (tx, EngineSource::with_block_frames(rx, RATE, BLOCK))
+    (
+        tx,
+        EngineSource::with_block_frames(rx, RATE, BLOCK, SYNTH_VOICE_LANE_CAPACITY),
+    )
 }
 
 fn assert_silent_until(rendered: &[f32], frame: usize) {

@@ -222,12 +222,17 @@ Live Show Mode > End, MIDI port rows, and Bluetooth rows run without confirmatio
   boards, never replacements. HDMI audio is separate from HDMI video. Simultaneous physical outputs
   run on independent clocks and can drift or echo; they are not sample-aligned.
 - `Perf. Mode` persists `runtimeConfig.sound.optimizeFor` as `latency` or `capacity` and shows the
-  compact values `Lat` and `Cap`. Neither mode changes voice or FX limits. Desktop hides it.
+  compact values `Lat` and `Cap`. It also sets the most voices the board plays at once: Raspberry
+  64 in Latency and 80 in Capacity, Orange 96 and 128; each instrument plays at most a quarter of
+  that. It does not change FX limits. Desktop hides it and plays as an Orange in Latency (96).
 - `Polyphony` stores `sound.voiceStealingMode` in System, not with the patch, and is no mapping
   target. Its budget counts Synth, FM, Plucked, Drum and Sampler voices together (each instrument
-  still plays at most 8, and each Unison copy is one voice), and every steal takes the quietest voice first: a releasing one before a
-  held one, a note under 30 ms old last, the oldest of equals. Auto modes follow the render load,
-  on the Pi's two-core render the busier render core's share of each block. A patch saved before 0.9.4 still carries it; loading drops it, and a System document
+  still plays at most a quarter of the board's voice cap, and each Unison copy is one voice), and every steal takes the quietest voice first: a releasing one before a
+  held one, a note under 30 ms old last, the oldest of equals. `None` and an Auto mode at low load
+  allow the whole voice cap. Auto modes follow the render load, on the Pi's two-core render the
+  busier render core's share of each block: Soft, Bal and Hard start shedding voices above a render
+  share of 0.76, 0.70 and 0.62 in Latency (0.70, 0.64 and 0.56 on Capacity's workers) and reach 75,
+  60 and 45 % of the cap at a full block. A patch saved before 0.9.4 still carries it; loading drops it, and a System document
   saved before then starts at `auto-balanced`.
 - `Engine > CPU Warn` persists `runtimeConfig.dsp.workerWarningThreshold` and `Bus Idle` persists
   `runtimeConfig.dsp.busIdleThreshold`. `CPU Warn` only sets where the header CPU meter turns red

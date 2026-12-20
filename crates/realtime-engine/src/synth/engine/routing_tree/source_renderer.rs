@@ -3,9 +3,7 @@ use super::super::sample_voice_renderer::SampleSourceContext;
 use super::super::voice_block_sum::{sum_sample_voice, sum_synth_voice, SlotBlockSum};
 use super::super::BLOCK_SLOT_SCRATCH_FRAMES;
 use super::source_bank::RoutingTreeSourceBank;
-use crate::synth::types::{
-    INSTRUMENT_SLOT_COUNT, SAMPLE_VOICE_LANE_CAPACITY, SYNTH_VOICE_LANE_CAPACITY,
-};
+use crate::synth::types::INSTRUMENT_SLOT_COUNT;
 use crate::synth::voice_pool::partition_order;
 
 pub(super) struct RoutingTreeSourceBlockScratch {
@@ -42,7 +40,7 @@ pub(super) fn render_routing_tree_sources(
 ) {
     let mut sum = SlotBlockSum::new(slot_out);
     let mut sample_prefix = 0;
-    for lane in partition_order(SAMPLE_VOICE_LANE_CAPACITY) {
+    for lane in partition_order(bank.lanes) {
         let voice = &mut bank.sample[lane];
         if !voice.active {
             continue;
@@ -60,7 +58,7 @@ pub(super) fn render_routing_tree_sources(
         );
         sample_prefix = sample_prefix.max(rendered);
     }
-    for lane in partition_order(SYNTH_VOICE_LANE_CAPACITY) {
+    for lane in partition_order(bank.lanes) {
         let voice = &mut bank.synth[lane];
         if !voice.active {
             continue;

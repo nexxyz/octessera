@@ -8,14 +8,16 @@ const OUTPUT_SAMPLES: usize = BLOCK_FRAMES * 2;
 #[test]
 fn inline_probe_marks_fence_two_refills() {
     let (tx, rx) = event_queue();
-    let source = EngineSource::with_block_frames(rx, 44_100, BLOCK_FRAMES);
+    let source =
+        EngineSource::with_block_frames(rx, 44_100, BLOCK_FRAMES, SYNTH_VOICE_LANE_CAPACITY);
     assert_two_probe_marks_fence(tx, source, None);
 }
 
 #[test]
 fn off_thread_probe_report_arrives_after_prior_musical_event() {
     let (tx, rx) = event_queue();
-    let mut source = EngineSource::with_block_frames(rx, 44_100, BLOCK_FRAMES);
+    let mut source =
+        EngineSource::with_block_frames(rx, 44_100, BLOCK_FRAMES, SYNTH_VOICE_LANE_CAPACITY);
     let (report_tx, report_rx) = mpsc::sync_channel(1);
     let producer = std::thread::spawn(move || {
         tx.send(EngineEvent::NoteOn {

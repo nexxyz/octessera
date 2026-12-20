@@ -3,7 +3,7 @@ use crossbeam_channel::bounded;
 use realtime_engine::synth::{
     default_synth_config, install_source_worker_shutdown_probe_for_test, prepare_audio_config,
     InstrumentSlotConfig, InstrumentsConfig, SampleBankConfig, SampleBuffer, SourceWorkerStartHook,
-    DEFAULT_PAN_POSITIONS, INSTRUMENT_SLOT_COUNT, MAX_SAMPLE_VOICES_PER_SLOT,
+    DEFAULT_PAN_POSITIONS, INSTRUMENT_SLOT_COUNT,
 };
 use std::sync::mpsc::{self, Receiver};
 use std::sync::Arc;
@@ -84,7 +84,7 @@ fn prime_pending_render_retirement(source: &mut EngineSource) {
 fn prime_engine_pending_render_retirement(engine: &mut SynthEngine) {
     let _ = engine.apply_prepared_audio_config(super::retirement_tests::full_sample_config(1.0));
     for slot in 0..INSTRUMENT_SLOT_COUNT {
-        for _ in 0..MAX_SAMPLE_VOICES_PER_SLOT {
+        for _ in 0..super::retirement_tests::FULL_POOL_NOTES_PER_SLOT {
             engine.note_on(slot as u8, 36, 100, 10_000);
         }
     }

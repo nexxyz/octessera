@@ -14,7 +14,7 @@ fn inline_source_publishes_the_exact_final_jack_block_once() {
     let pair = new_pcm_mirror();
     let producer = pair.producer;
     let mut mirror = pair.consumer;
-    let mut source = EngineSource::with_block_frames(rx, 44_100, 32);
+    let mut source = EngineSource::with_block_frames(rx, 44_100, 32, SYNTH_VOICE_LANE_CAPACITY);
     source.set_pcm_mirror_producers([Some(producer), None]);
 
     let samples = PCM_MIRROR_TARGET_OCCUPANCY_FRAMES * 2;

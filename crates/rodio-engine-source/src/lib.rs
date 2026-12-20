@@ -36,7 +36,7 @@ pub use realtime_engine::synth::EngineEvent;
 use realtime_engine::synth::SynthProfileSnapshot;
 use realtime_engine::synth::{
     master_signal_tap, RetiredAudioState, SignalTap, SourceWorkerHealth, SynthEngine,
-    DEFAULT_AUDIO_RENDER_QUANTUM_FRAMES,
+    DEFAULT_AUDIO_RENDER_QUANTUM_FRAMES, SYNTH_VOICE_LANE_CAPACITY,
 };
 #[cfg(feature = "routing-tree-executor")]
 use realtime_engine::synth::{
@@ -115,19 +115,22 @@ pub struct EngineSource {
 
 impl EngineSource {
     pub fn new(control_rx: EngineEventReceiver, sample_rate: u32) -> Self {
-        Self::with_load_status_tx(control_rx, sample_rate, None)
+        Self::with_load_status_tx(control_rx, sample_rate, None, SYNTH_VOICE_LANE_CAPACITY)
     }
 
+    /// `voice_cap` is the most voices the engine plays, from the board's audio profile.
     pub fn with_block_frames(
         control_rx: EngineEventReceiver,
         sample_rate: u32,
         block_frames: usize,
+        voice_cap: usize,
     ) -> Self {
         Self::with_config(
             control_rx,
             sample_rate,
             block_frames.clamp(MIN_BLOCK_FRAMES, MAX_BLOCK_FRAMES),
             None,
+            voice_cap,
         )
     }
 
@@ -159,12 +162,14 @@ impl EngineSource {
         control_rx: EngineEventReceiver,
         sample_rate: u32,
         load_tx: Option<AudioLoadStatusSender>,
+        voice_cap: usize,
     ) -> Self {
         Self::with_config(
             control_rx,
             sample_rate,
             audio_render_quantum_frames(DEFAULT_AUDIO_RENDER_QUANTUM_FRAMES),
             load_tx,
+            voice_cap,
         )
     }
 
@@ -173,6 +178,7 @@ impl EngineSource {
         sample_rate: u32,
         block_frames: usize,
         load_tx: Option<AudioLoadStatusSender>,
+        voice_cap: usize,
     ) -> Self {
         let (retired_tx, shutdown_tx) = source_worker_reaper::spawn_inline_reaper();
         Self::with_retirement_sender(
@@ -182,6 +188,7 @@ impl EngineSource {
             load_tx,
             retired_tx,
             shutdown_tx,
+            voice_cap,
         )
     }
 
@@ -192,13 +199,14 @@ impl EngineSource {
         load_tx: Option<AudioLoadStatusSender>,
         retired_tx: Sender<RetiredAudioItem>,
         shutdown_tx: Sender<SourceShutdownEnvelope>,
+        voice_cap: usize,
     ) -> Self {
         Self::with_engine(
             control_rx,
             sample_rate,
             block_frames,
             load_tx,
-            Box::new(SynthEngine::new(sample_rate)),
+            Box::new(SynthEngine::with_voice_cap(sample_rate, voice_cap)),
             EngineSourceWorkerState::inline(),
             SourceRetirementChannels {
                 retired_tx,

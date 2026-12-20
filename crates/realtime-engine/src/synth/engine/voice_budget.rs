@@ -1,4 +1,3 @@
-use super::super::types::SYNTH_VOICE_LANE_CAPACITY;
 use super::super::voice_pool::{PooledVoice, VoicePool};
 use super::sample_voice::SampleVoice;
 use super::*;
@@ -148,21 +147,42 @@ impl SynthEngine {
             })
     }
 
+    /// The voices the device plays at most: the cap its audio profile gave the engine.
+    pub(super) fn voice_cap(&self) -> usize {
+        self.synth_voice_pool.lanes()
+    }
+
+    /// The voices one instrument plays at most, a quarter of the device's, so no single
+    /// instrument takes them all.
+    pub(super) fn slot_voice_limit(&self) -> usize {
+        (self.voice_cap() / 4).max(1)
+    }
+
+    /// Auto Polyphony starts shedding voices above its target load and reaches its minimum budget
+    /// at a load of 1.0, a render filling its whole block. The targets sit below the loads where
+    /// the boards first underran (Latency, render ratio 0.79 and up) or missed quanta (Capacity,
+    /// worker utilization 0.73 and up), so the budget acts before the trouble starts.
     fn global_voice_budget(&self) -> usize {
-        let max_voices = SYNTH_VOICE_LANE_CAPACITY;
-        let (target_load, min_budget_pct) = match self.voice_stealing_mode {
+        let max_voices = self.voice_cap();
+        let capacity = self.worker_utilization_ppm.is_some();
+        let (latency_target, capacity_target, min_budget_pct) = match self.voice_stealing_mode {
             VoiceStealingMode::None => return max_voices,
             VoiceStealingMode::Fixed12 => return 12,
             VoiceStealingMode::Fixed16 => return 16,
-            VoiceStealingMode::AutoSoft => (0.88_f32, 0.75_f32),
-            VoiceStealingMode::AutoBalanced => (0.78_f32, 0.60_f32),
-            VoiceStealingMode::AutoHard => (0.68_f32, 0.45_f32),
+            VoiceStealingMode::AutoSoft => (0.76_f32, 0.70_f32, 0.75_f32),
+            VoiceStealingMode::AutoBalanced => (0.70_f32, 0.64_f32, 0.60_f32),
+            VoiceStealingMode::AutoHard => (0.62_f32, 0.56_f32, 0.45_f32),
+        };
+        let target_load = if capacity {
+            capacity_target
+        } else {
+            latency_target
         };
         let load = self.voice_budget_load();
         if load <= target_load {
             return max_voices;
         }
-        let severity = ((load - target_load) / (1.20_f32 - target_load)).clamp(0.0, 1.0);
+        let severity = ((load - target_load) / (1.0_f32 - target_load)).clamp(0.0, 1.0);
         let min_budget = ((max_voices as f32) * min_budget_pct).round() as usize;
         let budget =
             (max_voices as f32 - severity * ((max_voices - min_budget) as f32)).round() as usize;
@@ -178,8 +198,9 @@ impl SynthEngine {
     }
 
     fn enforce_slot_voice_budgets(&mut self) {
+        let slot_limit = self.slot_voice_limit();
         for slot in 0..INSTRUMENT_SLOT_COUNT {
-            while self.synth_voice_pool.sounding_count_for_slot(slot) > MAX_SYNTH_VOICES_PER_SLOT {
+            while self.synth_voice_pool.sounding_count_for_slot(slot) > slot_limit {
                 let Some(lane) = self.synth_slot_steal_lane(slot, 0) else {
                     break;
                 };
@@ -187,8 +208,7 @@ impl SynthEngine {
                     break;
                 }
             }
-            while self.sample_voice_pool.sounding_count_for_slot(slot) > MAX_SAMPLE_VOICES_PER_SLOT
-            {
+            while self.sample_voice_pool.sounding_count_for_slot(slot) > slot_limit {
                 let Some(lane) = self.sample_slot_steal_lane(slot) else {
                     break;
                 };

@@ -558,6 +558,8 @@ Sample-bank preparation is atomic on both hosts: every configured sample path mu
 
 Raspberry and Orange startup read `runtimeConfig.sound.optimizeFor` as the authoritative local DSP mode. Raspberry Latency constructs the inline Jack path with output 256, ALSA period 64, internal block 128, and zero lookahead; Raspberry Capacity constructs the routing-tree Jack path with output 256, ALSA period 64, internal block 256, and 256-frame lookahead. Orange Latency constructs the inline Jack path with output 128, ALSA period 32, internal block 32, and zero lookahead; Orange Capacity requires Jack and constructs the routing-tree Jack path with output 256, ALSA period 64, internal block 128, and 128-frame lookahead. Desktop remains inline.
 
+The same board profile (`apps/pi-zero/src/audio/audio_output/audio_profile.rs`) gives the engine its voice cap for the engine's lifetime: Raspberry 64 in Latency and 80 in Capacity, Orange 96 and 128; the desktop adapter takes the Orange's for its own Perf. Mode (`runtime_worker/config.rs`). The engine's lane pools hold `synthVoiceLaneCapacity` and `sampleVoiceLaneCapacity` (128) voices from `resources/platform-capabilities.json`; voices take only lanes below the cap, the renders look no further, each instrument plays at most a quarter of the cap, and Auto Polyphony's budget runs down from the cap.
+
 ## Grid Coordinate Contract
 
 - Core logic uses a world-space grid origin at lower-left: `(0,0)` is bottom-left, `y` increases upward.

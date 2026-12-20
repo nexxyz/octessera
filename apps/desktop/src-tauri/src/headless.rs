@@ -74,7 +74,12 @@ impl HeadlessSession {
         );
         let recording_tap = recording.tap_state();
         let source = RecordingEngineSource::new(
-            EngineSource::with_load_status_tx(engine_rx, DEFAULT_AUDIO_SAMPLE_RATE, None),
+            EngineSource::with_load_status_tx(
+                engine_rx,
+                DEFAULT_AUDIO_SAMPLE_RATE,
+                None,
+                crate::runtime_worker::desktop_voice_cap(),
+            ),
             recording.tap_state(),
         );
         let (audio_control, prep_rx) = spawn_desktop_audio_control(engine_tx.clone());

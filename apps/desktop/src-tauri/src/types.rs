@@ -23,8 +23,12 @@ impl SharedEngine {
         load_tx: AudioLoadStatusSender,
         recording_tap: RecordingTapState,
     ) -> Self {
-        let mut engine =
-            EngineSource::with_load_status_tx(control_rx, DEFAULT_AUDIO_SAMPLE_RATE, Some(load_tx));
+        let mut engine = EngineSource::with_load_status_tx(
+            control_rx,
+            DEFAULT_AUDIO_SAMPLE_RATE,
+            Some(load_tx),
+            crate::runtime_worker::desktop_voice_cap(),
+        );
         engine.set_late_timed_events_counter(rodio_engine_source::late_timed_events_counter());
         let block_samples = engine.block_frames() * usize::from(engine.channels());
         Self {

@@ -57,6 +57,7 @@ fn raspberry_dsp_profiles_select_the_authoritative_audio_geometry() {
     assert_eq!(latency.expected_alsa_period_frames, 64);
     assert_eq!(latency.internal_block_frames, 128);
     assert_eq!(latency.lookahead_frames, 0);
+    assert_eq!(latency.voice_cap, 64);
 
     let capacity = super::audio_profile::AudioProfile::from_optimization(
         playback_runtime::AudioOptimization::Capacity,
@@ -65,6 +66,7 @@ fn raspberry_dsp_profiles_select_the_authoritative_audio_geometry() {
     assert_eq!(capacity.expected_alsa_period_frames, 64);
     assert_eq!(capacity.internal_block_frames, 256);
     assert_eq!(capacity.lookahead_frames, 256);
+    assert_eq!(capacity.voice_cap, 80);
 }
 
 #[cfg(board_orange)]
@@ -77,6 +79,7 @@ fn orange_dsp_profiles_select_the_authoritative_audio_geometry() {
     assert_eq!(latency.expected_alsa_period_frames, 32);
     assert_eq!(latency.internal_block_frames, 32);
     assert_eq!(latency.lookahead_frames, 0);
+    assert_eq!(latency.voice_cap, 96);
 
     let capacity = super::audio_profile::AudioProfile::from_optimization(
         playback_runtime::AudioOptimization::Capacity,
@@ -85,6 +88,7 @@ fn orange_dsp_profiles_select_the_authoritative_audio_geometry() {
     assert_eq!(capacity.expected_alsa_period_frames, 64);
     assert_eq!(capacity.internal_block_frames, 128);
     assert_eq!(capacity.lookahead_frames, 128);
+    assert_eq!(capacity.voice_cap, 128);
 }
 
 #[cfg(board_orange)]

@@ -47,6 +47,7 @@ impl EngineSource {
                 None,
                 retired_tx,
                 shutdown_tx,
+                SYNTH_VOICE_LANE_CAPACITY,
             ),
             retired_rx,
         )

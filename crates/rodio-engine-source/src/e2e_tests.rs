@@ -13,7 +13,8 @@ const FRAMES: usize = 64;
 
 fn source() -> (EngineEventSender, EngineSource) {
     let (tx, rx) = event_queue();
-    (tx, EngineSource::with_block_frames(rx, RATE, FRAMES))
+    let source = EngineSource::with_block_frames(rx, RATE, FRAMES, SYNTH_VOICE_LANE_CAPACITY);
+    (tx, source)
 }
 
 fn block(source: &mut EngineSource) -> Vec<f32> {

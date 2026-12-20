@@ -5,7 +5,7 @@ const _: () = assert!(SAMPLE_VOICE_LANE_CAPACITY >= TEST_LANES);
 
 #[test]
 fn one_slot_can_assign_and_iterate_more_than_eight_lanes() {
-    let mut pool = SampleVoicePool::new();
+    let mut pool = SampleVoicePool::new(SAMPLE_VOICE_LANE_CAPACITY);
     for lane in 0..TEST_LANES {
         assert!(pool.assign_lane(lane, 0));
         pool.lane_mut(lane).expect("home lane").active = true;
@@ -21,7 +21,7 @@ fn one_slot_can_assign_and_iterate_more_than_eight_lanes() {
 
 #[test]
 fn repeated_assignment_compaction_clearing_and_reuse_preserve_invariants() {
-    let mut pool = SampleVoicePool::new();
+    let mut pool = SampleVoicePool::new(SAMPLE_VOICE_LANE_CAPACITY);
     for round in 0..32 {
         for lane in 0..SAMPLE_VOICE_LANE_CAPACITY {
             let slot = (lane + round) % INSTRUMENT_SLOT_COUNT;
@@ -57,7 +57,7 @@ fn repeated_assignment_compaction_clearing_and_reuse_preserve_invariants() {
 
 #[test]
 fn owned_lanes_render_in_partition_order_after_ownership_changes() {
-    let mut pool = SampleVoicePool::new();
+    let mut pool = SampleVoicePool::new(SAMPLE_VOICE_LANE_CAPACITY);
     let capacity = SAMPLE_VOICE_LANE_CAPACITY;
     for (lane, slot) in [
         (0, 0),
@@ -94,7 +94,7 @@ fn owned_lanes(pool: &mut SampleVoicePool) -> Vec<usize> {
 
 #[test]
 fn fixed_retirement_holds_every_physical_sample_lane() {
-    let mut pool = SampleVoicePool::new();
+    let mut pool = SampleVoicePool::new(SAMPLE_VOICE_LANE_CAPACITY);
     for lane in 0..SAMPLE_VOICE_LANE_CAPACITY {
         let slot = lane % INSTRUMENT_SLOT_COUNT;
         assert!(pool.assign_lane(lane, slot));
@@ -116,7 +116,7 @@ fn fixed_retirement_holds_every_physical_sample_lane() {
 
 #[test]
 fn active_total_tracks_compaction_clear_and_routing_bank_ownership() {
-    let mut pool = SampleVoicePool::new();
+    let mut pool = SampleVoicePool::new(SAMPLE_VOICE_LANE_CAPACITY);
     for (lane, slot) in [(0, 0), (1, 1), (2, 0)] {
         assert!(pool.assign_lane(lane, slot));
         let voice = pool.lane_mut(lane).expect("home lane");
@@ -182,7 +182,7 @@ fn retirement_overflow_rejects_without_taking_sample_handle() {
 
 #[test]
 fn stealing_takes_the_quietest_voice_then_the_oldest_not_the_lowest_lane() {
-    let mut pool = SampleVoicePool::new();
+    let mut pool = SampleVoicePool::new(SAMPLE_VOICE_LANE_CAPACITY);
     let mut start = |lane: usize, slot: usize, started_sample: u64, level: f32| {
         assert!(pool.assign_lane(lane, slot));
         let voice = pool.lane_mut(lane).expect("home lane");

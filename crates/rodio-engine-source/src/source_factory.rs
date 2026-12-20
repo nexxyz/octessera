@@ -15,16 +15,19 @@ impl EngineSource {
             sample_rate,
             block_frames,
             load_tx,
+            SYNTH_VOICE_LANE_CAPACITY,
             None,
         )
     }
 
     #[cfg(feature = "routing-tree-executor")]
+    /// `voice_cap` is the most voices the engine plays, from the board's audio profile.
     pub fn with_routing_tree_persistent_workers_with_hook(
         control_rx: EngineEventReceiver,
         sample_rate: u32,
         block_frames: usize,
         load_tx: Option<AudioLoadStatusSender>,
+        voice_cap: usize,
         start_hook: SourceWorkerStartHook,
     ) -> Result<(Self, EngineSourceWorkerShutdownOwner), SourceWorkerSetupError> {
         Self::with_routing_tree_persistent_workers_impl(
@@ -32,6 +35,7 @@ impl EngineSource {
             sample_rate,
             block_frames,
             load_tx,
+            voice_cap,
             Some(start_hook),
         )
     }
@@ -42,6 +46,7 @@ impl EngineSource {
         sample_rate: u32,
         block_frames: usize,
         load_tx: Option<AudioLoadStatusSender>,
+        voice_cap: usize,
         start_hook: Option<SourceWorkerStartHook>,
     ) -> Result<(Self, EngineSourceWorkerShutdownOwner), SourceWorkerSetupError> {
         Self::validate_routing_tree_block_frames(block_frames)?;
@@ -50,7 +55,7 @@ impl EngineSource {
             sample_rate,
             block_frames,
             load_tx,
-            Box::new(SynthEngine::new(sample_rate)),
+            Box::new(SynthEngine::with_voice_cap(sample_rate, voice_cap)),
             start_hook,
         )
     }

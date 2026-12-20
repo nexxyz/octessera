@@ -3,7 +3,7 @@ use realtime_engine::synth::{
     default_synth_config, prepare_audio_config, prepare_fx_bus_slot, prepare_global_fx_slot,
     FxBusConfig, FxBusSlotConfig, InstrumentSlotConfig, InstrumentsConfig, MasterFxConfig,
     MixerConfig, PreparedAudioConfig, SampleBankConfig, SampleBuffer, INSTRUMENT_SLOT_COUNT,
-    MAX_SAMPLE_VOICES_PER_SLOT, SAMPLE_VOICE_LANE_CAPACITY, SAMPLE_VOICE_RETIREMENT_CAPACITY,
+    SAMPLE_VOICE_LANE_CAPACITY, SAMPLE_VOICE_RETIREMENT_CAPACITY,
 };
 use serde_json::json;
 use std::collections::BTreeMap;
@@ -104,6 +104,10 @@ pub(super) fn sample_bank(value: f32) -> SampleBankConfig {
     bank
 }
 
+/// Notes per instrument that fill every sample lane between them.
+pub(super) const FULL_POOL_NOTES_PER_SLOT: usize =
+    SAMPLE_VOICE_LANE_CAPACITY / INSTRUMENT_SLOT_COUNT;
+
 pub(super) fn full_sample_source() -> (
     EngineEventSender,
     EngineSource,
@@ -123,7 +127,7 @@ pub(super) fn full_sample_source() -> (
     }
     source.idx = source.buf.len();
     for slot in 0..INSTRUMENT_SLOT_COUNT {
-        for _ in 0..MAX_SAMPLE_VOICES_PER_SLOT {
+        for _ in 0..FULL_POOL_NOTES_PER_SLOT {
             tx.send(EngineEvent::NoteOn {
                 instrument_slot: slot as u8,
                 note: 36,
@@ -137,7 +141,7 @@ pub(super) fn full_sample_source() -> (
     assert_no_callback_memory_activity(&mut source);
     assert_eq!(
         source.engine.profile_snapshot().active_sample_voices,
-        SAMPLE_VOICE_LANE_CAPACITY.min(INSTRUMENT_SLOT_COUNT * MAX_SAMPLE_VOICES_PER_SLOT)
+        SAMPLE_VOICE_LANE_CAPACITY
     );
     (tx, source, retired_rx)
 }
@@ -187,7 +191,7 @@ fn full_sample_lane_reuse_has_no_callback_memory_activity() {
     assert_eq!(drop_retired_state_off_callback(retired), (0, 0));
     assert_eq!(
         source.engine.profile_snapshot().active_sample_voices,
-        SAMPLE_VOICE_LANE_CAPACITY.min(INSTRUMENT_SLOT_COUNT * MAX_SAMPLE_VOICES_PER_SLOT)
+        SAMPLE_VOICE_LANE_CAPACITY
     );
 }
 

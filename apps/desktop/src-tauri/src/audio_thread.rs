@@ -138,8 +138,12 @@ fn render_without_output(
     load_tx: AudioLoadStatusSender,
     recording_tap: RecordingTapState,
 ) {
-    let engine =
-        EngineSource::with_load_status_tx(control_rx, DEFAULT_AUDIO_SAMPLE_RATE, Some(load_tx));
+    let engine = EngineSource::with_load_status_tx(
+        control_rx,
+        DEFAULT_AUDIO_SAMPLE_RATE,
+        Some(load_tx),
+        crate::runtime_worker::desktop_voice_cap(),
+    );
     let block_frames = engine.block_frames();
     let block_samples = block_frames * usize::from(engine.channels());
     let block_time =

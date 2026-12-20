@@ -1,6 +1,8 @@
 use super::telemetry::TelemetrySummary;
 use crate::dsp_scenarios::ScenarioSpec;
-use realtime_engine::synth::{DEFAULT_AUDIO_RENDER_QUANTUM_FRAMES, DEFAULT_AUDIO_SAMPLE_RATE};
+use realtime_engine::synth::{
+    DEFAULT_AUDIO_RENDER_QUANTUM_FRAMES, DEFAULT_AUDIO_SAMPLE_RATE, SYNTH_VOICE_LANE_CAPACITY,
+};
 use rodio_engine_source::{event_queue, EngineSource};
 use std::time::Instant;
 
@@ -70,7 +72,12 @@ pub fn measure_engine_source(
         report_tx: probe_tx,
     })
     .map_err(|error| format!("engine probe send failed: {error}"))?;
-    let mut source = EngineSource::with_block_frames(rx, sample_rate, internal_block_frames);
+    let mut source = EngineSource::with_block_frames(
+        rx,
+        sample_rate,
+        internal_block_frames,
+        SYNTH_VOICE_LANE_CAPACITY,
+    );
     let effective_block_frames = source.block_frames();
     wait_for_probe(
         &mut source,

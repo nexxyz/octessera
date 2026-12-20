@@ -91,12 +91,14 @@ pub(super) fn build_engine_source(
     sample_rate: u32,
     execution_mode: AudioSourceExecutionMode,
     block_frames: usize,
+    voice_cap: usize,
     load_tx: Option<AudioLoadStatusSender>,
     mirror_producers: PcmMirrorProducers,
 ) -> Result<(EngineSource, Option<EngineSourceWorkerShutdownOwner>), RouteOpenError> {
     let mut source = match execution_mode {
         AudioSourceExecutionMode::Inline => {
-            let mut source = EngineSource::with_block_frames(engine_rx, sample_rate, block_frames);
+            let mut source =
+                EngineSource::with_block_frames(engine_rx, sample_rate, block_frames, voice_cap);
             source.set_load_status_tx(load_tx);
             Ok((source, None))
         }
@@ -107,6 +109,7 @@ pub(super) fn build_engine_source(
                 sample_rate,
                 block_frames,
                 load_tx,
+                voice_cap,
                 crate::audio_priority::pi_worker_start_hook,
             );
             result
@@ -192,27 +195,15 @@ pub(super) fn build_cpal_stream(
     config.buffer_size = BufferSize::Fixed(profile.output_buffer_frames);
     let options = StreamBuildOptions::new(sink, execution_mode, source_options, stream_health);
     match sample_format {
-        SampleFormat::F32 => build_stream_with_mode::<f32>(
-            &device,
-            &config,
-            engine_rx,
-            options,
-            profile.internal_block_frames,
-        ),
-        SampleFormat::I16 => build_stream_with_mode::<i16>(
-            &device,
-            &config,
-            engine_rx,
-            options,
-            profile.internal_block_frames,
-        ),
-        SampleFormat::U16 => build_stream_with_mode::<u16>(
-            &device,
-            &config,
-            engine_rx,
-            options,
-            profile.internal_block_frames,
-        ),
+        SampleFormat::F32 => {
+            build_stream_with_mode::<f32>(&device, &config, engine_rx, options, profile)
+        }
+        SampleFormat::I16 => {
+            build_stream_with_mode::<i16>(&device, &config, engine_rx, options, profile)
+        }
+        SampleFormat::U16 => {
+            build_stream_with_mode::<u16>(&device, &config, engine_rx, options, profile)
+        }
         format => Err(RouteOpenError::Unsupported(format!(
             "unsupported audio sample format: {format:?}"
         ))),
@@ -298,7 +289,7 @@ fn build_stream_with_mode<T>(
     config: &StreamConfig,
     engine_rx: EngineEventReceiver,
     options: StreamBuildOptions,
-    block_frames: usize,
+    profile: AudioProfile,
 ) -> Result<BuiltAudioStream, RouteOpenError>
 where
     T: cpal::Sample + cpal::SizedSample + cpal::FromSample<f32>,
@@ -315,7 +306,8 @@ where
         engine_rx,
         config.sample_rate.0,
         execution_mode,
-        block_frames,
+        profile.internal_block_frames,
+        profile.voice_cap,
         load_tx,
         mirror_producers,
     )?;

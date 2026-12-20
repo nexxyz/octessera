@@ -1,7 +1,8 @@
 use super::*;
 use crate::synth::{
     prepare_instrument_slot_config, MomentaryFxTarget, VoiceStealingMode,
-    MAX_SAMPLE_VOICES_PER_SLOT, MAX_SYNTH_VOICES_PER_SLOT, SYNTH_VOICE_LANE_CAPACITY,
+    MAX_SAMPLE_VOICES_PER_SLOT, MAX_SYNTH_VOICES_PER_SLOT, SAMPLE_VOICE_LANE_CAPACITY,
+    SYNTH_VOICE_LANE_CAPACITY,
 };
 use serde_json::json;
 use std::collections::BTreeMap;
@@ -77,7 +78,6 @@ fn per_slot_synth_cap_is_admission_policy_not_pool_partition() {
 #[test]
 fn voice_steal_is_scoped_to_instrument_slot() {
     let mut engine = SynthEngine::new(48_000);
-    engine.set_voice_stealing_mode(VoiceStealingMode::Fixed16);
     for i in 0..MAX_SYNTH_VOICES_PER_SLOT {
         engine.note_on(0, (60 + i) as u8, 100, 2_000);
         engine.note_on(1, (72 + i) as u8, 100, 2_000);
@@ -255,7 +255,7 @@ fn disabled_global_voice_budget_preserves_per_slot_cap() {
     }
 
     for slot in 0..INSTRUMENT_SLOT_COUNT {
-        for note in 0..MAX_SYNTH_VOICES_PER_SLOT {
+        for note in 0..SYNTH_VOICE_LANE_CAPACITY / INSTRUMENT_SLOT_COUNT {
             engine.note_on(slot as u8, 48 + note as u8, 100, 5_000);
         }
     }
@@ -264,10 +264,10 @@ fn disabled_global_voice_budget_preserves_per_slot_cap() {
         .map(|slot| engine.active_voice_count_for_slot(slot))
         .sum();
 
-    assert_eq!(active, INSTRUMENT_SLOT_COUNT * MAX_SYNTH_VOICES_PER_SLOT);
+    assert_eq!(active, SYNTH_VOICE_LANE_CAPACITY);
     assert_eq!(
         engine.profile_snapshot().active_synth_voices,
-        INSTRUMENT_SLOT_COUNT * MAX_SYNTH_VOICES_PER_SLOT
+        SYNTH_VOICE_LANE_CAPACITY
     );
 }
 
@@ -427,13 +427,13 @@ fn sample_voice_none_global_budget_reaches_central_capacity() {
     let mut engine = multi_slot_sample_voice_engine();
     engine.set_voice_stealing_mode(VoiceStealingMode::None);
     for slot in 0..INSTRUMENT_SLOT_COUNT {
-        for _ in 0..MAX_SAMPLE_VOICES_PER_SLOT {
+        for _ in 0..SAMPLE_VOICE_LANE_CAPACITY / INSTRUMENT_SLOT_COUNT {
             engine.note_on(slot as u8, 36, 100, 2_000);
         }
     }
     assert_eq!(
         engine.profile_snapshot().active_sample_voices,
-        INSTRUMENT_SLOT_COUNT * MAX_SAMPLE_VOICES_PER_SLOT
+        SAMPLE_VOICE_LANE_CAPACITY
     );
 }
 

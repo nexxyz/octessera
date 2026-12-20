@@ -1,7 +1,7 @@
 use super::*;
 use realtime_engine::synth::{
     default_synth_config, prepare_instrument_slot_config, InstrumentSlotConfig,
-    INSTRUMENT_SLOT_COUNT, MAX_SAMPLE_VOICES_PER_SLOT, SAMPLE_VOICE_LANE_CAPACITY,
+    SAMPLE_VOICE_LANE_CAPACITY,
 };
 
 #[test]
@@ -32,7 +32,7 @@ fn instrument_owner_replacement_has_no_callback_memory_activity() {
         .expect("expected retired owner state");
     assert_eq!(
         source.engine.profile_snapshot().active_sample_voices,
-        SAMPLE_VOICE_LANE_CAPACITY.min((INSTRUMENT_SLOT_COUNT - 1) * MAX_SAMPLE_VOICES_PER_SLOT)
+        SAMPLE_VOICE_LANE_CAPACITY - super::retirement_tests::FULL_POOL_NOTES_PER_SLOT
     );
     let (allocations, deallocations) =
         super::retirement_tests::drop_retired_state_off_callback(retired);

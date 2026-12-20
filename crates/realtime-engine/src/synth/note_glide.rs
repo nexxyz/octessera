@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 
 pub const GLIDE_TIME_MS_MAX: f32 = 2000.0;
 
-/// Notes a chord keeps for the next one to glide from: a slot's voice limit.
+/// Notes a chord keeps for the next one to glide from: the largest slot voice limit.
 const CHORD_NOTES: usize = super::types::MAX_SYNTH_VOICES_PER_SLOT;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]

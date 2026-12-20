@@ -4,12 +4,13 @@ use super::*;
 fn explicit_profile_block_sizes_reach_source_configuration() {
     for block_frames in [64, 128, 256] {
         let (_tx, rx) = event_queue();
-        let source = EngineSource::with_block_frames(rx, 44_100, block_frames);
+        let source =
+            EngineSource::with_block_frames(rx, 44_100, block_frames, SYNTH_VOICE_LANE_CAPACITY);
 
         assert_eq!(source.block_frames(), block_frames);
     }
     let (_tx, rx) = event_queue();
-    let source = EngineSource::with_block_frames(rx, 44_100, 1);
+    let source = EngineSource::with_block_frames(rx, 44_100, 1, SYNTH_VOICE_LANE_CAPACITY);
     assert_eq!(source.block_frames(), 32);
     assert_eq!(source.lookahead_frames(), 0);
 }
@@ -28,8 +29,12 @@ fn default_and_explicit_block_apis_use_inline_source_path() {
     default_tx.send(note_on.clone()).unwrap();
     explicit_tx.send(note_on).unwrap();
     let mut default_source = EngineSource::new(default_rx, 44_100);
-    let mut explicit_source =
-        EngineSource::with_block_frames(explicit_rx, 44_100, DEFAULT_AUDIO_RENDER_QUANTUM_FRAMES);
+    let mut explicit_source = EngineSource::with_block_frames(
+        explicit_rx,
+        44_100,
+        DEFAULT_AUDIO_RENDER_QUANTUM_FRAMES,
+        SYNTH_VOICE_LANE_CAPACITY,
+    );
     assert_eq!(
         default_source.block_frames(),
         DEFAULT_AUDIO_RENDER_QUANTUM_FRAMES
