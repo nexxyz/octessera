@@ -59,6 +59,7 @@ impl SynthEngine {
             ),
             device_budget_overrun: false,
             smoothed_load_ratio: 0.0,
+            previous_block_load: 0.0,
             #[cfg(any(test, feature = "profiling"))]
             cumulative_voice_steals: 0,
             cumulative_voice_admission_drops: 0,

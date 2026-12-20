@@ -41,11 +41,14 @@ impl SynthEngine {
     }
 
     /// Takes the last block's render time over its audio time, once a block, and lets Auto
-    /// Polyphony follow it: the block itself for an overload, the smoothed load for recovery.
+    /// Polyphony follow it: the lower of this block's and the previous block's load for an
+    /// overload, so a single slow block cuts nothing, and the smoothed load for recovery.
     pub fn set_runtime_load_ratio(&mut self, ratio: f32) {
         let r = ratio.clamp(0.0, 2.0);
         self.smoothed_load_ratio = 0.9 * self.smoothed_load_ratio + 0.1 * r;
-        self.follow_block_load(r);
+        let block_load = r.min(self.previous_block_load);
+        self.previous_block_load = r;
+        self.follow_block_load(block_load);
     }
 
     pub fn audio_load_status(&self) -> AudioLoadStatus {

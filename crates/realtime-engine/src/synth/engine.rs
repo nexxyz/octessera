@@ -262,6 +262,9 @@ pub struct SynthEngine {
     /// next controls window fades the excess.
     device_budget_overrun: bool,
     smoothed_load_ratio: f32,
+    /// The previous block's own load: an overload has to hold for two blocks in a row, so a
+    /// burst is cut at once but a single slow block is not.
+    previous_block_load: f32,
     #[cfg(any(test, feature = "profiling"))]
     cumulative_voice_steals: u64,
     cumulative_voice_admission_drops: u64,

@@ -235,10 +235,10 @@ Live Show Mode > End, MIDI port rows, and Bluetooth rows run without confirmatio
   Hard start shedding above a render share of 0.76, 0.70 and 0.62 on a Raspberry in Latency, 0.86,
   0.80 and 0.72 on an Orange (and the desktop) in Latency, and 0.70, 0.64 and 0.56 on Capacity's
   workers on both boards, each below where that board and mode first underran or missed quanta.
-  Overload is read from the block just rendered, so a sudden burst is cut in full at once: above
-  its start load the budget drops to the voices sounding when the load went over, times start
-  load over load (a load a quarter over its start keeps 80 % of them), drops again while the load
-  still climbs, and again after half a second if it stays over; it never drops below 8. The
+  Overload is read from the blocks just rendered, so a sudden burst is cut in full once two
+  blocks in a row run over (a single slow block cuts nothing): above its start load the budget
+  drops to the voices sounding when the load went over, times start load over load (a load a
+  quarter over its start keeps 80 % of them), drops again while the load still climbs, and again after half a second if it stays over; it never drops below 8. The
   excess starts fading on the next block in Latency and on the desktop, and in Capacity on the
   next block the workers start, one block later because they render a block ahead. Once the
   smoothed load is 0.08 under the start it grows back by a sixteenth every quarter second. FX

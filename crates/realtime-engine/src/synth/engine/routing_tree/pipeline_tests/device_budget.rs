@@ -25,6 +25,7 @@ fn a_load_rise_over_held_notes_fades_the_excess_in_the_next_controls_window() {
     assert_eq!(engine.audio_load_status().sounding_voices, 24);
 
     engine.set_runtime_load_ratio(2.0);
+    engine.set_runtime_load_ratio(2.0);
     assert_eq!(
         engine.audio_load_status().voice_budget,
         super::super::super::auto_voice_budget::AUTO_VOICE_FLOOR

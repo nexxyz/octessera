@@ -306,7 +306,7 @@ fn a_polyphony_change_starts_auto_from_the_whole_pool() {
 }
 
 #[test]
-fn a_burst_far_over_the_start_load_is_cut_in_proportion_in_its_own_block() {
+fn a_burst_far_over_the_start_load_is_cut_in_proportion_in_its_second_block() {
     let mut engine = engine_in(VoiceStealingMode::AutoBalanced);
     for slot in 0..4 {
         play(&mut engine, slot, 8);
@@ -314,6 +314,14 @@ fn a_burst_far_over_the_start_load_is_cut_in_proportion_in_its_own_block() {
     for _ in 0..100 {
         engine.set_runtime_load_ratio(0.3);
     }
+    engine.set_runtime_load_ratio(2.0);
+    assert_eq!(
+        engine.global_voice_budget(),
+        VOICE_POOL,
+        "one slow block cuts nothing"
+    );
+    engine.set_runtime_load_ratio(0.3);
+    engine.set_runtime_load_ratio(2.0);
     engine.set_runtime_load_ratio(2.0);
     let expected = (32.0 * LIMITS.balanced_start / 2.0).floor() as usize;
     assert_eq!(engine.global_voice_budget(), expected);
