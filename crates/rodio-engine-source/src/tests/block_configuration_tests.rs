@@ -8,13 +8,13 @@ fn explicit_profile_block_sizes_reach_source_configuration() {
             rx,
             44_100,
             block_frames,
-            VoiceLimits::RASPBERRY_LATENCY,
+            AutoStartLoads::RASPBERRY_LATENCY,
         );
 
         assert_eq!(source.block_frames(), block_frames);
     }
     let (_tx, rx) = event_queue();
-    let source = EngineSource::with_block_frames(rx, 44_100, 1, VoiceLimits::RASPBERRY_LATENCY);
+    let source = EngineSource::with_block_frames(rx, 44_100, 1, AutoStartLoads::RASPBERRY_LATENCY);
     assert_eq!(source.block_frames(), 32);
     assert_eq!(source.lookahead_frames(), 0);
 }
@@ -32,12 +32,16 @@ fn default_and_explicit_block_apis_use_inline_source_path() {
     };
     default_tx.send(note_on.clone()).unwrap();
     explicit_tx.send(note_on).unwrap();
-    let mut default_source = EngineSource::new(default_rx, 44_100);
+    let mut default_source = EngineSource::new(
+        default_rx,
+        44_100,
+        realtime_engine::synth::AutoStartLoads::RASPBERRY_LATENCY,
+    );
     let mut explicit_source = EngineSource::with_block_frames(
         explicit_rx,
         44_100,
         DEFAULT_AUDIO_RENDER_QUANTUM_FRAMES,
-        VoiceLimits::RASPBERRY_LATENCY,
+        AutoStartLoads::RASPBERRY_LATENCY,
     );
     assert_eq!(
         default_source.block_frames(),
@@ -66,6 +70,10 @@ fn explicit_block_size_respects_render_quantum_override_parser() {
 #[test]
 fn inline_sources_report_zero_lookahead() {
     let (_tx, rx) = event_queue();
-    let source = EngineSource::new(rx, 44_100);
+    let source = EngineSource::new(
+        rx,
+        44_100,
+        realtime_engine::synth::AutoStartLoads::RASPBERRY_LATENCY,
+    );
     assert_eq!(source.lookahead_frames(), 0);
 }

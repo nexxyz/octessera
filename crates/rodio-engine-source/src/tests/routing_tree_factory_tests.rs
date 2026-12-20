@@ -19,9 +19,14 @@ fn fail_parity_one_start_hook(parity: usize) -> Result<(), ()> {
 #[test]
 fn product_routing_constructor_uses_one_quantum_of_lookahead() {
     let (_tx, rx) = event_queue();
-    let (mut source, shutdown) =
-        EngineSource::with_routing_tree_persistent_workers(rx, 44_100, 128, None)
-            .expect("routing-tree runtime");
+    let (mut source, shutdown) = EngineSource::with_routing_tree_persistent_workers(
+        rx,
+        44_100,
+        128,
+        None,
+        realtime_engine::synth::AutoStartLoads::RASPBERRY_LATENCY,
+    )
+    .expect("routing-tree runtime");
 
     assert!(matches!(
         source.worker_state.mode,
@@ -44,7 +49,7 @@ fn product_routing_constructor_accepts_worker_start_hook() {
         44_100,
         128,
         None,
-        VoiceLimits::RASPBERRY_LATENCY,
+        AutoStartLoads::RASPBERRY_LATENCY,
         successful_start_hook,
     )
     .expect("routing-tree runtime");
@@ -59,8 +64,13 @@ fn product_routing_constructor_rejects_invalid_frames_before_setup() {
     for block_frames in [31, 2049] {
         let reaper_spawn_failure = crate::source_worker_reaper::fail_next_reaper_spawn_for_test();
         let (_tx, rx) = event_queue();
-        let result =
-            EngineSource::with_routing_tree_persistent_workers(rx, 44_100, block_frames, None);
+        let result = EngineSource::with_routing_tree_persistent_workers(
+            rx,
+            44_100,
+            block_frames,
+            None,
+            realtime_engine::synth::AutoStartLoads::RASPBERRY_LATENCY,
+        );
         assert!(matches!(
             result,
             Err(SourceWorkerSetupError::InvalidBlockFrames {
@@ -78,7 +88,7 @@ fn product_routing_constructor_rejects_invalid_frames_before_setup() {
             44_100,
             block_frames,
             None,
-            VoiceLimits::RASPBERRY_LATENCY,
+            AutoStartLoads::RASPBERRY_LATENCY,
             successful_start_hook,
         );
         assert!(matches!(
@@ -97,7 +107,13 @@ fn product_routing_constructor_owns_worker_cleanup_when_reaper_setup_fails() {
     let _reaper_spawn_failure = crate::source_worker_reaper::fail_next_reaper_spawn_for_test();
     let (_tx, rx) = event_queue();
 
-    let result = EngineSource::with_routing_tree_persistent_workers(rx, 44_100, 128, None);
+    let result = EngineSource::with_routing_tree_persistent_workers(
+        rx,
+        44_100,
+        128,
+        None,
+        realtime_engine::synth::AutoStartLoads::RASPBERRY_LATENCY,
+    );
     assert!(matches!(
         result,
         Err(SourceWorkerSetupError::RetirementReaperUnavailable)
@@ -118,7 +134,7 @@ fn product_routing_hook_failure_joins_workers_without_returning_a_source() {
         44_100,
         128,
         None,
-        VoiceLimits::RASPBERRY_LATENCY,
+        AutoStartLoads::RASPBERRY_LATENCY,
         fail_parity_one_start_hook,
     );
     assert!(matches!(
@@ -134,8 +150,14 @@ fn product_routing_hook_failure_joins_workers_without_returning_a_source() {
 #[test]
 fn product_routing_source_retirement_waits_off_the_source_callback() {
     let (_tx, rx) = event_queue();
-    let (source, shutdown) =
-        EngineSource::with_routing_tree_persistent_workers(rx, 44_100, 128, None).unwrap();
+    let (source, shutdown) = EngineSource::with_routing_tree_persistent_workers(
+        rx,
+        44_100,
+        128,
+        None,
+        realtime_engine::synth::AutoStartLoads::RASPBERRY_LATENCY,
+    )
+    .unwrap();
     let shutdown_thread = thread::spawn(move || shutdown.shutdown().joined_workers);
     thread::sleep(Duration::from_millis(5));
     assert!(!shutdown_thread.is_finished());

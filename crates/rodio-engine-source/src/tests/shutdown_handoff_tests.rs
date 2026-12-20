@@ -345,9 +345,14 @@ fn inline_source_owned_state_drops_on_reaper() {
 #[test]
 fn routing_tree_source_drop_has_no_source_thread_deallocation() {
     let (_tx, rx) = event_queue();
-    let (source, shutdown) =
-        EngineSource::with_routing_tree_persistent_workers(rx, TEST_SAMPLE_RATE, 128, None)
-            .expect("routing-tree runtime");
+    let (source, shutdown) = EngineSource::with_routing_tree_persistent_workers(
+        rx,
+        TEST_SAMPLE_RATE,
+        128,
+        None,
+        realtime_engine::synth::AutoStartLoads::RASPBERRY_LATENCY,
+    )
+    .expect("routing-tree runtime");
     let (allocation_count, deallocation_count) = allocations_and_deallocations(|| drop(source));
     assert_eq!((allocation_count, deallocation_count), (0, 0));
     assert_eq!(shutdown.shutdown().joined_workers, 2);

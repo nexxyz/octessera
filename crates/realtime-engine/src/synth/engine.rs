@@ -256,7 +256,7 @@ pub struct SynthEngine {
     mixer_gain_ramps: MixerGainRamps,
     instrument_param_glides: instrument_param_glide::InstrumentParamGlides,
     voice_stealing_mode: VoiceStealingMode,
-    voice_limits: VoiceLimits,
+    auto_start_loads: AutoStartLoads,
     auto_voice_budget: auto_voice_budget::AutoVoiceBudget,
     /// More voices sound than the device budget allows while the routing tree holds them; its
     /// next controls window fades the excess.

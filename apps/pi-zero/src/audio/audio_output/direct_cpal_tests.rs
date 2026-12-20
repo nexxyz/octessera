@@ -20,7 +20,7 @@ fn inline_cpal_mode_does_not_start_workers_before_stream_construction() {
         48_000,
         AudioSourceExecutionMode::Inline,
         32,
-        latency_config().voice_limits,
+        latency_config().auto_start_loads,
         None,
         [None, None],
     )
@@ -77,7 +77,7 @@ pub(super) fn play_clipping_latency_jack_source(load_tx: Option<AudioLoadStatusS
         48_000,
         options.execution_mode,
         32,
-        latency_config().voice_limits,
+        latency_config().auto_start_loads,
         options.load_tx,
         options.mirror_producers,
     )

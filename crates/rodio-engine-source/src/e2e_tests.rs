@@ -13,7 +13,8 @@ const FRAMES: usize = 64;
 
 fn source() -> (EngineEventSender, EngineSource) {
     let (tx, rx) = event_queue();
-    let source = EngineSource::with_block_frames(rx, RATE, FRAMES, VoiceLimits::RASPBERRY_LATENCY);
+    let source =
+        EngineSource::with_block_frames(rx, RATE, FRAMES, AutoStartLoads::RASPBERRY_LATENCY);
     (tx, source)
 }
 

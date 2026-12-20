@@ -15,7 +15,7 @@ fn inline_source_publishes_the_exact_final_jack_block_once() {
     let producer = pair.producer;
     let mut mirror = pair.consumer;
     let mut source =
-        EngineSource::with_block_frames(rx, 44_100, 32, VoiceLimits::RASPBERRY_LATENCY);
+        EngineSource::with_block_frames(rx, 44_100, 32, AutoStartLoads::RASPBERRY_LATENCY);
     source.set_pcm_mirror_producers([Some(producer), None]);
 
     let samples = PCM_MIRROR_TARGET_OCCUPANCY_FRAMES * 2;
@@ -36,7 +36,11 @@ fn dropping_source_invalidates_its_pcm_mirrors_before_shutdown_handoff() {
     let (_tx, rx) = event_queue();
     let pair = new_pcm_mirror();
     let mut mirror = pair.consumer;
-    let mut source = EngineSource::new(rx, 44_100);
+    let mut source = EngineSource::new(
+        rx,
+        44_100,
+        realtime_engine::synth::AutoStartLoads::RASPBERRY_LATENCY,
+    );
     source.set_pcm_mirror_producers([Some(pair.producer), None]);
 
     drop(source);

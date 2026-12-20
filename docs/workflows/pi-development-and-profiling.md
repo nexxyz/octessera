@@ -240,7 +240,7 @@ tools/pi/board-timing-smoke.sh opi "$OrangeTarget" target/orange-pi-cross-diagno
     Example: `tools/pi/board-timing-smoke.sh rpi "$PiTarget" <profiling binary> 600
     OCTESSERA_TIMING_LOAD=8,8,256,20 OCTESSERA_TIMING_STEALING=auto-hard
     OCTESSERA_TIMING_HEAVY=1`.
-  - The profiling build also logs one `vcap-load` line a second while audio
+  - The profiling build also logs one `voice-load` line a second while audio
     runs: `ratio` (inline render load), `worker` (Capacity worker utilization,
     `-` in Latency), `voices_peak_block` (voices in the slowest block),
     `voices_median` and `voices_max` (sounding voices across the second's load

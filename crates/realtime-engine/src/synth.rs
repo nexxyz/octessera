@@ -82,12 +82,12 @@ pub use slot_bend::{
 };
 pub use tempo_clock::TempoAnchor;
 pub use types::{
-    default_synth_config, AudioLoadStatus, BlockPeak, DrumAssignment, DrumConfig, DrumSound,
-    DrumVoiceConfig, EnvConfig, FilterConfig, FilterType, FmConfig, FmRatio, FxBusConfig,
-    FxBusSlotConfig, InstrumentMixerConfig, InstrumentSlotConfig, InstrumentsConfig,
+    default_synth_config, AudioLoadStatus, AutoStartLoads, BlockPeak, DrumAssignment, DrumConfig,
+    DrumSound, DrumVoiceConfig, EnvConfig, FilterConfig, FilterType, FmConfig, FmRatio,
+    FxBusConfig, FxBusSlotConfig, InstrumentMixerConfig, InstrumentSlotConfig, InstrumentsConfig,
     MasterFxConfig, MixerConfig, MixerRoute, MomentaryFxTarget, OscConfig, PluckConfig,
     SampleBankConfig, SampleBuffer, SampleLoopMode, SamplePlaybackConfig, SampleShapeConfig,
-    SampleSlotConfig, SynthConfig, SynthProfileSnapshot, VoiceLimits, VoiceStealingMode, BUS_COUNT,
+    SampleSlotConfig, SynthConfig, SynthProfileSnapshot, VoiceStealingMode, BUS_COUNT,
     BUS_SLOTS_PER_BUS, DEFAULT_AUDIO_RENDER_QUANTUM_FRAMES, DEFAULT_AUDIO_SAMPLE_RATE,
     DEFAULT_PAN_POSITIONS, GLOBAL_FX_SLOT_COUNT, INSTRUMENT_SLOT_COUNT,
     MAX_CONTROL_EVENTS_PER_CALLBACK, MAX_TEMPO_BPM, MAX_VOICES_PER_SLOT, MIN_TEMPO_BPM,

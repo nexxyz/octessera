@@ -21,8 +21,14 @@ fn runtime(source: &mut EngineSource) -> &mut realtime_engine::synth::SourceWork
 #[test]
 fn miss_and_recovery_silence_paths_have_no_callback_memory_activity() {
     let (tx, rx) = event_queue();
-    let (mut source, shutdown) =
-        EngineSource::with_routing_tree_persistent_workers(rx, 44_100, BLOCK_FRAMES, None).unwrap();
+    let (mut source, shutdown) = EngineSource::with_routing_tree_persistent_workers(
+        rx,
+        44_100,
+        BLOCK_FRAMES,
+        None,
+        realtime_engine::synth::AutoStartLoads::RASPBERRY_LATENCY,
+    )
+    .unwrap();
     runtime(&mut source).set_pause_for_parity_for_test(0, true);
     runtime(&mut source).set_pause_for_parity_for_test(1, true);
     runtime(&mut source).set_deadline_for_test(Duration::ZERO);

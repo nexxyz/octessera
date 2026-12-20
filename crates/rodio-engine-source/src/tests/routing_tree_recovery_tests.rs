@@ -50,9 +50,14 @@ fn reactivates_bus_after_more_than_250ms_of_quiet_output() {
         at: None,
     })
     .unwrap();
-    let (mut source, shutdown) =
-        EngineSource::with_routing_tree_persistent_workers(rx, 44_100, 128, None)
-            .expect("routing-tree runtime");
+    let (mut source, shutdown) = EngineSource::with_routing_tree_persistent_workers(
+        rx,
+        44_100,
+        128,
+        None,
+        realtime_engine::synth::AutoStartLoads::RASPBERRY_LATENCY,
+    )
+    .expect("routing-tree runtime");
 
     let mut warmup = Vec::new();
     for _ in 0..(128 * 2 * 6) {
@@ -126,9 +131,14 @@ fn recovers_routing_tree_with_current_global_controls_and_next_quantum_notes() {
         ),
     })
     .unwrap();
-    let (mut source, shutdown) =
-        EngineSource::with_routing_tree_persistent_workers(rx, 44_100, 128, None)
-            .expect("routing-tree runtime");
+    let (mut source, shutdown) = EngineSource::with_routing_tree_persistent_workers(
+        rx,
+        44_100,
+        128,
+        None,
+        realtime_engine::synth::AutoStartLoads::RASPBERRY_LATENCY,
+    )
+    .expect("routing-tree runtime");
     let probe = Arc::new(RoutingTreePipelineProbe::default());
     source
         .worker_state

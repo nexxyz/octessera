@@ -58,7 +58,11 @@ fn master_fx_instruments() -> InstrumentsConfig {
 #[test]
 fn same_kind_bus_fx_state_is_retired_without_callback_deallocation() {
     let (tx, rx) = event_queue();
-    let mut source = EngineSource::new(rx, 44_100);
+    let mut source = EngineSource::new(
+        rx,
+        44_100,
+        realtime_engine::synth::AutoStartLoads::RASPBERRY_LATENCY,
+    );
     source.engine.set_instruments(bus_fx_instruments());
     warm_source(&mut source);
     tx.send(EngineEvent::SetPreparedFxBusSlot {
@@ -95,7 +99,11 @@ fn same_kind_global_fx_state_is_retired_without_callback_deallocation() {
 #[test]
 fn invalid_bus_fx_state_is_retired_without_callback_deallocation() {
     let (tx, rx) = event_queue();
-    let mut source = EngineSource::new(rx, 44_100);
+    let mut source = EngineSource::new(
+        rx,
+        44_100,
+        realtime_engine::synth::AutoStartLoads::RASPBERRY_LATENCY,
+    );
     warm_source(&mut source);
     tx.send(EngineEvent::SetPreparedFxBusSlot {
         bus_index: u8::MAX,

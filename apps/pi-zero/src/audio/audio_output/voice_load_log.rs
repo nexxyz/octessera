@@ -1,4 +1,4 @@
-//! Profiling build only: once a second, one `vcap-load` journal line with the voices sounding and
+//! Profiling build only: once a second, one `voice-load` journal line with the voices sounding and
 //! the device budget Polyphony kept while the load moved, for the board validation's load ramp.
 
 use realtime_engine::synth::AudioLoadStatus;
@@ -7,9 +7,9 @@ use std::time::{Duration, Instant};
 
 const WINDOW: Duration = Duration::from_secs(1);
 
-static WINDOW_STATE: Mutex<VoiceCapLoadWindow> = Mutex::new(VoiceCapLoadWindow::new());
+static WINDOW_STATE: Mutex<VoiceLoadWindow> = Mutex::new(VoiceLoadWindow::new());
 
-struct VoiceCapLoadWindow {
+struct VoiceLoadWindow {
     started_at: Option<Instant>,
     voices: Vec<usize>,
     peak_block_voices: usize,
@@ -17,7 +17,7 @@ struct VoiceCapLoadWindow {
     misses_at_start: u64,
 }
 
-impl VoiceCapLoadWindow {
+impl VoiceLoadWindow {
     const fn new() -> Self {
         Self {
             started_at: None,
@@ -57,7 +57,7 @@ impl VoiceCapLoadWindow {
             .worker_utilization
             .map_or_else(|| "-".to_string(), |load| format!("{load:.2}"));
         format!(
-            "vcap-load ratio={:.2} worker={worker} voices_peak_block={} voices_median={median} voices_max={max} budget_min={} budget={} missed={}",
+            "voice-load ratio={:.2} worker={worker} voices_peak_block={} voices_median={median} voices_max={max} budget_min={} budget={} missed={}",
             last.ratio,
             self.peak_block_voices,
             self.budget_min,
@@ -108,7 +108,7 @@ mod tests {
     #[test]
     fn one_line_a_second_sums_up_the_voices_the_budget_and_the_new_misses() {
         let start = Instant::now();
-        let mut window = VoiceCapLoadWindow::new();
+        let mut window = VoiceLoadWindow::new();
         assert_eq!(window.observe(&status(10, 96, 4), start), None);
         assert_eq!(
             window.observe(&status(30, 80, 5), start + Duration::from_millis(500)),
@@ -117,13 +117,13 @@ mod tests {
         assert_eq!(
             window.observe(&status(20, 90, 7), start + WINDOW).as_deref(),
             Some(
-                "vcap-load ratio=0.80 worker=0.70 voices_peak_block=30 voices_median=20 voices_max=30 budget_min=80 budget=90 missed=3"
+                "voice-load ratio=0.80 worker=0.70 voices_peak_block=30 voices_median=20 voices_max=30 budget_min=80 budget=90 missed=3"
             )
         );
         assert_eq!(
             window.observe(&status(20, 90, 9), start + WINDOW * 2).as_deref(),
             Some(
-                "vcap-load ratio=0.80 worker=0.70 voices_peak_block=20 voices_median=20 voices_max=20 budget_min=90 budget=90 missed=2"
+                "voice-load ratio=0.80 worker=0.70 voices_peak_block=20 voices_median=20 voices_max=20 budget_min=90 budget=90 missed=2"
             )
         );
     }

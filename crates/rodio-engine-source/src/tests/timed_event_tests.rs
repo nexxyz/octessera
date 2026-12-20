@@ -50,7 +50,7 @@ pub(super) fn inline_source() -> (EngineEventSender, EngineSource) {
     let (tx, rx) = event_queue();
     (
         tx,
-        EngineSource::with_block_frames(rx, RATE, BLOCK, VoiceLimits::RASPBERRY_LATENCY),
+        EngineSource::with_block_frames(rx, RATE, BLOCK, AutoStartLoads::RASPBERRY_LATENCY),
     )
 }
 
@@ -179,8 +179,14 @@ fn a_routing_tree_note_starts_on_its_frame_in_the_block_rendered_ahead() {
 #[test]
 fn a_note_timed_after_a_deadline_recovery_starts_on_its_frame() {
     let (tx, rx) = event_queue();
-    let (mut source, shutdown) =
-        EngineSource::with_routing_tree_persistent_workers(rx, RATE, BLOCK, None).unwrap();
+    let (mut source, shutdown) = EngineSource::with_routing_tree_persistent_workers(
+        rx,
+        RATE,
+        BLOCK,
+        None,
+        realtime_engine::synth::AutoStartLoads::RASPBERRY_LATENCY,
+    )
+    .unwrap();
     let mut output = SteadyOutput::new();
     let runtime = &mut source.worker_state.worker.as_mut().unwrap().runtime;
     for parity in 0..2 {

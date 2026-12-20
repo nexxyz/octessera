@@ -28,9 +28,14 @@ fn orange_jack_status_reaches_the_runtime_snapshot_and_oled() {
     let (mut playback, mut runner, mut host, root) = runtime_with_snapshot(manager.service());
 
     let (source_tx, source_rx) = event_queue();
-    let (mut source, shutdown) =
-        EngineSource::with_routing_tree_persistent_workers(source_rx, 48_000, 128, load_tx)
-            .unwrap();
+    let (mut source, shutdown) = EngineSource::with_routing_tree_persistent_workers(
+        source_rx,
+        48_000,
+        128,
+        load_tx,
+        realtime_engine::synth::AutoStartLoads::RASPBERRY_LATENCY,
+    )
+    .unwrap();
     source_tx
         .send(EngineEvent::NoteOn {
             instrument_slot: 0,

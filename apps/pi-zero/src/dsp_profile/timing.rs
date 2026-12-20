@@ -74,7 +74,7 @@ pub fn measure_engine_source(
         rx,
         sample_rate,
         internal_block_frames,
-        inline_voice_limits(),
+        inline_auto_start_loads(),
     );
     let effective_block_frames = source.block_frames();
     wait_for_probe(
@@ -112,10 +112,10 @@ pub fn measure_engine_source(
     })
 }
 
-/// The board's Latency voice limits: the profile renders inline, as Latency does.
-pub(crate) fn inline_voice_limits() -> realtime_engine::synth::VoiceLimits {
+/// The board's Latency Auto start loads: the profile renders inline, as Latency does.
+pub(crate) fn inline_auto_start_loads() -> realtime_engine::synth::AutoStartLoads {
     crate::audio::AudioProfile::from_optimization(playback_runtime::AudioOptimization::Latency)
-        .voice_limits
+        .auto_start_loads
 }
 
 /// Every 7 blocks (~20 ms at 128 frames), one sine LFO value on every synth slot.

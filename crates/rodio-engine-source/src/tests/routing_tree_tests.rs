@@ -9,9 +9,14 @@ use std::collections::BTreeMap;
 #[test]
 fn constructor_runs_persistent_quantums() {
     let (_tx, rx) = event_queue();
-    let (mut source, shutdown) =
-        EngineSource::with_routing_tree_persistent_workers(rx, 44_100, 128, None)
-            .expect("routing-tree runtime");
+    let (mut source, shutdown) = EngineSource::with_routing_tree_persistent_workers(
+        rx,
+        44_100,
+        128,
+        None,
+        realtime_engine::synth::AutoStartLoads::RASPBERRY_LATENCY,
+    )
+    .expect("routing-tree runtime");
     assert!(matches!(
         source.worker_state.mode,
         EngineSourceMode::RoutingTree
@@ -27,9 +32,14 @@ fn constructor_runs_persistent_quantums() {
 #[test]
 fn empty_control_steady_state_uses_no_control_gate() {
     let (_tx, rx) = event_queue();
-    let (mut source, shutdown) =
-        EngineSource::with_routing_tree_persistent_workers(rx, 44_100, 128, None)
-            .expect("routing-tree runtime");
+    let (mut source, shutdown) = EngineSource::with_routing_tree_persistent_workers(
+        rx,
+        44_100,
+        128,
+        None,
+        realtime_engine::synth::AutoStartLoads::RASPBERRY_LATENCY,
+    )
+    .expect("routing-tree runtime");
     assert!(source
         .retired_backlog
         .as_mut()
@@ -93,9 +103,14 @@ fn applies_controls_before_dispatching_next_quantum() {
         at: None,
     })
     .unwrap();
-    let (mut source, shutdown) =
-        EngineSource::with_routing_tree_persistent_workers(rx, 44_100, 128, None)
-            .expect("routing-tree runtime");
+    let (mut source, shutdown) = EngineSource::with_routing_tree_persistent_workers(
+        rx,
+        44_100,
+        128,
+        None,
+        realtime_engine::synth::AutoStartLoads::RASPBERRY_LATENCY,
+    )
+    .expect("routing-tree runtime");
     let mut samples = Vec::with_capacity(128 * 2 * 2);
     for _ in 0..(128 * 2 * 2) {
         samples.push(source.next().unwrap());
@@ -141,9 +156,14 @@ fn routing_tree_note_events_start_at_next_quantum() {
         at: None,
     })
     .unwrap();
-    let (mut source, shutdown) =
-        EngineSource::with_routing_tree_persistent_workers(rx, 44_100, 128, None)
-            .expect("routing-tree runtime");
+    let (mut source, shutdown) = EngineSource::with_routing_tree_persistent_workers(
+        rx,
+        44_100,
+        128,
+        None,
+        realtime_engine::synth::AutoStartLoads::RASPBERRY_LATENCY,
+    )
+    .expect("routing-tree runtime");
 
     let first: Vec<_> = (0..256).map(|_| source.next().unwrap()).collect();
     let second: Vec<_> = (0..256).map(|_| source.next().unwrap()).collect();
@@ -173,9 +193,14 @@ fn routing_tree_preview_runs_through_source_control_gate() {
         velocity: 100,
     })
     .unwrap();
-    let (mut source, shutdown) =
-        EngineSource::with_routing_tree_persistent_workers(rx, 44_100, 128, None)
-            .expect("routing-tree runtime");
+    let (mut source, shutdown) = EngineSource::with_routing_tree_persistent_workers(
+        rx,
+        44_100,
+        128,
+        None,
+        realtime_engine::synth::AutoStartLoads::RASPBERRY_LATENCY,
+    )
+    .expect("routing-tree runtime");
 
     for _ in 0..(128 * 2 * 4) {
         let _ = source.next();
@@ -207,9 +232,14 @@ fn routing_tree_local_momentary_fx_runs_through_source_control_gate() {
         .expect("momentary FX"),
     })
     .unwrap();
-    let (mut source, shutdown) =
-        EngineSource::with_routing_tree_persistent_workers(rx, 44_100, 128, None)
-            .expect("routing-tree runtime");
+    let (mut source, shutdown) = EngineSource::with_routing_tree_persistent_workers(
+        rx,
+        44_100,
+        128,
+        None,
+        realtime_engine::synth::AutoStartLoads::RASPBERRY_LATENCY,
+    )
+    .expect("routing-tree runtime");
 
     for _ in 0..(128 * 2 * 4) {
         let _ = source.next();
@@ -239,9 +269,14 @@ fn routing_tree_global_momentary_starts_with_the_next_source_note() {
         at: None,
     })
     .unwrap();
-    let (mut source, shutdown) =
-        EngineSource::with_routing_tree_persistent_workers(rx, 44_100, 128, None)
-            .expect("routing-tree runtime");
+    let (mut source, shutdown) = EngineSource::with_routing_tree_persistent_workers(
+        rx,
+        44_100,
+        128,
+        None,
+        realtime_engine::synth::AutoStartLoads::RASPBERRY_LATENCY,
+    )
+    .expect("routing-tree runtime");
 
     let first: Vec<_> = (0..256).map(|_| source.next().unwrap()).collect();
     assert!(first.iter().all(|sample| sample.to_bits() == 0));
@@ -337,9 +372,14 @@ fn routing_tree_profile_matches_inline_after_a_completed_quantum() {
         at: None,
     })
     .unwrap();
-    let (mut source, shutdown) =
-        EngineSource::with_routing_tree_persistent_workers(rx, 44_100, 128, None)
-            .expect("routing-tree runtime");
+    let (mut source, shutdown) = EngineSource::with_routing_tree_persistent_workers(
+        rx,
+        44_100,
+        128,
+        None,
+        realtime_engine::synth::AutoStartLoads::RASPBERRY_LATENCY,
+    )
+    .expect("routing-tree runtime");
     let _ = (0..512).map(|_| source.next().unwrap()).collect::<Vec<_>>();
 
     let mut inline = SynthEngine::new(44_100);
@@ -389,9 +429,14 @@ fn processes_bus_owned_by_worker() {
         at: None,
     })
     .unwrap();
-    let (mut source, shutdown) =
-        EngineSource::with_routing_tree_persistent_workers(rx, 44_100, 128, None)
-            .expect("routing-tree runtime");
+    let (mut source, shutdown) = EngineSource::with_routing_tree_persistent_workers(
+        rx,
+        44_100,
+        128,
+        None,
+        realtime_engine::synth::AutoStartLoads::RASPBERRY_LATENCY,
+    )
+    .expect("routing-tree runtime");
     let mut samples = Vec::with_capacity(128 * 2 * 2);
     for _ in 0..(128 * 2 * 2) {
         samples.push(source.next().unwrap());

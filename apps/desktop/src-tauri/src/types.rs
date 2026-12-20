@@ -27,7 +27,7 @@ impl SharedEngine {
             control_rx,
             DEFAULT_AUDIO_SAMPLE_RATE,
             Some(load_tx),
-            crate::runtime_worker::DESKTOP_VOICE_LIMITS,
+            crate::runtime_worker::DESKTOP_AUTO_START_LOADS,
         );
         engine.set_late_timed_events_counter(rodio_engine_source::late_timed_events_counter());
         let block_samples = engine.block_frames() * usize::from(engine.channels());

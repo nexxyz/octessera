@@ -58,8 +58,8 @@ fn raspberry_dsp_profiles_select_the_authoritative_audio_geometry() {
     assert_eq!(latency.internal_block_frames, 128);
     assert_eq!(latency.lookahead_frames, 0);
     assert_eq!(
-        latency.voice_limits,
-        realtime_engine::synth::VoiceLimits {
+        latency.auto_start_loads,
+        realtime_engine::synth::AutoStartLoads {
             soft_start: 0.76,
             balanced_start: 0.70,
             hard_start: 0.62,
@@ -74,8 +74,8 @@ fn raspberry_dsp_profiles_select_the_authoritative_audio_geometry() {
     assert_eq!(capacity.internal_block_frames, 256);
     assert_eq!(capacity.lookahead_frames, 256);
     assert_eq!(
-        capacity.voice_limits,
-        realtime_engine::synth::VoiceLimits {
+        capacity.auto_start_loads,
+        realtime_engine::synth::AutoStartLoads {
             soft_start: 0.70,
             balanced_start: 0.64,
             hard_start: 0.56,
@@ -94,8 +94,8 @@ fn orange_dsp_profiles_select_the_authoritative_audio_geometry() {
     assert_eq!(latency.internal_block_frames, 32);
     assert_eq!(latency.lookahead_frames, 0);
     assert_eq!(
-        latency.voice_limits,
-        realtime_engine::synth::VoiceLimits {
+        latency.auto_start_loads,
+        realtime_engine::synth::AutoStartLoads {
             soft_start: 0.86,
             balanced_start: 0.80,
             hard_start: 0.72,
@@ -110,8 +110,8 @@ fn orange_dsp_profiles_select_the_authoritative_audio_geometry() {
     assert_eq!(capacity.internal_block_frames, 128);
     assert_eq!(capacity.lookahead_frames, 128);
     assert_eq!(
-        capacity.voice_limits,
-        realtime_engine::synth::VoiceLimits {
+        capacity.auto_start_loads,
+        realtime_engine::synth::AutoStartLoads {
             soft_start: 0.70,
             balanced_start: 0.64,
             hard_start: 0.56,

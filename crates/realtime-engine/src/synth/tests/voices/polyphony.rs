@@ -176,7 +176,7 @@ fn auto_polyphony_follows_the_routing_tree_workers_load() {
     engine.observe_worker_utilization(1_200_000);
     engine.set_runtime_load_ratio(0.0);
     engine.render_through_steal_fades();
-    let start = crate::synth::VoiceLimits::RASPBERRY_LATENCY.hard_start;
+    let start = crate::synth::AutoStartLoads::RASPBERRY_LATENCY.hard_start;
     assert_eq!(
         sounding_total(&engine),
         (64.0 * start / 1.2).floor() as usize

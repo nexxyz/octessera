@@ -16,7 +16,7 @@ fn sounding_source(tap: &'static SignalTap) -> EngineSource {
     })
     .unwrap();
     let mut source =
-        EngineSource::with_block_frames(rx, 48_000, 32, VoiceLimits::RASPBERRY_LATENCY);
+        EngineSource::with_block_frames(rx, 48_000, 32, AutoStartLoads::RASPBERRY_LATENCY);
     source.set_signal_tap_for_test(tap);
     source
 }
@@ -130,7 +130,7 @@ fn assert_instrument_and_bus_taps(source: &mut EngineSource) {
 fn the_inline_engine_taps_its_instrument_and_bus_blocks() {
     let (_tx, rx) = bus_routed_synth_events();
     let mut source =
-        EngineSource::with_block_frames(rx, 48_000, 128, VoiceLimits::RASPBERRY_LATENCY);
+        EngineSource::with_block_frames(rx, 48_000, 128, AutoStartLoads::RASPBERRY_LATENCY);
     assert_instrument_and_bus_taps(&mut source);
 }
 
@@ -138,9 +138,14 @@ fn the_inline_engine_taps_its_instrument_and_bus_blocks() {
 #[test]
 fn routing_tree_workers_tap_the_instrument_and_bus_they_own() {
     let (_tx, rx) = bus_routed_synth_events();
-    let (mut source, shutdown) =
-        EngineSource::with_routing_tree_persistent_workers(rx, 48_000, 128, None)
-            .expect("routing-tree runtime");
+    let (mut source, shutdown) = EngineSource::with_routing_tree_persistent_workers(
+        rx,
+        48_000,
+        128,
+        None,
+        realtime_engine::synth::AutoStartLoads::RASPBERRY_LATENCY,
+    )
+    .expect("routing-tree runtime");
     assert_instrument_and_bus_taps(&mut source);
     drop(source);
     assert_eq!(shutdown.shutdown().joined_workers, 2);

@@ -421,7 +421,11 @@ pub(super) fn receive_retired_state(
 #[test]
 fn empty_retired_state_is_skipped() {
     let (_tx, rx) = event_queue();
-    let mut source = EngineSource::new(rx, 44_100);
+    let mut source = EngineSource::new(
+        rx,
+        44_100,
+        realtime_engine::synth::AutoStartLoads::RASPBERRY_LATENCY,
+    );
     source.retire_state(RetiredAudioState::default());
     assert_eq!(source.retired_backlog_len(), 0);
 }

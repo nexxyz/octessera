@@ -149,8 +149,14 @@ fn routing_tree_full_bank_controls_previews_and_momentary_fx_run_through_rodio()
     ))
     .unwrap();
 
-    let (mut source, shutdown) =
-        EngineSource::with_routing_tree_persistent_workers(rx, RATE, BLOCK_FRAMES, None).unwrap();
+    let (mut source, shutdown) = EngineSource::with_routing_tree_persistent_workers(
+        rx,
+        RATE,
+        BLOCK_FRAMES,
+        None,
+        realtime_engine::synth::AutoStartLoads::RASPBERRY_LATENCY,
+    )
+    .unwrap();
     let (allocations, deallocations) = allocations_and_deallocations(|| {
         for _ in 0..BLOCK_FRAMES * 2 * 8 {
             let _ = source.next();
@@ -209,8 +215,14 @@ fn routing_tree_global_fx_type_changes_keep_the_workers_healthy() {
         at: None,
     })
     .unwrap();
-    let (mut source, shutdown) =
-        EngineSource::with_routing_tree_persistent_workers(rx, RATE, BLOCK_FRAMES, None).unwrap();
+    let (mut source, shutdown) = EngineSource::with_routing_tree_persistent_workers(
+        rx,
+        RATE,
+        BLOCK_FRAMES,
+        None,
+        realtime_engine::synth::AutoStartLoads::RASPBERRY_LATENCY,
+    )
+    .unwrap();
     for _ in 0..BLOCK_FRAMES * 2 * 4 {
         let _ = source.next();
     }

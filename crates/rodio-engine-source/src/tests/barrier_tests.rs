@@ -8,16 +8,24 @@ const OUTPUT_SAMPLES: usize = BLOCK_FRAMES * 2;
 #[test]
 fn inline_probe_marks_fence_two_refills() {
     let (tx, rx) = event_queue();
-    let source =
-        EngineSource::with_block_frames(rx, 44_100, BLOCK_FRAMES, VoiceLimits::RASPBERRY_LATENCY);
+    let source = EngineSource::with_block_frames(
+        rx,
+        44_100,
+        BLOCK_FRAMES,
+        AutoStartLoads::RASPBERRY_LATENCY,
+    );
     assert_two_probe_marks_fence(tx, source, None);
 }
 
 #[test]
 fn off_thread_probe_report_arrives_after_prior_musical_event() {
     let (tx, rx) = event_queue();
-    let mut source =
-        EngineSource::with_block_frames(rx, 44_100, BLOCK_FRAMES, VoiceLimits::RASPBERRY_LATENCY);
+    let mut source = EngineSource::with_block_frames(
+        rx,
+        44_100,
+        BLOCK_FRAMES,
+        AutoStartLoads::RASPBERRY_LATENCY,
+    );
     let (report_tx, report_rx) = mpsc::sync_channel(1);
     let producer = std::thread::spawn(move || {
         tx.send(EngineEvent::NoteOn {
@@ -81,8 +89,14 @@ fn probe_waits_for_retirement_capacity_before_dequeue() {
 #[test]
 fn routing_tree_probe_marks_fence_two_refills() {
     let (tx, rx) = event_queue();
-    let (source, shutdown) =
-        EngineSource::with_routing_tree_persistent_workers(rx, 44_100, BLOCK_FRAMES, None).unwrap();
+    let (source, shutdown) = EngineSource::with_routing_tree_persistent_workers(
+        rx,
+        44_100,
+        BLOCK_FRAMES,
+        None,
+        realtime_engine::synth::AutoStartLoads::RASPBERRY_LATENCY,
+    )
+    .unwrap();
     assert_two_probe_marks_fence(tx, source, Some(shutdown));
 }
 

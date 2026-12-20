@@ -182,7 +182,7 @@ impl SynthEngine {
 
     /// The load at which the current Auto mode starts shedding voices; None outside Auto.
     fn auto_start_load(&self) -> Option<f32> {
-        let limits = self.voice_limits;
+        let limits = self.auto_start_loads;
         match self.voice_stealing_mode {
             VoiceStealingMode::AutoSoft => Some(limits.soft_start),
             VoiceStealingMode::AutoBalanced => Some(limits.balanced_start),

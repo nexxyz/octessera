@@ -107,13 +107,13 @@ impl Serialize for VoiceStealingMode {
 /// What a board's audio profile sets for one Perf. Mode, for the engine's lifetime: the render
 /// loads above which Auto Polyphony Soft, Balanced and Hard start shedding voices.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub struct VoiceLimits {
+pub struct AutoStartLoads {
     pub soft_start: f32,
     pub balanced_start: f32,
     pub hard_start: f32,
 }
 
-impl VoiceLimits {
+impl AutoStartLoads {
     /// The Raspberry's Latency start loads, the earliest of every board and mode.
     pub const RASPBERRY_LATENCY: Self = Self {
         soft_start: 0.76,

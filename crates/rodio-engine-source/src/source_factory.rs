@@ -9,25 +9,26 @@ impl EngineSource {
         sample_rate: u32,
         block_frames: usize,
         load_tx: Option<AudioLoadStatusSender>,
+        auto_start_loads: AutoStartLoads,
     ) -> Result<(Self, EngineSourceWorkerShutdownOwner), SourceWorkerSetupError> {
         Self::with_routing_tree_persistent_workers_impl(
             control_rx,
             sample_rate,
             block_frames,
             load_tx,
-            VoiceLimits::RASPBERRY_LATENCY,
+            auto_start_loads,
             None,
         )
     }
 
     #[cfg(feature = "routing-tree-executor")]
-    /// `voice_limits` come from the board's audio profile for its Perf. Mode.
+    /// `auto_start_loads` come from the board's audio profile for its Perf. Mode.
     pub fn with_routing_tree_persistent_workers_with_hook(
         control_rx: EngineEventReceiver,
         sample_rate: u32,
         block_frames: usize,
         load_tx: Option<AudioLoadStatusSender>,
-        voice_limits: VoiceLimits,
+        auto_start_loads: AutoStartLoads,
         start_hook: SourceWorkerStartHook,
     ) -> Result<(Self, EngineSourceWorkerShutdownOwner), SourceWorkerSetupError> {
         Self::with_routing_tree_persistent_workers_impl(
@@ -35,7 +36,7 @@ impl EngineSource {
             sample_rate,
             block_frames,
             load_tx,
-            voice_limits,
+            auto_start_loads,
             Some(start_hook),
         )
     }
@@ -46,7 +47,7 @@ impl EngineSource {
         sample_rate: u32,
         block_frames: usize,
         load_tx: Option<AudioLoadStatusSender>,
-        voice_limits: VoiceLimits,
+        auto_start_loads: AutoStartLoads,
         start_hook: Option<SourceWorkerStartHook>,
     ) -> Result<(Self, EngineSourceWorkerShutdownOwner), SourceWorkerSetupError> {
         Self::validate_routing_tree_block_frames(block_frames)?;
@@ -55,7 +56,10 @@ impl EngineSource {
             sample_rate,
             block_frames,
             load_tx,
-            Box::new(SynthEngine::with_voice_limits(sample_rate, voice_limits)),
+            Box::new(SynthEngine::with_auto_start_loads(
+                sample_rate,
+                auto_start_loads,
+            )),
             start_hook,
         )
     }

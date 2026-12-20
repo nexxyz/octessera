@@ -18,7 +18,7 @@ mod jack_stream_service;
 #[cfg(test)]
 mod jack_stream_tests;
 #[cfg(feature = "profiling")]
-mod voice_cap_load_log;
+mod voice_load_log;
 use audio_output_open::open_jack_sink;
 use audio_output_open::recordings_dir;
 use audio_output_open::screen_recordings_dir;

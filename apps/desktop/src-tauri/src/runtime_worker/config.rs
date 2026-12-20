@@ -1,5 +1,5 @@
 use playback_runtime::NativeRunnerConfig;
-use realtime_engine::synth::VoiceLimits;
+use realtime_engine::synth::AutoStartLoads;
 
 pub(crate) fn desktop_native_runner_config() -> NativeRunnerConfig {
     NativeRunnerConfig {
@@ -10,7 +10,7 @@ pub(crate) fn desktop_native_runner_config() -> NativeRunnerConfig {
 }
 
 /// The simulator always renders inline, as Latency does, and plays as the Orange board there.
-pub(crate) const DESKTOP_VOICE_LIMITS: VoiceLimits = VoiceLimits {
+pub(crate) const DESKTOP_AUTO_START_LOADS: AutoStartLoads = AutoStartLoads {
     soft_start: 0.86,
     balanced_start: 0.80,
     hard_start: 0.72,

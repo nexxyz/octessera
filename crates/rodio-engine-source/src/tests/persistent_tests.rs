@@ -16,8 +16,14 @@ pub(super) fn persistent_source(
     EngineSourceWorkerShutdownOwner,
 ) {
     let (tx, rx) = event_queue();
-    let (mut source, shutdown) =
-        EngineSource::with_routing_tree_persistent_workers(rx, RATE, block_frames, None).unwrap();
+    let (mut source, shutdown) = EngineSource::with_routing_tree_persistent_workers(
+        rx,
+        RATE,
+        block_frames,
+        None,
+        realtime_engine::synth::AutoStartLoads::RASPBERRY_LATENCY,
+    )
+    .unwrap();
     source
         .worker_state
         .worker
@@ -32,7 +38,7 @@ fn inline_source(block_frames: usize) -> (EngineEventSender, EngineSource) {
     let (tx, rx) = event_queue();
     (
         tx,
-        EngineSource::with_block_frames(rx, RATE, block_frames, VoiceLimits::RASPBERRY_LATENCY),
+        EngineSource::with_block_frames(rx, RATE, block_frames, AutoStartLoads::RASPBERRY_LATENCY),
     )
 }
 

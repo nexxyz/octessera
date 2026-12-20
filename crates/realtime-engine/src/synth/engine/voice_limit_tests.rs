@@ -8,14 +8,14 @@ use super::*;
 use crate::synth::GlideUnisonParamId;
 
 /// Start loads far apart from each other, so each Auto mode's own one is the one tested.
-const LIMITS: VoiceLimits = VoiceLimits {
+const LIMITS: AutoStartLoads = AutoStartLoads {
     soft_start: 0.86,
     balanced_start: 0.80,
     hard_start: 0.72,
 };
 
 fn engine_in(mode: VoiceStealingMode) -> SynthEngine {
-    let mut engine = SynthEngine::with_voice_limits(48_000, LIMITS);
+    let mut engine = SynthEngine::with_auto_start_loads(48_000, LIMITS);
     engine.set_voice_stealing_mode(mode);
     engine
 }

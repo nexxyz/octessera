@@ -47,7 +47,7 @@ impl EngineSource {
                 None,
                 retired_tx,
                 shutdown_tx,
-                VoiceLimits::RASPBERRY_LATENCY,
+                AutoStartLoads::RASPBERRY_LATENCY,
             ),
             retired_rx,
         )
@@ -173,7 +173,11 @@ fn realloc_activity_counts_allocation_and_deallocation_effects() {
 #[test]
 fn idle_source_refills_with_silence() {
     let (_tx, rx) = event_queue();
-    let mut source = EngineSource::new(rx, 44_100);
+    let mut source = EngineSource::new(
+        rx,
+        44_100,
+        realtime_engine::synth::AutoStartLoads::RASPBERRY_LATENCY,
+    );
 
     for _ in 0..128 {
         assert_eq!(source.next(), Some(0.0));
@@ -183,7 +187,11 @@ fn idle_source_refills_with_silence() {
 #[test]
 fn note_on_after_idle_renders_audio() {
     let (tx, rx) = event_queue();
-    let mut source = EngineSource::new(rx, 44_100);
+    let mut source = EngineSource::new(
+        rx,
+        44_100,
+        realtime_engine::synth::AutoStartLoads::RASPBERRY_LATENCY,
+    );
     for _ in 0..64 {
         assert_eq!(source.next(), Some(0.0));
     }
@@ -210,7 +218,11 @@ fn note_on_after_idle_renders_audio() {
 #[test]
 fn all_notes_off_event_clears_engine_voices() {
     let (tx, rx) = event_queue();
-    let mut source = EngineSource::new(rx, 44_100);
+    let mut source = EngineSource::new(
+        rx,
+        44_100,
+        realtime_engine::synth::AutoStartLoads::RASPBERRY_LATENCY,
+    );
     source.engine.note_on(0, 60, 100, 1_000);
     source
         .engine
@@ -243,7 +255,11 @@ fn control_drain_has_a_fixed_per_block_budget() {
         })
         .unwrap();
     }
-    let mut source = EngineSource::new(rx, 44_100);
+    let mut source = EngineSource::new(
+        rx,
+        44_100,
+        realtime_engine::synth::AutoStartLoads::RASPBERRY_LATENCY,
+    );
     let drained = source.drain_control_events();
     assert_eq!(
         drained.control_events,
@@ -277,7 +293,11 @@ fn prepared_control_path_does_not_allocate_while_refilling() {
         config: prepared_again,
     })
     .unwrap();
-    let mut source = EngineSource::new(rx, 44_100);
+    let mut source = EngineSource::new(
+        rx,
+        44_100,
+        realtime_engine::synth::AutoStartLoads::RASPBERRY_LATENCY,
+    );
     let (allocation_count, deallocation_count) = allocations_and_deallocations(|| {
         for _ in 0..512 {
             let _ = source.next();
@@ -290,7 +310,11 @@ fn prepared_control_path_does_not_allocate_while_refilling() {
 #[test]
 fn mixed_lifecycle_callback_path_does_not_allocate_or_drop_heap_state() {
     let (tx, rx) = event_queue();
-    let mut source = EngineSource::new(rx, 44_100);
+    let mut source = EngineSource::new(
+        rx,
+        44_100,
+        realtime_engine::synth::AutoStartLoads::RASPBERRY_LATENCY,
+    );
     for _ in 0..512 {
         let _ = source.next();
     }
@@ -435,8 +459,13 @@ fn routing_tree_constructor_rejects_invalid_frames_before_setup() {
     for block_frames in [31, 2049] {
         let reaper_spawn_failure = source_worker_reaper::fail_next_reaper_spawn_for_test();
         let (_tx, rx) = event_queue();
-        let result =
-            EngineSource::with_routing_tree_persistent_workers(rx, 44_100, block_frames, None);
+        let result = EngineSource::with_routing_tree_persistent_workers(
+            rx,
+            44_100,
+            block_frames,
+            None,
+            realtime_engine::synth::AutoStartLoads::RASPBERRY_LATENCY,
+        );
         assert!(matches!(
             result,
             Err(SourceWorkerSetupError::InvalidBlockFrames {

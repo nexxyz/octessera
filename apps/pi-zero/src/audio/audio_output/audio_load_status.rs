@@ -48,7 +48,7 @@ fn drain_newest_metrics(load_rx: &AudioLoadStatusReceiver) -> Option<RuntimePres
         log_block_overrun(&status);
         log_missed_quantum(&status);
         #[cfg(feature = "profiling")]
-        super::voice_cap_load_log::observe(&status);
+        super::voice_load_log::observe(&status);
         clipped |= status.output_clipped;
         newest = Some(status);
     }

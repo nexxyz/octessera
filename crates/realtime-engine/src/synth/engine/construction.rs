@@ -3,12 +3,12 @@ use super::*;
 impl SynthEngine {
     /// An engine with Auto Polyphony starting at the Raspberry's Latency loads.
     pub fn new(sample_rate: u32) -> Self {
-        Self::with_voice_limits(sample_rate, VoiceLimits::RASPBERRY_LATENCY)
+        Self::with_auto_start_loads(sample_rate, AutoStartLoads::RASPBERRY_LATENCY)
     }
 
     /// An engine whose Auto Polyphony starts at the loads the board's audio profile sets for its
     /// Perf. Mode.
-    pub fn with_voice_limits(sample_rate: u32, voice_limits: VoiceLimits) -> Self {
+    pub fn with_auto_start_loads(sample_rate: u32, auto_start_loads: AutoStartLoads) -> Self {
         let default = default_synth_config();
         let default_render = SynthVoiceRenderConfig::from_config(default);
         Self {
@@ -53,7 +53,7 @@ impl SynthEngine {
                 sample_rate,
             ),
             voice_stealing_mode: VoiceStealingMode::AutoBalanced,
-            voice_limits,
+            auto_start_loads,
             auto_voice_budget: super::auto_voice_budget::AutoVoiceBudget::new(
                 super::voice_budget::VOICE_POOL,
             ),

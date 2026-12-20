@@ -1,5 +1,5 @@
 use playback_runtime::AudioOptimization;
-use realtime_engine::synth::VoiceLimits;
+use realtime_engine::synth::AutoStartLoads;
 use std::time::Duration;
 
 /// Lead time between a pulse and its sequenced output: the smallest delay that logged no late
@@ -30,7 +30,7 @@ pub(crate) struct AudioProfile {
     pub(super) expected_alsa_period_frames: u32,
     pub(super) internal_block_frames: usize,
     pub(super) lookahead_frames: usize,
-    pub(crate) voice_limits: VoiceLimits,
+    pub(crate) auto_start_loads: AutoStartLoads,
 }
 
 impl AudioProfile {
@@ -43,7 +43,7 @@ impl AudioProfile {
                 expected_alsa_period_frames: 64,
                 internal_block_frames: 128,
                 lookahead_frames: 0,
-                voice_limits: VoiceLimits {
+                auto_start_loads: AutoStartLoads {
                     soft_start: 0.76,
                     balanced_start: 0.70,
                     hard_start: 0.62,
@@ -55,7 +55,7 @@ impl AudioProfile {
                 expected_alsa_period_frames: 64,
                 internal_block_frames: 256,
                 lookahead_frames: 256,
-                voice_limits: VoiceLimits {
+                auto_start_loads: AutoStartLoads {
                     soft_start: 0.70,
                     balanced_start: 0.64,
                     hard_start: 0.56,
@@ -73,7 +73,7 @@ impl AudioProfile {
                 expected_alsa_period_frames: 32,
                 internal_block_frames: 32,
                 lookahead_frames: 0,
-                voice_limits: VoiceLimits {
+                auto_start_loads: AutoStartLoads {
                     soft_start: 0.86,
                     balanced_start: 0.80,
                     hard_start: 0.72,
@@ -85,7 +85,7 @@ impl AudioProfile {
                 expected_alsa_period_frames: 64,
                 internal_block_frames: 128,
                 lookahead_frames: 128,
-                voice_limits: VoiceLimits {
+                auto_start_loads: AutoStartLoads {
                     soft_start: 0.70,
                     balanced_start: 0.64,
                     hard_start: 0.56,

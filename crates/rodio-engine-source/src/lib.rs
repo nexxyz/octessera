@@ -35,8 +35,8 @@ pub use realtime_engine::synth::EngineEvent;
 #[cfg(feature = "routing-tree-executor")]
 use realtime_engine::synth::SynthProfileSnapshot;
 use realtime_engine::synth::{
-    master_signal_tap, RetiredAudioState, SignalTap, SourceWorkerHealth, SynthEngine, VoiceLimits,
-    DEFAULT_AUDIO_RENDER_QUANTUM_FRAMES,
+    master_signal_tap, AutoStartLoads, RetiredAudioState, SignalTap, SourceWorkerHealth,
+    SynthEngine, DEFAULT_AUDIO_RENDER_QUANTUM_FRAMES,
 };
 #[cfg(feature = "routing-tree-executor")]
 use realtime_engine::synth::{
@@ -114,28 +114,27 @@ pub struct EngineSource {
 }
 
 impl EngineSource {
-    pub fn new(control_rx: EngineEventReceiver, sample_rate: u32) -> Self {
-        Self::with_load_status_tx(
-            control_rx,
-            sample_rate,
-            None,
-            VoiceLimits::RASPBERRY_LATENCY,
-        )
+    pub fn new(
+        control_rx: EngineEventReceiver,
+        sample_rate: u32,
+        auto_start_loads: AutoStartLoads,
+    ) -> Self {
+        Self::with_load_status_tx(control_rx, sample_rate, None, auto_start_loads)
     }
 
-    /// `voice_limits` come from the board's audio profile for its Perf. Mode.
+    /// `auto_start_loads` come from the board's audio profile for its Perf. Mode.
     pub fn with_block_frames(
         control_rx: EngineEventReceiver,
         sample_rate: u32,
         block_frames: usize,
-        voice_limits: VoiceLimits,
+        auto_start_loads: AutoStartLoads,
     ) -> Self {
         Self::with_config(
             control_rx,
             sample_rate,
             block_frames.clamp(MIN_BLOCK_FRAMES, MAX_BLOCK_FRAMES),
             None,
-            voice_limits,
+            auto_start_loads,
         )
     }
 
@@ -167,14 +166,14 @@ impl EngineSource {
         control_rx: EngineEventReceiver,
         sample_rate: u32,
         load_tx: Option<AudioLoadStatusSender>,
-        voice_limits: VoiceLimits,
+        auto_start_loads: AutoStartLoads,
     ) -> Self {
         Self::with_config(
             control_rx,
             sample_rate,
             audio_render_quantum_frames(DEFAULT_AUDIO_RENDER_QUANTUM_FRAMES),
             load_tx,
-            voice_limits,
+            auto_start_loads,
         )
     }
 
@@ -183,7 +182,7 @@ impl EngineSource {
         sample_rate: u32,
         block_frames: usize,
         load_tx: Option<AudioLoadStatusSender>,
-        voice_limits: VoiceLimits,
+        auto_start_loads: AutoStartLoads,
     ) -> Self {
         let (retired_tx, shutdown_tx) = source_worker_reaper::spawn_inline_reaper();
         Self::with_retirement_sender(
@@ -193,7 +192,7 @@ impl EngineSource {
             load_tx,
             retired_tx,
             shutdown_tx,
-            voice_limits,
+            auto_start_loads,
         )
     }
 
@@ -204,14 +203,17 @@ impl EngineSource {
         load_tx: Option<AudioLoadStatusSender>,
         retired_tx: Sender<RetiredAudioItem>,
         shutdown_tx: Sender<SourceShutdownEnvelope>,
-        voice_limits: VoiceLimits,
+        auto_start_loads: AutoStartLoads,
     ) -> Self {
         Self::with_engine(
             control_rx,
             sample_rate,
             block_frames,
             load_tx,
-            Box::new(SynthEngine::with_voice_limits(sample_rate, voice_limits)),
+            Box::new(SynthEngine::with_auto_start_loads(
+                sample_rate,
+                auto_start_loads,
+            )),
             EngineSourceWorkerState::inline(),
             SourceRetirementChannels {
                 retired_tx,

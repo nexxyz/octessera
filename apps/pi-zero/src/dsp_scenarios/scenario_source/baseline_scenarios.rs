@@ -242,8 +242,10 @@ mod tests {
     #[test]
     fn every_baseline_scenario_proves_its_expected_applied_state() {
         for scenario in scenarios(44_100) {
-            let mut engine =
-                SynthEngine::with_voice_limits(44_100, crate::dsp_profile::inline_voice_limits());
+            let mut engine = SynthEngine::with_auto_start_loads(
+                44_100,
+                crate::dsp_profile::inline_auto_start_loads(),
+            );
             let retired_audio_states = apply_events(&mut engine, &scenario.events);
 
             for phase in ["application", "measurement"] {

@@ -1,3 +1,4 @@
+use super::voice_budget::VOICE_POOL;
 use super::*;
 use crate::synth::steal_declick::STEAL_FADE_FRAMES;
 
@@ -5,9 +6,8 @@ const RATE: u32 = 48_000;
 const RISING_NOTE: u8 = 37;
 /// Each instrument plays its default eight voices; at the top Max Voices four fill the pool.
 const SLOT_LIMIT: usize = 8;
-const VOICE_CAP: usize = super::voice_budget::VOICE_POOL;
 const POOL_SLOT_LIMIT: usize = crate::synth::MAX_VOICES_PER_SLOT;
-const POOL_SLOTS: usize = VOICE_CAP / POOL_SLOT_LIMIT;
+const POOL_SLOTS: usize = VOICE_POOL / POOL_SLOT_LIMIT;
 
 fn steady_slot(kind: &str) -> InstrumentSlotConfig {
     let mut synth = default_synth_config();
@@ -208,9 +208,9 @@ fn a_global_budget_cut_fades_instead_of_cutting_and_counts_until_silent() {
 fn a_full_pool_steal_takes_the_lane_and_ramps_from_the_old_output() {
     for block in [false, true] {
         let mut engine = full_pool_engine("synth");
-        assert_eq!(engine.profile_snapshot().active_synth_voices, VOICE_CAP);
+        assert_eq!(engine.profile_snapshot().active_synth_voices, VOICE_POOL);
         let (before, natural) = warm_up(&mut engine, block);
-        let one_voice = before.abs() / VOICE_CAP as f32;
+        let one_voice = before.abs() / VOICE_POOL as f32;
         assert!(
             one_voice > FULL_POOL_VOICE_LEVEL,
             "block={block}: steady level {before}"
@@ -218,7 +218,7 @@ fn a_full_pool_steal_takes_the_lane_and_ramps_from_the_old_output() {
 
         engine.note_on(0, 0, full_pool_velocity("synth"), 50_000);
         assert_eq!(engine.profile_snapshot().cumulative_voice_steals, 1);
-        assert_eq!(engine.profile_snapshot().active_synth_voices, VOICE_CAP);
+        assert_eq!(engine.profile_snapshot().active_synth_voices, VOICE_POOL);
         let after = render(&mut engine, usize::from(STEAL_FADE_FRAMES) * 2, block);
         let step = max_step(before, &after);
         // The ramp from the handed-off output adds a little to the full pool's own steps.
@@ -234,7 +234,7 @@ fn a_full_pool_steal_takes_the_lane_and_ramps_from_the_old_output() {
 /// the last slot's next note takes a lane from another instrument.
 fn cross_instrument_steal_step(kind: &str, block: bool) -> (f32, f32, f32) {
     let velocity = full_pool_velocity(kind);
-    let (lanes, per_slot) = (VOICE_CAP, POOL_SLOT_LIMIT);
+    let (lanes, per_slot) = (VOICE_POOL, POOL_SLOT_LIMIT);
     let mut engine = full_pool_engine(kind);
     let last_slot = POOL_SLOTS - 1;
     let freed = if kind == "sampler" {

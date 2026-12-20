@@ -73,8 +73,14 @@ fn persistent_source() -> (
     EngineSourceWorkerShutdownOwner,
 ) {
     let (tx, rx) = event_queue();
-    let (mut source, shutdown) =
-        EngineSource::with_routing_tree_persistent_workers(rx, RATE, BLOCK_FRAMES, None).unwrap();
+    let (mut source, shutdown) = EngineSource::with_routing_tree_persistent_workers(
+        rx,
+        RATE,
+        BLOCK_FRAMES,
+        None,
+        realtime_engine::synth::AutoStartLoads::RASPBERRY_LATENCY,
+    )
+    .unwrap();
     source
         .worker_state
         .worker
