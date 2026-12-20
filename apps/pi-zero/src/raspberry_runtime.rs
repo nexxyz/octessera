@@ -67,6 +67,9 @@ fn scheduler_loop(
         audio_manager,
     } = prepared;
     #[cfg(feature = "profiling")]
+    let load = crate::timing_load::TimingLoad::from_env(Instant::now(), &runner)
+        .unwrap_or_else(|error| fail_study::<PiHostAdapter>(error));
+    #[cfg(feature = "profiling")]
     let timing = crate::timing_input::validate_startup(&playback).and_then(|auto_aux| {
         TimingInput::prepare(auto_aux, &mut playback, &mut runner, &mut adapter)
     });
@@ -87,7 +90,7 @@ fn scheduler_loop(
     let mut state = LoopState::new(scheduler);
     #[cfg(feature = "profiling")]
     if let Ok(timing) = timing {
-        state.start_study(timing);
+        state.start_study(timing, load);
     }
     let mut board = RaspberryBoardLoop { audio_manager };
     let inputs = LoopInputs {

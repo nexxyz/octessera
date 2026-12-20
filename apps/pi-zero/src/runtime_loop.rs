@@ -81,13 +81,13 @@ impl LoopState {
             late_timed_events: LateTimedEventLog::new(Instant::now(), ""),
             tick_failures: RepeatedFailureLog::default(),
             #[cfg(feature = "profiling")]
-            load: TimingLoad::from_env(Instant::now())
-                .unwrap_or_else(|error| fail_study::<PiHostAdapter>(error)),
+            load: None,
         }
     }
 
     #[cfg(feature = "profiling")]
-    pub(crate) fn start_study(&mut self, timing: Option<TimingInput>) {
+    pub(crate) fn start_study(&mut self, timing: Option<TimingInput>, load: Option<TimingLoad>) {
+        self.load = load;
         if let Some(timing) = &timing {
             self.native_scenes
                 .study_cutoffs

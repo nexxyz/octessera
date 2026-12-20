@@ -88,7 +88,9 @@ pub(crate) struct TimingLoad {
 }
 
 impl TimingLoad {
-    pub(crate) fn from_env(now: Instant) -> Result<Option<Self>, String> {
+    /// Reads the ramp's instrument slots here, before the transport starts, because the config
+    /// snapshot takes several milliseconds on the runtime thread.
+    pub(crate) fn from_env(now: Instant, runner: &NativeRunner) -> Result<Option<Self>, String> {
         let Ok(spec) = std::env::var(LOAD_ENV) else {
             return Ok(None);
         };
@@ -100,6 +102,12 @@ impl TimingLoad {
             return Err(format!("{LOAD_ENV} requires an isolated study store"));
         }
         let [start, step, max, seconds] = parse_spec(&spec)?;
+        let config = runner.capture_config_snapshot().into_payload();
+        let slots = load_slots(&config["runtimeConfig"]["instruments"]);
+        if slots.is_empty() {
+            return Err("timing load needs a Synth, FM, Plucked or Sampler slot".into());
+        }
+        eprintln!("timing-load slots={slots:?}");
         Ok(Some(Self {
             start,
             step,
@@ -107,7 +115,7 @@ impl TimingLoad {
             step_duration: Duration::from_secs(u64::from(seconds)),
             started_at: now,
             step_index: None,
-            slots: Vec::new(),
+            slots,
             next_note_at: now,
             note_counter: 0,
             next_probe_at: now + PROBE_INTERVAL,
@@ -127,14 +135,6 @@ impl TimingLoad {
         runner: &mut NativeRunner,
         host: &mut PiHostAdapter,
     ) -> Result<bool, String> {
-        if self.slots.is_empty() {
-            let config = runner.capture_config_snapshot().into_payload();
-            self.slots = load_slots(&config["runtimeConfig"]["instruments"]);
-            if self.slots.is_empty() {
-                return Err("timing load needs a Synth, FM, Plucked or Sampler slot".into());
-            }
-            eprintln!("timing-load slots={:?}", self.slots);
-        }
         let elapsed_steps =
             (now.duration_since(self.started_at).as_secs() / self.step_duration.as_secs()) as u32;
         if self.step_index.is_none() && self.record {

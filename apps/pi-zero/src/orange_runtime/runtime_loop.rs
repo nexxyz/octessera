@@ -42,6 +42,9 @@ pub(crate) fn run_prepared_runtime(
             candidate_readiness,
         )?;
         #[cfg(feature = "profiling")]
+        let load = crate::timing_load::TimingLoad::from_env(Instant::now(), &runner)
+            .unwrap_or_else(|error| crate::timing_input::fail_study::<PiHostAdapter>(error));
+        #[cfg(feature = "profiling")]
         let timing_input = crate::timing_input::TimingInput::prepare(
             timing_autoaux,
             &mut playback,
@@ -52,7 +55,7 @@ pub(crate) fn run_prepared_runtime(
         crate::timing_autoplay::start_if_requested(&mut playback, &mut runner, &mut host)?;
         let mut state = LoopState::new(scheduler);
         #[cfg(feature = "profiling")]
-        state.start_study(timing_input);
+        state.start_study(timing_input, load);
         let mut board = OrangeBoardLoop {
             audio_manager: &mut *audio_manager,
             readiness_gate: &mut readiness_gate,
