@@ -13,8 +13,9 @@ use crate::audio_route::RouteOpenError;
 use crate::audio_stream_health::AudioStreamHealth;
 use cpal::traits::{DeviceTrait, StreamTrait};
 use cpal::{BufferSize, SampleFormat, Stream, StreamConfig};
+use realtime_engine::synth::VoiceLimits;
 #[cfg(board_not_orange)]
-use realtime_engine::synth::{VoiceLimits, DEFAULT_AUDIO_SAMPLE_RATE};
+use realtime_engine::synth::DEFAULT_AUDIO_SAMPLE_RATE;
 use rodio_engine_source::{
     AudioLoadStatusSender, EngineEventReceiver, EngineSource, EngineSourceWorkerShutdownOwner,
     PcmMirrorProducers,
