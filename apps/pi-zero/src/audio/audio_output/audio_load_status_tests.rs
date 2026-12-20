@@ -33,7 +33,7 @@ fn orange_jack_status_reaches_the_runtime_snapshot_and_oled() {
         48_000,
         128,
         load_tx,
-        realtime_engine::synth::AutoStartLoads::RASPBERRY_LATENCY,
+        AutoStartLoads::RASPBERRY_LATENCY,
     )
     .unwrap();
     source_tx

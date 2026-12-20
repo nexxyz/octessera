@@ -36,11 +36,7 @@ fn dropping_source_invalidates_its_pcm_mirrors_before_shutdown_handoff() {
     let (_tx, rx) = event_queue();
     let pair = new_pcm_mirror();
     let mut mirror = pair.consumer;
-    let mut source = EngineSource::new(
-        rx,
-        44_100,
-        realtime_engine::synth::AutoStartLoads::RASPBERRY_LATENCY,
-    );
+    let mut source = EngineSource::new(rx, 44_100, AutoStartLoads::RASPBERRY_LATENCY);
     source.set_pcm_mirror_producers([Some(pair.producer), None]);
 
     drop(source);

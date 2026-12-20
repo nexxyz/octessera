@@ -55,7 +55,7 @@ fn reactivates_bus_after_more_than_250ms_of_quiet_output() {
         44_100,
         128,
         None,
-        realtime_engine::synth::AutoStartLoads::RASPBERRY_LATENCY,
+        AutoStartLoads::RASPBERRY_LATENCY,
     )
     .expect("routing-tree runtime");
 
@@ -136,7 +136,7 @@ fn recovers_routing_tree_with_current_global_controls_and_next_quantum_notes() {
         44_100,
         128,
         None,
-        realtime_engine::synth::AutoStartLoads::RASPBERRY_LATENCY,
+        AutoStartLoads::RASPBERRY_LATENCY,
     )
     .expect("routing-tree runtime");
     let probe = Arc::new(RoutingTreePipelineProbe::default());

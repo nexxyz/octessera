@@ -17,11 +17,7 @@ fn slot(kind: &str) -> InstrumentSlotConfig {
 #[test]
 fn synth_pluck_and_fm_note_ons_up_to_a_crowded_pool_do_not_touch_the_heap() {
     let (tx, rx) = event_queue();
-    let mut source = EngineSource::new(
-        rx,
-        44_100,
-        realtime_engine::synth::AutoStartLoads::RASPBERRY_LATENCY,
-    );
+    let mut source = EngineSource::new(rx, 44_100, AutoStartLoads::RASPBERRY_LATENCY);
     tx.send(EngineEvent::SetPreparedAudioConfig {
         generation: 0,
         config: prepare_audio_config(

@@ -32,11 +32,8 @@ fn default_and_explicit_block_apis_use_inline_source_path() {
     };
     default_tx.send(note_on.clone()).unwrap();
     explicit_tx.send(note_on).unwrap();
-    let mut default_source = EngineSource::new(
-        default_rx,
-        44_100,
-        realtime_engine::synth::AutoStartLoads::RASPBERRY_LATENCY,
-    );
+    let mut default_source =
+        EngineSource::new(default_rx, 44_100, AutoStartLoads::RASPBERRY_LATENCY);
     let mut explicit_source = EngineSource::with_block_frames(
         explicit_rx,
         44_100,
@@ -70,10 +67,6 @@ fn explicit_block_size_respects_render_quantum_override_parser() {
 #[test]
 fn inline_sources_report_zero_lookahead() {
     let (_tx, rx) = event_queue();
-    let source = EngineSource::new(
-        rx,
-        44_100,
-        realtime_engine::synth::AutoStartLoads::RASPBERRY_LATENCY,
-    );
+    let source = EngineSource::new(rx, 44_100, AutoStartLoads::RASPBERRY_LATENCY);
     assert_eq!(source.lookahead_frames(), 0);
 }

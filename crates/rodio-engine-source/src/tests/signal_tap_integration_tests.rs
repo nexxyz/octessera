@@ -143,7 +143,7 @@ fn routing_tree_workers_tap_the_instrument_and_bus_they_own() {
         48_000,
         128,
         None,
-        realtime_engine::synth::AutoStartLoads::RASPBERRY_LATENCY,
+        AutoStartLoads::RASPBERRY_LATENCY,
     )
     .expect("routing-tree runtime");
     assert_instrument_and_bus_taps(&mut source);

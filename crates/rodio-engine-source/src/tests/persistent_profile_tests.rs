@@ -78,7 +78,7 @@ fn persistent_source() -> (
         RATE,
         BLOCK_FRAMES,
         None,
-        realtime_engine::synth::AutoStartLoads::RASPBERRY_LATENCY,
+        AutoStartLoads::RASPBERRY_LATENCY,
     )
     .unwrap();
     source

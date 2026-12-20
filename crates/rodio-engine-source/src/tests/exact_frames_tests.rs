@@ -27,7 +27,7 @@ fn exact_frames_persistent_constructor_uses_exact_requested_frames_without_env_o
             44_100,
             block_frames,
             None,
-            realtime_engine::synth::AutoStartLoads::RASPBERRY_LATENCY,
+            AutoStartLoads::RASPBERRY_LATENCY,
         )
         .unwrap();
         assert_eq!(source.block_frames(), block_frames);

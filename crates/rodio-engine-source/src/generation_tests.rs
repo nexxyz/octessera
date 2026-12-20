@@ -46,11 +46,7 @@ fn run_sequence(
     owner: fn(&control_drain::OwnerGenerations) -> u64,
 ) {
     let (tx, rx) = event_queue();
-    let mut source = EngineSource::new(
-        rx,
-        RATE,
-        realtime_engine::synth::AutoStartLoads::RASPBERRY_LATENCY,
-    );
+    let mut source = EngineSource::new(rx, RATE, AutoStartLoads::RASPBERRY_LATENCY);
 
     tx.send(EngineEvent::SetPreparedAudioConfig {
         generation: 20,
@@ -255,11 +251,7 @@ fn global_owner(generations: &control_drain::OwnerGenerations) -> u64 {
 #[test]
 fn scalar_waiting_for_its_owner_is_scanned_once_per_drain() {
     let (tx, rx) = event_queue();
-    let mut source = EngineSource::new(
-        rx,
-        RATE,
-        realtime_engine::synth::AutoStartLoads::RASPBERRY_LATENCY,
-    );
+    let mut source = EngineSource::new(rx, RATE, AutoStartLoads::RASPBERRY_LATENCY);
     tx.send(EngineEvent::SetPreparedAudioConfig {
         generation: 20,
         config: full_config(),
@@ -317,11 +309,7 @@ fn instrument_generation_sequence_preserves_scalar_parity() {
 #[test]
 fn instrument_owner_generation_gates_scalar_until_atomic_apply() {
     let (tx, rx) = event_queue();
-    let mut source = EngineSource::new(
-        rx,
-        RATE,
-        realtime_engine::synth::AutoStartLoads::RASPBERRY_LATENCY,
-    );
+    let mut source = EngineSource::new(rx, RATE, AutoStartLoads::RASPBERRY_LATENCY);
     tx.send(EngineEvent::SetPreparedInstrumentOwner {
         instrument_slot: 0,
         generation: 21,
@@ -404,11 +392,7 @@ fn an_out_of_range_slot_is_ignored_instead_of_replacing_the_last_slot() {
         BUS_COUNT, BUS_SLOTS_PER_BUS, GLOBAL_FX_SLOT_COUNT, INSTRUMENT_SLOT_COUNT,
     };
     let (tx, rx) = event_queue();
-    let mut source = EngineSource::new(
-        rx,
-        RATE,
-        realtime_engine::synth::AutoStartLoads::RASPBERRY_LATENCY,
-    );
+    let mut source = EngineSource::new(rx, RATE, AutoStartLoads::RASPBERRY_LATENCY);
     tx.send(EngineEvent::SetPreparedAudioConfig {
         generation: 20,
         config: full_config(),

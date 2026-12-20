@@ -94,7 +94,7 @@ fn routing_tree_probe_marks_fence_two_refills() {
         44_100,
         BLOCK_FRAMES,
         None,
-        realtime_engine::synth::AutoStartLoads::RASPBERRY_LATENCY,
+        AutoStartLoads::RASPBERRY_LATENCY,
     )
     .unwrap();
     assert_two_probe_marks_fence(tx, source, Some(shutdown));

@@ -350,7 +350,7 @@ fn routing_tree_source_drop_has_no_source_thread_deallocation() {
         TEST_SAMPLE_RATE,
         128,
         None,
-        realtime_engine::synth::AutoStartLoads::RASPBERRY_LATENCY,
+        AutoStartLoads::RASPBERRY_LATENCY,
     )
     .expect("routing-tree runtime");
     let (allocation_count, deallocation_count) = allocations_and_deallocations(|| drop(source));

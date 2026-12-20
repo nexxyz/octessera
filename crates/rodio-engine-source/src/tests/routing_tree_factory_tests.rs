@@ -24,7 +24,7 @@ fn product_routing_constructor_uses_one_quantum_of_lookahead() {
         44_100,
         128,
         None,
-        realtime_engine::synth::AutoStartLoads::RASPBERRY_LATENCY,
+        AutoStartLoads::RASPBERRY_LATENCY,
     )
     .expect("routing-tree runtime");
 
@@ -69,7 +69,7 @@ fn product_routing_constructor_rejects_invalid_frames_before_setup() {
             44_100,
             block_frames,
             None,
-            realtime_engine::synth::AutoStartLoads::RASPBERRY_LATENCY,
+            AutoStartLoads::RASPBERRY_LATENCY,
         );
         assert!(matches!(
             result,
@@ -112,7 +112,7 @@ fn product_routing_constructor_owns_worker_cleanup_when_reaper_setup_fails() {
         44_100,
         128,
         None,
-        realtime_engine::synth::AutoStartLoads::RASPBERRY_LATENCY,
+        AutoStartLoads::RASPBERRY_LATENCY,
     );
     assert!(matches!(
         result,
@@ -155,7 +155,7 @@ fn product_routing_source_retirement_waits_off_the_source_callback() {
         44_100,
         128,
         None,
-        realtime_engine::synth::AutoStartLoads::RASPBERRY_LATENCY,
+        AutoStartLoads::RASPBERRY_LATENCY,
     )
     .unwrap();
     let shutdown_thread = thread::spawn(move || shutdown.shutdown().joined_workers);

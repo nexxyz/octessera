@@ -184,7 +184,7 @@ fn a_note_timed_after_a_deadline_recovery_starts_on_its_frame() {
         RATE,
         BLOCK,
         None,
-        realtime_engine::synth::AutoStartLoads::RASPBERRY_LATENCY,
+        AutoStartLoads::RASPBERRY_LATENCY,
     )
     .unwrap();
     let mut output = SteadyOutput::new();

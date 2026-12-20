@@ -14,19 +14,15 @@ const RATE: u32 = 44_100;
 /// Once the paused workers have answered, recovery re-primes in a few blocks, each of which waits
 /// for the quantum it dispatched.
 const RECOVERY_BLOCKS: usize = 64;
+const LOADS: AutoStartLoads = AutoStartLoads::RASPBERRY_LATENCY;
 
 #[test]
 fn routing_tree_status_waits_for_fresh_profile_after_controls() {
     let (tx, rx) = event_queue();
     let (load_tx, load_rx) = audio_load_status_channel();
-    let (mut source, shutdown) = EngineSource::with_routing_tree_persistent_workers(
-        rx,
-        44_100,
-        128,
-        Some(load_tx),
-        realtime_engine::synth::AutoStartLoads::RASPBERRY_LATENCY,
-    )
-    .expect("routing-tree runtime");
+    let (mut source, shutdown) =
+        EngineSource::with_routing_tree_persistent_workers(rx, 44_100, 128, Some(load_tx), LOADS)
+            .expect("routing-tree runtime");
     let expired = expired_report();
     source.last_load_report = expired;
     tx.send(EngineEvent::SetPreparedAudioConfig {
@@ -171,12 +167,7 @@ fn inline_status_attempt_advances_cadence_when_queue_is_full() {
     for _ in 0..super::telemetry::TELEMETRY_QUEUE_CAPACITY {
         assert!(load_tx.try_send(empty_status()));
     }
-    let mut source = EngineSource::with_load_status_tx(
-        rx,
-        RATE,
-        Some(load_tx),
-        AutoStartLoads::RASPBERRY_LATENCY,
-    );
+    let mut source = EngineSource::with_load_status_tx(rx, RATE, Some(load_tx), LOADS);
     let expired = expired_report();
     source.last_load_report = expired;
 
@@ -192,12 +183,7 @@ fn inline_status_attempt_advances_cadence_when_queue_is_disconnected() {
     let (_tx, rx) = event_queue();
     let (load_tx, load_rx) = audio_load_status_channel();
     drop(load_rx);
-    let mut source = EngineSource::with_load_status_tx(
-        rx,
-        RATE,
-        Some(load_tx),
-        AutoStartLoads::RASPBERRY_LATENCY,
-    );
+    let mut source = EngineSource::with_load_status_tx(rx, RATE, Some(load_tx), LOADS);
     let expired = expired_report();
     source.last_load_report = expired;
 
@@ -214,14 +200,9 @@ fn persistent_status_attempt_advances_cadence_when_queue_is_full() {
     for _ in 0..super::telemetry::TELEMETRY_QUEUE_CAPACITY {
         assert!(load_tx.try_send(empty_status()));
     }
-    let (mut source, shutdown) = EngineSource::with_routing_tree_persistent_workers(
-        rx,
-        RATE,
-        128,
-        Some(load_tx),
-        realtime_engine::synth::AutoStartLoads::RASPBERRY_LATENCY,
-    )
-    .expect("persistent runtime");
+    let (mut source, shutdown) =
+        EngineSource::with_routing_tree_persistent_workers(rx, RATE, 128, Some(load_tx), LOADS)
+            .expect("persistent runtime");
     let expired = expired_report();
     source.last_load_report = expired;
 
@@ -238,14 +219,9 @@ fn persistent_status_attempt_advances_cadence_when_queue_is_disconnected() {
     let (_tx, rx) = event_queue();
     let (load_tx, load_rx) = audio_load_status_channel();
     drop(load_rx);
-    let (mut source, shutdown) = EngineSource::with_routing_tree_persistent_workers(
-        rx,
-        RATE,
-        128,
-        Some(load_tx),
-        realtime_engine::synth::AutoStartLoads::RASPBERRY_LATENCY,
-    )
-    .expect("persistent runtime");
+    let (mut source, shutdown) =
+        EngineSource::with_routing_tree_persistent_workers(rx, RATE, 128, Some(load_tx), LOADS)
+            .expect("persistent runtime");
     let expired = expired_report();
     source.last_load_report = expired;
 
@@ -334,7 +310,7 @@ fn routing_source() -> (
         RATE,
         128,
         Some(load_tx.clone()),
-        realtime_engine::synth::AutoStartLoads::RASPBERRY_LATENCY,
+        LOADS,
     )
     .expect("routing-tree runtime");
     source.last_load_report = Instant::now();

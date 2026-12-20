@@ -74,14 +74,8 @@ where
 #[test]
 fn missing_callback_source_silences_output_and_marks_health_terminal() {
     let (_engine_tx, engine_rx) = event_queue();
-    let (mut callback_source, _retirement_waiter) = CallbackSource::new(
-        super::EngineSource::new(
-            engine_rx,
-            48_000,
-            realtime_engine::synth::AutoStartLoads::RASPBERRY_LATENCY,
-        ),
-        false,
-    );
+    let (mut callback_source, _retirement_waiter) =
+        CallbackSource::new(super::EngineSource::new(engine_rx, 48_000, LIMITS), false);
     callback_source.source = None;
     let health = AudioStreamHealth::new("test".into());
     let mut output = vec![1.0_f32; 8];

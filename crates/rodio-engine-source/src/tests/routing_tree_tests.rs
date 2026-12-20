@@ -14,7 +14,7 @@ fn constructor_runs_persistent_quantums() {
         44_100,
         128,
         None,
-        realtime_engine::synth::AutoStartLoads::RASPBERRY_LATENCY,
+        AutoStartLoads::RASPBERRY_LATENCY,
     )
     .expect("routing-tree runtime");
     assert!(matches!(
@@ -37,7 +37,7 @@ fn empty_control_steady_state_uses_no_control_gate() {
         44_100,
         128,
         None,
-        realtime_engine::synth::AutoStartLoads::RASPBERRY_LATENCY,
+        AutoStartLoads::RASPBERRY_LATENCY,
     )
     .expect("routing-tree runtime");
     assert!(source
@@ -108,7 +108,7 @@ fn applies_controls_before_dispatching_next_quantum() {
         44_100,
         128,
         None,
-        realtime_engine::synth::AutoStartLoads::RASPBERRY_LATENCY,
+        AutoStartLoads::RASPBERRY_LATENCY,
     )
     .expect("routing-tree runtime");
     let mut samples = Vec::with_capacity(128 * 2 * 2);
@@ -161,7 +161,7 @@ fn routing_tree_note_events_start_at_next_quantum() {
         44_100,
         128,
         None,
-        realtime_engine::synth::AutoStartLoads::RASPBERRY_LATENCY,
+        AutoStartLoads::RASPBERRY_LATENCY,
     )
     .expect("routing-tree runtime");
 
@@ -198,7 +198,7 @@ fn routing_tree_preview_runs_through_source_control_gate() {
         44_100,
         128,
         None,
-        realtime_engine::synth::AutoStartLoads::RASPBERRY_LATENCY,
+        AutoStartLoads::RASPBERRY_LATENCY,
     )
     .expect("routing-tree runtime");
 
@@ -237,7 +237,7 @@ fn routing_tree_local_momentary_fx_runs_through_source_control_gate() {
         44_100,
         128,
         None,
-        realtime_engine::synth::AutoStartLoads::RASPBERRY_LATENCY,
+        AutoStartLoads::RASPBERRY_LATENCY,
     )
     .expect("routing-tree runtime");
 
@@ -274,7 +274,7 @@ fn routing_tree_global_momentary_starts_with_the_next_source_note() {
         44_100,
         128,
         None,
-        realtime_engine::synth::AutoStartLoads::RASPBERRY_LATENCY,
+        AutoStartLoads::RASPBERRY_LATENCY,
     )
     .expect("routing-tree runtime");
 
@@ -377,7 +377,7 @@ fn routing_tree_profile_matches_inline_after_a_completed_quantum() {
         44_100,
         128,
         None,
-        realtime_engine::synth::AutoStartLoads::RASPBERRY_LATENCY,
+        AutoStartLoads::RASPBERRY_LATENCY,
     )
     .expect("routing-tree runtime");
     let _ = (0..512).map(|_| source.next().unwrap()).collect::<Vec<_>>();
@@ -434,7 +434,7 @@ fn processes_bus_owned_by_worker() {
         44_100,
         128,
         None,
-        realtime_engine::synth::AutoStartLoads::RASPBERRY_LATENCY,
+        AutoStartLoads::RASPBERRY_LATENCY,
     )
     .expect("routing-tree runtime");
     let mut samples = Vec::with_capacity(128 * 2 * 2);

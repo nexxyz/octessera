@@ -21,7 +21,7 @@ pub(super) fn persistent_source(
         RATE,
         block_frames,
         None,
-        realtime_engine::synth::AutoStartLoads::RASPBERRY_LATENCY,
+        AutoStartLoads::RASPBERRY_LATENCY,
     )
     .unwrap();
     source

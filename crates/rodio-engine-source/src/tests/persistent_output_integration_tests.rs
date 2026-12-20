@@ -26,7 +26,7 @@ fn miss_and_recovery_silence_paths_have_no_callback_memory_activity() {
         44_100,
         BLOCK_FRAMES,
         None,
-        realtime_engine::synth::AutoStartLoads::RASPBERRY_LATENCY,
+        AutoStartLoads::RASPBERRY_LATENCY,
     )
     .unwrap();
     runtime(&mut source).set_pause_for_parity_for_test(0, true);

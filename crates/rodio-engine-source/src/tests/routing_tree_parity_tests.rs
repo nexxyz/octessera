@@ -29,17 +29,13 @@ fn threaded_routing_tree_matches_inline_for_duck_spread_tail_and_profile() {
             .unwrap();
         }
     }
-    let mut inline = EngineSource::new(
-        inline_rx,
-        44_100,
-        realtime_engine::synth::AutoStartLoads::RASPBERRY_LATENCY,
-    );
+    let mut inline = EngineSource::new(inline_rx, 44_100, AutoStartLoads::RASPBERRY_LATENCY);
     let (mut routing, routing_shutdown) = EngineSource::with_routing_tree_persistent_workers(
         routing_rx,
         44_100,
         128,
         None,
-        realtime_engine::synth::AutoStartLoads::RASPBERRY_LATENCY,
+        AutoStartLoads::RASPBERRY_LATENCY,
     )
     .expect("routing-tree runtime");
 
