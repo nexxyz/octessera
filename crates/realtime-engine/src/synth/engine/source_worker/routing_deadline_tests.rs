@@ -117,3 +117,26 @@ fn routing_tree_deadline_clears_after_fatal_collect() {
     assert_eq!(runtime.routing_absolute_deadline_for_test(), None);
     shutdown(lifecycle, runtime);
 }
+
+#[test]
+fn a_failed_worker_drops_the_stale_worker_load_auto_polyphony_follows() {
+    let (mut engine, lifecycle, mut runtime) = start_runtime(48_000);
+    engine.observe_worker_utilization(990_000);
+    lifecycle.set_panic_on_job_for_test(0);
+    runtime.set_deadline_for_test(Duration::from_secs(1));
+    assert!(runtime.dispatch_routing_tree_for_test(&engine, 128, engine.sample_clock));
+    assert!(!runtime.collect_wait_for_test(&mut engine));
+    assert_eq!(engine.audio_load_status().worker_utilization, Some(0.99));
+
+    let (mut left, mut right, mut out) = (Vec::new(), Vec::new(), Vec::new());
+    let disposition = engine.render_interleaved_block_with_source_runtime(
+        &mut runtime,
+        128,
+        &mut left,
+        &mut right,
+        &mut out,
+    );
+    assert_eq!(disposition, SourceWorkerRenderDisposition::Fatal);
+    assert_eq!(engine.audio_load_status().worker_utilization, None);
+    shutdown(lifecycle, runtime);
+}

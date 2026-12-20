@@ -77,6 +77,7 @@ impl SynthEngine {
             left.fill(0.0);
             right.fill(0.0);
             out.fill(0.0);
+            self.worker_utilization_ppm = None;
             return SourceWorkerRenderDisposition::Fatal;
         }
         left.resize(frames, 0.0);
@@ -92,6 +93,9 @@ impl SynthEngine {
         if disposition != SourceWorkerRenderDisposition::Fresh {
             left.fill(0.0);
             right.fill(0.0);
+        }
+        if disposition == SourceWorkerRenderDisposition::Fatal {
+            self.worker_utilization_ppm = None;
         }
         crate::simd::interleave_stereo(left, right, out);
         disposition
