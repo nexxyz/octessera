@@ -19,6 +19,8 @@ pub struct InstrumentDto {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(in crate::native_runner) unison: Option<UnisonDto>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub(in crate::native_runner) max_voices: Option<u8>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub(in crate::native_runner) gate_mode: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(in crate::native_runner) gate_ms: Option<u16>,

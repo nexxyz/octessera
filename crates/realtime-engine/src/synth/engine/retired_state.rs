@@ -186,8 +186,8 @@ mod tests {
     use super::*;
     use std::mem::size_of;
 
-    const MAX_PRACTICAL_RETIREMENT_STATE_BYTES: usize = 12 * 1024;
-    const MAX_PRACTICAL_RETIRED_SAMPLE_VOICES_BYTES: usize = 11 * 1024;
+    const MAX_PRACTICAL_RETIREMENT_STATE_BYTES: usize = 14 * 1024;
+    const MAX_PRACTICAL_RETIRED_SAMPLE_VOICES_BYTES: usize = 13 * 1024;
 
     const _: () = assert!(size_of::<RetiredAudioState>() <= MAX_PRACTICAL_RETIREMENT_STATE_BYTES);
     const _: () =

@@ -166,7 +166,7 @@ fn pluck_stolen_ring_does_not_leak_prior_voice_samples() {
     let cfg = PluckConfig::default();
     let mut reused = pluck_engine(cfg, 44_100);
     reused.set_voice_stealing_mode(VoiceStealingMode::Fixed16);
-    for note in 60..(60 + MAX_VOICES_PER_SLOT as u8) {
+    for note in 60..(60 + SLOT_MAX_VOICES_DEFAULT as u8) {
         reused.note_on(0, note, 120, 10_000);
     }
     for _ in 0..1_000 {

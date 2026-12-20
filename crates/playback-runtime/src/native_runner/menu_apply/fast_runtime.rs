@@ -1,6 +1,6 @@
 use super::super::play_pages::PlayMode;
 use super::super::NativeHdmiMode;
-use crate::native_menu::FADERS_PAGE_KEY;
+use crate::native_menu::{NativeMenuAction, PlatformAction, FADERS_PAGE_KEY};
 use crate::protocol::RuntimeAudioCommand;
 
 use super::super::system_scalars::{LED_BRIGHTNESS_PCT, SCREEN_TIMER_SECONDS};
@@ -409,11 +409,38 @@ impl NativeRunner {
         let Some(mode) = VoiceStealingMode::from_wire_name(&value) else {
             return false;
         };
+        if mode == VoiceStealingMode::None && self.voice_stealing_mode != mode {
+            if !self.menu.state.editing {
+                self.menu.set_enum_value_for_key(
+                    "sound.voiceStealingMode",
+                    self.voice_stealing_mode.wire_name(),
+                );
+                self.display.confirm_dialog = self.confirmation_for_action(
+                    &NativeMenuAction::PlatformEffect(PlatformAction::PolyphonyNone),
+                );
+            }
+            return true;
+        }
+        self.set_voice_stealing_mode(mode);
+        true
+    }
+
+    /// Polyphony None, which turns off the load protection, only plays after its dialog; the
+    /// dialog closed the row's edit, so System saves here.
+    pub(in crate::native_runner) fn set_polyphony_none(&mut self) {
+        self.menu.set_enum_value_for_key(
+            "sound.voiceStealingMode",
+            VoiceStealingMode::None.wire_name(),
+        );
+        self.set_voice_stealing_mode(VoiceStealingMode::None);
+        self.save_system_change();
+    }
+
+    fn set_voice_stealing_mode(&mut self, mode: VoiceStealingMode) {
         if value_changed(&mut self.voice_stealing_mode, mode) {
             self.commit_full_configuration_runtime_plan();
             self.mark_system_dirty();
         }
-        true
     }
 
     fn fast_algorithm_step_menu_key(&mut self) -> bool {

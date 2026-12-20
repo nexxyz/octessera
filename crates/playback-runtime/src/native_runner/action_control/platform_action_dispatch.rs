@@ -25,6 +25,10 @@ impl NativeRunner {
         match action {
             PlatformAction::RestartSaveChoice | PlatformAction::RestartSaving => Ok(None),
             PlatformAction::RestartApp => self.restart_app_after_save(),
+            PlatformAction::PolyphonyNone => {
+                self.set_polyphony_none();
+                Ok(None)
+            }
             PlatformAction::PresetRenamePick(name) => {
                 self.patch_store.preset_draft_name = name.clone();
                 self.patch_store.preset_rename_source = Some(name);

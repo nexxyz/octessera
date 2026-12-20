@@ -79,7 +79,7 @@ fn drum_hits_coexist_note_off_does_not_choke_and_source_resets_on_steal() {
     }
     assert_eq!(engine.active_voice_count_for_slot(0), 0);
     engine.set_voice_stealing_mode(VoiceStealingMode::Fixed16);
-    for _ in 0..MAX_VOICES_PER_SLOT {
+    for _ in 0..SLOT_MAX_VOICES_DEFAULT {
         engine.tile_hit(0, 3, 0, 0, 120);
     }
     for _ in 0..64 {

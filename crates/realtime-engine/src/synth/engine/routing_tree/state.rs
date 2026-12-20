@@ -6,7 +6,7 @@ use super::source_bank::RoutingTreeSourceBank;
 use super::worker::RoutingTreeOwnerData;
 
 pub(super) fn take_source_bank(engine: &mut SynthEngine) -> Option<Box<RoutingTreeSourceBank>> {
-    let mut bank = RoutingTreeSourceBank::empty(engine.voice_cap());
+    let mut bank = RoutingTreeSourceBank::empty();
     take_into_bank(engine, &mut bank).then_some(bank)
 }
 

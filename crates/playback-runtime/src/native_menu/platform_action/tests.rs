@@ -43,6 +43,7 @@ fn one_of_each() -> Vec<PlatformAction> {
         RestartSaveChoice,
         RestartSaving,
         RestartApp,
+        PolyphonyNone,
         MidiPanic,
         MidiOutput(None),
         MidiOutput(Some("usb:1".into())),
@@ -164,6 +165,7 @@ fn variant_count_guard(action: &PlatformAction) -> usize {
         | RestartSaveChoice
         | RestartSaving
         | RestartApp
+        | PolyphonyNone
         | MidiPanic
         | MidiOutput(_)
         | MidiInput(_)
@@ -189,7 +191,7 @@ fn variant_count_guard(action: &PlatformAction) -> usize {
         | DrumAssign { .. }
         | DrumPreview { .. }
         | MidiDrumAssign(_)
-        | FactoryInstrumentLoad { .. } => 62,
+        | FactoryInstrumentLoad { .. } => 63,
     }
 }
 

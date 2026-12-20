@@ -18,6 +18,9 @@ use std::collections::BTreeMap;
 mod admission_tests;
 #[cfg(test)]
 mod auto_pan_output_tests;
+mod auto_voice_budget;
+#[cfg(test)]
+mod auto_voice_budget_tests;
 mod block_slot_scratch;
 mod bus_chain_owner;
 #[cfg(test)]
@@ -140,9 +143,9 @@ mod vibrato_tests;
 mod voice_block_sum;
 mod voice_budget;
 #[cfg(test)]
-mod voice_cap_tests;
-#[cfg(test)]
 mod voice_lane_allocation_tests;
+#[cfg(test)]
+mod voice_limit_tests;
 
 pub use momentary_fx_voice::{
     CrushParams, DubThrowParams, FreezeParams, OctaveSweepParams, PitchShiftParams, ReverseParams,
@@ -252,6 +255,7 @@ pub struct SynthEngine {
     instrument_param_glides: instrument_param_glide::InstrumentParamGlides,
     voice_stealing_mode: VoiceStealingMode,
     voice_limits: VoiceLimits,
+    auto_voice_budget: auto_voice_budget::AutoVoiceBudget,
     smoothed_load_ratio: f32,
     #[cfg(any(test, feature = "profiling"))]
     cumulative_voice_steals: u64,

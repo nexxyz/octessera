@@ -30,8 +30,6 @@ pub(super) fn partition_order(lanes: usize) -> impl Iterator<Item = usize> {
 
 pub(crate) struct VoicePool<V, const LANES: usize> {
     voices: Box<[V; LANES]>,
-    /// The lanes in use: the device's voice cap. Voices never take a lane past it.
-    lanes: usize,
     /// False while a routing bank holds the voices; `voices` then holds that bank's empty lanes.
     home: bool,
     slot_lanes: [[usize; LANES]; INSTRUMENT_SLOT_COUNT],
@@ -40,14 +38,9 @@ pub(crate) struct VoicePool<V, const LANES: usize> {
 }
 
 impl<V: PooledVoice, const LANES: usize> VoicePool<V, LANES> {
-    pub(super) fn new(lanes: usize) -> Self {
-        assert!(
-            (1..=LANES).contains(&lanes),
-            "voice cap outside the lane pool"
-        );
+    pub(super) fn new() -> Self {
         Self {
             voices: Box::new(std::array::from_fn(|_| V::off())),
-            lanes,
             home: true,
             slot_lanes: [[0; LANES]; INSTRUMENT_SLOT_COUNT],
             slot_lane_counts: [0; INSTRUMENT_SLOT_COUNT],
@@ -60,7 +53,7 @@ impl<V: PooledVoice, const LANES: usize> VoicePool<V, LANES> {
         if !self.home {
             return;
         }
-        for lane in partition_order(self.lanes) {
+        for lane in partition_order(LANES) {
             if self.lane_slots[lane].is_some() {
                 render(lane, &mut self.voices[lane]);
             }
@@ -117,16 +110,14 @@ impl<V: PooledVoice, const LANES: usize> VoicePool<V, LANES> {
         if !self.home {
             return None;
         }
-        self.voices[..self.lanes]
-            .iter()
-            .position(|voice| !voice.is_active())
+        self.voices.iter().position(|voice| !voice.is_active())
     }
 
     pub(super) fn inactive_lane_count(&self) -> usize {
         if !self.home {
             return 0;
         }
-        self.voices[..self.lanes]
+        self.voices
             .iter()
             .filter(|voice| !voice.is_active())
             .count()

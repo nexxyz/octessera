@@ -141,7 +141,6 @@ mod tests {
             peak: BlockPeak::default(),
             sounding_voices: 0,
             voice_budget: 0,
-            voice_cap: 0,
         }
     }
 

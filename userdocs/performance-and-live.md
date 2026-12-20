@@ -6,14 +6,7 @@ board quiet in front of an audience.
 ## Practical performance
 
 These are planning targets for dense patches: what each mode carries
-comfortably with room to spare. The hard limit the mode sets is higher: the
-Raspberry plays at most 64 synth voices in Latency and 80 in Capacity, the
-Orange 96 and 128 (the desktop simulator plays as an Orange in Latency).
-Sampler voices have their own pool with the same limit, since a sample voice
-costs only a fraction of a synth voice, though Polyphony's fixed and Auto
-budgets count both pools together: only with None can each fill up on its own.
-Any one instrument gets at most a quarter of its pool, whatever the Polyphony
-setting.
+comfortably with room to spare.
 
 | Board and Perf. Mode | Synth voices | Sample voices | Bus FX | Global FX |
 |---|---:|---:|---:|---:|
@@ -23,10 +16,27 @@ setting.
 | Orange, Capacity | 48 | 32 | 12 | 2 |
 
 Voice counts are totals across all eight instrument slots, with some headroom
-kept back. Behaviors, samples and effects all eat into it, and
-**System > Audio > Polyphony** can steal the quietest voices (samples included) as load rises. The menu
+kept back. Behaviors, samples and effects all eat into it. The menu
 will happily let you fill all twelve bus FX slots on either board; this table
 is the polite suggestion.
+
+A note has to get past two layers of limits before it sounds:
+
+1. **Max Voices** on its instrument (Shape, 1 to 64, 8 to start). Eight
+   is a full row of tiles, say a scanning line; 64 is the whole grid lit up.
+   Eight instruments at 8 each make 64, which every board handles.
+2. **System > Audio > Polyphony**, the budget all instruments share
+   (samples included). `12` and `16` are fixed counts. `Soft`, `Bal` and
+   `Hard` play as many voices as the board keeps up with: when the load
+   climbs past their start point they let the quietest voices fade, and
+   once things calm down they let more back in. Hard starts earliest, so it
+   is the safe pick for shows. Each board and Perf. Mode has its own start
+   points, measured on the real thing.
+
+Behind both, the sound engine never plays more than 256 synth and 256 sample
+voices; that's the very last line. `None` switches the load protection off:
+only Max Voices and that 256 hold, so a heavy patch can crackle and stutter.
+The menu asks before it lets you pick it.
 
 How quick does it feel? With `System > Audio > Perf. Mode` set to Latency, the
 audio buffering (the output buffer plus one block of the sound engine) adds

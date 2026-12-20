@@ -227,15 +227,29 @@ plain note. At Detune 0, where they never drift apart, their starting points
 are picked so 3 or 4 copies keep the level and tone of one note (within 1 dB,
 no low harmonic more than 3 dB down). Two copies can't manage both at once, so
 they start nearly together and come out up to 3 dB louder. Each copy is a real voice, though, so it counts against the slot's
-voices (a quarter of what the board plays at once) and the budget all
-instruments share: at 4 Voices, a four-note chord already fills a slot on the
-Raspberry in Latency, and a bigger chord steals older notes the way any extra
-note does. When a note has to make way, all its copies go together, and a
+**Max Voices** and the Polyphony budget all instruments share: at 4 Voices,
+two notes already fill a slot at the starting 8 Max Voices, and a bigger chord
+steals older notes the way any extra note does. When a note has to make way, all its copies go together, and a
 note never sounds with only some of its copies, so nothing is left humming
 detuned on its own. Vibrato, Glide and Bend move every copy. The copies all sit
 where the slot is panned rather than spreading out; for width, add a Chorus or
 lean on a bus's own spread. The Sampler has no Unison; a Chorus on its bus does the same
 thickening.
+
+### Max Voices
+
+Every Synth, FM, Plucked, Drum and Sampler slot has **Max Voices**, after
+Unison: how many voices the slot plays at once, 1 to 64. It starts at 8, a
+full row of tiles, which is plenty for a scanning line; 64 is the whole grid
+sounding at once. At 1 the slot plays mono, each new note cutting off the
+last. When a slot is full, a new note fades out the slot's quietest voice
+(Unison copies count, and leave together). Turn it down while notes ring and
+the extra voices fade straight away. Max Voices saves with the patch, and you
+can bind it the same ways as Unison Voices.
+
+**System > Audio > Polyphony** still has the last word across all instruments,
+so a slot at 64 only gets 64 voices when the board has room for them; see
+[Performance and live shows](performance-and-live.md#practical-performance).
 
 **Each type remembers its own settings.** Flip a slot from Synth to FM and back,
 and your Synth comes back just as you left it; a type you've never used starts

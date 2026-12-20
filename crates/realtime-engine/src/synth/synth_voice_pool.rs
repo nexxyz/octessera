@@ -39,7 +39,7 @@ mod tests {
 
     #[test]
     fn one_slot_can_assign_and_iterate_more_than_eight_lanes() {
-        let mut pool = SynthVoicePool::new(SYNTH_VOICE_LANE_CAPACITY);
+        let mut pool = SynthVoicePool::new();
         for lane in 0..TEST_LANES {
             assert!(pool.assign_lane(lane, 0));
             pool.lane_mut(lane).expect("home lane").active = true;
@@ -55,7 +55,7 @@ mod tests {
 
     #[test]
     fn repeated_assignment_compaction_and_reuse_preserve_invariants() {
-        let mut pool = SynthVoicePool::new(SYNTH_VOICE_LANE_CAPACITY);
+        let mut pool = SynthVoicePool::new();
         for round in 0..32 {
             for lane in 0..SYNTH_VOICE_LANE_CAPACITY {
                 let slot = (lane + round) % INSTRUMENT_SLOT_COUNT;
@@ -101,7 +101,7 @@ mod tests {
     #[cfg(feature = "routing-tree-executor")]
     #[test]
     fn lanes_away_in_a_routing_bank_leave_no_home_until_installed() {
-        let mut pool = SynthVoicePool::new(SYNTH_VOICE_LANE_CAPACITY);
+        let mut pool = SynthVoicePool::new();
         assert!(pool.assign_lane(3, 2));
         let voice = pool.lane_mut(3).expect("home lane");
         voice.active = true;

@@ -108,6 +108,9 @@ fn apply_pitch_shaping_payload(slot: &InstrumentDto, instrument: &mut NativeInst
     if let Some(unison) = &slot.unison {
         instrument.glide_unison.apply_unison(unison);
     }
+    if let Some(voices) = slot.max_voices {
+        instrument.glide_unison.apply_max_voices(voices);
+    }
 }
 
 fn tile_offset(offset: Option<i8>, limit: i8) -> i8 {

@@ -15,7 +15,7 @@ impl EngineSource {
             sample_rate,
             block_frames,
             load_tx,
-            VoiceLimits::FULL_POOL,
+            VoiceLimits::RASPBERRY_LATENCY,
             None,
         )
     }

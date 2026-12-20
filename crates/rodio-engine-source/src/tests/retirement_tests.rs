@@ -77,7 +77,10 @@ pub(super) fn full_sample_config(value: f32) -> PreparedAudioConfig {
                     synth: default_synth_config(),
                     mixer: None,
                     vibrato: Default::default(),
-                    voicing: Default::default(),
+                    voicing: realtime_engine::synth::VoicingConfig {
+                        max_voices: FULL_POOL_NOTES_PER_SLOT as u8,
+                        ..Default::default()
+                    },
                 })
                 .collect(),
             mixer: None,

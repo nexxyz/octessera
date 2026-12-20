@@ -17,7 +17,7 @@ fn main() {
     .expect("send note on");
 
     let mut source =
-        EngineSource::with_load_status_tx(rx, SAMPLE_RATE, None, VoiceLimits::FULL_POOL);
+        EngineSource::with_load_status_tx(rx, SAMPLE_RATE, None, VoiceLimits::RASPBERRY_LATENCY);
     let samples = SAMPLE_RATE as usize * SECONDS * 2;
     let started = Instant::now();
     let mut checksum = 0.0_f32;

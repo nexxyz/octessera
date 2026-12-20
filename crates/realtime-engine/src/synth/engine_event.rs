@@ -175,7 +175,7 @@ pub enum EngineEvent {
 }
 
 /// Every event crosses the engine queue by value; a variant that grows it shows here.
-const _: () = assert!(std::mem::size_of::<EngineEvent>() == 640);
+const _: () = assert!(std::mem::size_of::<EngineEvent>() == 648);
 
 impl EngineEvent {
     /// How long a sample preview sounds; `None` for every other event.

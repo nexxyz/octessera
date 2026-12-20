@@ -9,7 +9,7 @@ impl<V: PooledVoice, const LANES: usize> VoicePool<V, LANES> {
             let count = self.slot_lane_counts[slot];
             assert!(count <= LANES);
             for &lane in &self.slot_lanes[slot][..count] {
-                assert!(lane < self.lanes);
+                assert!(lane < LANES);
                 ownership_counts[lane] += 1;
                 assert_eq!(self.lane_slots[lane], Some(slot));
                 let voice = self.lane(lane).expect("home lane");

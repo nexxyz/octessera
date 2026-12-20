@@ -8,7 +8,7 @@ fn owned_lanes(pool: &mut SynthVoicePool) -> Vec<usize> {
 
 #[test]
 fn owned_lanes_render_even_lanes_then_odd_lanes() {
-    let mut pool = SynthVoicePool::new(SYNTH_VOICE_LANE_CAPACITY);
+    let mut pool = SynthVoicePool::new();
     let capacity = SYNTH_VOICE_LANE_CAPACITY;
     for (lane, slot) in [
         (0, 0),
@@ -30,7 +30,7 @@ fn owned_lanes_render_even_lanes_then_odd_lanes() {
 
 #[test]
 fn owned_lanes_follow_ownership_changes() {
-    let mut pool = SynthVoicePool::new(SYNTH_VOICE_LANE_CAPACITY);
+    let mut pool = SynthVoicePool::new();
     for lane in [0, 4] {
         assert!(pool.assign_lane(lane, 0));
         pool.lane_mut(lane).expect("home lane").active = true;
@@ -47,7 +47,7 @@ fn owned_lanes_follow_ownership_changes() {
 
 #[test]
 fn active_total_tracks_compaction_removal_and_routing_bank_ownership() {
-    let mut pool = SynthVoicePool::new(SYNTH_VOICE_LANE_CAPACITY);
+    let mut pool = SynthVoicePool::new();
     for (lane, slot) in [(0, 0), (1, 1), (2, 0)] {
         assert!(pool.assign_lane(lane, slot));
         let voice = pool.lane_mut(lane).expect("home lane");

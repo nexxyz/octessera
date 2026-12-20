@@ -61,7 +61,7 @@ impl NativeRunner {
             suffix if suffix.starts_with("vibrato.") => {
                 return Some(vibrato::apply_vibrato_menu_key(self, index, key, suffix))
             }
-            suffix if suffix.starts_with("glide.") || suffix.starts_with("unison.") => {
+            suffix if super::super::glide_unison::is_voicing_field(suffix) => {
                 return Some(glide_unison::apply_glide_unison_menu_key(
                     self, index, key, suffix,
                 ))

@@ -33,9 +33,10 @@ fn sample_bank() -> SampleBankConfig {
 }
 
 #[test]
-fn none_allows_ninth_same_slot_synth_admission_without_stealing() {
+fn none_admits_a_slot_up_to_its_max_voices_without_stealing() {
     let mut engine = SynthEngine::new(48_000);
     engine.set_voice_stealing_mode(VoiceStealingMode::None);
+    engine.set_glide_unison_param(0, crate::synth::GlideUnisonParamId::MaxVoices, 9.0);
 
     for note in 0..9 {
         engine.note_on(0, 36 + note, 100, 50_000);
@@ -49,7 +50,7 @@ fn none_allows_ninth_same_slot_synth_admission_without_stealing() {
 }
 
 #[test]
-fn none_allows_ninth_same_slot_sample_admission_without_stealing() {
+fn none_admits_a_sampler_up_to_its_max_voices_without_stealing() {
     let mut engine = SynthEngine::new(48_000);
     engine.apply_prepared_instrument_owner(
         0,
@@ -67,6 +68,7 @@ fn none_allows_ninth_same_slot_sample_admission_without_stealing() {
     );
     engine.set_sample_banks(vec![sample_bank(); INSTRUMENT_SLOT_COUNT]);
     engine.set_voice_stealing_mode(VoiceStealingMode::None);
+    engine.set_glide_unison_param(0, crate::synth::GlideUnisonParamId::MaxVoices, 9.0);
 
     for _ in 0..9 {
         engine.note_on(0, 36, 100, 50_000);
@@ -177,7 +179,7 @@ fn steady_level_across_a_steal(kind: &str, block: bool) -> (f32, f32) {
         sample_rate: 48_000,
     });
     engine.set_sample_banks(vec![bank; INSTRUMENT_SLOT_COUNT]);
-    for _ in 0..MAX_VOICES_PER_SLOT {
+    for _ in 0..SLOT_MAX_VOICES_DEFAULT {
         engine.note_on(0, 0, 100, 50_000);
     }
     let (mut left, mut right, mut out) = (Vec::new(), Vec::new(), Vec::new());

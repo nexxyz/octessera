@@ -10,8 +10,6 @@ pub(in crate::synth::engine) struct RoutingTreeSourceBank {
     pub(in crate::synth::engine) synth: Box<[Voice; SYNTH_VOICE_LANE_CAPACITY]>,
     pub(super) rings: PluckRings,
     pub(in crate::synth::engine) sample: Box<[SampleVoice; SAMPLE_VOICE_LANE_CAPACITY]>,
-    /// The lanes the engine's voice cap lets voices take; the render looks no further.
-    pub(super) lanes: usize,
 }
 
 impl RoutingTreeSourceBank {
@@ -26,12 +24,11 @@ impl RoutingTreeSourceBank {
         }
     }
 
-    pub(super) fn empty(lanes: usize) -> Box<Self> {
+    pub(super) fn empty() -> Box<Self> {
         Box::new(Self {
             synth: Box::new([Voice::off(); SYNTH_VOICE_LANE_CAPACITY]),
             rings: std::array::from_fn(|_| None),
             sample: Box::new(std::array::from_fn(|_| SampleVoice::off())),
-            lanes,
         })
     }
 
@@ -45,7 +42,7 @@ impl RoutingTreeSourceBank {
         for voice in self.sample.iter().filter(|voice| voice.active) {
             assignment.worker_for_slot(voice.instrument_slot as usize)?;
         }
-        let mut banks = [Self::empty(self.lanes), Self::empty(self.lanes)];
+        let mut banks = [Self::empty(), Self::empty()];
         for lane in 0..SYNTH_VOICE_LANE_CAPACITY {
             if !self.synth[lane].active {
                 continue;

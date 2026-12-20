@@ -66,6 +66,9 @@ fn routing_tree_actual_threaded_over_max_combined_completion_is_terminal() {
     shutdown(lifecycle, runtime);
 }
 
+/// Eight instruments that each play an eighth of the lane pool fill it.
+const PER_SLOT: usize = crate::synth::types::SYNTH_VOICE_LANE_CAPACITY / 8;
+
 fn partition_fill_config(kind: &str) -> InstrumentsConfig {
     InstrumentsConfig {
         instruments: (0..8)
@@ -81,7 +84,10 @@ fn partition_fill_config(kind: &str) -> InstrumentsConfig {
                     volume: 100.0,
                 }),
                 vibrato: Default::default(),
-                voicing: Default::default(),
+                voicing: crate::synth::VoicingConfig {
+                    max_voices: PER_SLOT as u8,
+                    ..Default::default()
+                },
             })
             .collect(),
         mixer: Some(MixerConfig {
@@ -111,7 +117,7 @@ fn routing_tree_synth_note_admission_reaches_global_capacity_without_routing_rej
     );
     assert!(runtime
         .with_controls_ready(&mut engine, |engine| {
-            let per_slot = crate::synth::MAX_VOICES_PER_SLOT;
+            let per_slot = PER_SLOT;
             for slot in 0..8 {
                 for note in 0..per_slot {
                     engine.note_on(slot as u8, 36 + note as u8, 100, 5_000);
@@ -173,7 +179,7 @@ fn routing_tree_sample_note_admission_reaches_global_capacity_without_routing_re
     );
     assert!(runtime
         .with_controls_ready(&mut engine, |engine| {
-            let per_slot = crate::synth::MAX_VOICES_PER_SLOT;
+            let per_slot = PER_SLOT;
             for slot in 0..8 {
                 for _ in 0..per_slot {
                     engine.note_on(slot as u8, 36, 100, 5_000);
@@ -220,7 +226,7 @@ fn routing_tree_hot_swap_retires_synth_and_renders_full_sample_capacity() {
     runtime.set_deadline_for_test(Duration::from_secs(1));
     assert!(runtime
         .with_controls_ready(&mut engine, |engine| {
-            let per_slot = crate::synth::MAX_VOICES_PER_SLOT;
+            let per_slot = PER_SLOT;
             for slot in 0..8 {
                 for note in 0..per_slot {
                     engine.note_on(slot as u8, 36 + note as u8, 100, 5_000);
@@ -229,7 +235,7 @@ fn routing_tree_hot_swap_retires_synth_and_renders_full_sample_capacity() {
         })
         .is_some());
     for slot in 0..8 {
-        for note in 0..crate::synth::MAX_VOICES_PER_SLOT {
+        for note in 0..PER_SLOT {
             reference.note_on(slot as u8, 36 + note as u8, 100, 5_000);
         }
     }
@@ -256,7 +262,7 @@ fn routing_tree_hot_swap_retires_synth_and_renders_full_sample_capacity() {
             |engine| {
                 engine.set_instruments(sample_config);
                 for slot in 0..8 {
-                    for _ in 0..crate::synth::MAX_VOICES_PER_SLOT {
+                    for _ in 0..PER_SLOT {
                         engine.note_on(slot as u8, 36, 100, 5_000);
                     }
                 }
@@ -269,7 +275,7 @@ fn routing_tree_hot_swap_retires_synth_and_renders_full_sample_capacity() {
     let _ = render_inline_block(&mut reference);
     reference.set_instruments(reference_sample_config);
     for slot in 0..8 {
-        for _ in 0..crate::synth::MAX_VOICES_PER_SLOT {
+        for _ in 0..PER_SLOT {
             reference.note_on(slot as u8, 36, 100, 5_000);
         }
     }

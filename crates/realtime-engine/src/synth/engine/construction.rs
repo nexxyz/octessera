@@ -1,13 +1,13 @@
 use super::*;
 
 impl SynthEngine {
-    /// An engine with every lane of the voice pools in use.
+    /// An engine with Auto Polyphony starting at the Raspberry's Latency loads.
     pub fn new(sample_rate: u32) -> Self {
-        Self::with_voice_limits(sample_rate, VoiceLimits::FULL_POOL)
+        Self::with_voice_limits(sample_rate, VoiceLimits::RASPBERRY_LATENCY)
     }
 
-    /// An engine that keeps to the voice cap and Auto Polyphony start loads the board's audio
-    /// profile sets for its Perf. Mode.
+    /// An engine whose Auto Polyphony starts at the loads the board's audio profile sets for its
+    /// Perf. Mode.
     pub fn with_voice_limits(sample_rate: u32, voice_limits: VoiceLimits) -> Self {
         let default = default_synth_config();
         let default_render = SynthVoiceRenderConfig::from_config(default);
@@ -23,9 +23,9 @@ impl SynthEngine {
             mods: [InstrumentMod::new(); INSTRUMENT_SLOT_COUNT],
             voicing: Default::default(),
             next_unison_group: 0,
-            synth_voice_pool: SynthVoicePool::new(voice_limits.cap),
+            synth_voice_pool: SynthVoicePool::new(),
             synth_voice_rings: crate::synth::pluck_string::new_pluck_rings(),
-            sample_voice_pool: SampleVoicePool::new(voice_limits.cap),
+            sample_voice_pool: SampleVoicePool::new(),
             active_synth_slots: [false; INSTRUMENT_SLOT_COUNT],
             active_sample_slots: [false; INSTRUMENT_SLOT_COUNT],
             preview_sample_voices: std::array::from_fn(|_| None),
@@ -54,6 +54,9 @@ impl SynthEngine {
             ),
             voice_stealing_mode: VoiceStealingMode::AutoBalanced,
             voice_limits,
+            auto_voice_budget: super::auto_voice_budget::AutoVoiceBudget::new(
+                super::voice_budget::VOICE_POOL,
+            ),
             smoothed_load_ratio: 0.0,
             #[cfg(any(test, feature = "profiling"))]
             cumulative_voice_steals: 0,

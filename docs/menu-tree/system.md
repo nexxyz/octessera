@@ -187,6 +187,7 @@ nothing changes until Confirm.
 | Reset > Factory System | `Confirm Reset` | `Put device settings back to factory? Patches and presets stay. Then it asks to restart.` |
 | Reset > Factory Patch | `Confirm Load` | `Load the factory patch? Unsaved changes are lost. Device settings stay.` (with Auto Save on: `It replaces your saved patch. Save As first to keep it.`) |
 | Panic | `Confirm Panic` | `Send MIDI panic?` |
+| Audio > Polyphony > None | `Confirm None` | `No voice stealing: a heavy patch can overload the audio. Turn it off?`; Cancel leaves Polyphony where it was. Leaving None asks nothing. |
 | Reboot / Shutdown | `Confirm Reboot` / `Confirm Shutdown` | `Reboot Octessera?` / `Shut down Octessera?` |
 
 Refresh List, Updates > Check, Backup / Restore, Sys. Info, Basic Help,
@@ -222,25 +223,29 @@ Live Show Mode > End, MIDI port rows, and Bluetooth rows run without confirmatio
   boards, never replacements. HDMI audio is separate from HDMI video. Simultaneous physical outputs
   run on independent clocks and can drift or echo; they are not sample-aligned.
 - `Perf. Mode` persists `runtimeConfig.sound.optimizeFor` as `latency` or `capacity` and shows the
-  compact values `Lat` and `Cap`. It also sets the voice cap: Synth, FM, Plucked and Drum voices
-  play at most Raspberry 64 in Latency and 80 in Capacity, Orange 96 and 128, and Sampler voices,
-  in a pool of their own (a sample voice costs about a ninth of a synth voice), at most as many
-  again; Polyphony's fixed and Auto budgets count both pools together, so only `None` lets each
-  pool fill on its own. Each instrument plays at most a quarter of the cap in its pool, in every
-  Polyphony mode.
-  It does not change FX limits. Desktop hides it and plays as an Orange in Latency (96).
+  compact values `Lat` and `Cap`. It also sets the loads where Auto Polyphony starts shedding
+  (below); it changes no voice or FX limit. Desktop hides it and plays as an Orange in Latency.
 - `Polyphony` stores `sound.voiceStealingMode` in System, not with the patch, and is no mapping
-  target. Its budget counts Synth, FM, Plucked, Drum and Sampler voices together (each instrument
-  still plays at most a quarter of the board's voice cap, and each Unison copy is one voice), and every steal takes the quietest voice first: a releasing one before a
-  held one, a note under 30 ms old last, the oldest of equals. `None` sheds nothing for load: only
-  each instrument's quarter of the cap holds, stealing within the instrument, and a new note drops
-  once its pool is full. An Auto mode at low load allows the whole cap. Auto modes follow the render load, on the Pi's two-core render the
-  busier render core's share of each block: Soft, Bal and Hard start shedding voices above a render
-  share of 0.76, 0.70 and 0.62 on a Raspberry in Latency, 0.86, 0.80 and 0.72 on an Orange (and the
-  desktop) in Latency, and 0.70, 0.64 and 0.56 on Capacity's workers on both boards, each below
-  where that board and mode first underran or missed quanta, and reach 75, 60 and 45 % of the cap
-  at a full block. A patch saved before 0.9.4 still carries it; loading drops it, and a System document
-  saved before then starts at `auto-balanced`.
+  target. A voice plays only if it passes two layers of limits, in this order: its instrument's
+  `Max Voices` (Shape, 1..64, default 8; each Unison copy is one voice), then Polyphony's device
+  budget, which counts Synth, FM, Plucked, Drum and Sampler voices together. Behind both sits the
+  engine's pool, 256 synth and 256 sample voices, the last limit. `12` and `16` are fixed budgets.
+  An Auto mode plays as many voices as the load allows, up to the pool. It follows the render
+  load, on the Pi's two-core render the busier render core's share of each block: Soft, Bal and
+  Hard start shedding above a render share of 0.76, 0.70 and 0.62 on a Raspberry in Latency, 0.86,
+  0.80 and 0.72 on an Orange (and the desktop) in Latency, and 0.70, 0.64 and 0.56 on Capacity's
+  workers on both boards, each below where that board and mode first underran or missed quanta.
+  Above its start load the budget drops in the same block to the voices sounding when the load
+  went over, times start load over load (a load a quarter over its start keeps 80 % of them),
+  drops again while the load still climbs, and again after half a second if it stays over; it
+  never drops below 8. Once the load is 0.08 under the start it grows back by a sixteenth every
+  quarter second. Every steal takes the quietest voice first: a releasing one before a held one, a
+  note under 30 ms old last, the oldest of equals. `None` sheds nothing for load: only each
+  instrument's Max Voices holds, stealing within the instrument, and a new note drops once its
+  pool is full, so a heavy patch can overload the audio. Choosing `None` on the row asks first
+  (`Confirm None`, see [Confirmations](#confirmations)); Cancel keeps the previous mode. A System
+  loaded with `none` plays it without asking. A patch saved before 0.9.4 still carries it; loading
+  drops it, and a System document saved before then starts at `auto-balanced`.
 - `Engine > CPU Warn` persists `runtimeConfig.dsp.workerWarningThreshold` and `Bus Idle` persists
   `runtimeConfig.dsp.busIdleThreshold`. `CPU Warn` only sets where the header CPU meter turns red
   ([status icons](../menu-and-controls-spec.md#status-icons-and-transport-indicators)) and sends

@@ -114,7 +114,10 @@ fn bus_heavy_instruments() -> InstrumentsConfig {
                     volume: 100.0,
                 }),
                 vibrato: Default::default(),
-                voicing: Default::default(),
+                voicing: realtime_engine::synth::VoicingConfig {
+                    max_voices: realtime_engine::synth::MAX_VOICES_PER_SLOT as u8,
+                    ..Default::default()
+                },
             })
             .collect(),
         mixer: Some(MixerConfig {
@@ -151,7 +154,10 @@ fn fx_limit_instruments(bus_slots: usize) -> InstrumentsConfig {
                     volume: 100.0,
                 }),
                 vibrato: Default::default(),
-                voicing: Default::default(),
+                voicing: realtime_engine::synth::VoicingConfig {
+                    max_voices: realtime_engine::synth::MAX_VOICES_PER_SLOT as u8,
+                    ..Default::default()
+                },
             })
             .collect(),
         mixer: Some(MixerConfig {

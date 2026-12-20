@@ -35,8 +35,8 @@ mod tests {
         assert_eq!(INSTRUMENT_COUNT, 8);
         assert_eq!(SAMPLE_SLOT_COUNT, 8);
         assert_eq!(AUDIO_RENDER_QUANTUM_FRAMES, 128);
-        assert_eq!(SYNTH_VOICE_LANE_CAPACITY, 128);
-        assert_eq!(SAMPLE_VOICE_LANE_CAPACITY, 128);
+        assert_eq!(SYNTH_VOICE_LANE_CAPACITY, 256);
+        assert_eq!(SAMPLE_VOICE_LANE_CAPACITY, 256);
         assert_eq!(BUS_COUNT, 4);
         assert_eq!(GLOBAL_FX_SLOT_COUNT, 2);
         assert_eq!(AUX_ENCODER_COUNT, 3);

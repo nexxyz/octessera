@@ -1,6 +1,7 @@
-//! An internal instrument slot's Glide (Time, Mode) and Unison (Voices, Detune) rows. The patch
-//! saves them with the slot; the engine slides the slot's new notes from its previous chord and
-//! sounds each note as Voices detuned copies.
+//! An internal instrument slot's voicing rows: Glide (Time, Mode), Unison (Voices, Detune) and Max
+//! Voices. The patch saves them with the slot; the engine slides the slot's new notes from its
+//! previous chord, sounds each note as Voices detuned copies, and sounds at most Max Voices
+//! voices of the slot at once.
 
 use super::modulation::target_table::FieldTag::{Live, Stepped};
 use super::voice_shaping_rows::{row, row_in, ShapingRow};
@@ -9,15 +10,22 @@ use crate::protocol::RuntimeAudioCommand;
 use serde_json::json;
 
 pub(crate) const MODE_FIELD: &str = "glide.mode";
+pub(crate) const MAX_VOICES_FIELD: &str = "maxVoices";
 pub(crate) const GLIDE_MODES: [&str; 2] = ["always", "legato"];
 
-/// Glide Time in ms (0 is off), Unison Voices, and Detune in cents between the outermost copies;
-/// the engine clamps to the same ranges.
-pub(crate) const GLIDE_UNISON_ROWS: [ShapingRow; 3] = [
+/// Glide Time in ms (0 is off), Unison Voices, Detune in cents between the outermost copies, and
+/// Max Voices, from one voice to the grid's 64; the engine clamps to the same ranges.
+pub(crate) const GLIDE_UNISON_ROWS: [ShapingRow; 4] = [
     row(&["glide", "timeMs"], "Time", (0, 2000), 10, 0, Live),
     row(&["unison", "voices"], "Voices", (1, 4), 1, 1, Stepped),
     row(&["unison", "detuneCents"], "Detune", (0, 50), 1, 12, Live),
+    row(&[MAX_VOICES_FIELD], "Max Voices", (1, 64), 1, 8, Stepped),
 ];
+
+/// Whether `field` (`unison.voices`, `maxVoices`) is one of these rows' fields.
+pub(crate) fn is_voicing_field(field: &str) -> bool {
+    field.starts_with("glide.") || field.starts_with("unison.") || field == MAX_VOICES_FIELD
+}
 
 /// The types whose notes Glide slides: every pitched internal instrument, not the Drum kit,
 /// which has its own Sweep.
@@ -40,7 +48,7 @@ pub(crate) fn doubles(kind: InstrumentType) -> bool {
 pub(crate) struct NativeGlideUnison {
     pub(crate) legato: bool,
     /// The values of `GLIDE_UNISON_ROWS`, in order.
-    pub(crate) values: [i32; 3],
+    pub(crate) values: [i32; 4],
 }
 
 impl Default for NativeGlideUnison {
@@ -74,6 +82,15 @@ impl NativeGlideUnison {
 
     pub(crate) fn unison_payload(&self) -> Value {
         json!({ "voices": self.values[1], "detuneCents": self.values[2] })
+    }
+
+    pub(crate) fn max_voices(&self) -> i32 {
+        self.values[3]
+    }
+
+    /// Takes a saved `maxVoices`; validation has range-checked it.
+    pub(crate) fn apply_max_voices(&mut self, voices: u8) {
+        self.values[3] = i32::from(voices);
     }
 
     /// Takes the keys a saved `glide` object has; validation has checked them.
@@ -182,18 +199,21 @@ mod tests {
         }
         settings.apply_glide(&dto(json!({ "timeMs": 900, "mode": "legato" })));
         settings.apply_unison(&dto(json!({ "voices": 3, "detuneCents": 33 })));
-        assert_eq!(settings.values, [900, 3, 33]);
+        settings.apply_max_voices(1);
+        assert_eq!(settings.values, [900, 3, 33, 1]);
         assert!(settings.legato);
         let mut copy = NativeGlideUnison::default();
         copy.apply_glide(&dto(settings.glide_payload()));
         copy.apply_unison(&dto(settings.unison_payload()));
+        copy.apply_max_voices(settings.max_voices() as u8);
         assert_eq!(copy, settings);
     }
 
     #[test]
     fn the_rows_match_the_engine_ranges_and_defaults() {
         use realtime_engine::synth::{
-            VoicingConfig, GLIDE_TIME_MS_MAX, UNISON_DETUNE_CENTS_MAX, UNISON_VOICES_MAX,
+            VoicingConfig, GLIDE_TIME_MS_MAX, MAX_VOICES_PER_SLOT, SLOT_MAX_VOICES_DEFAULT,
+            UNISON_DETUNE_CENTS_MAX, UNISON_VOICES_MAX,
         };
         let ranges = GLIDE_UNISON_ROWS.map(|row| (row.range.0 as f32, row.range.1 as f32));
         assert_eq!(
@@ -202,12 +222,15 @@ mod tests {
                 (0.0, GLIDE_TIME_MS_MAX),
                 (1.0, f32::from(UNISON_VOICES_MAX)),
                 (0.0, UNISON_DETUNE_CENTS_MAX),
+                (1.0, MAX_VOICES_PER_SLOT as f32),
             ]
         );
         let settings = NativeGlideUnison::default();
+        assert_eq!(settings.max_voices() as usize, SLOT_MAX_VOICES_DEFAULT);
         let engine: VoicingConfig = serde_json::from_value(json!({
             "glide": settings.glide_payload(),
             "unison": settings.unison_payload(),
+            "maxVoices": settings.max_voices(),
         }))
         .unwrap();
         assert_eq!(engine, VoicingConfig::default());

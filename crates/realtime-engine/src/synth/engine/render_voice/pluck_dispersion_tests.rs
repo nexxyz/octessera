@@ -190,7 +190,7 @@ fn pluck_body_is_post_ring_and_next_pluck_controls_do_not_mutate_held_state() {
         ..base
     };
     a.set_voice_stealing_mode(VoiceStealingMode::Fixed16);
-    for note in 70..(70 + MAX_VOICES_PER_SLOT as u8) {
+    for note in 70..(70 + SLOT_MAX_VOICES_DEFAULT as u8) {
         a.note_on(0, note, 110, 10_000);
     }
     a.note_on(0, 90, 110, 10_000);

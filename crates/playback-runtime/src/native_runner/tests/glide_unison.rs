@@ -4,11 +4,12 @@ use crate::native_runner::glide_unison::NativeGlideUnison;
 use crate::native_runner::modulation::audio::instrument_modulation_audio_command;
 use crate::native_runner::modulation::target::{classify_key, TargetMode, TargetValueKind};
 
-const FIELDS: [&str; 4] = [
+const FIELDS: [&str; 5] = [
     "glide.timeMs",
     "glide.mode",
     "unison.voices",
     "unison.detuneCents",
+    "maxVoices",
 ];
 
 fn glide_unison_commands(messages: &[RunnerMessage]) -> Vec<(usize, String, f32)> {
@@ -40,7 +41,8 @@ fn device_step(runner: &mut NativeRunner, key: &str, delta: i32) -> Vec<RunnerMe
 }
 
 #[test]
-fn glide_shows_on_pitched_internal_types_and_unison_on_the_oscillator_ones() {
+fn glide_shows_on_pitched_internal_types_unison_on_the_oscillator_ones_and_max_voices_on_all_internal_ones(
+) {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     for kind in InstrumentType::ALL {
         runner.instruments[0].kind = kind;
@@ -56,6 +58,8 @@ fn glide_shows_on_pitched_internal_types_and_unison_on_the_oscillator_ones() {
         for field in FIELDS {
             let expected = if field.starts_with("glide.") {
                 glides
+            } else if field == "maxVoices" {
+                kind.sounds_internally()
             } else {
                 doubles
             };
@@ -90,9 +94,9 @@ fn device_edits_send_the_engine_each_value_and_save_it() {
     }
     let settings = runner.instruments[1].glide_unison;
     assert!(settings.legato);
-    let [time, voices, detune] = settings.values;
+    let [time, voices, detune, max_voices] = settings.values;
     assert!(
-        time > 0 && voices == 2 && detune > 12,
+        time > 0 && voices == 2 && detune > 12 && max_voices > 8,
         "{:?}",
         settings.values
     );
@@ -103,6 +107,7 @@ fn device_edits_send_the_engine_each_value_and_save_it() {
         saved["unison"],
         json!({ "voices": 2, "detuneCents": detune })
     );
+    assert_eq!(saved["maxVoices"], json!(max_voices));
     let mut loaded = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     loaded
         .apply_config_payload(runner.config_payload())
@@ -117,6 +122,7 @@ fn the_slot_config_carries_glide_and_unison_to_the_engine() {
     settings.set_number("glide.timeMs", 250.0);
     settings.set_mode("legato");
     settings.set_number("unison.voices", 3.0);
+    settings.set_number("maxVoices", 1.0);
     let payload =
         super::super::instrument_audio_payload::instrument_audio_payload(&runner.instruments[0]);
     let slot: realtime_engine::synth::InstrumentSlotConfig =
@@ -128,14 +134,18 @@ fn the_slot_config_carries_glide_and_unison_to_the_engine() {
     );
     assert_eq!(slot.voicing.unison.voices, 3);
     assert_eq!(slot.voicing.unison.detune_cents, 12.0);
+    assert_eq!(slot.voicing.max_voices, 1);
 }
 
 #[test]
-fn a_patch_saved_before_glide_and_unison_loads_them_off() {
+fn a_patch_saved_before_glide_unison_and_max_voices_loads_them_at_their_defaults() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.instruments[0]
         .glide_unison
         .set_number("unison.voices", 4.0);
+    runner.instruments[0]
+        .glide_unison
+        .set_number("maxVoices", 30.0);
     let mut patch = runner.config_payload();
     for instrument in patch["runtimeConfig"]["instruments"]
         .as_array_mut()
@@ -144,11 +154,13 @@ fn a_patch_saved_before_glide_and_unison_loads_them_off() {
         let instrument = instrument.as_object_mut().unwrap();
         instrument.remove("glide");
         instrument.remove("unison");
+        instrument.remove("maxVoices");
     }
     let loaded = super::super::with_added_keys(&patch);
     let slot = &loaded["runtimeConfig"]["instruments"][0];
     assert_eq!(slot["glide"], json!({ "timeMs": 0, "mode": "always" }));
     assert_eq!(slot["unison"], json!({ "voices": 1, "detuneCents": 12 }));
+    assert_eq!(slot["maxVoices"], json!(8));
     let mut fresh = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     fresh.apply_config_payload(loaded).unwrap();
     assert_eq!(
@@ -158,14 +170,14 @@ fn a_patch_saved_before_glide_and_unison_loads_them_off() {
 }
 
 #[test]
-fn every_row_is_a_binding_target_time_and_detune_numeric_voices_and_mode_discrete() {
+fn every_row_is_a_binding_target_time_and_detune_numeric_voices_max_voices_and_mode_discrete() {
     for field in FIELDS {
         let key = format!("instruments.2.{field}");
         assert!(supported_param_binding_key(&key), "{key}");
         let (kind, mode, _) = classify_key(&key).unwrap();
         let expected = match field {
             "glide.mode" => (TargetValueKind::Enum, TargetMode::Discrete),
-            "unison.voices" => (TargetValueKind::Numeric, TargetMode::Discrete),
+            "unison.voices" | "maxVoices" => (TargetValueKind::Numeric, TargetMode::Discrete),
             _ => (TargetValueKind::Numeric, TargetMode::Numeric),
         };
         assert_eq!((kind, mode), expected, "{key}");
@@ -317,7 +329,7 @@ fn every_note_path_reaches_the_engine_slot_that_glides() {
 }
 
 #[test]
-fn a_config_with_an_unknown_or_out_of_range_glide_or_unison_key_is_rejected_whole() {
+fn a_config_with_an_unknown_or_out_of_range_glide_unison_or_max_voices_key_is_rejected_whole() {
     for (group, value) in [
         ("glide", json!({ "timeMs": 10, "slide": 3 })),
         ("glide", json!({ "timeMs": 2001 })),
@@ -327,6 +339,9 @@ fn a_config_with_an_unknown_or_out_of_range_glide_or_unison_key_is_rejected_whol
         ("unison", json!({ "voices": 5 })),
         ("unison", json!({ "detuneCents": 51 })),
         ("unison", json!({ "spreadPct": 50 })),
+        ("maxVoices", json!(0)),
+        ("maxVoices", json!(65)),
+        ("maxVoices", json!("all")),
     ] {
         let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
         let mut payload = runner.config_payload();

@@ -1,4 +1,5 @@
 use super::super::voice_pool::{PooledVoice, VoicePool};
+use super::auto_voice_budget::{AutoBudgetReading, AutoVoiceBudget};
 use super::sample_voice::SampleVoice;
 use super::*;
 
@@ -118,6 +119,10 @@ impl<V: PooledVoice + StealRank, const LANES: usize> VoicePool<V, LANES> {
     }
 }
 
+/// The most voices the device ever sounds: the lane pool, the last limit after each instrument's
+/// Max Voices and the Polyphony budget.
+pub(super) const VOICE_POOL: usize = SYNTH_VOICE_LANE_CAPACITY;
+
 #[derive(Clone, Copy)]
 enum StealLane {
     Synth(usize),
@@ -156,68 +161,85 @@ impl SynthEngine {
             })
     }
 
-    /// The voices the device plays at most: the cap its audio profile gave the engine.
-    pub(super) fn voice_cap(&self) -> usize {
-        self.voice_limits.cap
+    /// The most voices `slot` sounds at once in each pool: its Max Voices.
+    pub(super) fn slot_voice_limit(&self, slot: usize) -> usize {
+        usize::from(self.voicing[slot].max_voices)
     }
 
-    /// The voices one instrument plays at most, a quarter of the device's, so no single
-    /// instrument takes them all.
-    pub(super) fn slot_voice_limit(&self) -> usize {
-        (self.voice_cap() / 4).max(1)
-    }
-
-    /// Auto Polyphony starts shedding voices above the start load the board's audio profile set
-    /// for the mode and reaches its minimum budget at a load of 1.0, a render filling its whole
-    /// block.
+    /// The voices Polyphony lets the device sound at once: the pool with None, 12 or 16, or the
+    /// budget Auto keeps under its start load.
     pub(super) fn global_voice_budget(&self) -> usize {
-        let max_voices = self.voice_cap();
-        let limits = self.voice_limits;
-        let (target_load, min_budget_pct) = match self.voice_stealing_mode {
-            VoiceStealingMode::None => return max_voices,
-            VoiceStealingMode::Fixed12 => return 12,
-            VoiceStealingMode::Fixed16 => return 16,
-            VoiceStealingMode::AutoSoft => (limits.soft_start, 0.75_f32),
-            VoiceStealingMode::AutoBalanced => (limits.balanced_start, 0.60_f32),
-            VoiceStealingMode::AutoHard => (limits.hard_start, 0.45_f32),
-        };
-        let load = self.voice_budget_load();
-        if load <= target_load {
-            return max_voices;
+        match self.voice_stealing_mode {
+            VoiceStealingMode::None => VOICE_POOL,
+            VoiceStealingMode::Fixed12 => 12,
+            VoiceStealingMode::Fixed16 => 16,
+            VoiceStealingMode::AutoSoft
+            | VoiceStealingMode::AutoBalanced
+            | VoiceStealingMode::AutoHard => self.auto_voice_budget.budget(),
         }
-        let severity = ((load - target_load) / (1.0_f32 - target_load)).clamp(0.0, 1.0);
-        let min_budget = ((max_voices as f32) * min_budget_pct).round() as usize;
-        let budget =
-            (max_voices as f32 - severity * ((max_voices - min_budget) as f32)).round() as usize;
-        budget.clamp(min_budget.max(1), max_voices)
     }
 
-    /// Each instrument's limit holds in every Polyphony mode; None only skips the device budget.
+    /// The load at which the current Auto mode starts shedding voices; None outside Auto.
+    fn auto_start_load(&self) -> Option<f32> {
+        let limits = self.voice_limits;
+        match self.voice_stealing_mode {
+            VoiceStealingMode::AutoSoft => Some(limits.soft_start),
+            VoiceStealingMode::AutoBalanced => Some(limits.balanced_start),
+            VoiceStealingMode::AutoHard => Some(limits.hard_start),
+            VoiceStealingMode::None | VoiceStealingMode::Fixed12 | VoiceStealingMode::Fixed16 => {
+                None
+            }
+        }
+    }
+
+    /// Once a block: Auto follows the block's load, and the voices past the device budget fade
+    /// out at once while the voices are home, else at the next note.
+    pub(super) fn follow_block_load(&mut self) {
+        let Some(start) = self.auto_start_load() else {
+            return;
+        };
+        self.auto_voice_budget.update(AutoBudgetReading {
+            load: self.voice_budget_load(),
+            start,
+            sounding: self.sounding_voices(),
+            clock: self.sample_clock,
+            sample_rate: self.sample_rate,
+        });
+        self.enforce_global_voice_budget();
+    }
+
+    /// A Polyphony change starts Auto from the whole pool.
+    pub(super) fn reset_auto_voice_budget(&mut self) {
+        self.auto_voice_budget = AutoVoiceBudget::new(VOICE_POOL);
+    }
+
+    /// Each instrument's Max Voices holds in every Polyphony mode; None only skips the device
+    /// budget.
     pub(super) fn enforce_voice_budgets(&mut self) {
-        self.enforce_slot_voice_budgets();
+        for slot in 0..INSTRUMENT_SLOT_COUNT {
+            self.enforce_slot_voice_budget(slot);
+        }
         if self.voice_stealing_mode != VoiceStealingMode::None {
             self.enforce_global_voice_budget();
         }
     }
 
-    fn enforce_slot_voice_budgets(&mut self) {
-        let slot_limit = self.slot_voice_limit();
-        for slot in 0..INSTRUMENT_SLOT_COUNT {
-            while self.synth_voice_pool.sounding_count_for_slot(slot) > slot_limit {
-                let Some(lane) = self.synth_slot_steal_lane(slot, 0) else {
-                    break;
-                };
-                if !self.fade_out(StealLane::Synth(lane)) {
-                    break;
-                }
+    pub(super) fn enforce_slot_voice_budget(&mut self, slot: usize) {
+        let slot_limit = self.slot_voice_limit(slot);
+        while self.synth_voice_pool.sounding_count_for_slot(slot) > slot_limit {
+            let Some(lane) = self.synth_slot_steal_lane(slot, 0) else {
+                break;
+            };
+            if !self.fade_out(StealLane::Synth(lane)) {
+                break;
             }
-            while self.sample_voice_pool.sounding_count_for_slot(slot) > slot_limit {
-                let Some(lane) = self.sample_slot_steal_lane(slot) else {
-                    break;
-                };
-                if !self.fade_out(StealLane::Sample(lane)) {
-                    break;
-                }
+        }
+        while self.sample_voice_pool.sounding_count_for_slot(slot) > slot_limit {
+            let Some(lane) = self.sample_slot_steal_lane(slot) else {
+                break;
+            };
+            if !self.fade_out(StealLane::Sample(lane)) {
+                break;
             }
         }
     }

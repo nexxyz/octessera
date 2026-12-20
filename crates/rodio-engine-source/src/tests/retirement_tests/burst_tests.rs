@@ -1,8 +1,8 @@
 use super::*;
 use std::mem::size_of;
 
-const MAX_PRACTICAL_RETIREMENT_ITEM_BYTES: usize = 13 * 1024;
-const MAX_PRACTICAL_RETIREMENT_STORAGE_BYTES: usize = 4 * 1024 * 1024;
+const MAX_PRACTICAL_RETIREMENT_ITEM_BYTES: usize = 15 * 1024;
+const MAX_PRACTICAL_RETIREMENT_STORAGE_BYTES: usize = 5 * 1024 * 1024;
 
 const _: () = assert!(size_of::<RetiredAudioItem>() <= MAX_PRACTICAL_RETIREMENT_ITEM_BYTES);
 const _: () = assert!(

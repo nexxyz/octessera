@@ -1,20 +1,34 @@
-//! How a slot voices its notes beyond one voice per note: Glide's chord-to-chord slides and the
-//! Unison copies that a steal takes as one note.
+//! How a slot voices its notes: Glide's chord-to-chord slides, the Unison copies that a steal
+//! takes as one note, and Max Voices, the most voices the slot sounds at once.
 
 use super::*;
 use crate::synth::note_glide::{GlideChords, GlideConfig, GlideVoice};
 use crate::synth::scalar_param::{GlideUnisonParamId, ScalarMutation};
 use crate::synth::unison::UnisonConfig;
 
-#[derive(Clone, Copy, Debug, Default)]
+#[derive(Clone, Copy, Debug)]
 pub(super) struct SlotVoicing {
     pub(super) glide: GlideConfig,
     pub(super) unison: UnisonConfig,
+    pub(super) max_voices: u8,
     chords: GlideChords,
 }
 
+impl Default for SlotVoicing {
+    fn default() -> Self {
+        Self {
+            glide: GlideConfig::default(),
+            unison: UnisonConfig::default(),
+            max_voices: SLOT_MAX_VOICES_DEFAULT as u8,
+            chords: GlideChords::default(),
+        }
+    }
+}
+
 impl SynthEngine {
-    /// Sets the slot's Glide or Unison; sounding notes keep how they started, new notes follow.
+    /// Sets the slot's Glide, Unison or Max Voices; sounding notes keep how they started, new
+    /// notes follow, except that a lowered Max Voices fades the slot's quietest voices past it at
+    /// once, as a full slot's steal would.
     pub fn set_glide_unison_param(
         &mut self,
         instrument_slot: usize,
@@ -32,12 +46,22 @@ impl SynthEngine {
             GlideUnisonParamId::GlideLegato => voicing.glide.set_legato(value),
             GlideUnisonParamId::UnisonVoices => voicing.unison.set_voices(value),
             GlideUnisonParamId::UnisonDetuneCents => voicing.unison.set_detune_cents(value),
+            GlideUnisonParamId::MaxVoices => {
+                let mutation =
+                    crate::synth::voicing_config::set_max_voices(&mut voicing.max_voices, value);
+                if mutation == ScalarMutation::Changed {
+                    self.enforce_slot_voice_budget(instrument_slot);
+                }
+                mutation
+            }
         }
     }
 
     pub(super) fn set_slot_voicing(&mut self, slot: usize, config: crate::synth::VoicingConfig) {
         self.voicing[slot].glide = config.glide;
         self.voicing[slot].unison = config.unison;
+        self.voicing[slot].max_voices = config.max_voices;
+        self.enforce_slot_voice_budget(slot);
     }
 
     /// Stop, Panic and a patch load forget every slot's chords, so the next note starts on its

@@ -205,6 +205,7 @@ impl NativeRunner {
             | PlatformAction::RestartSaveChoice
             | PlatformAction::RestartSaving
             | PlatformAction::RestartApp
+            | PlatformAction::PolyphonyNone
             | PlatformAction::MidiCcLearn(_)
             | PlatformAction::PlayFxMap
             | PlatformAction::FaderTileMap

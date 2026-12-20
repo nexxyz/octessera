@@ -123,6 +123,11 @@ const ADDED_RUNTIME_KEYS: &[AddedKey] = &[
     },
     AddedKey {
         kinds: PATCH_DOCUMENTS,
+        path: &["instruments", "*", "maxVoices"],
+        default: || Value::from(super::glide_unison::NativeGlideUnison::default().max_voices()),
+    },
+    AddedKey {
+        kinds: PATCH_DOCUMENTS,
         path: &["instruments", "*", "drum", "baseVelocity"],
         default: || Value::from(127),
     },

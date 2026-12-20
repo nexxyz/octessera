@@ -203,9 +203,9 @@ fn unison_group(
     super::voice_shaping_groups::shaping_group(
         "Unison",
         prefix,
-        GLIDE_UNISON_ROWS[1..]
+        GLIDE_UNISON_ROWS[1..3]
             .iter()
-            .zip(settings.values[1..].iter().copied()),
+            .zip(settings.values[1..3].iter().copied()),
     )
 }
 
@@ -341,6 +341,11 @@ pub(super) fn instrument_group(config: InstrumentMenuConfig<'_>) -> NativeMenuIt
         if crate::native_runner::glide_unison::doubles(config.slot.kind) {
             children.push(unison_group(&prefix, &config.slot.glide_unison));
         }
+        children.push(super::voice_shaping_groups::shaping_item(
+            &prefix,
+            &crate::native_runner::glide_unison::GLIDE_UNISON_ROWS[3],
+            config.slot.glide_unison.max_voices(),
+        ));
     }
     children.push(bool_item(
         "Auto Label",

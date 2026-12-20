@@ -47,7 +47,7 @@ fn unison_copies_sit_evenly_over_the_detune_at_distinct_phases() {
 fn a_steal_takes_a_notes_copies_together_and_leaves_no_orphan() {
     let mut engine = engine_for("synth");
     set(&mut engine, &[(GlideUnisonParamId::UnisonVoices, 4.0)]);
-    let notes: Vec<u8> = (0..=engine.slot_voice_limit() / 4)
+    let notes: Vec<u8> = (0..=engine.slot_voice_limit(0) / 4)
         .map(|index| 40 + 2 * index as u8)
         .collect();
     let (&last, earlier) = notes.split_last().unwrap();
@@ -81,7 +81,7 @@ fn a_steal_takes_a_notes_copies_together_and_leaves_no_orphan() {
         .filter(|voice| !voice.declick.is_fading())
         .map(|voice| voice.midi_note)
         .collect();
-    assert_eq!(sounding.len(), engine.slot_voice_limit());
+    assert_eq!(sounding.len(), engine.slot_voice_limit(0));
     assert_eq!(sounding.iter().filter(|note| **note == last).count(), 4);
     assert_eq!(
         earlier

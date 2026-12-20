@@ -46,9 +46,13 @@ pub const SAMPLE_VOICE_RETIREMENT_CAPACITY: usize =
 pub(super) const VOICE_PARTITION_COUNT: usize = 2;
 const _: () = assert!(SYNTH_VOICE_LANE_CAPACITY <= (u8::MAX as usize) + 1);
 const _: () = assert!(SAMPLE_VOICE_LANE_CAPACITY <= (u8::MAX as usize) + 1);
-/// Each instrument plays at most a quarter of the voice cap in each pool; with the whole lane
-/// pool as the cap, the most any instrument ever plays, which bounds its Glide chord memory.
-pub const MAX_VOICES_PER_SLOT: usize = SYNTH_VOICE_LANE_CAPACITY / 4;
+/// The top of an instrument's Max Voices row, the grid's 64 tiles: the most voices one instrument
+/// ever plays in each pool, which bounds its Glide chord memory.
+pub const MAX_VOICES_PER_SLOT: usize = 64;
+/// An instrument's Max Voices until it is set: one row of the grid, what a scanning layer plays.
+pub const SLOT_MAX_VOICES_DEFAULT: usize = 8;
+const _: () = assert!(MAX_VOICES_PER_SLOT <= SYNTH_VOICE_LANE_CAPACITY);
+const _: () = assert!(MAX_VOICES_PER_SLOT <= SAMPLE_VOICE_LANE_CAPACITY);
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(tag = "type", rename_all = "snake_case")]
@@ -100,21 +104,18 @@ impl Serialize for VoiceStealingMode {
     }
 }
 
-/// What a board's audio profile sets for one Perf. Mode, for the engine's lifetime: the most
-/// Synth voices, and apart from them Sampler voices, the engine plays, and the render loads above
-/// which Auto Polyphony Soft, Balanced and Hard start shedding voices.
+/// What a board's audio profile sets for one Perf. Mode, for the engine's lifetime: the render
+/// loads above which Auto Polyphony Soft, Balanced and Hard start shedding voices.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct VoiceLimits {
-    pub cap: usize,
     pub soft_start: f32,
     pub balanced_start: f32,
     pub hard_start: f32,
 }
 
 impl VoiceLimits {
-    /// Every lane of the voice pools, shedding from the loads the Raspberry uses in Latency.
-    pub const FULL_POOL: Self = Self {
-        cap: SYNTH_VOICE_LANE_CAPACITY,
+    /// The Raspberry's Latency start loads, the earliest of every board and mode.
+    pub const RASPBERRY_LATENCY: Self = Self {
         soft_start: 0.76,
         balanced_start: 0.70,
         hard_start: 0.62,
@@ -153,7 +154,6 @@ pub struct AudioLoadStatus {
     pub sounding_voices: usize,
     /// The voices Polyphony allows at the current load.
     pub voice_budget: usize,
-    pub voice_cap: usize,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]

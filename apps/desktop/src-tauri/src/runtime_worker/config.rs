@@ -11,7 +11,6 @@ pub(crate) fn desktop_native_runner_config() -> NativeRunnerConfig {
 
 /// The simulator always renders inline, as Latency does, and plays as the Orange board there.
 pub(crate) const DESKTOP_VOICE_LIMITS: VoiceLimits = VoiceLimits {
-    cap: 96,
     soft_start: 0.86,
     balanced_start: 0.80,
     hard_start: 0.72,

@@ -123,6 +123,7 @@ voice_param_ids!(GlideUnisonParamId {
     GlideLegato => "glide.mode",
     UnisonVoices => "unison.voices",
     UnisonDetuneCents => "unison.detuneCents",
+    MaxVoices => "maxVoices",
 });
 
 voice_param_ids!(DrumParamId {

@@ -1,5 +1,5 @@
-//! Profiling build only: once a second, one `vcap-load` journal line with what the voice cap and
-//! Auto Polyphony did while the load moved, for the board validation's load ramp.
+//! Profiling build only: once a second, one `vcap-load` journal line with the voices sounding and
+//! the device budget Polyphony kept while the load moved, for the board validation's load ramp.
 
 use realtime_engine::synth::AudioLoadStatus;
 use std::sync::Mutex;
@@ -57,12 +57,11 @@ impl VoiceCapLoadWindow {
             .worker_utilization
             .map_or_else(|| "-".to_string(), |load| format!("{load:.2}"));
         format!(
-            "vcap-load ratio={:.2} worker={worker} voices_peak_block={} voices_median={median} voices_max={max} budget_min={} budget={} cap={} missed={}",
+            "vcap-load ratio={:.2} worker={worker} voices_peak_block={} voices_median={median} voices_max={max} budget_min={} budget={} missed={}",
             last.ratio,
             self.peak_block_voices,
             self.budget_min,
             last.voice_budget,
-            last.voice_cap,
             last.deadline_misses.saturating_sub(self.misses_at_start),
         )
     }
@@ -103,7 +102,6 @@ mod tests {
             },
             sounding_voices: voices,
             voice_budget: budget,
-            voice_cap: 96,
         }
     }
 
@@ -119,13 +117,13 @@ mod tests {
         assert_eq!(
             window.observe(&status(20, 90, 7), start + WINDOW).as_deref(),
             Some(
-                "vcap-load ratio=0.80 worker=0.70 voices_peak_block=30 voices_median=20 voices_max=30 budget_min=80 budget=90 cap=96 missed=3"
+                "vcap-load ratio=0.80 worker=0.70 voices_peak_block=30 voices_median=20 voices_max=30 budget_min=80 budget=90 missed=3"
             )
         );
         assert_eq!(
             window.observe(&status(20, 90, 9), start + WINDOW * 2).as_deref(),
             Some(
-                "vcap-load ratio=0.80 worker=0.70 voices_peak_block=20 voices_median=20 voices_max=20 budget_min=90 budget=90 cap=96 missed=2"
+                "vcap-load ratio=0.80 worker=0.70 voices_peak_block=20 voices_median=20 voices_max=20 budget_min=90 budget=90 missed=2"
             )
         );
     }

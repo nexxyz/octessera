@@ -60,7 +60,6 @@ fn raspberry_dsp_profiles_select_the_authoritative_audio_geometry() {
     assert_eq!(
         latency.voice_limits,
         realtime_engine::synth::VoiceLimits {
-            cap: 64,
             soft_start: 0.76,
             balanced_start: 0.70,
             hard_start: 0.62,
@@ -77,7 +76,6 @@ fn raspberry_dsp_profiles_select_the_authoritative_audio_geometry() {
     assert_eq!(
         capacity.voice_limits,
         realtime_engine::synth::VoiceLimits {
-            cap: 80,
             soft_start: 0.70,
             balanced_start: 0.64,
             hard_start: 0.56,
@@ -98,7 +96,6 @@ fn orange_dsp_profiles_select_the_authoritative_audio_geometry() {
     assert_eq!(
         latency.voice_limits,
         realtime_engine::synth::VoiceLimits {
-            cap: 96,
             soft_start: 0.86,
             balanced_start: 0.80,
             hard_start: 0.72,
@@ -115,7 +112,6 @@ fn orange_dsp_profiles_select_the_authoritative_audio_geometry() {
     assert_eq!(
         capacity.voice_limits,
         realtime_engine::synth::VoiceLimits {
-            cap: 128,
             soft_start: 0.70,
             balanced_start: 0.64,
             hard_start: 0.56,

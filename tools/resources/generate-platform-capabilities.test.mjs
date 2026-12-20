@@ -16,8 +16,8 @@ const canonicalCapabilities = JSON.parse(
 test("generates physical voice-lane capacities in the TypeScript contract", () => {
   const result = runGenerator();
   equal(result.status, 0);
-  match(result.generated, /"synthVoiceLaneCapacity": 128/);
-  match(result.generated, /"sampleVoiceLaneCapacity": 128/);
+  match(result.generated, /"synthVoiceLaneCapacity": 256/);
+  match(result.generated, /"sampleVoiceLaneCapacity": 256/);
 });
 
 test("rejects a nonpositive physical voice-lane capacity", () => {

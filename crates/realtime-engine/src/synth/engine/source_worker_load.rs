@@ -48,7 +48,7 @@ mod tests {
                 * crate::synth::types::BUS_SLOTS_PER_BUS
                 * BUS_CHAIN_SLOT_COST_UNITS as usize) as u16;
         assert_eq!(SOURCE_WORKER_MAX_COST_UNITS, expected);
-        assert_eq!(SOURCE_WORKER_MAX_COST_UNITS, 368);
+        assert_eq!(SOURCE_WORKER_MAX_COST_UNITS, 688);
     }
 
     #[test]

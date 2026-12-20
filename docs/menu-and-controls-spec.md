@@ -2311,12 +2311,20 @@ Keys (instruments in either Note Mode):
   3 dB down; 2 copies start nearly together and play up to 3 dB louder, since any pair of phases
   that keeps a sine within 1 dB cuts its second harmonic by more than 8 dB. Plucked
   copies from their own pluck noise (the same on every render). All copies sit at the slot's pan:
-  width comes from a Chorus or a bus's own spread. The copies are voices of the slot's limit (a
-  quarter of the board's voice cap, 16 to 32) and of the shared budget: at 4 Voices a four-note
-  chord fills a Raspberry slot in Latency, and a bigger chord steals older notes as any note does. A steal takes all of a note's copies together, and a note
+  width comes from a Chorus or a bus's own spread. The copies are voices of the slot's Max Voices
+  and of Polyphony's budget: at 4 Voices two notes fill a slot at the default 8 Max Voices, and a
+  bigger chord steals older notes as any note does. A steal takes all of a note's copies together, and a note
   sounds all its copies or none (with Voice Stealing off, a note that cannot fit every copy is
   dropped). Vibrato, Glide and Bend move every copy. Glide Time 0 and Voices 1 leave the slot
   sounding exactly as without them.
+- `Max Voices` (Synth, FM, Plucked, Drum, Sampler; `instruments.N.maxVoices`, 1..64, default 8,
+  saved with the patch) is the most voices the slot sounds at once, Unison copies included, in
+  every Polyphony mode: 8 plays a row of tiles, 64 the whole grid, 1 plays mono. A note past it
+  fades the slot's quietest voice (all of a note's copies together); lowering it, from the menu or
+  a binding (a stepped target), fades the excess at once. It is the first of two layers of
+  limits: a voice then also has to fit Polyphony's device budget (System > Audio), and the
+  engine's 256-voice pools are the last limit. Choosing Polyphony `None` opens `Confirm None`
+  first ([System confirmations](menu-tree/system.md#confirmations)).
 - The runtime still passes a note-off to the engine and MIDI out only while its note sounds on
   that lane (held, or inside its Gate), so a note-off after a One-Shot note ended on its own sends
   nothing either. A re-strike

@@ -1,4 +1,5 @@
 //! Polyphony is a System setting: System saves it, a patch load keeps it, and nothing maps it.
+//! None turns off the load protection, so the row asks before it switches to None.
 
 use super::audio_restart_persistence::{press, turn};
 use super::*;
@@ -77,4 +78,106 @@ fn no_picker_offers_polyphony_and_a_saved_mapping_on_it_loads_cleared() {
     );
     runner.apply_config_payload(payload).unwrap();
     assert_eq!(runner.xy.x_binding, None);
+}
+
+fn saved_system_modes(messages: &[RunnerMessage]) -> Vec<Value> {
+    messages
+        .iter()
+        .filter_map(|message| match message {
+            RunnerMessage::PlatformEffects { effects } => Some(effects),
+            _ => None,
+        })
+        .flatten()
+        .filter_map(|effect| match effect {
+            RuntimePlatformEffect::StoreSaveSystem { payload } => {
+                Some(payload["runtimeConfig"]["sound"]["voiceStealingMode"].clone())
+            }
+            _ => None,
+        })
+        .collect()
+}
+
+/// Turns the Polyphony row from Bal to None and commits it: the row asks first.
+fn choose_none(runner: &mut NativeRunner) -> Vec<RunnerMessage> {
+    assert!(runner.menu.focus_item_key("sound.voiceStealingMode"));
+    press(runner);
+    turn(runner, 2);
+    assert_eq!(runner.voice_stealing_mode, VoiceStealingMode::AutoBalanced);
+    let messages = press(runner);
+    let dialog = runner
+        .display
+        .confirm_dialog
+        .as_ref()
+        .expect("None asks first");
+    assert_eq!(dialog.title, "Confirm None");
+    assert_eq!(dialog.options, ["Cancel", "Confirm"]);
+    assert_eq!(
+        runner
+            .menu
+            .value_for_key("sound.voiceStealingMode")
+            .as_deref(),
+        Some("auto-balanced")
+    );
+    assert_eq!(runner.voice_stealing_mode, VoiceStealingMode::AutoBalanced);
+    messages
+}
+
+#[test]
+fn choosing_none_asks_and_cancel_keeps_the_previous_mode() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    let asked = choose_none(&mut runner);
+    assert!(saved_system_modes(&asked).is_empty());
+
+    let canceled = press(&mut runner);
+    assert!(runner.display.confirm_dialog.is_none());
+    assert_eq!(runner.voice_stealing_mode, VoiceStealingMode::AutoBalanced);
+    assert_eq!(
+        runner
+            .menu
+            .value_for_key("sound.voiceStealingMode")
+            .as_deref(),
+        Some("auto-balanced")
+    );
+    assert!(saved_system_modes(&canceled).is_empty());
+}
+
+#[test]
+fn confirming_none_plays_it_and_saves_it_with_system() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    choose_none(&mut runner);
+    turn(&mut runner, 1);
+    let confirmed = press(&mut runner);
+
+    assert!(runner.display.confirm_dialog.is_none());
+    assert_eq!(runner.voice_stealing_mode, VoiceStealingMode::None);
+    assert_eq!(
+        runner
+            .menu
+            .value_for_key("sound.voiceStealingMode")
+            .as_deref(),
+        Some("none")
+    );
+    assert_eq!(saved_system_modes(&confirmed), [json!("none")]);
+
+    press(&mut runner);
+    turn(&mut runner, -1);
+    let left = press(&mut runner);
+    assert!(
+        runner.display.confirm_dialog.is_none(),
+        "leaving None asks nothing"
+    );
+    assert_eq!(runner.voice_stealing_mode, VoiceStealingMode::AutoHard);
+    assert_eq!(saved_system_modes(&left), [json!("auto-hard")]);
+}
+
+#[test]
+fn a_system_saved_with_none_loads_it_without_asking() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    let mut saved = documents(&runner);
+    saved.system["runtimeConfig"]["sound"]["voiceStealingMode"] = json!("none");
+    let full = compose_system_patch_documents(&saved.system, &saved.patch).unwrap();
+    runner.apply_config_payload(full).unwrap();
+
+    assert_eq!(runner.voice_stealing_mode, VoiceStealingMode::None);
+    assert!(runner.display.confirm_dialog.is_none());
 }

@@ -50,7 +50,7 @@ fn profile_snapshot_reports_active_counts_and_steals() {
         pan_positions: DEFAULT_PAN_POSITIONS,
         master_volume: 100.0,
     });
-    for note in 0..(MAX_VOICES_PER_SLOT + 1) {
+    for note in 0..(SLOT_MAX_VOICES_DEFAULT + 1) {
         engine.note_on(0, (60 + note) as u8, 100, 2_000);
     }
     engine.render_through_steal_fades();
@@ -71,7 +71,7 @@ fn profile_snapshot_reports_active_counts_and_steals() {
 
     let snapshot = engine.profile_snapshot();
 
-    assert_eq!(snapshot.active_synth_voices, MAX_VOICES_PER_SLOT);
+    assert_eq!(snapshot.active_synth_voices, SLOT_MAX_VOICES_DEFAULT);
     assert_eq!(snapshot.active_sample_voices, 1);
     assert_eq!(snapshot.active_preview_sample_voices, 1);
     assert_eq!(snapshot.active_momentary_fx, 1);

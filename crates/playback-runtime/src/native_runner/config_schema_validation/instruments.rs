@@ -468,9 +468,12 @@ fn validate_route(object: &Map<String, Value>, path: &str) -> Result<(), String>
     Ok(())
 }
 
-/// A slot's `glide` and `unison` objects: Mode by name, every number inside its row.
+/// A slot's `glide` and `unison` objects and its `maxVoices`: Mode by name, every number inside
+/// its row.
 fn validate_glide_unison(instrument: &Map<String, Value>, path: &str) -> Result<(), String> {
-    use super::super::glide_unison::{GLIDE_MODES, GLIDE_UNISON_ROWS};
+    use super::super::glide_unison::{GLIDE_MODES, GLIDE_UNISON_ROWS, MAX_VOICES_FIELD};
+    let (min, max) = GLIDE_UNISON_ROWS[3].range;
+    unsigned_field(instrument, MAX_VOICES_FIELD, path, min as u64, max as u64)?;
     for group in ["glide", "unison"] {
         let Some(object) = object_field(instrument, group, path)? else {
             continue;

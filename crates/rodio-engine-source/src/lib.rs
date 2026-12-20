@@ -115,7 +115,12 @@ pub struct EngineSource {
 
 impl EngineSource {
     pub fn new(control_rx: EngineEventReceiver, sample_rate: u32) -> Self {
-        Self::with_load_status_tx(control_rx, sample_rate, None, VoiceLimits::FULL_POOL)
+        Self::with_load_status_tx(
+            control_rx,
+            sample_rate,
+            None,
+            VoiceLimits::RASPBERRY_LATENCY,
+        )
     }
 
     /// `voice_limits` come from the board's audio profile for its Perf. Mode.

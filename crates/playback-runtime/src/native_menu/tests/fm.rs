@@ -42,6 +42,7 @@ fn fm_type_and_eight_group_rows_use_standard_navigation() {
             "Vibrato",
             "Glide",
             "Unison",
+            "Max Voices",
             "Auto Label",
             "Name",
             "Slot Actions"

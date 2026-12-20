@@ -47,7 +47,7 @@ impl EngineSource {
                 None,
                 retired_tx,
                 shutdown_tx,
-                VoiceLimits::FULL_POOL,
+                VoiceLimits::RASPBERRY_LATENCY,
             ),
             retired_rx,
         )

@@ -44,7 +44,7 @@ fn product_routing_constructor_accepts_worker_start_hook() {
         44_100,
         128,
         None,
-        VoiceLimits::FULL_POOL,
+        VoiceLimits::RASPBERRY_LATENCY,
         successful_start_hook,
     )
     .expect("routing-tree runtime");
@@ -78,7 +78,7 @@ fn product_routing_constructor_rejects_invalid_frames_before_setup() {
             44_100,
             block_frames,
             None,
-            VoiceLimits::FULL_POOL,
+            VoiceLimits::RASPBERRY_LATENCY,
             successful_start_hook,
         );
         assert!(matches!(
@@ -118,7 +118,7 @@ fn product_routing_hook_failure_joins_workers_without_returning_a_source() {
         44_100,
         128,
         None,
-        VoiceLimits::FULL_POOL,
+        VoiceLimits::RASPBERRY_LATENCY,
         fail_parity_one_start_hook,
     );
     assert!(matches!(

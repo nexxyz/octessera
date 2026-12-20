@@ -21,7 +21,8 @@ fn final_engine_samples_are_tapped_once_as_stereo_i16() {
             at: None,
         })
         .unwrap();
-    let source = EngineSource::with_block_frames(controls, 44_100, 32, VoiceLimits::FULL_POOL);
+    let source =
+        EngineSource::with_block_frames(controls, 44_100, 32, VoiceLimits::RASPBERRY_LATENCY);
     let mut source = RecordingEngineSource::new(source, recording.tap_state());
     let output: Vec<f32> = (0..64).map(|_| source.next().unwrap()).collect();
     let outcome = recording.stop_audio().unwrap().unwrap();
@@ -124,7 +125,8 @@ fn repeated_rejected_starts_do_not_interrupt_a_flowing_active_take() {
     recording.start_audio(1).unwrap();
     let tap_guard = recording.tap.read().unwrap();
     let (_events, controls) = event_queue();
-    let source = EngineSource::with_block_frames(controls, 44_100, 32, VoiceLimits::FULL_POOL);
+    let source =
+        EngineSource::with_block_frames(controls, 44_100, 32, VoiceLimits::RASPBERRY_LATENCY);
     let mut source = RecordingEngineSource::new(source, recording.tap_state());
     let attempts = 8;
     let barrier = Arc::new(Barrier::new(attempts + 1));

@@ -172,13 +172,13 @@ fn all_notes_off_fades_sample_voices_without_deallocating() {
 fn sample_lane_reuse_moves_previous_handle_to_pending_retirement() {
     let mut engine = sample_engine();
     let _ = engine.set_sample_banks(vec![sample_bank(1.0)]);
-    for _ in 0..=engine.slot_voice_limit() {
+    for _ in 0..=engine.slot_voice_limit(0) {
         engine.note_on(0, 36, 100, 2_000);
     }
     engine.render_through_steal_fades();
     assert_eq!(
         engine.profile_snapshot().active_sample_voices,
-        engine.slot_voice_limit()
+        engine.slot_voice_limit(0)
     );
     assert!(engine.pending_render_retired.sample_voices.is_empty());
 
