@@ -21,7 +21,7 @@ use audio_output_open::open_jack_sink;
 use audio_output_open::recordings_dir;
 use audio_output_open::screen_recordings_dir;
 pub(crate) use audio_profile::sequenced_output_delay;
-use audio_profile::AudioProfile;
+pub(crate) use audio_profile::AudioProfile;
 use cpal_audio_output::probe_cpal_sink;
 use jack_stream::JackStream;
 use media_recording::RecordingTap;

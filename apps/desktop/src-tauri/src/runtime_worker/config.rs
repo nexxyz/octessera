@@ -1,4 +1,5 @@
-use playback_runtime::{AudioOptimization, NativeRunnerConfig};
+use playback_runtime::NativeRunnerConfig;
+use realtime_engine::synth::VoiceLimits;
 
 pub(crate) fn desktop_native_runner_config() -> NativeRunnerConfig {
     NativeRunnerConfig {
@@ -8,24 +9,24 @@ pub(crate) fn desktop_native_runner_config() -> NativeRunnerConfig {
     }
 }
 
-/// The simulator plays as many voices as the Orange board in the same Perf. Mode.
-pub(crate) fn desktop_voice_cap() -> usize {
-    match desktop_native_runner_config().audio_optimization {
-        AudioOptimization::Latency => 96,
-        AudioOptimization::Capacity => 128,
-    }
-}
+/// The simulator always renders inline, as Latency does, and plays as the Orange board there.
+pub(crate) const DESKTOP_VOICE_LIMITS: VoiceLimits = VoiceLimits {
+    cap: 96,
+    soft_start: 0.86,
+    balanced_start: 0.80,
+    hard_start: 0.72,
+};
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use playback_runtime::AudioOptimization;
 
     #[test]
-    fn the_simulator_plays_as_many_voices_as_the_orange_in_latency() {
+    fn the_simulator_runs_in_latency_like_the_orange_it_plays_as() {
         assert_eq!(
             desktop_native_runner_config().audio_optimization,
             AudioOptimization::Latency
         );
-        assert_eq!(desktop_voice_cap(), 96);
     }
 }

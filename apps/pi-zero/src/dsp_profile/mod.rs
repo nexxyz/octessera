@@ -5,6 +5,9 @@ mod system;
 pub(crate) mod telemetry;
 mod timing;
 
+#[cfg(test)]
+pub(crate) use timing::inline_voice_limits;
+
 use crate::dsp_scenarios::{profile_scenarios, runtime_step_scenarios, ProfileMode};
 use report::{emit_system_row, emit_timed_row, print_csv_header, AudioBudgetSemantics, TimedRow};
 use timing::{

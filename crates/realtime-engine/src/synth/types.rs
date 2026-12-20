@@ -98,6 +98,27 @@ impl Serialize for VoiceStealingMode {
     }
 }
 
+/// What a board's audio profile sets for one Perf. Mode, for the engine's lifetime: the most
+/// Synth voices, and apart from them Sampler voices, the engine plays, and the render loads above
+/// which Auto Polyphony Soft, Balanced and Hard start shedding voices.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct VoiceLimits {
+    pub cap: usize,
+    pub soft_start: f32,
+    pub balanced_start: f32,
+    pub hard_start: f32,
+}
+
+impl VoiceLimits {
+    /// Every lane of the voice pools, shedding from the loads the Raspberry uses in Latency.
+    pub const FULL_POOL: Self = Self {
+        cap: SYNTH_VOICE_LANE_CAPACITY,
+        soft_start: 0.76,
+        balanced_start: 0.70,
+        hard_start: 0.62,
+    };
+}
+
 /// The slowest render block since the previous status, and what it handled.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct BlockPeak {

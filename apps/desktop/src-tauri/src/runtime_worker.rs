@@ -25,7 +25,7 @@ mod shutdown;
 #[cfg(test)]
 mod tests;
 
-pub(crate) use config::{desktop_native_runner_config, desktop_voice_cap};
+pub(crate) use config::{desktop_native_runner_config, DESKTOP_VOICE_LIMITS};
 pub(crate) use emit::RuntimeEmitter;
 #[cfg(debug_assertions)]
 use perf::RuntimePerfCounters;

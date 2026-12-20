@@ -242,10 +242,6 @@ impl<V: PooledVoice, const LANES: usize> VoicePool<V, LANES> {
         self.lane_slots[lane] = None;
     }
 
-    pub(super) fn lanes(&self) -> usize {
-        self.lanes
-    }
-
     pub(super) fn has_home(&self) -> bool {
         self.home
     }

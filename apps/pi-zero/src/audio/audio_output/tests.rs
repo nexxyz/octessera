@@ -57,7 +57,15 @@ fn raspberry_dsp_profiles_select_the_authoritative_audio_geometry() {
     assert_eq!(latency.expected_alsa_period_frames, 64);
     assert_eq!(latency.internal_block_frames, 128);
     assert_eq!(latency.lookahead_frames, 0);
-    assert_eq!(latency.voice_cap, 64);
+    assert_eq!(
+        latency.voice_limits,
+        realtime_engine::synth::VoiceLimits {
+            cap: 64,
+            soft_start: 0.76,
+            balanced_start: 0.70,
+            hard_start: 0.62,
+        }
+    );
 
     let capacity = super::audio_profile::AudioProfile::from_optimization(
         playback_runtime::AudioOptimization::Capacity,
@@ -66,7 +74,15 @@ fn raspberry_dsp_profiles_select_the_authoritative_audio_geometry() {
     assert_eq!(capacity.expected_alsa_period_frames, 64);
     assert_eq!(capacity.internal_block_frames, 256);
     assert_eq!(capacity.lookahead_frames, 256);
-    assert_eq!(capacity.voice_cap, 80);
+    assert_eq!(
+        capacity.voice_limits,
+        realtime_engine::synth::VoiceLimits {
+            cap: 80,
+            soft_start: 0.70,
+            balanced_start: 0.64,
+            hard_start: 0.56,
+        }
+    );
 }
 
 #[cfg(board_orange)]
@@ -79,7 +95,15 @@ fn orange_dsp_profiles_select_the_authoritative_audio_geometry() {
     assert_eq!(latency.expected_alsa_period_frames, 32);
     assert_eq!(latency.internal_block_frames, 32);
     assert_eq!(latency.lookahead_frames, 0);
-    assert_eq!(latency.voice_cap, 96);
+    assert_eq!(
+        latency.voice_limits,
+        realtime_engine::synth::VoiceLimits {
+            cap: 96,
+            soft_start: 0.86,
+            balanced_start: 0.80,
+            hard_start: 0.72,
+        }
+    );
 
     let capacity = super::audio_profile::AudioProfile::from_optimization(
         playback_runtime::AudioOptimization::Capacity,
@@ -88,7 +112,15 @@ fn orange_dsp_profiles_select_the_authoritative_audio_geometry() {
     assert_eq!(capacity.expected_alsa_period_frames, 64);
     assert_eq!(capacity.internal_block_frames, 128);
     assert_eq!(capacity.lookahead_frames, 128);
-    assert_eq!(capacity.voice_cap, 128);
+    assert_eq!(
+        capacity.voice_limits,
+        realtime_engine::synth::VoiceLimits {
+            cap: 128,
+            soft_start: 0.70,
+            balanced_start: 0.64,
+            hard_start: 0.56,
+        }
+    );
 }
 
 #[cfg(board_orange)]

@@ -1,4 +1,4 @@
-use realtime_engine::synth::SYNTH_VOICE_LANE_CAPACITY;
+use realtime_engine::synth::VoiceLimits;
 use rodio_engine_source::{event_queue, EngineEvent, EngineSource};
 use std::time::Instant;
 
@@ -17,7 +17,7 @@ fn main() {
     .expect("send note on");
 
     let mut source =
-        EngineSource::with_load_status_tx(rx, SAMPLE_RATE, None, SYNTH_VOICE_LANE_CAPACITY);
+        EngineSource::with_load_status_tx(rx, SAMPLE_RATE, None, VoiceLimits::FULL_POOL);
     let samples = SAMPLE_RATE as usize * SECONDS * 2;
     let started = Instant::now();
     let mut checksum = 0.0_f32;

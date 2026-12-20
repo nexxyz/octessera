@@ -14,7 +14,7 @@ use crate::audio_stream_health::AudioStreamHealth;
 use cpal::traits::{DeviceTrait, StreamTrait};
 use cpal::{BufferSize, SampleFormat, Stream, StreamConfig};
 #[cfg(board_not_orange)]
-use realtime_engine::synth::DEFAULT_AUDIO_SAMPLE_RATE;
+use realtime_engine::synth::{VoiceLimits, DEFAULT_AUDIO_SAMPLE_RATE};
 use rodio_engine_source::{
     AudioLoadStatusSender, EngineEventReceiver, EngineSource, EngineSourceWorkerShutdownOwner,
     PcmMirrorProducers,
@@ -91,14 +91,14 @@ pub(super) fn build_engine_source(
     sample_rate: u32,
     execution_mode: AudioSourceExecutionMode,
     block_frames: usize,
-    voice_cap: usize,
+    voice_limits: VoiceLimits,
     load_tx: Option<AudioLoadStatusSender>,
     mirror_producers: PcmMirrorProducers,
 ) -> Result<(EngineSource, Option<EngineSourceWorkerShutdownOwner>), RouteOpenError> {
     let mut source = match execution_mode {
         AudioSourceExecutionMode::Inline => {
             let mut source =
-                EngineSource::with_block_frames(engine_rx, sample_rate, block_frames, voice_cap);
+                EngineSource::with_block_frames(engine_rx, sample_rate, block_frames, voice_limits);
             source.set_load_status_tx(load_tx);
             Ok((source, None))
         }
@@ -109,7 +109,7 @@ pub(super) fn build_engine_source(
                 sample_rate,
                 block_frames,
                 load_tx,
-                voice_cap,
+                voice_limits,
                 crate::audio_priority::pi_worker_start_hook,
             );
             result
@@ -307,7 +307,7 @@ where
         config.sample_rate.0,
         execution_mode,
         profile.internal_block_frames,
-        profile.voice_cap,
+        profile.voice_limits,
         load_tx,
         mirror_producers,
     )?;

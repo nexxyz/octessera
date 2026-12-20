@@ -101,16 +101,16 @@ pub(super) fn scenarios(sample_rate: u32) -> Vec<ScenarioSpec> {
             &sample_banks,
         ),
         default_capacity_scenario(
-            "default_capacity_48_synth_64_sample",
+            "default_capacity_48_synth_32_sample",
             &[(0, 8), (2, 8), (3, 8), (4, 8), (6, 8), (7, 8)],
-            &[(1, 32), (5, 32)],
+            &[(1, 16), (5, 16)],
             sample_rate,
             &sample_banks,
         ),
         default_capacity_scenario(
-            "default_capacity_64_synth_64_sample",
+            "default_capacity_64_synth_32_sample",
             &[(0, 11), (2, 11), (3, 11), (4, 11), (6, 10), (7, 10)],
-            &[(1, 32), (5, 32)],
+            &[(1, 16), (5, 16)],
             sample_rate,
             &sample_banks,
         ),
@@ -232,8 +232,8 @@ mod tests {
             "default_headroom_40_synth_16_sample",
             "default_headroom_48_synth_16_sample",
             "default_capacity_64_synth_16_sample",
-            "default_capacity_48_synth_64_sample",
-            "default_capacity_64_synth_64_sample",
+            "default_capacity_48_synth_32_sample",
+            "default_capacity_64_synth_32_sample",
         ] {
             assert!(names.contains(&name.to_string()), "missing {name}");
         }
@@ -242,7 +242,8 @@ mod tests {
     #[test]
     fn every_baseline_scenario_proves_its_expected_applied_state() {
         for scenario in scenarios(44_100) {
-            let mut engine = SynthEngine::new(44_100);
+            let mut engine =
+                SynthEngine::with_voice_limits(44_100, crate::dsp_profile::inline_voice_limits());
             let retired_audio_states = apply_events(&mut engine, &scenario.events);
 
             for phase in ["application", "measurement"] {

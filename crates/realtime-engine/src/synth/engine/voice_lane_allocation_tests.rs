@@ -29,7 +29,13 @@ fn allocation_config() -> InstrumentsConfig {
 }
 
 fn allocation_engine(mode: VoiceStealingMode) -> SynthEngine {
-    let mut engine = SynthEngine::with_voice_cap(48_000, VOICE_CAP);
+    let mut engine = SynthEngine::with_voice_limits(
+        48_000,
+        VoiceLimits {
+            cap: VOICE_CAP,
+            ..VoiceLimits::FULL_POOL
+        },
+    );
     engine.set_instruments(allocation_config());
     let mut banks = vec![SampleBankConfig::default(); INSTRUMENT_SLOT_COUNT];
     for bank in &mut banks {

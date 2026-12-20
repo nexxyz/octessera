@@ -32,7 +32,7 @@ fn inline_source(block_frames: usize) -> (EngineEventSender, EngineSource) {
     let (tx, rx) = event_queue();
     (
         tx,
-        EngineSource::with_block_frames(rx, RATE, block_frames, SYNTH_VOICE_LANE_CAPACITY),
+        EngineSource::with_block_frames(rx, RATE, block_frames, VoiceLimits::FULL_POOL),
     )
 }
 

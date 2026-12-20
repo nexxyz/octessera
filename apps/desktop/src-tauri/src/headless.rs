@@ -78,7 +78,7 @@ impl HeadlessSession {
                 engine_rx,
                 DEFAULT_AUDIO_SAMPLE_RATE,
                 None,
-                crate::runtime_worker::desktop_voice_cap(),
+                crate::runtime_worker::DESKTOP_VOICE_LIMITS,
             ),
             recording.tap_state(),
         );

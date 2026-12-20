@@ -30,7 +30,13 @@ fn steady_slot(kind: &str) -> InstrumentSlotConfig {
 /// Slot 0 holds a full set of steady voices: a low sine for synth, a flat level for sampler.
 /// `RISING_NOTE` plays a sample that rises slowly from silence, so it starts without a step.
 fn steady_engine(kind: &str, slots: usize, velocity: u8) -> SynthEngine {
-    let mut engine = SynthEngine::with_voice_cap(RATE, VOICE_CAP);
+    let mut engine = SynthEngine::with_voice_limits(
+        RATE,
+        VoiceLimits {
+            cap: VOICE_CAP,
+            ..VoiceLimits::FULL_POOL
+        },
+    );
     for slot in 0..slots {
         engine.apply_prepared_instrument_owner(
             slot,
@@ -285,7 +291,13 @@ fn sounding_notes(engine: &SynthEngine, slot: usize) -> Vec<u8> {
 }
 
 fn full_instrument(release_ms: f32, attack_ms: f32) -> SynthEngine {
-    let mut engine = SynthEngine::with_voice_cap(RATE, VOICE_CAP);
+    let mut engine = SynthEngine::with_voice_limits(
+        RATE,
+        VoiceLimits {
+            cap: VOICE_CAP,
+            ..VoiceLimits::FULL_POOL
+        },
+    );
     let mut slot = steady_slot("synth");
     slot.synth.amp_env.release_ms = release_ms;
     slot.synth.amp_env.attack_ms = attack_ms;

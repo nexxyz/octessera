@@ -5,12 +5,12 @@ fn explicit_profile_block_sizes_reach_source_configuration() {
     for block_frames in [64, 128, 256] {
         let (_tx, rx) = event_queue();
         let source =
-            EngineSource::with_block_frames(rx, 44_100, block_frames, SYNTH_VOICE_LANE_CAPACITY);
+            EngineSource::with_block_frames(rx, 44_100, block_frames, VoiceLimits::FULL_POOL);
 
         assert_eq!(source.block_frames(), block_frames);
     }
     let (_tx, rx) = event_queue();
-    let source = EngineSource::with_block_frames(rx, 44_100, 1, SYNTH_VOICE_LANE_CAPACITY);
+    let source = EngineSource::with_block_frames(rx, 44_100, 1, VoiceLimits::FULL_POOL);
     assert_eq!(source.block_frames(), 32);
     assert_eq!(source.lookahead_frames(), 0);
 }
@@ -33,7 +33,7 @@ fn default_and_explicit_block_apis_use_inline_source_path() {
         explicit_rx,
         44_100,
         DEFAULT_AUDIO_RENDER_QUANTUM_FRAMES,
-        SYNTH_VOICE_LANE_CAPACITY,
+        VoiceLimits::FULL_POOL,
     );
     assert_eq!(
         default_source.block_frames(),

@@ -10,6 +10,8 @@ mod audio_output;
 mod audio_recording_service;
 pub(crate) use audio_defaults::default_pi_instruments;
 use audio_error::audio_queue_error;
+#[cfg(feature = "profiling")]
+pub(crate) use audio_output::AudioProfile;
 #[cfg(test)]
 pub(crate) use audio_output::MixTaps;
 pub(crate) use audio_output::{sequenced_output_delay, AudioManager, AudioSink, MixTapState};

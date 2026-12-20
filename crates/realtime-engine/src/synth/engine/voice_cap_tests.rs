@@ -1,10 +1,25 @@
-//! The device voice cap a board's audio profile gives the engine: it bounds the lanes voices take,
-//! each instrument's limit, and the budget Auto Polyphony sheds voices from.
+//! The voice limits a board's audio profile gives the engine: the cap bounds the lanes voices take,
+//! each instrument's limit and the budget Auto Polyphony sheds voices from, and the start loads
+//! set where Auto Polyphony begins to shed.
 
 use super::*;
 
+/// Start loads far apart from each other, so each Auto mode's own one is the one tested.
+const LIMITS: VoiceLimits = VoiceLimits {
+    cap: 64,
+    soft_start: 0.86,
+    balanced_start: 0.80,
+    hard_start: 0.72,
+};
+
 fn engine_with_cap(voice_cap: usize, mode: VoiceStealingMode) -> SynthEngine {
-    let mut engine = SynthEngine::with_voice_cap(48_000, voice_cap);
+    let mut engine = SynthEngine::with_voice_limits(
+        48_000,
+        VoiceLimits {
+            cap: voice_cap,
+            ..LIMITS
+        },
+    );
     engine.set_voice_stealing_mode(mode);
     engine
 }
@@ -18,7 +33,7 @@ fn sounding_total(engine: &SynthEngine) -> usize {
 #[test]
 fn each_instrument_plays_a_quarter_of_the_cap() {
     for (cap, limit) in [(64, 16), (80, 20), (96, 24), (128, 32)] {
-        let engine = SynthEngine::with_voice_cap(48_000, cap);
+        let engine = engine_with_cap(cap, VoiceStealingMode::AutoBalanced);
         assert_eq!(engine.voice_cap(), cap);
         assert_eq!(engine.slot_voice_limit(), limit);
     }
@@ -119,48 +134,31 @@ fn polyphony_none_and_an_idle_auto_budget_allow_the_whole_cap() {
 }
 
 #[test]
-fn latency_auto_polyphony_starts_shedding_above_its_render_ratio_targets() {
-    for (mode, target) in [
-        (VoiceStealingMode::AutoSoft, 0.76),
-        (VoiceStealingMode::AutoBalanced, 0.70),
-        (VoiceStealingMode::AutoHard, 0.62),
+fn auto_polyphony_starts_shedding_above_the_start_load_its_profile_set() {
+    for (mode, start) in [
+        (VoiceStealingMode::AutoSoft, LIMITS.soft_start),
+        (VoiceStealingMode::AutoBalanced, LIMITS.balanced_start),
+        (VoiceStealingMode::AutoHard, LIMITS.hard_start),
     ] {
         assert_eq!(
-            sounding_under_load(64, mode, target - 0.01, None),
+            sounding_under_load(64, mode, start - 0.01, None),
             64,
             "{mode:?}"
         );
         assert!(
-            sounding_under_load(64, mode, target + 0.03, None) < 64,
+            sounding_under_load(64, mode, start + 0.03, None) < 64,
             "{mode:?}"
         );
-    }
-}
-
-#[test]
-fn capacity_auto_polyphony_starts_shedding_above_its_worker_targets() {
-    for (mode, target) in [
-        (VoiceStealingMode::AutoSoft, 0.70),
-        (VoiceStealingMode::AutoBalanced, 0.64),
-        (VoiceStealingMode::AutoHard, 0.56),
-    ] {
         assert_eq!(
-            sounding_under_load(128, mode, 0.1, Some(target - 0.01)),
-            128,
+            sounding_under_load(64, mode, 0.1, Some(start - 0.01)),
+            64,
             "{mode:?}"
         );
         assert!(
-            sounding_under_load(128, mode, 0.1, Some(target + 0.03)) < 128,
+            sounding_under_load(64, mode, 0.1, Some(start + 0.03)) < 64,
             "{mode:?}"
         );
     }
-}
-
-#[test]
-fn the_same_load_sheds_sooner_in_capacity_than_in_latency() {
-    let mode = VoiceStealingMode::AutoBalanced;
-    assert_eq!(sounding_under_load(128, mode, 0.67, None), 128);
-    assert!(sounding_under_load(128, mode, 0.1, Some(0.67)) < 128);
 }
 
 #[test]

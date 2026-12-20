@@ -167,7 +167,7 @@ fn inline_status_attempt_advances_cadence_when_queue_is_full() {
         assert!(load_tx.try_send(empty_status()));
     }
     let mut source =
-        EngineSource::with_load_status_tx(rx, RATE, Some(load_tx), SYNTH_VOICE_LANE_CAPACITY);
+        EngineSource::with_load_status_tx(rx, RATE, Some(load_tx), VoiceLimits::FULL_POOL);
     let expired = expired_report();
     source.last_load_report = expired;
 
@@ -184,7 +184,7 @@ fn inline_status_attempt_advances_cadence_when_queue_is_disconnected() {
     let (load_tx, load_rx) = audio_load_status_channel();
     drop(load_rx);
     let mut source =
-        EngineSource::with_load_status_tx(rx, RATE, Some(load_tx), SYNTH_VOICE_LANE_CAPACITY);
+        EngineSource::with_load_status_tx(rx, RATE, Some(load_tx), VoiceLimits::FULL_POOL);
     let expired = expired_report();
     source.last_load_report = expired;
 

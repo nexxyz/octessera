@@ -1,8 +1,6 @@
 use super::telemetry::TelemetrySummary;
 use crate::dsp_scenarios::ScenarioSpec;
-use realtime_engine::synth::{
-    DEFAULT_AUDIO_RENDER_QUANTUM_FRAMES, DEFAULT_AUDIO_SAMPLE_RATE, SYNTH_VOICE_LANE_CAPACITY,
-};
+use realtime_engine::synth::{DEFAULT_AUDIO_RENDER_QUANTUM_FRAMES, DEFAULT_AUDIO_SAMPLE_RATE};
 use rodio_engine_source::{event_queue, EngineSource};
 use std::time::Instant;
 
@@ -76,7 +74,7 @@ pub fn measure_engine_source(
         rx,
         sample_rate,
         internal_block_frames,
-        SYNTH_VOICE_LANE_CAPACITY,
+        inline_voice_limits(),
     );
     let effective_block_frames = source.block_frames();
     wait_for_probe(
@@ -112,6 +110,12 @@ pub fn measure_engine_source(
         samples: timings,
         telemetry: TelemetrySummary::new(start_snapshot, end_snapshot)?,
     })
+}
+
+/// The board's Latency voice limits: the profile renders inline, as Latency does.
+pub(crate) fn inline_voice_limits() -> realtime_engine::synth::VoiceLimits {
+    crate::audio::AudioProfile::from_optimization(playback_runtime::AudioOptimization::Latency)
+        .voice_limits
 }
 
 /// Every 7 blocks (~20 ms at 128 frames), one sine LFO value on every synth slot.

@@ -142,7 +142,7 @@ fn render_without_output(
         control_rx,
         DEFAULT_AUDIO_SAMPLE_RATE,
         Some(load_tx),
-        crate::runtime_worker::desktop_voice_cap(),
+        crate::runtime_worker::DESKTOP_VOICE_LIMITS,
     );
     let block_frames = engine.block_frames();
     let block_samples = block_frames * usize::from(engine.channels());

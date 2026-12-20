@@ -251,6 +251,7 @@ pub struct SynthEngine {
     mixer_gain_ramps: MixerGainRamps,
     instrument_param_glides: instrument_param_glide::InstrumentParamGlides,
     voice_stealing_mode: VoiceStealingMode,
+    voice_limits: VoiceLimits,
     smoothed_load_ratio: f32,
     #[cfg(any(test, feature = "profiling"))]
     cumulative_voice_steals: u64,
