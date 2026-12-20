@@ -100,23 +100,27 @@ fn routing_tree_status_waits_for_fresh_profile_after_controls() {
     assert_eq!(shutdown.shutdown().joined_workers, 2);
 }
 
+/// A missed quantum reports at once even while a status waits for its controls' fresh block, so
+/// the load meter keeps moving when the workers miss block after block; the waiting status still
+/// follows the first fresh block.
 #[test]
-fn routing_tree_status_survives_deadline_miss_and_publishes_after_recovery() {
+fn routing_tree_status_reports_a_deadline_miss_at_once_and_the_deferred_status_after_recovery() {
     let (tx, mut source, shutdown, _load_tx, load_rx) = routing_source();
     let expired = expired_report();
     source.last_load_report = expired;
     tx.send(note_on(60)).unwrap();
     force_deadline_miss(&mut source);
-    assert!(load_rx.try_recv().is_err());
+    let missed: Vec<_> = std::iter::from_fn(|| load_rx.try_recv().ok()).collect();
+    assert_eq!(missed.len(), 1);
+    assert_eq!(missed[0].deadline_misses, 1);
+    assert!(missed[0].missed_quantum_flash);
     assert!(source.pending_load_status_after_fresh);
-    assert_eq!(source.last_load_report, expired);
+    assert!(source.last_load_report > expired);
 
     recover_routing_source(&mut source);
     assert!(!source.pending_load_status_after_fresh);
-    assert!(source.last_load_report > expired);
     let statuses: Vec<_> = std::iter::from_fn(|| load_rx.try_recv().ok()).collect();
     assert_eq!(statuses.len(), 1);
-    assert_eq!(statuses[0].deadline_misses, 1);
     assert_eq!(statuses[0].deadline_recoveries, 1);
 
     drop(source);

@@ -298,7 +298,7 @@ impl EngineSource {
         }
         let deferred_status_pending = had_pending || result.defer_status;
         let deferred_status_ready = had_pending && result.fresh;
-        let force_status = result.force_status && !deferred_status_pending;
+        let force_status = result.force_status;
         if deferred_status_pending {
             self.pending_load_status_after_fresh = true;
         }
@@ -321,7 +321,7 @@ impl EngineSource {
             },
         );
         self.engine.set_runtime_load_ratio(ratio);
-        let status_queued = if deferred_status_pending && !deferred_status_ready {
+        let status_queued = if deferred_status_pending && !deferred_status_ready && !force_status {
             false
         } else {
             self.report_load_status(force_status || deferred_status_ready, deferred_status_ready)
