@@ -23,9 +23,15 @@ impl Run {
     }
 
     fn block(&mut self, load: f32, sounding: usize) -> usize {
+        self.block_with_settled(load, load, sounding)
+    }
+
+    /// One block whose own load is `load` while the smoothed load has only reached `settled`.
+    fn block_with_settled(&mut self, load: f32, settled: f32, sounding: usize) -> usize {
         self.clock += BLOCK;
         self.budget.update(AutoBudgetReading {
             load,
+            settled_load: settled,
             start: START,
             sounding,
             clock: self.clock,
@@ -141,4 +147,37 @@ fn a_steady_overload_settles_without_swinging() {
     let high = *settled.iter().max().unwrap();
     assert!(low >= 60 && high <= 70, "{low}..{high}");
     assert!(high - low <= 4, "{low}..{high}");
+}
+
+#[test]
+fn an_overload_right_after_a_growth_step_cuts_from_the_voices_sounding_then() {
+    let mut run = Run::new();
+    assert_eq!(run.block(1.0, 100), 70);
+    let light = START - AUTO_RECOVERY_MARGIN - 0.01;
+    while run.budget.budget() == 70 {
+        run.block(light, 70);
+    }
+    let grown = run.budget.budget();
+    assert_eq!(grown, 74);
+    run.block(light, grown);
+    assert_eq!(
+        run.block(1.0, grown),
+        (grown as f32 * START).floor() as usize
+    );
+}
+
+#[test]
+fn a_burst_in_one_block_is_cut_in_proportion_at_once_and_grows_back_by_the_settled_load() {
+    let mut run = Run::new();
+    assert_eq!(run.block_with_settled(1.4, 0.3, 100), 50);
+    for _ in 0..Run::blocks_for(1.0) {
+        assert_eq!(
+            run.block_with_settled(0.3, START - AUTO_RECOVERY_MARGIN / 2.0, 50),
+            50
+        );
+    }
+    for _ in 0..Run::blocks_for(0.3) {
+        run.block_with_settled(0.3, 0.3, 50);
+    }
+    assert!(run.budget.budget() > 50);
 }

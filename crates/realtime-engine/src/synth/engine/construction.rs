@@ -57,6 +57,7 @@ impl SynthEngine {
             auto_voice_budget: super::auto_voice_budget::AutoVoiceBudget::new(
                 super::voice_budget::VOICE_POOL,
             ),
+            device_budget_overrun: false,
             smoothed_load_ratio: 0.0,
             #[cfg(any(test, feature = "profiling"))]
             cumulative_voice_steals: 0,

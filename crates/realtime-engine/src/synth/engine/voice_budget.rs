@@ -152,8 +152,9 @@ impl SynthEngine {
         profile.active_synth_voices + profile.active_sample_voices
     }
 
-    /// The load Auto Polyphony follows: the render's share of a block, which the routing-tree
-    /// workers measure for themselves while the callback only finishes their blocks.
+    /// The settled load Auto Polyphony grows back by: the render's smoothed share of a block,
+    /// which the routing-tree workers measure for themselves while the callback only finishes
+    /// their blocks.
     fn voice_budget_load(&self) -> f32 {
         self.worker_utilization_ppm
             .map_or(self.smoothed_load_ratio, |ppm| {
@@ -192,14 +193,17 @@ impl SynthEngine {
         }
     }
 
-    /// Once a block: Auto follows the block's load, and the voices past the device budget fade
-    /// out at once while the voices are home, else at the next note.
-    pub(super) fn follow_block_load(&mut self) {
+    /// Once a block: Auto follows the load, `block_load` being the block just rendered, and the
+    /// voices past the device budget fade out at once while the voices are home, else in the
+    /// routing tree's next controls window.
+    pub(super) fn follow_block_load(&mut self, block_load: f32) {
         let Some(start) = self.auto_start_load() else {
             return;
         };
+        let settled_load = self.voice_budget_load();
         self.auto_voice_budget.update(AutoBudgetReading {
-            load: self.voice_budget_load(),
+            load: settled_load.max(block_load),
+            settled_load,
             start,
             sounding: self.sounding_voices(),
             clock: self.sample_clock,
@@ -219,7 +223,14 @@ impl SynthEngine {
         for slot in 0..INSTRUMENT_SLOT_COUNT {
             self.enforce_slot_voice_budget(slot);
         }
-        if self.voice_stealing_mode != VoiceStealingMode::None {
+        self.enforce_global_voice_budget();
+    }
+
+    /// The routing tree's controls window, where the worker-held voices are home for a moment,
+    /// fades the excess a budget cut left while they were away.
+    #[cfg(feature = "routing-tree-executor")]
+    pub(super) fn enforce_pending_device_budget(&mut self) {
+        if self.device_budget_overrun {
             self.enforce_global_voice_budget();
         }
     }
@@ -259,24 +270,43 @@ impl SynthEngine {
         })
     }
 
-    fn enforce_global_voice_budget(&mut self) {
+    /// Fades the quietest voices past the device budget, an instrument over its fair share of it
+    /// first. The voices are counted once and each steal recounts only its own instrument, so a
+    /// deep cut costs one pass over the steal's instrument per steal.
+    pub(super) fn enforce_global_voice_budget(&mut self) {
         let budget = self.global_voice_budget();
-        while self.sounding_voice_total() > budget {
-            let active_slot_count = (0..INSTRUMENT_SLOT_COUNT)
-                .filter(|slot| self.sounding_voice_count(*slot) > 0)
-                .count();
+        if self.voice_stealing_mode == VoiceStealingMode::None {
+            self.device_budget_overrun = false;
+            return;
+        }
+        if !self.voice_pools_home() {
+            self.device_budget_overrun = self.sounding_voices() > budget;
+            return;
+        }
+        self.device_budget_overrun = false;
+        let mut counts: [usize; INSTRUMENT_SLOT_COUNT] =
+            std::array::from_fn(|slot| self.sounding_voice_count(slot));
+        let mut total: usize = counts.iter().sum();
+        while total > budget {
+            let active_slot_count = counts.iter().filter(|count| **count > 0).count();
             let fair_share =
                 (budget + active_slot_count.saturating_sub(1)) / active_slot_count.max(1);
             let preserve_final_voice = budget >= active_slot_count;
-            let candidate = self
-                .over_share_steal_candidate(fair_share, preserve_final_voice)
-                .or_else(|| self.global_steal_candidate(preserve_final_voice));
-            let Some(lane) = candidate else {
+            let candidate = over_share_slot(&counts, fair_share, preserve_final_voice)
+                .and_then(|slot| {
+                    self.slot_steal_candidate(slot)
+                        .map(|(_, lane)| (slot, lane))
+                })
+                .or_else(|| self.global_steal_candidate(&counts, preserve_final_voice));
+            let Some((slot, lane)) = candidate else {
                 break;
             };
             if !self.fade_out(lane) {
                 break;
             }
+            let left = self.sounding_voice_count(slot);
+            total -= counts[slot] - left;
+            counts[slot] = left;
         }
     }
 
@@ -352,35 +382,41 @@ impl SynthEngine {
         }
     }
 
-    fn global_steal_candidate(&self, preserve_final_voice: bool) -> Option<StealLane> {
-        (0..INSTRUMENT_SLOT_COUNT)
-            .filter(|slot| !preserve_final_voice || self.sounding_voice_count(*slot) > 1)
-            .filter_map(|slot| self.slot_steal_candidate(slot))
-            .reduce(|best, next| if next.0.beats(&best.0) { next } else { best })
-            .map(|(_, lane)| lane)
-    }
-
-    fn over_share_steal_candidate(
+    /// The quietest voice of any instrument, with `counts` its sounding voices.
+    fn global_steal_candidate(
         &self,
-        fair_share: usize,
+        counts: &[usize; INSTRUMENT_SLOT_COUNT],
         preserve_final_voice: bool,
-    ) -> Option<StealLane> {
-        let mut best_slot: Option<(usize, usize)> = None;
-        for slot_idx in 0..INSTRUMENT_SLOT_COUNT {
-            let active_count = self.sounding_voice_count(slot_idx);
-            if active_count <= fair_share || (preserve_final_voice && active_count <= 1) {
-                continue;
-            }
-            let excess = active_count - fair_share;
-            match best_slot {
-                Some((_, best_excess)) if excess <= best_excess => {}
-                _ => best_slot = Some((slot_idx, excess)),
-            }
-        }
-        best_slot
-            .and_then(|(slot_idx, _)| self.slot_steal_candidate(slot_idx))
-            .map(|(_, lane)| lane)
+    ) -> Option<(usize, StealLane)> {
+        (0..INSTRUMENT_SLOT_COUNT)
+            .filter(|slot| !preserve_final_voice || counts[*slot] > 1)
+            .filter_map(|slot| {
+                self.slot_steal_candidate(slot)
+                    .map(|(candidate, lane)| (candidate, slot, lane))
+            })
+            .reduce(|best, next| if next.0.beats(&best.0) { next } else { best })
+            .map(|(_, slot, lane)| (slot, lane))
     }
+}
+
+/// The instrument furthest over its fair share of the device budget, the first on a tie.
+fn over_share_slot(
+    counts: &[usize; INSTRUMENT_SLOT_COUNT],
+    fair_share: usize,
+    preserve_final_voice: bool,
+) -> Option<usize> {
+    let mut best_slot: Option<(usize, usize)> = None;
+    for (slot, &count) in counts.iter().enumerate() {
+        if count <= fair_share || (preserve_final_voice && count <= 1) {
+            continue;
+        }
+        let excess = count - fair_share;
+        match best_slot {
+            Some((_, best_excess)) if excess <= best_excess => {}
+            _ => best_slot = Some((slot, excess)),
+        }
+    }
+    best_slot.map(|(slot, _)| slot)
 }
 
 /// With a free lane, a steal fades its victim out in place and the new note takes the free lane;

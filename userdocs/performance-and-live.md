@@ -31,7 +31,10 @@ A note has to get past two layers of limits before it sounds:
    climbs past their start point they let the quietest voices fade, and
    once things calm down they let more back in. Hard starts earliest, so it
    is the safe pick for shows. Each board and Perf. Mode has its own start
-   points, measured on the real thing.
+   points, measured on the real thing. A sudden pile of notes gets trimmed
+   within a block or two. Effects count toward the load as well: if your
+   FX alone keep the board above the start point, Auto stays at its
+   minimum of 8 voices until you lighten the FX.
 
 Behind both, the sound engine never plays more than 256 synth and 256 sample
 voices; that's the very last line. `None` switches the load protection off:

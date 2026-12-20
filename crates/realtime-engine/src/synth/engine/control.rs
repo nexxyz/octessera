@@ -31,19 +31,21 @@ impl SynthEngine {
         retired
     }
 
+    /// A new mode starts Auto from the whole pool, and a fixed budget fades its excess at once.
     pub fn set_voice_stealing_mode(&mut self, mode: VoiceStealingMode) {
         if self.voice_stealing_mode != mode {
             self.voice_stealing_mode = mode;
             self.reset_auto_voice_budget();
+            self.enforce_global_voice_budget();
         }
     }
 
     /// Takes the last block's render time over its audio time, once a block, and lets Auto
-    /// Polyphony follow it.
+    /// Polyphony follow it: the block itself for an overload, the smoothed load for recovery.
     pub fn set_runtime_load_ratio(&mut self, ratio: f32) {
         let r = ratio.clamp(0.0, 2.0);
         self.smoothed_load_ratio = 0.9 * self.smoothed_load_ratio + 0.1 * r;
-        self.follow_block_load();
+        self.follow_block_load(r);
     }
 
     pub fn audio_load_status(&self) -> AudioLoadStatus {

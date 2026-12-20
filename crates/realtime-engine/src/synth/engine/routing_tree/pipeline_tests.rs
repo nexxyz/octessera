@@ -310,3 +310,4 @@ fn bus_config_with_reverb() -> InstrumentsConfig {
 }
 
 mod capacity;
+mod device_budget;

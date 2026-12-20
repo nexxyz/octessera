@@ -99,12 +99,16 @@ impl SourceWorkerRuntime {
         }
         let output_ready = std::mem::take(&mut self.routing_output_ready);
         self.routing_output_stamp = None;
-        if apply_controls.is_some() || engine.instrument_param_glides.moves_sample_voices() {
+        if apply_controls.is_some()
+            || engine.instrument_param_glides.moves_sample_voices()
+            || engine.device_budget_overrun
+        {
             let Some(()) =
                 self.with_routing_tree_controls_ready(engine, dispatch_sample_clock, |engine| {
                     if let Some(apply_controls) = apply_controls {
                         apply_controls(engine)?;
                     }
+                    engine.enforce_pending_device_budget();
                     engine.advance_instrument_param_glides(frames);
                     Ok(())
                 })
