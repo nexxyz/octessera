@@ -104,9 +104,7 @@ impl SynthEngine {
             self.record_voice_admission_drop();
             return;
         }
-        let victim_lane = if self.voice_stealing_mode == VoiceStealingMode::None {
-            None
-        } else if active >= self.slot_voice_limit() {
+        let victim_lane = if active >= self.slot_voice_limit() {
             self.sample_slot_steal_lane(slot).or_else(|| {
                 first_inactive_lane
                     .is_none()

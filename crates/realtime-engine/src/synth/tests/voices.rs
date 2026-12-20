@@ -247,31 +247,6 @@ fn audio_load_status_reports_native_worker_warning_fields() {
 }
 
 #[test]
-fn disabled_global_voice_budget_preserves_per_slot_cap() {
-    let mut engine = SynthEngine::new(48_000);
-    engine.set_voice_stealing_mode(VoiceStealingMode::None);
-    for _ in 0..20 {
-        engine.set_runtime_load_ratio(2.0);
-    }
-
-    for slot in 0..INSTRUMENT_SLOT_COUNT {
-        for note in 0..SYNTH_VOICE_LANE_CAPACITY / INSTRUMENT_SLOT_COUNT {
-            engine.note_on(slot as u8, 48 + note as u8, 100, 5_000);
-        }
-    }
-
-    let active: usize = (0..INSTRUMENT_SLOT_COUNT)
-        .map(|slot| engine.active_voice_count_for_slot(slot))
-        .sum();
-
-    assert_eq!(active, SYNTH_VOICE_LANE_CAPACITY);
-    assert_eq!(
-        engine.profile_snapshot().active_synth_voices,
-        SYNTH_VOICE_LANE_CAPACITY
-    );
-}
-
-#[test]
 fn omitted_slots_preserve_voices_but_type_edits_retire_old_synth_voices() {
     let mut engine = SynthEngine::new(48_000);
     engine.note_on(0, 60, 100, 5_000);

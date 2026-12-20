@@ -7,9 +7,11 @@ board quiet in front of an audience.
 
 These are planning targets for dense patches: what each mode carries
 comfortably with room to spare. The hard limit the mode sets is higher: the
-Raspberry plays at most 64 voices at once in Latency and 80 in Capacity, the
-Orange 96 and 128 (the desktop simulator plays as an Orange in Latency), and
-any one instrument gets at most a quarter of that.
+Raspberry plays at most 64 synth voices in Latency and 80 in Capacity, the
+Orange 96 and 128 (the desktop simulator plays as an Orange in Latency).
+Sampler voices have their own pool with the same limit, since a sample voice
+costs only a fraction of a synth voice. Any one instrument gets at most a
+quarter of its pool, whatever the Polyphony setting.
 
 | Board and Perf. Mode | Synth voices | Sample voices | Bus FX | Global FX |
 |---|---:|---:|---:|---:|

@@ -66,7 +66,8 @@ fn step_notes(seed: &mut u32) -> Vec<(u8, u8, u8, u32)> {
         .collect()
 }
 
-/// Every lane's owner and note, folded into one FNV-1a digest.
+/// Every lane's owner, note and fade, folded into one FNV-1a digest. A sample voice's start clock
+/// stays out: the routing tree starts the same notes a block later on its clock.
 fn fold_lanes(engine: &SynthEngine, digest: &mut u64) {
     let mut fold = |byte: u64| {
         *digest ^= byte;
@@ -86,7 +87,6 @@ fn fold_lanes(engine: &SynthEngine, digest: &mut u64) {
         fold(u64::from(voice.active));
         if voice.active {
             fold(u64::from(voice.instrument_slot));
-            fold(voice.started_sample);
             fold(u64::from(voice.declick.is_fading()));
         }
     }
@@ -119,12 +119,12 @@ fn inline_voice_allocation_and_stealing_pick_the_same_lanes() {
     assert_eq!(
         digests,
         [
-            5_088_318_660_444_669_874,
-            8_070_348_867_179_985_155,
-            4_265_335_286_895_634_771,
-            3_407_603_757_872_466_558,
-            3_407_603_757_872_466_558,
-            3_407_603_757_872_466_558
+            3_851_465_704_430_308_281,
+            5_039_641_662_168_157_433,
+            6_147_866_317_723_738_797,
+            8_132_885_018_834_095_930,
+            8_132_885_018_834_095_930,
+            8_132_885_018_834_095_930
         ]
     );
 }
@@ -160,19 +160,15 @@ fn routing_tree_allocation_digest(mode: VoiceStealingMode) -> u64 {
     digest
 }
 
+/// The routing tree places and steals voices exactly as the inline render does.
 #[cfg(feature = "routing-tree-executor")]
 #[test]
-fn routing_tree_voice_allocation_and_stealing_pick_the_same_lanes() {
-    let digests = VoiceStealingMode::ALL.map(routing_tree_allocation_digest);
-    assert_eq!(
-        digests,
-        [
-            4_146_972_780_604_602_418,
-            6_507_247_303_301_398_019,
-            17_885_791_826_406_561_491,
-            12_920_210_625_376_362_622,
-            12_920_210_625_376_362_622,
-            12_920_210_625_376_362_622
-        ]
-    );
+fn routing_tree_voice_allocation_and_stealing_match_the_inline_render() {
+    for mode in VoiceStealingMode::ALL {
+        assert_eq!(
+            routing_tree_allocation_digest(mode),
+            inline_allocation_digest(mode),
+            "{mode:?}"
+        );
+    }
 }

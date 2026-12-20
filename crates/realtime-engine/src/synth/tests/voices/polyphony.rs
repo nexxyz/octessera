@@ -180,3 +180,47 @@ fn auto_polyphony_follows_the_routing_tree_workers_load() {
         (SYNTH_VOICE_LANE_CAPACITY as f32 * 0.45).round() as usize
     );
 }
+
+#[test]
+fn polyphony_none_holds_each_instrument_to_its_limit_but_sheds_nothing_for_load() {
+    let mut engine = SynthEngine::new(48_000);
+    engine.set_voice_stealing_mode(VoiceStealingMode::None);
+    for _ in 0..20 {
+        engine.set_runtime_load_ratio(2.0);
+    }
+
+    for note in 0..MAX_SYNTH_VOICES_PER_SLOT + 8 {
+        engine.note_on(0, 30 + note as u8, 100, 5_000);
+    }
+    engine.render_through_steal_fades();
+    for slot in 1..SYNTH_VOICE_LANE_CAPACITY / MAX_SYNTH_VOICES_PER_SLOT {
+        for note in 0..MAX_SYNTH_VOICES_PER_SLOT {
+            engine.note_on(slot as u8, 48 + note as u8, 100, 5_000);
+        }
+    }
+    engine.render_through_steal_fades();
+
+    assert_eq!(
+        engine.active_voice_count_for_slot(0),
+        MAX_SYNTH_VOICES_PER_SLOT
+    );
+    assert_eq!(engine.profile_snapshot().cumulative_voice_steals, 8);
+    assert_eq!(
+        engine.profile_snapshot().active_synth_voices,
+        SYNTH_VOICE_LANE_CAPACITY
+    );
+}
+
+#[test]
+fn polyphony_none_holds_a_sampler_to_its_limit_too() {
+    let mut engine = mixed_engine(VoiceStealingMode::None);
+    for note in 0..MAX_SAMPLE_VOICES_PER_SLOT + 3 {
+        engine.note_on(4, 36 + note as u8, 100, 60_000);
+    }
+    engine.render_through_steal_fades();
+    assert_eq!(
+        engine.active_sample_voice_count_for_slot(4),
+        MAX_SAMPLE_VOICES_PER_SLOT
+    );
+    assert_eq!(engine.profile_snapshot().cumulative_voice_steals, 3);
+}

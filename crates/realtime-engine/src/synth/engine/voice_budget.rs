@@ -189,12 +189,12 @@ impl SynthEngine {
         budget.clamp(min_budget.max(1), max_voices)
     }
 
+    /// Each instrument's limit holds in every Polyphony mode; None only skips the device budget.
     pub(super) fn enforce_voice_budgets(&mut self) {
-        if self.voice_stealing_mode == VoiceStealingMode::None {
-            return;
-        }
         self.enforce_slot_voice_budgets();
-        self.enforce_global_voice_budget();
+        if self.voice_stealing_mode != VoiceStealingMode::None {
+            self.enforce_global_voice_budget();
+        }
     }
 
     fn enforce_slot_voice_budgets(&mut self) {
