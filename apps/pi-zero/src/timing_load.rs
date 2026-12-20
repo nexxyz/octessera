@@ -1,13 +1,15 @@
 //! Opt-in board capacity study (`OCTESSERA_TIMING_LOAD=start,step,max,seconds`).
-//! Ramps held notes through the host musical-event path and times probe Keys
-//! presses from arrival to audio hand-off. Inert unless the variable is set.
+//! Ramps held notes through the host musical-event path, spread over the loaded patch's Synth, FM,
+//! Plucked and Sampler slots, and times probe Keys presses from arrival to audio hand-off. Inert
+//! unless the variable is set.
 //! `OCTESSERA_TIMING_RECORD=1` also starts an Audio+Video take at the first step.
 //! `OCTESSERA_TIMING_LOAD_PROBE=0` skips the probe presses: each one toggles tile (0,0) of the
 //! active layer, which on the default Life layer breaks the oscillator and changes the load.
 
 use crate::host_adapter::PiHostAdapter;
 use crate::input::grid_message;
-use playback_runtime::{HostAdapter, MusicalEvent, NativeRunner, PlaybackRuntime};
+use playback_runtime::{HostAdapter, InstrumentType, MusicalEvent, NativeRunner, PlaybackRuntime};
+use serde_json::Value;
 use std::time::{Duration, Instant};
 
 const LOAD_ENV: &str = "OCTESSERA_TIMING_LOAD";
@@ -16,7 +18,7 @@ const RECORD_ENV: &str = "OCTESSERA_TIMING_RECORD";
 const PROBE_ENV: &str = "OCTESSERA_TIMING_LOAD_PROBE";
 const RECORD_MINUTES: u16 = 120;
 const NOTE_GATE: Duration = Duration::from_millis(2_000);
-const LOAD_SLOTS: [u8; 3] = [0, 2, 3];
+const MAX_HELD_NOTES: u32 = 256;
 const NOTES_PER_TICK: usize = 8;
 const PROBE_INTERVAL: Duration = Duration::from_millis(700);
 const PROBE_HOLD: Duration = Duration::from_millis(150);
@@ -73,6 +75,8 @@ pub(crate) struct TimingLoad {
     step_duration: Duration,
     started_at: Instant,
     step_index: Option<u32>,
+    /// The slots the notes go to, read from the patch at the first tick.
+    slots: Vec<u8>,
     next_note_at: Instant,
     note_counter: u64,
     next_probe_at: Instant,
@@ -103,6 +107,7 @@ impl TimingLoad {
             step_duration: Duration::from_secs(u64::from(seconds)),
             started_at: now,
             step_index: None,
+            slots: Vec::new(),
             next_note_at: now,
             note_counter: 0,
             next_probe_at: now + PROBE_INTERVAL,
@@ -122,6 +127,14 @@ impl TimingLoad {
         runner: &mut NativeRunner,
         host: &mut PiHostAdapter,
     ) -> Result<bool, String> {
+        if self.slots.is_empty() {
+            let config = runner.capture_config_snapshot().into_payload();
+            self.slots = load_slots(&config["runtimeConfig"]["instruments"]);
+            if self.slots.is_empty() {
+                return Err("timing load needs a Synth, FM, Plucked or Sampler slot".into());
+            }
+            eprintln!("timing-load slots={:?}", self.slots);
+        }
         let elapsed_steps =
             (now.duration_since(self.started_at).as_secs() / self.step_duration.as_secs()) as u32;
         if self.step_index.is_none() && self.record {
@@ -186,9 +199,9 @@ impl TimingLoad {
                 break;
             }
             let counter = self.note_counter;
-            let slot_count = LOAD_SLOTS.len() as u64;
+            let slot_count = self.slots.len() as u64;
             let event = MusicalEvent::NoteOn {
-                channel: LOAD_SLOTS[(counter % slot_count) as usize],
+                channel: self.slots[(counter % slot_count) as usize],
                 note: 36 + ((counter / slot_count) % 48) as u8,
                 velocity: 100,
                 duration_ms: Some(NOTE_GATE.as_millis() as u32),
@@ -255,6 +268,24 @@ impl TimingLoad {
     }
 }
 
+/// The patch's slots a plain note sounds on: Synth, FM, Plucked and Sampler. A Drum note needs a
+/// tile's drum voice, and the MIDI types play outside the engine.
+fn load_slots(instruments: &Value) -> Vec<u8> {
+    instruments
+        .as_array()
+        .into_iter()
+        .flatten()
+        .enumerate()
+        .filter(|(_, instrument)| {
+            instrument["type"]
+                .as_str()
+                .and_then(InstrumentType::from_wire_name)
+                .is_some_and(|kind| kind.sounds_internally() && kind != InstrumentType::Drum)
+        })
+        .map(|(slot, _)| slot as u8)
+        .collect()
+}
+
 fn parse_spec(spec: &str) -> Result<[u32; 4], String> {
     let values = spec
         .split(',')
@@ -264,7 +295,7 @@ fn parse_spec(spec: &str) -> Result<[u32; 4], String> {
     let [start, step, max, seconds] = values[..] else {
         return Err(format!("{LOAD_ENV} must be start,step,max,seconds"));
     };
-    if step == 0 || max < start || max > 200 || !(5..=600).contains(&seconds) {
+    if step == 0 || max < start || max > MAX_HELD_NOTES || !(5..=600).contains(&seconds) {
         return Err(format!("{LOAD_ENV} values are out of range"));
     }
     Ok([start, step, max, seconds])
@@ -282,6 +313,7 @@ mod tests {
             step_duration: Duration::from_secs(30),
             started_at: now,
             step_index: None,
+            slots: vec![0],
             next_note_at: now,
             note_counter: 0,
             next_probe_at: now + PROBE_INTERVAL,
@@ -306,16 +338,33 @@ mod tests {
     #[test]
     fn load_spec_accepts_a_bounded_ramp_and_rejects_the_rest() {
         assert_eq!(parse_spec("0,4,48,30"), Ok([0, 4, 48, 30]));
+        assert_eq!(parse_spec("8,8,256,20"), Ok([8, 8, 256, 20]));
         for invalid in [
             "",
             "0,4,48",
             "0,0,48,30",
             "8,4,4,30",
-            "0,4,201,30",
+            "0,4,257,30",
             "0,4,48,2",
             "a,4,48,30",
         ] {
             assert!(parse_spec(invalid).is_err(), "{invalid}");
         }
+    }
+
+    #[test]
+    fn the_ramp_plays_on_every_slot_a_plain_note_sounds_on() {
+        let instruments = serde_json::json!([
+            { "type": "synth" },
+            { "type": "none" },
+            { "type": "fm" },
+            { "type": "pluck" },
+            { "type": "drum" },
+            { "type": "sampler" },
+            { "type": "midi" },
+            { "type": "midi_drum" },
+        ]);
+        assert_eq!(load_slots(&instruments), [0, 2, 3, 5]);
+        assert!(load_slots(&Value::Null).is_empty());
     }
 }

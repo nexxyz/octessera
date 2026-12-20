@@ -57,6 +57,7 @@ soak=0 optimize_for= stealing=
 for setting in "$@"; do
   case "$setting" in
     OCTESSERA_TIMING_SOAK=1) soak=1 ;;
+    OCTESSERA_TIMING_HEAVY=1) sudo -n python3 "$root/heavy-load-patch.py" "$store_dir/default.patch.json" ;;
     OCTESSERA_TIMING_OPTIMIZE_FOR=latency|OCTESSERA_TIMING_OPTIMIZE_FOR=capacity) optimize_for=${setting#*=} ;;
     OCTESSERA_TIMING_STEALING=*) stealing=${setting#*=} ;;
   esac

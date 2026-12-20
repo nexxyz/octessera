@@ -11,6 +11,8 @@
 # production binaries refuse them. OCTESSERA_TIMING_SOAK=1 keeps the store's own dim and screen-sleep
 # settings, so long soaks let the OLED sleep. OCTESSERA_TIMING_OPTIMIZE_FOR=latency|capacity sets
 # Perf. Mode in the cloned store for that run, and OCTESSERA_TIMING_STEALING=<mode> its Polyphony.
+# OCTESSERA_TIMING_HEAVY=1 turns the cloned patch into the heavy study patch
+# (tools/pi/heavy-load-patch.py).
 # OCTESSERA_TIMING_SEQUENCED_DELAY_US=<us> (profiling candidate) overrides the sequenced-output delay.
 set -euo pipefail
 runtime_late_limit_us=1000
@@ -35,6 +37,7 @@ remote ssh-payload -Target "$target" "$(local_path "$out/board-check.sh")" || { 
 remote ssh -Target "$target" "mkdir -m 755 $root"
 remote scp -Target "$target" "$(local_path "$binary")" "$target:$root/octessera-pi" >/dev/null
 remote scp -Target "$target" "$(local_path tools/pi/board-timing-smoke-payload.sh)" "$target:$root/payload.sh" >/dev/null
+remote scp -Target "$target" "$(local_path tools/pi/heavy-load-patch.py)" "$target:$root/heavy-load-patch.py" >/dev/null
 remote ssh -Target "$target" "chmod +x $root/octessera-pi; setsid nohup taskset -c 0 bash $root/payload.sh $board $seconds $root $* > $root/host.log 2>&1 < /dev/null &"
 echo "running on $board for ${seconds}s; results land in $out"
 sleep "$((seconds + 45))"

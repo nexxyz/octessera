@@ -214,8 +214,10 @@ tools/pi/board-timing-smoke.sh opi "$OrangeTarget" target/orange-pi-cross-diagno
   replaces the delay the board derives from its audio profile, to find the
   smallest delay that still logs no `late timed events`.
 - **Load ramp** (`OCTESSERA_TIMING_LOAD=start,step,max,seconds`, `max` up to
-  200): ramps held 2-second notes across Synth, Pluck, and FM (slots 0, 2 and
-  3) through the host musical-event path on top of the loaded patch, logging
+  256): ramps held 2-second notes through the host musical-event path on top of
+  the loaded patch, spread round-robin over every Synth, FM, Plucked and Sampler
+  slot of that patch (a Drum note needs a tile's drum voice, so the ramp skips
+  Drum slots; the journal's `timing-load slots=[...]` line names them), logging
   one `timing-load step=...` line per step. Every ~0.7 s it also presses grid tile (0,0) through the real input
   dispatch and reports `probe_wait` (arrival to dispatch) and
   `probe_dispatch_to_audio` (dispatch to the note reaching the audio service).
@@ -223,17 +225,28 @@ tools/pi/board-timing-smoke.sh opi "$OrangeTarget" target/orange-pi-cross-diagno
   `pi-ui-profile` windows in the journal.
   - The smoke clones the board's own patch, so set it up on the board first and
     put it back afterwards: a Keys layer with Link events enabled on the active
-    layer (or the probe reports `probe_silent`), and Voice Stealing `none`, so
-    stealing does not hide the limit. Even with `none` each of the three load
-    slots keeps to a quarter of the board's voice cap, so the ramp's own notes
-    top out at three quarters of the cap on top of the patch's voices.
+    layer (or the probe reports `probe_silent`), and Polyphony `none` (confirm
+    its dialog), so stealing does not hide the limit. Even with `none` each load
+    slot keeps to its Max Voices, so raise them (up to 64) for a ramp that should
+    reach the 256-voice pool; with Polyphony on an Auto mode the same ramp shows
+    the budget holding the board below its limit.
+  - For the heavy case add `OCTESSERA_TIMING_HEAVY=1`: the payload runs
+    `tools/pi/heavy-load-patch.py` on the cloned patch, so every bus plays Delay,
+    Chorus or Flanger and Reverb, every internal instrument routes to a bus at
+    Max Voices 64, and the Synth, FM and Plucked slots add 4 Unison copies,
+    Vibrato and Glide. From the factory patch it builds the same patch every
+    time; the board's own store stays untouched. The script also works on any
+    saved patch file (`python3 tools/pi/heavy-load-patch.py <patch.json>`).
+    Example: `tools/pi/board-timing-smoke.sh rpi "$PiTarget" <profiling binary> 600
+    OCTESSERA_TIMING_LOAD=8,8,256,20 OCTESSERA_TIMING_STEALING=auto-hard
+    OCTESSERA_TIMING_HEAVY=1`.
   - The profiling build also logs one `vcap-load` line a second while audio
     runs: `ratio` (inline render load), `worker` (Capacity worker utilization,
     `-` in Latency), `voices_peak_block` (voices in the slowest block),
     `voices_median` and `voices_max` (sounding voices across the second's load
     statuses), `budget_min` and `budget` (the lowest and the last voice count
-    Polyphony allowed), `cap` (the board's voice cap) and `missed` (worker
-    deadline misses in that second). Run the ramp with an Auto Polyphony mode
+    Polyphony allowed; 256, the pool, under `none` and while an Auto mode has
+    room) and `missed` (worker deadline misses in that second). Run the ramp with an Auto Polyphony mode
     to see the budget follow the load.
   - On any other active layer the probe press changes the patch (on Life it
     toggles tile (0,0) and soon breaks the oscillator, so the background load

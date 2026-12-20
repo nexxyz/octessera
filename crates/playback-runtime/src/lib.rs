@@ -32,10 +32,10 @@ pub use midi_port_status::{midi_panic_status, midi_port_status, release_closed_m
 pub use native_runner::{
     compose_system_patch_documents, is_valid_fx_string_param, saved_patch_header,
     set_signal_analysis_worker_start, split_system_patch_documents, AudioOptimization,
-    AudioOutputSet, NativeConfigSnapshot, NativeControlButtonPresentation, NativeGridPresentation,
-    NativeHardwarePresentation, NativeHdmiMode, NativeHdmiPresentation, NativeLedPresentation,
-    NativeManualSaveRequest, NativePersistenceIntent, NativeRunner, NativeRunnerConfig,
-    PresentationScene, SystemPatchDocuments, UsbDataRole,
+    AudioOutputSet, InstrumentType, NativeConfigSnapshot, NativeControlButtonPresentation,
+    NativeGridPresentation, NativeHardwarePresentation, NativeHdmiMode, NativeHdmiPresentation,
+    NativeLedPresentation, NativeManualSaveRequest, NativePersistenceIntent, NativeRunner,
+    NativeRunnerConfig, PresentationScene, SystemPatchDocuments, UsbDataRole,
 };
 pub use platform_core::MusicalEvent;
 pub use preset_name_policy::{clean_preset_name, fresh_preset_name};
