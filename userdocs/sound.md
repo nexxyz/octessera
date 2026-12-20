@@ -242,8 +242,10 @@ Every Synth, FM, Plucked, Drum and Sampler slot has **Max Voices**, after
 Unison: how many voices the slot plays at once, 1 to 64. It starts at 8, a
 full row of tiles, which is plenty for a scanning line; 64 is the whole grid
 sounding at once. At 1 the slot plays mono, each new note cutting off the
-last. When a slot is full, a new note fades out the slot's quietest voice
-(Unison copies count, and leave together). Turn it down while notes ring and
+last. A note's Unison copies always fit, so at 4 Voices and Max Voices 1
+you still hear one whole four-copy note at a time. When a slot is full, a new
+note fades out the slot's quietest voice (Unison copies count, and leave
+together). Turn it down while notes ring and
 the extra voices fade straight away. Max Voices saves with the patch, and you
 can bind it the same ways as Unison Voices.
 

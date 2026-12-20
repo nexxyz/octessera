@@ -48,6 +48,11 @@ impl SynthEngine {
         }
         let v = velocity.max(1);
         let duration_samples = ms_to_samples(duration_ms as f32, self.sample_rate).max(1) as u64;
+        let unison = match drum {
+            Some(_) => crate::synth::unison::UnisonConfig::default(),
+            None => self.voicing[slot].unison,
+        };
+        let copies = usize::from(unison.voices.max(1));
         let note = SynthNoteStart {
             slot,
             midi_note,
@@ -55,12 +60,8 @@ impl SynthEngine {
             note_off_sample: event_sample_clock.saturating_add(duration_samples),
             started_sample: event_sample_clock,
             drum,
+            copies: copies as u8,
         };
-        let unison = match drum {
-            Some(_) => crate::synth::unison::UnisonConfig::default(),
-            None => self.voicing[slot].unison,
-        };
-        let copies = usize::from(unison.voices.max(1));
         if copies > 1
             && self.voice_stealing_mode == VoiceStealingMode::None
             && self.synth_voice_pool.inactive_lane_count() < copies
@@ -112,6 +113,7 @@ impl SynthEngine {
             note_off_sample,
             started_sample: event_sample_clock,
             drum,
+            copies,
         } = *note;
         let mut freq = midi_note_to_hz(midi_note);
         if cents != 0.0 {
@@ -124,7 +126,7 @@ impl SynthEngine {
             self.record_voice_admission_drop();
             return false;
         }
-        let victim_lane = if active >= self.slot_voice_limit(slot) {
+        let victim_lane = if active >= self.slot_voice_limit(slot).max(usize::from(copies)) {
             self.synth_slot_steal_lane(slot, group)
         } else if first_inactive_lane.is_none() {
             self.synth_global_steal_lane(group)
@@ -174,6 +176,7 @@ impl SynthEngine {
             vibrato: crate::synth::vibrato::VibratoVoice::start(&self.mods[slot].vibrato),
             glide: Default::default(),
             unison_group: group,
+            unison_copies: copies,
             unison_gain: gain,
             osc1_inc: 0.0,
             osc2_inc: 0.0,
@@ -258,6 +261,8 @@ struct SynthNoteStart {
     note_off_sample: u64,
     started_sample: u64,
     drum: Option<(DrumVoiceConfig, i16, u8, u8)>,
+    /// How many copies the note sounds; Max Voices always fits them all.
+    copies: u8,
 }
 
 /// How one voice of a note differs from the note: a Unison copy's detune, oscillator phase,

@@ -224,9 +224,12 @@ impl SynthEngine {
         }
     }
 
+    /// A note's Unison copies always fit: the slot's synth voices may reach the copies of its
+    /// largest sounding note, so Max Voices 1 with 4 copies plays one note of 4 voices.
     pub(super) fn enforce_slot_voice_budget(&mut self, slot: usize) {
         let slot_limit = self.slot_voice_limit(slot);
-        while self.synth_voice_pool.sounding_count_for_slot(slot) > slot_limit {
+        let synth_limit = slot_limit.max(self.largest_sounding_note(slot));
+        while self.synth_voice_pool.sounding_count_for_slot(slot) > synth_limit {
             let Some(lane) = self.synth_slot_steal_lane(slot, 0) else {
                 break;
             };
@@ -242,6 +245,18 @@ impl SynthEngine {
                 break;
             }
         }
+    }
+
+    fn largest_sounding_note(&self, slot: usize) -> usize {
+        self.synth_voice_pool.slot_lanes(slot).map_or(0, |lanes| {
+            lanes
+                .iter()
+                .filter_map(|lane| self.synth_voice_pool.lane(*lane))
+                .filter(|voice| voice.active && !voice.declick.is_fading())
+                .map(|voice| usize::from(voice.unison_copies))
+                .max()
+                .unwrap_or(0)
+        })
     }
 
     fn enforce_global_voice_budget(&mut self) {

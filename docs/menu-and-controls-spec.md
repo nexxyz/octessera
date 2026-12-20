@@ -2321,7 +2321,9 @@ Keys (instruments in either Note Mode):
   saved with the patch) is the most voices the slot sounds at once, Unison copies included, in
   every Polyphony mode: 8 plays a row of tiles, 64 the whole grid, 1 plays mono. A note past it
   fades the slot's quietest voice (all of a note's copies together); lowering it, from the menu or
-  a binding (a stepped target), fades the excess at once. It is the first of two layers of
+  a binding (a stepped target), fades the excess at once. A note's Unison copies always fit: the
+  limit is never below the copies of the note being placed or of the largest note still sounding,
+  so 1 stays mono, each new note with all its copies taking over from the last. It is the first of two layers of
   limits: a voice then also has to fit Polyphony's device budget (System > Audio), and the
   engine's 256-voice pools are the last limit. Choosing Polyphony `None` opens `Confirm None`
   first ([System confirmations](menu-tree/system.md#confirmations)).

@@ -137,6 +137,8 @@ mod tempo_clock_tests;
 #[cfg(test)]
 mod test_support;
 #[cfg(test)]
+mod unison_max_voices_tests;
+#[cfg(test)]
 mod unison_voice_tests;
 #[cfg(test)]
 mod vibrato_tests;
