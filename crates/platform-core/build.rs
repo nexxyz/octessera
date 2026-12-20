@@ -1,6 +1,6 @@
 use platform_capabilities_build::{
     load_platform_capabilities, platform_capabilities_path, positive_u8, positive_usize,
-    scan_section_counts, validate_voice_lane_capacities,
+    scan_section_counts,
 };
 use std::env;
 use std::fs;
@@ -19,8 +19,6 @@ fn main() {
     );
 
     let value = load_platform_capabilities(&manifest_dir);
-    validate_voice_lane_capacities(&value);
-
     let grid_width = positive_usize(&value, "gridWidth");
     let grid_height = positive_usize(&value, "gridHeight");
     let layer_count = positive_usize(&value, "layerCount");

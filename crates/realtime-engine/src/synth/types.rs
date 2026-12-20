@@ -46,7 +46,9 @@ pub const SAMPLE_VOICE_RETIREMENT_CAPACITY: usize =
 pub(super) const VOICE_PARTITION_COUNT: usize = 2;
 const _: () = assert!(SYNTH_VOICE_LANE_CAPACITY <= (u8::MAX as usize) + 1);
 const _: () = assert!(SAMPLE_VOICE_LANE_CAPACITY <= (u8::MAX as usize) + 1);
-const _: () = assert!(MAX_SYNTH_VOICES_PER_SLOT * 4 >= SYNTH_VOICE_LANE_CAPACITY);
+/// Each instrument plays at most a quarter of the voice cap in each pool; with the whole lane
+/// pool as the cap, the most any instrument ever plays, which bounds its Glide chord memory.
+pub const MAX_VOICES_PER_SLOT: usize = SYNTH_VOICE_LANE_CAPACITY / 4;
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(tag = "type", rename_all = "snake_case")]

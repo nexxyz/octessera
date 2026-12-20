@@ -1,8 +1,7 @@
 use super::*;
 use crate::synth::{
-    prepare_instrument_slot_config, MomentaryFxTarget, VoiceStealingMode,
-    MAX_SAMPLE_VOICES_PER_SLOT, MAX_SYNTH_VOICES_PER_SLOT, SAMPLE_VOICE_LANE_CAPACITY,
-    SYNTH_VOICE_LANE_CAPACITY,
+    prepare_instrument_slot_config, MomentaryFxTarget, VoiceStealingMode, MAX_VOICES_PER_SLOT,
+    SAMPLE_VOICE_LANE_CAPACITY, SYNTH_VOICE_LANE_CAPACITY,
 };
 use serde_json::json;
 use std::collections::BTreeMap;
@@ -17,14 +16,11 @@ mod sample_release;
 #[test]
 fn synth_voice_cap_limits_per_slot_to_configured_cap() {
     let mut engine = SynthEngine::new(48_000);
-    for i in 0..MAX_SYNTH_VOICES_PER_SLOT {
+    for i in 0..MAX_VOICES_PER_SLOT {
         engine.note_on(0, (60 + i) as u8, 100, 2_000);
     }
 
-    assert_eq!(
-        engine.active_voice_count_for_slot(0),
-        MAX_SYNTH_VOICES_PER_SLOT
-    );
+    assert_eq!(engine.active_voice_count_for_slot(0), MAX_VOICES_PER_SLOT);
     assert_eq!(engine.profile_snapshot().cumulative_voice_steals, 0);
 }
 
@@ -55,44 +51,35 @@ fn inactive_synth_lane_is_reusable_across_logical_slots() {
 #[test]
 fn per_slot_synth_cap_is_admission_policy_not_pool_partition() {
     let mut engine = SynthEngine::new(48_000);
-    for note in 0..MAX_SYNTH_VOICES_PER_SLOT {
+    for note in 0..MAX_VOICES_PER_SLOT {
         engine.note_on(0, (60 + note) as u8, 100, 2_000);
     }
     engine.note_on(1, 72, 100, 2_000);
 
-    assert_eq!(
-        engine.active_voice_count_for_slot(0),
-        MAX_SYNTH_VOICES_PER_SLOT
-    );
+    assert_eq!(engine.active_voice_count_for_slot(0), MAX_VOICES_PER_SLOT);
     assert_eq!(engine.active_voice_count_for_slot(1), 1);
     assert_eq!(
         engine.active_synth_lane_indices_for_slot(1),
-        vec![MAX_SYNTH_VOICES_PER_SLOT]
+        vec![MAX_VOICES_PER_SLOT]
     );
     assert_eq!(
         engine.profile_snapshot().active_synth_voices,
-        MAX_SYNTH_VOICES_PER_SLOT + 1
+        MAX_VOICES_PER_SLOT + 1
     );
 }
 
 #[test]
 fn voice_steal_is_scoped_to_instrument_slot() {
     let mut engine = SynthEngine::new(48_000);
-    for i in 0..MAX_SYNTH_VOICES_PER_SLOT {
+    for i in 0..MAX_VOICES_PER_SLOT {
         engine.note_on(0, (60 + i) as u8, 100, 2_000);
         engine.note_on(1, (72 + i) as u8, 100, 2_000);
     }
     engine.note_on(0, 90, 100, 2_000);
     engine.render_through_steal_fades();
 
-    assert_eq!(
-        engine.active_voice_count_for_slot(0),
-        MAX_SYNTH_VOICES_PER_SLOT
-    );
-    assert_eq!(
-        engine.active_voice_count_for_slot(1),
-        MAX_SYNTH_VOICES_PER_SLOT
-    );
+    assert_eq!(engine.active_voice_count_for_slot(0), MAX_VOICES_PER_SLOT);
+    assert_eq!(engine.active_voice_count_for_slot(1), MAX_VOICES_PER_SLOT);
 }
 
 #[test]
@@ -209,7 +196,7 @@ fn auto_hard_global_voice_budget_reduces_polyphony_under_load() {
     }
 
     for slot in 0..INSTRUMENT_SLOT_COUNT {
-        for note in 0..MAX_SYNTH_VOICES_PER_SLOT {
+        for note in 0..MAX_VOICES_PER_SLOT {
             engine.note_on(slot as u8, 36 + note as u8, 100, 5_000);
         }
     }
@@ -340,14 +327,14 @@ fn sample_voice_cap_limits_per_slot_to_configured_cap() {
     });
     engine.set_sample_banks(vec![sample_bank(vec![1.0; 16_384]); INSTRUMENT_SLOT_COUNT]);
 
-    for _ in 0..(MAX_SAMPLE_VOICES_PER_SLOT + 1) {
+    for _ in 0..(MAX_VOICES_PER_SLOT + 1) {
         engine.note_on(0, 36, 100, 2_000);
     }
     engine.render_through_steal_fades();
 
     assert_eq!(
         engine.profile_snapshot().active_sample_voices,
-        MAX_SAMPLE_VOICES_PER_SLOT
+        MAX_VOICES_PER_SLOT
     );
     assert_eq!(engine.profile_snapshot().cumulative_voice_steals, 1);
 }

@@ -177,12 +177,7 @@ fn steady_level_across_a_steal(kind: &str, block: bool) -> (f32, f32) {
         sample_rate: 48_000,
     });
     engine.set_sample_banks(vec![bank; INSTRUMENT_SLOT_COUNT]);
-    let voices = if kind == "sampler" {
-        MAX_SAMPLE_VOICES_PER_SLOT
-    } else {
-        MAX_SYNTH_VOICES_PER_SLOT
-    };
-    for _ in 0..voices {
+    for _ in 0..MAX_VOICES_PER_SLOT {
         engine.note_on(0, 0, 100, 50_000);
     }
     let (mut left, mut right, mut out) = (Vec::new(), Vec::new(), Vec::new());

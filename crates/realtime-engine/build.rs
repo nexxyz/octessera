@@ -1,6 +1,5 @@
 use platform_capabilities_build::{
     load_platform_capabilities, platform_capabilities_path, positive_usize,
-    validate_voice_lane_capacities,
 };
 use std::env;
 use std::fs;
@@ -12,16 +11,12 @@ fn main() {
     println!("cargo:rerun-if-changed={}", source_path.display());
 
     let value = load_platform_capabilities(&manifest_dir);
-    validate_voice_lane_capacities(&value);
 
     let generated = format!(
         "pub const DEFAULT_AUDIO_SAMPLE_RATE: u32 = {};\n\
          pub const DEFAULT_AUDIO_RENDER_QUANTUM_FRAMES: usize = {};\n\
          pub const SYNTH_VOICE_LANE_CAPACITY: usize = {};\n\
          pub const SAMPLE_VOICE_LANE_CAPACITY: usize = {};\n\
-         pub const MAX_SAMPLE_VOICES: usize = {};\n\
-         pub const MAX_SYNTH_VOICES_PER_SLOT: usize = {};\n\
-         pub const MAX_SAMPLE_VOICES_PER_SLOT: usize = {};\n\
          pub const GLOBAL_FX_SLOT_COUNT: usize = {};\n\
          pub const INSTRUMENT_SLOT_COUNT: usize = {};\n\
          pub const BUS_COUNT: usize = {};\n\
@@ -31,9 +26,6 @@ fn main() {
         positive_usize(&value, "audioRenderQuantumFrames"),
         positive_usize(&value, "synthVoiceLaneCapacity"),
         positive_usize(&value, "sampleVoiceLaneCapacity"),
-        positive_usize(&value, "maxSampleVoices"),
-        positive_usize(&value, "maxSynthVoicesPerSlot"),
-        positive_usize(&value, "maxSampleVoicesPerSlot"),
         positive_usize(&value, "globalFxSlotCount"),
         positive_usize(&value, "instrumentCount"),
         positive_usize(&value, "busCount"),

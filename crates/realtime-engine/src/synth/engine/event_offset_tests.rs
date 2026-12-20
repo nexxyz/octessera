@@ -183,7 +183,7 @@ fn offset_zero_matches_an_untimed_event_bit_for_bit() {
 #[test]
 fn stealing_for_an_offset_note_keeps_the_slot_full_and_the_output_continuous() {
     let mut engine = SynthEngine::new(48_000);
-    for note in 0..MAX_SYNTH_VOICES_PER_SLOT {
+    for note in 0..MAX_VOICES_PER_SLOT {
         engine.note_on(0, 48 + note as u8, 100, 60_000);
     }
     let before = render_blocks(&mut engine, 4);
@@ -193,7 +193,7 @@ fn stealing_for_an_offset_note_keeps_the_slot_full_and_the_output_continuous() {
 
     let snapshot = engine.profile_snapshot();
     assert_eq!(snapshot.cumulative_voice_steals, steals + 1);
-    assert_eq!(snapshot.active_synth_voices, MAX_SYNTH_VOICES_PER_SLOT);
+    assert_eq!(snapshot.active_synth_voices, MAX_VOICES_PER_SLOT);
     let last = before[before.len() - 2];
     assert!((after[0] - last).abs() < 0.05, "{last} -> {}", after[0]);
     assert!(after.iter().all(|sample| sample.is_finite()));
