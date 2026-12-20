@@ -181,3 +181,67 @@ fn a_system_saved_with_none_loads_it_without_asking() {
     assert_eq!(runner.voice_stealing_mode, VoiceStealingMode::None);
     assert!(runner.display.confirm_dialog.is_none());
 }
+
+fn audio_configs(messages: &[RunnerMessage]) -> Vec<Value> {
+    messages
+        .iter()
+        .filter_map(|message| match message {
+            RunnerMessage::AudioCommands { commands } => Some(commands),
+            _ => None,
+        })
+        .flatten()
+        .filter_map(|command| match command {
+            RuntimeAudioCommand::SetAudioConfig { config, .. } => Some(config.clone()),
+            _ => None,
+        })
+        .collect()
+}
+
+/// Hands the engine a full audio config as the audio prep worker does.
+fn apply_audio_config(engine: &mut realtime_engine::synth::SynthEngine, config: &Value) {
+    let parsed = realtime_engine::synth::normalize_audio_config(config).unwrap();
+    drop(
+        engine.apply_prepared_audio_config(realtime_engine::synth::prepare_audio_config(
+            parsed.instruments_config(),
+            None,
+            parsed.voice_stealing_mode,
+            realtime_engine::synth::DEFAULT_AUDIO_SAMPLE_RATE,
+        )),
+    );
+}
+
+fn overload(engine: &mut realtime_engine::synth::SynthEngine) -> usize {
+    for _ in 0..40 {
+        engine.set_runtime_load_ratio(2.0);
+    }
+    engine.audio_load_status().voice_budget
+}
+
+#[test]
+fn a_polyphony_edit_starts_the_engines_auto_budget_from_the_whole_pool_and_a_same_mode_config_keeps_it(
+) {
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    let mut engine =
+        realtime_engine::synth::SynthEngine::new(realtime_engine::synth::DEFAULT_AUDIO_SAMPLE_RATE);
+    let pool = engine.audio_load_status().voice_budget;
+    let cut = overload(&mut engine);
+    assert!(cut < pool);
+
+    assert!(runner.menu.focus_item_key("sound.voiceStealingMode"));
+    press(&mut runner);
+    let mut messages = turn(&mut runner, 1);
+    messages.extend(press(&mut runner));
+    let configs = audio_configs(&messages);
+    assert_eq!(runner.voice_stealing_mode, VoiceStealingMode::AutoHard);
+    let config = configs
+        .last()
+        .expect("the edit sends the engine its audio config");
+    assert_eq!(config["voiceStealingMode"], json!("auto-hard"));
+
+    apply_audio_config(&mut engine, config);
+    assert_eq!(engine.audio_load_status().voice_budget, pool);
+
+    let cut = overload(&mut engine);
+    apply_audio_config(&mut engine, config);
+    assert_eq!(engine.audio_load_status().voice_budget, cut);
+}

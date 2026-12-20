@@ -41,7 +41,7 @@ impl SynthEngine {
             }
         }
         if let Some(mode) = voice_stealing_mode {
-            self.voice_stealing_mode = mode;
+            self.set_voice_stealing_mode(mode);
         }
         retired
     }
