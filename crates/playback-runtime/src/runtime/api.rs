@@ -44,6 +44,8 @@ impl PlaybackRuntime {
             relaying_note: None,
             relaying_control: None,
             request_next_snapshot: false,
+            audio_misses: 0,
+            audio_miss_unshown: false,
             next_request_id: 0,
             oled: super::oled::RuntimeOled::default(),
             dispatch_profile: super::dispatch_profile::RuntimeDispatchProfile::from_environment(),
@@ -236,6 +238,13 @@ impl PlaybackRuntime {
             return Ok(output);
         }
         output.merge(self.release_keys_when_active_sensing_stops(runner, host)?);
+        if std::mem::take(&mut self.audio_miss_unshown) {
+            output.merge(self.dispatch(
+                RuntimeDispatchInput::HostMessage(super::oled::audio_overload_message()),
+                runner,
+                host,
+            )?);
+        }
         if self.config.sync_source == SyncSource::External {
             return Ok(output);
         }

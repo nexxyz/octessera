@@ -143,13 +143,18 @@ impl SynthEngine {
             .sum()
     }
 
-    /// The voices Polyphony counts, also while the routing tree holds them.
+    /// The voices Polyphony counts, also while the routing tree holds them; a voice a steal is
+    /// fading out no longer counts there either, so a cut does not reopen controls windows for
+    /// the length of its fades.
     pub(super) fn sounding_voices(&self) -> usize {
         if self.voice_pools_home() {
             return self.sounding_voice_total();
         }
-        let profile = self.profile_snapshot();
-        profile.active_synth_voices + profile.active_sample_voices
+        #[cfg(feature = "routing-tree-executor")]
+        if self.routing_tree_assignment.is_some() {
+            return self.routing_tree_sounding_voices;
+        }
+        0
     }
 
     /// The settled load Auto Polyphony grows back by: the render's smoothed share of a block,
@@ -167,13 +172,13 @@ impl SynthEngine {
         usize::from(self.voicing[slot].max_voices)
     }
 
-    /// The voices Polyphony lets the device sound at once: the pool with None, 12 or 16, or the
+    /// The voices CPU Guard lets the device sound at once: the pool with Off, 32 or 64, or the
     /// budget Auto keeps under its start load.
     pub(super) fn global_voice_budget(&self) -> usize {
         match self.voice_stealing_mode {
             VoiceStealingMode::None => VOICE_POOL,
-            VoiceStealingMode::Fixed12 => 12,
-            VoiceStealingMode::Fixed16 => 16,
+            VoiceStealingMode::Fixed32 => 32,
+            VoiceStealingMode::Fixed64 => 64,
             VoiceStealingMode::AutoSoft
             | VoiceStealingMode::AutoBalanced
             | VoiceStealingMode::AutoHard => self.auto_voice_budget.budget(),
@@ -187,7 +192,7 @@ impl SynthEngine {
             VoiceStealingMode::AutoSoft => Some(limits.soft_start),
             VoiceStealingMode::AutoBalanced => Some(limits.balanced_start),
             VoiceStealingMode::AutoHard => Some(limits.hard_start),
-            VoiceStealingMode::None | VoiceStealingMode::Fixed12 | VoiceStealingMode::Fixed16 => {
+            VoiceStealingMode::None | VoiceStealingMode::Fixed32 | VoiceStealingMode::Fixed64 => {
                 None
             }
         }
@@ -212,7 +217,28 @@ impl SynthEngine {
         self.enforce_global_voice_budget();
     }
 
-    /// A Polyphony change starts Auto from the whole pool.
+    /// An underrun or a missed quantum, on the audio thread: counted in every mode, so the
+    /// runtime can tell the player; Auto cuts at once and starts shedding under the load it came
+    /// at from then on, while the fixed modes and None ignore it.
+    pub fn note_audio_miss(&mut self) {
+        self.audio_misses = self.audio_misses.wrapping_add(1);
+        let Some(start) = self.auto_start_load() else {
+            return;
+        };
+        let settled_load = self.voice_budget_load();
+        self.auto_voice_budget.note_miss(AutoBudgetReading {
+            load: settled_load.max(self.previous_block_load),
+            settled_load,
+            start,
+            sounding: self.sounding_voices(),
+            clock: self.sample_clock,
+            sample_rate: self.sample_rate,
+        });
+        self.enforce_global_voice_budget();
+    }
+
+    /// A Polyphony change or a new patch starts Auto from the whole pool and the mode's own
+    /// start load.
     pub(super) fn reset_auto_voice_budget(&mut self) {
         self.auto_voice_budget = AutoVoiceBudget::new(VOICE_POOL);
     }

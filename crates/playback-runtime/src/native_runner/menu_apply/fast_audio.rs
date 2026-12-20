@@ -26,6 +26,9 @@ impl NativeRunner {
             return (true, false);
         }
         let changed = value_changed(&mut self.audio_io.audio_optimization, optimization);
+        if changed {
+            self.rearm_audio_overload_notice();
+        }
         (true, changed)
     }
 

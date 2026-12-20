@@ -1,0 +1,114 @@
+//! The inline render's side of Auto Polyphony's answer to misses and to a load the bus FX raise
+//! over held notes: a cut with no note-on to carry it, in Auto only, forgotten on a Polyphony
+//! change or a new patch.
+
+use super::glide_unison_tests::render;
+use super::voice_budget::VOICE_POOL;
+use super::*;
+use crate::synth::{prepare_audio_config, GlideUnisonParamId};
+
+const LIMITS: AutoStartLoads = AutoStartLoads {
+    soft_start: 0.86,
+    balanced_start: 0.80,
+    hard_start: 0.72,
+};
+
+/// Four instruments holding eight notes each, the render settled at `load` for a second.
+fn held_32(mode: VoiceStealingMode, load: f32) -> SynthEngine {
+    let mut engine = SynthEngine::with_auto_start_loads(48_000, LIMITS);
+    engine.set_voice_stealing_mode(mode);
+    for slot in 0..4 {
+        engine.set_glide_unison_param(slot, GlideUnisonParamId::MaxVoices, 8.0);
+        for note in 0..8 {
+            engine.note_on(slot as u8, 40 + note, 100, 60_000);
+        }
+    }
+    settle(&mut engine, load, 1.0);
+    engine
+}
+
+fn settle(engine: &mut SynthEngine, load: f32, seconds: f32) {
+    for _ in 0..(seconds * 48_000.0 / 128.0) as usize {
+        engine.set_runtime_load_ratio(load);
+        render(engine, 1);
+    }
+}
+
+fn sounding(engine: &mut SynthEngine) -> usize {
+    engine.render_through_steal_fades();
+    engine.audio_load_status().sounding_voices
+}
+
+#[test]
+fn a_miss_under_the_start_load_cuts_the_held_voices_at_once_in_auto() {
+    for mode in [
+        VoiceStealingMode::AutoSoft,
+        VoiceStealingMode::AutoBalanced,
+        VoiceStealingMode::AutoHard,
+    ] {
+        let mut engine = held_32(mode, 0.5);
+        assert_eq!(sounding(&mut engine), 32, "{mode:?}");
+        engine.note_audio_miss();
+        assert_eq!(engine.audio_load_status().voice_budget, 28, "{mode:?}");
+        assert_eq!(sounding(&mut engine), 28, "{mode:?}");
+        assert_eq!(engine.audio_load_status().audio_misses, 1);
+    }
+}
+
+#[test]
+fn fixed_and_none_count_misses_but_cut_nothing() {
+    for mode in [
+        VoiceStealingMode::None,
+        VoiceStealingMode::Fixed32,
+        VoiceStealingMode::Fixed64,
+    ] {
+        let mut engine = held_32(mode, 0.5);
+        let before = sounding(&mut engine);
+        engine.note_audio_miss();
+        assert_eq!(sounding(&mut engine), before, "{mode:?}");
+        assert_eq!(engine.audio_load_status().audio_misses, 1, "still counted");
+    }
+}
+
+#[test]
+fn a_bus_fx_load_rise_over_held_notes_cuts_without_a_note_on() {
+    let mut engine = held_32(VoiceStealingMode::AutoBalanced, 0.5);
+    settle(&mut engine, 0.95, 0.2);
+    let left = sounding(&mut engine);
+    assert!((24..32).contains(&left), "{left}");
+}
+
+#[test]
+fn the_learned_start_load_is_forgotten_on_a_polyphony_change_and_a_new_patch() {
+    let mut engine = held_32(VoiceStealingMode::AutoBalanced, 0.70);
+    engine.note_audio_miss();
+    settle(&mut engine, 0.70, 0.6);
+    assert!(
+        engine.audio_load_status().voice_budget < 28,
+        "0.70 is over the learned 0.66"
+    );
+
+    let mut engine = held_32(VoiceStealingMode::AutoBalanced, 0.70);
+    engine.note_audio_miss();
+    engine.set_voice_stealing_mode(VoiceStealingMode::AutoSoft);
+    engine.set_voice_stealing_mode(VoiceStealingMode::AutoBalanced);
+    settle(&mut engine, 0.70, 0.6);
+    assert_eq!(engine.audio_load_status().voice_budget, VOICE_POOL);
+
+    let mut engine = held_32(VoiceStealingMode::AutoBalanced, 0.70);
+    engine.note_audio_miss();
+    let budget = engine.audio_load_status().voice_budget;
+    engine.apply_prepared_audio_config(prepare_audio_config(
+        InstrumentsConfig {
+            instruments: Vec::new(),
+            mixer: None,
+            pan_positions: crate::synth::types::DEFAULT_PAN_POSITIONS,
+            master_volume: 1.0,
+        },
+        None,
+        None,
+        48_000,
+    ));
+    settle(&mut engine, 0.70, 0.6);
+    assert!(engine.audio_load_status().voice_budget >= budget);
+}

@@ -57,6 +57,7 @@ impl SynthEngine {
             auto_voice_budget: super::auto_voice_budget::AutoVoiceBudget::new(
                 super::voice_budget::VOICE_POOL,
             ),
+            audio_misses: 0,
             device_budget_overrun: false,
             smoothed_load_ratio: 0.0,
             previous_block_load: 0.0,
@@ -75,6 +76,8 @@ impl SynthEngine {
             routing_tree_notes_started: false,
             #[cfg(feature = "routing-tree-executor")]
             routing_tree_profile: SynthProfileSnapshot::default(),
+            #[cfg(feature = "routing-tree-executor")]
+            routing_tree_sounding_voices: 0,
             #[cfg(feature = "routing-tree-executor")]
             routing_tree_source_event_sample_clock: None,
             #[cfg(feature = "routing-tree-executor")]

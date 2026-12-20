@@ -260,6 +260,10 @@ impl NativeRunner {
                 self.show_sd_card_repaired();
                 Ok(())
             }
+            RuntimeStoreResult::AudioOverload => {
+                self.present_audio_overload();
+                Ok(())
+            }
             RuntimeStoreResult::Identified { .. }
             | RuntimeStoreResult::StoreError { .. }
             | RuntimeStoreResult::OperationSucceeded { .. }

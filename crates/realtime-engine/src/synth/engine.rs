@@ -17,8 +17,12 @@ use std::collections::BTreeMap;
 #[cfg(test)]
 mod admission_tests;
 #[cfg(test)]
+mod auto_miss_tests;
+#[cfg(test)]
 mod auto_pan_output_tests;
 mod auto_voice_budget;
+#[cfg(test)]
+mod auto_voice_budget_miss_tests;
 #[cfg(test)]
 mod auto_voice_budget_tests;
 mod block_slot_scratch;
@@ -258,6 +262,8 @@ pub struct SynthEngine {
     voice_stealing_mode: VoiceStealingMode,
     auto_start_loads: AutoStartLoads,
     auto_voice_budget: auto_voice_budget::AutoVoiceBudget,
+    /// The underruns and missed quanta since the engine started, in every Polyphony mode.
+    audio_misses: u32,
     /// More voices sound than the device budget allows while the routing tree holds them; its
     /// next controls window fades the excess.
     device_budget_overrun: bool,
@@ -280,6 +286,9 @@ pub struct SynthEngine {
     routing_tree_notes_started: bool,
     #[cfg(feature = "routing-tree-executor")]
     routing_tree_profile: SynthProfileSnapshot,
+    /// The voices the routing tree last rendered that are not fading out after a steal.
+    #[cfg(feature = "routing-tree-executor")]
+    routing_tree_sounding_voices: usize,
     #[cfg(feature = "routing-tree-executor")]
     routing_tree_source_event_sample_clock: Option<u64>,
     #[cfg(feature = "routing-tree-executor")]

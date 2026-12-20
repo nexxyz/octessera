@@ -43,6 +43,7 @@ impl SynthEngine {
         if let Some(mode) = voice_stealing_mode {
             self.set_voice_stealing_mode(mode);
         }
+        self.auto_voice_budget.forget_learned_start();
         retired
     }
 

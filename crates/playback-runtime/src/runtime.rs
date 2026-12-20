@@ -61,6 +61,8 @@ pub struct RuntimePresentationMetrics {
     pub worker_utilization: Option<f32>,
     pub missed_quantum_flash: bool,
     pub output_clipped: bool,
+    /// The underruns and missed quanta since the engine started, in every Polyphony mode.
+    pub audio_misses: u32,
 }
 
 pub enum RuntimeDispatchInput {
@@ -269,6 +271,10 @@ pub struct PlaybackRuntime {
     request_next_snapshot: bool,
     next_request_id: u64,
     oled: oled::RuntimeOled,
+    /// The engine's last reported underrun and missed-quantum count, and whether a change to it
+    /// still has to reach the runner.
+    audio_misses: u32,
+    audio_miss_unshown: bool,
     dispatch_profile: Option<dispatch_profile::RuntimeDispatchProfile>,
 }
 

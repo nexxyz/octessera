@@ -1,5 +1,5 @@
 //! The two layers of voice limits: each instrument's Max Voices, then the device budget
-//! Polyphony keeps (Auto by load, Fixed 12 or 16, or None up to the pool), with the 256-lane pool
+//! Polyphony keeps (Auto by load, a fixed 32 or 64, or None up to the pool), with the 256-lane pool
 //! as the last limit.
 
 use super::glide_unison_tests::{engine_for, render, set};
@@ -206,10 +206,10 @@ fn a_full_pool_steals_across_instruments_outside_none() {
 }
 
 #[test]
-fn fixed_polyphony_keeps_twelve_or_sixteen_at_any_load() {
+fn fixed_polyphony_keeps_32_or_64_at_any_load() {
     for (mode, budget) in [
-        (VoiceStealingMode::Fixed12, 12),
-        (VoiceStealingMode::Fixed16, 16),
+        (VoiceStealingMode::Fixed32, 32),
+        (VoiceStealingMode::Fixed64, 64),
     ] {
         for load in [0.0, 2.0] {
             let mut engine = engine_in(mode);
@@ -217,7 +217,8 @@ fn fixed_polyphony_keeps_twelve_or_sixteen_at_any_load() {
                 engine.set_runtime_load_ratio(load);
             }
             for slot in 0..4 {
-                play(&mut engine, slot, 8);
+                set_max_voices(&mut engine, slot.into(), 24.0);
+                play(&mut engine, slot, 24);
             }
             engine.render_through_steal_fades();
             assert_eq!(sounding_total(&engine), budget, "{mode:?} at {load}");
@@ -332,10 +333,10 @@ fn a_burst_far_over_the_start_load_is_cut_in_proportion_in_its_second_block() {
 #[test]
 fn switching_to_a_fixed_budget_fades_the_excess_at_once() {
     let mut engine = engine_in(VoiceStealingMode::AutoBalanced);
-    for slot in 0..4 {
+    for slot in 0..8 {
         play(&mut engine, slot, 8);
     }
-    engine.set_voice_stealing_mode(VoiceStealingMode::Fixed12);
+    engine.set_voice_stealing_mode(VoiceStealingMode::Fixed32);
     engine.render_through_steal_fades();
-    assert_eq!(sounding_total(&engine), 12);
+    assert_eq!(sounding_total(&engine), 32);
 }

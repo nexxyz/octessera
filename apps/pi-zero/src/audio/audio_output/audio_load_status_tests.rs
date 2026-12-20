@@ -168,6 +168,7 @@ fn status(worker_utilization: Option<f32>, missed_quantum_flash: bool) -> AudioL
         peak: realtime_engine::synth::BlockPeak::default(),
         sounding_voices: 0,
         voice_budget: 0,
+        audio_misses: 0,
     }
 }
 

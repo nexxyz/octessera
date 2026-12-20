@@ -208,6 +208,17 @@ fn note_on_after_idle_renders_audio() {
 }
 
 #[test]
+fn an_output_underrun_reaches_auto_polyphony_without_allocating() {
+    let (_tx, rx) = event_queue();
+    let mut source = EngineSource::new(rx, 44_100, AutoStartLoads::RASPBERRY_LATENCY);
+    let (allocations, deallocations) = allocations_and_deallocations(|| {
+        source.note_output_underrun();
+    });
+    assert_eq!((allocations, deallocations), (0, 0));
+    assert_eq!(source.engine.audio_load_status().audio_misses, 1);
+}
+
+#[test]
 fn all_notes_off_event_clears_engine_voices() {
     let (tx, rx) = event_queue();
     let mut source = EngineSource::new(rx, 44_100, AutoStartLoads::RASPBERRY_LATENCY);

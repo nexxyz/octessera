@@ -15,8 +15,8 @@ const WAVEFORMS: [&str; 5] = ["sine", "triangle", "saw", "square", "pulse"];
 const FILTER_TYPES: [&str; 4] = ["lowpass", "highpass", "bandpass", "notch"];
 const VOICE_STEALING_MODES: [&str; 6] = [
     "none",
-    "fixed12",
-    "fixed16",
+    "fixed32",
+    "fixed64",
     "auto-soft",
     "auto-balanced",
     "auto-hard",

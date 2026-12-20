@@ -136,6 +136,7 @@ impl NativeRunner {
                 epoch: 0,
             });
         }
+        self.rearm_audio_overload_notice();
         self.present_lenient_load();
         Ok(())
     }

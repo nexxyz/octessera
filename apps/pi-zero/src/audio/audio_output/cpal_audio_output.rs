@@ -6,6 +6,7 @@ use super::audio_stream_lifecycle::{
 use super::cpal_audio_callback::{
     fill_callback_with_scheduler, fill_unless_panicked, CallbackSource,
 };
+use super::output_underrun::OutputUnderrunDetector;
 use super::AudioSink;
 use super::MixTapState;
 use crate::audio_priority::CallbackSchedulingHandle;
@@ -20,6 +21,7 @@ use rodio_engine_source::{
     AudioLoadStatusSender, EngineEventReceiver, EngineSource, EngineSourceWorkerShutdownOwner,
     PcmMirrorProducers,
 };
+use std::time::Duration;
 
 mod cpal_audio_mirror;
 pub(super) use cpal_audio_mirror::build_cpal_mirror_stream;
@@ -252,10 +254,23 @@ where
     let mut callback_panicked = false;
     let (mut callback_source, retirement_waiter) =
         CallbackSource::new(source, shutdown_owner.is_some());
+    let frame_seconds = 1.0 / (f64::from(config.sample_rate.0) * f64::from(config.channels));
+    let mut underruns = OutputUnderrunDetector::default();
+    let mut last_playback: Option<cpal::StreamInstant> = None;
     let stream = device.build_output_stream(
         config,
-        move |data: &mut [T], _| {
+        move |data: &mut [T], info| {
+            let playback = info.timestamp().playback;
+            let since_last = last_playback.and_then(|last| playback.duration_since(&last));
+            last_playback = Some(playback);
+            let frames = Duration::from_secs_f64(data.len() as f64 * frame_seconds);
+            let underran = underruns.observe(since_last, frames);
             fill_unless_panicked(data, &mut callback_panicked, &callback_health, |data| {
+                if underran {
+                    if let Some(source) = callback_source.source_mut() {
+                        source.note_output_underrun();
+                    }
+                }
                 fill_callback_with_scheduler(
                     data,
                     &mut callback_source,

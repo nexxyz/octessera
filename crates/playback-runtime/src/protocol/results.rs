@@ -146,6 +146,8 @@ pub enum RuntimeStoreResult {
     SdCardMounted,
     /// The pre-mount check of the OLED board SD card (SD2) repaired it.
     SdCardRepaired,
+    /// Auto Polyphony cut voices for an underrun or a missed render block.
+    AudioOverload,
     DeviceUpdateStatus {
         ok: bool,
         message: String,
@@ -262,7 +264,8 @@ impl RuntimeStoreResult {
             Self::SamplesMissing { .. }
             | Self::SamplesLoaded { .. }
             | Self::SdCardMounted
-            | Self::SdCardRepaired => RuntimeOperation::AudioCommand,
+            | Self::SdCardRepaired
+            | Self::AudioOverload => RuntimeOperation::AudioCommand,
             Self::DeviceUpdateStatus { .. } => RuntimeOperation::DeviceUpdate,
             Self::RecordingStatus { .. } => RuntimeOperation::Recording,
             Self::SystemInfoResult { .. } | Self::SystemInfoError { .. } => {
@@ -395,6 +398,7 @@ impl RuntimeStoreResult {
             | Self::SamplesLoaded { .. }
             | Self::SdCardMounted
             | Self::SdCardRepaired
+            | Self::AudioOverload
             | Self::DeviceUpdateStatus { .. }
             | Self::DeviceConfigStatus { .. }
             | Self::RecordingStatus { .. }

@@ -139,7 +139,7 @@ fn every_instrument_type_and_note_behavior_saves_its_wire_name() {
 #[test]
 fn voice_stealing_mode_takes_only_known_modes() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-    assert!(!write(&mut runner, "sound.voiceStealingMode", "fixed12"));
+    assert!(!write(&mut runner, "sound.voiceStealingMode", "fixed32"));
     let with_mode = |runner: &NativeRunner, mode: &str| {
         config_with(
             runner,

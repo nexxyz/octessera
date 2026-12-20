@@ -45,7 +45,7 @@ fn desktop_system_tree_has_exact_order() {
     );
     assert_eq!(
         group_labels(&desktop, "Audio"),
-        vec!["Master Vol", "Polyphony", "Engine"]
+        vec!["Master Vol", "CPU Guard", "Engine"]
     );
     assert_eq!(
         group_labels(&desktop, "Audio > Engine"),
@@ -144,7 +144,7 @@ fn orange_system_tree_has_exact_order() {
             "USB Audio",
             "HDMI Audio",
             "Perf. Mode",
-            "Polyphony",
+            "CPU Guard",
             "Engine",
         ]
     );
@@ -247,7 +247,7 @@ fn raspberry_gadget_system_tree_has_exact_order() {
             "USB Audio",
             "HDMI Audio",
             "Perf. Mode",
-            "Polyphony",
+            "CPU Guard",
             "Engine",
         ]
     );
@@ -323,7 +323,7 @@ fn raspberry_host_system_tree_has_exact_order() {
             "Master Vol",
             "HDMI Audio",
             "Perf. Mode",
-            "Polyphony",
+            "CPU Guard",
             "Engine"
         ]
     );

@@ -130,12 +130,12 @@ fn display_value_text(key: &str, raw: String) -> String {
     }
     if key == "sound.voiceStealingMode" {
         return match raw.as_str() {
-            "fixed12" => "12".into(),
-            "fixed16" => "16".into(),
-            "auto-soft" => "Soft".into(),
-            "auto-balanced" => "Bal".into(),
-            "auto-hard" => "Hard".into(),
-            "none" => "None".into(),
+            "fixed32" => "Max 32".into(),
+            "fixed64" => "Max 64".into(),
+            "auto-soft" => "Light".into(),
+            "auto-balanced" => "Medium".into(),
+            "auto-hard" => "Strong".into(),
+            "none" => "Off".into(),
             _ => raw,
         };
     }

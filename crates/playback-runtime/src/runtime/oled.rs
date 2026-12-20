@@ -4,8 +4,8 @@ use crate::oled_frame::{
     OledPresentationMetrics, OledRuntimeErrorMetadata, OLED_FRAME_BYTES, OLED_HEIGHT, OLED_WIDTH,
 };
 use crate::protocol::{
-    RunnerMessage, RuntimeErrorCode, RuntimeErrorDomain, RuntimeErrorMetadata, RuntimeOperation,
-    RuntimeRecovery,
+    HostMessage, RunnerMessage, RuntimeErrorCode, RuntimeErrorDomain, RuntimeErrorMetadata,
+    RuntimeOperation, RuntimeRecovery, RuntimeStoreResult,
 };
 use serde_json::Value;
 use std::time::{Duration, Instant};
@@ -222,14 +222,18 @@ impl PlaybackRuntime {
         metrics: RuntimePresentationMetrics,
         now: Instant,
     ) -> RuntimeIngest {
+        self.observe_audio_misses(metrics.audio_misses);
+        let mut output = RuntimeIngest::default();
+        if std::mem::take(&mut self.audio_miss_unshown) {
+            output.follow_ups.push(audio_overload_message());
+        }
         let normalized = self.oled.normalize_metrics(metrics, now);
         if normalized == self.oled.normalized_metrics {
-            return RuntimeIngest::default();
+            return output;
         }
         self.oled.normalized_metrics = normalized;
         self.refresh_presented_snapshot();
         self.refresh_presented_status();
-        let mut output = RuntimeIngest::default();
         self.append_presentations(&mut output);
         output
     }
@@ -239,12 +243,27 @@ impl PlaybackRuntime {
         metrics: RuntimePresentationMetrics,
         now: Instant,
     ) -> bool {
+        self.observe_audio_misses(metrics.audio_misses);
         let normalized = self.oled.normalize_metrics(metrics, now);
         if normalized == self.oled.normalized_metrics {
-            return false;
+            return self.audio_miss_unshown;
         }
         self.oled.normalized_metrics = normalized;
         true
+    }
+
+    /// A new engine counts from 0 again, so any change to a non-zero count is a new miss.
+    fn observe_audio_misses(&mut self, misses: u32) {
+        if misses != self.audio_misses {
+            self.audio_misses = misses;
+            self.audio_miss_unshown |= misses > 0;
+        }
+    }
+}
+
+pub(super) fn audio_overload_message() -> HostMessage {
+    HostMessage::RuntimeResult {
+        result: RuntimeStoreResult::AudioOverload,
     }
 }
 

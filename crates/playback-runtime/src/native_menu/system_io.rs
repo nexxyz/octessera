@@ -42,11 +42,11 @@ pub(super) fn audio_group(config: &NativeMenuConfig, host_role: bool) -> NativeM
         ));
     }
     children.push(enum_item(
-        "Polyphony",
+        "CPU Guard",
         "sound.voiceStealingMode",
         vec![
-            "fixed12",
-            "fixed16",
+            "fixed32",
+            "fixed64",
             "auto-soft",
             "auto-balanced",
             "auto-hard",
@@ -54,8 +54,8 @@ pub(super) fn audio_group(config: &NativeMenuConfig, host_role: bool) -> NativeM
         ],
         selected_index(
             &[
-                "fixed12",
-                "fixed16",
+                "fixed32",
+                "fixed64",
                 "auto-soft",
                 "auto-balanced",
                 "auto-hard",

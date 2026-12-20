@@ -5,7 +5,7 @@ use crate::synth::DrumSound;
 fn normalizes_shared_config_and_preserves_sample_paths() {
     let config = normalize_audio_config(&serde_json::json!({
         "masterVolume": 81,
-        "voiceStealingMode": "fixed12",
+        "voiceStealingMode": "fixed32",
         "instruments": [{
             "type": "sampler",
             "sample": { "slots": [{ "path": "kits/kick.wav" }] }
@@ -15,7 +15,7 @@ fn normalizes_shared_config_and_preserves_sample_paths() {
     .unwrap();
 
     assert_eq!(config.master_volume, 81.0);
-    assert_eq!(config.voice_stealing_mode, Some(VoiceStealingMode::Fixed12));
+    assert_eq!(config.voice_stealing_mode, Some(VoiceStealingMode::Fixed32));
     assert_eq!(
         config.instruments[0].active_sample().unwrap().slots[0],
         Some("kits/kick.wav".into())

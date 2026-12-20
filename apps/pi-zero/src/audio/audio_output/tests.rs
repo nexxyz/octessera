@@ -61,7 +61,7 @@ fn raspberry_dsp_profiles_select_the_authoritative_audio_geometry() {
         latency.auto_start_loads,
         realtime_engine::synth::AutoStartLoads {
             soft_start: 0.76,
-            balanced_start: 0.70,
+            balanced_start: 0.66,
             hard_start: 0.62,
         }
     );
@@ -77,7 +77,7 @@ fn raspberry_dsp_profiles_select_the_authoritative_audio_geometry() {
         capacity.auto_start_loads,
         realtime_engine::synth::AutoStartLoads {
             soft_start: 0.70,
-            balanced_start: 0.64,
+            balanced_start: 0.60,
             hard_start: 0.56,
         }
     );
@@ -97,7 +97,7 @@ fn orange_dsp_profiles_select_the_authoritative_audio_geometry() {
         latency.auto_start_loads,
         realtime_engine::synth::AutoStartLoads {
             soft_start: 0.86,
-            balanced_start: 0.80,
+            balanced_start: 0.76,
             hard_start: 0.72,
         }
     );
@@ -113,7 +113,7 @@ fn orange_dsp_profiles_select_the_authoritative_audio_geometry() {
         capacity.auto_start_loads,
         realtime_engine::synth::AutoStartLoads {
             soft_start: 0.70,
-            balanced_start: 0.64,
+            balanced_start: 0.60,
             hard_start: 0.56,
         }
     );

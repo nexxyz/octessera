@@ -143,6 +143,8 @@ impl SynthEngine {
         &mut self,
         outputs: [&RoutingTreeOutputBlock; 2],
     ) {
+        self.routing_tree_sounding_voices =
+            outputs.iter().map(|output| output.sounding_voices).sum();
         self.routing_tree_profile = SynthProfileSnapshot {
             active_synth_voices: outputs
                 .iter()

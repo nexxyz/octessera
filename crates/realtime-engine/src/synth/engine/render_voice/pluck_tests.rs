@@ -165,7 +165,7 @@ fn pluck_type_switch_retires_the_old_string_voice() {
 fn pluck_stolen_ring_does_not_leak_prior_voice_samples() {
     let cfg = PluckConfig::default();
     let mut reused = pluck_engine(cfg, 44_100);
-    reused.set_voice_stealing_mode(VoiceStealingMode::Fixed16);
+    reused.set_voice_stealing_mode(VoiceStealingMode::Fixed64);
     for note in 60..(60 + SLOT_MAX_VOICES_DEFAULT as u8) {
         reused.note_on(0, note, 120, 10_000);
     }

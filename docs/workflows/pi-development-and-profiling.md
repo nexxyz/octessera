@@ -225,10 +225,10 @@ tools/pi/board-timing-smoke.sh opi "$OrangeTarget" target/orange-pi-cross-diagno
   `pi-ui-profile` windows in the journal.
   - The smoke clones the board's own patch, so set it up on the board first and
     put it back afterwards: a Keys layer with Link events enabled on the active
-    layer (or the probe reports `probe_silent`), and Polyphony `none` (confirm
+    layer (or the probe reports `probe_silent`), and CPU Guard `Off` (`none`; confirm
     its dialog), so stealing does not hide the limit. Even with `none` each load
     slot keeps to its Max Voices, so raise them (up to 64) for a ramp that should
-    reach the 256-voice pool; with Polyphony on an Auto mode the same ramp shows
+    reach the 256-voice pool; with CPU Guard on an Auto mode the same ramp shows
     the budget holding the board below its limit.
   - For the heavy case add `OCTESSERA_TIMING_HEAVY=1`: the payload runs
     `tools/pi/heavy-load-patch.py` on the cloned patch, so every bus plays Delay,
@@ -245,8 +245,8 @@ tools/pi/board-timing-smoke.sh opi "$OrangeTarget" target/orange-pi-cross-diagno
     `-` in Latency), `voices_peak_block` (voices in the slowest block),
     `voices_median` and `voices_max` (sounding voices across the second's load
     statuses), `budget_min` and `budget` (the lowest and the last voice count
-    Polyphony allowed; 256, the pool, under `none` and while an Auto mode has
-    room) and `missed` (worker deadline misses in that second). Run the ramp with an Auto Polyphony mode
+    CPU Guard allowed; 256, the pool, under `none` and while an Auto mode has
+    room) and `missed` (worker deadline misses in that second). Run the ramp with an Auto CPU Guard mode
     to see the budget follow the load.
   - On any other active layer the probe press changes the patch (on Life it
     toggles tile (0,0) and soon breaks the oscillator, so the background load

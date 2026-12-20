@@ -28,7 +28,7 @@ fn deterministic_voice_pool_stress_preserves_invariants() {
         None,
     );
     engine.set_sample_banks(vec![sample_bank(); INSTRUMENT_SLOT_COUNT]);
-    engine.set_voice_stealing_mode(VoiceStealingMode::Fixed12);
+    engine.set_voice_stealing_mode(VoiceStealingMode::Fixed32);
 
     for round in 0..24 {
         for step in 0..24 {

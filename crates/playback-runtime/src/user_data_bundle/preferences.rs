@@ -1,6 +1,8 @@
 use super::{UserPreferenceDelta, Value};
 use crate::native_runner::system_scalars::{system_scalar, system_scalar_keys};
-use crate::native_runner::{is_retired_system_setting, validate_user_data_config_payload};
+use crate::native_runner::{
+    is_retired_system_setting, raise_old_fixed_voice_caps, validate_user_data_config_payload,
+};
 use serde_json::Map;
 use std::collections::BTreeMap;
 
@@ -115,6 +117,7 @@ pub(super) fn apply(
         }
         merge_value(runtime.entry(key.clone()).or_insert(Value::Null), &value);
     }
+    raise_old_fixed_voice_caps(&mut output);
     validate_user_data_config_payload(&output)?;
     Ok(output)
 }

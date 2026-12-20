@@ -362,6 +362,11 @@ impl EngineSource {
         }
     }
 
+    /// The output ran dry: Auto Polyphony takes it as an overload, like a missed quantum.
+    pub fn note_output_underrun(&mut self) {
+        self.engine.note_audio_miss();
+    }
+
     pub fn set_load_status_tx(&mut self, load_tx: Option<AudioLoadStatusSender>) {
         self.load_tx = load_tx;
     }

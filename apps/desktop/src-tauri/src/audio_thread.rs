@@ -184,6 +184,7 @@ pub(crate) fn spawn_load_listener(
                     worker_utilization: status.worker_utilization,
                     missed_quantum_flash: status.missed_quantum_flash,
                     output_clipped: status.output_clipped,
+                    audio_misses: status.audio_misses,
                 },
             ));
             let _ = app_handle.emit(

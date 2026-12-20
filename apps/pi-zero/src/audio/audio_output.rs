@@ -17,6 +17,7 @@ mod jack_stream;
 mod jack_stream_service;
 #[cfg(test)]
 mod jack_stream_tests;
+mod output_underrun;
 #[cfg(feature = "profiling")]
 mod voice_load_log;
 use audio_output_open::open_jack_sink;

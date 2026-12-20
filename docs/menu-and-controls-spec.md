@@ -1126,9 +1126,9 @@ behavior primary red), so a mute never reads as a section color.
    `Data may have` / `changed. Old data` / `kept as a backup.` / `Close` when the archive stays.
 6. System info and help. On the boards, Sys. Info shows `IP: unavailable` and `MAC: unavailable`
    unless `wlan0` is up with a carrier (associated) and holds a usable IPv4 address. The
-   `Samples missing`, `SD card repaired` and `Loaded leniently` popups are help popups;
-   `Samples missing` outranks the other two (see the SD2 samples and lenient load rules under
-   save/load).
+   `Samples missing`, `SD card repaired`, `Loaded leniently` and `Audio Overload` popups are
+   help popups; `Samples missing` outranks the other three (see the SD2 samples and lenient load
+   rules under save/load).
 7. A Shape signal view or the performance view, then the menu, with the footer. Context toasts
    never change LED overlay priority.
 
@@ -1910,6 +1910,15 @@ is one of the keys under test.
   Saves`. `Save Default`, a preset save, or turning Auto Save back on writes the
   defaults over those fields; nothing else is refused. The popup ranks below `Samples missing`
   like `SD card repaired`.
+- The first audio underrun or missed render block after a patch load (or after a CPU Guard or
+  Perf. Mode change) opens the `Audio Overload` help popup, once, not on every miss. Main turn
+  scrolls it, Main press or Back closes it, and playback and the grid keep going. With CPU Guard
+  on Light or Medium the body reads `CPU limit reached, so the quietest notes were cut. Try
+  fewer effects or notes at once, or System > Audio > CPU Guard > Strong to cut earlier.`; on
+  Strong `CPU limit reached, so the quietest notes were cut. Try fewer effects or notes at once,
+  or lower Max Voices in Shape > I1-I8.`; on Max 32, Max 64 or Off `CPU limit reached. CPU
+  Guard Medium or Strong cuts the quietest notes to keep the sound clean.`
+  ([System audio](menu-tree/system.md#audio) has the reaction rules.)
 - Named presets are portable patch files. Loading one applies musical patch state only and keeps
   local settings such as brightness, MIDI ports/sync, USB, HDMI, recording settings, audio buffer,
   Auto Save/Backups, and sample favorites. Aux bindings travel with the patch, whatever they target.
@@ -1950,7 +1959,7 @@ Some ownership decisions do not follow the menu headings:
 | Control or data | Owner | Note |
 | --- | --- | --- |
 | Build worlds, saved grids and Looper events; Link mappings, scale, probability, tempo and swing; Shape instruments, mixer and FX; persistent Play FX and XY | Musical patch | Held notes, transport phase and live gestures are never saved. |
-| System output route, global MIDI ports, sync, Send MIDI, Notes In and Notes Thru, USB roles, audio buffer/optimization, Polyphony (`voiceStealingMode`), master volume, display/HDMI, Auto Save/Backups policy, recording limits | System settings | Device paths and ports stay local. A MIDI instrument's channel and note settings still travel with the patch. |
+| System output route, global MIDI ports, sync, Send MIDI, Notes In and Notes Thru, USB roles, audio buffer/optimization, CPU Guard (`voiceStealingMode`), master volume, display/HDMI, Auto Save/Backups policy, recording limits | System settings | Device paths and ports stay local. A MIDI instrument's channel and note settings still travel with the patch. |
 | Link → Mappings → Aux Mappings, including Shift | Musical patch | Every binding travels with the patch. None targets a System setting or action; a saved one that did loads cleared. |
 | Shape sample-browser favorites | System settings | Bookmarks are local; assigned sample IDs are musical. |
 | Active layer, behavior and Play-page selection | Musical patch | The saved initial focus, not live transport state. |
@@ -2312,20 +2321,20 @@ Keys (instruments in either Note Mode):
   that keeps a sine within 1 dB cuts its second harmonic by more than 8 dB. Plucked
   copies from their own pluck noise (the same on every render). All copies sit at the slot's pan:
   width comes from a Chorus or a bus's own spread. The copies are voices of the slot's Max Voices
-  and of Polyphony's budget: at 4 Voices two notes fill a slot at the default 8 Max Voices, and a
+  and of CPU Guard's budget: at 4 Voices two notes fill a slot at the default 8 Max Voices, and a
   bigger chord steals older notes as any note does. A steal takes all of a note's copies together, and a note
-  sounds all its copies or none (with Voice Stealing off, a note that cannot fit every copy is
+  sounds all its copies or none (with CPU Guard off, a note that cannot fit every copy is
   dropped). Vibrato, Glide and Bend move every copy. Glide Time 0 and Voices 1 leave the slot
   sounding exactly as without them.
 - `Max Voices` (Synth, FM, Plucked, Drum, Sampler; `instruments.N.maxVoices`, 1..64, default 8,
   saved with the patch) is the most voices the slot sounds at once, Unison copies included, in
-  every Polyphony mode: 8 plays a row of tiles, 64 the whole grid, 1 plays mono. A note past it
+  every CPU Guard mode: 8 plays a row of tiles, 64 the whole grid, 1 plays mono. A note past it
   fades the slot's quietest voice (all of a note's copies together); lowering it, from the menu or
   a binding (a stepped target), fades the excess at once. A note's Unison copies always fit: the
   limit is never below the copies of the note being placed or of the largest note still sounding,
-  so 1 stays mono, each new note with all its copies taking over from the last. It is the first of two layers of
-  limits: a voice then also has to fit Polyphony's device budget (System > Audio), and the
-  engine's 256-voice pools are the last limit. Choosing Polyphony `None` opens `Confirm None`
+  so 1 stays mono, each new note with all its copies taking over from the last. It is the
+  first of two layers of limits: a voice then also has to fit CPU Guard's device budget (System > Audio), and the
+  engine's 256-voice pools are the last limit. Choosing CPU Guard `Off` opens `Confirm Off`
   first ([System confirmations](menu-tree/system.md#confirmations)).
 - The runtime still passes a note-off to the engine and MIDI out only while its note sounds on
   that lane (held, or inside its Gate), so a note-off after a One-Shot note ended on its own sends

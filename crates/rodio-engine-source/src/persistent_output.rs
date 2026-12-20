@@ -283,6 +283,7 @@ impl EngineSource {
         match disposition {
             SourceWorkerRenderDisposition::Fresh => persistent_output.fresh(*block_frames, buf),
             SourceWorkerRenderDisposition::NewlyMissed => {
+                engine.note_audio_miss();
                 persistent_output.deadline_miss(*sample_rate, *block_frames, buf)
             }
             SourceWorkerRenderDisposition::Recovering => persistent_output.recovery_silence(buf),

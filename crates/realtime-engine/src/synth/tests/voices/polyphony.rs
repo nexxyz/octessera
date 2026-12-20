@@ -48,16 +48,18 @@ fn render_ms(engine: &mut SynthEngine, ms: usize) {
 #[test]
 fn fixed_polyphony_counts_sampler_voices_with_the_synth_voices() {
     for (mode, budget) in [
-        (VoiceStealingMode::Fixed12, 12),
-        (VoiceStealingMode::Fixed16, 16),
+        (VoiceStealingMode::Fixed32, 32),
+        (VoiceStealingMode::Fixed64, 64),
     ] {
         let mut engine = mixed_engine(mode);
-        for note in 0..SLOT_MAX_VOICES_DEFAULT {
-            engine.note_on(0, 48 + note as u8, 100, 60_000);
+        for slot in [0, 4, 5, 6, 7] {
+            engine.set_glide_unison_param(slot, crate::synth::GlideUnisonParamId::MaxVoices, 16.0);
         }
-        for note in 0..SLOT_MAX_VOICES_DEFAULT {
-            engine.note_on(4, 36 + note as u8, 100, 60_000);
-            engine.note_on(5, 36 + note as u8, 100, 60_000);
+        for note in 0..16 {
+            engine.note_on(0, 48 + note as u8, 100, 60_000);
+            for slot in 4..8 {
+                engine.note_on(slot, 36 + note as u8, 100, 60_000);
+            }
         }
         engine.render_through_steal_fades();
         assert_eq!(sounding_total(&engine), budget, "{mode:?}");
@@ -92,7 +94,7 @@ fn a_full_sampler_steals_a_releasing_voice_before_an_older_held_one() {
 /// headroom, so a synth voice makes way.
 #[test]
 fn a_steal_takes_the_voice_that_plays_quietest_through_its_slot_gain() {
-    let mut engine = mixed_engine(VoiceStealingMode::Fixed12);
+    let mut engine = mixed_engine(VoiceStealingMode::Fixed32);
     let mut bank = SampleBankConfig {
         gain_pct: 100.0,
         ..SampleBankConfig::default()
@@ -126,18 +128,18 @@ fn a_steal_takes_the_voice_that_plays_quietest_through_its_slot_gain() {
         }),
         None,
     );
-    for note in 0..3 {
+    for note in 0..8 {
         engine.note_on(0, 60 + note, 127, 60_000);
-        for slot in 4..7 {
+        for slot in 2..5 {
             engine.note_on(slot, 36 + note, 127, 60_000);
         }
     }
     render_ms(&mut engine, 100);
     engine.note_on(7, 50, 127, 60_000);
     engine.render_through_steal_fades();
-    assert_eq!(engine.active_voice_count_for_slot(0), 2);
-    for slot in 4..7 {
-        assert_eq!(engine.active_sample_voice_count_for_slot(slot), 3);
+    assert_eq!(engine.active_voice_count_for_slot(0), 7);
+    for slot in 2..5 {
+        assert_eq!(engine.active_sample_voice_count_for_slot(slot), 8);
     }
 }
 

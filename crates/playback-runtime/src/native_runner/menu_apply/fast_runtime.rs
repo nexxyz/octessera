@@ -425,7 +425,7 @@ impl NativeRunner {
         true
     }
 
-    /// Polyphony None, which turns off the load protection, only plays after its dialog; the
+    /// CPU Guard Off, which turns off the load protection, only plays after its dialog; the
     /// dialog closed the row's edit, so System saves here.
     pub(in crate::native_runner) fn set_polyphony_none(&mut self) {
         self.menu.set_enum_value_for_key(
@@ -438,6 +438,7 @@ impl NativeRunner {
 
     fn set_voice_stealing_mode(&mut self, mode: VoiceStealingMode) {
         if value_changed(&mut self.voice_stealing_mode, mode) {
+            self.rearm_audio_overload_notice();
             self.commit_full_configuration_runtime_plan();
             self.mark_system_dirty();
         }

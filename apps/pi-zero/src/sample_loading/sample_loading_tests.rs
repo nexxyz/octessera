@@ -6,7 +6,7 @@ use realtime_engine::synth::{normalize_audio_config, FxBusSlotConfig};
 fn pi_uses_shared_audio_normalization_and_preserves_sample_paths() {
     let config = normalize_audio_config(&serde_json::json!({
         "masterVolume": 81,
-        "voiceStealingMode": "fixed12",
+        "voiceStealingMode": "fixed32",
         "instruments": [{
             "type": "sampler",
             "sample": { "slots": [{ "path": "samples/kick.wav" }] }

@@ -4,6 +4,7 @@ use super::super::source_worker::lifecycle::OwnerEnvelope;
 use super::worker::{RoutingTreeOwnerData, RoutingTreeWorkerContext};
 use crate::synth::tempo_clock::Beat;
 use crate::synth::types::BUS_COUNT;
+use crate::synth::voice_pool::PooledVoice;
 
 pub(super) fn stage_components(
     owner: &mut OwnerEnvelope,
@@ -85,6 +86,17 @@ pub(super) fn stage_components(
         .as_ref()
         .map(|bank| bank.sample.iter().filter(|voice| voice.active).count())
         .unwrap_or(0);
+    routing.output.sounding_voices = routing.source_bank.as_ref().map_or(0, |bank| {
+        bank.synth
+            .iter()
+            .filter(|voice| is_sounding(*voice))
+            .count()
+            + bank
+                .sample
+                .iter()
+                .filter(|voice| is_sounding(*voice))
+                .count()
+    });
     routing.output.active_preview_sample_voices = routing
         .preview_sample_voices
         .iter()
@@ -98,4 +110,8 @@ pub(super) fn stage_components(
         .map(|chain| chain.active_slot_count)
         .sum();
     Ok(executed_cost)
+}
+
+fn is_sounding(voice: &impl PooledVoice) -> bool {
+    voice.is_active() && !voice.declick().is_fading()
 }

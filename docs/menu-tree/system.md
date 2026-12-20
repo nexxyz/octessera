@@ -37,7 +37,7 @@ System
 │   ├── USB Audio: [on | off]            ← Raspberry and Orange; hidden in Raspberry Host; applies live
 │   ├── HDMI Audio: [on | off]           ← Raspberry and Orange; applies live
 │   ├── Perf. Mode: [latency | capacity] ← Raspberry and Orange; shown as Lat | Cap; restart-sensitive
-│   ├── Polyphony: [fixed12 | fixed16 | auto-soft | auto-balanced | auto-hard | none]  ← shown as 12 | 16 | Soft | Bal | Hard | None
+│   ├── CPU Guard: [fixed32 | fixed64 | auto-soft | auto-balanced | auto-hard | none]  ← shown as Max 32 | Max 64 | Light | Medium | Strong | Off
 │   └── Engine (group)
 │       ├── CPU Warn: [70 | 75 | 80 | 85 | 90 | 95]  default 85
 │       └── Bus Idle: [exact | -140 | -120 | -100 | -80]  ← exact shown as Exact;  default -120
@@ -129,24 +129,24 @@ Conditional branches:
 
 ```
 Desktop
-  Audio: Master Vol; Polyphony; Engine (CPU Warn, Bus Idle)
+  Audio: Master Vol; CPU Guard; Engine (CPU Warn, Bus Idle)
   MIDI: MIDI Active; Send MIDI; Notes In; Notes Thru; In Transp.; MIDI Host (MIDI Out, MIDI In); Sync / Clock
   Display: Ghost Tiles … Button Bright; no HDMI Video
 
 Orange
-  Audio: Master Vol; USB Audio; HDMI Audio; Perf. Mode; Polyphony; Engine (CPU Warn, Bus Idle)
+  Audio: Master Vol; USB Audio; HDMI Audio; Perf. Mode; CPU Guard; Engine (CPU Warn, Bus Idle)
   MIDI: MIDI Active; Send MIDI; Notes In; Notes Thru; In Transp.; MIDI Host (MIDI Out, MIDI In); USB MIDI; Sync / Clock
   Connections: Wi-Fi (Wi-Fi, Setup Portal); Bluetooth; SD Card 2 (Start Transfer, Stop Transfer)
   Display: Ghost Tiles … Button Bright; HDMI Video (Mode; Bars per Cycle when cycle-behaviors; Grid Lines)
 
 Raspberry Gadget
-  Audio: Master Vol; USB Audio; HDMI Audio; Perf. Mode; Polyphony; Engine (CPU Warn, Bus Idle)
+  Audio: Master Vol; USB Audio; HDMI Audio; Perf. Mode; CPU Guard; Engine (CPU Warn, Bus Idle)
   MIDI: MIDI Active; Send MIDI; Notes In; Notes Thru; In Transp.; USB MIDI; Sync / Clock
   Connections: Wi-Fi (Wi-Fi, Setup Portal); Bluetooth; SD Card 2 (Start Transfer, Stop Transfer); USB Role
   Display: Ghost Tiles … Button Bright; HDMI Video
 
 Raspberry Host
-  Audio: Master Vol; HDMI Audio; Perf. Mode; Polyphony; Engine (CPU Warn, Bus Idle)
+  Audio: Master Vol; HDMI Audio; Perf. Mode; CPU Guard; Engine (CPU Warn, Bus Idle)
   MIDI: MIDI Active; Send MIDI; Notes In; Notes Thru; In Transp.; MIDI Host (MIDI Out, MIDI In); Sync / Clock
   Connections: Wi-Fi (Wi-Fi, Setup Portal); Bluetooth; SD Card 2 (Stop Transfer); USB Role
   Display: Ghost Tiles … Button Bright; HDMI Video
@@ -187,7 +187,7 @@ nothing changes until Confirm.
 | Reset > Factory System | `Confirm Reset` | `Put device settings back to factory? Patches and presets stay. Then it asks to restart.` |
 | Reset > Factory Patch | `Confirm Load` | `Load the factory patch? Unsaved changes are lost. Device settings stay.` (with Auto Save on: `It replaces your saved patch. Save As first to keep it.`) |
 | Panic | `Confirm Panic` | `Send MIDI panic?` |
-| Audio > Polyphony > None | `Confirm None` | `No voice stealing: a heavy patch can overload the audio. Turn it off?`; Cancel leaves Polyphony where it was. Leaving None asks nothing. |
+| Audio > CPU Guard > Off | `Confirm Off` | `CPU Guard off: a heavy patch can overload the audio. Turn it off?`; Cancel leaves CPU Guard where it was. Leaving Off asks nothing. |
 | Reboot / Shutdown | `Confirm Reboot` / `Confirm Shutdown` | `Reboot Octessera?` / `Shut down Octessera?` |
 
 Refresh List, Updates > Check, Backup / Restore, Sys. Info, Basic Help,
@@ -223,31 +223,65 @@ Live Show Mode > End, MIDI port rows, and Bluetooth rows run without confirmatio
   boards, never replacements. HDMI audio is separate from HDMI video. Simultaneous physical outputs
   run on independent clocks and can drift or echo; they are not sample-aligned.
 - `Perf. Mode` persists `runtimeConfig.sound.optimizeFor` as `latency` or `capacity` and shows the
-  compact values `Lat` and `Cap`. It also sets the loads where Auto Polyphony starts shedding
+  compact values `Lat` and `Cap`. It also sets the loads where CPU Guard starts shedding
   (below); it changes no voice or FX limit. Desktop hides it and plays as an Orange in Latency.
-- `Polyphony` stores `sound.voiceStealingMode` in System, not with the patch, and is no mapping
+- `CPU Guard` stores `sound.voiceStealingMode` in System, not with the patch, and is no mapping
   target. A voice plays only if it passes two layers of limits, in this order: its instrument's
-  `Max Voices` (Shape, 1..64, default 8; each Unison copy is one voice), then Polyphony's device
+  `Max Voices` (Shape, 1..64, default 8; each Unison copy is one voice), then CPU Guard's device
   budget, which counts Synth, FM, Plucked, Drum and Sampler voices together. Behind both sits the
-  engine's pool, 256 synth and 256 sample voices, the last limit. `12` and `16` are fixed budgets.
-  An Auto mode plays as many voices as the load allows, up to the pool. It follows the render
-  load, on the Pi's two-core render the busier render core's share of each block: Soft, Bal and
-  Hard start shedding above a render share of 0.76, 0.70 and 0.62 on a Raspberry in Latency, 0.86,
-  0.80 and 0.72 on an Orange (and the desktop) in Latency, and 0.70, 0.64 and 0.56 on Capacity's
-  workers on both boards, each below where that board and mode first underran or missed quanta.
-  Overload is read from the blocks just rendered, so a sudden burst is cut in full once two
-  blocks in a row run over (a single slow block cuts nothing): above its start load the budget
+  engine's pool, 256 synth and 256 sample voices, the last limit. `Max 32` and `Max 64`
+  (`fixed32`, `fixed64`) are fixed budgets that ignore the load; a System saved with the older
+  `fixed12` or `fixed16` loads at `fixed32`. An Auto mode (`Light`, `Medium`, `Strong`) plays as
+  many voices as the load allows, up to the pool. It follows the render load, on the Pi's
+  two-core render the busier render core's share of each block. Light, Medium
+  and Strong start shedding above a render share of:
+
+  | Start load | Light | Medium | Strong |
+  | --- | --- | --- | --- |
+  | Raspberry, Latency | 0.76 | 0.66 | 0.62 |
+  | Orange (and the desktop), Latency | 0.86 | 0.76 | 0.72 |
+  | Capacity, both boards | 0.70 | 0.60 | 0.56 |
+
+  Each sits below where that board and mode first underran or missed quanta. In Latency the load
+  is read from the blocks just rendered: once two blocks in a row run over, a burst is cut within
+  those two blocks. A single slow block usually cuts little or nothing, though the smoothed load
+  can still move by about 0.1 to 0.17 on one clamped block. Above its start load the budget
   drops to the voices sounding when the load went over, times start load over load (a load a
-  quarter over its start keeps 80 % of them), drops again while the load still climbs, and again after half a second if it stays over; it never drops below 8. The
-  excess starts fading on the next block in Latency and on the desktop, and in Capacity on the
-  next block the workers start, one block later because they render a block ahead. Once the
-  smoothed load is 0.08 under the start it grows back by a sixteenth every quarter second. FX
-  count toward the load too: if the FX alone, with nothing playing, sit above the start load, an
-  Auto mode stays at its floor of 8 voices until the FX get lighter. Every steal takes the quietest voice first: a releasing one before a held one, a
-  note under 30 ms old last, the oldest of equals. `None` sheds nothing for load: only each
+  quarter over its start keeps 80 % of them), drops again while the load still climbs, and
+  again after half a second if it stays over; it never drops below 8. The excess starts fading
+  on the next block in Latency and on the desktop. In Capacity the load follows the render
+  workers' utilization averaged over about 250 ms, so there is no faster load cut there; the
+  excess fades on the next block the workers start, one block later because they render a
+  block ahead. Once the smoothed load is 0.08 under the start it grows back by a sixteenth
+  every quarter second. FX count toward the load too: if the FX alone, with nothing playing,
+  sit above the start load, an Auto mode stays at its floor of 8 voices until the FX get
+  lighter.
+
+  Auto also reacts to misses. In every Auto mode, whatever the load, an audio underrun (Latency)
+  or a missed render quantum (Capacity) counts as an overload. It cuts at once to 7/8 of the
+  voices sounding (at least 2 fewer, never under the floor of 8). A second miss within half a
+  second of a miss cut only teaches; misses after that cut again. Each miss also lowers that
+  engine's start load to the settled load at the miss minus 0.04 (never under 0.40, never above
+  the mode's start), so the patch gets shed earlier from then on. The learned start creeps back
+  by 0.01 every 10 seconds without a miss, until it is the mode's start again. It is not saved
+  anywhere: a patch load (or any other change that rebuilds the sound), a CPU Guard change (which
+  also restarts the budget from the whole pool) and a Perf. Mode change (a new engine) all
+  forget it, and the patch relearns it if it needs to. `Max 32`, `Max 64` and `Off` ignore misses.
+
+  The first underrun or missed block after a patch load (or after a CPU Guard or Perf. Mode
+  change) opens the `Audio Overload` popup, once, not on every miss. It is a scrollable notice
+  like `Loaded leniently`: the main encoder scrolls it, Main or Back closes it, and playback and
+  the grid keep going. On `Light` or `Medium` its body reads
+  `CPU limit reached, so the quietest notes were cut. Try fewer effects or notes at once, or System > Audio > CPU Guard > Strong to cut earlier.`
+  On `Strong` it reads `CPU limit reached, so the quietest notes were cut. Try fewer effects or notes at once, or lower Max Voices in Shape > I1-I8.`
+  On `Max 32`, `Max 64` or `Off`, which cut nothing for the miss, it reads
+  `CPU limit reached. CPU Guard Medium or Strong cuts the quietest notes to keep the sound clean.`
+
+  Every steal takes the quietest voice first: a releasing one before a held one, a
+  note under 30 ms old last, the oldest of equals. `Off` sheds nothing for load: only each
   instrument's Max Voices holds, stealing within the instrument, and a new note drops once its
-  pool is full, so a heavy patch can overload the audio. Choosing `None` on the row asks first
-  (`Confirm None`, see [Confirmations](#confirmations)); Cancel keeps the previous mode. A System
+  pool is full, so a heavy patch can overload the audio. Choosing `Off` on the row asks first
+  (`Confirm Off`, see [Confirmations](#confirmations)); Cancel keeps the previous mode. A System
   loaded with `none` plays it without asking. A patch saved before 0.9.4 still carries it; loading
   drops it, and a System document saved before then starts at `auto-balanced`.
 - `Engine > CPU Warn` persists `runtimeConfig.dsp.workerWarningThreshold` and `Bus Idle` persists
@@ -665,7 +699,7 @@ Board-only (Raspberry and Orange); desktop reports it as board-only.
   every instrument slot empty) the way any patch loads, regenerates the preset draft name, marks the patch dirty for autosave, and keeps device/user
   preferences: every `Display` row (ghost tiles, Num Style,
   fonts, Home Visual, View on Back/at Boot, timers, brightness, HDMI Video), Auto Map, Aux Prio., Auto/Manual Hints, master volume, Auto Save/Backups, MIDI
-  setup/status/sync, sync source, audio output buffer frames, Polyphony, sample favorites, and
+  setup/status/sync, sync source, audio output buffer frames, CPU Guard, sample favorites, and
   the preset name list. Link's `Vel Scale` (100) and `Vel Curve` (linear) return to their
   defaults. Aux bindings belong to the patch, so
   all of them are cleared.

@@ -64,8 +64,8 @@ impl NativeRunner {
                 ),
                 PlatformAction::MidiPanic => ("Confirm Panic", "Send MIDI panic?".into()),
                 PlatformAction::PolyphonyNone => (
-                    "Confirm None",
-                    "No voice stealing: a heavy patch can overload the audio. Turn it off?".into(),
+                    "Confirm Off",
+                    "CPU Guard off: a heavy patch can overload the audio. Turn it off?".into(),
                 ),
                 PlatformAction::SystemReboot => ("Confirm Reboot", "Reboot Octessera?".into()),
                 PlatformAction::SystemShutdown => {

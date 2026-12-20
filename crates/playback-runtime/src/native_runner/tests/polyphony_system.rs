@@ -1,5 +1,5 @@
-//! Polyphony is a System setting: System saves it, a patch load keeps it, and nothing maps it.
-//! None turns off the load protection, so the row asks before it switches to None.
+//! CPU Guard is a System setting: System saves it, a patch load keeps it, and nothing maps it.
+//! Off turns off the load protection, so the row asks before it switches to Off.
 
 use super::audio_restart_persistence::{press, turn};
 use super::*;
@@ -47,7 +47,7 @@ fn a_patch_saved_with_polyphony_loads_and_keeps_the_system_value() {
 #[test]
 fn a_system_saved_without_polyphony_loads_at_auto_balanced() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-    runner.voice_stealing_mode = VoiceStealingMode::Fixed12;
+    runner.voice_stealing_mode = VoiceStealingMode::Fixed32;
     let mut old = documents(&runner);
     old.system["runtimeConfig"]["sound"]
         .as_object_mut()
@@ -97,7 +97,7 @@ fn saved_system_modes(messages: &[RunnerMessage]) -> Vec<Value> {
         .collect()
 }
 
-/// Turns the Polyphony row from Bal to None and commits it: the row asks first.
+/// Turns the CPU Guard row from Medium to Off and commits it: the row asks first.
 fn choose_none(runner: &mut NativeRunner) -> Vec<RunnerMessage> {
     assert!(runner.menu.focus_item_key("sound.voiceStealingMode"));
     press(runner);
@@ -109,7 +109,7 @@ fn choose_none(runner: &mut NativeRunner) -> Vec<RunnerMessage> {
         .confirm_dialog
         .as_ref()
         .expect("None asks first");
-    assert_eq!(dialog.title, "Confirm None");
+    assert_eq!(dialog.title, "Confirm Off");
     assert_eq!(dialog.options, ["Cancel", "Confirm"]);
     assert_eq!(
         runner
@@ -168,6 +168,23 @@ fn confirming_none_plays_it_and_saves_it_with_system() {
     );
     assert_eq!(runner.voice_stealing_mode, VoiceStealingMode::AutoHard);
     assert_eq!(saved_system_modes(&left), [json!("auto-hard")]);
+}
+
+#[test]
+fn a_system_saved_with_the_old_fixed_12_or_16_loads_at_32_voices() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    for old_mode in ["fixed12", "fixed16"] {
+        let mut saved = documents(&runner);
+        saved.system["runtimeConfig"]["sound"]["voiceStealingMode"] = json!(old_mode);
+        let full = compose_system_patch_documents(&saved.system, &saved.patch).unwrap();
+        runner.apply_config_payload(full).unwrap();
+
+        assert_eq!(runner.voice_stealing_mode, VoiceStealingMode::Fixed32);
+        assert_eq!(
+            documents(&runner).system["runtimeConfig"]["sound"]["voiceStealingMode"],
+            json!("fixed32")
+        );
+    }
 }
 
 #[test]

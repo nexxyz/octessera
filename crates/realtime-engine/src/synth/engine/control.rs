@@ -72,6 +72,7 @@ impl SynthEngine {
             peak: BlockPeak::default(),
             sounding_voices: self.sounding_voices(),
             voice_budget: self.global_voice_budget(),
+            audio_misses: self.audio_misses,
         }
     }
 

@@ -52,6 +52,7 @@ mod audio_config_revisions;
 mod audio_io_settings;
 mod audio_optimization;
 mod audio_outputs;
+mod audio_overload;
 mod aux_auto_map;
 mod aux_binding_payload_apply;
 mod aux_generated_behavior_turn;
@@ -240,7 +241,7 @@ mod velocity_curve;
 mod xy_smoothing;
 
 use crate::{clean_preset_name, fresh_preset_name};
-pub(crate) use added_config_keys::with_added_keys;
+pub(crate) use added_config_keys::{raise_old_fixed_voice_caps, with_added_keys};
 pub use audio_optimization::AudioOptimization;
 pub use audio_outputs::AudioOutputSet;
 pub(crate) use audio_outputs::JACK_AUDIO_REQUIRED_MESSAGE;

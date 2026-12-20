@@ -269,8 +269,8 @@ pub(super) fn decode_dsp_config(value: u64) -> DspRuntimeConfig {
 pub(super) fn encode_voice_mode(mode: VoiceStealingMode) -> u64 {
     match mode {
         VoiceStealingMode::None => 0,
-        VoiceStealingMode::Fixed12 => 1,
-        VoiceStealingMode::Fixed16 => 2,
+        VoiceStealingMode::Fixed32 => 1,
+        VoiceStealingMode::Fixed64 => 2,
         VoiceStealingMode::AutoSoft => 3,
         VoiceStealingMode::AutoBalanced => 4,
         VoiceStealingMode::AutoHard => 5,
@@ -280,8 +280,8 @@ pub(super) fn encode_voice_mode(mode: VoiceStealingMode) -> u64 {
 pub(super) fn decode_voice_mode(value: u64) -> VoiceStealingMode {
     match value {
         0 => VoiceStealingMode::None,
-        1 => VoiceStealingMode::Fixed12,
-        2 => VoiceStealingMode::Fixed16,
+        1 => VoiceStealingMode::Fixed32,
+        2 => VoiceStealingMode::Fixed64,
         3 => VoiceStealingMode::AutoSoft,
         5 => VoiceStealingMode::AutoHard,
         _ => VoiceStealingMode::AutoBalanced,

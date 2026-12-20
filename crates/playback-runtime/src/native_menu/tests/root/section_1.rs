@@ -127,7 +127,7 @@ pub(crate) fn audio_rows_follow_explicit_jack_policy_without_shifting_keys() {
     let desktop = config();
     assert_eq!(
         group_labels(&desktop, "Audio"),
-        vec!["Master Vol", "Polyphony", "Engine"]
+        vec!["Master Vol", "CPU Guard", "Engine"]
     );
     assert!(!system_labels(&desktop).iter().any(|label| label == "USB"));
     assert!(!group_labels(&desktop, "Display")
@@ -154,7 +154,7 @@ pub(crate) fn audio_rows_follow_explicit_jack_policy_without_shifting_keys() {
             "USB Audio",
             "HDMI Audio",
             "Perf. Mode",
-            "Polyphony",
+            "CPU Guard",
             "Engine",
         ]
     );

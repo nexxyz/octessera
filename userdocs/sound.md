@@ -227,7 +227,7 @@ plain note. At Detune 0, where they never drift apart, their starting points
 are picked so 3 or 4 copies keep the level and tone of one note (within 1 dB,
 no low harmonic more than 3 dB down). Two copies can't manage both at once, so
 they start nearly together and come out up to 3 dB louder. Each copy is a real voice, though, so it counts against the slot's
-**Max Voices** and the Polyphony budget all instruments share: at 4 Voices,
+**Max Voices** and the CPU Guard budget all instruments share: at 4 Voices,
 two notes already fill a slot at the starting 8 Max Voices, and a bigger chord
 steals older notes the way any extra note does. When a note has to make way, all its copies go together, and a
 note never sounds with only some of its copies, so nothing is left humming
@@ -249,7 +249,7 @@ together). Turn it down while notes ring and
 the extra voices fade straight away. Max Voices saves with the patch, and you
 can bind it the same ways as Unison Voices.
 
-**System > Audio > Polyphony** still has the last word across all instruments,
+**System > Audio > CPU Guard** still has the last word across all instruments,
 so a slot at 64 only gets 64 voices when the board has room for them; see
 [Performance and live shows](performance-and-live.md#practical-performance).
 

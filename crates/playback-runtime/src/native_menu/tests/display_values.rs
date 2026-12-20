@@ -86,8 +86,11 @@ fn stored_ids_show_their_display_labels() {
         ("homeVisual", "waterfall", "Waterfall"),
         ("midiSyncMode", "external", "External"),
         ("midi.sendInstruments", "all", "All"),
-        ("sound.voiceStealingMode", "auto-balanced", "Bal"),
-        ("sound.voiceStealingMode", "none", "None"),
+        ("sound.voiceStealingMode", "fixed32", "Max 32"),
+        ("sound.voiceStealingMode", "auto-soft", "Light"),
+        ("sound.voiceStealingMode", "auto-balanced", "Medium"),
+        ("sound.voiceStealingMode", "auto-hard", "Strong"),
+        ("sound.voiceStealingMode", "none", "Off"),
         ("masterVolume", "80", "80%"),
     ] {
         assert_eq!(shown(key, raw), expected, "{key} = {raw}");

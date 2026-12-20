@@ -114,6 +114,7 @@ fn routing_tree_status_reports_a_deadline_miss_at_once_and_the_deferred_status_a
     let missed: Vec<_> = std::iter::from_fn(|| load_rx.try_recv().ok()).collect();
     assert_eq!(missed.len(), 1);
     assert_eq!(missed[0].deadline_misses, 1);
+    assert_eq!(missed[0].audio_misses, 1);
     assert!(missed[0].missed_quantum_flash);
     assert!(source.pending_load_status_after_fresh);
     assert!(source.last_load_report > expired);
@@ -434,6 +435,7 @@ fn empty_status() -> AudioLoadStatus {
         peak: realtime_engine::synth::BlockPeak::default(),
         sounding_voices: 0,
         voice_budget: 0,
+        audio_misses: 0,
     }
 }
 

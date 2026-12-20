@@ -69,6 +69,8 @@ pub(in crate::synth::engine) struct RoutingTreeOutputBlock {
     pub(in crate::synth::engine) bus_active: Vec<bool>,
     pub(super) active_synth_voices: usize,
     pub(super) active_sample_voices: usize,
+    /// The voices Polyphony counts: those not already fading out after a steal.
+    pub(super) sounding_voices: usize,
     pub(super) active_preview_sample_voices: usize,
     pub(super) active_momentary_fx: usize,
     pub(super) active_bus_fx_slots: usize,
@@ -83,6 +85,7 @@ impl RoutingTreeOutputBlock {
             bus_active: vec![false; super::super::BLOCK_SLOT_SCRATCH_FRAMES],
             active_synth_voices: 0,
             active_sample_voices: 0,
+            sounding_voices: 0,
             active_preview_sample_voices: 0,
             active_momentary_fx: 0,
             active_bus_fx_slots: 0,
@@ -99,6 +102,7 @@ impl RoutingTreeOutputBlock {
         self.bus_active[..frames].fill(false);
         self.active_synth_voices = 0;
         self.active_sample_voices = 0;
+        self.sounding_voices = 0;
         self.active_preview_sample_voices = 0;
         self.active_momentary_fx = 0;
         self.active_bus_fx_slots = 0;

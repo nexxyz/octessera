@@ -207,6 +207,14 @@ pub(super) fn instrument_block_added_keys(block: &str) -> impl Iterator<Item = (
         })
 }
 
+pub(crate) fn raise_old_fixed_voice_caps(document: &mut Value) {
+    if let Some(mode) = document.pointer_mut("/runtimeConfig/sound/voiceStealingMode") {
+        if *mode == "fixed12" || *mode == "fixed16" {
+            *mode = Value::String("fixed32".into());
+        }
+    }
+}
+
 fn is_kind_of(kinds: &[&str], wanted: &[&str]) -> bool {
     kinds.iter().any(|kind| wanted.contains(kind))
 }
@@ -222,10 +230,14 @@ fn added_keys() -> impl Iterator<Item = &'static AddedKey> {
 /// still means normalizing the existing stores, unless the key only needs dropping
 /// (`retired_config_keys`). A patch saved before 0.9.0 first takes two upgrade steps: its On
 /// row's Delay and Retrig become stamp 1 (`link_timing_upgrade`), and its rows and targets follow
-/// the renamed and moved menu rows (`menu_key_upgrade`).
+/// the renamed and moved menu rows (`menu_key_upgrade`). A System, or a backup's System
+/// preferences, saved with CPU Guard at the 12 or 16 voices it held before 0.9.7 loads at Max 32.
 pub(crate) fn with_added_keys(document: &Value) -> Value {
     let mut upgraded = document.clone();
     let patch = is_kind(document, PATCH_DOCUMENTS);
+    if is_kind(document, SYSTEM_DOCUMENTS) {
+        raise_old_fixed_voice_caps(&mut upgraded);
+    }
     if patch {
         super::link_timing_upgrade::move_link_timing_into_stamps(&mut upgraded);
         super::menu_key_upgrade::upgrade_menu_keys(&mut upgraded);

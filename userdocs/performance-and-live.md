@@ -25,19 +25,35 @@ A note has to get past two layers of limits before it sounds:
 1. **Max Voices** on its instrument (Shape, 1 to 64, 8 to start). Eight
    is a full row of tiles, say a scanning line; 64 is the whole grid lit up.
    Eight instruments at 8 each make 64, which every board handles.
-2. **System > Audio > Polyphony**, the budget all instruments share
-   (samples included). `12` and `16` are fixed counts. `Soft`, `Bal` and
-   `Hard` play as many voices as the board keeps up with: when the load
-   climbs past their start point they let the quietest voices fade, and
-   once things calm down they let more back in. Hard starts earliest, so it
+2. **System > Audio > CPU Guard**, the budget all instruments share
+   (samples included). `Max 32` and `Max 64` are fixed counts that ignore
+   the load. `Light`, `Medium` and `Strong` play as many voices as the board
+   keeps up with: when the load climbs past their start point they let the
+   quietest voices fade, and once things calm down they let more back in.
+   Strong starts earliest, so it
    is the safe pick for shows. Each board and Perf. Mode has its own start
-   points, measured on the real thing. A sudden pile of notes gets trimmed
-   within a block or two. Effects count toward the load as well: if your
-   FX alone keep the board above the start point, Auto stays at its
-   minimum of 8 voices until you lighten the FX.
+   points, measured on the real thing. In Latency a sudden pile of notes gets
+   trimmed within a block or two; Capacity watches the load over about a
+   quarter of a second. Effects count toward the load as well: if your
+   FX alone keep the board above the start point, Light to Strong stay at
+   their minimum of 8 voices until you lighten the FX.
+
+   Light, Medium and Strong also learn from mistakes. If the audio ever
+   underruns or misses a block, the quietest notes are cut at once, whatever
+   the load was, and CPU Guard starts trimming a little earlier for that
+   patch. It forgets this when you load a patch, change CPU Guard or change
+   Perf. Mode, and works it out again if it has to. The first time it happens
+   after a patch load, an **Audio Overload** popup tells you: "CPU limit
+   reached, so the quietest notes were cut. Try fewer effects or notes at
+   once, or System > Audio > CPU Guard > Strong to cut earlier." On Strong it
+   suggests lowering Max Voices in Shape > I1-I8 instead. On `Max 32`,
+   `Max 64` or `Off` nothing gets cut for it, and the popup says so: "CPU
+   limit reached. CPU Guard Medium or Strong cuts the quietest notes to keep
+   the sound clean." Turn the main encoder to scroll it, press Main or Back
+   to close it; the music keeps playing meanwhile.
 
 Behind both, the sound engine never plays more than 256 synth and 256 sample
-voices; that's the very last line. `None` switches the load protection off:
+voices; that's the very last line. `Off` switches CPU Guard off:
 only Max Voices and that 256 hold, so a heavy patch can crackle and stutter.
 The menu asks before it lets you pick it.
 

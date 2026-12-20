@@ -49,7 +49,7 @@ pub enum PlatformAction {
     RestartSaving,
     /// The Restart? dialog after a restart save.
     RestartApp,
-    /// Polyphony None, once its dialog is confirmed.
+    /// CPU Guard Off, once its dialog is confirmed.
     PolyphonyNone,
     MidiPanic,
     /// `None` disconnects the port.

@@ -158,6 +158,22 @@ fn a_backup_naming_clock_in_restores_its_midi_preferences_without_it() {
         .is_none());
 }
 
+#[test]
+fn a_backup_with_cpu_guard_at_the_old_12_or_16_voices_restores_at_32() {
+    let canonical = canonical_defaults();
+    for old_mode in ["fixed12", "fixed16"] {
+        let mut preferences = UserPreferenceDelta::empty();
+        preferences
+            .values
+            .insert("sound".into(), json!({ "voiceStealingMode": old_mode }));
+        let applied = apply_user_preference_delta(&canonical, &preferences).unwrap();
+        assert_eq!(
+            applied["runtimeConfig"]["sound"]["voiceStealingMode"],
+            "fixed32"
+        );
+    }
+}
+
 /// The synthetic System setting the unit tests' retired-key table lists.
 const RETIRED_SETTING: &str = "retiredTestSetting";
 

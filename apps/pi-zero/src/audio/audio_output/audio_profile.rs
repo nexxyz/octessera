@@ -22,7 +22,8 @@ pub(crate) fn sequenced_output_delay(optimization: AudioOptimization) -> Duratio
 /// the numbers differ per board. The 0.9.6 load ramps, with the factory patch's bus FX, set the
 /// start loads below the loads where a board first underran or missed quanta: in Latency the
 /// render ratio, from 0.79 on the Raspberry and 0.89 on the Orange; in Capacity the workers'
-/// utilization, from about 0.73 on both.
+/// utilization, from about 0.73 on both. The 0.9.7 heavy-FX ramps lowered Balanced: Capacity
+/// missed quanta from a worker utilization of 0.60. Any miss also lowers the start load at once.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct AudioProfile {
     pub(super) optimization: AudioOptimization,
@@ -45,7 +46,7 @@ impl AudioProfile {
                 lookahead_frames: 0,
                 auto_start_loads: AutoStartLoads {
                     soft_start: 0.76,
-                    balanced_start: 0.70,
+                    balanced_start: 0.66,
                     hard_start: 0.62,
                 },
             },
@@ -57,7 +58,7 @@ impl AudioProfile {
                 lookahead_frames: 256,
                 auto_start_loads: AutoStartLoads {
                     soft_start: 0.70,
-                    balanced_start: 0.64,
+                    balanced_start: 0.60,
                     hard_start: 0.56,
                 },
             },
@@ -75,7 +76,7 @@ impl AudioProfile {
                 lookahead_frames: 0,
                 auto_start_loads: AutoStartLoads {
                     soft_start: 0.86,
-                    balanced_start: 0.80,
+                    balanced_start: 0.76,
                     hard_start: 0.72,
                 },
             },
@@ -87,7 +88,7 @@ impl AudioProfile {
                 lookahead_frames: 128,
                 auto_start_loads: AutoStartLoads {
                     soft_start: 0.70,
-                    balanced_start: 0.64,
+                    balanced_start: 0.60,
                     hard_start: 0.56,
                 },
             },

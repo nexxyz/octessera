@@ -5,9 +5,10 @@
 
 Every FX bus gets Delay, Chorus (Flanger on buses 2 and 4) and Reverb, labeled as Auto Label
 would; every internal instrument routes to a bus, plays up to 64 voices, and the Synth, FM and
-Plucked ones add 4 Unison copies, Vibrato and Glide. Slot types, samples, layers and System settings stay as they were, so starting
-from the factory patch gives the same heavy patch every time. It is a study patch for the load
-ramp (docs/workflows/pi-development-and-profiling.md), not a factory preset.
+Plucked ones add 4 Unison copies, Vibrato and Glide. Slot types, samples, layers and System
+settings stay as they were, so starting from the factory patch gives the same heavy patch
+every time. It is a study patch for the load ramp (docs/workflows/pi-development-and-profiling.md),
+not a factory preset.
 """
 import json
 import sys

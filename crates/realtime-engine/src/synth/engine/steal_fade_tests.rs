@@ -167,22 +167,22 @@ fn a_stolen_sample_voice_fades_while_the_new_note_sounds_on_its_first_frame() {
 #[test]
 fn a_global_budget_cut_fades_instead_of_cutting_and_counts_until_silent() {
     for block in [false, true] {
-        let mut engine = steady_engine("synth", 1, 100);
+        let mut engine = steady_engine_with("synth", 1, 100, 28);
         engine.apply_prepared_instrument_owner(
             1,
             prepare_instrument_slot_config(steady_slot("synth")),
             None,
         );
-        engine.set_voice_stealing_mode(VoiceStealingMode::Fixed12);
+        engine.set_voice_stealing_mode(VoiceStealingMode::Fixed32);
         for _ in 0..4 {
             engine.note_on(1, 0, 100, 50_000);
         }
         engine.render_through_steal_fades();
-        assert_eq!(engine.active_voice_count_for_slot(0), 8);
+        assert_eq!(engine.active_voice_count_for_slot(0), 28);
         assert_eq!(engine.active_voice_count_for_slot(1), 4);
         let steals = engine.profile_snapshot().cumulative_voice_steals;
         let (before, natural) = warm_up(&mut engine, block);
-        let one_voice = before.abs() / 12.0;
+        let one_voice = before.abs() / 32.0;
         assert!(one_voice > 0.005, "block={block}: steady level {before}");
 
         engine.note_on(1, 0, 100, 50_000);
@@ -190,15 +190,15 @@ fn a_global_budget_cut_fades_instead_of_cutting_and_counts_until_silent() {
             engine.profile_snapshot().cumulative_voice_steals,
             steals + 1
         );
-        assert_eq!(engine.active_voice_count_for_slot(0), 8);
-        assert_eq!(sounding_synth_voices(&engine, 0), 7);
+        assert_eq!(engine.active_voice_count_for_slot(0), 28);
+        assert_eq!(sounding_synth_voices(&engine, 0), 27);
         let after = render(&mut engine, usize::from(STEAL_FADE_FRAMES) * 2, block);
         let step = max_step(before, &after);
         assert!(
             step < natural + one_voice * 0.05,
             "block={block}: step {step} against a voice of {one_voice}"
         );
-        assert_eq!(engine.active_voice_count_for_slot(0), 7);
+        assert_eq!(engine.active_voice_count_for_slot(0), 27);
         assert_eq!(engine.active_voice_count_for_slot(1), 5);
         engine.assert_voice_pool_invariants();
     }

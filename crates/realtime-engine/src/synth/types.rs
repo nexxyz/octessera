@@ -65,8 +65,8 @@ pub enum MomentaryFxTarget {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum VoiceStealingMode {
     None,
-    Fixed12,
-    Fixed16,
+    Fixed32,
+    Fixed64,
     AutoSoft,
     AutoBalanced,
     AutoHard,
@@ -75,8 +75,8 @@ pub enum VoiceStealingMode {
 impl VoiceStealingMode {
     pub const ALL: [Self; 6] = [
         Self::None,
-        Self::Fixed12,
-        Self::Fixed16,
+        Self::Fixed32,
+        Self::Fixed64,
         Self::AutoSoft,
         Self::AutoBalanced,
         Self::AutoHard,
@@ -85,8 +85,8 @@ impl VoiceStealingMode {
     pub const fn wire_name(self) -> &'static str {
         match self {
             Self::None => "none",
-            Self::Fixed12 => "fixed12",
-            Self::Fixed16 => "fixed16",
+            Self::Fixed32 => "fixed32",
+            Self::Fixed64 => "fixed64",
             Self::AutoSoft => "auto-soft",
             Self::AutoBalanced => "auto-balanced",
             Self::AutoHard => "auto-hard",
@@ -117,7 +117,7 @@ impl AutoStartLoads {
     /// The Raspberry's Latency start loads, the earliest of every board and mode.
     pub const RASPBERRY_LATENCY: Self = Self {
         soft_start: 0.76,
-        balanced_start: 0.70,
+        balanced_start: 0.66,
         hard_start: 0.62,
     };
 }
@@ -154,6 +154,8 @@ pub struct AudioLoadStatus {
     pub sounding_voices: usize,
     /// The voices Polyphony allows at the current load.
     pub voice_budget: usize,
+    /// The underruns and missed quanta since the engine started, in every Polyphony mode.
+    pub audio_misses: u32,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]

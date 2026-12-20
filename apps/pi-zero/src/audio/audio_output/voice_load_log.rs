@@ -102,6 +102,7 @@ mod tests {
             },
             sounding_voices: voices,
             voice_budget: budget,
+            audio_misses: 0,
         }
     }
 

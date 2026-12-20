@@ -10,7 +10,7 @@
 # (OCTESSERA_TIMING_LOAD=start,step,max,seconds), which both need a -Profiling candidate binary;
 # production binaries refuse them. OCTESSERA_TIMING_SOAK=1 keeps the store's own dim and screen-sleep
 # settings, so long soaks let the OLED sleep. OCTESSERA_TIMING_OPTIMIZE_FOR=latency|capacity sets
-# Perf. Mode in the cloned store for that run, and OCTESSERA_TIMING_STEALING=<mode> its Polyphony.
+# Perf. Mode in the cloned store for that run, and OCTESSERA_TIMING_STEALING=<mode> its CPU Guard.
 # OCTESSERA_TIMING_HEAVY=1 turns the cloned patch into the heavy study patch
 # (tools/pi/heavy-load-patch.py).
 # OCTESSERA_TIMING_SEQUENCED_DELAY_US=<us> (profiling candidate) overrides the sequenced-output delay.

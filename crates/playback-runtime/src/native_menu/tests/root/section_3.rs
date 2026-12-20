@@ -17,7 +17,7 @@ pub(crate) fn orange_shows_both_midi_host_and_usb_midi() {
             "USB Audio",
             "HDMI Audio",
             "Perf. Mode",
-            "Polyphony",
+            "CPU Guard",
             "Engine"
         ]
     );

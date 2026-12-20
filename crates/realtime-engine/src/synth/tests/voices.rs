@@ -276,32 +276,35 @@ fn omitted_slots_preserve_voices_but_type_edits_retire_old_synth_voices() {
 #[test]
 fn fair_global_voice_stealing_balances_two_hot_slots() {
     let mut engine = SynthEngine::new(48_000);
-    engine.set_voice_stealing_mode(VoiceStealingMode::Fixed12);
+    engine.set_voice_stealing_mode(VoiceStealingMode::Fixed32);
     for _ in 0..20 {
         engine.set_runtime_load_ratio(2.0);
     }
 
-    for note in 0..8 {
+    for slot in 0..2 {
+        engine.set_glide_unison_param(slot, crate::synth::GlideUnisonParamId::MaxVoices, 20.0);
+    }
+    for note in 0..20 {
         engine.note_on(0, (60 + note) as u8, 100, 5_000);
         engine.note_on(1, (72 + note) as u8, 100, 5_000);
     }
     engine.render_through_steal_fades();
 
-    assert_eq!(engine.active_voice_count_for_slot(0), 6);
-    assert_eq!(engine.active_voice_count_for_slot(1), 6);
-    assert_eq!(engine.profile_snapshot().cumulative_voice_steals, 4);
+    assert_eq!(engine.active_voice_count_for_slot(0), 16);
+    assert_eq!(engine.active_voice_count_for_slot(1), 16);
+    assert_eq!(engine.profile_snapshot().cumulative_voice_steals, 8);
 }
 
 #[test]
 fn overload_across_many_slots_preserves_one_voice_per_slot() {
     let mut engine = SynthEngine::new(48_000);
-    engine.set_voice_stealing_mode(VoiceStealingMode::Fixed12);
+    engine.set_voice_stealing_mode(VoiceStealingMode::Fixed32);
     for _ in 0..20 {
         engine.set_runtime_load_ratio(2.0);
     }
 
     for slot in 0..8 {
-        for note in 0..2 {
+        for note in 0..6 {
             engine.note_on(slot as u8, (48 + note) as u8, 100, 5_000);
         }
     }
@@ -311,7 +314,7 @@ fn overload_across_many_slots_preserves_one_voice_per_slot() {
         .map(|slot| engine.active_voice_count_for_slot(slot))
         .collect();
     assert!(active_per_slot.iter().all(|count| *count >= 1));
-    assert_eq!(active_per_slot.iter().sum::<usize>(), 12);
+    assert_eq!(active_per_slot.iter().sum::<usize>(), 32);
 }
 
 #[test]
