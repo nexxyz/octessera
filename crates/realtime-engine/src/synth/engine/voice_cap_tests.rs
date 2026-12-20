@@ -180,3 +180,22 @@ fn a_full_load_takes_the_auto_budget_to_its_share_of_the_cap() {
         );
     }
 }
+
+#[test]
+fn the_load_status_reports_the_sounding_voices_the_budget_and_the_cap() {
+    let mut engine = engine_with_cap(64, VoiceStealingMode::AutoBalanced);
+    for note in 0..10 {
+        engine.note_on(0, 40 + note, 100, 5_000);
+    }
+    let idle = engine.audio_load_status();
+    assert_eq!(
+        (idle.sounding_voices, idle.voice_budget, idle.voice_cap),
+        (10, 64, 64)
+    );
+
+    for _ in 0..400 {
+        engine.set_runtime_load_ratio(1.0);
+    }
+    let loaded = engine.audio_load_status();
+    assert_eq!((loaded.voice_budget, loaded.voice_cap), (38, 64));
+}

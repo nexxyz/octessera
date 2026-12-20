@@ -59,6 +59,9 @@ impl SynthEngine {
             deadline_misses: 0,
             deadline_recoveries: 0,
             peak: BlockPeak::default(),
+            sounding_voices: self.sounding_voices(),
+            voice_budget: self.global_voice_budget(),
+            voice_cap: self.voice_cap(),
         }
     }
 

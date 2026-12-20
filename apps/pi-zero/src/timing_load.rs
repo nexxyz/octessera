@@ -264,7 +264,7 @@ fn parse_spec(spec: &str) -> Result<[u32; 4], String> {
     let [start, step, max, seconds] = values[..] else {
         return Err(format!("{LOAD_ENV} must be start,step,max,seconds"));
     };
-    if step == 0 || max < start || max > 120 || !(5..=600).contains(&seconds) {
+    if step == 0 || max < start || max > 200 || !(5..=600).contains(&seconds) {
         return Err(format!("{LOAD_ENV} values are out of range"));
     }
     Ok([start, step, max, seconds])
@@ -311,7 +311,7 @@ mod tests {
             "0,4,48",
             "0,0,48,30",
             "8,4,4,30",
-            "0,4,200,30",
+            "0,4,201,30",
             "0,4,48,2",
             "a,4,48,30",
         ] {

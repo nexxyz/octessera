@@ -213,10 +213,10 @@ tools/pi/board-timing-smoke.sh opi "$OrangeTarget" target/orange-pi-cross-diagno
 - **Sequenced-output delay** (`OCTESSERA_TIMING_SEQUENCED_DELAY_US=<microseconds>`):
   replaces the delay the board derives from its audio profile, to find the
   smallest delay that still logs no `late timed events`.
-- **Load ramp** (`OCTESSERA_TIMING_LOAD=start,step,max,seconds`): ramps held
-  2-second notes across Synth, Pluck, and FM through the host musical-event
-  path on top of the loaded patch, logging one `timing-load step=...` line per
-  step. Every ~0.7 s it also presses grid tile (0,0) through the real input
+- **Load ramp** (`OCTESSERA_TIMING_LOAD=start,step,max,seconds`, `max` up to
+  200): ramps held 2-second notes across Synth, Pluck, and FM (slots 0, 2 and
+  3) through the host musical-event path on top of the loaded patch, logging
+  one `timing-load step=...` line per step. Every ~0.7 s it also presses grid tile (0,0) through the real input
   dispatch and reports `probe_wait` (arrival to dispatch) and
   `probe_dispatch_to_audio` (dispatch to the note reaching the audio service).
   Correlate the step lines with `underrun occurred` lines and the
@@ -224,7 +224,17 @@ tools/pi/board-timing-smoke.sh opi "$OrangeTarget" target/orange-pi-cross-diagno
   - The smoke clones the board's own patch, so set it up on the board first and
     put it back afterwards: a Keys layer with Link events enabled on the active
     layer (or the probe reports `probe_silent`), and Voice Stealing `none`, so
-    stealing does not hide the limit.
+    stealing does not hide the limit. Even with `none` each of the three load
+    slots keeps to a quarter of the board's voice cap, so the ramp's own notes
+    top out at three quarters of the cap on top of the patch's voices.
+  - The profiling build also logs one `vcap-load` line a second while audio
+    runs: `ratio` (inline render load), `worker` (Capacity worker utilization,
+    `-` in Latency), `voices_peak_block` (voices in the slowest block),
+    `voices_median` and `voices_max` (sounding voices across the second's load
+    statuses), `budget_min` and `budget` (the lowest and the last voice count
+    Polyphony allowed), `cap` (the board's voice cap) and `missed` (worker
+    deadline misses in that second). Run the ramp with an Auto Polyphony mode
+    to see the budget follow the load.
   - On any other active layer the probe press changes the patch (on Life it
     toggles tile (0,0) and soon breaks the oscillator, so the background load
     drops at a random point). For an underrun-only comparison of the unchanged

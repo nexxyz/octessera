@@ -138,6 +138,15 @@ impl SynthEngine {
             .sum()
     }
 
+    /// The voices Polyphony counts, also while the routing tree holds them.
+    pub(super) fn sounding_voices(&self) -> usize {
+        if self.voice_pools_home() {
+            return self.sounding_voice_total();
+        }
+        let profile = self.profile_snapshot();
+        profile.active_synth_voices + profile.active_sample_voices
+    }
+
     /// The load Auto Polyphony follows: the render's share of a block, which the routing-tree
     /// workers measure for themselves while the callback only finishes their blocks.
     fn voice_budget_load(&self) -> f32 {
@@ -161,7 +170,7 @@ impl SynthEngine {
     /// Auto Polyphony starts shedding voices above the start load the board's audio profile set
     /// for the mode and reaches its minimum budget at a load of 1.0, a render filling its whole
     /// block.
-    fn global_voice_budget(&self) -> usize {
+    pub(super) fn global_voice_budget(&self) -> usize {
         let max_voices = self.voice_cap();
         let limits = self.voice_limits;
         let (target_load, min_budget_pct) = match self.voice_stealing_mode {

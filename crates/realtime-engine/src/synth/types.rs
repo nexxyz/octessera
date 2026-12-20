@@ -148,6 +148,12 @@ pub struct AudioLoadStatus {
     pub deadline_misses: u64,
     pub deadline_recoveries: u64,
     pub peak: BlockPeak,
+    /// Voices sounding, Synth and Sampler together; while the routing tree holds the voices, the
+    /// ones it last rendered.
+    pub sounding_voices: usize,
+    /// The voices Polyphony allows at the current load.
+    pub voice_budget: usize,
+    pub voice_cap: usize,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]

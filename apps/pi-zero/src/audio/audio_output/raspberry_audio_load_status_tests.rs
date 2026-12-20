@@ -91,5 +91,8 @@ fn status(worker_utilization: Option<f32>, missed_quantum_flash: bool) -> AudioL
         deadline_misses: 0,
         deadline_recoveries: 0,
         peak: realtime_engine::synth::BlockPeak::default(),
+        sounding_voices: 0,
+        voice_budget: 0,
+        voice_cap: 0,
     }
 }

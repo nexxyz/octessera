@@ -139,6 +139,9 @@ mod tests {
             deadline_misses: 0,
             deadline_recoveries: 0,
             peak: BlockPeak::default(),
+            sounding_voices: 0,
+            voice_budget: 0,
+            voice_cap: 0,
         }
     }
 
