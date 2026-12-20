@@ -8,7 +8,7 @@ use playback_runtime::{
     HostMessage, NativeRunner, NativeRunnerConfig, PlaybackRuntime, RunnerMessage, RuntimeConfig,
     RuntimePlatformEffect, SyncSource,
 };
-use realtime_engine::synth::AudioLoadStatus;
+use realtime_engine::synth::{AudioLoadStatus, AutoStartLoads};
 use rodio_engine_source::{event_queue, AudioLoadStatusSender, EngineEvent, EngineSource};
 use std::path::PathBuf;
 use std::sync::Arc;
