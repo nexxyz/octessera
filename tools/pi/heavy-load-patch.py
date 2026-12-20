@@ -3,9 +3,9 @@
 
     python3 tools/pi/heavy-load-patch.py <patch.json>
 
-Every FX bus gets Delay, Chorus (Flanger on buses 2 and 4) and Reverb; every internal instrument
-routes to a bus, plays up to 64 voices, and the Synth, FM and Plucked ones add 4 Unison copies,
-Vibrato and Glide. Slot types, samples, layers and System settings stay as they were, so starting
+Every FX bus gets Delay, Chorus (Flanger on buses 2 and 4) and Reverb, labeled as Auto Label
+would; every internal instrument routes to a bus, plays up to 64 voices, and the Synth, FM and
+Plucked ones add 4 Unison copies, Vibrato and Glide. Slot types, samples, layers and System settings stay as they were, so starting
 from the factory patch gives the same heavy patch every time. It is a study patch for the load
 ramp (docs/workflows/pi-development-and-profiling.md), not a factory preset.
 """
@@ -22,6 +22,9 @@ def bus_fx(bus_index):
         "slot1": {"type": "delay", "delay": {"mixPct": 40, "feedback": 0.5}},
         "slot2": {"type": modulation, modulation: {"mixPct": 50}},
         "slot3": {"type": "reverb", "reverb": {"mixPct": 35, "decay": 0.9}},
+        # The label Auto Label gives these slots, so the bus names what it plays.
+        "name": f"Delay+{modulation.capitalize()}+Reverb",
+        "autoName": True,
     }
 
 
