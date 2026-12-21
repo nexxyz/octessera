@@ -1,57 +1,63 @@
-use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicI64, AtomicU32, Ordering};
 use std::time::Duration;
 
 static OUTPUT_UNDERRUNS: AtomicU32 = AtomicU32::new(0);
 static LOGGED_UNDERRUNS: AtomicU32 = AtomicU32::new(0);
-/// The last underrun's step in the playback timeline, in microseconds; `u64::MAX` when the
-/// timeline went backwards.
-static LAST_UNDERRUN_STEP_US: AtomicU64 = AtomicU64::new(0);
+/// The last underrun's offset from the expected playback timeline, in microseconds: positive
+/// when the output played nothing for a while, negative when the timeline restarted earlier.
+static LAST_UNDERRUN_OFFSET_US: AtomicI64 = AtomicI64::new(0);
 
-/// Tells an output underrun from the callbacks' playback times: they follow each other by the
-/// frames each callback wrote, so a playback time earlier than the last one (ALSA restarted the
-/// stream) or a timeline that stays more than one callback's worth late (the output played
-/// nothing meanwhile) means the output ran dry. A late playback time the next callback takes
-/// back is timestamp jitter, not an underrun.
+/// Tells an output underrun from the callbacks' playback times: each should follow the last by
+/// the frames the last callback wrote. A playback time more than one callback off that timeline
+/// is only a candidate; when the next callback lands back within one callback of the timeline,
+/// even by going backwards from the late timestamp, it was timestamp jitter. When the next one
+/// stays off by more, the output played nothing meanwhile (late) or ALSA restarted the stream
+/// (early), and that is an underrun.
 #[derive(Default)]
 pub(super) struct OutputUnderrunDetector {
     last_frames: Option<Duration>,
-    /// How far the timeline runs late after a callback whose playback time came over a callback
-    /// late, in nanoseconds; the next callback tells whether it lasts.
-    pending_step_ns: Option<i64>,
+    /// How far the last callback's playback time was off the timeline, in nanoseconds, when it
+    /// was off by more than a callback; the next callback tells whether it lasts.
+    pending_offset_ns: Option<i64>,
 }
 
 impl OutputUnderrunDetector {
-    /// `since_last` is this callback's playback time less the last one's, None when it went
-    /// backwards; `frames` is what this callback writes.
-    pub(super) fn observe(&mut self, since_last: Option<Duration>, frames: Duration) -> bool {
-        let Some(last) = self.last_frames.replace(frames) else {
+    /// `since_last_ns` is this callback's playback time less the last one's, signed, None on the
+    /// first callback; `frames` is what this callback writes.
+    pub(super) fn observe(&mut self, since_last_ns: Option<i64>, frames: Duration) -> bool {
+        let last = self.last_frames.replace(frames).map(nanos);
+        let (Some(last), Some(since_last)) = (last, since_last_ns) else {
             return false;
         };
-        let pending = self.pending_step_ns.take();
-        let Some(gap) = since_last else {
-            record_underrun(u64::MAX);
-            return true;
-        };
-        let step = pending.unwrap_or(0) + nanos(gap) - nanos(last);
-        if step <= nanos(last) {
+        let pending = self.pending_offset_ns.take();
+        let offset = pending.unwrap_or(0) + since_last - last;
+        if offset.abs() <= last {
             return false;
         }
         if pending.is_none() {
-            self.pending_step_ns = Some(step);
+            self.pending_offset_ns = Some(offset);
             return false;
         }
-        record_underrun(step as u64 / 1_000);
+        LAST_UNDERRUN_OFFSET_US.store(offset / 1_000, Ordering::Relaxed);
+        OUTPUT_UNDERRUNS.fetch_add(1, Ordering::Relaxed);
         true
     }
 }
 
 fn nanos(duration: Duration) -> i64 {
-    duration.as_nanos() as i64
+    i64::try_from(duration.as_nanos()).unwrap_or(i64::MAX)
 }
 
-fn record_underrun(step_us: u64) {
-    LAST_UNDERRUN_STEP_US.store(step_us, Ordering::Relaxed);
-    OUTPUT_UNDERRUNS.fetch_add(1, Ordering::Relaxed);
+/// This playback time less the last one, in signed nanoseconds; never panics on a backwards
+/// timestamp.
+pub(super) fn signed_nanos_since(
+    playback: &cpal::StreamInstant,
+    last: &cpal::StreamInstant,
+) -> i64 {
+    match playback.duration_since(last) {
+        Some(forward) => nanos(forward),
+        None => last.duration_since(playback).map_or(0, |back| -nanos(back)),
+    }
 }
 
 /// Logs, off the audio thread, the output underruns the callback detected since the last call.
@@ -60,11 +66,11 @@ pub(super) fn log_output_underruns() {
     if LOGGED_UNDERRUNS.swap(count, Ordering::Relaxed) == count {
         return;
     }
-    match LAST_UNDERRUN_STEP_US.load(Ordering::Relaxed) {
-        u64::MAX => eprintln!("audio output underrun #{count}: playback timeline restarted"),
-        step_us => {
-            eprintln!("audio output underrun #{count}: playback timeline stepped {step_us} us")
-        }
+    let offset_us = LAST_UNDERRUN_OFFSET_US.load(Ordering::Relaxed);
+    if offset_us < 0 {
+        eprintln!("audio output underrun #{count}: playback timeline restarted {offset_us} us");
+    } else {
+        eprintln!("audio output underrun #{count}: playback timeline stepped +{offset_us} us");
     }
 }
 
@@ -74,60 +80,52 @@ mod tests {
     use std::time::Duration;
 
     const PERIOD: Duration = Duration::from_micros(1_333);
+    const P: i64 = 1_333_000;
 
-    fn steady(detector: &mut OutputUnderrunDetector) {
+    fn detector() -> OutputUnderrunDetector {
+        let mut detector = OutputUnderrunDetector::default();
         assert!(!detector.observe(None, PERIOD));
-        assert!(!detector.observe(Some(PERIOD), PERIOD));
+        assert!(!detector.observe(Some(P), PERIOD));
+        detector
+    }
+
+    fn gaps(detector: &mut OutputUnderrunDetector, gaps: &[i64]) -> Vec<bool> {
+        gaps.iter()
+            .map(|&gap| detector.observe(Some(gap), PERIOD))
+            .collect()
     }
 
     #[test]
     fn steady_callbacks_and_small_jitter_are_no_underrun() {
-        let mut detector = OutputUnderrunDetector::default();
-        steady(&mut detector);
-        assert!(!detector.observe(Some(PERIOD * 2), PERIOD));
-        assert!(!detector.observe(Some(Duration::ZERO), PERIOD));
+        let mut detector = detector();
+        assert_eq!(gaps(&mut detector, &[P, 2 * P, 0, P]), [false; 4]);
     }
 
     #[test]
-    fn a_late_playback_time_the_next_callback_takes_back_is_no_underrun() {
-        let mut detector = OutputUnderrunDetector::default();
-        steady(&mut detector);
-        assert!(!detector.observe(Some(PERIOD * 5 / 2), PERIOD));
-        assert!(!detector.observe(Some(Duration::ZERO), PERIOD));
-        assert!(!detector.observe(Some(PERIOD), PERIOD));
-        assert!(!detector.observe(Some(PERIOD * 9 / 4), PERIOD));
-        assert!(!detector.observe(Some(PERIOD / 4), PERIOD));
-        assert!(!detector.observe(Some(PERIOD), PERIOD));
+    fn a_late_playback_time_that_recovers_is_no_underrun() {
+        let mut detector = detector();
+        let late_and_back = [P + 3 * P / 2, P - 3 * P / 2, P, P + 3 * P, P - 3 * P, P];
+        assert_eq!(gaps(&mut detector, &late_and_back), [false; 6]);
     }
 
     #[test]
     fn a_lasting_step_in_the_timeline_is_one_underrun() {
-        let mut detector = OutputUnderrunDetector::default();
-        steady(&mut detector);
-        assert!(!detector.observe(Some(PERIOD * 3), PERIOD));
-        assert!(detector.observe(Some(PERIOD), PERIOD));
-        assert!(!detector.observe(Some(PERIOD), PERIOD));
-        assert!(!detector.observe(Some(PERIOD), PERIOD));
+        let mut detector = detector();
+        assert_eq!(
+            gaps(&mut detector, &[4 * P, P, P, P]),
+            [false, true, false, false]
+        );
     }
 
     #[test]
     fn a_step_the_next_callback_only_partly_takes_back_is_an_underrun() {
-        let mut detector = OutputUnderrunDetector::default();
-        steady(&mut detector);
-        assert!(!detector.observe(Some(PERIOD * 5), PERIOD));
-        assert!(detector.observe(Some(PERIOD / 2), PERIOD));
+        let mut detector = detector();
+        assert_eq!(gaps(&mut detector, &[6 * P, -P]), [false, true]);
     }
 
     #[test]
-    fn a_restarted_playback_time_is_an_underrun() {
-        let mut detector = OutputUnderrunDetector::default();
-        steady(&mut detector);
-        assert!(detector.observe(None, PERIOD));
-        assert!(!detector.observe(Some(PERIOD), PERIOD));
-        assert!(!detector.observe(Some(PERIOD * 4), PERIOD));
-        assert!(
-            detector.observe(None, PERIOD),
-            "a restart while a step waits"
-        );
+    fn a_restart_far_before_the_timeline_is_one_underrun() {
+        let mut detector = detector();
+        assert_eq!(gaps(&mut detector, &[-40 * P, P, P]), [false, true, false]);
     }
 }

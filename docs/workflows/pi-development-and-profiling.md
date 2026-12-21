@@ -224,7 +224,7 @@ tools/pi/board-timing-smoke.sh opi "$OrangeTarget" target/orange-pi-cross-diagno
   Correlate the step lines with `underrun occurred` lines and the
   `pi-ui-profile` windows in the journal. Each underrun the output callback
   detects (and CPU Guard answers) also logs `audio output underrun #N:
-  playback timeline stepped <us> us` or `... restarted`; one with no ALSA
+  playback timeline stepped +<us> us` or `... restarted -<us> us`; one with no ALSA
   `underrun occurred`, missed quantum or late event near it points at
   timestamp trouble, not an overload.
   - The smoke clones the board's own patch, so set it up on the board first and

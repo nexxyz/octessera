@@ -6,7 +6,7 @@ use super::audio_stream_lifecycle::{
 use super::cpal_audio_callback::{
     fill_callback_with_scheduler, fill_unless_panicked, CallbackSource,
 };
-use super::output_underrun::OutputUnderrunDetector;
+use super::output_underrun::{signed_nanos_since, OutputUnderrunDetector};
 use super::AudioSink;
 use super::MixTapState;
 use crate::audio_priority::CallbackSchedulingHandle;
@@ -261,7 +261,7 @@ where
         config,
         move |data: &mut [T], info| {
             let playback = info.timestamp().playback;
-            let since_last = last_playback.and_then(|last| playback.duration_since(&last));
+            let since_last = last_playback.map(|last| signed_nanos_since(&playback, &last));
             last_playback = Some(playback);
             let frames = Duration::from_secs_f64(data.len() as f64 * frame_seconds);
             let underran = underruns.observe(since_last, frames);
