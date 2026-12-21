@@ -44,10 +44,11 @@ A note has to get past two layers of limits before it sounds:
    happened, CPU Guard also starts trimming a little earlier for that patch.
    One stray hiccup, even a stutter that runs for a second or two, only
    nudges it; if it happens again, CPU Guard from then on stays a bit below
-   the load that tripped it, so the same hiccup does not keep coming back. What it remembers is a load, not a number of
-   notes: lighten the patch and more voices fit under it again. Editing the
-   patch keeps what it learned; it forgets when you load a patch, change CPU Guard or change
-   Perf. Mode, and works it out again if it has to. The first time it
+   the load that tripped it, so the same hiccup does not keep coming back.
+   What it remembers is a load, not a number of notes: lighten the patch and
+   more voices fit under it again. Editing the patch keeps what it learned; it
+   forgets when you load a patch, change CPU Guard or change Perf. Mode, and
+   works it out again if it has to. The first time it
    happens after a patch load, an **Audio Overload** popup tells you: "CPU
    limit reached, so the quietest notes were cut. Try fewer effects or notes
    at once, or System > Audio > CPU Guard > Strong to cut earlier." On

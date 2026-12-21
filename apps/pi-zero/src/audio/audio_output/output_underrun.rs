@@ -1,4 +1,3 @@
-use cpal::StreamError;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::Arc;
 
@@ -13,14 +12,10 @@ static LOGGED_MIRROR_UNDERRUNS: AtomicU32 = AtomicU32::new(0);
 pub(super) struct OutputUnderruns(Arc<AtomicU32>);
 
 impl OutputUnderruns {
-    /// Counts an `OutputUnderrun` error, here and for the log; false for any other error.
-    pub(super) fn count(&self, error: &StreamError) -> bool {
-        if !matches!(error, StreamError::OutputUnderrun) {
-            return false;
-        }
+    /// Counts an `OutputUnderrun` error, here and for the log.
+    pub(super) fn count(&self) {
         self.0.fetch_add(1, Ordering::Relaxed);
         OUTPUT_UNDERRUNS.fetch_add(1, Ordering::Relaxed);
-        true
     }
 
     /// Whether an underrun came since the last call.
@@ -58,24 +53,15 @@ fn underrun_log_line(new: u32, total: u32, mirror_new: u32, mirror_total: u32) -
 #[cfg(test)]
 mod tests {
     use super::{count_mirror_underrun, underrun_log_line, OutputUnderruns, MIRROR_UNDERRUNS};
-    use cpal::StreamError;
     use std::sync::atomic::Ordering;
 
     #[test]
     fn an_underrun_reaches_the_data_callback_once() {
         let underruns = OutputUnderruns::default();
         assert!(!underruns.take());
-        assert!(underruns.count(&StreamError::OutputUnderrun));
-        assert!(underruns.count(&StreamError::OutputUnderrun));
+        underruns.count();
+        underruns.count();
         assert!(underruns.take(), "two before one callback are one miss");
-        assert!(!underruns.take());
-    }
-
-    #[test]
-    fn other_stream_errors_are_no_underrun() {
-        let underruns = OutputUnderruns::default();
-        assert!(!underruns.count(&StreamError::DeviceNotAvailable));
-        assert!(!underruns.count(&StreamError::Fault("fault".into())));
         assert!(!underruns.take());
     }
 
@@ -83,7 +69,7 @@ mod tests {
     fn each_stream_counts_its_own_underruns() {
         let main = OutputUnderruns::default();
         let other = OutputUnderruns::default();
-        other.count(&StreamError::OutputUnderrun);
+        other.count();
         assert!(!main.take());
         assert!(other.take());
     }

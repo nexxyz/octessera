@@ -13,7 +13,7 @@ use crate::audio_priority::CallbackSchedulingHandle;
 use crate::audio_route::RouteOpenError;
 use crate::audio_stream_health::AudioStreamHealth;
 use cpal::traits::{DeviceTrait, StreamTrait};
-use cpal::{BufferSize, SampleFormat, Stream, StreamConfig};
+use cpal::{BufferSize, SampleFormat, Stream, StreamConfig, StreamError};
 use realtime_engine::synth::AutoStartLoads;
 #[cfg(board_not_orange)]
 use realtime_engine::synth::DEFAULT_AUDIO_SAMPLE_RATE;
@@ -275,10 +275,9 @@ where
                 );
             });
         },
-        move |error| {
-            if !underruns.count(&error) {
-                stream_health.log(error);
-            }
+        move |error| match error {
+            StreamError::OutputUnderrun => underruns.count(),
+            error => stream_health.log(error),
         },
         None,
     );

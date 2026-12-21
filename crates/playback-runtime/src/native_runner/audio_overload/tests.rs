@@ -318,6 +318,7 @@ fn a_miss_right_after_a_patch_load_pops_up_in_the_same_tick() {
     let mut device = device();
     device.report(1);
     device.press_main();
+    assert_eq!(device.popup_text(), None);
     let patch = split_system_patch_documents(&device.runner.config_payload())
         .unwrap()
         .patch;

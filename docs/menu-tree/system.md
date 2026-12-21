@@ -267,8 +267,9 @@ Live Show Mode > End, MIDI port rows, and Bluetooth rows run without confirmatio
   within half a second of the one before, lower it by 0.06 at most (to the higher of the
   settled load and the mode's start, minus 0.06, never above the start), so one stray miss or
   one long stall of misses costs little; a later one lowers it to the settled load at that miss
-  minus 0.06 (never under 0.40, never above the mode's start) and only ever further. A miss further under the start comes from
-  something other than the voices, so it cuts but teaches nothing. The learned start does not
+  minus 0.06 (never under 0.40, never above the mode's start) and only ever further. A miss
+  further under the start comes from something other than the voices, so it cuts but teaches
+  nothing. The learned start does not
   move back up on its own: it is a load, not a voice count, so an edit that makes the patch
   lighter lets more voices through under it anyway. It is not saved anywhere: a patch load that
   changes the sound, a CPU Guard change (which also restarts the budget from the whole pool) and

@@ -29,8 +29,9 @@ const MISS_CUT_MIN_STEP: usize = 2;
 /// Only a miss whose settled load is at most this far under the start load teaches; one further
 /// under comes from something other than the voices, so it cuts but leaves the start load.
 const MISS_TEACH_RANGE: f32 = 0.15;
-/// A miss lowers the start load to this far under the settled load it came at, the first one
-/// since the learned start was forgotten only this far under the mode's start...
+/// A miss lowers the start load to this far under the settled load it came at, the whole first
+/// moment of misses since the learned start was forgotten only this far under the higher of its
+/// settled load and the mode's start...
 const MISS_START_MARGIN: f32 = 0.06;
 /// ...but never under this.
 const MIN_LEARNED_START: f32 = 0.40;
