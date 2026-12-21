@@ -29,14 +29,9 @@ impl OutputUnderruns {
     }
 }
 
-/// Counts a mirror stream's `OutputUnderrun` for the log only, never for CPU Guard; false for any
-/// other error.
-pub(super) fn count_mirror_underrun(error: &StreamError) -> bool {
-    if !matches!(error, StreamError::OutputUnderrun) {
-        return false;
-    }
+/// Counts a mirror stream's `OutputUnderrun` for the log only, never for CPU Guard.
+pub(super) fn count_mirror_underrun() {
     MIRROR_UNDERRUNS.fetch_add(1, Ordering::Relaxed);
-    true
 }
 
 /// Logs, off the audio thread, how many output underruns ALSA recovered since the last line.
@@ -62,8 +57,9 @@ fn underrun_log_line(new: u32, total: u32, mirror_new: u32, mirror_total: u32) -
 
 #[cfg(test)]
 mod tests {
-    use super::{count_mirror_underrun, underrun_log_line, OutputUnderruns};
+    use super::{count_mirror_underrun, underrun_log_line, OutputUnderruns, MIRROR_UNDERRUNS};
     use cpal::StreamError;
+    use std::sync::atomic::Ordering;
 
     #[test]
     fn an_underrun_reaches_the_data_callback_once() {
@@ -93,11 +89,13 @@ mod tests {
     }
 
     #[test]
-    fn a_mirror_underrun_counts_for_the_log_but_reaches_no_stream() {
-        let main = OutputUnderruns::default();
-        assert!(count_mirror_underrun(&StreamError::OutputUnderrun));
-        assert!(!count_mirror_underrun(&StreamError::Fault("fault".into())));
-        assert!(!main.take(), "a mirror underrun is no CPU Guard miss");
+    fn a_mirror_underrun_counts_for_the_log() {
+        let before = MIRROR_UNDERRUNS.load(Ordering::Relaxed);
+        count_mirror_underrun();
+        assert_eq!(
+            MIRROR_UNDERRUNS.load(Ordering::Relaxed),
+            before.wrapping_add(1)
+        );
     }
 
     #[test]

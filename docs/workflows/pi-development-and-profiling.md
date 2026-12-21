@@ -254,8 +254,9 @@ tools/pi/board-timing-smoke.sh opi "$OrangeTarget" target/orange-pi-cross-diagno
     `voices_median` and `voices_max` (sounding voices across the second's load
     statuses), `budget_min` and `budget` (the lowest and the last voice count
     CPU Guard allowed; 256, the pool, under `none` and while an Auto mode has
-    room) and `missed` (worker deadline misses in that second). Run the ramp with an Auto CPU Guard mode
-    to see the budget follow the load.
+    room) and `missed` (the misses CPU Guard answered in that second: output
+    underruns and worker deadline misses alike). Run the ramp with an Auto CPU
+    Guard mode to see the budget follow the load.
   - On any other active layer the probe press changes the patch (on Life it
     toggles tile (0,0) and soon breaks the oscillator, so the background load
     drops at a random point). For an underrun-only comparison of the unchanged

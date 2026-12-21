@@ -1,5 +1,6 @@
-//! Profiling build only: once a second, one `voice-load` journal line with the voices sounding and
-//! the device budget Polyphony kept while the load moved, for the board validation's load ramp.
+//! Profiling build only: once a second, one `voice-load` journal line with the voices sounding,
+//! the device budget CPU Guard kept while the load moved and the misses it answered, underruns
+//! and missed quanta alike, for the board validation's load ramp.
 
 use realtime_engine::synth::AudioLoadStatus;
 use std::sync::Mutex;
@@ -14,7 +15,7 @@ struct VoiceLoadWindow {
     voices: Vec<usize>,
     peak_block_voices: usize,
     budget_min: usize,
-    misses_at_start: u64,
+    misses_at_start: u32,
 }
 
 impl VoiceLoadWindow {
@@ -30,7 +31,7 @@ impl VoiceLoadWindow {
 
     fn observe(&mut self, status: &AudioLoadStatus, now: Instant) -> Option<String> {
         let started_at = *self.started_at.get_or_insert_with(|| {
-            self.misses_at_start = status.deadline_misses;
+            self.misses_at_start = status.audio_misses;
             now
         });
         self.voices.push(status.sounding_voices);
@@ -42,7 +43,7 @@ impl VoiceLoadWindow {
             return None;
         }
         let line = self.line(status);
-        let misses = status.deadline_misses;
+        let misses = status.audio_misses;
         *self = Self::new();
         self.started_at = Some(now);
         self.misses_at_start = misses;
@@ -62,8 +63,17 @@ impl VoiceLoadWindow {
             self.peak_block_voices,
             self.budget_min,
             last.voice_budget,
-            last.deadline_misses.saturating_sub(self.misses_at_start),
+            new_misses(last.audio_misses, self.misses_at_start),
         )
+    }
+}
+
+/// The misses since the window started; a new engine counts from 0 again.
+fn new_misses(misses: u32, at_start: u32) -> u32 {
+    if misses >= at_start {
+        misses - at_start
+    } else {
+        misses
     }
 }
 
@@ -80,7 +90,7 @@ pub(super) fn observe(status: &AudioLoadStatus) {
 mod tests {
     use super::*;
 
-    fn status(voices: usize, budget: usize, misses: u64) -> AudioLoadStatus {
+    fn status(voices: usize, budget: usize, misses: u32) -> AudioLoadStatus {
         AudioLoadStatus {
             ratio: 0.8,
             worker_utilization: Some(0.7),
@@ -94,7 +104,7 @@ mod tests {
             rendered_quantums: 0,
             repeated_quantums: 0,
             dropped_quantums: 0,
-            deadline_misses: misses,
+            deadline_misses: 0,
             deadline_recoveries: 0,
             peak: realtime_engine::synth::BlockPeak {
                 synth_voices: voices,
@@ -102,7 +112,7 @@ mod tests {
             },
             sounding_voices: voices,
             voice_budget: budget,
-            audio_misses: 0,
+            audio_misses: misses,
         }
     }
 
@@ -126,6 +136,12 @@ mod tests {
             Some(
                 "voice-load ratio=0.80 worker=0.70 voices_peak_block=20 voices_median=20 voices_max=20 budget_min=90 budget=90 missed=2"
             )
+        );
+        assert!(
+            window
+                .observe(&status(20, 90, 1), start + WINDOW * 3)
+                .is_some_and(|line| line.ends_with(" missed=1")),
+            "a new engine counts from 0"
         );
     }
 }

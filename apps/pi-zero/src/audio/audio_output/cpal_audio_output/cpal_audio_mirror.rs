@@ -10,7 +10,7 @@ use super::{
 };
 use crate::audio_stream_health::AudioStreamHealth;
 use cpal::traits::DeviceTrait;
-use cpal::{BufferSize, SampleFormat, StreamConfig};
+use cpal::{BufferSize, SampleFormat, StreamConfig, StreamError};
 use rodio_engine_source::PcmMirrorConsumer;
 
 pub(crate) fn build_cpal_mirror_stream(
@@ -63,10 +63,9 @@ where
                 );
             });
         },
-        move |error| {
-            if !count_mirror_underrun(&error) {
-                stream_health.log(error);
-            }
+        move |error| match error {
+            StreamError::OutputUnderrun => count_mirror_underrun(),
+            error => stream_health.log(error),
         },
         None,
     );

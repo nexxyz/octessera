@@ -4,10 +4,10 @@
 //! under the start load within a few blocks; once the settled load sits under it, less a
 //! hysteresis margin, it grows back gradually. An underrun or a missed quantum is an overload
 //! at any load: it cuts at once, and one that comes near the start load also lowers the start
-//! load, the first such miss by a small margin and a later one to under the load it came at,
-//! where it stays until a patch load, a CPU Guard change or a Perf. Mode change forgets it. The learned start is a load, so an edit that lightens the
-//! patch lets more voices through without it moving. It never drops below a small musical
-//! floor or grows past the pool.
+//! load, the first such moment of misses by a small margin and a later miss to under the load
+//! it came at, where it stays until a patch load, a CPU Guard change or a Perf. Mode change
+//! forgets it. The learned start is a load, so an edit that lightens the patch lets more voices
+//! through without it moving. It never drops below a small musical floor or grows past the pool.
 
 /// The fewest voices Auto ever leaves: enough for a chord or a scanning row.
 pub(super) const AUTO_VOICE_FLOOR: usize = 8;
@@ -54,6 +54,9 @@ pub(super) struct AutoVoiceBudget {
     patch_load: u64,
     /// The sample clock before which another miss teaches but does not cut again.
     miss_hold_until: u64,
+    /// The sample clock before which a miss still belongs to the first moment of misses since
+    /// the learned start was forgotten; each miss in it extends it.
+    first_moment_until: u64,
 }
 
 /// One block's reading: the load, which already counts this block's own, the settled load the
@@ -81,6 +84,7 @@ impl AutoVoiceBudget {
             learned_start: None,
             patch_load: 0,
             miss_hold_until: 0,
+            first_moment_until: 0,
         }
     }
 
@@ -150,6 +154,7 @@ impl AutoVoiceBudget {
         if self.patch_load != patch_load {
             self.patch_load = patch_load;
             self.learned_start = None;
+            self.first_moment_until = 0;
         }
     }
 
@@ -157,10 +162,10 @@ impl AutoVoiceBudget {
     /// A miss with its settled load near the start load shows the load this patch carries is
     /// lower than the start load, so the start load drops under it and stays; one far under the
     /// start load leaves the start load alone. The first teaching miss since the learned start was
-    /// forgotten, and any in the same moment, lower it by the margin at most, so one stray miss
-    /// costs little; only a later one lowers it to under its own load. A miss within the cut hold
-    /// of the last miss only teaches, so a run of misses in one moment does not cut many times
-    /// over.
+    /// forgotten, and any within the cut hold of the one before it, lower it by the margin at
+    /// most, so one stray miss or one long stall costs little; only a later one lowers it to under
+    /// its own load. A miss within the cut hold of the last miss only teaches, so a run of misses
+    /// in one moment does not cut many times over.
     pub(super) fn note_miss(&mut self, reading: AutoBudgetReading) {
         let AutoBudgetReading {
             load,
@@ -170,8 +175,16 @@ impl AutoVoiceBudget {
             clock,
             sample_rate,
         } = reading;
+        let hold = seconds_to_frames(CUT_HOLD_SECONDS, sample_rate);
+        let in_first_moment = clock < self.first_moment_until;
+        if in_first_moment {
+            self.first_moment_until = clock + hold;
+        }
         if settled_load >= start - MISS_TEACH_RANGE {
-            let first_moment = self.learned_start.is_none() || clock < self.miss_hold_until;
+            let first_moment = self.learned_start.is_none() || in_first_moment;
+            if self.learned_start.is_none() {
+                self.first_moment_until = clock + hold;
+            }
             let taught_load = if first_moment {
                 settled_load.max(start)
             } else {
@@ -188,7 +201,6 @@ impl AutoVoiceBudget {
         if clock < self.miss_hold_until {
             return;
         }
-        let hold = seconds_to_frames(CUT_HOLD_SECONDS, sample_rate);
         self.miss_hold_until = clock + hold;
         let target = (sounding * MISS_CUT_NUMERATOR / MISS_CUT_DENOMINATOR)
             .min(sounding.saturating_sub(MISS_CUT_MIN_STEP))

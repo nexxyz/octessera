@@ -316,6 +316,8 @@ fn a_miss_seen_before_a_patch_load_does_not_pop_up_after_it() {
 #[test]
 fn a_miss_right_after_a_patch_load_pops_up_in_the_same_tick() {
     let mut device = device();
+    device.report(1);
+    device.press_main();
     let patch = split_system_patch_documents(&device.runner.config_payload())
         .unwrap()
         .patch;
@@ -333,7 +335,7 @@ fn a_miss_right_after_a_patch_load_pops_up_in_the_same_tick() {
         .unwrap();
     device.runtime.update_native_presentation_metrics(
         RuntimePresentationMetrics {
-            audio_misses: 1,
+            audio_misses: 2,
             ..Default::default()
         },
         Instant::now(),
@@ -352,13 +354,8 @@ fn a_miss_right_after_a_patch_load_pops_up_in_the_same_tick() {
 #[test]
 fn a_new_engine_counting_from_0_after_a_patch_load_pops_up_on_its_first_miss() {
     let mut device = device();
-    device.runtime.update_native_presentation_metrics(
-        RuntimePresentationMetrics {
-            audio_misses: 5,
-            ..Default::default()
-        },
-        Instant::now(),
-    );
+    device.report(5);
+    device.press_main();
     let patch = split_system_patch_documents(&device.runner.config_payload())
         .unwrap()
         .patch;
@@ -374,6 +371,18 @@ fn a_new_engine_counting_from_0_after_a_patch_load_pops_up_on_its_first_miss() {
             &mut device.host,
         )
         .unwrap();
+    let advance = |device: &mut Device| {
+        device
+            .runtime
+            .advance_duration_with_output(
+                Duration::from_millis(1),
+                &mut device.runner,
+                &mut device.host,
+            )
+            .unwrap();
+    };
+    advance(&mut device);
+    assert_eq!(device.popup_text(), None, "the old engine's 5 are dropped");
     for audio_misses in [0, 1] {
         device.runtime.update_native_presentation_metrics(
             RuntimePresentationMetrics {
@@ -383,14 +392,7 @@ fn a_new_engine_counting_from_0_after_a_patch_load_pops_up_on_its_first_miss() {
             Instant::now(),
         );
     }
-    device
-        .runtime
-        .advance_duration_with_output(
-            Duration::from_millis(1),
-            &mut device.runner,
-            &mut device.host,
-        )
-        .unwrap();
+    advance(&mut device);
     assert_eq!(device.popup_text().as_deref(), Some(AUDIO_OVERLOAD_TEXT));
 }
 

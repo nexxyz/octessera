@@ -109,35 +109,20 @@ fn a_miss_far_under_the_start_load_cuts_once_but_teaches_nothing() {
 #[test]
 fn a_very_low_learned_start_load_stops_at_the_floor() {
     let mut run = Run::new();
-    for _ in 0..2 {
-        run.budget.note_miss(AutoBudgetReading {
-            start: 0.52,
-            ..run.reading(0.39, 40)
-        });
-        for _ in 0..300 {
-            run.clock += BLOCK;
-            run.budget.update(AutoBudgetReading {
-                start: 0.52,
-                ..run.reading(0.39, 35)
-            });
-        }
-    }
-    for _ in 0..300 {
-        run.clock += BLOCK;
-        run.budget.update(AutoBudgetReading {
-            start: 0.52,
-            ..run.reading(0.39, 35)
-        });
-    }
-    run.clock += BLOCK;
-    run.budget.update(AutoBudgetReading {
+    let low_start = |run: &Run, load: f32, sounding: usize| AutoBudgetReading {
         start: 0.52,
-        ..run.reading(0.42, 35)
-    });
-    assert!(
-        run.budget.budget() < 35,
-        "the second miss stopped the start load at 0.40"
-    );
+        ..run.reading(load, sounding)
+    };
+    for _ in 0..2 {
+        run.budget.note_miss(low_start(&run, 0.39, 40));
+        run.clock += 300 * BLOCK;
+    }
+    let budget = run.budget.budget();
+    run.budget.update(low_start(&run, 0.39, budget));
+    assert_eq!(run.budget.budget(), budget, "0.39 is under the 0.40 floor");
+    run.clock += BLOCK;
+    run.budget.update(low_start(&run, 0.42, budget));
+    assert!(run.budget.budget() < budget, "0.42 is over the 0.40 floor");
 }
 
 #[test]
@@ -220,4 +205,37 @@ fn a_single_stray_miss_lowers_the_start_load_by_the_margin_at_most() {
         run.block(0.46, budget) < budget,
         "a later miss at 0.50 teaches 0.44"
     );
+}
+
+#[test]
+fn a_miss_inside_a_later_miss_hold_teaches_under_its_own_load() {
+    let mut run = Run::new();
+    run.miss(0.61, 64);
+    run.blocks(0.6, 0.3, 56);
+    run.miss(0.60, 56);
+    run.blocks(0.2, 0.3, 49);
+    run.miss(0.50, 49);
+    let budget = run.blocks(300.0, 0.3, 49);
+    assert_eq!(run.block(0.43, budget), budget, "under 0.50 - 0.06");
+    assert!(
+        run.block(0.46, budget) < budget,
+        "the third miss taught 0.44, not the second miss's 0.54"
+    );
+}
+
+#[test]
+fn a_long_stall_of_misses_lowers_the_start_load_by_the_margin_at_most() {
+    let mut run = Run::new();
+    run.miss(0.50, 64);
+    for _ in 0..4 {
+        run.blocks(0.3, 0.3, 56);
+        run.miss(0.50, 56);
+    }
+    let budget = run.blocks(300.0, 0.3, 56);
+    assert_eq!(
+        run.block(0.57, budget),
+        budget,
+        "misses 0.3 s apart over 1.2 s are one moment: 0.58, not 0.44"
+    );
+    assert!(run.block(0.61, budget) < budget, "but still under 0.64");
 }

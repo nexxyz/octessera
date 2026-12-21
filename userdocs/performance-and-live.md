@@ -42,9 +42,9 @@ A note has to get past two layers of limits before it sounds:
    underruns or misses a block, the quietest notes are cut at once, whatever
    the load was. If the board was working close to the start point when it
    happened, CPU Guard also starts trimming a little earlier for that patch.
-   One stray hiccup only nudges it; if it happens again, CPU Guard from then
-   on stays a bit below the load that tripped it, so the same hiccup does
-   not keep coming back. What it remembers is a load, not a number of
+   One stray hiccup, even a stutter that runs for a second or two, only
+   nudges it; if it happens again, CPU Guard from then on stays a bit below
+   the load that tripped it, so the same hiccup does not keep coming back. What it remembers is a load, not a number of
    notes: lighten the patch and more voices fit under it again. Editing the
    patch keeps what it learned; it forgets when you load a patch, change CPU Guard or change
    Perf. Mode, and works it out again if it has to. The first time it

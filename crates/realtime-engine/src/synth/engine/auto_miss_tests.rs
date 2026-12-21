@@ -141,3 +141,19 @@ fn a_miss_after_a_cpu_guard_change_is_kept_through_an_edit_of_the_same_patch() {
         "the edit keeps the learned 0.74, so 0.77 still cuts"
     );
 }
+
+#[test]
+fn a_miss_inside_a_later_miss_hold_still_teaches_under_its_own_load() {
+    let mut engine = held_32(VoiceStealingMode::AutoBalanced, 0.70);
+    engine.note_audio_miss();
+    settle(&mut engine, 0.72, 0.6);
+    engine.note_audio_miss();
+    settle(&mut engine, 0.68, 0.2);
+    engine.note_audio_miss();
+    let budget = engine.audio_load_status().voice_budget;
+    settle(&mut engine, 0.64, 0.6);
+    assert!(
+        engine.audio_load_status().voice_budget < budget,
+        "the third miss taught 0.62, under the second miss's 0.66"
+    );
+}
