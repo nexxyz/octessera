@@ -238,6 +238,9 @@ impl PlaybackRuntime {
             return Ok(output);
         }
         output.merge(self.release_keys_when_active_sensing_stops(runner, host)?);
+        if runner.take_audio_overload_rearm() {
+            self.audio_miss_unshown = false;
+        }
         if std::mem::take(&mut self.audio_miss_unshown) {
             output.merge(self.dispatch(
                 RuntimeDispatchInput::HostMessage(super::oled::audio_overload_message()),

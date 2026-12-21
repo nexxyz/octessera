@@ -40,17 +40,21 @@ A note has to get past two layers of limits before it sounds:
 
    Light, Medium and Strong also learn from mistakes. If the audio ever
    underruns or misses a block, the quietest notes are cut at once, whatever
-   the load was, and CPU Guard starts trimming a little earlier for that
-   patch. It forgets this when you load a patch, change CPU Guard or change
-   Perf. Mode, and works it out again if it has to. The first time it happens
-   after a patch load, an **Audio Overload** popup tells you: "CPU limit
-   reached, so the quietest notes were cut. Try fewer effects or notes at
-   once, or System > Audio > CPU Guard > Strong to cut earlier." On Strong it
-   suggests lowering Max Voices in Shape > I1-I8 instead. On `Max 32`,
-   `Max 64` or `Off` nothing gets cut for it, and the popup says so: "CPU
-   limit reached. CPU Guard Medium or Strong cuts the quietest notes to keep
-   the sound clean." Turn the main encoder to scroll it, press Main or Back
-   to close it; the music keeps playing meanwhile.
+   the load was. If the board was working close to the start point when it
+   happened, CPU Guard also starts trimming a little earlier for that patch,
+   and from then on stays just below the load that tripped it rather than
+   creeping back into the same hiccup. Editing the patch keeps what it
+   learned; it forgets when you load a patch, change CPU Guard or change
+   Perf. Mode, and works it out again if it has to. The first time it
+   happens after a patch load, an **Audio Overload** popup tells you: "CPU
+   limit reached, so the quietest notes were cut. Try fewer effects or notes
+   at once, or System > Audio > CPU Guard > Strong to cut earlier." On
+   Strong it suggests lowering Max Voices in Shape > I1-I8 instead. On
+   `Max 32`, `Max 64` or `Off` nothing gets cut for it, and the popup says
+   so: "CPU limit reached. System > Audio > CPU Guard > Medium or Strong
+   cuts the quietest notes to keep the sound clean." Turn the main encoder
+   to scroll it, press Main or Back to close it; the music keeps playing
+   meanwhile.
 
 Behind both, the sound engine never plays more than 256 synth and 256 sample
 voices; that's the very last line. `Off` switches CPU Guard off:

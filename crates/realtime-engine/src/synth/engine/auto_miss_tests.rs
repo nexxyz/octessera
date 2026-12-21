@@ -1,6 +1,6 @@
 //! The inline render's side of Auto Polyphony's answer to misses and to a load the bus FX raise
-//! over held notes: a cut with no note-on to carry it, in Auto only, forgotten on a Polyphony
-//! change or a new patch.
+//! over held notes: a cut with no note-on to carry it, in Auto only, forgotten on a CPU Guard
+//! change or a new patch load and kept through edits of the same patch.
 
 use super::glide_unison_tests::render;
 use super::voice_budget::VOICE_POOL;
@@ -79,7 +79,7 @@ fn a_bus_fx_load_rise_over_held_notes_cuts_without_a_note_on() {
 }
 
 #[test]
-fn the_learned_start_load_is_forgotten_on_a_polyphony_change_and_a_new_patch() {
+fn the_learned_start_load_is_forgotten_on_a_cpu_guard_change_and_a_new_patch_load() {
     let mut engine = held_32(VoiceStealingMode::AutoBalanced, 0.70);
     engine.note_audio_miss();
     settle(&mut engine, 0.70, 0.6);
@@ -95,20 +95,29 @@ fn the_learned_start_load_is_forgotten_on_a_polyphony_change_and_a_new_patch() {
     settle(&mut engine, 0.70, 0.6);
     assert_eq!(engine.audio_load_status().voice_budget, VOICE_POOL);
 
-    let mut engine = held_32(VoiceStealingMode::AutoBalanced, 0.70);
-    engine.note_audio_miss();
-    let budget = engine.audio_load_status().voice_budget;
-    engine.apply_prepared_audio_config(prepare_audio_config(
-        InstrumentsConfig {
-            instruments: Vec::new(),
-            mixer: None,
-            pan_positions: crate::synth::types::DEFAULT_PAN_POSITIONS,
-            master_volume: 1.0,
-        },
-        None,
-        None,
-        48_000,
-    ));
-    settle(&mut engine, 0.70, 0.6);
-    assert!(engine.audio_load_status().voice_budget >= budget);
+    for (patch_load, forgotten) in [(0, false), (1, true)] {
+        let mut engine = held_32(VoiceStealingMode::AutoBalanced, 0.70);
+        engine.note_audio_miss();
+        let budget = engine.audio_load_status().voice_budget;
+        engine.apply_prepared_audio_config(
+            prepare_audio_config(
+                InstrumentsConfig {
+                    instruments: Vec::new(),
+                    mixer: None,
+                    pan_positions: crate::synth::types::DEFAULT_PAN_POSITIONS,
+                    master_volume: 1.0,
+                },
+                None,
+                None,
+                48_000,
+            )
+            .for_patch_load(patch_load),
+        );
+        settle(&mut engine, 0.70, 0.6);
+        assert_eq!(
+            engine.audio_load_status().voice_budget >= budget,
+            forgotten,
+            "an edit of the same patch keeps 0.66, a new patch load forgets it"
+        );
+    }
 }

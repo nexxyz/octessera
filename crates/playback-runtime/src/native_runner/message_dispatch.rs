@@ -177,6 +177,10 @@ impl super::CoreRunner for NativeRunner {
         self.display.transients.end_sample_preview();
     }
 
+    fn take_audio_overload_rearm(&mut self) -> bool {
+        NativeRunner::take_audio_overload_rearm(self)
+    }
+
     fn register_platform_request(&mut self, request: &RuntimePlatformRequest) {
         match &request.effect {
             crate::RuntimePlatformEffect::UsbSdTransferStart => {

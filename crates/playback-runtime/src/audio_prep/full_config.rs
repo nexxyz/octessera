@@ -45,7 +45,8 @@ pub(super) fn prepare_full_config<H: AudioPrepHost>(
                 sample_banks,
                 parsed.voice_stealing_mode,
                 DEFAULT_AUDIO_SAMPLE_RATE,
-            ),
+            )
+            .for_patch_load(parsed.patch_load),
         },
         sample_signature: should_update_sample_banks.then_some(next_signature),
         missing_samples,

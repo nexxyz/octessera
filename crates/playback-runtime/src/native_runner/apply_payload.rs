@@ -126,7 +126,11 @@ impl NativeRunner {
             self.audio_revisions.revision,
         );
         let source_revision = prepared.source_revision;
+        let audio_reloaded = plan.full_revision().is_some();
         self.commit_transaction_candidate(candidate, source_revision, plan)?;
+        if audio_reloaded {
+            self.audio_revisions.patch_loads += 1;
+        }
         self.play_live.timed_bpm = None;
         self.retime_note_timed();
         self.transport.tempo_snap_due = true;

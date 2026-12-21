@@ -260,22 +260,26 @@ Live Show Mode > End, MIDI port rows, and Bluetooth rows run without confirmatio
   Auto also reacts to misses. In every Auto mode, whatever the load, an audio underrun (Latency)
   or a missed render quantum (Capacity) counts as an overload. It cuts at once to 7/8 of the
   voices sounding (at least 2 fewer, never under the floor of 8). A second miss within half a
-  second of a miss cut only teaches; misses after that cut again. Each miss also lowers that
-  engine's start load to the settled load at the miss minus 0.04 (never under 0.40, never above
-  the mode's start), so the patch gets shed earlier from then on. The learned start creeps back
-  by 0.01 every 10 seconds without a miss, until it is the mode's start again. It is not saved
-  anywhere: a patch load (or any other change that rebuilds the sound), a CPU Guard change (which
-  also restarts the budget from the whole pool) and a Perf. Mode change (a new engine) all
-  forget it, and the patch relearns it if it needs to. `Max 32`, `Max 64` and `Off` ignore misses.
+  second of a miss cut only teaches; misses after that cut again. A miss whose settled load is
+  within 0.15 of the mode's start also lowers that engine's start load to the settled load at
+  the miss minus 0.04 (never under 0.40, never above the mode's start), so the patch gets shed
+  earlier from then on; a miss further under the start comes from something other than the
+  voices, so it cuts but teaches nothing. The learned start creeps back by 0.01 every 10 seconds
+  without a miss, but only up to 0.02 under the settled load of the lowest miss that taught, so
+  a patch that missed there does not climb back into the same miss. It is not saved anywhere: a
+  patch load that changes the sound, a CPU Guard change (which also restarts the budget from the
+  whole pool) and a Perf. Mode change (a new engine) all forget it, and the patch relearns it if
+  it needs to; editing the patch keeps it. `Max 32`, `Max 64` and `Off` ignore misses.
 
   The first underrun or missed block after a patch load (or after a CPU Guard or Perf. Mode
-  change) opens the `Audio Overload` popup, once, not on every miss. It is a scrollable notice
+  change) opens the `Audio Overload` popup, once, not on every miss; a miss already reported
+  before the load does not open it afterwards. It is a scrollable notice
   like `Loaded leniently`: the main encoder scrolls it, Main or Back closes it, and playback and
   the grid keep going. On `Light` or `Medium` its body reads
   `CPU limit reached, so the quietest notes were cut. Try fewer effects or notes at once, or System > Audio > CPU Guard > Strong to cut earlier.`
   On `Strong` it reads `CPU limit reached, so the quietest notes were cut. Try fewer effects or notes at once, or lower Max Voices in Shape > I1-I8.`
   On `Max 32`, `Max 64` or `Off`, which cut nothing for the miss, it reads
-  `CPU limit reached. CPU Guard Medium or Strong cuts the quietest notes to keep the sound clean.`
+  `CPU limit reached. System > Audio > CPU Guard > Medium or Strong cuts the quietest notes to keep the sound clean.`
 
   Every steal takes the quietest voice first: a releasing one before a held one, a
   note under 30 ms old last, the oldest of equals. `Off` sheds nothing for load: only each

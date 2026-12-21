@@ -105,6 +105,10 @@ fn audio_config_payload(runner: &NativeRunner) -> Value {
             serde_json::json!(runner.voice_stealing_mode),
         );
         fields.insert("dsp".into(), serde_json::json!(runner.dsp_config));
+        fields.insert(
+            "patchLoad".into(),
+            serde_json::json!(runner.audio_revisions.patch_loads),
+        );
     }
     config
 }

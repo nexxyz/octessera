@@ -8,6 +8,9 @@ pub(super) struct NativeAudioConfigRevisions {
     pub(super) last_snapshot: Option<u64>,
     /// The audio revision last queued to the engine as a full configuration.
     queued: Option<u64>,
+    /// The patch and config loads that changed the audio so far; the engine's CPU Guard forgets
+    /// the start load it learned when this changes.
+    pub(super) patch_loads: u64,
     pub(super) last_published_runtime_config: Option<RuntimeConfig>,
 }
 

@@ -1,5 +1,6 @@
-//! Auto Polyphony's answer to an underrun or a missed quantum: a cut at once at any load, and a
-//! start load lowered to just under the load of the miss that creeps back while it stays clean.
+//! Auto Polyphony's answer to an underrun or a missed quantum: a cut at once at any load, and,
+//! for a miss near the start load, a start load lowered to just under the load of the miss that
+//! creeps back while it stays clean, up to just under the lowest such miss.
 
 use super::auto_voice_budget::{AutoBudgetReading, AutoVoiceBudget, AUTO_VOICE_FLOOR};
 
@@ -92,12 +93,39 @@ fn misses_in_one_moment_cut_once_and_later_misses_cut_again() {
 }
 
 #[test]
-fn a_miss_at_a_very_low_load_keeps_a_sane_start_load() {
+fn a_miss_far_under_the_start_load_cuts_once_but_teaches_nothing() {
     let mut run = Run::new();
-    run.miss(0.1, 40);
-    run.blocks(0.6, 0.39, 35);
-    assert_eq!(run.budget.budget(), 35);
-    assert!(run.block(0.42, 35) < 35, "the start load stopped at 0.40");
+    assert_eq!(run.miss(0.48, 40), 35, "0.48 is over 0.15 under 0.64");
+    run.blocks(0.6, 0.3, 35);
+    let budget = run.blocks(2.0, 0.3, 35);
+    assert_eq!(run.block(0.63, budget), budget, "still the mode's 0.64");
+    let mut run = Run::new();
+    run.miss(0.49, 40);
+    run.blocks(0.6, 0.3, 35);
+    let budget = run.blocks(2.0, 0.3, 35);
+    assert!(run.block(0.47, budget) < budget, "0.49 taught 0.45");
+}
+
+#[test]
+fn a_very_low_learned_start_load_stops_at_the_floor() {
+    let mut run = Run::new();
+    run.budget.note_miss(AutoBudgetReading {
+        start: 0.52,
+        ..run.reading(0.38, 40)
+    });
+    for _ in 0..300 {
+        run.clock += BLOCK;
+        run.budget.update(AutoBudgetReading {
+            start: 0.52,
+            ..run.reading(0.39, 35)
+        });
+    }
+    run.clock += BLOCK;
+    run.budget.update(AutoBudgetReading {
+        start: 0.52,
+        ..run.reading(0.42, 35)
+    });
+    assert!(run.budget.budget() < 35, "the start load stopped at 0.40");
 }
 
 #[test]
@@ -112,7 +140,7 @@ fn the_start_load_creeps_back_a_hundredth_per_ten_clean_seconds() {
         "0.58 after ten clean seconds"
     );
     let mut run = Run::new();
-    run.miss(0.61, 64);
+    run.miss(0.70, 64);
     run.blocks(70.0, 0.3, 56);
     let budget = run.budget.budget();
     assert_eq!(run.block(0.635, budget), budget, "back at the mode's 0.64");
@@ -120,10 +148,36 @@ fn the_start_load_creeps_back_a_hundredth_per_ten_clean_seconds() {
 }
 
 #[test]
-fn forgetting_the_learned_start_load_restores_the_modes_own() {
+fn the_start_load_creeps_back_only_to_just_under_the_lowest_miss_that_taught() {
     let mut run = Run::new();
-    run.miss(0.61, 64);
-    run.budget.forget_learned_start();
+    run.miss(0.52, 64);
+    run.blocks(0.6, 0.3, 56);
+    run.miss(0.55, 56);
+    let budget = run.blocks(300.0, 0.3, 49);
+    assert_eq!(run.block(0.495, budget), budget, "0.50, under 0.52");
+    assert!(
+        run.block(0.51, budget) < budget,
+        "five minutes clean still stops at 0.50, not the mode's 0.64"
+    );
+}
+
+#[test]
+fn a_new_patch_load_forgets_the_learned_start_load_and_the_same_one_keeps_it() {
+    let mut run = Run::new();
+    run.miss(0.52, 64);
+    run.budget.follow_patch_load(0);
+    let budget = run.blocks(300.0, 0.3, 56);
+    assert!(
+        run.block(0.51, budget) < budget,
+        "the same patch keeps 0.50"
+    );
+    let mut run = Run::new();
+    run.miss(0.52, 64);
+    run.budget.follow_patch_load(1);
     let budget = run.blocks(0.6, 0.3, 56);
-    assert_eq!(run.block(0.63, budget), budget);
+    assert_eq!(
+        run.block(0.63, budget),
+        budget,
+        "a new patch: the mode's 0.64"
+    );
 }

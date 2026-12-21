@@ -136,6 +136,11 @@ pub trait CoreRunner {
     /// The runtime silenced the internal audio, which also ends a sounding sample preview.
     fn internal_audio_silenced(&mut self) {}
 
+    /// Whether the Audio Overload notice re-armed since the last call.
+    fn take_audio_overload_rearm(&mut self) -> bool {
+        false
+    }
+
     fn send_store_result_handoff(
         &mut self,
         message: HostMessage,

@@ -44,6 +44,7 @@ pub(super) fn drain_audio_load_status(
 fn drain_newest_metrics(load_rx: &AudioLoadStatusReceiver) -> Option<RuntimePresentationMetrics> {
     let mut newest = None;
     let mut clipped = false;
+    super::output_underrun::log_output_underruns();
     while let Ok(status) = load_rx.try_recv() {
         log_block_overrun(&status);
         log_missed_quantum(&status);

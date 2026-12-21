@@ -7,12 +7,22 @@ use realtime_engine::synth::VoiceStealingMode;
 const AUDIO_OVERLOAD_TITLE: &str = "Audio Overload";
 const AUDIO_OVERLOAD_TEXT: &str = "CPU limit reached, so the quietest notes were cut. Try fewer effects or notes at once, or System > Audio > CPU Guard > Strong to cut earlier.";
 const AUDIO_OVERLOAD_STRONG_TEXT: &str = "CPU limit reached, so the quietest notes were cut. Try fewer effects or notes at once, or lower Max Voices in Shape > I1-I8.";
-const AUDIO_OVERLOAD_UNGUARDED_TEXT: &str =
-    "CPU limit reached. CPU Guard Medium or Strong cuts the quietest notes to keep the sound clean.";
+const AUDIO_OVERLOAD_UNGUARDED_TEXT: &str = "CPU limit reached. System > Audio > CPU Guard > Medium or Strong cuts the quietest notes to keep the sound clean.";
+
+/// Whether the notice may still show; re-armed until the runtime has dropped the misses it saw
+/// before the re-arm.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(super) enum AudioOverloadNotice {
+    #[default]
+    Armed,
+    Rearmed,
+    Shown,
+}
 
 impl NativeRunner {
     pub(super) fn present_audio_overload(&mut self) {
-        if std::mem::replace(&mut self.display.audio_overload_shown, true) {
+        let notice = &mut self.display.audio_overload_notice;
+        if std::mem::replace(notice, AudioOverloadNotice::Shown) == AudioOverloadNotice::Shown {
             return;
         }
         let text = match self.voice_stealing_mode {
@@ -29,7 +39,18 @@ impl NativeRunner {
     }
 
     pub(super) fn rearm_audio_overload_notice(&mut self) {
-        self.display.audio_overload_shown = false;
+        self.display.audio_overload_notice = AudioOverloadNotice::Rearmed;
+    }
+
+    /// Whether the notice re-armed since the runtime last asked, so a miss it saw before then
+    /// does not pop the notice.
+    pub(super) fn take_audio_overload_rearm(&mut self) -> bool {
+        let notice = &mut self.display.audio_overload_notice;
+        let rearmed = *notice == AudioOverloadNotice::Rearmed;
+        if rearmed {
+            *notice = AudioOverloadNotice::Armed;
+        }
+        rearmed
     }
 }
 

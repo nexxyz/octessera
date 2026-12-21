@@ -18,6 +18,8 @@ pub struct NormalizedAudioConfig {
     pub pan_positions: usize,
     pub master_volume: f32,
     pub voice_stealing_mode: Option<VoiceStealingMode>,
+    /// The runtime's count of patch loads; a new one makes CPU Guard forget what it learned.
+    pub patch_load: u64,
 }
 
 #[derive(Clone, Debug)]
@@ -90,6 +92,8 @@ struct AudioConfigPayload {
     master_volume: Option<f32>,
     #[serde(default, rename = "voiceStealingMode")]
     voice_stealing_mode: Option<String>,
+    #[serde(default, rename = "patchLoad")]
+    patch_load: u64,
 }
 
 #[derive(Clone, Deserialize)]
@@ -182,6 +186,7 @@ pub fn normalize_audio_config(config: &Value) -> Result<NormalizedAudioConfig, S
                     .ok_or_else(|| format!("unknown voice stealing mode `{value}`"))
             })
             .transpose()?,
+        patch_load: config.patch_load,
     })
 }
 

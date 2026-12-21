@@ -95,7 +95,7 @@ pub(super) struct NativeDisplayState {
     pub(super) help_popup: Option<NativeHelpPopup>,
     /// Load notices waiting behind the missing-samples popup, shown as it is dismissed.
     pub(super) queued_notices: Vec<NativeHelpPopup>,
-    pub(super) audio_overload_shown: bool,
+    pub(super) audio_overload_notice: super::audio_overload::AudioOverloadNotice,
     pub(super) confirm_dialog: Option<NativeConfirmDialog>,
     pub(super) usb_sd_transfer_modal: Option<NativeUsbSdTransferModal>,
     /// The transfer starts whose answer may still end a preview's mark, kept past their screen
@@ -155,7 +155,7 @@ impl NativeDisplayState {
             modifier_hint_started_at: None,
             help_popup: None,
             queued_notices: Vec::new(),
-            audio_overload_shown: false,
+            audio_overload_notice: Default::default(),
             confirm_dialog: None,
             usb_sd_transfer_modal: None,
             usb_sd_transfer_starts: Vec::new(),

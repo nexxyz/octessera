@@ -18,9 +18,15 @@ pub struct PreparedAudioConfig {
     pub(super) instruments: PreparedInstrumentsConfig,
     pub(super) sample_banks: Option<Vec<SampleBankConfig>>,
     pub(super) voice_stealing_mode: Option<VoiceStealingMode>,
+    pub(super) patch_load: u64,
 }
 
 impl PreparedAudioConfig {
+    pub fn for_patch_load(mut self, patch_load: u64) -> Self {
+        self.patch_load = patch_load;
+        self
+    }
+
     pub fn with_sample_banks(&self, sample_banks: Option<Vec<SampleBankConfig>>) -> Self {
         let mut prepared = self.clone();
         prepared.sample_banks = sample_banks;
@@ -90,6 +96,7 @@ pub fn prepare_audio_config(
         instruments: prepare_instruments_config(instruments, sample_rate),
         sample_banks,
         voice_stealing_mode,
+        patch_load: 0,
     }
 }
 

@@ -1911,13 +1911,14 @@ is one of the keys under test.
   defaults over those fields; nothing else is refused. The popup ranks below `Samples missing`
   like `SD card repaired`.
 - The first audio underrun or missed render block after a patch load (or after a CPU Guard or
-  Perf. Mode change) opens the `Audio Overload` help popup, once, not on every miss. Main turn
+  Perf. Mode change) opens the `Audio Overload` help popup, once, not on every miss; a miss
+  already reported before the load does not open it afterwards. Main turn
   scrolls it, Main press or Back closes it, and playback and the grid keep going. With CPU Guard
   on Light or Medium the body reads `CPU limit reached, so the quietest notes were cut. Try
   fewer effects or notes at once, or System > Audio > CPU Guard > Strong to cut earlier.`; on
   Strong `CPU limit reached, so the quietest notes were cut. Try fewer effects or notes at once,
-  or lower Max Voices in Shape > I1-I8.`; on Max 32, Max 64 or Off `CPU limit reached. CPU
-  Guard Medium or Strong cuts the quietest notes to keep the sound clean.`
+  or lower Max Voices in Shape > I1-I8.`; on Max 32, Max 64 or Off `CPU limit reached. System >
+  Audio > CPU Guard > Medium or Strong cuts the quietest notes to keep the sound clean.`
   ([System audio](menu-tree/system.md#audio) has the reaction rules.)
 - Named presets are portable patch files. Loading one applies musical patch state only and keeps
   local settings such as brightness, MIDI ports/sync, USB, HDMI, recording settings, audio buffer,
