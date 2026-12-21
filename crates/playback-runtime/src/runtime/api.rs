@@ -45,6 +45,7 @@ impl PlaybackRuntime {
             relaying_control: None,
             request_next_snapshot: false,
             audio_misses: 0,
+            audio_misses_at_rearm: 0,
             audio_miss_unshown: false,
             next_request_id: 0,
             oled: super::oled::RuntimeOled::default(),
@@ -238,9 +239,7 @@ impl PlaybackRuntime {
             return Ok(output);
         }
         output.merge(self.release_keys_when_active_sensing_stops(runner, host)?);
-        if runner.take_audio_overload_rearm() {
-            self.audio_miss_unshown = false;
-        }
+        self.follow_audio_overload_rearm(runner);
         if std::mem::take(&mut self.audio_miss_unshown) {
             output.merge(self.dispatch(
                 RuntimeDispatchInput::HostMessage(super::oled::audio_overload_message()),

@@ -276,9 +276,10 @@ pub struct PlaybackRuntime {
     request_next_snapshot: bool,
     next_request_id: u64,
     oled: oled::RuntimeOled,
-    /// The engine's last reported underrun and missed-quantum count, and whether a change to it
-    /// still has to reach the runner.
+    /// The engine's last reported underrun and missed-quantum count, the count when the Audio
+    /// Overload notice last re-armed, and whether a miss past that still has to reach the runner.
     audio_misses: u32,
+    audio_misses_at_rearm: u32,
     audio_miss_unshown: bool,
     dispatch_profile: Option<dispatch_profile::RuntimeDispatchProfile>,
 }

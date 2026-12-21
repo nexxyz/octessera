@@ -3,8 +3,8 @@ use super::super::{split_system_patch_documents, NativeRunnerConfig};
 use super::*;
 use crate::tests::support::FakeHost;
 use crate::{
-    PlaybackRuntime, RunnerMessage, RuntimeAudioCommand, RuntimeConfig, RuntimeDispatchInput,
-    RuntimePresentationMetrics, RuntimeStoreResult,
+    HostMessage, PlaybackRuntime, RunnerMessage, RuntimeAudioCommand, RuntimeConfig,
+    RuntimeDispatchInput, RuntimePresentationMetrics, RuntimeStoreResult,
 };
 use serde_json::json;
 use std::time::{Duration, Instant};
@@ -177,6 +177,50 @@ fn a_perf_mode_change_rearms_the_popup() {
 }
 
 #[test]
+fn a_system_load_rearms_the_popup_only_when_it_changes_cpu_guard_or_perf_mode() {
+    let mut device = Device::new(NativeRunnerConfig {
+        audio_optimization_capacity_available: true,
+        jack_audio_required: true,
+        ..NativeRunnerConfig::default()
+    });
+    device.report(1);
+    device.press_main();
+    let mut system = split_system_patch_documents(&device.runner.config_payload())
+        .unwrap()
+        .system;
+    let mut load_system = |device: &mut Device, edit: fn(&mut serde_json::Value)| {
+        edit(&mut system["runtimeConfig"]["sound"]);
+        device
+            .runner
+            .apply_system_document_preserving_patch(&system)
+            .unwrap();
+    };
+
+    load_system(&mut device, |_| {});
+    device.report(2);
+    assert_eq!(device.popup_text(), None, "the same System");
+
+    load_system(&mut device, |sound| {
+        sound["voiceStealingMode"] = json!("auto-hard");
+    });
+    device.report(3);
+    assert_eq!(
+        device.popup_text().as_deref(),
+        Some(AUDIO_OVERLOAD_STRONG_TEXT)
+    );
+    device.press_main();
+
+    load_system(&mut device, |sound| {
+        sound["optimizeFor"] = json!("capacity")
+    });
+    device.report(4);
+    assert_eq!(
+        device.popup_text().as_deref(),
+        Some(AUDIO_OVERLOAD_STRONG_TEXT)
+    );
+}
+
+#[test]
 fn a_new_engine_counting_from_zero_pops_up_only_once_it_cuts() {
     let mut device = device();
     device.report(5);
@@ -268,12 +312,45 @@ fn a_miss_seen_before_a_patch_load_does_not_pop_up_after_it() {
     assert_eq!(device.popup_text().as_deref(), Some(AUDIO_OVERLOAD_TEXT));
 }
 
-/// The patch-load count the next full audio config carries to the engine.
-fn queued_patch_load(device: &mut Device) -> Option<u64> {
-    device
-        .runner
-        .messages_with_snapshot()
+#[test]
+fn a_miss_right_after_a_patch_load_pops_up_in_the_same_tick() {
+    let mut device = device();
+    let patch = split_system_patch_documents(&device.runner.config_payload())
         .unwrap()
+        .patch;
+    device
+        .runtime
+        .dispatch(
+            RuntimeDispatchInput::HostMessage(HostMessage::RuntimeResult {
+                result: RuntimeStoreResult::LoadDefaultResult {
+                    payload: Some(patch),
+                },
+            }),
+            &mut device.runner,
+            &mut device.host,
+        )
+        .unwrap();
+    device.runtime.update_native_presentation_metrics(
+        RuntimePresentationMetrics {
+            audio_misses: 1,
+            ..Default::default()
+        },
+        Instant::now(),
+    );
+    device
+        .runtime
+        .advance_duration_with_output(
+            Duration::from_millis(1),
+            &mut device.runner,
+            &mut device.host,
+        )
+        .unwrap();
+    assert_eq!(device.popup_text().as_deref(), Some(AUDIO_OVERLOAD_TEXT));
+}
+
+/// The patch-load count the first full audio config in `messages` carries to the engine.
+fn patch_load_in(messages: &[RunnerMessage]) -> Option<u64> {
+    messages
         .iter()
         .filter_map(|message| match message {
             RunnerMessage::AudioCommands { commands } => Some(commands),
@@ -286,27 +363,49 @@ fn queued_patch_load(device: &mut Device) -> Option<u64> {
         })
 }
 
+fn queued_patch_load(device: &mut Device) -> Option<u64> {
+    patch_load_in(&device.runner.messages_with_snapshot().unwrap())
+}
+
+/// A real edit through the menu that sends the engine a full audio config: a Mix route change.
+fn edit_route(device: &mut Device) -> Option<u64> {
+    let _ = device.runner.messages_with_snapshot().unwrap();
+    assert!(device
+        .runner
+        .menu
+        .focus_item_key("instruments.0.mixer.route"));
+    let mut messages = Vec::new();
+    for input in [
+        json!({ "type": "encoder_press", "id": "main" }),
+        json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
+        json!({ "type": "encoder_press", "id": "main" }),
+    ] {
+        messages.extend(device_input(&mut device.runner, input));
+    }
+    messages.extend(device.runner.messages_with_snapshot().unwrap());
+    patch_load_in(&messages)
+}
+
 #[test]
 fn only_a_patch_load_that_changes_the_sound_tells_the_engine_to_forget_what_cpu_guard_learned() {
     let mut device = device();
-    device.runner.commit_full_configuration_runtime_plan();
-    assert_eq!(queued_patch_load(&mut device), Some(0));
+    let before = edit_route(&mut device);
+    assert!(before.is_some(), "the edit sends a full audio config");
 
     device.load_patch_with(|patch| {
         patch["runtimeConfig"]["instruments"][0]["synth"]["amp"]["gainPct"] = json!(71);
     });
-    assert_eq!(queued_patch_load(&mut device), Some(1));
-    device.runner.commit_full_configuration_runtime_plan();
+    let loaded = queued_patch_load(&mut device);
+    assert_ne!(loaded, before, "a load that changes the sound");
     assert_eq!(
-        queued_patch_load(&mut device),
-        Some(1),
+        edit_route(&mut device),
+        loaded,
         "an edit keeps what CPU Guard learned"
     );
     device.load_patch();
-    device.runner.commit_full_configuration_runtime_plan();
     assert_eq!(
-        queued_patch_load(&mut device),
-        Some(1),
+        edit_route(&mut device),
+        loaded,
         "reloading the same sound carries the same load"
     );
 }

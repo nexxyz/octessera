@@ -1,4 +1,4 @@
-use super::{PlaybackRuntime, RuntimeIngest, RuntimePresentationMetrics};
+use super::{CoreRunner, PlaybackRuntime, RuntimeIngest, RuntimePresentationMetrics};
 use crate::oled_frame::{
     presentation_input_from_snapshot, render_oled_frame_into, OledPresentationInput,
     OledPresentationMetrics, OledRuntimeErrorMetadata, OLED_FRAME_BYTES, OLED_HEIGHT, OLED_WIDTH,
@@ -252,11 +252,22 @@ impl PlaybackRuntime {
         true
     }
 
-    /// A new engine counts from 0 again, so any change to a non-zero count is a new miss.
+    /// A count past the one at the last re-arm is a new miss; a new engine counts from 0 again.
     fn observe_audio_misses(&mut self, misses: u32) {
+        if misses < self.audio_misses {
+            self.audio_misses_at_rearm = 0;
+        }
         if misses != self.audio_misses {
             self.audio_misses = misses;
-            self.audio_miss_unshown |= misses > 0;
+            self.audio_miss_unshown |= misses > self.audio_misses_at_rearm;
+        }
+    }
+
+    /// A re-armed notice drops only the misses the runtime had seen by then.
+    pub(super) fn follow_audio_overload_rearm<R: CoreRunner>(&mut self, runner: &mut R) {
+        if runner.take_audio_overload_rearm() {
+            self.audio_misses_at_rearm = self.audio_misses;
+            self.audio_miss_unshown = false;
         }
     }
 }

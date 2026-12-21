@@ -42,6 +42,7 @@ impl PlaybackRuntime {
             .as_ref()
             .and_then(|profile| profile.start());
         let result = self.dispatch_inner(input, runner, host);
+        self.follow_audio_overload_rearm(runner);
         if let Some(profile) = self.dispatch_profile.as_mut() {
             profile.finish(dispatch_started);
         }
