@@ -5,7 +5,7 @@ use super::*;
 fn load_after_rendering(offline: bool) -> f32 {
     let (tx, mut source) = inline_source();
     if offline {
-        source.render_offline();
+        source.set_renders_offline();
     }
     tx.send(EngineEvent::NoteOn {
         instrument_slot: 0,

@@ -368,7 +368,7 @@ impl EngineSource {
 
     /// Rendering faster than real time, as the headless session does: a block's wall-clock time
     /// is then no load, so CPU Guard Auto never follows it.
-    pub fn render_offline(&mut self) {
+    pub fn set_renders_offline(&mut self) {
         self.renders_offline = true;
     }
 

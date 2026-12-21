@@ -79,7 +79,7 @@ impl HeadlessSession {
             None,
             crate::runtime_worker::DESKTOP_AUTO_START_LOADS,
         );
-        engine_source.render_offline();
+        engine_source.set_renders_offline();
         let source = RecordingEngineSource::new(engine_source, recording.tap_state());
         let (audio_control, prep_rx) = spawn_desktop_audio_control(engine_tx.clone());
         let platform_service = spawn_desktop_platform_service();
