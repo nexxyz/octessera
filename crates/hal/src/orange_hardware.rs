@@ -23,8 +23,8 @@ const OLED_FRAME_BYTES: usize = timing::OLED_FRAME_BYTES;
 #[cfg(target_os = "linux")]
 use crate::oled_ssd1351::panel::{
     CMD_DISPLAY_OFF, CMD_DISPLAY_ON, CMD_MASTER_CONTRAST, CMD_NORMAL_DISPLAY, CMD_SET_COLUMN_ADDR,
-    CMD_SET_ROW_ADDR, CMD_WRITE_RAM, FULL_RANGE, INIT_COMMANDS, POST_DISPLAY_ON_MS,
-    PRE_RESET_DELAY_MS, RESET_HIGH_MS, RESET_LOW_MS, RESET_SETTLE_MS, SPI_SPEED_HZ,
+    CMD_SET_ROW_ADDR, CMD_WRITE_RAM, FULL_RANGE, INIT_COMMANDS, POST_INIT_MS, PRE_RESET_DELAY_MS,
+    RESET_HIGH_MS, RESET_LOW_MS, RESET_SETTLE_MS, SPI_SPEED_HZ,
 };
 pub use crate::orange_timing as timing;
 
@@ -233,7 +233,7 @@ impl OrangeOledTransport {
         for (command, data) in INIT_COMMANDS {
             self.write_command_until(command, data, deadline)?;
         }
-        timing::sleep_within_budget(deadline, Duration::from_millis(POST_DISPLAY_ON_MS))
+        timing::sleep_within_budget(deadline, Duration::from_millis(POST_INIT_MS))
     }
 }
 

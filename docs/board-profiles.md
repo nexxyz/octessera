@@ -86,7 +86,8 @@ writer:
   Python closure, then a root-installed Python OLED utility runs the H618
   SPI/GPIO sweep.
 
-Either board may stay blank until its first writer runs. The full contract,
+Either board may stay blank until its first writer runs, which writes its first
+frame before it switches the panel on. The full contract,
 including HDMI terminal and VT ownership, is the
 [OLED boot handoff boundary](runtime-boundaries.md#oled-boot-handoff-boundary).
 Constructor outputs and repository checks do not replace looking at the actual

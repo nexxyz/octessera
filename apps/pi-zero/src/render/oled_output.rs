@@ -9,7 +9,7 @@ pub(super) const OLED_RETRY_INTERVAL: Duration = Duration::from_millis(100);
 const OLED_ERROR_LOG_INTERVAL: Duration = Duration::from_secs(1);
 const OLED_ROW_BYTES: usize = 128 * 2;
 
-pub(super) trait OledRenderDevice {
+pub(crate) trait OledRenderDevice {
     fn display_on(&mut self) -> Result<(), String>;
     fn write_frame(&mut self, frame: &[u8]) -> Result<(), String>;
     /// Writes only `rows` of `frame`; the panel already shows the others.

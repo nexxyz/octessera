@@ -2,14 +2,13 @@ use std::thread::sleep;
 use std::time::{Duration, Instant};
 
 use crate::oled_ssd1351::panel::{
-    POST_DISPLAY_ON_MS, PRE_RESET_DELAY_MS, RESET_HIGH_MS, RESET_LOW_MS, RESET_SETTLE_MS,
-    SPI_SPEED_HZ,
+    POST_INIT_MS, PRE_RESET_DELAY_MS, RESET_HIGH_MS, RESET_LOW_MS, RESET_SETTLE_MS, SPI_SPEED_HZ,
 };
 
 pub const OLED_FRAME_BYTES: usize = 128 * 128 * 2;
 pub const DISPLAY_OFF_SPI_BYTES: usize = 1;
 pub const FRAME_WRITE_SPI_OVERHEAD_BYTES: usize = 7;
-pub const DISPLAY_INITIALIZATION_SPI_BYTES: usize = 45;
+pub const DISPLAY_INITIALIZATION_SPI_BYTES: usize = 44;
 pub const OPERATION_BUDGET: Duration = Duration::from_secs(3);
 pub const CLEANUP_BUDGET: Duration = Duration::from_secs(1);
 
@@ -41,7 +40,7 @@ pub fn spi_transfer_duration(bytes: usize) -> Duration {
 
 pub fn reset_delay_duration() -> Duration {
     Duration::from_millis(
-        PRE_RESET_DELAY_MS + RESET_HIGH_MS + RESET_LOW_MS + RESET_SETTLE_MS + POST_DISPLAY_ON_MS,
+        PRE_RESET_DELAY_MS + RESET_HIGH_MS + RESET_LOW_MS + RESET_SETTLE_MS + POST_INIT_MS,
     )
 }
 
@@ -84,7 +83,7 @@ mod tests {
         DISPLAY_OFF_SPI_BYTES, FRAME_WRITE_SPI_OVERHEAD_BYTES, OLED_FRAME_BYTES, OPERATION_BUDGET,
     };
     use crate::oled_ssd1351::panel::{
-        POST_DISPLAY_ON_MS, PRE_RESET_DELAY_MS, RESET_HIGH_MS, RESET_LOW_MS, RESET_SETTLE_MS,
+        POST_INIT_MS, PRE_RESET_DELAY_MS, RESET_HIGH_MS, RESET_LOW_MS, RESET_SETTLE_MS,
     };
     use std::time::{Duration, Instant};
 
@@ -102,11 +101,7 @@ mod tests {
             DISPLAY_OFF_SPI_BYTES + OLED_FRAME_BYTES + FRAME_WRITE_SPI_OVERHEAD_BYTES
         );
         assert_eq!(
-            PRE_RESET_DELAY_MS
-                + RESET_HIGH_MS
-                + RESET_LOW_MS
-                + RESET_SETTLE_MS
-                + POST_DISPLAY_ON_MS,
+            PRE_RESET_DELAY_MS + RESET_HIGH_MS + RESET_LOW_MS + RESET_SETTLE_MS + POST_INIT_MS,
             800
         );
         assert!(OPERATION_BUDGET >= normal_operation_minimum());

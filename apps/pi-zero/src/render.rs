@@ -24,8 +24,8 @@ pub(crate) const OLED_FRAME_BYTES: usize = 128 * 128 * 2;
 #[cfg(test)]
 use oled::glyph_rows;
 pub(crate) use oled_output::retry_oled_if_due;
-#[cfg(all(test, board_not_orange))]
-use oled_output::OledRenderDevice;
+#[cfg(board_not_orange)]
+pub(crate) use oled_output::OledRenderDevice;
 use sleep_leds::{SleepLedAnimation, SleepLedFrames};
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]

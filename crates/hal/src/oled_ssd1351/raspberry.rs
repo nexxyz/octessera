@@ -1,7 +1,7 @@
 use super::panel::{
     CMD_DISPLAY_OFF, CMD_DISPLAY_ON, CMD_MASTER_CONTRAST, CMD_NORMAL_DISPLAY, CMD_SET_COLUMN_ADDR,
-    CMD_SET_ROW_ADDR, CMD_WRITE_RAM, FULL_RANGE, INIT_COMMANDS, POST_DISPLAY_ON_MS,
-    PRE_RESET_DELAY_MS, RESET_HIGH_MS, RESET_LOW_MS, RESET_SETTLE_MS, SPI_SPEED_HZ,
+    CMD_SET_ROW_ADDR, CMD_WRITE_RAM, FULL_RANGE, INIT_COMMANDS, POST_INIT_MS, PRE_RESET_DELAY_MS,
+    RESET_HIGH_MS, RESET_LOW_MS, RESET_SETTLE_MS, SPI_SPEED_HZ,
 };
 use super::{rotated_row_window, FRAME_BYTES, HEIGHT};
 use crate::pinmap::{OLED_DC, OLED_RST, OLED_SPI_CHUNK_BYTES, SPI_BUS};
@@ -69,7 +69,7 @@ impl OledSsd1351 {
             for (command, data) in INIT_COMMANDS {
                 Self::write_command(&mut spi, &mut dc, command, data)?;
             }
-            sleep(Duration::from_millis(POST_DISPLAY_ON_MS));
+            sleep(Duration::from_millis(POST_INIT_MS));
         }
 
         Ok(Self {

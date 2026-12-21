@@ -7,7 +7,7 @@ pub const PRE_RESET_DELAY_MS: u64 = 250;
 pub const RESET_HIGH_MS: u64 = 100;
 pub const RESET_LOW_MS: u64 = 100;
 pub const RESET_SETTLE_MS: u64 = 250;
-pub const POST_DISPLAY_ON_MS: u64 = 100;
+pub const POST_INIT_MS: u64 = 100;
 
 pub const CMD_SET_COLUMN_ADDR: u8 = 0x15;
 pub const CMD_SET_ROW_ADDR: u8 = 0x75;
@@ -19,8 +19,10 @@ pub const CMD_MASTER_CONTRAST: u8 = 0xC7;
 /// The first and last column, or row, of the 128x128 panel.
 pub const FULL_RANGE: [u8; 2] = [0x00, 0x7F];
 
-/// Each command byte with its data bytes, sent in this order after the reset pulse.
-pub const INIT_COMMANDS: [(u8, &[u8]); 21] = [
+/// Each command byte with its data bytes, sent in this order after the reset pulse. The panel
+/// stays off: each caller writes its first frame before `display_on`, so the panel never shows
+/// its power-on memory.
+pub const INIT_COMMANDS: [(u8, &[u8]); 20] = [
     (0xFD, &[0x12]),
     (0xFD, &[0xB1]),
     (CMD_DISPLAY_OFF, &[]),
@@ -41,7 +43,6 @@ pub const INIT_COMMANDS: [(u8, &[u8]); 21] = [
     (CMD_MASTER_CONTRAST, &[0x0F]),
     (0xB4, &[0xA0, 0xB5, 0x55]),
     (0xB6, &[0x01]),
-    (CMD_DISPLAY_ON, &[]),
 ];
 
 #[cfg(test)]
@@ -50,7 +51,7 @@ mod tests {
 
     #[test]
     fn oled_init_sends_the_exact_ssd1351_command_bytes() {
-        let expected: [(u8, &[u8]); 21] = [
+        let expected: [(u8, &[u8]); 20] = [
             (0xFD, &[0x12]),
             (0xFD, &[0xB1]),
             (0xAE, &[]),
@@ -71,11 +72,10 @@ mod tests {
             (0xC7, &[0x0F]),
             (0xB4, &[0xA0, 0xB5, 0x55]),
             (0xB6, &[0x01]),
-            (0xAF, &[]),
         ];
         assert_eq!(INIT_COMMANDS, expected);
         let bytes: usize = INIT_COMMANDS.iter().map(|(_, data)| 1 + data.len()).sum();
-        assert_eq!(bytes, 45);
+        assert_eq!(bytes, 44);
     }
 
     #[test]
@@ -86,7 +86,7 @@ mod tests {
                 RESET_HIGH_MS,
                 RESET_LOW_MS,
                 RESET_SETTLE_MS,
-                POST_DISPLAY_ON_MS
+                POST_INIT_MS
             ],
             [250, 100, 100, 250, 100]
         );
