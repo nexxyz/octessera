@@ -1,12 +1,12 @@
 use super::*;
 
 impl SynthEngine {
-    /// An engine with Auto Polyphony starting at the Raspberry's Latency loads.
+    /// An engine with CPU Guard Auto starting at the Raspberry's Latency loads.
     pub fn new(sample_rate: u32) -> Self {
         Self::with_auto_start_loads(sample_rate, AutoStartLoads::RASPBERRY_LATENCY)
     }
 
-    /// An engine whose Auto Polyphony starts at the loads the board's audio profile sets for its
+    /// An engine whose CPU Guard Auto starts at the loads the board's audio profile sets for its
     /// Perf. Mode.
     pub fn with_auto_start_loads(sample_rate: u32, auto_start_loads: AutoStartLoads) -> Self {
         let default = default_synth_config();

@@ -223,12 +223,14 @@ tools/pi/board-timing-smoke.sh opi "$OrangeTarget" target/orange-pi-cross-diagno
   `probe_dispatch_to_audio` (dispatch to the note reaching the audio service).
   Correlate the step lines with `underrun occurred` lines and the
   `pi-ui-profile` windows in the journal. The runtime loop also logs
-  `audio output underruns: <new> new, <total> since start` once per load-status
-  drain that found output xruns the vendored cpal reported, in every CPU Guard
-  mode; one line can cover several. ALSA prints its own `underrun occurred` only
-  for an xrun a write found, so this line also counts the ones cpal found while
-  polling. Light to Strong answer each as a miss; Max 32, Max 64 and Off only
-  count it.
+  `audio output underruns: <new> new, <total> since start; mirror <new> new, <total> since start`
+  once per load-status drain that found output xruns the vendored cpal reported
+  on the board's exact output PCMs, in every CPU Guard mode; one line can cover
+  several. ALSA prints its own `underrun occurred` only for an xrun a write
+  found, so this line also counts the ones cpal found while polling. Light to
+  Strong answer each engine-stream xrun as a miss; Max 32, Max 64 and Off only
+  count it. The mirror counts are the USB/HDMI mirror stream's xruns, logged
+  only: they never reach CPU Guard.
   - The smoke clones the board's own patch, so set it up on the board first and
     put it back afterwards: a Keys layer with Link events enabled on the active
     layer (or the probe reports `probe_silent`), and CPU Guard `Off` (`none`; confirm

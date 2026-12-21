@@ -40,8 +40,8 @@ impl SynthEngine {
         }
     }
 
-    /// Takes the last block's render time over its audio time, once a block, and lets Auto
-    /// Polyphony follow it: the lower of this block's and the previous block's load for an
+    /// Takes the last block's render time over its audio time, once a block, and lets CPU
+    /// Guard Auto follow it: the lower of this block's and the previous block's load for an
     /// overload, so a single slow block cuts nothing, and the smoothed load for recovery.
     pub fn set_runtime_load_ratio(&mut self, ratio: f32) {
         let r = ratio.clamp(0.0, 2.0);

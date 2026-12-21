@@ -119,7 +119,7 @@ fn routing_tree_deadline_clears_after_fatal_collect() {
 }
 
 #[test]
-fn a_failed_worker_drops_the_stale_worker_load_auto_polyphony_follows() {
+fn a_failed_worker_drops_the_stale_worker_load_cpu_guard_follows() {
     let (mut engine, lifecycle, mut runtime) = start_runtime(48_000);
     engine.observe_worker_utilization(990_000);
     lifecycle.set_panic_on_job_for_test(0);

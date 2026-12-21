@@ -105,7 +105,7 @@ impl Serialize for VoiceStealingMode {
 }
 
 /// What a board's audio profile sets for one Perf. Mode, for the engine's lifetime: the render
-/// loads above which Auto Polyphony Soft, Balanced and Hard start shedding voices.
+/// loads above which CPU Guard Light, Medium and Strong start shedding voices.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct AutoStartLoads {
     pub soft_start: f32,

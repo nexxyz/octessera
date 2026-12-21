@@ -56,25 +56,26 @@ impl Device {
             .map(|popup| popup.lines.join(" "))
     }
 
-    fn press_main(&mut self) {
+    fn press_main(&mut self) -> Vec<RunnerMessage> {
         device_input(
             &mut self.runner,
             json!({ "type": "encoder_press", "id": "main" }),
-        );
+        )
     }
 
-    fn turn_main(&mut self, delta: i32) {
+    fn turn_main(&mut self, delta: i32) -> Vec<RunnerMessage> {
         device_input(
             &mut self.runner,
             json!({ "type": "encoder_turn", "delta": delta, "id": "main" }),
-        );
+        )
     }
 
-    fn pick(&mut self, key: &str, delta: i32) {
+    fn pick(&mut self, key: &str, delta: i32) -> Vec<RunnerMessage> {
         assert!(self.runner.menu.focus_item_key(key));
-        self.press_main();
-        self.turn_main(delta);
-        self.press_main();
+        let mut messages = self.press_main();
+        messages.extend(self.turn_main(delta));
+        messages.extend(self.press_main());
+        messages
     }
 
     fn load_patch(&mut self) {
@@ -348,6 +349,51 @@ fn a_miss_right_after_a_patch_load_pops_up_in_the_same_tick() {
     assert_eq!(device.popup_text().as_deref(), Some(AUDIO_OVERLOAD_TEXT));
 }
 
+#[test]
+fn a_new_engine_counting_from_0_after_a_patch_load_pops_up_on_its_first_miss() {
+    let mut device = device();
+    device.runtime.update_native_presentation_metrics(
+        RuntimePresentationMetrics {
+            audio_misses: 5,
+            ..Default::default()
+        },
+        Instant::now(),
+    );
+    let patch = split_system_patch_documents(&device.runner.config_payload())
+        .unwrap()
+        .patch;
+    device
+        .runtime
+        .dispatch(
+            RuntimeDispatchInput::HostMessage(HostMessage::RuntimeResult {
+                result: RuntimeStoreResult::LoadDefaultResult {
+                    payload: Some(patch),
+                },
+            }),
+            &mut device.runner,
+            &mut device.host,
+        )
+        .unwrap();
+    for audio_misses in [0, 1] {
+        device.runtime.update_native_presentation_metrics(
+            RuntimePresentationMetrics {
+                audio_misses,
+                ..Default::default()
+            },
+            Instant::now(),
+        );
+    }
+    device
+        .runtime
+        .advance_duration_with_output(
+            Duration::from_millis(1),
+            &mut device.runner,
+            &mut device.host,
+        )
+        .unwrap();
+    assert_eq!(device.popup_text().as_deref(), Some(AUDIO_OVERLOAD_TEXT));
+}
+
 /// The patch-load count the first full audio config in `messages` carries to the engine.
 fn patch_load_in(messages: &[RunnerMessage]) -> Option<u64> {
     messages
@@ -370,18 +416,7 @@ fn queued_patch_load(device: &mut Device) -> Option<u64> {
 /// A real edit through the menu that sends the engine a full audio config: a Mix route change.
 fn edit_route(device: &mut Device) -> Option<u64> {
     let _ = device.runner.messages_with_snapshot().unwrap();
-    assert!(device
-        .runner
-        .menu
-        .focus_item_key("instruments.0.mixer.route"));
-    let mut messages = Vec::new();
-    for input in [
-        json!({ "type": "encoder_press", "id": "main" }),
-        json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
-        json!({ "type": "encoder_press", "id": "main" }),
-    ] {
-        messages.extend(device_input(&mut device.runner, input));
-    }
+    let mut messages = device.pick("instruments.0.mixer.route", 1);
     messages.extend(device.runner.messages_with_snapshot().unwrap());
     patch_load_in(&messages)
 }
@@ -396,6 +431,7 @@ fn only_a_patch_load_that_changes_the_sound_tells_the_engine_to_forget_what_cpu_
         patch["runtimeConfig"]["instruments"][0]["synth"]["amp"]["gainPct"] = json!(71);
     });
     let loaded = queued_patch_load(&mut device);
+    assert!(loaded.is_some(), "the load sends a full audio config");
     assert_ne!(loaded, before, "a load that changes the sound");
     assert_eq!(
         edit_route(&mut device),

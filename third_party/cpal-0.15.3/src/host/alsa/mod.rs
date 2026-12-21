@@ -285,12 +285,14 @@ impl DeviceHandles {
 pub struct Device {
     name: String,
     handles: Arc<Mutex<DeviceHandles>>,
+    reports_output_underruns: bool,
 }
 
 pub(crate) fn exact_output_device(name: &str) -> Result<Device, DevicesError> {
     Ok(Device {
         name: name.to_owned(),
         handles: Arc::new(Mutex::new(DeviceHandles::default())),
+        reports_output_underruns: true,
     })
 }
 
@@ -350,6 +352,7 @@ impl Device {
             },
             can_pause,
             creation_instant,
+            reports_output_underruns: self.reports_output_underruns,
         };
 
         Ok(stream_inner)
@@ -595,6 +598,9 @@ struct StreamInner {
     // If this field is `None` then the elapsed duration between `get_trigger_htstamp` and
     // `get_htstamp` is used.
     creation_instant: Option<std::time::Instant>,
+
+    // Whether the error callback hears of each output xrun this stream recovers; only exact PCMs.
+    reports_output_underruns: bool,
 }
 
 // Assume that the ALSA library is built with thread safe option.
@@ -868,7 +874,9 @@ fn output_stream_worker(
                     error_callback(err.into());
                     return;
                 }
-                error_callback(StreamError::OutputUnderrun);
+                if stream.reports_output_underruns {
+                    error_callback(StreamError::OutputUnderrun);
+                }
                 continue;
             }
             PollDescriptorsFlow::Return => return,
@@ -892,8 +900,10 @@ fn output_stream_worker(
                     delay_frames,
                     data_callback,
                 ) {
-                    Ok(true) => error_callback(StreamError::OutputUnderrun),
-                    Ok(false) => {}
+                    Ok(true) if stream.reports_output_underruns => {
+                        error_callback(StreamError::OutputUnderrun)
+                    }
+                    Ok(_) => {}
                     Err(err) => {
                         error_callback(err.into());
                         return;
@@ -1650,6 +1660,14 @@ mod tests {
         let handles = device.handles.lock().unwrap();
         assert!(handles.playback.is_none());
         assert!(handles.capture.is_none());
+    }
+
+    #[test]
+    fn only_exact_output_devices_report_recovered_underruns() {
+        let exact = exact_output_device("hw:CARD=UAC2Gadget,DEV=0").unwrap();
+        assert!(exact.reports_output_underruns);
+        assert!(!default_output_device().unwrap().reports_output_underruns);
+        assert!(!default_input_device().unwrap().reports_output_underruns);
     }
 
     #[test]

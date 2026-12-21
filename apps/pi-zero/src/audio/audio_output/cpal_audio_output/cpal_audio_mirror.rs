@@ -3,6 +3,7 @@ use super::super::audio_stream_lifecycle::{AudioStreamBuildError, AudioStreamLif
 use super::super::cpal_audio_callback::{
     fill_mirror_callback_with_scheduler, fill_unless_panicked, MirrorCallbackSource,
 };
+use super::super::output_underrun::count_mirror_underrun;
 use super::super::AudioSink;
 use super::{
     callback_scheduler_for_sink, map_build_stream_error, map_shutdown_error, BuiltAudioStream,
@@ -63,7 +64,7 @@ where
             });
         },
         move |error| {
-            if !matches!(error, cpal::StreamError::OutputUnderrun) {
+            if !count_mirror_underrun(&error) {
                 stream_health.log(error);
             }
         },

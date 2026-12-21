@@ -99,17 +99,17 @@ fn a_bus_fx_load_rise_over_held_notes_cuts_without_a_note_on() {
 fn the_learned_start_load_is_forgotten_on_a_cpu_guard_change_and_a_new_patch_load() {
     let mut engine = held_32(VoiceStealingMode::AutoBalanced, 0.70);
     engine.note_audio_miss();
-    settle(&mut engine, 0.70, 0.6);
+    settle(&mut engine, 0.77, 0.6);
     assert!(
         engine.audio_load_status().voice_budget < 28,
-        "0.70 is over the learned 0.64"
+        "0.77 is over the learned 0.74"
     );
 
     let mut engine = held_32(VoiceStealingMode::AutoBalanced, 0.70);
     engine.note_audio_miss();
     engine.set_voice_stealing_mode(VoiceStealingMode::AutoSoft);
     engine.set_voice_stealing_mode(VoiceStealingMode::AutoBalanced);
-    settle(&mut engine, 0.70, 0.6);
+    settle(&mut engine, 0.77, 0.6);
     assert_eq!(engine.audio_load_status().voice_budget, VOICE_POOL);
 
     for (patch_load, forgotten) in [(0, false), (1, true)] {
@@ -117,11 +117,11 @@ fn the_learned_start_load_is_forgotten_on_a_cpu_guard_change_and_a_new_patch_loa
         engine.note_audio_miss();
         let budget = engine.audio_load_status().voice_budget;
         apply_patch_load(&mut engine, patch_load);
-        settle(&mut engine, 0.70, 0.6);
+        settle(&mut engine, 0.77, 0.6);
         assert_eq!(
             engine.audio_load_status().voice_budget >= budget,
             forgotten,
-            "an edit of the same patch keeps 0.64, a new patch load forgets it"
+            "an edit of the same patch keeps 0.74, a new patch load forgets it"
         );
     }
 }
@@ -135,9 +135,9 @@ fn a_miss_after_a_cpu_guard_change_is_kept_through_an_edit_of_the_same_patch() {
     engine.note_audio_miss();
     let budget = engine.audio_load_status().voice_budget;
     apply_patch_load(&mut engine, 1);
-    settle(&mut engine, 0.70, 0.6);
+    settle(&mut engine, 0.77, 0.6);
     assert!(
         engine.audio_load_status().voice_budget < budget,
-        "the edit keeps the learned 0.64, so 0.70 still cuts"
+        "the edit keeps the learned 0.74, so 0.77 still cuts"
     );
 }

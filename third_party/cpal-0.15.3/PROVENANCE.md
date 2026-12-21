@@ -21,7 +21,9 @@ files. Each change is limited to Octessera's fixed hardware/audio contracts:
 - `src/host/alsa/mod.rs` — implements exact PCM opening, ALSA errno
   classification, pause/play semantics, interrupt-safe worker wakeups,
   non-panicking worker teardown, and an `OutputUnderrun` error callback for
-  each output xrun it recovers, instead of recovering silently.
+  each output xrun a stream on an exact output PCM recovers, instead of
+  recovering silently; streams on the default or enumerated devices still
+  recover silently.
 - `src/host/wasapi/device.rs` — caches the future WASAPI audio client and
   process-wide device enumerator used by the desktop audio adapter.
 

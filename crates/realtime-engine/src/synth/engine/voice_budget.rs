@@ -157,7 +157,7 @@ impl SynthEngine {
         0
     }
 
-    /// The settled load Auto Polyphony grows back by: the render's smoothed share of a block,
+    /// The settled load CPU Guard Auto grows back by: the render's smoothed share of a block,
     /// which the routing-tree workers measure for themselves while the callback only finishes
     /// their blocks.
     fn voice_budget_load(&self) -> f32 {

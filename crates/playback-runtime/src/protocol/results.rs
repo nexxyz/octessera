@@ -146,7 +146,7 @@ pub enum RuntimeStoreResult {
     SdCardMounted,
     /// The pre-mount check of the OLED board SD card (SD2) repaired it.
     SdCardRepaired,
-    /// Auto Polyphony cut voices for an underrun or a missed render block.
+    /// CPU Guard cut voices for an underrun or a missed render block.
     AudioOverload,
     DeviceUpdateStatus {
         ok: bool,

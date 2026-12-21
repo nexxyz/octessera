@@ -36,6 +36,7 @@ impl Iterator for Devices {
                 return Some(Device {
                     name,
                     handles: Arc::new(Mutex::new(handles)),
+                    reports_output_underruns: false,
                 });
             }
         }
@@ -47,6 +48,7 @@ pub fn default_input_device() -> Option<Device> {
     Some(Device {
         name: "default".to_owned(),
         handles: Arc::new(Mutex::new(Default::default())),
+        reports_output_underruns: false,
     })
 }
 
@@ -55,6 +57,7 @@ pub fn default_output_device() -> Option<Device> {
     Some(Device {
         name: "default".to_owned(),
         handles: Arc::new(Mutex::new(Default::default())),
+        reports_output_underruns: false,
     })
 }
 

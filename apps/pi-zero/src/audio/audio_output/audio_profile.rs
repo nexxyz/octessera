@@ -18,7 +18,7 @@ pub(crate) fn sequenced_output_delay(optimization: AudioOptimization) -> Duratio
     Duration::from_micros(micros)
 }
 
-/// The Jack stream's geometry and Auto Polyphony's start loads for each Audio Optimization mode;
+/// The Jack stream's geometry and CPU Guard's start loads for each Perf. Mode;
 /// the numbers differ per board. The 0.9.6 load ramps, with the factory patch's bus FX, set the
 /// start loads below the loads where a board first underran or missed quanta: in Latency the
 /// render ratio, from 0.79 on the Raspberry and 0.89 on the Orange; in Capacity the workers'

@@ -262,9 +262,11 @@ Live Show Mode > End, MIDI port rows, and Bluetooth rows run without confirmatio
   quantum (Capacity) counts as an overload. It cuts at once to 7/8 of the voices sounding (at
   least 2 fewer, never under the floor of 8). A second miss within half a second of a miss cut
   only teaches; misses after that cut again. A miss whose settled load is within 0.15 of the
-  mode's start also lowers that engine's start load to the settled load at the miss minus 0.06
-  (never under 0.40, never above the mode's start), so the patch gets shed earlier from then
-  on; a later miss only ever lowers it further. A miss further under the start comes from
+  mode's start also lowers that engine's start load, so the patch gets shed earlier from then
+  on. The first such miss since the start was last forgotten, and any in the same half second,
+  lower it by 0.06 at most (to the mode's start minus 0.06), so one stray miss costs little; a
+  later one lowers it to the settled load at that miss minus 0.06 (never under 0.40, never
+  above the mode's start) and only ever further. A miss further under the start comes from
   something other than the voices, so it cuts but teaches nothing. The learned start does not
   move back up on its own: it is a load, not a voice count, so an edit that makes the patch
   lighter lets more voices through under it anyway. It is not saved anywhere: a patch load that

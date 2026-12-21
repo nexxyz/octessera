@@ -144,7 +144,7 @@ fn a_steal_takes_the_voice_that_plays_quietest_through_its_slot_gain() {
 }
 
 #[test]
-fn auto_polyphony_sheds_sampler_voices_under_load() {
+fn cpu_guard_auto_sheds_sampler_voices_under_load() {
     let mut engine = mixed_engine(VoiceStealingMode::AutoHard);
     for _ in 0..40 {
         engine.set_runtime_load_ratio(2.0);
@@ -159,11 +159,11 @@ fn auto_polyphony_sheds_sampler_voices_under_load() {
     assert!(engine.profile_snapshot().cumulative_voice_steals > 0);
 }
 
-/// The routing-tree callback only finishes blocks the workers rendered, so Auto Polyphony follows
+/// The routing-tree callback only finishes blocks the workers rendered, so CPU Guard Auto follows
 /// the workers' own render share there, as the inline render's load ratio does on desktop.
 #[cfg(feature = "routing-tree-executor")]
 #[test]
-fn auto_polyphony_follows_the_routing_tree_workers_load() {
+fn cpu_guard_auto_follows_the_routing_tree_workers_load() {
     let mut engine = mixed_engine(VoiceStealingMode::AutoHard);
     for slot in 0..2 {
         for note in 0..SLOT_MAX_VOICES_DEFAULT {

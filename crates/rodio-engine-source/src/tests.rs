@@ -208,7 +208,7 @@ fn note_on_after_idle_renders_audio() {
 }
 
 #[test]
-fn an_output_underrun_reaches_auto_polyphony_without_allocating() {
+fn an_output_underrun_reaches_cpu_guard_without_allocating() {
     let (_tx, rx) = event_queue();
     let mut source = EngineSource::new(rx, 44_100, AutoStartLoads::RASPBERRY_LATENCY);
     let (allocations, deallocations) = allocations_and_deallocations(|| {

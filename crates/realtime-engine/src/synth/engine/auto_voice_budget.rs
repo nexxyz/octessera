@@ -4,8 +4,8 @@
 //! under the start load within a few blocks; once the settled load sits under it, less a
 //! hysteresis margin, it grows back gradually. An underrun or a missed quantum is an overload
 //! at any load: it cuts at once, and one that comes near the start load also lowers the start
-//! load to under the load it came at, where it stays until a patch load, a CPU Guard change or
-//! a Perf. Mode change forgets it. The learned start is a load, so an edit that lightens the
+//! load, the first such miss by a small margin and a later one to under the load it came at,
+//! where it stays until a patch load, a CPU Guard change or a Perf. Mode change forgets it. The learned start is a load, so an edit that lightens the
 //! patch lets more voices through without it moving. It never drops below a small musical
 //! floor or grows past the pool.
 
@@ -29,7 +29,8 @@ const MISS_CUT_MIN_STEP: usize = 2;
 /// Only a miss whose settled load is at most this far under the start load teaches; one further
 /// under comes from something other than the voices, so it cuts but leaves the start load.
 const MISS_TEACH_RANGE: f32 = 0.15;
-/// A miss lowers the start load to this far under the settled load it came at...
+/// A miss lowers the start load to this far under the settled load it came at, the first one
+/// since the learned start was forgotten only this far under the mode's start...
 const MISS_START_MARGIN: f32 = 0.06;
 /// ...but never under this.
 const MIN_LEARNED_START: f32 = 0.40;
@@ -155,8 +156,11 @@ impl AutoVoiceBudget {
     /// An underrun or a missed quantum: the budget cuts to seven eighths of the voices sounding.
     /// A miss with its settled load near the start load shows the load this patch carries is
     /// lower than the start load, so the start load drops under it and stays; one far under the
-    /// start load leaves the start load alone. A miss within the cut hold of the last miss only
-    /// teaches, so a run of misses in one moment does not cut many times over.
+    /// start load leaves the start load alone. The first teaching miss since the learned start was
+    /// forgotten, and any in the same moment, lower it by the margin at most, so one stray miss
+    /// costs little; only a later one lowers it to under its own load. A miss within the cut hold
+    /// of the last miss only teaches, so a run of misses in one moment does not cut many times
+    /// over.
     pub(super) fn note_miss(&mut self, reading: AutoBudgetReading) {
         let AutoBudgetReading {
             load,
@@ -167,7 +171,13 @@ impl AutoVoiceBudget {
             sample_rate,
         } = reading;
         if settled_load >= start - MISS_TEACH_RANGE {
-            let lowered = (settled_load - MISS_START_MARGIN)
+            let first_moment = self.learned_start.is_none() || clock < self.miss_hold_until;
+            let taught_load = if first_moment {
+                settled_load.max(start)
+            } else {
+                settled_load
+            };
+            let lowered = (taught_load - MISS_START_MARGIN)
                 .min(start)
                 .max(MIN_LEARNED_START.min(start));
             self.learned_start = Some(

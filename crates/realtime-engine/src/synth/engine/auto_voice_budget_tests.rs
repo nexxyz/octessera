@@ -1,4 +1,4 @@
-//! Auto Polyphony's budget against synthetic loads: one reading per block, as the engine feeds it.
+//! CPU Guard Auto's budget against synthetic loads: one reading per block, as the engine feeds it.
 
 use super::auto_voice_budget::{
     AutoBudgetReading, AutoVoiceBudget, AUTO_RECOVERY_MARGIN, AUTO_VOICE_FLOOR,
