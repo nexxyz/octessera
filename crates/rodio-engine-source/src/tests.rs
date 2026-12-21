@@ -473,6 +473,8 @@ mod block_configuration_tests;
 mod timed_chord_glide_tests;
 mod timed_event_tests;
 
+mod offline_load_tests;
+
 #[cfg(feature = "routing-tree-executor")]
 mod routing_tree_tests;
 

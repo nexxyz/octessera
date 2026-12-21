@@ -91,6 +91,7 @@ pub struct EngineSource {
     load_tx: Option<AudioLoadStatusSender>,
     last_load_report: Instant,
     pending_load_status_after_fresh: bool,
+    renders_offline: bool,
     output_clipped: bool,
     telemetry: EngineTelemetry,
     retired_tx: SourceOwned<Sender<RetiredAudioItem>>,
@@ -250,6 +251,7 @@ impl EngineSource {
             load_tx,
             last_load_report: Instant::now(),
             pending_load_status_after_fresh: false,
+            renders_offline: false,
             output_clipped: false,
             telemetry: EngineTelemetry::default(),
             retired_tx: SourceOwned::new(retired_tx),
@@ -335,7 +337,9 @@ impl EngineSource {
                 (voices.active_synth_voices, voices.active_sample_voices)
             },
         );
-        self.engine.set_runtime_load_ratio(ratio);
+        if !self.renders_offline {
+            self.engine.set_runtime_load_ratio(ratio);
+        }
         let status_queued = if deferred_status_pending && !deferred_status_ready && !force_status {
             false
         } else {
@@ -360,6 +364,12 @@ impl EngineSource {
                 &mut self.buf,
             );
         }
+    }
+
+    /// Rendering faster than real time, as the headless session does: a block's wall-clock time
+    /// is then no load, so CPU Guard Auto never follows it.
+    pub fn render_offline(&mut self) {
+        self.renders_offline = true;
     }
 
     /// The output ran dry: CPU Guard takes it as a miss, like a missed quantum.

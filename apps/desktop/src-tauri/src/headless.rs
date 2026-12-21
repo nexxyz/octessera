@@ -73,15 +73,14 @@ impl HeadlessSession {
             recordings_dir.join("screen-recordings"),
         );
         let recording_tap = recording.tap_state();
-        let source = RecordingEngineSource::new(
-            EngineSource::with_load_status_tx(
-                engine_rx,
-                DEFAULT_AUDIO_SAMPLE_RATE,
-                None,
-                crate::runtime_worker::DESKTOP_AUTO_START_LOADS,
-            ),
-            recording.tap_state(),
+        let mut engine_source = EngineSource::with_load_status_tx(
+            engine_rx,
+            DEFAULT_AUDIO_SAMPLE_RATE,
+            None,
+            crate::runtime_worker::DESKTOP_AUTO_START_LOADS,
         );
+        engine_source.render_offline();
+        let source = RecordingEngineSource::new(engine_source, recording.tap_state());
         let (audio_control, prep_rx) = spawn_desktop_audio_control(engine_tx.clone());
         let platform_service = spawn_desktop_platform_service();
         let adapter = DesktopPlaybackHostAdapter::new(
