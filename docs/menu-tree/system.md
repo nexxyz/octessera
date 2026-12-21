@@ -257,19 +257,21 @@ Live Show Mode > End, MIDI port rows, and Bluetooth rows run without confirmatio
   sit above the start load, an Auto mode stays at its floor of 8 voices until the FX get
   lighter.
 
-  Auto also reacts to misses. In every Auto mode, whatever the load, an audio underrun (Latency)
-  or a missed render quantum (Capacity) counts as an overload. It cuts at once to 7/8 of the
-  voices sounding (at least 2 fewer, never under the floor of 8). A second miss within half a
-  second of a miss cut only teaches; misses after that cut again. A miss whose settled load is
-  within 0.15 of the mode's start also lowers that engine's start load to the settled load at
-  the miss minus 0.04 (never under 0.40, never above the mode's start), so the patch gets shed
-  earlier from then on; a miss further under the start comes from something other than the
-  voices, so it cuts but teaches nothing. The learned start creeps back by 0.01 every 10 seconds
-  without a miss, but only up to 0.02 under the settled load of the lowest miss that taught, so
-  a patch that missed there does not climb back into the same miss. It is not saved anywhere: a
-  patch load that changes the sound, a CPU Guard change (which also restarts the budget from the
-  whole pool) and a Perf. Mode change (a new engine) all forget it, and the patch relearns it if
-  it needs to; editing the patch keeps it. `Max 32`, `Max 64` and `Off` ignore misses.
+  Auto also reacts to misses. In every Auto mode, whatever the load, an output underrun on a
+  board (ALSA ran out of audio and restarted the output, in either Perf. Mode) or a missed render
+  quantum (Capacity) counts as an overload. It cuts at once to 7/8 of the voices sounding (at
+  least 2 fewer, never under the floor of 8). A second miss within half a second of a miss cut
+  only teaches; misses after that cut again. A miss whose settled load is within 0.15 of the
+  mode's start also lowers that engine's start load to the settled load at the miss minus 0.06
+  (never under 0.40, never above the mode's start), so the patch gets shed earlier from then
+  on; a later miss only ever lowers it further. A miss further under the start comes from
+  something other than the voices, so it cuts but teaches nothing. The learned start does not
+  move back up on its own: it is a load, not a voice count, so an edit that makes the patch
+  lighter lets more voices through under it anyway. It is not saved anywhere: a patch load that
+  changes the sound, a CPU Guard change (which also restarts the budget from the whole pool) and
+  a Perf. Mode change (a new engine) all forget it, and the patch relearns it if it needs to;
+  editing the patch keeps it. `Max 32`, `Max 64` and `Off` cut nothing for a miss; they still
+  count it for the popup below.
 
   The first underrun or missed block after a patch load (or after a CPU Guard or Perf. Mode
   change) opens the `Audio Overload` popup, once, not on every miss; a miss already reported

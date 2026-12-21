@@ -1,5 +1,5 @@
 use super::super::voice_pool::{PooledVoice, VoicePool};
-use super::auto_voice_budget::{AutoBudgetReading, AutoVoiceBudget};
+use super::auto_voice_budget::AutoBudgetReading;
 use super::sample_voice::SampleVoice;
 use super::*;
 
@@ -237,10 +237,9 @@ impl SynthEngine {
         self.enforce_global_voice_budget();
     }
 
-    /// A Polyphony change or a new patch starts Auto from the whole pool and the mode's own
-    /// start load.
+    /// A CPU Guard change starts Auto from the whole pool and the mode's own start load.
     pub(super) fn reset_auto_voice_budget(&mut self) {
-        self.auto_voice_budget = AutoVoiceBudget::new(VOICE_POOL);
+        self.auto_voice_budget.restart();
     }
 
     /// Each instrument's Max Voices holds in every Polyphony mode; None only skips the device

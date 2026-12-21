@@ -1,13 +1,13 @@
-//! Auto Polyphony's device budget: how many voices may sound at the measured load. Above the
+//! CPU Guard's Auto device budget: how many voices may sound at the measured load. Above the
 //! start load, read from the lower of the last two blocks so a burst is cut within two blocks,
 //! it drops below the sounding voices in proportion to the overload, so the render gets back
 //! under the start load within a few blocks; once the settled load sits under it, less a
 //! hysteresis margin, it grows back gradually. An underrun or a missed quantum is an overload
 //! at any load: it cuts at once, and one that comes near the start load also lowers the start
-//! load to just under the load it came at, which then creeps back while the sound stays clean,
-//! but never past just under the lowest such miss until a patch load, a CPU Guard change or a
-//! Perf. Mode change forgets it. It never drops below a small musical floor or grows past the
-//! pool.
+//! load to under the load it came at, where it stays until a patch load, a CPU Guard change or
+//! a Perf. Mode change forgets it. The learned start is a load, so an edit that lightens the
+//! patch lets more voices through without it moving. It never drops below a small musical
+//! floor or grows past the pool.
 
 /// The fewest voices Auto ever leaves: enough for a chord or a scanning row.
 pub(super) const AUTO_VOICE_FLOOR: usize = 8;
@@ -30,15 +30,9 @@ const MISS_CUT_MIN_STEP: usize = 2;
 /// under comes from something other than the voices, so it cuts but leaves the start load.
 const MISS_TEACH_RANGE: f32 = 0.15;
 /// A miss lowers the start load to this far under the settled load it came at...
-const MISS_START_MARGIN: f32 = 0.04;
+const MISS_START_MARGIN: f32 = 0.06;
 /// ...but never under this.
 const MIN_LEARNED_START: f32 = 0.40;
-/// The lowered start load creeps back by this step...
-const START_CREEP_STEP: f32 = 0.01;
-/// ...after each this many seconds without a miss...
-const START_CREEP_SECONDS: f32 = 10.0;
-/// ...up to this far under the settled load of the lowest miss that taught.
-const START_CEILING_MARGIN: f32 = 0.02;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) struct AutoVoiceBudget {
@@ -55,12 +49,8 @@ pub(super) struct AutoVoiceBudget {
     cut_voices: usize,
     /// The start load a miss taught, under the mode's own; None until a miss.
     learned_start: Option<f32>,
-    /// The highest the learned start load creeps back to: just under the lowest miss that taught.
-    start_ceiling: f32,
     /// The patch load the learned start load belongs to.
     patch_load: u64,
-    /// The sample clock at which the learned start load creeps back one step.
-    creep_at: u64,
     /// The sample clock before which another miss teaches but does not cut again.
     miss_hold_until: u64,
 }
@@ -88,11 +78,18 @@ impl AutoVoiceBudget {
             cut_load: 0.0,
             cut_voices: 0,
             learned_start: None,
-            start_ceiling: f32::INFINITY,
             patch_load: 0,
-            creep_at: 0,
             miss_hold_until: 0,
         }
+    }
+
+    /// A CPU Guard change: the whole pool and the mode's own start load again, still on the
+    /// same patch load, so the next edit of this patch keeps what Auto learns after it.
+    pub(super) fn restart(&mut self) {
+        *self = Self {
+            patch_load: self.patch_load,
+            ..Self::new(self.pool)
+        };
     }
 
     pub(super) fn budget(&self) -> usize {
@@ -113,7 +110,9 @@ impl AutoVoiceBudget {
             clock,
             sample_rate,
         } = reading;
-        let start = self.creep_start(start, clock, sample_rate);
+        let start = self
+            .learned_start
+            .map_or(start, |learned| learned.min(start));
         let cut_held = clock < self.cut_hold_until;
         if load > start {
             if !cut_held {
@@ -143,22 +142,6 @@ impl AutoVoiceBudget {
         self.growth_hold_until = clock + seconds_to_frames(GROWTH_HOLD_SECONDS, sample_rate);
     }
 
-    /// The start load Auto works to: the mode's, or lower after a miss, creeping back one step
-    /// per clean stretch until it reaches the mode's or just under the lowest miss that taught,
-    /// whichever is lower.
-    fn creep_start(&mut self, start: f32, clock: u64, sample_rate: u32) -> f32 {
-        let Some(learned) = self.learned_start else {
-            return start;
-        };
-        if clock < self.creep_at {
-            return learned.min(start);
-        }
-        let crept = (learned + START_CREEP_STEP).min(self.start_ceiling.max(learned));
-        self.creep_at = clock + seconds_to_frames(START_CREEP_SECONDS, sample_rate);
-        self.learned_start = (crept < start).then_some(crept);
-        crept.min(start)
-    }
-
     /// A patch load may carry another load: a full config from a new one makes Auto start from
     /// the mode's start load again and learn anew from the next miss, while a full config
     /// from editing the same patch keeps what it learned.
@@ -166,13 +149,12 @@ impl AutoVoiceBudget {
         if self.patch_load != patch_load {
             self.patch_load = patch_load;
             self.learned_start = None;
-            self.start_ceiling = f32::INFINITY;
         }
     }
 
     /// An underrun or a missed quantum: the budget cuts to seven eighths of the voices sounding.
     /// A miss with its settled load near the start load shows the load this patch carries is
-    /// lower than the start load, so the start load drops to just under it; one far under the
+    /// lower than the start load, so the start load drops under it and stays; one far under the
     /// start load leaves the start load alone. A miss within the cut hold of the last miss only
     /// teaches, so a run of misses in one moment does not cut many times over.
     pub(super) fn note_miss(&mut self, reading: AutoBudgetReading) {
@@ -192,8 +174,6 @@ impl AutoVoiceBudget {
                 self.learned_start
                     .map_or(lowered, |learned| learned.min(lowered)),
             );
-            self.start_ceiling = self.start_ceiling.min(settled_load - START_CEILING_MARGIN);
-            self.creep_at = clock + seconds_to_frames(START_CREEP_SECONDS, sample_rate);
         }
         if clock < self.miss_hold_until {
             return;

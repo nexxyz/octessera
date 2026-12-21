@@ -1,4 +1,4 @@
-//! The inline render's side of Auto Polyphony's answer to misses and to a load the bus FX raise
+//! The inline render's side of CPU Guard Auto's answer to misses and to a load the bus FX raise
 //! over held notes: a cut with no note-on to carry it, in Auto only, forgotten on a CPU Guard
 //! change or a new patch load and kept through edits of the same patch.
 
@@ -32,6 +32,23 @@ fn settle(engine: &mut SynthEngine, load: f32, seconds: f32) {
         engine.set_runtime_load_ratio(load);
         render(engine, 1);
     }
+}
+
+fn apply_patch_load(engine: &mut SynthEngine, patch_load: u64) {
+    engine.apply_prepared_audio_config(
+        prepare_audio_config(
+            InstrumentsConfig {
+                instruments: Vec::new(),
+                mixer: None,
+                pan_positions: crate::synth::types::DEFAULT_PAN_POSITIONS,
+                master_volume: 1.0,
+            },
+            None,
+            None,
+            48_000,
+        )
+        .for_patch_load(patch_load),
+    );
 }
 
 fn sounding(engine: &mut SynthEngine) -> usize {
@@ -85,7 +102,7 @@ fn the_learned_start_load_is_forgotten_on_a_cpu_guard_change_and_a_new_patch_loa
     settle(&mut engine, 0.70, 0.6);
     assert!(
         engine.audio_load_status().voice_budget < 28,
-        "0.70 is over the learned 0.66"
+        "0.70 is over the learned 0.64"
     );
 
     let mut engine = held_32(VoiceStealingMode::AutoBalanced, 0.70);
@@ -99,25 +116,28 @@ fn the_learned_start_load_is_forgotten_on_a_cpu_guard_change_and_a_new_patch_loa
         let mut engine = held_32(VoiceStealingMode::AutoBalanced, 0.70);
         engine.note_audio_miss();
         let budget = engine.audio_load_status().voice_budget;
-        engine.apply_prepared_audio_config(
-            prepare_audio_config(
-                InstrumentsConfig {
-                    instruments: Vec::new(),
-                    mixer: None,
-                    pan_positions: crate::synth::types::DEFAULT_PAN_POSITIONS,
-                    master_volume: 1.0,
-                },
-                None,
-                None,
-                48_000,
-            )
-            .for_patch_load(patch_load),
-        );
+        apply_patch_load(&mut engine, patch_load);
         settle(&mut engine, 0.70, 0.6);
         assert_eq!(
             engine.audio_load_status().voice_budget >= budget,
             forgotten,
-            "an edit of the same patch keeps 0.66, a new patch load forgets it"
+            "an edit of the same patch keeps 0.64, a new patch load forgets it"
         );
     }
+}
+
+#[test]
+fn a_miss_after_a_cpu_guard_change_is_kept_through_an_edit_of_the_same_patch() {
+    let mut engine = held_32(VoiceStealingMode::AutoBalanced, 0.70);
+    apply_patch_load(&mut engine, 1);
+    engine.set_voice_stealing_mode(VoiceStealingMode::AutoSoft);
+    engine.set_voice_stealing_mode(VoiceStealingMode::AutoBalanced);
+    engine.note_audio_miss();
+    let budget = engine.audio_load_status().voice_budget;
+    apply_patch_load(&mut engine, 1);
+    settle(&mut engine, 0.70, 0.6);
+    assert!(
+        engine.audio_load_status().voice_budget < budget,
+        "the edit keeps the learned 0.64, so 0.70 still cuts"
+    );
 }

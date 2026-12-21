@@ -362,7 +362,7 @@ impl EngineSource {
         }
     }
 
-    /// The output ran dry: Auto Polyphony takes it as an overload, like a missed quantum.
+    /// The output ran dry: CPU Guard takes it as a miss, like a missed quantum.
     pub fn note_output_underrun(&mut self) {
         self.engine.note_audio_miss();
     }

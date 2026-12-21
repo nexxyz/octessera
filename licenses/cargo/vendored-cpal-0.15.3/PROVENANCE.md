@@ -12,15 +12,16 @@ files. Each change is limited to Octessera's fixed hardware/audio contracts:
 
 - `src/error.rs` — adds typed busy, unsupported, and fault variants used to
   report ALSA device and stream failures without collapsing them into generic
-  backend errors.
+  backend errors, and an `OutputUnderrun` stream error for a recovered xrun.
 - `src/lib.rs` — adds `alsa_exact_output_device`, which opens exactly the
   ALSA output PCM the caller names, without enumeration or fallback. The board
   PCM names live in Octessera's HAL board profiles, not here.
 - `src/host/alsa/enumerate.rs` — preserves null-hint filtering and only yields
   ALSA devices whose handles open successfully, using simpler iterator flow.
 - `src/host/alsa/mod.rs` — implements exact PCM opening, ALSA errno
-  classification, pause/play semantics, interrupt-safe worker wakeups, and
-  non-panicking worker teardown.
+  classification, pause/play semantics, interrupt-safe worker wakeups,
+  non-panicking worker teardown, and an `OutputUnderrun` error callback for
+  each output xrun it recovers, instead of recovering silently.
 - `src/host/wasapi/device.rs` — caches the future WASAPI audio client and
   process-wide device enumerator used by the desktop audio adapter.
 

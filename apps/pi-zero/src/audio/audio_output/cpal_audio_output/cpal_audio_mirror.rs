@@ -62,7 +62,11 @@ where
                 );
             });
         },
-        move |error| stream_health.log(error),
+        move |error| {
+            if !matches!(error, cpal::StreamError::OutputUnderrun) {
+                stream_health.log(error);
+            }
+        },
         None,
     );
     let lifecycle = AudioStreamLifecycle::from_build_result(stream, None, None).map_err(

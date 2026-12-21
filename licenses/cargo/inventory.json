@@ -2292,7 +2292,7 @@
       "modified": true,
       "upstream_status": "modified-local-vendoring",
       "provenance_source": "third_party/cpal-0.15.3/PROVENANCE.md",
-      "provenance_sha256": "04c9ae9ba96ca1f760f4c8dd92db8790cbb9eb7fa6daee55290deb009bd0d116"
+      "provenance_sha256": "260c6553d27e0f96362bf189fd278f6308b6068b6a9cced363b10a2eea765db9"
     },
     {
       "name": "cpufeatures",

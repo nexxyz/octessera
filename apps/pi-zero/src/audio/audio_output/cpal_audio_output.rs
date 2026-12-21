@@ -6,7 +6,7 @@ use super::audio_stream_lifecycle::{
 use super::cpal_audio_callback::{
     fill_callback_with_scheduler, fill_unless_panicked, CallbackSource,
 };
-use super::output_underrun::{signed_nanos_since, OutputUnderrunDetector};
+use super::output_underrun::OutputUnderruns;
 use super::AudioSink;
 use super::MixTapState;
 use crate::audio_priority::CallbackSchedulingHandle;
@@ -21,7 +21,6 @@ use rodio_engine_source::{
     AudioLoadStatusSender, EngineEventReceiver, EngineSource, EngineSourceWorkerShutdownOwner,
     PcmMirrorProducers,
 };
-use std::time::Duration;
 
 mod cpal_audio_mirror;
 pub(super) use cpal_audio_mirror::build_cpal_mirror_stream;
@@ -254,19 +253,13 @@ where
     let mut callback_panicked = false;
     let (mut callback_source, retirement_waiter) =
         CallbackSource::new(source, shutdown_owner.is_some());
-    let frame_seconds = 1.0 / (f64::from(config.sample_rate.0) * f64::from(config.channels));
-    let mut underruns = OutputUnderrunDetector::default();
-    let mut last_playback: Option<cpal::StreamInstant> = None;
+    let underruns = OutputUnderruns::default();
+    let callback_underruns = underruns.clone();
     let stream = device.build_output_stream(
         config,
-        move |data: &mut [T], info| {
-            let playback = info.timestamp().playback;
-            let since_last = last_playback.map(|last| signed_nanos_since(&playback, &last));
-            last_playback = Some(playback);
-            let frames = Duration::from_secs_f64(data.len() as f64 * frame_seconds);
-            let underran = underruns.observe(since_last, frames);
+        move |data: &mut [T], _| {
             fill_unless_panicked(data, &mut callback_panicked, &callback_health, |data| {
-                if underran {
+                if callback_underruns.take() {
                     if let Some(source) = callback_source.source_mut() {
                         source.note_output_underrun();
                     }
@@ -282,7 +275,11 @@ where
                 );
             });
         },
-        move |error| stream_health.log(error),
+        move |error| {
+            if !underruns.count(&error) {
+                stream_health.log(error);
+            }
+        },
         None,
     );
     let lifecycle =

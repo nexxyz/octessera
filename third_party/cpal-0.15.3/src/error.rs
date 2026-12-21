@@ -302,6 +302,8 @@ pub enum StreamError {
     DeviceBusy,
     Unsupported(String),
     Fault(String),
+    /// The output ran out of audio and the backend restarted it; the stream keeps playing.
+    OutputUnderrun,
     /// See the [`BackendSpecificError`] docs for more information about this error variant.
     BackendSpecific {
         err: BackendSpecificError,
@@ -317,6 +319,9 @@ impl Display for StreamError {
             ),
             StreamError::DeviceBusy => f.write_str("The requested device is busy."),
             StreamError::Unsupported(message) | StreamError::Fault(message) => f.write_str(message),
+            StreamError::OutputUnderrun => {
+                f.write_str("The output ran out of audio and was restarted.")
+            }
         }
     }
 }

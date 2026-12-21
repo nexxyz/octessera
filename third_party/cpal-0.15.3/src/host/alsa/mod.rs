@@ -868,6 +868,7 @@ fn output_stream_worker(
                     error_callback(err.into());
                     return;
                 }
+                error_callback(StreamError::OutputUnderrun);
                 continue;
             }
             PollDescriptorsFlow::Return => return,
@@ -883,7 +884,7 @@ fn output_stream_worker(
                     ));
                     return;
                 }
-                if let Err(err) = process_output(
+                match process_output(
                     stream,
                     &mut ctxt.buffer,
                     status,
@@ -891,8 +892,12 @@ fn output_stream_worker(
                     delay_frames,
                     data_callback,
                 ) {
-                    error_callback(err.into());
-                    return;
+                    Ok(true) => error_callback(StreamError::OutputUnderrun),
+                    Ok(false) => {}
+                    Err(err) => {
+                        error_callback(err.into());
+                        return;
+                    }
                 }
             }
         }
@@ -1087,8 +1092,8 @@ fn process_input(
     Ok(())
 }
 
-// Request data from the user's function and write it via ALSA.
-//
+// Request data from the user's function and write it via ALSA. Returns whether the write found
+// the output underrun and recovered it.
 fn process_output(
     stream: &StreamInner,
     buffer: &mut [u8],
@@ -1096,7 +1101,7 @@ fn process_output(
     available_frames: usize,
     delay_frames: usize,
     data_callback: &mut (dyn FnMut(&mut Data, &OutputCallbackInfo) + Send + 'static),
-) -> Result<(), AlsaStreamError> {
+) -> Result<bool, AlsaStreamError> {
     {
         // We're now sure that we're ready to write data.
         let sample_format = stream.sample_format;
@@ -1118,10 +1123,8 @@ fn process_output(
     match stream.channel.io_bytes().writei(buffer) {
         Err(err) => match classify_write_attempt(available_frames, Err(err.errno())) {
             WriteAttempt::RecoverUnderrun => {
-                // buffer underrun
-                // TODO: Notify the user of this.
                 stream.channel.try_recover(err, false)?;
-                Ok(())
+                Ok(true)
             }
             WriteAttempt::Stop(class) => Err(AlsaStreamError::Classified {
                 class,
@@ -1134,7 +1137,7 @@ fn process_output(
             }),
         },
         Ok(result) => match classify_write_attempt(available_frames, Ok(result)) {
-            WriteAttempt::Complete => Ok(()),
+            WriteAttempt::Complete => Ok(false),
             WriteAttempt::Stop(class) => {
                 let description = format!(
                     "unexpected number of frames written: expected {}, \
