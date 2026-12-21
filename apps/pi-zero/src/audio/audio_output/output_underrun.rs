@@ -12,7 +12,7 @@ static LOGGED_MIRROR_UNDERRUNS: AtomicU32 = AtomicU32::new(0);
 pub(super) struct OutputUnderruns(Arc<AtomicU32>);
 
 impl OutputUnderruns {
-    /// Counts an `OutputUnderrun` error, here and for the log.
+    /// Counts one output underrun, here and for the log.
     pub(super) fn count(&self) {
         self.0.fetch_add(1, Ordering::Relaxed);
         OUTPUT_UNDERRUNS.fetch_add(1, Ordering::Relaxed);
