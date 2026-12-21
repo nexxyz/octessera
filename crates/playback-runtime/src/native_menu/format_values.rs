@@ -132,7 +132,7 @@ fn display_value_text(key: &str, raw: String) -> String {
         return match raw.as_str() {
             "fixed32" => "Max 32".into(),
             "fixed64" => "Max 64".into(),
-            "auto-soft" => "Light".into(),
+            "auto-soft" => "Weak".into(),
             "auto-balanced" => "Medium".into(),
             "auto-hard" => "Strong".into(),
             "none" => "Off".into(),

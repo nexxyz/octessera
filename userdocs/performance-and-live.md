@@ -27,7 +27,7 @@ A note has to get past two layers of limits before it sounds:
    Eight instruments at 8 each make 64, which every board handles.
 2. **System > Audio > CPU Guard**, the budget all instruments share
    (samples included). `Max 32` and `Max 64` are fixed counts that ignore
-   the load. `Light`, `Medium` and `Strong` play as many voices as the board
+   the load. `Weak`, `Medium` and `Strong` play as many voices as the board
    keeps up with: when the load climbs past their start point they let the
    quietest voices fade, and once things calm down they let more back in.
    Strong starts earliest, so it
@@ -35,10 +35,10 @@ A note has to get past two layers of limits before it sounds:
    points, measured on the real thing. In Latency a sudden pile of notes gets
    trimmed within a block or two; Capacity watches the load over about a
    quarter of a second. Effects count toward the load as well: if your
-   FX alone keep the board above the start point, Light to Strong stay at
+   FX alone keep the board above the start point, Weak to Strong stay at
    their minimum of 8 voices until you lighten the FX.
 
-   Light, Medium and Strong also learn from mistakes. If the audio ever
+   Weak, Medium and Strong also learn from mistakes. If the audio ever
    underruns or misses a block, the quietest notes are cut at once, whatever
    the load was. If the board was working close to the start point when it
    happened, CPU Guard also starts trimming a little earlier for that patch.

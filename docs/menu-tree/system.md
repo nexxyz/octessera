@@ -37,7 +37,7 @@ System
 │   ├── USB Audio: [on | off]            ← Raspberry and Orange; hidden in Raspberry Host; applies live
 │   ├── HDMI Audio: [on | off]           ← Raspberry and Orange; applies live
 │   ├── Perf. Mode: [latency | capacity] ← Raspberry and Orange; shown as Lat | Cap; restart-sensitive
-│   ├── CPU Guard: [fixed32 | fixed64 | auto-soft | auto-balanced | auto-hard | none]  ← shown as Max 32 | Max 64 | Light | Medium | Strong | Off
+│   ├── CPU Guard: [fixed32 | fixed64 | auto-soft | auto-balanced | auto-hard | none]  ← shown as Max 32 | Max 64 | Weak | Medium | Strong | Off
 │   └── Engine (group)
 │       ├── CPU Warn: [70 | 75 | 80 | 85 | 90 | 95]  default 85
 │       └── Bus Idle: [exact | -140 | -120 | -100 | -80]  ← exact shown as Exact;  default -120
@@ -231,12 +231,12 @@ Live Show Mode > End, MIDI port rows, and Bluetooth rows run without confirmatio
   budget, which counts Synth, FM, Plucked, Drum and Sampler voices together. Behind both sits the
   engine's pool, 256 synth and 256 sample voices, the last limit. `Max 32` and `Max 64`
   (`fixed32`, `fixed64`) are fixed budgets that ignore the load; a System saved with the older
-  `fixed12` or `fixed16` loads at `fixed32`. An Auto mode (`Light`, `Medium`, `Strong`) plays as
+  `fixed12` or `fixed16` loads at `fixed32`. An Auto mode (`Weak`, `Medium`, `Strong`) plays as
   many voices as the load allows, up to the pool. It follows the render load, on the Pi's
-  two-core render the busier render core's share of each block. Light, Medium
+  two-core render the busier render core's share of each block. Weak, Medium
   and Strong start shedding above a render share of:
 
-  | Start load | Light | Medium | Strong |
+  | Start load | Weak | Medium | Strong |
   | --- | --- | --- | --- |
   | Raspberry, Latency | 0.76 | 0.66 | 0.62 |
   | Orange (and the desktop), Latency | 0.86 | 0.76 | 0.72 |
@@ -281,7 +281,7 @@ Live Show Mode > End, MIDI port rows, and Bluetooth rows run without confirmatio
   change, from the menu or from a System load) opens the `Audio Overload` popup, once, not on
   every miss; a miss already reported before the load does not open it afterwards, one after it
   does. It is a scrollable notice like `Loaded leniently`: the main encoder scrolls it, Main or
-  Back closes it, and playback and the grid keep going. On `Light` or `Medium` its body reads
+  Back closes it, and playback and the grid keep going. On `Weak` or `Medium` its body reads
   `CPU limit reached, so the quietest notes were cut. Try fewer effects or notes at once, or System > Audio > CPU Guard > Strong to cut earlier.`
   On `Strong` it reads `CPU limit reached, so the quietest notes were cut. Try fewer effects or notes at once, or lower Max Voices in Shape > I1-I8.`
   On `Max 32`, `Max 64` or `Off`, which cut nothing for the miss, it reads

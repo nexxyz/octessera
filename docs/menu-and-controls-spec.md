@@ -1915,7 +1915,7 @@ is one of the keys under test.
   once, not on every miss; a miss already reported before the load does not open it afterwards,
   one after it does. Main turn
   scrolls it, Main press or Back closes it, and playback and the grid keep going. With CPU Guard
-  on Light or Medium the body reads `CPU limit reached, so the quietest notes were cut. Try
+  on Weak or Medium the body reads `CPU limit reached, so the quietest notes were cut. Try
   fewer effects or notes at once, or System > Audio > CPU Guard > Strong to cut earlier.`; on
   Strong `CPU limit reached, so the quietest notes were cut. Try fewer effects or notes at once,
   or lower Max Voices in Shape > I1-I8.`; on Max 32, Max 64 or Off `CPU limit reached. System >

@@ -87,7 +87,7 @@ fn stored_ids_show_their_display_labels() {
         ("midiSyncMode", "external", "External"),
         ("midi.sendInstruments", "all", "All"),
         ("sound.voiceStealingMode", "fixed32", "Max 32"),
-        ("sound.voiceStealingMode", "auto-soft", "Light"),
+        ("sound.voiceStealingMode", "auto-soft", "Weak"),
         ("sound.voiceStealingMode", "auto-balanced", "Medium"),
         ("sound.voiceStealingMode", "auto-hard", "Strong"),
         ("sound.voiceStealingMode", "none", "Off"),

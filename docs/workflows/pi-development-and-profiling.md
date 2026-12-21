@@ -227,7 +227,7 @@ tools/pi/board-timing-smoke.sh opi "$OrangeTarget" target/orange-pi-cross-diagno
   once per load-status drain that found output xruns the vendored cpal reported
   on the board's exact output PCMs, in every CPU Guard mode; one line can cover
   several. ALSA prints its own `underrun occurred` only for an xrun a write
-  found, so this line also counts the ones cpal found while polling. Light to
+  found, so this line also counts the ones cpal found while polling. Weak to
   Strong answer each engine-stream xrun as a miss; Max 32, Max 64 and Off only
   count it. The mirror counts are the USB/HDMI mirror stream's xruns, logged
   only: they never reach CPU Guard.
