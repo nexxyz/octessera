@@ -94,7 +94,9 @@ mod tests {
         assert_eq!(FRAME_WRITE_SPI_OVERHEAD_BYTES, 7);
         assert_eq!(
             normal_operation_spi_bytes(),
-            45 + (2 * (OLED_FRAME_BYTES + 7)) + DISPLAY_OFF_SPI_BYTES
+            super::DISPLAY_INITIALIZATION_SPI_BYTES
+                + (2 * (OLED_FRAME_BYTES + 7))
+                + DISPLAY_OFF_SPI_BYTES
         );
         assert_eq!(
             fallback_cleanup_spi_bytes(),
