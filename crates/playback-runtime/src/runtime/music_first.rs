@@ -78,7 +78,7 @@ impl CoreRunner for MusicFirstRunner<'_> {
         self.0.internal_audio_silenced();
     }
 
-    fn take_audio_overload_rearm(&mut self) -> Option<crate::AudioOverloadRearm> {
+    fn take_audio_overload_rearm(&mut self) -> bool {
         self.0.take_audio_overload_rearm()
     }
 

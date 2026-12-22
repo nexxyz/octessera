@@ -20,10 +20,8 @@ impl SynthEngine {
             let PreparedAudioConfig {
                 instruments,
                 sample_banks,
-                miss_epoch,
                 ..
             } = prepared;
-            self.follow_audio_miss_epoch(miss_epoch);
             return retired_rejected_instruments(instruments, sample_banks);
         }
         let PreparedAudioConfig {
@@ -31,7 +29,6 @@ impl SynthEngine {
             sample_banks,
             voice_stealing_mode,
             patch_load,
-            miss_epoch,
         } = prepared;
         let mut retired = self.apply_prepared_instruments_config(instruments);
         if let Some(banks) = sample_banks {
@@ -48,7 +45,6 @@ impl SynthEngine {
             self.set_voice_stealing_mode(mode);
         }
         self.auto_voice_budget.follow_patch_load(patch_load);
-        self.follow_audio_miss_epoch(miss_epoch);
         retired
     }
 

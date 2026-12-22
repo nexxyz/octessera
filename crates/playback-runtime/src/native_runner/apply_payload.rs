@@ -140,11 +140,7 @@ impl NativeRunner {
                 epoch: 0,
             });
         }
-        if audio_reloaded {
-            self.rearm_audio_overload_notice_with_engine_change();
-        } else {
-            self.rearm_audio_overload_notice();
-        }
+        self.rearm_audio_overload_notice();
         self.close_missing_samples_once_none_left();
         self.present_lenient_load();
         Ok(())

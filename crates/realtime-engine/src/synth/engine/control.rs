@@ -73,7 +73,6 @@ impl SynthEngine {
             sounding_voices: self.sounding_voices(),
             voice_budget: self.global_voice_budget(),
             audio_misses: self.audio_misses,
-            audio_miss_epoch: self.audio_miss_epoch,
         }
     }
 

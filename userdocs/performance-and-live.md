@@ -52,7 +52,8 @@ A note has to get past two layers of limits before it sounds:
    more voices fit under it again. Editing the patch keeps what it learned; it
    forgets when you load a patch, change CPU Guard or change Perf. Mode, and
    works it out again if it has to. The first time it
-   happens after a patch load, an **Audio Overload** popup tells you: "CPU
+   happens after a patch load (not counting the first couple of seconds, since
+   loading itself can cause a hiccup), an **Audio Overload** popup tells you: "CPU
    limit reached, so the quietest notes were cut. Try fewer effects or notes
    at once, or System > Audio > CPU Guard > Strong to cut earlier." On
    Strong it suggests lowering Max Voices in Shape > I1-I8 instead. On

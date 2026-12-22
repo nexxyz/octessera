@@ -20,8 +20,6 @@ pub struct NormalizedAudioConfig {
     pub voice_stealing_mode: Option<VoiceStealingMode>,
     /// The runtime's count of patch loads; a new one makes CPU Guard forget what it learned.
     pub patch_load: u64,
-    /// The runtime's miss epoch; a new one counts the engine's misses from 0.
-    pub miss_epoch: u64,
 }
 
 #[derive(Clone, Debug)]
@@ -96,8 +94,6 @@ struct AudioConfigPayload {
     voice_stealing_mode: Option<String>,
     #[serde(default, rename = "patchLoad")]
     patch_load: u64,
-    #[serde(default, rename = "missEpoch")]
-    miss_epoch: u64,
 }
 
 #[derive(Clone, Deserialize)]
@@ -191,7 +187,6 @@ pub fn normalize_audio_config(config: &Value) -> Result<NormalizedAudioConfig, S
             })
             .transpose()?,
         patch_load: config.patch_load,
-        miss_epoch: config.miss_epoch,
     })
 }
 

@@ -1,6 +1,4 @@
-use super::{
-    AudioOverloadRearm, CoreRunner, PlaybackRuntime, RuntimeIngest, RuntimePresentationMetrics,
-};
+use super::{CoreRunner, PlaybackRuntime, RuntimeIngest, RuntimePresentationMetrics};
 use crate::oled_frame::{
     presentation_input_from_snapshot, render_oled_frame_into, OledPresentationInput,
     OledPresentationMetrics, OledRuntimeErrorMetadata, OLED_FRAME_BYTES, OLED_HEIGHT, OLED_WIDTH,
@@ -224,7 +222,7 @@ impl PlaybackRuntime {
         metrics: RuntimePresentationMetrics,
         now: Instant,
     ) -> RuntimeIngest {
-        self.observe_audio_misses(metrics.audio_misses, metrics.audio_miss_epoch);
+        self.observe_audio_misses(metrics.audio_misses, now);
         let mut output = RuntimeIngest::default();
         if std::mem::take(&mut self.audio_miss_unshown) {
             output.follow_ups.push(audio_overload_message());
@@ -245,7 +243,7 @@ impl PlaybackRuntime {
         metrics: RuntimePresentationMetrics,
         now: Instant,
     ) -> bool {
-        self.observe_audio_misses(metrics.audio_misses, metrics.audio_miss_epoch);
+        self.observe_audio_misses(metrics.audio_misses, now);
         let normalized = self.oled.normalize_metrics(metrics, now);
         if normalized == self.oled.normalized_metrics {
             return self.audio_miss_unshown;
@@ -254,21 +252,27 @@ impl PlaybackRuntime {
         true
     }
 
-    /// A new epoch, or a count that went down as a new engine's does, counts from 0; one miss
-    /// past what the notice waits for reaches the runner, once until the next re-arm. A watch for
-    /// an epoch counts from 0 once the engine reports it, or once a new engine, which counts from
-    /// epoch 0 until its first config, takes the place of the one it waited on.
-    fn observe_audio_misses(&mut self, misses: u32, epoch: u64) {
-        let new_engine = epoch < self.audio_miss_epoch
-            || (epoch == self.audio_miss_epoch && misses < self.audio_misses);
-        let new_epoch = new_engine || epoch != self.audio_miss_epoch;
+    /// A count that went down, as a new engine's does, counts from 0; one miss past what the
+    /// notice waits for reaches the runner, once until the next re-arm. The quiet period after a
+    /// re-arm starts at the first status after it, `now` being when that arrived, and its misses
+    /// are taken as what played before; after it the notice counts from the misses seen by then.
+    fn observe_audio_misses(&mut self, misses: u32, now: Instant) {
+        let seen = if misses < self.audio_misses {
+            0
+        } else {
+            self.audio_misses
+        };
         self.audio_misses = misses;
-        self.audio_miss_epoch = epoch;
         let above = match self.audio_miss_watch {
             AudioMissWatch::Sent => return,
-            AudioMissWatch::Epoch(wanted) if epoch < wanted && !new_engine => return,
-            AudioMissWatch::Above(above) if !new_epoch => above,
-            AudioMissWatch::Epoch(_) | AudioMissWatch::Above(_) => 0,
+            AudioMissWatch::Quiet => {
+                self.audio_miss_watch =
+                    AudioMissWatch::QuietUntil(now + AUDIO_OVERLOAD_QUIET_PERIOD);
+                return;
+            }
+            AudioMissWatch::QuietUntil(end) if now < end => return,
+            AudioMissWatch::QuietUntil(_) => seen,
+            AudioMissWatch::Above(above) => above.min(seen),
         };
         if misses > above {
             self.audio_miss_watch = AudioMissWatch::Sent;
@@ -278,33 +282,29 @@ impl PlaybackRuntime {
         }
     }
 
-    /// A re-arm for what plays now drops the misses the runtime has seen by then; one that comes
-    /// with an engine change drops every miss until the engine reports its epoch. A full audio
-    /// config the host refused never brings the engine its epoch, so a wait for one counts from
-    /// the misses seen so far instead, as the runner re-arms when a queued config fails.
+    /// A re-arm drops a miss still to reach the runner and starts the quiet period.
     pub(super) fn follow_audio_overload_rearm<R: CoreRunner>(&mut self, runner: &mut R) {
-        if let Some(rearm) = runner.take_audio_overload_rearm() {
-            self.audio_miss_watch = match rearm {
-                AudioOverloadRearm::Now => AudioMissWatch::Above(self.audio_misses),
-                AudioOverloadRearm::AtEpoch(epoch) => AudioMissWatch::Epoch(epoch),
-            };
+        if runner.take_audio_overload_rearm() {
+            self.audio_miss_watch = AudioMissWatch::Quiet;
             self.audio_miss_unshown = false;
-        }
-        if std::mem::take(&mut self.audio_config_refused)
-            && matches!(self.audio_miss_watch, AudioMissWatch::Epoch(_))
-        {
-            self.audio_miss_watch = AudioMissWatch::Above(self.audio_misses);
         }
     }
 }
 
+/// How long after a patch load, a CPU Guard change or a Perf. Mode change a dropout does not pop
+/// the Audio Overload notice: the change can make the first callbacks after it late, and a
+/// dropout of what played before is no news about what plays now.
+pub(crate) const AUDIO_OVERLOAD_QUIET_PERIOD: Duration = Duration::from_secs(2);
+
 /// What the Audio Overload notice waits for since it last re-armed.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum AudioMissWatch {
-    /// A count past this one in the engine's current epoch.
+    /// A count past this one.
     Above(u32),
-    /// The miss epoch of the patch load or CPU Guard change the re-arm came with.
-    Epoch(u64),
+    /// A re-arm whose quiet period starts at the next status.
+    Quiet,
+    /// The quiet period, until this instant.
+    QuietUntil(Instant),
     /// The miss reached the runner; nothing more until the next re-arm.
     Sent,
 }

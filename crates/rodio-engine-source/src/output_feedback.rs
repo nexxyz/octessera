@@ -10,14 +10,14 @@ impl EngineSource {
     }
 
     /// The output starts asking for audio, `underran` when its last write came too late. CPU
-    /// Guard takes that dropout as a miss, like a missed quantum, of the miss epoch the last call
-    /// began in: a config that arrived during that call, and the patch load or CPU Guard change
-    /// it brings, does not inherit the old sound's dropout.
+    /// Guard takes that dropout as a miss, like a missed quantum, of what played when the last
+    /// call began: a config that arrived during that call with a patch load or a CPU Guard change
+    /// does not inherit the old sound's dropout.
     pub fn begin_output_callback(&mut self, underran: bool) {
         if underran {
-            self.engine.note_audio_miss_of_epoch(self.output_epoch);
+            self.engine.note_audio_miss_since(self.output_restarts);
         }
-        self.output_epoch = self.engine.audio_miss_epoch();
+        self.output_restarts = self.engine.auto_budget_restarts();
     }
 }
 

@@ -365,7 +365,6 @@ impl PlaybackRuntime {
                                     } => (request_id.clone(), Some(*revision)),
                                     _ => (None, None),
                                 };
-                                self.audio_config_refused |= revision.is_some();
                                 self.latch_adapter_failure(
                                     error,
                                     RuntimeErrorDomain::Audio,

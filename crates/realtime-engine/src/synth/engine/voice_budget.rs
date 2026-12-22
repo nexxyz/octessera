@@ -249,26 +249,16 @@ impl SynthEngine {
         self.idle_frames = self.idle_frames.saturating_add(frames as u64);
     }
 
-    /// The miss epoch of the config the engine plays.
-    pub fn audio_miss_epoch(&self) -> u64 {
-        self.audio_miss_epoch
+    /// How often CPU Guard forgot what it learned, at a patch load or a CPU Guard change.
+    pub fn auto_budget_restarts(&self) -> u64 {
+        self.auto_voice_budget.restarts()
     }
 
-    /// A miss of what played in `epoch`: dropped once a config from a newer epoch took over, as
-    /// the runtime counts the new epoch's misses only.
-    pub fn note_audio_miss_of_epoch(&mut self, epoch: u64) {
-        if epoch == self.audio_miss_epoch {
+    /// A miss of what played before CPU Guard last forgot what it learned `restarts` times:
+    /// dropped once it forgot again, so the old sound's dropout neither cuts nor teaches the new.
+    pub fn note_audio_miss_since(&mut self, restarts: u64) {
+        if restarts == self.auto_budget_restarts() {
             self.note_audio_miss();
-        }
-    }
-
-    /// A config from a new miss epoch, which the runtime starts with each patch load that
-    /// changes the sound and each CPU Guard change, counts its misses from 0, so the runtime tells
-    /// them from the misses of what played before.
-    pub(super) fn follow_audio_miss_epoch(&mut self, epoch: u64) {
-        if self.audio_miss_epoch != epoch {
-            self.audio_miss_epoch = epoch;
-            self.audio_misses = 0;
         }
     }
 

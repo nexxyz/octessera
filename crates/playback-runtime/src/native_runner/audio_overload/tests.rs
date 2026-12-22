@@ -1,9 +1,7 @@
 use super::super::{split_system_patch_documents, NativeRunnerConfig};
 use super::*;
-use crate::{
-    HostMessage, RunnerMessage, RuntimeDispatchInput, RuntimePresentationMetrics,
-    RuntimeStoreResult,
-};
+use crate::runtime::AUDIO_OVERLOAD_QUIET_PERIOD;
+use crate::{RunnerMessage, RuntimePresentationMetrics};
 use device::{audio_configs, device, Device};
 use serde_json::json;
 use std::time::{Duration, Instant};
@@ -61,7 +59,7 @@ fn at_strong_the_popup_points_to_max_voices_and_a_cpu_guard_change_rearms_it() {
         VoiceStealingMode::AutoHard
     );
     device.settle();
-    device.report(1);
+    device.report(2);
     assert_eq!(
         device.popup_text().as_deref(),
         Some(AUDIO_OVERLOAD_STRONG_TEXT)
@@ -153,7 +151,7 @@ fn a_new_engine_counting_from_zero_pops_up_only_once_it_cuts() {
 }
 
 #[test]
-fn a_miss_of_the_old_sound_reported_after_a_sound_changing_load_does_not_pop_up() {
+fn a_miss_in_the_quiet_period_after_a_patch_load_does_not_pop_up_but_one_after_it_does() {
     let mut device = device();
     device.report(1);
     device.press_main();
@@ -162,30 +160,57 @@ fn a_miss_of_the_old_sound_reported_after_a_sound_changing_load_does_not_pop_up(
     });
     device.runtime_takes_rearm();
     device.report(2);
-    assert_eq!(
-        device.popup_text(),
-        None,
-        "the engine still plays the old sound"
-    );
+    device.wait(AUDIO_OVERLOAD_QUIET_PERIOD - Duration::from_millis(1));
+    device.report(3);
+    assert_eq!(device.popup_text(), None, "the dropouts the load came with");
 
-    device.engine_takes_queued_configs();
-    device.report(0);
-    assert_eq!(device.popup_text(), None);
-    device.report(1);
+    device.wait(Duration::from_millis(1));
+    device.report(4);
     assert_eq!(device.popup_text().as_deref(), Some(AUDIO_OVERLOAD_TEXT));
 }
 
 #[test]
-fn a_sound_changing_load_closes_the_old_sounds_notice_that_came_in_the_same_turn() {
+fn a_miss_in_the_quiet_period_after_a_cpu_guard_change_does_not_pop_up_but_one_after_it_does() {
     let mut device = device();
     device.report(1);
-    assert_eq!(device.popup_text().as_deref(), Some(AUDIO_OVERLOAD_TEXT));
-    device.load_patch_with(|patch| {
-        patch["runtimeConfig"]["instruments"][0]["synth"]["amp"]["gainPct"] = json!(71);
-    });
+    device.press_main();
+    device.pick("sound.voiceStealingMode", 1);
+    device.runtime_takes_rearm();
+    device.report(2);
+    device.wait(AUDIO_OVERLOAD_QUIET_PERIOD - Duration::from_millis(1));
+    device.report(3);
     assert_eq!(device.popup_text(), None);
-    device.settle();
+
+    device.wait(Duration::from_millis(1));
+    device.report(3);
+    assert_eq!(
+        device.popup_text(),
+        None,
+        "the quiet period's misses stay dropped"
+    );
+    device.report(4);
+    assert_eq!(
+        device.popup_text().as_deref(),
+        Some(AUDIO_OVERLOAD_STRONG_TEXT)
+    );
+}
+
+#[test]
+fn a_cpu_guard_change_and_back_pops_up_on_a_miss_after_the_quiet_period() {
+    let mut device = device();
     device.report(1);
+    device.press_main();
+    device.pick("sound.voiceStealingMode", 1);
+    device.pick("sound.voiceStealingMode", -1);
+    assert_eq!(
+        device.runner.voice_stealing_mode,
+        VoiceStealingMode::AutoBalanced
+    );
+    device.runtime_takes_rearm();
+    device.report(2);
+    assert_eq!(device.popup_text(), None);
+    device.wait(AUDIO_OVERLOAD_QUIET_PERIOD);
+    device.report(3);
     assert_eq!(device.popup_text().as_deref(), Some(AUDIO_OVERLOAD_TEXT));
 }
 
@@ -199,90 +224,6 @@ fn after_the_popup_further_misses_send_the_runner_nothing_until_the_next_rearm()
     device.load_patch();
     device.settle();
     assert_eq!(device.report(4), 1);
-    assert_eq!(device.popup_text().as_deref(), Some(AUDIO_OVERLOAD_TEXT));
-}
-
-#[test]
-fn a_cpu_guard_change_and_back_that_the_engine_takes_as_one_config_still_pops_up() {
-    let mut device = device();
-    device.report(1);
-    device.press_main();
-    device.pick("sound.voiceStealingMode", 1);
-    device.pick("sound.voiceStealingMode", -1);
-    assert_eq!(
-        device.runner.voice_stealing_mode,
-        VoiceStealingMode::AutoBalanced
-    );
-    device.runtime_takes_rearm();
-    device.engine_takes_the_last_queued_config();
-    device.report(0);
-    assert_eq!(device.popup_text(), None);
-    device.report(1);
-    assert_eq!(device.popup_text().as_deref(), Some(AUDIO_OVERLOAD_TEXT));
-}
-
-#[test]
-fn a_config_that_fails_to_prepare_rearms_for_what_plays_now() {
-    let mut device = device();
-    device.report(1);
-    device.press_main();
-    device.pick("sound.voiceStealingMode", 1);
-    device.runtime_takes_rearm();
-    device.report(2);
-    device.prep_fails_the_queued_configs();
-    device.report(2);
-    assert_eq!(
-        device.popup_text(),
-        None,
-        "the misses seen by then are dropped"
-    );
-    device.report(3);
-    assert_eq!(
-        device.popup_text().as_deref(),
-        Some(AUDIO_OVERLOAD_STRONG_TEXT)
-    );
-}
-
-#[test]
-fn a_config_the_host_refuses_rearms_for_what_plays_now() {
-    let mut device = device();
-    device.report(1);
-    device.host.refuse_audio_configs = true;
-    device.press_main();
-    device.pick_through_the_runtime("sound.voiceStealingMode", 1);
-    device.runtime_takes_rearm();
-    assert_eq!(
-        device.runner.voice_stealing_mode,
-        VoiceStealingMode::AutoHard
-    );
-    assert!(device.host.audio_config_at.is_empty());
-    device.report(1);
-    assert_eq!(
-        device.popup_text(),
-        None,
-        "the misses seen by then are dropped"
-    );
-    device.report(2);
-    assert_eq!(
-        device.popup_text().as_deref(),
-        Some(AUDIO_OVERLOAD_STRONG_TEXT)
-    );
-}
-
-#[test]
-fn a_new_engine_ends_the_wait_for_the_epoch_its_old_one_never_took() {
-    let mut device = device();
-    device.press_main();
-    device.pick("sound.voiceStealingMode", 1);
-    device.settle();
-    device.report(0);
-    device.pick("sound.voiceStealingMode", -1);
-    device.runtime_takes_rearm();
-    device.report(2);
-    device.engine_restarts();
-    device.report(0);
-    assert_eq!(device.popup_text(), None);
-    device.report(1);
     assert_eq!(device.popup_text().as_deref(), Some(AUDIO_OVERLOAD_TEXT));
 }
 
@@ -332,121 +273,6 @@ fn a_cut_while_the_transport_plays_pops_up_on_the_next_advance() {
     assert!(!device
         .runtime
         .update_native_presentation_metrics(metrics, Instant::now()));
-}
-
-#[test]
-fn a_miss_seen_before_a_patch_load_does_not_pop_up_after_it() {
-    let mut device = device();
-    let metrics = |audio_misses| RuntimePresentationMetrics {
-        audio_misses,
-        ..Default::default()
-    };
-    assert!(device
-        .runtime
-        .update_native_presentation_metrics(metrics(1), Instant::now()));
-    device.load_patch();
-    let advance = |device: &mut Device| {
-        device
-            .runtime
-            .advance_duration_with_output(
-                Duration::from_millis(1),
-                &mut device.runner,
-                &mut device.host,
-            )
-            .unwrap();
-    };
-    advance(&mut device);
-    assert_eq!(device.popup_text(), None);
-
-    device
-        .runtime
-        .update_native_presentation_metrics(metrics(2), Instant::now());
-    advance(&mut device);
-    assert_eq!(device.popup_text().as_deref(), Some(AUDIO_OVERLOAD_TEXT));
-}
-
-#[test]
-fn a_miss_right_after_a_patch_load_pops_up_in_the_same_tick() {
-    let mut device = device();
-    device.report(1);
-    device.press_main();
-    assert_eq!(device.popup_text(), None);
-    let patch = split_system_patch_documents(&device.runner.config_payload())
-        .unwrap()
-        .patch;
-    device
-        .runtime
-        .dispatch(
-            RuntimeDispatchInput::HostMessage(HostMessage::RuntimeResult {
-                result: RuntimeStoreResult::LoadDefaultResult {
-                    payload: Some(patch),
-                },
-            }),
-            &mut device.runner,
-            &mut device.host,
-        )
-        .unwrap();
-    device.runtime.update_native_presentation_metrics(
-        RuntimePresentationMetrics {
-            audio_misses: 2,
-            ..Default::default()
-        },
-        Instant::now(),
-    );
-    device
-        .runtime
-        .advance_duration_with_output(
-            Duration::from_millis(1),
-            &mut device.runner,
-            &mut device.host,
-        )
-        .unwrap();
-    assert_eq!(device.popup_text().as_deref(), Some(AUDIO_OVERLOAD_TEXT));
-}
-
-#[test]
-fn a_new_engine_counting_from_0_after_a_patch_load_pops_up_on_its_first_miss() {
-    let mut device = device();
-    device.report(5);
-    device.press_main();
-    let patch = split_system_patch_documents(&device.runner.config_payload())
-        .unwrap()
-        .patch;
-    device
-        .runtime
-        .dispatch(
-            RuntimeDispatchInput::HostMessage(HostMessage::RuntimeResult {
-                result: RuntimeStoreResult::LoadDefaultResult {
-                    payload: Some(patch),
-                },
-            }),
-            &mut device.runner,
-            &mut device.host,
-        )
-        .unwrap();
-    let advance = |device: &mut Device| {
-        device
-            .runtime
-            .advance_duration_with_output(
-                Duration::from_millis(1),
-                &mut device.runner,
-                &mut device.host,
-            )
-            .unwrap();
-    };
-    advance(&mut device);
-    assert_eq!(device.popup_text(), None, "the old engine's 5 are dropped");
-    for audio_misses in [0, 1] {
-        device.runtime.update_native_presentation_metrics(
-            RuntimePresentationMetrics {
-                audio_misses,
-                ..Default::default()
-            },
-            Instant::now(),
-        );
-    }
-    advance(&mut device);
-    assert_eq!(device.popup_text().as_deref(), Some(AUDIO_OVERLOAD_TEXT));
 }
 
 /// The patch-load count the first full audio config in `messages` carries to the engine.

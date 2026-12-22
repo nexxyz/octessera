@@ -59,7 +59,7 @@ impl NativeRunner {
             self.audio_io.usb_data_role,
         );
         let before = self.configuration_aggregate();
-        let guard_before = (self.voice_stealing_mode, self.audio_io.audio_optimization);
+        let audio_before = (self.voice_stealing_mode, self.audio_io.audio_optimization);
         self.apply_midi_payload(&typed);
         self.apply_system_sound_payload(&typed);
         self.dsp_config = dsp;
@@ -74,9 +74,7 @@ impl NativeRunner {
             self.wifi_enabled = enabled;
         }
         self.apply_sample_browser_favourites_payload(&typed);
-        if guard_before.0 != self.voice_stealing_mode {
-            self.rearm_audio_overload_notice_with_engine_change();
-        } else if guard_before.1 != self.audio_io.audio_optimization {
+        if audio_before != (self.voice_stealing_mode, self.audio_io.audio_optimization) {
             self.rearm_audio_overload_notice();
         }
         let plan = before.resolve_plan(

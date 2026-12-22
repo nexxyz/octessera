@@ -23,6 +23,8 @@ mod midi_note_input;
 mod midi_realtime_input;
 mod music_first;
 mod oled;
+#[cfg(test)]
+pub(crate) use oled::AUDIO_OVERLOAD_QUIET_PERIOD;
 mod platform_effect_forwarding;
 mod presentation;
 #[cfg(test)]
@@ -61,19 +63,8 @@ pub struct RuntimePresentationMetrics {
     pub worker_utilization: Option<f32>,
     pub missed_quantum_flash: bool,
     pub output_clipped: bool,
-    /// The underruns and missed quanta in every CPU Guard mode since the miss epoch of the config
-    /// the engine plays began.
+    /// The underruns and missed quanta in every CPU Guard mode since the engine started.
     pub audio_misses: u32,
-    /// The miss epoch of the config the engine plays.
-    pub audio_miss_epoch: u64,
-}
-
-/// How the Audio Overload notice re-armed: for what plays now, or for the patch load or CPU Guard
-/// change whose config brings the engine this miss epoch.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum AudioOverloadRearm {
-    Now,
-    AtEpoch(u64),
 }
 
 pub enum RuntimeDispatchInput {
@@ -147,9 +138,9 @@ pub trait CoreRunner {
     /// The runtime silenced the internal audio, which also ends a sounding sample preview.
     fn internal_audio_silenced(&mut self) {}
 
-    /// How the Audio Overload notice re-armed since the last call, if it did.
-    fn take_audio_overload_rearm(&mut self) -> Option<AudioOverloadRearm> {
-        None
+    /// Whether the Audio Overload notice re-armed since the last call.
+    fn take_audio_overload_rearm(&mut self) -> bool {
+        false
     }
 
     fn send_store_result_handoff(
@@ -287,15 +278,11 @@ pub struct PlaybackRuntime {
     request_next_snapshot: bool,
     next_request_id: u64,
     oled: oled::RuntimeOled,
-    /// The engine's last reported underrun and missed-quantum count and its epoch, what the Audio
-    /// Overload notice waits for since it last re-armed, whether a miss still has to reach the
-    /// runner, and whether the host refused a full audio config since the runtime last took the
-    /// runner's re-arm.
+    /// The engine's last reported underrun and missed-quantum count, what the Audio Overload
+    /// notice waits for since it last re-armed, and whether a miss still has to reach the runner.
     audio_misses: u32,
-    audio_miss_epoch: u64,
     audio_miss_watch: oled::AudioMissWatch,
     audio_miss_unshown: bool,
-    audio_config_refused: bool,
     dispatch_profile: Option<dispatch_profile::RuntimeDispatchProfile>,
 }
 

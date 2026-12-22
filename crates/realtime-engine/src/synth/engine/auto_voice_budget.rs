@@ -58,6 +58,8 @@ pub(super) struct AutoVoiceBudget {
     /// The sample clock before which a miss still belongs to the first moment of misses since
     /// the learned start was forgotten; each miss in it extends it.
     first_moment_until: u64,
+    /// How often it forgot what it learned: at each new patch load and each CPU Guard change.
+    restarts: u64,
 }
 
 /// One block's reading: the load, which already counts this block's own, the settled load the
@@ -86,6 +88,7 @@ impl AutoVoiceBudget {
             patch_load: 0,
             miss_hold_until: 0,
             first_moment_until: 0,
+            restarts: 0,
         }
     }
 
@@ -94,8 +97,13 @@ impl AutoVoiceBudget {
     pub(super) fn restart(&mut self) {
         *self = Self {
             patch_load: self.patch_load,
+            restarts: self.restarts + 1,
             ..Self::new(self.pool)
         };
+    }
+
+    pub(super) fn restarts(&self) -> u64 {
+        self.restarts
     }
 
     pub(super) fn budget(&self) -> usize {
@@ -156,6 +164,7 @@ impl AutoVoiceBudget {
             self.patch_load = patch_load;
             self.learned_start = None;
             self.first_moment_until = 0;
+            self.restarts += 1;
         }
     }
 

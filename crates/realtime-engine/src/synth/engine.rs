@@ -266,10 +266,8 @@ pub struct SynthEngine {
     voice_stealing_mode: VoiceStealingMode,
     auto_start_loads: AutoStartLoads,
     auto_voice_budget: auto_voice_budget::AutoVoiceBudget,
-    /// The underruns and missed quanta in every CPU Guard mode since the miss epoch of the config
-    /// the engine plays began, and that epoch.
+    /// The underruns and missed quanta in every CPU Guard mode since the engine started.
     audio_misses: u32,
-    audio_miss_epoch: u64,
     /// More voices sound than the device budget allows while the routing tree holds them; its
     /// next controls window fades the excess.
     device_budget_overrun: bool,

@@ -17,7 +17,6 @@ impl NativeRunner {
 
     pub(super) fn apply_store_result(&mut self, result: RuntimeStoreResult) -> Result<(), String> {
         self.forget_shown_save_failure_after_success(&result);
-        self.follow_audio_config_failure(&result);
         if is_system_store_operation(&result.operation()) {
             self.apply_system_store_result(result)?;
             return Ok(());

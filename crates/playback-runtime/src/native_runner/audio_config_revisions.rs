@@ -11,9 +11,6 @@ pub(super) struct NativeAudioConfigRevisions {
     /// The patch and config loads that changed the audio so far; the engine's CPU Guard forgets
     /// the start load it learned when this changes.
     pub(super) patch_loads: u64,
-    /// The Audio Overload re-arms that came with an engine change; the engine counts its misses
-    /// from 0 when a config brings a new one.
-    pub(super) miss_epoch: u64,
     pub(super) last_published_runtime_config: Option<RuntimeConfig>,
 }
 
@@ -31,10 +28,6 @@ impl NativeAudioConfigRevisions {
         let unqueued = self.queued != Some(self.revision);
         self.queued = Some(self.revision);
         unqueued.then_some(self.revision)
-    }
-
-    pub(super) fn is_last_queued(&self, revision: u64) -> bool {
-        self.queued == Some(revision)
     }
 
     pub(super) fn commit(&mut self, revision: u64) {

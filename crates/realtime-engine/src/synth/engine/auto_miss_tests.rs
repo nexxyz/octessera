@@ -174,41 +174,19 @@ fn a_cut_budget_grows_back_through_silence() {
 }
 
 #[test]
-fn a_config_from_a_new_miss_epoch_counts_its_misses_from_0() {
+fn a_miss_from_before_cpu_guard_last_forgot_neither_counts_nor_cuts() {
     let mut engine = held_32(VoiceStealingMode::AutoBalanced, 0.5);
-    let count = |engine: &SynthEngine| {
-        let status = engine.audio_load_status();
-        (status.audio_misses, status.audio_miss_epoch)
-    };
-    engine.note_audio_miss();
-    assert_eq!(count(&engine), (1, 0));
+    let before_load = engine.auto_budget_restarts();
     apply_patch_load(&mut engine, 1);
-    assert_eq!(
-        count(&engine),
-        (1, 0),
-        "a new patch load alone keeps the epoch"
-    );
-    let config = |epoch| {
-        prepare_audio_config(
-            InstrumentsConfig {
-                instruments: Vec::new(),
-                mixer: None,
-                pan_positions: crate::synth::types::DEFAULT_PAN_POSITIONS,
-                master_volume: 1.0,
-            },
-            None,
-            None,
-            48_000,
-        )
-        .for_miss_epoch(epoch)
-    };
-    engine.apply_prepared_audio_config(config(3));
-    assert_eq!(count(&engine), (0, 3));
-    engine.note_audio_miss();
-    engine.apply_prepared_audio_config(config(3));
-    assert_eq!(
-        count(&engine),
-        (1, 3),
-        "an edit in the same epoch keeps the count"
-    );
+    engine.note_audio_miss_since(before_load);
+    let before_mode_change = engine.auto_budget_restarts();
+    engine.set_voice_stealing_mode(VoiceStealingMode::AutoHard);
+    engine.note_audio_miss_since(before_mode_change);
+    let status = engine.audio_load_status();
+    assert_eq!((status.audio_misses, status.voice_budget), (0, VOICE_POOL));
+
+    engine.note_audio_miss_since(engine.auto_budget_restarts());
+    let status = engine.audio_load_status();
+    assert_eq!(status.audio_misses, 1);
+    assert!(status.voice_budget < VOICE_POOL);
 }

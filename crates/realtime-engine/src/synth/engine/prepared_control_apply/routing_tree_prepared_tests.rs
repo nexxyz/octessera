@@ -44,24 +44,6 @@ fn oversized_routing_tree_prepared_bus_config_is_rejected_before_mutation() {
 }
 
 #[test]
-fn a_rejected_routing_tree_config_still_brings_its_miss_epoch() {
-    let mut engine = prepared_engine(super::prepared_control_tests::test_config());
-    assert!(engine.enable_routing_tree());
-    engine.note_audio_miss();
-    let mut oversized = super::prepared_control_tests::test_config();
-    oversized.mixer.as_mut().unwrap().buses =
-        (0..=BUS_COUNT).map(|_| FxBusConfig::default()).collect();
-
-    engine.apply_prepared_audio_config(
-        prepare_audio_config(oversized, None, None, 44_100).for_miss_epoch(4),
-    );
-
-    assert!(engine.take_routing_tree_rejection());
-    let status = engine.audio_load_status();
-    assert_eq!((status.audio_misses, status.audio_miss_epoch), (0, 4));
-}
-
-#[test]
 fn instrument_owner_requires_source_clock_and_retires_both_on_rejection() {
     let mut engine = prepared_engine(super::prepared_control_tests::test_config());
     assert!(engine.enable_routing_tree());

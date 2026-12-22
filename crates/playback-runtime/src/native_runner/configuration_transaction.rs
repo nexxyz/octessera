@@ -109,10 +109,6 @@ fn audio_config_payload(runner: &NativeRunner) -> Value {
             "patchLoad".into(),
             serde_json::json!(runner.audio_revisions.patch_loads),
         );
-        fields.insert(
-            "missEpoch".into(),
-            serde_json::json!(runner.audio_revisions.miss_epoch),
-        );
     }
     config
 }
