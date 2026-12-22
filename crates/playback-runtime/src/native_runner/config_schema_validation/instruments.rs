@@ -9,7 +9,7 @@ use super::canonical::{
     unsigned_field,
 };
 use super::drums::{validate_drum, validate_midi_drum};
-use super::voice_fields::{
+use super::shared_voice_checks::{
     unsigned_range_field, validate_amp, validate_env, validate_note_gate, validate_rows,
     validate_tile_level, validate_velocity_levels, validate_voice_shaping,
 };

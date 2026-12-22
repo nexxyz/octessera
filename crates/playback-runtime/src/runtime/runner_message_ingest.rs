@@ -1,4 +1,5 @@
-//! The runner's messages handed on to the host in order, each at the step it was sequenced for.
+//! The runner's messages handed on to the host in order, each at the step it was sequenced for,
+//! and the snapshot, audio and MIDI failures they report latched and recovered from.
 
 use super::{CoreRunner, HostAdapter, PlaybackRuntime, RuntimeIngest};
 use crate::protocol::{
