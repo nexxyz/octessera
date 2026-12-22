@@ -85,3 +85,24 @@ fn a_held_note_keeps_its_copies_when_unison_changes_under_it() {
     engine.note_on(0, 69, 100, 5_000);
     assert_eq!(sounding_notes(&mut engine), vec![69; 4]);
 }
+
+#[test]
+fn lowering_max_voices_with_mixed_unison_trims_to_the_limit_at_once() {
+    let mut engine = engine_for("synth");
+    set(&mut engine, &[unison(4.0), max_voices(8.0)]);
+    engine.note_on(0, 48, 1, 5_000);
+    set(&mut engine, &[unison(1.0)]);
+    for note in [60, 62, 64, 65] {
+        engine.note_on(0, note, 127, 5_000);
+    }
+    render(&mut engine, 20);
+    assert_eq!(sounding_notes(&mut engine).len(), 8);
+
+    set(&mut engine, &[max_voices(2.0)]);
+    let left = sounding_notes(&mut engine);
+    assert!(
+        !left.contains(&48),
+        "the quietest note, the Unison one, goes first"
+    );
+    assert_eq!(left.len(), 2, "{left:?}");
+}

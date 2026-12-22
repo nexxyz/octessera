@@ -227,6 +227,13 @@ pub(super) enum InstrumentKind {
     None,
 }
 
+impl InstrumentKind {
+    /// Whether the instrument sounds synth-pool voices: Synth, FM, Plucked and Drum.
+    pub(super) fn plays_synth_voices(self) -> bool {
+        matches!(self, Self::Synth | Self::Fm | Self::Pluck | Self::Drum)
+    }
+}
+
 pub(super) fn slot_route(route: MixerRoute) -> usize {
     route.bus_index().map_or(0, |index| index + 1)
 }

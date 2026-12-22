@@ -172,6 +172,12 @@ impl SynthEngine {
         usize::from(self.voicing[slot].max_voices)
     }
 
+    /// The synth voices `slot` sounds at once with a note of `copies` Unison copies among them:
+    /// the copies always fit, so Max Voices 1 with 4 copies plays one note of 4 voices.
+    pub(super) fn synth_voice_limit(&self, slot: usize, copies: usize) -> usize {
+        self.slot_voice_limit(slot).max(copies)
+    }
+
     /// The voices CPU Guard lets the device sound at once: the pool with Off, 32 or 64, or the
     /// budget Auto keeps under its start load.
     pub(super) fn global_voice_budget(&self) -> usize {
@@ -273,12 +279,13 @@ impl SynthEngine {
         }
     }
 
-    /// A note's Unison copies always fit: the slot's synth voices may reach the copies of its
-    /// largest sounding note, so Max Voices 1 with 4 copies plays one note of 4 voices.
+    /// The slot's synth voices may reach the copies of its largest sounding note, counted again
+    /// after each steal, which may fade that note.
     pub(super) fn enforce_slot_voice_budget(&mut self, slot: usize) {
         let slot_limit = self.slot_voice_limit(slot);
-        let synth_limit = slot_limit.max(self.largest_sounding_note(slot));
-        while self.synth_voice_pool.sounding_count_for_slot(slot) > synth_limit {
+        while self.synth_voice_pool.sounding_count_for_slot(slot)
+            > self.synth_voice_limit(slot, self.largest_sounding_note(slot))
+        {
             let Some(lane) = self.synth_slot_steal_lane(slot, 0) else {
                 break;
             };
@@ -455,16 +462,4 @@ fn over_share_slot(
         }
     }
     best_slot.map(|(slot, _)| slot)
-}
-
-/// With a free lane, a steal fades its victim out in place and the new note takes the free lane;
-/// only a full pool hands the victim's lane straight to the new note.
-pub(super) fn split_steal(
-    victim_lane: Option<usize>,
-    free_lane: Option<usize>,
-) -> (Option<usize>, Option<usize>) {
-    match (victim_lane, free_lane) {
-        (Some(victim), Some(_)) => (None, Some(victim)),
-        _ => (victim_lane, None),
-    }
 }

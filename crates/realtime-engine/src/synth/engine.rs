@@ -76,6 +76,7 @@ mod nonfinite_output_tests;
 #[cfg(test)]
 mod nonfinite_voice_tests;
 mod note_control;
+mod note_on_lane;
 #[cfg(test)]
 mod output_stereo_bus_tests;
 mod pan_law;

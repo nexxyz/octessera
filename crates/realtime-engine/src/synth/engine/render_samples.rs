@@ -1,7 +1,7 @@
+use super::note_on_lane::{split_steal, steal_victim};
 use super::sample_voice_loop::{Hermite, SampleInterpolation, SampleVoiceLoop};
 #[cfg(test)]
 use super::sample_voice_renderer::render_sample_voice_frame;
-use super::voice_budget::split_steal;
 use super::*;
 
 impl SynthEngine {
@@ -104,17 +104,12 @@ impl SynthEngine {
             self.record_voice_admission_drop();
             return;
         }
-        let victim_lane = if active >= self.slot_voice_limit(slot) {
-            self.sample_slot_steal_lane(slot).or_else(|| {
-                first_inactive_lane
-                    .is_none()
-                    .then(|| self.sample_global_steal_lane())?
-            })
-        } else if first_inactive_lane.is_none() {
-            self.sample_global_steal_lane()
-        } else {
-            None
-        };
+        let victim_lane = steal_victim(
+            active >= self.slot_voice_limit(slot),
+            first_inactive_lane,
+            || self.sample_slot_steal_lane(slot),
+            || self.sample_global_steal_lane(),
+        );
         let (victim_lane, faded_victim) = split_steal(victim_lane, first_inactive_lane);
         let lane = victim_lane.or(first_inactive_lane).unwrap_or(0);
         let (declick, hand_off) = victim_lane.map_or((StealDeclick::default(), None), |victim| {

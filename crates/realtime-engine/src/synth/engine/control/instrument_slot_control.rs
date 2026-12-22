@@ -59,22 +59,10 @@ impl SynthEngine {
         if kind == InstrumentKind::Drum {
             self.drum_voices[idx] = slot.drum_voices;
         }
-        if matches!(
-            kind,
-            InstrumentKind::Synth
-                | InstrumentKind::Fm
-                | InstrumentKind::Pluck
-                | InstrumentKind::Drum
-        ) {
+        if kind.plays_synth_voices() {
             self.instruments[idx] = slot.synth;
         }
-        let mut render_config = if matches!(
-            kind,
-            InstrumentKind::Synth
-                | InstrumentKind::Fm
-                | InstrumentKind::Pluck
-                | InstrumentKind::Drum
-        ) {
+        let mut render_config = if kind.plays_synth_voices() {
             slot.render_config
         } else {
             slot.render_config.disabled()

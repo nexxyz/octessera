@@ -1,7 +1,7 @@
 //! Starting a Synth, FM, Plucked or Drum note: a voice per note, or one per Unison copy, each
 //! taking a free lane or one a steal frees, then the note's place in its slot's Glide chord.
 
-use super::voice_budget::split_steal;
+use super::note_on_lane::{split_steal, steal_victim};
 use super::*;
 
 impl SynthEngine {
@@ -31,13 +31,7 @@ impl SynthEngine {
             self.sample_note_on(slot, midi_note, velocity);
             return;
         }
-        if !matches!(
-            self.slot_kind[slot],
-            InstrumentKind::Synth
-                | InstrumentKind::Fm
-                | InstrumentKind::Pluck
-                | InstrumentKind::Drum
-        ) {
+        if !self.slot_kind[slot].plays_synth_voices() {
             return;
         }
         if (self.slot_kind[slot] == InstrumentKind::Drum) != drum.is_some() {
@@ -126,13 +120,12 @@ impl SynthEngine {
             self.record_voice_admission_drop();
             return false;
         }
-        let victim_lane = if active >= self.slot_voice_limit(slot).max(usize::from(copies)) {
-            self.synth_slot_steal_lane(slot, group)
-        } else if first_inactive_lane.is_none() {
-            self.synth_global_steal_lane(group)
-        } else {
-            None
-        };
+        let victim_lane = steal_victim(
+            active >= self.synth_voice_limit(slot, usize::from(copies)),
+            first_inactive_lane,
+            || self.synth_slot_steal_lane(slot, group),
+            || self.synth_global_steal_lane(group),
+        );
         let (victim_lane, faded_victim) = split_steal(victim_lane, first_inactive_lane);
         let victim_note = victim_lane
             .or(faded_victim)
