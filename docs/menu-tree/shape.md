@@ -336,7 +336,8 @@ Shape
   replacement action's source and is unchanged in patch/config payloads. Only that slot goes
   silent; the rest of the instrument loads. The host reports affected paths once per audio
   preparation, and the runtime opens a scrollable `Samples missing` popup listing each newly
-  unavailable slot as `I<n> <path>`. Slots already shown as `N/A-` do not reopen it.
+  unavailable slot as `I<n> <path>`. Slots already shown as `N/A-` do not reopen it. A patch load
+  that plays none of the missing files closes it; one that still plays one keeps it.
 - Picking the same file again from the browser drops the `N/A-` mark (the browser just listed
   it); if it still fails to load, the mark comes back.
 

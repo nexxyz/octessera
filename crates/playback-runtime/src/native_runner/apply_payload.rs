@@ -145,6 +145,7 @@ impl NativeRunner {
         } else {
             self.rearm_audio_overload_notice();
         }
+        self.close_missing_samples_once_none_left();
         self.present_lenient_load();
         Ok(())
     }

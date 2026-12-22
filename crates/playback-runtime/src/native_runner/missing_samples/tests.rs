@@ -332,3 +332,43 @@ fn the_missing_samples_popup_outranks_the_repair_popup_until_pressed_away() {
     );
     assert!(runner.display.help_popup.is_none());
 }
+
+fn load_patch_of(runner: &mut NativeRunner, source: &NativeRunner) {
+    let patch = super::super::split_system_patch_documents(&source.config_payload())
+        .unwrap()
+        .patch;
+    runner.apply_patch_payload_preserving_device(patch).unwrap();
+}
+
+fn popup_title(runner: &NativeRunner) -> Option<&str> {
+    runner
+        .display
+        .help_popup
+        .as_ref()
+        .map(|popup| popup.title.as_str())
+}
+
+#[test]
+fn a_patch_load_that_plays_none_of_the_missing_samples_closes_their_popup() {
+    let mut runner = runner_with_two_samples();
+    report_missing(&mut runner, None, &["userdata/User Kit/gone.wav"]);
+    assert_eq!(popup_title(&runner), Some("Samples missing"));
+
+    let other = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    load_patch_of(&mut runner, &other);
+    assert_eq!(popup_title(&runner), None);
+}
+
+#[test]
+fn a_patch_load_that_still_plays_a_missing_sample_keeps_its_popup() {
+    let mut runner = runner_with_two_samples();
+    report_missing(&mut runner, None, &["userdata/User Kit/gone.wav"]);
+
+    let same = runner_with_two_samples();
+    load_patch_of(&mut runner, &same);
+    assert_eq!(popup_title(&runner), Some("Samples missing"));
+    assert_eq!(
+        runner.sample_availability[1][1],
+        NativeSampleAvailability::Unavailable
+    );
+}

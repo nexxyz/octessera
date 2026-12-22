@@ -156,6 +156,13 @@ impl NativeRunner {
                 changed_instruments.push(instrument_slot);
             }
         }
+        self.close_missing_samples_once_none_left();
+        self.show_instruments_rows(&changed_instruments);
+    }
+
+    /// Closes the `Samples missing` popup once no slot's sample is missing any more: when the
+    /// samples load, or when a patch load leaves no slot playing one of them.
+    pub(super) fn close_missing_samples_once_none_left(&mut self) {
         let nothing_missing = self
             .sample_availability
             .iter()
@@ -170,7 +177,6 @@ impl NativeRunner {
         {
             self.dismiss_help_popup();
         }
-        self.show_instruments_rows(&changed_instruments);
     }
 
     fn sample_unavailable(&self, instrument_slot: usize, sample_slot: usize) -> bool {

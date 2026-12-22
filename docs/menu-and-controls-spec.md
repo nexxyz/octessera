@@ -1889,7 +1889,8 @@ is one of the keys under test.
   already loaded; the rest comes back when the card does. When the boards see a card mount
   (checked about once a second), each instrument with an `N/A-` card sample reloads through its
   normal off-thread load. Slots whose file is there lose `N/A-` and play, and the `Samples missing`
-  popup closes once no slot is missing any more. Slots still missing stay `N/A-` and do not reopen a
+  popup closes once no slot is missing any more, as it also does after a patch load that plays
+  none of the missing files. Slots still missing stay `N/A-` and do not reopen a
   dismissed popup. Pulling the card or starting a transfer reloads nothing; only a later reload of
   that instrument (an edit, a patch load) turns its card slots `N/A-` until the card returns. The
   desktop has no SD2.
