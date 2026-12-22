@@ -307,7 +307,6 @@ fn enum_display_label(key: &str, raw: &str) -> Option<&'static str> {
     Some(label)
 }
 
-/// An instrument type's display name, also its auto label.
 /// What the CPU Guard row shows for `mode`.
 fn cpu_guard_label(mode: VoiceStealingMode) -> &'static str {
     match mode {
@@ -320,6 +319,7 @@ fn cpu_guard_label(mode: VoiceStealingMode) -> &'static str {
     }
 }
 
+/// An instrument type's display name, also its auto label.
 pub(crate) fn instrument_kind_label(kind: &str) -> &'static str {
     match kind {
         "synth" => "Synth",
