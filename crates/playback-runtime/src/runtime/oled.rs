@@ -255,15 +255,13 @@ impl PlaybackRuntime {
     /// A count that went down, as a new engine's does, counts from 0; one miss past what the
     /// notice waits for reaches the runner, once until the next re-arm. The quiet period after a
     /// re-arm starts at the first status after it, `now` being when that arrived, and its misses
-    /// are taken as what played before; after it the notice counts from the misses seen by then.
+    /// are taken as what played before; the first status past its end counts from the misses
+    /// seen before it, so the period lasts about 2 s, up to one status interval more.
     fn observe_audio_misses(&mut self, misses: u32, now: Instant) {
-        let seen = if misses < self.audio_misses {
-            0
-        } else {
-            self.audio_misses
-        };
+        let fell = misses < self.audio_misses;
+        let seen = if fell { 0 } else { self.audio_misses };
         self.audio_misses = misses;
-        let above = match self.audio_miss_watch {
+        match self.audio_miss_watch {
             AudioMissWatch::Sent => return,
             AudioMissWatch::Quiet => {
                 self.audio_miss_watch =
@@ -271,14 +269,15 @@ impl PlaybackRuntime {
                 return;
             }
             AudioMissWatch::QuietUntil(end) if now < end => return,
-            AudioMissWatch::QuietUntil(_) => seen,
-            AudioMissWatch::Above(above) => above.min(seen),
-        };
-        if misses > above {
-            self.audio_miss_watch = AudioMissWatch::Sent;
-            self.audio_miss_unshown = true;
-        } else {
-            self.audio_miss_watch = AudioMissWatch::Above(above);
+            AudioMissWatch::QuietUntil(_) => self.audio_miss_watch = AudioMissWatch::Above(seen),
+            AudioMissWatch::Above(_) if fell => self.audio_miss_watch = AudioMissWatch::Above(0),
+            AudioMissWatch::Above(_) => {}
+        }
+        if let AudioMissWatch::Above(above) = self.audio_miss_watch {
+            if misses > above {
+                self.audio_miss_watch = AudioMissWatch::Sent;
+                self.audio_miss_unshown = true;
+            }
         }
     }
 
@@ -291,8 +290,8 @@ impl PlaybackRuntime {
     }
 }
 
-/// How long after a patch load, a CPU Guard change or a Perf. Mode change a dropout does not pop
-/// the Audio Overload notice: the change can make the first callbacks after it late, and a
+/// About how long after a patch load, a CPU Guard change or a Perf. Mode change a dropout does
+/// not pop the Audio Overload notice: the change can make the first callbacks after it late, and a
 /// dropout of what played before is no news about what plays now.
 pub(crate) const AUDIO_OVERLOAD_QUIET_PERIOD: Duration = Duration::from_secs(2);
 

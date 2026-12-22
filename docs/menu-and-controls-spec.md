@@ -1913,10 +1913,12 @@ is one of the keys under test.
   like `SD card repaired`.
 - The first audio underrun or missed render block after a patch load (or after a CPU Guard or
   Perf. Mode change, from the menu or from a System load) opens the `Audio Overload` help popup,
-  once, not on every miss. For 2 s after such a load or change no miss opens it, since the change
-  itself can make the first audio after it late; the first miss after those 2 s does. CPU Guard
-  still cuts at once for every miss, and there is no quiet period at start-up. Main turn
-  scrolls it, Main press or Back closes it, and playback and the grid keep going. With CPU Guard
+  once, not on every miss. For about 2 s after such a load or change no miss opens it, since the
+  change itself can make the first audio after it late; the first miss after that does. CPU
+  Guard still cuts at once for every miss, and there is no quiet period at start-up. Such a load
+  or change also closes an `Audio Overload` popup still up, as it was about what played before.
+  Main turn scrolls it, Main press or Back closes it, and playback and the grid keep going. With
+  CPU Guard
   on Weak or Medium the body reads `CPU limit reached, so the quietest notes were cut. Try
   fewer effects or notes at once, or System > Audio > CPU Guard > Strong to cut earlier.`; on
   Strong `CPU limit reached, so the quietest notes were cut. Try fewer effects or notes at once,

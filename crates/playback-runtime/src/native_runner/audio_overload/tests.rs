@@ -215,6 +215,69 @@ fn a_cpu_guard_change_and_back_pops_up_on_a_miss_after_the_quiet_period() {
 }
 
 #[test]
+fn a_load_in_the_same_turn_as_an_old_sound_miss_closes_its_popup() {
+    let mut device = device();
+    device.report(1);
+    assert_eq!(device.popup_text().as_deref(), Some(AUDIO_OVERLOAD_TEXT));
+    device.load_patch_with(|patch| {
+        patch["runtimeConfig"]["instruments"][0]["synth"]["amp"]["gainPct"] = json!(71);
+    });
+    assert_eq!(device.popup_text(), None);
+    device.settle();
+    device.report(2);
+    assert_eq!(device.popup_text().as_deref(), Some(AUDIO_OVERLOAD_TEXT));
+}
+
+#[test]
+fn a_new_engine_after_a_perf_mode_change_counts_its_quiet_period_misses_as_dropped() {
+    let mut device = Device::new(NativeRunnerConfig {
+        audio_optimization_capacity_available: true,
+        jack_audio_required: true,
+        ..NativeRunnerConfig::default()
+    });
+    device.report(5);
+    device.press_main();
+    assert_eq!(
+        device
+            .runner
+            .apply_audio_optimization_menu_value("capacity"),
+        (true, true)
+    );
+    device.runtime_takes_rearm();
+    device.report(0);
+    device.report(1);
+    device.wait(AUDIO_OVERLOAD_QUIET_PERIOD);
+    device.report(1);
+    assert_eq!(device.popup_text(), None);
+    device.report(2);
+    assert_eq!(device.popup_text().as_deref(), Some(AUDIO_OVERLOAD_TEXT));
+}
+
+#[test]
+fn a_system_load_that_changes_cpu_guard_starts_the_quiet_period() {
+    let mut device = device();
+    device.report(1);
+    device.press_main();
+    let mut system = split_system_patch_documents(&device.runner.config_payload())
+        .unwrap()
+        .system;
+    system["runtimeConfig"]["sound"]["voiceStealingMode"] = json!("auto-hard");
+    device
+        .runner
+        .apply_system_document_preserving_patch(&system)
+        .unwrap();
+    device.runtime_takes_rearm();
+    device.report(2);
+    assert_eq!(device.popup_text(), None);
+    device.wait(AUDIO_OVERLOAD_QUIET_PERIOD);
+    device.report(3);
+    assert_eq!(
+        device.popup_text().as_deref(),
+        Some(AUDIO_OVERLOAD_STRONG_TEXT)
+    );
+}
+
+#[test]
 fn after_the_popup_further_misses_send_the_runner_nothing_until_the_next_rearm() {
     let mut device = device();
     assert_eq!(device.report(1), 1);

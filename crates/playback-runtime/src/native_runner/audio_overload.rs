@@ -42,8 +42,21 @@ impl NativeRunner {
     }
 
     /// A re-arm for what plays now: the runtime holds the notice back for the quiet period after
-    /// it takes the re-arm, so a dropout of what played before does not pop it.
+    /// it takes the re-arm, so a dropout of what played before does not pop it. A notice still up
+    /// or queued is about what played before, so it goes: a miss and a load that both came during
+    /// one stall reach the runner in the same runtime turn, the miss first.
     pub(super) fn rearm_audio_overload_notice(&mut self) {
+        self.display
+            .queued_notices
+            .retain(|notice| notice.title != AUDIO_OVERLOAD_TITLE);
+        if self
+            .display
+            .help_popup
+            .as_ref()
+            .is_some_and(|popup| popup.title == AUDIO_OVERLOAD_TITLE)
+        {
+            self.dismiss_help_popup();
+        }
         self.display.audio_overload_notice = AudioOverloadNotice::Rearmed;
     }
 
