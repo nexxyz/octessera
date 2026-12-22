@@ -98,9 +98,7 @@ fn startup_lists_presets_so_save_as_onto_one_asks_to_overwrite() {
     let (mut playback, mut runner) = new_runtime(AudioOptimization::Latency, true).unwrap();
     runner.skip_startup_splash();
     start_host(&mut playback, &mut runner, &mut adapter).unwrap();
-    adapter
-        .wait_for_queued_store_jobs(std::time::Duration::from_secs(5))
-        .unwrap();
+    crate::pi_store_test_support::wait_for_store_worker(&adapter.core.platform_service);
     for message in adapter.drain_platform_results_for_runner(&mut runner, 8) {
         crate::runtime_dispatch::dispatch_runtime_message(
             &mut playback,
