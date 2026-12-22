@@ -1,8 +1,8 @@
 use super::timed_event_tests::inline_source;
 use super::*;
 
-/// The load CPU Guard follows after a sounding note's blocks are rendered.
-fn load_after_rendering(offline: bool) -> f32 {
+/// A source sounding a note, its blocks rendered until the note sounds.
+fn sounding_source(offline: bool) -> (EngineEventSender, EngineSource) {
     let (tx, mut source) = inline_source();
     if offline {
         source.set_renders_offline();
@@ -19,11 +19,24 @@ fn load_after_rendering(offline: bool) -> f32 {
         source.refill();
     }
     assert!(source.buf.iter().any(|sample| *sample != 0.0));
-    source.engine.audio_load_status().ratio
+    (tx, source)
+}
+
+#[test]
+fn a_live_render_gives_cpu_guard_the_load_of_the_block_it_just_timed() {
+    let (_tx, mut source) = sounding_source(false);
+    source.telemetry = EngineTelemetry::default();
+    let before = source.engine.audio_load_status().ratio;
+    source.refill();
+    let mut timed = source.engine.audio_load_status();
+    source.telemetry.apply_to_status(&mut timed);
+    let block = timed.block_ratio_max;
+    assert!(block > 0.0);
+    assert_eq!(timed.ratio, 0.9 * before + 0.1 * block.clamp(0.0, 2.0));
 }
 
 #[test]
 fn an_offline_render_gives_cpu_guard_no_load_from_its_wall_clock_time() {
-    assert!(load_after_rendering(false) > 0.0);
-    assert_eq!(load_after_rendering(true), 0.0);
+    let (_tx, source) = sounding_source(true);
+    assert_eq!(source.engine.audio_load_status().ratio, 0.0);
 }
