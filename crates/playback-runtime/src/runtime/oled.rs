@@ -279,9 +279,6 @@ impl PlaybackRuntime {
     }
 
     /// A re-arm for what plays now drops the misses the runtime has seen by then; one that comes
-    /// with an engine change drops every miss until the engine reports its epoch, unless the host
-    /// refused the config that carries it, which then re-arms for what plays now.
-    /// A re-arm for what plays now drops the misses the runtime has seen by then; one that comes
     /// with an engine change drops every miss until the engine reports its epoch. A full audio
     /// config the host refused never brings the engine its epoch, so a wait for one counts from
     /// the misses seen so far instead, as the runner re-arms when a queued config fails.
