@@ -286,7 +286,7 @@ Live Show Mode > End, MIDI port rows, and Bluetooth rows run without confirmatio
   change, from the menu or from a System load) opens the `Audio Overload` popup, once, not on
   every miss. For about 2 s after such a load or change no miss opens it, since the change itself
   can make the first audio after it late; the first miss after that does. CPU Guard still cuts
-  at once for every miss, and there is no quiet period at start-up. Such a load or change also
+  at once for every miss, and a start-up gets the same quiet period when it loads a saved patch (a board's default patch loads like any other), so only a start without a patch load has none. Such a load or change also
   closes one still up, since it was about what played before. It is a scrollable notice
   like `Loaded leniently`: the main encoder scrolls it, Main or Back closes it, and playback and
   the grid keep going. On `Weak` or `Medium` its body reads

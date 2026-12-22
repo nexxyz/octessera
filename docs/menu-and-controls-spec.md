@@ -1915,7 +1915,7 @@ is one of the keys under test.
   Perf. Mode change, from the menu or from a System load) opens the `Audio Overload` help popup,
   once, not on every miss. For about 2 s after such a load or change no miss opens it, since the
   change itself can make the first audio after it late; the first miss after that does. CPU
-  Guard still cuts at once for every miss, and there is no quiet period at start-up. Such a load
+  Guard still cuts at once for every miss, and a start-up gets the same quiet period when it loads a saved patch (a board's default patch loads like any other), so only a start without a patch load has none. Such a load
   or change also closes an `Audio Overload` popup still up, as it was about what played before.
   Main turn scrolls it, Main press or Back closes it, and playback and the grid keep going. With
   CPU Guard
