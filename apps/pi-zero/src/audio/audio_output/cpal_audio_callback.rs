@@ -268,4 +268,6 @@ mod mirror_tests;
 #[cfg(test)]
 mod panic_tests;
 #[cfg(test)]
+mod strict_qualification_tests;
+#[cfg(test)]
 mod tests;
