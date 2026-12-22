@@ -21,7 +21,7 @@ pub(super) fn scenarios(sample_rate: u32) -> Vec<ScenarioSpec> {
         ),
         ScenarioSpec::with_expected(
             "synth_cross_slot_16",
-            synth_events(16, VoiceStealingMode::AutoBalanced, sample_rate, 8),
+            synth_events(16, VoiceStealingMode::Fixed64, sample_rate, 8),
             expected(16, 0, 0, 0, 0),
         ),
         ScenarioSpec::with_expected(

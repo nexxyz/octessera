@@ -58,7 +58,7 @@ pub(super) fn sample_events(
             None,
         ),
         Some(sample_banks.to_vec()),
-        VoiceStealingMode::AutoBalanced,
+        VoiceStealingMode::Fixed64,
         sample_rate,
     )];
     push_distributed_notes(&mut events, voices, 36, true, slot_count);
@@ -80,7 +80,7 @@ pub(super) fn mixed_events(
             None,
         ),
         Some(sample_banks.to_vec()),
-        VoiceStealingMode::AutoBalanced,
+        VoiceStealingMode::Fixed64,
         sample_rate,
     )];
     push_distributed_notes_in_slots(&mut events, synth_voices, 60, false, 0, 4);
@@ -159,7 +159,7 @@ pub(super) fn fx_events(
             Some(mixer(bus_slots, global_slots)),
         ),
         Some(sample_banks.to_vec()),
-        VoiceStealingMode::AutoBalanced,
+        VoiceStealingMode::Fixed64,
         sample_rate,
     )];
     push_distributed_notes_in_slots(&mut events, 8, 60, false, 0, 4);
