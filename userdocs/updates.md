@@ -31,3 +31,10 @@ Updates replace Octessera itself, its services and the setup portal. The
 operating system and kernel only change when you flash a new image. A board
 flashed with an image older than 0.8.15 needs one fresh image before it can
 take updates again.
+
+The very first moment of a Raspberry Pi's startup comes from the image as
+well. If your screen shows a short burst of random dots before the boot logo,
+that's the panel's leftover memory, and Raspberry images older than 0.9.7 let
+it through. An update can't reach that part, so the dots stay after updating.
+They're harmless; flash a fresh image if they bother you (back up your patches
+first).

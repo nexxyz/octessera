@@ -24,7 +24,8 @@ A note has to get past two layers of limits before it sounds:
 
 1. **Max Voices** on its instrument (Shape, 1 to 64, 8 to start). Eight
    is a full row of tiles, say a scanning line; 64 is the whole grid lit up.
-   Eight instruments at 8 each make 64, which every board handles.
+   Eight instruments at 8 each make 64, more than the table above plans for
+   on most boards, so when everything plays at once the next layer decides.
 2. **System > Audio > CPU Guard**, the budget all instruments share
    (samples included). `Max 32` and `Max 64` are fixed counts that ignore
    the load. `Weak`, `Medium` and `Strong` play as many voices as the board
@@ -33,14 +34,14 @@ A note has to get past two layers of limits before it sounds:
    Strong starts earliest, so it
    is the safe pick for shows. Each board and Perf. Mode has its own start
    points, measured on the real thing. In Latency a sudden pile of notes gets
-   trimmed within a block or two; Capacity watches the load over about a
-   quarter of a second. Effects count toward the load as well: if your
+   trimmed almost at once, within a few milliseconds; Capacity watches the
+   load over about a quarter of a second, so it trims a moment later. Effects count toward the load as well: if your
    FX alone keep the board above the start point, Weak to Strong stay at
    their minimum of 8 voices until you lighten the FX.
 
-   Weak, Medium and Strong also learn from mistakes. If the audio ever
-   underruns or misses a block, the quietest notes are cut at once, whatever
-   the load was. If the board was working close to the start point when it
+   Weak, Medium and Strong also learn from mistakes. If the board ever falls
+   behind and you hear a crackle or a short dropout, the quietest notes are
+   cut at once, whatever the load was. If the board was working close to the start point when it
    happened, CPU Guard also starts trimming a little earlier for that patch.
    One stray hiccup, even a stutter that runs for a second or two, only
    nudges it; if it happens again, CPU Guard from then on stays a bit below

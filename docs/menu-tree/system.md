@@ -242,7 +242,12 @@ Live Show Mode > End, MIDI port rows, and Bluetooth rows run without confirmatio
   | Orange (and the desktop), Latency | 0.86 | 0.76 | 0.72 |
   | Capacity, both boards | 0.70 | 0.60 | 0.56 |
 
-  Each sits below where that board and mode first underran or missed quanta. In Latency the load
+  In Latency each sits below where that board first underran in the load ramps (a render ratio of
+  0.79 on the Raspberry, 0.89 on the Orange). In Capacity all three sit below where the factory
+  patch first missed quanta (a worker utilization of about 0.73), but heavy-FX patches missed
+  from 0.60: there only Strong starts below the first miss, Medium starts at it and Weak above
+  it, so on such a patch those two meet a miss first, which cuts at once and lowers the start
+  load (below). In Latency the load
   is read from the blocks just rendered: once two blocks in a row run over, a burst is cut within
   those two blocks. A single slow block usually cuts little or nothing, though the smoothed load
   can still move by about 0.1 to 0.17 on one clamped block. Above its start load the budget
