@@ -329,6 +329,11 @@ if [ "$UPDATE_INITRAMFS" = "1" ]; then
         echo "Raspberry boot config must name exactly one initramfs octessera/initrd.img-<kernel>; not rebuilding the initramfs." >&2
         exit 1
     fi
+    firmware_hook=$(target_path /etc/initramfs/post-update.d/z50-raspi-firmware)
+    if [ ! -f "$firmware_hook" ] || [ -L "$firmware_hook" ] || [ ! -x "$firmware_hook" ]; then
+        echo "Raspberry firmware initramfs hook is missing or unsafe: $firmware_hook" >&2
+        exit 1
+    fi
 fi
 CMDLINE=$(target_path /boot/firmware/cmdline.txt)
 [ -f "$CMDLINE" ] || CMDLINE=$(target_path /boot/cmdline.txt)
@@ -414,11 +419,6 @@ if [ "$UPDATE_INITRAMFS" = "1" ]; then
     kernel_release=${boot_initramfs#octessera/initrd.img-}
     initramfs_build=$(target_path "/boot/initrd.img-$kernel_release")
     initramfs_target="$(dirname "$BOOT_CONFIG")/$boot_initramfs"
-    firmware_hook=$(target_path /etc/initramfs/post-update.d/z50-raspi-firmware)
-    if [ ! -f "$firmware_hook" ] || [ -L "$firmware_hook" ] || [ ! -x "$firmware_hook" ]; then
-        echo "Raspberry firmware initramfs hook is missing or unsafe: $firmware_hook" >&2
-        exit 1
-    fi
     firmware_hook_mode=$(stat -c '%a' "$firmware_hook")
     trap 'sudo chmod "$firmware_hook_mode" "$firmware_hook"' EXIT
     trap 'exit 1' HUP INT TERM
