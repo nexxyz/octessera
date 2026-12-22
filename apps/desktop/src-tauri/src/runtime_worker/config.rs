@@ -10,11 +10,7 @@ pub(crate) fn desktop_native_runner_config() -> NativeRunnerConfig {
 }
 
 /// The simulator always renders inline, as Latency does, and plays as the Orange board there.
-pub(crate) const DESKTOP_AUTO_START_LOADS: AutoStartLoads = AutoStartLoads {
-    soft_start: 0.86,
-    balanced_start: 0.76,
-    hard_start: 0.72,
-};
+pub(crate) const DESKTOP_AUTO_START_LOADS: AutoStartLoads = AutoStartLoads::ORANGE_LATENCY;
 
 #[cfg(test)]
 mod tests {
