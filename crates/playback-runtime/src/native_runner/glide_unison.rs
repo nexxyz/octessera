@@ -13,6 +13,12 @@ pub(crate) const MODE_FIELD: &str = "glide.mode";
 pub(crate) const MAX_VOICES_FIELD: &str = "maxVoices";
 pub(crate) const GLIDE_MODES: [&str; 2] = ["always", "legato"];
 
+/// Each row's place in `GLIDE_UNISON_ROWS` and in `NativeGlideUnison::values`.
+pub(crate) const GLIDE_TIME: usize = 0;
+pub(crate) const UNISON_VOICES: usize = 1;
+pub(crate) const UNISON_DETUNE: usize = 2;
+pub(crate) const MAX_VOICES: usize = 3;
+
 /// Glide Time in ms (0 is off), Unison Voices, Detune in cents between the outermost copies, and
 /// Max Voices, from one voice to the grid's 64; the engine clamps to the same ranges.
 pub(crate) const GLIDE_UNISON_ROWS: [ShapingRow; 4] = [
@@ -77,20 +83,20 @@ impl NativeGlideUnison {
     }
 
     pub(crate) fn glide_payload(&self) -> Value {
-        json!({ "timeMs": self.values[0], "mode": self.mode_name() })
+        json!({ "timeMs": self.values[GLIDE_TIME], "mode": self.mode_name() })
     }
 
     pub(crate) fn unison_payload(&self) -> Value {
-        json!({ "voices": self.values[1], "detuneCents": self.values[2] })
+        json!({ "voices": self.values[UNISON_VOICES], "detuneCents": self.values[UNISON_DETUNE] })
     }
 
     pub(crate) fn max_voices(&self) -> i32 {
-        self.values[3]
+        self.values[MAX_VOICES]
     }
 
     /// Takes a saved `maxVoices`; validation has range-checked it.
     pub(crate) fn apply_max_voices(&mut self, voices: u8) {
-        self.values[3] = i32::from(voices);
+        self.values[MAX_VOICES] = i32::from(voices);
     }
 
     /// Takes the keys a saved `glide` object has; validation has checked them.
@@ -99,17 +105,17 @@ impl NativeGlideUnison {
             self.set_mode(mode);
         }
         if let Some(time) = payload.time_ms {
-            self.values[0] = i32::from(time);
+            self.values[GLIDE_TIME] = i32::from(time);
         }
     }
 
     /// Takes the keys a saved `unison` object has; validation has range-checked them.
     pub(crate) fn apply_unison(&mut self, payload: &super::config_dto::UnisonDto) {
         if let Some(voices) = payload.voices {
-            self.values[1] = i32::from(voices);
+            self.values[UNISON_VOICES] = i32::from(voices);
         }
         if let Some(detune) = payload.detune_cents {
-            self.values[2] = i32::from(detune);
+            self.values[UNISON_DETUNE] = i32::from(detune);
         }
     }
 

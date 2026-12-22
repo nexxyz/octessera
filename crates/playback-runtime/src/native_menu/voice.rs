@@ -175,14 +175,14 @@ fn glide_group(
     prefix: &str,
     settings: &crate::native_runner::glide_unison::NativeGlideUnison,
 ) -> NativeMenuItem {
-    use crate::native_runner::glide_unison::{GLIDE_MODES, GLIDE_UNISON_ROWS};
+    use crate::native_runner::glide_unison::{GLIDE_MODES, GLIDE_TIME, GLIDE_UNISON_ROWS};
     group(
         "Glide",
         vec![
             super::voice_shaping_groups::shaping_item(
                 prefix,
-                &GLIDE_UNISON_ROWS[0],
-                settings.values[0],
+                &GLIDE_UNISON_ROWS[GLIDE_TIME],
+                settings.values[GLIDE_TIME],
             ),
             enum_item(
                 "Mode",
@@ -199,13 +199,15 @@ fn unison_group(
     prefix: &str,
     settings: &crate::native_runner::glide_unison::NativeGlideUnison,
 ) -> NativeMenuItem {
-    use crate::native_runner::glide_unison::GLIDE_UNISON_ROWS;
+    use crate::native_runner::glide_unison::{GLIDE_UNISON_ROWS, UNISON_DETUNE, UNISON_VOICES};
     super::voice_shaping_groups::shaping_group(
         "Unison",
         prefix,
-        GLIDE_UNISON_ROWS[1..3]
-            .iter()
-            .zip(settings.values[1..3].iter().copied()),
+        GLIDE_UNISON_ROWS[UNISON_VOICES..=UNISON_DETUNE].iter().zip(
+            settings.values[UNISON_VOICES..=UNISON_DETUNE]
+                .iter()
+                .copied(),
+        ),
     )
 }
 
@@ -343,7 +345,8 @@ pub(super) fn instrument_group(config: InstrumentMenuConfig<'_>) -> NativeMenuIt
         }
         children.push(super::voice_shaping_groups::shaping_item(
             &prefix,
-            &crate::native_runner::glide_unison::GLIDE_UNISON_ROWS[3],
+            &crate::native_runner::glide_unison::GLIDE_UNISON_ROWS
+                [crate::native_runner::glide_unison::MAX_VOICES],
             config.slot.glide_unison.max_voices(),
         ));
     }
