@@ -176,6 +176,28 @@ impl Device {
         messages
     }
 
+    /// Picks a menu value with the encoder through the runtime, which hands the runner's audio
+    /// commands to the host as a board does.
+    pub(super) fn pick_through_the_runtime(&mut self, key: &str, delta: i32) {
+        assert!(self.runner.menu.focus_item_key(key));
+        for input in [
+            json!({ "type": "encoder_press", "id": "main" }),
+            json!({ "type": "encoder_turn", "delta": delta, "id": "main" }),
+            json!({ "type": "encoder_press", "id": "main" }),
+        ] {
+            self.runtime
+                .dispatch_host_message(
+                    HostMessage::DeviceInput {
+                        input,
+                        request_snapshot: None,
+                    },
+                    &mut self.runner,
+                    &mut self.host,
+                )
+                .unwrap();
+        }
+    }
+
     pub(super) fn load_patch(&mut self) {
         self.load_patch_with(|_| {});
     }

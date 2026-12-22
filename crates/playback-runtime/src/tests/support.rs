@@ -168,6 +168,7 @@ pub(crate) struct FakeHost {
     pub fail_internal_silence: bool,
     pub fail_midi_message: bool,
     pub refuse_note_ons: bool,
+    pub refuse_audio_configs: bool,
     pub fail_recording_stop: bool,
     pub fail_recording_transition: bool,
     pub setup_portal_result: Option<RuntimeStoreResult>,
@@ -270,6 +271,11 @@ impl HostAdapter for FakeHost {
         command: &RuntimeAudioCommand,
     ) -> Result<(), RuntimeAdapterError> {
         if matches!(command, RuntimeAudioCommand::SetAudioConfig { .. }) {
+            if self.refuse_audio_configs {
+                return Err(RuntimeAdapterError::operation_failed(
+                    "audio config queue full".into(),
+                ));
+            }
             self.audio_config_at.push(self.tempo_anchors.len());
         }
         self.audio_commands.push(command.clone());

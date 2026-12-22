@@ -279,16 +279,25 @@ impl PlaybackRuntime {
     }
 
     /// A re-arm for what plays now drops the misses the runtime has seen by then; one that comes
-    /// with an engine change drops every miss until the engine reports its epoch.
+    /// with an engine change drops every miss until the engine reports its epoch, unless the host
+    /// refused the config that carries it, which then re-arms for what plays now.
+    /// A re-arm for what plays now drops the misses the runtime has seen by then; one that comes
+    /// with an engine change drops every miss until the engine reports its epoch. A full audio
+    /// config the host refused never brings the engine its epoch, so a wait for one counts from
+    /// the misses seen so far instead, as the runner re-arms when a queued config fails.
     pub(super) fn follow_audio_overload_rearm<R: CoreRunner>(&mut self, runner: &mut R) {
-        let Some(rearm) = runner.take_audio_overload_rearm() else {
-            return;
-        };
-        self.audio_miss_watch = match rearm {
-            AudioOverloadRearm::Now => AudioMissWatch::Above(self.audio_misses),
-            AudioOverloadRearm::AtEpoch(epoch) => AudioMissWatch::Epoch(epoch),
-        };
-        self.audio_miss_unshown = false;
+        if let Some(rearm) = runner.take_audio_overload_rearm() {
+            self.audio_miss_watch = match rearm {
+                AudioOverloadRearm::Now => AudioMissWatch::Above(self.audio_misses),
+                AudioOverloadRearm::AtEpoch(epoch) => AudioMissWatch::Epoch(epoch),
+            };
+            self.audio_miss_unshown = false;
+        }
+        if std::mem::take(&mut self.audio_config_refused)
+            && matches!(self.audio_miss_watch, AudioMissWatch::Epoch(_))
+        {
+            self.audio_miss_watch = AudioMissWatch::Above(self.audio_misses);
+        }
     }
 }
 

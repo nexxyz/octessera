@@ -48,6 +48,7 @@ impl PlaybackRuntime {
             audio_miss_epoch: 0,
             audio_miss_watch: super::oled::AudioMissWatch::Above(0),
             audio_miss_unshown: false,
+            audio_config_refused: false,
             next_request_id: 0,
             oled: super::oled::RuntimeOled::default(),
             dispatch_profile: super::dispatch_profile::RuntimeDispatchProfile::from_environment(),

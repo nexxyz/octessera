@@ -230,6 +230,32 @@ fn a_config_that_fails_to_prepare_rearms_for_what_plays_now() {
 }
 
 #[test]
+fn a_config_the_host_refuses_rearms_for_what_plays_now() {
+    let mut device = device();
+    device.report(1);
+    device.host.refuse_audio_configs = true;
+    device.press_main();
+    device.pick_through_the_runtime("sound.voiceStealingMode", 1);
+    device.runtime_takes_rearm();
+    assert_eq!(
+        device.runner.voice_stealing_mode,
+        VoiceStealingMode::AutoHard
+    );
+    assert!(device.host.audio_config_at.is_empty());
+    device.report(1);
+    assert_eq!(
+        device.popup_text(),
+        None,
+        "the misses seen by then are dropped"
+    );
+    device.report(2);
+    assert_eq!(
+        device.popup_text().as_deref(),
+        Some(AUDIO_OVERLOAD_STRONG_TEXT)
+    );
+}
+
+#[test]
 fn a_new_engine_ends_the_wait_for_the_epoch_its_old_one_never_took() {
     let mut device = device();
     device.press_main();
