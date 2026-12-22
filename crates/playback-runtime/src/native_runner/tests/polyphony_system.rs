@@ -178,6 +178,25 @@ fn cancel_after_turning_to_off_a_detent_at_a_time_keeps_the_mode_the_edit_began_
 }
 
 #[test]
+fn an_edit_that_began_at_off_and_comes_back_to_it_asks_nothing() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    choose_none(&mut runner);
+    turn(&mut runner, 1);
+    press(&mut runner);
+    assert_eq!(runner.voice_stealing_mode, VoiceStealingMode::None);
+
+    let mut messages = press(&mut runner);
+    messages.extend(turn(&mut runner, -1));
+    assert_eq!(runner.voice_stealing_mode, VoiceStealingMode::AutoHard);
+    messages.extend(turn(&mut runner, 1));
+    messages.extend(press(&mut runner));
+
+    assert!(runner.display.confirm_dialog.is_none());
+    assert_eq!(runner.voice_stealing_mode, VoiceStealingMode::None);
+    assert!(saved_system_modes(&messages).is_empty());
+}
+
+#[test]
 fn confirming_none_plays_it_and_saves_it_with_system() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     choose_none(&mut runner);
