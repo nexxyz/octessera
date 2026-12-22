@@ -1,3 +1,5 @@
+use crate::audio_stream_health::AudioStreamHealth;
+use cpal::StreamError;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::Arc;
 
@@ -24,9 +26,28 @@ impl OutputUnderruns {
     }
 }
 
-/// Counts a mirror stream's `OutputUnderrun` for the log only, never for CPU Guard.
-pub(super) fn count_mirror_underrun() {
-    MIRROR_UNDERRUNS.fetch_add(1, Ordering::Relaxed);
+/// The engine stream's error callback: an underrun counts for its data callback to pass on to
+/// CPU Guard, any other error goes to the stream's health.
+pub(super) fn engine_stream_error(
+    error: StreamError,
+    underruns: &OutputUnderruns,
+    health: &AudioStreamHealth,
+) {
+    match error {
+        StreamError::OutputUnderrun => underruns.count(),
+        error => health.log(error),
+    }
+}
+
+/// A mirror stream's error callback: an underrun counts for the log only, never for CPU Guard,
+/// any other error goes to the stream's health.
+pub(super) fn mirror_stream_error(error: StreamError, health: &AudioStreamHealth) {
+    match error {
+        StreamError::OutputUnderrun => {
+            MIRROR_UNDERRUNS.fetch_add(1, Ordering::Relaxed);
+        }
+        error => health.log(error),
+    }
 }
 
 /// Logs, off the audio thread, how many output underruns ALSA recovered since the last line.
@@ -52,7 +73,12 @@ fn underrun_log_line(new: u32, total: u32, mirror_new: u32, mirror_total: u32) -
 
 #[cfg(test)]
 mod tests {
-    use super::{count_mirror_underrun, underrun_log_line, OutputUnderruns, MIRROR_UNDERRUNS};
+    use super::{
+        engine_stream_error, mirror_stream_error, underrun_log_line, OutputUnderruns,
+        MIRROR_UNDERRUNS,
+    };
+    use crate::audio_stream_health::{AudioStreamHealth, AudioStreamStatus};
+    use cpal::StreamError;
     use std::sync::atomic::Ordering;
 
     #[test]
@@ -75,13 +101,36 @@ mod tests {
     }
 
     #[test]
-    fn a_mirror_underrun_counts_for_the_log() {
+    fn an_engine_stream_underrun_reaches_its_data_callback_and_faults_nothing() {
+        let underruns = OutputUnderruns::default();
+        let health = AudioStreamHealth::new("Jack".into());
+        engine_stream_error(StreamError::OutputUnderrun, &underruns, &health);
+        assert!(underruns.take());
+        assert_eq!(health.external_status(), AudioStreamStatus::Healthy);
+    }
+
+    #[test]
+    fn a_mirror_underrun_counts_for_the_log_only() {
+        let health = AudioStreamHealth::optional("USB".into());
         let before = MIRROR_UNDERRUNS.load(Ordering::Relaxed);
-        count_mirror_underrun();
+        mirror_stream_error(StreamError::OutputUnderrun, &health);
         assert_eq!(
             MIRROR_UNDERRUNS.load(Ordering::Relaxed),
             before.wrapping_add(1)
         );
+        assert_eq!(health.external_status(), AudioStreamStatus::Healthy);
+    }
+
+    #[test]
+    fn other_stream_errors_go_to_the_stream_health() {
+        let underruns = OutputUnderruns::default();
+        let engine_health = AudioStreamHealth::new("Jack".into());
+        engine_stream_error(StreamError::DeviceNotAvailable, &underruns, &engine_health);
+        assert!(!underruns.take());
+        assert_ne!(engine_health.external_status(), AudioStreamStatus::Healthy);
+        let mirror_health = AudioStreamHealth::optional("USB".into());
+        mirror_stream_error(StreamError::DeviceNotAvailable, &mirror_health);
+        assert_ne!(mirror_health.external_status(), AudioStreamStatus::Healthy);
     }
 
     #[test]

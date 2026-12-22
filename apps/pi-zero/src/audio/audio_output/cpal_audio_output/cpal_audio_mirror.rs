@@ -3,14 +3,14 @@ use super::super::audio_stream_lifecycle::{AudioStreamBuildError, AudioStreamLif
 use super::super::cpal_audio_callback::{
     fill_mirror_callback_with_scheduler, fill_unless_panicked, MirrorCallbackSource,
 };
-use super::super::output_underrun::count_mirror_underrun;
+use super::super::output_underrun::mirror_stream_error;
 use super::super::AudioSink;
 use super::{
     callback_scheduler_for_sink, map_build_stream_error, map_shutdown_error, BuiltAudioStream,
 };
 use crate::audio_stream_health::AudioStreamHealth;
 use cpal::traits::DeviceTrait;
-use cpal::{BufferSize, SampleFormat, StreamConfig, StreamError};
+use cpal::{BufferSize, SampleFormat, StreamConfig};
 use rodio_engine_source::PcmMirrorConsumer;
 
 pub(crate) fn build_cpal_mirror_stream(
@@ -63,10 +63,7 @@ where
                 );
             });
         },
-        move |error| match error {
-            StreamError::OutputUnderrun => count_mirror_underrun(),
-            error => stream_health.log(error),
-        },
+        move |error| mirror_stream_error(error, &stream_health),
         None,
     );
     let lifecycle = AudioStreamLifecycle::from_build_result(stream, None, None).map_err(

@@ -6,14 +6,14 @@ use super::audio_stream_lifecycle::{
 use super::cpal_audio_callback::{
     fill_callback_with_scheduler, fill_unless_panicked, CallbackSource,
 };
-use super::output_underrun::OutputUnderruns;
+use super::output_underrun::{engine_stream_error, OutputUnderruns};
 use super::AudioSink;
 use super::MixTapState;
 use crate::audio_priority::CallbackSchedulingHandle;
 use crate::audio_route::RouteOpenError;
 use crate::audio_stream_health::AudioStreamHealth;
 use cpal::traits::{DeviceTrait, StreamTrait};
-use cpal::{BufferSize, SampleFormat, Stream, StreamConfig, StreamError};
+use cpal::{BufferSize, SampleFormat, Stream, StreamConfig};
 use realtime_engine::synth::AutoStartLoads;
 #[cfg(board_not_orange)]
 use realtime_engine::synth::DEFAULT_AUDIO_SAMPLE_RATE;
@@ -275,10 +275,7 @@ where
                 );
             });
         },
-        move |error| match error {
-            StreamError::OutputUnderrun => underruns.count(),
-            error => stream_health.log(error),
-        },
+        move |error| engine_stream_error(error, &underruns, &stream_health),
         None,
     );
     let lifecycle =

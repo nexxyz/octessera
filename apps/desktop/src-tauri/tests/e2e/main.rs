@@ -10,6 +10,7 @@ mod gestures;
 mod instruments;
 mod link_mapping;
 mod midi;
+mod offline_render;
 mod performance_pass;
 mod play_fx;
 mod preset_loads;

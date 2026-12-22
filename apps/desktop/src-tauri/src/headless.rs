@@ -19,7 +19,7 @@ use playback_runtime::{
     RuntimeOperation, RuntimePlatformEffect,
 };
 use realtime_engine::synth::DEFAULT_AUDIO_SAMPLE_RATE;
-use rodio_engine_source::{event_queue, EngineSource};
+use rodio_engine_source::{event_queue, EngineEventReceiver, EngineSource};
 pub use scenario_player::PlayedScenario;
 use serde_json::Value;
 use std::path::PathBuf;
@@ -42,6 +42,19 @@ pub struct PlayedEvent {
     pub velocity: u8,
     /// The pitch offset a Sampler/Drum hit asks for; 0 for notes.
     pub pitch_cents: i16,
+}
+
+/// The engine source the session pulls audio from: it renders faster than real time, so its
+/// wall-clock time is no load for CPU Guard.
+pub fn offline_engine_source(engine_rx: EngineEventReceiver) -> EngineSource {
+    let mut source = EngineSource::with_load_status_tx(
+        engine_rx,
+        DEFAULT_AUDIO_SAMPLE_RATE,
+        None,
+        crate::runtime_worker::DESKTOP_AUTO_START_LOADS,
+    );
+    source.set_renders_offline();
+    source
 }
 
 pub struct HeadlessSession {
@@ -73,14 +86,8 @@ impl HeadlessSession {
             recordings_dir.join("screen-recordings"),
         );
         let recording_tap = recording.tap_state();
-        let mut engine_source = EngineSource::with_load_status_tx(
-            engine_rx,
-            DEFAULT_AUDIO_SAMPLE_RATE,
-            None,
-            crate::runtime_worker::DESKTOP_AUTO_START_LOADS,
-        );
-        engine_source.set_renders_offline();
-        let source = RecordingEngineSource::new(engine_source, recording.tap_state());
+        let source =
+            RecordingEngineSource::new(offline_engine_source(engine_rx), recording.tap_state());
         let (audio_control, prep_rx) = spawn_desktop_audio_control(engine_tx.clone());
         let platform_service = spawn_desktop_platform_service();
         let adapter = DesktopPlaybackHostAdapter::new(
