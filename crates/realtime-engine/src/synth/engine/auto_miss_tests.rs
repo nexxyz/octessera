@@ -172,3 +172,22 @@ fn a_cut_budget_grows_back_through_silence() {
     }
     assert_eq!(engine.audio_load_status().voice_budget, VOICE_POOL);
 }
+
+#[test]
+fn a_new_patch_load_or_cpu_guard_mode_counts_its_misses_from_0_in_a_new_epoch() {
+    let mut engine = held_32(VoiceStealingMode::AutoBalanced, 0.5);
+    let count = |engine: &SynthEngine| {
+        let status = engine.audio_load_status();
+        (status.audio_misses, status.audio_miss_epoch)
+    };
+    let epoch = count(&engine).1;
+    engine.note_audio_miss();
+    assert_eq!(count(&engine), (1, epoch));
+    apply_patch_load(&mut engine, 0);
+    assert_eq!(count(&engine), (1, epoch), "an edit of the same patch");
+    apply_patch_load(&mut engine, 1);
+    assert_eq!(count(&engine), (0, epoch + 1));
+    engine.note_audio_miss();
+    engine.set_voice_stealing_mode(VoiceStealingMode::AutoHard);
+    assert_eq!(count(&engine), (0, epoch + 2));
+}

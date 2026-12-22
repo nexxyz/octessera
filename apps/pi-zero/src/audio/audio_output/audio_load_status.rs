@@ -59,6 +59,7 @@ fn drain_newest_metrics(load_rx: &AudioLoadStatusReceiver) -> Option<RuntimePres
         missed_quantum_flash: status.missed_quantum_flash,
         output_clipped: clipped,
         audio_misses: status.audio_misses,
+        audio_miss_epoch: status.audio_miss_epoch,
     })
 }
 

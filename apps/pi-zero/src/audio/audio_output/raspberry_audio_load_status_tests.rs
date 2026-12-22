@@ -94,5 +94,6 @@ fn status(worker_utilization: Option<f32>, missed_quantum_flash: bool) -> AudioL
         sounding_voices: 0,
         voice_budget: 0,
         audio_misses: 0,
+        audio_miss_epoch: 0,
     }
 }

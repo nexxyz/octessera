@@ -142,6 +142,7 @@ mod tests {
             sounding_voices: 0,
             voice_budget: 0,
             audio_misses: 0,
+            audio_miss_epoch: 0,
         }
     }
 

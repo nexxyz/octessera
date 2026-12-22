@@ -154,8 +154,11 @@ pub struct AudioLoadStatus {
     pub sounding_voices: usize,
     /// The voices Polyphony allows at the current load.
     pub voice_budget: usize,
-    /// The underruns and missed quanta since the engine started, in every Polyphony mode.
+    /// The underruns and missed quanta since the patch load or CPU Guard mode the engine plays
+    /// began, in every CPU Guard mode.
     pub audio_misses: u32,
+    /// Which patch load or CPU Guard mode `audio_misses` counts for; it changes with each.
+    pub audio_miss_epoch: u32,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]

@@ -177,7 +177,7 @@ impl super::CoreRunner for NativeRunner {
         self.display.transients.end_sample_preview();
     }
 
-    fn take_audio_overload_rearm(&mut self) -> bool {
+    fn take_audio_overload_rearm(&mut self) -> Option<crate::AudioOverloadRearm> {
         NativeRunner::take_audio_overload_rearm(self)
     }
 

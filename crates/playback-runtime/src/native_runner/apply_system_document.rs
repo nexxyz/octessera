@@ -74,8 +74,10 @@ impl NativeRunner {
             self.wifi_enabled = enabled;
         }
         self.apply_sample_browser_favourites_payload(&typed);
-        if guard_before != (self.voice_stealing_mode, self.audio_io.audio_optimization) {
-            self.rearm_audio_overload_notice();
+        if guard_before.0 != self.voice_stealing_mode {
+            self.rearm_audio_overload_notice(crate::AudioOverloadRearm::WithEngineChange);
+        } else if guard_before.1 != self.audio_io.audio_optimization {
+            self.rearm_audio_overload_notice(crate::AudioOverloadRearm::Now);
         }
         let plan = before.resolve_plan(
             &self.configuration_aggregate(),

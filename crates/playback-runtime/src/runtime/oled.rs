@@ -1,4 +1,6 @@
-use super::{CoreRunner, PlaybackRuntime, RuntimeIngest, RuntimePresentationMetrics};
+use super::{
+    AudioOverloadRearm, CoreRunner, PlaybackRuntime, RuntimeIngest, RuntimePresentationMetrics,
+};
 use crate::oled_frame::{
     presentation_input_from_snapshot, render_oled_frame_into, OledPresentationInput,
     OledPresentationMetrics, OledRuntimeErrorMetadata, OLED_FRAME_BYTES, OLED_HEIGHT, OLED_WIDTH,
@@ -222,7 +224,7 @@ impl PlaybackRuntime {
         metrics: RuntimePresentationMetrics,
         now: Instant,
     ) -> RuntimeIngest {
-        self.observe_audio_misses(metrics.audio_misses);
+        self.observe_audio_misses(metrics.audio_misses, metrics.audio_miss_epoch);
         let mut output = RuntimeIngest::default();
         if std::mem::take(&mut self.audio_miss_unshown) {
             output.follow_ups.push(audio_overload_message());
@@ -243,7 +245,7 @@ impl PlaybackRuntime {
         metrics: RuntimePresentationMetrics,
         now: Instant,
     ) -> bool {
-        self.observe_audio_misses(metrics.audio_misses);
+        self.observe_audio_misses(metrics.audio_misses, metrics.audio_miss_epoch);
         let normalized = self.oled.normalize_metrics(metrics, now);
         if normalized == self.oled.normalized_metrics {
             return self.audio_miss_unshown;
@@ -252,24 +254,49 @@ impl PlaybackRuntime {
         true
     }
 
-    /// A count past the one at the last re-arm is a new miss; a new engine counts from 0 again.
-    fn observe_audio_misses(&mut self, misses: u32) {
-        if misses < self.audio_misses {
-            self.audio_misses_at_rearm = 0;
-        }
-        if misses != self.audio_misses {
-            self.audio_misses = misses;
-            self.audio_miss_unshown |= misses > self.audio_misses_at_rearm;
+    /// A new epoch, or a count that went down as a new engine's does, counts from 0; one miss
+    /// past what the notice waits for reaches the runner, once until the next re-arm.
+    fn observe_audio_misses(&mut self, misses: u32, epoch: u32) {
+        let new_epoch = epoch != self.audio_miss_epoch || misses < self.audio_misses;
+        self.audio_misses = misses;
+        self.audio_miss_epoch = epoch;
+        let above = match self.audio_miss_watch {
+            AudioMissWatch::Sent => return,
+            AudioMissWatch::NextEpoch if !new_epoch => return,
+            AudioMissWatch::Above(above) if !new_epoch => above,
+            AudioMissWatch::NextEpoch | AudioMissWatch::Above(_) => 0,
+        };
+        if misses > above {
+            self.audio_miss_watch = AudioMissWatch::Sent;
+            self.audio_miss_unshown = true;
+        } else {
+            self.audio_miss_watch = AudioMissWatch::Above(above);
         }
     }
 
-    /// A re-armed notice drops only the misses the runtime had seen by then.
+    /// A re-arm for what plays now drops the misses the runtime has seen by then; one that comes
+    /// with an engine change drops every miss until the engine's next epoch.
     pub(super) fn follow_audio_overload_rearm<R: CoreRunner>(&mut self, runner: &mut R) {
-        if runner.take_audio_overload_rearm() {
-            self.audio_misses_at_rearm = self.audio_misses;
-            self.audio_miss_unshown = false;
-        }
+        let Some(rearm) = runner.take_audio_overload_rearm() else {
+            return;
+        };
+        self.audio_miss_watch = match rearm {
+            AudioOverloadRearm::Now => AudioMissWatch::Above(self.audio_misses),
+            AudioOverloadRearm::WithEngineChange => AudioMissWatch::NextEpoch,
+        };
+        self.audio_miss_unshown = false;
     }
+}
+
+/// What the Audio Overload notice waits for since it last re-armed.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum AudioMissWatch {
+    /// A count past this one in the engine's current epoch.
+    Above(u32),
+    /// The engine's next epoch: the patch load or CPU Guard mode the re-arm came with.
+    NextEpoch,
+    /// The miss reached the runner; nothing more until the next re-arm.
+    Sent,
 }
 
 pub(super) fn audio_overload_message() -> HostMessage {

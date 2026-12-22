@@ -44,7 +44,9 @@ impl SynthEngine {
         if let Some(mode) = voice_stealing_mode {
             self.set_voice_stealing_mode(mode);
         }
-        self.auto_voice_budget.follow_patch_load(patch_load);
+        if self.auto_voice_budget.follow_patch_load(patch_load) {
+            self.start_audio_miss_epoch();
+        }
         retired
     }
 

@@ -61,8 +61,19 @@ pub struct RuntimePresentationMetrics {
     pub worker_utilization: Option<f32>,
     pub missed_quantum_flash: bool,
     pub output_clipped: bool,
-    /// The underruns and missed quanta since the engine started, in every Polyphony mode.
+    /// The underruns and missed quanta since the patch load or CPU Guard mode the engine plays
+    /// began, in every CPU Guard mode.
     pub audio_misses: u32,
+    /// Which patch load or CPU Guard mode `audio_misses` counts for.
+    pub audio_miss_epoch: u32,
+}
+
+/// How the Audio Overload notice re-armed: for what plays now, or for the patch load or CPU Guard
+/// mode the engine is about to take, whose misses it counts under its next epoch.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum AudioOverloadRearm {
+    Now,
+    WithEngineChange,
 }
 
 pub enum RuntimeDispatchInput {
@@ -136,9 +147,9 @@ pub trait CoreRunner {
     /// The runtime silenced the internal audio, which also ends a sounding sample preview.
     fn internal_audio_silenced(&mut self) {}
 
-    /// Whether the Audio Overload notice re-armed since the last call.
-    fn take_audio_overload_rearm(&mut self) -> bool {
-        false
+    /// How the Audio Overload notice re-armed since the last call, if it did.
+    fn take_audio_overload_rearm(&mut self) -> Option<AudioOverloadRearm> {
+        None
     }
 
     fn send_store_result_handoff(
@@ -276,10 +287,12 @@ pub struct PlaybackRuntime {
     request_next_snapshot: bool,
     next_request_id: u64,
     oled: oled::RuntimeOled,
-    /// The engine's last reported underrun and missed-quantum count, the count when the Audio
-    /// Overload notice last re-armed, and whether a miss past that still has to reach the runner.
+    /// The engine's last reported underrun and missed-quantum count and its epoch, what the Audio
+    /// Overload notice waits for since it last re-armed, and whether a miss still has to reach
+    /// the runner.
     audio_misses: u32,
-    audio_misses_at_rearm: u32,
+    audio_miss_epoch: u32,
+    audio_miss_watch: oled::AudioMissWatch,
     audio_miss_unshown: bool,
     dispatch_profile: Option<dispatch_profile::RuntimeDispatchProfile>,
 }

@@ -150,13 +150,15 @@ impl AutoVoiceBudget {
 
     /// A patch load may carry another load: a full config from a new one makes Auto start from
     /// the mode's start load again and learn anew from the next miss, while a full config
-    /// from editing the same patch keeps what it learned.
-    pub(super) fn follow_patch_load(&mut self, patch_load: u64) {
-        if self.patch_load != patch_load {
+    /// from editing the same patch keeps what it learned. Returns whether it is a new one.
+    pub(super) fn follow_patch_load(&mut self, patch_load: u64) -> bool {
+        let new_load = self.patch_load != patch_load;
+        if new_load {
             self.patch_load = patch_load;
             self.learned_start = None;
             self.first_moment_until = 0;
         }
+        new_load
     }
 
     /// An underrun or a missed quantum: the budget cuts to seven eighths of the voices sounding.

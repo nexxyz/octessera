@@ -447,7 +447,7 @@ impl NativeRunner {
 
     fn set_voice_stealing_mode(&mut self, mode: VoiceStealingMode) {
         if value_changed(&mut self.voice_stealing_mode, mode) {
-            self.rearm_audio_overload_notice();
+            self.rearm_audio_overload_notice(crate::AudioOverloadRearm::WithEngineChange);
             self.commit_full_configuration_runtime_plan();
             self.mark_system_dirty();
         }

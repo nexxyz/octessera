@@ -208,6 +208,7 @@ fn native_metric_updates_change_only_typed_state_and_report_normalized_edges() {
         missed_quantum_flash: true,
         output_clipped: false,
         audio_misses: 0,
+        audio_miss_epoch: 0,
     };
     assert!(runtime.update_native_presentation_metrics(first, Instant::now()));
     let (metrics, error) = runtime.native_presentation_state();

@@ -59,6 +59,7 @@ impl SynthEngine {
                 super::voice_budget::VOICE_POOL,
             ),
             audio_misses: 0,
+            audio_miss_epoch: 0,
             device_budget_overrun: false,
             smoothed_load_ratio: 0.0,
             previous_block_load: 0.0,

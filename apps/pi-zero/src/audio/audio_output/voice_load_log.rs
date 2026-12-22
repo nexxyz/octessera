@@ -113,6 +113,7 @@ mod tests {
             sounding_voices: voices,
             voice_budget: budget,
             audio_misses: misses,
+            audio_miss_epoch: 0,
         }
     }
 
