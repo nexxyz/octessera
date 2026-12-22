@@ -54,11 +54,12 @@ pub struct AutoStartLoads {
     pub hard_start: f32,
 }
 
-/// Each board's start loads sit below the loads where it first underran or missed quanta in the
-/// 0.9.6 load ramps, with the factory patch's bus FX: in Latency the render ratio, from 0.79 on
-/// the Raspberry and 0.89 on the Orange; in Capacity the workers' utilization, from about 0.73 on
-/// both. The 0.9.7 heavy-FX ramps lowered Medium: Capacity missed quanta from a worker
-/// utilization of 0.60. Any miss also lowers the start load at once.
+/// In Latency each board's start loads sit below the render ratio where it first underran in the
+/// load ramps: 0.79 on the Raspberry, 0.89 on the Orange. In Capacity all three sit below the
+/// worker utilization where the factory patch first missed quanta, about 0.73 on both boards, but
+/// heavy-FX patches missed from 0.60: there only Strong starts below the first miss, Medium starts
+/// at it and Weak above it, so those two meet a miss first, which cuts at once and lowers the
+/// start load.
 impl AutoStartLoads {
     /// The Raspberry's Latency start loads, the earliest of every board and mode.
     pub const RASPBERRY_LATENCY: Self = Self {
