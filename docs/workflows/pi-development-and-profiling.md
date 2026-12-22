@@ -115,6 +115,16 @@ start the service again.
   profile.
 - `OCTESSERA_AUDIO_RENDER_QUANTUM_FRAMES` tries an alternate render quantum.
 
+From 0.9.7 the DSP profile's fixed-count scenarios (`synth_cross_slot_16`,
+`sample_8`, `sample_cross_slot_64`, `mixed_16_synth_32_sample` and the
+`fixed_8_synth_8_sample` FX cases) run on CPU Guard Max 64, which never cuts on
+load, so they always measure the voices their names promise. The scenarios that
+measure Auto (`synth_shipped_policy_8` and the steal scenarios) stay on Auto.
+Costs of the fixed-count scenarios are therefore not directly comparable with
+baselines from before 0.9.7. The CPU Guard Off scenarios stay on Off on purpose:
+they measure capacity and stress, and the `default_capacity` ones go past 64
+voices.
+
 With `OCTESSERA_RUNTIME_TIMING_TRACE=1` (the timing smoke sets it) every build
 logs a `runtime-timing playing` line per 5 s window. Its timings cover only the
 internal clock's pulse steps while playing (those that play pulses or ask for a
