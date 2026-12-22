@@ -323,6 +323,13 @@ if [ ! -f "$BOOT_CONFIG" ]; then
     BOOT_CONFIG=$(target_path /boot/config.txt)
 fi
 test -f "$BOOT_CONFIG"
+if [ "$UPDATE_INITRAMFS" = "1" ]; then
+    boot_initramfs=$(awk '{ sub(/\r$/, "") } $1 == "initramfs" && $2 ~ /^octessera\/initrd\.img-/ { print $2 }' "$BOOT_CONFIG")
+    if [ -z "$boot_initramfs" ] || [ "$(printf '%s\n' "$boot_initramfs" | wc -l)" -ne 1 ]; then
+        echo "Raspberry boot config must name exactly one initramfs octessera/initrd.img-<kernel>; not rebuilding the initramfs." >&2
+        exit 1
+    fi
+fi
 CMDLINE=$(target_path /boot/firmware/cmdline.txt)
 [ -f "$CMDLINE" ] || CMDLINE=$(target_path /boot/cmdline.txt)
 test -f "$CMDLINE"
@@ -395,7 +402,6 @@ if [ "$UPDATE_INITRAMFS" = "1" ]; then
             sudo tee -a "$BOOT_CONFIG" >/dev/null
     fi
     ensure_boot_config_line "dtparam=spi=on"
-    ensure_boot_config_line "auto_initramfs=1"
 
     if ! command -v update-initramfs >/dev/null 2>&1; then
         sudo apt-get update
@@ -405,22 +411,42 @@ if [ "$UPDATE_INITRAMFS" = "1" ]; then
     sudo install -d -m 0755 "$(target_path /etc/initramfs-tools)"
     grep -qxF "spi-bcm2835" "$(target_path /etc/initramfs-tools/modules)" || printf '%s\n' "spi-bcm2835" | sudo tee -a "$(target_path /etc/initramfs-tools/modules)" >/dev/null
     grep -qxF "spidev" "$(target_path /etc/initramfs-tools/modules)" || printf '%s\n' "spidev" | sudo tee -a "$(target_path /etc/initramfs-tools/modules)" >/dev/null
-    boot_initramfs=$(awk '$1 == "initramfs" && $2 ~ /^octessera\/initrd\.img-/ { print $2 }' "$BOOT_CONFIG")
-    if [ -z "$boot_initramfs" ] || [ "$(printf '%s\n' "$boot_initramfs" | wc -l)" -ne 1 ]; then
-        echo "Raspberry boot config must name exactly one initramfs octessera/initrd.img-<kernel>; not rebuilding the initramfs." >&2
-        exit 1
-    fi
     kernel_release=${boot_initramfs#octessera/initrd.img-}
     initramfs_build=$(target_path "/boot/initrd.img-$kernel_release")
     initramfs_target="$(dirname "$BOOT_CONFIG")/$boot_initramfs"
+    firmware_hook=$(target_path /etc/initramfs/post-update.d/z50-raspi-firmware)
+    if [ ! -f "$firmware_hook" ] || [ -L "$firmware_hook" ] || [ ! -x "$firmware_hook" ]; then
+        echo "Raspberry firmware initramfs hook is missing or unsafe: $firmware_hook" >&2
+        exit 1
+    fi
+    firmware_hook_mode=$(stat -c '%a' "$firmware_hook")
+    trap 'sudo chmod "$firmware_hook_mode" "$firmware_hook"' EXIT
+    trap 'exit 1' HUP INT TERM
+    sudo chmod a-x "$firmware_hook"
     sudo rm -f "$initramfs_build"
-    sudo update-initramfs -c -k "$kernel_release"
-    test -s "$initramfs_build"
+    rebuild_status=0
+    sudo update-initramfs -c -k "$kernel_release" || rebuild_status=$?
+    sudo chmod "$firmware_hook_mode" "$firmware_hook"
+    trap - EXIT HUP INT TERM
+    if [ "$rebuild_status" -ne 0 ]; then
+        echo "update-initramfs failed for $kernel_release (exit $rebuild_status); $initramfs_target is unchanged." >&2
+        exit 1
+    fi
+    if [ ! -s "$initramfs_build" ]; then
+        echo "update-initramfs did not create $initramfs_build; $initramfs_target is unchanged." >&2
+        exit 1
+    fi
+    sudo cp "$initramfs_build" "$initramfs_target.new"
+    if ! cmp -s "$initramfs_build" "$initramfs_target.new"; then
+        sudo rm -f "$initramfs_target.new"
+        echo "Copying the rebuilt initramfs to $initramfs_target.new did not match; $initramfs_target is unchanged." >&2
+        exit 1
+    fi
     if [ -f "$initramfs_target" ]; then
         sudo cp "$initramfs_target" "$initramfs_target.bak"
     fi
-    sudo cp "$initramfs_build" "$initramfs_target"
-    cmp -s "$initramfs_build" "$initramfs_target"
+    sync
+    sudo mv -f "$initramfs_target.new" "$initramfs_target"
     sync
 else
     echo "Skipping initramfs update; pass -UpdateInitramfs when an OS or boot change requires a rebuild."
