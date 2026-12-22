@@ -189,6 +189,50 @@ fn after_the_popup_further_misses_send_the_runner_nothing_until_the_next_rearm()
 }
 
 #[test]
+fn a_cpu_guard_change_and_back_that_the_engine_takes_as_one_config_still_pops_up() {
+    let mut device = device();
+    device.report(1);
+    device.press_main();
+    device.pick("sound.voiceStealingMode", 1);
+    device.pick("sound.voiceStealingMode", -1);
+    assert_eq!(
+        device.runner.voice_stealing_mode,
+        VoiceStealingMode::AutoBalanced
+    );
+    device.runtime_takes_rearm();
+    device.engine_takes_the_last_queued_config();
+    device.report(0);
+    assert_eq!(device.popup_text(), None);
+    device.report(1);
+    assert_eq!(device.popup_text().as_deref(), Some(AUDIO_OVERLOAD_TEXT));
+}
+
+#[test]
+fn a_config_the_engine_never_takes_stops_the_wait_after_a_while() {
+    let mut device = device();
+    device.report(1);
+    device.press_main();
+    device.pick("sound.voiceStealingMode", 1);
+    device.runtime_takes_rearm();
+    device.engine_drops_queued_configs();
+    let start = Instant::now();
+    device.report_at(2, start);
+    device.report_at(3, start + Duration::from_secs(5));
+    assert_eq!(device.popup_text(), None, "still waiting for the engine");
+    device.report_at(3, start + Duration::from_secs(11));
+    assert_eq!(
+        device.popup_text(),
+        None,
+        "the misses seen by then are dropped"
+    );
+    device.report_at(4, start + Duration::from_secs(12));
+    assert_eq!(
+        device.popup_text().as_deref(),
+        Some(AUDIO_OVERLOAD_STRONG_TEXT)
+    );
+}
+
+#[test]
 fn fixed_caps_and_off_say_once_that_cpu_guard_would_cut() {
     for mode in [
         VoiceStealingMode::Fixed32,

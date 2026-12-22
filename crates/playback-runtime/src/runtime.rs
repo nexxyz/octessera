@@ -61,19 +61,19 @@ pub struct RuntimePresentationMetrics {
     pub worker_utilization: Option<f32>,
     pub missed_quantum_flash: bool,
     pub output_clipped: bool,
-    /// The underruns and missed quanta since the patch load or CPU Guard mode the engine plays
-    /// began, in every CPU Guard mode.
+    /// The underruns and missed quanta in every CPU Guard mode since the miss epoch of the config
+    /// the engine plays began.
     pub audio_misses: u32,
-    /// Which patch load or CPU Guard mode `audio_misses` counts for.
-    pub audio_miss_epoch: u32,
+    /// The miss epoch of the config the engine plays.
+    pub audio_miss_epoch: u64,
 }
 
 /// How the Audio Overload notice re-armed: for what plays now, or for the patch load or CPU Guard
-/// mode the engine is about to take, whose misses it counts under its next epoch.
+/// change whose config brings the engine this miss epoch.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum AudioOverloadRearm {
     Now,
-    WithEngineChange,
+    AtEpoch(u64),
 }
 
 pub enum RuntimeDispatchInput {
@@ -291,7 +291,7 @@ pub struct PlaybackRuntime {
     /// Overload notice waits for since it last re-armed, and whether a miss still has to reach
     /// the runner.
     audio_misses: u32,
-    audio_miss_epoch: u32,
+    audio_miss_epoch: u64,
     audio_miss_watch: oled::AudioMissWatch,
     audio_miss_unshown: bool,
     dispatch_profile: Option<dispatch_profile::RuntimeDispatchProfile>,

@@ -14,9 +14,10 @@ pub(super) struct Device {
     pub(super) runtime: PlaybackRuntime,
     pub(super) runner: NativeRunner,
     pub(super) host: FakeHost,
-    /// The patch load and CPU Guard mode the engine plays, and the epoch it counts misses in.
-    engine: Option<(serde_json::Value, serde_json::Value)>,
-    epoch: u32,
+    /// The full audio configs queued for the engine and not taken yet, and the miss epoch of the
+    /// one it plays.
+    queued: Vec<serde_json::Value>,
+    epoch: u64,
 }
 
 impl Device {
@@ -27,7 +28,7 @@ impl Device {
             runtime: PlaybackRuntime::new(RuntimeConfig::default()),
             runner,
             host: FakeHost::default(),
-            engine: None,
+            queued: Vec::new(),
             epoch: 0,
         };
         device.engine_takes_queued_configs();
@@ -51,39 +52,59 @@ impl Device {
             .unwrap();
     }
 
-    /// The engine takes the full audio configs the runner queued: a new patch load or CPU Guard
-    /// mode starts a new epoch, counting its misses from 0.
+    /// The engine takes every full audio config queued for it, in order; one from a new miss
+    /// epoch counts its misses from 0.
     pub(super) fn engine_takes_queued_configs(&mut self) {
-        let messages = self.runner.messages_with_snapshot().unwrap();
-        self.engine_takes(&messages);
+        self.queue_runner_configs();
+        for config in std::mem::take(&mut self.queued) {
+            self.engine_takes(&config);
+        }
     }
 
-    pub(super) fn engine_takes(&mut self, messages: &[RunnerMessage]) {
-        for config in audio_configs(messages) {
-            let taken = (
-                config["patchLoad"].clone(),
-                config["voiceStealingMode"].clone(),
-            );
-            if self
-                .engine
-                .replace(taken.clone())
-                .is_some_and(|before| before != taken)
-            {
-                self.epoch += 1;
-            }
+    /// The prep worker merges the queued configs and the engine takes only the newest.
+    pub(super) fn engine_takes_the_last_queued_config(&mut self) {
+        self.queue_runner_configs();
+        if let Some(config) = std::mem::take(&mut self.queued).pop() {
+            self.engine_takes(&config);
         }
+    }
+
+    /// The queued configs fail to prepare, or the routing tree rejects them: the engine keeps
+    /// what it plays.
+    pub(super) fn engine_drops_queued_configs(&mut self) {
+        self.queue_runner_configs();
+        self.queued.clear();
+    }
+
+    fn queue_runner_configs(&mut self) {
+        let messages = self.runner.messages_with_snapshot().unwrap();
+        self.queue(&messages);
+    }
+
+    fn queue(&mut self, messages: &[RunnerMessage]) {
+        self.queued.extend(audio_configs(messages).cloned());
+    }
+
+    fn engine_takes(&mut self, config: &serde_json::Value) {
+        self.epoch = config["missEpoch"]
+            .as_u64()
+            .expect("every audio config has its epoch");
     }
 
     /// The engine's audio status arrives with this many misses in its current epoch; returns
     /// how many messages it sent the runner.
     pub(super) fn report(&mut self, audio_misses: u32) -> usize {
+        self.report_at(audio_misses, Instant::now())
+    }
+
+    pub(super) fn report_at(&mut self, audio_misses: u32, now: Instant) -> usize {
         let output = self.runtime.update_presentation_metrics(
             RuntimePresentationMetrics {
                 audio_misses,
                 audio_miss_epoch: self.epoch,
                 ..Default::default()
             },
-            Instant::now(),
+            now,
         );
         let sent = output.follow_ups.len();
         for follow_up in output.follow_ups {
@@ -126,7 +147,7 @@ impl Device {
         let mut messages = self.press_main();
         messages.extend(self.turn_main(delta));
         messages.extend(self.press_main());
-        self.engine_takes(&messages);
+        self.queue(&messages);
         messages
     }
 

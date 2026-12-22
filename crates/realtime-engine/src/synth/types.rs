@@ -96,11 +96,12 @@ pub struct AudioLoadStatus {
     pub sounding_voices: usize,
     /// The voices CPU Guard allows at the current load.
     pub voice_budget: usize,
-    /// The underruns and missed quanta since the patch load or CPU Guard mode the engine plays
-    /// began, in every CPU Guard mode.
+    /// The underruns and missed quanta in every CPU Guard mode since the miss epoch of the config
+    /// the engine plays began.
     pub audio_misses: u32,
-    /// Which patch load or CPU Guard mode `audio_misses` counts for; it changes with each.
-    pub audio_miss_epoch: u32,
+    /// The miss epoch the runtime sent with that config: it starts one with each patch load
+    /// that changes the sound and each CPU Guard change.
+    pub audio_miss_epoch: u64,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]

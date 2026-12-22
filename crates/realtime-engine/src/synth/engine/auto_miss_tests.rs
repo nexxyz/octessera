@@ -174,20 +174,41 @@ fn a_cut_budget_grows_back_through_silence() {
 }
 
 #[test]
-fn a_new_patch_load_or_cpu_guard_mode_counts_its_misses_from_0_in_a_new_epoch() {
+fn a_config_from_a_new_miss_epoch_counts_its_misses_from_0() {
     let mut engine = held_32(VoiceStealingMode::AutoBalanced, 0.5);
     let count = |engine: &SynthEngine| {
         let status = engine.audio_load_status();
         (status.audio_misses, status.audio_miss_epoch)
     };
-    let epoch = count(&engine).1;
     engine.note_audio_miss();
-    assert_eq!(count(&engine), (1, epoch));
-    apply_patch_load(&mut engine, 0);
-    assert_eq!(count(&engine), (1, epoch), "an edit of the same patch");
+    assert_eq!(count(&engine), (1, 0));
     apply_patch_load(&mut engine, 1);
-    assert_eq!(count(&engine), (0, epoch + 1));
+    assert_eq!(
+        count(&engine),
+        (1, 0),
+        "a new patch load alone keeps the epoch"
+    );
+    let config = |epoch| {
+        prepare_audio_config(
+            InstrumentsConfig {
+                instruments: Vec::new(),
+                mixer: None,
+                pan_positions: crate::synth::types::DEFAULT_PAN_POSITIONS,
+                master_volume: 1.0,
+            },
+            None,
+            None,
+            48_000,
+        )
+        .for_miss_epoch(epoch)
+    };
+    engine.apply_prepared_audio_config(config(3));
+    assert_eq!(count(&engine), (0, 3));
     engine.note_audio_miss();
-    engine.set_voice_stealing_mode(VoiceStealingMode::AutoHard);
-    assert_eq!(count(&engine), (0, epoch + 2));
+    engine.apply_prepared_audio_config(config(3));
+    assert_eq!(
+        count(&engine),
+        (1, 3),
+        "an edit in the same epoch keeps the count"
+    );
 }

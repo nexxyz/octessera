@@ -36,7 +36,6 @@ impl SynthEngine {
         if self.voice_stealing_mode != mode {
             self.voice_stealing_mode = mode;
             self.reset_auto_voice_budget();
-            self.start_audio_miss_epoch();
             self.enforce_global_voice_budget();
         }
     }

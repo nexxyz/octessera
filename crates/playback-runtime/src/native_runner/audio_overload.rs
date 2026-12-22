@@ -41,13 +41,25 @@ impl NativeRunner {
         });
     }
 
-    /// `rearm` says whether the engine takes a new patch load or CPU Guard mode with it; two
-    /// re-arms before the runtime asks keep the engine change.
-    pub(super) fn rearm_audio_overload_notice(&mut self, rearm: AudioOverloadRearm) {
+    /// A re-arm for what plays now; one that waits for an engine change before it stays so.
+    pub(super) fn rearm_audio_overload_notice(&mut self) {
         let notice = &mut self.display.audio_overload_notice;
-        if *notice != AudioOverloadNotice::Rearmed(AudioOverloadRearm::WithEngineChange) {
-            *notice = AudioOverloadNotice::Rearmed(rearm);
+        if !matches!(
+            notice,
+            AudioOverloadNotice::Rearmed(AudioOverloadRearm::AtEpoch(_))
+        ) {
+            *notice = AudioOverloadNotice::Rearmed(AudioOverloadRearm::Now);
         }
+    }
+
+    /// A re-arm for a patch load that changes the sound or a CPU Guard change: it starts a new
+    /// miss epoch, which the next full audio config carries to the engine, and the runtime counts
+    /// misses only once the engine reports it.
+    pub(super) fn rearm_audio_overload_notice_with_engine_change(&mut self) {
+        self.audio_revisions.miss_epoch += 1;
+        self.display.audio_overload_notice = AudioOverloadNotice::Rearmed(
+            AudioOverloadRearm::AtEpoch(self.audio_revisions.miss_epoch),
+        );
     }
 
     /// How the notice re-armed since the runtime last asked, so a miss of what played before

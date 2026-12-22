@@ -249,11 +249,14 @@ impl SynthEngine {
         self.idle_frames = self.idle_frames.saturating_add(frames as u64);
     }
 
-    /// A new patch load or CPU Guard mode counts its misses from 0, under a new epoch, so the
-    /// runtime tells them from the misses of what played before.
-    pub(super) fn start_audio_miss_epoch(&mut self) {
-        self.audio_misses = 0;
-        self.audio_miss_epoch = self.audio_miss_epoch.wrapping_add(1);
+    /// A config from a new miss epoch, which the runtime starts with each patch load that
+    /// changes the sound and each CPU Guard change, counts its misses from 0, so the runtime tells
+    /// them from the misses of what played before.
+    pub(super) fn follow_audio_miss_epoch(&mut self, epoch: u64) {
+        if self.audio_miss_epoch != epoch {
+            self.audio_miss_epoch = epoch;
+            self.audio_misses = 0;
+        }
     }
 
     /// A CPU Guard change starts Auto from the whole pool and the mode's own start load.

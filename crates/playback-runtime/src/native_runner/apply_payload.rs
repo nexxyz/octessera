@@ -140,11 +140,11 @@ impl NativeRunner {
                 epoch: 0,
             });
         }
-        self.rearm_audio_overload_notice(if audio_reloaded {
-            crate::AudioOverloadRearm::WithEngineChange
+        if audio_reloaded {
+            self.rearm_audio_overload_notice_with_engine_change();
         } else {
-            crate::AudioOverloadRearm::Now
-        });
+            self.rearm_audio_overload_notice();
+        }
         self.present_lenient_load();
         Ok(())
     }

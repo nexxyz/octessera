@@ -19,11 +19,17 @@ pub struct PreparedAudioConfig {
     pub(super) sample_banks: Option<Vec<SampleBankConfig>>,
     pub(super) voice_stealing_mode: Option<VoiceStealingMode>,
     pub(super) patch_load: u64,
+    pub(super) miss_epoch: u64,
 }
 
 impl PreparedAudioConfig {
     pub fn for_patch_load(mut self, patch_load: u64) -> Self {
         self.patch_load = patch_load;
+        self
+    }
+
+    pub fn for_miss_epoch(mut self, miss_epoch: u64) -> Self {
+        self.miss_epoch = miss_epoch;
         self
     }
 
@@ -97,6 +103,7 @@ pub fn prepare_audio_config(
         sample_banks,
         voice_stealing_mode,
         patch_load: 0,
+        miss_epoch: 0,
     }
 }
 
