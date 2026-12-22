@@ -1,3 +1,5 @@
+//! The runner's messages handed on to the host in order, each at the step it was sequenced for.
+
 use super::{CoreRunner, HostAdapter, PlaybackRuntime, RuntimeIngest};
 use crate::protocol::{
     RunnerMessage, RuntimeAdapterError, RuntimeAudioCommand, RuntimeErrorDomain, RuntimeOperation,
