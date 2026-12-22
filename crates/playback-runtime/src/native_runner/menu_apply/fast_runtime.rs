@@ -411,10 +411,19 @@ impl NativeRunner {
         };
         if mode == VoiceStealingMode::None && self.voice_stealing_mode != mode {
             if !self.menu.state.editing {
-                self.menu.set_enum_value_for_key(
-                    "sound.voiceStealingMode",
-                    self.voice_stealing_mode.wire_name(),
-                );
+                let before = self
+                    .pending
+                    .system_persistence
+                    .edit_initial_value("sound.voiceStealingMode")
+                    .and_then(serde_json::Value::as_str)
+                    .and_then(VoiceStealingMode::from_wire_name)
+                    .unwrap_or(self.voice_stealing_mode);
+                self.set_voice_stealing_mode(before);
+                if before == VoiceStealingMode::None {
+                    return true;
+                }
+                self.menu
+                    .set_enum_value_for_key("sound.voiceStealingMode", before.wire_name());
                 self.display.confirm_dialog = self.confirmation_for_action(
                     &NativeMenuAction::PlatformEffect(PlatformAction::PolyphonyNone),
                 );

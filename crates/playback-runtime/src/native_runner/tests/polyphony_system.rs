@@ -142,6 +142,42 @@ fn choosing_none_asks_and_cancel_keeps_the_previous_mode() {
 }
 
 #[test]
+fn cancel_after_turning_to_off_a_detent_at_a_time_keeps_the_mode_the_edit_began_with() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    assert!(runner.menu.focus_item_key("sound.voiceStealingMode"));
+    let mut messages = press(&mut runner);
+    messages.extend(turn(&mut runner, 1));
+    assert_eq!(runner.voice_stealing_mode, VoiceStealingMode::AutoHard);
+    messages.extend(turn(&mut runner, 1));
+    messages.extend(press(&mut runner));
+    assert_eq!(
+        runner
+            .display
+            .confirm_dialog
+            .as_ref()
+            .map(|dialog| dialog.title.as_str()),
+        Some("Confirm Off")
+    );
+    assert_eq!(runner.voice_stealing_mode, VoiceStealingMode::AutoBalanced);
+    messages.extend(press(&mut runner));
+
+    assert!(runner.display.confirm_dialog.is_none());
+    assert_eq!(runner.voice_stealing_mode, VoiceStealingMode::AutoBalanced);
+    assert_eq!(
+        runner
+            .menu
+            .value_for_key("sound.voiceStealingMode")
+            .as_deref(),
+        Some("auto-balanced")
+    );
+    assert!(saved_system_modes(&messages).is_empty());
+    assert_eq!(
+        documents(&runner).system["runtimeConfig"]["sound"]["voiceStealingMode"],
+        json!("auto-balanced")
+    );
+}
+
+#[test]
 fn confirming_none_plays_it_and_saves_it_with_system() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     choose_none(&mut runner);

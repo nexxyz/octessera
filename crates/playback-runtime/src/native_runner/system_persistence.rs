@@ -155,6 +155,14 @@ impl SystemPersistenceState {
         self.edit_initial_value = Some((key.into(), value));
     }
 
+    /// The value row `key` had when its open edit began.
+    pub(super) fn edit_initial_value(&self, key: &str) -> Option<&Value> {
+        self.edit_initial_value
+            .as_ref()
+            .filter(|(edit_key, _)| edit_key == key)
+            .map(|(_, initial)| initial)
+    }
+
     pub(super) fn finish_edit(&mut self, key: &str, value: &Value) -> bool {
         self.edit_initial_value
             .take()
