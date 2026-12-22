@@ -15,7 +15,10 @@ struct VoiceLoadWindow {
     voices: Vec<usize>,
     peak_block_voices: usize,
     budget_min: usize,
-    misses_at_start: u32,
+    /// The misses in this window, and the engine's count and epoch at the last status, carried
+    /// into the next window.
+    missed: u32,
+    last_count: Option<(u32, u64)>,
 }
 
 impl VoiceLoadWindow {
@@ -25,15 +28,14 @@ impl VoiceLoadWindow {
             voices: Vec::new(),
             peak_block_voices: 0,
             budget_min: usize::MAX,
-            misses_at_start: 0,
+            missed: 0,
+            last_count: None,
         }
     }
 
     fn observe(&mut self, status: &AudioLoadStatus, now: Instant) -> Option<String> {
-        let started_at = *self.started_at.get_or_insert_with(|| {
-            self.misses_at_start = status.audio_misses;
-            now
-        });
+        let started_at = *self.started_at.get_or_insert(now);
+        self.count_misses(status);
         self.voices.push(status.sounding_voices);
         self.peak_block_voices = self
             .peak_block_voices
@@ -43,11 +45,24 @@ impl VoiceLoadWindow {
             return None;
         }
         let line = self.line(status);
-        let misses = status.audio_misses;
+        let last_count = self.last_count;
         *self = Self::new();
         self.started_at = Some(now);
-        self.misses_at_start = misses;
+        self.last_count = last_count;
         Some(line)
+    }
+
+    /// Adds the misses since the last status: the whole count when the engine started a new miss
+    /// epoch or a new engine counts from 0 again.
+    fn count_misses(&mut self, status: &AudioLoadStatus) {
+        let count = (status.audio_misses, status.audio_miss_epoch);
+        if let Some((misses, epoch)) = self.last_count.replace(count) {
+            self.missed += if count.1 == epoch && count.0 >= misses {
+                count.0 - misses
+            } else {
+                count.0
+            };
+        }
     }
 
     fn line(&mut self, last: &AudioLoadStatus) -> String {
@@ -63,17 +78,8 @@ impl VoiceLoadWindow {
             self.peak_block_voices,
             self.budget_min,
             last.voice_budget,
-            new_misses(last.audio_misses, self.misses_at_start),
+            self.missed,
         )
-    }
-}
-
-/// The misses since the window started; a new engine counts from 0 again.
-fn new_misses(misses: u32, at_start: u32) -> u32 {
-    if misses >= at_start {
-        misses - at_start
-    } else {
-        misses
     }
 }
 
@@ -91,6 +97,10 @@ mod tests {
     use super::*;
 
     fn status(voices: usize, budget: usize, misses: u32) -> AudioLoadStatus {
+        epoch_status(voices, budget, misses, 0)
+    }
+
+    fn epoch_status(voices: usize, budget: usize, misses: u32, epoch: u64) -> AudioLoadStatus {
         AudioLoadStatus {
             ratio: 0.8,
             worker_utilization: Some(0.7),
@@ -113,7 +123,7 @@ mod tests {
             sounding_voices: voices,
             voice_budget: budget,
             audio_misses: misses,
-            audio_miss_epoch: 0,
+            audio_miss_epoch: epoch,
         }
     }
 
@@ -144,5 +154,23 @@ mod tests {
                 .is_some_and(|line| line.ends_with(" missed=1")),
             "a new engine counts from 0"
         );
+    }
+
+    #[test]
+    fn a_new_miss_epoch_inside_a_window_adds_its_count_from_0() {
+        let start = Instant::now();
+        let mut window = VoiceLoadWindow::new();
+        window.observe(&epoch_status(10, 96, 4, 1), start);
+        window.observe(
+            &epoch_status(10, 96, 6, 1),
+            start + Duration::from_millis(300),
+        );
+        window.observe(
+            &epoch_status(10, 96, 1, 2),
+            start + Duration::from_millis(600),
+        );
+        assert!(window
+            .observe(&epoch_status(10, 96, 8, 3), start + WINDOW)
+            .is_some_and(|line| line.ends_with(" missed=11")));
     }
 }
