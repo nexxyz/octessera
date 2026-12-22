@@ -120,6 +120,7 @@ mod fast_audio;
 mod fast_auto_names;
 mod fast_behavior;
 mod fast_bindings;
+mod fast_cpu_guard;
 mod fast_fx;
 pub(super) mod fast_fx_bus;
 mod fast_global_fx;
