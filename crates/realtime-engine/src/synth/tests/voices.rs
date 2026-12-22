@@ -7,8 +7,8 @@ use serde_json::json;
 use std::collections::BTreeMap;
 
 mod cc_latch;
+mod cpu_guard;
 mod note_off_transitions;
-mod polyphony;
 mod pool_stress;
 mod profile_snapshot;
 mod sample_release;

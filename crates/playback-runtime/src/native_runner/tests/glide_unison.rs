@@ -1,6 +1,6 @@
 use super::midi_note_in::audio;
 use super::*;
-use crate::native_runner::glide_unison::NativeGlideUnison;
+use crate::native_runner::glide_unison::{NativeGlideUnison, GLIDE_TIME};
 use crate::native_runner::modulation::audio::instrument_modulation_audio_command;
 use crate::native_runner::modulation::target::{classify_key, TargetMode, TargetValueKind};
 
@@ -277,7 +277,7 @@ fn every_note_path_reaches_the_engine_slot_that_glides() {
         runner
             .apply_or_schedule_menu_key("instruments.0.glide.timeMs")
             .unwrap();
-        assert_eq!(runner.instruments[0].glide_unison.values[0], 200);
+        assert_eq!(runner.instruments[0].glide_unison.values[GLIDE_TIME], 200);
     };
     let first_note = |messages: &[RunnerMessage]| {
         audio(messages).into_iter().find_map(|event| match event {

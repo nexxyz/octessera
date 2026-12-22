@@ -46,7 +46,7 @@ fn render_ms(engine: &mut SynthEngine, ms: usize) {
 }
 
 #[test]
-fn fixed_polyphony_counts_sampler_voices_with_the_synth_voices() {
+fn cpu_guard_max_counts_sampler_voices_with_the_synth_voices() {
     for (mode, budget) in [
         (VoiceStealingMode::Fixed32, 32),
         (VoiceStealingMode::Fixed64, 64),
@@ -192,7 +192,7 @@ fn cpu_guard_auto_follows_the_routing_tree_workers_load() {
 }
 
 #[test]
-fn polyphony_none_holds_each_instrument_to_its_limit_but_sheds_nothing_for_load() {
+fn cpu_guard_off_holds_each_instrument_to_its_limit_but_sheds_nothing_for_load() {
     let mut engine = SynthEngine::new(48_000);
     engine.set_voice_stealing_mode(VoiceStealingMode::None);
     for _ in 0..20 {
@@ -225,7 +225,7 @@ fn polyphony_none_holds_each_instrument_to_its_limit_but_sheds_nothing_for_load(
 }
 
 #[test]
-fn polyphony_none_holds_a_sampler_to_its_limit_too() {
+fn cpu_guard_off_holds_a_sampler_to_its_limit_too() {
     let mut engine = mixed_engine(VoiceStealingMode::None);
     for note in 0..SLOT_MAX_VOICES_DEFAULT + 3 {
         engine.note_on(4, 36 + note as u8, 100, 60_000);
