@@ -35,6 +35,7 @@ mod pulse_phase;
 mod request_identity;
 #[cfg(test)]
 pub(crate) mod restore_handoff_tests;
+mod runner_message_ingest;
 mod sequenced_time;
 mod sounding_notes;
 mod status;
