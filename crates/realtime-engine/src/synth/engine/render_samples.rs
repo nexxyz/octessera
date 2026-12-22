@@ -111,7 +111,10 @@ impl SynthEngine {
             || self.sample_global_steal_lane(),
         );
         let (victim_lane, faded_victim) = split_steal(victim_lane, first_inactive_lane);
-        let lane = victim_lane.or(first_inactive_lane).unwrap_or(0);
+        let Some(lane) = victim_lane.or(first_inactive_lane) else {
+            self.record_voice_admission_drop();
+            return;
+        };
         let (declick, hand_off) = victim_lane.map_or((StealDeclick::default(), None), |victim| {
             self.sample_voice_pool.steal_declick(victim, slot)
         });

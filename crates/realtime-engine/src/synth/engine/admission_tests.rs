@@ -150,6 +150,78 @@ fn none_rejects_sample_admission_at_physical_capacity_without_mutation() {
     );
 }
 
+/// Every lane holds a voice already fading out, so a note-on has no lane and no voice to steal.
+fn fade_every_lane(engine: &mut SynthEngine, sampler: bool) {
+    engine.set_voice_stealing_mode(VoiceStealingMode::Fixed64);
+    let capacity = if sampler {
+        SAMPLE_VOICE_LANE_CAPACITY
+    } else {
+        SYNTH_VOICE_LANE_CAPACITY
+    };
+    for lane in 0..capacity {
+        if sampler {
+            engine.sample_voice_pool.fade_out_lane(lane);
+        } else {
+            engine.synth_voice_pool.fade_out_lane(lane);
+        }
+    }
+}
+
+#[test]
+fn a_full_pool_of_fading_voices_drops_a_synth_note_instead_of_taking_lane_0() {
+    let mut engine = SynthEngine::new(48_000);
+    engine.set_voice_stealing_mode(VoiceStealingMode::None);
+    for lane in 0..SYNTH_VOICE_LANE_CAPACITY {
+        engine.note_on(0, ((36 + lane) % 128) as u8, 100, 50_000);
+    }
+    fade_every_lane(&mut engine, false);
+    let before = synth_slot_state(&engine, 0);
+
+    engine.note_on(0, 127, 1, 50_000);
+
+    assert_eq!(synth_slot_state(&engine, 0), before);
+    assert_eq!(
+        engine.profile_snapshot().cumulative_voice_admission_drops,
+        1
+    );
+    engine.assert_voice_pool_invariants();
+}
+
+#[test]
+fn a_full_pool_of_fading_voices_drops_a_sampler_note_instead_of_taking_lane_0() {
+    let mut engine = SynthEngine::new(48_000);
+    engine.apply_prepared_instrument_owner(
+        0,
+        prepare_instrument_slot_config(InstrumentSlotConfig {
+            fm: None,
+            pluck: None,
+            drum: None,
+            kind: "sampler".into(),
+            synth: default_synth_config(),
+            mixer: None,
+            vibrato: Default::default(),
+            voicing: Default::default(),
+        }),
+        None,
+    );
+    engine.set_sample_banks(vec![sample_bank(); INSTRUMENT_SLOT_COUNT]);
+    engine.set_voice_stealing_mode(VoiceStealingMode::None);
+    for _ in 0..SAMPLE_VOICE_LANE_CAPACITY {
+        engine.note_on(0, 36, 100, 50_000);
+    }
+    fade_every_lane(&mut engine, true);
+    let before = sample_slot_state(&engine, 0);
+
+    engine.note_on(0, 36, 1, 50_000);
+
+    assert_eq!(sample_slot_state(&engine, 0), before);
+    assert_eq!(
+        engine.profile_snapshot().cumulative_voice_admission_drops,
+        1
+    );
+    engine.assert_voice_pool_invariants();
+}
+
 fn steady_level_across_a_steal(kind: &str, block: bool) -> (f32, f32) {
     let mut engine = SynthEngine::new(48_000);
     let mut synth = default_synth_config();

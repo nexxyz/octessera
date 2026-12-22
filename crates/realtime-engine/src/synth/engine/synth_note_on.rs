@@ -131,7 +131,10 @@ impl SynthEngine {
             .or(faded_victim)
             .and_then(|lane| self.synth_voice_pool.lane(lane))
             .map(|victim| (usize::from(victim.instrument_slot), victim.unison_group));
-        let lane = victim_lane.or(first_inactive_lane).unwrap_or(0);
+        let Some(lane) = victim_lane.or(first_inactive_lane) else {
+            self.record_voice_admission_drop();
+            return false;
+        };
         let cfg = self.instruments[slot];
         let amp_env = EnvState::note_on(cfg.amp_env, self.sample_rate);
         let filt_env = EnvState::note_on(cfg.filter_env, self.sample_rate);
