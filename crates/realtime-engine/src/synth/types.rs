@@ -170,7 +170,7 @@ pub struct AudioLoadStatus {
     /// Voices sounding, Synth and Sampler together; while the routing tree holds the voices, the
     /// ones it last rendered.
     pub sounding_voices: usize,
-    /// The voices Polyphony allows at the current load.
+    /// The voices CPU Guard allows at the current load.
     pub voice_budget: usize,
     /// The underruns and missed quanta since the patch load or CPU Guard mode the engine plays
     /// began, in every CPU Guard mode.

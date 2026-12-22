@@ -44,7 +44,7 @@ fn released_stores() -> Vec<(Value, Vec<PathBuf>)> {
 }
 
 /// Every released store loads, its default patch and its Library presets, its System unchanged
-/// but for the Polyphony System took over from the patch in 0.9.4 and the Clock In 0.9.6 retired, and saves documents in the
+/// but for the CPU Guard (then Polyphony) System took over from the patch in 0.9.4 and the Clock In 0.9.6 retired, and saves documents in the
 /// current schema: a 0.8.15 patch moves its Link rows' Delay and Retrig into Delay Stamps and its
 /// rows and targets to the renamed and moved menu rows on the way.
 #[test]

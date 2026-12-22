@@ -1,5 +1,5 @@
 //! The two layers of voice limits: each instrument's Max Voices, then the device budget
-//! Polyphony keeps (Auto by load, a fixed 32 or 64, or None up to the pool), with the 256-lane pool
+//! CPU Guard keeps (Auto by load, a fixed 32 or 64, or Off up to the pool), with the 256-lane pool
 //! as the last limit.
 
 use super::glide_unison_tests::{engine_for, render, set};
@@ -163,7 +163,7 @@ fn lowering_max_voices_fades_the_quietest_voices_past_it_at_once() {
 }
 
 #[test]
-fn polyphony_none_ignores_the_load_and_plays_up_to_max_voices_and_the_pool() {
+fn cpu_guard_off_ignores_the_load_and_plays_up_to_max_voices_and_the_pool() {
     let mut engine = engine_in(VoiceStealingMode::None);
     for _ in 0..400 {
         engine.set_runtime_load_ratio(2.0);
@@ -206,7 +206,7 @@ fn a_full_pool_steals_across_instruments_outside_none() {
 }
 
 #[test]
-fn fixed_polyphony_keeps_32_or_64_at_any_load() {
+fn fixed_cpu_guard_keeps_32_or_64_at_any_load() {
     for (mode, budget) in [
         (VoiceStealingMode::Fixed32, 32),
         (VoiceStealingMode::Fixed64, 64),
@@ -295,7 +295,7 @@ fn the_load_status_reports_the_sounding_voices_and_the_budget() {
 }
 
 #[test]
-fn a_polyphony_change_starts_auto_from_the_whole_pool() {
+fn a_cpu_guard_change_starts_auto_from_the_whole_pool() {
     let mut engine = engine_in(VoiceStealingMode::AutoBalanced);
     play(&mut engine, 0, 8);
     for _ in 0..40 {

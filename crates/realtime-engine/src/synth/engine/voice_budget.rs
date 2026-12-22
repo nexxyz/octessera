@@ -120,7 +120,7 @@ impl<V: PooledVoice + StealRank, const LANES: usize> VoicePool<V, LANES> {
 }
 
 /// The most voices the device ever sounds: the lane pool, the last limit after each instrument's
-/// Max Voices and the Polyphony budget.
+/// Max Voices and the CPU Guard budget.
 pub(super) const VOICE_POOL: usize = SYNTH_VOICE_LANE_CAPACITY;
 
 #[derive(Clone, Copy)]
@@ -143,7 +143,7 @@ impl SynthEngine {
             .sum()
     }
 
-    /// The voices Polyphony counts, also while the routing tree holds them; a voice a steal is
+    /// The voices CPU Guard counts, also while the routing tree holds them; a voice a steal is
     /// fading out no longer counts there either, so a cut does not reopen controls windows for
     /// the length of its fades.
     pub(super) fn sounding_voices(&self) -> usize {
@@ -261,7 +261,7 @@ impl SynthEngine {
         self.auto_voice_budget.restart();
     }
 
-    /// Each instrument's Max Voices holds in every Polyphony mode; None only skips the device
+    /// Each instrument's Max Voices holds in every CPU Guard mode; Off only skips the device
     /// budget.
     pub(super) fn enforce_voice_budgets(&mut self) {
         for slot in 0..INSTRUMENT_SLOT_COUNT {

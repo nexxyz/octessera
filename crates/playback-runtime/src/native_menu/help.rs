@@ -230,7 +230,7 @@ fn platform_action_help_key(action: &PlatformAction) -> String {
         | PlatformAction::RestartSaveChoice
         | PlatformAction::RestartSaving
         | PlatformAction::RestartApp
-        | PlatformAction::PolyphonyNone
+        | PlatformAction::CpuGuardOff
         | PlatformAction::MidiCcLearn(_)
         | PlatformAction::DrumAssign { .. }
         | PlatformAction::DrumPreview { .. }

@@ -425,7 +425,7 @@ impl NativeRunner {
                 self.menu
                     .set_enum_value_for_key("sound.voiceStealingMode", before.wire_name());
                 self.display.confirm_dialog = self.confirmation_for_action(
-                    &NativeMenuAction::PlatformEffect(PlatformAction::PolyphonyNone),
+                    &NativeMenuAction::PlatformEffect(PlatformAction::CpuGuardOff),
                 );
             }
             return true;
@@ -436,7 +436,7 @@ impl NativeRunner {
 
     /// CPU Guard Off, which turns off the load protection, only plays after its dialog; the
     /// dialog closed the row's edit, so System saves here.
-    pub(in crate::native_runner) fn set_polyphony_none(&mut self) {
+    pub(in crate::native_runner) fn set_cpu_guard_off(&mut self) {
         self.menu.set_enum_value_for_key(
             "sound.voiceStealingMode",
             VoiceStealingMode::None.wire_name(),

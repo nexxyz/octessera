@@ -9,7 +9,7 @@ fn documents(runner: &NativeRunner) -> crate::SystemPatchDocuments {
 }
 
 #[test]
-fn a_polyphony_edit_saves_with_system_and_leaves_the_patch_clean() {
+fn a_cpu_guard_edit_saves_with_system_and_leaves_the_patch_clean() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     assert!(runner.menu.focus_item_key("sound.voiceStealingMode"));
     press(&mut runner);
@@ -31,7 +31,7 @@ fn a_polyphony_edit_saves_with_system_and_leaves_the_patch_clean() {
 }
 
 #[test]
-fn a_patch_saved_with_polyphony_loads_and_keeps_the_system_value() {
+fn a_patch_saved_with_cpu_guard_loads_and_keeps_the_system_value() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     let mut old_patch = documents(&runner).patch;
     old_patch["runtimeConfig"]["sound"]["voiceStealingMode"] = json!("fixed12");
@@ -45,7 +45,7 @@ fn a_patch_saved_with_polyphony_loads_and_keeps_the_system_value() {
 }
 
 #[test]
-fn a_system_saved_without_polyphony_loads_at_auto_balanced() {
+fn a_system_saved_without_cpu_guard_loads_at_auto_balanced() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.voice_stealing_mode = VoiceStealingMode::Fixed32;
     let mut old = documents(&runner);
@@ -61,7 +61,7 @@ fn a_system_saved_without_polyphony_loads_at_auto_balanced() {
 }
 
 #[test]
-fn no_picker_offers_polyphony_and_a_saved_mapping_on_it_loads_cleared() {
+fn no_picker_offers_cpu_guard_and_a_saved_mapping_on_it_loads_cleared() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     assert!(runner
         .menu
@@ -290,7 +290,7 @@ fn overload(engine: &mut realtime_engine::synth::SynthEngine) -> usize {
 }
 
 #[test]
-fn a_polyphony_edit_starts_the_engines_auto_budget_from_the_whole_pool_and_a_same_mode_config_keeps_it(
+fn a_cpu_guard_edit_starts_the_engines_auto_budget_from_the_whole_pool_and_a_same_mode_config_keeps_it(
 ) {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     let mut engine =

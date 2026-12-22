@@ -25,8 +25,8 @@ impl NativeRunner {
         match action {
             PlatformAction::RestartSaveChoice | PlatformAction::RestartSaving => Ok(None),
             PlatformAction::RestartApp => self.restart_app_after_save(),
-            PlatformAction::PolyphonyNone => {
-                self.set_polyphony_none();
+            PlatformAction::CpuGuardOff => {
+                self.set_cpu_guard_off();
                 Ok(None)
             }
             PlatformAction::PresetRenamePick(name) => {

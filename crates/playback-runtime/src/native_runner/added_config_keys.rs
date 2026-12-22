@@ -14,8 +14,8 @@ struct AddedKey {
 
 /// The Seed and the per-layer Seeded flags, unseeded at Seed 1, and the keys 0.9.0 added to every
 /// layer's Link: its Delay Stamps, unpainted, and Note Mapping's Mode, Tile Note and Level, Vel
-/// Levels and note stamps, in Scale mode with no tile stamped; Polyphony, which System took
-/// over from the patch in 0.9.4; the Custom Arp's steps, Degrees, Direction and Length, a
+/// Levels and note stamps, in Scale mode with no tile stamped; CPU Guard, which System took
+/// over from the patch in 0.9.4 as Polyphony; the Custom Arp's steps, Degrees, Direction and Length, a
 /// rising run in the layer's key over all eight steps; and a Drum kit's Base Vel and Vel Levels
 /// switch, at 127 and on so a kit saved before them plays its tiles as it did; the Transpose
 /// page's Bend Glide, at 80 ms; each instrument's Vibrato, off at its default settings; its

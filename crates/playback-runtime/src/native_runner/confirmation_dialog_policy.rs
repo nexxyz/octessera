@@ -63,7 +63,7 @@ impl NativeRunner {
                         .into(),
                 ),
                 PlatformAction::MidiPanic => ("Confirm Panic", "Send MIDI panic?".into()),
-                PlatformAction::PolyphonyNone => (
+                PlatformAction::CpuGuardOff => (
                     "Confirm Off",
                     "CPU Guard off: a heavy patch can overload the audio. Turn it off?".into(),
                 ),

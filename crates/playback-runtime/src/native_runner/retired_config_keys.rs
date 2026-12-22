@@ -20,17 +20,17 @@ type RetiredKey = (
     fn(&Value) -> bool,
 );
 
-/// Polyphony moved from the patch into System in 0.9.4.
-const PATCH_POLYPHONY: RetiredKey = (&[PATCH_KIND], &["sound", "voiceStealingMode"], |_| true);
+/// CPU Guard, then Polyphony, moved from the patch into System in 0.9.4.
+const PATCH_CPU_GUARD: RetiredKey = (&[PATCH_KIND], &["sound", "voiceStealingMode"], |_| true);
 /// Sync external listens to clock by itself since 0.9.6, so Clock In went.
 const SYSTEM_CLOCK_IN: RetiredKey = (SYSTEM_DOCUMENTS, &["midi", "clockInEnabled"], |_| true);
 
 #[cfg(not(test))]
-const RETIRED_RUNTIME_KEYS: &[RetiredKey] = &[PATCH_POLYPHONY, SYSTEM_CLOCK_IN];
+const RETIRED_RUNTIME_KEYS: &[RetiredKey] = &[PATCH_CPU_GUARD, SYSTEM_CLOCK_IN];
 /// Unit tests run every retired-key path on one synthetic System setting.
 #[cfg(test)]
 const RETIRED_RUNTIME_KEYS: &[RetiredKey] = &[
-    PATCH_POLYPHONY,
+    PATCH_CPU_GUARD,
     SYSTEM_CLOCK_IN,
     (SYSTEM_DOCUMENTS, &[tests::RETIRED_TEST_SETTING], |_| true),
 ];

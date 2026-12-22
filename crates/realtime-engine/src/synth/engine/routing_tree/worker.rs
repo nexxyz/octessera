@@ -69,7 +69,7 @@ pub(in crate::synth::engine) struct RoutingTreeOutputBlock {
     pub(in crate::synth::engine) bus_active: Vec<bool>,
     pub(super) active_synth_voices: usize,
     pub(super) active_sample_voices: usize,
-    /// The voices Polyphony counts: those not already fading out after a steal.
+    /// The voices CPU Guard counts: those not already fading out after a steal.
     pub(super) sounding_voices: usize,
     pub(super) active_preview_sample_voices: usize,
     pub(super) active_momentary_fx: usize,

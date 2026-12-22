@@ -50,7 +50,7 @@ pub enum PlatformAction {
     /// The Restart? dialog after a restart save.
     RestartApp,
     /// CPU Guard Off, once its dialog is confirmed.
-    PolyphonyNone,
+    CpuGuardOff,
     MidiPanic,
     /// `None` disconnects the port.
     MidiOutput(Option<String>),
@@ -196,7 +196,7 @@ impl PlatformAction {
             | Self::RestartSaveChoice
             | Self::RestartSaving
             | Self::RestartApp
-            | Self::PolyphonyNone
+            | Self::CpuGuardOff
             | Self::MidiPanic
             | Self::MidiOutput(_)
             | Self::MidiInput(_)

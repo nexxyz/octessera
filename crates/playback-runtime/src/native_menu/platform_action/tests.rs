@@ -43,7 +43,7 @@ fn one_of_each() -> Vec<PlatformAction> {
         RestartSaveChoice,
         RestartSaving,
         RestartApp,
-        PolyphonyNone,
+        CpuGuardOff,
         MidiPanic,
         MidiOutput(None),
         MidiOutput(Some("usb:1".into())),
@@ -165,7 +165,7 @@ fn variant_count_guard(action: &PlatformAction) -> usize {
         | RestartSaveChoice
         | RestartSaving
         | RestartApp
-        | PolyphonyNone
+        | CpuGuardOff
         | MidiPanic
         | MidiOutput(_)
         | MidiInput(_)
