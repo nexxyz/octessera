@@ -1,6 +1,6 @@
 use super::super::voice_param_rows::{
-    DRUM_VOICE_ROWS, FM_RATIOS, FM_TONE_ROWS, OSC1_ROWS, OSC2_ROWS, PLUCK_STRING_ROWS,
-    SAMPLE_GAIN_ROW, SAMPLE_TUNE_ROW,
+    FM_RATIOS, FM_TONE_ROWS, OSC1_ROWS, OSC2_ROWS, PLUCK_STRING_ROWS, SAMPLE_GAIN_ROW,
+    SAMPLE_TUNE_ROW,
 };
 use super::super::voice_shaping_rows::{ShapingRow, AMP_ENV_ROWS as ENV_ROWS, VEL_SENS_ROW};
 use super::super::InstrumentType;
@@ -8,10 +8,10 @@ use super::canonical::{
     array_field, bool_field, enum_field, object_field, object_value, signed_field, string_field,
     unsigned_field,
 };
+use super::drums::{validate_drum, validate_midi_drum};
 use super::Value;
 use crate::native_menu::{
-    FILTER_ENV_AMOUNT_PCT, FILTER_KEY_TRACKING_PCT, FILTER_RESONANCE, MIDI_DRUM_CHANNELS,
-    MIDI_DRUM_NOTES, MIDI_DRUM_VELOCITIES, NOTE_GATE_MS,
+    FILTER_ENV_AMOUNT_PCT, FILTER_KEY_TRACKING_PCT, FILTER_RESONANCE, NOTE_GATE_MS,
 };
 use crate::timing_units::NOTE_UNIT_OPTIONS;
 use platform_core::{NoteBehavior, INSTRUMENT_COUNT, PAN_POSITION_COUNT, SAMPLE_SLOT_COUNT};
@@ -235,114 +235,14 @@ fn validate_pluck(instrument: &Map<String, Value>, path: &str) -> Result<(), Str
 /// Whether a One-Shot instrument's note-off cuts its tile's sound or leaves it to ring out.
 const NOTE_OFF_MODES: [&str; 2] = ["cut", "ignore"];
 
-fn validate_drum(instrument: &Map<String, Value>, path: &str) -> Result<(), String> {
-    let Some(drum) = object_field(instrument, "drum", path)? else {
-        return Ok(());
-    };
-    let path = format!("{path}.drum");
-    bool_field(drum, "followTranspose", &path)?;
-    bool_field(drum, "followPitch", &path)?;
-    unsigned_field(drum, "baseVelocity", &path, 1, 127)?;
-    bool_field(drum, "velocityLevelsEnabled", &path)?;
-    validate_velocity_levels(drum, &path)?;
-    if let Some(voices) = array_field(drum, "voices", &path, 8)? {
-        if voices.len() != 8 {
-            return Err(format!("{path}.voices must contain eight voices"));
-        }
-        for (index, value) in voices.iter().enumerate() {
-            let voice_path = format!("{path}.voices[{index}]");
-            let voice = object_value(value, &voice_path)?;
-            enum_field(
-                voice,
-                "sound",
-                &voice_path,
-                &super::super::drum_config::DRUM_SOUNDS,
-            )?;
-            validate_rows(voice, &DRUM_VOICE_ROWS, &voice_path)?;
-        }
-    }
-    if let Some(assignments) = array_field(drum, "assignments", &path, 64)? {
-        let mut seen = std::collections::BTreeSet::new();
-        for (index, value) in assignments.iter().enumerate() {
-            let tile_path = format!("{path}.assignments[{index}]");
-            let tile = object_value(value, &tile_path)?;
-            unsigned_field(tile, "x", &tile_path, 0, 7)?;
-            unsigned_field(tile, "y", &tile_path, 0, 7)?;
-            unsigned_field(tile, "voice", &tile_path, 0, 7)?;
-            signed_field(tile, "tuneSemis", &tile_path, -24, 24)?;
-            signed_field(tile, "tuneCents", &tile_path, -100, 100)?;
-            validate_tile_level(tile, &tile_path)?;
-            let x = tile
-                .get("x")
-                .and_then(Value::as_u64)
-                .ok_or_else(|| format!("{tile_path}.x is required"))?;
-            let y = tile
-                .get("y")
-                .and_then(Value::as_u64)
-                .ok_or_else(|| format!("{tile_path}.y is required"))?;
-            if !tile.contains_key("voice") {
-                return Err(format!("{tile_path}.voice is required"));
-            }
-            if !seen.insert((x, y)) {
-                return Err(format!("{tile_path} duplicates a drum tile"));
-            }
-        }
-    }
-    validate_amp(drum, &path)?;
-    validate_voice_shaping(drum, &path)
-}
-
 /// Gate Mode, Gate (0 for Off, or its range) and Gate Note, on an instrument or its MIDI Drum.
-fn validate_note_gate(gate: &Map<String, Value>, path: &str) -> Result<(), String> {
+pub(super) fn validate_note_gate(gate: &Map<String, Value>, path: &str) -> Result<(), String> {
     enum_field(gate, "gateMode", path, &["ms", "note"])?;
     if gate.get("gateMs").and_then(Value::as_u64) != Some(0) {
         let (min, max) = NOTE_GATE_MS;
         unsigned_field(gate, "gateMs", path, min.into(), max.into())?;
     }
     enum_field(gate, "gateNote", path, NOTE_UNIT_OPTIONS)
-}
-
-fn validate_midi_drum(instrument: &Map<String, Value>, path: &str) -> Result<(), String> {
-    let Some(drum) = object_field(instrument, "midiDrum", path)? else {
-        return Ok(());
-    };
-    let path = format!("{path}.midiDrum");
-    bool_field(drum, "enabled", &path)?;
-    validate_note_gate(drum, &path)?;
-    for (key, (min, max)) in [
-        ("channel", MIDI_DRUM_CHANNELS),
-        ("tileNote", MIDI_DRUM_NOTES),
-        ("tileVelocity", MIDI_DRUM_VELOCITIES),
-    ] {
-        unsigned_field(drum, key, &path, min.into(), max.into())?;
-    }
-    let mut seen = std::collections::BTreeSet::new();
-    for (index, value) in array_field(drum, "assignments", &path, 64)?
-        .unwrap_or_default()
-        .iter()
-        .enumerate()
-    {
-        let tile_path = format!("{path}.assignments[{index}]");
-        let tile = object_value(value, &tile_path)?;
-        for (key, (min, max)) in [
-            ("x", (0, 7)),
-            ("y", (0, 7)),
-            ("note", MIDI_DRUM_NOTES),
-            ("velocity", MIDI_DRUM_VELOCITIES),
-        ] {
-            if !tile.contains_key(key) {
-                return Err(format!("{tile_path}.{key} is required"));
-            }
-            unsigned_field(tile, key, &tile_path, min.into(), max.into())?;
-        }
-        if !seen.insert((
-            tile.get("x").and_then(Value::as_u64),
-            tile.get("y").and_then(Value::as_u64),
-        )) {
-            return Err(format!("{tile_path} duplicates a MIDI Drum tile"));
-        }
-    }
-    Ok(())
 }
 
 fn validate_sample_slot_playback(slot: &Map<String, Value>, path: &str) -> Result<(), String> {
@@ -360,7 +260,7 @@ fn validate_sample_slot_playback(slot: &Map<String, Value>, path: &str) -> Resul
     Ok(())
 }
 
-fn validate_amp(parent: &Map<String, Value>, path: &str) -> Result<(), String> {
+pub(super) fn validate_amp(parent: &Map<String, Value>, path: &str) -> Result<(), String> {
     let Some(amp) = object_field(parent, "amp", path)? else {
         return Ok(());
     };
@@ -390,7 +290,10 @@ pub(super) fn validate_tile_level(tile: &Map<String, Value>, path: &str) -> Resu
     Ok(())
 }
 
-fn validate_voice_shaping(parent: &Map<String, Value>, path: &str) -> Result<(), String> {
+pub(super) fn validate_voice_shaping(
+    parent: &Map<String, Value>,
+    path: &str,
+) -> Result<(), String> {
     validate_env(parent, "ampEnv", path)?;
     validate_filter(parent, "filter", path)?;
     validate_env(parent, "filterEnv", path)
@@ -398,7 +301,7 @@ fn validate_voice_shaping(parent: &Map<String, Value>, path: &str) -> Result<(),
 
 /// One-level rows (`index`, not `ampEnv.decayMs`) of a voice; a row that may go below zero
 /// takes signed integers.
-fn validate_rows(
+pub(super) fn validate_rows(
     voice: &Map<String, Value>,
     rows: &[ShapingRow],
     path: &str,
