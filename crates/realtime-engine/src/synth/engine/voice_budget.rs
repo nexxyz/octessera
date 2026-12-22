@@ -249,6 +249,19 @@ impl SynthEngine {
         self.idle_frames = self.idle_frames.saturating_add(frames as u64);
     }
 
+    /// The miss epoch of the config the engine plays.
+    pub fn audio_miss_epoch(&self) -> u64 {
+        self.audio_miss_epoch
+    }
+
+    /// A miss of what played in `epoch`: dropped once a config from a newer epoch took over, as
+    /// the runtime counts the new epoch's misses only.
+    pub fn note_audio_miss_of_epoch(&mut self, epoch: u64) {
+        if epoch == self.audio_miss_epoch {
+            self.note_audio_miss();
+        }
+    }
+
     /// A config from a new miss epoch, which the runtime starts with each patch load that
     /// changes the sound and each CPU Guard change, counts its misses from 0, so the runtime tells
     /// them from the misses of what played before.

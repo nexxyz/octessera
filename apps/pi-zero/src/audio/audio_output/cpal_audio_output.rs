@@ -259,10 +259,8 @@ where
         config,
         move |data: &mut [T], _| {
             fill_unless_panicked(data, &mut callback_panicked, &callback_health, |data| {
-                if callback_underruns.take() {
-                    if let Some(source) = callback_source.source_mut() {
-                        source.note_output_underrun();
-                    }
+                if let Some(source) = callback_source.source_mut() {
+                    source.begin_output_callback(callback_underruns.take());
                 }
                 fill_callback_with_scheduler(
                     data,

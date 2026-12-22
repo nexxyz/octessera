@@ -5,6 +5,7 @@ mod latest_control_encoding;
 mod latest_controls;
 mod latest_momentary;
 mod momentary_transport;
+mod output_feedback;
 mod pcm_mirror;
 mod persistent_output;
 mod queue;
@@ -92,6 +93,7 @@ pub struct EngineSource {
     last_load_report: Instant,
     pending_load_status_after_fresh: bool,
     renders_offline: bool,
+    output_epoch: u64,
     output_clipped: bool,
     telemetry: EngineTelemetry,
     retired_tx: SourceOwned<Sender<RetiredAudioItem>>,
@@ -252,6 +254,7 @@ impl EngineSource {
             last_load_report: Instant::now(),
             pending_load_status_after_fresh: false,
             renders_offline: false,
+            output_epoch: 0,
             output_clipped: false,
             telemetry: EngineTelemetry::default(),
             retired_tx: SourceOwned::new(retired_tx),
@@ -365,17 +368,6 @@ impl EngineSource {
                 &mut self.buf,
             );
         }
-    }
-
-    /// Rendering faster than real time, as the headless session does: a block's wall-clock time
-    /// is then no load, so CPU Guard Auto never follows it.
-    pub fn set_renders_offline(&mut self) {
-        self.renders_offline = true;
-    }
-
-    /// The output ran dry: CPU Guard takes it as a miss, like a missed quantum.
-    pub fn note_output_underrun(&mut self) {
-        self.engine.note_audio_miss();
     }
 
     pub fn set_load_status_tx(&mut self, load_tx: Option<AudioLoadStatusSender>) {

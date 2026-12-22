@@ -212,7 +212,7 @@ fn an_output_underrun_reaches_cpu_guard_without_allocating() {
     let (_tx, rx) = event_queue();
     let mut source = EngineSource::new(rx, 44_100, AutoStartLoads::RASPBERRY_LATENCY);
     let (allocations, deallocations) = allocations_and_deallocations(|| {
-        source.note_output_underrun();
+        source.begin_output_callback(true);
     });
     assert_eq!((allocations, deallocations), (0, 0));
     assert_eq!(source.engine.audio_load_status().audio_misses, 1);
