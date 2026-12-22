@@ -14,7 +14,12 @@ $PiTarget = "pi@<PI_HOST>"
 
 The selected initramfs is not refreshed by default. Pass `-UpdateInitramfs` for
 an explicit OS or boot rebuild; the direct script accepts
-`--update-initramfs`. Provisioning removes the retired Raspberry animation hook
+`--update-initramfs`. It runs the whole provisioning as well, then rebuilds the
+initramfs for the kernel that `config.txt` selects with its
+`initramfs octessera/initrd.img-<kernel>` line, the way the image build names
+it, and copies it to that path, keeping the file it replaces as
+`initrd.img-<kernel>.bak` next to it. Without that line it stops before
+rebuilding anything. Provisioning removes the retired Raspberry animation hook
 and script before an explicit rebuild, so no board carries animation in its
 initramfs. The deployment script does not change OS configuration; it uploads
 the binary or source, restarts the service, and can tail its logs.

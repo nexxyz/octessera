@@ -145,7 +145,16 @@ fi
 exit 0
 EOF
 
-for fake in iw nmcli update-initramfs chown visudo apt-get; do
+cat > "$FAKE_BIN/update-initramfs" <<'EOF'
+#!/bin/sh
+echo "update-initramfs $*" >> "$FAKE_STATE/update-initramfs.log"
+if [ "${1:-}" = -c ] && [ "${2:-}" = -k ]; then
+  printf 'rebuilt %s\n' "$3" > "$SYSROOT/boot/initrd.img-$3"
+fi
+exit 0
+EOF
+
+for fake in iw nmcli chown visudo apt-get; do
   cat > "$FAKE_BIN/$fake" <<EOF
 #!/bin/sh
 echo "$fake \$*" >> "\$FAKE_STATE/$fake.log"
@@ -425,8 +434,29 @@ pass "idempotent second run exits 0"
 # 11. Explicit initramfs handling installs the current static hook inputs before refreshing the image.
 new_fixture
 run_provision explicit
+expect_rc "sc6-unselected" 1
+expect_err_match "sc6-unselected" "initramfs octessera/initrd.img-<kernel>"
+if [ -e "$FAKE_STATE/update-initramfs.log" ]; then
+  printf 'FAIL[sc6-unselected]: rebuilt an initramfs the boot config does not select\n' >&2
+  exit 1
+fi
+pass "explicit initramfs rebuild fails when the boot config selects no octessera initramfs"
+
+new_fixture
+mkdir -p "$FIXTURE/boot/firmware/octessera"
+printf 'initramfs octessera/initrd.img-6.1.0-test-rpi-v8 followkernel\n' >> "$FIXTURE/boot/firmware/config.txt"
+printf '%s\n' previous > "$FIXTURE/boot/firmware/octessera/initrd.img-6.1.0-test-rpi-v8"
+run_provision explicit
 expect_rc "sc6" 75
-assert_log_contains "sc6" "update-initramfs.log" "-u"
+assert_log_contains "sc6" "update-initramfs.log" "^update-initramfs -c -k 6.1.0-test-rpi-v8$"
+if ! printf 'rebuilt 6.1.0-test-rpi-v8\n' | cmp -s - "$FIXTURE/boot/firmware/octessera/initrd.img-6.1.0-test-rpi-v8"; then
+  printf 'FAIL[sc6]: the selected firmware initramfs is not the rebuilt one\n' >&2
+  exit 1
+fi
+if ! printf 'previous\n' | cmp -s - "$FIXTURE/boot/firmware/octessera/initrd.img-6.1.0-test-rpi-v8.bak"; then
+  printf 'FAIL[sc6]: the replaced firmware initramfs has no byte backup\n' >&2
+  exit 1
+fi
 assert_file "sc6" "$FIXTURE/etc/initramfs-tools/modules"
 assert_contains "sc6" "$FIXTURE/etc/initramfs-tools/modules" "^spi-bcm2835$"
 assert_contains "sc6" "$FIXTURE/etc/initramfs-tools/modules" "^spidev$"

@@ -405,7 +405,23 @@ if [ "$UPDATE_INITRAMFS" = "1" ]; then
     sudo install -d -m 0755 "$(target_path /etc/initramfs-tools)"
     grep -qxF "spi-bcm2835" "$(target_path /etc/initramfs-tools/modules)" || printf '%s\n' "spi-bcm2835" | sudo tee -a "$(target_path /etc/initramfs-tools/modules)" >/dev/null
     grep -qxF "spidev" "$(target_path /etc/initramfs-tools/modules)" || printf '%s\n' "spidev" | sudo tee -a "$(target_path /etc/initramfs-tools/modules)" >/dev/null
-    sudo update-initramfs -u
+    boot_initramfs=$(awk '$1 == "initramfs" && $2 ~ /^octessera\/initrd\.img-/ { print $2 }' "$BOOT_CONFIG")
+    if [ -z "$boot_initramfs" ] || [ "$(printf '%s\n' "$boot_initramfs" | wc -l)" -ne 1 ]; then
+        echo "Raspberry boot config must name exactly one initramfs octessera/initrd.img-<kernel>; not rebuilding the initramfs." >&2
+        exit 1
+    fi
+    kernel_release=${boot_initramfs#octessera/initrd.img-}
+    initramfs_build=$(target_path "/boot/initrd.img-$kernel_release")
+    initramfs_target="$(dirname "$BOOT_CONFIG")/$boot_initramfs"
+    sudo rm -f "$initramfs_build"
+    sudo update-initramfs -c -k "$kernel_release"
+    test -s "$initramfs_build"
+    if [ -f "$initramfs_target" ]; then
+        sudo cp "$initramfs_target" "$initramfs_target.bak"
+    fi
+    sudo cp "$initramfs_build" "$initramfs_target"
+    cmp -s "$initramfs_build" "$initramfs_target"
+    sync
 else
     echo "Skipping initramfs update; pass -UpdateInitramfs when an OS or boot change requires a rebuild."
 fi
