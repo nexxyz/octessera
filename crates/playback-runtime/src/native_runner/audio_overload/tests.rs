@@ -176,6 +176,20 @@ fn a_miss_of_the_old_sound_reported_after_a_sound_changing_load_does_not_pop_up(
 }
 
 #[test]
+fn a_sound_changing_load_closes_the_old_sounds_notice_that_came_in_the_same_turn() {
+    let mut device = device();
+    device.report(1);
+    assert_eq!(device.popup_text().as_deref(), Some(AUDIO_OVERLOAD_TEXT));
+    device.load_patch_with(|patch| {
+        patch["runtimeConfig"]["instruments"][0]["synth"]["amp"]["gainPct"] = json!(71);
+    });
+    assert_eq!(device.popup_text(), None);
+    device.settle();
+    device.report(1);
+    assert_eq!(device.popup_text().as_deref(), Some(AUDIO_OVERLOAD_TEXT));
+}
+
+#[test]
 fn after_the_popup_further_misses_send_the_runner_nothing_until_the_next_rearm() {
     let mut device = device();
     assert_eq!(device.report(1), 1);

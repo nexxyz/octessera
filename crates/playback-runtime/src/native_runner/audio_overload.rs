@@ -54,8 +54,21 @@ impl NativeRunner {
 
     /// A re-arm for a patch load that changes the sound or a CPU Guard change: it starts a new
     /// miss epoch, which the next full audio config carries to the engine, and the runtime counts
-    /// misses only once the engine reports it.
+    /// misses only once the engine reports it. A notice still up or queued is about what played
+    /// before, so it goes: a miss of the old sound can reach the runner in the same turn as the
+    /// load, when both came during one stall.
     pub(super) fn rearm_audio_overload_notice_with_engine_change(&mut self) {
+        self.display
+            .queued_notices
+            .retain(|notice| notice.title != AUDIO_OVERLOAD_TITLE);
+        if self
+            .display
+            .help_popup
+            .as_ref()
+            .is_some_and(|popup| popup.title == AUDIO_OVERLOAD_TITLE)
+        {
+            self.dismiss_help_popup();
+        }
         self.audio_revisions.miss_epoch += 1;
         self.display.audio_overload_notice = AudioOverloadNotice::Rearmed(
             AudioOverloadRearm::AtEpoch(self.audio_revisions.miss_epoch),

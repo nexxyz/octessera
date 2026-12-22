@@ -286,7 +286,9 @@ Live Show Mode > End, MIDI port rows, and Bluetooth rows run without confirmatio
   change, from the menu or from a System load) opens the `Audio Overload` popup, once, not on
   every miss; a miss already reported before the load does not open it afterwards, one after it
   does. It is a scrollable notice like `Loaded leniently`: the main encoder scrolls it, Main or
-  Back closes it, and playback and the grid keep going. On `Weak` or `Medium` its body reads
+  Back closes it, and playback and the grid keep going. A patch load that changes the sound, or
+  a CPU Guard change, closes one still up, since it was about what played before. On `Weak` or
+  `Medium` its body reads
   `CPU limit reached, so the quietest notes were cut. Try fewer effects or notes at once, or System > Audio > CPU Guard > Strong to cut earlier.`
   On `Strong` it reads `CPU limit reached, so the quietest notes were cut. Try fewer effects or notes at once, or lower Max Voices in Shape > I1-I8.`
   On `Max 32`, `Max 64` or `Off`, which cut nothing for the miss, it reads
