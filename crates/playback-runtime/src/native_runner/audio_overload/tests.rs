@@ -208,28 +208,42 @@ fn a_cpu_guard_change_and_back_that_the_engine_takes_as_one_config_still_pops_up
 }
 
 #[test]
-fn a_config_the_engine_never_takes_stops_the_wait_after_a_while() {
+fn a_config_that_fails_to_prepare_rearms_for_what_plays_now() {
     let mut device = device();
     device.report(1);
     device.press_main();
     device.pick("sound.voiceStealingMode", 1);
     device.runtime_takes_rearm();
-    device.engine_drops_queued_configs();
-    let start = Instant::now();
-    device.report_at(2, start);
-    device.report_at(3, start + Duration::from_secs(5));
-    assert_eq!(device.popup_text(), None, "still waiting for the engine");
-    device.report_at(3, start + Duration::from_secs(11));
+    device.report(2);
+    device.prep_fails_the_queued_configs();
+    device.report(2);
     assert_eq!(
         device.popup_text(),
         None,
         "the misses seen by then are dropped"
     );
-    device.report_at(4, start + Duration::from_secs(12));
+    device.report(3);
     assert_eq!(
         device.popup_text().as_deref(),
         Some(AUDIO_OVERLOAD_STRONG_TEXT)
     );
+}
+
+#[test]
+fn a_new_engine_ends_the_wait_for_the_epoch_its_old_one_never_took() {
+    let mut device = device();
+    device.press_main();
+    device.pick("sound.voiceStealingMode", 1);
+    device.settle();
+    device.report(0);
+    device.pick("sound.voiceStealingMode", -1);
+    device.runtime_takes_rearm();
+    device.report(2);
+    device.engine_restarts();
+    device.report(0);
+    assert_eq!(device.popup_text(), None);
+    device.report(1);
+    assert_eq!(device.popup_text().as_deref(), Some(AUDIO_OVERLOAD_TEXT));
 }
 
 #[test]

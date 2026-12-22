@@ -33,6 +33,10 @@ impl NativeAudioConfigRevisions {
         unqueued.then_some(self.revision)
     }
 
+    pub(super) fn is_last_queued(&self, revision: u64) -> bool {
+        self.queued == Some(revision)
+    }
+
     pub(super) fn commit(&mut self, revision: u64) {
         self.revision = revision;
     }

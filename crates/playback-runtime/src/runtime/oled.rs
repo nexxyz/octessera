@@ -224,7 +224,7 @@ impl PlaybackRuntime {
         metrics: RuntimePresentationMetrics,
         now: Instant,
     ) -> RuntimeIngest {
-        self.observe_audio_misses(metrics.audio_misses, metrics.audio_miss_epoch, now);
+        self.observe_audio_misses(metrics.audio_misses, metrics.audio_miss_epoch);
         let mut output = RuntimeIngest::default();
         if std::mem::take(&mut self.audio_miss_unshown) {
             output.follow_ups.push(audio_overload_message());
@@ -245,7 +245,7 @@ impl PlaybackRuntime {
         metrics: RuntimePresentationMetrics,
         now: Instant,
     ) -> bool {
-        self.observe_audio_misses(metrics.audio_misses, metrics.audio_miss_epoch, now);
+        self.observe_audio_misses(metrics.audio_misses, metrics.audio_miss_epoch);
         let normalized = self.oled.normalize_metrics(metrics, now);
         if normalized == self.oled.normalized_metrics {
             return self.audio_miss_unshown;
@@ -256,31 +256,19 @@ impl PlaybackRuntime {
 
     /// A new epoch, or a count that went down as a new engine's does, counts from 0; one miss
     /// past what the notice waits for reaches the runner, once until the next re-arm. A watch for
-    /// an epoch counts from the engine's reaching it, or, should its config never apply (failed
-    /// or rejected), from the count `ENGINE_EPOCH_WAIT` after the first status that came without.
-    fn observe_audio_misses(&mut self, misses: u32, epoch: u64, now: Instant) {
-        let new_epoch = epoch != self.audio_miss_epoch || misses < self.audio_misses;
+    /// an epoch counts from 0 once the engine reports it, or once a new engine, which counts from
+    /// epoch 0 until its first config, takes the place of the one it waited on.
+    fn observe_audio_misses(&mut self, misses: u32, epoch: u64) {
+        let new_engine = epoch < self.audio_miss_epoch
+            || (epoch == self.audio_miss_epoch && misses < self.audio_misses);
+        let new_epoch = new_engine || epoch != self.audio_miss_epoch;
         self.audio_misses = misses;
         self.audio_miss_epoch = epoch;
         let above = match self.audio_miss_watch {
             AudioMissWatch::Sent => return,
-            AudioMissWatch::Epoch { epoch: wanted, .. } if epoch >= wanted => 0,
-            AudioMissWatch::Epoch {
-                epoch: wanted,
-                since: None,
-            } => {
-                self.audio_miss_watch = AudioMissWatch::Epoch {
-                    epoch: wanted,
-                    since: Some(now),
-                };
-                return;
-            }
-            AudioMissWatch::Epoch {
-                since: Some(since), ..
-            } if now.saturating_duration_since(since) < ENGINE_EPOCH_WAIT => return,
-            AudioMissWatch::Epoch { .. } => misses,
+            AudioMissWatch::Epoch(wanted) if epoch < wanted && !new_engine => return,
             AudioMissWatch::Above(above) if !new_epoch => above,
-            AudioMissWatch::Above(_) => 0,
+            AudioMissWatch::Epoch(_) | AudioMissWatch::Above(_) => 0,
         };
         if misses > above {
             self.audio_miss_watch = AudioMissWatch::Sent;
@@ -298,24 +286,19 @@ impl PlaybackRuntime {
         };
         self.audio_miss_watch = match rearm {
             AudioOverloadRearm::Now => AudioMissWatch::Above(self.audio_misses),
-            AudioOverloadRearm::AtEpoch(epoch) => AudioMissWatch::Epoch { epoch, since: None },
+            AudioOverloadRearm::AtEpoch(epoch) => AudioMissWatch::Epoch(epoch),
         };
         self.audio_miss_unshown = false;
     }
 }
-
-/// How long a re-arm waits for the engine to report its epoch before it counts what it has:
-/// longer than any config takes to prepare and apply, including a patch's samples.
-const ENGINE_EPOCH_WAIT: Duration = Duration::from_secs(10);
 
 /// What the Audio Overload notice waits for since it last re-armed.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum AudioMissWatch {
     /// A count past this one in the engine's current epoch.
     Above(u32),
-    /// The miss epoch of the patch load or CPU Guard change the re-arm came with, and when the
-    /// first status without it arrived.
-    Epoch { epoch: u64, since: Option<Instant> },
+    /// The miss epoch of the patch load or CPU Guard change the re-arm came with.
+    Epoch(u64),
     /// The miss reached the runner; nothing more until the next re-arm.
     Sent,
 }

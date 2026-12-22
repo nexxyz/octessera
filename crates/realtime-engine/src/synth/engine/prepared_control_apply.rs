@@ -20,8 +20,10 @@ impl SynthEngine {
             let PreparedAudioConfig {
                 instruments,
                 sample_banks,
+                miss_epoch,
                 ..
             } = prepared;
+            self.follow_audio_miss_epoch(miss_epoch);
             return retired_rejected_instruments(instruments, sample_banks);
         }
         let PreparedAudioConfig {

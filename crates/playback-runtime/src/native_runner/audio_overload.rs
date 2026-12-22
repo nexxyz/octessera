@@ -2,7 +2,7 @@
 //! Mode change pops up a note, once: what CPU Guard cut, or that it would have cut.
 use super::{NativeHelpPopup, NativeRunner};
 use crate::oled_frame::{wrap_text, MENU_BODY_RECT};
-use crate::AudioOverloadRearm;
+use crate::{AudioOverloadRearm, RuntimeErrorDomain, RuntimeOperation, RuntimeStoreResult};
 use realtime_engine::synth::VoiceStealingMode;
 
 const AUDIO_OVERLOAD_TITLE: &str = "Audio Overload";
@@ -60,6 +60,31 @@ impl NativeRunner {
         self.display.audio_overload_notice = AudioOverloadNotice::Rearmed(
             AudioOverloadRearm::AtEpoch(self.audio_revisions.miss_epoch),
         );
+    }
+
+    /// The last full audio config queued failed to prepare or apply, so the engine never takes
+    /// the miss epoch the runtime may wait for: the notice re-arms for what plays now. A failed
+    /// config that a newer one replaces needs nothing, as the newer one carries the epoch too.
+    pub(super) fn follow_audio_config_failure(&mut self, result: &RuntimeStoreResult) {
+        let (result, revision) = match result {
+            RuntimeStoreResult::Identified {
+                result, revision, ..
+            } => (result.as_ref(), *revision),
+            result => (result, None),
+        };
+        let RuntimeStoreResult::RuntimeFailure { error } = result else {
+            return;
+        };
+        let Some(revision) = revision.or(error.revision) else {
+            return;
+        };
+        if error.domain == RuntimeErrorDomain::Audio
+            && error.operation == RuntimeOperation::AudioCommand
+            && self.audio_revisions.is_last_queued(revision)
+            && self.display.audio_overload_notice != AudioOverloadNotice::Shown
+        {
+            self.rearm_audio_overload_notice();
+        }
     }
 
     /// How the notice re-armed since the runtime last asked, so a miss of what played before
