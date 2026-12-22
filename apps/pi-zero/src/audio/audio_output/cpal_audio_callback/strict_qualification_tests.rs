@@ -1,15 +1,13 @@
 //! The strict callback's RT placement qualification: it runs once before the first sample,
 //! a failure or a timeout silences the stream for good, and neither allocates.
-use super::tests::count_allocations_and_deallocations;
-use super::{fill_callback_with_scheduler, AudioStreamHealth, CallbackSource};
+use super::allocation_counter::count_allocations_and_deallocations;
+use super::{fill_callback_with_scheduler, AudioStreamHealth, CallbackSource, LIMITS};
 use crate::audio_priority::{
     install_blocked_test_scheduling, install_test_scheduling, CallbackSchedulingHandle, CpuMask,
     InjectedSchedulingOutcomes, SchedulingFailureStage, SchedulingSyscall,
 };
 use crate::audio_stream_health::AudioStreamStatus;
-use realtime_engine::synth::AutoStartLoads;
 use rodio_engine_source::event_queue;
-const LIMITS: AutoStartLoads = AutoStartLoads::RASPBERRY_LATENCY;
 
 #[test]
 fn strict_callback_qualifies_before_consuming_the_first_sample_and_only_once() {

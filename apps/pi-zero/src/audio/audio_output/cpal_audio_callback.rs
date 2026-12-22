@@ -264,6 +264,12 @@ fn float_to_i16(value: f32) -> i16 {
 }
 
 #[cfg(test)]
+const LIMITS: realtime_engine::synth::AutoStartLoads =
+    realtime_engine::synth::AutoStartLoads::RASPBERRY_LATENCY;
+
+#[cfg(test)]
+mod allocation_counter;
+#[cfg(test)]
 mod mirror_tests;
 #[cfg(test)]
 mod panic_tests;
