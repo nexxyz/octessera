@@ -2,9 +2,9 @@ use super::canonical::{
     array_field, behavior_field, bool_field, enum_field, enum_value, object_field, object_value,
     signed_field, string_field, unsigned_field,
 };
-use super::instruments::{validate_tile_level, validate_velocity_levels};
 use super::mapping_bindings::{validate_mapping, validate_slot_field};
 use super::modulation::validate_layer_modulation;
+use super::voice_fields::{validate_tile_level, validate_velocity_levels};
 use super::Value;
 use crate::native_runner::behavior_settings::is_behavior_block;
 use crate::native_runner::delay_stamps::{DELAY_STAMP_COUNT, MAX_RETRIGGER_COUNT};

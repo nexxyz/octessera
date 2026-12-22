@@ -4,7 +4,7 @@ use super::super::voice_param_rows::DRUM_VOICE_ROWS;
 use super::canonical::{
     array_field, bool_field, enum_field, object_field, object_value, signed_field, unsigned_field,
 };
-use super::instruments::{
+use super::voice_fields::{
     validate_amp, validate_note_gate, validate_rows, validate_tile_level, validate_velocity_levels,
     validate_voice_shaping,
 };

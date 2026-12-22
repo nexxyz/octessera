@@ -12,10 +12,12 @@ mod mixer_fx;
 mod modulation;
 mod orchestration;
 mod scalar;
+mod voice_fields;
 
-pub(super) use instruments::{FILTER_TYPES, OSC_WAVEFORMS};
+pub(super) use instruments::OSC_WAVEFORMS;
 pub use mixer_fx::is_valid_fx_string_param;
 pub(super) use modulation::validate_canonical_lfo_bank_shape;
+pub(super) use voice_fields::FILTER_TYPES;
 
 pub(super) fn validate_config_payload(payload: &Value) -> Result<(), String> {
     let object = payload
