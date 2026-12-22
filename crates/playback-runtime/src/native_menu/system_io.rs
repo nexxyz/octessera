@@ -4,6 +4,7 @@ use super::{
 };
 use crate::native_runner::system_scalars::MASTER_VOLUME_PCT;
 use crate::native_runner::{MidiSendInstruments, UsbDataRole};
+use realtime_engine::synth::VoiceStealingMode;
 
 pub(super) const MIDI_HOST_LABEL: &str = "MIDI Host";
 pub(super) const USB_MIDI_KEY: &str = "usb.midiOutEnabled";
@@ -41,28 +42,12 @@ pub(super) fn audio_group(config: &NativeMenuConfig, host_role: bool) -> NativeM
             ),
         ));
     }
+    let cpu_guard_modes = VoiceStealingMode::ALL.map(VoiceStealingMode::wire_name);
     children.push(enum_item(
         "CPU Guard",
         "sound.voiceStealingMode",
-        vec![
-            "fixed32",
-            "fixed64",
-            "auto-soft",
-            "auto-balanced",
-            "auto-hard",
-            "none",
-        ],
-        selected_index(
-            &[
-                "fixed32",
-                "fixed64",
-                "auto-soft",
-                "auto-balanced",
-                "auto-hard",
-                "none",
-            ],
-            config.voice_stealing_mode.wire_name(),
-        ),
+        cpu_guard_modes.to_vec(),
+        selected_index(&cpu_guard_modes, config.voice_stealing_mode.wire_name()),
     ));
     let engine_children = vec![
         enum_item(

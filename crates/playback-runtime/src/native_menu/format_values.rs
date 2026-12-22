@@ -1,5 +1,6 @@
 use crate::native_runner::timing_rows::{timing_row_label, TimingSection};
 use fx_values::{format_fx_slot_param, format_play_fx_param};
+use realtime_engine::synth::VoiceStealingMode;
 
 mod fx_values;
 
@@ -129,15 +130,8 @@ fn display_value_text(key: &str, raw: String) -> String {
         };
     }
     if key == "sound.voiceStealingMode" {
-        return match raw.as_str() {
-            "fixed32" => "Max 32".into(),
-            "fixed64" => "Max 64".into(),
-            "auto-soft" => "Weak".into(),
-            "auto-balanced" => "Medium".into(),
-            "auto-hard" => "Strong".into(),
-            "none" => "Off".into(),
-            _ => raw,
-        };
+        return VoiceStealingMode::from_wire_name(&raw)
+            .map_or(raw, |mode| cpu_guard_label(mode).into());
     }
     if raw == "0" && zero_means_off(key) {
         return "Off".into();
@@ -314,6 +308,18 @@ fn enum_display_label(key: &str, raw: &str) -> Option<&'static str> {
 }
 
 /// An instrument type's display name, also its auto label.
+/// What the CPU Guard row shows for `mode`.
+fn cpu_guard_label(mode: VoiceStealingMode) -> &'static str {
+    match mode {
+        VoiceStealingMode::Fixed32 => "Max 32",
+        VoiceStealingMode::Fixed64 => "Max 64",
+        VoiceStealingMode::AutoSoft => "Weak",
+        VoiceStealingMode::AutoBalanced => "Medium",
+        VoiceStealingMode::AutoHard => "Strong",
+        VoiceStealingMode::None => "Off",
+    }
+}
+
 pub(crate) fn instrument_kind_label(kind: &str) -> &'static str {
     match kind {
         "synth" => "Synth",

@@ -29,7 +29,9 @@ impl NativeRunner {
         let text = match self.voice_stealing_mode {
             VoiceStealingMode::AutoSoft | VoiceStealingMode::AutoBalanced => AUDIO_OVERLOAD_TEXT,
             VoiceStealingMode::AutoHard => AUDIO_OVERLOAD_STRONG_TEXT,
-            _ => AUDIO_OVERLOAD_UNGUARDED_TEXT,
+            VoiceStealingMode::Fixed32 | VoiceStealingMode::Fixed64 | VoiceStealingMode::None => {
+                AUDIO_OVERLOAD_UNGUARDED_TEXT
+            }
         };
         self.show_load_notice(NativeHelpPopup {
             title: AUDIO_OVERLOAD_TITLE.into(),

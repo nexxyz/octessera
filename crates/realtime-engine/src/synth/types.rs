@@ -73,13 +73,14 @@ pub enum VoiceStealingMode {
 }
 
 impl VoiceStealingMode {
+    /// Every mode, in the CPU Guard row's order.
     pub const ALL: [Self; 6] = [
-        Self::None,
         Self::Fixed32,
         Self::Fixed64,
         Self::AutoSoft,
         Self::AutoBalanced,
         Self::AutoHard,
+        Self::None,
     ];
 
     pub const fn wire_name(self) -> &'static str {
