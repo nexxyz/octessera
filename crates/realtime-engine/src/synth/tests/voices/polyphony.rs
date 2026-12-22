@@ -155,8 +155,14 @@ fn cpu_guard_auto_sheds_sampler_voices_under_load() {
         }
     }
     engine.render_through_steal_fades();
-    assert!(sounding_total(&engine) <= (SYNTH_VOICE_LANE_CAPACITY as f32 * 0.45).round() as usize);
-    assert!(engine.profile_snapshot().cumulative_voice_steals > 0);
+    let played = (INSTRUMENT_SLOT_COUNT - 2) * SLOT_MAX_VOICES_DEFAULT;
+    let budget = engine.audio_load_status().voice_budget;
+    assert!(budget < played);
+    assert_eq!(sounding_total(&engine), budget);
+    assert_eq!(
+        engine.profile_snapshot().cumulative_voice_steals,
+        (played - budget) as u64
+    );
 }
 
 /// The routing-tree callback only finishes blocks the workers rendered, so CPU Guard Auto follows

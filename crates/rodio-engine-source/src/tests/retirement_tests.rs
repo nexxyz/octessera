@@ -111,6 +111,8 @@ pub(super) fn sample_bank(value: f32) -> SampleBankConfig {
 pub(super) const FULL_POOL_NOTES_PER_SLOT: usize =
     SAMPLE_VOICE_LANE_CAPACITY / INSTRUMENT_SLOT_COUNT;
 
+/// Every sample lane sounding, rendered offline so a slow block on a busy machine is no load for
+/// CPU Guard and cuts none.
 pub(super) fn full_sample_source() -> (
     EngineEventSender,
     EngineSource,
@@ -118,6 +120,7 @@ pub(super) fn full_sample_source() -> (
 ) {
     let (tx, rx) = event_queue();
     let (mut source, retired_rx) = EngineSource::with_test_retirement_receiver(rx, 44_100);
+    source.set_renders_offline();
     warm_source(&mut source);
     tx.send(EngineEvent::SetPreparedAudioConfig {
         generation: 0,

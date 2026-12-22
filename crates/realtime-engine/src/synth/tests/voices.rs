@@ -1,7 +1,7 @@
 use super::*;
 use crate::synth::{
     prepare_instrument_slot_config, MomentaryFxTarget, VoiceStealingMode,
-    SAMPLE_VOICE_LANE_CAPACITY, SLOT_MAX_VOICES_DEFAULT, SYNTH_VOICE_LANE_CAPACITY,
+    SAMPLE_VOICE_LANE_CAPACITY, SLOT_MAX_VOICES_DEFAULT,
 };
 use serde_json::json;
 use std::collections::BTreeMap;
