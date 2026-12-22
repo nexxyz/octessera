@@ -178,6 +178,7 @@ fn a_termination_signal_writes_the_coalesced_autosave_before_the_loop_ends() {
         &mut InterruptedBoard,
     )
     .unwrap();
+    crate::pi_store_test_support::wait_for_store_worker(&adapter.core.platform_service);
 
     let saved: Value = serde_json::from_slice(&std::fs::read(&default_path).unwrap()).unwrap();
     assert_eq!(saved, edited);
@@ -354,6 +355,7 @@ fn a_deferred_menu_edit_pending_at_exit_is_in_the_default_patch_on_disk() {
         &mut runner,
         &mut adapter,
     );
+    crate::pi_store_test_support::wait_for_store_worker(&adapter.core.platform_service);
 
     let saved: Value = serde_json::from_slice(&std::fs::read(&default_path).unwrap()).unwrap();
     assert_eq!(layer_name(&saved), layer_name(&runner_patch(&runner)));
@@ -380,6 +382,7 @@ fn a_deferred_menu_edit_still_lands_at_exit_while_a_power_request_is_pending() {
         &mut runner,
         &mut adapter,
     );
+    crate::pi_store_test_support::wait_for_store_worker(&adapter.core.platform_service);
 
     let saved: Value = serde_json::from_slice(&std::fs::read(&default_path).unwrap()).unwrap();
     assert_eq!(layer_name(&saved), layer_name(&runner_patch(&runner)));
@@ -427,6 +430,7 @@ fn a_termination_signal_applies_a_deferred_menu_edit_and_saves_it() {
         &mut InterruptedBoard,
     )
     .unwrap();
+    crate::pi_store_test_support::wait_for_store_worker(&adapter.core.platform_service);
 
     assert!(!runner.menu_work_pending());
     let saved: Value = serde_json::from_slice(&std::fs::read(&default_path).unwrap()).unwrap();
@@ -475,6 +479,7 @@ fn a_lost_audio_stream_writes_the_coalesced_autosave_before_the_loop_fails() {
         &inputs,
         &mut LostStreamBoard,
     );
+    crate::pi_store_test_support::wait_for_store_worker(&adapter.core.platform_service);
 
     assert_eq!(result, Err("required Jack audio stream faulted".into()));
     let saved: Value = serde_json::from_slice(&std::fs::read(&default_path).unwrap()).unwrap();
