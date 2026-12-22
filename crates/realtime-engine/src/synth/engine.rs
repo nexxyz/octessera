@@ -153,6 +153,7 @@ mod voice_budget;
 mod voice_lane_allocation_tests;
 #[cfg(test)]
 mod voice_limit_tests;
+mod voice_steal;
 
 pub use momentary_fx_voice::{
     CrushParams, DubThrowParams, FreezeParams, OctaveSweepParams, PitchShiftParams, ReverseParams,
