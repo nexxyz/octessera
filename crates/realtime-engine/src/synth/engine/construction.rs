@@ -14,6 +14,7 @@ impl SynthEngine {
         Self {
             sample_rate,
             sample_clock: 0,
+            idle_frames: 0,
             slot_kind: [InstrumentKind::Synth; INSTRUMENT_SLOT_COUNT],
             instruments: [default; INSTRUMENT_SLOT_COUNT],
             drum_voices: [DrumConfig::default().voices; INSTRUMENT_SLOT_COUNT],

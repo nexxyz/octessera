@@ -62,7 +62,7 @@ pub(super) struct AutoVoiceBudget {
 
 /// One block's reading: the load, which already counts this block's own, the settled load the
 /// budget grows back by, the start load of the mode, the voices sounding, and the engine's
-/// sample clock and rate.
+/// sample clock, counting the blocks skipped while idle, and rate.
 #[derive(Clone, Copy, Debug)]
 pub(super) struct AutoBudgetReading {
     pub(super) load: f32,

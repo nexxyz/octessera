@@ -352,6 +352,7 @@ impl EngineSource {
 
     fn refill_inline(&mut self) {
         if self.engine.is_idle() {
+            self.engine.skip_idle_block(self.block_frames);
             self.buf.resize(self.block_frames * OUTPUT_CHANNELS, 0.0);
             self.buf.fill(0.0);
             self.left_buf.clear();
@@ -490,3 +491,6 @@ mod e2e_tests;
 
 #[cfg(test)]
 mod generation_tests;
+
+#[cfg(test)]
+mod idle_budget_tests;

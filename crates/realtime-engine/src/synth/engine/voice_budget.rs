@@ -211,7 +211,7 @@ impl SynthEngine {
             settled_load,
             start,
             sounding: self.sounding_voices(),
-            clock: self.sample_clock,
+            clock: self.sample_clock + self.idle_frames,
             sample_rate: self.sample_rate,
         });
         self.enforce_global_voice_budget();
@@ -231,10 +231,16 @@ impl SynthEngine {
             settled_load,
             start,
             sounding: self.sounding_voices(),
-            clock: self.sample_clock,
+            clock: self.sample_clock + self.idle_frames,
             sample_rate: self.sample_rate,
         });
         self.enforce_global_voice_budget();
+    }
+
+    /// The inline output skipped a block because the engine is idle: Auto's holds still count
+    /// it, so a cut budget grows back through silence as it does while notes sound.
+    pub fn skip_idle_block(&mut self, frames: usize) {
+        self.idle_frames = self.idle_frames.saturating_add(frames as u64);
     }
 
     /// A CPU Guard change starts Auto from the whole pool and the mode's own start load.

@@ -224,6 +224,9 @@ pub(in crate::synth) const FREEZE_INJECT_MS: u32 = momentary_fx_voice::FREEZE_IN
 pub struct SynthEngine {
     sample_rate: u32,
     sample_clock: u64,
+    /// The frames the inline output skipped while the engine was idle: CPU Guard Auto's holds
+    /// count them with the sample clock, so the budget recovers through silence.
+    idle_frames: u64,
     slot_kind: [InstrumentKind; INSTRUMENT_SLOT_COUNT],
     instruments: [SynthConfig; INSTRUMENT_SLOT_COUNT],
     drum_voices: [[DrumVoiceConfig; 8]; INSTRUMENT_SLOT_COUNT],

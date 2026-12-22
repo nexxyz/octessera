@@ -157,3 +157,18 @@ fn a_miss_inside_a_later_miss_hold_still_teaches_under_its_own_load() {
         "the third miss taught 0.62, under the second miss's 0.66"
     );
 }
+#[test]
+fn a_cut_budget_grows_back_through_silence() {
+    let mut engine = held_32(VoiceStealingMode::AutoBalanced, 0.5);
+    engine.note_audio_miss();
+    assert_eq!(engine.audio_load_status().voice_budget, 28);
+    engine.all_notes_off();
+    while !engine.is_idle() {
+        render(&mut engine, 1);
+    }
+    for _ in 0..(20 * 48_000 / 128) {
+        engine.skip_idle_block(128);
+        engine.set_runtime_load_ratio(0.0);
+    }
+    assert_eq!(engine.audio_load_status().voice_budget, VOICE_POOL);
+}
