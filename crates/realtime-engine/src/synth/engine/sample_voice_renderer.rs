@@ -47,7 +47,14 @@ fn render_sample_voice_frame_once(
             &mut cursor,
             filter,
             sample_rate,
-        );
+        )
+        .or_else(|| {
+            if !voice.active {
+                return None;
+            }
+            voice.declick.begin_fade();
+            shape_sample_voice_frame(voice, 0.0, filter, sample_rate)
+        });
         voice.buffer = Some(buffer);
         sample
     } else {
@@ -59,7 +66,8 @@ fn render_sample_voice_frame_once(
 }
 
 /// One frame of a voice whose buffer `view` reads toward `filter`; the voice's own buffer is out
-/// meanwhile.
+/// meanwhile. A one-shot that runs out of data under a closed filter stays active for its filter
+/// tail.
 #[inline(always)]
 fn render_sample_voice_frame_with<I: SampleInterpolation>(
     voice: &mut SampleVoice,
@@ -68,7 +76,6 @@ fn render_sample_voice_frame_with<I: SampleInterpolation>(
     filter: SampleFilterTarget,
     sample_rate: u32,
 ) -> Option<f32> {
-    let SampleFilterTarget { q, cutoff_hz } = filter;
     if !voice.active {
         return None;
     }
@@ -78,9 +85,20 @@ fn render_sample_voice_frame_with<I: SampleInterpolation>(
     }
     let step = voice.bent_step();
     let Some(sample) = cursor.read::<I>(view, &mut voice.pos, step) else {
-        voice.active = false;
+        voice.active = !voice.filt.is_open();
         return None;
     };
+    shape_sample_voice_frame(voice, sample, filter, sample_rate)
+}
+
+#[inline(always)]
+fn shape_sample_voice_frame(
+    voice: &mut SampleVoice,
+    sample: f32,
+    filter: SampleFilterTarget,
+    sample_rate: u32,
+) -> Option<f32> {
+    let SampleFilterTarget { q, cutoff_hz } = filter;
     let amp = if voice.shape.is_static() {
         let cutoff = voice.shape.static_cutoff(cutoff_hz, sample_rate);
         voice
@@ -116,22 +134,57 @@ pub(super) fn render_sample_voice_block(
     };
     let release = voice.shape.release_frame_in_block(frames);
     let split = release.map_or(frames, |release| release.max(lead));
-    let mut rendered =
-        lead + render_sample_source_block(voice, split - lead, sample_rate, &mut samples[lead..]);
+    let (played, mut tail_from) =
+        render_sample_segment(voice, split - lead, sample_rate, &mut samples[lead..]);
+    let mut rendered = lead + played;
+    tail_from = tail_from.map(|tail| lead + tail);
     if release.is_some() {
         voice.shape.begin_pending_release(sample_rate);
-        rendered +=
-            render_sample_source_block(voice, frames - split, sample_rate, &mut samples[split..]);
+        let (played, tail) =
+            render_sample_segment(voice, frames - split, sample_rate, &mut samples[split..]);
+        rendered += played;
+        tail_from = tail_from.or(tail.map(|tail| split + tail));
     }
-    let Some(faded) = voice.declick.finish_block(
-        &mut voice.last_output,
-        &mut samples[..rendered],
-        sample_rate,
-    ) else {
+    let (head, tail) = samples[..rendered].split_at_mut(tail_from.unwrap_or(rendered));
+    let mut faded = voice
+        .declick
+        .finish_block(&mut voice.last_output, head, sample_rate);
+    if faded.is_none() && tail_from.is_some() {
+        voice.declick.begin_fade();
+        faded = voice
+            .declick
+            .finish_block(&mut voice.last_output, tail, sample_rate)
+            .map(|faded| head.len() + faded);
+    }
+    let Some(faded) = faded else {
         return rendered;
     };
     voice.active = false;
     faded
+}
+
+/// Renders a segment, then the filter tail of a one-shot whose data ran out in it: the filter
+/// rings on into silence while the steal fade, begun where the tail starts, ends the voice.
+fn render_sample_segment(
+    voice: &mut SampleVoice,
+    frames: usize,
+    sample_rate: u32,
+    samples: &mut [f32],
+) -> (usize, Option<usize>) {
+    let played = render_sample_source_block(voice, frames, sample_rate, samples);
+    if !voice.active || played == frames {
+        return (played, None);
+    }
+    let filter = SampleFilterTarget::of(voice);
+    let mut rendered = played;
+    for sample in &mut samples[played..frames] {
+        let Some(value) = shape_sample_voice_frame(voice, 0.0, filter, sample_rate) else {
+            break;
+        };
+        *sample = value;
+        rendered += 1;
+    }
+    (rendered, Some(played))
 }
 
 fn render_sample_source_block(
@@ -148,8 +201,12 @@ fn render_sample_source_block(
         return 0;
     };
     let buffer_frames = buffer.samples.len();
-    if buffer_frames == 0 || voice.pos >= buffer_frames as f64 {
+    if buffer_frames == 0 {
         voice.active = false;
+        return 0;
+    }
+    if voice.pos >= buffer_frames as f64 {
+        voice.active = !voice.filt.is_open();
         return 0;
     }
     if voice.bent_step() == 1.0 && voice.pos.fract() == 0.0 {
@@ -213,7 +270,8 @@ fn render_source_block_with<I: SampleInterpolation>(
         step: voice.bent_step(),
         gain: voice.gain,
     };
-    let (rendered_frames, ended) = if voice.filt.is_open() {
+    let open = voice.filt.is_open();
+    let (rendered_frames, ended) = if open {
         read.frames::<I>(
             &mut cursor,
             &mut voice.pos,
@@ -230,7 +288,7 @@ fn render_source_block_with<I: SampleInterpolation>(
         )
     };
     voice.cursor = cursor.into_loop();
-    if ended {
+    if ended && open {
         voice.active = false;
     }
     rendered_frames

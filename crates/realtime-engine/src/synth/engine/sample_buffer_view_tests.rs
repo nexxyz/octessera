@@ -72,7 +72,7 @@ fn prepared_sample_view_preserves_exact_last_frame_and_mid_block_completion() {
         assert_eq!(actual.to_bits(), expected.to_bits());
     }
     assert_eq!(block.pos.to_bits(), 3.0_f64.to_bits());
-    assert!(!block.active);
+    assert!(block.active && block.declick.is_fading());
     assert_eq!(block.filt, scalar.filt);
 }
 
@@ -152,9 +152,18 @@ fn render_scalar(voice: &mut SampleVoice, frames: usize) -> (Vec<f32>, Vec<bool>
     let mut output = vec![0.0; frames];
     let mut active = vec![false; frames];
     for frame in 0..frames {
-        if let Some(sample) = render_sample_voice_frame(voice, SAMPLE_RATE) {
+        let Some(sample) = render_sample_voice_frame(voice, SAMPLE_RATE) else {
+            continue;
+        };
+        if let Some(sample) =
+            voice
+                .declick
+                .finish_frame(&mut voice.last_output, sample, SAMPLE_RATE)
+        {
             output[frame] = sample;
             active[frame] = true;
+        } else {
+            voice.active = false;
         }
     }
     (output, active)

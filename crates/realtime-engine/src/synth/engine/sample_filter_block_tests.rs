@@ -62,6 +62,44 @@ fn prepared_sample_block_preserves_end_of_buffer_mid_block() {
 }
 
 #[test]
+fn a_resonant_one_shot_fades_its_filter_ringing_out_when_the_sample_ends() {
+    let samples: Vec<f32> = (0..2_000)
+        .map(|frame| if frame % 160 < 80 { 0.6 } else { -0.6 })
+        .collect();
+    for (env_amount_pct, step, block_frames) in [(0.0, 1.0, 128), (0.0, 0.75, 50), (50.0, 1.0, 37)]
+    {
+        let mut voice = sample_voice(samples.clone(), 1, 0.0, step, 150.0, 70.0);
+        voice.shape = super::sample_voice_shape::SampleVoiceShape::start(
+            &crate::synth::SampleShapeConfig {
+                filter_env_amount_pct: env_amount_pct,
+                ..crate::synth::SampleShapeConfig::default()
+            },
+            0.0,
+            SAMPLE_RATE,
+        );
+        let (mut last, mut peak) = (0.0_f32, 0.0_f32);
+        let mut blocks = 0;
+        while voice.active {
+            let mut output = vec![0.0; block_frames];
+            let rendered =
+                render_sample_voice_block(&mut voice, block_frames, SAMPLE_RATE, &mut output);
+            if let Some(sample) = output[..rendered].last() {
+                last = *sample;
+            }
+            peak = output
+                .iter()
+                .fold(peak, |peak, sample| peak.max(sample.abs()));
+            blocks += 1;
+            assert!(blocks * block_frames < 4_000, "the voice never ended");
+        }
+        assert!(
+            last.abs() < peak / 64.0,
+            "env {env_amount_pct} step {step}: ended on {last}, peak {peak}"
+        );
+    }
+}
+
+#[test]
 fn prepared_filter_coefficients_affect_the_first_next_block_frame() {
     let initial = sample_voice(vec![1.0, 0.0, 0.0, 0.0], 1, 0.0, 1.0, 18_000.0, 20.0);
     let mut changed = initial.clone();
@@ -134,9 +172,18 @@ fn render_scalar(voice: &mut SampleVoice, frames: usize) -> (Vec<f32>, Vec<bool>
     let mut output = vec![0.0; frames];
     let mut active = vec![false; frames];
     for frame in 0..frames {
-        if let Some(sample) = render_sample_voice_frame(voice, SAMPLE_RATE) {
+        let Some(sample) = render_sample_voice_frame(voice, SAMPLE_RATE) else {
+            continue;
+        };
+        if let Some(sample) =
+            voice
+                .declick
+                .finish_frame(&mut voice.last_output, sample, SAMPLE_RATE)
+        {
             output[frame] = sample;
             active[frame] = true;
+        } else {
+            voice.active = false;
         }
     }
     (output, active)
