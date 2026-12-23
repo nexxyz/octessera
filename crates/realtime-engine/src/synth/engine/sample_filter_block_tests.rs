@@ -2,6 +2,7 @@ use super::super::runtime_state::{
     prepare_count_for_test, reset_prepare_count_for_test, BiquadState, InstrumentMod,
 };
 use super::super::types::SampleBuffer;
+use super::sample_buffer_view_tests::{render_block, render_scalar};
 use super::sample_voice::SampleVoice;
 use super::sample_voice_renderer::{render_sample_voice_block, render_sample_voice_frame};
 
@@ -66,17 +67,25 @@ fn a_resonant_one_shot_fades_its_filter_ringing_out_when_the_sample_ends() {
     let samples: Vec<f32> = (0..2_000)
         .map(|frame| if frame % 160 < 80 { 0.6 } else { -0.6 })
         .collect();
-    for (env_amount_pct, step, block_frames) in [(0.0, 1.0, 128), (0.0, 0.75, 50), (50.0, 1.0, 37)]
-    {
+    let cases = [
+        (0.0, 1.0, 128, None, 0),
+        (0.0, 0.75, 50, None, 0),
+        (50.0, 1.0, 37, None, 0),
+        (0.0, 1.0, 128, Some(2_040), 0),
+        (0.0, 1.0, 128, Some(1_990), 0),
+        (0.0, 1.0, 4_096, None, 60),
+    ];
+    for (env_amount_pct, step, block_frames, release_at, start_delay) in cases {
+        let config = crate::synth::SampleShapeConfig {
+            filter_env_amount_pct: env_amount_pct,
+            ..crate::synth::SampleShapeConfig::default()
+        };
         let mut voice = sample_voice(samples.clone(), 1, 0.0, step, 150.0, 70.0);
-        voice.shape = super::sample_voice_shape::SampleVoiceShape::start(
-            &crate::synth::SampleShapeConfig {
-                filter_env_amount_pct: env_amount_pct,
-                ..crate::synth::SampleShapeConfig::default()
-            },
-            0.0,
-            SAMPLE_RATE,
-        );
+        voice.shape = super::sample_voice_shape::SampleVoiceShape::start(&config, 0.0, SAMPLE_RATE);
+        if let Some(release_at) = release_at {
+            voice.shape.release_after(&config, release_at, SAMPLE_RATE);
+        }
+        voice.start_delay = start_delay;
         let (mut last, mut peak) = (0.0_f32, 0.0_f32);
         let mut blocks = 0;
         while voice.active {
@@ -86,15 +95,16 @@ fn a_resonant_one_shot_fades_its_filter_ringing_out_when_the_sample_ends() {
             if let Some(sample) = output[..rendered].last() {
                 last = *sample;
             }
-            peak = output
+            peak = output[..rendered]
                 .iter()
                 .fold(peak, |peak, sample| peak.max(sample.abs()));
             blocks += 1;
-            assert!(blocks * block_frames < 4_000, "the voice never ended");
+            assert!(blocks * block_frames < 8_192, "the voice never ended");
         }
         assert!(
             last.abs() < peak / 64.0,
-            "env {env_amount_pct} step {step}: ended on {last}, peak {peak}"
+            "env {env_amount_pct} step {step} release {release_at:?} delay {start_delay}: \
+             ended on {last}, peak {peak}"
         );
     }
 }
@@ -158,35 +168,6 @@ fn assert_block_and_scalar_state_match(
     assert_eq!(block.pos.to_bits(), scalar.pos.to_bits());
     assert_eq!(block.active, scalar.active);
     assert_eq!(block.filt, scalar.filt);
-}
-
-fn render_block(voice: &mut SampleVoice, frames: usize) -> (Vec<f32>, Vec<bool>) {
-    let mut output = vec![0.0; frames];
-    let mut active = vec![false; frames];
-    let rendered_frames = render_sample_voice_block(voice, frames, SAMPLE_RATE, &mut output);
-    active[..rendered_frames].fill(true);
-    (output, active)
-}
-
-fn render_scalar(voice: &mut SampleVoice, frames: usize) -> (Vec<f32>, Vec<bool>) {
-    let mut output = vec![0.0; frames];
-    let mut active = vec![false; frames];
-    for frame in 0..frames {
-        let Some(sample) = render_sample_voice_frame(voice, SAMPLE_RATE) else {
-            continue;
-        };
-        if let Some(sample) =
-            voice
-                .declick
-                .finish_frame(&mut voice.last_output, sample, SAMPLE_RATE)
-        {
-            output[frame] = sample;
-            active[frame] = true;
-        } else {
-            voice.active = false;
-        }
-    }
-    (output, active)
 }
 
 fn sample_voice(

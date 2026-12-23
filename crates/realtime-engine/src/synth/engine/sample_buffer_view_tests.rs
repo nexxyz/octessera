@@ -140,7 +140,7 @@ fn assert_block_matches_scalar(voice: SampleVoice, frames: usize) {
     assert_eq!(block.filt, scalar.filt);
 }
 
-fn render_block(voice: &mut SampleVoice, frames: usize) -> (Vec<f32>, Vec<bool>) {
+pub(super) fn render_block(voice: &mut SampleVoice, frames: usize) -> (Vec<f32>, Vec<bool>) {
     let mut output = vec![0.0; frames];
     let rendered_frames = render_sample_voice_block(voice, frames, SAMPLE_RATE, &mut output);
     let mut active = vec![false; frames];
@@ -148,7 +148,7 @@ fn render_block(voice: &mut SampleVoice, frames: usize) -> (Vec<f32>, Vec<bool>)
     (output, active)
 }
 
-fn render_scalar(voice: &mut SampleVoice, frames: usize) -> (Vec<f32>, Vec<bool>) {
+pub(super) fn render_scalar(voice: &mut SampleVoice, frames: usize) -> (Vec<f32>, Vec<bool>) {
     let mut output = vec![0.0; frames];
     let mut active = vec![false; frames];
     for frame in 0..frames {
