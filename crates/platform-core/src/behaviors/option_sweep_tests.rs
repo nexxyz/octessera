@@ -47,11 +47,12 @@ const PLAY_FAMILY: &[&str] = &["none", "keys", "looper", "sequencer"];
 /// Marks a finding at `tenth_up`.
 const TENTH_UP: &str = "(a tenth up)";
 
-/// What a frame plays: its lit tiles and triggers, not its display-only colors.
+/// What a frame plays: its lit tiles, triggers and intensities, not its display-only colors.
 #[derive(PartialEq)]
 struct Frame {
     tiles: Vec<bool>,
     triggers: Option<Vec<TileTriggerType>>,
+    intensities: Option<Vec<u8>>,
 }
 
 type Frames = Vec<Frame>;
@@ -61,6 +62,7 @@ fn frame(behavior: NativeBehavior, state: &super::NativeBehaviorState) -> Frame 
     Frame {
         tiles: model.tiles,
         triggers: model.trigger_types,
+        intensities: model.tile_intensities,
     }
 }
 

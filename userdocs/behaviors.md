@@ -57,7 +57,7 @@ These five behaviors make a good first tour:
 | Behavior | First thing to try |
 |---|---|
 | `life` | Seed a few cells and listen to birth, survival and death move through the grid. Glider Interval, Step and Add Glider add gliders. |
-| `sequencer` | Set a manual rhythm, then add probability if it feels too square. |
+| `sequencer` | Set a manual rhythm, then give it accents: set Levels to `low/med/high`, hold a tile and turn *Main*. Add probability if it still feels too square. |
 | `keys` | Press tiles to play; release to stop. Finger drumming, basically. |
 | `raindrops` | Start with a sparse tile and let drops and ripples bloom outward. |
 | `bounce` | Seed moving particles and listen to them ricochet off the walls; they pass right through each other. |
@@ -105,7 +105,7 @@ otherwise it waits politely for the scan.
 | `none` | Human | Inactive layer, for when you want space or are setting up. |
 | `keys` | Human | Press a tile to play, release it to stop. Immediate and human. |
 | `looper` | Human | Records what you play on its layer and loops it back; Punch In/Out switches overdub on and off. See [Looper recording](#looper-recording). |
-| `sequencer` | Human | A manual grid sequence for anchoring the more generative layers. It can hold up to 4x4 pages of 8x8: pick the page in view with Page X and Page Y, or let Advance turn the pages for you every few steps (stepping at 1/8, Advance 8 turns once a bar; a scanning layer steps at its Scan Unit). |
+| `sequencer` | Human | A manual grid sequence for anchoring the more generative layers. It can hold up to 4x4 pages of 8x8: pick the page in view with Page X and Page Y, or let Advance turn the pages for you every few steps (stepping at 1/8, Advance 8 turns once a bar; a scanning layer steps at its Scan Unit). With Levels at `low/med/high` every tile plays Low, Med or High, and dimmer means softer: hold a tile and turn *Main* to move it (turn below Low and it goes off). The Low, Med and High rows set how hard each level hits, and every tile at that level follows along, so an Aux on `High` pushes all the accents at once, and `Low` at 0 makes the ghost notes vanish. At `on/off` every tile plays the On Level, the way it always has, and keeps its level for when you switch back. |
 | `weave` | Human | Diagonal bands crossing a second, steadily drifting lattice, like threads in a weave. |
 | `breaks` | Rhythm | A broken beat scrolling across the grid, with ghost hits scattered over the top rows. |
 | `clave` | Rhythm | A compact clave-style cell, rotated and shared across lanes. |

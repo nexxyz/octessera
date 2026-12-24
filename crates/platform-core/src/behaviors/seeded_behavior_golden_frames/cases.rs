@@ -1,7 +1,7 @@
 //! The runs the golden files record: every behavior that runs on its own at its defaults, Life
 //! spawning and with a glider, each such behavior once per menu option at a value other than its
 //! default, each one firing all its actions, and tap scripts that play, record and draw on Keys,
-//! Looper and Sequencer. Option and action blocks follow behavior and menu order, so adding,
+//! Looper and Sequencer, whose levels a held tile also turns. Option and action blocks follow behavior and menu order, so adding,
 //! removing or moving a menu item shifts every later block in the golden files.
 use crate::behavior::{
     BehaviorActionInput, BehaviorConfigItem, BehaviorConfigItemType, DeviceInput, StepPhase,
@@ -271,6 +271,32 @@ fn sequencer_script() -> Vec<Step> {
     script
 }
 
+/// Draws three tiles in Low/Med/High, turns one up to High and one down to Low while held, turns
+/// another below Low to switch it off, and taps a lit tile off.
+fn sequencer_levels_script() -> Vec<Step> {
+    use StepPhase::{FirstHalf, Stopped};
+    let adjust = |tick, (x, y), delta| (tick, FirstHalf, DeviceInput::GridAdjust { x, y, delta });
+    vec![
+        press(1, Stopped, (0, 0)),
+        release(2, Stopped, (0, 0)),
+        press(3, Stopped, (3, 5)),
+        release(4, Stopped, (3, 5)),
+        press(5, Stopped, (7, 2)),
+        release(6, Stopped, (7, 2)),
+        press(10, FirstHalf, (0, 0)),
+        adjust(10, (0, 0), 1),
+        release(11, FirstHalf, (0, 0)),
+        press(20, FirstHalf, (3, 5)),
+        adjust(21, (3, 5), -1),
+        release(22, FirstHalf, (3, 5)),
+        press(30, FirstHalf, (7, 2)),
+        adjust(30, (7, 2), -2),
+        release(31, FirstHalf, (7, 2)),
+        press(40, FirstHalf, (0, 0)),
+        release(41, FirstHalf, (0, 0)),
+    ]
+}
+
 #[test]
 fn every_option_value_names_an_option_of_its_behavior() {
     for (id, key, _) in OPTION_VALUES {
@@ -302,6 +328,12 @@ fn play_cases() -> Vec<Case> {
         ),
         full("sequencer", "sequencer", Value::Null, sequencer_script()),
         full("sequencer pages", "sequencer", pages, sequencer_script()),
+        full(
+            "sequencer levelMode=\"low_med_high\"",
+            "sequencer",
+            json!({"levelMode": "low_med_high"}),
+            sequencer_levels_script(),
+        ),
     ]
 }
 

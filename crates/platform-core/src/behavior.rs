@@ -60,6 +60,14 @@ pub enum DeviceInput {
         x: usize,
         y: usize,
     },
+    /// Main turned by `delta` while tile `x`, `y` is held, from the runtime to a behavior whose
+    /// tiles have levels (`tile_level_label`); a `delta` of 0 only claims the hold, as when the
+    /// grid is taken from it.
+    GridAdjust {
+        x: usize,
+        y: usize,
+        delta: i8,
+    },
     BehaviorAction(BehaviorActionInput),
     Other,
 }

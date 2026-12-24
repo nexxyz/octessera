@@ -295,6 +295,14 @@ impl NativeBehaviorState {
         }
     }
 
+    /// The level a Sequencer's tile `x`, `y` plays, for the OLED; None for every other behavior.
+    pub fn tile_level_label(&self, x: usize, y: usize) -> Option<&'static str> {
+        match self {
+            NativeBehaviorState::Sequencer(state) => state.tile_level_label(x, y),
+            _ => None,
+        }
+    }
+
     /// Whether the running world can take `value`, fitted with `fit_setting`, for the settings
     /// row `key` without starting over; it changes nothing.
     pub fn takes_setting_in_place(&self, key: &str, value: &Value) -> bool {

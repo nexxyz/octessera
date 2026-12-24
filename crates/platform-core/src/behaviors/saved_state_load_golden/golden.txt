@@ -24,29 +24,39 @@ life triggerTypes: 2761b14f
 life triggerTypes wrong kind: 111f1974
 life width: 49390d15
 life width wrong kind: 7bba6066
-sequencer base: 2b0b06f5
-sequencer advanceSteps: 071761c3
-sequencer advanceSteps wrong kind: 4c092b2a
-sequencer height: 4a80f9ea
-sequencer height wrong kind: 4c092b2a
-sequencer mode: 4c547ee4
-sequencer mode wrong kind: 09488edb
-sequencer pageX: 4a80f9ea
-sequencer pageX wrong kind: 4c092b2a
-sequencer pageY: 4a80f9ea
-sequencer pageY wrong kind: 4c092b2a
-sequencer pagesX: 0951527d
-sequencer pagesX wrong kind: 4c092b2a
-sequencer pagesY: 6e2fbc47
-sequencer pagesY wrong kind: 4c092b2a
-sequencer tickCounter: aeca8943
-sequencer tickCounter wrong kind: 8bcfdd80
-sequencer tiles: 93a4c314
-sequencer tiles wrong kind: e86c8e8e
-sequencer triggerTypes: e16269d1
-sequencer triggerTypes wrong kind: 6d50a019
-sequencer width: 4a80f9ea
-sequencer width wrong kind: 4c092b2a
+sequencer base: 77141f8d
+sequencer advanceSteps: 3bb73351
+sequencer advanceSteps wrong kind: 2c5a7f87
+sequencer height: 88b001d3
+sequencer height wrong kind: 2c5a7f87
+sequencer levelHigh: c3b840cc
+sequencer levelHigh wrong kind: 2c5a7f87
+sequencer levelLow: 8c28843b
+sequencer levelLow wrong kind: 2c5a7f87
+sequencer levelMed: f78657b8
+sequencer levelMed wrong kind: 2c5a7f87
+sequencer levelMode: e58db9ac
+sequencer levelMode wrong kind: 6afedf43
+sequencer mode: 20e72a47
+sequencer mode wrong kind: 6afedf43
+sequencer onLevel: 0e162ee9
+sequencer onLevel wrong kind: 6afedf43
+sequencer pageX: 88b001d3
+sequencer pageX wrong kind: 2c5a7f87
+sequencer pageY: 88b001d3
+sequencer pageY wrong kind: 2c5a7f87
+sequencer pagesX: 5005ca09
+sequencer pagesX wrong kind: 2c5a7f87
+sequencer pagesY: 9f7bc93e
+sequencer pagesY wrong kind: 2c5a7f87
+sequencer tickCounter: 13111658
+sequencer tickCounter wrong kind: 829f89cd
+sequencer tiles: 2cf2f4f9
+sequencer tiles wrong kind: 4549b185
+sequencer triggerTypes: 2120ca9c
+sequencer triggerTypes wrong kind: babc1fe5
+sequencer width: 88b001d3
+sequencer width wrong kind: 2c5a7f87
 keys base: ec948c28
 keys heldTiles: 9a128f25
 keys heldTiles wrong kind: 7ff2ee12

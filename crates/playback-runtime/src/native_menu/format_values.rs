@@ -300,6 +300,8 @@ fn enum_display_label(key: &str, raw: &str) -> Option<&'static str> {
         (_, "ping_pong") if key.ends_with(".arp.direction") => "ping-pong",
         (_, "layer_key") if key.ends_with(".arp.degrees") => "layer key",
         (_, "note_key") if key.ends_with(".arp.degrees") => "note key",
+        (_, "on_off") if key.ends_with(".levelMode") => "on/off",
+        (_, "low_med_high") if key.ends_with(".levelMode") => "low/med/high",
         (_, "scale") if key.ends_with(".pitch.mode") => "Scale",
         (_, "stamp") if key.ends_with(".pitch.mode") => "Stamp",
         _ => return None,

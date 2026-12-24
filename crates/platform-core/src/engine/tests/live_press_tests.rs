@@ -30,10 +30,17 @@ fn a_press_without_note_preview_plays_at_the_next_step() {
             .collect::<Vec<_>>()
     };
     let press = |engine: &mut NativeLayerEngine| {
-        engine
+        let mut live_tiles = engine
             .on_input_result(DeviceInput::GridPress { x: 2, y: 1 })
             .unwrap()
-            .live_tiles
+            .live_tiles;
+        live_tiles.extend(
+            engine
+                .on_input_result(DeviceInput::GridRelease { x: 2, y: 1 })
+                .unwrap()
+                .live_tiles,
+        );
+        live_tiles
     };
     assert!(press(&mut engine).is_empty());
     assert_eq!(kinds(&mut engine), [(2, 1, TileTriggerKind::Activate)]);

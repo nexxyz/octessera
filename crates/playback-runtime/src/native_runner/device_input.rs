@@ -212,6 +212,8 @@ impl NativeRunner {
                 } else if id.as_deref().unwrap_or("main") == "main" && delta != 0 {
                     if self.display.help_popup.is_some() {
                         self.turn_help_popup(delta);
+                    } else if let Some(result) = self.adjust_held_tiles(delta) {
+                        return result;
                     } else {
                         let editing = self.menu.state.editing;
                         let editing_key = if editing {
@@ -247,7 +249,7 @@ impl NativeRunner {
             }
             DeviceInput::EncoderPress { id } => self.handle_encoder_press_input(id.as_deref()),
             DeviceInput::ButtonA { pressed } => self.handle_button_a_input(pressed),
-            DeviceInput::Other => self.messages_with_snapshot(),
+            DeviceInput::GridAdjust { .. } | DeviceInput::Other => self.messages_with_snapshot(),
         };
         if !is_modifier_input {
             self.mark_modifier_consumed();

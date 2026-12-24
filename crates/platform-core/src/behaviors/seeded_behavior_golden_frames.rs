@@ -1,9 +1,10 @@
 //! Every run in `cases`, built on one seeded stream and ticked `TICKS` times with its script's
 //! taps, actions and Play notes between ticks, must render exactly the frames recorded in
-//! `golden.txt`: hashes of the lit tiles, triggers, colors and live tiles, one per tick plus the
-//! full frame at the first tap and at the end, or for an option or action run one per 16 ticks.
-//! Run the same way through a layer engine, each tick's and input's intents, events and live
-//! tiles must hash as recorded in `engine_golden.txt`. A change to neighbor order, random draws,
+//! `golden.txt`: hashes of the lit tiles, triggers, colors, intensities and live tiles, one per
+//! tick plus the full frame at the first tap and at the end, or for an option or action run one
+//! per 16 ticks. Run the same way through a layer engine, each tick's and input's intents (with
+//! any intensity other than the default), events and live tiles must hash as recorded in
+//! `engine_golden.txt`. A change to neighbor order, random draws,
 //! init order, an option's effect, an action or the interpretation of a step shows up as the
 //! first hash that differs; a failing test prints the whole actual file, to paste over the
 //! golden once the change is intended. Every option run must also render unlike its base config.
@@ -15,7 +16,7 @@ use crate::behavior_random::{stream_seed, LayerRandom, RandomSeed, RANDOM_DOMAIN
 use crate::grid::GRID_WIDTH;
 use crate::interpretation::{
     AxisStrategy, InterpretationEventProfile, InterpretationProfile, InterpretationStateProfile,
-    TickStrategy, TileTriggerIntent,
+    TickStrategy, TileTriggerIntent, DEFAULT_TILE_INTENSITY,
 };
 use crate::mapping::{default_mapping_config, TriggerAction};
 use crate::{MusicalEvent, NativeLayerEngine, NativeLayerEngineConfig};
@@ -62,6 +63,9 @@ fn model_bytes(model: &BehaviorRenderModel, context: &BehaviorContext, bytes: &m
     match &model.tile_colors {
         Some(colors) => bytes.extend(colors.iter().flatten()),
         None => bytes.push(0xFF),
+    }
+    if let Some(intensities) = &model.tile_intensities {
+        bytes.extend(intensities);
     }
     let palette = &model.palette;
     bytes.extend(
@@ -160,6 +164,9 @@ fn run(case: &Case) -> Run {
 fn intent_bytes(intent: &TileTriggerIntent, bytes: &mut Vec<u8>) {
     bytes.extend([intent.x as u8, intent.y as u8, intent.kind as u8]);
     bytes.extend(intent.degree.to_le_bytes());
+    if intent.intensity != DEFAULT_TILE_INTENSITY {
+        bytes.push(intent.intensity);
+    }
 }
 
 fn engine_bytes(

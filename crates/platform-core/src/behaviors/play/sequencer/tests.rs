@@ -1,22 +1,24 @@
 use super::*;
 use serde_json::json;
 
-fn press(state: SequencerState, x: usize, y: usize) -> SequencerState {
-    SequencerState::on_input(
-        state,
-        DeviceInput::GridPress { x, y },
-        &mut BehaviorContext::new(),
-    )
+pub(super) fn input(state: SequencerState, input: DeviceInput) -> SequencerState {
+    SequencerState::on_input(state, input, &mut BehaviorContext::new())
 }
 
-fn ticks(mut state: SequencerState, count: usize) -> SequencerState {
+/// A press and its release on tile `x`, `y`.
+pub(super) fn tap(state: SequencerState, x: usize, y: usize) -> SequencerState {
+    let state = input(state, DeviceInput::GridPress { x, y });
+    input(state, DeviceInput::GridRelease { x, y })
+}
+
+pub(super) fn ticks(mut state: SequencerState, count: usize) -> SequencerState {
     for _ in 0..count {
         state = SequencerState::on_tick(state, &mut BehaviorContext::new());
     }
     state
 }
 
-fn with_config(state: &SequencerState, config: Value) -> SequencerState {
+pub(super) fn with_config(state: &SequencerState, config: Value) -> SequencerState {
     let mut value = SequencerState::save(state).unwrap();
     for (key, entry) in config.as_object().unwrap() {
         value[key] = entry.clone();
@@ -25,11 +27,11 @@ fn with_config(state: &SequencerState, config: Value) -> SequencerState {
 }
 
 #[test]
-fn grid_press_toggles_tile_and_a_single_page_never_turns() {
+fn a_tap_toggles_tile_and_a_single_page_never_turns() {
     let state = SequencerState::init(Value::Null).unwrap();
-    let toggled = press(state, 2, 3);
+    let toggled = tap(state, 2, 3);
     assert!(toggled.tiles[grid_index(2, 3)]);
-    assert!(!press(toggled.clone(), 2, 3).tiles[grid_index(2, 3)]);
+    assert!(!tap(toggled.clone(), 2, 3).tiles[grid_index(2, 3)]);
     let ticked = ticks(toggled.clone(), 20);
     assert_eq!(
         (ticked.tiles, ticked.page_x),
@@ -102,10 +104,10 @@ fn each_page_keeps_its_own_tiles_and_the_view_shows_one() {
         &SequencerState::init(Value::Null).unwrap(),
         json!({ "pagesX": 2, "pagesY": 2 }),
     );
-    let state = press(state, 0, 0);
+    let state = tap(state, 0, 0);
     let state = with_config(&state, json!({ "pageX": 2, "pageY": 2 }));
     assert!(state.tiles.iter().all(|tile| !tile));
-    let state = press(state, 7, 7);
+    let state = tap(state, 7, 7);
     assert_eq!((state.page_x, state.page_y), (2, 2));
     let first = with_config(&state, json!({ "pageX": 1, "pageY": 1 }));
     assert!(first.tiles[grid_index(0, 0)] && !first.tiles[grid_index(7, 7)]);
@@ -163,7 +165,7 @@ fn config_starts_a_layer_on_its_saved_view() {
 
 #[test]
 fn a_single_page_saves_exactly_as_before_pages() {
-    let state = press(SequencerState::init(Value::Null).unwrap(), 1, 1);
+    let state = tap(SequencerState::init(Value::Null).unwrap(), 1, 1);
     let saved = SequencerState::save(&state).unwrap();
     assert_eq!(saved.as_object().unwrap().len(), 3, "{saved}");
     assert_eq!(SequencerState::restore(saved).unwrap(), state);
@@ -175,7 +177,7 @@ fn a_single_page_saves_exactly_as_before_pages() {
 fn stop_returns_an_advancing_sequencer_to_the_first_page() {
     let state =
         SequencerState::init(json!({ "pagesX": 2, "pagesY": 2, "advanceSteps": 1 })).unwrap();
-    let state = press(state, 1, 1);
+    let state = tap(state, 1, 1);
     let mut turned = ticks(state.clone(), 3);
     assert_eq!((turned.page_x, turned.page_y), (1, 2));
     SequencerState::reset_transport_phase(&mut turned);
@@ -200,16 +202,16 @@ fn a_stored_page_with_too_few_tiles_loads_padded_and_takes_presses() {
     .unwrap();
     assert_eq!(state.tiles.len(), TILE_COUNT);
     assert!(state.tiles[0]);
-    let pressed = press(state, 7, 7);
+    let pressed = tap(state, 7, 7);
     assert!(pressed.tiles[grid_index(7, 7)]);
-    let other = press(with_config(&pressed, json!({ "pageX": 2 })), 7, 7);
+    let other = tap(with_config(&pressed, json!({ "pageX": 2 })), 7, 7);
     assert!(other.tiles[grid_index(7, 7)]);
 }
 
 #[test]
 fn passing_through_one_page_keeps_the_pages_outside_the_canvas() {
     let state = SequencerState::init(json!({ "pagesX": 2 })).unwrap();
-    let state = press(with_config(&state, json!({ "pageX": 2 })), 0, 0);
+    let state = tap(with_config(&state, json!({ "pageX": 2 })), 0, 0);
     let state = with_config(&state, json!({ "pageX": 1 }));
     let state = with_config(&state, json!({ "pagesX": 1 }));
     let state = with_config(&state, json!({ "pagesX": 2 }));

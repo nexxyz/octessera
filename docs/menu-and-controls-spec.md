@@ -51,6 +51,7 @@ Data sources the spec relies on:
 | Combined modifier + Main press | Context help | Opens help for the highlighted menu entry. |
 | Fn + Main press | Aux mappings modal | Opens the scrollable mappings modal from anywhere, stopped or playing. Holding Fn alone does not open it. |
 | Fn + Main turn right, outside edit | Single step | While paused or stopped, advances exactly one behavior generation and stays paused/stopped. While playing, shows `Pause first`. Turning left is consumed with no action. Numeric edit takes priority over this gesture. |
+| Hold a Sequencer tile + Main turn | Tile level | While a Sequencer layer holds a grid press (no Fn, Shift or combined modifier down), Main steps that tile through off, `Low`, `Med` and `High` in `Levels` `low/med/high`, every held tile at once, and toasts the last one (`Tile 4,2: High`, x and y from the lower left, 1-based); in `on/off` the turn changes no tile and toasts `On`. The turn takes priority over menu navigation and value edits; a held tile of any other behavior leaves Main its meaning. |
 | Main numeric edit turn | Normal/fine value change | A plain turn moves in normal steps, Fn in fine steps, with or without Shift: Shift+Main is normal and Shift+Fn+Main is fine. Fn does not change enum, bool, or text edit turns. |
 | Aux1–3 numeric turn | Normal/fine bound value change | In the normal custom/auto-map target, a plain turn moves in normal steps and an Fn turn in fine steps. In the shifted custom/auto-map target, Shift is normal and Shift+Fn is fine. |
 | Fn + Space | Reset stop | Stops/resets as Shift + Space does, under any sync. Takes priority over sample preview. |
@@ -1352,7 +1353,10 @@ Each tile's LED color comes from its behavior palette and `TileTriggerType`. Eve
 inactive, active, and stable colors; the defaults are inactive black, active yellow, and stable
 green. Inactive black is preferred unless a behavior needs another off color. A behavior whose
 things keep their own colors (pong's ball and paddles, blockout's block rows) may give every lit tile its own color, which
-replaces the trigger colors below for lit tiles; off tiles keep the inactive color.
+replaces the trigger colors below for lit tiles; off tiles keep the inactive color. The Sequencer
+in `Levels` `low/med/high` shows each lit tile in its stable yellow at its level's shade: full at
+`High`, a half at `Med`, a quarter at `Low`, so the three read apart at Grid Bright 20 and none
+goes dark; in `on/off` every lit tile is full yellow.
 
 | Condition | Color |
 |---|---|
@@ -2043,7 +2047,11 @@ table in `crates/platform-core/src/behaviors/native_behavior.rs` plus its Build 
 Input events:
 
 - `DeviceInput` carries `grid_press` and `grid_release`. Behaviors that ignore `grid_release` do
-  nothing with it. `keys` uses press→activate and release→deactivate; `looper` uses the same live
+  nothing with it. The runtime also sends `grid_adjust` (tile and Main delta) to a layer whose
+  tiles have levels (the Sequencer) while it holds the tile's press, and one with delta 0 when a
+  layer switch, Play page or grid assignment takes the grid from it; a host never sends it.
+  The Sequencer switches an unlit tile on at the press, at `On Level`; a lit tile goes off at its
+  release, unless a `grid_adjust` or a page turn came while it was held. `keys` uses press→activate and release→deactivate; `looper` uses the same live
   semantics and can overdub step-quantized press/release events into its loop. Grid presses and
   keyboard notes record by one rule. While playing, an event goes to the nearest step: in the first
   half of a step, that step (it already sounded live, so it plays from the next pass); in the
@@ -2102,7 +2110,7 @@ Looper or Keys lets the tile up and an overdub records the release, and never to
 did not. A layer switch (Fn layer select or entering a layer's menu group), opening or switching a
 Play page, or entering a grid assignment (trigger probability, sample, drum, MIDI Drum, Play FX or
 fader tile maps) lets every held tile up at once on the layers that took it, as if the fingers
-lifted, and the finger-up after it does nothing. A modal, a held Shift or Fn, or Shift param
+lifted, and the finger-up after it does nothing; a lit Sequencer tile held then stays on. A modal, a held Shift or Fn, or Shift param
 mod leaves held tiles to their finger-ups, as do a Play FX, XY or fader tile held on a Play
 page across a page switch. A live key keeps the
 layer's pitch mapping, Play Transpose, velocity and modulation and plays the Arp and its tile's

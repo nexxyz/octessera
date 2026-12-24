@@ -1,7 +1,8 @@
 //! Grid presses and releases outside the modals: assign modes, Play pages, layer and page
 //! selection, and the active layer's engine. Each press a layer takes is remembered until its
 //! release, so the release reaches that layer even when a modal opened in between; a layer
-//! switch, a Play page or a grid assignment lets the held presses up at once instead.
+//! switch, a Play page or a grid assignment lets the held presses up at once instead. While a
+//! layer whose tiles have levels holds a tile's press, Main turns that tile's level.
 
 use super::super::play_pages::{ActivePlayMode, PlayBank, PlayMode};
 use super::super::{
@@ -111,6 +112,64 @@ impl NativeRunner {
         Ok(messages)
     }
 
+    /// Turns the level of every held tile a layer whose tiles have levels took, by `delta`, and
+    /// shows the last one's; None, leaving Main its meaning, with none held or a modifier down.
+    pub(super) fn adjust_held_tiles(
+        &mut self,
+        delta: i8,
+    ) -> Option<Result<Vec<RunnerMessage>, String>> {
+        let ui = &self.display.ui;
+        if ui.fn_held || ui.shift_held || ui.combined_modifier_held {
+            return None;
+        }
+        let held = self.held_leveled_tiles();
+        if held.is_empty() {
+            return None;
+        }
+        Some(self.adjust_tiles(&held, delta))
+    }
+
+    /// Each held tile, as layer and tile, whose press a layer whose tiles have levels took.
+    fn held_leveled_tiles(&self) -> Vec<(usize, usize)> {
+        let ui = &self.display.ui;
+        (0..LAYER_COUNT)
+            .flat_map(|layer| (0..GRID_WIDTH * GRID_HEIGHT).map(move |tile| (layer, tile)))
+            .filter(|(layer, tile)| ui.grid_held[*tile] && ui.grid_taken[*layer][*tile])
+            .filter(|(layer, tile)| self.tile_level_label(*layer, *tile).is_some())
+            .collect()
+    }
+
+    fn tile_level_label(&self, layer: usize, tile: usize) -> Option<&'static str> {
+        self.layers[layer]
+            .engine
+            .state()
+            .tile_level_label(tile % GRID_WIDTH, tile / GRID_WIDTH)
+    }
+
+    fn adjust_tiles(
+        &mut self,
+        held: &[(usize, usize)],
+        delta: i8,
+    ) -> Result<Vec<RunnerMessage>, String> {
+        let mut messages = Vec::new();
+        for &(layer, tile) in held {
+            let (x, y) = (tile % GRID_WIDTH, tile / GRID_WIDTH);
+            self.mark_grid_input_dirty(layer);
+            let result =
+                self.layer_engine_input_result(layer, DeviceInput::GridAdjust { x, y, delta })?;
+            messages.extend(self.layer_input_result_messages(layer, result)?);
+        }
+        if let (Some(&(layer, tile)), true) = (held.last(), delta != 0) {
+            let label = self.tile_level_label(layer, tile).unwrap_or_default();
+            let (x, y) = (tile % GRID_WIDTH + 1, tile / GRID_WIDTH + 1);
+            self.show_toast(format!("Tile {x},{y}: {label}"));
+        }
+        if delta != 0 {
+            messages.extend(self.messages_with_snapshot()?);
+        }
+        Ok(messages)
+    }
+
     /// Who has the grid: the active layer, its Play page, and whether a grid assignment is on.
     pub(in crate::native_runner) fn grid_owner(&self) -> (usize, ActivePlayMode, bool) {
         (
@@ -133,7 +192,9 @@ impl NativeRunner {
         if taken.is_empty() || self.grid_owner() == before {
             return Ok(Vec::new());
         }
-        let mut messages = Vec::new();
+        // The grid taken from a held lit tile keeps it on, as a turn would.
+        let leveled = self.held_leveled_tiles();
+        let mut messages = self.adjust_tiles(&leveled, 0)?;
         for tile in taken {
             messages.extend(self.release_taken_tile(tile % GRID_WIDTH, tile / GRID_WIDTH)?);
         }

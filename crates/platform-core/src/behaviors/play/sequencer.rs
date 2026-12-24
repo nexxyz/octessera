@@ -1,6 +1,9 @@
 //! Hand-drawn step patterns on a canvas of 8x8 pages. The grid is a viewport onto one page; the
 //! layer's Link scanning plays whatever is in view. Advance turns the page every N of the
-//! layer's own steps (its Step Rate), counted from Play, independent of scanning.
+//! layer's own steps (its Step Rate), counted from Play, independent of scanning. Each lit tile
+//! plays at its level (see `levels`); a tap on a lit tile switches it off at the release, unless
+//! a turn of Main while it is held stepped its level.
+mod levels;
 mod pages;
 
 use crate::behavior::{BehaviorConfigItem, BehaviorContext, BehaviorRenderModel, DeviceInput};
@@ -8,6 +11,7 @@ use crate::behaviors::native_impl::config_items::number_item;
 use crate::behaviors::native_impl::state_codec::{array_items, number_field};
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
+use levels::{all_default, fitted, LevelRows, OFF};
 use pages::{next_page, store_page, stored_page, StoredPage, MAX_PAGES_PER_AXIS};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -25,6 +29,11 @@ pub struct SequencerState {
     pub height: usize,
     /// The page in view: what the grid shows and scanning plays.
     pub tiles: Vec<bool>,
+    /// Each tile's level beside `tiles`, left out while every lit tile is at Med.
+    #[serde(default, skip_serializing_if = "all_default")]
+    pub levels: Vec<u8>,
+    #[serde(flatten)]
+    pub level_rows: LevelRows,
     #[serde(default = "one", rename = "pagesX")]
     pub pages_x: usize,
     #[serde(default = "one", rename = "pagesY")]
@@ -42,6 +51,9 @@ pub struct SequencerState {
     /// Steps played since Play; cleared when the transport restarts.
     #[serde(default, rename = "tickCounter")]
     pub tick_counter: usize,
+    /// The held lit tiles whose presses wait for their releases to switch them off.
+    #[serde(skip)]
+    pending_offs: Vec<usize>,
 }
 
 impl BehaviorWorld for SequencerState {
@@ -53,7 +65,8 @@ impl BehaviorWorld for SequencerState {
         });
         let mut merged = empty;
         if let (Some(target), Some(config)) = (merged.as_object_mut(), config.as_object()) {
-            for key in ["pagesX", "pagesY", "pageX", "pageY", "advanceSteps"] {
+            let keys = ["pagesX", "pagesY", "pageX", "pageY", "advanceSteps"];
+            for key in keys.into_iter().chain(LevelRows::KEYS) {
                 if let Some(value) = config.get(key) {
                     target.insert(key.into(), value.clone());
                 }
@@ -67,18 +80,37 @@ impl BehaviorWorld for SequencerState {
         input: DeviceInput,
         _context: &mut BehaviorContext,
     ) -> SequencerState {
+        let mut next = state;
         match input {
             DeviceInput::GridPress { x, y } if x < GRID_WIDTH && y < GRID_HEIGHT => {
-                let mut next = state.clone();
                 let index = grid_index(x, y);
-                next.tiles[index] = !next.tiles[index];
-                let tiles = next.tiles.clone();
-                let pages = next.pages.get_or_insert_with(Vec::new);
-                store_page(pages, next.page_x, next.page_y, &tiles);
-                next
+                if next.tiles[index] {
+                    next.pending_offs.push(index);
+                } else {
+                    let code = next.level_rows.on_code();
+                    next.set_tile(index, code);
+                }
             }
-            _ => state,
+            DeviceInput::GridRelease { x, y } if x < GRID_WIDTH && y < GRID_HEIGHT => {
+                let index = grid_index(x, y);
+                if next.pending_offs.contains(&index) {
+                    next.pending_offs.retain(|tile| *tile != index);
+                    next.set_tile(index, OFF);
+                }
+            }
+            DeviceInput::GridAdjust { x, y, delta } if x < GRID_WIDTH && y < GRID_HEIGHT => {
+                let index = grid_index(x, y);
+                let stepped = next.level_rows.stepped(next.levels[index], delta);
+                if delta == 0 || stepped.is_some() {
+                    next.pending_offs.retain(|tile| *tile != index);
+                }
+                if let Some(code) = stepped.filter(|_| delta != 0) {
+                    next.set_tile(index, code);
+                }
+            }
+            _ => {}
         }
+        next
     }
 
     /// Counts every step from Play, so Advance switched on mid-play turns on the song's steps,
@@ -107,25 +139,38 @@ impl BehaviorWorld for SequencerState {
         }
     }
 
+    /// Lit tiles in the palette's stable color, in Low/Med/High at their level's shade of it.
     fn render_model(state: &SequencerState) -> BehaviorRenderModel {
+        let rows = &state.level_rows;
+        let stable = crate::palette::YELLOW;
+        let tiles = state.tiles.iter().zip(&state.levels);
         BehaviorRenderModel {
             tiles: state.tiles.clone(),
             palette: crate::BehaviorRenderPalette {
                 active: crate::palette::WHITE,
                 inactive: crate::palette::BLACK,
-                stable: crate::palette::YELLOW,
+                stable,
             },
             trigger_types: None,
-            tile_colors: None,
-            tile_intensities: None,
+            tile_colors: (rows.mode == levels::LevelMode::LowMedHigh).then(|| {
+                state
+                    .levels
+                    .iter()
+                    .map(|code| rows.shade(*code, stable).unwrap_or(stable))
+                    .collect()
+            }),
+            tile_intensities: Some(
+                tiles
+                    .map(|(lit, code)| rows.intensity(*lit, *code))
+                    .collect(),
+            ),
         }
     }
 
     fn set_setting(state: &mut Self, key: &str, value: &Value) -> bool {
-        let number = value.as_i64().unwrap_or(0);
         match key {
-            "advanceSteps" => state.advance_steps = number as usize,
-            _ => return false,
+            "advanceSteps" => state.advance_steps = value.as_i64().unwrap_or(0) as usize,
+            _ => return state.level_rows.set(key, value),
         }
         true
     }
@@ -139,12 +184,19 @@ impl BehaviorWorld for SequencerState {
             number_item("pageY", "Page Y", 1, max, 1),
             number_item("advanceSteps", "Advance", 0, MAX_ADVANCE_STEPS as i32, 1),
         ]
+        .into_iter()
+        .chain(LevelRows::config_items())
+        .collect()
     }
 
     /// A plain single page saves as before pages existed, plus the count of steps played while
-    /// there is one; pages kept outside a 1x1 canvas still save.
+    /// there is one; pages kept outside a 1x1 canvas still save. Level rows at their defaults
+    /// and levels all at Med are left out, so `tiles` alone still reads as the pattern.
     fn save(state: &SequencerState) -> Result<Value, String> {
         let mut value = serde_json::to_value(state).map_err(|error| error.to_string())?;
+        if let Some(object) = value.as_object_mut() {
+            state.level_rows.strip_defaults(object);
+        }
         let single_page = state.pages_x == 1
             && state.pages_y == 1
             && state.advance_steps == 0
@@ -183,6 +235,8 @@ impl BehaviorWorld for SequencerState {
                 .iter()
                 .map(|tile| tile.as_bool().unwrap_or(false))
                 .collect(),
+            levels: level_items(&data),
+            level_rows: LevelRows::read(&data),
             pages_x: page_number("pagesX"),
             pages_y: page_number("pagesY"),
             page_x: page_number("pageX"),
@@ -196,6 +250,7 @@ impl BehaviorWorld for SequencerState {
                     .collect()
             }),
             tick_counter: number_field(&data, "tickCounter", 0, 0, u64::from(u32::MAX)) as usize,
+            pending_offs: Vec::new(),
         }))
     }
 }
@@ -204,11 +259,12 @@ impl BehaviorWorld for SequencerState {
 /// view. A save without `pages` (single-page, or from before pages) holds page 1, 1 in `tiles`.
 fn normalized(mut state: SequencerState) -> SequencerState {
     state.tiles.resize(TILE_COUNT, false);
+    state.levels = fitted(&state.tiles, &state.levels);
     state.width = GRID_WIDTH;
     state.height = GRID_HEIGHT;
     if state.pages.is_none() {
         let mut pages = Vec::new();
-        store_page(&mut pages, 1, 1, &state.tiles);
+        store_page(&mut pages, 1, 1, &state.tiles, &state.levels);
         state.pages = Some(pages);
     }
     state.pages_x = state.pages_x.clamp(1, MAX_PAGES_PER_AXIS);
@@ -220,16 +276,45 @@ fn normalized(mut state: SequencerState) -> SequencerState {
     state
 }
 
+/// Shows the page in view, whose turn lets a held lit tile stay on at its release.
 fn show_page(state: &mut SequencerState) {
-    state.tiles = stored_page(
+    let page = stored_page(
         state.pages.as_deref().unwrap_or_default(),
         state.page_x,
         state.page_y,
-    )
-    .map(|page| page.tiles.clone())
-    .unwrap_or_default();
+    );
+    state.tiles = page.map(|page| page.tiles.clone()).unwrap_or_default();
     state.tiles.resize(TILE_COUNT, false);
+    state.levels = fitted(&state.tiles, page.map_or(&[][..], |page| &page.levels));
+    state.pending_offs.clear();
 }
 
+/// The saved levels, an unreadable one read as missing.
+fn level_items(data: &Value) -> Vec<u8> {
+    array_items(data, "levels")
+        .unwrap_or_default()
+        .iter()
+        .map(|code| code.as_u64().map_or(u8::MAX, |code| code.min(255) as u8))
+        .collect()
+}
+
+impl SequencerState {
+    /// Sets tile `index` to level `code`, lit unless off, on the page in view.
+    fn set_tile(&mut self, index: usize, code: u8) {
+        self.tiles[index] = code != OFF;
+        self.levels[index] = code;
+        let pages = self.pages.get_or_insert_with(Vec::new);
+        store_page(pages, self.page_x, self.page_y, &self.tiles, &self.levels);
+    }
+
+    /// The level tile `x`, `y` plays, for the OLED.
+    pub fn tile_level_label(&self, x: usize, y: usize) -> Option<&'static str> {
+        let index = (x < GRID_WIDTH && y < GRID_HEIGHT).then(|| grid_index(x, y))?;
+        Some(self.level_rows.label(self.tiles[index], self.levels[index]))
+    }
+}
+
+#[cfg(test)]
+mod level_tests;
 #[cfg(test)]
 mod tests;

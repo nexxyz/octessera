@@ -423,20 +423,28 @@ looper lengthSteps=5
   ticks 81-96: bc67fbea bbbaf46e bc67fbea 2dcaa1ac bc67fbea bc67fbea bbbaf46e bc67fbea 2dcaa1ac bc67fbea bc67fbea bbbaf46e bc67fbea 2dcaa1ac bc67fbea bc67fbea
 
 sequencer
-  ticks  1-16: 4e737ee9 fa999191 532f054d 5ddb15cf bc67fbea 013f85e1 86654577 bc67fbea bc67fbea bc67fbea bc67fbea 4e0a006c 1543de2b bc67fbea bc67fbea bc67fbea
+  ticks  1-16: 4e737ee9 fa999191 532f054d 5ddb15cf bc67fbea 42de051b 86654577 bc67fbea bc67fbea bc67fbea bc67fbea 4e0a006c 1543de2b bc67fbea bc67fbea bc67fbea
   ticks 17-32: bc67fbea bc67fbea bc67fbea 51f95bca 40e4b387 bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea ff1d1482 935e7f30 bc67fbea
   ticks 33-48: bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea
   ticks 49-64: bc67fbea 99c04f9d c3c0dfd9 bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea
-  ticks 65-80: bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea 5c19fddd 1543de2b bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea
+  ticks 65-80: bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea 4e0a006c 1543de2b bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea
   ticks 81-96: bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea
 
 sequencer pages
-  ticks  1-16: 4e737ee9 fa999191 532f054d 5ddb15cf bc67fbea 013f85e1 86654577 bc67fbea bc67fbea bc67fbea bc67fbea 4e0a006c 1543de2b bc67fbea bc67fbea bc67fbea
+  ticks  1-16: 4e737ee9 fa999191 532f054d 5ddb15cf bc67fbea 42de051b 86654577 bc67fbea bc67fbea bc67fbea bc67fbea 4e0a006c 1543de2b bc67fbea bc67fbea bc67fbea
   ticks 17-32: bc67fbea bc67fbea bc67fbea 51f95bca 40e4b387 bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea ff1d1482 935e7f30 bc67fbea
   ticks 33-48: 77258579 bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea 2184628d bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea
   ticks 49-64: 437b77a9 99c04f9d c3c0dfd9 bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea 9d1a5685 bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea
   ticks 65-80: 1ab77183 bc67fbea bc67fbea bc67fbea bc67fbea 4e0a006c 1543de2b bc67fbea d214906d bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea
   ticks 81-96: f1d93b2e bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea e0f9f9a4 bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea
+
+sequencer levelMode="low_med_high"
+  ticks  1-16: 4e737ee9 c69b67ac 42de051b 86654577 44307267 5ddb15cf bc67fbea bc67fbea bc67fbea 0ffc28b8 8a7859c2 bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea
+  ticks 17-32: bc67fbea bc67fbea bc67fbea 42de051b 8d646c9c 594f79c4 bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea b6b783d1 5ddb15cf bc67fbea
+  ticks 33-48: bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bea1e64a c69b67ac bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea
+  ticks 49-64: bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea
+  ticks 65-80: bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea
+  ticks 81-96: bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea
 
 life randomTickInterval=10
   ticks 1-96 by 16: a1970a93 0c8f8bbb bff14684 8d6a27f9 e106c718 b3bb4462
@@ -1136,6 +1144,3 @@ phrase cycleLength=28
 
 phrase pattern=5036
   ticks 1-96 by 16: e5a50563 f2e43506 7bbf4478 de519f81 4280a24a 96dee9ab
-
-
-

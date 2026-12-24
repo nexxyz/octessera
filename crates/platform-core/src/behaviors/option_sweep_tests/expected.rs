@@ -24,6 +24,8 @@ const SLOWEST: &str =
 const ROW_ACCENT: &str =
     "changes only the trigger a cleared row sends; few rows clear in 300 ticks";
 const UNDRAWN: &str = "sequencer pages only differ once they are drawn on";
+const UNLEVELED: &str =
+    "sequencer levels only differ once a tile is turned to them; a tap plays the On Level";
 const HUDDLE: &str = "0 is off: with no separation the flock huddles onto a few tiles";
 const LOOK: &str = "a color scheme: it changes only how the grid looks, not what it plays";
 const LIFE_AT_REST: &str =
@@ -154,6 +156,20 @@ pub(super) const EXPECTED: &[(&str, &[&str])] = &[
             "sequencer: advanceSteps=16 and 32 play the same",
             "sequencer: advanceSteps=32 and 48 play the same",
             "sequencer: advanceSteps=48 and 64 play the same",
+        ],
+    ),
+    (
+        UNLEVELED,
+        &[
+            "sequencer: levelMode=\"on_off\" and \"low_med_high\" play the same",
+            "sequencer: levelLow=0 and 31 play the same",
+            "sequencer: levelLow=31 and 63 play the same",
+            "sequencer: levelLow=63 and 95 play the same",
+            "sequencer: levelLow=95 and 127 play the same",
+            "sequencer: levelHigh=0 and 31 play the same",
+            "sequencer: levelHigh=31 and 63 play the same",
+            "sequencer: levelHigh=63 and 95 play the same",
+            "sequencer: levelHigh=95 and 127 play the same",
         ],
     ),
     (

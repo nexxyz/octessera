@@ -45,6 +45,7 @@ the OLED. It always shows what the controls are acting on.
 | *Fn* + right column | Open a technical Play page. From the bottom: Mix, Pan, Route, Tempo, LFO, Faders. |
 | *Shift* + *Fn* + right column | Open a musical Play page. From the bottom: FX, XY, Transpose, Rate, Trigger Gate. |
 | *Shift* + tile (a mappable row in the menu) | Hold *Shift* while a bindable row is highlighted and the bottom two rows and left two columns light up as lanes: rows 1 and 2 are X Slot 1 and 2, columns 1 and 2 are Y Slot 1 and 2. Press a lane tile to map the row there; press again for inverted, a third time to clear. |
+| Hold a lit Sequencer tile, turn *Main* | Step its level: off, Low, Med, High (with `Levels` at `low/med/high`). The OLED says `Tile 4,2: High`, and letting go keeps the tile on. A plain tap on a lit tile still switches it off when you let go. |
 | *Shift* + *Fn* + left column | Gate or ungate that layer's triggers without switching to it. Gating releases its held notes, and the layer turns magenta in the left column. |
 
 The Play pages themselves are explained in

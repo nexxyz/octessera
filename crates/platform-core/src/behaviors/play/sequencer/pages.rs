@@ -1,4 +1,5 @@
 //! The sequencer canvas: a rectangle of 8x8 pages, one of them in view.
+use super::levels::all_default;
 use serde::{Deserialize, Serialize};
 
 pub const MAX_PAGES_PER_AXIS: usize = 4;
@@ -9,20 +10,25 @@ pub struct StoredPage {
     pub x: usize,
     pub y: usize,
     pub tiles: Vec<bool>,
+    /// Each tile's level beside `tiles`, left out while every lit tile is at Med.
+    #[serde(default, skip_serializing_if = "all_default")]
+    pub levels: Vec<u8>,
 }
 
 pub fn stored_page(pages: &[StoredPage], x: usize, y: usize) -> Option<&StoredPage> {
     pages.iter().find(|page| page.x == x && page.y == y)
 }
 
-/// Writes `tiles` as page (x, y), dropping the entry again when the page is empty.
-pub fn store_page(pages: &mut Vec<StoredPage>, x: usize, y: usize, tiles: &[bool]) {
+/// Writes `tiles` at their `levels` as page (x, y), dropping the entry again when the page is
+/// empty.
+pub fn store_page(pages: &mut Vec<StoredPage>, x: usize, y: usize, tiles: &[bool], levels: &[u8]) {
     pages.retain(|page| page.x != x || page.y != y);
     if tiles.iter().any(|tile| *tile) {
         pages.push(StoredPage {
             x,
             y,
             tiles: tiles.to_vec(),
+            levels: levels.to_vec(),
         });
         pages.sort_by_key(|page| (page.y, page.x));
     }
@@ -55,9 +61,9 @@ mod tests {
         let mut pages = Vec::new();
         let mut tiles = vec![false; 64];
         tiles[3] = true;
-        store_page(&mut pages, 2, 1, &tiles);
+        store_page(&mut pages, 2, 1, &tiles, &[0; 64]);
         assert_eq!(stored_page(&pages, 2, 1).unwrap().tiles, tiles);
-        store_page(&mut pages, 2, 1, &[false; 64]);
+        store_page(&mut pages, 2, 1, &[false; 64], &[0; 64]);
         assert!(pages.is_empty());
     }
 }
