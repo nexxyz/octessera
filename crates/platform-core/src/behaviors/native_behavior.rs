@@ -5,8 +5,8 @@ use super::pattern_music::{
 use super::{cellular, fields, games, geometry, growth, motion};
 use super::{play, BehaviorWorld, PatternBehaviorState};
 use crate::behavior::{
-    BehaviorConfigItem, BehaviorConfigItemType, BehaviorContext, BehaviorRenderModel, DeviceInput,
-    StepPhase,
+    ActionAnswer, BehaviorConfigItem, BehaviorConfigItemType, BehaviorContext, BehaviorRenderModel,
+    DeviceInput, StepPhase,
 };
 use serde_json::Value;
 
@@ -131,6 +131,14 @@ macro_rules! native_behaviors {
                 match self {
                     $(Self::$world(_) => <$state>::config_menu(),)*
                     Self::Pattern(_) => pattern_config_menu(),
+                }
+            }
+
+            /// What the behavior says of its action `action_type`, which left it in this state.
+            pub fn action_answer(&self, action_type: &str) -> Option<ActionAnswer> {
+                match self {
+                    $(Self::$world(state) => <$state>::action_answer(state, action_type),)*
+                    Self::Pattern(_) => None,
                 }
             }
 

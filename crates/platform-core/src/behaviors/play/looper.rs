@@ -1,6 +1,6 @@
 use crate::behavior::{
-    BehaviorConfigItem, BehaviorContext, BehaviorRenderModel, DeviceInput, GridInteraction,
-    StepPhase, TileTriggerType,
+    ActionAnswer, BehaviorConfigItem, BehaviorContext, BehaviorRenderModel, DeviceInput,
+    GridInteraction, StepPhase, TileTriggerType,
 };
 use crate::behaviors::native_impl::config_items::{action_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::{trigger_types_from_tiles, TILE_COUNT};
@@ -256,6 +256,23 @@ impl BehaviorWorld for LooperState {
             number_item("lengthSteps", "Length", 1, MAX_LENGTH_STEPS as i32, 1),
             action_item("clearLoop", "Clear Loop"),
         ]
+    }
+
+    fn action_answer(state: &LooperState, action_type: &str) -> Option<ActionAnswer> {
+        match action_type {
+            "toggleMode" => Some(ActionAnswer {
+                toast: match state.mode {
+                    LooperMode::Overdub => "Looper: Overdub",
+                    LooperMode::Play => "Looper: Play",
+                },
+                turned: Some(("mode", state.mode.as_str())),
+            }),
+            "clearLoop" => Some(ActionAnswer {
+                toast: "Loop cleared",
+                turned: None,
+            }),
+            _ => None,
+        }
     }
 
     fn save(state: &LooperState) -> Result<Value, String> {

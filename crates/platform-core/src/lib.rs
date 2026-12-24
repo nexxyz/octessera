@@ -15,7 +15,7 @@ mod transforms;
 mod wire_name_enum;
 
 pub use behavior::{
-    BehaviorActionInput, BehaviorConfigItem, BehaviorConfigItemType, BehaviorContext,
+    ActionAnswer, BehaviorActionInput, BehaviorConfigItem, BehaviorConfigItemType, BehaviorContext,
     BehaviorRenderModel, BehaviorRenderPalette, DeviceInput, GridInteraction, StepPhase,
     TileTriggerType,
 };

@@ -23,22 +23,33 @@ impl NativeRunner {
         action_type: String,
     ) -> Result<platform_core::NativeInputResult, String> {
         let behavior_id = self.layer_behavior_id(layer_index).to_string();
-        let looper = behavior_id == "looper";
-        let is_looper_punch = looper && action_type == "toggleMode";
-        let is_looper_clear = looper && action_type == "clearLoop";
+        let is_looper_punch = behavior_id == "looper" && action_type == "toggleMode";
         let before = self.behavior_setting_values(layer_index);
         let result = self.layer_engine_input_result(
             layer_index,
-            DeviceInput::BehaviorAction(BehaviorActionInput { action_type }),
+            DeviceInput::BehaviorAction(BehaviorActionInput {
+                action_type: action_type.clone(),
+            }),
         )?;
         self.keep_behavior_action_settings(layer_index, &before, &behavior_id);
         if is_looper_punch {
             self.sync_looper_mode_config_after_punch(layer_index);
-        } else if is_looper_clear {
-            self.show_toast("Loop cleared");
+        }
+        if let Some(answer) = self.behavior_action_answer(layer_index, &action_type) {
+            self.show_toast(answer.toast);
         }
         self.mark_fast_autosave_dirty();
         Ok(result)
+    }
+
+    /// What the behavior of `layer_index` says of its action `action_type`, which just ran.
+    pub(in crate::native_runner) fn behavior_action_answer(
+        &self,
+        layer_index: usize,
+        action_type: &str,
+    ) -> Option<platform_core::ActionAnswer> {
+        let layer = self.layers.get(layer_index)?;
+        layer.engine.state().action_answer(action_type)
     }
 
     /// The behavior id of `layer_index`, active or not.
@@ -64,12 +75,6 @@ impl NativeRunner {
         let mut object = config.as_object().cloned().unwrap_or_default();
         object.insert("mode".into(), Value::from(state.mode.as_str()));
         self.set_layer_behavior_config(layer_index, Value::Object(object));
-        let label = if state.mode.as_str() == "play" {
-            "Play"
-        } else {
-            "Overdub"
-        };
-        self.show_toast(format!("Looper: {label}"));
     }
 
     pub(in crate::native_runner) fn seed_visible_state(&mut self) -> Result<(), String> {

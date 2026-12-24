@@ -82,9 +82,12 @@ impl NativeRunner {
         }
         let toast = headed(label.to_owned());
         if let Some((layer_index, action_type)) = self.behavior_click(&action) {
-            let quiet = self.quiet_behavior_click(&action);
-            let result = self.trigger_layer_behavior_action_result(layer_index, action_type)?;
-            if !quiet {
+            let result =
+                self.trigger_layer_behavior_action_result(layer_index, action_type.clone())?;
+            let turned = self
+                .behavior_action_answer(layer_index, &action_type)
+                .and_then(|answer| answer.turned);
+            if turned.is_none() {
                 self.show_toast(toast);
             }
             return self.messages_with_layer_input_result(layer_index, result);
@@ -101,14 +104,6 @@ impl NativeRunner {
             Some(effect) => self.messages_with_effects(vec![effect]),
             None => self.messages_with_snapshot(),
         }
-    }
-
-    /// A looper punch toasts its own mode, so its click toast stays quiet.
-    pub(super) fn quiet_behavior_click(&self, action: &NativeMenuAction) -> bool {
-        self.behavior_click(action)
-            .is_some_and(|(layer_index, action_type)| {
-                action_type == "toggleMode" && self.layer_behavior_id(layer_index) == "looper"
-            })
     }
 
     /// The layer a Reset click starts over, bound or from the Build row.

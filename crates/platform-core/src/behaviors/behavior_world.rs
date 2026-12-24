@@ -1,5 +1,7 @@
 use super::native_impl::state_codec;
-use crate::behavior::{BehaviorConfigItem, BehaviorContext, BehaviorRenderModel, DeviceInput};
+use crate::behavior::{
+    ActionAnswer, BehaviorConfigItem, BehaviorContext, BehaviorRenderModel, DeviceInput,
+};
 use serde::de::DeserializeOwned;
 use serde::Serialize;
 use serde_json::Value;
@@ -27,6 +29,12 @@ pub(crate) trait BehaviorWorld: Sized + Serialize + DeserializeOwned {
     /// all, so a behavior whose actions turn saved settings (`action_setting_keys`) must list rows.
     fn config_menu() -> Vec<BehaviorConfigItem> {
         Vec::new()
+    }
+
+    /// What the behavior says of its action `action_type`, which left it in `state`; None for an
+    /// action that needs no toast of its own.
+    fn action_answer(_state: &Self, _action_type: &str) -> Option<ActionAnswer> {
+        None
     }
 
     /// Restarts whatever the behavior counts in steps, on a transport restart.

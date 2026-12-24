@@ -2047,6 +2047,8 @@ table in `crates/platform-core/src/behaviors/native_behavior.rs` plus its Build 
 - serialization/deserialization of saved state
 - optional config menu items; a behavior that lists none gets no Settings entry, so one whose
   actions turn saved settings must list rows for them
+- an optional answer to an action it ran: a toast, and the setting the action turned, if any. A
+  bound click toasts its own label over the answer unless a setting turned
 - optional immediate input-transition interpretation
 - an optional grid interaction mode such as paint or momentary
 

@@ -155,6 +155,15 @@ impl Default for BehaviorRenderPalette {
     }
 }
 
+/// What a behavior says of an action it just ran.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ActionAnswer {
+    pub toast: &'static str,
+    /// The setting the action turned, by its saved key, and its new value. A bound click's label
+    /// can't tell that value, so the click leaves the toast up; any other answer it toasts over.
+    pub turned: Option<(&'static str, &'static str)>,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct BehaviorConfigItem {
     pub key: String,
