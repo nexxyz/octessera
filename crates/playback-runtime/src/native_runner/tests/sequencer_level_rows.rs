@@ -236,10 +236,11 @@ fn a_cc_on_levels_swaps_the_rows_and_one_on_a_hidden_row_still_sets_it() {
     assert_eq!(runner.menu.current_key(), Some(med.as_str()));
 }
 
-/// No frame is drawn between the CC and the input, so only the input can move the cursor.
+/// No frame is drawn between the CC and the input, so only the input can move the cursor; a held
+/// button goes down before the CC, as its own press draws one.
 #[test]
 fn an_input_right_after_a_cc_hid_the_edited_row_acts_on_the_next_row_shown() {
-    let hidden_while_edited = || {
+    let edited = || {
         let mut runner = sequencer();
         runner.test_set_midi_enabled(true);
         runner.midi_cc_mappings[0].target = Some(levels_binding(&runner));
@@ -247,23 +248,28 @@ fn an_input_right_after_a_cc_hid_the_edited_row_acts_on_the_next_row_shown() {
         assert!(runner.menu.focus_item_key(&key));
         press_main(&mut runner);
         assert!(runner.menu.state.editing);
+        runner
+    };
+    let hide = |runner: &mut NativeRunner| {
+        let key = runner.behavior_setting_key(0, "intensity");
         let cc = runner.midi_cc_mappings[0].cc;
         let change = MidiControlChange::parse(&[0xB0, cc, 127]).unwrap();
         runner.send(change.into()).unwrap();
-        assert_eq!(shown_rows(&runner), LOW_MED_HIGH_ROWS);
+        assert_eq!(shown_rows(runner), LOW_MED_HIGH_ROWS);
         assert_eq!(runner.menu.current_key(), Some(key.as_str()));
-        runner
     };
     let [low, med] =
         ["levelLow", "levelMed"].map(|field| sequencer().behavior_setting_key(0, field));
 
-    let mut turned = hidden_while_edited();
+    let mut turned = edited();
+    hide(&mut turned);
     turn_main(&mut turned, 1);
     assert!(!turned.menu.state.editing);
     assert_eq!(turned.menu.current_key(), Some(med.as_str()));
     assert_eq!(row(&turned, "intensity"), Some(96));
 
-    let mut pressed = hidden_while_edited();
+    let mut pressed = edited();
+    hide(&mut pressed);
     press_main(&mut pressed);
     assert!(pressed.menu.state.editing);
     turn_main(&mut pressed, 1);
@@ -271,14 +277,18 @@ fn an_input_right_after_a_cc_hid_the_edited_row_acts_on_the_next_row_shown() {
     assert!(row(&pressed, "levelLow") > Some(64));
     assert_eq!(row(&pressed, "intensity"), Some(96));
 
-    let mut bound = hidden_while_edited();
+    let mut bound = edited();
     held(&mut bound, "button_fn", |runner| {
+        hide(runner);
         device_input(runner, json!({ "type": "encoder_press", "id": "aux1" }));
     });
     assert_eq!(aux1_key(&bound), Some(low.as_str()));
 
-    let mut mapped = hidden_while_edited();
-    held(&mut mapped, "button_shift", |runner| grid_tap(runner, 3, 0));
+    let mut mapped = edited();
+    held(&mut mapped, "button_shift", |runner| {
+        hide(runner);
+        grid_tap(runner, 3, 0);
+    });
     let slot = mapped.layers[0].param_mods.x[0].as_ref().unwrap();
     assert_eq!(slot.key, low);
 }
