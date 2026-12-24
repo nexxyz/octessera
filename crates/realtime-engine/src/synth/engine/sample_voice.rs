@@ -222,6 +222,6 @@ impl PreviewSampleVoice {
 }
 
 pub(super) fn sample_slot_for_note(note: u8) -> usize {
-    note.saturating_sub(36)
+    note.saturating_sub(SAMPLER_FIRST_NOTE)
         .min((SAMPLE_SLOTS_PER_INSTRUMENT - 1) as u8) as usize
 }

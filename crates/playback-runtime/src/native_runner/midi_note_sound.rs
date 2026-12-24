@@ -10,12 +10,8 @@ use super::{InstrumentType, NativeInstrumentSlot, GRID_HEIGHT, GRID_WIDTH};
 use crate::protocol::TileHit;
 use crate::runtime::MidiNote;
 use platform_core::{TileTriggerIntent, TileTriggerKind};
-use realtime_engine::synth::SAMPLE_SLOTS_PER_INSTRUMENT;
+use realtime_engine::synth::{SAMPLER_FIRST_NOTE, SAMPLE_SLOTS_PER_INSTRUMENT};
 use serde_json::Value;
-
-/// A Sampler plays its slots 1-8 on notes 36-43, as the audio engine reads a plain note; other
-/// notes play nothing.
-const SAMPLER_FIRST_NOTE: u8 = 36;
 
 /// What slot `slot` of `instruments` sounds for a keyboard `note` moved by `offset`, with, on a
 /// Drum, Sampler or MIDI Drum, the lowest tile stamped with it, if any; None when it plays nothing

@@ -7,11 +7,8 @@ use crate::native_runner::instrument_runtime::BASE_TRIGGER_VELOCITY;
 use crate::native_runner::InstrumentType;
 use crate::protocol::TileHit;
 use platform_core::TileTriggerIntent;
-use realtime_engine::synth::TILE_PITCH_CENTS_LIMIT;
+use realtime_engine::synth::{SAMPLER_FIRST_NOTE, TILE_PITCH_CENTS_LIMIT};
 use serde_json::Value;
-
-/// Sampler slots 1..8 copy to MIDI out as C1..G1 (36..43) under Send MIDI: all inst.
-const SAMPLER_FIRST_MIDI_NOTE: u8 = 36;
 
 pub(in crate::native_runner) fn tile_index(x: usize, y: usize) -> u8 {
     (y * GRID_WIDTH + x) as u8
@@ -95,7 +92,7 @@ pub(in crate::native_runner) fn sampler_hit_for_intent(
             link_note.filter(|_| instrument.sample_follow_pitch),
         ),
         velocity: super::sampler_assignment_velocity(velocity, assignment, instrument),
-        midi_note: SAMPLER_FIRST_MIDI_NOTE + assignment.sample_slot.min(7) as u8,
+        midi_note: SAMPLER_FIRST_NOTE + assignment.sample_slot.min(7) as u8,
     })
 }
 
