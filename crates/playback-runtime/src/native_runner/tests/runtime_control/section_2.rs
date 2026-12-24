@@ -108,6 +108,22 @@ pub(crate) fn trigger_probability_grid_editor_cycles_tile_row_and_column() {
 }
 
 #[test]
+pub(crate) fn the_probability_map_lights_green_low_to_magenta_always() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    runner.grid_assign = Some(GridAssign::TriggerProbability(0));
+    runner.layers[0].trigger_probability_map = [TileProbability::Zero; GRID_WIDTH * GRID_HEIGHT];
+
+    let mut shown = Vec::new();
+    for _ in 0..4 {
+        shown.push(led_tiles(&runner.snapshot().unwrap())[display_index(2, 3)].clone());
+        device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
+    }
+
+    use platform_core::palette::{BLACK, GREEN, MAGENTA, YELLOW};
+    assert_eq!(shown, [BLACK, GREEN, YELLOW, MAGENTA].map(led_rgb));
+}
+
+#[test]
 pub(crate) fn system_sound_menu_updates_global_sound_config() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     assert!(runner.menu.focus_item_key("sound.velocityScalePct"));

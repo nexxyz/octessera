@@ -386,7 +386,7 @@ The `ms` rows use the curved time steps from
 - Stored per layer under `Link > Lx > Trigger Prob.`. Its `Assign` edits the saved four-state map
   for that layer: each press cycles `zero -> low -> high -> full -> zero`; Shift + press applies to a
   row and Shift+Fn + press to a column.
-- LEDs: black `0%`, magenta `low`, yellow `high`, green `100%`.
+- LEDs: black `0%`, green `low`, yellow `high`, magenta `100%`.
 - `Link > Lx > Delay Stamps > Assign` paints Delay Stamps the same way (see
   [Link](link.md)); LEDs blue, magenta, yellow and green for stamps 1 to 4, black for none.
 

@@ -1355,7 +1355,8 @@ green. Inactive black is preferred unless a behavior needs another off color. A 
 things keep their own colors (pong's ball and paddles, blockout's block rows) may give every lit tile its own color, which
 replaces the trigger colors below for lit tiles; off tiles keep the inactive color. The Sequencer
 in `Levels` `low/med/high` shows each lit tile in its level's color at full brightness, the
-assignment overlays' less-to-more ramp: magenta `Low`, yellow `Med`, green `High`; in `on/off`
+soft-to-strong ramp of Sampler Assign, note stamps and the probability map: green `Low`, yellow
+`Med`, magenta `High`; in `on/off`
 every lit tile is full yellow.
 
 | Condition | Color |
@@ -1385,17 +1386,17 @@ The grid is composed in this order; each step paints over the previous one.
    Tempo's Tap tile pulses with the Play key's beat flash while playing.
 4. The active Sample, Drum, MIDI Drum, probability, Delay Stamp, note stamp or Arp Pattern assignment (only one
    assignment mode is active at a time). Each blacks out the grid first.
-   - Sample assignment: tiles of the selected sample slot light magenta (Low), yellow (Medium),
-     green (High), or gray (Base), the probability map's and Trigger Gate's less-to-more ramp; tiles of other sample slots light dim gray.
+   - Sample assignment: tiles of the selected sample slot light green (Low), yellow (Medium),
+     magenta (High), or gray (Base), the probability map's soft-to-strong ramp; tiles of other sample slots light dim gray.
    - Drum assignment: the selected voice's tiles are bright white, other assigned tiles dim white,
      empty tiles dark.
    - MIDI Drum assignment: tiles with the current Note and Tile Vel are bright white, other
      stamped tiles dim white, empty tiles dark.
-   - Probability map: black `0%`, magenta `low`, yellow `high`, green `100%`.
+   - Probability map: black `0%`, green `low`, yellow `high`, magenta `100%`.
    - Delay Stamps (`Delay Stamps > Assign`): blue stamp 1, magenta stamp 2, yellow stamp 3, green
      stamp 4, black none.
-   - Note stamps (`Note Mapping > Assign`): tiles stamped with the current Tile Note light magenta
-     (Low), yellow (Medium), green (High) or gray (Base); tiles of other notes light dim gray;
+   - Note stamps (`Note Mapping > Assign`): tiles stamped with the current Tile Note light green
+     (Low), yellow (Medium), magenta (High) or gray (Base); tiles of other notes light dim gray;
      unstamped tiles stay dark.
    - Arp Pattern (`Arp > Pattern > Assign`): a column per step, a row per degree (degree 1, the
      lowest key down, at the bottom); each step's tile is green (note), blue (+octave), yellow (-1 semitone) or

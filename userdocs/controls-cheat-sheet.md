@@ -45,7 +45,7 @@ the OLED. It always shows what the controls are acting on.
 | *Fn* + right column | Open a technical Play page. From the bottom: Mix, Pan, Route, Tempo, LFO, Faders. |
 | *Shift* + *Fn* + right column | Open a musical Play page. From the bottom: FX, XY, Transpose, Rate, Trigger Gate. |
 | *Shift* + tile (a mappable row in the menu) | Hold *Shift* while a bindable row is highlighted and the bottom two rows and left two columns light up as lanes: rows 1 and 2 are X Slot 1 and 2, columns 1 and 2 are Y Slot 1 and 2. Press a lane tile to map the row there; press again for inverted, a third time to clear. |
-| Hold a lit Sequencer tile, turn *Main* | With `Levels` at `low/med/high`: step its level through off, Low, Med, High (magenta, yellow, green). The OLED says `Tile 4,2: High`, and letting go keeps the tile on. At `on/off` *Main* just scrolls the menu as usual. A plain tap on a lit tile switches it off when you let go. |
+| Hold a lit Sequencer tile, turn *Main* | With `Levels` at `low/med/high`: step its level through off, Low, Med, High (green, yellow, magenta). The OLED says `Tile 4,2: High`, and letting go keeps the tile on. At `on/off` *Main* just scrolls the menu as usual. A plain tap on a lit tile switches it off when you let go. |
 | *Shift* + *Fn* + left column | Gate or ungate that layer's triggers without switching to it. Gating releases its held notes, and the layer turns magenta in the left column. |
 
 The Play pages themselves are explained in
@@ -61,13 +61,13 @@ column.
 
 | Mode | Opened from | What a press does |
 |---|---|---|
-| Sample assignment | `Sampler > Assign` | Stamps the selected sample slot plus Tile Tune and Fine, and Tile Level while Vel Levels is on. Low, Medium and High tiles light magenta, yellow and green, the same less-to-more colors as the probability map; Base tiles gray; other slots dim gray. |
+| Sample assignment | `Sampler > Assign` | Stamps the selected sample slot plus Tile Tune and Fine, and Tile Level while Vel Levels is on. Low, Medium and High tiles light green, yellow and magenta, the same soft-to-strong colors as the probability map; Base tiles gray; other slots dim gray. |
 | Drum assignment | `Drum > Assign` | Stamps the selected voice plus the Tile values (Tile Level only while Vel Levels is on). The selected voice's tiles light bright white, other voices dim white. |
 | MIDI Drum assignment | `MIDI Drum > Assign` | Stamps Note and Tile Vel. Tiles with that exact stamp light bright white, other stamped tiles dim white. |
-| Trigger probability map | `Link > Lx > Trigger Prob. > Assign` | Cycles the tile through zero, low, high and full (dark, magenta, yellow, green). |
+| Trigger probability map | `Link > Lx > Trigger Prob. > Assign` | Cycles the tile through zero, low, high and full (dark, green, yellow, magenta). |
 | Delay Stamps | `Link > Lx > Delay Stamps > Assign` | Cycles the tile through no stamp and stamps 1 to 4 (dark, blue, magenta, yellow, green). |
 | Arp pattern | `Link > Lx > Arp > Pattern > Assign` (Mode `custom`) | A column per step, a row per degree up from the held key at the bottom. A tap steps the step through note, +octave, -1, both and rest (green, blue, yellow, magenta, dark); another row moves it; *Shift* + tap sets every step. The step playing shows white. |
-| Note stamps | `Link > Lx > Note Mapping > Assign` (Mode `Stamp`) | Stamps Tile Note and Tile Level. Tiles with the current note light magenta, yellow and green for Low, Medium and High, gray for Base; other notes dim gray. |
+| Note stamps | `Link > Lx > Note Mapping > Assign` (Mode `Stamp`) | Stamps Tile Note and Tile Level. Tiles with the current note light green, yellow and magenta for Low, Medium and High, gray for Base; other notes dim gray. |
 | Play FX assignment | `Play > FX > Assign` | Stores the current momentary effect on the tile, then lets go. |
 | Faders Tile Map | `Play > Faders > Tile Map > Assign` | Stores the Tile Map on one action-column tile, then lets go; another column keeps it waiting. |
 

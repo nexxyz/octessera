@@ -199,7 +199,7 @@ fn levels_show_in_the_overlay_ramp_colors_none_dark_at_grid_brightness_20() {
     );
     let colors = SequencerState::render_model(&state).tile_colors.unwrap();
     let shown = [0, 1, 2].map(|x| colors[grid_index(x, 0)]);
-    assert_eq!(shown, [[221, 130, 205], [255, 212, 71], [99, 210, 63]]);
+    assert_eq!(shown, [[99, 210, 63], [255, 212, 71], [221, 130, 205]]);
     for color in shown {
         let brightest = color
             .iter()

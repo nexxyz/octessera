@@ -4,6 +4,7 @@ use super::{
     display_index, DisplayTransientPresentation, NativeInstrumentSlot, NativeParamBinding,
     NativeRunner, TileProbability, GRID_HEIGHT, GRID_WIDTH,
 };
+use platform_core::palette;
 
 impl NativeRunner {
     pub(super) fn apply_play_overlay(
@@ -93,9 +94,9 @@ impl NativeRunner {
         for y in 0..GRID_HEIGHT {
             for x in 0..GRID_WIDTH {
                 let color = match map[y * GRID_WIDTH + x] {
-                    TileProbability::Low => LedColor::MAGENTA,
-                    TileProbability::High => LedColor::YELLOW,
-                    TileProbability::Full => LedColor::GREEN,
+                    TileProbability::Low => LedColor::from_rgb(palette::LEVEL_LOW),
+                    TileProbability::High => LedColor::from_rgb(palette::LEVEL_MEDIUM),
+                    TileProbability::Full => LedColor::from_rgb(palette::LEVEL_HIGH),
                     TileProbability::Zero => LedColor::BLACK,
                 };
                 self.set_display_led(leds, x, y, color);
@@ -243,13 +244,13 @@ fn tile_coordinates(tile: &serde_json::Value) -> Option<(usize, usize, u8)> {
     ))
 }
 
-/// The grid color of a stamp's saved level while assigning, on the probability map's and Trigger
-/// Gate's less-to-more ramp: magenta Low, yellow Medium, green High, gray Base.
+/// The grid color of a stamp's saved level while assigning, on the probability map's
+/// soft-to-strong ramp: green Low, yellow Medium, magenta High, gray Base.
 pub(super) fn stamp_level_color(level: Option<&str>) -> LedColor {
     match level {
-        Some("low") => LedColor::from_rgb(platform_core::palette::LEVEL_LOW),
-        Some("medium") => LedColor::from_rgb(platform_core::palette::LEVEL_MEDIUM),
-        Some("high") => LedColor::from_rgb(platform_core::palette::LEVEL_HIGH),
+        Some("low") => LedColor::from_rgb(palette::LEVEL_LOW),
+        Some("medium") => LedColor::from_rgb(palette::LEVEL_MEDIUM),
+        Some("high") => LedColor::from_rgb(palette::LEVEL_HIGH),
         _ => LedColor::SYSTEM,
     }
 }

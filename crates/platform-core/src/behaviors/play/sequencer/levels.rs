@@ -164,8 +164,8 @@ pub fn fitted(tiles: &[bool], levels: &[u8]) -> Vec<u8> {
         .collect()
 }
 
-/// The lit color of a tile at level `code` in Low/Med/High: the assignment overlays' ramp, Low
-/// magenta, Med yellow and High green.
+/// The lit color of a tile at level `code` in Low/Med/High: the palette's soft-to-strong ramp,
+/// Low green, Med yellow and High magenta.
 pub fn color(code: u8) -> [u8; 3] {
     match code {
         1 => palette::LEVEL_LOW,
