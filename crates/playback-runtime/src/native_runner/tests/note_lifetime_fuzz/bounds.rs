@@ -195,14 +195,20 @@ impl Run {
             && !link.trigger_probability_note_offs
     }
 
-    /// Whether `layer` still has `origin` lit for a key of `pitch`: its tile at that pitch, or on
-    /// a scan its lane under the bar or, on Keys or in poly lanes, a tile lit anywhere in that
+    /// Whether `layer` still has `origin` lit for a key of `pitch`: its tile at that pitch, or any
+    /// pitch while the layer's Intensity holds every tile at 0, since a note struck before that
+    /// sounds on until its tile goes dark; or on a scan its lane under the bar or, on Keys or in poly lanes, a tile lit anywhere in that
     /// lane, whose Off comes as the bar leaves it, within a lap. In poly lanes an Off and an On of
     /// a lane on one step, as at a page turn, leave the key down for that tile.
     fn lights(&self, layer: usize, origin: usize, pitch: u8, shown: &Shown) -> bool {
         if !shown.scans {
+            let silenced = self.runner.layers[layer]
+                .link
+                .intensity
+                .level(platform_core::DEFAULT_TILE_INTENSITY)
+                == 0;
             return shown.tiles.get(origin) == Some(&true)
-                && self.pitch_of(layer, origin) == Some(pitch);
+                && (silenced || self.pitch_of(layer, origin) == Some(pitch));
         }
         if shown
             .line

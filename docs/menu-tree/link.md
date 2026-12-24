@@ -364,9 +364,10 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   So the note-off half is heard only where a tile strikes again while its note still sounds: a
   Hold repeat, a scan crossing a tile whose note still rings, a re-tapped tile. A silent tile
   never joins the Arp, and its release goes before the step's presses, so another tile's press of
-  the same pitch still plays. A live press at 0 plays its tile's note-off and holds no key; a
-  Notes In key at 0 is that key's key-up, so it lets up the key's note if it sounds and plays and
-  records nothing.
+  the same pitch still plays. A live press at 0 holds no key and, on a scanning layer too, plays
+  its tile's note-off only while that tile has a note sounding, so it never ends another tile's
+  note or a finger's key of the same pitch, and no later step plays it; a Notes In key at 0 is
+  that key's key-up, so it lets up the key's note if it sounds and plays and records nothing.
   Note-offs pass as they always do, and every later stage plays at least 1.
 - The `Velocity`, `Filter Cutoff`, `Filter Res` and `Bend` lanes map the level 0..127 onto
   `From`..`To` with a `Curve`, as an X/Y lane maps a tile's position, with no `Grid Offs`. The

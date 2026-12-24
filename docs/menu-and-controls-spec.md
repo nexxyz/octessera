@@ -2154,7 +2154,8 @@ tile), its Intensity Filter Cutoff, Filter Res and Bend lanes send with it, a pa
 scales it, and Vel Curve and Vel Scale shape it last; a key the layer's Intensity plays at 0 is a
 key-up, as a MIDI note-on at velocity 0: it lets up that key's note if it sounds (held on by the
 sustain pedal while that is down) and plays and records nothing. A live press at 0 likewise plays
-its tile's note-off, which ends the note the tile has sounding. With the default Intensity and no stamp level, lane, pad level or Vel
+its tile's note-off only while that tile has a note sounding, on a scanning layer too, so it never
+ends another tile's note or a held key of the same pitch, and no later step plays the press. With the default Intensity and no stamp level, lane, pad level or Vel
 Scale/Vel Curve, a MIDI slot sends its Velocity and a Notes In key its own velocity unchanged.
 
 Keys (instruments in either Note Mode):

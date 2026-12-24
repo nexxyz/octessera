@@ -3,7 +3,7 @@
 
 use super::intensity::{intent_at, on_at, ons_at, velocities};
 use super::key_model::keys_layers;
-use super::scan_events::{scan_runner, set_actions};
+use super::scan_events::{scan_layer, scan_runner, set_actions};
 use super::*;
 use crate::runtime::MidiNote;
 use platform_core::MusicalEvent;
@@ -190,4 +190,36 @@ fn a_live_press_at_intensity_0_ends_the_note_its_tile_holds() {
             .any(|event| matches!(event, MusicalEvent::NoteOff { note: off, .. } if *off == note)),
         "{press:?}"
     );
+}
+
+/// On a scanning Keys layer whose row plays one pitch, a finger holding tile 6's note and a tap
+/// at intensity 0 on tile 5, which has no note of its own sounding: the tap plays no note-off,
+/// so the finger's note sounds on.
+#[test]
+fn a_silent_tap_on_a_scan_ends_no_other_tiles_note_of_its_pitch() {
+    let mut runner = keys_layers(true);
+    scan_layer(&mut runner, 0);
+    runner.layers[0].link.x.pitch_steps = 0;
+    runner.layers[0].link.y.pitch_steps = 0;
+    runner.refresh_active_mapping_config();
+    let finger = |x: usize, down: bool| {
+        let kind = if down { "grid_press" } else { "grid_release" };
+        json!({ "type": kind, "x": x, "y": 2 })
+    };
+    let held = note_events(&device_input(&mut runner, finger(6, true)));
+    let Some(&MusicalEvent::NoteOn { note, .. }) = held.last() else {
+        panic!("the finger plays nothing: {held:?}");
+    };
+    silence(&mut runner);
+    let tap = [
+        note_events(&device_input(&mut runner, finger(5, true))),
+        note_events(&device_input(&mut runner, finger(5, false))),
+    ]
+    .concat();
+    assert!(
+        !tap.iter()
+            .any(|event| matches!(event, MusicalEvent::NoteOff { note: off, .. } if *off == note)),
+        "{tap:?}"
+    );
+    assert!(runner.held_keys.held(0).contains(&note));
 }

@@ -96,10 +96,9 @@ impl TileNotes {
         self.struck = [false; TILE_COUNT];
     }
 
-    /// A layer turning to or from scan strikes no tiles, and any tile may still hold a note,
-    /// which its next note-off ends.
-    pub(super) fn start_scanning(&mut self) {
-        self.forget_strikes();
+    /// A layer turning back from scan may still hold a note on any tile, which its next note-off
+    /// ends.
+    pub(super) fn stop_scanning(&mut self) {
         self.sounding = [1; TILE_COUNT];
     }
 }

@@ -129,3 +129,25 @@ fn a_live_press_at_intensity_0_goes_on_only_from_a_tile_with_a_note_sounding() {
         .iter()
         .all(|tile| tile.kind != TileTriggerKind::Activate));
 }
+
+/// A Sequencer press at intensity 0 lights its tile and plays nothing live; turning Offset back
+/// up before the step does not make the step play it, as the press already played.
+#[test]
+fn a_press_at_intensity_0_is_not_played_again_by_the_next_step() {
+    let mut engine = NativeLayerEngine::new(NativeLayerEngineConfig {
+        behavior: NativeBehavior::Sequencer,
+        ..base_config()
+    })
+    .unwrap();
+    with_intensity(&mut engine, SILENT);
+    let press = engine
+        .on_input_result(DeviceInput::GridPress { x: 5, y: 5 })
+        .unwrap();
+    assert!(press.model.tiles[crate::grid_index(5, 5)]);
+    assert!(press.live_tiles.is_empty(), "{:?}", press.live_tiles);
+    engine
+        .on_input_result(DeviceInput::GridRelease { x: 5, y: 5 })
+        .unwrap();
+    with_intensity(&mut engine, IntensityScale::default());
+    assert_eq!(counts(&engine.tick().unwrap()), (0, 0));
+}

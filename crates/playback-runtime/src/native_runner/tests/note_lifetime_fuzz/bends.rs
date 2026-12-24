@@ -4,7 +4,7 @@
 
 use super::super::silence_fence::engine_messages_after_silences;
 use super::super::*;
-use super::menu_edits::menu_pick;
+use super::menu_edits::{menu_pick, menu_pick_value};
 use super::setup::{PLAIN_SLOT, WANDERER, WANDERER_SLOT};
 use super::Run;
 use platform_core::DeviceInput;
@@ -117,8 +117,16 @@ fn bend_cc(event: &MusicalEvent) -> Option<(u8, u8, u8)> {
 
 impl Run {
     /// The plain slot's and the MIDI Inst. slot's Bend rows bent, so Stop, Panic and a load have
-    /// bends to deal with; the MIDI Inst.'s Bend row ramp runs to its end at once.
+    /// bends to deal with; the MIDI Inst.'s Bend row ramp runs to its end at once. A type change
+    /// that took the MIDI Inst. slot off MIDI is undone first, so it has a channel to bend.
     pub(super) fn bend_a_row(&mut self, at: &str) {
+        if self.runner.instruments[MIDI_SLOT].kind != InstrumentType::Midi {
+            menu_pick_value(
+                &mut self.runner,
+                &format!("instruments.{MIDI_SLOT}.type"),
+                "midi",
+            );
+        }
         for slot in [PLAIN_SLOT, MIDI_SLOT] {
             for (key, value) in [("bendRange", 12), ("bend", 60)] {
                 let key = format!("instruments.{slot}.{key}");

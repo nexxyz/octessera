@@ -244,7 +244,9 @@ impl Run {
         clear_stamps(runner, 2);
         full_intensity(runner, 2);
         menu_pick_value(runner, "layers.2.link.delayStamps.0.delay", "1/2");
+        // In Stamp mode a tile with no note stamped plays nothing, so the layer maps by its scale.
         for (field, value) in [
+            ("link.pitch.mode", "scale"),
             ("link.scanMode", "none"),
             ("link.triggerProbabilityMode", "full"),
             ("link.arp.mode", "up"),

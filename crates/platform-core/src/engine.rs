@@ -189,25 +189,29 @@ impl NativeLayerEngine {
             .collect()
     }
 
-    /// Keeps what the step has still to play after an input led from `before` to `after` on a
-    /// layer that does not scan; see `unplayed_presses::remember_unplayed`. On a Looper, whose
-    /// keys hold their tiles as long as they are down, returns the Offs still waiting on tiles a
-    /// live key went down on, which its key ends at once; a toggled tile keeps its Off waiting.
+    /// Keeps only the live tiles the tile-note count plays, on every layer, and what the step has
+    /// still to play after an input led from `before` to `after` on a layer that does not scan;
+    /// see `unplayed_presses::remember_unplayed`. On a Looper, whose keys hold their tiles as long
+    /// as they are down, returns the Offs still waiting on tiles a live key went down on, which
+    /// its key ends at once; a toggled tile keeps its Off waiting.
     fn remember_unplayed(
         &mut self,
         before: &BehaviorRenderModel,
         after: &BehaviorRenderModel,
         live_tiles: &mut Vec<TileTriggerIntent>,
     ) -> Result<WaitingOffs, String> {
+        // A press at intensity 0 has played live even where the count keeps it from the
+        // runtime, so no later step plays it again.
+        let pressed = live_tiles.clone();
+        self.tile_notes.note_live(live_tiles, &self.mapping_config);
         if self.interpretation_profile.scans() {
             return Ok(Vec::new());
         }
-        self.tile_notes.note_live(live_tiles, &self.mapping_config);
         let (unplayed, offs) = unplayed_presses::remember_unplayed(
             self.unplayed_before.take(),
             &to_snapshot(before),
             &to_snapshot(after),
-            live_tiles,
+            &pressed,
             self.tile_notes.struck(),
         );
         self.unplayed_before = unplayed;
@@ -304,6 +308,8 @@ impl NativeLayerEngine {
             self.tile_notes.forget_dark(&after.tiles);
             self.tile_notes
                 .note_played(&mut mapped, &self.mapping_config, false);
+            self.tile_notes
+                .note_live(&mut live_tiles, &self.mapping_config);
         } else {
             self.tile_notes.note_strikes(&intents, &after.tiles);
             self.tile_notes
@@ -331,14 +337,15 @@ impl NativeLayerEngine {
     }
 
     /// A layer that scans strikes no tiles and plays presses with its bar, so it forgets the
-    /// tiles its direct steps struck and the presses they had still to play; turning to or from
-    /// scan, it counts a note sounding on every tile.
+    /// tiles its direct steps struck and the presses they had still to play, while it keeps
+    /// counting the notes each tile has sounding; turning back from scan, it counts one sounding
+    /// on every tile.
     pub fn set_interpretation_profile(&mut self, interpretation_profile: InterpretationProfile) {
-        if interpretation_profile.scans() != self.interpretation_profile.scans() {
-            self.tile_notes.start_scanning();
-        }
         if interpretation_profile.scans() {
+            self.tile_notes.forget_strikes();
             self.unplayed_before = None;
+        } else if self.interpretation_profile.scans() {
+            self.tile_notes.stop_scanning();
         }
         self.interpretation_profile = interpretation_profile;
     }
