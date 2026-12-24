@@ -23,7 +23,7 @@ pub(super) fn numeric_sample(
     let Some((min, max)) = user_binding_range(binding) else {
         return super::process_audio::audio_base_value(runner, &binding.key).unwrap_or(0.0);
     };
-    let curve = runner.menu.curve_for_key(&binding.key);
+    let curve = runner.target_curve(&binding.key);
     super::value::curved_binding_value(normalized, (min, max), curve).clamp(min, max)
 }
 

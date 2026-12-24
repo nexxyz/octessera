@@ -1,6 +1,7 @@
 use super::options::duck_source_options;
 use super::{
-    bool_item, enum_item_from_strings, number_item, NativeMenuItem, NativeMenuValue, NumberCurve,
+    bool_item, enum_item_from_strings, number_curve_for_key, number_item, NativeMenuItem,
+    NativeMenuValue, NumberCurve,
 };
 use crate::native_runner::fx_param_specs::{fx_param_specs, FxParam};
 use crate::native_runner::timing_rows::{lock_value, timing_group, TimingGroup, TimingSection};
@@ -140,19 +141,23 @@ fn fx_number_item(prefix: &str, params: &serde_json::Value, spec: &FxParam) -> N
         step,
     );
     if let NativeMenuValue::Number { curve, .. } = &mut item.value {
-        if key.ends_with("Ms") {
-            *curve = NumberCurve::Time {
-                units_per_ms: scale.round() as i32,
-            };
-        } else if key == "q" || key == "midQ" {
-            *curve = NumberCurve::Ratio;
-        } else if key == "decay" || key == "feedback" && min >= 0 {
-            *curve = NumberCurve::TowardsCeiling {
-                ceiling: scale.round() as i32,
-            };
-        }
+        *curve = fx_param_curve(spec);
     }
     item
+}
+
+/// The encoder curve of the number row of `spec`.
+pub(crate) fn fx_param_curve(spec: &FxParam) -> NumberCurve {
+    let units = spec.scale.round() as i32;
+    match spec.key {
+        key if key.ends_with("Ms") => NumberCurve::Time {
+            units_per_ms: units,
+        },
+        "q" | "midQ" => NumberCurve::Ratio,
+        "decay" => NumberCurve::TowardsCeiling { ceiling: units },
+        "feedback" if spec.min >= 0 => NumberCurve::TowardsCeiling { ceiling: units },
+        key => number_curve_for_key(key),
+    }
 }
 
 fn fx_param_number(params: &serde_json::Value, key: &str, default: f64) -> f64 {

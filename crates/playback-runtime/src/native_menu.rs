@@ -85,9 +85,9 @@ pub(crate) use fx::{
     fx_bus_slot_children_for_key, global_fx_slot_children_for_key, slot_group_label,
     FX_BUSES_LABEL, GLOBAL_FX_LABEL,
 };
-pub(crate) use fx_params::{fx_param_row, phase_lock_item};
-pub(crate) use item_builders::mark_active;
+pub(crate) use fx_params::{fx_param_curve, fx_param_row, phase_lock_item};
 pub(in crate::native_menu) use item_builders::*;
+pub(crate) use item_builders::{mark_active, number_curve_for_key};
 pub(crate) use link_delay_stamps::delay_stamp_group_label;
 pub use model_input::NativeMenuPressResult;
 pub(crate) use options::{is_valid_fx_bus_slot_type, is_valid_global_fx_slot_type};

@@ -340,6 +340,7 @@ mod swing_timing;
 mod synth_param_contract;
 mod system_boot_load;
 mod system_scalar_contract;
+mod target_curves;
 mod tempo_anchor;
 mod tempo_anchor_flow;
 mod tempo_lfo;

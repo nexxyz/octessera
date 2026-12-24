@@ -93,7 +93,7 @@ impl ModulationProcessState {
                 resolved.insert(key.clone(), (held.0.clone(), Value::from(value)));
             }
             if let Some((binding, normalized)) = sources.choice {
-                let curve = runner.menu.curve_for_key(key);
+                let curve = runner.target_curve(key);
                 let value = super::value::quantize_binding_value(normalized as f32, binding, curve);
                 resolved.insert(key.clone(), (binding.clone(), value));
             }

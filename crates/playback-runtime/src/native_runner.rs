@@ -165,6 +165,7 @@ mod saved_copies;
 mod system_document_tests;
 #[cfg(test)]
 mod system_store_result_tests;
+mod target_curve;
 mod tick_keys;
 mod tile_stamp;
 pub(crate) mod vibrato;
