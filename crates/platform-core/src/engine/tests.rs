@@ -101,10 +101,10 @@ fn cyclic_consecutive_presses_keep_both_activation_intents() {
         .on_input_result(DeviceInput::GridPress { x: 2, y: 3 })
         .unwrap();
 
-    assert_eq!(first.mapped_intents.len(), 1);
-    assert_eq!(second.mapped_intents.len(), 1);
-    assert_eq!(first.mapped_intents[0].kind, TileTriggerKind::Activate);
-    assert_eq!(second.mapped_intents[0].kind, TileTriggerKind::Activate);
+    assert_eq!(first.live_tiles.len(), 1);
+    assert_eq!(second.live_tiles.len(), 1);
+    assert_eq!(first.live_tiles[0].kind, TileTriggerKind::Activate);
+    assert_eq!(second.live_tiles[0].kind, TileTriggerKind::Activate);
 }
 
 /// Page 1 lit at its last column and page 2 at its first: the page turn starts the line afresh,
@@ -295,7 +295,7 @@ fn forest_fire_tree_to_burning_and_grid_press_emit_activate_intents() {
         .on_input_result(DeviceInput::GridPress { x: 5, y: 5 })
         .unwrap();
     assert_eq!(
-        input.mapped_intents,
+        input.live_tiles,
         vec![TileTriggerIntent {
             x: 5,
             y: 5,
@@ -304,7 +304,6 @@ fn forest_fire_tree_to_burning_and_grid_press_emit_activate_intents() {
             intensity: crate::DEFAULT_TILE_INTENSITY,
         }]
     );
-    assert_eq!(input.live_tiles, input.mapped_intents);
 }
 
 #[test]
@@ -331,7 +330,7 @@ fn life_grid_press_still_emits_input_transition_with_trigger_types() {
         .unwrap();
 
     assert_eq!(
-        input.mapped_intents,
+        input.live_tiles,
         vec![TileTriggerIntent {
             x: 2,
             y: 3,
@@ -340,7 +339,6 @@ fn life_grid_press_still_emits_input_transition_with_trigger_types() {
             intensity: crate::DEFAULT_TILE_INTENSITY,
         }]
     );
-    assert_eq!(input.live_tiles, input.mapped_intents);
 }
 
 #[test]
@@ -383,7 +381,7 @@ fn life_grid_press_with_legacy_stale_trigger_types_falls_back_to_boolean_transit
         .unwrap();
 
     assert_eq!(
-        input.mapped_intents,
+        input.live_tiles,
         vec![TileTriggerIntent {
             x: 2,
             y: 3,
@@ -431,7 +429,7 @@ fn brain_grid_press_clears_stale_trigger_types_before_interpretation() {
         .unwrap();
 
     assert_eq!(
-        input.mapped_intents,
+        input.live_tiles,
         vec![TileTriggerIntent {
             x: 4,
             y: 4,
@@ -440,5 +438,4 @@ fn brain_grid_press_clears_stale_trigger_types_before_interpretation() {
             intensity: crate::DEFAULT_TILE_INTENSITY,
         }]
     );
-    assert_eq!(input.live_tiles, input.mapped_intents);
 }

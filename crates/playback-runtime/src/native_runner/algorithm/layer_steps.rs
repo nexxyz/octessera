@@ -190,7 +190,7 @@ impl NativeRunner {
         landed.keys.splice(0..0, flushed);
         crate::pulse_stage_profile::lap(PulseStage::Link);
         let mut events = self.play_through_arp(index, landed, span.map(StepSpan::start));
-        events.extend(self.play_live_tiles(index, &tick.live_tiles, span));
+        events.extend(self.play_live_tiles(index, &tick.live_tiles, span).0);
         crate::pulse_stage_profile::lap(PulseStage::Arp);
         Ok((events, tick.mapped_intents))
     }

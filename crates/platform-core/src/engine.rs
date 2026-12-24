@@ -43,9 +43,8 @@ pub type WaitingOffs = Vec<(MusicalEvent, Option<TileTriggerIntent>)>;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct NativeInputResult {
-    /// The tiles the input pressed live, for runtime modulation.
-    pub mapped_intents: Vec<TileTriggerIntent>,
-    /// The tiles the input plays at once: `Activate` a key going down, `Deactivate` its key-up.
+    /// The tiles the input plays at once, at their tile's own intensity: `Activate` a key going
+    /// down, `Deactivate` its key-up.
     pub live_tiles: Vec<TileTriggerIntent>,
     /// The Offs a Looper key ends at once: still waiting on the tile it went down on.
     pub waiting_offs: WaitingOffs,
@@ -152,13 +151,7 @@ impl NativeLayerEngine {
         }
         let mut live_tiles = self.live_tile_intents(&context.live_tiles, &after);
         let waiting_offs = self.remember_unplayed(&before, &after, &mut live_tiles)?;
-        let mapped_intents = live_tiles
-            .iter()
-            .filter(|intent| intent.kind == TileTriggerKind::Activate)
-            .cloned()
-            .collect();
         Ok(NativeInputResult {
-            mapped_intents,
             live_tiles,
             waiting_offs,
             model: after,

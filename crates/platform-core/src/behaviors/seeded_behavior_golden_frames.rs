@@ -226,13 +226,13 @@ fn engine_run(case: &Case) -> Run {
             engine.set_step_phase(phase);
             let result = engine.on_input_result(input).unwrap();
             let (events, offs): (Vec<_>, Vec<_>) = result.waiting_offs.into_iter().unzip();
-            engine_bytes(
-                &[],
-                &[],
-                &result.mapped_intents,
-                &result.live_tiles,
-                &mut bytes,
-            );
+            let pressed: Vec<_> = result
+                .live_tiles
+                .iter()
+                .filter(|tile| tile.kind == crate::TileTriggerKind::Activate)
+                .cloned()
+                .collect();
+            engine_bytes(&[], &[], &pressed, &result.live_tiles, &mut bytes);
             engine_bytes(&events, &offs, &[], &[], &mut bytes);
         }
         let result = engine.tick().unwrap();

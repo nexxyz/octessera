@@ -57,22 +57,26 @@ impl NativeLinkLayer {
 impl NativeRunner {
     /// Plays `layer_index`'s live tiles in order: an `Activate` puts its tile's key down, its
     /// Retrig splitting `span`, the rest of the step from a press or a step's own span from that
-    /// step; a `Deactivate` lets it up.
+    /// step; a `Deactivate` lets it up. Also returns the events the presses started a note with,
+    /// as their mapping made them, for runtime modulation.
     pub(super) fn play_live_tiles(
         &mut self,
         layer_index: usize,
         tiles: &[TileTriggerIntent],
         span: Option<StepSpan>,
-    ) -> RoutedMusicalEvents {
+    ) -> (RoutedMusicalEvents, Vec<TileTriggerIntent>) {
         let mut out = RoutedMusicalEvents::default();
+        let mut started = Vec::new();
         for intent in tiles {
             let finger = LiveFinger::Tile((intent.y * GRID_WIDTH + intent.x) as u8);
             out.extend(self.let_up_live_key(layer_index, finger));
             if intent.kind == TileTriggerKind::Activate {
-                out.extend(self.put_live_tile_down(layer_index, finger, intent, span));
+                let (down, starts) = self.put_live_tile_down(layer_index, finger, intent, span);
+                out.extend(down);
+                started.extend(starts);
             }
         }
-        out
+        (out, started)
     }
 
     /// Lets up the live keys tile `x`, `y` holds on `layers`, the layers that took its press, as
@@ -178,13 +182,13 @@ impl NativeRunner {
         finger: LiveFinger,
         intent: &TileTriggerIntent,
         span: Option<StepSpan>,
-    ) -> RoutedMusicalEvents {
+    ) -> (RoutedMusicalEvents, Vec<TileTriggerIntent>) {
         let Some(slot) = self
             .layers
             .get(layer_index)
             .and_then(|layer| layer.link.live_target())
         else {
-            return RoutedMusicalEvents::default();
+            return Default::default();
         };
         let up = TileTriggerIntent {
             kind: TileTriggerKind::Deactivate,
@@ -208,15 +212,16 @@ impl NativeRunner {
             #[cfg(test)]
             let routed =
                 super::held_keys::tag_live(super::held_keys::tag_layer(routed, layer_index));
-            routed
+            (routed, mapped.intents)
         };
         // A finger at intensity 0 starts no note: its mapping plays the tile's note-off, which
         // ends the note the tile has sounding and holds no key.
         if mapping.intensity.level(intent.intensity) == 0 {
             return route(intent.clone());
         }
-        let down = route(intent.clone());
+        let (down, started) = route(intent.clone());
         let releases = route(up)
+            .0
             .keys
             .into_iter()
             .filter(|event| matches!(event, KeyEvent::Release { .. }))
@@ -225,7 +230,8 @@ impl NativeRunner {
             .layers
             .get(layer_index)
             .map_or(0, |layer| layer.link.tile_delay_stamp(intent.x, intent.y));
-        self.hold_live_key(layer_index, (finger, stamp), down, releases, span)
+        let played = self.hold_live_key(layer_index, (finger, stamp), down, releases, span);
+        (played, started)
     }
 
     /// Holds a live key down: `down` plays now through the layer's Arp, its Retrig copies by Delay

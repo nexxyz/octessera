@@ -168,6 +168,34 @@ fn an_intensity_slot_follows_the_loudest_event_of_the_step() {
     assert_eq!(runner.instruments[0].volume, 0);
 }
 
+/// A finger on a Keys, a Looper and a Note Preview tile moves an Intensity Slot by the level after
+/// Amount and Offset, as a step does, and by nothing when that level is 0.
+#[test]
+fn an_intensity_slot_follows_a_live_press_after_amount_and_offset() {
+    for behavior in ["keys", "looper", "sequencer"] {
+        let mut runner = NativeRunner::new(NativeRunnerConfig {
+            behavior_id: behavior.into(),
+            ..NativeRunnerConfig::default()
+        })
+        .unwrap();
+        runner.layers[0].link.note_preview = true;
+        runner.layers[0].link.live_slot = 0;
+        runner.layers[0].link.intensity.amount_pct = 50;
+        runner.layers[0].link.intensity.offset = 20;
+        runner.layers[0].param_mods.intensity[0] = Some(volume_binding());
+        runner.refresh_active_mapping_config();
+        runner.refresh_active_interpretation_profile();
+        let press = json!({ "type": "grid_press", "x": 2, "y": 3 });
+        device_input(&mut runner, press);
+        assert_eq!(runner.instruments[0].volume, 54, "{behavior}: level 68");
+        runner.layers[0].link.intensity.offset = -127;
+        runner.refresh_active_mapping_config();
+        let press = json!({ "type": "grid_press", "x": 5, "y": 3 });
+        device_input(&mut runner, press);
+        assert_eq!(runner.instruments[0].volume, 54, "{behavior}: no note");
+    }
+}
+
 fn key_velocities(runner: &mut NativeRunner, velocity: u8) -> Vec<u8> {
     let messages = runner
         .send_midi_note(MidiNote {

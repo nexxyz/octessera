@@ -356,17 +356,9 @@ impl NativeRunner {
         let mut events = self.play_through_arp(layer_index, drain, self.arp_now());
         events.extend(self.end_waiting_link_offs(layer_index, result.waiting_offs)?);
         let span = self.layer_rest_of_step(layer_index);
-        events.extend(self.play_live_tiles(layer_index, &result.live_tiles, span));
-        // A press modulates only where it plays.
-        let plays_live = self
-            .layers
-            .get(layer_index)
-            .is_some_and(|layer| layer.link.live_target().is_some());
-        let pressed = if plays_live {
-            result.mapped_intents
-        } else {
-            Vec::new()
-        };
+        // A press modulates only where it plays a note, by the event that note took.
+        let (played, pressed) = self.play_live_tiles(layer_index, &result.live_tiles, span);
+        events.extend(played);
         // As at a step, the press's modulation lands after its notes, so a drain it reaches waits
         // for the layer's next step or press and ends the press's notes too.
         self.apply_step_modulation(vec![(layer_index, pressed)]);
