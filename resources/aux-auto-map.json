@@ -39,7 +39,7 @@
       { "turn": { "row": "quantize", "label": "Quantize" } }
     ],
     "looper": [
-      { "turn": { "row": "length", "label": "Length" }, "click": { "action": "toggleMode", "label": "Punch" } },
+      { "turn": { "row": "lengthSteps", "label": "Length" }, "click": { "action": "toggleMode", "label": "Punch" } },
       { "click": { "action": "clearLoop", "label": "Clear" } }
     ],
     "sequencer": [

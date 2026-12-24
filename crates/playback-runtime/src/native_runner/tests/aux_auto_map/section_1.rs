@@ -396,15 +396,11 @@ pub(crate) fn auto_map_gives_the_looper_length_punch_and_clear() {
     .unwrap();
     runner.rebuild_menu();
     runner.menu.open_labels(&["Build", "L1: looper"]);
-    let length = runner.active_layer().behavior_config["length"].as_i64();
     let _ = device_input(
         &mut runner,
         json!({ "type": "encoder_turn", "id": "aux2", "delta": 1 }),
     );
-    assert_eq!(
-        runner.active_layer().behavior_config["length"].as_i64(),
-        length.map(|length| length + 1)
-    );
+    assert_eq!(runner.active_layer().behavior_config["lengthSteps"], 19);
     let _ = device_input(
         &mut runner,
         json!({ "type": "encoder_press", "id": "aux2" }),

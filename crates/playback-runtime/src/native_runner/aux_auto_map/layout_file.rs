@@ -70,3 +70,56 @@ impl AuxLayoutEntry {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::super::super::behavior_settings::behavior_setting_kind;
+    use super::super::super::fx_param_specs::fx_type_has_field;
+    use super::super::super::Value;
+    use super::*;
+    use crate::native_menu::{FX_BUS_SLOT_OPTIONS, GLOBAL_FX_SLOT_OPTIONS};
+    use crate::native_runner::aux_auto_map::AUX_AUTO_MAP_SLOTS;
+
+    #[test]
+    fn every_behavior_layout_names_rows_and_actions_the_behavior_has() {
+        for (id, layout) in &aux_layouts().behaviors {
+            let behavior = platform_core::get_native_behavior(id).expect(id);
+            assert!(layout.len() < AUX_AUTO_MAP_SLOTS, "{id}");
+            let state = behavior.init(Value::Null).unwrap();
+            let menu = behavior.config_menu(&state).unwrap().unwrap_or_default();
+            for entry in layout {
+                assert!(entry.turn.is_some() || entry.click.is_some(), "{id}");
+                if let Some(LayoutTurn { row, .. }) = &entry.turn {
+                    assert!(behavior_setting_kind(id, row).is_some(), "{id} {row}");
+                }
+                if let Some(LayoutClick { action, .. }) = &entry.click {
+                    let runs = menu.iter().any(|item| {
+                        item.item_type == platform_core::BehaviorConfigItemType::Action
+                            && item.key == *action
+                    });
+                    assert!(runs, "{id} {action}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn every_fx_type_has_a_layout_of_rows_it_has() {
+        let layouts = &aux_layouts().fx;
+        for (fx_type, layout) in layouts {
+            assert!(FX_BUS_SLOT_OPTIONS.contains(&fx_type.as_str()), "{fx_type}");
+            assert!(layout.len() <= AUX_AUTO_MAP_SLOTS, "{fx_type}");
+            for entry in layout {
+                assert!(entry.click.is_none(), "{fx_type}");
+                let row = &entry.turn.as_ref().expect(fx_type).row;
+                assert!(fx_type_has_field(fx_type, row), "{fx_type} {row}");
+            }
+        }
+        for fx_type in FX_BUS_SLOT_OPTIONS.iter().chain(GLOBAL_FX_SLOT_OPTIONS) {
+            assert!(
+                *fx_type == "none" || layouts.contains_key(*fx_type),
+                "{fx_type}"
+            );
+        }
+    }
+}
