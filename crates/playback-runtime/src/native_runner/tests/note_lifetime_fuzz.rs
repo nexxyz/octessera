@@ -305,7 +305,7 @@ impl Run {
     /// `layer`'s pitch for tile `index` under its Link now, before Play Transpose.
     fn pitch_of(&self, layer: usize, index: usize) -> Option<u8> {
         let mut tables = self.pitches.borrow_mut();
-        tables[layer].get_or_insert_with(|| self.pitch_table(layer))[index]
+        tables[layer].get_or_insert_with(|| self.pitch_table(layer, true))[index]
     }
 
     fn forget_pitches(&self) {

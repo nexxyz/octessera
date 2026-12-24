@@ -195,20 +195,17 @@ impl Run {
             && !link.trigger_probability_note_offs
     }
 
-    /// Whether `layer` still has `origin` lit for a key of `pitch`: its tile at that pitch, or any
-    /// pitch while the layer's Intensity holds every tile at 0, since a note struck before that
-    /// sounds on until its tile goes dark; or on a scan its lane under the bar or, on Keys or in poly lanes, a tile lit anywhere in that
-    /// lane, whose Off comes as the bar leaves it, within a lap. In poly lanes an Off and an On of
+    /// Whether `layer` still has `origin` lit for a key of `pitch`: its tile at that pitch, also
+    /// while the tile's intensity maps to 0, since a note it struck before sounds on until it goes
+    /// dark; or on a scan its lane under the bar or, on Keys or in poly lanes, a tile lit anywhere
+    /// in that lane, whose Off comes as the bar leaves it, within a lap. In poly lanes an Off and an On of
     /// a lane on one step, as at a page turn, leave the key down for that tile.
     fn lights(&self, layer: usize, origin: usize, pitch: u8, shown: &Shown) -> bool {
         if !shown.scans {
-            let silenced = self.runner.layers[layer]
-                .link
-                .intensity
-                .level(platform_core::DEFAULT_TILE_INTENSITY)
-                == 0;
+            let heard = self.pitch_of(layer, origin);
             return shown.tiles.get(origin) == Some(&true)
-                && (silenced || self.pitch_of(layer, origin) == Some(pitch));
+                && (heard == Some(pitch)
+                    || heard.is_none() && self.pitch_table(layer, false)[origin] == Some(pitch));
         }
         if shown
             .line
@@ -262,11 +259,16 @@ impl Run {
     }
 
     /// Every tile's pitch under `layer`'s Link now, before Play Transpose, whatever its On row
-    /// plays: a live press plays it on Live Inst all the same.
-    pub(super) fn pitch_table(&self, layer: usize) -> Pitches {
+    /// plays: a live press plays it on Live Inst all the same. `heard`, a tile whose intensity the
+    /// layer's Intensity takes to 0 has none; else every tile plays at full Intensity.
+    pub(super) fn pitch_table(&self, layer: usize, heard: bool) -> Pitches {
         let profile = self.runner.interpretation_profile_for_layer(layer);
         let mut mapping = self.runner.mapping_config_for_layer(layer);
         mapping.activate.action = TriggerAction::NoteOn;
+        if !heard {
+            mapping.intensity = platform_core::IntensityScale::default();
+        }
+        let model = self.runner.layers[layer].engine.model().unwrap();
         let intents = (0..TILES)
             .map(|index| {
                 let (x, y) = (index % GRID_WIDTH, index / GRID_WIDTH);
@@ -275,7 +277,7 @@ impl Run {
                     y,
                     degree: platform_core::compute_degree(GRID_WIDTH, GRID_HEIGHT, x, y, &profile),
                     kind: TileTriggerKind::Activate,
-                    intensity: platform_core::DEFAULT_TILE_INTENSITY,
+                    intensity: model.tile_intensity(x, y),
                 }
             })
             .collect::<Vec<_>>();
