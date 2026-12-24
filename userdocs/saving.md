@@ -71,9 +71,9 @@ and a fresh list. `Refresh List` at the bottom reads it again on demand.
 ## Loaded leniently
 
 If a behavior setting in a patch holds something Octessera can't make sense of
-(a word where a number goes, after some hand editing, say), the patch loads
-anyway, puts that setting back to its default and names it in a `Loaded
-leniently` popup. Only behavior settings get
+(a word where a number goes or an option that doesn't exist, after some hand
+editing, say), the patch loads anyway, puts that setting back to its default
+and names it in a `Loaded leniently` popup. Only behavior settings get
 this treatment. It also switches Auto Save off, so
 your file stays as it was until you save. When you're happy, save it or
 switch Auto Save back on under `System > Saves`.
