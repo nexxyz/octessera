@@ -2,7 +2,7 @@ use super::*;
 
 /// The velocity every On, Hold and Off row and every live press plays at, before stamps, X/Y
 /// Velocity and Vel Scale and Vel Curve.
-pub(super) const BASE_TRIGGER_VELOCITY: u8 = 96;
+pub(super) const BASE_TRIGGER_VELOCITY: u8 = platform_core::DEFAULT_TILE_INTENSITY;
 
 pub(super) fn trigger_target(slot: usize, action: TriggerAction) -> TriggerTarget {
     let action = if slot >= INSTRUMENT_COUNT {
