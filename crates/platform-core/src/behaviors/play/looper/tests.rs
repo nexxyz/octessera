@@ -76,23 +76,25 @@ fn outside_notes_record_into_the_sounding_step_without_holding_the_tile() {
     assert!(record_outside_tile(
         &mut state,
         tile,
-        true,
+        Some(DEFAULT_TILE_INTENSITY),
         StepPhase::FirstHalf
     ));
     assert!(record_outside_tile(
         &mut state,
         tile,
-        false,
+        None,
         StepPhase::FirstHalf
     ));
     assert!(!state.held_tiles[tile] && !state.tiles[tile]);
     let press = LooperEvent {
         tile,
         kind: LooperEventKind::Press,
+        intensity: DEFAULT_TILE_INTENSITY,
     };
     let release = LooperEvent {
         tile,
         kind: LooperEventKind::Release,
+        intensity: DEFAULT_TILE_INTENSITY,
     };
     assert_eq!(state.steps[1], vec![press]);
     assert_eq!(
@@ -113,7 +115,7 @@ fn outside_notes_record_into_the_sounding_step_without_holding_the_tile() {
     assert!(!record_outside_tile(
         &mut state,
         tile,
-        true,
+        Some(DEFAULT_TILE_INTENSITY),
         StepPhase::FirstHalf
     ));
 }
@@ -132,6 +134,7 @@ fn clear_loop_preserves_live_holds_and_releases_playback_only_tiles() {
     state.steps[0].push(LooperEvent {
         tile: looped,
         kind: LooperEventKind::Press,
+        intensity: DEFAULT_TILE_INTENSITY,
     });
 
     let state = LooperState::on_input(
@@ -202,6 +205,7 @@ fn toggle_mode_action_switches_recording_without_clearing_sequence_or_phase() {
     state.steps[0].push(LooperEvent {
         tile: grid_index(1, 1),
         kind: LooperEventKind::Press,
+        intensity: DEFAULT_TILE_INTENSITY,
     });
     state = LooperState::on_input(
         state,
@@ -242,6 +246,7 @@ fn reset_transport_phase_restarts_playback_and_preserves_loop_state() {
     state.steps[2].push(LooperEvent {
         tile: looped,
         kind: LooperEventKind::Press,
+        intensity: DEFAULT_TILE_INTENSITY,
     });
     let steps = state.steps.clone();
     let held_tiles = state.held_tiles.clone();
@@ -306,6 +311,7 @@ fn press(tile: usize) -> LooperEvent {
     LooperEvent {
         tile,
         kind: LooperEventKind::Press,
+        intensity: DEFAULT_TILE_INTENSITY,
     }
 }
 
@@ -313,6 +319,7 @@ fn release(tile: usize) -> LooperEvent {
     LooperEvent {
         tile,
         kind: LooperEventKind::Release,
+        intensity: DEFAULT_TILE_INTENSITY,
     }
 }
 
@@ -357,7 +364,7 @@ fn punching_out_forgets_recorded_presses() {
     assert!(record_outside_tile(
         &mut state,
         tile,
-        true,
+        Some(DEFAULT_TILE_INTENSITY),
         StepPhase::Stopped
     ));
     for _ in 0..2 {
@@ -368,12 +375,13 @@ fn punching_out_forgets_recorded_presses() {
     }
     assert_eq!(state.mode, LooperMode::Overdub);
     state = LooperState::on_tick(state, &mut context);
-    record_outside_tile(&mut state, tile, false, StepPhase::Stopped);
+    record_outside_tile(&mut state, tile, None, StepPhase::Stopped);
     assert_eq!(state.steps[0], vec![press(tile)]);
     assert_eq!(state.steps[1], vec![release(tile)]);
     assert!(state.steps[2..].iter().all(Vec::is_empty));
 }
 
+mod intensity;
 mod keyboard_keys;
 mod length;
 mod press_placement;

@@ -707,7 +707,7 @@ change; only the distance per detent does.
   key-up. The key's layer, while its Looper
   overdubs, records the note as a press and release of the lowest-index tile
   its current mapping plays as that note (for Drum, Sampler and MIDI Drum slots: stamped with that voice,
-  sample slot or note), without holding the tile, on the step a grid press would land on (see Input events below); notes no tile plays are not recorded. Off ignores incoming notes; CC In and Learn are unaffected either way. Full rules:
+  sample slot or note), with its velocity as the press's intensity, on the step a grid press would land on (see Input events below); notes no tile plays are not recorded. Off ignores incoming notes; CC In and Learn are unaffected either way. Full rules:
   [menu-tree/system.md](menu-tree/system.md#midi).
 - Keyboard pitch bend and sustain. Pitch bend, channel pressure and poly pressure from MIDI In
   reach the runtime like Control Changes, the latest per channel and controller each tick. A pitch
@@ -2148,7 +2148,7 @@ On, Hold and Off and every live press carry their tile's intensity, 0..127, as i
 it when the event is made (96 where the behavior gives none), so no trigger kind carries an accent
 of its own: the tile's intensity, or a Note Mapping stamp level, gives it one. A Hold repeat reads
 the tile again at each step; an Arp turn and a Delay or Retrig copy keep the intensity of the
-event they come from. See [Link > Intensity](menu-tree/link.md#intensity).
+event they come from, and the Looper replays each press at the intensity it was played with. See [Link > Intensity](menu-tree/link.md#intensity).
 
 Velocity: every note gets its velocity in one chain on every path, a step, a live press, a Delay
 or Retrig copy and each Arp turn alike:

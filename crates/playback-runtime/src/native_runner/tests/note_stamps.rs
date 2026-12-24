@@ -336,7 +336,7 @@ fn a_looper_records_a_notes_in_key_on_the_lowest_tile_stamped_with_it() {
     assert_eq!(
         recorded_events(&runner, 0),
         [
-            json!({ "tile": GRID_WIDTH + 2, "kind": "press" }),
+            json!({ "tile": GRID_WIDTH + 2, "kind": "press", "intensity": 100 }),
             json!({ "tile": GRID_WIDTH + 2, "kind": "release" }),
         ]
     );

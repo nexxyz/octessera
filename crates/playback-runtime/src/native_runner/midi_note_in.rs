@@ -155,7 +155,7 @@ impl NativeRunner {
             engine.set_mapping_config(mapping);
         }
         let tile = self.keyboard_tile(layer, heard, stamped_tile);
-        let (recorded_tile, waiting) = self.record_keyboard_press(layer, tile)?;
+        let (recorded_tile, waiting) = self.record_keyboard_press(layer, tile, note.velocity)?;
         let mut played = self.take_layer_drain(layer);
         let release = KeyEvent::release(slot, note.note, sound.pad());
         // A drum key records as a tap: the Looper has its press and release at once.
@@ -352,12 +352,14 @@ impl NativeRunner {
         self.layers[layer].engine.tile_for_note(mapped)
     }
 
-    /// The layer's overdubbing Looper records the key on its `tile`. Returns the tile with the
+    /// The layer's overdubbing Looper records the key on its `tile`, with its `velocity` as the
+    /// intensity the loop plays it at. Returns the tile with the
     /// Link Offs still waiting on it, which the press ends first.
     fn record_keyboard_press(
         &mut self,
         layer: usize,
         tile: Option<usize>,
+        velocity: u8,
     ) -> Result<(Option<u8>, WaitingOffs), String> {
         let phase = self.layer_step_phase(layer);
         let engine = &mut self.layers[layer].engine;
@@ -367,7 +369,7 @@ impl NativeRunner {
         let Some(tile) = tile else {
             return Ok(Default::default());
         };
-        let Some(waiting) = engine.record_outside_tile(tile, true, phase)? else {
+        let Some(waiting) = engine.record_outside_tile(tile, Some(velocity), phase)? else {
             return Ok(Default::default());
         };
         self.mark_fast_autosave_dirty();
@@ -382,7 +384,7 @@ impl NativeRunner {
         let recorded =
             self.layers[layer]
                 .engine
-                .record_outside_tile(usize::from(tile), false, phase);
+                .record_outside_tile(usize::from(tile), None, phase);
         if !matches!(recorded, Ok(None)) {
             self.mark_fast_autosave_dirty();
         }

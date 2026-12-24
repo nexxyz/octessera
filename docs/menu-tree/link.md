@@ -353,7 +353,7 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   tile's intensity, 0..127, as the behavior shows it at that moment; a behavior that gives its
   tiles none plays them all at 96. A Hold repeat reads the tile again at each step, an Arp turn
   and a Delay or Retrig copy keep the intensity of the event they come from, and a Notes In key
-  brings its own velocity as its intensity.
+  brings its own velocity as its intensity, which the Looper that records it replays.
 - `Amount` (`layers.N.link.intensity.amountPct`) and `Offset` (`.offset`) turn it into the
   layer's level, `clamp(round(intensity x Amount / 100) + Offset, 0, 127)`, once, when the layer's
   Note Mapping makes the event, before any lane reads it; the event keeps that level, its Arp
@@ -380,7 +380,8 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
 - `Slot 1` and `Slot 2` drive any mappable parameter from the level, as the X/Y Slots drive one
   from the tile's position (0 at the bottom of the target's range, 127 at the top, `Invert`
   flips it). Where the X/Y Slots follow the step's last event, the Intensity Slots follow its
-  loudest, so an accented step wins; they have no grid overlay.
+  loudest, so an accented step wins; they have no grid overlay. A live press moves them as a step
+  does, by its level and only when it starts a note; a Notes In key, which has no tile, moves none.
 
 ## LFOs
 

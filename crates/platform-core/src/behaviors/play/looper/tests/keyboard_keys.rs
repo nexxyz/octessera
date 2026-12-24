@@ -11,7 +11,12 @@ fn a_tile_two_keyboard_keys_hold_stays_down_until_both_are_up() {
     let tile = grid_index(2, 2);
     for (pressed, records) in [(true, true), (true, true), (false, false)] {
         assert_eq!(
-            record_outside_tile(&mut state, tile, pressed, StepPhase::FirstHalf),
+            record_outside_tile(
+                &mut state,
+                tile,
+                pressed.then_some(DEFAULT_TILE_INTENSITY),
+                StepPhase::FirstHalf
+            ),
             records
         );
     }
@@ -21,7 +26,7 @@ fn a_tile_two_keyboard_keys_hold_stays_down_until_both_are_up() {
     assert!(record_outside_tile(
         &mut state,
         tile,
-        false,
+        None,
         StepPhase::FirstHalf
     ));
     assert!(!state.tiles[tile], "both keys up");
@@ -37,12 +42,17 @@ fn two_keyboard_keys_on_one_tile_record_their_release_at_the_last_key_up() {
     state = LooperState::on_tick(state, &mut context);
     let tile = grid_index(2, 2);
     for pressed in [true, true] {
-        record_outside_tile(&mut state, tile, pressed, StepPhase::FirstHalf);
+        record_outside_tile(
+            &mut state,
+            tile,
+            pressed.then_some(DEFAULT_TILE_INTENSITY),
+            StepPhase::FirstHalf,
+        );
     }
     state = LooperState::on_tick(state, &mut context);
-    record_outside_tile(&mut state, tile, false, StepPhase::FirstHalf);
+    record_outside_tile(&mut state, tile, None, StepPhase::FirstHalf);
     state = LooperState::on_tick(state, &mut context);
-    record_outside_tile(&mut state, tile, false, StepPhase::FirstHalf);
+    record_outside_tile(&mut state, tile, None, StepPhase::FirstHalf);
     state = LooperState::on_tick(state, &mut context);
     let mut replay = Vec::new();
     for _ in 0..4 {

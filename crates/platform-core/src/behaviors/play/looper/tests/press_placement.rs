@@ -12,7 +12,7 @@ fn presses_while_stopped_land_on_the_step_the_playhead_waits_on() {
     assert!(record_outside_tile(
         &mut state,
         key,
-        true,
+        Some(DEFAULT_TILE_INTENSITY),
         StepPhase::Stopped
     ));
     state = LooperState::on_input(state, DeviceInput::GridPress { x: 2, y: 2 }, &mut context);
@@ -31,8 +31,13 @@ fn a_press_in_the_first_half_of_a_step_lands_on_that_step() {
         state = LooperState::on_tick(state, &mut context);
         let tile = grid_index(2, 2);
         state = if keyboard {
-            record_outside_tile(&mut state, tile, true, StepPhase::FirstHalf);
-            record_outside_tile(&mut state, tile, false, StepPhase::FirstHalf);
+            record_outside_tile(
+                &mut state,
+                tile,
+                Some(DEFAULT_TILE_INTENSITY),
+                StepPhase::FirstHalf,
+            );
+            record_outside_tile(&mut state, tile, None, StepPhase::FirstHalf);
             state
         } else {
             let state =
@@ -66,8 +71,13 @@ fn a_press_in_the_second_half_lands_on_the_next_step_and_skips_it_once() {
         state = LooperState::on_tick(state, &mut context);
         let tile = grid_index(2, 2);
         state = if keyboard {
-            record_outside_tile(&mut state, tile, true, StepPhase::SecondHalf);
-            record_outside_tile(&mut state, tile, false, StepPhase::SecondHalf);
+            record_outside_tile(
+                &mut state,
+                tile,
+                Some(DEFAULT_TILE_INTENSITY),
+                StepPhase::SecondHalf,
+            );
+            record_outside_tile(&mut state, tile, None, StepPhase::SecondHalf);
             state
         } else {
             let state =
@@ -134,7 +144,7 @@ fn a_keyboard_key_held_past_the_wrap_plays_on_until_its_release() {
     assert!(record_outside_tile(
         &mut state,
         tile,
-        true,
+        Some(DEFAULT_TILE_INTENSITY),
         StepPhase::FirstHalf
     ));
     let mut triggers = Vec::new();
@@ -150,7 +160,7 @@ fn a_keyboard_key_held_past_the_wrap_plays_on_until_its_release() {
     assert!(record_outside_tile(
         &mut state,
         tile,
-        false,
+        None,
         StepPhase::FirstHalf
     ));
     assert!(!state.tiles[tile]);

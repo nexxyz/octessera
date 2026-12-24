@@ -27,7 +27,7 @@ fn grid(runner: &mut NativeRunner, kind: &str) -> Vec<RunnerMessage> {
 /// sounded live.
 fn tap(runner: &mut NativeRunner, keyboard: bool, note: u8) -> usize {
     if keyboard {
-        let played = note_ons(&send_note(runner, [0x90, note, 100]));
+        let played = note_ons(&send_note(runner, [0x90, note, 96]));
         send_note(runner, [0x80, note, 0]);
         played
     } else {

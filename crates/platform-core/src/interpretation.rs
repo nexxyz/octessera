@@ -96,7 +96,7 @@ pub struct TileTriggerIntent {
     pub intensity: u8,
 }
 
-fn default_tile_intensity() -> u8 {
+pub(crate) fn default_tile_intensity() -> u8 {
     DEFAULT_TILE_INTENSITY
 }
 

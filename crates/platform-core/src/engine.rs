@@ -378,20 +378,20 @@ impl NativeLayerEngine {
         self.random.scope(|| state.set_setting(key, value))
     }
 
-    /// Records a press or release of `tile` played elsewhere, which already sounded, so the next
-    /// step does not play it again. None when it records nothing; otherwise the Offs its press
+    /// Records a press of `tile` at intensity `press`, or with None its release, played elsewhere,
+    /// which already sounded, so the next step does not play it again. None when it records nothing; otherwise the Offs its press
     /// ends at once, of a tile whose Off still waits for the step, as after Clear Loop.
     pub fn record_outside_tile(
         &mut self,
         tile: usize,
-        pressed: bool,
+        press: Option<u8>,
         phase: StepPhase,
     ) -> Result<Option<WaitingOffs>, String> {
         let before = self.behavior.render_model(&self.state)?;
-        let recorded = self.state.record_outside_tile(tile, pressed, phase);
+        let recorded = self.state.record_outside_tile(tile, press, phase);
         let after = self.behavior.render_model(&self.state)?;
-        let mut live =
-            self.live_tile_intents(&[(tile % GRID_WIDTH, tile / GRID_WIDTH, pressed)], &after);
+        let live_tile = (tile % GRID_WIDTH, tile / GRID_WIDTH, press.is_some());
+        let mut live = self.live_tile_intents(&[live_tile], &after);
         let waiting_offs = self.remember_unplayed(&before, &after, &mut live)?;
         Ok(recorded.then_some(waiting_offs))
     }

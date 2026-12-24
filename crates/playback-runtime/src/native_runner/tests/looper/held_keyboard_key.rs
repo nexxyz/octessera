@@ -119,7 +119,7 @@ fn punching_out_keeps_a_held_keyboard_key_lit_and_sounding_until_its_key_up() {
     assert_eq!(looper_mode_and_step(&runner).0, "play");
     let steps = json!([
         [{ "tile": 0, "kind": "release" }],
-        [{ "tile": 0, "kind": "press" }],
+        [{ "tile": 0, "kind": "press", "intensity": 100 }],
     ]);
     assert_eq!(
         runner.active_engine().serialized_state().unwrap()["steps"],

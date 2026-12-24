@@ -7,16 +7,17 @@ use super::{
 };
 use crate::behavior::StepPhase;
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
+use crate::interpretation::DEFAULT_TILE_INTENSITY;
 
-/// Records a press or release of `tile` played somewhere else, such as on a MIDI keyboard,
-/// while overdubbing, at the same step a grid press would land on. The note already sounded,
-/// so the tile is not struck, but it is down, as a held pad is, from the key's press to its
-/// release; with several keys down on the tile, its release is the last key-up. False when it
+/// Records a press of `tile` at intensity `press`, or with None its release, played somewhere
+/// else, such as on a MIDI keyboard, while overdubbing, at the same step a grid press would land
+/// on. The note already sounded, so the tile is not struck, but it is down, as a held pad is, from
+/// the key's press to its release; with several keys down on the tile, its release is the last key-up. False when it
 /// records nothing.
 pub(crate) fn record_outside_tile(
     state: &mut LooperState,
     tile: usize,
-    pressed: bool,
+    press: Option<u8>,
     phase: StepPhase,
 ) -> bool {
     if tile >= TILE_COUNT {
@@ -24,22 +25,29 @@ pub(crate) fn record_outside_tile(
     }
     let recording = state.mode == LooperMode::Overdub;
     let down = &mut state.keyboard_down[tile];
-    if !pressed {
-        *down = down.saturating_sub(1);
-    } else if recording {
-        *down = down.saturating_add(1);
+    match press {
+        None => *down = down.saturating_sub(1),
+        Some(intensity) if recording => {
+            *down = down.saturating_add(1);
+            state.tile_intensities[tile] = intensity;
+        }
+        Some(_) => {}
     }
     let still_down = *down > 0;
     state.tiles = combined_tiles(&down_tiles(state), &state.playback_tiles);
-    if !recording || !pressed && still_down {
+    if !recording || press.is_none() && still_down {
         return false;
     }
-    let kind = if pressed {
-        LooperEventKind::Press
-    } else {
-        LooperEventKind::Release
+    let event = LooperEvent {
+        tile,
+        kind: if press.is_some() {
+            LooperEventKind::Press
+        } else {
+            LooperEventKind::Release
+        },
+        intensity: press.unwrap_or(DEFAULT_TILE_INTENSITY),
     };
-    record_event(state, LooperEvent { tile, kind }, phase);
+    record_event(state, event, phase);
     true
 }
 
@@ -92,7 +100,7 @@ pub(super) fn record_event(state: &mut LooperState, event: LooperEvent, phase: S
 }
 
 fn skip_mark(step: usize, event: &LooperEvent) -> Option<SkipOnce> {
-    Some((u8::try_from(step).ok()?, event.tile, event.kind))
+    Some((u8::try_from(step).ok()?, *event))
 }
 
 /// True, and forgets the mark, when `event` on `step` already sounded live on this pass.
@@ -124,6 +132,7 @@ pub(super) fn punch(mut state: LooperState, mode: LooperMode, phase: StepPhase) 
             let release = LooperEvent {
                 tile,
                 kind: LooperEventKind::Release,
+                intensity: DEFAULT_TILE_INTENSITY,
             };
             record_event(&mut state, release, phase);
         }

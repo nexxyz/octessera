@@ -68,16 +68,16 @@ keys tiles: 9a128f25
 keys tiles wrong kind: 7ff2ee12
 keys triggerTypes: f6113a93
 keys triggerTypes wrong kind: 5aae8a42
-looper base: 655826aa
-looper lengthSteps: a4b6e56d
-looper lengthSteps wrong kind: 45c28e7e
-looper mode: 11bca16a
-looper mode wrong kind: d5490aab
-looper steps: 4d51f134
-looper steps wrong kind: f031dc2c
-looper triggerTypes: 77489c7e
-looper triggerTypes wrong kind: 8fc79ca5
-looper [].tile: 59321d9c
+looper base: 702f2d98
+looper lengthSteps: fae943aa
+looper lengthSteps wrong kind: d28f3ddb
+looper mode: cd1128ce
+looper mode wrong kind: 53e7b834
+looper steps: 331f90fc
+looper steps wrong kind: 8104ce8e
+looper triggerTypes: 7bd498c1
+looper triggerTypes wrong kind: 8ecac8fe
+looper [].tile: 15099ddd
 brain base: 41b2acf8
 brain cells: 3c6d62d4
 brain cells wrong kind: 0da826a7

@@ -24,7 +24,7 @@ fn an_overdubbing_looper_for_the_slot_records_the_lowest_tile_that_plays_the_not
     assert_eq!(
         runner.layers[0].engine.serialized_state().unwrap()["steps"],
         json!([
-            [{ "tile": lowest, "kind": "press" }],
+            [{ "tile": lowest, "kind": "press", "intensity": 100 }],
             [{ "tile": lowest, "kind": "release" }],
         ]),
         "right after Play the press lands on step 1 and its release on step 2"
@@ -107,7 +107,7 @@ fn a_drum_slot_records_its_lowest_tile_stamped_with_the_voice() {
     assert_eq!(
         runner.layers[0].engine.serialized_state().unwrap()["steps"],
         json!([
-            [{ "tile": 6, "kind": "press" }],
+            [{ "tile": 6, "kind": "press", "intensity": 100 }],
             [{ "tile": 6, "kind": "release" }],
         ]),
         "a drum hit records its press and release at once"

@@ -161,7 +161,9 @@ The Looper records your grid presses and releases (and a
 You hear a press at once, and the loop plays it back through the layer's
 events. Each press lands on the nearest step, so a slightly late tap still
 sits on the beat. Stopped or paused, it goes on the step the playhead
-sits on, so single-step to where you want it. **Length** only sets the loop
+sits on, so single-step to where you want it. Keyboard notes come back as soft
+or as hard as you played them; the grid can't feel your fingers, so its presses
+all count as 96. **Length** only sets the loop
 window: shortening it hides steps instead of erasing them.
 
 ## Seeds: surprises you can keep

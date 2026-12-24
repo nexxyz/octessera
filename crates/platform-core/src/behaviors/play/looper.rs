@@ -7,6 +7,7 @@ use crate::behaviors::native_impl::grid_transitions::{trigger_types_from_tiles, 
 use crate::behaviors::native_impl::state_codec::{array_items, field, number_field, text_field};
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
+use crate::interpretation::{default_tile_intensity, DEFAULT_TILE_INTENSITY};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -19,7 +20,7 @@ const MAX_EVENTS_PER_STEP: usize = 128;
 const SKIP_ONCE_SLOTS: usize = 16;
 
 /// An event recorded into a step still to come on this pass, which already sounded live.
-type SkipOnce = (u8, usize, LooperEventKind);
+type SkipOnce = (u8, LooperEvent);
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct LooperState {
@@ -50,6 +51,9 @@ pub struct LooperState {
     /// How many keys recorded from outside the grid are still down on each tile.
     #[serde(skip, default = "zero_per_tile")]
     keyboard_down: [u8; TILE_COUNT],
+    /// How hard the last press of each tile, live or replayed, played.
+    #[serde(skip, default = "default_intensities")]
+    tile_intensities: [u8; TILE_COUNT],
 }
 
 /// Whether the looper records presses into its loop or only plays it back.
@@ -73,6 +77,16 @@ impl LooperMode {
 pub struct LooperEvent {
     pub tile: usize,
     pub kind: LooperEventKind,
+    /// How hard a press played, 0..127; saved only where it is not the default.
+    #[serde(
+        default = "default_tile_intensity",
+        skip_serializing_if = "is_default_intensity"
+    )]
+    pub intensity: u8,
+}
+
+fn is_default_intensity(intensity: &u8) -> bool {
+    *intensity == DEFAULT_TILE_INTENSITY
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -117,6 +131,7 @@ impl BehaviorWorld for LooperState {
             recorded_press_steps: [0; TILE_COUNT],
             released_after_press: no_tiles(),
             keyboard_down: [0; TILE_COUNT],
+            tile_intensities: default_intensities(),
         })
     }
 
@@ -182,6 +197,13 @@ impl BehaviorWorld for LooperState {
                 continue;
             }
             if event.kind == LooperEventKind::Press {
+                // Presses of one tile on one step strike it once, at the loudest.
+                let intensity = &mut state.tile_intensities[event.tile];
+                *intensity = if pressed[event.tile] {
+                    event.intensity.max(*intensity)
+                } else {
+                    event.intensity
+                };
                 playback_tiles[event.tile] = true;
                 pressed[event.tile] = true;
                 state.released_after_press[event.tile] = false;
@@ -191,7 +213,7 @@ impl BehaviorWorld for LooperState {
                 playback_tiles[event.tile] = false;
             }
         }
-        state.skip_once.retain(|&(marked, _, _)| {
+        state.skip_once.retain(|&(marked, _)| {
             usize::from(marked) != step && usize::from(marked) < state.length_steps
         });
         // A key recorded from outside the grid, such as on a MIDI keyboard, stays down as a pad held
@@ -218,7 +240,7 @@ impl BehaviorWorld for LooperState {
         let previous = state.tiles.clone();
         state.step_index = 0;
         // A press that sounded live ahead of step 0 is not played again there.
-        state.skip_once.retain(|&(marked, _, _)| marked == 0);
+        state.skip_once.retain(|&(marked, _)| marked == 0);
         state.playback_tiles.fill(false);
         state.tiles = down_tiles(state);
         state.trigger_types = trigger_types_from_tiles(&previous, &state.tiles);
@@ -238,7 +260,8 @@ impl BehaviorWorld for LooperState {
             },
             trigger_types: Some(state.trigger_types.clone()),
             tile_colors: None,
-            tile_intensities: None,
+            tile_intensities: (state.tile_intensities != default_intensities())
+                .then_some(state.tile_intensities),
         }
     }
 
@@ -313,6 +336,7 @@ impl BehaviorWorld for LooperState {
             recorded_press_steps: [0; TILE_COUNT],
             released_after_press: no_tiles(),
             keyboard_down: [0; TILE_COUNT],
+            tile_intensities: default_intensities(),
         })
     }
 }
@@ -341,6 +365,10 @@ fn no_tiles() -> Vec<bool> {
     vec![false; TILE_COUNT]
 }
 
+fn default_intensities() -> [u8; TILE_COUNT] {
+    [DEFAULT_TILE_INTENSITY; TILE_COUNT]
+}
+
 pub fn grid_interaction_for_looper() -> Option<GridInteraction> {
     Some(GridInteraction::Momentary)
 }
@@ -357,8 +385,16 @@ fn apply_grid_input(
     }
     let index = grid_index(x, y);
     state.held_tiles[index] = matches!(kind, LooperEventKind::Press);
+    if state.held_tiles[index] {
+        state.tile_intensities[index] = DEFAULT_TILE_INTENSITY;
+    }
     if state.mode == LooperMode::Overdub {
-        record_event(&mut state, LooperEvent { tile: index, kind }, phase);
+        let event = LooperEvent {
+            tile: index,
+            kind,
+            intensity: DEFAULT_TILE_INTENSITY,
+        };
+        record_event(&mut state, event, phase);
     }
     let tiles = combined_tiles(&down_tiles(&state), &state.playback_tiles);
     let trigger_types = trigger_types_from_tiles(&state.tiles, &tiles);
@@ -427,6 +463,10 @@ fn saved_step_events(step: &Value) -> Vec<LooperEvent> {
             events
                 .iter()
                 .filter_map(|event| LooperEvent::deserialize(event).ok())
+                .map(|event| LooperEvent {
+                    intensity: event.intensity.min(127),
+                    ..event
+                })
                 .collect()
         })
         .unwrap_or_default()

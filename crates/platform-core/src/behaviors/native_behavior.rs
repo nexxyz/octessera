@@ -357,12 +357,12 @@ impl NativeBehaviorState {
     pub(crate) fn record_outside_tile(
         &mut self,
         tile: usize,
-        pressed: bool,
+        press: Option<u8>,
         phase: StepPhase,
     ) -> bool {
         match self {
             NativeBehaviorState::Looper(state) => {
-                play::looper::record_outside_tile(state, tile, pressed, phase)
+                play::looper::record_outside_tile(state, tile, press, phase)
             }
             _ => false,
         }

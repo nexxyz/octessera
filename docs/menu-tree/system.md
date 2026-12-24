@@ -369,8 +369,9 @@ Live Show Mode > End, MIDI port rows, and Bluetooth rows run without confirmatio
   slot or note the key played, and records a drum hit's release at once. The press lands on the step a
   grid press would ([build.md](build.md#behavior-notes), looper): the nearest step while playing, the
   playhead's step while stopped, and a release in its press's step moves one step later.
-  A note no tile plays still sounds but is not recorded. The Looper keeps only the tile: replay
-  plays it through the layer's mapping at that moment, so the played velocity is not kept, a chord
+  A note no tile plays still sounds but is not recorded. The Looper keeps the tile and
+  the key's velocity, as the tile's intensity, not the note: replay plays it through the layer's
+  mapping and [Intensity](link.md#intensity) at that moment, so a chord
   note set or Arp on the layer replays one key as its chord or arpeggio, and a later scale or
   mapping change re-pitches the recording. Off ignores incoming notes. It is a System setting, not saved with patches.
 - `In Transp.` (saved as `runtimeConfig.midi.notesInTranspose`, default off): on, a Notes In
