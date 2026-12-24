@@ -3,6 +3,7 @@ use super::super::{
     MixerRoute, Value, FILTER_TYPES, OSC_WAVEFORMS,
 };
 use crate::native_menu::{SAMPLE_LOOP_MODES, SAMPLE_START_MAX_PCT};
+use crate::native_runner::menu_catch_up::{InstrumentRows, StaleRows};
 use crate::native_runner::voice_param_rows::FM_RATIOS;
 use crate::native_runner::{InstrumentType, NativeRunner};
 use platform_core::NoteBehavior;
@@ -226,9 +227,7 @@ impl NativeRunner {
                 .and_then(super::super::InstrumentType::from_wire_name)
                 .is_some_and(|kind| self.change_instrument_type(index, kind));
             if changed {
-                let open_path = self.menu.open_path_rows();
-                self.show_instrument_identity_rows(index);
-                self.menu.keep_open_path(&open_path);
+                self.show_rows(StaleRows::Instrument(index, InstrumentRows::Identity));
             }
             return changed;
         }
@@ -273,27 +272,17 @@ impl NativeRunner {
         let drum = instrument.kind == super::super::InstrumentType::Drum;
         if rerouted {
             self.release_instrument_keys(index);
-            self.with_menu_config(|menu, config| menu.show_instrument_label(config, index));
+            self.show_rows(StaleRows::Instrument(index, InstrumentRows::Label));
         }
         if changed {
-            match field {
-                "noteBehavior" | "mixer.route" | super::super::vibrato::RATE_MODE_FIELD => {
-                    self.show_instrument_rows_keeping_cursor(index)
-                }
-                "sample.velocityLevelsEnabled" if sampler => {
-                    self.show_instrument_rows_keeping_cursor(index);
-                }
-                "drum.velocityLevelsEnabled" if drum => {
-                    self.show_instrument_rows_keeping_cursor(index);
-                }
-                field
-                    if sampler
-                        && field.starts_with("sample.slots.")
-                        && field.ends_with(".loop") =>
-                {
-                    self.show_instrument_rows_keeping_cursor(index)
-                }
-                _ => {}
+            let reshapes_rows = match field {
+                "noteBehavior" | "mixer.route" | super::super::vibrato::RATE_MODE_FIELD => true,
+                "sample.velocityLevelsEnabled" => sampler,
+                "drum.velocityLevelsEnabled" => drum,
+                _ => sampler && field.starts_with("sample.slots.") && field.ends_with(".loop"),
+            };
+            if reshapes_rows {
+                self.show_rows(StaleRows::Instrument(index, InstrumentRows::All));
             }
         }
         changed

@@ -72,7 +72,7 @@ impl NativeRunner {
         self.reset_bend_rows();
         for slot in 0..INSTRUMENT_COUNT {
             let key = format!("instruments.{slot}.bend");
-            self.menu.set_number_value_for_key(&key, 0);
+            self.show_value(&key, &0.into());
             self.rebase_and_recompose_modulation_key(&key);
         }
         self.slot_bends.strip = 0.0;

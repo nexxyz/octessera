@@ -152,6 +152,7 @@ impl NativeRunner {
     }
 
     pub(crate) fn rebuild_menu(&mut self) {
+        self.pending.menu.clear();
         self.with_menu_config(|menu, config| menu.rebuild(config));
         self.show_bound_pickers();
     }

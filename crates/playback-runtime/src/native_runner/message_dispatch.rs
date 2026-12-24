@@ -245,11 +245,115 @@ impl super::CoreRunner for NativeRunner {
                 .map(|(messages, _, _)| messages);
         }
         let flush_time = Instant::now();
-        self.advance_xy_smoothing_at(flush_time)?;
+        self.play_past_the_menu(|runner| runner.advance_xy_smoothing_at(flush_time))?;
         let presented_error_input =
             matches!(&message, HostMessage::PresentedRuntimeErrorInput { .. });
         let grid_owner = self.grid_owner();
-        let mut messages = match message {
+        let mut messages = if self.plays_past_the_menu(&message) {
+            self.play_past_the_menu(|runner| runner.handle_message(message))
+        } else {
+            self.catch_up_menu();
+            self.handle_message(message)
+        }?;
+        if presented_error_input {
+            return Ok(messages);
+        }
+        if self.pending.presentation_deferred {
+            messages.extend(self.flush_deferred_menu_apply_music_first(flush_time)?);
+        } else {
+            messages.extend(self.flush_deferred_menu_apply_at(flush_time)?);
+        }
+        messages.extend(self.release_taken_tiles_since(grid_owner)?);
+        self.append_runtime_config_if_changed(&mut messages);
+        Ok(messages)
+    }
+
+    fn send_system_store_result(
+        &mut self,
+        message: HostMessage,
+    ) -> Result<(Vec<RunnerMessage>, Option<RuntimeStoreResult>), String> {
+        let HostMessage::RuntimeResult { result } = message else {
+            return Err("System store handoff requires a runtime result".into());
+        };
+        let had_runtime_error = self.display.runtime_error_presentation.is_some();
+        let save_flash_serial = self.display.auto_save_flash_serial;
+        let grid_owner = self.grid_owner();
+        self.catch_up_menu();
+        let accepted = self.apply_system_store_result(result)?;
+        let Some(accepted) = accepted else {
+            return Ok((Vec::new(), None));
+        };
+        let messages =
+            self.store_result_handoff_messages(had_runtime_error, save_flash_serial, grid_owner)?;
+        Ok((messages, Some(accepted)))
+    }
+
+    fn send_store_result_handoff(
+        &mut self,
+        message: HostMessage,
+    ) -> Result<(Vec<RunnerMessage>, Option<RuntimeStoreResult>, bool), String> {
+        let result = match message {
+            HostMessage::RuntimeResult { result } => result,
+            message => return self.send(message).map(|messages| (messages, None, false)),
+        };
+        let operation = result.operation();
+        if super::store::is_system_store_operation(&operation) {
+            let (messages, accepted) = <Self as super::CoreRunner>::send_system_store_result(
+                self,
+                HostMessage::RuntimeResult { result },
+            )?;
+            return Ok((messages, accepted, false));
+        }
+        if operation != crate::RuntimeOperation::StoreLoadDefault {
+            return self
+                .send(HostMessage::RuntimeResult { result })
+                .map(|messages| (messages, None, false));
+        }
+
+        let had_runtime_error = self.display.runtime_error_presentation.is_some();
+        let save_flash_serial = self.display.auto_save_flash_serial;
+        let grid_owner = self.grid_owner();
+        self.catch_up_menu();
+        let restore_patch_result = self.routes_restore_patch_result(
+            restore_result_request_id(&result),
+            restore_result_revision(&result),
+        );
+        if restore_patch_result {
+            let Some((accepted, rehydration_accepted)) =
+                self.apply_restored_patch_result(result)?
+            else {
+                return Ok((Vec::new(), None, false));
+            };
+            let messages = self.store_result_handoff_messages(
+                had_runtime_error,
+                save_flash_serial,
+                grid_owner,
+            )?;
+            return Ok((messages, Some(accepted), rehydration_accepted));
+        };
+        let request_id = restore_result_request_id(&result).map(str::to_owned);
+        let revision = restore_result_revision(&result);
+        let accepted = self.apply_default_patch_result_for_runtime(result)?;
+        if self
+            .pending
+            .pending_default_load_request
+            .as_ref()
+            .is_some_and(|(expected_id, expected_revision)| {
+                request_id.as_deref() == Some(expected_id.as_str())
+                    && revision == *expected_revision
+            })
+        {
+            self.pending.pending_default_load_request = None;
+        }
+        let messages =
+            self.store_result_handoff_messages(had_runtime_error, save_flash_serial, grid_owner)?;
+        Ok((messages, Some(accepted), false))
+    }
+}
+
+impl NativeRunner {
+    fn handle_message(&mut self, message: HostMessage) -> Result<Vec<RunnerMessage>, String> {
+        match message {
             HostMessage::TransportPulseStep {
                 pulses,
                 request_snapshot,
@@ -309,102 +413,9 @@ impl super::CoreRunner for NativeRunner {
                 }
                 Ok(messages)
             }
-        }?;
-        if presented_error_input {
-            return Ok(messages);
         }
-        if self.pending.presentation_deferred {
-            messages.extend(self.flush_deferred_menu_apply_music_first(flush_time)?);
-        } else {
-            messages.extend(self.flush_deferred_menu_apply_at(flush_time)?);
-        }
-        messages.extend(self.release_taken_tiles_since(grid_owner)?);
-        self.append_runtime_config_if_changed(&mut messages);
-        Ok(messages)
     }
 
-    fn send_system_store_result(
-        &mut self,
-        message: HostMessage,
-    ) -> Result<(Vec<RunnerMessage>, Option<RuntimeStoreResult>), String> {
-        let HostMessage::RuntimeResult { result } = message else {
-            return Err("System store handoff requires a runtime result".into());
-        };
-        let had_runtime_error = self.display.runtime_error_presentation.is_some();
-        let save_flash_serial = self.display.auto_save_flash_serial;
-        let grid_owner = self.grid_owner();
-        let accepted = self.apply_system_store_result(result)?;
-        let Some(accepted) = accepted else {
-            return Ok((Vec::new(), None));
-        };
-        let messages =
-            self.store_result_handoff_messages(had_runtime_error, save_flash_serial, grid_owner)?;
-        Ok((messages, Some(accepted)))
-    }
-
-    fn send_store_result_handoff(
-        &mut self,
-        message: HostMessage,
-    ) -> Result<(Vec<RunnerMessage>, Option<RuntimeStoreResult>, bool), String> {
-        let result = match message {
-            HostMessage::RuntimeResult { result } => result,
-            message => return self.send(message).map(|messages| (messages, None, false)),
-        };
-        let operation = result.operation();
-        if super::store::is_system_store_operation(&operation) {
-            let (messages, accepted) = <Self as super::CoreRunner>::send_system_store_result(
-                self,
-                HostMessage::RuntimeResult { result },
-            )?;
-            return Ok((messages, accepted, false));
-        }
-        if operation != crate::RuntimeOperation::StoreLoadDefault {
-            return self
-                .send(HostMessage::RuntimeResult { result })
-                .map(|messages| (messages, None, false));
-        }
-
-        let had_runtime_error = self.display.runtime_error_presentation.is_some();
-        let save_flash_serial = self.display.auto_save_flash_serial;
-        let grid_owner = self.grid_owner();
-        let restore_patch_result = self.routes_restore_patch_result(
-            restore_result_request_id(&result),
-            restore_result_revision(&result),
-        );
-        if restore_patch_result {
-            let Some((accepted, rehydration_accepted)) =
-                self.apply_restored_patch_result(result)?
-            else {
-                return Ok((Vec::new(), None, false));
-            };
-            let messages = self.store_result_handoff_messages(
-                had_runtime_error,
-                save_flash_serial,
-                grid_owner,
-            )?;
-            return Ok((messages, Some(accepted), rehydration_accepted));
-        };
-        let request_id = restore_result_request_id(&result).map(str::to_owned);
-        let revision = restore_result_revision(&result);
-        let accepted = self.apply_default_patch_result_for_runtime(result)?;
-        if self
-            .pending
-            .pending_default_load_request
-            .as_ref()
-            .is_some_and(|(expected_id, expected_revision)| {
-                request_id.as_deref() == Some(expected_id.as_str())
-                    && revision == *expected_revision
-            })
-        {
-            self.pending.pending_default_load_request = None;
-        }
-        let messages =
-            self.store_result_handoff_messages(had_runtime_error, save_flash_serial, grid_owner)?;
-        Ok((messages, Some(accepted), false))
-    }
-}
-
-impl NativeRunner {
     fn store_result_handoff_messages(
         &mut self,
         had_runtime_error: bool,

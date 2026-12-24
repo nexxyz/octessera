@@ -7,6 +7,7 @@ fn send_store_result(runner: &mut NativeRunner, result: RuntimeStoreResult) {
 }
 
 pub(super) fn press_key(runner: &mut NativeRunner, key: &str) {
+    runner.catch_up_menu();
     assert!(runner.menu.focus_item_key(key), "{key}");
     press(runner);
 }

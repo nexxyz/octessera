@@ -15,6 +15,8 @@ pub struct MenuTree {
     paths: RefCell<HashMap<String, Option<Vec<usize>>>>,
     #[cfg(test)]
     tree_searches: std::cell::Cell<usize>,
+    #[cfg(test)]
+    pub(crate) closed: std::cell::Cell<bool>,
 }
 
 impl From<NativeMenuItem> for MenuTree {
@@ -24,6 +26,8 @@ impl From<NativeMenuItem> for MenuTree {
             paths: RefCell::default(),
             #[cfg(test)]
             tree_searches: std::cell::Cell::default(),
+            #[cfg(test)]
+            closed: std::cell::Cell::default(),
         }
     }
 }
@@ -31,13 +35,19 @@ impl From<NativeMenuItem> for MenuTree {
 impl Deref for MenuTree {
     type Target = NativeMenuItem;
 
+    #[cfg_attr(test, track_caller)]
     fn deref(&self) -> &NativeMenuItem {
+        #[cfg(test)]
+        self.assert_open();
         &self.root
     }
 }
 
 impl DerefMut for MenuTree {
+    #[cfg_attr(test, track_caller)]
     fn deref_mut(&mut self) -> &mut NativeMenuItem {
+        #[cfg(test)]
+        self.assert_open();
         self.paths.get_mut().retain(|_, path| path.is_some());
         &mut self.root
     }
@@ -66,6 +76,8 @@ impl MenuTree {
     /// The row at `cursor` of the page `stack` opens, each index held to the rows there are, for
     /// a change of its value.
     pub(super) fn row_mut(&mut self, stack: &[usize], cursor: usize) -> &mut NativeMenuItem {
+        #[cfg(test)]
+        self.assert_open();
         let mut node = &mut self.root;
         for index in stack {
             if node.children.is_empty() {
@@ -95,7 +107,15 @@ impl MenuTree {
         self.tree_searches.get()
     }
 
+    #[cfg(test)]
+    #[track_caller]
+    fn assert_open(&self) {
+        assert!(!self.closed.get(), "the menu tree is read while it waits");
+    }
+
     fn path_for(&self, key: &str) -> Option<Vec<usize>> {
+        #[cfg(test)]
+        self.assert_open();
         let mut paths = self.paths.borrow_mut();
         match paths.get(key) {
             Some(None) => return None,

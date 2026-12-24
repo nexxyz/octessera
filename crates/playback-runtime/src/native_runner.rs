@@ -134,6 +134,7 @@ mod link_timing_upgrade;
 mod live_keys;
 mod local_patch_document;
 mod menu_apply;
+mod menu_catch_up;
 mod menu_key_upgrade;
 mod message_dispatch;
 mod midi_cc_in;

@@ -2,6 +2,7 @@ use crate::native_menu::{fx_param_row, phase_lock_item, play_fx_param_row, Nativ
 
 use super::fx_param_specs::{fx_field_param, fx_param_spec};
 use super::fx_timing_params::apply_fx_param_value;
+use super::menu_catch_up::StaleRows;
 use super::play_fx::config::{play_fx_hidden_timing_row, play_fx_param_key, play_fx_param_specs};
 use super::timing_rows::{timing_group, TimingSection};
 use super::NativeRunner;
@@ -33,8 +34,11 @@ impl NativeRunner {
             return false;
         }
         if group.mode == param_path || group.lock == Some(param_path) {
-            let (fx_type, params) = (fx_type.clone(), params.clone());
-            self.show_fx_slot_param_rows(bus_index, slot_index, &fx_type, &params);
+            self.show_rows(StaleRows::BusSlot {
+                bus: bus_index,
+                slot: slot_index,
+                type_changed: false,
+            });
         }
         true
     }

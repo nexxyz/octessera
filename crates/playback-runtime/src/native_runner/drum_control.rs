@@ -1,4 +1,5 @@
 use super::grid_assign::GridAssign;
+use super::menu_catch_up::{InstrumentRows, StaleRows};
 use super::NativeRunner;
 use crate::native_runner::InstrumentType;
 use crate::protocol::TileHit;
@@ -15,7 +16,7 @@ impl NativeRunner {
             return false;
         }
         self.drum_selected_voices[slot] = voice;
-        self.show_instrument_rows_keeping_cursor(slot);
+        self.show_rows(StaleRows::Instrument(slot, InstrumentRows::All));
         true
     }
 

@@ -18,6 +18,7 @@ impl NativeRunner {
     }
 
     pub fn test_set_midi_enabled(&mut self, enabled: bool) {
+        self.catch_up_menu();
         self.menu.set_bool_value_for_key("midiEnabled", enabled);
         self.apply_or_schedule_menu_key("midiEnabled")
             .expect("midiEnabled menu edit");

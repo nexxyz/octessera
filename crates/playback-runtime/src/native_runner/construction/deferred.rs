@@ -184,6 +184,7 @@ impl NativeRunner {
             .is_some_and(|due_at| due_at <= now)
         {
             self.pending.factory_load_due_at = None;
+            self.catch_up_menu();
             if let Err(error) = self.apply_factory_payload() {
                 eprintln!("factory patch load rejected: {error}");
                 self.show_toast("Factory load rejected");
@@ -198,6 +199,7 @@ impl NativeRunner {
         }
         let key = pending.key.clone();
         self.pending.pending_menu_apply = None;
+        self.catch_up_menu();
         if !self.apply_deferred_menu_key_fast(&key) {
             return Err(format!(
                 "unhandled deferred menu edit key `{key}`; add an explicit deferred handler"

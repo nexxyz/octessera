@@ -115,6 +115,7 @@ impl NativeRunner {
         prepared: &PreparedConfigPayload,
         kind: LoadKind<'_>,
     ) -> Result<(), String> {
+        self.catch_up_menu();
         let before = self.configuration_aggregate();
         let candidate = self.build_transaction_candidate(prepared, kind)?;
         let held_play_fx = match kind {

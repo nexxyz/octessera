@@ -10,12 +10,13 @@ impl NativeRunner {
         self.capture_presentation_scene(false)
     }
 
-    /// What every presented frame brings up to date first: OLED sleep, the toast, and the bound
-    /// pickers' target names after a change of what those names read, and a cursor whose row
-    /// went away.
+    /// What every presented frame brings up to date first: OLED sleep, the toast, the rows
+    /// waiting for what sources set, the bound pickers' target names after a change of what
+    /// those names read, and a cursor whose row went away.
     pub(super) fn advance_presentation_state(&mut self) {
         self.advance_oled_sleep_state();
         self.advance_toast_state();
+        self.catch_up_menu();
         self.show_bound_pickers_if_targets_changed();
         self.menu.leave_hidden_row();
     }

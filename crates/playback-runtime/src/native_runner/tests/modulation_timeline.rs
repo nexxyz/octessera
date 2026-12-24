@@ -80,6 +80,7 @@ fn cc(runner: &mut NativeRunner, slot: usize, value: u8) -> Vec<RunnerMessage> {
 
 /// Edits menu row `key` to `value` as a turn and press would, and records what it sends.
 fn edit(runner: &mut NativeRunner, out: &mut String, label: &str, key: &str, value: Value) {
+    runner.catch_up_menu();
     match value {
         Value::Number(number) => {
             runner

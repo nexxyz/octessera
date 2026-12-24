@@ -17,10 +17,12 @@ pub(super) fn midi_runner() -> NativeRunner {
 pub(super) fn send_cc(runner: &mut NativeRunner, cc: u8, value: u8) -> Vec<RunnerMessage> {
     let mut batch = MidiControlChangeBatch::default();
     batch.push(MidiControlChange::parse(&[0xB0, cc, value]).expect("a Control Change"));
-    batch
+    let messages = batch
         .into_iter()
         .flat_map(|change| runner.send(change.into()).unwrap())
-        .collect()
+        .collect();
+    runner.catch_up_menu();
+    messages
 }
 
 pub(super) fn set_menu_number(runner: &mut NativeRunner, key: &str, value: i32) {

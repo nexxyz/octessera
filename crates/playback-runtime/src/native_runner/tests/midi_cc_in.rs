@@ -22,6 +22,7 @@ fn send_cc_bytes(runner: &mut NativeRunner, messages: &[[u8; 3]]) {
     for change in batch {
         runner.send(change.into()).unwrap();
     }
+    runner.catch_up_menu();
 }
 
 fn toast(runner: &NativeRunner) -> String {

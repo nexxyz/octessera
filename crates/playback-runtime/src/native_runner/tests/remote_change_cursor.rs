@@ -164,6 +164,7 @@ fn a_cc_in_type_change_leaves_the_cursor_and_its_edit_on_its_row() {
                     .into(),
             )
             .unwrap();
+        runner.catch_up_menu();
         assert_eq!(runner.instruments[0].kind, InstrumentType::Sampler);
     };
     let mut runner = start();
@@ -238,6 +239,7 @@ fn a_cc_in_bus_slot_type_change_shows_the_new_type_rows_and_keeps_the_cursor() {
     let send = |runner: &mut NativeRunner, value: u8| {
         let change = crate::MidiControlChange::parse(&[0xB0, 1, value]).unwrap();
         runner.send(change.into()).unwrap();
+        runner.catch_up_menu();
     };
     send(&mut runner, cc_for("delay"));
     assert_eq!(runner.fx_buses[0].slot(0).unwrap().0, "delay");
@@ -267,6 +269,7 @@ fn a_cc_in_note_mode_route_or_play_fx_type_change_shows_the_new_rows_in_place() 
         for value in [127, 0] {
             let change = crate::MidiControlChange::parse(&[0xB0, 1, value]).unwrap();
             runner.send(change.into()).unwrap();
+            runner.catch_up_menu();
             assert_matches_fresh_build(&runner, rebuilds);
             assert_eq!(runner.menu.current_key(), Some(row), "{target}");
             assert!(runner.menu.state.editing, "{target}");
@@ -309,6 +312,7 @@ fn a_cc_in_sampler_or_midi_channel_change_shows_the_new_rows_in_place() {
         let before = runner.config_payload();
         let change = crate::MidiControlChange::parse(&[0xB0, 1, value]).unwrap();
         runner.send(change.into()).unwrap();
+        runner.catch_up_menu();
         assert_ne!(runner.config_payload(), before, "{target}");
         assert_matches_fresh_build(&runner, rebuilds);
         let lands_on = format!("instruments.0.{lands_on}");

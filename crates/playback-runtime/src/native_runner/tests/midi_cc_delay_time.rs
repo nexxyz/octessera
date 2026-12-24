@@ -69,7 +69,9 @@ fn a_held_cc_on_a_bus_delay_time_lands_when_time_mode_goes_back_to_ms() {
 
 fn send_one_cc(runner: &mut NativeRunner, bytes: [u8; 3]) -> Vec<RuntimeAudioCommand> {
     let change = MidiControlChange::parse(&bytes).expect("a Control Change");
-    audio_commands(&runner.send(change.into()).unwrap())
+    let commands = audio_commands(&runner.send(change.into()).unwrap());
+    runner.catch_up_menu();
+    commands
 }
 
 fn delay_with_time_and_mode_ccs(mode: i32) -> NativeRunner {

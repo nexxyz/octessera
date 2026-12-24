@@ -1,3 +1,4 @@
+use super::super::menu_catch_up::{InstrumentRows, StaleRows};
 use super::super::{
     set_json_path_string, value_string_at, InstrumentType, NativeInstrumentSlot, NativeRunner,
 };
@@ -62,7 +63,7 @@ impl NativeRunner {
         if !value_changed(&mut instrument.selected_sample_slot, sample_slot) {
             return false;
         }
-        self.show_sampler_rows_for_slot(index);
+        self.show_rows(StaleRows::Instrument(index, InstrumentRows::SampleSlot));
         true
     }
 }

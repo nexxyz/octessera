@@ -207,6 +207,7 @@ fn a_cc_on_levels_swaps_the_rows_and_one_on_a_hidden_row_still_sets_it() {
     let send = |runner: &mut NativeRunner, slot: usize, value: u8| {
         let change = MidiControlChange::parse(&[0xB0, ccs[slot], value]).unwrap();
         runner.send(change.into()).unwrap();
+        runner.catch_up_menu();
     };
     let name = "layers.0.name";
     assert!(runner.menu.focus_item_key(name));
@@ -256,12 +257,10 @@ fn an_input_right_after_a_cc_hid_the_edited_row_acts_on_the_next_row_shown() {
         runner
     };
     let hide = |runner: &mut NativeRunner| {
-        let key = runner.behavior_setting_key(0, "intensity");
         let cc = runner.midi_cc_mappings[0].cc;
         let change = MidiControlChange::parse(&[0xB0, cc, 127]).unwrap();
         runner.send(change.into()).unwrap();
-        assert_eq!(shown_rows(runner), LOW_MED_HIGH_ROWS);
-        assert_eq!(runner.menu.current_key(), Some(key.as_str()));
+        assert!(runner.menu.root.closed.get(), "the menu is behind the CC");
     };
     let [low, med] =
         ["levelLow", "levelMed"].map(|field| sequencer().behavior_setting_key(0, field));
@@ -314,6 +313,7 @@ fn slots_on_levels_and_a_hidden_row_play_without_building_or_searching_the_menu(
         let mut seen = Vec::new();
         for _ in 0..GRID_WIDTH {
             let messages = internal_pulses(runner, step);
+            runner.catch_up_menu();
             let events = super::runner_messages::routed_events(&messages, false);
             for velocity in super::intensity::velocities(&events) {
                 seen.push((velocity, shown_rows(runner), row(runner, "intensity")));

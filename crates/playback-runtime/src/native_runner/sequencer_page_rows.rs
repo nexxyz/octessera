@@ -27,7 +27,7 @@ impl NativeRunner {
         }
         for (field, page) in changed {
             let key = self.behavior_setting_key(layer_index, field);
-            self.set_behavior_config_menu_value(&key, &page);
+            self.show_value(&key, &page);
         }
     }
 }

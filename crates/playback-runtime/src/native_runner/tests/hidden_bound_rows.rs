@@ -6,7 +6,7 @@ use crate::native_runner::binding_specs::native_binding_from_spec;
 use crate::MidiControlChange;
 use std::collections::{BTreeMap, BTreeSet};
 
-const PREFIXES: [&str; 6] = [
+pub(super) const PREFIXES: [&str; 6] = [
     "layers.0.link.",
     "layers.0.build.",
     "instruments.0.",
@@ -15,7 +15,7 @@ const PREFIXES: [&str; 6] = [
     "play.fx.",
 ];
 
-const CONTEXTS: [&[(&str, &str)]; 6] = [
+pub(super) const CONTEXTS: [&[(&str, &str)]; 6] = [
     &[],
     &[
         ("layers.0.link.scanMode", "scanning"),
@@ -61,7 +61,7 @@ fn set(runner: &mut NativeRunner, key: &str, value: &str) {
     runner.apply_or_schedule_menu_key(key).unwrap();
 }
 
-fn runner_in(context: &[(&str, &str)]) -> NativeRunner {
+pub(super) fn runner_in(context: &[(&str, &str)]) -> NativeRunner {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.rebuild_menu();
     runner.test_set_midi_enabled(true);
@@ -93,6 +93,7 @@ fn send_cc(runner: &mut NativeRunner, value: u8) {
     let cc = runner.midi_cc_mappings[0].cc;
     let change = MidiControlChange::parse(&[0xB0, cc, value]).unwrap();
     runner.send(change.into()).unwrap();
+    runner.catch_up_menu();
 }
 
 fn shown(runner: &NativeRunner, key: &str) -> Option<crate::native_menu::NativeMenuValue> {

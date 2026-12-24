@@ -26,10 +26,12 @@ fn send_cc(runner: &mut NativeRunner, slot: usize, value: u8) -> Vec<RunnerMessa
         .map_or(121, |mapping| mapping.cc);
     let mut batch = MidiControlChangeBatch::default();
     batch.push(MidiControlChange::parse(&[0xB0, cc, value]).unwrap());
-    batch
+    let messages = batch
         .into_iter()
         .flat_map(|change| runner.send(change.into()).unwrap())
-        .collect()
+        .collect();
+    runner.catch_up_menu();
+    messages
 }
 
 fn interval(runner: &NativeRunner) -> Value {

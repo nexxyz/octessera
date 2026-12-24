@@ -327,6 +327,7 @@ mod snapshot_autosave;
 mod snapshot_runtime;
 mod stale_binding_targets;
 mod step_drains;
+mod step_past_the_menu;
 mod step_rates;
 mod stop_all_notes_off;
 mod stop_and_pause;
@@ -485,6 +486,7 @@ pub(crate) fn confirm_current_dialog(runner: &mut NativeRunner) -> Vec<RunnerMes
 }
 
 pub(crate) fn select_behavior(runner: &mut NativeRunner, behavior_id: &str) {
+    runner.catch_up_menu();
     runner
         .execute_menu_action(crate::native_menu::NativeMenuAction::SelectBehavior(
             behavior_id.into(),

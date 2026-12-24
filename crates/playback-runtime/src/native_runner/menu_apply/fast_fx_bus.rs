@@ -7,6 +7,7 @@ use serde_json::Value;
 
 use super::super::fx_param_specs::fx_field_param;
 use super::super::fx_timing_params::{apply_fx_param_value, audio_params_for_fx, live_fx_paths};
+use super::super::menu_catch_up::StaleRows;
 use super::super::modulation::process::fixed_rows_of_mode_key;
 use super::super::modulation::value::apply_fx_slot_type_value;
 use super::super::timing_rows::{mode_value, timing_group, TimingSection};
@@ -134,12 +135,11 @@ impl NativeRunner {
         if before == *params {
             return true;
         }
-        let row_params =
-            (mode_row.is_some() || lock_row || param_path == "baseMs").then(|| params.clone());
+        let reshapes_rows = mode_row.is_some() || lock_row || param_path == "baseMs";
         let fx_type = fx_type.clone();
         let params = audio_params_for_fx(&fx_type, params);
-        if let Some(slot_params) = row_params {
-            self.show_fx_slot_param_rows(bus_index, slot_index, &fx_type, &slot_params);
+        if reshapes_rows {
+            self.show_fx_slot_param_rows(bus_index, slot_index);
         }
         self.mark_fast_autosave_dirty();
         if !self.rebase_and_recompose_modulation_key(key) {
@@ -208,7 +208,7 @@ impl NativeRunner {
             return false;
         };
         let slot_prefix = format!("mixer.buses.{bus_index}.slot{}", slot_index + 1);
-        self.show_fx_bus_slot_type(bus_index, slot_index, &previous_name);
+        self.show_switched_fx_bus_slot(bus_index, slot_index, &previous_name);
         self.mark_fast_autosave_dirty();
         if !self.rebase_and_recompose_modulation_key(key) {
             self.queue_audio_command(RuntimeAudioCommand::SetFxBusSlot {
@@ -224,22 +224,31 @@ impl NativeRunner {
         true
     }
 
-    /// Shows bus `bus_index`'s slot `slot_index` after its type changed: its title and rows, the
-    /// cursor staying on its own row, the bus's name when it differs from `previous_name`, and the
-    /// binding pickers.
+    /// Shows bus `bus`'s slot `slot` after its type changed, and the bus's name when it differs
+    /// from `previous_name`.
+    pub(in crate::native_runner) fn show_switched_fx_bus_slot(
+        &mut self,
+        bus: usize,
+        slot: usize,
+        previous_name: &str,
+    ) {
+        if self.fx_buses[bus].name != previous_name {
+            self.show_rows(StaleRows::BusName(bus));
+        }
+        self.show_rows(StaleRows::BusSlot {
+            bus,
+            slot,
+            type_changed: true,
+        });
+    }
+
+    /// Shows bus `bus_index`'s slot `slot_index` of a new type: its title and rows, the cursor
+    /// staying on its own row, and the binding pickers.
     pub(in crate::native_runner) fn show_fx_bus_slot_type(
         &mut self,
         bus_index: usize,
         slot_index: usize,
-        previous_name: &str,
     ) {
-        if self
-            .fx_buses
-            .get(bus_index)
-            .is_some_and(|bus| bus.name != previous_name)
-        {
-            self.show_fx_bus_name(bus_index);
-        }
         let Some((fx_type, params)) = self
             .fx_buses
             .get(bus_index)
@@ -269,7 +278,7 @@ impl NativeRunner {
         self.menu.keep_open_path(&open_path);
     }
 
-    pub(super) fn show_fx_bus_name(&mut self, bus_index: usize) {
+    pub(in crate::native_runner) fn show_fx_bus_name(&mut self, bus_index: usize) {
         let Some(bus) = self.fx_buses.get(bus_index) else {
             return;
         };
@@ -292,8 +301,10 @@ impl NativeRunner {
             .unwrap_or(Value::Null)
     }
 
-    /// A mapped Base moves a Vibrato, Chorus or Flanger Depth row's top as its menu edit does.
-    pub(in crate::native_runner) fn show_fx_slot_rows_after_mapped_edit(
+    /// Redraws a slot's rows whose shape follows another row: a Mode swaps its fixed and note rows,
+    /// Phase Lock shows or hides Phase, and Base sets how far a Vibrato, Chorus or Flanger Depth
+    /// goes.
+    pub(in crate::native_runner) fn show_fx_slot_param_rows(
         &mut self,
         bus_index: usize,
         slot_index: usize,
@@ -302,23 +313,9 @@ impl NativeRunner {
             .fx_buses
             .get(bus_index)
             .and_then(|bus| bus.slot(slot_index))
-            .map(|(fx_type, params)| (fx_type.clone(), params.clone()))
         else {
             return;
         };
-        self.show_fx_slot_param_rows(bus_index, slot_index, &fx_type, &params);
-    }
-
-    /// Redraws a slot's rows whose shape follows another row: a Mode swaps its fixed and note rows,
-    /// Phase Lock shows or hides Phase, and Base sets how far a Vibrato, Chorus or Flanger Depth
-    /// goes.
-    pub(in crate::native_runner) fn show_fx_slot_param_rows(
-        &mut self,
-        bus_index: usize,
-        slot_index: usize,
-        fx_type: &str,
-        params: &Value,
-    ) {
         let slot_prefix = format!("mixer.buses.{bus_index}.slot{}", slot_index + 1);
         let children =
             fx_bus_slot_children_for_key(&slot_prefix, fx_type, params, (bus_index, slot_index));

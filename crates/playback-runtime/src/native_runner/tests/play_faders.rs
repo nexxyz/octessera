@@ -197,6 +197,7 @@ fn the_last_manual_source_owns_the_target_and_the_bar_shows_it() {
                     .into(),
             )
             .unwrap();
+        runner.catch_up_menu();
     };
 
     cc(&mut runner, 127);

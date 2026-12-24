@@ -213,7 +213,7 @@ impl NativeRunner {
             "mixer.buses.{bus}.slot{}.{fx_type}.",
             slot + 1
         ));
-        self.show_fx_slot_param_rows(bus, slot, &fx_type, &params);
+        self.show_fx_slot_param_rows(bus, slot);
         self.mark_fast_autosave_dirty();
         Some(label)
     }

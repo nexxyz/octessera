@@ -179,7 +179,7 @@ impl NativeRunner {
             for field in fields {
                 let key = format!("layers.{layer_index}.build.{behavior_id}.{field}");
                 if let Some(value) = next_config.get(field).cloned() {
-                    self.set_behavior_config_menu_value(&key, &value);
+                    self.show_value(&key, &value);
                 }
             }
         } else {
@@ -280,7 +280,7 @@ impl NativeRunner {
             .cloned()
             .unwrap_or_default();
         for (key, value) in changed {
-            self.set_behavior_config_menu_value(
+            self.show_value(
                 &format!("layers.{layer_index}.build.{behavior_id}.{key}"),
                 &value,
             );
@@ -402,31 +402,7 @@ impl NativeRunner {
         else {
             return;
         };
-        self.set_behavior_config_menu_value(key, &value);
-    }
-
-    pub(super) fn set_behavior_config_menu_value(&mut self, key: &str, value: &Value) {
-        let Some(item) = self.menu.item_for_key(key) else {
-            return;
-        };
-        match item.value {
-            NativeMenuValue::Number { .. } => {
-                if let Some(value) = value.as_i64().and_then(|value| i32::try_from(value).ok()) {
-                    self.menu.set_number_value_for_key(key, value);
-                }
-            }
-            NativeMenuValue::Bool { .. } => {
-                if let Some(value) = value.as_bool() {
-                    self.menu.set_bool_value_for_key(key, value);
-                }
-            }
-            NativeMenuValue::Enum { .. } => {
-                if let Some(value) = value.as_str() {
-                    self.menu.set_enum_value_for_key(key, value);
-                }
-            }
-            _ => {}
-        }
+        self.show_value(key, &value);
     }
 }
 

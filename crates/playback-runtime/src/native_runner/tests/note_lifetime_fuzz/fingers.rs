@@ -26,6 +26,7 @@ impl Run {
         self.runner.held_keys.trace.struck.clear();
         let drains = self.runner.test_layer_drains.len();
         let shared = sinks::holders(&self.runner);
+        self.runner.catch_up_menu();
         self.runner.select_active_layer(layer).unwrap();
         let mut inputs = Vec::new();
         if let Some(other) = switch {

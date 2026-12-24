@@ -14,6 +14,7 @@ pub(super) use self::tile_routing::{
 use self::value::axis_norm;
 use super::fx_param_specs::fx_field_param;
 use super::link_fields::apply_link_binding_value;
+use super::menu_catch_up::StaleRows;
 use super::timing_rows::{timing_group, TimingSection};
 use super::{NativeParamBinding, NativeRunner, Value, GRID_HEIGHT, GRID_WIDTH};
 use platform_core::TileTriggerIntent;
@@ -179,14 +180,19 @@ impl NativeRunner {
             let changed = apply_fx_bus_binding_value(bus, slot, field, value);
             if let (Some(slot_index), Some((previous_name, old_type))) = (slot_index, previous) {
                 if changed {
-                    self.show_fx_bus_slot_type(index, slot_index, &previous_name);
+                    self.show_switched_fx_bus_slot(index, slot_index, &previous_name);
                     let prefix = format!("mixer.buses.{index}.{slot}.");
                     let new_type = self.fx_buses[index].slots[slot_index].fx_type.clone();
                     self.finish_type_switch(&prefix, old_type.as_deref(), Some(new_type));
                 }
             }
             if let Some(slot_index) = slot_index.filter(|_| changed && param == Some("baseMs")) {
-                self.show_fx_slot_rows_after_mapped_edit(index, slot_index);
+                // Base moves a Vibrato, Chorus or Flanger Depth row's top as its menu edit does.
+                self.show_rows(StaleRows::BusSlot {
+                    bus: index,
+                    slot: slot_index,
+                    type_changed: false,
+                });
             }
             return changed;
         } else if let Some((index, field)) = parse_global_fx_binding_key(key) {
@@ -204,7 +210,7 @@ impl NativeRunner {
                 value,
             );
             if changed && field == "type" {
-                self.show_global_fx_slot_type(index);
+                self.show_rows(StaleRows::MasterSlot(index));
                 let new_type = self.global_fx_slots.get(index).cloned();
                 let prefix = format!("mixer.master.slots.{index}.");
                 self.finish_type_switch(&prefix, old_type.as_deref(), new_type);
@@ -219,7 +225,7 @@ impl NativeRunner {
                 if let Some(param) = param {
                     self.play_fx_param_changed(param, was);
                 } else if field == "type" {
-                    self.with_menu_config(|menu, config| menu.show_play_fx_rows(config));
+                    self.show_rows(StaleRows::PlayFx);
                     let new_type = self.play_fx_selected.fx_type.clone();
                     self.finish_type_switch("play.fx.", old_type.as_deref(), Some(new_type));
                 }
@@ -253,21 +259,18 @@ impl NativeRunner {
         let changed = apply_link_binding_value(link, field, value);
         if changed {
             if [link.x.pitch_steps == 0, link.y.pitch_steps == 0] != steps_off_before {
-                self.menu.show_note_mapping_rows(index, link);
+                self.show_rows(StaleRows::NoteMapping(index));
             }
-            if field == "arp.mode" {
-                self.menu.show_link_arp_rows(index, &link.arp);
-            }
-            if field == "scanMode" {
-                self.menu.show_link_scanning_rows(index, link);
-            }
-            if (field.starts_with("x.") || field.starts_with("y.")) && field.ends_with(".enabled") {
-                self.menu.show_link_axis_rows(index, link);
+            match field {
+                "arp.mode" => self.show_rows(StaleRows::Arp(index)),
+                "scanMode" => self.show_rows(StaleRows::Scanning(index)),
+                _ if field.ends_with(".enabled") => self.show_rows(StaleRows::Lanes(index)),
+                _ if field.starts_with("delayStamps.") => {
+                    self.show_rows(StaleRows::DelayStampLabels(index));
+                }
+                _ => {}
             }
             self.apply_link_change(index, before);
-            if field.starts_with("delayStamps.") {
-                self.show_delay_stamp_values(index);
-            }
         }
         changed
     }

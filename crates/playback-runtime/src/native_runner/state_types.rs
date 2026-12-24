@@ -57,6 +57,7 @@ pub(super) struct NativePendingState {
     pub(super) native_preset_write: Option<NativePendingPresetWrite>,
     pub(super) pending_aux_turn_toast: Option<PendingNativeToast>,
     pub(super) pending_menu_apply: Option<PendingMenuApply>,
+    pub(super) menu: super::menu_catch_up::WaitingMenu,
     pub(super) factory_load_due_at: Option<Instant>,
     /// The name of each saved behavior field the load being applied could not read.
     pub(super) lenient_load_fields: Vec<String>,

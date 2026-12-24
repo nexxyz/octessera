@@ -1,5 +1,6 @@
 use crate::protocol::{RuntimeAudioCommand, RuntimePlatformEffect};
 
+use super::super::menu_catch_up::StaleRows;
 use super::super::{
     is_play_fx_tile_id, momentary_fx_target, play_fx_tile_id, NativeActivePlayFx,
     NativePlayFxAssignment, NativeRunner, PLAY_FX_MAX_CONCURRENT,
@@ -130,7 +131,7 @@ impl NativeRunner {
         }
         self.update_held_play_fx_param(param);
         if param.ends_with("Mode") {
-            self.with_menu_config(|menu, config| menu.show_play_fx_rows(config));
+            self.show_rows(StaleRows::PlayFx);
         }
     }
 

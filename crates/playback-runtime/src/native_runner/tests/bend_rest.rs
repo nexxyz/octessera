@@ -178,6 +178,7 @@ fn panic_releases_a_cc_in_source_on_the_bend_row_so_an_lfo_swings_around_zero_ag
     super::in_place_menu_actions::press_key(&mut runner, "midiCc.0.target.instruments.0.bend");
     let change = crate::MidiControlChange::parse(&[0xB0, 1, 127]).unwrap();
     runner.send(change.into()).unwrap();
+    runner.catch_up_menu();
     assert_eq!(runner.instruments[0].bend_pct, 100);
     lfo_on(&mut runner, "instruments.0.bend", "1/8", 40);
     runner
