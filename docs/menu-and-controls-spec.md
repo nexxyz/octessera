@@ -1514,7 +1514,10 @@ is one of the keys under test.
   and Shift bank alike, and the same resolver feeds Aux input, the row caps, the footer hints and
   the Fn mapping overlay.
 - Each layout lists up to six entries in order of how often they are played: the first three go
-  to Aux 1-3, the rest to Shift + Aux 1-3.
+  to Aux 1-3, the rest to Shift + Aux 1-3. The behavior and FX slot layouts come from
+  `resources/aux-auto-map.json`, which is built into the app and parsed once at startup: each
+  entry names the settings row it turns and the action it clicks, and a behavior's entries follow
+  its Step Rate turn.
 - Rows an Aux runs wear its gutter cap ([Body rows](#body-rows)), selected or not. The text
   snapshot lines show the same as `1-Cutoff`, `1!Assign` or `S1-Key` in place of the row indent.
 - Behavior rows map Step Rate to Aux 1 and a behavior-specific set after it (for example Life:

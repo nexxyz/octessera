@@ -1,0 +1,152 @@
+{
+  "behaviors": {
+    "life": [
+      { "turn": { "row": "randomCellsPerTick", "label": "Count" } },
+      { "turn": { "row": "randomTickInterval", "label": "Interval" }, "click": { "action": "spawnRandom", "label": "Spawn" } },
+      { "turn": { "row": "gliderSpawnInterval", "label": "Interval" }, "click": { "action": "spawnGlider", "label": "Glider" } }
+    ],
+    "brain": [
+      { "turn": { "row": "randomSeedCells", "label": "Count" } },
+      { "turn": { "row": "seedInterval", "label": "Interval" }, "click": { "action": "seedRandom", "label": "Seed" } },
+      { "turn": { "row": "fireThreshold", "label": "Thresh" } }
+    ],
+    "ant": [
+      { "turn": { "row": "maxAnts", "label": "Count" } },
+      { "turn": { "row": "autoSpawnInterval", "label": "Interval" }, "click": { "action": "spawnAnt", "label": "Spawn" } }
+    ],
+    "bounce": [
+      { "turn": { "row": "maxBalls", "label": "Count" } },
+      { "turn": { "row": "spawnInterval", "label": "Interval" }, "click": { "action": "addBall", "label": "Add" } }
+    ],
+    "shapes": [
+      { "turn": { "row": "lifespan", "label": "Life" } },
+      { "turn": { "row": "autoPulseInterval", "label": "Interval" }, "click": { "action": "spawnPulse", "label": "Spawn" } },
+      { "turn": { "row": "pulseShape", "label": "Shape" } }
+    ],
+    "raindrops": [
+      { "turn": { "row": "splashRadius", "label": "Splash" } },
+      { "turn": { "row": "autoDropInterval", "label": "Interval" }, "click": { "action": "dropNow", "label": "Drop" } }
+    ],
+    "dla": [
+      { "turn": { "row": "spawnInterval", "label": "Interval" }, "click": { "action": "seedCluster", "label": "Seed" } }
+    ],
+    "twinkle": [
+      { "turn": { "row": "density", "label": "Density" } },
+      { "click": { "action": "reseedStars", "label": "Reseed" } },
+      { "click": { "action": "clearStars", "label": "Clear" } }
+    ],
+    "keys": [
+      { "turn": { "row": "quantize", "label": "Quantize" } }
+    ],
+    "looper": [
+      { "turn": { "row": "length", "label": "Length" }, "click": { "action": "toggleMode", "label": "Punch" } },
+      { "click": { "action": "clearLoop", "label": "Clear" } }
+    ],
+    "sequencer": [
+      { "turn": { "row": "pageX", "label": "Page X" } },
+      { "turn": { "row": "pageY", "label": "Page Y" } },
+      { "turn": { "row": "advanceSteps", "label": "Advance" } }
+    ]
+  },
+  "fx": {
+    "reverb": [
+      { "turn": { "row": "mixPct", "label": "Mix" } },
+      { "turn": { "row": "decay", "label": "Dec" } },
+      { "turn": { "row": "damp", "label": "Damp" } }
+    ],
+    "delay": [
+      { "turn": { "row": "mixPct", "label": "Mix" } },
+      { "turn": { "row": "feedback", "label": "FB" } },
+      { "turn": { "row": "timeMs", "label": "Time" } },
+      { "turn": { "row": "spreadPct", "label": "Spread" } }
+    ],
+    "tremolo": [
+      { "turn": { "row": "rateHz", "label": "Rate" } },
+      { "turn": { "row": "depthPct", "label": "Depth" } }
+    ],
+    "auto_pan": [
+      { "turn": { "row": "rateHz", "label": "Rate" } },
+      { "turn": { "row": "depthPct", "label": "Depth" } }
+    ],
+    "vibrato": [
+      { "turn": { "row": "mixPct", "label": "Mix" } },
+      { "turn": { "row": "rateHz", "label": "Rate" } },
+      { "turn": { "row": "depthMs", "label": "Depth" } },
+      { "turn": { "row": "baseMs", "label": "Base" } },
+      { "turn": { "row": "feedback", "label": "FB" } }
+    ],
+    "chorus": [
+      { "turn": { "row": "mixPct", "label": "Mix" } },
+      { "turn": { "row": "depthMs", "label": "Depth" } },
+      { "turn": { "row": "rateHz", "label": "Rate" } },
+      { "turn": { "row": "feedback", "label": "FB" } },
+      { "turn": { "row": "baseMs", "label": "Base" } }
+    ],
+    "flanger": [
+      { "turn": { "row": "mixPct", "label": "Mix" } },
+      { "turn": { "row": "feedback", "label": "FB" } },
+      { "turn": { "row": "rateHz", "label": "Rate" } },
+      { "turn": { "row": "depthMs", "label": "Depth" } },
+      { "turn": { "row": "baseMs", "label": "Base" } }
+    ],
+    "wah": [
+      { "turn": { "row": "rateHz", "label": "Rate" } },
+      { "turn": { "row": "depthPct", "label": "Depth" } },
+      { "turn": { "row": "centerHz", "label": "Center" } },
+      { "turn": { "row": "q", "label": "Q" } }
+    ],
+    "filter_lfo": [
+      { "turn": { "row": "rateHz", "label": "Rate" } },
+      { "turn": { "row": "depthPct", "label": "Depth" } },
+      { "turn": { "row": "centerHz", "label": "Center" } },
+      { "turn": { "row": "q", "label": "Q" } }
+    ],
+    "duck": [
+      { "turn": { "row": "amountPct", "label": "Amt" } },
+      { "turn": { "row": "releaseMs", "label": "Rel" } },
+      { "turn": { "row": "threshold", "label": "Thresh" } },
+      { "turn": { "row": "attackMs", "label": "Atk" } }
+    ],
+    "bitcrusher": [
+      { "turn": { "row": "mixPct", "label": "Mix" } },
+      { "turn": { "row": "bits", "label": "Bits" } },
+      { "turn": { "row": "rateDiv", "label": "Down" } }
+    ],
+    "saturator": [
+      { "turn": { "row": "mixPct", "label": "Mix" } },
+      { "turn": { "row": "drive", "label": "Drive" } }
+    ],
+    "distortion": [
+      { "turn": { "row": "mixPct", "label": "Mix" } },
+      { "turn": { "row": "drive", "label": "Drive" } },
+      { "turn": { "row": "clip", "label": "Clip" } }
+    ],
+    "glitch": [
+      { "turn": { "row": "mixPct", "label": "Mix" } },
+      { "turn": { "row": "chancePct", "label": "Chance" } },
+      { "turn": { "row": "sliceMs", "label": "Slice" } }
+    ],
+    "compressor": [
+      { "turn": { "row": "mixPct", "label": "Mix" } },
+      { "turn": { "row": "thresholdDb", "label": "Thresh" } },
+      { "turn": { "row": "ratio", "label": "Ratio" } },
+      { "turn": { "row": "makeupDb", "label": "Makeup" } },
+      { "turn": { "row": "attackMs", "label": "Atk" } },
+      { "turn": { "row": "releaseMs", "label": "Rel" } }
+    ],
+    "eq": [
+      { "turn": { "row": "mixPct", "label": "Mix" } },
+      { "turn": { "row": "lowGainDb", "label": "Low" } },
+      { "turn": { "row": "midGainDb", "label": "Mid" } },
+      { "turn": { "row": "highGainDb", "label": "High" } },
+      { "turn": { "row": "midFreqHz", "label": "MidHz" } },
+      { "turn": { "row": "midQ", "label": "MidQ" } }
+    ],
+    "vinyl": [
+      { "turn": { "row": "mixPct", "label": "Mix" } },
+      { "turn": { "row": "cracklePct", "label": "Crackle" } },
+      { "turn": { "row": "warpDepthPct", "label": "Warp" } },
+      { "turn": { "row": "saturationPct", "label": "Sat" } }
+    ]
+  }
+}

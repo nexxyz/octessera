@@ -428,6 +428,7 @@ fn a_turn_target_names_the_instrument_bus_layer_or_master_chain_it_belongs_to() 
 mod fx_layouts;
 mod fx_slot_name;
 mod instrument_layouts;
+pub(super) mod layout_file;
 mod layouts;
 mod overlay;
 mod target_qualifier;

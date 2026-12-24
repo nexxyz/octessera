@@ -58,6 +58,8 @@ class with `--skip-stale-assets`, `--skip-legal`, `--skip-links`,
   feature owners, and image boundary.
 - `resources/platform-capabilities.json`: dimensions and limits.
 - `resources/display-palette.json`: the shared display/UI palette.
+- `resources/aux-auto-map.json`: the Aux auto-map layouts of the behaviors and
+  the FX slot types.
 - `config/defaults/`: shipped default configuration.
 - [`runtime-boundaries.md`](runtime-boundaries.md): native/runtime/adapter
   ownership.

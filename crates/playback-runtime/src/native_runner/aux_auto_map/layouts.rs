@@ -1,4 +1,4 @@
-use super::super::aux_auto_map::{aux_auto_map, AuxAutoMap, ResolvedAuxSlot};
+use super::super::aux_auto_map::{aux_auto_map, AuxAutoMap};
 use super::super::play_pages::{ActivePlayMode, PlayMode};
 use super::super::*;
 use super::instrument_layouts::{
@@ -7,6 +7,7 @@ use super::instrument_layouts::{
     instrument_mixer_auto_map, instrument_oscillator_auto_map, instrument_pluck_string_auto_map,
     instrument_sample_auto_map,
 };
+use super::layout_file::aux_layouts;
 use crate::native_menu::section_labels::{LINK_LABEL, PLAY_LABEL};
 use crate::native_menu::PlatformAction;
 use crate::native_runner::play_fx::config::play_fx_param_key;
@@ -87,134 +88,19 @@ impl NativeRunner {
     }
 
     fn behavior_auto_map(&self) -> AuxAutoMap {
-        let layer_prefix = format!(
-            "layers.{}.build.{}",
-            self.active_layer_index,
-            self.active_behavior().id()
-        );
-        match self.active_behavior().id() {
-            "life" => self.with_step_rate([
-                Some(self.turn_slot(format!("{layer_prefix}.randomCellsPerTick"), "Count")),
-                Some(self.turn_press_slot(
-                    format!("{layer_prefix}.randomTickInterval"),
-                    "Interval",
-                    NativeMenuAction::BehaviorAction("spawnRandom".into()),
-                    "Spawn",
-                )),
-                Some(self.turn_press_slot(
-                    format!("{layer_prefix}.gliderSpawnInterval"),
-                    "Interval",
-                    NativeMenuAction::BehaviorAction("spawnGlider".into()),
-                    "Glider",
-                )),
-            ]),
-            "brain" => self.with_step_rate([
-                Some(self.turn_slot(format!("{layer_prefix}.randomSeedCells"), "Count")),
-                Some(self.turn_press_slot(
-                    format!("{layer_prefix}.seedInterval"),
-                    "Interval",
-                    NativeMenuAction::BehaviorAction("seedRandom".into()),
-                    "Seed",
-                )),
-                Some(self.turn_slot(format!("{layer_prefix}.fireThreshold"), "Thresh")),
-            ]),
-            "ant" => self.with_step_rate([
-                Some(self.turn_slot(format!("{layer_prefix}.maxAnts"), "Count")),
-                Some(self.turn_press_slot(
-                    format!("{layer_prefix}.autoSpawnInterval"),
-                    "Interval",
-                    NativeMenuAction::BehaviorAction("spawnAnt".into()),
-                    "Spawn",
-                )),
-                None,
-            ]),
-            "bounce" => self.with_step_rate([
-                Some(self.turn_slot(format!("{layer_prefix}.maxBalls"), "Count")),
-                Some(self.turn_press_slot(
-                    format!("{layer_prefix}.spawnInterval"),
-                    "Interval",
-                    NativeMenuAction::BehaviorAction("addBall".into()),
-                    "Add",
-                )),
-                None,
-            ]),
-            "shapes" => self.with_step_rate([
-                Some(self.turn_slot(format!("{layer_prefix}.lifespan"), "Life")),
-                Some(self.turn_press_slot(
-                    format!("{layer_prefix}.autoPulseInterval"),
-                    "Interval",
-                    NativeMenuAction::BehaviorAction("spawnPulse".into()),
-                    "Spawn",
-                )),
-                Some(self.turn_slot(format!("{layer_prefix}.pulseShape"), "Shape")),
-            ]),
-            "raindrops" => self.with_step_rate([
-                Some(self.turn_slot(format!("{layer_prefix}.splashRadius"), "Splash")),
-                Some(self.turn_press_slot(
-                    format!("{layer_prefix}.autoDropInterval"),
-                    "Interval",
-                    NativeMenuAction::BehaviorAction("dropNow".into()),
-                    "Drop",
-                )),
-                None,
-            ]),
-            "dla" => self.with_step_rate([
-                Some(self.turn_press_slot(
-                    format!("{layer_prefix}.spawnInterval"),
-                    "Interval",
-                    NativeMenuAction::BehaviorAction("seedCluster".into()),
-                    "Seed",
-                )),
-                None,
-                None,
-            ]),
-            "twinkle" => self.with_step_rate([
-                Some(self.turn_slot(format!("{layer_prefix}.density"), "Density")),
-                Some(self.press_slot(
-                    NativeMenuAction::BehaviorAction("reseedStars".into()),
-                    "Reseed",
-                )),
-                Some(self.press_slot(
-                    NativeMenuAction::BehaviorAction("clearStars".into()),
-                    "Clear",
-                )),
-            ]),
-            "keys" => self.with_step_rate([
-                Some(self.turn_slot(format!("{layer_prefix}.quantize"), "Quantize")),
-                None,
-                None,
-            ]),
-            "looper" => self.with_step_rate([
-                Some(self.turn_press_slot(
-                    format!("{layer_prefix}.length"),
-                    "Length",
-                    NativeMenuAction::BehaviorAction("toggleMode".into()),
-                    "Punch",
-                )),
-                Some(self.press_slot(
-                    NativeMenuAction::BehaviorAction("clearLoop".into()),
-                    "Clear",
-                )),
-                None,
-            ]),
-            "sequencer" => self.with_step_rate([
-                Some(self.turn_slot(format!("{layer_prefix}.pageX"), "Page X")),
-                Some(self.turn_slot(format!("{layer_prefix}.pageY"), "Page Y")),
-                Some(self.turn_slot(format!("{layer_prefix}.advanceSteps"), "Advance")),
-            ]),
-            "none" => AuxAutoMap::default(),
-            _ => aux_auto_map([Some(self.turn_slot("algorithmStep".into(), "Step"))]),
+        let behavior_id = self.active_behavior().id();
+        if behavior_id == "none" {
+            return AuxAutoMap::default();
         }
-    }
-
-    fn with_step_rate(&self, trailing: [Option<ResolvedAuxSlot>; 3]) -> AuxAutoMap {
-        let [first, second, third] = trailing;
-        aux_auto_map([
-            Some(self.turn_slot("algorithmStep".into(), "Step")),
-            first,
-            second,
-            third,
-        ])
+        let step_rate = self.turn_slot("algorithmStep".into(), "Step");
+        let mut map = aux_auto_map([Some(step_rate)]);
+        if let Some(layout) = aux_layouts().behaviors.get(behavior_id) {
+            let prefix = format!("layers.{}.build.{behavior_id}.", self.active_layer_index);
+            for (slot, entry) in map[1..].iter_mut().zip(layout) {
+                *slot = Some(entry.resolve(|row| [&prefix, row].concat()));
+            }
+        }
+        map
     }
 
     fn instrument_auto_map(&self, key: &str) -> Option<AuxAutoMap> {

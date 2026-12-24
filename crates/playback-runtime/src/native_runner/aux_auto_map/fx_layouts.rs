@@ -4,108 +4,21 @@ use super::super::aux_auto_map::{
 use super::super::play_fx::config::play_fx_hidden_timing_row;
 use super::super::timing_rows::{timing_group, TimingSection};
 use super::super::*;
+use super::layout_file::aux_layouts;
 use crate::native_menu::PlatformAction;
 
 impl NativeRunner {
     pub(super) fn fx_slot_auto_map(&self, key: &str) -> Option<AuxAutoMap> {
         let (slot_type, base) = self.fx_slot_auto_map_context(key)?;
-        let params = fx_default_params(slot_type);
-        let has = |name: &str| params.get(name).is_some();
-        // A row a timing Mode hides maps the row shown in its place.
-        let key_for =
-            |name: &'static str| format!("{base}.{}", self.fx_timing_row_shown(&base, name));
-        Some(match slot_type {
-            "reverb" => aux_auto_map([
-                has("mixPct").then(|| self.turn_slot(key_for("mixPct"), "Mix")),
-                has("decay").then(|| self.turn_slot(key_for("decay"), "Dec")),
-                has("damp").then(|| self.turn_slot(key_for("damp"), "Damp")),
-            ]),
-            "delay" => aux_auto_map([
-                has("mixPct").then(|| self.turn_slot(key_for("mixPct"), "Mix")),
-                has("feedback").then(|| self.turn_slot(key_for("feedback"), "FB")),
-                has("timeMs").then(|| self.turn_slot(key_for("timeMs"), "Time")),
-                has("spreadPct").then(|| self.turn_slot(key_for("spreadPct"), "Spread")),
-            ]),
-            "tremolo" | "auto_pan" => aux_auto_map([
-                has("rateHz").then(|| self.turn_slot(key_for("rateHz"), "Rate")),
-                has("depthPct").then(|| self.turn_slot(key_for("depthPct"), "Depth")),
-            ]),
-            "vibrato" => aux_auto_map([
-                has("mixPct").then(|| self.turn_slot(key_for("mixPct"), "Mix")),
-                has("rateHz").then(|| self.turn_slot(key_for("rateHz"), "Rate")),
-                has("depthMs").then(|| self.turn_slot(key_for("depthMs"), "Depth")),
-                has("baseMs").then(|| self.turn_slot(key_for("baseMs"), "Base")),
-                has("feedback").then(|| self.turn_slot(key_for("feedback"), "FB")),
-            ]),
-            "chorus" => aux_auto_map([
-                has("mixPct").then(|| self.turn_slot(key_for("mixPct"), "Mix")),
-                has("depthMs").then(|| self.turn_slot(key_for("depthMs"), "Depth")),
-                has("rateHz").then(|| self.turn_slot(key_for("rateHz"), "Rate")),
-                has("feedback").then(|| self.turn_slot(key_for("feedback"), "FB")),
-                has("baseMs").then(|| self.turn_slot(key_for("baseMs"), "Base")),
-            ]),
-            "flanger" => aux_auto_map([
-                has("mixPct").then(|| self.turn_slot(key_for("mixPct"), "Mix")),
-                has("feedback").then(|| self.turn_slot(key_for("feedback"), "FB")),
-                has("rateHz").then(|| self.turn_slot(key_for("rateHz"), "Rate")),
-                has("depthMs").then(|| self.turn_slot(key_for("depthMs"), "Depth")),
-                has("baseMs").then(|| self.turn_slot(key_for("baseMs"), "Base")),
-            ]),
-            "wah" | "filter_lfo" => aux_auto_map([
-                has("rateHz").then(|| self.turn_slot(key_for("rateHz"), "Rate")),
-                has("depthPct").then(|| self.turn_slot(key_for("depthPct"), "Depth")),
-                has("centerHz").then(|| self.turn_slot(key_for("centerHz"), "Center")),
-                has("q").then(|| self.turn_slot(key_for("q"), "Q")),
-            ]),
-            "duck" => aux_auto_map([
-                has("amountPct").then(|| self.turn_slot(key_for("amountPct"), "Amt")),
-                has("releaseMs").then(|| self.turn_slot(key_for("releaseMs"), "Rel")),
-                has("threshold").then(|| self.turn_slot(key_for("threshold"), "Thresh")),
-                has("attackMs").then(|| self.turn_slot(key_for("attackMs"), "Atk")),
-            ]),
-            "bitcrusher" => aux_auto_map([
-                has("mixPct").then(|| self.turn_slot(key_for("mixPct"), "Mix")),
-                has("bits").then(|| self.turn_slot(key_for("bits"), "Bits")),
-                has("rateDiv").then(|| self.turn_slot(key_for("rateDiv"), "Down")),
-            ]),
-            "saturator" => aux_auto_map([
-                has("mixPct").then(|| self.turn_slot(key_for("mixPct"), "Mix")),
-                has("drive").then(|| self.turn_slot(key_for("drive"), "Drive")),
-            ]),
-            "distortion" => aux_auto_map([
-                has("mixPct").then(|| self.turn_slot(key_for("mixPct"), "Mix")),
-                has("drive").then(|| self.turn_slot(key_for("drive"), "Drive")),
-                has("clip").then(|| self.turn_slot(key_for("clip"), "Clip")),
-            ]),
-            "glitch" => aux_auto_map([
-                has("mixPct").then(|| self.turn_slot(key_for("mixPct"), "Mix")),
-                has("chancePct").then(|| self.turn_slot(key_for("chancePct"), "Chance")),
-                has("sliceMs").then(|| self.turn_slot(key_for("sliceMs"), "Slice")),
-            ]),
-            "compressor" => aux_auto_map([
-                has("mixPct").then(|| self.turn_slot(key_for("mixPct"), "Mix")),
-                has("thresholdDb").then(|| self.turn_slot(key_for("thresholdDb"), "Thresh")),
-                has("ratio").then(|| self.turn_slot(key_for("ratio"), "Ratio")),
-                has("makeupDb").then(|| self.turn_slot(key_for("makeupDb"), "Makeup")),
-                has("attackMs").then(|| self.turn_slot(key_for("attackMs"), "Atk")),
-                has("releaseMs").then(|| self.turn_slot(key_for("releaseMs"), "Rel")),
-            ]),
-            "eq" => aux_auto_map([
-                has("mixPct").then(|| self.turn_slot(key_for("mixPct"), "Mix")),
-                has("lowGainDb").then(|| self.turn_slot(key_for("lowGainDb"), "Low")),
-                has("midGainDb").then(|| self.turn_slot(key_for("midGainDb"), "Mid")),
-                has("highGainDb").then(|| self.turn_slot(key_for("highGainDb"), "High")),
-                has("midFreqHz").then(|| self.turn_slot(key_for("midFreqHz"), "MidHz")),
-                has("midQ").then(|| self.turn_slot(key_for("midQ"), "MidQ")),
-            ]),
-            "vinyl" => aux_auto_map([
-                has("mixPct").then(|| self.turn_slot(key_for("mixPct"), "Mix")),
-                has("cracklePct").then(|| self.turn_slot(key_for("cracklePct"), "Crackle")),
-                has("warpDepthPct").then(|| self.turn_slot(key_for("warpDepthPct"), "Warp")),
-                has("saturationPct").then(|| self.turn_slot(key_for("saturationPct"), "Sat")),
-            ]),
-            _ => AuxAutoMap::default(),
-        })
+        let layout = aux_layouts().fx.get(slot_type);
+        let mut map = AuxAutoMap::default();
+        for (slot, entry) in map.iter_mut().zip(layout.into_iter().flatten()) {
+            // A row a timing Mode hides maps the row shown in its place.
+            *slot = Some(
+                entry.resolve(|row| format!("{base}.{}", self.fx_timing_row_shown(&base, row))),
+            );
+        }
+        Some(map)
     }
 
     /// The row a slot's timing Mode shows in place of the fixed row `fixed`, for the slot whose
@@ -287,18 +200,6 @@ impl NativeRunner {
                 label: press_label.into(),
             }),
             turn_source: AuxBindingSource::Auto,
-            press_source: AuxBindingSource::Auto,
-        }
-    }
-
-    pub(super) fn press_slot(&self, action: NativeMenuAction, label: &str) -> ResolvedAuxSlot {
-        ResolvedAuxSlot {
-            turn: None,
-            press: Some(ResolvedAuxPress {
-                action,
-                label: label.into(),
-            }),
-            turn_source: AuxBindingSource::None,
             press_source: AuxBindingSource::Auto,
         }
     }
