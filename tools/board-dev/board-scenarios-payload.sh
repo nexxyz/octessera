@@ -165,7 +165,7 @@ cleanup() {
 }
 
 save_restore() {
-  configure autoSaveDefault=true dimTimerSeconds=0 screenSleepSeconds=0 gridBrightness=25 buttonBrightness=35 \
+  configure autoSaveDefault=true dimTimerSeconds=0 screenSleepSeconds=0 gridBrightness=20 buttonBrightness=35 \
     'numericDisplayMode="bar"'
   snapshot save-before
   start || return

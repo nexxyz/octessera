@@ -279,7 +279,7 @@ pub(crate) fn config() -> NativeMenuConfig<'static> {
         perf_view_at_boot: false,
         screen_sleep_seconds: 60,
         dim_timer_seconds: 60,
-        grid_brightness: 25,
+        grid_brightness: 20,
         display_brightness: 12,
         button_brightness: 35,
         midi_active: false,

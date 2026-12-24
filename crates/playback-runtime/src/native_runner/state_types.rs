@@ -409,7 +409,7 @@ impl Default for NativeUiState {
     fn default() -> Self {
         Self {
             display_brightness: 12,
-            grid_brightness: 25,
+            grid_brightness: 20,
             button_brightness: 35,
             master_volume: 73,
             ghost_tiles: false,

@@ -30,8 +30,8 @@ fn without_brightness(mut config: Value) -> Value {
 
 #[test]
 fn platforms_differ_from_the_base_only_in_brightness() {
-    assert_eq!(brightness(&base()), json!([35, 12, 25]));
-    assert_eq!(brightness(&pi_default_config()), json!([35, 12, 25]));
+    assert_eq!(brightness(&base()), json!([35, 12, 20]));
+    assert_eq!(brightness(&pi_default_config()), json!([35, 12, 20]));
     assert_eq!(brightness(&desktop_default_config()), json!([100, 16, 100]));
     for config in [pi_default_config(), desktop_default_config()] {
         assert_eq!(without_brightness(config), without_brightness(base()));

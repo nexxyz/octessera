@@ -192,7 +192,7 @@
     "ghostTiles": false,
     "auxAutoHints": true,
     "auxManualHints": true,
-    "gridBrightness": 25,
+    "gridBrightness": 20,
     "hdmi": {
       "cycleMeasures": 4,
       "mode": "live-grid",

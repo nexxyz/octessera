@@ -41,7 +41,7 @@ pub(crate) fn generated_platform_defaults_set_platform_brightness() {
     assert_eq!(desktop["runtimeConfig"]["gridBrightness"], 100);
     assert_eq!(desktop["runtimeConfig"]["buttonBrightness"], 100);
     assert_eq!(pi["runtimeConfig"]["displayBrightness"], 12);
-    assert_eq!(pi["runtimeConfig"]["gridBrightness"], 25);
+    assert_eq!(pi["runtimeConfig"]["gridBrightness"], 20);
     assert_eq!(pi["runtimeConfig"]["buttonBrightness"], 35);
 }
 

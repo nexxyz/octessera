@@ -130,7 +130,7 @@ fn shipped_default_modes_preserve_native_pixels_and_source() {
         runner.display.hdmi.mode = crate::NativeHdmiMode::from_wire_name(name).unwrap();
         let hardware = verify_hardware(&runner, OledPresentationMetrics::default(), None);
         assert_eq!(hardware.hdmi.mode, mode);
-        assert_eq!(hardware.leds.brightness, 25);
+        assert_eq!(hardware.leds.brightness, 20);
         assert_eq!(hardware.neo_key.brightness, 35);
         assert!(!hardware.leds.off);
         let alive =
