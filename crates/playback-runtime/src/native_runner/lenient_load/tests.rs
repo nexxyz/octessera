@@ -279,3 +279,35 @@ fn a_remembered_behaviors_unreadable_rows_are_named_and_dropped_as_the_played_on
         }
     }
 }
+
+/// A Looper's Length or mode of the wrong kind takes its default, by the rule every behavior's
+/// settings follow, and a Length outside its row is moved into it without a notice.
+#[test]
+fn a_loopers_corrupt_length_and_mode_load_by_the_general_rule() {
+    let looper = |field: &str, value: Value| {
+        loaded(|build| {
+            build["behaviorId"] = json!("looper");
+            build["savedState"] = json!({ "lengthSteps": 8, "mode": "play" });
+            build["looper"] = json!({ field: value });
+        })
+    };
+    for (field, value, row, default) in [
+        ("lengthSteps", json!("x"), "Length", json!(16)),
+        ("lengthSteps", json!(8.5), "Length", json!(16)),
+        ("mode", json!(7), "mode", json!("overdub")),
+    ] {
+        let runner = looper(field, value.clone());
+        assert!(!runner.auto_save_default, "{field} {value}");
+        let lines = popup_lines(&runner).expect(field).join(" ");
+        assert!(lines.contains(&format!("L1 looper: {row}")), "{lines}");
+        let world = runner.active_engine().serialized_state().unwrap();
+        assert_eq!(world[field], default, "{field} {value}");
+    }
+    for (length, loaded) in [(-3, 1), (99, 64)] {
+        let runner = looper("lengthSteps", json!(length));
+        assert!(runner.auto_save_default, "{length}");
+        assert!(popup_lines(&runner).is_none(), "{length}");
+        let world = runner.active_engine().serialized_state().unwrap();
+        assert_eq!(world["lengthSteps"], loaded, "{length}");
+    }
+}
