@@ -4,7 +4,7 @@
 use super::intensity::velocities;
 use super::*;
 
-fn sequencer() -> NativeRunner {
+pub(super) fn sequencer() -> NativeRunner {
     let mut runner = NativeRunner::new(NativeRunnerConfig {
         behavior_id: "sequencer".into(),
         ..NativeRunnerConfig::default()
@@ -14,7 +14,7 @@ fn sequencer() -> NativeRunner {
     runner
 }
 
-fn turn_row(runner: &mut NativeRunner, field: &str, delta: i8) {
+pub(super) fn turn_row(runner: &mut NativeRunner, field: &str, delta: i8) {
     let key = runner.behavior_setting_key(0, field);
     assert!(runner.menu.focus_item_key(&key), "{key}");
     runner.menu.state.editing = true;
@@ -22,20 +22,20 @@ fn turn_row(runner: &mut NativeRunner, field: &str, delta: i8) {
     runner.menu.state.editing = false;
 }
 
-fn set_low_med_high(runner: &mut NativeRunner) {
+pub(super) fn set_low_med_high(runner: &mut NativeRunner) {
     turn_row(runner, "levelMode", 1);
     let state = runner.serialized_state_for_layer(0).unwrap();
     assert_eq!(state["levelMode"], "low_med_high", "{state}");
 }
 
-fn press(runner: &mut NativeRunner, (x, y): (usize, usize)) -> Vec<u8> {
+pub(super) fn press(runner: &mut NativeRunner, (x, y): (usize, usize)) -> Vec<u8> {
     played(&device_input(
         runner,
         json!({ "type": "grid_press", "x": x, "y": y }),
     ))
 }
 
-fn release(runner: &mut NativeRunner, (x, y): (usize, usize)) {
+pub(super) fn release(runner: &mut NativeRunner, (x, y): (usize, usize)) {
     device_input(runner, json!({ "type": "grid_release", "x": x, "y": y }));
 }
 
@@ -63,7 +63,7 @@ fn a_held_tile_turned_by_main_plays_its_new_level_and_stays_on() {
     let mut runner = sequencer();
     set_low_med_high(&mut runner);
     let tile = (3, 1);
-    assert_eq!(press(&mut runner, tile), [96], "a tap plays the On Level");
+    assert_eq!(press(&mut runner, tile), [96], "a tap lights at Med");
     release(&mut runner, tile);
     assert!(lit(&runner, tile));
 

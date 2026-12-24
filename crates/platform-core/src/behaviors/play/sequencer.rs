@@ -11,7 +11,7 @@ use crate::behaviors::native_impl::config_items::number_item;
 use crate::behaviors::native_impl::state_codec::{array_items, number_field};
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
-use levels::{all_default, fitted, LevelRows, OFF};
+use levels::{all_default, fitted, LevelRows, MED, OFF};
 use pages::{next_page, store_page, stored_page, StoredPage, MAX_PAGES_PER_AXIS};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -87,8 +87,7 @@ impl BehaviorWorld for SequencerState {
                 if next.tiles[index] {
                     next.pending_offs.push(index);
                 } else {
-                    let code = next.level_rows.on_code();
-                    next.set_tile(index, code);
+                    next.set_tile(index, MED);
                 }
             }
             DeviceInput::GridRelease { x, y } if x < GRID_WIDTH && y < GRID_HEIGHT => {
@@ -141,7 +140,6 @@ impl BehaviorWorld for SequencerState {
     fn render_model(state: &SequencerState) -> BehaviorRenderModel {
         let rows = &state.level_rows;
         let stable = crate::palette::YELLOW;
-        let tiles = state.tiles.iter().zip(&state.levels);
         BehaviorRenderModel {
             tiles: state.tiles.clone(),
             palette: crate::BehaviorRenderPalette {
@@ -158,8 +156,10 @@ impl BehaviorWorld for SequencerState {
                     .collect()
             }),
             tile_intensities: Some(
-                tiles
-                    .map(|(lit, code)| rows.intensity(*lit, *code))
+                state
+                    .levels
+                    .iter()
+                    .map(|code| rows.tile_intensity(*code))
                     .collect(),
             ),
         }
@@ -185,6 +185,10 @@ impl BehaviorWorld for SequencerState {
         .into_iter()
         .chain(LevelRows::config_items())
         .collect()
+    }
+
+    fn hidden_settings(state: &SequencerState) -> &'static [&'static str] {
+        state.level_rows.hidden()
     }
 
     /// A plain single page saves as before pages existed, plus the count of steps played while

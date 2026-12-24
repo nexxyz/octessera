@@ -24,6 +24,7 @@ impl NativeRunner {
                 .into_iter()
                 .filter(|item| {
                     !matches!(item.value, crate::native_menu::NativeMenuValue::Action(_))
+                        && !self.hides_setting_row(item)
                 }),
         );
         if self
@@ -35,6 +36,30 @@ impl NativeRunner {
         }
         items.extend(self.layer_name_menu_items(layer_index));
         items
+    }
+
+    /// Whether `item` is a behavior setting its layer hides for now.
+    fn hides_setting_row(&self, item: &crate::native_menu::NativeMenuItem) -> bool {
+        item.key
+            .as_deref()
+            .and_then(|key| self.active_behavior_setting(key))
+            .is_some_and(|(layer, field)| self.hidden_settings(layer).contains(&field))
+    }
+
+    pub(super) fn hidden_settings(&self, layer_index: usize) -> &'static [&'static str] {
+        self.layers
+            .get(layer_index)
+            .map_or(&[], |layer| layer.engine.state().hidden_settings())
+    }
+
+    /// Shows the rows a change of layer `layer_index`'s settings revealed and drops those it hid.
+    pub(super) fn show_behavior_setting_rows(&mut self, layer_index: usize) {
+        let items = if layer_index == self.active_layer_index {
+            self.build_menu_items()
+        } else {
+            self.build_menu_items_for_layer(layer_index)
+        };
+        self.menu.show_layer_setting_rows(layer_index, items);
     }
 
     /// A layer's Auto Label and Name rows, below its behavior's own as in Shape.
@@ -110,9 +135,15 @@ impl NativeRunner {
         let state = self.engine_state();
         if let Ok(Some(config_items)) = behavior.config_menu(&state) {
             let config = &self.active_layer().behavior_config;
-            items.extend(config_items.into_iter().filter_map(|item| {
-                behavior_target_menu_item(layer_index, behavior, config, &state, item)
-            }));
+            let hidden = state.hidden_settings();
+            items.extend(
+                config_items
+                    .into_iter()
+                    .filter(|item| !hidden.contains(&item.key.as_str()))
+                    .filter_map(|item| {
+                        behavior_target_menu_item(layer_index, behavior, config, &state, item)
+                    }),
+            );
         }
         items.push(self.seeded_menu_item(layer_index));
         items.extend(self.layer_name_menu_items(layer_index));

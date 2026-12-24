@@ -87,6 +87,31 @@ impl NativeMenuModel {
         }
     }
 
+    /// Adds and drops rows of a layer's Build group so that it lists `items`; a row it already
+    /// shows stays as it is, an edit in progress on it included.
+    pub fn show_layer_setting_rows(&mut self, layer_index: usize, mut items: Vec<NativeMenuItem>) {
+        let open_path = self.open_path_rows();
+        if let Some(layer) = self
+            .root
+            .children
+            .iter()
+            .find(|item| item.label == BUILD_LABEL)
+            .and_then(|build| build.children.get(layer_index))
+        {
+            for item in &mut items {
+                if let Some(shown) = layer
+                    .children
+                    .iter()
+                    .find(|shown| shown.key.is_some() && shown.key == item.key)
+                {
+                    item.clone_from(shown);
+                }
+            }
+        }
+        self.show_layer_build_items(layer_index, items);
+        self.keep_open_path(&open_path);
+    }
+
     /// Shows a layer switch or a behavior pick in place: the active layer's Build `items` in its
     /// Build group and its behavior actions in the Aux Click and Tile Map Action pickers, and the
     /// `previous` layer's rows in its group. A layer switch is a live gesture, so each group is

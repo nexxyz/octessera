@@ -195,9 +195,7 @@ pub(super) fn behavior_target_menu_item(
                     .and_then(Value::as_i64)
                     .map(|value| value as i32)
                     .or_else(|| behavior_state_number_default(&item.key, state))
-                    .or_else(|| {
-                        serialized_behavior_state_number_default(behavior, state, &item.key)
-                    })
+                    .or_else(|| world_number_setting(state, &item.key))
                     .unwrap_or(item.min.unwrap_or(0)),
                 min: item.min.unwrap_or(0),
                 max: item.max.unwrap_or(127),
@@ -225,29 +223,28 @@ pub(super) fn behavior_target_menu_item(
                 value: config
                     .get(&item.key)
                     .and_then(Value::as_bool)
-                    .or_else(|| serialized_behavior_state_bool_default(behavior, state, &item.key))
+                    .or_else(|| world_bool_setting(state, &item.key))
                     .unwrap_or(false),
             },
             children: vec![],
             pick: crate::native_menu::NativeMenuPick::None,
         }),
-        BehaviorConfigItemType::Enum => enum_target_menu_item(key, behavior, config, state, item),
+        BehaviorConfigItemType::Enum => enum_target_menu_item(key, config, state, item),
     }
 }
 
 fn enum_target_menu_item(
     key: String,
-    behavior: platform_core::NativeBehavior,
     config: &Value,
     state: &platform_core::NativeBehaviorState,
     item: BehaviorConfigItem,
 ) -> Option<crate::native_menu::NativeMenuItem> {
     let options = item.options.unwrap_or_default();
-    let serialized_default = serialized_behavior_state_enum_default(behavior, state, &item.key);
+    let world_value = world_enum_setting(state, &item.key);
     let selected_value = config
         .get(&item.key)
         .and_then(Value::as_str)
-        .or(serialized_default.as_deref())
+        .or(world_value.as_deref())
         .unwrap_or_else(|| options.first().map(String::as_str).unwrap_or(""));
     let selected = options
         .iter()
@@ -275,30 +272,18 @@ fn behavior_state_number_default(
     }
 }
 
-fn serialized_behavior_state_number_default(
-    behavior: platform_core::NativeBehavior,
-    state: &platform_core::NativeBehaviorState,
-    key: &str,
-) -> Option<i32> {
-    platform_core::world_setting(&behavior.serialize(state).ok()?, key)?
+fn world_number_setting(state: &platform_core::NativeBehaviorState, key: &str) -> Option<i32> {
+    platform_core::world_setting(&state.full_state().ok()?, key)?
         .as_i64()
         .map(|value| value as i32)
 }
 
-fn serialized_behavior_state_bool_default(
-    behavior: platform_core::NativeBehavior,
-    state: &platform_core::NativeBehaviorState,
-    key: &str,
-) -> Option<bool> {
-    platform_core::world_setting(&behavior.serialize(state).ok()?, key)?.as_bool()
+fn world_bool_setting(state: &platform_core::NativeBehaviorState, key: &str) -> Option<bool> {
+    platform_core::world_setting(&state.full_state().ok()?, key)?.as_bool()
 }
 
-fn serialized_behavior_state_enum_default(
-    behavior: platform_core::NativeBehavior,
-    state: &platform_core::NativeBehaviorState,
-    key: &str,
-) -> Option<String> {
-    platform_core::world_setting(&behavior.serialize(state).ok()?, key)?
+fn world_enum_setting(state: &platform_core::NativeBehaviorState, key: &str) -> Option<String> {
+    platform_core::world_setting(&state.full_state().ok()?, key)?
         .as_str()
         .map(str::to_owned)
 }

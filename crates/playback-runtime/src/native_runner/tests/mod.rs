@@ -307,6 +307,7 @@ mod scan_preview;
 mod scan_replacement;
 mod selected_menu_row;
 mod send_to_midi;
+mod sequencer_level_rows;
 mod sequencer_levels;
 mod sequencer_page_edits;
 mod sequencer_transport_origin;

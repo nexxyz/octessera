@@ -493,7 +493,8 @@ Faders slider targets share one menu-mirrored picker.
   row), then the target tree.
 - The tree mirrors the root order (`Build`, `Link`, `Shape`, `Play`). Under Build, layers
   with behavior `none` expose no behavior targets; other layers expose their own Step Rate as
-  `layers.N.algorithmStep` and their config fields/actions as `layers.N.build.<behavior>.*`,
+  `layers.N.algorithmStep` and their config fields/actions as `layers.N.build.<behavior>.*`
+  (the Sequencer's level rows also while `Levels` hides them),
   and `Seed` (`randomSeed`) follows the layers. Fn + Aux on the active layer's Step Rate binds
   that layer's `layers.N.algorithmStep`, so the binding stays with the layer.
   Under Link, each layer lists its Link menu's settings with the same labels and groups, including
@@ -1685,6 +1686,9 @@ is one of the keys under test.
   toast. A CC or X/Y slot on it stores and sends its value, which plays once the row shows
   again; an Aux turn or a Fader on it stores nothing, as for the Mode-hidden rows above. An LFO
   cannot target these rows, shown or hidden: they step.
+- A Sequencer level row its `Levels` hides (`Intensity` in `low/med/high`, `Low`, `Med` and `High`
+  in `on/off`) is not stale either: every mapping on it still sets, shows and saves its value,
+  which plays once `Levels` shows the row again.
 - A Sampler shows only the selected slot's `Start` and `Loop`, but a binding to another slot's
   is not stale either: its turn moves that slot and goes live as a menu edit does, and its toast
   names the slot (`I1 S3 Start`), as the pickers do (`S3 Start`).
@@ -2052,7 +2056,7 @@ Input events:
   `Levels` `low/med/high` while it holds the tile's press, and one with delta 0 to any Sequencer
   holding a press when a layer switch, Play page or grid assignment takes the grid from it; a
   host never sends it.
-  The Sequencer switches an unlit tile on at the press, at `On Level`; a lit tile goes off at its
+  The Sequencer switches an unlit tile on at the press, at Med; a lit tile goes off at its
   release, unless a `grid_adjust` or a page turn came while it was held. `keys` uses press→activate and release→deactivate; `looper` uses the same live
   semantics and can overdub step-quantized press/release events into its loop. Grid presses and
   keyboard notes record by one rule. While playing, an event goes to the nearest step: in the first

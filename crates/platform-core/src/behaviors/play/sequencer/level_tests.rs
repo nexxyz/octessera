@@ -28,11 +28,7 @@ fn an_unlit_tile_lights_at_the_press_and_a_lit_one_goes_off_at_its_release() {
 #[test]
 fn turning_a_held_tile_steps_its_level_and_its_release_keeps_it() {
     let state = tap(leveled(), 1, 1);
-    assert_eq!(
-        intensity(&state, 1, 1),
-        96,
-        "a tap lights at the On Level, Med"
-    );
+    assert_eq!(intensity(&state, 1, 1), 96, "a tap lights at Med");
     let held = input(state, DeviceInput::GridPress { x: 1, y: 1 });
     let high = adjust(held, 1, 1, 1);
     assert_eq!(intensity(&high, 1, 1), 127);
@@ -56,7 +52,7 @@ fn turning_a_held_tile_steps_its_level_and_its_release_keeps_it() {
 }
 
 #[test]
-fn on_off_plays_every_lit_tile_at_the_on_level_and_keeps_their_levels() {
+fn on_off_plays_every_lit_tile_at_the_intensity_row_and_keeps_their_levels() {
     let state = adjust(adjust(tap(leveled(), 4, 2), 4, 2, 1), 5, 2, 0);
     let mut state = tap(state, 6, 2);
     assert!(SequencerState::set_setting(
@@ -66,10 +62,10 @@ fn on_off_plays_every_lit_tile_at_the_on_level_and_keeps_their_levels() {
     ));
     assert!(SequencerState::set_setting(
         &mut state,
-        "onLevel",
-        &json!("low")
+        "intensity",
+        &json!(40)
     ));
-    assert_eq!((intensity(&state, 4, 2), intensity(&state, 6, 2)), (64, 64));
+    assert_eq!((intensity(&state, 4, 2), intensity(&state, 6, 2)), (40, 40));
     let held = input(state.clone(), DeviceInput::GridPress { x: 4, y: 2 });
     let turned = adjust(held, 4, 2, 1);
     assert_eq!(
@@ -88,6 +84,23 @@ fn on_off_plays_every_lit_tile_at_the_on_level_and_keeps_their_levels() {
         &json!("low_med_high")
     ));
     assert_eq!((intensity(&back, 4, 2), intensity(&back, 6, 2)), (127, 96));
+    let saved = SequencerState::save(&back).unwrap();
+    assert_eq!(saved["intensity"], 40, "a hidden row saves its value");
+    assert_eq!(SequencerState::restore(saved).unwrap(), back);
+}
+
+#[test]
+fn the_menu_hides_the_rows_the_levels_row_leaves_without_effect() {
+    let plain = SequencerState::init(Value::Null).unwrap();
+    assert_eq!(
+        SequencerState::hidden_settings(&plain),
+        ["levelLow", "levelMed", "levelHigh"]
+    );
+    assert_eq!(SequencerState::hidden_settings(&leveled()), ["intensity"]);
+    let offered = SequencerState::config_menu();
+    for key in LevelRows::KEYS {
+        assert!(offered.iter().any(|row| row.key == key), "{key}");
+    }
 }
 
 #[test]
@@ -186,7 +199,9 @@ fn a_save_without_levels_plays_every_lit_tile_at_med() {
     assert_eq!(intensity(&state, 1, 0), 96);
     let plain = tap(SequencerState::init(Value::Null).unwrap(), 1, 0);
     let saved = SequencerState::save(&plain).unwrap();
-    assert!(saved.get("levels").is_none() && saved.get("levelMode").is_none());
+    for key in ["levels"].into_iter().chain(LevelRows::KEYS) {
+        assert!(saved.get(key).is_none(), "{key} saves only off its default");
+    }
 }
 
 #[test]

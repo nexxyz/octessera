@@ -1,7 +1,7 @@
 //! The sequencer's tile levels. Each lit tile names a level, Low, Med or High, never a raw
 //! value, so moving a level row moves every tile at that level. The Levels row picks whether
-//! the levels play (Low/Med/High) or every lit tile plays the On Level (On/Off); either way the
-//! tiles keep the level they name.
+//! the levels play (Low/Med/High) or every lit tile plays the Intensity row (On/Off); either way
+//! the tiles keep the level they name and the rows their values.
 use crate::behavior::BehaviorConfigItem;
 use crate::behaviors::native_impl::config_items::{enum_item, number_item};
 use crate::behaviors::native_impl::state_codec::{number_field, text_field};
@@ -15,7 +15,6 @@ pub const MED: u8 = 2;
 const HIGH: u8 = 3;
 
 const MODES: &[&str] = &["on_off", "low_med_high"];
-const LEVELS: &[&str] = &["low", "med", "high"];
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -29,9 +28,8 @@ pub enum LevelMode {
 pub struct LevelRows {
     #[serde(rename = "levelMode")]
     pub mode: LevelMode,
-    /// The level an on tile plays in On/Off, and the level a tap switches a tile on at.
-    #[serde(rename = "onLevel")]
-    pub on_level: String,
+    /// What every lit tile plays in On/Off.
+    pub intensity: u8,
     #[serde(rename = "levelLow")]
     pub low: u8,
     #[serde(rename = "levelMed")]
@@ -44,7 +42,7 @@ impl Default for LevelRows {
     fn default() -> Self {
         Self {
             mode: LevelMode::OnOff,
-            on_level: "med".into(),
+            intensity: 96,
             low: 64,
             med: 96,
             high: 127,
@@ -53,13 +51,18 @@ impl Default for LevelRows {
 }
 
 impl LevelRows {
-    pub const KEYS: [&'static str; 5] =
-        ["levelMode", "onLevel", "levelLow", "levelMed", "levelHigh"];
+    pub const KEYS: [&'static str; 5] = [
+        "levelMode",
+        "intensity",
+        "levelLow",
+        "levelMed",
+        "levelHigh",
+    ];
 
     pub fn config_items() -> Vec<BehaviorConfigItem> {
         vec![
             enum_item("levelMode", "Levels", MODES),
-            enum_item("onLevel", "On Level", LEVELS),
+            number_item("intensity", "Intensity", 0, 127, 1),
             number_item("levelLow", "Low", 0, 127, 1),
             number_item("levelMed", "Med", 0, 127, 1),
             number_item("levelHigh", "High", 0, 127, 1),
@@ -75,10 +78,7 @@ impl LevelRows {
                 Some("low_med_high") => LevelMode::LowMedHigh,
                 _ => LevelMode::OnOff,
             },
-            on_level: text_field(data, "onLevel")
-                .filter(|level| LEVELS.contains(level))
-                .unwrap_or("med")
-                .into(),
+            intensity: number("intensity", defaults.intensity),
             low: number("levelLow", defaults.low),
             med: number("levelMed", defaults.med),
             high: number("levelHigh", defaults.high),
@@ -107,28 +107,22 @@ impl LevelRows {
         }
     }
 
-    /// The level a tap switches a tile on at.
-    pub fn on_code(&self) -> u8 {
-        LEVELS
-            .iter()
-            .position(|level| *level == self.on_level)
-            .map_or(MED, |index| index as u8 + 1)
-    }
-
-    fn value(&self, code: u8) -> u8 {
-        match code {
-            1 => self.low,
-            HIGH => self.high,
-            _ => self.med,
+    /// The rows the Levels row leaves without effect.
+    pub fn hidden(&self) -> &'static [&'static str] {
+        match self.mode {
+            LevelMode::OnOff => &["levelLow", "levelMed", "levelHigh"],
+            LevelMode::LowMedHigh => &["intensity"],
         }
     }
 
-    /// The intensity a tile at level `code` plays: its level's in Low/Med/High, the On Level's
-    /// in On/Off. An unlit tile plays the On Level too, for an Off mapped to a note.
-    pub fn intensity(&self, lit: bool, code: u8) -> u8 {
-        match (self.mode, lit) {
-            (LevelMode::LowMedHigh, true) => self.value(code),
-            _ => self.value(self.on_code()),
+    /// The intensity a tile at level `code` plays: its level's in Low/Med/High, Intensity in
+    /// On/Off. An unlit tile plays Med or Intensity, for an Off mapped to a note.
+    pub fn tile_intensity(&self, code: u8) -> u8 {
+        match (self.mode, code) {
+            (LevelMode::OnOff, _) => self.intensity,
+            (_, 1) => self.low,
+            (_, HIGH) => self.high,
+            _ => self.med,
         }
     }
 
