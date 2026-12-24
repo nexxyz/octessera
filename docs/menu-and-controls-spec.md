@@ -2013,6 +2013,9 @@ Save/Load, Panic, reboot, recording, and setup are actions, not saved fields.
   after an ownership restore. The boot logo shows at full panel current until then. The desktop
   simulator multiplies the displayed image by `v / 16` to match.
 - Grid Bright scales matrix LED RGB intensity; Button Bright scales NeoKey LED intensity.
+- On the device, Grid Bright above 20 can cause flicker and possibly grid hangs. The full range
+  stays available; an edit that takes it from 20 or below to above 20 toasts `May flicker/hang`,
+  once per crossing. Boot, a load and the desktop simulator never show the toast.
 - The Dim Timer applies an extra dim while the OLED stays on: grid LEDs at `brightness × 0.08`,
   never below `0.04` unless Grid Bright is 0, NeoKeys the same in basis points. The desktop
   simulator draws the grid with exactly the boards' scaling and no lift of faint colors, so what

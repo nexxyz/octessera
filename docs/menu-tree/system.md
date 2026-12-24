@@ -80,7 +80,7 @@ System
 │   ├── Dim Timer: [0..600] step 10 s
 │   ├── OLED Sleep: [0..600] step 10 s
 │   ├── OLED Bright: [1..16] step 1      default 12 (desktop 16); one SSD1351 contrast step each
-│   ├── Grid Bright: [10..100] step 5
+│   ├── Grid Bright: [10..100] step 5      default 20 (desktop 100); above 20 can cause flicker and possibly grid hangs
 │   ├── Button Bright: [10..100] step 5
 │   └── HDMI Video (group)               ← Raspberry and Orange
 │       ├── Mode: [Terminal | Live Grid | Plain Grid | Behavior | Cycle]   ← stored as terminal, live-grid, plain-grid, active-behavior, cycle-behaviors

@@ -160,6 +160,7 @@ mod full_screen_signal;
 mod fx_slot_round_trip;
 mod glide_unison;
 mod grid_assign_modes;
+mod grid_bright_warning;
 mod happy_path;
 mod hardware_test;
 mod hdmi;

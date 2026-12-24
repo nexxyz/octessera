@@ -163,6 +163,7 @@ file's folder, with a little `▸` pointing at the file you have loaded.
 | How a row reads | A value on the right (`Step Rate  1/8`) changes when you click and turn. `Beh.: life >` is picked from a list: click to open it. A plain `>` opens a page, and `!` does something right away. |
 | `▸` in a list | The entry you have picked now. Lists open with the cursor right there. |
 | Bars instead of numbers | `System > Display > Num Style` is on `bar`. Switch it to `numbers` if you'd rather read digits. |
+| `May flicker/hang` toast | You turned `System > Display > Grid Bright` above 20. That can make the grid flicker and possibly hang; 20 or lower is what I tested as steady. It's your grid, so the full range is there anyway. See [troubleshooting](troubleshooting.md#hardware-and-on-screen-messages). |
 | Letters look different | `System > Display > Main Font` and `Small Font` pick my redrawn glyphs (`Octessera`) or the original fonts (`Original`). |
 | Watching one sound | `Signal` on an instrument, an FX bus or `Global FX` fills the screen with that sound while the transport plays. Click *Main* to flip between waveform, frequency bars and waterfall, and turn it to zoom. *Back* returns to the page you came from. |
 | The performance view | *Back* on the main menu hands the whole screen to the master output (`System > Display > View on Back` turns that off). See [playing from the performance view](play.md#playing-from-the-performance-view). |

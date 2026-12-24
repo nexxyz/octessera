@@ -10,6 +10,8 @@ pub(crate) const MASTER_VOLUME_PCT: (i32, i32) = (0, 100);
 pub(crate) const SCREEN_TIMER_SECONDS: (i32, i32) = (0, 600);
 pub(crate) const DISPLAY_BRIGHTNESS: (i32, i32) = (1, 16);
 pub(crate) const LED_BRIGHTNESS_PCT: (i32, i32) = (10, 100);
+/// The highest Grid Bright tested on hardware without flicker.
+pub(crate) const GRID_FLICKER_FREE_PCT: u8 = 20;
 
 const fn setting(key: &'static str) -> SystemScalar {
     SystemScalar { key, range: None }

@@ -3,7 +3,9 @@ use super::super::NativeHdmiMode;
 use crate::native_menu::FADERS_PAGE_KEY;
 use crate::protocol::RuntimeAudioCommand;
 
-use super::super::system_scalars::{LED_BRIGHTNESS_PCT, SCREEN_TIMER_SECONDS};
+use super::super::system_scalars::{
+    GRID_FLICKER_FREE_PCT, LED_BRIGHTNESS_PCT, SCREEN_TIMER_SECONDS,
+};
 use super::super::{AudioOutputSet, AuxPriority, MidiSendInstruments, NativeRunner};
 use super::fast::value_changed;
 use realtime_engine::synth::{BusIdleThreshold, DspRuntimeConfig, WorkerWarningThreshold};
@@ -107,10 +109,9 @@ impl NativeRunner {
             "masterVolume" => Some(self.fast_master_volume_menu_key()),
             "displayBrightness" => Some(self.fast_display_brightness_menu_key()),
             "buttonBrightness" => Some(self.fast_button_brightness_menu_key()),
-            "gridBrightness" => Some(self.fast_number_menu_key(key, |runner, value| {
-                let value = value.clamp(LED_BRIGHTNESS_PCT.0, LED_BRIGHTNESS_PCT.1) as u8;
-                value_changed(&mut runner.display.ui.grid_brightness, value)
-            })),
+            "gridBrightness" => {
+                Some(self.fast_number_menu_key(key, NativeRunner::set_grid_brightness))
+            }
             "numericDisplayMode" => Some(self.fast_string_menu_key(key, |runner, value| {
                 value_changed(&mut runner.display.ui.numeric_display_mode, value)
             })),
@@ -319,6 +320,19 @@ impl NativeRunner {
             self.mark_system_dirty();
         }
         true
+    }
+
+    /// Warns once when an edit on a board crosses the brightness tested free of flicker.
+    fn set_grid_brightness(&mut self, value: i32) -> bool {
+        let value = value.clamp(LED_BRIGHTNESS_PCT.0, LED_BRIGHTNESS_PCT.1) as u8;
+        let before = self.display.ui.grid_brightness;
+        if self.audio_io.jack_audio_required
+            && before <= GRID_FLICKER_FREE_PCT
+            && value > GRID_FLICKER_FREE_PCT
+        {
+            self.show_toast("May flicker/hang");
+        }
+        value_changed(&mut self.display.ui.grid_brightness, value)
     }
 
     fn fast_button_brightness_menu_key(&mut self) -> bool {

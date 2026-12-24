@@ -396,7 +396,7 @@ ghost_tiles	*	key:ghostTiles	bool	Ghost Tiles	Shows dim tiles from inactive laye
 dim_timer	*	key:dimTimerSeconds	number	Dim Timer	How long the grid and key lights wait, untouched, before they dim.	Off keeps them at their set brightness.
 screen_sleep	*	key:screenSleepSeconds	number	OLED Sleep	How long the OLED waits, untouched, before it goes to sleep.	Off keeps it awake. Recording follows this timer too, which spares the OLED during long takes.
 display_bright	*	key:displayBrightness	number	OLED Bright	Sets the OLED panel current in 16 steps.	Lower values dim the screen and spare it wear; colors keep their full depth.
-grid_bright	*	key:gridBrightness	number	Grid Bright	How bright the grid tiles shine.	Turn it down for dark rooms.
+grid_bright	*	key:gridBrightness	number	Grid Bright	How bright the grid tiles shine. On the device, above 20 can cause flicker and possibly grid hangs.	Turn it down for dark rooms.
 button_bright	*	key:buttonBrightness	number	Button Bright	How bright the key lights shine.	Match it to the light in the room.
 numeric_display	*	key:numericDisplayMode	enum	Num Style	Bar draws a small value bar on number rows; Numbers shows the values instead.	Display only; stored values don't change.
 main_font	*	key:mainFont	enum	Main Font	Octessera: the edited m5x7 for menu rows and toasts. Original: the unmodified m5x7.	Display only.
