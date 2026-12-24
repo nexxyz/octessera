@@ -133,7 +133,6 @@ mod link_step_span;
 mod link_timing_upgrade;
 mod live_keys;
 mod local_patch_document;
-mod looper_config;
 mod menu_apply;
 mod menu_key_upgrade;
 mod message_dispatch;

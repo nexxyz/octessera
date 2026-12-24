@@ -1,5 +1,5 @@
 use platform_core::{NativeBehavior, NativeLayerEngine, NativeLayerEngineConfig, RandomSeed};
-use serde_json::{json, Map, Value};
+use serde_json::{Map, Value};
 
 use super::NativeRunner;
 
@@ -11,35 +11,8 @@ impl NativeRunner {
         behavior_config: Value,
         saved_state: Option<Value>,
     ) -> Result<(), String> {
-        let state = self.state_to_restore(layer_index, behavior, &behavior_config, saved_state);
+        let state = saved_state.map(|state| state_with_behavior_config(state, &behavior_config));
         self.install_layer_engine(layer_index, behavior, behavior_config, state)
-    }
-
-    /// The saved state a layer's new engine restores: `saved_state` with the Looper's current step
-    /// and `behavior_config` merged in.
-    fn state_to_restore(
-        &self,
-        layer_index: usize,
-        behavior: NativeBehavior,
-        behavior_config: &Value,
-        saved_state: Option<Value>,
-    ) -> Option<Value> {
-        let looper_step_index = (behavior.id() == "looper")
-            .then(|| self.looper_step_index_for_layer(layer_index))
-            .flatten();
-        saved_state.map(|mut state| {
-            if let Some(step_index) = looper_step_index {
-                if let Some(object) = state.as_object_mut() {
-                    object.insert("stepIndex".into(), json!(step_index));
-                }
-            }
-            let state = state_with_behavior_config(state, behavior_config);
-            if behavior.id() == "looper" {
-                super::looper_config::looper_state_with_config(state, behavior_config)
-            } else {
-                state
-            }
-        })
     }
 
     fn install_layer_engine(
@@ -104,7 +77,7 @@ impl NativeRunner {
                 saved_state.as_ref(),
             )
         });
-        let state = self.state_to_restore(layer_index, behavior, &behavior_config, saved_state);
+        let state = saved_state.map(|state| state_with_behavior_config(state, &behavior_config));
         let read = state.clone().unwrap_or_else(|| behavior_config.clone());
         self.install_layer_engine(layer_index, behavior, behavior_config.clone(), state)?;
         let engine = &self.layers[layer_index].engine;
@@ -136,15 +109,9 @@ impl NativeRunner {
         self.mark_fast_autosave_dirty();
         Ok(())
     }
-
-    fn looper_step_index_for_layer(&self, layer_index: usize) -> Option<usize> {
-        match self.layers.get(layer_index)?.engine.state() {
-            platform_core::NativeBehaviorState::Looper(state) => Some(state.step_index),
-            _ => None,
-        }
-    }
 }
 
+/// The saved state a layer's new engine restores: `state` with `behavior_config` merged in.
 fn state_with_behavior_config(state: Value, behavior_config: &Value) -> Value {
     let Value::Object(config) = behavior_config else {
         return state;
