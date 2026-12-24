@@ -155,13 +155,9 @@ impl BehaviorWorld for SequencerState {
                     .map(|code| levels::color(*code))
                     .collect()
             }),
-            tile_intensities: Some(
-                state
-                    .levels
-                    .iter()
-                    .map(|code| rows.tile_intensity(*code))
-                    .collect(),
-            ),
+            tile_intensities: Some(std::array::from_fn(|tile| {
+                rows.tile_intensity(state.levels.get(tile).copied().unwrap_or(MED))
+            })),
         }
     }
 

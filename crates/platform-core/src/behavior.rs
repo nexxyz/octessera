@@ -1,3 +1,4 @@
+use crate::grid::{GRID_HEIGHT, GRID_WIDTH};
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -124,8 +125,8 @@ pub struct BehaviorRenderModel {
     pub tile_colors: Option<Vec<[u8; 3]>>,
     /// Per-tile intensities 0..127, by tile index, for behaviors whose things play some tiles
     /// harder than others; None plays every tile at the default intensity.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub tile_intensities: Option<Vec<u8>>,
+    #[serde(skip)]
+    pub tile_intensities: Option<[u8; GRID_WIDTH * GRID_HEIGHT]>,
 }
 
 impl BehaviorRenderModel {

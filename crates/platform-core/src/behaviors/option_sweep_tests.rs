@@ -52,7 +52,7 @@ const TENTH_UP: &str = "(a tenth up)";
 struct Frame {
     tiles: Vec<bool>,
     triggers: Option<Vec<TileTriggerType>>,
-    intensities: Option<Vec<u8>>,
+    intensities: Option<[u8; 64]>,
 }
 
 type Frames = Vec<Frame>;
