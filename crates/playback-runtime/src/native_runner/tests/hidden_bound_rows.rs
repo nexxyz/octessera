@@ -68,6 +68,7 @@ fn runner_in(context: &[(&str, &str)]) -> NativeRunner {
     for (key, value) in context {
         set(&mut runner, key, value);
     }
+    runner.flush_pending_deferred_work_now().unwrap();
     runner
 }
 
