@@ -167,6 +167,7 @@ mod held_note_copies;
 mod held_source_rows;
 mod held_tiles_switch;
 mod held_value_is_edit;
+mod hidden_bound_rows;
 mod idle_layer_ticks;
 mod in_place_menu_actions;
 mod in_place_menu_identity;

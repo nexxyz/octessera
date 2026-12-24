@@ -133,7 +133,7 @@ impl NativeMenuModel {
         let open_path = self.open_path_rows();
         let picker = path[..path.len() - 1]
             .iter()
-            .fold(&mut self.root, |node, index| &mut node.children[*index]);
+            .fold(&mut *self.root, |node, index| &mut node.children[*index]);
         show_click_binding(picker, slot, action, bound_label);
         self.reopen_path_rows(&open_path);
     }

@@ -28,7 +28,7 @@ impl NativeMenuModel {
     }
 
     fn breadcrumb_labels(&self) -> Vec<&str> {
-        let mut node = &self.root;
+        let mut node = &*self.root;
         let mut labels = Vec::with_capacity(self.state.stack.len() + 1);
         for idx in &self.state.stack {
             if let Some(next) = node.children.get(*idx) {
@@ -46,7 +46,7 @@ impl NativeMenuModel {
 
     /// The pick of the list the open page belongs to, at any depth: `List`, `Value` or `None`.
     pub(super) fn open_pick_list(&self) -> NativeMenuPick {
-        let mut node = &self.root;
+        let mut node = &*self.root;
         for idx in &self.state.stack {
             let Some(next) = node.children.get(*idx) else {
                 break;
@@ -91,16 +91,7 @@ impl NativeMenuModel {
     }
 
     pub(super) fn current_item_mut(&mut self) -> &mut NativeMenuItem {
-        let mut node = &mut self.root;
-        for idx in self.state.stack.iter().copied() {
-            if node.children.is_empty() {
-                break;
-            }
-            let bounded = idx.min(node.children.len().saturating_sub(1));
-            node = &mut node.children[bounded];
-        }
-        let idx = self.state.cursor.min(node.children.len().saturating_sub(1));
-        &mut node.children[idx]
+        self.root.row_mut(&self.state.stack, self.state.cursor)
     }
 
     /// The key of the item whose children are the open page.
@@ -112,7 +103,7 @@ impl NativeMenuModel {
     }
 
     pub(super) fn current_node(&self) -> &NativeMenuItem {
-        let mut node = &self.root;
+        let mut node = &*self.root;
         for idx in &self.state.stack {
             if node.children.is_empty() {
                 break;
@@ -125,7 +116,7 @@ impl NativeMenuModel {
     /// The open path's rows as the menu shows them, the stack's and then the cursor's, each told
     /// by its key, else its label.
     pub(crate) fn open_path_rows(&self) -> Vec<String> {
-        let mut node = &self.root;
+        let mut node = &*self.root;
         let mut rows = Vec::with_capacity(self.state.stack.len() + 1);
         for index in self.state.stack.iter().chain([&self.state.cursor]) {
             let Some(next) = node
@@ -159,7 +150,7 @@ impl NativeMenuModel {
     /// cursor's row was found.
     pub(super) fn reopen_path_rows(&mut self, rows: &[String]) -> bool {
         let depth = self.state.stack.len();
-        let mut node = &self.root;
+        let mut node = &*self.root;
         for (level, row) in rows.iter().enumerate() {
             let at = self
                 .state
@@ -199,7 +190,7 @@ impl NativeMenuModel {
     }
 
     fn stack_labels(&self) -> Vec<&str> {
-        let mut node = &self.root;
+        let mut node = &*self.root;
         let mut labels = Vec::with_capacity(self.state.stack.len());
         for idx in &self.state.stack {
             let children = &node.children;

@@ -55,7 +55,7 @@ fn intensity_binding(runner: &NativeRunner) -> NativeParamBinding {
 fn menu_work(runner: &NativeRunner) -> (usize, usize, *const crate::native_menu::NativeMenuItem) {
     let menu = &runner.menu;
     let rows = &menu.root.children[0].children[0].children;
-    let searches = menu.key_paths.tree_searches();
+    let searches = menu.root.tree_searches();
     (searches, menu.rebuild_count, rows.as_ptr())
 }
 

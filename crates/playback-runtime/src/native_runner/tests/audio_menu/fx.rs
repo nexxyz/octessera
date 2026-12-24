@@ -127,13 +127,13 @@ pub(crate) fn aux_sweep_on_a_bus_fx_param_searches_the_menu_tree_only_once() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     let key = bind_aux2_to_bus_delay_mix(&mut runner);
     turn_aux2(&mut runner);
-    let searches = runner.menu.key_paths.tree_searches();
+    let searches = runner.menu.root.tree_searches();
 
     for _ in 0..10 {
         turn_aux2(&mut runner);
     }
 
-    assert_eq!(runner.menu.key_paths.tree_searches(), searches);
+    assert_eq!(runner.menu.root.tree_searches(), searches);
     let mix = runner.menu.number_for_key(key).unwrap();
     assert!(mix < 35, "{mix}");
     assert_eq!(runner.fx_buses[0].slots[0].params["mixPct"], mix);

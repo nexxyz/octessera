@@ -63,7 +63,7 @@ impl NativeMenuModel {
         let open_path = self.open_path_rows();
         let picker = path[..path.len() - 1]
             .iter()
-            .fold(&mut self.root, |node, index| &mut node.children[*index]);
+            .fold(&mut *self.root, |node, index| &mut node.children[*index]);
         show_click_binding(
             picker,
             ClickPickerSlot::Aux { index, shifted },
@@ -322,7 +322,7 @@ impl NativeMenuModel {
 
     /// Rows replaced in place can remove the page that is open; then `key` takes the focus.
     pub fn keep_focus_on_open_page(&mut self, key: &str) {
-        let mut node = &self.root;
+        let mut node = &*self.root;
         for index in &self.state.stack {
             match node.children.get(*index) {
                 Some(next) if !next.children.is_empty() => node = next,

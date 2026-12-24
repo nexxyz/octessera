@@ -6,7 +6,7 @@ impl NativeMenuModel {
     /// group.
     pub(crate) fn open_labels(&mut self, path: &[&str]) {
         let mut stack = Vec::with_capacity(path.len());
-        let mut node = &self.root;
+        let mut node = &*self.root;
         for label in path {
             let index = unique_position(&node.children, label, |_| true)
                 .or_else(|| {

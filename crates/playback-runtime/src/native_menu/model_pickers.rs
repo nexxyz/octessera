@@ -30,7 +30,7 @@ impl NativeMenuModel {
     }
 
     fn open_picker_on_menu_path(&mut self) -> Option<String> {
-        let mut node = &mut self.root;
+        let mut node = &mut *self.root;
         for index in &self.state.stack {
             if node.children.is_empty() {
                 break;
@@ -58,7 +58,7 @@ impl NativeMenuModel {
             }
             let picker = path
                 .iter()
-                .fold(&mut self.root, |node, index| &mut node.children[*index]);
+                .fold(&mut *self.root, |node, index| &mut node.children[*index]);
             if picker_target(picker) != Some(target) {
                 path.clear();
                 continue;
@@ -82,7 +82,9 @@ impl NativeMenuModel {
     pub(super) fn picker_entry_for_key(&self, key: &str) -> Option<NativeMenuItem> {
         key.match_indices('.').find_map(|(at, _)| {
             let target = &key[..at];
-            let picker = find_item_by_key(&self.root, target)
+            let picker = self
+                .root
+                .find(target)
                 .filter(|picker| picker_target(picker) == Some(target))?;
             find_item_by_key(picker, key)
                 .cloned()
@@ -93,7 +95,7 @@ impl NativeMenuModel {
     /// The menu tree with every parameter picker's list in it, as browsing shows them.
     #[cfg(test)]
     pub(crate) fn browsable_root(&self) -> NativeMenuItem {
-        let mut root = self.root.clone();
+        let mut root = NativeMenuItem::clone(&self.root);
         super::model_search::update_items(&mut root, &mut |item| {
             open_picker(item, &self.parameter_tree)
         });

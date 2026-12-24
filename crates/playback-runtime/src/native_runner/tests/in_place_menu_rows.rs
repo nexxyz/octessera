@@ -30,7 +30,7 @@ fn without_text_cursors(mut item: NativeMenuItem) -> NativeMenuItem {
 
 fn assert_focus_on_open_page(menu: &NativeMenuModel) {
     let state = &menu.state;
-    let mut page = &menu.root;
+    let mut page = &*menu.root;
     for index in &state.stack {
         page = page
             .children

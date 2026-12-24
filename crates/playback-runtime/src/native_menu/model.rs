@@ -27,11 +27,10 @@ impl NativeMenuModel {
 
     pub(crate) fn unbuilt() -> Self {
         Self {
-            root: super::group("Menu", vec![]),
+            root: super::group("Menu", vec![]).into(),
             state: NativeMenuState::default(),
             numeric_display_mode: String::new(),
             navigation_memory: Default::default(),
-            key_paths: Default::default(),
             parameter_tree: Vec::new(),
             open_picker: None,
             #[cfg(any(test, feature = "test-support"))]
@@ -50,7 +49,7 @@ impl NativeMenuModel {
         }
         self.numeric_display_mode = config.numeric_display_mode.clone();
         self.parameter_tree = parameter_tree_groups("", config);
-        self.root = build_root(config, &self.parameter_tree);
+        self.root = build_root(config, &self.parameter_tree).into();
         self.open_picker = None;
         self.navigation_memory.clear();
         self.sync_open_picker();
@@ -171,7 +170,7 @@ impl NativeMenuModel {
     }
 
     pub fn set_item_for_key(&mut self, key: &str, item: NativeMenuItem) -> bool {
-        let Some(found) = self.key_paths.find_mut(&mut self.root, key) else {
+        let Some(found) = find_item_by_key_mut(&mut self.root, key) else {
             return false;
         };
         *found = item;
@@ -191,7 +190,7 @@ impl NativeMenuModel {
     }
 
     pub fn set_text_value_for_key(&mut self, key: &str, text: &str) -> bool {
-        let Some(item) = self.key_paths.find_mut(&mut self.root, key) else {
+        let Some(item) = self.root.find_mut(key) else {
             return false;
         };
         let NativeMenuValue::Text { value, cursor, .. } = &mut item.value else {
@@ -219,7 +218,7 @@ impl NativeMenuModel {
     }
 
     pub fn set_number_value_for_key(&mut self, key: &str, next: i32) -> bool {
-        let Some(item) = self.key_paths.find_mut(&mut self.root, key) else {
+        let Some(item) = self.root.find_mut(key) else {
             return false;
         };
         let NativeMenuValue::Number {
@@ -237,7 +236,7 @@ impl NativeMenuModel {
     }
 
     pub fn set_bool_value_for_key(&mut self, key: &str, next: bool) -> bool {
-        let Some(item) = self.key_paths.find_mut(&mut self.root, key) else {
+        let Some(item) = self.root.find_mut(key) else {
             return false;
         };
         let NativeMenuValue::Bool { value } = &mut item.value else {
@@ -251,7 +250,7 @@ impl NativeMenuModel {
     }
 
     pub fn set_enum_value_for_key(&mut self, key: &str, next: &str) -> bool {
-        let Some(item) = self.key_paths.find_mut(&mut self.root, key) else {
+        let Some(item) = self.root.find_mut(key) else {
             return false;
         };
         let NativeMenuValue::Enum { options, selected } = &mut item.value else {
@@ -270,7 +269,7 @@ impl NativeMenuModel {
 
     /// The row with `key`, also in a parameter picker's list; a picker comes with its list.
     pub fn item_for_key(&self, key: &str) -> Option<super::NativeMenuItem> {
-        let Some(mut item) = self.key_paths.find(&self.root, key).cloned() else {
+        let Some(mut item) = self.root.find(key).cloned() else {
             return self.picker_entry_for_key(key);
         };
         super::binding_picker_rows::open_picker(&mut item, &self.parameter_tree);
@@ -279,7 +278,7 @@ impl NativeMenuModel {
 
     /// The rows from the top level down to the row with `key`, for naming where it lives.
     pub fn item_chain_for_key(&self, key: &str) -> Option<Vec<&super::NativeMenuItem>> {
-        self.key_paths.chain(&self.root, key)
+        self.root.chain(key)
     }
 
     pub fn value_for_key(&self, key: &str) -> Option<String> {
@@ -291,7 +290,7 @@ impl NativeMenuModel {
 
     /// The encoder curve of the number row with `key`; linear for any other row.
     pub(crate) fn curve_for_key(&self, key: &str) -> super::NumberCurve {
-        match self.key_paths.find(&self.root, key).map(|item| &item.value) {
+        match self.root.find(key).map(|item| &item.value) {
             Some(super::NativeMenuValue::Number { curve, .. }) => *curve,
             _ => super::NumberCurve::Linear,
         }
@@ -391,7 +390,7 @@ impl NativeMenuModel {
     }
 
     pub fn binding_spec_for_key(&self, key: &str) -> Option<NativeParamBindingSpec> {
-        let chain = self.key_paths.chain(&self.root, key)?;
+        let chain = self.root.chain(key)?;
         let (item, groups) = chain.split_last()?;
         let mut binding = param_binding_from_item_key(item, key.to_string())?;
         super::binding_tree::name_group_switch(&mut binding, item, groups.last().copied());
@@ -414,20 +413,16 @@ impl NativeMenuModel {
         if self.current_key() == Some(key) {
             return turn_key_in_item(self.current_item_mut(), key, delta);
         }
-        self.key_paths
-            .find_mut(&mut self.root, key)
+        self.root
+            .find_mut(key)
             .is_some_and(|item| turn_key_in_item(item, key, delta))
     }
 
     pub(super) fn find_key_value(&self, key: &str) -> Option<String> {
-        self.key_paths
-            .find(&self.root, key)
-            .and_then(value_from_item)
+        self.root.find(key).and_then(value_from_item)
     }
 
     pub(super) fn find_key_number(&self, key: &str) -> Option<i32> {
-        self.key_paths
-            .find(&self.root, key)
-            .and_then(number_from_item)
+        self.root.find(key).and_then(number_from_item)
     }
 }

@@ -24,8 +24,8 @@ impl NativeMenuModel {
         let changed = if self.current_key() == Some(key) {
             turn_key_in_item_with_precision(self.current_item_mut(), key, delta, coarse)
         } else {
-            self.key_paths
-                .find_mut(&mut self.root, key)
+            self.root
+                .find_mut(key)
                 .is_some_and(|item| turn_key_in_item_with_precision(item, key, delta, coarse))
         };
         if changed {

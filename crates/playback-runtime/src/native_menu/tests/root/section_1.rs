@@ -201,6 +201,7 @@ pub(super) fn group_labels(config: &NativeMenuConfig, path: &str) -> Vec<String>
     let mut item = NativeMenuModel::new(config.clone())
         .root
         .children
+        .clone()
         .into_iter()
         .find(|child| child.label == "System")
         .expect("System group");
