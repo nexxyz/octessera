@@ -13,6 +13,7 @@ use rand::Rng;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+const SHAPES: &[&str] = &["ring", "filled", "diamond", "cross", "x"];
 const MIN_RADIUS: usize = 4;
 const DEFAULT_MAX_RADIUS: usize = MIN_RADIUS;
 /// By this radius a ring or filled disk has swept the whole grid from any tile.
@@ -201,11 +202,7 @@ impl BehaviorWorld for ShapesState {
 
     fn config_menu() -> Vec<BehaviorConfigItem> {
         vec![
-            enum_item(
-                "pulseShape",
-                "Shape",
-                &["ring", "filled", "diamond", "cross", "x"],
-            ),
+            enum_item("pulseShape", "Shape", SHAPES),
             number_item("lifespan", "Lifespan", 1, 12, 1),
             number_item(
                 "maxRadius",
@@ -232,7 +229,10 @@ fn from_settings(data: &Value, pulses: Vec<Pulse>) -> ShapesState {
         pulses,
         lifetimes: vec![0; TILE_COUNT],
         trigger_types: vec![TileTriggerType::None; TILE_COUNT],
-        pulse_shape: text_field(data, "pulseShape").unwrap_or("ring").into(),
+        pulse_shape: text_field(data, "pulseShape")
+            .filter(|shape| SHAPES.contains(shape))
+            .unwrap_or("ring")
+            .into(),
         lifespan: setting("lifespan", 3),
         max_radius: clamp_radius(setting("maxRadius", DEFAULT_MAX_RADIUS as u64)),
         auto_pulse_interval: setting("autoPulseInterval", 4),

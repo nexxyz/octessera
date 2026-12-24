@@ -428,7 +428,7 @@ shapes maxRadius: 10e61d6a
 shapes maxRadius wrong kind: 2d30018d
 shapes mode: c471f492
 shapes mode wrong kind: c7cd17db
-shapes pulseShape: db8aaa1b
+shapes pulseShape: a5c7805d
 shapes pulseShape wrong kind: c7cd17db
 shapes pulses: 8e00d578
 shapes pulses wrong kind: fc0f9b48

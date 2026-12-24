@@ -46,6 +46,14 @@ fn shapes_render_and_config_menu_match_contract() {
 }
 
 #[test]
+fn a_shape_no_option_names_loads_as_ring() {
+    for (saved, loaded) in [("bogus", "ring"), ("", "ring"), ("cross", "cross")] {
+        let state = ShapesState::init(serde_json::json!({ "pulseShape": saved })).unwrap();
+        assert_eq!(state.pulse_shape, loaded, "{saved}");
+    }
+}
+
+#[test]
 fn default_avoids_consecutive_empty_or_full_frames() {
     let mut context = BehaviorContext::new();
     let mut state = ShapesState::init(Value::Null).unwrap();
