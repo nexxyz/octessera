@@ -255,7 +255,7 @@ link_trigger_probability_map	Menu > Link > L*: * > Trigger Prob. > Assign	action
 link_delay_stamps_group	Menu > Link > L*: * > Delay Stamps		group	Delay Stamps	Four timing stamps you paint on tiles: each holds a Delay, a fraction of the step, and a Retrig.	A tile's On, Hold and Off wait for its stamp; a live press skips the Delay, keeps the Retrig.
 link_delay_stamp_group	Menu > Link > L*: * > Delay Stamps > Stamp *		group	Stamp	The Delay and Retrig of one stamp, for every tile painted with it.	The row reads d for Delay and r for Retrig, no r while off; Assign shows stamps 1-4 blue, magenta, yellow, green.
 link_delay_stamp_map	Menu > Link > L*: * > Delay Stamps > Assign	action:delay_stamp_assign_enter	action	Assign	Paints this layer's tiles with Delay Stamps.	Tiles cycle none, 1, 2, 3, 4; Shift applies rows and Shift+Fn columns. Back leaves.
-link_lfos_group	Menu > Link > Mappings > LFOs		group	LFOs	Eight LFOs that wobble any setting you point them at.	They belong to the whole patch, not to one layer.
+link_lfos_group	Menu > Link > Mappings > LFOs		group	LFOs	Eight LFOs that wobble instrument, FX, bus and tempo settings.	They belong to the whole patch, not to one layer.
 link_lfo_group	Menu > Link > Mappings > LFOs > LFO*		group	LFO	One LFO: a slow wave in time with the tempo.	Pick a Target, a Period and a Depth, then switch it on.
 link_lfo_enabled	Menu > Link > Mappings > LFOs > LFO* > Enabled	key:linkLfos.*.enabled	bool	Enabled	Switches this LFO on or off.	Without a Target it stays off and toasts No binding.
 link_lfo_target	Menu > Link > Mappings > LFOs > LFO* > Target	key:linkLfos.*.target	group	Target	The setting this LFO moves.	Only settings that can move smoothly are listed. Layer settings under Build and Link are not among them.

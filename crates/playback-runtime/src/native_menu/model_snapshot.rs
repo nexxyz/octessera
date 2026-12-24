@@ -18,9 +18,11 @@ impl NativeMenuModel {
         let cursor = self.state.cursor.min(siblings.len() - 1);
         let (mut snapshot, start, total_rows) = match self.shown_build_rows() {
             Some(shown) => {
-                let window = snapshot_window(self.cursor_among(&shown), shown.len());
-                let rows = shown[window.clone()].iter().map(|i| (*i, &siblings[*i]));
-                (self.rows_snapshot(rows), window.start, shown.len())
+                let (cursor, total_rows) = self.cursor_among(shown.clone());
+                let window = snapshot_window(cursor, total_rows);
+                let rows = shown.skip(window.start).take(window.len());
+                let rows = rows.map(|i| (i, &siblings[i]));
+                (self.rows_snapshot(rows), window.start, total_rows)
             }
             None => {
                 let window = snapshot_window(cursor, siblings.len());
@@ -48,12 +50,12 @@ impl NativeMenuModel {
 
     fn rows_snapshot<'a>(
         &self,
-        items: impl ExactSizeIterator<Item = (usize, &'a NativeMenuItem)>,
+        items: impl Iterator<Item = (usize, &'a NativeMenuItem)>,
     ) -> NativeMenuSnapshot {
         let path = self.path_label();
         let section_color = self.path_section_color();
         let root_level = self.state.stack.is_empty();
-        let rows = items.len();
+        let rows = items.size_hint().1.unwrap_or(MENU_BODY_ROWS);
         let pick_list = self.open_pick_list();
         let mut snapshot = NativeMenuSnapshot {
             path,

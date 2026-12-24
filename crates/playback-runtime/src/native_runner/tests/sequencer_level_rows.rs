@@ -84,6 +84,10 @@ fn aux1_key(runner: &NativeRunner) -> Option<&str> {
     runner.aux_bindings[0].as_ref()?.turn_key.as_deref()
 }
 
+fn press_main(runner: &mut NativeRunner) {
+    device_input(runner, json!({ "type": "encoder_press", "id": "main" }));
+}
+
 fn turn_aux1(runner: &mut NativeRunner, delta: i32) {
     device_input(
         runner,
@@ -105,10 +109,7 @@ fn turning_levels_shows_the_rows_of_its_mode_at_once_and_keeps_editing_it() {
     assert_eq!(shown_rows(&runner), ON_OFF_ROWS);
     let key = runner.behavior_setting_key(0, "levelMode");
     assert!(runner.menu.focus_item_key(&key));
-    device_input(
-        &mut runner,
-        json!({ "type": "encoder_press", "id": "main" }),
-    );
+    press_main(&mut runner);
     for (delta, rows) in [(1, &LOW_MED_HIGH_ROWS[..]), (-1, &ON_OFF_ROWS[..])] {
         turn_main(&mut runner, delta);
         assert_eq!(shown_rows(&runner), rows);
@@ -125,10 +126,7 @@ fn an_inactive_layer_shows_the_rows_of_its_own_mode() {
     assert_eq!(shown_rows(&runner), LOW_MED_HIGH_ROWS);
     let key = runner.behavior_setting_key(0, "levelMode");
     assert!(runner.menu.focus_item_key(&key));
-    device_input(
-        &mut runner,
-        json!({ "type": "encoder_press", "id": "main" }),
-    );
+    press_main(&mut runner);
     turn_main(&mut runner, -1);
     assert_eq!(shown_rows(&runner), ON_OFF_ROWS);
 }
@@ -224,10 +222,7 @@ fn a_cc_on_levels_swaps_the_rows_and_one_on_a_hidden_row_still_sets_it() {
 
     let key = runner.behavior_setting_key(0, "intensity");
     assert!(runner.menu.focus_item_key(&key));
-    device_input(
-        &mut runner,
-        json!({ "type": "encoder_press", "id": "main" }),
-    );
+    press_main(&mut runner);
     assert!(runner.menu.state.editing);
     send(&mut runner, 1, 127);
     runner.capture_display_scene().unwrap();
@@ -239,6 +234,53 @@ fn a_cc_on_levels_swaps_the_rows_and_one_on_a_hidden_row_still_sets_it() {
     assert_eq!(row(&runner, "levelLow"), Some(64));
     let med = runner.behavior_setting_key(0, "levelMed");
     assert_eq!(runner.menu.current_key(), Some(med.as_str()));
+}
+
+/// No frame is drawn between the CC and the input, so only the input can move the cursor.
+#[test]
+fn an_input_right_after_a_cc_hid_the_edited_row_acts_on_the_next_row_shown() {
+    let hidden_while_edited = || {
+        let mut runner = sequencer();
+        runner.test_set_midi_enabled(true);
+        runner.midi_cc_mappings[0].target = Some(levels_binding(&runner));
+        let key = runner.behavior_setting_key(0, "intensity");
+        assert!(runner.menu.focus_item_key(&key));
+        press_main(&mut runner);
+        assert!(runner.menu.state.editing);
+        let cc = runner.midi_cc_mappings[0].cc;
+        let change = MidiControlChange::parse(&[0xB0, cc, 127]).unwrap();
+        runner.send(change.into()).unwrap();
+        assert_eq!(shown_rows(&runner), LOW_MED_HIGH_ROWS);
+        assert_eq!(runner.menu.current_key(), Some(key.as_str()));
+        runner
+    };
+    let [low, med] =
+        ["levelLow", "levelMed"].map(|field| sequencer().behavior_setting_key(0, field));
+
+    let mut turned = hidden_while_edited();
+    turn_main(&mut turned, 1);
+    assert!(!turned.menu.state.editing);
+    assert_eq!(turned.menu.current_key(), Some(med.as_str()));
+    assert_eq!(row(&turned, "intensity"), Some(96));
+
+    let mut pressed = hidden_while_edited();
+    press_main(&mut pressed);
+    assert!(pressed.menu.state.editing);
+    turn_main(&mut pressed, 1);
+    assert_eq!(pressed.menu.current_key(), Some(low.as_str()));
+    assert!(row(&pressed, "levelLow") > Some(64));
+    assert_eq!(row(&pressed, "intensity"), Some(96));
+
+    let mut bound = hidden_while_edited();
+    held(&mut bound, "button_fn", |runner| {
+        device_input(runner, json!({ "type": "encoder_press", "id": "aux1" }));
+    });
+    assert_eq!(aux1_key(&bound), Some(low.as_str()));
+
+    let mut mapped = hidden_while_edited();
+    held(&mut mapped, "button_shift", |runner| grid_tap(runner, 3, 0));
+    let slot = mapped.layers[0].param_mods.x[0].as_ref().unwrap();
+    assert_eq!(slot.key, low);
 }
 
 /// X turns Levels over and Y sets Intensity on every pass, whichever rows are hidden; each step's

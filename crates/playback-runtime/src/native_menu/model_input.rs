@@ -48,12 +48,8 @@ impl NativeMenuModel {
             }
             return;
         }
-        if let Some(shown) = self.shown_build_rows() {
-            let last = shown.len().saturating_sub(1);
-            let next = self
-                .cursor_among(&shown)
-                .saturating_add_signed(isize::from(delta));
-            self.state.cursor = shown[next.min(last)];
+        if let Some(cursor) = self.shown_row_from_cursor(delta) {
+            self.state.cursor = cursor;
             return;
         }
         let mut next = self.state.cursor as isize;

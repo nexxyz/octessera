@@ -180,6 +180,7 @@ impl NativeRunner {
     }
 
     pub(super) fn handle_param_mod_grid_press(&mut self, x: usize, y: usize) -> bool {
+        self.menu.leave_hidden_row();
         let Some(binding) = self.current_layer_param_binding() else {
             return false;
         };

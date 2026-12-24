@@ -215,6 +215,7 @@ impl NativeRunner {
                     } else if let Some(result) = self.adjust_held_tiles(delta) {
                         return result;
                     } else {
+                        self.menu.leave_hidden_row();
                         let editing = self.menu.state.editing;
                         let editing_key = if editing {
                             self.menu.current_key().map(str::to_owned)
@@ -247,7 +248,10 @@ impl NativeRunner {
                 }
                 self.messages_with_snapshot()
             }
-            DeviceInput::EncoderPress { id } => self.handle_encoder_press_input(id.as_deref()),
+            DeviceInput::EncoderPress { id } => {
+                self.menu.leave_hidden_row();
+                self.handle_encoder_press_input(id.as_deref())
+            }
             DeviceInput::ButtonA { pressed } => self.handle_button_a_input(pressed),
             DeviceInput::GridAdjust { .. } | DeviceInput::Other => self.messages_with_snapshot(),
         };
