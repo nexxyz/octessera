@@ -2,7 +2,8 @@
 //! selection, and the active layer's engine. Each press a layer takes is remembered until its
 //! release, so the release reaches that layer even when a modal opened in between; a layer
 //! switch, a Play page or a grid assignment lets the held presses up at once instead. While a
-//! layer whose tiles have levels holds a tile's press, Main turns that tile's level.
+//! layer whose tiles have levels holds a tile's press, Main turns that tile's level when those
+//! levels turn (a Sequencer in Low/Med/High).
 
 use super::super::play_pages::{ActivePlayMode, PlayBank, PlayMode};
 use super::super::{
@@ -112,8 +113,9 @@ impl NativeRunner {
         Ok(messages)
     }
 
-    /// Turns the level of every held tile a layer whose tiles have levels took, by `delta`, and
-    /// shows the last one's; None, leaving Main its meaning, with none held or a modifier down.
+    /// Turns the level of every held tile a layer whose levels turn took, by `delta`, and shows
+    /// the last one's; None, leaving Main its meaning, with none held or a modifier down. Shift
+    /// param mod has no latched state: it acts only while Shift is held, which this excludes.
     pub(super) fn adjust_held_tiles(
         &mut self,
         delta: i8,
@@ -122,20 +124,22 @@ impl NativeRunner {
         if ui.fn_held || ui.shift_held || ui.combined_modifier_held {
             return None;
         }
-        let held = self.held_leveled_tiles();
+        let held = self.held_leveled_tiles(true);
         if held.is_empty() {
             return None;
         }
         Some(self.adjust_tiles(&held, delta))
     }
 
-    /// Each held tile, as layer and tile, whose press a layer whose tiles have levels took.
-    fn held_leveled_tiles(&self) -> Vec<(usize, usize)> {
+    /// Each held tile, as layer and tile, whose press a layer whose tiles have levels took; with
+    /// `turning`, only on layers whose levels Main turns.
+    fn held_leveled_tiles(&self, turning: bool) -> Vec<(usize, usize)> {
         let ui = &self.display.ui;
         (0..LAYER_COUNT)
             .flat_map(|layer| (0..GRID_WIDTH * GRID_HEIGHT).map(move |tile| (layer, tile)))
             .filter(|(layer, tile)| ui.grid_held[*tile] && ui.grid_taken[*layer][*tile])
             .filter(|(layer, tile)| self.tile_level_label(*layer, *tile).is_some())
+            .filter(|(layer, _)| !turning || self.layers[*layer].engine.state().tile_levels_turn())
             .collect()
     }
 
@@ -193,7 +197,7 @@ impl NativeRunner {
             return Ok(Vec::new());
         }
         // The grid taken from a held lit tile keeps it on, as a turn would.
-        let leveled = self.held_leveled_tiles();
+        let leveled = self.held_leveled_tiles(false);
         let mut messages = self.adjust_tiles(&leveled, 0)?;
         for tile in taken {
             messages.extend(self.release_taken_tile(tile % GRID_WIDTH, tile / GRID_WIDTH)?);

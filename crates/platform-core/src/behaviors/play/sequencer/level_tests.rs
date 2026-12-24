@@ -70,11 +70,16 @@ fn on_off_plays_every_lit_tile_at_the_on_level_and_keeps_their_levels() {
         &json!("low")
     ));
     assert_eq!((intensity(&state, 4, 2), intensity(&state, 6, 2)), (64, 64));
-    let held = input(state, DeviceInput::GridPress { x: 4, y: 2 });
+    let held = input(state.clone(), DeviceInput::GridPress { x: 4, y: 2 });
     let turned = adjust(held, 4, 2, 1);
-    assert_eq!(turned.levels[grid_index(4, 2)], 3, "a turn changes nothing");
-    let released = input(turned.clone(), DeviceInput::GridRelease { x: 4, y: 2 });
-    assert!(!released.tiles[grid_index(4, 2)], "the tap still goes off");
+    assert_eq!(
+        turned.levels[grid_index(4, 2)],
+        3,
+        "a turn changes no level"
+    );
+    let held = input(state, DeviceInput::GridPress { x: 4, y: 2 });
+    let released = input(held, DeviceInput::GridRelease { x: 4, y: 2 });
+    assert!(!released.tiles[grid_index(4, 2)], "the tap goes off");
 
     let mut back = turned;
     assert!(SequencerState::set_setting(

@@ -51,7 +51,7 @@ Data sources the spec relies on:
 | Combined modifier + Main press | Context help | Opens help for the highlighted menu entry. |
 | Fn + Main press | Aux mappings modal | Opens the scrollable mappings modal from anywhere, stopped or playing. Holding Fn alone does not open it. |
 | Fn + Main turn right, outside edit | Single step | While paused or stopped, advances exactly one behavior generation and stays paused/stopped. While playing, shows `Pause first`. Turning left is consumed with no action. Numeric edit takes priority over this gesture. |
-| Hold a Sequencer tile + Main turn | Tile level | While a Sequencer layer holds a grid press (no Fn, Shift or combined modifier down), Main steps that tile through off, `Low`, `Med` and `High` in `Levels` `low/med/high`, every held tile at once, and toasts the last one (`Tile 4,2: High`, x and y from the lower left, 1-based); in `on/off` the turn changes no tile and toasts `On`. The turn takes priority over menu navigation and value edits; a held tile of any other behavior leaves Main its meaning. |
+| Hold a Sequencer tile + Main turn | Tile level | While a Sequencer layer in `Levels` `low/med/high` holds a grid press (no Fn, Shift or combined modifier down), Main steps that tile through off, `Low`, `Med` and `High`, every held tile at once, and toasts the last one (`Tile 4,2: High`, x and y from the lower left, 1-based); the turn takes priority over menu navigation and value edits, and the lit tile stays on at its release. After an Advance page turn while the finger stays down, the turn steps the tile under it on the new page. In `on/off`, and over a held tile of any other behavior, Main keeps its meaning and a tap on a lit tile still switches it off at its release. |
 | Main numeric edit turn | Normal/fine value change | A plain turn moves in normal steps, Fn in fine steps, with or without Shift: Shift+Main is normal and Shift+Fn+Main is fine. Fn does not change enum, bool, or text edit turns. |
 | Aux1–3 numeric turn | Normal/fine bound value change | In the normal custom/auto-map target, a plain turn moves in normal steps and an Fn turn in fine steps. In the shifted custom/auto-map target, Shift is normal and Shift+Fn is fine. |
 | Fn + Space | Reset stop | Stops/resets as Shift + Space does, under any sync. Takes priority over sample preview. |
@@ -1356,7 +1356,7 @@ things keep their own colors (pong's ball and paddles, blockout's block rows) ma
 replaces the trigger colors below for lit tiles; off tiles keep the inactive color. The Sequencer
 in `Levels` `low/med/high` shows each lit tile in its stable yellow at its level's shade: full at
 `High`, a half at `Med`, a quarter at `Low`, so the three read apart at Grid Bright 20 and none
-goes dark; in `on/off` every lit tile is full yellow.
+goes dark while awake (sleep dimming takes `Low` close to black); in `on/off` every lit tile is full yellow.
 
 | Condition | Color |
 |---|---|
@@ -2047,9 +2047,10 @@ table in `crates/platform-core/src/behaviors/native_behavior.rs` plus its Build 
 Input events:
 
 - `DeviceInput` carries `grid_press` and `grid_release`. Behaviors that ignore `grid_release` do
-  nothing with it. The runtime also sends `grid_adjust` (tile and Main delta) to a layer whose
-  tiles have levels (the Sequencer) while it holds the tile's press, and one with delta 0 when a
-  layer switch, Play page or grid assignment takes the grid from it; a host never sends it.
+  nothing with it. The runtime also sends `grid_adjust` (tile and Main delta) to a Sequencer in
+  `Levels` `low/med/high` while it holds the tile's press, and one with delta 0 to any Sequencer
+  holding a press when a layer switch, Play page or grid assignment takes the grid from it; a
+  host never sends it.
   The Sequencer switches an unlit tile on at the press, at `On Level`; a lit tile goes off at its
   release, unless a `grid_adjust` or a page turn came while it was held. `keys` uses press→activate and release→deactivate; `looper` uses the same live
   semantics and can overdub step-quantized press/release events into its loop. Grid presses and

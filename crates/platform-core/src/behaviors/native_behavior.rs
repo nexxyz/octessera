@@ -303,6 +303,12 @@ impl NativeBehaviorState {
         }
     }
 
+    /// Whether Main turns the levels of a Sequencer's held tiles (Levels low/med/high); false for
+    /// every other behavior.
+    pub fn tile_levels_turn(&self) -> bool {
+        matches!(self, NativeBehaviorState::Sequencer(state) if state.levels_turn())
+    }
+
     /// Whether the running world can take `value`, fitted with `fit_setting`, for the settings
     /// row `key` without starting over; it changes nothing.
     pub fn takes_setting_in_place(&self, key: &str, value: &Value) -> bool {

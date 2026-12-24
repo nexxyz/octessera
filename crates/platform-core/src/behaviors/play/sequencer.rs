@@ -100,10 +100,8 @@ impl BehaviorWorld for SequencerState {
             }
             DeviceInput::GridAdjust { x, y, delta } if x < GRID_WIDTH && y < GRID_HEIGHT => {
                 let index = grid_index(x, y);
+                next.pending_offs.retain(|tile| *tile != index);
                 let stepped = next.level_rows.stepped(next.levels[index], delta);
-                if delta == 0 || stepped.is_some() {
-                    next.pending_offs.retain(|tile| *tile != index);
-                }
                 if let Some(code) = stepped.filter(|_| delta != 0) {
                     next.set_tile(index, code);
                 }
@@ -305,6 +303,11 @@ impl SequencerState {
         self.levels[index] = code;
         let pages = self.pages.get_or_insert_with(Vec::new);
         store_page(pages, self.page_x, self.page_y, &self.tiles, &self.levels);
+    }
+
+    /// Whether Main turns held tiles' levels: in Low/Med/High, not in On/Off.
+    pub fn levels_turn(&self) -> bool {
+        self.level_rows.mode == levels::LevelMode::LowMedHigh
     }
 
     /// The level tile `x`, `y` plays, for the OLED.

@@ -1,8 +1,9 @@
 //! The runs the golden files record: every behavior that runs on its own at its defaults, Life
 //! spawning and with a glider, each such behavior once per menu option at a value other than its
 //! default, each one firing all its actions, and tap scripts that play, record and draw on Keys,
-//! Looper and Sequencer, whose levels a held tile also turns. Option and action blocks follow behavior and menu order, so adding,
-//! removing or moving a menu item shifts every later block in the golden files.
+//! Looper and Sequencer, whose levels a held tile also turns. Option and action blocks follow
+//! behavior and menu order, so adding, removing or moving a menu item shifts every later block in
+//! the golden files.
 use crate::behavior::{
     BehaviorActionInput, BehaviorConfigItem, BehaviorConfigItemType, DeviceInput, StepPhase,
 };

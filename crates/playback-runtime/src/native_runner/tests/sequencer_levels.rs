@@ -109,16 +109,41 @@ fn moving_a_level_row_moves_what_its_tiles_play() {
 }
 
 #[test]
-fn in_on_off_main_turns_change_no_tile_and_the_tap_still_switches_it_off() {
+fn in_on_off_main_reaches_the_menu_and_the_tap_still_switches_the_tile_off() {
     let mut runner = sequencer();
     grid_tap(&mut runner, 2, 2);
     let cursor = runner.menu.state.cursor;
     press(&mut runner, (2, 2));
     turn_main(&mut runner, 1);
-    assert_eq!(toast(&runner), "Tile 3,3: On");
-    assert_eq!(runner.menu.state.cursor, cursor, "the turn is the tile's");
+    assert_ne!(runner.menu.state.cursor, cursor, "Main keeps its meaning");
+    assert!(runner
+        .display
+        .toast
+        .as_ref()
+        .is_none_or(|toast| !toast.message.starts_with("Tile")));
     release(&mut runner, (2, 2));
     assert!(!lit(&runner, (2, 2)));
+}
+
+#[test]
+fn shift_held_over_a_held_tile_leaves_main_to_the_menu() {
+    let mut runner = sequencer();
+    set_low_med_high(&mut runner);
+    grid_tap(&mut runner, 2, 2);
+    press(&mut runner, (2, 2));
+    device_input(
+        &mut runner,
+        json!({ "type": "button_shift", "pressed": true }),
+    );
+    let cursor = runner.menu.state.cursor;
+    turn_main(&mut runner, 1);
+    device_input(
+        &mut runner,
+        json!({ "type": "button_shift", "pressed": false }),
+    );
+    assert_ne!(runner.menu.state.cursor, cursor);
+    release(&mut runner, (2, 2));
+    assert!(!lit(&runner, (2, 2)), "the hold was never claimed");
 }
 
 #[test]
