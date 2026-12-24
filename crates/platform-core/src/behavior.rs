@@ -161,6 +161,7 @@ pub struct ActionAnswer {
     pub toast: &'static str,
     /// The setting the action turned, by its saved key, and its new value. A bound click's label
     /// can't tell that value, so the click leaves the toast up; any other answer it toasts over.
+    /// The runtime keeps it with the layer's settings and looks for no other the action turned.
     pub turned: Option<(&'static str, &'static str)>,
 }
 

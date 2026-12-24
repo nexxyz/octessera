@@ -219,16 +219,13 @@ impl NativeRunner {
     }
 
     /// The layer's settings rows (not its actions), plus the settings its actions own without a
-    /// row, and their values in the behavior state: what a behavior action may turn. Empty for a looper, whose Punch keeps its mode itself, and for a
-    /// behavior without settings rows, so neither pays for a serialization.
+    /// row, and their values in the behavior state: what a behavior action may turn. Empty for a
+    /// behavior without settings rows, so it pays for no serialization.
     pub(super) fn behavior_setting_values(&self, layer_index: usize) -> Vec<(String, Value)> {
         let Some(layer) = self.layers.get(layer_index) else {
             return Vec::new();
         };
         let behavior = layer.engine.behavior();
-        if behavior == platform_core::NativeBehavior::Looper {
-            return Vec::new();
-        }
         let keys = behavior
             .config_menu(layer.engine.state())
             .ok()

@@ -23,8 +23,13 @@ impl NativeRunner {
         action_type: String,
     ) -> Result<platform_core::NativeInputResult, String> {
         let behavior_id = self.layer_behavior_id(layer_index).to_string();
-        let is_looper_punch = behavior_id == "looper" && action_type == "toggleMode";
-        let before = self.behavior_setting_values(layer_index);
+        // A behavior that answers the action names what it turned, so its settings need no compare.
+        let answers = self.behavior_action_answer(layer_index, &action_type);
+        let before = if answers.is_some() {
+            Vec::new()
+        } else {
+            self.behavior_setting_values(layer_index)
+        };
         let result = self.layer_engine_input_result(
             layer_index,
             DeviceInput::BehaviorAction(BehaviorActionInput {
@@ -32,10 +37,13 @@ impl NativeRunner {
             }),
         )?;
         self.keep_behavior_action_settings(layer_index, &before, &behavior_id);
-        if is_looper_punch {
-            self.sync_looper_mode_config_after_punch(layer_index);
-        }
         if let Some(answer) = self.behavior_action_answer(layer_index, &action_type) {
+            if let Some((key, value)) = answer.turned {
+                let config = self.layer_behavior_config(layer_index);
+                let mut config = config.as_object().cloned().unwrap_or_default();
+                config.insert(key.into(), value.into());
+                self.set_layer_behavior_config(layer_index, Value::Object(config));
+            }
             self.show_toast(answer.toast);
         }
         self.mark_fast_autosave_dirty();
@@ -61,20 +69,6 @@ impl NativeRunner {
                 .get(layer_index)
                 .map_or("none", |layer| layer.behavior_id.as_str())
         }
-    }
-
-    fn sync_looper_mode_config_after_punch(&mut self, layer_index: usize) {
-        let state = self
-            .layers
-            .get(layer_index)
-            .map(|layer| layer.engine.state().clone());
-        let Some(platform_core::NativeBehaviorState::Looper(state)) = state else {
-            return;
-        };
-        let config = self.layer_behavior_config(layer_index);
-        let mut object = config.as_object().cloned().unwrap_or_default();
-        object.insert("mode".into(), Value::from(state.mode.as_str()));
-        self.set_layer_behavior_config(layer_index, Value::Object(object));
     }
 
     pub(in crate::native_runner) fn seed_visible_state(&mut self) -> Result<(), String> {
