@@ -171,6 +171,8 @@ jobs:
               - 'crates/platform-core/**'
               - 'crates/playback-runtime/**'
               - 'config/defaults/**'
+              - 'resources/aux-auto-map.json'
+              - 'resources/instrument-presets.json'
               - 'resources/menu-help-texts.tsv'
               - 'resources/platform-capabilities.json'
       - name: Run factory patch UI scenario and screen sweep
