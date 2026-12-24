@@ -222,6 +222,11 @@ fn expected_factory_patch_fixture() -> Value {
                         "behaviorId": "sequencer",
                         "sequencer": {
                             "advanceSteps": 0,
+                            "levelHigh": 127,
+                            "levelLow": 64,
+                            "levelMed": 96,
+                            "levelMode": "on_off",
+                            "onLevel": "med",
                             "pageX": 1,
                             "pageY": 1,
                             "pagesX": 1,

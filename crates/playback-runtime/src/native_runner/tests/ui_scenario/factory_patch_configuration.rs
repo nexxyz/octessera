@@ -26,12 +26,15 @@ fn paint_layer_one_cross(device: &mut DeviceDriver) {
     }
 }
 
+/// Taps, as a Sequencer tile held on would take Main's turns for its level.
 fn paint_layer_two_pattern(device: &mut DeviceDriver) {
-    for (x, y) in [(0, 0), (2, 0), (4, 0), (6, 0), (2, 1), (4, 1)] {
+    let row = [1, 3, 5, 7].map(|x| (x, 2));
+    for (x, y) in [(0, 0), (2, 0), (4, 0), (6, 0), (2, 1), (4, 1)]
+        .into_iter()
+        .chain(row)
+    {
         device.press_grid(x, y);
-    }
-    for x in [1, 3, 5, 7] {
-        device.press_grid(x, 2);
+        device.release_grid(x, y);
     }
 }
 
