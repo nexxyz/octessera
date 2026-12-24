@@ -98,7 +98,12 @@ impl NativeRunner {
                 }
                 continue;
             }
-            let Some(item) = self.generated_behavior_target_item(&key) else {
+            let item = if mark_autosave {
+                self.generated_behavior_target_item(&key)
+            } else {
+                self.behavior_target_item_for_layer(layer_index, &key)
+            };
+            let Some(item) = item else {
                 if mark_autosave {
                     return Err(format!("behavior config key is not active: `{key}`"));
                 }
@@ -111,10 +116,7 @@ impl NativeRunner {
         if normalized.is_empty() && action_settings.is_empty() {
             return Ok(false);
         }
-        let editing_key = self
-            .menu
-            .state
-            .editing
+        let editing_key = (mark_autosave && self.menu.state.editing)
             .then(|| self.menu.current_key())
             .flatten();
         let changed = normalized.iter().any(|(field, (next_value, item))| {
