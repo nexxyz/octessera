@@ -170,8 +170,10 @@ Grid keys, left to right = grid columns 1..8. Grid rows count from the bottom (w
 ### Input dispatch
 
 - Simulator grid drag follows the active behavior's interaction mode. Paint behaviors drag-toggle
-  or draw tiles; momentary behaviors such as Keys release the previous tile when the pointer enters
-  another one, like a finger sliding across the grid buttons.
+  or draw tiles: a drag presses each tile once, and only where that changes it the way the first
+  tile changed; momentary behaviors such as Keys press every tile entered. Either way the pointer
+  releases the previous tile when it enters another one, like a finger sliding across the grid
+  buttons, so it holds one tile at a time.
 - Raspberry and Orange share one encoder dispatch: consecutive same-direction turns from one encoder
   coalesce and clamp to a `-127..127` delta, reversals stay ordered, and pending turns dispatch
   before an encoder press. Each input pickup drains at most 16 encoder events so other runtime work

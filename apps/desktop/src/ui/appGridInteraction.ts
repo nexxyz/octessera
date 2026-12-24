@@ -73,8 +73,7 @@ export function useGridInteraction(
   const [paintMode, setPaintMode] = useState<boolean | null>(null);
   const [, setPainted] = useState<Set<string>>(new Set());
   const paintedRef = useRef(new Set<string>());
-  const lastPressedTile = useRef<{ x: number; y: number } | null>(null);
-  const paintPressedTiles = useRef<GridTile[]>([]);
+  const lastPressedTile = useRef<GridTile | null>(null);
 
   function tileAlive(index: number): boolean {
     return frame.leds.active[index] ?? false;
@@ -85,24 +84,20 @@ export function useGridInteraction(
   }
 
   function applyPaint(x: number, y: number, desired: boolean) {
-    const key = `${x}-${y}`;
-    if (paintedRef.current.has(key)) return;
+    const tile = logicalTileFromDisplay(x, y);
+    const held = lastPressedTile.current;
+    if (held?.x === tile.x && held.y === tile.y) return;
+    releasePressedTile();
     const transition = paintTileTransition({
       painted: paintedRef.current,
-      active: tileAlive(
-        GRID_DOMAIN.toDisplayIndex(logicalTileFromDisplay(x, y)),
-      ),
+      active: tileAlive(GRID_DOMAIN.toDisplayIndex(tile)),
       desired,
       x,
       y,
     });
     if (transition.input) {
       dispatch(transition.input);
-      if (transition.input.type === 'grid_press')
-        paintPressedTiles.current.push({
-          x: transition.input.x,
-          y: transition.input.y,
-        });
+      lastPressedTile.current = tile;
     }
     paintedRef.current = transition.painted;
     setPainted(transition.painted);
@@ -121,18 +116,14 @@ export function useGridInteraction(
     setPainted(new Set());
   }
 
+  function releasePressedTile() {
+    if (!lastPressedTile.current) return;
+    dispatch({ type: 'grid_release', ...lastPressedTile.current });
+    lastPressedTile.current = null;
+  }
+
   function handleMouseUp() {
-    if (lastPressedTile.current) {
-      dispatch({
-        type: 'grid_release',
-        x: lastPressedTile.current.x,
-        y: lastPressedTile.current.y,
-      });
-      lastPressedTile.current = null;
-    }
-    for (const { x, y } of paintPressedTiles.current)
-      dispatch({ type: 'grid_release', x, y });
-    paintPressedTiles.current = [];
+    releasePressedTile();
     endPaint();
   }
 

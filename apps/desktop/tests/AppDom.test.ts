@@ -103,7 +103,7 @@ test('right and middle clicks press no tile and grab no dial', async () => {
   app.unmount();
 });
 
-test('a paint drag releases every tile it pressed', async () => {
+test('a paint drag releases each tile when it enters the next', async () => {
   sentInputs.length = 0;
   const app = mount(createElement(App));
   const tile = (x: number, y: number) =>
@@ -119,13 +119,34 @@ test('a paint drag releases every tile it pressed', async () => {
   fire(tile(2, 0), new win.MouseEvent('mouseup', { bubbles: true }));
 
   await waitFor(() => nonTurnInputs().length >= 6);
-  const columns = (type: string) =>
-    nonTurnInputs()
-      .filter((input) => input.type === type)
-      .map((input) => (input as { x: number }).x)
-      .sort();
-  assert.deepEqual(columns('grid_press'), [0, 1, 2]);
-  assert.deepEqual(columns('grid_release'), [0, 1, 2]);
+  assert.deepEqual(
+    nonTurnInputs(),
+    [0, 1, 2].flatMap((x) => [
+      { type: 'grid_press', x, y: 7 },
+      { type: 'grid_release', x, y: 7 },
+    ]),
+  );
+  app.unmount();
+});
+
+test('the mouse holds one painted tile while Main turns', async () => {
+  sentInputs.length = 0;
+  const app = mount(createElement(App));
+  const window = win as unknown as EventTarget;
+  const tile = app.container.querySelector('button[aria-label="Grid 3,2"]')!;
+
+  fire(tile, new win.MouseEvent('mousedown', { bubbles: true }));
+  fire(window, key('keydown', 'ArrowRight'));
+  fire(tile, new win.MouseEvent('mouseover', { bubbles: true, buttons: 1 }));
+  await waitFor(() => sentInputs.length >= 2);
+  fire(tile, new win.MouseEvent('mouseup', { bubbles: true }));
+
+  await waitFor(() => sentInputs.length >= 3);
+  assert.deepEqual(sentInputs, [
+    { type: 'grid_press', x: 3, y: 5 },
+    { type: 'encoder_turn', delta: 1, id: 'main' },
+    { type: 'grid_release', x: 3, y: 5 },
+  ]);
   app.unmount();
 });
 
