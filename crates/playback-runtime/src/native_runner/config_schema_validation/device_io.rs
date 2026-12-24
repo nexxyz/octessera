@@ -1,7 +1,7 @@
 use super::canonical::{bool_field, enum_field, object_field, unsigned_field};
 use super::Value;
 use crate::native_runner::MidiSendInstruments;
-use crate::AudioOutputSet;
+use crate::{AudioOutputSet, UsbDataRole};
 use serde_json::Map;
 
 pub(super) fn validate_midi(runtime: &Map<String, Value>) -> Result<(), String> {
@@ -51,34 +51,21 @@ pub(super) fn validate_usb(runtime: &Map<String, Value>) -> Result<(), String> {
     if usb.contains_key("midiOutEnabled") {
         bool_field(usb, "midiOutEnabled", "runtimeConfig.usb")?;
     }
-    if usb
+    let on = |object: Option<&Value>, key: &str| {
+        object
+            .and_then(|object| object.get(key))
+            .and_then(Value::as_bool)
+            .unwrap_or(false)
+    };
+    let role = usb
         .get("dataRole")
         .and_then(Value::as_str)
-        .is_some_and(|role| role == "host")
-    {
-        if usb
-            .get("midiOutEnabled")
-            .and_then(Value::as_bool)
-            .unwrap_or(false)
-        {
-            return Err(
-                "runtimeConfig.usb.midiOutEnabled must be false when runtimeConfig.usb.dataRole is host"
-                    .into(),
-            );
-        }
-        if runtime
-            .get("audioOutputs")
-            .and_then(|outputs| outputs.get("usb"))
-            .and_then(Value::as_bool)
-            .unwrap_or(false)
-        {
-            return Err(
-                "runtimeConfig.audioOutputs.usb must be false when runtimeConfig.usb.dataRole is host"
-                    .into(),
-            );
-        }
-    }
-    Ok(())
+        .and_then(UsbDataRole::from_menu_value)
+        .unwrap_or_default();
+    role.check_free(
+        on(runtime.get("audioOutputs"), "usb"),
+        on(runtime.get("usb"), "midiOutEnabled"),
+    )
 }
 
 pub(super) fn validate_hdmi(runtime: &Map<String, Value>) -> Result<(), String> {

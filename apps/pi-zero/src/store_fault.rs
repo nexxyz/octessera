@@ -8,9 +8,8 @@ mod tests;
 
 use crate::hardware_fault::{switch_fault_screen, HardwareFault, FAULT_SCREEN_AWAKE};
 use crate::render::{fault_oled_frame_into, OLED_FRAME_BYTES};
-use crate::usb_config::UsbRuntimeConfig;
 use octessera_hal::encoder_gpio::HardwareEvent;
-use playback_runtime::AudioOptimization;
+use playback_runtime::{AudioOptimization, DeviceIoConfig};
 use std::path::Path;
 use std::sync::mpsc::RecvTimeoutError;
 use std::thread;
@@ -28,7 +27,7 @@ enum Choice {
 
 pub(crate) fn read_boot_runtime_config_or_restore(
     store_dir: &Path,
-) -> (UsbRuntimeConfig, AudioOptimization) {
+) -> (DeviceIoConfig, AudioOptimization) {
     match crate::usb_config::read_boot_runtime_config(store_dir) {
         Ok(config) => config,
         Err(error) => run_store_fault_mode(&error.to_string(), store_dir),

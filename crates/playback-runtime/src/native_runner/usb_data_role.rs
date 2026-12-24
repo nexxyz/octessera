@@ -1,4 +1,6 @@
+use super::AudioOutputSet;
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 
 #[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "lowercase")]
@@ -20,6 +22,18 @@ impl UsbDataRole {
         matches!(self, Self::Host)
     }
 
+    /// Host needs the port, so USB audio and MIDI must be off.
+    pub(super) fn check_free(self, usb_audio: bool, usb_midi: bool) -> Result<(), String> {
+        let taken_by = match self {
+            Self::Host if usb_audio => "audioOutputs.usb",
+            Self::Host if usb_midi => "usb.midiOutEnabled",
+            _ => return Ok(()),
+        };
+        Err(format!(
+            "runtimeConfig.{taken_by} must be false when runtimeConfig.usb.dataRole is host"
+        ))
+    }
+
     pub fn from_menu_value(value: &str) -> Option<Self> {
         match value {
             "Gadget" | "gadget" => Some(Self::Gadget),
@@ -29,22 +43,46 @@ impl UsbDataRole {
     }
 }
 
+/// The audio outputs and USB settings of a full config, as the runtime loads them and a board
+/// applies them.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct DeviceIoConfig {
+    pub audio_outputs: AudioOutputSet,
+    pub midi_out_enabled: bool,
+    pub data_role: UsbDataRole,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct UsbSettings {
+    data_role: UsbDataRole,
+    #[serde(default)]
+    midi_out_enabled: bool,
+}
+
+impl DeviceIoConfig {
+    pub fn from_runtime_config(runtime: &Value) -> Result<Self, String> {
+        let setting = |key: &str| {
+            runtime
+                .get(key)
+                .ok_or_else(|| format!("runtimeConfig.{key} is required"))
+        };
+        let audio_outputs = AudioOutputSet::decode(setting("audioOutputs")?)?;
+        let usb = UsbSettings::deserialize(setting("usb")?)
+            .map_err(|error| format!("runtimeConfig.usb is invalid: {error}"))?;
+        usb.data_role
+            .check_free(audio_outputs.usb(), usb.midi_out_enabled)?;
+        Ok(Self {
+            audio_outputs,
+            midi_out_enabled: usb.midi_out_enabled,
+            data_role: usb.data_role,
+        })
+    }
+}
+
 impl super::audio_io_settings::NativeAudioIoSettings {
     pub(super) fn validate_usb_data_role(&self) -> Result<(), String> {
-        if self.usb_data_role.is_host() {
-            if self.audio_outputs.usb() {
-                return Err(
-                    "runtimeConfig.audioOutputs.usb must be false when runtimeConfig.usb.dataRole is host"
-                        .into(),
-                );
-            }
-            if self.usb_midi_out_enabled {
-                return Err(
-                    "runtimeConfig.usb.midiOutEnabled must be false when runtimeConfig.usb.dataRole is host"
-                        .into(),
-                );
-            }
-        }
-        Ok(())
+        self.usb_data_role
+            .check_free(self.audio_outputs.usb(), self.usb_midi_out_enabled)
     }
 }

@@ -3,7 +3,7 @@ use crate::hardware_init::{claim_control_surface, ControlSurface};
 
 pub(crate) fn run(
     mut audio: AudioManager,
-    usb_config: crate::usb_config::UsbRuntimeConfig,
+    usb_config: playback_runtime::DeviceIoConfig,
     audio_optimization: playback_runtime::AudioOptimization,
     midi_rx: crate::runtime_handoff::Receiver<MidiMessage>,
     midi_handler: Arc<dyn Fn(Vec<u8>) + Send + Sync>,

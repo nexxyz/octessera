@@ -276,7 +276,7 @@ pub(crate) use state_link::{
 };
 pub(crate) use state_types::NativeFxBus;
 pub(crate) use synth_config::cutoff_hz_to_display;
-pub use usb_data_role::UsbDataRole;
+pub use usb_data_role::{DeviceIoConfig, UsbDataRole};
 pub(crate) use user_data::patch_document::{
     apply_user_data_patch_payload, normalize_user_data_patch_payload,
     validate_user_data_config_payload,

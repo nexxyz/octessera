@@ -1,4 +1,5 @@
-use playback_runtime::AudioOptimization;
+use playback_runtime::{AudioOptimization, DeviceIoConfig};
+#[cfg(test)]
 use playback_runtime::{AudioOutputSet, UsbDataRole};
 use serde::Deserialize;
 use std::fmt::{Display, Formatter};
@@ -26,13 +27,6 @@ impl From<UsbAudioOut> for AudioOutputSet {
     fn from(value: UsbAudioOut) -> Self {
         value.outputs()
     }
-}
-
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(crate) struct UsbRuntimeConfig {
-    pub(crate) audio_outputs: AudioOutputSet,
-    pub(crate) midi_out_enabled: bool,
-    pub(crate) data_role: UsbDataRole,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -63,9 +57,7 @@ impl Display for UsbConfigError {
 }
 
 #[cfg(test)]
-pub(crate) fn read_usb_runtime_config(
-    store_dir: &Path,
-) -> Result<UsbRuntimeConfig, UsbConfigError> {
+pub(crate) fn read_usb_runtime_config(store_dir: &Path) -> Result<DeviceIoConfig, UsbConfigError> {
     let payload = crate::pi_boot_config::read_composed_runtime_config(store_dir)?;
     parse_usb_runtime_config(&payload)
 }
@@ -80,7 +72,7 @@ pub(crate) fn read_audio_optimization_from_system_config(
 
 pub(crate) fn read_boot_runtime_config(
     store_dir: &Path,
-) -> Result<(UsbRuntimeConfig, AudioOptimization), UsbConfigError> {
+) -> Result<(DeviceIoConfig, AudioOptimization), UsbConfigError> {
     let payload = crate::pi_boot_config::read_composed_runtime_config(store_dir)?;
     Ok((
         parse_usb_runtime_config(&payload)?,
@@ -123,66 +115,15 @@ pub(crate) fn parse_audio_optimization(
 
 pub(crate) fn parse_usb_runtime_config(
     payload: &serde_json::Value,
-) -> Result<UsbRuntimeConfig, UsbConfigError> {
+) -> Result<DeviceIoConfig, UsbConfigError> {
     let root = payload
         .get("runtimeConfig")
         .ok_or_else(|| UsbConfigError::Invalid("runtimeConfig must be an object".into()))?;
-    let Some(root) = root.as_object() else {
-        return Err(UsbConfigError::Invalid(
-            "runtimeConfig must be an object".into(),
-        ));
-    };
-    let audio_outputs = root
-        .get("audioOutputs")
-        .ok_or_else(|| UsbConfigError::Invalid("runtimeConfig.audioOutputs is required".into()))
-        .and_then(|value| AudioOutputSet::decode(value).map_err(UsbConfigError::Invalid))?;
-    if !audio_outputs.dac() {
+    let config = DeviceIoConfig::from_runtime_config(root).map_err(UsbConfigError::Invalid)?;
+    if !config.audio_outputs.dac() {
         return Err(UsbConfigError::Invalid("Jack Audio is always on".into()));
     }
-    let usb = root
-        .get("usb")
-        .ok_or_else(|| UsbConfigError::Invalid("runtimeConfig.usb is required".into()))?
-        .as_object()
-        .ok_or_else(|| UsbConfigError::Invalid("runtimeConfig.usb must be an object".into()))?;
-    if usb
-        .keys()
-        .any(|key| !matches!(key.as_str(), "midiOutEnabled" | "dataRole"))
-    {
-        return Err(UsbConfigError::Invalid(
-            "runtimeConfig.usb contains unsupported fields".into(),
-        ));
-    }
-    let midi_out_enabled = usb
-        .get("midiOutEnabled")
-        .and_then(serde_json::Value::as_bool)
-        .ok_or_else(|| {
-            UsbConfigError::Invalid("runtimeConfig.usb.midiOutEnabled must be boolean".into())
-        })?;
-    let data_role = usb
-        .get("dataRole")
-        .and_then(serde_json::Value::as_str)
-        .ok_or_else(|| {
-            UsbConfigError::Invalid("runtimeConfig.usb.dataRole must be `gadget` or `host`".into())
-        })?;
-    let data_role = match data_role {
-        "gadget" => UsbDataRole::Gadget,
-        "host" => UsbDataRole::Host,
-        _ => {
-            return Err(UsbConfigError::Invalid(
-                "runtimeConfig.usb.dataRole must be `gadget` or `host`".into(),
-            ))
-        }
-    };
-    if data_role == UsbDataRole::Host && (audio_outputs.usb() || midi_out_enabled) {
-        return Err(UsbConfigError::Invalid(
-            "host USB data role requires USB audio and MIDI to be disabled".into(),
-        ));
-    }
-    Ok(UsbRuntimeConfig {
-        audio_outputs,
-        midi_out_enabled,
-        data_role,
-    })
+    Ok(config)
 }
 
 #[cfg(test)]
@@ -219,7 +160,7 @@ mod tests {
                 }
             }))
             .unwrap(),
-            UsbRuntimeConfig {
+            DeviceIoConfig {
                 audio_outputs: AudioOutputSet::from_flags(true, true, false).unwrap(),
                 midi_out_enabled: true,
                 data_role: UsbDataRole::Gadget,
@@ -383,14 +324,20 @@ mod tests {
     }
 
     #[test]
+    fn a_missing_usb_midi_switch_is_off() {
+        let config = parse_usb_runtime_config(&serde_json::json!({
+            "runtimeConfig": {
+                "audioOutputs": { "dac": true, "usb": false, "hdmi": false },
+                "usb": { "dataRole": "gadget" }
+            }
+        }))
+        .unwrap();
+        assert!(!config.midi_out_enabled);
+    }
+
+    #[test]
     fn rejects_missing_or_unknown_usb_fields() {
         for payload in [
-            serde_json::json!({
-                "runtimeConfig": {
-                    "audioOutputs": { "dac": true, "usb": false, "hdmi": false },
-                    "usb": { "dataRole": "gadget" }
-                }
-            }),
             serde_json::json!({
                 "runtimeConfig": {
                     "audioOutputs": { "dac": true, "usb": false, "hdmi": false },

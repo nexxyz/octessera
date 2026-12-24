@@ -1,4 +1,4 @@
-use super::{AudioOptimization, AudioOutputSet, NativeRunner, UsbDataRole, Value};
+use super::{AudioOptimization, DeviceIoConfig, NativeRunner, Value};
 
 impl NativeRunner {
     /// Returns whether the document changed a setting the board applies live.
@@ -28,29 +28,9 @@ impl NativeRunner {
                 .get("dsp")
                 .ok_or_else(|| "System document is missing DSP settings".to_string())?,
         )?;
-        let audio_outputs = AudioOutputSet::decode(
-            runtime
-                .get("audioOutputs")
-                .ok_or_else(|| "System document is missing audio outputs".to_string())?,
-        )?;
-        if self.audio_io.jack_audio_required && !audio_outputs.dac() {
+        let device_io = DeviceIoConfig::from_runtime_config(runtime)?;
+        if self.audio_io.jack_audio_required && !device_io.audio_outputs.dac() {
             return Err(super::JACK_AUDIO_REQUIRED_MESSAGE.into());
-        }
-        let usb_data_role = runtime
-            .get("usb")
-            .and_then(|usb| usb.get("dataRole"))
-            .and_then(Value::as_str)
-            .and_then(UsbDataRole::from_menu_value)
-            .ok_or_else(|| "System document has an invalid USB data role".to_string())?;
-        if usb_data_role.is_host()
-            && (audio_outputs.usb()
-                || runtime
-                    .get("usb")
-                    .and_then(|usb| usb.get("midiOutEnabled"))
-                    .and_then(Value::as_bool)
-                    .unwrap_or(false))
-        {
-            return Err("USB host role conflicts with USB audio or MIDI output".into());
         }
 
         let device_before = (
@@ -66,7 +46,6 @@ impl NativeRunner {
         self.apply_display_payload(&typed);
         self.apply_aux_mapping_payload(&typed);
         self.apply_usb_payload(&typed);
-        self.audio_io.audio_outputs = audio_outputs;
         self.apply_recording_payload(&typed);
         self.apply_hdmi_payload(&typed);
         self.apply_bluetooth_payload(runtime);
