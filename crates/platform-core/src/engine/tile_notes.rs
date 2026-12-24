@@ -1,6 +1,7 @@
 //! What a direct layer's notes did on each tile: the lit tiles a step struck, whose Off a live
 //! key-up does not cover, and the note-ons its mapping played that no note-off has ended yet, so
-//! a step plays no note-off for a tile whose note never played.
+//! a step plays no note-off for a tile whose note never played, and no layer plays the note-off
+//! of an event at intensity 0 for a tile whose note is not sounding.
 
 use crate::grid::{GRID_HEIGHT, GRID_WIDTH};
 use crate::interpretation::TileTriggerIntent;
@@ -27,8 +28,8 @@ impl TileNotes {
     }
 
     /// Counts the notes `mapped` plays, in their order: a note-on adds one, except a Stable's,
-    /// which keeps a held tile at one; a note-off ends one. With `pair`, a note-off of a tile
-    /// with no note sounding does not play.
+    /// which keeps a held tile at one; a note-off ends one. With `pair`, or for the note-off an
+    /// event at intensity 0 plays, a note-off of a tile with no note sounding does not play.
     pub(super) fn note_played(&mut self, mapped: &mut MappingResult, pair: bool) {
         let events = std::mem::take(&mut mapped.events);
         let intents = std::mem::take(&mut mapped.event_intents);
@@ -39,7 +40,9 @@ impl TileNotes {
                     *count = (*count).max(1)
                 }
                 MusicalEvent::NoteOn { .. } => *count = count.saturating_add(1),
-                MusicalEvent::NoteOff { .. } if pair && *count == 0 => continue,
+                MusicalEvent::NoteOff { .. } if (pair || intent.intensity == 0) && *count == 0 => {
+                    continue
+                }
                 MusicalEvent::NoteOff { .. } => *count = count.saturating_sub(1),
                 MusicalEvent::Cc { .. } => {}
             }
@@ -75,8 +78,8 @@ impl TileNotes {
         self.struck = [false; TILE_COUNT];
     }
 
-    /// A layer turning to scan strikes no tiles, and any tile may still hold a note when it turns
-    /// back, which its next note-off ends.
+    /// A layer turning to or from scan strikes no tiles, and any tile may still hold a note,
+    /// which its next note-off ends.
     pub(super) fn start_scanning(&mut self) {
         self.forget_strikes();
         self.sounding = [1; TILE_COUNT];

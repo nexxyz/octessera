@@ -324,6 +324,7 @@ fn fm_held_notes_transpose_and_route_to_internal_audio_on_the_original_slot() {
         y: 3,
         degree: 0,
         kind: platform_core::TileTriggerKind::Activate,
+        intensity: platform_core::DEFAULT_TILE_INTENSITY,
     };
     let mut held = crate::native_runner::held_keys::HeldKeys::default();
     let note_on = route_tile_events(

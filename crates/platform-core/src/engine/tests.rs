@@ -5,6 +5,7 @@ use crate::interpretation::{
 };
 use crate::mapping::{default_mapping_config, TriggerAction};
 
+mod intensity_zero_tests;
 mod live_press_tests;
 mod live_settings_tests;
 mod persistence_tests;
@@ -299,7 +300,8 @@ fn forest_fire_tree_to_burning_and_grid_press_emit_activate_intents() {
             x: 5,
             y: 5,
             degree: 15,
-            kind: TileTriggerKind::Activate
+            kind: TileTriggerKind::Activate,
+            intensity: crate::DEFAULT_TILE_INTENSITY,
         }]
     );
     assert_eq!(input.live_tiles, input.mapped_intents);
@@ -335,6 +337,7 @@ fn life_grid_press_still_emits_input_transition_with_trigger_types() {
             y: 3,
             degree: 8,
             kind: TileTriggerKind::Activate,
+            intensity: crate::DEFAULT_TILE_INTENSITY,
         }]
     );
     assert_eq!(input.live_tiles, input.mapped_intents);
@@ -386,6 +389,7 @@ fn life_grid_press_with_legacy_stale_trigger_types_falls_back_to_boolean_transit
             y: 3,
             degree: 8,
             kind: TileTriggerKind::Activate,
+            intensity: crate::DEFAULT_TILE_INTENSITY,
         }]
     );
 }
@@ -433,6 +437,7 @@ fn brain_grid_press_clears_stale_trigger_types_before_interpretation() {
             y: 4,
             degree: 12,
             kind: TileTriggerKind::Activate,
+            intensity: crate::DEFAULT_TILE_INTENSITY,
         }]
     );
     assert_eq!(input.live_tiles, input.mapped_intents);

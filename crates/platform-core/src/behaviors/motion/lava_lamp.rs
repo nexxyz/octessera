@@ -151,6 +151,7 @@ impl BehaviorWorld for LavaLampState {
             },
             trigger_types: Some(s.trigger_types.clone()),
             tile_colors: None,
+            tile_intensities: None,
         }
     }
 

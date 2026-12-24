@@ -149,6 +149,39 @@ fn every_in_repo_config_is_in_the_current_schema() {
     }
 }
 
+/// Every layer of every released patch, saved before Intensity existed, loads with its Link
+/// Intensity at Amount 100 and Offset 0, the Velocity lane on from 0 to 127 and the other lanes
+/// and both Slots off, so its tiles play as loud as they did.
+#[test]
+fn every_released_patch_loads_with_the_default_intensity() {
+    let lane = |enabled, from, to| serde_json::json!({ "enabled": enabled, "from": from, "to": to, "curve": "linear" });
+    let intensity = serde_json::json!({
+        "amountPct": 100,
+        "offset": 0,
+        "velocity": lane(true, 0, 127),
+        "filterCutoff": lane(false, 20, 127),
+        "filterResonance": lane(false, 10, 90),
+        "bend": lane(false, 32, 96),
+    });
+    for (system, patches) in released_stores() {
+        for path in patches {
+            let name = path.display().to_string();
+            let full = playback_runtime::compose_system_patch_documents(&system, &read_json(&path))
+                .unwrap_or_else(|error| panic!("{name}: {error}"));
+            let layers = full["runtimeConfig"]["layers"].as_array().unwrap();
+            assert_eq!(layers.len(), 8, "{name}");
+            for layer in layers {
+                assert_eq!(layer["link"]["intensity"], intensity, "{name}");
+                assert_eq!(
+                    layer["paramMods"]["intensity"],
+                    serde_json::json!([null, null]),
+                    "{name}"
+                );
+            }
+        }
+    }
+}
+
 /// Twinkle kept its own Reseed Stars: every released default patch's Aux 3 click and first Faders
 /// tile load still bound to it on L5.
 #[test]

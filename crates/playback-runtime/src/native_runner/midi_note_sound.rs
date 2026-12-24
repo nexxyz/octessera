@@ -123,6 +123,7 @@ fn pad_at(tile: usize) -> TileTriggerIntent {
         y: tile / GRID_WIDTH,
         kind: TileTriggerKind::Activate,
         degree: 0,
+        intensity: platform_core::DEFAULT_TILE_INTENSITY,
     }
 }
 

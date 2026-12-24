@@ -124,6 +124,7 @@ pub enum NativeSampleAvailability {
 pub struct NativeParamModsConfig {
     pub x: [Option<NativeParamBindingSpec>; 2],
     pub y: [Option<NativeParamBindingSpec>; 2],
+    pub intensity: [Option<NativeParamBindingSpec>; 2],
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Default)]

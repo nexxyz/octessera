@@ -34,6 +34,7 @@ impl Default for NativeLinkLayer {
             note_stamps: NoteStamps::default(),
             x: NativeLinkAxis::with_pitch_steps(0),
             y: NativeLinkAxis::with_pitch_steps(1),
+            intensity: NativeLinkIntensity::default(),
             arp: NativeLinkArp::default(),
         }
     }
@@ -69,6 +70,7 @@ pub(crate) struct NativeLinkLayer {
     pub(crate) note_stamps: NoteStamps,
     pub(crate) x: NativeLinkAxis,
     pub(crate) y: NativeLinkAxis,
+    pub(crate) intensity: NativeLinkIntensity,
     pub(crate) arp: NativeLinkArp,
 }
 
@@ -84,6 +86,21 @@ pub(crate) struct NativeLinkEvent {
 pub(crate) struct NativeLinkAxis {
     pub(crate) pitch_steps: i32,
     pub(crate) pitch_restart_each_section: bool,
+    pub(crate) velocity: NativeValueLane,
+    pub(crate) filter_cutoff: NativeValueLane,
+    pub(crate) filter_resonance: NativeValueLane,
+    pub(crate) bend: NativeValueLane,
+}
+
+/// The highest Intensity Amount, in percent.
+pub(crate) const MAX_INTENSITY_AMOUNT_PCT: u8 = 200;
+
+/// How hard a tile's events play: its intensity, scaled by Amount and moved by Offset, through
+/// lanes of the X/Y kinds but with no Grid Offs.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct NativeLinkIntensity {
+    pub(crate) amount_pct: u8,
+    pub(crate) offset: i32,
     pub(crate) velocity: NativeValueLane,
     pub(crate) filter_cutoff: NativeValueLane,
     pub(crate) filter_resonance: NativeValueLane,
@@ -158,6 +175,7 @@ pub(super) struct NativeParamBinding {
 pub(super) struct NativeParamMods {
     pub(super) x: Vec<Option<NativeParamBinding>>,
     pub(super) y: Vec<Option<NativeParamBinding>>,
+    pub(super) intensity: Vec<Option<NativeParamBinding>>,
 }
 
 impl NativeParamMods {
@@ -166,6 +184,7 @@ impl NativeParamMods {
         match axis {
             ModulationAxis::X => &self.x,
             ModulationAxis::Y => &self.y,
+            ModulationAxis::Intensity => &self.intensity,
         }
     }
 
@@ -176,6 +195,7 @@ impl NativeParamMods {
         match axis {
             ModulationAxis::X => &mut self.x,
             ModulationAxis::Y => &mut self.y,
+            ModulationAxis::Intensity => &mut self.intensity,
         }
     }
 }
@@ -234,6 +254,27 @@ impl NativeLinkAxis {
     }
 }
 
+impl Default for NativeLinkIntensity {
+    /// Each tile's intensity as its velocity, so a tile at the default intensity plays at the
+    /// base velocity.
+    fn default() -> Self {
+        Self {
+            amount_pct: 100,
+            offset: 0,
+            velocity: NativeValueLane {
+                enabled: true,
+                from: 0,
+                to: 127,
+                grid_offset: 0,
+                curve: LaneCurve::Linear,
+            },
+            filter_cutoff: NativeValueLane::filter_cutoff_default(),
+            filter_resonance: NativeValueLane::filter_resonance_default(),
+            bend: NativeValueLane::bend_default(),
+        }
+    }
+}
+
 impl NativeValueLane {
     pub(super) fn velocity_default() -> Self {
         Self {
@@ -282,6 +323,7 @@ impl Default for NativeParamMods {
         Self {
             x: vec![None, None],
             y: vec![None, None],
+            intensity: vec![None, None],
         }
     }
 }

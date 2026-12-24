@@ -8,6 +8,7 @@ pub(crate) fn play_transpose_offsets_note_based_routes_but_not_default_sampler_t
         y: 3,
         degree: 0,
         kind: platform_core::TileTriggerKind::Activate,
+        intensity: platform_core::DEFAULT_TILE_INTENSITY,
     };
     let synth = route_tile_events(
         vec![MusicalEvent::NoteOn {
@@ -128,6 +129,7 @@ pub(crate) fn play_transpose_note_off_uses_original_transposed_note() {
         y: 0,
         degree: 0,
         kind: platform_core::TileTriggerKind::Activate,
+        intensity: platform_core::DEFAULT_TILE_INTENSITY,
     };
     let instruments = [NativeInstrumentSlot {
         note_off_cuts: true,
@@ -179,6 +181,7 @@ pub(crate) fn a_release_ends_every_voice_its_key_still_sounds_on_a_one_shot_inst
         y: 0,
         degree: 0,
         kind: platform_core::TileTriggerKind::Activate,
+        intensity: platform_core::DEFAULT_TILE_INTENSITY,
     };
     let instruments = [NativeInstrumentSlot {
         note_off_cuts: true,
@@ -248,6 +251,7 @@ pub(crate) fn sampler_hold_release_uses_the_final_routed_note_without_intent() {
         y: 3,
         degree: 0,
         kind: platform_core::TileTriggerKind::Activate,
+        intensity: platform_core::DEFAULT_TILE_INTENSITY,
     };
     let instruments = [NativeInstrumentSlot {
         kind: InstrumentType::Sampler,
@@ -321,6 +325,7 @@ pub(crate) fn play_transpose_tracks_clamped_explicit_release_notes() {
         y: 0,
         degree: 0,
         kind: platform_core::TileTriggerKind::Activate,
+        intensity: platform_core::DEFAULT_TILE_INTENSITY,
     };
     let instruments = [NativeInstrumentSlot {
         note_off_cuts: true,

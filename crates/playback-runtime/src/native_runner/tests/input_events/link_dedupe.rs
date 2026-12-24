@@ -28,6 +28,7 @@ fn intent(kind: platform_core::TileTriggerKind) -> platform_core::TileTriggerInt
         y: 3,
         degree: 0,
         kind,
+        intensity: platform_core::DEFAULT_TILE_INTENSITY,
     }
 }
 

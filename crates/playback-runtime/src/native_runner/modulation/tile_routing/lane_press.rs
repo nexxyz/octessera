@@ -1,8 +1,10 @@
-//! A tile's press at its layer's X/Y lanes: routing presses it here as the tile lights, and each
-//! Arp turn presses it here again, so its stamp level, X/Y Velocity, the X/Y filter lanes, Play
-//! Transpose and Vel Scale and Vel Curve follow live while its key is down.
+//! A tile's press at its layer's Intensity and X/Y lanes: routing presses it here as the tile
+//! lights, and each Arp turn presses it here again, so its intensity's Amount, Offset and lanes,
+//! its stamp level, X/Y Velocity, the X/Y filter lanes, Play Transpose and Vel Scale and Vel
+//! Curve follow live while its key is down.
 
-use super::tile_hits::scale_velocity;
+use super::intent_values::LaneInput;
+use super::tile_hits::{scale_velocity, velocity_against_base};
 use super::{
     bend_share_from_intent, cc_events_from_intent, instrument_route, midi_event_channel,
     press_for_intent, push_control, velocity_from_intent, InstrumentRoute, KeyEvent, KeyPress,
@@ -20,8 +22,11 @@ pub(in crate::native_runner) struct LaneSource {
 }
 
 /// The press of `slot`'s key `note` from `intent`'s tile at `velocity`, remembering its tile;
-/// None when the instrument plays nothing for it. `sense`'s X/Y Velocity, where it has one,
-/// replaces `velocity`, scaled by the tile's stamp level as a Sampler or Drum level scales.
+/// None when the instrument plays nothing for it.
+/// On `sense` the tile's intensity through its Intensity lanes sets the velocity, unless a stamp
+/// level gives `velocity`; its X/Y Velocity, where it has one, replaces that, scaled by the
+/// stamp level as a Sampler or Drum level scales, or else by the intensity's velocity against
+/// the base velocity.
 pub(in crate::native_runner) fn tile_press(
     instruments: &[NativeInstrumentSlot],
     intent: &TileTriggerIntent,
@@ -29,25 +34,32 @@ pub(in crate::native_runner) fn tile_press(
     transpose_offset: i8,
     sense: Option<&NativeLinkLayer>,
 ) -> Option<KeyPress> {
-    let laned = sense.and_then(|sense| {
-        let lane = velocity_from_intent(intent, sense)?;
-        let level = sense.note_stamps.level_velocity_at(intent.x, intent.y);
-        Some(level.map_or(lane, |level| scale_velocity(level, lane)))
-    });
-    let press = press_for_intent(
-        instruments,
-        intent,
-        slot,
-        note,
-        laned.unwrap_or(velocity),
-        transpose_offset,
-    )?;
+    let velocity = match sense {
+        Some(sense) => laned_velocity(intent, velocity, sense),
+        None => velocity,
+    };
+    let press = press_for_intent(instruments, intent, slot, note, velocity, transpose_offset)?;
     Some(KeyPress {
         lane_source: Some(LaneSource {
             intent: intent.clone(),
         }),
         ..press
     })
+}
+
+/// The velocity `intent`'s tile plays at on `sense` from its row's `velocity`, the base velocity
+/// or its stamp level, from the intensity its mapping gave it, at least 1. Without a stamp level
+/// the velocity its intensity gives scales the row's, and an X/Y Velocity lane's, against the
+/// base velocity, so at the default intensity both play as they come.
+fn laned_velocity(intent: &TileTriggerIntent, velocity: u8, sense: &NativeLinkLayer) -> u8 {
+    let stamp = sense.note_stamps.level_velocity_at(intent.x, intent.y);
+    let intensity = || sense.intensity.velocity(intent.intensity.max(1));
+    match (velocity_from_intent(intent, sense), stamp) {
+        (Some(lane), Some(stamp)) => scale_velocity(stamp, lane),
+        (Some(lane), None) => velocity_against_base(lane, intensity()),
+        (None, Some(_)) => velocity,
+        (None, None) => velocity_against_base(velocity, intensity()),
+    }
 }
 
 /// Vel Curve and then Vel Scale on what `press` sounds, the last step before it plays.
@@ -75,19 +87,19 @@ pub(in crate::native_runner) fn shape_routed_velocities(
     }
 }
 
-/// Pushes the filter controls and the bend `sense`'s X/Y lanes send for `intent`'s tile on
-/// `slot`, ahead of the press they ride with. A MIDI Drum, which never bends, an Off slot and a
-/// slot that plays nothing get no bend.
+/// Pushes the filter controls and the bend `sense`'s X/Y and Intensity lanes send for `input`
+/// on `slot`, ahead of the press they ride with. A MIDI Drum, which never bends, an Off slot and
+/// a slot that plays nothing get no bend.
 pub(in crate::native_runner) fn push_lane_controls(
     out: &mut RoutedMusicalEvents,
     instruments: &[NativeInstrumentSlot],
-    intent: &TileTriggerIntent,
+    input: LaneInput,
     slot: u8,
     sense: &NativeLinkLayer,
 ) {
     let route = instrument_route(instruments, slot);
     let channel = midi_event_channel(instruments, slot);
-    for event in cc_events_from_intent(intent, sense, channel) {
+    for event in cc_events_from_intent(input, sense, channel) {
         push_control(out, route, event, true);
     }
     let bends = !matches!(route, InstrumentRoute::Muted)
@@ -95,7 +107,7 @@ pub(in crate::native_runner) fn push_lane_controls(
             .get(usize::from(slot))
             .is_some_and(|instrument| instrument.kind.can_bend());
     if let Some(share) = bends
-        .then(|| bend_share_from_intent(intent, sense))
+        .then(|| bend_share_from_intent(input, sense))
         .flatten()
     {
         out.keys.push(KeyEvent::LaneBend { slot, share });
@@ -137,22 +149,22 @@ pub(in crate::native_runner) fn press_at_lanes(
     Some(again)
 }
 
-/// The filter controls `press`'s tile sends at `sense`'s X/Y lanes now; none for a press from no
-/// tile.
+/// The filter controls `press`'s tile sends at `sense`'s X/Y and Intensity lanes now, a Notes In
+/// key's at the Intensity lanes alone; none for a press from no tile or key.
 pub(in crate::native_runner) fn lane_controls(
     press: &KeyPress,
     instruments: &[NativeInstrumentSlot],
     sense: &NativeLinkLayer,
 ) -> Vec<KeyEvent> {
     let mut controls = RoutedMusicalEvents::default();
-    if let Some(source) = &press.lane_source {
-        push_lane_controls(
-            &mut controls,
-            instruments,
-            &source.intent,
-            press.slot,
-            sense,
-        );
-    }
+    let input = match (&press.lane_source, press.keyboard) {
+        (Some(source), _) => LaneInput::of_intent(&source.intent),
+        (None, Some(velocity)) => LaneInput {
+            tile: None,
+            level: sense.intensity.level(velocity).max(1),
+        },
+        (None, None) => return controls.keys,
+    };
+    push_lane_controls(&mut controls, instruments, input, press.slot, sense);
     controls.keys
 }

@@ -2,7 +2,7 @@ use super::*;
 use crate::native_runner::link_fields::apply_link_binding_value;
 use crate::native_runner::modulation::tile_routing::{
     bend_lane_position, bend_share_from_intent, cc_events_from_intent, value_from_lane,
-    velocity_from_intent,
+    velocity_from_intent, LaneInput,
 };
 
 fn lane(from: u8, to: u8, curve: &str) -> NativeValueLane {
@@ -21,6 +21,7 @@ fn intent(x: usize, y: usize) -> TileTriggerIntent {
         y,
         degree: 0,
         kind: platform_core::TileTriggerKind::Activate,
+        intensity: platform_core::DEFAULT_TILE_INTENSITY,
     }
 }
 
@@ -87,7 +88,7 @@ pub(crate) fn curve_applies_to_velocity_cutoff_and_resonance_on_both_axes() {
         let trigger = intent(2, 5);
 
         assert_eq!(velocity_from_intent(&trigger, &sense), Some(expected));
-        let events = cc_events_from_intent(&trigger, &sense, 2);
+        let events = cc_events_from_intent(LaneInput::of_intent(&trigger), &sense, 2);
         assert_eq!(events.len(), 2);
         assert_eq!(cc_value(&events, 74), expected);
         assert_eq!(cc_value(&events, 71), expected);
@@ -107,7 +108,7 @@ pub(crate) fn lane_offsets_ranges_and_disabled_lanes_keep_existing_behavior() {
     let sense = NativeLinkLayer::default();
     let trigger = intent(3, 3);
     assert_eq!(velocity_from_intent(&trigger, &sense), None);
-    assert!(cc_events_from_intent(&trigger, &sense, 2).is_empty());
+    assert!(cc_events_from_intent(LaneInput::of_intent(&trigger), &sense, 2).is_empty());
 }
 
 #[test]
@@ -140,7 +141,9 @@ pub(crate) fn config_schema_rejects_invalid_lane_curve_without_mutating_state() 
 pub(crate) fn a_bend_lane_sends_its_value_as_a_14_bit_pitch_bend_with_64_as_no_bend() {
     let mut sense = NativeLinkLayer::default();
     sense.x.bend = lane(0, 127, "linear");
-    let bend = |sense: &NativeLinkLayer, x| bend_share_from_intent(&intent(x, 3), sense).unwrap();
+    let bend = |sense: &NativeLinkLayer, x| {
+        bend_share_from_intent(LaneInput::of_intent(&intent(x, 3)), sense).unwrap()
+    };
     assert_eq!(bend(&sense, 0), 0);
     assert_eq!(bend(&sense, 7), 16383);
     sense.x.bend = lane(64, 64, "linear");
@@ -148,11 +151,11 @@ pub(crate) fn a_bend_lane_sends_its_value_as_a_14_bit_pitch_bend_with_64_as_no_b
     sense.x.bend = lane(0, 0, "linear");
     sense.y.bend = lane(127, 127, "linear");
     assert_eq!(
-        bend_share_from_intent(&intent(0, 0), &sense),
+        bend_share_from_intent(LaneInput::of_intent(&intent(0, 0)), &sense),
         Some(bend_lane_position(63)),
         "both axes average into one bend"
     );
-    assert!(cc_events_from_intent(&intent(0, 0), &sense, 2).is_empty());
+    assert!(cc_events_from_intent(LaneInput::of_intent(&intent(0, 0)), &sense, 2).is_empty());
 }
 
 #[test]
@@ -161,7 +164,7 @@ pub(crate) fn x_and_y_lanes_of_a_kind_average_when_both_are_on() {
     sense.x.filter_cutoff = lane(20, 100, "linear");
     sense.y.filter_cutoff = lane(0, 126, "linear");
     sense.x.filter_resonance = lane(10, 90, "linear");
-    let events = cc_events_from_intent(&intent(7, 7), &sense, 2);
+    let events = cc_events_from_intent(LaneInput::of_intent(&intent(7, 7)), &sense, 2);
     let cutoffs = events
         .iter()
         .filter(|event| matches!(event, MusicalEvent::Cc { controller: 74, .. }))

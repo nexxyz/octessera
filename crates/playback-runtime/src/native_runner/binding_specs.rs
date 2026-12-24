@@ -2,9 +2,16 @@ use super::binding_payload::param_binding_payload;
 use super::*;
 
 pub(super) fn param_mods_payload(param_mods: &NativeParamMods) -> Value {
+    let slots = |slots: &[Option<NativeParamBinding>]| {
+        json!([
+            param_binding_payload(slots.first().and_then(Option::as_ref)),
+            param_binding_payload(slots.get(1).and_then(Option::as_ref))
+        ])
+    };
     json!({
-        "x": [param_binding_payload(param_mods.x.first().and_then(Option::as_ref)), param_binding_payload(param_mods.x.get(1).and_then(Option::as_ref))],
-        "y": [param_binding_payload(param_mods.y.first().and_then(Option::as_ref)), param_binding_payload(param_mods.y.get(1).and_then(Option::as_ref))]
+        "x": slots(&param_mods.x),
+        "y": slots(&param_mods.y),
+        "intensity": slots(&param_mods.intensity)
     })
 }
 
@@ -12,27 +19,20 @@ pub(super) fn param_mod_configs(layers: &[NativeLayer]) -> Vec<NativeParamModsCo
     layers
         .iter()
         .map(|layer| &layer.param_mods)
-        .map(|mods| NativeParamModsConfig {
-            x: [
-                mods.x
-                    .first()
-                    .and_then(Option::as_ref)
-                    .map(param_binding_spec_from_native),
-                mods.x
-                    .get(1)
-                    .and_then(Option::as_ref)
-                    .map(param_binding_spec_from_native),
-            ],
-            y: [
-                mods.y
-                    .first()
-                    .and_then(Option::as_ref)
-                    .map(param_binding_spec_from_native),
-                mods.y
-                    .get(1)
-                    .and_then(Option::as_ref)
-                    .map(param_binding_spec_from_native),
-            ],
+        .map(|mods| {
+            let specs = |slots: &[Option<NativeParamBinding>]| {
+                [0, 1].map(|slot| {
+                    slots
+                        .get(slot)
+                        .and_then(Option::as_ref)
+                        .map(param_binding_spec_from_native)
+                })
+            };
+            NativeParamModsConfig {
+                x: specs(&mods.x),
+                y: specs(&mods.y),
+                intensity: specs(&mods.intensity),
+            }
         })
         .collect()
 }

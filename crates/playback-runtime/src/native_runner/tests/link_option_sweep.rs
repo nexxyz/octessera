@@ -112,12 +112,21 @@ fn runner_in(context: Context) -> NativeRunner {
         &enumerated("note_on"),
     );
     match context {
-        // Notes outlast a step, so an Off a step or more later still cuts them.
-        Context::Events => set(
-            &mut runner,
-            "instruments.0.gateMs",
-            &SweepValue::Number(500),
-        ),
+        // Notes outlast a step, so an Off a step or more later still cuts them; an Intensity
+        // Offset moves Life's constant intensity off the base velocity, so its Velocity lane
+        // plays something of its own.
+        Context::Events => {
+            set(
+                &mut runner,
+                "instruments.0.gateMs",
+                &SweepValue::Number(500),
+            );
+            set(
+                &mut runner,
+                &link("intensity.offset"),
+                &SweepValue::Number(-20),
+            );
+        }
         Context::Probability => {
             set(
                 &mut runner,
@@ -146,7 +155,7 @@ fn runner_in(context: Context) -> NativeRunner {
         }
         Context::Lanes => {
             for lane in ["velocity", "filterCutoff", "filterResonance", "bend"] {
-                for axis in ["x", "y"] {
+                for axis in ["x", "y", "intensity"] {
                     set(
                         &mut runner,
                         &link(&format!("{axis}.{lane}.enabled")),

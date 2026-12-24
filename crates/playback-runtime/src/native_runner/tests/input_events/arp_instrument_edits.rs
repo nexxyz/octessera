@@ -49,6 +49,7 @@ fn route_held(runner: &mut NativeRunner, events: Vec<MusicalEvent>) -> RoutedMus
                 x: 0,
                 y: 0,
                 degree: 0,
+                intensity: platform_core::DEFAULT_TILE_INTENSITY,
                 kind: if matches!(event, MusicalEvent::NoteOff { .. }) {
                     platform_core::TileTriggerKind::Deactivate
                 } else {
@@ -127,6 +128,7 @@ fn a_binding_from_a_steps_modulation_ends_the_key_at_the_layers_next_event() {
         y: 0,
         degree: 0,
         kind: platform_core::TileTriggerKind::Activate,
+        intensity: platform_core::DEFAULT_TILE_INTENSITY,
     };
 
     let mut step_notes = route_held(&mut runner, vec![note_on(62)]);

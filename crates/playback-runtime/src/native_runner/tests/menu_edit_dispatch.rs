@@ -76,7 +76,13 @@ type EditContext = Box<dyn Fn(&mut NativeRunner)>;
 /// Every modulation source bound to I1 Volume, so its Invert and Enabled rows can turn on.
 fn bind_every_source(runner: &mut NativeRunner) {
     for layer in &mut runner.layers {
-        for slot in layer.param_mods.x.iter_mut().chain(&mut layer.param_mods.y) {
+        let mods = &mut layer.param_mods;
+        for slot in mods
+            .x
+            .iter_mut()
+            .chain(&mut mods.y)
+            .chain(&mut mods.intensity)
+        {
             *slot = Some(volume_binding());
         }
     }

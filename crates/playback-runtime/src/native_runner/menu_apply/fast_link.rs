@@ -61,7 +61,9 @@ impl NativeRunner {
             if suffix == "link.arp.mode" {
                 self.menu.show_link_arp_rows(index, &layer.arp);
             }
-            if (suffix.starts_with("link.x.") || suffix.starts_with("link.y."))
+            if ["link.x.", "link.y.", "link.intensity."]
+                .iter()
+                .any(|group| suffix.starts_with(group))
                 && suffix.ends_with(".enabled")
             {
                 self.menu.show_link_axis_rows(index, layer);

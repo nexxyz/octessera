@@ -177,6 +177,8 @@ mod instrument_binding_targets;
 mod instrument_fast_bindings;
 mod instrument_option_sweep;
 mod instruments;
+mod intensity;
+mod intensity_zero;
 mod key_model;
 mod key_model_note_off;
 mod key_model_releases;

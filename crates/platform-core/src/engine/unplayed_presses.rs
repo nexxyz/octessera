@@ -109,6 +109,7 @@ pub(super) fn fold_unplayed_presses(
             y,
             kind,
             degree: compute_degree(next.width, next.height, x, y, profile),
+            intensity: crate::DEFAULT_TILE_INTENSITY,
         });
     }
     folded

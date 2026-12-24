@@ -365,7 +365,12 @@ impl NativeRunner {
         for note in notes {
             let key = &keys[note.key];
             let again = match key.press.keyboard {
-                Some(velocity) => self.keyboard_press_now(&key.press, velocity, transpose_offset),
+                Some(velocity) => self.keyboard_press_now(
+                    &key.press,
+                    velocity,
+                    transpose_offset,
+                    &sense.intensity,
+                ),
                 None => press_at_lanes(
                     &key.press,
                     &self.instruments,

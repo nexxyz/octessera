@@ -100,6 +100,7 @@ pub(crate) fn structural_instrument_modulation_emits_one_slot_command() {
             y: 0,
             degree: 0,
             kind: platform_core::TileTriggerKind::Activate,
+            intensity: platform_core::DEFAULT_TILE_INTENSITY,
         }],
         0,
     );
@@ -139,6 +140,7 @@ pub(crate) fn supported_synth_modulation_emits_direct_command_and_midi_emits_non
             y: 0,
             degree: 0,
             kind: platform_core::TileTriggerKind::Activate,
+            intensity: platform_core::DEFAULT_TILE_INTENSITY,
         }],
         0,
     );
@@ -163,6 +165,7 @@ pub(crate) fn supported_synth_modulation_emits_direct_command_and_midi_emits_non
             y: 0,
             degree: 0,
             kind: platform_core::TileTriggerKind::Activate,
+            intensity: platform_core::DEFAULT_TILE_INTENSITY,
         }],
         0,
     );
@@ -201,6 +204,7 @@ fn assert_type_modulation_emits_midi_slot_update(previous_kind: &str) {
             y: 0,
             degree: 0,
             kind: platform_core::TileTriggerKind::Activate,
+            intensity: platform_core::DEFAULT_TILE_INTENSITY,
         }],
         0,
     );

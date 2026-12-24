@@ -21,7 +21,9 @@ struct AddedKey {
 /// page's Bend Glide, at 80 ms; each instrument's Vibrato, off at its default settings; its
 /// Glide and Unison, off at Time 0 and one voice; a MIDI Drum's Gate Mode and Gate Note, in
 /// ms mode so its saved Gate (or Off) plays as it did; and the Vibrato's Rate Mode, Rate Note and
-/// Phase Lock of 0.9.6, in Hz so its saved Rate plays as it did.
+/// Phase Lock of 0.9.6, in Hz so its saved Rate plays as it did; and each layer's Intensity of
+/// 0.10.0, at Amount 100 and Offset 0 with its Velocity lane on from 0 to 127, so a tile at the
+/// default intensity plays at the base velocity as before, and its two Intensity Slots, empty.
 const ADDED_RUNTIME_KEYS: &[AddedKey] = &[
     AddedKey {
         kinds: PATCH_DOCUMENTS,
@@ -100,6 +102,16 @@ const ADDED_RUNTIME_KEYS: &[AddedKey] = &[
         kinds: PATCH_DOCUMENTS,
         path: &["layers", "*", "link", "y", "bend"],
         default: || super::link_payload::value_lane_payload(&super::NativeValueLane::bend_default()),
+    },
+    AddedKey {
+        kinds: PATCH_DOCUMENTS,
+        path: &["layers", "*", "link", "intensity"],
+        default: || super::link_payload::intensity_payload(&super::NativeLinkIntensity::default()),
+    },
+    AddedKey {
+        kinds: PATCH_DOCUMENTS,
+        path: &["layers", "*", "paramMods", "intensity"],
+        default: || Value::Array(vec![Value::Null; 2]),
     },
     AddedKey {
         kinds: PATCH_DOCUMENTS,
@@ -370,7 +382,8 @@ mod tests {
             "runtimeConfig": { "midi": {}, "layers": [{ "link": stamped }, { "link": stamped }] }
         });
         let link = json!({
-            "delayStamps": [], "delayStampTiles": [], "scanLanes": "poly", "seeded": false
+            "delayStamps": [], "delayStampTiles": [], "scanLanes": "poly", "seeded": false,
+            "intensity": super::super::link_payload::intensity_payload(&Default::default())
         });
         assert_eq!(
             with_added_keys(&patch),

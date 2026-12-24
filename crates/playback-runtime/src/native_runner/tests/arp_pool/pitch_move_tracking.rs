@@ -23,6 +23,7 @@ fn tile_pitch(runner: &NativeRunner, (x, y): (usize, usize)) -> u8 {
         y,
         degree: platform_core::compute_degree(GRID_WIDTH, GRID_HEIGHT, x, y, &profile),
         kind: platform_core::TileTriggerKind::Activate,
+        intensity: platform_core::DEFAULT_TILE_INTENSITY,
     };
     let mapping = runner.mapping_config_for_layer(0);
     match platform_core::map_intents_to_musical_events(&[intent], &mapping).events[..] {

@@ -60,6 +60,7 @@ fn pluck_transposed_held_notes_keep_internal_slot_and_mixer_route() {
         y: 3,
         degree: 0,
         kind: platform_core::TileTriggerKind::Activate,
+        intensity: platform_core::DEFAULT_TILE_INTENSITY,
     };
     let mut held = crate::native_runner::held_keys::HeldKeys::default();
     let note_on = route_tile_events(

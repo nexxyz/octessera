@@ -170,6 +170,7 @@ impl BehaviorWorld for PongState {
             },
             trigger_types: Some(state.trigger_types.clone()),
             tile_colors: Some(colors),
+            tile_intensities: None,
         }
     }
 

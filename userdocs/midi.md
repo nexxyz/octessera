@@ -64,8 +64,10 @@ A keyboard's MIDI channel picks the layer: channel 1 plays L1, up to channel 8
 for L8, each on that layer's **Live Inst**. Channels 9 to 16 are ignored, so a
 keyboard sending drums on channel 10 won't wander in by accident.
 
-- Keys sound the moment you hit them, with your velocity, shaped by Vel Curve
-  and Vel Scale like any other note. The key you play is the note you hear:
+- Keys sound the moment you hit them, with your velocity as the layer's
+  [Intensity](link.md#intensity-how-hard-a-tile-plays) (out of the box that is
+  your velocity, untouched), shaped by Vel Curve and Vel Scale like any other
+  note. The key you play is the note you hear:
   the layer's scale and pitch steps stay out of it.
 - The layer's Arp joins in while you hold a key, and the Retrig of the Delay
   Stamp on the tile your note maps to repeats it. Delay Stamps never make a
@@ -143,7 +145,7 @@ proportion (against 96, capped at 127, so from about Velocity 102 up a High
 stamp already sends the maximum), with **Vel Scale** and **Vel Curve** having the last word, just
 like the internal instruments. Binding **Velocity** to an LFO or Aux works
 too. Keys passed on with **Notes Thru** keep the velocity you played them with
-(Vel Scale still applies). A slot sends
+(the layer's Intensity and Vel Scale still apply). A slot sends
 nothing until both **Enabled** and `System > MIDI > MIDI Active` are on, and
 MIDI never passes through the internal effects. Two slots on one channel share
 the synth on the other end, so give each slot its own channel if their notes

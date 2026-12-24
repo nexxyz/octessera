@@ -8,6 +8,7 @@ pub(crate) fn synth_and_sampler_events_route_to_audio_while_midi_routes_to_midi(
         y: 0,
         degree: 0,
         kind: platform_core::TileTriggerKind::Activate,
+        intensity: platform_core::DEFAULT_TILE_INTENSITY,
     };
 
     for kind in ["synth", "sampler"] {

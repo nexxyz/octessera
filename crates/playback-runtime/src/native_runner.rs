@@ -272,7 +272,8 @@ pub use snapshot::scene::{
 };
 pub(crate) use state_instrument_types::{NativeInstrumentSlot, NativeSampleBrowser};
 pub(crate) use state_link::{
-    LaneCurve, NativeLinkArp, NativeLinkAxis, NativeLinkEvent, NativeLinkLayer, NativeValueLane,
+    LaneCurve, NativeLinkArp, NativeLinkAxis, NativeLinkEvent, NativeLinkIntensity,
+    NativeLinkLayer, NativeValueLane, MAX_INTENSITY_AMOUNT_PCT,
 };
 pub(crate) use state_types::NativeFxBus;
 pub(crate) use synth_config::cutoff_hz_to_display;

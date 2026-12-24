@@ -211,6 +211,7 @@ fn a_drum_key_up_ends_only_its_own_pad() {
                     y: 2,
                     degree: 0,
                     kind: platform_core::TileTriggerKind::Activate,
+                    intensity: platform_core::DEFAULT_TILE_INTENSITY,
                 })],
                 transpose_offset: 0,
             },

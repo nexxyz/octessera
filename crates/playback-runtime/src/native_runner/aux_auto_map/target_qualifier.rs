@@ -46,13 +46,14 @@ fn target_qualifier(key: &str, label: &str) -> Option<String> {
     Some(qualifier.into())
 }
 
-/// A Link X or Y lane row names its axis, and its lane unless the label is the lane's own name
-/// (the lane's switch): `X Bend`, `Y Vel From`.
+/// A Link X, Y or Intensity row names its group, and its lane unless the label is the lane's own
+/// name (the lane's switch): `X Bend`, `Y Vel From`, `Int Amount`.
 fn link_lane_qualifier(parts: &[&str], label: &str) -> Option<String> {
     let at = parts.iter().position(|part| *part == "link")?;
     let axis = match *parts.get(at + 1)? {
         "x" => "X",
         "y" => "Y",
+        "intensity" => "Int",
         _ => return None,
     };
     let (lane, lane_label) = match *parts.get(at + 2)? {
@@ -90,6 +91,12 @@ fn sibling_rows_name_the_part_they_sit_in() {
         ),
         ("layers.0.link.y.velocity.from", "From", "Y Vel From"),
         ("layers.0.link.x.bend.enabled", "Bend", "X Bend"),
+        (
+            "layers.0.link.intensity.filterCutoff.to",
+            "To",
+            "Int Cutoff To",
+        ),
+        ("layers.0.link.intensity.amountPct", "Amount", "Int Amount"),
         ("layers.0.link.arp.mode", "Mode", "Arp Mode"),
         ("layers.0.link.arp.length", "Length", "Arp Length"),
         ("instruments.0.synth.filter.cutoffHz", "Cutoff", "Cutoff"),

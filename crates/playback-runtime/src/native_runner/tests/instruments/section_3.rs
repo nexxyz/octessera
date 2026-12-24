@@ -20,12 +20,14 @@ pub(crate) fn sampler_assignment_remaps_note_off_and_suppresses_unmapped_notes()
         y: 3,
         degree: 0,
         kind: platform_core::TileTriggerKind::Deactivate,
+        intensity: platform_core::DEFAULT_TILE_INTENSITY,
     };
     let unmapped_intent = TileTriggerIntent {
         x: 1,
         y: 1,
         degree: 0,
         kind: platform_core::TileTriggerKind::Activate,
+        intensity: platform_core::DEFAULT_TILE_INTENSITY,
     };
 
     let mut held = crate::native_runner::held_keys::HeldKeys::default();

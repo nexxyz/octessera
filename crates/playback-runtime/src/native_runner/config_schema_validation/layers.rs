@@ -12,6 +12,7 @@ use crate::native_runner::link_arp_pattern::PATTERN_STEPS;
 use crate::native_runner::trigger_probability::TileProbability;
 use crate::native_runner::{
     ArpDegrees, ArpDirection, NoteMode, StepVariant, GRID_HEIGHT, GRID_WIDTH,
+    MAX_INTENSITY_AMOUNT_PCT,
 };
 use crate::native_runner::{
     ArpMode, ArpSpeed, ArpTiming, LaneCurve, ScanAxis, ScanDirection, ScanLanes, ScanMode,
@@ -157,6 +158,9 @@ fn validate_link(link: &Map<String, Value>, path: &str) -> Result<(), String> {
             validate_axis(axis_value, &format!("{path}.{axis}"))?;
         }
     }
+    if let Some(intensity) = object_field(link, "intensity", path)? {
+        validate_intensity(intensity, &format!("{path}.intensity"))?;
+    }
     Ok(())
 }
 
@@ -252,13 +256,32 @@ fn validate_note_stamps(pitch: &Map<String, Value>, path: &str) -> Result<(), St
 }
 
 fn validate_axis(axis: &Map<String, Value>, path: &str) -> Result<(), String> {
+    validate_lanes(axis, path, |lane, lane_path| {
+        signed_field(lane, "gridOffset", lane_path, -7, 7)
+    })
+}
+
+fn validate_intensity(intensity: &Map<String, Value>, path: &str) -> Result<(), String> {
+    let max_amount = u64::from(MAX_INTENSITY_AMOUNT_PCT);
+    unsigned_field(intensity, "amountPct", path, 0, max_amount)?;
+    signed_field(intensity, "offset", path, -127, 127)?;
+    validate_lanes(intensity, path, |_, _| Ok(()))
+}
+
+/// The Velocity, Filter Cutoff, Filter Res and Bend lanes under `path`, each with what `more`
+/// checks besides the fields every lane has.
+fn validate_lanes(
+    lanes: &Map<String, Value>,
+    path: &str,
+    more: impl Fn(&Map<String, Value>, &str) -> Result<(), String>,
+) -> Result<(), String> {
     for key in ["velocity", "filterCutoff", "filterResonance", "bend"] {
-        if let Some(lane) = object_field(axis, key, path)? {
+        if let Some(lane) = object_field(lanes, key, path)? {
             let lane_path = format!("{path}.{key}");
             bool_field(lane, "enabled", &lane_path)?;
             unsigned_field(lane, "from", &lane_path, 0, 127)?;
             unsigned_field(lane, "to", &lane_path, 0, 127)?;
-            signed_field(lane, "gridOffset", &lane_path, -7, 7)?;
+            more(lane, &lane_path)?;
             enum_field(
                 lane,
                 "curve",

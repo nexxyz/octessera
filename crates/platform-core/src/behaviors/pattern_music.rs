@@ -208,6 +208,7 @@ pub fn pattern_render_model(state: &PatternBehaviorState) -> BehaviorRenderModel
         palette: Default::default(),
         trigger_types: Some(state.trigger_types.clone()),
         tile_colors: None,
+        tile_intensities: None,
     }
 }
 

@@ -1,17 +1,22 @@
 use platform_core::LAYER_COUNT;
 
 const AXIS_SLOT_COUNT: usize = 2;
+const LAYER_XY_SOURCE_COUNT: usize = AXIS_SLOT_COUNT * 2;
 const GLOBAL_LFO_SOURCE_COUNT: usize = 8;
 const MIDI_CC_SOURCE_COUNT: usize = 8;
-const GLOBAL_LFO_BASE: usize = LAYER_COUNT * AXIS_SLOT_COUNT * 2 + 2;
+const PLAY_XY_BASE: usize = LAYER_COUNT * LAYER_XY_SOURCE_COUNT;
+const GLOBAL_LFO_BASE: usize = PLAY_XY_BASE + 2;
 const MIDI_CC_BASE: usize = GLOBAL_LFO_BASE + GLOBAL_LFO_SOURCE_COUNT;
+// The Intensity slots came after the others, so they follow them and move no older source.
+const LAYER_INTENSITY_BASE: usize = MIDI_CC_BASE + MIDI_CC_SOURCE_COUNT;
 
 platform_core::wire_name_enum! {
-    /// What a layer's mapping slot follows: its tile's column or its row.
+    /// What a layer's mapping slot follows: its tile's column, its row, or its intensity.
     #[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
     pub(crate) enum ModulationAxis {
         X => "x",
         Y => "y",
+        Intensity => "intensity",
     }
 }
 
@@ -28,7 +33,7 @@ pub(crate) enum ModulationSourceError {
 
 impl ModulationSourceId {
     #[cfg(test)]
-    pub(crate) const COUNT: usize = MIDI_CC_BASE + MIDI_CC_SOURCE_COUNT;
+    pub(crate) const COUNT: usize = LAYER_INTENSITY_BASE + LAYER_COUNT * AXIS_SLOT_COUNT;
 
     pub(crate) fn layer_axis(
         layer_index: usize,
@@ -41,11 +46,12 @@ impl ModulationSourceId {
         if slot >= AXIS_SLOT_COUNT {
             return Err(ModulationSourceError::AxisSlot);
         }
-        let axis_offset = match axis {
-            ModulationAxis::X => 0,
-            ModulationAxis::Y => AXIS_SLOT_COUNT,
-        };
-        Ok(Self(layer_index * AXIS_SLOT_COUNT * 2 + axis_offset + slot))
+        Ok(Self(match axis {
+            ModulationAxis::Intensity => {
+                LAYER_INTENSITY_BASE + layer_index * AXIS_SLOT_COUNT + slot
+            }
+            _ => layer_index * LAYER_XY_SOURCE_COUNT + AXIS_SLOT_COUNT * axis as usize + slot,
+        }))
     }
 
     pub(crate) fn global_lfo(slot: usize) -> Result<Self, ModulationSourceError> {
@@ -63,11 +69,11 @@ impl ModulationSourceId {
     }
 
     pub(crate) const fn play_x() -> Self {
-        Self(LAYER_COUNT * AXIS_SLOT_COUNT * 2)
+        Self(PLAY_XY_BASE)
     }
 
     pub(crate) const fn play_y() -> Self {
-        Self(LAYER_COUNT * AXIS_SLOT_COUNT * 2 + 1)
+        Self(PLAY_XY_BASE + 1)
     }
 
     pub(crate) fn is_global_lfo(self) -> bool {
@@ -93,14 +99,18 @@ impl ModulationSourceId {
 
     #[cfg(test)]
     pub(crate) fn label(self) -> String {
-        if self.0 < LAYER_COUNT * AXIS_SLOT_COUNT * 2 {
-            let layer_index = self.0 / (AXIS_SLOT_COUNT * 2);
-            let axis_slot = self.0 % (AXIS_SLOT_COUNT * 2);
-            let axis = if axis_slot < AXIS_SLOT_COUNT {
-                'X'
-            } else {
-                'Y'
-            };
+        if self.0 >= LAYER_INTENSITY_BASE {
+            let index = self.0 - LAYER_INTENSITY_BASE;
+            return format!(
+                "L{} I{}",
+                index / AXIS_SLOT_COUNT + 1,
+                index % AXIS_SLOT_COUNT + 1
+            );
+        }
+        if self.0 < PLAY_XY_BASE {
+            let layer_index = self.0 / LAYER_XY_SOURCE_COUNT;
+            let axis_slot = self.0 % LAYER_XY_SOURCE_COUNT;
+            let axis = ["X", "Y"][axis_slot / AXIS_SLOT_COUNT];
             return format!(
                 "L{} {}{}",
                 layer_index + 1,
@@ -108,7 +118,7 @@ impl ModulationSourceId {
                 axis_slot % AXIS_SLOT_COUNT + 1
             );
         }
-        match self.0 - LAYER_COUNT * AXIS_SLOT_COUNT * 2 {
+        match self.0 - PLAY_XY_BASE {
             0 => "Play X".into(),
             1 => "Play Y".into(),
             _ if self.is_global_lfo() => format!("LFO{}", self.0 - GLOBAL_LFO_BASE + 1),
@@ -126,6 +136,8 @@ mod tests {
         let sources = ModulationSourceId::all();
         assert_eq!(sources.len(), ModulationSourceId::COUNT);
         assert_eq!(sources[0].label(), "L1 X1");
+        assert_eq!(sources[3].label(), "L1 Y2");
+        assert_eq!(sources[4].label(), "L2 X1");
         assert_eq!(sources[31].label(), "L8 Y2");
         assert_eq!(sources[32].label(), "Play X");
         assert_eq!(sources[33].label(), "Play Y");
@@ -133,8 +145,12 @@ mod tests {
         assert_eq!(sources[41].label(), "LFO8");
         assert_eq!(sources[42].label(), "CC1");
         assert_eq!(sources[49].label(), "CC8");
+        assert_eq!(sources[50].label(), "L1 I1");
+        assert_eq!(sources[51].label(), "L1 I2");
+        assert_eq!(sources[65].label(), "L8 I2");
         assert!(!sources[42].is_global_lfo());
         assert!(sources[41].is_global_lfo());
+        assert!(!sources[50].is_global_lfo());
         for (index, source) in sources.into_iter().enumerate() {
             assert_eq!(source.stable_index(), index);
             assert_eq!(ModulationSourceId::from_stable_index(index), Some(source));

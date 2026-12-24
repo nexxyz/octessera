@@ -40,6 +40,7 @@ impl BehaviorWorld for NoneState {
             },
             trigger_types: None,
             tile_colors: None,
+            tile_intensities: None,
         }
     }
 

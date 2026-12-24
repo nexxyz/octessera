@@ -1,7 +1,7 @@
 use crate::native_runner::{NativeLinkAxis, NativeLinkLayer};
 
 use super::link_arp::arp_group;
-use super::link_axis::axis_group;
+use super::link_axis::{axis_group, intensity_group};
 use super::link_delay_stamps::delay_stamps_group;
 use super::link_sections::{
     events_group, global_link_lfos_group, scanning_group, trigger_probability_group,
@@ -44,6 +44,7 @@ pub(super) fn link_layer_group(
                 config,
                 &sense.y,
             ),
+            intensity_group_with_param_mods(index, &prefix, config, sense),
             arp_group(index, &sense.arp, false),
             bool_item("Seeded", format!("{prefix}.seeded"), sense.seeded),
         ],
@@ -88,6 +89,18 @@ fn axis_group_with_param_mods(
     item
 }
 
+fn intensity_group_with_param_mods(
+    layer_index: usize,
+    prefix: &str,
+    config: &NativeMenuConfig,
+    sense: &NativeLinkLayer,
+) -> NativeMenuItem {
+    let mut item = intensity_group(&format!("{prefix}.intensity"), &sense.intensity);
+    item.children
+        .extend(param_mod_axis_children(layer_index, "intensity", config));
+    item
+}
+
 fn param_mod_axis_children(
     layer_index: usize,
     axis: &str,
@@ -99,11 +112,12 @@ fn param_mod_axis_children(
         .get(layer_index)
         .cloned()
         .unwrap_or_default();
-    let (slot1, slot2) = if axis == "x" {
-        (bindings.x[0].as_ref(), bindings.x[1].as_ref())
-    } else {
-        (bindings.y[0].as_ref(), bindings.y[1].as_ref())
+    let slots = match axis {
+        "x" => &bindings.x,
+        "y" => &bindings.y,
+        _ => &bindings.intensity,
     };
+    let (slot1, slot2) = (slots[0].as_ref(), slots[1].as_ref());
     vec![
         parameter_picker_group("Slot 1", format!("param:{layer_index}:{axis}:0"), slot1),
         bool_item(

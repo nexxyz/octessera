@@ -11,7 +11,7 @@ use super::click_picker::{
     is_behavior_action_row_key, name_click_pickers_from_menu, show_click_binding, ClickPickerSlot,
 };
 use super::link::{link_instrument_options, link_mappings_mut};
-use super::link_axis::axis_group;
+use super::link_axis::{axis_group, intensity_group};
 use super::link_sections::scanning_group;
 use super::model_root::{instrument_item, instrument_item_label};
 use super::model_search::{
@@ -297,13 +297,17 @@ impl NativeMenuModel {
         self.keep_open_path(&open_path);
     }
 
-    /// Shows or hides an axis group's lane rows after their `Enabled` changes.
+    /// Shows or hides an axis or Intensity group's lane rows after their `Enabled` changes.
     pub fn show_link_axis_rows(&mut self, layer_index: usize, sense: &NativeLinkLayer) {
         let open_path = self.open_path_rows();
         let prefix = format!("layers.{layer_index}.link");
-        for (axis, config) in [("x", &sense.x), ("y", &sense.y)] {
-            let rows = axis_group(&format!("{prefix}.{axis}"), "", config);
-            for group in &rows.children {
+        let groups = [
+            axis_group(&format!("{prefix}.x"), "", &sense.x),
+            axis_group(&format!("{prefix}.y"), "", &sense.y),
+            intensity_group(&format!("{prefix}.intensity"), &sense.intensity),
+        ];
+        for rows in &groups {
+            for group in rows.children.iter().filter(|row| !row.children.is_empty()) {
                 if let Some(enabled) = group.children.first().and_then(|row| row.key.as_deref()) {
                     replace_group_children_containing_direct_key(
                         &mut self.root,

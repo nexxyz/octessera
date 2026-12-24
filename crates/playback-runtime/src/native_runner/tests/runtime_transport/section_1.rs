@@ -263,6 +263,7 @@ pub(crate) fn an_event_routed_while_paused_plays_at_once_and_a_single_step_finds
                     y: 3,
                     degree: 0,
                     kind: platform_core::TileTriggerKind::Activate,
+                    intensity: platform_core::DEFAULT_TILE_INTENSITY,
                 })],
                 transpose_offset: 0,
             },

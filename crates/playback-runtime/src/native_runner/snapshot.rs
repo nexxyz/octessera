@@ -225,6 +225,7 @@ mod tests {
             palette: Default::default(),
             trigger_types: None,
             tile_colors: None,
+            tile_intensities: None,
         };
         let (rgb, active) = super::hdmi_frame_from_model(&model);
         assert_eq!(rgb.len(), tiles * 3);

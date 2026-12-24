@@ -2123,6 +2123,10 @@
         "autoName": true,
         "name": "life",
         "paramMods": {
+          "intensity": [
+            null,
+            null
+          ],
           "x": [
             null,
             null
@@ -2501,7 +2505,35 @@
             }
           },
           "seeded": false,
-          "scanLanes": "poly"
+          "scanLanes": "poly",
+          "intensity": {
+            "amountPct": 100,
+            "bend": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 32,
+              "to": 96
+            },
+            "filterCutoff": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 20,
+              "to": 127
+            },
+            "filterResonance": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 10,
+              "to": 90
+            },
+            "offset": 0,
+            "velocity": {
+              "curve": "linear",
+              "enabled": true,
+              "from": 0,
+              "to": 127
+            }
+          }
         },
         "build": {
           "life": {},
@@ -3097,10 +3129,42 @@
               "to": 127
             }
           },
-          "scanLanes": "poly"
+          "scanLanes": "poly",
+          "intensity": {
+            "amountPct": 100,
+            "bend": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 32,
+              "to": 96
+            },
+            "filterCutoff": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 20,
+              "to": 127
+            },
+            "filterResonance": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 10,
+              "to": 90
+            },
+            "offset": 0,
+            "velocity": {
+              "curve": "linear",
+              "enabled": true,
+              "from": 0,
+              "to": 127
+            }
+          }
         },
         "name": "sequencer",
         "paramMods": {
+          "intensity": [
+            null,
+            null
+          ],
           "x": [
             null,
             null
@@ -3603,10 +3667,42 @@
               "to": 127
             }
           },
-          "scanLanes": "poly"
+          "scanLanes": "poly",
+          "intensity": {
+            "amountPct": 100,
+            "bend": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 32,
+              "to": 96
+            },
+            "filterCutoff": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 20,
+              "to": 127
+            },
+            "filterResonance": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 10,
+              "to": 90
+            },
+            "offset": 0,
+            "velocity": {
+              "curve": "linear",
+              "enabled": true,
+              "from": 0,
+              "to": 127
+            }
+          }
         },
         "name": "looper",
         "paramMods": {
+          "intensity": [
+            null,
+            null
+          ],
           "x": [
             null,
             null
@@ -4064,10 +4160,42 @@
               "to": 127
             }
           },
-          "scanLanes": "poly"
+          "scanLanes": "poly",
+          "intensity": {
+            "amountPct": 100,
+            "bend": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 32,
+              "to": 96
+            },
+            "filterCutoff": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 20,
+              "to": 127
+            },
+            "filterResonance": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 10,
+              "to": 90
+            },
+            "offset": 0,
+            "velocity": {
+              "curve": "linear",
+              "enabled": true,
+              "from": 0,
+              "to": 127
+            }
+          }
         },
         "name": "sequencer",
         "paramMods": {
+          "intensity": [
+            null,
+            null
+          ],
           "x": [
             null,
             null
@@ -4596,10 +4724,42 @@
               "to": 127
             }
           },
-          "scanLanes": "poly"
+          "scanLanes": "poly",
+          "intensity": {
+            "amountPct": 100,
+            "bend": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 32,
+              "to": 96
+            },
+            "filterCutoff": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 20,
+              "to": 127
+            },
+            "filterResonance": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 10,
+              "to": 90
+            },
+            "offset": 0,
+            "velocity": {
+              "curve": "linear",
+              "enabled": true,
+              "from": 0,
+              "to": 127
+            }
+          }
         },
         "name": "twinkle",
         "paramMods": {
+          "intensity": [
+            null,
+            null
+          ],
           "x": [
             null,
             null
@@ -5126,10 +5286,42 @@
               "to": 127
             }
           },
-          "scanLanes": "poly"
+          "scanLanes": "poly",
+          "intensity": {
+            "amountPct": 100,
+            "bend": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 32,
+              "to": 96
+            },
+            "filterCutoff": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 20,
+              "to": 127
+            },
+            "filterResonance": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 10,
+              "to": 90
+            },
+            "offset": 0,
+            "velocity": {
+              "curve": "linear",
+              "enabled": true,
+              "from": 0,
+              "to": 127
+            }
+          }
         },
         "name": "raindrops",
         "paramMods": {
+          "intensity": [
+            null,
+            null
+          ],
           "x": [
             null,
             null
@@ -5515,10 +5707,42 @@
               "to": 127
             }
           },
-          "scanLanes": "poly"
+          "scanLanes": "poly",
+          "intensity": {
+            "amountPct": 100,
+            "bend": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 32,
+              "to": 96
+            },
+            "filterCutoff": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 20,
+              "to": 127
+            },
+            "filterResonance": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 10,
+              "to": 90
+            },
+            "offset": 0,
+            "velocity": {
+              "curve": "linear",
+              "enabled": true,
+              "from": 0,
+              "to": 127
+            }
+          }
         },
         "name": "none",
         "paramMods": {
+          "intensity": [
+            null,
+            null
+          ],
           "x": [
             null,
             null
@@ -5904,10 +6128,42 @@
               "to": 127
             }
           },
-          "scanLanes": "poly"
+          "scanLanes": "poly",
+          "intensity": {
+            "amountPct": 100,
+            "bend": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 32,
+              "to": 96
+            },
+            "filterCutoff": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 20,
+              "to": 127
+            },
+            "filterResonance": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 10,
+              "to": 90
+            },
+            "offset": 0,
+            "velocity": {
+              "curve": "linear",
+              "enabled": true,
+              "from": 0,
+              "to": 127
+            }
+          }
         },
         "name": "none",
         "paramMods": {
+          "intensity": [
+            null,
+            null
+          ],
           "x": [
             null,
             null

@@ -156,6 +156,7 @@ pub(crate) fn param_mod_binding_updates_native_runtime_config() {
         y: 0,
         degree: 0,
         kind: platform_core::TileTriggerKind::Activate,
+        intensity: platform_core::DEFAULT_TILE_INTENSITY,
     }];
 
     runner.apply_runtime_modulation(&intents, 0);

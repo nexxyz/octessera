@@ -56,6 +56,34 @@ pub struct MappingConfig {
     /// Shared, so a mapping rebuilt with the same stamps copies none.
     #[serde(skip)]
     pub note_stamps: Option<Arc<[Option<StampedNote>]>>,
+    /// The layer's Intensity Amount and Offset, which turn a tile's intensity into the one its
+    /// events carry on.
+    #[serde(skip)]
+    pub intensity: IntensityScale,
+}
+
+/// A layer's Intensity Amount, in percent, and Offset.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct IntensityScale {
+    pub amount_pct: u8,
+    pub offset: i32,
+}
+
+impl Default for IntensityScale {
+    fn default() -> Self {
+        Self {
+            amount_pct: 100,
+            offset: 0,
+        }
+    }
+}
+
+impl IntensityScale {
+    /// `intensity` scaled by Amount and moved by Offset, inside 0..127.
+    pub fn level(&self, intensity: u8) -> u8 {
+        let scaled = (u32::from(intensity) * u32::from(self.amount_pct) + 50) / 100;
+        (scaled as i32 + self.offset).clamp(0, 127) as u8
+    }
 }
 
 /// A tile's stamped note, with the velocity it plays at; None plays the trigger's velocity.
@@ -100,6 +128,7 @@ pub fn default_mapping_config() -> MappingConfig {
             velocity: 96,
         },
         note_stamps: None,
+        intensity: IntensityScale::default(),
     }
 }
 
@@ -116,6 +145,10 @@ pub fn map_intents_to_musical_events(
     } = &mut result;
     let mut scale = None;
     for intent in intents {
+        let intent = &TileTriggerIntent {
+            intensity: config.intensity.level(intent.intensity),
+            ..intent.clone()
+        };
         let target = sanitize_target(target_for_kind(intent.kind, config));
         let (note, velocity) = match &config.note_stamps {
             Some(stamps) => match stamps
@@ -149,6 +182,15 @@ pub fn map_intents_to_musical_events(
         match target.action {
             TriggerAction::None => continue,
             TriggerAction::NoteOff => {
+                events.push(MusicalEvent::NoteOff {
+                    channel: target.channel,
+                    note: note as u8,
+                });
+                event_intents.push(intent.clone());
+            }
+            // As a MIDI note-on at velocity 0, a note-on at intensity 0 is a note-off, which
+            // the tile's note count plays only while the tile has a note sounding.
+            TriggerAction::NoteOn if intent.intensity == 0 => {
                 events.push(MusicalEvent::NoteOff {
                     channel: target.channel,
                     note: note as u8,
@@ -238,6 +280,7 @@ fn validate_config(config: &MappingConfig) -> MappingConfig {
         deactivate: sanitize_target(&config.deactivate),
         stable: sanitize_target(&config.stable),
         note_stamps: None,
+        intensity: config.intensity,
     }
 }
 

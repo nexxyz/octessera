@@ -162,6 +162,33 @@ whole with one note, or a held note can ring on.
 A `boids` flock drifting right can open a filter while a `wave` on another
 layer makes the delay bloom.
 
+### Intensity: how hard a tile plays
+
+Every tile a behavior lights also has an **intensity**, from 0 to 127: how
+hard it means it. Link reads it whenever it makes an event (a step, a scan
+crossing, a Hold repeat, your finger on a tile) and hands it to the layer's
+**Intensity** group. Behaviors that don't have an opinion yet play every tile
+at 96, which is exactly as loud as notes always were, so nothing changes until
+something starts leaning on it. A MIDI keyboard on Notes In brings its own
+intensity: how hard you hit the key.
+
+- **Amount** scales the intensity (100% leaves it alone, 200% doubles the
+  accents) and **Offset** adds to it afterwards. Both are mappable, so an Aux
+  encoder or an LFO can push a whole layer harder or rein it in while it plays.
+- **Velocity**, **Filter Cutoff**, **Filter Res** and **Bend** work like the X
+  and Y lanes, with **From**, **To** and **Curve**, just driven by intensity
+  instead of position (so no Grid Offs). **Velocity** comes switched on, from
+  0 to 127: the intensity *is* the velocity. Switch on **Filter Cutoff** and
+  the hard tiles get brighter too, or keyboard velocity opens the filter.
+- **Slot 1** and **Slot 2** let intensity drive any mappable parameter, each
+  with its own **Invert**, like the X and Y Slots. They follow the loudest tile
+  of each step, so the accent gets the filter sweep.
+
+Turn Offset far enough down and a tile's intensity hits 0. That works the way
+MIDI does it: a note-on at velocity 0 is a note-off, so the tile plays nothing,
+and if its own note is still ringing (a Hold repeat, say) it ends that one. Handy for thinning a layer out with one
+knob. A stamped **Tile Level** still wins over intensity for its tile.
+
 ### Delay Stamps: a little echo, tile by tile
 
 **Delay Stamps** are four rubber stamps for time. Each holds a **Delay** and a

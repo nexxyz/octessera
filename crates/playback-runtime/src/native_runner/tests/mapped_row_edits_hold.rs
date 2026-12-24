@@ -17,7 +17,13 @@ fn map_every_slot(runner: &mut NativeRunner) {
         mapping.target = Some(volume_binding());
     }
     for layer in &mut runner.layers {
-        for slot in layer.param_mods.x.iter_mut().chain(&mut layer.param_mods.y) {
+        let mods = &mut layer.param_mods;
+        for slot in mods
+            .x
+            .iter_mut()
+            .chain(&mut mods.y)
+            .chain(&mut mods.intensity)
+        {
             *slot = Some(volume_binding());
         }
     }

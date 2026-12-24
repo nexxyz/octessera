@@ -52,6 +52,7 @@ pub(super) fn modulate_to_max(
             y: 0,
             degree: 0,
             kind: platform_core::TileTriggerKind::Activate,
+            intensity: platform_core::DEFAULT_TILE_INTENSITY,
         }],
         0,
     );

@@ -85,7 +85,10 @@ fn canonicalize_help_key(key: &str) -> String {
             if part.chars().all(|ch| ch.is_ascii_digit())
                 && !(index >= 4
                     && parts.get(index - 2) == Some(&"paramMods")
-                    && matches!(parts.get(index - 1), Some(&"x") | Some(&"y")))
+                    && matches!(
+                        parts.get(index - 1),
+                        Some(&"x") | Some(&"y") | Some(&"intensity")
+                    ))
             {
                 "*"
             } else {

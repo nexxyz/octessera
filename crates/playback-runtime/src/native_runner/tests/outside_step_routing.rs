@@ -14,6 +14,7 @@ pub(in crate::native_runner) fn layer_event(
         y,
         degree: platform_core::compute_degree(GRID_WIDTH, GRID_HEIGHT, x, y, &profile),
         kind,
+        intensity: platform_core::DEFAULT_TILE_INTENSITY,
     };
     let mapping = runner.mapping_config_for_layer(layer);
     let mapped = platform_core::map_intents_to_musical_events(&[intent], &mapping);

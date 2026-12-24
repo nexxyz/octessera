@@ -142,6 +142,7 @@ pub(crate) fn multi_target_grid_modulation_aggregates_revision_and_deferred_auto
             y: 7,
             degree: 0,
             kind: platform_core::TileTriggerKind::Activate,
+            intensity: platform_core::DEFAULT_TILE_INTENSITY,
         }],
         0,
     );
@@ -231,6 +232,7 @@ pub(crate) fn global_sound_and_note_behavior_modulation_syncs_engine_once() {
             y: 0,
             degree: 0,
             kind: platform_core::TileTriggerKind::Activate,
+            intensity: platform_core::DEFAULT_TILE_INTENSITY,
         }],
         0,
     );
@@ -264,6 +266,7 @@ pub(crate) fn mapped_note_behavior_change_resends_the_sampler_slot_both_ways() {
                 y: 0,
                 degree: 0,
                 kind: platform_core::TileTriggerKind::Activate,
+                intensity: platform_core::DEFAULT_TILE_INTENSITY,
             }],
             0,
         );
@@ -313,6 +316,7 @@ pub(crate) fn active_link_modulation_refreshes_mapping_before_next_event() {
             y: 0,
             degree: 0,
             kind: platform_core::TileTriggerKind::Activate,
+            intensity: platform_core::DEFAULT_TILE_INTENSITY,
         }],
         0,
     );

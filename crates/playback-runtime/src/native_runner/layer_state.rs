@@ -36,6 +36,7 @@ impl NativeRunner {
         mapping.column_step_degrees = sense.x.pitch_steps;
         mapping.row_step_degrees = sense.y.pitch_steps;
         mapping.range_mode = sense.out_of_range;
+        mapping.intensity = sense.intensity.scale();
         mapping.scale = platform_core::expand_note_set(&sense.scale, &sense.root)
             .expect("validated note set and root");
         mapping.activate = trigger_target(sense.activate.slot, sense.activate.action);

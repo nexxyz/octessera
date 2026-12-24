@@ -49,6 +49,7 @@ pub(super) fn param_mods_from_payload(payload: &Value) -> NativeParamMods {
     NativeParamMods {
         x: param_axis_bindings_from_payload(payload.get("x")),
         y: param_axis_bindings_from_payload(payload.get("y")),
+        intensity: param_axis_bindings_from_payload(payload.get("intensity")),
     }
 }
 

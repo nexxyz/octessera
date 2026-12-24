@@ -8,6 +8,7 @@ fn intent(x: usize, y: usize) -> platform_core::TileTriggerIntent {
         y,
         degree: 0,
         kind: platform_core::TileTriggerKind::Activate,
+        intensity: platform_core::DEFAULT_TILE_INTENSITY,
     }
 }
 

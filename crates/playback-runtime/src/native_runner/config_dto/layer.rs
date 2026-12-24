@@ -101,6 +101,8 @@ pub struct LinkDto {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(in crate::native_runner) y: Option<AxisDto>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub(in crate::native_runner) intensity: Option<IntensityDto>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub(in crate::native_runner) arp: Option<ArpDto>,
 }
 
@@ -183,6 +185,23 @@ pub struct NoteStampDto {
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AxisDto {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(in crate::native_runner) velocity: Option<ValueLaneDto>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(in crate::native_runner) filter_cutoff: Option<ValueLaneDto>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(in crate::native_runner) filter_resonance: Option<ValueLaneDto>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(in crate::native_runner) bend: Option<ValueLaneDto>,
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct IntensityDto {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(in crate::native_runner) amount_pct: Option<u8>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(in crate::native_runner) offset: Option<i32>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(in crate::native_runner) velocity: Option<ValueLaneDto>,
     #[serde(skip_serializing_if = "Option::is_none")]

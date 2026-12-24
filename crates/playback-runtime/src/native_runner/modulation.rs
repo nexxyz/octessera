@@ -44,6 +44,19 @@ impl NativeRunner {
             .get(layer_index)
             .map(|layer| layer.param_mods.clone())
         {
+            // The Intensity Slots follow the step's loudest event, so an accent wins the step.
+            let loudest = intents
+                .iter()
+                .filter(|intent| {
+                    matches!(
+                        intent.kind,
+                        platform_core::TileTriggerKind::Activate
+                            | platform_core::TileTriggerKind::Stable
+                    )
+                })
+                .map(|intent| intent.intensity)
+                .max()
+                .or_else(|| intent.map(|intent| intent.intensity));
             for (axis, bindings, size, coordinate) in [
                 (
                     ModulationAxis::X,
@@ -56,6 +69,12 @@ impl NativeRunner {
                     param_mods.y,
                     GRID_HEIGHT,
                     intent.map(|value| value.y),
+                ),
+                (
+                    ModulationAxis::Intensity,
+                    param_mods.intensity,
+                    128,
+                    loudest.map(usize::from),
                 ),
             ] {
                 for (slot, binding) in bindings.into_iter().enumerate() {

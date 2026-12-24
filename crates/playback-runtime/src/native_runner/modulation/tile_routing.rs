@@ -18,12 +18,13 @@ pub(in crate::native_runner) use intent_values::bend_lane_position;
 #[cfg(test)]
 pub(in crate::native_runner) use intent_values::value_from_lane;
 pub(in crate::native_runner) use intent_values::{
-    bend_share_from_intent, cc_events_from_intent, velocity_from_intent,
+    bend_share_from_intent, cc_events_from_intent, velocity_from_intent, LaneInput,
 };
+pub(in crate::native_runner) use lane_press::push_lane_controls;
+use lane_press::tile_press;
 pub(in crate::native_runner) use lane_press::{
     lane_controls, press_at_lanes, shape_press_velocity, shape_routed_velocities, LaneSource,
 };
-use lane_press::{push_lane_controls, tile_press};
 pub(in crate::native_runner) use routed_events::RoutedMusicalEvents;
 use tile_hits::velocity_against_base;
 pub(in crate::native_runner) use tile_hits::{
@@ -87,7 +88,8 @@ pub(in crate::native_runner) fn route_tile_events(
         // its turns instead.
         let arp_takes = sense.is_some_and(|sense| sense.arp.mode != ArpMode::None);
         if let Some(sense) = sense.filter(|_| press.is_some() && !arp_takes) {
-            push_lane_controls(&mut routed, instruments, intent, channel, sense);
+            let input = LaneInput::of_intent(intent);
+            push_lane_controls(&mut routed, instruments, input, channel, sense);
         }
         match *event {
             MusicalEvent::NoteOn { .. } => {

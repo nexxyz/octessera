@@ -69,6 +69,18 @@ Link
 │   │   ├── Slot 2: <target | (none)> (picker)
 │   │   └── Slot 2 Invert: [on | off]
 │   ├── Y Axis (group)                            ← same structure; picker targets param:N:y:slot, config keys y.*
+│   ├── Intensity (group)                         ← config keys intensity.*
+│   │   ├── Amount: [0..200] step 1 %             default 100; scales each event's intensity
+│   │   ├── Offset: [-127..127] step 1            default 0; added after Amount
+│   │   ├── Velocity (group)                      ← default on, From 0, To 127
+│   │   ├── Filter Cutoff (group)                 ← default From 20, To 127
+│   │   ├── Filter Res (group)                    ← default From 10, To 90
+│   │   ├── Bend (group)                          ← default From 32, To 96 (64 is no bend)
+│   │   │   (each lane: Enabled [on | off], default off but Velocity's; while enabled: From [0..127], To [0..127], Curve [linear | curve])
+│   │   ├── Slot 1: <target | (none)> (picker)    ← picker target param:N:intensity:slot
+│   │   ├── Slot 1 Invert: [on | off]
+│   │   ├── Slot 2: <target | (none)> (picker)
+│   │   └── Slot 2 Invert: [on | off]
 │   ├── Arp (group)
 │   │   ├── Mode: [none | direct | up | down | bounce | outside in | rotating | random | octave spread | chord strike | strum | custom]  default none; stored with `_`
 │   │   ├── Speed: [1/64 | 1/32T | 1/32 | 1/16T | 1/16 | 1/8T | 1/8 | 1/4T | 1/4 | 1/2T | 1/2 | 1/1T | 1/1]  default 1/16
@@ -148,8 +160,9 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   that stays lit; play and game behaviors send none while the grid plays, but a scanning layer
   fires Hold for every behavior. How note-ons press and note-offs release an instrument's keys
   is defined under [Trigger types](../menu-and-controls-spec.md#trigger-types). On, Hold and Off
-  and every live press play at one base velocity, 96; stamp a level on a tile when you want an
-  accent.
+  and every live press carry the tile's intensity, which the behavior gives each tile (96 where
+  it gives none), and the layer's [Intensity](#intensity) turns it into velocity; a stamp level
+  still gives a tile an accent of its own.
 - A layer plays its instruments on two avenues. The event avenue is the layer's own steps
   through the On, Hold and Off rows above. The live avenue is a press played at once: Keys at
   `immediate` quantize and the Looper play every press live, and with `Note Preview` on so does
@@ -226,7 +239,7 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
 - Note Mapping `Mode` (`layers.N.link.pitch.mode`, saved with the patch, default `scale`): `scale`
   maps each tile through the rows above; `stamp` plays each tile's note stamp. Each mode shows only
   its own rows, and the layer keeps both sets of values. A stamp is a note 0..127 and a level:
-  `Base` plays the base velocity (96), `High`, `Medium` and `Low` the layer's Vel Levels
+  `Base` plays the velocity the tile's [Intensity](#intensity) gives (96 by default), `High`, `Medium` and `Low` the layer's Vel Levels
   (`layers.N.link.pitch.velocityLevels`, 120, 85 and 45). An X/Y Velocity lane replaces that
   velocity, scaled by a High, Medium or Low level (level x lane / 127), and Vel Curve and Vel Scale
   shape it last; see [Trigger types](../menu-and-controls-spec.md#trigger-types). A stamped tile's On, Hold and Off play its note exactly: Scale,
@@ -333,6 +346,38 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   takes effect at the slot's next tile.
 - Lane behavior (pitch steps, velocity, CC74/CC71, curves, Grid Offs) is defined under
   [Modulation](../menu-and-controls-spec.md#modulation).
+
+## Intensity
+
+- Every event a layer makes (a step's On, Hold or Off, a scan crossing, a live press) carries its
+  tile's intensity, 0..127, as the behavior shows it at that moment; a behavior that gives its
+  tiles none plays them all at 96. A Hold repeat reads the tile again at each step, an Arp turn
+  and a Delay or Retrig copy keep the intensity of the event they come from, and a Notes In key
+  brings its own velocity as its intensity.
+- `Amount` (`layers.N.link.intensity.amountPct`) and `Offset` (`.offset`) turn it into the
+  layer's level, `clamp(round(intensity x Amount / 100) + Offset, 0, 127)`, once, when the layer's
+  Note Mapping makes the event, before any lane reads it; the event keeps that level, its Arp
+  turns and Delay or Retrig copies included. Both are mapping targets, so an Aux, an LFO or a CC
+  knob can push a whole layer's accents live.
+- A level of 0 works as a MIDI note-on at velocity 0 does: the event starts no note, and ends
+  its own tile's note on that layer when that tile has one sounding, otherwise it plays nothing.
+  So the note-off half is heard only where a tile strikes again while its note still sounds: a
+  Hold repeat, a scan crossing a tile whose note still rings, a re-tapped tile. A silent tile
+  never joins the Arp, and its release goes before the step's presses, so another tile's press of
+  the same pitch still plays. A Notes In key the layer plays at 0 plays and records nothing.
+  Note-offs pass as they always do, and every later stage plays at least 1.
+- The `Velocity`, `Filter Cutoff`, `Filter Res` and `Bend` lanes map the level 0..127 onto
+  `From`..`To` with a `Curve`, as an X/Y lane maps a tile's position, with no `Grid Offs`. The
+  `Velocity` lane, on from 0 to 127 in every layer and in patches saved before it, gives the
+  note its velocity, so a tile at 96 plays at the base velocity as before; off, every event plays
+  at 96. A tile's stamp level wins over it, and an X/Y Velocity lane is scaled by it (see
+  [Trigger types](../menu-and-controls-spec.md#trigger-types)). `Filter Cutoff`, `Filter Res`
+  and `Bend` join the X and Y lanes of their kind: a tile sends the average of the lanes on, a
+  Notes In key its Intensity lane alone, with the note-on only.
+- `Slot 1` and `Slot 2` drive any mappable parameter from the level, as the X/Y Slots drive one
+  from the tile's position (0 at the bottom of the target's range, 127 at the top, `Invert`
+  flips it). Where the X/Y Slots follow the step's last event, the Intensity Slots follow its
+  loudest, so an accented step wins; they have no grid overlay.
 
 ## LFOs
 

@@ -9,6 +9,7 @@ use super::{
     ArpDegrees, ArpDirection, ArpMode, ArpSpeed, ArpTiming, LaneCurve, LinkDto, NativeLinkArp,
     NativeLinkEvent, NativeLinkLayer, NativeValueLane, RangeMode, ScanAxis, ScanDirection,
     ScanLanes, ScanMode, TriggerAction, TriggerProbabilityMode, Value, INSTRUMENT_COUNT,
+    MAX_INTENSITY_AMOUNT_PCT,
 };
 use crate::timing_units::{LinkDelay, NOTE_UNIT_OPTIONS};
 use LinkFieldKind::{Choice, Number, Slot, Switch};
@@ -138,6 +139,13 @@ const LAYER_FIELDS: &[LinkField<NativeLinkLayer>] = &[
     bindable("pitch.velocityLevels.low", Number, |l, v| {
         set_ranged(&mut l.note_stamps.velocity_levels[2], v, 1, 127)
     }),
+    bindable("intensity.amountPct", Number, |l, v| {
+        let max = i32::from(MAX_INTENSITY_AMOUNT_PCT);
+        set_ranged(&mut l.intensity.amount_pct, v, 0, max)
+    }),
+    bindable("intensity.offset", Number, |l, v| {
+        apply_i32_value(&mut l.intensity.offset, v, -127, 127)
+    }),
     bindable("arp.mode", Choice, |l, v| {
         set_wire(&mut l.arp.mode, v, ArpMode::from_wire_name)
     }),
@@ -184,19 +192,22 @@ const DELAY_STAMP_FIELDS: &[LinkField<DelayStamp>] = &[
     }),
 ];
 
+/// A value lane's fields; an Intensity lane has all but the last, Grid Offs.
 const LANE_FIELDS: &[LinkField<NativeValueLane>] = &[
     bindable("enabled", Switch, |l, v| {
         apply_bool_value(&mut l.enabled, v)
     }),
     bindable("from", Number, |l, v| apply_u8_value(&mut l.from, v, 127)),
     bindable("to", Number, |l, v| apply_u8_value(&mut l.to, v, 127)),
-    bindable("gridOffset", Number, |l, v| {
-        apply_i32_value(&mut l.grid_offset, v, -7, 7)
-    }),
     bindable("curve", Choice, |l, v| {
         set_wire(&mut l.curve, v, LaneCurve::from_wire_name)
     }),
+    bindable("gridOffset", Number, |l, v| {
+        apply_i32_value(&mut l.grid_offset, v, -7, 7)
+    }),
 ];
+const INTENSITY_LANE_FIELDS: &[LinkField<NativeValueLane>] =
+    LANE_FIELDS.split_at(LANE_FIELDS.len() - 1).0;
 
 const EVENT_GROUPS: [&str; 3] = [
     "mapping.activate.",
@@ -222,6 +233,13 @@ const AXIS_LANE_GROUPS: [[&str; 4]; 2] = [
         "y.filterResonance.",
         "y.bend.",
     ],
+];
+
+const INTENSITY_LANE_GROUPS: [&str; 4] = [
+    "intensity.velocity.",
+    "intensity.filterCutoff.",
+    "intensity.filterResonance.",
+    "intensity.bend.",
 ];
 
 /// Where a Link field lives under `link`: its group prefix (`""`, `"mapping.stable."`,
@@ -283,6 +301,16 @@ pub(super) fn set_link_fields(
             changed |= set_fields(lane, group, LANE_FIELDS, &mut value_for);
         }
     }
+    let intensity = &mut layer.intensity;
+    let lanes = [
+        &mut intensity.velocity,
+        &mut intensity.filter_cutoff,
+        &mut intensity.filter_resonance,
+        &mut intensity.bend,
+    ];
+    for (lane, group) in lanes.into_iter().zip(INTENSITY_LANE_GROUPS) {
+        changed |= set_fields(lane, group, INTENSITY_LANE_FIELDS, &mut value_for);
+    }
     changed
 }
 
@@ -337,6 +365,12 @@ pub(super) fn bindable_link_field_kind(field: &str) -> Option<TargetValueKind> {
                 .flatten()
                 .find_map(|lane| field.strip_prefix(lane))?;
             kind_in(LANE_FIELDS, name)
+        })
+        .or_else(|| {
+            let name = INTENSITY_LANE_GROUPS
+                .iter()
+                .find_map(|lane| field.strip_prefix(lane))?;
+            kind_in(INTENSITY_LANE_FIELDS, name)
         });
     match found? {
         (Choice, true) => Some(TargetValueKind::Enum),

@@ -117,6 +117,7 @@ impl BehaviorWorld for SequencerState {
             },
             trigger_types: None,
             tile_colors: None,
+            tile_intensities: None,
         }
     }
 

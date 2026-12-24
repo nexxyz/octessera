@@ -43,6 +43,7 @@ pub(super) fn link_layer_payload(
         })),
         "x": axis_payload(&layer.x),
         "y": axis_payload(&layer.y),
+        "intensity": intensity_payload(&layer.intensity),
         "arp": {
             "mode": layer.arp.mode,
             "speed": layer.arp.speed,
@@ -70,6 +71,25 @@ fn axis_payload(axis: &NativeLinkAxis) -> Value {
         "filterCutoff": value_lane_payload(&axis.filter_cutoff),
         "filterResonance": value_lane_payload(&axis.filter_resonance),
         "bend": value_lane_payload(&axis.bend)
+    })
+}
+
+pub(super) fn intensity_payload(intensity: &NativeLinkIntensity) -> Value {
+    let lane = |lane: &NativeValueLane| {
+        json!({
+            "enabled": lane.enabled,
+            "from": lane.from,
+            "to": lane.to,
+            "curve": lane.curve
+        })
+    };
+    json!({
+        "amountPct": intensity.amount_pct,
+        "offset": intensity.offset,
+        "velocity": lane(&intensity.velocity),
+        "filterCutoff": lane(&intensity.filter_cutoff),
+        "filterResonance": lane(&intensity.filter_resonance),
+        "bend": lane(&intensity.bend)
     })
 }
 

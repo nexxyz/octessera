@@ -94,6 +94,7 @@ fn a_modulated_type_decides_whether_the_slot_holds_its_keys() {
             y: 0,
             degree: 0,
             kind: platform_core::TileTriggerKind::Activate,
+            intensity: platform_core::DEFAULT_TILE_INTENSITY,
         }],
         0,
     );

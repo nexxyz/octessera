@@ -155,6 +155,7 @@ fn runner_only_sample_modulation_does_not_replace_audio_slot() {
                 y: 0,
                 degree: 0,
                 kind: platform_core::TileTriggerKind::Activate,
+                intensity: platform_core::DEFAULT_TILE_INTENSITY,
             }],
             0,
         );
@@ -181,6 +182,7 @@ fn runner_only_sample_modulation_does_not_replace_audio_slot() {
             y: 0,
             degree: 0,
             kind: platform_core::TileTriggerKind::Activate,
+            intensity: platform_core::DEFAULT_TILE_INTENSITY,
         }],
         0,
     );
@@ -214,6 +216,7 @@ fn a_sample_slot_modulation_selects_only_a_samplers_slots() {
                 y: 0,
                 degree: 0,
                 kind: platform_core::TileTriggerKind::Activate,
+                intensity: platform_core::DEFAULT_TILE_INTENSITY,
             }],
             0,
         );

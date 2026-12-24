@@ -1738,8 +1738,9 @@ is one of the keys under test.
   depth zero; only enabled targeted LFOs trigger modulation work. Other PPQN paths never advance
   LFOs or process unrelated held sources; wall-clock time only places the quarter-pulse step of
   a short LFO inside the current pulse.
-- Modulation sources, in their stable order: layer X/Y slots, Play X/Y, the eight Link LFOs, then
-  the eight MIDI CC In slots. A CC slot (a CC number, or pitch bend as `PB` and channel pressure as `AT`) holds its last value (`64`, or `8192` of pitch bend's 14 bits, is the middle of the range) like a held XY position; a
+- Modulation sources, in their stable order: layer X/Y slots (per layer X1, X2, Y1, Y2), Play
+  X/Y, the eight Link LFOs, the eight MIDI CC In slots, then the layers' Intensity slots (per
+  layer I1, I2), which came last so no older source moved. A CC slot (a CC number, or pitch bend as `PB` and channel pressure as `AT`) holds its last value (`64`, or `8192` of pitch bend's 14 bits, is the middle of the range) like a held XY position; a
   loaded patch starts with none, and CC 121 (Reset All Controllers) lets go of the slots on its channel and
   their targets keep the values the slots set ([link.md](menu-tree/link.md#midi-cc-in)). Play Faders are not
   sources: a press sets its target like a menu edit ([play.md](menu-tree/play.md#faders)).
@@ -1753,21 +1754,24 @@ is one of the keys under test.
 - Link axis lanes ([link.md](menu-tree/link.md)):
   - Pitch is additive across axes (`X Steps + Y Steps`), signed `-16..16`, and uses scale-degree
     stepping, not post-quantize.
-  - `Velocity` replaces the trigger's velocity with the lane value; a stamp level scales it and Vel
-    Curve and Vel Scale shape it last (see [Trigger types](#trigger-types)). `Filter Cutoff` emits CC74 (lowpass cutoff)
+  - `Velocity` replaces the velocity the tile's intensity gives with the lane value; a stamp level,
+    or else that velocity against the base 96, scales it and Vel Curve and Vel Scale shape it last
+    (see [Trigger types](#trigger-types)). The layer's Intensity lanes work the same way on the
+    tile's intensity instead of its position ([link.md](menu-tree/link.md#intensity)). `Filter Cutoff` emits CC74 (lowpass cutoff)
     and `Filter Res` emits CC71 (lowpass resonance), and `Bend` sends its value as a 14-bit pitch bend (64 is no bend, 0 and 127 the ends of the slot's Bend Range, so an internal slot at Bend Range 0 neither bends nor sends a bent copy to MIDI out; a MIDI Inst. slot gets it on its channel as one pitch bend with the note-on, not a ramp; a MIDI Drum or an Off slot gets none) that holds until the slot's own bend (keyboard, Bend row, strip) moves, the slot changes type or channel, a factory preset, Reset or Clone replaces it, Panic or a patch load, Stop on an internal slot, or its lane switches off or the layer leaves the slot. Stop ends an internal instrument's held CC74/CC71 values and its lane bend, so the engine slot and its Send MIDI copy go back to its own bend (keyboard, Bend row, strip) and the next tile after Play bends them again; besides that copy's bend, external MIDI gets only CC123 on Stop, so gear keeps its filter, and a MIDI Inst. slot keeps its lane bend (unless a Send MIDI copy shares its channel). A tile whose bend the slot already has bends the engine no further, but MIDI out gets it again with every tile, on a MIDI Inst.'s channel or a Send MIDI copy, so gear that lost it catches up; two slots that share a MIDI channel share one bend on the gear. An internal instrument keeps the last CC74/CC71
     value until a patch load, Panic, Stop, a change of its instrument type, or its lane switches
     off or the layer leaves the slot; Pause keeps it. CC74 moves
     the instrument's own cutoff, with its Filter Env and Key Tracking, evenly in pitch: 64 leaves it
     alone, 0 and 127 take it about 3.5 octaves down or up. CC71 replaces the resonance.
   - When both the X and the Y lane of a kind are on (Velocity, Filter Cutoff, Filter Res, Bend), the
-    tile sends the average of the two, one value per kind. Filter Cutoff, Filter Res and Bend send
+    tile sends the average of the two, one value per kind; an Intensity Filter Cutoff, Filter Res
+    or Bend lane that is on joins that average, and is all a Notes In key sends. Filter Cutoff, Filter Res and Bend send
     with a note-on only, never with its note-off, so a ringing note keeps its sound when its tile
     goes dark. They ride with that note-on: a tile that strikes nothing sends none; when presses of
     one key merge, the loudest sounds where it is with its own tile's values; and when a Delay drops
     a copy, a muted MIDI slot or a long catch-up skips a strike, the values of the press that does
     not sound go with it. An Arp turn sends each Octaves copy its tile's values, so every copy
-    carries its own. Switching a lane off (both axes of a kind), or moving the layer's On/Hold/Off
+    carries its own. Switching a lane off (every lane of a kind: X, Y and Intensity), or moving the layer's On/Hold/Off
     or Live Inst away from a slot while the lane stays on, forgets its value on the internal slots
     it no longer reaches: Cutoff and Res return to the instrument's own, Bend to the slot's own
     bend; a MIDI Inst. gets CC74 (Cutoff) or CC71 (Res) at 64, the middle, and its own bend, a
@@ -2112,30 +2116,44 @@ Looper step's recorded press does; a scanning layer plays only its line. A
 step's or press's modulation lands after its notes, on every layer alike. Picking a behavior
 sets Scan Mode and Note Preview from its play style; see
 [Link > Events and scanning](menu-tree/link.md#events-and-scanning).
-On, Hold and Off and every live press play at one base velocity, 96, so no trigger kind carries
-an accent of its own; a Note Mapping stamp level gives a tile one.
+On, Hold and Off and every live press carry their tile's intensity, 0..127, as its behavior shows
+it when the event is made (96 where the behavior gives none), so no trigger kind carries an accent
+of its own: the tile's intensity, or a Note Mapping stamp level, gives it one. A Hold repeat reads
+the tile again at each step; an Arp turn and a Delay or Retrig copy keep the intensity of the
+event they come from. See [Link > Intensity](menu-tree/link.md#intensity).
 
 Velocity: every note gets its velocity in one chain on every path, a step, a live press, a Delay
 or Retrig copy and each Arp turn alike:
 
-1. the base velocity 96, or the tile's Note Mapping stamp level (`High`, `Medium`, `Low`);
-2. an X or Y `Velocity` lane, where one is on, replaces it, and a stamp level scales the lane's
-   value as a pad level does (level x lane / 127);
-3. a Sampler or Drum pad level scales it (level x velocity / 127), a Base tile or any tile with
+1. the event's intensity, scaled by the layer's Intensity `Amount` and moved by its `Offset`
+   (`clamp(round(intensity x Amount / 100) + Offset, 0, 127)`) once, as the Note Mapping makes the
+   event; at 0 the event starts no note and, as a MIDI note-on at velocity 0, ends its own tile's
+   note on the layer when that tile has one sounding, else plays nothing. Every later step plays
+   at least 1, so none of them makes or removes a 0;
+2. the Intensity `Velocity` lane maps that level to the velocity (on, 0 to 127, by default, so the
+   default intensity plays the base velocity 96; off, every event plays at 96), unless the tile's
+   Note Mapping stamp level (`High`, `Medium`, `Low`) gives it one;
+3. an X or Y `Velocity` lane, where one is on, replaces it: a stamp level scales the lane's value
+   as a pad level does (level x lane / 127), otherwise the velocity from step 2 scales it against
+   the base (lane x velocity / 96, at most 127), so at the base velocity the lane plays its value;
+4. a Sampler or Drum pad level scales it (level x velocity / 127), a Base tile or any tile with
    the slot's Vel Levels off using its Base Vel as the level; a MIDI Inst. sends its
    `Velocity` and a MIDI Drum its tile's velocity in proportion to the base (Velocity x
    velocity / 96, at most 127, so from about Velocity 102 up a High stamp already sends 127), so
    the base velocity sends exactly that Velocity;
-4. `Vel Curve` and then `Vel Scale` shape it last.
+5. `Vel Curve` and then `Vel Scale` shape it last.
 
-An Arp turn runs the chain anew from its tile at each turn, so stamp levels, lanes, pad levels,
-Vel Scale, Vel Curve and Play Transpose edited while a key is held play from the next turn; a
-Notes In key's turn starts again from the key's own note and velocity, so Play Transpose (with
-In Transp.), Vel Curve and Vel Scale edits reach it the same way.
-A Notes In key's own velocity takes the place of steps 1 and 2, on every slot, a Notes Thru
-forward included: a pad level still scales it, and Vel Curve and Vel Scale shape it last. With no
-stamp level, lane, pad level or Vel Scale/Vel Curve, a MIDI slot sends its Velocity and a Notes In
-key its own velocity unchanged.
+An Arp turn runs the chain anew from its tile at each turn, from the level its event took, so
+Intensity lanes, stamp levels, X/Y lanes, pad levels, Vel Scale, Vel Curve and Play Transpose edited while a key is
+held play from the next turn; a Notes In key's turn starts again from the key's own note and
+velocity, so Play Transpose (with In Transp.), Intensity, Vel Curve and Vel Scale edits reach it the
+same way.
+A Notes In key's own velocity is its intensity, on every slot, a Notes Thru forward included: the
+layer's Intensity Amount, Offset and lanes take it through steps 1 and 2 (no X/Y lane, as it has no
+tile), its Intensity Filter Cutoff, Filter Res and Bend lanes send with it, a pad level still
+scales it, and Vel Curve and Vel Scale shape it last; a key the layer's Intensity plays at 0 plays
+and records nothing. With the default Intensity and no stamp level, lane, pad level or Vel
+Scale/Vel Curve, a MIDI slot sends its Velocity and a Notes In key its own velocity unchanged.
 
 Keys (instruments in either Note Mode):
 

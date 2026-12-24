@@ -33,6 +33,7 @@ pub(super) fn route(
                 x: 0,
                 y: 0,
                 degree: 0,
+                intensity: platform_core::DEFAULT_TILE_INTENSITY,
                 kind: if matches!(event, platform_core::MusicalEvent::NoteOff { .. }) {
                     platform_core::TileTriggerKind::Deactivate
                 } else {

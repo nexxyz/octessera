@@ -161,6 +161,7 @@ impl BehaviorWorld for BoidsState {
             },
             trigger_types: Some(state.trigger_types.clone()),
             tile_colors: None,
+            tile_intensities: None,
         }
     }
 

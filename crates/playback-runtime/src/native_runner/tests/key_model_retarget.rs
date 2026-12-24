@@ -18,6 +18,7 @@ fn intent(kind: TileTriggerKind) -> Option<TileTriggerIntent> {
         y: 0,
         degree: 0,
         kind,
+        intensity: platform_core::DEFAULT_TILE_INTENSITY,
     })
 }
 

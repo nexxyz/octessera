@@ -8,6 +8,7 @@ pub(super) fn intent(x: usize, kind: TileTriggerKind) -> platform_core::TileTrig
         y: 0,
         degree: 0,
         kind,
+        intensity: platform_core::DEFAULT_TILE_INTENSITY,
     }
 }
 

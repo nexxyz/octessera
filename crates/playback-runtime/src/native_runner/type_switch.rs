@@ -19,12 +19,15 @@ fn play_fx_label(fx_type: &str) -> Option<String> {
 
 impl NativeRunner {
     /// Every saved binding whose key sits under `prefix`: Aux and Shift-Aux turns, CC In, Link
-    /// LFOs, Play XY, layer X/Y slots, Faders sliders and Faders tiles.
+    /// LFOs, Play XY, layer X/Y and Intensity slots, Faders sliders and Faders tiles.
     pub(super) fn bindings_under(&self, prefix: &str) -> usize {
         let param_keys = self
             .layers
             .iter()
-            .flat_map(|layer| layer.param_mods.x.iter().chain(&layer.param_mods.y))
+            .flat_map(|layer| {
+                let mods = &layer.param_mods;
+                mods.x.iter().chain(&mods.y).chain(&mods.intensity)
+            })
             .chain([&self.xy.x_binding, &self.xy.y_binding])
             .chain(self.midi_cc_mappings.iter().map(|mapping| &mapping.target))
             .chain(self.link_lfos.iter().map(|lfo| &lfo.target))

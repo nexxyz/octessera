@@ -182,12 +182,14 @@ pub(crate) fn note_off_and_note_on_use_the_stamps_of_their_own_tiles() {
         y: 3,
         degree: 0,
         kind: platform_core::TileTriggerKind::Deactivate,
+        intensity: platform_core::DEFAULT_TILE_INTENSITY,
     };
     let activate = platform_core::TileTriggerIntent {
         x: 3,
         y: 3,
         degree: 1,
         kind: platform_core::TileTriggerKind::Activate,
+        intensity: platform_core::DEFAULT_TILE_INTENSITY,
     };
     hold_key(&mut runner, 0, 60);
 
@@ -295,12 +297,14 @@ pub(crate) fn same_note_events_from_tiles_of_different_stamps_are_split_before_d
         y: 3,
         degree: 0,
         kind: platform_core::TileTriggerKind::Activate,
+        intensity: platform_core::DEFAULT_TILE_INTENSITY,
     };
     let stable = platform_core::TileTriggerIntent {
         x: 3,
         y: 3,
         degree: 0,
         kind: platform_core::TileTriggerKind::Activate,
+        intensity: platform_core::DEFAULT_TILE_INTENSITY,
     };
 
     let immediate = runner
@@ -367,6 +371,7 @@ pub(crate) fn a_retrig_chain_merges_its_first_hit_and_keeps_its_repeats() {
         y: 3,
         degree: 0,
         kind,
+        intensity: platform_core::DEFAULT_TILE_INTENSITY,
     };
     let (activate, stable) = (
         intent(2, platform_core::TileTriggerKind::Activate),

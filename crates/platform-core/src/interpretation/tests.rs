@@ -87,13 +87,15 @@ fn a_scan_compares_each_tile_with_the_tile_the_line_touched_one_step_before() {
                 x: 1,
                 y: 1,
                 kind: TileTriggerKind::Deactivate,
-                degree: 3
+                degree: 3,
+                intensity: crate::DEFAULT_TILE_INTENSITY,
             },
             TileTriggerIntent {
                 x: 2,
                 y: 1,
                 kind: TileTriggerKind::Activate,
-                degree: 4
+                degree: 4,
+                intensity: crate::DEFAULT_TILE_INTENSITY,
             },
         ]
     );

@@ -1,7 +1,7 @@
 use super::binding_tree::{binding_action, binding_group_from_items};
 use super::link::MAPPINGS_LABEL;
 use super::link_arp::arp_group;
-use super::link_axis::axis_group;
+use super::link_axis::{axis_group, intensity_group};
 use super::link_delay_stamps::delay_stamps_group;
 use super::link_sections::{events_group, scanning_group, trigger_probability_group};
 use super::note_mapping::note_mapping_binding_rows;
@@ -145,6 +145,19 @@ fn axis_binding_group(
     item
 }
 
+/// A layer's Intensity group with its two mapping slots' Invert rows, as the menu shows it.
+fn intensity_binding_group(index: usize, prefix: &str, sense: &NativeLinkLayer) -> NativeMenuItem {
+    let mut item = intensity_group(&format!("{prefix}.intensity"), &sense.intensity);
+    item.children.extend((0..2).map(|slot| {
+        bool_item(
+            format!("Int Slot {} Invert", slot + 1),
+            format!("layers.{index}.paramMods.intensity.{slot}.invert"),
+            false,
+        )
+    }));
+    item
+}
+
 /// Layer `index`'s Link menu with every conditional row shown, as binding targets.
 pub(super) fn link_binding_group(
     index: usize,
@@ -164,6 +177,15 @@ pub(super) fn link_binding_group(
             lane.enabled = true;
         }
     }
+    let intensity = &mut sense.intensity;
+    for lane in [
+        &mut intensity.velocity,
+        &mut intensity.filter_cutoff,
+        &mut intensity.filter_resonance,
+        &mut intensity.bend,
+    ] {
+        lane.enabled = true;
+    }
     let prefix = format!("layers.{index}.link");
     let items = [
         scanning_group(&prefix, &sense),
@@ -173,6 +195,7 @@ pub(super) fn link_binding_group(
         note_mapping_binding_rows(index, &prefix, &sense),
         axis_binding_group(index, "x", "X Axis", &sense.x),
         axis_binding_group(index, "y", "Y Axis", &sense.y),
+        intensity_binding_group(index, &prefix, &sense),
         arp_group(index, &sense.arp, true),
     ];
     binding_group_from_items(label, &items, target)

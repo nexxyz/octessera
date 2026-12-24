@@ -210,6 +210,16 @@ impl NativeRunner {
                 super::held_keys::tag_live(super::held_keys::tag_layer(routed, layer_index));
             routed
         };
+        let pressed = map_intents_to_musical_events(std::slice::from_ref(intent), &mapping);
+        // A finger at intensity 0 starts no note, and a tile going down has none of its own to end.
+        if mapping.activate.action == TriggerAction::NoteOn
+            && pressed
+                .event_intents
+                .iter()
+                .any(|mapped| mapped.intensity == 0)
+        {
+            return RoutedMusicalEvents::default();
+        }
         let down = route(intent.clone());
         let releases = route(up)
             .keys

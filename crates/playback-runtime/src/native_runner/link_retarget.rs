@@ -28,7 +28,7 @@ pub(super) struct LinkRouting {
     arp_mode: ArpMode,
     arp_octaves: u8,
     gate: TriggerProbabilityMode,
-    /// Whether an X or Y lane is on: Filter Cutoff, Filter Res and Bend.
+    /// Whether an X, Y or Intensity lane is on: Filter Cutoff, Filter Res and Bend.
     lanes_on: [bool; 3],
 }
 
@@ -51,10 +51,19 @@ impl LinkRouting {
             arp_octaves: link.arp.octave_spread,
             gate: link.trigger_probability_mode,
             lanes_on: [
-                link.x.filter_cutoff.enabled || link.y.filter_cutoff.enabled,
-                link.x.filter_resonance.enabled || link.y.filter_resonance.enabled,
-                link.x.bend.enabled || link.y.bend.enabled,
-            ],
+                [
+                    link.x.filter_cutoff,
+                    link.y.filter_cutoff,
+                    link.intensity.filter_cutoff,
+                ],
+                [
+                    link.x.filter_resonance,
+                    link.y.filter_resonance,
+                    link.intensity.filter_resonance,
+                ],
+                [link.x.bend, link.y.bend, link.intensity.bend],
+            ]
+            .map(|lanes| lanes.iter().any(|lane| lane.enabled)),
         }
     }
 

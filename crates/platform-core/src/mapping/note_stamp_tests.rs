@@ -28,6 +28,7 @@ fn stamped_tiles_play_their_note_and_velocity_and_unstamped_tiles_play_nothing()
         y,
         kind,
         degree: 5,
+        intensity: crate::DEFAULT_TILE_INTENSITY,
     };
     let mapped = map_intents_to_musical_events(
         &[

@@ -1,17 +1,19 @@
 //! Notes from a MIDI keyboard on channel n (1-8) play layer Ln live, through the same live keys a
 //! finger presses: on its Live Inst, with its Arp and the Retrig of the Delay Stamp on the tile the
 //! layer's mapping plays the note on (the one its Looper records) while the key is down, at the
-//! key's own note and velocity, and through the layer's Play Transpose only with Notes In Transpose
-//! on. The layer's Looper, while overdubbing, records them as tile presses. Channels 9-16 play
+//! key's own note, with its velocity as the intensity the layer's Intensity Amount, Offset and
+//! lanes play, and through the layer's Play Transpose only with Notes In Transpose on. The layer's Looper, while overdubbing, records them as tile presses. Channels 9-16 play
 //! nothing.
 
 use super::held_keys::{KeyEvent, KeyPress};
 use super::live_keys::LiveFinger;
 use super::midi_note_sound::keyboard_sound;
-use super::modulation::tile_routing::{holds_keys, note_off_cuts, shape_press_velocity};
+use super::modulation::tile_routing::{
+    holds_keys, lane_controls, note_off_cuts, shape_press_velocity,
+};
 use super::modulation::{shape_routed_velocities, RoutedMusicalEvents};
 use super::LAYER_COUNT;
-use super::{InstrumentType, NativeRunner};
+use super::{ArpMode, InstrumentType, NativeLinkIntensity, NativeRunner};
 use crate::protocol::RunnerMessage;
 use crate::runtime::MidiNote;
 use platform_core::WaitingOffs;
@@ -107,7 +109,8 @@ impl NativeRunner {
     }
 
     /// Puts the key down on its layer's Live Inst: held until its key-up on a Hold slot or a
-    /// MIDI Drum, otherwise played like a One-Shot Link note (its Gate, or the whole sample).
+    /// MIDI Drum, otherwise played like a One-Shot Link note (its Gate, or the whole sample). A
+    /// key whose velocity the layer's Intensity plays at 0 plays and records nothing.
     fn play_keyboard_note(&mut self, note: MidiNote) -> Result<RoutedMusicalEvents, String> {
         let layer = usize::from(note.channel);
         let offset = if self.midi.notes_in_transpose {
@@ -116,12 +119,16 @@ impl NativeRunner {
             0
         };
         let heard = (i16::from(note.note) + i16::from(offset)).clamp(0, 127) as u8;
-        let sounding = self.layers[layer].link.live_target().and_then(|slot| {
+        let link = &self.layers[layer].link;
+        let Some(velocity) = key_velocity(&link.intensity, note.velocity) else {
+            return Ok(RoutedMusicalEvents::default());
+        };
+        let sounding = link.live_target().and_then(|slot| {
             let instrument = self.instruments.get(slot)?;
             let (sound, stamped) = keyboard_sound(
                 &self.instruments,
                 slot as u8,
-                note,
+                MidiNote { velocity, ..note },
                 offset,
                 self.midi.notes_thru,
             )?;
@@ -170,7 +177,7 @@ impl NativeRunner {
                 return Err(error);
             }
         }
-        let press = KeyEvent::Press(KeyPress {
+        let press = KeyPress {
             slot,
             pitch: note.note,
             sound,
@@ -185,9 +192,16 @@ impl NativeRunner {
             layer: None,
             #[cfg(test)]
             live: false,
-        });
+        };
+        let link = &self.layers[layer].link;
+        // The lane values ride with the press; the Arp sends them with each of its turns instead.
+        let mut keys = match link.arp.mode {
+            ArpMode::None => lane_controls(&press, &self.instruments, link),
+            _ => Vec::new(),
+        };
+        keys.push(KeyEvent::Press(press));
         let mut down = RoutedMusicalEvents {
-            keys: vec![press],
+            keys,
             ..RoutedMusicalEvents::default()
         };
         shape_routed_velocities(&mut down, &self.global_sound);
@@ -200,19 +214,21 @@ impl NativeRunner {
     }
 
     /// A Notes In key's `press`, played at `velocity`, struck again at an Arp turn: under
-    /// `transpose_offset`, the layer's Play Transpose, with In Transp. on, and Vel Curve and Vel
-    /// Scale as they are now; None when its slot plays nothing for it now.
+    /// `transpose_offset`, the layer's Play Transpose, with In Transp. on, and its `intensity`,
+    /// Vel Curve and Vel Scale as they are now; None when its slot plays nothing for it now.
     pub(super) fn keyboard_press_now(
         &self,
         press: &KeyPress,
         velocity: u8,
         transpose_offset: i8,
+        intensity: &NativeLinkIntensity,
     ) -> Option<KeyPress> {
         let offset = if self.midi.notes_in_transpose {
             transpose_offset
         } else {
             0
         };
+        let velocity = key_velocity(intensity, velocity)?;
         let note = MidiNote {
             channel: 0,
             note: press.pitch,
@@ -368,4 +384,11 @@ impl NativeRunner {
             self.mark_fast_autosave_dirty();
         }
     }
+}
+
+/// The velocity a Notes In key at `velocity` plays at through its layer's `intensity`; None when
+/// the intensity plays at 0.
+fn key_velocity(intensity: &NativeLinkIntensity, velocity: u8) -> Option<u8> {
+    let level = intensity.level(velocity);
+    (level > 0).then(|| intensity.velocity(level))
 }

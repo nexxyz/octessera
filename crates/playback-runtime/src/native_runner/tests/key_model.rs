@@ -76,6 +76,7 @@ pub(super) fn play(runner: &mut NativeRunner, note: u8, velocity: u8, midi: bool
         y: 0,
         degree: 0,
         kind,
+        intensity: platform_core::DEFAULT_TILE_INTENSITY,
     };
     let messages = runner
         .routed_outside_step_messages(0, vec![event], &[Some(intent)])
@@ -238,6 +239,7 @@ fn presses_of_one_key_on_one_tick_merge_into_the_loudest_or_the_first() {
                         y: 0,
                         degree: 0,
                         kind: TileTriggerKind::Activate,
+                        intensity: platform_core::DEFAULT_TILE_INTENSITY,
                     })],
                     transpose_offset: 0,
                 },

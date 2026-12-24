@@ -12,18 +12,21 @@ fn maps_note_on_and_note_off() {
                 y: 0,
                 kind: TileTriggerKind::Activate,
                 degree: 0,
+                intensity: crate::DEFAULT_TILE_INTENSITY,
             },
             TileTriggerIntent {
                 x: 1,
                 y: 0,
                 kind: TileTriggerKind::Deactivate,
                 degree: 1,
+                intensity: crate::DEFAULT_TILE_INTENSITY,
             },
             TileTriggerIntent {
                 x: 2,
                 y: 0,
                 kind: TileTriggerKind::Stable,
                 degree: 2,
+                intensity: crate::DEFAULT_TILE_INTENSITY,
             },
         ],
         &config,
@@ -60,6 +63,7 @@ fn major_triad_mapping_uses_lower_note_on_an_exact_tie() {
             y: 0,
             kind: TileTriggerKind::Activate,
             degree: 0,
+            intensity: crate::DEFAULT_TILE_INTENSITY,
         }],
         &config,
     );
@@ -105,6 +109,7 @@ fn c_major_triad_range_cases_are_exact() {
                     y: 0,
                     kind: TileTriggerKind::Activate,
                     degree: *degree,
+                    intensity: crate::DEFAULT_TILE_INTENSITY,
                 })
                 .collect::<Vec<_>>(),
             &config,
@@ -137,6 +142,7 @@ fn every_registered_set_and_root_maps_into_its_concrete_pitch_classes() {
                         y: 0,
                         kind: TileTriggerKind::Activate,
                         degree,
+                        intensity: crate::DEFAULT_TILE_INTENSITY,
                     }],
                     &config,
                 );
@@ -160,6 +166,7 @@ fn wraps_notes_into_range() {
             y: 0,
             kind: TileTriggerKind::Activate,
             degree: 9,
+            intensity: crate::DEFAULT_TILE_INTENSITY,
         }],
         &config,
     );
@@ -188,6 +195,7 @@ fn wrapped_notes_stay_on_scale_when_starting_note_is_off_scale() {
             y: 0,
             kind: TileTriggerKind::Activate,
             degree: 64,
+            intensity: crate::DEFAULT_TILE_INTENSITY,
         }],
         &config,
     );
@@ -214,6 +222,7 @@ fn negative_wrapped_notes_stay_on_selected_scale() {
             y: 0,
             kind: TileTriggerKind::Activate,
             degree: -3,
+            intensity: crate::DEFAULT_TILE_INTENSITY,
         }],
         &config,
     );
@@ -240,18 +249,21 @@ fn supports_none_note_off_and_hold_targets() {
                 y: 0,
                 kind: TileTriggerKind::Activate,
                 degree: 0,
+                intensity: crate::DEFAULT_TILE_INTENSITY,
             },
             TileTriggerIntent {
                 x: 1,
                 y: 0,
                 kind: TileTriggerKind::Stable,
                 degree: 1,
+                intensity: crate::DEFAULT_TILE_INTENSITY,
             },
             TileTriggerIntent {
                 x: 2,
                 y: 0,
                 kind: TileTriggerKind::Deactivate,
                 degree: 2,
+                intensity: crate::DEFAULT_TILE_INTENSITY,
             },
         ],
         &config,
@@ -289,6 +301,7 @@ fn mapping_config_sanitizes_out_of_range_values_and_empty_scale() {
             y: 0,
             kind: TileTriggerKind::Activate,
             degree: 0,
+            intensity: crate::DEFAULT_TILE_INTENSITY,
         }],
         &config,
     );
@@ -317,6 +330,7 @@ fn range_mode_clamp_and_wrap_differ_for_high_degree() {
             y: 0,
             kind: TileTriggerKind::Activate,
             degree: 9,
+            intensity: crate::DEFAULT_TILE_INTENSITY,
         }],
         &config,
     );
@@ -327,6 +341,7 @@ fn range_mode_clamp_and_wrap_differ_for_high_degree() {
             y: 0,
             kind: TileTriggerKind::Activate,
             degree: 9,
+            intensity: crate::DEFAULT_TILE_INTENSITY,
         }],
         &config,
     );
@@ -358,6 +373,7 @@ fn life_sized_degree_sweep_stays_inside_mapping_range_and_scale() {
             y: 0,
             kind: TileTriggerKind::Activate,
             degree,
+            intensity: crate::DEFAULT_TILE_INTENSITY,
         })
         .collect::<Vec<_>>();
 
@@ -402,6 +418,7 @@ fn activate_tile_for_note_finds_the_lowest_tile_that_plays_the_note() {
             y,
             kind: TileTriggerKind::Activate,
             degree: (x + 3 * y) as i32,
+            intensity: crate::DEFAULT_TILE_INTENSITY,
         };
         match map_intents_to_musical_events(&[intent], &config).events[0] {
             MusicalEvent::NoteOn { note, .. } => note,
@@ -424,4 +441,55 @@ fn activate_tile_for_note_finds_the_lowest_tile_that_plays_the_note() {
         None,
         "off the scale"
     );
+}
+
+#[test]
+fn a_tiles_intensity_goes_on_through_amount_and_offset_and_0_turns_its_note_on_off() {
+    let intent = |intensity| TileTriggerIntent {
+        x: 1,
+        y: 0,
+        kind: TileTriggerKind::Activate,
+        degree: 1,
+        intensity,
+    };
+    let mut config = default_mapping_config();
+    config.intensity = IntensityScale {
+        amount_pct: 50,
+        offset: 10,
+    };
+    let mapped = map_intents_to_musical_events(&[intent(100), intent(0)], &config);
+    assert_eq!(
+        mapped
+            .event_intents
+            .iter()
+            .map(|intent| intent.intensity)
+            .collect::<Vec<_>>(),
+        [60, 10]
+    );
+    assert!(mapped
+        .events
+        .iter()
+        .all(|event| matches!(event, MusicalEvent::NoteOn { velocity: 96, .. })));
+    config.intensity.offset = -60;
+    let silenced = map_intents_to_musical_events(&[intent(100)], &config);
+    assert_eq!(silenced.event_intents[0].intensity, 0);
+    assert!(silenced.intents.is_empty());
+    assert!(matches!(
+        silenced.events[..],
+        [MusicalEvent::NoteOff { channel: 0, .. }]
+    ));
+}
+
+#[test]
+fn the_default_intensity_scale_keeps_every_intensity() {
+    let scale = IntensityScale::default();
+    for intensity in 0..=127 {
+        assert_eq!(scale.level(intensity), intensity);
+    }
+    let doubled = IntensityScale {
+        amount_pct: 200,
+        offset: 0,
+    };
+    assert_eq!(doubled.level(64), 127);
+    assert_eq!(doubled.level(40), 80);
 }

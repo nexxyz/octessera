@@ -211,6 +211,8 @@ pub struct ParamModsDto {
     pub(in crate::native_runner) x: Option<Vec<Option<ParamBindingDto>>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(in crate::native_runner) y: Option<Vec<Option<ParamBindingDto>>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(in crate::native_runner) intensity: Option<Vec<Option<ParamBindingDto>>>,
 }
 
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]

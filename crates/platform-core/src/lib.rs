@@ -37,10 +37,11 @@ pub use grid::{
 pub use interpretation::{
     AxisStrategy, GridSnapshot, InterpretationEventProfile, InterpretationProfile,
     InterpretationStateProfile, TickStrategy, TileTriggerIntent, TileTriggerKind,
+    DEFAULT_TILE_INTENSITY,
 };
 pub use mapping::{
-    default_mapping_config, map_intents_to_musical_events, MappingConfig, MappingResult, RangeMode,
-    StampedNote, TriggerAction, TriggerTarget,
+    default_mapping_config, map_intents_to_musical_events, IntensityScale, MappingConfig,
+    MappingResult, RangeMode, StampedNote, TriggerAction, TriggerTarget,
 };
 pub use note_sets::{
     expand_note_set, note_set_by_id, note_set_categories, note_set_ids, note_set_registry,

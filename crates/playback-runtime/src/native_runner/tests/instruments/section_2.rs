@@ -170,6 +170,7 @@ pub(crate) fn link_velocity_and_filter_lanes_modulate_mapped_events() {
         y: 7,
         degree: 0,
         kind: platform_core::TileTriggerKind::Activate,
+        intensity: platform_core::DEFAULT_TILE_INTENSITY,
     }];
 
     let synths = (0..3).map(NativeInstrumentSlot::new).collect::<Vec<_>>();
@@ -209,6 +210,7 @@ pub(crate) fn midi_instrument_channel_remaps_note_and_cc_events() {
         y: 7,
         degree: 0,
         kind: platform_core::TileTriggerKind::Activate,
+        intensity: platform_core::DEFAULT_TILE_INTENSITY,
     };
 
     let out = sounded_tile_events(
@@ -248,6 +250,7 @@ pub(crate) fn midi_instrument_slot_two_routes_only_to_midi_channel_one() {
         y: 0,
         degree: 0,
         kind: platform_core::TileTriggerKind::Activate,
+        intensity: platform_core::DEFAULT_TILE_INTENSITY,
     };
 
     let mut held = crate::native_runner::held_keys::HeldKeys::default();

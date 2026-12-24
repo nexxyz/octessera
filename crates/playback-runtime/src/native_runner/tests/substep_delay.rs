@@ -232,6 +232,7 @@ fn an_event_whose_delay_falls_in_a_pulse_already_sent_plays_at_once() {
                         y: 0,
                         degree: 0,
                         kind,
+                        intensity: platform_core::DEFAULT_TILE_INTENSITY,
                     })],
                     transpose_offset: 0,
                 },
@@ -313,6 +314,7 @@ fn a_live_tile_played_from_a_step_splits_the_step_from_its_start() {
         y: 3,
         degree: 0,
         kind: TileTriggerKind::Activate,
+        intensity: platform_core::DEFAULT_TILE_INTENSITY,
     };
     let span = runner.layer_step_span(0);
     runner.transport.advancing_layers = true;

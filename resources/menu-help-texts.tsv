@@ -200,7 +200,7 @@ pitch_scale	*	key:layers.*.link.pitch.scale	enum	Scale	The scale or chord this l
 pitch_root	*	key:layers.*.link.pitch.root	enum	Root	The tonic, C to B.	It transposes the set's pitches; a change ends this layer's held notes, but with the Arp on held keys slide to their new pitches.
 pitch_mode	*	key:layers.*.link.pitch.mode	enum	Mode	Scale maps each tile to a note of the set; Stamp plays the note stamped on each tile.	In Stamp mode unstamped tiles stay silent. The layer keeps both modes' values.
 pitch_tile_note	*	key:layers.*.link.pitch.tile.note	number	Tile Note	The note Assign stamps onto each tile you press.	Stamped per tile; changing it later only affects tiles you stamp again.
-pitch_tile_level	*	key:layers.*.link.pitch.tile.level	enum	Tile Level	The velocity Assign stamps on each tile.	High, Medium and Low use the Vel Levels; Base the base velocity, 96, as every row plays.
+pitch_tile_level	*	key:layers.*.link.pitch.tile.level	enum	Tile Level	The velocity Assign stamps on each tile.	High, Medium and Low use the Vel Levels; Base plays the tile's intensity, 96 unless its behavior says otherwise.
 pitch_vel_levels_group	Menu > Link > L*: * > Note Mapping > Vel Levels		group	Vel Levels	How hard tiles stamped High, Medium and Low play on this layer.	X/Y velocity and the global velocity shaping still apply; on MIDI slots a level moves their Velocity in proportion.
 pitch_level_high	*	key:layers.*.link.pitch.velocityLevels.high	number	Vel Level High	Velocity of tiles stamped High.	Vel Curve and Vel Scale shape the final velocity last.
 pitch_level_medium	*	key:layers.*.link.pitch.velocityLevels.medium	number	Vel Level Medium	Velocity of tiles stamped Medium.	Vel Curve and Vel Scale shape the final velocity last.
@@ -425,6 +425,22 @@ axis_vel_enabled_y_part	*	key:layers.*.link.y.velocity.enabled	bool	Velocity	Ena
 axis_cut_enabled_y_part	*	key:layers.*.link.y.filterCutoff.enabled	bool	Filter Cutoff	Lets bottom-top position move the filter cutoff.	Also sends MIDI CC74.
 axis_res_enabled_y_part	*	key:layers.*.link.y.filterResonance.enabled	bool	Filter Res	Lets bottom-top position move the filter resonance.	Also sends MIDI CC71.
 axis_bend_enabled_y_part	*	key:layers.*.link.y.bend.enabled	bool	Bend	Lets bottom-top position bend the pitch.	Also sends pitch bend.
+link_intensity_group	Menu > Link > L*: * > Intensity		group	Intensity	How hard each tile plays: its behavior's intensity, 0 to 127, steers velocity, the filter, the bend and two Slots.	A behavior that gives none plays every tile at 96.
+link_intensity_amount	*	key:layers.*.link.intensity.amountPct	number	Amount	Scales every tile's intensity on this layer, 0 to 200%.	Turn it up for bigger accents, down to flatten them. Map it to an Aux or LFO.
+link_intensity_offset	*	key:layers.*.link.intensity.offset	number	Offset	Adds to every tile's intensity after Amount, -127 to 127. At 0 a tile starts no note.	At 0 a tile starts no note and ends the one it has sounding, like a MIDI note-on at velocity 0.
+link_intensity_velocity_group	Menu > Link > L*: * > Intensity > Velocity		group	Velocity	Lets intensity set how hard notes play.	On from 0 to 127 by default, so the intensity is the velocity.
+link_intensity_cutoff_group	Menu > Link > L*: * > Intensity > Filter Cutoff		group	Filter Cutoff	Lets intensity open or close the filter around the instrument's own cutoff.	Sent as MIDI CC74 too; averages with an X or Y Cutoff lane.
+link_intensity_res_group	Menu > Link > L*: * > Intensity > Filter Res		group	Filter Res	Lets intensity set the filter resonance.	Sent as MIDI CC71 too; averages with an X or Y Res lane.
+link_intensity_bend_group	Menu > Link > L*: * > Intensity > Bend		group	Bend	Lets intensity pitch-bend the tile's instrument.	64 is no bend; it averages with an X or Y Bend lane.
+intensity_vel_enabled	*	key:layers.*.link.intensity.velocity.enabled	bool	Velocity	Lets intensity set the velocity.	Off, every note plays at 96 unless a stamp level or X/Y Velocity moves it.
+intensity_cut_enabled	*	key:layers.*.link.intensity.filterCutoff.enabled	bool	Filter Cutoff	Lets intensity move the filter cutoff.	Also sends MIDI CC74.
+intensity_res_enabled	*	key:layers.*.link.intensity.filterResonance.enabled	bool	Filter Res	Lets intensity move the filter resonance.	Also sends MIDI CC71.
+intensity_bend_enabled	*	key:layers.*.link.intensity.bend.enabled	bool	Bend	Lets intensity bend the pitch.	Also sends pitch bend.
+intensity_lane_from	*	key:layers.*.link.intensity.*.from	number	From	The value at intensity 0, 0 to 127.	To sets it at 127; put From above To to flip the lane.
+intensity_lane_to	*	key:layers.*.link.intensity.*.to	number	To	The value at intensity 127, 0 to 127.	From sets it at 0; put To below From to flip the lane.
+intensity_lane_curve	*	key:layers.*.link.intensity.*.curve	enum	Curve	Linear spreads values evenly; Curve stays low for soft tiles and rises late.	From and To stay the ends either way.
+link_mappings_intensity_invert_1	*	key:layers.*.paramMods.intensity.0.invert	bool	Slot 1 Invert	Flips Slot 1: soft tiles give high values, hard ones low.	
+link_mappings_intensity_invert_2	*	key:layers.*.paramMods.intensity.1.invert	bool	Slot 2 Invert	Flips Slot 2: soft tiles give high values, hard ones low.	
 system_group	Menu > System		group	System	Settings for the instrument itself: saves, sound, MIDI and display.	These stay on the device when you load a patch.
 system_info	Menu > System > Maintenance > Sys. Info	action:system.info	action	Sys. Info	Shows the Octessera and system versions, the network name and address, and the board.	It takes a moment to fill in; anything unknown says so.
 system_configure_wifi	Menu > System > Connections > Wi-Fi > Setup Portal	action:system_configure_wifi	action	Setup Portal	Stops playback and opens the full setup portal for Wi-Fi, hostname, SSH, and login settings.	Use the portal to apply device setup changes; Stop hotspot on its card ends it early.
@@ -913,6 +929,7 @@ layer_shapes_spawn_interval	*	key:layers.*.build.*.autoPulseInterval	number	Inte
 layer_raindrops_splash_radius	*	key:layers.*.build.*.splashRadius	number	Splash Radius	How far a raindrop's ripple travels, 0 to 12 tiles.	At 0 drops just land, with no ring.
 link_axis_slot_x	*	key:param:*:x:*	group	X Slot	Picks a setting that follows a tile's left-right position.	Pick (none) to clear it.
 link_axis_slot_y	*	key:param:*:y:*	group	Y Slot	Picks a setting that follows a tile's bottom-top position.	Pick (none) to clear it.
+link_axis_slot_intensity	*	key:param:*:intensity:*	group	Intensity Slot	Picks a setting that follows the hardest-played tile of each step.	Pick (none) to clear it.
 link_arp_group	Menu > Link > L*: * > Arp		group	Arp	Plays this layer's keys that are down one at a time, in Mode order, while they stay down.	Pick a Mode, then shape it with Speed, Timing and Gate.
 binding_play_fx_group	Play > Play FX		group	Play FX	The settings of the momentary Play FX.	
 binding_play_faders_group	Play > Faders		group	Faders	Each Fader's Invert and S+Invert.	A mapped Invert applies at that slider's next press.
