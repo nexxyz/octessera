@@ -237,11 +237,16 @@ fn a_cc_on_levels_swaps_the_rows_and_one_on_a_hidden_row_still_sets_it() {
 }
 
 /// No frame is drawn between the CC and the input, so only the input can move the cursor; a held
-/// button goes down before the CC, as its own press draws one.
+/// button goes down before the CC, as its own press draws one, and the display clock stands still,
+/// as the next step of the edit animation draws one too.
 #[test]
 fn an_input_right_after_a_cc_hid_the_edited_row_acts_on_the_next_row_shown() {
     let edited = || {
         let mut runner = sequencer();
+        runner
+            .display
+            .transients
+            .set_test_now(std::time::Instant::now());
         runner.test_set_midi_enabled(true);
         runner.midi_cc_mappings[0].target = Some(levels_binding(&runner));
         let key = runner.behavior_setting_key(0, "intensity");
