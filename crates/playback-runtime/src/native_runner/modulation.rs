@@ -28,35 +28,26 @@ impl NativeRunner {
         layer_index: usize,
     ) {
         let mut source_changed = false;
-        let intent = intents
-            .iter()
-            .rev()
-            .find(|intent| {
-                matches!(
-                    intent.kind,
-                    platform_core::TileTriggerKind::Activate
-                        | platform_core::TileTriggerKind::Stable
-                )
-            })
-            .or_else(|| intents.last());
+        // X and Y follow the step's last struck event, Intensity its loudest, so an accent wins
+        // the step; with none struck, both take its last event.
+        let mut struck = None;
+        let mut loudest = None;
+        for intent in intents.iter().filter(|intent| {
+            matches!(
+                intent.kind,
+                platform_core::TileTriggerKind::Activate | platform_core::TileTriggerKind::Stable
+            )
+        }) {
+            struck = Some(intent);
+            loudest = loudest.max(Some(intent.intensity));
+        }
+        let intent = struck.or_else(|| intents.last());
+        let loudest = loudest.or_else(|| intent.map(|intent| intent.intensity));
         if let Some(param_mods) = self
             .layers
             .get(layer_index)
             .map(|layer| layer.param_mods.clone())
         {
-            // The Intensity Slots follow the step's loudest event, so an accent wins the step.
-            let loudest = intents
-                .iter()
-                .filter(|intent| {
-                    matches!(
-                        intent.kind,
-                        platform_core::TileTriggerKind::Activate
-                            | platform_core::TileTriggerKind::Stable
-                    )
-                })
-                .map(|intent| intent.intensity)
-                .max()
-                .or_else(|| intent.map(|intent| intent.intensity));
             for (axis, bindings, size, coordinate) in [
                 (
                     ModulationAxis::X,

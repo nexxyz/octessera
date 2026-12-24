@@ -93,11 +93,13 @@ impl Run {
                 && instrument.note_behavior == NoteBehavior::Hold
         };
         // A channel is its layer: one but the plain layer whose Live Inst is a Hold Synth, with no
-        // Arp.
+        // Arp and an Intensity that plays a key at 100.
         let Some((channel, slot)) = CHANGED.into_iter().find_map(|layer| {
             let link = &self.runner.layers[layer].link;
             let slot = link.live_target()?;
-            (hold_synth(&self.runner.instruments[slot]) && link.arp.mode == ArpMode::None)
+            (hold_synth(&self.runner.instruments[slot])
+                && link.arp.mode == ArpMode::None
+                && link.intensity.level(100) > 0)
                 .then_some((layer as u8, slot as u8))
         }) else {
             return;

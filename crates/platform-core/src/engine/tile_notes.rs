@@ -5,7 +5,9 @@
 
 use crate::grid::{GRID_HEIGHT, GRID_WIDTH};
 use crate::interpretation::TileTriggerIntent;
-use crate::mapping::{map_intents_to_musical_events, MappingConfig, MappingResult};
+use crate::mapping::{
+    map_intents_to_musical_events, target_for_kind, MappingConfig, MappingResult, TriggerAction,
+};
 use crate::{MusicalEvent, TileTriggerKind};
 
 const TILE_COUNT: usize = GRID_WIDTH * GRID_HEIGHT;
@@ -28,21 +30,27 @@ impl TileNotes {
     }
 
     /// Counts the notes `mapped` plays, in their order: a note-on adds one, except a Stable's,
-    /// which keeps a held tile at one; a note-off ends one. With `pair`, or for the note-off an
-    /// event at intensity 0 plays, a note-off of a tile with no note sounding does not play.
-    pub(super) fn note_played(&mut self, mapped: &mut MappingResult, pair: bool) {
+    /// which keeps a held tile at one; a note-off ends one. With `pair`, or for the note-off
+    /// `mapping` plays for a note-on at intensity 0, a note-off of a tile with no note sounding
+    /// does not play.
+    pub(super) fn note_played(
+        &mut self,
+        mapped: &mut MappingResult,
+        mapping: &MappingConfig,
+        pair: bool,
+    ) {
         let events = std::mem::take(&mut mapped.events);
         let intents = std::mem::take(&mut mapped.event_intents);
         for (event, intent) in events.into_iter().zip(intents) {
+            let silenced = intent.intensity == 0
+                && target_for_kind(intent.kind, mapping).action == TriggerAction::NoteOn;
             let count = &mut self.sounding[index(&intent)];
             match event {
                 MusicalEvent::NoteOn { .. } if intent.kind == TileTriggerKind::Stable => {
                     *count = (*count).max(1)
                 }
                 MusicalEvent::NoteOn { .. } => *count = count.saturating_add(1),
-                MusicalEvent::NoteOff { .. } if (pair || intent.intensity == 0) && *count == 0 => {
-                    continue
-                }
+                MusicalEvent::NoteOff { .. } if (pair || silenced) && *count == 0 => continue,
                 MusicalEvent::NoteOff { .. } => *count = count.saturating_sub(1),
                 MusicalEvent::Cc { .. } => {}
             }
@@ -51,10 +59,20 @@ impl TileNotes {
         }
     }
 
-    /// Counts the notes `mapping` plays for `live_tiles`, which the runtime plays as they are.
-    pub(super) fn note_live(&mut self, live_tiles: &[TileTriggerIntent], mapping: &MappingConfig) {
-        let mut live = map_intents_to_musical_events(live_tiles, mapping);
-        self.note_played(&mut live, false);
+    /// Counts the notes `mapping` plays for `live_tiles`, which the runtime plays as they are,
+    /// and keeps only those it plays: a press at intensity 0 on a tile with no note sounding has
+    /// none to end.
+    pub(super) fn note_live(
+        &mut self,
+        live_tiles: &mut Vec<TileTriggerIntent>,
+        mapping: &MappingConfig,
+    ) {
+        live_tiles.retain(|tile| {
+            let mut live = map_intents_to_musical_events(std::slice::from_ref(tile), mapping);
+            let events = live.events.len();
+            self.note_played(&mut live, mapping, false);
+            live.events.len() == events
+        });
     }
 
     /// Notes the tiles a direct step struck, which left the tiles `lit`.

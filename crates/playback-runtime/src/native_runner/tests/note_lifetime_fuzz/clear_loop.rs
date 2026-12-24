@@ -2,9 +2,10 @@
 //! keyboard key for the replayed pad going down before the step that ends its sample.
 
 use super::super::*;
-use super::changes::{
-    clear_stamps, menu_bool, menu_pick, menu_pick_value, menu_shown, number_if_shown,
-    pick_value_if_shown, place_layer, set_x_binding,
+use super::changes::{clear_stamps, full_intensity, set_x_binding};
+use super::menu_edits::{
+    menu_bool, menu_pick, menu_pick_value, menu_shown, number_if_shown, pick_value_if_shown,
+    place_layer,
 };
 use super::setup::{KEYS_LAYERS, LOOPER};
 use super::{Run, TILES};
@@ -193,6 +194,7 @@ impl Run {
             "note_off",
         );
         clear_stamps(runner, LOOPER);
+        full_intensity(runner, LOOPER);
         menu_bool(
             runner,
             &format!("{prefix}.triggerProbabilityNoteOffs"),

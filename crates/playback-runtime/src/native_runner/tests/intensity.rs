@@ -8,7 +8,11 @@ use super::*;
 use crate::runtime::MidiNote;
 use platform_core::{MusicalEvent, TileTriggerIntent, TileTriggerKind, DEFAULT_TILE_INTENSITY};
 
-fn intent_at(runner: &NativeRunner, (x, y): (usize, usize), intensity: u8) -> TileTriggerIntent {
+pub(super) fn intent_at(
+    runner: &NativeRunner,
+    (x, y): (usize, usize),
+    intensity: u8,
+) -> TileTriggerIntent {
     let profile = runner.interpretation_profile_for_layer(0);
     TileTriggerIntent {
         x,

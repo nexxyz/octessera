@@ -333,7 +333,7 @@ pub(super) fn fuzz_runner(seed: u64) -> (NativeRunner, Vec<RunnerMessage>) {
     // The wanderer bends its slot by each tile's row, so Stop has a lane bend to take back.
     runner.select_active_layer(WANDERER).unwrap();
     let lane = format!("layers.{WANDERER}.link.y.bend.enabled");
-    super::changes::menu_bool(&mut runner, &lane, true);
+    super::menu_edits::menu_bool(&mut runner, &lane, true);
     runner.select_active_layer(0).unwrap();
     messages.extend(runner.messages_without_snapshot().unwrap());
     runner.rebuild_menu();

@@ -1,10 +1,11 @@
 //! An event whose intensity the layer's Offset brings to 0, on every path a tile plays by: as a
 //! MIDI note-on at velocity 0 it starts no note and ends only its own tile's.
 
-use super::intensity::{on_at, ons_at, velocities};
+use super::intensity::{intent_at, on_at, ons_at, velocities};
 use super::key_model::keys_layers;
 use super::scan_events::{scan_runner, set_actions};
 use super::*;
+use crate::runtime::MidiNote;
 use platform_core::MusicalEvent;
 
 fn silence(runner: &mut NativeRunner) {
@@ -99,10 +100,94 @@ fn retrig_scan(offset: Option<i32>) -> Vec<MusicalEvent> {
 }
 
 #[test]
-fn a_scan_and_its_retrig_copies_play_the_default_intensity_as_before_and_nothing_at_0() {
+fn a_scan_and_its_retrig_copies_play_the_default_intensity_as_before_and_no_note_at_0() {
     let plain = retrig_scan(None);
     assert!(velocities(&plain).len() >= 6, "{plain:?}");
     assert!(velocities(&plain).iter().all(|velocity| *velocity == 96));
     let silent = retrig_scan(Some(-127));
-    assert!(silent.is_empty(), "{silent:?}");
+    assert!(velocities(&silent).is_empty(), "{silent:?}");
+}
+
+fn note_events(messages: &[RunnerMessage]) -> Vec<MusicalEvent> {
+    messages
+        .iter()
+        .filter_map(|message| match message {
+            RunnerMessage::MusicalEvents { events } => Some(events.clone()),
+            _ => None,
+        })
+        .flatten()
+        .filter(|event| !matches!(event, MusicalEvent::Cc { .. }))
+        .collect()
+}
+
+/// A Notes In key at intensity 0 is that key's key-up: it lets up the key's note and plays none.
+#[test]
+fn a_notes_in_key_at_intensity_0_lets_up_its_own_note() {
+    let mut runner = keys_layers(true);
+    runner.test_set_midi_enabled(true);
+    runner.midi.notes_in = true;
+    let key = |velocity| MidiNote {
+        channel: 0,
+        note: 60,
+        velocity,
+    };
+    let down = note_events(&runner.send_midi_note(key(70)).unwrap());
+    assert_eq!(velocities(&down), [70]);
+    silence(&mut runner);
+    let silenced = note_events(&runner.send_midi_note(key(70)).unwrap());
+    assert!(velocities(&silenced).is_empty(), "{silenced:?}");
+    assert!(
+        silenced
+            .iter()
+            .any(|event| matches!(event, MusicalEvent::NoteOff { note: 60, .. })),
+        "{silenced:?}"
+    );
+    assert!(note_events(&runner.send_midi_note(key(0)).unwrap()).is_empty());
+}
+
+/// On a Life layer whose Hold keeps its notes sounding, a press at intensity 0 on a lit tile
+/// ends that tile's note at once; its Off at the next step then has nothing left to end.
+#[test]
+fn a_live_press_at_intensity_0_ends_the_note_its_tile_holds() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    runner
+        .edit_menu_key("instruments.0.noteBehavior", 1)
+        .unwrap();
+    runner.layers[0].link.stable.action = TriggerAction::NoteOn;
+    runner.refresh_active_mapping_config();
+    runner.transport.transport = RuntimeTransportState::Playing;
+    runner.layers[0].link.note_preview = true;
+    runner.layers[0].link.live_slot = 0;
+    let step = runner.step_pulses_for_layer(0);
+    let played = (0..step)
+        .flat_map(|_| note_events(&internal_pulses(&mut runner, 1)))
+        .collect::<Vec<_>>();
+    let lit = runner.layers[0].engine.model().unwrap().tiles;
+    let index = lit.iter().position(|lit| *lit).expect("a lit tile");
+    let tile = (index % GRID_WIDTH, index / GRID_WIDTH);
+    let mapping = runner.mapping_config_for_layer(0);
+    let ons =
+        platform_core::map_intents_to_musical_events(&[intent_at(&runner, tile, 96)], &mapping)
+            .events;
+    let Some(&MusicalEvent::NoteOn { note, .. }) = ons.first() else {
+        panic!("no note-on in {ons:?}");
+    };
+    assert!(
+        played
+            .iter()
+            .any(|event| matches!(event, MusicalEvent::NoteOn { note: on, .. } if *on == note)),
+        "{played:?}"
+    );
+    silence(&mut runner);
+    let press = note_events(&device_input(
+        &mut runner,
+        json!({ "type": "grid_press", "x": tile.0, "y": tile.1 }),
+    ));
+    assert!(velocities(&press).is_empty(), "{press:?}");
+    assert!(
+        press
+            .iter()
+            .any(|event| matches!(event, MusicalEvent::NoteOff { note: off, .. } if *off == note)),
+        "{press:?}"
+    );
 }

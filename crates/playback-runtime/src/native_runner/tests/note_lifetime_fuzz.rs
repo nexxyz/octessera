@@ -58,6 +58,7 @@ mod clear_loop;
 mod clock;
 mod fingers;
 mod live;
+mod menu_edits;
 mod pools;
 mod rewinds;
 mod schedule;

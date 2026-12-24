@@ -233,7 +233,7 @@ pub(crate) fn activate_tile_for_note(
     })
 }
 
-fn target_for_kind(kind: TileTriggerKind, config: &MappingConfig) -> &TriggerTarget {
+pub(crate) fn target_for_kind(kind: TileTriggerKind, config: &MappingConfig) -> &TriggerTarget {
     match kind {
         TileTriggerKind::Activate => &config.activate,
         TileTriggerKind::Deactivate => &config.deactivate,

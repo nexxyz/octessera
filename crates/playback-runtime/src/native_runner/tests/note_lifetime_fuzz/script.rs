@@ -63,7 +63,7 @@ fn play(seed: u64, selected: usize, pace: Pace) -> (Sinks, usize) {
     }
     // The stalling run sends Send MIDI copies of every instrument to the wire too.
     if pace == Pace::Stalling {
-        super::changes::menu_pick_value(&mut run.runner, "midi.sendInstruments", "all");
+        super::menu_edits::menu_pick_value(&mut run.runner, "midi.sendInstruments", "all");
         run.wire = Some(super::wire::Wire::new(&mut run.runner, origin));
     }
     run.runner.select_active_layer(selected).unwrap();
@@ -254,7 +254,7 @@ fn finish(run: &mut Run) {
     run.let_go_of_looper("dark");
     run.restore_offs("dark");
     let key = format!("layers.{SEQUENCER}.link.triggerProbabilityMode");
-    super::changes::menu_pick_value(&mut run.runner, &key, "full");
+    super::menu_edits::menu_pick_value(&mut run.runner, &key, "full");
     let lap = GRID_WIDTH as u32 * run.runner.step_pulses_for_layer(SEQUENCER);
     for offset in 0..lap {
         run.pulse(&format!("lap+{offset}"));

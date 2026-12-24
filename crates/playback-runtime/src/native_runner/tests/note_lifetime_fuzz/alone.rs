@@ -2,9 +2,8 @@
 //! a fresh row must hold their pitches.
 
 use super::super::*;
-use super::changes::{
-    clear_stamps, menu_number, menu_pick, menu_pick_value, place_layer, set_x_binding,
-};
+use super::changes::{clear_stamps, full_intensity, set_x_binding};
+use super::menu_edits::{menu_number, menu_pick, menu_pick_value, place_layer};
 use super::setup::{KEYS_LAYERS, LOOPER};
 use super::{Run, STEP, TILES};
 
@@ -21,6 +20,7 @@ impl Run {
             menu_pick(runner, &format!("{prefix}.mapping.activate.action"), 1);
             menu_pick(runner, &format!("{prefix}.mapping.stable.action"), 0);
             clear_stamps(runner, layer);
+            full_intensity(runner, layer);
             for (field, value) in [
                 ("scanMode", "none"),
                 ("arp.mode", "none"),

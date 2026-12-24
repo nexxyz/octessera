@@ -2151,8 +2151,10 @@ same way.
 A Notes In key's own velocity is its intensity, on every slot, a Notes Thru forward included: the
 layer's Intensity Amount, Offset and lanes take it through steps 1 and 2 (no X/Y lane, as it has no
 tile), its Intensity Filter Cutoff, Filter Res and Bend lanes send with it, a pad level still
-scales it, and Vel Curve and Vel Scale shape it last; a key the layer's Intensity plays at 0 plays
-and records nothing. With the default Intensity and no stamp level, lane, pad level or Vel
+scales it, and Vel Curve and Vel Scale shape it last; a key the layer's Intensity plays at 0 is a
+key-up, as a MIDI note-on at velocity 0: it lets up that key's note if it sounds (held on by the
+sustain pedal while that is down) and plays and records nothing. A live press at 0 likewise plays
+its tile's note-off, which ends the note the tile has sounding. With the default Intensity and no stamp level, lane, pad level or Vel
 Scale/Vel Curve, a MIDI slot sends its Velocity and a Notes In key its own velocity unchanged.
 
 Keys (instruments in either Note Mode):

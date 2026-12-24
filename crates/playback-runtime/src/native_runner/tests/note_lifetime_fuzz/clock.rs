@@ -2,9 +2,8 @@
 //! when the sinks hear what they play.
 
 use super::super::*;
-use super::changes::{
-    menu_number, menu_pick, menu_pick_value, place_layer, set_x_binding, CHANGED,
-};
+use super::changes::{set_x_binding, CHANGED};
+use super::menu_edits::{menu_number, menu_pick, menu_pick_value, place_layer};
 use super::setup::PLAIN;
 use super::{sinks, Pace, Run, CHECK_PULSES, STEP, TILES};
 use crate::protocol::ClockArrival;

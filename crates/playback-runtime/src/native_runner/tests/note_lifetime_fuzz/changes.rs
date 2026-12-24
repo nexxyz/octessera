@@ -1,6 +1,9 @@
 //! The fuzz's random changes, made as the menu, a binding, the gate page or a stamp does.
 
 use super::super::*;
+use super::menu_edits::{
+    menu_number, menu_pick, number_if_shown, pick_if_shown, pick_value_if_shown,
+};
 use super::setup::{instrument, pinned, random_note_stamp, stamps_notes, Rng, KEYS_LAYERS, PLAIN};
 use super::Run;
 use std::collections::BTreeMap;
@@ -8,147 +11,6 @@ use std::collections::BTreeMap;
 /// The layers a change, a schedule or a patch load reaches: all but the plain Keys layer, Life
 /// and the wanderer.
 pub(super) const CHANGED: [usize; 5] = [0, 1, 2, 4, 5];
-
-/// Picks option `choice` (wrapped) of the menu row `key` and applies it as a menu edit does. A
-/// fixed setup's row must be there, so a renamed key cannot turn its phase into a no-op.
-pub(super) fn menu_pick(runner: &mut NativeRunner, key: &str, choice: u64) {
-    let picked = menu_choose(runner, key, |options| choice as usize % options.len());
-    let picked = picked.unwrap_or_else(|| panic!("no menu row {key}"));
-    assert_shows(runner, key, &picked);
-}
-
-/// Picks option `choice` (wrapped) of the menu row `key` if it is shown, as a random change may
-/// find it hidden.
-fn pick_if_shown(runner: &mut NativeRunner, key: &str, choice: u64) {
-    menu_choose(runner, key, |options| choice as usize % options.len());
-}
-
-/// Points `layer`'s On, Hold and Off rows and its Live Inst at option `choice` of the Inst rows,
-/// so the layer plays one slot on both avenues.
-pub(super) fn place_layer(runner: &mut NativeRunner, layer: usize, choice: u64) {
-    for row in ["activate", "stable", "deactivate"] {
-        menu_pick(
-            runner,
-            &format!("layers.{layer}.link.mapping.{row}.slot"),
-            choice,
-        );
-    }
-    menu_pick(runner, &format!("layers.{layer}.link.liveInst"), choice);
-}
-
-/// Picks the option `value` of the menu row `key`, which a fixed setup's row must offer.
-pub(super) fn menu_pick_value(runner: &mut NativeRunner, key: &str, value: &str) {
-    assert!(
-        pick_value_if_shown(runner, key, value),
-        "no menu row {key} offering {value}"
-    );
-    assert_shows(runner, key, value);
-}
-
-/// Picks the option `value` of the menu row `key`, if the row is shown and offers it; returns
-/// whether it did.
-pub(super) fn pick_value_if_shown(runner: &mut NativeRunner, key: &str, value: &str) -> bool {
-    menu_choose(runner, key, |options| {
-        options
-            .iter()
-            .position(|option| option == value)
-            .unwrap_or(usize::MAX)
-    })
-    .is_some()
-}
-
-/// Picks an option of the enum row `key`; returns the option, if the row was there to pick from.
-fn menu_choose(
-    runner: &mut NativeRunner,
-    key: &str,
-    pick: impl FnOnce(&[String]) -> usize,
-) -> Option<String> {
-    runner.rebuild_menu();
-    let Some(crate::native_menu::NativeMenuItem {
-        value: crate::native_menu::NativeMenuValue::Enum { options, .. },
-        ..
-    }) = runner.menu.item_for_key(key)
-    else {
-        return None;
-    };
-    let option = options.get(pick(&options)).cloned()?;
-    edit(runner, key, |menu| {
-        menu.set_enum_value_for_key(key, &option)
-    })
-    .then_some(option)
-}
-
-/// Sets the number row `key`, which a fixed setup's row must be, to `value` within its range.
-pub(super) fn menu_number(runner: &mut NativeRunner, key: &str, value: i32) {
-    assert!(number_if_shown(runner, key, value), "no menu row {key}");
-    assert_shows(runner, key, &value.to_string());
-}
-
-/// What the menu row `key` shows, if it is shown: the option of an enum row, the value of a
-/// number row, `true` or `false` for an on/off row.
-pub(super) fn menu_shown(runner: &mut NativeRunner, key: &str) -> Option<String> {
-    use crate::native_menu::NativeMenuValue;
-    runner.rebuild_menu();
-    let item = runner.menu.item_for_key(key)?;
-    match item.value {
-        NativeMenuValue::Enum { options, selected } => options.get(selected).cloned(),
-        NativeMenuValue::Number { value, .. } => Some(value.to_string()),
-        NativeMenuValue::Bool { value } => Some(value.to_string()),
-        _ => None,
-    }
-}
-
-/// The menu row `key` shows `expected` once its edit applied: the option of an enum row, the
-/// value of a number row, so a silent clamp or a row of another kind fails.
-fn assert_shows(runner: &mut NativeRunner, key: &str, expected: &str) {
-    let shown = menu_shown(runner, key);
-    assert_eq!(shown.as_deref(), Some(expected), "menu row {key}");
-}
-
-/// Turns the on/off row `key`, which a fixed setup's row must be, on or off as a menu edit does;
-/// returns whether it changed.
-pub(super) fn menu_bool(runner: &mut NativeRunner, key: &str, on: bool) -> bool {
-    use crate::native_menu::NativeMenuValue;
-    runner.rebuild_menu();
-    let changed = runner.menu.set_bool_value_for_key(key, on);
-    if changed {
-        runner.apply_or_schedule_menu_key(key).unwrap();
-    }
-    runner.rebuild_menu();
-    let shown = runner.menu.item_for_key(key).map(|item| item.value);
-    assert!(
-        matches!(shown, Some(NativeMenuValue::Bool { value }) if value == on),
-        "menu row {key} shows {shown:?}, not {on}"
-    );
-    changed
-}
-
-/// Sets the number row `key` if it is shown; returns whether it was.
-pub(super) fn number_if_shown(runner: &mut NativeRunner, key: &str, value: i32) -> bool {
-    runner.rebuild_menu();
-    edit(runner, key, |menu| {
-        menu.set_number_value_for_key(key, value)
-    })
-}
-
-/// Edits the menu row `key` as the encoder does: focused and in editing while it applies.
-/// Returns whether the row was there to focus.
-fn edit(
-    runner: &mut NativeRunner,
-    key: &str,
-    set: impl FnOnce(&mut NativeMenuModel) -> bool,
-) -> bool {
-    if !runner.menu.focus_item_key(key) {
-        return false;
-    }
-    runner.menu.state.editing = true;
-    if set(&mut runner.menu) {
-        runner.apply_or_schedule_menu_key(key).unwrap();
-        assert!(runner.pending.pending_menu_apply.is_none(), "{key} waits");
-    }
-    runner.menu.state.editing = false;
-    true
-}
 
 /// Sets `key` as a CC, Aux or Fader binding does.
 fn bind(runner: &mut NativeRunner, key: &str, value: Value) {
@@ -249,6 +111,17 @@ pub(super) fn clear_stamps(runner: &mut NativeRunner, layer: usize) {
     }
 }
 
+/// Puts `layer`'s Intensity back at Amount 100 and Offset 0 through the menu, so a phase that
+/// counts what the layer plays hears every event a random change may have brought to 0.
+pub(super) fn full_intensity(runner: &mut NativeRunner, layer: usize) {
+    menu_number(
+        runner,
+        &format!("layers.{layer}.link.intensity.amountPct"),
+        100,
+    );
+    menu_number(runner, &format!("layers.{layer}.link.intensity.offset"), 0);
+}
+
 /// A Delay's place in its list or a Retrig, mostly short and now and then up to the stamp's limit.
 fn timing(rng: &mut Rng, short: u64, max: u64) -> i32 {
     let steps = if rng.chance(20) {
@@ -262,14 +135,15 @@ fn timing(rng: &mut Rng, short: u64, max: u64) -> i32 {
 impl Run {
     /// One random change on a changed layer or an instrument: Link, an Off row sent nowhere or
     /// elsewhere, instrument, gate, behavior, Play Transpose, an X binding, Step Rate, tempo,
-    /// Gate, a tile stamp, a Delay Stamp, a note stamp or Note Mapping Mode, or a mute. The poly layers keep the rows, Axis and
+    /// Gate, a tile stamp, a Delay Stamp, a note stamp or Note Mapping Mode, an Intensity Offset
+    /// or Amount that can bring every event to 0 and back, or a mute. The poly layers keep the rows, Axis and
     /// Sections that hold each lane to one pitch.
     pub(super) fn change(&mut self) {
         let (runner, rng) = (&mut self.runner, &mut self.rng);
         let layer = CHANGED[rng.below(CHANGED.len() as u64) as usize];
         let pinned = pinned(self.seed, layer);
         let prefix = format!("layers.{layer}.link");
-        match rng.below(28) {
+        match rng.below(29) {
             0 if pinned => {}
             0 => {
                 let row = ["activate", "stable", "deactivate"][rng.below(3) as usize];
@@ -484,6 +358,22 @@ impl Run {
                         &format!("layers.{layer}.algorithmStep"),
                         json!(rate),
                     );
+                }
+            }
+            // An Intensity Offset or Amount, through the menu or a binding, often bringing the
+            // layer's events to 0, where they start no note and end their own tile's.
+            27 => {
+                let (field, values): (&str, &[i32]) = if rng.chance(70) {
+                    ("offset", &[-127, -127, -90, -40, 0, 0, 30])
+                } else {
+                    ("amountPct", &[0, 0, 50, 100, 100, 200])
+                };
+                let value = values[rng.below(values.len() as u64) as usize];
+                let key = format!("{prefix}.intensity.{field}");
+                if rng.chance(50) {
+                    number_if_shown(runner, &key, value);
+                } else {
+                    bind(runner, &key, json!(value));
                 }
             }
             // A new tempo or Gate while One-Shot notes sound.

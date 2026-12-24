@@ -150,8 +150,8 @@ impl NativeLayerEngine {
         if let Some((x, y, down)) = grid_tile.filter(|_| previews) {
             context.play_tile(x, y, down);
         }
-        let live_tiles = self.live_tile_intents(&context.live_tiles, &after);
-        let waiting_offs = self.remember_unplayed(&before, &after, &live_tiles)?;
+        let mut live_tiles = self.live_tile_intents(&context.live_tiles, &after);
+        let waiting_offs = self.remember_unplayed(&before, &after, &mut live_tiles)?;
         let mapped_intents = live_tiles
             .iter()
             .filter(|intent| intent.kind == TileTriggerKind::Activate)
@@ -197,7 +197,7 @@ impl NativeLayerEngine {
         &mut self,
         before: &BehaviorRenderModel,
         after: &BehaviorRenderModel,
-        live_tiles: &[TileTriggerIntent],
+        live_tiles: &mut Vec<TileTriggerIntent>,
     ) -> Result<WaitingOffs, String> {
         if self.interpretation_profile.scans() {
             return Ok(Vec::new());
@@ -216,7 +216,8 @@ impl NativeLayerEngine {
             return Ok(Vec::new());
         }
         let mut offs = map_intents_to_musical_events(&offs, &self.mapping_config);
-        self.tile_notes.note_played(&mut offs, false);
+        self.tile_notes
+            .note_played(&mut offs, &self.mapping_config, false);
         Ok(offs
             .events
             .into_iter()
@@ -297,15 +298,18 @@ impl NativeLayerEngine {
                 ..intent
             })
             .collect::<Vec<_>>();
-        let live_tiles = self.live_tile_intents(&context.live_tiles, &after);
+        let mut live_tiles = self.live_tile_intents(&context.live_tiles, &after);
         let mut mapped = map_intents_to_musical_events(&intents, &self.mapping_config);
         if scanning {
             self.tile_notes.forget_dark(&after.tiles);
-            self.tile_notes.note_played(&mut mapped, false);
+            self.tile_notes
+                .note_played(&mut mapped, &self.mapping_config, false);
         } else {
             self.tile_notes.note_strikes(&intents, &after.tiles);
-            self.tile_notes.note_played(&mut mapped, true);
-            self.tile_notes.note_live(&live_tiles, &self.mapping_config);
+            self.tile_notes
+                .note_played(&mut mapped, &self.mapping_config, true);
+            self.tile_notes
+                .note_live(&mut live_tiles, &self.mapping_config);
         }
         self.tick = self.tick.saturating_add(1);
         Ok(NativeTickResult {
@@ -388,9 +392,9 @@ impl NativeLayerEngine {
         let before = self.behavior.render_model(&self.state)?;
         let recorded = self.state.record_outside_tile(tile, pressed, phase);
         let after = self.behavior.render_model(&self.state)?;
-        let live =
+        let mut live =
             self.live_tile_intents(&[(tile % GRID_WIDTH, tile / GRID_WIDTH, pressed)], &after);
-        let waiting_offs = self.remember_unplayed(&before, &after, &live)?;
+        let waiting_offs = self.remember_unplayed(&before, &after, &mut live)?;
         Ok(recorded.then_some(waiting_offs))
     }
 

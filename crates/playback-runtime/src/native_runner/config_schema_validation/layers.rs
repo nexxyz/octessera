@@ -265,7 +265,12 @@ fn validate_intensity(intensity: &Map<String, Value>, path: &str) -> Result<(), 
     let max_amount = u64::from(MAX_INTENSITY_AMOUNT_PCT);
     unsigned_field(intensity, "amountPct", path, 0, max_amount)?;
     signed_field(intensity, "offset", path, -127, 127)?;
-    validate_lanes(intensity, path, |_, _| Ok(()))
+    validate_lanes(intensity, path, |lane, path| {
+        if lane.contains_key("gridOffset") {
+            return Err(format!("{path}.gridOffset is unsupported"));
+        }
+        Ok(())
+    })
 }
 
 /// The Velocity, Filter Cutoff, Filter Res and Bend lanes under `path`, each with what `more`

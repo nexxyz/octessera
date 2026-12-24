@@ -4,7 +4,7 @@
 
 use super::super::silence_fence::engine_messages_after_silences;
 use super::super::*;
-use super::changes::menu_pick;
+use super::menu_edits::menu_pick;
 use super::setup::{PLAIN_SLOT, WANDERER, WANDERER_SLOT};
 use super::Run;
 use platform_core::DeviceInput;

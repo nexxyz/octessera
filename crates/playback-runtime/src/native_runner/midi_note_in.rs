@@ -60,12 +60,18 @@ impl NativeRunner {
             .get(usize::from(note.channel))
             .copied()
             .unwrap_or(false);
-        let mut routed = if note.velocity == 0 && sustained {
+        // As a key-up, a key its layer's Intensity plays at 0 lets up its own note and plays none.
+        let silent = note.velocity == 0
+            || self
+                .layers
+                .get(layer)
+                .is_some_and(|layer| layer.link.intensity.level(note.velocity) == 0);
+        let mut routed = if silent && sustained {
             self.sustain_keyboard_note(note.channel, note.note)
         } else {
             self.let_up_keyboard_note(note.channel, note.note)
         };
-        if note.velocity > 0 && plays {
+        if !silent && plays {
             match self.play_keyboard_note(note) {
                 Ok(played) => routed.extend(played),
                 Err(error) => {
@@ -109,8 +115,7 @@ impl NativeRunner {
     }
 
     /// Puts the key down on its layer's Live Inst: held until its key-up on a Hold slot or a
-    /// MIDI Drum, otherwise played like a One-Shot Link note (its Gate, or the whole sample). A
-    /// key whose velocity the layer's Intensity plays at 0 plays and records nothing.
+    /// MIDI Drum, otherwise played like a One-Shot Link note (its Gate, or the whole sample).
     fn play_keyboard_note(&mut self, note: MidiNote) -> Result<RoutedMusicalEvents, String> {
         let layer = usize::from(note.channel);
         let offset = if self.midi.notes_in_transpose {
@@ -120,9 +125,7 @@ impl NativeRunner {
         };
         let heard = (i16::from(note.note) + i16::from(offset)).clamp(0, 127) as u8;
         let link = &self.layers[layer].link;
-        let Some(velocity) = key_velocity(&link.intensity, note.velocity) else {
-            return Ok(RoutedMusicalEvents::default());
-        };
+        let velocity = key_velocity(&link.intensity, note.velocity);
         let sounding = link.live_target().and_then(|slot| {
             let instrument = self.instruments.get(slot)?;
             let (sound, stamped) = keyboard_sound(
@@ -228,7 +231,7 @@ impl NativeRunner {
         } else {
             0
         };
-        let velocity = key_velocity(intensity, velocity)?;
+        let velocity = key_velocity(intensity, velocity);
         let note = MidiNote {
             channel: 0,
             note: press.pitch,
@@ -386,9 +389,8 @@ impl NativeRunner {
     }
 }
 
-/// The velocity a Notes In key at `velocity` plays at through its layer's `intensity`; None when
-/// the intensity plays at 0.
-fn key_velocity(intensity: &NativeLinkIntensity, velocity: u8) -> Option<u8> {
-    let level = intensity.level(velocity);
-    (level > 0).then(|| intensity.velocity(level))
+/// The velocity a Notes In key at `velocity` plays at through its layer's `intensity`, from a
+/// level of at least 1: a key at 0 never gets this far.
+fn key_velocity(intensity: &NativeLinkIntensity, velocity: u8) -> u8 {
+    intensity.velocity(intensity.level(velocity).max(1))
 }

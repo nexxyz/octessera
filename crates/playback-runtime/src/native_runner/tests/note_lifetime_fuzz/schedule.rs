@@ -2,8 +2,10 @@
 
 use super::super::*;
 use super::changes::{
-    clear_stamps, menu_bool, menu_number, menu_pick, menu_pick_value, number_if_shown, paint_stamp,
-    place_layer, set_x_binding, x_binding, CHANGED,
+    clear_stamps, full_intensity, paint_stamp, set_x_binding, x_binding, CHANGED,
+};
+use super::menu_edits::{
+    menu_bool, menu_number, menu_pick, menu_pick_value, number_if_shown, place_layer,
 };
 use super::setup::{
     instrument, pinned, random_note_stamp, LOOPER, PLAIN_SLOT, SEQUENCER, WANDERER,
@@ -204,6 +206,7 @@ impl Run {
         // Delay 1/2 stamp.
         let index = GRID_WIDTH * 6;
         clear_stamps(runner, 2);
+        full_intensity(runner, 2);
         menu_pick_value(runner, "layers.2.link.delayStamps.0.delay", "1/2");
         runner.layers[2].link.delay_stamp_tiles[index] = 1;
         self.darken_row(at, 2, 6, step);
@@ -239,6 +242,7 @@ impl Run {
         menu_pick(runner, "layers.2.link.mapping.activate.action", 1);
         menu_pick(runner, "layers.2.link.mapping.stable.action", 0);
         clear_stamps(runner, 2);
+        full_intensity(runner, 2);
         menu_pick_value(runner, "layers.2.link.delayStamps.0.delay", "1/2");
         for (field, value) in [
             ("link.scanMode", "none"),
@@ -323,6 +327,7 @@ impl Run {
         // No Delay or Retrig, so a finger-up's Off plays at once.
         place_layer(runner, 0, 1);
         clear_stamps(runner, 0);
+        full_intensity(runner, 0);
         menu_pick(runner, "layers.0.link.mapping.activate.action", 1);
         menu_pick_value(runner, "instruments.0.type", "synth");
         menu_pick_value(runner, "instruments.0.noteBehavior", "hold");

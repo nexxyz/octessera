@@ -68,7 +68,7 @@ fn a_tile_with_no_note_sounding_plays_nothing_at_intensity_0() {
 }
 
 #[test]
-fn a_scanning_layer_at_intensity_0_ends_no_note_it_never_started() {
+fn a_scanning_layer_at_intensity_0_ends_no_note_it_never_started_but_keeps_its_offs() {
     let mut mapping_config = default_mapping_config();
     mapping_config.stable.action = TriggerAction::NoteOn;
     mapping_config.intensity = SILENT;
@@ -95,7 +95,37 @@ fn a_scanning_layer_at_intensity_0_ends_no_note_it_never_started() {
     for (x, y) in [(0, 0), (1, 0), (3, 2), (5, 5)] {
         engine.on_input(DeviceInput::GridPress { x, y }).unwrap();
     }
+    // Its Offs are note-offs of their own, which pass as they always do; no On or Hold plays.
     for _ in 0..2 * GRID_WIDTH {
-        assert_eq!(counts(&engine.tick().unwrap()), (0, 0));
+        let tick = engine.tick().unwrap();
+        assert_eq!(counts(&tick).0, 0);
+        assert!(tick
+            .event_intents
+            .iter()
+            .flatten()
+            .all(|intent| intent.kind == TileTriggerKind::Deactivate));
     }
+}
+
+/// A live press at intensity 0 reaches the runtime, which plays its note-off, only on a tile
+/// whose note is sounding, so the tile's count and what sounds agree.
+#[test]
+fn a_live_press_at_intensity_0_goes_on_only_from_a_tile_with_a_note_sounding() {
+    let mut engine = holding_block();
+    engine.tick().unwrap();
+    with_intensity(&mut engine, SILENT);
+    let sounding = engine
+        .on_input_result(DeviceInput::GridPress { x: 1, y: 1 })
+        .unwrap();
+    assert!(sounding
+        .live_tiles
+        .iter()
+        .any(|tile| (tile.x, tile.y, tile.kind) == (1, 1, TileTriggerKind::Activate)));
+    let silent = engine
+        .on_input_result(DeviceInput::GridPress { x: 5, y: 5 })
+        .unwrap();
+    assert!(silent
+        .live_tiles
+        .iter()
+        .all(|tile| tile.kind != TileTriggerKind::Activate));
 }

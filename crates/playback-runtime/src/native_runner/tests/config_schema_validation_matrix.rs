@@ -172,6 +172,14 @@ pub(crate) fn validation_matrix_preserves_domain_fields_and_error_paths() {
         |payload| payload["runtimeConfig"]["layers"][0]["link"]["scanSections"] = json!(3),
     );
     assert_validation_error(
+        "Intensity lane Grid Offs",
+        "runtimeConfig.layers[0].link.intensity.filterCutoff.gridOffset is unsupported",
+        |payload| {
+            payload["runtimeConfig"]["layers"][0]["link"]["intensity"]["filterCutoff"]
+                ["gridOffset"] = json!(1)
+        },
+    );
+    assert_validation_error(
         "transport swing",
         "configuration.runtimeConfig.transport.swingA is outside the supported range",
         |payload| payload["runtimeConfig"]["transport"]["swingA"] = json!(8),

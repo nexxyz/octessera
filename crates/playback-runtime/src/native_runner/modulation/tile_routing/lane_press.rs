@@ -1,7 +1,7 @@
 //! A tile's press at its layer's Intensity and X/Y lanes: routing presses it here as the tile
-//! lights, and each Arp turn presses it here again, so its intensity's Amount, Offset and lanes,
-//! its stamp level, X/Y Velocity, the X/Y filter lanes, Play Transpose and Vel Scale and Vel
-//! Curve follow live while its key is down.
+//! lights, and each Arp turn presses it here again at the intensity its event took from Amount
+//! and Offset when it was made, so its Intensity lanes, its stamp level, X/Y Velocity, the X/Y
+//! filter lanes, Play Transpose and Vel Scale and Vel Curve follow live while its key is down.
 
 use super::intent_values::LaneInput;
 use super::tile_hits::{scale_velocity, velocity_against_base};
