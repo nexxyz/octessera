@@ -5,6 +5,7 @@
 use crate::behavior::BehaviorConfigItem;
 use crate::behaviors::native_impl::config_items::{enum_item, number_item};
 use crate::behaviors::native_impl::state_codec::{number_field, text_field};
+use crate::palette;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
@@ -138,17 +139,6 @@ impl LevelRows {
             .then(|| (i16::from(code) + i16::from(delta)).clamp(0, i16::from(HIGH)) as u8)
     }
 
-    /// The lit color of a tile at level `code`: in Low/Med/High the palette's `color` at three
-    /// readable shades, full at High, a half at Med and a quarter at Low; None in On/Off.
-    pub fn shade(&self, code: u8, color: [u8; 3]) -> Option<[u8; 3]> {
-        let divisor = match code {
-            1 => 4,
-            HIGH => 1,
-            _ => 2,
-        };
-        (self.mode == LevelMode::LowMedHigh).then(|| color.map(|channel| channel / divisor))
-    }
-
     /// The name of the level a tile plays, for the OLED: Off, then On in On/Off, else its level.
     pub fn label(&self, lit: bool, code: u8) -> &'static str {
         match (lit, self.mode, code) {
@@ -172,6 +162,16 @@ pub fn fitted(tiles: &[bool], levels: &[u8]) -> Vec<u8> {
             _ => MED,
         })
         .collect()
+}
+
+/// The lit color of a tile at level `code` in Low/Med/High: the assignment overlays' ramp, Low
+/// magenta, Med yellow and High green.
+pub fn color(code: u8) -> [u8; 3] {
+    match code {
+        1 => palette::LEVEL_LOW,
+        HIGH => palette::LEVEL_HIGH,
+        _ => palette::LEVEL_MEDIUM,
+    }
 }
 
 /// Whether a save may leave the levels out: every lit tile at Med, as a save from before levels

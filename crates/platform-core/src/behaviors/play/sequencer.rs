@@ -137,7 +137,7 @@ impl BehaviorWorld for SequencerState {
         }
     }
 
-    /// Lit tiles in the palette's stable color, in Low/Med/High at their level's shade of it.
+    /// Lit tiles in the palette's stable color, in Low/Med/High in their level's color.
     fn render_model(state: &SequencerState) -> BehaviorRenderModel {
         let rows = &state.level_rows;
         let stable = crate::palette::YELLOW;
@@ -154,7 +154,7 @@ impl BehaviorWorld for SequencerState {
                 state
                     .levels
                     .iter()
-                    .map(|code| rows.shade(*code, stable).unwrap_or(stable))
+                    .map(|code| levels::color(*code))
                     .collect()
             }),
             tile_intensities: Some(

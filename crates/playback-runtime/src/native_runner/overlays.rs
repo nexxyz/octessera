@@ -247,9 +247,9 @@ fn tile_coordinates(tile: &serde_json::Value) -> Option<(usize, usize, u8)> {
 /// Gate's less-to-more ramp: magenta Low, yellow Medium, green High, gray Base.
 pub(super) fn stamp_level_color(level: Option<&str>) -> LedColor {
     match level {
-        Some("low") => LedColor::MAGENTA,
-        Some("medium") => LedColor::YELLOW,
-        Some("high") => LedColor::GREEN,
+        Some("low") => LedColor::from_rgb(platform_core::palette::LEVEL_LOW),
+        Some("medium") => LedColor::from_rgb(platform_core::palette::LEVEL_MEDIUM),
+        Some("high") => LedColor::from_rgb(platform_core::palette::LEVEL_HIGH),
         _ => LedColor::SYSTEM,
     }
 }

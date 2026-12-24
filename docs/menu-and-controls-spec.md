@@ -1354,9 +1354,9 @@ inactive, active, and stable colors; the defaults are inactive black, active yel
 green. Inactive black is preferred unless a behavior needs another off color. A behavior whose
 things keep their own colors (pong's ball and paddles, blockout's block rows) may give every lit tile its own color, which
 replaces the trigger colors below for lit tiles; off tiles keep the inactive color. The Sequencer
-in `Levels` `low/med/high` shows each lit tile in its stable yellow at its level's shade: full at
-`High`, a half at `Med`, a quarter at `Low`, so the three read apart at Grid Bright 20 and none
-goes dark while awake (sleep dimming takes `Low` close to black); in `on/off` every lit tile is full yellow.
+in `Levels` `low/med/high` shows each lit tile in its level's color at full brightness, the
+assignment overlays' less-to-more ramp: magenta `Low`, yellow `Med`, green `High`; in `on/off`
+every lit tile is full yellow.
 
 | Condition | Color |
 |---|---|

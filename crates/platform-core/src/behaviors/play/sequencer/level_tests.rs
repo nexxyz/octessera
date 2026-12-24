@@ -190,7 +190,7 @@ fn a_save_without_levels_plays_every_lit_tile_at_med() {
 }
 
 #[test]
-fn levels_show_as_three_shades_no_lit_tile_dark_at_grid_brightness_20() {
+fn levels_show_in_the_overlay_ramp_colors_none_dark_at_grid_brightness_20() {
     let state = adjust(
         adjust(tap(tap(tap(leveled(), 0, 0), 1, 0), 2, 0), 0, 0, -1),
         2,
@@ -198,14 +198,14 @@ fn levels_show_as_three_shades_no_lit_tile_dark_at_grid_brightness_20() {
         1,
     );
     let colors = SequencerState::render_model(&state).tile_colors.unwrap();
-    let shades = [0, 1, 2].map(|x| colors[grid_index(x, 0)]);
-    assert!(shades[0] != shades[1] && shades[1] != shades[2] && shades[0] != shades[2]);
-    for shade in shades {
-        let brightest = shade
+    let shown = [0, 1, 2].map(|x| colors[grid_index(x, 0)]);
+    assert_eq!(shown, [[221, 130, 205], [255, 212, 71], [99, 210, 63]]);
+    for color in shown {
+        let brightest = color
             .iter()
             .map(|channel| u32::from(*channel) * 20 / 100)
             .max();
-        assert!(brightest >= Some(10), "{shade:?} is too dark at 20 %");
+        assert!(brightest >= Some(40), "{color:?} is too dark at 20 %");
     }
     let plain = tap(SequencerState::init(Value::Null).unwrap(), 0, 0);
     assert!(SequencerState::render_model(&plain).tile_colors.is_none());

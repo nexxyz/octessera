@@ -10,6 +10,12 @@ pub const BEHAVIOR_PRIMARY_YELLOW: [u8; 3] = [255, 255, 0];
 pub const BEHAVIOR_PRIMARY_RED: [u8; 3] = [255, 0, 0];
 pub const BEHAVIOR_DIM_GREEN: [u8; 3] = [0, 48, 0];
 
+/// The less-to-more level ramp: assignment overlays and Sequencer levels light Low, Medium and
+/// High tiles in these.
+pub const LEVEL_LOW: [u8; 3] = MAGENTA;
+pub const LEVEL_MEDIUM: [u8; 3] = YELLOW;
+pub const LEVEL_HIGH: [u8; 3] = GREEN;
+
 #[cfg(test)]
 mod tests {
     use super::*;

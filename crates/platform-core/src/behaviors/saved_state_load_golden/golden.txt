@@ -35,7 +35,7 @@ sequencer levelLow: 8c28843b
 sequencer levelLow wrong kind: 2c5a7f87
 sequencer levelMed: f78657b8
 sequencer levelMed wrong kind: 2c5a7f87
-sequencer levelMode: e58db9ac
+sequencer levelMode: 87cb1a9e
 sequencer levelMode wrong kind: 6afedf43
 sequencer mode: 20e72a47
 sequencer mode wrong kind: 6afedf43
