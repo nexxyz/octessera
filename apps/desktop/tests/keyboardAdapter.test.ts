@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import {
   createKeyboardMapper,
-  gridKeyTile,
   shouldPreventKeyboardDefault,
 } from '../src/runtime/inputAdapters/keyboardAdapter';
 import { momentaryTileTransition } from '../src/ui/appGridInteraction';
@@ -23,69 +23,38 @@ const turn = (id: string, delta: number) => ({
 const click = (id: string) => ({ type: 'encoder_press', id });
 const tile = (type: string, x: number, y: number) => ({ type, x, y });
 
-test('maps every key position by KeyboardEvent.code', () => {
-  const expected: [string, object][] = [
-    ['ArrowLeft', turn('main', -1)],
-    ['ArrowUp', turn('main', -1)],
-    ['ArrowRight', turn('main', 1)],
-    ['ArrowDown', turn('main', 1)],
-    ['Enter', click('main')],
-    ['NumpadEnter', click('main')],
-    ['Backspace', { type: 'button_a', pressed: true }],
-    ['Escape', { type: 'button_a', pressed: true }],
-    ['Space', { type: 'button_s', pressed: true }],
-    ['ShiftLeft', { type: 'button_shift', pressed: true }],
-    ['ShiftRight', { type: 'button_shift', pressed: true }],
-    ['ControlLeft', { type: 'button_fn', pressed: true }],
-    ['ControlRight', { type: 'button_fn', pressed: true }],
-    ['Digit1', turn('aux1', -1)],
-    ['Digit2', click('aux1')],
-    ['Digit3', turn('aux1', 1)],
-    ['KeyQ', turn('aux2', -1)],
-    ['KeyW', click('aux2')],
-    ['KeyE', turn('aux2', 1)],
-    ['KeyA', turn('aux3', -1)],
-    ['KeyS', click('aux3')],
-    ['KeyD', turn('aux3', 1)],
-  ];
-  for (const [code, action] of expected) {
-    assert.deepEqual(createKeyboardMapper().keydown(keyEvent(code)), [action]);
-    assert.equal(shouldPreventKeyboardDefault(keyEvent(code)), true);
+type MappedKey = {
+  code: string;
+  input: object | null;
+  leftAltInput?: object;
+};
+const keyboardMap = JSON.parse(
+  readFileSync(
+    new URL('../../../resources/keyboard-map.json', import.meta.url),
+    'utf8',
+  ),
+) as { keys: MappedKey[]; unmapped: { code: string }[] };
+
+test('every key position plays the map shared with the USB-host keyboard', () => {
+  for (const { code, input, leftAltInput } of keyboardMap.keys) {
+    assert.deepEqual(
+      createKeyboardMapper().keydown(keyEvent(code)),
+      input ? [input] : [],
+      code,
+    );
+    assert.equal(shouldPreventKeyboardDefault(keyEvent(code)), true, code);
+    if (!leftAltInput) continue;
+    const mapper = createKeyboardMapper();
+    mapper.keydown(keyEvent('AltLeft'));
+    assert.deepEqual(mapper.keydown(keyEvent(code)), [leftAltInput], code);
   }
 });
 
-test('grid keys map four keyboard rows to grid columns and rows', () => {
-  const rows = [
-    ['KeyC', 'KeyV', 'KeyB', 'KeyN', 'KeyM', 'Comma', 'Period', 'Slash'],
-    ['KeyF', 'KeyG', 'KeyH', 'KeyJ', 'KeyK', 'KeyL', 'Semicolon', 'Quote'],
-    ['KeyR', 'KeyT', 'KeyY', 'KeyU', 'KeyI', 'KeyO', 'KeyP', 'BracketLeft'],
-    [
-      'Digit4',
-      'Digit5',
-      'Digit6',
-      'Digit7',
-      'Digit8',
-      'Digit9',
-      'Digit0',
-      'Minus',
-    ],
-  ];
-  rows.forEach((codes, y) =>
-    codes.forEach((code, x) => {
-      assert.deepEqual(gridKeyTile(code, false), { x, y });
-      assert.deepEqual(gridKeyTile(code, true), { x, y: y + 4 });
-      assert.equal(shouldPreventKeyboardDefault(keyEvent(code)), true);
-    }),
-  );
-});
-
-test('unused keys stay unmapped and AltLeft only suppresses its default', () => {
-  for (const code of ['KeyZ', 'KeyX', 'IntlBackslash', 'AltRight', 'F1']) {
+test('unused keys stay unmapped', () => {
+  for (const { code } of [...keyboardMap.unmapped, { code: 'F1' }]) {
     assert.deepEqual(createKeyboardMapper().keydown(keyEvent(code)), []);
     assert.equal(shouldPreventKeyboardDefault(keyEvent(code)), false);
   }
-  assert.deepEqual(createKeyboardMapper().keydown(keyEvent('AltLeft')), []);
-  assert.equal(shouldPreventKeyboardDefault(keyEvent('AltLeft')), true);
 });
 
 test('layout characters do not matter, only the key position', () => {

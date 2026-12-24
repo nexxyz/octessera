@@ -215,44 +215,33 @@ fn arrows_repeat_and_edge_controls_suppress_repeat() {
 
 #[cfg(target_os = "linux")]
 #[test]
-fn evdev_codes_bind_controls_and_grid_by_key_position() {
+fn evdev_codes_play_the_map_shared_with_the_simulator() {
     use ::evdev::KeyCode;
-    let expected = [
-        (KeyCode::KEY_1, aux(1, 0)),
-        (KeyCode::KEY_2, aux(1, 1)),
-        (KeyCode::KEY_3, aux(1, 2)),
-        (KeyCode::KEY_Q, aux(2, 0)),
-        (KeyCode::KEY_W, aux(2, 1)),
-        (KeyCode::KEY_E, aux(2, 2)),
-        (KeyCode::KEY_A, aux(3, 0)),
-        (KeyCode::KEY_S, aux(3, 1)),
-        (KeyCode::KEY_D, aux(3, 2)),
-        (KeyCode::KEY_C, grid(0, 0)),
-        (KeyCode::KEY_SLASH, grid(7, 0)),
-        (KeyCode::KEY_F, grid(0, 1)),
-        (KeyCode::KEY_SEMICOLON, grid(6, 1)),
-        (KeyCode::KEY_APOSTROPHE, grid(7, 1)),
-        (KeyCode::KEY_R, grid(0, 2)),
-        (KeyCode::KEY_Y, grid(2, 2)),
-        (KeyCode::KEY_LEFTBRACE, grid(7, 2)),
-        (KeyCode::KEY_4, grid(0, 3)),
-        (KeyCode::KEY_0, grid(6, 3)),
-        (KeyCode::KEY_MINUS, grid(7, 3)),
-        (KeyCode::KEY_ENTER, KeyboardKey::Enter),
-        (KeyCode::KEY_KPENTER, KeyboardKey::KeypadEnter),
-        (KeyCode::KEY_LEFTALT, KeyboardKey::LeftAlt),
-    ];
-    for (code, key) in expected {
-        assert_eq!(super::evdev::keyboard_key(code.code()), Some(key));
+    let map: Value =
+        serde_json::from_str(include_str!("../../../../resources/keyboard-map.json")).unwrap();
+    let mapped_key = |entry: &Value| {
+        let name = entry["evdev"].as_str().unwrap();
+        super::evdev::keyboard_key(name.parse::<KeyCode>().unwrap().code())
+    };
+    let keys = map["keys"].as_array().unwrap();
+    for entry in keys {
+        let key = mapped_key(entry).unwrap_or_else(|| panic!("{entry} is not mapped"));
+        let mut state = KeyboardState::default();
+        let input = press(&mut state, key, 1).map_or(Value::Null, input_of);
+        assert_eq!(input, entry["input"], "{entry}");
+        if let Some(expected) = entry.get("leftAltInput") {
+            let mut state = KeyboardState::default();
+            press(&mut state, KeyboardKey::LeftAlt, 1);
+            assert_eq!(
+                press(&mut state, key, 1).map(input_of).as_ref(),
+                Some(expected)
+            );
+        }
     }
-    for code in [
-        KeyCode::KEY_Z,
-        KeyCode::KEY_X,
-        KeyCode::KEY_102ND,
-        KeyCode::KEY_RIGHTALT,
-    ] {
-        assert_eq!(super::evdev::keyboard_key(code.code()), None);
+    for entry in map["unmapped"].as_array().unwrap() {
+        assert_eq!(mapped_key(entry), None, "{entry}");
     }
+    assert_eq!(super::worker::required_keys().count() + 1, keys.len());
     for key in super::worker::required_keys().chain([KeyboardKey::KeypadEnter]) {
         let code = super::evdev::evdev_key(key).code();
         assert_eq!(super::evdev::keyboard_key(code), Some(key));
@@ -465,4 +454,22 @@ fn duplicate_modifier_keys_release_only_after_both_are_up() {
         state.prepare(KeyboardKey::RightShift, 0).unwrap().input,
         Some(KeyboardInput::ButtonShift(false))
     );
+}
+
+#[test]
+fn enter_and_keypad_enter_click_main_once_until_both_are_up() {
+    let pressed = Some(KeyboardInput::EncoderPress { id: "encoder_main" });
+    let released = Some(KeyboardInput::EncoderRelease { id: "encoder_main" });
+    for (first, second) in [
+        (KeyboardKey::Enter, KeyboardKey::KeypadEnter),
+        (KeyboardKey::KeypadEnter, KeyboardKey::Enter),
+    ] {
+        let mut state = KeyboardState::default();
+        assert_eq!(press(&mut state, first, 1), pressed);
+        assert_eq!(press(&mut state, second, 1), None);
+        assert_eq!(state.held_releases(), Vec::from_iter(released));
+        assert_eq!(press(&mut state, first, 0), None);
+        assert_eq!(press(&mut state, second, 0), released);
+        assert_eq!(press(&mut state, first, 1), pressed);
+    }
 }

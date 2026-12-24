@@ -105,7 +105,8 @@ map, so they work on any layout.
 
 ### USB-host keyboard
 
-The USB-host keyboard and the simulator share one map. Every key is bound by its physical
+The USB-host keyboard and the simulator share one map; the tests of both check it against
+`resources/keyboard-map.json`, which is verification data, not a runtime table. Every key is bound by its physical
 position (`KeyboardEvent.code` on the desktop, Linux evdev codes on the boards), never by the
 character it types, so QWERTZ, AZERTY, Dvorak, Colemak and non-Latin layouts all land on the same
 tiles and controls. Only keys present on ANSI, ISO and JIS boards are used. Tables name each key

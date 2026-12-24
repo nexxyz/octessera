@@ -73,10 +73,10 @@ impl KeyboardState {
         };
         let input = match map_key_event(key, value) {
             Some(KeyboardInput::EncoderPress { id }) => {
-                (self.held.keys & bit == 0).then_some(KeyboardInput::EncoderPress { id })
+                (self.held.keys & click_keys(id) == 0).then_some(KeyboardInput::EncoderPress { id })
             }
             None if value == 0 && self.held.keys & bit != 0 => match map_key_event(key, 1) {
-                Some(KeyboardInput::EncoderPress { id }) => {
+                Some(KeyboardInput::EncoderPress { id }) if keys & click_keys(id) == 0 => {
                     Some(KeyboardInput::EncoderRelease { id })
                 }
                 _ => None,
@@ -138,13 +138,14 @@ impl KeyboardState {
         }
         releases.extend(
             [
-                (KeyboardKey::Enter, "encoder_main"),
-                (KeyboardKey::KeypadEnter, "encoder_main"),
+                "encoder_main",
+                "encoder_aux_1",
+                "encoder_aux_2",
+                "encoder_aux_3",
             ]
             .into_iter()
-            .chain((1..=3).map(|encoder| (KeyboardKey::Aux { encoder, slot: 1 }, aux_id(encoder))))
-            .filter(|(key, _)| self.held.keys & key_bit(*key) != 0)
-            .map(|(_, id)| KeyboardInput::EncoderRelease { id }),
+            .filter(|id| self.held.keys & click_keys(id) != 0)
+            .map(|id| KeyboardInput::EncoderRelease { id }),
         );
         releases.extend(
             [
@@ -245,6 +246,25 @@ fn button_keys(input: KeyboardInput) -> u16 {
         KeyboardInput::ButtonShift(_) => SHIFT_KEYS,
         KeyboardInput::ButtonFn(_) => FN_KEYS,
         _ => 0,
+    }
+}
+
+/// The held-key bits of every key that clicks an encoder; it stays clicked while one is down.
+fn click_keys(id: &str) -> u16 {
+    match id {
+        "encoder_aux_1" => key_bit(KeyboardKey::Aux {
+            encoder: 1,
+            slot: 1,
+        }),
+        "encoder_aux_2" => key_bit(KeyboardKey::Aux {
+            encoder: 2,
+            slot: 1,
+        }),
+        "encoder_aux_3" => key_bit(KeyboardKey::Aux {
+            encoder: 3,
+            slot: 1,
+        }),
+        _ => key_bit(KeyboardKey::Enter) | key_bit(KeyboardKey::KeypadEnter),
     }
 }
 
