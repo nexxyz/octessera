@@ -80,17 +80,15 @@ impl NativeRunner {
         let state = saved_state.map(|state| state_with_behavior_config(state, &behavior_config));
         let read = state.clone().unwrap_or_else(|| behavior_config.clone());
         self.install_layer_engine(layer_index, behavior, behavior_config.clone(), state)?;
-        let engine = &self.layers[layer_index].engine;
-        let loaded = engine.serialized_state()?;
-        let menu = behavior.config_menu(engine.state())?.unwrap_or_default();
-        let unreadable = platform_core::unreadable_fields(&read, &loaded, &menu);
-        if let Value::Object(config) = &mut behavior_config {
-            config.retain(|field, _| !unreadable.contains(field));
-        }
+        let unreadable = super::lenient_load::drop_unreadable_fields(
+            &mut behavior_config,
+            layer_index,
+            behavior,
+            &read,
+            self.layers[layer_index].engine.state(),
+        )?;
         self.set_layer_behavior_config(layer_index, behavior_config);
-        self.pending
-            .lenient_load_fields
-            .extend(unreadable.into_iter().map(|field| (layer_index, field)));
+        self.pending.lenient_load_fields.extend(unreadable);
         Ok(())
     }
 

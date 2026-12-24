@@ -58,8 +58,8 @@ pub(super) struct NativePendingState {
     pub(super) pending_aux_turn_toast: Option<PendingNativeToast>,
     pub(super) pending_menu_apply: Option<PendingMenuApply>,
     pub(super) factory_load_due_at: Option<Instant>,
-    /// The layer and field of each saved behavior field the load being applied could not read.
-    pub(super) lenient_load_fields: Vec<(usize, String)>,
+    /// The name of each saved behavior field the load being applied could not read.
+    pub(super) lenient_load_fields: Vec<String>,
     pub(super) suppress_snapshot_response: bool,
     pub(super) presentation_deferred: bool,
     pub(super) external_autosave_deferred: bool,

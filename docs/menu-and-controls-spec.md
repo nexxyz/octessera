@@ -1923,7 +1923,8 @@ is one of the keys under test.
   word where a number goes, a fraction for a whole number) loads at its default, and the rest of
   the patch loads as saved. Such a lenient load turns Auto Save off and opens the `Loaded
   leniently` help popup, which lists each field as `L1 life: Step` (layer, behavior,
-  settings row, or the saved name of a field no row shows) and says the file stays as it was
+  settings row, or the saved name of a field no row shows), those of behaviors a layer
+  remembers but does not play among them, and says the file stays as it was
   until the player saves, and that Auto Save is off now and can be turned on again in `System >
   Saves`. `Save Default`, a preset save, or turning Auto Save back on writes the
   defaults over those fields; nothing else is refused. The popup ranks below `Samples missing`

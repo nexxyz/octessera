@@ -118,18 +118,28 @@ fn apply_layer_build_payload(
             *layer_step = note_unit_to_pulses(step_rate);
         }
     }
-    let layer = &mut runner.layers[index];
-    layer.behavior_memory = super::super::type_memory::TypeMemory::from_members(
-        build
-            .behaviors
-            .iter()
-            .filter(|(id, config)| {
-                **id != behavior_id
-                    && config.is_object()
-                    && super::super::behavior_settings::is_behavior_block(id)
-            })
-            .map(|(id, config)| (id.clone(), config.clone())),
-    );
+    let mut remembered = Vec::new();
+    for (id, config) in &build.behaviors {
+        let Some(behavior) = platform_core::get_native_behavior(id).filter(|_| {
+            *id != behavior_id
+                && config.is_object()
+                && super::super::behavior_settings::is_behavior_block(id)
+        }) else {
+            continue;
+        };
+        let mut block = config.clone();
+        let unreadable = super::super::lenient_load::drop_unreadable_fields(
+            &mut block,
+            index,
+            behavior,
+            config,
+            &behavior.init(config.clone())?,
+        )?;
+        runner.pending.lenient_load_fields.extend(unreadable);
+        remembered.push((id.clone(), block));
+    }
+    runner.layers[index].behavior_memory =
+        super::super::type_memory::TypeMemory::from_members(remembered);
     runner.replace_layer_engine_from_payload(index, &behavior_id, build)?;
     Ok(())
 }

@@ -241,8 +241,41 @@ fn an_unknown_keys_quantize_plays_and_saves_as_the_default() {
         assert_eq!(build["keys"]["quantize"], "immediate", "{place}");
         assert_eq!(build["savedState"]["quantize"], "immediate", "{place}");
     }
-    let mut remembered = loaded(|build| build["keys"] = json!({ "quantize": "bar" }));
-    super::super::tests::select_behavior(&mut remembered, "keys");
-    let world = remembered.active_engine().serialized_state().unwrap();
-    assert_eq!(world["quantize"], "immediate");
+}
+
+/// Every row of a behavior the layer remembers but does not play, as a word no row takes.
+#[test]
+fn a_remembered_behaviors_unreadable_rows_are_named_and_dropped_as_the_played_ones() {
+    for id in platform_core::list_native_behavior_ids() {
+        let behavior = platform_core::get_native_behavior(id).unwrap();
+        let state = behavior.init(Value::Null).unwrap();
+        let mut rows = behavior.config_menu(&state).unwrap().unwrap_or_default();
+        rows.retain(|row| row.item_type != platform_core::BehaviorConfigItemType::Action);
+        if rows.is_empty() {
+            continue;
+        }
+        let words = rows.iter().map(|row| (row.key.clone(), json!("bar")));
+        let mut runner = loaded(|build| {
+            build["behaviorId"] = json!(if *id == "life" { "keys" } else { "life" });
+            build["savedState"] = Value::Null;
+            build[*id] = Value::Object(words.collect());
+        });
+        assert!(!runner.auto_save_default, "{id}");
+        let lines = popup_lines(&runner).expect(id).join(" ");
+        for row in &rows {
+            let name = lenient_field_name(0, behavior, &rows, &row.key);
+            assert!(lines.contains(&name), "{name}: {lines}");
+        }
+        let saved = runner.config_payload();
+        let block = &saved["runtimeConfig"]["layers"][0]["build"][*id];
+        assert_eq!(*block, json!({}), "{id}");
+
+        runner.dismiss_help_popup();
+        super::super::tests::select_behavior(&mut runner, id);
+        let world = runner.active_engine().state().full_state().unwrap();
+        let fresh = super::super::behavior_settings::behavior_default_settings(id);
+        for row in &rows {
+            assert_eq!(world.get(&row.key), fresh.get(&row.key), "{id} {}", row.key);
+        }
+    }
 }

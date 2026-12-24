@@ -3,6 +3,8 @@
 use super::behavior_menu::behavior_display_label;
 use super::{NativeHelpPopup, NativeRunner};
 use crate::oled_frame::{wrap_text, MENU_BODY_RECT};
+use platform_core::{BehaviorConfigItem, NativeBehavior, NativeBehaviorState};
+use serde_json::Value;
 
 pub(super) const LENIENT_LOAD_TITLE: &str = "Loaded leniently";
 const LENIENT_LOAD_INTRO: &str =
@@ -27,11 +29,8 @@ impl NativeRunner {
         }
         let columns = MENU_BODY_RECT.columns();
         let mut lines = wrap_text(LENIENT_LOAD_INTRO, columns);
-        for (layer_index, field) in &fields {
-            lines.extend(wrap_text(
-                &self.lenient_field_name(*layer_index, field),
-                columns,
-            ));
+        for field in &fields {
+            lines.extend(wrap_text(field, columns));
         }
         lines.extend(wrap_text(LENIENT_LOAD_OUTRO, columns));
         self.show_load_notice(NativeHelpPopup {
@@ -41,26 +40,46 @@ impl NativeRunner {
             scroll: 0,
         });
     }
+}
 
-    /// `L1 life: Step`: the layer, its behavior, and the field's settings row or, for a
-    /// field no row shows, its saved name.
-    fn lenient_field_name(&self, layer_index: usize, field: &str) -> String {
-        let engine = &self.layers[layer_index].engine;
-        let behavior = engine.behavior();
-        let label = behavior
-            .config_menu(engine.state())
-            .ok()
-            .flatten()
-            .unwrap_or_default()
-            .into_iter()
-            .find(|item| item.key == field)
-            .map_or_else(|| field.to_string(), |item| item.label);
-        format!(
-            "L{} {}: {label}",
-            layer_index + 1,
-            behavior_display_label(behavior.id())
-        )
+/// Takes out of a layer's settings block `config` for `behavior` each field of `read` that the
+/// world `state`, loaded from `read`, left at its default, and names them.
+pub(super) fn drop_unreadable_fields(
+    config: &mut Value,
+    layer_index: usize,
+    behavior: NativeBehavior,
+    read: &Value,
+    state: &NativeBehaviorState,
+) -> Result<Vec<String>, String> {
+    let loaded = behavior.serialize(state)?;
+    let menu = behavior.config_menu(state)?.unwrap_or_default();
+    let unreadable = platform_core::unreadable_fields(read, &loaded, &menu);
+    if let Value::Object(config) = config {
+        config.retain(|field, _| !unreadable.contains(field));
     }
+    Ok(unreadable
+        .iter()
+        .map(|field| lenient_field_name(layer_index, behavior, &menu, field))
+        .collect())
+}
+
+/// `L1 life: Step`: the layer, the behavior, and the field's settings row or, for a field no row
+/// shows, its saved name.
+fn lenient_field_name(
+    layer_index: usize,
+    behavior: NativeBehavior,
+    menu: &[BehaviorConfigItem],
+    field: &str,
+) -> String {
+    let label = menu
+        .iter()
+        .find(|item| item.key == field)
+        .map_or(field, |item| item.label.as_str());
+    format!(
+        "L{} {}: {label}",
+        layer_index + 1,
+        behavior_display_label(behavior.id())
+    )
 }
 
 #[cfg(test)]
