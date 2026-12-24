@@ -42,15 +42,14 @@ impl TileNotes {
         let events = std::mem::take(&mut mapped.events);
         let intents = std::mem::take(&mut mapped.event_intents);
         for (event, intent) in events.into_iter().zip(intents) {
-            let silenced = intent.intensity == 0
-                && target_for_kind(intent.kind, mapping).action == TriggerAction::NoteOn;
+            let silenced = || target_for_kind(intent.kind, mapping).action == TriggerAction::NoteOn;
             let count = &mut self.sounding[index(&intent)];
             match event {
                 MusicalEvent::NoteOn { .. } if intent.kind == TileTriggerKind::Stable => {
                     *count = (*count).max(1)
                 }
                 MusicalEvent::NoteOn { .. } => *count = count.saturating_add(1),
-                MusicalEvent::NoteOff { .. } if (pair || silenced) && *count == 0 => continue,
+                MusicalEvent::NoteOff { .. } if *count == 0 && (pair || silenced()) => continue,
                 MusicalEvent::NoteOff { .. } => *count = count.saturating_sub(1),
                 MusicalEvent::Cc { .. } => {}
             }

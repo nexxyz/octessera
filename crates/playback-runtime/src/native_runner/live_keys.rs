@@ -214,12 +214,12 @@ impl NativeRunner {
                 super::held_keys::tag_live(super::held_keys::tag_layer(routed, layer_index));
             (routed, mapped.intents)
         };
-        // A finger at intensity 0 starts no note: its mapping plays the tile's note-off, which
-        // ends the note the tile has sounding and holds no key.
-        if mapping.intensity.level(intent.intensity) == 0 {
-            return route(intent.clone());
-        }
+        // A finger whose mapping starts no note, as at intensity 0, where it plays the tile's
+        // note-off, holds no key.
         let (down, started) = route(intent.clone());
+        if started.is_empty() {
+            return (down, started);
+        }
         let releases = route(up)
             .0
             .keys
