@@ -75,11 +75,7 @@ impl Setting {
         }
         let (layer, lane) = indexed(key, "layers.")?;
         let (axis, rest) = lane.strip_prefix("paramMods.")?.split_once('.')?;
-        let axis = match axis {
-            "x" => ModulationAxis::X,
-            "y" => ModulationAxis::Y,
-            _ => return None,
-        };
+        let axis = ModulationAxis::from_wire_name(axis)?;
         let slot = rest.strip_suffix(".invert")?.parse().ok()?;
         ModulationSourceId::layer_axis(layer, axis, slot).ok()?;
         Some(Self::LayerAxisInvert { layer, axis, slot })
@@ -156,11 +152,9 @@ impl NativeRunner {
                 .is_some_and(|mapping| set_invert(mapping.target.as_mut(), &value)),
             Setting::LayerAxisInvert { layer, axis, slot } => {
                 self.layers.get_mut(layer).is_some_and(|layer| {
-                    let lanes = match axis {
-                        ModulationAxis::X => &mut layer.param_mods.x,
-                        ModulationAxis::Y => &mut layer.param_mods.y,
-                    };
-                    lanes
+                    layer
+                        .param_mods
+                        .slots_mut(axis)
                         .get_mut(slot)
                         .is_some_and(|binding| set_invert(binding.as_mut(), &value))
                 })

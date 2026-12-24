@@ -1,5 +1,6 @@
 use super::delay_stamps::{DelayStamp, DelayStampTiles, DELAY_STAMP_COUNT, NO_DELAY_STAMP_TILES};
 use super::link_arp_pattern::ArpPattern;
+use super::modulation::source::ModulationAxis;
 use super::note_stamps::NoteStamps;
 use super::*;
 
@@ -157,6 +158,26 @@ pub(super) struct NativeParamBinding {
 pub(super) struct NativeParamMods {
     pub(super) x: Vec<Option<NativeParamBinding>>,
     pub(super) y: Vec<Option<NativeParamBinding>>,
+}
+
+impl NativeParamMods {
+    /// The two slots that follow `axis`.
+    pub(super) fn slots(&self, axis: ModulationAxis) -> &[Option<NativeParamBinding>] {
+        match axis {
+            ModulationAxis::X => &self.x,
+            ModulationAxis::Y => &self.y,
+        }
+    }
+
+    pub(super) fn slots_mut(
+        &mut self,
+        axis: ModulationAxis,
+    ) -> &mut Vec<Option<NativeParamBinding>> {
+        match axis {
+            ModulationAxis::X => &mut self.x,
+            ModulationAxis::Y => &mut self.y,
+        }
+    }
 }
 
 impl Default for NativeLinkArp {

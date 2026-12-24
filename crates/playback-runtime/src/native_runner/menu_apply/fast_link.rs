@@ -94,10 +94,8 @@ impl NativeRunner {
         else {
             return false;
         };
-        let axis = match axis {
-            "x" => ModulationAxis::X,
-            "y" => ModulationAxis::Y,
-            _ => return false,
+        let Some(axis) = ModulationAxis::from_wire_name(axis) else {
+            return false;
         };
         let Ok(slot) = slot.parse() else {
             return false;

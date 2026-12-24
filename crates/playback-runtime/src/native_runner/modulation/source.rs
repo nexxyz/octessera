@@ -6,10 +6,13 @@ const MIDI_CC_SOURCE_COUNT: usize = 8;
 const GLOBAL_LFO_BASE: usize = LAYER_COUNT * AXIS_SLOT_COUNT * 2 + 2;
 const MIDI_CC_BASE: usize = GLOBAL_LFO_BASE + GLOBAL_LFO_SOURCE_COUNT;
 
-#[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
-pub(crate) enum ModulationAxis {
-    X,
-    Y,
+platform_core::wire_name_enum! {
+    /// What a layer's mapping slot follows: its tile's column or its row.
+    #[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub(crate) enum ModulationAxis {
+        X => "x",
+        Y => "y",
+    }
 }
 
 #[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]

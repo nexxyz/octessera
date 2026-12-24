@@ -72,12 +72,9 @@ fn current_bindings(
         .map(|layer| &layer.param_mods)
         .enumerate()
     {
-        for (axis, values) in [
-            (ModulationAxis::X, &param_mods.x),
-            (ModulationAxis::Y, &param_mods.y),
-        ] {
-            for (slot, binding) in values.iter().enumerate() {
-                let key = format!("param:{layer_index}:{}:{slot}", axis_label(axis));
+        for axis in ModulationAxis::ALL {
+            for (slot, binding) in param_mods.slots(axis).iter().enumerate() {
+                let key = format!("param:{layer_index}:{}:{slot}", axis.wire_name());
                 if let Some(binding) = changed_binding(&key, binding.as_ref(), changes) {
                     bindings.push((
                         ModulationSourceId::layer_axis(layer_index, axis, slot)
@@ -137,11 +134,4 @@ fn changed_binding<'a>(
         .find(|change| change.key == key)
         .map(|change| change.binding.clone())
         .or_else(|| current.cloned().map(Some))
-}
-
-fn axis_label(axis: ModulationAxis) -> &'static str {
-    match axis {
-        ModulationAxis::X => "x",
-        ModulationAxis::Y => "y",
-    }
 }

@@ -31,11 +31,7 @@ impl BindingTarget {
             else {
                 return None;
             };
-            let axis = match axis {
-                "x" => ModulationAxis::X,
-                "y" => ModulationAxis::Y,
-                _ => return None,
-            };
+            let axis = ModulationAxis::from_wire_name(axis)?;
             return Some(Self::LayerAxis {
                 layer: layer.parse().ok()?,
                 axis,
@@ -85,11 +81,7 @@ impl NativeRunner {
         match target {
             BindingTarget::LayerAxis { layer, axis, slot } => {
                 let mods = &mut self.layers.get_mut(layer.min(GRID_HEIGHT - 1))?.param_mods;
-                let lanes = match axis {
-                    ModulationAxis::X => &mut mods.x,
-                    ModulationAxis::Y => &mut mods.y,
-                };
-                lanes.get_mut(slot.min(1))
+                mods.slots_mut(axis).get_mut(slot.min(1))
             }
             BindingTarget::PlayX => Some(&mut self.xy.x_binding),
             BindingTarget::PlayY => Some(&mut self.xy.y_binding),

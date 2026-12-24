@@ -12,7 +12,6 @@ pub(super) use binding_target::BindingTarget;
 use super::modulation::assignment_validation::{
     validate_binding_changes, BindingChange, BindingValidationError,
 };
-use super::modulation::source::ModulationAxis;
 use super::modulation::{param_mod_grid_targets, param_mod_next_toggle_mode};
 use super::{native_binding_from_spec, NativeParamBinding, NativeRunner, GRID_HEIGHT};
 
@@ -77,10 +76,7 @@ impl NativeRunner {
                 let invert = binding.as_ref().is_some_and(|binding| binding.invert);
                 if let Some(stored) = self.binding_slot_mut(target) {
                     *stored = binding;
-                    let axis = match axis {
-                        ModulationAxis::X => "x",
-                        ModulationAxis::Y => "y",
-                    };
+                    let axis = axis.wire_name();
                     let (layer, slot) = (layer.min(GRID_HEIGHT - 1), slot.min(1));
                     self.menu.set_bool_value_for_key(
                         &format!("layers.{layer}.paramMods.{axis}.{slot}.invert"),

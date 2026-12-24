@@ -3,6 +3,7 @@ use super::canonical::{
 };
 use super::mapping_bindings::{validate_binding_field, validate_binding_value};
 use super::Value;
+use crate::native_runner::modulation::source::ModulationAxis;
 use serde_json::Map;
 use std::collections::BTreeSet;
 
@@ -94,7 +95,7 @@ fn validate_canonical_modulation(runtime: &Map<String, Value>) -> Result<(), Str
         let Some(param_mods) = layer.get("paramMods").and_then(Value::as_object) else {
             continue;
         };
-        for axis in ["x", "y"] {
+        for axis in ModulationAxis::ALL.map(ModulationAxis::wire_name) {
             let Some(bindings) = param_mods.get(axis).and_then(Value::as_array) else {
                 continue;
             };
@@ -164,7 +165,7 @@ pub(super) fn validate_layer_modulation(
 }
 
 fn validate_param_mods(mods: &Map<String, Value>, path: &str) -> Result<(), String> {
-    for axis in ["x", "y"] {
+    for axis in ModulationAxis::ALL.map(ModulationAxis::wire_name) {
         if let Some(values) = array_field(mods, axis, path, 2)? {
             for (index, value) in values.iter().enumerate() {
                 validate_binding_value(value, &format!("{path}.{axis}[{index}]"))?;

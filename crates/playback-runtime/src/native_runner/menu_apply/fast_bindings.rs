@@ -2,6 +2,7 @@ use super::super::{
     aux_turn_binding_spec, param_binding_spec_from_native, NativeParamBinding, NativeRunner,
 };
 use crate::native_menu::{NativeParamBindingSpec, FADER_TILE_TARGET};
+use crate::native_runner::modulation::source::ModulationAxis;
 
 impl NativeRunner {
     pub(super) fn apply_binding_range_key_fast(&mut self, key: &str) -> bool {
@@ -76,9 +77,10 @@ impl NativeRunner {
             .map(|layer| &layer.param_mods)
             .enumerate()
         {
-            for (axis, lanes) in [("x", &mods.x), ("y", &mods.y)] {
-                for (slot, lane) in lanes.iter().enumerate() {
-                    add(format!("param:{layer}:{axis}:{slot}"), spec(lane));
+            for axis in ModulationAxis::ALL {
+                let axis_name = axis.wire_name();
+                for (slot, lane) in mods.slots(axis).iter().enumerate() {
+                    add(format!("param:{layer}:{axis_name}:{slot}"), spec(lane));
                 }
             }
         }
