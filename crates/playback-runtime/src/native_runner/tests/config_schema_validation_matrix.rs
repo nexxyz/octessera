@@ -268,40 +268,6 @@ pub(crate) fn led_brightness_and_filter_resonance_accept_exactly_the_menu_ranges
 }
 
 #[test]
-fn keys_quantize_accepts_only_the_menu_options_wherever_a_patch_keeps_it() {
-    let keys_layer = |field: &'static str, quantize: &'static str| {
-        move |payload: &mut Value| {
-            let build = &mut payload["runtimeConfig"]["layers"][6]["build"];
-            build["behaviorId"] = json!("keys");
-            build[field] = json!({ "quantize": quantize });
-        }
-    };
-    for field in ["keys", "savedState"] {
-        for quantize in ["immediate", "step"] {
-            assert_validation_ok(keys_layer(field, quantize));
-        }
-        assert_validation_error(
-            field,
-            &format!("runtimeConfig.layers[6].build.{field}.quantize has unknown value `bar`"),
-            keys_layer(field, "bar"),
-        );
-    }
-    assert_validation_error(
-        "remembered",
-        "runtimeConfig.layers[0].build.keys.quantize has unknown value `bar`",
-        |payload| {
-            payload["runtimeConfig"]["layers"][0]["build"]["keys"] = json!({ "quantize": "bar" })
-        },
-    );
-}
-
-fn assert_validation_ok(mutate: impl FnOnce(&mut Value)) {
-    let mut payload: Value = crate::desktop_default_config();
-    mutate(&mut payload);
-    validate_config_payload(&payload).unwrap();
-}
-
-#[test]
 pub(crate) fn tremolo_has_no_mix_parameter_to_save() {
     let mut payload: Value = crate::desktop_default_config();
     payload["runtimeConfig"]["mixer"]["buses"][0]["slot1"] =

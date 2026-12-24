@@ -201,3 +201,48 @@ fn a_wrong_kind_sequencer_page_row_turns_auto_save_off_and_names_the_row() {
     let lines = popup_lines(&runner).expect("lenient load popup").join(" ");
     assert!(lines.contains("L1 sequencer: Pages X"), "{lines}");
 }
+
+/// Loads `field` of `behavior_id` as a word no row offers, held in the build's `place`.
+fn loaded_with_unknown_word(behavior_id: &str, field: &str, place: &str) -> NativeRunner {
+    loaded(|build| {
+        build["behaviorId"] = json!(behavior_id);
+        build["savedState"] = Value::Null;
+        build[place] = json!({ field: "bar" });
+    })
+}
+
+#[test]
+fn a_word_no_option_row_offers_loads_and_names_the_row_for_every_behavior() {
+    let mut checked = Vec::new();
+    for id in platform_core::list_native_behavior_ids() {
+        let behavior = platform_core::get_native_behavior(id).unwrap();
+        let state = behavior.init(Value::Null).unwrap();
+        let rows = behavior.config_menu(&state).unwrap().unwrap_or_default();
+        for row in rows.iter().filter(|row| row.options.is_some()) {
+            for place in [id, "savedState"] {
+                let runner = loaded_with_unknown_word(id, &row.key, place);
+                let at = format!("{id} {place} {}", row.key);
+                assert!(!runner.auto_save_default, "{at}");
+                let lines = popup_lines(&runner).expect(&at).join(" ");
+                assert!(lines.contains(&row.label), "{at}: {lines}");
+            }
+            checked.push(*id);
+        }
+    }
+    assert!(checked.contains(&"keys"), "{checked:?}");
+}
+
+#[test]
+fn an_unknown_keys_quantize_plays_and_saves_as_the_default() {
+    for place in ["keys", "savedState"] {
+        let runner = loaded_with_unknown_word("keys", "quantize", place);
+        let saved = runner.config_payload();
+        let build = &saved["runtimeConfig"]["layers"][0]["build"];
+        assert_eq!(build["keys"]["quantize"], "immediate", "{place}");
+        assert_eq!(build["savedState"]["quantize"], "immediate", "{place}");
+    }
+    let mut remembered = loaded(|build| build["keys"] = json!({ "quantize": "bar" }));
+    super::super::tests::select_behavior(&mut remembered, "keys");
+    let world = remembered.active_engine().serialized_state().unwrap();
+    assert_eq!(world["quantize"], "immediate");
+}
