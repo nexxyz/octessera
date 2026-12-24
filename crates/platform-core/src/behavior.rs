@@ -169,6 +169,10 @@ pub struct BehaviorConfigItem {
     pub step: Option<i32>,
     #[serde(default)]
     pub options: Option<Vec<String>>,
+    /// The enum setting and the option of it that leave this row in effect; the menu hides the
+    /// row under any other, and it keeps its value, bindings and place in saves.
+    #[serde(skip)]
+    pub shown_while: Option<(&'static str, &'static str)>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]

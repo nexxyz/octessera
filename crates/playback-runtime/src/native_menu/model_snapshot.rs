@@ -5,6 +5,7 @@ use super::{
     NativeMenuItem, NativeMenuModel, NativeMenuPick, NativeMenuRowKind, NativeMenuScrollMetadata,
     NativeMenuSnapshot, NativeMenuValue,
 };
+use std::ops::Range;
 
 const MENU_BODY_ROWS: usize = 8;
 
@@ -14,10 +15,21 @@ impl NativeMenuModel {
         if siblings.is_empty() {
             return empty_snapshot(self.path_label(), self.path_section_color());
         }
-        let (start, end, scroll_offset, total_rows) = snapshot_window(self, siblings);
-        let mut snapshot = self.rows_snapshot(siblings, start, end);
+        let cursor = self.state.cursor.min(siblings.len() - 1);
+        let (mut snapshot, start, total_rows) = match self.shown_build_rows() {
+            Some(shown) => {
+                let window = snapshot_window(self.cursor_among(&shown), shown.len());
+                let rows = shown[window.clone()].iter().map(|i| (*i, &siblings[*i]));
+                (self.rows_snapshot(rows), window.start, shown.len())
+            }
+            None => {
+                let window = snapshot_window(cursor, siblings.len());
+                let rows = window.clone().map(|i| (i, &siblings[i]));
+                (self.rows_snapshot(rows), window.start, siblings.len())
+            }
+        };
         if let Some(scroll) = snapshot.scroll.as_mut() {
-            scroll.scroll_offset = scroll_offset;
+            scroll.scroll_offset = start;
             scroll.total_rows = total_rows;
         }
         snapshot
@@ -31,19 +43,17 @@ impl NativeMenuModel {
             return empty_snapshot(self.path_label(), self.path_section_color());
         }
         let cursor = self.state.cursor.min(siblings.len() - 1);
-        self.rows_snapshot(siblings, cursor, cursor + 1)
+        self.rows_snapshot(std::iter::once((cursor, &siblings[cursor])))
     }
 
-    fn rows_snapshot(
+    fn rows_snapshot<'a>(
         &self,
-        siblings: &[NativeMenuItem],
-        start: usize,
-        end: usize,
+        items: impl ExactSizeIterator<Item = (usize, &'a NativeMenuItem)>,
     ) -> NativeMenuSnapshot {
         let path = self.path_label();
         let section_color = self.path_section_color();
         let root_level = self.state.stack.is_empty();
-        let rows = end - start;
+        let rows = items.len();
         let pick_list = self.open_pick_list();
         let mut snapshot = NativeMenuSnapshot {
             path,
@@ -60,7 +70,7 @@ impl NativeMenuModel {
             selected_action: None,
             list: pick_list != NativeMenuPick::None,
         };
-        for (index, item) in siblings.iter().enumerate().skip(start).take(rows) {
+        for (index, item) in items {
             push_item_row(self, item, index, root_level, section_color, &mut snapshot);
             if pick_list == NativeMenuPick::Value {
                 mark_picker_entry(item, &mut snapshot);
@@ -105,16 +115,11 @@ fn empty_snapshot(path: String, section_color: u16) -> NativeMenuSnapshot {
     }
 }
 
-fn snapshot_window(
-    model: &NativeMenuModel,
-    siblings: &[NativeMenuItem],
-) -> (usize, usize, usize, usize) {
-    let total_rows = siblings.len();
-    let cursor = model.state.cursor.min(total_rows.saturating_sub(1));
+/// The window of rows drawn around the row at `cursor` of `total_rows`.
+fn snapshot_window(cursor: usize, total_rows: usize) -> Range<usize> {
     let start = cursor.saturating_sub((MENU_BODY_ROWS - 1) / 2);
     let end = (start + MENU_BODY_ROWS).min(total_rows);
-    let start = end.saturating_sub(MENU_BODY_ROWS);
-    (start, end, start, total_rows)
+    end.saturating_sub(MENU_BODY_ROWS)..end
 }
 
 fn push_item_row(

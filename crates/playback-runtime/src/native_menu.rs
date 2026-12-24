@@ -40,6 +40,7 @@ mod model_navigation_memory;
 mod model_pickers;
 mod model_root;
 mod model_search;
+mod model_shown_rows;
 mod model_snapshot;
 mod model_system_rows;
 #[cfg(test)]

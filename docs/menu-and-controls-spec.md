@@ -1482,7 +1482,7 @@ is one of the keys under test.
   (Gravity Dir, Fractal, wind direction, field sign, food layout) is kept in the behavior's
   settings block, so the next settings change starts from it.
 - A behavior setting change, whether a menu edit, an Aux turn, a Faders press or a source holding
-  the row (layer X/Y, XY, MIDI CC In or an LFO), sets it on the running world: the world, its place
+  the row (layer X/Y, XY or MIDI CC In), sets it on the running world: the world, its place
   and its sounding notes stay, and the next step plays the new value. Kuramoto's Frequency Spread retunes the oscillators, Lava Lamp's Blob
   Count adds blobs at the bottom or drops the newest on the next step, Cyclic's States folds
   tiles into the new count, a lowered cap (Ant Max Ants, Bounce Max Balls, Twinkle Density)
@@ -1687,8 +1687,9 @@ is one of the keys under test.
   again; an Aux turn or a Fader on it stores nothing, as for the Mode-hidden rows above. An LFO
   cannot target these rows, shown or hidden: they step.
 - A Sequencer level row its `Levels` hides (`Intensity` in `low/med/high`, `Low`, `Med` and `High`
-  in `on/off`) is not stale either: every mapping on it still sets, shows and saves its value,
-  which plays once `Levels` shows the row again.
+  in `on/off`) is not stale either: an Aux turn, Fader, CC, XY axis or X/Y
+  slot on it still sets, shows and saves its value, which plays once `Levels` shows the row
+  again. An LFO cannot target a layer's settings, shown or hidden.
 - A Sampler shows only the selected slot's `Start` and `Loop`, but a binding to another slot's
   is not stale either: its turn moves that slot and goes live as a menu edit does, and its toast
   names the slot (`I1 S3 Start`), as the pickers do (`S3 Start`).

@@ -143,8 +143,8 @@ from the layers goes out at that **Velocity**; stamp a tile High or Low, or
 switch on an X/Y Velocity lane, and it goes out louder or softer in
 proportion (against 96, capped at 127, so from about Velocity 102 up a High
 stamp already sends the maximum), with **Vel Scale** and **Vel Curve** having the last word, just
-like the internal instruments. Binding **Velocity** to an LFO or Aux works
-too. Keys passed on with **Notes Thru** keep the velocity you played them with
+like the internal instruments. Binding **Velocity** to an Aux or a fader
+works too. Keys passed on with **Notes Thru** keep the velocity you played them with
 (the layer's Intensity and Vel Scale still apply). A slot sends
 nothing until both **Enabled** and `System > MIDI > MIDI Active` are on, and
 MIDI never passes through the internal effects. Two slots on one channel share

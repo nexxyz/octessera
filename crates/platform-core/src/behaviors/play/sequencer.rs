@@ -187,10 +187,6 @@ impl BehaviorWorld for SequencerState {
         .collect()
     }
 
-    fn hidden_settings(state: &SequencerState) -> &'static [&'static str] {
-        state.level_rows.hidden()
-    }
-
     /// A plain single page saves as before pages existed, plus the count of steps played while
     /// there is one; pages kept outside a 1x1 canvas still save. Level rows at their defaults
     /// and levels all at Med are left out, so `tiles` alone still reads as the pattern.

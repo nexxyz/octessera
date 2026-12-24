@@ -9,11 +9,14 @@ struct Row {
     opens: bool,
 }
 
+/// The open page's rows, without those a Build page hides.
 fn rows(runner: &NativeRunner) -> Vec<Row> {
-    runner
-        .menu
-        .current_siblings()
-        .iter()
+    let siblings = runner.menu.current_siblings();
+    let shown = runner.menu.shown_build_rows();
+    shown
+        .unwrap_or_else(|| (0..siblings.len()).collect())
+        .into_iter()
+        .map(|index| &siblings[index])
         .map(|item| Row {
             key: item.key.clone(),
             label: item.label.clone(),

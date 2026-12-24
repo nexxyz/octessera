@@ -90,7 +90,7 @@ fn a_held_tile_turned_by_main_plays_its_new_level_and_stays_on() {
     );
 }
 
-/// As an Aux, LFO or fader bound to the row moves it.
+/// As an Aux, CC or fader bound to the row moves it.
 #[test]
 fn moving_a_level_row_moves_what_its_tiles_play() {
     let mut runner = sequencer();

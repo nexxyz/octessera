@@ -90,16 +90,15 @@ fn on_off_plays_every_lit_tile_at_the_intensity_row_and_keeps_their_levels() {
 }
 
 #[test]
-fn the_menu_hides_the_rows_the_levels_row_leaves_without_effect() {
-    let plain = SequencerState::init(Value::Null).unwrap();
-    assert_eq!(
-        SequencerState::hidden_settings(&plain),
-        ["levelLow", "levelMed", "levelHigh"]
-    );
-    assert_eq!(SequencerState::hidden_settings(&leveled()), ["intensity"]);
-    let offered = SequencerState::config_menu();
-    for key in LevelRows::KEYS {
-        assert!(offered.iter().any(|row| row.key == key), "{key}");
+fn each_level_row_shows_in_the_mode_it_plays_in() {
+    let shown_while = |key: &str| {
+        let rows = SequencerState::config_menu();
+        rows.iter().find(|row| row.key == key).unwrap().shown_while
+    };
+    assert_eq!(shown_while("levelMode"), None);
+    assert_eq!(shown_while("intensity"), Some(("levelMode", "on_off")));
+    for key in ["levelLow", "levelMed", "levelHigh"] {
+        assert_eq!(shown_while(key), Some(("levelMode", "low_med_high")));
     }
 }
 

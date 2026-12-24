@@ -174,7 +174,7 @@ intensity: how hard you hit the key.
 
 - **Amount** scales the intensity (100% leaves it alone, 200% doubles the
   accents) and **Offset** adds to it afterwards. Both are mappable, so an Aux
-  encoder or an LFO can push a whole layer harder or rein it in while it plays.
+  encoder or a fader can push a whole layer harder or rein it in while it plays.
 - **Velocity**, **Filter Cutoff**, **Filter Res** and **Bend** work like the X
   and Y lanes, with **From**, **To** and **Curve**, just driven by intensity
   instead of position (so no Grid Offs). **Velocity** comes switched on, from

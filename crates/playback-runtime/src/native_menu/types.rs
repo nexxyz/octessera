@@ -137,7 +137,7 @@ pub struct NativeMenuItem {
     pub pick: NativeMenuPick,
 }
 
-/// An item's part in picking a value from a list.
+/// An item's part in picking a value from a list, or the pick that shows it.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum NativeMenuPick {
     #[default]
@@ -149,6 +149,11 @@ pub enum NativeMenuPick {
     Value,
     /// The list entry picked now, or the folder that holds it.
     Active,
+    /// A Build page's row, shown while the enum row `field` beside it picks `option`.
+    ShownWhile {
+        field: &'static str,
+        option: &'static str,
+    },
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Default)]

@@ -60,12 +60,16 @@ impl LevelRows {
     ];
 
     pub fn config_items() -> Vec<BehaviorConfigItem> {
+        let row_in = |mode, key, label| BehaviorConfigItem {
+            shown_while: Some(("levelMode", mode)),
+            ..number_item(key, label, 0, 127, 1)
+        };
         vec![
             enum_item("levelMode", "Levels", MODES),
-            number_item("intensity", "Intensity", 0, 127, 1),
-            number_item("levelLow", "Low", 0, 127, 1),
-            number_item("levelMed", "Med", 0, 127, 1),
-            number_item("levelHigh", "High", 0, 127, 1),
+            row_in("on_off", "intensity", "Intensity"),
+            row_in("low_med_high", "levelLow", "Low"),
+            row_in("low_med_high", "levelMed", "Med"),
+            row_in("low_med_high", "levelHigh", "High"),
         ]
     }
 
@@ -104,14 +108,6 @@ impl LevelRows {
             if object.get(key) == defaults.get(key) {
                 object.remove(key);
             }
-        }
-    }
-
-    /// The rows the Levels row leaves without effect.
-    pub fn hidden(&self) -> &'static [&'static str] {
-        match self.mode {
-            LevelMode::OnOff => &["levelLow", "levelMed", "levelHigh"],
-            LevelMode::LowMedHigh => &["intensity"],
         }
     }
 

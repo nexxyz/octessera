@@ -134,15 +134,6 @@ macro_rules! native_behaviors {
                 }
             }
 
-            /// The settings rows of `config_menu` that the menu hides for now, as another row's
-            /// value leaves them without effect; a binding may still name and move them.
-            pub fn hidden_settings(&self) -> &'static [&'static str] {
-                match self {
-                    $(Self::$world(state) => <$state>::hidden_settings(state),)*
-                    Self::Pattern(_) => &[],
-                }
-            }
-
             pub(crate) fn reset_transport_phase(&mut self) {
                 match self {
                     $(Self::$world(state) => <$state>::reset_transport_phase(state),)*

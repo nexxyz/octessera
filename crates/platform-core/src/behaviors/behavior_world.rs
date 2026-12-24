@@ -29,12 +29,6 @@ pub(crate) trait BehaviorWorld: Sized + Serialize + DeserializeOwned {
         Vec::new()
     }
 
-    /// The settings rows the menu hides because another row's value leaves them without effect.
-    /// They keep their values, bindings and place in saves.
-    fn hidden_settings(_state: &Self) -> &'static [&'static str] {
-        &[]
-    }
-
     /// Restarts whatever the behavior counts in steps, on a transport restart.
     fn reset_transport_phase(_state: &mut Self) {}
 

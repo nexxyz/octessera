@@ -1,4 +1,5 @@
 use super::*;
+use crate::native_menu::NativeMenuPick;
 
 impl NativeRunner {
     pub(super) fn behavior_target_items(&self) -> Vec<Vec<crate::native_menu::NativeMenuItem>> {
@@ -184,6 +185,11 @@ pub(super) fn behavior_target_menu_item(
     item: BehaviorConfigItem,
 ) -> Option<crate::native_menu::NativeMenuItem> {
     let key = format!("layers.{layer_index}.build.{}.{}", behavior.id(), item.key);
+    let pick = item
+        .shown_while
+        .map_or(NativeMenuPick::None, |(field, option)| {
+            NativeMenuPick::ShownWhile { field, option }
+        });
     match item.item_type {
         BehaviorConfigItemType::Number => Some(crate::native_menu::NativeMenuItem {
             label: item.label,
@@ -203,7 +209,7 @@ pub(super) fn behavior_target_menu_item(
                 curve: Default::default(),
             },
             children: vec![],
-            pick: crate::native_menu::NativeMenuPick::None,
+            pick,
         }),
         BehaviorConfigItemType::Action => Some(crate::native_menu::NativeMenuItem {
             label: item.label,
@@ -213,7 +219,7 @@ pub(super) fn behavior_target_menu_item(
                 item.key,
             )),
             children: vec![],
-            pick: crate::native_menu::NativeMenuPick::None,
+            pick,
         }),
         BehaviorConfigItemType::Bool => Some(crate::native_menu::NativeMenuItem {
             label: item.label,
@@ -227,14 +233,15 @@ pub(super) fn behavior_target_menu_item(
                     .unwrap_or(false),
             },
             children: vec![],
-            pick: crate::native_menu::NativeMenuPick::None,
+            pick,
         }),
-        BehaviorConfigItemType::Enum => enum_target_menu_item(key, config, state, item),
+        BehaviorConfigItemType::Enum => enum_target_menu_item(key, pick, config, state, item),
     }
 }
 
 fn enum_target_menu_item(
     key: String,
+    pick: NativeMenuPick,
     config: &Value,
     state: &platform_core::NativeBehaviorState,
     item: BehaviorConfigItem,
@@ -256,7 +263,7 @@ fn enum_target_menu_item(
         key: Some(key),
         value: crate::native_menu::NativeMenuValue::Enum { options, selected },
         children: vec![],
-        pick: crate::native_menu::NativeMenuPick::None,
+        pick,
     })
 }
 

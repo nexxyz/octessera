@@ -357,7 +357,7 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
 - `Amount` (`layers.N.link.intensity.amountPct`) and `Offset` (`.offset`) turn it into the
   layer's level, `clamp(round(intensity x Amount / 100) + Offset, 0, 127)`, once, when the layer's
   Note Mapping makes the event, before any lane reads it; the event keeps that level, its Arp
-  turns and Delay or Retrig copies included. Both are mapping targets, so an Aux, an LFO or a CC
+  turns and Delay or Retrig copies included. Both are mapping targets (not for an LFO), so an Aux, a fader or a CC
   knob can push a whole layer's accents live.
 - A level of 0 works as a MIDI note-on at velocity 0 does: the event starts no note, and ends
   its own tile's note on that layer when that tile has one sounding, otherwise it plays nothing.

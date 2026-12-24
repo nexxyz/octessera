@@ -69,20 +69,6 @@ impl NativeRunner {
         deltas: &[(String, Value)],
         mark_autosave: bool,
     ) -> Result<bool, String> {
-        let hidden = self.hidden_settings(layer_index);
-        let result = self.change_layer_behavior_config(layer_index, deltas, mark_autosave);
-        if self.hidden_settings(layer_index) != hidden {
-            self.show_behavior_setting_rows(layer_index);
-        }
-        result
-    }
-
-    fn change_layer_behavior_config(
-        &mut self,
-        layer_index: usize,
-        deltas: &[(String, Value)],
-        mark_autosave: bool,
-    ) -> Result<bool, String> {
         if !mark_autosave {
             if let Some(changed) = self.set_behavior_settings_in_place(layer_index, deltas) {
                 return Ok(changed);

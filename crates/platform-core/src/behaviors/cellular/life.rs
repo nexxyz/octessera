@@ -182,6 +182,7 @@ impl BehaviorWorld for LifeState {
                 max: Some(20),
                 step: Some(1),
                 options: None,
+                shown_while: None,
             },
             BehaviorConfigItem {
                 key: "spawnStep".into(),
@@ -191,6 +192,7 @@ impl BehaviorWorld for LifeState {
                 max: Some(63),
                 step: Some(1),
                 options: None,
+                shown_while: None,
             },
             BehaviorConfigItem {
                 key: "randomCellsPerTick".into(),
@@ -200,6 +202,7 @@ impl BehaviorWorld for LifeState {
                 max: Some(20),
                 step: Some(1),
                 options: None,
+                shown_while: None,
             },
             BehaviorConfigItem {
                 key: "gliderSpawnInterval".into(),
@@ -209,6 +212,7 @@ impl BehaviorWorld for LifeState {
                 max: Some(20),
                 step: Some(1),
                 options: None,
+                shown_while: None,
             },
             BehaviorConfigItem {
                 key: "spawnRandom".into(),
@@ -218,6 +222,7 @@ impl BehaviorWorld for LifeState {
                 max: None,
                 step: None,
                 options: None,
+                shown_while: None,
             },
             BehaviorConfigItem {
                 key: "spawnGlider".into(),
@@ -227,6 +232,7 @@ impl BehaviorWorld for LifeState {
                 max: None,
                 step: None,
                 options: None,
+                shown_while: None,
             },
         ]
     }
