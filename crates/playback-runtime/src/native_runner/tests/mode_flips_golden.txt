@@ -1,0 +1,95 @@
+instruments.0.vibrato.rateMode / instruments.0.vibrato.rateHz
+  1: plays Some(480.0), Aux Some("I1 Rate: 4.8Hz"), mode note, row no row
+  2: plays Some(480.0), Aux Some("I1 Rate: 4.8Hz"), mode note, row no row
+  3: plays Some(710.0), Aux Some("I1 Rate: 7.31Hz"), mode Hz, row 710
+  4: plays Some(200.0), Aux Some("I1 Rate: 2.06Hz"), mode Hz, row 200
+instruments.0.noteBehavior / instruments.0.gateMs
+  1: plays Some(664.0), Aux Some("I1 Gate not active"), mode hold, row no row
+  2: plays Some(570.0), Aux Some("I1 Gate not active"), mode hold, row no row
+  3: plays Some(1140.0), Aux Some("I1 Gate: 1.2s"), mode oneshot, row 1140
+  4: plays Some(96.0), Aux Some("I1 Gate: 100ms"), mode oneshot, row 96
+instruments.0.type / instruments.0.synth.ampEnv.releaseMs
+  1: plays Some(5371.0), Aux Some("I1 Amp Release not active"), mode midi_drum, row no row
+  2: plays Some(5371.0), Aux Some("I1 Amp Release not active"), mode midi_drum, row no row
+  3: plays Some(5371.0), Aux Some("I1 Amp Release not active"), mode none, row no row
+  4: plays Some(5371.0), Aux Some("I1 Amp Release not active"), mode none, row no row
+instruments.0.type / instruments.0.glide.timeMs
+  1: plays Some(660.0), Aux Some("I1 Time not active"), mode midi_drum, row no row
+  2: plays Some(570.0), Aux Some("I1 Time not active"), mode midi_drum, row no row
+  3: plays Some(1140.0), Aux Some("I1 Time not active"), mode none, row no row
+  4: plays Some(860.0), Aux Some("I1 Time not active"), mode none, row no row
+instruments.0.mixer.route / instruments.0.mixer.pan
+  1: plays Some(23.0), Aux Some("I1 Pan not active"), mode fx_bus_4, row no row
+  2: plays Some(9.0), Aux Some("I1 Pan not active"), mode fx_bus_4, row no row
+  3: plays Some(18.0), Aux Some("I1 Pan: R4"), mode direct, row 18
+  4: plays Some(14.0), Aux Some("I1 Pan: C"), mode direct, row 14
+instruments.0.sample.selectedSlot / instruments.0.sample.slots.0.startPct
+  1: plays None, Aux Some("I1 S1 Start: 76%"), mode 8, row no row
+  2: plays None, Aux Some("I1 S1 Start: 33%"), mode 8, row no row
+  3: plays None, Aux Some("I1 S1 Start: 62%"), mode 1, row 57
+  4: plays None, Aux Some("I1 S1 Start: 47%"), mode 1, row 42
+instruments.0.sample.velocityLevelsEnabled / instruments.0.sample.velocityLevels.low
+  1: plays Some(91.0), Aux Some("I1 Low: 96"), mode true, row 91
+  2: plays Some(37.0), Aux Some("I1 Low: 42"), mode true, row 37
+  3: plays Some(73.0), Aux Some("I1 Low not active"), mode false, row no row
+  4: plays Some(55.0), Aux Some("I1 Low not active"), mode false, row no row
+instruments.0.type / instruments.0.sample.filterEnv.decayMs
+  1: plays Some(1800.0), Aux Some("I1 Flt Decay not active"), mode midi_drum, row no row
+  2: plays Some(1800.0), Aux Some("I1 Flt Decay not active"), mode midi_drum, row no row
+  3: plays Some(1800.0), Aux Some("I1 Flt Decay not active"), mode none, row no row
+  4: plays Some(1800.0), Aux Some("I1 Flt Decay not active"), mode none, row no row
+instruments.0.drum.voice / instruments.0.drum.voices.0.decayMs
+  1: plays Some(807.0), Aux Some("I1 V1 Decay not active"), mode V8: Rim, row no row
+  2: plays Some(585.0), Aux Some("I1 V1 Decay not active"), mode V8: Rim, row no row
+  3: plays Some(1150.0), Aux Some("I1 V1 Decay: 1.2s"), mode V1: Kick, row 1150
+  4: plays Some(364.0), Aux Some("I1 V1 Decy: 375ms"), mode V1: Kick, row 364
+mixer.buses.0.slot1.type / mixer.buses.0.slot1.delay.feedback
+  1: plays None, Aux Some("B1 Dly Feedback not active"), mode bitcrusher, row no row
+  2: plays None, Aux Some("B1 Dly Feedback not active"), mode bitcrusher, row no row
+  3: plays None, Aux Some("B1 Dly Feedback not active"), mode none, row no row
+  4: plays None, Aux Some("B1 Dly Feedback not active"), mode none, row no row
+mixer.buses.0.slot1.delay.timeMode / mixer.buses.0.slot1.delay.timeMs
+  1: plays Some(250.0), Aux Some("B1 Dly Tim: 250ms"), mode note, row no row
+  2: plays Some(250.0), Aux Some("B1 Dly Tim: 250ms"), mode note, row no row
+  3: plays Some(954.0), Aux Some("B1 Dly Tim: 975ms"), mode ms, row 954
+  4: plays Some(521.0), Aux Some("B1 Dly Tim: 525ms"), mode ms, row 521
+mixer.buses.0.slot1.tremolo.phaseLock / mixer.buses.0.slot1.tremolo.phaseDeg
+  1: plays Some(255.0), Aux Some("B1 Trm Phs: 275deg"), mode true, row 255
+  2: plays Some(105.0), Aux Some("B1 Trm Phs: 125deg"), mode true, row 105
+  3: plays Some(205.0), Aux Some("B1 Trm Phs: 205deg"), mode false, row no row
+  4: plays Some(155.0), Aux Some("B1 Trm Phs: 155deg"), mode false, row no row
+mixer.master.slots.0.type / mixer.master.slots.0.eq.midQ
+  1: plays None, Aux Some("M EQ Mid Q not active"), mode bitcrusher, row no row
+  2: plays None, Aux Some("M EQ Mid Q not active"), mode bitcrusher, row no row
+  3: plays None, Aux Some("M EQ Mid Q not active"), mode none, row no row
+  4: plays None, Aux Some("M EQ Mid Q not active"), mode none, row no row
+play.fx.type / play.fx.stutter.rateHz
+  1: plays None, Aux Some("Rate not active"), mode crush, row no row
+  2: plays None, Aux Some("Rate not active"), mode crush, row no row
+  3: plays None, Aux Some("Rate not active"), mode none, row no row
+  4: plays None, Aux Some("Rate not active"), mode none, row no row
+play.fx.stutter.rateMode / play.fx.stutter.rateHz
+  1: plays None, Aux Some("Rate: 12Hz"), mode 1, row no row
+  2: plays None, Aux Some("Rate: 12Hz"), mode 1, row no row
+  3: plays None, Aux Some("Rate: 8Hz"), mode 0, row 7
+  4: plays None, Aux Some("Rate: 5Hz"), mode 0, row 4
+layers.0.link.scanMode / layers.0.link.scanSections
+  1: plays None, Aux Some("L1 Sections: 8"), mode scanning, row 4
+  2: plays None, Aux Some("L1 Sections: 8"), mode scanning, row 4
+  3: plays None, Aux Some("L1 Sections: 8"), mode scanning, row 4
+  4: plays None, Aux Some("L1 Sections: 8"), mode scanning, row 4
+layers.0.link.arp.mode / layers.0.link.arp.octaveSpread
+  1: plays None, Aux Some("L1 Arp Octaves not active"), mode custom, row no row
+  2: plays None, Aux Some("L1 Arp Octaves not active"), mode custom, row no row
+  3: plays None, Aux Some("L1 Arp Octaves: 3"), mode none, row 2
+  4: plays None, Aux Some("L1 Arp Octaves: 2"), mode none, row 1
+layers.0.link.pitch.xSteps / layers.0.link.pitch.xRestartEachSection
+  1: plays None, Aux Some("L1 X Restrt: True"), mode 16, row true
+  2: plays None, Aux Some("L1 X Restrt: True"), mode 16, row false
+  3: plays None, Aux Some("L1 X Restrt: True"), mode -16, row true
+  4: plays None, Aux Some("L1 X Restrt: True"), mode -16, row false
+layers.0.link.x.velocity.enabled / layers.0.link.x.velocity.from
+  1: plays None, Aux Some("L1 X Vel From: 96"), mode true, row 91
+  2: plays None, Aux Some("L1 X Vel From: 41"), mode true, row 36
+  3: plays None, Aux Some("L1 X Vel From not active"), mode false, row no row
+  4: plays None, Aux Some("L1 X Vel From not active"), mode false, row no row

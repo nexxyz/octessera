@@ -231,6 +231,7 @@ mod midi_port_lists;
 mod midi_port_save;
 mod missed_pulses;
 mod modal_releases;
+mod mode_flips_in_a_step;
 mod modulation;
 mod modulation_behavior_targets;
 mod modulation_bindings;
