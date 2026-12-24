@@ -79,7 +79,7 @@ fn musical_events_clamp_to_engine_ranges() {
             },
             ClampedMusicalEvent::Cc {
                 channel: 7,
-                controller: 135,
+                controller: 200,
                 value: 127,
             },
         ),
