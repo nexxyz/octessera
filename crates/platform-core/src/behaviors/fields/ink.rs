@@ -8,6 +8,7 @@ use crate::behaviors::native_impl::grid_transitions::{
     activate_tiles, level_trigger_types, PlayedTiles,
 };
 use crate::behaviors::native_impl::state_codec::{array_items, capped_field};
+use crate::behaviors::native_impl::tile_strength::lit_levels;
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{cardinal_tiles, grid_index, GRID_HEIGHT, GRID_WIDTH};
 use rand::Rng;
@@ -16,6 +17,8 @@ use serde_json::Value;
 
 const ACTIVATE: u8 = 96;
 const VISIBLE: u8 = 8;
+/// The amount of pigment that plays loudest.
+const FULL_INK: u8 = 200;
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct InkState {
@@ -63,7 +66,7 @@ impl BehaviorWorld for InkState {
         input: DeviceInput,
         _context: &mut BehaviorContext,
     ) -> InkState {
-        let lit_before = InkState::render_model(&state).tiles;
+        let lit_before = lit(&state.ink);
         let previous = state.ink.clone();
         let forced = match input {
             DeviceInput::GridPress { x, y } if x < GRID_WIDTH && y < GRID_HEIGHT => {
@@ -90,7 +93,7 @@ impl BehaviorWorld for InkState {
     }
 
     fn on_tick(mut state: InkState, _context: &mut BehaviorContext) -> InkState {
-        let lit_start = InkState::render_model(&state).tiles;
+        let lit_start = lit(&state.ink);
         let previous = state.ink.clone();
         let mut next = state.ink.clone();
         for y in 0..GRID_HEIGHT {
@@ -115,7 +118,7 @@ impl BehaviorWorld for InkState {
         };
         state.tick_counter = state.tick_counter.wrapping_add(1);
         state.trigger_types = triggers(&previous, &state.ink, &forced);
-        let lit_next = InkState::render_model(&state).tiles;
+        let lit_next = lit(&state.ink);
         state
             .played
             .pair(&mut state.trigger_types, &lit_start, &lit_next);
@@ -123,8 +126,9 @@ impl BehaviorWorld for InkState {
     }
 
     fn render_model(state: &InkState) -> BehaviorRenderModel {
+        let (tiles, intensities) = lit_levels(state.ink.iter().copied(), VISIBLE, FULL_INK);
         BehaviorRenderModel {
-            tiles: state.ink.iter().map(|value| *value >= VISIBLE).collect(),
+            tiles,
             palette: crate::BehaviorRenderPalette {
                 active: [120, 80, 255],
                 inactive: crate::palette::BLACK,
@@ -132,7 +136,7 @@ impl BehaviorWorld for InkState {
             },
             trigger_types: Some(state.trigger_types.clone()),
             tile_colors: None,
-            tile_intensities: None,
+            tile_intensities: Some(intensities),
         }
     }
 
@@ -164,6 +168,10 @@ impl BehaviorWorld for InkState {
     fn reset_transport_phase(state: &mut Self) {
         state.tick_counter = 0;
     }
+}
+
+fn lit(ink: &[u8]) -> Vec<bool> {
+    ink.iter().map(|v| *v >= VISIBLE).collect()
 }
 
 fn from_config(config: &Value) -> InkState {

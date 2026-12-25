@@ -169,3 +169,12 @@ fn interval_4_step_0_drops_on_steps_0_4_and_8_like_the_other_behaviors() {
     }
     assert_eq!(drops, [0, 4, 8]);
 }
+
+#[test]
+fn more_ink_plays_louder() {
+    let mut ink = vec![0; TILE_COUNT];
+    (ink[0], ink[1]) = (20, 180);
+    let state = InkState::restore(serde_json::json!({ "ink": ink })).unwrap();
+    let model = InkState::render_model(&state);
+    assert_eq!([0, 1].map(|x| model.tile_intensity(x, 0)), [53, 119]);
+}

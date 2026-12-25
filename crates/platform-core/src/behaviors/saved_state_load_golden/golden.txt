@@ -441,23 +441,23 @@ shapes [].ox: e5b26474
 shapes [].oy: d196b0d5
 shapes [].radius: 3cd135a6
 
-ink base: e243b1d5
-ink autoDropInterval: 0db36063
-ink autoDropInterval wrong kind: b00e6edf
-ink diffusionPct: 7a06eee4
-ink diffusionPct wrong kind: b00e6edf
-ink dropStrength: 35f74d95
-ink dropStrength wrong kind: b00e6edf
-ink fadePct: 84cdabab
-ink fadePct wrong kind: b00e6edf
-ink ink: 215d707c
-ink ink wrong kind: 2e6eb2ea
-ink mode: 45cd033b
-ink mode wrong kind: 1bc6bf0e
-ink spawnStep: d3b96f58
-ink spawnStep wrong kind: b00e6edf
-ink triggerTypes: 559926c4
-ink triggerTypes wrong kind: 8a2047be
+ink base: 422946a4
+ink autoDropInterval: 9a9b1c9a
+ink autoDropInterval wrong kind: fa121b4a
+ink diffusionPct: 8ea29bd7
+ink diffusionPct wrong kind: fa121b4a
+ink dropStrength: 352b1fcd
+ink dropStrength wrong kind: fa121b4a
+ink fadePct: db705f7c
+ink fadePct wrong kind: fa121b4a
+ink ink: c40d9aa3
+ink ink wrong kind: 9c65fde8
+ink mode: d5833c2a
+ink mode wrong kind: b4df1b0b
+ink spawnStep: 401cfff4
+ink spawnStep wrong kind: fa121b4a
+ink triggerTypes: 6da12bbf
+ink triggerTypes wrong kind: cdd13171
 
 ising base: b306f23f
 ising fieldSign: 7504749c

@@ -295,6 +295,7 @@ A grid press flips its tile and keeps the flip as an edit on top of what the pat
 | ink | Step: [0..63] | number, step 1 (default 5) |
 | ink | !Drop Ink | action |
 | ink | !Clear | action |
+| ink | *(tile intensity)* | how much pigment is on the tile |
 | ising | Temperature: [0..100] | number, step 1 (default 24); 0 is absolute zero, where only Noise flips spins; 1 to 100 run from just over one to about 6.5 neighbors hot |
 | ising | Field Strength: [0..100] | number, step 1 (default 5) |
 | ising | Noise: [0..100] | number, step 1 (default 8) |

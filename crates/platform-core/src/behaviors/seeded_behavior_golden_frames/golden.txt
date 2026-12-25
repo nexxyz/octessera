@@ -169,12 +169,12 @@ shapes
   tick 96 frame: SSSS.... SSSSS... ..dSSS.. ...dSS.. ....SS.. ...dSSAA dddSSSAS SSSSS.AA
 
 ink
-  ticks  1-16: d4cdf15a d4cdf15a 2f3ce43f 2f3ce43f d4cdf15a ae5f8c13 e90ed155 043f53bb 6e6e8a7b 9208d7bd 9208d7bd 9208d7bd 9208d7bd 9208d7bd 9208d7bd 9208d7bd
-  ticks 17-32: 9208d7bd d0a69029 d0a69029 56a2063d 56a2063d c2e16bd6 636958d3 2499b4d3 bb0615f0 6431bb7c a559b7bc 023e5eb6 023e5eb6 f7922f0b 6a029b33 6a029b33
-  ticks 33-48: ee0cf942 0016a697 0016a697 43fc99b1 512e30a9 e0ac15b4 c21dbb21 5a3e70ee 784b7850 784b7850 784b7850 5a3e70ee 5a3e70ee 5a3e70ee d8a079f5 1b8b9d35
-  ticks 49-64: 556646e9 3465cac9 f399fac7 18b5a1d2 3bcb102c 1ec9e839 16112afc 744a9437 6563cbbb 71303b18 3b973019 da22fd29 2e357e3e ac17df21 ac17df21 ac17df21
-  ticks 65-80: ac17df21 ac17df21 ac17df21 ac17df21 05ed0ff2 147a9231 36b4f396 e6a5866f a83de4a3 63cc9ad3 a9adf3f4 a9adf3f4 7da71674 278225cf c1ded25d c1ded25d
-  ticks 81-96: c31b172d c0442768 c0442768 c0442768 c0442768 8dedc15a 077468dd 836ccb32 e62fc7a7 31877bed aa5c1eca b2f6e792 b2f6e792 b2f6e792 b2f6e792 b2f6e792
+  ticks  1-16: 0dc94407 c4a83c9a d4e9727e 6787ce31 2ab56fe0 78d9d3d7 eb04fd66 620ff65c 9e192f8e 963f3ca6 a22ab159 5b60466f 99792b7c f200c4f6 b808df61 69e2f659
+  ticks 17-32: 6fb5b5e0 967c322c b9c0eda0 50012769 75697519 ba7d02ed 1763a4f5 758b8535 ce7bc379 60349ea6 54ef3b75 a36bb5a8 19a38e8d e047dc13 04b59ee0 ae65f757
+  ticks 33-48: 784cd39c 315b30bd f6a74bac 11ff64fd 54ee3c46 4f1fb298 639eece6 1c989e46 4d43e4e1 c2a9eb36 64654b55 bc0538e4 69e821cd 27f68334 f9bb7f82 fb95a7cc
+  ticks 49-64: 7aa74b9b 15c1e7fa 2b418804 4a796787 7597af2d 9a7ae07c 7587d1fb 8156ead6 55049eef e1e71ab7 d6ecabe7 d82b3f94 ca941e7a ac4955bd 64e77932 553034f1
+  ticks 65-80: c73ec222 bfd8bdfd f18168c6 cda302b7 c79e7c40 8f23e84e d564b78f f9856196 ee784482 6f6cb8d0 74cb44d2 bf4b01ca 3994cdd5 9c2994c6 d3f1b04f 038806de
+  ticks 81-96: a4d3e186 29cf3cf5 368e7d55 b5f49ff9 f37114e7 5c39602a 939b970d adccd9b6 dcd0f87a d4fd0220 b69a8579 81c15403 3d3c6633 7420c06f df01769e e833d479
   tick  8 frame: ........ ........ .......S ...SSSSS ..SSSSSS ...SSSSS .......S ........
   tick 96 frame: ........ ........ .......S ......SS ......SS ......SS .......S ........
 
@@ -838,22 +838,22 @@ shapes actions
   ticks 1-96 by 16: 85148ca5 e7323793 fd4eff96 5ca9fd68 005cc34f bacfe1c3
 
 ink diffusionPct=65
-  ticks 1-96 by 16: 9ad4ea81 03d253b2 2746dfeb 1b890a8f ae16916b b5de4df0
+  ticks 1-96 by 16: 4fe3de81 8fae45bb a9f99cf2 43f5ad86 02666954 1011e672
 
 ink fadePct=52
-  ticks 1-96 by 16: db86196f f32c296e 435d399c 64e69a4b fc45274b 1da2571b
+  ticks 1-96 by 16: c754cd23 d16da729 c3621961 dca508aa d66e15a0 cc8402f7
 
 ink dropStrength=217
-  ticks 1-96 by 16: e64db34a 61930b0c 83bfeac6 f3eb57f5 69e290a4 11b1c58f
+  ticks 1-96 by 16: a27e21d3 d57a832c 33bd707f a60d142f 16752187 9f1ba48d
 
 ink autoDropInterval=40
-  ticks 1-96 by 16: e9f48c2a 2a0b41dc d62d7fa9 c0a3d808 8ceb5c51 db2c3765
+  ticks 1-96 by 16: 85ba80f8 21a6f1e7 5624706c 2b6f4f23 6e78739d 19591300
 
 ink spawnStep=34
-  ticks 1-96 by 16: 54817b3c 56a21d0b d069ec3c fabe62d5 9a64ad75 de264319
+  ticks 1-96 by 16: af5bcbdd 970429fd 09f11639 2d4c7330 bb2b3dc4 00e38348
 
 ink actions
-  ticks 1-96 by 16: e9f48c2a 84d09876 0ba9ec19 9bd9dbb0 990d13ff 84a9e7b7
+  ticks 1-96 by 16: 85ba80f8 a4a877ac f6a06a90 b831105f 34614785 5eae6c0b
 
 ising temperaturePct=62
   ticks 1-96 by 16: 8bbc9891 e2a5a0c4 b41a986e 9301bfc3 64db552b 1b72242d
