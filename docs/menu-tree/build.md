@@ -313,6 +313,7 @@ A grid press flips its tile and keeps the flip as an edit on top of what the pat
 | rivers | Erosion: [0..100] | number, step 1 (default 15) |
 | rivers | Evaporation: [0..100] | number, step 1 (default 50); 100 dries 16% of each tile's water a tick |
 | rivers | !Rain Burst | action |
+| rivers | *(tile intensity)* | how much water is on the tile |
 | kuramoto | Coupling: [0..100] | number, step 1 (default 10) |
 | kuramoto | Frequency Spread: [0..32] | number, step 1 (default 10) |
 | kuramoto | Jitter: [0..100] | number, step 1 (default 20) |

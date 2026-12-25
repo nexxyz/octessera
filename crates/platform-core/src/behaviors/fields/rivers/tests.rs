@@ -130,3 +130,12 @@ fn rain_that_runs_off_before_its_tile_shows_does_not_activate_it() {
     assert!(!activated.is_empty());
     assert!(activated.iter().all(|i| ticked.water[*i] >= VISIBLE));
 }
+
+#[test]
+fn more_water_plays_louder() {
+    let mut water = vec![0; TILE_COUNT];
+    (water[0], water[1]) = (60, 160);
+    let state = RiversState::restore(serde_json::json!({ "water": water })).unwrap();
+    let model = RiversState::render_model(&state);
+    assert_eq!([0, 1].map(|x| model.tile_intensity(x, 0)), [72, 118]);
+}

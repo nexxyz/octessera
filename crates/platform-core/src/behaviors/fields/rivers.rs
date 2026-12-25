@@ -9,12 +9,15 @@ use crate::behaviors::native_impl::grid_transitions::{
     activate_tiles, level_trigger_types, PlayedTiles,
 };
 use crate::behaviors::native_impl::state_codec::{array_items, capped_field};
+use crate::behaviors::native_impl::tile_strength::lit_levels;
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{cardinal_tiles, grid_index, GRID_HEIGHT, GRID_WIDTH};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 const VISIBLE: u8 = 48;
+/// The amount of water that plays loudest.
+const FULL_WATER: u8 = 180;
 const RAINDROP: u8 = 16;
 /// Below this Rain, rain falls as cloudbursts of `CLOUDBURST / Rain` raindrops' water (rounded up)
 /// that much less often, the same water in all, so a light rain still runs as a visible trickle
@@ -64,7 +67,7 @@ impl BehaviorWorld for RiversState {
         input: DeviceInput,
         _: &mut BehaviorContext,
     ) -> RiversState {
-        let lit_before = RiversState::render_model(&state).tiles;
+        let lit_before = lit(&state.water);
         let prev = state.water.clone();
         let mut forced = Vec::new();
         match input {
@@ -97,7 +100,7 @@ impl BehaviorWorld for RiversState {
     }
 
     fn on_tick(mut state: RiversState, _: &mut BehaviorContext) -> RiversState {
-        let lit_start = RiversState::render_model(&state).tiles;
+        let lit_start = lit(&state.water);
         let ph = state.height.clone();
         let pw = state.water.clone();
         let ps = state.sediment.clone();
@@ -159,7 +162,7 @@ impl BehaviorWorld for RiversState {
         state.tick_counter = state.tick_counter.wrapping_add(1);
         forced.retain(|i| state.water[*i] >= VISIBLE);
         state.trigger_types = triggers(&pw, &state.water, &forced);
-        let lit_next = RiversState::render_model(&state).tiles;
+        let lit_next = lit(&state.water);
         state
             .played
             .pair(&mut state.trigger_types, &lit_start, &lit_next);
@@ -167,8 +170,9 @@ impl BehaviorWorld for RiversState {
     }
 
     fn render_model(s: &RiversState) -> BehaviorRenderModel {
+        let (tiles, intensities) = lit_levels(s.water.iter().copied(), VISIBLE, FULL_WATER);
         BehaviorRenderModel {
-            tiles: s.water.iter().map(|v| *v >= VISIBLE).collect(),
+            tiles,
             palette: crate::BehaviorRenderPalette {
                 active: [80, 180, 255],
                 inactive: crate::palette::BLACK,
@@ -176,7 +180,7 @@ impl BehaviorWorld for RiversState {
             },
             trigger_types: Some(s.trigger_types.clone()),
             tile_colors: None,
-            tile_intensities: None,
+            tile_intensities: Some(intensities),
         }
     }
 
@@ -206,6 +210,10 @@ impl BehaviorWorld for RiversState {
         state.tick_counter = 0;
     }
 }
+fn lit(water: &[u8]) -> Vec<bool> {
+    water.iter().map(|v| *v >= VISIBLE).collect()
+}
+
 fn from_config(v: &Value) -> RiversState {
     RiversState {
         height: norm_with_defaults(array_items(v, "height"), default_height()),

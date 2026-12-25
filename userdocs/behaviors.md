@@ -133,7 +133,7 @@ otherwise it waits politely for the scan.
 | `lightning` | Fields | Branching leaders crawl toward a target edge, flash when they connect, then decay and restart. A press starts a strike from its tile. It creeps along softly and cracks hard when it connects. |
 | `raindrops` | Fields | Drops and ripples. Great for sparse starts that bloom into motion. Ripples play softer the wider they get. |
 | `reaction diffusion` | Fields | Two chemicals chasing each other into spots and edges. Seed it and let it brew. |
-| `rivers` | Fields | Rain falls, water finds downhill paths, and the terrain slowly erodes. A press pours water on its tile. |
+| `rivers` | Fields | Rain falls, water finds downhill paths, and the terrain slowly erodes. A press pours water on its tile. Deep water plays harder than a trickle. |
 | `wave` | Fields | A vibrating membrane: impulses travel, reflect at the edges and fade. |
 | `fractal explorer` | Geometry | A drifting Mandelbrot/Julia explorer that turns changes in detail into accents. |
 | `maze growth` | Geometry | Maze corridors carve, walkers wander them, and old passages sometimes crumble back to wall. |
