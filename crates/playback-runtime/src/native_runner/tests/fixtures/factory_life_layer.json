@@ -85,13 +85,7 @@
       "startingNote": 60,
       "mode": "scale",
       "tileStamp": {
-        "note": 60,
-        "level": null
-      },
-      "velocityLevels": {
-        "high": 120,
-        "medium": 85,
-        "low": 45
+        "note": 60
       },
       "noteStamps": [
         null,

@@ -1,7 +1,6 @@
 //! The fuzz runner's instruments and layers.
 
 use super::super::*;
-use crate::native_runner::note_stamps::NoteStamp;
 
 pub(super) const KEYS_LAYERS: usize = 4;
 /// The last Keys layer, which no change reaches: it plays its own Hold Synth with a pitch of its
@@ -51,11 +50,8 @@ pub(super) fn stamps_notes(seed: u64) -> bool {
 }
 
 /// A random note stamp on `percent` of the draws, none on the others.
-pub(super) fn random_note_stamp(rng: &mut Rng, percent: u64) -> Option<NoteStamp> {
-    rng.chance(percent).then(|| NoteStamp {
-        note: 36 + rng.below(36) as u8,
-        level: StampLevel::ALL[rng.below(4) as usize],
-    })
+pub(super) fn random_note_stamp(rng: &mut Rng, percent: u64) -> Option<u8> {
+    rng.chance(percent).then(|| 36 + rng.below(36) as u8)
 }
 
 /// Puts some of the changed layers in Stamp mode with part of their tiles stamped, drawn from an

@@ -25,13 +25,39 @@ const PATCH_CPU_GUARD: RetiredKey = (&[PATCH_KIND], &["sound", "voiceStealingMod
 /// Sync external listens to clock by itself since 0.9.6, so Clock In went.
 const SYSTEM_CLOCK_IN: RetiredKey = (SYSTEM_DOCUMENTS, &["midi", "clockInEnabled"], |_| true);
 
+/// A tile's intensity took over from Link's Vel Levels and Tile Level in 0.10.0.
+const LINK_VEL_LEVELS: RetiredKey = (
+    PATCH_DOCUMENTS,
+    &["layers", "*", "link", "pitch", "velocityLevels"],
+    |_| true,
+);
+const LINK_TILE_LEVEL: RetiredKey = (
+    PATCH_DOCUMENTS,
+    &["layers", "*", "link", "pitch", "tileStamp", "level"],
+    |_| true,
+);
+const NOTE_STAMP_LEVELS: RetiredKey = (
+    PATCH_DOCUMENTS,
+    &["layers", "*", "link", "pitch", "noteStamps", "*", "level"],
+    |_| true,
+);
+
 #[cfg(not(test))]
-const RETIRED_RUNTIME_KEYS: &[RetiredKey] = &[PATCH_CPU_GUARD, SYSTEM_CLOCK_IN];
+const RETIRED_RUNTIME_KEYS: &[RetiredKey] = &[
+    PATCH_CPU_GUARD,
+    SYSTEM_CLOCK_IN,
+    LINK_VEL_LEVELS,
+    LINK_TILE_LEVEL,
+    NOTE_STAMP_LEVELS,
+];
 /// Unit tests run every retired-key path on one synthetic System setting.
 #[cfg(test)]
 const RETIRED_RUNTIME_KEYS: &[RetiredKey] = &[
     PATCH_CPU_GUARD,
     SYSTEM_CLOCK_IN,
+    LINK_VEL_LEVELS,
+    LINK_TILE_LEVEL,
+    NOTE_STAMP_LEVELS,
     (SYSTEM_DOCUMENTS, &[tests::RETIRED_TEST_SETTING], |_| true),
 ];
 

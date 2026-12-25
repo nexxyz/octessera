@@ -7,7 +7,6 @@ use super::binding_picker_rows::{
     show_picker_binding, shown_binding, update_instrument_bindings, update_play_fx_bindings,
     update_shape_bindings,
 };
-use super::binding_tree::binding_tree_from_menu_item;
 use super::click_picker::{
     is_behavior_action_row_key, name_click_pickers_from_menu, show_click_binding, ClickPickerSlot,
 };
@@ -20,7 +19,7 @@ use super::model_search::{
     replace_group_children_containing_direct_key, replace_group_label_containing_direct_key,
     update_items,
 };
-use super::note_mapping::{note_mapping_binding_rows, note_mapping_group};
+use super::note_mapping::note_mapping_group;
 use super::play::play_fx_page_children;
 use super::play_faders::show_fader_tile_behavior_actions;
 use super::section_labels::{BUILD_LABEL, LINK_LABEL, SHAPE_LABEL};
@@ -277,8 +276,7 @@ impl NativeMenuModel {
         self.keep_open_path(&open_path);
     }
 
-    /// Shows Note Mapping's Scale or Stamp rows, and offers its Vel Levels to the binding
-    /// pickers in Stamp mode only, after its Mode changes.
+    /// Shows Note Mapping's Scale or Stamp rows after its Mode changes.
     pub fn show_note_mapping_rows(&mut self, layer_index: usize, sense: &NativeLinkLayer) {
         let open_path = self.open_path_rows();
         let prefix = format!("layers.{layer_index}.link");
@@ -288,17 +286,6 @@ impl NativeMenuModel {
             &format!("{prefix}.pitch.mode"),
             &note_mapping.children,
         );
-        let rows = note_mapping_binding_rows(layer_index, &prefix, sense);
-        if let Some(bindings) = binding_tree_from_menu_item(&rows, "") {
-            for group in &mut self.parameter_tree {
-                replace_group_children_containing_direct_key(
-                    group,
-                    &format!(".{prefix}.pitch.root"),
-                    &bindings.children,
-                );
-            }
-        }
-        self.refresh_open_picker();
         self.keep_open_path(&open_path);
     }
 

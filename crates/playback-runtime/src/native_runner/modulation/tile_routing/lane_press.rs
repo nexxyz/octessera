@@ -1,10 +1,10 @@
 //! A tile's press at its layer's Intensity and X/Y lanes: routing presses it here as the tile
 //! lights, and each Arp turn presses it here again at the intensity its event took from Amount
-//! and Offset when it was made, so its Intensity lanes, its stamp level, X/Y Velocity, the X/Y
-//! filter lanes, Play Transpose and Vel Scale and Vel Curve follow live while its key is down.
+//! and Offset when it was made, so its Intensity lanes, X/Y Velocity, the X/Y filter lanes,
+//! Play Transpose and Vel Scale and Vel Curve follow live while its key is down.
 
 use super::intent_values::LaneInput;
-use super::tile_hits::{scale_velocity, velocity_against_base};
+use super::tile_hits::velocity_against_base;
 use super::{
     bend_share_from_intent, cc_events_from_intent, instrument_route, midi_event_channel,
     press_for_intent, push_control, velocity_from_intent, InstrumentRoute, KeyEvent, KeyPress,
@@ -23,10 +23,8 @@ pub(in crate::native_runner) struct LaneSource {
 
 /// The press of `slot`'s key `note` from `intent`'s tile at `velocity`, remembering its tile;
 /// None when the instrument plays nothing for it.
-/// On `sense` the tile's intensity through its Intensity lanes sets the velocity, unless a stamp
-/// level gives `velocity`; its X/Y Velocity, where it has one, replaces that, scaled by the
-/// stamp level as a Sampler or Drum level scales, or else by the intensity's velocity against
-/// the base velocity.
+/// On `sense` its X/Y Velocity, where it has one, replaces `velocity`, and the tile's intensity
+/// through its Intensity lanes scales either against the base velocity.
 pub(in crate::native_runner) fn tile_press(
     instruments: &[NativeInstrumentSlot],
     intent: &TileTriggerIntent,
@@ -47,19 +45,14 @@ pub(in crate::native_runner) fn tile_press(
     })
 }
 
-/// The velocity `intent`'s tile plays at on `sense` from its row's `velocity`, the base velocity
-/// or its stamp level, from the intensity its mapping gave it, at least 1. Without a stamp level
-/// the velocity its intensity gives scales the row's, and an X/Y Velocity lane's, against the
-/// base velocity, so at the default intensity both play as they come.
+/// The velocity `intent`'s tile plays at on `sense`: its X/Y Velocity lane's, or without one its
+/// row's `velocity`, scaled against the base velocity by the one the intensity its mapping gave
+/// it, at least 1, plays at, so at the default intensity both play as they come.
 fn laned_velocity(intent: &TileTriggerIntent, velocity: u8, sense: &NativeLinkLayer) -> u8 {
-    let stamp = sense.note_stamps.level_velocity_at(intent.x, intent.y);
-    let intensity = || sense.intensity.velocity(intent.intensity.max(1));
-    match (velocity_from_intent(intent, sense), stamp) {
-        (Some(lane), Some(stamp)) => scale_velocity(stamp, lane),
-        (Some(lane), None) => velocity_against_base(lane, intensity()),
-        (None, Some(_)) => velocity,
-        (None, None) => velocity_against_base(velocity, intensity()),
-    }
+    velocity_against_base(
+        velocity_from_intent(intent, sense).unwrap_or(velocity),
+        sense.intensity.velocity(intent.intensity.max(1)),
+    )
 }
 
 /// Vel Curve and then Vel Scale on what `press` sounds, the last step before it plays.
@@ -115,7 +108,7 @@ pub(in crate::native_runner) fn push_lane_controls(
 }
 
 /// `press` struck again from its tile now, as its slot and `sense` play the tile under
-/// `transpose_offset` and `shape`: its stamp level, X/Y Velocity, channel, pad, Tune, Level and
+/// `transpose_offset` and `shape`: its intensity, X/Y Velocity, channel, pad, Tune, Level and
 /// MIDI Drum note and Duration as they are now; None when the slot plays nothing for the tile
 /// now. A press from no tile, such as a MIDI keyboard key, comes back as it landed.
 pub(in crate::native_runner) fn press_at_lanes(
@@ -129,14 +122,10 @@ pub(in crate::native_runner) fn press_at_lanes(
         return Some(press.clone());
     };
     let intent = &source.intent;
-    let velocity = sense
-        .note_stamps
-        .level_velocity_at(intent.x, intent.y)
-        .unwrap_or(BASE_TRIGGER_VELOCITY);
     let mut again = tile_press(
         instruments,
         intent,
-        (press.slot, press.pitch, velocity),
+        (press.slot, press.pitch, BASE_TRIGGER_VELOCITY),
         transpose_offset,
         Some(sense),
     )?;

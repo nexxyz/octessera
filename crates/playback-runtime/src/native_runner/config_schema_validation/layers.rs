@@ -4,7 +4,6 @@ use super::canonical::{
 };
 use super::mapping_bindings::{validate_mapping, validate_slot_field};
 use super::modulation::validate_layer_modulation;
-use super::shared_voice_checks::{validate_tile_level, validate_velocity_levels};
 use super::Value;
 use crate::native_runner::behavior_settings::is_behavior_block;
 use crate::native_runner::delay_stamps::{DELAY_STAMP_COUNT, MAX_RETRIGGER_COUNT};
@@ -223,13 +222,11 @@ fn validate_note_stamps(pitch: &Map<String, Value>, path: &str) -> Result<(), St
     enum_field(pitch, "mode", path, &NoteMode::ALL.map(NoteMode::wire_name))?;
     let validate_stamp = |stamp: &Value, path: &str| {
         let stamp = object_value(stamp, path)?;
-        unsigned_field(stamp, "note", path, 0, 127)?;
-        validate_tile_level(stamp, path)
+        unsigned_field(stamp, "note", path, 0, 127)
     };
     if let Some(stamp) = pitch.get("tileStamp") {
         validate_stamp(stamp, &format!("{path}.tileStamp"))?;
     }
-    validate_velocity_levels(pitch, path)?;
     if let Some(tiles) = array_field(pitch, "noteStamps", path, GRID_WIDTH * GRID_HEIGHT)? {
         for (index, tile) in tiles.iter().enumerate() {
             if !tile.is_null() {

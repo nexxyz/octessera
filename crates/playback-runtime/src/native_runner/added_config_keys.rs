@@ -13,8 +13,8 @@ struct AddedKey {
 }
 
 /// The Seed and the per-layer Seeded flags, unseeded at Seed 1, and the keys 0.9.0 added to every
-/// layer's Link: its Delay Stamps, unpainted, and Note Mapping's Mode, Tile Note and Level, Vel
-/// Levels and note stamps, in Scale mode with no tile stamped; CPU Guard, which System took
+/// layer's Link: its Delay Stamps, unpainted, and Note Mapping's Mode, Tile Note and note
+/// stamps, in Scale mode with no tile stamped; CPU Guard, which System took
 /// over from the patch in 0.9.4 as Polyphony; the Custom Arp's steps, Degrees, Direction and Length, a
 /// rising run in the layer's key over all eight steps; and a Drum kit's Base Vel and Vel Levels
 /// switch, at 127 and on so a kit saved before them plays its tiles as it did; the Transpose
@@ -61,12 +61,7 @@ const ADDED_RUNTIME_KEYS: &[AddedKey] = &[
     AddedKey {
         kinds: PATCH_DOCUMENTS,
         path: &["layers", "*", "link", "pitch", "tileStamp"],
-        default: || json!({ "note": 60, "level": null }),
-    },
-    AddedKey {
-        kinds: PATCH_DOCUMENTS,
-        path: &["layers", "*", "link", "pitch", "velocityLevels"],
-        default: || json!({ "high": 120, "medium": 85, "low": 45 }),
+        default: || json!({ "note": 60 }),
     },
     AddedKey {
         kinds: PATCH_DOCUMENTS,

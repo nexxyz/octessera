@@ -59,7 +59,7 @@ pub(super) fn apply_link_menu_group(
             .then(|| link_menu_value(menu, &format!("{prefix}.{field}"), kind))
             .flatten()
     });
-    // The Tile Note and Level are what Assign stamps, not Link fields.
+    // The Tile Note is what Assign stamps, not a Link field.
     let stamp_changed = group == "pitch" && layer.note_stamps.apply_menu_state(menu, prefix);
     Some(changed || stamp_changed)
 }

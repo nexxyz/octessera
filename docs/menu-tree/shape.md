@@ -90,7 +90,7 @@ Shape
 │   ├── MIDI Inst. (group)                       ← type midi
 │   │   ├── Enabled: [on | off]
 │   │   ├── Channel: [1..16]                     ← default the slot number (I3 on channel 3), factory patch included
-│   │   ├── Velocity: [1..127]                   ← default 100; what Link's base velocity sends; stamp levels, X/Y Velocity and Vel Scale/Curve move it
+│   │   ├── Velocity: [1..127]                   ← default 100; what Link's base velocity sends; Intensity, X/Y Velocity and Vel Scale/Curve move it
 │   │   └── Defaults (action)                    ← Enabled and Channel stay
 │   ├── MIDI Drum (group)                        ← type midi_drum
 │   │   ├── Enabled: [on | off]                  ← default off
@@ -458,7 +458,7 @@ Instrument rows offered as modulation, XY, and Aux targets:
   `col N36 v100`, and a clear `Cleared`, `Cleared row` or `Cleared col`. Back exits.
 - When Link strikes a stamped tile (any note-on routed to the slot), the slot sends that tile's
   note and velocity on its Channel and the note-off after Gate, as Gate is when the hit
-  lands after its Delay. Link's own pitch does not change it; a Link stamp level and X/Y Velocity
+  lands after its Delay. Link's own pitch does not change it; Link's Intensity and X/Y Velocity
   move the velocity in proportion to the base velocity, and Vel Curve and Vel Scale shape it last,
   as for a MIDI Inst. Unstamped tiles send nothing. Note-offs from Link are ignored. A Link Arp
   re-times these notes like Drum hits and never re-pitches them; each turn plays the slot's
@@ -587,7 +587,7 @@ Instrument rows offered as modulation, XY, and Aux targets:
 - Synth, FM, Plucked, Drum, and Sampler use the same route/pan/bus-FX mixer path. MIDI Inst. and
   MIDI Drum emit external MIDI and never pass through audio FX.
 - A MIDI Inst. sends every Link note, its Arp turns and Delay Stamp copies included, at its
-  Velocity when the trigger plays the base velocity; a Link stamp level or X/Y Velocity lane moves
+  Velocity when the trigger plays the base velocity; Link's Intensity or an X/Y Velocity lane moves
   it in proportion (Velocity x velocity / 96), and Vel Curve and Vel Scale shape it last. A Notes
   Thru key sends the velocity it was played with, under Vel Curve and Vel Scale.
 - Bus input and the Slot 1→2→3 chain are mono; a `none` slot passes through. Bus `Volume`, `Pan`,

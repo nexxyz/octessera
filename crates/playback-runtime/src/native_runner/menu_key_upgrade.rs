@@ -78,6 +78,7 @@ const MOVED_TARGET_KEYS: &[(&str, &str, &str, &str)] = &[
 const RETIRED_TARGET_KEYS: &[&str] = &[
     "layers.*.link.x.pitch.enabled",
     "layers.*.link.y.pitch.enabled",
+    "layers.*.link.pitch.velocityLevels.*",
 ];
 
 /// Build actions that went in 0.9.6 because the layer's Reset does the same.
@@ -100,6 +101,7 @@ pub(super) const LABELED_TARGETS: &[&[&str]] = &[
     &["xy", "y"],
     &["layers", "*", "paramMods", "x", "*"],
     &["layers", "*", "paramMods", "y", "*"],
+    &["layers", "*", "paramMods", "intensity", "*"],
 ];
 
 pub(super) fn upgrade_menu_keys(document: &mut Value) {

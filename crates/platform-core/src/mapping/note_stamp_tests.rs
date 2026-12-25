@@ -2,23 +2,14 @@ use super::*;
 use crate::interpretation::{TileTriggerIntent, TileTriggerKind};
 
 #[test]
-fn stamped_tiles_play_their_note_and_velocity_and_unstamped_tiles_play_nothing() {
+fn stamped_tiles_play_their_note_and_unstamped_tiles_play_nothing() {
     use crate::{
         AxisStrategy, InterpretationEventProfile, InterpretationStateProfile, TickStrategy,
     };
     let mut stamps = vec![None; GRID_WIDTH * GRID_HEIGHT];
-    stamps[1] = Some(StampedNote {
-        note: 61,
-        velocity: Some(120),
-    });
-    stamps[9] = Some(StampedNote {
-        note: 40,
-        velocity: None,
-    });
-    stamps[12] = Some(StampedNote {
-        note: 61,
-        velocity: None,
-    });
+    stamps[1] = Some(61);
+    stamps[9] = Some(40);
+    stamps[12] = Some(61);
     let config = MappingConfig {
         note_stamps: Some(stamps.into()),
         ..default_mapping_config()
@@ -45,7 +36,7 @@ fn stamped_tiles_play_their_note_and_velocity_and_unstamped_tiles_play_nothing()
             MusicalEvent::NoteOn {
                 channel: 0,
                 note: 61,
-                velocity: 120,
+                velocity: 96,
                 duration_ms: None
             },
             MusicalEvent::NoteOn {

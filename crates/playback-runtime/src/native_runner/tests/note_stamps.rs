@@ -1,13 +1,12 @@
 //! Note stamps: Note Mapping's Stamp mode, painted from the grid with Assign; a stamped tile plays
-//! its note at its level, an unstamped tile plays nothing, live, stepped, scanned or recorded.
+//! its note, an unstamped tile plays nothing, live, stepped, scanned or recorded.
 
 use super::key_model::{keys_layers, tile};
 use super::midi_note_in::{audio, playing_looper, recorded_events, send_note};
 use super::scan_events::{scan_runner, set_actions, step};
 use super::*;
 use crate::native_runner::led_color::LedColor;
-use crate::native_runner::note_stamps::NoteStamp;
-use crate::native_runner::{NoteMode, StampLevel};
+use crate::native_runner::NoteMode;
 
 const ON_OFF: [TriggerAction; 3] = [
     TriggerAction::NoteOn,
@@ -29,33 +28,19 @@ fn led(runner: &NativeRunner, x: usize, y: usize) -> Value {
     led_tiles(&runner.snapshot().unwrap())[display_index(x, y)].clone()
 }
 
-/// Puts layer 0 in Stamp mode and sets Tile Note to `note` and Tile Level `level` steps from Base
-/// on their rows, as turning them would.
-fn pick_stamp(runner: &mut NativeRunner, note: u8, level: i8) {
+/// Puts layer 0 in Stamp mode and sets Tile Note to `note` on its row, as turning it would.
+fn pick_stamp(runner: &mut NativeRunner, note: u8) {
     if runner.layers[0].link.note_stamps.mode == NoteMode::Scale {
         runner.edit_menu_key("layers.0.link.pitch.mode", 1).unwrap();
     }
     let stamp = runner.layers[0].link.note_stamps.selected;
-    let turns = i8::try_from(i16::from(note) - i16::from(stamp.note)).unwrap();
+    let turns = i8::try_from(i16::from(note) - i16::from(stamp)).unwrap();
     if turns != 0 {
         runner
             .edit_menu_key("layers.0.link.pitch.tile.note", turns)
             .unwrap();
     }
-    let at = StampLevel::ALL
-        .iter()
-        .position(|level| *level == stamp.level)
-        .unwrap() as i8;
-    if level != at {
-        runner
-            .edit_menu_key("layers.0.link.pitch.tile.level", level - at)
-            .unwrap();
-    }
-    let picked = runner.layers[0].link.note_stamps.selected;
-    assert_eq!(
-        (picked.note, picked.level),
-        (note, StampLevel::ALL[level as usize])
-    );
+    assert_eq!(runner.layers[0].link.note_stamps.selected, note);
 }
 
 /// Opens Note Mapping > Assign with Main.
@@ -69,17 +54,16 @@ fn back(runner: &mut NativeRunner) {
     device_input(runner, json!({ "type": "button_a", "pressed": false }));
 }
 
-fn stamp_at(runner: &NativeRunner, x: usize, y: usize) -> Option<(u8, StampLevel)> {
+fn stamp_at(runner: &NativeRunner, x: usize, y: usize) -> Option<u8> {
     runner.layers[0].link.note_stamps.tiles[y * GRID_WIDTH + x]
-        .map(|stamp| (stamp.note, stamp.level))
 }
 
 /// Gives layer 0 these stamps and Stamp mode, as Assign leaves them.
-fn set_stamps(runner: &mut NativeRunner, stamps: &[(usize, usize, u8, StampLevel)]) {
+fn set_stamps(runner: &mut NativeRunner, stamps: &[(usize, usize, u8)]) {
     let link = &mut runner.layers[0].link.note_stamps;
     link.mode = NoteMode::Stamp;
-    for &(x, y, note, level) in stamps {
-        link.tiles[y * GRID_WIDTH + x] = Some(NoteStamp { note, level });
+    for &(x, y, note) in stamps {
+        link.tiles[y * GRID_WIDTH + x] = Some(note);
     }
     runner.refresh_active_mapping_config();
 }
@@ -101,7 +85,7 @@ fn stamp_mode_shows_its_own_rows_and_keeps_the_scale_rows_values() {
         let key = format!("layers.0.link.pitch.{key}");
         assert!(!runner.menu.focus_item_key(&key), "{key} hides");
     }
-    for key in ["tile.note", "tile.level", "velocityLevels.low", "assign"] {
+    for key in ["tile.note", "assign"] {
         let key = format!("layers.0.link.pitch.{key}");
         assert!(runner.menu.focus_item_key(&key), "{key} shows");
     }
@@ -124,21 +108,21 @@ fn stamp_mode_shows_its_own_rows_and_keeps_the_scale_rows_values() {
 #[test]
 fn assign_stamps_tiles_rows_and_columns_and_the_same_stamp_clears() {
     let mut runner = keys_layers(true);
-    pick_stamp(&mut runner, 61, 1);
+    pick_stamp(&mut runner, 61);
     open_assign(&mut runner);
     assert_eq!(toast(&runner), "L1: press tiles to stamp");
-    let high = Some((61, StampLevel::High));
+    let stamped = Some(61);
 
     grid_tap(&mut runner, 2, 3);
-    assert_eq!(stamp_at(&runner, 2, 3), high);
-    assert_eq!(toast(&runner), "C#4 (61) High");
+    assert_eq!(stamp_at(&runner, 2, 3), stamped);
+    assert_eq!(toast(&runner), "C#4 (61)");
     grid_tap(&mut runner, 2, 3);
     assert_eq!(stamp_at(&runner, 2, 3), None);
     assert_eq!(toast(&runner), "Cleared");
 
     held(&mut runner, "button_shift", |runner| grid_tap(runner, 4, 1));
-    assert!((0..GRID_WIDTH).all(|x| stamp_at(&runner, x, 1) == high));
-    assert_eq!(toast(&runner), "row C#4 (61) High");
+    assert!((0..GRID_WIDTH).all(|x| stamp_at(&runner, x, 1) == stamped));
+    assert_eq!(toast(&runner), "row C#4 (61)");
     held(&mut runner, "button_shift", |runner| grid_tap(runner, 0, 1));
     assert!((0..GRID_WIDTH).all(|x| stamp_at(&runner, x, 1).is_none()));
     assert_eq!(toast(&runner), "Cleared row");
@@ -149,8 +133,8 @@ fn assign_stamps_tiles_rows_and_columns_and_the_same_stamp_clears() {
         });
     };
     column(&mut runner);
-    assert!((0..GRID_HEIGHT).all(|y| stamp_at(&runner, 6, y) == high));
-    assert_eq!(toast(&runner), "col C#4 (61) High");
+    assert!((0..GRID_HEIGHT).all(|y| stamp_at(&runner, 6, y) == stamped));
+    assert_eq!(toast(&runner), "col C#4 (61)");
     column(&mut runner);
     assert_eq!(toast(&runner), "Cleared col");
     assert!(runner.grid_assign.is_some());
@@ -158,37 +142,34 @@ fn assign_stamps_tiles_rows_and_columns_and_the_same_stamp_clears() {
     assert!(runner.grid_assign.is_none());
 }
 
-/// The grid blacks out; tiles of the current Tile Note light by level, other notes dim gray.
+/// The grid blacks out; tiles of the current Tile Note light gray, other notes dim gray.
 #[test]
-fn assign_lights_the_current_notes_tiles_by_level_and_other_notes_dim() {
+fn assign_lights_the_current_notes_tiles_and_other_notes_dim() {
     let mut runner = keys_layers(true);
-    pick_stamp(&mut runner, 60, 2);
+    pick_stamp(&mut runner, 60);
     open_assign(&mut runner);
     grid_tap(&mut runner, 1, 1);
-    pick_stamp(&mut runner, 62, 0);
+    pick_stamp(&mut runner, 62);
     grid_tap(&mut runner, 2, 2);
-    pick_stamp(&mut runner, 62, 3);
-    grid_tap(&mut runner, 3, 3);
 
     assert_eq!(led(&runner, 1, 1), rgb(LedColor::SYSTEM.dim(3)));
     assert_eq!(led(&runner, 2, 2), rgb(LedColor::SYSTEM));
-    assert_eq!(led(&runner, 3, 3), rgb(LedColor::GREEN), "Low");
     assert_eq!(led(&runner, 4, 4), rgb(LedColor::BLACK));
-    pick_stamp(&mut runner, 60, 2);
-    assert_eq!(led(&runner, 1, 1), rgb(LedColor::YELLOW));
+    pick_stamp(&mut runner, 60);
+    assert_eq!(led(&runner, 1, 1), rgb(LedColor::SYSTEM));
+    assert_eq!(led(&runner, 2, 2), rgb(LedColor::SYSTEM.dim(3)));
 }
 
-/// After Assign, a live press plays its tile's note exactly, at the level's velocity or the
-/// trigger's for Base, moved by Play Transpose but not by Pitch Steps; an unstamped tile plays
-/// nothing.
+/// After Assign, a live press plays its tile's note exactly, at the velocity its intensity
+/// gives, moved by Play Transpose but not by Pitch Steps; an unstamped tile plays nothing.
 #[test]
-fn a_stamped_tile_plays_its_note_and_level_and_an_unstamped_tile_plays_nothing() {
+fn a_stamped_tile_plays_its_note_and_an_unstamped_tile_plays_nothing() {
     let mut runner = keys_layers(true);
-    pick_stamp(&mut runner, 61, 1);
+    pick_stamp(&mut runner, 61);
     open_assign(&mut runner);
     grid_tap(&mut runner, 2, 3);
     grid_tap(&mut runner, 5, 6);
-    pick_stamp(&mut runner, 40, 0);
+    pick_stamp(&mut runner, 40);
     grid_tap(&mut runner, 0, 0);
     back(&mut runner);
 
@@ -203,13 +184,17 @@ fn a_stamped_tile_plays_its_note_and_level_and_an_unstamped_tile_plays_nothing()
             })
             .collect::<Vec<_>>()
     };
-    assert_eq!(press(&mut runner, 2, 3), [(61, 120)]);
-    assert_eq!(press(&mut runner, 5, 6), [(61, 120)]);
+    assert_eq!(press(&mut runner, 2, 3), [(61, 96)]);
+    assert_eq!(press(&mut runner, 5, 6), [(61, 96)]);
     assert_eq!(press(&mut runner, 0, 0), [(40, 96)]);
     assert_eq!(press(&mut runner, 4, 4), []);
 
     runner.transpose.enabled[0] = true;
     runner.transpose.offsets[0] = 2;
+    assert_eq!(press(&mut runner, 2, 3), [(63, 96)]);
+    runner
+        .edit_menu_key("layers.0.link.intensity.offset", 24)
+        .unwrap();
     assert_eq!(press(&mut runner, 2, 3), [(63, 120)]);
 }
 
@@ -222,8 +207,8 @@ fn a_scan_plays_the_stamps_of_the_tiles_under_its_line() {
         let mut runner = scan_runner("hold", &[1, 4]);
         set_actions(&mut runner, 0, ON_OFF);
         runner.layers[0].link.scan_lanes = lanes;
-        let mut stamps = vec![(1, 2, 70, StampLevel::Base)];
-        stamps.extend(dark.map(|note| (2, 2, note, StampLevel::Base)));
+        let mut stamps = vec![(1, 2, 70)];
+        stamps.extend(dark.map(|note| (2, 2, note)));
         set_stamps(&mut runner, &stamps);
         runner.refresh_active_interpretation_profile();
         (0..8).flat_map(|_| step(&mut runner)).collect::<Vec<_>>()
@@ -247,7 +232,7 @@ fn an_unstamped_tiles_off_never_leaves_routing_as_a_note_off() {
         let mut runner = scan_runner("hold", &[1, 4]);
         set_actions(&mut runner, 0, ON_OFF);
         runner.layers[0].link.scan_lanes = lanes;
-        set_stamps(&mut runner, &[(6, 6, 50, StampLevel::Base)]);
+        set_stamps(&mut runner, &[(6, 6, 50)]);
         runner.refresh_active_interpretation_profile();
         // The first step releases what the switch to stamps moved; the key is held after it.
         step(&mut runner);
@@ -258,43 +243,8 @@ fn an_unstamped_tiles_off_never_leaves_routing_as_a_note_off() {
     }
 }
 
-/// Stamp mode offers its Vel Levels to the binding pickers, and a binding writes what the row
-/// shows; Scale mode, which hides them, offers none.
-#[test]
-fn stamp_mode_offers_its_vel_levels_to_the_binding_pickers() {
-    let offered = |runner: &NativeRunner| {
-        let mut bindings = Vec::new();
-        offered_bindings(&runner.menu.browsable_root(), &mut bindings);
-        let mut keys = bindings
-            .into_iter()
-            .map(|binding| binding.key)
-            .filter(|key| key.starts_with("layers.0.link.pitch.velocityLevels."))
-            .collect::<Vec<_>>();
-        keys.sort();
-        keys.dedup();
-        keys
-    };
-    let mut runner = keys_layers(true);
-    assert!(offered(&runner).is_empty());
-    runner.edit_menu_key("layers.0.link.pitch.mode", 1).unwrap();
-    let key = |level: &str| format!("layers.0.link.pitch.velocityLevels.{level}");
-    assert_eq!(offered(&runner), [key("high"), key("low"), key("medium")]);
-    let mut deltas = std::collections::BTreeMap::new();
-    assert!(runner.apply_param_binding_value(&key("medium"), json!(100), &mut deltas));
-    assert_eq!(
-        runner.layers[0].link.note_stamps.velocity_levels,
-        [120, 100, 45]
-    );
-    runner.rebuild_menu();
-    assert_eq!(runner.menu.number_for_key(&key("medium")), Some(100));
-    runner
-        .edit_menu_key("layers.0.link.pitch.mode", -1)
-        .unwrap();
-    assert!(offered(&runner).is_empty());
-}
-
 /// A Mode switch and a stamp that moves a tile's note release the keys the layer holds at its
-/// next event; a new level only changes velocity and releases nothing.
+/// next event.
 #[test]
 fn a_mode_switch_or_a_moved_stamp_releases_the_layers_held_keys() {
     let mut runner = keys_layers(true);
@@ -307,11 +257,9 @@ fn a_mode_switch_or_a_moved_stamp_releases_the_layers_held_keys() {
     );
 
     let mut runner = keys_layers(true);
-    set_stamps(&mut runner, &[(0, 2, 60, StampLevel::Base)]);
+    set_stamps(&mut runner, &[(0, 2, 60)]);
     assert_eq!(tile(&mut runner, 0, "grid_press", 0, 2), ["+60"]);
-    set_stamps(&mut runner, &[(0, 2, 60, StampLevel::High)]);
-    assert!(tile(&mut runner, 0, "grid_press", 3, 4).is_empty());
-    set_stamps(&mut runner, &[(5, 5, 50, StampLevel::Base)]);
+    set_stamps(&mut runner, &[(5, 5, 50)]);
     assert_eq!(tile(&mut runner, 0, "grid_press", 3, 4), ["-60"]);
 }
 
@@ -320,14 +268,7 @@ fn a_mode_switch_or_a_moved_stamp_releases_the_layers_held_keys() {
 #[test]
 fn a_looper_records_a_notes_in_key_on_the_lowest_tile_stamped_with_it() {
     let mut runner = playing_looper();
-    set_stamps(
-        &mut runner,
-        &[
-            (6, 4, 64, StampLevel::High),
-            (2, 1, 64, StampLevel::Low),
-            (0, 0, 50, StampLevel::Base),
-        ],
-    );
+    set_stamps(&mut runner, &[(6, 4, 64), (2, 1, 64), (0, 0, 50)]);
     let pressed = send_note(&mut runner, [0x90, 64, 100]);
     send_note(&mut runner, [0x80, 64, 0]);
     assert!(audio(&pressed)
@@ -342,7 +283,7 @@ fn a_looper_records_a_notes_in_key_on_the_lowest_tile_stamped_with_it() {
     );
 
     let mut runner = playing_looper();
-    set_stamps(&mut runner, &[(0, 0, 50, StampLevel::Base)]);
+    set_stamps(&mut runner, &[(0, 0, 50)]);
     let pressed = send_note(&mut runner, [0x90, 64, 100]);
     assert!(!audio(&pressed).is_empty(), "the key still sounds");
     assert!(recorded_events(&runner, 0).is_empty());
@@ -351,23 +292,13 @@ fn a_looper_records_a_notes_in_key_on_the_lowest_tile_stamped_with_it() {
 #[test]
 fn stamps_save_with_the_patch_and_an_older_patch_loads_in_scale_mode() {
     let mut runner = keys_layers(true);
-    runner.layers[0].link.note_stamps.velocity_levels = [110, 70, 30];
-    runner.layers[0].link.note_stamps.selected = NoteStamp {
-        note: 72,
-        level: StampLevel::Medium,
-    };
-    set_stamps(
-        &mut runner,
-        &[(3, 1, 64, StampLevel::Low), (7, 7, 0, StampLevel::Base)],
-    );
+    runner.layers[0].link.note_stamps.selected = 72;
+    set_stamps(&mut runner, &[(3, 1, 64), (7, 7, 0)]);
     let payload = runner.config_payload();
     let pitch = &payload["runtimeConfig"]["layers"][0]["link"]["pitch"];
     assert_eq!(pitch["mode"], "stamp");
-    assert_eq!(
-        pitch["noteStamps"][GRID_WIDTH + 3],
-        json!({ "note": 64, "level": "low" })
-    );
-    assert_eq!(pitch["noteStamps"][63], json!({ "note": 0, "level": null }));
+    assert_eq!(pitch["noteStamps"][GRID_WIDTH + 3], json!({ "note": 64 }));
+    assert_eq!(pitch["noteStamps"][63], json!({ "note": 0 }));
     assert_eq!(pitch["noteStamps"][0], Value::Null);
     let mut loaded = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     loaded.apply_config_payload(payload.clone()).unwrap();
@@ -379,7 +310,7 @@ fn stamps_save_with_the_patch_and_an_older_patch_loads_in_scale_mode() {
     let mut old = payload;
     for layer in old["runtimeConfig"]["layers"].as_array_mut().unwrap() {
         let pitch = layer["link"]["pitch"].as_object_mut().unwrap();
-        for key in ["mode", "tileStamp", "velocityLevels", "noteStamps"] {
+        for key in ["mode", "tileStamp", "noteStamps"] {
             pitch.remove(key);
         }
     }
@@ -388,8 +319,4 @@ fn stamps_save_with_the_patch_and_an_older_patch_loads_in_scale_mode() {
     let pitch = &upgraded["runtimeConfig"]["layers"][0]["link"]["pitch"];
     assert_eq!(pitch["mode"], "scale");
     assert_eq!(pitch["noteStamps"], json!(vec![Value::Null; 64]));
-    assert_eq!(
-        pitch["velocityLevels"],
-        json!({ "high": 120, "medium": 85, "low": 45 })
-    );
 }

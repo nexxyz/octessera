@@ -1,12 +1,11 @@
 //! A MIDI slot's velocity runs the chain internal instruments do: its Velocity (a MIDI Inst.'s
-//! row, a MIDI Drum tile's stamp) is what the base velocity sends, a stamp level or X/Y Velocity
-//! moves it in proportion, and Vel Curve and Vel Scale shape it last; a Notes In key's own
+//! row, a MIDI Drum tile's stamp) is what the base velocity sends, the tile's intensity or X/Y
+//! Velocity moves it in proportion, and Vel Curve and Vel Scale shape it last; a Notes In key's own
 //! velocity takes the base's place. With none of these set, every note goes out as before.
 
 use super::super::midi_note_in::{keyboard_runner, midi, send_note, MIDI_SLOT};
 use super::*;
 use crate::native_runner::midi_drum::NativeMidiDrumTile;
-use crate::native_runner::note_stamps::{NoteMode, NoteStamp, StampLevel};
 
 fn set_menu(runner: &mut NativeRunner, key: &str, value: i32) {
     runner.menu.set_number_value_for_key(key, value);
@@ -37,30 +36,25 @@ fn midi_inst_runner() -> NativeRunner {
     runner
 }
 
-fn stamp_high(runner: &mut NativeRunner) {
-    let stamps = &mut runner.layers[0].link.note_stamps;
-    stamps.mode = NoteMode::Stamp;
-    stamps.tiles[3 * GRID_WIDTH + 2] = Some(NoteStamp {
-        note: 60,
-        level: StampLevel::High,
-    });
-}
-
 #[test]
-fn a_midi_inst_sends_its_velocity_moved_by_stamp_level_lane_and_vel_scale() {
+fn a_midi_inst_sends_its_velocity_moved_by_intensity_lane_and_vel_scale() {
     let mut runner = midi_inst_runner();
     assert_eq!(tap(&mut runner), [100], "no dynamics: its Velocity");
-    stamp_high(&mut runner);
-    assert_eq!(tap(&mut runner), [125], "High 120 of the base 96");
+    set_menu(&mut runner, "layers.0.link.intensity.offset", 24);
+    assert_eq!(tap(&mut runner), [125], "intensity 120 of the base 96");
     let lane = &mut runner.layers[0].link.x.velocity;
     (lane.enabled, lane.from, lane.to) = (true, 64, 64);
-    assert_eq!(tap(&mut runner), [62], "the lane 64 under High, of 96");
+    assert_eq!(
+        tap(&mut runner),
+        [83],
+        "the lane 64 at intensity 120, of 96"
+    );
     set_menu(&mut runner, "sound.velocityScalePct", 50);
-    assert_eq!(tap(&mut runner), [31], "Vel Scale last");
+    assert_eq!(tap(&mut runner), [42], "Vel Scale last");
 }
 
 #[test]
-fn a_midi_drum_sends_its_tile_velocity_moved_by_stamp_level_and_vel_scale() {
+fn a_midi_drum_sends_its_tile_velocity_moved_by_intensity_and_vel_scale() {
     let mut runner = midi_inst_runner();
     let drum = &mut runner.instruments[MIDI_SLOT];
     drum.kind = InstrumentType::MidiDrum;
@@ -73,8 +67,8 @@ fn a_midi_drum_sends_its_tile_velocity_moved_by_stamp_level_and_vel_scale() {
     }];
     runner.rebuild_menu();
     assert_eq!(tap(&mut runner), [90], "no dynamics: the tile's velocity");
-    stamp_high(&mut runner);
-    assert_eq!(tap(&mut runner), [112], "High 120 of the base 96");
+    set_menu(&mut runner, "layers.0.link.intensity.offset", 24);
+    assert_eq!(tap(&mut runner), [112], "intensity 120 of the base 96");
     set_menu(&mut runner, "sound.velocityScalePct", 50);
     assert_eq!(tap(&mut runner), [56], "Vel Scale last");
 }

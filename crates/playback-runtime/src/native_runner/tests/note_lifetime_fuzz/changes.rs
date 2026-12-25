@@ -91,7 +91,7 @@ pub(super) fn paint_stamp(runner: &mut NativeRunner, rng: &mut Rng, layer: usize
     runner.layers[layer].link.tile_delay_stamp(x, y)
 }
 
-/// Stamps a random note and level, or clears it, on a tile, or with Shift on its row, as Note
+/// Stamps a random note, or clears it, on a tile, or with Shift on its row, as Note
 /// Mapping's Assign does; a poly layer always takes a whole row, so each lane keeps one pitch.
 fn paint_note_stamp(runner: &mut NativeRunner, rng: &mut Rng, layer: usize, row: bool) {
     let selected = random_note_stamp(rng, 100).unwrap();

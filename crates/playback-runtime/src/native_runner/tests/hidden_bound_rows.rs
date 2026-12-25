@@ -141,7 +141,6 @@ fn a_source_moving_a_row_the_menu_does_not_show_searches_for_it_once() {
     for key in [
         "layers.0.link.scanUnit",
         "layers.0.link.x.velocity.from",
-        "layers.0.link.pitch.velocityLevels.low",
         "layers.0.link.pitch.xRestartEachSection",
         "layers.0.link.arp.octaveSpread",
         "layers.0.link.arp.length",
@@ -182,9 +181,9 @@ fn a_row_shown_after_it_was_looked_up_hidden_follows_its_source() {
         ),
         (
             "layers.0.link.pitch.mode",
-            "stamp",
             "scale",
-            "layers.0.link.pitch.velocityLevels.low",
+            "stamp",
+            "layers.0.link.pitch.lowestNote",
         ),
         (
             "instruments.0.type",

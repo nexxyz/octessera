@@ -246,7 +246,7 @@ fn tile_coordinates(tile: &serde_json::Value) -> Option<(usize, usize, u8)> {
 
 /// The grid color of a stamp's saved level while assigning, on the probability map's
 /// soft-to-strong ramp: green Low, yellow Medium, magenta High, gray Base.
-pub(super) fn stamp_level_color(level: Option<&str>) -> LedColor {
+fn stamp_level_color(level: Option<&str>) -> LedColor {
     match level {
         Some("low") => LedColor::from_rgb(palette::LEVEL_LOW),
         Some("medium") => LedColor::from_rgb(palette::LEVEL_MEDIUM),

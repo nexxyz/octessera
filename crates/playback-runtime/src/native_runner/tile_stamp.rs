@@ -332,7 +332,7 @@ fn tune_stamp_text(stamp: &NativeTileStamp, level: Option<&str>) -> String {
 }
 
 /// A stamp's saved level as its toast shows it.
-pub(super) fn level_toast_name(level: Option<&str>) -> &'static str {
+fn level_toast_name(level: Option<&str>) -> &'static str {
     match level {
         Some("high") => "High",
         Some("medium") => "Med",

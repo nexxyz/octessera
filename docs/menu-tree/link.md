@@ -52,11 +52,6 @@ Link
 │   │   ├── High Note: [0..127] step 1            default 74
 │   │   ├── Out of Range: [clamp | wrap]          default clamp
 │   │   ├── Tile Note: [0..127] step 1            default 60, shown as C4 (60); not bindable
-│   │   ├── Tile Level: [Base | High | Medium | Low]  default Base; not bindable
-│   │   ├── Vel Levels (group)
-│   │   │   ├── High: [1..127] step 1             default 120
-│   │   │   ├── Medium: [1..127] step 1           default 85
-│   │   │   └── Low: [1..127] step 1              default 45
 │   │   └── Assign (action)
 │   ├── X Axis (group)
 │   │   ├── Velocity (group)                      ← default From 1, To 127
@@ -161,8 +156,7 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   fires Hold for every behavior. How note-ons press and note-offs release an instrument's keys
   is defined under [Trigger types](../menu-and-controls-spec.md#trigger-types). On, Hold and Off
   and every live press carry the tile's intensity, which the behavior gives each tile (96 where
-  it gives none), and the layer's [Intensity](#intensity) turns it into velocity; a stamp level
-  still gives a tile an accent of its own.
+  it gives none), and the layer's [Intensity](#intensity) turns it into velocity.
 - A layer plays its instruments on two avenues. The event avenue is the layer's own steps
   through the On, Hold and Off rows above. The live avenue is a press played at once: Keys at
   `immediate` quantize and the Looper play every press live, and with `Note Preview` on so does
@@ -238,11 +232,10 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   them here, an axis whose switch was off at 0, and a binding on that switch with no target.
 - Note Mapping `Mode` (`layers.N.link.pitch.mode`, saved with the patch, default `scale`): `scale`
   maps each tile through the rows above; `stamp` plays each tile's note stamp. Each mode shows only
-  its own rows, and the layer keeps both sets of values. A stamp is a note 0..127 and a level:
-  `Base` plays the velocity the tile's [Intensity](#intensity) gives (96 by default), `High`, `Medium` and `Low` the layer's Vel Levels
-  (`layers.N.link.pitch.velocityLevels`, 120, 85 and 45). An X/Y Velocity lane replaces that
-  velocity, scaled by a High, Medium or Low level (level x lane / 127), and Vel Curve and Vel Scale
-  shape it last; see [Trigger types](../menu-and-controls-spec.md#trigger-types). A stamped tile's On, Hold and Off play its note exactly: Scale,
+  its own rows, and the layer keeps both sets of values. A stamp is a note 0..127;
+  how hard it plays comes from the tile's [Intensity](#intensity), as in `scale`. A patch saved
+  before 0.10.0 loads without the Tile Level and Vel Levels its stamps had, and a binding on a Vel
+  Level with no target. A stamped tile's On, Hold and Off play its note exactly: Scale,
   Root, Low/High/1st Note, Out of Range and X/Y Steps do not apply; Play Transpose still
   moves the sound, and X/Y velocity, filter and Bend lanes still apply. An unstamped tile's events carry
   no pitch and go before routing: no note-on or note-off, nothing joins the Arp pool, no Delay
@@ -256,12 +249,11 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   play their own pitch; an overdubbing Looper records one on the lowest tile stamped with its
   note (under the layer's Play Transpose), and a key with no such tile sounds but is not recorded.
   A stamp or clear that changes a tile's note, and a Mode switch, release the keys the layer's
-  note-on instruments hold at its next step or press, as a scale change does; a new level or Vel
-  Level releases nothing.
-- `Assign` (`Tile Note` and `Tile Level` are what it stamps, saved as `layers.N.link.pitch.tileStamp`)
+  note-on instruments hold at its next step or press, as a scale change does.
+- `Assign` (`Tile Note` is what it stamps, saved as `layers.N.link.pitch.tileStamp`)
   works like a Sampler's Assign: the toast reads `L<n>: press tiles to stamp`; a press stamps its
   tile, Shift + press its row and Shift+Fn + press its column, and a press whose tiles all hold
-  exactly that stamp clears them. Toasts read `C4 (60) High`, `row C4 (60) Med`, `col D#2 (39) Base`,
+  exactly that stamp clears them. Toasts read `C4 (60)`, `row C4 (60)`, `col D#2 (39)`,
   `Cleared`, `Cleared row` or `Cleared col`. Back leaves. The 64 tile stamps save as
   `layers.N.link.pitch.noteStamps`, `null` for an unstamped tile; a patch saved before 0.9.0 loads
   in `scale` mode with no stamps.
@@ -377,7 +369,7 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   `From`..`To` with a `Curve`, as an X/Y lane maps a tile's position, with no `Grid Offs`. The
   `Velocity` lane, on from 0 to 127 in every layer and in patches saved before it, gives the
   note its velocity, so a tile at 96 plays at the base velocity as before; off, every event plays
-  at 96. A tile's stamp level wins over it, and an X/Y Velocity lane is scaled by it (see
+  at 96. An X/Y Velocity lane is scaled by it (see
   [Trigger types](../menu-and-controls-spec.md#trigger-types)). `Filter Cutoff`, `Filter Res`
   and `Bend` join the X and Y lanes of their kind: a tile sends the average of the lanes on, a
   Notes In key its Intensity lane alone, with the note-on only.
@@ -583,7 +575,7 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   empty pool starts it as any key joining one does. A live key's stamp Retrig does the same inside
   the step of its press. A Delay moves when a key joins.
 - Each turn strikes its key from a tile anew, as its instrument plays the tile then: a pad's Tune
-  and Level, a MIDI Drum's note, the tile's stamp level, Play Transpose, Vel Scale and Vel Curve,
+  and Level, a MIDI Drum's note, the tile's intensity, Play Transpose, Vel Scale and Vel Curve,
   and the layer's X/Y Velocity, filter and Bend lanes at its tile, its
   filter controls and lane bend going out right before it and before each of its Octaves copies. A tile its
   instrument plays nothing for at that turn, such as a MIDI Drum tile cleared, sits the turn out.

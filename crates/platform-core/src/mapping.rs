@@ -55,7 +55,7 @@ pub struct MappingConfig {
     /// its note whatever the scale, and an unstamped one plays nothing. None maps by the scale.
     /// Shared, so a mapping rebuilt with the same stamps copies none.
     #[serde(skip)]
-    pub note_stamps: Option<Arc<[Option<StampedNote>]>>,
+    pub note_stamps: Option<Arc<[Option<u8>]>>,
     /// The layer's Intensity Amount and Offset, which turn a tile's intensity into the one its
     /// events carry on.
     #[serde(skip)]
@@ -84,13 +84,6 @@ impl IntensityScale {
         let scaled = (u32::from(intensity) * u32::from(self.amount_pct) + 50) / 100;
         (scaled as i32 + self.offset).clamp(0, 127) as u8
     }
-}
-
-/// A tile's stamped note, with the velocity it plays at; None plays the trigger's velocity.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct StampedNote {
-    pub note: u8,
-    pub velocity: Option<u8>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -150,16 +143,13 @@ pub fn map_intents_to_musical_events(
             ..intent.clone()
         };
         let target = sanitize_target(target_for_kind(intent.kind, config));
-        let (note, velocity) = match &config.note_stamps {
+        let note = match &config.note_stamps {
             Some(stamps) => match stamps
                 .get(intent.y * GRID_WIDTH + intent.x)
                 .copied()
                 .flatten()
             {
-                Some(stamp) => (
-                    i32::from(stamp.note.min(127)),
-                    stamp.velocity.map_or(target.velocity, |v| v.clamp(1, 127)),
-                ),
+                Some(note) => i32::from(note.min(127)),
                 None => {
                     if target.action == TriggerAction::NoteOff {
                         unstamped_offs.push(intent.clone());
@@ -173,10 +163,7 @@ pub fn map_intents_to_musical_events(
                     let notes = scale_notes_in_range(&safe);
                     (safe, notes)
                 });
-                (
-                    note_from_degree(intent.degree, notes, safe),
-                    target.velocity,
-                )
+                note_from_degree(intent.degree, notes, safe)
             }
         };
         match target.action {
@@ -201,7 +188,7 @@ pub fn map_intents_to_musical_events(
                 events.push(MusicalEvent::NoteOn {
                     channel: target.channel,
                     note: note as u8,
-                    velocity,
+                    velocity: target.velocity,
                     duration_ms: None,
                 });
                 matched.push(intent.clone());
@@ -220,9 +207,7 @@ pub(crate) fn activate_tile_for_note(
     note: u8,
 ) -> Option<usize> {
     if let Some(stamps) = &config.note_stamps {
-        return stamps
-            .iter()
-            .position(|stamp| stamp.is_some_and(|stamp| stamp.note == note));
+        return stamps.iter().position(|stamp| *stamp == Some(note));
     }
     let safe = validate_config(config);
     let scale_notes = scale_notes_in_range(&safe);

@@ -4,13 +4,14 @@
 //! note-on rows hold, at the layer's next step or press, before the engine steps; on a layer
 //! whose Arp is on, in Scale mode before and after, its held keys stay down at their tiles' new
 //! pitches (see `link_arp_repitch`), and otherwise the layer drains. A change that
-//! leaves every pitch where it was, such as an LFO tick that lands on the same Root, or a stamp's
-//! new level, releases nothing. The comparison reads exactly what the layer engine maps pitches
+//! leaves every pitch where it was, such as an LFO tick that lands on the same Root, releases
+//! nothing. The comparison reads exactly what the layer engine maps pitches
 //! from: in Scale mode its mapping's pitch fields and the degree layout of its interpretation
 //! profile, in Stamp mode each tile's stamped note.
 
 use super::{NativeRunner, GRID_HEIGHT, GRID_WIDTH};
 use platform_core::{DegreeLayout, MappingConfig, RangeMode};
+use std::sync::Arc;
 
 /// What a layer's pitches followed when it last played.
 #[derive(Clone, Debug, PartialEq)]
@@ -23,16 +24,7 @@ pub(super) struct PitchMapping {
     column_step_degrees: i32,
     scale: Vec<i32>,
     layout: DegreeLayout,
-    stamped_notes: Option<Vec<Option<u8>>>,
-}
-
-fn stamped_notes(mapping: &MappingConfig) -> Option<Vec<Option<u8>>> {
-    mapping.note_stamps.as_ref().map(|stamps| {
-        stamps
-            .iter()
-            .map(|stamp| stamp.map(|stamp| stamp.note))
-            .collect()
-    })
+    stamped_notes: Option<Arc<[Option<u8>]>>,
 }
 
 impl PitchMapping {
@@ -46,19 +38,14 @@ impl PitchMapping {
             column_step_degrees: mapping.column_step_degrees,
             scale: mapping.scale.clone(),
             layout,
-            stamped_notes: stamped_notes(mapping),
+            stamped_notes: mapping.note_stamps.clone(),
         }
     }
 
     fn matches(&self, mapping: &MappingConfig, layout: DegreeLayout) -> bool {
         match (&self.stamped_notes, &mapping.note_stamps) {
             (None, None) => {}
-            (Some(notes), Some(stamps)) => {
-                return notes
-                    .iter()
-                    .copied()
-                    .eq(stamps.iter().map(|stamp| stamp.map(|stamp| stamp.note)));
-            }
+            (Some(notes), Some(stamps)) => return notes == stamps,
             _ => return false,
         }
         (

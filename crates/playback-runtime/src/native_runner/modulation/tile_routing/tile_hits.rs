@@ -134,7 +134,7 @@ fn tile_pitch_cents(
 }
 
 /// A MIDI slot's own velocity `base` as a trigger at `velocity` plays it: the base velocity
-/// sends `base` itself, a stamp level or X/Y Velocity above or below it in proportion.
+/// sends `base` itself, the tile's intensity or X/Y Velocity above or below it in proportion.
 pub(in crate::native_runner) fn velocity_against_base(base: u8, velocity: u8) -> u8 {
     (u16::from(base) * u16::from(velocity.clamp(1, 127)) / u16::from(BASE_TRIGGER_VELOCITY))
         .clamp(1, 127) as u8

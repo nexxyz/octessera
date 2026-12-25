@@ -130,15 +130,6 @@ const LAYER_FIELDS: &[LinkField<NativeLinkLayer>] = &[
     saved_only("pitch.mode", Choice, |l, v| {
         set_wire(&mut l.note_stamps.mode, v, NoteMode::from_wire_name)
     }),
-    bindable("pitch.velocityLevels.high", Number, |l, v| {
-        set_ranged(&mut l.note_stamps.velocity_levels[0], v, 1, 127)
-    }),
-    bindable("pitch.velocityLevels.medium", Number, |l, v| {
-        set_ranged(&mut l.note_stamps.velocity_levels[1], v, 1, 127)
-    }),
-    bindable("pitch.velocityLevels.low", Number, |l, v| {
-        set_ranged(&mut l.note_stamps.velocity_levels[2], v, 1, 127)
-    }),
     bindable("intensity.amountPct", Number, |l, v| {
         let max = i32::from(MAX_INTENSITY_AMOUNT_PCT);
         set_ranged(&mut l.intensity.amount_pct, v, 0, max)
@@ -388,8 +379,8 @@ fn kind_in<T>(fields: &[LinkField<T>], name: &str) -> Option<(LinkFieldKind, boo
 }
 
 /// Loads a saved Link block: every field it has, over an Arp that starts from its defaults, the
-/// Custom Arp's steps, the tiles its Delay Stamps are painted on, and its Tile Note and Level and
-/// note stamps.
+/// Custom Arp's steps, the tiles its Delay Stamps are painted on, and its Tile Note and note
+/// stamps.
 pub(super) fn apply_link_payload(layer: &mut NativeLinkLayer, payload: &LinkDto) {
     let saved = serde_json::to_value(payload).expect("a Link block holds only plain values");
     layer.arp = NativeLinkArp::default();

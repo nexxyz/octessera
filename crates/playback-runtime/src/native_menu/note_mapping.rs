@@ -1,10 +1,9 @@
-use super::voice::velocity_levels_group;
 use super::{
     action_item, bool_item, enum_item, group, mark_active, number_item, selected_index,
-    wire_enum_item, NativeMenuItem, PlatformAction, TILE_STAMP_LEVELS,
+    wire_enum_item, NativeMenuItem, PlatformAction,
 };
 use crate::native_menu::{NativeMenuAction, NativeMenuPick, NativeMenuValue};
-use crate::native_runner::{NativeLinkLayer, NoteMode, StampLevel};
+use crate::native_runner::{NativeLinkLayer, NoteMode};
 use platform_core::RangeMode;
 
 /// Link > Lx > Note Mapping: its Mode, then in Scale mode the scale rows and in Stamp mode the
@@ -28,46 +27,24 @@ pub(super) fn note_mapping_group(
     group("Note Mapping", std::iter::once(mode).chain(rows).collect())
 }
 
-/// Note Mapping as the binding pickers offer it: every scale row, and in Stamp mode its Vel Levels
-/// too.
+/// Note Mapping as the binding pickers offer it: every scale row.
 pub(super) fn note_mapping_binding_rows(
     layer_index: usize,
     prefix: &str,
     sense: &NativeLinkLayer,
 ) -> NativeMenuItem {
-    let mut rows = scale_rows(layer_index, prefix, sense, true);
-    if sense.note_stamps.mode == NoteMode::Stamp {
-        rows.push(velocity_levels_group(
-            &format!("{prefix}.pitch.velocityLevels"),
-            sense.note_stamps.velocity_levels,
-        ));
-    }
-    group("Note Mapping", rows)
+    group("Note Mapping", scale_rows(layer_index, prefix, sense, true))
 }
 
 fn stamp_rows(layer_index: usize, prefix: &str, sense: &NativeLinkLayer) -> Vec<NativeMenuItem> {
-    let level = StampLevel::ALL
-        .iter()
-        .position(|level| *level == sense.note_stamps.selected.level)
-        .unwrap_or(0);
     vec![
         number_item(
             "Tile Note",
             format!("{prefix}.pitch.tile.note"),
-            i32::from(sense.note_stamps.selected.note),
+            i32::from(sense.note_stamps.selected),
             0,
             127,
             1,
-        ),
-        enum_item(
-            "Tile Level",
-            format!("{prefix}.pitch.tile.level"),
-            TILE_STAMP_LEVELS.to_vec(),
-            level,
-        ),
-        velocity_levels_group(
-            &format!("{prefix}.pitch.velocityLevels"),
-            sense.note_stamps.velocity_levels,
         ),
         action_item(
             "Assign",

@@ -1,9 +1,8 @@
-//! Velocity reaches every note through one chain on every path: the base velocity or the tile's
-//! stamp level, the X/Y Velocity lane replacing it scaled by that level, the pad level or a MIDI
+//! Velocity reaches every note through one chain on every path: the velocity the tile's
+//! intensity gives, the X/Y Velocity lane replacing it scaled by that, the pad level or a MIDI
 //! slot's own velocity, and Vel Curve and Vel Scale last.
 
 use super::*;
-use crate::native_runner::note_stamps::{NoteMode, NoteStamp, StampLevel};
 use platform_core::MusicalEvent;
 
 mod midi_chain;
@@ -56,26 +55,21 @@ fn live_presses_take_vel_curve_and_vel_scale() {
 }
 
 #[test]
-fn an_x_velocity_lane_replaces_the_base_scaled_by_the_stamp_level_then_vel_scale() {
+fn an_x_velocity_lane_replaces_the_base_scaled_by_the_intensity_then_vel_scale() {
     let mut runner = synth_keys();
     let lane = &mut runner.layers[0].link.x.velocity;
     (lane.enabled, lane.from, lane.to) = (true, 100, 100);
     assert_eq!(tapped_velocity(&mut runner, 2, 3), 100, "the lane");
 
-    let stamps = &mut runner.layers[0].link.note_stamps;
-    stamps.mode = NoteMode::Stamp;
-    stamps.tiles[3 * GRID_WIDTH + 2] = Some(NoteStamp {
-        note: 60,
-        level: StampLevel::High,
-    });
+    set_menu(&mut runner, "layers.0.link.intensity.offset", json!(-24));
     assert_eq!(
         tapped_velocity(&mut runner, 2, 3),
-        94,
-        "High 120 scales 100"
+        75,
+        "intensity 72 of the base 96 scales 100"
     );
 
     set_menu(&mut runner, "sound.velocityScalePct", json!(50));
-    assert_eq!(tapped_velocity(&mut runner, 2, 3), 47, "Vel Scale last");
+    assert_eq!(tapped_velocity(&mut runner, 2, 3), 38, "Vel Scale last");
 }
 
 #[test]

@@ -235,9 +235,8 @@ fn sample_level_group(
     group("Level", items)
 }
 
-/// The High, Medium and Low velocities stamp levels play, under `key`: a Sampler's or a Link
-/// layer's note stamps'.
-pub(in crate::native_menu) fn velocity_levels_group(key: &str, levels: [u8; 3]) -> NativeMenuItem {
+/// The High, Medium and Low velocities stamp levels play, under `key`.
+fn velocity_levels_group(key: &str, levels: [u8; 3]) -> NativeMenuItem {
     let rows = ["High", "Medium", "Low"].into_iter().zip(levels);
     group(
         "Vel Levels",

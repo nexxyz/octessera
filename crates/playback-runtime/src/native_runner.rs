@@ -262,7 +262,7 @@ pub(crate) use link_arp_pattern::{
 };
 pub(crate) use link_scan::{scan_line_strategy, ScanAxis, ScanDirection, ScanLanes, ScanMode};
 pub(crate) use midi_settings::MidiSendInstruments;
-pub(crate) use note_stamps::{NoteMode, StampLevel};
+pub(crate) use note_stamps::NoteMode;
 pub use persistence_intent::NativePersistenceIntent;
 pub(crate) use retired_config_keys::{is_retired_system_setting, without_retired_keys};
 pub use runner_config::NativeRunnerConfig;

@@ -161,8 +161,6 @@ pub struct PitchDto {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(in crate::native_runner) tile_stamp: Option<NoteStampDto>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub(in crate::native_runner) velocity_levels: Option<super::instrument::VelocityLevelsDto>,
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub(in crate::native_runner) note_stamps: Option<Vec<Option<NoteStampDto>>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(in crate::native_runner) x_steps: Option<i32>,
@@ -179,7 +177,6 @@ pub struct PitchDto {
 pub struct NoteStampDto {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(in crate::native_runner) note: Option<u8>,
-    pub(in crate::native_runner) level: Option<String>,
 }
 
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
