@@ -1,7 +1,10 @@
+use super::super::config_dto::DrumDto;
+use super::super::drum_pads::NativeDrumPads;
+use super::super::pad_assignment::{tile_level, tile_offset, NativePadAssignment};
 use super::super::{
     sanitize_pan_position_payload, InstrumentDto, InstrumentType, NativeInstrumentSlot,
-    NativeSampleAssignment, NativeSamplePlayback, NativeTileStamp, SampleDto, SampleSlotDto,
-    TileStampDto, GRID_HEIGHT, GRID_WIDTH, SAMPLE_SLOT_COUNT,
+    NativeSamplePlayback, NativeTileStamp, SampleDto, SampleSlotDto, TileStampDto,
+    SAMPLE_SLOT_COUNT,
 };
 use crate::native_menu::{
     SAMPLE_GAIN_MAX_PCT, SAMPLE_LOOP_FADE_MAX_MS, SAMPLE_LOOP_MODES, SAMPLE_START_MAX_PCT,
@@ -77,7 +80,17 @@ pub(in crate::native_runner) fn apply_instrument_payload(
         instrument.pluck_config = json!(pluck).into();
     }
     if let Some(drum) = &slot.drum {
-        instrument.drum_config = json!(drum).into();
+        instrument.drum_pads = NativeDrumPads::from_payload(drum).into();
+        let kit = DrumDto {
+            assignments: None,
+            velocity_levels: None,
+            base_velocity: None,
+            velocity_levels_enabled: None,
+            follow_transpose: None,
+            follow_pitch: None,
+            ..drum.clone()
+        };
+        instrument.drum_config = json!(kit).into();
     }
     if let Some(midi) = &slot.midi {
         if let Some(enabled) = midi.enabled {
@@ -113,16 +126,6 @@ fn apply_pitch_shaping_payload(slot: &InstrumentDto, instrument: &mut NativeInst
     }
 }
 
-fn tile_offset(offset: Option<i8>, limit: i8) -> i8 {
-    offset.map_or(0, |offset| offset.clamp(-limit, limit))
-}
-
-fn tile_level(level: &Option<String>) -> Option<String> {
-    level
-        .clone()
-        .filter(|level| matches!(level.as_str(), "high" | "medium" | "low"))
-}
-
 fn tile_stamp_from_payload(stamp: &TileStampDto) -> NativeTileStamp {
     NativeTileStamp {
         tune_semis: tile_offset(stamp.tune_semis, 24),
@@ -148,14 +151,12 @@ fn apply_sample_payload(sample: &SampleDto, instrument: &mut NativeInstrumentSlo
         instrument.sample_assignments = assignments
             .iter()
             .filter_map(|assignment| {
-                Some(NativeSampleAssignment {
-                    x: assignment.x?.min(GRID_WIDTH - 1),
-                    y: assignment.y?.min(GRID_HEIGHT - 1),
-                    sample_slot: assignment.sample_slot?.min(7),
-                    level: tile_level(&assignment.level),
-                    tune_semis: tile_offset(assignment.tune_semis, 24),
-                    tune_cents: tile_offset(assignment.tune_cents, 100),
-                })
+                Some(NativePadAssignment::from_payload(
+                    [assignment.x?, assignment.y?, assignment.sample_slot?],
+                    &assignment.level,
+                    assignment.tune_semis,
+                    assignment.tune_cents,
+                ))
             })
             .collect();
     }

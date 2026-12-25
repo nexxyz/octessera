@@ -14,7 +14,7 @@ fn drum_runner() -> NativeRunner {
 }
 
 fn tile(runner: &NativeRunner, x: usize, y: usize) -> Option<Value> {
-    runner.instruments[0].drum_config["assignments"]
+    drum_block(&runner.instruments[0])["assignments"]
         .as_array()
         .unwrap()
         .iter()
@@ -107,13 +107,13 @@ fn a_press_outside_the_grid_stamps_nothing_shows_no_toast_and_leaves_the_config_
     assign_voice(&mut runner, 0);
     runner.display.toast = None;
     runner.config_dirty = false;
-    let before = runner.instruments[0].drum_config["assignments"].clone();
+    let before = drum_block(&runner.instruments[0])["assignments"].clone();
     for (shift, combined) in [(false, false), (true, false), (false, true)] {
         runner.display.ui.shift_held = shift;
         runner.display.ui.combined_modifier_held = combined;
         runner.handle_grid_assign_press(GRID_WIDTH, GRID_HEIGHT);
     }
-    assert_eq!(runner.instruments[0].drum_config["assignments"], before);
+    assert_eq!(drum_block(&runner.instruments[0])["assignments"], before);
     assert!(runner.display.toast.is_none());
     assert!(!runner.config_dirty);
 
@@ -174,9 +174,12 @@ fn drum_tiles_stamp_tune_fine_and_level_and_restamping_replaces_or_clears() {
 #[test]
 fn stamped_drum_level_scales_velocity_and_follow_pitch_and_transpose_are_opt_in() {
     let mut runner = drum_runner();
-    Arc::make_mut(&mut runner.instruments[0].drum_config)["assignments"] = json!([
-        { "x": 2, "y": 0, "voice": 2, "tuneSemis": 3, "tuneCents": 10, "level": "low" }
-    ]);
+    assign_drum_pads(
+        &mut runner.instruments[0],
+        json!([
+            { "x": 2, "y": 0, "voice": 2, "tuneSemis": 3, "tuneCents": 10, "level": "low" }
+        ]),
+    );
     let route = |runner: &NativeRunner, transpose: i8, note: u8| {
         super::super::modulation::tile_routing::route_tile_events(
             vec![MusicalEvent::NoteOn {
@@ -202,9 +205,9 @@ fn stamped_drum_level_scales_velocity_and_follow_pitch_and_transpose_are_opt_in(
     };
     let hit = route(&runner, 5, 64)[0].clone();
     assert_eq!((hit.pitch_cents, hit.velocity), (310, 45));
-    Arc::make_mut(&mut runner.instruments[0].drum_config)["followPitch"] = json!(true);
+    Arc::make_mut(&mut runner.instruments[0].drum_pads).follow_pitch = true;
     assert_eq!(route(&runner, 5, 64)[0].pitch_cents, 710);
-    Arc::make_mut(&mut runner.instruments[0].drum_config)["followTranspose"] = json!(true);
+    Arc::make_mut(&mut runner.instruments[0].drum_pads).follow_transpose = true;
     assert_eq!(route(&runner, 5, 64)[0].pitch_cents, 1210);
 }
 
@@ -213,10 +216,13 @@ fn stamped_drum_level_scales_velocity_and_follow_pitch_and_transpose_are_opt_in(
 #[test]
 fn drum_base_vel_and_the_vel_levels_switch_follow_the_sampler_rule() {
     let mut runner = drum_runner();
-    Arc::make_mut(&mut runner.instruments[0].drum_config)["assignments"] = json!([
-        { "x": 2, "y": 0, "voice": 2, "level": "low" },
-        { "x": 3, "y": 0, "voice": 1 }
-    ]);
+    assign_drum_pads(
+        &mut runner.instruments[0],
+        json!([
+            { "x": 2, "y": 0, "voice": 2, "level": "low" },
+            { "x": 3, "y": 0, "voice": 1 }
+        ]),
+    );
     let velocities = |runner: &NativeRunner| {
         [2, 3].map(|x| {
             super::super::modulation::tile_routing::route_tile_events(
@@ -244,9 +250,9 @@ fn drum_base_vel_and_the_vel_levels_switch_follow_the_sampler_rule() {
         })
     };
     assert_eq!(velocities(&runner), [35, 75]);
-    Arc::make_mut(&mut runner.instruments[0].drum_config)["baseVelocity"] = json!(64);
+    Arc::make_mut(&mut runner.instruments[0].drum_pads).base_velocity = 64;
     assert_eq!(velocities(&runner), [35, 50]);
-    Arc::make_mut(&mut runner.instruments[0].drum_config)["velocityLevelsEnabled"] = json!(false);
+    Arc::make_mut(&mut runner.instruments[0].drum_pads).velocity_levels_enabled = false;
     assert_eq!(velocities(&runner), [50, 50]);
 }
 
@@ -262,7 +268,7 @@ fn a_drum_with_vel_levels_off_hides_its_level_rows_and_stamps_no_level() {
         .apply_or_schedule_menu_key("instruments.0.drum.velocityLevelsEnabled")
         .unwrap();
     assert_eq!(
-        runner.instruments[0].drum_config["velocityLevelsEnabled"],
+        drum_block(&runner.instruments[0])["velocityLevelsEnabled"],
         json!(false)
     );
     assert!(!runner.menu.focus_item_key("instruments.0.tile.level"));
@@ -287,10 +293,10 @@ fn follow_transpose_lets_a_layer_that_only_feeds_drums_or_samples_transpose() {
     runner.transpose.offsets[0] = 5;
     assert_eq!(runner.play_transpose_offset_for_layer(0), 0);
 
-    Arc::make_mut(&mut runner.instruments[0].drum_config)["followTranspose"] = json!(true);
+    Arc::make_mut(&mut runner.instruments[0].drum_pads).follow_transpose = true;
     assert_eq!(runner.play_transpose_offset_for_layer(0), 5);
 
-    Arc::make_mut(&mut runner.instruments[0].drum_config)["followTranspose"] = json!(false);
+    Arc::make_mut(&mut runner.instruments[0].drum_pads).follow_transpose = false;
     runner.instruments[0].kind = InstrumentType::Sampler;
     assert_eq!(runner.play_transpose_offset_for_layer(0), 0);
     runner.instruments[0].sample_follow_transpose = true;

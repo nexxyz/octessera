@@ -170,7 +170,7 @@ fn sampler_tiles_let_go_leave_nothing_ringing() {
             .iter_mut()
             .enumerate()
         {
-            assignment.sample_slot = pad;
+            assignment.pad = pad;
         }
         if looping {
             let mut payload = runner.config_payload();

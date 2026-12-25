@@ -1,4 +1,5 @@
-use super::{sample_assignments_payload, NativeInstrumentSlot, NativeTileStamp, Value};
+use super::pad_assignment::sample_assignments_payload;
+use super::{NativeInstrumentSlot, NativeTileStamp, Value};
 use crate::native_runner::InstrumentType;
 use serde_json::json;
 
@@ -44,7 +45,7 @@ pub(super) fn instrument_audio_payload(instrument: &NativeInstrumentSlot) -> Val
         "synth": instrument.synth_config,
         "fm": instrument.fm_config,
         "pluck": instrument.pluck_config,
-        "drum": instrument.drum_config,
+        "drum": instrument.drum_pads.payload_with(&instrument.drum_config),
         "tileStamp": tile_stamp_payload(&instrument.tile_stamp),
         "sample": {
             "selectedSlot": instrument.selected_sample_slot,

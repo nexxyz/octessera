@@ -74,17 +74,12 @@ pub(in crate::native_runner) fn apply_instrument_numeric_binding_value(
         "sample.baseVelocity" => {
             instrument.sample_base_velocity = value.round().clamp(1.0, 127.0) as u8
         }
-        "drum.baseVelocity" => {
-            Arc::make_mut(&mut instrument.drum_config)["baseVelocity"] =
-                super::super::json!(value.round().clamp(1.0, 127.0) as i32);
-        }
-        field if field.starts_with("drum.velocityLevels.") => {
-            let level = &field["drum.velocityLevels.".len()..];
-            if !matches!(level, "high" | "medium" | "low") {
+        field if field == "drum.baseVelocity" || field.starts_with("drum.velocityLevels.") => {
+            let Some(velocity) = Arc::make_mut(&mut instrument.drum_pads).velocity_mut(field)
+            else {
                 return false;
-            }
-            Arc::make_mut(&mut instrument.drum_config)["velocityLevels"][level] =
-                super::super::json!(value.round().clamp(1.0, 127.0) as i32);
+            };
+            *velocity = value.round().clamp(1.0, 127.0) as u8;
         }
         "sample.velocityLevels.high" => {
             instrument.sample_velocity_high = value.round().clamp(1.0, 127.0) as u8

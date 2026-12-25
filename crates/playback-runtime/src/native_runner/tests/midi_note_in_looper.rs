@@ -95,11 +95,14 @@ fn a_note_no_tile_plays_still_sounds_but_is_not_recorded() {
 fn a_drum_slot_records_its_lowest_tile_stamped_with_the_voice() {
     let mut runner = playing_looper();
     runner.instruments[0].kind = InstrumentType::Drum;
-    Arc::make_mut(&mut runner.instruments[0].drum_config)["assignments"] = json!([
-        { "x": 4, "y": 2, "voice": 1 },
-        { "x": 6, "y": 0, "voice": 1 },
-        { "x": 0, "y": 0, "voice": 0 },
-    ]);
+    assign_drum_pads(
+        &mut runner.instruments[0],
+        json!([
+            { "x": 4, "y": 2, "voice": 1 },
+            { "x": 6, "y": 0, "voice": 1 },
+            { "x": 0, "y": 0, "voice": 0 },
+        ]),
+    );
     let gm_note = drum_config::drum_voice_midi_note(&runner.instruments[0].drum_config, 1);
 
     send_note(&mut runner, [0x90, gm_note, 100]);

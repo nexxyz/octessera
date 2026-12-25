@@ -8,6 +8,8 @@ mod binding_fixtures;
 pub(crate) use binding_fixtures::{fx_binding, number_binding, numeric_binding, volume_binding};
 mod runner_messages;
 pub(crate) use runner_messages::*;
+mod drum_pads;
+pub(super) use drum_pads::*;
 mod step_landing;
 use step_landing::*;
 mod outside_step_routing;

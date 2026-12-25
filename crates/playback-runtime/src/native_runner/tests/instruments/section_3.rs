@@ -5,10 +5,10 @@ use crate::native_runner::modulation::tile_routing::route_tile_events as route;
 pub(crate) fn sampler_assignment_remaps_note_off_and_suppresses_unmapped_notes() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.instruments[0].kind = InstrumentType::Sampler;
-    runner.instruments[0].sample_assignments = vec![NativeSampleAssignment {
+    runner.instruments[0].sample_assignments = vec![NativePadAssignment {
         x: 2,
         y: 3,
-        sample_slot: 4,
+        pad: 4,
         level: None,
         tune_semis: 0,
         tune_cents: 0,

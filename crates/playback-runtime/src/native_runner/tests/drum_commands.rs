@@ -243,8 +243,10 @@ fn aux_and_xy_next_hit_voice_targets_emit_only_voice_scoped_scalars() {
 fn preview_is_one_transient_hit_without_tile_offset_or_config_command() {
     let mut runner = drum_runner();
     Arc::make_mut(&mut runner.instruments[0].drum_config)["voices"][4]["tuneSemis"] = json!(-5);
-    Arc::make_mut(&mut runner.instruments[0].drum_config)["assignments"] =
-        json!([{ "x": 0, "y": 0, "voice": 4, "tuneSemis": 24 }]);
+    assign_drum_pads(
+        &mut runner.instruments[0],
+        json!([{ "x": 0, "y": 0, "voice": 4, "tuneSemis": 24 }]),
+    );
     let _ = runner.messages_with_snapshot().unwrap();
     runner
         .execute_menu_action(crate::native_menu::NativeMenuAction::PlatformEffect(
@@ -269,7 +271,7 @@ fn preview_is_one_transient_hit_without_tile_offset_or_config_command() {
         RunnerMessage::MidiEvents { .. } | RunnerMessage::MusicalEvents { .. }
     )));
     assert_eq!(
-        runner.instruments[0].drum_config["assignments"][0]["tuneSemis"],
+        drum_block(&runner.instruments[0])["assignments"][0]["tuneSemis"],
         24
     );
     assert_eq!(
@@ -307,7 +309,7 @@ fn mapped_follow_and_voice_rows_change_the_kit_without_reloading_the_slot() {
     ] {
         let mut runner = drum_runner();
         let state = |runner: &NativeRunner| {
-            let drum = &runner.instruments[0].drum_config;
+            let drum = drum_block(&runner.instruments[0]);
             (
                 [
                     "followTranspose",

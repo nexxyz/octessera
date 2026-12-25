@@ -17,10 +17,10 @@ pub(crate) fn synth_and_sampler_events_route_to_audio_while_midi_routes_to_midi(
             ..NativeInstrumentSlot::new(0)
         };
         if kind == "sampler" {
-            instrument.sample_assignments = vec![NativeSampleAssignment {
+            instrument.sample_assignments = vec![NativePadAssignment {
                 x: 0,
                 y: 0,
-                sample_slot: 0,
+                pad: 0,
                 level: None,
                 tune_semis: 0,
                 tune_cents: 0,

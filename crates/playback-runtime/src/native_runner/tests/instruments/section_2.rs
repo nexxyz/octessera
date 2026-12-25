@@ -39,7 +39,7 @@ pub(crate) fn sample_assign_mode_supports_shift_row_and_fn_shift_column() {
     assert!(runner.instruments[0]
         .sample_assignments
         .iter()
-        .all(|assignment| assignment.y == 3 && assignment.sample_slot == 2));
+        .all(|assignment| assignment.y == 3 && assignment.pad == 2));
 
     runner.instruments[0].sample_assignments.clear();
     runner.display.ui.shift_held = false;
@@ -49,7 +49,7 @@ pub(crate) fn sample_assign_mode_supports_shift_row_and_fn_shift_column() {
     assert!(runner.instruments[0]
         .sample_assignments
         .iter()
-        .all(|assignment| assignment.x == 4 && assignment.sample_slot == 2));
+        .all(|assignment| assignment.x == 4 && assignment.pad == 2));
 }
 
 #[test]
@@ -66,10 +66,10 @@ pub(crate) fn sample_assignment_stamps_tune_and_level_and_an_exact_restamp_clear
     runner.grid_assign = Some(GridAssign::Sample { slot: 0 });
 
     runner.handle_grid_assign_press(1, 3);
-    let stamped = NativeSampleAssignment {
+    let stamped = NativePadAssignment {
         x: 1,
         y: 3,
-        sample_slot: 2,
+        pad: 2,
         level: None,
         tune_semis: 5,
         tune_cents: -10,
@@ -83,7 +83,7 @@ pub(crate) fn sample_assignment_stamps_tune_and_level_and_an_exact_restamp_clear
     runner.handle_grid_assign_press(1, 3);
     assert_eq!(
         runner.instruments[0].sample_assignments,
-        [NativeSampleAssignment {
+        [NativePadAssignment {
             level: Some("medium".into()),
             ..stamped
         }]
@@ -101,34 +101,34 @@ pub(crate) fn sample_assignment_velocity_level_uses_configured_values() {
     instrument.sample_velocity_high = 127;
     instrument.sample_velocity_medium = 64;
     instrument.sample_velocity_low = 32;
-    let base = NativeSampleAssignment {
+    let base = NativePadAssignment {
         x: 0,
         y: 0,
-        sample_slot: 0,
+        pad: 0,
         level: None,
         tune_semis: 0,
         tune_cents: 0,
     };
-    let high = NativeSampleAssignment {
+    let high = NativePadAssignment {
         x: 0,
         y: 0,
-        sample_slot: 0,
+        pad: 0,
         level: Some("high".into()),
         tune_semis: 0,
         tune_cents: 0,
     };
-    let medium = NativeSampleAssignment {
+    let medium = NativePadAssignment {
         x: 0,
         y: 0,
-        sample_slot: 0,
+        pad: 0,
         level: Some("medium".into()),
         tune_semis: 0,
         tune_cents: 0,
     };
-    let low = NativeSampleAssignment {
+    let low = NativePadAssignment {
         x: 0,
         y: 0,
-        sample_slot: 0,
+        pad: 0,
         level: Some("low".into()),
         tune_semis: 0,
         tune_cents: 0,

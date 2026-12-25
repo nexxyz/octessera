@@ -43,10 +43,10 @@ fn collapsed_pitches_splitting_let_each_mono_lane_go_of_its_own_key() {
         .unwrap();
     runner.instruments[0].sample_assignments = [(1, 1), (2, 2)]
         .into_iter()
-        .map(|(x, sample_slot)| NativeSampleAssignment {
+        .map(|(x, sample_slot)| NativePadAssignment {
             x,
             y: 0,
-            sample_slot,
+            pad: sample_slot,
             level: None,
             tune_semis: 0,
             tune_cents: 0,

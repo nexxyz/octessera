@@ -143,10 +143,10 @@ fn a_press_again_after_a_moved_key_up_sounds_after_it() {
 fn a_sampler_key_up_between_pulses_sounds_after_the_copy_already_sent() {
     let (mut runner, mut runtime, mut host) = playing_keys();
     runner.instruments[0].kind = InstrumentType::Sampler;
-    runner.instruments[0].sample_assignments = vec![NativeSampleAssignment {
+    runner.instruments[0].sample_assignments = vec![NativePadAssignment {
         x: 2,
         y: 3,
-        sample_slot: 2,
+        pad: 2,
         level: None,
         tune_semis: 0,
         tune_cents: 0,

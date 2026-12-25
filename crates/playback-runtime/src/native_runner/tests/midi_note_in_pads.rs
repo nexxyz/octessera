@@ -4,7 +4,6 @@
 
 use super::midi_note_in::{keyboard_runner, send_note};
 use super::*;
-use crate::native_runner::state_instrument_types::NativeSampleAssignment;
 use crate::protocol::TileHit;
 
 fn transposed_runner(offset: i8) -> NativeRunner {
@@ -23,10 +22,10 @@ fn a_sampler_key_plays_its_pad_tuned_and_transposed_once() {
         let sampler = &mut runner.instruments[0];
         sampler.kind = InstrumentType::Sampler;
         sampler.sample_follow_transpose = follow;
-        sampler.sample_assignments = vec![NativeSampleAssignment {
+        sampler.sample_assignments = vec![NativePadAssignment {
             x: 5,
             y: 1,
-            sample_slot: 2,
+            pad: 2,
             level: None,
             tune_semis: 3,
             tune_cents: 0,
@@ -47,9 +46,11 @@ fn a_drum_key_plays_its_pad_tuned_and_transposed_once() {
     for (follow, cents) in [(true, -100 + 500), (false, -100)] {
         let mut runner = transposed_runner(5);
         runner.instruments[0].kind = InstrumentType::Drum;
-        let config = Arc::make_mut(&mut runner.instruments[0].drum_config);
-        config["assignments"] = json!([{ "x": 1, "y": 2, "voice": 1, "tuneSemis": -1 }]);
-        config["followTranspose"] = json!(follow);
+        assign_drum_pads(
+            &mut runner.instruments[0],
+            json!([{ "x": 1, "y": 2, "voice": 1, "tuneSemis": -1 }]),
+        );
+        Arc::make_mut(&mut runner.instruments[0].drum_pads).follow_transpose = follow;
         runner.instruments[0].note_behavior = NoteBehavior::Hold;
         let gm_note = drum_config::drum_voice_midi_note(&runner.instruments[0].drum_config, 1);
         let down = tile_hits(&send_note(&mut runner, [0x90, gm_note, 100]));

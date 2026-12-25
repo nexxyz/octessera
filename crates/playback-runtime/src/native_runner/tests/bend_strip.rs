@@ -243,8 +243,7 @@ fn factory_strip_runner(slot: usize) -> NativeRunner {
         .unwrap();
     runner.instruments[slot].bend_range = 4;
     runner.instruments[slot].sample_follow_transpose = true;
-    std::sync::Arc::make_mut(&mut runner.instruments[slot].drum_config)["followTranspose"] =
-        json!(true);
+    std::sync::Arc::make_mut(&mut runner.instruments[slot].drum_pads).follow_transpose = true;
     runner.active_play_mode = ActivePlayMode::Page(PlayMode::Transpose);
     runner
 }

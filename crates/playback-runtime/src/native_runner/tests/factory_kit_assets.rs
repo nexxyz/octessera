@@ -141,11 +141,14 @@ fn every_factory_choice_keeps_valid_saved_config_and_drum_assignments() {
     ] {
         for id in ids {
             let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-            Arc::make_mut(&mut runner.instruments[3].drum_config)["assignments"] = json!([
-                { "x": 2, "y": 5, "voice": 7, "tuneSemis": -24 },
-                { "x": 2, "y": 0, "voice": 0, "tuneSemis": 24 },
-            ]);
-            let assignments = runner.instruments[3].drum_config["assignments"].clone();
+            assign_drum_pads(
+                &mut runner.instruments[3],
+                json!([
+                    { "x": 2, "y": 5, "voice": 7, "tuneSemis": -24 },
+                    { "x": 2, "y": 0, "voice": 0, "tuneSemis": 24 },
+                ]),
+            );
+            let assignments = drum_block(&runner.instruments[3])["assignments"].clone();
             runner
                 .execute_confirmed_action(NativeMenuAction::PlatformEffect(
                     PlatformAction::FactoryInstrumentLoad {
@@ -156,7 +159,7 @@ fn every_factory_choice_keeps_valid_saved_config_and_drum_assignments() {
                 ))
                 .unwrap();
             assert_eq!(
-                runner.instruments[3].drum_config["assignments"],
+                drum_block(&runner.instruments[3])["assignments"],
                 assignments
             );
             assert_eq!(

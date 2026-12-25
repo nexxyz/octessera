@@ -162,10 +162,10 @@ fn hold_sampler(runner: &mut NativeRunner) {
     runner.instruments[0].sample_follow_transpose = true;
     runner.instruments[0].sample_assignments = [(1, 2), (2, 2), (3, 2)]
         .into_iter()
-        .map(|(x, sample_slot)| NativeSampleAssignment {
+        .map(|(x, sample_slot)| NativePadAssignment {
             x,
             y: 0,
-            sample_slot,
+            pad: sample_slot,
             level: None,
             tune_semis: x as i8,
             tune_cents: 0,

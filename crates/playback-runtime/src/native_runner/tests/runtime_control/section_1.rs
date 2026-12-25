@@ -253,10 +253,10 @@ pub(crate) fn sequencer_scanned_sampler_assignment_triggers_assigned_sample_slot
     })
     .unwrap();
     runner.instruments[0].kind = InstrumentType::Sampler;
-    runner.instruments[0].sample_assignments = vec![NativeSampleAssignment {
+    runner.instruments[0].sample_assignments = vec![NativePadAssignment {
         x: 0,
         y: 0,
-        sample_slot: 2,
+        pad: 2,
         level: None,
         tune_semis: 0,
         tune_cents: 0,

@@ -27,7 +27,7 @@ pub(in crate::native_runner) use lane_press::{
 };
 pub(in crate::native_runner) use routed_events::RoutedMusicalEvents;
 pub(in crate::native_runner) use tile_hits::{drum_hit_for_intent, sampler_hit_for_intent};
-use tile_hits::{stamped_pad, velocity_against_base};
+use tile_hits::{pad_assignment_at, velocity_against_base};
 
 #[cfg(test)]
 pub(in crate::native_runner) fn sounded_tile_events(
@@ -194,7 +194,7 @@ pub(in crate::native_runner) fn release_pad(
 ) -> Option<Option<u8>> {
     match instruments.get(usize::from(channel)) {
         Some(slot) if matches!(slot.kind, InstrumentType::Drum | InstrumentType::Sampler) => {
-            stamped_pad(slot, intent).map(Some)
+            pad_assignment_at(slot, intent).map(|assignment| Some(assignment.pad as u8))
         }
         _ => Some(None),
     }
@@ -259,7 +259,7 @@ fn transpose_note(note: &mut u8, offset: i8) {
 
 pub(in crate::native_runner) fn sampler_assignment_velocity(
     source_velocity: u8,
-    assignment: &super::super::NativeSampleAssignment,
+    assignment: &super::super::pad_assignment::NativePadAssignment,
     instrument: &super::super::NativeInstrumentSlot,
 ) -> u8 {
     let level = assignment

@@ -226,6 +226,7 @@ fn factory_instruments_are_their_named_presets() {
         let mut preset = instrument_preset_config(family, id, defaults).unwrap();
         let saved = &instruments[slot][block];
         if slot == 5 {
+            preset = super::super::drum_pads::NativeDrumPads::default().payload_with(&preset);
             preset["assignments"] = saved["assignments"].clone();
         }
         assert_eq!(*saved, preset, "I{} is {family} {id}", slot + 1);

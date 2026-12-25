@@ -247,7 +247,7 @@ pub(crate) fn replacement_and_assignment_preserve_sample_path_contract() {
         runner.instruments[0].sample_paths[0].as_deref(),
         Some(replacement)
     );
-    assert_eq!(runner.instruments[0].sample_assignments[0].sample_slot, 0);
+    assert_eq!(runner.instruments[0].sample_assignments[0].pad, 0);
 }
 
 #[test]

@@ -41,7 +41,7 @@ impl NativeRunner {
             return;
         };
         for assignment in &instrument.sample_assignments {
-            let color = if assignment.sample_slot == selected_sample_slot {
+            let color = if assignment.pad == selected_sample_slot {
                 stamp_level_color(assignment.level.as_deref())
             } else {
                 LedColor::SYSTEM.dim(3)
@@ -57,24 +57,16 @@ impl NativeRunner {
         leds: &mut [LedColor],
     ) {
         self.fill_leds(leds, LedColor::BLACK);
-        let Some(assignments) = self
-            .instruments
-            .get(slot)
-            .and_then(|instrument| instrument.drum_config.get("assignments"))
-            .and_then(serde_json::Value::as_array)
-        else {
+        let Some(instrument) = self.instruments.get(slot) else {
             return;
         };
-        for tile in assignments {
-            let Some((x, y, voice)) = tile_coordinates(tile) else {
-                continue;
-            };
-            let color = if selected_voice == voice {
+        for assignment in &instrument.drum_pads.assignments {
+            let color = if usize::from(selected_voice) == assignment.pad {
                 LedColor::WHITE
             } else {
                 LedColor::WHITE.dim(3)
             };
-            self.set_display_led(leds, x, y, color);
+            self.set_display_led(leds, assignment.x, assignment.y, color);
         }
     }
 
@@ -234,14 +226,6 @@ impl NativeRunner {
         }
         (instrument.pan_pos, LedColor::WHITE)
     }
-}
-
-fn tile_coordinates(tile: &serde_json::Value) -> Option<(usize, usize, u8)> {
-    Some((
-        usize::try_from(tile.get("x")?.as_u64()?).ok()?,
-        usize::try_from(tile.get("y")?.as_u64()?).ok()?,
-        u8::try_from(tile.get("voice")?.as_u64()?).ok()?,
-    ))
 }
 
 /// The grid color of a stamp's saved level while assigning, on the probability map's

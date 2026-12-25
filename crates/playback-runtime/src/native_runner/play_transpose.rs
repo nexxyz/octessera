@@ -195,11 +195,7 @@ impl NativeRunner {
             InstrumentType::Synth | InstrumentType::Fm | InstrumentType::Pluck => true,
             InstrumentType::Midi => instrument.midi_enabled,
             InstrumentType::Sampler => instrument.sample_follow_transpose,
-            InstrumentType::Drum => instrument
-                .drum_config
-                .get("followTranspose")
-                .and_then(serde_json::Value::as_bool)
-                .unwrap_or(false),
+            InstrumentType::Drum => instrument.drum_pads.follow_transpose,
             InstrumentType::None | InstrumentType::MidiDrum => false,
         }
     }

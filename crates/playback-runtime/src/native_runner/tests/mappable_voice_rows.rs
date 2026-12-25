@@ -203,7 +203,7 @@ fn modulated_drum_vel_levels_stay_in_the_runner() {
         );
         let level = field.rsplit('.').next().unwrap();
         assert_eq!(
-            runner.instruments[0].drum_config["velocityLevels"][level],
+            drum_block(&runner.instruments[0])["velocityLevels"][level],
             127
         );
         assert!(

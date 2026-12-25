@@ -171,10 +171,10 @@ fn switching_scanning_on_or_off_ends_the_layers_notes() {
 fn a_layer_note_off_releases_another_layers_sampler_tile() {
     let mut runner = two_keys_layers();
     runner.instruments[0].kind = InstrumentType::Sampler;
-    runner.instruments[0].sample_assignments = vec![NativeSampleAssignment {
+    runner.instruments[0].sample_assignments = vec![NativePadAssignment {
         x: 0,
         y: 2,
-        sample_slot: 2,
+        pad: 2,
         level: None,
         tune_semis: 0,
         tune_cents: 0,

@@ -71,19 +71,22 @@ fn stamped_pad_scan(kind: InstrumentType) -> NativeRunner {
     let stamps = [(2, 1), (5, 2), (6, 2), (7, 2)];
     instrument.sample_assignments = stamps
         .iter()
-        .map(|&(x, sample_slot)| NativeSampleAssignment {
+        .map(|&(x, sample_slot)| NativePadAssignment {
             x,
             y: 2,
-            sample_slot,
+            pad: sample_slot,
             level: None,
             tune_semis: 0,
             tune_cents: 0,
         })
         .collect();
-    Arc::make_mut(&mut instrument.drum_config)["assignments"] = json!(stamps
-        .iter()
-        .map(|&(x, voice)| json!({ "x": x, "y": 2, "voice": voice }))
-        .collect::<Vec<_>>());
+    assign_drum_pads(
+        instrument,
+        json!(stamps
+            .iter()
+            .map(|&(x, voice)| json!({ "x": x, "y": 2, "voice": voice }))
+            .collect::<Vec<_>>()),
+    );
     runner.layers[0].link.note_preview = true;
     runner.refresh_active_interpretation_profile();
     runner

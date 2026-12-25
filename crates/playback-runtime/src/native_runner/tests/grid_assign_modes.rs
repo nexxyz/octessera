@@ -204,7 +204,7 @@ fn assign_stamps_the_voice_or_sample_slot_selected_now() {
     );
     runner.edit_menu_key("instruments.0.drum.voice", 2).unwrap();
     device_input(&mut runner, json!({ "type": "grid_press", "x": 1, "y": 1 }));
-    let stamped = runner.instruments[0].drum_config["assignments"]
+    let stamped = drum_block(&runner.instruments[0])["assignments"]
         .as_array()
         .unwrap()
         .iter()
@@ -232,7 +232,7 @@ fn assign_stamps_the_voice_or_sample_slot_selected_now() {
         .sample_assignments
         .iter()
         .find(|tile| (tile.x, tile.y) == (2, 2))
-        .map(|tile| tile.sample_slot);
+        .map(|tile| tile.pad);
     assert_eq!(runner.instruments[2].selected_sample_slot, 3);
     assert_eq!(stamped, Some(3));
 }

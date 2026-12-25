@@ -13,7 +13,7 @@ fn old_drum_config(mut payload: Value) -> Value {
 #[test]
 fn drum_defaults_are_eight_independent_voices_with_empty_assignments_and_own_mixer() {
     let runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-    let drum = &runner.instruments[0].drum_config;
+    let drum = drum_block(&runner.instruments[0]);
     assert_eq!(drum["voices"].as_array().unwrap().len(), 8);
     assert_eq!(drum["assignments"], json!([]));
     for (index, (sound, decay, tone, sweep_semis, sweep_ms, noise_mix_pct)) in [
@@ -61,10 +61,10 @@ fn drum_defaults_are_eight_independent_voices_with_empty_assignments_and_own_mix
 #[test]
 fn drum_full_legacy_defaults_and_v2_unknown_field_stays_strict() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-    let defaults = runner.instruments[0].drum_config.clone();
+    let defaults = drum_block(&runner.instruments[0]);
     let legacy = old_drum_config(runner.config_payload());
     runner.apply_config_payload(legacy).unwrap();
-    assert_eq!(runner.instruments[0].drum_config, defaults);
+    assert_eq!(drum_block(&runner.instruments[0]), defaults);
 
     let mut source = runner.config_payload();
     source["runtimeConfig"]["instruments"][0]["type"] = json!("drum");
@@ -116,7 +116,7 @@ fn v2_drum_assignments_restore_against_empty_or_untuned_current_and_reject_unkno
             .apply_patch_payload_preserving_device(patch.clone())
             .unwrap();
         assert_eq!(
-            fresh.instruments[0].drum_config["assignments"],
+            drum_block(&fresh.instruments[0])["assignments"],
             json!([assignment.clone()])
         );
         assert_eq!(fresh.patch_payload().unwrap(), patch);
@@ -258,13 +258,13 @@ fn partial_drum_edit_inherits_new_values_and_invalid_explicit_values_do_not_comm
         .unwrap();
     assert_eq!(
         decoded["instruments"][0]["drum"],
-        *runner.instruments[0].drum_config
+        drum_block(&runner.instruments[0])
     );
     let mut reloaded = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     reloaded.apply_config_payload(saved).unwrap();
     assert_eq!(
-        reloaded.instruments[0].drum_config,
-        runner.instruments[0].drum_config
+        drum_block(&reloaded.instruments[0]),
+        drum_block(&runner.instruments[0])
     );
 
     for (field, bad) in [
@@ -315,7 +315,7 @@ fn drum_sound_selector_resets_only_selected_voice_and_preserves_tiles_and_inacti
         &mut runner,
         json!({ "type": "encoder_turn", "id": "main", "delta": 1 }),
     );
-    let kit = runner.instruments[0].drum_config.as_ref().clone();
+    let kit = drum_block(&runner.instruments[0]);
     assert_eq!(
         kit["voices"][3],
         super::super::drum_config::drum_voice_default("low_tom").unwrap()
@@ -338,7 +338,7 @@ fn drum_sound_selector_resets_only_selected_voice_and_preserves_tiles_and_inacti
     runner.apply_config_payload(synth).unwrap();
     runner.apply_config_payload(saved).unwrap();
     assert_eq!(
-        runner.instruments[0].drum_config["assignments"],
+        drum_block(&runner.instruments[0])["assignments"],
         kit["assignments"]
     );
 }

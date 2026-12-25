@@ -20,7 +20,7 @@ fn stopped_music_first_grid_edit_defers_payload_serialization_to_pi_autosave() {
     assert_eq!(runner.instruments[0].sample_assignments.len(), 1);
     assert_eq!(runner.instruments[0].sample_assignments[0].x, 3);
     assert_eq!(runner.instruments[0].sample_assignments[0].y, 3);
-    assert_eq!(runner.instruments[0].sample_assignments[0].sample_slot, 0);
+    assert_eq!(runner.instruments[0].sample_assignments[0].pad, 0);
     assert!(runner.pending.pending_autosave_payload_due_at.is_none());
     let intent = runner
         .persistence_intent_at(std::time::Instant::now())

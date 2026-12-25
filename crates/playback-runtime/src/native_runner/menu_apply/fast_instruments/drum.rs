@@ -23,15 +23,8 @@ pub(super) fn apply_drum_menu_key(
     if field == "drum.filter.type" {
         return apply_drum_filter_type(runner, slot, key);
     }
-    if matches!(
-        field,
-        "drum.followTranspose"
-            | "drum.followPitch"
-            | "drum.baseVelocity"
-            | "drum.velocityLevelsEnabled"
-    ) || field.starts_with("drum.velocityLevels.")
-    {
-        return apply_drum_tile_setting(runner, slot, key, field);
+    if let Some(applied) = apply_drum_pad_setting(runner, slot, key, field) {
+        return Some(applied);
     }
     super::json_voice::apply_json_voice_number(runner, slot, key, field)
 }
@@ -121,26 +114,23 @@ fn apply_drum_filter_type(runner: &mut NativeRunner, slot: usize, key: &str) -> 
 }
 
 /// Settings the runtime applies when it turns a stamped tile into a hit; the audio engine never
-/// sees them, so they only need saving.
-fn apply_drum_tile_setting(
+/// sees them, so they only need saving. None for any other row.
+fn apply_drum_pad_setting(
     runner: &mut NativeRunner,
     slot: usize,
     key: &str,
     field: &str,
 ) -> Option<bool> {
-    let level = field.strip_prefix("drum.velocityLevels.");
-    let next = if level.is_some() || field == "drum.baseVelocity" {
-        json!(runner.menu.number_for_key(key)?.clamp(1, 127))
+    let pads = Arc::make_mut(&mut runner.instruments.get_mut(slot)?.drum_pads);
+    let changed = if let Some(velocity) = pads.velocity_mut(field) {
+        let next = runner.menu.number_for_key(key)?.clamp(1, 127) as u8;
+        std::mem::replace(velocity, next) != next
     } else {
-        json!(runner.menu.value_for_key(key)? == "true")
+        let switch = pads.switch_mut(field)?;
+        let next = runner.menu.value_for_key(key)? == "true";
+        std::mem::replace(switch, next) != next
     };
-    let config = Arc::make_mut(&mut runner.instruments.get_mut(slot)?.drum_config);
-    let target = match level {
-        Some(level) => &mut config["velocityLevels"][level],
-        None => &mut config[field.strip_prefix("drum.")?],
-    };
-    if *target != next {
-        *target = next;
+    if changed {
         if field == "drum.velocityLevelsEnabled" {
             runner.show_instrument_rows_keeping_cursor(slot);
         }

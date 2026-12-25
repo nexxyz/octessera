@@ -39,10 +39,10 @@ pub(super) fn sampler_runner(note_behavior: &str) -> NativeRunner {
     runner.instruments[0].note_behavior = NoteBehavior::from_wire_name(note_behavior).unwrap();
     runner.instruments[0].sample_assignments = [(1, 2), (2, 2), (3, 2)]
         .into_iter()
-        .map(|(x, sample_slot)| NativeSampleAssignment {
+        .map(|(x, sample_slot)| NativePadAssignment {
             x,
             y: 0,
-            sample_slot,
+            pad: sample_slot,
             level: None,
             tune_semis: x as i8,
             tune_cents: 0,
@@ -168,7 +168,7 @@ fn layer_drain_releases_held_and_still_sounding_one_shot_tiles() {
 #[test]
 fn a_one_shot_sampler_tiles_off_spares_another_lit_tile_on_its_pitch() {
     let mut runner = sampler_runner("oneshot");
-    runner.instruments[0].sample_assignments[2].sample_slot = 5;
+    runner.instruments[0].sample_assignments[2].pad = 5;
     route(
         &mut runner,
         vec![held_on()],
@@ -192,7 +192,7 @@ fn hold_sampler_tiles_with_their_own_samples_all_sound_on_one_step() {
         .iter_mut()
         .enumerate()
     {
-        assignment.sample_slot = index;
+        assignment.pad = index;
     }
     let started = route(
         &mut runner,

@@ -9,10 +9,10 @@ pub(crate) fn layer_two_scanning_uses_second_instrument_slot_without_bleeding_to
     .unwrap();
     runner.transport.transport = RuntimeTransportState::Playing;
     runner.instruments[1].kind = InstrumentType::Sampler;
-    runner.instruments[1].sample_assignments = vec![NativeSampleAssignment {
+    runner.instruments[1].sample_assignments = vec![NativePadAssignment {
         x: 0,
         y: 0,
-        sample_slot: 4,
+        pad: 4,
         level: None,
         tune_semis: 0,
         tune_cents: 0,

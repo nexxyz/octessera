@@ -1,8 +1,8 @@
 use super::held_keys::{KeyEvent, Sound};
+use super::pad_assignment::NativePadAssignment;
 use super::tick_keys::drop_presses;
-use super::{NativeRunner, NativeSampleAssignment, NativeTileStamp, GRID_HEIGHT, GRID_WIDTH};
+use super::{NativeRunner, NativeTileStamp, GRID_HEIGHT, GRID_WIDTH};
 use crate::native_runner::InstrumentType;
-use serde_json::{json, Value};
 use std::sync::Arc;
 
 impl NativeRunner {
@@ -77,34 +77,8 @@ impl NativeRunner {
         let Some(instrument) = self.instruments.get(slot) else {
             return pads;
         };
-        let mut stamp = |x: usize, y: usize, pad: u8| {
-            if let Some(tile) = (x < GRID_WIDTH && y < GRID_HEIGHT).then(|| y * GRID_WIDTH + x) {
-                pads[tile] = Some(pad);
-            }
-        };
-        match instrument.kind {
-            InstrumentType::Sampler => {
-                for assignment in &instrument.sample_assignments {
-                    stamp(
-                        assignment.x,
-                        assignment.y,
-                        assignment.sample_slot.min(7) as u8,
-                    );
-                }
-            }
-            InstrumentType::Drum => {
-                let tiles = instrument
-                    .drum_config
-                    .get("assignments")
-                    .and_then(Value::as_array);
-                for tile in tiles.into_iter().flatten() {
-                    let at = |key: &str| tile.get(key).and_then(Value::as_u64);
-                    if let (Some(x), Some(y), Some(voice)) = (at("x"), at("y"), at("voice")) {
-                        stamp(x as usize, y as usize, voice.min(7) as u8);
-                    }
-                }
-            }
-            _ => {}
+        for assignment in instrument.pad_assignments() {
+            pads[assignment.y * GRID_WIDTH + assignment.x] = Some(assignment.pad as u8);
         }
         pads
     }
@@ -177,84 +151,47 @@ impl NativeRunner {
         else {
             return;
         };
-        let stamp = self.tile_stamp(slot);
-        let level = levels_enabled.then(|| stamp.level.clone()).flatten();
+        let mut stamp = self.tile_stamp(slot);
+        stamp.level = stamp.level.filter(|_| levels_enabled);
         let (tiles, line) = self.stamp_line_tiles(x, y);
         let Some(instrument) = self.instruments.get_mut(slot).filter(|_| !tiles.is_empty()) else {
             return;
         };
-        let stamped = |x: usize, y: usize| NativeSampleAssignment {
-            x,
-            y,
-            sample_slot,
-            level: level.clone(),
-            tune_semis: stamp.tune_semis,
-            tune_cents: stamp.tune_cents,
-        };
-        let clear = toggle_tile_stamps(
+        let clear = toggle_pad_stamps(
             &mut instrument.sample_assignments,
             &tiles,
-            |assignment| Some((assignment.x, assignment.y)),
-            |assignment, x, y| *assignment == stamped(x, y),
-            stamped,
+            sample_slot,
+            &stamp,
         );
         self.show_stamp_toast(
             clear,
             line,
             Some(format!("S{}", sample_slot + 1)),
-            tune_stamp_text(&stamp, level.as_deref()),
+            tune_stamp_text(&stamp, stamp.level.as_deref()),
         );
         self.mark_config_dirty();
     }
 
     fn stamp_drum_tiles(&mut self, slot: usize, voice: u8, x: usize, y: usize) {
         let mut stamp = self.tile_stamp(slot);
-        let levels_enabled = self.instruments.get(slot).is_some_and(|instrument| {
-            super::drum_config::drum_velocity_levels_enabled(&instrument.drum_config)
-        });
+        let levels_enabled = self
+            .instruments
+            .get(slot)
+            .is_some_and(|instrument| instrument.drum_pads.velocity_levels_enabled);
         stamp.level = stamp.level.filter(|_| levels_enabled);
         let (tiles, line) = self.stamp_line_tiles(x, y);
-        let Some(assignments) = self
+        let Some(instrument) = self
             .instruments
             .get_mut(slot)
             .filter(|instrument| instrument.kind == InstrumentType::Drum && !tiles.is_empty())
-            .and_then(|instrument| {
-                Arc::make_mut(&mut instrument.drum_config).get_mut("assignments")
-            })
-            .and_then(Value::as_array_mut)
         else {
             return;
         };
-        let stamped = |x: usize, y: usize| {
-            let mut tile = json!({ "x": x, "y": y, "voice": voice });
-            if stamp.tune_semis != 0 {
-                tile["tuneSemis"] = stamp.tune_semis.into();
-            }
-            if stamp.tune_cents != 0 {
-                tile["tuneCents"] = stamp.tune_cents.into();
-            }
-            if let Some(level) = &stamp.level {
-                tile["level"] = level.as_str().into();
-            }
-            tile
-        };
-        let offset = |tile: &Value, key: &str| tile.get(key).and_then(Value::as_i64).unwrap_or(0);
-        let matches = |tile: &Value, x: usize, y: usize| {
-            tile.get("x").and_then(Value::as_u64) == Some(x as u64)
-                && tile.get("y").and_then(Value::as_u64) == Some(y as u64)
-                && tile.get("voice").and_then(Value::as_u64) == Some(u64::from(voice))
-                && offset(tile, "tuneSemis") == i64::from(stamp.tune_semis)
-                && offset(tile, "tuneCents") == i64::from(stamp.tune_cents)
-                && tile.get("level").and_then(Value::as_str) == stamp.level.as_deref()
-        };
-        let at =
-            |tile: &Value, key: &str| tile.get(key).and_then(Value::as_u64).map(|v| v as usize);
-        let clear = toggle_tile_stamps(
-            assignments,
+        let clear = toggle_pad_stamps(
+            &mut Arc::make_mut(&mut instrument.drum_pads).assignments,
             &tiles,
-            |tile| Some((at(tile, "x")?, at(tile, "y")?)),
-            matches,
-            stamped,
+            usize::from(voice),
+            &stamp,
         );
         self.show_stamp_toast(
             clear,
@@ -324,6 +261,31 @@ pub(super) fn toggle_tile_stamps<T>(
         assignments.extend(tiles.iter().map(|&(x, y)| stamped(x, y)));
     }
     clear
+}
+
+/// Assigns `pad` to `tiles` with `stamp`'s values, or clears them when each already carries it;
+/// true when it cleared them.
+fn toggle_pad_stamps(
+    assignments: &mut Vec<NativePadAssignment>,
+    tiles: &[(usize, usize)],
+    pad: usize,
+    stamp: &NativeTileStamp,
+) -> bool {
+    let stamped = |x: usize, y: usize| NativePadAssignment {
+        x,
+        y,
+        pad,
+        level: stamp.level.clone(),
+        tune_semis: stamp.tune_semis,
+        tune_cents: stamp.tune_cents,
+    };
+    toggle_tile_stamps(
+        assignments,
+        tiles,
+        |assignment| Some((assignment.x, assignment.y)),
+        |assignment, x, y| *assignment == stamped(x, y),
+        stamped,
+    )
 }
 
 fn tune_stamp_text(stamp: &NativeTileStamp, level: Option<&str>) -> String {

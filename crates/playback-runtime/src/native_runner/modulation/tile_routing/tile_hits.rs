@@ -1,14 +1,11 @@
-use super::super::super::drum_config::{
-    drum_base_velocity, drum_velocity_level, drum_velocity_levels_enabled, drum_voice_midi_note,
-};
-use super::super::super::sample_assignment_payload::tile_offset;
-use super::super::super::{NativeInstrumentSlot, NativeSampleAssignment, GRID_WIDTH};
+use super::super::super::drum_config::drum_voice_midi_note;
+use super::super::super::pad_assignment::NativePadAssignment;
+use super::super::super::{NativeInstrumentSlot, GRID_WIDTH};
 use crate::native_runner::instrument_runtime::BASE_TRIGGER_VELOCITY;
 use crate::native_runner::InstrumentType;
 use crate::protocol::TileHit;
 use platform_core::TileTriggerIntent;
 use realtime_engine::synth::{SAMPLER_FIRST_NOTE, TILE_PITCH_CENTS_LIMIT};
-use serde_json::Value;
 
 pub(in crate::native_runner) fn tile_index(x: usize, y: usize) -> u8 {
     (y * GRID_WIDTH + x) as u8
@@ -26,34 +23,20 @@ pub(in crate::native_runner) fn drum_hit_for_intent(
     if instrument.kind != InstrumentType::Drum {
         return None;
     }
-    let (voice, assignment) = drum_assignment_at(instrument, intent)?;
-    let tune_semis = tile_offset(assignment, "tuneSemis", 24);
-    let tune_cents = tile_offset(assignment, "tuneCents", 100);
-    let level = assignment.get("level").and_then(Value::as_str);
-    let flag = |key: &str| {
-        instrument
-            .drum_config
-            .get(key)
-            .and_then(Value::as_bool)
-            .unwrap_or(false)
-    };
+    let assignment = pad_assignment_at(instrument, intent)?;
+    let pads = &instrument.drum_pads;
+    let voice = assignment.pad as u8;
     Some(TileHit {
         instrument_slot: slot,
         voice,
         tile: tile_index(intent.x, intent.y),
         pitch_cents: tile_pitch_cents(
-            tune_semis,
-            tune_cents,
-            flag("followTranspose").then_some(transpose_offset),
-            link_note.filter(|_| flag("followPitch")),
+            assignment.tune_semis,
+            assignment.tune_cents,
+            pads.follow_transpose.then_some(transpose_offset),
+            link_note.filter(|_| pads.follow_pitch),
         ),
-        velocity: scale_velocity(
-            level
-                .filter(|_| drum_velocity_levels_enabled(&instrument.drum_config))
-                .and_then(|level| drum_velocity_level(&instrument.drum_config, level))
-                .unwrap_or_else(|| drum_base_velocity(&instrument.drum_config)),
-            velocity,
-        ),
+        velocity: scale_velocity(pads.tile_velocity(assignment.level.as_deref()), velocity),
         midi_note: drum_voice_midi_note(&instrument.drum_config, voice),
     })
 }
@@ -66,10 +49,10 @@ pub(in crate::native_runner) fn sampler_hit_for_intent(
     transpose_offset: i8,
     link_note: Option<u8>,
 ) -> Option<TileHit> {
-    let assignment = sampler_assignment_at(instrument, intent)?;
+    let assignment = pad_assignment_at(instrument, intent)?;
     Some(TileHit {
         instrument_slot: slot,
-        voice: assignment.sample_slot.min(7) as u8,
+        voice: assignment.pad as u8,
         tile: tile_index(intent.x, intent.y),
         pitch_cents: tile_pitch_cents(
             assignment.tune_semis,
@@ -80,46 +63,17 @@ pub(in crate::native_runner) fn sampler_hit_for_intent(
             link_note.filter(|_| instrument.sample_follow_pitch),
         ),
         velocity: super::sampler_assignment_velocity(velocity, assignment, instrument),
-        midi_note: SAMPLER_FIRST_NOTE + assignment.sample_slot.min(7) as u8,
+        midi_note: SAMPLER_FIRST_NOTE + assignment.pad as u8,
     })
 }
 
-/// The sample pad stamped on `intent`'s tile of a Drum or Sampler slot, if any.
-pub(super) fn stamped_pad(
-    instrument: &NativeInstrumentSlot,
-    intent: &TileTriggerIntent,
-) -> Option<u8> {
-    match instrument.kind {
-        InstrumentType::Drum => drum_assignment_at(instrument, intent).map(|(voice, _)| voice),
-        InstrumentType::Sampler => sampler_assignment_at(instrument, intent)
-            .map(|assignment| assignment.sample_slot.min(7) as u8),
-        _ => None,
-    }
-}
-
-fn drum_assignment_at<'a>(
+/// The assignment of the Drum or Sampler pad stamped on `intent`'s tile, if any.
+pub(super) fn pad_assignment_at<'a>(
     instrument: &'a NativeInstrumentSlot,
     intent: &TileTriggerIntent,
-) -> Option<(u8, &'a Value)> {
-    let assignment = instrument
-        .drum_config
-        .get("assignments")?
-        .as_array()?
-        .iter()
-        .find(|tile| {
-            tile.get("x").and_then(Value::as_u64) == Some(intent.x as u64)
-                && tile.get("y").and_then(Value::as_u64) == Some(intent.y as u64)
-        })?;
-    let voice = u8::try_from(assignment.get("voice")?.as_u64()?).ok()?;
-    (voice <= 7).then_some((voice, assignment))
-}
-
-fn sampler_assignment_at<'a>(
-    instrument: &'a NativeInstrumentSlot,
-    intent: &TileTriggerIntent,
-) -> Option<&'a NativeSampleAssignment> {
+) -> Option<&'a NativePadAssignment> {
     instrument
-        .sample_assignments
+        .pad_assignments()
         .iter()
         .find(|assignment| assignment.x == intent.x && assignment.y == intent.y)
 }

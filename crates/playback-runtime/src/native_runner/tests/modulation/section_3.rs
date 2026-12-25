@@ -15,7 +15,7 @@ pub(crate) fn assignment_mode_wins_over_fn_layer_navigation_and_autosaves() {
     assert!(runner.instruments[0]
         .sample_assignments
         .iter()
-        .any(|assignment| assignment.x == 0 && assignment.y == 3 && assignment.sample_slot == 1));
+        .any(|assignment| assignment.x == 0 && assignment.y == 3 && assignment.pad == 1));
     assert!(messages.iter().any(|message| matches!(
         message,
         RunnerMessage::PlatformEffects { effects }

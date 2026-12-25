@@ -1,3 +1,4 @@
+use super::pad_assignment::NativePadAssignment;
 use super::voice_param_rows::{SAMPLE_GAIN_ROW, SAMPLE_TUNE_ROW};
 use super::*;
 
@@ -17,11 +18,12 @@ pub(crate) struct NativeInstrumentSlot {
     pub(crate) selected_sample_slot: usize,
     pub(crate) sample_paths: Vec<Option<String>>,
     pub(crate) sample_playback: [NativeSamplePlayback; SAMPLE_SLOT_COUNT],
-    pub(super) sample_assignments: Vec<NativeSampleAssignment>,
+    pub(super) sample_assignments: Vec<NativePadAssignment>,
     pub(crate) synth_config: Arc<Value>,
     pub(crate) fm_config: Arc<Value>,
     pub(crate) pluck_config: Arc<Value>,
     pub(crate) drum_config: Arc<Value>,
+    pub(crate) drum_pads: Arc<super::drum_pads::NativeDrumPads>,
     pub(crate) synth_gain_pct: u8,
     pub(crate) sample_tune_semis: i8,
     pub(crate) sample_gain_pct: u16,
@@ -52,16 +54,6 @@ pub(crate) struct NativeInstrumentSlot {
     pub(crate) midi_channel: u8,
     pub(crate) midi_velocity: u8,
     pub(crate) midi_drum: super::midi_drum::NativeMidiDrum,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub(super) struct NativeSampleAssignment {
-    pub(super) x: usize,
-    pub(super) y: usize,
-    pub(super) sample_slot: usize,
-    pub(super) level: Option<String>,
-    pub(super) tune_semis: i8,
-    pub(super) tune_cents: i8,
 }
 
 /// The values Assign stamps onto the grid tiles it is pressed on: Tile Tune, Tile Fine and
@@ -130,6 +122,7 @@ impl NativeInstrumentSlot {
             fm_config: super::synth_config::fm_default_config().into(),
             pluck_config: super::synth_config::pluck_default_config().into(),
             drum_config: super::drum_config::drum_default_config().into(),
+            drum_pads: Default::default(),
             synth_gain_pct: 80,
             sample_tune_semis: SAMPLE_TUNE_ROW.default as i8,
             sample_gain_pct: SAMPLE_GAIN_ROW.default as u16,
@@ -155,6 +148,15 @@ impl NativeInstrumentSlot {
             midi_channel: (index + 1).min(16) as u8,
             midi_velocity: 100,
             midi_drum: Default::default(),
+        }
+    }
+
+    /// The tiles the slot's pads are assigned to; none for a slot that plays no pads of its own.
+    pub(super) fn pad_assignments(&self) -> &[NativePadAssignment] {
+        match self.kind {
+            InstrumentType::Sampler => &self.sample_assignments,
+            InstrumentType::Drum => &self.drum_pads.assignments,
+            _ => &[],
         }
     }
 

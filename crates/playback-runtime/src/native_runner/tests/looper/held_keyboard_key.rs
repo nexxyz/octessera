@@ -232,10 +232,10 @@ fn a_sampler_key_after_clear_loop_ends_the_replayed_pad() {
     let mut runner = playing_looper();
     runner.instruments[0].kind = InstrumentType::Sampler;
     runner.instruments[0].note_behavior = NoteBehavior::Hold;
-    runner.instruments[0].sample_assignments = vec![NativeSampleAssignment {
+    runner.instruments[0].sample_assignments = vec![NativePadAssignment {
         x: 0,
         y: 0,
-        sample_slot: 0,
+        pad: 0,
         level: None,
         tune_semis: 0,
         tune_cents: 0,

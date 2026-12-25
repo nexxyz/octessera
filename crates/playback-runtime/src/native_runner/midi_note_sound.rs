@@ -38,10 +38,7 @@ pub(super) fn keyboard_sound(
         InstrumentType::Sampler => {
             let sample_slot = usize::from(note.note.wrapping_sub(SAMPLER_FIRST_NOTE));
             (sample_slot < SAMPLE_SLOTS_PER_INSTRUMENT).then(|| {
-                let stamped =
-                    lowest_stamp(instrument.sample_assignments.iter().filter_map(|stamp| {
-                        (stamp.sample_slot == sample_slot).then_some((stamp.x, stamp.y))
-                    }));
+                let stamped = lowest_pad_tile(instrument, sample_slot);
                 let pad = stamped.and_then(|tile| {
                     sampler_hit_for_intent(
                         instrument,
@@ -65,7 +62,7 @@ pub(super) fn keyboard_sound(
         }
         InstrumentType::Drum => {
             let hit = drum_hit_for_note(&instrument.drum_config, slot, note)?;
-            let stamped = lowest_drum_stamp(&instrument.drum_config, hit.voice);
+            let stamped = lowest_pad_tile(instrument, usize::from(hit.voice));
             let pad = stamped.and_then(|tile| {
                 drum_hit_for_intent(
                     instruments,
@@ -123,14 +120,14 @@ fn pad_at(tile: usize) -> TileTriggerIntent {
     }
 }
 
-fn lowest_drum_stamp(drum_config: &Value, voice: u8) -> Option<usize> {
-    let stamps = drum_config.get("assignments").and_then(Value::as_array)?;
-    lowest_stamp(stamps.iter().filter_map(|stamp| {
-        (stamp.get("voice").and_then(Value::as_u64) == Some(u64::from(voice))).then_some((
-            usize::try_from(stamp.get("x")?.as_u64()?).ok()?,
-            usize::try_from(stamp.get("y")?.as_u64()?).ok()?,
-        ))
-    }))
+fn lowest_pad_tile(instrument: &NativeInstrumentSlot, pad: usize) -> Option<usize> {
+    lowest_stamp(
+        instrument
+            .pad_assignments()
+            .iter()
+            .filter(|assignment| assignment.pad == pad)
+            .map(|assignment| (assignment.x, assignment.y)),
+    )
 }
 
 fn lowest_stamp(tiles: impl Iterator<Item = (usize, usize)>) -> Option<usize> {

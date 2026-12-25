@@ -9,14 +9,14 @@ use super::{
     NativeMenuAction, NativeMenuItem,
 };
 use crate::native_menu::{FactoryLoadKind, PlatformAction};
+use crate::native_runner::drum_pads::NativeDrumPads;
 use crate::native_runner::voice_param_rows::DRUM_VOICE_ROWS;
 use crate::native_runner::voice_shaping_rows::FILTER_ENV_ROWS;
-use crate::native_runner::{
-    drum_velocity_levels_enabled, drum_voice_default, DEFAULT_BASE_VELOCITY, DRUM_SOUNDS,
-};
+use crate::native_runner::{drum_voice_default, DRUM_SOUNDS};
 
 pub(super) fn drum_group(config: &InstrumentMenuConfig<'_>, prefix: &str) -> NativeMenuItem {
     let drum = &config.slot.drum_config;
+    let pads = &config.slot.drum_pads;
     let selected_voice = config.drum_voice.min(7);
     let voice = drum_voice(drum, selected_voice).unwrap_or(&serde_json::Value::Null);
     let sound = voice_sound(drum, selected_voice);
@@ -26,7 +26,7 @@ pub(super) fn drum_group(config: &InstrumentMenuConfig<'_>, prefix: &str) -> Nat
     let voice_labels = (0..8)
         .map(|index| format!("V{}: {}", index + 1, sound_label(voice_sound(drum, index))))
         .collect();
-    let levels_enabled = drum_velocity_levels_enabled(drum);
+    let levels_enabled = pads.velocity_levels_enabled;
     let mut children = vec![
         factory_load_group(
             FactoryLoadKind::DrumKit,
@@ -62,12 +62,12 @@ pub(super) fn drum_group(config: &InstrumentMenuConfig<'_>, prefix: &str) -> Nat
         number_item(
             "Base Vel",
             format!("{prefix}.drum.baseVelocity"),
-            config_number(drum, &["baseVelocity"], i32::from(DEFAULT_BASE_VELOCITY)),
+            i32::from(pads.base_velocity),
             1,
             127,
             1,
         ),
-        velocity_levels_group(drum, prefix, levels_enabled),
+        velocity_levels_group(pads, prefix),
     ]);
     children.extend([
         action_item(
@@ -89,16 +89,12 @@ pub(super) fn drum_group(config: &InstrumentMenuConfig<'_>, prefix: &str) -> Nat
         bool_item(
             "Follow Transp.",
             format!("{prefix}.drum.followTranspose"),
-            drum.get("followTranspose")
-                .and_then(serde_json::Value::as_bool)
-                .unwrap_or(false),
+            pads.follow_transpose,
         ),
         bool_item(
             "Follow Pitch",
             format!("{prefix}.drum.followPitch"),
-            drum.get("followPitch")
-                .and_then(serde_json::Value::as_bool)
-                .unwrap_or(false),
+            pads.follow_pitch,
         ),
         filter,
         level,
@@ -114,25 +110,25 @@ pub(super) fn drum_group(config: &InstrumentMenuConfig<'_>, prefix: &str) -> Nat
 }
 
 /// The Vel Levels switch, then High, Medium and Low while it is on.
-fn velocity_levels_group(drum: &serde_json::Value, prefix: &str, enabled: bool) -> NativeMenuItem {
+fn velocity_levels_group(pads: &NativeDrumPads, prefix: &str) -> NativeMenuItem {
     let levels = [
-        ("High", "high", 120),
-        ("Medium", "medium", 85),
-        ("Low", "low", 45),
+        ("High", "high", pads.velocity_high),
+        ("Medium", "medium", pads.velocity_medium),
+        ("Low", "low", pads.velocity_low),
     ];
     let switch = bool_item(
         "Enabled",
         format!("{prefix}.drum.velocityLevelsEnabled"),
-        enabled,
+        pads.velocity_levels_enabled,
     );
     let rows = levels
         .into_iter()
-        .filter(|_| enabled)
-        .map(|(label, level, default)| {
+        .filter(|_| pads.velocity_levels_enabled)
+        .map(|(label, level, velocity)| {
             number_item(
                 label,
                 format!("{prefix}.drum.velocityLevels.{level}"),
-                config_number(drum, &["velocityLevels", level], default),
+                i32::from(velocity),
                 1,
                 127,
                 1,

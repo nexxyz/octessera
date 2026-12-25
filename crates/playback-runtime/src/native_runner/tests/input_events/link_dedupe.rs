@@ -219,18 +219,18 @@ pub(crate) fn sampler_tiles_with_the_same_sample_and_pitch_dedupe_to_one_voice()
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.instruments[0].kind = InstrumentType::Sampler;
     runner.instruments[0].sample_assignments = vec![
-        NativeSampleAssignment {
+        NativePadAssignment {
             x: 2,
             y: 3,
-            sample_slot: 2,
+            pad: 2,
             level: None,
             tune_semis: 0,
             tune_cents: 0,
         },
-        NativeSampleAssignment {
+        NativePadAssignment {
             x: 4,
             y: 3,
-            sample_slot: 2,
+            pad: 2,
             level: None,
             tune_semis: 0,
             tune_cents: 0,

@@ -182,7 +182,7 @@ pub(super) fn assign_selected_sample_and_use_tile(runner: &mut NativeRunner) {
     assert!(runner.instruments[0]
         .sample_assignments
         .iter()
-        .any(|assignment| assignment.x == 1 && assignment.y == 2 && assignment.sample_slot == 7));
+        .any(|assignment| assignment.x == 1 && assignment.y == 2 && assignment.pad == 7));
     assert_snapshot(grid_press(runner, 1, 2));
 }
 

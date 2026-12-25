@@ -165,8 +165,10 @@ pub(super) fn apply_instrument_binding_value(
             let Some(value) = value.as_bool() else {
                 return false;
             };
-            Arc::make_mut(&mut instrument.drum_config)[&field["drum.".len()..]] =
-                Value::Bool(value);
+            let Some(switch) = Arc::make_mut(&mut instrument.drum_pads).switch_mut(field) else {
+                return false;
+            };
+            *switch = value;
         }
         "sample.followTranspose" | "sample.followPitch" => {
             let Some(value) = value.as_bool() else {

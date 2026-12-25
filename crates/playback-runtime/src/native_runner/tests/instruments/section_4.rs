@@ -76,10 +76,10 @@ pub(crate) fn play_transpose_offsets_note_based_routes_but_not_default_sampler_t
                 kind: InstrumentType::Sampler,
                 sample_follow_transpose: follow_transpose,
                 sample_follow_pitch: follow_pitch,
-                sample_assignments: vec![NativeSampleAssignment {
+                sample_assignments: vec![NativePadAssignment {
                     x: 2,
                     y: 3,
-                    sample_slot: 4,
+                    pad: 4,
                     level: None,
                     tune_semis: 2,
                     tune_cents: -30,
@@ -93,10 +93,10 @@ pub(crate) fn play_transpose_offsets_note_based_routes_but_not_default_sampler_t
             kind: InstrumentType::Sampler,
             sample_follow_transpose: follow_transpose,
             sample_follow_pitch: follow_pitch,
-            sample_assignments: vec![NativeSampleAssignment {
+            sample_assignments: vec![NativePadAssignment {
                 x: 2,
                 y: 3,
-                sample_slot: 4,
+                pad: 4,
                 level: None,
                 tune_semis: 2,
                 tune_cents: -30,
@@ -265,10 +265,10 @@ pub(crate) fn sampler_hold_release_uses_the_final_routed_note_without_intent() {
     let instruments = [NativeInstrumentSlot {
         kind: InstrumentType::Sampler,
         note_off_cuts: true,
-        sample_assignments: vec![NativeSampleAssignment {
+        sample_assignments: vec![NativePadAssignment {
             x: 2,
             y: 3,
-            sample_slot: 4,
+            pad: 4,
             level: None,
             tune_semis: 0,
             tune_cents: 0,
