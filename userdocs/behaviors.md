@@ -130,8 +130,8 @@ otherwise it waits politely for the scan.
 | `ink` | Fields | Pigment blooms, diffuses and fades. Press for a splash, then listen as it thins out. |
 | `ising` | Fields | Magnetic domains flipping under temperature, noise and field pressure. |
 | `kuramoto` | Fields | Coupled phases drifting toward sync. Notes come at wrap flashes, not from a permanently lit grid. |
-| `lightning` | Fields | Branching leaders crawl toward a target edge, flash when they connect, then decay and restart. A press starts a strike from its tile. |
-| `raindrops` | Fields | Drops and ripples. Great for sparse starts that bloom into motion. |
+| `lightning` | Fields | Branching leaders crawl toward a target edge, flash when they connect, then decay and restart. A press starts a strike from its tile. It creeps along softly and cracks hard when it connects. |
+| `raindrops` | Fields | Drops and ripples. Great for sparse starts that bloom into motion. Ripples play softer the wider they get. |
 | `reaction diffusion` | Fields | Two chemicals chasing each other into spots and edges. Seed it and let it brew. |
 | `rivers` | Fields | Rain falls, water finds downhill paths, and the terrain slowly erodes. A press pours water on its tile. |
 | `wave` | Fields | A vibrating membrane: impulses travel, reflect at the edges and fade. |

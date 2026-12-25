@@ -199,22 +199,22 @@ kuramoto
   tick 96 frame: Sd...... .......S ........ ......A. ........ .....Sd. ........ A.....S.
 
 lightning
-  ticks  1-16: 733e62f8 9812a9fd 7d0ba7c3 3da1d546 2fea2042 038a9b6d ca0598d4 8b7c98bc fb22b87d 6d754a12 ee4329e1 139ed4af 139ed4af 139ed4af 3e950a51 8cf0cd1a
-  ticks 17-32: 5fdff2a3 aa6567d8 03cd817a 0ff8b225 ae063ab5 77e71ea4 a406541c dfa1d455 880eea21 0d99f639 0d99f639 fec66ef8 efc92875 b3b65bf3 70b24251 83d8c9a2
-  ticks 33-48: e9c66256 7944e5d1 24361ca2 48ec724b 48ec724b 48ec724b 0660c0ca 07c675dc f96f166e ef3d5ec3 63871930 e731639c 98f7aaf2 49def4ee 3d710353 3d710353
-  ticks 49-64: 3d710353 34d14a8d 39324288 7422c894 8dfce0a5 4cb7b67e e9a8db40 0c1d67b6 3aeece7f 0350dcc1 0350dcc1 0350dcc1 23857f59 d762bc5b 014721af 7b963b09
-  ticks 65-80: adc9d4ac 3f1b2096 24059c5c 1ccbb7d5 48764765 48764765 48764765 e17c462e efc92875 b3b65bf3 049b422b a05874f5 38184e47 043eb6f3 2a4e7d7a fa8a0c72
-  ticks 81-96: fa8a0c72 fa8a0c72 d8fb1f7c 6ebd2399 dc6517e8 f108b67d 46b2b27c 5ca7e611 c257d215 bf334d98 e78b37f0 e78b37f0 e78b37f0 75109e0d 2bdadf18 c10fd0da
+  ticks  1-16: 8206cbad 08fb1e60 d33fa62e a09ada7c e50c6e95 a826fb34 b6414eb6 7a3f99fe c6ac7c89 a7d99e90 9dde1c81 411731e4 411731e4 411731e4 a2315ab8 d32acf93
+  ticks 17-32: dc5e5a52 10838c9c f61c22d6 3ecc858b 1af4606e abc1881e 373fcd90 b667c31e db5ee83c 6cd9608b 6cd9608b 53a86be3 cc52e98c 95b4f72b 93df6ec3 d1ac2369
+  ticks 33-48: 4f14f9d7 d964266c 9d3a714e 5f9ad8f6 5f9ad8f6 5f9ad8f6 cb0acdb6 92365153 780acc94 20f81ac4 149c04d2 18117c89 f9e94a38 c1fdc6d8 d951eb07 d951eb07
+  ticks 49-64: d951eb07 881073f0 0fd33589 6f2cd429 06f41139 cd4b0961 24f6d82e 098e8ba9 09221b22 c41e9dbb c41e9dbb c41e9dbb ed72f4cb f10df53d 25d95600 3b9ff989
+  ticks 65-80: 5185dfcb 12dcd903 b39e0119 7c0e004c 1121f10d 1121f10d 1121f10d cc1d0621 cc52e98c 95b4f72b 40517d6a e9cd8f15 158840f1 4244218e f51c7162 a6de51c8
+  ticks 81-96: a6de51c8 a6de51c8 a89dfa03 61059c06 0b7a0c1e d00b570f 35edd487 0f543375 988b5392 be29657a 40d414bf 40d414bf 40d414bf 4447a77b 24b2577d 3ea2d2e4
   tick  8 frame: ........ ........ ........ ...A.... ...S.... ........ ........ ........
   tick 96 frame: ........ ........ ........ ........ ........ AA...... .S...... .S......
 
 raindrops
-  ticks  1-16: 765cd936 dba28e90 be5bb0b5 7d0007cd 853bfe90 cbb77345 b06d897b 539a1c82 b60e560b 9b9ea3ef 334d6ec1 5af64d5f 7fe6c29a b2e0abd7 3b472398 543d3121
-  ticks 17-32: 70c4bc0e 6a16c3da 75a4cbde 7256f737 d5eae9a1 829b5bc4 122db843 52539d0c 72e5bc1b a1b9abac 54554646 1c6a50fb 2bc497b8 5f1aafa5 cbb424d1 49f1dc16
-  ticks 33-48: 8f5f5560 b1e9e1fc 5677e8b9 2b6338dc b9e0fba6 9e7ef487 32ed0e41 e35e821c 4c6d7ed1 c0ec2e3c 9f8b7696 4fdee453 35ad5b6d 4fddefef 1789da92 0cc139e1
-  ticks 49-64: 9c2aae55 692d900f 87b6decf fa325a3f c114efae 7164a03e 11a7b275 bfcf3ec2 390f6900 2356f8df 900be35a 66f1f405 d7773c15 d82da424 31d83068 6c6b13d7
-  ticks 65-80: 2e02b165 bb65fd96 a7edeac3 35989ef8 e58bd52f 53b6439b 36d72fce 451489b5 c34f9482 1a8a8416 4313b5f4 04b1b32d 4c120922 4a52bc3b a5654d3a 7e8f1452
-  ticks 81-96: 711e7e2d 5fa922a1 6ad28a3d bea4d4ac cb8ea5f6 910d4d24 cd4a20b7 5e0dc52e 3749037c 9996bab2 7055dc91 ef0cbc5a b828e176 9cf44977 ff67a19b 09557bc2
+  ticks  1-16: 69e0a4f4 b3b9ee00 b7b9fad1 9fae669a 3a37acef 15beeef3 9ee2b93b 3637d940 e6bdf011 03688983 5ad7865c e938d09a 26e913d0 1ee5571b 9764d976 e4703563
+  ticks 17-32: 68adf663 884942d2 8c74accf c2a642c0 650a70e4 3716b6d9 a2ac2da4 b30a3f72 f0f83f8b 51eb2153 694f388f 340a0cbf fd73db40 58cd9454 4dc4c330 70ce49b8
+  ticks 33-48: 678fa523 58e037a3 ddf076c6 c8e9fac9 b10dcfae ba5b34ba d36d06be ebb8906b db126fee 5d475c97 239e663c 3c911b1f d89f653d a99b8880 35e5433a 37b5bf97
+  ticks 49-64: 3f5154b0 d41ab3af ac4301a2 3b7d3436 adf93df6 66661b1b 7c0b97a1 661f25fe ee0c9853 bd51544e 1a0740db 24c09fa0 cceb4e0b 11bf91ad 4f2bdc71 4a11e8d2
+  ticks 65-80: a921d18e 5a99a55c 4650281c 37fad8c5 7bc3c036 cc480588 8e6211a5 cc91821a cbc950bc d56f324e 11023d55 faf1ef01 afd3ae73 9b96be86 1b06864f 7dfbb943
+  ticks 81-96: 6897bd08 43a09c8f aafe346f 765f4bc4 363b2eb6 b8182cd5 ca40c9e4 76921e0b f611665c 860f5e14 b3288928 353b6696 0ba1f7e7 795bbb69 d07d14da 8ebd5dc2
   tick  8 frame: .......A .......d ........ ..AAAA.. ..AdAd.. ..AAA... ....A... ....d...
   tick 96 frame: AddA...S AddA.... SdS..... SAd..... .AAdd... ..AAddSd ....AASA ........
 
@@ -880,40 +880,40 @@ kuramoto actions
   ticks 1-96 by 16: 43e52551 642f3f72 7ecbe7e2 a4fad2a3 0ee44f41 e2a54ceb
 
 lightning branchChancePct=62
-  ticks 1-96 by 16: f30a92b3 046acbc0 a36d4e96 df0cdf48 1b99c8b1 aeb1500f
+  ticks 1-96 by 16: ac659d60 5378eddd f2f6cc95 3006ed04 84d5fab7 63fd6319
 
 lightning jitterChancePct=60
-  ticks 1-96 by 16: 6721a7aa 3f576219 8a312263 b1df94c1 20b29efa 5d7b4f95
+  ticks 1-96 by 16: 66d83d6a 3a6beef6 317342cf 18858844 7d0b7ee6 19f365f8
 
 lightning decayTicks=10
-  ticks 1-96 by 16: a5f25f2a 32721859 aa2b3c77 67f19a19 5e48f93a e1adada3
+  ticks 1-96 by 16: e5152e78 4faaea26 4256e54d 0814e11c 6386efb6 0cdbd683
 
 lightning leaderLimit=5
-  ticks 1-96 by 16: ad605d35 ee3a82fb e73e6fc9 e00fd91d 219c3059 f01c6d55
+  ticks 1-96 by 16: 61df944f 23fdbca0 71593556 6628cf3a 46dcf716 3dc93a9b
 
 lightning targetEdge="north"
-  ticks 1-96 by 16: 6e422fe5 5c0578c2 72d28703 a78818b0 34e5d181 88d0b1ab
+  ticks 1-96 by 16: e0e9cc92 918a8caf 1f606e5a 3112bcef 2d88103b 34e14503
 
 lightning targetEdge="east"
-  ticks 1-96 by 16: da764dfb faa6123c 3e7d6a52 a2964c9e a23dd084 7c45f8e0
+  ticks 1-96 by 16: b4c3fe86 6e0aaa41 7ba5676d aab5a04d f2f980cc 336462b9
 
 lightning targetEdge="west"
-  ticks 1-96 by 16: b1fb28f5 b38356a8 30dc7bbf 37539c20 f0c016a6 be551189
+  ticks 1-96 by 16: 84d1f996 ee95185b 891fef32 1182aed2 bf93a66c 3f9150f4
 
 lightning actions
-  ticks 1-96 by 16: b2ad976f 956cdd3f 9fb58c77 b6c6251c 226756e5 ec02098c
+  ticks 1-96 by 16: 9fb3f6c1 c6896898 9a7318da 28a95328 83201c9e ae9b7aea
 
 raindrops autoDropInterval=11
-  ticks 1-96 by 16: 8c69b05d 75eaeb1b 8e6efdd3 6cbb0b03 bbe9a9a6 0ceb2bca
+  ticks 1-96 by 16: 8c0a3e24 604f0738 88b37e75 ed130f91 ac060bcb 6026c079
 
 raindrops spawnStep=31
-  ticks 1-96 by 16: 37f09c00 ed3d504b 55231647 ada5d427 95d8bc27 1bee8f9d
+  ticks 1-96 by 16: bc58de97 5671aa75 c6230b89 dade612c 92fb8b93 166f24e9
 
 raindrops splashRadius=9
-  ticks 1-96 by 16: 1576f095 3aec8d15 89c70234 d82928d5 1e41f007 eb232563
+  ticks 1-96 by 16: 49c8097e c6e8f227 cb5388e3 df5c1c89 3e927b79 4c7de38f
 
 raindrops actions
-  ticks 1-96 by 16: b249e2c0 9ce43f53 cfd002dc cead694d 9608e370 ac3a271d
+  ticks 1-96 by 16: b90bea60 6629f857 048b654a cd682668 3ccabd9b e1a4d9a4
 
 reaction_diffusion feedPct=75
   ticks 1-96 by 16: d1e6c85e 81230f2f d1e3217e 924e9ecc 9fa27a64 06167801

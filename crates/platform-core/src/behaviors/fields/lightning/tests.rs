@@ -138,3 +138,12 @@ fn the_default_bolt_flashes_as_one_path_from_edge_to_edge() {
         .collect::<Vec<_>>();
     assert!(flashed.iter().all(|row| *row), "{flashed:?}");
 }
+
+#[test]
+fn a_bolt_that_connects_plays_louder_than_a_leader() {
+    let played = [LEADER, FLASH].map(|tile| {
+        let state = LightningState::restore(serde_json::json!({ "tiles": [tile] })).unwrap();
+        LightningState::render_model(&state).tile_intensity(0, 0)
+    });
+    assert_eq!(played, [72, 120]);
+}

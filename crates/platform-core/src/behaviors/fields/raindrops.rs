@@ -7,8 +7,10 @@ use crate::behaviors::native_impl::grid_transitions::{trigger_types_from_tiles, 
 use crate::behaviors::native_impl::state_codec::{
     array_items, number_field, restore_trigger_values,
 };
+use crate::behaviors::native_impl::tile_strength::{default_intensities, strength_intensity};
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
+use crate::DEFAULT_TILE_INTENSITY;
 use rand::Rng;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -33,6 +35,8 @@ pub struct RaindropsState {
     pub tiles: Vec<bool>,
     #[serde(rename = "triggerTypes")]
     pub trigger_types: Vec<TileTriggerType>,
+    #[serde(skip, default = "default_intensities")]
+    pub intensities: [u8; TILE_COUNT],
     #[serde(rename = "autoDropInterval")]
     pub auto_drop_interval: usize,
     #[serde(rename = "splashRadius")]
@@ -44,6 +48,8 @@ pub struct RaindropsState {
 }
 
 const MAX_SPLASH_RADIUS: usize = 12;
+/// How far a ripple carries before it is at its weakest.
+const RIPPLE_REACH: f32 = 10.0;
 
 impl BehaviorWorld for RaindropsState {
     fn init(config: Value) -> Result<RaindropsState, String> {
@@ -86,6 +92,7 @@ impl BehaviorWorld for RaindropsState {
         };
         if let Some(index) = pressed {
             next.tiles[index] = true;
+            next.intensities[index] = DEFAULT_TILE_INTENSITY;
         }
         next.trigger_types = trigger_types_from_tiles(&state.tiles, &next.tiles);
         if let Some(index) = pressed {
@@ -136,11 +143,19 @@ impl BehaviorWorld for RaindropsState {
         for drop in &drops {
             tiles[grid_index(drop.x, drop.y)] = true;
         }
+        let mut intensities = default_intensities();
         for ring in &rings {
+            let intensity = strength_intensity(RIPPLE_REACH - ring.radius as f32, RIPPLE_REACH);
             for y in 0..GRID_HEIGHT {
                 for x in 0..GRID_WIDTH {
                     if in_ring(x, y, ring.ox, ring.oy, ring.radius) {
-                        tiles[grid_index(x, y)] = true;
+                        let index = grid_index(x, y);
+                        intensities[index] = if tiles[index] {
+                            intensities[index].max(intensity)
+                        } else {
+                            intensity
+                        };
+                        tiles[index] = true;
                     }
                 }
             }
@@ -151,6 +166,7 @@ impl BehaviorWorld for RaindropsState {
             rings,
             tiles,
             trigger_types,
+            intensities,
             tick_counter,
             ..state
         }
@@ -166,7 +182,7 @@ impl BehaviorWorld for RaindropsState {
             },
             trigger_types: Some(state.trigger_types.clone()),
             tile_colors: None,
-            tile_intensities: None,
+            tile_intensities: Some(state.intensities),
         }
     }
 
@@ -230,6 +246,7 @@ fn from_value(data: &Value) -> RaindropsState {
             .collect(),
         tiles,
         trigger_types: restore_trigger_values(array_items(data, "triggerTypes")),
+        intensities: default_intensities(),
         auto_drop_interval: number_field(data, "autoDropInterval", 3, 0, 20) as usize,
         splash_radius: number_field(data, "splashRadius", 6, 0, MAX_SPLASH_RADIUS as u64) as usize,
         spawn_step: number_field(data, "spawnStep", 0, 0, 63) as usize,
@@ -243,7 +260,9 @@ fn drop_from_top(state: &mut RaindropsState, x: usize) {
         x,
         y: GRID_HEIGHT - 1,
     });
-    state.tiles[grid_index(x, GRID_HEIGHT - 1)] = true;
+    let index = grid_index(x, GRID_HEIGHT - 1);
+    state.tiles[index] = true;
+    state.intensities[index] = DEFAULT_TILE_INTENSITY;
 }
 
 fn in_ring(cx: usize, cy: usize, ox: usize, oy: usize, r: usize) -> bool {
@@ -404,5 +423,21 @@ mod tests {
                 .collect::<Vec<_>>(),
             vec!["autoDropInterval", "spawnStep", "splashRadius", "dropNow"]
         );
+    }
+
+    #[test]
+    fn a_ripple_plays_softer_the_further_it_has_run() {
+        let mut context = BehaviorContext::new();
+        let still = RaindropsState::init(serde_json::json!({ "autoDropInterval": 0 })).unwrap();
+        let press = DeviceInput::GridPress { x: 1, y: 4 };
+        let mut state = RaindropsState::on_input(still, press, &mut context);
+        let played =
+            |state: &RaindropsState, x| RaindropsState::render_model(state).tile_intensity(x, 4);
+        assert_eq!(played(&state, 1), DEFAULT_TILE_INTENSITY);
+        let ripple = [1, 2, 3].map(|radius| {
+            state = RaindropsState::on_tick(state.clone(), &mut context);
+            played(&state, 1 + radius)
+        });
+        assert_eq!(ripple, [119, 111, 102]);
     }
 }

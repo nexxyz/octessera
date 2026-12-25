@@ -6,6 +6,7 @@ use crate::behaviors::native_impl::config_items::{action_item, enum_item, number
 use crate::behaviors::native_impl::grid_transitions::trigger_types_from_tiles;
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
 use crate::behaviors::native_impl::state_codec::{array_items, capped_field, field, text_field};
+use crate::behaviors::native_impl::tile_strength::default_intensities;
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use rand::Rng;
@@ -17,6 +18,10 @@ const LEADER: u8 = 1;
 const FLASH: u8 = 2;
 /// The path a leader already took: lit, and part of the bolt when it connects.
 const TRAIL: u8 = 3;
+/// What a leader still feeling its way plays at.
+const CRAWL: u8 = 72;
+/// What the bolt plays at when it connects.
+const BOLT: u8 = 120;
 const EDGES: &[&str] = &["north", "east", "south", "west"];
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -143,6 +148,14 @@ impl BehaviorWorld for LightningState {
     }
 
     fn render_model(state: &LightningState) -> BehaviorRenderModel {
+        let mut intensities = default_intensities();
+        for (intensity, tile) in intensities.iter_mut().zip(&state.tiles) {
+            match *tile {
+                FLASH => *intensity = BOLT,
+                LEADER | TRAIL => *intensity = CRAWL,
+                _ => {}
+            }
+        }
         BehaviorRenderModel {
             tiles: visible(&state.tiles),
             palette: crate::BehaviorRenderPalette {
@@ -152,7 +165,7 @@ impl BehaviorWorld for LightningState {
             },
             trigger_types: Some(state.trigger_types.clone()),
             tile_colors: None,
-            tile_intensities: None,
+            tile_intensities: Some(intensities),
         }
     }
 

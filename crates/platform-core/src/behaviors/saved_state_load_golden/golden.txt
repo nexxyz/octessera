@@ -491,52 +491,52 @@ kuramoto phases wrong kind: 76afb446
 kuramoto triggerTypes: 184f4f33
 kuramoto triggerTypes wrong kind: 82cb56f7
 
-lightning base: f4903af1
-lightning ages: 0efa889d
-lightning ages wrong kind: 4bb42213
-lightning branchChancePct: 24c9eb59
-lightning branchChancePct wrong kind: a299a2ab
-lightning decayTicks: c92bb0c4
-lightning decayTicks wrong kind: a299a2ab
-lightning jitterChancePct: a831bbea
-lightning jitterChancePct wrong kind: a299a2ab
-lightning leaderLimit: 5c9e196c
-lightning leaderLimit wrong kind: a299a2ab
-lightning leaders: 86d03c45
-lightning leaders wrong kind: 30dbf6d3
-lightning mode: 79e28e93
-lightning mode wrong kind: 207d63f1
-lightning targetEdge: 0c0b346a
-lightning targetEdge wrong kind: 207d63f1
-lightning tiles: 5ad1357b
-lightning tiles wrong kind: 6d010299
-lightning triggerTypes: 15ebcd99
-lightning triggerTypes wrong kind: 0f6beff6
-lightning [].x: 15ebcd99
-lightning [].y: 15ebcd99
+lightning base: f17c037f
+lightning ages: 5a4311dc
+lightning ages wrong kind: bde4c6d8
+lightning branchChancePct: d4bc461c
+lightning branchChancePct wrong kind: 3e3bcab4
+lightning decayTicks: f6c3f21f
+lightning decayTicks wrong kind: 3e3bcab4
+lightning jitterChancePct: 1d6150e8
+lightning jitterChancePct wrong kind: 3e3bcab4
+lightning leaderLimit: 521b6bc1
+lightning leaderLimit wrong kind: 3e3bcab4
+lightning leaders: 74604694
+lightning leaders wrong kind: cee21ffe
+lightning mode: 097e3ea9
+lightning mode wrong kind: ab7b9649
+lightning targetEdge: 327cff5a
+lightning targetEdge wrong kind: ab7b9649
+lightning tiles: 5d47ac7b
+lightning tiles wrong kind: 0424f0cb
+lightning triggerTypes: 77b76544
+lightning triggerTypes wrong kind: 810a4264
+lightning [].x: 77b76544
+lightning [].y: 77b76544
 
-raindrops base: 2b9e9c81
-raindrops autoDropInterval: 85ae3543
-raindrops autoDropInterval wrong kind: 8f76fe9e
-raindrops drops: 3de97d16
-raindrops drops wrong kind: 775b3d48
-raindrops mode: eb9355d0
-raindrops mode wrong kind: 908c3fe9
-raindrops rings: 4e059770
-raindrops rings wrong kind: f302d6bb
-raindrops spawnStep: 13248e9e
-raindrops spawnStep wrong kind: 8f76fe9e
-raindrops splashRadius: 630ee668
-raindrops splashRadius wrong kind: 8f76fe9e
-raindrops tiles: e49c770a
-raindrops tiles wrong kind: 9de359e8
-raindrops triggerTypes: 431c0637
-raindrops triggerTypes wrong kind: 84fee4cd
-raindrops [].ox: e0a4da95
-raindrops [].oy: e0a4da95
-raindrops [].radius: debe04d5
-raindrops [].x: 72d0cd25
-raindrops [].y: 72d0cd25
+raindrops base: d0d90b7e
+raindrops autoDropInterval: bf9bbb7d
+raindrops autoDropInterval wrong kind: e7c02238
+raindrops drops: 42d9ea5e
+raindrops drops wrong kind: 12055b4c
+raindrops mode: a6086e12
+raindrops mode wrong kind: 4b6b080c
+raindrops rings: 4fc31f94
+raindrops rings wrong kind: fd67d232
+raindrops spawnStep: d97974e8
+raindrops spawnStep wrong kind: e7c02238
+raindrops splashRadius: 3d5e9454
+raindrops splashRadius wrong kind: e7c02238
+raindrops tiles: 19f58f52
+raindrops tiles wrong kind: 5742b352
+raindrops triggerTypes: cf5a4830
+raindrops triggerTypes wrong kind: af4208de
+raindrops [].ox: 18204ce7
+raindrops [].oy: 18204ce7
+raindrops [].radius: 27b7b985
+raindrops [].x: 92fc2b8b
+raindrops [].y: 92fc2b8b
 
 reaction_diffusion base: 193183f1
 reaction_diffusion a: bb714a1c

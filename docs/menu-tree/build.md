@@ -323,6 +323,7 @@ A grid press flips its tile and keeps the flip as an edit on top of what the pat
 | lightning | Leader Limit: [1..8] | number, step 1 (default 3) |
 | lightning | Target Edge: [north, east, south, west] | enum (default south) |
 | lightning | !Strike Now | action |
+| lightning | *(tile intensity)* | 72 for a leader and its trail, 120 for the bolt that connects |
 | wave | Damping: [0..100] | number, step 1 (default 4) |
 | wave | Tension: [0..100] | number, step 1 (default 25) |
 | wave | Impulse Strength: [1..127] | number, step 1 (default 80) |
@@ -333,6 +334,7 @@ A grid press flips its tile and keeps the flip as an edit on top of what the pat
 | raindrops | Step: [0..63] | number, step 1 (default 0) |
 | raindrops | Splash Radius: [0..12] | number, step 1 (default 6) |
 | raindrops | !Drop Now | action |
+| raindrops | *(tile intensity)* | loudest next to where a ripple started and softer as it widens; falling drops and presses 96. A patch does not save it: ripples in a loaded patch are at 96 until the next step |
 | coral | Growth: [0..100] | number, step 1 (default 35) |
 | coral | Competition: [0..100] | number, step 1 (default 20) |
 | coral | Breakaway Age: [1..64] | number, step 1 (default 30) |
