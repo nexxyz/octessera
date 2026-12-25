@@ -372,8 +372,10 @@ The `ms` rows use the curved time steps from
   per-tile probability map with that layer's `Low Prob` and `High Prob`. Triggers mapped to
   `note off` always pass while that layer's `Always Note Off` is on (the default), so a gated layer
   still releases its held notes. With it off they are filtered like any other trigger, on every
-  instrument, so a note on a Hold instrument can sound on until a later note-off of its key, Stop,
-  Panic, a patch load or a drain of the layer, such as its gate going to `0%`, ends it.
+  instrument, so a note on a Hold instrument can sound on, and a key in the layer's Arp can keep
+  striking, One-Shot instruments included, until a later note-off of its key, Stop, Panic, a patch
+  load or a drain of the layer, such as its gate going to `0%`, ends it. Turning the row back on
+  ends none of them by itself.
 - `Shift+Fn` + left-column layer toggles that layer between `0%` and its previous mode without
   rewriting the map or changing the active layer. The previous mode is the one the layer had when
   it last went to `0%`, whatever closed it (this toggle, the page, the all-layer tile, the menu or

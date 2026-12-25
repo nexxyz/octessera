@@ -256,10 +256,12 @@ repeated at all. The Hold and Off events' old Delay and Retrig are dropped.
 - **Low Prob** and **High Prob** set what "low" and "high" mean, in percent.
 - **Always Note Off** lets note-offs skip the dice. It starts on, so every
   note gets its release. Turn it off and note-offs take their chances like
-  everything else: some notes ring on past their tile, and on an instrument in
-  Hold they can keep sounding for good. Lovely for slow pile-ups, less so when
-  you've had enough. Then press Stop (*Shift* + *Play*), or set this layer's
-  **Mode** to `0%` for a moment, and they let go.
+  everything else: a note on an instrument in Hold can keep sounding, and a key
+  the layer's Arp is playing can stay in the pattern, on any instrument, long
+  after its tile went dark. Lovely for slow pile-ups, less so when you've had
+  enough. Switching the row back on doesn't end what is already hanging: press
+  Stop (*Shift* + *Play*), or set this layer's **Mode** to `0%` for a moment,
+  and it lets go.
 
 Play's **Trigger Gate** page sets the same mode from the grid, and the patch
 saves whatever it was left on.

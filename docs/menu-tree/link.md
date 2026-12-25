@@ -27,7 +27,7 @@ Link
 │   │   ├── Mode: [0% | custom | 100%]           default 100%; stored as zero, custom, full
 │   │   ├── Low Prob: [0..100] step 1             default 25
 │   │   ├── High Prob: [0..100] step 1            default 75
-│   │   ├── Always Note Off: [on | off]           default on: note-offs pass probability and the Trigger Gate; off, they roll like any other trigger, on every instrument
+│   │   ├── Always Note Off: [on | off]           default on: note-offs pass probability and the Trigger Gate; off, they roll like any other trigger, on every instrument, so a Hold note or an Arp key can play on
 │   │   └── Assign (action)
 │   ├── Delay Stamps (group)
 │   │   ├── Stamp 1  d<delay> r<retrig> (group)  ← the row shows the stamp's values

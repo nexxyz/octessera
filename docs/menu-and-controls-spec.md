@@ -2240,7 +2240,8 @@ Keys (instruments in either Note Mode):
   `note on` and Off = `note off` covers the usual case. An Off mapped to `none` or to another
   instrument, a note-off the layer's Trigger Prob. drops with `Always Note Off` off, or Hold Trig
   playing a `hold` instrument with no note-off on that pitch, leaves the
-  note sounding until a release, a mapping change or a drain ends it; Hold Trig on a `hold`
+  note sounding, and a key in a running Arp striking on any instrument, until a release, a mapping
+  change or a drain ends it; Hold Trig on a `hold`
   instrument strikes its note again at every step.
 - A change to how a layer maps tiles to pitches (Root, Scale, 1st Note, Low/High Note, X/Y Steps,
   Range, a Restart flag, or Sections and Scan Mode while a Restart flag counts pitch per section,
