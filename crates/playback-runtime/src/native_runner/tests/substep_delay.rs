@@ -276,9 +276,8 @@ fn a_live_key_pressed_in_a_steps_last_sent_pulse_queues_no_late_copies() {
     runner.instruments[0].kind = InstrumentType::Sampler;
     runner.instruments[0].note_behavior = NoteBehavior::Hold;
     runner.instruments[0].sample_assignments = vec![NativePadAssignment {
-        x: 2,
-        y: 3,
-        pad: 2,
+        pad: Pad::of_tile(2, 3),
+        voice: 2,
         level: None,
         tune_semis: 0,
         tune_cents: 0,

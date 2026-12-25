@@ -92,10 +92,10 @@ fn play_factory(audible: &[usize], bus: usize, bars: u32) -> (Vec<f32>, Vec<f32>
                             kicks.push(dry_out.len());
                         }
                         for engine in [&mut dry, &mut ducked] {
-                            engine.tile_hit(
+                            engine.pad_hit(
                                 hit.instrument_slot,
                                 hit.voice,
-                                hit.tile,
+                                hit.pad,
                                 hit.pitch_cents,
                                 hit.velocity,
                             );

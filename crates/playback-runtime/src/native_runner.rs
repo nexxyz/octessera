@@ -21,7 +21,7 @@ use defaults::{
 use grid_assign::GridAssign;
 use modulation::keys::{parse_behavior_setting_key, parse_instrument_binding_key};
 #[cfg(test)]
-use modulation::tile_routing::sampler_assignment_velocity;
+use pad_hits::sampler_pad_velocity;
 use platform_core::{
     AxisStrategy, BehaviorActionInput, BehaviorConfigItem, BehaviorConfigItemType, DeviceInput,
     GlobalSoundConfig, GridInteraction, InterpretationProfile, NativeBehavior, NativeBehaviorState,
@@ -167,7 +167,6 @@ mod system_document_tests;
 mod system_store_result_tests;
 mod target_curve;
 mod tick_keys;
-mod tile_stamp;
 pub(crate) mod vibrato;
 pub(crate) mod voice_param_rows;
 pub(crate) mod voice_shaping_rows;
@@ -187,7 +186,10 @@ mod oled_sleep;
 mod outbox;
 mod overlays;
 mod overlays_fn;
+mod pad;
 mod pad_assignment;
+mod pad_hits;
+mod pad_stamp;
 mod pan_mapping;
 mod pan_position;
 mod patch_device_payload;

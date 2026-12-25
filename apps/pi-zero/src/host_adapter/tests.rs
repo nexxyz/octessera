@@ -1,8 +1,8 @@
 use super::*;
 use crate::usb_config::UsbAudioOut;
 use playback_runtime::{
-    HostMessage, RuntimeErrorCode, RuntimeErrorDomain, RuntimePlatformEffect,
-    RuntimePlatformRequest, RuntimeSetupPortalPhase, RuntimeStoreResult, TileHit,
+    HostMessage, PadHit, RuntimeErrorCode, RuntimeErrorDomain, RuntimePlatformEffect,
+    RuntimePlatformRequest, RuntimeSetupPortalPhase, RuntimeStoreResult,
 };
 use rodio_engine_source::EngineEvent;
 use std::time::{Duration, Instant};
@@ -20,10 +20,10 @@ fn raspberry_drum_hit_goes_to_audio_fifo_and_rejects_invalid_fields() {
         false,
         UsbAudioOut::Jack,
     );
-    let hit = TileHit {
+    let hit = PadHit {
         instrument_slot: 1,
         voice: 7,
-        tile: 0,
+        pad: 0,
         pitch_cents: -2400,
         velocity: 100,
         midi_note: 36,
@@ -33,33 +33,33 @@ fn raspberry_drum_hit_goes_to_audio_fifo_and_rejects_invalid_fields() {
         .unwrap();
     assert!(matches!(
         rx.try_recv(),
-        Ok(EngineEvent::TileHit {
+        Ok(EngineEvent::PadHit {
             instrument_slot: 1,
             voice: 7,
-            tile: 0,
+            pad: 0,
             pitch_cents: -2400,
             velocity: 100,
             ..
         })
     ));
     for invalid in [
-        TileHit {
+        PadHit {
             instrument_slot: 8,
             ..hit.clone()
         },
-        TileHit {
+        PadHit {
             voice: 8,
             ..hit.clone()
         },
-        TileHit {
+        PadHit {
             pitch_cents: 4801,
             ..hit.clone()
         },
-        TileHit {
+        PadHit {
             velocity: 0,
             ..hit.clone()
         },
-        TileHit {
+        PadHit {
             velocity: 128,
             ..hit
         },

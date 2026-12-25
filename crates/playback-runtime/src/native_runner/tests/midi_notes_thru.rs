@@ -4,7 +4,7 @@ use super::midi_note_in::{
     MIDI_OUT_CHANNEL,
 };
 use super::*;
-use crate::native_runner::midi_drum::NativeMidiDrumTile;
+use crate::native_runner::midi_drum::NativeMidiDrumPad;
 
 const NOTES_THRU: &str = "midi.notesThru";
 
@@ -38,9 +38,8 @@ fn with_notes_thru_off_a_looper_records_no_key_on_a_midi_slot() {
             if drum {
                 instrument.kind = InstrumentType::MidiDrum;
                 instrument.midi_drum.settings.enabled = true;
-                instrument.midi_drum.assignments = vec![NativeMidiDrumTile {
-                    x: 3,
-                    y: 1,
+                instrument.midi_drum.assignments = vec![NativeMidiDrumPad {
+                    pad: Pad::of_tile(3, 1),
                     note,
                     velocity: 100,
                 }];

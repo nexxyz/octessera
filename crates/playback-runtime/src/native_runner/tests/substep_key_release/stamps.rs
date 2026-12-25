@@ -144,9 +144,8 @@ fn a_sampler_key_up_between_pulses_sounds_after_the_copy_already_sent() {
     let (mut runner, mut runtime, mut host) = playing_keys();
     runner.instruments[0].kind = InstrumentType::Sampler;
     runner.instruments[0].sample_assignments = vec![NativePadAssignment {
-        x: 2,
-        y: 3,
-        pad: 2,
+        pad: Pad::of_tile(2, 3),
+        voice: 2,
         level: None,
         tune_semis: 0,
         tune_cents: 0,

@@ -3,7 +3,7 @@ use super::drum_config::DEFAULT_BASE_VELOCITY;
 use super::pad_assignment::{drum_assignments_payload, NativePadAssignment};
 use super::{json, Value};
 
-/// A Drum kit's pads: the tiles they are assigned to and how hard and how high a hit on them
+/// A Drum kit's pads: the voices assigned to them and how hard and how high a hit on them
 /// plays. The runtime alone reads these; the kit's sound, which the engine plays, stays in
 /// `NativeInstrumentSlot::drum_config`. A patch saves both as the slot's one `drum` block.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -43,12 +43,12 @@ impl NativeDrumPads {
                 .assignments
                 .iter()
                 .flatten()
-                .filter_map(|tile| {
+                .filter_map(|saved| {
                     Some(NativePadAssignment::from_payload(
-                        [tile.x?, tile.y?, tile.voice?].map(usize::from),
-                        &tile.level,
-                        tile.tune_semis,
-                        tile.tune_cents,
+                        [saved.x?, saved.y?, saved.voice?].map(usize::from),
+                        &saved.level,
+                        saved.tune_semis,
+                        saved.tune_cents,
                     ))
                 })
                 .collect(),
@@ -83,9 +83,9 @@ impl NativeDrumPads {
         drum
     }
 
-    /// The velocity a tile stamped with `level` plays before the trigger velocity scales it: its
-    /// Vel Level, or Base Vel for a Base tile and for every tile while Vel Levels is off.
-    pub(super) fn tile_velocity(&self, level: Option<&str>) -> u8 {
+    /// The velocity a pad stamped with `level` plays before the trigger velocity scales it: its
+    /// Vel Level, or Base Vel for a Base pad and for every pad while Vel Levels is off.
+    pub(super) fn pad_velocity(&self, level: Option<&str>) -> u8 {
         match level.filter(|_| self.velocity_levels_enabled) {
             Some("high") => self.velocity_high,
             Some("medium") => self.velocity_medium,

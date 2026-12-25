@@ -37,7 +37,7 @@ pub use bluetooth::{
     RuntimeBluetoothDevice, RuntimeBluetoothDeviceAction, RuntimeBluetoothDeviceKind,
     RuntimeBluetoothPairing, RuntimeBluetoothStatus,
 };
-pub use messages::{ClockArrival, HostMessage, PadEvent, RunnerMessage, TempoAnchor, TileHit};
+pub use messages::{ClockArrival, HostMessage, PadEvent, PadHit, RunnerMessage, TempoAnchor};
 pub(crate) use musical_event_range::MIN_NOTE_DURATION_MS;
 pub use musical_event_range::{clamp_musical_event, ClampedMusicalEvent};
 pub use platform::{

@@ -49,25 +49,25 @@ pub(crate) struct NativeInstrumentSlot {
     pub(crate) gate: crate::native_menu::NativeMenuNoteGate,
     pub(crate) sample_follow_pitch: bool,
     /// The Tile Tune / Tile Fine / Tile Level rows: what Assign stamps next.
-    pub(crate) tile_stamp: NativeTileStamp,
+    pub(crate) pad_stamp: NativePadStamp,
     pub(crate) midi_enabled: bool,
     pub(crate) midi_channel: u8,
     pub(crate) midi_velocity: u8,
     pub(crate) midi_drum: super::midi_drum::NativeMidiDrum,
 }
 
-/// The values Assign stamps onto the grid tiles it is pressed on: Tile Tune, Tile Fine and
-/// Tile Level. Working state for the menu, not saved; the stamped tiles are.
+/// The values Assign stamps onto the pads it is pressed on: Tile Tune, Tile Fine and
+/// Tile Level. Working state for the menu, not saved; the stamped pads are.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub(crate) struct NativeTileStamp {
+pub(crate) struct NativePadStamp {
     pub(crate) tune_semis: i8,
     pub(crate) tune_cents: i8,
     pub(crate) level: Option<String>,
 }
 
-impl NativeTileStamp {
-    pub(crate) fn menu_value(&self) -> crate::native_menu::NativeMenuTileStamp {
-        crate::native_menu::NativeMenuTileStamp {
+impl NativePadStamp {
+    pub(crate) fn menu_value(&self) -> crate::native_menu::NativeMenuPadStamp {
+        crate::native_menu::NativeMenuPadStamp {
             tune_semis: self.tune_semis,
             tune_cents: self.tune_cents,
             level_index: match self.level.as_deref() {
@@ -140,7 +140,7 @@ impl NativeInstrumentSlot {
             glide_unison: Default::default(),
             gate: Default::default(),
             sample_follow_pitch: false,
-            tile_stamp: NativeTileStamp::default(),
+            pad_stamp: NativePadStamp::default(),
             sample_velocity_high: 120,
             sample_velocity_medium: 85,
             sample_velocity_low: 45,
@@ -151,7 +151,7 @@ impl NativeInstrumentSlot {
         }
     }
 
-    /// The tiles the slot's pads are assigned to; none for a slot that plays no pads of its own.
+    /// What the slot's pads are assigned; none for a slot that plays no pads of its own.
     pub(super) fn pad_assignments(&self) -> &[NativePadAssignment] {
         match self.kind {
             InstrumentType::Sampler => &self.sample_assignments,

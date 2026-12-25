@@ -1,14 +1,14 @@
 use super::{next_event, test_adapter};
-use playback_runtime::{PadEvent, RuntimeErrorCode, TileHit};
+use playback_runtime::{PadEvent, PadHit, RuntimeErrorCode};
 use rodio_engine_source::EngineEvent;
 
 #[test]
-fn desktop_tile_hit_is_typed_musical_audio_not_midi_and_rejects_invalid_fields() {
+fn desktop_pad_hit_is_typed_musical_audio_not_midi_and_rejects_invalid_fields() {
     let (mut adapter, mut rx) = test_adapter();
-    let hit = TileHit {
+    let hit = PadHit {
         instrument_slot: 1,
         voice: 7,
-        tile: 9,
+        pad: 9,
         pitch_cents: -2450,
         velocity: 100,
         midi_note: 36,
@@ -18,10 +18,10 @@ fn desktop_tile_hit_is_typed_musical_audio_not_midi_and_rejects_invalid_fields()
         .unwrap();
     assert!(matches!(
         next_event(&mut rx),
-        EngineEvent::TileHit {
+        EngineEvent::PadHit {
             instrument_slot: 1,
             voice: 7,
-            tile: 9,
+            pad: 9,
             pitch_cents: -2450,
             velocity: 100,
             ..
@@ -32,7 +32,7 @@ fn desktop_tile_hit_is_typed_musical_audio_not_midi_and_rejects_invalid_fields()
             &PadEvent::Release {
                 instrument_slot: 1,
                 voice: 7,
-                tile: 9,
+                pad: 9,
             },
             None,
         )
@@ -42,28 +42,28 @@ fn desktop_tile_hit_is_typed_musical_audio_not_midi_and_rejects_invalid_fields()
         EngineEvent::PadRelease {
             instrument_slot: 1,
             voice: 7,
-            tile: 9,
+            pad: 9,
             ..
         }
     ));
     for invalid in [
-        TileHit {
+        PadHit {
             instrument_slot: 8,
             ..hit.clone()
         },
-        TileHit {
+        PadHit {
             voice: 8,
             ..hit.clone()
         },
-        TileHit {
+        PadHit {
             pitch_cents: 4801,
             ..hit.clone()
         },
-        TileHit {
+        PadHit {
             velocity: 0,
             ..hit.clone()
         },
-        TileHit {
+        PadHit {
             velocity: 128,
             ..hit
         },

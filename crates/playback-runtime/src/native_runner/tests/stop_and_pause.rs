@@ -117,9 +117,8 @@ fn sampler_runner(note_behavior: NoteBehavior, note_off_cuts: bool) -> NativeRun
     runner.instruments[0].note_behavior = note_behavior;
     runner.instruments[0].note_off_cuts = note_off_cuts;
     runner.instruments[0].sample_assignments = vec![NativePadAssignment {
-        x: 0,
-        y: 2,
-        pad: 2,
+        pad: Pad::of_tile(0, 2),
+        voice: 2,
         level: None,
         tune_semis: 0,
         tune_cents: 0,

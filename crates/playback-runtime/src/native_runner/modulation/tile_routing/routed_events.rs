@@ -1,5 +1,5 @@
 //! What routing hands on: the keys a step presses and releases, in order with its controls, and
-//! the tiles it hit or let go.
+//! the pads it hit or let go.
 
 use crate::native_runner::held_keys::KeyEvent;
 use crate::protocol::PadEvent;
@@ -11,7 +11,7 @@ use platform_core::MusicalEvent;
 pub(in crate::native_runner) struct RoutedMusicalEvents {
     pub(in crate::native_runner) audio: Vec<MusicalEvent>,
     pub(in crate::native_runner) midi: Vec<MusicalEvent>,
-    pub(in crate::native_runner) tiles: Vec<PadEvent>,
+    pub(in crate::native_runner) pads: Vec<PadEvent>,
     pub(in crate::native_runner) keys: Vec<KeyEvent>,
 }
 
@@ -19,14 +19,14 @@ impl RoutedMusicalEvents {
     pub(in crate::native_runner) fn is_empty(&self) -> bool {
         self.audio.is_empty()
             && self.midi.is_empty()
-            && self.tiles.is_empty()
+            && self.pads.is_empty()
             && self.keys.is_empty()
     }
 
     pub(in crate::native_runner) fn extend(&mut self, other: RoutedMusicalEvents) {
         self.audio.extend(other.audio);
         self.midi.extend(other.midi);
-        self.tiles.extend(other.tiles);
+        self.pads.extend(other.pads);
         self.keys.extend(other.keys);
     }
 
@@ -51,8 +51,8 @@ impl RoutedMusicalEvents {
     }
 
     #[cfg(test)]
-    pub(in crate::native_runner) fn tile_hits(&self) -> Vec<crate::protocol::TileHit> {
-        self.tiles
+    pub(in crate::native_runner) fn pad_hits(&self) -> Vec<crate::protocol::PadHit> {
+        self.pads
             .iter()
             .filter_map(|event| event.hit().cloned())
             .collect()

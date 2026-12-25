@@ -40,9 +40,8 @@ pub(super) fn sampler_runner(note_behavior: &str) -> NativeRunner {
     runner.instruments[0].sample_assignments = [(1, 2), (2, 2), (3, 2)]
         .into_iter()
         .map(|(x, sample_slot)| NativePadAssignment {
-            x,
-            y: 0,
-            pad: sample_slot,
+            pad: Pad::of_tile(x, 0),
+            voice: sample_slot,
             level: None,
             tune_semis: x as i8,
             tune_cents: 0,
@@ -67,16 +66,16 @@ pub(super) fn route(
         )
         .unwrap();
     runner.sound_keys(&mut routed);
-    routed.tiles
+    routed.pads
 }
 
-/// Each event's tile, and whether it hits it.
+/// Each event's pad, and whether it hits it.
 fn tiles(events: &[PadEvent]) -> Vec<(u8, bool)> {
     events
         .iter()
         .map(|event| match event {
-            PadEvent::Hit(hit) => (hit.tile, true),
-            PadEvent::Release { tile, .. } => (*tile, false),
+            PadEvent::Hit(hit) => (hit.pad, true),
+            PadEvent::Release { pad, .. } => (*pad, false),
         })
         .collect()
 }
@@ -168,7 +167,7 @@ fn layer_drain_releases_held_and_still_sounding_one_shot_tiles() {
 #[test]
 fn a_one_shot_sampler_tiles_off_spares_another_lit_tile_on_its_pitch() {
     let mut runner = sampler_runner("oneshot");
-    runner.instruments[0].sample_assignments[2].pad = 5;
+    runner.instruments[0].sample_assignments[2].voice = 5;
     route(
         &mut runner,
         vec![held_on()],
@@ -192,7 +191,7 @@ fn hold_sampler_tiles_with_their_own_samples_all_sound_on_one_step() {
         .iter_mut()
         .enumerate()
     {
-        assignment.pad = index;
+        assignment.voice = index;
     }
     let started = route(
         &mut runner,
@@ -223,7 +222,7 @@ fn restamping_a_held_tile_ends_its_old_pad_and_its_off_acts_on_the_new_one() {
     runner.handle_sample_assignment_grid_press(0, 5, 1, 0);
     let restamped = runner.messages_without_snapshot().unwrap();
     assert_eq!(pad_releases(&restamped), [(old_pad, 1)]);
-    assert!(tile_hits(&restamped).is_empty());
+    assert!(pad_hits(&restamped).is_empty());
     assert_eq!(runner.held_keys.held_count(), 0);
 
     let again = route(
@@ -254,7 +253,7 @@ fn restamping_a_tile_drops_its_held_press_waiting_for_its_delay() {
     runner.sound_keys(&mut due);
     let off_intent = [Some(intent(1, TileTriggerKind::Deactivate))];
     route(&mut runner, vec![off()], &off_intent);
-    assert_eq!(runner.held_keys.held_count(), 0, "{:?}", due.tiles);
+    assert_eq!(runner.held_keys.held_count(), 0, "{:?}", due.pads);
 }
 
 /// A One-Shot press that ignores note-offs, still waiting for its Delay Stamp when the slot turns
@@ -274,7 +273,7 @@ fn restamping_drops_a_waiting_one_shot_press_that_would_land_on_a_hold_slot() {
     runner.sound_keys(&mut due);
     let off_intent = [Some(intent(1, TileTriggerKind::Deactivate))];
     route(&mut runner, vec![off()], &off_intent);
-    assert_eq!(runner.held_keys.held_count(), 0, "{:?}", due.tiles);
+    assert_eq!(runner.held_keys.held_count(), 0, "{:?}", due.pads);
 }
 
 /// Restamping a tile drops its keys on the old pad from the Arp pool: the tile's release names

@@ -47,10 +47,10 @@ fn engine_for(kind: &str) -> SynthEngine {
 /// A held C major chord on the slot: notes for the pitched voices, the Low Tom's long hit at
 /// three tunes for the kit, and the sine slot at three pitches for the Sampler.
 fn play_chord(engine: &mut SynthEngine, kind: &str) {
-    for (tile, cents) in [(0, 0), (1, 400), (2, 700)] {
+    for (pad, cents) in [(0, 0), (1, 400), (2, 700)] {
         match kind {
-            "drum" => engine.tile_hit(0, 4, tile, cents, 110),
-            "sampler" => engine.tile_hit(0, 0, tile, cents, 110),
+            "drum" => engine.pad_hit(0, 4, pad, cents, 110),
+            "sampler" => engine.pad_hit(0, 0, pad, cents, 110),
             _ => engine.note_on(0, 60 + (cents / 100) as u8, 110, 2_000),
         }
     }
@@ -188,7 +188,7 @@ fn a_drum_hit_and_a_sample_take_the_bent_path_and_return_to_the_unbent_one() {
             (VibratoParamId::PhaseDeg, 90.0),
         ],
     );
-    engine.tile_hit(0, 4, 0, 300, 110);
+    engine.pad_hit(0, 4, 0, 300, 110);
     render(&mut engine, 1);
     let hit = first_synth_voice(&mut engine);
     assert!((hit.drum.bend_ratio - (20.0_f32 / 1200.0).exp2()).abs() < 1e-5);
@@ -204,7 +204,7 @@ fn a_drum_hit_and_a_sample_take_the_bent_path_and_return_to_the_unbent_one() {
             (VibratoParamId::PhaseDeg, 270.0),
         ],
     );
-    engine.tile_hit(0, 0, 0, 0, 110);
+    engine.pad_hit(0, 0, 0, 0, 110);
     render(&mut engine, 1);
     let lane = engine.sample_voice_pool.slot_lanes(0).unwrap()[0];
     let voice = engine.sample_voice_pool.lane_mut(lane).unwrap();
@@ -287,7 +287,7 @@ fn a_sample_hit_inside_a_block_starts_its_vibrato_at_phase_on_its_first_audible_
             (VibratoParamId::RateHz, 1200.0),
         ],
     );
-    engine.with_event_frame_offset(OFFSET as u32, |engine| engine.tile_hit(0, 0, 0, 0, 110));
+    engine.with_event_frame_offset(OFFSET as u32, |engine| engine.pad_hit(0, 0, 0, 0, 110));
     let mut bends = Vec::new();
     for _ in 0..3 {
         render(&mut engine, 1);

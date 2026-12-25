@@ -212,20 +212,20 @@ pub(crate) fn apply_events(
                 duration_ms,
                 ..
             } => engine.note_on(*instrument_slot, *note, *velocity, *duration_ms),
-            EngineEvent::TileHit {
+            EngineEvent::PadHit {
                 instrument_slot,
                 voice,
-                tile,
+                pad,
                 pitch_cents,
                 velocity,
                 ..
-            } => engine.tile_hit(*instrument_slot, *voice, *tile, *pitch_cents, *velocity),
+            } => engine.pad_hit(*instrument_slot, *voice, *pad, *pitch_cents, *velocity),
             EngineEvent::PadRelease {
                 instrument_slot,
                 voice,
-                tile,
+                pad,
                 ..
-            } => engine.pad_release(*instrument_slot, *voice, *tile),
+            } => engine.pad_release(*instrument_slot, *voice, *pad),
             EngineEvent::NoteOff {
                 instrument_slot,
                 note,

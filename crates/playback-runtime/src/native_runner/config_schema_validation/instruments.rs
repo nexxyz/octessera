@@ -10,8 +10,8 @@ use super::canonical::{
 };
 use super::drums::{validate_drum, validate_midi_drum};
 use super::shared_voice_checks::{
-    unsigned_range_field, validate_amp, validate_env, validate_note_gate, validate_rows,
-    validate_tile_level, validate_velocity_levels, validate_voice_shaping,
+    unsigned_range_field, validate_amp, validate_env, validate_note_gate, validate_pad_level,
+    validate_rows, validate_velocity_levels, validate_voice_shaping,
 };
 use super::Value;
 use platform_core::{NoteBehavior, INSTRUMENT_COUNT, PAN_POSITION_COUNT, SAMPLE_SLOT_COUNT};
@@ -109,7 +109,7 @@ pub(super) fn validate_instruments(runtime: &Map<String, Value>) -> Result<(), S
             let stamp_path = format!("{path}.tileStamp");
             signed_field(stamp, "tuneSemis", &stamp_path, -24, 24)?;
             signed_field(stamp, "tuneCents", &stamp_path, -100, 100)?;
-            validate_tile_level(stamp, &stamp_path)?;
+            validate_pad_level(stamp, &stamp_path)?;
         }
         validate_sample(instrument, &path)?;
         validate_synth(instrument, &path)?;
@@ -171,7 +171,7 @@ fn validate_sample(instrument: &Map<String, Value>, path: &str) -> Result<(), St
             )?;
             signed_field(assignment, "tuneSemis", &assignment_path, -24, 24)?;
             signed_field(assignment, "tuneCents", &assignment_path, -100, 100)?;
-            validate_tile_level(assignment, &assignment_path)?;
+            validate_pad_level(assignment, &assignment_path)?;
         }
     }
     if let Some(amp) = object_field(sample, "amp", &path)? {
@@ -231,7 +231,7 @@ fn validate_pluck(instrument: &Map<String, Value>, path: &str) -> Result<(), Str
     validate_voice_shaping(pluck, &path)
 }
 
-/// Whether a One-Shot instrument's note-off cuts its tile's sound or leaves it to ring out.
+/// Whether a One-Shot instrument's note-off cuts its sound or leaves it to ring out.
 const NOTE_OFF_MODES: [&str; 2] = ["cut", "ignore"];
 
 fn validate_sample_slot_playback(slot: &Map<String, Value>, path: &str) -> Result<(), String> {

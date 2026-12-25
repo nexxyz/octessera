@@ -165,7 +165,7 @@ fn drum_pads_go_round_in_pad_order_without_octaves() {
     for index in [1, 2, 3] {
         press(&mut runner, index);
     }
-    let voices = tile_hits(&pulse_by_pulse(&mut runner, 36))
+    let voices = pad_hits(&pulse_by_pulse(&mut runner, 36))
         .iter()
         .map(|hit| hit.voice)
         .collect::<Vec<_>>();

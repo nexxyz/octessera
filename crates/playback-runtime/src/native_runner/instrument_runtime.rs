@@ -83,7 +83,7 @@ impl NativeRunner {
     }
 }
 
-/// Defaults resets settings, not content or routing: the stamped tiles, a Sampler's chosen samples
+/// Defaults resets settings, not content or routing: the assigned pads, a Sampler's chosen samples
 /// and selected slot, and a MIDI type's Enabled and Channel keep the values `current` holds.
 fn keep_type_content(defaults: &mut Value, current: &Value) {
     for field in ["assignments", "selectedSlot", "enabled", "channel"] {

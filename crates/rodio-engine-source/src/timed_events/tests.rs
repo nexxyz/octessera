@@ -226,21 +226,21 @@ fn a_note_off_never_parks_before_its_parked_note_on_when_the_anchor_moves() {
 }
 
 #[test]
-fn a_tile_hit_waits_only_for_parked_hits_of_its_own_voice() {
+fn a_pad_hit_waits_only_for_parked_hits_of_its_own_voice() {
     let base = Instant::now();
     let mut timed = TimedEvents::new(RATE);
     run_refills(&mut timed.clock, base, 40, |_| Duration::ZERO);
-    let hit = |voice| MusicalEvent::TileHit {
+    let hit = |voice| MusicalEvent::PadHit {
         instrument_slot: 0,
         voice,
-        tile: 9,
+        pad: 9,
         pitch_cents: 0,
         velocity: 100,
     };
     let release = |voice| MusicalEvent::PadRelease {
         instrument_slot: 0,
         voice,
-        tile: 9,
+        pad: 9,
     };
     timed.open_window(0, BLOCK);
     let second = frame_time(base, timed.clock.frames_out + u64::from(RATE));

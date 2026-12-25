@@ -1,10 +1,10 @@
 use super::pad_assignment::sample_assignments_payload;
-use super::{NativeInstrumentSlot, NativeTileStamp, Value};
+use super::{NativeInstrumentSlot, NativePadStamp, Value};
 use crate::native_runner::InstrumentType;
 use serde_json::json;
 
 /// `level` is always written, `null` for Base, so loading a patch replaces an earlier level.
-fn tile_stamp_payload(stamp: &NativeTileStamp) -> Value {
+fn pad_stamp_payload(stamp: &NativePadStamp) -> Value {
     json!({
         "tuneSemis": stamp.tune_semis,
         "tuneCents": stamp.tune_cents,
@@ -46,7 +46,7 @@ pub(super) fn instrument_audio_payload(instrument: &NativeInstrumentSlot) -> Val
         "fm": instrument.fm_config,
         "pluck": instrument.pluck_config,
         "drum": instrument.drum_pads.payload_with(&instrument.drum_config),
-        "tileStamp": tile_stamp_payload(&instrument.tile_stamp),
+        "tileStamp": pad_stamp_payload(&instrument.pad_stamp),
         "sample": {
             "selectedSlot": instrument.selected_sample_slot,
             "baseVelocity": instrument.sample_base_velocity,

@@ -24,7 +24,7 @@ impl EngineEventSender {
     }
 
     /// Sends `event` on its lane (`queue_types::event_route`). An `AllNotesOff` is a fence: the
-    /// audio thread discards every musical event (note, tile hit, Cc, tempo anchor) sent before
+    /// audio thread discards every musical event (note, pad hit, Cc, tempo anchor) sent before
     /// it and not yet taken, so whatever must still reach the engine after a silence, such as a
     /// bend back at center, is sent after the `AllNotesOff`, never before it.
     pub fn send(&self, event: EngineEvent) -> Result<(), QueueSendError> {

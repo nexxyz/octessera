@@ -2,7 +2,7 @@ use super::super::voice_config_read::config_number;
 use super::super::voice_shaping_groups::{
     config_row_value, json_filter_and_level_groups, shaping_group, shaping_item,
 };
-use super::tile_stamp_items::tile_stamp_items;
+use super::pad_stamp_items::pad_stamp_items;
 use super::{
     action_item, bool_item, enum_item, enum_item_from_strings, factory_load_group,
     factory_preset_choices, group, number_item, selected_index, InstrumentMenuConfig,
@@ -56,7 +56,7 @@ pub(super) fn drum_group(config: &InstrumentMenuConfig<'_>, prefix: &str) -> Nat
             .collect(),
         ),
     ];
-    children.extend(tile_stamp_items(config, prefix, levels_enabled));
+    children.extend(pad_stamp_items(config, prefix, levels_enabled));
     let [filter, mut level] = json_filter_and_level_groups(&format!("{prefix}.drum"), drum);
     level.children.extend([
         number_item(

@@ -4,13 +4,14 @@
 //! Play Transpose and Vel Scale and Vel Curve follow live while its key is down.
 
 use super::intent_values::LaneInput;
-use super::tile_hits::velocity_against_base;
 use super::{
     bend_share_from_intent, cc_events_from_intent, instrument_route, midi_event_channel,
-    press_for_intent, push_control, velocity_from_intent, InstrumentRoute, KeyEvent, KeyPress,
+    press_on_pad, push_control, velocity_from_intent, InstrumentRoute, KeyEvent, KeyPress,
     RoutedMusicalEvents, Sound,
 };
 use crate::native_runner::instrument_runtime::BASE_TRIGGER_VELOCITY;
+use crate::native_runner::pad::Pad;
+use crate::native_runner::pad_hits::velocity_against_base;
 use crate::native_runner::{NativeInstrumentSlot, NativeLinkLayer};
 use platform_core::{GlobalSoundConfig, TileTriggerIntent};
 
@@ -36,7 +37,8 @@ pub(in crate::native_runner) fn tile_press(
         Some(sense) => laned_velocity(intent, velocity, sense),
         None => velocity,
     };
-    let press = press_for_intent(instruments, intent, slot, note, velocity, transpose_offset)?;
+    let pad = Pad::of_tile(intent.x, intent.y);
+    let press = press_on_pad(instruments, pad, slot, note, velocity, transpose_offset)?;
     Some(KeyPress {
         lane_source: Some(LaneSource {
             intent: intent.clone(),

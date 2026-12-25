@@ -29,7 +29,7 @@ impl Run {
             .collect::<Vec<_>>();
         let mut still = BTreeSet::new();
         for (layer, press) in pooled {
-            let key = (press.slot, press.pitch, press.sound.pad());
+            let key = (press.slot, press.pitch, press.sound.pad_voice());
             if self.backs(
                 key,
                 (press.layer, press.origin),
@@ -66,19 +66,19 @@ impl Run {
         for (layer, pools) in self.runner.link_arp.pools.iter_mut().enumerate() {
             for (slot, pool) in pools.iter_mut().enumerate() {
                 let slot = slot as u8;
-                for (pitch, pad) in std::mem::take(&mut pool.let_go_log) {
-                    self.arp_let_go.insert((layer, slot, pitch, pad));
+                for (pitch, pad_voice) in std::mem::take(&mut pool.let_go_log) {
+                    self.arp_let_go.insert((layer, slot, pitch, pad_voice));
                 }
-                for (pitch, pad) in std::mem::take(&mut pool.dropped_log) {
-                    self.arp_restamped.insert((layer, slot, pitch, pad));
+                for (pitch, pad_voice) in std::mem::take(&mut pool.dropped_log) {
+                    self.arp_restamped.insert((layer, slot, pitch, pad_voice));
                 }
             }
         }
         let runner = &self.runner;
-        let names = |slot: u8, pitch: u8, pad: Option<u8>| {
+        let names = |slot: u8, pitch: u8, pad_voice: Option<u8>| {
             move |press: &crate::native_runner::held_keys::KeyPress| {
                 (press.slot, press.pitch) == (slot, pitch)
-                    && pad.is_none_or(|pad| press.sound.pad() == Some(pad))
+                    && pad_voice.is_none_or(|pad_voice| press.sound.pad_voice() == Some(pad_voice))
             }
         };
         let mut returned_keys = Vec::new();
@@ -89,17 +89,20 @@ impl Run {
             }
             for release in releases {
                 let KeyEvent::Release {
-                    slot, pitch, pad, ..
+                    slot,
+                    pitch,
+                    pad_voice,
+                    ..
                 } = *release
                 else {
                     continue;
                 };
-                let key = (layer, slot, pitch, pad);
+                let key = (layer, slot, pitch, pad_voice);
                 let mut pooled = runner.link_arp.pools[layer][usize::from(slot)]
                     .keys
                     .iter()
                     .map(|pooled| &pooled.press)
-                    .filter(|press| names(slot, pitch, pad)(press))
+                    .filter(|press| names(slot, pitch, pad_voice)(press))
                     .peekable();
                 if pooled.peek().is_some() {
                     if pooled.any(|press| press.live || press.keyboard.is_some()) {
@@ -110,22 +113,22 @@ impl Run {
                 let coming = runner.delayed_link_events[layer]
                     .iter()
                     .flat_map(|entry| entry.events.presses())
-                    .any(names(slot, pitch, pad));
+                    .any(names(slot, pitch, pad_voice));
                 let off_reached = self.arp_let_go.contains(&key)
                     || self.arp_let_go.contains(&(layer, slot, pitch, None));
                 let restamped = self.arp_restamped.contains(&key);
-                let unsounded = !runner.live_key_sounded(layer, slot, pitch, pad);
+                let unsounded = !runner.live_key_sounded(layer, slot, pitch, pad_voice);
                 assert!(
                     coming || off_reached || restamped || unsounded,
-                    "{at}: layer {layer}'s live key on slot {slot} pitch {pitch} pad {pad:?} is \
+                    "{at}: layer {layer}'s live key on slot {slot} pitch {pitch} pad {pad_voice:?} is \
                      down but not in its Arp pool, and nothing let it go"
                 );
             }
         }
-        for (layer, slot, pitch, pad) in returned_keys {
-            self.arp_let_go.remove(&(layer, slot, pitch, pad));
+        for (layer, slot, pitch, pad_voice) in returned_keys {
+            self.arp_let_go.remove(&(layer, slot, pitch, pad_voice));
             self.arp_let_go.remove(&(layer, slot, pitch, None));
-            self.arp_restamped.remove(&(layer, slot, pitch, pad));
+            self.arp_restamped.remove(&(layer, slot, pitch, pad_voice));
         }
         // An excuse lasts only while a live key it names is down, so a later press of that key
         // that fails to join its pool is not excused by an old release.
@@ -134,15 +137,18 @@ impl Run {
             .flat_map(|(layer, releases)| releases.iter().map(move |release| (layer, release)))
             .filter_map(|(layer, release)| match *release {
                 KeyEvent::Release {
-                    slot, pitch, pad, ..
-                } => Some((layer, slot, pitch, pad)),
+                    slot,
+                    pitch,
+                    pad_voice,
+                    ..
+                } => Some((layer, slot, pitch, pad_voice)),
                 _ => None,
             })
             .collect::<Vec<_>>();
-        let held = |(layer, slot, pitch, pad): &(usize, u8, u8, Option<u8>)| {
+        let held = |(layer, slot, pitch, pad_voice): &(usize, u8, u8, Option<u8>)| {
             down.iter().any(|key| {
                 (key.0, key.1, key.2) == (*layer, *slot, *pitch)
-                    && (pad.is_none() || key.3.is_none() || key.3 == *pad)
+                    && (pad_voice.is_none() || key.3.is_none() || key.3 == *pad_voice)
             })
         };
         self.arp_let_go.retain(held);

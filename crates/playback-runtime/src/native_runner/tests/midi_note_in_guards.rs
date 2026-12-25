@@ -4,7 +4,7 @@ use super::midi_note_in::{
     NOTES_IN,
 };
 use super::*;
-use crate::native_runner::midi_drum::NativeMidiDrumTile;
+use crate::native_runner::midi_drum::NativeMidiDrumPad;
 use crate::RuntimePlatformRequest;
 
 fn load_system(runner: &mut NativeRunner, payload: Value) {
@@ -61,9 +61,8 @@ fn a_midi_drum_slot_records_its_lowest_tile_stamped_with_the_note() {
     let mut runner = playing_looper();
     runner.instruments[0].kind = InstrumentType::MidiDrum;
     runner.instruments[0].midi_drum.settings.enabled = true;
-    let stamp = |x, y, note| NativeMidiDrumTile {
-        x,
-        y,
+    let stamp = |x, y, note| NativeMidiDrumPad {
+        pad: Pad::of_tile(x, y),
         note,
         velocity: 100,
     };
@@ -220,7 +219,7 @@ fn a_drum_key_up_ends_only_its_own_pad() {
         )
         .unwrap();
     runner.sound_keys(&mut tile);
-    assert_eq!(tile.tiles.len(), 1, "{tile:?}");
+    assert_eq!(tile.pads.len(), 1, "{tile:?}");
     send_note(&mut runner, [0x90, note, 100]);
     let released = pad_releases(&send_note(&mut runner, [0x80, note, 64]));
     assert!(matches!(released[..], [(0, _)]), "{released:?}");

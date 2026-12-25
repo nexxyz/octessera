@@ -49,20 +49,20 @@ fn paired_intents_select_world_tiles_not_melodic_notes_and_unpaired_notes_are_si
     .sounded(instruments);
     assert!(routed.audio.is_empty() && routed.midi.is_empty());
     assert_eq!(
-        routed.tile_hits(),
+        routed.pad_hits(),
         vec![
-            crate::protocol::TileHit {
+            crate::protocol::PadHit {
                 instrument_slot: 0,
                 voice: 2,
-                tile: 2,
+                pad: 2,
                 pitch_cents: -700,
                 velocity: 70,
                 midi_note: 42,
             },
-            crate::protocol::TileHit {
+            crate::protocol::PadHit {
                 instrument_slot: 0,
                 voice: 2,
-                tile: 3,
+                pad: 3,
                 pitch_cents: 400,
                 velocity: 70,
                 midi_note: 42,
@@ -70,14 +70,14 @@ fn paired_intents_select_world_tiles_not_melodic_notes_and_unpaired_notes_are_si
         ]
     );
     assert_eq!(
-        i64::from(routed.tile_hits()[0].pitch_cents / 100)
+        i64::from(routed.pad_hits()[0].pitch_cents / 100)
             + runner.instruments[0].drum_config["voices"][2]["tuneSemis"]
                 .as_i64()
                 .unwrap(),
         -2
     );
     assert_eq!(
-        i64::from(routed.tile_hits()[1].pitch_cents / 100)
+        i64::from(routed.pad_hits()[1].pitch_cents / 100)
             + runner.instruments[0].drum_config["voices"][2]["tuneSemis"]
                 .as_i64()
                 .unwrap(),
@@ -123,7 +123,7 @@ fn a_missing_tile_tune_plays_at_zero_and_one_out_of_range_clamps_like_the_sample
     };
     for (stored, cents) in [(Value::Null, 0), (json!(-25), -2400), (json!(25), 2400)] {
         stamp(&mut runner, stored);
-        assert_eq!(route(&runner).tile_hits()[0].pitch_cents, cents);
+        assert_eq!(route(&runner).pad_hits()[0].pitch_cents, cents);
     }
 }
 
@@ -147,11 +147,11 @@ fn distinct_same_note_tiles_survive_link_dedupe_delay_and_retrigger_without_midi
     assert_eq!(landed.len(), 2);
     let first = landed[0].clone().sounded(&runner.instruments);
     let second = landed[1].clone().sounded(&runner.instruments);
-    assert_eq!(first.tiles.len(), 2);
-    assert_eq!(first.tiles, second.tiles);
+    assert_eq!(first.pads.len(), 2);
+    assert_eq!(first.pads, second.pads);
     assert_eq!(
         first
-            .tile_hits()
+            .pad_hits()
             .iter()
             .map(|hit| hit.pitch_cents)
             .collect::<Vec<_>>(),
@@ -177,11 +177,11 @@ fn kit_plus_twelve_and_tile_plus_twenty_four_emit_valid_local_hit_from_device_in
     runner.apply_config_payload(payload).unwrap();
     let press = device_input(&mut runner, json!({ "type": "grid_press", "x": 1, "y": 0 }));
     assert_eq!(
-        tile_hits(&press),
-        vec![crate::protocol::TileHit {
+        pad_hits(&press),
+        vec![crate::protocol::PadHit {
             instrument_slot: 0,
             voice: 2,
-            tile: 1,
+            pad: 1,
             pitch_cents: 2400,
             velocity: 72,
             midi_note: 42,
@@ -212,7 +212,7 @@ fn saved_hold_is_effectively_oneshot_and_probability_zero_blocks_behavior_hits()
         &runner.instruments[0]
     ));
     let press = device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 0 }));
-    assert_eq!(tile_hits(&press).len(), 1);
+    assert_eq!(pad_hits(&press).len(), 1);
     assert!(!press.iter().any(|message| matches!(
         message,
         RunnerMessage::MidiEvents { .. } | RunnerMessage::MusicalEvents { .. }
@@ -235,7 +235,7 @@ fn saved_hold_is_effectively_oneshot_and_probability_zero_blocks_behavior_hits()
     runner.refresh_active_interpretation_profile();
     let fingers = device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 0 }));
     assert_eq!(
-        tile_hits(&fingers).len(),
+        pad_hits(&fingers).len(),
         1,
         "a finger plays whatever the probability"
     );

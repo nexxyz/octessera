@@ -62,9 +62,8 @@ pub(crate) fn disabling_layer_drains_internal_sample_note_with_sample_routing() 
     let mut runner = held_keys_runner();
     runner.instruments[0].kind = InstrumentType::Sampler;
     runner.instruments[0].sample_assignments = vec![NativePadAssignment {
-        x: 2,
-        y: 3,
-        pad: 4,
+        pad: Pad::of_tile(2, 3),
+        voice: 4,
         level: None,
         tune_semis: 0,
         tune_cents: 0,
@@ -197,9 +196,8 @@ fn configure_shared_route(runner: &mut NativeRunner, route: SharedRoute) {
             SharedRoute::Sample => {
                 instrument.kind = InstrumentType::Sampler;
                 instrument.sample_assignments = vec![NativePadAssignment {
-                    x: 2,
-                    y: 3,
-                    pad: 4,
+                    pad: Pad::of_tile(2, 3),
+                    voice: 4,
                     level: None,
                     tune_semis: 0,
                     tune_cents: 0,

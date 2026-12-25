@@ -113,7 +113,7 @@ fn apply_drum_filter_type(runner: &mut NativeRunner, slot: usize, key: &str) -> 
     Some(true)
 }
 
-/// Settings the runtime applies when it turns a stamped tile into a hit; the audio engine never
+/// Settings the runtime applies when a pad is hit; the audio engine never
 /// sees them, so they only need saving. None for any other row.
 fn apply_drum_pad_setting(
     runner: &mut NativeRunner,

@@ -19,7 +19,7 @@ const DRUM_SWEEP_SEMIS: [u8; 8] = [24, 3, 0, 0, 8, 6, 0, 0];
 const DRUM_SWEEP_MS: [u8; 8] = [55, 25, 0, 0, 70, 50, 0, 0];
 const DRUM_NOISE_MIX_PCT: [u8; 8] = [12, 80, 95, 95, 15, 15, 95, 35];
 /// Where a new kit starts Base Vel; a store saved before the row existed gets 127 instead, from
-/// `added_config_keys`, so its tiles play as they did.
+/// `added_config_keys`, so its pads play as they did.
 pub(crate) const DEFAULT_BASE_VELOCITY: u8 = 96;
 const DRUM_VELOCITY_LEVELS: [(&str, u8); 3] = [("high", 120), ("medium", 85), ("low", 45)];
 /// The General MIDI percussion note each Sound sends under Send MIDI: all inst.

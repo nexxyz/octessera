@@ -262,7 +262,7 @@ fn sounding_after(engine: &mut SynthEngine, frames: usize) -> bool {
 fn a_held_looping_note_plays_past_the_sample_until_released() {
     let runner = looping_runner();
     let mut engine = engine_for(&runner.instrument_audio_config(0).unwrap(), 1_000);
-    engine.tile_hit(0, 0, 0, 0, 100);
+    engine.pad_hit(0, 0, 0, 0, 100);
     assert!(sounding_after(&mut engine, 4_000));
     assert_eq!(engine.profile_snapshot().active_sample_voices, 1);
     engine.pad_release(0, 0, 0);
@@ -291,7 +291,7 @@ fn oneshot_ignores_a_saved_loop_and_switching_note_mode_resends_the_slot() {
         ))
     )));
     let mut engine = engine_for(&runner.instrument_audio_config(0).unwrap(), 1_000);
-    engine.tile_hit(0, 0, 0, 0, 100);
+    engine.pad_hit(0, 0, 0, 0, 100);
     assert!(!sounding_after(&mut engine, 4_000));
     assert_eq!(engine.profile_snapshot().active_sample_voices, 0);
 }

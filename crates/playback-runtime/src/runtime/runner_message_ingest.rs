@@ -220,7 +220,7 @@ impl PlaybackRuntime {
         self.latch_error(error);
     }
 
-    /// Latches a musical event, tile hit or tempo anchor the audio adapter refused.
+    /// Latches a musical event, pad hit or tempo anchor the audio adapter refused.
     fn latch_musical_failure(
         &mut self,
         sent: Result<(), RuntimeAdapterError>,

@@ -255,11 +255,11 @@ fn preview_is_one_transient_hit_without_tile_offset_or_config_command() {
         .unwrap();
     let preview = runner.messages_with_snapshot().unwrap();
     assert_eq!(
-        tile_hits(&preview),
-        vec![crate::protocol::TileHit {
+        pad_hits(&preview),
+        vec![crate::protocol::PadHit {
             instrument_slot: 0,
             voice: 4,
-            tile: 0,
+            pad: 0,
             pitch_cents: 0,
             velocity: 100,
             midi_note: 45,

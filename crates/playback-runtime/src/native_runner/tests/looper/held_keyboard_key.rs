@@ -233,9 +233,8 @@ fn a_sampler_key_after_clear_loop_ends_the_replayed_pad() {
     runner.instruments[0].kind = InstrumentType::Sampler;
     runner.instruments[0].note_behavior = NoteBehavior::Hold;
     runner.instruments[0].sample_assignments = vec![NativePadAssignment {
-        x: 0,
-        y: 0,
-        pad: 0,
+        pad: Pad::of_tile(0, 0),
+        voice: 0,
         level: None,
         tune_semis: 0,
         tune_cents: 0,
@@ -247,8 +246,8 @@ fn a_sampler_key_after_clear_loop_ends_the_replayed_pad() {
         &mut runner,
         json!({ "type": "grid_release", "x": 0, "y": 0 }),
     );
-    let replayed = tile_hits(&internal_pulses(&mut runner, 12));
-    assert!(replayed.iter().any(|hit| hit.tile == 0));
+    let replayed = pad_hits(&internal_pulses(&mut runner, 12));
+    assert!(replayed.iter().any(|hit| hit.pad == 0));
     runner.layers[0].link.stamp_every_tile("1/2", 0);
     assert!(pad_events(&menu_action(&mut runner, "Clear Loop")).is_empty());
     let down = send_note(&mut runner, [0x90, 36, 100]);
@@ -256,8 +255,8 @@ fn a_sampler_key_after_clear_loop_ends_the_replayed_pad() {
         matches!(
             pad_events(&down)[..],
             [
-                PadEvent::Release { tile: 0, .. },
-                PadEvent::Hit(TileHit { tile: 0, .. })
+                PadEvent::Release { pad: 0, .. },
+                PadEvent::Hit(PadHit { pad: 0, .. })
             ]
         ),
         "{down:?}"
@@ -265,7 +264,7 @@ fn a_sampler_key_after_clear_loop_ends_the_replayed_pad() {
     assert!(audio(&down).is_empty(), "{down:?}");
     let up = send_note(&mut runner, [0x80, 36, 0]);
     assert!(
-        matches!(pad_events(&up)[..], [PadEvent::Release { tile: 0, .. }]),
+        matches!(pad_events(&up)[..], [PadEvent::Release { pad: 0, .. }]),
         "{up:?}"
     );
 }

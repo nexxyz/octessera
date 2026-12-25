@@ -99,7 +99,7 @@ fn a_later_off_on_another_instrument_keeps_a_press_routed_after_its_own_off() {
     let off = |slot| KeyEvent::Release {
         slot,
         pitch: 60,
-        pad: None,
+        pad_voice: None,
         tile: Some(26),
     };
     let press = KeyEvent::Press(KeyPress {

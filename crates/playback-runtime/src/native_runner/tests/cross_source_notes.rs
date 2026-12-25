@@ -172,16 +172,15 @@ fn a_layer_note_off_releases_another_layers_sampler_tile() {
     let mut runner = two_keys_layers();
     runner.instruments[0].kind = InstrumentType::Sampler;
     runner.instruments[0].sample_assignments = vec![NativePadAssignment {
-        x: 0,
-        y: 2,
-        pad: 2,
+        pad: Pad::of_tile(0, 2),
+        voice: 2,
         level: None,
         tune_semis: 0,
         tune_cents: 0,
     }];
     runner.select_active_layer(1).unwrap();
     let pressed = device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 2 }));
-    let started = tile_hits(&pressed);
+    let started = pad_hits(&pressed);
     assert_eq!(started.len(), 1, "{pressed:?}");
 
     let released = layer_event(
@@ -193,7 +192,7 @@ fn a_layer_note_off_releases_another_layers_sampler_tile() {
 
     assert_eq!(
         pad_releases(&released),
-        [(started[0].voice, started[0].tile)],
+        [(started[0].voice, started[0].pad)],
         "{released:?}"
     );
     assert_eq!(runner.held_keys.held_count(), 0);

@@ -220,17 +220,15 @@ pub(crate) fn sampler_tiles_with_the_same_sample_and_pitch_dedupe_to_one_voice()
     runner.instruments[0].kind = InstrumentType::Sampler;
     runner.instruments[0].sample_assignments = vec![
         NativePadAssignment {
-            x: 2,
-            y: 3,
-            pad: 2,
+            pad: Pad::of_tile(2, 3),
+            voice: 2,
             level: None,
             tune_semis: 0,
             tune_cents: 0,
         },
         NativePadAssignment {
-            x: 4,
-            y: 3,
-            pad: 2,
+            pad: Pad::of_tile(4, 3),
+            voice: 2,
             level: None,
             tune_semis: 0,
             tune_cents: 0,
@@ -264,7 +262,7 @@ pub(crate) fn sampler_tiles_with_the_same_sample_and_pitch_dedupe_to_one_voice()
         .unwrap();
 
     assert!(note_ons(&audio_events(&messages)).is_empty());
-    assert_eq!(tile_hit_ons(&messages), vec![(0, 2)]);
+    assert_eq!(pad_hit_ons(&messages), vec![(0, 2)]);
 }
 
 #[test]

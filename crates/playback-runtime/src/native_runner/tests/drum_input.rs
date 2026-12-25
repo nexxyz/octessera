@@ -158,8 +158,8 @@ fn drum_tiles_stamp_tune_fine_and_level_and_restamping_replaces_or_clears() {
     let mut reloaded = drum_runner();
     reloaded.apply_config_payload(payload).unwrap();
     assert_eq!(
-        reloaded.instruments[0].tile_stamp,
-        NativeTileStamp {
+        reloaded.instruments[0].pad_stamp,
+        NativePadStamp {
             tune_semis: -3,
             tune_cents: 0,
             level: None,
@@ -201,7 +201,7 @@ fn stamped_drum_level_scales_velocity_and_follow_pitch_and_transpose_are_opt_in(
             transpose,
         )
         .sounded(&runner.instruments)
-        .tile_hits()
+        .pad_hits()
     };
     let hit = route(&runner, 5, 64)[0].clone();
     assert_eq!((hit.pitch_cents, hit.velocity), (310, 45));
@@ -245,7 +245,7 @@ fn drum_base_vel_and_the_vel_levels_switch_follow_the_sampler_rule() {
                 0,
             )
             .sounded(&runner.instruments)
-            .tile_hits()[0]
+            .pad_hits()[0]
                 .velocity
         })
     };

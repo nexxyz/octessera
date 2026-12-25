@@ -59,7 +59,7 @@ pub(super) struct ArpPool {
     /// The Custom step it played last, for Assign to mark; a turn of another Mode clears it.
     pub(super) step: Option<usize>,
     scratch: Vec<PatternNote>,
-    /// The (pitch, pad) of each release let go here and of each key a restamp dropped, for the
+    /// The (pitch, pad voice) of each release let go here and of each key a restamp dropped, for the
     /// fuzz to tell a key's own Off from a key lost.
     #[cfg(test)]
     pub(super) let_go_log: Vec<(u8, Option<u8>)>,
@@ -183,15 +183,16 @@ impl ArpPool {
         self.put_back(pattern);
     }
 
-    /// Lets go of the pool's key `pitch` on `pad`, or with no pad on every pad.
-    /// Takes out the keys of `pitch` on `pad`; true when a turn struck one of them.
-    pub(super) fn let_go(&mut self, pitch: u8, pad: Option<u8>) -> bool {
+    /// Lets go of the pool's key `pitch` on `pad_voice`, or with none on every voice.
+    /// Takes out the keys of `pitch` on `pad_voice`; true when a turn struck one of them.
+    pub(super) fn let_go(&mut self, pitch: u8, pad_voice: Option<u8>) -> bool {
         #[cfg(test)]
-        self.let_go_log.push((pitch, pad));
+        self.let_go_log.push((pitch, pad_voice));
         let mut struck = false;
         self.keys.retain(|key| {
             let stays = key.press.pitch != pitch
-                || pad.is_some_and(|pad| key.press.sound.pad() != Some(pad));
+                || pad_voice
+                    .is_some_and(|pad_voice| key.press.sound.pad_voice() != Some(pad_voice));
             struck |= !stays && key.struck;
             stays
         });
@@ -235,7 +236,7 @@ impl ArpPool {
             _ => None,
         };
         let same = |key: &PoolKey| {
-            (key.press.pitch, key.press.sound.pad()) == (press.pitch, press.sound.pad())
+            (key.press.pitch, key.press.sound.pad_voice()) == (press.pitch, press.sound.pad_voice())
         };
         match self.keys.iter_mut().find(|key| same(key)) {
             Some(key) => {

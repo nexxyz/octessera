@@ -87,19 +87,19 @@ fn apply_musical(
             duration_ms,
         } if allow_note_on => engine.note_on(instrument_slot, note, velocity, duration_ms),
         MusicalEvent::NoteOn { .. } => {}
-        MusicalEvent::TileHit {
+        MusicalEvent::PadHit {
             instrument_slot,
             voice,
-            tile,
+            pad,
             pitch_cents,
             velocity,
-        } if allow_note_on => engine.tile_hit(instrument_slot, voice, tile, pitch_cents, velocity),
-        MusicalEvent::TileHit { .. } => {}
+        } if allow_note_on => engine.pad_hit(instrument_slot, voice, pad, pitch_cents, velocity),
+        MusicalEvent::PadHit { .. } => {}
         MusicalEvent::PadRelease {
             instrument_slot,
             voice,
-            tile,
-        } => engine.pad_release(instrument_slot, voice, tile),
+            pad,
+        } => engine.pad_release(instrument_slot, voice, pad),
         MusicalEvent::NoteOff {
             instrument_slot,
             note,

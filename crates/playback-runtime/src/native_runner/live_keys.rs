@@ -32,17 +32,17 @@ pub(super) struct LiveKey {
     pub(super) layer: usize,
     finger: LiveFinger,
     releases: Vec<KeyEvent>,
-    /// The keys its press played, as (slot, pitch, pad), for the fuzz.
+    /// The keys its press played, as (slot, pitch, pad voice), for the fuzz.
     #[cfg(test)]
     sounded: Vec<(u8, u8, Option<u8>)>,
 }
 
 impl LiveKey {
-    /// Whether this key holds `slot`'s key `pitch` on `pad`, as its releases would let it up.
-    pub(super) fn holds(&self, slot: u8, pitch: u8, pad: Option<u8>) -> bool {
+    /// Whether this key holds `slot`'s key `pitch` on `pad_voice`, as its releases would let it up.
+    pub(super) fn holds(&self, slot: u8, pitch: u8, pad_voice: Option<u8>) -> bool {
         self.releases.iter().any(|release| {
-            matches!(release, KeyEvent::Release { slot: s, pitch: p, pad: released, .. }
-                if (*s, *p) == (slot, pitch) && released.is_none_or(|released| pad == Some(released)))
+            matches!(release, KeyEvent::Release { slot: s, pitch: p, pad_voice: released, .. }
+                if (*s, *p) == (slot, pitch) && released.is_none_or(|released| pad_voice == Some(released)))
         })
     }
 }
@@ -158,19 +158,22 @@ impl NativeRunner {
             let tile = usize::from(tile);
             for release in &mut key.releases {
                 if let KeyEvent::Release {
-                    slot, pitch, pad, ..
+                    slot,
+                    pitch,
+                    pad_voice,
+                    ..
                 } = release
                 {
-                    if let Some((to, to_pad)) = renamed(*slot, tile, *pitch, *pad) {
+                    if let Some((to, to_voice)) = renamed(*slot, tile, *pitch, *pad_voice) {
                         *pitch = to;
-                        *pad = pad.and(to_pad);
+                        *pad_voice = pad_voice.and(to_voice);
                     }
                 }
             }
             #[cfg(test)]
-            for (slot, pitch, pad) in &mut key.sounded {
-                if let Some(to) = renamed(*slot, tile, *pitch, *pad) {
-                    (*pitch, *pad) = to;
+            for (slot, pitch, pad_voice) in &mut key.sounded {
+                if let Some(to) = renamed(*slot, tile, *pitch, *pad_voice) {
+                    (*pitch, *pad_voice) = to;
                 }
             }
         }
@@ -268,7 +271,7 @@ impl NativeRunner {
         #[cfg(test)]
         let sounded = down
             .presses()
-            .map(|press| (press.slot, press.pitch, press.sound.pad()))
+            .map(|press| (press.slot, press.pitch, press.sound.pad_voice()))
             .collect();
         self.live_keys.push(LiveKey {
             layer: layer_index,
@@ -310,19 +313,20 @@ impl NativeRunner {
         self.play_through_arp(layer_index, released, self.arp_now())
     }
 
-    /// Whether a live key of `layer_index` pressed `slot`'s key `pitch` on `pad` when it went down.
+    /// Whether a live key of `layer_index` pressed `slot`'s key `pitch` on `pad_voice` when it went down.
     #[cfg(test)]
     pub(super) fn live_key_sounded(
         &self,
         layer_index: usize,
         slot: u8,
         pitch: u8,
-        pad: Option<u8>,
+        pad_voice: Option<u8>,
     ) -> bool {
         self.live_keys.iter().any(|key| {
             key.layer == layer_index
                 && key.sounded.iter().any(|(s, p, on)| {
-                    (*s, *p) == (slot, pitch) && pad.is_none_or(|pad| *on == Some(pad))
+                    (*s, *p) == (slot, pitch)
+                        && pad_voice.is_none_or(|pad_voice| *on == Some(pad_voice))
                 })
         })
     }
@@ -347,7 +351,7 @@ impl NativeRunner {
         let live_keys = std::mem::take(&mut self.live_keys);
         self.keep_arp_keys(|layer, press| {
             live_keys.iter().any(|key| {
-                key.layer == layer && key.holds(press.slot, press.pitch, press.sound.pad())
+                key.layer == layer && key.holds(press.slot, press.pitch, press.sound.pad_voice())
             })
         });
         self.live_keys = live_keys;

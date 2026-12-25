@@ -18,9 +18,8 @@ pub(crate) fn synth_and_sampler_events_route_to_audio_while_midi_routes_to_midi(
         };
         if kind == "sampler" {
             instrument.sample_assignments = vec![NativePadAssignment {
-                x: 0,
-                y: 0,
-                pad: 0,
+                pad: Pad::of_tile(0, 0),
+                voice: 0,
                 level: None,
                 tune_semis: 0,
                 tune_cents: 0,
@@ -45,11 +44,11 @@ pub(crate) fn synth_and_sampler_events_route_to_audio_while_midi_routes_to_midi(
         if kind == "sampler" {
             assert!(routed.audio.is_empty());
             assert!(matches!(
-                routed.tiles.as_slice(),
-                [crate::PadEvent::Hit(crate::TileHit {
+                routed.pads.as_slice(),
+                [crate::PadEvent::Hit(crate::PadHit {
                     instrument_slot: 0,
                     voice: 0,
-                    tile: 0,
+                    pad: 0,
                     velocity: 1..,
                     ..
                 })]

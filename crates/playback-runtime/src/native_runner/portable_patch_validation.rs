@@ -187,12 +187,12 @@ fn validate_midi_drum_assignments(value: &Value, path: &str) -> Result<(), Strin
     let assignments = value
         .as_array()
         .ok_or_else(|| format!("{path} must be an array"))?;
-    for (index, tile) in assignments.iter().enumerate() {
+    for (index, value) in assignments.iter().enumerate() {
         let path = format!("{path}[{index}]");
-        let object = tile
+        let object = value
             .as_object()
             .ok_or_else(|| format!("{path} must be an object"))?;
-        validate_object_keys(tile, &path, MIDI_DRUM_ASSIGNMENT_FIELDS)?;
+        validate_object_keys(value, &path, MIDI_DRUM_ASSIGNMENT_FIELDS)?;
         if object.values().any(|value| value.as_u64().is_none()) {
             return Err(format!("{path} fields must be unsigned integers"));
         }

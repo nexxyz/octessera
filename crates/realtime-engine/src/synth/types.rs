@@ -37,9 +37,9 @@ include!(concat!(
 ));
 
 pub const MAX_CONTROL_EVENTS_PER_CALLBACK: usize = 256;
-/// Largest pitch offset a grid tile may carry: a stamped tile tune and fine plus a followed
+/// Largest pitch offset a pad may carry: its Tune and fine plus a followed
 /// Play Transpose stay well inside four octaves.
-pub const TILE_PITCH_CENTS_LIMIT: i16 = 4_800;
+pub const PAD_PITCH_CENTS_LIMIT: i16 = 4_800;
 /// A Sampler plays its slots 1-8 on plain notes 36-43 (C1..G1), and Send MIDI copies them so.
 pub const SAMPLER_FIRST_NOTE: u8 = 36;
 /// The transport tempo range; tempo-synced engine lengths clamp to it too.
@@ -263,7 +263,7 @@ impl FmConfig {
     }
 }
 
-pub use super::drum_config::{DrumAssignment, DrumConfig, DrumSound, DrumVoiceConfig};
+pub use super::drum_config::{DrumConfig, DrumSound, DrumVoiceConfig};
 pub use super::pluck_config::PluckConfig;
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize)]

@@ -1,26 +1,26 @@
-//! MIDI Drum: an instrument slot whose stamped tiles send MIDI notes instead of sound.
+//! MIDI Drum: an instrument slot whose assigned pads send MIDI notes instead of sound.
 use crate::native_runner::InstrumentType;
 
 use super::grid_assign::GridAssign;
 use super::led_color::LedColor;
-use super::tile_stamp::toggle_tile_stamps;
+use super::pad::Pad;
+use super::pad_stamp::toggle_pad_stamps;
 use super::{MidiDrumDto, NativeInstrumentSlot, NativeRunner, Value};
 use crate::native_menu::{
     NativeMenuMidiDrum, MIDI_DRUM_CHANNELS, MIDI_DRUM_NOTES, MIDI_DRUM_VELOCITIES,
 };
-use platform_core::{MusicalEvent, TileTriggerIntent};
+use platform_core::MusicalEvent;
 use serde_json::json;
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub(crate) struct NativeMidiDrum {
     pub(crate) settings: NativeMenuMidiDrum,
-    pub(super) assignments: Vec<NativeMidiDrumTile>,
+    pub(super) assignments: Vec<NativeMidiDrumPad>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) struct NativeMidiDrumTile {
-    pub(super) x: usize,
-    pub(super) y: usize,
+pub(super) struct NativeMidiDrumPad {
+    pub(super) pad: Pad,
     pub(super) note: u8,
     pub(super) velocity: u8,
 }
@@ -34,14 +34,12 @@ impl NativeMidiDrum {
             "gateMode": settings.gate.mode_wire(),
             "gateMs": settings.gate.ms,
             "gateNote": settings.gate.note,
-            "tileNote": settings.tile_note,
-            "tileVelocity": settings.tile_velocity,
-            "assignments": self.assignments.iter().map(|tile| json!({
-                "x": tile.x,
-                "y": tile.y,
-                "note": tile.note,
-                "velocity": tile.velocity,
-            })).collect::<Vec<_>>(),
+            "tileNote": settings.pad_note,
+            "tileVelocity": settings.pad_velocity,
+            "assignments": self.assignments.iter().map(|assigned| {
+                let (x, y) = assigned.pad.tile();
+                json!({ "x": x, "y": y, "note": assigned.note, "velocity": assigned.velocity })
+            }).collect::<Vec<_>>(),
         })
     }
 
@@ -59,32 +57,30 @@ impl NativeMidiDrum {
             midi_drum.gate_note.as_deref(),
         );
         if let Some(note) = midi_drum.tile_note {
-            settings.tile_note = clamped(note.into(), MIDI_DRUM_NOTES) as u8;
+            settings.pad_note = clamped(note.into(), MIDI_DRUM_NOTES) as u8;
         }
         if let Some(velocity) = midi_drum.tile_velocity {
-            settings.tile_velocity = clamped(velocity.into(), MIDI_DRUM_VELOCITIES) as u8;
+            settings.pad_velocity = clamped(velocity.into(), MIDI_DRUM_VELOCITIES) as u8;
         }
         if let Some(assignments) = &midi_drum.assignments {
             self.assignments = assignments
                 .iter()
-                .filter_map(|tile| {
-                    Some(NativeMidiDrumTile {
-                        x: tile.x?.into(),
-                        y: tile.y?.into(),
-                        note: clamped(tile.note?.into(), MIDI_DRUM_NOTES) as u8,
-                        velocity: clamped(tile.velocity?.into(), MIDI_DRUM_VELOCITIES) as u8,
+                .filter_map(|assigned| {
+                    Some(NativeMidiDrumPad {
+                        pad: Pad::of_tile(assigned.x?.into(), assigned.y?.into()),
+                        note: clamped(assigned.note?.into(), MIDI_DRUM_NOTES) as u8,
+                        velocity: clamped(assigned.velocity?.into(), MIDI_DRUM_VELOCITIES) as u8,
                     })
                 })
                 .collect();
         }
     }
 
-    fn stamp_at(&self, x: usize, y: usize) -> NativeMidiDrumTile {
-        NativeMidiDrumTile {
-            x,
-            y,
-            note: self.settings.tile_note,
-            velocity: self.settings.tile_velocity,
+    fn stamp_on(&self, pad: Pad) -> NativeMidiDrumPad {
+        NativeMidiDrumPad {
+            pad,
+            note: self.settings.pad_note,
+            velocity: self.settings.pad_velocity,
         }
     }
 }
@@ -127,19 +123,19 @@ impl NativeInstrumentSlot {
         enabled.then(|| channel.saturating_sub(1).min(15))
     }
 
-    /// The note an enabled MIDI Drum sends when Link strikes a stamped tile, its length left to
-    /// the Gate as the press lands; unstamped tiles send nothing.
-    pub(super) fn midi_drum_note_on(&self, intent: &TileTriggerIntent) -> Option<MusicalEvent> {
+    /// The note an enabled MIDI Drum sends when Link plays `pad`, its length left to the Gate as
+    /// the press lands; an unassigned pad sends nothing.
+    pub(super) fn midi_drum_note_on(&self, pad: Pad) -> Option<MusicalEvent> {
         let channel = self.midi_output_channel()?;
-        let tile = self
+        let assigned = self
             .midi_drum
             .assignments
             .iter()
-            .find(|tile| (tile.x, tile.y) == (intent.x, intent.y))?;
+            .find(|assigned| assigned.pad == pad)?;
         Some(MusicalEvent::NoteOn {
             channel,
-            note: tile.note,
-            velocity: tile.velocity,
+            note: assigned.note,
+            velocity: assigned.velocity,
             duration_ms: None,
         })
     }
@@ -158,7 +154,7 @@ impl NativeRunner {
         self.grid_assign = Some(GridAssign::MidiDrum { slot });
         self.show_toast(format!(
             "N{} v{}: press tiles to assign",
-            settings.tile_note, settings.tile_velocity
+            settings.pad_note, settings.pad_velocity
         ));
     }
 
@@ -179,10 +175,10 @@ impl NativeRunner {
                 set_clamped(&mut settings.channel, value, MIDI_DRUM_CHANNELS);
             }
             ("midiDrum.tileNote", Some(value)) => {
-                set_clamped(&mut settings.tile_note, value, MIDI_DRUM_NOTES);
+                set_clamped(&mut settings.pad_note, value, MIDI_DRUM_NOTES);
             }
             ("midiDrum.tileVelocity", Some(value)) => {
-                set_clamped(&mut settings.tile_velocity, value, MIDI_DRUM_VELOCITIES);
+                set_clamped(&mut settings.pad_velocity, value, MIDI_DRUM_VELOCITIES);
             }
             _ => return false,
         }
@@ -197,7 +193,7 @@ impl NativeRunner {
         true
     }
 
-    /// Stamps the Note and Tile Vel onto the pressed tile, or with Shift its row and with
+    /// Stamps the Note and velocity onto the pressed pad, or with Shift its row and with
     /// Shift+Fn its column; pressing a line that already carries exactly that stamp clears it.
     pub(super) fn handle_midi_drum_assignment_grid_press(
         &mut self,
@@ -205,39 +201,28 @@ impl NativeRunner {
         x: usize,
         y: usize,
     ) {
-        let (tiles, line) = self.stamp_line_tiles(x, y);
+        let (pads, line) = self.stamp_line_pads(x, y);
         let Some(drum) = self
             .instruments
             .get_mut(slot)
-            .filter(|instrument| instrument.kind == InstrumentType::MidiDrum && !tiles.is_empty())
+            .filter(|instrument| instrument.kind == InstrumentType::MidiDrum && !pads.is_empty())
             .map(|instrument| &mut instrument.midi_drum)
         else {
             return;
         };
         let settings = drum.settings;
-        let stamped = |x, y| NativeMidiDrumTile {
-            x,
-            y,
-            note: settings.tile_note,
-            velocity: settings.tile_velocity,
-        };
-        let clear = toggle_tile_stamps(
-            &mut drum.assignments,
-            &tiles,
-            |tile| Some((tile.x, tile.y)),
-            |tile, x, y| *tile == stamped(x, y),
-            stamped,
-        );
+        let stamped = pads.iter().map(|pad| drum.stamp_on(*pad)).collect();
+        let clear = toggle_pad_stamps(&mut drum.assignments, stamped, |assigned| assigned.pad);
         self.show_stamp_toast(
             clear,
             line,
             None,
-            format!("N{} v{}", settings.tile_note, settings.tile_velocity),
+            format!("N{} v{}", settings.pad_note, settings.pad_velocity),
         );
         self.mark_config_dirty();
     }
 
-    /// Tiles with the current stamp light white, other stamped tiles dim, empty tiles stay dark.
+    /// Pads with the current stamp light white, other assigned pads dim, empty pads stay dark.
     pub(super) fn apply_midi_drum_assignment_overlay(&self, slot: usize, leds: &mut [LedColor]) {
         self.fill_leds(leds, LedColor::BLACK);
         let Some(drum) = self
@@ -247,13 +232,13 @@ impl NativeRunner {
         else {
             return;
         };
-        for tile in &drum.assignments {
-            let color = if *tile == drum.stamp_at(tile.x, tile.y) {
+        for assigned in &drum.assignments {
+            let color = if *assigned == drum.stamp_on(assigned.pad) {
                 LedColor::WHITE
             } else {
                 LedColor::WHITE.dim(3)
             };
-            self.set_display_led(leds, tile.x, tile.y, color);
+            self.set_pad_led(leds, assigned.pad, color);
         }
     }
 }

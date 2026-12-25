@@ -234,7 +234,7 @@ fn render(slot: &Value, voice: Option<u8>) -> Vec<f32> {
         let mut slots = vec![SampleSlotConfig::default(); SAMPLE_SLOTS_PER_INSTRUMENT];
         slots[0].buffer = Some(held_sample());
         let _ = engine.set_sample_bank(0, normalized.active_sample().unwrap().bank(slots));
-        engine.tile_hit(0, 0, 0, 0, 110);
+        engine.pad_hit(0, 0, 0, 0, 110);
         release_at = Some(note_frames * 2);
     } else {
         let config: InstrumentSlotConfig = serde_json::from_value(slot.clone()).unwrap();
@@ -244,7 +244,7 @@ fn render(slot: &Value, voice: Option<u8>) -> Vec<f32> {
             None,
         );
         match voice {
-            Some(voice) => engine.tile_hit(0, voice, voice, 0, 110),
+            Some(voice) => engine.pad_hit(0, voice, voice, 0, 110),
             None => engine.note_on(0, NOTE, 110, NOTE_MS),
         }
     }

@@ -1,18 +1,19 @@
 use super::held_keys::{KeyEvent, Sound};
+use super::pad::Pad;
 use super::pad_assignment::NativePadAssignment;
 use super::tick_keys::drop_presses;
-use super::{NativeRunner, NativeTileStamp, GRID_HEIGHT, GRID_WIDTH};
+use super::{NativePadStamp, NativeRunner, GRID_HEIGHT, GRID_WIDTH};
 use crate::native_runner::InstrumentType;
 use std::sync::Arc;
 
 impl NativeRunner {
-    pub(super) fn fast_tile_stamp_key(&mut self, slot: usize, key: &str, field: &str) -> bool {
+    pub(super) fn fast_pad_stamp_key(&mut self, slot: usize, key: &str, field: &str) -> bool {
         let number = self.menu.number_for_key(key);
         let level = self.menu.value_for_key(key);
         let Some(stamp) = self
             .instruments
             .get_mut(slot)
-            .map(|instrument| &mut instrument.tile_stamp)
+            .map(|instrument| &mut instrument.pad_stamp)
         else {
             return false;
         };
@@ -64,57 +65,57 @@ impl NativeRunner {
         true
     }
 
-    pub(super) fn tile_stamp(&self, slot: usize) -> NativeTileStamp {
+    pub(super) fn pad_stamp(&self, slot: usize) -> NativePadStamp {
         self.instruments
             .get(slot)
-            .map(|instrument| instrument.tile_stamp.clone())
+            .map(|instrument| instrument.pad_stamp.clone())
             .unwrap_or_default()
     }
 
-    /// The sample pad each tile of a Drum or Sampler `slot` is stamped with, by tile index.
-    pub(super) fn tile_pads(&self, slot: usize) -> [Option<u8>; GRID_WIDTH * GRID_HEIGHT] {
-        let mut pads = [None; GRID_WIDTH * GRID_HEIGHT];
+    /// The sample slot or kit voice each pad of a Drum or Sampler `slot` plays, by pad index.
+    pub(super) fn pad_voices(&self, slot: usize) -> [Option<u8>; GRID_WIDTH * GRID_HEIGHT] {
+        let mut voices = [None; GRID_WIDTH * GRID_HEIGHT];
         let Some(instrument) = self.instruments.get(slot) else {
-            return pads;
+            return voices;
         };
         for assignment in instrument.pad_assignments() {
-            pads[assignment.y * GRID_WIDTH + assignment.x] = Some(assignment.pad as u8);
+            voices[assignment.pad.index()] = Some(assignment.voice as u8);
         }
-        pads
+        voices
     }
 
-    /// A tile restamped to another pad, or cleared, no longer releases its old pad, so the keys
-    /// `slot` holds on that old pad end now, and every press of the old pad still waiting for a
-    /// Delay and every Arp turn on it go, whatever tile queued them: they could otherwise
-    /// sound on a pad no release names any more.
+    /// A pad assigned another voice, or cleared, no longer releases its old voice, so the keys
+    /// `slot` holds on that old voice end now, and every press of it still waiting for a Delay
+    /// and every Arp turn on it go, whatever pad queued them: they could otherwise sound on a
+    /// voice no release names any more.
     fn release_restamped_pads(&mut self, slot: usize, before: &[Option<u8>]) {
-        let after = self.tile_pads(slot);
-        let old_pads = before
+        let after = self.pad_voices(slot);
+        let old_voices = before
             .iter()
             .zip(&after)
             .filter(|(before, after)| before.is_some() && before != after)
             .filter_map(|(before, _)| *before)
-            .fold(0_u16, |pads, pad| pads | 1 << pad);
-        let on_old_pad = |sound: &Sound| {
+            .fold(0_u16, |voices, voice| voices | 1 << voice);
+        let on_old_voice = |sound: &Sound| {
             matches!(sound, Sound::Drum(hit) | Sound::Sample(hit)
-                if usize::from(hit.instrument_slot) == slot && old_pads & (1 << hit.voice) != 0)
+                if usize::from(hit.instrument_slot) == slot && old_voices & (1 << hit.voice) != 0)
         };
         for queue in &mut self.delayed_link_events {
             for entry in queue.iter_mut() {
                 drop_presses(
                     &mut entry.events.keys,
-                    |event| matches!(event, KeyEvent::Press(press) if on_old_pad(&press.sound)),
+                    |event| matches!(event, KeyEvent::Press(press) if on_old_voice(&press.sound)),
                 );
             }
             queue.retain(|entry| !entry.events.is_empty());
         }
-        self.drop_arp_notes(|press| on_old_pad(&press.sound));
+        self.drop_arp_notes(|press| on_old_voice(&press.sound));
         let Ok(slot) = u8::try_from(slot) else {
             return;
         };
         let mut released = super::modulation::RoutedMusicalEvents::default();
-        for pad in (0..8).filter(|pad| old_pads & (1 << pad) != 0) {
-            self.held_keys.release_pad(slot, pad, &mut released);
+        for voice in (0..8).filter(|voice| old_voices & (1 << voice) != 0) {
+            self.held_keys.release_pad_voice(slot, voice, &mut released);
         }
         self.pending_note_offs.extend(released);
     }
@@ -126,8 +127,8 @@ impl NativeRunner {
         x: usize,
         y: usize,
     ) {
-        let before = self.tile_pads(slot);
-        self.stamp_sample_tiles(slot, sample_slot, x, y);
+        let before = self.pad_voices(slot);
+        self.stamp_sample_pads(slot, sample_slot, x, y);
         self.release_restamped_pads(slot, &before);
     }
 
@@ -138,12 +139,12 @@ impl NativeRunner {
         x: usize,
         y: usize,
     ) {
-        let before = self.tile_pads(slot);
-        self.stamp_drum_tiles(slot, voice, x, y);
+        let before = self.pad_voices(slot);
+        self.stamp_drum_pads(slot, voice, x, y);
         self.release_restamped_pads(slot, &before);
     }
 
-    fn stamp_sample_tiles(&mut self, slot: usize, sample_slot: usize, x: usize, y: usize) {
+    fn stamp_sample_pads(&mut self, slot: usize, sample_slot: usize, x: usize, y: usize) {
         let Some(levels_enabled) = self
             .instruments
             .get(slot)
@@ -151,17 +152,16 @@ impl NativeRunner {
         else {
             return;
         };
-        let mut stamp = self.tile_stamp(slot);
+        let mut stamp = self.pad_stamp(slot);
         stamp.level = stamp.level.filter(|_| levels_enabled);
-        let (tiles, line) = self.stamp_line_tiles(x, y);
-        let Some(instrument) = self.instruments.get_mut(slot).filter(|_| !tiles.is_empty()) else {
+        let (pads, line) = self.stamp_line_pads(x, y);
+        let Some(instrument) = self.instruments.get_mut(slot).filter(|_| !pads.is_empty()) else {
             return;
         };
         let clear = toggle_pad_stamps(
             &mut instrument.sample_assignments,
-            &tiles,
-            sample_slot,
-            &stamp,
+            stamp_pads(pads, sample_slot, &stamp),
+            |assigned| assigned.pad,
         );
         self.show_stamp_toast(
             clear,
@@ -172,26 +172,25 @@ impl NativeRunner {
         self.mark_config_dirty();
     }
 
-    fn stamp_drum_tiles(&mut self, slot: usize, voice: u8, x: usize, y: usize) {
-        let mut stamp = self.tile_stamp(slot);
+    fn stamp_drum_pads(&mut self, slot: usize, voice: u8, x: usize, y: usize) {
+        let mut stamp = self.pad_stamp(slot);
         let levels_enabled = self
             .instruments
             .get(slot)
             .is_some_and(|instrument| instrument.drum_pads.velocity_levels_enabled);
         stamp.level = stamp.level.filter(|_| levels_enabled);
-        let (tiles, line) = self.stamp_line_tiles(x, y);
+        let (pads, line) = self.stamp_line_pads(x, y);
         let Some(instrument) = self
             .instruments
             .get_mut(slot)
-            .filter(|instrument| instrument.kind == InstrumentType::Drum && !tiles.is_empty())
+            .filter(|instrument| instrument.kind == InstrumentType::Drum && !pads.is_empty())
         else {
             return;
         };
         let clear = toggle_pad_stamps(
             &mut Arc::make_mut(&mut instrument.drum_pads).assignments,
-            &tiles,
-            usize::from(voice),
-            &stamp,
+            stamp_pads(pads, usize::from(voice), &stamp),
+            |assigned| assigned.pad,
         );
         self.show_stamp_toast(
             clear,
@@ -202,93 +201,47 @@ impl NativeRunner {
         self.mark_config_dirty();
     }
 
-    /// The tiles a press stamps and, for a whole row or column, that line's toast word.
-    pub(super) fn stamp_line_tiles(
-        &self,
-        x: usize,
-        y: usize,
-    ) -> (Vec<(usize, usize)>, Option<&'static str>) {
-        if x >= GRID_WIDTH || y >= GRID_HEIGHT {
-            (Vec::new(), None)
-        } else if self.display.ui.combined_modifier_held {
-            ((0..GRID_HEIGHT).map(|row| (x, row)).collect(), Some("col"))
-        } else if self.display.ui.shift_held {
-            (
-                (0..GRID_WIDTH).map(|column| (column, y)).collect(),
-                Some("row"),
-            )
-        } else {
-            (vec![(x, y)], None)
-        }
-    }
-
-    /// A line toast names the line instead of the slot, so `row -24 +100c Base` still fits.
-    pub(super) fn show_stamp_toast(
-        &mut self,
-        cleared: bool,
-        line: Option<&str>,
-        slot: Option<String>,
-        stamp: String,
-    ) {
-        let message = if cleared {
-            line.map_or_else(|| "Cleared".into(), |line| format!("Cleared {line}"))
-        } else {
-            match line.map(str::to_owned).or(slot) {
-                Some(target) => format!("{target} {stamp}"),
-                None => stamp,
-            }
-        };
-        self.show_toast(message);
+    /// The pads a press stamps, as `stamp_line_tiles` has their tiles.
+    pub(super) fn stamp_line_pads(&self, x: usize, y: usize) -> (Vec<Pad>, Option<&'static str>) {
+        let (tiles, line) = self.stamp_line_tiles(x, y);
+        let pads = tiles.into_iter().map(|(x, y)| Pad::of_tile(x, y));
+        (pads.collect(), line)
     }
 }
 
-/// Clears the pressed tiles when each already carries the stamp, else replaces them with it;
+/// Clears the pads of `stamped` when each already carries its stamp, else assigns them these;
 /// returns whether the press cleared.
-pub(super) fn toggle_tile_stamps<T>(
+pub(super) fn toggle_pad_stamps<T: PartialEq>(
     assignments: &mut Vec<T>,
-    tiles: &[(usize, usize)],
-    tile_of: impl Fn(&T) -> Option<(usize, usize)>,
-    carries_stamp: impl Fn(&T, usize, usize) -> bool,
-    stamped: impl Fn(usize, usize) -> T,
+    stamped: Vec<T>,
+    pad_of: impl Fn(&T) -> Pad,
 ) -> bool {
-    let clear = tiles.iter().all(|&(x, y)| {
-        assignments
+    let clear = stamped.iter().all(|stamp| assignments.contains(stamp));
+    assignments.retain(|assigned| {
+        !stamped
             .iter()
-            .any(|assignment| carries_stamp(assignment, x, y))
+            .any(|stamp| pad_of(stamp) == pad_of(assigned))
     });
-    assignments.retain(|assignment| !tile_of(assignment).is_some_and(|tile| tiles.contains(&tile)));
     if !clear {
-        assignments.extend(tiles.iter().map(|&(x, y)| stamped(x, y)));
+        assignments.extend(stamped);
     }
     clear
 }
 
-/// Assigns `pad` to `tiles` with `stamp`'s values, or clears them when each already carries it;
-/// true when it cleared them.
-fn toggle_pad_stamps(
-    assignments: &mut Vec<NativePadAssignment>,
-    tiles: &[(usize, usize)],
-    pad: usize,
-    stamp: &NativeTileStamp,
-) -> bool {
-    let stamped = |x: usize, y: usize| NativePadAssignment {
-        x,
-        y,
-        pad,
-        level: stamp.level.clone(),
-        tune_semis: stamp.tune_semis,
-        tune_cents: stamp.tune_cents,
-    };
-    toggle_tile_stamps(
-        assignments,
-        tiles,
-        |assignment| Some((assignment.x, assignment.y)),
-        |assignment, x, y| *assignment == stamped(x, y),
-        stamped,
-    )
+/// `voice` on each of `pads`, with `stamp`'s values.
+fn stamp_pads(pads: Vec<Pad>, voice: usize, stamp: &NativePadStamp) -> Vec<NativePadAssignment> {
+    pads.into_iter()
+        .map(|pad| NativePadAssignment {
+            pad,
+            voice,
+            level: stamp.level.clone(),
+            tune_semis: stamp.tune_semis,
+            tune_cents: stamp.tune_cents,
+        })
+        .collect()
 }
 
-fn tune_stamp_text(stamp: &NativeTileStamp, level: Option<&str>) -> String {
+fn tune_stamp_text(stamp: &NativePadStamp, level: Option<&str>) -> String {
     let level = level_toast_name(level);
     format!("{:+} {:+}c {level}", stamp.tune_semis, stamp.tune_cents)
 }

@@ -292,7 +292,7 @@ fn looping_voices_render_without_allocating() {
     banks.resize(INSTRUMENT_SLOT_COUNT, SampleBankConfig::default());
     let mut engine = sampler_engine(banks);
     engine.note_on(0, 36, 100, 1_000);
-    engine.tile_hit(0, 1, 3, 700, 100);
+    engine.pad_hit(0, 1, 3, 700, 100);
     let mut left = Vec::with_capacity(128);
     let mut right = Vec::with_capacity(128);
     let mut out = Vec::with_capacity(256);

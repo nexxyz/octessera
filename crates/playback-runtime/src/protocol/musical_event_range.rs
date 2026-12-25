@@ -1,9 +1,9 @@
 use super::{
-    PadEvent, RuntimeAdapterError, RuntimeErrorCode, RuntimeErrorDomain, RuntimeErrorFacts,
-    RuntimeOperation, TileHit,
+    PadEvent, PadHit, RuntimeAdapterError, RuntimeErrorCode, RuntimeErrorDomain, RuntimeErrorFacts,
+    RuntimeOperation,
 };
 use platform_core::MusicalEvent;
-use realtime_engine::synth::{EngineEvent, INSTRUMENT_SLOT_COUNT, TILE_PITCH_CENTS_LIMIT};
+use realtime_engine::synth::{EngineEvent, INSTRUMENT_SLOT_COUNT, PAD_PITCH_CENTS_LIMIT};
 use std::time::Instant;
 
 pub(crate) const MIN_NOTE_DURATION_MS: u32 = 10;
@@ -77,35 +77,35 @@ impl PadEvent {
     /// the engine's ranges.
     pub fn engine_event(&self, at: Option<Instant>) -> Result<EngineEvent, RuntimeAdapterError> {
         let (event, in_range) = match *self {
-            Self::Hit(TileHit {
+            Self::Hit(PadHit {
                 instrument_slot,
                 voice,
-                tile,
+                pad,
                 pitch_cents,
                 velocity,
                 midi_note: _,
             }) => (
-                EngineEvent::TileHit {
+                EngineEvent::PadHit {
                     instrument_slot,
                     voice,
-                    tile,
+                    pad,
                     pitch_cents,
                     velocity,
                     at,
                 },
                 is_pad(instrument_slot, voice)
-                    && (-TILE_PITCH_CENTS_LIMIT..=TILE_PITCH_CENTS_LIMIT).contains(&pitch_cents)
+                    && (-PAD_PITCH_CENTS_LIMIT..=PAD_PITCH_CENTS_LIMIT).contains(&pitch_cents)
                     && (1..=127).contains(&velocity),
             ),
             Self::Release {
                 instrument_slot,
                 voice,
-                tile,
+                pad,
             } => (
                 EngineEvent::PadRelease {
                     instrument_slot,
                     voice,
-                    tile,
+                    pad,
                     at,
                 },
                 is_pad(instrument_slot, voice),
@@ -116,7 +116,7 @@ impl PadEvent {
                 RuntimeErrorDomain::Audio,
                 RuntimeErrorCode::InvalidPayload,
                 RuntimeOperation::MusicalEvent,
-                Some("invalid tile event slot, voice, pitch, or velocity".into()),
+                Some("invalid pad event slot, voice, pitch, or velocity".into()),
             )));
         }
         Ok(event)

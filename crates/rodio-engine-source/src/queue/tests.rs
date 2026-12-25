@@ -43,10 +43,10 @@ fn distinct_drum_hits_stay_ordered_in_musical_fifo_and_not_latest_cells() {
     let (sender, mut receiver) = event_queue();
     for (voice, pitch_cents) in [(0, -2400), (2, 1250)] {
         sender
-            .send(EngineEvent::TileHit {
+            .send(EngineEvent::PadHit {
                 instrument_slot: 3,
                 voice,
-                tile: voice,
+                pad: voice,
                 pitch_cents,
                 velocity: 100,
                 at: None,
@@ -55,9 +55,9 @@ fn distinct_drum_hits_stay_ordered_in_musical_fifo_and_not_latest_cells() {
     }
     for (voice, pitch_cents) in [(0, -2400), (2, 1250)] {
         assert!(matches!(receiver.try_recv().unwrap(),
-            EngineEvent::TileHit { instrument_slot: 3, voice: actual_voice, tile: actual_tile,
+            EngineEvent::PadHit { instrument_slot: 3, voice: actual_voice, pad: actual_pad,
                 pitch_cents: actual_pitch, velocity: 100, .. }
-            if actual_voice == voice && actual_tile == voice && actual_pitch == pitch_cents));
+            if actual_voice == voice && actual_pad == voice && actual_pitch == pitch_cents));
     }
     assert!(receiver.take_latest_candidate().is_none());
 }
@@ -95,7 +95,7 @@ fn musical_fifo_is_exact_under_latest_flood() {
 }
 
 #[test]
-fn a_musical_queue_full_of_note_ons_still_takes_note_offs_and_tile_releases() {
+fn a_musical_queue_full_of_note_ons_still_takes_note_offs_and_pad_releases() {
     let (sender, mut receiver) = event_queue();
     let note_on = |note| EngineEvent::NoteOn {
         instrument_slot: 0,
@@ -113,10 +113,10 @@ fn a_musical_queue_full_of_note_ons_still_takes_note_offs_and_tile_releases() {
     ));
     assert!(matches!(
         sender
-            .send(EngineEvent::TileHit {
+            .send(EngineEvent::PadHit {
                 instrument_slot: 1,
                 voice: 0,
-                tile: 3,
+                pad: 3,
                 pitch_cents: 0,
                 velocity: 100,
                 at: None,
@@ -138,7 +138,7 @@ fn a_musical_queue_full_of_note_ons_still_takes_note_offs_and_tile_releases() {
         .send(EngineEvent::PadRelease {
             instrument_slot: 1,
             voice: 0,
-            tile: 3,
+            pad: 3,
             at: None,
         })
         .unwrap();
@@ -205,7 +205,7 @@ fn panic_is_prioritized_and_cancels_older_musical_events() {
 }
 
 /// The rule playback-runtime's tests model the engine with (`engine_messages_after_silences`):
-/// of the musical events the audio thread has not taken yet, a note, a tile hit and a CC alike,
+/// of the musical events the audio thread has not taken yet, a note, a pad hit and a CC alike,
 /// only those sent after the last AllNotesOff are played.
 #[test]
 fn only_musical_events_sent_after_the_last_all_notes_off_are_played() {
@@ -227,10 +227,10 @@ fn only_musical_events_sent_after_the_last_all_notes_off_are_played() {
         value,
         at: None,
     };
-    let hit = |velocity| EngineEvent::TileHit {
+    let hit = |velocity| EngineEvent::PadHit {
         instrument_slot: 1,
         voice: 0,
-        tile: 3,
+        pad: 3,
         pitch_cents: 0,
         velocity,
         at: None,
@@ -238,7 +238,7 @@ fn only_musical_events_sent_after_the_last_all_notes_off_are_played() {
     let release = EngineEvent::PadRelease {
         instrument_slot: 1,
         voice: 0,
-        tile: 3,
+        pad: 3,
         at: None,
     };
     let (sender, mut receiver) = event_queue();
@@ -261,7 +261,7 @@ fn only_musical_events_sent_after_the_last_all_notes_off_are_played() {
                 EngineEvent::AllNotesOff,
                 EngineEvent::NoteOff { note: 62, .. },
                 EngineEvent::Cc { value: 30, .. },
-                EngineEvent::TileHit { velocity: 90, .. },
+                EngineEvent::PadHit { velocity: 90, .. },
             ]
         ),
         "{} events played",

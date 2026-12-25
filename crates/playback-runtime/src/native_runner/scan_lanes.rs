@@ -2,7 +2,7 @@
 //! section on a column scan, a column on a row scan) and instrument: a note-on from the lane
 //! first ends the lane's last note, and a note-off ends that last note rather than the pitch of
 //! the tile it fires on. The lane remembers the pitch and the tile that started its last note, so
-//! the release names that note's own pitch and sample pad; it is the lane's only memory, and
+//! the release names that note's own pitch and pad voice; it is the lane's only memory, and
 //! every drain forgets it.
 
 use super::{

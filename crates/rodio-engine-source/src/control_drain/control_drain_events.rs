@@ -168,7 +168,7 @@ impl<'a> ControlDrain<'a> {
             | EngineEvent::SetGlobalFxParam { .. }
             | EngineEvent::MomentaryFxUpdate(_)
             | EngineEvent::NoteOn { .. }
-            | EngineEvent::TileHit { .. }
+            | EngineEvent::PadHit { .. }
             | EngineEvent::PadRelease { .. }
             | EngineEvent::NoteOff { .. }
             | EngineEvent::Cc { .. }

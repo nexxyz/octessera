@@ -380,9 +380,9 @@ impl NativeRunner {
                 events: events.midi,
             });
         }
-        if !events.tiles.is_empty() {
+        if !events.pads.is_empty() {
             out.push(RunnerMessage::PadEvents {
-                events: events.tiles,
+                events: events.pads,
             });
         }
     }

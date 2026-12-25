@@ -72,7 +72,7 @@ impl SynthEngine {
         }
     }
 
-    /// A slot changing type forgets its chord: a Synth remembers MIDI notes, a Sampler tile
+    /// A slot changing type forgets its chord: a Synth remembers MIDI notes, a Sampler pad
     /// pitches around 0, so an old chord would start the new type's notes far off.
     pub(super) fn forget_slot_glide_chord(&mut self, slot: usize) {
         self.voicing[slot].chords = GlideChords::default();

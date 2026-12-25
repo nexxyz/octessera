@@ -132,7 +132,7 @@ fn a_drain_a_step_left_lands_at_the_time_of_the_hit_it_lands_with() {
         keys: vec![KeyEvent::Release {
             slot: 0,
             pitch: 64,
-            pad: None,
+            pad_voice: None,
             tile: None,
         }],
         ..RoutedMusicalEvents::default()

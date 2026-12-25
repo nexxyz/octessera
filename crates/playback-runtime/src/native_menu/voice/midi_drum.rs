@@ -52,7 +52,7 @@ pub(super) fn midi_drum_group(config: &InstrumentMenuConfig<'_>, prefix: &str) -
             number_item(
                 "Note",
                 format!("{prefix}.midiDrum.tileNote"),
-                i32::from(drum.tile_note),
+                i32::from(drum.pad_note),
                 i32::from(MIDI_DRUM_NOTES.0),
                 i32::from(MIDI_DRUM_NOTES.1),
                 1,
@@ -60,7 +60,7 @@ pub(super) fn midi_drum_group(config: &InstrumentMenuConfig<'_>, prefix: &str) -
             number_item(
                 "Tile Vel",
                 format!("{prefix}.midiDrum.tileVelocity"),
-                i32::from(drum.tile_velocity),
+                i32::from(drum.pad_velocity),
                 i32::from(MIDI_DRUM_VELOCITIES.0),
                 i32::from(MIDI_DRUM_VELOCITIES.1),
                 1,

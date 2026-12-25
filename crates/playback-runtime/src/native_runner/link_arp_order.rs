@@ -1,6 +1,6 @@
 //! The order an Arp pool plays its keys in: each key with its Octaves copies up to note 127, as
 //! the Arp Mode orders them, one turn at a time. A struck key (Drum, Sampler, MIDI Drum) takes no
-//! Octaves copies, and its pads order by pad, then pitch.
+//! Octaves copies, and its pads order by voice, then pitch.
 
 use super::held_keys::{KeyPress, Sound};
 use super::link_arp_pool::PoolKey;
@@ -14,7 +14,7 @@ pub(super) struct PatternNote {
     pub(super) shift: i8,
 }
 
-/// A note as it stays the same while keys join and leave: its key's pitch and pad, and shift.
+/// A note as it stays the same while keys join and leave: its key's pitch and pad voice, and shift.
 pub(super) type NoteId = (u8, Option<u8>, i8);
 
 /// How one pass of a pool's pattern goes: the Mode, Octaves, the pass's Rotating step and its
@@ -119,7 +119,7 @@ impl Pattern {
     pub(super) fn id_at(&self, keys: &[PoolKey], place: usize) -> Option<NoteId> {
         let note = self.turn(place).first()?;
         let press = &keys[note.key].press;
-        Some((press.pitch, press.sound.pad(), note.shift))
+        Some((press.pitch, press.sound.pad_voice(), note.shift))
     }
 
     /// Where the note turn `place` starts with sorts, as `rank` has it.
@@ -140,7 +140,7 @@ impl Pattern {
     }
 }
 
-/// Where a key sorts: a pitched one by its note, a pad by pad, then pitch, above every note.
+/// Where a key sorts: a pitched one by its note, a pad by its voice, then pitch, above every note.
 pub(super) fn order_of(press: &KeyPress) -> u16 {
     match &press.sound {
         Sound::Audio { note, .. } | Sound::Midi { note, .. } => u16::from(*note),

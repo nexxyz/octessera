@@ -41,7 +41,7 @@ pub(super) fn holders(runner: &NativeRunner) -> Holders {
     for slot in 0..INSTRUMENT_COUNT as u8 {
         for (pitch, sound, holds, ..) in runner.held_keys.keys_of(slot) {
             if holds {
-                let key = (slot, pitch, sound.pad());
+                let key = (slot, pitch, sound.pad_voice());
                 holders
                     .entry(super::voice_name(&sound))
                     .or_default()
@@ -143,7 +143,7 @@ impl Sinks {
                         match event {
                             PadEvent::Hit(hit) => {
                                 let slot = hit.instrument_slot;
-                                let voice = format!("t{slot}.{}.{}", hit.voice, hit.tile);
+                                let voice = format!("t{slot}.{}.{}", hit.voice, hit.pad);
                                 let holds = holds_keys_on(runner, slot);
                                 born.start(&voice, holds);
                                 self.start(&voice, holds, kind_of(runner, slot));
@@ -152,9 +152,9 @@ impl Sinks {
                             PadEvent::Release {
                                 instrument_slot,
                                 voice,
-                                tile,
+                                pad,
                             } => {
-                                let voice = format!("t{instrument_slot}.{voice}.{tile}");
+                                let voice = format!("t{instrument_slot}.{voice}.{pad}");
                                 self.end(&voice, at, &mut born);
                                 words.push(format!("{voice}.off"));
                             }

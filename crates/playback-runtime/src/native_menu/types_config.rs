@@ -161,9 +161,9 @@ pub struct NativeFadersConfig {
     pub tile_target: Option<NativeParamBindingSpec>,
 }
 
-/// What Assign stamps onto grid tiles, as shown in the Sampler and Drum menus.
+/// What Assign stamps onto pads, as shown in the Sampler and Drum menus.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct NativeMenuTileStamp {
+pub struct NativeMenuPadStamp {
     pub tune_semis: i8,
     pub tune_cents: i8,
     pub level_index: usize,
@@ -249,8 +249,8 @@ pub struct NativeMenuMidiDrum {
     pub enabled: bool,
     pub channel: u8,
     pub gate: NativeMenuNoteGate,
-    pub tile_note: u8,
-    pub tile_velocity: u8,
+    pub pad_note: u8,
+    pub pad_velocity: u8,
 }
 
 /// The MIDI Drum ranges its rows, their edits, and loaded patches share.
@@ -267,8 +267,8 @@ impl Default for NativeMenuMidiDrum {
                 ms: 100,
                 ..NativeMenuNoteGate::default()
             },
-            tile_note: 36,
-            tile_velocity: 100,
+            pad_note: 36,
+            pad_velocity: 100,
         }
     }
 }
@@ -297,4 +297,4 @@ impl Default for NativeMenuNoteGate {
     }
 }
 
-pub const TILE_STAMP_LEVELS: [&str; 4] = ["Base", "High", "Medium", "Low"];
+pub const PAD_STAMP_LEVELS: [&str; 4] = ["Base", "High", "Medium", "Low"];

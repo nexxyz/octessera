@@ -188,19 +188,9 @@ impl<'de> Deserialize<'de> for DrumVoiceConfig {
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
-pub struct DrumAssignment {
-    pub x: u8,
-    pub y: u8,
-    pub voice: u8,
-    #[serde(rename = "tuneSemis", default, skip_serializing_if = "Option::is_none")]
-    pub tune_semis: Option<i8>,
-}
-
-#[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(default)]
 pub struct DrumConfig {
     pub voices: [DrumVoiceConfig; 8],
-    pub assignments: Vec<DrumAssignment>,
     pub amp: AmpConfig,
     #[serde(rename = "ampEnv")]
     pub amp_env: EnvConfig,
@@ -214,7 +204,6 @@ impl Default for DrumConfig {
         let synth = default_synth_config();
         Self {
             voices: DrumSound::ALL.map(DrumSound::default_voice),
-            assignments: Vec::new(),
             amp: synth.amp,
             amp_env: EnvConfig {
                 attack_ms: 0.0,
@@ -280,25 +269,8 @@ impl DrumConfig {
             self.filter_env.sustain_pct,
             self.filter_env.release_ms,
         ];
-        if values.iter().any(|value| !value.is_finite()) || self.assignments.len() > 64 {
+        if values.iter().any(|value| !value.is_finite()) {
             return Err("invalid Drum parameter value".into());
-        }
-        let mut occupied = [false; 64];
-        for assignment in &self.assignments {
-            if assignment.x >= 8
-                || assignment.y >= 8
-                || assignment.voice >= 8
-                || assignment
-                    .tune_semis
-                    .is_some_and(|tune| !(-24..=24).contains(&tune))
-            {
-                return Err("invalid Drum tile assignment".into());
-            }
-            let index = usize::from(assignment.y) * 8 + usize::from(assignment.x);
-            if occupied[index] {
-                return Err("duplicate Drum tile assignment".into());
-            }
-            occupied[index] = true;
         }
         Ok(())
     }

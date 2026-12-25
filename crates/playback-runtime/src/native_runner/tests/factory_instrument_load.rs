@@ -139,9 +139,8 @@ fn custom_names_and_inactive_type_blocks_survive_factory_loads_and_portable_roun
     Arc::make_mut(&mut slot.pluck_config)["brightnessPct"] = json!(1);
     Arc::make_mut(&mut slot.synth_config)["osc1"]["levelPct"] = json!(4);
     slot.sample_assignments.push(NativePadAssignment {
-        x: 3,
-        y: 0,
-        pad: 7,
+        pad: Pad::of_tile(3, 0),
+        voice: 7,
         level: Some("high".into()),
         tune_semis: 0,
         tune_cents: 0,

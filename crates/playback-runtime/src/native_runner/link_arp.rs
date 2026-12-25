@@ -56,12 +56,15 @@ impl NativeRunner {
         let struck = self.struck_keys();
         for release in releases {
             if let KeyEvent::Release {
-                slot, pitch, pad, ..
+                slot,
+                pitch,
+                pad_voice,
+                ..
             } = release
             {
                 if let Some(pool) = self.link_arp.pools[layer_index].get_mut(usize::from(*slot)) {
                     let pass = pool.pass_notes(&arp, struck);
-                    pool.let_go(*pitch, *pad);
+                    pool.let_go(*pitch, *pad_voice);
                     if let Some(pass) = pass {
                         pool.follow(pass, &arp, struck);
                     }
@@ -116,7 +119,7 @@ impl NativeRunner {
                 #[cfg(test)]
                 for key in pool.keys.iter().filter(|key| drops(&key.press)) {
                     pool.dropped_log
-                        .push((key.press.pitch, key.press.sound.pad()));
+                        .push((key.press.pitch, key.press.sound.pad_voice()));
                 }
                 let pass = pool.pass_notes(&arp, struck);
                 pool.keys.retain(|key| !drops(&key.press));
@@ -234,11 +237,14 @@ impl NativeRunner {
                     }
                 }
                 KeyEvent::Release {
-                    slot, pitch, pad, ..
+                    slot,
+                    pitch,
+                    pad_voice,
+                    ..
                 } => {
                     let was_struck = pools
                         .get_mut(usize::from(slot))
-                        .is_some_and(|pool| pool.let_go(pitch, pad));
+                        .is_some_and(|pool| pool.let_go(pitch, pad_voice));
                     if was_struck || struck_slots >> slot & 1 == 1 {
                         keys.push(event);
                     }

@@ -60,7 +60,7 @@ fn engine(kind: &str, route: MixerRoute, mixer: Option<MixerConfig>) -> SynthEng
 
 fn play(engine: &mut SynthEngine, kind: &str) {
     if kind == "drum" {
-        engine.tile_hit(0, 3, 0, 0, 127);
+        engine.pad_hit(0, 3, 0, 0, 127);
     } else {
         engine.note_on(0, 48, 127, 60_000);
     }
@@ -393,13 +393,13 @@ fn stop_forgets_the_delay_history_and_a_new_note_still_echoes() {
 }
 
 /// As in MIDI, a note-on at velocity 0 is that note's note-off: it sounds as one, and starts
-/// nothing; a tile hit at 0 starts nothing either.
+/// nothing; a pad hit at 0 starts nothing either.
 #[test]
 fn a_note_on_at_velocity_0_ends_its_note_and_starts_nothing() {
     for kind in KINDS {
         let mut fresh = engine(kind, MixerRoute::Direct, None);
         fresh.note_on(0, 48, 0, 60_000);
-        fresh.tile_hit(0, 3, 0, 0, 0);
+        fresh.pad_hit(0, 3, 0, 0, 0);
         let silence = render_block(&mut fresh);
         assert!(silence.iter().all(|sample| *sample == 0.0), "{kind}");
 

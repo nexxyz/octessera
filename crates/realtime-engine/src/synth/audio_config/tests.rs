@@ -289,7 +289,6 @@ fn drum_default_kit_and_invalid_present_fields_are_checked_without_changing_lega
     assert!(slot.slot.drum.is_none());
     let default = DrumConfig::default();
     assert_eq!(default.voices.len(), 8);
-    assert!(default.assignments.is_empty());
     for (path, invalid) in [
         ("decayMs", serde_json::json!(19)),
         ("tonePct", serde_json::json!(101)),
@@ -310,14 +309,6 @@ fn drum_default_kit_and_invalid_present_fields_are_checked_without_changing_lega
             "{path}"
         );
     }
-    let mut drum = serde_json::to_value(&default).unwrap();
-    drum["assignments"] = serde_json::json!([
-        {"x": 1, "y": 0, "voice": 0}, {"x": 1, "y": 0, "voice": 1}
-    ]);
-    assert!(
-        normalize_instrument_slot_config(&serde_json::json!({"type":"drum", "drum": drum}))
-            .is_err()
-    );
     assert!(
         normalize_instrument_slot_config(&serde_json::json!({"type":"synth"}))
             .unwrap()

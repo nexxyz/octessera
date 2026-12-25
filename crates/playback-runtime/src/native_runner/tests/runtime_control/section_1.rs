@@ -40,9 +40,9 @@ pub(crate) fn factory_load_applies_native_factory_without_loading_user_default()
     let mut note_ons = musical_note_ons(&first);
     note_ons.extend(musical_note_ons(&second));
     assert!(note_ons.iter().any(|(channel, _)| *channel == 0));
-    let mut hits = tile_hit_ons(&first);
-    hits.extend(tile_hit_ons(&second));
-    hits.extend(tile_hit_ons(&third));
+    let mut hits = pad_hit_ons(&first);
+    hits.extend(pad_hit_ons(&second));
+    hits.extend(pad_hit_ons(&third));
     assert!(hits.iter().any(|(slot, _)| *slot == 1));
 }
 
@@ -254,9 +254,8 @@ pub(crate) fn sequencer_scanned_sampler_assignment_triggers_assigned_sample_slot
     .unwrap();
     runner.instruments[0].kind = InstrumentType::Sampler;
     runner.instruments[0].sample_assignments = vec![NativePadAssignment {
-        x: 0,
-        y: 0,
-        pad: 2,
+        pad: Pad::of_tile(0, 0),
+        voice: 2,
         level: None,
         tune_semis: 0,
         tune_cents: 0,
@@ -274,7 +273,7 @@ pub(crate) fn sequencer_scanned_sampler_assignment_triggers_assigned_sample_slot
     runner.transport.transport = RuntimeTransportState::Playing;
     let messages = internal_pulses(&mut runner, 6);
 
-    assert!(tile_hit_ons(&messages).contains(&(0, 2)));
+    assert!(pad_hit_ons(&messages).contains(&(0, 2)));
 }
 
 #[test]

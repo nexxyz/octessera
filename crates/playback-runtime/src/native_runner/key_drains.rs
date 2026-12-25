@@ -174,9 +174,10 @@ impl NativeRunner {
         let live_keys = std::mem::take(&mut self.live_keys);
         // A live key keeps its own key sounding, down or One-Shot, but on an Arp layer only
         // strikes turns, which get their note-off like every other key.
-        let held_live = |slot, pitch, pad| {
+        let held_live = |slot, pitch, pad_voice| {
             live_keys.iter().any(|key| {
-                self.layers[key.layer].link.arp.mode == ArpMode::None && key.holds(slot, pitch, pad)
+                self.layers[key.layer].link.arp.mode == ArpMode::None
+                    && key.holds(slot, pitch, pad_voice)
             })
         };
         self.held_keys.release_all_but(held_live, &mut released);

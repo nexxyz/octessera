@@ -10,9 +10,8 @@ pub(crate) fn layer_two_scanning_uses_second_instrument_slot_without_bleeding_to
     runner.transport.transport = RuntimeTransportState::Playing;
     runner.instruments[1].kind = InstrumentType::Sampler;
     runner.instruments[1].sample_assignments = vec![NativePadAssignment {
-        x: 0,
-        y: 0,
-        pad: 4,
+        pad: Pad::of_tile(0, 0),
+        voice: 4,
         level: None,
         tune_semis: 0,
         tune_cents: 0,
@@ -31,7 +30,7 @@ pub(crate) fn layer_two_scanning_uses_second_instrument_slot_without_bleeding_to
     device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 0 }));
     let messages = internal_pulses(&mut runner, 6);
 
-    assert!(tile_hit_ons(&messages).contains(&(1, 4)));
+    assert!(pad_hit_ons(&messages).contains(&(1, 4)));
     assert!(!musical_note_ons(&messages)
         .iter()
         .any(|(channel, _)| *channel == 0));
@@ -193,7 +192,7 @@ pub(crate) fn inactive_scanning_layer_uses_its_sampler_slot_after_config_load() 
 
     let messages = internal_pulses(&mut runner, 6);
 
-    assert!(tile_hit_ons(&messages).contains(&(1, 4)));
+    assert!(pad_hit_ons(&messages).contains(&(1, 4)));
     assert!(!musical_note_ons(&messages)
         .iter()
         .any(|(channel, _)| *channel == 0));

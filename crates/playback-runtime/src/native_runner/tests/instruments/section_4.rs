@@ -77,9 +77,8 @@ pub(crate) fn play_transpose_offsets_note_based_routes_but_not_default_sampler_t
                 sample_follow_transpose: follow_transpose,
                 sample_follow_pitch: follow_pitch,
                 sample_assignments: vec![NativePadAssignment {
-                    x: 2,
-                    y: 3,
-                    pad: 4,
+                    pad: Pad::of_tile(2, 3),
+                    voice: 4,
                     level: None,
                     tune_semis: 2,
                     tune_cents: -30,
@@ -94,9 +93,8 @@ pub(crate) fn play_transpose_offsets_note_based_routes_but_not_default_sampler_t
             sample_follow_transpose: follow_transpose,
             sample_follow_pitch: follow_pitch,
             sample_assignments: vec![NativePadAssignment {
-                x: 2,
-                y: 3,
-                pad: 4,
+                pad: Pad::of_tile(2, 3),
+                voice: 4,
                 level: None,
                 tune_semis: 2,
                 tune_cents: -30,
@@ -107,26 +105,20 @@ pub(crate) fn play_transpose_offsets_note_based_routes_but_not_default_sampler_t
     let fixed = sampler_hit(false, false, 72);
     assert!(fixed.audio.is_empty());
     assert!(matches!(
-        fixed.tiles.as_slice(),
-        [crate::PadEvent::Hit(crate::TileHit {
+        fixed.pads.as_slice(),
+        [crate::PadEvent::Hit(crate::PadHit {
             voice: 4,
-            tile: 26,
+            pad: 26,
             pitch_cents: 170,
             ..
         })]
     ));
-    assert_eq!(sampler_hit(true, false, 72).tile_hits()[0].pitch_cents, 870);
+    assert_eq!(sampler_hit(true, false, 72).pad_hits()[0].pitch_cents, 870);
+    assert_eq!(sampler_hit(false, true, 72).pad_hits()[0].pitch_cents, 1370);
+    assert_eq!(sampler_hit(false, true, 55).pad_hits()[0].pitch_cents, -330);
+    assert_eq!(sampler_hit(true, true, 72).pad_hits()[0].pitch_cents, 2070);
     assert_eq!(
-        sampler_hit(false, true, 72).tile_hits()[0].pitch_cents,
-        1370
-    );
-    assert_eq!(
-        sampler_hit(false, true, 55).tile_hits()[0].pitch_cents,
-        -330
-    );
-    assert_eq!(sampler_hit(true, true, 72).tile_hits()[0].pitch_cents, 2070);
-    assert_eq!(
-        sampler_hit(false, true, 127).tile_hits()[0].pitch_cents,
+        sampler_hit(false, true, 127).pad_hits()[0].pitch_cents,
         4800
     );
 }
@@ -266,9 +258,8 @@ pub(crate) fn sampler_hold_release_uses_the_final_routed_note_without_intent() {
         kind: InstrumentType::Sampler,
         note_off_cuts: true,
         sample_assignments: vec![NativePadAssignment {
-            x: 2,
-            y: 3,
-            pad: 4,
+            pad: Pad::of_tile(2, 3),
+            voice: 4,
             level: None,
             tune_semis: 0,
             tune_cents: 0,
@@ -292,10 +283,10 @@ pub(crate) fn sampler_hold_release_uses_the_final_routed_note_without_intent() {
     )
     .sounded_through(&mut active_notes, &instruments);
     assert!(matches!(
-        note_on.tiles.as_slice(),
-        [crate::PadEvent::Hit(crate::TileHit {
+        note_on.pads.as_slice(),
+        [crate::PadEvent::Hit(crate::PadHit {
             voice: 4,
-            tile: 26,
+            pad: 26,
             velocity: 1..,
             ..
         })]
@@ -315,11 +306,11 @@ pub(crate) fn sampler_hold_release_uses_the_final_routed_note_without_intent() {
     .sounded_through(&mut active_notes, &instruments);
     assert!(note_off.audio.is_empty());
     assert!(matches!(
-        note_off.tiles.as_slice(),
+        note_off.pads.as_slice(),
         [crate::PadEvent::Release {
             instrument_slot: 0,
             voice: 4,
-            tile: 26,
+            pad: 26,
         }]
     ));
     assert_eq!(active_notes.held_count(), 0);

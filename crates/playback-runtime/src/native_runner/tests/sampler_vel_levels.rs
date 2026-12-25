@@ -39,7 +39,7 @@ fn vel_levels_off_plays_every_stamped_tile_at_base_vel_and_keeps_its_level() {
     runner.rebuild_menu();
     runner.skip_startup_splash();
     turn_vel_levels(&mut runner, true);
-    runner.instruments[0].tile_stamp.level = Some("high".into());
+    runner.instruments[0].pad_stamp.level = Some("high".into());
     runner.grid_assign = Some(GridAssign::Sample { slot: 0 });
     runner.handle_grid_assign_press(1, 3);
     runner.grid_assign = None;

@@ -1,5 +1,5 @@
-//! The voice and tile fields that instruments, drum kits and layers check alike: amp, envelopes and
-//! filter, one-level voice rows, note gate, velocity levels and a tile's level.
+//! The voice and pad fields that instruments, drum kits and layers check alike: amp, envelopes and
+//! filter, one-level voice rows, note gate, velocity levels and a pad's level.
 use super::super::voice_shaping_rows::{ShapingRow, AMP_ENV_ROWS as ENV_ROWS};
 use super::canonical::{enum_field, object_field, signed_field, unsigned_field};
 use super::Value;
@@ -44,9 +44,9 @@ pub(super) fn validate_velocity_levels(
     Ok(())
 }
 
-pub(super) fn validate_tile_level(tile: &Map<String, Value>, path: &str) -> Result<(), String> {
-    if tile.get("level").is_some_and(|level| !level.is_null()) {
-        enum_field(tile, "level", path, &["high", "medium", "low"])?;
+pub(super) fn validate_pad_level(pad: &Map<String, Value>, path: &str) -> Result<(), String> {
+    if pad.get("level").is_some_and(|level| !level.is_null()) {
+        enum_field(pad, "level", path, &["high", "medium", "low"])?;
     }
     Ok(())
 }

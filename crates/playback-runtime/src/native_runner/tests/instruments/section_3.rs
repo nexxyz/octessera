@@ -6,9 +6,8 @@ pub(crate) fn sampler_assignment_remaps_note_off_and_suppresses_unmapped_notes()
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.instruments[0].kind = InstrumentType::Sampler;
     runner.instruments[0].sample_assignments = vec![NativePadAssignment {
-        x: 2,
-        y: 3,
-        pad: 4,
+        pad: Pad::of_tile(2, 3),
+        voice: 4,
         level: None,
         tune_semis: 0,
         tune_cents: 0,
@@ -48,7 +47,7 @@ pub(crate) fn sampler_assignment_remaps_note_off_and_suppresses_unmapped_notes()
         0,
     )
     .sounded_through(&mut held, &instruments);
-    assert_eq!(pressed.tiles.len(), 1);
+    assert_eq!(pressed.pads.len(), 1);
     let assigned = route(
         vec![MusicalEvent::NoteOff {
             channel: 0,
@@ -84,11 +83,11 @@ pub(crate) fn sampler_assignment_remaps_note_off_and_suppresses_unmapped_notes()
 
     assert!(assigned.audio.is_empty());
     assert!(matches!(
-        assigned.tiles.as_slice(),
+        assigned.pads.as_slice(),
         [crate::PadEvent::Release {
             instrument_slot: 0,
             voice: 4,
-            tile: 26,
+            pad: 26,
         }]
     ));
     assert!(unmapped.is_empty());

@@ -12,11 +12,12 @@ use super::modulation::tile_routing::{
     holds_keys, lane_controls, note_off_cuts, shape_press_velocity,
 };
 use super::modulation::{shape_routed_velocities, RoutedMusicalEvents};
+use super::pad::Pad;
 use super::LAYER_COUNT;
 use super::{ArpMode, InstrumentType, NativeLinkIntensity, NativeRunner};
 use crate::protocol::RunnerMessage;
 use crate::runtime::MidiNote;
-use platform_core::WaitingOffs;
+use platform_core::{grid_index, WaitingOffs};
 
 /// A keyboard key down that sounds, until its note-off, Notes In turning off, a drain of its
 /// layer, Stop, Panic or a patch load lets it up.
@@ -141,7 +142,7 @@ impl NativeRunner {
         let velocity = key_velocity(&link.intensity, note.velocity);
         let sounding = link.live_target().and_then(|slot| {
             let instrument = self.instruments.get(slot)?;
-            let (sound, stamped) = keyboard_sound(
+            let (sound, pad) = keyboard_sound(
                 &self.instruments,
                 slot as u8,
                 MidiNote { velocity, ..note },
@@ -151,10 +152,10 @@ impl NativeRunner {
             // A MIDI Drum forwards the key as played; every other slot plays it as a Link note.
             let holds = instrument.kind == InstrumentType::MidiDrum || holds_keys(instrument);
             let cuts = holds || note_off_cuts(instrument);
-            Some((slot as u8, instrument.kind, sound, stamped, cuts))
+            Some((slot as u8, instrument.kind, sound, pad, cuts))
         });
         // A key its layer plays nothing for is not recorded either.
-        let Some((slot, kind, sound, stamped_tile, cuts)) = sounding else {
+        let Some((slot, kind, sound, pad, cuts)) = sounding else {
             return Ok(None);
         };
         // Another layer takes its Link at its own steps; a key takes it now, and a drain waiting
@@ -167,10 +168,10 @@ impl NativeRunner {
             engine.set_interpretation_profile(profile);
             engine.set_mapping_config(mapping);
         }
-        let tile = self.keyboard_tile(layer, heard, stamped_tile);
+        let tile = self.keyboard_tile(layer, heard, pad);
         let (recorded_tile, waiting) = self.record_keyboard_press(layer, tile, note.velocity)?;
         let mut played = self.take_layer_drain(layer);
-        let release = KeyEvent::release(slot, note.note, sound.pad());
+        let release = KeyEvent::release(slot, note.note, sound.pad_voice());
         // A drum key records as a tap: the Looper has its press and release at once.
         let recorded_tile = if kind == InstrumentType::Drum {
             self.record_keyboard_release(layer, recorded_tile);
@@ -348,17 +349,18 @@ impl NativeRunner {
         }
     }
 
-    /// The tile a key plays as on its layer: a Drum, Sampler or MIDI Drum slot's lowest tile
-    /// stamped with what the key played (`stamped_tile`), the other slots' tile the layer's
-    /// mapping plays as the note `heard` under the Play Transpose its Looper replays with.
+    /// The tile a key plays as on its layer: the tile of the `pad` a Drum,
+    /// Sampler or MIDI Drum key played, on the other slots the tile the layer's mapping plays as
+    /// the note `heard` under the Play Transpose its Looper replays with.
     fn keyboard_tile(
         &mut self,
         layer: usize,
         heard: u8,
-        stamped_tile: Option<Option<usize>>,
+        pad: Option<Option<Pad>>,
     ) -> Option<usize> {
-        if let Some(stamped) = stamped_tile {
-            return stamped;
+        if let Some(pad) = pad {
+            let (x, y) = pad?.tile();
+            return Some(grid_index(x, y));
         }
         let offset = self.play_transpose_offset_for_layer(layer);
         let mapped = u8::try_from(i16::from(heard) - i16::from(offset)).ok()?;

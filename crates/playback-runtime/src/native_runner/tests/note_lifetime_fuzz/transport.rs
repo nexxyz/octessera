@@ -111,7 +111,7 @@ impl Run {
                     && *layer == Some(0)
                     && !live_keys
                         .iter()
-                        .any(|key| key.holds(*slot, *pitch, sound.pad()))
+                        .any(|key| key.holds(*slot, *pitch, sound.pad_voice()))
             })
             .collect::<Vec<_>>();
         assert!(pressed.is_empty(), "{at}: Play sounds {pressed:?}");
@@ -227,7 +227,7 @@ impl Run {
             .flat_map(|slot| {
                 let keys = self.runner.held_keys.keys_of(slot).into_iter();
                 keys.filter(|(_, _, holds, ..)| *holds)
-                    .map(move |(pitch, sound, ..)| (slot, pitch, sound.pad()))
+                    .map(move |(pitch, sound, ..)| (slot, pitch, sound.pad_voice()))
             })
             .collect()
     }
@@ -314,7 +314,7 @@ impl Run {
             .flat_map(|slot| {
                 let held = self.runner.held_keys.keys_of(slot).into_iter();
                 held.filter(|(_, _, holds, ..)| *holds)
-                    .map(move |(pitch, sound, ..)| ((slot, pitch, sound.pad()), sound))
+                    .map(move |(pitch, sound, ..)| ((slot, pitch, sound.pad_voice()), sound))
             })
             .filter(|(key, _)| keys(key))
             .map(|(_, sound)| super::voice_name(&sound))

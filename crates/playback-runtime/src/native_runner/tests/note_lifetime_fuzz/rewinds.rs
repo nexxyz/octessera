@@ -272,7 +272,13 @@ impl Run {
         for (slot, key) in held.into_iter().filter(|now| landed_on.contains(now)) {
             let (pitch, sound, _, origin, _, live) = key;
             assert!(
-                self.backs((slot, pitch, sound.pad()), origin, live, &shown, &keyboard),
+                self.backs(
+                    (slot, pitch, sound.pad_voice()),
+                    origin,
+                    live,
+                    &shown,
+                    &keyboard
+                ),
                 "{at}: slot {slot} still holds pitch {pitch} as {sound:?} from {origin:?} a \
                  step after the Looper's resync, with its tile dark"
             );

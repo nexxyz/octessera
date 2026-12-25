@@ -2,7 +2,7 @@
 //! sends them, in order, and what a pressed key sounds as.
 
 use super::super::modulation::RoutedMusicalEvents;
-use crate::protocol::{PadEvent, TileHit};
+use crate::protocol::{PadEvent, PadHit};
 use platform_core::MusicalEvent;
 
 /// What a pressed key sounds as on its instrument.
@@ -10,8 +10,8 @@ use platform_core::MusicalEvent;
 pub(in crate::native_runner) enum Sound {
     Audio { channel: u8, note: u8, velocity: u8 },
     Midi { channel: u8, note: u8, velocity: u8 },
-    Drum(TileHit),
-    Sample(TileHit),
+    Drum(PadHit),
+    Sample(PadHit),
 }
 
 /// The voice a sound plays: two keys with one voice share it.
@@ -19,7 +19,7 @@ pub(in crate::native_runner) enum Sound {
 pub(super) enum Voice {
     Audio(u8, u8),
     Midi(u8, u8),
-    Tile(u8, u8, u8),
+    Pad(u8, u8, u8),
 }
 
 impl Sound {
@@ -28,7 +28,7 @@ impl Sound {
             Self::Audio { channel, note, .. } => Voice::Audio(*channel, *note),
             Self::Midi { channel, note, .. } => Voice::Midi(*channel, *note),
             Self::Drum(hit) | Self::Sample(hit) => {
-                Voice::Tile(hit.instrument_slot, hit.voice, hit.tile)
+                Voice::Pad(hit.instrument_slot, hit.voice, hit.pad)
             }
         }
     }
@@ -47,9 +47,9 @@ impl Sound {
         }
     }
 
-    /// The sample pad (Sampler sample slot or Drum kit voice) a tile plays; on Drum and Sampler
-    /// slots a key is its pitch on that pad, so pads never cut each other.
-    pub(in crate::native_runner) fn pad(&self) -> Option<u8> {
+    /// The Sampler sample slot or Drum kit voice a pad plays; on Drum and Sampler slots a key is
+    /// its pitch on that voice, so voices never cut each other.
+    pub(in crate::native_runner) fn pad_voice(&self) -> Option<u8> {
         match self {
             Self::Drum(hit) | Self::Sample(hit) => Some(hit.voice),
             Self::Audio { .. } | Self::Midi { .. } => None,
@@ -70,10 +70,10 @@ impl Sound {
                 channel: *channel,
                 note: *note,
             }),
-            Self::Drum(hit) | Self::Sample(hit) => out.tiles.push(PadEvent::Release {
+            Self::Drum(hit) | Self::Sample(hit) => out.pads.push(PadEvent::Release {
                 instrument_slot: hit.instrument_slot,
                 voice: hit.voice,
-                tile: hit.tile,
+                pad: hit.pad,
             }),
         }
     }
@@ -130,7 +130,7 @@ impl KeyPress {
                 note,
                 velocity,
             } => out.midi.push(self.note_on(*channel, *note, *velocity)),
-            Sound::Drum(hit) | Sound::Sample(hit) => out.tiles.push(PadEvent::Hit(hit.clone())),
+            Sound::Drum(hit) | Sound::Sample(hit) => out.pads.push(PadEvent::Hit(hit.clone())),
         }
     }
 
@@ -145,12 +145,12 @@ impl KeyPress {
 }
 
 impl KeyEvent {
-    /// The release of `slot`'s key `pitch`, on `pad` or with no pad on every pad.
-    pub(in crate::native_runner) fn release(slot: u8, pitch: u8, pad: Option<u8>) -> Self {
+    /// The release of `slot`'s key `pitch`, on `pad_voice` or with none on every voice.
+    pub(in crate::native_runner) fn release(slot: u8, pitch: u8, pad_voice: Option<u8>) -> Self {
         Self::Release {
             slot,
             pitch,
-            pad,
+            pad_voice,
             tile: None,
         }
     }
@@ -160,11 +160,11 @@ impl KeyEvent {
 #[derive(Clone, Debug, PartialEq)]
 pub(in crate::native_runner) enum KeyEvent {
     Press(KeyPress),
-    /// Releases `slot`'s key `pitch`, on one sample pad or, with no pad, on every pad.
+    /// Releases `slot`'s key `pitch`, on one pad voice or, with none, on every voice.
     Release {
         slot: u8,
         pitch: u8,
-        pad: Option<u8>,
+        pad_voice: Option<u8>,
         /// The tile its Off came from, or on a scan the lane, as a press's origin.
         tile: Option<u8>,
     },

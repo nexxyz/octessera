@@ -2,7 +2,7 @@ use super::grid_assign::GridAssign;
 use super::menu_catch_up::{InstrumentRows, StaleRows};
 use super::NativeRunner;
 use crate::native_runner::InstrumentType;
-use crate::protocol::{PadEvent, TileHit};
+use crate::protocol::{PadEvent, PadHit};
 
 impl NativeRunner {
     /// Selects voice `voice` of Drum kit `slot` as its Voice row does, the rows following;
@@ -45,10 +45,10 @@ impl NativeRunner {
         {
             return;
         }
-        self.pending.pad_events.push(PadEvent::Hit(TileHit {
+        self.pending.pad_events.push(PadEvent::Hit(PadHit {
             instrument_slot: slot as u8,
             voice: voice as u8,
-            tile: 0,
+            pad: 0,
             pitch_cents: 0,
             velocity: 100,
             midi_note: super::drum_config::drum_voice_midi_note(

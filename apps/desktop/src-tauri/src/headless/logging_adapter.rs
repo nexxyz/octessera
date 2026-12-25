@@ -4,7 +4,7 @@ use playback_runtime::{
     RuntimePlatformRequest, TempoAnchor,
 };
 
-/// A note-on or tile hit as it reached the engine, before the session stamps its time.
+/// A note-on or pad hit as it reached the engine, before the session stamps its time.
 pub(super) struct HeardEvent {
     pub(super) slot: u8,
     pub(super) note: u8,
@@ -60,7 +60,7 @@ impl HostAdapter for LoggingAdapter {
         if let PadEvent::Hit(hit) = event {
             self.heard.push(HeardEvent {
                 slot: hit.instrument_slot,
-                note: hit.tile,
+                note: hit.pad,
                 voice: Some(hit.voice),
                 velocity: hit.velocity,
                 pitch_cents: hit.pitch_cents,

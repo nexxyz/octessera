@@ -445,7 +445,7 @@ fn voice_name(sound: &crate::native_runner::held_keys::Sound) -> String {
         Sound::Audio { channel, note, .. } => format!("a{channel}.{note}"),
         Sound::Midi { channel, note, .. } => format!("m{channel}.{note}"),
         Sound::Drum(hit) | Sound::Sample(hit) => {
-            format!("t{}.{}.{}", hit.instrument_slot, hit.voice, hit.tile)
+            format!("t{}.{}.{}", hit.instrument_slot, hit.voice, hit.pad)
         }
     }
 }

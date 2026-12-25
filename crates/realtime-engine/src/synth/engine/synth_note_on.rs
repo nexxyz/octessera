@@ -181,8 +181,8 @@ impl SynthEngine {
             fm: self.slot_kind[slot] == InstrumentKind::Fm,
             pluck_voice: self.slot_kind[slot] == InstrumentKind::Pluck,
             drum_voice: drum.is_some(),
-            drum_pad: drum.map_or(0, |(_, _, pad, _)| pad),
-            drum_tile: drum.map_or(0, |(_, _, _, tile)| tile),
+            drum_kit_voice: drum.map_or(0, |(_, _, voice, _)| voice),
+            drum_pad: drum.map_or(0, |(_, _, _, pad)| pad),
             drum: if let Some((kit_voice, local_cents, _, _)) = drum {
                 crate::synth::drum_state::DrumState::note_on(
                     kit_voice,

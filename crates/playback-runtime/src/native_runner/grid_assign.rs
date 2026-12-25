@@ -52,6 +52,45 @@ impl NativeRunner {
         true
     }
 
+    /// The tiles a press stamps and, for a whole row or column, that line's toast word.
+    pub(super) fn stamp_line_tiles(
+        &self,
+        x: usize,
+        y: usize,
+    ) -> (Vec<(usize, usize)>, Option<&'static str>) {
+        if x >= GRID_WIDTH || y >= GRID_HEIGHT {
+            (Vec::new(), None)
+        } else if self.display.ui.combined_modifier_held {
+            ((0..GRID_HEIGHT).map(|row| (x, row)).collect(), Some("col"))
+        } else if self.display.ui.shift_held {
+            (
+                (0..GRID_WIDTH).map(|column| (column, y)).collect(),
+                Some("row"),
+            )
+        } else {
+            (vec![(x, y)], None)
+        }
+    }
+
+    /// A line toast names the line instead of the slot, so `row -24 +100c Base` still fits.
+    pub(super) fn show_stamp_toast(
+        &mut self,
+        cleared: bool,
+        line: Option<&str>,
+        slot: Option<String>,
+        stamp: String,
+    ) {
+        let message = if cleared {
+            line.map_or_else(|| "Cleared".into(), |line| format!("Cleared {line}"))
+        } else {
+            match line.map(str::to_owned).or(slot) {
+                Some(target) => format!("{target} {stamp}"),
+                None => stamp,
+            }
+        };
+        self.show_toast(message);
+    }
+
     fn handle_trigger_probability_grid_press(&mut self, layer_index: usize, x: usize, y: usize) {
         let (tiles, _) = self.stamp_line_tiles(x, y);
         if tiles.is_empty() {

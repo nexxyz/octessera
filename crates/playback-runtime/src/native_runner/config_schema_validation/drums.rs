@@ -1,11 +1,11 @@
-//! The two drum kits an instrument can carry: the internal Drum's voices and tiles, and the
-//! MIDI Drum's channel, notes and tiles.
+//! The two drum kits an instrument can carry: the internal Drum's voices and pads, and the
+//! MIDI Drum's channel, notes and pads.
 use super::super::voice_param_rows::DRUM_VOICE_ROWS;
 use super::canonical::{
     array_field, bool_field, enum_field, object_field, object_value, signed_field, unsigned_field,
 };
 use super::shared_voice_checks::{
-    validate_amp, validate_note_gate, validate_rows, validate_tile_level, validate_velocity_levels,
+    validate_amp, validate_note_gate, validate_pad_level, validate_rows, validate_velocity_levels,
     validate_voice_shaping,
 };
 use super::Value;
@@ -41,27 +41,27 @@ pub(super) fn validate_drum(instrument: &Map<String, Value>, path: &str) -> Resu
     if let Some(assignments) = array_field(drum, "assignments", &path, 64)? {
         let mut seen = std::collections::BTreeSet::new();
         for (index, value) in assignments.iter().enumerate() {
-            let tile_path = format!("{path}.assignments[{index}]");
-            let tile = object_value(value, &tile_path)?;
-            unsigned_field(tile, "x", &tile_path, 0, 7)?;
-            unsigned_field(tile, "y", &tile_path, 0, 7)?;
-            unsigned_field(tile, "voice", &tile_path, 0, 7)?;
-            signed_field(tile, "tuneSemis", &tile_path, -24, 24)?;
-            signed_field(tile, "tuneCents", &tile_path, -100, 100)?;
-            validate_tile_level(tile, &tile_path)?;
-            let x = tile
+            let pad_path = format!("{path}.assignments[{index}]");
+            let pad = object_value(value, &pad_path)?;
+            unsigned_field(pad, "x", &pad_path, 0, 7)?;
+            unsigned_field(pad, "y", &pad_path, 0, 7)?;
+            unsigned_field(pad, "voice", &pad_path, 0, 7)?;
+            signed_field(pad, "tuneSemis", &pad_path, -24, 24)?;
+            signed_field(pad, "tuneCents", &pad_path, -100, 100)?;
+            validate_pad_level(pad, &pad_path)?;
+            let x = pad
                 .get("x")
                 .and_then(Value::as_u64)
-                .ok_or_else(|| format!("{tile_path}.x is required"))?;
-            let y = tile
+                .ok_or_else(|| format!("{pad_path}.x is required"))?;
+            let y = pad
                 .get("y")
                 .and_then(Value::as_u64)
-                .ok_or_else(|| format!("{tile_path}.y is required"))?;
-            if !tile.contains_key("voice") {
-                return Err(format!("{tile_path}.voice is required"));
+                .ok_or_else(|| format!("{pad_path}.y is required"))?;
+            if !pad.contains_key("voice") {
+                return Err(format!("{pad_path}.voice is required"));
             }
             if !seen.insert((x, y)) {
-                return Err(format!("{tile_path} duplicates a drum tile"));
+                return Err(format!("{pad_path} duplicates a drum tile"));
             }
         }
     }
@@ -92,24 +92,24 @@ pub(super) fn validate_midi_drum(
         .iter()
         .enumerate()
     {
-        let tile_path = format!("{path}.assignments[{index}]");
-        let tile = object_value(value, &tile_path)?;
+        let pad_path = format!("{path}.assignments[{index}]");
+        let pad = object_value(value, &pad_path)?;
         for (key, (min, max)) in [
             ("x", (0, 7)),
             ("y", (0, 7)),
             ("note", MIDI_DRUM_NOTES),
             ("velocity", MIDI_DRUM_VELOCITIES),
         ] {
-            if !tile.contains_key(key) {
-                return Err(format!("{tile_path}.{key} is required"));
+            if !pad.contains_key(key) {
+                return Err(format!("{pad_path}.{key} is required"));
             }
-            unsigned_field(tile, key, &tile_path, min.into(), max.into())?;
+            unsigned_field(pad, key, &pad_path, min.into(), max.into())?;
         }
         if !seen.insert((
-            tile.get("x").and_then(Value::as_u64),
-            tile.get("y").and_then(Value::as_u64),
+            pad.get("x").and_then(Value::as_u64),
+            pad.get("y").and_then(Value::as_u64),
         )) {
-            return Err(format!("{tile_path} duplicates a MIDI Drum tile"));
+            return Err(format!("{pad_path} duplicates a MIDI Drum tile"));
         }
     }
     Ok(())

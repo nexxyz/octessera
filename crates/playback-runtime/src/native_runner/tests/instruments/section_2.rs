@@ -39,7 +39,7 @@ pub(crate) fn sample_assign_mode_supports_shift_row_and_fn_shift_column() {
     assert!(runner.instruments[0]
         .sample_assignments
         .iter()
-        .all(|assignment| assignment.y == 3 && assignment.pad == 2));
+        .all(|assignment| assignment.pad.tile().1 == 3 && assignment.voice == 2));
 
     runner.instruments[0].sample_assignments.clear();
     runner.display.ui.shift_held = false;
@@ -49,7 +49,7 @@ pub(crate) fn sample_assign_mode_supports_shift_row_and_fn_shift_column() {
     assert!(runner.instruments[0]
         .sample_assignments
         .iter()
-        .all(|assignment| assignment.x == 4 && assignment.pad == 2));
+        .all(|assignment| assignment.pad.tile().0 == 4 && assignment.voice == 2));
 }
 
 #[test]
@@ -57,7 +57,7 @@ pub(crate) fn sample_assignment_stamps_tune_and_level_and_an_exact_restamp_clear
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.instruments[0].kind = InstrumentType::Sampler;
     runner.instruments[0].sample_velocity_levels_enabled = false;
-    runner.instruments[0].tile_stamp = NativeTileStamp {
+    runner.instruments[0].pad_stamp = NativePadStamp {
         tune_semis: 5,
         tune_cents: -10,
         level: Some("medium".into()),
@@ -67,9 +67,8 @@ pub(crate) fn sample_assignment_stamps_tune_and_level_and_an_exact_restamp_clear
 
     runner.handle_grid_assign_press(1, 3);
     let stamped = NativePadAssignment {
-        x: 1,
-        y: 3,
-        pad: 2,
+        pad: Pad::of_tile(1, 3),
+        voice: 2,
         level: None,
         tune_semis: 5,
         tune_cents: -10,
@@ -102,44 +101,40 @@ pub(crate) fn sample_assignment_velocity_level_uses_configured_values() {
     instrument.sample_velocity_medium = 64;
     instrument.sample_velocity_low = 32;
     let base = NativePadAssignment {
-        x: 0,
-        y: 0,
-        pad: 0,
+        pad: Pad::of_tile(0, 0),
+        voice: 0,
         level: None,
         tune_semis: 0,
         tune_cents: 0,
     };
     let high = NativePadAssignment {
-        x: 0,
-        y: 0,
-        pad: 0,
+        pad: Pad::of_tile(0, 0),
+        voice: 0,
         level: Some("high".into()),
         tune_semis: 0,
         tune_cents: 0,
     };
     let medium = NativePadAssignment {
-        x: 0,
-        y: 0,
-        pad: 0,
+        pad: Pad::of_tile(0, 0),
+        voice: 0,
         level: Some("medium".into()),
         tune_semis: 0,
         tune_cents: 0,
     };
     let low = NativePadAssignment {
-        x: 0,
-        y: 0,
-        pad: 0,
+        pad: Pad::of_tile(0, 0),
+        voice: 0,
         level: Some("low".into()),
         tune_semis: 0,
         tune_cents: 0,
     };
 
-    assert_eq!(sampler_assignment_velocity(127, &base, &instrument), 80);
-    assert_eq!(sampler_assignment_velocity(127, &high, &instrument), 127);
-    assert_eq!(sampler_assignment_velocity(127, &medium, &instrument), 64);
-    assert_eq!(sampler_assignment_velocity(127, &low, &instrument), 32);
+    assert_eq!(sampler_pad_velocity(127, &base, &instrument), 80);
+    assert_eq!(sampler_pad_velocity(127, &high, &instrument), 127);
+    assert_eq!(sampler_pad_velocity(127, &medium, &instrument), 64);
+    assert_eq!(sampler_pad_velocity(127, &low, &instrument), 32);
     instrument.sample_velocity_levels_enabled = false;
-    assert_eq!(sampler_assignment_velocity(127, &high, &instrument), 80);
+    assert_eq!(sampler_pad_velocity(127, &high, &instrument), 80);
 }
 
 #[test]

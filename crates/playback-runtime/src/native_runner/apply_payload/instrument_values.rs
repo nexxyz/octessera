@@ -1,9 +1,9 @@
 use super::super::config_dto::DrumDto;
 use super::super::drum_pads::NativeDrumPads;
-use super::super::pad_assignment::{tile_level, tile_offset, NativePadAssignment};
+use super::super::pad_assignment::{stamp_level, stamp_offset, NativePadAssignment};
 use super::super::{
     sanitize_pan_position_payload, InstrumentDto, InstrumentType, NativeInstrumentSlot,
-    NativeSamplePlayback, NativeTileStamp, SampleDto, SampleSlotDto, TileStampDto,
+    NativePadStamp, NativeSamplePlayback, SampleDto, SampleSlotDto, TileStampDto,
     SAMPLE_SLOT_COUNT,
 };
 use crate::native_menu::{
@@ -46,7 +46,7 @@ pub(in crate::native_runner) fn apply_instrument_payload(
         instrument.name.clone_from(name);
     }
     if let Some(stamp) = &slot.tile_stamp {
-        instrument.tile_stamp = tile_stamp_from_payload(stamp);
+        instrument.pad_stamp = pad_stamp_from_payload(stamp);
     }
     if let Some(mixer) = &slot.mixer {
         if let Some(volume) = mixer.volume {
@@ -126,11 +126,11 @@ fn apply_pitch_shaping_payload(slot: &InstrumentDto, instrument: &mut NativeInst
     }
 }
 
-fn tile_stamp_from_payload(stamp: &TileStampDto) -> NativeTileStamp {
-    NativeTileStamp {
-        tune_semis: tile_offset(stamp.tune_semis, 24),
-        tune_cents: tile_offset(stamp.tune_cents, 100),
-        level: tile_level(&stamp.level),
+fn pad_stamp_from_payload(stamp: &TileStampDto) -> NativePadStamp {
+    NativePadStamp {
+        tune_semis: stamp_offset(stamp.tune_semis, 24),
+        tune_cents: stamp_offset(stamp.tune_cents, 100),
+        level: stamp_level(&stamp.level),
     }
 }
 

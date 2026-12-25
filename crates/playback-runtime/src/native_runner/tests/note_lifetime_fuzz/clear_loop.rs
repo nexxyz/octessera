@@ -216,7 +216,7 @@ impl Run {
     /// The tile the keyboard key for `PAD` records on: the Sampler's first tile stamped with it,
     /// stamping the last tile with it when none is.
     fn pad_tile(&mut self) -> usize {
-        let pads = self.runner.tile_pads(2);
+        let pads = self.runner.pad_voices(2);
         if let Some(tile) = (0..TILES).find(|tile| pads[*tile] == Some(PAD)) {
             return tile;
         }
@@ -231,7 +231,7 @@ impl Run {
     /// one sample at one pitch on the Looper's step merges into one hit, the first in layer order
     /// winning, so a Keys layer holding it would take the replay's place on every pass.
     fn lift_the_pad_elsewhere(&mut self, at: &str, step: usize) {
-        let pads = self.runner.tile_pads(2);
+        let pads = self.runner.pad_voices(2);
         for layer in 0..KEYS_LAYERS {
             for index in (0..TILES).filter(|index| pads[*index] == Some(PAD)) {
                 if self.lit[layer][index] {
@@ -251,7 +251,7 @@ impl Run {
                 holds
                     && !live
                     && origin == (Some(LOOPER), u8::try_from(tile).ok())
-                    && sound.pad() == Some(PAD)
+                    && sound.pad_voice() == Some(PAD)
             })
     }
 

@@ -28,9 +28,8 @@ fn configure_route(runner: &mut NativeRunner, layer: usize, route: Route) {
         Route::Sample => {
             instrument.kind = InstrumentType::Sampler;
             instrument.sample_assignments = vec![NativePadAssignment {
-                x: 2,
-                y: 3,
-                pad: 4,
+                pad: Pad::of_tile(2, 3),
+                voice: 4,
                 level: None,
                 tune_semis: 0,
                 tune_cents: 0,

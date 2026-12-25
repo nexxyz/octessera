@@ -116,7 +116,7 @@ fn identity_voice(
         active: true,
         instrument_slot: 0,
         sample_slot: 0,
-        tile: None,
+        pad: None,
         buffer: Some(buffer),
         filter_cutoff_hz: 20_000.0,
         filter_resonance: 0.0,

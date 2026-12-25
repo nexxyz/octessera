@@ -10,7 +10,7 @@ use std::sync::Arc;
 mod sender;
 
 pub const MUSICAL_QUEUE_CAPACITY: usize = 512;
-/// Musical slots past `MUSICAL_QUEUE_CAPACITY` that only note-offs and tile releases may take,
+/// Musical slots past `MUSICAL_QUEUE_CAPACITY` that only note-offs and pad releases may take,
 /// so a queue full of note-ons cannot lose the release of a held note.
 const MUSICAL_RELEASE_RESERVE: usize = 128;
 pub const STRUCTURAL_QUEUE_CAPACITY: usize = 64;

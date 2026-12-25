@@ -72,9 +72,8 @@ fn stamped_pad_scan(kind: InstrumentType) -> NativeRunner {
     instrument.sample_assignments = stamps
         .iter()
         .map(|&(x, sample_slot)| NativePadAssignment {
-            x,
-            y: 2,
-            pad: sample_slot,
+            pad: Pad::of_tile(x, 2),
+            voice: sample_slot,
             level: None,
             tune_semis: 0,
             tune_cents: 0,
@@ -130,7 +129,7 @@ fn a_drum_finger_up_cuts_its_voice_while_the_line_strikes_another() {
         &mut runner,
         json!({ "type": "grid_release", "x": 2, "y": 2 }),
     );
-    assert!(tile_hits(&release).is_empty(), "{release:?}");
+    assert!(pad_hits(&release).is_empty(), "{release:?}");
     let cuts = pad_releases(&release);
     assert!(matches!(cuts[..], [(1, _)]), "{cuts:?}");
 }

@@ -3,7 +3,7 @@ use super::super::voice_config_read::{config_number, config_string};
 use super::super::voice_shaping_groups::{
     config_row_value, filter_group, shaping_group, shaping_item,
 };
-use super::tile_stamp_items::tile_stamp_items;
+use super::pad_stamp_items::pad_stamp_items;
 use super::{
     action_item, bool_item, enum_item, factory_load_group, group, number_item, selected_index,
     InstrumentMenuConfig, NativeMenuAction, NativeMenuItem,
@@ -37,7 +37,7 @@ pub(super) fn sampler_group(config: &InstrumentMenuConfig<'_>, prefix: &str) -> 
         ),
         sample_edit_group(config, prefix, sample_slot),
     ];
-    children.extend(tile_stamp_items(
+    children.extend(pad_stamp_items(
         config,
         prefix,
         config.slot.sample_velocity_levels_enabled,

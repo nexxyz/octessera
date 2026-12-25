@@ -4,7 +4,7 @@
 
 use super::midi_note_in::{keyboard_runner, send_note};
 use super::*;
-use crate::protocol::TileHit;
+use crate::protocol::PadHit;
 
 fn transposed_runner(offset: i8) -> NativeRunner {
     let mut runner = keyboard_runner("keys");
@@ -23,16 +23,15 @@ fn a_sampler_key_plays_its_pad_tuned_and_transposed_once() {
         sampler.kind = InstrumentType::Sampler;
         sampler.sample_follow_transpose = follow;
         sampler.sample_assignments = vec![NativePadAssignment {
-            x: 5,
-            y: 1,
-            pad: 2,
+            pad: Pad::of_tile(5, 1),
+            voice: 2,
             level: None,
             tune_semis: 3,
             tune_cents: 0,
         }];
-        let down = tile_hits(&send_note(&mut runner, [0x90, 38, 100]));
+        let down = pad_hits(&send_note(&mut runner, [0x90, 38, 100]));
         assert!(
-            matches!(down[..], [TileHit { voice: 2, tile: 13, pitch_cents, .. }]
+            matches!(down[..], [PadHit { voice: 2, pad: 13, pitch_cents, .. }]
                 if pitch_cents == cents),
             "follow {follow}: {down:?}"
         );
@@ -53,9 +52,9 @@ fn a_drum_key_plays_its_pad_tuned_and_transposed_once() {
         Arc::make_mut(&mut runner.instruments[0].drum_pads).follow_transpose = follow;
         runner.instruments[0].note_behavior = NoteBehavior::Hold;
         let gm_note = drum_config::drum_voice_midi_note(&runner.instruments[0].drum_config, 1);
-        let down = tile_hits(&send_note(&mut runner, [0x90, gm_note, 100]));
+        let down = pad_hits(&send_note(&mut runner, [0x90, gm_note, 100]));
         assert!(
-            matches!(down[..], [TileHit { voice: 1, tile: 17, pitch_cents, .. }]
+            matches!(down[..], [PadHit { voice: 1, pad: 17, pitch_cents, .. }]
                 if pitch_cents == cents),
             "follow {follow}: {down:?}"
         );

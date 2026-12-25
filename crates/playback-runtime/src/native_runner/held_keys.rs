@@ -66,8 +66,11 @@ impl HeldKeys {
             match event {
                 KeyEvent::Press(press) => self.press(press, out),
                 KeyEvent::Release {
-                    slot, pitch, pad, ..
-                } => self.release(slot, pitch, pad, out),
+                    slot,
+                    pitch,
+                    pad_voice,
+                    ..
+                } => self.release(slot, pitch, pad_voice, out),
                 KeyEvent::ReleaseAll {
                     slots,
                     spares_keyboard,
@@ -95,12 +98,12 @@ impl HeldKeys {
             return;
         }
         let voice = press.sound.voice();
-        let pad = press.sound.pad();
+        let pad_voice = press.sound.pad_voice();
         let mut struck = false;
         for index in 0..KEYS_PER_INSTRUMENT {
             let Some(key) = self.keys[slot][index].take_if(|key| {
                 key.pitch == press.pitch
-                    && key.sound.pad() == pad
+                    && key.sound.pad_voice() == pad_voice
                     && (hold || key.sound.voice() == voice)
             }) else {
                 continue;
@@ -166,7 +169,13 @@ impl HeldKeys {
         }
     }
 
-    fn release(&mut self, slot: u8, pitch: u8, pad: Option<u8>, out: &mut RoutedMusicalEvents) {
+    fn release(
+        &mut self,
+        slot: u8,
+        pitch: u8,
+        pad_voice: Option<u8>,
+        out: &mut RoutedMusicalEvents,
+    ) {
         let slot = usize::from(slot);
         if slot >= self.keys.len() {
             return;
@@ -175,7 +184,7 @@ impl HeldKeys {
         for index in 0..KEYS_PER_INSTRUMENT {
             if let Some(key) = self.keys[slot][index].take_if(|key| {
                 key.pitch == pitch
-                    && pad.is_none_or(|pad| key.sound.pad() == Some(pad))
+                    && pad_voice.is_none_or(|pad_voice| key.sound.pad_voice() == Some(pad_voice))
                     && (key.holds || key.cuts)
             }) {
                 self.end_key(&key, key.cuts, out);
@@ -207,9 +216,9 @@ impl HeldKeys {
         if cuts {
             sound.end_into(out);
         }
-        // Internal and tile voices belong to one slot; a MIDI channel may serve several.
+        // Internal and pad voices belong to one slot; a MIDI channel may serve several.
         let slot = match voice {
-            Voice::Audio(slot, _) | Voice::Tile(slot, _, _) => Some(usize::from(slot)),
+            Voice::Audio(slot, _) | Voice::Pad(slot, _, _) => Some(usize::from(slot)),
             Voice::Midi(..) => None,
         };
         let tables = self.keys.iter_mut().enumerate();
@@ -251,7 +260,7 @@ impl HeldKeys {
         self.release_slots(u16::MAX, out);
     }
 
-    /// Releases every held key but those `keeps` names by slot, pitch and pad.
+    /// Releases every held key but those `keeps` names by slot, pitch and pad voice.
     /// Each release ends its sound as a note-off does: a One-Shot that ignores note-offs plays
     /// out. A released key on the voice of a kept key held down is only forgotten, so that key
     /// sounds on until its own release; so is a released key whose sound ends by itself on any
@@ -261,7 +270,7 @@ impl HeldKeys {
         keeps: impl Fn(u8, u8, Option<u8>) -> bool,
         out: &mut RoutedMusicalEvents,
     ) {
-        let kept = |slot: usize, key: &HeldKey| keeps(slot as u8, key.pitch, key.sound.pad());
+        let kept = |slot: usize, key: &HeldKey| keeps(slot as u8, key.pitch, key.sound.pad_voice());
         let kept_voices = (self.keys.iter().enumerate())
             .flat_map(|(slot, table)| {
                 let keys = table.iter().flatten();
@@ -284,15 +293,15 @@ impl HeldKeys {
         }
     }
 
-    /// Releases the keys `slot` holds on sample pad `pad`.
-    pub(in crate::native_runner) fn release_pad(
+    /// Releases the keys `slot` holds on its Sampler sample slot or Drum kit voice `pad_voice`.
+    pub(in crate::native_runner) fn release_pad_voice(
         &mut self,
         slot: u8,
-        pad: u8,
+        pad_voice: u8,
         out: &mut RoutedMusicalEvents,
     ) {
         let slots = 1_u16.checked_shl(u32::from(slot)).unwrap_or(0);
-        self.release_where(slots, |key| key.sound.pad() == Some(pad), out);
+        self.release_where(slots, |key| key.sound.pad_voice() == Some(pad_voice), out);
     }
 
     /// Releases the keys of `slot` that sound on MIDI out.

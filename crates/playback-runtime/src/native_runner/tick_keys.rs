@@ -32,10 +32,13 @@ pub(super) fn releases_before_presses(keys: &mut [KeyEvent]) {
 fn releases(event: &KeyEvent, press: &KeyPress) -> bool {
     match event {
         KeyEvent::Release {
-            slot, pitch, pad, ..
+            slot,
+            pitch,
+            pad_voice,
+            ..
         } => {
             (*slot, *pitch) == (press.slot, press.pitch)
-                && pad.is_none_or(|pad| press.sound.pad() == Some(pad))
+                && pad_voice.is_none_or(|pad_voice| press.sound.pad_voice() == Some(pad_voice))
         }
         KeyEvent::ReleaseAll {
             slots,
@@ -51,8 +54,8 @@ fn releases(event: &KeyEvent, press: &KeyPress) -> bool {
 /// The presses that sound together on one tick play one hit per key, or per sound, whatever
 /// layer, event kind or Delay produced them: the loudest, or the first of the loudest, whole and
 /// in its place; each other press leaves with its tile's lane values.
-/// Presses on either side of a release or a step boundary keep both. On a Sampler, tiles stamped
-/// with the same sample and pitch merge; Drum hits never do.
+/// Presses on either side of a release or a step boundary keep both. On a Sampler, pads assigned
+/// the same sample and pitch merge; Drum hits never do.
 pub(super) fn dedupe_note_ons(
     routed: &mut RoutedMusicalEvents,
     instruments: &[NativeInstrumentSlot],

@@ -1,6 +1,7 @@
 //! Drum pads written and read as a patch holds them.
 
 use super::super::drum_pads::NativeDrumPads;
+pub(in crate::native_runner) use super::super::pad::Pad;
 pub(in crate::native_runner) use super::super::pad_assignment::NativePadAssignment;
 use super::*;
 

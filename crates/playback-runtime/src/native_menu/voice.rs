@@ -9,10 +9,10 @@ mod fm;
 mod midi;
 mod midi_drum;
 mod mixer;
+mod pad_stamp_items;
 mod pluck;
 mod sampler;
 mod synth;
-mod tile_stamp_items;
 
 use crate::instrument_presets::instrument_presets;
 use crate::native_menu::{FactoryLoadKind, PlatformAction};

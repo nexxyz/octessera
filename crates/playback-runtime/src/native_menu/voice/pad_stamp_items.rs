@@ -1,13 +1,13 @@
 use super::{enum_item, number_item, InstrumentMenuConfig, NativeMenuItem};
-use crate::native_menu::TILE_STAMP_LEVELS;
+use crate::native_menu::PAD_STAMP_LEVELS;
 
-/// The `Tile ...` rows: the values Assign stamps onto the grid tiles it is pressed on.
-pub(super) fn tile_stamp_items(
+/// The `Tile ...` rows: the values Assign stamps onto the pads it is pressed on.
+pub(super) fn pad_stamp_items(
     config: &InstrumentMenuConfig<'_>,
     prefix: &str,
     with_level: bool,
 ) -> Vec<NativeMenuItem> {
-    let stamp = config.slot.tile_stamp.menu_value();
+    let stamp = config.slot.pad_stamp.menu_value();
     let mut items = vec![
         number_item(
             "Tile Tune",
@@ -30,8 +30,8 @@ pub(super) fn tile_stamp_items(
         items.push(enum_item(
             "Tile Level",
             format!("{prefix}.tile.level"),
-            TILE_STAMP_LEVELS.to_vec(),
-            stamp.level_index.min(TILE_STAMP_LEVELS.len() - 1),
+            PAD_STAMP_LEVELS.to_vec(),
+            stamp.level_index.min(PAD_STAMP_LEVELS.len() - 1),
         ));
     }
     items

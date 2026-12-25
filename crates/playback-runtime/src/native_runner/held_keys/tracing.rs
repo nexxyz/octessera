@@ -6,10 +6,10 @@ use super::{HeldKey, HeldKeys, KeyEvent, KeyPress, RoutedMusicalEvents, Sound};
 /// The layer whose Link routed a key's On, and its tile or, on a scan, its lane.
 pub(in crate::native_runner) type KeyOrigin = (Option<usize>, Option<u8>);
 
-/// A press as its key, (slot, pitch, pad), and what it sounds.
+/// A press as its key, (slot, pitch, pad voice), and what it sounds.
 pub(in crate::native_runner) type StruckKey = (Key, Sound);
 
-/// A key as (slot, pitch, pad).
+/// A key as (slot, pitch, pad voice).
 type Key = (u8, u8, Option<u8>);
 
 /// What the held keys record for tests.
@@ -52,7 +52,7 @@ pub(in crate::native_runner) fn tag_live(mut routed: RoutedMusicalEvents) -> Rou
 impl HeldKeys {
     /// Records `press` as struck, and what its key will record.
     pub(super) fn trace_strike(&mut self, press: &KeyPress) -> KeyTrace {
-        let key = (press.slot, press.pitch, press.sound.pad());
+        let key = (press.slot, press.pitch, press.sound.pad_voice());
         self.trace.struck.push((key, press.sound.clone()));
         KeyTrace {
             origin: (press.layer, press.origin),

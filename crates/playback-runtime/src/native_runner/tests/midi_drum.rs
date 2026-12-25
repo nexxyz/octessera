@@ -135,7 +135,7 @@ impl Rig {
             .midi_drum
             .assignments
             .iter()
-            .find(|tile| (tile.x, tile.y) == (x, y))
+            .find(|assigned| assigned.pad.tile() == (x, y))
             .map(|tile| (tile.note, tile.velocity))
     }
 
@@ -434,9 +434,8 @@ fn mirror_rig(kind: &str) -> Rig {
         assign_drum_pads(instrument, json!([{ "x": 2, "y": 3, "voice": 6 }]));
     } else {
         instrument.sample_assignments = vec![NativePadAssignment {
-            x: 2,
-            y: 3,
-            pad: 4,
+            pad: Pad::of_tile(2, 3),
+            voice: 4,
             level: None,
             tune_semis: 7,
             tune_cents: 0,

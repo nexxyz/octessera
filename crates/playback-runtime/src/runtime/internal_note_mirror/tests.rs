@@ -1,4 +1,4 @@
-use crate::protocol::{PadEvent, TileHit};
+use crate::protocol::{PadEvent, PadHit};
 use crate::tests::support::FakeHost;
 use crate::{
     CoreRunner, HostMessage, MusicalEvent, PlaybackRuntime, RunnerMessage, RuntimeConfig,
@@ -6,10 +6,10 @@ use crate::{
 };
 use std::time::{Duration, Instant};
 
-const HIT: PadEvent = PadEvent::Hit(TileHit {
+const HIT: PadEvent = PadEvent::Hit(PadHit {
     instrument_slot: 2,
     voice: 0,
-    tile: 5,
+    pad: 5,
     pitch_cents: 0,
     velocity: 100,
     midi_note: 38,

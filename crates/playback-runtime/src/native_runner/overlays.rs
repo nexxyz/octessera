@@ -1,4 +1,5 @@
 use super::led_color::LedColor;
+use super::pad::Pad;
 use super::play_pages::{ActivePlayMode, PlayMode};
 use super::{
     display_index, DisplayTransientPresentation, NativeInstrumentSlot, NativeParamBinding,
@@ -41,12 +42,12 @@ impl NativeRunner {
             return;
         };
         for assignment in &instrument.sample_assignments {
-            let color = if assignment.pad == selected_sample_slot {
+            let color = if assignment.voice == selected_sample_slot {
                 stamp_level_color(assignment.level.as_deref())
             } else {
                 LedColor::SYSTEM.dim(3)
             };
-            self.set_display_led(leds, assignment.x, assignment.y, color);
+            self.set_pad_led(leds, assignment.pad, color);
         }
     }
 
@@ -61,12 +62,12 @@ impl NativeRunner {
             return;
         };
         for assignment in &instrument.drum_pads.assignments {
-            let color = if usize::from(selected_voice) == assignment.pad {
+            let color = if usize::from(selected_voice) == assignment.voice {
                 LedColor::WHITE
             } else {
                 LedColor::WHITE.dim(3)
             };
-            self.set_display_led(leds, assignment.x, assignment.y, color);
+            self.set_pad_led(leds, assignment.pad, color);
         }
     }
 
@@ -178,6 +179,12 @@ impl NativeRunner {
         if let Some(tile) = leds.get_mut(index) {
             *tile = tile.add_dim_white(24);
         }
+    }
+
+    /// Lights `pad` on the tile that plays it.
+    pub(super) fn set_pad_led(&self, leds: &mut [LedColor], pad: Pad, value: LedColor) {
+        let (x, y) = pad.tile();
+        self.set_display_led(leds, x, y, value);
     }
 
     pub(super) fn set_display_led(

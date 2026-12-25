@@ -44,9 +44,9 @@ pub(super) struct Voice {
     pub(super) fm: bool,
     pub(super) pluck_voice: bool,
     pub(super) drum_voice: bool,
-    /// The kit pad and tile a drum voice plays, so a tile's release ends that hit only.
+    /// The kit voice a drum voice plays and the pad that struck it, so a pad's release ends that hit only.
+    pub(super) drum_kit_voice: u8,
     pub(super) drum_pad: u8,
-    pub(super) drum_tile: u8,
     pub(super) drum: DrumState,
     pub(super) pluck: PluckState,
     pub(super) source_generation: u32,
@@ -99,8 +99,8 @@ impl Voice {
             fm: false,
             pluck_voice: false,
             drum_voice: false,
+            drum_kit_voice: 0,
             drum_pad: 0,
-            drum_tile: 0,
             drum: DrumState::off(),
             pluck: PluckState::off(),
             source_generation: 0,

@@ -10,7 +10,7 @@ use std::time::{Duration, Instant};
 
 #[derive(Clone)]
 pub enum EngineEvent {
-    /// Silences every voice and fences the musical events: the queue discards every note, tile
+    /// Silences every voice and fences the musical events: the queue discards every note, pad
     /// hit, Cc and tempo anchor sent before it that the audio thread has not taken yet.
     AllNotesOff,
     NoteOn {
@@ -20,19 +20,19 @@ pub enum EngineEvent {
         duration_ms: u32,
         at: Option<Instant>,
     },
-    TileHit {
+    PadHit {
         instrument_slot: u8,
         voice: u8,
-        tile: u8,
+        pad: u8,
         pitch_cents: i16,
         velocity: u8,
         at: Option<Instant>,
     },
-    /// The voices `tile` started on a Sampler, or `voice`'s hits of `tile` on a Drum, let go.
+    /// The voices `pad` started on a Sampler, or `voice`'s hits of `pad` on a Drum, let go.
     PadRelease {
         instrument_slot: u8,
         voice: u8,
-        tile: u8,
+        pad: u8,
         at: Option<Instant>,
     },
     NoteOff {

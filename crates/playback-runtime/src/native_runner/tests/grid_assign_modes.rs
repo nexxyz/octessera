@@ -231,8 +231,8 @@ fn assign_stamps_the_voice_or_sample_slot_selected_now() {
     let stamped = runner.instruments[2]
         .sample_assignments
         .iter()
-        .find(|tile| (tile.x, tile.y) == (2, 2))
-        .map(|tile| tile.pad);
+        .find(|assignment| assignment.pad.tile() == (2, 2))
+        .map(|assignment| assignment.voice);
     assert_eq!(runner.instruments[2].selected_sample_slot, 3);
     assert_eq!(stamped, Some(3));
 }

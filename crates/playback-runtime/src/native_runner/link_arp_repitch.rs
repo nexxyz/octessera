@@ -18,7 +18,7 @@ use platform_core::{
     TileTriggerKind, TriggerAction,
 };
 
-/// A pool key a pitch move moved: its slot and tile, and its pitch and pad before and after.
+/// A pool key a pitch move moved: its slot and tile, and its pitch and pad voice before and after.
 struct Moved {
     slot: u8,
     tile: usize,
@@ -48,10 +48,10 @@ impl NativeRunner {
         self.let_go_of_arp_keys(layer_index, &waiting);
         let moved = self.repitch_arp_pools(layer_index);
         // A tile whose key merged into another tile's follows that key.
-        let renamed = |slot: u8, tile: usize, pitch: u8, pad: Option<u8>| {
+        let renamed = |slot: u8, tile: usize, pitch: u8, pad_voice: Option<u8>| {
             let names = |moved: &&Moved| {
                 (moved.slot, moved.from.0) == (slot, pitch)
-                    && pad.is_none_or(|pad| moved.from.1 == Some(pad))
+                    && pad_voice.is_none_or(|pad_voice| moved.from.1 == Some(pad_voice))
             };
             let mut keys = moved.iter().filter(names);
             keys.clone()
@@ -65,12 +65,12 @@ impl NativeRunner {
             .repitch(|slot, tile, pitch| renamed(slot, tile, pitch, None).map(|(pitch, _)| pitch));
         let mut drained = RoutedMusicalEvents::default();
         let live_keys = std::mem::take(&mut self.live_keys);
-        let kept = |slot: u8, pitch, pad| {
+        let kept = |slot: u8, pitch, pad_voice| {
             slots >> slot & 1 == 0
                 || live_keys.iter().any(|key| {
                     key.layer != layer_index
                         && self.layers[key.layer].link.arp.mode == ArpMode::None
-                        && key.holds(slot, pitch, pad)
+                        && key.holds(slot, pitch, pad_voice)
                 })
         };
         self.held_keys.release_all_but(kept, &mut drained);
@@ -143,7 +143,7 @@ impl NativeRunner {
                 let Some(note) = notes.next() else {
                     break;
                 };
-                let from = (key.press.pitch, key.press.sound.pad());
+                let from = (key.press.pitch, key.press.sound.pad_voice());
                 key.press.pitch = note;
                 let again = press_at_lanes(
                     &key.press,
@@ -159,10 +159,10 @@ impl NativeRunner {
                     slot: slot as u8,
                     tile,
                     from,
-                    to: (note, key.press.sound.pad()),
+                    to: (note, key.press.sound.pad_voice()),
                 });
             }
-            let id = |key: &PoolKey| (key.press.pitch, key.press.sound.pad());
+            let id = |key: &PoolKey| (key.press.pitch, key.press.sound.pad_voice());
             let mut index = 1;
             while index < pool.keys.len() {
                 if pool.keys[..index]
@@ -181,10 +181,13 @@ impl NativeRunner {
                     .map_or(note, |moved| (moved.to.0, moved.to.1, note.2))
             };
             pool.last = pool.last.map(rename);
-            let played = pool.played.and(pool.last).and_then(|(pitch, pad, shift)| {
-                let key = pool.keys.iter().find(|key| id(key) == (pitch, pad))?;
-                Some(rank(arp.mode, &key.press, shift))
-            });
+            let played = pool
+                .played
+                .and(pool.last)
+                .and_then(|(pitch, pad_voice, shift)| {
+                    let key = pool.keys.iter().find(|key| id(key) == (pitch, pad_voice))?;
+                    Some(rank(arp.mode, &key.press, shift))
+                });
             pool.played = played.or(pool.played);
             if let Some(pass) = pass {
                 let notes = pass.notes.into_iter().map(rename).collect();

@@ -3,7 +3,7 @@
 
 use super::super::sampler_tiles::sampler_runner;
 use super::*;
-use crate::native_runner::midi_drum::NativeMidiDrumTile;
+use crate::native_runner::midi_drum::NativeMidiDrumPad;
 
 /// Each pitched note-on of the next `pulses` pulses, as (note, length).
 fn struck(runner: &mut NativeRunner, pulses: u32) -> Vec<(u8, Option<u32>)> {
@@ -151,10 +151,10 @@ fn sampler_keys(note_behavior: &str) -> NativeRunner {
 fn a_held_sampler_tiles_new_tune_plays_from_its_next_turn() {
     let mut runner = sampler_keys("hold");
     device_input(&mut runner, json!({ "type": "grid_press", "x": 1, "y": 0 }));
-    let first = tile_hits(&pulse_by_pulse(&mut runner, 12));
+    let first = pad_hits(&pulse_by_pulse(&mut runner, 12));
     set_number(&mut runner, "instruments.0.tile.tuneSemis", 7);
     runner.handle_sample_assignment_grid_press(0, 2, 1, 0);
-    let next = tile_hits(&pulse_by_pulse(&mut runner, 12));
+    let next = pad_hits(&pulse_by_pulse(&mut runner, 12));
     assert_eq!(next.len(), 1, "{next:?}");
     assert_eq!(next[0].pitch_cents, first[0].pitch_cents + 600);
 }
@@ -165,12 +165,12 @@ fn a_held_sampler_tiles_new_tune_plays_from_its_next_turn() {
 fn sampler_tiles_let_go_leave_nothing_ringing() {
     for looping in [false, true] {
         let mut runner = sampler_keys("hold");
-        for (pad, assignment) in runner.instruments[0]
+        for (voice, assignment) in runner.instruments[0]
             .sample_assignments
             .iter_mut()
             .enumerate()
         {
-            assignment.pad = pad;
+            assignment.voice = voice;
         }
         if looping {
             let mut payload = runner.config_payload();
@@ -197,8 +197,8 @@ fn sampler_tiles_let_go_leave_nothing_ringing() {
                 events
                     .iter()
                     .map(|event| match event {
-                        PadEvent::Hit(hit) if hit.tile == tile => 1,
-                        PadEvent::Release { tile: ended, .. } if *ended == tile => -1,
+                        PadEvent::Hit(hit) if hit.pad == tile => 1,
+                        PadEvent::Release { pad: ended, .. } if *ended == tile => -1,
                         _ => 0,
                     })
                     .sum::<i32>()
@@ -301,9 +301,8 @@ fn a_midi_drum_turn_plays_the_current_duration_and_a_cleared_tile_sits_out() {
     drum.midi_drum.settings.enabled = true;
     drum.midi_drum.settings.channel = 10;
     drum.midi_drum.settings.gate.ms = 100;
-    drum.midi_drum.assignments = vec![NativeMidiDrumTile {
-        x,
-        y,
+    drum.midi_drum.assignments = vec![NativeMidiDrumPad {
+        pad: Pad::of_tile(x, y),
         note: 38,
         velocity: 90,
     }];

@@ -107,9 +107,9 @@ fn a_retrig_repeats_a_held_press() {
 fn a_restamp_drops_every_waiting_press_of_the_old_pad() {
     let mut runner = sampler_runner("hold");
     runner.layers[0].link.stamp_every_tile("1/2", 0);
-    let old_pad = runner.tile_pads(0)[1];
+    let old_pad = runner.pad_voices(0)[1];
     assert_eq!(
-        runner.tile_pads(0)[2],
+        runner.pad_voices(0)[2],
         old_pad,
         "both tiles start on one pad"
     );
@@ -122,7 +122,7 @@ fn a_restamp_drops_every_waiting_press_of_the_old_pad() {
         runner.delayed_link_events[0]
             .iter()
             .flat_map(|entry| entry.events.presses())
-            .any(|press| press.sound.pad() == old_pad)
+            .any(|press| press.sound.pad_voice() == old_pad)
     };
     assert!(
         waits_on_old_pad(&runner),

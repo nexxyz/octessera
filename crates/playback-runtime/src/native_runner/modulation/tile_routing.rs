@@ -1,5 +1,9 @@
 use super::super::NativeLinkLayer;
 use crate::native_runner::held_keys::{KeyEvent, KeyPress, Sound};
+use crate::native_runner::pad::Pad;
+use crate::native_runner::pad_hits::{
+    drum_pad_hit, pad_assignment, sampler_pad_hit, velocity_against_base,
+};
 use crate::native_runner::{ArpMode, InstrumentType};
 use platform_core::{MusicalEvent, NoteBehavior, TileTriggerIntent};
 
@@ -8,7 +12,6 @@ mod intent_values;
 mod key_origin;
 mod lane_press;
 mod routed_events;
-mod tile_hits;
 
 pub(in crate::native_runner) use event_route::event_channel;
 use event_route::{instrument_route, push_control, route_event_without_intent, set_event_channel};
@@ -26,8 +29,6 @@ pub(in crate::native_runner) use lane_press::{
     lane_controls, press_at_lanes, shape_press_velocity, shape_routed_velocities, LaneSource,
 };
 pub(in crate::native_runner) use routed_events::RoutedMusicalEvents;
-pub(in crate::native_runner) use tile_hits::{drum_hit_for_intent, sampler_hit_for_intent};
-use tile_hits::{pad_assignment_at, velocity_against_base};
 
 #[cfg(test)]
 pub(in crate::native_runner) fn sounded_tile_events(
@@ -43,7 +44,7 @@ pub(in crate::native_runner) fn sounded_tile_events(
 }
 
 /// Routes a step's events: each note-on becomes a press of the key the event names, sounding as
-/// its instrument plays it now (Play Transpose, MIDI channel, Drum or Sampler tile); each note-off
+/// its instrument plays it now (Play Transpose, MIDI channel, Drum or Sampler pad); each note-off
 /// a release of that key. A press takes its Note Mode and Gate when it lands.
 pub(in crate::native_runner) fn route_tile_events(
     events: Vec<MusicalEvent>,
@@ -97,8 +98,9 @@ pub(in crate::native_runner) fn route_tile_events(
                 }
             }
             MusicalEvent::NoteOff { channel, note } => {
-                if let Some(pad) = release_pad(instruments, intent, channel) {
-                    routed.keys.push(KeyEvent::release(channel, note, pad));
+                let pad = Pad::of_tile(intent.x, intent.y);
+                if let Some(voice) = released_pad_voice(instruments, pad, channel) {
+                    routed.keys.push(KeyEvent::release(channel, note, voice));
                     key_origin::tag_last(&mut routed.keys, sense, intent);
                 }
             }
@@ -112,11 +114,11 @@ pub(in crate::native_runner) fn route_tile_events(
     routed
 }
 
-/// The press of `channel`'s key `note` from `intent`'s tile, sounding as the instrument plays it
-/// now, naming no origin yet; None when the instrument plays nothing for it.
-fn press_for_intent(
+/// The press of `channel`'s key `note` on `pad`, which a pitched instrument has no use for,
+/// sounding as the instrument plays it now, naming no origin yet; None when it plays nothing.
+fn press_on_pad(
     instruments: &[super::super::NativeInstrumentSlot],
-    intent: &TileTriggerIntent,
+    pad: Pad,
     channel: u8,
     note: u8,
     velocity: u8,
@@ -124,27 +126,27 @@ fn press_for_intent(
 ) -> Option<KeyPress> {
     let instrument = instruments.get(usize::from(channel))?;
     let (sound, length_ms) = match instrument.kind {
-        InstrumentType::MidiDrum => match instrument.midi_drum_note_on(intent)? {
+        InstrumentType::MidiDrum => match instrument.midi_drum_note_on(pad)? {
             MusicalEvent::NoteOn {
                 channel,
                 note,
-                velocity: tile_velocity,
+                velocity: pad_velocity,
                 duration_ms,
             } => (
                 Sound::Midi {
                     channel,
                     note,
-                    velocity: velocity_against_base(tile_velocity, velocity),
+                    velocity: velocity_against_base(pad_velocity, velocity),
                 },
                 duration_ms,
             ),
             _ => return None,
         },
         InstrumentType::Drum => (
-            Sound::Drum(drum_hit_for_intent(
-                instruments,
+            Sound::Drum(drum_pad_hit(
+                instrument,
                 channel,
-                intent,
+                pad,
                 velocity,
                 transpose_offset,
                 Some(note),
@@ -152,10 +154,10 @@ fn press_for_intent(
             None,
         ),
         InstrumentType::Sampler => (
-            Sound::Sample(sampler_hit_for_intent(
+            Sound::Sample(sampler_pad_hit(
                 instrument,
                 channel,
-                intent,
+                pad,
                 velocity,
                 transpose_offset,
                 Some(note),
@@ -185,16 +187,16 @@ fn press_for_intent(
     })
 }
 
-/// The sample pad a note-off from `intent`'s tile releases on a Drum or Sampler slot: the one
-/// stamped on that tile, or none at all on an unstamped tile; Some(None) on other slots.
-pub(in crate::native_runner) fn release_pad(
+/// The voice a note-off on `pad` releases on a Drum or Sampler slot: the one assigned to it, or
+/// none at all on an unassigned pad; Some(None) on other slots.
+fn released_pad_voice(
     instruments: &[super::super::NativeInstrumentSlot],
-    intent: &TileTriggerIntent,
+    pad: Pad,
     channel: u8,
 ) -> Option<Option<u8>> {
     match instruments.get(usize::from(channel)) {
         Some(slot) if matches!(slot.kind, InstrumentType::Drum | InstrumentType::Sampler) => {
-            pad_assignment_at(slot, intent).map(|assignment| Some(assignment.pad as u8))
+            pad_assignment(slot, pad).map(|assignment| Some(assignment.voice as u8))
         }
         _ => Some(None),
     }
@@ -255,22 +257,4 @@ fn pitched_sound(
 
 fn transpose_note(note: &mut u8, offset: i8) {
     *note = ((*note as i16) + offset as i16).clamp(0, 127) as u8;
-}
-
-pub(in crate::native_runner) fn sampler_assignment_velocity(
-    source_velocity: u8,
-    assignment: &super::super::pad_assignment::NativePadAssignment,
-    instrument: &super::super::NativeInstrumentSlot,
-) -> u8 {
-    let level = assignment
-        .level
-        .as_deref()
-        .filter(|_| instrument.sample_velocity_levels_enabled);
-    let base: u8 = match level {
-        Some("high") => instrument.sample_velocity_high,
-        Some("medium") => instrument.sample_velocity_medium,
-        Some("low") => instrument.sample_velocity_low,
-        _ => instrument.sample_base_velocity,
-    };
-    tile_hits::scale_velocity(base, source_velocity)
 }

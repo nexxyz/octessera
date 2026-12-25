@@ -45,17 +45,17 @@ pub(crate) enum MusicalEvent {
         velocity: u8,
         duration_ms: u32,
     },
-    TileHit {
+    PadHit {
         instrument_slot: u8,
         voice: u8,
-        tile: u8,
+        pad: u8,
         pitch_cents: i16,
         velocity: u8,
     },
     PadRelease {
         instrument_slot: u8,
         voice: u8,
-        tile: u8,
+        pad: u8,
     },
     NoteOff {
         instrument_slot: u8,
@@ -87,18 +87,18 @@ impl MusicalEvent {
                 },
                 at,
             ),
-            EngineEvent::TileHit {
+            EngineEvent::PadHit {
                 instrument_slot,
                 voice,
-                tile,
+                pad,
                 pitch_cents,
                 velocity,
                 at,
             } => (
-                Self::TileHit {
+                Self::PadHit {
                     instrument_slot,
                     voice,
-                    tile,
+                    pad,
                     pitch_cents,
                     velocity,
                 },
@@ -107,13 +107,13 @@ impl MusicalEvent {
             EngineEvent::PadRelease {
                 instrument_slot,
                 voice,
-                tile,
+                pad,
                 at,
             } => (
                 Self::PadRelease {
                     instrument_slot,
                     voice,
-                    tile,
+                    pad,
                 },
                 at,
             ),
@@ -146,7 +146,7 @@ impl MusicalEvent {
         })
     }
 
-    /// A note's slot and note, or a tile hit's or release's slot, voice and tile.
+    /// A note's slot and note, or a pad hit's or release's slot, voice and pad.
     fn voice_key(&self) -> Option<(u8, Option<u8>, u8)> {
         match *self {
             Self::NoteOn {
@@ -158,17 +158,17 @@ impl MusicalEvent {
                 instrument_slot,
                 note,
             } => Some((instrument_slot, None, note)),
-            Self::TileHit {
+            Self::PadHit {
                 instrument_slot,
                 voice,
-                tile,
+                pad,
                 ..
             }
             | Self::PadRelease {
                 instrument_slot,
                 voice,
-                tile,
-            } => Some((instrument_slot, Some(voice), tile)),
+                pad,
+            } => Some((instrument_slot, Some(voice), pad)),
             Self::Cc { .. } | Self::TempoAnchor(_) => None,
         }
     }
@@ -393,8 +393,8 @@ impl TimedEvents {
     }
 
     /// Places an event no earlier than the latest parked event for its slot and note, or its slot,
-    /// voice and tile, so a release never overtakes its parked start when the anchor moves between
-    /// their refills, and a hit of another voice on the tile does not wait for it.
+    /// voice and pad, so a release never overtakes its parked start when the anchor moves between
+    /// their refills, and a hit of another voice on the pad does not wait for it.
     pub(crate) fn place(&self, event: &MusicalEvent, at: Option<Instant>) -> Placement {
         let Some(parked) = self.park.latest_frame_of(event) else {
             return self.window.place(at);

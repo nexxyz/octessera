@@ -1,5 +1,5 @@
 use super::*;
-pub(crate) use crate::protocol::{PadEvent, TileHit};
+pub(crate) use crate::protocol::{PadEvent, PadHit};
 
 pub(crate) fn snapshot_from(messages: &[RunnerMessage]) -> Value {
     messages
@@ -40,20 +40,20 @@ pub(crate) fn routed_events(
                 .map(|event| match *event {
                     PadEvent::Release {
                         instrument_slot,
-                        tile,
+                        pad,
                         ..
                     } => platform_core::MusicalEvent::NoteOff {
                         channel: instrument_slot,
-                        note: tile,
+                        note: pad,
                     },
-                    PadEvent::Hit(TileHit {
+                    PadEvent::Hit(PadHit {
                         instrument_slot,
-                        tile,
+                        pad,
                         velocity,
                         ..
                     }) => platform_core::MusicalEvent::NoteOn {
                         channel: instrument_slot,
-                        note: tile,
+                        note: pad,
                         velocity,
                         duration_ms: None,
                     },
@@ -75,26 +75,26 @@ pub(crate) fn pad_events(messages: &[RunnerMessage]) -> Vec<PadEvent> {
         .collect()
 }
 
-pub(crate) fn tile_hits(messages: &[RunnerMessage]) -> Vec<TileHit> {
+pub(crate) fn pad_hits(messages: &[RunnerMessage]) -> Vec<PadHit> {
     pad_events(messages)
         .iter()
         .filter_map(|event| event.hit().cloned())
         .collect()
 }
 
-/// The `(voice, tile)` of each tile release in `messages`.
+/// The `(voice, pad)` of each pad release in `messages`.
 pub(crate) fn pad_releases(messages: &[RunnerMessage]) -> Vec<(u8, u8)> {
     pad_events(messages)
         .iter()
         .filter_map(|event| match *event {
-            PadEvent::Release { voice, tile, .. } => Some((voice, tile)),
+            PadEvent::Release { voice, pad, .. } => Some((voice, pad)),
             PadEvent::Hit(_) => None,
         })
         .collect()
 }
 
-pub(crate) fn tile_hit_ons(messages: &[RunnerMessage]) -> Vec<(u8, u8)> {
-    tile_hits(messages)
+pub(crate) fn pad_hit_ons(messages: &[RunnerMessage]) -> Vec<(u8, u8)> {
+    pad_hits(messages)
         .iter()
         .map(|hit| (hit.instrument_slot, hit.voice))
         .collect()

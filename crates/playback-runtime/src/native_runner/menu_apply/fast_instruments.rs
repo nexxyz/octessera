@@ -72,7 +72,7 @@ impl NativeRunner {
                 return Some(self.fast_midi_drum_key(index, key, suffix))
             }
             suffix if suffix.starts_with("tile.") => {
-                return Some(self.fast_tile_stamp_key(index, key, suffix))
+                return Some(self.fast_pad_stamp_key(index, key, suffix))
             }
             "sample.followTranspose" | "sample.followPitch" => {
                 return Some(self.fast_sample_follow_key(index, key, suffix))

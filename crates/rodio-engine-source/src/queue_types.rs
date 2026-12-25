@@ -67,7 +67,7 @@ pub(crate) fn event_route(event: &EngineEvent) -> (QueueKind, QueueEventClass) {
     match event {
         E::AllNotesOff => (QueueKind::Emergency, QueueEventClass::Emergency),
         E::NoteOn { .. }
-        | E::TileHit { .. }
+        | E::PadHit { .. }
         | E::PadRelease { .. }
         | E::NoteOff { .. }
         | E::Cc { .. }

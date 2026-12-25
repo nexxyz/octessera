@@ -139,18 +139,18 @@ impl SynthEngine {
         self.note_on_with_drum(instrument_slot, midi_note, velocity, duration_ms, None);
     }
 
-    pub fn tile_hit(
+    pub fn pad_hit(
         &mut self,
         instrument_slot: u8,
         voice: u8,
-        tile: u8,
+        pad: u8,
         pitch_cents: i16,
         velocity: u8,
     ) {
         let slot = usize::from(instrument_slot);
         if slot >= INSTRUMENT_SLOT_COUNT
             || voice >= 8
-            || !(-TILE_PITCH_CENTS_LIMIT..=TILE_PITCH_CENTS_LIMIT).contains(&pitch_cents)
+            || !(-PAD_PITCH_CENTS_LIMIT..=PAD_PITCH_CENTS_LIMIT).contains(&pitch_cents)
             || !(1..=127).contains(&velocity)
         {
             return;
@@ -167,7 +167,7 @@ impl SynthEngine {
                     note,
                     velocity,
                     kit_voice.decay_ms as u32,
-                    Some((kit_voice, pitch_cents, voice, tile)),
+                    Some((kit_voice, pitch_cents, voice, pad)),
                 );
             }
             InstrumentKind::Sample => {
@@ -178,7 +178,7 @@ impl SynthEngine {
                 if !self.voice_pools_home() {
                     return;
                 }
-                self.sample_voice_on(slot, usize::from(voice), Some(tile), pitch_cents, velocity);
+                self.sample_voice_on(slot, usize::from(voice), Some(pad), pitch_cents, velocity);
             }
             InstrumentKind::Synth
             | InstrumentKind::Fm
@@ -188,18 +188,18 @@ impl SynthEngine {
         }
     }
 
-    /// Lets go what `tile` started: any sample on a Sampler, `voice`'s hits on a Drum.
-    pub fn pad_release(&mut self, instrument_slot: u8, voice: u8, tile: u8) {
+    /// Lets go what `pad` started: any sample on a Sampler, `voice`'s hits on a Drum.
+    pub fn pad_release(&mut self, instrument_slot: u8, voice: u8, pad: u8) {
         let slot = usize::from(instrument_slot);
         if slot >= INSTRUMENT_SLOT_COUNT || !self.voice_pools_home() {
             return;
         }
         match self.slot_kind[slot] {
             InstrumentKind::Drum => self.release_synth_voices(slot, |hit| {
-                hit.drum_voice && hit.drum_pad == voice && hit.drum_tile == tile
+                hit.drum_voice && hit.drum_kit_voice == voice && hit.drum_pad == pad
             }),
             InstrumentKind::Sample => {
-                self.release_sample_voices(slot, |voice| voice.tile == Some(tile))
+                self.release_sample_voices(slot, |voice| voice.pad == Some(pad))
             }
             InstrumentKind::Synth
             | InstrumentKind::Fm
@@ -245,7 +245,7 @@ impl SynthEngine {
         self.release_synth_voices(slot, |voice| voice.midi_note == midi_note);
         let sample_slot = sample_slot_for_note(midi_note);
         self.release_sample_voices(slot, |voice| {
-            voice.tile.is_none() && voice.sample_slot == sample_slot
+            voice.pad.is_none() && voice.sample_slot == sample_slot
         });
     }
 

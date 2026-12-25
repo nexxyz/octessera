@@ -60,9 +60,9 @@ pub(crate) fn checked_in_default_emits_life_and_scanned_drum_over_initial_steps(
     let mut notes = musical_note_ons(&first);
     notes.extend(musical_note_ons(&second));
     assert!(notes.iter().any(|(channel, _)| *channel == 0));
-    let mut hits = tile_hit_ons(&first);
-    hits.extend(tile_hit_ons(&second));
-    hits.extend(tile_hit_ons(&third));
+    let mut hits = pad_hit_ons(&first);
+    hits.extend(pad_hit_ons(&second));
+    hits.extend(pad_hit_ons(&third));
     assert!(
         hits.iter().any(|(slot, _)| *slot == 1),
         "the straight first scanned offbeat lands in the third step"

@@ -267,7 +267,7 @@ impl Run {
         let stamped = |run: &Run, index: usize| {
             let (x, y) = (index % GRID_WIDTH, index / GRID_WIDTH);
             let stamps = &run.runner.instruments[2].sample_assignments;
-            stamps.iter().any(|stamp| (stamp.x, stamp.y) == (x, y))
+            stamps.iter().any(|stamp| stamp.pad.tile() == (x, y))
         };
         if !tiles.iter().any(|index| stamped(self, *index)) {
             let (x, y) = (tiles[0] % GRID_WIDTH, tiles[0] / GRID_WIDTH);

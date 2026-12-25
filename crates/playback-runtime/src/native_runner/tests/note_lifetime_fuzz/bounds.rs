@@ -52,7 +52,7 @@ impl Run {
                 if !holds {
                     continue;
                 }
-                let key = (slot, pitch, sound.pad());
+                let key = (slot, pitch, sound.pad_voice());
                 if self.backs(key, origin, live, &shown, &keyboard) {
                     continue;
                 }
@@ -133,7 +133,7 @@ impl Run {
 
     pub(super) fn backs(
         &self,
-        (slot, pitch, pad): (u8, u8, Option<u8>),
+        (slot, pitch, pad_voice): (u8, u8, Option<u8>),
         (layer, origin): (Option<usize>, Option<u8>),
         pressed_live: bool,
         shown: &[Shown],
@@ -144,9 +144,9 @@ impl Run {
             KeyEvent::Release {
                 slot: released,
                 pitch: note,
-                pad: on,
+                pad_voice: on,
                 ..
-            } => (*released, *note) == (slot, pitch) && on.is_none_or(|on| Some(on) == pad),
+            } => (*released, *note) == (slot, pitch) && on.is_none_or(|on| Some(on) == pad_voice),
             _ => false,
         };
         let queued = runner
@@ -159,7 +159,7 @@ impl Run {
         let live = runner
             .live_keys
             .iter()
-            .any(|key| key.holds(slot, pitch, pad));
+            .any(|key| key.holds(slot, pitch, pad_voice));
         // An Off row sent elsewhere leaves a layer's own notes sounding by design, but a key
         // pressed live ends at its finger-up whatever that row plays.
         let off_left = !live
@@ -172,14 +172,14 @@ impl Run {
             }
             _ => false,
         };
-        let pads = || runner.tile_pads(usize::from(slot));
+        let pads = || runner.pad_voices(usize::from(slot));
         let named = (0..LAYER_COUNT)
             .filter(|layer| self.plays(*layer, usize::from(slot)) && !shown[*layer].scans)
             .any(|layer| {
                 let pads = pads();
                 (0..TILES).any(|tile| {
                     shown[layer].tiles[tile]
-                        && pads[tile] == pad
+                        && pads[tile] == pad_voice
                         && self.pitch_of(layer, tile) == Some(pitch)
                 })
             });

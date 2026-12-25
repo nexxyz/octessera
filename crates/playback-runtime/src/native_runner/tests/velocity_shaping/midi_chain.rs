@@ -5,7 +5,7 @@
 
 use super::super::midi_note_in::{keyboard_runner, midi, send_note, MIDI_SLOT};
 use super::*;
-use crate::native_runner::midi_drum::NativeMidiDrumTile;
+use crate::native_runner::midi_drum::NativeMidiDrumPad;
 
 fn set_menu(runner: &mut NativeRunner, key: &str, value: i32) {
     runner.menu.set_number_value_for_key(key, value);
@@ -59,9 +59,8 @@ fn a_midi_drum_sends_its_tile_velocity_moved_by_intensity_and_vel_scale() {
     let drum = &mut runner.instruments[MIDI_SLOT];
     drum.kind = InstrumentType::MidiDrum;
     drum.midi_drum.settings.enabled = true;
-    drum.midi_drum.assignments = vec![NativeMidiDrumTile {
-        x: 2,
-        y: 3,
+    drum.midi_drum.assignments = vec![NativeMidiDrumPad {
+        pad: Pad::of_tile(2, 3),
         note: 38,
         velocity: 90,
     }];

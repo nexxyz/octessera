@@ -156,7 +156,7 @@ impl CoreRunner for FakeRunner {
 }
 
 impl crate::protocol::PadEvent {
-    pub(crate) fn hit(&self) -> Option<&crate::protocol::TileHit> {
+    pub(crate) fn hit(&self) -> Option<&crate::protocol::PadHit> {
         match self {
             Self::Hit(hit) => Some(hit),
             Self::Release { .. } => None,

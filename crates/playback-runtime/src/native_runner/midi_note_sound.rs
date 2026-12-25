@@ -1,20 +1,20 @@
 //! What a slot sounds for a key of a MIDI keyboard: a pitched slot its note, a Sampler a sample
-//! slot, a Drum the voice of that General MIDI note, a MIDI slot its own channel, with the tile a
-//! Looper records a Drum, Sampler or MIDI Drum key on. A Sampler or Drum key with a tile plays
-//! as that tile's pad: its Tune and Level, and Follow Transp.
+//! slot, a Drum the voice of that General MIDI note, a MIDI slot its own channel, with the pad
+//! a Drum, Sampler or MIDI Drum key plays. A Sampler or Drum key with a pad plays as that pad: its
+//! Tune and Level, and Follow Transp.
 
 use super::drum_config::drum_voice_midi_note;
 use super::held_keys::Sound;
-use super::modulation::tile_routing::{drum_hit_for_intent, sampler_hit_for_intent};
-use super::{InstrumentType, NativeInstrumentSlot, GRID_HEIGHT, GRID_WIDTH};
-use crate::protocol::TileHit;
+use super::pad::Pad;
+use super::pad_hits::{drum_pad_hit, sampler_pad_hit};
+use super::{InstrumentType, NativeInstrumentSlot};
+use crate::protocol::PadHit;
 use crate::runtime::MidiNote;
-use platform_core::{TileTriggerIntent, TileTriggerKind};
 use realtime_engine::synth::{SAMPLER_FIRST_NOTE, SAMPLE_SLOTS_PER_INSTRUMENT};
 use serde_json::Value;
 
 /// What slot `slot` of `instruments` sounds for a keyboard `note` moved by `offset`, with, on a
-/// Drum, Sampler or MIDI Drum, the lowest tile stamped with it, if any; None when it plays nothing
+/// Drum, Sampler or MIDI Drum, the lowest pad assigned it, if any; None when it plays nothing
 /// for the note. A pitched note moves by `offset`, a pad by it under Follow Transp.; a MIDI slot
 /// sounds only with Notes Thru on.
 pub(super) fn keyboard_sound(
@@ -23,7 +23,7 @@ pub(super) fn keyboard_sound(
     note: MidiNote,
     offset: i8,
     notes_thru: bool,
-) -> Option<(Sound, Option<Option<usize>>)> {
+) -> Option<(Sound, Option<Option<Pad>>)> {
     let instrument = instruments.get(usize::from(slot))?;
     let moved = (i16::from(note.note) + i16::from(offset)).clamp(0, 127) as u8;
     match instrument.kind {
@@ -38,18 +38,11 @@ pub(super) fn keyboard_sound(
         InstrumentType::Sampler => {
             let sample_slot = usize::from(note.note.wrapping_sub(SAMPLER_FIRST_NOTE));
             (sample_slot < SAMPLE_SLOTS_PER_INSTRUMENT).then(|| {
-                let stamped = lowest_pad_tile(instrument, sample_slot);
-                let pad = stamped.and_then(|tile| {
-                    sampler_hit_for_intent(
-                        instrument,
-                        slot,
-                        &pad_at(tile),
-                        note.velocity,
-                        offset,
-                        None,
-                    )
+                let pad = lowest_pad(instrument, sample_slot);
+                let hit = pad.and_then(|pad| {
+                    sampler_pad_hit(instrument, slot, pad, note.velocity, offset, None)
                 });
-                let sound = pad.map_or(
+                let sound = hit.map_or(
                     Sound::Audio {
                         channel: slot,
                         note: note.note,
@@ -57,39 +50,31 @@ pub(super) fn keyboard_sound(
                     },
                     Sound::Sample,
                 );
-                (sound, Some(stamped))
+                (sound, Some(pad))
             })
         }
         InstrumentType::Drum => {
             let hit = drum_hit_for_note(&instrument.drum_config, slot, note)?;
-            let stamped = lowest_pad_tile(instrument, usize::from(hit.voice));
-            let pad = stamped.and_then(|tile| {
-                drum_hit_for_intent(
-                    instruments,
-                    slot,
-                    &pad_at(tile),
-                    note.velocity,
-                    offset,
-                    None,
-                )
-            });
-            Some((Sound::Drum(pad.unwrap_or(hit)), Some(stamped)))
+            let pad = lowest_pad(instrument, usize::from(hit.voice));
+            let pad_hit = pad
+                .and_then(|pad| drum_pad_hit(instrument, slot, pad, note.velocity, offset, None));
+            Some((Sound::Drum(pad_hit.unwrap_or(hit)), Some(pad)))
         }
         InstrumentType::Midi | InstrumentType::MidiDrum => {
             let channel = instrument.midi_output_channel().filter(|_| notes_thru)?;
             let drum = instrument.kind == InstrumentType::MidiDrum;
-            let stamped =
-                drum.then(|| {
-                    lowest_stamp(instrument.midi_drum.assignments.iter().filter_map(|stamp| {
-                        (stamp.note == note.note).then_some((stamp.x, stamp.y))
-                    }))
-                });
+            let pad = drum.then(|| {
+                let pads = instrument.midi_drum.assignments.iter();
+                pads.filter(|assigned| assigned.note == note.note)
+                    .map(|assigned| assigned.pad)
+                    .min()
+            });
             let sound = Sound::Midi {
                 channel,
                 note: if drum { note.note } else { moved },
                 velocity: note.velocity,
             };
-            Some((sound, stamped))
+            Some((sound, pad))
         }
         InstrumentType::None => None,
     }
@@ -97,42 +82,23 @@ pub(super) fn keyboard_sound(
 
 /// A Drum slot plays the voice whose Sound has this General MIDI note, as Send MIDI copies
 /// its hits.
-fn drum_hit_for_note(drum_config: &Value, slot: u8, note: MidiNote) -> Option<TileHit> {
+fn drum_hit_for_note(drum_config: &Value, slot: u8, note: MidiNote) -> Option<PadHit> {
     let voice = (0..8).find(|voice| drum_voice_midi_note(drum_config, *voice) == note.note)?;
-    Some(TileHit {
+    Some(PadHit {
         instrument_slot: slot,
         voice,
-        tile: 0,
+        pad: 0,
         pitch_cents: 0,
         velocity: note.velocity,
         midi_note: note.note,
     })
 }
 
-/// A press on tile `tile`, as a finger on its pad.
-fn pad_at(tile: usize) -> TileTriggerIntent {
-    TileTriggerIntent {
-        x: tile % GRID_WIDTH,
-        y: tile / GRID_WIDTH,
-        kind: TileTriggerKind::Activate,
-        degree: 0,
-        intensity: platform_core::DEFAULT_TILE_INTENSITY,
-    }
-}
-
-fn lowest_pad_tile(instrument: &NativeInstrumentSlot, pad: usize) -> Option<usize> {
-    lowest_stamp(
-        instrument
-            .pad_assignments()
-            .iter()
-            .filter(|assignment| assignment.pad == pad)
-            .map(|assignment| (assignment.x, assignment.y)),
-    )
-}
-
-fn lowest_stamp(tiles: impl Iterator<Item = (usize, usize)>) -> Option<usize> {
-    tiles
-        .filter(|&(x, y)| x < GRID_WIDTH && y < GRID_HEIGHT)
-        .map(|(x, y)| y * GRID_WIDTH + x)
+fn lowest_pad(instrument: &NativeInstrumentSlot, voice: usize) -> Option<Pad> {
+    instrument
+        .pad_assignments()
+        .iter()
+        .filter(|assignment| assignment.voice == voice)
+        .map(|assignment| assignment.pad)
         .min()
 }

@@ -87,7 +87,7 @@ impl PlaybackRuntime {
         self.send_musical_event_midi(event, true, host)
     }
 
-    /// Plays a Drum or Sampler tile's hit or release, in order with the presses and releases of its tile, and,
+    /// Plays a Drum or Sampler pad's hit or release, in order with the hits and releases of its pad, and,
     /// when Send MIDI is all, copies a hit to MIDI out as its GM note on the slot's channel.
     pub(super) fn play_pad_event<H: HostAdapter>(
         &mut self,
