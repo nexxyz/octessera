@@ -29,12 +29,12 @@ fn cost_table_is_exhaustive_and_worker_capacity_is_symbolic() {
         (FxKind::Flanger, 3),
         (FxKind::Reverb, 3),
         (FxKind::Eq, 3),
-        (FxKind::FilterLfo, BUS_CHAIN_SLOT_COST_UNITS),
-        (FxKind::Wah, BUS_CHAIN_SLOT_COST_UNITS),
-        (FxKind::FilterFollow, BUS_CHAIN_SLOT_COST_UNITS),
+        (FxKind::FilterLfo, 4),
+        (FxKind::Wah, 4),
+        (FxKind::FilterFollow, 4),
         (FxKind::Vocoder, BUS_CHAIN_SLOT_COST_UNITS),
-        (FxKind::Compressor, BUS_CHAIN_SLOT_COST_UNITS),
-        (FxKind::Vinyl, BUS_CHAIN_SLOT_COST_UNITS),
+        (FxKind::Compressor, 4),
+        (FxKind::Vinyl, 4),
     ];
     for (kind, cost) in kinds {
         assert_eq!(fx_kind_cost(kind), cost);

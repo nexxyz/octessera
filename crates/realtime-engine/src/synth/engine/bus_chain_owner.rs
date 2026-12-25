@@ -10,7 +10,8 @@ use super::source_worker_load::SOURCE_WORKER_MAX_COST_UNITS;
 
 mod idle;
 
-pub const BUS_CHAIN_SLOT_COST_UNITS: u16 = 4;
+/// The dearest FX, a Vocoder.
+pub const BUS_CHAIN_SLOT_COST_UNITS: u16 = 8;
 
 pub(super) const fn fx_kind_cost(kind: FxKind) -> u16 {
     match kind {
@@ -21,9 +22,9 @@ pub(super) const fn fx_kind_cost(kind: FxKind) -> u16 {
         FxKind::FilterLfo
         | FxKind::Wah
         | FxKind::FilterFollow
-        | FxKind::Vocoder
         | FxKind::Compressor
-        | FxKind::Vinyl => BUS_CHAIN_SLOT_COST_UNITS,
+        | FxKind::Vinyl => 4,
+        FxKind::Vocoder => BUS_CHAIN_SLOT_COST_UNITS,
     }
 }
 

@@ -1,4 +1,6 @@
 use super::*;
+use crate::synth::engine::bus_chain_owner::fx_kind_cost;
+use crate::synth::fx_params::FxKind;
 use crate::synth::{SampleBankConfig, SampleBuffer, VoiceStealingMode};
 
 fn observed_routing_cost(active: bool) -> [u16; 2] {
@@ -24,7 +26,7 @@ fn routing_tree_actual_threaded_active_bus_cost_is_counted_once() {
     assert_eq!(
         observed_routing_cost(true),
         [
-            SOURCE_WORKER_SYNTH_COST_UNITS + BUS_CHAIN_SLOT_COST_UNITS - 1,
+            SOURCE_WORKER_SYNTH_COST_UNITS + fx_kind_cost(FxKind::Reverb),
             0
         ]
     );
