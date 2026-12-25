@@ -214,3 +214,30 @@ test("JavaScript/TypeScript AST parse failure is fatal and file-specific", () =>
     rmSync(root, { force: true, recursive: true });
   }
 });
+
+test("quality audit keeps behaviors out of Link and concrete behaviors out of the runtime", () => {
+  const behaviors = "crates/platform-core/src/behaviors";
+  const runtime = "crates/playback-runtime/src/native_runner";
+  const root = mkdtempSync(join(tmpdir(), "octessera-quality-audit-"));
+  try {
+    withRequiredAssets(root);
+    const link = "use crate::mapping::MappingConfig;\n";
+    const looper = "matches!(state, NativeBehaviorState::Looper(_));\n";
+    writeFile(root, `${behaviors}/life/tests.rs`, link);
+    writeFile(root, `${behaviors}/ant.rs`, `// MusicalEvent\n#[cfg(test)]\nmod tests {\n${link}}\n`);
+    writeFile(root, `${runtime}/tests/looper.rs`, looper);
+    writeFile(root, `${runtime}/fine.rs`, "NativeBehavior::ALL; NativeBehaviorState::None(_);\n");
+    const clean = runAudit(root);
+    assert.equal(clean.status, 0, clean.stderr);
+
+    writeFile(root, `${behaviors}/life.rs`, link);
+    writeFile(root, `${behaviors}/wave.rs`, "fn play() -> MusicalEvent {}\n");
+    writeFile(root, `${runtime}/steps.rs`, looper);
+    const broken = runAudit(root);
+    assert.equal(broken.status, 1);
+    for (const file of ["life.rs", "wave.rs", "steps.rs"]) assert.match(broken.stderr, new RegExp(`/${file}: `));
+    assert.equal(broken.stderr.match(/^- /gm).length, 3);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});

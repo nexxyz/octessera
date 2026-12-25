@@ -78,6 +78,28 @@ const requiredPiImageAssets = [
   "tools/pi-image/stage4-octessera/files/root/etc/udev/rules.d/99-octessera-sd-card.rules"
 ];
 
+const TEST_SOURCE = /tests?(\.rs$|\/)|_golden/;
+const SECTION_RULES = [
+  {
+    dir: "crates/platform-core/src/behaviors/",
+    uses: /\bMusicalEvent\b|\b(?:mapping|events|engine|note_sets)::/,
+    why: "Build knows tiles and intensity, not Link's mapping, notes or events",
+  },
+  {
+    dir: "crates/playback-runtime/src/",
+    uses: /\bNativeBehavior(?:State)?::(?!(?:None|ALL)\b)[A-Z*{]/,
+    why: "the runtime asks a behavior for its properties instead of naming one; None (no behavior) and ALL (the whole list) name none",
+  },
+];
+
+function brokenSectionRules(rel, text) {
+  if (TEST_SOURCE.test(rel)) return [];
+  const code = text.split(/#\[cfg\(test\)\]\s*mod \w+ \{/)[0].replace(/\/\/.*/g, "");
+  return SECTION_RULES.filter((rule) => rel.startsWith(rule.dir) && rule.uses.test(code)).map(
+    (rule) => `${rel}: ${rule.why} (${rule.uses.exec(code)[0]})`,
+  );
+}
+
 function isExcludedAuditPath(path) {
   const rel = relative(ROOT, path).replace(/\\/g, "/");
   for (const root of EXCLUDED_AUDIT_ROOTS) {
@@ -126,6 +148,7 @@ const britishSpellingToken = "behavio" + "ur";
 const fileStats = [];
 const fnStats = [];
 const namingHits = [];
+const sectionViolations = [];
 
 for (const file of files) {
   const rel = relative(ROOT, file).replace(/\\/g, "/");
@@ -133,6 +156,7 @@ for (const file of files) {
   const ext = extname(file);
   const loc = lineCount(text);
   fileStats.push({ file: rel, loc });
+  sectionViolations.push(...brokenSectionRules(rel, text));
   if (JAVASCRIPT_EXT.has(ext)) {
     try {
       fnStats.push(...scanJavaScriptFunctions(text, ext).map((f) => ({ ...f, file: rel })));
@@ -212,6 +236,11 @@ if (fileLimitViolations.length > 0) {
   for (const f of fileLimitViolations) console.error(`- ${f.file}: ${f.loc} LOC`);
 }
 
-if (complexFns.length > 0 || fileLimitViolations.length > 0) {
+if (sectionViolations.length > 0) {
+  console.error(`Quality audit failed: the sections reach into each other (docs/runtime-boundaries.md).`);
+  for (const violation of sectionViolations) console.error(`- ${violation}`);
+}
+
+if (complexFns.length > 0 || fileLimitViolations.length > 0 || sectionViolations.length > 0) {
   process.exitCode = 1;
 }
