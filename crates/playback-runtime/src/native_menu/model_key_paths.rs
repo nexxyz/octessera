@@ -73,6 +73,15 @@ impl MenuTree {
             .try_fold(&mut self.root, |item, index| item.children.get_mut(*index))
     }
 
+    /// The group whose own rows hold `key`, for a change of its label or rows.
+    pub(super) fn group_mut(&mut self, key: &str) -> Option<&mut NativeMenuItem> {
+        let path = self.path_for(key)?;
+        let (_, group) = path.split_last()?;
+        group
+            .iter()
+            .try_fold(&mut **self, |item, index| item.children.get_mut(*index))
+    }
+
     /// The row at `cursor` of the page `stack` opens, each index held to the rows there are, for
     /// a change of its value.
     pub(super) fn row_mut(&mut self, stack: &[usize], cursor: usize) -> &mut NativeMenuItem {

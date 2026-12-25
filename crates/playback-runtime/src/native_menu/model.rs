@@ -5,10 +5,7 @@ use super::help::collect_help_targets;
 use super::help::menu_help_target;
 use super::model_binding_specs::param_binding_from_item_key;
 use super::model_edit::turn_key_in_item;
-use super::model_search::{
-    find_item_by_action, find_item_by_key_mut, replace_group_children_containing_direct_key,
-    replace_group_label_containing_direct_key, replace_item_label,
-};
+use super::model_search::{find_item_by_action, find_item_by_key_mut, replace_item_label};
 use super::model_values::{number_from_item, value_from_item};
 use super::note_mapping::mark_selected_note_set;
 use super::{
@@ -178,7 +175,11 @@ impl NativeMenuModel {
     }
 
     pub fn replace_group_label_containing_direct_key(&mut self, key: &str, label: &str) -> bool {
-        replace_group_label_containing_direct_key(&mut self.root, key, label)
+        let Some(group) = self.root.group_mut(key) else {
+            return false;
+        };
+        label.clone_into(&mut group.label);
+        true
     }
 
     pub fn replace_group_children_containing_direct_key(
@@ -186,7 +187,11 @@ impl NativeMenuModel {
         key: &str,
         children: &[super::NativeMenuItem],
     ) -> bool {
-        replace_group_children_containing_direct_key(&mut self.root, key, children)
+        let Some(group) = self.root.group_mut(key) else {
+            return false;
+        };
+        group.children = children.to_vec();
+        true
     }
 
     pub fn set_text_value_for_key(&mut self, key: &str, text: &str) -> bool {

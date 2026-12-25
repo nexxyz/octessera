@@ -227,10 +227,9 @@ impl NativeMenuModel {
             .children
             .iter()
             .find(|item| item.label == SHAPE_LABEL)
-            .and_then(|shape| shape.children.iter().find(|item| item.label == label))
-            .cloned();
+            .and_then(|shape| shape.children.iter().find(|item| item.label == label));
         if let Some(source) = source {
-            update_shape_bindings(&mut self.parameter_tree, &source);
+            update_shape_bindings(&mut self.parameter_tree, source);
             self.refresh_open_picker();
         }
     }
