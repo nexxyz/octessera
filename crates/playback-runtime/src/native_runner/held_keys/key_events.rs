@@ -23,6 +23,15 @@ pub(super) enum Voice {
 }
 
 impl Sound {
+    /// Its instrument's Vel Curve and then Vel Scale, the last step of a sound's velocity.
+    pub(in crate::native_runner) fn shape_velocity(&mut self, shape: platform_core::VelocityShape) {
+        let velocity = match self {
+            Self::Audio { velocity, .. } | Self::Midi { velocity, .. } => velocity,
+            Self::Drum(hit) | Self::Sample(hit) => &mut hit.velocity,
+        };
+        *velocity = shape.apply(*velocity);
+    }
+
     pub(super) fn voice(&self) -> Voice {
         match self {
             Self::Audio { channel, note, .. } => Voice::Audio(*channel, *note),

@@ -25,9 +25,7 @@ pub(in crate::native_runner) use intent_values::{
 };
 pub(in crate::native_runner) use lane_press::push_lane_controls;
 use lane_press::tile_press;
-pub(in crate::native_runner) use lane_press::{
-    lane_controls, press_at_lanes, shape_press_velocity, shape_routed_velocities, LaneSource,
-};
+pub(in crate::native_runner) use lane_press::{lane_controls, press_at_lanes, LaneSource};
 pub(in crate::native_runner) use routed_events::RoutedMusicalEvents;
 
 #[cfg(test)]
@@ -125,7 +123,7 @@ fn press_on_pad(
     transpose_offset: i8,
 ) -> Option<KeyPress> {
     let instrument = instruments.get(usize::from(channel))?;
-    let (sound, length_ms) = match instrument.kind {
+    let (mut sound, length_ms) = match instrument.kind {
         InstrumentType::MidiDrum => match instrument.midi_drum_note_on(pad)? {
             MusicalEvent::NoteOn {
                 channel,
@@ -169,6 +167,7 @@ fn press_on_pad(
             None,
         ),
     };
+    sound.shape_velocity(instrument.velocity_shape);
     Some(KeyPress {
         slot: channel,
         pitch: note,

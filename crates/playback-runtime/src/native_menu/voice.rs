@@ -322,11 +322,14 @@ pub(super) fn instrument_group(config: InstrumentMenuConfig<'_>) -> NativeMenuIt
         InstrumentType::None => unreachable!("an empty slot returned above"),
     };
     let velocity_shape = velocity_shape_items(&prefix, config.slot.velocity_shape);
-    match type_group
-        .children
-        .iter_mut()
-        .find(|child| child.label == "Level")
-    {
+    let beside_vel_sens = type_group.children.iter_mut().find(|group| {
+        group
+            .children
+            .iter()
+            .filter_map(|row| row.key.as_deref())
+            .any(|key| key.ends_with(".amp.velocitySensitivityPct"))
+    });
+    match beside_vel_sens {
         Some(level) => level.children.extend(velocity_shape),
         None => type_group.children.extend(velocity_shape),
     }

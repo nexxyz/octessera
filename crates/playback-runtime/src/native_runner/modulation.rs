@@ -8,9 +8,7 @@ use self::keys::{
 };
 use self::mapping_settings::mapping_setting_kind;
 use self::source::{ModulationAxis, ModulationSourceId};
-pub(super) use self::tile_routing::{
-    route_tile_events, shape_routed_velocities, RoutedMusicalEvents,
-};
+pub(super) use self::tile_routing::{route_tile_events, RoutedMusicalEvents};
 use self::value::axis_norm;
 use super::fx_param_specs::fx_field_param;
 use super::link_fields::apply_link_binding_value;

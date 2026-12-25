@@ -1,5 +1,6 @@
 //! Every instrument has its own Vel Scale and Vel Curve, on every path that plays it.
 
+use super::super::delay_stamps::scan_with_stamps;
 use super::super::in_place_menu_actions::confirm_key;
 use super::super::looper::looper_mode_and_step;
 use super::super::midi_note_in::{
@@ -120,6 +121,31 @@ fn a_looper_replay_plays_under_the_pair_of_its_instrument() {
     );
 }
 
+/// A scan's delayed hit and a live press's ratchets alike: every copy takes the pair.
+#[test]
+fn delay_and_retrig_copies_play_under_the_pair_of_their_instrument() {
+    for (scale, expected) in [(100, 96), (50, 48)] {
+        let mut runner = scan_with_stamps(ScanLanes::Poly, 1, 0);
+        runner.layers[0].link.set_stamp(1, "1/2", 2);
+        runner.rebuild_menu();
+        set_menu(&mut runner, SCALE, json!(scale));
+        let scanned = velocities(&internal_pulses(&mut runner, 24));
+        assert_eq!(scanned, [expected; 3], "scan");
+
+        let mut runner = synth_keys();
+        runner.transport.transport = RuntimeTransportState::Playing;
+        runner.layers[0].link.set_stamp(1, "1/2", 2);
+        runner.layers[0].link.paint_tile(2, 3, 1);
+        runner.rebuild_menu();
+        set_menu(&mut runner, SCALE, json!(scale));
+        let press = json!({ "type": "grid_press", "x": 2, "y": 3 });
+        let mut live = velocities(&device_input(&mut runner, press));
+        let pulses = runner.layer_step_rate_pulses(0);
+        live.extend(velocities(&internal_pulses(&mut runner, pulses - 1)));
+        assert_eq!(live, [expected; 3], "live");
+    }
+}
+
 #[test]
 fn a_notes_thru_key_goes_out_under_the_pair_of_the_midi_slot() {
     let mut runner = keyboard_runner("keys");
@@ -156,16 +182,16 @@ fn a_drum_preview_plays_under_the_pair() {
             PlatformAction::DrumPreview { slot: 0, voice: 4 },
         ))
         .unwrap();
-    let hits = runner
+    let events = runner
         .messages_with_snapshot()
         .unwrap()
         .into_iter()
         .find_map(|message| match message {
-            RunnerMessage::TileHits { hits } => Some(hits),
+            RunnerMessage::PadEvents { events } => Some(events),
             _ => None,
         })
         .unwrap();
-    assert_eq!(hits[0].velocity, 50);
+    assert_eq!(events[0].hit().unwrap().velocity, 50);
 }
 
 #[test]

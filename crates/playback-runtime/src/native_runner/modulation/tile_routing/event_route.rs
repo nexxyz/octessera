@@ -49,7 +49,7 @@ pub(in crate::native_runner::modulation) fn route_event_without_intent(
             if instrument.is_some_and(|instrument| instrument.kind.strikes()) {
                 return;
             }
-            let sound = match (instrument_route(instruments, channel), instrument) {
+            let mut sound = match (instrument_route(instruments, channel), instrument) {
                 (InstrumentRoute::InternalAudio, _) => Sound::Audio {
                     channel,
                     note,
@@ -62,6 +62,9 @@ pub(in crate::native_runner::modulation) fn route_event_without_intent(
                 },
                 (InstrumentRoute::ExternalMidi | InstrumentRoute::Muted, _) => return,
             };
+            if let Some(instrument) = instrument {
+                sound.shape_velocity(instrument.velocity_shape);
+            }
             out.keys.push(KeyEvent::Press(KeyPress {
                 slot: channel,
                 pitch: note,

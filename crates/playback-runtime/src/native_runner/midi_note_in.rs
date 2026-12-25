@@ -8,10 +8,8 @@
 use super::held_keys::{KeyEvent, KeyPress};
 use super::live_keys::LiveFinger;
 use super::midi_note_sound::keyboard_sound;
-use super::modulation::tile_routing::{
-    holds_keys, lane_controls, note_off_cuts, shape_press_velocity,
-};
-use super::modulation::{shape_routed_velocities, RoutedMusicalEvents};
+use super::modulation::tile_routing::{holds_keys, lane_controls, note_off_cuts};
+use super::modulation::RoutedMusicalEvents;
 use super::pad::Pad;
 use super::LAYER_COUNT;
 use super::{ArpMode, InstrumentType, NativeLinkIntensity, NativeRunner};
@@ -212,11 +210,10 @@ impl NativeRunner {
             _ => Vec::new(),
         };
         keys.push(KeyEvent::Press(press));
-        let mut down = RoutedMusicalEvents {
+        let down = RoutedMusicalEvents {
             keys,
             ..RoutedMusicalEvents::default()
         };
-        shape_routed_velocities(&mut down, &self.instruments);
         let span = self.layer_rest_of_step(layer);
         let link = &self.layers[layer].link;
         let stamp = tile.and_then(|tile| link.delay_stamp_tiles.get(tile).copied());
@@ -227,7 +224,8 @@ impl NativeRunner {
 
     /// A Notes In key's `press`, played at `velocity`, struck again at an Arp turn: under
     /// `transpose_offset`, the layer's Play Transpose, with In Transp. on, and its `intensity`,
-    /// its slot's Vel Curve and Vel Scale as they are now; None when its slot plays nothing for it now.
+    /// its slot's Vel Curve and Vel Scale as they are now; None when its slot plays nothing for it
+    /// now.
     pub(super) fn keyboard_press_now(
         &self,
         press: &KeyPress,
@@ -253,12 +251,10 @@ impl NativeRunner {
             offset,
             self.midi.notes_thru,
         )?;
-        let mut again = KeyPress {
+        Some(KeyPress {
             sound,
             ..press.clone()
-        };
-        shape_press_velocity(&mut again, &self.instruments);
-        Some(again)
+        })
     }
 
     /// The keyboard keys down, as (channel, note).

@@ -7,7 +7,7 @@ use super::intent_values::LaneInput;
 use super::{
     bend_share_from_intent, cc_events_from_intent, instrument_route, midi_event_channel,
     press_on_pad, push_control, velocity_from_intent, InstrumentRoute, KeyEvent, KeyPress,
-    RoutedMusicalEvents, Sound,
+    RoutedMusicalEvents,
 };
 use crate::native_runner::instrument_runtime::BASE_TRIGGER_VELOCITY;
 use crate::native_runner::pad::Pad;
@@ -57,36 +57,6 @@ fn laned_velocity(intent: &TileTriggerIntent, velocity: u8, sense: &NativeLinkLa
     )
 }
 
-/// Its instrument's Vel Curve and then Vel Scale on what `press` sounds, the last step before it
-/// plays.
-pub(in crate::native_runner) fn shape_press_velocity(
-    press: &mut KeyPress,
-    instruments: &[NativeInstrumentSlot],
-) {
-    let Some(instrument) = instruments.get(usize::from(press.slot)) else {
-        return;
-    };
-    let shape = instrument.velocity_shape;
-    match &mut press.sound {
-        Sound::Audio { velocity, .. } | Sound::Midi { velocity, .. } => {
-            *velocity = shape.apply(*velocity);
-        }
-        Sound::Drum(hit) | Sound::Sample(hit) => hit.velocity = shape.apply(hit.velocity),
-    }
-}
-
-/// Shapes the velocity of each press in `routed`, as `shape_press_velocity` does.
-pub(in crate::native_runner) fn shape_routed_velocities(
-    routed: &mut RoutedMusicalEvents,
-    instruments: &[NativeInstrumentSlot],
-) {
-    for event in &mut routed.keys {
-        if let KeyEvent::Press(press) = event {
-            shape_press_velocity(press, instruments);
-        }
-    }
-}
-
 /// Pushes the filter controls and the bend `sense`'s X/Y and Intensity lanes send for `input`
 /// on `slot`, ahead of the press they ride with. A MIDI Drum, which never bends, an Off slot and
 /// a slot that plays nothing get no bend.
@@ -116,8 +86,8 @@ pub(in crate::native_runner) fn push_lane_controls(
 
 /// `press` struck again from its tile now, as its slot and `sense` play the tile under
 /// `transpose_offset`: its intensity, X/Y Velocity, channel, pad, Tune, Level, Vel Curve and Vel
-/// Scale and MIDI Drum note and Duration as they are now; None when the slot plays nothing for the tile
-/// now. A press from no tile, such as a MIDI keyboard key, comes back as it landed.
+/// Scale and MIDI Drum note and Duration as they are now; None when the slot plays nothing for the
+/// tile now. A press from no tile, such as a MIDI keyboard key, comes back as it landed.
 pub(in crate::native_runner) fn press_at_lanes(
     press: &KeyPress,
     instruments: &[NativeInstrumentSlot],
@@ -135,7 +105,6 @@ pub(in crate::native_runner) fn press_at_lanes(
         transpose_offset,
         Some(sense),
     )?;
-    shape_press_velocity(&mut again, instruments);
     again.origin = press.origin;
     #[cfg(test)]
     {

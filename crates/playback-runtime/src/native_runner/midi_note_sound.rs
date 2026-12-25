@@ -15,8 +15,8 @@ use serde_json::Value;
 
 /// What slot `slot` of `instruments` sounds for a keyboard `note` moved by `offset`, with, on a
 /// Drum, Sampler or MIDI Drum, the lowest pad assigned it, if any; None when it plays nothing
-/// for the note. A pitched note moves by `offset`, a pad by it under Follow Transp.; a MIDI slot
-/// sounds only with Notes Thru on.
+/// for the note. The slot's Vel Curve and Vel Scale shape its velocity. A pitched note moves by
+/// `offset`, a pad by it under Follow Transp.; a MIDI slot sounds only with Notes Thru on.
 pub(super) fn keyboard_sound(
     instruments: &[NativeInstrumentSlot],
     slot: u8,
@@ -26,7 +26,7 @@ pub(super) fn keyboard_sound(
 ) -> Option<(Sound, Option<Option<Pad>>)> {
     let instrument = instruments.get(usize::from(slot))?;
     let moved = (i16::from(note.note) + i16::from(offset)).clamp(0, 127) as u8;
-    match instrument.kind {
+    let mut played = match instrument.kind {
         InstrumentType::Synth | InstrumentType::Fm | InstrumentType::Pluck => Some((
             Sound::Audio {
                 channel: slot,
@@ -77,7 +77,11 @@ pub(super) fn keyboard_sound(
             Some((sound, pad))
         }
         InstrumentType::None => None,
+    };
+    if let Some((sound, _)) = &mut played {
+        sound.shape_velocity(instrument.velocity_shape);
     }
+    played
 }
 
 /// A Drum slot plays the voice whose Sound has this General MIDI note, as Send MIDI copies
