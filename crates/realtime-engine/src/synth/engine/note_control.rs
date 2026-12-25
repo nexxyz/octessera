@@ -131,11 +131,7 @@ impl SynthEngine {
         retired
     }
 
-    /// Starts a note; as in MIDI, one at velocity 0 is that note's note-off.
     pub fn note_on(&mut self, instrument_slot: u8, midi_note: u8, velocity: u8, duration_ms: u32) {
-        if velocity == 0 {
-            return self.note_off(instrument_slot, midi_note);
-        }
         self.note_on_with_drum(instrument_slot, midi_note, velocity, duration_ms, None);
     }
 

@@ -456,27 +456,34 @@ fn an_internal_slots_controls_follow_send_midi_like_its_notes() {
     );
 }
 
-/// A MIDI Inst. note-on at velocity 0 leaves as its key's note-off and ends the note at once.
+/// A note-on at velocity 0 is its note's note-off for the engine, on MIDI out and among the notes
+/// still down, so the note-off after it ends nothing more: as an internal note, and a MIDI Inst.'s.
 #[test]
-fn a_midi_note_on_at_velocity_0_goes_out_as_a_note_off() {
-    let (mut runtime, mut host, _) = copying();
-    for (velocity, duration_ms) in [(100, Some(500)), (0, Some(500))] {
-        let event = MusicalEvent::NoteOn {
-            channel: 1,
-            note: 60,
-            velocity,
-            duration_ms,
-        };
-        let events = vec![event];
-        runtime
-            .ingest_runner_messages(vec![RunnerMessage::MidiEvents { events }], &mut host)
-            .unwrap();
-    }
-    let mut runner = ScriptRunner {
-        pulse: 0,
-        script: Vec::new(),
+fn a_note_on_at_velocity_0_ends_its_note_everywhere() {
+    let on = |velocity| MusicalEvent::NoteOn {
+        channel: 1,
+        note: 60,
+        velocity,
+        duration_ms: None,
     };
-    advance(&mut runtime, &mut runner, &mut host, Duration::from_secs(1));
-    host.midi_messages.retain(|bytes| bytes[0] & 0x0F == 1);
-    assert_eq!(host.midi_messages, [[0x91, 60, 100], [0x81, 60, 64]]);
+    let off = MusicalEvent::NoteOff {
+        channel: 1,
+        note: 60,
+    };
+    let events = vec![on(100), on(0), off.clone()];
+    let internal = RunnerMessage::MusicalEvents {
+        events: events.clone(),
+    };
+    for (message, heard) in [
+        (internal, vec![on(100), off]),
+        (RunnerMessage::MidiEvents { events }, vec![]),
+    ] {
+        let (mut runtime, mut host, _) = copying();
+        runtime
+            .ingest_runner_messages(vec![message], &mut host)
+            .unwrap();
+        assert_eq!(host.musical_events, heard);
+        host.midi_messages.retain(|bytes| bytes[0] & 0x0F == 1);
+        assert_eq!(host.midi_messages, [[0x91, 60, 100], [0x81, 60, 64]]);
+    }
 }

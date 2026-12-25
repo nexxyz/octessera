@@ -7,6 +7,19 @@ use std::time::{Duration, Instant};
 /// MIDI 1.0's release velocity for a sender without one.
 pub(super) const NOTE_OFF_VELOCITY: u8 = 64;
 
+/// As in MIDI, a note-on at velocity 0 is its note's note-off; no reader past here sees one.
+fn silent_on_as_off(event: MusicalEvent) -> MusicalEvent {
+    match event {
+        MusicalEvent::NoteOn {
+            channel,
+            note,
+            velocity: 0,
+            ..
+        } => MusicalEvent::NoteOff { channel, note },
+        event => event,
+    }
+}
+
 impl PlaybackRuntime {
     pub(super) fn schedule_musical_events<H: HostAdapter>(
         &mut self,
@@ -15,7 +28,7 @@ impl PlaybackRuntime {
     ) -> Result<(), RuntimeAdapterError> {
         let step_at = self.sequenced_at;
         let mut result = Ok(());
-        for event in events {
+        for event in events.into_iter().map(silent_on_as_off) {
             let mut at = step_at;
             let copied = matches!(event, MusicalEvent::NoteOn { channel, .. }
                 | MusicalEvent::NoteOff { channel, .. }
@@ -69,7 +82,7 @@ impl PlaybackRuntime {
         }
         let step_at = self.sequenced_at;
         let mut result = Ok(());
-        for event in events {
+        for event in events.into_iter().map(silent_on_as_off) {
             let mut at = step_at;
             let copied = matches!(event, MusicalEvent::NoteOn { channel, .. }
                 | MusicalEvent::NoteOff { channel, .. }
@@ -96,13 +109,7 @@ impl PlaybackRuntime {
         host: &mut H,
     ) -> Result<(), RuntimeAdapterError> {
         match event {
-            MusicalEvent::NoteOff { channel, note }
-            | MusicalEvent::NoteOn {
-                channel,
-                note,
-                velocity: 0,
-                ..
-            } => {
+            MusicalEvent::NoteOff { channel, note } => {
                 // A note-off that reaches a one-shot before its length ends is its only end.
                 let note_off = [0x80 | (channel & 0x0F), note.min(127), NOTE_OFF_VELOCITY];
                 let at = self

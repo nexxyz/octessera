@@ -9,9 +9,8 @@ use std::time::Instant;
 pub(crate) const MIN_NOTE_DURATION_MS: u32 = 10;
 pub(crate) const MAX_NOTE_DURATION_MS: u32 = 86_400_000;
 
-/// A musical event inside the engine's ranges; a note-on always carries its duration, and one at
-/// velocity 0 is its note's note-off, as in MIDI. A controller passes as it is: the engine ignores
-/// the numbers it does not know.
+/// A musical event inside the engine's ranges; a note-on always carries its duration. A controller
+/// passes as it is: the engine ignores the numbers it does not know.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ClampedMusicalEvent {
     NoteOn {
@@ -37,12 +36,6 @@ pub fn clamp_musical_event(event: &MusicalEvent) -> ClampedMusicalEvent {
         MusicalEvent::NoteOff {
             channel: slot,
             note,
-        }
-        | MusicalEvent::NoteOn {
-            channel: slot,
-            note,
-            velocity: 0,
-            ..
         } => ClampedMusicalEvent::NoteOff {
             channel: channel(slot),
             note: note.min(127),

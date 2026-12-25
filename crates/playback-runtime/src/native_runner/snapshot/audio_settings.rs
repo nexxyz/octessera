@@ -1,6 +1,6 @@
 use super::super::type_memory::TypeMemory;
 use super::super::{
-    instrument_audio_payload, json, NativeFxBus, NativeInstrumentSlot, NativeRunner, Value,
+    instrument_payload_without_kit, json, NativeFxBus, NativeInstrumentSlot, NativeRunner, Value,
     PAN_POSITION_COUNT,
 };
 
@@ -47,7 +47,7 @@ pub(in crate::native_runner) fn mixer_payload(
 /// An instrument as the engine takes it: its Vibrato Rate Note as clock pulses, and of a Drum the
 /// kit without its pads.
 fn instrument_engine_payload(instrument: &NativeInstrumentSlot) -> Value {
-    let mut payload = instrument_audio_payload(instrument);
+    let mut payload = instrument_payload_without_kit(instrument);
     payload["vibrato"] = instrument.vibrato.engine_payload();
     payload["drum"] = (*instrument.drum_config).clone();
     payload

@@ -64,7 +64,6 @@ mod tests {
             };
             musical_event_to_engine_event(&event, None)
         };
-        assert!(matches!(note_on(0), EngineEvent::NoteOff { note: 127, .. }));
         assert!(matches!(
             note_on(255),
             EngineEvent::NoteOn {

@@ -21,18 +21,6 @@ fn musical_events_clamp_to_engine_ranges() {
         ),
         (
             MusicalEvent::NoteOn {
-                channel: 8,
-                note: 128,
-                velocity: 0,
-                duration_ms: Some(9),
-            },
-            ClampedMusicalEvent::NoteOff {
-                channel: 7,
-                note: 127,
-            },
-        ),
-        (
-            MusicalEvent::NoteOn {
                 channel: u8::MAX,
                 note: u8::MAX,
                 velocity: u8::MAX,

@@ -12,7 +12,14 @@ fn pad_stamp_payload(stamp: &NativePadStamp) -> Value {
     })
 }
 
+/// An instrument as a patch saves it, its Drum kit with its pads.
 pub(super) fn instrument_audio_payload(instrument: &NativeInstrumentSlot) -> Value {
+    let mut payload = instrument_payload_without_kit(instrument);
+    payload["drum"] = instrument.drum_pads.payload_with(&instrument.drum_config);
+    payload
+}
+
+pub(super) fn instrument_payload_without_kit(instrument: &NativeInstrumentSlot) -> Value {
     let sample_slots = instrument
         .sample_paths
         .iter()
@@ -45,7 +52,6 @@ pub(super) fn instrument_audio_payload(instrument: &NativeInstrumentSlot) -> Val
         "synth": instrument.synth_config,
         "fm": instrument.fm_config,
         "pluck": instrument.pluck_config,
-        "drum": instrument.drum_pads.payload_with(&instrument.drum_config),
         "tileStamp": pad_stamp_payload(&instrument.pad_stamp),
         "sample": {
             "selectedSlot": instrument.selected_sample_slot,

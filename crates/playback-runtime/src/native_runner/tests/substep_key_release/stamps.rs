@@ -137,7 +137,7 @@ fn a_press_again_after_a_moved_key_up_sounds_after_it() {
     assert!(times.iter().all(|(_, earlier)| *earlier <= at), "{times:?}");
 }
 
-/// The same live key on a Hold Sampler: its release, a tile hit of velocity 0, sounds no earlier
+/// The same live key on a Hold Sampler: its release sounds no earlier
 /// than the Retrig copy sent ahead of it, so a looping sample stops at the key-up.
 #[test]
 fn a_sampler_key_up_between_pulses_sounds_after_the_copy_already_sent() {
