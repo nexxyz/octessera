@@ -127,8 +127,9 @@ pub(super) struct NativeDisplayState {
     /// The visible Aux turn toast's target head and the head it shows, shortened or not, which
     /// stays while repeated turns swap the value.
     pub(super) held_turn_toast: Option<(String, String)>,
-    /// The target context the bound pickers were last named in (`aux_target_context`).
-    pub(super) bound_pickers_context: Option<u64>,
+    /// The target context the bound pickers were last named in (`aux_target_context`), and its
+    /// parts (`aux_target_parts`).
+    pub(super) bound_pickers_context: Option<(u64, Vec<(String, u64)>)>,
     pub(super) menu_scroll_offset: usize,
     pub(super) runtime_error_presentation: Option<NativeRuntimeErrorPresentation>,
     /// The background saves whose failure was already on screen. Their retries stay off the

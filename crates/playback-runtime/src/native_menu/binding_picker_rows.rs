@@ -111,10 +111,13 @@ pub(super) fn picker_list_entry(
 }
 
 fn bound_key(picker: &NativeMenuItem) -> Option<&str> {
+    shown_binding(picker).map(|binding| binding.key.as_str())
+}
+
+/// The binding a picker's Current row holds, which its label and Range rows show too.
+pub(super) fn shown_binding(picker: &NativeMenuItem) -> Option<&NativeParamBindingSpec> {
     picker.children.iter().find_map(|row| match &row.value {
-        NativeMenuValue::Action(NativeMenuAction::SetParamBinding { binding, .. }) => {
-            Some(binding.key.as_str())
-        }
+        NativeMenuValue::Action(NativeMenuAction::SetParamBinding { binding, .. }) => Some(binding),
         _ => None,
     })
 }

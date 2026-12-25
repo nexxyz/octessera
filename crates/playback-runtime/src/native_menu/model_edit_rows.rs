@@ -4,7 +4,8 @@
 use super::binding_behavior::{behavior_binding_groups, BEHAVIOR_BINDING_GROUP};
 use super::binding_picker::labelled_binding;
 use super::binding_picker_rows::{
-    show_picker_binding, update_instrument_bindings, update_play_fx_bindings, update_shape_bindings,
+    show_picker_binding, shown_binding, update_instrument_bindings, update_play_fx_bindings,
+    update_shape_bindings,
 };
 use super::binding_tree::binding_tree_from_menu_item;
 use super::click_picker::{
@@ -31,8 +32,13 @@ use super::{
 use crate::native_runner::NativeLinkLayer;
 
 impl NativeMenuModel {
-    /// Shows a parameter picker's binding: its label and its Current and Range rows.
+    /// Shows a parameter picker's binding: its label and its Current and Range rows. A picker that
+    /// shows `binding` already stays as it is, without the search of the whole tree.
     pub fn show_param_binding(&mut self, target: &str, binding: Option<&NativeParamBindingSpec>) {
+        let shown = self.root.find(target).and_then(shown_binding);
+        if shown.is_some() && shown == binding {
+            return;
+        }
         let Some(picker) = find_item_by_key_mut(&mut self.root, target) else {
             return;
         };

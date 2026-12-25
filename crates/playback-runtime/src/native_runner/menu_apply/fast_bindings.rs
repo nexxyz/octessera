@@ -45,25 +45,44 @@ impl NativeRunner {
 
     /// Names every bound picker of a rebuilt menu as its toasts do.
     pub(in crate::native_runner) fn show_bound_pickers(&mut self) {
-        for (target, binding) in self.bound_pickers() {
-            self.menu.show_param_binding(&target, Some(&binding));
-        }
-        self.display.bound_pickers_context = Some(self.aux_target_context());
+        self.name_bound_pickers(self.aux_target_parts(), |_| true);
     }
 
-    /// Names the bound pickers again when a behavior, FX slot type or instrument kind changed
+    /// Names the bound pickers of a behavior, FX slot type or instrument kind again that changed
     /// since they were named, whichever path changed it.
     pub(in crate::native_runner) fn show_bound_pickers_if_targets_changed(&mut self) {
-        if self.display.bound_pickers_context != Some(self.aux_target_context()) {
-            self.show_bound_pickers();
+        let named = self.display.bound_pickers_context.as_ref();
+        if named.is_some_and(|(context, _)| *context == self.aux_target_context()) {
+            return;
         }
+        let parts = self.aux_target_parts();
+        let kept = named.map_or(&[][..], |(_, parts)| parts);
+        let changed: Vec<String> = parts
+            .iter()
+            .filter(|part| !kept.contains(part))
+            .map(|(prefix, _)| prefix.clone())
+            .collect();
+        self.name_bound_pickers(parts, |key| {
+            changed.iter().any(|prefix| key.starts_with(prefix))
+        });
     }
 
-    /// Every bound picker with its binding under the name its toasts give it.
-    pub(in crate::native_runner) fn bound_pickers(&self) -> Vec<(String, NativeParamBindingSpec)> {
+    fn name_bound_pickers(&mut self, parts: Vec<(String, u64)>, names: impl Fn(&str) -> bool) {
+        for (target, binding) in self.bound_pickers(names) {
+            self.menu.show_param_binding(&target, Some(&binding));
+        }
+        self.display.bound_pickers_context = Some((self.aux_target_context(), parts));
+    }
+
+    /// Every bound picker whose key `names` takes, with its binding under the name its toasts
+    /// give it.
+    pub(in crate::native_runner) fn bound_pickers(
+        &self,
+        names: impl Fn(&str) -> bool,
+    ) -> Vec<(String, NativeParamBindingSpec)> {
         let mut pickers = Vec::new();
         let mut add = |target: String, binding: Option<NativeParamBindingSpec>| {
-            if let Some(mut binding) = binding {
+            if let Some(mut binding) = binding.filter(|binding| names(&binding.key)) {
                 binding.label = Some(self.aux_key_label_with_target(&binding.key));
                 pickers.push((target, binding));
             }

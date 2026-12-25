@@ -5,7 +5,7 @@ use crate::native_menu::{NativeMenuItem, NativeMenuModel, NativeMenuValue};
 pub(super) fn assert_matches_fresh_build(runner: &NativeRunner, rebuilds: usize) {
     assert_eq!(runner.menu.rebuild_count, rebuilds);
     let mut fresh = NativeMenuModel::new(runner.menu_config());
-    for (target, binding) in runner.bound_pickers() {
+    for (target, binding) in runner.bound_pickers(|_| true) {
         fresh.show_param_binding(&target, Some(&binding));
     }
     assert_eq!(

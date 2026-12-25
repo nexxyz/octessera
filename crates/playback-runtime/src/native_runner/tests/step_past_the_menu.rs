@@ -48,7 +48,7 @@ fn rows(item: &NativeMenuItem, path: &str, out: &mut Vec<String>) {
 /// The rows a freshly built menu shows differently.
 fn stale_rows(runner: &NativeRunner) -> Vec<String> {
     let mut fresh = NativeMenuModel::new(runner.menu_config());
-    for (target, binding) in runner.bound_pickers() {
+    for (target, binding) in runner.bound_pickers(|_| true) {
         fresh.show_param_binding(&target, Some(&binding));
     }
     let [shown, built] = [&runner.menu, &fresh].map(|menu| {

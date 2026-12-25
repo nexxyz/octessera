@@ -73,7 +73,7 @@ pub(super) fn runner_in(context: &[(&str, &str)]) -> NativeRunner {
 }
 
 /// Every target the pickers offer in any context, by key.
-fn offered() -> BTreeMap<String, NativeParamBinding> {
+pub(super) fn offered() -> BTreeMap<String, NativeParamBinding> {
     let mut offered = Vec::new();
     for context in CONTEXTS {
         offered_bindings(&runner_in(context).menu.browsable_root(), &mut offered);

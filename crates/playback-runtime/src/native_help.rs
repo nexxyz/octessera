@@ -166,29 +166,21 @@ fn path_match(pattern: &str, value: &str) -> bool {
 }
 
 fn glob_match(pattern: &str, value: &str) -> bool {
-    if pattern.is_empty() || pattern == "*" {
-        return true;
-    }
-    let parts = pattern.split('*').collect::<Vec<_>>();
-    if parts.len() == 1 {
-        return pattern == value;
-    }
-    let mut rest = value;
-    for (index, part) in parts.iter().enumerate() {
-        if part.is_empty() {
-            continue;
-        }
+    let Some((first, parts)) = pattern.split_once('*') else {
+        return pattern.is_empty() || pattern == value;
+    };
+    let Some(mut rest) = value.strip_prefix(first) else {
+        return false;
+    };
+    let mut last = "";
+    for part in parts.split('*') {
         let Some(found) = rest.find(part) else {
             return false;
         };
-        if index == 0 && found != 0 {
-            return false;
-        }
         rest = &rest[found + part.len()..];
+        last = part;
     }
-    parts
-        .last()
-        .is_some_and(|part| part.is_empty() || value.ends_with(part))
+    value.ends_with(last)
 }
 
 fn is_specific_entry(entry: &NativeHelpEntry) -> bool {
