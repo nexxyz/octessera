@@ -83,6 +83,7 @@ fn link_menu_group(field: &str) -> Option<&'static str> {
     {
         Some("scan")
     } else if field.starts_with("triggerProbability")
+        || field == "alwaysNoteOff"
         || field.starts_with("pitch.")
         || field == "seeded"
     {

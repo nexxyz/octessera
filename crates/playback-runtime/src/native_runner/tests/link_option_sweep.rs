@@ -45,7 +45,9 @@ fn context_for(key: &str) -> Context {
         Context::RowScan
     } else if field.starts_with("delayStamps.") {
         Context::Stamps
-    } else if field.starts_with("triggerProbability") || field == "seeded" {
+    } else if field.starts_with("triggerProbability")
+        || ["alwaysNoteOff", "seeded"].contains(&field)
+    {
         Context::Probability
     } else if field.starts_with("scan") || field.ends_with("RestartEachSection") {
         Context::Scan

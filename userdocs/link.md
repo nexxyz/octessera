@@ -254,10 +254,12 @@ repeated at all. The Hold and Off events' old Delay and Retrig are dropped.
 - `custom` uses a per-tile map you paint with **Assign**. Each press cycles a
   tile through zero, low, high and full.
 - **Low Prob** and **High Prob** set what "low" and "high" mean, in percent.
-- **Prob Note Off** decides whether note-offs roll the dice too. It starts
-  off, so a held note always gets its release. Turn it on and a One-Shot
-  sound that a note-off would cut sometimes rings on; an instrument in Hold
-  still always gets its note-off, so nothing drones forever.
+- **Always Note Off** lets note-offs skip the dice. It starts on, so every
+  note gets its release. Turn it off and note-offs take their chances like
+  everything else: some notes ring on past their tile, and on an instrument in
+  Hold they can keep sounding for good. Lovely for slow pile-ups, less so when
+  you've had enough. Then press Stop (*Shift* + *Play*), or set this layer's
+  **Mode** to `0%` for a moment, and they let go.
 
 Play's **Trigger Gate** page sets the same mode from the grid, and the patch
 saves whatever it was left on.

@@ -23,7 +23,8 @@ struct AddedKey {
 /// ms mode so its saved Gate (or Off) plays as it did; and the Vibrato's Rate Mode, Rate Note and
 /// Phase Lock of 0.9.6, in Hz so its saved Rate plays as it did; and each layer's Intensity of
 /// 0.10.0, at Amount 100 and Offset 0 with its Velocity lane on from 0 to 127, so a tile at the
-/// default intensity plays at the base velocity as before, and its two Intensity Slots, empty.
+/// default intensity plays at the base velocity as before, its two Intensity Slots, empty, and its
+/// Always Note Off, on, so its note-offs pass its Trigger Prob.
 const ADDED_RUNTIME_KEYS: &[AddedKey] = &[
     AddedKey {
         kinds: PATCH_DOCUMENTS,
@@ -102,6 +103,11 @@ const ADDED_RUNTIME_KEYS: &[AddedKey] = &[
         kinds: PATCH_DOCUMENTS,
         path: &["layers", "*", "link", "intensity"],
         default: || super::link_payload::intensity_payload(&super::NativeLinkIntensity::default()),
+    },
+    AddedKey {
+        kinds: PATCH_DOCUMENTS,
+        path: &["layers", "*", "link", "alwaysNoteOff"],
+        default: || Value::Bool(true),
     },
     AddedKey {
         kinds: PATCH_DOCUMENTS,
@@ -378,6 +384,7 @@ mod tests {
         });
         let link = json!({
             "delayStamps": [], "delayStampTiles": [], "scanLanes": "poly", "seeded": false,
+            "alwaysNoteOff": true,
             "intensity": super::super::link_payload::intensity_payload(&Default::default())
         });
         assert_eq!(

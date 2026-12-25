@@ -95,8 +95,8 @@ const LAYER_FIELDS: &[LinkField<NativeLinkLayer>] = &[
     bindable("triggerProbabilityHighPct", Number, |l, v| {
         apply_u8_value(&mut l.trigger_probability_high_pct, v, 100)
     }),
-    bindable("triggerProbabilityNoteOffs", Switch, |l, v| {
-        apply_bool_value(&mut l.trigger_probability_note_offs, v)
+    bindable("alwaysNoteOff", Switch, |l, v| {
+        apply_bool_value(&mut l.always_note_off, v)
     }),
     saved_only("seeded", Switch, |l, v| apply_bool_value(&mut l.seeded, v)),
     bindable("pitch.lowestNote", Number, |l, v| {

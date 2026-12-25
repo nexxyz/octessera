@@ -316,7 +316,7 @@
       0
     ],
     "triggerProbabilityMode": "full",
-    "triggerProbabilityNoteOffs": false,
+    "alwaysNoteOff": true,
     "x": {
       "bend": {
         "curve": "linear",

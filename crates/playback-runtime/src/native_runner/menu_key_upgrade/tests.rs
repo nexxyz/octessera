@@ -211,12 +211,13 @@ fn a_moved_target_keeps_a_label_that_is_not_the_old_one() {
 }
 
 #[test]
-fn every_target_on_the_retired_pitch_steps_switch_loads_with_none() {
-    for key in [
-        "layers.1.link.x.pitch.enabled",
-        "layers.2.link.y.pitch.enabled",
+fn every_target_on_a_retired_link_switch_loads_with_none() {
+    for (key, label) in [
+        ("layers.1.link.x.pitch.enabled", "Enabled"),
+        ("layers.2.link.y.pitch.enabled", "Enabled"),
+        ("layers.3.link.triggerProbabilityNoteOffs", "Prob Note Off"),
     ] {
-        let document = upgraded_once(patch_with(target(key, "Enabled")), key);
+        let document = upgraded_once(patch_with(target(key, label)), key);
         for target in labeled_targets(&document)
             .into_iter()
             .chain(key_targets(&document))

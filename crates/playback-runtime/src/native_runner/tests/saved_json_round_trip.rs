@@ -301,10 +301,7 @@ fn typed_layer_values(index: usize) -> Vec<(String, Value)> {
         ("/link/notePreview".into(), json!(index % 2 == 1)),
         ("/link/triggerProbabilityLowPct".into(), json!(10 + i)),
         ("/link/triggerProbabilityHighPct".into(), json!(70 + i)),
-        (
-            "/link/triggerProbabilityNoteOffs".into(),
-            json!(index % 3 == 2),
-        ),
+        ("/link/alwaysNoteOff".into(), json!(index % 3 == 2)),
         ("/link/mapping/activate/slot".into(), slot),
         (
             "/link/delayStamps/0/delay".into(),

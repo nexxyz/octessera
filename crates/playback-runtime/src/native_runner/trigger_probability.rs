@@ -39,19 +39,16 @@ pub(super) type TileProbabilityMap = [TileProbability; GRID_WIDTH * GRID_HEIGHT]
 pub(super) const FULL_PROBABILITY_MAP: TileProbabilityMap =
     [TileProbability::Full; GRID_WIDTH * GRID_HEIGHT];
 
-/// Whether `intent` plays: a note-off passes unless Prob Note Off is on, and always when its
-/// instrument holds keys (`holds_keys` of its slot), so a held note never drones on.
+/// Whether `intent` plays: a note-off passes while the layer's Always Note Off is on; off, it rolls
+/// like any other trigger, whatever its instrument.
 pub(super) fn trigger_probability_allows(
     link_layer: Option<&NativeLinkLayer>,
     map: Option<&TileProbabilityMap>,
     rng: &mut u64,
     intent: &TileTriggerIntent,
-    holds_keys: impl Fn(usize) -> bool,
 ) -> bool {
     if link_layer.is_some_and(|layer| {
-        let event = layer.event(intent.kind);
-        event.action == TriggerAction::NoteOff
-            && (!layer.trigger_probability_note_offs || holds_keys(event.slot))
+        layer.always_note_off && layer.event(intent.kind).action == TriggerAction::NoteOff
     }) {
         return true;
     }

@@ -21,7 +21,7 @@ impl Run {
     /// press that lands on a slot gone Hold, a MIDI Stop, Clear Loop under a keyboard key, a
     /// Pause, a MIDI Start and a Continue while playing and three resyncs, the second on the
     /// wanderer and the third on the Looper, on a Hold Sampler with a loop that lights a replayed
-    /// tile wherever the resync lands, where the Rate page shows them; and Prob Note Off on with
+    /// tile wherever the resync lands, where the Rate page shows them; and Always Note Off off with
     /// every trigger dropped until the Off rows go back, another patch loaded, and the Drum turned
     /// MIDI Drum until the slots go home.
     pub(super) fn scheduled(&mut self, step: usize) {
@@ -108,12 +108,12 @@ impl Run {
                 let key = format!("{prefix}.{}.delay", stamp - 1);
                 menu_pick(&mut self.runner, &key, delay);
             }
-            // Prob Note Off on and every trigger dropped, so the Offs of keys still down are lost
+            // Always Note Off off and every trigger dropped, so the Offs of keys still down are lost
             // too, until the layer is drained five steps later.
             13 if !pinned(self.seed, layer) => {
                 let runner = &mut self.runner;
-                let key = format!("layers.{layer}.link.triggerProbabilityNoteOffs");
-                menu_bool(runner, &key, true);
+                let key = format!("layers.{layer}.link.alwaysNoteOff");
+                menu_bool(runner, &key, false);
                 let key = format!("layers.{layer}.link.triggerProbabilityMode");
                 menu_pick_value(runner, &key, "zero");
             }
@@ -165,9 +165,9 @@ impl Run {
         self.hear(&at, &messages);
     }
 
-    /// Every changed layer's Off row back to note off on its On row's instrument, and Prob Note
-    /// Off off, through the menu. Until then such a layer leaves its keys sounding by design; a
-    /// row put back drains the layer, which ends them, and with Prob Note Off on the Off row is
+    /// Every changed layer's Off row back to note off on its On row's instrument, and Always
+    /// Note Off on, through the menu. Until then such a layer leaves its keys sounding by design; a
+    /// row put back drains the layer, which ends them, and with Always Note Off off the Off row is
     /// turned off and on again for that drain.
     pub(super) fn restore_offs(&mut self, at: &str) {
         for layer in CHANGED
@@ -177,8 +177,8 @@ impl Run {
             let runner = &mut self.runner;
             let prefix = format!("layers.{layer}.link");
             let row = format!("{prefix}.mapping.deactivate");
-            let key = format!("{prefix}.triggerProbabilityNoteOffs");
-            if menu_bool(runner, &key, false) {
+            let key = format!("{prefix}.alwaysNoteOff");
+            if menu_bool(runner, &key, true) {
                 menu_pick_value(runner, &format!("{row}.action"), "none");
             }
             menu_pick_value(runner, &format!("{row}.action"), "note_off");

@@ -187,12 +187,12 @@ impl Run {
     }
 
     /// Whether `layer`'s Off ends its keys on `slot`: its Off row plays a note-off there and
-    /// no Prob Note Off can drop it.
+    /// Always Note Off keeps the dice off it.
     fn offs_reach(&self, layer: usize, slot: usize) -> bool {
         let link = &self.runner.layers[layer].link;
         link.deactivate.action == TriggerAction::NoteOff
             && link.deactivate.slot == slot
-            && !link.trigger_probability_note_offs
+            && link.always_note_off
     }
 
     /// Whether `layer` still has `origin` lit for a key of `pitch`: its tile at that pitch, also

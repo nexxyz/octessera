@@ -16,7 +16,7 @@ pub(super) fn link_layer_payload(
         "triggerProbabilityMode": layer.trigger_probability_mode,
         "triggerProbabilityLowPct": layer.trigger_probability_low_pct,
         "triggerProbabilityHighPct": layer.trigger_probability_high_pct,
-        "triggerProbabilityNoteOffs": layer.trigger_probability_note_offs,
+        "alwaysNoteOff": layer.always_note_off,
         "seeded": layer.seeded,
         "triggerProbabilityMap": &probability_map[..],
         "delayStamps": layer.delay_stamps.map(|stamp| json!({

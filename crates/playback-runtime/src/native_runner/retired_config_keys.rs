@@ -41,6 +41,12 @@ const NOTE_STAMP_LEVELS: RetiredKey = (
     &["layers", "*", "link", "pitch", "noteStamps", "*", "level"],
     |_| true,
 );
+/// Prob Note Off, which spared Hold instruments, became Always Note Off, its opposite, in 0.10.0.
+const LINK_PROB_NOTE_OFF: RetiredKey = (
+    PATCH_DOCUMENTS,
+    &["layers", "*", "link", "triggerProbabilityNoteOffs"],
+    |_| true,
+);
 
 #[cfg(not(test))]
 const RETIRED_RUNTIME_KEYS: &[RetiredKey] = &[
@@ -49,6 +55,7 @@ const RETIRED_RUNTIME_KEYS: &[RetiredKey] = &[
     LINK_VEL_LEVELS,
     LINK_TILE_LEVEL,
     NOTE_STAMP_LEVELS,
+    LINK_PROB_NOTE_OFF,
 ];
 /// Unit tests run every retired-key path on one synthetic System setting.
 #[cfg(test)]
@@ -58,6 +65,7 @@ const RETIRED_RUNTIME_KEYS: &[RetiredKey] = &[
     LINK_VEL_LEVELS,
     LINK_TILE_LEVEL,
     NOTE_STAMP_LEVELS,
+    LINK_PROB_NOTE_OFF,
     (SYSTEM_DOCUMENTS, &[tests::RETIRED_TEST_SETTING], |_| true),
 ];
 

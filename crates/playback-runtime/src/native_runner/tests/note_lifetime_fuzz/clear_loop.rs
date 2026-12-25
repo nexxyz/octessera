@@ -28,7 +28,7 @@ const LOOPER_ROWS: [&str; 16] = [
     "delayStamps.1.retriggerCount",
     "delayStamps.2.retriggerCount",
     "delayStamps.3.retriggerCount",
-    "triggerProbabilityNoteOffs",
+    "alwaysNoteOff",
     "scanMode",
     "triggerProbabilityMode",
     "arp.mode",
@@ -195,11 +195,7 @@ impl Run {
         );
         clear_stamps(runner, LOOPER);
         full_intensity(runner, LOOPER);
-        menu_bool(
-            runner,
-            &format!("{prefix}.triggerProbabilityNoteOffs"),
-            false,
-        );
+        menu_bool(runner, &format!("{prefix}.alwaysNoteOff"), true);
         for (field, value) in [
             ("scanMode", "none"),
             ("triggerProbabilityMode", "full"),

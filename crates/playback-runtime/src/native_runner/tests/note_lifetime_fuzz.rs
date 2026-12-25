@@ -34,7 +34,7 @@
 //! restart leaves dark; Pause keeps exactly the keys a live key down on a
 //! layer without an Arp holds, also while time passes, and a key let up then ends them, and what
 //! goes out agrees: nothing starts while paused, those keys' notes sound on and the others' end. Clear Loop under a keyboard key for the replayed pad ends the Sampler's sample. An
-//! Off row sent nowhere or to another instrument, and Prob Note Off with every
+//! Off row sent nowhere or to another instrument, and Always Note Off off with every
 //! trigger dropped, leave keys sounding by design until the drain that puts them back; otherwise
 //! every layer keeps its Off row on note off, on the instrument its other rows play, and scans in
 //! mono lanes, or on every third seed layer 1 and the Sequencer in poly lanes whose pitch varies

@@ -83,7 +83,7 @@ pub(crate) fn link_layer() -> NativeLinkLayer {
         trigger_probability_mode: TriggerProbabilityMode::Full,
         trigger_probability_low_pct: 0,
         trigger_probability_high_pct: 100,
-        trigger_probability_note_offs: false,
+        always_note_off: true,
         seeded: false,
         lowest_note: 24,
         highest_note: 84,

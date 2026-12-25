@@ -248,7 +248,7 @@ fn assert_dark(run: &Run) {
     );
 }
 
-/// Every tile goes dark: the Looper's finger lets go, the Off rows and Prob Note Off go back to
+/// Every tile goes dark: the Looper's finger lets go, the Off rows and Always Note Off go back to
 /// ending every key, the Keys layers let go, the keyboard lets up, the Looper clears its loop, Life's cells are pressed out, the
 /// Sequencer, playing every tile again for a lap, has its pages cleared as they come round, the
 /// wanderer's layer turns dark Keys, which drains it, and the queues run out.

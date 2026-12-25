@@ -83,11 +83,11 @@ fn aux_binding_press_banks_nonnumeric_turns_and_no_fallback_are_preserved() {
         matches!(after.value, NativeMenuValue::Enum { selected: next, .. } if next == selected + 2)
     );
 
-    let note_offs = "layers.0.link.triggerProbabilityNoteOffs";
-    runner.aux_bindings[0] = Some(aux_binding(note_offs));
-    for (delta, on) in [(1, "true"), (-1, "false")] {
+    let always = "layers.0.link.alwaysNoteOff";
+    runner.aux_bindings[0] = Some(aux_binding(always));
+    for (delta, on) in [(-1, "false"), (1, "true")] {
         turn(&mut runner, "aux1", delta);
-        assert_eq!(runner.menu.value_for_key(note_offs).as_deref(), Some(on));
+        assert_eq!(runner.menu.value_for_key(always).as_deref(), Some(on));
     }
 
     runner.aux_bindings[0] = Some(aux_binding("transport.bpm"));

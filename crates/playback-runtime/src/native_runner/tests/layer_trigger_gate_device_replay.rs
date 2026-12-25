@@ -219,7 +219,7 @@ fn press_trigger_gate_page_tile(runner: &mut NativeRunner, x: usize, y: usize) {
 fn a_grid_gate_stays_closed_through_a_later_link_edit_and_is_saved() {
     let mut runner = runner_with_routes(Route::Synth, Route::Synth);
     let mode_key = "layers.0.link.triggerProbabilityMode";
-    let note_offs_key = "layers.0.link.triggerProbabilityNoteOffs";
+    let note_offs_key = "layers.0.link.alwaysNoteOff";
 
     runner.mark_config_clean();
     press_trigger_gate_page_tile(&mut runner, 0, 0);
@@ -232,7 +232,7 @@ fn a_grid_gate_stays_closed_through_a_later_link_edit_and_is_saved() {
         "a Trigger Gate page press is a patch edit"
     );
     assert_eq!(runner.menu.value_for_key(mode_key).as_deref(), Some("zero"));
-    runner.edit_menu_key(note_offs_key, 1).unwrap();
+    runner.edit_menu_key(note_offs_key, -1).unwrap();
     assert_eq!(
         runner.layers[0].link.trigger_probability_mode,
         TriggerProbabilityMode::Zero
@@ -245,7 +245,7 @@ fn a_grid_gate_stays_closed_through_a_later_link_edit_and_is_saved() {
         runner.menu.value_for_key(mode_key).as_deref(),
         Some("custom")
     );
-    runner.edit_menu_key(note_offs_key, -1).unwrap();
+    runner.edit_menu_key(note_offs_key, 1).unwrap();
     assert_eq!(
         runner.layers[0].link.trigger_probability_mode,
         TriggerProbabilityMode::Custom

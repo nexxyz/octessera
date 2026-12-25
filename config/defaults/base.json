@@ -2437,7 +2437,7 @@
             0
           ],
           "triggerProbabilityMode": "full",
-          "triggerProbabilityNoteOffs": false,
+          "alwaysNoteOff": true,
           "x": {
             "bend": {
               "curve": "linear",
@@ -3056,7 +3056,7 @@
             0
           ],
           "triggerProbabilityMode": "full",
-          "triggerProbabilityNoteOffs": false,
+          "alwaysNoteOff": true,
           "x": {
             "bend": {
               "curve": "linear",
@@ -3588,7 +3588,7 @@
             0
           ],
           "triggerProbabilityMode": "full",
-          "triggerProbabilityNoteOffs": false,
+          "alwaysNoteOff": true,
           "x": {
             "bend": {
               "curve": "linear",
@@ -4075,7 +4075,7 @@
             0
           ],
           "triggerProbabilityMode": "full",
-          "triggerProbabilityNoteOffs": false,
+          "alwaysNoteOff": true,
           "x": {
             "bend": {
               "curve": "linear",
@@ -4633,7 +4633,7 @@
             0
           ],
           "triggerProbabilityMode": "zero",
-          "triggerProbabilityNoteOffs": false,
+          "alwaysNoteOff": true,
           "x": {
             "bend": {
               "curve": "linear",
@@ -5189,7 +5189,7 @@
             0
           ],
           "triggerProbabilityMode": "custom",
-          "triggerProbabilityNoteOffs": false,
+          "alwaysNoteOff": true,
           "x": {
             "bend": {
               "curve": "linear",
@@ -5604,7 +5604,7 @@
             0
           ],
           "triggerProbabilityMode": "full",
-          "triggerProbabilityNoteOffs": false,
+          "alwaysNoteOff": true,
           "x": {
             "bend": {
               "curve": "linear",
@@ -6019,7 +6019,7 @@
             0
           ],
           "triggerProbabilityMode": "full",
-          "triggerProbabilityNoteOffs": false,
+          "alwaysNoteOff": true,
           "x": {
             "bend": {
               "curve": "linear",

@@ -184,9 +184,9 @@ pub(super) fn trigger_probability_group(
                 1,
             ),
             bool_item(
-                "Prob Note Off",
-                format!("{prefix}.triggerProbabilityNoteOffs"),
-                sense.trigger_probability_note_offs,
+                "Always Note Off",
+                format!("{prefix}.alwaysNoteOff"),
+                sense.always_note_off,
             ),
             action_item(
                 "Assign",
