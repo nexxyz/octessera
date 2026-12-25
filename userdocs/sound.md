@@ -365,10 +365,10 @@ should stop the pumping too.
 **Gate** does the opposite: its bus stays shut until another sound gets loud.
 Hold a big lazy pad on Bus 1, give the bus a `Gate` sourced from your hats, and
 the pad plays the hat pattern without you programming a single note of it.
-Bring **Threshold** down until every hat gets through, then play with
-**Release**: 30 ms chops, 300 ms breathes, and a `note` keeps it in time. Mute
-the hats in Play Mix and, with **Source Tap** on `Pre`, the pad keeps their
-rhythm to itself.
+If the pad never lets go, turn **Threshold** up; if hats go missing, turn it
+down. Then play with **Release**: 30 ms chops, 300 ms breathes, and a `note`
+keeps it in time. Mute the hats in Play Mix and, with **Source Tap** on `Pre`,
+the pad keeps their rhythm to itself.
 
 **Filter Follow** is a filter with someone else's foot on the pedal: the louder
 its source, the further it moves from **Center**. Put a bass or a saw pad on

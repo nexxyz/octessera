@@ -108,7 +108,7 @@ const FX_PARAMS: [(&str, &[FxParam]); 20] = [
     (
         "gate",
         &[
-            param("threshold", "Threshold", 0, 100, 1, 100.0, 0.1),
+            param("threshold", "Threshold", 0, 100, 1, 100.0, 0.3),
             param("amountPct", "Amount", 0, 100, 1, 1.0, 100.0),
             param("attackMs", "Attack", 1, 500, 1, 1.0, 2.0),
             param("releaseMs", "Release", 1, 5000, 5, 1.0, 100.0),

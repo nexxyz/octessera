@@ -583,7 +583,7 @@ Instrument rows offered as modulation, XY, and Aux targets:
   ducking renderer without a narrower range. Tap points are under
   [Routing semantics](#routing-semantics).
 - Gate: `Source` and `Source Tap` as on the Duck. The gate opens once the source's peaks reach
-  `Threshold` (`0..1`, shown as `0..100`, default 10; 0 waits for -60 dBFS) and closes once they
+  `Threshold` (`0..1`, shown as `0..100`, default 30; 0 waits for -60 dBFS) and closes once they
   fall below half of it, 6 dB lower, so a fading source does not make it chatter; its reading of
   the peaks falls over 20 ms. `Amount` `0..100` (default 100) is how far it closes, `Attack`
   `1..500 ms` (default 2) how fast it opens and `Release` `1..5000 ms` (default 100, or its note)
