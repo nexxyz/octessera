@@ -133,23 +133,23 @@ forest_fire treeDensityPct wrong kind: a938a8e0
 forest_fire triggerTypes: 179fd534
 forest_fire triggerTypes wrong kind: 88cec27a
 
-predator_prey base: bf74d160
-predator_prey energy: b9e039f9
-predator_prey energy wrong kind: ce00534b
-predator_prey grassGrowChancePct: cf753870
-predator_prey grassGrowChancePct wrong kind: d0522bbc
-predator_prey herbivoreReproducePct: df25fcb3
-predator_prey herbivoreReproducePct wrong kind: d0522bbc
-predator_prey mode: 76087a77
-predator_prey mode wrong kind: 7198681a
-predator_prey predatorReproducePct: fbc154e9
-predator_prey predatorReproducePct wrong kind: d0522bbc
-predator_prey starveTicks: e437aea9
-predator_prey starveTicks wrong kind: d0522bbc
-predator_prey tiles: c92dacc5
-predator_prey tiles wrong kind: 8eb79c8f
-predator_prey triggerTypes: f86a3590
-predator_prey triggerTypes wrong kind: 39f229da
+predator_prey base: 30987aae
+predator_prey energy: f298edb7
+predator_prey energy wrong kind: 49c62d36
+predator_prey grassGrowChancePct: 86dc56d2
+predator_prey grassGrowChancePct wrong kind: cc500b9d
+predator_prey herbivoreReproducePct: b4bf1f58
+predator_prey herbivoreReproducePct wrong kind: cc500b9d
+predator_prey mode: 5ba8c8db
+predator_prey mode wrong kind: cb37f091
+predator_prey predatorReproducePct: 1368e26b
+predator_prey predatorReproducePct wrong kind: cc500b9d
+predator_prey starveTicks: c062cf87
+predator_prey starveTicks wrong kind: cc500b9d
+predator_prey tiles: b8b3e8e6
+predator_prey tiles wrong kind: 2c15e86e
+predator_prey triggerTypes: ef311c23
+predator_prey triggerTypes wrong kind: 03f42cd0
 
 twinkle base: 6ae40977
 twinkle ages: 2de71821

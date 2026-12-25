@@ -4,6 +4,7 @@ use crate::behavior::{
 use crate::behaviors::native_impl::config_items::number_item;
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
 use crate::behaviors::native_impl::state_codec::{array_items, capped_field};
+use crate::behaviors::native_impl::tile_strength::{default_intensities, strength_intensity};
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use rand::seq::SliceRandom;
@@ -19,6 +20,8 @@ pub(super) const EMPTY: u8 = 0;
 pub(super) const GRASS: u8 = 1;
 pub(super) const HERBIVORE: u8 = 2;
 pub(super) const PREDATOR: u8 = 3;
+/// The energy that would play loudest, in full stomachs, so a fed animal plays about the default.
+const FULL_MEALS: f32 = 1.5;
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PredatorPreyState {
@@ -141,8 +144,22 @@ impl BehaviorWorld for PredatorPreyState {
     }
 
     fn render_model(state: &PredatorPreyState) -> BehaviorRenderModel {
+        let full = f32::from(state.starve_ticks) * FULL_MEALS;
+        let mut intensities = default_intensities();
+        let tiles = state
+            .tiles
+            .iter()
+            .zip(&state.energy)
+            .zip(&mut intensities)
+            .map(|((tile, energy), intensity)| {
+                if *energy > 0 {
+                    *intensity = strength_intensity(f32::from(*energy), full);
+                }
+                *tile != EMPTY
+            })
+            .collect();
         BehaviorRenderModel {
-            tiles: state.tiles.iter().map(|c| *c != EMPTY).collect(),
+            tiles,
             palette: crate::BehaviorRenderPalette {
                 active: [255, 180, 80],
                 inactive: crate::palette::BLACK,
@@ -150,7 +167,7 @@ impl BehaviorWorld for PredatorPreyState {
             },
             trigger_types: Some(state.trigger_types.clone()),
             tile_colors: None,
-            tile_intensities: None,
+            tile_intensities: Some(intensities),
         }
     }
 

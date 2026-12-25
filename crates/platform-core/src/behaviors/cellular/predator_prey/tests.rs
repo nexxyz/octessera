@@ -319,3 +319,13 @@ fn a_lone_herbivore_wanders_in_every_direction() {
     }
     assert!(moves.len() >= 6, "{moves:?}");
 }
+
+#[test]
+fn a_fed_animal_plays_louder_than_a_starving_one() {
+    let state = PredatorPreyState::restore(serde_json::json!({
+        "tiles": [HERBIVORE, PREDATOR, GRASS], "energy": [1, 8, 0], "starveTicks": 8,
+    }))
+    .unwrap();
+    let model = PredatorPreyState::render_model(&state);
+    assert_eq!([0, 1, 2].map(|x| model.tile_intensity(x, 0)), [52, 100, 96]);
+}

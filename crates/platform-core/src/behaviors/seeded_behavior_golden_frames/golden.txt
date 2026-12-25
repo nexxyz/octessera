@@ -39,12 +39,12 @@ forest_fire
   tick 96 frame: S.S....S ....SSSS S.S...SS .......S .S..SS.. .....S.S .S...S.S S.SSS..S
 
 predator_prey
-  ticks  1-16: 6152af39 b8b401db 583908e2 c28f4efc d23e0c8a 58ab7221 5dac420d 34174ddc da1975a4 a9526b0d 8e66ab12 4ecebb94 4b943fbf 362b7d62 73e51339 71900105
-  ticks 17-32: 021f9766 0f4ff17c 6d33710c 7066e026 22cce854 98a50f5c 27874643 2cbf4d57 03672461 ab0e9825 10ed67dc 4f21945f 5e341de5 63eb33d3 6e4acb93 a4363a45
-  ticks 33-48: 86516d00 891eeacc eec37806 5c5a1512 3b1fca54 7b44e252 7f5cfdad ca3f7f40 5dcdc74b f791bb3b 6db97232 0290148a 6e4d35a1 55aa3de2 90b4df8a 3d0fe577
-  ticks 49-64: 296b28bd 3eccfd50 ae2765fe 825c7f71 7e3a5eee b78c8118 7692d780 7596b232 ff9493d5 15a471f0 fb6e95d2 a1f96c68 44fd67fc 3fadb81d db16a9d6 543f4602
-  ticks 65-80: ceb63d41 2de688f7 41ecdeea c2295b62 4727d652 3ad8eb38 68b626ae 94f032e3 eed26535 c7026642 fa7b92bb 69ee8ca6 12a851a1 cc8d4dce 28212cef e5054a5c
-  ticks 81-96: f141c3b4 09129ce6 68643d34 4a219307 6a5207e6 b00dbf1e cf2a0d98 ca93c379 ffdcb3fe 2243d31c b2824dba 3303890c 6e92d1be f3b0523c 41f42e1b e9a41bf3
+  ticks  1-16: c66eeeeb f8eef72f aef19d7c a12e7a46 e30c6a89 a083a6b3 b5916e37 9a7f837f ca1cc505 a2c8923e 44663288 ae300f6e f1280b39 442b7e32 7a8d7367 9a1ddba7
+  ticks 17-32: be254531 fd1dba94 36176c42 11c9b6a2 5389e563 c019d695 c5c9b6c9 03e1cc2c 576ae290 99b40c69 614019c7 92f73978 ce109990 4669651a 4023779a 2c117186
+  ticks 33-48: 771cffb4 ef820d72 a5934c67 d6aa7f53 a09bbc61 d332b0a3 f9dd2fa1 437d6b05 3099e60e fbcab04e 636a332b 79d86194 2a028088 26a92f90 d4cdf549 6aad62ae
+  ticks 49-64: a4ab9736 79db6f7d d2c41026 a5e43dc8 0f3f5273 5250bdef be78622c e00f6103 7edd623a 9e0414da 310836bf 0023736d d0da9fb0 1ea4b95a 48cae852 e42cb2ca
+  ticks 65-80: d9a0c7c4 374d3599 f66aa820 4246109e f8451082 5a939cf5 93488fde 517af2aa 380b6da6 3ce30929 1e0a7adb b8065530 86ea61c0 af635e8f 0c2f0fbb 13c6049f
+  ticks 81-96: 5d9c29a8 2876ad0d 567d77b4 9b92e2c5 8adc63bf f753096d bf031c60 6cb27615 5ce228a8 da99115c 9d6f8488 5bdc1b2d 167b7515 58907b39 9496dc3c 2da12573
   tick  8 frame: SSSSSSSS S.SSAS.. SS.da.S. SSAdAaSS A..AadD. dSSA.d.. SS.SS.SS SSSS.SS.
   tick 96 frame: SSSS.SSS SSS.SSSS S.SSSSSS SdSSSSSS ASSSSSSS SSSSSdAS SS.S.SSS SSS.SSSS
 
@@ -619,16 +619,16 @@ forest_fire actions
   ticks 1-96 by 16: 331118ae 732fce83 fd9a646c 8d73064e 327ca84f d18884bc
 
 predator_prey grassGrowChancePct=72
-  ticks 1-96 by 16: ef672cda 748a213a 0f1796e1 7aff88ce 2b2311cb accf6b3a
+  ticks 1-96 by 16: 0cd7f7b8 972e5621 ec340ab9 7b5c169f 84b01cc9 6862c12e
 
 predator_prey herbivoreReproducePct=57
-  ticks 1-96 by 16: e49f52f3 bce8f9a0 21dc2ae8 548382e5 b7266b18 e5bbed41
+  ticks 1-96 by 16: c68a55cc 24cfbd59 350ab025 ee1691d9 f76b5418 e7583ea8
 
 predator_prey predatorReproducePct=54
-  ticks 1-96 by 16: ce0bdfb1 f6197455 24112f36 def73fc9 b41f5e09 779178b0
+  ticks 1-96 by 16: d16713bd 784d2e9f 7baf3173 260e701a 8fb5b02b 72f9de3f
 
 predator_prey starveTicks=20
-  ticks 1-96 by 16: 77f2e033 76022d2a 9f5361ea 533b9611 35419c63 bf2847df
+  ticks 1-96 by 16: 09f3db21 9dd25b81 559d45c2 2651a327 d7ead37a 4eb7d7a3
 
 twinkle density=4
   ticks 1-96 by 16: f227b816 d8b83614 cf7aa2d3 5f083daa dfd6e2e7 810ef02d

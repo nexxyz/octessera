@@ -125,7 +125,7 @@ otherwise it waits politely for the scan.
 | `cyclic` | Cellular | Multi-state wave fronts chasing each other round the grid. |
 | `forest fire` | Cellular | Trees grow, catch from burning neighbors and occasionally get zapped by lightning. Presses set tiles burning. |
 | `life` | Cellular | Conway-style cells that are born, survive and die, plus optional glider injection. |
-| `predator prey` | Cellular | Grass feeds herbivores, herbivores feed predators, and starvation keeps the ecosystem moving. A press cycles its tile through empty, grass, herbivore and predator. |
+| `predator prey` | Cellular | Grass feeds herbivores, herbivores feed predators, and starvation keeps the ecosystem moving. A press cycles its tile through empty, grass, herbivore and predator. A well-fed animal plays harder than a starving one. |
 | `twinkle` | Cellular | Stars appear one at a time, linger and fade. Cluster Bias decides whether they bunch up or scatter. |
 | `ink` | Fields | Pigment blooms, diffuses and fades. Press for a splash, then listen as it thins out. The more ink on a tile, the harder it plays. |
 | `ising` | Fields | Magnetic domains flipping under temperature, noise and field pressure. |

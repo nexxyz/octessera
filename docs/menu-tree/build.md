@@ -212,6 +212,7 @@ A grid press flips its tile and keeps the flip as an edit on top of what the pat
 | predator_prey | Herbiv. Repro: [0..100] | number, step 1 (default 15) |
 | predator_prey | Predator Repro: [0..100] | number, step 1 (default 8) |
 | predator_prey | Starve Ticks: [1..32] | number, step 1 (default 8) |
+| predator_prey | *(tile intensity)* | how well fed the animal is, as a share of Starve Ticks: a full one about 100, grass and a kill's burst 96 |
 | twinkle | Density: [1..5] | number, step 1 (default 3; hard star cap) |
 | twinkle | Birth Chance: [0..100] | number, step 1 (default 70) |
 | twinkle | Fade Chance: [0..100] | number, step 1 (default 26); 0 never fades; 1 to 100 give a 13.1 to 100 % chance an old star fades each tick |
