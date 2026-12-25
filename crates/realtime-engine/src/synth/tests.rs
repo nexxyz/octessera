@@ -21,7 +21,7 @@ mod routing_gating;
 mod voices;
 
 /// Every FX kind's config name, as `FxKind::parse` reads it.
-pub(super) const FX_KIND_NAMES: [&str; 20] = [
+pub(super) const FX_KIND_NAMES: [&str; 21] = [
     "none",
     "tremolo",
     "delay",
@@ -42,6 +42,7 @@ pub(super) const FX_KIND_NAMES: [&str; 20] = [
     "vinyl",
     "gate",
     "filter_follow",
+    "vocoder",
 ];
 
 fn sample_bank(samples: Vec<f32>) -> SampleBankConfig {

@@ -18,6 +18,7 @@ pub(super) enum FxKind {
     Duck,
     Gate,
     FilterFollow,
+    Vocoder,
     Saturator,
     Distortion,
     Bitcrusher,
@@ -29,7 +30,7 @@ pub(super) enum FxKind {
 impl FxKind {
     /// Every kind with its saved name, each at its discriminant, so a table with one entry per
     /// kind is `NAMED.len()` long.
-    const NAMED: [(&'static str, Self); 20] = [
+    const NAMED: [(&'static str, Self); 21] = [
         ("none", Self::None),
         ("tremolo", Self::Tremolo),
         ("delay", Self::Delay),
@@ -44,6 +45,7 @@ impl FxKind {
         ("duck", Self::Duck),
         ("gate", Self::Gate),
         ("filter_follow", Self::FilterFollow),
+        ("vocoder", Self::Vocoder),
         ("saturator", Self::Saturator),
         ("distortion", Self::Distortion),
         ("bitcrusher", Self::Bitcrusher),

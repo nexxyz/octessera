@@ -120,6 +120,13 @@
       { "turn": { "row": "releaseMs", "label": "Rel" } },
       { "turn": { "row": "attackMs", "label": "Atk" } }
     ],
+    "vocoder": [
+      { "turn": { "row": "mixPct", "label": "Mix" } },
+      { "turn": { "row": "shiftSemis", "label": "Shift" } },
+      { "turn": { "row": "noisePct", "label": "Noise" } },
+      { "turn": { "row": "releaseMs", "label": "Rel" } },
+      { "turn": { "row": "attackMs", "label": "Atk" } }
+    ],
     "bitcrusher": [
       { "turn": { "row": "mixPct", "label": "Mix" } },
       { "turn": { "row": "bits", "label": "Bits" } },

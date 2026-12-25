@@ -141,7 +141,7 @@ Shape
 ├── FX Buses (group)
 │   ├── B<n>: <bus name> (group)                 ← four buses
 │   │   ├── Slot 1: <Effect> (group)             ← e.g. `Slot 1: Delay`
-│   │   │   ├── Type: [none | tremolo | delay | vibrato | chorus | flanger | filter_lfo | wah | vinyl | eq | compressor | reverb | glitch | auto_pan | duck | gate | filter_follow | saturator | distortion | bitcrusher]
+│   │   │   ├── Type: [none | tremolo | delay | vibrato | chorus | flanger | filter_lfo | wah | vinyl | eq | compressor | reverb | glitch | auto_pan | duck | gate | filter_follow | vocoder | saturator | distortion | bitcrusher]
 │   │   │   ├── ... params of that Type (see FX parameters); keys `mixer.buses.N.slotK.<type>.<param>`
 │   │   │   └── Defaults (action)                ← confirm, then this effect's settings back to their defaults; not on a `none` slot
 │   │   ├── Slot 2: <Effect> (group)
@@ -167,9 +167,9 @@ Shape
   config.
 - Each instrument type remembers its own settings, and bindings to a type the slot is not
   playing wait for it; see [Typed slots](../menu-and-controls-spec.md#typed-slots).
-- Slot group labels name the loaded effect: `None`, `Delay`, `Duck`, `Gate`, `Filter Follow`, `Reverb`, `Tremolo`,
-  `Saturator`, `Distortion`, `Bitcrusher`, `Vibrato`, `Chorus`, `Flanger`, `Filter LFO`, `Wah`,
-  `Auto Pan`, `Glitch`, `Compressor`, `EQ`, `Vinyl`.
+- Slot group labels name the loaded effect: `None`, `Delay`, `Duck`, `Gate`, `Filter Follow`,
+  `Vocoder`, `Reverb`, `Tremolo`, `Saturator`, `Distortion`, `Bitcrusher`, `Vibrato`, `Chorus`,
+  `Flanger`, `Filter LFO`, `Wah`, `Auto Pan`, `Glitch`, `Compressor`, `EQ`, `Vinyl`.
 - Bus naming: with Auto Label on, the name is built from the slot display names (`Delay+Reverb`,
   or `None` when every slot is empty); manual names are kept exactly. Legacy raw auto names are
   normalized only when Auto Label is on and the stored name is missing or equals the old raw
@@ -526,6 +526,7 @@ Instrument rows offered as modulation, XY, and Aux targets:
 | `compressor` | Mix, Threshold, Ratio, Attack, Release, Makeup |
 | `duck`, `gate` | Source, Source Tap, Threshold, Amount, Attack, Release Mode [ms \| note], Release (ms mode) or Release Note (note mode) |
 | `filter_follow` | Source, Source Tap, Center, Amount, Q, Attack, Release Mode [ms \| note], Release (ms mode) or Release Note (note mode) |
+| `vocoder` | Source, Source Tap, Mix, Shift, Noise, Attack, Release |
 | `saturator` | Mix, Drive |
 | `distortion` | Mix, Drive, Clip |
 | `bitcrusher` | Mix, Bits, Downsample |
@@ -595,6 +596,13 @@ Instrument rows offered as modulation, XY, and Aux targets:
   square root, so a quarter-scale source moves it half as far. The cutoff stays within
   40 Hz..18 kHz; `Q` is `0.25..20` (default 2). While its own bus is silent it goes on following
   the source.
+- Vocoder: `Source` and `Source Tap` as on the Duck; the bus is the carrier and the source the
+  voice. Both run through the same 16 bands, spaced evenly in pitch from 90 Hz to 9 kHz, and how
+  loud each band is in the source sets how loud the bus plays there. `Mix` `0..100` (default 100),
+  `Shift` `-12..12` semitones (default 0) moves the source's bands along the bus and leaves its
+  notes alone, `Noise` `0..100` (default 30) adds noise that follows the bus's own level to the
+  bands from about 2.6 kHz up, `Attack` `1..100 ms` (default 5) and `Release` `1..5000 ms`
+  (default 40) are how fast each band rises and falls. A silent source silences the wet part.
 - Each bus and Global FX slot remembers every effect it played: switching back brings that
   effect's settings back, a first pick starts from its defaults, and bindings to the effect the
   slot left wait for it (see [Typed slots](../menu-and-controls-spec.md#typed-slots)).
@@ -626,7 +634,7 @@ Instrument rows offered as modulation, XY, and Aux targets:
   before global momentary FX and `Master Vol`. Global FX stays two stereo slots and is limited to
   `none | vinyl | eq | compressor | saturator | distortion | bitcrusher` for Pi Zero 2 W
   performance. A Global FX bitcrusher holds and quantizes each channel the same way the bus one does.
-- `Source Tap` of an FX that listens to a source (Duck, Gate, Filter Follow):
+- `Source Tap` of an FX that listens to a source (Duck, Gate, Filter Follow, Vocoder):
   - Instrument source: `Pre` is the raw source before its fader; `Post` applies its fader, before
     instrument-target momentary FX and pan. A Play Mix mute is a fader at 0, so a muted source
     still drives a `Pre` listener and stops driving a `Post` one.

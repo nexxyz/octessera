@@ -141,4 +141,6 @@ const FX_FIELDS: &[(&str, FieldTag)] = &[
     ("saturationPct", Additive),
     ("cracklePct", Additive),
     ("warpDepthPct", Additive),
+    ("shiftSemis", Additive),
+    ("noisePct", Additive),
 ];

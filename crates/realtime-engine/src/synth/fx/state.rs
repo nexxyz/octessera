@@ -1,7 +1,7 @@
 use super::algorithms::{
     comb_buffers, delay_line_state, glitch_state, land_delay_line, resident_zeros, DelayCache,
     EqChannelState, FilterFollowState, FilterLfoCache, GateState, ModDelayCache, ModDelayParams,
-    ReverbInputGain, SaturatorCurve, VinylState, DELAY_MAX_MS,
+    ReverbInputGain, SaturatorCurve, VinylState, VocoderState, DELAY_MAX_MS,
 };
 use super::{BiquadState, FxBusParams};
 
@@ -32,6 +32,8 @@ pub(in crate::synth) enum FxBusState {
     },
     Gate(GateState),
     FilterFollow(FilterFollowState),
+    /// Boxed, since its bands would make every other slot's state bigger.
+    Vocoder(Box<VocoderState>),
     Bitcrusher {
         hold: u32,
         count: u32,
@@ -87,6 +89,7 @@ impl FxBusState {
             | FxBusState::Duck { .. }
             | FxBusState::Gate(..)
             | FxBusState::FilterFollow(..)
+            | FxBusState::Vocoder(..)
             | FxBusState::Bitcrusher { .. }
             | FxBusState::Reverb { .. }
             | FxBusState::Glitch { .. }
@@ -126,6 +129,7 @@ impl FxBusState {
             FxBusState::Duck { env } | FxBusState::Compressor { env } => *env = 0.0,
             FxBusState::Gate(gate) => *gate = GateState::default(),
             FxBusState::FilterFollow(state) => state.silence(),
+            FxBusState::Vocoder(state) => state.silence(),
             FxBusState::Bitcrusher { count, last, .. } => (*count, *last) = (0, 0.0),
             FxBusState::Reverb { bufs, lp, .. } => {
                 for buf in bufs {
@@ -210,6 +214,9 @@ pub(in crate::synth) fn fx_bus_state_from_params(
         FxBusParams::Duck { .. } => FxBusState::Duck { env: 0.0 },
         FxBusParams::Gate { .. } => FxBusState::Gate(GateState::default()),
         FxBusParams::FilterFollow { .. } => FxBusState::FilterFollow(FilterFollowState::new()),
+        FxBusParams::Vocoder { .. } => {
+            FxBusState::Vocoder(Box::new(VocoderState::new(sample_rate)))
+        }
         FxBusParams::Bitcrusher { .. } => FxBusState::Bitcrusher {
             hold: 1,
             count: 0,
@@ -260,7 +267,8 @@ pub(in crate::synth) fn master_fx_state_from_params(params: &FxBusParams) -> Mas
         | FxBusParams::AutoPan { .. }
         | FxBusParams::Duck { .. }
         | FxBusParams::Gate { .. }
-        | FxBusParams::FilterFollow { .. } => MasterFxState::None,
+        | FxBusParams::FilterFollow { .. }
+        | FxBusParams::Vocoder { .. } => MasterFxState::None,
     }
 }
 
@@ -283,6 +291,7 @@ pub(in crate::synth) fn fx_bus_state_matches_params(
                 FxBusState::FilterFollow(..),
                 FxBusParams::FilterFollow { .. }
             )
+            | (FxBusState::Vocoder(..), FxBusParams::Vocoder { .. })
             | (
                 FxBusState::Bitcrusher { .. },
                 FxBusParams::Bitcrusher { .. }
@@ -321,6 +330,7 @@ pub(in crate::synth) fn fx_bus_state_can_preserve(
             | FxBusState::Duck { .. }
             | FxBusState::Gate(..)
             | FxBusState::FilterFollow(..)
+            | FxBusState::Vocoder(..)
             | FxBusState::Bitcrusher { .. }
             | FxBusState::Reverb { .. }
             | FxBusState::Glitch { .. }

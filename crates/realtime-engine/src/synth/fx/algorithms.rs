@@ -8,6 +8,7 @@ mod filter_follow;
 mod filter_lfo;
 mod gate;
 mod vinyl;
+mod vocoder;
 
 #[cfg(test)]
 mod bitcrusher_tests;
@@ -30,6 +31,7 @@ pub(super) use filter_lfo::{process_filter_lfo, FilterLfoCache, FilterLfoParams}
 pub(super) use gate::{process_gate, GateParams, GateState};
 pub(in crate::synth) use vinyl::VinylState;
 pub(super) use vinyl::{process_vinyl_mono_bus, process_vinyl_stereo, VinylParams};
+pub(super) use vocoder::{process_vocoder, VocoderParams, VocoderState};
 
 /// Below this Drive the saturator's curve is a straight line to within 0.01 %.
 const SATURATOR_CLEAN_DRIVE: f32 = 0.01;
@@ -269,6 +271,18 @@ pub(in crate::synth) fn follow_idle_source(
         (FxBusState::FilterFollow(filter), FxBusParams::FilterFollow { attack_ms, .. }) => {
             for sample in source {
                 filter.follow(*sample, *attack_ms, release_ms, sample_rate);
+            }
+        }
+        (
+            FxBusState::Vocoder(vocoder),
+            FxBusParams::Vocoder {
+                attack_ms,
+                release_ms,
+                ..
+            },
+        ) => {
+            for sample in source {
+                vocoder.follow(*sample, *attack_ms, *release_ms, sample_rate);
             }
         }
         _ => {}

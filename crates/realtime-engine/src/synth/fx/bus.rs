@@ -156,6 +156,32 @@ pub(in crate::synth) fn process_fx_bus_slot(
                 sample_rate,
             )
         }
+        FxBusParams::Vocoder {
+            mix,
+            shift_semis,
+            noise,
+            attack_ms,
+            release_ms,
+            ..
+        } => {
+            let FxBusState::Vocoder(vocoder) = state else {
+                debug_assert!(false, "a vocoder slot without its bands");
+                return input;
+            };
+            process_vocoder(
+                vocoder,
+                input,
+                &VocoderParams {
+                    mix,
+                    shift_semis,
+                    noise,
+                    attack_ms,
+                    release_ms,
+                },
+                source_signal,
+                sample_rate,
+            )
+        }
         FxBusParams::Saturator { drive, mix } => {
             let FxBusState::Saturator(curve) = state else {
                 debug_assert!(false, "a saturator slot without its curve");

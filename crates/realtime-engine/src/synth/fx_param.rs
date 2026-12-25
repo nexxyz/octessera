@@ -50,10 +50,12 @@ pub enum FxParamId {
     ReleaseMode,
     ReleasePulses,
     PhaseDeg,
+    ShiftSemis,
+    NoisePct,
 }
 
 impl FxParamId {
-    pub const ALL: [Self; 41] = [
+    pub const ALL: [Self; 43] = [
         Self::RateHz,
         Self::DepthPct,
         Self::Feedback,
@@ -95,6 +97,8 @@ impl FxParamId {
         Self::ReleaseMode,
         Self::ReleasePulses,
         Self::PhaseDeg,
+        Self::ShiftSemis,
+        Self::NoisePct,
     ];
 
     pub(super) const fn is_percent(self) -> bool {
@@ -108,6 +112,7 @@ impl FxParamId {
                 | Self::SaturationPct
                 | Self::CracklePct
                 | Self::WarpDepthPct
+                | Self::NoisePct
         )
     }
 }
@@ -115,7 +120,7 @@ impl FxParamId {
 /// `ALL` lists every id at its discriminant, so a latest-value cell indexes by `id as usize`.
 /// A new id goes last, both in the enum and in `ALL`, so one left out of `ALL` fails here.
 const _: () = {
-    assert!(FxParamId::PhaseDeg as usize + 1 == FxParamId::ALL.len());
+    assert!(FxParamId::NoisePct as usize + 1 == FxParamId::ALL.len());
     let mut index = 0;
     while index < FxParamId::ALL.len() {
         assert!(FxParamId::ALL[index] as usize == index);
@@ -154,6 +159,7 @@ pub(super) const fn ranged_fx_kind(params: &FxBusParams) -> FxKind {
         FxBusParams::Duck { .. } => FxKind::Duck,
         FxBusParams::Gate { .. } => FxKind::Gate,
         FxBusParams::FilterFollow { .. } => FxKind::FilterFollow,
+        FxBusParams::Vocoder { .. } => FxKind::Vocoder,
         FxBusParams::Saturator { .. } => FxKind::Saturator,
         FxBusParams::Distortion { .. } => FxKind::Distortion,
         FxBusParams::Bitcrusher { .. } => FxKind::Bitcrusher,
@@ -279,6 +285,21 @@ pub(super) fn apply_fx_param(
             FxParamId::CenterHz => set_f32(center_hz, value),
             FxParamId::AmountPct => set_f32(amount, value),
             FxParamId::Q => set_f32(q, value),
+            FxParamId::AttackMs => set_f32(attack_ms, value),
+            FxParamId::ReleaseMs => set_f32(release_ms, value),
+            _ => FxParamMutation::Rejected,
+        },
+        FxBusParams::Vocoder {
+            mix,
+            shift_semis,
+            noise,
+            attack_ms,
+            release_ms,
+            ..
+        } => match id {
+            FxParamId::MixPct => set_f32(mix, value),
+            FxParamId::ShiftSemis => set_f32(shift_semis, value),
+            FxParamId::NoisePct => set_f32(noise, value),
             FxParamId::AttackMs => set_f32(attack_ms, value),
             FxParamId::ReleaseMs => set_f32(release_ms, value),
             _ => FxParamMutation::Rejected,

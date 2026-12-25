@@ -181,6 +181,23 @@ pub(super) fn fx_param_bits(params: FxBusParams) -> FxParamBits {
             bits.floats[3] = attack_ms.to_bits();
             bits.floats[4] = release_ms.to_bits();
         }
+        FxBusParams::Vocoder {
+            source,
+            source_tap,
+            mix,
+            shift_semis,
+            noise,
+            attack_ms,
+            release_ms,
+        } => {
+            bits.variant = 17;
+            bits.integers = source_bits(source, source_tap);
+            bits.floats[0] = mix.to_bits();
+            bits.floats[1] = shift_semis.to_bits();
+            bits.floats[2] = noise.to_bits();
+            bits.floats[3] = attack_ms.to_bits();
+            bits.floats[4] = release_ms.to_bits();
+        }
         FxBusParams::Saturator { drive, mix } => {
             bits.variant = 9;
             bits.floats[0] = drive.to_bits();

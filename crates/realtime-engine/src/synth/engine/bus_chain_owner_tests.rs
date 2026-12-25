@@ -16,6 +16,7 @@ fn cost_table_is_exhaustive_and_worker_capacity_is_symbolic() {
     let kinds = [
         (FxKind::None, 0),
         (FxKind::Duck, 1),
+        (FxKind::Gate, 1),
         (FxKind::Distortion, 1),
         (FxKind::Bitcrusher, 1),
         (FxKind::Tremolo, 2),
@@ -30,6 +31,8 @@ fn cost_table_is_exhaustive_and_worker_capacity_is_symbolic() {
         (FxKind::Eq, 3),
         (FxKind::FilterLfo, BUS_CHAIN_SLOT_COST_UNITS),
         (FxKind::Wah, BUS_CHAIN_SLOT_COST_UNITS),
+        (FxKind::FilterFollow, BUS_CHAIN_SLOT_COST_UNITS),
+        (FxKind::Vocoder, BUS_CHAIN_SLOT_COST_UNITS),
         (FxKind::Compressor, BUS_CHAIN_SLOT_COST_UNITS),
         (FxKind::Vinyl, BUS_CHAIN_SLOT_COST_UNITS),
     ];

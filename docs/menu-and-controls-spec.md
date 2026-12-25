@@ -1559,6 +1559,7 @@ is one of the keys under test.
   | wah, filter_lfo | Rate, Depth, Center | Q |
   | duck, gate | Amt, Rel, Thresh | Atk |
   | filter_follow | Amt, Center, Q | Rel, Atk |
+  | vocoder | Mix, Shift, Noise | Rel, Atk |
   | bitcrusher | Mix, Bits, Down | |
   | saturator | Mix, Drive | |
   | distortion | Mix, Drive, Clip | |
@@ -1819,7 +1820,7 @@ is one of the keys under test.
     Mod Shape, and Mod Mix; Pluck Decay and Brightness; Sampler Cutoff (in pitch) and Resonance;
   - bus and Global FX, frame by frame over 10 ms: Mix, Depth, Feedback, Spread, Drive, Clip,
     Reverb Decay and Damp, Filter LFO/Wah Center (in pitch) and Q, Duck and Gate Threshold and Amount,
-    Filter Follow Center (in pitch), Amount and Q,
+    Filter Follow Center (in pitch), Amount and Q, Vocoder Shift and Noise,
     Compressor Threshold, Ratio, and Makeup, EQ band gains, Mid Freq (in pitch) and Mid Q, and the
     Vinyl amounts.
 - Everything else switches at once: envelope times and sustain, waveforms, octaves, filter and FX

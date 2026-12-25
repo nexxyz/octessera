@@ -123,6 +123,7 @@ pub(in crate::synth) fn process_master_fx_slot(
         | FxBusParams::AutoPan { .. }
         | FxBusParams::Duck { .. }
         | FxBusParams::Gate { .. }
-        | FxBusParams::FilterFollow { .. } => (left, right),
+        | FxBusParams::FilterFollow { .. }
+        | FxBusParams::Vocoder { .. } => (left, right),
     }
 }

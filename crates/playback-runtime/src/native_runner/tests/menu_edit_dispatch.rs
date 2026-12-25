@@ -127,6 +127,7 @@ pub(super) fn edit_contexts() -> Vec<EditContext> {
         "duck",
         "gate",
         "filter_follow",
+        "vocoder",
         "saturator",
         "distortion",
         "bitcrusher",

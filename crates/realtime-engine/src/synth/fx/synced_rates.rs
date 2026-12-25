@@ -182,6 +182,7 @@ impl ClockRows {
             | FxKind::Wah
             | FxKind::AutoPan => Self::Rate,
             FxKind::None
+            | FxKind::Vocoder
             | FxKind::Reverb
             | FxKind::Saturator
             | FxKind::Distortion
@@ -259,6 +260,7 @@ pub(in crate::synth) fn clock_sync_mut(params: &mut FxBusParams) -> Option<(f32,
             rate_hz, rate_sync, ..
         } => Some((*rate_hz, rate_sync)),
         FxBusParams::None
+        | FxBusParams::Vocoder { .. }
         | FxBusParams::Reverb { .. }
         | FxBusParams::Saturator { .. }
         | FxBusParams::Distortion { .. }

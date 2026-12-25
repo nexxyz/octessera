@@ -89,8 +89,8 @@ impl BusChainOwner {
 
     /// An idle chain skips its slots, so a Compressor would keep its last gain reduction until
     /// the next note, and a Delay line its older audio for a longer Time; they let go when the
-    /// chain goes idle instead. An FX that listens to a source goes on
-    /// following it while idle.
+    /// chain goes idle instead. An FX that listens to a source goes on following it
+    /// while idle.
     fn settle_idle_slots(&mut self) {
         for state in &mut self.slot_state {
             match state {

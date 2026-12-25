@@ -155,7 +155,7 @@ The menu lists the technical bank, then the musical bank, then Recording.
   white for Global FX). A bypassed chain reaches the engine with every slot `none`; the saved
   slots are untouched. Toast `B1 FX bypassed` / `B1 FX on`, `G1 FX bypassed` / `G1 FX on`.
 - Row 6 is empty.
-- Row 7 is the source of every bus FX that listens to one (Duck, Gate, Filter Follow): pressing an
+- Row 7 is the source of every bus FX that listens to one (Duck, Gate, Filter Follow, Vocoder): pressing an
   instrument writes it into the saved `Source` of all of them, the same edit as turning each `Source` row, so
   the patch is dirty, autosave runs and the menu rows show it. Each keeps its own `Source Tap`.
   Toast `Duck source: I2 (3 ducks)` when all are ducks, `FX source: I2 (3 FX)` otherwise; with no

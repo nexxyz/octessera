@@ -112,6 +112,7 @@ other gear, record, bring your own sounds or take the thing on stage.
 | Bus | One of four shared FX chains (B1 to B4). Any instrument routed to it goes through its three slots. |
 | Duck | An effect that turns its bus down whenever another sound gets loud: the pumping trick. |
 | Gate | The Duck's opposite: an effect that lets its bus through only while another sound is loud. Not the same as an instrument's **Gate**, which is its note length, or the Trigger Gate. |
+| Vocoder | The robot voice: an effect that makes the notes on its bus speak with another sound's voice. |
 | Stamp | Something written onto one tile that the tile then always uses: a Drum voice or Sampler sample, a MIDI Drum note, a Note stamp (Tile Note), or one of the four Delay Stamps. |
 | Toast | A short message that pops up on the screen for a moment. |
 | Detent | One click of a knob as you turn it. |

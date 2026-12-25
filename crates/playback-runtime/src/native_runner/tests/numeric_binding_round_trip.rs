@@ -123,6 +123,7 @@ fn every_offered_fx_target_writes_the_value_its_menu_row_shows() {
         "duck",
         "gate",
         "filter_follow",
+        "vocoder",
         "saturator",
         "distortion",
         "bitcrusher",

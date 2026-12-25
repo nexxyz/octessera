@@ -50,6 +50,8 @@ fn fx_param_ids_match_the_exact_camel_case_bridge_names() {
         (FxParamId::ReleaseMode, "releaseMode"),
         (FxParamId::ReleasePulses, "releasePulses"),
         (FxParamId::PhaseDeg, "phaseDeg"),
+        (FxParamId::ShiftSemis, "shiftSemis"),
+        (FxParamId::NoisePct, "noisePct"),
     ];
     assert_eq!(expected.len(), FxParamId::ALL.len());
     for ((id, name), expected_id) in expected.into_iter().zip(FxParamId::ALL) {
@@ -133,6 +135,7 @@ fn compatible_id(params: &FxBusParams) -> FxParamId {
         FxBusParams::ModDelay { .. } => FxParamId::RateHz,
         FxBusParams::FilterLfo { .. } | FxBusParams::FilterFollow { .. } => FxParamId::Q,
         FxBusParams::Reverb { .. } => FxParamId::Decay,
+        FxBusParams::Vocoder { .. } => FxParamId::NoisePct,
         FxBusParams::Glitch { .. } => FxParamId::ChancePct,
         FxBusParams::AutoPan { .. } => FxParamId::RateHz,
         FxBusParams::Duck { .. } | FxBusParams::Gate { .. } => FxParamId::Threshold,
@@ -153,6 +156,7 @@ fn incompatible_id(params: &FxBusParams) -> FxParamId {
         | FxBusParams::Glitch { .. }
         | FxBusParams::Duck { .. }
         | FxBusParams::Gate { .. }
+        | FxBusParams::Vocoder { .. }
         | FxBusParams::FilterFollow { .. }
         | FxBusParams::Compressor { .. }
         | FxBusParams::Eq { .. }
@@ -166,7 +170,7 @@ fn incompatible_id(params: &FxBusParams) -> FxParamId {
     }
 }
 
-fn representative_params() -> [FxBusParams; 17] {
+fn representative_params() -> [FxBusParams; 18] {
     [
         FxBusParams::None,
         FxBusParams::Tremolo {
@@ -245,6 +249,15 @@ fn representative_params() -> [FxBusParams; 17] {
             attack_ms: 8.0,
             release_ms: 160.0,
             release_sync: ClockSync::FIXED,
+        },
+        FxBusParams::Vocoder {
+            source: FxSource::Instrument(0),
+            source_tap: FxSourceTap::Pre,
+            mix: 1.0,
+            shift_semis: 0.0,
+            noise: 0.3,
+            attack_ms: 5.0,
+            release_ms: 40.0,
         },
         FxBusParams::Saturator {
             drive: 1.0,

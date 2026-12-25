@@ -135,6 +135,15 @@ pub(super) enum FxBusParams {
         release_ms: f32,
         release_sync: ClockSync,
     },
+    Vocoder {
+        source: FxSource,
+        source_tap: FxSourceTap,
+        mix: f32,
+        shift_semis: f32,
+        noise: f32,
+        attack_ms: f32,
+        release_ms: f32,
+    },
     Saturator {
         drive: f32,
         mix: f32,
@@ -184,6 +193,9 @@ impl FxBusParams {
                 source, source_tap, ..
             }
             | Self::FilterFollow {
+                source, source_tap, ..
+            }
+            | Self::Vocoder {
                 source, source_tap, ..
             } => Some((source, source_tap)),
             _ => None,
@@ -276,6 +288,15 @@ pub(super) fn compile_fx_bus_params(cfg: &FxBusSlotConfig) -> FxBusParams {
                 ("releaseMode", FxParamId::ReleaseMode),
                 ("releasePulses", FxParamId::ReleasePulses),
             ),
+        },
+        FxKind::Vocoder => FxBusParams::Vocoder {
+            source: fx_source_from_config(cfg),
+            source_tap: fx_source_tap_from_config(cfg),
+            mix: ranged("mixPct", FxParamId::MixPct),
+            shift_semis: ranged("shiftSemis", FxParamId::ShiftSemis),
+            noise: ranged("noisePct", FxParamId::NoisePct),
+            attack_ms: ranged("attackMs", FxParamId::AttackMs),
+            release_ms: ranged("releaseMs", FxParamId::ReleaseMs),
         },
         FxKind::Saturator => FxBusParams::Saturator {
             drive: ranged("drive", FxParamId::Drive),

@@ -111,7 +111,7 @@ fn a_duck_follows_its_sidechain_while_its_own_bus_is_idle() {
 /// along does.
 #[test]
 fn an_idle_fx_follows_its_source_as_a_running_one_does() {
-    for kind in ["gate", "filter_follow"] {
+    for kind in ["gate", "filter_follow", "vocoder"] {
         let params = compile_fx_bus_params(&FxBusSlotConfig::Kind(kind.into()));
         let (mut idle, mut idle_scratch) = one_slot_chain(params);
         let (mut running, mut running_scratch) = one_slot_chain(params);
@@ -131,6 +131,7 @@ fn heard(chain: &BusChainOwner) -> String {
     match &chain.slot_state[0] {
         FxBusState::Gate(gate) => format!("{gate:?}"),
         FxBusState::FilterFollow(filter) => format!("{:?}", filter.heard()),
+        FxBusState::Vocoder(vocoder) => format!("{:?}", vocoder.heard()),
         _ => panic!("not an FX that listens"),
     }
 }

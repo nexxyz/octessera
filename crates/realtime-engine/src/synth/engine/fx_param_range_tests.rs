@@ -112,6 +112,11 @@ const EXPECTED: &[(&str, FxParamId, f32, f32, f32)] = &[
     ("filter_follow", FxParamId::ReleaseMs, 1.0, 5000.0, 100.0),
     ("filter_follow", FxParamId::ReleaseMode, 0.0, 1.0, 0.0),
     ("filter_follow", FxParamId::ReleasePulses, 2.0, 96.0, 12.0),
+    ("vocoder", FxParamId::MixPct, 0.0, 100.0, 100.0),
+    ("vocoder", FxParamId::ShiftSemis, -12.0, 12.0, 0.0),
+    ("vocoder", FxParamId::NoisePct, 0.0, 100.0, 30.0),
+    ("vocoder", FxParamId::AttackMs, 1.0, 100.0, 5.0),
+    ("vocoder", FxParamId::ReleaseMs, 1.0, 5000.0, 40.0),
 ];
 
 fn expected_range(kind: &str, id: FxParamId) -> Option<(f32, f32, f32)> {
@@ -159,6 +164,7 @@ fn listed_name(kind: FxKind) -> &'static str {
         FxKind::Vinyl => FX_KIND_NAMES[17],
         FxKind::Gate => FX_KIND_NAMES[18],
         FxKind::FilterFollow => FX_KIND_NAMES[19],
+        FxKind::Vocoder => FX_KIND_NAMES[20],
     }
 }
 

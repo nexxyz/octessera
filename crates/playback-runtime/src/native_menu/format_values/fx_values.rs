@@ -68,6 +68,9 @@ fn format_fx_param_display(key: &str, value: i32) -> String {
     if key.ends_with("Pct") {
         return format!("{value}%");
     }
+    if key.ends_with("Semis") {
+        return format!("{value:+}st");
+    }
     if key.ends_with("Ms") {
         return format_ms(value);
     }

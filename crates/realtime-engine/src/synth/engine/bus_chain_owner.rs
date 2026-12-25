@@ -21,6 +21,7 @@ pub(super) const fn fx_kind_cost(kind: FxKind) -> u16 {
         FxKind::FilterLfo
         | FxKind::Wah
         | FxKind::FilterFollow
+        | FxKind::Vocoder
         | FxKind::Compressor
         | FxKind::Vinyl => BUS_CHAIN_SLOT_COST_UNITS,
     }

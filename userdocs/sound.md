@@ -349,7 +349,8 @@ each effect's **Mix** sets how wet. There are no parallel aux sends.
 | `EQ` | Three-band tone shaping (±12 dB) | `Compressor` | Evens out levels |
 | `Saturator` | Soft clipping and warmth | `Distortion` | Hard clipping |
 | `Duck` | Turns this bus down when another instrument or bus is loud | `Gate` | Lets this bus through only while another one is loud |
-| `Filter Follow` | Filter that moves with another sound's loudness | `None` | Passes sound through |
+| `Filter Follow` | Filter that moves with another sound's loudness | `Vocoder` | Makes this bus talk with another sound's voice |
+| `None` | Passes sound through | | |
 
 Slots remember their effects the same way the instrument types do: switch a
 slot from Delay to Reverb and back and your echoes are still dialed in, and each
@@ -375,6 +376,16 @@ Bus 1 with a `Filter Follow` sourced from your kick. With **Amount** at 70 and
 Center around 500 Hz, every kick makes it bark open. Now turn Amount to -70 and
 Center up to 3 kHz, and the kick pushes it under water instead: like a Duck,
 but in color rather than volume. More **Q** makes it squelch.
+
+**Vocoder** is the robot voice. This bus brings the notes, the **Source** brings
+the words. Put a bright saw Synth holding chords on Bus 1, load one of the
+samples from the `Vocal` folder into a Sampler, and pick that Sampler as the
+Source. Mute the Sampler in Play Mix, leave **Source Tap** on `Pre`, and your
+chords do the talking. No words handy? A drum loop as the source turns the same
+chords into a rhythm machine. **Shift** makes the voice smaller or larger
+without touching the notes, and a bit of **Noise** gives a dark carrier its S
+and T back. If nothing comes out, check that both are playing: it needs a
+carrier and a voice.
 
 The wobbly ones (Tremolo, Vibrato, Chorus, Flanger, Filter LFO, Wah and Auto
 Pan) have a **Rate Mode**, just like the Delay's Time Mode: `Hz` for a free

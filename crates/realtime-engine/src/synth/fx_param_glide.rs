@@ -284,6 +284,24 @@ fn glide_fields(current: &mut FxBusParams, target: &FxBusParams, f: f32) {
             line(q, to_q, f);
         }
         (
+            P::Vocoder {
+                mix,
+                shift_semis,
+                noise,
+                ..
+            },
+            P::Vocoder {
+                mix: to_mix,
+                shift_semis: to_shift,
+                noise: to_noise,
+                ..
+            },
+        ) => {
+            line(mix, to_mix, f);
+            line(shift_semis, to_shift, f);
+            line(noise, to_noise, f);
+        }
+        (
             P::Saturator { drive, mix },
             P::Saturator {
                 drive: to_drive,
@@ -382,6 +400,7 @@ fn glide_fields(current: &mut FxBusParams, target: &FxBusParams, f: f32) {
             | P::Duck { .. }
             | P::Gate { .. }
             | P::FilterFollow { .. }
+            | P::Vocoder { .. }
             | P::Saturator { .. }
             | P::Distortion { .. }
             | P::Bitcrusher { .. }

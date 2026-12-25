@@ -16,7 +16,7 @@ const SAMPLE_RATE: u32 = 44_100;
 /// Two seconds, or eight for Delay so its longest Time echoes inside the render.
 const SECONDS: usize = 2;
 const DELAY_SECONDS: usize = 8;
-const BUS_TYPES: [&str; 19] = [
+const BUS_TYPES: [&str; 20] = [
     "tremolo",
     "delay",
     "vibrato",
@@ -30,6 +30,7 @@ const BUS_TYPES: [&str; 19] = [
     "duck",
     "gate",
     "filter_follow",
+    "vocoder",
     "saturator",
     "distortion",
     "bitcrusher",
