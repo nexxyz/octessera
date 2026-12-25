@@ -92,6 +92,18 @@ pub(crate) struct NativeSampleBrowser {
 }
 
 impl NativeInstrumentSlot {
+    /// Whether a transpose may re-pitch what this instrument plays: its notes (a MIDI Inst.'s while
+    /// Enabled), a Sampler's or Drum's pads with its own Follow Transp. on, a MIDI Drum's never.
+    pub(crate) fn follows_transpose(&self) -> bool {
+        match self.kind {
+            InstrumentType::Synth | InstrumentType::Fm | InstrumentType::Pluck => true,
+            InstrumentType::Midi => self.midi_enabled,
+            InstrumentType::Sampler => self.sample_follow_transpose,
+            InstrumentType::Drum => self.drum_pads.follow_transpose,
+            InstrumentType::None | InstrumentType::MidiDrum => false,
+        }
+    }
+
     pub(crate) fn new(index: usize) -> Self {
         let kind = InstrumentType::Synth;
         let synth_config = synth_default_config();

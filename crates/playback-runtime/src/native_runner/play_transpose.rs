@@ -1,5 +1,7 @@
 use super::led_color::LedColor;
-use super::{InstrumentType, NativeRunner, TriggerAction, GRID_HEIGHT, GRID_WIDTH, LAYER_COUNT};
+use super::{
+    NativeInstrumentSlot, NativeRunner, TriggerAction, GRID_HEIGHT, GRID_WIDTH, LAYER_COUNT,
+};
 
 pub(super) fn play_transpose_offset_at(x: usize, y: usize) -> Option<i8> {
     if x == 0 || y == 0 || y == 7 || x >= GRID_WIDTH || y >= GRID_HEIGHT {
@@ -188,15 +190,8 @@ impl NativeRunner {
         if action == TriggerAction::None {
             return false;
         }
-        let Some(instrument) = self.instruments.get(slot) else {
-            return false;
-        };
-        match instrument.kind {
-            InstrumentType::Synth | InstrumentType::Fm | InstrumentType::Pluck => true,
-            InstrumentType::Midi => instrument.midi_enabled,
-            InstrumentType::Sampler => instrument.sample_follow_transpose,
-            InstrumentType::Drum => instrument.drum_pads.follow_transpose,
-            InstrumentType::None | InstrumentType::MidiDrum => false,
-        }
+        self.instruments
+            .get(slot)
+            .is_some_and(NativeInstrumentSlot::follows_transpose)
     }
 }
