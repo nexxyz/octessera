@@ -170,13 +170,6 @@ impl NativeRunner {
             "rollingBackups" => Some(self.fast_bool_menu_key(key, |runner, value| {
                 bool_changed(&mut runner.rolling_backups, value)
             })),
-            "sound.velocityScalePct" => {
-                Some(self.fast_sound_number_menu_key(key, |runner, value| {
-                    let value = value.clamp(0, 200) as u16;
-                    value_changed(&mut runner.global_sound.velocity_scale_pct, value)
-                }))
-            }
-            "sound.velocityCurve" => Some(self.fast_sound_string_menu_key(key)),
             "sound.voiceStealingMode" => Some(self.fast_voice_stealing_mode_menu_key()),
             "play.xy.smoothingMs" => Some(self.fast_xy_smoothing_menu_key()),
             "play.xy.release" => Some(self.fast_xy_release_menu_key()),
@@ -383,33 +376,6 @@ impl NativeRunner {
         };
         if apply(self, value) {
             self.mark_system_dirty();
-        }
-        true
-    }
-
-    fn fast_sound_number_menu_key(
-        &mut self,
-        key: &str,
-        apply: impl FnOnce(&mut Self, i32) -> bool,
-    ) -> bool {
-        let Some(value) = self.menu.number_for_key(key) else {
-            return false;
-        };
-        if apply(self, value) {
-            self.rebase_and_recompose_modulation_key(key);
-            self.mark_fast_autosave_dirty();
-        }
-        true
-    }
-
-    fn fast_sound_string_menu_key(&mut self, key: &str) -> bool {
-        let Some(value) = self.menu.value_for_key(key) else {
-            return false;
-        };
-        let value = super::super::velocity_curve_from_id(&value);
-        if value_changed(&mut self.global_sound.velocity_curve, value) {
-            self.rebase_and_recompose_modulation_key(key);
-            self.mark_fast_autosave_dirty();
         }
         true
     }

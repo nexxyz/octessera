@@ -39,6 +39,8 @@ pub(super) fn instrument_payload_without_kit(instrument: &NativeInstrumentSlot) 
         "type": instrument.kind,
         "noteBehavior": if instrument.kind.strikes() { "oneshot" } else { instrument.note_behavior.wire_name() },
         "noteOff": if instrument.note_off_cuts { "cut" } else { "ignore" },
+        "velocityScalePct": instrument.velocity_shape.scale_pct,
+        "velocityCurve": super::velocity_shape::curve_id(instrument.velocity_shape.curve),
         "bendRange": instrument.bend_range,
         "vibrato": instrument.vibrato.payload(),
         "glide": instrument.glide_unison.glide_payload(),

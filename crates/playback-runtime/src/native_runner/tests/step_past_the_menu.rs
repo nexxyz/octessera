@@ -104,7 +104,7 @@ struct Moved {
     by_slot: BTreeSet<String>,
 }
 
-/// Two blocks that stand still in Life, with tiles in the first and the last column.
+/// Two blocks that stand still in Life while nothing else lives, with tiles in the first and the last column.
 const BLOCKS: [[usize; 2]; 8] = [
     [0, 1],
     [1, 1],
@@ -120,8 +120,9 @@ const BLOCKS: [[usize; 2]; 8] = [
 fn scan(runner: &mut NativeRunner, link: &NativeLinkLayer) {
     runner.layers[0].link = link.clone();
     super::scan_events::scan_layer(runner, 0);
-    for [x, y] in BLOCKS {
-        if !runner.layers[0].engine.model().unwrap().tiles[y * GRID_WIDTH + x] {
+    for index in 0..GRID_WIDTH * GRID_HEIGHT {
+        let (x, y) = (index % GRID_WIDTH, index / GRID_WIDTH);
+        if runner.layers[0].engine.model().unwrap().tiles[index] != BLOCKS.contains(&[x, y]) {
             grid_tap(runner, x, y);
         }
     }

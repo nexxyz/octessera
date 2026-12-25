@@ -7,8 +7,8 @@ pub(crate) fn play_xy_binding_updates_native_runtime_config() {
     runner.xy.smoothing_ms = 0;
     runner.xy.invert_x = true;
     runner.xy.x_binding = Some(NativeParamBinding {
-        key: "sound.velocityScalePct".into(),
-        label: Some("Velocity Scale".into()),
+        key: "instruments.0.velocityScalePct".into(),
+        label: Some("Vel Scale".into()),
         kind: "number".into(),
         min: Some(0.0),
         max: Some(200.0),
@@ -21,10 +21,10 @@ pub(crate) fn play_xy_binding_updates_native_runtime_config() {
 
     let _messages = device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 4 }));
 
-    assert_eq!(runner.global_sound.velocity_scale_pct, 200);
+    assert_eq!(runner.instruments[0].velocity_shape.scale_pct, 200);
     assert_eq!(
         runner.config_payload()["runtimeConfig"]["xy"]["x"]["key"],
-        "sound.velocityScalePct"
+        "instruments.0.velocityScalePct"
     );
 }
 

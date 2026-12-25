@@ -120,11 +120,7 @@ pub(crate) fn portable_projection_excludes_history_and_device_fields_without_num
         .unwrap()
         .get("audioOutputs")
         .is_none());
-    assert!(orange_patch["runtimeConfig"]["sound"]
-        .as_object()
-        .unwrap()
-        .get("optimizeFor")
-        .is_none());
+    assert!(orange_patch["runtimeConfig"].get("sound").is_none());
     assert_eq!(pi_patch, orange_patch);
 }
 

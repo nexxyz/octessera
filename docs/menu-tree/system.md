@@ -720,8 +720,7 @@ Board-only (Raspberry and Orange); desktop reports it as board-only.
   preferences: every `Display` row (ghost tiles, Num Style,
   fonts, Home Visual, View on Back/at Boot, timers, brightness, HDMI Video), Auto Map, Aux Prio., Auto/Manual Hints, master volume, Auto Save/Backups, MIDI
   setup/status/sync, sync source, audio output buffer frames, CPU Guard, sample favorites, and
-  the preset name list. Link's `Vel Scale` (100) and `Vel Curve` (linear) return to their
-  defaults. Aux bindings belong to the patch, so
+  the preset name list. Aux bindings belong to the patch, so
   all of them are cleared.
 - `Factory Patch` (`factory.load`) opens `Confirm Load` / `Load the factory patch? Unsaved changes are lost. Device settings stay.` and loads the
   factory payload on Confirm, like `Empty Patch` waiting first (toast `Saving, then loading`) while a patch

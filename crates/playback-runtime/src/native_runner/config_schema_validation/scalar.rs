@@ -47,7 +47,6 @@ fn validate_scalar(key: &str, value: &Value, path: &str) -> Result<(), String> {
     }
     match key {
         "revision" | "schemaVersion" => unsigned_value(value, path)?,
-        "velocityScalePct" => unsigned_range(value, path, 0, 200)?,
         "swingA" | "swingB" => unsigned_range(value, path, 1, 7)?,
         "smoothingMs" => unsigned_value(value, path)?,
         "bpm" => number_value(value, path, 40.0, 240.0)?,

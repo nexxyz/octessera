@@ -211,7 +211,7 @@ impl NativeRunner {
                 self.layers.get(layer_index).map(|layer| &layer.link),
                 transpose_offset,
             );
-            shape_routed_velocities(&mut routed, &self.global_sound);
+            shape_routed_velocities(&mut routed, &self.instruments);
             #[cfg(test)]
             let routed =
                 super::held_keys::tag_live(super::held_keys::tag_layer(routed, layer_index));

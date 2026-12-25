@@ -133,6 +133,13 @@ pub(super) fn apply_instrument_binding_value(
             }
             set_json_path_string(config, path, value);
         }
+        field if super::super::velocity_shape::is_velocity_shape_field(field) => {
+            return super::super::velocity_shape::set_velocity_shape_field(
+                &mut instrument.velocity_shape,
+                field,
+                &value,
+            );
+        }
         "fm.ratio" => {
             let Some(value) = value.as_str().filter(|value| FM_RATIOS.contains(value)) else {
                 return false;

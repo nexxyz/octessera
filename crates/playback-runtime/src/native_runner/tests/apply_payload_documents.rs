@@ -93,8 +93,8 @@ fn sound_display_and_device_loads_save_stably_and_reject_missing_or_unknown_keys
         },
         "missing swing",
     );
-    assert_local_patch_rejected(
-        |patch| patch["runtimeConfig"]["sound"]["noteLength"] = json!(100),
+    assert_system_document_rejected(
+        |system| system["runtimeConfig"]["sound"]["noteLength"] = json!(100),
         "unknown sound key",
     );
     assert_system_document_rejected(

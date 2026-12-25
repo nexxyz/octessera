@@ -20,7 +20,7 @@ Shape
 │   │   ├── Osc 1 (group)                        ← Wave, Octave, Level, Detune, Pulse Width
 │   │   ├── Osc 2 (group)                        ← same rows
 │   │   ├── Filter (group)                       ← Type [lowpass | highpass | bandpass | notch], Cutoff, Res, Env Amount, Key Tracking
-│   │   ├── Level (group)                        ← Gain, Vel Sens
+│   │   ├── Level (group)                        ← Gain, Vel Sens, Vel Scale, Vel Curve
 │   │   ├── Amp Env (group)                      ← Attack, Decay, Sustain, Release
 │   │   ├── Filter Env (group)                   ← Attack, Decay, Sustain, Release
 │   │   └── Defaults (action)                    ← confirm, then Synth's settings back to their defaults; every type group ends with it
@@ -29,7 +29,7 @@ Shape
 │   │   ├── Tone (group)                         ← Ratio, Fine, Index, Vel to Index, Mod Shape, Mod Mix
 │   │   ├── Index Env (group)                    ← Attack, Decay, Sustain, Release
 │   │   ├── Filter (group)                       ← Type, Cutoff, Res, Env Amount, Key Tracking
-│   │   ├── Level (group)                        ← Gain, Vel Sens
+│   │   ├── Level (group)                        ← Gain, Vel Sens, Vel Scale, Vel Curve
 │   │   ├── Amp Env (group)
 │   │   ├── Filter Env (group)
 │   │   └── Defaults (action)
@@ -37,7 +37,7 @@ Shape
 │   │   ├── Preset (group)                       ← Init | Nylon | Steel | Muted | Harp | Koto | Kalimba | Pizz | Pluck Bass | Sitar Buzz | Droplet
 │   │   ├── String (group)                       ← Decay, Brightness, Pick Pos, Pick Depth, Stiffness, Body Amt, Body Freq
 │   │   ├── Filter (group)                       ← Type, Cutoff, Res, Env Amount, Key Tracking
-│   │   ├── Level (group)                        ← Gain, Vel Sens
+│   │   ├── Level (group)                        ← Gain, Vel Sens, Vel Scale, Vel Curve
 │   │   ├── Amp Env (group)
 │   │   ├── Filter Env (group)
 │   │   └── Defaults (action)
@@ -57,7 +57,9 @@ Shape
 │   │   │   ├── Gain: [0..100] %                 ← kit-wide; default 80
 │   │   │   ├── Vel Sens: [0..100]
 │   │   │   ├── Base Vel: [1..127]               ← used by Base-level tiles; default 96; 127 plays the trigger velocity as it comes
-│   │   │   └── Vel Levels (group)               ← Enabled: [on | off] (default on; off: every tile plays at Base Vel, stamped levels kept), then High 120, Medium 85, Low 45: [1..127] only while on
+│   │   │   ├── Vel Levels (group)               ← Enabled: [on | off] (default on; off: every tile plays at Base Vel, stamped levels kept), then High 120, Medium 85, Low 45: [1..127] only while on
+│   │   │   ├── Vel Scale: [0..200] step 5 %     ← default 100; every type has it (`instruments.N.velocityScalePct`)
+│   │   │   └── Vel Curve: [linear | soft | hard] ← default linear, just before Vel Scale (`instruments.N.velocityCurve`)
 │   │   ├── Filter Env (group)                   ← Attack, Decay, Sustain, Release; default A 5 / D 120 / S 70 / R 180
 │   │   └── Defaults (action)                    ← stamped tiles stay
 │   ├── Sampler (group)                          ← type sampler
@@ -83,7 +85,9 @@ Shape
 │   │   │   ├── Gain: [0..300] %                 ← default 100, the sample as recorded
 │   │   │   ├── Vel Sens: [0..100]
 │   │   │   ├── Base Vel: [1..127]               ← used by Base-level tiles; default 96, like the Drum
-│   │   │   └── Vel Levels (group)               ← Enabled: [on | off] (default on, like the Drum; off: every tile plays at Base Vel, stamped levels kept), then High / Medium / Low [1..127] only while on
+│   │   │   ├── Vel Levels (group)               ← Enabled: [on | off] (default on, like the Drum; off: every tile plays at Base Vel, stamped levels kept), then High / Medium / Low [1..127] only while on
+│   │   │   ├── Vel Scale: [0..200] step 5 %     ← default 100; every type has it (`instruments.N.velocityScalePct`)
+│   │   │   └── Vel Curve: [linear | soft | hard] ← default linear, just before Vel Scale (`instruments.N.velocityCurve`)
 │   │   ├── Amp Env (group)                      ← default A 0 / D 0 / S 100 / R 5 ms
 │   │   ├── Filter Env (group)                   ← moves Cutoff by Env Amount
 │   │   └── Defaults (action)                    ← loaded samples and stamped tiles stay
@@ -91,6 +95,8 @@ Shape
 │   │   ├── Enabled: [on | off]
 │   │   ├── Channel: [1..16]                     ← default the slot number (I3 on channel 3), factory patch included
 │   │   ├── Velocity: [1..127]                   ← default 100; what Link's base velocity sends; Intensity, X/Y Velocity and Vel Scale/Curve move it
+│   │   ├── Vel Scale: [0..200] step 5 %         ← default 100; the last step of every note this slot sends
+│   │   ├── Vel Curve: [linear | soft | hard]    ← default linear, just before Vel Scale
 │   │   └── Defaults (action)                    ← Enabled and Channel stay
 │   ├── MIDI Drum (group)                        ← type midi_drum
 │   │   ├── Enabled: [on | off]                  ← default off
@@ -101,6 +107,8 @@ Shape
 │   │   ├── Note: [0..127]                       ← stamp value, default 36; shows number, note name and GM drum name, e.g. `36 C2 Kick`
 │   │   ├── Pad Vel: [1..127]                   ← stamp value, default 100
 │   │   ├── Assign (action)                      ← stamps Note + Pad Vel onto grid tiles
+│   │   ├── Vel Scale: [0..200] step 5 %         ← default 100; the last step of every note this slot sends
+│   │   ├── Vel Curve: [linear | soft | hard]    ← default linear, just before Vel Scale
 │   │   └── Defaults (action)                    ← stamped tiles, Enabled and Channel stay
 │   ├── Mixer (group)                            ← internal types only (synth, sampler, fm, pluck, drum)
 │   │   ├── Route: [direct | B1 | B2 | B3 | B4]  default direct; stored as fx_bus_n
@@ -460,7 +468,7 @@ Instrument rows offered as modulation, XY, and Aux targets:
 - When Link strikes a stamped tile (any note-on routed to the slot), the slot sends that tile's
   note and velocity on its Channel and the note-off after Gate, as Gate is when the hit
   lands after its Delay. Link's own pitch does not change it; Link's Intensity and X/Y Velocity
-  move the velocity in proportion to the base velocity, and Vel Curve and Vel Scale shape it last,
+  move the velocity in proportion to the base velocity, and its Vel Curve and Vel Scale shape it last,
   as for a MIDI Inst. Unstamped tiles send nothing. Note-offs from Link are ignored. A Link Arp
   re-times these notes like Drum hits and never re-pitches them; each turn plays the slot's
   Gate, a Notes In key's turns included.
@@ -585,12 +593,17 @@ Instrument rows offered as modulation, XY, and Aux targets:
 - `Route=direct` sends post-fader output to the main mix using the instrument's `Pan`.
 - `Route=fx_bus_n` sends post-fader output to that bus as an exclusive send. The instrument's own
   pan is not editable there because the bus output pan places it.
+- `Vel Curve` and then `Vel Scale` are the last step of every velocity an instrument plays: Link's
+  steps, live presses, Arp turns, Delay and Retrig copies, Looper replays, Notes In and Notes Thru
+  keys and the pad previews alike, never below 1. Each slot has its own pair, whatever its type: a
+  type change keeps it, Clone copies it, and Reset and the type's Defaults set it back to `100`
+  and `linear`.
 - Synth, FM, Plucked, Drum, and Sampler use the same route/pan/bus-FX mixer path. MIDI Inst. and
   MIDI Drum emit external MIDI and never pass through audio FX.
 - A MIDI Inst. sends every Link note, its Arp turns and Delay Stamp copies included, at its
   Velocity when the trigger plays the base velocity; Link's Intensity or an X/Y Velocity lane moves
-  it in proportion (Velocity x velocity / 96), and Vel Curve and Vel Scale shape it last. A Notes
-  Thru key sends the velocity it was played with, under Vel Curve and Vel Scale.
+  it in proportion (Velocity x velocity / 96), and its Vel Curve and Vel Scale shape it last. A Notes
+  Thru key sends the velocity it was played with, under its Vel Curve and Vel Scale.
 - Bus input and the Slot 1→2→3 chain are mono; a `none` slot passes through. Bus `Volume`, `Pan`,
   and delay `Spread` apply only at the final bus output stage before summing into the main mix.
 - `auto_pan` moves the bus stereo output position after the slot chain.

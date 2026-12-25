@@ -70,7 +70,7 @@ fn classify_global_key(key: &str) -> Option<(TargetValueKind, TargetMode, Endpoi
         "transport.bpm" | "transport.swingA" | "transport.swingB" => {
             (TargetValueKind::Numeric, TargetMode::Numeric)
         }
-        "sound.velocityScalePct" | "randomSeed" => (TargetValueKind::Numeric, TargetMode::Discrete),
+        "randomSeed" => (TargetValueKind::Numeric, TargetMode::Discrete),
         _ => (
             super::mapping_settings::mapping_setting_kind(key)?,
             TargetMode::Discrete,

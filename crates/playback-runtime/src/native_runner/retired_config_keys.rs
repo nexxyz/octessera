@@ -20,8 +20,11 @@ type RetiredKey = (
     fn(&Value) -> bool,
 );
 
-/// CPU Guard, then Polyphony, moved from the patch into System in 0.9.4.
-const PATCH_CPU_GUARD: RetiredKey = (&[PATCH_KIND], &["sound", "voiceStealingMode"], |_| true);
+/// CPU Guard, then Polyphony, moved from the patch into System in 0.9.4, and Link's Vel Scale and
+/// Vel Curve went in 0.10.0, when each instrument got its own, so a patch has no `sound` left.
+const PATCH_SOUND: RetiredKey = (&[PATCH_KIND], &["sound"], |_| true);
+const LINK_VEL_SCALE: RetiredKey = (PATCH_DOCUMENTS, &["sound", "velocityScalePct"], |_| true);
+const LINK_VEL_CURVE: RetiredKey = (PATCH_DOCUMENTS, &["sound", "velocityCurve"], |_| true);
 /// Sync external listens to clock by itself since 0.9.6, so Clock In went.
 const SYSTEM_CLOCK_IN: RetiredKey = (SYSTEM_DOCUMENTS, &["midi", "clockInEnabled"], |_| true);
 
@@ -50,7 +53,9 @@ const LINK_PROB_NOTE_OFF: RetiredKey = (
 
 #[cfg(not(test))]
 const RETIRED_RUNTIME_KEYS: &[RetiredKey] = &[
-    PATCH_CPU_GUARD,
+    PATCH_SOUND,
+    LINK_VEL_SCALE,
+    LINK_VEL_CURVE,
     SYSTEM_CLOCK_IN,
     LINK_VEL_LEVELS,
     LINK_TILE_LEVEL,
@@ -60,7 +65,9 @@ const RETIRED_RUNTIME_KEYS: &[RetiredKey] = &[
 /// Unit tests run every retired-key path on one synthetic System setting.
 #[cfg(test)]
 const RETIRED_RUNTIME_KEYS: &[RetiredKey] = &[
-    PATCH_CPU_GUARD,
+    PATCH_SOUND,
+    LINK_VEL_SCALE,
+    LINK_VEL_CURVE,
     SYSTEM_CLOCK_IN,
     LINK_VEL_LEVELS,
     LINK_TILE_LEVEL,

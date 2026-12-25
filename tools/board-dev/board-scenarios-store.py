@@ -5,7 +5,7 @@ setups:
   usb_midi        external sync on USB MIDI, Send MIDI all inst.; L1 steps a Drum on every bottom tile
                   at 1/8, L2 a MIDI Drum with two stamped tiles; no autoplay
   usb_midi_swing  usb_midi with Swing 4:5
-  usb_midi_cc     usb_midi with CC1 (any channel) mapped to Vel Scale
+  usb_midi_cc     usb_midi with CC1 (any channel) mapped to the Drum's Vel Scale
   usb_audio       USB Audio on, the store's own patch and Master Vol
   usb_audio_fx    usb_audio with a tape stop on master mapped to Play FX tile (3, 3)
   usb_audio_clip  USB Audio on, Master Vol 100, eight centered synth notes per step pushed past full scale
@@ -46,7 +46,7 @@ from pathlib import Path
 
 MIDI_DRUM_TILES = [(0, 1, 38), (4, 1, 42)]
 MIDI_DRUM_MS = 150
-VEL_SCALE = {"invert": False, "key": "sound.velocityScalePct", "kind": "number", "label": "Velocity Scale",
+VEL_SCALE = {"invert": False, "key": "instruments.0.velocityScalePct", "kind": "number", "label": "Vel Scale",
              "max": 200, "min": 0, "step": 1}
 # config/defaults/base.json's USB and audio output settings, the ones Factory System writes.
 FACTORY_DEVICE = {"usb": {"dataRole": "gadget", "midiOutEnabled": False},
@@ -177,7 +177,7 @@ def main():
             slots = music["mixer"]["master"]["slots"]
             slots[:] = [{"compressor": {"attackMs": 36, "makeupDb": 12, "mixPct": 100, "ratio": 1, "releaseMs": 100,
                                     "thresholdDb": 0}, "type": "compressor"}] + [{"type": "none"}] * (len(slots) - 1)
-            music["sound"].update(velocityScalePct=200)
+            instruments[0].update(velocityScalePct=200)
     elif setup in ("usb_looper", "usb_notes_in"):
         midi_rig(config)
         config["midi"].update(notesIn=True, notesThru=False)

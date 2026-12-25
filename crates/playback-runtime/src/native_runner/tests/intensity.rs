@@ -244,7 +244,6 @@ fn an_arp_turn_plays_the_intensity_its_key_went_down_at() {
         &runner.instruments,
         &runner.layers[0].link,
         0,
-        &runner.global_sound,
     )
     .unwrap();
     assert!(

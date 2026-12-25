@@ -316,39 +316,12 @@ fn compose_runtime_config(patch: &Value, system: &Value) -> Result<Value, String
         .as_object()
         .ok_or_else(|| "system runtimeConfig must be an object".to_string())?;
     for (key, value) in system {
-        match key.as_str() {
-            "sound" => {
-                let patch_sound = runtime.get(key).unwrap_or(&Value::Null);
-                runtime.insert(key.clone(), merge_sound(patch_sound, value)?);
-            }
-            _ if runtime.contains_key(key) => {
-                return Err(format!("a patch can't carry the System setting {key}"));
-            }
-            _ => {
-                runtime.insert(key.clone(), value.clone());
-            }
+        if runtime.contains_key(key) {
+            return Err(format!("a patch can't carry the System setting {key}"));
         }
+        runtime.insert(key.clone(), value.clone());
     }
     Ok(Value::Object(runtime))
-}
-
-fn merge_sound(patch: &Value, system: &Value) -> Result<Value, String> {
-    let mut merged = patch
-        .as_object()
-        .ok_or_else(|| "patch runtimeConfig.sound must be an object".to_string())?
-        .clone();
-    let system = system
-        .as_object()
-        .ok_or_else(|| "system runtimeConfig.sound must be an object".to_string())?;
-    for (key, value) in system {
-        if merged.contains_key(key) {
-            return Err(format!(
-                "a patch can't carry the System setting sound.{key}"
-            ));
-        }
-        merged.insert(key.clone(), value.clone());
-    }
-    Ok(Value::Object(merged))
 }
 
 #[cfg(test)]

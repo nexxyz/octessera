@@ -39,6 +39,7 @@ pub(super) fn instrument_numeric_value(
         "sample.velocityLevels.high" => f64::from(instrument.sample_velocity_high),
         "sample.velocityLevels.medium" => f64::from(instrument.sample_velocity_medium),
         "sample.velocityLevels.low" => f64::from(instrument.sample_velocity_low),
+        "velocityScalePct" => f64::from(instrument.velocity_shape.scale_pct),
         "gateMs" => f64::from(instrument.gate.ms),
         "midi.channel" => f64::from(instrument.midi_channel),
         "midi.velocity" => f64::from(instrument.midi_velocity),

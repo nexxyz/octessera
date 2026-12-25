@@ -200,7 +200,7 @@ fn fm_picker_exposes_ratio_filter_type_and_every_shaping_row() {
             else {
                 panic!("expected FM binding action");
             };
-            assert!(item.label.starts_with("FM "));
+            assert!(item.label.starts_with("FM ") || item.label.starts_with("Vel "));
             assert_eq!(binding.label.as_deref(), Some(item.label.as_str()));
             (binding.key.as_str(), binding.min, binding.max, binding.step)
         })
@@ -228,6 +228,8 @@ fn fm_picker_exposes_ratio_filter_type_and_every_shaping_row() {
             "instruments.0.fm.filter.keyTrackingPct",
             "instruments.0.fm.amp.gainPct",
             "instruments.0.fm.amp.velocitySensitivityPct",
+            "instruments.0.velocityScalePct",
+            "instruments.0.velocityCurve",
             "instruments.0.fm.ampEnv.attackMs",
             "instruments.0.fm.ampEnv.decayMs",
             "instruments.0.fm.ampEnv.sustainPct",
@@ -435,6 +437,7 @@ fn fm_enum_and_group_help_resolve_to_fm_entries() {
         assert!(
             entry.key.contains(".fm.")
                 || entry.path.contains("Instrument * > FM")
+                || entry.key.starts_with("key:instruments.*.velocity")
                 || entry.key == "action:type_defaults",
             "{target:?} resolved to {}",
             entry.key

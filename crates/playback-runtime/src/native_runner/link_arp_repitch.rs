@@ -145,13 +145,7 @@ impl NativeRunner {
                 };
                 let from = (key.press.pitch, key.press.sound.pad_voice());
                 key.press.pitch = note;
-                let again = press_at_lanes(
-                    &key.press,
-                    &self.instruments,
-                    sense,
-                    transpose_offset,
-                    &self.global_sound,
-                );
+                let again = press_at_lanes(&key.press, &self.instruments, sense, transpose_offset);
                 if let Some(again) = again {
                     key.press.sound = again.sound;
                 }

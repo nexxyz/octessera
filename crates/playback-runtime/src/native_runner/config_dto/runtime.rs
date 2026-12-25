@@ -264,10 +264,6 @@ pub struct TransportDto {
 #[serde(rename_all = "camelCase")]
 pub struct SoundDto {
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub(in crate::native_runner) velocity_scale_pct: Option<u16>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub(in crate::native_runner) velocity_curve: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub(in crate::native_runner) voice_stealing_mode: Option<String>,
     #[serde(default)]
     pub(in crate::native_runner) optimize_for: AudioOptimization,
@@ -393,13 +389,10 @@ impl RuntimeConfigDto {
             "usb",
             "audioOutputs",
             "recording",
+            "sound",
         ];
         for key in system_scalar_keys().chain(device_objects) {
             object.remove(key);
-        }
-        if let Some(sound) = object.get_mut("sound").and_then(Value::as_object_mut) {
-            sound.remove("optimizeFor");
-            sound.remove("voiceStealingMode");
         }
         Ok(value)
     }

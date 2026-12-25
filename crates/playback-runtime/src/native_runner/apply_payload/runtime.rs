@@ -7,8 +7,8 @@ use super::super::system_scalars::{
     DISPLAY_BRIGHTNESS, LED_BRIGHTNESS_PCT, MASTER_VOLUME_PCT, SCREEN_TIMER_SECONDS,
 };
 use super::super::{
-    json, velocity_curve_from_id, AudioOutputSet, AuxPriority, InstrumentDto, NativeRunner,
-    RuntimeConfigDto, SyncSource, VoiceStealingMode,
+    json, AudioOutputSet, AuxPriority, InstrumentDto, NativeRunner, RuntimeConfigDto, SyncSource,
+    VoiceStealingMode,
 };
 use super::instrument_values::apply_instrument_payload;
 use super::mixer_values::apply_mixer_payload;
@@ -70,12 +70,6 @@ impl NativeRunner {
         let Some(sound) = &runtime.sound else {
             return Ok(());
         };
-        if let Some(value) = sound.velocity_scale_pct {
-            self.global_sound.velocity_scale_pct = value.min(200);
-        }
-        if let Some(value) = &sound.velocity_curve {
-            self.global_sound.velocity_curve = velocity_curve_from_id(value);
-        }
         if let Some(mode) = sound
             .voice_stealing_mode
             .as_deref()

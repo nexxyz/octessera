@@ -1,3 +1,4 @@
+use super::super::velocity_shape::{CURVE_FIELD, CURVE_IDS, MAX_SCALE_PCT, SCALE_FIELD};
 use super::super::voice_param_rows::{
     FM_RATIOS, FM_TONE_ROWS, OSC1_ROWS, OSC2_ROWS, PLUCK_STRING_ROWS, SAMPLE_GAIN_ROW,
     SAMPLE_TUNE_ROW,
@@ -18,19 +19,12 @@ use platform_core::{NoteBehavior, INSTRUMENT_COUNT, PAN_POSITION_COUNT, SAMPLE_S
 use realtime_engine::synth::{MixerRoute, VoiceStealingMode};
 use serde_json::Map;
 
-const VELOCITY_CURVES: &[&str] = &["linear", "soft", "hard"];
 pub(crate) const OSC_WAVEFORMS: &[&str] = &["sine", "triangle", "saw", "square", "pulse"];
 
 pub(super) fn validate_sound(runtime: &Map<String, Value>) -> Result<(), String> {
     let Some(sound) = object_field(runtime, "sound", "runtimeConfig")? else {
         return Ok(());
     };
-    enum_field(
-        sound,
-        "velocityCurve",
-        "runtimeConfig.sound",
-        VELOCITY_CURVES,
-    )?;
     enum_field(
         sound,
         "voiceStealingMode",
@@ -67,6 +61,8 @@ pub(super) fn validate_instruments(runtime: &Map<String, Value>) -> Result<(), S
             &NoteBehavior::ALL.map(NoteBehavior::wire_name),
         )?;
         enum_field(instrument, "noteOff", &path, &NOTE_OFF_MODES)?;
+        unsigned_field(instrument, SCALE_FIELD, &path, 0, MAX_SCALE_PCT.into())?;
+        enum_field(instrument, CURVE_FIELD, &path, &CURVE_IDS)?;
         unsigned_field(
             instrument,
             "bendRange",

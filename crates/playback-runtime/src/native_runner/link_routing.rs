@@ -219,7 +219,7 @@ impl NativeRunner {
             context.sense,
             context.transpose_offset,
         );
-        shape_routed_velocities(&mut routed, &self.global_sound);
+        shape_routed_velocities(&mut routed, context.instruments);
         #[cfg(test)]
         let routed = super::held_keys::tag_layer(routed, context.layer_index);
         if intents.is_empty() {

@@ -1,8 +1,8 @@
 use crate::protocol::SyncSource;
 
 use platform_core::{
-    AxisStrategy, GlobalSoundConfig, InterpretationEventProfile, InterpretationProfile,
-    InterpretationStateProfile, TickStrategy, VelocityCurve,
+    AxisStrategy, InterpretationEventProfile, InterpretationProfile, InterpretationStateProfile,
+    TickStrategy,
 };
 use serde_json::Value;
 
@@ -13,7 +13,6 @@ pub struct NativeRunnerConfig {
     pub behavior_id: String,
     pub behavior_config: Value,
     pub interpretation_profile: InterpretationProfile,
-    pub global_sound: GlobalSoundConfig,
     pub sync_source: SyncSource,
     pub bpm: f64,
     pub swing_a: u8,
@@ -39,10 +38,6 @@ impl Default for NativeRunnerConfig {
                 },
                 x: AxisStrategy::ScaleStep { step: 1 },
                 y: AxisStrategy::TimingOnly,
-            },
-            global_sound: GlobalSoundConfig {
-                velocity_scale_pct: 100,
-                velocity_curve: VelocityCurve::Linear,
             },
             sync_source: SyncSource::Internal,
             bpm: 120.0,

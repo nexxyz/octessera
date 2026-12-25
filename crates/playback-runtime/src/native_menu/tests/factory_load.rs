@@ -222,7 +222,14 @@ fn sampler_kit_precedes_unchanged_sample_rows_with_or_without_velocity_levels() 
         let level = &sampler.children[level_row];
         assert_eq!(
             labels(level),
-            ["Gain", "Vel Sens", "Base Vel", "Vel Levels"]
+            [
+                "Gain",
+                "Vel Sens",
+                "Base Vel",
+                "Vel Levels",
+                "Vel Scale",
+                "Vel Curve"
+            ]
         );
         let mut levels = vec!["Enabled"];
         if enabled {
@@ -255,6 +262,13 @@ fn drum_level_is_selected_after_eleven_body_rows_without_losing_scroll() {
             .iter()
             .map(|row| row.label.as_str())
             .collect::<Vec<_>>(),
-        ["Gain", "Vel Sens", "Base Vel", "Vel Levels"]
+        [
+            "Gain",
+            "Vel Sens",
+            "Base Vel",
+            "Vel Levels",
+            "Vel Scale",
+            "Vel Curve"
+        ]
     );
 }

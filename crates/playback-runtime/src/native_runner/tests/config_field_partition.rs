@@ -99,8 +99,8 @@ const PREFERENCE_FIELDS: &[&str] = &[
     "recording",
 ];
 
-const DEVICE_FIELDS: &[&str] = &["sampleFavouriteDirs", "dsp", "wifi"];
-const SHARED_FIELDS: &[&str] = &["sound", "midi"];
+const DEVICE_FIELDS: &[&str] = &["sampleFavouriteDirs", "dsp", "wifi", "sound"];
+const SHARED_FIELDS: &[&str] = &["midi"];
 const PREFERENCE_DELTA_FIELDS: &[&str] = &[
     "hdmi",
     "bluetooth",
@@ -145,7 +145,6 @@ const PORTABLE_FIELDS: &[&str] = &[
     "playMode",
     "randomSeed",
     "bendGlideMs",
-    "sound",
     "auxBindings",
     "shiftAuxBindings",
 ];
@@ -245,7 +244,7 @@ pub(crate) fn config_field_partition_is_exact_against_a_distinct_canonical_base(
     });
     source_runtime["shiftAuxBindings"] = json!({
         "aux1": {
-            "turnKey": "sound.velocityScalePct",
+            "turnKey": "instruments.0.velocityScalePct",
             "pressAction": { "kind": "behavior_action", "actionType": "source.shift" , "layer": 0 }
         },
         "aux2": {
@@ -362,10 +361,6 @@ pub(crate) fn config_field_partition_is_exact_against_a_distinct_canonical_base(
             .map(String::as_str)
             .collect::<BTreeSet<_>>(),
         expected(PREFERENCE_DELTA_FIELDS)
-    );
-    assert_eq!(
-        keys(&portable["runtimeConfig"]["sound"]),
-        expected(&["velocityScalePct", "velocityCurve"])
     );
     assert_eq!(
         keys(&device["runtimeConfig"]["sound"]),

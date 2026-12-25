@@ -93,8 +93,6 @@ Link
 ├── BPM: [40..240] step 1  default 120
 ├── Swing A: [1..7] step 1  default 4
 ├── Swing B: [1..7] step 1  default 4
-├── Vel Scale: [0..200] step 5 %  default 100; last step of every note's velocity, MIDI slots included
-├── Vel Curve: [linear | soft | hard]  default linear; applied just before Vel Scale
 └── Mappings (group)                              ← patch-wide, not one layer's
     ├── Aux Mappings (group)
     │   ├── Aux 1 (group)
@@ -575,7 +573,7 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   empty pool starts it as any key joining one does. A live key's stamp Retrig does the same inside
   the step of its press. A Delay moves when a key joins.
 - Each turn strikes its key from a tile anew, as its instrument plays the tile then: a pad's Tune
-  and Level, a MIDI Drum's note, the tile's intensity, Play Transpose, Vel Scale and Vel Curve,
+  and Level, a MIDI Drum's note, the tile's intensity, Play Transpose, its Vel Scale and Vel Curve,
   and the layer's X/Y Velocity, filter and Bend lanes at its tile, its
   filter controls and lane bend going out right before it and before each of its Octaves copies. A tile its
   instrument plays nothing for at that turn, such as a MIDI Drum tile cleared, sits the turn out.

@@ -384,7 +384,7 @@ recording_start_audio_oled	Play > Recording	action:recording.startAudioOled	acti
 recording_stop	Play > Recording	action:recording.stop	action	Stop	Stops the take and finishes its file.	It shows Recording saved, or Recording incomplete when the file came out damaged; a damaged take keeps .incomplete in its name.
 autosave_default	*	key:autoSaveDefault	bool	Auto Save	When On, your changes save to the startup patch by themselves, a moment after you make them.	Turning it On also saves any changes you haven't saved yet.
 rolling_backups	*	key:rollingBackups	bool	Backups	Keeps backup copies of your patch, at most every five minutes.	The latest 20 are kept.
-velocity_scale	*	key:sound.velocityScalePct	number	Vel Scale	Scales the final velocity of every note, 0 to 200%, MIDI slots included.	Steps, live presses, Arp turns and Notes In keys alike. Never below 1.
+velocity_scale	*	key:instruments.*.velocityScalePct	number	Vel Scale	Scales the final velocity of every note this instrument plays, 0 to 200%.	Steps, live presses, Arp turns, Looper replays and Notes In keys alike. Never below 1.
 ui_group	Menu > System > Display		group	Display	OLED, grid and button lighting, fonts, the home page, and HDMI video.	These do not change musical generation.
 controls_action	Menu > System > Basic Help	action:system.controlsHelp	action	Basic Help	Opens a quick reference for core hardware gestures.	Covers help, Back, transport, Fn and Shift+Fn grid navigation, the layer gate, Fn+Aux binding and the Fn+Main Aux map.
 ghost_tiles	*	key:ghostTiles	bool	Ghost Tiles	Shows dim tiles from inactive layers behind the active layer.	Off by default for clarity; active layer tiles always take visual priority.
@@ -482,7 +482,7 @@ instrument_auto_name	*	key:instruments.*.autoName	bool	Auto Label	When On, the i
 instrument_name	*	key:instruments.*.name	text	Name	Sets the user-visible label for this instrument slot.	Shown in menus, routing targets, and overlays when Auto Label is off.
 bus_auto_name	*	key:mixer.buses.*.autoName	bool	Auto Label	When On, the FX bus label follows its generated default label.	Typing a Name switches it Off for you; switch it On again to name it after its FX.
 bus_name	*	key:mixer.buses.*.name	text	Name	Sets the user-visible label for this FX bus.	Shown in routing menus and bus-related overlays when Auto Label is off.
-velocity_curve	*	key:sound.velocityCurve	enum	Vel Curve	Linear keeps velocity as is; Soft tames accents; Hard widens quiet-to-loud contrast.	Shapes every note last, right before Vel Scale.
+velocity_curve	*	key:instruments.*.velocityCurve	enum	Vel Curve	Linear keeps velocity as is; Soft tames accents; Hard widens quiet-to-loud contrast.	Shapes every note this instrument plays, right before Vel Scale.
 factory_load_action	Menu > System > Maintenance > Reset > Factory Patch	action:factory_load	action	Factory Patch	Loads the factory patch.	A known good place to start from.
 system_factory_reset_action	Menu > System > Maintenance > Reset > Factory System	action:system_factory_reset	action	Factory System	Puts display, MIDI, USB, audio and other device settings back to factory, then offers a restart.	Patches, presets and samples stay; sample favorites and MIDI port picks are cleared. Old settings are kept as system.json.pre-reset-<stamp>.
 system_clear_all_action	Menu > System > Maintenance > Reset > Empty Patch	action:system_clear_all	action	Empty Patch	Stops and loads an empty patch.	Device settings such as brightness, MIDI and favorites stay.

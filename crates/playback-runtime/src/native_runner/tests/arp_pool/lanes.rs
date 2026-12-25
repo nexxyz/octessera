@@ -94,7 +94,7 @@ fn a_held_keys_turns_follow_vel_scale_and_transpose() {
     runner.instruments[0].kind = InstrumentType::Synth;
     press(&mut runner, 1);
     let mut played = struck(&mut runner, 12);
-    let key = "sound.velocityScalePct";
+    let key = "instruments.0.velocityScalePct";
     runner.menu.set_number_value_for_key(key, 50);
     runner.apply_or_schedule_menu_key(key).unwrap();
     runner.active_play_mode = ActivePlayMode::Page(PlayMode::Transpose);
@@ -166,7 +166,7 @@ fn a_held_notes_in_keys_turns_follow_transpose_and_vel_scale() {
     let at_press = struck(&mut runner, 24);
     transpose_to(&mut runner, 4);
     let moved = struck(&mut runner, 24);
-    let key = "sound.velocityScalePct";
+    let key = "instruments.0.velocityScalePct";
     runner.menu.set_number_value_for_key(key, 50);
     runner.apply_or_schedule_menu_key(key).unwrap();
     let quieter = struck(&mut runner, 24);

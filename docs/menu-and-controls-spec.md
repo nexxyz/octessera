@@ -399,9 +399,8 @@ Aux mappings modal:
 
 - The full tree is in [`menu-tree-spec.md`](menu-tree-spec.md). The root order is Build, Link,
   Shape, Play, a blank spacer row, then System.
-- Link lists the layers `L1`..`L8` first, then `BPM`, `Swing A`, `Swing B`, `Vel Scale`,
-  `Vel Curve` and the `Mappings`
-  group (`Aux Mappings`, `LFOs`, `MIDI CC In`); entering Link selects the active layer's row.
+- Link lists the layers `L1`..`L8` first, then `BPM`, `Swing A`, `Swing B` and the
+  `Mappings` group (`Aux Mappings`, `LFOs`, `MIDI CC In`); entering Link selects the active layer's row.
   Shape lists the instruments `I1`..`I8`, then `FX Buses` and `Global FX`.
 - Build lists the layers `L1`..`L8`, then `Seed`. Every layer's group holds its behavior selector
   and parameters; only the active layer's group also holds its actions (for example
@@ -503,8 +502,8 @@ Faders slider targets share one menu-mirrored picker.
   that layer's `layers.N.algorithmStep`, so the binding stays with the layer.
   Under Link, each layer lists its Link menu's settings with the same labels and groups, including
   the rows the menu shows only while Scan Mode, X or Y Steps or a lane is on, and each axis's
-  `Slot 1 Invert` and `Slot 2 Invert`; `BPM`, `Swing A`, `Swing B`, `Vel Scale` and
-  `Vel Curve` follow the layers, then a `Mappings` group with each LFO's `Enabled`, `Period` and
+  `Slot 1 Invert` and `Slot 2 Invert`; `BPM`, `Swing A` and `Swing B`
+  follow the layers, then a `Mappings` group with each LFO's `Enabled`, `Period` and
   `Depth` and each MIDI CC In slot's `Invert`. Under Play, the FX page's rows come first, then
   `Faders` with each Fader's `Invert` and `S+Invert`, then `XY` with `Invert X`, `Invert Y`,
   `Glide` and `Release`, then `Transpose` with `Bend Glide`.
@@ -674,7 +673,7 @@ change; only the distance per detent does.
   leaves MIDI Inst. and MIDI Drum notes alone. An instrument muted in Play Mix sends no copies;
   muting it sends the same exact note-offs for its held copies.
 - `System > MIDI > Notes In` (default on) lets incoming notes play the layers on every platform:
-  channel 1..8 plays layer L1..L8 at once on its Live Inst, at the note's own pitch and velocity (under Vel Curve and Vel Scale),
+  channel 1..8 plays layer L1..L8 at once on its Live Inst, at the note's own pitch and velocity (under that slot's Vel Curve and Vel Scale),
   through the same live keys as a Keys press (never step-quantized, no Delay, the layer's Arp and
   the Retrig of the Delay Stamp on the tile the layer's mapping plays the note on (the one its
   Looper records) while the key is down, dropped at its key-up; a note off the scale, on no tile,
@@ -693,7 +692,7 @@ change; only the distance per detent does.
   the key-up ends it early only with `Note Off` at `cut`, on a Drum only the voice the key
   played, never a Link tile of that note on another pad. With `System > MIDI > Notes Thru` on, an enabled MIDI Inst. (by the same
   rules) or MIDI Drum slot (held until the key-up) forwards the note to its
-  own MIDI channel at the key's own velocity under Vel Curve and Vel Scale, not the MIDI Inst.'s
+  own MIDI channel at the key's own velocity under its Vel Curve and Vel Scale, not the MIDI Inst.'s
   Velocity; with it off (the default) Notes In ignores MIDI Inst. and MIDI Drum slots
   completely: no forward and no Looper recording, and keys on those slots leave the passed-on-note
   echo bookkeeping idle (Send MIDI `All` copies of keys on internal slots still use it).
@@ -1744,8 +1743,8 @@ is one of the keys under test.
   Arp turn as a note, and the rest as under Retiming), and the swing each next beat takes. The BPM and Swing rows and the save keep the set
   value, and Stop drops the LFO's share. Under external sync the incoming clock sets the pace and an LFO on BPM does
   nothing; a held source still sets the BPM value as the row does there.
-- `Vel Scale` follows them in the picker's `Link` group; a held source or a Faders press sets
-  it like a `Vel Scale` row edit.
+- Each instrument's `Vel Scale` (`instruments.N.velocityScalePct`) is a target like its other
+  numbers; a held source or a Faders press sets it like an edit of its row.
 - Changed persistent grid/XY targets from one step share one revision and one delayed autosave
   payload; no immediate full payload or behavior-state serialization is emitted.
 - Config/patch transactions reset candidate modulation state, install all persistent owners, and
@@ -1771,7 +1770,7 @@ is one of the keys under test.
   - Pitch is additive across axes (`X Steps + Y Steps`), signed `-16..16`, and uses scale-degree
     stepping, not post-quantize.
   - `Velocity` replaces the velocity the tile's intensity gives with the lane value; that
-    velocity against the base 96 scales it and Vel Curve and Vel Scale shape it last
+    velocity against the base 96 scales it and the instrument's Vel Curve and Vel Scale shape it last
     (see [Trigger types](#trigger-types)). The layer's Intensity lanes work the same way on the
     tile's intensity instead of its position ([link.md](menu-tree/link.md#intensity)). `Filter Cutoff` emits CC74 (lowpass cutoff)
     and `Filter Res` emits CC71 (lowpass resonance), and `Bend` sends its value as a 14-bit pitch bend (64 is no bend, 0 and 127 the ends of the slot's Bend Range, so an internal slot at Bend Range 0 neither bends nor sends a bent copy to MIDI out; a MIDI Inst. slot gets it on its channel as one pitch bend with the note-on, not a ramp; a MIDI Drum or an Off slot gets none) that holds until the slot's own bend (keyboard, Bend row, strip) moves, the slot changes type or channel, a factory preset, Reset or Clone replaces it, Panic or a patch load, Stop on an internal slot, or its lane switches off or the layer leaves the slot. Stop ends an internal instrument's held CC74/CC71 values and its lane bend, so the engine slot and its Send MIDI copy go back to its own bend (keyboard, Bend row, strip) and the next tile after Play bends them again; besides that copy's bend, external MIDI gets only CC123 on Stop, so gear keeps its filter, and a MIDI Inst. slot keeps its lane bend (unless a Send MIDI copy shares its channel). A tile whose bend the slot already has bends the engine no further, but MIDI out gets it again with every tile, on a MIDI Inst.'s channel or a Send MIDI copy, so gear that lost it catches up; two slots that share a MIDI channel share one bend on the gear. An internal instrument keeps the last CC74/CC71
@@ -2169,7 +2168,7 @@ or Retrig copy and each Arp turn alike:
    `Velocity` and a MIDI Drum its tile's velocity in proportion to the base (Velocity x
    velocity / 96, at most 127, so from Velocity 96 up a tile at intensity 127 already sends 127), so
    the base velocity sends exactly that Velocity;
-5. `Vel Curve` and then `Vel Scale` shape it last.
+5. the `Vel Curve` and then the `Vel Scale` of the instrument that plays it shape it last.
 
 An Arp turn runs the chain anew from its tile at each turn, from the level its event took, so
 Intensity lanes, X/Y lanes, pad levels, Vel Scale, Vel Curve and Play Transpose edited while a key is
@@ -2180,7 +2179,7 @@ A Notes In key's own velocity is its intensity, on every slot, a Notes Thru forw
 layer's Intensity Amount, Offset and lanes take it through steps 1 and 2 (no X/Y lane, as it has no
 tile), its Intensity Filter Cutoff, Filter Res and Bend lanes send with it, a key that starts a
 note moves the layer's Intensity Slots after it (the last key of a chord sets them) and never its
-X/Y Slots, a pad level still scales it, and Vel Curve and Vel Scale shape it last; a key
+X/Y Slots, a pad level still scales it, and its slot's Vel Curve and Vel Scale shape it last; a key
 the layer's Intensity plays at 0 is a key-up, as a MIDI note-on at velocity 0: it lets up that key's note if it sounds (held on by the
 sustain pedal while that is down) and plays and records nothing. A live press at 0 likewise plays
 its tile's note-off only while that tile has a note sounding, on a scanning layer too, so it never

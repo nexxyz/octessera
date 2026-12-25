@@ -334,6 +334,8 @@ fn drum_slot_filter_volume_actions_and_binding_picker_keep_voice_scope() {
             ("instruments.0.drum.velocityLevels.high", "High"),
             ("instruments.0.drum.velocityLevels.medium", "Medium"),
             ("instruments.0.drum.velocityLevels.low", "Low"),
+            ("instruments.0.velocityScalePct", "Vel Scale"),
+            ("instruments.0.velocityCurve", "Vel Curve"),
             ("instruments.0.drum.filterEnv.attackMs", "Attack"),
             ("instruments.0.drum.filterEnv.decayMs", "Decay"),
             ("instruments.0.drum.filterEnv.sustainPct", "Sustain"),
@@ -394,6 +396,7 @@ fn drum_help_covers_voice_edits_and_actions() {
                 || entry.key.contains(".tile.")
                 || entry.key.starts_with("action:drum.")
                 || entry.path.contains("Instrument * > Drum")
+                || entry.key.starts_with("key:instruments.*.velocity")
                 || entry.key == "action:type_defaults",
             "{target:?} resolved to {}",
             entry.key

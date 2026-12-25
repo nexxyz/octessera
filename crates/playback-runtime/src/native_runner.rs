@@ -24,11 +24,10 @@ use modulation::keys::{parse_behavior_setting_key, parse_instrument_binding_key}
 use pad_hits::sampler_pad_velocity;
 use platform_core::{
     AxisStrategy, BehaviorActionInput, BehaviorConfigItem, BehaviorConfigItemType, DeviceInput,
-    GlobalSoundConfig, GridInteraction, InterpretationProfile, NativeBehavior, NativeBehaviorState,
-    NativeLayerEngine, NativeLayerEngineConfig, NoteBehavior, RangeMode, TickStrategy,
-    TriggerAction, TriggerTarget, VelocityCurve, BUS_COUNT, GLOBAL_FX_SLOT_COUNT, GRID_HEIGHT,
-    GRID_WIDTH, INSTRUMENT_COUNT, LAYER_COUNT, PAN_POSITION_COUNT, PLAY_FX_MAX_CONCURRENT,
-    SAMPLE_SLOT_COUNT,
+    GridInteraction, InterpretationProfile, NativeBehavior, NativeBehaviorState, NativeLayerEngine,
+    NativeLayerEngineConfig, NoteBehavior, RangeMode, TickStrategy, TriggerAction, TriggerTarget,
+    BUS_COUNT, GLOBAL_FX_SLOT_COUNT, GRID_HEIGHT, GRID_WIDTH, INSTRUMENT_COUNT, LAYER_COUNT,
+    PAN_POSITION_COUNT, PLAY_FX_MAX_CONCURRENT, SAMPLE_SLOT_COUNT,
 };
 #[cfg(test)]
 use platform_core::{MusicalEvent, TileTriggerIntent};
@@ -240,7 +239,7 @@ mod typed_slot_documents;
 mod typed_slot_key_upgrade;
 mod usb_data_role;
 mod user_data;
-mod velocity_curve;
+pub(crate) mod velocity_shape;
 mod xy_smoothing;
 
 use crate::{clean_preset_name, fresh_preset_name};
@@ -333,7 +332,6 @@ use trigger_probability::payload::*;
 pub(crate) use trigger_probability::TriggerProbabilityMode;
 use trigger_probability::{TileProbability, TileProbabilityMap};
 use user_data::restore_state::*;
-use velocity_curve::*;
 use xy_smoothing::*;
 
 const DEFAULT_ALGORITHM_STEP_RED: u32 = 12;
@@ -353,7 +351,6 @@ const DEFERRED_MENU_APPLY_MS: u64 = 24;
 
 pub struct NativeRunner {
     base_interpretation_profile: InterpretationProfile,
-    global_sound: GlobalSoundConfig,
     dsp_config: DspRuntimeConfig,
     audio_io: audio_io_settings::NativeAudioIoSettings,
     transport: NativeTransportState,

@@ -27,12 +27,7 @@ const REQUIRED_RUNTIME_KEYS: &[&str] = &[
     "recording",
 ];
 
-const SOUND_KEYS: &[&str] = &[
-    "velocityScalePct",
-    "velocityCurve",
-    "voiceStealingMode",
-    "optimizeFor",
-];
+const SOUND_KEYS: &[&str] = &["voiceStealingMode", "optimizeFor"];
 const MIDI_KEYS: &[&str] = &[
     "enabled",
     "outId",

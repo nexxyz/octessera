@@ -268,7 +268,10 @@ impl NativeRunner {
                 instrument_slot,
                 sample_slot,
                 path,
-                velocity: 100,
+                velocity: self
+                    .instruments
+                    .get(instrument_slot)
+                    .map_or(100, |instrument| instrument.velocity_shape.apply(100)),
             },
         }))
     }

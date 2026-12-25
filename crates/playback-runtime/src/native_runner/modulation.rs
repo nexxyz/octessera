@@ -126,7 +126,6 @@ impl NativeRunner {
         behavior_deltas: &mut BTreeMap<usize, Vec<(String, Value)>>,
     ) -> bool {
         match key {
-            "sound.velocityScalePct" => self.apply_velocity_scale_binding(value),
             "randomSeed" => value
                 .as_f64()
                 .is_some_and(|seed| self.set_random_seed(seed.round() as i32)),
@@ -138,17 +137,6 @@ impl NativeRunner {
             }
             _ => self.apply_routed_param_binding_value(key, value, behavior_deltas),
         }
-    }
-
-    fn apply_velocity_scale_binding(&mut self, value: Value) -> bool {
-        if let Some(value) = value.as_f64() {
-            let value = value.round().clamp(0.0, 200.0) as u16;
-            if self.global_sound.velocity_scale_pct != value {
-                self.global_sound.velocity_scale_pct = value;
-                return true;
-            }
-        }
-        false
     }
 
     fn apply_routed_param_binding_value(

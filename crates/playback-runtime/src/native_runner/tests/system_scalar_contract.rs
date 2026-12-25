@@ -43,7 +43,6 @@ const PORTABLE_RUNTIME_KEYS: &[&str] = &[
     "randomSeed",
     "bendGlideMs",
     "shiftAuxBindings",
-    "sound",
     "transport",
     "xy",
     "xyRelease",

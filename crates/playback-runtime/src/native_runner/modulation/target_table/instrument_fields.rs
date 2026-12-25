@@ -4,6 +4,8 @@ pub(super) const INSTRUMENT_FIELDS: &[(&str, FieldTag)] = &[
     ("type", Enum),
     ("noteBehavior", Enum),
     ("gateMs", Stepped),
+    ("velocityScalePct", Stepped),
+    ("velocityCurve", Enum),
     ("mixer.route", Enum),
     ("mixer.volume", Live),
     ("mixer.pan", Live),

@@ -3,7 +3,7 @@
 usage: host_usb_midi.py <Raspberry|Orange> <straight|swing|cc|looper|notes_in|hold_trig|tempo_mod> <result.json>
 straight: Start, 24 PPQN clock at 100 BPM for 120 s, 140 BPM for 60 s, Stop. swing: 100 BPM for 30 s
 with the board on Swing 4:5. cc: 100 BPM for 36 s with CC1 at 16, 48 and 96 for 12 s each; the board
-maps CC1 to Vel Scale, so the mirrored Drum's velocity must follow each value from the next step on.
+maps CC1 to the mirrored Drum's Vel Scale, so its velocity must follow each value from the next step on.
 looper: 100 BPM for four passes of an 8-step 1/8 Looper, keyboard notes on channel 1 at Start, early
 in step 3 and late in step 5, and one more after Stop. notes_in: 20 keyboard notes, 10 with every
 note echoed back after 5 ms, a key released just after the sequenced note-off of the same note, then

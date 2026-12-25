@@ -214,7 +214,7 @@ impl NativeRunner {
             keys,
             ..RoutedMusicalEvents::default()
         };
-        shape_routed_velocities(&mut down, &self.global_sound);
+        shape_routed_velocities(&mut down, &self.instruments);
         let span = self.layer_rest_of_step(layer);
         let link = &self.layers[layer].link;
         let stamp = tile.and_then(|tile| link.delay_stamp_tiles.get(tile).copied());
@@ -225,7 +225,7 @@ impl NativeRunner {
 
     /// A Notes In key's `press`, played at `velocity`, struck again at an Arp turn: under
     /// `transpose_offset`, the layer's Play Transpose, with In Transp. on, and its `intensity`,
-    /// Vel Curve and Vel Scale as they are now; None when its slot plays nothing for it now.
+    /// its slot's Vel Curve and Vel Scale as they are now; None when its slot plays nothing for it now.
     pub(super) fn keyboard_press_now(
         &self,
         press: &KeyPress,
@@ -255,7 +255,7 @@ impl NativeRunner {
             sound,
             ..press.clone()
         };
-        shape_press_velocity(&mut again, &self.global_sound);
+        shape_press_velocity(&mut again, &self.instruments);
         Some(again)
     }
 

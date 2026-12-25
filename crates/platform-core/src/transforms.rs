@@ -32,20 +32,28 @@ pub enum VelocityCurve {
     Hard,
 }
 
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-pub struct GlobalSoundConfig {
-    #[serde(rename = "velocityScalePct")]
-    pub velocity_scale_pct: u16,
-    #[serde(rename = "velocityCurve")]
-    pub velocity_curve: VelocityCurve,
+/// An instrument's Vel Scale and Vel Curve.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct VelocityShape {
+    pub scale_pct: u16,
+    pub curve: VelocityCurve,
 }
 
-impl GlobalSoundConfig {
+impl Default for VelocityShape {
+    fn default() -> Self {
+        Self {
+            scale_pct: 100,
+            curve: VelocityCurve::Linear,
+        }
+    }
+}
+
+impl VelocityShape {
     /// `velocity` after Vel Curve and then Vel Scale, the last step before a note sounds.
-    pub fn shape_velocity(&self, velocity: u8) -> u8 {
-        let scale = (f32::from(self.velocity_scale_pct) / 100.0).clamp(0.0, 2.0);
+    pub fn apply(self, velocity: u8) -> u8 {
+        let scale = (f32::from(self.scale_pct) / 100.0).clamp(0.0, 2.0);
         let normalized = f32::from(velocity.clamp(1, 127)) / 127.0;
-        let shaped = match self.velocity_curve {
+        let shaped = match self.curve {
             VelocityCurve::Linear => normalized,
             VelocityCurve::Soft => normalized.sqrt(),
             VelocityCurve::Hard => normalized * normalized,
@@ -59,15 +67,12 @@ mod tests {
     use super::*;
 
     #[test]
-    fn shape_velocity_curves_then_scales() {
-        let shape = |velocity_scale_pct, velocity_curve| GlobalSoundConfig {
-            velocity_scale_pct,
-            velocity_curve,
-        };
-        assert_eq!(shape(50, VelocityCurve::Linear).shape_velocity(64), 32);
-        assert_eq!(shape(100, VelocityCurve::Linear).shape_velocity(96), 96);
-        assert_eq!(shape(100, VelocityCurve::Hard).shape_velocity(64), 32);
-        assert_eq!(shape(200, VelocityCurve::Soft).shape_velocity(64), 127);
-        assert_eq!(shape(0, VelocityCurve::Linear).shape_velocity(64), 1);
+    fn a_velocity_shape_curves_then_scales() {
+        let shape = |scale_pct, curve| VelocityShape { scale_pct, curve };
+        assert_eq!(shape(50, VelocityCurve::Linear).apply(64), 32);
+        assert_eq!(shape(100, VelocityCurve::Linear).apply(96), 96);
+        assert_eq!(shape(100, VelocityCurve::Hard).apply(64), 32);
+        assert_eq!(shape(200, VelocityCurve::Soft).apply(64), 127);
+        assert_eq!(shape(0, VelocityCurve::Linear).apply(64), 1);
     }
 }

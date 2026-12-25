@@ -36,6 +36,10 @@ fn midi_inst_runner() -> NativeRunner {
     runner
 }
 
+fn midi_scale() -> String {
+    format!("instruments.{MIDI_SLOT}.velocityScalePct")
+}
+
 #[test]
 fn a_midi_inst_sends_its_velocity_moved_by_intensity_lane_and_vel_scale() {
     let mut runner = midi_inst_runner();
@@ -49,7 +53,7 @@ fn a_midi_inst_sends_its_velocity_moved_by_intensity_lane_and_vel_scale() {
         [83],
         "the lane 64 at intensity 120, of 96"
     );
-    set_menu(&mut runner, "sound.velocityScalePct", 50);
+    set_menu(&mut runner, &midi_scale(), 50);
     assert_eq!(tap(&mut runner), [42], "Vel Scale last");
 }
 
@@ -68,7 +72,7 @@ fn a_midi_drum_sends_its_tile_velocity_moved_by_intensity_and_vel_scale() {
     assert_eq!(tap(&mut runner), [90], "no dynamics: the tile's velocity");
     set_menu(&mut runner, "layers.0.link.intensity.offset", 24);
     assert_eq!(tap(&mut runner), [112], "intensity 120 of the base 96");
-    set_menu(&mut runner, "sound.velocityScalePct", 50);
+    set_menu(&mut runner, &midi_scale(), 50);
     assert_eq!(tap(&mut runner), [56], "Vel Scale last");
 }
 
@@ -89,7 +93,11 @@ fn a_notes_in_key_plays_its_own_velocity_under_vel_scale_on_every_slot() {
         };
         assert_eq!(played(&send_note(&mut runner, [0x90, 60, 80])), [80]);
         send_note(&mut runner, [0x80, 60, 0]);
-        set_menu(&mut runner, "sound.velocityScalePct", 50);
+        set_menu(
+            &mut runner,
+            &format!("instruments.{slot}.velocityScalePct"),
+            50,
+        );
         assert_eq!(
             played(&send_note(&mut runner, [0x90, 60, 80])),
             [40],

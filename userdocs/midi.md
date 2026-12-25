@@ -66,8 +66,8 @@ keyboard sending drums on channel 10 won't wander in by accident.
 
 - Keys sound the moment you hit them, with your velocity as the layer's
   [Intensity](link.md#intensity-how-hard-a-tile-plays) (out of the box that is
-  your velocity, untouched), shaped by Vel Curve and Vel Scale like any other
-  note. The key you play is the note you hear:
+  your velocity, untouched), shaped by the instrument's Vel Curve and Vel
+  Scale like any other note. The key you play is the note you hear:
   the layer's scale and pitch steps stay out of it.
 - The layer's Arp joins in while you hold a key, and the Retrig of the Delay
   Stamp on the tile your note maps to repeats it. Delay Stamps never make a
@@ -144,10 +144,10 @@ Switch on its **Enabled**, then set **Channel** and **Velocity**. A plain note
 from the layers goes out at that **Velocity**; stamp a tile High or Low, or
 switch on an X/Y Velocity lane, and it goes out louder or softer in
 proportion (against 96, capped at 127, so from about Velocity 102 up a High
-stamp already sends the maximum), with **Vel Scale** and **Vel Curve** having the last word, just
-like the internal instruments. Binding **Velocity** to an Aux or a fader
+stamp already sends the maximum), with its own **Vel Scale** and **Vel Curve** having the last
+word, just like the internal instruments. Binding **Velocity** to an Aux or a fader
 works too. Keys passed on with **Notes Thru** keep the velocity you played them with
-(the layer's Intensity and Vel Scale still apply). A slot sends
+(the layer's Intensity and the slot's Vel Scale still apply). A slot sends
 nothing until both **Enabled** and `System > MIDI > MIDI Active` are on, and
 MIDI never passes through the internal effects. Two slots on one channel share
 the synth on the other end, so give each slot its own channel if their notes
@@ -162,7 +162,7 @@ usual *Shift* row and *Shift* + *Fn* column tricks. *Back* finishes.
 
 A stamped tile sends its note and velocity on the slot's **Channel** (10, the
 usual drum channel, unless you change it) and lets go after **Gate**. Link's
-Intensity, X/Y Velocity and Vel Scale nudge that velocity just as they do
+Intensity, X/Y Velocity and the slot's Vel Scale nudge that velocity just as they do
 a MIDI Inst.'s. Turn
 Gate all the way down, past 10 ms, to `Off` for drum boxes that would rather
 not hear note-offs, or set **Gate Mode** to `note` and the Gate becomes a note

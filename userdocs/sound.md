@@ -127,6 +127,17 @@ tom, clap, and one extra.
 | Synth Kit | An 8-bit percussion hit. |
 | Dist Kit | A cowbell. |
 
+### Vel Scale and Vel Curve: the last word on velocity
+
+Every instrument has its own pair, in its **Level** group (a MIDI slot shows
+them among its own rows). They act last, after Link's
+[Intensity](link.md#intensity-how-hard-a-tile-plays) and the tile levels, on
+every note the instrument plays, whether a layer, a finger, an Arp turn or a
+keyboard key sent it. **Vel Scale** multiplies: 100% leaves the velocity
+alone. **Vel Curve** tames accents (*soft*) or widens the gap between quiet
+and loud (*hard*). So you can calm down a jumpy bass and leave the drums as
+wild as they are. Vel Scale is also a nice one for a CC knob.
+
 ### Mixer
 
 Each internal instrument's **Mixer** has **Route** (`direct` to the main mix,

@@ -13,9 +13,6 @@ use std::time::Instant;
 
 /// What plays for `key`, in its row's units.
 fn played(runner: &NativeRunner, key: &str) -> f64 {
-    if key == "sound.velocityScalePct" {
-        return f64::from(runner.global_sound.velocity_scale_pct);
-    }
     audio_base_value(runner, key).unwrap_or_else(|| panic!("{key} plays nothing"))
 }
 
@@ -24,7 +21,7 @@ const NUMBER_TARGETS: [(&str, u8, i32); 5] = [
     ("instruments.0.synth.filter.cutoffHz", 90, 1),
     ("instruments.0.synth.ampEnv.releaseMs", 64, 1),
     ("mixer.buses.0.volume", 0, 1),
-    ("sound.velocityScalePct", 100, -1),
+    ("instruments.0.velocityScalePct", 100, -1),
 ];
 
 #[test]

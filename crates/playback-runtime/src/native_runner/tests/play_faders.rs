@@ -3,7 +3,7 @@ use super::*;
 use crate::native_menu::{FactoryLoadKind, PlatformAction};
 use crate::native_runner::led_color::LedColor;
 
-const VELOCITY: &str = "sound.velocityScalePct";
+const VELOCITY: &str = "instruments.0.velocityScalePct";
 
 fn grid_release(runner: &mut NativeRunner, x: usize, y: usize) -> Vec<RunnerMessage> {
     device_input(runner, json!({ "type": "grid_release", "x": x, "y": y }))
@@ -14,7 +14,7 @@ fn toast(runner: &NativeRunner) -> String {
 }
 
 fn velocity(runner: &NativeRunner) -> u16 {
-    runner.global_sound.velocity_scale_pct
+    runner.instruments[0].velocity_shape.scale_pct
 }
 
 fn high_prob(runner: &NativeRunner) -> u8 {
@@ -83,7 +83,7 @@ fn a_press_sets_its_target_through_the_range_and_invert() {
     let mut runner = faders_runner();
     grid_tap(&mut runner, 0, 7);
     assert_eq!(velocity(&runner), 200);
-    assert_eq!(toast(&runner), "F1: Vel Scale 200%");
+    assert_eq!(toast(&runner), "F1: I1 Vel Scale 200%");
     assert_eq!(runner.menu.number_for_key(VELOCITY), Some(200));
     grid_tap(&mut runner, 0, 0);
     assert_eq!(velocity(&runner), 0);
@@ -187,7 +187,10 @@ fn the_bar_follows_the_target_value_in_each_bank() {
 fn the_last_manual_source_owns_the_target_and_the_bar_shows_it() {
     let mut runner = faders_runner();
     runner.test_set_midi_enabled(true);
-    press_key(&mut runner, "midiCc.0.target.sound.velocityScalePct");
+    press_key(
+        &mut runner,
+        "midiCc.0.target.instruments.0.velocityScalePct",
+    );
     runner.active_play_mode = ActivePlayMode::Page(PlayMode::Faders);
     let cc = |runner: &mut NativeRunner, value: u8| {
         runner
@@ -315,7 +318,7 @@ fn slider_targets_and_set_values_round_trip_through_a_saved_patch() {
     assert_eq!(velocity(&loaded), expected_velocity);
     assert_eq!(high_prob(&loaded), expected_high_prob);
     assert!(loaded.menu.focus_item_key("play.faders.0.target"));
-    assert_eq!(loaded.menu.current_label(), Some("Target: Vel Scale"));
+    assert_eq!(loaded.menu.current_label(), Some("Target: I1 Vel Scale"));
 }
 
 #[test]

@@ -35,8 +35,6 @@ pub struct NativeConfigSnapshot {
     master_volume: u8,
     random_seed: u16,
     bend_glide_ms: u16,
-    velocity_scale_pct: u16,
-    velocity_curve: VelocityCurve,
     voice_stealing_mode: VoiceStealingMode,
     audio_io: super::audio_io_settings::NativeAudioIoSettings,
     dsp_config: DspRuntimeConfig,
@@ -171,8 +169,6 @@ impl NativeConfigSnapshot {
                 "randomSeed": self.random_seed,
                 "bendGlideMs": self.bend_glide_ms,
                 "sound": {
-                    "velocityScalePct": self.velocity_scale_pct,
-                    "velocityCurve": velocity_curve_id(self.velocity_curve),
                     "voiceStealingMode": self.voice_stealing_mode,
                     "optimizeFor": self.audio_io.audio_optimization
                 },
@@ -294,8 +290,6 @@ impl NativeConfigSnapshot {
             master_volume: runner.display.ui.master_volume,
             random_seed: runner.random_seed,
             bend_glide_ms: runner.slot_bends.glide_ms,
-            velocity_scale_pct: runner.global_sound.velocity_scale_pct,
-            velocity_curve: runner.global_sound.velocity_curve,
             voice_stealing_mode: runner.voice_stealing_mode,
             audio_io: runner.audio_io,
             dsp_config: runner.dsp_config,

@@ -18,7 +18,7 @@ use crate::oled_frame::{
     OledTransportIcon, OledTransportInput,
 };
 use crate::protocol::{MidiPort, RuntimeUserDataTransferPhase};
-use platform_core::{BehaviorRenderModel, GlobalSoundConfig};
+use platform_core::BehaviorRenderModel;
 
 mod conversion;
 mod hardware;
@@ -69,7 +69,6 @@ pub struct PresentationScene {
     active_play_mode: super::super::ActivePlayMode,
     momentary_grid: bool,
     ui: NativeUiState,
-    sound: GlobalSoundConfig,
     voice_stealing_mode: realtime_engine::synth::VoiceStealingMode,
     leds_dimmed: bool,
     aux_auto_map_enabled: bool,
@@ -249,7 +248,6 @@ impl NativeRunner {
                 .unwrap_or(GridInteraction::Paint)
                 == GridInteraction::Momentary,
             ui: self.display.ui.clone(),
-            sound: self.global_sound.clone(),
             voice_stealing_mode: self.voice_stealing_mode,
             leds_dimmed: self.leds_dimmed(),
             aux_auto_map_enabled: self.aux_auto_map_enabled,

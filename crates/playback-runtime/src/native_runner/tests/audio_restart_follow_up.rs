@@ -332,7 +332,9 @@ fn assert_focused_sound_row_fits(runner: &mut NativeRunner, key: &str) {
     let snapshot = runner.snapshot().unwrap();
     let expected_title = match key {
         "masterVolume" => "/SYS/Audio",
-        "sound.velocityScalePct" | "sound.velocityCurve" => "/Link",
+        "instruments.0.velocityScalePct" | "instruments.0.velocityCurve" => {
+            "/S/I1: Synth/Synth/Level"
+        }
         _ => "/SYS/Audio",
     };
     assert_eq!(snapshot["display"]["title"], expected_title);
@@ -349,8 +351,8 @@ fn every_sound_key_and_value_fits_for_both_capability_variants() {
     let mut standard = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     for key in [
         "masterVolume",
-        "sound.velocityScalePct",
-        "sound.velocityCurve",
+        "instruments.0.velocityScalePct",
+        "instruments.0.velocityCurve",
         "sound.voiceStealingMode",
     ] {
         assert_focused_sound_row_fits(&mut standard, key);
@@ -363,8 +365,8 @@ fn every_sound_key_and_value_fits_for_both_capability_variants() {
     .unwrap();
     for key in [
         "masterVolume",
-        "sound.velocityScalePct",
-        "sound.velocityCurve",
+        "instruments.0.velocityScalePct",
+        "instruments.0.velocityCurve",
         "sound.voiceStealingMode",
         "sound.optimizeFor",
     ] {

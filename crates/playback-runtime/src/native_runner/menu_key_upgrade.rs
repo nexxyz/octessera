@@ -80,6 +80,8 @@ const RETIRED_TARGET_KEYS: &[&str] = &[
     "layers.*.link.y.pitch.enabled",
     "layers.*.link.pitch.velocityLevels.*",
     "layers.*.link.triggerProbabilityNoteOffs",
+    "sound.velocityScalePct",
+    "sound.velocityCurve",
 ];
 
 /// Build actions that went in 0.9.6 because the layer's Reset does the same.

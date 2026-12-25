@@ -280,7 +280,7 @@ pub(crate) fn parameter_picker_exposes_binding_actions_for_aux_param_and_xy_targ
     assert!(contains_set_binding(
         &xy_menu.browsable_root(),
         "xy:x",
-        "sound.velocityScalePct"
+        "instruments.0.velocityScalePct"
     ));
 }
 

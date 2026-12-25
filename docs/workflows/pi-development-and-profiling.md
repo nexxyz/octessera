@@ -610,7 +610,7 @@ whole take.
   tempo change, 100 ms mirrored and 150 ms MIDI Drum notes (± 3 ms), and after
   Stop every note ended and nothing more for 2.7 s. A second pass with Swing
   4:5 needs the offbeat on clock pulse 11 (275 / 325 ms).
-- `usb_midi_cc`: `usb_midi` with CC1 on any channel mapped to Vel Scale, sent
+- `usb_midi_cc`: `usb_midi` with CC1 on any channel mapped to the Drum's Vel Scale, sent
   at 16, 48 and 96 for 12 s each at 100 BPM. From one step after each CC, the
   mirrored Drum must play a single velocity, rising with the CC values.
 - `usb_looper`: the `usb_midi` rig with Auto Save on and L1 an empty 8-step

@@ -106,7 +106,7 @@ fn audio_optimization_survives_load_empty_and_patch_load() {
         .apply_patch_payload_preserving_device(patch.clone())
         .unwrap();
     patch["runtimeConfig"]["sound"]["optimizeFor"] = json!("latency");
-    assert!(runner.apply_patch_payload_preserving_device(patch).is_err());
+    runner.apply_patch_payload_preserving_device(patch).unwrap();
     assert_eq!(
         runner.audio_io.audio_optimization,
         AudioOptimization::Capacity

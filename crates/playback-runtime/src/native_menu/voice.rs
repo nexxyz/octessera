@@ -117,6 +117,29 @@ fn gate_items(
     [mode, length]
 }
 
+/// The Vel Scale and Vel Curve rows every instrument shows with its level or velocity rows.
+fn velocity_shape_items(prefix: &str, shape: platform_core::VelocityShape) -> [NativeMenuItem; 2] {
+    use crate::native_runner::velocity_shape::{
+        curve_id, CURVE_FIELD, CURVE_IDS, MAX_SCALE_PCT, SCALE_FIELD,
+    };
+    [
+        number_item(
+            "Vel Scale",
+            format!("{prefix}.{SCALE_FIELD}"),
+            i32::from(shape.scale_pct),
+            0,
+            i32::from(MAX_SCALE_PCT),
+            5,
+        ),
+        enum_item(
+            "Vel Curve",
+            format!("{prefix}.{CURVE_FIELD}"),
+            CURVE_IDS.to_vec(),
+            selected_index(&CURVE_IDS, curve_id(shape.curve)),
+        ),
+    ]
+}
+
 /// The Vibrato group every internal instrument shows next to its Bend rows: Rate Mode above the
 /// Rate it switches, and Phase Lock under Rate Note, which only Note mode shows.
 fn vibrato_group(
@@ -298,6 +321,15 @@ pub(super) fn instrument_group(config: InstrumentMenuConfig<'_>) -> NativeMenuIt
         InstrumentType::MidiDrum => midi_drum_group(&config, &prefix),
         InstrumentType::None => unreachable!("an empty slot returned above"),
     };
+    let velocity_shape = velocity_shape_items(&prefix, config.slot.velocity_shape);
+    match type_group
+        .children
+        .iter_mut()
+        .find(|child| child.label == "Level")
+    {
+        Some(level) => level.children.extend(velocity_shape),
+        None => type_group.children.extend(velocity_shape),
+    }
     type_group.children.push(super::typed_slot::defaults_item(
         &prefix,
         super::TypedSlot::Instrument(config.index),

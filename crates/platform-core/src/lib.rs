@@ -53,4 +53,4 @@ pub use platform_capabilities::{
     PAN_POSITION_COUNT, PLATFORM_CAPABILITIES, PLAY_FX_MAX_CONCURRENT, SAMPLE_SLOT_COUNT,
     SAMPLE_VOICE_LANE_CAPACITY, SCAN_SECTION_COUNTS, SYNTH_VOICE_LANE_CAPACITY,
 };
-pub use transforms::{GlobalSoundConfig, NoteBehavior, VelocityCurve};
+pub use transforms::{NoteBehavior, VelocityCurve, VelocityShape};

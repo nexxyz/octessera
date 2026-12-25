@@ -1,7 +1,7 @@
 use super::*;
 
 /// The velocity every On, Hold and Off row and every live press plays at, before stamps, X/Y
-/// Velocity and Vel Scale and Vel Curve.
+/// Velocity and the instrument's Vel Scale and Vel Curve.
 pub(super) const BASE_TRIGGER_VELOCITY: u8 = platform_core::DEFAULT_TILE_INTENSITY;
 
 pub(super) fn trigger_target(slot: usize, action: TriggerAction) -> TriggerTarget {
@@ -68,14 +68,22 @@ impl NativeRunner {
             &mut fresh,
             &instrument_audio_payload(&self.instruments[index])[block],
         );
-        let defaults = serde_json::from_value::<InstrumentDto>(json!({ block: fresh })).ok()?;
+        let shape = platform_core::VelocityShape::default();
+        let defaults = serde_json::from_value::<InstrumentDto>(json!({
+            block: fresh,
+            "velocityScalePct": shape.scale_pct,
+            "velocityCurve": super::velocity_shape::curve_id(shape.curve),
+        }))
+        .ok()?;
         self.release_instrument_keys(index);
         super::apply_payload::instrument_values::apply_instrument_payload(
             &defaults,
             &mut self.instruments[index],
         );
         self.queue_slot_bends();
-        self.rebase_modulation_keys_under(&format!("instruments.{index}.{block}."));
+        for rows in [&format!("{block}."), "velocityScalePct", "velocityCurve"] {
+            self.rebase_modulation_keys_under(&format!("instruments.{index}.{rows}"));
+        }
         self.queue_instrument_slot_config(index);
         self.mark_fast_autosave_dirty();
         self.show_instrument_identity_rows(index);

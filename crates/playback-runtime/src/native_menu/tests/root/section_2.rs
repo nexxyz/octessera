@@ -148,19 +148,9 @@ pub(crate) fn link_lists_layers_then_global_rows_and_layer_rows_are_enterable() 
         .collect::<Vec<_>>();
     let bpm = labels.iter().position(|label| *label == "BPM").unwrap();
     assert!(labels[..bpm].iter().all(|label| label.starts_with('L')));
+    assert_eq!(labels[bpm..], ["BPM", "Swing A", "Swing B", "Mappings"]);
     assert_eq!(
-        labels[bpm..],
-        [
-            "BPM",
-            "Swing A",
-            "Swing B",
-            "Vel Scale",
-            "Vel Curve",
-            "Mappings"
-        ]
-    );
-    assert_eq!(
-        menu.current_siblings()[bpm + 5]
+        menu.current_siblings()[bpm + 3]
             .children
             .iter()
             .map(|item| item.label.as_str())

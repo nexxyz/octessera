@@ -124,9 +124,9 @@ pub(crate) fn the_probability_map_lights_green_low_to_magenta_always() {
 }
 
 #[test]
-pub(crate) fn system_sound_menu_updates_global_sound_config() {
+pub(crate) fn the_velocity_rows_set_their_instruments_shape() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-    assert!(runner.menu.focus_item_key("sound.velocityScalePct"));
+    assert!(runner.menu.focus_item_key("instruments.0.velocityScalePct"));
     runner.menu.state.editing = true;
     let _ = device_input(&mut runner, json!({ "type": "button_fn", "pressed": true }));
     device_input(
@@ -137,15 +137,18 @@ pub(crate) fn system_sound_menu_updates_global_sound_config() {
         &mut runner,
         json!({ "type": "button_fn", "pressed": false }),
     );
-    assert_eq!(runner.global_sound.velocity_scale_pct, 80);
+    assert_eq!(runner.instruments[0].velocity_shape.scale_pct, 80);
 
-    assert!(runner.menu.focus_item_key("sound.velocityCurve"));
+    assert!(runner.menu.focus_item_key("instruments.0.velocityCurve"));
     runner.menu.state.editing = true;
     device_input(
         &mut runner,
         json!({ "type": "encoder_turn", "delta": 2, "id": "main" }),
     );
-    assert_eq!(runner.global_sound.velocity_curve, VelocityCurve::Hard);
+    assert_eq!(
+        runner.instruments[0].velocity_shape.curve,
+        platform_core::VelocityCurve::Hard
+    );
 }
 
 #[test]

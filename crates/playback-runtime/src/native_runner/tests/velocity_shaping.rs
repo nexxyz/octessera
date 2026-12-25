@@ -1,11 +1,12 @@
 //! Velocity reaches every note through one chain on every path: the velocity the tile's
 //! intensity gives, the X/Y Velocity lane replacing it scaled by that, the pad level or a MIDI
-//! slot's own velocity, and Vel Curve and Vel Scale last.
+//! slot's own velocity, and the instrument's Vel Curve and Vel Scale last.
 
 use super::*;
 use platform_core::MusicalEvent;
 
 mod midi_chain;
+mod per_instrument;
 
 fn synth_keys() -> NativeRunner {
     let mut runner = NativeRunner::new(NativeRunnerConfig {
@@ -48,9 +49,9 @@ fn tapped_velocity(runner: &mut NativeRunner, x: usize, y: usize) -> u8 {
 fn live_presses_take_vel_curve_and_vel_scale() {
     let mut runner = synth_keys();
     assert_eq!(tapped_velocity(&mut runner, 2, 3), 96);
-    set_menu(&mut runner, "sound.velocityScalePct", json!(50));
+    set_menu(&mut runner, "instruments.0.velocityScalePct", json!(50));
     assert_eq!(tapped_velocity(&mut runner, 2, 3), 48);
-    set_menu(&mut runner, "sound.velocityCurve", json!("hard"));
+    set_menu(&mut runner, "instruments.0.velocityCurve", json!("hard"));
     assert_eq!(tapped_velocity(&mut runner, 2, 3), 36);
 }
 
@@ -68,7 +69,7 @@ fn an_x_velocity_lane_replaces_the_base_scaled_by_the_intensity_then_vel_scale()
         "intensity 72 of the base 96 scales 100"
     );
 
-    set_menu(&mut runner, "sound.velocityScalePct", json!(50));
+    set_menu(&mut runner, "instruments.0.velocityScalePct", json!(50));
     assert_eq!(tapped_velocity(&mut runner, 2, 3), 38, "Vel Scale last");
 }
 
@@ -86,6 +87,6 @@ fn a_notes_in_key_on_an_internal_slot_takes_vel_scale() {
     let send = super::midi_note_in::send_note;
     assert_eq!(velocity(&send(&mut runner, [0x90, 60, 80])), Some(80));
     send(&mut runner, [0x80, 60, 0]);
-    set_menu(&mut runner, "sound.velocityScalePct", json!(50));
+    set_menu(&mut runner, "instruments.0.velocityScalePct", json!(50));
     assert_eq!(velocity(&send(&mut runner, [0x90, 60, 80])), Some(40));
 }

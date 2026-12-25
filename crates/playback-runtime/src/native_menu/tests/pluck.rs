@@ -277,6 +277,8 @@ fn plucked_picker_offers_its_shaping_controls_but_not_structural_targets() {
             "instruments.0.pluck.filter.keyTrackingPct",
             "instruments.0.pluck.amp.gainPct",
             "instruments.0.pluck.amp.velocitySensitivityPct",
+            "instruments.0.velocityScalePct",
+            "instruments.0.velocityCurve",
             "instruments.0.pluck.ampEnv.attackMs",
             "instruments.0.pluck.ampEnv.decayMs",
             "instruments.0.pluck.ampEnv.sustainPct",
@@ -335,6 +337,7 @@ fn plucked_help_resolves_for_groups_and_numeric_controls() {
         assert!(
             entry.key.contains(".pluck.")
                 || entry.path.contains("Instrument * > Plucked")
+                || entry.key.starts_with("key:instruments.*.velocity")
                 || entry.key == "action:type_defaults",
             "{target:?} resolved to {}",
             entry.key

@@ -377,13 +377,7 @@ impl NativeRunner {
                     transpose_offset,
                     &sense.intensity,
                 ),
-                None => press_at_lanes(
-                    &key.press,
-                    &self.instruments,
-                    sense,
-                    transpose_offset,
-                    &self.global_sound,
-                ),
+                None => press_at_lanes(&key.press, &self.instruments, sense, transpose_offset),
             };
             let Some(mut press) = again else {
                 continue;

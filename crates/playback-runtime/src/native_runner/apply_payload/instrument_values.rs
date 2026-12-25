@@ -1,6 +1,7 @@
 use super::super::config_dto::DrumDto;
 use super::super::drum_pads::NativeDrumPads;
 use super::super::pad_assignment::{stamp_level, stamp_offset, NativePadAssignment};
+use super::super::velocity_shape::{set_velocity_shape_field, CURVE_FIELD, SCALE_FIELD};
 use super::super::{
     sanitize_pan_position_payload, InstrumentDto, InstrumentType, NativeInstrumentSlot,
     NativePadStamp, NativeSamplePlayback, SampleDto, SampleSlotDto, TileStampDto,
@@ -33,7 +34,7 @@ pub(in crate::native_runner) fn apply_instrument_payload(
     if let Some(note_off) = &slot.note_off {
         instrument.note_off_cuts = note_off == "cut";
     }
-    apply_pitch_shaping_payload(slot, instrument);
+    apply_pitch_and_velocity_shaping_payload(slot, instrument);
     instrument.gate.apply(
         slot.gate_mode.as_deref(),
         slot.gate_ms,
@@ -108,7 +109,24 @@ pub(in crate::native_runner) fn apply_instrument_payload(
     }
 }
 
-fn apply_pitch_shaping_payload(slot: &InstrumentDto, instrument: &mut NativeInstrumentSlot) {
+fn apply_pitch_and_velocity_shaping_payload(
+    slot: &InstrumentDto,
+    instrument: &mut NativeInstrumentSlot,
+) {
+    for (field, value) in [
+        (
+            SCALE_FIELD,
+            slot.velocity_scale_pct.map(serde_json::Value::from),
+        ),
+        (
+            CURVE_FIELD,
+            slot.velocity_curve.clone().map(serde_json::Value::from),
+        ),
+    ] {
+        if let Some(value) = value {
+            set_velocity_shape_field(&mut instrument.velocity_shape, field, &value);
+        }
+    }
     if let Some(bend_range) = slot.bend_range {
         instrument.bend_range = bend_range.min(super::super::slot_bend::MAX_BEND_RANGE);
     }

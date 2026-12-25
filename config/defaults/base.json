@@ -384,7 +384,9 @@
           "tuneCents": 0,
           "tuneSemis": 0
         },
-        "type": "synth"
+        "type": "synth",
+        "velocityCurve": "linear",
+        "velocityScalePct": 100
       },
       {
         "autoName": true,
@@ -716,7 +718,9 @@
           "tuneCents": 0,
           "tuneSemis": 0
         },
-        "type": "sampler"
+        "type": "sampler",
+        "velocityCurve": "linear",
+        "velocityScalePct": 100
       },
       {
         "autoName": true,
@@ -935,7 +939,9 @@
           "tuneCents": 0,
           "tuneSemis": 0
         },
-        "type": "pluck"
+        "type": "pluck",
+        "velocityCurve": "linear",
+        "velocityScalePct": 100
       },
       {
         "autoName": true,
@@ -1159,7 +1165,9 @@
           "tuneCents": 0,
           "tuneSemis": 0
         },
-        "type": "fm"
+        "type": "fm",
+        "velocityCurve": "linear",
+        "velocityScalePct": 100
       },
       {
         "autoName": true,
@@ -1383,7 +1391,9 @@
           "tuneCents": 0,
           "tuneSemis": 0
         },
-        "type": "fm"
+        "type": "fm",
+        "velocityCurve": "linear",
+        "velocityScalePct": 100
       },
       {
         "autoName": true,
@@ -1741,7 +1751,9 @@
           "tuneCents": 0,
           "tuneSemis": 0
         },
-        "type": "drum"
+        "type": "drum",
+        "velocityCurve": "linear",
+        "velocityScalePct": 100
       },
       {
         "autoName": true,
@@ -1928,7 +1940,9 @@
           "tuneCents": 0,
           "tuneSemis": 0
         },
-        "type": "none"
+        "type": "none",
+        "velocityCurve": "linear",
+        "velocityScalePct": 100
       },
       {
         "autoName": true,
@@ -2115,7 +2129,9 @@
           "tuneCents": 0,
           "tuneSemis": 0
         },
-        "type": "none"
+        "type": "none",
+        "velocityCurve": "linear",
+        "velocityScalePct": 100
       }
     ],
     "layers": [
@@ -6434,8 +6450,6 @@
     },
     "sound": {
       "optimizeFor": "latency",
-      "velocityCurve": "linear",
-      "velocityScalePct": 100,
       "voiceStealingMode": "auto-balanced"
     },
     "playFx": {

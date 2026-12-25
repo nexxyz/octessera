@@ -39,6 +39,8 @@ pub(crate) struct NativeInstrumentSlot {
     pub(crate) sample_follow_transpose: bool,
     /// A note-off cuts this One-Shot instrument's sound; off, the sound plays out.
     pub(crate) note_off_cuts: bool,
+    /// Vel Scale and Vel Curve, the last step of every velocity this slot plays.
+    pub(crate) velocity_shape: platform_core::VelocityShape,
     /// Semitones a full pitch bend moves this slot, 0-24.
     pub(crate) bend_range: u8,
     /// The Bend row, -100..100 % of the Bend Range: live only, never saved, 0 after a load.
@@ -134,6 +136,7 @@ impl NativeInstrumentSlot {
             sample_velocity_levels_enabled: true,
             sample_follow_transpose: false,
             note_off_cuts: false,
+            velocity_shape: platform_core::VelocityShape::default(),
             bend_range: super::slot_bend::DEFAULT_BEND_RANGE,
             bend_pct: 0,
             vibrato: Default::default(),

@@ -74,11 +74,14 @@ fn tiles_runner() -> NativeRunner {
 #[test]
 fn action_cols_turn_the_right_columns_into_tiles() {
     let mut runner = tiles_runner();
-    press_key(&mut runner, "play.faders.6.target.sound.velocityScalePct");
+    press_key(
+        &mut runner,
+        "play.faders.6.target.instruments.0.velocityScalePct",
+    );
     runner.active_play_mode = ActivePlayMode::Page(PlayMode::Faders);
     grid_tap(&mut runner, 6, 5);
     assert_eq!(
-        runner.global_sound.velocity_scale_pct, 100,
+        runner.instruments[0].velocity_shape.scale_pct, 100,
         "no slider here"
     );
     assert_eq!(led(&mut runner, 6, 5), LedColor::BLACK);
@@ -88,7 +91,7 @@ fn action_cols_turn_the_right_columns_into_tiles() {
     set_menu_number(&mut runner, "play.faders.actionCols", 0);
     runner.active_play_mode = ActivePlayMode::Page(PlayMode::Faders);
     grid_tap(&mut runner, 6, 5);
-    assert_eq!(runner.global_sound.velocity_scale_pct, 145);
+    assert_eq!(runner.instruments[0].velocity_shape.scale_pct, 145);
     assert_eq!(runner.faders.tiles.len(), 2, "tiles stay for later");
 }
 

@@ -60,6 +60,8 @@ pub(super) fn queue_changed_instrument_commands(
         if matches!(
             field,
             "gateMs"
+                | "velocityScalePct"
+                | "velocityCurve"
                 | "sample.selectedSlot"
                 | "sample.baseVelocity"
                 | "sample.velocityLevelsEnabled"

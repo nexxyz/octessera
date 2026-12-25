@@ -33,7 +33,7 @@ const BUILD_ROWS: [MappableRow; 2] = [
 ];
 
 const LINK_ROWS: [MappableRow; 9] = [
-    plain("sound.velocityCurve"),
+    plain("instruments.0.velocityCurve"),
     MappableRow {
         key: "linkLfos.0.enabled",
         row: "linkLfos.0.enabled",

@@ -2,6 +2,7 @@ use crate::native_runner::InstrumentType;
 use crate::protocol::RuntimeAudioCommand;
 use platform_core::NoteBehavior;
 
+use super::super::velocity_shape::{is_velocity_shape_field, set_velocity_shape_field};
 use super::super::voice_param_rows::sampler_row;
 use super::super::NativeRunner;
 use super::fast_values::*;
@@ -40,6 +41,18 @@ impl NativeRunner {
                     self.queue_slot_bends();
                 }
                 return Some(true);
+            }
+            suffix if is_velocity_shape_field(suffix) => {
+                let value = number_value
+                    .map(serde_json::Value::from)
+                    .or_else(|| self.menu.value_for_key(key).map(serde_json::Value::from))?;
+                let instrument = self.instruments.get_mut(index)?;
+                let changed =
+                    set_velocity_shape_field(&mut instrument.velocity_shape, suffix, &value);
+                if changed {
+                    self.rebase_and_recompose_modulation_key(key);
+                }
+                changed
             }
             "mixer.volume" => self.fast_instrument_volume_key(index, number_value),
             "mixer.pan" => self.fast_instrument_pan_key(index, number_value),

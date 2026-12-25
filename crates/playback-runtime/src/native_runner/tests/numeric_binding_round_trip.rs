@@ -145,7 +145,7 @@ fn every_offered_fx_target_writes_the_value_its_menu_row_shows() {
 }
 
 #[test]
-fn every_offered_link_bus_and_sound_target_writes_the_value_its_menu_row_shows() {
+fn every_offered_link_and_bus_target_writes_the_value_its_menu_row_shows() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     let mut deltas = BTreeMap::new();
     runner.apply_param_binding_value("layers.0.link.scanMode", json!("scanning"), &mut deltas);
@@ -169,8 +169,6 @@ fn every_offered_link_bus_and_sound_target_writes_the_value_its_menu_row_shows()
     assert_eq!(link, offered);
     let link = link.len();
     let buses = assert_targets_with_prefix(&mut runner, "mixer.buses.0.");
-    let sound = assert_targets_with_prefix(&mut runner, "sound.");
     assert!(link >= 4, "link offered {link}");
     assert!(buses >= 2, "bus mixer offered {buses}");
-    assert!(sound >= 1, "sound offered {sound}");
 }

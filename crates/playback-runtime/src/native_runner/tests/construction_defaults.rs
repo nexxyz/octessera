@@ -11,10 +11,6 @@ fn sequencer_construction_projects_seeded_defaults_into_runtime_and_menu() {
         swing_a: 9,
         swing_b: 0,
         sample_builtin_favourite_dirs: vec!["library/drums".into()],
-        global_sound: GlobalSoundConfig {
-            velocity_scale_pct: 82,
-            velocity_curve: VelocityCurve::Hard,
-        },
         ..defaults
     };
     let runner = NativeRunner::new(config.clone()).unwrap();

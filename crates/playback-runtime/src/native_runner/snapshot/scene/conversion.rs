@@ -24,7 +24,6 @@ impl PresentationScene {
             })
             .collect::<Vec<_>>();
         let ui = self.ui;
-        let sound = self.sound;
         let transport = self.transport;
         let [back, space, shift, function] = self.neo_key_colors;
         let mut snapshot = json!({
@@ -63,8 +62,6 @@ impl PresentationScene {
                 "displayBrightness": ui.display_brightness, "gridBrightness": ui.grid_brightness,
                 "buttonBrightness": ui.button_brightness, "masterVolume": ui.master_volume,
                 "sound": {
-                    "velocityScalePct": sound.velocity_scale_pct,
-                    "velocityCurve": super::super::super::velocity_curve_id(sound.velocity_curve),
                     "voiceStealingMode": self.voice_stealing_mode
                 },
                 "ghostTiles": ui.ghost_tiles,

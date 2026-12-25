@@ -204,7 +204,7 @@ pub(crate) fn lfo_ranges_only_scale_deltas_and_canonical_clamp_is_order_independ
 }
 
 #[test]
-pub(crate) fn global_sound_and_note_behavior_modulation_syncs_engine_once() {
+pub(crate) fn velocity_shape_and_note_behavior_modulation_syncs_engine_once() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.layers[0].param_mods.x[0] = Some(NativeParamBinding {
         key: "instruments.0.noteBehavior".into(),
@@ -219,8 +219,8 @@ pub(crate) fn global_sound_and_note_behavior_modulation_syncs_engine_once() {
         invert: false,
     });
     runner.layers[0].param_mods.x[1] = Some(number_binding(
-        "sound.velocityScalePct",
-        "Velocity Scale",
+        "instruments.0.velocityScalePct",
+        "Vel Scale",
         0.0,
         2000.0,
         10.0,
@@ -238,7 +238,7 @@ pub(crate) fn global_sound_and_note_behavior_modulation_syncs_engine_once() {
     );
 
     assert_eq!(runner.instruments[0].note_behavior, NoteBehavior::Hold);
-    assert_eq!(runner.global_sound.velocity_scale_pct, 200);
+    assert_eq!(runner.instruments[0].velocity_shape.scale_pct, 200);
 }
 
 #[test]

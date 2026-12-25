@@ -263,8 +263,6 @@ pub(crate) fn config() -> NativeMenuConfig<'static> {
         sample_favourite_dirs: &[],
         sample_builtin_favourite_dirs: &[],
         master_volume: 100,
-        velocity_scale_pct: 100,
-        velocity_curve: "linear".into(),
         voice_stealing_mode: realtime_engine::synth::VoiceStealingMode::AutoBalanced,
         auto_save_default: true,
         rolling_backups: true,

@@ -12,7 +12,7 @@ fn distinct_full_config(mut config: Value) -> Value {
     runtime["midi"]["inId"] = json!("device-midi-in");
     runtime["playMode"] = json!("pan");
     runtime["instruments"][0]["gateMs"] = json!(777);
-    runtime["sound"]["velocityScalePct"] = json!(143);
+    runtime["instruments"][0]["velocityScalePct"] = json!(143);
     runtime["transport"]["bpm"] = json!(137.25);
     runtime["instruments"][0]["midi"]["channel"] = json!(13);
     runtime["instruments"][0]["mixer"]["volume"] = json!(31);
@@ -30,7 +30,7 @@ fn distinct_full_config(mut config: Value) -> Value {
         "pressAction": { "kind": "behavior_action", "actionType": "source.patch" , "layer": 0 }
     });
     runtime["shiftAuxBindings"]["aux1"] = json!({
-        "turnKey": "sound.velocityScalePct",
+        "turnKey": "instruments.0.velocityScalePct",
         "pressAction": { "kind": "behavior_action", "actionType": "source.shift" , "layer": 0 }
     });
     runtime["shiftAuxBindings"]["aux2"] = json!({
@@ -263,7 +263,7 @@ fn presence_checks_reject_missing_snapshot_fields_before_projection() {
 }
 
 #[test]
-fn presence_checks_require_patch_transport_playfx_and_musical_sound_member() {
+fn presence_checks_require_patch_transport_and_playfx() {
     let documents =
         split_system_patch_documents(&distinct_full_config(crate::pi_default_config())).unwrap();
     for field in ["transport", "playFx"] {
@@ -274,12 +274,6 @@ fn presence_checks_require_patch_transport_playfx_and_musical_sound_member() {
             .remove(field);
         assert!(compose_system_patch_documents(&documents.system, &patch).is_err());
     }
-    let mut patch = documents.patch.clone();
-    patch["runtimeConfig"]["sound"]
-        .as_object_mut()
-        .unwrap()
-        .remove("velocityScalePct");
-    assert!(compose_system_patch_documents(&documents.system, &patch).is_err());
 }
 
 #[test]
@@ -361,12 +355,6 @@ fn split_and_composition_reject_wrong_envelopes_dropped_fields_and_invalid_sampl
         .unwrap()
         .remove("optimizeFor");
     assert!(compose_system_patch_documents(&missing_audio_optimization, &documents.patch).is_err());
-    let mut missing_velocity_curve = documents.patch.clone();
-    missing_velocity_curve["runtimeConfig"]["sound"]
-        .as_object_mut()
-        .unwrap()
-        .remove("velocityCurve");
-    assert!(compose_system_patch_documents(&documents.system, &missing_velocity_curve).is_err());
     let mut invalid_sample = documents.patch.clone();
     let slot = invalid_sample["runtimeConfig"]["instruments"]
         .as_array_mut()
@@ -395,12 +383,6 @@ fn split_requires_an_owned_complete_v2_full_config_and_reconstructs_system_play_
         .unwrap()
         .remove("masterVolume");
     assert!(split_system_patch_documents(&missing_master_volume).is_err());
-    let mut missing_velocity_curve = full.clone();
-    missing_velocity_curve["runtimeConfig"]["sound"]
-        .as_object_mut()
-        .unwrap()
-        .remove("velocityCurve");
-    assert!(split_system_patch_documents(&missing_velocity_curve).is_err());
     let mut unknown_field = full.clone();
     unknown_field["runtimeConfig"]["futureField"] = json!(true);
     assert!(split_system_patch_documents(&unknown_field).is_err());

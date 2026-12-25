@@ -9,8 +9,8 @@ use super::{bool_item, group, NativeMenuConfig, NativeMenuItem};
 use crate::native_runner::{NativeLinkAxis, NativeLinkLayer, ScanMode};
 use crate::timing_units::LFO_PERIOD_OPTIONS;
 
-/// BPM, Swing, Vel Scale, Vel Curve and the Mappings' own settings, which follow the layers in
-/// the Link menu as in its picker list.
+/// BPM, Swing and the Mappings' own settings, which follow the layers in the Link menu as in its
+/// picker list.
 pub(super) fn link_global_binding_items(
     config: &NativeMenuConfig,
     target: &str,
@@ -44,26 +44,6 @@ pub(super) fn link_global_binding_items(
             Some(7),
             Some(1),
             vec![],
-            target,
-        ),
-        binding_action(
-            "Vel Scale",
-            "sound.velocityScalePct",
-            "number",
-            Some(0),
-            Some(200),
-            Some(5),
-            vec![],
-            target,
-        ),
-        binding_action(
-            "Vel Curve",
-            "sound.velocityCurve",
-            "enum",
-            None,
-            None,
-            None,
-            vec!["linear", "soft", "hard"],
             target,
         ),
         group(

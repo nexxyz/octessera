@@ -38,8 +38,6 @@ pub struct NativeMenuConfig<'a> {
     pub sample_favourite_dirs: &'a [String],
     pub sample_builtin_favourite_dirs: &'a [String],
     pub master_volume: u8,
-    pub velocity_scale_pct: u16,
-    pub velocity_curve: String,
     pub voice_stealing_mode: VoiceStealingMode,
     pub auto_save_default: bool,
     pub rolling_backups: bool,

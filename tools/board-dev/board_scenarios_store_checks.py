@@ -29,10 +29,7 @@ def store_facts(out):
 
 # The runtimeConfig keys of a saved patch; the rest of the factory config is System's.
 PATCH_KEYS = ("activeBehavior", "activeLayerIndex", "auxBindings", "faders", "instruments", "layers", "linkLfos",
-              "midiCcMappings", "mixer", "playFx", "playMode", "randomSeed", "shiftAuxBindings", "sound", "transport",
-              "xy", "xyRelease")
-# System-owned keys inside a patch section, which the saved patch leaves to system.json.
-SYSTEM_OWNED = (".sound.optimizeFor", ".sound.voiceStealingMode")
+              "midiCcMappings", "mixer", "playFx", "playMode", "randomSeed", "shiftAuxBindings", "transport", "xy", "xyRelease")
 MISSING = object()
 
 
@@ -40,7 +37,7 @@ def set_values_differ(factory, saved, path=""):
     """Where the saved patch disagrees with the factory config. A factory null is skipped: the
     runtime fills the settings of instrument types a slot does not use. A null or missing saved
     value where the factory has one is a difference."""
-    if factory is None or path in SYSTEM_OWNED:
+    if factory is None:
         return []
     if isinstance(factory, dict) and isinstance(saved, dict):
         return [d for k in sorted(set(factory) | set(saved))

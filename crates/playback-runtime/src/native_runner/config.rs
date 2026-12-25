@@ -1,6 +1,6 @@
 use super::{
-    aux_binding_configs, param_binding_spec_from_native, param_mod_configs, velocity_curve_id,
-    NativeLinkLfoConfig, NativeRunner, Value,
+    aux_binding_configs, param_binding_spec_from_native, param_mod_configs, NativeLinkLfoConfig,
+    NativeRunner, Value,
 };
 #[cfg(test)]
 use super::{device_runtime_config, portable_patch_projection, CONFIG_KIND, CONFIG_SCHEMA_VERSION};
@@ -64,8 +64,6 @@ impl NativeRunner {
             sample_favourite_dirs: &self.sample_favourite_dirs,
             sample_builtin_favourite_dirs: &self.sample_builtin_favourite_dirs,
             master_volume: self.display.ui.master_volume,
-            velocity_scale_pct: self.global_sound.velocity_scale_pct,
-            velocity_curve: velocity_curve_id(self.global_sound.velocity_curve).into(),
             voice_stealing_mode: self.voice_stealing_mode,
             auto_save_default: self.auto_save_default,
             rolling_backups: self.rolling_backups,

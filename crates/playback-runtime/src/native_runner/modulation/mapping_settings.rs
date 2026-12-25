@@ -1,5 +1,5 @@
 //! Patch settings outside the layers, instruments and FX that a mapping may still move because
-//! they shape the music: Link's Vel Curve, an LFO's Enabled, Period and Depth, the Invert of a
+//! they shape the music: an LFO's Enabled, Period and Depth, the Invert of a
 //! MIDI CC In slot, a layer X/Y slot or a Faders side, the XY pad's Inverts, Glide and
 //! Release, and the Transpose page's Bend Glide. A mapped value applies like a menu edit,
 //! without restarting a source: an LFO takes its new settings at its next step, a mapping's
@@ -7,7 +7,6 @@
 
 use super::super::play_pages::faders::FADER_COUNT;
 use super::super::slot_bend::{BEND_GLIDE_KEY, MAX_BEND_GLIDE_MS};
-use super::super::velocity_curve::{velocity_curve_from_id, velocity_curve_id};
 use super::super::{normalize_xy_smoothing_ms, NativeParamBinding, NativeRunner, Value};
 use super::source::{ModulationAxis, ModulationSourceId};
 use super::target::TargetValueKind;
@@ -16,7 +15,6 @@ use crate::timing_units::LFO_PERIOD_OPTIONS;
 
 /// One mapping setting a key names.
 enum Setting {
-    VelocityCurve,
     LfoEnabled(usize),
     LfoPeriod(usize),
     LfoDepth(usize),
@@ -40,9 +38,6 @@ enum Setting {
 
 impl Setting {
     fn parse(key: &str) -> Option<Self> {
-        if key == "sound.velocityCurve" {
-            return Some(Self::VelocityCurve);
-        }
         if let Some((index, field)) = indexed(key, "linkLfos.") {
             ModulationSourceId::global_lfo(index).ok()?;
             return match field {
@@ -83,7 +78,7 @@ impl Setting {
 
     fn kind(&self) -> TargetValueKind {
         match self {
-            Self::VelocityCurve | Self::LfoPeriod(_) | Self::XyRelease => TargetValueKind::Enum,
+            Self::LfoPeriod(_) | Self::XyRelease => TargetValueKind::Enum,
             Self::LfoDepth(_) | Self::XyGlide | Self::BendGlide => TargetValueKind::Numeric,
             Self::LfoEnabled(_)
             | Self::MidiCcInvert(_)
@@ -115,17 +110,6 @@ impl NativeRunner {
         value: Value,
     ) -> Option<bool> {
         let changed = match Setting::parse(key)? {
-            Setting::VelocityCurve => {
-                let curve = value
-                    .as_str()
-                    .map(velocity_curve_from_id)
-                    .filter(|curve| value.as_str() == Some(velocity_curve_id(*curve)));
-                let changed = curve.is_some_and(|curve| self.global_sound.velocity_curve != curve);
-                if let Some(curve) = curve.filter(|_| changed) {
-                    self.global_sound.velocity_curve = curve;
-                }
-                changed
-            }
             Setting::LfoEnabled(index) => self.link_lfos.get_mut(index).is_some_and(|lfo| {
                 let on = value.as_bool().unwrap_or(false) && lfo.target.is_some();
                 apply_bool_value(&mut lfo.enabled, Value::Bool(on))

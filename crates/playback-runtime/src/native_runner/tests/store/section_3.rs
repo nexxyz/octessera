@@ -56,8 +56,8 @@ pub(crate) fn patch_load_drops_mappings_on_system_settings_and_actions() {
         }
     ]);
     runtime["faders"]["sliders"][0]["target"] = json!({
-        "key": "sound.velocityScalePct",
-        "label": "Velocity Scale",
+        "key": "instruments.0.velocityScalePct",
+        "label": "Vel Scale",
         "kind": "number",
         "min": 0,
         "max": 200,

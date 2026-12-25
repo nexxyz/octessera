@@ -4,7 +4,7 @@ use super::*;
 use crate::native_runner::modulation::source::ModulationSourceId;
 use crate::{MidiControlChange, MidiControlChangeBatch};
 
-const VELOCITY_TARGET: &str = "midiCc.0.target.sound.velocityScalePct";
+const VELOCITY_TARGET: &str = "midiCc.0.target.instruments.0.velocityScalePct";
 const MODE: &str = "layers.0.link.triggerProbabilityMode";
 
 fn midi_runner() -> NativeRunner {
@@ -30,7 +30,7 @@ fn toast(runner: &NativeRunner) -> String {
 }
 
 fn velocity(runner: &NativeRunner) -> u16 {
-    runner.global_sound.velocity_scale_pct
+    runner.instruments[0].velocity_shape.scale_pct
 }
 
 fn map_velocity_to_cc1(runner: &mut NativeRunner) {
@@ -40,7 +40,7 @@ fn map_velocity_to_cc1(runner: &mut NativeRunner) {
             .target
             .as_ref()
             .map(|binding| binding.key.as_str()),
-        Some("sound.velocityScalePct")
+        Some("instruments.0.velocityScalePct")
     );
 }
 
@@ -281,7 +281,7 @@ fn mappings_round_trip_through_a_saved_patch_and_load_without_input() {
     let mapping = &loaded.midi_cc_mappings[0];
     assert_eq!((mapping.cc, mapping.channel), (74, 16));
     let target = mapping.target.as_ref().unwrap();
-    assert_eq!(target.key, "sound.velocityScalePct");
+    assert_eq!(target.key, "instruments.0.velocityScalePct");
     assert_eq!(target.user_max, Some(120.0));
     assert!(target.invert);
     assert_eq!(mapping.last_value, None);
