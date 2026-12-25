@@ -66,14 +66,13 @@ impl TileNotes {
     ) {
         live_tiles.retain(|tile| {
             let index = index(tile);
-            if let Some(stamps) = &mapping.note_stamps {
-                if stamps.get(index).copied().flatten().is_none() {
-                    return true;
-                }
-            }
             let count = &mut self.sounding[index];
+            let stamps = mapping.note_stamps.as_ref();
             if tile.kind != TileTriggerKind::Activate {
+                // The release of a tile unstamped while it was down still ended its note.
                 *count = count.saturating_sub(1);
+            } else if stamps.is_some_and(|stamps| stamps.get(index).copied().flatten().is_none()) {
+                return true;
             } else if mapping.intensity.level(tile.intensity) > 0 {
                 *count = count.saturating_add(1);
             } else if *count == 0 {
@@ -83,6 +82,15 @@ impl TileNotes {
             }
             true
         });
+    }
+
+    /// Counts the Offs of tiles unstamped since their note, which play no event as they name no
+    /// pitch.
+    pub(super) fn note_unstamped_offs(&mut self, offs: &[TileTriggerIntent]) {
+        for intent in offs {
+            let count = &mut self.sounding[index(intent)];
+            *count = count.saturating_sub(1);
+        }
     }
 
     /// Notes the tiles a direct step struck, which left the tiles `lit`.

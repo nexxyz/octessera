@@ -238,13 +238,6 @@ fn a_silent_press_of_a_tile_let_go_ends_no_other_tiles_note_whatever_the_event_r
         runner.layers[0].link.x.pitch_steps = 0;
         set_actions(&mut runner, 0, actions);
         runner.refresh_active_interpretation_profile();
-        let finger = |runner: &mut NativeRunner, x: usize, down: bool| {
-            let kind = if down { "grid_press" } else { "grid_release" };
-            note_events(&device_input(
-                runner,
-                json!({ "type": kind, "x": x, "y": 2 }),
-            ))
-        };
         finger(&mut runner, 2, true);
         finger(&mut runner, 2, false);
         let held = finger(&mut runner, 5, true);
@@ -255,5 +248,62 @@ fn a_silent_press_of_a_tile_let_go_ends_no_other_tiles_note_whatever_the_event_r
         let press = finger(&mut runner, 2, true);
         assert!(press.is_empty(), "{actions:?}: {press:?}");
         assert!(runner.held_keys.held(0).contains(&note), "{actions:?}");
+    }
+}
+
+fn finger(runner: &mut NativeRunner, x: usize, down: bool) -> Vec<MusicalEvent> {
+    let kind = if down { "grid_press" } else { "grid_release" };
+    note_events(&device_input(
+        runner,
+        json!({ "type": kind, "x": x, "y": 2 }),
+    ))
+}
+
+/// With tile 2 let go and its note ended, holds tile 5 on the same pitch: a press of tile 2 at
+/// intensity 0 plays nothing.
+fn assert_silent_press_leaves_the_held_tile(runner: &mut NativeRunner, what: &str) {
+    let held = finger(runner, 5, true);
+    let Some(&MusicalEvent::NoteOn { note, .. }) = held.last() else {
+        panic!("{what}: the finger plays nothing: {held:?}");
+    };
+    silence(runner);
+    let press = finger(runner, 2, true);
+    assert!(press.is_empty(), "{what}: {press:?}");
+    assert!(runner.held_keys.held(0).contains(&note), "{what}");
+}
+
+/// Turning Note Mapping's Mode to Stamp unstamps every tile, one a finger holds or a step played
+/// too, so a release then names no pitch, but the tile's note has ended all the same.
+#[test]
+fn a_silent_press_of_a_tile_let_go_while_unstamped_ends_no_other_tiles_note() {
+    for step_quantize in [false, true] {
+        let what = format!("step quantize {step_quantize}");
+        let mut runner = keys_layers(true);
+        runner.layers[0].link.x.pitch_steps = 0;
+        runner.refresh_active_interpretation_profile();
+        let step = runner.step_pulses_for_layer(0);
+        let quantize = "layers.0.build.keys.quantize";
+        if step_quantize {
+            runner.rebuild_menu();
+            runner.edit_menu_key(quantize, 1).unwrap();
+        }
+        runner.transport.transport = RuntimeTransportState::Playing;
+        internal_pulses(&mut runner, step);
+        finger(&mut runner, 2, true);
+        internal_pulses(&mut runner, step);
+        assert_eq!(runner.held_keys.held(0).len(), 1, "{what}");
+        runner.rebuild_menu();
+        runner.edit_menu_key("layers.0.link.pitch.mode", 1).unwrap();
+        internal_pulses(&mut runner, step);
+        finger(&mut runner, 2, false);
+        internal_pulses(&mut runner, step);
+        runner
+            .edit_menu_key("layers.0.link.pitch.mode", -1)
+            .unwrap();
+        if step_quantize {
+            runner.edit_menu_key(quantize, -1).unwrap();
+        }
+        internal_pulses(&mut runner, step);
+        assert_silent_press_leaves_the_held_tile(&mut runner, &what);
     }
 }

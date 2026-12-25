@@ -306,6 +306,7 @@ impl NativeLayerEngine {
             self.tile_notes
                 .note_played(&mut mapped, &self.mapping_config, true);
         }
+        self.tile_notes.note_unstamped_offs(&mapped.unstamped_offs);
         self.tile_notes
             .note_live(&mut live_tiles, &self.mapping_config);
         self.tick = self.tick.saturating_add(1);
