@@ -158,6 +158,7 @@ whole with one note, or a held note can ring on.
   to fill them: highlight a mappable row, hold *Shift* and press one of the lit
   lane tiles (the bottom two rows are X Slot 1 and 2, the left two columns Y
   Slot 1 and 2). Pressing the same lane again inverts it, once more clears it.
+  Only a tile that starts a note moves them; a silent one leaves them alone.
 
 A `boids` flock drifting right can open a filter while a `wave` on another
 layer makes the delay bloom.

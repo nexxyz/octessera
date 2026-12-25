@@ -1726,8 +1726,8 @@ is one of the keys under test.
 - Manual modulation is last edit wins. A menu edit, Aux turn, or Faders press drops every
   held layer X/Y, Play XY, or MIDI CC source on that key, so the edit is what plays. A held
   source that moves later drops the held source that moved before it, and the next CC or XY move
-  takes the key back. A layer X/Y takes the key back when its trigger lands on another column or
-  row; triggers on the coordinate it held leave the edit playing. Changing an FX bus, Global FX or Play FX
+  takes the key back. A layer X/Y takes the key back when a tile that starts a note lands on
+  another column or row; tiles on the coordinate it held leave the edit playing. Changing an FX bus, Global FX or Play FX
   type counts as an edit of all that effect's parameters. LFOs keep adding on top of whichever value owns the key. What a held source
   sets is an edit, behavior settings included: it plays, is saved and stays. Clearing a source
   (unbinding or retargeting it, CC 121, an FX or behavior type change) leaves the value where it
@@ -2141,7 +2141,8 @@ lets its key go from the Arp pool and repeats nothing. Whatever else a press cha
 Preview off the press itself, a direct layer's next step plays as each changed tile's change
 since before the press, so a tile that ends where it started plays no On or Off unless the step itself strikes it, as a
 Looper step's recorded press does; a scanning layer plays only its line. A
-step's or press's modulation lands after its notes, on every layer alike. Picking a behavior
+step's or press's modulation lands after its notes, on every layer alike, and one that starts no
+note moves no X/Y or Intensity Slot. Picking a behavior
 sets Scan Mode and Note Preview from its play style; see
 [Link > Events and scanning](menu-tree/link.md#events-and-scanning).
 On, Hold and Off and every live press carry their tile's intensity, 0..127, as its behavior shows

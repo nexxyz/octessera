@@ -342,6 +342,9 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   ([Parameter target pickers](../menu-and-controls-spec.md#parameter-target-pickers)). The same
   assignment is available from the grid with Shift held (see
   [Overlays and priority](../menu-and-controls-spec.md#overlays-and-priority)).
+- A tile moves them when it starts a note, on a step, a scan and a live press alike: an event that
+  starts none, such as one at [Intensity](#intensity) 0 or on a tile unstamped in Stamp mode,
+  leaves them where they are, as does a Notes In key, which has no tile.
 - `Slot 1 Invert` and `Slot 2 Invert` are mapping targets for every other source; a mapped Invert
   takes effect at the slot's next tile.
 - Lane behavior (pitch steps, velocity, CC74/CC71, curves, Grid Offs) is defined under
@@ -380,8 +383,9 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
 - `Slot 1` and `Slot 2` drive any mappable parameter from the level, as the X/Y Slots drive one
   from the tile's position (0 at the bottom of the target's range, 127 at the top, `Invert`
   flips it). Where the X/Y Slots follow the step's last event, the Intensity Slots follow its
-  loudest, so an accented step wins; they have no grid overlay. A live press moves them as a step
-  does, by its level and only when it starts a note; a Notes In key, which has no tile, moves none.
+  loudest, so an accented step wins; they have no grid overlay. Like the X/Y Slots
+  they move only when a tile starts a note, on a step or a live press; a Notes In key, which has
+  no tile, moves none.
 
 ## LFOs
 
