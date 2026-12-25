@@ -2,13 +2,12 @@
 //! Amount and Offset make of it, once, and moves an Intensity Slot by it; at level 0 neither.
 
 use super::binding_fixtures::volume_binding;
-use super::intensity::{ons_at, velocities};
+use super::intensity::velocities;
 use super::key_model::keys_layers;
 use super::midi_note_in::{playing_looper, send_note, tile_notes};
 use super::scan_events::{scan_layer, set_actions};
-use super::sequencer_levels::{press, release};
+use super::sequencer_levels::{press, release, set_low_med_high};
 use super::*;
-use platform_core::{IntensityScale, MusicalEvent};
 
 const TILE: (usize, usize) = (2, 3);
 
@@ -270,31 +269,72 @@ fn a_looper_replays_a_keys_velocity_through_amount_and_offset_once() {
     }
 }
 
-/// A pad on the Looper plays and replays at the default intensity.
+/// (Amount, Offset, the velocity a grid press, always at 96, plays at).
+const PRESS_CASES: [(u8, i32, Option<u8>); 6] = [
+    (100, 0, Some(96)),
+    (50, 20, Some(68)),
+    (200, 10, Some(127)),
+    (100, -60, Some(36)),
+    (0, 30, Some(30)),
+    (100, -96, None),
+];
+
+/// A Keys press plays as it goes down, and a Looper pad again at each replay.
 #[test]
-fn a_looper_pad_plays_and_replays_the_default_intensity() {
-    let mut runner = playing_looper();
-    scale(&mut runner, 50, 20);
-    bind_slot(&mut runner);
-    assert_eq!(press(&mut runner, TILE), [68]);
-    assert_eq!(runner.instruments[0].volume, slot_volume(Some(68)));
-    release(&mut runner, TILE);
-    let replay = steps(&mut runner, 4);
-    assert_plays(&replay, 1, Some(68), "replay");
+fn a_keys_press_and_a_looper_pad_play_the_default_intensity_through_amount_and_offset() {
+    for (amount, offset, velocity) in PRESS_CASES {
+        for looper in [false, true] {
+            let what = format!("Looper {looper}, {amount} %, {offset}");
+            let mut runner = if looper {
+                playing_looper()
+            } else {
+                keys_layers(true)
+            };
+            scale(&mut runner, amount, offset);
+            bind_slot(&mut runner);
+            assert_plays(&press(&mut runner, TILE), 1, velocity, &what);
+            let volume = runner.instruments[0].volume;
+            assert_eq!(volume, slot_volume(velocity), "{what}: the Slot");
+            release(&mut runner, TILE);
+            if looper {
+                assert_plays(&steps(&mut runner, 4), 1, velocity, &what);
+            }
+        }
+    }
 }
 
-/// Tiles of one step on one key play it once, at the loudest of their levels.
+/// Sequencer tiles of one step on one key, at Low, High and Med, play it once, at the loudest of
+/// their levels.
 #[test]
 fn tiles_merged_on_one_key_play_the_loudest() {
-    let mut runner = keys_layers(true);
-    runner.layers[0].link.x.pitch_steps = 0;
-    scale(&mut runner, 50, 20);
-    let events: Vec<MusicalEvent> =
-        ons_at(&mut runner, &[((2, 3), 40), ((5, 3), 100), ((6, 3), 60)]);
-    let loudest = IntensityScale {
-        amount_pct: 50,
-        offset: 20,
+    for (amount, offset, velocity) in [
+        (100, 0, Some(127)),
+        (50, 20, Some(84)),
+        (100, -60, Some(67)),
+        (0, 30, Some(30)),
+        (100, -127, None),
+    ] {
+        let mut runner = sequencer(96);
+        runner.rebuild_menu();
+        set_low_med_high(&mut runner);
+        for (x, turn) in [(2, -1), (5, 1), (6, 0)] {
+            grid_tap(&mut runner, x, TILE.1);
+            if turn != 0 {
+                press(&mut runner, (x, TILE.1));
+                turn_main(&mut runner, turn);
+                release(&mut runner, (x, TILE.1));
+            }
+        }
+        runner.layers[0].link.x.pitch_steps = 0;
+        scale(&mut runner, amount, offset);
+        bind_slot(&mut runner);
+        let velocities = velocity.into_iter().collect::<Vec<_>>();
+        assert_eq!(steps(&mut runner, 1), velocities, "{amount} %, {offset}");
+        let volume = runner.instruments[0].volume;
+        assert_eq!(
+            volume,
+            slot_volume(velocity),
+            "{amount} %, {offset}: the Slot"
+        );
     }
-    .level(100);
-    assert_eq!(velocities(&events), [loudest]);
 }
