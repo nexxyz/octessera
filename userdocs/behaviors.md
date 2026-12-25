@@ -139,7 +139,7 @@ otherwise it waits politely for the scan.
 | `maze growth` | Geometry | Maze corridors carve, walkers wander them, and old passages sometimes crumble back to wall. |
 | `shapes` | Geometry | Rings, disks, diamonds, crosses or x's grow out from a tile; crossing outlines cancel out, while disks just relight. |
 | `coral` | Growth | Competing colonies grow along exposed edges, leave skeletons and break off in chunks. A press plants colony A, B, or clears the tile, in turn. |
-| `cracks` | Growth | Crack tips crawl through stressed glass until the pane shatters and clears. |
+| `cracks` | Growth | Crack tips crawl through stressed glass until the pane shatters and clears. The more stress a tile broke under, the harder the snap. |
 | `crystal growth` | Growth | Icy clusters spreading by cross, diagonal or snowflake symmetry. Press to seed or refresh. |
 | `dla` | Growth | Diffusion-limited aggregation. Slow-growing clusters; more sculpture than step sequencer. |
 | `physarum` | Growth | Slime agents sniff trails and food, leaving evaporating paths. A press puts food on a tile, or takes it away. |

@@ -7,8 +7,10 @@ use crate::behaviors::native_impl::config_items::{action_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::activate_tiles;
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
 use crate::behaviors::native_impl::state_codec::{array_items, capped_field, field};
+use crate::behaviors::native_impl::tile_strength::{default_intensities, strength_intensity};
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, offset_tile, surrounding_tiles, GRID_HEIGHT, GRID_WIDTH};
+use crate::DEFAULT_TILE_INTENSITY;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -23,6 +25,9 @@ const STRESS_VISIBLE: u8 = 64;
 const RELIEF_PCT: u8 = 8;
 /// A hazy tile breaks with a chance of its stress above the haze level in this many.
 const BREAK_ODDS: u64 = 2048;
+/// The stress a tile plays loudest at when it breaks, and what even an unstressed one adds.
+const FULL_STRESS: f32 = 128.0;
+const BRITTLENESS: f32 = 64.0;
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CracksState {
@@ -34,6 +39,9 @@ pub struct CracksState {
     pub tick_counter: u64,
     #[serde(rename = "triggerTypes", skip_serializing)]
     pub trigger_types: Vec<TileTriggerType>,
+    /// How hard each broken tile gave way, by the stress it broke under.
+    #[serde(skip, default = "default_intensities")]
+    pub intensities: [u8; TILE_COUNT],
     #[serde(rename = "stressPct")]
     pub stress_pct: u8,
     #[serde(rename = "branchPct")]
@@ -86,6 +94,7 @@ impl BehaviorWorld for CracksState {
             }
             _ => return state,
         };
+        record_breaks(&mut state, &ps, &forced);
         state.trigger_types = triggers(&pc, &ps, &state.tiles, &state.stress, &forced);
         state
     }
@@ -100,7 +109,8 @@ impl BehaviorWorld for CracksState {
                 .iter()
                 .any(|v| *v);
             if !state.pending_shatter {
-                impact(&mut state, GRID_WIDTH / 2, GRID_HEIGHT / 2);
+                let struck = impact(&mut state, GRID_WIDTH / 2, GRID_HEIGHT / 2);
+                record_breaks(&mut state, &[0; TILE_COUNT], &struck);
             }
             state.trigger_types = triggers(&pc, &ps, &state.tiles, &state.stress, &[]);
             return state;
@@ -168,6 +178,7 @@ impl BehaviorWorld for CracksState {
                 forced.push(i);
             }
         }
+        record_breaks(&mut state, &ps, &forced);
         let cracks = crack_count(&state);
         let threshold = usize::from(state.shatter_threshold);
         if cracks >= threshold || cracks * 4 >= threshold * 3 && connects_edges(&state) {
@@ -188,7 +199,7 @@ impl BehaviorWorld for CracksState {
             },
             trigger_types: Some(state.trigger_types.clone()),
             tile_colors: None,
-            tile_intensities: None,
+            tile_intensities: Some(state.intensities),
         }
     }
 
@@ -229,6 +240,7 @@ fn from_config(v: &Value) -> CracksState {
             .unwrap_or(false),
         tick_counter: 0,
         trigger_types: Vec::new(),
+        intensities: default_intensities(),
         stress_pct: capped_field(v, "stressPct", 20, 100),
         branch_pct: capped_field(v, "branchPct", 18, 100),
         propagation_pct: capped_field(v, "propagationPct", 100, 100),
@@ -265,9 +277,17 @@ fn impact(s: &mut CracksState, x: usize, y: usize) -> Vec<usize> {
     }
     vec![idx]
 }
+/// Sets the intensity of each `broken` tile by its stress, `before` the step or added in it.
+fn record_breaks(s: &mut CracksState, before: &[u8], broken: &[usize]) {
+    for &i in broken {
+        let stress = f32::from(before[i].max(s.stress[i]));
+        s.intensities[i] = strength_intensity(stress + BRITTLENESS, FULL_STRESS + BRITTLENESS);
+    }
+}
 fn replace(s: &mut CracksState) {
     s.tiles.fill(CLEAR);
-    s.stress.fill(0)
+    s.stress.fill(0);
+    s.intensities = default_intensities();
 }
 /// Clears a scattered share of the pane each tick, and all of it within four ticks.
 fn dissolve_pane(s: &mut CracksState) {
@@ -275,6 +295,7 @@ fn dissolve_pane(s: &mut CracksState) {
         if hash(s.tick_counter / 4, i) % 4 <= s.tick_counter % 4 {
             s.tiles[i] = CLEAR;
             s.stress[i] = 0;
+            s.intensities[i] = DEFAULT_TILE_INTENSITY;
         } else if s.tiles[i] <= STRESS {
             s.stress[i] = s.stress[i].saturating_sub(64);
             if s.stress[i] < STRESS_VISIBLE {

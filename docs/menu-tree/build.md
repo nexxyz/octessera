@@ -352,6 +352,7 @@ A grid press flips its tile and keeps the flip as an edit on top of what the pat
 | cracks | Shatter Threshold: [1..64] | number, step 1 (default 24); a crack joining opposite edges shatters the pane once it has three quarters of this many crack tiles |
 | cracks | !Impact | action |
 | cracks | !New Pane | action; clears every crack and the stress, and a new crack starts somewhere on the next step (Build `Reset` strikes a fresh pane in the middle) |
+| cracks | *(tile intensity)* | the stress the tile broke under; haze and the first crack of a fresh world 96. A patch does not save it: cracks in a loaded patch are at 96, on a Hold or a scan, until the pane clears |
 | crystal_growth | Growth Chance: [0..100] | number, step 1 (default 45) |
 | crystal_growth | Interval: [0..64] | number, step 1 (default 16; 0 disables scheduled seeding) |
 | crystal_growth | Step: [0..63] | number, step 1 (default 0) |

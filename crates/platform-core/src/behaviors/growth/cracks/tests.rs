@@ -337,3 +337,30 @@ fn a_pane_built_from_edited_settings_starts_from_the_center_impact() {
     assert_eq!(edited.tiles, fresh.tiles);
     assert_eq!(edited.tiles[grid_index(0, 0)], CLEAR);
 }
+
+#[test]
+fn a_tile_that_breaks_under_more_stress_plays_louder() {
+    let played = [10, 60, 120].map(|stress| {
+        let pane = serde_json::json!({
+            "tiles": [TIP], "stress": [0, stress], "stressPct": 0, "branchPct": 0,
+        });
+        let state = CracksState::restore(pane).unwrap();
+        let state = CracksState::on_tick(state, &mut BehaviorContext::new());
+        CracksState::render_model(&state).tile_intensity(1, 0)
+    });
+    assert_eq!(played, [77, 98, 124]);
+}
+
+#[test]
+fn a_new_pane_plays_its_first_crack_by_its_own_stress() {
+    let center = grid_index(GRID_WIDTH / 2, GRID_HEIGHT / 2);
+    let mut stress = vec![0; TILE_COUNT];
+    stress[center] = 255;
+    let pane = serde_json::json!({ "tiles": vec![CRACK; TILE_COUNT], "stress": stress, "pendingShatter": true });
+    let mut state = CracksState::restore(pane).unwrap();
+    while state.pending_shatter {
+        state = CracksState::on_tick(state, &mut BehaviorContext::new());
+    }
+    let model = CracksState::render_model(&state);
+    assert_eq!(model.tile_intensity(GRID_WIDTH / 2, GRID_HEIGHT / 2), 113);
+}

@@ -600,25 +600,25 @@ wave triggerTypes wrong kind: 1ee2fabd
 wave velocity: 3eec6a6d
 wave velocity wrong kind: b2fe4b48
 
-cracks base: 31359bb3
-cracks branchPct: 916682a2
-cracks branchPct wrong kind: 2d97c786
-cracks mode: 1f1df9f6
-cracks mode wrong kind: c6d539e6
-cracks pendingShatter: b0bb18b0
-cracks pendingShatter wrong kind: c1e335ec
-cracks propagationPct: b6e3370b
-cracks propagationPct wrong kind: 2d97c786
-cracks shatterThreshold: f6ddb1e5
-cracks shatterThreshold wrong kind: 2d97c786
-cracks stress: dd8e934b
-cracks stress wrong kind: 932d83e9
-cracks stressPct: 61a9b49b
-cracks stressPct wrong kind: 2d97c786
-cracks tiles: a330188d
-cracks tiles wrong kind: 36b23fb8
-cracks triggerTypes: 39ba79e3
-cracks triggerTypes wrong kind: 23083a49
+cracks base: 096f8e7a
+cracks branchPct: f9eaca03
+cracks branchPct wrong kind: b85623b0
+cracks mode: b9e9ce47
+cracks mode wrong kind: fd9af7cf
+cracks pendingShatter: 0970e202
+cracks pendingShatter wrong kind: 0c115c30
+cracks propagationPct: f4a9d633
+cracks propagationPct wrong kind: b85623b0
+cracks shatterThreshold: 40de6474
+cracks shatterThreshold wrong kind: b85623b0
+cracks stress: 90dd360d
+cracks stress wrong kind: 67855297
+cracks stressPct: dc329ab3
+cracks stressPct wrong kind: b85623b0
+cracks tiles: 3138d1cc
+cracks tiles wrong kind: 2d2df3a4
+cracks triggerTypes: 1072e069
+cracks triggerTypes wrong kind: 53c6807b
 
 coral base: f49d67a4
 coral ages: 1c1a07cc
