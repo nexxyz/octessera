@@ -129,13 +129,21 @@ pub struct BehaviorRenderModel {
     pub tile_intensities: Option<[u8; GRID_WIDTH * GRID_HEIGHT]>,
 }
 
+/// The intensity a tile plays at when its behavior gives it none: the velocity every step played
+/// at before tiles had an intensity.
+pub const DEFAULT_TILE_INTENSITY: u8 = 96;
+
+pub(crate) fn default_tile_intensity() -> u8 {
+    DEFAULT_TILE_INTENSITY
+}
+
 impl BehaviorRenderModel {
     /// The intensity tile `(x, y)` plays at now.
     pub fn tile_intensity(&self, x: usize, y: usize) -> u8 {
         self.tile_intensities
             .as_ref()
             .and_then(|intensities| intensities.get(crate::grid::grid_index(x, y)).copied())
-            .unwrap_or(crate::interpretation::DEFAULT_TILE_INTENSITY)
+            .unwrap_or(DEFAULT_TILE_INTENSITY)
     }
 }
 

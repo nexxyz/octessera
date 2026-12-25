@@ -1,3 +1,4 @@
+use crate::behavior::{default_tile_intensity, DEFAULT_TILE_INTENSITY};
 use crate::behavior::{
     ActionAnswer, BehaviorConfigItem, BehaviorContext, BehaviorRenderModel, DeviceInput,
     GridInteraction, StepPhase, TileTriggerType,
@@ -7,7 +8,6 @@ use crate::behaviors::native_impl::grid_transitions::{trigger_types_from_tiles, 
 use crate::behaviors::native_impl::state_codec::{array_items, field, number_field, text_field};
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
-use crate::interpretation::{default_tile_intensity, DEFAULT_TILE_INTENSITY};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 

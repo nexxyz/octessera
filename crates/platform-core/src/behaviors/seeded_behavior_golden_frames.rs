@@ -16,9 +16,10 @@ use crate::behavior_random::{stream_seed, LayerRandom, RandomSeed, RANDOM_DOMAIN
 use crate::grid::GRID_WIDTH;
 use crate::interpretation::{
     AxisStrategy, InterpretationEventProfile, InterpretationProfile, InterpretationStateProfile,
-    TickStrategy, TileTriggerIntent, DEFAULT_TILE_INTENSITY,
+    TickStrategy, TileTriggerIntent,
 };
 use crate::mapping::{default_mapping_config, TriggerAction};
+use crate::DEFAULT_TILE_INTENSITY;
 use crate::{MusicalEvent, NativeLayerEngine, NativeLayerEngineConfig};
 use cases::{base_of, cases, Case, Detail};
 use serde_json::Value;

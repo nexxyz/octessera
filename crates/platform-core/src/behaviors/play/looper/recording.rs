@@ -6,8 +6,8 @@ use super::{
     MAX_EVENTS_PER_STEP, SKIP_ONCE_SLOTS,
 };
 use crate::behavior::StepPhase;
+use crate::behavior::DEFAULT_TILE_INTENSITY;
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
-use crate::interpretation::DEFAULT_TILE_INTENSITY;
 
 /// Records a press of `tile` at intensity `press`, or with None its release, played somewhere
 /// else, such as on a MIDI keyboard, while overdubbing, at the same step a grid press would land

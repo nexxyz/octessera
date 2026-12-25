@@ -81,10 +81,6 @@ impl InterpretationProfile {
     }
 }
 
-/// The intensity a tile plays at when its behavior gives it none: the velocity every step played
-/// at before tiles had an intensity.
-pub const DEFAULT_TILE_INTENSITY: u8 = 96;
-
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct TileTriggerIntent {
     pub x: usize,
@@ -92,12 +88,8 @@ pub struct TileTriggerIntent {
     pub kind: TileTriggerKind,
     pub degree: i32,
     /// How hard the tile plays, 0..127: its behavior's intensity for it when the event was made.
-    #[serde(default = "default_tile_intensity")]
+    #[serde(default = "crate::behavior::default_tile_intensity")]
     pub intensity: u8,
-}
-
-pub(crate) fn default_tile_intensity() -> u8 {
-    DEFAULT_TILE_INTENSITY
 }
 
 /// What a direct step plays going from `previous` to `next`: the behavior's own trigger markers

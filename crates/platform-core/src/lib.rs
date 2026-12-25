@@ -17,7 +17,7 @@ mod wire_name_enum;
 pub use behavior::{
     ActionAnswer, BehaviorActionInput, BehaviorConfigItem, BehaviorConfigItemType, BehaviorContext,
     BehaviorRenderModel, BehaviorRenderPalette, DeviceInput, GridInteraction, StepPhase,
-    TileTriggerType,
+    TileTriggerType, DEFAULT_TILE_INTENSITY,
 };
 pub use behavior_random::{
     entropy_seed, stream_seed, RandomSeed, RANDOM_DOMAIN_BUILD, RANDOM_DOMAIN_LINK,
@@ -37,7 +37,6 @@ pub use grid::{
 pub use interpretation::{
     AxisStrategy, GridSnapshot, InterpretationEventProfile, InterpretationProfile,
     InterpretationStateProfile, TickStrategy, TileTriggerIntent, TileTriggerKind,
-    DEFAULT_TILE_INTENSITY,
 };
 pub use mapping::{
     default_mapping_config, map_intents_to_musical_events, IntensityScale, MappingConfig,
