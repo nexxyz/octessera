@@ -366,8 +366,9 @@ Live Show Mode > End, MIDI port rows, and Bluetooth rows run without confirmatio
   plugged back in within that second needs its port picked again. The key's layer, while its Looper overdubs, records the note as a press and release of
   the lowest-index tile its current Link mapping plays as that note (after Play Transpose), when
   the key sounds; a Drum, Sampler or MIDI Drum slot uses its lowest-index tile stamped with the voice, sample
-  slot or note the key played, and records a drum hit's release at once. The press lands on the step a
-  grid press would ([build.md](build.md#behavior-notes), looper): the nearest step while playing, the
+  slot or note the key played. The release is recorded at the key-up, on a Drum too, so the loop
+  holds the tile as long as the key was held; whether that cuts a drum hit is the slot's Note Off.
+  The press lands on the step a grid press would ([build.md](build.md#behavior-notes), looper): the nearest step while playing, the
   playhead's step while stopped, and a release in its press's step moves one step later.
   A note no tile plays still sounds but is not recorded. The Looper keeps the tile and
   the key's velocity, as the tile's intensity, not the note: replay plays it through the layer's

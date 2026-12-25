@@ -111,9 +111,9 @@ fn a_drum_slot_records_its_lowest_tile_stamped_with_the_voice() {
         runner.layers[0].engine.serialized_state().unwrap()["steps"],
         json!([
             [{ "tile": 6, "kind": "press", "intensity": 100 }],
-            [{ "tile": 6, "kind": "release" }],
+            [],
         ]),
-        "a drum hit records its press and release at once"
+        "its release waits for the key-up"
     );
 }
 

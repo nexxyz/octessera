@@ -129,7 +129,9 @@ on the tile its Link would play that note from. Drum, Sampler and MIDI Drum
 slots use a tile stamped with the voice, sample or note you hit. A key no tile
 can play still sounds; it just isn't recorded.
 
-The Looper keeps the tile and how hard you hit the key, not the note. On replay
+The Looper keeps the tile, how long you held the key and how hard you hit it,
+not the note. That goes for drums too: a hit still rings out on its own, unless
+the slot's **Note Off** is on `cut`, and then the loop cuts it where you let go. On replay
 the tile goes through the layer's Link as it is then, so a chord note set or
 an Arp turns one key into a chord or arpeggio, and a new scale moves the
 recording to new notes. Handy, or a happy accident, depending on the day. See

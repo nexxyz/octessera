@@ -35,6 +35,7 @@ pub(crate) fn pulse_step(runner: &mut NativeRunner) {
 
 mod factory_groove;
 mod finger_up;
+mod held_drum_key;
 mod held_keyboard_key;
 mod length_edit;
 mod loop_place;

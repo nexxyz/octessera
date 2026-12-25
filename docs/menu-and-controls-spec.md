@@ -708,7 +708,7 @@ change; only the distance per detent does.
   key-up. The key's layer, while its Looper
   overdubs, records the note as a press and release of the lowest-index tile
   its current mapping plays as that note (for Drum, Sampler and MIDI Drum slots: stamped with that voice,
-  sample slot or note), with its velocity as the press's intensity, on the step a grid press would land on (see Input events below); notes no tile plays are not recorded. Off ignores incoming notes; CC In and Learn are unaffected either way. Full rules:
+  sample slot or note), as long as the key is held, with its velocity as the press's intensity, on the step a grid press would land on (see Input events below); notes no tile plays are not recorded. Off ignores incoming notes; CC In and Learn are unaffected either way. Full rules:
   [menu-tree/system.md](menu-tree/system.md#midi).
 - Keyboard pitch bend and sustain. Pitch bend, channel pressure and poly pressure from MIDI In
   reach the runtime like Control Changes, the latest per channel and controller each tick. A pitch

@@ -172,13 +172,6 @@ impl NativeRunner {
         let (recorded_tile, waiting) = self.record_keyboard_press(layer, tile, note.velocity)?;
         let mut played = self.take_layer_drain(layer);
         let release = KeyEvent::release(slot, note.note, sound.pad_voice());
-        // A drum key records as a tap: the Looper has its press and release at once.
-        let recorded_tile = if kind == InstrumentType::Drum {
-            self.record_keyboard_release(layer, recorded_tile);
-            None
-        } else {
-            recorded_tile
-        };
         self.keyboard_notes.push(HeldKeyboardNote {
             layer: note.channel,
             note: note.note,
