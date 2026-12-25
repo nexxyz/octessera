@@ -160,7 +160,7 @@ usual *Shift* row and *Shift* + *Fn* column tricks. *Back* finishes.
 
 A stamped tile sends its note and velocity on the slot's **Channel** (10, the
 usual drum channel, unless you change it) and lets go after **Gate**. Link's
-stamp levels, X/Y Velocity and Vel Scale nudge that velocity just as they do
+Intensity, X/Y Velocity and Vel Scale nudge that velocity just as they do
 a MIDI Inst.'s. Turn
 Gate all the way down, past 10 ms, to `Off` for drum boxes that would rather
 not hear note-offs, or set **Gate Mode** to `note` and the Gate becomes a note

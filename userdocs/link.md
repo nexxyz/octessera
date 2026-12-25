@@ -131,13 +131,15 @@ Chord Tones sets are lovely on busy layers. Everything that sounds belongs to
 one chord, so even chaos sounds like it meant it.
 
 Want a tile to play one particular note, scale or no scale? Switch **Mode**
-from `Scale` to `Stamp`, pick a **Tile Note** and a **Tile Level**, open
-**Assign** and press tiles to stamp that note on them (stamping works
+from `Scale` to `Stamp`, pick a **Tile Note**, open **Assign**
+and press tiles to stamp that note on them (stamping works
 [the same everywhere](controls-cheat-sheet.md#assignment-modes)). Only stamped
 tiles sing; the behavior keeps bubbling over the whole grid, but the rest stay
 quiet. Lay a bass riff exactly where a `bounce` ball lands, or a few drum
 notes on a melodic synth. Switching back to `Scale` finds your old settings
-where you left them. On a scanning layer with `poly` Lanes, stamp each lane
+where you left them. (Looking for Tile Level and Vel Levels? They moved out;
+[some tiles louder than others](#some-tiles-louder-than-others) shows their
+nicer replacement.) On a scanning layer with `poly` Lanes, stamp each lane
 whole with one note, or a held note can ring on.
 
 ### X and Y: position steers the sound
@@ -190,7 +192,25 @@ Looper remembers it.
 Turn Offset far enough down and a tile's intensity hits 0. That works the way
 MIDI does it: a note-on at velocity 0 is a note-off, so the tile plays nothing,
 and if its own note is still ringing (a Hold repeat, say) it ends that one. Handy for thinning a layer out with one
-knob. A stamped **Tile Level** still wins over intensity for its tile.
+knob.
+
+#### Some tiles louder than others
+
+Want accents and ghost notes? Give the tiles different intensities where the
+pattern lives, and Link does the rest without any setting up:
+
+- **You decide, tile by tile:** on a `sequencer` layer set
+  `Build > Lx > Levels` to `low/med/high`, then hold a tile and turn *Main*.
+  Low lights green, Med yellow, High magenta, and the **Low**, **Med** and
+  **High** rows say how hard each one hits. More in
+  [Behaviors](behaviors.md#full-behavior-catalog).
+- **Your fingers decide:** a MIDI keyboard on Notes In plays as hard as you do.
+- **All at once, live:** put the layer's **Amount** or **Offset** on an Aux
+  encoder and lean on it when the chorus comes.
+
+A Drum or Sampler also keeps its own **Tile Level**, so the hats can sit below
+the kick whatever the layer is up to; see
+[Drum and Sampler tiles are stamps](sound.md#drum-and-sampler-tiles-are-stamps).
 
 ### Delay Stamps: a little echo, tile by tile
 

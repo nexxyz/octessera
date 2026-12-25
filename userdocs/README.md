@@ -111,6 +111,6 @@ other gear, record, bring your own sounds or take the thing on stage.
 | Main, Aux | *Main* is the big knob that moves through menus. *Aux 1* to *3* are the three smaller ones; each turn and click does whatever is bound to it on that page. |
 | Bus | One of four shared FX chains (B1 to B4). Any instrument routed to it goes through its three slots. |
 | Duck | An effect that turns its bus down whenever another sound gets loud: the pumping trick. |
-| Stamp | Something written onto one tile that the tile then always uses: a Drum voice or Sampler sample, a MIDI Drum note, a Note stamp (Tile Note and Tile Level), or one of the four Delay Stamps. |
+| Stamp | Something written onto one tile that the tile then always uses: a Drum voice or Sampler sample, a MIDI Drum note, a Note stamp (Tile Note), or one of the four Delay Stamps. |
 | Toast | A short message that pops up on the screen for a moment. |
 | Detent | One click of a knob as you turn it. |

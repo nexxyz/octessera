@@ -67,7 +67,7 @@ column.
 | Trigger probability map | `Link > Lx > Trigger Prob. > Assign` | Cycles the tile through zero, low, high and full (dark, green, yellow, magenta). |
 | Delay Stamps | `Link > Lx > Delay Stamps > Assign` | Cycles the tile through no stamp and stamps 1 to 4 (dark, blue, magenta, yellow, green). |
 | Arp pattern | `Link > Lx > Arp > Pattern > Assign` (Mode `custom`) | A column per step, a row per degree up from the held key at the bottom. A tap steps the step through note, +octave, -1, both and rest (green, blue, yellow, magenta, dark); another row moves it; *Shift* + tap sets every step. The step playing shows white. |
-| Note stamps | `Link > Lx > Note Mapping > Assign` (Mode `Stamp`) | Stamps Tile Note and Tile Level. Tiles with the current note light green, yellow and magenta for Low, Medium and High, gray for Base; other notes dim gray. |
+| Note stamps | `Link > Lx > Note Mapping > Assign` (Mode `Stamp`) | Stamps Tile Note. Tiles with the current note light gray, other notes dim gray. For louder and softer tiles, see [Intensity](link.md#some-tiles-louder-than-others). |
 | Play FX assignment | `Play > FX > Assign` | Stores the current momentary effect on the tile, then lets go. |
 | Faders Tile Map | `Play > Faders > Tile Map > Assign` | Stores the Tile Map on one action-column tile, then lets go; another column keeps it waiting. |
 
