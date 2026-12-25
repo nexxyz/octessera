@@ -60,7 +60,8 @@ impl Run {
     /// but missing from its instrument's pool, unless a Retrig copy of it still waits to bring it
     /// back or a drain waits to forget it, or the pool let it go for a reason of its own since it
     /// was last seen there: a release naming it (any Off of a key ends it), a restamp of exactly
-    /// its pad, or a press that played nothing.
+    /// its pad, or a press that played nothing. A tile's own press of the key does not bring the
+    /// live key back.
     pub(super) fn check_live_keys_pooled(&mut self, at: &str) {
         for (layer, pools) in self.runner.link_arp.pools.iter_mut().enumerate() {
             for (slot, pool) in pools.iter_mut().enumerate() {
@@ -80,7 +81,7 @@ impl Run {
                     && pad.is_none_or(|pad| press.sound.pad() == Some(pad))
             }
         };
-        let mut pooled_keys = Vec::new();
+        let mut returned_keys = Vec::new();
         for (layer, releases) in runner.live_key_releases() {
             let link = &runner.layers[layer];
             if link.link.arp.mode == ArpMode::None || link.pending_drain.is_some() {
@@ -94,12 +95,16 @@ impl Run {
                     continue;
                 };
                 let key = (layer, slot, pitch, pad);
-                let pooled = runner.link_arp.pools[layer][usize::from(slot)]
+                let mut pooled = runner.link_arp.pools[layer][usize::from(slot)]
                     .keys
                     .iter()
-                    .any(|pooled| names(slot, pitch, pad)(&pooled.press));
-                if pooled {
-                    pooled_keys.push(key);
+                    .map(|pooled| &pooled.press)
+                    .filter(|press| names(slot, pitch, pad)(press))
+                    .peekable();
+                if pooled.peek().is_some() {
+                    if pooled.any(|press| press.live || press.keyboard.is_some()) {
+                        returned_keys.push(key);
+                    }
                     continue;
                 }
                 let coming = runner.delayed_link_events[layer]
@@ -117,7 +122,7 @@ impl Run {
                 );
             }
         }
-        for (layer, slot, pitch, pad) in pooled_keys {
+        for (layer, slot, pitch, pad) in returned_keys {
             self.arp_let_go.remove(&(layer, slot, pitch, pad));
             self.arp_let_go.remove(&(layer, slot, pitch, None));
             self.arp_restamped.remove(&(layer, slot, pitch, pad));
