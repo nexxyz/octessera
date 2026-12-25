@@ -134,7 +134,7 @@ otherwise it waits politely for the scan.
 | `raindrops` | Fields | Drops and ripples. Great for sparse starts that bloom into motion. Ripples play softer the wider they get. |
 | `reaction diffusion` | Fields | Two chemicals chasing each other into spots and edges. Seed it and let it brew. |
 | `rivers` | Fields | Rain falls, water finds downhill paths, and the terrain slowly erodes. A press pours water on its tile. Deep water plays harder than a trickle. |
-| `wave` | Fields | A vibrating membrane: impulses travel, reflect at the edges and fade. |
+| `wave` | Fields | A vibrating membrane: impulses travel, reflect at the edges and fade. The wider the swing, the harder the note. |
 | `fractal explorer` | Geometry | A drifting Mandelbrot/Julia explorer that turns changes in detail into accents. |
 | `maze growth` | Geometry | Maze corridors carve, walkers wander them, and old passages sometimes crumble back to wall. |
 | `shapes` | Geometry | Rings, disks, diamonds, crosses or x's grow out from a tile; crossing outlines cancel out, while disks just relight. |

@@ -8,6 +8,7 @@ use crate::behaviors::native_impl::grid_transitions::{
     activate_tiles, level_trigger_types, PlayedTiles,
 };
 use crate::behaviors::native_impl::state_codec::{array_items, capped_field};
+use crate::behaviors::native_impl::tile_strength::lit_levels;
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, offset_tile, CARDINAL_OFFSETS, GRID_HEIGHT, GRID_WIDTH};
 use rand::Rng;
@@ -17,6 +18,8 @@ use serde_json::Value;
 const THRESHOLD: i16 = 48;
 const VISIBLE: i16 = 12;
 const CLAMP: i16 = 127;
+/// The swing that plays loudest.
+const FULL_SWING: u8 = 112;
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct WaveState {
@@ -68,7 +71,7 @@ impl BehaviorWorld for WaveState {
         input: DeviceInput,
         _context: &mut BehaviorContext,
     ) -> WaveState {
-        let lit_before = WaveState::render_model(&state).tiles;
+        let lit_before = lit(&state.displacement);
         let previous = state.displacement.clone();
         let forced = match input {
             DeviceInput::GridPress { x, y } if x < GRID_WIDTH && y < GRID_HEIGHT => {
@@ -91,7 +94,7 @@ impl BehaviorWorld for WaveState {
     }
 
     fn on_tick(mut state: WaveState, _context: &mut BehaviorContext) -> WaveState {
-        let lit_start = WaveState::render_model(&state).tiles;
+        let lit_start = lit(&state.displacement);
         let previous = state.displacement.clone();
         let mut next_displacement = state.displacement.clone();
         let mut next_velocity = state.velocity.clone();
@@ -122,7 +125,7 @@ impl BehaviorWorld for WaveState {
         };
         state.tick_counter = state.tick_counter.wrapping_add(1);
         state.trigger_types = triggers(&previous, &state.displacement, &forced);
-        let lit_next = WaveState::render_model(&state).tiles;
+        let lit_next = lit(&state.displacement);
         state
             .played
             .pair(&mut state.trigger_types, &lit_start, &lit_next);
@@ -130,12 +133,10 @@ impl BehaviorWorld for WaveState {
     }
 
     fn render_model(state: &WaveState) -> BehaviorRenderModel {
+        let swings = state.displacement.iter().map(|v| v.unsigned_abs() as u8);
+        let (tiles, intensities) = lit_levels(swings, VISIBLE as u8, FULL_SWING);
         BehaviorRenderModel {
-            tiles: state
-                .displacement
-                .iter()
-                .map(|value| value.abs() >= VISIBLE)
-                .collect(),
+            tiles,
             palette: crate::BehaviorRenderPalette {
                 active: [180, 240, 255],
                 inactive: crate::palette::BLACK,
@@ -143,7 +144,7 @@ impl BehaviorWorld for WaveState {
             },
             trigger_types: Some(state.trigger_types.clone()),
             tile_colors: None,
-            tile_intensities: None,
+            tile_intensities: Some(intensities),
         }
     }
 
@@ -174,6 +175,10 @@ impl BehaviorWorld for WaveState {
     fn reset_transport_phase(state: &mut Self) {
         state.tick_counter = 0;
     }
+}
+
+fn lit(displacement: &[i16]) -> Vec<bool> {
+    displacement.iter().map(|v| v.abs() >= VISIBLE).collect()
 }
 
 /// Strikes a random tile that shows no swing and showed none when the tick began, so the impulse

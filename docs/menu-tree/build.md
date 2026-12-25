@@ -332,6 +332,7 @@ A grid press flips its tile and keeps the flip as an edit on top of what the pat
 | wave | Interval: [0..64] | number, step 1 (default 4; 0 disables scheduled impulses) |
 | wave | Step: [0..63] | number, step 1 (default 3) |
 | wave | !Drop Impulse | action |
+| wave | *(tile intensity)* | how far the membrane swings there, up or down |
 | raindrops | Interval: [0..20] | number, step 1 (default 3; 0 disables automatic drops) |
 | raindrops | Step: [0..63] | number, step 1 (default 0) |
 | raindrops | Splash Radius: [0..12] | number, step 1 (default 6) |

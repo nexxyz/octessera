@@ -251,3 +251,12 @@ fn every_activate_lights_its_tile_and_every_sounding_tile_going_dark_plays_its_o
         }
     }
 }
+
+#[test]
+fn a_wider_swing_plays_louder() {
+    let mut displacement = vec![0; TILE_COUNT];
+    (displacement[0], displacement[1]) = (20, -100);
+    let state = WaveState::restore(serde_json::json!({ "displacement": displacement })).unwrap();
+    let model = WaveState::render_model(&state);
+    assert_eq!([0, 1].map(|x| model.tile_intensity(x, 0)), [60, 118]);
+}
