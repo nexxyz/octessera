@@ -56,7 +56,6 @@ pub struct DeviceIoConfig {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct UsbSettings {
     data_role: UsbDataRole,
-    #[serde(default)]
     midi_out_enabled: bool,
 }
 
@@ -68,7 +67,11 @@ impl DeviceIoConfig {
                 .ok_or_else(|| format!("runtimeConfig.{key} is required"))
         };
         let audio_outputs = AudioOutputSet::decode(setting("audioOutputs")?)?;
-        let usb = UsbSettings::deserialize(setting("usb")?)
+        let usb = setting("usb")?;
+        if !usb.is_object() {
+            return Err("runtimeConfig.usb must be an object".into());
+        }
+        let usb = UsbSettings::deserialize(usb)
             .map_err(|error| format!("runtimeConfig.usb is invalid: {error}"))?;
         usb.data_role
             .check_free(audio_outputs.usb(), usb.midi_out_enabled)?;

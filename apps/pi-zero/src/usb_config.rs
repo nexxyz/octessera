@@ -324,24 +324,24 @@ mod tests {
     }
 
     #[test]
-    fn a_missing_usb_midi_switch_is_off() {
-        let config = parse_usb_runtime_config(&serde_json::json!({
-            "runtimeConfig": {
-                "audioOutputs": { "dac": true, "usb": false, "hdmi": false },
-                "usb": { "dataRole": "gadget" }
-            }
-        }))
-        .unwrap();
-        assert!(!config.midi_out_enabled);
-    }
-
-    #[test]
     fn rejects_missing_or_unknown_usb_fields() {
         for payload in [
             serde_json::json!({
                 "runtimeConfig": {
                     "audioOutputs": { "dac": true, "usb": false, "hdmi": false },
                     "usb": { "midiOutEnabled": false }
+                }
+            }),
+            serde_json::json!({
+                "runtimeConfig": {
+                    "audioOutputs": { "dac": true, "usb": false, "hdmi": false },
+                    "usb": { "dataRole": "gadget" }
+                }
+            }),
+            serde_json::json!({
+                "runtimeConfig": {
+                    "audioOutputs": { "dac": true, "usb": false, "hdmi": false },
+                    "usb": ["gadget", false]
                 }
             }),
             serde_json::json!({
