@@ -1,4 +1,4 @@
-use super::super::fx_params::{fx_source_from_config, FxKind, FxSource};
+use super::super::fx_params::{compile_fx_bus_params, FxKind, FxSource};
 use super::super::types::{
     FxBusSlotConfig, InstrumentSlotConfig, InstrumentsConfig, MixerRoute, BUS_SLOTS_PER_BUS,
     GLOBAL_FX_SLOT_COUNT, INSTRUMENT_SLOT_COUNT,
@@ -204,9 +204,9 @@ pub(super) fn prepared_instrument_topology(
 
 pub(super) fn render_plan_fx_slot(config: &FxBusSlotConfig) -> RenderPlanFxSlot {
     let kind = FxKind::parse(config.kind_str()).unwrap_or(FxKind::None);
-    let source = kind
-        .listens_to_source()
-        .then(|| fx_source_from_config(config));
+    let source = compile_fx_bus_params(config)
+        .source()
+        .map(|(source, _)| source);
     RenderPlanFxSlot { kind, source }
 }
 

@@ -50,16 +50,13 @@ impl FxKind {
             _ => None,
         }
     }
-
-    /// Whether this FX hears another instrument or bus, picked by its Source and Source Tap.
-    pub(super) fn listens_to_source(self) -> bool {
-        matches!(self, Self::Duck)
-    }
 }
 
-/// `FxKind::listens_to_source` for a saved FX type name.
+/// Whether an FX type hears another instrument or bus, picked by its Source and Source Tap.
 pub fn fx_listens_to_source(kind: &str) -> bool {
-    FxKind::parse(kind).is_some_and(FxKind::listens_to_source)
+    compile_fx_bus_params(&FxBusSlotConfig::Kind(kind.into()))
+        .source()
+        .is_some()
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -211,7 +208,7 @@ pub(super) enum FxBusParams {
 }
 
 impl FxBusParams {
-    /// The Source and Source Tap of an FX that listens to one.
+    /// The Source and Source Tap of an FX that listens to one; the one place that says which do.
     pub(super) fn source(&self) -> Option<(FxSource, FxSourceTap)> {
         match *self {
             Self::Duck {
@@ -436,7 +433,7 @@ pub(super) fn parse_fx_source(source: &str) -> FxSource {
         .unwrap_or(FxSource::Instrument(0))
 }
 
-pub(super) fn fx_source_from_config(cfg: &FxBusSlotConfig) -> FxSource {
+fn fx_source_from_config(cfg: &FxBusSlotConfig) -> FxSource {
     let source = cfg
         .params()
         .and_then(|params| params.get("source"))
@@ -445,7 +442,7 @@ pub(super) fn fx_source_from_config(cfg: &FxBusSlotConfig) -> FxSource {
     parse_fx_source(source)
 }
 
-pub(super) fn fx_source_tap_from_config(cfg: &FxBusSlotConfig) -> FxSourceTap {
+fn fx_source_tap_from_config(cfg: &FxBusSlotConfig) -> FxSourceTap {
     match cfg
         .params()
         .and_then(|params| params.get("sourceTap"))
