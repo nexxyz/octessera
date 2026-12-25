@@ -204,6 +204,9 @@ pattern lives, and Link does the rest without any setting up:
   Low lights green, Med yellow, High magenta, and the **Low**, **Med** and
   **High** rows say how hard each one hits. More in
   [Behaviors](behaviors.md#full-behavior-catalog).
+- **The world decides:** in some worlds a fast ball or a big splash simply hits
+  harder, and you just listen. See
+  [What makes a world play louder](behaviors.md#what-makes-a-world-play-louder).
 - **Your fingers decide:** a MIDI keyboard on Notes In plays as hard as you do.
 - **All at once, live:** put the layer's **Amount** or **Offset** on an Aux
   encoder and lean on it when the chorus comes.
