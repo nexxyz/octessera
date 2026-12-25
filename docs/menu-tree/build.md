@@ -372,6 +372,14 @@ A grid press flips its tile and keeps the flip as an edit on top of what the pat
 | blockout | !Serve | action |
 | blockout | !New Wall | action |
 
+## Tile intensities
+
+A behavior whose world holds a real strength gives its tiles their own intensity from it, about 45
+to 127 and never 0 on a lit tile; the layer's [Intensity](link.md#intensity) turns it into
+velocity. A *(tile intensity)* line in the table above, which is no menu row, says what sets it.
+`sequencer` and `looper` play as set and as recorded. Every other behavior plays all its tiles
+at 96.
+
 ## Behavior notes
 
 Event semantics that the menu rows above do not show. All coordinates are lower-left world space

@@ -1,6 +1,7 @@
 //! The fine-grained world Boids, Orbit and Physarum move in: `UNIT` steps per tile.
 
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
+use crate::behaviors::native_impl::tile_strength::{loudest_on_tile, strength_intensity};
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use serde_json::Value;
 
@@ -55,6 +56,24 @@ pub(super) fn occupied_tiles(x: &[i16], y: &[i16], count: usize) -> Vec<bool> {
         occupied[world_tile(x[i], y[i])] = true;
     }
     occupied
+}
+
+/// The intensity of each tile the first `count` particles are on, by the fastest one's speed, the
+/// loudest at `full_speed`.
+pub(super) fn speed_intensities(
+    (x, y): (&[i16], &[i16]),
+    (vx, vy): (&[i16], &[i16]),
+    count: usize,
+    full_speed: f32,
+) -> [u8; TILE_COUNT] {
+    loudest_on_tile((0..count).map(|i| {
+        let (vx, vy) = (f32::from(vx[i]), f32::from(vy[i]));
+        let speed = (vx * vx + vy * vy).sqrt();
+        (
+            world_tile(x[i], y[i]),
+            strength_intensity(speed, full_speed),
+        )
+    }))
 }
 
 /// True while none of the first `count` particles has been placed yet.

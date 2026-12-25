@@ -168,10 +168,11 @@ layer makes the delay bloom.
 Every tile a behavior lights also has an **intensity**, from 0 to 127: how
 hard it means it. Link reads it whenever it makes an event (a step, a scan
 crossing, a Hold repeat, your finger on a tile) and hands it to the layer's
-**Intensity** group. Behaviors that don't have an opinion yet play every tile
-at 96, which is exactly as loud as notes always were, so nothing changes until
-something starts leaning on it. A MIDI keyboard on Notes In brings its own
-intensity: how hard you hit the key, and the Looper remembers it.
+**Intensity** group. Some worlds have
+[a strength of their own](behaviors.md#what-makes-a-world-play-louder), such as
+speed or size, and lean on it. The others play every tile at 96. A MIDI
+keyboard on Notes In brings its own intensity: how hard you hit the key, and the
+Looper remembers it.
 
 - **Amount** scales the intensity (100% leaves it alone, 200% doubles the
   accents) and **Offset** adds to it afterwards. Both are mappable, so an Aux

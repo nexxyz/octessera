@@ -154,6 +154,18 @@ otherwise it waits politely for the scan.
 | `blockout` | Games | A CPU paddle knocks the ball into a rainbow wall. Every brick it breaks flashes and plays a note on its way out, cleared rows drop new ones on top, and a press fills a gap in the wall. |
 | `pong` | Games | Two CPU paddles rally a ball, and every step of it is a note. Lower CPU Skill for shorter rallies; press an edge column to nudge that paddle, or press the court to put the ball right there and see who gets caught out. |
 
+### What makes a world play louder
+
+Some worlds don't play every note alike. Where something in there has a real
+strength, like speed, size or impact, you hear it as
+[intensity](link.md#intensity-how-hard-a-tile-plays), which is how hard the note
+is hit. The table above says which worlds do this, and what counts.
+
+The `sequencer` plays the levels you set and the `looper` what you recorded.
+Every other world plays all its tiles alike, at 96. Too lively, or not lively
+enough? The layer's Intensity **Amount** and **Offset** in Link are the place to
+argue about it.
+
 ### Looper recording
 
 The Looper records your grid presses and releases (and a

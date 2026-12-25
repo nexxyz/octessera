@@ -42,6 +42,8 @@ mod seeded_behavior_golden_frames;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
+mod tile_intensity_tests;
+#[cfg(test)]
 mod unreadable_fields_tests;
 
 pub use behavior_config::PlayStyle;

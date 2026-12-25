@@ -336,6 +336,9 @@ fn behavior_lines(index: usize, id: &str, text: &mut String) {
 fn golden_text() -> String {
     let mut text = String::new();
     for (index, id) in list_native_behavior_ids().iter().enumerate() {
+        if index > 0 {
+            text.push('\n');
+        }
         behavior_lines(index, id, &mut text);
     }
     text

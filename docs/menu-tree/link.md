@@ -353,8 +353,9 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
 ## Intensity
 
 - Every event a layer makes (a step's On, Hold or Off, a scan crossing, a live press) carries its
-  tile's intensity, 0..127, as the behavior shows it at that moment; a behavior that gives its
-  tiles none plays them all at 96. A Hold repeat reads the tile again at each step, an Arp turn
+  tile's intensity, 0..127, as the behavior shows it at that moment; a behavior that
+  [gives its tiles none](build.md#tile-intensities) plays them all at 96. A Hold repeat
+  reads the tile again at each step, an Arp turn
   and a Delay or Retrig copy keep the intensity of the event they come from, and a Notes In key
   brings its own velocity as its intensity, which the Looper that records it replays.
 - `Amount` (`layers.N.link.intensity.amountPct`) and `Offset` (`.offset`) turn it into the

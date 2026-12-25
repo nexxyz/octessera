@@ -5,6 +5,7 @@ none tiles: 80973a82
 none tiles wrong kind: 2d16ee42
 none triggerTypes: 3ade5c2b
 none triggerTypes wrong kind: 5b3f8536
+
 life base: e45de607
 life cells: 48586df7
 life cells wrong kind: d624f032
@@ -24,6 +25,7 @@ life triggerTypes: 2761b14f
 life triggerTypes wrong kind: 111f1974
 life width: 49390d15
 life width wrong kind: 7bba6066
+
 sequencer base: e7fcc0c5
 sequencer advanceSteps: adcaefef
 sequencer advanceSteps wrong kind: 3e668433
@@ -57,6 +59,7 @@ sequencer triggerTypes: 8cd4c00d
 sequencer triggerTypes wrong kind: e08d0a74
 sequencer width: 1f37e76e
 sequencer width wrong kind: 3e668433
+
 keys base: ec948c28
 keys heldTiles: 9a128f25
 keys heldTiles wrong kind: 7ff2ee12
@@ -68,6 +71,7 @@ keys tiles: 9a128f25
 keys tiles wrong kind: 7ff2ee12
 keys triggerTypes: f6113a93
 keys triggerTypes wrong kind: 5aae8a42
+
 looper base: 702f2d98
 looper lengthSteps: fae943aa
 looper lengthSteps wrong kind: d28f3ddb
@@ -78,6 +82,7 @@ looper steps wrong kind: 8104ce8e
 looper triggerTypes: 7bd498c1
 looper triggerTypes wrong kind: 8ecac8fe
 looper [].tile: 15099ddd
+
 brain base: 41b2acf8
 brain cells: 3c6d62d4
 brain cells wrong kind: 0da826a7
@@ -93,6 +98,7 @@ brain spawnStep: 4333c952
 brain spawnStep wrong kind: d6d29ea1
 brain triggerTypes: 65457b1a
 brain triggerTypes wrong kind: b90ec0f6
+
 cyclic base: a5601686
 cyclic ages: 4d950785
 cyclic ages wrong kind: f7b9ffa4
@@ -108,6 +114,7 @@ cyclic threshold: 837c771d
 cyclic threshold wrong kind: 7b2efde5
 cyclic triggerTypes: 61271fcf
 cyclic triggerTypes wrong kind: 92f7dfe8
+
 forest_fire base: 984fd133
 forest_fire cells: 42c74e7a
 forest_fire cells wrong kind: 0df16bca
@@ -125,6 +132,7 @@ forest_fire treeDensityPct: 38647cf4
 forest_fire treeDensityPct wrong kind: a938a8e0
 forest_fire triggerTypes: 179fd534
 forest_fire triggerTypes wrong kind: 88cec27a
+
 predator_prey base: bf74d160
 predator_prey energy: b9e039f9
 predator_prey energy wrong kind: ce00534b
@@ -142,6 +150,7 @@ predator_prey tiles: c92dacc5
 predator_prey tiles wrong kind: 8eb79c8f
 predator_prey triggerTypes: f86a3590
 predator_prey triggerTypes wrong kind: 39f229da
+
 twinkle base: 6ae40977
 twinkle ages: 2de71821
 twinkle ages wrong kind: 2965085c
@@ -165,6 +174,7 @@ twinkle tiles: 3d2a5ccf
 twinkle tiles wrong kind: 476fa616
 twinkle triggerTypes: 944a11b5
 twinkle triggerTypes wrong kind: 9146925b
+
 ant base: 2afdd2de
 ant ants: 2995d0e4
 ant ants wrong kind: 440367ee
@@ -183,6 +193,7 @@ ant triggerTypes wrong kind: e6c3e8da
 ant [].dir: 5bbb9df7
 ant [].x: 5d62db9f
 ant [].y: 57de9349
+
 bounce base: b47a76d7
 bounce balls: ba3c70c7
 bounce balls wrong kind: ef11a7e1
@@ -202,6 +213,7 @@ bounce [].vx: 10e49bb0
 bounce [].vy: f1157b68
 bounce [].x: e7c8d2a9
 bounce [].y: 875acfc4
+
 bubbles base: 2547bd0d
 bubbles bubbles: 457ce8d0
 bubbles bubbles wrong kind: 32d8f9c8
@@ -232,6 +244,7 @@ bubbles triggerTypes wrong kind: bf658af4
 bubbles [].radius: 6f84c4ae
 bubbles [].x: ed6d7b09
 bubbles [].y: 9e4cb92b
+
 gravity base: 4905a05c
 gravity age: 04f5508f
 gravity age wrong kind: 01c44e41
@@ -249,6 +262,7 @@ gravity tiles: 43e83ffe
 gravity tiles wrong kind: 6ed98fdb
 gravity triggerTypes: 49e63764
 gravity triggerTypes wrong kind: 7a98c5fc
+
 boids base: d677cab9
 boids activeCount: c208aa75
 boids activeCount wrong kind: 4073737d
@@ -272,6 +286,7 @@ boids x: d53536eb
 boids x wrong kind: 18f7a7ed
 boids y: d8ecbe79
 boids y wrong kind: 0f522ff2
+
 lava_lamp base: fecdd570
 lava_lamp activeCount: 852278ed
 lava_lamp activeCount wrong kind: 9ebaec3d
@@ -297,6 +312,7 @@ lava_lamp x: 09a6d8e0
 lava_lamp x wrong kind: 2793147d
 lava_lamp y: c0a25360
 lava_lamp y wrong kind: 8dc50189
+
 orbit base: 40364c7a
 orbit activeCount: 075865d8
 orbit activeCount wrong kind: 5f58e608
@@ -328,6 +344,7 @@ orbit x: d5a6d778
 orbit x wrong kind: ef20598d
 orbit y: ab6ec495
 orbit y wrong kind: e9fc1f8e
+
 sand_ripples base: 6da4592f
 sand_ripples crest: fa88b241
 sand_ripples crest wrong kind: f321b4c6
@@ -345,6 +362,7 @@ sand_ripples windDir: 1898496b
 sand_ripples windDir wrong kind: 87b14846
 sand_ripples windStrengthPct: c8833d6d
 sand_ripples windStrengthPct wrong kind: f07d1877
+
 fractal_explorer base: 60aa7091
 fractal_explorer centerX: 4b0d73a2
 fractal_explorer centerX wrong kind: 070d995d
@@ -378,6 +396,7 @@ fractal_explorer zoom: a92fd6c1
 fractal_explorer zoom wrong kind: 6e1afcec
 fractal_explorer zoomRatePct: c7800643
 fractal_explorer zoomRatePct wrong kind: aa8edcaa
+
 maze_growth base: 5e0d1a5d
 maze_growth ages: de9b4bb4
 maze_growth ages wrong kind: d6089674
@@ -397,6 +416,7 @@ maze_growth walkerCount: 1d984a1f
 maze_growth walkerCount wrong kind: 5ff00ff8
 maze_growth walkers: dcd3f2b2
 maze_growth walkers wrong kind: 840cd4d0
+
 shapes base: cf8e1b74
 shapes autoPulseInterval: 4268710c
 shapes autoPulseInterval wrong kind: 2d30018d
@@ -420,6 +440,7 @@ shapes [].maxRadius: fb61b62d
 shapes [].ox: e5b26474
 shapes [].oy: d196b0d5
 shapes [].radius: 3cd135a6
+
 ink base: e243b1d5
 ink autoDropInterval: 0db36063
 ink autoDropInterval wrong kind: b00e6edf
@@ -437,6 +458,7 @@ ink spawnStep: d3b96f58
 ink spawnStep wrong kind: b00e6edf
 ink triggerTypes: 559926c4
 ink triggerTypes wrong kind: 8a2047be
+
 ising base: b306f23f
 ising fieldSign: 7504749c
 ising fieldSign wrong kind: 770161ea
@@ -452,6 +474,7 @@ ising temperaturePct: a8b26682
 ising temperaturePct wrong kind: 770161ea
 ising triggerTypes: c0eb8d71
 ising triggerTypes wrong kind: c7ad82a3
+
 kuramoto base: 8e1cabcb
 kuramoto couplingPct: 1a0ac7f1
 kuramoto couplingPct wrong kind: acb85646
@@ -467,6 +490,7 @@ kuramoto phases: bd63f65b
 kuramoto phases wrong kind: 76afb446
 kuramoto triggerTypes: 184f4f33
 kuramoto triggerTypes wrong kind: 82cb56f7
+
 lightning base: f4903af1
 lightning ages: 0efa889d
 lightning ages wrong kind: 4bb42213
@@ -490,6 +514,7 @@ lightning triggerTypes: 15ebcd99
 lightning triggerTypes wrong kind: 0f6beff6
 lightning [].x: 15ebcd99
 lightning [].y: 15ebcd99
+
 raindrops base: 2b9e9c81
 raindrops autoDropInterval: 85ae3543
 raindrops autoDropInterval wrong kind: 8f76fe9e
@@ -512,6 +537,7 @@ raindrops [].oy: e0a4da95
 raindrops [].radius: debe04d5
 raindrops [].x: 72d0cd25
 raindrops [].y: 72d0cd25
+
 reaction_diffusion base: 193183f1
 reaction_diffusion a: bb714a1c
 reaction_diffusion a wrong kind: ac2ba11d
@@ -533,6 +559,7 @@ reaction_diffusion spawnStep: 891983de
 reaction_diffusion spawnStep wrong kind: 5b51ac26
 reaction_diffusion triggerTypes: fb38b5ee
 reaction_diffusion triggerTypes wrong kind: 608bd678
+
 rivers base: 360621cd
 rivers erosionPct: b2569f58
 rivers erosionPct wrong kind: bff1165f
@@ -552,6 +579,7 @@ rivers triggerTypes: 90b2733e
 rivers triggerTypes wrong kind: 29dc5a3c
 rivers water: 8bfa5d07
 rivers water wrong kind: 4a5e1e3f
+
 wave base: 0052e5bb
 wave autoImpulseInterval: cc641c21
 wave autoImpulseInterval wrong kind: b7424c34
@@ -571,6 +599,7 @@ wave triggerTypes: a16c4e7a
 wave triggerTypes wrong kind: 547d04f9
 wave velocity: 16fe3be4
 wave velocity wrong kind: e35d0dee
+
 cracks base: 31359bb3
 cracks branchPct: 916682a2
 cracks branchPct wrong kind: 2d97c786
@@ -590,6 +619,7 @@ cracks tiles: a330188d
 cracks tiles wrong kind: 36b23fb8
 cracks triggerTypes: 39ba79e3
 cracks triggerTypes wrong kind: 23083a49
+
 coral base: f49d67a4
 coral ages: 1c1a07cc
 coral ages wrong kind: 0ec163b2
@@ -605,6 +635,7 @@ coral tiles: d687f26d
 coral tiles wrong kind: dba8fc43
 coral triggerTypes: f935724d
 coral triggerTypes wrong kind: 0c355907
+
 crystal_growth base: b9ac1936
 crystal_growth ages: 596d561a
 crystal_growth ages wrong kind: 7943c09a
@@ -624,6 +655,7 @@ crystal_growth symmetry: f4f9eca3
 crystal_growth symmetry wrong kind: ccf000ed
 crystal_growth triggerTypes: 73d7f36a
 crystal_growth triggerTypes wrong kind: e4bba929
+
 dla base: 1ca4933f
 dla ages: 11e103d0
 dla ages wrong kind: 53992db8
@@ -639,6 +671,7 @@ dla spawnStep: 7b7d51b4
 dla spawnStep wrong kind: ef92e187
 dla triggerTypes: 07eeedf0
 dla triggerTypes wrong kind: ef8c2311
+
 physarum base: a18e774f
 physarum activeCount: 1bd6d7e5
 physarum activeCount wrong kind: 0cbd0f14
@@ -668,6 +701,7 @@ physarum x: 8fa1e550
 physarum x wrong kind: 5a5da4f3
 physarum y: 56cc44e5
 physarum y wrong kind: 5419747c
+
 vines base: d1831703
 vines ages: 0acc827c
 vines ages wrong kind: 56fe0af4
@@ -687,6 +721,7 @@ vines tiles: 045c864a
 vines tiles wrong kind: b2555028
 vines triggerTypes: b9e028a5
 vines triggerTypes wrong kind: 808f1937
+
 pong base: f99c537f
 pong ball: 99bce745
 pong ball wrong kind: ae50196c
@@ -710,6 +745,7 @@ pong servePause: ce5d4ec9
 pong servePause wrong kind: f3945eae
 pong triggerTypes: afa47cc5
 pong triggerTypes wrong kind: 2944b375
+
 blockout base: 22887ccd
 blockout ball: be726d1f
 blockout ball wrong kind: 2b2f0d29
@@ -734,6 +770,7 @@ blockout startRows wrong kind: f8202257
 blockout triggerTypes: 23cf5ba0
 blockout triggerTypes wrong kind: 704631dd
 blockout [].hue: c06d807f
+
 weave base: 8c274dcd
 weave cycleLength: eda34576
 weave cycleLength wrong kind: 513358a8
@@ -757,6 +794,7 @@ weave variationPct: aaeee300
 weave variationPct wrong kind: 513358a8
 weave [].row: 807593cb
 weave [].step: 807593cb
+
 polyrhythm base: fcc64292
 polyrhythm cycleLength: 8dab9469
 polyrhythm cycleLength wrong kind: 107cee92
@@ -780,6 +818,7 @@ polyrhythm variationPct: 08b9b5e4
 polyrhythm variationPct wrong kind: 107cee92
 polyrhythm [].row: 3d2c60ab
 polyrhythm [].step: 3d2c60ab
+
 breaks base: 8e28519b
 breaks cycleLength: 0ec1d69d
 breaks cycleLength wrong kind: 18ea4c01
@@ -803,6 +842,7 @@ breaks variationPct: 97b3afa1
 breaks variationPct wrong kind: 18ea4c01
 breaks [].row: f75668b3
 breaks [].step: f75668b3
+
 fills base: b4883eb9
 fills cycleLength: 146cb16d
 fills cycleLength wrong kind: 93b9b325
@@ -826,6 +866,7 @@ fills variationPct: 1b50e65c
 fills variationPct wrong kind: 93b9b325
 fills [].row: 607d8e2a
 fills [].step: 607d8e2a
+
 clave base: b6f0a96a
 clave cycleLength: 50fef446
 clave cycleLength wrong kind: 9b78969d
@@ -849,6 +890,7 @@ clave variationPct: bcab5d33
 clave variationPct wrong kind: 9b78969d
 clave [].row: 00dc705c
 clave [].step: 00dc705c
+
 groove base: 80ddbcba
 groove cycleLength: ab62d1e9
 groove cycleLength wrong kind: 6548abd3
@@ -872,6 +914,7 @@ groove variationPct: 39903db6
 groove variationPct wrong kind: 6548abd3
 groove [].row: ea39498a
 groove [].step: ea39498a
+
 euclid base: c1b10b00
 euclid cycleLength: af7c3beb
 euclid cycleLength wrong kind: 61035d0c
@@ -895,6 +938,7 @@ euclid variationPct: ae0264da
 euclid variationPct wrong kind: 61035d0c
 euclid [].row: 9ff9578c
 euclid [].step: 9ff9578c
+
 ostinato base: 2d626c97
 ostinato cycleLength: 83edeb89
 ostinato cycleLength wrong kind: 9872921a
@@ -918,6 +962,7 @@ ostinato variationPct: 1d9d2b45
 ostinato variationPct wrong kind: 9872921a
 ostinato [].row: 07bd6c25
 ostinato [].step: 07bd6c25
+
 motif base: 8b7d2072
 motif cycleLength: 98694586
 motif cycleLength wrong kind: 762c104f
@@ -941,6 +986,7 @@ motif variationPct: a7f42b3a
 motif variationPct wrong kind: 762c104f
 motif [].row: ac9b4c9a
 motif [].step: ac9b4c9a
+
 canon base: 60927d48
 canon cycleLength: 8cde28f4
 canon cycleLength wrong kind: 592f6072
@@ -964,6 +1010,7 @@ canon variationPct: 1067fdf0
 canon variationPct wrong kind: 592f6072
 canon [].row: 6c3b0f3d
 canon [].step: 6c3b0f3d
+
 chords base: ea0ce06a
 chords cycleLength: 2f48f770
 chords cycleLength wrong kind: b17a977e
@@ -987,6 +1034,7 @@ chords variationPct: 8a75ae26
 chords variationPct wrong kind: b17a977e
 chords [].row: 874971cc
 chords [].step: 874971cc
+
 contour base: 1f854f67
 contour cycleLength: 596e40eb
 contour cycleLength wrong kind: f1572b2b
@@ -1010,6 +1058,7 @@ contour variationPct: a2745bd0
 contour variationPct wrong kind: f1572b2b
 contour [].row: 68347ea9
 contour [].step: 68347ea9
+
 cadence base: 110fb293
 cadence cycleLength: 3a9ae85d
 cadence cycleLength wrong kind: 5d0eb056
@@ -1033,6 +1082,7 @@ cadence variationPct: 4a4c88e8
 cadence variationPct wrong kind: 5d0eb056
 cadence [].row: c187a8fc
 cadence [].step: c187a8fc
+
 phrase base: 6a7bcf9c
 phrase cycleLength: e3cc667d
 phrase cycleLength wrong kind: e36bb0a6
