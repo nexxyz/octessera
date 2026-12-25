@@ -190,6 +190,8 @@ fn play(seed: u64, selected: usize, pace: Pace) -> (Sinks, usize) {
             arp_turns - turns
         );
     }
+    run.stage = "silent press".into();
+    run.silent_press_beside_a_held_tile(STEPS);
     run.stage = "finish".into();
     finish(&mut run);
     run.check_keys("dark", true);

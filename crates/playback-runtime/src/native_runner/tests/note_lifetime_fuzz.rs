@@ -38,7 +38,9 @@
 //! trigger dropped, leave keys sounding by design until the drain that puts them back; otherwise
 //! every layer keeps its Off row on note off, on the instrument its other rows play, and scans in
 //! mono lanes, or on every third seed layer 1 and the Sequencer in poly lanes whose pitch varies
-//! only from lane to lane, so no note hangs by design.
+//! only from lane to lane, so no note hangs by design. As no check expects such a layer's keys to
+//! hold, a phase of its own after the last step presses a tile at intensity 0 beside a held one of
+//! its pitch, with the Off row sent nowhere.
 //!
 //! Poly stacking is left out on purpose: a poly scan's Off releases the key of the tile it fires
 //! on, so along a lane whose pitch or pad changes from tile to tile an earlier note keeps sounding

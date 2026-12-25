@@ -5,9 +5,7 @@
 
 use crate::grid::{GRID_HEIGHT, GRID_WIDTH};
 use crate::interpretation::TileTriggerIntent;
-use crate::mapping::{
-    map_intents_to_musical_events, target_for_kind, MappingConfig, MappingResult, TriggerAction,
-};
+use crate::mapping::{target_for_kind, MappingConfig, MappingResult, TriggerAction};
 use crate::{MusicalEvent, TileTriggerKind};
 
 const TILE_COUNT: usize = GRID_WIDTH * GRID_HEIGHT;
@@ -58,19 +56,32 @@ impl TileNotes {
         }
     }
 
-    /// Counts the notes `mapping` plays for `live_tiles`, which the runtime plays as they are,
-    /// and keeps only those it plays: a press at intensity 0 on a tile with no note sounding has
-    /// none to end.
+    /// Counts the notes `live_tiles` play, a press On and a release Off whatever `mapping`'s own
+    /// targets do, and keeps only the tiles the runtime has to play: a press at intensity 0 on a
+    /// tile with no note sounding has none to end.
     pub(super) fn note_live(
         &mut self,
         live_tiles: &mut Vec<TileTriggerIntent>,
         mapping: &MappingConfig,
     ) {
         live_tiles.retain(|tile| {
-            let mut live = map_intents_to_musical_events(std::slice::from_ref(tile), mapping);
-            let events = live.events.len();
-            self.note_played(&mut live, mapping, false);
-            live.events.len() == events
+            let index = index(tile);
+            if let Some(stamps) = &mapping.note_stamps {
+                if stamps.get(index).copied().flatten().is_none() {
+                    return true;
+                }
+            }
+            let count = &mut self.sounding[index];
+            if tile.kind != TileTriggerKind::Activate {
+                *count = count.saturating_sub(1);
+            } else if mapping.intensity.level(tile.intensity) > 0 {
+                *count = count.saturating_add(1);
+            } else if *count == 0 {
+                return false;
+            } else {
+                *count -= 1;
+            }
+            true
         });
     }
 

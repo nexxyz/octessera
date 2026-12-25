@@ -79,6 +79,41 @@ impl Run {
         self.row_alone(at, step);
     }
 
+    /// After the last step, layer 3 alone on its Hold Synth with its Off row sent nowhere and one
+    /// pitch along its rows: a tile tapped and let go has no note left, so a press of it at
+    /// intensity 0 leaves the note another tile holds on that pitch.
+    pub(super) fn silent_press_beside_a_held_tile(&mut self, step: usize) {
+        let at = "silent";
+        self.alone_on_a_hold_synth(at, step);
+        let slot = self.plays_alone(2).expect("layer 3 plays alone");
+        let runner = &mut self.runner;
+        menu_pick_value(runner, "layers.2.link.mapping.deactivate.action", "none");
+        menu_number(runner, "layers.2.link.pitch.xSteps", 0);
+        // A press plays as it goes down, not at the layer's next step.
+        menu_pick_value(runner, "layers.2.build.keys.quantize", "immediate");
+        let [tapped, held] = [GRID_WIDTH * 7, GRID_WIDTH * 7 + 1];
+        for (index, lit) in [
+            (tapped, false),
+            (held, false),
+            (tapped, true),
+            (tapped, false),
+            (held, true),
+        ] {
+            self.set_tile(at, 2, index, lit, step);
+        }
+        let pitch = self.pitch_of(2, held).expect("a pitch");
+        assert!(self.runner.held_keys.held(slot as u8).contains(&pitch));
+        menu_number(&mut self.runner, "layers.2.link.intensity.offset", -127);
+        self.set_tile(at, 2, tapped, true, step);
+        let keys = self.runner.held_keys.held(slot as u8);
+        assert!(
+            keys.contains(&pitch),
+            "{at}: tile {tapped}'s press at 0 ends tile {held}'s {pitch}, leaving {keys:?}"
+        );
+        self.set_tile(at, 2, tapped, false, step);
+        full_intensity(&mut self.runner, 2);
+    }
+
     /// Layers 2 and 3, alone on their Hold Synths, also light a row each that the frames leave
     /// dark, let go first on every Keys layer a full frame lit it on, and once nothing of theirs is
     /// still waiting, every one of those tiles holds its key.

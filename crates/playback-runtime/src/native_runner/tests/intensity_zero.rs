@@ -223,3 +223,37 @@ fn a_silent_tap_on_a_scan_ends_no_other_tiles_note_of_its_pitch() {
     );
     assert!(runner.held_keys.held(0).contains(&note));
 }
+
+/// A live press plays On and its release Off whatever the layer's event rows do, so a tile tapped
+/// and let go has no note left: a press of it at intensity 0 leaves another tile's note alone.
+#[test]
+fn a_silent_press_of_a_tile_let_go_ends_no_other_tiles_note_whatever_the_event_rows_do() {
+    let (on, off, none) = (
+        TriggerAction::NoteOn,
+        TriggerAction::NoteOff,
+        TriggerAction::None,
+    );
+    for actions in [[on, none, off], [on, none, none], [none, none, none]] {
+        let mut runner = keys_layers(true);
+        runner.layers[0].link.x.pitch_steps = 0;
+        set_actions(&mut runner, 0, actions);
+        runner.refresh_active_interpretation_profile();
+        let finger = |runner: &mut NativeRunner, x: usize, down: bool| {
+            let kind = if down { "grid_press" } else { "grid_release" };
+            note_events(&device_input(
+                runner,
+                json!({ "type": kind, "x": x, "y": 2 }),
+            ))
+        };
+        finger(&mut runner, 2, true);
+        finger(&mut runner, 2, false);
+        let held = finger(&mut runner, 5, true);
+        let Some(&MusicalEvent::NoteOn { note, .. }) = held.last() else {
+            panic!("{actions:?}: the finger plays nothing: {held:?}");
+        };
+        silence(&mut runner);
+        let press = finger(&mut runner, 2, true);
+        assert!(press.is_empty(), "{actions:?}: {press:?}");
+        assert!(runner.held_keys.held(0).contains(&note), "{actions:?}");
+    }
+}
