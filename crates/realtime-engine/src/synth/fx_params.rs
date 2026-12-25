@@ -3,6 +3,7 @@ use super::fx_param_ranges::{clamp_fx_param, fx_param_range};
 use super::types::FxBusSlotConfig;
 use serde::de::IntoDeserializer;
 use serde::Deserialize;
+use std::sync::OnceLock;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum FxKind {
@@ -52,11 +53,18 @@ impl FxKind {
     }
 }
 
-/// Whether an FX type hears another instrument or bus, picked by its Source and Source Tap.
+/// Whether an FX type hears another instrument or bus, picked by its Source and Source Tap. Worked
+/// out once per type, since the Route page asks on every LED frame.
 pub fn fx_listens_to_source(kind: &str) -> bool {
-    compile_fx_bus_params(&FxBusSlotConfig::Kind(kind.into()))
-        .source()
-        .is_some()
+    static LISTENS: [OnceLock<bool>; FxKind::Vinyl as usize + 1] =
+        [const { OnceLock::new() }; FxKind::Vinyl as usize + 1];
+    FxKind::parse(kind).is_some_and(|parsed| {
+        *LISTENS[parsed as usize].get_or_init(|| {
+            compile_fx_bus_params(&FxBusSlotConfig::Kind(kind.into()))
+                .source()
+                .is_some()
+        })
+    })
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
