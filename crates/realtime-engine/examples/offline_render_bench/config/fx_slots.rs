@@ -80,6 +80,48 @@ pub(super) fn fx_slot(kind: IsolatedFx) -> FxBusSlotConfig {
                 ("mixPct", json!(100.0)),
             ],
         ),
+        IsolatedFx::Duck => fx(
+            "duck",
+            [
+                ("source", json!("I2")),
+                ("threshold", json!(0.04)),
+                ("amountPct", json!(80.0)),
+                ("attackMs", json!(5.0)),
+                ("releaseMs", json!(100.0)),
+            ],
+        ),
+        IsolatedFx::Gate => fx(
+            "gate",
+            [
+                ("source", json!("I2")),
+                ("threshold", json!(0.04)),
+                ("amountPct", json!(100.0)),
+                ("attackMs", json!(2.0)),
+                ("releaseMs", json!(30.0)),
+            ],
+        ),
+        IsolatedFx::FilterFollow => fx(
+            "filter_follow",
+            [
+                ("source", json!("I2")),
+                ("centerHz", json!(500.0)),
+                ("amountPct", json!(70.0)),
+                ("q", json!(2.0)),
+                ("attackMs", json!(5.0)),
+                ("releaseMs", json!(100.0)),
+            ],
+        ),
+        IsolatedFx::Vocoder => fx(
+            "vocoder",
+            [
+                ("source", json!("I2")),
+                ("mixPct", json!(100.0)),
+                ("shiftSemis", json!(3.0)),
+                ("noisePct", json!(30.0)),
+                ("attackMs", json!(5.0)),
+                ("releaseMs", json!(40.0)),
+            ],
+        ),
     }
 }
 

@@ -16,6 +16,7 @@ pub(crate) fn bench_config(scenario: Scenario) -> InstrumentsConfig {
         Scenario::Synth | Scenario::Dense => direct_config("synth"),
         Scenario::Fx => fx_config(),
         Scenario::FxIsolation(fx) => fx_isolation_config(fx),
+        Scenario::FxSource(scenario) => fx_source_config(scenario.fx),
         Scenario::MasterIsolation(fx) => master_isolation_config(fx),
         Scenario::Sample => sample_config("direct", None),
         Scenario::SampleFx => sample_fx_config(),
@@ -131,6 +132,17 @@ fn fx_isolation_config(fx_kind: Option<IsolatedFx>) -> InstrumentsConfig {
             master: None,
         }),
     )
+}
+
+fn fx_source_config(fx_kind: Option<IsolatedFx>) -> InstrumentsConfig {
+    let mut config = fx_isolation_config(fx_kind);
+    config.instruments.push(instrument(
+        "synth",
+        default_synth_config(),
+        "direct",
+        DEFAULT_PAN_POSITIONS / 2,
+    ));
+    config
 }
 
 fn master_isolation_config(fx_kind: Option<IsolatedFx>) -> InstrumentsConfig {

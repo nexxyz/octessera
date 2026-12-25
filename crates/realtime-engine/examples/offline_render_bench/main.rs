@@ -71,6 +71,10 @@ fn print_report(
     println!("elapsed_seconds={elapsed:.4}");
     println!("realtime_ratio={realtime:.2}");
     println!("frames_per_second={frames_per_second:.0}");
+    println!(
+        "microseconds_per_block={:.3}",
+        elapsed * 1.0e6 * BLOCK_FRAMES as f64 / frames as f64
+    );
     println!("checksum={checksum:.6}");
     println!("active_synth_voices={}", profile.active_synth_voices);
     println!("active_sample_voices={}", profile.active_sample_voices);
