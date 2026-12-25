@@ -232,11 +232,13 @@ test("quality audit keeps behaviors out of Link and concrete behaviors out of th
 
     writeFile(root, `${behaviors}/life.rs`, link);
     writeFile(root, `${behaviors}/wave.rs`, "fn play() -> MusicalEvent {}\n");
+    writeFile(root, `${behaviors}/rain.rs`, "use crate::{GridSnapshot, MappingConfig};\n");
+    writeFile(root, `${behaviors}/ink.rs`, `#[cfg(test)]\nmod tests {\n    fn a() {}\n}\n${link}`);
     writeFile(root, `${runtime}/steps.rs`, looper);
     const broken = runAudit(root);
     assert.equal(broken.status, 1);
-    for (const file of ["life.rs", "wave.rs", "steps.rs"]) assert.match(broken.stderr, new RegExp(`/${file}: `));
-    assert.equal(broken.stderr.match(/^- /gm).length, 3);
+    for (const file of ["life.rs", "wave.rs", "rain.rs", "ink.rs", "steps.rs"]) assert.match(broken.stderr, new RegExp(`/${file}: `));
+    assert.equal(broken.stderr.match(/^- /gm).length, 5);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

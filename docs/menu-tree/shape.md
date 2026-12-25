@@ -48,8 +48,8 @@ Shape
 │   │   ├── Pad Tune: [-24..24] st              ← stamp value
 │   │   ├── Pad Fine: [-100..100] cents         ← stamp value
 │   │   ├── Pad Level: [Base | High | Medium | Low]      ← stamp value; only while Vel Levels is on
-│   │   ├── Assign (action)                      ← stamps voice + Tile values onto grid tiles
-│   │   ├── Preview (action)                     ← selected voice at its own Tune, no tile offset
+│   │   ├── Assign (action)                      ← stamps voice + Pad values onto grid tiles
+│   │   ├── Preview (action)                     ← selected voice at its own Tune, no pad offset
 │   │   ├── Follow Transp.: [on | off]           ← default off
 │   │   ├── Follow Pitch: [on | off]             ← default off
 │   │   ├── Filter (group)                       ← Type, Cutoff, Res, Env Amount, Key Tracking
@@ -76,7 +76,7 @@ Shape
 │   │   ├── Pad Tune: [-24..24] st              ← stamp value
 │   │   ├── Pad Fine: [-100..100] cents         ← stamp value
 │   │   ├── Pad Level: [Base | High | Medium | Low]      ← stamp value; only while Vel Levels is on
-│   │   ├── Assign (action)                      ← stamps sample slot + Tile values onto grid tiles
+│   │   ├── Assign (action)                      ← stamps sample slot + Pad values onto grid tiles
 │   │   ├── Tune: [-24..24] st                   ← slot-wide
 │   │   ├── Follow Transp.: [on | off]           ← default off
 │   │   ├── Follow Pitch: [on | off]             ← default off
@@ -288,7 +288,7 @@ Shape
   saved before the row existed loads at 127 and plays as it did. Filter Env (default A 5,
   D 120, S 70 %, R 180 ms) is what Env Amount moves the kit's cutoff with on each hit; there is no
   Amp Env page.
-- Preview plays the selected voice at its own Tune with no tile offset, from the Main encoder,
+- Preview plays the selected voice at its own Tune with no pad offset, from the Main encoder,
   without Space or the sample browser.
 
 ### Sampler

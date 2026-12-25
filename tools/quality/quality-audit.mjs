@@ -82,7 +82,7 @@ const TEST_SOURCE = /tests?(\.rs$|\/)|_golden/;
 const SECTION_RULES = [
   {
     dir: "crates/platform-core/src/behaviors/",
-    uses: /\bMusicalEvent\b|\b(?:mapping|events|engine|note_sets)::/,
+    uses: /\bMusicalEvent\b|\b(?:mapping|events|engine|note_sets)::|\b(?:Mapping(?:Config|Result)|Trigger(?:Action|Target)|IntensityScale|RangeMode|NativeLayerEngine|Native(?:Input|Tick)Result|WaitingOffs|NoteSet|NOTE_SET_|note_set_|(?:default_mapping_config|map_intents_to_musical_events|expand_note_set)\b)/,
     why: "Build knows tiles and intensity, not Link's mapping, notes or events",
   },
   {
@@ -94,7 +94,7 @@ const SECTION_RULES = [
 
 function brokenSectionRules(rel, text) {
   if (TEST_SOURCE.test(rel)) return [];
-  const code = text.split(/#\[cfg\(test\)\]\s*mod \w+ \{/)[0].replace(/\/\/.*/g, "");
+  const code = text.replace(/#\[cfg\(test\)\]\s*mod \w+ \{[\s\S]*?^\}/gm, "").replace(/\/\/.*/g, "");
   return SECTION_RULES.filter((rule) => rel.startsWith(rule.dir) && rule.uses.test(code)).map(
     (rule) => `${rel}: ${rule.why} (${rule.uses.exec(code)[0]})`,
   );
