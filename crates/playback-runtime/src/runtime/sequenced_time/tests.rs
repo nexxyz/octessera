@@ -371,7 +371,14 @@ impl CoreRunner for SwungRunner {
             RunnerMessage::SequencedOffset { nanos: 7_000_000 },
             RunnerMessage::MusicalEvents { events: vec![NOTE] },
             RunnerMessage::SequencedOffset { nanos: 0 },
-            RunnerMessage::MusicalEvents { events: vec![NOTE] },
+            RunnerMessage::MusicalEvents {
+                events: vec![MusicalEvent::NoteOn {
+                    channel: 0,
+                    note: 62,
+                    velocity: 100,
+                    duration_ms: None,
+                }],
+            },
         ])
     }
 

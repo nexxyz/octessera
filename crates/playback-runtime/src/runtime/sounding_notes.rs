@@ -17,9 +17,8 @@ impl SoundingNotes {
     /// Records note-ons and returns false for a note-off whose note is not sounding. A note-on
     /// or note-off without a stamp `at` sounds at `host_now`. A note-off that would sound before
     /// the latest note-on of its key, one sent ahead of its pulse, is stamped with it instead,
-    /// and a note-on that would sound before the latest note-off of its key, or unstamped before
-    /// its latest note-on, is stamped with that, so a release and a press of one key never
-    /// overtake each other. `copied` is whether Send MIDI copies the event's channel.
+    /// and a note-on that would sound before the latest note-on or note-off of its key is stamped
+    /// with that, so the presses and releases of one key never overtake each other. `copied` is whether Send MIDI copies the event's channel.
     pub(super) fn admit(
         &mut self,
         audio: bool,
@@ -140,7 +139,8 @@ impl SoundingNotes {
 }
 
 /// Moves a press or release of `key` stamped `at`, or unstamped at `host_now`, to the latest
-/// release or press of that key when it would sound before it, and records when it sounds.
+/// press of that key, a press also to its latest release, when it would sound before it, and
+/// records when it sounds.
 fn keep_order<K: Ord + Copy>(
     latest: &mut BTreeMap<K, (Instant, Instant)>,
     key: K,
@@ -150,12 +150,12 @@ fn keep_order<K: Ord + Copy>(
 ) {
     let sounds_at = at.unwrap_or(host_now);
     let times = latest.entry(key).or_insert((host_now, host_now));
-    // A live press, unstamped, also waits for a press of its key still to sound, so it never
-    // overtakes a sequenced note-on and leaves that one to cut it.
-    let floor = match (pressing, at.is_none()) {
-        (true, true) => times.0.max(times.1),
-        (true, false) => times.1,
-        (false, _) => times.0,
+    // A press also waits for a press of its key still to sound, live or sent ahead before the
+    // tempo rose, so its end never leaves that one sounding.
+    let floor = if pressing {
+        times.0.max(times.1)
+    } else {
+        times.0
     };
     if floor > sounds_at {
         *at = Some(floor);
