@@ -62,18 +62,20 @@ impl NativeRunner {
             .copied()
             .unwrap_or(false);
         // As a key-up, a key its layer's Intensity plays at 0 lets up its own note and plays none.
-        let level = self.layers.get(layer).map_or(note.velocity, |layer| {
-            layer.link.intensity.level(note.velocity)
-        });
-        let silent = note.velocity == 0 || level == 0;
-        let mut routed = if silent && sustained {
+        let level = self
+            .layers
+            .get(layer)
+            .map_or((note.velocity > 0).then_some(note.velocity), |layer| {
+                layer.link.intensity.key_level(note.velocity)
+            });
+        let mut routed = if level.is_none() && sustained {
             self.sustain_keyboard_note(note.channel, note.note)
         } else {
             self.let_up_keyboard_note(note.channel, note.note)
         };
         let mut messages = Vec::with_capacity(4);
         let mut moved_slots = false;
-        if !silent && plays {
+        if let Some(level) = level.filter(|_| plays) {
             match self.play_keyboard_note(note) {
                 Ok(Some(played)) => {
                     routed.extend(played);

@@ -37,6 +37,14 @@ impl NativeLinkIntensity {
         self.scale().level(intensity)
     }
 
+    /// The level a key pressed at `velocity` plays at, its velocity being its intensity; None
+    /// when it plays nothing: a key-up (velocity 0), or a key Amount and Offset take to 0.
+    pub(in crate::native_runner) fn key_level(&self, velocity: u8) -> Option<u8> {
+        (velocity > 0)
+            .then(|| self.level(velocity))
+            .filter(|level| *level > 0)
+    }
+
     /// The velocity an intensity `level` plays at: its Velocity lane's value, or the base
     /// velocity with the lane off.
     pub(in crate::native_runner) fn velocity(&self, level: u8) -> u8 {
