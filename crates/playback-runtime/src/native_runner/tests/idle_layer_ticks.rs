@@ -64,7 +64,7 @@ fn music(messages: &[RunnerMessage]) -> Vec<&RunnerMessage> {
             matches!(
                 message,
                 RunnerMessage::MusicalEvents { .. }
-                    | RunnerMessage::TileHits { .. }
+                    | RunnerMessage::PadEvents { .. }
                     | RunnerMessage::MidiEvents { .. }
                     | RunnerMessage::SequencedOffset { .. }
             )

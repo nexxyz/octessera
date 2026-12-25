@@ -96,6 +96,20 @@ impl PlaybackRuntime {
         host: &mut H,
     ) -> Result<(), RuntimeAdapterError> {
         match event {
+            MusicalEvent::NoteOff { channel, note }
+            | MusicalEvent::NoteOn {
+                channel,
+                note,
+                velocity: 0,
+                ..
+            } => {
+                // A note-off that reaches a one-shot before its length ends is its only end.
+                let note_off = [0x80 | (channel & 0x0F), note.min(127), NOTE_OFF_VELOCITY];
+                let at = self
+                    .cut_scheduled_end(note_off)
+                    .unwrap_or(self.sequenced_at);
+                self.send_midi_message(&note_off, at, RuntimeOperation::MidiEvent, host)?;
+            }
             MusicalEvent::NoteOn {
                 channel,
                 note,
@@ -115,11 +129,7 @@ impl PlaybackRuntime {
                     self.send_midi_message(&note_off, at, RuntimeOperation::MidiEvent, host)?;
                 }
                 self.send_midi_message(
-                    &[
-                        0x90 | (channel & 0x0F),
-                        note.min(127),
-                        velocity.clamp(1, 127),
-                    ],
+                    &[0x90 | (channel & 0x0F), note.min(127), velocity.min(127)],
                     self.sequenced_at,
                     RuntimeOperation::MidiEvent,
                     host,
@@ -144,14 +154,6 @@ impl PlaybackRuntime {
                     });
                     self.scheduled_note_offs_dirty = true;
                 }
-            }
-            MusicalEvent::NoteOff { channel, note } => {
-                // A note-off that reaches a one-shot before its length ends is its only end.
-                let note_off = [0x80 | (channel & 0x0F), note.min(127), NOTE_OFF_VELOCITY];
-                let at = self
-                    .cut_scheduled_end(note_off)
-                    .unwrap_or(self.sequenced_at);
-                self.send_midi_message(&note_off, at, RuntimeOperation::MidiEvent, host)?;
             }
             MusicalEvent::Cc {
                 channel,

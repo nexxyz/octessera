@@ -26,19 +26,7 @@ pub(in crate::native_runner) fn drum_hit_for_intent(
     if instrument.kind != InstrumentType::Drum {
         return None;
     }
-    let assignment = instrument
-        .drum_config
-        .get("assignments")?
-        .as_array()?
-        .iter()
-        .find(|tile| {
-            tile.get("x").and_then(Value::as_u64) == Some(intent.x as u64)
-                && tile.get("y").and_then(Value::as_u64) == Some(intent.y as u64)
-        })?;
-    let voice = u8::try_from(assignment.get("voice")?.as_u64()?).ok()?;
-    if voice > 7 {
-        return None;
-    }
+    let (voice, assignment) = drum_assignment_at(instrument, intent)?;
     let tune_semis = tile_offset(assignment, "tuneSemis", 24);
     let tune_cents = tile_offset(assignment, "tuneCents", 100);
     let level = assignment.get("level").and_then(Value::as_str);
@@ -96,15 +84,34 @@ pub(in crate::native_runner) fn sampler_hit_for_intent(
     })
 }
 
-pub(in crate::native_runner) fn tile_release(slot: u8, voice: u8, tile: u8) -> TileHit {
-    TileHit {
-        instrument_slot: slot,
-        voice,
-        tile,
-        pitch_cents: 0,
-        velocity: 0,
-        midi_note: 0,
+/// The sample pad stamped on `intent`'s tile of a Drum or Sampler slot, if any.
+pub(super) fn stamped_pad(
+    instrument: &NativeInstrumentSlot,
+    intent: &TileTriggerIntent,
+) -> Option<u8> {
+    match instrument.kind {
+        InstrumentType::Drum => drum_assignment_at(instrument, intent).map(|(voice, _)| voice),
+        InstrumentType::Sampler => sampler_assignment_at(instrument, intent)
+            .map(|assignment| assignment.sample_slot.min(7) as u8),
+        _ => None,
     }
+}
+
+fn drum_assignment_at<'a>(
+    instrument: &'a NativeInstrumentSlot,
+    intent: &TileTriggerIntent,
+) -> Option<(u8, &'a Value)> {
+    let assignment = instrument
+        .drum_config
+        .get("assignments")?
+        .as_array()?
+        .iter()
+        .find(|tile| {
+            tile.get("x").and_then(Value::as_u64) == Some(intent.x as u64)
+                && tile.get("y").and_then(Value::as_u64) == Some(intent.y as u64)
+        })?;
+    let voice = u8::try_from(assignment.get("voice")?.as_u64()?).ok()?;
+    (voice <= 7).then_some((voice, assignment))
 }
 
 fn sampler_assignment_at<'a>(

@@ -41,18 +41,6 @@ fn set_note_off(runner: &mut NativeRunner, value: &str) {
     runner.apply_or_schedule_menu_key(key).unwrap();
 }
 
-/// The tile releases (velocity 0) in `messages`.
-fn releases(messages: &[RunnerMessage]) -> usize {
-    messages
-        .iter()
-        .flat_map(|message| match message {
-            RunnerMessage::TileHits { hits } => hits.clone(),
-            _ => Vec::new(),
-        })
-        .filter(|hit| hit.velocity == 0)
-        .count()
-}
-
 fn tap(runner: &mut NativeRunner) -> (Vec<RunnerMessage>, Vec<RunnerMessage>) {
     let press = device_input(runner, json!({ "type": "grid_press", "x": 2, "y": 0 }));
     let release = device_input(runner, json!({ "type": "grid_release", "x": 2, "y": 0 }));
@@ -63,21 +51,25 @@ fn tap(runner: &mut NativeRunner) -> (Vec<RunnerMessage>, Vec<RunnerMessage>) {
 fn a_drum_ignores_note_offs_until_set_to_cut() {
     let mut runner = tile_runner("drum");
     let (press, release) = tap(&mut runner);
-    assert_eq!(releases(&press), 0);
-    assert_eq!(releases(&release), 0, "the hit plays its full length");
+    assert_eq!(pad_releases(&press).len(), 0);
+    assert_eq!(
+        pad_releases(&release).len(),
+        0,
+        "the hit plays its full length"
+    );
     set_note_off(&mut runner, "cut");
     let (_, release) = tap(&mut runner);
-    assert_eq!(releases(&release), 1, "the Off fades the hit out");
+    assert_eq!(pad_releases(&release).len(), 1, "the Off fades the hit out");
 }
 
 #[test]
 fn a_one_shot_sampler_lets_a_sample_play_out_until_set_to_cut_and_a_hold_one_always_cuts() {
     let mut runner = tile_runner("sampler");
     let (_, release) = tap(&mut runner);
-    assert_eq!(releases(&release), 0, "the sample plays out");
+    assert_eq!(pad_releases(&release).len(), 0, "the sample plays out");
     set_note_off(&mut runner, "cut");
     let (_, release) = tap(&mut runner);
-    assert_eq!(releases(&release), 1);
+    assert_eq!(pad_releases(&release).len(), 1);
     set_note_off(&mut runner, "ignore");
     runner.rebuild_menu();
     runner
@@ -86,7 +78,11 @@ fn a_one_shot_sampler_lets_a_sample_play_out_until_set_to_cut_and_a_hold_one_alw
     runner.rebuild_menu();
     assert!(runner.menu.item_for_key("instruments.0.noteOff").is_none());
     let (_, release) = tap(&mut runner);
-    assert_eq!(releases(&release), 1, "a held sample ends on its release");
+    assert_eq!(
+        pad_releases(&release).len(),
+        1,
+        "a held sample ends on its release"
+    );
 }
 
 #[test]
@@ -112,7 +108,7 @@ fn a_notes_in_key_up_follows_the_drum_note_off() {
                 velocity: 0,
             })
             .unwrap();
-        assert_eq!(releases(&key_up), expected, "{setting}");
+        assert_eq!(pad_releases(&key_up).len(), expected, "{setting}");
     }
 }
 
@@ -137,10 +133,14 @@ fn the_note_off_setting_saves_with_the_patch() {
 fn a_drain_ends_a_one_shot_sample_its_ignored_release_left_playing() {
     let mut runner = tile_runner("sampler");
     let (_, release) = tap(&mut runner);
-    assert_eq!(releases(&release), 0, "the ignored release lets it play");
+    assert_eq!(
+        pad_releases(&release).len(),
+        0,
+        "the ignored release lets it play"
+    );
     runner.toggle_layer_trigger_gate(0);
     let drained = runner.messages_without_snapshot().unwrap();
-    assert_eq!(releases(&drained), 1, "{drained:?}");
+    assert_eq!(pad_releases(&drained).len(), 1, "{drained:?}");
 }
 
 /// A One-Shot sample plays in full, so with Note Off cut a release cuts it however late it comes,
@@ -162,6 +162,6 @@ fn a_one_shot_samples_release_cuts_it_however_late_it_comes() {
             &mut runner,
             json!({ "type": "grid_release", "x": 2, "y": 0 }),
         );
-        assert_eq!(releases(&late), 1, "{transport:?}");
+        assert_eq!(pad_releases(&late).len(), 1, "{transport:?}");
     }
 }

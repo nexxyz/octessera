@@ -77,7 +77,7 @@ fn play(engine: &mut SynthEngine, kind: &str, chord: &[i16], hold_ms: u32) {
 fn release(engine: &mut SynthEngine, kind: &str, chord: &[i16]) {
     if kind == "sampler" {
         for tile in 0..chord.len() {
-            engine.tile_hit(0, 0, tile as u8, 0, 0);
+            engine.pad_release(0, 0, tile as u8);
         }
     }
 }

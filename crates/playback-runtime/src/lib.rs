@@ -42,8 +42,8 @@ pub use platform_core::MusicalEvent;
 pub use preset_name_policy::{clean_preset_name, fresh_preset_name};
 pub use protocol::{
     clamp_musical_event, finished_recording_status, invalid_audio_command, recording_failure,
-    recording_start_status, validate_audio_command, validate_tile_hit, ClampedMusicalEvent,
-    ClockArrival, DefaultSaveMode, HostMessage, MidiPort, MidiPortDirection, PresetSaveMode,
+    recording_start_status, validate_audio_command, ClampedMusicalEvent, ClockArrival,
+    DefaultSaveMode, HostMessage, MidiPort, MidiPortDirection, PadEvent, PresetSaveMode,
     RunnerMessage, RuntimeAdapterError, RuntimeAudioCommand, RuntimeBluetoothDevice,
     RuntimeBluetoothDeviceAction, RuntimeBluetoothDeviceKind, RuntimeBluetoothPairing,
     RuntimeBluetoothStatus, RuntimeErrorCode, RuntimeErrorDomain, RuntimeErrorFacts,

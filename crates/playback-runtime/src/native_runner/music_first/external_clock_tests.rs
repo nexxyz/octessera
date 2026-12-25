@@ -45,7 +45,7 @@ fn external_clock_resync_uses_music_first_only_while_already_playing() {
                     message,
                     RunnerMessage::MusicalEvents { .. }
                         | RunnerMessage::MidiEvents { .. }
-                        | RunnerMessage::TileHits { .. }
+                        | RunnerMessage::PadEvents { .. }
                 )
             })
             .collect::<Vec<_>>()

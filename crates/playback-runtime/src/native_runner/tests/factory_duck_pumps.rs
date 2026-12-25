@@ -1,6 +1,6 @@
 use super::factory_sound_renders::read_sample;
 use super::*;
-use crate::{clamp_musical_event, validate_tile_hit, ClampedMusicalEvent};
+use crate::{clamp_musical_event, ClampedMusicalEvent, PadEvent};
 use realtime_engine::synth::{
     normalize_audio_config, SampleSlotConfig, SynthEngine, SAMPLE_SLOTS_PER_INSTRUMENT,
 };
@@ -82,9 +82,12 @@ fn play_factory(audible: &[usize], bus: usize, bars: u32) -> (Vec<f32>, Vec<f32>
                         }
                     }
                 }
-                RunnerMessage::TileHits { hits } => {
-                    for hit in hits {
-                        validate_tile_hit(hit).unwrap();
+                RunnerMessage::PadEvents { events } => {
+                    for event in events {
+                        event.engine_event(None).unwrap();
+                        let PadEvent::Hit(hit) = event else {
+                            continue;
+                        };
                         if hit.instrument_slot == 1 && hit.voice == 0 {
                             kicks.push(dry_out.len());
                         }

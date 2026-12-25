@@ -383,7 +383,7 @@ fn legato_sample_offset(release_frame: u32) -> f32 {
     );
     engine.tile_hit(0, 0, 0, 0, 110);
     render(&mut engine, 4);
-    engine.with_event_frame_offset(release_frame, |engine| engine.tile_hit(0, 0, 0, 0, 0));
+    engine.with_event_frame_offset(release_frame, |engine| engine.pad_release(0, 0, 0));
     engine.with_event_frame_offset(64, |engine| engine.tile_hit(0, 0, 1, 700, 110));
     render(&mut engine, 1);
     let lanes = engine.sample_voice_pool.slot_lanes(0).unwrap().to_vec();

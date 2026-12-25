@@ -131,7 +131,11 @@ impl SynthEngine {
         retired
     }
 
+    /// Starts a note; as in MIDI, one at velocity 0 is that note's note-off.
     pub fn note_on(&mut self, instrument_slot: u8, midi_note: u8, velocity: u8, duration_ms: u32) {
+        if velocity == 0 {
+            return self.note_off(instrument_slot, midi_note);
+        }
         self.note_on_with_drum(instrument_slot, midi_note, velocity, duration_ms, None);
     }
 
@@ -147,20 +151,12 @@ impl SynthEngine {
         if slot >= INSTRUMENT_SLOT_COUNT
             || voice >= 8
             || !(-TILE_PITCH_CENTS_LIMIT..=TILE_PITCH_CENTS_LIMIT).contains(&pitch_cents)
-            || velocity > 127
+            || !(1..=127).contains(&velocity)
         {
             return;
         }
         match self.slot_kind[slot] {
             InstrumentKind::Drum => {
-                if velocity == 0 {
-                    if self.voice_pools_home() {
-                        self.release_synth_voices(slot, |hit| {
-                            hit.drum_voice && hit.drum_pad == voice && hit.drum_tile == tile
-                        });
-                    }
-                    return;
-                }
                 let kit_voice = self.drum_voices[slot][usize::from(voice)];
                 let note = (kit_voice.sound.base_midi()
                     + i32::from(kit_voice.tune_semis)
@@ -174,11 +170,6 @@ impl SynthEngine {
                     Some((kit_voice, pitch_cents, voice, tile)),
                 );
             }
-            InstrumentKind::Sample if velocity == 0 => {
-                if self.voice_pools_home() {
-                    self.release_sample_voices(slot, |voice| voice.tile == Some(tile));
-                }
-            }
             InstrumentKind::Sample => {
                 #[cfg(feature = "routing-tree-executor")]
                 if self.routing_tree_assignment.is_some() {
@@ -188,6 +179,27 @@ impl SynthEngine {
                     return;
                 }
                 self.sample_voice_on(slot, usize::from(voice), Some(tile), pitch_cents, velocity);
+            }
+            InstrumentKind::Synth
+            | InstrumentKind::Fm
+            | InstrumentKind::Pluck
+            | InstrumentKind::Midi
+            | InstrumentKind::None => {}
+        }
+    }
+
+    /// Lets go what `tile` started: any sample on a Sampler, `voice`'s hits on a Drum.
+    pub fn pad_release(&mut self, instrument_slot: u8, voice: u8, tile: u8) {
+        let slot = usize::from(instrument_slot);
+        if slot >= INSTRUMENT_SLOT_COUNT || !self.voice_pools_home() {
+            return;
+        }
+        match self.slot_kind[slot] {
+            InstrumentKind::Drum => self.release_synth_voices(slot, |hit| {
+                hit.drum_voice && hit.drum_pad == voice && hit.drum_tile == tile
+            }),
+            InstrumentKind::Sample => {
+                self.release_sample_voices(slot, |voice| voice.tile == Some(tile))
             }
             InstrumentKind::Synth
             | InstrumentKind::Fm

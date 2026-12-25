@@ -89,17 +89,6 @@ fn stamped_pad_scan(kind: InstrumentType) -> NativeRunner {
     runner
 }
 
-fn tile_hits(messages: &[RunnerMessage]) -> Vec<crate::protocol::TileHit> {
-    messages
-        .iter()
-        .filter_map(|message| match message {
-            RunnerMessage::TileHits { hits } => Some(hits.clone()),
-            _ => None,
-        })
-        .flatten()
-        .collect()
-}
-
 /// A Hold Sampler scan: (2, 2) plays sample 1 and the run at columns 5-7 sample 2 on the same
 /// note. A finger held on (2, 2) while the line strikes (5, 2) still ends sample 1 on letting
 /// go, as the line's note is another pad's key.
@@ -138,11 +127,9 @@ fn a_drum_finger_up_cuts_its_voice_while_the_line_strikes_another() {
         &mut runner,
         json!({ "type": "grid_release", "x": 2, "y": 2 }),
     );
-    let cuts = tile_hits(&release)
-        .into_iter()
-        .map(|hit| (hit.voice, hit.velocity))
-        .collect::<Vec<_>>();
-    assert_eq!(cuts, [(1, 0)]);
+    assert!(tile_hits(&release).is_empty(), "{release:?}");
+    let cuts = pad_releases(&release);
+    assert!(matches!(cuts[..], [(1, _)]), "{cuts:?}");
 }
 
 fn scan_step(runner: &mut NativeRunner) {

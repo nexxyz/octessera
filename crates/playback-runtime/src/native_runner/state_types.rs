@@ -64,7 +64,7 @@ pub(super) struct NativePendingState {
     pub(super) suppress_snapshot_response: bool,
     pub(super) presentation_deferred: bool,
     pub(super) external_autosave_deferred: bool,
-    pub(super) tile_hits: Vec<crate::protocol::TileHit>,
+    pub(super) pad_events: Vec<crate::protocol::PadEvent>,
     /// A retime's tempo anchor, sent with the next pulse or the next messages.
     pub(super) tempo_anchor: Option<crate::protocol::TempoAnchor>,
     /// Stop cut the sound: the next messages start by silencing the internal audio.

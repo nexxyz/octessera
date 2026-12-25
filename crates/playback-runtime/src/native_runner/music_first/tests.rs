@@ -222,7 +222,7 @@ fn music_first_queues_initial_config_before_pulse_notes_and_preserves_display_ed
         .position(|message| {
             matches!(
                 message,
-                RunnerMessage::MusicalEvents { .. } | RunnerMessage::TileHits { .. }
+                RunnerMessage::MusicalEvents { .. } | RunnerMessage::PadEvents { .. }
             )
         })
         .unwrap();

@@ -49,7 +49,7 @@ fn musical_event_clamps_out_of_range_note_like_the_boards() {
     let short_arp_note = MusicalEvent::NoteOn {
         channel: 8,
         note: 128,
-        velocity: 0,
+        velocity: 255,
         duration_ms: Some(9),
     };
     adapter.handle_musical_event(&short_arp_note, None).unwrap();
@@ -58,7 +58,7 @@ fn musical_event_clamps_out_of_range_note_like_the_boards() {
         EngineEvent::NoteOn {
             instrument_slot: 7,
             note: 127,
-            velocity: 1,
+            velocity: 127,
             duration_ms: 10,
             ..
         }

@@ -136,13 +136,9 @@ fn a_short_arp_tile_tap_plays_its_real_length_at_once() {
         let hits = played
             .iter()
             .map(|messages| {
-                messages
+                pad_events(messages)
                     .iter()
-                    .flat_map(|message| match message {
-                        RunnerMessage::TileHits { hits } => hits.clone(),
-                        _ => Vec::new(),
-                    })
-                    .map(|hit| hit.velocity > 0)
+                    .map(|event| event.hit().is_some())
                     .collect::<Vec<_>>()
             })
             .collect::<Vec<_>>();

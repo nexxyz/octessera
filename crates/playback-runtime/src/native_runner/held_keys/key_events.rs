@@ -1,9 +1,8 @@
 //! What the held keys hear: the presses, releases and controls a step, live input or a Delay
 //! sends them, in order, and what a pressed key sounds as.
 
-use super::super::modulation::tile_routing::tile_release;
 use super::super::modulation::RoutedMusicalEvents;
-use crate::protocol::TileHit;
+use crate::protocol::{PadEvent, TileHit};
 use platform_core::MusicalEvent;
 
 /// What a pressed key sounds as on its instrument.
@@ -71,14 +70,11 @@ impl Sound {
                 channel: *channel,
                 note: *note,
             }),
-            Self::Drum(hit) => out.tiles.push(TileHit {
-                velocity: 0,
-                ..hit.clone()
+            Self::Drum(hit) | Self::Sample(hit) => out.tiles.push(PadEvent::Release {
+                instrument_slot: hit.instrument_slot,
+                voice: hit.voice,
+                tile: hit.tile,
             }),
-            Self::Sample(hit) => {
-                out.tiles
-                    .push(tile_release(hit.instrument_slot, hit.voice, hit.tile))
-            }
         }
     }
 }
@@ -134,7 +130,7 @@ impl KeyPress {
                 note,
                 velocity,
             } => out.midi.push(self.note_on(*channel, *note, *velocity)),
-            Sound::Drum(hit) | Sound::Sample(hit) => out.tiles.push(hit.clone()),
+            Sound::Drum(hit) | Sound::Sample(hit) => out.tiles.push(PadEvent::Hit(hit.clone())),
         }
     }
 

@@ -139,9 +139,9 @@ impl PlaybackRuntime {
                         }
                     }
                 }
-                RunnerMessage::TileHits { hits } => {
-                    for hit in hits {
-                        let sent = self.play_tile_hit(&hit, host);
+                RunnerMessage::PadEvents { events } => {
+                    for event in events {
+                        let sent = self.play_pad_event(&event, host);
                         self.latch_musical_failure(sent, &mut output);
                     }
                 }

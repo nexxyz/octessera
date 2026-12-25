@@ -93,10 +93,13 @@ fn apply_musical(
             tile,
             pitch_cents,
             velocity,
-        } if allow_note_on || velocity == 0 => {
-            engine.tile_hit(instrument_slot, voice, tile, pitch_cents, velocity)
-        }
+        } if allow_note_on => engine.tile_hit(instrument_slot, voice, tile, pitch_cents, velocity),
         MusicalEvent::TileHit { .. } => {}
+        MusicalEvent::PadRelease {
+            instrument_slot,
+            voice,
+            tile,
+        } => engine.pad_release(instrument_slot, voice, tile),
         MusicalEvent::NoteOff {
             instrument_slot,
             note,

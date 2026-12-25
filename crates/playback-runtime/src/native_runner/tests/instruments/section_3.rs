@@ -85,12 +85,10 @@ pub(crate) fn sampler_assignment_remaps_note_off_and_suppresses_unmapped_notes()
     assert!(assigned.audio.is_empty());
     assert!(matches!(
         assigned.tiles.as_slice(),
-        [crate::TileHit {
+        [crate::PadEvent::Release {
             instrument_slot: 0,
             voice: 4,
             tile: 26,
-            velocity: 0,
-            ..
         }]
     ));
     assert!(unmapped.is_empty());

@@ -108,18 +108,27 @@ pub(crate) fn play_transpose_offsets_note_based_routes_but_not_default_sampler_t
     assert!(fixed.audio.is_empty());
     assert!(matches!(
         fixed.tiles.as_slice(),
-        [crate::TileHit {
+        [crate::PadEvent::Hit(crate::TileHit {
             voice: 4,
             tile: 26,
             pitch_cents: 170,
             ..
-        }]
+        })]
     ));
-    assert_eq!(sampler_hit(true, false, 72).tiles[0].pitch_cents, 870);
-    assert_eq!(sampler_hit(false, true, 72).tiles[0].pitch_cents, 1370);
-    assert_eq!(sampler_hit(false, true, 55).tiles[0].pitch_cents, -330);
-    assert_eq!(sampler_hit(true, true, 72).tiles[0].pitch_cents, 2070);
-    assert_eq!(sampler_hit(false, true, 127).tiles[0].pitch_cents, 4800);
+    assert_eq!(sampler_hit(true, false, 72).tile_hits()[0].pitch_cents, 870);
+    assert_eq!(
+        sampler_hit(false, true, 72).tile_hits()[0].pitch_cents,
+        1370
+    );
+    assert_eq!(
+        sampler_hit(false, true, 55).tile_hits()[0].pitch_cents,
+        -330
+    );
+    assert_eq!(sampler_hit(true, true, 72).tile_hits()[0].pitch_cents, 2070);
+    assert_eq!(
+        sampler_hit(false, true, 127).tile_hits()[0].pitch_cents,
+        4800
+    );
 }
 
 #[test]
@@ -284,12 +293,12 @@ pub(crate) fn sampler_hold_release_uses_the_final_routed_note_without_intent() {
     .sounded_through(&mut active_notes, &instruments);
     assert!(matches!(
         note_on.tiles.as_slice(),
-        [crate::TileHit {
+        [crate::PadEvent::Hit(crate::TileHit {
             voice: 4,
             tile: 26,
             velocity: 1..,
             ..
-        }]
+        })]
     ));
 
     let note_off = route_tile_events(
@@ -307,12 +316,10 @@ pub(crate) fn sampler_hold_release_uses_the_final_routed_note_without_intent() {
     assert!(note_off.audio.is_empty());
     assert!(matches!(
         note_off.tiles.as_slice(),
-        [crate::TileHit {
+        [crate::PadEvent::Release {
             instrument_slot: 0,
             voice: 4,
             tile: 26,
-            velocity: 0,
-            ..
         }]
     ));
     assert_eq!(active_notes.held_count(), 0);

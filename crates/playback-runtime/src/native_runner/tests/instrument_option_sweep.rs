@@ -252,7 +252,7 @@ fn render(slot: &Value, voice: Option<u8>) -> Vec<f32> {
     let mut rendered = Vec::with_capacity(FRAMES * 2);
     while rendered.len() < FRAMES * 2 {
         if release_at.is_some_and(|at| rendered.len() >= at) {
-            engine.tile_hit(0, 0, 0, 0, 0);
+            engine.pad_release(0, 0, 0);
             release_at = None;
         }
         engine.render_interleaved_block(128, &mut left, &mut right, &mut out);

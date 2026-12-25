@@ -155,12 +155,21 @@ impl CoreRunner for FakeRunner {
     }
 }
 
+impl crate::protocol::PadEvent {
+    pub(crate) fn hit(&self) -> Option<&crate::protocol::TileHit> {
+        match self {
+            Self::Hit(hit) => Some(hit),
+            Self::Release { .. } => None,
+        }
+    }
+}
+
 #[derive(Default)]
 pub(crate) struct FakeHost {
     pub midi_messages: Vec<Vec<u8>>,
     pub musical_events: Vec<MusicalEvent>,
-    pub tile_hits: Vec<crate::protocol::TileHit>,
-    pub tile_hit_at: Vec<Option<Instant>>,
+    pub pad_events: Vec<crate::protocol::PadEvent>,
+    pub pad_event_at: Vec<Option<Instant>>,
     pub tempo_anchors: Vec<(crate::protocol::TempoAnchor, Option<Instant>)>,
     pub audio_commands: Vec<RuntimeAudioCommand>,
     pub effects: Vec<RuntimePlatformEffect>,
@@ -200,13 +209,13 @@ impl HostAdapter for FakeHost {
         Ok(())
     }
 
-    fn handle_tile_hit(
+    fn handle_pad_event(
         &mut self,
-        hit: &crate::protocol::TileHit,
+        event: &crate::protocol::PadEvent,
         at: Option<std::time::Instant>,
     ) -> Result<(), RuntimeAdapterError> {
-        self.tile_hits.push(hit.clone());
-        self.tile_hit_at.push(at);
+        self.pad_events.push(event.clone());
+        self.pad_event_at.push(at);
         Ok(())
     }
 

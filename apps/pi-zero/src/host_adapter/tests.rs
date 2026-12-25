@@ -2,7 +2,7 @@ use super::*;
 use crate::usb_config::UsbAudioOut;
 use playback_runtime::{
     HostMessage, RuntimeErrorCode, RuntimeErrorDomain, RuntimePlatformEffect,
-    RuntimePlatformRequest, RuntimeSetupPortalPhase, RuntimeStoreResult,
+    RuntimePlatformRequest, RuntimeSetupPortalPhase, RuntimeStoreResult, TileHit,
 };
 use rodio_engine_source::EngineEvent;
 use std::time::{Duration, Instant};
@@ -28,7 +28,9 @@ fn raspberry_drum_hit_goes_to_audio_fifo_and_rejects_invalid_fields() {
         velocity: 100,
         midi_note: 36,
     };
-    adapter.handle_runtime_tile_hit(&hit, None).unwrap();
+    adapter
+        .handle_runtime_pad_event(&PadEvent::Hit(hit.clone()), None)
+        .unwrap();
     assert!(matches!(
         rx.try_recv(),
         Ok(EngineEvent::TileHit {
@@ -54,13 +56,17 @@ fn raspberry_drum_hit_goes_to_audio_fifo_and_rejects_invalid_fields() {
             ..hit.clone()
         },
         TileHit {
+            velocity: 0,
+            ..hit.clone()
+        },
+        TileHit {
             velocity: 128,
             ..hit
         },
     ] {
         assert_eq!(
             adapter
-                .handle_runtime_tile_hit(&invalid, None)
+                .handle_runtime_pad_event(&PadEvent::Hit(invalid), None)
                 .unwrap_err()
                 .facts
                 .code,

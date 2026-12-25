@@ -4,8 +4,8 @@ use crate::test_hang_guard::TEST_HANG_GUARD;
 use playback_runtime::{oled_frame::OledPresentationMetrics, NativeRunner, NativeRunnerConfig};
 #[cfg(board_not_orange)]
 use playback_runtime::{
-    CoreRunner, HostAdapter, HostMessage, MusicalEvent, PlaybackRuntime, RuntimeAdapterError,
-    RuntimeAudioCommand, RuntimeConfig, RuntimePlatformRequest, SyncSource, TileHit,
+    CoreRunner, HostAdapter, HostMessage, MusicalEvent, PadEvent, PlaybackRuntime,
+    RuntimeAdapterError, RuntimeAudioCommand, RuntimeConfig, RuntimePlatformRequest, SyncSource,
 };
 #[cfg(board_not_orange)]
 use std::sync::mpsc;
@@ -40,9 +40,9 @@ impl HostAdapter for RecordingHost {
         self.musical_events.push(event.clone());
         Ok(())
     }
-    fn handle_tile_hit(
+    fn handle_pad_event(
         &mut self,
-        _hit: &TileHit,
+        _event: &PadEvent,
         _at: Option<std::time::Instant>,
     ) -> Result<(), RuntimeAdapterError> {
         Ok(())

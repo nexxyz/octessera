@@ -138,18 +138,27 @@ impl Sinks {
                         words.push(self.note(event, "m", sound, at, &mut born));
                     }
                 }
-                RunnerMessage::TileHits { hits } => {
-                    for hit in hits {
-                        let voice = format!("t{}.{}.{}", hit.instrument_slot, hit.voice, hit.tile);
-                        let kind = kind_of(runner, hit.instrument_slot);
-                        if hit.velocity == 0 {
-                            self.end(&voice, at, &mut born);
-                        } else {
-                            let holds = holds_keys_on(runner, hit.instrument_slot);
-                            born.start(&voice, holds);
-                            self.start(&voice, holds, kind);
+                RunnerMessage::PadEvents { events } => {
+                    for event in events {
+                        match event {
+                            PadEvent::Hit(hit) => {
+                                let slot = hit.instrument_slot;
+                                let voice = format!("t{slot}.{}.{}", hit.voice, hit.tile);
+                                let holds = holds_keys_on(runner, slot);
+                                born.start(&voice, holds);
+                                self.start(&voice, holds, kind_of(runner, slot));
+                                words.push(format!("{voice}.{}", hit.velocity));
+                            }
+                            PadEvent::Release {
+                                instrument_slot,
+                                voice,
+                                tile,
+                            } => {
+                                let voice = format!("t{instrument_slot}.{voice}.{tile}");
+                                self.end(&voice, at, &mut born);
+                                words.push(format!("{voice}.off"));
+                            }
                         }
-                        words.push(format!("{voice}.{}", hit.velocity));
                     }
                 }
                 // A swung group sounds later than what came before it in the call.

@@ -164,7 +164,7 @@ impl NativeRunner {
         if let LoadKind::Patch(system) = kind {
             candidate.pending.pending_menu_apply = None;
             candidate.pending.pending_aux_turn_toast = None;
-            candidate.pending.tile_hits.clear();
+            candidate.pending.pad_events.clear();
             candidate.sample_browser = None;
             candidate.apply_config_payload_unchecked(true, system)?;
         }

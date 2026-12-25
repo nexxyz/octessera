@@ -224,17 +224,6 @@ fn an_arpeggiated_key_after_clear_loop_leaves_nothing_held() {
     assert!(pool.is_empty(), "{pool:?} {played:?}");
 }
 
-fn tile_hits(messages: &[RunnerMessage]) -> Vec<(u8, u8)> {
-    messages
-        .iter()
-        .flat_map(|message| match message {
-            RunnerMessage::TileHits { hits } => hits.clone(),
-            _ => Vec::new(),
-        })
-        .map(|hit| (hit.tile, hit.velocity))
-        .collect()
-}
-
 /// With Live Inst on the Link's Hold Sampler, the keyboard key for a replayed pad that Clear
 /// Loop darkened ends the pad's sample at once and strikes the pad itself until its key-up,
 /// instead of leaving the pad's sample sounding until Stop.
@@ -259,17 +248,24 @@ fn a_sampler_key_after_clear_loop_ends_the_replayed_pad() {
         json!({ "type": "grid_release", "x": 0, "y": 0 }),
     );
     let replayed = tile_hits(&internal_pulses(&mut runner, 12));
-    assert!(replayed
-        .iter()
-        .any(|&(tile, velocity)| tile == 0 && velocity > 0));
+    assert!(replayed.iter().any(|hit| hit.tile == 0));
     runner.layers[0].link.stamp_every_tile("1/2", 0);
-    assert!(tile_hits(&menu_action(&mut runner, "Clear Loop")).is_empty());
+    assert!(pad_events(&menu_action(&mut runner, "Clear Loop")).is_empty());
     let down = send_note(&mut runner, [0x90, 36, 100]);
     assert!(
-        matches!(tile_hits(&down)[..], [(0, 0), (0, velocity)] if velocity > 0),
+        matches!(
+            pad_events(&down)[..],
+            [
+                PadEvent::Release { tile: 0, .. },
+                PadEvent::Hit(TileHit { tile: 0, .. })
+            ]
+        ),
         "{down:?}"
     );
     assert!(audio(&down).is_empty(), "{down:?}");
     let up = send_note(&mut runner, [0x80, 36, 0]);
-    assert_eq!(tile_hits(&up), [(0, 0)], "{up:?}");
+    assert!(
+        matches!(pad_events(&up)[..], [PadEvent::Release { tile: 0, .. }]),
+        "{up:?}"
+    );
 }

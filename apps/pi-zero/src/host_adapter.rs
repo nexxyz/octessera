@@ -6,9 +6,7 @@ mod host_adapter_store;
 mod orange_construction;
 
 use crate::audio::AudioService;
-use crate::audio_event::{
-    musical_event_to_engine_event, tempo_anchor_to_engine_event, tile_hit_to_engine_event,
-};
+use crate::audio_event::{musical_event_to_engine_event, tempo_anchor_to_engine_event};
 use crate::host_audio_command::send_audio_command;
 use crate::midi_host::RuntimeOutputSink;
 use crate::pi_host_core::{
@@ -21,9 +19,9 @@ use crate::platform_service::{
 };
 use crate::power_lifecycle::PowerAction;
 use playback_runtime::{
-    AudioOutputSet, HostAdapter, HostMessage, MusicalEvent as RuntimeMusicalEvent,
+    AudioOutputSet, HostAdapter, HostMessage, MusicalEvent as RuntimeMusicalEvent, PadEvent,
     RuntimeAdapterError, RuntimeAudioCommand, RuntimePlatformEffect, RuntimePlatformRequest,
-    RuntimeStoreResult, TileHit, UsbDataRole,
+    RuntimeStoreResult, UsbDataRole,
 };
 use rodio_engine_source::EngineEvent;
 use std::path::PathBuf;
@@ -50,13 +48,12 @@ pub struct PiHostAdapter {
 }
 
 impl PiHostAdapter {
-    pub(crate) fn handle_runtime_tile_hit(
+    pub(crate) fn handle_runtime_pad_event(
         &mut self,
-        hit: &TileHit,
+        event: &PadEvent,
         at: Option<Instant>,
     ) -> Result<(), RuntimeAdapterError> {
-        let event = tile_hit_to_engine_event(hit, at)?;
-        self.send_runtime_engine_event(event)
+        self.send_runtime_engine_event(event.engine_event(at)?)
     }
 
     /// Sends a runtime's timed engine event to the audio thread, unless it shuts down.
@@ -282,12 +279,12 @@ impl HostAdapter for PiHostAdapter {
         Ok(())
     }
 
-    fn handle_tile_hit(
+    fn handle_pad_event(
         &mut self,
-        hit: &TileHit,
+        event: &PadEvent,
         at: Option<Instant>,
     ) -> Result<(), RuntimeAdapterError> {
-        self.handle_runtime_tile_hit(hit, at)
+        self.handle_runtime_pad_event(event, at)
     }
 
     fn handle_tempo_anchor(

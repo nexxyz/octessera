@@ -1,4 +1,5 @@
 use super::*;
+pub(crate) use crate::protocol::{PadEvent, TileHit};
 
 pub(crate) fn snapshot_from(messages: &[RunnerMessage]) -> Value {
     messages
@@ -24,7 +25,7 @@ pub(crate) fn led_tiles(snapshot: &Value) -> Vec<Value> {
         .collect()
 }
 
-/// Audio or MIDI events in order; internal tile hits appear as notes keyed `(slot, tile)`.
+/// Audio or MIDI events in order; internal tile hits and releases appear as notes keyed `(slot, tile)`.
 pub(crate) fn routed_events(
     messages: &[RunnerMessage],
     midi: bool,
@@ -34,16 +35,25 @@ pub(crate) fn routed_events(
         .flat_map(|message| match (midi, message) {
             (false, RunnerMessage::MusicalEvents { events })
             | (true, RunnerMessage::MidiEvents { events }) => events.clone(),
-            (false, RunnerMessage::TileHits { hits }) => hits
+            (false, RunnerMessage::PadEvents { events }) => events
                 .iter()
-                .map(|hit| match hit.velocity {
-                    0 => platform_core::MusicalEvent::NoteOff {
-                        channel: hit.instrument_slot,
-                        note: hit.tile,
+                .map(|event| match *event {
+                    PadEvent::Release {
+                        instrument_slot,
+                        tile,
+                        ..
+                    } => platform_core::MusicalEvent::NoteOff {
+                        channel: instrument_slot,
+                        note: tile,
                     },
-                    velocity => platform_core::MusicalEvent::NoteOn {
-                        channel: hit.instrument_slot,
-                        note: hit.tile,
+                    PadEvent::Hit(TileHit {
+                        instrument_slot,
+                        tile,
+                        velocity,
+                        ..
+                    }) => platform_core::MusicalEvent::NoteOn {
+                        channel: instrument_slot,
+                        note: tile,
                         velocity,
                         duration_ms: None,
                     },
@@ -54,14 +64,38 @@ pub(crate) fn routed_events(
         .collect()
 }
 
-pub(crate) fn tile_hit_ons(messages: &[RunnerMessage]) -> Vec<(u8, u8)> {
+pub(crate) fn pad_events(messages: &[RunnerMessage]) -> Vec<PadEvent> {
     messages
         .iter()
         .flat_map(|message| match message {
-            RunnerMessage::TileHits { hits } => hits.as_slice(),
+            RunnerMessage::PadEvents { events } => events.as_slice(),
             _ => &[],
         })
-        .filter(|hit| hit.velocity > 0)
+        .cloned()
+        .collect()
+}
+
+pub(crate) fn tile_hits(messages: &[RunnerMessage]) -> Vec<TileHit> {
+    pad_events(messages)
+        .iter()
+        .filter_map(|event| event.hit().cloned())
+        .collect()
+}
+
+/// The `(voice, tile)` of each tile release in `messages`.
+pub(crate) fn pad_releases(messages: &[RunnerMessage]) -> Vec<(u8, u8)> {
+    pad_events(messages)
+        .iter()
+        .filter_map(|event| match *event {
+            PadEvent::Release { voice, tile, .. } => Some((voice, tile)),
+            PadEvent::Hit(_) => None,
+        })
+        .collect()
+}
+
+pub(crate) fn tile_hit_ons(messages: &[RunnerMessage]) -> Vec<(u8, u8)> {
+    tile_hits(messages)
+        .iter()
         .map(|hit| (hit.instrument_slot, hit.voice))
         .collect()
 }

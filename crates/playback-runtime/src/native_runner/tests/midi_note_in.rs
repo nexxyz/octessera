@@ -169,14 +169,7 @@ fn a_drum_slot_plays_the_voice_with_that_general_midi_note() {
     let gm_note = drum_config::drum_voice_midi_note(&runner.instruments[3].drum_config, voice);
 
     let messages = send_note(&mut runner, [0x93, gm_note, 99]);
-    let hits = messages
-        .iter()
-        .filter_map(|message| match message {
-            RunnerMessage::TileHits { hits } => Some(hits.clone()),
-            _ => None,
-        })
-        .flatten()
-        .collect::<Vec<_>>();
+    let hits = tile_hits(&messages);
     assert_eq!(hits.len(), 1);
     assert_eq!(
         (hits[0].instrument_slot, hits[0].voice, hits[0].velocity),

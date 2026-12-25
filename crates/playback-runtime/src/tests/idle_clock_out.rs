@@ -273,7 +273,7 @@ fn internal_pulse_stamps_are_the_same_with_clock_out_on_and_off() {
         run_transport_cycle(&mut rig);
         (
             rig.host.musical_event_at.clone(),
-            rig.host.tile_hit_at.clone(),
+            rig.host.pad_event_at.clone(),
         )
     };
 

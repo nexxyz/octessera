@@ -52,6 +52,11 @@ pub(crate) enum MusicalEvent {
         pitch_cents: i16,
         velocity: u8,
     },
+    PadRelease {
+        instrument_slot: u8,
+        voice: u8,
+        tile: u8,
+    },
     NoteOff {
         instrument_slot: u8,
         note: u8,
@@ -99,6 +104,19 @@ impl MusicalEvent {
                 },
                 at,
             ),
+            EngineEvent::PadRelease {
+                instrument_slot,
+                voice,
+                tile,
+                at,
+            } => (
+                Self::PadRelease {
+                    instrument_slot,
+                    voice,
+                    tile,
+                },
+                at,
+            ),
             EngineEvent::NoteOff {
                 instrument_slot,
                 note,
@@ -128,7 +146,7 @@ impl MusicalEvent {
         })
     }
 
-    /// A note's slot and note, or a tile hit's slot, voice and tile.
+    /// A note's slot and note, or a tile hit's or release's slot, voice and tile.
     fn voice_key(&self) -> Option<(u8, Option<u8>, u8)> {
         match *self {
             Self::NoteOn {
@@ -145,6 +163,11 @@ impl MusicalEvent {
                 voice,
                 tile,
                 ..
+            }
+            | Self::PadRelease {
+                instrument_slot,
+                voice,
+                tile,
             } => Some((instrument_slot, Some(voice), tile)),
             Self::Cc { .. } | Self::TempoAnchor(_) => None,
         }

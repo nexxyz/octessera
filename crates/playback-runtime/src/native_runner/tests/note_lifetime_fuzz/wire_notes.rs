@@ -42,9 +42,9 @@ pub(super) fn gates(
                     }
                 }
             }
-            RunnerMessage::TileHits { hits } => {
-                for hit in hits {
-                    if hit.velocity > 0 && copies(config, hit.instrument_slot) {
+            RunnerMessage::PadEvents { events } => {
+                for hit in events.iter().filter_map(PadEvent::hit) {
+                    if copies(config, hit.instrument_slot) {
                         let key = (hit.instrument_slot & 15, hit.midi_note);
                         gates.push((key, Some(100)));
                     }
@@ -99,8 +99,8 @@ pub(super) fn cuts(
                     }
                 }
             }
-            RunnerMessage::TileHits { hits } => {
-                for hit in hits {
+            RunnerMessage::PadEvents { events } => {
+                for hit in events.iter().filter_map(PadEvent::hit) {
                     if copies(config, hit.instrument_slot) {
                         keys.insert((hit.instrument_slot & 15, hit.midi_note));
                     }

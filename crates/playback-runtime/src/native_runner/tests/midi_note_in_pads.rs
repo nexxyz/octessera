@@ -7,16 +7,6 @@ use super::*;
 use crate::native_runner::state_instrument_types::NativeSampleAssignment;
 use crate::protocol::TileHit;
 
-fn tile_hits(messages: &[RunnerMessage]) -> Vec<TileHit> {
-    messages
-        .iter()
-        .flat_map(|message| match message {
-            RunnerMessage::TileHits { hits } => hits.clone(),
-            _ => Vec::new(),
-        })
-        .collect()
-}
-
 fn transposed_runner(offset: i8) -> NativeRunner {
     let mut runner = keyboard_runner("keys");
     runner.transport.transport = RuntimeTransportState::Playing;
@@ -47,19 +37,8 @@ fn a_sampler_key_plays_its_pad_tuned_and_transposed_once() {
                 if pitch_cents == cents),
             "follow {follow}: {down:?}"
         );
-        let up = tile_hits(&send_note(&mut runner, [0x80, 38, 0]));
-        assert!(
-            matches!(
-                up[..],
-                [TileHit {
-                    voice: 2,
-                    tile: 13,
-                    velocity: 0,
-                    ..
-                }]
-            ),
-            "follow {follow}: {up:?}"
-        );
+        let up = pad_releases(&send_note(&mut runner, [0x80, 38, 0]));
+        assert_eq!(up, [(2, 13)], "follow {follow}");
     }
 }
 

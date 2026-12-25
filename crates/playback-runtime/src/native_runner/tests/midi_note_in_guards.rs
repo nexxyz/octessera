@@ -220,16 +220,8 @@ fn a_drum_key_up_ends_only_its_own_pad() {
     runner.sound_keys(&mut tile);
     assert_eq!(tile.tiles.len(), 1, "{tile:?}");
     send_note(&mut runner, [0x90, note, 100]);
-    let released = send_note(&mut runner, [0x80, note, 64])
-        .iter()
-        .filter_map(|message| match message {
-            RunnerMessage::TileHits { hits } => Some(hits.clone()),
-            _ => None,
-        })
-        .flatten()
-        .map(|hit| hit.voice)
-        .collect::<Vec<_>>();
-    assert_eq!(released, [0]);
+    let released = pad_releases(&send_note(&mut runner, [0x80, note, 64]));
+    assert!(matches!(released[..], [(0, _)]), "{released:?}");
 }
 
 /// A layer drain that released a held keyboard key lets it up, so the key-up later leaves alone

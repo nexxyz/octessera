@@ -1,4 +1,4 @@
-use crate::protocol::TileHit;
+use crate::protocol::{PadEvent, TileHit};
 use crate::tests::support::FakeHost;
 use crate::{
     CoreRunner, HostMessage, MusicalEvent, PlaybackRuntime, RunnerMessage, RuntimeConfig,
@@ -6,14 +6,14 @@ use crate::{
 };
 use std::time::{Duration, Instant};
 
-const HIT: TileHit = TileHit {
+const HIT: PadEvent = PadEvent::Hit(TileHit {
     instrument_slot: 2,
     voice: 0,
     tile: 5,
     pitch_cents: 0,
     velocity: 100,
     midi_note: 38,
-};
+});
 
 /// Plays, one pulse at a time, the messages its script holds for each pulse.
 struct ScriptRunner {
@@ -111,7 +111,7 @@ fn sent_at(host: &FakeHost, bytes: &[u8], unstamped: Instant) -> Vec<Instant> {
 #[test]
 fn a_tile_hits_midi_copy_never_sounds_before_its_keys_latest_note_off() {
     let (mut runtime, mut host, _) = copying();
-    let hits = RunnerMessage::TileHits { hits: vec![HIT] };
+    let hits = RunnerMessage::PadEvents { events: vec![HIT] };
     let mut runner = ScriptRunner {
         pulse: 0,
         script: vec![(1, hits.clone()), (4, hits)],
@@ -454,4 +454,29 @@ fn an_internal_slots_controls_follow_send_midi_like_its_notes() {
         !all.contains(&vec![0xB2, 121, 0]) && !all.iter().any(|bytes| bytes[1] == 127),
         "the engine's forget-filter message is never Reset All Controllers: {all:?}"
     );
+}
+
+/// A MIDI Inst. note-on at velocity 0 leaves as its key's note-off and ends the note at once.
+#[test]
+fn a_midi_note_on_at_velocity_0_goes_out_as_a_note_off() {
+    let (mut runtime, mut host, _) = copying();
+    for (velocity, duration_ms) in [(100, Some(500)), (0, Some(500))] {
+        let event = MusicalEvent::NoteOn {
+            channel: 1,
+            note: 60,
+            velocity,
+            duration_ms,
+        };
+        let events = vec![event];
+        runtime
+            .ingest_runner_messages(vec![RunnerMessage::MidiEvents { events }], &mut host)
+            .unwrap();
+    }
+    let mut runner = ScriptRunner {
+        pulse: 0,
+        script: Vec::new(),
+    };
+    advance(&mut runtime, &mut runner, &mut host, Duration::from_secs(1));
+    host.midi_messages.retain(|bytes| bytes[0] & 0x0F == 1);
+    assert_eq!(host.midi_messages, [[0x91, 60, 100], [0x81, 60, 64]]);
 }

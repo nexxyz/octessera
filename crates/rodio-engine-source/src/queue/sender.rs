@@ -66,7 +66,7 @@ impl EngineEventSender {
     fn send_queued(&self, event: EngineEvent, queue: QueueKind) -> Result<(), QueueSendError> {
         let release = matches!(
             event,
-            EngineEvent::NoteOff { .. } | EngineEvent::TileHit { velocity: 0, .. }
+            EngineEvent::NoteOff { .. } | EngineEvent::PadRelease { .. }
         );
         if queue == QueueKind::Musical
             && !release

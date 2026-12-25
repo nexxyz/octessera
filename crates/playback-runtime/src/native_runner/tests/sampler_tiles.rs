@@ -55,7 +55,7 @@ pub(super) fn route(
     runner: &mut NativeRunner,
     events: Vec<MusicalEvent>,
     intents: &[Option<platform_core::TileTriggerIntent>],
-) -> Vec<crate::protocol::TileHit> {
+) -> Vec<PadEvent> {
     let mut routed = runner
         .route_outside_step(
             0,
@@ -70,6 +70,17 @@ pub(super) fn route(
     routed.tiles
 }
 
+/// Each event's tile, and whether it hits it.
+fn tiles(events: &[PadEvent]) -> Vec<(u8, bool)> {
+    events
+        .iter()
+        .map(|event| match event {
+            PadEvent::Hit(hit) => (hit.tile, true),
+            PadEvent::Release { tile, .. } => (*tile, false),
+        })
+        .collect()
+}
+
 /// A note-off ends its pitch's sample, whatever tile picked the sample.
 #[test]
 fn a_tile_note_off_ends_the_sample_another_tile_on_its_pitch_picked() {
@@ -79,19 +90,13 @@ fn a_tile_note_off_ends_the_sample_another_tile_on_its_pitch_picked() {
         vec![held_on()],
         &[Some(intent(1, TileTriggerKind::Activate))],
     );
-    assert_eq!(started.iter().map(|hit| hit.tile).collect::<Vec<_>>(), [1]);
+    assert_eq!(tiles(&started), [(1, true)]);
     let released = route(
         &mut runner,
         vec![off()],
         &[Some(intent(2, TileTriggerKind::Deactivate))],
     );
-    assert_eq!(
-        released
-            .iter()
-            .map(|hit| (hit.tile, hit.velocity))
-            .collect::<Vec<_>>(),
-        [(1, 0)]
-    );
+    assert_eq!(tiles(&released), [(1, false)]);
 }
 
 /// Two tiles on one pitch press one key: the second strikes it again with its own sample, and
@@ -112,13 +117,7 @@ fn a_second_tile_on_a_held_pitch_strikes_the_key_again_with_its_own_sample() {
         vec![off()],
         &[Some(intent(1, TileTriggerKind::Deactivate))],
     );
-    assert_eq!(
-        released
-            .iter()
-            .map(|hit| (hit.tile, hit.velocity))
-            .collect::<Vec<_>>(),
-        [(2, 0)]
-    );
+    assert_eq!(tiles(&released), [(2, false)]);
     assert!(route(&mut runner, vec![off()], &[None]).is_empty());
 }
 
@@ -146,8 +145,8 @@ fn held_tiles_retrigger_and_an_arp_passes_tile_releases_on() {
         &[Some(intent(1, TileTriggerKind::Deactivate))],
     );
     assert_eq!(
-        released.iter().map(|hit| hit.velocity).collect::<Vec<_>>(),
-        [0],
+        tiles(&released),
+        [(1, false)],
         "the looping sample ends with its tile"
     );
 }
@@ -159,14 +158,7 @@ fn layer_drain_releases_held_and_still_sounding_one_shot_tiles() {
         device_input(&mut runner, json!({ "type": "grid_press", "x": 1, "y": 0 }));
         runner.display.ui.combined_modifier_held = true;
         let drained = device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 0 }));
-        let releases = drained
-            .iter()
-            .flat_map(|message| match message {
-                RunnerMessage::TileHits { hits } => hits.clone(),
-                _ => Vec::new(),
-            })
-            .filter(|hit| hit.velocity == 0)
-            .count();
+        let releases = pad_releases(&drained).len();
         assert_eq!(releases, expected_releases, "{behavior}");
     }
 }
@@ -211,13 +203,7 @@ fn hold_sampler_tiles_with_their_own_samples_all_sound_on_one_step() {
             Some(intent(3, TileTriggerKind::Activate)),
         ],
     );
-    assert_eq!(
-        started
-            .iter()
-            .map(|hit| (hit.tile, hit.velocity > 0))
-            .collect::<Vec<_>>(),
-        [(1, true), (2, true), (3, true)]
-    );
+    assert_eq!(tiles(&started), [(1, true), (2, true), (3, true)]);
     assert_eq!(runner.held_keys.held_count(), 3);
 }
 
@@ -232,19 +218,12 @@ fn restamping_a_held_tile_ends_its_old_pad_and_its_off_acts_on_the_new_one() {
         &[Some(intent(1, TileTriggerKind::Activate))],
     );
     assert_eq!(started.len(), 1);
-    let old_pad = started[0].voice;
+    let old_pad = started[0].hit().unwrap().voice;
 
     runner.handle_sample_assignment_grid_press(0, 5, 1, 0);
     let restamped = runner.messages_without_snapshot().unwrap();
-    let ended = restamped
-        .iter()
-        .flat_map(|message| match message {
-            RunnerMessage::TileHits { hits } => hits.clone(),
-            _ => Vec::new(),
-        })
-        .map(|hit| (hit.tile, hit.voice, hit.velocity))
-        .collect::<Vec<_>>();
-    assert_eq!(ended, [(1, old_pad, 0)]);
+    assert_eq!(pad_releases(&restamped), [(old_pad, 1)]);
+    assert!(tile_hits(&restamped).is_empty());
     assert_eq!(runner.held_keys.held_count(), 0);
 
     let again = route(
@@ -252,19 +231,13 @@ fn restamping_a_held_tile_ends_its_old_pad_and_its_off_acts_on_the_new_one() {
         vec![held_on()],
         &[Some(intent(1, TileTriggerKind::Activate))],
     );
-    assert_eq!(again[0].voice, 5);
+    assert_eq!(again[0].hit().unwrap().voice, 5);
     let released = route(
         &mut runner,
         vec![off()],
         &[Some(intent(1, TileTriggerKind::Deactivate))],
     );
-    assert_eq!(
-        released
-            .iter()
-            .map(|hit| (hit.voice, hit.velocity))
-            .collect::<Vec<_>>(),
-        [(5, 0)]
-    );
+    assert!(matches!(released[..], [PadEvent::Release { voice: 5, .. }]));
 }
 
 /// Restamping a tile whose held press still waits for its Delay Stamp drops that press: it would

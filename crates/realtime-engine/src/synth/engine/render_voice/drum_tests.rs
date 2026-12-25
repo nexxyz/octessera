@@ -398,7 +398,7 @@ fn a_tile_release_ends_only_its_pads_hit() {
                 .is_some_and(|voice| voice.active && voice.drum_pad == 1 && voice.midi_note == note)
         })
         .expect("pad 2 sounds on pad 1's note");
-    engine.tile_hit(0, 0, 0, 0, 0);
+    engine.pad_release(0, 0, 0);
     for _ in 0..(44_100 / 20) {
         engine.next_sample();
     }
@@ -414,7 +414,7 @@ fn a_tile_release_ends_its_own_hit_after_a_tune_change() {
     engine.tile_hit(0, 0, 3, 0, 120);
     engine.tile_hit(0, 0, 4, 0, 120);
     engine.drum_voices[0][0].tune_semis += 5;
-    engine.tile_hit(0, 0, 3, 0, 0);
+    engine.pad_release(0, 0, 3);
     let releasing = |engine: &SynthEngine, tile: u8| {
         (0..2)
             .filter_map(|lane| engine.synth_voice_pool.lane(lane))

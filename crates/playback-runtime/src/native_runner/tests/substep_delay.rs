@@ -287,13 +287,9 @@ fn a_live_key_pressed_in_a_steps_last_sent_pulse_queues_no_late_copies() {
     internal_pulses(&mut runner, 5);
     let pressed = device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
     let hits = |messages: &[RunnerMessage]| {
-        messages
+        pad_events(messages)
             .iter()
-            .flat_map(|message| match message {
-                RunnerMessage::TileHits { hits } => hits.clone(),
-                _ => Vec::new(),
-            })
-            .map(|hit| hit.velocity > 0)
+            .map(|event| event.hit().is_some())
             .collect::<Vec<_>>()
     };
     assert_eq!(hits(&pressed), [true]);

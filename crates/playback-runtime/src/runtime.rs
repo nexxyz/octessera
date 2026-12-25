@@ -179,13 +179,13 @@ pub trait HostAdapter {
         at: Option<Instant>,
     ) -> Result<(), RuntimeAdapterError>;
 
-    fn handle_tile_hit(
+    fn handle_pad_event(
         &mut self,
-        _hit: &crate::protocol::TileHit,
+        _event: &crate::protocol::PadEvent,
         _at: Option<Instant>,
     ) -> Result<(), RuntimeAdapterError> {
         Err(RuntimeAdapterError::operation_failed(
-            "TileHit host adapter not connected".into(),
+            "PadEvent host adapter not connected".into(),
         ))
     }
 

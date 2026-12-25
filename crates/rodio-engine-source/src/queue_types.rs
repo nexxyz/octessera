@@ -68,6 +68,7 @@ pub(crate) fn event_route(event: &EngineEvent) -> (QueueKind, QueueEventClass) {
         E::AllNotesOff => (QueueKind::Emergency, QueueEventClass::Emergency),
         E::NoteOn { .. }
         | E::TileHit { .. }
+        | E::PadRelease { .. }
         | E::NoteOff { .. }
         | E::Cc { .. }
         | E::TempoAnchor { .. } => (QueueKind::Musical, QueueEventClass::Musical),

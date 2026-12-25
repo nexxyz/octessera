@@ -165,13 +165,8 @@ fn drum_pads_go_round_in_pad_order_without_octaves() {
     for index in [1, 2, 3] {
         press(&mut runner, index);
     }
-    let voices = pulse_by_pulse(&mut runner, 36)
+    let voices = tile_hits(&pulse_by_pulse(&mut runner, 36))
         .iter()
-        .flat_map(|message| match message {
-            RunnerMessage::TileHits { hits } => hits.clone(),
-            _ => Vec::new(),
-        })
-        .filter(|hit| hit.velocity > 0)
         .map(|hit| hit.voice)
         .collect::<Vec<_>>();
     assert_eq!(voices, [1, 2, 3, 1, 2]);

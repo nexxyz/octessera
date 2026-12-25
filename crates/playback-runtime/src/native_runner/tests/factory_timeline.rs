@@ -62,12 +62,19 @@ pub(crate) fn push_line(lines: &mut Vec<String>, pulse: u32, messages: &[RunnerM
             RunnerMessage::MidiEvents { events } => {
                 words.extend(events.iter().map(|event| format!("m{}", word(event))));
             }
-            RunnerMessage::TileHits { hits } => words.extend(hits.iter().map(|hit| {
-                format!(
-                    "t{}.{}.{}.{}.{}",
-                    hit.instrument_slot, hit.voice, hit.tile, hit.pitch_cents, hit.velocity
-                )
-            })),
+            RunnerMessage::PadEvents { events } => {
+                words.extend(events.iter().map(|event| match event {
+                    PadEvent::Hit(hit) => format!(
+                        "t{}.{}.{}.{}.{}",
+                        hit.instrument_slot, hit.voice, hit.tile, hit.pitch_cents, hit.velocity
+                    ),
+                    PadEvent::Release {
+                        instrument_slot,
+                        voice,
+                        tile,
+                    } => format!("t{instrument_slot}.{voice}.{tile}.off"),
+                }));
+            }
             RunnerMessage::SequencedOffset { nanos } => words.push(format!("@{nanos}")),
             _ => {}
         }

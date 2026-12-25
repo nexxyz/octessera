@@ -1,5 +1,5 @@
 use super::{HostAdapter, PlaybackRuntime, RuntimeConfig};
-use crate::protocol::{RuntimeAdapterError, TileHit};
+use crate::protocol::{PadEvent, RuntimeAdapterError};
 use platform_core::MusicalEvent;
 use realtime_engine::synth::{
     BEND_LSB, BEND_MSB, FORGET_FILTER_CC, MIRROR_BEND_LSB, MIRROR_BEND_MSB,
@@ -87,28 +87,31 @@ impl PlaybackRuntime {
         self.send_musical_event_midi(event, true, host)
     }
 
-    /// Plays a Drum or Sampler tile hit, in order with the presses and releases of its tile, and,
-    /// when Send MIDI is all, copies a struck hit to MIDI out as its GM note on the slot's channel.
-    pub(super) fn play_tile_hit<H: HostAdapter>(
+    /// Plays a Drum or Sampler tile's hit or release, in order with the presses and releases of its tile, and,
+    /// when Send MIDI is all, copies a hit to MIDI out as its GM note on the slot's channel.
+    pub(super) fn play_pad_event<H: HostAdapter>(
         &mut self,
-        hit: &TileHit,
+        event: &PadEvent,
         host: &mut H,
     ) -> Result<(), RuntimeAdapterError> {
         let step_at = self.sequenced_at;
         self.sounding_notes
-            .order_tile_hit(hit, &mut self.sequenced_at, host.now());
-        let result = self.play_ordered_tile_hit(hit, host);
+            .order_pad_event(event, &mut self.sequenced_at, host.now());
+        let result = self.play_ordered_pad_event(event, host);
         self.sequenced_at = step_at;
         result
     }
 
-    fn play_ordered_tile_hit<H: HostAdapter>(
+    fn play_ordered_pad_event<H: HostAdapter>(
         &mut self,
-        hit: &TileHit,
+        event: &PadEvent,
         host: &mut H,
     ) -> Result<(), RuntimeAdapterError> {
-        host.handle_tile_hit(hit, self.sequenced_at)?;
-        if hit.velocity == 0 || !copies_channel(&self.config, hit.instrument_slot) {
+        host.handle_pad_event(event, self.sequenced_at)?;
+        let PadEvent::Hit(hit) = event else {
+            return Ok(());
+        };
+        if !copies_channel(&self.config, hit.instrument_slot) {
             return Ok(());
         }
         self.send_ordered_copy(

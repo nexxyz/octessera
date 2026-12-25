@@ -28,6 +28,13 @@ pub enum EngineEvent {
         velocity: u8,
         at: Option<Instant>,
     },
+    /// The voices `tile` started on a Sampler, or `voice`'s hits of `tile` on a Drum, let go.
+    PadRelease {
+        instrument_slot: u8,
+        voice: u8,
+        tile: u8,
+        at: Option<Instant>,
+    },
     NoteOff {
         instrument_slot: u8,
         note: u8,

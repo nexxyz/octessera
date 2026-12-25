@@ -135,12 +135,10 @@ fn a_musical_queue_full_of_note_ons_still_takes_note_offs_and_tile_releases() {
             .unwrap();
     }
     sender
-        .send(EngineEvent::TileHit {
+        .send(EngineEvent::PadRelease {
             instrument_slot: 1,
             voice: 0,
             tile: 3,
-            pitch_cents: 0,
-            velocity: 0,
             at: None,
         })
         .unwrap();
@@ -153,7 +151,7 @@ fn a_musical_queue_full_of_note_ons_still_takes_note_offs_and_tile_releases() {
     ));
     assert!(matches!(
         received.last(),
-        Some(EngineEvent::TileHit { velocity: 0, .. })
+        Some(EngineEvent::PadRelease { .. })
     ));
 }
 
@@ -237,12 +235,18 @@ fn only_musical_events_sent_after_the_last_all_notes_off_are_played() {
         velocity,
         at: None,
     };
+    let release = EngineEvent::PadRelease {
+        instrument_slot: 1,
+        voice: 0,
+        tile: 3,
+        at: None,
+    };
     let (sender, mut receiver) = event_queue();
     for event in [note_on(60), cc(10), hit(100), note_off(60)] {
         sender.send(event).unwrap();
     }
     sender.send(EngineEvent::AllNotesOff).unwrap();
-    for event in [cc(20), note_on(61), hit(0)] {
+    for event in [cc(20), note_on(61), release] {
         sender.send(event).unwrap();
     }
     sender.send(EngineEvent::AllNotesOff).unwrap();

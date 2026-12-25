@@ -46,13 +46,13 @@ pub(crate) fn synth_and_sampler_events_route_to_audio_while_midi_routes_to_midi(
             assert!(routed.audio.is_empty());
             assert!(matches!(
                 routed.tiles.as_slice(),
-                [crate::TileHit {
+                [crate::PadEvent::Hit(crate::TileHit {
                     instrument_slot: 0,
                     voice: 0,
                     tile: 0,
                     velocity: 1..,
                     ..
-                }]
+                })]
             ));
         } else {
             assert!(matches!(

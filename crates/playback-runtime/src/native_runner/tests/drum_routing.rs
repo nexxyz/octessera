@@ -34,16 +34,6 @@ fn drum_runner() -> NativeRunner {
     runner
 }
 
-fn hits(messages: &[RunnerMessage]) -> Vec<crate::protocol::TileHit> {
-    messages
-        .iter()
-        .flat_map(|message| match message {
-            RunnerMessage::TileHits { hits } => hits.clone(),
-            _ => Vec::new(),
-        })
-        .collect()
-}
-
 #[test]
 fn paired_intents_select_world_tiles_not_melodic_notes_and_unpaired_notes_are_silent() {
     let runner = drum_runner();
@@ -59,7 +49,7 @@ fn paired_intents_select_world_tiles_not_melodic_notes_and_unpaired_notes_are_si
     .sounded(instruments);
     assert!(routed.audio.is_empty() && routed.midi.is_empty());
     assert_eq!(
-        routed.tiles,
+        routed.tile_hits(),
         vec![
             crate::protocol::TileHit {
                 instrument_slot: 0,
@@ -80,14 +70,14 @@ fn paired_intents_select_world_tiles_not_melodic_notes_and_unpaired_notes_are_si
         ]
     );
     assert_eq!(
-        i64::from(routed.tiles[0].pitch_cents / 100)
+        i64::from(routed.tile_hits()[0].pitch_cents / 100)
             + runner.instruments[0].drum_config["voices"][2]["tuneSemis"]
                 .as_i64()
                 .unwrap(),
         -2
     );
     assert_eq!(
-        i64::from(routed.tiles[1].pitch_cents / 100)
+        i64::from(routed.tile_hits()[1].pitch_cents / 100)
             + runner.instruments[0].drum_config["voices"][2]["tuneSemis"]
                 .as_i64()
                 .unwrap(),
@@ -129,11 +119,11 @@ fn missing_or_malformed_tile_tune_plays_at_zero_and_out_of_range_clamps_like_the
         )
         .sounded(&runner.instruments)
     };
-    assert_eq!(route(&runner).tiles[0].pitch_cents, 0);
+    assert_eq!(route(&runner).tile_hits()[0].pitch_cents, 0);
     for (stored, cents) in [(json!(-25), -2400), (json!(25), 2400), (json!("7"), 0)] {
         Arc::make_mut(&mut runner.instruments[0].drum_config)["assignments"][0]["tuneSemis"] =
             stored;
-        assert_eq!(route(&runner).tiles[0].pitch_cents, cents);
+        assert_eq!(route(&runner).tile_hits()[0].pitch_cents, cents);
     }
 }
 
@@ -160,8 +150,12 @@ fn distinct_same_note_tiles_survive_link_dedupe_delay_and_retrigger_without_midi
     assert_eq!(first.tiles.len(), 2);
     assert_eq!(first.tiles, second.tiles);
     assert_eq!(
-        (first.tiles[0].pitch_cents, first.tiles[1].pitch_cents),
-        (-700, 400)
+        first
+            .tile_hits()
+            .iter()
+            .map(|hit| hit.pitch_cents)
+            .collect::<Vec<_>>(),
+        [-700, 400]
     );
     assert!(first.audio.is_empty() && first.midi.is_empty());
     assert!(land_waiting(&mut runner, 0).is_empty());
@@ -183,7 +177,7 @@ fn kit_plus_twelve_and_tile_plus_twenty_four_emit_valid_local_hit_from_device_in
     runner.apply_config_payload(payload).unwrap();
     let press = device_input(&mut runner, json!({ "type": "grid_press", "x": 1, "y": 0 }));
     assert_eq!(
-        hits(&press),
+        tile_hits(&press),
         vec![crate::protocol::TileHit {
             instrument_slot: 0,
             voice: 2,
@@ -218,7 +212,7 @@ fn saved_hold_is_effectively_oneshot_and_probability_zero_blocks_behavior_hits()
         &runner.instruments[0]
     ));
     let press = device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 0 }));
-    assert_eq!(hits(&press).len(), 1);
+    assert_eq!(tile_hits(&press).len(), 1);
     assert!(!press.iter().any(|message| matches!(
         message,
         RunnerMessage::MidiEvents { .. } | RunnerMessage::MusicalEvents { .. }
@@ -227,13 +221,11 @@ fn saved_hold_is_effectively_oneshot_and_probability_zero_blocks_behavior_hits()
         &mut runner,
         json!({ "type": "grid_release", "x": 2, "y": 0 }),
     );
-    let released = hits(&release);
     assert_eq!(
-        released.len(),
-        1,
+        pad_releases(&release),
+        [(0, 2)],
         "with Note Off cut the Off fades the hit out"
     );
-    assert_eq!((released[0].voice, released[0].velocity), (0, 0));
     assert!(!release.iter().any(|message| matches!(
         message,
         RunnerMessage::MidiEvents { .. } | RunnerMessage::MusicalEvents { .. }
@@ -243,7 +235,7 @@ fn saved_hold_is_effectively_oneshot_and_probability_zero_blocks_behavior_hits()
     runner.refresh_active_interpretation_profile();
     let fingers = device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 0 }));
     assert_eq!(
-        hits(&fingers).len(),
+        tile_hits(&fingers).len(),
         1,
         "a finger plays whatever the probability"
     );

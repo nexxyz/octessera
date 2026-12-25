@@ -43,8 +43,8 @@ impl CapturedOutput {
                     self.midi_event_count += events.len();
                     self.midi_events.extend(events.iter().cloned());
                 }
-                RunnerMessage::TileHits { hits } => {
-                    self.tile_hit_count += hits.len();
+                RunnerMessage::PadEvents { events } => {
+                    self.tile_hit_count += events.iter().filter_map(PadEvent::hit).count();
                 }
                 RunnerMessage::PlatformEffects { effects } => {
                     self.platform_effect_count += effects.len();

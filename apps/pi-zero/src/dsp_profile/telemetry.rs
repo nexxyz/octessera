@@ -220,6 +220,12 @@ pub(crate) fn apply_events(
                 velocity,
                 ..
             } => engine.tile_hit(*instrument_slot, *voice, *tile, *pitch_cents, *velocity),
+            EngineEvent::PadRelease {
+                instrument_slot,
+                voice,
+                tile,
+                ..
+            } => engine.pad_release(*instrument_slot, *voice, *tile),
             EngineEvent::NoteOff {
                 instrument_slot,
                 note,

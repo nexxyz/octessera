@@ -146,32 +146,17 @@ fn sampler_keys(note_behavior: &str) -> NativeRunner {
     runner
 }
 
-fn tile_hits(runner: &mut NativeRunner, pulses: u32) -> Vec<crate::protocol::TileHit> {
-    pulse_by_pulse(runner, pulses)
-        .into_iter()
-        .flat_map(|message| match message {
-            RunnerMessage::TileHits { hits } => hits,
-            _ => Vec::new(),
-        })
-        .collect()
-}
-
 /// A held Sampler tile restamped with another Tune plays it from its next turn.
 #[test]
 fn a_held_sampler_tiles_new_tune_plays_from_its_next_turn() {
     let mut runner = sampler_keys("hold");
     device_input(&mut runner, json!({ "type": "grid_press", "x": 1, "y": 0 }));
-    let first = tile_hits(&mut runner, 12);
+    let first = tile_hits(&pulse_by_pulse(&mut runner, 12));
     set_number(&mut runner, "instruments.0.tile.tuneSemis", 7);
     runner.handle_sample_assignment_grid_press(0, 2, 1, 0);
-    let next = tile_hits(&mut runner, 12);
-    let strikes = |hits: &[crate::protocol::TileHit]| {
-        hits.iter()
-            .filter(|hit| hit.velocity > 0)
-            .map(|hit| hit.pitch_cents)
-            .collect::<Vec<_>>()
-    };
-    assert_eq!(strikes(&next), [strikes(&first)[0] + 600]);
+    let next = tile_hits(&pulse_by_pulse(&mut runner, 12));
+    assert_eq!(next.len(), 1, "{next:?}");
+    assert_eq!(next[0].pitch_cents, first[0].pitch_cents + 600);
 }
 
 /// Sampler tiles, looping pads included, pressed on one step and let go on the next leave
@@ -199,25 +184,29 @@ fn sampler_tiles_let_go_leave_nothing_ringing() {
         for x in 1..=3 {
             device_input(&mut runner, json!({ "type": "grid_press", "x": x, "y": 0 }));
         }
-        let mut hits = tile_hits(&mut runner, 12);
+        let mut events = pad_events(&pulse_by_pulse(&mut runner, 12));
         for x in 1..=3 {
             device_input(
                 &mut runner,
                 json!({ "type": "grid_release", "x": x, "y": 0 }),
             );
         }
-        hits.extend(tile_hits(&mut runner, 48));
+        events.extend(pad_events(&pulse_by_pulse(&mut runner, 48)));
         let ringing = (1..=3_u8)
             .map(|tile| {
-                hits.iter()
-                    .filter(|hit| hit.tile == tile)
-                    .map(|hit| if hit.velocity > 0 { 1 } else { -1 })
+                events
+                    .iter()
+                    .map(|event| match event {
+                        PadEvent::Hit(hit) if hit.tile == tile => 1,
+                        PadEvent::Release { tile: ended, .. } if *ended == tile => -1,
+                        _ => 0,
+                    })
                     .sum::<i32>()
             })
             .collect::<Vec<_>>();
         assert!(
             ringing.iter().all(|count| *count <= 0),
-            "looping {looping}: {ringing:?} from {hits:?}"
+            "looping {looping}: {ringing:?} from {events:?}"
         );
         assert_eq!(runner.held_keys.held_count(), 0, "looping {looping}");
         assert!(arp_pool_keys(&runner, 0).is_empty());
@@ -252,21 +241,21 @@ fn a_drain_at_a_shared_step_takes_the_turn_struck_there() {
     ) = (0, 0, 0, 0);
     pulse_by_pulse(&mut runner, 24);
     device_input(&mut runner, json!({ "type": "grid_press", "x": 1, "y": 0 }));
-    let mut hits = tile_hits(&mut runner, 6);
+    let mut events = pad_events(&pulse_by_pulse(&mut runner, 6));
     let mut deltas = std::collections::BTreeMap::new();
     assert!(runner.apply_param_binding_value("layers.1.link.pitch.root", json!("F#"), &mut deltas));
-    hits.extend(tile_hits(&mut runner, 12));
+    events.extend(pad_events(&pulse_by_pulse(&mut runner, 12)));
     device_input(
         &mut runner,
         json!({ "type": "grid_release", "x": 1, "y": 0 }),
     );
-    hits.extend(tile_hits(&mut runner, 24));
-    let ringing = hits
+    events.extend(pad_events(&pulse_by_pulse(&mut runner, 24)));
+    let ringing = events
         .iter()
-        .map(|hit| if hit.velocity > 0 { 1 } else { -1 })
+        .map(|event| if event.hit().is_some() { 1 } else { -1 })
         .sum::<i32>();
-    assert!(ringing <= 0, "{hits:?}");
-    assert_eq!(runner.held_keys.held_count(), 0, "{hits:?}");
+    assert!(ringing <= 0, "{events:?}");
+    assert_eq!(runner.held_keys.held_count(), 0, "{events:?}");
 }
 
 /// A MIDI Inst. sending on a MIDI Drum's channel goes round as struck keys do, with no length

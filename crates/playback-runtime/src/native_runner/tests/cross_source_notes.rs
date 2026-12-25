@@ -191,23 +191,12 @@ fn a_layer_note_off_releases_another_layers_sampler_tile() {
         platform_core::TileTriggerKind::Deactivate,
     );
 
-    let releases = tile_hits(&released);
-    assert_eq!(releases.len(), 1, "{released:?}");
     assert_eq!(
-        (releases[0].tile, releases[0].velocity),
-        (started[0].tile, 0)
+        pad_releases(&released),
+        [(started[0].voice, started[0].tile)],
+        "{released:?}"
     );
     assert_eq!(runner.held_keys.held_count(), 0);
-}
-
-fn tile_hits(messages: &[RunnerMessage]) -> Vec<crate::protocol::TileHit> {
-    messages
-        .iter()
-        .flat_map(|message| match message {
-            RunnerMessage::TileHits { hits } => hits.clone(),
-            _ => Vec::new(),
-        })
-        .collect()
 }
 
 /// A Looper on layer 0 that recorded a two-step hold of the tile, beside the Keys layer 1 of

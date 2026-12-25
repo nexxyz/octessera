@@ -198,7 +198,7 @@ fn stamped_drum_level_scales_velocity_and_follow_pitch_and_transpose_are_opt_in(
             transpose,
         )
         .sounded(&runner.instruments)
-        .tiles
+        .tile_hits()
     };
     let hit = route(&runner, 5, 64)[0].clone();
     assert_eq!((hit.pitch_cents, hit.velocity), (310, 45));
@@ -239,7 +239,7 @@ fn drum_base_vel_and_the_vel_levels_switch_follow_the_sampler_rule() {
                 0,
             )
             .sounded(&runner.instruments)
-            .tiles[0]
+            .tile_hits()[0]
                 .velocity
         })
     };

@@ -82,7 +82,7 @@ fn a_bound_drum_preview_plays_its_voice_and_is_not_active_on_another_kind() {
     assert!(toast.contains("I1 V3 Preview"), "{toast}");
     assert!(messages.iter().any(|message| matches!(
         message,
-        RunnerMessage::TileHits { hits } if hits.iter().any(|hit| hit.instrument_slot == 0 && hit.voice == 2)
+        RunnerMessage::PadEvents { events } if events.iter().filter_map(PadEvent::hit).any(|hit| hit.instrument_slot == 0 && hit.voice == 2)
     )));
 
     runner.instruments[0].kind = InstrumentType::Synth;

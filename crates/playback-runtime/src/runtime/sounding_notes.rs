@@ -1,16 +1,16 @@
-use crate::protocol::TileHit;
+use crate::protocol::{PadEvent, TileHit};
 use platform_core::MusicalEvent;
 use std::collections::BTreeMap;
 use std::time::{Duration, Instant};
 
 /// Notes started on each output lane, keyed by `(audio, channel, note)`, with the runtime time
-/// they stop sounding on their own, held notes never; and per key, and per Drum or Sampler tile
-/// hit's `(slot, voice, tile)`, when its latest press and release sound.
+/// they stop sounding on their own, held notes never; and per key, and per Drum or Sampler
+/// tile event's `(slot, voice, tile)`, when its latest press and release sound.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(super) struct SoundingNotes {
     until: BTreeMap<(bool, u8, u8), Duration>,
     latest: BTreeMap<(bool, u8, u8), (Instant, Instant)>,
-    latest_tile_hits: BTreeMap<(u8, u8, u8), (Instant, Instant)>,
+    latest_pad_events: BTreeMap<(u8, u8, u8), (Instant, Instant)>,
 }
 
 impl SoundingNotes {
@@ -78,23 +78,29 @@ impl SoundingNotes {
         true
     }
 
-    /// Orders a Drum or Sampler tile hit as `admit` orders notes, its release a hit of velocity
-    /// 0: a release never sounds before the latest press of its slot, voice and tile, one sent
-    /// ahead of its pulse, nor a press before its latest release.
-    pub(super) fn order_tile_hit(
+    /// Orders a Drum or Sampler tile's hits and releases as `admit` orders notes: a release never
+    /// sounds before the latest hit of its slot, voice and tile, one sent ahead of its pulse, nor
+    /// a hit before its latest release.
+    pub(super) fn order_pad_event(
         &mut self,
-        hit: &TileHit,
+        event: &PadEvent,
         at: &mut Option<Instant>,
         host_now: Instant,
     ) {
-        let key = (hit.instrument_slot, hit.voice, hit.tile);
-        keep_order(
-            &mut self.latest_tile_hits,
-            key,
-            hit.velocity > 0,
-            at,
-            host_now,
-        );
+        let (key, pressing) = match *event {
+            PadEvent::Hit(TileHit {
+                instrument_slot,
+                voice,
+                tile,
+                ..
+            }) => ((instrument_slot, voice, tile), true),
+            PadEvent::Release {
+                instrument_slot,
+                voice,
+                tile,
+            } => ((instrument_slot, voice, tile), false),
+        };
+        keep_order(&mut self.latest_pad_events, key, pressing, at, host_now);
     }
 
     /// Orders a Send MIDI copy's note-on or note-off that `admit` does not see, as it orders the
@@ -135,7 +141,7 @@ impl SoundingNotes {
     pub(super) fn clear(&mut self) {
         self.until.clear();
         self.latest.clear();
-        self.latest_tile_hits.clear();
+        self.latest_pad_events.clear();
     }
 }
 

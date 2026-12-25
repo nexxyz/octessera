@@ -10,8 +10,7 @@ use std::time::{Duration, Instant};
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 /// A grid tile playing an instrument voice: a Drum kit voice or a Sampler sample slot,
-/// pitched by the tile's stamped offset. Velocity 0 releases the voices that tile started on a
-/// Sampler, and fades out a Drum slot's hits of that kit voice's pitch.
+/// pitched by the tile's stamped offset, at a velocity from 1 to 127.
 pub struct TileHit {
     pub instrument_slot: u8,
     pub voice: u8,
@@ -20,6 +19,23 @@ pub struct TileHit {
     pub velocity: u8,
     /// The General MIDI note System > MIDI > Send MIDI: all inst. copies this hit to.
     pub midi_note: u8,
+}
+
+/// What a tile does on a Drum or Sampler slot.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(
+    tag = "type",
+    rename_all = "snake_case",
+    rename_all_fields = "camelCase"
+)]
+pub enum PadEvent {
+    Hit(TileHit),
+    /// Lets go the voices the tile started on a Sampler, or its hits of that Drum kit voice.
+    Release {
+        instrument_slot: u8,
+        voice: u8,
+        tile: u8,
+    },
 }
 
 /// Where the runner's 24-PPQN clock is, for the engine's tempo clock, at the time the message
@@ -129,8 +145,8 @@ pub enum RunnerMessage {
     MusicalEvents {
         events: Vec<MusicalEvent>,
     },
-    TileHits {
-        hits: Vec<TileHit>,
+    PadEvents {
+        events: Vec<PadEvent>,
     },
     TempoAnchor {
         anchor: TempoAnchor,

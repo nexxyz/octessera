@@ -26,10 +26,8 @@ pub(in crate::native_runner) use lane_press::{
     lane_controls, press_at_lanes, shape_press_velocity, shape_routed_velocities, LaneSource,
 };
 pub(in crate::native_runner) use routed_events::RoutedMusicalEvents;
-use tile_hits::velocity_against_base;
-pub(in crate::native_runner) use tile_hits::{
-    drum_hit_for_intent, sampler_hit_for_intent, tile_release,
-};
+pub(in crate::native_runner) use tile_hits::{drum_hit_for_intent, sampler_hit_for_intent};
+use tile_hits::{stamped_pad, velocity_against_base};
 
 #[cfg(test)]
 pub(in crate::native_runner) fn sounded_tile_events(
@@ -99,7 +97,7 @@ pub(in crate::native_runner) fn route_tile_events(
                 }
             }
             MusicalEvent::NoteOff { channel, note } => {
-                if let Some(pad) = release_pad(instruments, intent, channel, note) {
+                if let Some(pad) = release_pad(instruments, intent, channel) {
                     routed.keys.push(KeyEvent::release(channel, note, pad));
                     key_origin::tag_last(&mut routed.keys, sense, intent);
                 }
@@ -193,17 +191,10 @@ pub(in crate::native_runner) fn release_pad(
     instruments: &[super::super::NativeInstrumentSlot],
     intent: &TileTriggerIntent,
     channel: u8,
-    note: u8,
 ) -> Option<Option<u8>> {
-    let Some(instrument) = instruments.get(usize::from(channel)) else {
-        return Some(None);
-    };
-    match instrument.kind {
-        InstrumentType::Drum => drum_hit_for_intent(instruments, channel, intent, 0, 0, Some(note))
-            .map(|hit| Some(hit.voice)),
-        InstrumentType::Sampler => {
-            sampler_hit_for_intent(instrument, channel, intent, 0, 0, Some(note))
-                .map(|hit| Some(hit.voice))
+    match instruments.get(usize::from(channel)) {
+        Some(slot) if matches!(slot.kind, InstrumentType::Drum | InstrumentType::Sampler) => {
+            stamped_pad(slot, intent).map(Some)
         }
         _ => Some(None),
     }

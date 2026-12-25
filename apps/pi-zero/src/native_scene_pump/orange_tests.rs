@@ -4,9 +4,9 @@ use crate::host_adapter::PiHostAdapter;
 use crate::render_loop::RenderWorker;
 use crate::ui_profile::UiProfiler;
 use playback_runtime::{
-    HostAdapter, HostMessage, MusicalEvent, NativeRunner, NativeRunnerConfig, PlaybackRuntime,
-    RunnerMessage, RuntimeAdapterError, RuntimeAudioCommand, RuntimeConfig, RuntimePlatformRequest,
-    TileHit,
+    HostAdapter, HostMessage, MusicalEvent, NativeRunner, NativeRunnerConfig, PadEvent,
+    PlaybackRuntime, RunnerMessage, RuntimeAdapterError, RuntimeAudioCommand, RuntimeConfig,
+    RuntimePlatformRequest,
 };
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -91,9 +91,9 @@ impl HostAdapter for TestHost {
     ) -> Result<(), RuntimeAdapterError> {
         Ok(())
     }
-    fn handle_tile_hit(
+    fn handle_pad_event(
         &mut self,
-        _hit: &TileHit,
+        _event: &PadEvent,
         _at: Option<std::time::Instant>,
     ) -> Result<(), RuntimeAdapterError> {
         Ok(())

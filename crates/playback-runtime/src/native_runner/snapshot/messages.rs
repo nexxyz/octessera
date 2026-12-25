@@ -93,7 +93,7 @@ impl NativeRunner {
         let mut messages = Vec::with_capacity(5);
         self.append_pending_silence(&mut messages);
         self.append_pending_transpose_note_offs(&mut messages);
-        self.append_pending_tile_hits(&mut messages);
+        self.append_pending_pad_events(&mut messages);
         self.append_pending_tempo_anchor(&mut messages);
         for effect in persistence_effects {
             messages.push(RunnerMessage::PlatformEffects {
@@ -247,7 +247,7 @@ impl NativeRunner {
         let mut messages = Vec::with_capacity(4);
         self.append_pending_silence(&mut messages);
         self.append_pending_transpose_note_offs(&mut messages);
-        self.append_pending_tile_hits(&mut messages);
+        self.append_pending_pad_events(&mut messages);
         self.append_pending_tempo_anchor(&mut messages);
         if std::mem::take(&mut self.pending.send_waiting_midi_note_offs) {
             messages.push(RunnerMessage::SendWaitingMidiNoteOffs);
@@ -290,10 +290,10 @@ impl NativeRunner {
         self.push_event_messages(messages, events);
     }
 
-    fn append_pending_tile_hits(&mut self, messages: &mut Vec<RunnerMessage>) {
-        if !self.pending.tile_hits.is_empty() {
-            messages.push(RunnerMessage::TileHits {
-                hits: std::mem::take(&mut self.pending.tile_hits),
+    fn append_pending_pad_events(&mut self, messages: &mut Vec<RunnerMessage>) {
+        if !self.pending.pad_events.is_empty() {
+            messages.push(RunnerMessage::PadEvents {
+                events: std::mem::take(&mut self.pending.pad_events),
             });
         }
     }

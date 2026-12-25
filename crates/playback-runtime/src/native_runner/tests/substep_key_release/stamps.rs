@@ -152,21 +152,21 @@ fn a_sampler_key_up_between_pulses_sounds_after_the_copy_already_sent() {
         tune_cents: 0,
     }];
     run_until(&mut runtime, &mut runner, &mut host, 18);
-    let mut sent_at = vec![host.now(); host.tile_hits.len()];
+    let mut sent_at = vec![host.now(); host.pad_events.len()];
     let tile = |kind: &str| json!({ "type": kind, "x": 2, "y": 3 });
     input(&mut runtime, &mut runner, &mut host, tile("grid_press"));
-    sent_at.resize(host.tile_hits.len(), host.now());
+    sent_at.resize(host.pad_events.len(), host.now());
     run_until(&mut runtime, &mut runner, &mut host, 19);
-    sent_at.resize(host.tile_hits.len(), host.now());
+    sent_at.resize(host.pad_events.len(), host.now());
     input(&mut runtime, &mut runner, &mut host, tile("grid_release"));
-    sent_at.resize(host.tile_hits.len(), host.now());
+    sent_at.resize(host.pad_events.len(), host.now());
 
     let times: Vec<_> = host
-        .tile_hits
+        .pad_events
         .iter()
-        .zip(&host.tile_hit_at)
+        .zip(&host.pad_event_at)
         .zip(&sent_at)
-        .map(|((hit, at), sent)| (hit.velocity > 0, at.unwrap_or(*sent)))
+        .map(|((event, at), sent)| (event.hit().is_some(), at.unwrap_or(*sent)))
         .collect();
     assert_eq!(times.iter().filter(|(on, _)| *on).count(), 2, "{times:?}");
     let last_on = times.iter().filter(|(on, _)| *on).map(|(_, at)| *at).max();

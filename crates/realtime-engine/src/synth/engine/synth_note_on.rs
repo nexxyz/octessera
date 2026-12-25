@@ -40,7 +40,6 @@ impl SynthEngine {
         if !self.synth_voice_pool.has_home() {
             return;
         }
-        let v = velocity.max(1);
         let duration_samples = ms_to_samples(duration_ms as f32, self.sample_rate).max(1) as u64;
         let unison = match drum {
             Some(_) => crate::synth::unison::UnisonConfig::default(),
@@ -50,7 +49,7 @@ impl SynthEngine {
         let note = SynthNoteStart {
             slot,
             midi_note,
-            velocity: v,
+            velocity,
             note_off_sample: event_sample_clock.saturating_add(duration_samples),
             started_sample: event_sample_clock,
             drum,

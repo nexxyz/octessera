@@ -391,3 +391,32 @@ fn stop_forgets_the_delay_history_and_a_new_note_still_echoes() {
     }
     assert!(echo > 1.0e-3, "the new note echoes at {echo}");
 }
+
+/// As in MIDI, a note-on at velocity 0 is that note's note-off: it sounds as one, and starts
+/// nothing; a tile hit at 0 starts nothing either.
+#[test]
+fn a_note_on_at_velocity_0_ends_its_note_and_starts_nothing() {
+    for kind in KINDS {
+        let mut fresh = engine(kind, MixerRoute::Direct, None);
+        fresh.note_on(0, 48, 0, 60_000);
+        fresh.tile_hit(0, 3, 0, 0, 0);
+        let silence = render_block(&mut fresh);
+        assert!(silence.iter().all(|sample| *sample == 0.0), "{kind}");
+
+        let [zero, off] = [true, false].map(|zero| {
+            let mut engine = engine(kind, MixerRoute::Direct, None);
+            play(&mut engine, kind);
+            let mut out = render_block(&mut engine);
+            if zero {
+                engine.note_on(0, 48, 0, 60_000);
+            } else {
+                engine.note_off(0, 48);
+            }
+            for _ in 0..8 {
+                out.extend(render_block(&mut engine));
+            }
+            out
+        });
+        assert_eq!(zero, off, "{kind}");
+    }
+}

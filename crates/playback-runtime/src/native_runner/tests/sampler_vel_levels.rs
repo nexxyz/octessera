@@ -17,7 +17,7 @@ fn pressed_velocity(runner: &mut NativeRunner) -> u8 {
     messages
         .iter()
         .find_map(|message| match message {
-            RunnerMessage::TileHits { hits } => hits.first().map(|hit| hit.velocity),
+            RunnerMessage::PadEvents { events } => events.first()?.hit().map(|hit| hit.velocity),
             _ => None,
         })
         .expect("the stamped tile plays")

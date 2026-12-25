@@ -252,15 +252,8 @@ fn preview_is_one_transient_hit_without_tile_offset_or_config_command() {
         ))
         .unwrap();
     let preview = runner.messages_with_snapshot().unwrap();
-    let hits = preview
-        .iter()
-        .flat_map(|message| match message {
-            RunnerMessage::TileHits { hits } => hits.clone(),
-            _ => Vec::new(),
-        })
-        .collect::<Vec<_>>();
     assert_eq!(
-        hits,
+        tile_hits(&preview),
         vec![crate::protocol::TileHit {
             instrument_slot: 0,
             voice: 4,

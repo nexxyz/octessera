@@ -1,24 +1,12 @@
 use super::DesktopPlaybackHostAdapter;
-use playback_runtime::{validate_tile_hit, RuntimeAdapterError, RuntimeOperation, TileHit};
-use rodio_engine_source::EngineEvent;
+use playback_runtime::{PadEvent, RuntimeAdapterError, RuntimeOperation};
 
 impl DesktopPlaybackHostAdapter {
-    pub(super) fn handle_runtime_tile_hit(
+    pub(super) fn handle_runtime_pad_event(
         &mut self,
-        hit: &TileHit,
+        event: &PadEvent,
         at: Option<std::time::Instant>,
     ) -> Result<(), RuntimeAdapterError> {
-        validate_tile_hit(hit)?;
-        self.send_engine_event(
-            EngineEvent::TileHit {
-                instrument_slot: hit.instrument_slot,
-                voice: hit.voice,
-                tile: hit.tile,
-                pitch_cents: hit.pitch_cents,
-                velocity: hit.velocity,
-                at,
-            },
-            RuntimeOperation::MusicalEvent,
-        )
+        self.send_engine_event(event.engine_event(at)?, RuntimeOperation::MusicalEvent)
     }
 }

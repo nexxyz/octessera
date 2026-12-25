@@ -90,7 +90,7 @@ impl SynthEngine {
         if sample_count == 0 || sample_rate == 0 {
             return;
         }
-        let vel = (velocity.max(1) as f32 / 127.0).clamp(0.0, 1.0);
+        let vel = (velocity as f32 / 127.0).clamp(0.0, 1.0);
         let vel_sens = (velocity_sensitivity_pct / 100.0).clamp(0.0, 1.0);
         let gain =
             gain_pct.clamp(0.0, SAMPLE_GAIN_MAX_PCT) / 100.0 * ((1.0 - vel_sens) + vel_sens * vel);
@@ -140,7 +140,7 @@ impl SynthEngine {
             step,
             cursor,
             gain,
-            velocity: velocity.max(1),
+            velocity,
             filt: BiquadState::new(),
             shape: super::sample_voice_shape::SampleVoiceShape::start(
                 &shape,

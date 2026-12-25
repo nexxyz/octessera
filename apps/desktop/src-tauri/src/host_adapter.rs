@@ -227,12 +227,12 @@ impl HostAdapter for DesktopPlaybackHostAdapter {
         self.handle_runtime_musical_event(event, at)
     }
 
-    fn handle_tile_hit(
+    fn handle_pad_event(
         &mut self,
-        hit: &playback_runtime::TileHit,
+        event: &playback_runtime::PadEvent,
         at: Option<Instant>,
     ) -> Result<(), RuntimeAdapterError> {
-        self.handle_runtime_tile_hit(hit, at)
+        self.handle_runtime_pad_event(event, at)
     }
 
     fn handle_tempo_anchor(

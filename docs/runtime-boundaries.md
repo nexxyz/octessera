@@ -518,7 +518,7 @@ Raspberry's selected initramfs writes one clean logo+wordmark frame and does not
   key existed. Backup export writes each preset as saved, upgraded the same way; a Restore also
   brings back the System preferences it saved.
 - Stop-and-silence recovery independently attempts runner transport stop, internal instrument silence, and external MIDI panic on both hosts; the silence also ends a sounding sample preview, so the runner ends its preview mark too.
-- `snapshot` is the runtime display/input-facing state payload; `musical_events`, `tile_hits`, `midi_events`, `platform_effects`, and `audio_commands` are the resolved outputs that Rust schedules or dispatches.
+- `snapshot` is the runtime display/input-facing state payload; `musical_events`, `pad_events`, `midi_events`, `platform_effects`, and `audio_commands` are the resolved outputs that Rust schedules or dispatches.
 - `oled_frame` carries a positive revisioned 128×128 `rgb565be` Base64 payload on the JSON bridge. See [OLED frame payload](#oled-frame-payload).
 
 ### Modulation processing
@@ -555,7 +555,7 @@ Sample-bank preparation is atomic on both hosts: every configured sample path mu
 
 ### MIDI copies of internal notes
 
-`PlaybackRuntime` copies internal instruments' notes to MIDI out only for the channels in `RuntimeConfig::midi_out_internal_channels`: every unmuted slot under System > MIDI > Send MIDI `all`, none under `midi`. Their CCs and the slot's bend (as its share of the slot's Bend Range, 14 bits) go out only for those copied channels too, and a channel that stops being copied gets its bend back at center. The engine-only controllers never reach MIDI out: the slot bend pair (128/129), the mirror pair the runtime copies from (133/134) and the forget-filter message (135). It remembers the held copies and sends their note-offs when their channel stops being copied (Send MIDI switch or Play Mix mute). A MIDI Inst strike on a key a held copy sounds takes the key over, so the internal note's release sends no note-off. Drum and Sampler `TileHit`s carry the GM note the runner picked (`midi_note`), and the runtime copies a struck hit as a fixed 100 ms note.
+`PlaybackRuntime` copies internal instruments' notes to MIDI out only for the channels in `RuntimeConfig::midi_out_internal_channels`: every unmuted slot under System > MIDI > Send MIDI `all`, none under `midi`. Their CCs and the slot's bend (as its share of the slot's Bend Range, 14 bits) go out only for those copied channels too, and a channel that stops being copied gets its bend back at center. The engine-only controllers never reach MIDI out: the slot bend pair (128/129), the mirror pair the runtime copies from (133/134) and the forget-filter message (135). It remembers the held copies and sends their note-offs when their channel stops being copied (Send MIDI switch or Play Mix mute). A MIDI Inst strike on a key a held copy sounds takes the key over, so the internal note's release sends no note-off. Drum and Sampler `TileHit`s carry the GM note the runner picked (`midi_note`), and the runtime copies a hit as a fixed 100 ms note. A pad let go is an event of its own (`PadEvent::Release`), never a hit at velocity 0. A note-on at velocity 0 is that note's note-off and starts nothing, as in MIDI: the clamp both hosts share, the internal engine and MIDI out all take it so.
 
 ### Perf. Mode buffers
 

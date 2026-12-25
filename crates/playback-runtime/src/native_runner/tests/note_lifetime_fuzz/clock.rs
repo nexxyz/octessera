@@ -332,9 +332,9 @@ fn strikes_before(messages: &[RunnerMessage], nanos: u64) -> Vec<(u8, u8, u64)> 
                     }
                 }
             }
-            RunnerMessage::TileHits { hits } => {
-                for hit in hits {
-                    if hit.velocity > 0 && offset < nanos {
+            RunnerMessage::PadEvents { events } => {
+                for hit in events.iter().filter_map(PadEvent::hit) {
+                    if offset < nanos {
                         struck.push((hit.instrument_slot, hit.tile, offset));
                     }
                 }

@@ -169,6 +169,7 @@ impl<'a> ControlDrain<'a> {
             | EngineEvent::MomentaryFxUpdate(_)
             | EngineEvent::NoteOn { .. }
             | EngineEvent::TileHit { .. }
+            | EngineEvent::PadRelease { .. }
             | EngineEvent::NoteOff { .. }
             | EngineEvent::Cc { .. }
             | EngineEvent::TempoAnchor { .. }

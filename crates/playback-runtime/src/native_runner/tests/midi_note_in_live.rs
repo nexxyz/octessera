@@ -119,18 +119,9 @@ fn a_drum_key_retriggers_by_the_stamp_of_its_voices_lowest_tile() {
         let gm_note = drum_config::drum_voice_midi_note(&runner.instruments[0].drum_config, 1);
         runner.layers[0].link.set_stamp(1, "0", 2);
         runner.layers[0].link.paint_tile(x, y, 1);
-        let hits = |messages: &[RunnerMessage]| {
-            messages
-                .iter()
-                .map(|message| match message {
-                    RunnerMessage::TileHits { hits } => hits.len(),
-                    _ => 0,
-                })
-                .sum::<usize>()
-        };
         step(&mut runner);
-        let hit = hits(&send_note(&mut runner, [0x90, gm_note, 100]));
-        let rest = hits(&step(&mut runner));
+        let hit = pad_events(&send_note(&mut runner, [0x90, gm_note, 100])).len();
+        let rest = pad_events(&step(&mut runner)).len();
         assert_eq!((hit, rest), (1, copies), "stamp on ({x}, {y})");
     }
 }

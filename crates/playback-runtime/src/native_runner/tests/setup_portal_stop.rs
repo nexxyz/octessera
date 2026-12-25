@@ -208,14 +208,14 @@ fn queue_drum_preview(runner: &mut NativeRunner) {
     runner.instruments[0].kind = InstrumentType::Drum;
     runner.rebuild_menu();
     runner.preview_drum_voice(0, 0);
-    assert!(!runner.pending.tile_hits.is_empty());
+    assert!(!runner.pending.pad_events.is_empty());
 }
 
 fn assert_panic_without_hits(messages: &[RunnerMessage]) {
     assert!(has_effect(messages, &RuntimePlatformEffect::MidiPanic));
     assert!(!messages
         .iter()
-        .any(|message| matches!(message, RunnerMessage::TileHits { .. })));
+        .any(|message| matches!(message, RunnerMessage::PadEvents { .. })));
 }
 
 #[test]

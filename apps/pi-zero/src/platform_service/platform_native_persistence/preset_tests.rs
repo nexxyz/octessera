@@ -1,7 +1,7 @@
 use super::*;
 use playback_runtime::{
-    HostAdapter, HostMessage, MusicalEvent, NativeRunnerConfig, RuntimeAdapterError,
-    RuntimeAudioCommand, RuntimePlatformRequest, TileHit,
+    HostAdapter, HostMessage, MusicalEvent, NativeRunnerConfig, PadEvent, RuntimeAdapterError,
+    RuntimeAudioCommand, RuntimePlatformRequest,
 };
 use serde_json::json;
 use std::path::PathBuf;
@@ -35,9 +35,9 @@ impl HostAdapter for TestHost {
         Ok(())
     }
 
-    fn handle_tile_hit(
+    fn handle_pad_event(
         &mut self,
-        _hit: &TileHit,
+        _event: &PadEvent,
         _at: Option<std::time::Instant>,
     ) -> Result<(), RuntimeAdapterError> {
         Ok(())

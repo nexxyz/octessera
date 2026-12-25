@@ -265,7 +265,7 @@ fn a_held_looping_note_plays_past_the_sample_until_released() {
     engine.tile_hit(0, 0, 0, 0, 100);
     assert!(sounding_after(&mut engine, 4_000));
     assert_eq!(engine.profile_snapshot().active_sample_voices, 1);
-    engine.tile_hit(0, 0, 0, 0, 0);
+    engine.pad_release(0, 0, 0);
     assert!(!sounding_after(&mut engine, 1_024));
     assert_eq!(engine.profile_snapshot().active_sample_voices, 0);
 }

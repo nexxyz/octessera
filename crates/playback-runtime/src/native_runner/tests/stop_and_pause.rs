@@ -128,14 +128,6 @@ fn sampler_runner(note_behavior: NoteBehavior, note_off_cuts: bool) -> NativeRun
     runner
 }
 
-fn tile_releases(messages: &[RunnerMessage]) -> usize {
-    let hits = messages.iter().flat_map(|message| match message {
-        RunnerMessage::TileHits { hits } => hits.clone(),
-        _ => Vec::new(),
-    });
-    hits.filter(|hit| hit.velocity == 0).count()
-}
-
 /// A step's Sampler hit: Pause stops a Hold (looping) tile and cuts a One-Shot sample whose
 /// Note Off cuts, but lets one that ignores note-offs play out; Stop ends them all and silences
 /// the internal audio.
@@ -151,14 +143,14 @@ fn pause_ends_a_steps_sample_as_its_note_off_does_and_stop_cuts_it() {
         let mut runner = sampler_runner(note_behavior, cuts);
         let on = platform_core::TileTriggerKind::Activate;
         let struck = layer_event(&mut runner, 0, (0, 2), on);
-        assert_eq!(tile_releases(&struck), 0);
+        assert_eq!(pad_releases(&struck).len(), 0);
         let ended = if stop {
             runner.send(HostMessage::TransportStop).unwrap()
         } else {
             device_input(&mut runner, json!({ "type": "button_s", "pressed": true }))
         };
         let case = format!("{note_behavior:?} cuts {cuts} stop {stop}");
-        assert_eq!(tile_releases(&ended), released, "{case}");
+        assert_eq!(pad_releases(&ended).len(), released, "{case}");
         let silenced = ended.contains(&RunnerMessage::SilenceInternalAudio);
         assert_eq!(silenced, stop, "{case}");
         assert_eq!(runner.held_keys.held_count(), 0, "{case}");

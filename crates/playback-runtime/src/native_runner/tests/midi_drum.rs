@@ -268,7 +268,7 @@ fn a_held_tile_sends_its_stamp_on_the_channel_and_ends_it_after_duration() {
 
     rig.hold(2, 3);
     assert_eq!(rig.take_notes(), vec![vec![0x92, SNARE, 90]]);
-    assert!(rig.host.musical_events.is_empty() && rig.host.tile_hits.is_empty());
+    assert!(rig.host.musical_events.is_empty() && rig.host.pad_events.is_empty());
     rig.advance(u64::from(duration) - 1);
     assert!(rig.take_notes().is_empty());
     rig.advance(1);
@@ -450,9 +450,9 @@ fn mirror_rig(kind: &str) -> Rig {
 fn drum_and_sampler_hits_go_to_midi_only_under_send_midi_all() {
     let struck = |rig: &Rig| {
         rig.host
-            .tile_hits
+            .pad_events
             .iter()
-            .filter(|hit| hit.velocity > 0)
+            .filter_map(PadEvent::hit)
             .map(|hit| hit.velocity)
             .collect::<Vec<_>>()
     };

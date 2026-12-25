@@ -80,7 +80,7 @@ fn a_note_off_releases_only_the_sample_voices_a_note_started() {
         "the held tile's voice keeps sounding"
     );
 
-    engine.tile_hit(0, 0, 5, 0, 0);
+    engine.pad_release(0, 0, 5);
     render(&mut engine, ms(20.0));
     assert_eq!(engine.profile_snapshot().active_sample_voices, 0);
 }

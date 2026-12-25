@@ -136,9 +136,9 @@ impl PlaybackRuntime {
 mod tests {
     use crate::tests::support::FakeHost;
     use crate::{
-        HostAdapter, HostMessage, MusicalEvent, NativeRunner, NativeRunnerConfig, PlaybackRuntime,
-        RunnerMessage, RuntimeAdapterError, RuntimeAudioCommand, RuntimeConfig, RuntimeOperation,
-        RuntimePlatformEffect, RuntimePlatformRequest, RuntimeTransportState, TileHit,
+        HostAdapter, HostMessage, MusicalEvent, NativeRunner, NativeRunnerConfig, PadEvent,
+        PlaybackRuntime, RunnerMessage, RuntimeAdapterError, RuntimeAudioCommand, RuntimeConfig,
+        RuntimeOperation, RuntimePlatformEffect, RuntimePlatformRequest, RuntimeTransportState,
     };
     use serde_json::{json, Value};
     use std::time::Duration;
@@ -178,13 +178,13 @@ mod tests {
             self.inner.handle_musical_event(event, at)
         }
 
-        fn handle_tile_hit(
+        fn handle_pad_event(
             &mut self,
-            hit: &TileHit,
+            event: &PadEvent,
             at: Option<std::time::Instant>,
         ) -> Result<(), RuntimeAdapterError> {
             self.calls.push("drum");
-            self.inner.handle_tile_hit(hit, at)
+            self.inner.handle_pad_event(event, at)
         }
 
         fn handle_tempo_anchor(
