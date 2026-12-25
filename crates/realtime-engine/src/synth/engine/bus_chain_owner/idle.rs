@@ -4,27 +4,37 @@ use super::super::super::fx_params::FxBusParams;
 use super::super::super::types::BUS_SLOTS_PER_BUS;
 use super::BusChainOwner;
 
+/// A Vocoder on a silent bus runs its source's filters and envelopes, a third of its work.
+const IDLE_VOCODER_COST: u16 = 3;
+
 impl BusChainOwner {
+    /// Lets the slots that listen to a source follow it over the `idle` frames; returns the cost
+    /// of a Vocoder that did.
     pub(super) fn follow_idle_sources(
         &mut self,
         source_signal: &[Vec<f32>; BUS_SLOTS_PER_BUS],
         idle: std::ops::Range<usize>,
         sample_rate: u32,
-    ) {
+    ) -> u16 {
+        let mut cost = 0;
         for slot in self
             .active_slot_indices
             .iter()
             .take(self.active_slot_count)
             .copied()
         {
-            follow_idle_source(
+            let vocoder_listened = follow_idle_source(
                 &mut self.slot_state[slot],
                 &self.slot_params[slot],
                 self.synced[slot].time_ms,
                 &source_signal[slot][idle.clone()],
                 sample_rate,
             );
+            if vocoder_listened {
+                cost += IDLE_VOCODER_COST;
+            }
         }
+        cost
     }
 
     /// The longest gap a Delay echo or a Glitch repeat leaves between hearing a hit and

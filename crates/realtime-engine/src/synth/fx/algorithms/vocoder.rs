@@ -27,6 +27,9 @@ const SHIFT_ROOM: usize = 4;
 /// lets nothing steady through.
 const DENORMAL_GUARD: f32 = 1.0e-12;
 
+/// Below -160 dB a band of the source counts as faded out.
+const FADED_OUT: f32 = 1.0e-8;
+
 type Bands = [f32; BANDS];
 
 pub(in crate::synth) struct VocoderParams {
@@ -131,12 +134,12 @@ impl VocoderState {
         self.noise_level = 0.0;
     }
 
-    #[inline(always)]
     #[cfg(test)]
     pub(in crate::synth) fn heard(&self) -> &[f32] {
         &self.env
     }
 
+    #[inline(always)]
     fn white(&mut self) -> f32 {
         self.rng = self.rng.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
         (self.rng >> 8) as f32 * (2.0 / 16_777_216.0) - 1.0
@@ -165,6 +168,26 @@ impl VocoderState {
             coef(release_ms),
         );
         white
+    }
+
+    /// Follows `source` while the bus is silent, and rests once the source and what its bands
+    /// held have faded out. Returns whether it listened.
+    pub(in crate::synth) fn follow_idle(
+        &mut self,
+        source: &[f32],
+        attack_ms: f32,
+        release_ms: f32,
+        sample_rate: u32,
+    ) -> bool {
+        let faded_out = |level: &f32| level.abs() < FADED_OUT;
+        if self.env.iter().all(faded_out) && source.iter().all(faded_out) {
+            self.silence();
+            return false;
+        }
+        for sample in source {
+            self.follow(*sample, attack_ms, release_ms, sample_rate);
+        }
+        true
     }
 
     #[inline(always)]

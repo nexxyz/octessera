@@ -247,14 +247,15 @@ pub(super) fn glitch_state(sample_rate: u32) -> FxBusState {
 
 /// Moves an FX that listens to a source along on what it hears while its own bus is silent and
 /// skips its slots, so the next sound meets it as if it had run all along. `release_ms` is the
-/// Release the slot plays, fixed or on the clock.
+/// Release the slot plays, fixed or on the clock. Returns whether that took a Vocoder's filters,
+/// the one listener that is dear while its bus is idle.
 pub(in crate::synth) fn follow_idle_source(
     state: &mut FxBusState,
     params: &FxBusParams,
     release_ms: f32,
     source: &[f32],
     sample_rate: u32,
-) {
+) -> bool {
     match (state, params) {
         (FxBusState::Duck { env }, FxBusParams::Duck { attack_ms, .. }) => {
             for sample in source {
@@ -286,13 +287,10 @@ pub(in crate::synth) fn follow_idle_source(
                 release_ms,
                 ..
             },
-        ) => {
-            for sample in source {
-                vocoder.follow(*sample, *attack_ms, *release_ms, sample_rate);
-            }
-        }
+        ) => return vocoder.follow_idle(source, *attack_ms, *release_ms, sample_rate),
         _ => {}
     }
+    false
 }
 
 /// Moves an envelope one frame towards the level `x`, over Attack while it rises and Release

@@ -126,6 +126,34 @@ fn an_idle_fx_follows_its_source_as_a_running_one_does() {
     }
 }
 
+/// An idle bus reports what its Vocoder's listening costs, and nothing once the source has faded.
+#[test]
+fn an_idle_vocoder_costs_only_while_there_is_something_to_hear() {
+    let params = compile_fx_bus_params(&FxBusSlotConfig::Kind("vocoder".into()));
+    let (mut chain, mut scratch) = one_slot_chain(params);
+    let mut cost = |source: f32| {
+        scratch.source_signal[0][..BLOCK].fill(source);
+        chain
+            .process_block(
+                &mut scratch,
+                &[0.0; BLOCK],
+                BLOCK,
+                RATE,
+                BusIdleThreshold::Db120,
+                HOLD_FRAMES,
+            )
+            .unwrap()
+    };
+    assert_eq!(cost(0.0), 0);
+    assert_eq!(cost(0.8), 3);
+    assert_eq!(cost(0.0), 3);
+    for _ in 0..RATE as usize / BLOCK {
+        cost(0.0);
+    }
+    assert_eq!(cost(0.0), 0);
+    assert!(heard(&chain).chars().all(|c| "[0., ]".contains(c)));
+}
+
 /// A level that fell into denormals would make every later frame of silence dearer than sound.
 #[test]
 fn an_envelope_stays_clear_of_denormals_after_the_sound() {

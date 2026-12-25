@@ -291,6 +291,7 @@ impl BusChainOwner {
         let cost = self.cost_units();
         let hold_frames = hold_frames.saturating_add(self.longest_repeat_frames(sample_rate));
         let mut idle_from = None;
+        let mut idle_cost = 0;
         for (frame, &input) in input[..frames].iter().enumerate() {
             let active = input.abs() > 1.0e-5 || self.is_active();
             scratch.active[frame] = active;
@@ -301,7 +302,8 @@ impl BusChainOwner {
                 continue;
             }
             if let Some(start) = idle_from.take() {
-                self.follow_idle_sources(&scratch.source_signal, start..frame, sample_rate);
+                idle_cost =
+                    self.follow_idle_sources(&scratch.source_signal, start..frame, sample_rate);
             }
             scratch.executed = true;
             scratch.chain_ran[frame] = true;
@@ -320,10 +322,11 @@ impl BusChainOwner {
             scratch.active[frame] = self.is_active();
         }
         if let Some(start) = idle_from {
-            self.follow_idle_sources(&scratch.source_signal, start..frames, sample_rate);
+            idle_cost =
+                self.follow_idle_sources(&scratch.source_signal, start..frames, sample_rate);
         }
         scratch.processed_prefix = frames;
-        Ok(if scratch.executed { cost } else { 0 })
+        Ok(if scratch.executed { cost } else { idle_cost })
     }
 
     pub(super) fn replace_slot(
