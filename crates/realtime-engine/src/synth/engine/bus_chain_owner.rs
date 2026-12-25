@@ -16,9 +16,15 @@ pub const BUS_CHAIN_SLOT_COST_UNITS: u16 = 8;
 pub(super) const fn fx_kind_cost(kind: FxKind) -> u16 {
     match kind {
         FxKind::None => 0,
-        FxKind::Duck | FxKind::Gate | FxKind::Distortion | FxKind::Bitcrusher => 1,
+        FxKind::Distortion | FxKind::Bitcrusher => 1,
         FxKind::Tremolo | FxKind::Delay | FxKind::Glitch | FxKind::AutoPan | FxKind::Saturator => 2,
-        FxKind::Vibrato | FxKind::Chorus | FxKind::Flanger | FxKind::Reverb | FxKind::Eq => 3,
+        FxKind::Duck
+        | FxKind::Gate
+        | FxKind::Vibrato
+        | FxKind::Chorus
+        | FxKind::Flanger
+        | FxKind::Reverb
+        | FxKind::Eq => 3,
         FxKind::FilterLfo
         | FxKind::Wah
         | FxKind::FilterFollow
@@ -292,7 +298,6 @@ impl BusChainOwner {
         let cost = self.cost_units();
         let hold_frames = hold_frames.saturating_add(self.longest_repeat_frames(sample_rate));
         let mut idle_from = None;
-        let mut idle_cost = 0;
         for (frame, &input) in input[..frames].iter().enumerate() {
             let active = input.abs() > 1.0e-5 || self.is_active();
             scratch.active[frame] = active;
@@ -303,8 +308,7 @@ impl BusChainOwner {
                 continue;
             }
             if let Some(start) = idle_from.take() {
-                idle_cost =
-                    self.follow_idle_sources(&scratch.source_signal, start..frame, sample_rate);
+                self.follow_idle_sources(&scratch.source_signal, start..frame, sample_rate);
             }
             scratch.executed = true;
             scratch.chain_ran[frame] = true;
@@ -322,10 +326,9 @@ impl BusChainOwner {
             self.observe_render_hold(input_present, output_present, hold_frames);
             scratch.active[frame] = self.is_active();
         }
-        if let Some(start) = idle_from {
-            idle_cost =
-                self.follow_idle_sources(&scratch.source_signal, start..frames, sample_rate);
-        }
+        let idle_cost = idle_from.map_or(0, |start| {
+            self.follow_idle_sources(&scratch.source_signal, start..frames, sample_rate)
+        });
         scratch.processed_prefix = frames;
         Ok(if scratch.executed { cost } else { idle_cost })
     }

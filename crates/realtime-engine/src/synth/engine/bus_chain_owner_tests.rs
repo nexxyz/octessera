@@ -15,8 +15,8 @@ use crate::synth::fx_params::ClockSync;
 fn cost_table_is_exhaustive_and_worker_capacity_is_symbolic() {
     let kinds = [
         (FxKind::None, 0),
-        (FxKind::Duck, 1),
-        (FxKind::Gate, 1),
+        (FxKind::Duck, 3),
+        (FxKind::Gate, 3),
         (FxKind::Distortion, 1),
         (FxKind::Bitcrusher, 1),
         (FxKind::Tremolo, 2),
