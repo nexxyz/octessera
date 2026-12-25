@@ -151,8 +151,8 @@ otherwise it waits politely for the scan.
 | `lava lamp` | Motion | Soft blobs drift, merge and split. The thickest part of a blob plays hardest. |
 | `orbit` | Motion | Particles circling a moving attractor, flickering as they cross tiles. Fast particles play harder. |
 | `sand ripples` | Motion | Wind pushes grains into migrating dune crests. Gust it, shift the wind, listen to the ridges move. Tall dunes play harder than low ones. |
-| `blockout` | Games | A CPU paddle knocks the ball into a rainbow wall. Every brick it breaks flashes and plays a note on its way out, cleared rows drop new ones on top, and a press fills a gap in the wall. |
-| `pong` | Games | Two CPU paddles rally a ball, and every step of it is a note. Lower CPU Skill for shorter rallies; press an edge column to nudge that paddle, or press the court to put the ball right there and see who gets caught out. |
+| `blockout` | Games | A CPU paddle knocks the ball into a rainbow wall. Every brick it breaks flashes and plays a note on its way out, cleared rows drop new ones on top, and a press fills a gap in the wall. Paddle hits and breaking bricks are accented. |
+| `pong` | Games | Two CPU paddles rally a ball, and every step of it is a note. Lower CPU Skill for shorter rallies; press an edge column to nudge that paddle, or press the court to put the ball right there and see who gets caught out. Paddle hits are accented. |
 
 ### What makes a world play louder
 

@@ -1,6 +1,6 @@
 use super::cpu_paddle::{
     hit_slope, landing, paddle_target, roll_plan, serve_slope, step_toward, wall_step, Ball,
-    CpuPlan, SERVE_PAUSE_TICKS,
+    CpuPlan, HIT_INTENSITY, SERVE_PAUSE_TICKS,
 };
 use crate::behavior::{
     BehaviorActionInput, BehaviorConfigItem, BehaviorContext, BehaviorRenderModel,
@@ -8,6 +8,7 @@ use crate::behavior::{
 };
 use crate::behaviors::native_impl::config_items::{action_item, enum_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::{trigger_types_from_tiles, TILE_COUNT};
+use crate::behaviors::native_impl::tile_strength::loudest_on_tile;
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use crate::palette::{BEHAVIOR_DIM_GREEN, BLACK, WHITE, YELLOW};
@@ -40,6 +41,9 @@ pub struct PongState {
     pub color_scheme: String,
     #[serde(rename = "triggerTypes", skip_serializing, default)]
     pub trigger_types: Vec<TileTriggerType>,
+    /// The paddle tile the ball struck this step.
+    #[serde(skip)]
+    pub struck: Option<usize>,
     /// The paddles' size now; the next step brings it to Paddle Size.
     #[serde(skip)]
     pub paddle_size: u8,
@@ -116,7 +120,7 @@ impl BehaviorWorld for PongState {
                 *start = (*start).min(GRID_HEIGHT as u8 - state.paddle_size);
             }
         }
-        let mut struck = None;
+        state.struck = None;
         match state.ball {
             Some(ball) if ball.x == 0 || ball.x == RIGHT => {
                 state.ball = None;
@@ -126,7 +130,7 @@ impl BehaviorWorld for PongState {
             }
             Some(ball) => {
                 move_paddles(&mut state);
-                struck = advance_ball(&mut state, ball);
+                state.struck = advance_ball(&mut state, ball);
             }
             None => {
                 move_paddles(&mut state);
@@ -138,7 +142,7 @@ impl BehaviorWorld for PongState {
             }
         }
         let mut triggers = trigger_types_from_tiles(&previous, &tiles(&state));
-        if let Some(index) = struck {
+        if let Some(index) = state.struck {
             triggers[index] = TileTriggerType::Activate;
         }
         state.trigger_types = triggers;
@@ -170,7 +174,9 @@ impl BehaviorWorld for PongState {
             },
             trigger_types: Some(state.trigger_types.clone()),
             tile_colors: Some(colors),
-            tile_intensities: None,
+            tile_intensities: Some(loudest_on_tile(
+                state.struck.into_iter().map(|tile| (tile, HIT_INTENSITY)),
+            )),
         }
     }
 
@@ -221,6 +227,7 @@ fn from_value(value: Value) -> PongState {
         paddle_size,
         color_scheme: color_scheme(config.color_scheme),
         trigger_types: Vec::new(),
+        struck: None,
         paddle_setting: paddle_size,
     };
     if !restored {

@@ -281,3 +281,12 @@ fn settings_clamp_and_round_trip() {
         assert_eq!(restored, state);
     });
 }
+
+#[test]
+fn a_struck_paddle_plays_louder_than_the_ball() {
+    let world = json!({ "paddles": [2, 2], "ball": { "x": 1, "y": 3, "vx": -1, "vy": 0 } });
+    let state = PongState::restore(world).unwrap();
+    let state = PongState::on_tick(state, &mut BehaviorContext::new());
+    let model = PongState::render_model(&state);
+    assert_eq!([0, 1].map(|x| model.tile_intensity(x, 3)), [120, 96]);
+}

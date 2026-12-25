@@ -380,11 +380,13 @@ A grid press flips its tile and keeps the flip as an edit on top of what the pat
 | pong | Paddle Size: [2..4] | number, step 1 (default 3); a change while it plays resizes the paddles on the next step |
 | pong | Color: [classic, lawn, sandcourt] | enum (default classic) |
 | pong | !Serve | action |
+| pong | *(tile intensity)* | 120 for the paddle tile the ball strikes, for that step; everything else 96, that tile too in a patch loaded at that step |
 | blockout | CPU Skill: [0..100] | number, step 1 (default 80) |
 | blockout | Start Rows: [1..3] | number, step 1 (default 3) |
 | blockout | Row Spawn: [stable, new] | enum (default new) |
 | blockout | !Serve | action |
 | blockout | !New Wall | action |
+| blockout | *(tile intensity)* | 120 for the paddle tile the ball strikes and a broken block, for that step; everything else 96. In a patch loaded at that step the paddle tile is at 96 and the broken block is gone |
 
 ## Tile intensities
 

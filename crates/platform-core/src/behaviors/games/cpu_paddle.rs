@@ -4,6 +4,8 @@ use std::cmp::Ordering;
 
 /// Empty ticks between a missed ball leaving the grid and the next serve.
 pub(crate) const SERVE_PAUSE_TICKS: u8 = 2;
+/// What a tile the ball strikes plays at.
+pub(super) const HIT_INTENSITY: u8 = 120;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Ball {

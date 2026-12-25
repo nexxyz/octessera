@@ -722,54 +722,54 @@ vines tiles wrong kind: b2555028
 vines triggerTypes: b9e028a5
 vines triggerTypes wrong kind: 808f1937
 
-pong base: f99c537f
-pong ball: 99bce745
-pong ball wrong kind: ae50196c
-pong colorScheme: 63532e43
-pong colorScheme wrong kind: 9a381029
-pong cpuSkillPct: f112e1a7
-pong cpuSkillPct wrong kind: f3945eae
-pong mode: e4fe8329
-pong mode wrong kind: bd68db53
-pong paddleSize: 78d75c29
-pong paddleSize wrong kind: f3945eae
-pong paddles: 2e1b5078
-pong paddles wrong kind: 8afe22d7
-pong plan: a10a538c
-pong plan wrong kind: ae50196c
-pong score: 8e8360bb
-pong score wrong kind: 8afe22d7
-pong serveDir: 184bb4c6
-pong serveDir wrong kind: f3945eae
-pong servePause: ce5d4ec9
-pong servePause wrong kind: f3945eae
-pong triggerTypes: afa47cc5
-pong triggerTypes wrong kind: 2944b375
+pong base: 9584869f
+pong ball: 773fb384
+pong ball wrong kind: 8dc06e59
+pong colorScheme: 481aff9a
+pong colorScheme wrong kind: a4e1f504
+pong cpuSkillPct: 606df0fa
+pong cpuSkillPct wrong kind: 2a25604b
+pong mode: 57e61936
+pong mode wrong kind: c21a5ad9
+pong paddleSize: 22c8f631
+pong paddleSize wrong kind: 2a25604b
+pong paddles: 3fcae727
+pong paddles wrong kind: d7f5659f
+pong plan: 3e8f6c43
+pong plan wrong kind: 8dc06e59
+pong score: 5e842339
+pong score wrong kind: d7f5659f
+pong serveDir: e6f9260d
+pong serveDir wrong kind: 2a25604b
+pong servePause: ee2283e8
+pong servePause wrong kind: 2a25604b
+pong triggerTypes: 498aadea
+pong triggerTypes wrong kind: 079f48b9
 
-blockout base: 22887ccd
-blockout ball: be726d1f
-blockout ball wrong kind: 2b2f0d29
-blockout cpuSkillPct: 39e67805
-blockout cpuSkillPct wrong kind: f8202257
-blockout mode: 2a94d577
-blockout mode wrong kind: ac1da5ae
-blockout paddle: dcd92b53
-blockout paddle wrong kind: f8202257
-blockout plan: 61c4f2ab
-blockout plan wrong kind: 2b2f0d29
-blockout rowSpawn: 6fea7d8d
-blockout rowSpawn wrong kind: 58f894ac
-blockout rows: d05eee54
-blockout rows wrong kind: e0a92be4
-blockout rowsCleared: 5f41d7ca
-blockout rowsCleared wrong kind: f8202257
-blockout servePause: 58941c7a
-blockout servePause wrong kind: f8202257
-blockout startRows: be60f479
-blockout startRows wrong kind: f8202257
-blockout triggerTypes: 23cf5ba0
-blockout triggerTypes wrong kind: 704631dd
-blockout [].hue: c06d807f
+blockout base: 9e1692c4
+blockout ball: 82dafc5d
+blockout ball wrong kind: 26edfd8e
+blockout cpuSkillPct: aeb18534
+blockout cpuSkillPct wrong kind: a9dbbff9
+blockout mode: 56545aae
+blockout mode wrong kind: 84b5d7ca
+blockout paddle: fed10b4d
+blockout paddle wrong kind: a9dbbff9
+blockout plan: 834b5142
+blockout plan wrong kind: 26edfd8e
+blockout rowSpawn: 4435656c
+blockout rowSpawn wrong kind: f1e43110
+blockout rows: 5dd1b10d
+blockout rows wrong kind: 18e3c104
+blockout rowsCleared: e8062a9d
+blockout rowsCleared wrong kind: a9dbbff9
+blockout servePause: 0e0997f4
+blockout servePause wrong kind: a9dbbff9
+blockout startRows: e20109ba
+blockout startRows wrong kind: a9dbbff9
+blockout triggerTypes: 2f1eb66f
+blockout triggerTypes wrong kind: 9b712a7c
+blockout [].hue: 526ac236
 
 weave base: 8c274dcd
 weave cycleLength: eda34576

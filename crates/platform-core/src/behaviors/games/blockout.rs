@@ -1,6 +1,6 @@
 use super::cpu_paddle::{
     hit_slope, landing, paddle_target, roll_plan, serve_slope, step_toward, wall_step, Ball,
-    CpuPlan, SERVE_PAUSE_TICKS,
+    CpuPlan, HIT_INTENSITY, SERVE_PAUSE_TICKS,
 };
 use crate::behavior::{
     BehaviorActionInput, BehaviorConfigItem, BehaviorContext, BehaviorRenderModel,
@@ -8,6 +8,7 @@ use crate::behavior::{
 };
 use crate::behaviors::native_impl::config_items::{action_item, enum_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::{trigger_types_from_tiles, TILE_COUNT};
+use crate::behaviors::native_impl::tile_strength::loudest_on_tile;
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use crate::palette::{WHITE, YELLOW};
@@ -47,6 +48,9 @@ pub struct BlockoutState {
     /// The block broken this step and its row color: it stays lit for the step, then clears.
     #[serde(skip)]
     pub flash: Option<(usize, [u8; 3])>,
+    /// The paddle tile the ball struck this step.
+    #[serde(skip)]
+    pub struck: Option<usize>,
     #[serde(rename = "triggerTypes", skip_serializing, default)]
     pub trigger_types: Vec<TileTriggerType>,
 }
@@ -142,6 +146,7 @@ impl BehaviorWorld for BlockoutState {
             cleared_flash: state.flash.take().map(|(index, _)| index),
             ..Accents::default()
         };
+        state.struck = None;
         match state.ball {
             Some(ball) if ball.y == 0 => {
                 state.ball = None;
@@ -182,7 +187,14 @@ impl BehaviorWorld for BlockoutState {
             },
             trigger_types: Some(state.trigger_types.clone()),
             tile_colors: Some(colors),
-            tile_intensities: None,
+            tile_intensities: Some(loudest_on_tile(
+                state
+                    .flash
+                    .map(|(tile, _)| tile)
+                    .into_iter()
+                    .chain(state.struck)
+                    .map(|tile| (tile, HIT_INTENSITY)),
+            )),
         }
     }
 
@@ -236,6 +248,7 @@ fn from_value(value: Value) -> BlockoutState {
             .filter(|mode| ROW_SPAWNS.contains(&mode.as_str()))
             .unwrap_or_else(|| "new".into()),
         flash: None,
+        struck: None,
         trigger_types: Vec::new(),
     };
     if !restored {
@@ -277,7 +290,9 @@ fn advance_ball(state: &mut BlockoutState, ball: Ball, accents: &mut Accents) {
         if x < state.paddle || x >= state.paddle + PADDLE {
             Ball { x, y, vx, vy }
         } else {
-            accents.activated.push(grid_index(usize::from(x), 0));
+            let index = grid_index(usize::from(x), 0);
+            state.struck = Some(index);
+            accents.activated.push(index);
             let (x_after, vx) = wall_step(ball.x, hit_slope(x - state.paddle, PADDLE), RIGHT);
             Ball {
                 x: x_after,

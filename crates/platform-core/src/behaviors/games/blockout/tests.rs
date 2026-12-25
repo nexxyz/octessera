@@ -288,3 +288,17 @@ fn a_saved_wall_narrower_than_the_grid_loads_as_a_full_wall_and_keeps_the_rest()
         );
     });
 }
+
+#[test]
+fn a_struck_paddle_and_a_broken_block_play_louder_than_the_rest() {
+    let played = |ball: Value, y| {
+        let state = BlockoutState::restore(json!({ "paddle": 2, "ball": ball })).unwrap();
+        let state = BlockoutState::on_tick(state, &mut BehaviorContext::new());
+        let model = BlockoutState::render_model(&state);
+        [2, 3].map(|x| model.tile_intensity(x, y))
+    };
+    let falling = json!({ "x": 3, "y": 1, "vx": 0, "vy": -1 });
+    assert_eq!(played(falling, 0), [96, 120]);
+    let rising = json!({ "x": 3, "y": 4, "vx": 0, "vy": 1 });
+    assert_eq!(played(rising, 5), [96, 120]);
+}
