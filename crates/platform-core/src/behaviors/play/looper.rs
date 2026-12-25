@@ -77,8 +77,10 @@ impl LooperMode {
 pub struct LooperEvent {
     pub tile: usize,
     pub kind: LooperEventKind,
-    /// How hard a press played, 0..127; saved only where it is not the default.
+    /// How hard a press played, 0..127; saved only where it is not the default, and read apart
+    /// by `saved_event`.
     #[serde(
+        skip_deserializing,
         default = "default_tile_intensity",
         skip_serializing_if = "is_default_intensity"
     )]
@@ -459,17 +461,17 @@ fn normalize_length(length: usize) -> usize {
 /// A saved step's events; an unreadable event is left out, and a step that is no list is empty.
 fn saved_step_events(step: &Value) -> Vec<LooperEvent> {
     step.as_array()
-        .map(|events| {
-            events
-                .iter()
-                .filter_map(|event| LooperEvent::deserialize(event).ok())
-                .map(|event| LooperEvent {
-                    intensity: event.intensity.min(127),
-                    ..event
-                })
-                .collect()
-        })
+        .map(|events| events.iter().filter_map(saved_event).collect())
         .unwrap_or_default()
+}
+
+/// A saved event, its intensity read leniently so an unreadable one drops no press.
+fn saved_event(event: &Value) -> Option<LooperEvent> {
+    let default = u64::from(DEFAULT_TILE_INTENSITY);
+    Some(LooperEvent {
+        intensity: number_field(event, "intensity", default, 0, 127) as u8,
+        ..LooperEvent::deserialize(event).ok()?
+    })
 }
 
 fn resize_steps(steps: &mut Vec<Vec<LooperEvent>>, length_steps: usize) {

@@ -137,8 +137,17 @@ fn a_save_keeps_each_intensity_and_leaves_the_default_out() {
     assert_eq!(LooperState::save(&state).unwrap(), saved);
     assert_eq!(strikes(&mut state, 6), THREE);
 
-    let mut edited = saved;
-    edited["steps"][0][0]["intensity"] = serde_json::json!(200);
-    let mut state = LooperState::restore(edited).unwrap();
-    assert_eq!(strikes(&mut state, 1), [Some(127)]);
+    for (intensity, plays) in [
+        (serde_json::json!(200), 127),
+        (serde_json::json!(300), 127),
+        (serde_json::json!(-1), 0),
+        (serde_json::json!(40.5), 96),
+        (serde_json::json!("loud"), 96),
+        (serde_json::json!(null), 96),
+    ] {
+        let mut edited = saved.clone();
+        edited["steps"][0][0]["intensity"] = intensity.clone();
+        let mut state = LooperState::restore(edited).unwrap();
+        assert_eq!(strikes(&mut state, 1), [Some(plays)], "{intensity}");
+    }
 }
