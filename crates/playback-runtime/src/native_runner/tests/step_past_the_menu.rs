@@ -208,3 +208,25 @@ fn no_setting_of_any_behavior_a_source_moves_in_a_step_touches_the_menu() {
     assert!(moved.by_cc.len() > 100, "{:#?}", moved.by_cc);
     assert!(moved.by_slot.len() > 100, "{:#?}", moved.by_slot);
 }
+
+#[test]
+fn a_tile_pressed_under_a_full_screen_signal_leaves_the_waiting_menu_alone() {
+    let (mut runner, _) = super::full_screen_signal::open_signal_view("signal.bus.0");
+    runner.test_set_midi_enabled(true);
+    runner.transport.transport = RuntimeTransportState::Playing;
+    runner.rebuild_menu();
+    runner.midi_cc_mappings[0].target = offered(&runner).remove("instruments.1.type");
+    assert!(runner.midi_cc_mappings[0].target.is_some());
+    let behind = play_and_draw(&mut runner, "a press and release", |runner| {
+        send_cc(runner, 127);
+        for kind in ["grid_press", "grid_release"] {
+            let input = HostMessage::DeviceInput {
+                input: json!({ "type": kind, "x": 2, "y": 3 }),
+                request_snapshot: Some(false),
+            };
+            runner.send_music_first(input).unwrap();
+        }
+    });
+    assert!(behind);
+    assert!(runner.shown_full_screen_signal().is_some());
+}

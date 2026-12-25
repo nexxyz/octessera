@@ -18,7 +18,8 @@ impl SoundingNotes {
     /// or note-off without a stamp `at` sounds at `host_now`. A note-off that would sound before
     /// the latest note-on of its key, one sent ahead of its pulse, is stamped with it instead,
     /// and a note-on that would sound before the latest note-on or note-off of its key is stamped
-    /// with that, so the presses and releases of one key never overtake each other. `copied` is whether Send MIDI copies the event's channel.
+    /// with that, so the presses and releases of one key never overtake each other. `copied` is
+    /// whether Send MIDI copies the event's channel.
     pub(super) fn admit(
         &mut self,
         audio: bool,

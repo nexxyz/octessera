@@ -14,7 +14,7 @@ fn presented(runner: &mut NativeRunner) -> OledPresentationInput {
         .oled_presentation_input(OledPresentationMetrics::default(), None)
 }
 
-fn open_signal_view(key: &str) -> (NativeRunner, &'static SignalTap) {
+pub(super) fn open_signal_view(key: &str) -> (NativeRunner, &'static SignalTap) {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.skip_startup_splash();
     let tap: &'static SignalTap = Box::leak(Box::new(SignalTap::new()));

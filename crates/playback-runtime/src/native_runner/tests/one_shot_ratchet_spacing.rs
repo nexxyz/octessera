@@ -261,16 +261,30 @@ fn a_short_one_shot_struck_late_keeps_its_gate() {
 }
 
 /// Retrig 4 on a slow 12-pulse step sends its hit at pulse 4.8 ahead at pulse 4. A CC then
-/// raises the tempo until the next hit is out, which is due before the waiting one: every
-/// note-on still gets its note-off within its Gate.
+/// raises the tempo until the next hit is out, at pulse `drop`, which is due before the waiting
+/// one: every note-on still gets its note-off within its Gate. So does each turn of an Arp at
+/// 1/64, every other one of which falls between two pulses.
 #[test]
 fn a_hit_a_tempo_rise_lets_the_next_one_catch_up_with_still_ends() {
-    for midi in [true, false] {
+    for (midi, arp, drop, gate_ms) in [
+        (true, ArpMode::None, 19, 10),
+        (false, ArpMode::None, 19, 10),
+        (true, ArpMode::Up, 18, 19),
+        (false, ArpMode::Up, 18, 19),
+    ] {
         let mut runner = ratcheting_runner(midi, 4, 10);
+        if arp != ArpMode::None {
+            runner.instruments[0].note_behavior = NoteBehavior::Hold;
+            let link = &mut runner.layers[0].link;
+            link.stamp_every_tile("0", 0);
+            link.arp.mode = arp;
+            link.arp.speed = ArpSpeed::from_wire_name("1/64").unwrap();
+            link.arp.gate_pct = 20;
+        }
         super::tempo_modulation::map_cc(&mut runner, 0, "transport.bpm");
         let (mut runtime, mut host) = started(&mut runner);
         clear(&mut host);
-        for (value, pulse) in [(0, 12), (0, 16), (127, 19), (0, 36)] {
+        for (value, pulse) in [(0, 12), (0, 16), (127, drop), (0, 36)] {
             let change = crate::MidiControlChange::parse(&[0xB0, 1, value]).unwrap();
             runtime
                 .dispatch_host_message(change.into(), &mut runner, &mut host)
@@ -282,12 +296,12 @@ fn a_hit_a_tempo_rise_lets_the_next_one_catch_up_with_still_ends() {
         let ons = midi_stamps(&host, 0x90);
         let mut ends = midi_stamps(&host, 0x80);
         ends.sort();
-        assert!(ons.len() > 10, "midi {midi}: {ons:?}");
+        assert!(ons.len() > 10, "midi {midi}, {arp:?}: {ons:?}");
         for on in &ons[..ons.len() - 1] {
             let end = ends.iter().find(|end| *end >= on);
             assert!(
-                end.is_some_and(|end| *end - *on <= MS * 10),
-                "midi {midi}: {on:?} ends {end:?}"
+                end.is_some_and(|end| *end - *on <= MS * gate_ms),
+                "midi {midi}, {arp:?}: {on:?} ends {end:?}"
             );
         }
     }

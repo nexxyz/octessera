@@ -71,6 +71,13 @@ impl NativeRunner {
         &mut self,
         input: &DeviceInput,
     ) -> Option<Result<Vec<RunnerMessage>, String>> {
+        // A tile only plays, and the menu may wait for a source's flip while it does.
+        if matches!(
+            input,
+            DeviceInput::GridPress { .. } | DeviceInput::GridRelease { .. }
+        ) {
+            return None;
+        }
         if self.display.full_screen_signal.is_some() && self.shown_full_screen_signal().is_none() {
             self.display.full_screen_signal = None;
         }
