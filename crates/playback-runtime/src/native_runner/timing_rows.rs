@@ -76,6 +76,19 @@ const fn lfo_rate(section: TimingSection, kind: &'static str) -> TimingGroup {
     }
 }
 
+/// The Release Mode of an FX that listens to a source: Release in ms or a Release Note.
+const fn source_release(kind: &'static str) -> TimingGroup {
+    group(
+        TimingSection::Fx,
+        kind,
+        "releaseMode",
+        "ms",
+        &["releaseMs"],
+        &["releaseNote"],
+        &["releasePulses"],
+    )
+}
+
 const TIMING_GROUPS: &[TimingGroup] = &[
     group(
         TimingSection::PlayFx,
@@ -129,15 +142,8 @@ const TIMING_GROUPS: &[TimingGroup] = &[
         &["sliceNote"],
         &["slicePulses"],
     ),
-    group(
-        TimingSection::Fx,
-        "duck",
-        "releaseMode",
-        "ms",
-        &["releaseMs"],
-        &["releaseNote"],
-        &["releasePulses"],
-    ),
+    source_release("duck"),
+    source_release("gate"),
     lfo_rate(TimingSection::Instrument, "vibrato"),
     group(
         TimingSection::PlayFx,

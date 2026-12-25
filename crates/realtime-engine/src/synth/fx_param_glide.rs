@@ -251,6 +251,16 @@ fn glide_fields(current: &mut FxBusParams, target: &FxBusParams, f: f32) {
                 amount: to_amount,
                 ..
             },
+        )
+        | (
+            P::Gate {
+                threshold, amount, ..
+            },
+            P::Gate {
+                threshold: to_threshold,
+                amount: to_amount,
+                ..
+            },
         ) => {
             line(threshold, to_threshold, f);
             line(amount, to_amount, f);
@@ -352,6 +362,7 @@ fn glide_fields(current: &mut FxBusParams, target: &FxBusParams, f: f32) {
             | P::Glitch { .. }
             | P::AutoPan { .. }
             | P::Duck { .. }
+            | P::Gate { .. }
             | P::Saturator { .. }
             | P::Distortion { .. }
             | P::Bitcrusher { .. }

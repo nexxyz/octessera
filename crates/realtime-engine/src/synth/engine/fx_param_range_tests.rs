@@ -99,6 +99,12 @@ const EXPECTED: &[(&str, FxParamId, f32, f32, f32)] = &[
     ("glitch", FxParamId::SlicePulses, 2.0, 24.0, 6.0),
     ("duck", FxParamId::ReleaseMode, 0.0, 1.0, 0.0),
     ("duck", FxParamId::ReleasePulses, 2.0, 96.0, 12.0),
+    ("gate", FxParamId::Threshold, 0.0, 1.0, 0.1),
+    ("gate", FxParamId::AmountPct, 0.0, 100.0, 100.0),
+    ("gate", FxParamId::AttackMs, 1.0, 500.0, 2.0),
+    ("gate", FxParamId::ReleaseMs, 1.0, 5000.0, 100.0),
+    ("gate", FxParamId::ReleaseMode, 0.0, 1.0, 0.0),
+    ("gate", FxParamId::ReleasePulses, 2.0, 96.0, 12.0),
 ];
 
 fn expected_range(kind: &str, id: FxParamId) -> Option<(f32, f32, f32)> {
@@ -144,6 +150,7 @@ fn listed_name(kind: FxKind) -> &'static str {
         FxKind::Compressor => FX_KIND_NAMES[15],
         FxKind::Eq => FX_KIND_NAMES[16],
         FxKind::Vinyl => FX_KIND_NAMES[17],
+        FxKind::Gate => FX_KIND_NAMES[18],
     }
 }
 

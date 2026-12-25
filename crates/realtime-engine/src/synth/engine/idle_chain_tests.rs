@@ -107,6 +107,34 @@ fn a_duck_follows_its_sidechain_while_its_own_bus_is_idle() {
     assert!(slot_env(&chain) < 1.0e-3, "{}", slot_env(&chain));
 }
 
+/// A gate that slept through a source's hit and its fade stands exactly where one that ran all
+/// along does.
+#[test]
+fn an_idle_gate_follows_its_source_as_a_running_one_does() {
+    let params = FxBusParams::Gate {
+        source: FxSource::Bus(1),
+        source_tap: FxSourceTap::Pre,
+        threshold: 0.1,
+        amount: 1.0,
+        attack_ms: 1.0,
+        release_ms: 200.0,
+        release_sync: ClockSync::FIXED,
+    };
+    let (mut idle, mut idle_scratch) = one_slot_chain(params);
+    let (mut running, mut running_scratch) = one_slot_chain(params);
+    let gate = |chain: &BusChainOwner| match chain.slot_state[0] {
+        FxBusState::Gate(gate) => gate,
+        _ => panic!("not a gate"),
+    };
+    for source in [0.8, 0.8, 0.3, 0.04, 0.0, 0.0, 0.0] {
+        run_block(&mut idle, &mut idle_scratch, 0.0, source);
+        run_block(&mut running, &mut running_scratch, 0.5, source);
+        assert!(!idle.is_active() && running.is_active());
+        assert_eq!(gate(&idle), gate(&running));
+    }
+    assert_ne!(gate(&idle), Default::default());
+}
+
 #[test]
 fn a_longer_delay_time_after_the_bus_went_idle_does_not_replay_old_audio() {
     let (mut chain, mut scratch) = one_slot_chain(FxBusParams::Delay {

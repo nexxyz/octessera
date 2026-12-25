@@ -125,6 +125,7 @@ pub(super) fn edit_contexts() -> Vec<EditContext> {
         "glitch",
         "auto_pan",
         "duck",
+        "gate",
         "saturator",
         "distortion",
         "bitcrusher",

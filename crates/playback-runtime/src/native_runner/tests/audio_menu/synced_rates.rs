@@ -148,7 +148,7 @@ pub(crate) fn phase_lock_saves_and_sends_its_switch() {
     );
 }
 
-/// Every LFO type, Glitch and Duck offer their Mode and swap its rows; each note row shows its
+/// Every LFO type, Glitch, Duck and Gate offer their Mode and swap its rows; each note row shows its
 /// note default.
 #[test]
 pub(crate) fn every_synced_bus_fx_swaps_its_rows_and_starts_on_its_note_default() {
@@ -162,6 +162,7 @@ pub(crate) fn every_synced_bus_fx_swaps_its_rows_and_starts_on_its_note_default(
         ("auto_pan", "rateNote", "1/2"),
         ("glitch", "sliceNote", "1/16"),
         ("duck", "releaseNote", "1/8"),
+        ("gate", "releaseNote", "1/8"),
     ];
     for (fx_type, note, default) in cases {
         let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();

@@ -15,7 +15,7 @@ pub const BUS_CHAIN_SLOT_COST_UNITS: u16 = 4;
 pub(super) const fn fx_kind_cost(kind: FxKind) -> u16 {
     match kind {
         FxKind::None => 0,
-        FxKind::Duck | FxKind::Distortion | FxKind::Bitcrusher => 1,
+        FxKind::Duck | FxKind::Gate | FxKind::Distortion | FxKind::Bitcrusher => 1,
         FxKind::Tremolo | FxKind::Delay | FxKind::Glitch | FxKind::AutoPan | FxKind::Saturator => 2,
         FxKind::Vibrato | FxKind::Chorus | FxKind::Flanger | FxKind::Reverb | FxKind::Eq => 3,
         FxKind::FilterLfo | FxKind::Wah | FxKind::Compressor | FxKind::Vinyl => {
@@ -298,7 +298,7 @@ impl BusChainOwner {
                 continue;
             }
             if let Some(start) = idle_from.take() {
-                self.advance_idle_ducks(&scratch.source_signal, start..frame, sample_rate);
+                self.follow_idle_sources(&scratch.source_signal, start..frame, sample_rate);
             }
             scratch.executed = true;
             scratch.chain_ran[frame] = true;
@@ -317,7 +317,7 @@ impl BusChainOwner {
             scratch.active[frame] = self.is_active();
         }
         if let Some(start) = idle_from {
-            self.advance_idle_ducks(&scratch.source_signal, start..frames, sample_rate);
+            self.follow_idle_sources(&scratch.source_signal, start..frames, sample_rate);
         }
         scratch.processed_prefix = frames;
         Ok(if scratch.executed { cost } else { 0 })

@@ -294,10 +294,37 @@ fn mixed_duck_sources_show_dim_and_bus_sources_stay_off_the_row() {
 }
 
 #[test]
-fn duck_source_press_without_a_duck_only_toasts() {
+fn a_source_press_moves_every_fx_that_listens_and_calls_a_mix_fx() {
+    for other in crate::native_menu::FX_BUS_SLOT_OPTIONS
+        .iter()
+        .filter(|fx_type| realtime_engine::synth::fx_listens_to_source(fx_type))
+    {
+        let mut runner = route_runner_with_ducks(&[(1, 1, "I1", "pre")]);
+        runner.fx_buses[2].slots[0].fx_type = (*other).into();
+        runner.fx_buses[2].slots[0].params = fx_default_params(other);
+        runner.rebuild_menu();
+
+        let _ = press(&mut runner, 2, 7);
+        let expected = if *other == "duck" {
+            "Duck source: I3 (2 ducks)"
+        } else {
+            "FX source: I3 (2 FX)"
+        };
+        assert_eq!(toast(&runner), expected);
+        assert_eq!(duck_source(&runner, 1, 1), "I3");
+        assert_eq!(
+            runner.fx_buses[2].slots[0].params["source"], "I3",
+            "{other}"
+        );
+        assert_eq!(tile(&runner, 2, 7), red(1));
+    }
+}
+
+#[test]
+fn fx_source_press_without_a_listener_only_toasts() {
     let mut runner = route_runner_with_ducks(&[]);
     let pressed = press(&mut runner, 2, 7);
-    assert_eq!(toast(&runner), "No duck on any bus");
+    assert_eq!(toast(&runner), "No FX with a Source");
     assert_eq!(resent_slots(&pressed), (vec![], vec![]));
     assert!(!runner.config_dirty);
 }

@@ -152,6 +152,7 @@ pub(super) const fn ranged_fx_kind(params: &FxBusParams) -> FxKind {
         FxBusParams::Glitch { .. } => FxKind::Glitch,
         FxBusParams::AutoPan { .. } => FxKind::AutoPan,
         FxBusParams::Duck { .. } => FxKind::Duck,
+        FxBusParams::Gate { .. } => FxKind::Gate,
         FxBusParams::Saturator { .. } => FxKind::Saturator,
         FxBusParams::Distortion { .. } => FxKind::Distortion,
         FxBusParams::Bitcrusher { .. } => FxKind::Bitcrusher,
@@ -247,6 +248,13 @@ pub(super) fn apply_fx_param(
             _ => FxParamMutation::Rejected,
         },
         FxBusParams::Duck {
+            threshold,
+            amount,
+            attack_ms,
+            release_ms,
+            ..
+        }
+        | FxBusParams::Gate {
             threshold,
             amount,
             attack_ms,

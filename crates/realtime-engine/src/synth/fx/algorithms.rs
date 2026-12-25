@@ -5,6 +5,7 @@ mod comb_bank;
 mod delay;
 mod eq;
 mod filter_lfo;
+mod gate;
 mod vinyl;
 
 #[cfg(test)]
@@ -24,6 +25,7 @@ pub(super) use delay::{
 };
 pub(super) use eq::{process_eq, process_eq_channel, EqChannelState, EqParams};
 pub(super) use filter_lfo::{process_filter_lfo, FilterLfoCache, FilterLfoParams};
+pub(super) use gate::{process_gate, GateParams, GateState};
 pub(in crate::synth) use vinyl::VinylState;
 pub(super) use vinyl::{process_vinyl_mono_bus, process_vinyl_stereo, VinylParams};
 
@@ -236,24 +238,52 @@ pub(super) fn glitch_state(sample_rate: u32) -> FxBusState {
     }
 }
 
-/// Moves an idle bus's Duck envelope over `frames` toward the sidechain's peak in that span, in
-/// one step, so the pump keeps time while the ducked bus itself is silent. `release_ms` is the
+/// Moves an FX that listens to a source along on what it hears while its own bus is silent and
+/// skips its slots, so the next sound meets it as if it had run all along. `release_ms` is the
 /// Release the slot plays, fixed or on the clock.
-pub(in crate::synth) fn advance_idle_duck(
+pub(in crate::synth) fn follow_idle_source(
     state: &mut FxBusState,
     params: &FxBusParams,
     release_ms: f32,
-    source_peak: f32,
-    frames: usize,
+    source: &[f32],
     sample_rate: u32,
 ) {
-    let (FxBusState::Duck { env }, FxBusParams::Duck { attack_ms, .. }) = (state, params) else {
-        return;
-    };
-    let x = source_peak.min(1.0);
-    let ms = if x > *env { *attack_ms } else { release_ms };
+    match (state, params) {
+        (FxBusState::Duck { env }, FxBusParams::Duck { attack_ms, .. }) => {
+            advance_idle_duck(env, *attack_ms, release_ms, source, sample_rate);
+        }
+        (
+            FxBusState::Gate(gate),
+            FxBusParams::Gate {
+                threshold,
+                attack_ms,
+                ..
+            },
+        ) => {
+            for sample in source {
+                gate.follow(*sample, *threshold, *attack_ms, release_ms, sample_rate);
+            }
+        }
+        _ => {}
+    }
+}
+
+/// Moves an idle bus's Duck envelope over the span of `source` toward its peak there, in one
+/// step.
+fn advance_idle_duck(
+    env: &mut f32,
+    attack_ms: f32,
+    release_ms: f32,
+    source: &[f32],
+    sample_rate: u32,
+) {
+    let peak = source
+        .iter()
+        .fold(0.0_f32, |peak, sample| peak.max(sample.abs()));
+    let x = peak.min(1.0);
+    let ms = if x > *env { attack_ms } else { release_ms };
     let coef = 1.0 / (ms / 1000.0 * sample_rate as f32).max(1.0);
-    *env = x + (*env - x) * (1.0 - coef).powi(frames as i32);
+    *env = x + (*env - x) * (1.0 - coef).powi(source.len() as i32);
 }
 
 pub(super) fn process_duck_source(

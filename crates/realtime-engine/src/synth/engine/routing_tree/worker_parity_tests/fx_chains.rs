@@ -19,6 +19,8 @@ const BUS_FX_TYPES: [&str; 16] = [
     "vinyl",
 ];
 
+const SOURCE_FX_TYPES: [&str; 2] = ["duck", "gate"];
+
 const MASTER_FX_TYPES: [&str; 5] = ["saturator", "distortion", "compressor", "eq", "vinyl"];
 
 fn assert_fx_config_renders_the_same(config: &InstrumentsConfig, label: &str) {
@@ -89,15 +91,18 @@ fn two_fx_bus_chains_render_the_same_on_the_routing_tree_workers() {
 }
 
 #[test]
-fn duck_renders_the_same_on_the_routing_tree_workers() {
-    for source in ["I2", "B2"] {
+fn an_fx_that_listens_to_a_source_renders_the_same_on_the_routing_tree_workers() {
+    for (fx_type, source) in SOURCE_FX_TYPES
+        .into_iter()
+        .flat_map(|fx_type| [(fx_type, "I2"), (fx_type, "B2")])
+    {
         let mut config = one_instrument_config("synth", "fx_bus_1");
         let mut source_slot = config.instruments[0].clone();
         source_slot.mixer.as_mut().unwrap().route = MixerRoute::FxBus(1);
         config.instruments.push(source_slot);
         let mixer = config.mixer.as_mut().unwrap();
         mixer.buses[0].slots = vec![FxBusSlotConfig::Config {
-            kind: "duck".into(),
+            kind: fx_type.into(),
             params: [
                 ("source".into(), Value::from(source)),
                 ("amountPct".into(), Value::from(80.0)),
@@ -109,7 +114,7 @@ fn duck_renders_the_same_on_the_routing_tree_workers() {
             slots: vec![FxBusSlotConfig::Kind("delay".into())],
             ..FxBusConfig::default()
         });
-        assert_fx_config_renders_the_same(&config, &format!("duck from {source}"));
+        assert_fx_config_renders_the_same(&config, &format!("{fx_type} from {source}"));
     }
 }
 

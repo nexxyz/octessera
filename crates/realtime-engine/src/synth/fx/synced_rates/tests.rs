@@ -76,15 +76,17 @@ fn a_note_slice_and_release_last_their_note_inside_their_rows() {
     };
     assert_eq!(slice(6, 120.0), 125.0, "1/16 at 120 BPM");
     assert_eq!(slice(24, 20.0), 500.0, "a 3 s quarter stops at 500 ms");
-    let release = |pulses: u32, bpm: f32| {
-        let duck = params(
-            "duck",
-            &[("releaseMode", json!(1)), ("releasePulses", json!(pulses))],
-        );
-        SyncedRates::resolved(&duck, bpm).time_ms
-    };
-    assert_eq!(release(12, 120.0), 250.0, "1/8 at 120 BPM");
-    assert_eq!(release(96, 90.0), 2_666.666_7, "1/1 at 90 BPM");
+    for kind in ["duck", "gate"] {
+        let release = |pulses: u32, bpm: f32| {
+            let params = params(
+                kind,
+                &[("releaseMode", json!(1)), ("releasePulses", json!(pulses))],
+            );
+            SyncedRates::resolved(&params, bpm).time_ms
+        };
+        assert_eq!(release(12, 120.0), 250.0, "{kind}: 1/8 at 120 BPM");
+        assert_eq!(release(96, 90.0), 2_666.666_7, "{kind}: 1/1 at 90 BPM");
+    }
 }
 
 #[test]

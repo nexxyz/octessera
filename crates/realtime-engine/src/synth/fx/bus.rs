@@ -108,6 +108,29 @@ pub(in crate::synth) fn process_fx_bus_slot(
             source_signal,
             sample_rate,
         ),
+        FxBusParams::Gate {
+            threshold,
+            amount,
+            attack_ms,
+            ..
+        } => {
+            let FxBusState::Gate(gate) = state else {
+                debug_assert!(false, "a gate slot without its gate");
+                return input;
+            };
+            process_gate(
+                gate,
+                input,
+                &GateParams {
+                    threshold,
+                    amount,
+                    attack_ms,
+                    release_ms: synced.time_ms,
+                },
+                source_signal,
+                sample_rate,
+            )
+        }
         FxBusParams::Saturator { drive, mix } => {
             let FxBusState::Saturator(curve) = state else {
                 debug_assert!(false, "a saturator slot without its curve");

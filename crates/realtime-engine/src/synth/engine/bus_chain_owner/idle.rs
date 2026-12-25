@@ -1,11 +1,11 @@
 use super::super::super::dsp_config::BusIdleThreshold;
-use super::super::super::fx::{advance_idle_duck, FxBusState};
+use super::super::super::fx::{follow_idle_source, FxBusState};
 use super::super::super::fx_params::FxBusParams;
 use super::super::super::types::BUS_SLOTS_PER_BUS;
 use super::BusChainOwner;
 
 impl BusChainOwner {
-    pub(super) fn advance_idle_ducks(
+    pub(super) fn follow_idle_sources(
         &mut self,
         source_signal: &[Vec<f32>; BUS_SLOTS_PER_BUS],
         idle: std::ops::Range<usize>,
@@ -17,19 +17,13 @@ impl BusChainOwner {
             .take(self.active_slot_count)
             .copied()
         {
-            if let FxBusParams::Duck { .. } = self.slot_params[slot] {
-                let peak = source_signal[slot][idle.clone()]
-                    .iter()
-                    .fold(0.0_f32, |peak, sample| peak.max(sample.abs()));
-                advance_idle_duck(
-                    &mut self.slot_state[slot],
-                    &self.slot_params[slot],
-                    self.synced[slot].time_ms,
-                    peak,
-                    idle.len(),
-                    sample_rate,
-                );
-            }
+            follow_idle_source(
+                &mut self.slot_state[slot],
+                &self.slot_params[slot],
+                self.synced[slot].time_ms,
+                &source_signal[slot][idle.clone()],
+                sample_rate,
+            );
         }
     }
 
@@ -95,7 +89,8 @@ impl BusChainOwner {
 
     /// An idle chain skips its slots, so a Compressor would keep its last gain reduction until
     /// the next note, and a Delay line its older audio for a longer Time; they let go when the
-    /// chain goes idle instead. A Duck follows its sidechain per block while idle.
+    /// chain goes idle instead. An FX that listens to a source goes on
+    /// following it while idle.
     fn settle_idle_slots(&mut self) {
         for state in &mut self.slot_state {
             match state {

@@ -1,71 +1,9 @@
+pub(super) use super::fx_kind::FxKind;
 use super::fx_param::FxParamId;
 use super::fx_param_ranges::{clamp_fx_param, fx_param_range};
 use super::types::FxBusSlotConfig;
 use serde::de::IntoDeserializer;
 use serde::Deserialize;
-use std::sync::OnceLock;
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum FxKind {
-    None,
-    Tremolo,
-    Delay,
-    Vibrato,
-    Chorus,
-    Flanger,
-    FilterLfo,
-    Wah,
-    Reverb,
-    Glitch,
-    AutoPan,
-    Duck,
-    Saturator,
-    Distortion,
-    Bitcrusher,
-    Compressor,
-    Eq,
-    Vinyl,
-}
-
-impl FxKind {
-    pub(super) fn parse(kind: &str) -> Option<Self> {
-        match kind {
-            "none" => Some(Self::None),
-            "tremolo" => Some(Self::Tremolo),
-            "delay" => Some(Self::Delay),
-            "vibrato" => Some(Self::Vibrato),
-            "chorus" => Some(Self::Chorus),
-            "flanger" => Some(Self::Flanger),
-            "filter_lfo" => Some(Self::FilterLfo),
-            "wah" => Some(Self::Wah),
-            "reverb" => Some(Self::Reverb),
-            "glitch" => Some(Self::Glitch),
-            "auto_pan" => Some(Self::AutoPan),
-            "duck" => Some(Self::Duck),
-            "saturator" => Some(Self::Saturator),
-            "distortion" => Some(Self::Distortion),
-            "bitcrusher" => Some(Self::Bitcrusher),
-            "compressor" => Some(Self::Compressor),
-            "eq" => Some(Self::Eq),
-            "vinyl" => Some(Self::Vinyl),
-            _ => None,
-        }
-    }
-}
-
-/// Whether an FX type hears another instrument or bus, picked by its Source and Source Tap. Worked
-/// out once per type, since the Route page asks on every LED frame.
-pub fn fx_listens_to_source(kind: &str) -> bool {
-    static LISTENS: [OnceLock<bool>; FxKind::Vinyl as usize + 1] =
-        [const { OnceLock::new() }; FxKind::Vinyl as usize + 1];
-    FxKind::parse(kind).is_some_and(|parsed| {
-        *LISTENS[parsed as usize].get_or_init(|| {
-            compile_fx_bus_params(&FxBusSlotConfig::Kind(kind.into()))
-                .source()
-                .is_some()
-        })
-    })
-}
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) enum ModDelayKind {
@@ -94,7 +32,7 @@ pub(super) enum FxSourceTap {
 
 /// A rate or time a Mode row can put on the tempo clock: `mode` 0 plays the fixed Hz or ms, 1 a
 /// cycle or length `pulses` clock pulses long. A locked rate also takes its phase from the clock;
-/// only the LFO rates have a Phase Lock row, so a time (Delay, Glitch, Duck) is never locked.
+/// only the LFO rates have a Phase Lock row, so a time (Delay, Glitch, Duck, Gate) is never locked.
 /// `phase_deg` is a locked LFO's Phase, where in its sine it sits on the beat.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) struct ClockSync {
@@ -177,6 +115,15 @@ pub(super) enum FxBusParams {
         release_ms: f32,
         release_sync: ClockSync,
     },
+    Gate {
+        source: FxSource,
+        source_tap: FxSourceTap,
+        threshold: f32,
+        amount: f32,
+        attack_ms: f32,
+        release_ms: f32,
+        release_sync: ClockSync,
+    },
     Saturator {
         drive: f32,
         mix: f32,
@@ -220,6 +167,9 @@ impl FxBusParams {
     pub(super) fn source(&self) -> Option<(FxSource, FxSourceTap)> {
         match *self {
             Self::Duck {
+                source, source_tap, ..
+            }
+            | Self::Gate {
                 source, source_tap, ..
             } => Some((source, source_tap)),
             _ => None,
@@ -274,6 +224,19 @@ pub(super) fn compile_fx_bus_params(cfg: &FxBusSlotConfig) -> FxBusParams {
             depth: ranged("depthPct", FxParamId::DepthPct),
         },
         FxKind::Duck => FxBusParams::Duck {
+            source: fx_source_from_config(cfg),
+            source_tap: fx_source_tap_from_config(cfg),
+            threshold: ranged("threshold", FxParamId::Threshold),
+            amount: ranged("amountPct", FxParamId::AmountPct),
+            attack_ms: ranged("attackMs", FxParamId::AttackMs),
+            release_ms: ranged("releaseMs", FxParamId::ReleaseMs),
+            release_sync: time_sync(
+                &ranged,
+                ("releaseMode", FxParamId::ReleaseMode),
+                ("releasePulses", FxParamId::ReleasePulses),
+            ),
+        },
+        FxKind::Gate => FxBusParams::Gate {
             source: fx_source_from_config(cfg),
             source_tap: fx_source_tap_from_config(cfg),
             threshold: ranged("threshold", FxParamId::Threshold),

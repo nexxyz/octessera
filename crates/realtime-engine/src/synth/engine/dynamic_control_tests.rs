@@ -1,6 +1,7 @@
 use super::*;
 use crate::synth::fx_params::{FxSource, FxSourceTap};
-use crate::synth::{BusIdleThreshold, WorkerWarningThreshold};
+use crate::synth::tests::{duck_test_engine, FX_KIND_NAMES};
+use crate::synth::{fx_listens_to_source, BusIdleThreshold, WorkerWarningThreshold};
 use crate::synth::{
     FmConfig, FmParamId, PluckConfig, PluckParamId, SampleBankParamId, ScalarMutation, SynthParamId,
 };
@@ -160,6 +161,38 @@ fn dynamic_render_plan_tracks_fx_structure_not_parameters() {
         ),
     );
     assert!(engine.render_plan.generation > duck_generation);
+}
+
+/// Picking another source while the bus plays leaves what the FX has heard so far in place, so it
+/// moves on from there instead of jumping.
+#[test]
+fn a_source_change_while_playing_keeps_the_state_of_every_fx_that_listens() {
+    for kind in FX_KIND_NAMES {
+        if !fx_listens_to_source(kind) {
+            continue;
+        }
+        let slot = |engine: &mut SynthEngine, source: &str| {
+            let params = [("source".into(), serde_json::json!(source))].into();
+            let prepared = prepare_fx_bus_slot(kind.into(), params, engine.sample_rate);
+            engine.apply_prepared_fx_bus_slot(0, 0, prepared);
+        };
+        let mut engine = duck_test_engine(false);
+        slot(&mut engine, "I1");
+        let fresh = format!("{:?}", engine.bus_mix.chains[0].slot_state[0]);
+        engine.pad_hit(0, 0, 0, 0, 127);
+        let (mut left, mut right, mut out) = (Vec::new(), Vec::new(), Vec::new());
+        for _ in 0..20 {
+            engine.render_interleaved_block(128, &mut left, &mut right, &mut out);
+        }
+        let playing = format!("{:?}", engine.bus_mix.chains[0].slot_state[0]);
+        assert_ne!(playing, fresh, "{kind}");
+        slot(&mut engine, "B2");
+        assert_eq!(
+            format!("{:?}", engine.bus_mix.chains[0].slot_state[0]),
+            playing,
+            "{kind}"
+        );
+    }
 }
 
 #[test]

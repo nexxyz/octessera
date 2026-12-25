@@ -16,7 +16,7 @@ const SAMPLE_RATE: u32 = 44_100;
 /// Two seconds, or eight for Delay so its longest Time echoes inside the render.
 const SECONDS: usize = 2;
 const DELAY_SECONDS: usize = 8;
-const BUS_TYPES: [&str; 17] = [
+const BUS_TYPES: [&str; 18] = [
     "tremolo",
     "delay",
     "vibrato",
@@ -28,6 +28,7 @@ const BUS_TYPES: [&str; 17] = [
     "glitch",
     "auto_pan",
     "duck",
+    "gate",
     "saturator",
     "distortion",
     "bitcrusher",
@@ -61,7 +62,7 @@ const PULSES_PER_SECOND: f64 = 48.0;
 /// The sweep resolves the clock-timed values once per this many frames, as a block does.
 const BLOCK_FRAMES: usize = 64;
 /// Findings accepted on purpose: the check each option is let off, with the reason.
-const EXCUSED: [(&str, &str, &str, &str); 5] = [
+const EXCUSED: [(&str, &str, &str, &str); 6] = [
     (
         "delay",
         "spreadPct",
@@ -92,6 +93,12 @@ const EXCUSED: [(&str, &str, &str, &str); 5] = [
         "peaks above full scale",
         "24 dB of makeup is for heavy squeezing; at the default -24 dB threshold it is too loud",
     ),
+    (
+        "gate",
+        "threshold",
+        "silent",
+        "the source peaks at 0.8, so a gate waiting for full scale never opens",
+    ),
 ];
 
 fn frames(kind: &str) -> usize {
@@ -117,8 +124,8 @@ fn input(frame: usize) -> f32 {
     chord * envelope * 0.12
 }
 
-/// A kick-like pulse twice a second for Duck to listen to.
-fn duck_source(frame: usize) -> f32 {
+/// A kick-like pulse twice a second for the FX that listen to a source.
+fn listened_source(frame: usize) -> f32 {
     let t = frame as f32 / SAMPLE_RATE as f32;
     (-(t % 0.5) * 20.0).exp() * 0.8
 }
@@ -176,7 +183,7 @@ fn render_bus(kind: &str, key: &str, value: f32) -> Vec<f32> {
                 &mut state,
                 &synced,
                 x,
-                duck_source(frame),
+                listened_source(frame),
                 SAMPLE_RATE,
             );
             match state {

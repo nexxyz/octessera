@@ -21,7 +21,7 @@ mod routing_gating;
 mod voices;
 
 /// Every FX kind's config name, as `FxKind::parse` reads it.
-pub(super) const FX_KIND_NAMES: [&str; 18] = [
+pub(super) const FX_KIND_NAMES: [&str; 19] = [
     "none",
     "tremolo",
     "delay",
@@ -40,6 +40,7 @@ pub(super) const FX_KIND_NAMES: [&str; 18] = [
     "compressor",
     "eq",
     "vinyl",
+    "gate",
 ];
 
 fn sample_bank(samples: Vec<f32>) -> SampleBankConfig {
@@ -52,7 +53,7 @@ fn sample_bank(samples: Vec<f32>) -> SampleBankConfig {
     bank
 }
 
-fn duck_test_engine(with_duck: bool) -> SynthEngine {
+pub(super) fn duck_test_engine(with_duck: bool) -> SynthEngine {
     let mut engine = SynthEngine::new(48_000);
     let slot1 = if with_duck {
         FxBusSlotConfig::Config {

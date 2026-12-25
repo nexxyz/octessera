@@ -224,7 +224,7 @@ impl NativeRunner {
     fn set_fx_source(&mut self, instrument: usize) {
         let sources = self.bus_fx_sources();
         if sources.is_empty() {
-            self.show_toast("No duck on any bus");
+            self.show_toast("No FX with a Source");
             return;
         }
         let target = Some(instrument);
@@ -238,9 +238,7 @@ impl NativeRunner {
                 return;
             }
         }
-        let count = sources.len();
-        let noun = if count == 1 { "duck" } else { "ducks" };
-        self.show_toast(format!("Duck source: {source} ({count} {noun})"));
+        self.show_toast(fx_source_toast(&source, &sources));
     }
 
     /// The Source menu key of every bus FX that listens to one, with its instrument index when the
@@ -320,4 +318,14 @@ fn instrument_source_index(source: &str) -> Option<usize> {
         .parse::<usize>()
         .ok()?
         .checked_sub(1)
+}
+
+/// Names what a source press moved: ducks as ducks, any other mix of FX that listen as FX.
+fn fx_source_toast(source: &str, moved: &[(String, Option<usize>)]) -> String {
+    let count = moved.len();
+    if moved.iter().any(|(key, _)| !key.ends_with(".duck.source")) {
+        return format!("FX source: {source} ({count} FX)");
+    }
+    let noun = if count == 1 { "duck" } else { "ducks" };
+    format!("Duck source: {source} ({count} {noun})")
 }

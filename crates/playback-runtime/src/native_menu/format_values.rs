@@ -331,6 +331,7 @@ pub(crate) fn fx_type_label(slot_type: &str) -> &'static str {
         "none" => "None",
         "delay" => "Delay",
         "duck" => "Duck",
+        "gate" => "Gate",
         "reverb" => "Reverb",
         "tremolo" => "Tremolo",
         "saturator" => "Saturator",
@@ -355,6 +356,7 @@ pub(crate) fn fx_type_short_label(slot_type: &str) -> &'static str {
     match slot_type {
         "delay" => "Dly",
         "duck" => "Duck",
+        "gate" => "Gate",
         "reverb" => "Rvb",
         "tremolo" => "Trem",
         "saturator" => "Sat",

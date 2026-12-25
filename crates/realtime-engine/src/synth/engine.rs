@@ -49,6 +49,10 @@ mod fm_render;
 #[cfg(test)]
 mod fx_blend_bits_tests;
 #[cfg(test)]
+mod fx_kind_cost_tests;
+#[cfg(test)]
+mod fx_param_contract_tests;
+#[cfg(test)]
 mod fx_param_glide_tests;
 mod fx_source;
 #[cfg(test)]

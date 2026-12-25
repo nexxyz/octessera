@@ -296,23 +296,34 @@ fn unknown_fx_type_is_invalid_payload() {
     });
 }
 
-#[test]
-fn accepts_duck_slot_with_source_and_tap_strings() {
-    validate_audio_command(&fx_bus_slot(
-        "duck",
-        json!({ "amountPct": 60, "attackMs": 8, "releaseMs": 160, "source": "I1", "sourceTap": "pre", "threshold": 0.08 }),
-    ))
-    .unwrap();
+fn listening_fx() -> impl Iterator<Item = &'static str> {
+    crate::native_menu::FX_BUS_SLOT_OPTIONS
+        .iter()
+        .copied()
+        .filter(|fx_type| realtime_engine::synth::fx_listens_to_source(fx_type))
 }
 
 #[test]
-fn rejects_invalid_duck_strings_and_strings_on_other_fx() {
-    for (fx_type, params) in [
-        ("duck", json!({ "source": "I99" })),
-        ("duck", json!({ "source": "B9" })),
-        ("duck", json!({ "sourceTap": "sideways" })),
-        ("delay", json!({ "source": "I1" })),
-    ] {
-        invalid_code(&fx_bus_slot(fx_type, params));
+fn accepts_source_and_tap_strings_on_every_fx_that_listens() {
+    for fx_type in listening_fx() {
+        validate_audio_command(&fx_bus_slot(
+            fx_type,
+            json!({ "attackMs": 8, "releaseMs": 160, "source": "I1", "sourceTap": "pre" }),
+        ))
+        .unwrap();
     }
+}
+
+#[test]
+fn rejects_invalid_source_strings_and_strings_on_other_fx() {
+    for fx_type in listening_fx() {
+        for params in [
+            json!({ "source": "I99" }),
+            json!({ "source": "B9" }),
+            json!({ "sourceTap": "sideways" }),
+        ] {
+            invalid_code(&fx_bus_slot(fx_type, params));
+        }
+    }
+    invalid_code(&fx_bus_slot("delay", json!({ "source": "I1" })));
 }

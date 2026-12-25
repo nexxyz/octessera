@@ -348,7 +348,8 @@ each effect's **Mix** sets how wet. There are no parallel aux sends.
 | `Vinyl` | Lo-fi warmth, crackle and warp | `Bitcrusher` | Grit |
 | `EQ` | Three-band tone shaping (±12 dB) | `Compressor` | Evens out levels |
 | `Saturator` | Soft clipping and warmth | `Distortion` | Hard clipping |
-| `Duck` | Turns this bus down when another instrument or bus is loud | `None` | Passes sound through |
+| `Duck` | Turns this bus down when another instrument or bus is loud | `Gate` | Lets this bus through only while another one is loud |
+| `None` | Passes sound through | | |
 
 Slots remember their effects the same way the instrument types do: switch a
 slot from Delay to Reverb and back and your echoes are still dialed in, and each
@@ -359,6 +360,14 @@ your kick instrument, and the pad breathes in time. With **Source Tap** on
 `Pre` the duck listens before the kick's fader, so you can mute the kick in
 Play Mix and keep the pad pumping to a ghost kick. Pick `Post` if a mute
 should stop the pumping too.
+
+**Gate** does the opposite: its bus stays shut until another sound gets loud.
+Hold a big lazy pad on Bus 1, give the bus a `Gate` sourced from your hats, and
+the pad plays the hat pattern without you programming a single note of it.
+Bring **Threshold** down until every hat gets through, then play with
+**Release**: 30 ms chops, 300 ms breathes, and a `note` keeps it in time. Mute
+the hats in Play Mix and, with **Source Tap** on `Pre`, the pad keeps their
+rhythm to itself.
 
 The wobbly ones (Tremolo, Vibrato, Chorus, Flanger, Filter LFO, Wah and Auto
 Pan) have a **Rate Mode**, just like the Delay's Time Mode: `Hz` for a free
@@ -383,8 +392,8 @@ A knob, fader, CC, X/Y or LFO bound to the Hz row (or a Delay's ms Time) while
 note mode hides it does nothing. When you switch back, a CC or X/Y lands the
 value it holds at once; a knob or fader turned meanwhile left no trace, so you
 get what the note was playing.
-Glitch's **Slice** and Duck's **Release** can follow a note too, which makes
-for a very tidy pump.
+Glitch's **Slice** and the **Release** of a Duck or Gate can follow a note too,
+which makes for a very tidy pump.
 
 Choosing a Type loads sensible starting values, so it's safe to try things.
 All twelve slots can be busy at once, but see the

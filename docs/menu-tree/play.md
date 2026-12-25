@@ -103,8 +103,9 @@ The menu lists the technical bank, then the musical bank, then Recording.
   volume path (Play Mix, menu, Aux, LFO/XY modulation, slot changes, full config syncs) until it
   is unmuted, which re-sends the effective volume. Volume rows still change the stored volume
   while muted. Held internal notes and one-shots keep running silently, so an unmute mid-note
-  brings their tails back, like a mixer channel mute. A duck whose Source Tap is `Pre` hears its
-  source before the fader, so a muted instrument still pumps it; `Post` ducks stop with the mute.
+  brings their tails back, like a mixer channel mute. A bus FX whose Source Tap is `Pre` hears
+  its source before the fader, so a muted instrument still pumps a duck or opens a gate; with
+  `Post` that stops with the mute.
 - A muted MIDI slot sends no new note-ons; muting sends exact note-offs for its
   held external notes, and unmuting does not revive them. Note-offs still pass, so a key released
   while muted may send a harmless extra note-off. Another slot on the same MIDI channel keeps
@@ -154,20 +155,21 @@ The menu lists the technical bank, then the musical bank, then Recording.
   white for Global FX). A bypassed chain reaches the engine with every slot `none`; the saved
   slots are untouched. Toast `B1 FX bypassed` / `B1 FX on`, `G1 FX bypassed` / `G1 FX on`.
 - Row 6 is empty.
-- Row 7 is the duck source: pressing an instrument writes it into the saved `Source` of every
-  bus slot whose type is `duck`, the same edit as turning each duck's `Source` row, so the patch
-  is dirty, autosave runs and the menu rows show it. Each duck keeps its own `Source Tap`. Toast
-  `Duck source: I2 (3 ducks)`; with no duck on any bus the press only toasts `No duck on any bus`.
-  When every duck uses the same instrument its column is red and pressing it does nothing; when
-  the ducks use different instruments each source column is dim red. A bus source (`B2`) is not
-  shown on the row. Other audio instruments are faint red. MIDI and `none` slots ignore presses
-  and are dark unless a duck uses them as its source.
+- Row 7 is the source of every bus FX that listens to one (Duck, Gate): pressing an instrument
+  writes it into the saved `Source` of all of them, the same edit as turning each `Source` row, so
+  the patch is dirty, autosave runs and the menu rows show it. Each keeps its own `Source Tap`.
+  Toast `Duck source: I2 (3 ducks)` when all are ducks, `FX source: I2 (3 FX)` otherwise; with no
+  such FX on any bus the press only toasts `No FX with a Source`. When all of them use the same
+  instrument its column is red and pressing it does nothing; when they use different instruments
+  each source column is dim red. A bus source (`B2`) is not shown on the row. Other audio
+  instruments are faint red. MIDI and `none` slots ignore presses and are dark unless one of these
+  FX uses them as its source.
 - Bypass is never saved, never marks the patch dirty, and clears on boot and every patch load,
   Empty Patch included. One gate on the engine command path applies it to every bus slot, Global FX slot
   and full configuration the engine receives, so menu, Aux and LFO edits made meanwhile land in
   the saved config and reach the engine as soon as the bypass is undone. Toggling one resends only
   the chain it changes, which restarts that chain's effect tails: the bus's slots for a bus
-  bypass, that slot for a Global FX bypass. A duck source press resends the duck slots.
+  bypass, that slot for a Global FX bypass. A source press resends the slots that listen.
 
 ## Tempo
 

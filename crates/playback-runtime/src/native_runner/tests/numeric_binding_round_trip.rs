@@ -121,6 +121,7 @@ fn every_offered_fx_target_writes_the_value_its_menu_row_shows() {
         "glitch",
         "auto_pan",
         "duck",
+        "gate",
         "saturator",
         "distortion",
         "bitcrusher",

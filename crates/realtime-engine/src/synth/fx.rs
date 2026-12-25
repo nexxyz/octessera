@@ -12,7 +12,7 @@ mod synced_rates;
 
 pub use algorithms::REVERB_COMB_LENGTHS;
 pub(super) use algorithms::{
-    advance_idle_duck, comb_bank_frame, comb_buffers, delay_line_state, process_bitcrusher,
+    comb_bank_frame, comb_buffers, delay_line_state, follow_idle_source, process_bitcrusher,
     process_delay, resident_zeros, DELAY_MAX_MS,
 };
 pub(super) use bus::process_fx_bus_slot;
