@@ -32,7 +32,8 @@ pub(super) enum FxSourceTap {
 
 /// A rate or time a Mode row can put on the tempo clock: `mode` 0 plays the fixed Hz or ms, 1 a
 /// cycle or length `pulses` clock pulses long. A locked rate also takes its phase from the clock;
-/// only the LFO rates have a Phase Lock row, so a time (Delay, Glitch, Duck, Gate) is never locked.
+/// only the LFO rates have a Phase Lock row, so a Delay's Time, a Slice and a Release are never
+/// locked.
 /// `phase_deg` is a locked LFO's Phase, where in its sine it sits on the beat.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) struct ClockSync {
@@ -124,6 +125,16 @@ pub(super) enum FxBusParams {
         release_ms: f32,
         release_sync: ClockSync,
     },
+    FilterFollow {
+        source: FxSource,
+        source_tap: FxSourceTap,
+        center_hz: f32,
+        amount: f32,
+        q: f32,
+        attack_ms: f32,
+        release_ms: f32,
+        release_sync: ClockSync,
+    },
     Saturator {
         drive: f32,
         mix: f32,
@@ -170,6 +181,9 @@ impl FxBusParams {
                 source, source_tap, ..
             }
             | Self::Gate {
+                source, source_tap, ..
+            }
+            | Self::FilterFollow {
                 source, source_tap, ..
             } => Some((source, source_tap)),
             _ => None,
@@ -241,6 +255,20 @@ pub(super) fn compile_fx_bus_params(cfg: &FxBusSlotConfig) -> FxBusParams {
             source_tap: fx_source_tap_from_config(cfg),
             threshold: ranged("threshold", FxParamId::Threshold),
             amount: ranged("amountPct", FxParamId::AmountPct),
+            attack_ms: ranged("attackMs", FxParamId::AttackMs),
+            release_ms: ranged("releaseMs", FxParamId::ReleaseMs),
+            release_sync: time_sync(
+                &ranged,
+                ("releaseMode", FxParamId::ReleaseMode),
+                ("releasePulses", FxParamId::ReleasePulses),
+            ),
+        },
+        FxKind::FilterFollow => FxBusParams::FilterFollow {
+            source: fx_source_from_config(cfg),
+            source_tap: fx_source_tap_from_config(cfg),
+            center_hz: ranged("centerHz", FxParamId::CenterHz),
+            amount: ranged("amountPct", FxParamId::AmountPct),
+            q: ranged("q", FxParamId::Q),
             attack_ms: ranged("attackMs", FxParamId::AttackMs),
             release_ms: ranged("releaseMs", FxParamId::ReleaseMs),
             release_sync: time_sync(

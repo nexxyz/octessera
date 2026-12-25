@@ -162,6 +162,25 @@ pub(super) fn fx_param_bits(params: FxBusParams) -> FxParamBits {
             bits.floats[2] = attack_ms.to_bits();
             bits.floats[3] = release_ms.to_bits();
         }
+        FxBusParams::FilterFollow {
+            source,
+            source_tap,
+            center_hz,
+            amount,
+            q,
+            attack_ms,
+            release_ms,
+            release_sync,
+        } => {
+            bits.sync = sync_bits(release_sync);
+            bits.variant = 16;
+            bits.integers = source_bits(source, source_tap);
+            bits.floats[0] = center_hz.to_bits();
+            bits.floats[1] = amount.to_bits();
+            bits.floats[2] = q.to_bits();
+            bits.floats[3] = attack_ms.to_bits();
+            bits.floats[4] = release_ms.to_bits();
+        }
         FxBusParams::Saturator { drive, mix } => {
             bits.variant = 9;
             bits.floats[0] = drive.to_bits();

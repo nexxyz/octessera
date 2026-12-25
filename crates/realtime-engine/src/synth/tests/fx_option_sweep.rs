@@ -16,7 +16,7 @@ const SAMPLE_RATE: u32 = 44_100;
 /// Two seconds, or eight for Delay so its longest Time echoes inside the render.
 const SECONDS: usize = 2;
 const DELAY_SECONDS: usize = 8;
-const BUS_TYPES: [&str; 18] = [
+const BUS_TYPES: [&str; 19] = [
     "tremolo",
     "delay",
     "vibrato",
@@ -29,6 +29,7 @@ const BUS_TYPES: [&str; 18] = [
     "auto_pan",
     "duck",
     "gate",
+    "filter_follow",
     "saturator",
     "distortion",
     "bitcrusher",
@@ -62,7 +63,7 @@ const PULSES_PER_SECOND: f64 = 48.0;
 /// The sweep resolves the clock-timed values once per this many frames, as a block does.
 const BLOCK_FRAMES: usize = 64;
 /// Findings accepted on purpose: the check each option is let off, with the reason.
-const EXCUSED: [(&str, &str, &str, &str); 6] = [
+const EXCUSED: [(&str, &str, &str, &str); 7] = [
     (
         "delay",
         "spreadPct",
@@ -98,6 +99,12 @@ const EXCUSED: [(&str, &str, &str, &str); 6] = [
         "threshold",
         "silent",
         "the source peaks at 0.8, so a gate waiting for full scale never opens",
+    ),
+    (
+        "filter_follow",
+        "q",
+        "peaks above full scale",
+        "between hits the filter rests on one partial, which Q 20 makes ring; the output still stops at 1.5",
     ),
 ];
 

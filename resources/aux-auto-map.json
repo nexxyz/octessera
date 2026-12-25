@@ -113,6 +113,13 @@
       { "turn": { "row": "threshold", "label": "Thresh" } },
       { "turn": { "row": "attackMs", "label": "Atk" } }
     ],
+    "filter_follow": [
+      { "turn": { "row": "amountPct", "label": "Amt" } },
+      { "turn": { "row": "centerHz", "label": "Center" } },
+      { "turn": { "row": "q", "label": "Q" } },
+      { "turn": { "row": "releaseMs", "label": "Rel" } },
+      { "turn": { "row": "attackMs", "label": "Atk" } }
+    ],
     "bitcrusher": [
       { "turn": { "row": "mixPct", "label": "Mix" } },
       { "turn": { "row": "bits", "label": "Bits" } },

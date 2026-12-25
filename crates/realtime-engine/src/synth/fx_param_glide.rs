@@ -266,6 +266,24 @@ fn glide_fields(current: &mut FxBusParams, target: &FxBusParams, f: f32) {
             line(amount, to_amount, f);
         }
         (
+            P::FilterFollow {
+                center_hz,
+                amount,
+                q,
+                ..
+            },
+            P::FilterFollow {
+                center_hz: to_center,
+                amount: to_amount,
+                q: to_q,
+                ..
+            },
+        ) => {
+            pitch(center_hz, to_center, f);
+            line(amount, to_amount, f);
+            line(q, to_q, f);
+        }
+        (
             P::Saturator { drive, mix },
             P::Saturator {
                 drive: to_drive,
@@ -363,6 +381,7 @@ fn glide_fields(current: &mut FxBusParams, target: &FxBusParams, f: f32) {
             | P::AutoPan { .. }
             | P::Duck { .. }
             | P::Gate { .. }
+            | P::FilterFollow { .. }
             | P::Saturator { .. }
             | P::Distortion { .. }
             | P::Bitcrusher { .. }

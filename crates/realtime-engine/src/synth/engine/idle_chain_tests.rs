@@ -1,7 +1,7 @@
 use super::super::dsp_config::BusIdleThreshold;
 use super::super::fx::{fx_bus_state_from_params, FxBusState, MasterFxState};
 use super::super::fx_param::FxParamId;
-use super::super::fx_params::{FxBusParams, FxSource, FxSourceTap};
+use super::super::fx_params::{compile_fx_bus_params, FxBusParams, FxSource, FxSourceTap};
 use super::bus_chain_owner::{BusChainBlockScratch, BusChainSlot};
 use super::*;
 use crate::synth::fx_params::ClockSync;
@@ -107,32 +107,32 @@ fn a_duck_follows_its_sidechain_while_its_own_bus_is_idle() {
     assert!(slot_env(&chain) < 1.0e-3, "{}", slot_env(&chain));
 }
 
-/// A gate that slept through a source's hit and its fade stands exactly where one that ran all
+/// An FX that slept through its source's hit and its fade stands exactly where one that ran all
 /// along does.
 #[test]
-fn an_idle_gate_follows_its_source_as_a_running_one_does() {
-    let params = FxBusParams::Gate {
-        source: FxSource::Bus(1),
-        source_tap: FxSourceTap::Pre,
-        threshold: 0.1,
-        amount: 1.0,
-        attack_ms: 1.0,
-        release_ms: 200.0,
-        release_sync: ClockSync::FIXED,
-    };
-    let (mut idle, mut idle_scratch) = one_slot_chain(params);
-    let (mut running, mut running_scratch) = one_slot_chain(params);
-    let gate = |chain: &BusChainOwner| match chain.slot_state[0] {
-        FxBusState::Gate(gate) => gate,
-        _ => panic!("not a gate"),
-    };
-    for source in [0.8, 0.8, 0.3, 0.04, 0.0, 0.0, 0.0] {
-        run_block(&mut idle, &mut idle_scratch, 0.0, source);
-        run_block(&mut running, &mut running_scratch, 0.5, source);
-        assert!(!idle.is_active() && running.is_active());
-        assert_eq!(gate(&idle), gate(&running));
+fn an_idle_fx_follows_its_source_as_a_running_one_does() {
+    for kind in ["gate", "filter_follow"] {
+        let params = compile_fx_bus_params(&FxBusSlotConfig::Kind(kind.into()));
+        let (mut idle, mut idle_scratch) = one_slot_chain(params);
+        let (mut running, mut running_scratch) = one_slot_chain(params);
+        let fresh = heard(&idle);
+        for source in [0.8, 0.8, 0.3, 0.04, 0.0, 0.0, 0.0] {
+            run_block(&mut idle, &mut idle_scratch, 0.0, source);
+            run_block(&mut running, &mut running_scratch, 0.5, source);
+            assert!(!idle.is_active() && running.is_active());
+            assert_eq!(heard(&idle), heard(&running), "{kind}");
+        }
+        assert_ne!(heard(&idle), fresh, "{kind}");
     }
-    assert_ne!(gate(&idle), Default::default());
+}
+
+/// What a slot's FX has made of its source so far.
+fn heard(chain: &BusChainOwner) -> String {
+    match &chain.slot_state[0] {
+        FxBusState::Gate(gate) => format!("{gate:?}"),
+        FxBusState::FilterFollow(filter) => format!("{:?}", filter.heard()),
+        _ => panic!("not an FX that listens"),
+    }
 }
 
 #[test]

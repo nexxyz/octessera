@@ -11,7 +11,7 @@ use crate::synth::tempo_clock::{pulse_frames, pulse_hz, Beat};
 /// value passes straight through.
 #[derive(Clone, Copy, Debug)]
 pub(in crate::synth) struct SyncedRates {
-    /// The Delay's Time, the Glitch's Slice or the Release of a Duck or Gate.
+    /// The Delay's Time, the Glitch's Slice or the Release of a Duck, Gate or Filter Follow.
     pub(in crate::synth) time_ms: f32,
     /// The LFO rate of a Tremolo, Vibrato, Chorus, Flanger, Filter LFO, Wah or Auto Pan.
     pub(in crate::synth) rate_hz: f32,
@@ -169,7 +169,7 @@ impl ClockRows {
                 mode: P::SliceMode,
                 pulses: P::SlicePulses,
             },
-            FxKind::Duck | FxKind::Gate => Self::Time {
+            FxKind::Duck | FxKind::Gate | FxKind::FilterFollow => Self::Time {
                 ms: P::ReleaseMs,
                 mode: P::ReleaseMode,
                 pulses: P::ReleasePulses,
@@ -237,6 +237,11 @@ pub(in crate::synth) fn clock_sync_mut(params: &mut FxBusParams) -> Option<(f32,
             ..
         }
         | FxBusParams::Gate {
+            release_ms,
+            release_sync,
+            ..
+        }
+        | FxBusParams::FilterFollow {
             release_ms,
             release_sync,
             ..

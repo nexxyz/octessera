@@ -18,9 +18,11 @@ pub(super) const fn fx_kind_cost(kind: FxKind) -> u16 {
         FxKind::Duck | FxKind::Gate | FxKind::Distortion | FxKind::Bitcrusher => 1,
         FxKind::Tremolo | FxKind::Delay | FxKind::Glitch | FxKind::AutoPan | FxKind::Saturator => 2,
         FxKind::Vibrato | FxKind::Chorus | FxKind::Flanger | FxKind::Reverb | FxKind::Eq => 3,
-        FxKind::FilterLfo | FxKind::Wah | FxKind::Compressor | FxKind::Vinyl => {
-            BUS_CHAIN_SLOT_COST_UNITS
-        }
+        FxKind::FilterLfo
+        | FxKind::Wah
+        | FxKind::FilterFollow
+        | FxKind::Compressor
+        | FxKind::Vinyl => BUS_CHAIN_SLOT_COST_UNITS,
     }
 }
 

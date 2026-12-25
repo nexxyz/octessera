@@ -131,7 +131,7 @@ fn compatible_id(params: &FxBusParams) -> FxParamId {
         FxBusParams::Tremolo { .. } => FxParamId::DepthPct,
         FxBusParams::Delay { .. } => FxParamId::Feedback,
         FxBusParams::ModDelay { .. } => FxParamId::RateHz,
-        FxBusParams::FilterLfo { .. } => FxParamId::Q,
+        FxBusParams::FilterLfo { .. } | FxBusParams::FilterFollow { .. } => FxParamId::Q,
         FxBusParams::Reverb { .. } => FxParamId::Decay,
         FxBusParams::Glitch { .. } => FxParamId::ChancePct,
         FxBusParams::AutoPan { .. } => FxParamId::RateHz,
@@ -153,6 +153,7 @@ fn incompatible_id(params: &FxBusParams) -> FxParamId {
         | FxBusParams::Glitch { .. }
         | FxBusParams::Duck { .. }
         | FxBusParams::Gate { .. }
+        | FxBusParams::FilterFollow { .. }
         | FxBusParams::Compressor { .. }
         | FxBusParams::Eq { .. }
         | FxBusParams::Vinyl { .. } => FxParamId::RateHz,
@@ -165,7 +166,7 @@ fn incompatible_id(params: &FxBusParams) -> FxParamId {
     }
 }
 
-fn representative_params() -> [FxBusParams; 16] {
+fn representative_params() -> [FxBusParams; 17] {
     [
         FxBusParams::None,
         FxBusParams::Tremolo {
@@ -231,6 +232,16 @@ fn representative_params() -> [FxBusParams; 16] {
             source_tap: FxSourceTap::Pre,
             threshold: 0.5,
             amount: 0.5,
+            attack_ms: 8.0,
+            release_ms: 160.0,
+            release_sync: ClockSync::FIXED,
+        },
+        FxBusParams::FilterFollow {
+            source: FxSource::Instrument(0),
+            source_tap: FxSourceTap::Pre,
+            center_hz: 500.0,
+            amount: 0.5,
+            q: 2.0,
             attack_ms: 8.0,
             release_ms: 160.0,
             release_sync: ClockSync::FIXED,

@@ -19,7 +19,7 @@ const BUS_FX_TYPES: [&str; 16] = [
     "vinyl",
 ];
 
-const SOURCE_FX_TYPES: [&str; 2] = ["duck", "gate"];
+const SOURCE_FX_TYPES: [&str; 3] = ["duck", "gate", "filter_follow"];
 
 const MASTER_FX_TYPES: [&str; 5] = ["saturator", "distortion", "compressor", "eq", "vinyl"];
 

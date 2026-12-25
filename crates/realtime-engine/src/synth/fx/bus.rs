@@ -131,6 +131,31 @@ pub(in crate::synth) fn process_fx_bus_slot(
                 sample_rate,
             )
         }
+        FxBusParams::FilterFollow {
+            center_hz,
+            amount,
+            q,
+            attack_ms,
+            ..
+        } => {
+            let FxBusState::FilterFollow(filter) = state else {
+                debug_assert!(false, "a filter follow slot without its filter");
+                return input;
+            };
+            process_filter_follow(
+                filter,
+                input,
+                &FilterFollowParams {
+                    center_hz,
+                    amount,
+                    q,
+                    attack_ms,
+                    release_ms: synced.time_ms,
+                },
+                source_signal,
+                sample_rate,
+            )
+        }
         FxBusParams::Saturator { drive, mix } => {
             let FxBusState::Saturator(curve) = state else {
                 debug_assert!(false, "a saturator slot without its curve");

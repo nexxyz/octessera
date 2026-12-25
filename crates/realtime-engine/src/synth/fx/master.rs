@@ -122,6 +122,7 @@ pub(in crate::synth) fn process_master_fx_slot(
         | FxBusParams::Glitch { .. }
         | FxBusParams::AutoPan { .. }
         | FxBusParams::Duck { .. }
-        | FxBusParams::Gate { .. } => (left, right),
+        | FxBusParams::Gate { .. }
+        | FxBusParams::FilterFollow { .. } => (left, right),
     }
 }

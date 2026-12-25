@@ -153,6 +153,7 @@ pub(super) const fn ranged_fx_kind(params: &FxBusParams) -> FxKind {
         FxBusParams::AutoPan { .. } => FxKind::AutoPan,
         FxBusParams::Duck { .. } => FxKind::Duck,
         FxBusParams::Gate { .. } => FxKind::Gate,
+        FxBusParams::FilterFollow { .. } => FxKind::FilterFollow,
         FxBusParams::Saturator { .. } => FxKind::Saturator,
         FxBusParams::Distortion { .. } => FxKind::Distortion,
         FxBusParams::Bitcrusher { .. } => FxKind::Bitcrusher,
@@ -263,6 +264,21 @@ pub(super) fn apply_fx_param(
         } => match id {
             FxParamId::Threshold => set_f32(threshold, value),
             FxParamId::AmountPct => set_f32(amount, value),
+            FxParamId::AttackMs => set_f32(attack_ms, value),
+            FxParamId::ReleaseMs => set_f32(release_ms, value),
+            _ => FxParamMutation::Rejected,
+        },
+        FxBusParams::FilterFollow {
+            center_hz,
+            amount,
+            q,
+            attack_ms,
+            release_ms,
+            ..
+        } => match id {
+            FxParamId::CenterHz => set_f32(center_hz, value),
+            FxParamId::AmountPct => set_f32(amount, value),
+            FxParamId::Q => set_f32(q, value),
             FxParamId::AttackMs => set_f32(attack_ms, value),
             FxParamId::ReleaseMs => set_f32(release_ms, value),
             _ => FxParamMutation::Rejected,

@@ -76,7 +76,7 @@ fn a_note_slice_and_release_last_their_note_inside_their_rows() {
     };
     assert_eq!(slice(6, 120.0), 125.0, "1/16 at 120 BPM");
     assert_eq!(slice(24, 20.0), 500.0, "a 3 s quarter stops at 500 ms");
-    for kind in ["duck", "gate"] {
+    for kind in ["duck", "gate", "filter_follow"] {
         let release = |pulses: u32, bpm: f32| {
             let params = params(
                 kind,

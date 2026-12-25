@@ -144,6 +144,7 @@ const TIMING_GROUPS: &[TimingGroup] = &[
     ),
     source_release("duck"),
     source_release("gate"),
+    source_release("filter_follow"),
     lfo_rate(TimingSection::Instrument, "vibrato"),
     group(
         TimingSection::PlayFx,

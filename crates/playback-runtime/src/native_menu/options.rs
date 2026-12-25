@@ -17,6 +17,7 @@ pub(crate) const FX_BUS_SLOT_OPTIONS: &[&str] = &[
     "auto_pan",
     "duck",
     "gate",
+    "filter_follow",
     "saturator",
     "distortion",
     "bitcrusher",

@@ -4,6 +4,7 @@ use super::*;
 mod comb_bank;
 mod delay;
 mod eq;
+mod filter_follow;
 mod filter_lfo;
 mod gate;
 mod vinyl;
@@ -24,6 +25,7 @@ pub(super) use delay::{
     land_delay_line, process_mod_delay, DelayCache, ModDelayCache, ModDelayParams,
 };
 pub(super) use eq::{process_eq, process_eq_channel, EqChannelState, EqParams};
+pub(super) use filter_follow::{process_filter_follow, FilterFollowParams, FilterFollowState};
 pub(super) use filter_lfo::{process_filter_lfo, FilterLfoCache, FilterLfoParams};
 pub(super) use gate::{process_gate, GateParams, GateState};
 pub(in crate::synth) use vinyl::VinylState;
@@ -262,6 +264,11 @@ pub(in crate::synth) fn follow_idle_source(
         ) => {
             for sample in source {
                 gate.follow(*sample, *threshold, *attack_ms, release_ms, sample_rate);
+            }
+        }
+        (FxBusState::FilterFollow(filter), FxBusParams::FilterFollow { attack_ms, .. }) => {
+            for sample in source {
+                filter.follow(*sample, *attack_ms, release_ms, sample_rate);
             }
         }
         _ => {}

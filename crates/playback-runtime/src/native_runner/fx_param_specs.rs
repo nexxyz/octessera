@@ -94,7 +94,7 @@ const fn filter_sweep(
 /// first fixed row, and only the rows the mode picks show (see `timing_rows`); a note row holds an
 /// index into `LFO_PERIOD_OPTIONS`. An FX that listens to a source shows Source and Source Tap
 /// first.
-const FX_PARAMS: [(&str, &[FxParam]); 18] = [
+const FX_PARAMS: [(&str, &[FxParam]); 19] = [
     (
         "duck",
         &[
@@ -111,6 +111,17 @@ const FX_PARAMS: [(&str, &[FxParam]); 18] = [
             param("threshold", "Threshold", 0, 100, 1, 100.0, 0.1),
             param("amountPct", "Amount", 0, 100, 1, 1.0, 100.0),
             param("attackMs", "Attack", 1, 500, 1, 1.0, 2.0),
+            param("releaseMs", "Release", 1, 5000, 5, 1.0, 100.0),
+            param("releaseNote", "Release Note", 0, 11, 1, 1.0, 5.0),
+        ],
+    ),
+    (
+        "filter_follow",
+        &[
+            param("centerHz", "Center", 40, 12000, 20, 1.0, 500.0),
+            param("amountPct", "Amount", -100, 100, 1, 1.0, 70.0),
+            param("q", "Q", 25, 2000, 25, 100.0, 2.0),
+            param("attackMs", "Attack", 1, 500, 1, 1.0, 5.0),
             param("releaseMs", "Release", 1, 5000, 5, 1.0, 100.0),
             param("releaseNote", "Release Note", 0, 11, 1, 1.0, 5.0),
         ],

@@ -8,9 +8,9 @@ pub(in crate::synth) struct FilterLfoParams {
     pub(in crate::synth) q: f32,
 }
 
-/// The sweep prepares new filter coefficients every this many frames, the voice filter's
-/// control rate; the LFO phase still moves every frame.
-const FILTER_LFO_CONTROL_FRAMES: u8 = 16;
+/// A bus filter's sweep prepares new filter coefficients every this many frames, the voice
+/// filter's control rate; what drives the sweep still moves every frame.
+pub(super) const FILTER_CONTROL_FRAMES: u8 = 16;
 
 #[derive(Clone, Copy, Debug)]
 pub(in crate::synth) struct FilterLfoCache {
@@ -77,7 +77,7 @@ fn process_filter_lfo_channel(
         let semis = (sweep - 0.5) * 48.0 * params.depth;
         let cutoff = (params.center_hz * 2.0_f32.powf(semis / 12.0)).clamp(40.0, 18_000.0);
         filt.prepare(cache.mode, cutoff, params.q, sample_rate);
-        cache.control_countdown = FILTER_LFO_CONTROL_FRAMES - 1;
+        cache.control_countdown = FILTER_CONTROL_FRAMES - 1;
     } else {
         cache.control_countdown -= 1;
     }

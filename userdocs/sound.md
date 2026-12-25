@@ -349,7 +349,7 @@ each effect's **Mix** sets how wet. There are no parallel aux sends.
 | `EQ` | Three-band tone shaping (±12 dB) | `Compressor` | Evens out levels |
 | `Saturator` | Soft clipping and warmth | `Distortion` | Hard clipping |
 | `Duck` | Turns this bus down when another instrument or bus is loud | `Gate` | Lets this bus through only while another one is loud |
-| `None` | Passes sound through | | |
+| `Filter Follow` | Filter that moves with another sound's loudness | `None` | Passes sound through |
 
 Slots remember their effects the same way the instrument types do: switch a
 slot from Delay to Reverb and back and your echoes are still dialed in, and each
@@ -368,6 +368,13 @@ Bring **Threshold** down until every hat gets through, then play with
 **Release**: 30 ms chops, 300 ms breathes, and a `note` keeps it in time. Mute
 the hats in Play Mix and, with **Source Tap** on `Pre`, the pad keeps their
 rhythm to itself.
+
+**Filter Follow** is a filter with someone else's foot on the pedal: the louder
+its source, the further it moves from **Center**. Put a bass or a saw pad on
+Bus 1 with a `Filter Follow` sourced from your kick. With **Amount** at 70 and
+Center around 500 Hz, every kick makes it bark open. Now turn Amount to -70 and
+Center up to 3 kHz, and the kick pushes it under water instead: like a Duck,
+but in color rather than volume. More **Q** makes it squelch.
 
 The wobbly ones (Tremolo, Vibrato, Chorus, Flanger, Filter LFO, Wah and Auto
 Pan) have a **Rate Mode**, just like the Delay's Time Mode: `Hz` for a free
@@ -392,8 +399,8 @@ A knob, fader, CC, X/Y or LFO bound to the Hz row (or a Delay's ms Time) while
 note mode hides it does nothing. When you switch back, a CC or X/Y lands the
 value it holds at once; a knob or fader turned meanwhile left no trace, so you
 get what the note was playing.
-Glitch's **Slice** and the **Release** of a Duck or Gate can follow a note too,
-which makes for a very tidy pump.
+Glitch's **Slice** and the **Release** of a Duck, Gate or Filter Follow can follow
+a note too, which makes for a very tidy pump.
 
 Choosing a Type loads sensible starting values, so it's safe to try things.
 All twelve slots can be busy at once, but see the

@@ -313,7 +313,7 @@ Aux mappings modal:
   read are each timed by their own arrival, so they measure the same tempo as clocks arriving one
   at a time.
 - Retiming: what is timed in notes and still sounds or waits (a note-mode bus Delay's Time, a
-  bus FX note Rate, Glitch Slice or Duck or Gate Release, an instrument Vibrato's Rate Note on sounding
+  bus FX note Rate, Glitch Slice or the Release of a Duck, Gate or Filter Follow, an instrument Vibrato's Rate Note on sounding
   notes, tempo-synced Play FX held or still ringing, an
   Arp's turn waiting while stopped or paused) follows one rule: it is retimed once the tempo it follows has moved more
   than 0.25% off the tempo it was last timed to (less than one BPM even at 240, so every BPM step
@@ -324,7 +324,7 @@ Aux mappings modal:
   a bus LFO or an instrument Vibrato in Note mode changes speed from where its wave is, and with
   Phase Lock on it stays on
   the beat (see the Phase Lock rule below); a Glitch takes its new Slice at the next slice and the
-  Release of a Duck or Gate changes at once; a Trance Gate keeps its place in the chop; a Stutter keeps the
+  Release of a Duck, Gate or Filter Follow changes at once; a Trance Gate keeps its place in the chop; a Stutter keeps the
   slice it caught on the press and plays its next repeat at the new length (a longer repeat runs
   on into the audio recorded after the slice); a Dub Throw's
   echoes bend to the new time, held or still ringing after you let go; a Filter Sweep or HP
@@ -566,7 +566,7 @@ change; only the distance per detent does.
   rows ignore the row's linear `step`.
 - Time rows include envelope Attack/Decay/Release on every instrument; Plucked Decay; Drum Decay,
   Attack, and Sweep Time; instrument Vibrato `Delay`; `Note Length`, MIDI Drum `Gate`, bus FX
-  delay/slice/compressor/duck/gate times in ms mode, mod-delay `Base` and `Depth` (stored in tenths), and the Play
+  delay/slice/compressor/duck/gate/filter-follow times in ms mode, mod-delay `Base` and `Depth` (stored in tenths), and the Play
   FX times (Freeze and Wash `Release`, Filter Sweep and HP Riser `Sweep In`/`Sweep Out`, Pitch
   Shift `Slide In`/`Slide Out`, Tape Stop `Stop`/`Start`, Reverse `Length`, Dub Throw `Time`).
 - Frequency rows include Plucked `Body Freq`, instrument Vibrato `Rate`, FX `Rate`, `Center`, EQ
@@ -1558,6 +1558,7 @@ is one of the keys under test.
   | flanger | Mix, FB, Rate | Depth, Base |
   | wah, filter_lfo | Rate, Depth, Center | Q |
   | duck, gate | Amt, Rel, Thresh | Atk |
+  | filter_follow | Amt, Center, Q | Rel, Atk |
   | bitcrusher | Mix, Bits, Down | |
   | saturator | Mix, Drive | |
   | distortion | Mix, Drive, Clip | |
@@ -1566,7 +1567,7 @@ is one of the keys under test.
   | eq | Mix, Low, Mid | High, MidHz, MidQ |
   | vinyl | Mix, Crackle, Warp | Sat |
 
-  Like the Delay's Time, a Rate, the Glitch's Slice and the Duck's and Gate's Rel turn the row their Mode
+  Like the Delay's Time, a Rate, the Glitch's Slice and the Rel of a Duck, Gate or Filter Follow turn the row their Mode
   shows (`Rate` or `Rate Note`, `Slice` or `Slice Note`, `Release` or `Release Note`).
 
   Global FX slots offer `none | vinyl | eq | compressor | saturator | distortion | bitcrusher`
@@ -1680,7 +1681,7 @@ is one of the keys under test.
   - Layer behavior changed away from the bound behavior's setting (`layers.N.build.life.*`
     while L1 plays Brain): `L1 Interval not active`, until the layer plays that behavior again
 - A timing row its Mode hides (a note-mode Delay's `Time`, an LFO's `Rate`, Glitch's `Slice`,
-  a Duck's or Gate's `Release`, an instrument Vibrato's `Rate`, a Play FX's Hz or ms rows) is not stale: a binding to it shows the stored
+  the `Release` of a Duck, Gate or Filter Follow, an instrument Vibrato's `Rate`, a Play FX's Hz or ms rows) is not stale: a binding to it shows the stored
   value in its toast, and a turn, CC, X/Y slot, LFO or Fader on it changes nothing, in the sound
   or the patch. When the Mode goes back to Hz or ms, the value a CC or X/Y slot holds there lands
   at once; an Aux turn or a Fader stored nothing, so the row keeps the rate or time its note
@@ -1818,6 +1819,7 @@ is one of the keys under test.
     Mod Shape, and Mod Mix; Pluck Decay and Brightness; Sampler Cutoff (in pitch) and Resonance;
   - bus and Global FX, frame by frame over 10 ms: Mix, Depth, Feedback, Spread, Drive, Clip,
     Reverb Decay and Damp, Filter LFO/Wah Center (in pitch) and Q, Duck and Gate Threshold and Amount,
+    Filter Follow Center (in pitch), Amount and Q,
     Compressor Threshold, Ratio, and Makeup, EQ band gains, Mid Freq (in pitch) and Mid Q, and the
     Vinyl amounts.
 - Everything else switches at once: envelope times and sustain, waveforms, octaves, filter and FX

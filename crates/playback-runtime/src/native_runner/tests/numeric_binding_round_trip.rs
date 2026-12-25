@@ -122,6 +122,7 @@ fn every_offered_fx_target_writes_the_value_its_menu_row_shows() {
         "auto_pan",
         "duck",
         "gate",
+        "filter_follow",
         "saturator",
         "distortion",
         "bitcrusher",
