@@ -7,6 +7,7 @@ use crate::behaviors::native_impl::config_items::{action_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::level_trigger_types;
 use crate::behaviors::native_impl::grid_transitions::{PlayedTiles, TILE_COUNT};
 use crate::behaviors::native_impl::state_codec::{array_items, capped_field};
+use crate::behaviors::native_impl::tile_strength::lit_levels;
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use serde::{Deserialize, Serialize};
@@ -15,6 +16,8 @@ use serde_json::Value;
 const BLOBS: usize = 8;
 const VISIBLE: u8 = 32;
 const ACTIVATE: u8 = 80;
+/// The heat that plays loudest.
+const FULL_HEAT: u8 = 200;
 const MAX_POS: i16 = 7 * 16 + 15;
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct LavaLampState {
@@ -141,9 +144,9 @@ impl BehaviorWorld for LavaLampState {
     }
 
     fn render_model(s: &LavaLampState) -> BehaviorRenderModel {
-        let f = field(s);
+        let (tiles, intensities) = lit_levels(field(s).into_iter(), VISIBLE, FULL_HEAT);
         BehaviorRenderModel {
-            tiles: lit(&f),
+            tiles,
             palette: crate::BehaviorRenderPalette {
                 active: [255, 120, 80],
                 inactive: crate::palette::BLACK,
@@ -151,7 +154,7 @@ impl BehaviorWorld for LavaLampState {
             },
             trigger_types: Some(s.trigger_types.clone()),
             tile_colors: None,
-            tile_intensities: None,
+            tile_intensities: Some(intensities),
         }
     }
 

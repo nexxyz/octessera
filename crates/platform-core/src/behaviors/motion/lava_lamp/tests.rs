@@ -235,3 +235,11 @@ fn a_blob_count_set_while_stopped_survives_a_save_and_load() {
     let stepped = LavaLampState::on_tick(restored, &mut ctx());
     assert_eq!((stepped.active_count, stepped.blob_count), (7, 7));
 }
+
+#[test]
+fn the_middle_of_a_blob_plays_louder_than_its_edge() {
+    let blob = json!({ "x": [72], "y": [72], "radius": [20], "blobCount": 1 });
+    let model = LavaLampState::render_model(&LavaLampState::restore(blob).unwrap());
+    let [center, edge] = [4, 5].map(|x| model.tile_intensity(x, 4));
+    assert!(center > edge, "{center} in the middle, {edge} at the edge");
+}

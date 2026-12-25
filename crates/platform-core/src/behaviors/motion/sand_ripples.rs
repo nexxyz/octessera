@@ -7,6 +7,7 @@ use crate::behaviors::native_impl::config_items::{action_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::level_trigger_types;
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
 use crate::behaviors::native_impl::state_codec::{array_items, capped_field, text_field};
+use crate::behaviors::native_impl::tile_strength::lit_levels;
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use serde::{Deserialize, Serialize};
@@ -14,6 +15,8 @@ use serde_json::Value;
 
 const VISIBLE: u8 = 16;
 const ACTIVATE: u8 = 64;
+/// The dune height that plays loudest; most ridges stand below half of it.
+const FULL_HEIGHT: u8 = 72;
 const RENEW_BELOW: usize = 16;
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -149,9 +152,14 @@ impl BehaviorWorld for SandRipplesState {
     }
 
     fn render_model(s: &SandRipplesState) -> BehaviorRenderModel {
-        let r = rendered(s);
+        let heights = s
+            .sand
+            .iter()
+            .zip(&s.crest)
+            .map(|(sand, crest)| *sand.max(crest));
+        let (tiles, intensities) = lit_levels(heights, VISIBLE, FULL_HEIGHT);
         BehaviorRenderModel {
-            tiles: r.iter().map(|v| *v >= VISIBLE).collect(),
+            tiles,
             palette: crate::BehaviorRenderPalette {
                 active: [240, 210, 120],
                 inactive: crate::palette::BLACK,
@@ -159,7 +167,7 @@ impl BehaviorWorld for SandRipplesState {
             },
             trigger_types: Some(s.trigger_types.clone()),
             tile_colors: None,
-            tile_intensities: None,
+            tile_intensities: Some(intensities),
         }
     }
 

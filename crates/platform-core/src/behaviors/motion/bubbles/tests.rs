@@ -200,3 +200,14 @@ fn a_press_at_max_bubbles_moves_the_nearest_bubble() {
         TileTriggerType::Deactivate
     );
 }
+
+#[test]
+fn a_larger_bubble_plays_louder() {
+    let state = BubblesState::restore(serde_json::json!({
+        "minRadius": 1, "maxRadius": 4,
+        "bubbles": [{ "x": 64, "y": 64, "radius": 1 }, { "x": 320, "y": 320, "radius": 4 }],
+    }))
+    .unwrap();
+    let model = BubblesState::render_model(&state);
+    assert_eq!([1, 3].map(|at| model.tile_intensity(at, at)), [63, 118]);
+}

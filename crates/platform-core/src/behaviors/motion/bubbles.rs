@@ -5,6 +5,9 @@ use crate::behavior::{
 use crate::behaviors::native_impl::config_items::{action_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::{trigger_types_from_tiles, TILE_COUNT};
 use crate::behaviors::native_impl::state_codec::{array_items, field, number_field};
+use crate::behaviors::native_impl::tile_strength::{
+    default_intensities, loudest_on_tile, strength_intensity,
+};
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use rand::Rng;
@@ -14,6 +17,8 @@ use serde_json::Value;
 const SUBSTEPS: i32 = 64;
 const UNIT: i32 = 8;
 const HARD_RADIUS_CAP: usize = 4;
+/// The radius that plays loudest: only a bubble at the largest Max Radius comes near it.
+const FULL_RADIUS: f32 = 4.5;
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Bubble {
@@ -28,6 +33,8 @@ pub struct BubblesState {
     pub tiles: Vec<bool>,
     #[serde(rename = "triggerTypes")]
     pub trigger_types: Vec<TileTriggerType>,
+    #[serde(skip, default = "default_intensities")]
+    pub intensities: [u8; TILE_COUNT],
     #[serde(rename = "minRadius")]
     pub min_radius: usize,
     #[serde(rename = "maxRadius")]
@@ -102,6 +109,7 @@ fn from_settings(data: &Value, bubbles: Vec<Bubble>) -> BubblesState {
         bubbles,
         tiles: vec![false; TILE_COUNT],
         trigger_types: vec![TileTriggerType::None; TILE_COUNT],
+        intensities: default_intensities(),
         min_radius: count("minRadius", 1),
         max_radius: count("maxRadius", 3),
         spawn_interval: count("spawnInterval", 3),
@@ -131,7 +139,8 @@ impl BehaviorWorld for BubblesState {
             .filter_map(|bubble| Bubble::deserialize(bubble).ok())
             .collect();
         let mut state = from_settings(&data, bubbles);
-        let tiles = render_tiles(&state.bubbles);
+        let (tiles, intensities) = render_tiles(&state.bubbles);
+        state.intensities = intensities;
         state.trigger_types = trigger_types_from_tiles(&tiles, &tiles);
         state.tiles = tiles;
         Ok(state)
@@ -140,7 +149,7 @@ impl BehaviorWorld for BubblesState {
     fn save(state: &BubblesState) -> Result<Value, String> {
         let mut next = state.clone();
         normalize(&mut next);
-        next.tiles = render_tiles(&next.bubbles);
+        (next.tiles, _) = render_tiles(&next.bubbles);
         next.trigger_types = trigger_types_from_tiles(&next.tiles, &next.tiles);
         serde_json::to_value(next).map_err(|error| error.to_string())
     }
@@ -218,7 +227,7 @@ impl BehaviorWorld for BubblesState {
             },
             trigger_types: Some(state.trigger_types.clone()),
             tile_colors: None,
-            tile_intensities: None,
+            tile_intensities: Some(state.intensities),
         }
     }
 
@@ -352,18 +361,20 @@ fn fully_above(bubble: &Bubble) -> bool {
     bubble_tiles(bubble).is_empty() && bubble.y / SUBSTEPS >= GRID_HEIGHT as i32
 }
 
-fn render_tiles(bubbles: &[Bubble]) -> Vec<bool> {
+/// The tiles the bubbles are on, and each one's intensity by its largest bubble's radius.
+fn render_tiles(bubbles: &[Bubble]) -> (Vec<bool>, [u8; TILE_COUNT]) {
     let mut tiles = vec![false; TILE_COUNT];
-    for bubble in bubbles {
-        for (x, y) in bubble_tiles(bubble) {
-            tiles[grid_index(x, y)] = true;
-        }
-    }
-    tiles
+    let things = bubbles.iter().flat_map(|bubble| {
+        let intensity = strength_intensity(bubble.radius as f32, FULL_RADIUS);
+        let on_tiles = bubble_tiles(bubble).into_iter();
+        on_tiles.map(move |(x, y)| (grid_index(x, y), intensity))
+    });
+    let intensities = loudest_on_tile(things.inspect(|(tile, _)| tiles[*tile] = true));
+    (tiles, intensities)
 }
 
 fn with_rendered_tiles(mut state: BubblesState, previous_tiles: &[bool]) -> BubblesState {
-    let tiles = render_tiles(&state.bubbles);
+    let (tiles, intensities) = render_tiles(&state.bubbles);
     let previous = if previous_tiles.len() == TILE_COUNT {
         previous_tiles.to_vec()
     } else {
@@ -371,6 +382,7 @@ fn with_rendered_tiles(mut state: BubblesState, previous_tiles: &[bool]) -> Bubb
     };
     state.trigger_types = trigger_types_from_tiles(&previous, &tiles);
     state.tiles = tiles;
+    state.intensities = intensities;
     state
 }
 

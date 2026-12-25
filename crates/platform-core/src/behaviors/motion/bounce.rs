@@ -7,11 +7,17 @@ use crate::behaviors::native_impl::grid_transitions::{trigger_types_from_tiles, 
 use crate::behaviors::native_impl::state_codec::{
     array_items, number_field, restore_trigger_values,
 };
+use crate::behaviors::native_impl::tile_strength::{
+    default_intensities, loudest_on_tile, strength_intensity,
+};
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use rand::Rng;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+
+/// The speed that plays loudest, in tiles a step, just past the fastest a dropped ball goes.
+const FULL_SPEED: f32 = 1.45;
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Ball {
@@ -27,6 +33,8 @@ pub struct BounceState {
     pub tiles: Vec<bool>,
     #[serde(rename = "triggerTypes")]
     pub trigger_types: Vec<TileTriggerType>,
+    #[serde(skip, default = "default_intensities")]
+    pub intensities: [u8; TILE_COUNT],
     #[serde(rename = "maxBalls")]
     pub max_balls: usize,
     #[serde(rename = "spawnInterval")]
@@ -117,7 +125,7 @@ impl BehaviorWorld for BounceState {
             }
             _ => return state,
         };
-        next.tiles = tiles_of(&next.balls);
+        (next.tiles, next.intensities) = tiles_of(&next.balls);
         next.trigger_types = trigger_types_from_tiles(&state.tiles, &next.tiles);
         next
     }
@@ -152,11 +160,12 @@ impl BehaviorWorld for BounceState {
                 ball.vy = -ball.vy;
             }
         }
-        let tiles = tiles_of(&balls);
+        let (tiles, intensities) = tiles_of(&balls);
         let trigger_types = trigger_types_from_tiles(&state.tiles, &tiles);
         BounceState {
             balls,
             tiles,
+            intensities,
             trigger_types,
             tick_counter,
             ..state
@@ -173,7 +182,7 @@ impl BehaviorWorld for BounceState {
             },
             trigger_types: Some(state.trigger_types.clone()),
             tile_colors: None,
-            tile_intensities: None,
+            tile_intensities: Some(state.intensities),
         }
     }
 
@@ -206,6 +215,7 @@ impl BehaviorWorld for BounceState {
 fn from_settings(data: &Value, balls: Vec<Ball>) -> BounceState {
     let setting = |key, default| number_field(data, key, default, 0, u64::from(u32::MAX)) as usize;
     BounceState {
+        intensities: tiles_of(&balls).1,
         balls,
         tiles: vec![false; TILE_COUNT],
         trigger_types: vec![TileTriggerType::None; TILE_COUNT],
@@ -257,12 +267,16 @@ fn scheduled_ball(step: usize) -> Ball {
 #[cfg(test)]
 mod tests;
 
-fn tiles_of(balls: &[Ball]) -> Vec<bool> {
+/// The tiles the balls are on, and each one's intensity by its fastest ball.
+fn tiles_of(balls: &[Ball]) -> (Vec<bool>, [u8; TILE_COUNT]) {
     let mut tiles = vec![false; TILE_COUNT];
-    for ball in balls {
+    let intensities = loudest_on_tile(balls.iter().map(|ball| {
         let x = (ball.x.round() as isize).clamp(0, GRID_WIDTH as isize - 1) as usize;
         let y = (ball.y.round() as isize).clamp(0, GRID_HEIGHT as isize - 1) as usize;
-        tiles[grid_index(x, y)] = true;
-    }
-    tiles
+        let tile = grid_index(x, y);
+        tiles[tile] = true;
+        let speed = (ball.vx * ball.vx + ball.vy * ball.vy).sqrt();
+        (tile, strength_intensity(speed, FULL_SPEED))
+    }));
+    (tiles, intensities)
 }

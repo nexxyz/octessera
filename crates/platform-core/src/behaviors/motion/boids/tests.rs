@@ -131,3 +131,13 @@ fn a_press_moves_the_nearest_boid_and_keeps_the_flock_size() {
     assert_eq!(pressed.active_count, 3);
     assert!(occupancy(&pressed)[grid_index(7, 7)]);
 }
+
+#[test]
+fn a_faster_agent_plays_louder() {
+    let state = BoidsState::restore(serde_json::json!({
+        "x": [16, 80], "y": [16, 80], "vx": [4, 12], "vy": [0, 0], "activeCount": 2, "flockSize": 2,
+    }))
+    .unwrap();
+    let model = BoidsState::render_model(&state);
+    assert_eq!([1, 5].map(|at| model.tile_intensity(at, at)), [68, 115]);
+}

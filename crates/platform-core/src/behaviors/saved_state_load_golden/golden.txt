@@ -194,56 +194,56 @@ ant [].dir: 5bbb9df7
 ant [].x: 5d62db9f
 ant [].y: 57de9349
 
-bounce base: b47a76d7
-bounce balls: ba3c70c7
-bounce balls wrong kind: ef11a7e1
-bounce maxBalls: 93df341a
-bounce maxBalls wrong kind: a05cce4c
-bounce mode: b92e1d35
-bounce mode wrong kind: 6af06c0b
-bounce spawnInterval: 0f2d138d
-bounce spawnInterval wrong kind: a05cce4c
-bounce spawnStep: 97f95d97
-bounce spawnStep wrong kind: a05cce4c
-bounce tiles: 8f00be57
-bounce tiles wrong kind: d69f8301
-bounce triggerTypes: d76eb471
-bounce triggerTypes wrong kind: 791462ed
-bounce [].vx: 10e49bb0
-bounce [].vy: f1157b68
-bounce [].x: e7c8d2a9
-bounce [].y: 875acfc4
+bounce base: 12c6d958
+bounce balls: ed1f8774
+bounce balls wrong kind: 1b6b8dea
+bounce maxBalls: 432c5388
+bounce maxBalls wrong kind: 3d9668dd
+bounce mode: 279585d8
+bounce mode wrong kind: acea98ee
+bounce spawnInterval: 6a654f53
+bounce spawnInterval wrong kind: 3d9668dd
+bounce spawnStep: 26de31a6
+bounce spawnStep wrong kind: 3d9668dd
+bounce tiles: ff0eca78
+bounce tiles wrong kind: c353cb15
+bounce triggerTypes: 9100478c
+bounce triggerTypes wrong kind: 6f55dfb8
+bounce [].vx: 2588ed5b
+bounce [].vy: fc80ddca
+bounce [].x: 914d93f0
+bounce [].y: c1210361
 
-bubbles base: 2547bd0d
-bubbles bubbles: 457ce8d0
-bubbles bubbles wrong kind: 32d8f9c8
-bubbles buoyancy: d41e6cf6
-bubbles buoyancy wrong kind: 67326039
-bubbles current: 056b0b5e
-bubbles current wrong kind: 67326039
-bubbles drift: a32b12fb
-bubbles drift wrong kind: 67326039
-bubbles maxBubbles: bca50076
-bubbles maxBubbles wrong kind: 67326039
-bubbles maxRadius: 0e8962c0
-bubbles maxRadius wrong kind: 67326039
-bubbles minRadius: 24dd15ab
-bubbles minRadius wrong kind: 67326039
-bubbles mode: 2daf970f
-bubbles mode wrong kind: 761683b1
-bubbles spawnCount: 286ee66e
-bubbles spawnCount wrong kind: 67326039
-bubbles spawnInterval: 03e0645d
-bubbles spawnInterval wrong kind: 67326039
-bubbles spawnStep: 3b445152
-bubbles spawnStep wrong kind: 67326039
-bubbles tiles: bf4a7e01
-bubbles tiles wrong kind: 3c9d7cfc
-bubbles triggerTypes: 2f8330fd
-bubbles triggerTypes wrong kind: bf658af4
-bubbles [].radius: 6f84c4ae
-bubbles [].x: ed6d7b09
-bubbles [].y: 9e4cb92b
+bubbles base: 1316f6fd
+bubbles bubbles: 115bdc7d
+bubbles bubbles wrong kind: 0f025cbe
+bubbles buoyancy: 626f7713
+bubbles buoyancy wrong kind: ea66ca85
+bubbles current: 851bf167
+bubbles current wrong kind: ea66ca85
+bubbles drift: daf25326
+bubbles drift wrong kind: ea66ca85
+bubbles maxBubbles: f88df2fb
+bubbles maxBubbles wrong kind: ea66ca85
+bubbles maxRadius: b90f1163
+bubbles maxRadius wrong kind: ea66ca85
+bubbles minRadius: 354795e3
+bubbles minRadius wrong kind: ea66ca85
+bubbles mode: 751e0b02
+bubbles mode wrong kind: 322bb3be
+bubbles spawnCount: f8c03709
+bubbles spawnCount wrong kind: ea66ca85
+bubbles spawnInterval: 22926e70
+bubbles spawnInterval wrong kind: ea66ca85
+bubbles spawnStep: 2b8333c7
+bubbles spawnStep wrong kind: ea66ca85
+bubbles tiles: d07a8420
+bubbles tiles wrong kind: 1349a006
+bubbles triggerTypes: c49a1a7a
+bubbles triggerTypes wrong kind: 8ffb542b
+bubbles [].radius: 997e9228
+bubbles [].x: a57a2d91
+bubbles [].y: b1f76305
 
 gravity base: 4905a05c
 gravity age: 04f5508f
@@ -263,55 +263,55 @@ gravity tiles wrong kind: 6ed98fdb
 gravity triggerTypes: 49e63764
 gravity triggerTypes wrong kind: 7a98c5fc
 
-boids base: d677cab9
-boids activeCount: c208aa75
-boids activeCount wrong kind: 4073737d
-boids alignmentPct: 1983bd77
-boids alignmentPct wrong kind: 4073737d
-boids cohesionPct: 73045ba2
-boids cohesionPct wrong kind: 4073737d
-boids flockSize: cd374571
-boids flockSize wrong kind: 4073737d
-boids mode: c6a792bd
-boids mode wrong kind: d4f637c6
-boids separationPct: ba06f0ab
-boids separationPct wrong kind: 4073737d
-boids triggerTypes: 1b728534
-boids triggerTypes wrong kind: 7affc697
-boids vx: 6b069fbf
-boids vx wrong kind: 272f9837
-boids vy: 13bccac1
-boids vy wrong kind: faf68a02
-boids x: d53536eb
-boids x wrong kind: 18f7a7ed
-boids y: d8ecbe79
-boids y wrong kind: 0f522ff2
+boids base: 6f014a42
+boids activeCount: 39679aa8
+boids activeCount wrong kind: 7d117271
+boids alignmentPct: 07d662a6
+boids alignmentPct wrong kind: 7d117271
+boids cohesionPct: 27ac81e1
+boids cohesionPct wrong kind: 7d117271
+boids flockSize: 3b6828fb
+boids flockSize wrong kind: 7d117271
+boids mode: b1175c8d
+boids mode wrong kind: 2588514e
+boids separationPct: b50ae194
+boids separationPct wrong kind: 7d117271
+boids triggerTypes: cbb1dbc7
+boids triggerTypes wrong kind: 23645f72
+boids vx: 423493af
+boids vx wrong kind: b3b130a3
+boids vy: 9efaf941
+boids vy wrong kind: 3bb482e4
+boids x: c357b75a
+boids x wrong kind: 05fd6860
+boids y: 265dd1e4
+boids y wrong kind: e72d1391
 
-lava_lamp base: fecdd570
-lava_lamp activeCount: 852278ed
-lava_lamp activeCount wrong kind: 9ebaec3d
-lava_lamp blobCount: 84823ca7
-lava_lamp blobCount wrong kind: 9ebaec3d
-lava_lamp heatPct: 4ba0c1de
-lava_lamp heatPct wrong kind: 9ebaec3d
-lava_lamp mergePct: 2aa154c7
-lava_lamp mergePct wrong kind: 9ebaec3d
-lava_lamp mode: cacc622a
-lava_lamp mode wrong kind: 7b906d24
-lava_lamp radius: 8f43653c
-lava_lamp radius wrong kind: 5daf2d17
-lava_lamp triggerTypes: 9ab2ec55
-lava_lamp triggerTypes wrong kind: 7e51780d
-lava_lamp viscosityPct: 82ec36fd
-lava_lamp viscosityPct wrong kind: 9ebaec3d
-lava_lamp vx: 969a8fa5
-lava_lamp vx wrong kind: 6429ad96
-lava_lamp vy: c9312423
-lava_lamp vy wrong kind: 0da73b13
-lava_lamp x: 09a6d8e0
-lava_lamp x wrong kind: 2793147d
-lava_lamp y: c0a25360
-lava_lamp y wrong kind: 8dc50189
+lava_lamp base: 785d27c7
+lava_lamp activeCount: d10046b0
+lava_lamp activeCount wrong kind: 546ba6b6
+lava_lamp blobCount: 1841a204
+lava_lamp blobCount wrong kind: 546ba6b6
+lava_lamp heatPct: 181371ee
+lava_lamp heatPct wrong kind: 546ba6b6
+lava_lamp mergePct: 2f1b5a9b
+lava_lamp mergePct wrong kind: 546ba6b6
+lava_lamp mode: 5a8ff089
+lava_lamp mode wrong kind: a9987534
+lava_lamp radius: dcd301a4
+lava_lamp radius wrong kind: ce8db1a2
+lava_lamp triggerTypes: 2d411681
+lava_lamp triggerTypes wrong kind: 73bac12d
+lava_lamp viscosityPct: ddf4cc7a
+lava_lamp viscosityPct wrong kind: 546ba6b6
+lava_lamp vx: c4ff18cd
+lava_lamp vx wrong kind: 7799e87e
+lava_lamp vy: 5a932dc6
+lava_lamp vy wrong kind: 547cd687
+lava_lamp x: 91e92173
+lava_lamp x wrong kind: dacf00c7
+lava_lamp y: 0ccfce57
+lava_lamp y wrong kind: 04da39a2
 
 orbit base: 40364c7a
 orbit activeCount: 075865d8
@@ -345,23 +345,23 @@ orbit x wrong kind: ef20598d
 orbit y: ab6ec495
 orbit y wrong kind: e9fc1f8e
 
-sand_ripples base: 6da4592f
-sand_ripples crest: fa88b241
-sand_ripples crest wrong kind: f321b4c6
-sand_ripples depositionPct: deadb919
-sand_ripples depositionPct wrong kind: f07d1877
-sand_ripples erosionPct: 7539ef8e
-sand_ripples erosionPct wrong kind: f07d1877
-sand_ripples mode: 1898496b
-sand_ripples mode wrong kind: 87b14846
-sand_ripples sand: 2e0fa3d2
-sand_ripples sand wrong kind: 9a07c8e9
-sand_ripples triggerTypes: d72376bd
-sand_ripples triggerTypes wrong kind: 57bdf0b5
-sand_ripples windDir: 1898496b
-sand_ripples windDir wrong kind: 87b14846
-sand_ripples windStrengthPct: c8833d6d
-sand_ripples windStrengthPct wrong kind: f07d1877
+sand_ripples base: 1e5e997f
+sand_ripples crest: 90a0e5a9
+sand_ripples crest wrong kind: 9db46edb
+sand_ripples depositionPct: 7c7642c1
+sand_ripples depositionPct wrong kind: ca3b20d8
+sand_ripples erosionPct: 47dad2ba
+sand_ripples erosionPct wrong kind: ca3b20d8
+sand_ripples mode: 86f17bfe
+sand_ripples mode wrong kind: 3c624dd2
+sand_ripples sand: d46ce9c9
+sand_ripples sand wrong kind: 32218a97
+sand_ripples triggerTypes: 8fa37cc5
+sand_ripples triggerTypes wrong kind: 8353daeb
+sand_ripples windDir: 86f17bfe
+sand_ripples windDir wrong kind: 3c624dd2
+sand_ripples windStrengthPct: 73c6a37e
+sand_ripples windStrengthPct wrong kind: ca3b20d8
 
 fractal_explorer base: 60aa7091
 fractal_explorer centerX: 4b0d73a2

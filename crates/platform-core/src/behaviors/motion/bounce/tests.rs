@@ -34,6 +34,7 @@ fn ball_moves_bounces_and_max_balls_limits_spawns() {
         }],
         tiles: vec![false; TILE_COUNT],
         trigger_types: vec![TileTriggerType::None; TILE_COUNT],
+        intensities: default_intensities(),
         max_balls: 1,
         spawn_interval: 0,
         spawn_step: 0,
@@ -53,6 +54,7 @@ fn ball_moves_bounces_and_max_balls_limits_spawns() {
         }],
         tiles: vec![false; TILE_COUNT],
         trigger_types: vec![TileTriggerType::None; TILE_COUNT],
+        intensities: default_intensities(),
         max_balls: 1,
         spawn_interval: 0,
         spawn_step: 0,
@@ -75,6 +77,7 @@ fn one_ball(x: f32, y: f32, vx: f32, vy: f32) -> BounceState {
         balls: vec![Ball { x, y, vx, vy }],
         tiles: vec![false; TILE_COUNT],
         trigger_types: vec![TileTriggerType::None; TILE_COUNT],
+        intensities: default_intensities(),
         max_balls: 1,
         spawn_interval: 0,
         spawn_step: 0,
@@ -173,4 +176,16 @@ fn a_press_lights_its_ball_at_once_instead_of_at_the_next_step() {
         pressed.trigger_types[grid_index(6, 6)],
         TileTriggerType::Activate
     );
+}
+
+#[test]
+fn a_faster_ball_plays_louder() {
+    let state = BounceState::restore(serde_json::json!({ "balls": [
+        { "x": 1.0, "y": 1.0, "vx": 0.2, "vy": 0.0 },
+        { "x": 5.0, "y": 5.0, "vx": 0.9, "vy": -0.9 },
+        { "x": 5.0, "y": 5.0, "vx": 0.1, "vy": 0.0 },
+    ] }))
+    .unwrap();
+    let model = BounceState::render_model(&state);
+    assert_eq!([1, 5].map(|at| model.tile_intensity(at, at)), [56, 117]);
 }

@@ -144,13 +144,13 @@ otherwise it waits politely for the scan.
 | `dla` | Growth | Diffusion-limited aggregation. Slow-growing clusters; more sculpture than step sequencer. |
 | `physarum` | Growth | Slime agents sniff trails and food, leaving evaporating paths. A press puts food on a tile, or takes it away. |
 | `vines` | Growth | Tendrils climb toward light, branch, leaf out and prune themselves back. |
-| `boids` | Motion | A small flock steering by separation, alignment and cohesion. It chirps when agents enter new tiles. |
-| `bounce` | Motion | Particles bouncing through the grid. Good for kinetic, repeating patterns. |
-| `bubbles` | Motion | Bubbles rise from the bottom, merge when they touch and vanish past the top. |
+| `boids` | Motion | A small flock steering by separation, alignment and cohesion. It chirps when agents enter new tiles. Fast agents play harder. |
+| `bounce` | Motion | Particles bouncing through the grid. Good for kinetic, repeating patterns. Fast particles hit harder. |
+| `bubbles` | Motion | Bubbles rise from the bottom, merge when they touch and vanish past the top. Big ones land with more weight. |
 | `gravity` | Motion | Sand grains fall, slide and settle, and flip direction when you invert gravity. |
-| `lava lamp` | Motion | Soft blobs drift, merge and split. |
+| `lava lamp` | Motion | Soft blobs drift, merge and split. The thickest part of a blob plays hardest. |
 | `orbit` | Motion | Particles circling a moving attractor, flickering as they cross tiles. |
-| `sand ripples` | Motion | Wind pushes grains into migrating dune crests. Gust it, shift the wind, listen to the ridges move. |
+| `sand ripples` | Motion | Wind pushes grains into migrating dune crests. Gust it, shift the wind, listen to the ridges move. Tall dunes play harder than low ones. |
 | `blockout` | Games | A CPU paddle knocks the ball into a rainbow wall. Every brick it breaks flashes and plays a note on its way out, cleared rows drop new ones on top, and a press fills a gap in the wall. |
 | `pong` | Games | Two CPU paddles rally a ball, and every step of it is a note. Lower CPU Skill for shorter rallies; press an edge column to nudge that paddle, or press the court to put the ball right there and see who gets caught out. |
 

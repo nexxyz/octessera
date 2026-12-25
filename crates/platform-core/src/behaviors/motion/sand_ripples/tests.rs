@@ -177,3 +177,12 @@ fn wind_dir_fits_as_the_world_reads_it() {
     assert_eq!(fit(json!("north")), Some(json!("north")));
     assert_eq!(fit(json!("up")), Some(json!("east")));
 }
+
+#[test]
+fn a_higher_dune_plays_louder() {
+    let mut sand = vec![0; 64];
+    (sand[0], sand[1]) = (20, 60);
+    let dunes = json!({ "sand": sand, "crest": vec![0; 64] });
+    let model = SandRipplesState::render_model(&SandRipplesState::restore(dunes).unwrap());
+    assert_eq!([0, 1].map(|x| model.tile_intensity(x, 0)), [68, 113]);
+}

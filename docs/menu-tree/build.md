@@ -228,6 +228,7 @@ A grid press flips its tile and keeps the flip as an edit on top of what the pat
 | bounce | Step: [0..63] | number, step 1 (default 7) |
 | bounce | Max Balls: [1..100] | number, step 1 (default 60) |
 | bounce | !Add Ball | action |
+| bounce | *(tile intensity)* | the speed of the fastest ball on the tile |
 | bubbles | Interval: [0..30] | number, step 1 (default 3; 0 disables automatic bubbles) |
 | bubbles | Step: [0..63] | number, step 1 (default 0) |
 | bubbles | Count: [1..8] | number, step 1 (default 2) |
@@ -238,6 +239,7 @@ A grid press flips its tile and keeps the flip as an edit on top of what the pat
 | bubbles | Buoyancy: [1..8] | number, step 1 (default 3); eighth-tile units |
 | bubbles | Max Bubbles: [1..64] | number, step 1 (default 24) |
 | bubbles | !Add Bubble | action |
+| bubbles | *(tile intensity)* | the radius of the largest bubble on the tile |
 | gravity | Spawn Rate: [0..100] | number, step 1 (default 20) |
 | gravity | Slide Chance: [0..100] | number, step 1 (default 60) |
 | gravity | Settle Age: [1..32] | number, step 1 (default 8) |
@@ -250,6 +252,7 @@ A grid press flips its tile and keeps the flip as an edit on top of what the pat
 | boids | Alignment: [0..100] | number, step 1 (default 35) |
 | boids | Cohesion: [0..100] | number, step 1 (default 25) |
 | boids | !Scatter Flock | action |
+| boids | *(tile intensity)* | the speed of the fastest boid on the tile |
 | orbit | Particle Count: [1..16] | number, step 1 (default 8); a change while it runs adds particles beside the others or drops the newest on the next step |
 | orbit | Attraction: [0..100] | number, step 1 (default 45) |
 | orbit | Orbit: [0..100] | number, step 1 (default 55) |
@@ -260,12 +263,14 @@ A grid press flips its tile and keeps the flip as an edit on top of what the pat
 | lava_lamp | Heat: [0..100] | number, step 1 (default 45) |
 | lava_lamp | Merge: [0..100] | number, step 1 (default 25) |
 | lava_lamp | !Heat Lamp | action |
+| lava_lamp | *(tile intensity)* | how much blob is on the tile: more toward a blob's middle and where blobs meet |
 | sand_ripples | Wind Strength: [0..100] | number, step 1 (default 45) |
 | sand_ripples | Deposition: [0..100] | number, step 1 (default 35) |
 | sand_ripples | Erosion: [0..100] | number, step 1 (default 25); 0 stops the wind lifting sand, so the dunes stand still |
 | sand_ripples | !Gust | action |
 | sand_ripples | !Shift Wind | action |
 | sand_ripples | !Plant | action |
+| sand_ripples | *(tile intensity)* | how high the sand stands on the tile |
 | shapes | Shape: [ring, filled, diamond, cross, x] | enum (default ring); `filled` relights its whole disk every tick it grows and starts no scheduled pulse while one is still growing, the others light only the tiles their edge newly reaches, and darken a tile that is still lit from an earlier step |
 | shapes | Lifespan: [1..12] | number, step 1 (default 3) |
 | shapes | Max Radius: [4..12] | number, step 1 (default 4) |

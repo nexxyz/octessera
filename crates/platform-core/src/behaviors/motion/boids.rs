@@ -7,8 +7,8 @@ use crate::behaviors::native_impl::config_items::{action_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::trigger_types_from_tiles;
 use crate::behaviors::native_impl::state_codec::{array_items, capped_field, field};
 use crate::behaviors::particle_world::{
-    bounce_axis, count_to_grow, occupied_tiles, particle_axis, unplaced, UNIT, WORLD_MAX_X,
-    WORLD_MAX_Y,
+    bounce_axis, count_to_grow, occupied_tiles, particle_axis, speed_intensities, unplaced, UNIT,
+    WORLD_MAX_X, WORLD_MAX_Y,
 };
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
@@ -19,6 +19,8 @@ use serde_json::Value;
 const MAX_BOIDS: usize = 24;
 const NEAR: i16 = 32;
 const SPEED: i16 = 12;
+/// The speed that plays loudest; a flock in full agreement along a diagonal passes it.
+const FULL_SPEED: f32 = 14.0;
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct BoidsState {
@@ -161,7 +163,12 @@ impl BehaviorWorld for BoidsState {
             },
             trigger_types: Some(state.trigger_types.clone()),
             tile_colors: None,
-            tile_intensities: None,
+            tile_intensities: Some(speed_intensities(
+                (&state.x, &state.y),
+                (&state.vx, &state.vy),
+                state.active_count,
+                FULL_SPEED,
+            )),
         }
     }
 
