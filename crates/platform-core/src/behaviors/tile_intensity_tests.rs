@@ -7,8 +7,7 @@ use crate::grid::{GRID_HEIGHT, GRID_WIDTH};
 use crate::DEFAULT_TILE_INTENSITY;
 use serde_json::{json, Value};
 
-/// The behaviors whose world holds no strength when a tile lights. Those that give their tiles
-/// intensities of their own each have a test beside them of what plays louder.
+/// The behaviors whose world holds no strength when a tile lights.
 const WITHOUT_STRENGTH: &[&str] = &[
     "ant",
     "brain",
@@ -43,6 +42,26 @@ const WITHOUT_STRENGTH: &[&str] = &[
     "twinkle",
     "vines",
     "weave",
+];
+/// The behaviors that give their tiles intensities of their own; each has a test beside it of what
+/// plays louder.
+const WITH_STRENGTH: &[&str] = &[
+    "blockout",
+    "boids",
+    "bounce",
+    "bubbles",
+    "cracks",
+    "ink",
+    "lava_lamp",
+    "lightning",
+    "orbit",
+    "pong",
+    "predator_prey",
+    "raindrops",
+    "reaction_diffusion",
+    "rivers",
+    "sand_ripples",
+    "wave",
 ];
 /// The behaviors whose tiles play as hard as the player set or pressed them.
 const PLAYED_BY_HAND: &[&str] = &["looper", "sequencer"];
@@ -105,5 +124,20 @@ fn a_lit_tile_is_never_silent_and_a_behavior_without_strengths_plays_at_the_defa
                 );
             }
         }
+    }
+}
+
+#[test]
+fn every_behavior_is_in_exactly_one_of_the_lists() {
+    for behavior in NativeBehavior::ALL {
+        let id = behavior.id();
+        let lists = [WITH_STRENGTH, WITHOUT_STRENGTH, PLAYED_BY_HAND];
+        let listed = lists.iter().filter(|list| list.contains(&id)).count();
+        assert_eq!(
+            listed, 1,
+            "`{id}` is in {listed} lists of tile_intensity_tests.rs: put it in WITH_STRENGTH if it \
+             gives its tiles intensities of its own, with a test beside it of what plays louder, or \
+             in WITHOUT_STRENGTH if they all play at 96"
+        );
     }
 }
