@@ -8,6 +8,7 @@ use crate::behaviors::native_impl::grid_transitions::{
     activate_tiles, level_trigger_types, PlayedTiles,
 };
 use crate::behaviors::native_impl::state_codec::{array_items, capped_field};
+use crate::behaviors::native_impl::tile_strength::lit_levels;
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{cardinal_tiles, grid_index, GRID_HEIGHT, GRID_WIDTH};
 use rand::Rng;
@@ -16,6 +17,8 @@ use serde_json::Value;
 
 const VISIBLE: u8 = 96;
 const ACTIVATE: u8 = 128;
+/// The concentration that plays loudest.
+const FULL_CONCENTRATION: u8 = 255;
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ReactionDiffusionState {
@@ -66,7 +69,7 @@ impl BehaviorWorld for ReactionDiffusionState {
         input: DeviceInput,
         _: &mut BehaviorContext,
     ) -> ReactionDiffusionState {
-        let lit_before = ReactionDiffusionState::render_model(&state).tiles;
+        let lit_before = lit(&state.b);
         let prev = state.b.clone();
         let forced = match input {
             DeviceInput::GridPress { x, y } if x < GRID_WIDTH && y < GRID_HEIGHT => {
@@ -95,7 +98,7 @@ impl BehaviorWorld for ReactionDiffusionState {
         mut state: ReactionDiffusionState,
         _: &mut BehaviorContext,
     ) -> ReactionDiffusionState {
-        let lit_start = ReactionDiffusionState::render_model(&state).tiles;
+        let lit_start = lit(&state.b);
         let pa = state.a.clone();
         let pb = state.b.clone();
         let mut na = pa.clone();
@@ -130,7 +133,7 @@ impl BehaviorWorld for ReactionDiffusionState {
         };
         state.tick_counter = state.tick_counter.wrapping_add(1);
         state.trigger_types = triggers(&pb, &state.b, &forced);
-        let lit_next = ReactionDiffusionState::render_model(&state).tiles;
+        let lit_next = lit(&state.b);
         state
             .played
             .pair(&mut state.trigger_types, &lit_start, &lit_next);
@@ -138,8 +141,9 @@ impl BehaviorWorld for ReactionDiffusionState {
     }
 
     fn render_model(state: &ReactionDiffusionState) -> BehaviorRenderModel {
+        let (tiles, intensities) = lit_levels(state.b.iter().copied(), VISIBLE, FULL_CONCENTRATION);
         BehaviorRenderModel {
-            tiles: state.b.iter().map(|v| *v >= VISIBLE).collect(),
+            tiles,
             palette: crate::BehaviorRenderPalette {
                 active: [120, 255, 220],
                 inactive: crate::palette::BLACK,
@@ -147,7 +151,7 @@ impl BehaviorWorld for ReactionDiffusionState {
             },
             trigger_types: Some(state.trigger_types.clone()),
             tile_colors: None,
-            tile_intensities: None,
+            tile_intensities: Some(intensities),
         }
     }
 
@@ -181,6 +185,10 @@ impl BehaviorWorld for ReactionDiffusionState {
     fn reset_transport_phase(state: &mut Self) {
         state.tick_counter = 0;
     }
+}
+
+fn lit(b: &[u8]) -> Vec<bool> {
+    b.iter().map(|v| *v >= VISIBLE).collect()
 }
 
 fn from_config(v: &Value) -> ReactionDiffusionState {

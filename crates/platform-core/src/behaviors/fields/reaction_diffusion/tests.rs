@@ -215,3 +215,12 @@ fn interval_4_step_0_splashes_first_on_steps_0_4_and_8_like_the_other_behaviors(
     }
     assert_eq!(splashes, [0, 4, 8]);
 }
+
+#[test]
+fn a_higher_concentration_plays_louder() {
+    let mut b = vec![0; TILE_COUNT];
+    (b[0], b[1]) = (100, 230);
+    let state = ReactionDiffusionState::restore(serde_json::json!({ "b": b })).unwrap();
+    let model = ReactionDiffusionState::render_model(&state);
+    assert_eq!([0, 1].map(|x| model.tile_intensity(x, 0)), [77, 119]);
+}

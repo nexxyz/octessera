@@ -538,27 +538,27 @@ raindrops [].radius: 27b7b985
 raindrops [].x: 92fc2b8b
 raindrops [].y: 92fc2b8b
 
-reaction_diffusion base: 193183f1
-reaction_diffusion a: bb714a1c
-reaction_diffusion a wrong kind: ac2ba11d
-reaction_diffusion b: 3e1a7207
-reaction_diffusion b wrong kind: 6d352e15
-reaction_diffusion diffusionPct: 50586670
-reaction_diffusion diffusionPct wrong kind: 5b51ac26
-reaction_diffusion feedPct: 4db1c89c
-reaction_diffusion feedPct wrong kind: 5b51ac26
-reaction_diffusion killPct: 05480d1e
-reaction_diffusion killPct wrong kind: 5b51ac26
-reaction_diffusion mode: 50148991
-reaction_diffusion mode wrong kind: b66e3405
-reaction_diffusion reactionPct: f7d26fbb
-reaction_diffusion reactionPct wrong kind: 5b51ac26
-reaction_diffusion seedInterval: 5d602164
-reaction_diffusion seedInterval wrong kind: 5b51ac26
-reaction_diffusion spawnStep: 891983de
-reaction_diffusion spawnStep wrong kind: 5b51ac26
-reaction_diffusion triggerTypes: fb38b5ee
-reaction_diffusion triggerTypes wrong kind: 608bd678
+reaction_diffusion base: 017f92c0
+reaction_diffusion a: 453a638d
+reaction_diffusion a wrong kind: 70d64798
+reaction_diffusion b: dc3b3da4
+reaction_diffusion b wrong kind: b2116b4b
+reaction_diffusion diffusionPct: d186a5b8
+reaction_diffusion diffusionPct wrong kind: 4bb05bc4
+reaction_diffusion feedPct: f024a9b9
+reaction_diffusion feedPct wrong kind: 4bb05bc4
+reaction_diffusion killPct: d4f5f395
+reaction_diffusion killPct wrong kind: 4bb05bc4
+reaction_diffusion mode: ad6f7655
+reaction_diffusion mode wrong kind: 5b0bf109
+reaction_diffusion reactionPct: fdfc7b2c
+reaction_diffusion reactionPct wrong kind: 4bb05bc4
+reaction_diffusion seedInterval: 0470550b
+reaction_diffusion seedInterval wrong kind: 4bb05bc4
+reaction_diffusion spawnStep: c7caf22e
+reaction_diffusion spawnStep wrong kind: 4bb05bc4
+reaction_diffusion triggerTypes: 4f79afde
+reaction_diffusion triggerTypes wrong kind: 8d8cb603
 
 rivers base: 286aea95
 rivers erosionPct: f2733389

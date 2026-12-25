@@ -219,12 +219,12 @@ raindrops
   tick 96 frame: AddA...S AddA.... SdS..... SAd..... .AAdd... ..AAddSd ....AASA ........
 
 reaction_diffusion
-  ticks  1-16: 5cb11157 5cb11157 b216ca6a 5a90c8b7 5e6ac566 922ba5c5 261f3e1e 991d7f1c 9b47393c 359f5f88 d46e225a f979a295 467007ce 4c90b1e2 a6b02c89 5f576c90
-  ticks 17-32: f138a67e 5f576c90 6317f133 20fac06e 20fac06e 20fac06e 20fac06e cc1549d9 20fb0fc2 beed55b1 306db1c8 4d3fb9f5 eb4fa7c6 91e7e033 c297ff6e c44cf9bc
-  ticks 33-48: 0cfd36a9 fe47d2ec 81bbe344 c8994703 29149965 bb7479ef 552d69d5 3ac50eda 4bb6db68 42cfa8fd 8d7b6184 2b7f3ae5 8cf10fff dfb02191 9d15848d 9d15848d
-  ticks 49-64: 9d15848d b4f3dfca 522b00f0 8ee9ee01 340da2e4 feba5ccf fa6c880e 932457b9 9b4701cc 3c3068cf 16854c9f 9241973c dca326e5 dca326e5 dca326e5 dca326e5
-  ticks 65-80: dca326e5 dca326e5 5ae93721 7adeccba 77629c31 b362ec29 b522463d 4c34dcf1 a1b1c349 1db8704d 0b5eb5f4 1622854b 3efdc8bc e4adf8cf bd13cd67 13323a89
-  ticks 81-96: 5ad9d996 ecd66139 96aafefe ebe5f1ef ebe5f1ef ebe5f1ef 9f41fc8e b9863e4b 3924ea19 99808161 64b4f85f d1fc3d02 d6238d6e d6238d6e d6238d6e d6238d6e
+  ticks  1-16: 88ebfc84 b0bc0ef7 9a3c7487 fa4f782c 3b0c56bc b7378479 04f26e9b bcd3ccad 3003d48b deaf3522 821928ee 565cb827 6303a772 d162de95 6cf830aa e98ef3ea
+  ticks 17-32: cf42a97a 7472b3eb d3f3d993 deb009aa 76c84761 dccc6ca4 b2d76a80 938769bf 0b6b4c2a 5cb0fafa bc1927e8 f985d9f5 9cd7b3fe c863e4fe 32831d83 e651f851
+  ticks 33-48: bc0c12c2 dd015870 dde2f873 8bbde7d6 c7593648 846731d5 8e352695 6fcbd2db 2757b14f 9dd7dcd9 b3fc2845 ced36451 17f692fd f5754529 ac2aca2e 365f8816
+  ticks 49-64: db1ce784 466ade47 0ae7a2aa e550d7d5 8fcb921d e8d554fc c268236d de8ba19b 31973676 4d95446c 96d4e7b0 a3429ac3 21830ee5 6032030d c97afd87 be70be09
+  ticks 65-80: e3bbca4b 8c481e8d 5d85a2eb 957288b4 b232c472 2cb94261 a1d86fe1 76f0bc88 aff66672 e2e44d97 d0e366f1 d6b86f79 d4c62c98 d740345f 76fd5271 946941a6
+  ticks 81-96: 1c32816e 8b3f77e4 f34f7cf1 9dada945 3d4d832b dc9817f6 79cff7b8 8e775d41 7c825f41 033dab17 53b0df51 4f079690 3bf38504 41035664 841ced23 b0f26914
   tick  8 frame: ........ ..S..S.. .SSSSSS. SASSSS.. SSSSSS.. SSSSSSS. ..S..S.. ........
   tick 96 frame: .....SSS ....SSSS ....SSSS .....S.. ........ ...S.... SSSSS... SSSSS...
 
@@ -916,25 +916,25 @@ raindrops actions
   ticks 1-96 by 16: b90bea60 6629f857 048b654a cd682668 3ccabd9b e1a4d9a4
 
 reaction_diffusion feedPct=75
-  ticks 1-96 by 16: d1e6c85e 81230f2f d1e3217e 924e9ecc 9fa27a64 06167801
+  ticks 1-96 by 16: dbb02479 1816a55a 45b602aa 7d410d65 f495dab3 df8f33be
 
 reaction_diffusion killPct=62
-  ticks 1-96 by 16: 58629a51 57bd69b0 5c85c277 fa8d628b ac5496b2 73a6e5c0
+  ticks 1-96 by 16: 7190a4b4 569be313 78b7a364 a356cb9e 7a18d0b5 442afcbe
 
 reaction_diffusion diffusionPct=87
-  ticks 1-96 by 16: 8f40654d fed718a5 aec819f4 b21e5506 76ee49df 7dcd11ea
+  ticks 1-96 by 16: 232fcedd e0340bcf 950fc2d8 ad48155c d63d2c0d 3ecac788
 
 reaction_diffusion reactionPct=75
-  ticks 1-96 by 16: c9281fd2 c8d39505 c25068ce f4ba7c4b 932ed964 2656b02c
+  ticks 1-96 by 16: b45d45e1 59e20052 860299bc ca8cd3e1 99377fd9 7a925dcd
 
 reaction_diffusion seedInterval=36
-  ticks 1-96 by 16: 5b96c2ef 63d79ddf ed84cb4c a2f54f00 a81e1c15 4d0aa084
+  ticks 1-96 by 16: c4eea31a e0fac9c2 2c38927c c8791d3d afe58d43 795b33bb
 
 reaction_diffusion spawnStep=32
-  ticks 1-96 by 16: 9349029e 24a52705 e6ec4f81 9d068996 b2c9c548 a4f8a375
+  ticks 1-96 by 16: a74d08e9 2165d85c aa00150e 7c308b74 ec1e19ac ace4ed4d
 
 reaction_diffusion actions
-  ticks 1-96 by 16: 1164ace3 d53413ed 4331045f 88fa8269 9301e8e2 3e1a4e21
+  ticks 1-96 by 16: 06a0b70a f1c9e6a8 5fdc31f3 973ad7c2 a58d11a8 004e60c6
 
 rivers rainPct=60
   ticks 1-96 by 16: 36af3ab4 bd511fc7 c5789503 7a69f190 51e36933 5e1f1d8c

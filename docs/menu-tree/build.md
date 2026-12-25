@@ -310,6 +310,7 @@ A grid press flips its tile and keeps the flip as an edit on top of what the pat
 | reaction_diffusion | Step: [0..63] | number, step 1 (default 2) |
 | reaction_diffusion | !Plant | action |
 | reaction_diffusion | !Clear | action |
+| reaction_diffusion | *(tile intensity)* | how much of the visible chemical is on the tile |
 | rivers | Rain: [0..100] | number, step 1 (default 20) |
 | rivers | Flow: [0..100] | number, step 1 (default 50) |
 | rivers | Erosion: [0..100] | number, step 1 (default 15) |
