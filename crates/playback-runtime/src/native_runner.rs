@@ -218,6 +218,7 @@ mod setup_portal_state;
 mod setup_system_results;
 mod signal_view;
 pub(crate) mod slot_bend;
+mod slot_filter;
 mod snapshot;
 mod state_instrument_types;
 mod state_link;
