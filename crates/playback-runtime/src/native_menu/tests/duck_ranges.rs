@@ -76,3 +76,26 @@ pub(crate) fn duck_menu_places_source_tap_after_source_and_displays_labels() {
         .iter()
         .any(|line| line == "  Source Tap Post"));
 }
+
+/// The Source rows and the strings they save follow whether the FX type listens to a source.
+#[test]
+pub(crate) fn only_fx_types_that_listen_to_a_source_have_source_rows() {
+    for fx_type in crate::native_menu::options::FX_BUS_SLOT_OPTIONS {
+        let listens = realtime_engine::synth::fx_listens_to_source(fx_type);
+        let params = serde_json::json!({});
+        let items = super::super::fx_params::fx_param_items(fx_type, "fx", &params, Some(0));
+        for (field, value) in [("source", "B2"), ("sourceTap", "post")] {
+            let key = format!("fx.{field}");
+            assert_eq!(
+                items.iter().any(|item| item.key.as_ref() == Some(&key)),
+                listens,
+                "{key}"
+            );
+            assert_eq!(
+                crate::is_valid_fx_string_param(fx_type, field, value),
+                listens,
+                "{fx_type} {field}"
+            );
+        }
+    }
+}

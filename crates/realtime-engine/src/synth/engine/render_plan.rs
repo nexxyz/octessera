@@ -1,4 +1,4 @@
-use super::super::fx_params::{duck_source_from_config, DuckSource, FxKind};
+use super::super::fx_params::{fx_source_from_config, FxKind, FxSource};
 use super::super::types::{
     FxBusSlotConfig, InstrumentSlotConfig, InstrumentsConfig, MixerRoute, BUS_SLOTS_PER_BUS,
     GLOBAL_FX_SLOT_COUNT, INSTRUMENT_SLOT_COUNT,
@@ -37,14 +37,14 @@ impl RenderPlanInstrumentSlot {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) struct RenderPlanFxSlot {
     pub(super) kind: FxKind,
-    pub(super) duck_source: Option<DuckSource>,
+    pub(super) source: Option<FxSource>,
 }
 
 impl RenderPlanFxSlot {
     fn none() -> Self {
         Self {
             kind: FxKind::None,
-            duck_source: None,
+            source: None,
         }
     }
 }
@@ -204,8 +204,10 @@ pub(super) fn prepared_instrument_topology(
 
 pub(super) fn render_plan_fx_slot(config: &FxBusSlotConfig) -> RenderPlanFxSlot {
     let kind = FxKind::parse(config.kind_str()).unwrap_or(FxKind::None);
-    let duck_source = matches!(kind, FxKind::Duck).then(|| duck_source_from_config(config));
-    RenderPlanFxSlot { kind, duck_source }
+    let source = kind
+        .listens_to_source()
+        .then(|| fx_source_from_config(config));
+    RenderPlanFxSlot { kind, source }
 }
 
 fn render_plan_route(route: usize) -> RenderPlanRoute {

@@ -1,5 +1,5 @@
 use super::*;
-use crate::synth::fx_params::{DuckSource, DuckSourceTap};
+use crate::synth::fx_params::{FxSource, FxSourceTap};
 use crate::synth::{BusIdleThreshold, WorkerWarningThreshold};
 use crate::synth::{
     FmConfig, FmParamId, PluckConfig, PluckParamId, SampleBankParamId, ScalarMutation, SynthParamId,
@@ -208,8 +208,8 @@ fn duck_source_tap_change_preserves_plan_generation_and_state() {
     assert!(matches!(
         engine.bus_mix.chains[0].slot_params[0],
         FxBusParams::Duck {
-            source: DuckSource::Instrument(0),
-            source_tap: DuckSourceTap::Post,
+            source: FxSource::Instrument(0),
+            source_tap: FxSourceTap::Post,
             ..
         }
     ));

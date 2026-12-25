@@ -1,11 +1,11 @@
 use super::super::dsp_config::BusIdleThreshold;
-use super::super::fx_params::{DuckSource, FxBusParams};
+use super::super::fx_params::{FxSource, FxSourceTap};
 use super::super::signal_tap::{SignalSource, SignalTap};
 use super::super::tempo_clock::Beat;
 use super::super::types::{MomentaryFxTarget, BUS_COUNT, BUS_SLOTS_PER_BUS, INSTRUMENT_SLOT_COUNT};
 use super::bus_chain_owner::{BusChainBlockScratch, BusChainFrameOutput, BusChainOwner};
 use super::control::MOMENTARY_FX_CAPACITY;
-use super::duck_source::resolve_duck_source;
+use super::fx_source::resolve_fx_source;
 use super::mixer_gain_ramp::MixerGainRamps;
 use super::momentary_fx_state::MomentaryFxState;
 use super::render_momentary_fx::process_momentary_fx_states;
@@ -111,8 +111,8 @@ pub(super) fn stage_mix_block(
     {
         fx.voice.follow_tempo(context.tempo.bpm);
     }
-    let duck_slots = duck_slots(context, buses)?;
-    let any_duck = duck_slots.iter().flatten().any(|duck| *duck);
+    let fx_sources = bus_fx_sources(context, buses)?;
+    let any_source = fx_sources.iter().flatten().any(Option::is_some);
     for frame in 0..frames {
         let ramped_slot_gains;
         let (slot_volume, slot_pan_gains) = if ramping {
@@ -159,13 +159,13 @@ pub(super) fn stage_mix_block(
         output.left[frame] += preview_out[frame];
         output.right[frame] += preview_out[frame];
         output.source_active[frame] |= local_active;
-        if any_duck {
-            let sources = DuckSources {
+        if any_source {
+            let signals = SourceSignals {
                 raw_slots: &raw_slots,
                 slot_volume,
                 bus_input,
             };
-            resolve_bus_ducks(context, frame, &sources, &duck_slots, buses);
+            resolve_source_signals(context, frame, &signals, &fx_sources, buses);
         }
     }
     if let Some(SignalSource::Instrument(slot)) = context.signal {
@@ -287,52 +287,53 @@ fn mix_bus_output(
     Ok(cost)
 }
 
-/// Which slots of each run bus are a Duck. A Duck listening to a bus or instrument that does not
+/// The Source and Source Tap of each bus FX slot that listens to one.
+type BusFxSources = [[Option<(FxSource, FxSourceTap)>; BUS_SLOTS_PER_BUS]; BUS_COUNT];
+
+/// The sources the run buses listen to. A slot listening to a bus or instrument that does not
 /// exist hears silence; one listening to a bus another worker runs fails the pass.
-fn duck_slots(
+fn bus_fx_sources(
     context: &MixStageContext<'_>,
     buses: &[Option<MixStageBus<'_>>; BUS_COUNT],
-) -> Result<[[bool; BUS_SLOTS_PER_BUS]; BUS_COUNT], ()> {
-    let mut duck_slots = [[false; BUS_SLOTS_PER_BUS]; BUS_COUNT];
-    for (lane, ducks) in buses.iter().zip(&mut duck_slots).take(context.bus_count) {
+) -> Result<BusFxSources, ()> {
+    let mut fx_sources = [[None; BUS_SLOTS_PER_BUS]; BUS_COUNT];
+    for (lane, sources) in buses.iter().zip(&mut fx_sources).take(context.bus_count) {
         let Some(lane) = lane else {
             continue;
         };
-        for (params, duck) in lane.chain.slot_params.iter().zip(ducks) {
-            let FxBusParams::Duck { source, .. } = params else {
-                continue;
-            };
-            if let DuckSource::Bus(source_bus) = *source {
+        for (params, source) in lane.chain.slot_params.iter().zip(sources) {
+            *source = params.source();
+            if let Some((FxSource::Bus(source_bus), _)) = *source {
                 if source_bus < context.bus_count
                     && context.bus_worker[source_bus] != context.worker
                 {
                     return Err(());
                 }
             }
-            *duck = true;
         }
     }
-    Ok(duck_slots)
+    Ok(fx_sources)
 }
 
-/// One frame's signals a Duck can listen to.
-struct DuckSources<'a> {
+/// One frame's signals an FX slot can listen to.
+struct SourceSignals<'a> {
     raw_slots: &'a [f32; INSTRUMENT_SLOT_COUNT],
     slot_volume: &'a [f32; INSTRUMENT_SLOT_COUNT],
     bus_input: &'a [Vec<f32>; BUS_COUNT],
 }
 
-/// Resolves each Duck slot's source level for `frame`; buses past the configured ones are silent.
-fn resolve_bus_ducks(
+/// Resolves the signal each listening slot hears at `frame`; buses past the configured ones are
+/// silent.
+fn resolve_source_signals(
     context: &MixStageContext<'_>,
     frame: usize,
-    sources: &DuckSources<'_>,
-    duck_slots: &[[bool; BUS_SLOTS_PER_BUS]; BUS_COUNT],
+    signals: &SourceSignals<'_>,
+    fx_sources: &BusFxSources,
     buses: &mut [Option<MixStageBus<'_>>; BUS_COUNT],
 ) {
     let bus_snapshot: [f32; BUS_COUNT] = std::array::from_fn(|bus| {
         if bus < context.bus_count {
-            sources.bus_input[bus][frame]
+            signals.bus_input[bus][frame]
         } else {
             0.0
         }
@@ -358,15 +359,18 @@ fn resolve_bus_ducks(
     } else {
         context.bus_volume
     };
-    for (lane, ducks) in buses.iter_mut().zip(duck_slots).take(context.bus_count) {
+    for (lane, sources) in buses.iter_mut().zip(fx_sources).take(context.bus_count) {
         let Some(lane) = lane else {
             continue;
         };
-        for (slot, _) in ducks.iter().enumerate().filter(|(_, duck)| **duck) {
-            lane.scratch.resolved_duck[slot][frame] = resolve_duck_source(
-                lane.chain.slot_params[slot],
-                sources.raw_slots,
-                sources.slot_volume,
+        for (slot, source) in sources.iter().enumerate() {
+            let Some(source) = *source else {
+                continue;
+            };
+            lane.scratch.source_signal[slot][frame] = resolve_fx_source(
+                source,
+                signals.raw_slots,
+                signals.slot_volume,
                 &bus_snapshot,
                 bus_volume,
             );

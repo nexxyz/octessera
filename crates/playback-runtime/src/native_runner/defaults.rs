@@ -87,7 +87,7 @@ pub(super) fn fx_default_params(slot_type: &str) -> Value {
             params.insert(lock.into(), json!(true));
         }
     }
-    if slot_type == "duck" {
+    if realtime_engine::synth::fx_listens_to_source(slot_type) {
         params.insert("source".into(), json!("I1"));
         params.insert("sourceTap".into(), json!("pre"));
     }

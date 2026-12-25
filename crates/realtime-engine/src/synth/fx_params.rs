@@ -50,6 +50,16 @@ impl FxKind {
             _ => None,
         }
     }
+
+    /// Whether this FX hears another instrument or bus, picked by its Source and Source Tap.
+    pub(super) fn listens_to_source(self) -> bool {
+        matches!(self, Self::Duck)
+    }
+}
+
+/// `FxKind::listens_to_source` for a saved FX type name.
+pub fn fx_listens_to_source(kind: &str) -> bool {
+    FxKind::parse(kind).is_some_and(FxKind::listens_to_source)
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -66,13 +76,13 @@ pub(super) enum FilterLfoKind {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum DuckSource {
+pub(super) enum FxSource {
     Instrument(usize),
     Bus(usize),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum DuckSourceTap {
+pub(super) enum FxSourceTap {
     Pre,
     Post,
 }
@@ -154,8 +164,8 @@ pub(super) enum FxBusParams {
         depth: f32,
     },
     Duck {
-        source: DuckSource,
-        source_tap: DuckSourceTap,
+        source: FxSource,
+        source_tap: FxSourceTap,
         threshold: f32,
         amount: f32,
         attack_ms: f32,
@@ -198,6 +208,18 @@ pub(super) enum FxBusParams {
         warp_depth: f32,
         mix: f32,
     },
+}
+
+impl FxBusParams {
+    /// The Source and Source Tap of an FX that listens to one.
+    pub(super) fn source(&self) -> Option<(FxSource, FxSourceTap)> {
+        match *self {
+            Self::Duck {
+                source, source_tap, ..
+            } => Some((source, source_tap)),
+            _ => None,
+        }
+    }
 }
 
 pub(super) fn compile_fx_bus_params(cfg: &FxBusSlotConfig) -> FxBusParams {
@@ -247,8 +269,8 @@ pub(super) fn compile_fx_bus_params(cfg: &FxBusSlotConfig) -> FxBusParams {
             depth: ranged("depthPct", FxParamId::DepthPct),
         },
         FxKind::Duck => FxBusParams::Duck {
-            source: duck_source_from_config(cfg),
-            source_tap: duck_source_tap_from_config(cfg),
+            source: fx_source_from_config(cfg),
+            source_tap: fx_source_tap_from_config(cfg),
             threshold: ranged("threshold", FxParamId::Threshold),
             amount: ranged("amountPct", FxParamId::AmountPct),
             attack_ms: ranged("attackMs", FxParamId::AttackMs),
@@ -397,40 +419,40 @@ fn compiled_param_range(kind: FxKind, key: &str) -> Option<(f32, f32, f32)> {
     })
 }
 
-pub(super) fn parse_duck_source(source: &str) -> DuckSource {
+pub(super) fn parse_fx_source(source: &str) -> FxSource {
     if let Some(rest) = source.strip_prefix('B') {
         return rest
             .parse::<usize>()
             .ok()
             .and_then(|n| n.checked_sub(1))
-            .map(DuckSource::Bus)
-            .unwrap_or(DuckSource::Instrument(0));
+            .map(FxSource::Bus)
+            .unwrap_or(FxSource::Instrument(0));
     }
     source
         .strip_prefix('I')
         .and_then(|rest| rest.parse::<usize>().ok())
         .and_then(|n| n.checked_sub(1))
-        .map(DuckSource::Instrument)
-        .unwrap_or(DuckSource::Instrument(0))
+        .map(FxSource::Instrument)
+        .unwrap_or(FxSource::Instrument(0))
 }
 
-pub(super) fn duck_source_from_config(cfg: &FxBusSlotConfig) -> DuckSource {
+pub(super) fn fx_source_from_config(cfg: &FxBusSlotConfig) -> FxSource {
     let source = cfg
         .params()
         .and_then(|params| params.get("source"))
         .and_then(|value| value.as_str())
         .unwrap_or("I1");
-    parse_duck_source(source)
+    parse_fx_source(source)
 }
 
-pub(super) fn duck_source_tap_from_config(cfg: &FxBusSlotConfig) -> DuckSourceTap {
+pub(super) fn fx_source_tap_from_config(cfg: &FxBusSlotConfig) -> FxSourceTap {
     match cfg
         .params()
         .and_then(|params| params.get("sourceTap"))
         .and_then(|value| value.as_str())
     {
-        Some("post") => DuckSourceTap::Post,
-        _ => DuckSourceTap::Pre,
+        Some("post") => FxSourceTap::Post,
+        _ => FxSourceTap::Pre,
     }
 }
 

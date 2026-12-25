@@ -157,16 +157,6 @@ fn display_value_text(key: &str, raw: String) -> String {
             .map(|note_set| note_set.compact_label.to_string())
             .unwrap_or(raw);
     }
-    if key.ends_with(".duck.source") {
-        return raw;
-    }
-    if key.ends_with(".duck.sourceTap") {
-        return match raw.as_str() {
-            "pre" => "Pre".into(),
-            "post" => "Post".into(),
-            _ => raw,
-        };
-    }
     if let Some((fx_type, field)) = crate::native_runner::fx_param_specs::fx_slot_param_key(key) {
         return format_fx_slot_param(key, fx_type, field, raw);
     }

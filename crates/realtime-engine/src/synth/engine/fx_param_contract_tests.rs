@@ -1,7 +1,7 @@
 use crate::synth::fx_params::ClockSync;
 use super::super::super::fx_param::{apply_fx_param, FxParamId, FxParamMutation};
 use super::super::super::fx_params::{
-    DuckSource, DuckSourceTap, FilterLfoKind, FxBusParams, ModDelayKind,
+    FilterLfoKind, FxBusParams, FxSource, FxSourceTap, ModDelayKind,
 };
 
 #[test]
@@ -238,12 +238,12 @@ fn fx_param_bits(params: FxBusParams) -> FxParamBits {
             bits.sync = sync_bits(release_sync);
             bits.variant = 8;
             bits.integers[0] = match source {
-                DuckSource::Instrument(index) => index.wrapping_mul(2),
-                DuckSource::Bus(index) => index.wrapping_mul(2).wrapping_add(1),
+                FxSource::Instrument(index) => index.wrapping_mul(2),
+                FxSource::Bus(index) => index.wrapping_mul(2).wrapping_add(1),
             };
             bits.integers[1] = match source_tap {
-                DuckSourceTap::Pre => 0,
-                DuckSourceTap::Post => 1,
+                FxSourceTap::Pre => 0,
+                FxSourceTap::Post => 1,
             };
             bits.floats[0] = threshold.to_bits();
             bits.floats[1] = amount.to_bits();
@@ -406,8 +406,8 @@ fn representative_params() -> [FxBusParams; 15] {
             depth: 0.5,
         },
         FxBusParams::Duck {
-            source: DuckSource::Instrument(0),
-            source_tap: DuckSourceTap::Pre,
+            source: FxSource::Instrument(0),
+            source_tap: FxSourceTap::Pre,
             threshold: 0.5,
             amount: 0.5,
             attack_ms: 8.0,

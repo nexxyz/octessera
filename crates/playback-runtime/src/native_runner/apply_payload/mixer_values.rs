@@ -100,7 +100,7 @@ fn sanitized_fx_params(params: &Value, slot_type: &str) -> Value {
         )
     } else {
         let mut params = crate::delay_timing::strip_invalid_timing_metadata(slot_type, params);
-        if slot_type == "duck" {
+        if realtime_engine::synth::fx_listens_to_source(slot_type) {
             let Some(object) = params.as_object_mut() else {
                 return params;
             };

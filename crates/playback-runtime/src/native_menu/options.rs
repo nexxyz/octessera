@@ -39,7 +39,7 @@ pub(crate) fn is_valid_global_fx_slot_type(slot_type: &str) -> bool {
     GLOBAL_FX_SLOT_OPTIONS.contains(&slot_type)
 }
 
-pub(super) fn duck_source_options(bus_index: usize) -> Vec<String> {
+pub(super) fn fx_source_options(bus_index: usize) -> Vec<String> {
     let mut options: Vec<String> = (0..INSTRUMENT_COUNT)
         .map(|index| format!("I{}", index + 1))
         .collect();

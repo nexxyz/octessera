@@ -1,6 +1,6 @@
 use super::super::render_plan::{render_plan_fx_slot, RenderPlan, RenderPlanRoute};
 use super::*;
-use crate::synth::fx_params::{DuckSource, FxKind};
+use crate::synth::fx_params::{compile_fx_bus_params, FxKind, FxSource};
 use crate::synth::{
     default_synth_config, FxBusConfig, FxBusSlotConfig, InstrumentMixerConfig,
     InstrumentSlotConfig, MasterFxConfig, MixerConfig, SampleBankConfig, SampleBankParamId,
@@ -242,8 +242,8 @@ fn prepared_full_plan_duck_source_only_changes_once() {
     let retired = install_prepared_config(&mut engine, changed);
     assert_full_plan_change(&engine, &before, &retired);
     assert_eq!(
-        engine.render_plan.bus_fx_slots[0][0].duck_source,
-        Some(DuckSource::Bus(0))
+        engine.render_plan.bus_fx_slots[0][0].source,
+        Some(FxSource::Bus(0))
     );
 }
 
@@ -323,8 +323,11 @@ fn accepted_fx_kinds_have_structural_plan_mappings() {
     ] {
         assert!(crate::synth::validate_fx_type(kind).is_ok());
         let parsed = FxKind::parse(kind).expect("accepted FX kind parses");
-        let plan = render_plan_fx_slot(&FxBusSlotConfig::Kind(kind.into()));
+        let config = FxBusSlotConfig::Kind(kind.into());
+        let plan = render_plan_fx_slot(&config);
         assert_eq!(plan.kind, parsed);
+        let heard = compile_fx_bus_params(&config).source();
+        assert_eq!(plan.source, heard.map(|(source, _)| source), "{kind}");
     }
 }
 

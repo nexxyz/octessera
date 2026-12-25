@@ -64,7 +64,7 @@ pub use engine::{SourceWorkerLifecycle, SourceWorkerRuntime, SourceWorkerSetupEr
 pub use engine_event::EngineEvent;
 pub use fx::REVERB_COMB_LENGTHS;
 pub use fx_param::{FxParamId, FxParamMutation};
-pub use fx_params::{fx_param_saved_range, MOD_DELAY_MAX_MS};
+pub use fx_params::{fx_listens_to_source, fx_param_saved_range, MOD_DELAY_MAX_MS};
 pub use note_glide::{GlideConfig, GlideMode, GLIDE_TIME_MS_MAX};
 pub use param_path_validation::{
     validate_fm_param_path, validate_fx_type, validate_momentary_fx_type,

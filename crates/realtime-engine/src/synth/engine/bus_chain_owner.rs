@@ -32,7 +32,7 @@ pub(super) struct BusChainFrameOutput {
 }
 
 pub(super) struct BusChainBlockScratch {
-    pub(super) resolved_duck: [Vec<f32>; BUS_SLOTS_PER_BUS],
+    pub(super) source_signal: [Vec<f32>; BUS_SLOTS_PER_BUS],
     pub(super) mono_output: Vec<f32>,
     pub(super) auto_pan_pos: Vec<f32>,
     pub(super) active: Vec<bool>,
@@ -46,7 +46,7 @@ pub(super) struct BusChainBlockScratch {
 impl BusChainBlockScratch {
     pub(super) fn new() -> Self {
         Self {
-            resolved_duck: std::array::from_fn(|_| vec![0.0; super::BLOCK_SLOT_SCRATCH_FRAMES]),
+            source_signal: std::array::from_fn(|_| vec![0.0; super::BLOCK_SLOT_SCRATCH_FRAMES]),
             mono_output: vec![0.0; super::BLOCK_SLOT_SCRATCH_FRAMES],
             auto_pan_pos: vec![f32::NAN; super::BLOCK_SLOT_SCRATCH_FRAMES],
             active: vec![false; super::BLOCK_SLOT_SCRATCH_FRAMES],
@@ -62,7 +62,7 @@ impl BusChainBlockScratch {
         if frames > super::BLOCK_SLOT_SCRATCH_FRAMES {
             return false;
         }
-        for buffer in &mut self.resolved_duck {
+        for buffer in &mut self.source_signal {
             buffer[..frames].fill(0.0);
         }
         self.mono_output[..frames].fill(0.0);
@@ -195,7 +195,7 @@ impl BusChainOwner {
     fn process_frame(
         &mut self,
         input: f32,
-        resolved_duck: impl Fn(usize) -> f32,
+        source_signal: impl Fn(usize) -> f32,
         sample_rate: u32,
         spread: &mut f32,
     ) -> (f32, f32) {
@@ -215,7 +215,7 @@ impl BusChainOwner {
                 &mut self.slot_state[slot_index],
                 &self.synced[slot_index],
                 processed,
-                resolved_duck(slot_index),
+                source_signal(slot_index),
                 sample_rate,
             );
             match (&self.slot_params[slot_index], &self.slot_state[slot_index]) {
@@ -258,14 +258,14 @@ impl BusChainOwner {
     pub(super) fn process(
         &mut self,
         input: f32,
-        resolved_duck: &[f32; BUS_SLOTS_PER_BUS],
+        source_signal: &[f32; BUS_SLOTS_PER_BUS],
         sample_rate: u32,
     ) -> BusChainFrameOutput {
         let tempo = Beat::DEFAULT;
         self.follow_tempo(&tempo, sample_rate);
         let mut spread = 0.0;
         let (mono, auto_pan_pos) =
-            self.process_frame(input, |slot| resolved_duck[slot], sample_rate, &mut spread);
+            self.process_frame(input, |slot| source_signal[slot], sample_rate, &mut spread);
         BusChainFrameOutput {
             mono,
             auto_pan_pos: (!auto_pan_pos.is_nan()).then_some(auto_pan_pos),
@@ -298,13 +298,13 @@ impl BusChainOwner {
                 continue;
             }
             if let Some(start) = idle_from.take() {
-                self.advance_idle_ducks(&scratch.resolved_duck, start..frame, sample_rate);
+                self.advance_idle_ducks(&scratch.source_signal, start..frame, sample_rate);
             }
             scratch.executed = true;
             scratch.chain_ran[frame] = true;
             let (processed, auto_pan_pos) = self.process_frame(
                 input,
-                |slot| scratch.resolved_duck[slot][frame],
+                |slot| scratch.source_signal[slot][frame],
                 sample_rate,
                 &mut scratch.spread,
             );
@@ -317,7 +317,7 @@ impl BusChainOwner {
             scratch.active[frame] = self.is_active();
         }
         if let Some(start) = idle_from {
-            self.advance_idle_ducks(&scratch.resolved_duck, start..frames, sample_rate);
+            self.advance_idle_ducks(&scratch.source_signal, start..frames, sample_rate);
         }
         scratch.processed_prefix = frames;
         Ok(if scratch.executed { cost } else { 0 })

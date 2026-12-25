@@ -1,7 +1,7 @@
 use super::super::dsp_config::{BusIdleThreshold, DspRuntimeConfig};
 use super::super::fx::{fx_bus_state_from_params, process_fx_bus_slot, FxBusState};
 use super::super::fx_params::{
-    DuckSource, DuckSourceTap, FilterLfoKind, FxBusParams, FxKind, ModDelayKind,
+    FilterLfoKind, FxBusParams, FxKind, FxSource, FxSourceTap, ModDelayKind,
 };
 use super::super::types::{
     default_synth_config, FxBusConfig, FxBusSlotConfig, InstrumentMixerConfig,
@@ -111,8 +111,8 @@ fn every_persistent_fx_owner_path_is_bit_exact_to_the_slot_kernel() {
             depth: 1.0,
         },
         FxBusParams::Duck {
-            source: DuckSource::Bus(0),
-            source_tap: DuckSourceTap::Pre,
+            source: FxSource::Bus(0),
+            source_tap: FxSourceTap::Pre,
             threshold: 0.1,
             amount: 0.6,
             attack_ms: 5.0,
@@ -240,8 +240,8 @@ fn profiler_keeps_dynamic_bus_capacity_above_generated_product_shape() {
 #[test]
 fn duck_reads_pre_chain_inputs_independently_of_bus_processing_order() {
     let params = FxBusParams::Duck {
-        source: DuckSource::Bus(1),
-        source_tap: DuckSourceTap::Pre,
+        source: FxSource::Bus(1),
+        source_tap: FxSourceTap::Pre,
         threshold: 0.1,
         amount: 0.8,
         attack_ms: 1.0,

@@ -1,4 +1,4 @@
-use super::super::super::fx_params::{DuckSource, FxKind};
+use super::super::super::fx_params::FxSource;
 use super::super::super::types::{BUS_COUNT, BUS_SLOTS_PER_BUS, INSTRUMENT_SLOT_COUNT};
 use super::super::render_plan::{RenderPlan, RenderPlanRoute};
 
@@ -46,19 +46,16 @@ impl RoutingTreePlan {
         }
         for bus in 0..configured_bus_count {
             for slot in render_plan.bus_fx_slots[bus].iter().take(BUS_SLOTS_PER_BUS) {
-                if slot.kind != FxKind::Duck {
-                    continue;
-                }
-                let Some(source) = slot.duck_source else {
+                let Some(source) = slot.source else {
                     continue;
                 };
                 let source_node = match source {
-                    DuckSource::Instrument(instrument)
+                    FxSource::Instrument(instrument)
                         if instrument < INSTRUMENT_SLOT_COUNT && nodes.active[instrument] =>
                     {
                         instrument
                     }
-                    DuckSource::Bus(source_bus) if source_bus < configured_bus_count => {
+                    FxSource::Bus(source_bus) if source_bus < configured_bus_count => {
                         bus_node(source_bus)
                     }
                     _ => continue,

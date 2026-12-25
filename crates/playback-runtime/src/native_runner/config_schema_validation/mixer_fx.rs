@@ -6,6 +6,7 @@ use super::Value;
 use crate::native_runner::fx_param_specs::{fx_param_spec, FxParam};
 use crate::native_runner::timing_rows::{timing_group, TimingSection};
 use platform_core::{BUS_COUNT, INSTRUMENT_COUNT, PAN_POSITION_COUNT};
+use realtime_engine::synth::fx_listens_to_source;
 use serde_json::Map;
 
 pub(super) fn validate_mixer(runtime: &Map<String, Value>) -> Result<(), String> {
@@ -95,11 +96,11 @@ fn validate_fx_params(
     for (key, value) in params {
         let value_path = format!("{path}.{key}");
         if key == "source" {
-            if slot_type != "duck" || !valid_duck_source(value.as_str()) {
+            if !fx_listens_to_source(slot_type) || !valid_fx_source(value.as_str()) {
                 return Err(format!("{value_path} has an invalid source"));
             }
         } else if key == "sourceTap" {
-            if slot_type != "duck" {
+            if !fx_listens_to_source(slot_type) {
                 return Err(format!("{value_path} is not valid for {slot_type}"));
             }
             enum_value(value, &value_path, &["pre", "post"])?;
@@ -121,14 +122,15 @@ fn validate_fx_params(
 }
 
 pub fn is_valid_fx_string_param(fx_type: &str, key: &str, value: &str) -> bool {
-    match (fx_type, key) {
-        ("duck", "source") => valid_duck_source(Some(value)),
-        ("duck", "sourceTap") => matches!(value, "pre" | "post"),
-        _ => false,
-    }
+    fx_listens_to_source(fx_type)
+        && match key {
+            "source" => valid_fx_source(Some(value)),
+            "sourceTap" => matches!(value, "pre" | "post"),
+            _ => false,
+        }
 }
 
-fn valid_duck_source(source: Option<&str>) -> bool {
+fn valid_fx_source(source: Option<&str>) -> bool {
     let Some(source) = source else {
         return false;
     };

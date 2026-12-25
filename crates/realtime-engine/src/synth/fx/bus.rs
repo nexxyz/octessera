@@ -7,7 +7,7 @@ pub(in crate::synth) fn process_fx_bus_slot(
     state: &mut FxBusState,
     synced: &SyncedRates,
     input: f32,
-    resolved_duck_source: f32,
+    source_signal: f32,
     sample_rate: u32,
 ) -> f32 {
     match *params {
@@ -105,7 +105,7 @@ pub(in crate::synth) fn process_fx_bus_slot(
                 attack_ms,
                 release_ms: synced.time_ms,
             },
-            resolved_duck_source,
+            source_signal,
             sample_rate,
         ),
         FxBusParams::Saturator { drive, mix } => {

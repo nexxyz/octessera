@@ -1,7 +1,7 @@
 use super::super::dsp_config::BusIdleThreshold;
 use super::super::fx::{fx_bus_state_from_params, FxBusState, MasterFxState};
 use super::super::fx_param::FxParamId;
-use super::super::fx_params::{DuckSource, DuckSourceTap, FxBusParams};
+use super::super::fx_params::{FxBusParams, FxSource, FxSourceTap};
 use super::bus_chain_owner::{BusChainBlockScratch, BusChainSlot};
 use super::*;
 use crate::synth::fx_params::ClockSync;
@@ -29,7 +29,7 @@ fn run_block(
     input: f32,
     duck: f32,
 ) -> f32 {
-    scratch.resolved_duck[0][..BLOCK].fill(duck);
+    scratch.source_signal[0][..BLOCK].fill(duck);
     chain.follow_tempo(&crate::synth::tempo_clock::Beat::DEFAULT, RATE);
     chain
         .process_block(
@@ -77,8 +77,8 @@ fn a_bus_compressor_lets_go_when_its_bus_goes_idle() {
 #[test]
 fn a_duck_follows_its_sidechain_while_its_own_bus_is_idle() {
     let (mut chain, mut scratch) = one_slot_chain(FxBusParams::Duck {
-        source: DuckSource::Bus(1),
-        source_tap: DuckSourceTap::Pre,
+        source: FxSource::Bus(1),
+        source_tap: FxSourceTap::Pre,
         threshold: 0.1,
         amount: 1.0,
         attack_ms: 1.0,

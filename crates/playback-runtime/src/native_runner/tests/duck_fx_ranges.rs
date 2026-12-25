@@ -28,6 +28,16 @@ pub(crate) fn duck_defaults_use_pre_source_tap() {
 }
 
 #[test]
+pub(crate) fn only_fx_types_that_listen_to_a_source_default_to_one() {
+    for fx_type in crate::native_menu::FX_BUS_SLOT_OPTIONS {
+        let listens = realtime_engine::synth::fx_listens_to_source(fx_type);
+        let params = fx_default_params(fx_type);
+        assert_eq!(params.get("source") == Some(&json!("I1")), listens);
+        assert_eq!(params.get("sourceTap") == Some(&json!("pre")), listens);
+    }
+}
+
+#[test]
 pub(crate) fn duck_source_tap_schema_accepts_pre_post_and_omission() {
     let runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     let mut payload = duck_source_tap_payload(&runner);

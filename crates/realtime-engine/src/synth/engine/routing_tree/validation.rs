@@ -1,6 +1,5 @@
-use super::super::super::fx_params::{
-    DuckSource, FilterLfoKind, FxBusParams, FxKind, ModDelayKind,
-};
+use super::super::super::fx_param::ranged_fx_kind;
+use super::super::super::fx_params::FxSource;
 use super::super::super::types::{BUS_COUNT, BUS_SLOTS_PER_BUS, INSTRUMENT_SLOT_COUNT};
 use super::super::render_plan::RenderPlanRoute;
 use super::super::SynthEngine;
@@ -42,17 +41,14 @@ pub(super) fn valid_render_plan(engine: &SynthEngine, plan: &RoutingTreePlan) ->
         }
         for slot in 0..BUS_SLOTS_PER_BUS {
             let plan_slot = engine.render_plan.bus_fx_slots[bus][slot];
-            if !fx_slot_matches(
-                plan_slot.kind,
-                plan_slot.duck_source,
-                owner.slot_params[slot],
-            ) {
+            let params = &owner.slot_params[slot];
+            let source = params.source().map(|(source, _)| source);
+            if plan_slot.kind != ranged_fx_kind(params)
+                || plan_slot.source != source
+                || source
+                    .is_some_and(|source| !valid_fx_source(source, engine.bus_mix.chains.len()))
+            {
                 return false;
-            }
-            if let FxBusParams::Duck { source, .. } = owner.slot_params[slot] {
-                if !valid_duck_source(source, engine.bus_mix.chains.len()) {
-                    return false;
-                }
             }
         }
     }
@@ -94,68 +90,9 @@ fn valid_components(plan: &RoutingTreePlan) -> bool {
     true
 }
 
-fn valid_duck_source(source: DuckSource, bus_count: usize) -> bool {
+fn valid_fx_source(source: FxSource, bus_count: usize) -> bool {
     match source {
-        DuckSource::Instrument(index) => index < INSTRUMENT_SLOT_COUNT,
-        DuckSource::Bus(index) => index < bus_count,
-    }
-}
-
-fn fx_slot_matches(kind: FxKind, duck_source: Option<DuckSource>, params: FxBusParams) -> bool {
-    match (kind, duck_source, params) {
-        (FxKind::None, None, FxBusParams::None)
-        | (FxKind::Tremolo, None, FxBusParams::Tremolo { .. })
-        | (FxKind::Delay, None, FxBusParams::Delay { .. })
-        | (FxKind::Reverb, None, FxBusParams::Reverb { .. })
-        | (FxKind::Glitch, None, FxBusParams::Glitch { .. })
-        | (FxKind::AutoPan, None, FxBusParams::AutoPan { .. })
-        | (FxKind::Saturator, None, FxBusParams::Saturator { .. })
-        | (FxKind::Distortion, None, FxBusParams::Distortion { .. })
-        | (FxKind::Bitcrusher, None, FxBusParams::Bitcrusher { .. })
-        | (FxKind::Compressor, None, FxBusParams::Compressor { .. })
-        | (FxKind::Eq, None, FxBusParams::Eq { .. })
-        | (FxKind::Vinyl, None, FxBusParams::Vinyl { .. }) => true,
-        (
-            FxKind::Vibrato,
-            None,
-            FxBusParams::ModDelay {
-                kind: ModDelayKind::Vibrato,
-                ..
-            },
-        )
-        | (
-            FxKind::Chorus,
-            None,
-            FxBusParams::ModDelay {
-                kind: ModDelayKind::Chorus,
-                ..
-            },
-        )
-        | (
-            FxKind::Flanger,
-            None,
-            FxBusParams::ModDelay {
-                kind: ModDelayKind::Flanger,
-                ..
-            },
-        ) => true,
-        (
-            FxKind::FilterLfo,
-            None,
-            FxBusParams::FilterLfo {
-                kind: FilterLfoKind::FilterLfo,
-                ..
-            },
-        ) => true,
-        (
-            FxKind::Wah,
-            None,
-            FxBusParams::FilterLfo {
-                kind: FilterLfoKind::Wah,
-                ..
-            },
-        ) => true,
-        (FxKind::Duck, Some(expected), FxBusParams::Duck { source, .. }) => expected == source,
-        _ => false,
+        FxSource::Instrument(index) => index < INSTRUMENT_SLOT_COUNT,
+        FxSource::Bus(index) => index < bus_count,
     }
 }

@@ -1,5 +1,6 @@
 use super::super::render_plan::RenderPlan;
 use super::plan::{RoutingTreePlan, INVALID_COMPONENT_ID};
+use crate::synth::fx_params::FxKind;
 use crate::synth::test_allocator;
 use crate::synth::types::{
     default_synth_config, FxBusConfig, FxBusSlotConfig, InstrumentMixerConfig,
@@ -265,6 +266,20 @@ fn parameter_changes_do_not_change_the_plan_but_topology_changes_do() {
         RoutingTreePlan::from_render_plan(&base),
         routing_plan_from(&occupancy_changed)
     );
+}
+
+#[test]
+fn a_source_joins_its_bus_whatever_fx_listens_to_it() {
+    let ducked = render_plan(&duplicated_config());
+    let mut other_fx = ducked.clone();
+    let mut no_source = ducked.clone();
+    for bus in 0..ducked.bus_fx_slots.len() {
+        other_fx.bus_fx_slots[bus][0].kind = FxKind::Reverb;
+        no_source.bus_fx_slots[bus][0].source = None;
+    }
+    let plan = RoutingTreePlan::from_render_plan(&ducked);
+    assert_eq!(plan, RoutingTreePlan::from_render_plan(&other_fx));
+    assert_ne!(plan, RoutingTreePlan::from_render_plan(&no_source));
 }
 
 #[test]

@@ -117,8 +117,8 @@ fn every_whitelisted_fx_param_has_owned_clamping_and_compatibility() {
     assert_eq!(auto_pan_depth(&auto_pan), 1.0);
 
     let mut duck = FxBusParams::Duck {
-        source: super::super::super::fx_params::DuckSource::Instrument(0),
-        source_tap: super::super::super::fx_params::DuckSourceTap::Pre,
+        source: super::super::super::fx_params::FxSource::Instrument(0),
+        source_tap: super::super::super::fx_params::FxSourceTap::Pre,
         threshold: 0.5,
         amount: 0.5,
         attack_ms: 8.0,

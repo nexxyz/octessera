@@ -98,8 +98,8 @@ fn duck_reaches_the_amount_at_the_threshold_from_half_of_it() {
         (0.0, 0.01, 1.0),
     ] {
         let params = FxBusParams::Duck {
-            source: crate::synth::fx_params::DuckSource::Instrument(1),
-            source_tap: crate::synth::fx_params::DuckSourceTap::Pre,
+            source: crate::synth::fx_params::FxSource::Instrument(1),
+            source_tap: crate::synth::fx_params::FxSourceTap::Pre,
             threshold,
             amount,
             attack_ms: 1.0,

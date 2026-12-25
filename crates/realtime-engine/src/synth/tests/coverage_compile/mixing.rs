@@ -25,8 +25,8 @@ fn compiles_mixing_fx_params_with_expected_defaults_and_clamps() {
                 release_sync,
             } => {
                 assert_eq!((release_sync.mode, release_sync.lock), (0, false));
-                assert!(matches!(source, DuckSource::Bus(1)));
-                assert_eq!(source_tap, DuckSourceTap::Pre);
+                assert!(matches!(source, FxSource::Bus(1)));
+                assert_eq!(source_tap, FxSourceTap::Pre);
                 assert_close(threshold, threshold_value);
                 assert_close(amount, amount_value / 100.0);
                 assert_close(attack_ms, attack_value);
@@ -45,7 +45,7 @@ fn compiles_mixing_fx_params_with_expected_defaults_and_clamps() {
             ]),
         )),
         FxBusParams::Duck {
-            source_tap: DuckSourceTap::Pre,
+            source_tap: FxSourceTap::Pre,
             ..
         }
     ));
@@ -58,7 +58,7 @@ fn compiles_mixing_fx_params_with_expected_defaults_and_clamps() {
             ]),
         )),
         FxBusParams::Duck {
-            source_tap: DuckSourceTap::Post,
+            source_tap: FxSourceTap::Post,
             ..
         }
     ));
@@ -200,7 +200,7 @@ fn compiles_mixing_fx_params_with_expected_defaults_and_clamps() {
             BTreeMap::from([("source".to_string(), json!("wat"))]),
         )),
         FxBusParams::Duck {
-            source: DuckSource::Instrument(0),
+            source: FxSource::Instrument(0),
             ..
         }
     ));
@@ -211,15 +211,15 @@ fn compiles_mixing_fx_params_with_expected_defaults_and_clamps() {
 }
 
 #[test]
-fn duck_source_parser_preserves_existing_zero_and_malformed_fallbacks() {
+fn fx_source_parser_preserves_existing_zero_and_malformed_fallbacks() {
     for (source, expected) in [
-        ("I0", DuckSource::Instrument(0)),
-        ("I999", DuckSource::Instrument(998)),
-        ("B0", DuckSource::Instrument(0)),
-        ("B999", DuckSource::Bus(998)),
-        ("wat", DuckSource::Instrument(0)),
-        ("", DuckSource::Instrument(0)),
+        ("I0", FxSource::Instrument(0)),
+        ("I999", FxSource::Instrument(998)),
+        ("B0", FxSource::Instrument(0)),
+        ("B999", FxSource::Bus(998)),
+        ("wat", FxSource::Instrument(0)),
+        ("", FxSource::Instrument(0)),
     ] {
-        assert_eq!(parse_duck_source(source), expected, "source {source}");
+        assert_eq!(parse_fx_source(source), expected, "source {source}");
     }
 }

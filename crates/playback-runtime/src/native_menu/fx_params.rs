@@ -1,11 +1,11 @@
-use super::options::duck_source_options;
+use super::options::fx_source_options;
 use super::{
     bool_item, enum_item_from_strings, number_curve_for_key, number_item, NativeMenuItem,
     NativeMenuValue, NumberCurve,
 };
 use crate::native_runner::fx_param_specs::{fx_param_specs, FxParam};
 use crate::native_runner::timing_rows::{lock_value, timing_group, TimingGroup, TimingSection};
-use realtime_engine::synth::MOD_DELAY_MAX_MS;
+use realtime_engine::synth::{fx_listens_to_source, MOD_DELAY_MAX_MS};
 
 pub(super) fn fx_param_items(
     slot_type: &str,
@@ -13,8 +13,8 @@ pub(super) fn fx_param_items(
     params: &serde_json::Value,
     bus_index: Option<usize>,
 ) -> Vec<NativeMenuItem> {
-    let mut items = if slot_type == "duck" {
-        duck_source_items(prefix, params, bus_index)
+    let mut items = if fx_listens_to_source(slot_type) {
+        fx_source_items(prefix, params, bus_index)
     } else {
         Vec::new()
     };
@@ -94,12 +94,12 @@ fn mod_delay_depth_spec(slot_type: &str, params: &serde_json::Value, depth: &FxP
     }
 }
 
-fn duck_source_items(
+fn fx_source_items(
     prefix: &str,
     params: &serde_json::Value,
     bus_index: Option<usize>,
 ) -> Vec<NativeMenuItem> {
-    let options = duck_source_options(bus_index.unwrap_or(usize::MAX));
+    let options = fx_source_options(bus_index.unwrap_or(usize::MAX));
     vec![
         enum_item_from_strings(
             "Source",

@@ -40,7 +40,6 @@ mod control_tests;
 mod delay_clock_tests;
 #[cfg(test)]
 mod delay_glide_apply_tests;
-mod duck_source;
 mod dynamic_control;
 #[cfg(test)]
 mod dynamic_control_tests;
@@ -51,6 +50,7 @@ mod fm_render;
 mod fx_blend_bits_tests;
 #[cfg(test)]
 mod fx_param_glide_tests;
+mod fx_source;
 #[cfg(test)]
 mod glide_unison_tests;
 #[cfg(test)]

@@ -9,7 +9,11 @@ use realtime_engine::synth::REVERB_COMB_LENGTHS;
 /// number in the unit its key names.
 pub(super) fn format_fx_slot_param(key: &str, fx_type: &str, field: &str, raw: String) -> String {
     let Ok(value) = raw.parse::<i32>() else {
-        return raw;
+        return match (field, raw.as_str()) {
+            ("sourceTap", "pre") => "Pre".into(),
+            ("sourceTap", "post") => "Post".into(),
+            _ => raw,
+        };
     };
     timing_row_label(TimingSection::Fx, fx_type, field, i64::from(value))
         .map_or_else(|| format_fx_param_display(key, value), str::to_owned)

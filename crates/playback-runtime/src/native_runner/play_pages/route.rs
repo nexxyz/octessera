@@ -1,4 +1,4 @@
-use realtime_engine::synth::MixerRoute;
+use realtime_engine::synth::{fx_listens_to_source, MixerRoute};
 use serde_json::Value;
 
 use super::super::fx_timing_params::audio_params_for_fx;
@@ -7,7 +7,7 @@ use super::super::{NativeRunner, BUS_COUNT, GLOBAL_FX_SLOT_COUNT, GRID_WIDTH, IN
 use crate::protocol::RuntimeAudioCommand;
 
 const BYPASS_ROW: usize = 5;
-const DUCK_SOURCE_ROW: usize = 7;
+const FX_SOURCE_ROW: usize = 7;
 const BUS_SLOT_COUNT: usize = 3;
 
 /// Live-only FX overrides from the Route page; the saved config never changes.
@@ -32,23 +32,23 @@ impl NativeRunner {
             BYPASS_ROW if x < BUS_COUNT + GLOBAL_FX_SLOT_COUNT => {
                 self.toggle_global_fx_bypass(x - BUS_COUNT);
             }
-            DUCK_SOURCE_ROW if self.instrument_has_audio(x) => self.set_duck_source(x),
+            FX_SOURCE_ROW if self.instrument_has_audio(x) => self.set_fx_source(x),
             _ => {}
         }
     }
 
     pub(in crate::native_runner) fn apply_play_route_overlay(&self, leds: &mut [LedColor]) {
         self.dim_leds(leds, 4);
-        let duck_sources: Vec<Option<usize>> = self
-            .bus_duck_sources()
+        let fx_sources: Vec<Option<usize>> = self
+            .bus_fx_sources()
             .into_iter()
             .map(|(_, source)| source)
             .collect();
-        let shared_source = duck_sources
+        let shared_source = fx_sources
             .first()
             .copied()
             .flatten()
-            .filter(|first| duck_sources.iter().all(|source| *source == Some(*first)));
+            .filter(|first| fx_sources.iter().all(|source| *source == Some(*first)));
         for x in 0..INSTRUMENT_COUNT.min(GRID_WIDTH) {
             let audio = self.instrument_has_audio(x);
             let route = self.instruments.get(x).map(|slot| slot.route);
@@ -60,17 +60,17 @@ impl NativeRunner {
                 };
                 self.set_display_led(leds, x, y, color);
             }
-            let duck = if shared_source == Some(x) {
+            let color = if shared_source == Some(x) {
                 LedColor::RED
-            } else if duck_sources.contains(&Some(x)) {
+            } else if fx_sources.contains(&Some(x)) {
                 LedColor::RED.dim(3)
             } else if audio {
                 LedColor::RED.dim(8)
             } else {
                 LedColor::BLACK
             };
-            self.set_display_led(leds, x, DUCK_SOURCE_ROW, duck);
-            self.set_display_led(leds, x, DUCK_SOURCE_ROW - 1, LedColor::BLACK);
+            self.set_display_led(leds, x, FX_SOURCE_ROW, color);
+            self.set_display_led(leds, x, FX_SOURCE_ROW - 1, LedColor::BLACK);
         }
         let overrides = &self.play_live.fx_overrides;
         for bus in 0..BUS_COUNT {
@@ -219,45 +219,51 @@ impl NativeRunner {
         self.show_toast(format!("G{} FX {state}", slot + 1));
     }
 
-    /// Writes the instrument into the saved Source of every bus duck, through the menu edit path.
-    fn set_duck_source(&mut self, instrument: usize) {
-        let ducks = self.bus_duck_sources();
-        if ducks.is_empty() {
+    /// Writes the instrument into the saved Source of every bus FX that listens to one, through the
+    /// menu edit path.
+    fn set_fx_source(&mut self, instrument: usize) {
+        let sources = self.bus_fx_sources();
+        if sources.is_empty() {
             self.show_toast("No duck on any bus");
             return;
         }
-        if ducks.iter().all(|(_, source)| *source == Some(instrument)) {
+        let target = Some(instrument);
+        if sources.iter().all(|(_, source)| *source == target) {
             return;
         }
         let source = format!("I{}", instrument + 1);
-        for (key, _) in &ducks {
+        for (key, _) in &sources {
             self.menu.set_enum_value_for_key(key, &source);
             if !self.dispatch_play_menu_key(key) {
                 return;
             }
         }
-        let count = ducks.len();
+        let count = sources.len();
         let noun = if count == 1 { "duck" } else { "ducks" };
         self.show_toast(format!("Duck source: {source} ({count} {noun})"));
     }
 
-    /// The Source menu key of every bus duck, with its instrument index when the source is one.
-    fn bus_duck_sources(&self) -> Vec<(String, Option<usize>)> {
-        let mut ducks = Vec::new();
+    /// The Source menu key of every bus FX that listens to one, with its instrument index when the
+    /// source is one.
+    fn bus_fx_sources(&self) -> Vec<(String, Option<usize>)> {
+        let mut sources = Vec::new();
         for (bus_index, bus) in self.fx_buses.iter().enumerate() {
             for slot_index in 0..BUS_SLOT_COUNT {
                 let (fx_type, params) = bus.slot(slot_index).expect("three bus FX slots");
-                if fx_type != "duck" {
+                if !fx_listens_to_source(fx_type) {
                     continue;
                 }
                 let source = params.get("source").and_then(Value::as_str).unwrap_or("I1");
-                ducks.push((
-                    format!("mixer.buses.{bus_index}.slot{}.duck.source", slot_index + 1),
+                sources.push((
+                    format!(
+                        "mixer.buses.{bus_index}.slot{}.{fx_type}.source",
+                        slot_index + 1
+                    ),
                     instrument_source_index(source),
                 ));
             }
         }
-        ducks
+        sources
     }
 
     /// Internal instruments have Mixer rows and a route; `none` and MIDI slots have neither.

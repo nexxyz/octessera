@@ -3,9 +3,7 @@ use super::super::fx::{
     master_fx_state_matches_params, process_fx_bus_slot, process_master_fx_slot, FxBusState,
     MasterFxState,
 };
-use super::super::fx_params::{
-    DuckSource, DuckSourceTap, FilterLfoKind, FxBusParams, ModDelayKind,
-};
+use super::super::fx_params::{FilterLfoKind, FxBusParams, FxSource, FxSourceTap, ModDelayKind};
 use crate::synth::fx_params::ClockSync;
 
 #[test]
@@ -62,8 +60,8 @@ fn fx_state_factories_and_matchers_cover_supported_variants() {
             depth: 1.0,
         },
         FxBusParams::Duck {
-            source: DuckSource::Instrument(0),
-            source_tap: DuckSourceTap::Pre,
+            source: FxSource::Instrument(0),
+            source_tap: FxSourceTap::Pre,
             threshold: 0.1,
             amount: 0.5,
             attack_ms: 10.0,
@@ -234,8 +232,8 @@ fn process_fx_paths_stay_finite_across_bus_and_master_slots() {
             depth: 1.0,
         },
         FxBusParams::Duck {
-            source: DuckSource::Bus(0),
-            source_tap: DuckSourceTap::Pre,
+            source: FxSource::Bus(0),
+            source_tap: FxSourceTap::Pre,
             threshold: 0.1,
             amount: 0.6,
             attack_ms: 5.0,

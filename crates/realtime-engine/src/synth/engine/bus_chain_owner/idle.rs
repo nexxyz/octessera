@@ -7,7 +7,7 @@ use super::BusChainOwner;
 impl BusChainOwner {
     pub(super) fn advance_idle_ducks(
         &mut self,
-        resolved_duck: &[Vec<f32>; BUS_SLOTS_PER_BUS],
+        source_signal: &[Vec<f32>; BUS_SLOTS_PER_BUS],
         idle: std::ops::Range<usize>,
         sample_rate: u32,
     ) {
@@ -18,7 +18,7 @@ impl BusChainOwner {
             .copied()
         {
             if let FxBusParams::Duck { .. } = self.slot_params[slot] {
-                let peak = resolved_duck[slot][idle.clone()]
+                let peak = source_signal[slot][idle.clone()]
                     .iter()
                     .fold(0.0_f32, |peak, sample| peak.max(sample.abs()));
                 advance_idle_duck(

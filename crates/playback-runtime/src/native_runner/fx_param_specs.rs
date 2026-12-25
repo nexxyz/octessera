@@ -1,4 +1,5 @@
 use super::timing_rows::{timing_group, TimingSection};
+use realtime_engine::synth::fx_listens_to_source;
 
 /// One bus or master FX number parameter: its saved key, menu label, encoder range and
 /// step in menu units, menu units per saved unit, and the value shown when it is unsaved.
@@ -91,7 +92,8 @@ const fn filter_sweep(
 
 /// Each FX type's number parameters in menu row order. A timing group's Mode row shows above its
 /// first fixed row, and only the rows the mode picks show (see `timing_rows`); a note row holds an
-/// index into `LFO_PERIOD_OPTIONS`. Duck shows Source and Source Tap first.
+/// index into `LFO_PERIOD_OPTIONS`. An FX that listens to a source shows Source and Source Tap
+/// first.
 const FX_PARAMS: [(&str, &[FxParam]); 17] = [
     (
         "duck",
@@ -219,12 +221,12 @@ pub(crate) fn fx_field_param<'a>(fx_type: &str, field: &'a str) -> Option<&'a st
     field.strip_prefix(fx_type)?.strip_prefix('.')
 }
 
-/// Whether `fx_type` has a param `field`: a number row, a timing Mode or Phase Lock row, or Duck's
-/// Source rows.
+/// Whether `fx_type` has a param `field`: a number row, a timing Mode or Phase Lock row, or the
+/// Source rows of an FX that listens to one.
 pub(crate) fn fx_type_has_field(fx_type: &str, field: &str) -> bool {
     fx_param_spec(fx_type, field).is_some()
         || timing_group(TimingSection::Fx, fx_type, field).is_some()
-        || matches!((fx_type, field), ("duck", "source" | "sourceTap"))
+        || (matches!(field, "source" | "sourceTap") && fx_listens_to_source(fx_type))
 }
 
 /// The FX type and param a bus or master slot key names:
