@@ -297,8 +297,7 @@ impl NativeRunner {
 /// step later. A pattern's first step plays the grid shown at Play: scanned, its first column;
 /// not scanned, no change, so its first change lands on the next step as on any other layer.
 pub(super) fn primed_at_play(behavior: platform_core::NativeBehavior, scan_mode: ScanMode) -> bool {
-    behavior == platform_core::NativeBehavior::Looper
-        || behavior.is_pattern()
+    behavior.plays_a_downbeat()
         || scan_mode == ScanMode::Scanning
             && behavior.play_style() == platform_core::PlayStyle::GridSequencer
 }

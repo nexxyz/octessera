@@ -16,6 +16,24 @@ fn edit_length(runner: &mut NativeRunner, delta: i32) -> Vec<RunnerMessage> {
     messages
 }
 
+/// A loop whose length only its saved world holds, as in a shipped patch, shows it on its Length
+/// row.
+#[test]
+fn a_length_only_the_world_holds_shows_on_the_length_row() {
+    let mut runner = hold_looper(12);
+    runner.set_layer_behavior_config(0, Value::Null);
+    let key = "layers.0.build.looper.lengthSteps";
+    let item = runner.behavior_target_item_for_layer(0, key).unwrap();
+    assert!(
+        matches!(
+            item.value,
+            crate::native_menu::NativeMenuValue::Number { value: 12, .. }
+        ),
+        "{:?}",
+        item.value
+    );
+}
+
 /// A Length turn while a loop note sounds keeps the note and the loop's place.
 #[test]
 fn a_length_turn_keeps_the_sounding_loop_note() {

@@ -134,6 +134,7 @@ Unnamed threads have no `Builder::name`.
 - Core logic layer (`crates/platform-core`)
   - deterministic behavior execution, grid state, interpretation, mapping, transforms, and native layer engine logic
   - owns the typed 25-entry note-set registry, category tree metadata, canonical flat IDs, roots, intervals, and root-relative pitch-class expansion; unknown note-set IDs are not expanded
+  - answers what sets one behavior apart (`behaviors/behavior_config.rs`: does it strike each press, record presses, play a downbeat at Play, restart on a Rate resync, keep edits over a restart), so no shared core or runtime code asks which behavior it holds, other than `none`
   - generated platform capability constants from `resources/platform-capabilities.json`
   - checked-in generated display palette constants from `resources/display-palette.json`, copied into `OUT_DIR` by the `platform-core` build script, so runtime, Pi, and desktop adapters share color values without moving UI policy into the core
   - owns the fixed 8×8 logical row-major index and logical/display tile and index projection helpers; the lower-left world-space rule is pure native logic, not a runtime projection table

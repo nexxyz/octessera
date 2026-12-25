@@ -317,6 +317,23 @@ impl NativeBehaviorState {
         matches!(self, NativeBehaviorState::Sequencer(state) if state.levels_turn())
     }
 
+    /// `config` with what the running world keeps when it starts over with it: a pattern its place
+    /// in its cycle, which follows the transport, and its pressed edits, as
+    /// `restart_keeps_edits` says.
+    pub fn restart_config(&self, config: &Value) -> Value {
+        match self {
+            NativeBehaviorState::Pattern(state) => pattern_music::restart_config(state, config),
+            _ => config.clone(),
+        }
+    }
+
+    /// Whether the world holds edits pressed onto what it draws and keeps them when it starts over
+    /// with `config`.
+    pub fn restart_keeps_edits(&self, config: &Value) -> bool {
+        matches!(self, NativeBehaviorState::Pattern(state)
+            if pattern_music::restart_keeps_edits(state, config))
+    }
+
     /// Whether the running world can take `value`, fitted with `fit_setting`, for the settings
     /// row `key` without starting over; it changes nothing.
     pub fn takes_setting_in_place(&self, key: &str, value: &Value) -> bool {

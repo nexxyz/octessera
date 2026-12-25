@@ -202,6 +202,23 @@ pub(crate) fn set_setting(state: &mut PatternBehaviorState, key: &str, value: &V
     true
 }
 
+/// Pressed edits are made by hand, so new settings keep them, but a new Cycle moves where they
+/// repeat and clears them.
+pub(crate) fn restart_keeps_edits(state: &PatternBehaviorState, config: &Value) -> bool {
+    let cycle = config.get("cycleLength").and_then(Value::as_u64);
+    !state.edits.is_empty() && cycle.is_none_or(|cycle| cycle == u64::from(state.cycle_length))
+}
+
+pub(crate) fn restart_config(state: &PatternBehaviorState, config: &Value) -> Value {
+    let keeps_edits = restart_keeps_edits(state, config);
+    let mut config = config.as_object().cloned().unwrap_or_default();
+    config.insert("phase".into(), state.phase.into());
+    if keeps_edits {
+        config.insert("edits".into(), serde_json::json!(state.edits));
+    }
+    Value::Object(config)
+}
+
 pub fn pattern_render_model(state: &PatternBehaviorState) -> BehaviorRenderModel {
     BehaviorRenderModel {
         tiles: state.tiles.clone(),

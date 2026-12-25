@@ -200,7 +200,6 @@ pub(super) fn behavior_target_menu_item(
                     .get(&item.key)
                     .and_then(Value::as_i64)
                     .map(|value| value as i32)
-                    .or_else(|| behavior_state_number_default(&item.key, state))
                     .or_else(|| world_number_setting(state, &item.key))
                     .unwrap_or(item.min.unwrap_or(0)),
                 min: item.min.unwrap_or(0),
@@ -265,18 +264,6 @@ fn enum_target_menu_item(
         children: vec![],
         pick,
     })
-}
-
-fn behavior_state_number_default(
-    key: &str,
-    state: &platform_core::NativeBehaviorState,
-) -> Option<i32> {
-    match (key, state) {
-        ("lengthSteps", platform_core::NativeBehaviorState::Looper(state)) => {
-            Some(state.length_steps as i32)
-        }
-        _ => None,
-    }
 }
 
 fn world_number_setting(state: &platform_core::NativeBehaviorState, key: &str) -> Option<i32> {

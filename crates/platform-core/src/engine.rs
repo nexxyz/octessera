@@ -211,7 +211,7 @@ impl NativeLayerEngine {
         );
         self.unplayed_before = unplayed;
         self.tile_notes.forget_dark(&after.tiles);
-        if self.behavior != NativeBehavior::Looper {
+        if !self.behavior.strikes_each_press() {
             return Ok(Vec::new());
         }
         let mut offs = map_intents_to_musical_events(&offs, &self.mapping_config);
@@ -277,7 +277,7 @@ impl NativeLayerEngine {
                     &next,
                     &self.interpretation_profile,
                     stable,
-                    self.behavior == NativeBehavior::Looper,
+                    self.behavior.strikes_each_press(),
                     intents,
                 ),
                 None => intents,

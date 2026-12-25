@@ -105,12 +105,7 @@ impl NativeRunner {
             }
             if let Some(slot) = self.layers.get_mut(layer) {
                 slot.engine.set_interpretation_tick(0);
-                if matches!(
-                    slot.engine.state(),
-                    platform_core::NativeBehaviorState::Pattern(_)
-                        | platform_core::NativeBehaviorState::Looper(_)
-                        | platform_core::NativeBehaviorState::Sequencer(_)
-                ) {
+                if slot.engine.behavior().restarts_on_resync() {
                     slot.engine.restart_transport_phase();
                 }
             }

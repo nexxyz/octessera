@@ -57,7 +57,7 @@ pub(super) fn remember_unplayed(
 /// from). On such a tile the net change wins: the step's own event stays only where it plays
 /// that change, and a tile that ends where it started plays no On or Off; one lit throughout
 /// plays a Stable when the layer plays `stable` tiles, as a tile nobody pressed does. On a
-/// behavior that `restrikes` a tile it keeps lit (a Looper's recorded press), the step's own
+/// behavior that `restrikes` a tile it keeps lit (`strikes_each_press`), the step's own
 /// strike of a tile lit throughout plays too, as it does on any other step.
 pub(super) fn fold_unplayed_presses(
     unplayed: &GridSnapshot,

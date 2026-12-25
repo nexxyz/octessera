@@ -235,7 +235,7 @@ impl NativeRunner {
     }
 
     fn mark_grid_input_dirty(&mut self, layer: usize) {
-        if self.layers[layer].engine.behavior() == platform_core::NativeBehavior::Looper {
+        if self.layers[layer].engine.behavior().records_presses() {
             self.mark_fast_autosave_dirty();
         } else {
             self.mark_config_dirty();
