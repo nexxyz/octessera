@@ -162,6 +162,10 @@ impl NativeRunner {
         {
             return false;
         }
+        // A waiting menu shows its changes with the next frame, which is due like a scroll step.
+        if self.pending.menu.is_behind() {
+            return true;
+        }
         let menu = self.menu.selected_item_snapshot();
         if self.menu.state.editing
             && !menu

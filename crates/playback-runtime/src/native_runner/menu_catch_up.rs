@@ -106,6 +106,10 @@ impl WaitingMenu {
         self.changes.push(MenuChange::Rows(rows));
     }
 
+    pub(super) fn is_behind(&self) -> bool {
+        !self.changes.is_empty()
+    }
+
     /// Forgets the changes: a rebuilt menu shows them all.
     pub(super) fn clear(&mut self) {
         self.changes.clear();
@@ -119,10 +123,7 @@ impl NativeRunner {
         self.menu.root.closed.set(true);
         let result = self.with_flag(|pending| &mut pending.menu.waits, play);
         #[cfg(test)]
-        self.menu
-            .root
-            .closed
-            .set(!self.pending.menu.changes.is_empty());
+        self.menu.root.closed.set(self.pending.menu.is_behind());
         result
     }
 
@@ -150,7 +151,7 @@ impl NativeRunner {
         self.pending.menu.waits = false;
         #[cfg(test)]
         self.menu.root.closed.set(false);
-        if self.pending.menu.changes.is_empty() {
+        if !self.pending.menu.is_behind() {
             return;
         }
         for change in std::mem::take(&mut self.pending.menu.changes) {

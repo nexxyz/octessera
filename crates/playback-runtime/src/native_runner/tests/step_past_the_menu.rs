@@ -22,6 +22,16 @@ fn work(runner: &NativeRunner) -> (usize, usize) {
     (runner.menu.root.tree_searches(), runner.menu.rebuild_count)
 }
 
+/// Whether the wait for the next pulse, which the boards ask between steps, ends for a frame.
+fn next_frame_due(runner: &NativeRunner) -> bool {
+    let now = std::time::Instant::now();
+    let tick = std::time::Duration::from_millis(33);
+    runner.next_timed_display_snapshot_deadline_after(Some(now));
+    runner
+        .next_continuous_display_snapshot_deadline(now, tick)
+        .is_some()
+}
+
 /// Plays `play` with the menu behind it, then draws a frame; whether the menu had to catch up.
 fn play_and_draw(
     runner: &mut NativeRunner,
@@ -31,8 +41,10 @@ fn play_and_draw(
     runner.capture_display_scene().unwrap();
     let before = work(runner);
     play(runner);
-    assert_eq!(work(runner), before, "{what}");
     let behind = runner.menu.root.closed.get();
+    let frame_due = next_frame_due(runner);
+    assert!(frame_due || !behind, "{what}");
+    assert_eq!(work(runner), before, "{what}");
     runner.capture_display_scene().unwrap();
     behind
 }
@@ -117,6 +129,7 @@ fn scan(runner: &mut NativeRunner, link: &NativeLinkLayer) {
 }
 
 fn sweep(mut runner: NativeRunner, prefixes: &[&str], moved: &mut Moved) {
+    runner.skip_startup_splash();
     runner.rebuild_menu();
     let offered = offered(&runner);
     let link = runner.layers[0].link.clone();
