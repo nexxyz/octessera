@@ -198,9 +198,9 @@ fn sampler_kit_precedes_unchanged_sample_rows_with_or_without_velocity_levels() 
                 .map(|item| item.label.clone())
                 .collect::<Vec<_>>()
         };
-        let mut expected = vec!["Kit", "Sample Slot", "Edit", "Tile Tune", "Tile Fine"];
+        let mut expected = vec!["Kit", "Sample Slot", "Edit", "Pad Tune", "Pad Fine"];
         if enabled {
-            expected.push("Tile Level");
+            expected.push("Pad Level");
         }
         expected.extend([
             "Assign",

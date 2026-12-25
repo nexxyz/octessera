@@ -1395,7 +1395,7 @@ The grid is composed in this order; each step paints over the previous one.
      magenta (High), or gray (Base), the probability map's soft-to-strong ramp; tiles of other sample slots light dim gray.
    - Drum assignment: the selected voice's tiles are bright white, other assigned tiles dim white,
      empty tiles dark.
-   - MIDI Drum assignment: tiles with the current Note and Tile Vel are bright white, other
+   - MIDI Drum assignment: tiles whose pad has the current Note and Pad Vel are bright white, other
      stamped tiles dim white, empty tiles dark.
    - Probability map: black `0%`, green `low`, yellow `high`, magenta `100%`.
    - Delay Stamps (`Delay Stamps > Assign`): blue stamp 1, magenta stamp 2, yellow stamp 3, green

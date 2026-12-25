@@ -48,7 +48,7 @@ pub(crate) struct NativeInstrumentSlot {
     /// How long a One-Shot Synth, FM, Plucked or MIDI Inst. note holds.
     pub(crate) gate: crate::native_menu::NativeMenuNoteGate,
     pub(crate) sample_follow_pitch: bool,
-    /// The Tile Tune / Tile Fine / Tile Level rows: what Assign stamps next.
+    /// The Pad Tune / Pad Fine / Pad Level rows: what Assign stamps next.
     pub(crate) pad_stamp: NativePadStamp,
     pub(crate) midi_enabled: bool,
     pub(crate) midi_channel: u8,
@@ -56,8 +56,8 @@ pub(crate) struct NativeInstrumentSlot {
     pub(crate) midi_drum: super::midi_drum::NativeMidiDrum,
 }
 
-/// The values Assign stamps onto the pads it is pressed on: Tile Tune, Tile Fine and
-/// Tile Level. Working state for the menu, not saved; the stamped pads are.
+/// The values Assign stamps onto the pads it is pressed on: Pad Tune, Pad Fine and
+/// Pad Level. Working state for the menu, not saved; the stamped pads are.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub(crate) struct NativePadStamp {
     pub(crate) tune_semis: i8,

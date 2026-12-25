@@ -256,7 +256,7 @@ fn drum_base_vel_and_the_vel_levels_switch_follow_the_sampler_rule() {
     assert_eq!(velocities(&runner), [50, 50]);
 }
 
-/// With Vel Levels off, the Level rows hide its group and Tile Level, and Assign stamps no level.
+/// With Vel Levels off, the Level rows hide its group and Pad Level, and Assign stamps no level.
 #[test]
 fn a_drum_with_vel_levels_off_hides_its_level_rows_and_stamps_no_level() {
     let mut runner = drum_runner();

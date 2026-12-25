@@ -45,9 +45,9 @@ Shape
 │   │   ├── Kit (group)                          ← Default | Tight | Heavy | Boom | Lo-Fi | Electro | Brush | Hand Perc | Minimal | Toy Box
 │   │   ├── Voice: [V1: Kick .. V8: Rim]         ← names follow each voice's current Sound
 │   │   ├── Edit (group)                         ← Sound, Tune, Decay, Tone, Attack, Sweep Pitch, Sweep Time, Noise, Level of the selected voice
-│   │   ├── Tile Tune: [-24..24] st              ← stamp value
-│   │   ├── Tile Fine: [-100..100] cents         ← stamp value
-│   │   ├── Tile Level: [Base | High | Medium | Low]      ← stamp value; only while Vel Levels is on
+│   │   ├── Pad Tune: [-24..24] st              ← stamp value
+│   │   ├── Pad Fine: [-100..100] cents         ← stamp value
+│   │   ├── Pad Level: [Base | High | Medium | Low]      ← stamp value; only while Vel Levels is on
 │   │   ├── Assign (action)                      ← stamps voice + Tile values onto grid tiles
 │   │   ├── Preview (action)                     ← selected voice at its own Tune, no tile offset
 │   │   ├── Follow Transp.: [on | off]           ← default off
@@ -71,9 +71,9 @@ Shape
 │   │   │   ├── Loop Start: [0..99] %            ← default 0; only while Loop is not off
 │   │   │   ├── Loop End: [1..100] %             ← default 100; only while Loop is not off
 │   │   │   └── Loop Fade: [0..100] ms           ← default 10; only while Loop is forward
-│   │   ├── Tile Tune: [-24..24] st              ← stamp value
-│   │   ├── Tile Fine: [-100..100] cents         ← stamp value
-│   │   ├── Tile Level: [Base | High | Medium | Low]      ← stamp value; only while Vel Levels is on
+│   │   ├── Pad Tune: [-24..24] st              ← stamp value
+│   │   ├── Pad Fine: [-100..100] cents         ← stamp value
+│   │   ├── Pad Level: [Base | High | Medium | Low]      ← stamp value; only while Vel Levels is on
 │   │   ├── Assign (action)                      ← stamps sample slot + Tile values onto grid tiles
 │   │   ├── Tune: [-24..24] st                   ← slot-wide
 │   │   ├── Follow Transp.: [on | off]           ← default off
@@ -99,8 +99,8 @@ Shape
 │   │   ├── Gate: [Off, 10..2000] ms (time steps)          ← Gate Mode ms; default 100; Off is 0, one step below 10 ms
 │   │   ├── Gate Note: [1/32T..1/1]              ← Gate Mode note instead of Gate; default 1/16
 │   │   ├── Note: [0..127]                       ← stamp value, default 36; shows number, note name and GM drum name, e.g. `36 C2 Kick`
-│   │   ├── Tile Vel: [1..127]                   ← stamp value, default 100
-│   │   ├── Assign (action)                      ← stamps Note + Tile Vel onto grid tiles
+│   │   ├── Pad Vel: [1..127]                   ← stamp value, default 100
+│   │   ├── Assign (action)                      ← stamps Note + Pad Vel onto grid tiles
 │   │   └── Defaults (action)                    ← stamped tiles, Enabled and Channel stay
 │   ├── Mixer (group)                            ← internal types only (synth, sampler, fm, pluck, drum)
 │   │   ├── Route: [direct | B1 | B2 | B3 | B4]  default direct; stored as fx_bus_n
@@ -285,7 +285,7 @@ Shape
 
 ### Sampler
 
-- Row order: Kit, Sample Slot, Edit, Tile Tune, Tile Fine, Tile Level (only while Vel Levels is
+- Row order: Kit, Sample Slot, Edit, Pad Tune, Pad Fine, Pad Level (only while Vel Levels is
   on), Assign, Tune, Follow Transp., Follow Pitch, Filter, Level, Amp Env, Filter Env.
 - As Drum picks a Voice and edits it, Sample Slot picks a slot and Edit holds that slot's loaded
   sample, Browse, Start, Loop, Loop Start and Loop End (only while Loop is not off) and Loop Fade
@@ -343,14 +343,15 @@ Shape
 
 ### Tile stamps (Sampler and Drum)
 
-- The `Tile ...` rows are stamp values, not live sound settings. Assign copies Tile Tune
-  (`-24..24` st), Tile Fine (`-100..100` cents), and Tile Level (Base, High, Medium, Low) onto each
-  tile it stamps, together with the selected sample slot (Sampler) or voice (Drum). Stamps carry a
+- The `Pad ...` rows are stamp values, not live sound settings. Assign copies Pad Tune
+  (`-24..24` st), Pad Fine (`-100..100` cents), and Pad Level (Base, High, Medium, Low) onto the
+  pad of each grid tile you press (every tile plays its own pad, one to one), together with the
+  selected sample slot (Sampler) or voice (Drum). Stamps carry a
   level only while the slot's Vel Levels is on. With Vel Levels off, every tile plays as a Base
   tile; the High, Medium and Low its tiles carry stay saved and play again once it is back on.
 - Each instrument saves its stamp values with the patch as `instruments[i].tileStamp`, with
   `level: null` for Base. Loading a patch replaces them; a patch saved without them loads
-  Tile Tune 0, Tile Fine 0 and Base.
+  Pad Tune 0, Pad Fine 0 and Base.
 - Base-level tiles play Base Vel scaled by the trigger velocity (a Drum's Base Vel 127 passes the
   trigger velocity through). High/Medium/Low tiles play the Vel Levels velocities, scaled the same way.
 - Stamped values are offsets, so slot-wide Tune, Gain, Filter, velocity shaping, and their
@@ -358,7 +359,7 @@ Shape
 - Follow Transp. (default off) lets Play Transpose shift this instrument's tiles too (see
   [Transpose](play.md#transpose) for which layers transpose).
 - Follow Pitch (default off) plays each tile at the incoming Link note relative to C4 (MIDI 60); the
-  stamped Tile Tune/Fine then says how far to retune the sample so it sounds right at C4.
+  stamped Pad Tune/Fine then says how far to retune the sample so it sounds right at C4.
 - The combined tile pitch is clamped to ±48 semitones.
 - Note Off (`instruments.N.noteOff`, saved with the patch, default `ignore`) decides what a
   note-off from any source (a layer, Keys, Notes In, the Looper) does to a One-Shot note: `cut`
@@ -404,7 +405,7 @@ Instrument rows offered as modulation, XY, and Aux targets:
   hits and never ringing ones.
 - MIDI Drum: Enabled, Channel and Gate, like MIDI Inst.'s Enabled, Channel and Gate; a mapped
   Enabled or Channel change ends its held notes, as the menu edit does.
-- Sampler: every Sampler row except Loop Start, Loop End, Loop Fade and the `Tile ...` rows. Tune,
+- Sampler: every Sampler row except Loop Start, Loop End, Loop Fade and the `Pad ...` rows. Tune,
   Gain, Vel Sens and Filter Cutoff/Res move live; Base Velocity and the Vel Levels velocities apply
   to the next hits. Env Amount, Key Tracking and the Amp Env and Filter Env rows, mapped or edited,
   reach the engine as live parameters the next hits read, so a sounding hit keeps the attack,
@@ -415,7 +416,7 @@ Instrument rows offered as modulation, XY, and Aux targets:
   the engine as live parameters the next hits read, so sounding hits play on without a slot
   reload; outside Note Mode `hold` the engine still plays once whatever Loop says. A mapped Loop
   shows or hides that slot's loop rows.
-- No instrument offers its `Tile ...` stamp rows (MIDI Drum's Note and Tile Vel included), Sound,
+- No instrument offers its `Pad ...` stamp rows (MIDI Drum's Note and Pad Vel included), Sound,
   Gate Mode, Gate Note or Note Off as targets.
 - FM Index, Plucked Decay, and a Drum voice's Tone emit typed controls without reinitializing the
   slot.
@@ -453,7 +454,7 @@ Instrument rows offered as modulation, XY, and Aux targets:
 
 ### MIDI Drum assignment
 
-- MIDI Drum `Assign` stamps Note and Tile Vel with the same gestures and clear rule. The mode
+- MIDI Drum `Assign` stamps Note and Pad Vel with the same gestures and clear rule. The mode
   toasts `N36 v100: press tiles to assign`; a stamp toasts `N36 v100`, `row N36 v100` or
   `col N36 v100`, and a clear `Cleared`, `Cleared row` or `Cleared col`. Back exits.
 - When Link strikes a stamped tile (any note-on routed to the slot), the slot sends that tile's

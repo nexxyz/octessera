@@ -58,7 +58,7 @@ pub(super) fn midi_drum_group(config: &InstrumentMenuConfig<'_>, prefix: &str) -
                 1,
             ),
             number_item(
-                "Tile Vel",
+                "Pad Vel",
                 format!("{prefix}.midiDrum.tileVelocity"),
                 i32::from(drum.pad_velocity),
                 i32::from(MIDI_DRUM_VELOCITIES.0),

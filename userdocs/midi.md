@@ -155,7 +155,7 @@ trip over each other.
 
 A `MIDI Drum` slot works like a Drum kit whose sounds live in another box.
 Set **Note** (it shows the note and General MIDI drum name, like
-`38 D2 Snare`) and **Tile Vel**, click **Assign** and press tiles, with the
+`38 D2 Snare`) and **Pad Vel**, click **Assign** and press tiles, with the
 usual *Shift* row and *Shift* + *Fn* column tricks. *Back* finishes.
 
 A stamped tile sends its note and velocity on the slot's **Channel** (10, the

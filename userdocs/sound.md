@@ -268,16 +268,17 @@ start it fresh. Both ask first.
 
 ### Drum and Sampler tiles are stamps
 
-Drum and Sampler tiles play what's stamped onto them, not Link's pitch.
+A Drum or Sampler has a pad for every grid tile, one to one, and a tile plays
+what's stamped onto its pad, not Link's pitch.
 
 1. Pick the voice (Drum **Voice**) or sample (**Sample Slot**).
-2. Set **Tile Tune** (-24 to 24 semitones), **Tile Fine** (-100 to 100 cents)
-   and **Tile Level** (Base, High, Medium or Low).
+2. Set **Pad Tune** (-24 to 24 semitones), **Pad Fine** (-100 to 100 cents)
+   and **Pad Level** (Base, High, Medium or Low).
 3. Click **Assign** and press tiles. Each press copies those values onto the
-   tile, like a rubber stamp. *Shift* stamps the whole row, *Shift* + *Fn* the
+   tile's pad, like a rubber stamp. *Shift* stamps the whole row, *Shift* + *Fn* the
    whole column. **Back** finishes.
 
-Want a chromatic row? Stamp each tile with the next Tile Tune. Want a ghost
+Want a chromatic row? Stamp each tile with the next Pad Tune. Want a ghost
 note? Stamp it Low. High, Medium and Low tiles play at the **Level > Vel
 Levels** velocities (a new Sampler or Drum starts with **Vel Levels > Enabled**
 on; the factory patch's Sampler has it off); Base tiles play at **Base Vel**. Switch Vel Levels off and every tile
@@ -288,7 +289,7 @@ stays slot-wide, and loading a kit swaps the sounds but keeps your stamps.
 
 - **Follow Transp.** lets Play's Transpose page shift these tiles too. Off by
   default.
-- **Follow Pitch** makes the tiles play Link's note, measured from C4. Tile
+- **Follow Pitch** makes the tiles play Link's note, measured from C4. Pad
   Tune then says how far to nudge the sample so it sounds like a C4: stamp a
   bass hit with `-5` and it follows Link's melody from the G below. Drums can
   do it too, for tuned toms that wander with the tune.

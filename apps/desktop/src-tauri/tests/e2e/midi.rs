@@ -342,7 +342,7 @@ fn assert_drum_stamps_play(session: &HeadlessSession, from: usize, what: &str) {
         note_ons(log, DRUM_CHANNEL)
             .iter()
             .all(|message| message.bytes[2] == 100),
-        "{what}: stamps keep Tile Vel 100"
+        "{what}: stamps keep Pad Vel 100"
     );
     assert_fixed_length(session, log, DRUM_CHANNEL, what);
 }

@@ -211,7 +211,7 @@ pattern lives, and Link does the rest without any setting up:
 - **All at once, live:** put the layer's **Amount** or **Offset** on an Aux
   encoder and lean on it when the chorus comes.
 
-A Drum or Sampler also keeps its own **Tile Level**, so the hats can sit below
+A Drum or Sampler also keeps its own **Pad Level**, so the hats can sit below
 the kick whatever the layer is up to; see
 [Drum and Sampler tiles are stamps](sound.md#drum-and-sampler-tiles-are-stamps).
 

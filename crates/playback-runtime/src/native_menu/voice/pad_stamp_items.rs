@@ -1,7 +1,7 @@
 use super::{enum_item, number_item, InstrumentMenuConfig, NativeMenuItem};
 use crate::native_menu::PAD_STAMP_LEVELS;
 
-/// The `Tile ...` rows: the values Assign stamps onto the pads it is pressed on.
+/// The `Pad ...` rows: the values Assign stamps onto the pads it is pressed on.
 pub(super) fn pad_stamp_items(
     config: &InstrumentMenuConfig<'_>,
     prefix: &str,
@@ -10,7 +10,7 @@ pub(super) fn pad_stamp_items(
     let stamp = config.slot.pad_stamp.menu_value();
     let mut items = vec![
         number_item(
-            "Tile Tune",
+            "Pad Tune",
             format!("{prefix}.tile.tuneSemis"),
             i32::from(stamp.tune_semis),
             -24,
@@ -18,7 +18,7 @@ pub(super) fn pad_stamp_items(
             1,
         ),
         number_item(
-            "Tile Fine",
+            "Pad Fine",
             format!("{prefix}.tile.tuneCents"),
             i32::from(stamp.tune_cents),
             -100,
@@ -28,7 +28,7 @@ pub(super) fn pad_stamp_items(
     ];
     if with_level {
         items.push(enum_item(
-            "Tile Level",
+            "Pad Level",
             format!("{prefix}.tile.level"),
             PAD_STAMP_LEVELS.to_vec(),
             stamp.level_index.min(PAD_STAMP_LEVELS.len() - 1),

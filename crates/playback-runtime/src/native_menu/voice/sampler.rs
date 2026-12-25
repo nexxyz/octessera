@@ -186,7 +186,7 @@ pub(crate) fn sample_slot_playback_item(
     }
 }
 
-/// Gain, Vel Sens, Base Vel and the velocity levels Tile Level stamps.
+/// Gain, Vel Sens, Base Vel and the velocity levels Pad Level stamps.
 fn sample_level_group(
     config: &InstrumentMenuConfig<'_>,
     prefix: &str,

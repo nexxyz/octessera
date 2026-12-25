@@ -1,5 +1,5 @@
 //! Instrument setup through the menu: type change, kit load with its confirmation, voice edits
-//! and Tile Tune stamps, checked by the pitch of what actually sounds.
+//! and Pad Tune stamps, checked by the pitch of what actually sounds.
 use crate::support::{assert_clean_audio, builder, keep_audio, session};
 use octessera_desktop_lib::headless::HeadlessSession;
 use playback_runtime::scenario::button;
@@ -84,7 +84,7 @@ fn drum_set_up_from_the_menu_plays_its_stamped_tunes() {
     }
     take.open(&["Shape", "I5:", "Drum"]);
     for (row, tune) in [(0, 0), (1, 7)] {
-        take.set_number("Tile Tune", "instruments.4.tile.tuneSemis", tune);
+        take.set_number("Pad Tune", "instruments.4.tile.tuneSemis", tune);
         take.enter("Assign");
         take.tap_now(row * 4, row);
         take.input(button("button_a", true));
