@@ -130,8 +130,7 @@ impl NativeRunner {
     }
 
     /// The parts of `aux_target_context`, each as the prefix of the keys whose names read it and
-    /// its hash; the active behavior names keys of no layer, so its prefix is every key's. A
-    /// layer's Note Mapping Mode, which shows or hides its Vel Levels, names those too.
+    /// its hash; the active behavior names keys of no layer, so its prefix is every key's.
     pub(in crate::native_runner) fn aux_target_parts(&self) -> Vec<(String, u64)> {
         fn hash(part: impl Hash) -> u64 {
             let mut hasher = DefaultHasher::new();
@@ -139,7 +138,6 @@ impl NativeRunner {
             hasher.finish()
         }
         let layers = self.layers.iter().enumerate();
-        let levels = layers.clone();
         let buses = self.fx_buses.iter().enumerate();
         let instruments = self.instruments.iter().enumerate();
         [
@@ -148,13 +146,6 @@ impl NativeRunner {
         ]
         .into_iter()
         .chain(layers.map(|(index, layer)| (format!("layers.{index}."), hash(&layer.behavior_id))))
-        .chain(levels.map(|(index, layer)| {
-            let mode = layer.link.note_stamps.mode.wire_name();
-            (
-                format!("layers.{index}.link.pitch.velocityLevels."),
-                hash(mode),
-            )
-        }))
         .chain(buses.map(|(index, bus)| {
             let types: Vec<_> = bus.slots.iter().map(|slot| &slot.fx_type).collect();
             (format!("mixer.buses.{index}."), hash(types))

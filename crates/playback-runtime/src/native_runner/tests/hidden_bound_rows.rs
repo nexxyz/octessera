@@ -29,6 +29,7 @@ pub(super) const CONTEXTS: [&[(&str, &str)]; 6] = [
     &[
         ("layers.0.link.pitch.mode", "stamp"),
         ("mixer.buses.0.slot1.type", "delay"),
+        ("mixer.buses.0.slot2.type", "delay"),
         ("mixer.buses.0.slot1.delay.timeMode", "ms"),
         ("instruments.0.type", "sampler"),
         ("instruments.0.sample.velocityLevelsEnabled", "true"),
