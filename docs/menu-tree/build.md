@@ -258,6 +258,7 @@ A grid press flips its tile and keeps the flip as an edit on top of what the pat
 | orbit | Orbit: [0..100] | number, step 1 (default 55) |
 | orbit | Repel Mode: [off, always] | enum (default off) |
 | orbit | !Nudge Attractor | action |
+| orbit | *(tile intensity)* | the speed of the fastest particle on the tile; 96 where only the attractor is |
 | lava_lamp | Blob Count: [1..8] | number, step 1 (default 4) |
 | lava_lamp | Viscosity: [0..100] | number, step 1 (default 30) |
 | lava_lamp | Heat: [0..100] | number, step 1 (default 45) |

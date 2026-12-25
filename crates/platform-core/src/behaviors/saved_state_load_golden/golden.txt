@@ -313,37 +313,37 @@ lava_lamp x wrong kind: dacf00c7
 lava_lamp y: 0ccfce57
 lava_lamp y wrong kind: 04da39a2
 
-orbit base: 40364c7a
-orbit activeCount: 075865d8
-orbit activeCount wrong kind: 5f58e608
-orbit attractionPct: 1b719c58
-orbit attractionPct wrong kind: 5f58e608
-orbit attractorVx: ece30eaa
-orbit attractorVx wrong kind: 5f58e608
-orbit attractorVy: 9c1b3562
-orbit attractorVy wrong kind: 5f58e608
-orbit attractorX: 7d7ede75
-orbit attractorX wrong kind: bece4deb
-orbit attractorY: d2b9067b
-orbit attractorY wrong kind: 0cfefacd
-orbit mode: c842992b
-orbit mode wrong kind: 8283d783
-orbit orbitPct: 918644c2
-orbit orbitPct wrong kind: 5f58e608
-orbit particleCount: 95dae137
-orbit particleCount wrong kind: 5f58e608
-orbit repelMode: 2c2c18c2
-orbit repelMode wrong kind: 8283d783
-orbit triggerTypes: 8213cef2
-orbit triggerTypes wrong kind: d08953ca
-orbit vx: 782452a1
-orbit vx wrong kind: ceea8212
-orbit vy: 67656df3
-orbit vy wrong kind: 477e57cc
-orbit x: d5a6d778
-orbit x wrong kind: ef20598d
-orbit y: ab6ec495
-orbit y wrong kind: e9fc1f8e
+orbit base: a4682a36
+orbit activeCount: a3b50d85
+orbit activeCount wrong kind: af98095f
+orbit attractionPct: af2402a7
+orbit attractionPct wrong kind: af98095f
+orbit attractorVx: ff3f122e
+orbit attractorVx wrong kind: af98095f
+orbit attractorVy: c64a5fc5
+orbit attractorVy wrong kind: af98095f
+orbit attractorX: 016ebe8b
+orbit attractorX wrong kind: 3fef7dc8
+orbit attractorY: c5c95406
+orbit attractorY wrong kind: b148b606
+orbit mode: 38b0bad6
+orbit mode wrong kind: dd8b3c1c
+orbit orbitPct: d306d450
+orbit orbitPct wrong kind: af98095f
+orbit particleCount: 784e15d0
+orbit particleCount wrong kind: af98095f
+orbit repelMode: b37cb3e9
+orbit repelMode wrong kind: dd8b3c1c
+orbit triggerTypes: fb942c57
+orbit triggerTypes wrong kind: ba1e8a6b
+orbit vx: 6628290e
+orbit vx wrong kind: 2e3e272b
+orbit vy: 25a6188e
+orbit vy wrong kind: 4445a38e
+orbit x: ea2517c2
+orbit x wrong kind: 4c2f7fee
+orbit y: 03952146
+orbit y wrong kind: f1a52c36
 
 sand_ripples base: 1e5e997f
 sand_ripples crest: 90a0e5a9

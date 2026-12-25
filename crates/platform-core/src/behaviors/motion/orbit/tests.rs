@@ -153,3 +153,13 @@ fn the_start_ring_and_nudges_follow_the_seed() {
     assert_eq!(seeded_orbit(5), seeded_orbit(5));
     assert!((0..5).any(|seed| seeded_orbit(seed) != seeded_orbit(5)));
 }
+
+#[test]
+fn a_faster_particle_plays_louder() {
+    let state = OrbitState::restore(serde_json::json!({
+        "x": [16, 80], "y": [16, 80], "vx": [4, 12], "vy": [0, 0], "activeCount": 2, "particleCount": 2,
+    }))
+    .unwrap();
+    let model = OrbitState::render_model(&state);
+    assert_eq!([1, 5].map(|at| model.tile_intensity(at, at)), [58, 83]);
+}

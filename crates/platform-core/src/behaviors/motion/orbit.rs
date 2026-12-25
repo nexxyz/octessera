@@ -7,8 +7,8 @@ use crate::behaviors::native_impl::config_items::{action_item, enum_item, number
 use crate::behaviors::native_impl::grid_transitions::{trigger_types_from_tiles, PlayedTiles};
 use crate::behaviors::native_impl::state_codec::{array_items, capped_field, field, text_field};
 use crate::behaviors::particle_world::{
-    bounce_axis, count_to_grow, occupied_tiles, particle_axis, unplaced, world_tile, UNIT,
-    WORLD_MAX_X, WORLD_MAX_Y,
+    bounce_axis, count_to_grow, occupied_tiles, particle_axis, speed_intensities, unplaced,
+    world_tile, UNIT, WORLD_MAX_X, WORLD_MAX_Y,
 };
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
@@ -18,6 +18,8 @@ use serde_json::Value;
 
 const MAX_PARTICLES: usize = 16;
 const SPEED: i16 = 14;
+/// The speed that plays loudest, past the 20 a particle flung diagonally reaches, as most fly fast.
+const FULL_SPEED: f32 = 26.0;
 const REPEL: &[&str] = &["off", "always"];
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -72,7 +74,7 @@ impl BehaviorWorld for OrbitState {
     }
 
     fn on_input(mut state: OrbitState, input: DeviceInput, _: &mut BehaviorContext) -> OrbitState {
-        let lit_before = OrbitState::render_model(&state).tiles;
+        let lit_before = lit_tiles(&state);
         let prev = state.clone();
         let mut force = None;
         match input {
@@ -94,7 +96,7 @@ impl BehaviorWorld for OrbitState {
     }
 
     fn on_tick(mut state: OrbitState, _: &mut BehaviorContext) -> OrbitState {
-        let lit_start = OrbitState::render_model(&state).tiles;
+        let lit_start = lit_tiles(&state);
         let prev = state.clone();
         if let Some(count) = state.count_target.take() {
             set_particle_count(&mut state, count);
@@ -126,7 +128,7 @@ impl BehaviorWorld for OrbitState {
         reflect_attractor(&mut state);
         state.tick_counter = state.tick_counter.wrapping_add(1);
         state.trigger_types = triggers(&prev, &state, None);
-        let lit_next = OrbitState::render_model(&state).tiles;
+        let lit_next = lit_tiles(&state);
         state
             .played
             .pair(&mut state.trigger_types, &lit_start, &lit_next);
@@ -143,7 +145,12 @@ impl BehaviorWorld for OrbitState {
             },
             trigger_types: Some(state.trigger_types.clone()),
             tile_colors: None,
-            tile_intensities: None,
+            tile_intensities: Some(speed_intensities(
+                (&state.x, &state.y),
+                (&state.vx, &state.vy),
+                state.active_count,
+                FULL_SPEED,
+            )),
         }
     }
 
