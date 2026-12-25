@@ -13,6 +13,8 @@ const TILE_COUNT: usize = GRID_WIDTH * GRID_HEIGHT;
 pub(super) struct TileNotes {
     struck: [bool; TILE_COUNT],
     sounding: [u8; TILE_COUNT],
+    /// The channel and note a scan last played each tile at.
+    scanned: [Option<(u8, u8)>; TILE_COUNT],
 }
 
 impl TileNotes {
@@ -20,6 +22,7 @@ impl TileNotes {
         Self {
             struck: [false; TILE_COUNT],
             sounding: [0; TILE_COUNT],
+            scanned: [None; TILE_COUNT],
         }
     }
 
@@ -27,8 +30,8 @@ impl TileNotes {
         &self.struck
     }
 
-    /// Counts the notes `mapped` plays, in their order: a note-on adds one, except a Stable's,
-    /// which keeps a held tile at one; a note-off ends one. With `pair`, or for the note-off
+    /// Counts the notes `mapped` plays, in their order: a note-on adds one, except a Stable's or
+    /// one without `pair`, as a scan's, which keep a tile at one; a note-off ends one. With `pair`, or for the note-off
     /// `mapping` plays for a note-on at intensity 0, a note-off of a tile with no note sounding
     /// does not play.
     pub(super) fn note_played(
@@ -43,7 +46,7 @@ impl TileNotes {
             let silenced = || target_for_kind(intent.kind, mapping).action == TriggerAction::NoteOn;
             let count = &mut self.sounding[index(&intent)];
             match event {
-                MusicalEvent::NoteOn { .. } if intent.kind == TileTriggerKind::Stable => {
+                MusicalEvent::NoteOn { .. } if !pair || intent.kind == TileTriggerKind::Stable => {
                     *count = (*count).max(1)
                 }
                 MusicalEvent::NoteOn { .. } => *count = count.saturating_add(1),
@@ -58,11 +61,13 @@ impl TileNotes {
 
     /// Counts the notes `live_tiles` play, a press On and a release Off whatever `mapping`'s own
     /// targets do, and keeps only the tiles the runtime has to play: a press at intensity 0 on a
-    /// tile with no note sounding has none to end.
+    /// tile with no note sounding has none to end. On a layer that `scans` a press keeps a tile
+    /// the scan plays at one, as its release ends the key they share.
     pub(super) fn note_live(
         &mut self,
         live_tiles: &mut Vec<TileTriggerIntent>,
         mapping: &MappingConfig,
+        scans: bool,
     ) {
         live_tiles.retain(|tile| {
             let index = index(tile);
@@ -74,7 +79,7 @@ impl TileNotes {
             } else if stamps.is_some_and(|stamps| stamps.get(index).copied().flatten().is_none()) {
                 return true;
             } else if mapping.intensity.level(tile.intensity) > 0 {
-                *count = count.saturating_add(1);
+                *count = if scans { 1 } else { count.saturating_add(1) };
             } else if *count == 0 {
                 return false;
             } else {
@@ -90,6 +95,32 @@ impl TileNotes {
         for intent in offs {
             let count = &mut self.sounding[index(intent)];
             *count = count.saturating_sub(1);
+        }
+    }
+
+    /// Notes what a scan plays once its lanes settled which note each note-off ends: a note-off,
+    /// which comes from another tile of the lane than the note, ends the note of every tile the
+    /// scan played at its pitch.
+    pub(super) fn note_scanned(
+        &mut self,
+        events: &[MusicalEvent],
+        intents: &[Option<TileTriggerIntent>],
+    ) {
+        for (event, intent) in events.iter().zip(intents) {
+            match (event, intent) {
+                (MusicalEvent::NoteOn { channel, note, .. }, Some(intent)) => {
+                    self.sounding[index(intent)] = 1;
+                    self.scanned[index(intent)] = Some((*channel, *note));
+                }
+                (MusicalEvent::NoteOff { channel, note }, _) => {
+                    for (key, count) in self.scanned.iter_mut().zip(&mut self.sounding) {
+                        if *key == Some((*channel, *note)) {
+                            (*key, *count) = (None, 0);
+                        }
+                    }
+                }
+                _ => {}
+            }
         }
     }
 

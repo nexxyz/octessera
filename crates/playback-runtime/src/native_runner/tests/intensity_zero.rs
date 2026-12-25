@@ -307,3 +307,37 @@ fn a_silent_press_of_a_tile_let_go_while_unstamped_ends_no_other_tiles_note() {
         assert_silent_press_leaves_the_held_tile(&mut runner, &what);
     }
 }
+
+/// A scan plays a held tile's note at every lap and ends it with an Off of the next dark tile, so
+/// the tile let go has no note left, whatever the lanes and event rows.
+#[test]
+fn a_silent_press_of_a_tile_let_go_after_a_scan_ends_no_other_tiles_note() {
+    let (on, off, none) = (
+        TriggerAction::NoteOn,
+        TriggerAction::NoteOff,
+        TriggerAction::None,
+    );
+    for lanes in [ScanLanes::Poly, ScanLanes::Mono] {
+        for actions in [[on, none, off], [on, on, off], [on, none, none]] {
+            for held_through in [true, false] {
+                let what = format!("{lanes:?} {actions:?} held {held_through}");
+                let mut runner = keys_layers(true);
+                runner.layers[0].link.x.pitch_steps = 0;
+                runner.layers[0].link.scan_lanes = lanes;
+                set_actions(&mut runner, 0, actions);
+                scan_layer(&mut runner, 0);
+                runner.transport.transport = RuntimeTransportState::Playing;
+                let lap = 8 * runner.step_pulses_for_layer(0);
+                finger(&mut runner, 2, true);
+                internal_pulses(&mut runner, 2 * lap);
+                if !held_through {
+                    // Let go and tapped again.
+                    finger(&mut runner, 2, false);
+                    finger(&mut runner, 2, true);
+                }
+                finger(&mut runner, 2, false);
+                assert_silent_press_leaves_the_held_tile(&mut runner, &what);
+            }
+        }
+    }
+}

@@ -3,7 +3,7 @@ use super::held_keys::KeyEvent;
 use super::link_step_span::StepSpan;
 use super::modulation::tile_routing::event_channel;
 use super::modulation::{route_tile_events, shape_routed_velocities, RoutedMusicalEvents};
-use super::NativeRunner;
+use super::{NativeRunner, ScanMode};
 use platform_core::{MusicalEvent, TileTriggerIntent, WaitingOffs};
 
 pub(super) struct LinkRoutingInput<'a> {
@@ -126,6 +126,12 @@ impl NativeRunner {
                     (input, stamps)
                 }
             };
+        if let Some(layer) = self.layers.get_mut(layer_index) {
+            if layer.link.scan_mode == ScanMode::Scanning {
+                let engine = &mut layer.engine;
+                engine.note_scanned_events(&input.events, input.event_intents);
+            }
+        }
         let instruments = std::mem::take(&mut self.instruments);
         let layers = std::mem::take(&mut self.layers);
         let context = GroupRouting {

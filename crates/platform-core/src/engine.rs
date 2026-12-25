@@ -196,8 +196,10 @@ impl NativeLayerEngine {
         // A press at intensity 0 has played live even where the count keeps it from the
         // runtime, so no later step plays it again.
         let pressed = live_tiles.clone();
-        self.tile_notes.note_live(live_tiles, &self.mapping_config);
-        if self.interpretation_profile.scans() {
+        let scans = self.interpretation_profile.scans();
+        self.tile_notes
+            .note_live(live_tiles, &self.mapping_config, scans);
+        if scans {
             return Ok(Vec::new());
         }
         let (unplayed, offs) = unplayed_presses::remember_unplayed(
@@ -308,7 +310,7 @@ impl NativeLayerEngine {
         }
         self.tile_notes.note_unstamped_offs(&mapped.unstamped_offs);
         self.tile_notes
-            .note_live(&mut live_tiles, &self.mapping_config);
+            .note_live(&mut live_tiles, &self.mapping_config, scanning);
         self.tick = self.tick.saturating_add(1);
         Ok(NativeTickResult {
             events: mapped.events,
@@ -322,6 +324,15 @@ impl NativeLayerEngine {
 
     pub fn model(&self) -> Result<BehaviorRenderModel, String> {
         self.behavior.render_model(&self.state)
+    }
+
+    /// Counts the notes of a scan's step as its lanes play them: `events`, each with its intent.
+    pub fn note_scanned_events(
+        &mut self,
+        events: &[MusicalEvent],
+        intents: &[Option<TileTriggerIntent>],
+    ) {
+        self.tile_notes.note_scanned(events, intents);
     }
 
     pub fn set_mapping_config(&mut self, mapping_config: MappingConfig) {
