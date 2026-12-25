@@ -13,6 +13,7 @@ use super::link_arp_clock::{first_turn, is_due, turn_after, turn_length, ArpTime
 use super::link_arp_order::{shifted, Pattern, PatternNote};
 use super::link_arp_pool::{LinkArpState, PassNotes};
 use super::link_step_span::POSITIONS_PER_PULSE;
+use super::midi_drum::struck_slots;
 use super::modulation::tile_routing::{lane_controls, press_at_lanes};
 use super::modulation::RoutedMusicalEvents;
 use super::{ArpMode, NativeLinkArp, NativeRunner, RuntimeTransportState};
@@ -193,7 +194,7 @@ impl NativeRunner {
         now: Option<ArpTime>,
     ) -> Vec<KeyEvent> {
         let struck = self.struck_keys();
-        let struck_slots = self.struck_slots();
+        let struck_slots = struck_slots(&self.instruments);
         // Only a pool empty before what lands starts again; one emptied and filled at one instant,
         // as a Retrig window closing just as its key's next hit lands, keeps its place, even when
         // later hits land with that one.
@@ -438,25 +439,8 @@ impl NativeRunner {
 
     /// What the Arp strikes, never re-pitching it: a key on a struck slot.
     pub(super) fn struck_keys(&self) -> impl Fn(&KeyPress) -> bool + Copy {
-        let slots = self.struck_slots();
+        let slots = struck_slots(&self.instruments);
         move |press: &KeyPress| slots & 1 << press.slot != 0
-    }
-
-    /// The slots whose keys the Arp strikes, one bit each: a Drum, Sampler or MIDI Drum, or a
-    /// MIDI Inst. sending on a MIDI Drum's channel.
-    fn struck_slots(&self) -> u16 {
-        let channels = super::midi_drum::midi_drum_channels(&self.instruments);
-        self.instruments
-            .iter()
-            .take(INSTRUMENT_COUNT)
-            .enumerate()
-            .filter(|(_, instrument)| {
-                instrument.kind.plays_pads()
-                    || instrument
-                        .midi_output_channel()
-                        .is_some_and(|channel| channels & 1 << channel != 0)
-            })
-            .fold(0_u16, |slots, (slot, _)| slots | 1 << slot)
     }
 }
 
