@@ -230,3 +230,31 @@ fn a_tile_pressed_under_a_full_screen_signal_leaves_the_waiting_menu_alone() {
     assert!(behind);
     assert!(runner.shown_full_screen_signal().is_some());
 }
+
+#[test]
+fn an_intensity_slot_a_live_press_or_a_key_moves_leaves_the_menu_waiting() {
+    let mut runner = super::key_model::keys_layers(true);
+    runner.skip_startup_splash();
+    runner.test_set_midi_enabled(true);
+    runner.midi.notes_in = true;
+    runner.rebuild_menu();
+    runner.transport.transport = RuntimeTransportState::Playing;
+    runner.layers[0].param_mods.intensity[0] = offered(&runner).remove("instruments.1.type");
+    assert!(runner.layers[0].param_mods.intensity[0].is_some());
+    let press = HostMessage::DeviceInput {
+        input: json!({ "type": "grid_press", "x": 2, "y": 3 }),
+        request_snapshot: Some(false),
+    };
+    let key = HostMessage::MidiNote {
+        channel: 0,
+        note: 60,
+        velocity: 1,
+    };
+    for (what, message) in [("a live press", press), ("a Notes In key", key)] {
+        let behind = play_and_draw(&mut runner, what, |runner| {
+            runner.send_music_first(message).unwrap();
+        });
+        assert!(behind, "{what}");
+        assert_eq!(stale_rows(&runner), Vec::<String>::new(), "{what}");
+    }
+}

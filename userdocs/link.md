@@ -184,7 +184,8 @@ Looper remembers it.
   the hard tiles get brighter too, or keyboard velocity opens the filter.
 - **Slot 1** and **Slot 2** let intensity drive any mappable parameter, each
   with its own **Invert**, like the X and Y Slots. They follow the loudest tile
-  of each step, so the accent gets the filter sweep.
+  of each step, so the accent gets the filter sweep. A key on your MIDI keyboard
+  moves them too, by how hard you hit it; play a chord and the last key to land wins.
 
 Turn Offset far enough down and a tile's intensity hits 0. That works the way
 MIDI does it: a note-on at velocity 0 is a note-off, so the tile plays nothing,

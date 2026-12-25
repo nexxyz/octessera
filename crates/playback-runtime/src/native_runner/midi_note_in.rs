@@ -61,19 +61,25 @@ impl NativeRunner {
             .copied()
             .unwrap_or(false);
         // As a key-up, a key its layer's Intensity plays at 0 lets up its own note and plays none.
-        let silent = note.velocity == 0
-            || self
-                .layers
-                .get(layer)
-                .is_some_and(|layer| layer.link.intensity.level(note.velocity) == 0);
+        let level = self.layers.get(layer).map_or(note.velocity, |layer| {
+            layer.link.intensity.level(note.velocity)
+        });
+        let silent = note.velocity == 0 || level == 0;
         let mut routed = if silent && sustained {
             self.sustain_keyboard_note(note.channel, note.note)
         } else {
             self.let_up_keyboard_note(note.channel, note.note)
         };
+        let mut messages = Vec::with_capacity(4);
+        let mut moved_slots = false;
         if !silent && plays {
             match self.play_keyboard_note(note) {
-                Ok(played) => routed.extend(played),
+                Ok(Some(played)) => {
+                    routed.extend(played);
+                    // As at a live press, the key's modulation lands after its notes.
+                    moved_slots = self.apply_key_intensity(layer, level);
+                }
+                Ok(None) => {}
                 Err(error) => {
                     self.sound_keys(&mut routed);
                     self.pending_note_offs.extend(routed);
@@ -82,7 +88,10 @@ impl NativeRunner {
             }
         }
         self.sound_keys(&mut routed);
-        let mut messages = Vec::with_capacity(4);
+        if moved_slots {
+            self.append_music_first_audio_commands(&mut messages);
+            self.append_pending_transpose_note_offs(&mut messages);
+        }
         if !routed.is_empty() {
             let now = self.display.transients.now();
             self.display.transients.trigger_event_dot(now);
@@ -116,7 +125,11 @@ impl NativeRunner {
 
     /// Puts the key down on its layer's Live Inst: held until its key-up on a Hold slot or a
     /// MIDI Drum, otherwise played like a One-Shot Link note (its Gate, or the whole sample).
-    fn play_keyboard_note(&mut self, note: MidiNote) -> Result<RoutedMusicalEvents, String> {
+    /// None when its layer plays nothing for the key.
+    fn play_keyboard_note(
+        &mut self,
+        note: MidiNote,
+    ) -> Result<Option<RoutedMusicalEvents>, String> {
         let layer = usize::from(note.channel);
         let offset = if self.midi.notes_in_transpose {
             self.play_transpose_offset_for_layer(layer)
@@ -142,7 +155,7 @@ impl NativeRunner {
         });
         // A key its layer plays nothing for is not recorded either.
         let Some((slot, kind, sound, stamped_tile, cuts)) = sounding else {
-            return Ok(RoutedMusicalEvents::default());
+            return Ok(None);
         };
         // Another layer takes its Link at its own steps; a key takes it now, and a drain waiting
         // for the layer's step lands first, as at a grid press, so it ends the keys before this
@@ -213,7 +226,7 @@ impl NativeRunner {
         let stamp = tile.and_then(|tile| link.delay_stamp_tiles.get(tile).copied());
         let finger = (LiveFinger::Note(note.note), stamp.unwrap_or(0));
         played.extend(self.hold_live_key(layer, finger, down, vec![release], span));
-        Ok(played)
+        Ok(Some(played))
     }
 
     /// A Notes In key's `press`, played at `velocity`, struck again at an Arp turn: under

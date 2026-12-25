@@ -201,7 +201,7 @@ fn every_path_of_a_tile_plays_its_intensity_through_amount_and_offset() {
 }
 
 /// A Notes In key, whose velocity 0 is its key-up, live and in its layer's Arp, on Keys and on a
-/// Sequencer alike; it has no tile, so it moves no Slot.
+/// Sequencer alike; it has no tile, so it moves no X or Y Slot.
 #[test]
 fn a_notes_in_key_plays_its_velocity_through_amount_and_offset() {
     for (key, amount, offset, velocity) in CASES.into_iter().filter(|case| case.0 > 0) {
@@ -220,13 +220,45 @@ fn a_notes_in_key_plays_its_velocity_through_amount_and_offset() {
             runner.layers[0].link.arp.mode = arp;
             scale(&mut runner, amount, offset);
             bind_slot(&mut runner);
+            let mods = &mut runner.layers[0].param_mods;
+            for (slots, instrument) in [(&mut mods.x, 1), (&mut mods.y, 2)] {
+                let mut binding = volume_binding();
+                binding.key = binding.key.replace(".0.", &format!(".{instrument}."));
+                slots[0] = Some(binding);
+            }
+            runner.instruments[1].volume = UNMOVED;
+            runner.instruments[2].volume = UNMOVED;
             let mut notes = played(&send_note(&mut runner, [0x90, 60, key]));
             notes.extend(steps(&mut runner, 8));
             let what = format!("{name} at {key}, {amount} %, {offset}");
             assert_plays(&notes, least, velocity, &what);
-            assert_eq!(runner.instruments[0].volume, UNMOVED, "{what}: the Slot");
+            let volumes = [0, 1, 2].map(|slot| runner.instruments[slot].volume);
+            let moved = [slot_volume(velocity), UNMOVED, UNMOVED];
+            assert_eq!(volumes, moved, "{what}: the Slots");
         }
     }
+}
+
+/// The keys of a chord come one by one, so its last one sets the Slot; a key let up and a key its
+/// layer plays nothing for leave it.
+#[test]
+fn the_last_key_down_that_plays_sets_the_intensity_slot() {
+    let mut runner = keys_layers(true);
+    runner.test_set_midi_enabled(true);
+    runner.midi.notes_in = true;
+    bind_slot(&mut runner);
+    for (note, velocity) in [(60, 127), (64, 40), (67, 80)] {
+        assert_eq!(
+            played(&send_note(&mut runner, [0x90, note, velocity])),
+            [velocity]
+        );
+        assert_eq!(runner.instruments[0].volume, slot_volume(Some(velocity)));
+    }
+    send_note(&mut runner, [0x80, 67, 0]);
+    assert_eq!(runner.instruments[0].volume, slot_volume(Some(80)));
+    runner.instruments[0].kind = InstrumentType::None;
+    assert!(played(&send_note(&mut runner, [0x90, 62, 20])).is_empty());
+    assert_eq!(runner.instruments[0].volume, slot_volume(Some(80)));
 }
 
 /// A key an overdubbing Looper records and lets up on the next step.

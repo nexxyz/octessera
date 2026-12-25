@@ -385,8 +385,9 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   from the tile's position (0 at the bottom of the target's range, 127 at the top, `Invert`
   flips it). Where the X/Y Slots follow the step's last event, the Intensity Slots follow its
   loudest, so an accented step wins; they have no grid overlay. Like the X/Y Slots
-  they move only when a tile starts a note, on a step or a live press; a Notes In key, which has
-  no tile, moves none.
+  they move only when a note starts, on a step or a live press. A Notes In key that starts one
+  moves them too, by the level it plays at after `Amount` and `Offset`, and leaves the X/Y Slots,
+  as it has no tile. The keys of a chord come one by one, so its last one sets the Slot.
 
 ## LFOs
 

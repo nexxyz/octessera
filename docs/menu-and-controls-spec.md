@@ -2180,9 +2180,10 @@ velocity, so Play Transpose (with In Transp.), Intensity, Vel Curve and Vel Scal
 same way.
 A Notes In key's own velocity is its intensity, on every slot, a Notes Thru forward included: the
 layer's Intensity Amount, Offset and lanes take it through steps 1 and 2 (no X/Y lane, as it has no
-tile), its Intensity Filter Cutoff, Filter Res and Bend lanes send with it, a pad level still
-scales it, and Vel Curve and Vel Scale shape it last; a key the layer's Intensity plays at 0 is a
-key-up, as a MIDI note-on at velocity 0: it lets up that key's note if it sounds (held on by the
+tile), its Intensity Filter Cutoff, Filter Res and Bend lanes send with it, a key that starts a
+note moves the layer's Intensity Slots after it (the last key of a chord sets them) and never its
+X/Y Slots, a pad level still scales it, and Vel Curve and Vel Scale shape it last; a key
+the layer's Intensity plays at 0 is a key-up, as a MIDI note-on at velocity 0: it lets up that key's note if it sounds (held on by the
 sustain pedal while that is down) and plays and records nothing. A live press at 0 likewise plays
 its tile's note-off only while that tile has a note sounding, on a scanning layer too, so it never
 ends another tile's note or a held key of the same pitch, and no later step plays the press. With the default Intensity and no stamp level, lane, pad level or Vel

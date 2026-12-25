@@ -16,6 +16,7 @@ use super::fx_param_specs::fx_field_param;
 use super::link_fields::apply_link_binding_value;
 use super::menu_catch_up::StaleRows;
 use super::timing_rows::{timing_group, TimingSection};
+use super::NativeLayer;
 use super::{NativeParamBinding, NativeRunner, Value, GRID_HEIGHT, GRID_WIDTH};
 use platform_core::TileTriggerIntent;
 
@@ -28,7 +29,6 @@ impl NativeRunner {
         intents: &[TileTriggerIntent],
         layer_index: usize,
     ) {
-        let mut source_changed = false;
         // X and Y follow the step's last struck event, Intensity its loudest, so an accent wins
         // the step; with none struck, both take its last event.
         let mut struck = None;
@@ -44,58 +44,78 @@ impl NativeRunner {
         }
         let intent = struck.or_else(|| intents.last());
         let loudest = loudest.or_else(|| intent.map(|intent| intent.intensity));
-        if let Some(param_mods) = self
-            .layers
-            .get(layer_index)
-            .map(|layer| layer.param_mods.clone())
-        {
-            for (axis, bindings, size, coordinate) in [
-                (
-                    ModulationAxis::X,
-                    param_mods.x,
-                    GRID_WIDTH,
-                    intent.map(|value| value.x),
-                ),
-                (
-                    ModulationAxis::Y,
-                    param_mods.y,
-                    GRID_HEIGHT,
-                    intent.map(|value| value.y),
-                ),
-                (
-                    ModulationAxis::Intensity,
-                    param_mods.intensity,
-                    128,
-                    loudest.map(usize::from),
-                ),
-            ] {
-                for (slot, binding) in bindings.into_iter().enumerate() {
-                    let source = ModulationSourceId::layer_axis(layer_index, axis, slot)
-                        .expect("validated layer modulation source");
-                    let Some(binding) = binding else {
-                        source_changed |= self.clear_runtime_source_input(source);
-                        continue;
-                    };
-                    let Some(coordinate) = coordinate else {
-                        continue;
-                    };
-                    let normalized = f64::from(axis_norm(coordinate, size, binding.invert));
-                    // A manual edit keeps the key until the axis moves to another coordinate.
-                    if self
-                        .modulation_process
-                        .yielded_at(source, &binding.key, normalized)
-                    {
-                        continue;
-                    }
-                    source_changed |=
-                        self.set_runtime_source_input(source, binding.clone(), normalized);
-                }
-            }
+        let mut moved = false;
+        for (axis, coordinate) in [
+            (ModulationAxis::X, intent.map(|intent| intent.x)),
+            (ModulationAxis::Y, intent.map(|intent| intent.y)),
+            (ModulationAxis::Intensity, loudest.map(usize::from)),
+        ] {
+            moved |= self.move_layer_slots(layer_index, axis, coordinate);
         }
-        if source_changed {
-            if let Err(error) = self.process_dirty_modulation_step(true) {
-                self.show_modulation_unavailable(&error);
+        if moved {
+            self.apply_moved_sources();
+        }
+    }
+
+    /// Lands a Notes In key's `level` on its layer's Intensity Slots, as a live press's; the X and
+    /// Y Slots stay where they are, since a key has no tile. False when the layer has none bound.
+    pub(super) fn apply_key_intensity(&mut self, layer_index: usize, level: u8) -> bool {
+        let axis = ModulationAxis::Intensity;
+        let bound = |layer: &NativeLayer| layer.param_mods.slots(axis).iter().any(Option::is_some);
+        if !self.layers.get(layer_index).is_some_and(bound) {
+            return false;
+        }
+        self.transport.step_modulation = true;
+        if self.move_layer_slots(layer_index, axis, Some(usize::from(level))) {
+            self.apply_moved_sources();
+        }
+        self.transport.step_modulation = false;
+        true
+    }
+
+    /// Moves the layer's two slots of `axis` to `coordinate`; whether a source changed.
+    fn move_layer_slots(
+        &mut self,
+        layer_index: usize,
+        axis: ModulationAxis,
+        coordinate: Option<usize>,
+    ) -> bool {
+        let Some(layer) = self.layers.get(layer_index) else {
+            return false;
+        };
+        let bindings = layer.param_mods.slots(axis).to_vec();
+        let size = match axis {
+            ModulationAxis::X => GRID_WIDTH,
+            ModulationAxis::Y => GRID_HEIGHT,
+            ModulationAxis::Intensity => 128,
+        };
+        let mut moved = false;
+        for (slot, binding) in bindings.into_iter().enumerate() {
+            let source = ModulationSourceId::layer_axis(layer_index, axis, slot)
+                .expect("validated layer modulation source");
+            let Some(binding) = binding else {
+                moved |= self.clear_runtime_source_input(source);
+                continue;
+            };
+            let Some(coordinate) = coordinate else {
+                continue;
+            };
+            let normalized = f64::from(axis_norm(coordinate, size, binding.invert));
+            // A manual edit keeps the key until the axis moves to another coordinate.
+            if self
+                .modulation_process
+                .yielded_at(source, &binding.key, normalized)
+            {
+                continue;
             }
+            moved |= self.set_runtime_source_input(source, binding, normalized);
+        }
+        moved
+    }
+
+    fn apply_moved_sources(&mut self) {
+        if let Err(error) = self.process_dirty_modulation_step(true) {
+            self.show_modulation_unavailable(&error);
         }
     }
 
