@@ -341,14 +341,14 @@ impl NativeLayerEngine {
 
     /// A layer that scans strikes no tiles and plays presses with its bar, so it forgets the
     /// tiles its direct steps struck and the presses they had still to play, while it keeps
-    /// counting the notes each tile has sounding; turning back from scan, it counts one sounding
-    /// on every tile.
+    /// counting the notes each tile has sounding; turning back from scan, which drains it, it
+    /// counts none.
     pub fn set_interpretation_profile(&mut self, interpretation_profile: InterpretationProfile) {
         if interpretation_profile.scans() {
             self.tile_notes.forget_strikes();
             self.unplayed_before = None;
         } else if self.interpretation_profile.scans() {
-            self.tile_notes.stop_scanning();
+            self.tile_notes.forget_notes();
         }
         self.interpretation_profile = interpretation_profile;
     }

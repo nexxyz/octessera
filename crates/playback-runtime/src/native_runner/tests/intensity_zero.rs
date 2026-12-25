@@ -341,3 +341,56 @@ fn a_silent_press_of_a_tile_let_go_after_a_scan_ends_no_other_tiles_note() {
         }
     }
 }
+
+/// Turning a layer's scan off drains it, so no tile has a note left.
+#[test]
+fn a_silent_press_after_the_scan_is_turned_off_ends_no_other_tiles_note() {
+    let mut runner = keys_layers(true);
+    runner.layers[0].link.x.pitch_steps = 0;
+    scan_layer(&mut runner, 0);
+    runner.transport.transport = RuntimeTransportState::Playing;
+    let step = runner.step_pulses_for_layer(0);
+    finger(&mut runner, 2, true);
+    internal_pulses(&mut runner, 8 * step);
+    finger(&mut runner, 2, false);
+    runner.rebuild_menu();
+    runner.edit_menu_key("layers.0.link.scanMode", -1).unwrap();
+    internal_pulses(&mut runner, step);
+    assert_silent_press_leaves_the_held_tile(&mut runner, "scan off");
+}
+
+/// A drain ends the note a scan left sounding on a tile, so the scan crossing the tile at
+/// intensity 0 later ends no finger's note of its pitch.
+#[test]
+fn a_scan_crossing_a_drained_tile_at_intensity_0_ends_no_other_tiles_note() {
+    let mut runner = keys_layers(true);
+    runner.layers[0].link.x.pitch_steps = 0;
+    set_actions(
+        &mut runner,
+        0,
+        [
+            TriggerAction::NoteOn,
+            TriggerAction::None,
+            TriggerAction::None,
+        ],
+    );
+    scan_layer(&mut runner, 0);
+    runner.transport.transport = RuntimeTransportState::Playing;
+    let step = runner.step_pulses_for_layer(0);
+    finger(&mut runner, 2, true);
+    internal_pulses(&mut runner, 8 * step);
+    runner.rebuild_menu();
+    let stable = "layers.0.link.mapping.stable.action";
+    runner.edit_menu_key(stable, 1).unwrap();
+    runner.edit_menu_key(stable, -1).unwrap();
+    runner.messages_without_snapshot().unwrap();
+    assert!(runner.held_keys.held(0).is_empty());
+    let held = finger(&mut runner, 7, true);
+    let Some(&MusicalEvent::NoteOn { note, .. }) = held.last() else {
+        panic!("the finger plays nothing: {held:?}");
+    };
+    silence(&mut runner);
+    // The bar passes tile 2 but not yet tile 7.
+    internal_pulses(&mut runner, 4 * step);
+    assert!(runner.held_keys.held(0).contains(&note));
+}

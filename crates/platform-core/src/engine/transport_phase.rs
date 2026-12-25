@@ -56,9 +56,13 @@ impl NativeLayerEngine {
         self.unplayed_before.is_some()
     }
 
-    /// Forgets what the scan bar saw, so its next step compares with dark tiles.
+    /// Forgets what the scan bar saw, so its next step compares with dark tiles, and on a layer
+    /// that scans the notes its tiles had sounding, which the drain that calls this ended.
     pub fn forget_scanned_line(&mut self) {
         self.scan_bar = [false; SCAN_BAR_LEN];
+        if self.interpretation_profile.scans() {
+            self.tile_notes.forget_notes();
+        }
     }
 
     pub fn reset_transport_phase(&mut self) {
