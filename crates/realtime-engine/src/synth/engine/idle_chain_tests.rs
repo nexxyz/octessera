@@ -111,7 +111,7 @@ fn a_duck_follows_its_sidechain_while_its_own_bus_is_idle() {
 /// along does.
 #[test]
 fn an_idle_fx_follows_its_source_as_a_running_one_does() {
-    for kind in ["gate", "filter_follow", "vocoder"] {
+    for kind in ["duck", "gate", "filter_follow", "vocoder"] {
         let params = compile_fx_bus_params(&FxBusSlotConfig::Kind(kind.into()));
         let (mut idle, mut idle_scratch) = one_slot_chain(params);
         let (mut running, mut running_scratch) = one_slot_chain(params);
@@ -126,9 +126,26 @@ fn an_idle_fx_follows_its_source_as_a_running_one_does() {
     }
 }
 
+/// A level that fell into denormals would make every later frame of silence dearer than sound.
+#[test]
+fn an_envelope_stays_clear_of_denormals_after_the_sound() {
+    for kind in ["duck", "compressor"] {
+        let params = compile_fx_bus_params(&FxBusSlotConfig::Kind(kind.into()));
+        let (mut chain, mut scratch) = one_slot_chain(params);
+        run_block(&mut chain, &mut scratch, 0.8, 0.8);
+        chain.observe_render_hold(false, true, u32::MAX);
+        for _ in 0..RATE as usize * 20 / BLOCK {
+            run_block(&mut chain, &mut scratch, 0.0, 0.0);
+        }
+        let env = slot_env(&chain);
+        assert!(env.is_normal() && env < 1.0e-12, "{kind}: {env:e}");
+    }
+}
+
 /// What a slot's FX has made of its source so far.
 fn heard(chain: &BusChainOwner) -> String {
     match &chain.slot_state[0] {
+        FxBusState::Duck { env } => format!("{env:?}"),
         FxBusState::Gate(gate) => format!("{gate:?}"),
         FxBusState::FilterFollow(filter) => format!("{:?}", filter.heard()),
         FxBusState::Vocoder(vocoder) => format!("{:?}", vocoder.heard()),

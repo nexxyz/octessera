@@ -8,9 +8,6 @@ const SWEEP_OCTAVES: f32 = 4.0;
 /// control rate's step, so a hit at a short Attack does not click.
 const FAST_OCTAVES: f32 = 0.1;
 const FAST_CONTROL_FRAMES: u8 = FILTER_CONTROL_FRAMES / 4;
-/// Added to the input, at -300 dB, so the filter's history settles there after the sound instead
-/// of fading into denormals; the envelope stops at the same level.
-const DENORMAL_GUARD: f32 = 1.0e-15;
 
 pub(in crate::synth) struct FilterFollowParams {
     pub(in crate::synth) center_hz: f32,
@@ -60,9 +57,8 @@ impl FilterFollowState {
         release_ms: f32,
         sample_rate: u32,
     ) {
-        let x = source.abs().min(1.0) + DENORMAL_GUARD;
-        let ms = if x > self.env { attack_ms } else { release_ms };
-        self.env += (x - self.env) / (ms / 1000.0 * sample_rate as f32).max(1.0);
+        let x = source.abs().min(1.0);
+        follow_envelope(&mut self.env, x, attack_ms, release_ms, sample_rate);
     }
 }
 

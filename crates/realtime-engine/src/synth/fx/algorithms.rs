@@ -33,6 +33,9 @@ pub(in crate::synth) use vinyl::VinylState;
 pub(super) use vinyl::{process_vinyl_mono_bus, process_vinyl_stereo, VinylParams};
 pub(super) use vocoder::{process_vocoder, VocoderParams, VocoderState};
 
+/// Added to a level or a filter's input, at -300 dB, so what follows it settles there after the
+/// sound instead of fading into denormals.
+const DENORMAL_GUARD: f32 = 1.0e-15;
 /// Below this Drive the saturator's curve is a straight line to within 0.01 %.
 const SATURATOR_CLEAN_DRIVE: f32 = 0.01;
 /// The longest Glitch slice; the slot's buffer holds one.
@@ -254,7 +257,10 @@ pub(in crate::synth) fn follow_idle_source(
 ) {
     match (state, params) {
         (FxBusState::Duck { env }, FxBusParams::Duck { attack_ms, .. }) => {
-            advance_idle_duck(env, *attack_ms, release_ms, source, sample_rate);
+            for sample in source {
+                let x = sample.abs().min(1.0);
+                follow_envelope(env, x, *attack_ms, release_ms, sample_rate);
+            }
         }
         (
             FxBusState::Gate(gate),
@@ -289,22 +295,14 @@ pub(in crate::synth) fn follow_idle_source(
     }
 }
 
-/// Moves an idle bus's Duck envelope over the span of `source` toward its peak there, in one
-/// step.
-fn advance_idle_duck(
-    env: &mut f32,
-    attack_ms: f32,
-    release_ms: f32,
-    source: &[f32],
-    sample_rate: u32,
-) {
-    let peak = source
-        .iter()
-        .fold(0.0_f32, |peak, sample| peak.max(sample.abs()));
-    let x = peak.min(1.0);
-    let ms = if x > *env { attack_ms } else { release_ms };
-    let coef = 1.0 / (ms / 1000.0 * sample_rate as f32).max(1.0);
-    *env = x + (*env - x) * (1.0 - coef).powi(source.len() as i32);
+/// Moves an envelope one frame towards the level `x`, over Attack while it rises and Release
+/// while it falls.
+#[inline(always)]
+fn follow_envelope(env: &mut f32, x: f32, attack_ms: f32, release_ms: f32, sample_rate: u32) {
+    let coef = |ms: f32| 1.0 / (ms / 1000.0 * sample_rate as f32).max(1.0);
+    let (attack, release) = (coef(attack_ms), coef(release_ms));
+    let x = x + DENORMAL_GUARD;
+    *env += (x - *env) * if x > *env { attack } else { release };
 }
 
 pub(super) fn process_duck_source(
@@ -319,10 +317,7 @@ pub(super) fn process_duck_source(
         return input;
     };
     let x = source.abs().min(1.0);
-    let atk = (params.attack_ms / 1000.0 * sample_rate as f32).max(1.0);
-    let rel = (params.release_ms / 1000.0 * sample_rate as f32).max(1.0);
-    let coef = if x > *env { 1.0 / atk } else { 1.0 / rel };
-    *env += (x - *env) * coef;
+    follow_envelope(env, x, params.attack_ms, params.release_ms, sample_rate);
     let threshold = params.threshold.max(DUCK_MIN_THRESHOLD);
     let over = (2.0 * *env / threshold - 1.0).clamp(0.0, 1.0);
     input * (1.0 - params.amount * over)
@@ -393,14 +388,13 @@ pub(super) fn compressor_gain(
     params: &CompressorParams,
     sample_rate: u32,
 ) -> f32 {
-    let atk = (params.attack_ms / 1000.0 * sample_rate as f32).max(1.0);
-    let rel = (params.release_ms / 1000.0 * sample_rate as f32).max(1.0);
-    let coef = if detector > *env {
-        1.0 / atk
-    } else {
-        1.0 / rel
-    };
-    *env += (detector - *env) * coef;
+    follow_envelope(
+        env,
+        detector,
+        params.attack_ms,
+        params.release_ms,
+        sample_rate,
+    );
 
     let env_db = 20.0 * (*env).max(1.0e-10).log10();
     let reduction = if env_db > params.threshold_db {
