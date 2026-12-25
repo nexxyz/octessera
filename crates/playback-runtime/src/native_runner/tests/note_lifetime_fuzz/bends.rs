@@ -130,6 +130,7 @@ impl Run {
         for slot in [PLAIN_SLOT, MIDI_SLOT] {
             for (key, value) in [("bendRange", 12), ("bend", 60)] {
                 let key = format!("instruments.{slot}.{key}");
+                self.runner.catch_up_menu();
                 if self.runner.menu.set_number_value_for_key(&key, value) {
                     self.runner.apply_or_schedule_menu_key(&key).unwrap();
                 }

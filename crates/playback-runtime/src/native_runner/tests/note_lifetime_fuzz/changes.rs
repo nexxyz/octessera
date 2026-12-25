@@ -349,6 +349,7 @@ impl Run {
                 let rates = ["1/16", "1/8", "1/32", "1/16T", "1/8T"];
                 let rate = rates[rng.below(rates.len() as u64) as usize];
                 if rng.chance(50) {
+                    runner.catch_up_menu();
                     runner.select_active_layer(layer).unwrap();
                     pick_value_if_shown(runner, "algorithmStep", rate);
                     runner.select_active_layer(self.selected).unwrap();
