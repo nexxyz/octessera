@@ -139,6 +139,7 @@ impl Run {
     /// or Amount that can bring every event to 0 and back, or a mute. The poly layers keep the rows, Axis and
     /// Sections that hold each lane to one pitch.
     pub(super) fn change(&mut self) {
+        self.runner.catch_up_menu();
         let (runner, rng) = (&mut self.runner, &mut self.rng);
         let layer = CHANGED[rng.below(CHANGED.len() as u64) as usize];
         let pinned = pinned(self.seed, layer);
@@ -349,7 +350,6 @@ impl Run {
                 let rates = ["1/16", "1/8", "1/32", "1/16T", "1/8T"];
                 let rate = rates[rng.below(rates.len() as u64) as usize];
                 if rng.chance(50) {
-                    runner.catch_up_menu();
                     runner.select_active_layer(layer).unwrap();
                     pick_value_if_shown(runner, "algorithmStep", rate);
                     runner.select_active_layer(self.selected).unwrap();

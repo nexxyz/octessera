@@ -68,6 +68,7 @@ impl Run {
             runner.toggle_instrument_mute(4);
         }
         if runner.layers[1].engine.behavior() != NativeBehavior::Keys {
+            runner.catch_up_menu();
             runner.select_layer_behavior(1, "keys").unwrap();
         }
         for slot in 0..2 {

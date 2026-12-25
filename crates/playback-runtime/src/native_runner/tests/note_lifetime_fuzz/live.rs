@@ -169,6 +169,7 @@ impl Run {
             let result = RuntimeStoreResult::LoadDefaultResult {
                 payload: Some(patch),
             };
+            self.runner.catch_up_menu();
             self.runner.apply_store_result(result).unwrap();
         }
         self.unsettle(true);

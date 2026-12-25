@@ -271,6 +271,7 @@ impl Run {
         };
         if !tiles.iter().any(|index| stamped(self, *index)) {
             let (x, y) = (tiles[0] % GRID_WIDTH, tiles[0] / GRID_WIDTH);
+            self.runner.catch_up_menu();
             self.runner.handle_sample_assignment_grid_press(2, 0, x, y);
         }
         let pooled = |run: &Run| {
@@ -353,6 +354,7 @@ impl Run {
                     .or_else(|| random_note_stamp(&mut self.rng, 100))
                     .unwrap();
                 runner.display.ui.shift_held = true;
+                runner.catch_up_menu();
                 runner.handle_note_stamp_grid_press(0, 0, y);
                 runner.display.ui.shift_held = false;
             }
@@ -477,6 +479,7 @@ impl Run {
         }
         for layer in (0..3).filter(|layer| !pinned(self.seed, *layer)) {
             let runner = &mut self.runner;
+            runner.catch_up_menu();
             runner.select_layer_behavior(layer, "sequencer").unwrap();
             runner.select_layer_behavior(layer, "keys").unwrap();
             self.lit[layer] = [false; GRID_WIDTH * GRID_HEIGHT];

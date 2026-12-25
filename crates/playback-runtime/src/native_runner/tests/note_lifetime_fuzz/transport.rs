@@ -178,6 +178,7 @@ impl Run {
         self.bend_a_row(at);
         let action = crate::native_menu::PlatformAction::MidiPanic;
         // The menu hands the host the effect its action returns, with the next messages.
+        self.runner.catch_up_menu();
         if let Some(effect) = self.runner.execute_platform_action(action).unwrap() {
             self.runner.outbox.push_platform_effect(effect);
         }

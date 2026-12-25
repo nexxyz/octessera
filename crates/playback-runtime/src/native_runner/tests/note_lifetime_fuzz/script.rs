@@ -309,6 +309,7 @@ fn finish(run: &mut Run) {
     }
     // The wanderer never goes dark by itself: its layer becomes a dark Keys layer once the
     // others have drained.
+    run.runner.catch_up_menu();
     run.runner.select_layer_behavior(WANDERER, "keys").unwrap();
     for offset in 0..16 * STEP {
         run.pulse(&format!("drain+{offset}"));
