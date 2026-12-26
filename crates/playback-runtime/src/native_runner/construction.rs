@@ -76,6 +76,7 @@ impl NativeRunner {
             midi_outputs: seed.midi_outputs,
             midi_inputs: seed.midi_inputs,
             midi_status: None,
+            audio_out: Vec::new(),
             midi_port_reports: Default::default(),
             bluetooth: Default::default(),
             wifi_enabled: true,

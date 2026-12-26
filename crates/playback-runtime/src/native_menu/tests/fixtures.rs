@@ -302,6 +302,7 @@ pub(crate) fn config() -> NativeMenuConfig<'static> {
         preset_draft_name: "New Preset".into(),
         preset_rename_source: None,
         midi_outputs: vec![],
+        audio_out: vec![],
         midi_inputs: vec![],
         bluetooth_enabled: false,
         wifi_enabled: true,

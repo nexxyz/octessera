@@ -104,6 +104,15 @@ pub enum RuntimeStoreResult {
         )]
         answers_pick: bool,
     },
+    /// The desktop's audio outputs by name, the one picked and the one the sound plays on (`None`
+    /// is the system default), and what to toast about it.
+    AudioOutputStatus {
+        outputs: Vec<String>,
+        picked: Option<String>,
+        playing: Option<String>,
+        #[serde(default)]
+        message: Option<String>,
+    },
     SampleListResult {
         #[serde(rename = "instrumentSlot")]
         instrument_slot: usize,
@@ -278,6 +287,7 @@ impl RuntimeStoreResult {
             }
             Self::UsbSdTransferStatus { .. }
             | Self::BluetoothStatus { .. }
+            | Self::AudioOutputStatus { .. }
             | Self::DeviceConfigStatus { .. } => RuntimeOperation::RuntimeDispatch,
         }
     }
@@ -405,7 +415,8 @@ impl RuntimeStoreResult {
             | Self::SystemInfoResult { .. }
             | Self::UserDataExportStatus { .. }
             | Self::UsbSdTransferStatus { .. }
-            | Self::BluetoothStatus { .. } => return None,
+            | Self::BluetoothStatus { .. }
+            | Self::AudioOutputStatus { .. } => return None,
         };
         Some(RuntimeErrorFacts::new(
             domain,

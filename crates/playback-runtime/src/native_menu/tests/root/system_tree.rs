@@ -45,7 +45,11 @@ fn desktop_system_tree_has_exact_order() {
     );
     assert_eq!(
         group_labels(&desktop, "Audio"),
-        vec!["Master Vol", "CPU Guard", "Engine"]
+        vec!["Master Vol", "Audio Out", "CPU Guard", "Engine"]
+    );
+    assert_eq!(
+        group_labels(&desktop, "Audio > Audio Out"),
+        vec!["System Default"]
     );
     assert_eq!(
         group_labels(&desktop, "Audio > Engine"),

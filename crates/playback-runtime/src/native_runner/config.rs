@@ -112,6 +112,7 @@ impl NativeRunner {
                 &self.midi_inputs,
                 self.midi.input_id.as_deref(),
             ),
+            audio_out: self.audio_out.clone(),
             bluetooth_enabled: self.bluetooth.enabled,
             wifi_enabled: self.wifi_enabled,
             bluetooth_audio: self.bluetooth.audio,

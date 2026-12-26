@@ -1,3 +1,4 @@
+mod audio_output_player;
 mod audio_output_watch;
 mod audio_prep_service;
 mod audio_thread;
@@ -17,7 +18,7 @@ mod store_startup;
 mod types;
 
 use audio_prep_service::spawn_desktop_audio_control;
-use audio_thread::{spawn_audio_engine_thread, spawn_load_listener};
+use audio_thread::{spawn_audio_engine_thread, spawn_load_listener, OutputLink};
 use desktop_platform_service::spawn_desktop_platform_service;
 use host_adapter::{DesktopHostAudioState, DesktopPlaybackHostAdapter};
 use rodio_engine_source::event_queue;
@@ -93,14 +94,17 @@ pub fn run() {
                 recording_dir,
                 screen_recording_dir,
             );
-            let (output_reopen_tx, output_reopen_rx) = mpsc::channel();
-            let (output_back_tx, output_back_rx) = mpsc::channel();
+            let (output_request_tx, output_request_rx) = mpsc::channel();
+            let (output_report_tx, output_report_rx) = mpsc::channel();
             spawn_audio_engine_thread(
                 engine_rx,
                 load_tx,
                 audio_failure_tx,
-                output_reopen_rx,
-                output_back_tx,
+                OutputLink {
+                    request_rx: output_request_rx,
+                    report_tx: output_report_tx,
+                    pick_path: store_dir.join(audio_thread::PICK_FILE),
+                },
                 no_audio,
                 recording.tap_state(),
             );
@@ -114,14 +118,14 @@ pub fn run() {
             let worker_tx = RuntimeWorker::spawn(
                 Arc::new(app_handle.clone()),
                 audio_failure_rx,
-                output_back_rx,
+                output_report_rx,
                 audio_prep_result_rx,
                 DesktopPlaybackHostAdapter::new(
                     DesktopHostAudioState {
                         engine_tx: engine_tx.clone(),
                         audio_control,
                         recording: recording.clone(),
-                        output_reopen_tx,
+                        output_request_tx,
                     },
                     midi_in.clone(),
                     midi_in_handler.clone(),

@@ -49,6 +49,8 @@ fn one_of_each() -> Vec<PlatformAction> {
         MidiOutput(Some("usb:1".into())),
         MidiInput(None),
         MidiInput(Some("din".into())),
+        AudioOutput(None),
+        AudioOutput(Some("Speakers (USB: 2)".into())),
         MidiCcLearn(3),
         BluetoothScan,
         BluetoothToggle("AA:BB:CC:DD:EE:FF".into()),
@@ -169,6 +171,7 @@ fn variant_count_guard(action: &PlatformAction) -> usize {
         | MidiPanic
         | MidiOutput(_)
         | MidiInput(_)
+        | AudioOutput(_)
         | MidiCcLearn(_)
         | BluetoothScan
         | BluetoothToggle(_)
@@ -191,7 +194,7 @@ fn variant_count_guard(action: &PlatformAction) -> usize {
         | DrumAssign { .. }
         | DrumPreview { .. }
         | MidiDrumAssign(_)
-        | FactoryInstrumentLoad { .. } => 63,
+        | FactoryInstrumentLoad { .. } => 64,
     }
 }
 

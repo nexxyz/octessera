@@ -112,3 +112,17 @@ fn a_panicking_source_goes_silent_for_good_and_reports_audio_failure_once() {
         .is_some_and(|detail| detail.contains("engine block fault")));
     assert!(failure_rx.try_recv().is_err());
 }
+
+#[test]
+fn an_output_opened_after_a_panic_stays_silent_and_leaves_the_source_alone() {
+    let (failure_tx, _failure_rx) = mpsc::channel();
+    let source = shared(Some(3));
+    let pulls = Arc::new(AtomicU64::new(0));
+    let open = || ContainedAudioSource::new(source.clone(), 8, pulls.clone(), failure_tx.clone());
+    open().next();
+    assert_eq!(pulled(&source), 3);
+
+    let next: Vec<f32> = open().take(16).collect();
+    assert!(next.iter().all(|sample| sample.to_bits() == 0));
+    assert_eq!(pulled(&source), 3);
+}

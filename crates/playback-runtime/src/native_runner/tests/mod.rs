@@ -61,6 +61,7 @@ mod audio_menu;
 mod audio_menu_direct;
 mod audio_menu_naming;
 mod audio_optimization;
+mod audio_out;
 mod audio_outputs_config;
 mod audio_outputs_menu;
 mod audio_restart;

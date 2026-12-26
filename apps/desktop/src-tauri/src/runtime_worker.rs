@@ -1,3 +1,4 @@
+use crate::audio_thread::OutputReport;
 use crate::host_adapter::DesktopPlaybackHostAdapter;
 use crate::types::{
     encode_runtime_responses, RuntimeMessagesPayload, RUNTIME_MESSAGES_EVENT, RUNTIME_UI_REFRESH_MS,
@@ -65,8 +66,7 @@ pub(crate) enum WorkerCommand {
 pub(crate) struct RuntimeWorker {
     emitter: Arc<dyn RuntimeEmitter>,
     audio_failure_rx: Receiver<RuntimeAdapterError>,
-    /// The audio thread's word that the output plays again.
-    output_back_rx: Receiver<()>,
+    output_report_rx: Receiver<OutputReport>,
     audio_prep_result_rx: Receiver<HostMessage>,
     next_runtime_seq: u64,
     playback: PlaybackRuntime,
@@ -87,7 +87,7 @@ impl RuntimeWorker {
     fn new(
         emitter: Arc<dyn RuntimeEmitter>,
         audio_failure_rx: Receiver<RuntimeAdapterError>,
-        output_back_rx: Receiver<()>,
+        output_report_rx: Receiver<OutputReport>,
         audio_prep_result_rx: Receiver<HostMessage>,
         adapter: DesktopPlaybackHostAdapter,
         platform_service_result_rx: Receiver<Vec<HostMessage>>,
@@ -95,7 +95,7 @@ impl RuntimeWorker {
         Self {
             emitter,
             audio_failure_rx,
-            output_back_rx,
+            output_report_rx,
             audio_prep_result_rx,
             next_runtime_seq: 0,
             playback: desktop_playback_runtime(),
@@ -117,7 +117,7 @@ impl RuntimeWorker {
     pub(crate) fn spawn(
         emitter: Arc<dyn RuntimeEmitter>,
         audio_failure_rx: Receiver<RuntimeAdapterError>,
-        output_back_rx: Receiver<()>,
+        output_report_rx: Receiver<OutputReport>,
         audio_prep_result_rx: Receiver<HostMessage>,
         adapter: DesktopPlaybackHostAdapter,
         platform_service_result_rx: Receiver<Vec<HostMessage>>,
@@ -127,7 +127,7 @@ impl RuntimeWorker {
             let mut worker = RuntimeWorker::new(
                 emitter,
                 audio_failure_rx,
-                output_back_rx,
+                output_report_rx,
                 audio_prep_result_rx,
                 adapter,
                 platform_service_result_rx,

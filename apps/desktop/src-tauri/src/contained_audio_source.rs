@@ -11,7 +11,8 @@ use std::sync::{Arc, Mutex};
 
 /// Pulls the desktop output one engine block at a time inside `catch_unwind`. A panic leaves the
 /// output silent from then on, never touching the source again, and reports the audio thread as
-/// failed once. The source is shared, so a reopened output keeps pulling the same engine;
+/// failed once. The source is shared, so a reopened output keeps pulling the same engine, and a
+/// panic poisons its lock, so no later output touches it either;
 /// `pulls` counts the blocks, which tells whether the output is still running.
 pub(crate) struct ContainedAudioSource<S> {
     source: Arc<Mutex<S>>,
@@ -56,7 +57,7 @@ impl<S: Source<Item = f32>> ContainedAudioSource<S> {
             let filled = match self.source.try_lock() {
                 Ok(mut source) => {
                     let block = &mut self.block;
-                    Some(catch_unwind(AssertUnwindSafe(|| {
+                    Some(catch_unwind(AssertUnwindSafe(move || {
                         for sample in block.iter_mut() {
                             *sample = source.next().unwrap_or(0.0);
                         }

@@ -79,6 +79,7 @@ pub struct NativeMenuConfig<'a> {
     /// Each port as (id, name, whether it is the one picked).
     pub midi_outputs: Vec<(String, String, bool)>,
     pub midi_inputs: Vec<(String, String, bool)>,
+    pub audio_out: Vec<(String, String, bool)>,
     pub bluetooth_enabled: bool,
     pub wifi_enabled: bool,
     pub bluetooth_audio: bool,

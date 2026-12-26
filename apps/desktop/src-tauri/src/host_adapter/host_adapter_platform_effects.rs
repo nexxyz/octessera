@@ -1,4 +1,5 @@
 use super::{host_adapter_recording, AppExit, DesktopPlaybackHostAdapter};
+use crate::audio_thread::OutputRequest;
 use crate::desktop_platform_service::DesktopPlatformServiceKind;
 use crate::midi;
 use playback_runtime::{
@@ -227,6 +228,14 @@ impl DesktopPlaybackHostAdapter {
             RuntimePlatformEffect::MidiSelectInput { id } => {
                 self.selected_midi_input_id = id.clone();
                 Ok(vec![self.connect_selected_midi_input()])
+            }
+            RuntimePlatformEffect::AudioOutputsRequest => {
+                self.audio.request_output(OutputRequest::List);
+                Ok(vec![])
+            }
+            RuntimePlatformEffect::AudioSelectOutput { id } => {
+                self.audio.request_output(OutputRequest::Pick(id.clone()));
+                Ok(vec![])
             }
             RuntimePlatformEffect::MidiPanic => {
                 self.silence_internal_audio()?;

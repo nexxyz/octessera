@@ -175,6 +175,9 @@ impl NativeRunner {
             PlatformAction::MidiInput(id) => {
                 Some(RuntimePlatformEffect::MidiSelectInput { id: id.clone() })
             }
+            PlatformAction::AudioOutput(id) => {
+                Some(RuntimePlatformEffect::AudioSelectOutput { id: id.clone() })
+            }
             PlatformAction::BluetoothScan => Some(self.start_bluetooth_scan()),
             PlatformAction::BluetoothToggle(address) => {
                 Some(RuntimePlatformEffect::BluetoothDevice {

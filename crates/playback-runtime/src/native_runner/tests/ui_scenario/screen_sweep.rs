@@ -89,6 +89,14 @@ impl Sweep {
             })
             .collect::<Vec<_>>();
         sweep.send(HostMessage::RuntimeResult {
+            result: RuntimeStoreResult::AudioOutputStatus {
+                outputs: vec!["Speakers".into(), FIXTURE_NAMES[0].into()],
+                picked: Some(FIXTURE_NAMES[1].into()),
+                playing: None,
+                message: None,
+            },
+        });
+        sweep.send(HostMessage::RuntimeResult {
             result: RuntimeStoreResult::MidiListOutputsResult {
                 outputs: ports.clone(),
             },

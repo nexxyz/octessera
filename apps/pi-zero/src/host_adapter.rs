@@ -360,6 +360,8 @@ impl HostAdapter for PiHostAdapter {
             | RuntimePlatformEffect::MidiListInputsRequest
             | RuntimePlatformEffect::MidiSelectOutput { .. }
             | RuntimePlatformEffect::MidiSelectInput { .. }
+            | RuntimePlatformEffect::AudioOutputsRequest
+            | RuntimePlatformEffect::AudioSelectOutput { .. }
             | RuntimePlatformEffect::UpdateCheck
             | RuntimePlatformEffect::UpdateApply
             | RuntimePlatformEffect::Rollback

@@ -196,6 +196,8 @@ fn platform_action_help_key(action: &PlatformAction) -> String {
         PlatformAction::MidiOutput(Some(_)) => "midi_select_output:*",
         PlatformAction::MidiInput(None) => "midi_select_input:null",
         PlatformAction::MidiInput(Some(_)) => "midi_select_input:*",
+        PlatformAction::AudioOutput(None) => "audio_select_output:null",
+        PlatformAction::AudioOutput(Some(_)) => "audio_select_output:*",
         PlatformAction::BluetoothScan => "bluetooth_scan",
         PlatformAction::BluetoothToggle(_) => "bluetooth_toggle:*",
         PlatformAction::BluetoothPair(_) => "bluetooth_pair:*",

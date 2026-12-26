@@ -96,6 +96,7 @@ pub(crate) fn representative_help_menus() -> Vec<NativeMenuModel> {
     dynamic.preset_rename_source = Some("One".into());
     dynamic.midi_outputs = vec![("0".into(), "Out".into(), false)];
     dynamic.midi_inputs = vec![("0".into(), "In".into(), false)];
+    dynamic.audio_out = vec![("Speakers".into(), "Speakers".into(), false)];
     dynamic.instrument_labels = vec!["I1: sampler".into()];
     let mut dynamic_instruments = [instrument(InstrumentType::Sampler)];
     dynamic_instruments[0].name = "sampler".into();

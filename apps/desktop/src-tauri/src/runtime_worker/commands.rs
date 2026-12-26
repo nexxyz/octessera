@@ -1,4 +1,5 @@
 use super::{run_command_batch, BatchStep, DispatchReply, RuntimeWorker, WorkerCommand};
+use crate::audio_thread::OutputRequest;
 use playback_runtime::oled_frame::{OLED_HEIGHT, OLED_WIDTH};
 use playback_runtime::{HostMessage, PlaybackRuntime, RunnerMessage};
 use std::sync::mpsc::Receiver;
@@ -36,7 +37,10 @@ impl RuntimeWorker {
         }
     }
 
-    fn dispatch_midi_status(&mut self, status: Option<HostMessage>) -> Result<(), String> {
+    pub(super) fn dispatch_host_status(
+        &mut self,
+        status: Option<HostMessage>,
+    ) -> Result<(), String> {
         if let Some(status) = status {
             let output = self.playback.dispatch(
                 playback_runtime::RuntimeDispatchInput::HostMessage(status),
@@ -102,11 +106,11 @@ impl RuntimeWorker {
             }
             WorkerCommand::MidiInputReconnected(id, connected) => {
                 let status = self.adapter.midi_input_reconnected(&id, connected);
-                self.dispatch_midi_status(status)?;
+                self.dispatch_host_status(status)?;
             }
             WorkerCommand::MidiOutputsListed(listed) => {
                 let status = self.adapter.midi_outputs_listed(&listed);
-                self.dispatch_midi_status(status)?;
+                self.dispatch_host_status(status)?;
             }
             WorkerCommand::PresentationMetrics(metrics) => {
                 let output = self
@@ -121,7 +125,7 @@ impl RuntimeWorker {
             }
         }
         if !was_playing && self.is_transport_playing() {
-            self.adapter.audio.request_output_reopen();
+            self.adapter.audio.request_output(OutputRequest::Reopen);
         }
         let is_internal_playing = self.is_internal_playing();
         restart_advance_clock_on_play_change(

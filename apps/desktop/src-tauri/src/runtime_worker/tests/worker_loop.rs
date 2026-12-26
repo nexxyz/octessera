@@ -139,7 +139,7 @@ fn the_worker_loop_shows_a_frame_turns_a_stopped_arp_and_saves_on_exit() {
                 root.join("recordings"),
                 root.join("screen-recordings"),
             ),
-            output_reopen_tx: mpsc::channel().0,
+            output_request_tx: mpsc::channel().0,
         },
         Arc::new(Mutex::new(None)),
         Arc::new(|_| {}),
@@ -148,14 +148,14 @@ fn the_worker_loop_shows_a_frame_turns_a_stopped_arp_and_saves_on_exit() {
     );
     let (payload_tx, payload_rx) = mpsc::channel();
     let (_audio_failure_tx, audio_failure_rx) = mpsc::channel();
-    let (_output_back_tx, output_back_rx) = mpsc::channel();
+    let (_output_report_tx, output_report_rx) = mpsc::channel();
     let (command_tx, command_rx) = mpsc::channel();
     let platform_service_result_rx = platform_service.result_rx;
     let worker = std::thread::spawn(move || {
         RuntimeWorker::new(
             Arc::new(ChannelEmitter(payload_tx)),
             audio_failure_rx,
-            output_back_rx,
+            output_report_rx,
             audio_prep_result_rx,
             adapter,
             platform_service_result_rx,

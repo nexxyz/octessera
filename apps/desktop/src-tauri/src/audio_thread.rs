@@ -1,10 +1,11 @@
-use crate::audio_output_watch::{OutputCheck, OutputWatch, OUTPUT_CHECK_INTERVAL};
+use crate::audio_output_player::OutputPlayer;
+use crate::audio_output_watch::{OutputCheck, OUTPUT_CHECK_INTERVAL};
 use crate::contained_audio_source::panic_message;
 use crate::recording::{RecordingEngineSource, RecordingTapState};
-use crate::types::{AudioRuntime, SharedEngine};
+use crate::types::{output_devices, AudioRuntime, SharedEngine};
 use playback_runtime::{
     RuntimeAdapterError, RuntimeErrorCode, RuntimeErrorDomain, RuntimeErrorFacts, RuntimeOperation,
-    RuntimePresentationMetrics,
+    RuntimePresentationMetrics, RuntimeStoreResult,
 };
 use realtime_engine::synth::DEFAULT_AUDIO_SAMPLE_RATE;
 use rodio::Source;
@@ -12,6 +13,8 @@ use rodio_engine_source::{
     AudioLoadStatusReceiver, AudioLoadStatusSender, EngineEventReceiver, EngineSource,
 };
 use serde::Serialize;
+use std::cell::OnceCell;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::Ordering;
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender};
 use std::thread;
@@ -42,8 +45,7 @@ pub(crate) fn spawn_audio_engine_thread(
     control_rx: EngineEventReceiver,
     load_tx: AudioLoadStatusSender,
     failure_tx: Sender<RuntimeAdapterError>,
-    reopen_rx: Receiver<()>,
-    output_back_tx: Sender<()>,
+    output_link: OutputLink,
     no_audio: bool,
     recording_tap: RecordingTapState,
 ) {
@@ -57,7 +59,7 @@ pub(crate) fn spawn_audio_engine_thread(
         use std::panic::{catch_unwind, AssertUnwindSafe};
         let result = catch_unwind(AssertUnwindSafe(|| {
             let engine = SharedEngine::new(control_rx, load_tx, recording_tap);
-            run_output(&engine, &reopen_rx, &output_back_tx, &failure_tx);
+            run_output(&engine, &output_link, &failure_tx);
         }));
         if let Err(panic) = result {
             let msg = panic_message(panic.as_ref());
@@ -67,59 +69,194 @@ pub(crate) fn spawn_audio_engine_thread(
     });
 }
 
-/// Plays the engine on the default output. An output that fails to open or stops pulling is
-/// reported once, and the next reopen request (a Play or Start) opens the default device again.
-/// `output_back_tx` tells the runtime worker that audio plays again: after a reopen request
-/// replaced a lost output, and when a stalled output resumes by itself.
-fn run_output(
-    engine: &SharedEngine,
-    reopen_rx: &Receiver<()>,
-    output_back_tx: &Sender<()>,
-    failure_tx: &Sender<RuntimeAdapterError>,
+/// Plays the engine on this computer's outputs.
+fn run_output(engine: &SharedEngine, link: &OutputLink, failure_tx: &Sender<RuntimeAdapterError>) {
+    serve_output(
+        link,
+        output_devices,
+        |device| AudioRuntime::open(device, engine, failure_tx.clone()),
+        || engine.pulls.load(Ordering::Relaxed),
+        |error| {
+            eprintln!("audio error: {error}");
+            report_audio_failure(failure_tx, error);
+        },
+    );
+}
+
+/// Plays on the output picked in `Audio Out`, or the default one, and serves the runtime worker's
+/// requests. An output that fails to open or stops pulling is reported once; a lost pick moves to
+/// the default at once, and a lost default waits for the next reopen request (a Play or Start),
+/// which also looks for a missing pick again. The outputs are listed at most once per request, as
+/// that can take half a second.
+fn serve_output<D, T, S: FnOnce() -> T>(
+    link: &OutputLink,
+    list: impl Fn() -> Vec<(String, D)>,
+    open_device: impl Fn(Option<&D>) -> Result<S, String>,
+    pulls: impl Fn() -> u64,
+    fail: impl Fn(String),
 ) {
-    let mut watch = OutputWatch::default();
-    let mut output = open_output(engine, failure_tx);
-    if output.is_none() {
-        watch.lost();
-    }
+    let mut player = OutputPlayer::new(load_pick(&link.pick_path));
+    let mut waiting = Some(OutputRequest::Reopen);
     loop {
-        match reopen_rx.recv_timeout(OUTPUT_CHECK_INTERVAL) {
-            Ok(()) => {
-                if watch.serve_reopen(&mut output, || open_output(engine, failure_tx)) {
-                    let _ = output_back_tx.send(());
+        let request = match waiting.take() {
+            Some(request) => Ok(request),
+            None => link.request_rx.recv_timeout(OUTPUT_CHECK_INTERVAL),
+        };
+        let listed = OnceCell::new();
+        let outputs = || listed.get_or_init(&list).as_slice();
+        let open = |name: Option<&str>| match name {
+            None => open_device(None),
+            Some(name) => match outputs().iter().find(|(listed, _)| listed == name) {
+                Some((_, device)) => open_device(Some(device)),
+                None => Err(format!("{name} is not connected")),
+            },
+        };
+        match request {
+            Ok(OutputRequest::Reopen) => {
+                let before = player.playing().map(str::to_owned);
+                match player.play_picked(open) {
+                    Ok(replaced_lost) => link.report_plays_again(replaced_lost),
+                    Err(error) => fail(error),
+                }
+                if player.playing() != before.as_deref() || player.playing() != player.picked() {
+                    link.report_status(&player, outputs(), None);
                 }
             }
-            Err(RecvTimeoutError::Timeout) if output.is_some() => {
-                match watch.check(engine.pulls.load(Ordering::Relaxed)) {
-                    OutputCheck::Stalled => {
-                        eprintln!("audio output stopped pulling");
-                        report_audio_failure(
-                            failure_tx,
-                            "Audio output stopped. Press Play to reopen it.".into(),
-                        );
+            Ok(OutputRequest::List) => link.report_status(&player, outputs(), None),
+            Ok(OutputRequest::Pick(first)) => {
+                let device = link.last_pick(first, &mut waiting);
+                let label = device.clone().unwrap_or_else(|| "System Default".into());
+                let message = match player.pick(device, open) {
+                    Ok(replaced_lost) => {
+                        link.report_plays_again(replaced_lost);
+                        save_pick(&link.pick_path, player.picked());
+                        format!("Audio Out: {label}")
                     }
-                    OutputCheck::Resumed => {
-                        let _ = output_back_tx.send(());
+                    Err(error) => {
+                        eprintln!("audio output {label}: {error}");
+                        "Audio Out failed".into()
                     }
-                    OutputCheck::Unchanged => {}
-                }
+                };
+                link.report_status(&player, outputs(), Some(message));
             }
-            Err(RecvTimeoutError::Timeout) => {}
+            Ok(OutputRequest::ForgetPick) => {
+                player.forget_pick();
+                save_pick(&link.pick_path, None);
+                match player.play_picked(open) {
+                    Ok(replaced_lost) => link.report_plays_again(replaced_lost),
+                    Err(error) if player.playing().is_none() => fail(error),
+                    Err(_) => {}
+                }
+                link.report_status(&player, outputs(), None);
+            }
+            Err(RecvTimeoutError::Timeout) => match player.check(pulls()) {
+                OutputCheck::Stalled => {
+                    eprintln!("audio output stopped pulling");
+                    let lost_pick = player.playing().is_some();
+                    let moved = lost_pick && player.switch_to(None, open).is_ok();
+                    if lost_pick {
+                        let message = moved.then(|| "Audio Out lost".into());
+                        link.report_status(&player, outputs(), message);
+                    }
+                    if !moved {
+                        fail("Audio output stopped. Press Play to reopen it.".into());
+                    }
+                }
+                OutputCheck::Resumed => link.report_plays_again(true),
+                OutputCheck::Unchanged => {}
+            },
             Err(RecvTimeoutError::Disconnected) => return,
         }
     }
 }
 
-fn open_output(
-    engine: &SharedEngine,
-    failure_tx: &Sender<RuntimeAdapterError>,
-) -> Option<AudioRuntime> {
-    AudioRuntime::open(engine, failure_tx.clone())
-        .inspect_err(|error| {
-            eprintln!("audio error: {error}");
-            report_audio_failure(failure_tx, error.clone());
-        })
-        .ok()
+/// What the runtime worker asks of the audio thread.
+#[derive(Debug, PartialEq)]
+pub(crate) enum OutputRequest {
+    Reopen,
+    List,
+    Pick(Option<String>),
+    ForgetPick,
+}
+
+/// What the audio thread tells the runtime worker.
+pub(crate) enum OutputReport {
+    /// A lost output plays again.
+    PlaysAgain,
+    Status(RuntimeStoreResult),
+}
+
+/// The audio thread's ends of its channels with the runtime worker, and the file that keeps the
+/// picked output on this computer.
+pub(crate) struct OutputLink {
+    pub(crate) request_rx: Receiver<OutputRequest>,
+    pub(crate) report_tx: Sender<OutputReport>,
+    pub(crate) pick_path: PathBuf,
+}
+
+impl OutputLink {
+    fn report_plays_again(&self, replaced_lost: bool) {
+        if replaced_lost {
+            let _ = self.report_tx.send(OutputReport::PlaysAgain);
+        }
+    }
+
+    /// The last of the picks queued behind `first`, so quick clicks open only the output clicked
+    /// last; a request of another kind that ends them is left in `waiting`.
+    fn last_pick(
+        &self,
+        first: Option<String>,
+        waiting: &mut Option<OutputRequest>,
+    ) -> Option<String> {
+        let mut device = first;
+        while let Ok(request) = self.request_rx.try_recv() {
+            match request {
+                OutputRequest::Pick(later) => device = later,
+                other => {
+                    *waiting = Some(other);
+                    break;
+                }
+            }
+        }
+        device
+    }
+
+    /// The output that plays is listed even when the computer leaves it out, as it can while the
+    /// output is busy.
+    fn report_status<T, D>(
+        &self,
+        player: &OutputPlayer<T>,
+        listed: &[(String, D)],
+        message: Option<String>,
+    ) {
+        let mut outputs: Vec<String> = listed.iter().map(|(name, _)| name.clone()).collect();
+        outputs.extend(
+            player
+                .playing()
+                .filter(|playing| listed.iter().all(|(name, _)| name != playing))
+                .map(str::to_owned),
+        );
+        let status = RuntimeStoreResult::AudioOutputStatus {
+            outputs,
+            picked: player.picked().map(str::to_owned),
+            playing: player.playing().map(str::to_owned),
+            message,
+        };
+        let _ = self.report_tx.send(OutputReport::Status(status));
+    }
+}
+
+/// The file in the desktop store that keeps the picked output.
+pub(crate) const PICK_FILE: &str = "audio-output.json";
+
+fn load_pick(path: &Path) -> Option<String> {
+    serde_json::from_slice(&std::fs::read(path).ok()?).ok()?
+}
+
+pub(crate) fn save_pick(path: &Path, picked: Option<&str>) {
+    if let Err(error) = store_files::write_json_atomically(path, &serde_json::json!(picked)) {
+        eprintln!("saving the audio output failed: {error}");
+    }
 }
 
 fn report_audio_failure(failure_tx: &Sender<RuntimeAdapterError>, message: String) {
@@ -204,5 +341,7 @@ pub(crate) fn spawn_load_listener(
     });
 }
 
+#[cfg(test)]
+mod output_tests;
 #[cfg(test)]
 mod tests;

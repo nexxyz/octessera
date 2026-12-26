@@ -6,6 +6,7 @@ mod host_adapter_recording;
 mod host_adapter_store;
 
 use crate::audio_prep_service::DesktopAudioControl;
+use crate::audio_thread::OutputRequest;
 use crate::desktop_platform_service::{
     admit_platform_service_request, DesktopPlatformServiceKind, DesktopPlatformServiceRequest,
 };
@@ -52,13 +53,12 @@ pub(crate) struct DesktopHostAudioState {
     pub(crate) engine_tx: EngineEventSender,
     pub(crate) audio_control: DesktopAudioControl,
     pub(crate) recording: DesktopRecording,
-    /// Asks the audio thread to reopen a lost output.
-    pub(crate) output_reopen_tx: Sender<()>,
+    pub(crate) output_request_tx: Sender<OutputRequest>,
 }
 
 impl DesktopHostAudioState {
-    pub(crate) fn request_output_reopen(&self) {
-        let _ = self.output_reopen_tx.send(());
+    pub(crate) fn request_output(&self, request: OutputRequest) {
+        let _ = self.output_request_tx.send(request);
     }
 }
 

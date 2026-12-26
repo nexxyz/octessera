@@ -85,6 +85,9 @@ impl NativeRunner {
                             Some("MIDI In") => {
                                 effects.push(RuntimePlatformEffect::MidiListInputsRequest)
                             }
+                            Some("Audio Out") => {
+                                effects.push(RuntimePlatformEffect::AudioOutputsRequest)
+                            }
                             Some("Saved Copies") => {
                                 effects.push(RuntimePlatformEffect::StoreListSavedCopies)
                             }

@@ -226,6 +226,15 @@ impl NativeRunner {
             result @ RuntimeStoreResult::UserDataTransferStatus { .. } => {
                 self.apply_user_data_transfer_result(result)
             }
+            RuntimeStoreResult::AudioOutputStatus {
+                outputs,
+                picked,
+                playing,
+                message,
+            } => {
+                self.apply_audio_output_status(outputs, picked, playing.as_deref(), message);
+                Ok(())
+            }
             result @ RuntimeStoreResult::BluetoothStatus { .. } => {
                 self.apply_bluetooth_result(result);
                 Ok(())

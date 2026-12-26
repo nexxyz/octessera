@@ -2,6 +2,8 @@ use crate::contained_audio_source::ContainedAudioSource;
 use crate::recording::{RecordingEngineSource, RecordingTapState};
 use playback_runtime::{RunnerMessage, RuntimeAdapterError};
 use realtime_engine::synth::DEFAULT_AUDIO_SAMPLE_RATE;
+use rodio::cpal::traits::{DeviceTrait, HostTrait};
+use rodio::cpal::Device;
 use rodio::{OutputStream, Sink, Source};
 use rodio_engine_source::{AudioLoadStatusSender, EngineEventReceiver, EngineSource};
 use serde_json::Value;
@@ -42,32 +44,63 @@ impl SharedEngine {
     }
 }
 
-/// The default output device playing the shared engine.
+/// One output device playing the shared engine.
 pub(crate) struct AudioRuntime {
     _stream: OutputStream,
     sink: Sink,
 }
 
 impl AudioRuntime {
+    /// Opens `device`, or the system default, in silence; the closure returned starts the engine
+    /// on it.
     pub(crate) fn open(
+        device: Option<&Device>,
         engine: &SharedEngine,
         failure_tx: Sender<RuntimeAdapterError>,
-    ) -> Result<Self, String> {
-        let (stream, handle) =
-            OutputStream::try_default().map_err(|e| format!("audio init failed: {e}"))?;
+    ) -> Result<impl FnOnce() -> Self, String> {
+        let (stream, handle) = match device {
+            None => OutputStream::try_default(),
+            Some(device) => OutputStream::try_from_device(device),
+        }
+        .map_err(|e| format!("audio init failed: {e}"))?;
         let sink = Sink::try_new(&handle).map_err(|e| format!("sink create failed: {e}"))?;
-        sink.append(ContainedAudioSource::new(
+        let source = ContainedAudioSource::new(
             engine.source.clone(),
             engine.block_samples,
             engine.pulls.clone(),
             failure_tx,
-        ));
-        sink.play();
-        Ok(Self {
-            _stream: stream,
-            sink,
+        );
+        Ok(move || {
+            sink.append(source);
+            sink.play();
+            Self {
+                _stream: stream,
+                sink,
+            }
         })
     }
+}
+
+/// The computer's outputs by name, the only identity cpal 0.15 gives them; a second one of the
+/// same name gets a number.
+pub(crate) fn output_devices() -> Vec<(String, Device)> {
+    let Ok(devices) = rodio::cpal::default_host().output_devices() else {
+        return Vec::new();
+    };
+    let named = devices.filter_map(|device| Some((device.name().ok()?, device)));
+    number_repeated_names(named)
+}
+
+fn number_repeated_names<T>(devices: impl Iterator<Item = (String, T)>) -> Vec<(String, T)> {
+    let mut numbered: Vec<(String, T)> = Vec::new();
+    for (name, device) in devices {
+        let label = std::iter::once(name.clone())
+            .chain((2..).map(|number| format!("{name} {number}")))
+            .find(|label| numbered.iter().all(|(used, _)| used != label))
+            .unwrap_or(name);
+        numbered.push((label, device));
+    }
+    numbered
 }
 
 impl Drop for AudioRuntime {
@@ -94,4 +127,17 @@ pub(crate) fn encode_runtime_responses(
             serde_json::to_value(r).map_err(|e| format!("failed to encode runtime response: {e}"))
         })
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::number_repeated_names;
+
+    #[test]
+    fn outputs_of_the_same_name_are_numbered() {
+        let names = ["DAC", "TV", "DAC", "DAC 2", "DAC"];
+        let numbered = number_repeated_names(names.map(|name| (name.to_owned(), ())).into_iter());
+        let labels: Vec<_> = numbered.iter().map(|(label, ())| label.as_str()).collect();
+        assert_eq!(labels, ["DAC", "TV", "DAC 2", "DAC 2 2", "DAC 3"]);
+    }
 }

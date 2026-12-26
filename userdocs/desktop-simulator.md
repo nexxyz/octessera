@@ -52,8 +52,11 @@ sheet](controls-cheat-sheet.md) applies here too.
 
 ## What's different from the instrument
 
-- Sound comes out of your computer's default audio output. If you unplug it
-  while playing, press Play to carry on through the new one.
+- Sound comes out of your computer's default audio output. To use another one,
+  pick it in `System > Audio > Audio Out`; the simulator remembers it. If you
+  unplug your pick, the default takes over by itself, and Play goes back to your
+  pick once it's plugged in again. If the default itself goes away, press Play to
+  carry on through the new one.
 - Whatever needs the real boards is missing from the System menu: Wi-Fi,
   Bluetooth, the second SD card, the USB and HDMI settings, Perf. Mode, Live
   Show Mode and Backup / Restore.

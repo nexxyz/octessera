@@ -34,6 +34,7 @@ System
 │   └── Manual Hints: [on | off]         default on
 ├── Audio (group)
 │   ├── Master Vol: [0..100] step 1          shown with %
+│   ├── Audio Out (group)                ← desktop; System Default, then one action per output of the computer
 │   ├── USB Audio: [on | off]            ← Raspberry and Orange; hidden in Raspberry Host; applies live
 │   ├── HDMI Audio: [on | off]           ← Raspberry and Orange; applies live
 │   ├── Perf. Mode: [latency | capacity] ← Raspberry and Orange; shown as Lat | Cap; restart-sensitive
@@ -129,7 +130,7 @@ Conditional branches:
 
 ```
 Desktop
-  Audio: Master Vol; CPU Guard; Engine (CPU Warn, Bus Idle)
+  Audio: Master Vol; Audio Out; CPU Guard; Engine (CPU Warn, Bus Idle)
   MIDI: MIDI Active; Send MIDI; Notes In; Notes Thru; In Transp.; MIDI Host (MIDI Out, MIDI In); Sync / Clock
   Display: Ghost Tiles … Button Bright; no HDMI Video
 
@@ -219,6 +220,19 @@ Live Show Mode > End, MIDI port rows, and Bluetooth rows run without confirmatio
 ## Audio
 
 - `Master Vol` keeps key `masterVolume`.
+- `Audio Out` (desktop only; the boards never show or save it) picks the computer output the
+  simulator plays on. The marked menu row is the output that sounds now. Opening the group asks the
+  host for the list again (`AudioOutputsRequest`), and a click (`audio.output:<name>`,
+  `AudioSelectOutput`) moves the sound at once, also while playing, with the toast
+  `Audio Out: <name>`. An output that does not open toasts `Audio Out failed` and changes nothing.
+  The desktop host keeps the pick by device name in `audio-output.json` in its store, outside the
+  System document, so no board, backup, System load or patch load carries it. `Factory System` puts
+  it back on `System Default`. A pick that is not there at start, or is unplugged (toast
+  `Audio Out lost`), stays saved as the menu row `Missing: <name>` while `System Default` plays and
+  is marked; the next Play, or a click on it, looks for it again. A `System Default` that stops
+  still waits for Play. A click on `System Default` always opens the computer's current default; a
+  later change of that default needs another click. Of several quick clicks only the last one
+  opens. Outputs of the same name are numbered.
 - The Jack (DAC) mix is always on. `USB Audio` and `HDMI Audio` are optional mirrors of it on the Pi
   boards, never replacements. HDMI audio is separate from HDMI video. Simultaneous physical outputs
   run on independent clocks and can drift or echo; they are not sample-aligned.
@@ -734,7 +748,7 @@ Board-only (Raspberry and Orange); desktop reports it as board-only.
   Load System, then offers the `Restart?` dialog with `Settings reset.` / `Restart now?`; when the reset changed Perf. Mode, which applies only after a restart, it reads
   `Settings reset.` / `Perf. Mode changes` / `after a restart.` / `Restart the app?`. Patches, presets, samples and Wi-Fi
   credentials are untouched; sample favorites and the MIDI port picks are System settings and go
-  back to factory (empty). Behavior is the same on Raspberry, Orange and the desktop simulator;
+  back to factory (empty). The desktop's `Audio Out` goes back to `System Default`. Otherwise behavior is the same on Raspberry, Orange and the desktop simulator;
   on the desktop, `Restart now` relaunches the simulator like Reboot.
 
 ### Sys. Info

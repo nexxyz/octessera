@@ -272,6 +272,7 @@ impl NativeRunner {
             | PlatformAction::RecordingStartAudio
             | PlatformAction::RecordingStartAudioOled
             | PlatformAction::RecordingStop
+            | PlatformAction::AudioOutput(_)
             | PlatformAction::BluetoothScan
             | PlatformAction::BluetoothToggle(_)
             | PlatformAction::BluetoothPair(_)

@@ -104,6 +104,7 @@ fn is_runtime_generated_enum(target: &NativeMenuHelpTarget) -> bool {
     let key = target.key.as_str();
     key.starts_with("key:midi.output")
         || key.starts_with("key:midi.input")
+        || key.starts_with("key:audio.output")
         || key.starts_with("key:sample.")
         || key == "key:instruments.*.drum.voice"
         || target.path.contains(" Browse")

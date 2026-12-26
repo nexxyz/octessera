@@ -7,8 +7,9 @@ use super::section_labels::SYSTEM_LABEL;
 use super::system::aux_priority_item;
 use super::system_bluetooth::bluetooth_group;
 use super::system_io::{
-    hdmi_cycle_measures_item, midi_host_group, midi_ports_group, midi_ports_key_prefix,
-    sd_transfer_start_item, usb_audio_item, usb_midi_item, MIDI_HOST_LABEL, USB_MIDI_KEY,
+    audio_out_group, hdmi_cycle_measures_item, midi_host_group, midi_ports_group,
+    midi_ports_key_prefix, sd_transfer_start_item, usb_audio_item, usb_midi_item, MIDI_HOST_LABEL,
+    USB_MIDI_KEY,
 };
 use super::{
     NativeBluetoothRows, NativeMenuItem, NativeMenuModel, NativeMenuValue, PlatformAction,
@@ -92,6 +93,14 @@ impl NativeMenuModel {
         let prefix = midi_ports_key_prefix(action);
         if let Some(group) = self.system_group_containing(&format!("{prefix}.none")) {
             *group = midi_ports_group(label, action, ports);
+            self.keep_open_path(&open_path);
+        }
+    }
+
+    pub fn show_audio_out(&mut self, outputs: &[(String, String, bool)]) {
+        let open_path = self.open_path_rows();
+        if let Some(group) = self.system_group_containing("audio.output.none") {
+            *group = audio_out_group(outputs);
             self.keep_open_path(&open_path);
         }
     }

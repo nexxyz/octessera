@@ -219,7 +219,7 @@ Desktop and board adapters hand runtime audio commands to the shared `playback_r
 
 ### Desktop audio source
 
-Desktop `AudioRuntime` retains the rodio `Sink` and constructs the inline `EngineSource` with the existing load-status sender, wrapping that final source once with the desktop recording tap and once with `ContainedAudioSource`, which pulls it one engine block at a time inside `catch_unwind`; a panic there leaves the output silent for good without touching the source again and reports `audio_thread_failed` through the desktop audio failure channel; desktop does not select the Orange routing-tree capacity path or create source-worker lifecycle state.
+Desktop `AudioRuntime` retains the rodio `Sink` and constructs the inline `EngineSource` with the existing load-status sender, wrapping that final source once with the desktop recording tap and once with `ContainedAudioSource`, which pulls it one engine block at a time inside `catch_unwind`; a panic there leaves this and every later output silent for good without touching the source again and reports `audio_thread_failed` through the desktop audio failure channel; desktop does not select the Orange routing-tree capacity path or create source-worker lifecycle state. The audio thread owns the output device (`audio_output_player.rs`): it lists the outputs, switches to the one picked in `System > Audio > Audio Out` by opening it in silence and dropping the old output before the engine starts on it, and keeps the pick in `audio-output.json`.
 
 ### Desktop store lock and second-instance hand-off
 

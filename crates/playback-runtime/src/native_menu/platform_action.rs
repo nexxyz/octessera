@@ -55,6 +55,8 @@ pub enum PlatformAction {
     /// `None` disconnects the port.
     MidiOutput(Option<String>),
     MidiInput(Option<String>),
+    /// Desktop only; `None` is the system default output.
+    AudioOutput(Option<String>),
     MidiCcLearn(usize),
     BluetoothScan,
     BluetoothToggle(String),
@@ -200,6 +202,7 @@ impl PlatformAction {
             | Self::MidiPanic
             | Self::MidiOutput(_)
             | Self::MidiInput(_)
+            | Self::AudioOutput(_)
             | Self::BluetoothScan
             | Self::BluetoothToggle(_)
             | Self::BluetoothPair(_)

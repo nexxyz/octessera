@@ -98,8 +98,10 @@ speakers](bluetooth.md#listen-on-a-bluetooth-speaker).
 
 ### The desktop simulator is silent
 
-Check the computer's audio output, then press **Space** with the shipped patch
-loaded. See [your first minute](desktop-simulator.md#your-first-minute).
+Open `System > Audio > Audio Out` and look at the marked menu row: that's where
+the sound goes. Click the output you want to hear. If you changed your computer's
+default output while the simulator was running, click `System Default` again.
+Then press **Space** with the shipped patch loaded. See [your first minute](desktop-simulator.md#your-first-minute).
 
 ## Screen, lights and controls
 

@@ -46,6 +46,8 @@ impl PlaybackRuntime {
             | RuntimePlatformEffect::MidiSelectOutput { .. }
             | RuntimePlatformEffect::MidiSelectInput { .. }
             | RuntimePlatformEffect::MidiPanic
+            | RuntimePlatformEffect::AudioOutputsRequest
+            | RuntimePlatformEffect::AudioSelectOutput { .. }
             | RuntimePlatformEffect::Reboot
             | RuntimePlatformEffect::Shutdown
             | RuntimePlatformEffect::RestartApp

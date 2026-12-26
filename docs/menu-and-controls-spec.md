@@ -1966,6 +1966,9 @@ is one of the keys under test.
 - Both hosts write each file atomically on their platform worker, off the runtime thread, and
   answer with an identified completion that updates the save baseline. A host refuses a load that
   arrives while its own default write is pending.
+- The desktop host also keeps `audio-output.json`, the `System > Audio > Audio Out` pick of this
+  computer; it is no System setting, and the boards have neither the menu row nor the file
+  ([system.md](menu-tree/system.md#audio)).
 - Desktop seeds both files into an empty store folder at first launch and refuses any other
   incomplete or unrecognised store rather than guessing.
 - `crates/playback-runtime` owns classification, validation, and save/load intent; the desktop and

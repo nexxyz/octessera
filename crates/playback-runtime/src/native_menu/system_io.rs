@@ -18,6 +18,9 @@ pub(super) fn audio_group(config: &NativeMenuConfig, host_role: bool) -> NativeM
         MASTER_VOLUME_PCT.1,
         1,
     )];
+    if !config.board {
+        children.push(audio_out_group(&config.audio_out));
+    }
     if config.board {
         if !host_role {
             children.push(usb_audio_item(config.audio_outputs.usb()));
@@ -127,6 +130,18 @@ pub(super) fn midi_group(
         ],
     ));
     group("MIDI", children)
+}
+
+/// The outputs by name, the one the sound plays on marked; `System Default` when it is none of
+/// them.
+pub(super) fn audio_out_group(outputs: &[(String, String, bool)]) -> NativeMenuItem {
+    let mut out = midi_ports_group("Audio Out", PlatformAction::AudioOutput, outputs);
+    let system_default = &mut out.children[0];
+    system_default.label = "System Default".into();
+    if !outputs.iter().any(|(_, _, playing)| *playing) {
+        system_default.pick = super::NativeMenuPick::Active;
+    }
+    out
 }
 
 pub(super) fn usb_audio_item(enabled: bool) -> NativeMenuItem {

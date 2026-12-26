@@ -1,6 +1,7 @@
 use super::{
     encode_runtime_responses, RuntimeMessagesPayload, RuntimeWorker, RUNTIME_MESSAGES_EVENT,
 };
+use crate::audio_thread::OutputReport;
 use crate::host_adapter::AppExit;
 use playback_runtime::{
     HostMessage, RunnerMessage, RuntimeErrorCode, RuntimeErrorDomain, RuntimeErrorFacts,
@@ -105,9 +106,18 @@ impl RuntimeWorker {
         while let Ok(failure) = self.audio_failure_rx.try_recv() {
             self.handle_typed_error(failure.facts);
         }
-        if self.output_back_rx.try_iter().count() > 0 {
-            self.playback
-                .clear_error(playback_runtime::RuntimeOperation::AudioThread);
+        while let Ok(report) = self.output_report_rx.try_recv() {
+            match report {
+                OutputReport::PlaysAgain => self
+                    .playback
+                    .clear_error(playback_runtime::RuntimeOperation::AudioThread),
+                OutputReport::Status(result) => {
+                    let status = HostMessage::RuntimeResult { result };
+                    if let Err(error) = self.dispatch_host_status(Some(status)) {
+                        self.handle_error(error);
+                    }
+                }
+            }
         }
     }
 

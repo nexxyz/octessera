@@ -99,6 +99,12 @@ pub enum RuntimePlatformEffect {
         id: Option<String>,
     },
     MidiPanic,
+    /// The desktop's audio outputs, answered by an `AudioOutputStatus`.
+    AudioOutputsRequest,
+    /// Plays on the desktop audio output named `id`, or on the system default.
+    AudioSelectOutput {
+        id: Option<String>,
+    },
     Reboot,
     Shutdown,
     RestartApp,
@@ -159,6 +165,8 @@ impl RuntimePlatformEffect {
             | Self::MaintenanceHold { .. }
             | Self::BluetoothScan { .. }
             | Self::BluetoothDevice { .. }
+            | Self::AudioOutputsRequest
+            | Self::AudioSelectOutput { .. }
             | Self::Reboot
             | Self::Shutdown
             | Self::RestartApp => RuntimeOperation::RuntimeDispatch,
@@ -202,7 +210,9 @@ impl RuntimePlatformEffect {
             | Self::MidiSelectInput { .. }
             | Self::MidiPanic => RuntimeErrorDomain::Midi,
             Self::SampleListRequest { .. } => RuntimeErrorDomain::Sample,
-            Self::AudioCommand { .. } => RuntimeErrorDomain::Audio,
+            Self::AudioCommand { .. }
+            | Self::AudioOutputsRequest
+            | Self::AudioSelectOutput { .. } => RuntimeErrorDomain::Audio,
             Self::RecordingStartAudio { .. }
             | Self::RecordingStartAudioOled { .. }
             | Self::RecordingStop => RuntimeErrorDomain::Recording,

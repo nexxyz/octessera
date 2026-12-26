@@ -50,6 +50,7 @@ mod arp_pattern_assign;
 mod audio_config_revisions;
 mod audio_io_settings;
 mod audio_optimization;
+mod audio_out;
 mod audio_outputs;
 mod audio_overload;
 mod aux_auto_map;
@@ -366,6 +367,8 @@ pub struct NativeRunner {
     midi_outputs: Vec<MidiPort>,
     midi_inputs: Vec<MidiPort>,
     midi_status: Option<String>,
+    /// The desktop's audio outputs as `Audio Out` lists them; empty on the boards.
+    audio_out: Vec<(String, String, bool)>,
     midi_port_reports: midi_results::MidiPortReports,
     bluetooth: bluetooth::NativeBluetoothState,
     /// Board Wi-Fi radio switch; it lasts across reboots and Live Show Mode never changes it.

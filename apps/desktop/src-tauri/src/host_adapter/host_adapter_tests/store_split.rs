@@ -160,10 +160,19 @@ fn factory_system_reset_keeps_the_old_system_file_beside_the_factory_one() {
     )
     .unwrap();
     let factory = crate::store_startup::factory_system_document().unwrap();
+    let (output_request_tx, output_request_rx) = mpsc::channel();
+    adapter.audio.output_request_tx = output_request_tx;
+    let pick_path = temp_dir.join(crate::audio_thread::PICK_FILE);
+    std::fs::write(&pick_path, "\"USB DAC\"").unwrap();
 
     let reset = adapter
         .handle_platform_effect(&platform_request(RuntimePlatformEffect::StoreResetSystem))
         .unwrap();
+    assert_eq!(
+        output_request_rx.try_recv(),
+        Ok(crate::audio_thread::OutputRequest::ForgetPick)
+    );
+    assert_eq!(std::fs::read_to_string(pick_path).unwrap().trim(), "null");
 
     assert!(matches!(
         reset.as_slice(),

@@ -32,26 +32,12 @@ impl OutputWatch {
         }
     }
 
-    /// The output could not be opened at all.
-    pub(crate) fn lost(&mut self) {
-        self.stalled = true;
+    pub(crate) fn is_lost(&self) -> bool {
+        self.stalled
     }
 
-    /// Answers a reopen request: a lost output is replaced by a fresh `open`. `true` only when a
-    /// lost output was reopened; a healthy output is left alone and reports nothing, so an
-    /// unrelated audio error such as a source panic stays visible.
-    pub(crate) fn serve_reopen<T>(
-        &mut self,
-        output: &mut Option<T>,
-        open: impl FnOnce() -> Option<T>,
-    ) -> bool {
-        if !self.stalled {
-            return false;
-        }
-        drop(output.take());
-        *output = open();
-        self.stalled = output.is_none();
-        !self.stalled
+    pub(crate) fn set_lost(&mut self, lost: bool) {
+        self.stalled = lost;
     }
 }
 
@@ -68,51 +54,23 @@ mod tests {
     }
 
     #[test]
-    fn an_output_that_stops_pulling_is_reported_once_and_reopened_on_request() {
+    fn an_output_that_stops_pulling_is_reported_once() {
         let mut watch = OutputWatch::default();
         assert_eq!(watch.check(40), OutputCheck::Unchanged);
 
         assert_eq!(watch.check(40), OutputCheck::Stalled);
         assert_eq!(watch.check(40), OutputCheck::Unchanged);
-
-        let mut output = Some(1);
-        assert!(!watch.serve_reopen(&mut output, || None));
-        assert_eq!(output, None);
-        assert!(watch.serve_reopen(&mut output, || Some(2)));
-        assert_eq!(output, Some(2));
-        assert_eq!(watch.check(41), OutputCheck::Unchanged);
+        assert!(watch.is_lost());
     }
 
     #[test]
-    fn a_reopen_request_on_a_healthy_output_reports_nothing_so_another_audio_error_stays() {
-        let mut watch = OutputWatch::default();
-        assert_eq!(watch.check(3), OutputCheck::Unchanged);
-        assert_eq!(watch.check(4), OutputCheck::Unchanged);
-        let mut output = Some(1);
-
-        assert!(!watch.serve_reopen(&mut output, || panic!("a healthy output is not reopened")));
-        assert_eq!(output, Some(1));
-    }
-
-    #[test]
-    fn an_output_that_never_opened_is_opened_on_request() {
-        let mut watch = OutputWatch::default();
-        watch.lost();
-        let mut output = None;
-
-        assert!(watch.serve_reopen(&mut output, || Some(1)));
-        assert_eq!(output, Some(1));
-    }
-
-    #[test]
-    fn an_output_that_resumes_by_itself_is_reported_once_and_needs_no_reopen() {
+    fn an_output_that_resumes_by_itself_is_reported_once() {
         let mut watch = OutputWatch::default();
         watch.check(5);
         assert_eq!(watch.check(5), OutputCheck::Stalled);
 
         assert_eq!(watch.check(6), OutputCheck::Resumed);
         assert_eq!(watch.check(7), OutputCheck::Unchanged);
-        let mut output = Some(1);
-        assert!(!watch.serve_reopen(&mut output, || panic!("a resumed output is not reopened")));
+        assert!(!watch.is_lost());
     }
 }

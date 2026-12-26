@@ -1,3 +1,4 @@
+use crate::audio_thread::{save_pick, OutputRequest, PICK_FILE};
 use crate::host_adapter::DesktopPlaybackHostAdapter;
 use playback_runtime::{
     HostMessage, RuntimeErrorCode, RuntimeErrorDomain, RuntimeErrorFacts, RuntimeOperation,
@@ -55,6 +56,8 @@ impl DesktopPlaybackHostAdapter {
         let stamp = playback_runtime::fresh_preset_name();
         store_files::copy_file_aside(&self.store_dir, "system.json", "pre-reset", &stamp)?;
         write_json_atomically(&self.store_dir.join("system.json"), &system)?;
+        save_pick(&self.store_dir.join(PICK_FILE), None);
+        self.audio.request_output(OutputRequest::ForgetPick);
         Ok(system)
     }
 
