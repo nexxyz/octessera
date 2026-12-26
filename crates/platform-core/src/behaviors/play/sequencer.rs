@@ -301,6 +301,11 @@ impl SequencerState {
         store_page(pages, self.page_x, self.page_y, &self.tiles, &self.levels);
     }
 
+    /// The Page X and Page Y rows on the page in view.
+    pub fn page_rows(&self) -> [(&'static str, usize); 2] {
+        [("pageX", self.page_x), ("pageY", self.page_y)]
+    }
+
     /// Whether Main turns held tiles' levels: in Low/Med/High, not in On/Off.
     pub fn levels_turn(&self) -> bool {
         self.level_rows.mode == levels::LevelMode::LowMedHigh

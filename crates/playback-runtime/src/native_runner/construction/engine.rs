@@ -62,7 +62,7 @@ impl NativeRunner {
             layer.engine.reset_transport_phase();
         }
         for layer_index in 0..self.layers.len() {
-            self.sync_sequencer_page_rows(layer_index);
+            self.sync_page_rows(layer_index);
         }
         self.transport.layer_pulse_accumulators.fill(0);
         self.transport.layer_counted_steps = [0; LAYER_COUNT];

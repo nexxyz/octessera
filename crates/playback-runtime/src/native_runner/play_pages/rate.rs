@@ -109,7 +109,7 @@ impl NativeRunner {
                     slot.engine.restart_transport_phase();
                 }
             }
-            self.sync_sequencer_page_rows(layer);
+            self.sync_page_rows(layer);
         }
     }
 

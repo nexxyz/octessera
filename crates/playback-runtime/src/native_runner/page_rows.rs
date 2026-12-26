@@ -2,20 +2,21 @@ use super::NativeRunner;
 use serde_json::Value;
 
 impl NativeRunner {
-    /// Keeps a Sequencer layer's `Page X`/`Page Y` config and rows on the page in view, so the
-    /// rows show what Advance turned to and the next settings edit keeps that page.
-    pub(in crate::native_runner) fn sync_sequencer_page_rows(&mut self, layer_index: usize) {
+    /// Keeps the config and rows that show the page in view, on a layer whose behavior has pages,
+    /// on that page, so the rows show what the behavior turned to and the next settings edit
+    /// keeps that page.
+    pub(in crate::native_runner) fn sync_page_rows(&mut self, layer_index: usize) {
         let Some(layer) = self.layers.get_mut(layer_index) else {
             return;
         };
-        let Some((page_x, page_y)) = layer.engine.state().page_in_view() else {
+        let Some(rows) = layer.engine.state().page_rows() else {
             return;
         };
         let Value::Object(config) = &mut layer.behavior_config else {
             return;
         };
         let mut changed = Vec::new();
-        for (field, page) in [("pageX", page_x), ("pageY", page_y)] {
+        for (field, page) in rows {
             let page = Value::from(page);
             if config.get(field) != Some(&page) {
                 config.insert(field.into(), page.clone());

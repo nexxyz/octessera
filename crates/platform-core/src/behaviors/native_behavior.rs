@@ -303,6 +303,15 @@ impl NativeBehaviorState {
         }
     }
 
+    /// The setting rows that show the page in view, as their keys and values; None for a behavior
+    /// without pages.
+    pub fn page_rows(&self) -> Option<[(&'static str, usize); 2]> {
+        match self {
+            NativeBehaviorState::Sequencer(state) => Some(state.page_rows()),
+            _ => None,
+        }
+    }
+
     /// The level a Sequencer's tile `x`, `y` plays, for the OLED; None for every other behavior.
     pub fn tile_level_label(&self, x: usize, y: usize) -> Option<&'static str> {
         match self {

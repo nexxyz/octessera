@@ -188,7 +188,7 @@ impl NativeRunner {
         } else {
             self.layers[layer_index].behavior_config = engine_config;
         }
-        self.sync_sequencer_page_rows(layer_index);
+        self.sync_page_rows(layer_index);
         if mark_autosave {
             self.mark_fast_autosave_dirty();
         }
