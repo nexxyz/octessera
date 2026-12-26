@@ -1,160 +1,147 @@
 # Data backup and restore
 
-Octessera keeps two kinds of data apart:
+This page is about getting your music off the board and onto your computer, and
+back again. Do it before you flash a new image, when you move to another board,
+or whenever you'd hate to lose what you've made.
 
-- **Music:** the patch (layers, Link, instruments, FX, Play setup) and your
-  named presets.
-- **System settings:** device preferences such as brightness, Auto Save, USB
-  role, audio outputs and MIDI ports.
+To save a patch on the instrument itself, or get an older version back, see
+[Saving your music](saving.md).
 
-Saving, autosave and rolling backups all work on one or the other, never
-both. The board's `Backup / Restore` export carries your music and most
-System settings off the board so you can reflash without losing anything.
-Saving and loading patches and presets, Auto Save and the rolling backups
-are on [Saving your music](saving.md).
+## What's in a backup
 
-## Saving system settings
+A backup is one file with the ending `.oct`. It holds:
 
-System settings save themselves when you finish editing a row. Perf. Mode,
-which restarts the app, saves once you confirm **Apply**. You can also use
-`System > Saves > Save System` and **Load System**. Auto Save is itself a
-System setting: switching it saves the preference, and switching it on also
-saves any patch edits you haven't saved yet.
+- your patch and all your presets
+- most of your device settings
+- with **media** switched on: samples you added to the board, and your
+  recordings
+
+These are **not** in it, so take care of them yourself before you erase
+anything:
+
+- **Samples on the second SD card.** Copy them to your computer. Restoring never
+  touches that card.
+- **The automatic backups** under [Saved
+  Copies](saving.md#get-an-older-version-back), the ones named `Bak`. Load any
+  you want and save it as a preset first.
+- **Your Wi-Fi.** You set it up again on [first
+  boot](hardware/flash-and-first-boot.md).
+- **USB role, chosen MIDI devices and favorite sample folders**, plus **CPU
+  Warn** and **Bus Idle**. The board you restore onto keeps its own.
+
+Backup works on the Raspberry and the Orange. On the desktop simulator, [copy
+the folder](desktop-simulator.md#where-your-files-are) instead.
 
 ## Back up a board
 
-Backup and restore run on the Raspberry and Orange boards over Wi-Fi. The
-desktop simulator doesn't have it.
+You need a computer on the same network as the board, and a terminal: PowerShell
+or Command Prompt on Windows, Terminal on macOS or Linux.
 
-1. On the board, choose `System > Maintenance > Backup / Restore`.
-2. The OLED shows the board's `IP`, `PORT 8081`, a 10-character `CODE` and how
-   long is left (15 minutes). When time is up the board takes no new
-   requests, but a download or upload already running gets to finish (for
-   up to two hours), and a restore you just uploaded still waits for you
-   to confirm it. Choosing `Backup / Restore` again after the 15 minutes
-   are up, while that transfer runs or that restore still waits or runs,
-   gives you a fresh 15 minutes with the same code; choosing it before then
-   just shows the card again, and the clock keeps counting. The code is case-sensitive and never uses
-   look-alike characters, so what you read is what you type. The board needs
-   a network address for this.
-3. On a computer on the same network, download the backup:
+1. Save first: `System > Saves > Save Default`. The backup only holds what
+   you've saved.
+2. On the board, choose `System > Maintenance > Backup / Restore`. The screen
+   shows an `IP`, a `PORT` and a `CODE`. They work for 15 minutes.
+3. On the computer, download the backup. Fill in your own IP and code; capital
+   letters matter in the code.
 
-   ```sh
-   URL="http://<board-ip>:8081"
-   CODE="<10-character code shown on the OLED>"
-   curl -fL -H "X-Octessera-Transfer-Code: $CODE" \
-     -o octessera-user-data.oct "$URL/export"
-   ```
-
-   On Windows, type this in PowerShell or Command Prompt (say `curl.exe`, not
-   `curl`, since PowerShell's `curl` is something else), with your own address
-   and code filled in:
+   On Windows:
 
    ```bat
    curl.exe -fL -H "X-Octessera-Transfer-Code: <code>" -o octessera-user-data.oct "http://<board-ip>:8081/export"
    ```
 
-   Use `$URL/export?media=1` instead to include media: samples you added to
-   the board (in folders too, up to three deep) and your recordings. The
-   bundled library and samples on the SD2 card stay where they are.
+   On macOS or Linux:
 
-   An export carries up to 256 presets. The instrument won't save more than
-   that, but if extra presets land on the card from a computer, the download
-   fails with HTTP 409 until you delete a few. A 409 comes with a reason in its
-   answer; leave the `-f` off `curl` to see it.
+   ```sh
+   URL="http://<board-ip>:8081"
+   CODE="<code>"
+   curl -fL -H "X-Octessera-Transfer-Code: $CODE" \
+     -o octessera-user-data.oct "$URL/export"
+   ```
 
-   An export runs with playback stopped. It's a big job for a small board, so the
-   board lets go of its memory lock while it works and hands the memory back
-   afterwards, and that only works when the music isn't playing. If it is
-   playing, the OLED shows `Export backup?` and asks `Stop playback and export?`: click *Main* to stop playback and
-   export, or press *Back* to cancel. Without an answer for a minute, your
-   `curl` gets a 409 with `Stop playback to export` in it. If you hit Ctrl-C on the `curl` while the question is up, the board drops the question and leaves the music alone. If the board is
-   already stopped it just gets on with it. Play, MIDI Start and MIDI Continue are refused while it runs and just say
-   `Backup running...` until the download finishes; press it again afterwards.
+   **To include your samples and recordings**, write `/export?media=1` instead
+   of `/export`.
+4. If music is playing, the board asks `Stop playback and export?`. Click *Main*
+   within a minute. The music has to stop while the board packs, and *Play*
+   waits until the download is done.
+5. When the download has finished, choose **> Stop service** on the board.
 
-   A damaged preset is left out rather than spoiling the export; the OLED
-   says how many (for example `Export: 2 items skipped`). A damaged Default
-   patch or System file stops the export. In a `media=1` export, so does a
-   problem sample (a link, a name that isn't safe to transfer, a sample more
-   than three folders deep, or a file over 4 GB) or a problem recording (a
-   folder inside the recordings folder, or a name that isn't safe to
-   transfer). The download then fails with HTTP 409. Fix the file (or move
-   it off the board) and try again.
+Check the board's screen for a message like `Export: 2 items skipped`. It means
+that many damaged presets were left out of the backup.
 
-4. Keep `octessera-user-data.oct` somewhere safe, and don't erase or reuse the
-   old card until a restore from it has worked.
-
-*Back* hides the OLED card while the service keeps running. Choose
-**> Stop service** when you're finished; the code also expires on its own.
-If a download or upload is still running, the board asks first: Main stops
-it anyway, Back lets it finish. If it finishes while you're still deciding,
-the board takes that as a yes and stops the service, unless an upload just
-finished and is ready to restore: then it asks **Restore backup?** instead,
-and that answer counts.
+Keep the file somewhere safe, and **don't erase or reuse the old card until a
+restore has worked**.
 
 ## Restore onto a board
 
-Restoring replaces the destination's user data, so export it first if there's
-anything on that board you want to keep.
+> **Restoring replaces what's on that board:** its patch, its presets and most
+> settings. A backup with media also replaces the samples and recordings on it.
+> If you want to keep any of that, back up that board first, **under another file
+> name** (change the name after `-o`), or it overwrites the backup you want to
+> restore.
 
-1. Flash the matching Raspberry or Orange image and finish its normal
-   [first boot and network setup](hardware/flash-and-first-boot.md).
-2. Choose `System > Maintenance > Backup / Restore` on the fresh board and
-   note its new address and code.
-3. Upload the backup:
+1. If the board is new or freshly flashed, finish its [first boot and network
+   setup](hardware/flash-and-first-boot.md) first.
+2. Choose `System > Maintenance > Backup / Restore` and note the new IP and
+   code.
+3. On the computer, go to the folder with your backup and upload it.
+
+   On Windows (keep the quotes around the file name):
+
+   ```bat
+   curl.exe -f -X POST --data-binary "@octessera-user-data.oct" -H "X-Octessera-Transfer-Code: <code>" "http://<board-ip>:8081/restore"
+   ```
+
+   On macOS or Linux, with `URL` and `CODE` set to the new values as above:
 
    ```sh
    curl -f -X POST --data-binary @octessera-user-data.oct \
      -H "X-Octessera-Transfer-Code: $CODE" "$URL/restore"
    ```
 
-   On Windows, in PowerShell or Command Prompt, with your own address and code
-   filled in (keep the quotes around the `@` file name; PowerShell has its own
-   plans for a bare `@`):
+4. Nothing has changed yet. The board asks `Restore backup?`: click *Main* to go
+   ahead, which also stops the music, or *Back* to cancel. After two minutes
+   without an answer it cancels by itself.
+5. Wait while it says `Restoring...`, until you see the result.
 
-   ```bat
-   curl.exe -f -X POST --data-binary "@octessera-user-data.oct" -H "X-Octessera-Transfer-Code: <code>" "http://<board-ip>:8081/restore"
-   ```
+> **Never pull the power or a microSD card during a transfer or restore.** If
+> the power does fail in the middle, the board finishes the job at the next
+> start.
 
-4. The upload only prepares the restore. The OLED asks `Restore backup?`:
-   click *Main* to apply it or press *Back* to cancel. If the music is playing,
-   applying it stops playback first, and Play says `Backup running...` until
-   the restore is done. Leave it alone for two
-   minutes and it cancels itself. While it runs, the OLED shows
-   `Restoring...` and `Please wait`, and other input is blocked.
-5. Wait for the final result before stopping the service or powering down.
+If a restore fails, the board tells you, and normally everything is as it was.
+If it says `Data may have changed`, see [restore
+messages](troubleshooting.md#restore-messages). Either way, keep the backup file
+and the old card until you've seen and heard that everything is there.
 
-The restore keeps a copy of everything it replaces, so it needs room for the
-backup plus about as much again as the board's current data (a full board
-answers HTTP 507: free some space and try again). If anything fails, the
-board keeps or puts back its old data and tells you. Still, keep the source
-card and the downloaded file until you're happy.
+Two things to know afterwards:
 
-If a restored patch uses a sample that isn't on the new board, that slot stays
-silent and shows `N/A-<name>`, and a popup lists what's missing. Copy the WAVs
-across (or restore a `media=1` export) and the slots come back, or pick
-replacements.
+- If a patch uses a sample this board doesn't have, that slot is silent and
+  shows `N/A-<name>`. [Copy the sample over](samples.md#add-your-own) or pick
+  another.
+- If the board is in USB Host mode, USB Audio and USB MIDI are switched off,
+  because they don't work in that mode.
 
-A restore leaves the SD2 card alone: whatever is on it stays there, and it
-stays mounted.
+## When a transfer doesn't work
 
-Never pull the power or either microSD card during a transfer or restore. If
-the power does go mid-restore, the board finishes the job at the next start.
+**The download or upload ends in an error.** `curl` shows a number. To see the
+board's reason too, run the command again without the `-f`. The common ones:
 
-## What travels and what stays
+- **401:** the code is wrong. After five wrong codes the service stops, and you
+  start it again for a new one.
+- **410, or no connection at all:** the 15 minutes are up. Choose
+  `Backup / Restore` again. (A transfer that's already running gets to finish,
+  for up to two hours.)
+- **409 on a backup:** usually the music was playing and nobody clicked *Main*.
+  Otherwise something can't be packed: a damaged saved patch or settings file,
+  or more than 256 presets. With media, it can also be a sample more than three
+  folders deep, a folder inside the recordings folder, a link, a file name that
+  isn't safe to transfer, a file over 4 GB, or more than 256 files or 16 GB in
+  all. Fix it or move it off the board, then try again.
+- **507 on a restore:** the board is too full. It needs room for the backup and
+  about as much again as its current data, for the safety copy.
 
-The `.oct` file is portable by design, not a clone of the instrument. Along
-with your music it carries most of your System settings, and a restore puts
-them on the board you restore onto:
+[Troubleshooting](troubleshooting.md) has the full list.
 
-- **Travels:** master volume, display settings and brightness, fonts, screen
-  timers, Auto Save and Backups, the Aux settings, MIDI options (but not
-  which ports), USB MIDI on/off, Bluetooth on/off and Audio Out, HDMI, which
-  audio outputs are on, Perf. Mode, CPU Guard and recording length.
-- **Stays with the board you restore onto:** its USB role, MIDI ports,
-  favorite sample folders, Wi-Fi, and the engine's CPU Warn and Bus Idle.
-- **Stays on the SD2 card:** everything on it. It only holds samples, so copy
-  those off yourself if you want a spare.
-
-If the board you restore onto is in USB Host mode, the restore switches USB
-MIDI and USB Audio off, since a host can't use them.
+**The card on the screen is gone.** *Back* only hides it. Choose
+`Backup / Restore` to see it again, and **> Stop service** to end it. If a
+transfer is running, the board asks before it stops.

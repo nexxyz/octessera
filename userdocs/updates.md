@@ -1,46 +1,69 @@
 # Updates
 
-With Wi-Fi on, **System > Maintenance > Updates > Check** tells you whether a
-newer Octessera is out for your board. **Apply** downloads it, checks that the
-download arrived intact (if it didn't, nothing changes), and restarts the
-instrument on the new version. Give it a minute. If the new version doesn't
-come up properly, the board switches back to the one you had by itself, so a
-bad update costs you a restart, not an evening.
+An update brings you new features and fixes without touching your presets,
+samples or recordings. If the new version misbehaves, you can go back.
 
-The desktop simulator has **Check** too, but it just opens the release page:
-you update it by downloading and installing the new package.
+## Update a board
 
-**Rollback** goes back to the version you had before the last update, and
-pressing it again goes forward again. Each version keeps its own copy of your
-settings and startup patch:
+The board needs Wi-Fi for this.
 
-| Action | Program | Settings and startup patch | Presets, samples, recordings |
-|---|---|---|---|
-| Update | Switches to the newer version | Carried over (see below for 0.10.0) | Untouched |
-| Rollback | Switches back to the previous version | Back to how they were on that version | Untouched |
-| Rollback again (forward) | Switches to the newer version again | Back to how they were on the newer version, unless you changed something on the older one; then those changes come along | Untouched |
+1. [Save your patch](saving.md), since the instrument restarts.
+2. Choose `System > Maintenance > Updates > Check` to see if there's something
+   new.
+3. Choose **Apply** and confirm. The board downloads the update, checks that it
+   arrived intact and restarts. Give it a minute.
 
-The step to 0.10.0 leaves a few settings behind, because tiles now have an
-intensity of their own: the Low and High levels stamped on tiles, the old
-global **Vel Scale** and **Vel Curve** (each instrument has its own now), and
-**Prob Note Off**. Their successors start at their defaults. Everything else
-comes along.
+**Don't pull the power while it restarts.** If the new version doesn't come up
+properly, the board goes back to the old one by itself. If the power does go
+during that minute and the board acts oddly afterwards, use **Rollback**, or
+flash a fresh image if that doesn't help.
 
-Presets you saved on the newer version stay on the card; the older version
-just won't open them.
+## Update the desktop simulator
 
-One honest caveat: pull the power during that minute of restarting and the
-board may wake up on the new version without having checked it. If that
-version then misbehaves, Rollback (or a fresh image) puts things right.
+**Check** opens the release page. Download the new package and install it like
+the first time.
 
-Updates replace Octessera itself, its services and the setup portal. The
-operating system and kernel only change when you flash a new image. A board
-flashed with an image older than 0.8.15 needs one fresh image before it can
-take updates again.
+## Go back to the version before
 
-The very first moment of a Raspberry Pi's startup comes from the image as
-well. If your screen shows a short burst of random dots before the boot logo,
-that's the panel's leftover memory, and Raspberry images older than 0.9.7 let
-it through. An update can't reach that part, so the dots stay after updating.
-They're harmless; flash a fresh image if they bother you (back up your patches
-first).
+**Rollback**, right below **Apply**, returns to the version you had before the
+last update. Choose it again to go forward.
+
+Your presets, samples and recordings stay where they are. Your settings and the
+patch the instrument starts with are kept separately for each version:
+
+| You choose | Your settings and startup patch |
+|---|---|
+| **Apply** | Come along to the new version |
+| **Rollback** | Go back to how they were on the old version |
+| **Rollback** again | Go back to how they were on the new version. But if you changed any setting or saved your patch on the old one, you keep the old version's settings and patch instead |
+
+**Save your patch as a preset before you switch.** Presets always stay.
+
+A preset you saved on the newer version can't be opened by the older one. It's
+still on the card, and works again once you go forward.
+
+## Coming from a version before 0.10.0
+
+Since 0.10.0 every tile has its own
+[intensity](link.md#intensity-how-hard-a-tile-plays). A few older settings had
+no place in that and start at their defaults:
+
+- the Low and High levels stamped on tiles
+- the global **Vel Scale** and **Vel Curve**; each instrument now has [its
+  own](sound.md#vel-scale-and-vel-curve)
+- **Prob Note Off**
+
+Everything else comes along.
+
+## When you need a fresh image instead
+
+An update replaces Octessera, but not the operating system underneath. For that
+you [flash a new image](hardware/flash-and-first-boot.md). **Flashing erases the
+card, so [make a backup](data-backup-restore.md) first.**
+
+You need one if:
+
+- your image is older than 0.8.15. It can't take updates until you've flashed a
+  newer one.
+- your Raspberry shows a burst of random dots before the logo, and it bothers
+  you. Images older than 0.9.7 do that. It's harmless.

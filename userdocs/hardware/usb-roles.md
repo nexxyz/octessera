@@ -1,8 +1,9 @@
 # USB roles
 
-Use this page after [flash and first boot](flash-and-first-boot.md), when you
-want to plug the instrument into a computer (as a USB audio/MIDI device) or plug
-a USB device, such as a keyboard, into the instrument.
+With a USB cable, Octessera can be a sound card and MIDI device for your
+computer, or take a keyboard or MIDI controller of its own. This page shows
+which port and cable to use for each. The two boards differ, so start with
+yours: [Raspberry Pi](#raspberry-pi) or [Orange Pi](#orange-pi).
 
 > **Power first:** a USB data cable is not a second power supply. Power comes
 > in through the USB-C breakout; plug a cable into the compute board's own USB
@@ -75,8 +76,49 @@ Two habits that keep the Orange happy:
   unplug it and bin that cable.** We lost a cable that way; it's not worth
   finding out what else it can do.
 
-On the Orange, while **USB MIDI** (the computer-facing MIDI) is on, it takes
-over MIDI. Your MIDI Host choices come back when you turn it off.
+While **USB MIDI** (the computer-facing MIDI) is on, it takes over MIDI in both
+directions, so Octessera ignores MIDI gear on the one-dot port. Your MIDI Host
+choices come back when you turn it off.
+
+## Turn USB Audio or USB MIDI on and off
+
+Use `System > Audio > USB Audio` and `System > MIDI > USB MIDI`. Both switch
+right away, without a reboot. The instrument rebuilds its USB connection, which
+takes a second or so, and your computer may notice it leave and come straight
+back. The jack keeps playing the whole time. With no computer plugged in, USB
+Audio waits and starts playing once one turns up.
+
+**HDMI Audio** switches right away too.
+
+## Plug and unplug while you play
+
+Plug and unplug MIDI gear and computers whenever you like while the instrument
+is running, even in the middle of a jam. Before boot, only the Orange's one-dot
+port takes a device: the compute board's own port (the Raspberry's data port,
+the Orange's USB0) waits until the instrument is on, as [safety and
+power](safety-and-power.md#usb-data) explains. A MIDI device you picked stays
+picked while it's unplugged and reconnects about a second after it comes back.
+Notes sent while nothing is listening just go nowhere; no error pops up.
+
+## Play from a USB keyboard
+
+A USB keyboard can drive the instrument with the same controls as the
+hardware. The key map is in the [controls
+reference](../controls-reference.md#usb-host-keyboard).
+
+- **Where to plug it in:** on the Raspberry Pi, the USB role must be **Host**
+  (see above). On the Orange Pi, use the one-dot port (USB1).
+- **When it works:** only while `System > Display > HDMI Video > Mode` is one of
+  the graphical modes: `Live Grid`, `Plain Grid`, `Behavior` or `Cycle`.
+  `Terminal` releases the keyboard and puts the Linux login prompt on the HDMI
+  screen, so the keyboard types into the console instead (log in as `pi` on
+  the Raspberry or `octessera` on the Orange). Switching back to a graphical
+  mode picks the keyboard up again and brings the grid back.
+- **One at a time:** the first keyboard gets the controls. A second one waits
+  until the first is unplugged.
+
+A [Bluetooth keyboard](../bluetooth.md) uses the same map and works in either
+Raspberry USB role.
 
 ## What your computer calls it
 
@@ -90,49 +132,8 @@ can check the OLED and know which box you're talking to.
 If your computer met the instrument under an older name, it may keep showing
 that one until you remove the old device entry and plug it back in.
 
-## Plugging and unplugging
-
-Plug and unplug MIDI gear and computers whenever you like while the instrument
-is running, even in the middle of a jam. Before boot, only the Orange's one-dot
-port takes a device: the compute board's own port (the Raspberry's data port,
-the Orange's USB0) waits until the instrument is on, as [safety and
-power](safety-and-power.md#usb-data) explains. A MIDI device you picked stays
-picked while it's unplugged and reconnects about a second after it comes back.
-Notes sent while nothing is listening just go nowhere; no error pops up.
-
-## Turning USB Audio or USB MIDI on and off
-
-Both switch over right away, and so does **HDMI Audio**. For the two USB ones
-the instrument rebuilds its USB connection to the computer, which takes a
-second or so; your computer may notice the instrument leave and come straight
-back. The jack keeps playing the whole time. With no computer plugged in, USB
-Audio waits and starts playing once one turns up.
-
-## USB keyboard control
-
-A USB keyboard can drive the instrument with the same controls as the
-hardware. The key map is in the [controls
-reference](../controls-reference.md#usb-host-keyboard).
-
-- **Where to plug it in:** on the Raspberry Pi, the USB role must be **Host**
-  (see above). On the Orange Pi, use the one-dot port (USB1).
-- **When it works:** only while `System > Display > HDMI Video > Mode` is one of
-  the graphical modes: `Live Grid`, `Plain Grid`, `Behavior` or `Cycle`.
-  `Terminal` releases the keyboard and puts the Linux login prompt on the HDMI
-  screen, so the keyboard types into the console instead (log in as `pi` on
-  the Raspberry or `octessera` on the Orange).
-  Switching back to a graphical mode picks the keyboard up again and brings
-  the grid back.
-- **One at a time:** the first keyboard gets the controls. A second one waits
-  until the first is unplugged.
-
-A [Bluetooth keyboard](../bluetooth.md) uses the same map and works in either
-Raspberry USB role.
-
 ## USB drives
 
 Host mode is for keyboards and MIDI controllers. You can plug in a USB drive
 and the kernel will notice it, but Octessera never mounts or reads it: samples
 and saves live on the microSD card, and SD2 can hold more samples.
-
-For the physical openings, see [enclosure](enclosure.md).

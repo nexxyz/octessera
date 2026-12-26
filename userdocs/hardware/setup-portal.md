@@ -1,16 +1,19 @@
-# Open or reopen the setup portal
+# Setup portal
 
-For the very first setup, follow [flash and first boot](flash-and-first-boot.md#4-configure-wi-fi-and-access);
-it walks through every field. Use this page when the instrument is already
-running and you want to change its Wi-Fi network, password, SSH access or name.
-Moved house, changed router, lost the SSH key down the back of the sofa: same
-steps.
+The setup portal is a small web page on the instrument itself. Use it to change
+the Wi-Fi network, password, SSH access or name of an instrument that's already
+running. Moved house, changed router, lost the SSH key down the back of the
+sofa: same steps.
+
+Setting up for the very first time? [Flash and first
+boot](flash-and-first-boot.md#4-configure-wi-fi-and-access) walks through every
+field.
 
 ## Steps
 
 1. On the instrument, open `System > Connections > Wi-Fi > Setup Portal` and
-   confirm **Open Portal**. If you had switched Wi-Fi off, this turns it back
-   on.
+   confirm **Open Portal**. This stops the music, and turns Wi-Fi back on if you
+   had switched it off.
 2. On a phone or computer, join `Octessera Setup <suffix>` as shown on the
    OLED, with the password on the line below it. Every portal gets a fresh
    password; type it exactly as shown, capitals and dash included.
@@ -18,7 +21,11 @@ steps.
    `http://192.168.42.1`.
 4. Fill in the country and Wi-Fi network, set the local device password, choose
    the SSH mode, and optionally enter a hostname.
-5. Press **Apply setup**.
+5. Press **Apply setup**. The browser may disconnect now. Leave the instrument
+   powered and wait for the result on the OLED, which wakes up by itself
+   whenever setup moves on.
+6. On success, a Sys. Info popup shows the board's new Wi-Fi address. Press Main
+   or Back to close it. No reboot is needed.
 
 > **Heads-up:** Anyone who can read the OLED can join the setup hotspot and
 > configure the instrument until setup finishes. Open it while you are there
@@ -34,48 +41,46 @@ steps.
 | SSH | **Password** (the default; uses the local device password), **none** (SSH stays off), or, under **Advanced**, **key**. Root login is never allowed. |
 | Hostname | Optional: letters, digits and hyphens, up to 63 characters, not starting or ending with a hyphen. Leave blank to keep the current name; a fresh card uses `octessera-rpi` or `octessera-opi`. |
 
-A fresh card ships with a throwaway first password: `raspberry` for `pi`, or
-`octessera` for `octessera`. It has already expired, so it never gets you in
-over SSH, and a console login makes you pick a new one on the spot. For a
-console login, plug in an HDMI screen and a USB keyboard and set
-`System > Display > HDMI Video > Mode` to `Terminal`; the login prompt shows up
-on the screen. The portal replaces the first password with your local device
-password. The `root` account is locked; use
-`sudo -i` from the device account instead.
+## If it doesn't work
 
-That first password is printed right here, so until setup has run, anyone with
-the instrument, a screen and a keyboard can log in on the console, pick their
-own password, and have full admin rights. Run the portal soon after the first
-boot, and don't leave a fresh card lying around at a party.
+- **The OLED reports a failure or a timeout:** close the message and open the
+  portal again.
+- **Your network is missing:** the list is scanned once, when the portal starts.
+  Close the portal and open it again. A hidden network never shows up; use
+  **Other network…** and type its name exactly.
+- **Wrong Wi-Fi password:** the OLED shows a failure, and the instrument goes
+  back to the network it was on before. Open the portal again and retype it.
+- **`Wi-Fi chip stopped`:** restart the instrument before trying again. The
+  Orange Pi's Wi-Fi chip occasionally crashes outright, and only a restart
+  wakes it.
+
+[Troubleshooting](../troubleshooting.md#wi-fi-setup-and-updates) has more.
 
 ## Logging in with SSH
 
-From a computer on the same network, open a terminal (PowerShell on Windows)
-and run `ssh pi@octessera-rpi.local` for the Raspberry, or
-`ssh octessera@<address>` for the Orange. The address is the `IP:` line in
-`System > Maintenance > Sys. Info`; use it on the Raspberry too if the `.local`
-name doesn't resolve, or if you gave it another hostname. Log in with your key
-or the local device password, whichever you chose in the portal.
+You don't need this to make music. It's for looking at logs and other
+maintenance.
 
-## What you should see
+From a computer on the same network, open a terminal (PowerShell on Windows) and
+run:
 
-- The browser may disconnect while the settings apply. Leave the instrument
-  powered and wait for the result on the OLED.
-- The OLED wakes up whenever setup moves on, so it won't doze off on you
-  while you're busy on the phone.
-- On success, a Sys. Info popup shows the board's new Wi-Fi address; no reboot
-  is needed. Press Main or Back to close it.
-- If the OLED reports a failure or a timeout, close the message and open the
-  portal again.
-- The network list is scanned once when the portal starts, so if your network
-  is missing, close the portal and open it again. A hidden network never shows
-  up; use **Other network…** and type its name exactly.
-- A wrong Wi-Fi password ends with a failure on the OLED, and the instrument
-  goes back to the network it was on before. Open the portal again and retype
-  it.
-- If it says **Wi-Fi chip stopped**, restart the instrument before trying again.
-  The Orange Pi's Wi-Fi chip occasionally crashes outright, and only a restart
-  wakes it.
+- **Raspberry:** `ssh pi@octessera-rpi.local`
+- **Orange:** `ssh octessera@<address>`
 
-For power and cable precautions, see [safety and power](safety-and-power.md).
-For USB data connections, see [USB roles](usb-roles.md).
+The address is the `IP:` line in `System > Maintenance > Sys. Info`. Use it on
+the Raspberry too if the `.local` name doesn't work, or if you gave it another
+hostname. Log in with your key or the local device password, whichever you
+chose in the portal. The `root` account is locked; use `sudo -i` from the device
+account instead.
+
+## The first password on a fresh card
+
+A fresh card has a throwaway password, which the portal replaces with yours:
+`raspberry` for `pi`, or `octessera` for `octessera`. It never gets you in over
+SSH, but it does work on a console login (an HDMI screen, a USB keyboard and
+`System > Display > HDMI Video > Mode` on `Terminal`), where you have to pick a
+new one on the spot.
+
+So until setup has run, anyone with the instrument, a screen and a keyboard can
+log in, pick their own password and have full admin rights. Run the portal soon
+after the first boot, and don't leave a fresh card lying around at a party.

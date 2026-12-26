@@ -1,349 +1,348 @@
 # Link: going deeper
 
-Link sits between the worlds and the sound. It decides which tile changes
-count as notes, which instrument they go to, what pitch they get, and what
-else the grid position steers. The shipped patch comes with Link set up, so
-this page is for when you want to change how a layer plays rather than what
-it sounds like; [Changing the sound](sound.md) covers the instruments and
-effects.
+In Build you set up a world. In Shape you pick how it sounds. Link sits in
+between and decides how the one plays the other: which tiles make notes, which
+instrument gets them, how high and how loud.
 
-Every row here has its own context help on the instrument (hold *Shift* +
-*Fn* and click *Main*). MIDI gear has its own page: [MIDI](midi.md).
+The shipped patch comes with Link set up, so you can happily leave it alone.
+Come here when you want a layer to *play* differently; if you want it to *sound*
+different, see [Changing the sound](sound.md).
 
 ![Where Link sits on the way from tile to sound: the Link area, highlighted in magenta](print/flow-simple-link.svg)
 
-## What counts as a note
+## Find what you're after
 
-Each layer has its own Link page (`Link > L1` to `L8`). A layer can make notes
-in two ways, and you can use both at once.
+Each layer has its own page, `Link > L1` to `L8`. Tempo and swing sit below them
+and count for everyone.
 
-### Events: tiles changing state
+| I want to... | Go to |
+|---|---|
+| send a layer to another instrument, or make notes stop | [Events](#events-tiles-changing-state) |
+| play tiles with my fingers | [Playing by hand](#playing-by-hand) |
+| play the grid like a sequencer | [Scanning](#scanning-a-playhead-over-the-grid) |
+| change the key, scale or range | [Note Mapping](#note-mapping-which-pitches) |
+| add accents and ghost notes | [Intensity](#intensity-how-hard-a-tile-plays) |
+| let a tile's position change the sound | [X and Y](#x-and-y-position-steers-the-sound) |
+| leave some notes to chance | [Trigger probability](#trigger-probability-not-every-time) |
+| add ratchets and late notes | [Delay Stamps](#delay-stamps-a-little-echo-tile-by-tile) |
+| turn chords into patterns | [Arp](#arp-notes-in-a-line-instead-of-a-lump) |
+| change the tempo, swing, or make things wobble | [Tempo, swing and LFOs](#tempo-swing-and-lfos) |
 
-Under **Events**, three moments in a tile's life can each trigger something:
+Forgot what a setting does? Highlight it, hold *Shift* + *Fn* and click *Main*.
+MIDI gear has [its own page](midi.md).
 
-| Event | When it fires | Usual job |
+## Events: tiles changing state
+
+Most worlds make music by changing: a tile lights up, stays lit, goes dark.
+Under `Link > Lx > Events` you choose what each of those moments plays:
+
+| Event | When it happens | Usually set to |
 |---|---|---|
-| **On** | A tile turns on | `note on` |
-| **Hold** | A tile stays on through a step | Often `none`; `note on` for droning, insistent layers |
-| **Off** | A tile turns off | `note off`, so held notes stop |
+| **On** | A tile lights up | `note on` |
+| **Hold** | A tile stays lit for another step | `none`, or `note on` for droning, insistent layers |
+| **Off** | A tile goes dark | `note off`, so held notes stop |
 
-Each event has an **Inst** (instrument slot 1 to 8) and a **Trig** (`none`,
-`note on` or `note off`). Set a Trig to `none` to quiet that event. The play
-behaviors (`keys`, `looper`, `sequencer`) and the games make their own events,
-so Hold stays quiet on them unless the layer scans.
+Each event has an **Inst**, the instrument it plays, and a **Trig**, what it
+sends there: `note on`, `note off` or `none`.
 
-Think of every instrument as having a keyboard. A note on presses a key and a
-note off lets it up, whoever sends it: another layer, Keys, a MIDI keyboard or
-the Looper. Nothing lets a key up behind your back, so a note that never gets
-its note off keeps going. The default pair, On to `note on` and Off to
-`note off`, covers the everyday case. Send Hold to a `hold` instrument with
-nothing sending a note off, and it drones on. Sometimes that's exactly the
-point.
+Think of every instrument as a keyboard. A note on presses a key, a note off
+lets it go. If nothing ever sends the note off, a held note keeps going.
+Sometimes that's exactly the point; when it isn't, check that **Off** sends a
+`note off` to the same instrument.
 
-Change **Root**, **Scale**, **1st Note** or the pitch steps while notes hang,
-and the layer lets them go at its next step, so nothing is stranded on a pitch
-the grid no longer plays.
+In `keys`, `looper`, `sequencer` and the games, Hold only does something while
+the layer [scans](#scanning-a-playhead-over-the-grid).
 
-### Playing by hand
+## Playing by hand
 
-A press you play live goes straight to the layer's **Live Inst**, like a key
-on a keyboard. It sounds the moment you press, whether the transport is
-playing, paused or stopped. **Live Inst** starts on the layer's own slot
-(Layer 1 plays I1, and so on); set it to `none` and your presses only change
-the grid.
+You can play along with a world by pressing its tiles. These presses go straight
+to the layer's **Live Inst** (under Events), the moment you touch them, even
+while everything is stopped. It starts out as the layer's own instrument: Layer
+1 plays Instrument 1, and so on. Set it to `none` to keep your presses silent.
 
-- On a `hold` slot the note lasts as long as your finger. A `oneshot` slot
-  plays its usual length (see [Note Mode](sound.md#note-length-envelopes-and-loops)).
-- Your fingers skip the Events rows, Delay Stamp waits and trigger
-  probability, and a closed trigger gate never stops them. They do get the
-  layer's notes and pitch steps, Play's Transpose, X/Y moves, the Arp and the
-  Retrig of the tile's Delay Stamp.
+Whether a press sounds right away depends on the behavior:
 
-Which presses play live? Keys at Quantize `immediate`, and the Looper, always
-play live; Keys at `step` waits for the next step instead, except while the
-transport is stopped or paused, when there's no step to wait for and it plays
-at once. For everything
-else, **Note Preview** decides: on, a press plays its tile at once; off, a
-press just changes the grid and the layer's next step plays the result. The
-games never play presses live. Picking a behavior sets Note Preview and the
-Scanning rows to suit it; change them afterwards and they stay put until you
-pick another behavior.
+- **`keys` and `looper`** always play at once. The exception is `keys` with its
+  Quantize at `step`, which waits for the next step while the music runs.
+- **The games** never do.
+- **Everything else** follows **Note Preview** (also under Events). On, you hear
+  the tile as you press it. Off, you only change the grid, and the layer plays
+  the result.
 
-### Scanning: a playhead over the grid
+Your notes use the layer's scale, X and Y, and Arp, but they never wait and
+never roll the dice. How long they last is up to the instrument's [Note
+Mode](sound.md#note-length-envelopes-and-loops): with `hold`, as long as your
+finger stays down.
 
-Under **Scanning**, set **Scan Mode** to `scanning` and the layer gets a line
-that sweeps the grid at the **Scan Unit** rate, from `1/32T` up to `1/1`. The
-behavior's world steps at that rate too, in place of its Build Step Rate, so a
-slow scan is a slow world.
-**Scan Axis** `columns` moves a column left to right, `rows` moves a row
-bottom to top, and **Scan Dir** flips the direction. Each spot along the line
-is a lane.
+## Scanning: a playhead over the grid
 
-**Sections** (1, 2, 4 or 8) cuts the grid into strips that the line walks
-through in turn. With `columns` and 2 sections it sweeps the bottom half, then
-the top half, so the 8x8 grid plays like 16 steps by 4 tiles.
+Some worlds move so slowly that their changes only make a trickle of notes.
+Others are drawn like a pattern and want to be read like one. Scanning sends a
+line across the grid, and the tiles it passes play. Slow, sculptural worlds like
+`dla`, `coral` and `vines` turn into sequences this way.
 
-A scan uses the same **Events** rows. Each tile the line reaches is compared
-with the tile in the same spot one step before:
+Set `Link > Lx > Scanning > Scan Mode` to `scanning`, then:
 
-| Before | Now | Fires |
+- **Scan Unit** is the time per step of the line, from `1/32T` to `1/1`. The
+  world steps at this rate too, instead of its Step Rate in Build, so a slow
+  scan is a slow world.
+- **Scan Axis** picks the line: `columns` moves a grid column from left to
+  right, `rows` moves a grid row from bottom to top.
+- **Scan Dir** turns it around.
+- **Sections** cuts the grid into 2, 4 or 8 strips and plays one after the
+  other. With `columns` and 2 sections, the line crosses the bottom half, then
+  the top half: 16 steps, four tiles high.
+- **Lanes** decides whether notes overlap. Each spot on the line is a lane. With
+  `poly`, every tile plays its own note, so they can pile up into a wash. With
+  `mono`, each new note in a lane replaces the last, so a lit grid row becomes a
+  melody. For an instrument in `hold`, `mono` is usually the one you want.
+
+While a layer scans, only the line plays, plus any tiles you [play by
+hand](#playing-by-hand).
+
+Picking a behavior sets Scan Mode and Note Preview to suit it. Change them
+afterwards and they stay put until you pick another behavior.
+
+### What the line plays
+
+The line uses the same [Events](#events-tiles-changing-state), but compares each
+tile with the one it passed a step before:
+
+| The tile before | This tile | Event |
 |---|---|---|
 | dark | lit | On |
 | lit | lit | Hold |
 | lit | dark | Off |
 | dark | dark | nothing |
 
-So with just **On Trig** at `note on`, a run of lit tiles sounds once, at its
-start. Set **Hold Trig** to `note on` too and every lit step sounds, which is
-what a drum line usually wants. On a `hold` instrument, On starts a note and
-Off ends it, so a run plays like a piano-roll bar, as long as the pitch stays
-the same along the line. If it doesn't (a row scan with Y Steps, say), switch
-**Lanes** to `mono`, or the notes keep ringing.
+So with only **On Trig** at `note on`, several lit tiles next to each other
+sound once, at the start. For a drum pattern you usually want every tile to
+sound: set **Hold Trig** to `note on` as well.
 
-**Lanes** picks how each lane plays. `poly`, the default, lets every tile play
-its own note, so notes can pile up into a wash. `mono` makes each lane a
-little monosynth: each new note replaces the last, so a lit row becomes a
-melody and a few lit rows become moving chords. On a `hold` instrument,
-`mono` is usually what you want.
+## Note Mapping: which pitches
 
-While a layer scans, only the line plays; grid changes on their own make no
-sound (your presses still do, with Note Preview on). Scanning suits slow,
-sculptural worlds like `dla`, `coral` and `vines`: their shape becomes a
-sequence instead of a trickle of birth events.
+This keeps a layer in key. A tile's place on the grid becomes a note from the
+scale you choose, so even chaos sounds like it meant it.
 
-### Note Mapping: which pitches
+Under `Link > Lx > Note Mapping`:
 
-**Note Mapping** keeps a layer in key:
+- **Scale** picks the notes to choose from: ordinary scales, Pentatonic,
+  Symmetric (whole tone and octatonic), and Chord Tones. Chord Tones are lovely
+  on busy layers, because everything that sounds belongs to one chord.
+- **Root** sets the key.
+- **1st Note** is where counting starts, at the bottom left.
+- **X Steps** and **Y Steps** are how many notes of the scale you climb per tile
+  to the right and per tile up. Negative goes down, `Off` leaves that direction
+  out.
+- **Low Note** and **High Note** fence in the range. **Out of Range** says what
+  happens at the fence: `clamp` stops there, `wrap` folds back round.
+- **X Restart** and **Y Restart** are for scans with Sections: each section
+  counts from its own edge, so they all play in the same register.
 
-- **Scale** picks the note set: Scales (Chromatic, Major, Natural Minor,
-  Harmonic Minor, Dorian, Mixolydian), Chord Tones (triads, sus, sevenths,
-  ninths), Pentatonic (including Hirajoshi-, In Sen- and Iwato-like sets) and
-  Symmetric (Whole Tone, two Octatonics).
-- **Root** sets the key, and **1st Note** is where pitch counting begins.
-- **X Steps** and **Y Steps** move the pitch by that many notes of the set per
-  tile to the right or up (-16 to 16). `Off` leaves that direction out.
-  **X Restart** and **Y Restart** make each scan section count from its own
-  edge, so all sections play in the same register.
-- **Low Note** and **High Note** fence the range, and **Out of Range** either
-  stops at the edge (`clamp`) or folds back round (`wrap`).
+If notes are ringing when you change the pitches, the layer ends them at its
+next step. Nothing gets stranded.
 
-Chord Tones sets are lovely on busy layers. Everything that sounds belongs to
-one chord, so even chaos sounds like it meant it.
+### One tile, one particular note
 
-Want a tile to play one particular note, scale or no scale? Switch **Mode**
-from `Scale` to `Stamp`, pick a **Tile Note**, open **Assign**
-and press tiles to stamp that note on them (stamping works
-[the same everywhere](controls-cheat-sheet.md#assignment-modes)). Only stamped
-tiles sing; the behavior keeps bubbling over the whole grid, but the rest stay
-quiet. Lay a bass riff exactly where a `bounce` ball lands, or a few drum
-notes on a melodic synth. Switching back to `Scale` finds your old settings
-where you left them. (Looking for Tile Level and Vel Levels? They moved out;
-[some tiles louder than others](#some-tiles-louder-than-others) shows their
-nicer replacement.) On a scanning layer with `poly` Lanes, stamp each lane
-whole with one note, or a held note can ring on.
+Sometimes you want exactly this note on exactly that tile: a bass riff where a
+`bounce` ball lands, say. Set **Mode** to `Stamp`, pick a **Tile Note**, choose
+**Assign** and press the tiles that should play it.
+[Stamping](controls-cheat-sheet.md#assignment-modes) works the same everywhere.
 
-### X and Y: position steers the sound
+Only stamped tiles sound. The world keeps bubbling over the whole grid, it just
+keeps quiet elsewhere. Set Mode back to `Scale` and your old settings return.
 
-**X Axis** and **Y Axis** turn where a tile sits into how it sounds.
+If the layer scans with `poly` Lanes, use one note for the whole lane, or held
+notes can ring on.
 
-- **Velocity**, **Filter Cutoff**, **Filter Res** and **Bend** map position onto a
-  **From** to **To** range, with a **Curve** and a small **Grid Offs** nudge.
-  Each of the four has its own **Enabled** switch. With both axes on, a tile
-  sends the average of the two. The Velocity lane still listens to the tile: a
-  soft one goes out below the lane's value, a hard one above it. These values go out with a note starting,
-  not with it ending, and switching a lane off, or moving the layer to another
-  instrument, gives the sound back its own value. **Bend** swings an
-  internal instrument's pitch by up to its **Bend Range**; 64 is no bend. At a Bend Range of 0
-  nothing bends, and external gear getting a copy of the slot stays straight too. A MIDI Inst.
-  gets the full bend on its channel, and the gear's own bend range decides how far that goes.
-- **Slot 1** and **Slot 2** can drive any mappable parameter (an FX mix, a
-  synth's detune, a bus volume), each with its own **Invert** row. A quick way
-  to fill them: highlight a mappable row, hold *Shift* and press one of the lit
-  lane tiles (the bottom two rows are X Slot 1 and 2, the left two columns Y
-  Slot 1 and 2). Pressing the same lane again inverts it, once more clears it.
-  Only a tile that starts a note moves them; a silent one leaves them alone.
+## Intensity: how hard a tile plays
 
-A `boids` flock drifting right can open a filter while a `wave` on another
-layer makes the delay bloom.
+Accents and ghost notes are half the groove. Every lit tile has an **intensity**
+from 0 to 127, and Link turns it into how loud the note is. You don't need to
+set anything up.
 
-### Intensity: how hard a tile plays
+### Some tiles louder than others
 
-Every tile a behavior lights also has an **intensity**, from 0 to 127: how
-hard it means it. Link reads it whenever it makes an event (a step, a scan
-crossing, a Hold repeat, your finger on a tile) and hands it to the layer's
-**Intensity** group. Some worlds have
-[a strength of their own](behaviors.md#what-makes-a-world-play-louder), such as
-speed or size, and lean on it. The others play every tile at 96. A MIDI
-keyboard on Notes In brings its own intensity: how hard you hit the key, and the
-Looper remembers it.
+There are four ways to get there:
 
-- **Amount** scales the intensity (100% leaves it alone, 200% doubles the
-  accents) and **Offset** adds to it afterwards. Both are mappable, so an Aux
-  encoder or a fader can push a whole layer harder or rein it in while it plays.
-- **Velocity**, **Filter Cutoff**, **Filter Res** and **Bend** work like the X
-  and Y lanes, with **From**, **To** and **Curve**, just driven by intensity
-  instead of position (so no Grid Offs). **Velocity** comes switched on, from
-  0 to 127: the intensity *is* the velocity. Switch on **Filter Cutoff** and
-  the hard tiles get brighter too, or keyboard velocity opens the filter.
-- **Slot 1** and **Slot 2** let intensity drive any mappable parameter, each
-  with its own **Invert**, like the X and Y Slots. They follow the loudest tile
-  of each step, so the accent gets the filter sweep. A key on your MIDI keyboard
-  moves them too, by how hard you hit it; play a chord and the last key to land wins.
-
-Turn Offset far enough down and a tile's intensity hits 0. That works the way
-MIDI does it: a note-on at velocity 0 is a note-off, so the tile plays nothing,
-and if its own note is still ringing (a Hold repeat, say) it ends that one. Handy for thinning a layer out with one
-knob.
-
-#### Some tiles louder than others
-
-Want accents and ghost notes? Give the tiles different intensities where the
-pattern lives, and Link does the rest without any setting up:
-
-- **You decide, tile by tile:** on a `sequencer` layer set
-  `Build > Lx > Levels` to `low/med/high`, then hold a tile and turn *Main*.
-  Low lights green, Med yellow, High magenta, and the **Low**, **Med** and
-  **High** rows say how hard each one hits. More in
-  [Behaviors](behaviors.md#full-behavior-catalog).
-- **The world decides:** in some worlds a fast ball or a big splash simply hits
-  harder, and you just listen. See
+- **You decide, tile by tile.** In a `sequencer`, give each tile a Low, Med or
+  High level; see [Sequencer: accents and
+  pages](behaviors.md#sequencer-accents-and-pages).
+- **The world decides.** A fast ball or a big splash hits harder. See
   [What makes a world play louder](behaviors.md#what-makes-a-world-play-louder).
-- **Your fingers decide:** a MIDI keyboard on Notes In plays as hard as you do.
-- **All at once, live:** put the layer's **Amount** or **Offset** on an Aux
-  encoder and lean on it when the chorus comes.
+- **Your keyboard decides.** A MIDI keyboard on Notes In plays as hard as you
+  do.
+- **You push the whole layer.** Put its Intensity **Amount** or **Offset** on an
+  Aux encoder and lean on it when the chorus comes.
 
-A Drum or Sampler also keeps its own **Pad Level**, so the hats can sit below
-the kick whatever the layer is up to; see
-[Drum and Sampler tiles are stamps](sound.md#drum-and-sampler-tiles-are-stamps).
+A Drum or Sampler can also balance its own pads, so the hats sit below the kick
+whatever the layer is up to; see [Drum and Sampler tiles are
+stamps](sound.md#drum-and-sampler-tiles-are-stamps).
 
-### Delay Stamps: a little echo, tile by tile
+### Shaping it
 
-**Delay Stamps** are four rubber stamps for time. Each holds a **Delay** and a
-**Retrig**:
+Under `Link > Lx > Intensity`:
 
-- **Delay** nudges an event later inside the layer's step: `1/8` through
-  `7/8`, with triplet-friendly `1/6`, `1/3`, `2/3` and `5/6` in between. It
-  follows the swing.
-- **Retrig** (Off, or 1 to 8) chops the rest of the step into even repeats:
-  Retrig 1 plays the event twice, Retrig 3 four times. A slow layer stepping
-  in eighths can still sprinkle a hihat between its steps.
+- **Amount** scales the intensity: 100% leaves it alone, 200% doubles it.
+- **Offset** adds to it, or takes away. Turn it far enough down and the softest
+  tiles go quiet altogether: a handy way to thin out a layer with one knob.
+- **Velocity** is on from the start, from 0 to 127, and turns intensity into
+  loudness.
+- **Filter Cutoff**, **Filter Res** and **Bend** let hard hits change the sound
+  too. Switch on Filter Cutoff and accents get brighter. The same goes for a
+  MIDI keyboard: play harder, sound brighter.
+- **Slot 1** and **Slot 2** let intensity move any other setting that can be
+  mapped. The loudest tile of each step wins.
 
-Press **Assign**, then press tiles: each press steps a tile from no stamp
-through stamps 1 to 4 (blue, magenta, yellow, green); see
-[stamping](controls-cheat-sheet.md#assignment-modes) for rows, columns and
-getting out. The stamp rows show their values, like `Stamp 2  d1/4 r3`.
+Velocity, Filter Cutoff, Filter Res and Bend each have their own **Enabled**
+switch, with **From**, **To** and **Curve** to set how far they go. The slots
+work like the ones under [X and Y](#x-and-y-position-steers-the-sound).
 
-Everything a painted tile plays, its On, its Hold and its Off, waits for its
-stamp and repeats with it, and it all lands before the layer's next step.
-Unpainted tiles play right away. So one corner of a `life` colony can stutter
-in triplets while the rest plays straight. Repeats keep their velocity and
-never roll the probability dice again. When a tile's Off lands, any repeats
-it still had waiting are dropped.
+## X and Y: position steers the sound
 
-What you play live never waits. While you hold it, the tile's Retrig chops the
-rest of that step into repeats; let go and the rest are dropped.
+A `boids` flock drifts to the right and the filter opens. That's what **X Axis**
+and **Y Axis** are for: where a tile sits changes how its note sounds.
 
-Patches saved by 0.8.15, before the stamps existed, load with their On event's
-old Delay and Retrig in stamp 1, painted on every tile, if that event waited or
-repeated at all. The Hold and Off events' old Delay and Retrig are dropped.
+- **Velocity**, **Filter Cutoff**, **Filter Res** and **Bend** each have an
+  **Enabled** switch. **From** and **To** set the values at the two edges of the
+  grid, **Curve** the way between them, and **Grid Offs** shifts it by a few
+  tiles. If X, Y or Intensity steer the same filter or bend, the tile gets the
+  average.
+- **Bend** goes up to the instrument's own **Bend Range**; 64 is no bend. A MIDI
+  Inst. has no Bend Range here: how far it bends is set on your gear.
+- **Slot 1** and **Slot 2** move any setting that can be mapped, such as an
+  effect's mix or a synth's detune. **Invert** flips the direction.
 
-### Trigger probability: not every time
+Only tiles that start a note move anything.
 
-**Trigger Prob. > Mode** decides which triggers get through:
+There's a quick way to fill the slots. Highlight the setting you want to move
+and hold *Shift*: the lanes light up on the grid. The bottom two grid rows are X
+Slot 1 and 2, the left two grid columns Y Slot 1 and 2. Press a lane to connect
+it, again to invert it, a third time to clear it.
 
-- `100%` lets them all through and `0%` blocks the layer.
-- `custom` uses a per-tile map you paint with **Assign**. Each press cycles a
-  tile through zero, low, high and full.
-- **Low Prob** and **High Prob** set what "low" and "high" mean, in percent.
-- **Always Note Off** lets note-offs skip the dice. It starts on, so every
-  note gets its release. Turn it off and note-offs take their chances like
-  everything else: a note on an instrument in Hold can keep sounding, and a key
-  the layer's Arp is playing can stay in the pattern, on any instrument, long
-  after its tile went dark. Lovely for slow pile-ups, less so when you've had
-  enough. Switching the row back on doesn't end what is already hanging: press
-  Stop (*Shift* + *Play*), or set this layer's **Mode** to `0%` for a moment,
-  and it lets go.
+## Trigger probability: not every time
 
-Play's **Trigger Gate** page sets the same mode from the grid, and the patch
-saves whatever it was left on.
+A loop that skips a note now and then feels alive. Trigger probability rolls the
+dice each time a tile wants to play.
+
+Set `Link > Lx > Trigger Prob. > Mode` to `custom`, choose **Assign** and press
+tiles. Each press moves a tile on: never (dark), low (green), high (yellow),
+always (magenta). **Low Prob** and **High Prob** set what low and high mean, in
+percent.
+
+The other two modes, `100%` and `0%`, let everything through or nothing. The
+[Trigger Gate](play.md#trigger-gate) page switches between all three while you
+play.
+
+**Always Note Off** starts on, so every note gets its ending. Turn it off and
+endings roll the dice too: notes on a `hold` instrument, and notes in the Arp,
+can keep going long after their tile went dark. Lovely for slow pile-ups. When
+you've had enough, press Stop (*Shift* + *Play*); switching it back on doesn't
+end what's already hanging.
+
+Want the same luck every time? Switch on the layer's **Seeded**; see
+[Seeds](behaviors.md#seeds-surprises-you-can-keep).
+
+## Delay Stamps: a little echo, tile by tile
+
+A hi-hat that stutters, a snare that drags. Delay Stamps change the timing of
+single tiles while the rest of the layer plays straight.
+
+Each layer has four stamps under `Link > Lx > Delay Stamps`, and each stamp
+holds two settings:
+
+- **Delay** plays the tile later, by a fraction of the layer's step: `1/8` to
+  `7/8`, triplet-friendly values included.
+- **Retrig** repeats it, evenly spread over the rest of the step. Retrig 1 gives
+  you two hits, Retrig 3 four.
+
+Choose **Assign** and press tiles. Each press moves a tile on: stamp 1 (blue), 2
+(magenta), 3 (yellow), 4 (green), none.
+[Stamping](controls-cheat-sheet.md#assignment-modes) has the shortcuts for whole
+grid rows and columns.
+
+Everything the tile plays uses its stamp, note endings included, and it all fits
+in before the layer's next step.
+
+When you play a stamped tile by hand, it skips the Delay. Its Retrig fills the
+rest of that step while you hold it, as long as the music is running.
 
 ## Arp: notes in a line instead of a lump
 
-**Arp > Mode** takes the keys a layer holds down and plays them one at a time:
-`up`, `down`, `bounce`, `outside in`, `rotating`, `random`, `octave spread` or
-`strum`. `direct` and `chord strike` strike the whole bunch together on every
-turn instead; `none` switches the Arp off. `custom` plays a little melody of
-your own over whatever you hold (see below).
+Several tiles lit at once make a chord. The Arp plays them one after the other
+instead, and keeps up as tiles, fingers and MIDI keys come and go.
 
-- It plays whatever is down right now: lit tiles from their On to their Off,
-  fingers while you hold them, MIDI keys while pressed. Add or lift a finger
-  and the pattern changes on the fly. A scanning layer hands the Arp the
-  column under the line.
-- A key you add mid-pattern doesn't make the Arp start over. In `up`,
-  `down`, `bounce` and `octave spread` it plays in this pass if it sorts
-  ahead of the note just played, the way the pattern is going; otherwise it
-  waits for the next pass. A pass that has just played its last note lets
-  it in too, so a lone `C` with `E` added a moment later gives `C E`, not
-  `C C E`. `outside in`, `rotating` and `random` have no "way" to go: a new
-  key plays in this pass when its spot comes after the note due next (or
-  right before it, with only other newcomers in between).
-  `strum` plays keys in the order they went down, so a newcomer simply
-  goes last.
-- **Speed** is a note value from `1/64` to `1/1` (factory `1/16`).
-  **Timing** `synced` keeps to the beat grid; `free` starts the moment the
-  first key goes down, which feels nice for playing by hand.
-- **Gate** sets how long each note sounds, as a share of the Speed. Drum and
+Set `Link > Lx > Arp > Mode`:
+
+| Mode | How it plays the held notes |
+|---|---|
+| `up`, `down`, `bounce` | By pitch: up, down, or up and back |
+| `outside in`, `rotating`, `random` | From the edges in, starting one note later each time, or in a new order each time |
+| `octave spread` | Each note followed by its octaves |
+| `strum` | In the order they went down |
+| `direct`, `chord strike` | All together, again and again |
+| `custom` | [A pattern you draw](#custom-draw-your-own-arpeggio) |
+| `none` | Arp off |
+
+- **Speed** is the time from note to note, `1/64` to `1/1`.
+- **Timing** `synced` keeps to the beat. `free` starts with your first key,
+  which feels nice when you play by hand.
+- **Gate** is how long each note sounds, as a share of the Speed. Drum and
   Sampler pads keep their own length.
-- **Octaves** stacks copies one, two or three octaves up. Drum and Sampler
-  pads and MIDI Drum notes get no copies: a kick an octave up is still a kick.
-- The Arp still plays what you hold while stopped or paused, and a synced Arp
-  falls into the beat once you press Play.
-- A key that never gets an Off stays down until you press Stop. Lovely as a
-  drone, startling by accident.
+- **Octaves** adds copies one to three octaves up. Drum and Sampler pads and
+  MIDI Drum notes don't get any: a kick an octave up is still a kick.
+
+If you add a note while the Arp runs, it slips into the pattern without starting
+it over. A tile that never sends its note off stays in the pattern until you
+press Stop. Lovely as a drone, startling by accident.
+
+On a [scanning](#scanning-a-playhead-over-the-grid) layer, the Arp plays the
+tiles under the line. Set its Speed faster than the Scan Unit to hear them one
+by one.
 
 ### Custom: draw your own arpeggio
 
-With **Mode** on `custom`, **Arp > Pattern > Assign** turns the grid into an
-eight-step pattern editor. Each column is a step, each row a note counted up
-from the lowest key you hold: the bottom row is that key itself, the next row
-the next note up, and so on.
+With **Mode** on `custom`, hold one key and the Arp plays a little melody from
+there. Hold a lower key and the whole thing moves down.
 
-- Tap a tile to put the step on that note (green). Tap it again for an octave
-  up (blue), a semitone down (yellow), both (magenta), and once more to make
-  the step a rest. Tapping another row in the column moves the step there.
-- *Shift* + tap sets all eight steps to that tile's next state in one go,
-  handy for starting over.
-- **Degrees** says what "the next note up" means. `layer key` (the default)
-  stays in the layer's scale and key, so the melody always fits the rest of
-  the layer; a key off the scale starts on the next scale note up. `note key`
-  builds the layer's scale on whatever key you hold, so every key gets the same
-  shape, in or out of key. `chromatic` simply counts semitones.
-- **Direction** plays the steps `forward`, `backward` or `ping-pong`, and
-  **Length** plays only the first one to eight of them; the steps past it stay
-  put, dimmed.
-- Hold one key and you get the melody; play a lower key and the whole thing
-  moves down with it. Change the scale and the next step follows.
-- While it plays, the step it just played lights up white. *Back* leaves.
+Choose `Arp > Pattern > Assign` to draw it. The grid becomes eight steps, one
+per grid column. The bottom grid row is the lowest key you hold, the next grid
+row one note up, and so on.
+
+- **Press a tile** to put the step on that note (green). Press again for an
+  octave up (blue), a semitone down (yellow), both (magenta), and once more for
+  a rest.
+- *Shift* + press sets all eight steps at once, handy for starting over.
+- *Back* leaves.
+
+The rest is in the **Pattern** menu:
+
+- **Degrees** says what "one note up" means. `layer key` stays in the layer's
+  key, so the melody always fits. `note key` builds the scale on the key you
+  hold, so the shape stays the same everywhere. `chromatic` counts semitones.
+- **Direction** plays the steps `forward`, `backward` or `ping-pong`.
+- **Length** plays only the first one to eight steps.
 
 ## Tempo, swing and LFOs
 
-These live in **Link** below the eight layers; the LFOs sit in **Mappings**
-alongside the Aux and MIDI CC In slots.
+These belong to the whole patch, not to one layer.
 
-- **BPM** (`Link > BPM`) sets the tempo, 40 to 240. The shipped patch runs at
-  120. For a quicker grab, the **Tempo** Play page (hold *Fn*, fourth tile up
-  in the right-hand column) has tempo tiles, Tap and nudges.
-- **Swing A** and **Swing B** set how long each beat's first eighth lasts
-  against its second. `4` and `4` is straight, `5:3` is a lazy shuffle, `3:5`
-  rushes the offbeat. A new ratio kicks in at the next beat.
-- BPM and both Swing rows can be steered like any other parameter: a CC knob
-  or the XY pad moves them, an LFO makes the music breathe around the BPM you
-  set. Everything that keeps time in notes breathes along: note-mode effects
-  and Vibrato, Gates, the Arp and the tempo-synced Play FX while you hold them. Under an external MIDI clock the other device keeps the pace (see
-  [MIDI clock](midi.md#clock)).
-- **Mappings > LFOs** has eight sine LFOs. Pick a **Target** (the list only
-  offers parameters that are safe to wobble while playing), switch it
-  **Enabled**, and set a **Period** (up to eight bars) and a **Depth**. An
-  LFO adds its wobble on top of whatever else steers that parameter.
-- Each layer's **Seeded** row makes trigger probability and random arp orders
-  repeatable; see [Seeds](behaviors.md#seeds-surprises-you-can-keep).
+**Tempo.** `Link > BPM`, 40 to 240. The [Tempo](play.md#tempo) Play page is
+quicker, and lets you tap it in. With an external MIDI clock, the other device
+keeps the pace; see [MIDI clock](midi.md#clock).
+
+**Swing.** `Link > Swing A` and `Swing B` split each beat in two and set how
+long each part gets. `4` and `4` is straight, `5` and `3` is a lazy shuffle, `3`
+and `5` rushes the offbeat. A change starts on the next beat.
+
+**LFOs.** Eight invisible hands that move a knob for you, so a sound keeps
+shifting while you're busy elsewhere. Under `Link > Mappings > LFOs`, pick a
+**Target** and switch it **Enabled**. **Period** is how long one wave takes, up
+to eight bars, and **Depth** how far it swings around the value you set. Point
+one at the BPM and the whole patch breathes. LFOs can move things like volume,
+pan, filters, effect mixes, tempo and swing, but not a layer's own settings. The
+**Target** menu row lists what's on offer.
+
+Next to the LFOs, **Mappings** also holds what the [Aux
+encoders](controls-reference.md#aux-encoders-and-auto-map) and your [MIDI
+knobs](midi.md#knobs-and-faders-midi-cc-in) control.

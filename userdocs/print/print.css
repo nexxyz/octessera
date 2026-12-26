@@ -37,6 +37,7 @@ header {
 .wordmark {
   width: 38mm;
   height: auto;
+  filter: brightness(0);
 }
 
 h1 {

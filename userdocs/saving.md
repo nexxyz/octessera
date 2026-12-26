@@ -1,84 +1,98 @@
 # Saving your music
 
-Auto Save starts off, so your edits live in memory until you save them. The
-next start loads your saved patch, so save before you switch off if you want
-to keep your edits.
+**Octessera doesn't save by itself unless you ask it to.** Whatever you change
+is gone when you switch off, until you save it. This page shows how to save, how
+to get back to an earlier version, and how to start over.
 
-What you save is the [patch](README.md#glossary). Device settings save
-themselves; see [saving system settings](data-backup-restore.md#saving-system-settings).
+What you save is the **patch**: your layers, instruments, effects and everything
+else that makes the music.
 
-## Keep it, throw it away, start over
+## Save
 
-- **Keep it:** `System > Saves > Save Default` makes it the patch the
-  instrument starts with. For a named copy, use `System > Presets > Save As`.
-- **Throw it away:** there's no undo. `System > Saves > Load Default`
-  goes back to your last save (it asks first). With Auto Save on, your last
-  save is what you have right now, so there's nothing older to go back to.
-- **Start over:** `System > Maintenance > Reset > Factory Patch` brings back
-  the shipped patch. Your device settings stay. If it's the device settings
-  (display, MIDI, USB, audio) you want back to factory, `Factory System` next
-  to it does that and leaves your patches and presets alone. It also forgets
-your sample favorites and the MIDI ports you picked.
-- **Blank canvas:** `System > Maintenance > Reset > Empty Patch` sets every
-  layer to `none` and empties every instrument slot. Your device settings
-  stay.
+- **To carry on next time:** `System > Saves > Save Default`. The instrument
+  starts with this patch from now on.
+- **To keep a patch under its own name:** `System > Presets > Save As`. You can
+  have up to 256 of these presets. The instrument still starts with the patch
+  you last saved as default.
+- **To stop thinking about it:** switch on `System > Saves > Auto Save`, and
+  every change is saved as you go, into the patch the instrument starts with.
+  Your presets don't change until you choose **Save** or **Save As**.
 
-## Presets
+> **Auto Save also saves over things.** With it on, loading a preset, a saved
+> copy or the factory patch replaces your saved patch. If you want to keep what
+> you have, use **Save As** first.
 
-A preset is a patch saved under a name. `System > Presets` has **Load**,
-**Save** (over the preset you loaded), **Save As**, **Rename**, **Delete**,
-and **Refresh List** for presets that changed on the card behind the
-instrument's back.
+## Load
 
-A board holds up to 256 presets, because that's what one backup carries. At
-256, **Save As** under a new name says `Not saved: 256 presets max. Delete
-one first.`; saving over an existing preset still works. If you hit that,
-you've been busy.
+`System > Presets > Load` opens a named patch, and `System > Saves > Load
+Default` goes back to your last save.
 
-An instrument preset (`Preset` on a Synth, FM or Plucked) is a different
-thing: it only swaps that one sound. See [factory sounds](sound.md#factory-sounds).
+Loading stops the music and replaces the patch you're playing. **With Auto Save
+off, any changes you haven't saved are lost.** Octessera asks before it does it.
 
-## Loading
+There's no undo button, so **Load Default** is the closest thing. It can't help
+you with Auto Save on, because then your last save is what you're hearing.
 
-A confirmed load stops playback and silences held notes. With Auto Save off,
-loading throws away unsaved changes, so save first if you care. Patches
-remember their samples by path, including your own and SD-card samples.
+The rest of `System > Presets`:
 
-## Auto Save and backups
+- **Save** writes over the preset you loaded.
+- **Rename** and **Delete** do what they say.
+- **Refresh List** looks again, in case presets changed on the card.
 
-| Menu | What it does |
+The `Preset` list inside an instrument is something else: it swaps [that one
+sound](sound.md#factory-sounds), not the patch.
+
+## Get an older version back
+
+Lost something? Octessera keeps safety copies of your patch. Open
+`System > Maintenance > Saved Copies`:
+
+- **Recovery Copy** is what you had at the last Shutdown or Reboot. Forgot to
+  save before Shutdown? It's in here. Load it before you shut down again,
+  because the next one replaces it. (Reboot asks you to save first.)
+- **Bak** and a date are automatic backups, newest first. Octessera makes one at
+  most every five minutes while you're changing things, and keeps the latest 20.
+
+Pick one and confirm. It replaces the patch you're playing, so save that first
+if you want it.
+
+The times are in UTC, so they may be a few hours off your clock. To switch the
+automatic backups off, use `System > Saves > Backups`.
+
+## Start over
+
+All of these are in `System > Maintenance > Reset`, and all of them ask first.
+Your presets stay.
+
+| Choose | You get |
 |---|---|
-| `System > Saves > Auto Save` | Saves patch edits automatically. A preset you load, `Factory Patch` and a preset you **Save As** become the saved patch too, and the one it replaces is gone unless you saved it as a preset. Off by default. |
-| `System > Saves > Backups` | Keeps rolling backups of the patch. On by default; it makes one at most every five minutes and keeps the latest 20. |
+| **Factory Patch** | The patch the instrument came with |
+| **Empty Patch** | A blank canvas: no behaviors, no instruments |
+| **Factory System** | Your device settings (display, audio, MIDI, USB) as they came. Your patch stays. Your favorite sample folders and chosen MIDI devices are forgotten. |
 
-## Getting a copy back
+The first two replace your current patch, so save it first if you want it back.
 
-Octessera keeps safety copies of your patch, and you can load one back without
-a computer. `System > Maintenance > Saved Copies` lists the **Recovery Copy**
-(what Reboot and Shutdown tuck away when you leave edits unsaved) and the
-rolling backups, newest first, each named by when it was saved, down to the second
-(`Bak 12-14 14:05:37`, in UTC, so it may differ from your clock). A board that doesn't know the
-time yet can save several in the same second; the later ones get a `#2`, `#3` tacked on instead
-of the `Bak` (`12-14 14:05:37 #2`), so you can still tell them apart. When the oldest of those
-rotates out, the others shuffle down a number; otherwise a label never changes. Whatever the
-label, the copy you pick is the one you saw.
-Pick one and confirm: it replaces the patch you're playing, the same way loading
-a preset does, and leaves your System settings alone. If you want to keep what's
-playing, save it as a preset first. The list is read when you open the page. What you pick is the copy you saw, even
-if a newer backup lands meanwhile; if it has been rotated out, you get a toast
-and a fresh list. `Refresh List` at the bottom reads it again on demand.
+## Saving system settings
 
-## Loaded leniently
+Device settings like brightness, audio outputs and MIDI devices aren't part of a
+patch. They save themselves as soon as you leave the setting, and loading a
+patch doesn't change them. One exception: **Perf. Mode** saves when you confirm
+**Apply**, because it restarts the app.
 
-If a behavior setting in a patch holds something Octessera can't make sense of
-(a word where a number goes or an option that doesn't exist, after some hand
-editing, say), the patch loads anyway, puts that setting back to its default
-and names it in a `Loaded leniently` popup. Only behavior settings get
-this treatment. It also switches Auto Save off, so
-your file stays as it was until you save. When you're happy, save it or
-switch Auto Save back on under `System > Saves`.
+If you like to be sure, `System > Saves` also has **Save System** and **Load
+System**.
 
-## Off the board
+## If you see "Loaded leniently"
 
-To carry your patches and presets to another card or board, use
-[backup and restore](data-backup-restore.md).
+One of the patch's behavior settings didn't make sense, which mostly happens
+when a file was edited by hand. The patch loaded anyway, with that setting at
+its default, and the popup names it.
+
+Your file is unchanged so far, and Auto Save has been switched off to keep it
+that way. If the patch sounds right, save it and switch Auto Save back on.
+
+## Keep a copy somewhere safe
+
+Everything above lives on the instrument's card, and cards don't live forever.
+[Backup and restore](data-backup-restore.md) puts your patch and presets on your
+computer.

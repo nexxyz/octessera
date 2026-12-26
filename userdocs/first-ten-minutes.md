@@ -1,11 +1,11 @@
 # Your first ten minutes
 
-The shipped patch is wired up and ready, so you can skip the manual and go
-straight to poking things. This page walks you through it in ten small steps.
-It works the same on the instrument and in the
-[desktop simulator](desktop-simulator.md).
+Octessera comes with a demo patch, so there's nothing to set up before you
+start poking things. In ten small steps you'll play with it, change how it
+sounds and learn how to keep what you made. It all works in the [desktop
+simulator](desktop-simulator.md) too.
 
-## 1. The panel in one picture
+## 1. Find your way around the panel
 
 <!-- PHOTO NEEDED: top-down photo of the finished instrument with Main, Aux 1-3, the OLED, Back/Play/Shift/Fn and the grid labelled. Replace the text sketch below with it. -->
 
@@ -22,32 +22,16 @@ It works the same on the instrument and in the
 +--------------------------------------------------------------+
 ```
 
-| On the instrument | In the simulator |
-|---|---|
-| Turn *Main*, the big knob | Arrow keys or mouse wheel |
-| Click *Main* | *Enter* |
-| *Back* | *Backspace* or *Escape* |
-| *Play* | *Space* |
-| *Shift* | *Shift* |
-| *Fn* | *Ctrl* |
-| *Aux 1*, *2*, *3*: turn left / click / turn right | *1 2 3*, *Q W E*, *A S D* |
-| A grid tile | Click it |
+*Main* is the big knob: turn it to move through the menu, click it to choose.
+You won't need it for the first few steps.
 
-Turn *Main* to move through menus and click it to enter or confirm. *Back*
-goes up a level. The top menu has five areas:
-
-- **Build:** each layer's behavior, its settings and its seed.
-- **Link:** tempo, swing, and how tiles become notes.
-- **Shape:** instruments, FX buses and the global effects.
-- **Play:** the performance pages and recording.
-- **System:** saves, audio, connections, updates and shutdown.
-
-New words? The [glossary](README.md#glossary) has them.
+In the simulator, click the tiles with the mouse. *Space* is *Play* and *Ctrl*
+is *Fn*. Here are [all the keys](desktop-simulator.md#keyboard-and-mouse).
 
 ## 2. Press Play
 
-Press *Play*. At a straight 120 BPM you hear five layers at once (Layer 5's
-stars sleep until you wake them in step 4 below):
+Press *Play*. Five little worlds start at once, each on its own layer with its
+own instrument. A sixth is still asleep:
 
 | Layer | Behavior | What you hear |
 |---|---|---|
@@ -56,80 +40,121 @@ stars sleep until you wake them in step 4 below):
 | 3 | `looper` | A Kalimba |
 | 4 | `sequencer` | A bass line on the Swell Bass FM voice |
 | 5 | `twinkle` | A sky of stars on FM Glass, asleep for now |
-| 6 | `raindrops` | Drops falling onto the synth drum kit, so a stray tom or rim shot lands wherever one hits the bottom row |
+| 6 | `raindrops` | Drops falling onto the synth drum kit, so a stray tom or rim shot lands whenever one hits the bottom |
 
 ## 3. Touch it
 
-Hold *Fn* and press the bottom tile of the left-hand column: that's Layer 1.
-Now press a few tiles. Each one changes the `life` colony, and the synth line
-follows whatever the colony makes of it. Some of your tiles die off, some
-start something. That's the deal with `life`.
+The grid shows one layer at a time. Hold *Fn* and press the bottom tile of the
+left-hand column to make sure you're on Layer 1.
 
-(*Shift* + *Back* clears the whole layer. Handy, but you have to mean it.)
+Now press a few tiles. Each one changes the `life` colony, and the synth line
+follows whatever the colony makes of it. Some of your tiles die off, some start
+something. That's the deal with `life`.
+
+Want to start over? *Shift* + *Back* swaps the colony for three lonely cells.
+(Step 9 gets the original back.)
 
 ## 4. Wake the stars
 
-Hold *Shift* + *Fn* and press the fifth tile up in the left-hand column. The
-stars on Layer 5 wake up and start chiming. Same again puts them back to
-sleep. That combo gates and ungates any layer, so try it on the beat too.
+Bringing layers in and out is the easiest way to give a piece some shape, so
+let's bring in the sleeping one. Hold *Shift* + *Fn* and press the fifth tile up
+in the left-hand column. The stars on Layer 5 wake up and start chiming. The
+same again puts them back to sleep.
 
-## 5. Perform
+It works on any layer. Try it on the beat (the second tile up), then bring both
+back for the next step.
 
-Hold *Fn* and press the sixth tile up in the right-hand column to open
-**Faders**. The first five columns are the synth's cutoff, the kalimba's
-decay, the bass's FM index, the reverb and the bitcrusher. The right-hand
-column pokes the stars: the top tile reseeds them (*Shift* clears them), and
-the yellow ones below nudge Density, Birth Chance, Star Life, Fade Chance and
-the step rate.
+## 5. Ride the faders
 
-Then *Shift* + *Fn* and the bottom right tile opens **Play FX**. Hold a tile
-for stutter, freeze, a filter sweep or a pitch jump on the top two rows, or a
-tape stop, reverse, trance gate, dub throw, wash, riser or bitcrush below
-them. Two at a time, one of each kind. *Back* leaves the page.
+So far you've changed what gets played. The **Faders** page changes how it
+sounds, with several settings under your fingers at once. Hold *Fn* and press
+the sixth tile up in the right-hand column to open it.
 
-The other Play pages are in [Play pages](play.md).
+The first five columns are sliders. Press higher or lower in a column to move
+it:
 
-## 6. Change a sound
+| Column | What it changes |
+|---|---|
+| 1 | How bright the synth is |
+| 2 | How long the kalimba rings |
+| 3 | How much bite the bass has |
+| 4 | How much reverb the kalimba and the stars get |
+| 5 | How crunchy the bass gets |
 
-Turn *Main* to **Shape** and follow
-`Shape > I3: Plucked B1 > Plucked > Preset > Koto`.
-It asks first, then the kalimba turns into a koto. For the drums, try
+The right-hand column is for the stars. The top tile scatters a fresh sky, and
+the yellow ones below it nudge how the stars come and go. *Shift* + the top tile
+clears the sky.
+
+## 6. Throw in an effect
+
+**Play FX** are effects that last as long as you hold a tile, good for a fill
+or a dramatic pause. Hold *Shift* + *Fn* and press the bottom tile of the
+right-hand column, then let go of the keys and hold down a tile. The top two
+grid rows stutter, freeze, sweep a filter and jump in pitch. Below them you'll
+find a tape stop, reverse, echoes and more. You can hold two different kinds at
+once.
+
+*Fn* + *Back* leaves the page and gives you the layer back. [Play
+pages](play.md) has the rest of them.
+
+## 7. Change a sound
+
+Time for the menu. You should be looking at its five areas already; if not,
+press *Back* until you are. (One big moving picture? That's a step too far.
+Press *Back* again.)
+
+- **Build:** what each layer does.
+- **Link:** how tiles become notes, and the tempo.
+- **Shape:** instruments and effects.
+- **Play:** the performance pages and recording.
+- **System:** saving, connections, updates and shutdown.
+
+Now turn the kalimba into a koto: go to
+`Shape > I3: Plucked B1 > Plucked > Preset > Koto` and confirm.
+
+*Back* takes you up one level at a time, so you can go somewhere else from
+there. For different drums, try
 `Shape > I6: Drum direct > Drum > Kit > Hand Perc`.
 
-The slot rows are named after their type and route, so yours may read slightly
-differently if you've changed those. Layers 3 to 6 all play factory presets,
-so `Preset` (or `Kit`) on any of their slots is a quick "what
-else could this be?". Feeling braver? In
-`Build > L1 > Beh.`, swap `life` for `brain` or `raindrops` and listen to the
-same synth tell a different story.
+You can swap a world just as easily. Open `Build > L1: life > Beh.` and change
+`life` to `brain` (in `[Cellular]`) or `raindrops` (in `[Fields]`), and listen
+to the same synth tell a different story.
 
-## 7. Change the tempo
+## 8. Change the tempo
 
-`Link > BPM` sets it, from 40 to 240. For a quicker grab, hold *Fn* and press
-the fourth tile up in the right-hand column: the **Tempo** page has tempo
-tiles from 50 to 240 BPM, a Tap tile in the top-left corner and a row of
-nudges. More in [Tempo, swing and LFOs](link.md#tempo-swing-and-lfos).
+Press *Back* until you're on the main menu again. Then go to `Link > BPM`, click
+*Main* and turn it. Click again when you're happy.
 
-## 8. Keep it or throw it away
+There's a quicker way while you play: hold *Fn* and press the fourth tile up in
+the right-hand column. The **Tempo** page has tiles from slow to fast, and one
+in the top left corner to tap along on. *Fn* + *Back* leaves the page and puts
+you back on the main menu.
 
-Auto Save starts off, so your edits live in memory until you save them.
-`System > Saves > Save Default` keeps them; `System > Saves > Load Default`
-throws them away (it asks first); `System > Maintenance > Reset > Factory
-Patch` starts over. More in [Saving your music](saving.md).
+## 9. Keep it or throw it away
 
-## 9. Switch off
+Your changes aren't saved until you say so. Three ways to end this, all from the
+main menu:
 
-Choose `System > Shutdown` and confirm. The grid lights go out and the screen
-goes dark; wait for that before you pull the power. The next start loads your
-saved patch, so save before you switch off if you want to keep your edits.
+- **Keep it:** `System > Saves > Save Default`. It'll be there next time you
+  start.
+- **Go back to your last save:** `System > Saves > Load Default`.
+- **Go back to the demo patch:**
+  `System > Maintenance > Reset > Factory Patch`. To start with it next time too,
+  choose **Save Default** afterwards.
 
-In the simulator, save what you want to keep and close the window.
+[Saving your music](saving.md) covers named patches and Auto Save.
 
-## 10. Where next
+## 10. Switch off
 
-- [Controls cheat sheet](controls-cheat-sheet.md): the buttons and combos on
-  one page.
-- [Behaviors](behaviors.md): about 50 worlds, the Looper and seeds.
-- [Play pages](play.md): Mix, Faders, the performance view and Play FX.
-- [Changing the sound](sound.md): instruments, factory sounds and effects.
-- [Saving your music](saving.md): patches, presets and Auto Save.
+The next start loads whatever you saved last. Press *Back* until you're in the
+**System** menu again, choose **Shutdown** and confirm. Wait until the grid
+lights are out and the screen is dark before you pull the power.
+
+In the simulator, just close the window.
+
+## Where next
+
+- Keep the [controls cheat sheet](controls-cheat-sheet.md) nearby while your
+  fingers learn the combos.
+- Pick new worlds for your layers from the [behaviors](behaviors.md).
+- Go further with [the sounds](sound.md): instruments, the mixer and effects.

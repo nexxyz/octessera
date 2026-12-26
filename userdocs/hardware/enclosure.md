@@ -1,20 +1,15 @@
 # Enclosure
 
 The enclosure is a printed two-part shell: a bottom plate and a two-level top
-that carries the grid, keys, knobs and screen. The fitting procedure lives in
-the [assembly manual](assembly-manual.md#6-enclosure); this page covers what to
-print, which opening is which, and how the case holds everything.
-
-Fit the enclosure only after [flash and first boot](flash-and-first-boot.md)
-has passed with the case open, and read [safety and power](safety-and-power.md)
-before fitting or powering it.
+that carries the grid, keys, knobs and screen. This page covers what to print,
+which opening is which, and how the case holds everything. For putting it
+together, follow the [assembly manual](assembly-manual.md#6-enclosure).
 
 > **Before the case goes on or comes off:** take out the compute board's boot
 > microSD card and the OLED microSD card. They catch on the case and break.
 
-Looking for a box to carry the finished instrument in? There is a separate
-[protective case](protective-case.md) check-fit prototype. It is not drop-rated
-or transport-qualified.
+Close the case only after [flash and first boot](flash-and-first-boot.md) has
+passed with it open, and read [safety and power](safety-and-power.md) first.
 
 ## Print choices
 
@@ -32,6 +27,10 @@ inserts, screws and feet are listed in the [assembly
 manual](assembly-manual.md#3d-printed-and-mechanical-parts).
 
 The fits are snug. Test-print a part or two before printing the full set.
+
+Want a box to carry the finished instrument in? There is a separate [protective
+case](protective-case.md), a prototype that is not drop-rated or
+transport-qualified.
 
 ## Openings
 

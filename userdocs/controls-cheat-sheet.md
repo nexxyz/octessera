@@ -1,95 +1,104 @@
 # Controls cheat sheet
 
-Keep this beside the instrument while you learn where everything lives. The
-[printable quick reference](print/quick-reference.pdf) is the one-sheet
-version, and the [controls reference](controls-reference.md) has the fine
-print: the keyboard map, the Aux encoders and every mark on the OLED.
-
-Octessera has regular controls and a few temporary modes (Play pages, tile
-assignment, the probability painter, context help). When in doubt, look at
-the OLED. It always shows what the controls are acting on.
+Keep this beside the instrument while your fingers learn where everything
+lives. There's a [printable version](print/quick-reference.pdf) too. For the
+marks on the screen, the Aux encoders and the keyboard map, see the [controls
+reference](controls-reference.md).
 
 ## Learn these five first
 
 | Control | What it does |
 |---|---|
-| Turn *Main* | Move through menus, or change the value you're editing. |
-| Click *Main* | Select, enter, edit or confirm. |
-| *Back* | Leave an edit, an overlay or a menu level. |
-| *Play* (*Space* in the simulator) | Start or pause. |
-| Hold *Fn*, press a grid edge tile | Left column picks a layer, right column picks a Play page. Hold *Shift* + *Fn* for the other page bank. |
+| Turn *Main* | Move through the menu, or change the value you're editing. |
+| Click *Main* | Open a menu row, start or finish an edit, or run an action. |
+| *Back* | Finish the edit, or go up one level. |
+| *Play* | Play or pause. |
+| Hold *Fn*, press a tile at the grid's edge | Left column: pick a layer. Right column: open a Play page. |
 
-## Regular controls
+## If you get lost
 
-| Control | What it does |
-|---|---|
-| Turn *Main* | Move through the menu. While editing a number, a plain turn moves in normal steps and an *Fn* turn in fine steps, with or without *Shift*. |
-| Click *Main* | Select a row, enter a group, start or finish an edit, or run an action. |
-| *Back* | Finish the current edit, leave the current overlay, or go up one menu level. On the main menu it opens the performance view (`System > Display > View on Back`). |
-| *Fn* + *Back* | Same as *Back*, but never opens the performance view, so on the main menu it leaves the open Play page. |
-| *Play* | Play or pause. Pause lets go of every note you aren't holding, so tails ring out; keys you still hold keep playing. In the sample browser it previews the highlighted sample instead. |
-| *Shift* + *Play* | Stop: cut every sound and return to the start. Under external MIDI sync it resyncs at the next bar instead. |
-| *Fn* + *Play* | Stop, always, even in the sample browser or under external sync. |
-| *Fn* + turn *Main* right (not editing) | While paused or stopped, step the active layer's world forward one generation. |
-| *Shift* + *Back* | Clear and re-initialize the active layer. Very useful, and you have to mean it. While editing text, it deletes a character instead. |
-| *Shift* + *Fn* + click *Main* | [Context help](controls-reference.md#context-help) for the highlighted row. |
-| *Fn* + click *Main* | Open the [Aux mappings](controls-reference.md#aux-mappings-modal) list. |
-| *Fn* + click an Aux encoder | Bind the highlighted value or action to that encoder ([more](controls-reference.md#aux-encoders-and-auto-map)). |
+Look at the OLED: it always shows what the controls are acting on. If the grid
+does something odd, you're probably on a Play page or in an assignment mode.
+*Fn* + *Back* gets you out, sometimes after a press or two.
 
-## Grid navigation
+For help on the highlighted menu row, hold *Shift* + *Fn* and click *Main*. I
+made it a three-finger combo so you won't open it by accident. You also won't
+remember it the first week, so it pops up on the screen at startup.
+
+## Playing and stopping
 
 | Control | What it does |
 |---|---|
-| Hold *Fn* | Preview: the left column shows the layers, the right column the technical Play pages. Hold *Shift* + *Fn* for the musical ones. ([Colors](controls-reference.md#grid-preview-colors)) |
-| *Fn* + left column | Jump to that layer (bottom row is Layer 1). This also closes any open Play page. |
+| *Play* | Pause lets tails ring out, and keys you're still holding keep playing. In the sample browser, *Play* previews the highlighted sample instead. |
+| *Shift* + *Play* | Stop: cut every sound and return to the start. When Octessera follows an external MIDI clock, it lines up again at the next bar instead. |
+| *Fn* + *Play* | Stop, always, even in the sample browser or on an external clock. |
+| *Fn* + turn *Main* right | While paused or stopped (and not editing), move the layer's world on by one step. |
+| *Shift* + *Back* | Clear the layer and start its world over. While editing text, delete a character instead. |
+
+## Menu and knobs
+
+| Control | What it does |
+|---|---|
+| *Fn* + turn *Main* while editing | Change a number in fine steps. |
+| *Back* on the main menu | Open the [performance view](play.md#playing-from-the-performance-view). (`System > Display > View on Back` turns this off.) |
+| *Fn* + *Back* | Same as *Back*, but never opens the performance view. |
+| *Shift* + *Fn* + click *Main* | [Help](controls-reference.md#context-help) for the highlighted menu row. |
+| *Fn* + click an Aux encoder | Put the highlighted setting or action on that encoder. Add *Shift* for its [second set](controls-reference.md#aux-encoders-and-auto-map). |
+| *Fn* + click *Main* | See [what every Aux encoder does](controls-reference.md#see-every-mapping-at-once) right now. |
+
+## Layers and Play pages
+
+Hold *Fn* and the edges of the grid light up to show where you can go
+([colors](controls-reference.md#grid-preview-colors)). Each [Play
+page](play.md) turns the grid into something else to perform with.
+
+| Control | What it does |
+|---|---|
+| *Fn* + left column | Go to that layer, with Layer 1 at the bottom. This also closes an open Play page. |
+| *Shift* + *Fn* + left column | Silence that layer, or bring it back, without going to it. A silenced layer is magenta in the left column. Tiles you press yourself still sound. (This closes the layer's Trigger Gate and lets go of its held notes.) |
 | *Fn* + right column | Open a technical Play page. From the bottom: Mix, Pan, Route, Tempo, LFO, Faders. |
 | *Shift* + *Fn* + right column | Open a musical Play page. From the bottom: FX, XY, Transpose, Rate, Trigger Gate. |
-| *Shift* + tile (a mappable row in the menu) | Hold *Shift* while a bindable row is highlighted and the bottom two rows and left two columns light up as lanes: rows 1 and 2 are X Slot 1 and 2, columns 1 and 2 are Y Slot 1 and 2. Press a lane tile to map the row there; press again for inverted, a third time to clear. |
-| Hold a lit Sequencer tile, turn *Main* | With `Levels` at `low/med/high`: step its level through off, Low, Med, High (green, yellow, magenta). The OLED says `Tile 4,2: High`, and letting go keeps the tile on. At `on/off` *Main* just scrolls the menu as usual. A plain tap on a lit tile switches it off when you let go. |
-| *Shift* + *Fn* + left column | Gate or ungate that layer's triggers without switching to it. Gating releases its held notes, and the layer turns magenta in the left column. |
 
-The Play pages themselves are explained in
-[Play pages](play.md).
+## Two handy grid moves
+
+**Make a sequencer step louder or softer.** With the Sequencer's `Levels` at
+`low/med/high`, hold a lit tile and turn *Main*: off, Low, Med, High (green,
+yellow, magenta). With `Levels` at `on/off`, *Main* scrolls the menu as usual.
+
+**Let a tile's position steer a setting.** Notes on the right can be brighter
+than notes on the left, for example. Highlight a setting in the menu and hold
+*Shift*. If it can be steered this way, the bottom two grid rows light up for
+left to right (X Slot 1 and 2), and the left two columns for bottom to top
+(Y Slot 1 and 2). Press a tile in one to connect the setting, again to flip its
+direction, and a third time to disconnect it. More under [X and
+Y](link.md#x-and-y-position-steers-the-sound).
 
 ## Assignment modes
 
-These take over the grid until you press *Back*, except Play FX assignment and
-the Faders Tile Map, which let go after one tile press. In the stamping modes,
-*Shift* + tile applies to the whole row and *Shift* + *Fn* + tile to the whole
-column. The Arp pattern takes the row (that tile in every step) but not the
-column.
+Some settings belong to a single tile, like which drum it plays or how likely
+it is to sound. Choose **Assign** in the menu and you can paint them onto the
+grid. Press *Back* when you're done. Play FX and the Faders Tile Map take one
+tile and then leave on their own.
+
+Is a pattern too busy? Before you delete anything, try painting lower odds on
+some of its tiles with Trigger probability. Let it breathe.
 
 | Mode | Opened from | What a press does |
 |---|---|---|
-| Sample assignment | `Sampler > Assign` | Stamps the selected sample slot plus Pad Tune and Fine, and Pad Level while Vel Levels is on. Low, Medium and High tiles light green, yellow and magenta, the same soft-to-strong colors as the probability map; Base tiles gray; other slots dim gray. |
-| Drum assignment | `Drum > Assign` | Stamps the selected voice plus the Pad values (Pad Level only while Vel Levels is on). The selected voice's tiles light bright white, other voices dim white. |
-| MIDI Drum assignment | `MIDI Drum > Assign` | Stamps Note and Pad Vel. Tiles with that exact stamp light bright white, other stamped tiles dim white. |
-| Trigger probability map | `Link > Lx > Trigger Prob. > Assign` | Cycles the tile through zero, low, high and full (dark, green, yellow, magenta). |
-| Delay Stamps | `Link > Lx > Delay Stamps > Assign` | Cycles the tile through no stamp and stamps 1 to 4 (dark, blue, magenta, yellow, green). |
-| Arp pattern | `Link > Lx > Arp > Pattern > Assign` (Mode `custom`) | A column per step, a row per degree up from the held key at the bottom. A tap steps the step through note, +octave, -1, both and rest (green, blue, yellow, magenta, dark); another row moves it; *Shift* + tap sets every step. The step playing shows white. |
-| Note stamps | `Link > Lx > Note Mapping > Assign` (Mode `Stamp`) | Stamps Tile Note. Tiles with the current note light gray, other notes dim gray. For louder and softer tiles, see [Intensity](link.md#some-tiles-louder-than-others). |
-| Play FX assignment | `Play > FX > Assign` | Stores the current momentary effect on the tile, then lets go. |
-| Faders Tile Map | `Play > Faders > Tile Map > Assign` | Stores the Tile Map on one action-column tile, then lets go; another column keeps it waiting. |
+| Samples | `Sampler > Assign` | Gives the tile the selected sample slot, plus Pad Tune and Fine (and Pad Level while Vel Levels is on). Low, Medium and High tiles light green, yellow and magenta, tiles without their own level gray, and other slots dim gray. |
+| Drums | `Drum > Assign` | Gives the tile the selected voice and its Pad values (Pad Level only while Vel Levels is on). Tiles with that voice are bright white, other voices dim white. |
+| MIDI drums | `MIDI Drum > Assign` | Gives the tile Note and Pad Vel. Tiles with exactly those are bright white, others dim white. |
+| Trigger probability | `Link > Lx > Trigger Prob. > Assign` | Steps the tile through never, low, high and always (dark, green, yellow, magenta). |
+| Delay Stamps | `Link > Lx > Delay Stamps > Assign` | Steps the tile through no stamp and stamps 1 to 4 (dark, blue, magenta, yellow, green). |
+| Notes | `Link > Lx > Note Mapping > Assign` (Mode `Stamp`) | Gives the tile the note set in Tile Note. Tiles with that note are light gray, others dim gray. For louder and softer tiles, see [Intensity](link.md#some-tiles-louder-than-others). |
+| Arp pattern | `Link > Lx > Arp > Pattern > Assign` (Mode `custom`) | Draws the arpeggio: a column per step, and a grid row per note, counting up from the lowest key you hold. Tap a step for note, +octave, -1, both or rest (green, blue, yellow, magenta, dark). *Shift* + tap sets every step. The step playing is white. |
+| Play FX | `Play > FX > Assign` | Puts the current effect on the tile. |
+| Faders Tile Map | `Play > Faders > Tile Map > Assign` | Puts the Tile Map's action or setting on a tile in an action column. |
 
-When stamping, pressing a tile that already holds exactly that stamp clears it;
-anything else gets overwritten. More in
-[Drum and Sampler tiles are stamps](sound.md#drum-and-sampler-tiles-are-stamps).
+For samples, drums, MIDI drums and notes, pressing a tile that already has
+exactly that setting clears it; anything else is overwritten. More in [Drum and
+Sampler tiles are stamps](sound.md#drum-and-sampler-tiles-are-stamps).
 
-## From tile to sound
-
-Every note takes the same trip: a behavior lights tiles (Build), Link turns
-them into notes, Shape makes them sound, and the Play pages lean in from the
-side. The [detailed version](sound.md#the-whole-path-in-detail) has every stop.
-
-![Simplified tile-to-sound flow, each area in its menu color](print/flow-simple.svg)
-
-## Tiny survival notes
-
-- The OLED is the truth. If the grid does something odd, you're probably on a
-  Play page or in an assignment mode. Check the OLED, then press *Back* or
-  jump away with *Fn*.
-- Help is *Shift* + *Fn* + click *Main*. I made it a three-finger combo so you
-  won't open it by accident (you also won't remember it the first week, which
-  is why it pops up right after the startup screen).
-- If a behavior gets too busy, try probability before you delete the pattern.
-  Let it breathe.
+To fill faster, *Shift* + tile paints its whole grid row and *Shift* + *Fn* +
+tile its whole column. (The Arp pattern has no column fill, and Play FX and the
+Tile Map have neither.)

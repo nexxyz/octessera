@@ -1,71 +1,72 @@
 # Desktop simulator
 
-You can try Octessera without a PCB, a Pi, an OLED, a sample card or a
-soldering iron. The simulator runs the same native engine as the hardware, so
-it's a good place to set up a few world-bubbles, hear them move and learn the
-controls before you commit to any soldering.
+The simulator is Octessera on your computer. It has the same grid, the same
+menu and the same sound as the instrument, so you can find out whether you like
+it before you pick up a soldering iron.
 
-## Download and launch
+## Get it running
 
-1. Open the project's [release page](https://github.com/nexxyz/octessera/releases).
-2. Download the desktop package for your computer: a Windows installer, a
-   Windows portable ZIP, or a Linux `.deb` or AppImage.
-3. For the portable ZIP, extract it to a writable folder and run
-   `octessera.exe`. Otherwise install it and start Octessera from your usual
-   application menu.
+1. Open the [release page](https://github.com/nexxyz/octessera/releases).
+2. Download the package for your computer:
+   - **Windows:** the installer, or the portable ZIP if you'd rather not install
+     anything.
+   - **Linux:** the `.deb` or the AppImage.
+3. Install and start it like any other app. For the portable ZIP, extract it to
+   a folder and run `octessera.exe`.
 
-Your patches, presets and settings live in the app's data folder:
-`%APPDATA%\xyz.nex.octessera` on Windows, `~/.local/share/xyz.nex.octessera` on
-Linux. Copy that folder to back them up. Your own samples sit next door, in
-`%APPDATA%\octessera\samples` or `~/.local/share/octessera/samples`.
+## Your first minute
 
-One simulator at a time, please: start a second copy and it just brings the
-running one to the front.
+1. Press **Space**. A demo patch starts: a few small worlds, each playing its
+   own instrument.
+2. Look at the grid. You're watching Layer 1, a colony of cells that live and
+   die by simple rules. What happens there is what its synth plays.
+3. Click a few tiles while it runs. You've just interfered with the colony, and
+   the melody changes with it.
+4. Press **Space** again to stop.
 
-## Make a first sound
-
-Press **Space**: the shipped patch starts playing. From there, follow [your
-first ten minutes](first-ten-minutes.md). Every step works here, with the keys
-below standing in for the panel.
-
-Side trip, the stereo field: hold **Ctrl** (the simulator's *Fn*) and click the
-second tile from the bottom in the right-hand grid column to open **Play Pan**.
-Each row is an instrument; click left, center or right on the synth's row (the
-bottom one) to move it across the stereo field. Press **Backspace** to leave.
-
-The sampler slot comes with the bundled sample library. To add your own WAVs,
-see [Samples](samples.md).
+That's the whole idea: set a world going, nudge it, listen. [Your first ten
+minutes](first-ten-minutes.md) takes it from there, and every step in it works
+in the simulator.
 
 ## Keyboard and mouse
 
-| Simulator | Instrument control |
+You can use the mouse or the keyboard. On screen, SW1 is *Main* and SW2 to SW4
+are *Aux 1* to *3*. Point at a knob and scroll, or drag it, to turn it; click
+**Push** to click it.
+
+| On your computer | On the instrument |
 |---|---|
-| Arrow keys or mouse wheel | Turn *Main* |
-| *Enter* or number-pad *Enter* | Click *Main* |
+| Arrow keys, or the mouse wheel over SW1 | Turn *Main*, the big knob |
+| *Enter* | Click *Main* |
 | *Backspace* or *Escape* | *Back* |
 | *Space* | *Play* |
 | *Shift* | *Shift* |
 | *Ctrl* | *Fn* |
-| *1 2 3*, *Q W E*, *A S D* | *Aux 1*, *2*, *3*: left / click / right |
-| Four rows of eight keys, left *Alt* for the top half | The grid tiles |
-| On-screen encoders and grid | The same, with the mouse |
+| *1 2 3*, *Q W E*, *A S D* | *Aux 1*, *2*, *3*: turn left / click / turn right |
+| Four lines of eight keys, with left *Alt* for the top half | The grid tiles |
 
-The keys are the same as for a [keyboard on the
-instrument](controls-reference.md#usb-host-keyboard), and like there they
-count by position, so your layout doesn't matter.
+The keys go by position, so your keyboard layout doesn't matter. The [controls
+reference](controls-reference.md#usb-host-keyboard) shows which key plays which
+tile. Button combos work as on the instrument, so the [controls cheat
+sheet](controls-cheat-sheet.md) applies here too.
 
-Everything else works the same as on the hardware, combos included, so the
-[controls cheat sheet](controls-cheat-sheet.md) applies here too.
-[Behaviors](behaviors.md) and the [Play pages](play.md) explain the moving parts.
+## What's different from the instrument
 
-## Limits
+- Sound comes out of your computer's default audio output. If you unplug it
+  while playing, press Play to carry on through the new one.
+- Whatever needs the real boards is missing from the System menu: Wi-Fi,
+  Bluetooth, the second SD card, the USB and HDMI settings, Perf. Mode, Live
+  Show Mode and Backup / Restore.
+- `System > Maintenance > Updates > Check` opens the download page instead of
+  installing anything.
 
-The simulator plays through your computer's default audio output. Unplug the
-headphones it was using and it tells you; press Play and it picks up whatever
-the default output is now. It doesn't reproduce the feel of the physical grid
-and encoders, the LED brightness, the DAC or USB gadget connections, and
-board-only rows (Bluetooth, SD Card 2, HDMI Video, Live Show Mode) aren't in
-its System menu.
+## Where your files are
 
-Recording works, though: start a take from `Play > Recording` and it lands in
-your Music folder. See [Recording](recording.md).
+| | Windows | Linux |
+|---|---|---|
+| Patches, presets, settings | `%APPDATA%\xyz.nex.octessera` | `~/.local/share/xyz.nex.octessera` |
+| Your own [samples](samples.md) | `%APPDATA%\octessera\samples` | `~/.local/share/octessera/samples` |
+| [Recordings](recording.md) | The `Octessera` folder in your Music folder | The `Octessera` folder in your Music folder |
+
+Copy the first folder to back up your patches. Only one simulator runs at a time;
+starting it again brings the open one to the front.

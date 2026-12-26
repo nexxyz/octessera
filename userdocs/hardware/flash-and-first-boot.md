@@ -1,11 +1,15 @@
 # Flash and first boot
 
-This is the moment the soldering turns into an instrument. Do it with the
-[open assembly](assembly-manual.md#4-open-assembly) wired up and the case still
-off, so anything that misbehaves is still within reach.
+This is the moment the soldering turns into an instrument. You'll put Octessera
+on a microSD card, power up for the first time and connect it to your Wi-Fi.
 
-The Raspberry Pi Zero 2 W and the Orange Pi Zero 2W use different images, but
-from here on the steps are the same.
+Do it with the [open assembly](assembly-manual.md#4-open-assembly) wired up and
+the case still off, so anything that misbehaves is still within reach. You need
+a microSD card (16GB or larger recommended), a computer with a card reader, and
+the instrument's 5V/4A supply.
+
+Reflashing? It erases everything on the card, so [back up
+first](../data-backup-restore.md).
 
 ## 1. Download the board image
 
@@ -17,9 +21,9 @@ download the image for **your** board:
 | Raspberry Pi Zero 2 W | `octessera-<version>-raspberry-pi-zero-2w.img.zip` |
 | Orange Pi Zero 2W | `octessera-<version>-orange-pi-zero-2w.img.xz` |
 
-If you want to check the download, compare it against its line in
-`SHA256SUMS.txt`, which covers both images. The two boards' images are not interchangeable: an Orange card
-in a Raspberry (or the other way round) won't boot.
+The two images are not interchangeable: an Orange card in a Raspberry (or the
+other way round) won't boot. If you want to check the download, compare it
+against its line in `SHA256SUMS.txt`.
 
 ## 2. Flash the microSD card
 
@@ -30,36 +34,9 @@ in a Raspberry (or the other way round) won't boot.
    Double-check the target drive. Flashers erase whatever you point them at.
 4. When it finishes, eject the card safely.
 
-BalenaEtcher is the normal path for both boards, and the one to use for the
-Orange Pi.
-
-### Optional: Raspberry Pi Imager (Raspberry only)
-
-The Raspberry release also includes
-`octessera-<version>-raspberry-pi-zero-2w.rpi-imager-manifest`, which lets
-Raspberry Pi Imager show Octessera as an OS choice:
-
-1. Open Imager and choose **App Options**.
-
-   ![Raspberry Pi Imager App Options button](images/assembly/rpi-imager-options.png)
-
-2. Next to **Content Repository**, choose **Edit**.
-
-   ![Content Repository Edit button](images/assembly/rpi-content-repository.png)
-
-3. Choose **Use custom file** (and browse to the downloaded manifest) or **Use
-   custom URL**, then **Apply & Restart**.
-
-   ![Custom repository source choices](images/assembly/rpi-repository-source.png)
-
-> **Important:** The easiest route is to flash the image as-is and set up
-> Wi-Fi, the password and SSH with Octessera's own [setup
-> portal](#4-configure-wi-fi-and-access). If you do use Imager's customization
-> instead, keep the username exactly `pi`. **Do not change it.** The Raspberry
-> runtime depends on that account.
-
-Imager can configure SSH, the hostname and Wi-Fi. A plain flash without Imager
-customization leaves SSH switched off until you turn it on in the setup portal.
+On a Raspberry you can also use [Raspberry Pi
+Imager](#raspberry-pi-imager-raspberry-only). For the Orange Pi, use
+BalenaEtcher.
 
 ## 3. Power the open assembly
 
@@ -75,27 +52,28 @@ customization leaves SSH switched off until you turn it on in the setup portal.
    start the menu is ready after about 21 seconds on the Raspberry Pi Zero 2 W
    and about 39 seconds on the Orange Pi Zero 2W.
 
-Nothing on the OLED, or flickering? Unplug, then check these in order:
+### Nothing on the OLED, or flickering?
+
+Unplug, then check these in order:
 
 1. The image matches the board (a Raspberry image on an Orange won't start,
    and vice versa) and the card is pushed all the way into the compute board.
 2. Power comes in through the USB-C power breakout, as in step 4 above.
 3. The OLED sits fully in its socket, with its pins straight.
 
-Still nothing? If the OLED shows a message, [troubleshooting](../troubleshooting.md)
-has it by name.
+If the OLED shows a message instead of the menu,
+[troubleshooting](../troubleshooting.md#messages-on-the-screen) has it by name.
 
 ## 4. Configure Wi-Fi and access
 
 Wi-Fi is optional for making music, but it is how you get updates, backups and
-SSH. A fresh image does not start a hotspot or SSH on its own; you ask for it.
+SSH (logging in from a computer, for maintenance). A fresh image does not start a
+hotspot or SSH on its own; you ask for it.
 
-On the instrument, open:
-
-`System > Connections > Wi-Fi > Setup Portal`
-
-and confirm **Open Portal**. The OLED then shows the hotspot name, its
-password, the address to open, and a 10-minute countdown for the portal.
+On the instrument, open `System > Connections > Wi-Fi > Setup Portal` and
+confirm **Open Portal**. This stops the music. The OLED then shows the hotspot
+name, its password, the address to open, and a 10-minute countdown for the
+portal.
 
 > **Heads-up:** Until setup finishes, anyone who can read the OLED can join the
 > setup hotspot and configure the instrument. Open it while you are there and
@@ -130,10 +108,12 @@ On a phone or computer:
 The browser will probably lose its connection while the settings apply, because
 the hotspot goes away. That is expected. Leave the instrument powered and trust
 the OLED, not the browser; it wakes up by itself as setup moves along. On
-success, a Sys. Info popup shows the board's address; no reboot is needed. If the OLED reports a failure or a timeout, close the message
-and open the portal again. If it says **Wi-Fi chip stopped**, restart the
-instrument first: the Orange Pi's Wi-Fi chip can give up on a second hotspot
-start, and only a restart brings it back.
+success, a Sys. Info popup shows the board's address. No reboot is needed.
+
+If the OLED reports a failure or a timeout, close the message and open the portal
+again. If it says **Wi-Fi chip stopped**, restart the instrument first: the
+Orange Pi's Wi-Fi chip can give up on a second hotspot start, and only a restart
+brings it back.
 
 To change the network, password, SSH or name later, see [setup
 portal](setup-portal.md).
@@ -142,12 +122,38 @@ portal](setup-portal.md).
 
 With setup done (or skipped), close the portal message if it is still showing,
 and check the encoders, OLED and NeoTrellis connection while everything is still
-in reach. The full checklist, and why the NeoKey switches wait for the
-enclosure top, are in the [assembly manual](assembly-manual.md#5-flash-and-setup).
+in reach. The [assembly manual](assembly-manual.md#5-flash-and-setup) has the
+full checklist.
 
 Then carry on with the [enclosure steps](assembly-manual.md#6-enclosure) and the
-[final check](assembly-manual.md#7-final-check).
+[final check](assembly-manual.md#7-final-check). Reflashing a finished
+instrument? You're done.
 
-For USB connections to a computer or USB devices, see [USB roles](usb-roles.md).
+## Raspberry Pi Imager (Raspberry only)
 
-One habit worth forming early: save what you want to keep. [Saving your music](../saving.md) shows how.
+BalenaEtcher is all you need. But if you'd rather use Raspberry Pi Imager, the
+Raspberry release also includes
+`octessera-<version>-raspberry-pi-zero-2w.rpi-imager-manifest`, which makes
+Octessera show up there as an OS choice:
+
+1. Open Imager and choose **App Options**.
+
+   ![Raspberry Pi Imager App Options button](images/assembly/rpi-imager-options.png)
+
+2. Next to **Content Repository**, choose **Edit**.
+
+   ![Content Repository Edit button](images/assembly/rpi-content-repository.png)
+
+3. Choose **Use custom file** (and browse to the downloaded manifest) or **Use
+   custom URL**, then **Apply & Restart**.
+
+   ![Custom repository source choices](images/assembly/rpi-repository-source.png)
+
+> **Important:** The easiest route is to flash the image as-is and set up
+> Wi-Fi, the password and SSH with Octessera's own [setup
+> portal](#4-configure-wi-fi-and-access). If you do use Imager's customization
+> instead, keep the username exactly `pi`. **Do not change it.** The Raspberry
+> runtime depends on that account.
+
+Imager can configure SSH, the hostname and Wi-Fi. A plain flash without Imager
+customization leaves SSH switched off until you turn it on in the setup portal.

@@ -1,111 +1,252 @@
 # Play pages
 
-Behaviors are the worlds; the Play pages are how you lean over the fence and
-poke them. This page covers the Play pages, the Faders, the performance
-view and Play FX. The worlds themselves are in
-[Behaviors](behaviors.md).
+Your worlds are running and you want to do something about it. The Play pages
+turn the grid into a performance surface: a mixer, a set of faders, a tempo
+pad, a bank of effects. They borrow the grid for a moment and work on the whole
+instrument instead of one layer. The layers play on underneath.
 
 ![Where the Play pages reach in on the way from tile to sound: the Play area, highlighted in yellow](print/flow-simple-play.svg)
 
-Play pages are performance overlays. They borrow the grid for a moment so you
-can play the whole instrument instead of editing one layer.
+## Open and leave a page
 
-The pages come in two banks on the right-hand grid column. Hold *Fn* for the
-technical ones (from the bottom up: Mix, Pan, Route, Tempo, LFO, Faders) or *Shift* + *Fn* for the
-musical ones (FX, XY, Transpose, Rate, Trigger Gate), then press a tile
-in that column. Unlit tiles are free. *Fn* + *Back*, or *Fn* plus a layer in the left
-column, leaves the page. Plain *Back* does too from inside a menu (a *Back* that only finishes a
-row edit keeps the page), but on the main menu it opens
-the [performance view](#playing-from-the-performance-view) instead (unless you turned `View on Back` off).
+Hold *Fn*, or *Shift* + *Fn*, and press a tile in the right-hand grid column:
 
-| Page | What the grid becomes | Use it for |
+| Tile, counted from the bottom | *Fn* | *Shift* + *Fn* |
 |---|---|---|
-| Mix | One column per instrument. The bottom tile mutes and unmutes it (green is live, red is muted); the rows above set the volume, top row 100%, and a toast tells you where you landed. MIDI slots only get the mute: their volume is the receiving synth's business. | Dropping parts in and out. Hold *Shift* for the four FX buses and the master volume. Mutes are never saved. |
-| Pan | One row per instrument; left edge is hard left, right edge hard right. | Placing instruments in the stereo field. Bus-routed instruments move their bus pan. MIDI slots stay dark here: their pan lives on the other end of the cable. |
-| Route | One column per instrument. The bottom five rows pick direct or FX bus 1-4. In row 6 the first four tiles bypass the effects on buses B1-B4 and the next two bypass the Global FX slots; the last two do nothing. The top row picks the instrument that every effect with a **Source** (Duck, Gate, Filter Follow, Vocoder) listens to. | Sending a part through an effect bus, cutting the effects for a dry break, or pumping everything off a different kick. Bypass is never saved. |
-| Tempo | The top five rows are tempo tiles from 50 to 240 BPM (the top-left one is Tap), then a row of -4..+4 nudges, then the two swing rows. | Grabbing a tempo, tapping one in, or dialing in swing: Swing A against Swing B, `4:4` straight. The Tap tile blinks with the beat. |
-| LFO | One row per global LFO, bottom row is LFO1. The first tile switches it and glows with its wave; the rest pick a period from 1/8 to eight bars. Press a lit period again for its triplet; hold *Shift* for depth. | Slowing a wobble down to a long swell, or snapping it to the beat, without menu diving. |
-| Faders | Eight vertical sliders, one per column; press a row to set that column's parameter there. Hold *Shift* for a second set of eight. | Riding 16 parameters of your choice, like a little fader box. |
-| FX | Tiles you've assigned momentary effects to. | Press to start an effect, release to stop it. |
-| XY | A two-axis touch surface. | Steering whatever you assign under `Play > XY > X Axis` and `Y Axis`. **Invert X**/**Invert Y** flip an axis, **Glide** smooths the moves, and **Release** picks whether it stays put or springs back to the center when you let go. *Shift* + tile parks it there after you let go. |
-| Transpose | Left column turns each layer's transpose on or off (*Shift* + left column: all of them at once); the rest is a three-octave piano, and the top row is a hold-to-bend strip (center is no bend, springs back when you let go). **Bend Glide** sets how fast the strip gets there: 80 ms to start with, up to a full second for a lazy dive, and Off for a hard jump. Letting go takes almost twice as long. | Shifting Synth, FM, Plucked and enabled MIDI notes. Sampler and Drum tiles only follow when their **Follow Transp.** is on. The bend strip works per instrument instead: it bends every instrument a layer with its transpose switched on plays, whichever layer the note comes from, so an instrument played only by layers with transpose off, a Sampler or Drum without Follow Transp., or a disabled MIDI slot stays straight. The transposing itself isn't saved with the patch; Bend Glide is. |
-| Rate | One row per layer, bottom row is Layer 1; the columns are step rates from 1/32 to 1/2, straight green and triplets blue. Hold *Shift* for each scanning layer's Scan Unit (straight in white). | Speeding a layer up or slowing it down mid-groove. Press a layer's lit tile to pull it back onto the bar at the next bar line. |
-| Trigger Gate | One row per layer, bottom row is Layer 1. The first three columns pick `0%`, `custom` or `100%`. | Blocking, allowing or probability-gating each layer live. The bottom row's right three tiles set every layer with a behavior at once. Empty layers stay dark and are left alone. |
+| 1 | [Mix](#mix) | [Play FX](#play-fx) |
+| 2 | [Pan](#pan) | [XY](#xy) |
+| 3 | [Route](#route) | [Transpose](#transpose) |
+| 4 | [Tempo](#tempo) | [Rate](#rate) |
+| 5 | [LFO](#lfo) | [Trigger Gate](#trigger-gate) |
+| 6 | [Faders](#faders) | |
 
-Trigger Gate sets the layer's `Trigger Prob.` mode, so the patch remembers it.
-Hold *Fn* to see which layers are blocked: they're magenta in the left column.
+*Fn* + *Back* leaves the page, and so does *Fn* plus a layer in the left-hand
+column. Plain *Back* works too from inside a menu. On the main menu, *Back*
+opens the [performance view](#playing-from-the-performance-view) instead, and
+the page stays open.
+
+The pages are also in the **Play** menu, along with the settings some of them
+have.
+
+## Mix
+
+For dropping parts in and out. Each grid column is an instrument.
+
+- The **bottom tile** mutes and unmutes: green is live, red is muted.
+- The **tiles above** set the volume, up to 100% at the top.
+- Hold *Shift* for the four FX buses and, in the sixth column, the master
+  volume.
+
+Mutes are never saved, so a fresh load always starts with everyone on stage.
+MIDI instruments only get the mute; their volume is set on the other end of the
+cable.
+
+## Pan
+
+For placing instruments left and right. Each grid row is an instrument, with
+Instrument 1 at the bottom: press the left edge for hard left, the right edge
+for hard right.
+
+An instrument that goes through an FX bus moves the pan of that bus, so anything
+else on the bus moves with it. MIDI instruments stay dark here.
+
+## Route
+
+For sending a part through an FX bus, or cutting the effects for a dry break.
+Each grid column is an instrument, except for the bypass tiles in the third grid
+row from the top:
+
+| Grid rows, counted from the bottom | What a press does |
+|---|---|
+| 1 to 5 | Sends the instrument straight to the mix (1) or through bus B1 to B4 (2 to 5). |
+| 6 | Bypasses effects: the first four tiles are buses B1 to B4, the next two the Global FX slots. Bypass is never saved. |
+| 7 | Nothing. |
+| 8 | Picks the instrument that every effect with a **Source** (Duck, Gate, Filter Follow, Vocoder) listens to. Pump everything off a different kick, for example. |
+
+## Tempo
+
+For grabbing a tempo, tapping one in, or finding some swing.
+
+- The **top five grid rows** are tempos from 50 to 240 BPM. The top-left tile
+  is **Tap**; it blinks with the beat.
+- The **next grid row** nudges the tempo by 1 to 4 BPM, down on the left, up on
+  the right.
+- The **bottom two grid rows** set the swing, Swing A above Swing B. The same
+  value on both is straight. [More on swing](link.md#tempo-swing-and-lfos).
+
+## LFO
+
+An LFO slowly wobbles a setting for you. This page changes how fast and how far,
+without menu diving. Each grid row is one of the eight LFOs, LFO1 at the bottom.
+
+- The **first tile** switches it on or off and glows with its wave.
+- The **other tiles** pick how long one wave takes, from 1/8 to eight bars.
+  Press the lit one again for its triplet.
+- Hold *Shift* and the same tiles set the depth.
+
+An LFO needs something to wobble first: pick its **Target** under
+`Link > Mappings > LFOs`.
 
 ## Faders
 
-Each column of the Faders page is a slider with two targets, `Target` for a
-plain press and `S+Target` for *Shift* + press, set under
-`Play > Faders > Fader 1..8`. The bottom row is the target's **Range Min**,
-the top row its **Range Max**, and **Invert** flips them. Each bar shows where
-its parameter is right now, whoever moved it last.
+A little fader box for the settings you keep reaching for: eight sliders, one
+per grid column, and eight more while you hold *Shift*. Press higher or lower in
+a column to set its value. Each bar shows where the setting is right now,
+whoever moved it last.
 
-Want buttons too? Turn up **Action Cols** and that many columns, counted from
-the right, become tiles. Set one up in `Play > Faders > Tile Map`: pick a
-**Type**, then either an action (the same ones an Aux click can run) or a
-parameter that each press nudges up one step (*Shift* + press: down). Then
-**Assign** and press the tile. Action tiles glow white, parameter tiles
-yellow, and assigning Type `none` clears a tile.
+Choose what they move under `Play > Faders > Fader 1..8`:
 
-## Playing from the performance view
+- **Target** is the setting for a plain press, **S+Target** the one for
+  *Shift* + press.
+- **Range Min** and **Range Max**, inside each target, are the values at the
+  bottom and the top of the slider.
+- **Invert** turns the slider upside down.
 
-Once a patch is going, press *Back* on the main menu. The screen turns into a
-big picture of the master output, with the layer, its Play page and the tempo
-along the top (under external sync, the tempo it is actually following). Play pages work as usual, and the Aux encoders follow along:
-on Play FX they drive the effect, everywhere else the layer's own knobs.
-Click *Main* to swap the picture (scope, spectrum, waterfall, the Aux knobs or
-nothing at all) and turn it to zoom. On the Aux knobs picture, turning *Main*
-instead picks what the knobs do: left for the automatic mapping, right for
-your own bindings. *Back* takes you home to the menu, right
-where you left it. To start every session there, switch on
-`System > Display > View at Boot`.
+### Buttons instead of sliders
+
+You can trade sliders for buttons, say one that reseeds a world, or one that
+nudges a setting up a step:
+
+1. Turn up `Play > Faders > Action Cols`. That many grid columns, counted from
+   the right, become buttons.
+2. In `Play > Faders > Tile Map`, pick a **Type**: `action` runs one of the
+   actions an Aux click can run, `param` moves a setting up one step per press
+   (*Shift* + press: down).
+3. Pick the action or target, choose **Assign** and press the tile.
+
+Action tiles glow white, `param` tiles yellow. To clear a tile, assign Type
+`none` to it.
+
+## XY
+
+For steering two things at once with one finger. Left to right is one setting,
+bottom to top the other; pick them under `Play > XY > X Axis` and `Y Axis`.
+
+- **Release** decides what happens when you let go: stay put, or spring back to
+  the center. *Shift* + press parks it where you pressed either way.
+- **Glide** smooths the moves.
+- **Invert X** and **Invert Y** flip an axis.
+
+## Transpose
+
+For a key change in the middle of a song, or a pitch bend on a long note.
+
+- The **left-hand column** picks which layers follow, Layer 1 at the bottom.
+  *Shift* + press switches all of them.
+- The **piano** covers three octaves, laid out in black and white keys. The
+  white tile, the C in the middle, is home. New notes move; notes already
+  sounding stay where they are.
+- The **top grid row** is a bend strip. Hold a tile to bend, let go and it
+  springs back; the center is no bend. **Bend Glide** (`Play > Transpose > Bend
+  Glide`) sets how fast it gets there, up to a full second for a lazy dive.
+  `Off` jumps.
+
+Synth, FM, Plucked and enabled MIDI instruments follow. A Sampler or Drum only
+does with its **Follow Transp.** on, so your kick stays a kick.
+
+The bend works per instrument, not per layer. If two layers share an instrument
+and only one of them follows, both get bent.
+
+The transposition isn't saved with the patch; Bend Glide is.
+
+## Rate
+
+For speeding a layer up or slowing it down mid-groove. Each grid row is a layer,
+Layer 1 at the bottom, and the columns are step rates from 1/32 to 1/2:
+straight ones green, triplets blue.
+
+A [scanning](link.md#scanning-a-playhead-over-the-grid) layer goes by its Scan
+Unit instead. Hold *Shift* to change that; the straight ones turn white.
+
+Has a layer drifted off the bar? Press its lit tile, and it falls back in at the
+next bar line.
+
+## Trigger Gate
+
+For silencing a layer, or thinning it out, while its world keeps going. Each
+grid row is a layer, Layer 1 at the bottom, and the first three tiles choose:
+
+- `0%`: nothing gets through.
+- `custom`: each tile rolls the dice, using the layer's [probability
+  map](link.md#trigger-probability-not-every-time).
+- `100%`: everything plays.
+
+The last three tiles of the bottom grid row do the same for every layer at once.
+Layers without a behavior are left alone. Notes you [play by
+hand](link.md#playing-by-hand) always sound, even at `0%`.
+
+This is the layer's `Trigger Prob. > Mode`, so the patch saves it. To see which
+layers are at `0%` from anywhere, hold *Fn*: they're magenta in the left-hand
+column.
 
 ## Play FX
 
-Set up momentary effects under `Play > FX`: choose an **FX Type**, an
-**Insert**, and its settings, then use **Assign** and press a tile. That
-tile remembers the whole lot. Assigning FX Type `none` clears a tile. Hold the tile to
-play the effect; let go and it winds down on its own terms.
+Effects for the moment: hold a tile for a stutter or a riser, let go and it's
+over. The shipped patch has a set ready to try. To add your own:
 
-| Type | What happens while you hold it |
+1. In `Play > FX`, choose an **FX Type** and adjust its settings.
+2. Choose an **Insert**, the part it works on: `master` for the whole mix, one
+   of the FX buses, or a single instrument.
+3. Choose **Assign** and press a tile. The tile remembers all of it, whatever
+   you change in the menu afterwards.
+
+To clear a tile, assign FX Type `none` to it.
+
+| FX Type | What happens while you hold it |
 |---|---|
 | `stutter` | Grabs a slice and loops it. |
-| `freeze` | Catches the moment in a shimmering tail that slowly darkens and fades while you hold. |
-| `filter sweep` | Closes a lowpass down, then opens it back up. |
+| `freeze` | Catches the moment in a shimmering tail that slowly darkens and fades. |
+| `filter sweep` | Closes a lowpass down; let go and it opens back up. |
 | `pitch` | Glides the sound up or down by semitones. |
 | `tape stop` | The tape slows to a halt, pitch and all. Let go and it spins back up. |
-| `reverse` | After one Length of listening, plays what it heard backwards. |
-| `gate` | Chops the sound in time with the tempo, from 1/32T to 1/4, or at a fixed rate. |
-| `dub` | Throws the sound into tempo-synced (or fixed-time) echoes that keep trailing after you let go. |
-| `wash` | Swells into a big reverb that keeps listening, then fades over Release. |
+| `reverse` | Listens for a moment, then plays what it heard backwards. |
+| `gate` | Chops the sound into a rhythm. |
+| `dub` | Throws the sound into echoes that keep trailing after you let go. |
+| `wash` | Swells into a big reverb, then fades when you let go. |
 | `HP riser` | Sweeps a highpass up for a build-up, then drops back open. |
 | `crush` | Bitcrush and sample-rate grit, from a light fizz to a broken radio. |
 
-- Stutter, gate and dub have a **Rate Mode** or **Time Mode**, just like a bus
-  Delay: `Hz` or `ms` for a fixed rate or time, `note` to lock it to the
-  tempo (and to an incoming clock, even mid-hold). Flip back and the speed
-  stays where the note had it. A knob, fader, CC, X/Y or LFO bound to the Hz
-  or ms row while a note mode hides it does nothing. When you flip back, a CC
-  or X/Y lands the value it holds at once; a knob or fader turned meanwhile
-  left no trace, so you get the speed the note had.
-- Filter sweep, HP riser and tape stop get a **Time Mode** too, and reverse a
-  **Length Mode**. One switch moves both sweep (or stop and start) times onto
-  note values, so a 1/1 riser takes exactly one bar at whatever tempo you are
-  at, and keeps up if the tempo moves mid-build. Switch back to
-  `ms` and the times stay where the notes had them. They start out in `ms`, so
-  your old tiles sound just as they did.
-- Each FX Type keeps its own settings while you flip through the list, and
-  **Defaults** (just above Aux Map, at the end of the effect's own rows) puts
-  the current one back to stock.
-  Tiles you already assigned keep exactly what they got.
-- **Insert** is `master` (the whole mix), one of the FX buses, or a single
-  instrument.
-- Two effect types can run at once. While two are held, tiles of a third type
-  dim and do nothing.
-- Within one type, the newest press wins. Hold `pitch +12`, press `pitch +7`,
-  and `+7` takes over; let go of it and `+12` comes back. `pitch`,
-  `filter sweep` and `HP riser` glide to the new setting instead of
-  restarting.
+### Holding several
+
+Two types can run at once. While two are held, tiles of a third type dim and do
+nothing.
+
+Within one type, the newest press wins. Hold `pitch` +12, press `pitch` +7, and
++7 takes over; let go of it and +12 comes back. `pitch`, `filter sweep` and
+`HP riser` glide to the new setting.
+
+### Locking effects to the beat
+
+Most of the types that keep time have a **Rate Mode**, **Time Mode** or
+**Length Mode**. Set it to `note` and the effect follows the tempo: a riser at
+1/1 takes exactly one bar, even if the tempo changes halfway. `Hz` or `ms` gives
+you a fixed speed or time.
+
+`gate` and `dub` start out on `note`, the others on `Hz` or `ms`.
+
+A knob or fader bound to the `Hz` or `ms` setting does nothing while the mode is
+on `note`.
+
+**Defaults**, after an effect's own settings, puts the current type back to
+stock. Your assigned tiles stay as they are.
+
+## Playing from the performance view
+
+Done with menus for a while? Press *Back* on the main menu, and the screen
+becomes a big picture of your sound, with the layer, its Play page and the tempo
+along the top. The grid and the Play pages work as usual.
+
+- Click *Main* to change the picture: scope, spectrum, waterfall, the Aux knobs,
+  or nothing at all.
+- Turn *Main* to zoom into the scope, spectrum or waterfall.
+- Aux encoders you've bound yourself keep their jobs. Free ones control the
+  effect on the Play FX page, and the layer's behavior everywhere else. In the
+  shipped patch, turning any of the three is already bound (see [Play with the
+  shipped patch](behaviors.md#play-with-the-shipped-patch)).
+- On the Aux knobs picture, you choose what they do: turn *Main* left for the
+  automatic mapping, right for the bindings.
+- *Back* takes you to the menu, right where you left it.
+
+To start every session here, switch on `System > Display > View at Boot`. If
+you'd rather *Back* never opened it, switch off `View on Back` in the same
+place.

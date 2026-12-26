@@ -1,77 +1,74 @@
 # Recording audio and video
 
-Octessera can record what it plays, either as sound alone or as a little video
-of the instrument with the sound attached. Takes start and stop under
-`Play > Recording`, right next to the rest of your performance; how long one
-may run is set under `System > Recording`.
+Caught a good moment? Octessera can record what it plays, as sound alone or as a
+small video of the screen and grid with the sound attached.
 
-## Start and stop
+## Record a take
 
-| Row | What it does |
-|---|---|
-| **Max Time** (System) | Upper limit for either kind of take, 1 to 120 minutes (default 10). The take stops and saves itself when it's reached. |
-| **Rec Audio** | Records the final stereo mix as a WAV file: 44.1 kHz, stereo, 16-bit. |
-| **Rec A+V** | Records an AVI with the same stereo sound plus a 272 x 128 picture at 20 fps. |
-| **Stop** | Ends the take and finishes the file. |
+1. Open `Play > Recording`.
+2. Click **Rec Audio** for sound, or **Rec A+V** for sound and video. A small
+   red disc pulses in the bottom right of the screen while the take runs.
+3. Play.
+4. Click **Stop**. When the toast says `Recording saved`, the file is ready.
 
-Want to start a take without leaving the grid? Highlight `Rec Audio` (or any of
-the three) and press Fn + click an Aux encoder, and that click runs it from
-then on. A Faders action tile can hold them too.
+A take stops and saves itself after 10 minutes. Change that with
+`System > Recording > Max Time`, from 1 to 120 minutes.
 
-The video is lossless: the OLED on the left, the four keys in the middle and
-the grid on the right as chunky blocks, at full brightness whatever your
-brightness settings, with picture and sound in step.
+> **Stop the take before you switch off, reboot or shut down.** Never pull the
+> power or the microSD card while a take is running.
 
-Watching a take in VLC? Set `Video > Deinterlace` to **Off**, or the tiny
-pixel text comes out torn and smeared. Most other players get it right on
-their own.
+**Keep your hands on the grid.** Highlight **Rec Audio**, **Rec A+V** or
+**Stop**, then hold *Fn* and click an *Aux* knob. From then on, clicking that
+knob does it. A [Faders](play.md) action tile can do the same.
 
-External MIDI instruments aren't in either recording; record the other device
-separately. Want the notes rather than the audio? See
-[Send the internal sounds too](midi.md#send-the-internal-sounds-too).
+**For video, keep the screen awake.** When the instrument's screen goes to
+sleep, the picture goes black. Turn `System > Display > OLED Sleep` down to `Off`
+for the session, and back up afterwards, because the screen can burn in.
 
-While a take runs, a small red disc pulses in the bottom right of the OLED.
-Afterwards it says `Recording saved` when you stopped it, `Max time: saved` when
-it stopped itself at Max Time, or `Recording incomplete` if audio was
-dropped. `Max size: cut short` means an Audio+Video take hit the 3.5 GB file
-cap; everything up to then is saved. Stop with no take running just says
-`No recording to stop`.
+## What gets recorded
 
-The OLED still goes to sleep on its usual `System > Display > OLED Sleep`
-timer during a take, and the video shows it asleep. Set OLED Sleep to 0
-(always on) for a session where you want the screen in every frame and you're
-there to play.
+| | Sound | Picture |
+|---|---|---|
+| **Rec Audio** | WAV: 44.1 kHz, stereo, 16-bit | None |
+| **Rec A+V** | The same | AVI: the screen, the four keys and the grid at 272 x 128 pixels, 20 frames a second, lossless |
 
-Press Stop before rebooting or shutting down. Never pull the power, the
-recording storage or the board's microSD card while a take is running.
+You get the final mix, exactly as it leaves the instrument. Synths you play over
+MIDI aren't in it, so record those separately. If you want the notes instead of
+the sound, [send them to your DAW](midi.md#send-the-internal-sounds-too).
 
 ## Where files land
 
-| Host | Audio (WAV) | Audio+Video (AVI) |
+| Playing on | Audio | Audio and video |
 |---|---|---|
-| Desktop | `Music/Octessera/recordings/` | `Music/Octessera/screen-recordings/` |
-| Raspberry Pi | `/home/pi/recordings/` | `/home/pi/screen-recordings/` |
-| Orange Pi | `/var/lib/octessera/recordings/` | `/var/lib/octessera/screen-recordings/` |
+| Desktop simulator | `Octessera/recordings` in your Music folder | `Octessera/screen-recordings` in your Music folder |
+| Raspberry | `/home/pi/recordings/` | `/home/pi/screen-recordings/` |
+| Orange | `/var/lib/octessera/recordings/` | `/var/lib/octessera/screen-recordings/` |
 
-On the desktop, `Music` is your system's music folder. On the boards, the
-[backup export](data-backup-restore.md) with media included carries your
-recordings off the board too.
+To get them off a board, make a [backup that includes
+media](data-backup-restore.md#back-up-a-board). A new take never overwrites an
+old one.
 
-## Interrupted takes
+## Play and edit the files
 
-Existing takes are never overwritten. An `.incomplete.wav` or `.incomplete.avi`
-file finished, but with dropped audio. After a power cut, the next start
-rescues the unfinished take as `.incomplete` too (a `.partial` file is one
-still waiting for that); a long one can take a minute to turn up.
+WAV files open in just about anything. For the video, try VLC or mpv. In VLC,
+set `Video > Deinterlace` to **Off**, or the tiny pixel text comes out torn.
 
-## Playing the result
-
-WAV files open in Audacity, any DAW, VLC, `ffplay` and most everyday audio
-tools. For an Audio+Video AVI, try VLC, mpv or `ffplay`. Some video editors
-don't read PNG-frame AVIs; convert first with FFmpeg:
+Some video editors can't read the AVI. Convert it first with FFmpeg:
 
 ```sh
 ffmpeg -i take.avi -c:v libx264 -crf 12 -pix_fmt yuv444p -c:a aac take.mp4
 ```
 
-or keep it pixel-exact with `-c:v ffv1` instead.
+To keep every pixel exact, use `-c:v ffv1` in place of
+`-c:v libx264 -crf 12 -pix_fmt yuv444p` and name the result `take.mkv`.
+
+## Interrupted takes
+
+When a take ends by itself or something goes wrong, you still get a file:
+
+| You see | What happened |
+|---|---|
+| `Max time: saved` | The take reached Max Time. It's complete. |
+| `Max size: cut short` | A video reached the 3.5 GB limit. Everything up to then is saved. |
+| `Recording incomplete`, and a file ending in `.incomplete.wav` or `.incomplete.avi` | Some sound was dropped along the way. The rest is there. |
+| A file with `.partial` in its name | The power went, or the take couldn't be finished. The next start rescues it as an `.incomplete` file, which can take a minute for a long one. |

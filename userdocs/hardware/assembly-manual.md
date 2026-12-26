@@ -1,23 +1,21 @@
 # Octessera hardware assembly manual
 
-Built a few kits before? The [quick build](quick-build.md) is a one-page
-checklist of the same build.
-
 Welcome to the workbench. By the end of this manual you will have a little box
 of algorithmic musical worlds: an 8x8 light-up grid, four keys, four knobs, a
 tiny OLED and a DAC, all driven by a Raspberry Pi Zero 2 W or an Orange Pi Zero
 2W.
 
-This is the step-by-step version. Every step is one action, and most steps end
-with a **Check:** line saying what you should see before you move on. If this is your first instrument, good:
-that's who it's written for.
+If this is your first instrument, good: that's who this is written for. Every
+step is one action, and most end with a **Check:** line saying what you should
+see before you move on. Built a few kits before? The [quick
+build](quick-build.md) is a one-page checklist of the same build.
 
 **Time and difficulty:** through-hole soldering only, no surface-mount parts,
 so a patient first-timer can do it. At the bench it takes about two hours if
 you've built kits before, about four if you're new to this, plus the printer
 time for the enclosure.
 
-The build goes in this order, and the order matters:
+The order matters:
 
 1. [Pick a board and read the safety page](#1-safety-and-board-choice).
 2. [Gather the parts and tools](#2-parts-and-tools).
@@ -27,7 +25,7 @@ The build goes in this order, and the order matters:
 6. [Close it up in the enclosure](#6-enclosure).
 7. [Do the final check](#7-final-check).
 
-Keep the assembly open until [flash and first boot](flash-and-first-boot.md) has
+Keep the case open until [flash and first boot](flash-and-first-boot.md) has
 passed. Finding a cold solder joint is much more fun before eight screws and a
 lid are in the way.
 
@@ -44,38 +42,38 @@ your left and the grid on your right:
 
 ## 1. Safety and board choice
 
-1. Choose one compute board before ordering parts:
-   - Raspberry Pi Zero 2 W
-   - Orange Pi Zero 2W
+### Pick a compute board
 
-   **Which one?** If you already have a Raspberry Pi Zero 2 W lying around, use
-   it. If you're buying one, I'd get the Orange Pi Zero 2W. Both are fully
-   supported, but the Orange is easier to find and, at the time of writing,
-   cheaper. The Raspberry also has a few silicon bugs and known quirks, such as
-   how its I2C controller handles the button and LED boards. Octessera works
-   around most of them, but not every last one: very rarely, after days or
-   weeks of running without a break, the grid and keys stop answering until you
-   unplug the power. So if I had to pick one board to recommend, it's the
-   Orange.
+Octessera runs on a Raspberry Pi Zero 2 W or an Orange Pi Zero 2W. Both are
+fully supported, so if you already have a Raspberry lying around, use it.
 
-2. Note what your choice changes. Everything else is shared, except two things:
-   each board needs **its own image** (see [flash and first
-   boot](flash-and-first-boot.md)) and **its own matching enclosure top** (see
-   [enclosure](enclosure.md)).
+If you're buying one, I'd get the Orange. It's easier to find and, at the time of
+writing, cheaper. The Raspberry also has a few silicon bugs and known quirks,
+such as how its I2C controller handles the button and LED boards. Octessera
+works around most of them, but not every last one: very rarely, after days or
+weeks of running without a break, the grid and keys stop answering until you
+unplug the power.
 
-3. Read [safety and power](safety-and-power.md) before you handle power, a host
-   cable or the enclosure. It's short. The five rules for the bench:
-   - Power comes in **only** through the USB-C breakout, from a dedicated,
-     regulated 5V/4A supply. Never into the compute board's own power
-     connector, and never two supplies at once.
-   - `C1` and `D1` only go one way ([why](safety-and-power.md#polarity)).
-   - The NeoKey and the NeoTrellis cable are easy to plug in backwards: `INT`
-     goes on the [south](#which-way-is-north) side, and each lead lands on its
-     matching label.
-   - Solder unplugged, touch something grounded and hold bare boards by the
-     edges, and power down before you move anything.
-   - Both microSD cards come out before the boards go into the enclosure, or
-     before you take it apart.
+Your choice changes two things. Each board needs **its own image** (see [flash
+and first boot](flash-and-first-boot.md)) and **its own matching enclosure top**
+(see [enclosure](enclosure.md)). Everything else is shared.
+
+### Read the safety page
+
+Read [safety and power](safety-and-power.md) before you handle power, a USB
+cable or the enclosure. It's short. The five rules for the bench:
+
+- Power comes in **only** through the USB-C breakout, from a dedicated,
+  regulated 5V/4A supply. Never into the compute board's own power connector,
+  and never two supplies at once.
+- `C1` and `D1` only go one way ([why](safety-and-power.md#polarity)).
+- The NeoKey and the NeoTrellis cable are easy to plug in backwards: `INT` goes
+  on the [south](#which-way-is-north) side, and each lead lands on its matching
+  label.
+- Solder unplugged, touch something grounded and hold bare boards by the edges,
+  and power down before you move anything.
+- Both microSD cards come out before the boards go into the enclosure, or
+  before you take it apart.
 
 ## 2. Parts and tools
 
@@ -93,7 +91,7 @@ moved a lot lately, so check them before you order.
 | 4 | Silicone 4x4 keypad | [Adafruit `1611`](https://www.adafruit.com/product/1611), Mouser `485-1611` | One per NeoTrellis board. |
 | 1 | NeoKey 1x4 QT | [Adafruit `4980`](https://www.adafruit.com/product/4980), Mouser `485-4980` | Holds the four Cherry MX keys. |
 | 1 | Compute board | [Raspberry Pi Zero 2 W](https://www.raspberrypi.com/products/raspberry-pi-zero-2-w/) or [Orange Pi Zero 2W](http://www.orangepi.org/html/hardWare/computerAndMicrocontrollers/details/Orange-Pi-Zero-2W.html) | Choose one; buying new, I'd [pick the Orange](#1-safety-and-board-choice). The Orange comes with several memory sizes; mine is the 2 GB one. |
-| 1 | Wi-Fi antenna (Orange Pi only, optional) | Orange Pi Zero 2W-compatible antenna | Connect it at open assembly; tape it down again after the modules are back in the case, before the top goes on. Fix it with non-conductive tape on a free PCB area where it cannot cover pads, touch exposed contacts, get pinched or strain its connector. |
+| 1 | Wi-Fi antenna (Orange Pi only, optional) | Orange Pi Zero 2W-compatible antenna | You'll also need a bit of non-conductive tape to hold it down. |
 | 1 | SSD1351 OLED breakout with microSD holder | [Adafruit `1431`](https://www.adafruit.com/product/1431), Mouser `485-1431` | SPI display. Its microSD slot is the optional second card (SD2). |
 | 1 | PCM5102 I2S DAC | [Adafruit `6250`](https://www.adafruit.com/product/6250), Mouser `485-6250` | The 3.5mm line/headphone output. |
 | 1 | USB-C power breakout | [Adafruit `4090`](https://www.adafruit.com/product/4090), Mouser `485-4090` | The instrument's only power input. |
@@ -118,13 +116,11 @@ eight heat-set inserts and screws that join the two shells. The fits are snug
 on purpose, so calibrate your printer or print a test piece before committing
 to the full set.
 
-The STEP, STL, single-material 3MF and multicolor 3MF folders each hold the
-same complete 18-part set. The multicolor set is 12 two-material designs plus
-six one-material support pieces. The set also contains the [protective
+You need one version of each part: STL, single-material 3MF or, where there is
+one, multicolor 3MF. The folders also hold the optional [protective
 case](protective-case.md) and two friction-insert parts
 (`friction_insert_expanding_plug_flat_sides`,
-`friction_insert_spreading_pin_headed`); this manual uses heat-set inserts
-instead and does not need them.
+`friction_insert_spreading_pin_headed`) that this build doesn't use.
 
 | Qty | Item | File/spec | Notes |
 |---:|---|---|---|
@@ -223,7 +219,7 @@ You don't need a soldering course. These habits are enough for this build:
 This is one of my earlier boards, so its silkscreen still wears an old
 project name. Trust the labels on your own PCB.
 
-### NeoTrellis and NeoKey
+### NeoTrellis grid
 
 The four NeoTrellis boards join up into one 8x8 grid. You solder them
 face-down, on the enclosure bottom, and afterwards the finished grid is turned
@@ -274,13 +270,8 @@ jumpers and the `J1` pins need a little care.
 
    **Check:** each jumper you meant to close is one solid blob across both
    halves of its pad, and the others are still open. Jumpers set from the
-   wrong side show up later as quarters in the wrong place: in step 1 of
-   Hardware Test the corner colors land in the wrong corners. A missing or
-   doubled address, or an open bridge between two boards, stops the grid from
-   starting at all: the OLED shows `HARDWARE FAULT` with `Grid`, then
-   `not found` and `check grid cable,`, or `not responding` if the bus hangs.
-   When only one or two boards are missing it says `Grid board` instead and
-   names each one by position and address, like `lower right 0x31`.
+   wrong side put quarters of the grid in the wrong place later. A missing or
+   doubled address stops the grid from starting at all.
 
 6. Pull the eight top pins, holding the board down beside each top pin while
    you pull it out. Lift the grid with both hands flat under opposite sides so
@@ -289,11 +280,14 @@ jumpers and the `J1` pins need a little care.
    This is how it sits in the instrument.
    **Check:** the board that was top-right is now upper-left, with the five
    `J1` pins on its left-hand edge and `INT` at the bottom end.
-7. On the NeoKey, solder jumpers A0, A1, A2 and A3, before its headers. Its
+
+### NeoKey and module headers
+
+1. On the NeoKey, solder jumpers A0, A1, A2 and A3, before its headers. Its
    address is `0x3F`. See the [NeoKey address jumper
    photo](images/assembly/neokey-address-jumpers.jpg).
    **Check:** all four jumpers are closed.
-8. Solder male pin headers onto the compute board and each plug-in module. The
+2. Solder male pin headers onto the compute board and each plug-in module. The
    OLED and the DAC need no jumpers or solder bridges, only their headers. The
    pins must point **into** the main PCB's sockets when the module sits on its
    standoffs. Tack one pin, check, then do the rest. Do not plug the modules in
@@ -313,7 +307,8 @@ jumpers and the `J1` pins need a little care.
 
 ## 4. Open assembly
 
-Now put it together on the bench, case still off.
+Now put it together on the bench, case still off, so you can test everything
+while it's easy to fix.
 
 1. Before anything is plugged in, check `+5V` against `GND` with the
    multimeter in diode mode. Go by the PCB, not the diode's band: red probe on
@@ -369,30 +364,31 @@ everything still reachable. Power goes in through the USB-C breakout only. If
 you use a USB data cable on the compute board's own port, plug it in only once
 the instrument is already on (see [USB data](safety-and-power.md#usb-data)).
 
+Leave the key switches out for now. They go in once the top is on, because the
+top guides their pins straight into the NeoKey's sockets and holds them.
+
 Before you close anything, check:
 
+- [ ] All four encoders turn and click.
+- [ ] The OLED is readable.
+- [ ] The OLED shows no `HARDWARE FAULT` (a missing NeoKey shows `Keys`).
+- [ ] The NeoTrellis cable looks seated at both ends, with the five signals
+      matched as in [open assembly](#4-open-assembly). Check it by eye; if
+      anything needs pushing, shut down and unplug first.
 - [ ] Run `System > Maintenance > Hardware Test` (it asks first). It walks you
       through the grid LEDs, tiles, keys, encoders and a test tone. Click *Main*
       past the tile and key steps: they need the keypads and switches, so they
       run in the final check.
-- [ ] All four encoders turn and click.
-- [ ] The OLED is readable.
-- [ ] The OLED shows no `HARDWARE FAULT` (a missing NeoKey shows `Keys`), and
-      during Hardware Test the four NeoKey LEDs light magenta, green, blue and
-      white. That proves the NeoKey's power, I2C joints and address; its keys
-      wait for the switches.
-- [ ] The NeoTrellis cable looks seated at both ends, with the five signals
-      matched as in [open assembly](#4-open-assembly). Check it by eye; if
-      anything needs pushing, shut down and unplug first.
+- [ ] During Hardware Test, the four NeoKey LEDs light magenta, green, blue and
+      white. That proves the NeoKey's power, I2C joints and address.
 
-If any of these fails, do not close the case. Fix it while you can still reach
-it. Unplug the power first, and stop straight away if anything gets
-unexpectedly hot or the OLED is blank, flickering or unstable (the full list is
-in [safety and power](safety-and-power.md#stop-conditions)).
+If any of these fails, do not close the case. Unplug the power first, then fix it
+while you can still reach it. Stop straight away if anything gets unexpectedly
+hot or the OLED is blank, flickering or unstable (the full list is in [safety
+and power](safety-and-power.md#stop-conditions)).
 
-If you can safely test the grid or the synth audio earlier, go ahead; the keys
-always wait for the top. The switches stay out until the top is on, because
-the top guides their pins straight into the NeoKey's sockets and holds them.
+If you can safely test the grid or the synth audio now, go ahead; the keys
+always wait for the top.
 
 ## 6. Enclosure
 
@@ -440,9 +436,9 @@ the top guides their pins straight into the NeoKey's sockets and holds them.
    matching sockets. Do not bend or force the pins.
    **Check:** the same orientation check as in open assembly: every module's
    pin labels match the labels next to its socket (names on the module may be
-   shortened), the compute board's
-   microSD is at the west end and its ports face south, and the NeoKey's `INT`
-   is south. Read the `J1` labels at both ends of the cable once more.
+   shortened), the compute board's microSD is at the west end and its ports
+   face south, and the NeoKey's `INT` is south. Read the `J1` labels at both
+   ends of the cable once more.
 7. Push the remaining 18 top pins through the modules' mounting holes into the
    loose standoffs. Press only on the pin head, never on the OLED glass.
    **Check:** every module sits flat and its header is fully seated.
@@ -508,12 +504,9 @@ check from [build it up](#build-it-up) step 6 before the top goes on.
    is which.
 
 All good? Congratulations: you now own a small herd of musical world-bubbles.
+Head to [your first ten minutes](../first-ten-minutes.md) and make some noise.
 
 <!-- PHOTO NEEDED: the finished instrument, closed and powered, from above. -->
-Head to the [user manual](../first-ten-minutes.md) and make some noise.
-
-If something is unclear or misbehaving, stop and check
-[troubleshooting](../troubleshooting.md) before carrying on.
 
 ## Common mistakes and how to spot them
 
@@ -525,8 +518,8 @@ again](#opening-it-again).
 | The multimeter reads about 0.5 to 0.8 V across `D1`'s pads | `D1` is in backwards | Unplugged, desolder it and fit it banded end on the square `K` pad. |
 | The multimeter reads near zero across `D1`'s pads | A short on the `+5V` rail, for example a solder bridge | Unplug the modules and the grid cable one at a time until it clears, then fix that joint unpowered, before you ever connect power. |
 | `C1`'s stripe sits on the unshaded half, next to the `+` | `C1` is in backwards; the meter can't see this | Unplugged, desolder it and refit it: stripe over the shaded half, long leg in the square `+` pad. |
-| The OLED shows `HARDWARE FAULT` with `Grid` (or `Grid board` and a position), then `not found` and `check grid cable,`, or `not responding` if the bus hangs | A NeoTrellis board can't be found or hangs the bus: a missing or doubled address, an open bridge between two boards, or the grid cable loose at `J1` or at the grid | Shut down and unplug. Check the cable by label at both ends and the jumpers against the [table](#neotrellis-and-neokey), and reflow the bridges between the boards. If the screen says `Grid board` and names a board like `lower right 0x31`, the other boards light up in their Hardware Test corner colors and the dark one is where to look first. |
-| Corner colors in the wrong corners in step 1 of Hardware Test, or quarters swapped | Jumpers set from the wrong side | Check them against the bottom-view [table](#neotrellis-and-neokey). |
+| The OLED shows `HARDWARE FAULT` with `Grid` (or `Grid board` and a position), then `not found` and `check grid cable,`, or `not responding` if the bus hangs | A NeoTrellis board can't be found or hangs the bus: a missing or doubled address, an open bridge between two boards, or the grid cable loose at `J1` or at the grid | Shut down and unplug. Check the cable by label at both ends and the jumpers against the [table](#neotrellis-grid), and reflow the bridges between the boards. If the screen says `Grid board` and names a board like `lower right 0x31`, the other boards light up in their Hardware Test corner colors and the dark one is where to look first. |
+| Corner colors in the wrong corners in step 1 of Hardware Test, or quarters swapped | Jumpers set from the wrong side | Check them against the bottom-view [table](#neotrellis-grid). |
 | A single tile stays dark or ignores presses | Its silicone key or its LED | Reseat the keypad flat. |
 | A module sits crooked or won't seat | A header soldered crooked, or a bent pin | Don't force it. Straighten the pin, or reheat the tacked pin and square the header. |
 | The top won't sit flat | Something is in the way: a cable, a pin, a microSD card | Find it rather than tightening harder. |

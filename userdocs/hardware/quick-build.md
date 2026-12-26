@@ -1,11 +1,10 @@
 # Quick build
 
-New to building instruments? The [assembly manual](assembly-manual.md) walks
-through the same build one step at a time.
+The whole build on one page, for people who have built a few kits. Through-hole
+only, no surface-mount parts. Allow about two hours at the bench, plus printing.
 
-This is the one-page version for people who have built a few kits. The first
-line of each group links to the matching manual step. Through-hole only, no
-surface-mount parts.
+First kit? The [assembly manual](assembly-manual.md) walks through the same
+build one step at a time. Links below lead to the matching step there.
 
 ## Board and parts
 
@@ -15,11 +14,8 @@ surface-mount parts.
 - Parts, printed parts and tools: full list in the manual. Some modules ship
   with their own headers; count before ordering. Print a test piece first; the
   enclosure fits are snug on purpose. You'll want a keyswitch puller.
-- Cost: roughly €200–300 (about US$230–350) for parts, depending on where
-  you buy, which compute board you pick and what you already have. A rough
-  guide from current list prices, before shipping.
-- Compass directions: west is power, audio and the boot SD; east is the grid;
-  north is SD2; south is HDMI and the compute board's USB.
+- Cost: roughly €200–300 (about US$230–350) for parts before shipping,
+  depending on where you buy, which board you pick and what you already have.
 
 ## Safety, short form
 
@@ -32,7 +28,7 @@ surface-mount parts.
 - Solder unplugged. Ground yourself and hold bare boards by the edges. Power
   down before moving wiring, reseating a module or opening the case.
 - `D1` and `C1` are polarized, and every module, the NeoKey and the NeoTrellis
-  cable can go in backwards. See the next group.
+  cable can go in backwards. See the next section.
 - Both microSD cards out before enclosing or opening the case.
 - Don't force a module, connector, top, pin, switch or screw.
 - Unplug and stop if the OLED is blank, flickering or unstable, power browns
@@ -41,6 +37,9 @@ surface-mount parts.
 
 ## Orientation and polarity
 
+- [Compass directions](assembly-manual.md#which-way-is-north), controls up:
+  west is power, audio and the boot SD; east is the grid; north is SD2; south
+  is HDMI and the compute board's USB.
 - [`D1`](assembly-manual.md#main-pcb) (`SA5.0A`): band on the square `K` pad
   (`+5V`), unbanded end on the round pad (`GND`). Backwards is a near-short
   across the rail.
@@ -60,42 +59,50 @@ surface-mount parts.
 - NeoTrellis cable: match `INT`, `VIN`, `GND`, `SCL`, `SDA` by label at both
   ends. Don't trust cable colors.
 
-## Solder order
+## Solder the main PCB
 
 1. [Main PCB](assembly-manual.md#main-pcb): encoders into `SW1` to `SW4`.
 2. Low-profile sockets: compute board, OLED, DAC, USB-C breakout, NeoKey.
 3. 1x5 right-angle header at `J1`, pins pointing east.
 4. `D1`, band to `K`.
 5. `C1`, stripe over the shaded half, long leg in the square `+` pad.
-6. [NeoTrellis](assembly-manual.md#neotrellis-and-neokey): the printed
+
+## Solder the grid
+
+1. [NeoTrellis](assembly-manual.md#neotrellis-grid): the printed
    enclosure bottom is the jig (its inserts go in the top). Lay the four boards
-   **face-down** on the eight tall east pillars and hold them with the eight
-   NeoTrellis top pins. Positions from here are seen from the bottom.
-7. All four boards face the same way: "Adafruit NeoTrellis 4x4" reads upright
+   **face-down** on the eight tall east pillars. Positions from here are seen
+   from the bottom.
+2. All four boards face the same way: "Adafruit NeoTrellis 4x4" reads upright
    on each, and the edge pads line up label for label, `SDA` to `SDA` through
    `INT` to `INT`. A board turned 180° has its pads out of line and in
    reverse order (`VIN` would meet `SCL`). In the finished instrument the grid
-   is turned over and the text no longer reads upright; that's fine.
-8. Bridge the five pads along each shared edge with short wires or the bare
+   is turned over and the text no longer reads upright; that's fine. Then hold
+   the boards down with the eight NeoTrellis top pins.
+3. Bridge the five pads along each shared edge with short wires or the bare
    pins from a pin bar. Keep the iron off the printed pillars and top pins;
    PLA softens well below soldering heat. Work on the bridges between the
    pillars, not beside them. Boards flat and level.
-9. 5 straight header pins at the top end of the right-hand edge of the
+4. 5 straight header pins at the top end of the right-hand edge of the
    top-right board (seen from the bottom), pins pointing out to the right,
    flat along the board, as in the manual photo. `INT` at the bottom end: the
    J1 connection.
-10. NeoTrellis address jumpers, seen from the bottom: upper left A0 (`0x2F`),
-    upper right none (`0x2E`), lower left A0 + A1 (`0x31`), lower right A1
-    (`0x30`). Each closed jumper is one solid blob.
-11. Hold the board down beside each top pin while you pull it out. Lift the
-    grid with both hands flat under opposite sides so it spans both seams,
-    turn it over like a page of a book, left to right, and lay it on a folded
-    towel. The board that was top-right is now upper-left.
-12. NeoKey: close A0, A1, A2 and A3 (`0x3F`), before its headers. The OLED and
-    DAC need no jumpers or solder bridges.
-13. Male headers on the compute board and every module. Check compute board
-    pins 1, 2, 4 and 6 for bridges: 4 to 6 is a dead short, and 1 to 2 puts
-    5 V on 3.3 V, which the meter can't see. Don't plug them in yet.
+5. NeoTrellis address jumpers, seen from the bottom: upper left A0 (`0x2F`),
+   upper right none (`0x2E`), lower left A0 + A1 (`0x31`), lower right A1
+   (`0x30`). Each closed jumper is one solid blob.
+6. Hold the board down beside each top pin while you pull it out. Lift the
+   grid with both hands flat under opposite sides so it spans both seams,
+   turn it over like a page of a book, left to right, and lay it on a folded
+   towel. The board that was top-right is now upper-left.
+
+## Solder the NeoKey and headers
+
+1. [NeoKey](assembly-manual.md#neokey-and-module-headers): close A0, A1, A2 and
+   A3 (`0x3F`), before its headers. The OLED and DAC need no jumpers or solder
+   bridges.
+2. Male headers on the compute board and every module. Check compute board
+   pins 1, 2, 4 and 6 for bridges: 4 to 6 is a dead short, and 1 to 2 puts
+   5 V on 3.3 V, which the meter can't see. Don't plug them in yet.
 
 ## Open assembly and flash
 
@@ -158,11 +165,6 @@ surface-mount parts.
     on while holding the switch down; north to south: *Back*, *Play*, *Shift*,
     *Fn*.
 
-To open it again: shut down and unplug, cards out, keycaps then switches out
-with a puller, encoder caps off, turn onto a towel, eight screws out, hold
-both halves together and turn it back over, then lift the top straight up.
-Orange antenna plug off before the compute board comes out. [Opening it again](assembly-manual.md#opening-it-again)
-
 ## Final check
 
 1. [Boot card back in](assembly-manual.md#7-final-check) (and SD2 if used),
@@ -175,5 +177,16 @@ Orange antenna plug off before the compute board comes out. [Opening it again](a
    unplug and open up rather than pressing harder.
 4. Boot SD, SD2, audio, USB-C power and video openings all reachable.
 
-Stuck? [Common mistakes](assembly-manual.md#common-mistakes-and-how-to-spot-them)
-and [troubleshooting](../troubleshooting.md).
+Stuck? See [common
+mistakes](assembly-manual.md#common-mistakes-and-how-to-spot-them) and
+[troubleshooting](../troubleshooting.md). If it all works, go and [make some
+noise](../first-ten-minutes.md).
+
+## Opening it again
+
+1. [Shut down and unplug](assembly-manual.md#opening-it-again), then both
+   microSD cards out.
+2. Keycaps off, then switches out with a puller. Encoder caps off.
+3. Turn it over onto a towel, eight screws out.
+4. Hold both halves together, turn it back over, lift the top straight up.
+5. Orange antenna plug off before the compute board comes out.
