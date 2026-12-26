@@ -299,6 +299,7 @@ mod show_hold;
 mod shutdown;
 mod signal_view;
 mod silence_fence;
+mod silent_live_press;
 mod snapshot_autosave;
 mod snapshot_runtime;
 mod stale_binding_targets;

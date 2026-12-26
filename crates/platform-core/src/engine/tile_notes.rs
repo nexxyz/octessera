@@ -1,7 +1,8 @@
-//! What a direct layer's notes did on each tile: the lit tiles a step struck, whose Off a live
-//! key-up does not cover, and the note-ons its mapping played that no note-off has ended yet, so
-//! a step plays no note-off for a tile whose note never played, and no layer plays the note-off
-//! of an event at intensity 0 for a tile whose note is not sounding.
+//! What a layer's notes did on each tile: the lit tiles a direct step struck, whose Off a live
+//! key-up does not cover, the step's note no note-off has ended yet, and the live press whose
+//! release is still to come, so a step plays no note-off for a tile whose note never played, and
+//! no layer plays the note-off of an event at intensity 0 for a tile whose note is not sounding.
+//! A step's note and a press's end apart, since a press may play another instrument.
 
 use crate::grid::{GRID_HEIGHT, GRID_WIDTH};
 use crate::interpretation::TileTriggerIntent;
@@ -12,7 +13,10 @@ const TILE_COUNT: usize = GRID_WIDTH * GRID_HEIGHT;
 
 pub(super) struct TileNotes {
     struck: [bool; TILE_COUNT],
-    sounding: [u8; TILE_COUNT],
+    /// The tiles whose step's note no note-off has ended yet.
+    sounding: [bool; TILE_COUNT],
+    /// The tiles a live press has a note down on.
+    pressed: [bool; TILE_COUNT],
     /// The channel and note a scan last played each tile at.
     scanned: [Option<(u8, u8)>; TILE_COUNT],
 }
@@ -21,7 +25,8 @@ impl TileNotes {
     pub(super) fn new() -> Self {
         Self {
             struck: [false; TILE_COUNT],
-            sounding: [0; TILE_COUNT],
+            sounding: [false; TILE_COUNT],
+            pressed: [false; TILE_COUNT],
             scanned: [None; TILE_COUNT],
         }
     }
@@ -30,10 +35,10 @@ impl TileNotes {
         &self.struck
     }
 
-    /// Counts the notes `mapped` plays, in their order: a note-on adds one, except a Stable's or
-    /// one without `pair`, as a scan's, which keep a tile at one; a note-off ends one. With `pair`, or for the note-off
-    /// `mapping` plays for a note-on at intensity 0, a note-off of a tile with no note sounding
-    /// does not play.
+    /// Notes what a step's `mapped` plays, in its order. A tile holds one note however often it is
+    /// struck, so one note-off ends it. With `pair`, or for the note-off `mapping` plays for a
+    /// note-on at intensity 0, a note-off of a tile with no step's note sounding does not
+    /// play: a press ends its own at its release.
     pub(super) fn note_played(
         &mut self,
         mapped: &mut MappingResult,
@@ -43,15 +48,15 @@ impl TileNotes {
         let events = std::mem::take(&mut mapped.events);
         let intents = std::mem::take(&mut mapped.event_intents);
         for (event, intent) in events.into_iter().zip(intents) {
+            let index = index(&intent);
             let silenced = || target_for_kind(intent.kind, mapping).action == TriggerAction::NoteOn;
-            let count = &mut self.sounding[index(&intent)];
             match event {
-                MusicalEvent::NoteOn { .. } if !pair || intent.kind == TileTriggerKind::Stable => {
-                    *count = (*count).max(1)
+                MusicalEvent::NoteOn { .. } => self.sounding[index] = true,
+                MusicalEvent::NoteOff { .. } => {
+                    if !std::mem::take(&mut self.sounding[index]) && (pair || silenced()) {
+                        continue;
+                    }
                 }
-                MusicalEvent::NoteOn { .. } => *count = count.saturating_add(1),
-                MusicalEvent::NoteOff { .. } if *count == 0 && (pair || silenced()) => continue,
-                MusicalEvent::NoteOff { .. } => *count = count.saturating_sub(1),
                 MusicalEvent::Cc { .. } => {}
             }
             mapped.events.push(event);
@@ -59,10 +64,11 @@ impl TileNotes {
         }
     }
 
-    /// Counts the notes `live_tiles` play, a press On and a release Off whatever `mapping`'s own
-    /// targets do, and keeps only the tiles the runtime has to play: a press at intensity 0 on a
-    /// tile with no note sounding has none to end. On a layer that `scans` a press keeps a tile
-    /// the scan plays at one, as its release ends the key they share.
+    /// Notes what `live_tiles` play, a press On and a release Off whatever `mapping`'s own targets
+    /// do, and keeps only the tiles the runtime has to play: a press at intensity 0 on a tile with
+    /// no note sounding has none to end. Where it has, the step's own note-off is still to come,
+    /// as the press ends the note on the Live Inst only. On a layer that `scans` a press shares its
+    /// key with the scan's note, so its release ends both.
     pub(super) fn note_live(
         &mut self,
         live_tiles: &mut Vec<TileTriggerIntent>,
@@ -71,30 +77,27 @@ impl TileNotes {
     ) {
         live_tiles.retain(|tile| {
             let index = index(tile);
-            let count = &mut self.sounding[index];
             let stamps = mapping.note_stamps.as_ref();
             if tile.kind != TileTriggerKind::Activate {
                 // The release of a tile unstamped while it was down still ended its note.
-                *count = count.saturating_sub(1);
+                let ended = std::mem::take(&mut self.pressed[index]);
+                self.sounding[index] &= !(ended && scans);
             } else if stamps.is_some_and(|stamps| stamps.get(index).copied().flatten().is_none()) {
                 return true;
             } else if mapping.intensity.level(tile.intensity) > 0 {
-                *count = if scans { 1 } else { count.saturating_add(1) };
-            } else if *count == 0 {
-                return false;
+                self.pressed[index] = true;
             } else {
-                *count -= 1;
+                return std::mem::take(&mut self.pressed[index]) || self.sounding[index];
             }
             true
         });
     }
 
-    /// Counts the Offs of tiles unstamped since their note, which play no event as they name no
+    /// Notes the Offs of tiles unstamped since their note, which play no event as they name no
     /// pitch.
     pub(super) fn note_unstamped_offs(&mut self, offs: &[TileTriggerIntent]) {
         for intent in offs {
-            let count = &mut self.sounding[index(intent)];
-            *count = count.saturating_sub(1);
+            self.sounding[index(intent)] = false;
         }
     }
 
@@ -109,13 +112,13 @@ impl TileNotes {
         for (event, intent) in events.iter().zip(intents) {
             match (event, intent) {
                 (MusicalEvent::NoteOn { channel, note, .. }, Some(intent)) => {
-                    self.sounding[index(intent)] = 1;
+                    self.sounding[index(intent)] = true;
                     self.scanned[index(intent)] = Some((*channel, *note));
                 }
                 (MusicalEvent::NoteOff { channel, note }, _) => {
-                    for (key, count) in self.scanned.iter_mut().zip(&mut self.sounding) {
+                    for (key, sounding) in self.scanned.iter_mut().zip(&mut self.sounding) {
                         if *key == Some((*channel, *note)) {
-                            (*key, *count) = (None, 0);
+                            (*key, *sounding) = (None, false);
                         }
                     }
                 }
@@ -145,9 +148,9 @@ impl TileNotes {
         self.struck = [false; TILE_COUNT];
     }
 
-    /// A drain ended every note the tiles had sounding.
+    /// A drain ended every step's note the tiles had sounding; a press it keeps is still down.
     pub(super) fn forget_notes(&mut self) {
-        self.sounding = [0; TILE_COUNT];
+        self.sounding = [false; TILE_COUNT];
     }
 }
 

@@ -51,7 +51,7 @@ Data sources the spec relies on:
 | Combined modifier + Main press | Context help | Opens help for the highlighted menu entry. |
 | Fn + Main press | Aux mappings modal | Opens the scrollable mappings modal from anywhere, stopped or playing. Holding Fn alone does not open it. |
 | Fn + Main turn right, outside edit | Single step | While paused or stopped, advances exactly one behavior generation and stays paused/stopped. While playing, shows `Pause first`. Turning left is consumed with no action. Numeric edit takes priority over this gesture. |
-| Hold a Sequencer tile + Main turn | Tile level | While a Sequencer layer in `Levels` `low/med/high` holds a grid press (no Fn, Shift or combined modifier down), Main steps that tile through off, `Low`, `Med` and `High`, every held tile at once, and toasts the last one (`Tile 4,2: High`, x and y from the lower left, 1-based); the turn takes priority over menu navigation and value edits, and the lit tile stays on at its release. After an Advance page turn while the finger stays down, the turn steps the tile under it on the new page. In `on/off`, and over a held tile of any other behavior, Main keeps its meaning and a tap on a lit tile still switches it off at its release. |
+| Hold a Sequencer tile + Main turn | Tile level | While a Sequencer layer in `Levels` `low/med/high` holds a grid press (no Fn, Shift or combined modifier down), Main steps that tile through off, `Low`, `Med` and `High`, every held tile at once, and toasts the last one (`Tile 4,2: High`, x and y from the lower left, 1-based); the turn takes priority over menu navigation, value edits, the performance view and a Shape signal view, and the lit tile stays on at its release. After an Advance page turn while the finger stays down, the turn steps the tile under it on the new page. In `on/off`, and over a held tile of any other behavior, Main keeps its meaning and a tap on a lit tile still switches it off at its release. |
 | Main numeric edit turn | Normal/fine value change | A plain turn moves in normal steps, Fn in fine steps, with or without Shift: Shift+Main is normal and Shift+Fn+Main is fine. Fn does not change enum, bool, or text edit turns. |
 | Aux1–3 numeric turn | Normal/fine bound value change | In the normal custom/auto-map target, a plain turn moves in normal steps and an Fn turn in fine steps. In the shifted custom/auto-map target, Shift is normal and Shift+Fn is fine. |
 | Fn + Space | Reset stop | Stops/resets as Shift + Space does, under any sync. Takes priority over sample preview. |
@@ -673,7 +673,7 @@ change; only the distance per detent does.
   leaves MIDI Inst. and MIDI Drum notes alone. An instrument muted in Play Mix sends no copies;
   muting it sends the same exact note-offs for its held copies.
 - `System > MIDI > Notes In` (default on) lets incoming notes play the layers on every platform:
-  channel 1..8 plays layer L1..L8 at once on its Live Inst, at the note's own pitch and velocity (under that slot's Vel Curve and Vel Scale),
+  channel 1..8 plays layer L1..L8 at once on its Live Inst, at the note's own pitch and velocity (through the layer's Intensity, then that slot's Vel Curve and Vel Scale),
   through the same live keys as a Keys press (never step-quantized, no Delay, the layer's Arp and
   the Retrig of the Delay Stamp on the tile the layer's mapping plays the note on (the one its
   Looper records) while the key is down, dropped at its key-up; a note off the scale, on no tile,
@@ -692,8 +692,8 @@ change; only the distance per detent does.
   the key-up ends it early only with `Note Off` at `cut`, on a Drum only the voice the key
   played, never a Link tile of that note on another pad. With `System > MIDI > Notes Thru` on, an enabled MIDI Inst. (by the same
   rules) or MIDI Drum slot (held until the key-up) forwards the note to its
-  own MIDI channel at the key's own velocity under its Vel Curve and Vel Scale, not the MIDI Inst.'s
-  Velocity; with it off (the default) Notes In ignores MIDI Inst. and MIDI Drum slots
+  own MIDI channel at the key's own velocity through the layer's Intensity and its Vel Curve and Vel Scale, not
+  the MIDI Inst.'s Velocity; with it off (the default) Notes In ignores MIDI Inst. and MIDI Drum slots
   completely: no forward and no Looper recording, and keys on those slots leave the passed-on-note
   echo bookkeeping idle (Send MIDI `All` copies of keys on internal slots still use it).
   Turning Notes Thru off in the menu sends a note-off for every forwarded key still held, as Notes In off does,
@@ -2185,8 +2185,10 @@ note moves the layer's Intensity Slots after it (the last key of a chord sets th
 X/Y Slots, a pad level still scales it, and its slot's Vel Curve and Vel Scale shape it last; a key
 the layer's Intensity plays at 0 is a key-up, as a MIDI note-on at velocity 0: it lets up that key's note if it sounds (held on by the
 sustain pedal while that is down) and plays and records nothing. A live press at 0 likewise plays
-its tile's note-off only while that tile has a note sounding, on a scanning layer too, so it never
-ends another tile's note or a held key of the same pitch, and no later step plays the press. With the default Intensity and no lane, pad level or Vel
+its tile's note-off on the Live Inst only while that tile has a note sounding, on a scanning layer
+too, so it never ends another tile's note or a held key of the same pitch, and no later step plays
+the press. It lets the tile's key out of the layer's Arp and drops its waiting Retrig copies, as a
+finger-up does, and the step that struck the tile still sends its own note-off. With the default Intensity and no lane, pad level or Vel
 Scale/Vel Curve, a MIDI slot sends its Velocity and a Notes In key its own velocity unchanged.
 
 Keys (instruments in either Note Mode):

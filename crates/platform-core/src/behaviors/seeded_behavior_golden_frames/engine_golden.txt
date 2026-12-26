@@ -1,13 +1,13 @@
 life
-  ticks  1-16: 1e3733ab 881b4066 4ce8b063 881b4066 4ce8b063 881b4066 4ce8b063 f47783d0 b21ecabb 9751fb23 bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea
-  ticks 17-32: bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea 32de9fbe 5ef379ae bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea
+  ticks  1-16: 1e3733ab 881b4066 4ce8b063 881b4066 4ce8b063 881b4066 4ce8b063 5f48f2c9 b21ecabb 9751fb23 bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea
+  ticks 17-32: bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea 5fc77abf 5ef379ae bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea
   ticks 33-48: bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea
   ticks 49-64: bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea
   ticks 65-80: bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea
   ticks 81-96: bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea
 
 brain
-  ticks  1-16: b6a6583f 79ad27bf 776b8ecf 1885450b dace5906 1d16afac 42653ca4 f436b090 b51e5d87 f6398d22 b3a78d8d adcee6a9 001129c9 044d0072 3fcaa34c 3126564f
+  ticks  1-16: b6a6583f 79ad27bf 776b8ecf 1885450b dace5906 1d16afac 42653ca4 5ebe557f b51e5d87 f6398d22 b3a78d8d adcee6a9 001129c9 044d0072 3fcaa34c 3126564f
   ticks 17-32: 7827f74f 02f13dc9 f11d6062 436c1723 203ac280 330912ed 82dcc4b9 54d25675 030ce698 65fd049f e531fa3e 45ede609 9a4a4f91 ed0f026f 3f7a956f a0e0142a
   ticks 33-48: 23ab9aa9 27a15b8c 1887927a 9ef15ebb 79a2cc40 143257b7 176e29a1 93db9d16 2a2bd159 73d0ac54 1592cc3a b0d46869 1a28695d fa064260 8d486f4e 991d57da
   ticks 49-64: 36662b9d 78f7bed5 2b3a00d7 18b6a4e8 f6f2989e b1a60afe c95d7a63 5bc027b8 6977f1b9 9fdaf945 ad261727 ef3d8392 3737f64b 87a6c68d 6562f96c 4fb1af37
@@ -24,19 +24,19 @@ cyclic
 
 forest_fire
   ticks  1-16: 09bebdea f700e402 959a3289 16f39e5e 9babf7ee 96a303d6 96a303d6 54b5381c 510f1fe0 38eaafd4 b84bc685 5ce02b97 4729f99c 3980824a 92c2f715 3b6fd492
-  ticks 17-32: 50206222 a06574dc c263cbe5 462ddd03 cc2620ec c02304be 126c1c02 cb9059b8 c6b04d8a 9e9840e7 5c260457 6215f691 0e076a3a 7a73da77 420aa31e 450b8519
+  ticks 17-32: 50206222 a06574dc c263cbe5 462ddd03 cc2620ec c02304be 126c1c02 0642f713 c6b04d8a 9e9840e7 5c260457 6215f691 0e076a3a 7a73da77 420aa31e 450b8519
   ticks 33-48: 912d481d 89799aea 06435279 532d06f0 1c4b9201 1c4b9201 37f0f051 90022519 d6d244b1 0b4034f1 2763f6a9 2763f6a9 2763f6a9 36f89962 f3a7629f f3a7629f
   ticks 49-64: f3a7629f 49cd093d 49cd093d 78b1e201 35fda7f2 48a224f4 b0804e61 b0804e61 257312d3 b90ac3b2 e9add70e 6f920c03 fd9a1548 9737a878 e94e2dfe 3974fc8f
   ticks 65-80: 59b4af75 2f2a9fa9 ee81b223 66c19a48 b0ddc558 6f00b3f5 490805ec ec4ac3ed 65403b39 711876f2 c127b7d7 8cadb02a 24f1428f ce4814ce ed0b1601 8429a93b
   ticks 81-96: 1a0eca2a 2196f7e0 ee5f768f 01e844f9 8d9f28eb 0af6ecd7 a8da6fba 4bff9ab3 7ee8956d 9f9a59d2 cdc158e3 1e786908 9ecfceb2 6b643f6f f42b7197 1b7345fc
 
 predator_prey
-  ticks  1-16: 4b332192 33247fe8 ebf14d30 51f40237 6aab5168 9cceb723 12b309f5 92ae853b 2a320756 053d2014 730e753e 6d620638 eed80423 558ce200 41663fe8 8162ad61
-  ticks 17-32: 07e38567 d225bd97 31bd6c0b 8ceeddb9 e930297b 337fd683 400abd52 2a5fa0a4 11070f27 7b48945d 9a49a502 0377c45b 6c40c4c6 1a3d9b17 c2bb716d 2abc8b97
-  ticks 33-48: 1850140b da827451 ae947d7e b50926aa 81f0cc5f b3ff5902 b49fe378 0f4b1b16 d1778c30 48e30e02 a7a30b8a 34e9bd14 56bd709e 5601bb0d 7f62448e 6b57f317
-  ticks 49-64: 015866c5 9bbaacfa 32060720 5892cc9d bb0b455e e3426233 eca6ca99 d3e2357b 72b7bce6 253cb0f2 d0216d31 74a5249a df7806e0 31c6dc5e 618c02c9 b3de5457
-  ticks 65-80: 75560a8b 1a6a1887 15254622 5bf4e7d3 73cb85fb eb6fe9ed 1f0f22a6 c301c0bf fbfbe744 8f574cc2 1adcf269 aa3c10f1 868a1a0e be3d1483 4a80c188 6e24fa27
-  ticks 81-96: 580c9c3b 463a83f9 24e19a22 b436c7b3 62a43ce2 155e03cb b6b0e784 e0b37bd7 dab8ee91 3b98b8ea 7495365d a71f9f03 10f7f13d cb5e7dbe 2e6ace49 e79d7906
+  ticks  1-16: 4b332192 33247fe8 ebf14d30 51f40237 6aab5168 9cceb723 12b309f5 92ae853b 2a320756 7e637407 730e753e 181c21a5 eed80423 558ce200 41663fe8 8162ad61
+  ticks 17-32: 07e38567 d225bd97 31bd6c0b 8ceeddb9 e930297b 337fd683 400abd52 2a5fa0a4 11070f27 7b48945d c4e5a10d 0377c45b 6c40c4c6 1a3d9b17 c2bb716d 2abc8b97
+  ticks 33-48: 1850140b da827451 ae947d7e b50926aa 81f0cc5f b3ff5902 b49fe378 6faf92f3 d1778c30 48e30e02 a7a30b8a 34e9bd14 56bd709e 5601bb0d 4ed325be 6b57f317
+  ticks 49-64: 015866c5 9bbaacfa 32060720 5892cc9d bb0b455e e3426233 eca6ca99 d639d09a 72b7bce6 253cb0f2 d0216d31 74a5249a df7806e0 5a0b94cb 9ac49aea b3de5457
+  ticks 65-80: 75560a8b 1a6a1887 15254622 c7e3c677 73cb85fb eb6fe9ed 6ff6ad40 d520a059 3561ff9e 32a242be dfee67fe 3c62cbbc f32e11a7 be3d1483 67638e0d a5e6cd8a
+  ticks 81-96: 580c9c3b 463a83f9 1f01c264 b436c7b3 62a43ce2 155e03cb b6b0e784 e0b37bd7 dab8ee91 22ec2f7c 7495365d a71f9f03 10f7f13d cb5e7dbe 2e6ace49 e79d7906
 
 twinkle
   ticks  1-16: 443eb1cf 443eb1cf 443eb1cf 443eb1cf 443eb1cf 443eb1cf 443eb1cf 7d25bd27 eb887c97 ed122444 8413cfbc 9b33726a 4941ad5d 4941ad5d 4941ad5d fb3e00c7
@@ -55,23 +55,23 @@ ant
   ticks 81-96: a3354ac7 3bfee868 893a0771 752feefc 018f0d2f 80c3a255 f305ea2b f80070e6 398a3274 05eb44c7 29360530 7c2a1bab 63b7ed21 143171cc 5e33ae08 59c98463
 
 bounce
-  ticks  1-16: b27011c5 08073d5b 39d829e4 12f96172 8ee0f465 0b75e539 5d57aac2 059d285f 8bc6e294 382746c4 9ec58fdd d90a67b9 87905bdb 465c1728 b0bbcf97 db52b22c
-  ticks 17-32: 8fa07fa9 d91f1b94 7ad077c2 0b8210ba 0faaab3c 58019cf7 7cc6f10e d8eab5d5 a85fc28b 689fa15b b4670447 597f36bf 45d7abf5 a5fd9f39 cefc280d 1e8fefea
+  ticks  1-16: b27011c5 08073d5b 39d829e4 12f96172 8ee0f465 0b75e539 5d57aac2 059d285f fda01627 382746c4 9ec58fdd d90a67b9 87905bdb 465c1728 b0bbcf97 db52b22c
+  ticks 17-32: 8fa07fa9 d91f1b94 7ad077c2 0b8210ba 0faaab3c 58019cf7 7cc6f10e a7a55767 a85fc28b 689fa15b b4670447 597f36bf 45d7abf5 a5fd9f39 cefc280d 1e8fefea
   ticks 33-48: bf4a3285 0c6fe633 259c8f16 f86f110c f32e8a50 b513e06a 5d9104a3 209aec82 59408fcf 3d2f22bb 7e091332 ad21ac4e a6474179 ae566395 a5582f49 c31ced98
   ticks 49-64: 63e1bb66 ff1184be 676a6587 1634f046 1bf1b7a1 dd07e3b1 67b3f88b a968f7c6 5c3478df 0a569522 a479b626 9e9b7681 a785d7ed e0de74c7 6bc79cd2 b6e8d0a5
   ticks 65-80: 10dfb4aa 1bd68022 cd6be922 68c985e8 29729822 ecdb2eb5 8cda5da3 af3b6e94 b8b48a07 a8994348 88ff7489 9c638a58 63ac99a0 54f87252 94bb6133 3cee6508
   ticks 81-96: 2d0dbc0a 2fab87e2 6a65baf7 55f4b53b 389a9043 47471872 aea99149 4819bba6 fb5735f1 5a13b48b 0056c85a 81e689ba b893fdcd cf34e294 2e4662a9 a39d3c29
 
 bubbles
-  ticks  1-16: 14d6d26c 6755040c 0607b699 a3cbbe82 b21164c2 208731bd a372e326 d195557c b66c81bb 28372a12 18c60092 f30939ee 474bb781 81236572 294b8aa3 a5859659
-  ticks 17-32: 4fc779a5 4daf5127 c39bf232 5b2b4e03 80d540fc edc12c22 e65a220f 550e6702 a0718601 19ddabe7 8f070442 9c0cd4be 0171346f 4e94aff0 723d1d57 475b49c5
+  ticks  1-16: 14d6d26c 6755040c 0607b699 a3cbbe82 b21164c2 208731bd a372e326 d195557c 95160c47 28372a12 18c60092 f30939ee 474bb781 81236572 294b8aa3 a5859659
+  ticks 17-32: 4fc779a5 4daf5127 c39bf232 5b2b4e03 80d540fc edc12c22 e65a220f 550e6702 79fb4a4a 19ddabe7 8f070442 9c0cd4be 0171346f 4e94aff0 723d1d57 475b49c5
   ticks 33-48: 3984f571 c38759d0 7a1407e8 2d65a4db 094eb1c0 5e8acbd7 2f22748c 42e37bda e7f87ea3 7415619a 1934e11a 268e14d9 d13bc941 506fe43c 268d5d1a 5a124998
   ticks 49-64: a4aa3c65 e2984052 6d27e5ef 68195be7 b870f733 9df27541 4434560a 08b96c6a 22f65211 5332847d 63e375a6 5d5604d2 4df861e0 b847c41d 180f325b 10c19007
   ticks 65-80: 6c1a3d44 566547ed 131ec27d 685f5763 ecc8bf4e 7caa102c 4315d4c0 ac96263d d42e75ad acfc37f8 d1cb75cc ae2e97be d17aa491 c1149a43 1f57419e 328fa028
   ticks 81-96: 2932e1c3 d41bbd6e 55dbe4ed db0f00ed 277ecf97 8c2c82e3 1b271604 8740ec92 7fc6fee0 aedd9cf7 97a6d596 db055e5b b192606e 6944ad81 47332d2d 099f82a1
 
 gravity
-  ticks  1-16: bc67fbea 0fc7c1ef d76acca8 5a3d3676 bfcacdf1 db791316 a1ee01e6 ef1797ac b63afcb8 95ed6eac 7e5517a7 67b97fd1 1255184f a3944523 a648c483 90c52deb
+  ticks  1-16: bc67fbea 0fc7c1ef d76acca8 5a3d3676 bfcacdf1 db791316 a1ee01e6 eba99a3c b63afcb8 95ed6eac 7e5517a7 67b97fd1 1255184f a3944523 a648c483 90c52deb
   ticks 17-32: 48e76fdf aa6c8fd7 7fa91f4a 61e944e3 a51e6b5c 5025ebb9 93667e86 9dfe9901 15c7b906 cc6bd61d 965cbfdf ad58cd27 88af6ab9 8dbc35a5 43851321 85a86caa
   ticks 33-48: 1f25100c 6f98d723 c62d50f4 c7e26ea8 84a46f28 2de4fec9 244672df 69e51872 9e6d8ba6 d8518791 ad4044d7 4c772725 b9d88ac8 39dfd663 fe20e272 4bcb875f
   ticks 49-64: 54449cc7 122ead77 5c4803b7 10551213 cbdd5862 5b5dbef8 5c4d2178 6eb15598 d5d39cd6 218c90e0 c1e6e7cb de3d9a10 55ad6cd0 5e21b582 1074068a 824fe926
@@ -79,8 +79,8 @@ gravity
   ticks 81-96: 86baaef7 e6390561 746d29d1 40c953e2 cf2ca6a4 63fde8ee 52d75164 1e1979b4 d4f35ecb f1682637 6685f3d9 a4be0846 b533d3e7 76480213 f4a6b578 6fac4828
 
 boids
-  ticks  1-16: 920a0616 a281eda5 caed4434 6b97969b 830158b3 11dc779b d9b6228e 4e75a21a a169b92b a7ac095e 23d71fa8 5c13a3b3 6f810f8f 6f087ff3 fc37b610 4fc4c75d
-  ticks 17-32: 63bb4ef3 5c002bd3 8e1b705e 07b0833f 45478824 14d02de7 12ab44ce fc4b1c73 727f4105 760ab3d2 67ba3ccd e9b51791 8d131aa4 347c1018 623d8848 57de5072
+  ticks  1-16: 920a0616 a281eda5 caed4434 6b97969b 830158b3 11dc779b d9b6228e 4e75a21a de85c547 a7ac095e 23d71fa8 5c13a3b3 6f810f8f 6f087ff3 fc37b610 4fc4c75d
+  ticks 17-32: 63bb4ef3 5c002bd3 8e1b705e 07b0833f 45478824 14d02de7 12ab44ce cb9e1554 727f4105 760ab3d2 67ba3ccd e9b51791 8d131aa4 347c1018 623d8848 57de5072
   ticks 33-48: 9496fea9 e19a4287 8c4ac344 cf414390 bbc4cbb2 70b4de49 11fff0eb b4f8593c 1c85269e 38f00667 eaf80d02 fcdbc21e e06439c1 1cacc3d5 17f5b349 abef3633
   ticks 49-64: a19c0d12 fa879165 fc849455 2d80fb09 c7a0d706 3911d009 20bd2405 1dba7a8b 234bf166 d18d6683 89e48c30 96df0363 2b69ffcf 84fddfcc 4ed84a68 42628ee9
   ticks 65-80: 96251861 8a6b80f2 158c2a37 645bf60b 5156c896 70b594a5 457f0cb2 a2ad3869 1adc64b2 bb091356 944aacbb a28c935d 0e7c6726 1a0cb8f4 07afe230 8312b480
@@ -167,7 +167,7 @@ lightning
   ticks 81-96: 631b4cca 631b4cca bd428dd0 6c2e34bb ef51eeae f92ffc6a c1aa150f 19b1d79e e54c509e f651ed88 c7bcbfd7 c7bcbfd7 c7bcbfd7 84121a65 7af9c020 94396682
 
 raindrops
-  ticks  1-16: 2dcaa1ac 60217286 6928e6c5 e2c96978 fe3fe927 968dd9e6 243bfe2e 9c5bf135 96d4127a 8c6ae9ff 3005fc84 97839ce8 ca85620a f586ee01 70c09d86 3b905ba6
+  ticks  1-16: 2dcaa1ac 60217286 6928e6c5 e2c96978 fe3fe927 968dd9e6 243bfe2e 479a4b13 96d4127a 8c6ae9ff 3005fc84 97839ce8 ca85620a f586ee01 70c09d86 3b905ba6
   ticks 17-32: fcc1135d 10eb6b83 dc1dd512 0831c540 c9345beb 25fc6e4c 98cbdd9e f017b42a 594c899a cbc9ed10 fd766c79 9644db5f a96e723f 06ca08d3 7a789998 020661d4
   ticks 33-48: 0533a0d8 e0523a56 7247a870 23464ba9 cdd92755 7e4e6c37 cb3e8dd5 a1ccacd4 f3013d4c cd5b1c82 79a0592b 46d5e668 3a65ba5d d4d41969 1b7e8635 6f8367ec
   ticks 49-64: 0c671862 d3e24df1 a500fb2f 0923e62b c4dd5306 a04de612 a8d0c02d 258eb069 176a3801 c6d248ac d167f41b fa3bfbce 6c7d6f96 5bf610e3 94fd567a 41401ff2
@@ -183,7 +183,7 @@ reaction_diffusion
   ticks 81-96: d69b7fd4 5e9189d4 0b3aee5a 58ccc329 bcc2d128 0763c41a a70ec6dc 3bf968ba 51b90914 e2300caf c5e231c3 6953da97 7fb5517f d0d80a23 a2dbc84a 9cadbd7c
 
 rivers
-  ticks  1-16: b18d3b3e 224b971e a3e7c9ff 5965bb59 aba5ed36 bb9e3091 b28a0a2f c9593b13 19b2fae5 4ae2ab6e 4875082b 578b2791 b0443a98 31540234 08df86f8 2d16793d
+  ticks  1-16: b18d3b3e 224b971e a3e7c9ff 5965bb59 aba5ed36 bb9e3091 b28a0a2f c9593b13 1c14fbc7 4ae2ab6e 4875082b 578b2791 b0443a98 31540234 08df86f8 2d16793d
   ticks 17-32: 3666b8c6 702613a0 ec4a8b88 a13f2f64 9791efb8 08613b50 8e5d05a3 a1d9ad0e d1f5034c 09690162 564f1fa9 65068bfe 9dc57c3a 8a61e3ac a958d421 0950080f
   ticks 33-48: 41af1220 388a192a 0615d688 67c83612 7d9daf49 3ec2e6cd a72d0aaf 046db386 963eb8f9 5f5ca8a4 30f2daeb 4ca51cff 28b153d9 794bcabf 0216b760 b11ae34e
   ticks 49-64: 664f3f38 56807fd0 3c7b5a7e d2aa9c65 a74bb522 35fc4dea e9388772 e3455d6b c1101d5c 72ca3cab 10926099 362acc87 8bdb1e8f 56e29958 4a5e7f2c 2ad92fea
@@ -200,7 +200,7 @@ wave
 
 cracks
   ticks  1-16: 4bc3bc05 009f417e 4711f1c3 daf6d27b 92c3948b 863d9956 dca77eb3 640ed56a 8d65fb22 fe308dfe 362877c3 aa2630fd 17a391ca 6278564d 60c1d19a 8c1da757
-  ticks 17-32: 77b2b0e4 9ebf1260 f302aa9b d5dfd04e 532507c3 ba1395d9 b88cdb98 c33918ad 47650e1f cae1271b 0bb61c6a 3b48d507 cad88dfa db1a770b 301147cf 7a0ab94c
+  ticks 17-32: 77b2b0e4 9ebf1260 f302aa9b d5dfd04e 532507c3 ba1395d9 b88cdb98 5aba03ac 47650e1f cae1271b 0bb61c6a 3b48d507 cad88dfa db1a770b 301147cf 7a0ab94c
   ticks 33-48: a6f606ba b8ab5c32 b55d79d3 1a6504ea 9d9b01ea 2c11c9ee c8c041a6 2ce0f003 725273fb 009e52ef a77bbcb6 c3189a9a 8eed1efd 2e64771c f4237cc1 54ed6c27
   ticks 49-64: eca2f206 27efcfa6 02af70f7 b9e90413 9d9b01ea b1765840 28d34e11 4827dbd2 a3c93482 7f4766a8 b5b59473 3b537862 c84c7f77 3c6b73fe 0bc29868 46b5309a
   ticks 65-80: 78b6b199 adb836fb 6d54ebb8 39a41d68 5fcace10 f249b5e8 01667c7d 88b0c93d 3f6f3fd4 851fefa7 75df6942 c10cd276 9d9b01ea bbac87bb 6bfe7ac7 dd28a844
@@ -287,8 +287,8 @@ breaks
   ticks 81-96: 3134aace 294c1efd 294c1efd 294c1efd 294c1efd 294c1efd 294c1efd 294c1efd 163e98cd 14670f0d 14670f0d 14670f0d 14670f0d 14670f0d 14670f0d 14670f0d
 
 fills
-  ticks  1-16: 0e776b0c 0e776b0c 0e776b0c 0e776b0c 0e776b0c 0e776b0c 0e776b0c 5089d2f3 55736122 9eb6aefe 9eb6aefe 9eb6aefe e9fa2afa 818ae7d2 818ae7d2 818ae7d2
-  ticks 17-32: 0c38a05e 331a723f 331a723f 331a723f 331a723f 331a723f 331a723f 66ab1cec 253292ad 31bee5d0 31bee5d0 31bee5d0 31bee5d0 31bee5d0 31bee5d0 31bee5d0
+  ticks  1-16: 0e776b0c 0e776b0c 0e776b0c 0e776b0c 0e776b0c 0e776b0c 0e776b0c 5089d2f3 dcb3c721 9eb6aefe 9eb6aefe 9eb6aefe e9fa2afa 818ae7d2 818ae7d2 818ae7d2
+  ticks 17-32: 0c38a05e 331a723f 331a723f 331a723f 331a723f 331a723f 331a723f 66ab1cec 03c7336c 31bee5d0 31bee5d0 31bee5d0 31bee5d0 31bee5d0 31bee5d0 31bee5d0
   ticks 33-48: d902181d 58b0c595 58b0c595 58b0c595 aa343d0e ace62049 ace62049 ace62049 2dac8ce4 667b143f 667b143f 667b143f 667b143f 667b143f 667b143f 667b143f
   ticks 49-64: c34697bc c2493ccb c2493ccb c2493ccb c2493ccb c2493ccb c2493ccb c2493ccb f51d8d96 bd1836c7 bd1836c7 bd1836c7 a6cf9706 3c6d9966 3c6d9966 3c6d9966
   ticks 65-80: eaad5fbf 5ba0da9c 5ba0da9c 5ba0da9c 5ba0da9c 5ba0da9c 5ba0da9c 5ba0da9c 31c856a7 f257e0bb f257e0bb f257e0bb f257e0bb f257e0bb f257e0bb f257e0bb
@@ -320,7 +320,7 @@ euclid
 
 ostinato
   ticks  1-16: 033c6c18 033c6c18 033c6c18 033c6c18 033c6c18 033c6c18 033c6c18 ea9ab819 9c2bc8a0 625e5c95 625e5c95 625e5c95 a62f8d7a 5ddea6e6 5ddea6e6 5ddea6e6
-  ticks 17-32: 1a0c245e 0a6f0ebd 0a6f0ebd 0a6f0ebd 0a6f0ebd 0a6f0ebd 0a6f0ebd 531bab6a 0f663047 cbef5b9a cbef5b9a cbef5b9a cbef5b9a cbef5b9a cbef5b9a cbef5b9a
+  ticks 17-32: 1a0c245e 0a6f0ebd 0a6f0ebd 0a6f0ebd 0a6f0ebd 0a6f0ebd 0a6f0ebd 531bab6a 01ee38e5 cbef5b9a cbef5b9a cbef5b9a cbef5b9a cbef5b9a cbef5b9a cbef5b9a
   ticks 33-48: 49de7f57 dfa203fe dfa203fe dfa203fe ec2f4f6c a143b4c0 a143b4c0 a143b4c0 5ba5fdea cc05ddce cc05ddce cc05ddce cc05ddce cc05ddce cc05ddce cc05ddce
   ticks 49-64: 486edd46 5c54f0a9 5c54f0a9 5c54f0a9 5c54f0a9 5c54f0a9 5c54f0a9 5c54f0a9 82eb279b bcf3e155 bcf3e155 bcf3e155 133515cc 06e8573a 06e8573a 06e8573a
   ticks 65-80: 9f468203 00883e4d 00883e4d 00883e4d 00883e4d 00883e4d 00883e4d 00883e4d 72abdaa0 e0f83d4c e0f83d4c e0f83d4c e0f83d4c e0f83d4c e0f83d4c e0f83d4c
@@ -343,8 +343,8 @@ canon
   ticks 81-96: 1cea2859 6a75a937 6a75a937 6a75a937 302b9080 bb4e74ac bb4e74ac bb4e74ac a53dc7cb 6fade535 6fade535 6fade535 66016cce 11993e54 11993e54 11993e54
 
 chords
-  ticks  1-16: d8afbc91 d8afbc91 d8afbc91 d8afbc91 d8afbc91 d8afbc91 d8afbc91 cae2d542 1998dff2 74b81acd 74b81acd 74b81acd 74b81acd 74b81acd 74b81acd 74b81acd
-  ticks 17-32: aa4351cc c750a024 c750a024 c750a024 c750a024 c750a024 c750a024 9331e33b 9eb6dc6d ef275db1 ef275db1 ef275db1 ef275db1 ef275db1 ef275db1 ef275db1
+  ticks  1-16: d8afbc91 d8afbc91 d8afbc91 d8afbc91 d8afbc91 d8afbc91 d8afbc91 cae2d542 4a159e1a 74b81acd 74b81acd 74b81acd 74b81acd 74b81acd 74b81acd 74b81acd
+  ticks 17-32: aa4351cc c750a024 c750a024 c750a024 c750a024 c750a024 c750a024 9331e33b c35bcd32 ef275db1 ef275db1 ef275db1 ef275db1 ef275db1 ef275db1 ef275db1
   ticks 33-48: 29cb1106 c34f1a5e c34f1a5e c34f1a5e c34f1a5e c34f1a5e c34f1a5e c34f1a5e c602faed 57d764e2 57d764e2 57d764e2 57d764e2 57d764e2 57d764e2 57d764e2
   ticks 49-64: 078f5c2e d231ef0a d231ef0a d231ef0a d231ef0a d231ef0a d231ef0a d231ef0a 1f49bed8 6567c660 6567c660 6567c660 6567c660 6567c660 6567c660 6567c660
   ticks 65-80: 84ebe839 46255c01 46255c01 46255c01 46255c01 46255c01 46255c01 46255c01 55955eea 99b1d97e 99b1d97e 99b1d97e 99b1d97e 99b1d97e 99b1d97e 99b1d97e
@@ -368,15 +368,15 @@ cadence
 
 phrase
   ticks  1-16: f523cc9e f523cc9e f523cc9e f523cc9e f523cc9e f523cc9e f523cc9e ae208526 11296cea eba59ccf eba59ccf eba59ccf eba59ccf eba59ccf eba59ccf eba59ccf
-  ticks 17-32: 60f48806 f1e546de f1e546de f1e546de f1e546de f1e546de f1e546de 735c674c aee897a9 67dcab39 67dcab39 67dcab39 67dcab39 67dcab39 67dcab39 67dcab39
+  ticks 17-32: 60f48806 f1e546de f1e546de f1e546de f1e546de f1e546de f1e546de 735c674c 6d76b978 67dcab39 67dcab39 67dcab39 67dcab39 67dcab39 67dcab39 67dcab39
   ticks 33-48: 5ca6087a 77bb20ad 77bb20ad 77bb20ad 77bb20ad 77bb20ad 77bb20ad 77bb20ad 34f39805 de2208ca de2208ca de2208ca de2208ca de2208ca de2208ca de2208ca
   ticks 49-64: 4610d18e 8428cb16 8428cb16 8428cb16 8428cb16 8428cb16 8428cb16 8428cb16 bfc32a7c 86c4d713 86c4d713 86c4d713 86c4d713 86c4d713 86c4d713 86c4d713
   ticks 65-80: 55ee26d0 9c804062 9c804062 9c804062 9c804062 9c804062 9c804062 9c804062 b8f8ec96 44d0ba1e 44d0ba1e 44d0ba1e 44d0ba1e 44d0ba1e 44d0ba1e 44d0ba1e
   ticks 81-96: 1141ffcc b564c370 b564c370 b564c370 b564c370 b564c370 b564c370 b564c370 7be5c46c 0ecbeff7 0ecbeff7 0ecbeff7 0ecbeff7 0ecbeff7 0ecbeff7 0ecbeff7
 
 life spawning
-  ticks  1-16: e8ebc14a a97b8668 f74acf81 a95fff19 0ca0e9da 8ff9eac4 c3c3112a 4b283a6b 70187e93 fffd4f0d 9b1c2f51 7d5ecd3d 918b8152 1ad4d28f f56c1ed9 bc67fbea
-  ticks 17-32: 58fad4de 43b02fed 893ed313 5d35398a e8a97f47 d4adddc3 ced8b4d5 7467231a 3d8242da 147cc678 b54cac1a ab7ecf52 f18ad789 e2a291b6 e9f0a044 42067f47
+  ticks  1-16: e8ebc14a a97b8668 f74acf81 a95fff19 0ca0e9da 8ff9eac4 c3c3112a 65555f0f 70187e93 fffd4f0d 9b1c2f51 7d5ecd3d 918b8152 1ad4d28f f56c1ed9 bc67fbea
+  ticks 17-32: 58fad4de 43b02fed 893ed313 5d35398a e8a97f47 d4adddc3 ced8b4d5 ffa2fab7 3d8242da 147cc678 b54cac1a ab7ecf52 f18ad789 e2a291b6 e9f0a044 42067f47
   ticks 33-48: eb268c79 fe603e40 324db0cf 83af765e 3d589f2f 72e5b0ee ae77cd02 ef70d4f7 c82cee6e faccb138 dccba94b 8a39cf63 2066c33a 90fadcb4 7c947d89 479a9296
   ticks 49-64: 94f42977 718fb388 f6260faf cbeefcb1 6d70dd31 a42c240f 1a1e54c9 fc77b0da fc7d1a29 e4e49725 27ebf4ac 7dec4b8a f8146ddd 61c961bd ec445174 cb8bc49e
   ticks 65-80: 8ce2ea62 0f6ba5b7 f7dd7b78 bdf5dc72 3d515e83 8034c69a ec135609 4addf901 86e39e4a 438b7619 ba7fe689 02e005aa 35c2faef 2fe66c55 343d9c93 e65612f4
@@ -384,7 +384,7 @@ life spawning
 
 life glider
   ticks  1-16: 83bfca44 eb8be26e a60b6769 8a5ee18e 0c6286f7 867c1be9 ee896b99 67093b6b c1910e63 3175d918 81a912bc 6e3b10db 88732f31 7670e2d3 7670e2d3 7670e2d3
-  ticks 17-32: 7670e2d3 7670e2d3 7670e2d3 7670e2d3 7f23b1eb d65813e7 d65813e7 a4c79a23 4e95eb8e d65813e7 d65813e7 d65813e7 d65813e7 d65813e7 3e0dca72 73f36bf4
+  ticks 17-32: 7670e2d3 7670e2d3 7670e2d3 7670e2d3 7f23b1eb d65813e7 d65813e7 6f3b97b2 4e95eb8e d65813e7 d65813e7 d65813e7 d65813e7 d65813e7 3e0dca72 73f36bf4
   ticks 33-48: a3b3c841 37873bb9 b2a3f06b b2a3f06b b2a3f06b b2a3f06b b2a3f06b b2a3f06b a38e0d71 d8a10b9b db9c0143 03591093 75ec98ed 20b10fad a69c2d91 1a73da50
   ticks 49-64: 86efafe7 bfa907d6 1a67b958 35576518 d804feb9 cfd88be4 2b4f356f ab4d7798 b95281aa 87e4544e 7ff2b032 4b34478c d65c9896 fbe60f5e f0ab560b 5a7d282d
   ticks 65-80: eaf5e7f1 7d90ef6b fa7b8369 f6a61989 8182dea8 1551b37c ad0ecbd6 27195dad 300becd4 eb6e1c64 457ce9ae 0ab4f777 e3a6cd7c 38ecb292 eeea3b49 eeea3b49
@@ -440,47 +440,47 @@ sequencer pages
 
 sequencer levelMode="low_med_high"
   ticks  1-16: 4e737ee9 c69b67ac 42de051b 86654577 44307267 5ddb15cf bc67fbea bc67fbea bc67fbea 0ffc28b8 8a7859c2 bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea
-  ticks 17-32: bc67fbea bc67fbea bc67fbea 42de051b 8d646c9c 594f79c4 bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea b6b783d1 5ddb15cf bc67fbea
+  ticks 17-32: bc67fbea bc67fbea bc67fbea 42de051b 8d646c9c 594f79c4 bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea da4cde9a 5ddb15cf bc67fbea
   ticks 33-48: bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bea1e64a c69b67ac bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea
   ticks 49-64: bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea
   ticks 65-80: bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea
   ticks 81-96: bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea
 
 life randomTickInterval=10
-  ticks 1-96 by 16: a1970a93 0c8f8bbb bff14684 8d6a27f9 e106c718 b3bb4462
+  ticks 1-96 by 16: 7522a0c0 691c0863 bff14684 8d6a27f9 e106c718 b3bb4462
 
 life spawnStep=31
-  ticks 1-96 by 16: 06c20367 65a001f5 1ce3cb2f 84d1a2d4 ab47baaa fd696fb8
+  ticks 1-96 by 16: 7be07dd7 5c629caf 1ce3cb2f 84d1a2d4 ab47baaa fd696fb8
 
 life randomCellsPerTick=10
-  ticks 1-96 by 16: 09e78428 144d852f 755462d0 52b852bb 4053c739 7c897cee
+  ticks 1-96 by 16: 09e78428 fe34094a 755462d0 52b852bb 4053c739 7c897cee
 
 life gliderSpawnInterval=10
-  ticks 1-96 by 16: ea8adfe5 0dc69a3b b0788fed 40224e3c 28b9f567 f0264cc5
+  ticks 1-96 by 16: be7e364b 588421fe b0788fed 40224e3c 28b9f567 f0264cc5
 
 life actions
-  ticks 1-96 by 16: 4429243c aa52c11b 046ce240 efeadadd 5ead0870 1dbdd792
+  ticks 1-96 by 16: 91795014 bb050555 046ce240 efeadadd 5ead0870 1dbdd792
 
 brain fireThreshold=3
-  ticks 1-96 by 16: 22839fc0 864814b3 4b5b3c4d e2ccdd63 cf218143 63986150
+  ticks 1-96 by 16: f13e02c9 f7bd83f9 4b5b3c4d e2ccdd63 cf218143 63986150
 
 brain seedInterval=16
-  ticks 1-96 by 16: 08f7f1bb 4634f824 b9a6984f 52ffdc01 ccfb4eee ace82333
+  ticks 1-96 by 16: 3ab3c55a 4221fb06 b9a6984f 52ffdc01 ccfb4eee ace82333
 
 brain spawnStep=31
-  ticks 1-96 by 16: f0001c07 14a95039 236ef4ca 8a5f8d2f 3ebaabaa 6970ca5a
+  ticks 1-96 by 16: f8853229 14a95039 236ef4ca 8a5f8d2f 3ebaabaa 6970ca5a
 
 brain randomSeedCells=11
-  ticks 1-96 by 16: aee272af fc73686c 641d720a 0d9978ba f954c010 5dfe7098
+  ticks 1-96 by 16: aee272af 02e89908 641d720a 0d9978ba f954c010 5dfe7098
 
 brain actions
-  ticks 1-96 by 16: f30287c0 caf9a404 443fc2fb 3605100c f208dfa4 f06b45cc
+  ticks 1-96 by 16: 3c6dfc09 caf9a404 443fc2fb 3605100c f208dfa4 f06b45cc
 
 cyclic states=6
-  ticks 1-96 by 16: ee519175 48d22465 30523a5d a3181034 1eb4ed30 affb89f3
+  ticks 1-96 by 16: ee519175 5dad98e8 30523a5d a3181034 1eb4ed30 affb89f3
 
 cyclic threshold=5
-  ticks 1-96 by 16: 84e5c235 749e727a edb958aa 6a354abf d69c83f9 4e1061ff
+  ticks 1-96 by 16: d073d4df 749e727a edb958aa 6a354abf d69c83f9 4e1061ff
 
 cyclic range=2
   ticks 1-96 by 16: 6993afce f9be2a6a 19320d48 e9d58b4f 46d37141 cf352406
@@ -489,34 +489,34 @@ cyclic actions
   ticks 1-96 by 16: 82b9f1e8 e74d71c1 9b78c30c d278ab3b a8172209 98c2724c
 
 forest_fire treeDensityPct=67
-  ticks 1-96 by 16: fd5291b0 ca121216 8126c576 9a2600b4 199e0ae6 29d0914f
+  ticks 1-96 by 16: fd5291b0 f70e28b8 8126c576 9a2600b4 199e0ae6 29d0914f
 
 forest_fire growChancePct=52
-  ticks 1-96 by 16: 90685289 e4e5d0c1 d550147d 3ddb2a64 86d2316d 63705719
+  ticks 1-96 by 16: 90685289 6cbabf7f d550147d 3ddb2a64 86d2316d 63705719
 
 forest_fire spreadChancePct=80
-  ticks 1-96 by 16: 82ecc979 60e72a2a 14b5f473 ffbe7435 8081a3fc 1f801d41
+  ticks 1-96 by 16: 82ecc979 33e279a7 14b5f473 ffbe7435 8081a3fc 1f801d41
 
 forest_fire reseedThresholdPct=100
   ticks 1-96 by 16: 3484b013 b823f258 86d9d303 5995cb40 2747d08a 5b756d54
 
 forest_fire lightningChancePerThousand=10
-  ticks 1-96 by 16: 14799ba2 3885fb84 49b22462 7ca47600 3769ac5b a9a09c62
+  ticks 1-96 by 16: 29dda1fb 3885fb84 49b22462 7ca47600 3769ac5b a9a09c62
 
 forest_fire actions
-  ticks 1-96 by 16: 3484b013 6df8148c 055fc508 81c9894b 64ab5f6b 9811afe4
+  ticks 1-96 by 16: 3484b013 9c60a85a 055fc508 81c9894b 64ab5f6b 9811afe4
 
 predator_prey grassGrowChancePct=72
-  ticks 1-96 by 16: f2c674c4 857cd149 326f683a c5febaf7 bbc4fed6 3179d15e
+  ticks 1-96 by 16: f2c674c4 a329c164 8f10bc37 d8573a42 4becff58 290e680a
 
 predator_prey herbivoreReproducePct=57
-  ticks 1-96 by 16: 1aff3ae6 8ac43761 2bc6b8a2 6118d0a6 54232549 a4433d8f
+  ticks 1-96 by 16: 8c911ded 59929b54 06d7d9cf 0eb05b61 2508b4b0 d0edadef
 
 predator_prey predatorReproducePct=54
-  ticks 1-96 by 16: a920f10f 2b48ffb6 c44b95eb fc90154b 4bc2b03d 24155aca
+  ticks 1-96 by 16: 49d46cf7 830d9f52 c44b95eb a24f6c88 4167773e 60dd592c
 
 predator_prey starveTicks=20
-  ticks 1-96 by 16: 38249172 112c1a4a 4ec44e17 2daea561 d16379f2 46ea8f3a
+  ticks 1-96 by 16: 1bdee33a 756af524 73433e33 2daea561 fd1a6a79 a13fa0b6
 
 twinkle density=4
   ticks 1-96 by 16: edafbcb9 535f9a45 7312f3c8 cea922d3 c2524246 b2f06961
@@ -552,22 +552,22 @@ ant actions
   ticks 1-96 by 16: deb8ed96 c95ccb1b a79977cc a0b781ea 04f64401 4f76143d
 
 bounce spawnInterval=23
-  ticks 1-96 by 16: af10a14b 25729271 02e8cac2 4aac4aa9 094caa18 d3734113
+  ticks 1-96 by 16: 9f313935 3a0a9e75 02e8cac2 4aac4aa9 094caa18 d3734113
 
 bounce spawnStep=35
-  ticks 1-96 by 16: 1a1a4c95 d73be4d6 ba7c7cfa 6459cf9a a298f429 f16182fd
+  ticks 1-96 by 16: 1a1a4c95 4bf0bfd2 ba7c7cfa 6459cf9a a298f429 f16182fd
 
 bounce maxBalls=2
-  ticks 1-96 by 16: 9bf16c43 123a3085 89a1c277 6547ca93 4d5b52de 0a66eea2
+  ticks 1-96 by 16: e30076cf 4b0a00d3 89a1c277 6547ca93 4d5b52de 0a66eea2
 
 bounce actions
-  ticks 1-96 by 16: af10a14b 8dab8c55 5fd1248b dcf1934e a398220a 91a8e53d
+  ticks 1-96 by 16: 9f313935 b9602fa7 5fd1248b dcf1934e a398220a 91a8e53d
 
 bubbles spawnInterval=16
-  ticks 1-96 by 16: 7e172639 9efa593f 4f75e025 31443c3f ca00b392 18272d26
+  ticks 1-96 by 16: 08889532 78966fb4 4f75e025 31443c3f ca00b392 18272d26
 
 bubbles spawnStep=31
-  ticks 1-96 by 16: aaa50ea7 59c5a416 e519b151 bd8eac80 84ca9168 740f9784
+  ticks 1-96 by 16: 0d2aa27e 59c5a416 e519b151 bd8eac80 84ca9168 740f9784
 
 bubbles spawnCount=5
   ticks 1-96 by 16: 54ff4b25 a5b6e209 053c8044 3c838fc2 8201246d cbb3f98c
@@ -576,58 +576,58 @@ bubbles minRadius=2
   ticks 1-96 by 16: 53ad4a08 018a914a 9064f6bb 8ee4508a b9993aec 9b305b53
 
 bubbles maxRadius=4
-  ticks 1-96 by 16: 3169389a 3f9ebee8 fc6ee13c 51234fbe 7f9962bf d464591c
+  ticks 1-96 by 16: 3169389a 6e1e4222 fc6ee13c 51234fbe 7f9962bf d464591c
 
 bubbles drift=4
-  ticks 1-96 by 16: 67ce8286 00273c05 e0e7abd3 5dddd6d3 dc2c079e ae29179f
+  ticks 1-96 by 16: 7681f6da 53c78495 e0e7abd3 5dddd6d3 dc2c079e ae29179f
 
 bubbles current=4
-  ticks 1-96 by 16: 6c50bcfc 3183f48d 3b2c873e b39b1e9f 9ff32d7c 7247fa21
+  ticks 1-96 by 16: ee11121d cd6498ae 3b2c873e b39b1e9f 9ff32d7c 7247fa21
 
 bubbles buoyancy=5
-  ticks 1-96 by 16: d6bacf13 6a2b7367 2dbf85a1 58f1618c cea541d5 f8104e31
+  ticks 1-96 by 16: 93ebfed7 46df280e 2dbf85a1 58f1618c cea541d5 f8104e31
 
 bubbles maxBubbles=3
   ticks 1-96 by 16: 82120937 a77ab441 c4f1a233 a5523237 d947f452 ca3f138b
 
 bubbles actions
-  ticks 1-96 by 16: 5bd43e9b ff2cbce6 6740639c 540727a1 fbbb5e70 6164bc4d
+  ticks 1-96 by 16: e5021004 3b431744 6740639c 540727a1 fbbb5e70 6164bc4d
 
 gravity spawnRatePct=60
-  ticks 1-96 by 16: 375504e8 2e81b673 40a3cd1f fca9a1ab c7435c98 37163dcd
+  ticks 1-96 by 16: ec4c2a3c 2e81b673 40a3cd1f fca9a1ab c7435c98 37163dcd
 
 gravity slideChancePct=80
-  ticks 1-96 by 16: 3a0d2a13 12191327 81a668ca 0388ca4f 54543208 102c672b
+  ticks 1-96 by 16: 73159d9d 12191327 81a668ca 0388ca4f 54543208 102c672b
 
 gravity settleAge=20
-  ticks 1-96 by 16: 114f12a2 482a2619 d47f5848 92f8a540 6dc81a68 69d5d0b2
+  ticks 1-96 by 16: 7a9cf5e3 482a2619 d47f5848 92f8a540 6dc81a68 69d5d0b2
 
 gravity gravityDir="left"
-  ticks 1-96 by 16: 29cf3f21 090e9f10 f297eb1f d7922c9c c8139496 8c2dcd77
+  ticks 1-96 by 16: 29cf3f21 e85a169d f297eb1f d7922c9c c8139496 8c2dcd77
 
 gravity gravityDir="up"
-  ticks 1-96 by 16: 20916007 a3148d77 cb6c14ab 6a2313b3 8afb07cc fd9637c7
+  ticks 1-96 by 16: 71647e81 03a79402 cb6c14ab 6a2313b3 8afb07cc fd9637c7
 
 gravity gravityDir="right"
-  ticks 1-96 by 16: e790ffe7 709f89b6 73de2bbb 14ea9711 5d724eac 2b5222fd
+  ticks 1-96 by 16: 291617ad 709f89b6 73de2bbb 14ea9711 5d724eac 2b5222fd
 
 gravity actions
-  ticks 1-96 by 16: 114f12a2 20170f25 de3171d5 7d1c99f8 9257dd05 1c633b0b
+  ticks 1-96 by 16: 7a9cf5e3 20170f25 de3171d5 7d1c99f8 9257dd05 1c633b0b
 
 boids flockSize=18
-  ticks 1-96 by 16: 719624e4 2c2daf5c 3fc65e05 d8783de3 aa25805c 22920571
+  ticks 1-96 by 16: 719624e4 82006774 3fc65e05 d8783de3 aa25805c 22920571
 
 boids separationPct=72
-  ticks 1-96 by 16: 8c4918f2 60ea111e 47723c9c a2621e59 3540fca2 13286be7
+  ticks 1-96 by 16: 27142af3 9736a41d 47723c9c a2621e59 3540fca2 13286be7
 
 boids alignmentPct=67
-  ticks 1-96 by 16: f1170544 12e655c4 0a5fbf53 d9f3f908 d48f9f48 948bdb1f
+  ticks 1-96 by 16: f1170544 3ae14c87 0a5fbf53 d9f3f908 d48f9f48 948bdb1f
 
 boids cohesionPct=62
-  ticks 1-96 by 16: d63f7f7e 5dae027e 6266277b 76a4ff20 76d7e219 0768e9d1
+  ticks 1-96 by 16: d63f7f7e 70e80869 6266277b 76a4ff20 76d7e219 0768e9d1
 
 boids actions
-  ticks 1-96 by 16: d2a6f18a f2a1c627 537ade11 3ea951a5 d7e99028 3ce63aed
+  ticks 1-96 by 16: d9de789a 17f3968c 537ade11 3ea951a5 d7e99028 3ce63aed
 
 lava_lamp blobCount=6
   ticks 1-96 by 16: ae4145f3 6e27d1bd a6e94791 63c6c6c7 558f0ed8 f55b2e18
@@ -702,7 +702,7 @@ shapes pulseShape="filled"
   ticks 1-96 by 16: aa06ed77 70cf16f5 515467a6 e7ede0c8 e28041c6 a2ad3d32
 
 shapes pulseShape="diamond"
-  ticks 1-96 by 16: 5ece4fcc 53b9bfee 190c4cdd f2a72829 d4160548 d027746d
+  ticks 1-96 by 16: 5ece4fcc 24c34dc4 190c4cdd f2a72829 d4160548 d027746d
 
 shapes pulseShape="cross"
   ticks 1-96 by 16: 6f621f6b 0ec0aeef 4ff5bbab e9146556 47942705 ca8899d3
@@ -711,7 +711,7 @@ shapes pulseShape="x"
   ticks 1-96 by 16: d06cfa75 89cb88eb 722e2da0 2ec10755 f261ce76 ddd8f6d9
 
 shapes lifespan=7
-  ticks 1-96 by 16: 1febecea 22dba3bd 8b7ea8fa 34cfc461 f792c73a ccab8131
+  ticks 1-96 by 16: 2ab779a0 22dba3bd 8b7ea8fa 34cfc461 f792c73a ccab8131
 
 shapes maxRadius=8
   ticks 1-96 by 16: a96588be d32bb130 0702a61b b91a3954 4078d9ae 39431d95
@@ -720,7 +720,7 @@ shapes autoPulseInterval=12
   ticks 1-96 by 16: 0fb36bdb 537f9022 b6bc348c 6e89c0d9 86b3009a bf03958e
 
 shapes spawnStep=32
-  ticks 1-96 by 16: becb247f 8810fc44 38444be1 e9ebcc46 a200ae94 8eb452ee
+  ticks 1-96 by 16: becb247f a12fb430 38444be1 e9ebcc46 a200ae94 8eb452ee
 
 shapes actions
   ticks 1-96 by 16: 4a952e3b d3cca210 deb68ad6 6710a666 a47843bf 6bbb1403
@@ -750,22 +750,22 @@ ising fieldStrengthPct=52
   ticks 1-96 by 16: 27df14ea 779d6e6d e8cb5fe1 9627ff61 51db1b32 d5175da8
 
 ising noisePct=54
-  ticks 1-96 by 16: c10b777e 3fd3fbcd 5efac6ed 4874b06a 86b792bd 8753407b
+  ticks 1-96 by 16: c10b777e 8dd686aa 5efac6ed 4874b06a 86b792bd 8753407b
 
 ising actions
   ticks 1-96 by 16: 418cc678 30a592cd 56c53b48 3f5b6de1 28181642 e2787529
 
 kuramoto couplingPct=55
-  ticks 1-96 by 16: a3b0f2f7 3b047c08 44504280 692ea23a 41c371ee b0099aaa
+  ticks 1-96 by 16: a3b0f2f7 3b047c08 20c1c4c0 692ea23a 41c371ee b0099aaa
 
 kuramoto frequencySpread=21
-  ticks 1-96 by 16: ca2ba092 28710288 80daa553 55b63a2e 60bcd27d 0c1deb94
+  ticks 1-96 by 16: ca2ba092 28710288 4c709cdc 55b63a2e 60bcd27d 0c1deb94
 
 kuramoto jitterPct=60
   ticks 1-96 by 16: 36e7af7f b28566b3 3f7ebfea 63b422dd 57602a5b f8a76e2e
 
 kuramoto actions
-  ticks 1-96 by 16: 3beea229 735af67e b877a8bc 74b26623 4632e788 2e536ff5
+  ticks 1-96 by 16: 3beea229 735af67e 44b16d2f 74b26623 4632e788 2e536ff5
 
 lightning branchChancePct=62
   ticks 1-96 by 16: 4f8e41f0 299239d4 84b97a33 a88b09bb 6cbbbd60 efb8b1ee
@@ -792,16 +792,16 @@ lightning actions
   ticks 1-96 by 16: 8759e264 aceac196 ea767e10 97c25f48 bf40ace5 a0aabb82
 
 raindrops autoDropInterval=11
-  ticks 1-96 by 16: 7bf1d86d 224b6f07 828983d3 eb2a2582 9cde86b0 90da37d8
+  ticks 1-96 by 16: b85d4acf 4807cfa6 828983d3 eb2a2582 9cde86b0 90da37d8
 
 raindrops spawnStep=31
-  ticks 1-96 by 16: af3421d2 240f22d7 e4d7c7d8 2e4a0ce6 3bcc0303 2488a41a
+  ticks 1-96 by 16: dc75328f 4541631d e4d7c7d8 2e4a0ce6 3bcc0303 2488a41a
 
 raindrops splashRadius=9
-  ticks 1-96 by 16: b4ef3625 dff7cb3f 761085c4 902e2cf5 92797686 1dbe6eda
+  ticks 1-96 by 16: c1b1ec97 dff7cb3f 761085c4 902e2cf5 92797686 1dbe6eda
 
 raindrops actions
-  ticks 1-96 by 16: 12bce894 b75f8b52 4a7a8330 9a07bf95 95f34245 1ccdd05f
+  ticks 1-96 by 16: 75ba0699 b75f8b52 4a7a8330 9a07bf95 95f34245 1ccdd05f
 
 reaction_diffusion feedPct=75
   ticks 1-96 by 16: e0d38b95 0f39fe54 ae1f2c3d 305a97fc 1b5ee3c0 62180a43
@@ -825,19 +825,19 @@ reaction_diffusion actions
   ticks 1-96 by 16: 588a01bd 5fe334a0 90cd725b 70e112da 3fd64f97 008f1bae
 
 rivers rainPct=60
-  ticks 1-96 by 16: 8425a9c3 6a1c2e28 853aa991 050e10bf 809ed451 91c63e6e
+  ticks 1-96 by 16: 23d742ad 6a1c2e28 853aa991 050e10bf 809ed451 91c63e6e
 
 rivers flowPct=75
-  ticks 1-96 by 16: c265e63f 705f112c e8330b76 acc618d5 4134a5d2 961c0652
+  ticks 1-96 by 16: ea1788c0 2425250e e8330b76 acc618d5 4134a5d2 961c0652
 
 rivers erosionPct=57
   ticks 1-96 by 16: 5c93a9fa 7efd4164 08fab056 af32df89 9343c77c b75a3ad8
 
 rivers evaporationPct=75
-  ticks 1-96 by 16: b8e74691 cb4fb26b ab8dba0d 80a61eb4 e10225b2 b3137ab8
+  ticks 1-96 by 16: 8b667013 cbc7a7e1 ab8dba0d 80a61eb4 e10225b2 b3137ab8
 
 rivers actions
-  ticks 1-96 by 16: 5d611833 fa80fdbe 1e305756 b2bb9cba 505b0c27 687cc03e
+  ticks 1-96 by 16: d2114a9c fa80fdbe 1e305756 b2bb9cba 505b0c27 687cc03e
 
 wave dampingPct=52
   ticks 1-96 by 16: 963c8900 c54f17e1 b8b7ac1c f7002363 934df4a7 43e66229
@@ -864,13 +864,13 @@ cracks branchPct=59
   ticks 1-96 by 16: dd5d9253 ad29699b b23ec29a 2e87f777 e32dd86a f27a27c7
 
 cracks propagationPct=50
-  ticks 1-96 by 16: 7c3cef1a 5a575d69 014daf02 8c81a0a7 47187cf5 5058aa72
+  ticks 1-96 by 16: 7c3cef1a fb012493 014daf02 8c81a0a7 47187cf5 5058aa72
 
 cracks shatterThreshold=44
   ticks 1-96 by 16: 0d1f47a3 4b2d44cb 1b1f939d a2613252 0f3b98d3 9b85823c
 
 cracks actions
-  ticks 1-96 by 16: d248a873 38aefd8d 023230ab 87e4de71 80596461 d47247f8
+  ticks 1-96 by 16: d248a873 9a5d52f7 023230ab 87e4de71 80596461 d47247f8
 
 coral growthPct=67
   ticks 1-96 by 16: d2fe3960 6cc9aa68 704ebe31 bdbed23a 694d259b 1d9a8f83
@@ -1008,22 +1008,22 @@ breaks variationPct=92
   ticks 1-96 by 16: 4160dda5 bcb55b61 cbf74333 0f07a4eb 43a0de81 a1cff9a3
 
 breaks cycleLength=24
-  ticks 1-96 by 16: 6e3921a7 3bd539b2 96a91ffa af042b7c bd352947 68767c94
+  ticks 1-96 by 16: 6e3921a7 616c74c4 96a91ffa af042b7c bd352947 68767c94
 
 breaks pattern=5014
   ticks 1-96 by 16: 71a20cbd b0ede020 9231523a 1c9d82e3 c0ee231c 71655956
 
 fills densityPct=54
-  ticks 1-96 by 16: e8a06830 abeb4067 e5236fff e21bfccd 01a5f6ab 52248f15
+  ticks 1-96 by 16: 7c34eb6a 5470ce26 e5236fff e21bfccd 01a5f6ab 52248f15
 
 fills variationPct=89
-  ticks 1-96 by 16: 75b8171a 9442f30d f4827e8d dc5dfa5f f5829693 b89d46df
+  ticks 1-96 by 16: 8f47c0d2 7de050a3 f4827e8d dc5dfa5f f5829693 b89d46df
 
 fills cycleLength=20
   ticks 1-96 by 16: 275aff4d 59e4681f 750d6fa5 6fbbb3de 5d48eb96 2d2a23ae
 
 fills pattern=5015
-  ticks 1-96 by 16: fb96be0d 65bfad0c 02e6a52c 4bfcd6d7 f572bc36 f3d0c4bc
+  ticks 1-96 by 16: 77bb5843 65bfad0c 02e6a52c 4bfcd6d7 f572bc36 f3d0c4bc
 
 clave densityPct=52
   ticks 1-96 by 16: 6fb4b689 2556e7ae e9b75d60 4b30933a 20960e9a 8ab5b995
@@ -1032,7 +1032,7 @@ clave variationPct=74
   ticks 1-96 by 16: 3fdd02e2 f0a5f2c3 a36b951e b807cb5a c94089e0 fb5c7a0f
 
 clave cycleLength=24
-  ticks 1-96 by 16: cb61bfab 60591378 fd78c329 944ca6bb ca02356e a5eb6623
+  ticks 1-96 by 16: cb61bfab 39877c0d fd78c329 944ca6bb ca02356e a5eb6623
 
 clave pattern=5018
   ticks 1-96 by 16: d13fad6c 1d7b9c46 0735f768 1819c88c 2f7f776e 6ba3707b
@@ -1044,7 +1044,7 @@ groove variationPct=79
   ticks 1-96 by 16: 05ca80e2 7f2500f6 d1767832 813aa972 19e3e51c cf00f196
 
 groove cycleLength=24
-  ticks 1-96 by 16: a77b0174 dc127e22 bfad0c13 d9b657bf bc4c7291 ebe452cb
+  ticks 1-96 by 16: a77b0174 bc6ca6ea bfad0c13 d9b657bf bc4c7291 ebe452cb
 
 groove pattern=5020
   ticks 1-96 by 16: c96ca110 1ea9dae7 667eeb1c cbf158cb 42408452 4863722b
@@ -1062,16 +1062,16 @@ euclid pattern=5021
   ticks 1-96 by 16: 28929a60 63e01f2b 7b366698 ac0a6ef1 c92de69d 1c257e45
 
 ostinato densityPct=56
-  ticks 1-96 by 16: 86012ab3 bd9cc39b 80a250c4 34809d9b 1983ba12 739e578a
+  ticks 1-96 by 16: 86012ab3 2b6bb206 80a250c4 34809d9b 1983ba12 739e578a
 
 ostinato variationPct=72
-  ticks 1-96 by 16: 8b9ca6b9 a5d7327b 29bac640 71751e8c cf1bca75 1cefe5a4
+  ticks 1-96 by 16: 8b9ca6b9 aab815ce 29bac640 71751e8c cf1bca75 1cefe5a4
 
 ostinato cycleLength=22
   ticks 1-96 by 16: 31aecc3e 363235f9 c4854ae5 668b41e7 cadd9968 236d8fd3
 
 ostinato pattern=5023
-  ticks 1-96 by 16: 6a91b741 53ac59ff d64a1db1 74c6a1ac 70a7c073 e3ed7b17
+  ticks 1-96 by 16: 6a91b741 d34d0bf3 d64a1db1 74c6a1ac 70a7c073 e3ed7b17
 
 motif densityPct=55
   ticks 1-96 by 16: 827a1dd8 dfaf8388 48fdc767 89bbc63a 56987583 5cca666a
@@ -1092,16 +1092,16 @@ canon variationPct=75
   ticks 1-96 by 16: 47bba4bc a175cbc3 fc0faed1 94f5614c b507158d 7cbbd938
 
 canon cycleLength=23
-  ticks 1-96 by 16: 7456804d 01376a37 94da56c5 92ae76d3 4281c01a 0448c71f
+  ticks 1-96 by 16: 7456804d 80f162ff 94da56c5 92ae76d3 4281c01a 0448c71f
 
 canon pattern=5029
   ticks 1-96 by 16: e53d1f74 c2bb5860 53744c60 c07a8ab4 61191a51 d57015e1
 
 chords densityPct=62
-  ticks 1-96 by 16: 1e289f8d e16dceaf 81588c0c df316774 2761a7a3 daeba593
+  ticks 1-96 by 16: 26fbeaee e16dceaf 81588c0c df316774 2761a7a3 daeba593
 
 chords variationPct=69
-  ticks 1-96 by 16: 19d6aa12 c42d198c cb99561d 8f47b2ba 6d3f5891 eab1acf8
+  ticks 1-96 by 16: b011acc3 ff1f68c8 cb99561d 8f47b2ba 6d3f5891 eab1acf8
 
 chords cycleLength=20
   ticks 1-96 by 16: 66643659 5b44555f 8bc7be56 8efdcd99 9bdefa1d 5481f62f
@@ -1116,7 +1116,7 @@ contour variationPct=84
   ticks 1-96 by 16: 36aeb885 05c845c4 9097d413 7da4617c fa16f72b 334e3ec5
 
 contour cycleLength=24
-  ticks 1-96 by 16: 36aeb885 30d435d4 329bc58b 0f6f4784 c8d065ab 91ee5135
+  ticks 1-96 by 16: 36aeb885 fde6b350 329bc58b 0f6f4784 c8d065ab 91ee5135
 
 contour pattern=5033
   ticks 1-96 by 16: db82dd9b be518855 c4cfe952 701b3636 8ea98d0c 6e45c9cb
@@ -1134,13 +1134,13 @@ cadence pattern=5035
   ticks 1-96 by 16: 37e90aeb a0df19b8 5e0831a7 61f01ba8 bfe8fafe a3bff406
 
 phrase densityPct=59
-  ticks 1-96 by 16: e5273b6c 7ea0126b 27df811d 8b22838d 1b125e53 e8c7864d
+  ticks 1-96 by 16: e5273b6c 03213928 27df811d 8b22838d 1b125e53 e8c7864d
 
 phrase variationPct=82
-  ticks 1-96 by 16: 989d5604 d6ea1d9c de14749d f89f07e0 8e1cfbfa 36dfda99
+  ticks 1-96 by 16: 989d5604 102419b7 de14749d f89f07e0 8e1cfbfa 36dfda99
 
 phrase cycleLength=28
   ticks 1-96 by 16: 989d5604 40f8d05f de14749d 51b18cc6 1a802a14 29774771
 
 phrase pattern=5036
-  ticks 1-96 by 16: e5a50563 f2e43506 7bbf4478 de519f81 4280a24a 96dee9ab
+  ticks 1-96 by 16: e5a50563 24f9576c 7bbf4478 de519f81 4280a24a 96dee9ab

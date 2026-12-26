@@ -117,7 +117,7 @@ impl NativeRunner {
             }
             layer.pending_drain_spares_keyboard = false;
             layer.mono_lanes.forget();
-            layer.engine.forget_scanned_line();
+            layer.engine.forget_drained_notes();
         }
         #[cfg(test)]
         self.test_layer_drains.push((layer_index, slots));
@@ -193,7 +193,7 @@ impl NativeRunner {
             layer.pending_drain = None;
             layer.pending_drain_spares_keyboard = false;
             layer.mono_lanes.forget();
-            layer.engine.forget_scanned_line();
+            layer.engine.forget_drained_notes();
         }
     }
 
