@@ -289,9 +289,19 @@ fn a_released_patch_keeps_its_targets_on_a_delay_time_note() {
 }
 
 /// A released patch in Stamp mode loads with its stamped notes but without the levels a tile's
-/// intensity replaced in 0.10.0, and every target on one of the layer's Vel Levels loads with none.
+/// intensity replaced in 0.10.0, and every target on the layer's Tile Level or one of its Vel Levels
+/// loads with none.
 #[test]
 fn a_released_patch_loads_its_note_stamps_without_levels() {
+    for key in [
+        "layers.0.link.pitch.velocityLevels.high",
+        "layers.0.link.pitch.tile.level",
+    ] {
+        assert_loads_without_levels(key);
+    }
+}
+
+fn assert_loads_without_levels(key: &str) {
     let (system, patches) = released_stores().pop().unwrap();
     let mut patch = read_json(&patches[0]);
     let runtime = &mut patch["runtimeConfig"];
@@ -301,7 +311,6 @@ fn a_released_patch_loads_its_note_stamps_without_levels() {
     pitch["velocityLevels"] = serde_json::json!({ "high": 110, "medium": 70, "low": 30 });
     pitch["noteStamps"][3] = serde_json::json!({ "note": 64, "level": "high" });
     pitch["noteStamps"][9] = serde_json::json!({ "note": 50, "level": null });
-    let key = "layers.0.link.pitch.velocityLevels.high";
     let target = serde_json::json!({
         "invert": false, "key": key, "kind": "number", "label": "High",
         "max": 127, "min": 1, "step": 1,
@@ -349,4 +358,67 @@ fn a_released_patch_loads_its_note_stamps_without_levels() {
     }
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.apply_config_payload(full).unwrap();
+}
+
+/// The patch of the release before 0.10.0 loads with every value it saved but the settings 0.10.0
+/// retired: stamped levels, the global Vel Scale and Vel Curve and the layers' Prob Note Off.
+#[test]
+fn the_previous_releases_patch_keeps_its_saved_values() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/saved_stores/v0.9.8");
+    let patch = read_json(&root.join("default.patch.json"));
+    let full = playback_runtime::compose_system_patch_documents(
+        &read_json(&root.join("system.json")),
+        &patch,
+    )
+    .unwrap();
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    runner.apply_config_payload(full).unwrap();
+    let saved = runner
+        .capture_config_snapshot()
+        .into_local_patch_payload()
+        .unwrap();
+    let mut changed = std::collections::BTreeSet::new();
+    collect_changes(
+        &patch["runtimeConfig"],
+        &saved["runtimeConfig"],
+        String::new(),
+        &mut changed,
+    );
+    let changed: Vec<_> = changed.iter().map(String::as_str).collect();
+    assert_eq!(
+        changed,
+        [
+            "/layers/*/link/pitch/tileStamp/level gone",
+            "/layers/*/link/pitch/velocityLevels gone",
+            "/layers/*/link/triggerProbabilityNoteOffs gone",
+            "/sound gone",
+        ]
+    );
+}
+
+/// The paths, list places as `*`, whose value in `before` is another or gone in `after`.
+fn collect_changes(
+    before: &Value,
+    after: &Value,
+    path: String,
+    changed: &mut std::collections::BTreeSet<String>,
+) {
+    match (before, after) {
+        (Value::Object(before), Value::Object(after)) => {
+            for (key, value) in before {
+                let path = format!("{path}/{key}");
+                match after.get(key) {
+                    Some(after) => collect_changes(value, after, path, changed),
+                    None => drop(changed.insert(format!("{path} gone"))),
+                }
+            }
+        }
+        (Value::Array(before), Value::Array(after)) if before.len() == after.len() => {
+            for (before, after) in before.iter().zip(after) {
+                collect_changes(before, after, format!("{path}/*"), changed);
+            }
+        }
+        _ if before == after => {}
+        _ => drop(changed.insert(path)),
+    }
 }

@@ -78,6 +78,7 @@ const MOVED_TARGET_KEYS: &[(&str, &str, &str, &str)] = &[
 const RETIRED_TARGET_KEYS: &[&str] = &[
     "layers.*.link.x.pitch.enabled",
     "layers.*.link.y.pitch.enabled",
+    "layers.*.link.pitch.tile.level",
     "layers.*.link.pitch.velocityLevels.*",
     "layers.*.link.triggerProbabilityNoteOffs",
     "sound.velocityScalePct",
