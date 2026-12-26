@@ -339,3 +339,31 @@ pub(crate) fn aux_rate_turns_the_rate_note_in_note_mode() {
     let turn = runner.effective_aux_slot(0).turn.expect("Aux 1 turns Rate");
     assert_eq!(turn.key, RATE_NOTE);
 }
+
+/// A source flipping Rate Mode or Phase Lock while Main edits Depth, below the rows that come and
+/// go: the edit stays on Depth, so the next turn moves it and switches no other row.
+#[test]
+fn a_source_flipping_the_rate_rows_leaves_an_open_edit_on_its_row() {
+    const DEPTH: &str = "mixer.buses.0.slot1.tremolo.depthPct";
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    set_bus_tremolo(&mut runner, json!({ "rateHz": 3.1, "depthPct": 60 }));
+    assert!(runner.menu.focus_item_key(DEPTH));
+    runner.menu.state.editing = true;
+    for (key, value) in [
+        (RATE_MODE, json!("note")),
+        (PHASE_LOCK, json!(false)),
+        (RATE_MODE, json!("hz")),
+    ] {
+        assert!(
+            runner.apply_param_binding_value(key, value, &mut Default::default()),
+            "{key}"
+        );
+        let depth = runner.menu.number_for_key(DEPTH);
+        device_input(
+            &mut runner,
+            json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
+        );
+        assert_eq!(runner.menu.current_key(), Some(DEPTH), "{key}");
+        assert!(runner.menu.number_for_key(DEPTH) > depth, "{key}");
+    }
+}

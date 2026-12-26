@@ -303,7 +303,7 @@ impl NativeRunner {
 
     /// Redraws a slot's rows whose shape follows another row: a Mode swaps its fixed and note rows,
     /// Phase Lock shows or hides Phase, and Base sets how far a Vibrato, Chorus or Flanger Depth
-    /// goes.
+    /// goes. The cursor stays on its own row.
     pub(in crate::native_runner) fn show_fx_slot_param_rows(
         &mut self,
         bus_index: usize,
@@ -319,9 +319,11 @@ impl NativeRunner {
         let slot_prefix = format!("mixer.buses.{bus_index}.slot{}", slot_index + 1);
         let children =
             fx_bus_slot_children_for_key(&slot_prefix, fx_type, params, (bus_index, slot_index));
+        let open_path = self.menu.open_path_rows();
         self.menu.replace_group_children_containing_direct_key(
             &format!("{slot_prefix}.type"),
             &children,
         );
+        self.menu.keep_open_path(&open_path);
     }
 }
