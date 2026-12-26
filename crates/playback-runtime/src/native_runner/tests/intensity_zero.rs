@@ -13,6 +13,14 @@ fn silence(runner: &mut NativeRunner) {
     runner.refresh_active_mapping_config();
 }
 
+/// Plays layer 1 on by `steps`, one at a time, as each step's notes sound at its own pulse.
+fn play_steps(runner: &mut NativeRunner, steps: usize) {
+    let step = runner.step_pulses_for_layer(0);
+    for _ in 0..steps {
+        internal_pulses(runner, step);
+    }
+}
+
 #[test]
 fn an_event_at_intensity_0_starts_no_note_and_ends_its_tiles_note() {
     let mut runner = keys_layers(true);
@@ -351,7 +359,7 @@ fn a_silent_press_after_the_scan_is_turned_off_ends_no_other_tiles_note() {
     runner.transport.transport = RuntimeTransportState::Playing;
     let step = runner.step_pulses_for_layer(0);
     finger(&mut runner, 2, true);
-    internal_pulses(&mut runner, 8 * step);
+    play_steps(&mut runner, 8);
     finger(&mut runner, 2, false);
     runner.rebuild_menu();
     runner.edit_menu_key("layers.0.link.scanMode", -1).unwrap();
@@ -376,9 +384,8 @@ fn a_scan_crossing_a_drained_tile_at_intensity_0_ends_no_other_tiles_note() {
     );
     scan_layer(&mut runner, 0);
     runner.transport.transport = RuntimeTransportState::Playing;
-    let step = runner.step_pulses_for_layer(0);
     finger(&mut runner, 2, true);
-    internal_pulses(&mut runner, 8 * step);
+    play_steps(&mut runner, 8);
     runner.rebuild_menu();
     let stable = "layers.0.link.mapping.stable.action";
     runner.edit_menu_key(stable, 1).unwrap();
@@ -391,6 +398,35 @@ fn a_scan_crossing_a_drained_tile_at_intensity_0_ends_no_other_tiles_note() {
     };
     silence(&mut runner);
     // The bar passes tile 2 but not yet tile 7.
-    internal_pulses(&mut runner, 4 * step);
+    play_steps(&mut runner, 4);
     assert!(runner.held_keys.held(0).contains(&note));
+}
+
+/// A tap on another Live Inst ends no scan's note, so the bar crossing its tile at intensity 0
+/// later still does.
+#[test]
+fn a_tap_on_another_live_inst_leaves_the_scans_note_to_the_scan() {
+    let mut runner = keys_layers(true);
+    runner.layers[0].link.live_slot = 3;
+    set_actions(
+        &mut runner,
+        0,
+        [
+            TriggerAction::NoteOn,
+            TriggerAction::NoteOn,
+            TriggerAction::None,
+        ],
+    );
+    scan_layer(&mut runner, 0);
+    runner.transport.transport = RuntimeTransportState::Playing;
+    finger(&mut runner, 2, true);
+    play_steps(&mut runner, 8);
+    assert_eq!(runner.held_keys.held(0).len(), 1);
+    finger(&mut runner, 2, false);
+    assert_eq!(runner.held_keys.held(0).len(), 1, "the tap's release");
+    silence(&mut runner);
+    finger(&mut runner, 2, true);
+    assert_eq!(runner.held_keys.held(0).len(), 1, "the silent tap");
+    play_steps(&mut runner, 8);
+    assert!(runner.held_keys.held(0).is_empty(), "the scan's own end");
 }
