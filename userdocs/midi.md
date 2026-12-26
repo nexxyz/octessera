@@ -143,7 +143,7 @@ A `MIDI Inst.` slot sends notes to external gear instead of making sound.
 Switch on its **Enabled**, then set **Channel** and **Velocity**. A plain note
 from the layers goes out at that **Velocity**. A tile that plays harder or
 softer (a Sequencer tile at High or Low, a behavior with
-[strengths of its own](link.md#intensity), the layer's Intensity rows, an X/Y
+[strengths of its own](link.md#intensity-how-hard-a-tile-plays), the layer's Intensity rows, an X/Y
 Velocity lane) goes out louder or softer in proportion. The yardstick is 96 and
 the ceiling is 127, so with **Velocity** at 96 or more the hardest tiles already
 send the maximum. The slot's own **Vel Scale** and **Vel Curve** have the last
