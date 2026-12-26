@@ -40,7 +40,8 @@ fn shapes_render_and_config_menu_match_contract() {
             "maxRadius",
             "autoPulseInterval",
             "spawnStep",
-            "spawnPulse"
+            "spawnPulse",
+            "clearGrid"
         ]
     );
 }

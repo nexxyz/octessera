@@ -95,10 +95,16 @@ fn each_level_row_shows_in_the_mode_it_plays_in() {
         let rows = SequencerState::config_menu();
         rows.iter().find(|row| row.key == key).unwrap().shown_while
     };
+    let picked = |option| {
+        Some(crate::behavior::ShownWhile::Picked {
+            field: "levelMode",
+            option,
+        })
+    };
     assert_eq!(shown_while("levelMode"), None);
-    assert_eq!(shown_while("intensity"), Some(("levelMode", "on_off")));
+    assert_eq!(shown_while("intensity"), picked("on_off"));
     for key in ["levelLow", "levelMed", "levelHigh"] {
-        assert_eq!(shown_while(key), Some(("levelMode", "low_med_high")));
+        assert_eq!(shown_while(key), picked("low_med_high"));
     }
 }
 

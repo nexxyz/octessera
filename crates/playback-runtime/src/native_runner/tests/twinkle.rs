@@ -59,7 +59,7 @@ pub(crate) fn twinkle_menu_exposes_native_defaults_and_actions() {
     ));
     assert!(runner
         .menu
-        .item_for_key(&format!("{prefix}.clearStars"))
+        .item_for_key(&format!("{prefix}.clearGrid"))
         .is_some());
     assert_eq!(
         runner.menu.item_for_key("behaviorId").unwrap().label,
@@ -99,7 +99,7 @@ pub(crate) fn twinkle_actions_reset_aux_and_autosave_round_trip() {
     let mut runner = twinkle_runner();
     runner
         .execute_menu_action(crate::native_menu::NativeMenuAction::BehaviorAction(
-            "clearStars".into(),
+            "clearGrid".into(),
         ))
         .unwrap();
     assert_eq!(state_tiles(&runner).iter().filter(|tile| **tile).count(), 0);
@@ -143,7 +143,7 @@ pub(crate) fn twinkle_help_round_trip_resolves_menu_keys_and_actions() {
         "key:layers.*.build.twinkle.density",
         "key:layers.*.build.twinkle.pattern",
         "action:behavior_action:reseedStars",
-        "action:behavior_action:clearStars",
+        "action:behavior_action:clearGrid",
         "action:behavior_select:twinkle",
     ] {
         let target = targets.iter().find(|target| target.key == key).unwrap();

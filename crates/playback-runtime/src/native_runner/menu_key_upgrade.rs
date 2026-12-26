@@ -95,6 +95,9 @@ const RESET_ACTIONS: &[&str] = &[
     "resetTerrain",
 ];
 
+/// Build actions that became one Clear Grid.
+const CLEAR_GRID_ACTIONS: &[&str] = &["clearStars", "clearInk", "clearChemicals"];
+
 /// Where a patch saves a target with its label, from `runtimeConfig`.
 pub(super) const LABELED_TARGETS: &[&[&str]] = &[
     &["faders", "sliders", "*", "target"],
@@ -141,6 +144,7 @@ pub(super) fn upgrade_menu_keys(document: &mut Value) {
             object.insert(field.into(), Value::Null);
         } else if let Some(Value::Object(action)) = object.get_mut(field) {
             give_reset_its_layer(action, &active_layer);
+            name_clear_grid(action);
         }
     };
     for bank in ["auxBindings", "shiftAuxBindings"] {
@@ -172,6 +176,14 @@ fn is_dropped_reset_click(action: &Value) -> bool {
 fn give_reset_its_layer(action: &mut Map<String, Value>, active_layer: &Value) {
     if action.get("kind") == Some(&json!("reset_behavior")) && !action.contains_key("layer") {
         action.insert("layer".into(), active_layer.clone());
+    }
+}
+
+/// A click bound to a behavior's own clear action clears its grid under the shared id.
+fn name_clear_grid(action: &mut Map<String, Value>) {
+    let action_type = action.get("actionType").and_then(Value::as_str);
+    if action_type.is_some_and(|action_type| CLEAR_GRID_ACTIONS.contains(&action_type)) {
+        action.insert("actionType".into(), "clearGrid".into());
     }
 }
 

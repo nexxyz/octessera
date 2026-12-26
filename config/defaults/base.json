@@ -138,7 +138,7 @@
             "layer": 4
           },
           "shiftAction": {
-            "actionType": "clearStars",
+            "actionType": "clearGrid",
             "kind": "behavior_action",
             "layer": 4
           },
@@ -6441,7 +6441,7 @@
       },
       "aux3": {
         "pressAction": {
-          "actionType": "clearStars",
+          "actionType": "clearGrid",
           "kind": "behavior_action",
           "layer": 4
         },

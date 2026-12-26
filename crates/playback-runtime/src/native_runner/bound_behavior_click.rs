@@ -12,12 +12,26 @@ impl NativeRunner {
         layer_index: usize,
         action_type: &str,
     ) -> Option<String> {
-        let items = if layer_index == self.active_layer_index {
+        let items = self.layer_behavior_items(layer_index);
+        crate::native_menu::behavior_action_label(&items, action_type)
+    }
+
+    /// Whether the current behavior of `layer_index` offers `action_type` now, its row shown.
+    pub(super) fn layer_behavior_action_active(
+        &self,
+        layer_index: usize,
+        action_type: &str,
+    ) -> bool {
+        let items = self.layer_behavior_items(layer_index);
+        crate::native_menu::behavior_action_shown(&items, action_type)
+    }
+
+    fn layer_behavior_items(&self, layer_index: usize) -> Vec<crate::native_menu::NativeMenuItem> {
+        if layer_index == self.active_layer_index {
             self.build_menu_items()
         } else {
             self.behavior_target_items_for_layer(layer_index)
-        };
-        crate::native_menu::behavior_action_label(&items, action_type)
+        }
     }
 
     /// The Build label of a bound behavior action or Reset, which a click picker's list of the
@@ -32,7 +46,8 @@ impl NativeRunner {
                 action_type,
             } => self.layer_behavior_action_label(*layer_index, action_type),
             NativeMenuAction::ResetLayerBehavior { layer_index } => {
-                (self.layer_behavior_id(*layer_index) != "none").then(|| "Reset".into())
+                (self.layer_behavior_id(*layer_index) != "none")
+                    .then(|| crate::native_menu::RESTART_LAYER_LABEL.into())
             }
             _ => None,
         }
@@ -81,7 +96,10 @@ impl NativeRunner {
             return self.messages_with_snapshot();
         }
         let toast = headed(label.to_owned());
-        if let Some((layer_index, action_type)) = self.behavior_click(&action) {
+        let asks_first = self.confirmation_for_action(&action).is_some();
+        if let Some((layer_index, action_type)) =
+            self.behavior_click(&action).filter(|_| !asks_first)
+        {
             let result =
                 self.trigger_layer_behavior_action_result(layer_index, action_type.clone())?;
             let turned = self

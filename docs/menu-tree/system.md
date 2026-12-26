@@ -189,7 +189,7 @@ nothing changes until Confirm.
 | Reset > Factory Patch | `Confirm Load` | `Load the factory patch? Unsaved changes are lost. Device settings stay.` (with Auto Save on: `It replaces your saved patch. Save As first to keep it.`) |
 | Panic | `Confirm Panic` | `Send MIDI panic?` |
 | Audio > CPU Guard > Off | `Confirm Off` | `CPU Guard off: a heavy patch can overload the audio. Turn it off?`; Cancel leaves CPU Guard where it was. Leaving Off asks nothing. |
-| Reboot / Shutdown | `Confirm Reboot` / `Confirm Shutdown` | `Reboot Octessera?` / `Shut down Octessera?` |
+| Reboot / Shutdown | `Confirm Reboot` / `Confirm Shutdown` | `Reboot Octessera?` / `Shut down Octessera?`; with unsaved changes also `You have unsaved changes. They are kept in System > Maintenance > Saved Copies > Recovery Copy.` |
 
 Refresh List, Updates > Check, Backup / Restore, Sys. Info, Basic Help,
 Live Show Mode > End, MIDI port and Bluetooth menu rows run without confirmation.
@@ -768,9 +768,9 @@ desktop UI only renders the resulting snapshot.
   restart) refuse with a toast while something is unsaved: `Still saving. Try again in a few
   seconds.` while a System write or follow-up is pending, `Save or apply System settings first`
   while System is dirty, `Still saving your patch. Try again in a few seconds.` or `Still saving the
-  preset. Try again in a few seconds.` while that write runs. Reboot (not Shutdown) also refuses with
-  `Save the patch first` for an edited patch left unsaved with Auto Save off; Shutdown goes ahead
-  and keeps it in the recovery copy.
+  preset. Try again in a few seconds.` while that write runs. An unsaved patch stops neither Reboot nor
+  Shutdown: the confirmation says so, and the recovery copy keeps it. The app restart, whose dialog does not
+  mention the patch, refuses with `Save the patch first`, or `Still saving your patch...` with Auto Save on.
 - On the desktop simulator, Reboot and the app restart relaunch the simulator; Shutdown quits it.
 - One board-neutral terminal lifecycle follows. It needs the save to succeed, stops non-terminal
   follow-ups and new input atomically, and independently attempts external MIDI panic and internal

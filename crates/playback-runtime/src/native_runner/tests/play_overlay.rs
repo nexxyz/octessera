@@ -120,7 +120,7 @@ pub(crate) fn assignment_overlays_suppress_fn_navigation_overlay() {
         match guard {
             "sample" => runner.grid_assign = Some(GridAssign::Sample { slot: 0 }),
             "trigger" => runner.grid_assign = Some(GridAssign::TriggerProbability(0)),
-            _ => runner.grid_assign = Some(GridAssign::PlayFx(Default::default())),
+            _ => runner.grid_assign = Some(GridAssign::PlayFx),
         }
 
         let snapshot = runner.snapshot().unwrap();

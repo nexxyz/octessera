@@ -92,6 +92,7 @@ mod browser_and_help;
 mod build_reset;
 mod canonical_defaults;
 mod catch_up_order;
+mod clear_grid;
 mod click_picker_cursor;
 mod config_dto;
 mod config_field_partition;

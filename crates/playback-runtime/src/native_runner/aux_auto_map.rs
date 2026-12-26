@@ -250,9 +250,9 @@ impl NativeRunner {
             )),
             NativeMenuAction::CloneInstrument { index } => Some(format!("I{} Clone", index + 1)),
             NativeMenuAction::ResetInstrument { index } => Some(format!("I{} Reset", index + 1)),
-            NativeMenuAction::ResetBehavior => Some("Reset".into()),
+            NativeMenuAction::ResetBehavior => Some("Restart".into()),
             NativeMenuAction::ResetLayerBehavior { layer_index } => {
-                Some(format!("L{} Reset", layer_index + 1))
+                Some(format!("L{} Restart", layer_index + 1))
             }
             NativeMenuAction::PlatformEffect(action) if action.mapping_label().is_some() => {
                 action.mapping_label()

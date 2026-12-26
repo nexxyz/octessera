@@ -33,7 +33,7 @@ remember it the first week, so it pops up on the screen at startup.
 | *Shift* + *Play* | Stop: cut every sound and return to the start. When Octessera follows an external MIDI clock, it lines up again at the next bar instead. |
 | *Fn* + *Play* | Stop, always, even in the sample browser or on an external clock. |
 | *Fn* + turn *Main* right | While paused or stopped (and not editing), move the layer's world on by one step. |
-| *Shift* + *Back* | Clear the layer and start its world over. While editing text, delete a character instead. |
+| *Shift* + *Back* | Restart the layer: its world starts over, and steps you drew, loops and pressed pattern hits stay. While editing text, delete a character instead. |
 
 ## Menu and knobs
 
@@ -77,8 +77,7 @@ Y](link.md#x-and-y-position-steers-the-sound).
 
 Some settings belong to a single tile, like which drum it plays or how likely
 it is to sound. Choose **Assign** in the menu and you can paint them onto the
-grid. Press *Back* when you're done. Play FX and the Faders Tile Map take one
-tile and then leave on their own.
+grid, tile after tile. Press *Back* when you're done.
 
 Is a pattern too busy? Before you delete anything, try painting lower odds on
 some of its tiles with Trigger probability. Let it breathe.
@@ -92,13 +91,13 @@ some of its tiles with Trigger probability. Let it breathe.
 | Delay Stamps | `Link > Lx > Delay Stamps > Assign` | Steps the tile through no stamp and stamps 1 to 4 (dark, blue, magenta, yellow, green). |
 | Notes | `Link > Lx > Note Mapping > Assign` (Mode `Stamp`) | Gives the tile the note set in Tile Note. Tiles with that note are light gray, others dim gray. For louder and softer tiles, see [Intensity](link.md#some-tiles-louder-than-others). |
 | Arp pattern | `Link > Lx > Arp > Pattern > Assign` (Mode `custom`) | Draws the arpeggio: a column per step, and a grid row per note, counting up from the lowest key you hold. Tap a step for note, +octave, -1, both or rest (green, blue, yellow, magenta, dark). *Shift* + tap sets every step. The step playing is white. |
-| Play FX | `Play > FX > Assign` | Puts the current effect on the tile. |
+| Play FX | `Play > FX > Assign` | Puts the current effect and its settings on the tile. After *Back*, press the tile to play it. |
 | Faders Tile Map | `Play > Faders > Tile Map > Assign` | Puts the Tile Map's action or setting on a tile in an action column. |
 
-For samples, drums, MIDI drums and notes, pressing a tile that already has
+For samples, drums, MIDI drums, notes, Play FX and the Tile Map, pressing a tile that already has
 exactly that setting clears it; anything else is overwritten. More in [Drum and
 Sampler tiles are stamps](sound.md#drum-and-sampler-tiles-are-stamps).
 
 To fill faster, *Shift* + tile paints its whole grid row and *Shift* + *Fn* +
-tile its whole column. (The Arp pattern has no column fill, and Play FX and the
-Tile Map have neither.)
+tile its whole column. (The Arp pattern has no column fill, and the Tile Map
+fills only the action columns.)

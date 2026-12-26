@@ -1,6 +1,8 @@
 use super::binding_picker_rows::picker_entry_for_action;
 use super::click_picker_actions::menu_action_groups;
 use super::model_search::find_item_by_action;
+use super::model_shown_rows::is_hidden;
+use super::section_labels::RESTART_LAYER_LABEL;
 use super::{
     action_item, group, mark_active, NativeMenuAction, NativeMenuConfig, NativeMenuItem,
     NativeMenuPick, NativeMenuValue,
@@ -151,7 +153,7 @@ pub(super) fn show_click_behavior_actions(
         }) if *bound_layer == layer_index => items
             .iter()
             .any(|item| item.value == NativeMenuValue::Action(NativeMenuAction::ResetBehavior))
-            .then(|| "Reset".into()),
+            .then(|| RESTART_LAYER_LABEL.into()),
         _ => picker
             .label
             .split_once(": ")
@@ -183,7 +185,8 @@ fn config_bound_behavior_action_label(
             action_type,
         } => behavior_action_label(config.behavior_target_items.get(*layer_index)?, action_type),
         NativeMenuAction::ResetLayerBehavior { layer_index } => {
-            (!config.behavior_target_items.get(*layer_index)?.is_empty()).then(|| "Reset".into())
+            (!config.behavior_target_items.get(*layer_index)?.is_empty())
+                .then(|| RESTART_LAYER_LABEL.into())
         }
         _ => None,
     }
@@ -198,6 +201,15 @@ pub(crate) fn behavior_action_label(items: &[NativeMenuItem], action_type: &str)
             Some(item.label.clone())
         }
         _ => None,
+    })
+}
+
+/// Whether the row among a layer's Build `items` that runs `action_type` is there and shown.
+pub(crate) fn behavior_action_shown(items: &[NativeMenuItem], action_type: &str) -> bool {
+    items.iter().any(|item| {
+        matches!(&item.value, NativeMenuValue::Action(NativeMenuAction::BehaviorAction(current))
+            if current == action_type)
+            && !is_hidden(item, items)
     })
 }
 

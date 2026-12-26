@@ -61,7 +61,7 @@ fn plucked_type_and_eight_rows_use_standard_oled_navigation() {
             "Level",
             "Amp Env",
             "Filter Env",
-            "Defaults"
+            "Load Defaults"
         ]
     );
     assert_eq!(

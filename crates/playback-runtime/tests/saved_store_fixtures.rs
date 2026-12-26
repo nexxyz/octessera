@@ -388,9 +388,11 @@ fn the_previous_releases_patch_keeps_its_saved_values() {
     assert_eq!(
         changed,
         [
+            "/faders/tiles/*/shiftAction/actionType",
             "/layers/*/link/pitch/tileStamp/level gone",
             "/layers/*/link/pitch/velocityLevels gone",
             "/layers/*/link/triggerProbabilityNoteOffs gone",
+            "/shiftAuxBindings/aux3/pressAction/actionType",
             "/sound gone",
         ]
     );

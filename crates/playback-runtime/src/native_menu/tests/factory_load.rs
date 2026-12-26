@@ -211,7 +211,7 @@ fn sampler_kit_precedes_unchanged_sample_rows_with_or_without_velocity_levels() 
             "Level",
             "Amp Env",
             "Filter Env",
-            "Defaults",
+            "Load Defaults",
         ]);
         assert_eq!(labels(sampler), expected);
         assert_eq!(

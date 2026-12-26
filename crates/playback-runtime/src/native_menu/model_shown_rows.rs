@@ -4,6 +4,7 @@
 
 use super::section_labels::BUILD_LABEL;
 use super::{NativeMenuItem, NativeMenuModel, NativeMenuPick, NativeMenuValue};
+use platform_core::ShownWhile;
 
 impl NativeMenuModel {
     /// The places of the rows the open page shows, when it is a layer's Build page with rows
@@ -15,7 +16,7 @@ impl NativeMenuModel {
         let siblings = self.current_siblings();
         siblings
             .iter()
-            .any(|row| matches!(row.pick, NativeMenuPick::ShownWhile { .. }))
+            .any(|row| matches!(row.pick, NativeMenuPick::ShownWhile(_)))
             .then(|| (0..siblings.len()).filter(|index| !is_hidden(&siblings[*index], siblings)))
     }
 
@@ -60,19 +61,26 @@ impl NativeMenuModel {
     }
 }
 
-fn is_hidden(item: &NativeMenuItem, siblings: &[NativeMenuItem]) -> bool {
-    let NativeMenuPick::ShownWhile { field, option } = item.pick else {
+/// Whether `item` is out of effect by what the rows beside it among `siblings` hold.
+pub(super) fn is_hidden(item: &NativeMenuItem, siblings: &[NativeMenuItem]) -> bool {
+    let NativeMenuPick::ShownWhile(shown_while) = item.pick else {
         return false;
     };
-    let picks_option = siblings
-        .iter()
-        .find(|row| {
+    let value_of = |field: &str| {
+        let row = siblings.iter().find(|row| {
             let named = row.key.as_deref().and_then(|key| key.rsplit_once('.'));
             named.is_some_and(|(_, name)| name == field)
-        })
-        .is_some_and(|row| {
-            matches!(&row.value, NativeMenuValue::Enum { options, selected }
-                if options.get(*selected).is_some_and(|picked| picked == option))
         });
-    !picks_option
+        row.map(|row| &row.value)
+    };
+    let shown = match shown_while {
+        ShownWhile::Picked { field, option } => {
+            matches!(value_of(field), Some(NativeMenuValue::Enum { options, selected })
+                if options.get(*selected).is_some_and(|picked| picked == option))
+        }
+        ShownWhile::AnyAboveOne(fields) => fields.iter().any(|field| {
+            matches!(value_of(field), Some(NativeMenuValue::Number { value, .. }) if *value > 1)
+        }),
+    };
+    !shown
 }

@@ -121,7 +121,13 @@ fn bounce_render_and_config_menu_match_contract() {
             .iter()
             .map(|item| item.key.as_str())
             .collect::<Vec<_>>(),
-        vec!["spawnInterval", "spawnStep", "maxBalls", "addBall"]
+        vec![
+            "spawnInterval",
+            "spawnStep",
+            "maxBalls",
+            "addBall",
+            "clearGrid"
+        ]
     );
 }
 

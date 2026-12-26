@@ -68,7 +68,13 @@ fn ant_render_and_config_menu_match_contract() {
         menu.iter()
             .map(|item| item.key.as_str())
             .collect::<Vec<_>>(),
-        vec!["maxAnts", "autoSpawnInterval", "spawnStep", "spawnAnt"]
+        vec![
+            "maxAnts",
+            "autoSpawnInterval",
+            "spawnStep",
+            "spawnAnt",
+            "clearGrid"
+        ]
     );
 }
 

@@ -62,7 +62,7 @@ pub(crate) fn delay_menu_shows_only_the_time_row_of_its_time_mode() {
             "Time Mode",
             "Time",
             "Feedback",
-            "Defaults"
+            "Load Defaults"
         ]
     );
     assert_eq!(runner.menu.number_for_key(time_note), None);
@@ -80,7 +80,7 @@ pub(crate) fn delay_menu_shows_only_the_time_row_of_its_time_mode() {
             "Time Mode",
             "Time Note",
             "Feedback",
-            "Defaults"
+            "Load Defaults"
         ]
     );
     assert_eq!(runner.menu.number_for_key(time_note), Some(5));

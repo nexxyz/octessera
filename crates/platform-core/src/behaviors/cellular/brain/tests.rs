@@ -54,12 +54,13 @@ fn render_input_and_config_menu_match_legacy_contract() {
     assert_eq!(model.trigger_types.as_ref().unwrap().len(), TILE_COUNT);
 
     let menu = BrainState::config_menu();
-    assert_eq!(menu.len(), 5);
+    assert_eq!(menu.len(), 6);
     assert_eq!(menu[0].key, "fireThreshold");
     assert_eq!(menu[1].key, "seedInterval");
     assert_eq!(menu[2].key, "spawnStep");
     assert_eq!(menu[3].key, "randomSeedCells");
     assert_eq!(menu[4].key, "seedRandom");
+    assert_eq!(menu[5].key, "clearGrid");
 }
 
 #[test]

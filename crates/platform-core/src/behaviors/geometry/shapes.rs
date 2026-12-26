@@ -2,7 +2,9 @@ use crate::behavior::{
     BehaviorActionInput, BehaviorConfigItem, BehaviorContext, BehaviorRenderModel, DeviceInput,
     TileTriggerType,
 };
-use crate::behaviors::native_impl::config_items::{action_item, enum_item, number_item};
+use crate::behaviors::native_impl::config_items::{
+    action_item, clear_grid_item, enum_item, number_item,
+};
 use crate::behaviors::native_impl::grid_transitions::{trigger_types_from_tiles, TILE_COUNT};
 use crate::behaviors::native_impl::state_codec::{
     array_items, number_field, restore_trigger_values, text_field,
@@ -214,7 +216,16 @@ impl BehaviorWorld for ShapesState {
             number_item("autoPulseInterval", "Interval", 0, 20, 1),
             number_item("spawnStep", "Step", 0, 63, 1),
             action_item("spawnPulse", "Add Pulse"),
+            clear_grid_item(),
         ]
+    }
+
+    fn clear_grid(state: &mut Self) {
+        let previous = state.lifetimes.iter().map(|life| *life > 0);
+        let previous = previous.collect::<Vec<_>>();
+        state.pulses.clear();
+        state.lifetimes.fill(0);
+        state.trigger_types = trigger_types_from_tiles(&previous, &[false; TILE_COUNT]);
     }
 
     fn reset_transport_phase(state: &mut Self) {

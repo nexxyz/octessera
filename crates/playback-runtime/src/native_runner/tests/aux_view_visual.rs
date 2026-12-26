@@ -282,7 +282,7 @@ fn manual_bindings_show_their_owner_and_page_in_the_manual_bank() {
         [
             "Cutoff 255 - I2/Filter",
             "Feedback 35 - B3/Delay",
-            "Index 30 L5 Clear I5/Tone"
+            "Index 30 L5 Clear Grid I5/Tone"
         ]
     );
     device_input(

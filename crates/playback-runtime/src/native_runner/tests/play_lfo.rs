@@ -265,6 +265,7 @@ fn a_fader_tile_on_a_target_less_lfo_keeps_its_no_binding_toast() {
     press_key(&mut runner, "play.faders.tile.map");
     let _ = press(&mut runner, 7, 3);
     assert_eq!(toast(&runner), "Assigned");
+    device_input(&mut runner, json!({ "type": "button_a", "pressed": true }));
     let _ = press(&mut runner, 7, 3);
     assert_refused(&runner);
 }

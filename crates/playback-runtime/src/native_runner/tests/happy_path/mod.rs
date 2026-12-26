@@ -204,8 +204,11 @@ pub(crate) fn play_pages_fx_mapping_and_momentary_use_are_usable() {
 
     assert!(runner.menu.focus_item_key("play.fx.map"));
     let _ = press_main(&mut runner);
-    assert!(matches!(runner.grid_assign, Some(GridAssign::PlayFx(_))));
+    assert!(runner.grid_assign == Some(GridAssign::PlayFx));
     assert_snapshot(grid_press(&mut runner, 2, 3));
+    let _ = grid_release(&mut runner, 2, 3);
+    device_input(&mut runner, json!({ "type": "button_a", "pressed": true }));
+    device_input(&mut runner, json!({ "type": "button_a", "pressed": false }));
     let start = grid_press(&mut runner, 2, 3);
     assert!(contains_momentary_start(&start));
     let stop = grid_release(&mut runner, 2, 3);

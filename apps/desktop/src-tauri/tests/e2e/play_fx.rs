@@ -3,7 +3,7 @@
 //! types that finish their release on their own, heard while held and gone after their tail.
 use crate::support::{assert_clean_audio, bar_seconds, builder, keep_audio, session};
 use octessera_desktop_lib::headless::{HeadlessSession, PlayedScenario};
-use playback_runtime::scenario::{grid, ScenarioBuilder, BAR};
+use playback_runtime::scenario::{button, grid, ScenarioBuilder, BAR};
 use std::path::PathBuf;
 
 const FX_TILE: (usize, usize) = (3, 3);
@@ -68,6 +68,8 @@ fn play(fx_type: &str, edit: impl FnOnce(&mut ScenarioBuilder), hold: bool, seco
     edit(&mut take);
     take.enter("Assign");
     take.tap_now(FX_TILE.0, FX_TILE.1);
+    take.input(button("button_a", true));
+    take.input(button("button_a", false));
     take.checkpoint("fx mapped");
     if hold {
         take.at(PRESS_BAR * BAR, true, grid(FX_TILE.0, FX_TILE.1, true));

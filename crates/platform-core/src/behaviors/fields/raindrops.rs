@@ -2,7 +2,7 @@ use crate::behavior::{
     BehaviorActionInput, BehaviorConfigItem, BehaviorContext, BehaviorRenderModel, DeviceInput,
     TileTriggerType,
 };
-use crate::behaviors::native_impl::config_items::{action_item, number_item};
+use crate::behaviors::native_impl::config_items::{action_item, clear_grid_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::{trigger_types_from_tiles, TILE_COUNT};
 use crate::behaviors::native_impl::state_codec::{
     array_items, number_field, restore_trigger_values,
@@ -209,7 +209,15 @@ impl BehaviorWorld for RaindropsState {
                 1,
             ),
             action_item("dropNow", "Drop Now"),
+            clear_grid_item(),
         ]
+    }
+
+    fn clear_grid(state: &mut Self) {
+        state.drops.clear();
+        state.rings.clear();
+        let previous = std::mem::replace(&mut state.tiles, vec![false; TILE_COUNT]);
+        state.trigger_types = trigger_types_from_tiles(&previous, &state.tiles);
     }
 
     fn reset_transport_phase(state: &mut Self) {
@@ -421,7 +429,13 @@ mod tests {
                 .iter()
                 .map(|item| item.key.as_str())
                 .collect::<Vec<_>>(),
-            vec!["autoDropInterval", "spawnStep", "splashRadius", "dropNow"]
+            vec![
+                "autoDropInterval",
+                "spawnStep",
+                "splashRadius",
+                "dropNow",
+                "clearGrid"
+            ]
         );
     }
 

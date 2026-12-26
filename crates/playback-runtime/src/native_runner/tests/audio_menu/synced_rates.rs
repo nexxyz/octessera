@@ -48,7 +48,7 @@ pub(crate) fn rate_mode_note_shows_the_note_row_and_phase_lock() {
     assert!(runner.menu.focus_item_key(RATE_MODE));
     assert_eq!(
         labels(&runner),
-        ["Type", "Rate Mode", "Rate", "Depth", "Defaults"]
+        ["Type", "Rate Mode", "Rate", "Depth", "Load Defaults"]
     );
     assert_eq!(runner.menu.number_for_key(RATE_NOTE), None);
 
@@ -66,7 +66,7 @@ pub(crate) fn rate_mode_note_shows_the_note_row_and_phase_lock() {
             "Phase Lock",
             "Phase",
             "Depth",
-            "Defaults"
+            "Load Defaults"
         ]
     );
     assert_eq!(runner.fx_buses[0].slots[0].params["rateMode"], 1);
@@ -311,7 +311,7 @@ pub(crate) fn phase_lock_off_hides_phase_in_place() {
             "Rate Note",
             "Phase Lock",
             "Depth",
-            "Defaults"
+            "Load Defaults"
         ]
     );
     assert_eq!(runner.menu.number_for_key(PHASE), None);

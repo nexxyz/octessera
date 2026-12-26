@@ -1,7 +1,7 @@
 use super::*;
 
 /// A setting changed since the config was saved, here Gravity Dir flipped by Invert Gravity,
-/// is what Reset keeps, and the Gravity Dir row shows it.
+/// is what Restart Layer keeps, and the Gravity Dir row shows it.
 #[test]
 fn build_reset_keeps_a_setting_flipped_by_an_action() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
@@ -36,7 +36,7 @@ fn build_reset_keeps_a_setting_flipped_by_an_action() {
 }
 
 /// A count set but not yet stepped in (Lava Lamp Blob Count, Physarum Agent Count, Pong Paddle
-/// Size) is a setting like any other: Reset keeps it, in the config and in the new world.
+/// Size) is a setting like any other: Restart Layer keeps it, in the config and in the new world.
 #[test]
 fn build_reset_keeps_a_count_set_before_the_next_step() {
     for (behavior, key, value) in [
@@ -197,4 +197,101 @@ fn a_layer_with_no_config_shows_and_resets_to_its_boids_and_orbit_count() {
             "{behavior} world after Reset"
         );
     }
+}
+
+fn shift_back(runner: &mut NativeRunner) {
+    held(runner, "button_shift", |runner| {
+        device_input(runner, json!({ "type": "button_a", "pressed": true }));
+        device_input(runner, json!({ "type": "button_a", "pressed": false }));
+    });
+}
+
+fn restart_row(runner: &mut NativeRunner) {
+    super::in_place_menu_actions::press_key(runner, "behavior.reset");
+}
+
+/// Restart Layer and Shift + Back are one action: on every layer of the shipped patch each keeps
+/// the settings the menu shows and what the player drew or recorded, says so and saves it.
+#[test]
+fn restart_layer_and_shift_back_keep_every_factory_layers_settings_and_handmade_steps() {
+    for restart in [restart_row, shift_back] {
+        let mut runner = factory_runner();
+        grid_layer_record(&mut runner, 2);
+        for layer in 0..6 {
+            super::bound_behavior_actions::select_layer(&mut runner, layer);
+            let behavior = runner.layers[layer].engine.behavior();
+            let settings = runner.behavior_setting_values(layer);
+            let config = runner.layer_behavior_config(layer);
+            let world = runner.serialized_state_for_layer(layer).unwrap();
+            let marks = runner.fast_autosave_marks;
+            let rebuilds = runner.layer_behavior_rebuilds;
+
+            restart(&mut runner);
+
+            let label = format!("L{} {}", layer + 1, behavior.id());
+            assert_eq!(runner.layer_behavior_rebuilds, rebuilds + 1, "{label}");
+            assert_eq!(runner.behavior_setting_values(layer), settings, "{label}");
+            assert_eq!(runner.layer_behavior_config(layer), config, "{label}");
+            assert_eq!(
+                runner.display.toast.as_ref().unwrap().message,
+                format!("L{}: Restarted", layer + 1)
+            );
+            assert!(runner.fast_autosave_marks > marks, "{label}");
+            let restarted = runner.serialized_state_for_layer(layer).unwrap();
+            for made in ["pages", "tiles", "levels", "events", "recorded"] {
+                if behavior.is_hand_made() && !(behavior.id() == "looper" && made == "tiles") {
+                    assert_eq!(restarted.get(made), world.get(made), "{label} {made}");
+                }
+            }
+        }
+        runner.rebuild_menu();
+        assert_eq!(menu_number(&runner, 5, "autoDropInterval"), 5);
+        assert_eq!(menu_number(&runner, 5, "spawnStep"), 0);
+        assert_eq!(menu_number(&runner, 5, "splashRadius"), 0);
+    }
+}
+
+fn grid_layer_record(runner: &mut NativeRunner, layer: usize) {
+    super::bound_behavior_actions::select_layer(runner, layer);
+    assert_eq!(runner.layers[layer].behavior_id, "looper");
+    grid_tap(runner, 2, 2);
+}
+
+/// With Advance on, a restarted Sequencer starts its song from page 1, 1 with every page kept, and
+/// its Page rows show it.
+#[test]
+fn a_restarted_sequencer_starts_from_its_first_page_with_every_page_kept() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    select_behavior(&mut runner, "sequencer");
+    let set = |runner: &mut NativeRunner, key: &str, value: i32| {
+        runner
+            .apply_layer_behavior_config_deltas(0, &[(key.into(), json!(value))])
+            .unwrap();
+    };
+    set(&mut runner, "pagesX", 2);
+    grid_tap(&mut runner, 1, 1);
+    set(&mut runner, "pageX", 2);
+    grid_tap(&mut runner, 5, 5);
+    set(&mut runner, "advanceSteps", 8);
+    let pages = runner.serialized_state_for_layer(0).unwrap()["pages"].clone();
+    assert_eq!(pages.as_array().map(Vec::len), Some(2));
+
+    shift_back(&mut runner);
+
+    let world = runner.serialized_state_for_layer(0).unwrap();
+    assert_eq!(world["pages"], pages);
+    assert_eq!(world["pageX"], 1);
+    assert_eq!(menu_number(&runner, 0, "pageX"), 1);
+}
+
+#[test]
+fn shift_back_on_a_layer_without_a_behavior_does_nothing() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    select_behavior(&mut runner, "none");
+    runner.display.toast = None;
+    let marks = runner.fast_autosave_marks;
+    shift_back(&mut runner);
+    let toast = runner.display.toast.as_ref();
+    assert!(toast.is_none_or(|toast| !toast.message.contains("Restarted")));
+    assert_eq!(runner.fast_autosave_marks, marks);
 }

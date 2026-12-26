@@ -48,8 +48,8 @@ Lost something? Octessera keeps safety copies of your patch. Open
 `System > Maintenance > Saved Copies`:
 
 - **Recovery Copy** is what you had at the last Shutdown or Reboot. Forgot to
-  save before Shutdown? It's in here. Load it before you shut down again,
-  because the next one replaces it. (Reboot asks you to save first.)
+  save before you confirmed? It's in here. Load it before the next Shutdown or
+  Reboot, because that one replaces it.
 - **Bak** and a date are automatic backups, newest first. Octessera makes one at
   most every five minutes while you're changing things, and keeps the latest 20.
 

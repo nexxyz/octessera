@@ -2,7 +2,7 @@ use crate::behavior::{
     BehaviorActionInput, BehaviorConfigItem, BehaviorContext, BehaviorRenderModel, DeviceInput,
     TileTriggerType,
 };
-use crate::behaviors::native_impl::config_items::{action_item, number_item};
+use crate::behaviors::native_impl::config_items::{action_item, clear_grid_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::{trigger_types_from_tiles, TILE_COUNT};
 use crate::behaviors::native_impl::state_codec::{
     array_items, number_field, restore_trigger_values,
@@ -203,7 +203,14 @@ impl BehaviorWorld for BounceState {
             number_item("spawnStep", "Step", 0, 63, 1),
             number_item("maxBalls", "Max Balls", 1, 100, 1),
             action_item("addBall", "Add Ball"),
+            clear_grid_item(),
         ]
+    }
+
+    fn clear_grid(state: &mut Self) {
+        state.balls.clear();
+        let previous = std::mem::replace(&mut state.tiles, vec![false; TILE_COUNT]);
+        state.trigger_types = trigger_types_from_tiles(&previous, &state.tiles);
     }
 
     fn reset_transport_phase(state: &mut Self) {

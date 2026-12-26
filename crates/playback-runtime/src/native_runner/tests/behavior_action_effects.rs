@@ -11,6 +11,11 @@ fn tapped_runner(behavior: &str) -> NativeRunner {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.layers[0].seeded = true;
     select_behavior(&mut runner, behavior);
+    if behavior == "sequencer" {
+        runner
+            .apply_layer_behavior_config_deltas(0, &[("pagesX".into(), json!(2))])
+            .unwrap();
+    }
     if behavior == "life" {
         runner
             .apply_layer_behavior_config_deltas(0, &[("randomCellsPerTick".into(), json!(3))])

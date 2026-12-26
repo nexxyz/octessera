@@ -312,15 +312,13 @@ impl NativeRunner {
     /// its layer, and a sample assign needs a sampler slot.
     pub(super) fn bound_action_active(&self, action: &NativeMenuAction) -> bool {
         match action {
-            NativeMenuAction::BehaviorAction(action_type) => self
-                .layer_behavior_action_label(self.active_layer_index, action_type)
-                .is_some(),
+            NativeMenuAction::BehaviorAction(action_type) => {
+                self.layer_behavior_action_active(self.active_layer_index, action_type)
+            }
             NativeMenuAction::LayerBehaviorAction {
                 layer_index,
                 action_type,
-            } => self
-                .layer_behavior_action_label(*layer_index, action_type)
-                .is_some(),
+            } => self.layer_behavior_action_active(*layer_index, action_type),
             NativeMenuAction::ResetLayerBehavior { layer_index } => {
                 self.layer_behavior_id(*layer_index) != "none"
             }

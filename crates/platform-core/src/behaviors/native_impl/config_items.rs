@@ -16,6 +16,7 @@ pub(crate) fn number_item(
         step: Some(step),
         options: None,
         shown_while: None,
+        asks_first: None,
     }
 }
 
@@ -29,6 +30,7 @@ pub(crate) fn enum_item(key: &str, label: &str, options: &[&str]) -> BehaviorCon
         step: None,
         options: Some(options.iter().map(|option| (*option).to_string()).collect()),
         shown_while: None,
+        asks_first: None,
     }
 }
 
@@ -42,5 +44,13 @@ pub(crate) fn action_item(key: &str, label: &str) -> BehaviorConfigItem {
         step: None,
         options: None,
         shown_while: None,
+        asks_first: None,
     }
+}
+
+/// The action every behavior that opts into Clear Grid lists; see `BehaviorWorld::clear_grid`.
+pub(crate) const CLEAR_GRID: &str = "clearGrid";
+
+pub(crate) fn clear_grid_item() -> BehaviorConfigItem {
+    action_item(CLEAR_GRID, "Clear Grid")
 }

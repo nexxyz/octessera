@@ -76,6 +76,8 @@ fn map_type_to_tile(runner: &mut NativeRunner, fx_type: &str, target: &str, x: u
     assert_snapshot(grid_press(runner, x, 6));
     let _ = grid_release(runner, x, 6);
     assert_eq!(toast(runner), format!("FX {shown}"));
+    device_input(runner, json!({ "type": "button_a", "pressed": true }));
+    assert_eq!(runner.grid_assign, None);
 }
 
 #[test]

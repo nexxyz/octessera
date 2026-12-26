@@ -102,8 +102,8 @@ move one option at a time.
   `System > Controls > Aux Prio.` to *Auto*; yours then fill the gaps.
   `System > Controls > Auto Map` switches auto-map off.
 
-A behavior's action, or its *Reset*, stays with the layer you bound it on: bind
-Layer 5's *Reset* and the click resets Layer 5, even while you play Layer 1.
+A behavior's action, or *Restart Layer*, stays with the layer you bound it on: bind
+Layer 5's *Restart Layer* and the click restarts Layer 5, even while you play Layer 1.
 System settings can't be bound; you'll see `That setting can't be assigned.`
 
 ### See every mapping at once

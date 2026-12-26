@@ -30,14 +30,14 @@ fn l5_stars(runner: &NativeRunner) -> usize {
         .count()
 }
 
-/// L5 runs twinkle with no stars; Aux 1 Clk and the Faders tile (7, 7) are bound on L5 to Reset,
-/// S+ on the tile to Clear. L1 is the active layer again afterwards.
+/// L5 runs twinkle with no stars; Aux 1 Clk and the Faders tile (7, 7) are bound on L5 to Restart Layer,
+/// S+ on the tile to Clear Grid. L1 is the active layer again afterwards.
 fn bound_runner() -> NativeRunner {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     select_layer(&mut runner, L5);
     select_behavior(&mut runner, "twinkle");
     runner
-        .execute_menu_action(NativeMenuAction::BehaviorAction("clearStars".into()))
+        .execute_menu_action(NativeMenuAction::BehaviorAction("clearGrid".into()))
         .unwrap();
     runner.rebuild_menu();
     press_key(&mut runner, "aux1.click.behavior.reset");
@@ -56,11 +56,12 @@ fn bound_runner() -> NativeRunner {
     press_key(&mut runner, "play.faders.tile.action.behavior.reset");
     press_key(
         &mut runner,
-        "play.faders.tile.shiftAction.behavior.clearStars",
+        "play.faders.tile.shiftAction.behavior.clearGrid",
     );
     press_key(&mut runner, "play.faders.tile.map");
     grid_tap(&mut runner, 7, 7);
     assert_eq!(toast(&runner), "Assigned");
+    device_input(&mut runner, json!({ "type": "button_a", "pressed": true }));
     select_layer(&mut runner, 0);
     assert_eq!(l5_stars(&runner), 0);
     runner
@@ -76,7 +77,7 @@ fn bound_behavior_clicks_run_on_their_own_layer_whichever_is_active() {
     );
 
     grid_tap(&mut runner, 7, 7);
-    assert_eq!(toast(&runner), "Tile: L5 Reset");
+    assert_eq!(toast(&runner), "Tile: L5 Restart");
     assert!(
         l5_stars(&runner) > 0,
         "the tile reseeds L5 while L1 is active"
@@ -84,7 +85,7 @@ fn bound_behavior_clicks_run_on_their_own_layer_whichever_is_active() {
     assert_eq!(runner.active_layer_index, 0);
 
     held(&mut runner, "button_shift", |runner| grid_tap(runner, 7, 7));
-    assert_eq!(toast(&runner), "S+Tile: L5 Clear");
+    assert_eq!(toast(&runner), "S+Tile: L5 Clear Grid");
     assert_eq!(l5_stars(&runner), 0);
 
     device_input(&mut runner, json!({ "type": "button_a", "pressed": true }));
@@ -92,7 +93,7 @@ fn bound_behavior_clicks_run_on_their_own_layer_whichever_is_active() {
         &mut runner,
         json!({ "type": "encoder_press", "id": "aux1" }),
     );
-    assert_eq!(toast(&runner), "L5 Reset");
+    assert_eq!(toast(&runner), "L5 Restart");
     assert!(l5_stars(&runner) > 0, "Aux 1 reseeds L5 while L1 is active");
 
     let payload = runner.patch_payload().unwrap();
@@ -122,13 +123,13 @@ fn a_bound_click_whose_layer_lost_its_behavior_is_not_active() {
 
     held(&mut runner, "button_fn", |runner| grid_tap(runner, 7, 5));
     grid_tap(&mut runner, 7, 7);
-    assert_eq!(toast(&runner), "Tile: L5 Reset not active");
+    assert_eq!(toast(&runner), "Tile: L5 Restart not active");
     device_input(&mut runner, json!({ "type": "button_a", "pressed": true }));
     device_input(
         &mut runner,
         json!({ "type": "encoder_press", "id": "aux1" }),
     );
-    assert_eq!(toast(&runner), "L5 Reset not active");
+    assert_eq!(toast(&runner), "L5 Restart not active");
     assert_eq!(
         runner.patch_payload().unwrap()["runtimeConfig"]["layers"][L5],
         before
@@ -196,14 +197,14 @@ fn factory_aux_3_clicks_name_their_layer_5_behavior_actions() {
         })
         .collect::<Vec<_>>();
     assert_eq!(rows[1], ("Click".into(), "Reseed Stars".into()));
-    assert_eq!(rows[3], ("S+Click".into(), "Clear".into()));
+    assert_eq!(rows[3], ("S+Click".into(), "Clear Grid".into()));
 }
 
 #[test]
 fn click_pickers_keep_naming_actions_bound_on_another_layer_when_picked_again() {
     let mut runner = bound_runner();
     select_layer(&mut runner, L5);
-    press_key(&mut runner, "shift_aux1.click.behavior.clearStars");
+    press_key(&mut runner, "shift_aux1.click.behavior.clearGrid");
     select_layer(&mut runner, 0);
     runner.rebuild_menu();
     for key in [
@@ -215,12 +216,15 @@ fn click_pickers_keep_naming_actions_bound_on_another_layer_when_picked_again() 
         press_key(&mut runner, key);
     }
     let label = |key| picker_label(&runner.menu.root, key).unwrap();
-    assert_eq!(label("aux1.click.current"), "Click: Reset");
-    assert_eq!(label("shift_aux1.click.current"), "S+Click: Clear");
-    assert_eq!(label("play.faders.tile.action.current"), "Action: Reset");
+    assert_eq!(label("aux1.click.current"), "Click: Restart Layer");
+    assert_eq!(label("shift_aux1.click.current"), "S+Click: Clear Grid");
+    assert_eq!(
+        label("play.faders.tile.action.current"),
+        "Action: Restart Layer"
+    );
     assert_eq!(
         label("play.faders.tile.shiftAction.current"),
-        "S+Action: Clear"
+        "S+Action: Clear Grid"
     );
 }
 
@@ -288,7 +292,7 @@ fn aux_click_pickers_offer_the_active_layers_behavior_actions_after_a_layer_swit
     let rebuilds = runner.menu.rebuild_count;
 
     select_layer(&mut runner, 0);
-    assert!(!row_shown(&runner, "aux1.click.behavior.clearStars"));
+    assert!(!row_shown(&runner, "aux1.click.behavior.reseedStars"));
     press_key(&mut runner, "aux1.click.behavior.spawnRandom");
     assert_eq!(aux1_click(&runner), action_on(0, "spawnRandom"));
 
@@ -300,16 +304,16 @@ fn aux_click_pickers_offer_the_active_layers_behavior_actions_after_a_layer_swit
     select_layer(&mut runner, L5);
     press_key(&mut runner, "aux1.click.behavior.reset");
     assert_eq!(aux1_click(&runner), reset_on(L5));
-    press_key(&mut runner, "shift_aux1.click.behavior.clearStars");
+    press_key(&mut runner, "shift_aux1.click.behavior.clearGrid");
     assert_eq!(
         runner.shift_aux_bindings[0].as_ref().unwrap().press_action,
-        action_on(L5, "clearStars")
+        action_on(L5, "clearGrid")
     );
 
     select_layer(&mut runner, 0);
     let label = |key| picker_label(&runner.menu.root, key).unwrap();
-    assert_eq!(label("aux1.click.current"), "Click: Reset");
-    assert_eq!(label("shift_aux1.click.current"), "S+Click: Clear");
+    assert_eq!(label("aux1.click.current"), "Click: Restart Layer");
+    assert_eq!(label("shift_aux1.click.current"), "S+Click: Clear Grid");
     assert_eq!(runner.menu.rebuild_count, rebuilds);
 }
 
@@ -321,7 +325,7 @@ fn tile_map_action_pickers_offer_the_active_layers_behavior_actions_after_a_laye
     select_layer(&mut runner, 0);
     assert!(!row_shown(
         &runner,
-        "play.faders.tile.action.behavior.clearStars"
+        "play.faders.tile.action.behavior.reseedStars"
     ));
     press_key(&mut runner, "play.faders.tile.action.behavior.spawnRandom");
     assert_eq!(runner.faders.draft.actions[0], action_on(0, "spawnRandom"));
@@ -351,9 +355,9 @@ fn click_pickers_offer_actions_of_a_behavior_picked_on_the_active_layer() {
     assert_eq!(aux1_click(&runner), reset_on(L2));
     press_key(
         &mut runner,
-        "play.faders.tile.shiftAction.behavior.clearStars",
+        "play.faders.tile.shiftAction.behavior.clearGrid",
     );
-    assert_eq!(runner.faders.draft.actions[1], action_on(L2, "clearStars"));
+    assert_eq!(runner.faders.draft.actions[1], action_on(L2, "clearGrid"));
     assert_eq!(runner.menu.rebuild_count, rebuilds);
 }
 
@@ -414,13 +418,17 @@ fn a_cursor_in_a_vanishing_behavior_group_returns_to_its_picker() {
 fn a_behavior_pick_names_click_bindings_it_drops_as_a_full_build_does() {
     let mut runner = bound_runner();
     select_layer(&mut runner, L5);
+    press_key(
+        &mut runner,
+        "play.faders.tile.shiftAction.behavior.reseedStars",
+    );
     select_behavior(&mut runner, "life");
     let labels = |runner: &NativeRunner| {
         ["aux1.click.none", "play.faders.tile.shiftAction.none"]
             .map(|key| picker_label(&runner.menu.root, key).unwrap())
     };
     let refreshed = labels(&runner);
-    assert_eq!(refreshed, ["Click: Reset", "S+Action: assigned"]);
+    assert_eq!(refreshed, ["Click: Restart Layer", "S+Action: assigned"]);
     runner.rebuild_menu();
     assert_eq!(labels(&runner), refreshed);
 }

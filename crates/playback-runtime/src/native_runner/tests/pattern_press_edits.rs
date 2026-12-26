@@ -72,10 +72,10 @@ fn turn_setting(runner: &mut NativeRunner, field: &str) {
     runner.menu.state.editing = false;
 }
 
-/// A Pattern change keeps the pressed edits; a Cycle change, Reset Behavior and a new behavior
-/// pick clear them.
+/// A Pattern change, Restart Layer and Shift + Back keep the pressed edits; a Cycle change and a
+/// new behavior pick clear them.
 #[test]
-fn settings_keep_pattern_edits_and_reset_or_a_new_pick_clears_them() {
+fn settings_and_restarts_keep_pattern_edits_and_a_new_pick_clears_them() {
     let mut runner = groove_runner(true);
     grid_tap(&mut runner, 6, 7);
     let edits = pattern_edits(&runner);
@@ -92,13 +92,17 @@ fn settings_keep_pattern_edits_and_reset_or_a_new_pick_clears_them() {
     );
     assert_eq!(pattern_edits(&runner), Value::Null);
 
+    internal_pulses(&mut runner, 48);
     grid_tap(&mut runner, 6, 7);
-    runner
-        .execute_menu_action(crate::native_menu::NativeMenuAction::ResetBehavior)
-        .unwrap();
-    assert_eq!(pattern_edits(&runner), Value::Null);
+    let edits = pattern_edits(&runner);
+    assert_eq!(edits.as_array().map(Vec::len), Some(1), "{edits}");
+    super::in_place_menu_actions::press_key(&mut runner, "behavior.reset");
+    assert_eq!(pattern_edits(&runner), edits);
+    held(&mut runner, "button_shift", |runner| {
+        device_input(runner, json!({ "type": "button_a", "pressed": true }));
+    });
+    assert_eq!(pattern_edits(&runner), edits);
 
-    grid_tap(&mut runner, 6, 7);
     runner.select_behavior("breaks").unwrap();
     runner.select_behavior("groove").unwrap();
     assert_eq!(pattern_edits(&runner), Value::Null);

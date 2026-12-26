@@ -50,7 +50,7 @@ type you've used in it. Turn a Synth into an FM and back, and your Synth is as
 you left it. Knobs, faders and LFOs you tied to the Synth wait for its return
 too.
 
-To start over, **Defaults** at the end of a type's page resets its settings
+To start over, **Load Defaults** at the end of a type's page resets its settings
 but keeps your samples and stamped tiles. **Slot Actions** has **Clone**, which
 copies the instrument to the first empty slot, and **Reset**, which empties the
 slot. All three ask first.
@@ -313,7 +313,7 @@ there are no separate send levels.
 | Following another sound | `Duck`, `Gate`, `Filter Follow`, `Vocoder` (see [below](#let-one-sound-steer-another)) |
 
 Like the instruments, an effect slot remembers each effect's settings when you
-switch, and every effect ends with **Defaults**. You can fill all twelve slots,
+switch, and every effect ends with **Load Defaults**. You can fill all twelve slots,
 but have a look at the
 [performance table](performance-and-live.md#practical-performance) before you
 ask a Raspberry to run them all.

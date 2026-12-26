@@ -23,7 +23,7 @@ Shape
 │   │   ├── Level (group)                        ← Gain, Vel Sens, Vel Scale, Vel Curve
 │   │   ├── Amp Env (group)                      ← Attack, Decay, Sustain, Release
 │   │   ├── Filter Env (group)                   ← Attack, Decay, Sustain, Release
-│   │   └── Defaults (action)                    ← confirm, then Synth's settings back to their defaults; every type group ends with it
+│   │   └── Load Defaults (action)               ← confirm, then Synth's settings back to their defaults; every type group ends with it
 │   ├── FM (group)                               ← type fm
 │   │   ├── Preset (group)                       ← Init | Soft Keys | Tine EP | Thump Bass | Swell Bass | Reed Lead | Warm Pad | Mallet | Bell | Glass | Clang
 │   │   ├── Tone (group)                         ← Ratio, Fine, Index, Vel to Index, Mod Shape, Mod Mix
@@ -32,7 +32,7 @@ Shape
 │   │   ├── Level (group)                        ← Gain, Vel Sens, Vel Scale, Vel Curve
 │   │   ├── Amp Env (group)
 │   │   ├── Filter Env (group)
-│   │   └── Defaults (action)
+│   │   └── Load Defaults (action)
 │   ├── Plucked (group)                          ← type pluck
 │   │   ├── Preset (group)                       ← Init | Nylon | Steel | Muted | Harp | Koto | Kalimba | Pizz | Pluck Bass | Sitar Buzz | Droplet
 │   │   ├── String (group)                       ← Decay, Brightness, Pick Pos, Pick Depth, Stiffness, Body Amt, Body Freq
@@ -40,7 +40,7 @@ Shape
 │   │   ├── Level (group)                        ← Gain, Vel Sens, Vel Scale, Vel Curve
 │   │   ├── Amp Env (group)
 │   │   ├── Filter Env (group)
-│   │   └── Defaults (action)
+│   │   └── Load Defaults (action)
 │   ├── Drum (group)                             ← type drum
 │   │   ├── Kit (group)                          ← Default | Tight | Heavy | Boom | Lo-Fi | Electro | Brush | Hand Perc | Minimal | Toy Box
 │   │   ├── Voice: [V1: Kick .. V8: Rim]         ← names follow each voice's current Sound
@@ -61,7 +61,7 @@ Shape
 │   │   │   ├── Vel Scale: [0..200] step 5 %     ← default 100; every type has it (`instruments.N.velocityScalePct`)
 │   │   │   └── Vel Curve: [linear | soft | hard] ← default linear, just before Vel Scale (`instruments.N.velocityCurve`)
 │   │   ├── Filter Env (group)                   ← Attack, Decay, Sustain, Release; default A 5 / D 120 / S 70 / R 180
-│   │   └── Defaults (action)                    ← stamped tiles stay
+│   │   └── Load Defaults (action)               ← stamped tiles stay
 │   ├── Sampler (group)                          ← type sampler
 │   │   ├── Kit (group)                          ← SDB Kit | Synth Kit | Dist Kit
 │   │   ├── Sample Slot: [1 | 2 | 3 | 4 | 5 | 6 | 7 | 8]
@@ -90,14 +90,14 @@ Shape
 │   │   │   └── Vel Curve: [linear | soft | hard] ← default linear, just before Vel Scale (`instruments.N.velocityCurve`)
 │   │   ├── Amp Env (group)                      ← default A 0 / D 0 / S 100 / R 5 ms
 │   │   ├── Filter Env (group)                   ← moves Cutoff by Env Amount
-│   │   └── Defaults (action)                    ← loaded samples and stamped tiles stay
+│   │   └── Load Defaults (action)               ← loaded samples and stamped tiles stay
 │   ├── MIDI Inst. (group)                       ← type midi
 │   │   ├── Enabled: [on | off]
 │   │   ├── Channel: [1..16]                     ← default the slot number (I3 on channel 3), factory patch included
 │   │   ├── Velocity: [1..127]                   ← default 100; what Link's base velocity sends; Intensity, X/Y Velocity and Vel Scale/Curve move it
 │   │   ├── Vel Scale: [0..200] step 5 %         ← default 100; the last step of every note this slot sends
 │   │   ├── Vel Curve: [linear | soft | hard]    ← default linear, just before Vel Scale
-│   │   └── Defaults (action)                    ← Enabled and Channel stay
+│   │   └── Load Defaults (action)               ← Enabled and Channel stay
 │   ├── MIDI Drum (group)                        ← type midi_drum
 │   │   ├── Enabled: [on | off]                  ← default off
 │   │   ├── Channel: [1..16]                     ← default 10, the GM drum channel, in every slot; a Clone keeps the source's
@@ -109,7 +109,7 @@ Shape
 │   │   ├── Assign (action)                      ← stamps Note + Pad Vel onto grid tiles
 │   │   ├── Vel Scale: [0..200] step 5 %         ← default 100; the last step of every note this slot sends
 │   │   ├── Vel Curve: [linear | soft | hard]    ← default linear, just before Vel Scale
-│   │   └── Defaults (action)                    ← stamped tiles, Enabled and Channel stay
+│   │   └── Load Defaults (action)               ← stamped tiles, Enabled and Channel stay
 │   ├── Mixer (group)                            ← internal types only (synth, sampler, fm, pluck, drum)
 │   │   ├── Route: [direct | B1 | B2 | B3 | B4]  default direct; stored as fx_bus_n
 │   │   ├── Volume: [0..100]                 default 100
@@ -143,7 +143,7 @@ Shape
 │   │   ├── Slot 1: <Effect> (group)             ← e.g. `Slot 1: Delay`
 │   │   │   ├── Type: [none | tremolo | delay | vibrato | chorus | flanger | filter_lfo | wah | vinyl | eq | compressor | reverb | glitch | auto_pan | duck | gate | filter_follow | vocoder | saturator | distortion | bitcrusher]
 │   │   │   ├── ... params of that Type (see FX parameters); keys `mixer.buses.N.slotK.<type>.<param>`
-│   │   │   └── Defaults (action)                ← confirm, then this effect's settings back to their defaults; not on a `none` slot
+│   │   │   └── Load Defaults (action)           ← confirm, then this effect's settings back to their defaults; not on a `none` slot
 │   │   ├── Slot 2: <Effect> (group)
 │   │   ├── Slot 3: <Effect> (group)
 │   │   ├── Volume: [0..100]
@@ -155,7 +155,7 @@ Shape
     ├── Slot 1..N: <Effect> (group)              ← N = globalFxSlotCount (2)
     │   ├── Type: [none | vinyl | eq | compressor | saturator | distortion | bitcrusher]
     │   ├── ... params of that Type; keys `mixer.master.slots.N.<type>.<param>`
-    │   └── Defaults (action)
+    │   └── Load Defaults (action)
     └── Signal (action)                          ← full-screen picture of the master mix
 ```
 
@@ -619,7 +619,7 @@ Instrument menu rows offered as modulation, XY, and Aux targets:
 - `Vel Curve` and then `Vel Scale` are the last step of every velocity an instrument plays: Link's
   steps, live presses, Arp turns, Delay and Retrig copies, Looper replays, Notes In and Notes Thru
   keys and the pad previews alike, never below 1. Each slot has its own pair, whatever its type: a
-  type change keeps it, Clone copies it, and Reset and the type's Defaults set it back to `100`
+  type change keeps it, Clone copies it, and Reset and the type's Load Defaults set it back to `100`
   and `linear`.
 - Synth, FM, Plucked, Drum, and Sampler use the same route/pan/bus-FX mixer path. MIDI Inst. and
   MIDI Drum emit external MIDI and never pass through audio FX.

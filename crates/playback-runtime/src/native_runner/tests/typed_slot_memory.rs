@@ -95,7 +95,7 @@ fn the_defaults_row_asks_then_resets_only_the_playing_type() {
     assert_eq!(runner.instruments[0].synth_config, fresh.synth_config);
     assert_eq!(runner.instruments[0].fm_config["index"], 12);
     assert!(runner.aux_bindings[0].is_some() && runner.xy.x_binding.is_some());
-    assert_eq!(toast(&runner), Some("Defaults: Synth"));
+    assert_eq!(toast(&runner), Some("Defaults loaded: Synth"));
 }
 
 #[test]
@@ -254,7 +254,7 @@ fn an_fx_defaults_row_resets_only_the_playing_effect() {
         runner.fx_buses[0].slots[0].params,
         fx_default_params("delay")
     );
-    assert_eq!(toast(&runner), Some("Defaults: Delay"));
+    assert_eq!(toast(&runner), Some("Defaults loaded: Delay"));
     switch_fx(&mut runner, "mixer.buses.0.slot1.type", "reverb");
     assert_eq!(runner.fx_buses[0].slots[0].params["mixPct"], 9);
 }
@@ -291,7 +291,7 @@ fn the_play_fx_editor_remembers_each_type_and_saves_the_unused_ones_as_differenc
     loaded.rebuild_menu();
     confirm_key(&mut loaded, "play.fx.typeDefaults");
     assert_eq!(loaded.play_fx_selected.params["releaseMs"], 500);
-    assert_eq!(toast(&loaded), Some("Defaults: Freeze"));
+    assert_eq!(toast(&loaded), Some("Defaults loaded: Freeze"));
 }
 
 const LIFE_INTERVAL: &str = "layers.0.build.life.randomTickInterval";
@@ -357,7 +357,7 @@ fn a_behavior_defaults_row_resets_its_settings_and_keeps_the_world() {
         runner.active_engine().serialized_state().unwrap()["cells"],
         cells
     );
-    assert_eq!(toast(&runner), Some("Defaults: life"));
+    assert_eq!(toast(&runner), Some("Defaults loaded: life"));
 }
 
 #[test]

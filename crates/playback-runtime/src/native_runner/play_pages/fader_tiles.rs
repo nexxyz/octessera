@@ -6,6 +6,7 @@ use super::super::aux_turn_input::BoundEdit;
 use super::super::grid_assign::GridAssign;
 use super::super::led_color::LedColor;
 use super::super::menu_apply::fast::value_changed;
+use super::super::pad_stamp::toggle_stamps;
 use super::super::toast::text::bank_head;
 use super::super::{
     press_action_payload, supported_aux_turn_key, NativeParamBinding, NativeRunner, GRID_HEIGHT,
@@ -228,8 +229,8 @@ impl NativeRunner {
         self.show_toast("Tile Map: press tiles to assign");
     }
 
-    /// Stores the Tile Map on a reserved tile, or clears it with type none, and leaves the
-    /// assignment; other tiles keep it waiting.
+    /// Stamps the Tile Map on the pressed line's reserved tiles; type none, or a second press of
+    /// the same mapping, clears them.
     pub(in crate::native_runner) fn handle_fader_tile_assignment_press(
         &mut self,
         x: usize,
@@ -239,17 +240,25 @@ impl NativeRunner {
             self.show_toast("Not an action column");
             return;
         }
-        self.grid_assign = None;
+        let (tiles, line) = self.stamp_line_tiles(x, y);
+        let first_action_column = self.faders.first_action_column();
         let mapping = self.faders.draft.stamped();
-        self.faders.tiles.retain(|tile| tile.x != x || tile.y != y);
-        let toast = if mapping.kind == FaderTileKind::None {
-            "Cleared"
-        } else {
-            self.faders.tiles.push(NativeFaderTile { x, y, mapping });
-            "Assigned"
-        };
+        let unassigns = mapping.kind == FaderTileKind::None;
+        let stamped = tiles
+            .into_iter()
+            .filter(|(x, _)| *x >= first_action_column)
+            .map(|(x, y)| NativeFaderTile {
+                x,
+                y,
+                mapping: mapping.clone(),
+            })
+            .collect();
+        let cleared = toggle_stamps(&mut self.faders.tiles, stamped, |tile| (tile.x, tile.y));
+        self.faders
+            .tiles
+            .retain(|tile| tile.mapping.kind != FaderTileKind::None);
         self.mark_fast_autosave_dirty();
-        self.show_toast(toast);
+        self.show_stamp_toast(cleared || unassigns, line, None, "Assigned".into());
     }
 
     pub(in crate::native_runner) fn set_fader_tile_action(

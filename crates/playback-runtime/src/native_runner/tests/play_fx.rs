@@ -62,13 +62,52 @@ pub(crate) fn play_fx_same_config_assignment_toggles_tile_clear() {
     let config = literal_play_fx(
         json!({ "fxType": "stutter", "targetKey": "master", "params": { "rateHz": 8 } }),
     );
-    runner.grid_assign = Some(GridAssign::PlayFx(config.clone()));
+    runner.play_fx_selected = config;
     runner.handle_play_fx_assignment_grid_press(1, 2);
     assert_eq!(runner.play_fx_assignments.len(), 1);
 
-    runner.grid_assign = Some(GridAssign::PlayFx(config));
     runner.handle_play_fx_assignment_grid_press(1, 2);
     assert!(runner.play_fx_assignments.is_empty());
+}
+
+#[test]
+fn play_fx_assign_stays_open_stamps_the_fx_shown_and_ends_with_back() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    let fx = |fx_type: &str| {
+        literal_play_fx(json!({ "fxType": fx_type, "targetKey": "master", "params": {} }))
+    };
+    let assigned = |runner: &NativeRunner, fx_type: &str| {
+        let assignments = runner.play_fx_assignments.iter();
+        assignments
+            .filter(|assigned| assigned.config.fx_type == fx_type)
+            .count()
+    };
+    runner.play_fx_selected = fx("stutter");
+    super::in_place_menu_actions::press_key(&mut runner, "play.fx.map");
+    grid_tap(&mut runner, 0, 0);
+    grid_tap(&mut runner, 1, 0);
+    assert_eq!(assigned(&runner, "stutter"), 2);
+    assert!(runner.active_play_fx.is_empty(), "assigning plays nothing");
+
+    runner.play_fx_selected = fx("freeze");
+    held(&mut runner, "button_shift", |runner| {
+        grid_tap(runner, 3, 0);
+        assert_eq!(assigned(runner, "freeze"), 8);
+        grid_tap(runner, 3, 0);
+        assert_eq!(assigned(runner, "freeze"), 0, "the same line again clears");
+        held(runner, "button_fn", |runner| grid_tap(runner, 3, 0));
+    });
+    assert_eq!(assigned(&runner, "freeze"), 8);
+
+    runner.play_fx_selected = fx("none");
+    grid_tap(&mut runner, 3, 1);
+    assert_eq!(assigned(&runner, "freeze"), 7);
+    assert_eq!(assigned(&runner, "none"), 0);
+
+    device_input(&mut runner, json!({ "type": "button_a", "pressed": true }));
+    assert_eq!(runner.grid_assign, None);
+    device_input(&mut runner, json!({ "type": "grid_press", "x": 3, "y": 2 }));
+    assert_eq!(runner.active_play_fx.len(), 1);
 }
 
 #[test]
@@ -205,7 +244,7 @@ pub(crate) fn play_fx_map_to_grid_stores_config_and_payload_round_trips() {
             PlatformAction::PlayFxMap,
         ))
         .unwrap();
-    assert!(matches!(runner.grid_assign, Some(GridAssign::PlayFx(_))));
+    assert!(runner.grid_assign == Some(GridAssign::PlayFx));
     device_input(&mut runner, json!({ "type": "grid_press", "x": 4, "y": 5 }));
     assert_eq!(runner.play_fx_assignments.len(), 1);
     assert_eq!(runner.play_fx_assignments[0].config.fx_type, "pitch_shift");

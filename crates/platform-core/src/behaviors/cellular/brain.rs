@@ -2,7 +2,7 @@ use crate::behavior::{
     BehaviorActionInput, BehaviorConfigItem, BehaviorContext, BehaviorRenderModel, DeviceInput,
     TileTriggerType,
 };
-use crate::behaviors::native_impl::config_items::{action_item, number_item};
+use crate::behaviors::native_impl::config_items::{action_item, clear_grid_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::{trigger_types_from_tiles, TILE_COUNT};
 use crate::behaviors::native_impl::state_codec::{
     number_field, present_array_items, restore_trigger_values,
@@ -157,7 +157,15 @@ impl BehaviorWorld for BrainState {
             number_item("spawnStep", "Step", 0, 63, 1),
             number_item("randomSeedCells", "Count", 0, 20, 1),
             action_item("seedRandom", "Seed Random"),
+            clear_grid_item(),
         ]
+    }
+
+    fn clear_grid(state: &mut Self) {
+        let previous = state.cells.iter().map(|cell| *cell == 1);
+        let previous = previous.collect::<Vec<_>>();
+        state.cells.fill(0);
+        state.trigger_types = trigger_types_from_tiles(&previous, &[false; TILE_COUNT]);
     }
 
     fn reset_transport_phase(state: &mut Self) {

@@ -212,6 +212,6 @@ pub(crate) fn reset_behavior_action_shows_feedback() {
 
     assert_eq!(
         runner.display.toast.as_ref().unwrap().message,
-        "L1: Behavior reset"
+        "L1: Restarted"
     );
 }

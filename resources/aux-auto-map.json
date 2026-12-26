@@ -33,7 +33,7 @@
     "twinkle": [
       { "turn": { "row": "density", "label": "Density" } },
       { "click": { "action": "reseedStars", "label": "Reseed" } },
-      { "click": { "action": "clearStars", "label": "Clear" } }
+      { "click": { "action": "clearGrid", "label": "Clear" } }
     ],
     "keys": [
       { "turn": { "row": "quantize", "label": "Quantize" } }

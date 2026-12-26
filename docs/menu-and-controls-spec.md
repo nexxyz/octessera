@@ -46,7 +46,7 @@ Data sources the spec relies on:
 |---|---|---|
 | Shift + Space | Stop | Internal sync: stop/reset, silence the internal audio and end every held note, fingers' and keyboard keys' too ([Transport](#transport)). |
 | Shift + Space (external sync) | Resync arm | Arms a one-shot resync at the next 96-PPQN (one-bar) boundary. Playback and the grid continue; at the boundary the transport origins reset to zero and the arm clears. Armed while a downbeat is still to come, after Play from Stopped, an accepted MIDI Start, or a Continue from Stopped, it lands on that downbeat, which is the next boundary. |
-| Shift + Back | Clear active layer | Re-initializes the active layer's behavior state. |
+| Shift + Back | Restart layer | Does what the layer's Build `Restart Layer` does: its world starts over with the settings the menu shows, and what the player made stays (see [build.md](menu-tree/build.md)). Nothing happens on a layer without a behavior. |
 | Shift + Fn | Combined modifier | Acts as its own logical button. Fn and Shift functions are inactive while both physical buttons are held. |
 | Combined modifier + Main press | Context help | Opens help for the highlighted menu entry. |
 | Fn + Main press | Aux mappings modal | Opens the scrollable mappings modal from anywhere, stopped or playing. Holding Fn alone does not open it. |
@@ -83,7 +83,7 @@ map, so they work on any layout.
 | Shift + Space | Shift+Space | Stop/reset, cutting every sound; under external sync, arms the next 96-PPQN boundary instead |
 | Fn + Space | Ctrl+Space | Reset stop, cutting every sound |
 | Shift + Fn + Space | Shift+Ctrl+Space | Reserved no-op |
-| Shift + Back | Shift+Backspace / Shift+Esc | Clear grid (re-initialize behavior) |
+| Shift + Back | Shift+Backspace / Shift+Esc | Restart Layer |
 | Grid tile | 32 grid keys, Left Alt for the top half | Press and release a tile, like the NeoTrellis |
 | Aux encoder 1-3 turn | `1`/`3`, `Q`/`E`, `A`/`D` | Adjust a numeric target in normal steps; enum/bool targets keep ordinary discrete turns. Aux encoders 1-3 are PCB `SW2`-`SW4` and use the native GPIO event path on both boards |
 | Aux encoder 1-3 press | `2`, `W`, `S` | Trigger the bound press mapping. On both boards the aux 2 (`SW3`) switch line is the UART TX pin, which the image keeps free by disabling the UART; an unclaimable encoder line shows `HARDWARE FAULT` / `Encoders` on both boards |
@@ -378,7 +378,7 @@ Aux mappings modal:
   from streams of its own, so neither another layer nor which layer is selected changes what a
   layer rolls. An unseeded layer's streams start from fresh OS randomness when the runtime starts,
   on every transport reset and patch load, when its Seeded switch turns off, and whenever its world
-  is built again (Reset, a behavior change, or a setting that restarts the world). Hash-style
+  is built again (Restart Layer, a behavior change, or a setting that restarts the world). Hash-style
   choices follow that stream too, so a world drawn only from per-tile hashes (Cracks, Coral, Maze
   Growth and the like) also starts differently each time. Rhythm, Musical and weave patterns on
   an unseeded layer follow only their own `Pattern` menu row.
@@ -392,7 +392,7 @@ Aux mappings modal:
   resync), on patch load, and when Seed or the layer's Seeded switch changes. The same starting
   world, inputs, and timing then replay the same result on every platform.
 - Restarting a stream never resets an evolved grid, so an exact replay starts from the same world
-  (a loaded patch with saved grid state, or Reset).
+  (a loaded patch with saved grid state, or Restart Layer).
 - Instrument and FX audio-rate noise is never seeded.
 
 ## Menu Structure
@@ -404,7 +404,7 @@ Aux mappings modal:
   Shape lists the instruments `I1`..`I8`, then `FX Buses` and `Global FX`.
 - Build lists the layers `L1`..`L8`, then `Seed`. Every layer's group holds its behavior selector
   and parameters; only the active layer's group also holds its actions (for example
-  `Seed Random`, and `Reset`). A Fn + tile layer switch moves the actions to the new layer's group
+  `Seed Random`, and `Restart Layer`). A Fn + tile layer switch moves the actions to the new layer's group
   at once, also while the menu is open in Build, so every menu row acts on the layer it is listed under.
   The cursor stays on its menu row; on an action the switch takes away, it moves to `Beh.`. Entering a
   layer's group makes that layer active.
@@ -470,12 +470,12 @@ an instrument's Type, each FX bus and Global FX slot's effect, and the Play FX e
   type the slot is not using stays saved and does nothing, and works again when the type comes
   back. A switch that leaves bindings like that toasts `2 bindings not active` (`1 binding not
   active`), after its own toast when it has one (`Loaded I1 fm Bell. 1 binding not active`).
-- The last menu row of the type's page, `Defaults`, asks first, then puts the current type's settings
-  back to their defaults and toasts `Defaults: Synth` (`Defaults: Delay`). It resets settings, never content
+- The last menu row of the type's page, `Load Defaults`, asks first, then puts the current type's settings
+  back to their defaults and toasts `Defaults loaded: Synth` (`Defaults loaded: Delay`). It resets settings, never content
   or routing: loaded samples and stamped tiles stay (the instrument's own `Reset` clears those), a
   MIDI Inst.'s or MIDI Drum's `Enabled` and `Channel` stay, and so do the other types' settings
-  and every binding. A behavior's Defaults changes only the settings that differ from their
-  defaults, so its world keeps going (the layer's `Reset` starts it over) unless one of those
+  and every binding. A behavior's Load Defaults changes only the settings that differ from their
+  defaults, so its world keeps going (the layer's `Restart Layer` starts it over) unless one of those
   needs a fresh world. The confirmation says what stays, or that the world restarts (`I2 Sampler
   settings to defaults? Samples and stamps stay.`, `I5 MIDI Inst. settings to defaults? Enabled
   and Channel stay.`, `L1 life settings to defaults? The world stays.`, `... The world
@@ -971,11 +971,11 @@ behavior primary red), so a mute never reads as a section color.
   saved binding kept only the key or an old label; the name is the one its Aux toast gives, and a
   long `Current` menu row clips and scrolls like the picker menu row's value. A `Click`/`S+Click`
   picker shows the bound action's name (`Click: Assign FX`): its own entry's label, else the label of
-  the menu row that runs it (for a behavior action or Reset, its Build menu row on the layer it is
-  bound to, so `Click: Reset` whichever layer is active), and updates in place when a click binding
+  the menu row that runs it (for a behavior action or Restart Layer, its Build menu row on the layer it is
+  bound to, so `Click: Restart Layer` whichever layer is active), and updates in place when a click binding
   changes.
 - The `Behavior` group of a `Click`/`S+Click` and Tile Map `Action`/`S+Action` picker lists the
-  active layer's actions and its `Reset`, each bound on that layer, and follows a Fn + tile layer switch or a behavior pick. A cursor on a
+  active layer's actions and its `Restart Layer`, each bound on that layer, and follows a Fn + tile layer switch or a behavior pick. A cursor on a
   `Behavior` menu row the new list drops returns to the picker's menu row. Anything else, a group or an open
   group included, stays selected when the `Behavior` group or the `Current` menu row comes or goes above
   it.
@@ -1281,7 +1281,7 @@ behavior primary red), so a mute never reads as a section color.
   mappings suppress the hint. An open Play page suppresses the Shift hint: its assign half, the
   param-mod lanes, is off there, and Shift + grid presses take the page's own meaning (Mix's bus
   view, the Shift fader bank, a step down). Shift + Aux turns and clicks still use the Shift bank
-  and Shift + Back still clears the layer on a Play page.
+  and Shift + Back still restarts the layer on a Play page.
 
 ### OLED animations
 
@@ -1646,9 +1646,9 @@ is one of the keys under test.
   target name of its own.
   A turn toast too wide for the OLED takes the footer hints' short form, and one that still does
   not fit shows its end, the value, at once (see Toasts); a click
-  shows its action, `Assign FX`, `L5 Reset`, a slot-bound action with its slot (`I2 S1 Assign`,
+  shows its action, `Assign FX`, `L5 Restart`, a slot-bound action with its slot (`I2 S1 Assign`,
   `I3 V2 Assign`, `I1 Clone`), or `L1 Spawn` for an auto-mapped behavior action on the active
-  layer, unless the action shows its own toast (`L1: Behavior reset`) or opens its confirmation
+  layer, unless the action shows its own toast (`L1: Restarted`) or opens its confirmation
   (`Confirm Clone`). The Shift bank toasts the same way.
 - Compact control labels: `Trn-1`, `Clk-1`, `S+Trn-1`, `S+Clk-1`. Toasts with no target keep
   them to fit the toast width; the mappings popup shows the encoder's cap icon beside `Trn` and
@@ -1700,18 +1700,22 @@ is one of the keys under test.
 - A Sampler shows only the selected slot's `Start` and `Loop`, but a binding to another slot's
   is not stale either: its turn moves that slot and goes live as a menu edit does, and its toast
   names the slot (`I1 S3 Start`), as the pickers do (`S3 Start`).
-- Press bindings store the behavior action key, or `reset_behavior` for the layer's Build `Reset`,
+- Press bindings store the behavior action key, or `reset_behavior` for the layer's Build `Restart Layer`,
   and the layer it was bound on (`layer`, 0-based and required, in the saved `pressAction`; a
   binding to a Build menu row always takes that menu row's layer). A press runs that layer's action whichever
-  layer is active, so a tile bound to L5 Reset resets L5 while L1 is selected; its toast names the
-  layer (`L5 Reset`). Only when that layer's behavior no longer has the action (for Reset: the layer
-  has no behavior) is it `L5 Reset not active`; changing the behavior does not move the binding to
+  layer is active, so a tile bound to L5 Restart restarts L5 while L1 is selected; its toast names the
+  layer (`L5 Restart`). Only when that layer's behavior does not offer the action now (for Restart Layer: the layer
+  has no behavior) is it `L5 Restart not active`; changing the behavior does not move the binding to
   another action. Auto-mapped clicks keep acting on the active layer, and their toast names it.
   A patch saved before 0.9.6 loads a click bound to Predator Prey's, Boids', Orbit's, Lava Lamp's,
-  Maze Growth's or Rivers' own reset action (dropped as the Build `Reset` does the
-  same) unbound, since a `Reset` wipes more (Sequencer pages, a Looper recording), and a `Reset`
+  Maze Growth's or Rivers' own reset action (dropped as the Build `Restart Layer` does the
+  same) unbound, and a `reset_behavior`
   saved without a layer as the saved active layer's. A Sample Assign press whose
-  instrument is no longer a Sampler is also `not active`.
+  instrument is no longer a Sampler is also `not active`. A click saved on Twinkle's, Ink's or
+  Reaction Diffusion's own clear action (`clearStars`, `clearInk`, `clearChemicals`) loads as `clearGrid`.
+- A behavior action that asks first (the Sequencer's `Clear All Pages`) opens its confirmation from its
+  Build menu row, a bound click and a Faders tile alike; Confirm runs it on the layer it was pressed
+  for, whichever is active then.
 - Scope prefixes are 1-indexed: `B<N>` bus, `I<N>` instrument, `L<N>` layer. Behavior config uses
   the active layer scope.
 
@@ -1858,10 +1862,10 @@ is one of the keys under test.
   backup restore ([system.md](menu-tree/system.md#live-device-settings)).
 - Reboot and Shutdown refuse alike: `Still saving. Try again in a few seconds.` while a System write or
   follow-up is pending, `Save or apply System settings first` while System is dirty, `Still saving your
-  patch...` / `Still saving the preset...` while those writes run. Only Reboot also refuses
-  (`Save the patch first`) for an unsaved patch with Auto Save off; Shutdown proceeds and keeps it in
-  the recovery copy. On the desktop simulator Reboot relaunches the app and
-  Shutdown quits it. An allowed Shutdown keeps Patch-only recovery. A `Save Default` or preset save
+  patch...` / `Still saving the preset...` while those writes run. An unsaved patch stops neither: the
+  confirmation says `You have unsaved changes. They are kept in System > Maintenance > Saved Copies >
+  Recovery Copy.`, where the recovery save puts them. On the desktop simulator Reboot relaunches the app and
+  Shutdown quits it. An allowed Reboot or Shutdown keeps Patch-only recovery. A `Save Default` or preset save
   started while another patch or preset write is still running is refused with the same toast.
 - `Auto Save` and `Backups` under `System > Saves` govern the default patch in
   `default.patch.json`. Auto Save is off by default. When on, eligible musical edits emit deferred
@@ -2423,8 +2427,8 @@ Keys (instruments in either Note Mode):
   ends the tiles' keys like a note-off, so only live and Notes In keys arpeggiate through it: a
   pool held through Pause plays its next turn when it was due rather than at once, and after
   Resume a Speed after its last paused turn, Synced on its grid's next step at or after that. Keys joining or leaving keep the pattern's place, a joining key playing in the current pass when its place is still ahead, else in the next pass (on Up, Down, Bounce and Octave Spread ahead of the note played last in the pattern's direction, even when that note's key has left since, that note pressed again not being ahead of itself, and on Bounce once it played its top only on the way down; after a Mode or Octaves change, until the next turn, and on Outside In, Rotating and Random when its place in the new pattern comes after the note due next or right before it with only other new keys between; on Strum, which plays keys in the order they went down, always; a pass that just played its last note takes a joining key the same way, so a key that sorts past the note played follows it at once and one behind it waits for the next pass, which starts from the beginning); an empty
-  pool starts it again. A key that no Off reaches stays in the pool until Stop, a drain, a patch load, Reset
-  Behavior of its layer or a Reset of its instrument, as a held note that no Off reaches sounds
+  pool starts it again. A key that no Off reaches stays in the pool until Stop, a drain, a patch load, Restart
+  Layer of its layer or a Reset of its instrument, as a held note that no Off reaches sounds
   on; stamping a tile with another pad takes that tile's keys on the old pad out. An edit
   that does not drain the layer plays from the next turn: see
   [Link > Arp](menu-tree/link.md#arp).

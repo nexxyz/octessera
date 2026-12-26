@@ -26,11 +26,23 @@ pub(crate) fn build_layer_rows_put_auto_label_and_name_after_the_behavior_rows()
     for (behavior_id, tail) in [
         (
             "life",
-            &["Seeded", "Auto Label", "Name", "Reset", "Defaults"][..],
+            &[
+                "Seeded",
+                "Auto Label",
+                "Name",
+                "Restart Layer",
+                "Load Defaults",
+            ][..],
         ),
         (
             "brain",
-            &["Seeded", "Auto Label", "Name", "Reset", "Defaults"][..],
+            &[
+                "Seeded",
+                "Auto Label",
+                "Name",
+                "Restart Layer",
+                "Load Defaults",
+            ][..],
         ),
         ("none", &["Auto Label", "Name"][..]),
     ] {

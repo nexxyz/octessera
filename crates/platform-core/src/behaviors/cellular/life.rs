@@ -1,7 +1,8 @@
 use crate::behavior::{
-    BehaviorActionInput, BehaviorConfigItem, BehaviorConfigItemType, BehaviorContext,
-    BehaviorRenderModel, DeviceInput, TileTriggerType,
+    BehaviorActionInput, BehaviorConfigItem, BehaviorContext, BehaviorRenderModel, DeviceInput,
+    TileTriggerType,
 };
+use crate::behaviors::native_impl::config_items::{action_item, clear_grid_item, number_item};
 use crate::behaviors::native_impl::state_codec::{
     number_field, present_array_items, restore_trigger_values,
 };
@@ -174,67 +175,20 @@ impl BehaviorWorld for LifeState {
 
     fn config_menu() -> Vec<BehaviorConfigItem> {
         vec![
-            BehaviorConfigItem {
-                key: "randomTickInterval".into(),
-                label: "Interval".into(),
-                item_type: BehaviorConfigItemType::Number,
-                min: Some(0),
-                max: Some(20),
-                step: Some(1),
-                options: None,
-                shown_while: None,
-            },
-            BehaviorConfigItem {
-                key: "spawnStep".into(),
-                label: "Step".into(),
-                item_type: BehaviorConfigItemType::Number,
-                min: Some(0),
-                max: Some(63),
-                step: Some(1),
-                options: None,
-                shown_while: None,
-            },
-            BehaviorConfigItem {
-                key: "randomCellsPerTick".into(),
-                label: "Count".into(),
-                item_type: BehaviorConfigItemType::Number,
-                min: Some(0),
-                max: Some(20),
-                step: Some(1),
-                options: None,
-                shown_while: None,
-            },
-            BehaviorConfigItem {
-                key: "gliderSpawnInterval".into(),
-                label: "Glider Interval".into(),
-                item_type: BehaviorConfigItemType::Number,
-                min: Some(0),
-                max: Some(20),
-                step: Some(1),
-                options: None,
-                shown_while: None,
-            },
-            BehaviorConfigItem {
-                key: "spawnRandom".into(),
-                label: "Seed Random".into(),
-                item_type: BehaviorConfigItemType::Action,
-                min: None,
-                max: None,
-                step: None,
-                options: None,
-                shown_while: None,
-            },
-            BehaviorConfigItem {
-                key: "spawnGlider".into(),
-                label: "Add Glider".into(),
-                item_type: BehaviorConfigItemType::Action,
-                min: None,
-                max: None,
-                step: None,
-                options: None,
-                shown_while: None,
-            },
+            number_item("randomTickInterval", "Interval", 0, 20, 1),
+            number_item("spawnStep", "Step", 0, 63, 1),
+            number_item("randomCellsPerTick", "Count", 0, 20, 1),
+            number_item("gliderSpawnInterval", "Glider Interval", 0, 20, 1),
+            action_item("spawnRandom", "Seed Random"),
+            action_item("spawnGlider", "Add Glider"),
+            clear_grid_item(),
         ]
+    }
+
+    fn clear_grid(state: &mut Self) {
+        let previous = state.cells.clone();
+        state.cells.fill(false);
+        state.trigger_types = trigger_types_from_tiles(&previous, &state.cells);
     }
 
     fn restore(data: Value) -> Result<LifeState, String> {

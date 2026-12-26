@@ -60,6 +60,19 @@ impl NativeRunner {
         layer.engine.state().action_answer(action_type)
     }
 
+    /// The label of `action_type` on `layer_index` and the question it asks before it runs, for an
+    /// action that asks one.
+    pub(in crate::native_runner) fn behavior_action_question(
+        &self,
+        layer_index: usize,
+        action_type: &str,
+    ) -> Option<(String, &'static str)> {
+        let engine = &self.layers.get(layer_index)?.engine;
+        let rows = engine.behavior().config_menu(engine.state()).ok()??;
+        let row = rows.into_iter().find(|row| row.key == action_type)?;
+        Some((row.label, row.asks_first?))
+    }
+
     /// The behavior id of `layer_index`, active or not.
     pub(in crate::native_runner) fn layer_behavior_id(&self, layer_index: usize) -> &str {
         if layer_index == self.active_layer_index {

@@ -35,7 +35,7 @@ fn complete_system_save(runner: &mut NativeRunner, messages: &[RunnerMessage], i
 
 fn assert_reboot_allowed(runner: &mut NativeRunner) {
     assert_eq!(runner.pending.system_persistence.dirty_revision, None);
-    assert_eq!(runner.reboot_blocked_by_pending_saves(), None);
+    assert_eq!(runner.power_blocked_by_pending_saves(), None);
     assert!(runner.menu.focus_item_key("system.reboot"));
     let _ = device_input(runner, json!({ "type": "encoder_press", "id": "main" }));
     let _ = device_input(

@@ -38,11 +38,13 @@ fn set_tile_type(runner: &mut NativeRunner, tile_type: &str) {
         .unwrap();
 }
 
-/// Presses Assign in the Tile Map, then the tile.
+/// Presses Assign in the Tile Map, then the tile, then Back.
 fn map_tile(runner: &mut NativeRunner, x: usize, y: usize) {
     press_key(runner, "play.faders.tile.map");
     assert_eq!(toast(runner), "Tile Map: press tiles to assign");
     grid_tap(runner, x, y);
+    back(runner);
+    assert_eq!(runner.grid_assign, None);
 }
 
 fn led(runner: &mut NativeRunner, x: usize, y: usize) -> LedColor {
@@ -126,15 +128,50 @@ fn map_to_grid_stores_clears_and_back_leaves_unchanged() {
 }
 
 #[test]
+fn tile_map_assign_stays_open_and_stamps_grid_rows_and_columns_of_action_columns_only() {
+    let mut runner = tiles_runner();
+    press_key(&mut runner, "play.faders.tile.map");
+    grid_tap(&mut runner, 6, 6);
+    grid_tap(&mut runner, 7, 6);
+    assert_eq!(runner.faders.tiles.len(), 4);
+    grid_tap(&mut runner, 7, 6);
+    assert_eq!(toast(&runner), "Cleared");
+    assert_eq!(runner.faders.tiles.len(), 3);
+
+    set_tile_type(&mut runner, "none");
+    grid_tap(&mut runner, 6, 6);
+    assert_eq!(toast(&runner), "Cleared", "the Type as it is at the press");
+    set_tile_type(&mut runner, "param");
+
+    held(&mut runner, "button_shift", |runner| {
+        grid_tap(runner, 6, 5);
+        assert_eq!(toast(runner), "row Assigned");
+    });
+    let placed = |runner: &NativeRunner, y: usize| {
+        let on_line = runner.faders.tiles.iter().filter(|tile| tile.y == y);
+        on_line.map(|tile| tile.x).collect::<Vec<_>>()
+    };
+    assert_eq!(placed(&runner, 5), [6, 7]);
+    held(&mut runner, "button_shift", |runner| {
+        held(runner, "button_fn", |runner| grid_tap(runner, 7, 0));
+    });
+    let column = runner.faders.tiles.iter().filter(|tile| tile.x == 7);
+    assert_eq!(column.count(), 8);
+    assert_eq!(runner.grid_assign, Some(GridAssign::FaderTiles));
+    back(&mut runner);
+    assert_eq!(runner.grid_assign, None);
+}
+
+#[test]
 fn an_action_tile_runs_its_action_and_shift_runs_the_second_one() {
     let mut runner = tiles_runner();
     grid_tap(&mut runner, 6, 0);
-    assert_eq!(toast(&runner), "Tile: L1 Reset");
+    assert_eq!(toast(&runner), "Tile: L1 Restart");
 
     held(&mut runner, "button_shift", |runner| grid_tap(runner, 6, 0));
     assert_eq!(toast(&runner), "FX None: press tiles to assign");
     assert!(
-        matches!(runner.grid_assign, Some(GridAssign::PlayFx(_))),
+        runner.grid_assign == Some(GridAssign::PlayFx),
         "Assign FX waits for a tile"
     );
 }

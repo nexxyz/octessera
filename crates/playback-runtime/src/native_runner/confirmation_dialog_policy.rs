@@ -17,9 +17,22 @@ impl NativeRunner {
             NativeMenuAction::TypeDefaults(slot) => {
                 let (head, label, content) = self.typed_slot_names(*slot)?;
                 Some((
-                    "Confirm Defaults",
+                    "Load Defaults",
                     format!("{head} {label} settings to defaults?{content}"),
                 ))
+            }
+            NativeMenuAction::BehaviorAction(_) | NativeMenuAction::LayerBehaviorAction { .. } => {
+                let (layer, action_type) = self.behavior_click(action)?;
+                let (label, question) = self.behavior_action_question(layer, &action_type)?;
+                return Some(NativeConfirmDialog {
+                    title: label,
+                    lines: wrap_help_text(question),
+                    options: vec!["Cancel".into(), "Confirm".into()],
+                    cursor: 0,
+                    action: self.bound_click_action(action.clone()),
+                    cancel_toast: Some("Canceled".into()),
+                    confirm_before_execute: false,
+                });
             }
             _ => None,
         };
@@ -67,10 +80,14 @@ impl NativeRunner {
                     "Confirm Off",
                     "CPU Guard off: a heavy patch can overload the audio. Turn it off?".into(),
                 ),
-                PlatformAction::SystemReboot => ("Confirm Reboot", "Reboot Octessera?".into()),
-                PlatformAction::SystemShutdown => {
-                    ("Confirm Shutdown", "Shut down Octessera?".into())
-                }
+                PlatformAction::SystemReboot => (
+                    "Confirm Reboot",
+                    format!("Reboot Octessera?{}", self.power_consequence()),
+                ),
+                PlatformAction::SystemShutdown => (
+                    "Confirm Shutdown",
+                    format!("Shut down Octessera?{}", self.power_consequence()),
+                ),
                 PlatformAction::UsbSdTransferStart => (
                     "Confirm SD2 Transfer",
                     "Playback stops while your computer has SD2. Turn USB Audio and USB MIDI off first.".into(),
@@ -148,6 +165,15 @@ impl NativeRunner {
             cancel_toast: Some("Canceled".into()),
             confirm_before_execute: false,
         })
+    }
+
+    /// Where the recovery save that Reboot and Shutdown run keeps an unsaved patch.
+    fn power_consequence(&self) -> &'static str {
+        if self.config_dirty {
+            " You have unsaved changes. They are kept in System > Maintenance > Saved Copies > Recovery Copy."
+        } else {
+            ""
+        }
     }
 
     fn load_consequence(&self) -> &'static str {

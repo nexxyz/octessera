@@ -112,7 +112,8 @@ nudges a setting up a step:
 2. In `Play > Faders > Tile Map`, pick a **Type**: `action` runs one of the
    actions an Aux click can run, `param` moves a setting up one step per press
    (*Shift* + press: down).
-3. Pick the action or target, choose **Assign** and press the tile.
+3. Pick the action or target, choose **Assign** and press as many tiles as you
+   like. *Back* when you're done.
 
 Action tiles glow white, `param` tiles yellow. To clear a tile, assign Type
 `none` to it.
@@ -187,10 +188,12 @@ over. The shipped patch has a set ready to try. To add your own:
 1. In `Play > FX`, choose an **FX Type** and adjust its settings.
 2. Choose an **Insert**, the part it works on: `master` for the whole mix, one
    of the FX buses, or a single instrument.
-3. Choose **Assign** and press a tile. The tile remembers all of it, whatever
-   you change in the menu afterwards.
+3. Choose **Assign** and press a tile, or several. Each one remembers all of it,
+   whatever you change in the menu afterwards.
+4. Press *Back* when you're done. Now the tiles play.
 
-To clear a tile, assign FX Type `none` to it.
+To clear a tile, press it again while you're still assigning the same effect, or
+assign FX Type `none` to it.
 
 | FX Type | What happens while you hold it |
 |---|---|
@@ -227,7 +230,7 @@ you a fixed speed or time.
 A knob or fader bound to the `Hz` or `ms` setting does nothing while the mode is
 on `note`.
 
-**Defaults**, after an effect's own settings, puts the current type back to
+**Load Defaults**, after an effect's own settings, puts the current type back to
 stock. Your assigned tiles stay as they are.
 
 ## Playing from the performance view

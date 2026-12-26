@@ -4,7 +4,7 @@ use crate::native_runner::InstrumentType;
 use super::grid_assign::GridAssign;
 use super::led_color::LedColor;
 use super::pad::Pad;
-use super::pad_stamp::toggle_pad_stamps;
+use super::pad_stamp::toggle_stamps;
 use super::{MidiDrumDto, NativeInstrumentSlot, NativeRunner, Value};
 use crate::native_menu::{
     NativeMenuMidiDrum, MIDI_DRUM_CHANNELS, MIDI_DRUM_NOTES, MIDI_DRUM_VELOCITIES,
@@ -232,7 +232,7 @@ impl NativeRunner {
         };
         let settings = drum.settings;
         let stamped = pads.iter().map(|pad| drum.stamp_on(*pad)).collect();
-        let clear = toggle_pad_stamps(&mut drum.assignments, stamped, |assigned| assigned.pad);
+        let clear = toggle_stamps(&mut drum.assignments, stamped, |assigned| assigned.pad);
         self.show_stamp_toast(
             clear,
             line,

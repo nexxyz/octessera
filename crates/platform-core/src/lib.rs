@@ -16,8 +16,8 @@ mod wire_name_enum;
 
 pub use behavior::{
     ActionAnswer, BehaviorActionInput, BehaviorConfigItem, BehaviorConfigItemType, BehaviorContext,
-    BehaviorRenderModel, BehaviorRenderPalette, DeviceInput, GridInteraction, StepPhase,
-    TileTriggerType, DEFAULT_TILE_INTENSITY,
+    BehaviorRenderModel, BehaviorRenderPalette, DeviceInput, GridInteraction, ShownWhile,
+    StepPhase, TileTriggerType, DEFAULT_TILE_INTENSITY,
 };
 pub use behavior_random::{
     entropy_seed, stream_seed, RandomSeed, RANDOM_DOMAIN_BUILD, RANDOM_DOMAIN_LINK,

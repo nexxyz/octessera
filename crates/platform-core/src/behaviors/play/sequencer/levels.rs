@@ -2,7 +2,7 @@
 //! value, so moving a level row moves every tile at that level. The Levels row picks whether
 //! the levels play (Low/Med/High) or every lit tile plays the Intensity row (On/Off); either way
 //! the tiles keep the level they name and the rows their values.
-use crate::behavior::BehaviorConfigItem;
+use crate::behavior::{BehaviorConfigItem, ShownWhile};
 use crate::behaviors::native_impl::config_items::{enum_item, number_item};
 use crate::behaviors::native_impl::state_codec::{number_field, text_field};
 use crate::palette;
@@ -61,7 +61,10 @@ impl LevelRows {
 
     pub fn config_items() -> Vec<BehaviorConfigItem> {
         let row_in = |mode, key, label| BehaviorConfigItem {
-            shown_while: Some(("levelMode", mode)),
+            shown_while: Some(ShownWhile::Picked {
+                field: "levelMode",
+                option: mode,
+            }),
             ..number_item(key, label, 0, 127, 1)
         };
         vec![

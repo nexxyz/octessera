@@ -133,7 +133,7 @@ fn fn_main_opens_scrollable_aux_mapping_popup_and_aux_inputs_are_ignored() {
     assert_mapping_entry(popup, (1, true), "Trn", "I1 Key");
     assert_mapping_entry(popup, (2, true), "Trn", "I1 Flt Type: ");
     assert_mapping_entry(popup, (3, true), "Trn", &bpm);
-    assert_mapping_entry(popup, (3, true), "Clk", "L1 Reset");
+    assert_mapping_entry(popup, (3, true), "Clk", "L1 Restart");
     assert_eq!(popup.caps.iter().flatten().count(), 6);
     assert!(popup
         .lines

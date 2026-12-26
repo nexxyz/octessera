@@ -63,7 +63,7 @@ fn drum_type_hides_note_mode_and_lists_drum_rows() {
             "Filter",
             "Level",
             "Filter Env",
-            "Defaults"
+            "Load Defaults"
         ]
     );
     assert_eq!(

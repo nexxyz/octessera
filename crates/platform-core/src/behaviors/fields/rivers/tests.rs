@@ -14,7 +14,8 @@ fn menu_serialize_restore_quiet() {
     assert_eq!(menu[2].key, "erosionPct");
     assert_eq!(menu[3].key, "evaporationPct");
     assert_eq!(menu[4].key, "rainBurst");
-    assert_eq!(menu.len(), 5);
+    assert_eq!(menu[5].key, "clearGrid");
+    assert_eq!(menu.len(), 6);
     let state =
         RiversState::init(json!({"height":[300],"water":[40],"sediment":[9],"rainPct":200}))
             .unwrap();

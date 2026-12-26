@@ -1,3 +1,4 @@
+use super::native_impl::config_items::CLEAR_GRID;
 use super::pattern_music::{
     self, pattern_config_menu, pattern_init, pattern_on_input, pattern_on_tick,
     pattern_render_model, pattern_restore, pattern_save,
@@ -91,7 +92,7 @@ macro_rules! native_behaviors {
             fn on_input(self, input: DeviceInput, context: &mut BehaviorContext) -> Self {
                 match self {
                     $(Self::$world(state) => {
-                        Self::$world(<$state>::on_input(state, input, context))
+                        Self::$world(world_input(state, input, context))
                     })*
                     Self::Pattern(state) => Self::Pattern(pattern_on_input(state, input, context)),
                 }
@@ -224,6 +225,20 @@ native_behaviors! {
         Contour("contour", "contour", "musical"),
         Cadence("cadence", "cadence", "musical"),
         Phrase("phrase", "phrase", "musical"),
+    }
+}
+
+fn world_input<W: BehaviorWorld>(
+    mut state: W,
+    input: DeviceInput,
+    context: &mut BehaviorContext,
+) -> W {
+    match input {
+        DeviceInput::BehaviorAction(action) if action.action_type == CLEAR_GRID => {
+            W::clear_grid(&mut state);
+            state
+        }
+        input => W::on_input(state, input, context),
     }
 }
 

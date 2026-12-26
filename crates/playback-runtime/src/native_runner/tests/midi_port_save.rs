@@ -112,7 +112,7 @@ fn picked_midi_ports_save_system_without_a_save_action_and_reload() {
     assert_eq!(saved["runtimeConfig"]["midi"]["inId"], "in1");
     assert_eq!(midi_keys(&saved), midi_keys(&baseline));
     assert_eq!(runner.pending.system_persistence.dirty_revision, None);
-    assert_eq!(runner.reboot_blocked_by_pending_saves(), None);
+    assert_eq!(runner.power_blocked_by_pending_saves(), None);
 
     let reloaded = reload_system_payload(saved);
     assert_eq!(reloaded.midi.output_id.as_deref(), Some("out1"));

@@ -92,18 +92,39 @@ impl NativeRunner {
         Ok(())
     }
 
+    /// Starts layer `layer_index`'s world over with the settings the menu shows, keeping what the
+    /// player made: a hand-made world its steps or recording, a pattern its pressed edits.
+    pub(super) fn restart_layer_world(
+        &mut self,
+        layer_index: usize,
+        config: &Value,
+    ) -> Result<(), String> {
+        let behavior = self.layers[layer_index].engine.behavior();
+        let saved_state = behavior
+            .is_hand_made()
+            .then(|| self.serialized_state_for_layer(layer_index).ok())
+            .flatten()
+            .filter(|state| !state.is_null());
+        let shown = self.config_with_shown_settings(layer_index, config)?;
+        let config = self.layers[layer_index]
+            .engine
+            .state()
+            .restart_config(&shown);
+        self.replace_layer_engine_with_config(layer_index, behavior, config, saved_state)
+    }
+
+    /// Restart Layer and Shift + Back: the world starts over from its first step, in time with the
+    /// other layers.
     pub(super) fn reset_layer_behavior(&mut self, layer_index: usize) -> Result<(), String> {
-        let behavior_id = self
-            .layers
-            .get(layer_index)
-            .map(|layer| layer.behavior_id.clone())
-            .unwrap_or_else(|| "none".into());
-        let behavior = platform_core::get_native_behavior(&behavior_id)
-            .ok_or_else(|| format!("unsupported native behavior `{behavior_id}`"))?;
         let config = self.layer_behavior_config(layer_index);
-        let shown = self.config_with_shown_settings(layer_index, &config)?;
-        self.replace_layer_engine_with_config(layer_index, behavior, shown, None)?;
+        self.restart_layer_world(layer_index, &config)?;
+        let layer_tick = self.transport.layer_ticks[layer_index];
+        let engine = &mut self.layers[layer_index].engine;
+        engine.reset_transport_phase();
+        engine.set_interpretation_tick(usize::try_from(layer_tick).unwrap_or(usize::MAX));
         self.set_layer_behavior_config(layer_index, config);
+        self.sync_page_rows(layer_index);
+        self.clear_link_arp_state_for_layer(layer_index);
         self.mark_fast_autosave_dirty();
         Ok(())
     }

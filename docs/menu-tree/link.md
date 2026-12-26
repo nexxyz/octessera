@@ -182,7 +182,7 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   step on a direct layer, so a sounding tile pressed dark still ends through the Off menu row. Off, a
   press only changes the grid, and on a direct layer its next step plays what the press changed,
   so a press that turns a sounding tile off still ends its note. A behavior action (Clear Loop,
-  Reset) plays what it changed at the next step either way.
+  Restart Layer) plays what it changed at the next step either way.
 - Picking a behavior, from the menu or a binding, sets Scan Mode, Scan Dir and Note Preview from
   the behavior's play style: a grid sequencer (Sequencer, Euclid, Polyrhythm, Breaks, Clave,
   Groove, Contour, Cadence) scans with Scan Axis `columns`, the line moving left to right, Note
@@ -593,7 +593,7 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   between Scale and Stamp, the move drains the layer as below.
 - Turning the Arp on or off drains the layer, and so does changing an instrument's type or MIDI
   route. Panic, a patch load, a drain of the layer (its trigger gate closing, a behavior change,
-  a scan change, a Stamp mapping change that moves its keys, a Build Reset) empty the pools, and Reset
+  a scan change, a Stamp mapping change that moves its keys, a Restart Layer) empty the pools, and Reset
   Instrument takes that instrument's keys out of every pool; Clone Instrument leaves them alone.
   Stop empties them too; Pause and Play from Stopped keep only the live keys' places in them.
   Stamping a Drum or Sampler tile with another pad takes that tile's keys on the old pad out.
@@ -611,7 +611,7 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   its target (`Trn I1 Cutoff: 151`).
 - `Turn` pickers are the shared parameter picker without `Range Min`/`Range Max`.
 - `Click` pickers list `(none)`, `Current` when bound, a `Behavior` group with the active layer's
-  behavior actions and its `Reset` (when it has a behavior), each bound on that layer, a `Sample Assign` group with one menu row per instrument,
+  behavior actions and its `Restart Layer` (when it has a behavior), each bound on that layer, a `Sample Assign` group with one menu row per instrument,
   `Drum Assign` (each instrument's voices `I1 V1 Assign`..) and `MIDI Drum Assign`
   (`I1 MIDI Assign`..), an
   `Actions` group with `Assign FX`, `Drum Preview` (each instrument's voices
@@ -622,6 +622,6 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   `Rec Audio`, `Rec A+V` and `Stop`. These run from a click as from their menu rows, wherever the
   menu is: a Drum Preview or Drum Assign on an instrument that is no Drum kit, or a MIDI Drum Assign on one that is no MIDI Drum, only toasts `not active`. A behavior action is bound to the layer it
   was picked on and keeps running there after you select another layer; its picker keeps that
-  action's Build name (`Click: Reset`).
+  action's Build name (`Click: Restart Layer`).
 - Binding rules, auto-map, and toasts are defined under
   [Aux Encoder Binding](../menu-and-controls-spec.md#aux-encoder-binding).

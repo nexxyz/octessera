@@ -46,7 +46,7 @@ fn defaults_ranges_menu_and_palette_match_frozen_contract() {
             "clusterBiasPct",
             "pattern",
             "reseedStars",
-            "clearStars"
+            "clearGrid"
         ]
     );
     assert_eq!((menu[0].min, menu[0].max), (Some(1), Some(5)));
@@ -334,13 +334,8 @@ fn actions_and_transitions_are_replayable() {
     assert_eq!(state.rng_counter, 0);
     assert_eq!(active_count(&state), 4);
 
-    let cleared = TwinkleState::on_input(
-        state,
-        DeviceInput::BehaviorAction(BehaviorActionInput {
-            action_type: "clearStars".into(),
-        }),
-        &mut context(),
-    );
+    let mut cleared = state;
+    TwinkleState::clear_grid(&mut cleared);
     assert_eq!(active_count(&cleared), 0);
     assert!(cleared.ages.iter().all(|age| *age == 0));
     assert_eq!(

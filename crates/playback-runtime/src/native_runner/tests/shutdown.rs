@@ -179,7 +179,7 @@ pub(crate) fn reverted_system_edits_clear_only_system_dirtiness_and_allow_reboot
         };
         assert!(system_save_effect_optional(&exit).is_none());
         assert_eq!(runner.pending.system_persistence.dirty_revision, None);
-        assert_eq!(runner.reboot_blocked_by_pending_saves(), None);
+        assert_eq!(runner.power_blocked_by_pending_saves(), None);
 
         let reboot = activate_power_action(&mut runner, "system.reboot", "Confirm Reboot");
         assert_recovery_save_then_effect(&reboot, RuntimePlatformEffect::Reboot);
@@ -227,7 +227,7 @@ pub(crate) fn unrelated_unsaved_system_change_keeps_reboot_blocked_after_noop_ed
     assert!(system_save_effect_optional(&exit).is_none());
     assert!(runner.pending.system_persistence.dirty_revision.is_some());
     assert_eq!(
-        runner.reboot_blocked_by_pending_saves(),
+        runner.power_blocked_by_pending_saves(),
         Some("Save or apply System settings first")
     );
 
@@ -267,23 +267,44 @@ fn assert_recovery_save_then_effect(messages: &[RunnerMessage], expected: Runtim
     );
 }
 
+/// Only a save that is still running (Auto Save on) stops either of them.
 #[test]
-pub(crate) fn an_unsaved_patch_blocks_reboot_but_not_shutdown_when_auto_save_is_off() {
-    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-    runner.auto_save_default = false;
-    runner.mark_config_dirty();
+fn reboot_and_shutdown_go_ahead_with_an_unsaved_patch_and_say_where_it_is_kept() {
+    for auto_save in [false, true] {
+        for (key, title, effect) in [
+            (
+                "system.reboot",
+                "Confirm Reboot",
+                RuntimePlatformEffect::Reboot,
+            ),
+            (
+                "system.shutdown",
+                "Confirm Shutdown",
+                RuntimePlatformEffect::Shutdown,
+            ),
+        ] {
+            let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+            runner.auto_save_default = auto_save;
+            runner.config_dirty = false;
+            let question = |runner: &mut NativeRunner| {
+                super::in_place_menu_actions::press_key(runner, key);
+                let dialog = runner.display.confirm_dialog.take().unwrap();
+                dialog.lines.join(" ")
+            };
+            assert!(!question(&mut runner).contains("unsaved"), "{key}");
+            runner.mark_config_dirty();
+            let words = question(&mut runner);
+            assert!(words.contains("You have unsaved changes."), "{words}");
+            assert!(words.contains("Recovery Copy"), "{words}");
 
-    let reboot = activate_power_action(&mut runner, "system.reboot", "Confirm Reboot");
-    assert_no_terminal_power_effects(&reboot);
-    assert_eq!(
-        runner
-            .display
-            .toast
-            .as_ref()
-            .map(|toast| toast.message.as_str()),
-        Some("Save the patch first")
-    );
-
-    let shutdown = activate_power_action(&mut runner, "system.shutdown", "Confirm Shutdown");
-    assert_recovery_save_then_effect(&shutdown, RuntimePlatformEffect::Shutdown);
+            let messages = activate_power_action(&mut runner, key, title);
+            if auto_save {
+                assert_no_terminal_power_effects(&messages);
+                let toast = runner.display.toast.as_ref().unwrap();
+                assert!(toast.message.starts_with("Still saving your patch."));
+            } else {
+                assert_recovery_save_then_effect(&messages, effect);
+            }
+        }
+    }
 }

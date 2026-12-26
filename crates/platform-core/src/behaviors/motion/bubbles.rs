@@ -2,7 +2,7 @@ use crate::behavior::{
     BehaviorActionInput, BehaviorConfigItem, BehaviorContext, BehaviorRenderModel, DeviceInput,
     TileTriggerType,
 };
-use crate::behaviors::native_impl::config_items::{action_item, number_item};
+use crate::behaviors::native_impl::config_items::{action_item, clear_grid_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::{trigger_types_from_tiles, TILE_COUNT};
 use crate::behaviors::native_impl::state_codec::{array_items, field, number_field};
 use crate::behaviors::native_impl::tile_strength::{
@@ -261,7 +261,14 @@ impl BehaviorWorld for BubblesState {
             number_item("buoyancy", "Buoyancy", 1, 8, 1),
             number_item("maxBubbles", "Max Bubbles", 1, 64, 1),
             action_item("addBubble", "Add Bubble"),
+            clear_grid_item(),
         ]
+    }
+
+    fn clear_grid(state: &mut Self) {
+        state.bubbles.clear();
+        let previous = std::mem::replace(&mut state.tiles, vec![false; TILE_COUNT]);
+        state.trigger_types = trigger_types_from_tiles(&previous, &state.tiles);
     }
 
     fn reset_transport_phase(state: &mut Self) {

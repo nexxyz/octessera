@@ -47,7 +47,7 @@ fn menu_palette_normalize_serialize() {
     assert_eq!(menu[4].key, "seedInterval");
     assert_eq!(menu[5].key, "spawnStep");
     assert_eq!(menu[6].key, "seedChemicals");
-    assert_eq!(menu[7].key, "clearChemicals");
+    assert_eq!(menu[7].key, "clearGrid");
     let state = ReactionDiffusionState::init(
         json!({"a":[300,"bad"],"b":[40],"feedPct":200,"seedInterval":200,"spawnStep":200}),
     )
@@ -132,13 +132,8 @@ fn grid_press_seed_and_clear_trigger_contract() {
             seeded.trigger_types[grid_index(3, 3)],
             TileTriggerType::Activate
         );
-        let cleared = ReactionDiffusionState::on_input(
-            seeded,
-            DeviceInput::BehaviorAction(BehaviorActionInput {
-                action_type: "clearChemicals".into(),
-            }),
-            &mut ctx,
-        );
+        let mut cleared = seeded;
+        ReactionDiffusionState::clear_grid(&mut cleared);
         assert_eq!(cleared.b.iter().sum::<u8>(), 0);
         assert_eq!(
             cleared.trigger_types[grid_index(0, 0)],

@@ -17,15 +17,6 @@ impl NativeRunner {
         })
     }
 
-    /// Starts the active layer's world over from its settings.
-    pub(in crate::native_runner) fn rebuild_engine(&mut self) -> Result<(), String> {
-        let index = self.active_layer_index;
-        let config = self.active_layer().behavior_config.clone();
-        self.replace_layer_engine_with_config(index, self.active_behavior(), config.clone(), None)?;
-        self.set_layer_behavior_config(index, config);
-        Ok(())
-    }
-
     pub(in crate::native_runner) fn reset_transport_position(&mut self) {
         self.drain_all_layer_notes();
         self.rewind_transport();

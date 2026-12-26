@@ -14,7 +14,7 @@ fn menu_palette_normalize_serialize() {
     assert_eq!(m[3].key, "autoDropInterval");
     assert_eq!(m[4].key, "spawnStep");
     assert_eq!(m[5].key, "dropInk");
-    assert_eq!(m[6].key, "clearInk");
+    assert_eq!(m[6].key, "clearGrid");
     let s = InkState::restore(serde_json::json!({"ink":[999,7],"diffusionPct":999,"fadePct":999,"dropStrength":999,"autoDropInterval":999,"spawnStep":999,"tickCounter":9,"triggerTypes":["activate"]})).unwrap();
     assert_eq!(s.ink[0], 255);
     assert_eq!(s.diffusion_pct, 100);
@@ -68,13 +68,8 @@ fn grid_press_force_activate_and_clear_deactivates() {
         u16::from(VISIBLE) + 19 * u16::from(255 - VISIBLE) / 254
     );
     assert_eq!(s.trigger_types[grid_index(2, 3)], TileTriggerType::Activate);
-    let cleared = InkState::on_input(
-        s,
-        DeviceInput::BehaviorAction(BehaviorActionInput {
-            action_type: "clearInk".into(),
-        }),
-        &mut c,
-    );
+    let mut cleared = s;
+    InkState::clear_grid(&mut cleared);
     assert_eq!(cleared.ink[grid_index(2, 3)], 0);
     assert_eq!(
         cleared.trigger_types[grid_index(2, 3)],

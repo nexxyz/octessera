@@ -158,23 +158,7 @@ impl NativeRunner {
                 .set_behavior_setting(field, &engine_config[field.as_str()])
         });
         if !in_place {
-            // A setting the running world can't take restarts it; a hand-made world keeps its
-            // pattern even then.
-            let saved_state = behavior
-                .is_hand_made()
-                .then(|| self.serialized_state_for_layer(layer_index).ok())
-                .flatten()
-                .filter(|state| !state.is_null());
-            let shown = self.config_with_shown_settings(layer_index, &engine_config)?;
-            self.replace_layer_engine_with_config(
-                layer_index,
-                behavior,
-                self.layers[layer_index]
-                    .engine
-                    .state()
-                    .restart_config(&shown),
-                saved_state,
-            )?;
+            self.restart_layer_world(layer_index, &engine_config)?;
             self.refresh_behavior_defaults_question(layer_index);
         }
         if mark_autosave {

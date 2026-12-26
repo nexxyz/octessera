@@ -34,7 +34,7 @@ Play
 │   ├── ... params of the FX Type (see Play FX); keys `play.fx.<type>.<param>`; a Rate, Time or
 │   │       Length Mode shows only its matching menu rows
 │   ├── Assign (action)
-│   ├── Defaults (action)                ← confirm, then this effect's menu rows back to their defaults; not on `none`
+│   ├── Load Defaults (action)           ← confirm, then this effect's menu rows back to their defaults; not on `none`
 │   └── Aux Map (group)                  ← the Play FX params/actions that auto-map to aux, with their aux markers
 ├── XY (group)
 │   ├── X Axis: <target | (none)> (picker)   ← parameter picker
@@ -250,24 +250,25 @@ The menu lists the technical bank, then the musical bank, then Recording.
   A slider in such a column keeps its target, but presses no longer set it. Each of the column's
   tiles holds one mapping:
   - `action`: a plain press runs `Action`, Shift + press runs `S+Action`, from the same list as an
-    Aux click (the active layer's behavior actions and Reset, Sample, Drum and MIDI Drum Assign
+    Aux click (the active layer's behavior actions and Restart Layer, Sample, Drum and MIDI Drum Assign
     per instrument, Assign FX, Drum Preview, CC Learn, the trigger probability, Delay
-    Stamp, Note Mapping and Arp Pattern Assign, Rec Audio, Rec A+V, Stop) and through the same menu action. A behavior action or Reset keeps the layer it was
-    picked on and runs there whichever layer is active (`Tile: L5 Reset`). If that layer's
-    behavior no longer has it (for Reset: the layer has no behavior), or Sample Assign is on a non-sampler, the press only toasts
-    `Tile: L5 Reset not active` (`S+Tile: ...` for Shift); an empty side, or an action-column
+    Stamp, Note Mapping and Arp Pattern Assign, Rec Audio, Rec A+V, Stop) and through the same menu action. A behavior action or Restart Layer keeps the layer it was
+    picked on and runs there whichever layer is active (`Tile: L5 Restart`). If that layer's
+    behavior does not offer it now (for Restart Layer: the layer has no behavior), or Sample Assign is on a non-sampler, the press only toasts
+    `Tile: L5 Restart not active` (`S+Tile: ...` for Shift); an empty side, or an action-column
     tile with no mapping, toasts `S+Tile: No binding` (`Tile: No binding` without Shift). Otherwise the toast is `Tile: <action>` (`S+Tile: ...` for Shift),
-    unless the action shows its own toast (`L1: Behavior reset`, the Assign FX prompt) or opens its
+    unless the action shows its own toast (the Assign FX prompt) or opens its
     confirmation.
   - `param`: a plain press steps `Target` up one menu step, Shift + press one step down, exactly
     like an Aux detent turn (normal step, no Fn), through the menu edit, so it saves and autosaves like
     a menu edit. The toast is `Tile: Volume 86` (`S+Tile: ...` for Shift), or
     `Tile: Volume not active` when nothing offers the target right now.
 - Setup: in `Tile Map` pick `Type`, then the actions or the target, then `Assign` and press
-  an action-column tile. The toast is `Tile Map: press tiles to assign`; the press stores the mapping
-  (`Assigned`) and leaves the mode, a press outside the action columns toasts
-  `Not an action column` and keeps waiting, and Back leaves without changes. Mapping `none` clears
-  the tile (`Cleared`). With `Action Cols` at 0, `Assign` only toasts `Action Cols is 0`.
+  the action-column tiles. The toast is `Tile Map: press tiles to assign`; each press stamps the mapping
+  as the menu rows hold it then (`Assigned`), pressing a tile that already holds exactly that clears it
+  (`Cleared`), and Type `none` clears whatever it presses. Shift + press does the grid row's action
+  columns (`row Assigned`), Shift+Fn + press the grid column. A press outside the action columns only toasts
+  `Not an action column`. The mode stays until Back, like the other assignment modes. With `Action Cols` at 0, `Assign` only toasts `Action Cols is 0`.
   The Tile Map menu rows themselves are live only.
 - Tiles and `Action Cols` are saved with the patch. Lowering `Action Cols` keeps the tiles of the
   freed columns, so they return when the columns do.
@@ -277,13 +278,14 @@ The menu lists the technical bank, then the musical bank, then Recording.
 
 ## Play FX
 
-- Choose `FX Type`, edit its menu rows, then `Assign` and press a tile. The toast is
-  `FX <type>: press tiles to assign`, placing it on a tile toasts `FX <type>` (pressing a tile that
-  already holds the same FX clears it: `Cleared`), and Back leaves assignment without
-  changing stored tiles. The tile stores the
-  type, `Insert`, and current parameter values. Mapping `none` clears a tile.
+- Choose `FX Type`, edit its menu rows, then `Assign` and press the tiles. The toast is
+  `FX <type>: press tiles to assign`, and each press stamps the FX as the menu rows hold it then and
+  toasts `FX <type>` (pressing a tile that already holds the same FX clears it: `Cleared`). Shift + press
+  does the whole grid row (`row FX <type>`), Shift+Fn + press the grid column. The mode stays until Back, like the
+  other assignment modes; pressing a tile plays its FX again after that. The tile stores the
+  type, `Insert`, and current parameter values. Type `none` clears whatever it presses.
 - The editor remembers each `FX Type`'s menu rows: switching back brings them back, a first pick
-  starts at the defaults, and `Defaults` resets only the selected type's menu rows; stamped tiles keep
+  starts at the defaults, and `Load Defaults` resets only the selected type's menu rows; stamped tiles keep
   theirs (see [Typed slots](../menu-and-controls-spec.md#typed-slots)).
 - `Insert` defaults to `master`. Options list `master`, then the FX buses, then the instruments.
   Insertion points: `instrument_n` on the instrument's outgoing signal before routing/pan; `fx_bus_n`

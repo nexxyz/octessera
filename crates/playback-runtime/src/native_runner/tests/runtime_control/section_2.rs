@@ -64,7 +64,7 @@ pub(crate) fn external_resync_splits_clock_batch_at_measure_boundary() {
 }
 
 #[test]
-pub(crate) fn shift_back_clears_active_layer_state() {
+pub(crate) fn shift_back_keeps_drawn_sequencer_steps() {
     let mut runner = NativeRunner::new(NativeRunnerConfig {
         behavior_id: "sequencer".into(),
         ..NativeRunnerConfig::default()
@@ -76,7 +76,9 @@ pub(crate) fn shift_back_clears_active_layer_state() {
 
     device_input(&mut runner, json!({ "type": "button_a", "pressed": true }));
 
-    assert!(!runner.active_engine().model().unwrap().tiles[platform_core::grid_index(2, 3)]);
+    assert!(runner.active_engine().model().unwrap().tiles[platform_core::grid_index(2, 3)]);
+    let toast = runner.display.toast.as_ref().unwrap();
+    assert_eq!(toast.message, "L1: Restarted");
 }
 
 #[test]

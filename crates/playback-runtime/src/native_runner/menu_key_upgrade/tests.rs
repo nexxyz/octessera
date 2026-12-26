@@ -384,6 +384,7 @@ fn clicks_on_a_dropped_reset_action_come_unbound_and_a_layerless_reset_resets_it
                 "aux1": { "turnKey": null, "pressAction": click("reseedEcosystem", 4) },
                 "aux2": { "turnKey": null, "pressAction": { "kind": "reset_behavior" } },
                 "aux3": { "turnKey": null, "pressAction": click("reseedStars", 4) },
+                "aux4": { "turnKey": null, "pressAction": click("clearInk", 3) },
             },
             "shiftAuxBindings": {
                 "aux1": { "turnKey": null, "pressAction": click("resetTerrain", 1) },
@@ -392,6 +393,10 @@ fn clicks_on_a_dropped_reset_action_come_unbound_and_a_layerless_reset_resets_it
                 "type": "action",
                 "action": click("seedFlock", 6),
                 "shiftAction": { "kind": "reset_behavior", "layer": 5 },
+            }, {
+                "type": "action",
+                "action": click("clearStars", 4),
+                "shiftAction": click("clearChemicals", 1),
             }] },
         } }),
         "reset clicks",
@@ -409,4 +414,8 @@ fn clicks_on_a_dropped_reset_action_come_unbound_and_a_layerless_reset_resets_it
     let tile = &runtime["faders"]["tiles"][0];
     assert_eq!(tile["action"], Value::Null);
     assert_eq!(tile["shiftAction"], reset(5));
+    assert_eq!(aux["aux4"]["pressAction"], click("clearGrid", 3));
+    let tile = &runtime["faders"]["tiles"][1];
+    assert_eq!(tile["action"], click("clearGrid", 4));
+    assert_eq!(tile["shiftAction"], click("clearGrid", 1));
 }

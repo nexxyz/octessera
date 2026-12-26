@@ -13,6 +13,9 @@ pub(crate) const LINK_SHORT_LABEL: &str = "L";
 pub(crate) const SHAPE_SHORT_LABEL: &str = "S";
 pub(crate) const PLAY_SHORT_LABEL: &str = "P";
 
+/// The Build row that starts a layer over, and its name where it is bound.
+pub(crate) const RESTART_LAYER_LABEL: &str = "Restart Layer";
+
 pub(crate) const PLAY_PATH_PREFIX: &str = "Menu > Play";
 
 /// The menu section that owns a control key, so a hint for it takes that section's colour

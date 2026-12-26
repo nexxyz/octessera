@@ -281,12 +281,11 @@ impl NativeRunner {
     }
 
     fn enter_play_fx_assign(&mut self) {
-        let config = self.play_fx_selected.clone();
-        self.grid_assign = Some(GridAssign::PlayFx(config.clone()));
+        self.grid_assign = Some(GridAssign::PlayFx);
         self.active_play_mode = ActivePlayMode::Page(PlayMode::Fx);
         self.show_toast(format!(
             "FX {}: press tiles to assign",
-            super::super::play_control::play_fx_type_label(&config)
+            super::super::play_control::play_fx_type_label(&self.play_fx_selected)
         ));
     }
 

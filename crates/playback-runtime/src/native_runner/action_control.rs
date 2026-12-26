@@ -103,14 +103,14 @@ impl NativeRunner {
                 Ok(None)
             }
             NativeMenuAction::ResetBehavior => {
-                self.reset_layer_behavior(self.active_layer_index)?;
-                self.clear_link_arp_state_for_layer(self.active_layer_index);
-                self.show_toast(format!("L{}: Behavior reset", self.active_layer_index + 1));
+                if self.active_behavior().id() != "none" {
+                    self.reset_layer_behavior(self.active_layer_index)?;
+                    self.show_toast(format!("L{}: Restarted", self.active_layer_index + 1));
+                }
                 Ok(None)
             }
             NativeMenuAction::ResetLayerBehavior { layer_index } => {
                 self.reset_layer_behavior(layer_index)?;
-                self.clear_link_arp_state_for_layer(layer_index);
                 Ok(None)
             }
             NativeMenuAction::TypeDefaults(slot) => {
@@ -210,11 +210,11 @@ impl NativeRunner {
             self.show_toast("Still saving. Try again in a few seconds.");
             return Ok(None);
         }
-        let blocked = if effect == RuntimePlatformEffect::Shutdown {
-            self.shutdown_blocked_by_pending_saves()
-        } else {
-            self.reboot_blocked_by_pending_saves()
-        };
+        let blocked = self.power_blocked_by_pending_saves().or_else(|| {
+            (effect == RuntimePlatformEffect::RestartApp)
+                .then(|| self.unsaved_patch_blocks_app_restart())
+                .flatten()
+        });
         if let Some(message) = blocked {
             self.display.confirm_dialog = None;
             self.show_toast(message);

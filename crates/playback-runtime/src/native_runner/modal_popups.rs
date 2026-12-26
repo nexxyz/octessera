@@ -20,7 +20,7 @@ impl NativeRunner {
                 "Play: play or pause",
                 "Sh+Play: stop/resync",
                 "Fn+Play: always stop",
-                "Sh+Back: clear layer",
+                "Sh+Back: restart layer",
                 "Fn+left edge: pick layer",
                 "Sh+Fn+left: gate layer",
                 "Fn+right edge: pages",
@@ -93,6 +93,16 @@ impl NativeRunner {
             lines: wrap_help_text("Your computer can use the SD2 card now. Eject it there first, then press Back or Main to stop."),
             start_request: None,
         });
+    }
+
+    /// The behavior click whose question is answered with Confirm; its notes play like any click's.
+    pub(super) fn take_confirmed_behavior_click(&mut self) -> Option<(usize, String)> {
+        let dialog = self.display.confirm_dialog.as_ref()?;
+        let click = self
+            .behavior_click(&dialog.action)
+            .filter(|_| dialog.cursor != 0)?;
+        self.display.confirm_dialog = None;
+        Some(click)
     }
 
     pub(super) fn confirm_dialog_selection(

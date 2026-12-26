@@ -274,6 +274,11 @@ impl NativeRunner {
                 self.turn_confirm_dialog(delta);
             }
             DeviceInput::EncoderPress { id } if id.as_deref().unwrap_or("main") == "main" => {
+                if let Some((layer_index, action_type)) = self.take_confirmed_behavior_click() {
+                    let result =
+                        self.trigger_layer_behavior_action_result(layer_index, action_type)?;
+                    return self.messages_with_layer_input_result(layer_index, result);
+                }
                 if let Some(effect) = self.confirm_dialog_selection()? {
                     return self.messages_with_effects(vec![effect]);
                 }

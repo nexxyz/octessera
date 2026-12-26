@@ -149,11 +149,8 @@ pub enum NativeMenuPick {
     Value,
     /// The list entry picked now, or the folder that holds it.
     Active,
-    /// A Build page's row, shown while the enum row `field` beside it picks `option`.
-    ShownWhile {
-        field: &'static str,
-        option: &'static str,
-    },
+    /// A Build page's row, shown while the rows beside it hold what it names.
+    ShownWhile(platform_core::ShownWhile),
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Default)]

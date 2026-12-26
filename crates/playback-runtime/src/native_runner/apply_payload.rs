@@ -1,4 +1,3 @@
-use super::grid_assign::GridAssign;
 use super::play_fx::config::PlayFxConfig;
 use super::NativeHdmiMode;
 use super::{
@@ -222,10 +221,7 @@ impl NativeRunner {
     /// What a full-config apply keeps and a patch load ends: held gestures and Play FX, Transpose,
     /// the menu's assign mode, and the notes still to end.
     fn copy_live_runtime_state_from(&mut self, source: &NativeRunner) {
-        self.grid_assign = source
-            .grid_assign
-            .clone()
-            .filter(|assign| !matches!(assign, GridAssign::PlayFx(_) | GridAssign::FaderTiles));
+        self.grid_assign = source.grid_assign.clone();
         self.xy.touch = source.xy.touch.clone();
         self.xy.x_glide = source.xy.x_glide.clone();
         self.xy.y_glide = source.xy.y_glide.clone();
@@ -375,9 +371,6 @@ impl NativeRunner {
                 })
             })
             .collect();
-        if matches!(self.grid_assign, Some(GridAssign::PlayFx(_))) {
-            self.grid_assign = None;
-        }
         self.active_layer_index = self.active_layer_index.min(GRID_HEIGHT.saturating_sub(1));
     }
 

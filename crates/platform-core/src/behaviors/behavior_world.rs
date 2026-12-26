@@ -37,6 +37,10 @@ pub(crate) trait BehaviorWorld: Sized + Serialize + DeserializeOwned {
         None
     }
 
+    /// Empties the grid and keeps the settings; the next step ends the notes of the tiles that
+    /// were lit. Runs for a behavior that lists `clear_grid_item` among its settings rows.
+    fn clear_grid(_state: &mut Self) {}
+
     /// Restarts whatever the behavior counts in steps, on a transport restart.
     fn reset_transport_phase(_state: &mut Self) {}
 

@@ -94,7 +94,7 @@ impl NativeRunner {
         }
     }
 
-    /// The Defaults row: the slot's active type takes its defaults back; bindings and the other
+    /// The Load Defaults row: the slot's active type takes its defaults back; bindings and the other
     /// types' remembered values stay.
     pub(super) fn reset_type_to_defaults(&mut self, slot: TypedSlot) {
         let label = match slot {
@@ -105,11 +105,11 @@ impl NativeRunner {
             TypedSlot::Behavior(layer) => self.reset_behavior_to_defaults(layer),
         };
         if let Some(label) = label {
-            self.show_toast(format!("Defaults: {label}"));
+            self.show_toast(format!("Defaults loaded: {label}"));
         }
     }
 
-    /// Words the open Defaults question of layer `layer`'s behavior again, as a setting its world
+    /// Words the open Load Defaults question of layer `layer`'s behavior again, as a setting its world
     /// can't take in place moved under it (an LFO, a CC) and may have changed what restarts.
     pub(super) fn refresh_behavior_defaults_question(&mut self, layer: usize) {
         let action = NativeMenuAction::TypeDefaults(TypedSlot::Behavior(layer));

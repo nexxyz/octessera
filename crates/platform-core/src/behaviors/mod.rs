@@ -18,6 +18,8 @@ mod activate_cadence_table;
 #[cfg(test)]
 mod activate_cadence_tests;
 #[cfg(test)]
+mod clear_grid_tests;
+#[cfg(test)]
 mod liveness_probe_tests;
 #[cfg(test)]
 mod native_behavior_transport_tests;

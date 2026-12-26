@@ -187,9 +187,7 @@ pub(super) fn behavior_target_menu_item(
     let key = format!("layers.{layer_index}.build.{}.{}", behavior.id(), item.key);
     let pick = item
         .shown_while
-        .map_or(NativeMenuPick::None, |(field, option)| {
-            NativeMenuPick::ShownWhile { field, option }
-        });
+        .map_or(NativeMenuPick::None, NativeMenuPick::ShownWhile);
     match item.item_type {
         BehaviorConfigItemType::Number => Some(crate::native_menu::NativeMenuItem {
             label: item.label,

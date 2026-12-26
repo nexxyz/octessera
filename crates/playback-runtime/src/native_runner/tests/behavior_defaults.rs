@@ -1,4 +1,4 @@
-//! A behavior's Defaults row, over every behavior: it changes only the settings that differ from
+//! A behavior's Load Defaults row, over every behavior: it changes only the settings that differ from
 //! their defaults, so on an untouched layer it changes nothing, and after edits the world takes
 //! in place it keeps the world and says so.
 
@@ -359,7 +359,7 @@ fn defaults_puts_back_a_setting_an_action_turned() {
         assert!(
             toast
                 .as_deref()
-                .is_some_and(|toast| toast.starts_with("Defaults: ")),
+                .is_some_and(|toast| toast.starts_with("Defaults loaded: ")),
             "{behavior}: {toast:?}"
         );
         assert_eq!(

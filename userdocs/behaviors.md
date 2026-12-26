@@ -37,11 +37,15 @@ Try `brain` on a `life` layer and switch back: your Life settings return just as
 you left them. Aux encoders and faders you had bound to the old behavior wait
 for it too.
 
-At the end of the layer's page are two ways to start over:
+Near the end of the layer's page are three ways to start over:
 
-- **Reset** starts the world afresh and keeps your settings. Careful: in a
-  `sequencer` or `looper` that wipes the steps you drew or recorded.
-- **Defaults** puts the settings back and usually keeps the world. If the world
+- **Clear Grid** empties the grid and keeps your settings. Worlds that add new
+  tiles by themselves start filling it again. You'll find it wherever an empty
+  grid makes sense. In a `sequencer` it empties the page you see.
+- **Restart Layer** starts the world afresh with the settings you see. *Shift* +
+  *Back* does the same. What you made yourself stays: steps you drew, loops you
+  recorded, hits you pressed into a pattern.
+- **Load Defaults** puts the settings back and usually keeps the world. If the world
   has to restart, it says so before you confirm. Drawn steps and recordings stay
   either way.
 
@@ -211,8 +215,8 @@ the same number always brings the same one back.
 
 **Argue with it.** Press a lit tile to take a hit out, a dark one to add a hit.
 Your edit moves along with the pattern and returns wherever it repeats. Changing
-Pattern, Density or Variation keeps your edits; changing Cycle or choosing
-**Reset** clears them.
+Pattern, Density or Variation keeps your edits, and so does **Restart Layer**;
+changing Cycle clears them.
 
 ## Sequencer: accents and pages
 
@@ -237,6 +241,10 @@ Your levels are still there when you switch back.
 size with **Pages X** and **Pages Y**, and pick the page you see and hear with
 **Page X** and **Page Y**. **Advance** turns the pages for you, every so many
 steps: with steps of 1/8, Advance 8 turns once a bar.
+
+**Clear Grid** empties the page you see. With more than one page there's also
+**Clear All Pages**. It asks first, because it really means all of them, also
+pages you hid by making the canvas smaller.
 
 ## Looper recording
 
@@ -279,8 +287,7 @@ something you love, you can ask for the same dice again:
 
 The dice now start over from the same place whenever you press Play after a
 stop, or load the patch. A world that has already grown keeps growing from where
-it is, so for a true repeat, choose **Reset** on the layer or load the patch
-again.
+it is, so for a true repeat, choose **Restart Layer** or load the patch again.
 
 All seeded layers share one number, `Build > Seed`, from 1 to 9999. Turn it to
 reroll them all at once. Your live playing still nudges things, which is rather

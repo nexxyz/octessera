@@ -3,7 +3,7 @@ use crate::behavior::{
     TileTriggerType,
 };
 use crate::behavior_random::{tile_hash, tile_roll_pct};
-use crate::behaviors::native_impl::config_items::{action_item, number_item};
+use crate::behaviors::native_impl::config_items::{action_item, clear_grid_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
 use crate::behaviors::native_impl::grid_transitions::{
     activate_tiles, level_trigger_types, PlayedTiles,
@@ -203,7 +203,17 @@ impl BehaviorWorld for RiversState {
             number_item("erosionPct", "Erosion", 0, 100, 1),
             number_item("evaporationPct", "Evaporation", 0, 100, 1),
             action_item("rainBurst", "Rain Burst"),
+            clear_grid_item(),
         ]
+    }
+
+    fn clear_grid(state: &mut Self) {
+        let lit_before = lit(&state.water);
+        let previous = state.water.clone();
+        state.water.fill(0);
+        state.sediment.fill(0);
+        state.trigger_types = triggers(&previous, &state.water, &[]);
+        state.played.note_input(&lit_before);
     }
 
     fn reset_transport_phase(state: &mut Self) {

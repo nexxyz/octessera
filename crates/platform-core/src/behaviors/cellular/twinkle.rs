@@ -2,7 +2,7 @@ use crate::behavior::{
     BehaviorActionInput, BehaviorConfigItem, BehaviorContext, BehaviorRenderModel, DeviceInput,
     TileTriggerType,
 };
-use crate::behaviors::native_impl::config_items::{action_item, number_item};
+use crate::behaviors::native_impl::config_items::{action_item, clear_grid_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
 use crate::behaviors::native_impl::state_codec::{array_items, number_field};
 use crate::behaviors::BehaviorWorld;
@@ -87,14 +87,6 @@ impl BehaviorWorld for TwinkleState {
                 reseed_default(&mut state);
                 state.trigger_types = transition_triggers(&previous, &state.tiles);
             }
-            DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
-                if action_type == "clearStars" =>
-            {
-                let previous = state.tiles.clone();
-                state.tiles.fill(false);
-                state.ages.fill(0);
-                state.trigger_types = transition_triggers(&previous, &state.tiles);
-            }
             _ => {}
         }
         state
@@ -174,8 +166,15 @@ impl BehaviorWorld for TwinkleState {
             number_item("clusterBiasPct", "Cluster Bias", 0, 100, 1),
             number_item("pattern", "Pattern", 0, 65535, 1),
             action_item("reseedStars", "Reseed Stars"),
-            action_item("clearStars", "Clear"),
+            clear_grid_item(),
         ]
+    }
+
+    fn clear_grid(state: &mut Self) {
+        let previous = state.tiles.clone();
+        state.tiles.fill(false);
+        state.ages.fill(0);
+        state.trigger_types = transition_triggers(&previous, &state.tiles);
     }
 
     fn reset_transport_phase(state: &mut Self) {

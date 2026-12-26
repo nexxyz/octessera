@@ -5,7 +5,8 @@ use crate::native_menu::section_labels::{BUILD_LABEL, LINK_LABEL, PLAY_LABEL, SH
 /// The one grid assignment a press stamps; entering one replaces any other.
 #[derive(Clone, Debug, PartialEq)]
 pub(super) enum GridAssign {
-    PlayFx(super::play_fx::config::PlayFxConfig),
+    /// Stamps the FX the Play FX page shows as it is at each press.
+    PlayFx,
     /// Stamps the instrument's Sample Slot as it is at each press.
     Sample {
         slot: usize,
@@ -21,6 +22,7 @@ pub(super) enum GridAssign {
     DelayStamp(usize),
     NoteStamp(usize),
     ArpPattern(usize),
+    /// Stamps the Tile Map as it is at each press.
     FaderTiles,
 }
 
@@ -29,7 +31,7 @@ impl NativeRunner {
     pub(super) fn handle_grid_assign_press(&mut self, x: usize, y: usize) -> bool {
         match self.grid_assign {
             None => return false,
-            Some(GridAssign::PlayFx(_)) => self.handle_play_fx_assignment_grid_press(x, y),
+            Some(GridAssign::PlayFx) => self.handle_play_fx_assignment_grid_press(x, y),
             Some(GridAssign::Sample { slot }) => {
                 let sample_slot = self.assigned_sample_slot(slot);
                 self.handle_sample_assignment_grid_press(slot, sample_slot, x, y);

@@ -82,7 +82,7 @@ fn entering_an_assign_mode_replaces_the_previous_one() {
         assert_eq!(runner.grid_assign, Some(mode), "{context}");
     }
     enter(&mut runner, PlatformAction::PlayFxMap);
-    assert!(matches!(runner.grid_assign, Some(GridAssign::PlayFx(_))));
+    assert!(runner.grid_assign == Some(GridAssign::PlayFx));
     enter(
         &mut runner,
         PlatformAction::DrumAssign { slot: 0, voice: 1 },
@@ -99,6 +99,8 @@ fn one_back_press_leaves_any_assign_mode_and_keeps_the_menu_where_it_was() {
         PlatformAction::ArpPatternAssign(0),
         PlatformAction::DrumAssign { slot: 0, voice: 2 },
         PlatformAction::MidiDrumAssign(1),
+        PlatformAction::PlayFxMap,
+        PlatformAction::FaderTileMap,
     ] {
         let context = format!("{action:?}");
         enter(

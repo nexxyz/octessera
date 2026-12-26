@@ -119,7 +119,8 @@ fn render_config_and_serialization_match_contract() {
             "randomCellsPerTick",
             "gliderSpawnInterval",
             "spawnRandom",
-            "spawnGlider"
+            "spawnGlider",
+            "clearGrid"
         ]
     );
 

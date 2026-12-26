@@ -103,7 +103,7 @@ fn a_lenient_load_saves_auto_save_off_and_leaves_reboot_allowed() {
                 .with_identity(request.request_id, request.revision),
         })
         .unwrap();
-    assert_eq!(runner.reboot_blocked_by_pending_saves(), None);
+    assert_eq!(runner.power_blocked_by_pending_saves(), None);
 }
 
 #[test]

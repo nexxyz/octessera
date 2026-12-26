@@ -117,7 +117,7 @@ impl NativeRunner {
         items.push(self.seeded_menu_item(layer_index));
         items.extend(self.layer_name_menu_items(layer_index));
         items.push(crate::native_menu::NativeMenuItem {
-            label: "Reset".into(),
+            label: crate::native_menu::RESTART_LAYER_LABEL.into(),
             breadcrumb: None,
             key: Some("behavior.reset".into()),
             value: crate::native_menu::NativeMenuValue::Action(NativeMenuAction::ResetBehavior),

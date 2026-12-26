@@ -447,34 +447,34 @@ sequencer levelMode="low_med_high"
   ticks 81-96: bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea
 
 life randomTickInterval=10
-  ticks 1-96 by 16: 7522a0c0 691c0863 bff14684 8d6a27f9 e106c718 b3bb4462
+  ticks 1-96 by 16: 7522a0c0 691c0863 bff14684 72a30022 3131baa9 cdfacd1c
 
 life spawnStep=31
-  ticks 1-96 by 16: 7be07dd7 5c629caf 1ce3cb2f 84d1a2d4 ab47baaa fd696fb8
+  ticks 1-96 by 16: 7be07dd7 5c629caf 1ce3cb2f f6b0197b 955499ec 55a70232
 
 life randomCellsPerTick=10
-  ticks 1-96 by 16: 09e78428 fe34094a 755462d0 52b852bb 4053c739 7c897cee
+  ticks 1-96 by 16: 09e78428 fe34094a 755462d0 ec8e03ae 6d2b6be2 88141b62
 
 life gliderSpawnInterval=10
-  ticks 1-96 by 16: be7e364b 588421fe b0788fed 40224e3c 28b9f567 f0264cc5
+  ticks 1-96 by 16: be7e364b 588421fe b0788fed c35b21e2 fb61a097 a63478ec
 
 life actions
-  ticks 1-96 by 16: 91795014 bb050555 046ce240 efeadadd 5ead0870 1dbdd792
+  ticks 1-96 by 16: 91795014 bb050555 046ce240 cb9a850f 60d3380a 5aeda4e4
 
 brain fireThreshold=3
-  ticks 1-96 by 16: f13e02c9 f7bd83f9 4b5b3c4d e2ccdd63 cf218143 63986150
+  ticks 1-96 by 16: f13e02c9 f7bd83f9 4b5b3c4d 93e76f1d cf218143 63986150
 
 brain seedInterval=16
-  ticks 1-96 by 16: 3ab3c55a 4221fb06 b9a6984f 52ffdc01 ccfb4eee ace82333
+  ticks 1-96 by 16: 3ab3c55a 4221fb06 b9a6984f 7987742e 2b13bc3f 1acf7a56
 
 brain spawnStep=31
-  ticks 1-96 by 16: f8853229 14a95039 236ef4ca 8a5f8d2f 3ebaabaa 6970ca5a
+  ticks 1-96 by 16: f8853229 14a95039 236ef4ca 79b60fd4 c0d274d4 26bcb4f8
 
 brain randomSeedCells=11
-  ticks 1-96 by 16: aee272af 02e89908 641d720a 0d9978ba f954c010 5dfe7098
+  ticks 1-96 by 16: aee272af 02e89908 641d720a 64739c91 8ba6c756 34aa8e43
 
 brain actions
-  ticks 1-96 by 16: 3c6dfc09 caf9a404 443fc2fb 3605100c f208dfa4 f06b45cc
+  ticks 1-96 by 16: 3c6dfc09 caf9a404 443fc2fb 4b8e168e 483036fb a47f6266
 
 cyclic states=6
   ticks 1-96 by 16: ee519175 5dad98e8 30523a5d a3181034 1eb4ed30 affb89f3
@@ -540,58 +540,58 @@ twinkle actions
   ticks 1-96 by 16: 089e8b28 4fb76c73 53f33293 c069266e 779348d5 0bb493e3
 
 ant maxAnts=2
-  ticks 1-96 by 16: 7688e63c 727394ee 718752a6 e0b0ef19 7633ee07 b9dfa85b
+  ticks 1-96 by 16: 7688e63c 727394ee 718752a6 b12349e8 c1cebecf 4025c572
 
 ant autoSpawnInterval=18
-  ticks 1-96 by 16: deb8ed96 0c538df1 0a85d2a5 04c9c6a9 2a3278ab 3d6eae7b
+  ticks 1-96 by 16: deb8ed96 0c538df1 0a85d2a5 1715b58c db417e9a cf32eb7f
 
 ant spawnStep=34
-  ticks 1-96 by 16: 83996d2e 828bb4bc 349edf9d bd30824e 183774a2 ba7707a3
+  ticks 1-96 by 16: 83996d2e 828bb4bc 349edf9d fe58d0a1 6e529797 e6565c90
 
 ant actions
-  ticks 1-96 by 16: deb8ed96 c95ccb1b a79977cc a0b781ea 04f64401 4f76143d
+  ticks 1-96 by 16: deb8ed96 c95ccb1b a79977cc 47578d97 9b968180 e52722af
 
 bounce spawnInterval=23
-  ticks 1-96 by 16: 9f313935 3a0a9e75 02e8cac2 4aac4aa9 094caa18 d3734113
+  ticks 1-96 by 16: 9f313935 3a0a9e75 02e8cac2 a2045e43 4b9fb503 ffddb462
 
 bounce spawnStep=35
-  ticks 1-96 by 16: 1a1a4c95 4bf0bfd2 ba7c7cfa 6459cf9a a298f429 f16182fd
+  ticks 1-96 by 16: 1a1a4c95 4bf0bfd2 ba7c7cfa af24aaf7 e140a410 2c7d12a5
 
 bounce maxBalls=2
-  ticks 1-96 by 16: e30076cf 4b0a00d3 89a1c277 6547ca93 4d5b52de 0a66eea2
+  ticks 1-96 by 16: e30076cf 4b0a00d3 89a1c277 d49fe505 c776d20e 89623999
 
 bounce actions
-  ticks 1-96 by 16: 9f313935 b9602fa7 5fd1248b dcf1934e a398220a 91a8e53d
+  ticks 1-96 by 16: 9f313935 b9602fa7 5fd1248b d754852a c776d20e 214615d1
 
 bubbles spawnInterval=16
-  ticks 1-96 by 16: 08889532 78966fb4 4f75e025 31443c3f ca00b392 18272d26
+  ticks 1-96 by 16: 08889532 78966fb4 4f75e025 3e55cde2 48c344a2 ca00b392
 
 bubbles spawnStep=31
-  ticks 1-96 by 16: 0d2aa27e 59c5a416 e519b151 bd8eac80 84ca9168 740f9784
+  ticks 1-96 by 16: 0d2aa27e 59c5a416 e519b151 e2c72caa f3cdc31d 3ff05cca
 
 bubbles spawnCount=5
-  ticks 1-96 by 16: 54ff4b25 a5b6e209 053c8044 3c838fc2 8201246d cbb3f98c
+  ticks 1-96 by 16: 54ff4b25 a5b6e209 053c8044 13032962 c161a1a1 16ebc984
 
 bubbles minRadius=2
-  ticks 1-96 by 16: 53ad4a08 018a914a 9064f6bb 8ee4508a b9993aec 9b305b53
+  ticks 1-96 by 16: 53ad4a08 018a914a 9064f6bb d1823a15 f6f945fc 5feea0f3
 
 bubbles maxRadius=4
-  ticks 1-96 by 16: 3169389a 6e1e4222 fc6ee13c 51234fbe 7f9962bf d464591c
+  ticks 1-96 by 16: 3169389a 6e1e4222 fc6ee13c 5f4d2f64 7f9962bf d464591c
 
 bubbles drift=4
-  ticks 1-96 by 16: 7681f6da 53c78495 e0e7abd3 5dddd6d3 dc2c079e ae29179f
+  ticks 1-96 by 16: 7681f6da 53c78495 e0e7abd3 020116fb eb886d6b 2b4715b1
 
 bubbles current=4
-  ticks 1-96 by 16: ee11121d cd6498ae 3b2c873e b39b1e9f 9ff32d7c 7247fa21
+  ticks 1-96 by 16: ee11121d cd6498ae 3b2c873e 667f9382 645764fa 2c504b86
 
 bubbles buoyancy=5
-  ticks 1-96 by 16: 93ebfed7 46df280e 2dbf85a1 58f1618c cea541d5 f8104e31
+  ticks 1-96 by 16: 93ebfed7 46df280e 2dbf85a1 6f8bba6c ac2c7270 013f1407
 
 bubbles maxBubbles=3
-  ticks 1-96 by 16: 82120937 a77ab441 c4f1a233 a5523237 d947f452 ca3f138b
+  ticks 1-96 by 16: 82120937 a77ab441 c4f1a233 608de7fe afbf5459 20686066
 
 bubbles actions
-  ticks 1-96 by 16: e5021004 3b431744 6740639c 540727a1 fbbb5e70 6164bc4d
+  ticks 1-96 by 16: e5021004 3b431744 6740639c 592bc857 bc7466c4 0de008a8
 
 gravity spawnRatePct=60
   ticks 1-96 by 16: ec4c2a3c 2e81b673 40a3cd1f fca9a1ab c7435c98 37163dcd
@@ -699,31 +699,31 @@ maze_growth actions
   ticks 1-96 by 16: dbe2ac25 9837bdd7 fefa4e99 f9f34d01 567c5684 2cd01aeb
 
 shapes pulseShape="filled"
-  ticks 1-96 by 16: aa06ed77 70cf16f5 515467a6 e7ede0c8 e28041c6 a2ad3d32
+  ticks 1-96 by 16: aa06ed77 70cf16f5 515467a6 3ddfd842 e28041c6 a2ad3d32
 
 shapes pulseShape="diamond"
-  ticks 1-96 by 16: 5ece4fcc 24c34dc4 190c4cdd f2a72829 d4160548 d027746d
+  ticks 1-96 by 16: 5ece4fcc 24c34dc4 190c4cdd 000137cb f570d216 90d85167
 
 shapes pulseShape="cross"
-  ticks 1-96 by 16: 6f621f6b 0ec0aeef 4ff5bbab e9146556 47942705 ca8899d3
+  ticks 1-96 by 16: 6f621f6b 0ec0aeef 4ff5bbab b6f03267 bcf40374 0804484e
 
 shapes pulseShape="x"
-  ticks 1-96 by 16: d06cfa75 89cb88eb 722e2da0 2ec10755 f261ce76 ddd8f6d9
+  ticks 1-96 by 16: d06cfa75 89cb88eb 722e2da0 c96beeca 83222709 45f8c424
 
 shapes lifespan=7
-  ticks 1-96 by 16: 2ab779a0 22dba3bd 8b7ea8fa 34cfc461 f792c73a ccab8131
+  ticks 1-96 by 16: 2ab779a0 22dba3bd 8b7ea8fa 70b3df96 3ee1fc58 2d6d27fd
 
 shapes maxRadius=8
-  ticks 1-96 by 16: a96588be d32bb130 0702a61b b91a3954 4078d9ae 39431d95
+  ticks 1-96 by 16: a96588be d32bb130 0702a61b 4d0f0b3d 70c0b8e4 7d76103d
 
 shapes autoPulseInterval=12
-  ticks 1-96 by 16: 0fb36bdb 537f9022 b6bc348c 6e89c0d9 86b3009a bf03958e
+  ticks 1-96 by 16: 0fb36bdb 537f9022 b6bc348c 0fd4fe45 86b3009a bf03958e
 
 shapes spawnStep=32
-  ticks 1-96 by 16: becb247f a12fb430 38444be1 e9ebcc46 a200ae94 8eb452ee
+  ticks 1-96 by 16: becb247f a12fb430 38444be1 cd8b3386 44dd7c40 9115a42c
 
 shapes actions
-  ticks 1-96 by 16: 4a952e3b d3cca210 deb68ad6 6710a666 a47843bf 6bbb1403
+  ticks 1-96 by 16: 4a952e3b d3cca210 deb68ad6 c21d8d3f 6f6197b9 dc928d65
 
 ink diffusionPct=65
   ticks 1-96 by 16: b1fb15cb cd212823 8cefd99e 00da9ccc 59144f44 c6365e1b
@@ -792,16 +792,16 @@ lightning actions
   ticks 1-96 by 16: 8759e264 aceac196 ea767e10 97c25f48 bf40ace5 a0aabb82
 
 raindrops autoDropInterval=11
-  ticks 1-96 by 16: b85d4acf 4807cfa6 828983d3 eb2a2582 9cde86b0 90da37d8
+  ticks 1-96 by 16: b85d4acf 4807cfa6 828983d3 9644858b 9cde86b0 90da37d8
 
 raindrops spawnStep=31
-  ticks 1-96 by 16: dc75328f 4541631d e4d7c7d8 2e4a0ce6 3bcc0303 2488a41a
+  ticks 1-96 by 16: dc75328f 4541631d e4d7c7d8 e0633ad0 bc219c55 2488a41a
 
 raindrops splashRadius=9
-  ticks 1-96 by 16: c1b1ec97 dff7cb3f 761085c4 902e2cf5 92797686 1dbe6eda
+  ticks 1-96 by 16: c1b1ec97 dff7cb3f 761085c4 e2ed5060 16251a65 1dbe6eda
 
 raindrops actions
-  ticks 1-96 by 16: 75ba0699 b75f8b52 4a7a8330 9a07bf95 95f34245 1ccdd05f
+  ticks 1-96 by 16: 75ba0699 b75f8b52 4a7a8330 f5b5981c 95f34245 1ccdd05f
 
 reaction_diffusion feedPct=75
   ticks 1-96 by 16: e0d38b95 0f39fe54 ae1f2c3d 305a97fc 1b5ee3c0 62180a43
@@ -825,37 +825,37 @@ reaction_diffusion actions
   ticks 1-96 by 16: 588a01bd 5fe334a0 90cd725b 70e112da 3fd64f97 008f1bae
 
 rivers rainPct=60
-  ticks 1-96 by 16: 23d742ad 6a1c2e28 853aa991 050e10bf 809ed451 91c63e6e
+  ticks 1-96 by 16: 23d742ad 6a1c2e28 853aa991 769c7218 7853c2e8 c25d9cc7
 
 rivers flowPct=75
-  ticks 1-96 by 16: ea1788c0 2425250e e8330b76 acc618d5 4134a5d2 961c0652
+  ticks 1-96 by 16: ea1788c0 2425250e e8330b76 a4e6d5ae dbfbf438 29e313dd
 
 rivers erosionPct=57
-  ticks 1-96 by 16: 5c93a9fa 7efd4164 08fab056 af32df89 9343c77c b75a3ad8
+  ticks 1-96 by 16: 5c93a9fa 7efd4164 08fab056 df48b2ac f51d6968 c20fd904
 
 rivers evaporationPct=75
-  ticks 1-96 by 16: 8b667013 cbc7a7e1 ab8dba0d 80a61eb4 e10225b2 b3137ab8
+  ticks 1-96 by 16: 8b667013 cbc7a7e1 ab8dba0d bb761246 9d01abb9 dda03730
 
 rivers actions
-  ticks 1-96 by 16: d2114a9c fa80fdbe 1e305756 b2bb9cba 505b0c27 687cc03e
+  ticks 1-96 by 16: d2114a9c fa80fdbe 1e305756 efdfca4d 40c0d549 13c55776
 
 wave dampingPct=52
-  ticks 1-96 by 16: 963c8900 c54f17e1 b8b7ac1c f7002363 934df4a7 43e66229
+  ticks 1-96 by 16: 963c8900 c54f17e1 b8b7ac1c 7362c2b4 934df4a7 43e66229
 
 wave tensionPct=62
-  ticks 1-96 by 16: 1130100e 6259dc44 c0dbc6bf d7188a18 7937ab79 99c67b2f
+  ticks 1-96 by 16: 1130100e 6259dc44 c0dbc6bf 565184d5 4ccb7c23 b7c56838
 
 wave impulseStrength=103
-  ticks 1-96 by 16: 4cb92c2d d85b9769 6566e881 0564b01b a09ca8ed a6ec3543
+  ticks 1-96 by 16: 4cb92c2d d85b9769 6566e881 21616943 31283ab4 95279491
 
 wave autoImpulseInterval=34
-  ticks 1-96 by 16: 93ec8065 cb2a3c2e 04764265 35fc61fe 84ebf761 70a9cca7
+  ticks 1-96 by 16: 93ec8065 cb2a3c2e 04764265 524c815c 84ebf761 70a9cca7
 
 wave spawnStep=33
-  ticks 1-96 by 16: ab9014f0 d7d579a0 b96e9bdf 4e6ffd59 71afbb2d 120ed663
+  ticks 1-96 by 16: ab9014f0 d7d579a0 b96e9bdf daf6c43c f5eb99cb 18227edf
 
 wave actions
-  ticks 1-96 by 16: d613f9f9 21619fd2 7d5cc9f5 7a4f68c7 526884c5 fa64a506
+  ticks 1-96 by 16: d613f9f9 21619fd2 7d5cc9f5 98179278 76d1133a 28f69687
 
 cracks stressPct=60
   ticks 1-96 by 16: 48c2f4e5 9bff1e77 937e4a6e 3984913f df0c0ddc 87a882a9

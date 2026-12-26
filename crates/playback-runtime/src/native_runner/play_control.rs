@@ -1,6 +1,6 @@
 use crate::protocol::RuntimePlatformEffect;
 
-use super::grid_assign::GridAssign;
+use super::pad_stamp::toggle_stamps;
 use super::pan_mapping::touch_pan_pos_from_grid_x;
 use super::play_fx::config::PlayFxConfig;
 use super::play_pages::PlayMode;
@@ -12,29 +12,28 @@ pub(super) const MIX_MASTER_COLUMN: usize = 5;
 
 impl NativeRunner {
     pub(super) fn handle_play_fx_assignment_grid_press(&mut self, x: usize, y: usize) {
-        let Some(GridAssign::PlayFx(config)) = self.grid_assign.take() else {
-            return;
-        };
-        let same_existing = self.play_fx_assignments.iter().any(|assignment| {
-            assignment.x == x && assignment.y == y && assignment.config == config
-        });
-        self.play_fx_assignments.retain(|assignment| {
-            assignment.x != x || assignment.y != y || assignment.config != config
-        });
-        if same_existing {
-            self.mark_config_dirty();
-            self.show_toast("Cleared");
+        let (tiles, line) = self.stamp_line_tiles(x, y);
+        if tiles.is_empty() {
             return;
         }
+        let config = self.play_fx_selected.clone();
+        let unassigns = config.fx_type == "none";
+        let stamp = format!("FX {}", play_fx_type_label(&config));
+        let stamped = tiles
+            .into_iter()
+            .map(|(x, y)| NativePlayFxAssignment {
+                x,
+                y,
+                config: config.clone(),
+            })
+            .collect();
+        let cleared = toggle_stamps(&mut self.play_fx_assignments, stamped, |assigned| {
+            (assigned.x, assigned.y)
+        });
         self.play_fx_assignments
-            .retain(|assignment| assignment.x != x || assignment.y != y);
-        let toast = format!("FX {}", play_fx_type_label(&config));
-        if config.fx_type != "none" {
-            self.play_fx_assignments
-                .push(NativePlayFxAssignment { x, y, config });
-        }
+            .retain(|assigned| assigned.config.fx_type != "none");
         self.mark_config_dirty();
-        self.show_toast(toast);
+        self.show_stamp_toast(cleared || unassigns, line, None, stamp);
     }
 
     pub(super) fn handle_play_grid_press(

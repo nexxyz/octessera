@@ -6,8 +6,10 @@
 mod levels;
 mod pages;
 
-use crate::behavior::{BehaviorConfigItem, BehaviorContext, BehaviorRenderModel, DeviceInput};
-use crate::behaviors::native_impl::config_items::number_item;
+use crate::behavior::{
+    ActionAnswer, BehaviorConfigItem, BehaviorContext, BehaviorRenderModel, DeviceInput, ShownWhile,
+};
+use crate::behaviors::native_impl::config_items::{action_item, clear_grid_item, number_item};
 use crate::behaviors::native_impl::state_codec::{array_items, number_field};
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
@@ -18,6 +20,7 @@ use serde_json::Value;
 
 const TILE_COUNT: usize = GRID_WIDTH * GRID_HEIGHT;
 const MAX_ADVANCE_STEPS: usize = 64;
+const CLEAR_ALL_PAGES: &str = "clearAllPages";
 
 fn one() -> usize {
     1
@@ -105,6 +108,10 @@ impl BehaviorWorld for SequencerState {
                     next.set_tile(index, code);
                 }
             }
+            DeviceInput::BehaviorAction(action) if action.action_type == CLEAR_ALL_PAGES => {
+                next.pages = Some(Vec::new());
+                show_page(&mut next);
+            }
             _ => {}
         }
         next
@@ -125,6 +132,21 @@ impl BehaviorWorld for SequencerState {
             show_page(&mut next);
         }
         next
+    }
+
+    /// Empties the page in view; the other pages stay.
+    fn clear_grid(state: &mut SequencerState) {
+        let in_view = (state.page_x, state.page_y);
+        let pages = state.pages.get_or_insert_with(Vec::new);
+        pages.retain(|page| (page.x, page.y) != in_view);
+        show_page(state);
+    }
+
+    fn action_answer(_state: &SequencerState, action_type: &str) -> Option<ActionAnswer> {
+        (action_type == CLEAR_ALL_PAGES).then_some(ActionAnswer {
+            toast: "All pages cleared",
+            turned: None,
+        })
     }
 
     /// Stop or reset restarts the count and, while Advance turns pages, the song from page 1, 1.
@@ -180,6 +202,16 @@ impl BehaviorWorld for SequencerState {
         ]
         .into_iter()
         .chain(LevelRows::config_items())
+        .chain([
+            clear_grid_item(),
+            BehaviorConfigItem {
+                shown_while: Some(ShownWhile::AnyAboveOne(&["pagesX", "pagesY"])),
+                asks_first: Some(
+                    "Clear every page? Pages outside the current Pages X and Pages Y go too.",
+                ),
+                ..action_item(CLEAR_ALL_PAGES, "Clear All Pages")
+            },
+        ])
         .collect()
     }
 

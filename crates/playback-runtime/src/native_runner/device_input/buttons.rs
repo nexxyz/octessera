@@ -63,15 +63,17 @@ impl NativeRunner {
             let press_result = self.menu.press();
             if let Some(result) = press_result {
                 match result {
-                    NativeMenuPressResult::Action(action) => {
-                        if let NativeMenuAction::BehaviorAction(action_type) = action {
+                    NativeMenuPressResult::Action(action) => match action {
+                        NativeMenuAction::BehaviorAction(action_type)
+                            if self
+                                .behavior_action_question(self.active_layer_index, &action_type)
+                                .is_none() =>
+                        {
                             let result = self.trigger_behavior_action_result(action_type)?;
                             return self.messages_with_input_result(result);
                         }
-                        if let Some(effect) = self.execute_menu_action(action)? {
-                            effects.push(effect);
-                        }
-                    }
+                        action => effects.extend(self.execute_menu_action(action)?),
+                    },
                     NativeMenuPressResult::EnteredGroup => {
                         self.enter_root_group(selected_root_label.as_deref());
                         self.enter_nested_group(
@@ -171,7 +173,7 @@ impl NativeRunner {
                 };
                 self.apply_or_schedule_menu_key(&key)?;
             } else {
-                self.rebuild_engine()?;
+                self.execute_menu_action(NativeMenuAction::ResetBehavior)?;
             }
         } else if !self.open_performance_view_on_back() {
             let editing_key = self

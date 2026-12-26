@@ -158,7 +158,7 @@ impl NativeRunner {
         let Some(instrument) = self.instruments.get_mut(slot).filter(|_| !pads.is_empty()) else {
             return;
         };
-        let clear = toggle_pad_stamps(
+        let clear = toggle_stamps(
             &mut instrument.sample_assignments,
             stamp_pads(pads, sample_slot, &stamp),
             |assigned| assigned.pad,
@@ -187,7 +187,7 @@ impl NativeRunner {
         else {
             return;
         };
-        let clear = toggle_pad_stamps(
+        let clear = toggle_stamps(
             &mut Arc::make_mut(&mut instrument.drum_pads).assignments,
             stamp_pads(pads, usize::from(voice), &stamp),
             |assigned| assigned.pad,
@@ -209,18 +209,18 @@ impl NativeRunner {
     }
 }
 
-/// Clears the pads of `stamped` when each already carries its stamp, else assigns them these;
+/// Clears the places of `stamped` when each already carries its stamp, else assigns them these;
 /// returns whether the press cleared.
-pub(super) fn toggle_pad_stamps<T: PartialEq>(
+pub(super) fn toggle_stamps<T: PartialEq, P: PartialEq>(
     assignments: &mut Vec<T>,
     stamped: Vec<T>,
-    pad_of: impl Fn(&T) -> Pad,
+    place_of: impl Fn(&T) -> P,
 ) -> bool {
     let clear = stamped.iter().all(|stamp| assignments.contains(stamp));
     assignments.retain(|assigned| {
         !stamped
             .iter()
-            .any(|stamp| pad_of(stamp) == pad_of(assigned))
+            .any(|stamp| place_of(stamp) == place_of(assigned))
     });
     if !clear {
         assignments.extend(stamped);

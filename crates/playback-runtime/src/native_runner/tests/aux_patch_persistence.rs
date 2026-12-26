@@ -40,7 +40,7 @@ fn an_aux_binding_saves_with_the_patch_and_reloads() {
     assert!(runner.pending.pending_autosave_payload_due_at.is_some());
     assert_eq!(runner.pending.system_persistence.dirty_revision, None);
     assert_ne!(
-        runner.reboot_blocked_by_pending_saves(),
+        runner.power_blocked_by_pending_saves(),
         Some("Save or apply System settings first")
     );
 

@@ -84,8 +84,8 @@ Build
 │   ├── Seeded: [on | off]                       ← default off; hidden for none
 │   ├── Auto Label: [on | off]                   ← on: label follows the behavior ID; off: manual text
 │   ├── Name: (text, max 32)                     ← editing sets Auto Label off
-│   ├── Reset (action)                           ← reinitializes the behavior state from the settings the menu shows; hidden for none
-│   └── Defaults (action)                        ← confirm, then the changed settings back to their defaults; the world stays unless one needs a fresh world (the confirmation says so; a Sequencer's or Looper's pattern stays even then, and so do a pattern behavior's pressed edits unless Cycle changes); hidden for none
+│   ├── Restart Layer (action)                   ← starts the world over with the settings the menu shows and keeps what the player made; Shift + Back does the same; hidden for none
+│   └── Load Defaults (action)                   ← confirm, then the changed settings back to their defaults; the world stays unless one needs a fresh world (the confirmation says so; a Sequencer's or Looper's pattern stays even then, and so do a pattern behavior's pressed edits unless Cycle changes); hidden for none
 ├── L2: <label> (group)
 ├── ...                                          ← layerCount groups in total
 └── Seed: [1..9999] step 1                       ← default 1; shared by every Seeded Build and Link layer
@@ -112,8 +112,18 @@ Build
   similar menu row of the new behavior.
 - With Auto Label on, the layer label follows the behavior ID (for example `life`, `brain`). Layer
   selectors (Fn + left column, Link layer groups) show the computed label, for example `L1: life`.
+- `Restart Layer` (`behavior.reset`) and Shift + Back run the same action without asking and toast
+  `L1: Restarted`: a fresh world with the settings the menu shows, on its first step, its sounding notes
+  ended. A Sequencer keeps its steps on every page (with Advance on it returns to page 1, 1), a Looper its
+  recording and a pattern behavior its pressed edits.
+- `Clear Grid` (`clearGrid`) is one shared action a behavior opts into by listing it: the grid empties, the
+  settings stay, and the notes of the tiles that were lit end at the next step. What the world adds by itself
+  (Interval, Birth Chance, Rain) starts filling it again. A Sequencer empties only the page in view. Looper
+  has `Clear Loop`, Gravity `Clear Bottom` and Cracks `New Pane` instead. A world that refills an empty grid
+  at its next step, holds a fixed number of creatures, gives every tile a state, or is a game or a pattern
+  has none.
 - For behavior `none` the layer group shows only Beh., Auto Label, and Name. Step Rate,
-  config menu rows, Seeded, Reset and Defaults are hidden; stored values are kept.
+  config menu rows, Seeded, Restart Layer and Load Defaults are hidden; stored values are kept.
 - `Seed` sits after the layer groups so the Build cursor still lands on the active layer. It is
   persisted per patch as `runtimeConfig.randomSeed`. It is a mapping target (Aux turn, Faders,
   MIDI CC In, XY, layer X/Y; not an LFO): a mapped change moves every Seeded layer onto the new
@@ -164,7 +174,7 @@ behavior's own action key through the generic behavior-action path (see
 [Inactive bindings](../menu-and-controls-spec.md#inactive-stale-bindings) for Aux press bindings).
 The pattern behaviors (weave, Rhythm, Musical) redraw their tiles only when the page turns, every `cycle` ticks (with `cycle` 8 on an 8-column scan the turn falls on the lap wrap, so a lap's last column plays its own page), and each page continues the lanes where the previous one stopped (so the 5- to 15-step polyrhythm and euclid lanes play their full lengths across page turns): they are scan patterns. Play primes every pattern layer, scanning or not: its first step shows the grid of Play, so on a layer that does not scan the first change lands one step after Play, as on any other layer. A settings change keeps the pattern's place in its cycle and redraws the step that played last, so the next step plays on from there; a Rate resync restarts it on the bar.
 
-A grid press flips its tile and keeps the flip as an edit on top of what the pattern draws: pressing a drawn hit takes it out, pressing a dark tile adds one, and pressing the same tile again on the same page hands it back to the pattern. The edit sits at the pressed grid row's lane position, the step that column plays on the current page counted within the lane's repeat, so it moves and repeats with the pattern. Polyrhythm and euclid count their running lane steps (each grid row's own length, 5 to 15 steps in polyrhythm and 8 to 15 in euclid, so a short lane shows the edit in every column it repeats in), and canon its 32-step melody, its leader grid rows on the melody's own steps (Variation's delay ahead of the answer). The other patterns scroll, a page turn moving the edit one column left (chords two, keeping each chord's pair of columns together), and bring it back every 8 (motif), 14 (contour), 16 (cadence, chords), 24 (phrase), 32 (fills) or `max(cycle, 8)` (breaks, clave, groove, weave, ostinato) steps, so it shows on one tile per page. In motif and phrase the edit's grid row climbs with the melody, a grid row per page for three pages. Edits save with the patch in the behavior's state; Pattern, Density and Variation changes keep them, while a Cycle change (which moves where the lanes repeat), Build `Reset` and picking a behavior clear them. A press sounds at once only with the layer's Note Preview on; otherwise the scan plays it when it gets there.
+A grid press flips its tile and keeps the flip as an edit on top of what the pattern draws: pressing a drawn hit takes it out, pressing a dark tile adds one, and pressing the same tile again on the same page hands it back to the pattern. The edit sits at the pressed grid row's lane position, the step that column plays on the current page counted within the lane's repeat, so it moves and repeats with the pattern. Polyrhythm and euclid count their running lane steps (each grid row's own length, 5 to 15 steps in polyrhythm and 8 to 15 in euclid, so a short lane shows the edit in every column it repeats in), and canon its 32-step melody, its leader grid rows on the melody's own steps (Variation's delay ahead of the answer). The other patterns scroll, a page turn moving the edit one column left (chords two, keeping each chord's pair of columns together), and bring it back every 8 (motif), 14 (contour), 16 (cadence, chords), 24 (phrase), 32 (fills) or `max(cycle, 8)` (breaks, clave, groove, weave, ostinato) steps, so it shows on one tile per page. In motif and phrase the edit's grid row climbs with the melody, a grid row per page for three pages. Edits save with the patch in the behavior's state; Pattern, Density and Variation changes and `Restart Layer` keep them, while a Cycle change (which moves where the lanes repeat) and picking a behavior clear them. A press sounds at once only with the layer's Note Preview on; otherwise the scan plays it when it gets there.
 
 | Behavior | Config Items | Type/Options |
 |---|---|---|
@@ -175,6 +185,7 @@ A grid press flips its tile and keeps the flip as an edit on top of what the pat
 | life | Glider Interval: [0..20] | number, step 1 (default 0; 0 disables automatic glider injection); each automatic glider flies in from a random corner |
 | life | !Seed Random | action |
 | life | !Add Glider | action; the glider flies in from a random corner, like the automatic ones |
+| life | !Clear Grid | action |
 | sequencer | Pages X: [1..4] | number, step 1 (default 1): pages side by side on the canvas |
 | sequencer | Pages Y: [1..4] | number, step 1 (default 1): pages stacked up |
 | sequencer | Page X: [1..4] | number, step 1 (default 1): the column of pages in view, clamped to Pages X |
@@ -185,6 +196,8 @@ A grid press flips its tile and keeps the flip as an edit on top of what the pat
 | sequencer | Low: [0..127] | number, step 1 (default 64): the intensity of tiles at Low; shown only in low/med/high |
 | sequencer | Med: [0..127] | number, step 1 (default 96): the intensity of tiles at Med; shown only in low/med/high |
 | sequencer | High: [0..127] | number, step 1 (default 127): the intensity of tiles at High; shown only in low/med/high |
+| sequencer | !Clear Grid | action; empties the page in view, the other pages stay |
+| sequencer | !Clear All Pages | action; asks first (`Clear every page? Pages outside the current Pages X and Pages Y go too.`), also from a bound click, then empties every page and toasts `All pages cleared`; shown only while Pages X or Pages Y is above 1, and a bound click is `not active` otherwise |
 | keys | Quantize: [immediate, step] | enum (default immediate); `step` plays a tap released before the step for one step, and a new tap on a still-lit tile plays it again on the next step; stopped or paused, `step` plays presses at once, and Stop drops a tap still waiting, while a resync or an accepted MIDI Start plays it on its first step |
 | looper | !Punch In/Out | action |
 | looper | Length: [1..64] | number, step 1 (default 16) |
@@ -198,6 +211,7 @@ A grid press flips its tile and keeps the flip as an edit on top of what the pat
 | brain | Step: [0..63] | number, step 1 (default 0) |
 | brain | Count: [0..20] | number, step 1 (default 2); a scheduled seed and Seed Random light Count plus Fire Threshold minus 1 cells at a random spot: Fire Threshold of them around one resting cell, so it fires on the next step at any Fire Threshold, the rest on the nearest tiles that do not touch it; Seed Random at Count 0 seeds as Count 1 |
 | brain | !Seed Random | action |
+| brain | !Clear Grid | action |
 | cyclic | States: [3..8] | number, step 1 (default 4) |
 | cyclic | Threshold: [1..8] | number, step 1 (default 2); every neighbor counts once; at Range 2 each step asks for 4 times as many neighbors, so Threshold 7 and up moves cells only by chance there (6 needs all 24 neighbors), rarer as it rises |
 | cyclic | Range: [1..2] | number, step 1 (default 1) |
@@ -220,15 +234,17 @@ A grid press flips its tile and keeps the flip as an edit on top of what the pat
 | twinkle | Cluster Bias: [0..100] | number, step 1 (default 40; clipped neighborhood preference) |
 | twinkle | Pattern: [0..65535] | number, step 1 (default 1) |
 | twinkle | !Reseed Stars | action; lays the stars out again from `Pattern`; the new ones play on the next step |
-| twinkle | !Clear | action, clears the constellation without changing configuration |
+| twinkle | !Clear Grid | action; clears the constellation |
 | ant | Max Ants: [1..100] | number, step 1 (default 50) |
 | ant | Interval: [0..20] | number, step 1 (default 16; 0 disables scheduled ants) |
 | ant | Step: [0..63] | number, step 1 (default 5) |
 | ant | !Add Ant | action |
+| ant | !Clear Grid | action; the ants go too |
 | bounce | Interval: [0..30] | number, step 1 (default 16; 0 disables automatic balls) |
 | bounce | Step: [0..63] | number, step 1 (default 7) |
 | bounce | Max Balls: [1..100] | number, step 1 (default 60) |
 | bounce | !Add Ball | action |
+| bounce | !Clear Grid | action; the balls go |
 | bounce | *(tile intensity)* | the speed of the fastest ball on the tile |
 | bubbles | Interval: [0..30] | number, step 1 (default 3; 0 disables automatic bubbles) |
 | bubbles | Step: [0..63] | number, step 1 (default 0) |
@@ -240,6 +256,7 @@ A grid press flips its tile and keeps the flip as an edit on top of what the pat
 | bubbles | Buoyancy: [1..8] | number, step 1 (default 3); eighth-tile units |
 | bubbles | Max Bubbles: [1..64] | number, step 1 (default 24) |
 | bubbles | !Add Bubble | action |
+| bubbles | !Clear Grid | action |
 | bubbles | *(tile intensity)* | the radius of the largest bubble on the tile |
 | gravity | Spawn Rate: [0..100] | number, step 1 (default 20) |
 | gravity | Slide Chance: [0..100] | number, step 1 (default 60) |
@@ -279,6 +296,7 @@ A grid press flips its tile and keeps the flip as an edit on top of what the pat
 | shapes | Interval: [0..20] | number, step 1 (default 4; 0 disables scheduled pulses, so shapes start only from presses and Add Pulse); scheduled pulses start at random dark tiles |
 | shapes | Step: [0..63] | number, step 1 (default 2) |
 | shapes | !Add Pulse | action |
+| shapes | !Clear Grid | action |
 | fractal_explorer | Zoom Rate: [0..100] | number, step 1 (default 8) |
 | fractal_explorer | Drift: [0..100] | number, step 1 (default 20) |
 | fractal_explorer | Iteration Limit: [8..64] | number, step 1 (default 24) |
@@ -295,7 +313,7 @@ A grid press flips its tile and keeps the flip as an edit on top of what the pat
 | ink | Interval: [0..64] | number, step 1 (default 16; 0 disables automatic drops) |
 | ink | Step: [0..63] | number, step 1 (default 5) |
 | ink | !Drop Ink | action |
-| ink | !Clear | action |
+| ink | !Clear Grid | action |
 | ink | *(tile intensity)* | how much pigment is on the tile |
 | ising | Temperature: [0..100] | number, step 1 (default 24); 0 is absolute zero, where only Noise flips spins; 1 to 100 run from just over one to about 6.5 neighbors hot |
 | ising | Field Strength: [0..100] | number, step 1 (default 5) |
@@ -310,13 +328,14 @@ A grid press flips its tile and keeps the flip as an edit on top of what the pat
 | reaction_diffusion | Interval: [0..64] | number, step 1 (default 8; 0 disables scheduled seeding) |
 | reaction_diffusion | Step: [0..63] | number, step 1 (default 2) |
 | reaction_diffusion | !Plant | action |
-| reaction_diffusion | !Clear | action |
+| reaction_diffusion | !Clear Grid | action |
 | reaction_diffusion | *(tile intensity)* | how much of the visible chemical is on the tile |
 | rivers | Rain: [0..100] | number, step 1 (default 20) |
 | rivers | Flow: [0..100] | number, step 1 (default 50) |
 | rivers | Erosion: [0..100] | number, step 1 (default 15) |
 | rivers | Evaporation: [0..100] | number, step 1 (default 50); 100 dries 16% of each tile's water a tick |
 | rivers | !Rain Burst | action |
+| rivers | !Clear Grid | action; the water and what it carries go, the carved terrain stays |
 | rivers | *(tile intensity)* | how much water is on the tile |
 | kuramoto | Coupling: [0..100] | number, step 1 (default 10) |
 | kuramoto | Frequency Spread: [0..32] | number, step 1 (default 10) |
@@ -335,11 +354,13 @@ A grid press flips its tile and keeps the flip as an edit on top of what the pat
 | wave | Interval: [0..64] | number, step 1 (default 4; 0 disables scheduled impulses) |
 | wave | Step: [0..63] | number, step 1 (default 3) |
 | wave | !Drop Impulse | action |
+| wave | !Clear Grid | action |
 | wave | *(tile intensity)* | how far the membrane swings there, up or down |
 | raindrops | Interval: [0..20] | number, step 1 (default 3; 0 disables automatic drops) |
 | raindrops | Step: [0..63] | number, step 1 (default 0) |
 | raindrops | Splash Radius: [0..12] | number, step 1 (default 6) |
 | raindrops | !Drop Now | action |
+| raindrops | !Clear Grid | action; drops still falling go too |
 | raindrops | *(tile intensity)* | loudest next to where a ripple started and softer as it widens; falling drops and presses 96. A patch does not save it: ripples in a loaded patch are at 96 until the next step |
 | coral | Growth: [0..100] | number, step 1 (default 35) |
 | coral | Competition: [0..100] | number, step 1 (default 20) |
@@ -351,7 +372,7 @@ A grid press flips its tile and keeps the flip as an edit on top of what the pat
 | cracks | Propagation: [0..100] | number, step 1 (default 100); 0 keeps crack tips in place |
 | cracks | Shatter Threshold: [1..64] | number, step 1 (default 24); a crack joining opposite edges shatters the pane once it has three quarters of this many crack tiles |
 | cracks | !Impact | action |
-| cracks | !New Pane | action; clears every crack and the stress, and a new crack starts somewhere on the next step (Build `Reset` strikes a fresh pane in the middle) |
+| cracks | !New Pane | action; clears every crack and the stress, and a new crack starts somewhere on the next step (Build `Restart Layer` strikes a fresh pane in the middle) |
 | cracks | *(tile intensity)* | the stress the tile broke under; haze and the first crack of a fresh world 96. A patch does not save it: cracks in a loaded patch are at 96, on a Hold or a scan, until the pane clears |
 | crystal_growth | Growth Chance: [0..100] | number, step 1 (default 45) |
 | crystal_growth | Interval: [0..64] | number, step 1 (default 16; 0 disables scheduled seeding) |
@@ -369,7 +390,7 @@ A grid press flips its tile and keeps the flip as an edit on top of what the pat
 | physarum | Deposit Amount: [1..64] | number, step 1 (default 18) |
 | physarum | Evaporation: [0..100] | number, step 1 (default 18); 0 never fades a trail, so the slime fills the grid |
 | physarum | !Relocate Food | action |
-| physarum | !Regather Slime | action; wipes the trails and gathers the slime into one cluster, the food staying where it is, pressed food included (Build `Reset` also lays the food out again from its pattern) |
+| physarum | !Regather Slime | action; wipes the trails and gathers the slime into one cluster, the food staying where it is, pressed food included (Build `Restart Layer` also lays the food out again from its pattern) |
 | vines | Growth: [0..100] | number, step 1 (default 55); 0 stops the tips growing, so the vines stand still |
 | vines | Branch: [0..100] | number, step 1 (default 18) |
 | vines | Prune Age: [1..64] | number, step 1 (default 24) |
@@ -419,7 +440,7 @@ Event semantics that the menu rows above do not show. All coordinates are lower-
 | `raindrops` | Drops fall from the top grid row and splash into rings on the bottom grid row. A press on the bottom grid row lights the pressed tile for a step and drops a raindrop from the top of that column, lit on the top grid row at once, as `Drop Now` drops one; a press anywhere else lights that tile at once, and from the next step a ring ripples outward from it, up to `Splash Radius`. |
 | `wave` | Oscillating displacement/velocity, not ripple rings or diffusion. A grid press, `Drop Impulse` (the center tile) or a scheduled impulse strikes one tile and activates only that tile. A tile shows from a small swing and activates when its swing grows large; it deactivates when it goes dark, so a smaller swing that still shows keeps its note. `Interval` and `Step` schedule small impulses on a random tile that shows no swing and showed none when the step began, picked by the layer's random stream, so every impulse plays and the default patch keeps moving without repeating; while no tile is dark that impulse is skipped. It remembers which tiles actually played (not saved, so a loaded world starts with none): a tile that lit without playing sends no Off when it goes dark, and one that rises again while its note still sounds holds it instead of playing a second On. |
 | `gravity` | Falling granular sand only. Moving into a new tile activates the destination and deactivates the origin, settled grains are stable. The far edge stops pouring while three quarters of the grid holds sand, a pile over half the grid lets each settled floor grain fall out with the `Spawn Rate` chance a step, so sand pours in and out at the same rate, and a pile where nothing moves drains one settled grain a step, so the grid never fills. Spawn and slide rolls come from a well-mixed per-tile hash, so grains no longer fall in bars. |
-| `boids` | Many quantized flocking agents. Tile entry activates; a vacated tile deactivates only when no boid remains; scatter changes velocity without an immediate activation. Scatter Flock and a fresh flock (Build `Reset` gathers one) pick random headings from the layer's Seed. A press moves the nearest boid onto the pressed tile, so the flock keeps its Flock Size. |
+| `boids` | Many quantized flocking agents. Tile entry activates; a vacated tile deactivates only when no boid remains; scatter changes velocity without an immediate activation. Scatter Flock and a fresh flock (Build `Restart Layer` gathers one) pick random headings from the layer's Seed. A press moves the nearest boid onto the pressed tile, so the flock keeps its Flock Size. |
 | `lava_lamp` | Soft moving metaball-like blobs that merge and split. Not flocking, orbiting, or passive diffusion. `Heat` warms the bottom third, so blobs there rise; the top third cools them so they sink, and in between a blob keeps drifting its way. A press adds a blob on the pressed tile while fewer than `Blob Count` blobs float, else moves the nearest one there; merges and splits change how many blobs float but not `Blob Count`. It remembers which tiles actually played (not saved, so a loaded world starts with none): a tile that lit without playing sends no Off when it goes dark, and one that rises again while its note still sounds holds it instead of playing a second On. |
 | `orbit` | Particles orbit one moving attractor. Particle entry activates; a tile deactivates once it goes dark, with no particle and no attractor left on it. A tile lit by the attractor alone is stable, so it plays only the accent a press forces on the attractor's tile, and that note ends once the tile goes dark. It remembers which tiles actually played (not saved, so a loaded world starts with none): a tile that lit without playing sends no Off when it goes dark, and one that rises again while its note still sounds holds it instead of playing a second On. |
 | `sand_ripples` | Wind-driven grain transport and migrating crests, with no water flow or gravity avalanche. `Deposition` is the chance that blown sand raises the crest it lands on to the height of the tile it blew from, so high values leave standing ridges downwind. Sand blown past the downwind edge leaves the grid, and while fewer than 16 tiles show sand a fresh dune drops in, so the field neither fills nor empties. |
@@ -432,10 +453,10 @@ Event semantics that the menu rows above do not show. All coordinates are lower-
 | `physarum` | Bounded agents follow trail and food and deposit evaporating memory; one step in sixteen each way an agent wanders off its course, so the swarm never settles into a loop. Food is stable/quiet; Regather Slime forces new agent-tile activate accents. It remembers which tiles actually played (not saved, so a loaded world starts with none): a tile that lit without playing sends no Off when it goes dark, and one an agent enters while its note still sounds holds it instead of playing a second On. |
 | `vines` | Tendril tips grow into open space, an empty neighbor with at least two empty sides of its own, reaching for the light (the highest such neighbor) with the `Light Bias` chance and otherwise for the most open one; branches reserve empty tiles without wrapping. A tip with nowhere to grow becomes stem, stems turn to leaves after `Prune Age` and leaves fall after half that, and a vine with no tips left sprouts up to three new tips on random tiles of the lowest grid row that has room to grow; a grid with no such room waits for leaves to fall. Pruning deactivates removed vines; direct planting uses exact tiles. |
 | `fractal_explorer` | Samples Mandelbrot/Julia regions with drift and zoom. A dive that zooms past 512, where the grid runs out of detail, flies on to a random other region and starts over from the wide view, as Jump Region does; a fresh world starts at a random region too, and both follow the layer's Seed. With `Zoom Rate` 0 the view pans one step a tick and keeps the direction of its last pan while it still finds detail there. Class increases activate, class disappearance deactivates, and a grid press moves the view so the point the pressed tile showed becomes its center, then activates the pressed tile once if it still shows something there. The mode action key is `toggleFractalMode`. |
-| `maze_growth` | Carves one-tile corridors from frontiers and moves walkers over open corridor tiles (never onto a frontier), never wrapping. Frontiers and walkers pick their direction from the layer's random stream. Frontiers wait while three quarters of the grid is open, and a maze with no frontier opens one in a wall beside its open tiles. On a step where no frontier carved, each walker digs on into a neighboring wall with a 20 % chance (not while three quarters of the grid is open), so a maze that stopped growing, at `Carve` 0 or with corridors collapsing at `Collapse Age` 1, keeps changing. Corridors older than `Collapse Age` collapse at any `Carve`. Collapse/removal deactivates visible tiles. `Reset` places up to 8 walkers around the starting corridor; whenever fewer than `Walker Count` walk (one was pressed into a wall, or the count went up), the missing ones appear on open corridor tiles picked by the layer's random stream (never on a frontier, which keeps carving). |
+| `maze_growth` | Carves one-tile corridors from frontiers and moves walkers over open corridor tiles (never onto a frontier), never wrapping. Frontiers and walkers pick their direction from the layer's random stream. Frontiers wait while three quarters of the grid is open, and a maze with no frontier opens one in a wall beside its open tiles. On a step where no frontier carved, each walker digs on into a neighboring wall with a 20 % chance (not while three quarters of the grid is open), so a maze that stopped growing, at `Carve` 0 or with corridors collapsing at `Collapse Age` 1, keeps changing. Corridors older than `Collapse Age` collapse at any `Carve`. Collapse/removal deactivates visible tiles. `Restart Layer` places up to 8 walkers around the starting corridor; whenever fewer than `Walker Count` walk (one was pressed into a wall, or the count went up), the missing ones appear on open corridor tiles picked by the layer's random stream (never on a frontier, which keeps carving). |
 | `predator_prey` | Grass persistence and regrowth are visible, quiet `Stable` background events. Animals activate on entry, birth, and reseed, deactivate on move-out or death, and are stable while persisting. A predator eating a herbivore adds a one-tick trigger-only cardinal burst without changing neighbor tiles, so visible grass may briefly activate as accents; a burst tile with no animal on it deactivates on the next tick, so each accent is a one-step note. A herbivore or predator that dies out is reseeded on a random open tile. Animals take turns in a random order each tick and try their neighbors in a random order, so herds wander every way instead of drifting to the top grid row. |
-| `twinkle` | Deterministic 1–5 star cap: births activate, deaths deactivate, persisting stars are stable, inactive tiles are quiet. A manual birth at the cap replaces one deterministic star. One tick performs at most one eligible fade and one birth. An empty sky births a star with at least a 20 % chance while `Birth Chance` is above 0. `Star Life` gates fading; `Cluster Bias` picks clipped, non-wrapping neighborhoods over global empty tiles. Missing saved tiles seed the deterministic default, while an explicit empty array stays empty. `Reseed Stars` and `Clear` are its only actions; Build `Reset` starts the world over quietly. |
+| `twinkle` | Deterministic 1–5 star cap: births activate, deaths deactivate, persisting stars are stable, inactive tiles are quiet. A manual birth at the cap replaces one deterministic star. One tick performs at most one eligible fade and one birth. An empty sky births a star with at least a 20 % chance while `Birth Chance` is above 0. `Star Life` gates fading; `Cluster Bias` picks clipped, non-wrapping neighborhoods over global empty tiles. Missing saved tiles seed the deterministic default, while an explicit empty array stays empty. `Reseed Stars` and `Clear Grid` are its only actions; Build `Restart Layer` starts the world over quietly. |
 | `cyclic` | Cells chase the next discrete state through a clipped Moore neighborhood where every neighbor counts once: a cell with at least `Threshold` neighbors (4 times `Threshold` at `Range` 2, whose 24 neighbors outnumber Range 1's 8 three times over) in its next state moves on, and one with fewer but at least one moves on with the chance (neighbors / that many). Only state 1, the front a resting cell moves into, is lit: entering it activates, leaving it deactivates. A press sets its tile to the front and activates it, even if it already was one. `Seed Random` scatters every state at random; a world with no front left, one where no cell has a neighbor in its next state, or one where no cell has moved for 8 ticks scatters itself again. At `Threshold` 1 the spirals settle into turning with a period of `States` steps; the default `Threshold` 2 keeps the fronts ragged instead. |
 | `pong` | Paddles fill `x=0` and `x=7`, `Paddle Size` tiles tall. The ball moves one column a step plus its slope (-1, 0 or +1) and turns at the top and bottom walls. The receiving CPU predicts where the ball lands and moves at most one tile a step toward the paddle tile it picked for that approach; with a `100 - CPU Skill` percent chance it means to miss. An end-tile hit sends the ball toward that end, a middle hit sends it back flat. A missed ball enters the empty paddle-column tile and scores for the other side (the OLED shows `left : right`), then leaves; after two empty steps the next ball serves from the middle toward the scorer. The ball's new tile activates and its old tile deactivates; paddles are stable, a paddle step activates its new end tile and deactivates the old one, and on a hit the struck paddle tile activates again while it stays lit. A press in a paddle column (`x=0` or `x=7`) moves that paddle one tile toward the pressed grid row. A press in the court (`x=1..6`) puts the ball on that tile, keeping its direction and slope; a ball out of play (a missed ball or the serve pause) serves from there toward the nearer paddle. The ball's new tile activates and its old tile deactivates, like a normal ball step. `Color` only changes the colors: `classic` is white on black, `lawn` and `sandcourt` put a yellow ball and white paddles on a dark green or reddish-orange court. |
-| `blockout` | A 3-tile CPU paddle on the bottom grid row and `Start Rows` full grid rows of blocks at the top. The ball moves one grid row a step plus its sideways slope, turns at the side and top walls, and breaks the block it would enter and turns back. While the ball rises the paddle follows its column; while it falls the paddle aims like pong's CPU (`100 - CPU Skill` percent miss chance), and an end tile angles the ball while the middle sends it straight up. A broken block stays lit in its grid row color for one more step and activates, then deactivates as it clears (unless the tile is still a block after a grid row drop). A grid row broken clear leaves the wall and a full grid row drops in at the top, pushing the grid rows above the cleared one down a grid row: pushed blocks make no events, and the new grid row activates (`Row Spawn` `new`) or arrives as stable tiles (`stable`). The ball's path and the paddle's ends activate and deactivate like pong's, the struck paddle tile activates again on a hit, and the rest of the paddle and the wall are stable. Each grid row keeps its own color (red, orange, green, cyan, blue, violet, cycling as grid rows arrive) with a white paddle and a yellow ball on dark blue. A dropped ball enters the bottom grid row, leaves, and after two empty steps serves from just above the paddle. A grid press on an empty block inside the wall grid rows fills it (activate); a press below the wall moves the paddle one tile toward the pressed column. `New Wall` rebuilds the starting wall and serves; Build `Reset` also zeroes the count of cleared grid rows (OLED `B:<blocks> R:<rows cleared>`). |
+| `blockout` | A 3-tile CPU paddle on the bottom grid row and `Start Rows` full grid rows of blocks at the top. The ball moves one grid row a step plus its sideways slope, turns at the side and top walls, and breaks the block it would enter and turns back. While the ball rises the paddle follows its column; while it falls the paddle aims like pong's CPU (`100 - CPU Skill` percent miss chance), and an end tile angles the ball while the middle sends it straight up. A broken block stays lit in its grid row color for one more step and activates, then deactivates as it clears (unless the tile is still a block after a grid row drop). A grid row broken clear leaves the wall and a full grid row drops in at the top, pushing the grid rows above the cleared one down a grid row: pushed blocks make no events, and the new grid row activates (`Row Spawn` `new`) or arrives as stable tiles (`stable`). The ball's path and the paddle's ends activate and deactivate like pong's, the struck paddle tile activates again on a hit, and the rest of the paddle and the wall are stable. Each grid row keeps its own color (red, orange, green, cyan, blue, violet, cycling as grid rows arrive) with a white paddle and a yellow ball on dark blue. A dropped ball enters the bottom grid row, leaves, and after two empty steps serves from just above the paddle. A grid press on an empty block inside the wall grid rows fills it (activate); a press below the wall moves the paddle one tile toward the pressed column. `New Wall` rebuilds the starting wall and serves; Build `Restart Layer` also zeroes the count of cleared grid rows (OLED `B:<blocks> R:<rows cleared>`). |
 | `dla` | Each spawn releases a random walker from a free rim tile (any free tile once the rim is full) that wanders until it sits next to the cluster and sticks; up to 8 walkers try per spawn. A cluster of 50 cells releases no walker until a cell breaks off, except that once its oldest cell has outlived `Cell Life` that cell breaks off first and a walker then sticks to what remains (never on the tile just lost), so a long `Cell Life` or a short `Interval` stops short of filling the grid. Every step each aggregate cell breaks off with a 1-in-`Cell Life` chance, so a cluster lives that many steps on average and keeps renewing even when full, more slowly the longer the life; `0` disables aging/removal, and then a cluster that reaches the rim starts over from the starter cluster at the next spawn. A cell never breaks off on the step it stuck. If aging or presses empty the grid, DLA reseeds its small starter cluster on a random tile at the next step, at any `Cell Life`, so a `Cell Life` of 1 wanders instead of freezing in the middle. |
