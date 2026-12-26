@@ -153,7 +153,7 @@ impl SynthEngine {
     }
 
     /// Mixes the rendered block through the shared mix stage as the owner of every instrument
-    /// and bus; buses run only while one is routed, active or assigned.
+    /// and bus; see `should_process_fx_buses` for when the buses run.
     fn mix_inline_block(
         &mut self,
         frames: usize,

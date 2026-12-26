@@ -69,6 +69,8 @@ impl FxBusOutputSpreadState {
 }
 
 impl SynthEngine {
+    /// Whether a block runs the buses: while one is routed, still sounding or assigned, or has an
+    /// FX that listens to a source, which it goes on following while its bus is silent.
     pub(super) fn should_process_fx_buses(&self) -> bool {
         self.routed_bus_slot_count > 0
             || self.active_bus_activity_count > 0
@@ -76,7 +78,7 @@ impl SynthEngine {
                 .bus_mix
                 .chains
                 .iter()
-                .any(|chain| chain.assigned_worker.is_some())
+                .any(|chain| chain.assigned_worker.is_some() || chain.listens())
     }
 
     pub(super) fn apply_master_fx_slots(&mut self, mut left: f32, mut right: f32) -> (f32, f32) {

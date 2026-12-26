@@ -421,6 +421,13 @@ impl BusChainOwner {
         self.slot_costs.iter().copied().sum()
     }
 
+    /// Whether an FX on this bus listens to a source.
+    pub(super) fn listens(&self) -> bool {
+        self.slot_params
+            .iter()
+            .any(|params| params.source().is_some())
+    }
+
     /// Sets a live parameter; a level or gain glides over `glide_frames` of processed frames.
     pub(super) fn set_slot_param(
         &mut self,

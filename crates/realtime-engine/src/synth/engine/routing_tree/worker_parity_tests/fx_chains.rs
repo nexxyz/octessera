@@ -118,6 +118,32 @@ fn an_fx_that_listens_to_a_source_renders_the_same_on_the_routing_tree_workers()
     }
 }
 
+/// While nothing is routed to its bus, an FX goes on following its source on both paths, so what
+/// comes back on the bus meets it as a running one.
+#[test]
+fn an_fx_that_listens_follows_its_source_while_nothing_plays_its_bus() {
+    let mut config = one_instrument_config("synth", "fx_bus_1");
+    let mut source_slot = config.instruments[0].clone();
+    source_slot.mixer.as_mut().unwrap().route = MixerRoute::Direct;
+    config.instruments = vec![source_slot; 2];
+    for fx_type in SOURCE_FX_TYPES {
+        config.mixer.as_mut().unwrap().buses[0].slots = vec![FxBusSlotConfig::Config {
+            kind: fx_type.into(),
+            params: [("source".into(), Value::from("I2"))].into_iter().collect(),
+        }];
+        let mut engine = SynthEngine::new(RATES[0]);
+        engine.set_instruments(config.clone());
+        let heard = |engine: &SynthEngine| format!("{:?}", engine.bus_mix.chains[0].slot_state[0]);
+        let silent = heard(&engine);
+        engine.note_on(1, 60, 100, 300);
+        let (mut left, mut right, mut out) = Default::default();
+        for _ in 0..20 {
+            engine.render_interleaved_block(BLOCK, &mut left, &mut right, &mut out);
+        }
+        assert_ne!(heard(&engine), silent, "{fx_type}");
+    }
+}
+
 #[test]
 fn every_master_fx_type_renders_the_same_on_the_routing_tree_workers() {
     for fx_type in MASTER_FX_TYPES {
