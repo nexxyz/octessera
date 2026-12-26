@@ -11,11 +11,12 @@ surprise you, and you decide which surprises to keep.
 
 ## Start here
 
-- [Try the simulator](userdocs/desktop-simulator.md): make a sound without
+- [Try the simulator](userdocs/desktop-simulator.md): try the concept without
   building any hardware, then spend [your first ten
   minutes](userdocs/first-ten-minutes.md) with it.
 - [Build the instrument](userdocs/hardware/assembly-manual.md): assemble a
-  standalone Octessera around a Raspberry Pi Zero 2 W or an Orange Pi Zero 2W.
+  standalone Octessera around a Raspberry Pi Zero 2 W or an Orange Pi Zero 2W
+  (Orange recommended).
 
 The standalone instrument is built on exactly one of those two boards, with an
 8x8 light-up grid, four keys, encoders, an OLED, and a DAC. The desktop
