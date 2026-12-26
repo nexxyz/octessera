@@ -13,8 +13,8 @@ const TILE_COUNT: usize = GRID_WIDTH * GRID_HEIGHT;
 
 pub(super) struct TileNotes {
     struck: [bool; TILE_COUNT],
-    /// The tiles whose step's note no note-off has ended yet.
-    sounding: [bool; TILE_COUNT],
+    /// The channel of each tile's step's note no note-off has ended yet.
+    sounding: [Option<u8>; TILE_COUNT],
     /// The tiles a live press has a note down on.
     pressed: [bool; TILE_COUNT],
     /// The channel and note a scan last played each tile at.
@@ -25,7 +25,7 @@ impl TileNotes {
     pub(super) fn new() -> Self {
         Self {
             struck: [false; TILE_COUNT],
-            sounding: [false; TILE_COUNT],
+            sounding: [None; TILE_COUNT],
             pressed: [false; TILE_COUNT],
             scanned: [None; TILE_COUNT],
         }
@@ -51,9 +51,9 @@ impl TileNotes {
             let index = index(&intent);
             let silenced = || target_for_kind(intent.kind, mapping).action == TriggerAction::NoteOn;
             match event {
-                MusicalEvent::NoteOn { .. } => self.sounding[index] = true,
+                MusicalEvent::NoteOn { channel, .. } => self.sounding[index] = Some(channel),
                 MusicalEvent::NoteOff { .. } => {
-                    if !std::mem::take(&mut self.sounding[index]) && (pair || silenced()) {
+                    if self.sounding[index].take().is_none() && (pair || silenced()) {
                         continue;
                     }
                 }
@@ -65,10 +65,10 @@ impl TileNotes {
     }
 
     /// Notes what `live_tiles` play, a press On and a release Off whatever `mapping`'s own targets
-    /// do, and keeps only the tiles the runtime has to play: a press at intensity 0 on a tile with
-    /// no note sounding has none to end. Where it has, the step's own note-off is still to come,
-    /// as the press ends the note on the Live Inst only. On a layer that `scans` a press shares its
-    /// key with the scan's note, so its release ends both.
+    /// do, and keeps only the tiles the runtime has to play: a press at intensity 0 ends the tile's
+    /// notes on the live channel, a finger's and a step's, and has none to end where none sounds
+    /// there. On a layer that `scans` a press shares its key with the scan's note on that channel,
+    /// so its release ends both.
     pub(super) fn note_live(
         &mut self,
         live_tiles: &mut Vec<TileTriggerIntent>,
@@ -78,16 +78,22 @@ impl TileNotes {
         live_tiles.retain(|tile| {
             let index = index(tile);
             let stamps = mapping.note_stamps.as_ref();
+            let shared =
+                self.sounding[index].is_some() && self.sounding[index] == mapping.live_channel;
             if tile.kind != TileTriggerKind::Activate {
                 // The release of a tile unstamped while it was down still ended its note.
-                let ended = std::mem::take(&mut self.pressed[index]);
-                self.sounding[index] &= !(ended && scans);
+                if std::mem::take(&mut self.pressed[index]) && scans && shared {
+                    self.sounding[index] = None;
+                }
             } else if stamps.is_some_and(|stamps| stamps.get(index).copied().flatten().is_none()) {
                 return true;
             } else if mapping.intensity.level(tile.intensity) > 0 {
                 self.pressed[index] = true;
             } else {
-                return std::mem::take(&mut self.pressed[index]) || self.sounding[index];
+                if shared {
+                    self.sounding[index] = None;
+                }
+                return std::mem::take(&mut self.pressed[index]) || shared;
             }
             true
         });
@@ -97,7 +103,7 @@ impl TileNotes {
     /// pitch.
     pub(super) fn note_unstamped_offs(&mut self, offs: &[TileTriggerIntent]) {
         for intent in offs {
-            self.sounding[index(intent)] = false;
+            self.sounding[index(intent)] = None;
         }
     }
 
@@ -112,13 +118,13 @@ impl TileNotes {
         for (event, intent) in events.iter().zip(intents) {
             match (event, intent) {
                 (MusicalEvent::NoteOn { channel, note, .. }, Some(intent)) => {
-                    self.sounding[index(intent)] = true;
+                    self.sounding[index(intent)] = Some(*channel);
                     self.scanned[index(intent)] = Some((*channel, *note));
                 }
                 (MusicalEvent::NoteOff { channel, note }, _) => {
                     for (key, sounding) in self.scanned.iter_mut().zip(&mut self.sounding) {
                         if *key == Some((*channel, *note)) {
-                            (*key, *sounding) = (None, false);
+                            (*key, *sounding) = (None, None);
                         }
                     }
                 }
@@ -150,7 +156,7 @@ impl TileNotes {
 
     /// A drain ended every step's note the tiles had sounding; a press it keeps is still down.
     pub(super) fn forget_notes(&mut self) {
-        self.sounding = [false; TILE_COUNT];
+        self.sounding = [None; TILE_COUNT];
     }
 }
 

@@ -2185,10 +2185,11 @@ note moves the layer's Intensity Slots after it (the last key of a chord sets th
 X/Y Slots, a pad level still scales it, and its slot's Vel Curve and Vel Scale shape it last; a key
 the layer's Intensity plays at 0 is a key-up, as a MIDI note-on at velocity 0: it lets up that key's note if it sounds (held on by the
 sustain pedal while that is down) and plays and records nothing. A live press at 0 likewise plays
-its tile's note-off on the Live Inst only while that tile has a note sounding, on a scanning layer
+its tile's note-off only while that tile has a note sounding on the Live Inst, on a scanning layer
 too, so it never ends another tile's note or a held key of the same pitch, and no later step plays
-the press. It lets the tile's key out of the layer's Arp and drops its waiting Retrig copies, as a
-finger-up does, and the step that struck the tile still sends its own note-off. With the default Intensity and no lane, pad level or Vel
+the press. On the Live Inst it takes the tile's key out of the layer's Arp and drops its waiting
+Retrig copies, as a finger-up does; a note the tile's steps play on another instrument goes on to its
+own note-off. With the default Intensity and no lane, pad level or Vel
 Scale/Vel Curve, a MIDI slot sends its Velocity and a Notes In key its own velocity unchanged.
 
 Keys (instruments in either Note Mode):

@@ -118,8 +118,8 @@ fn an_fx_that_listens_to_a_source_renders_the_same_on_the_routing_tree_workers()
     }
 }
 
-/// While nothing is routed to its bus, an FX goes on following its source on both paths, so what
-/// comes back on the bus meets it as a running one.
+/// While nothing is routed to its bus, an FX goes on following its source without the workers as it
+/// does with them, so what comes back on the bus meets it as a running one.
 #[test]
 fn an_fx_that_listens_follows_its_source_while_nothing_plays_its_bus() {
     let mut config = one_instrument_config("synth", "fx_bus_1");

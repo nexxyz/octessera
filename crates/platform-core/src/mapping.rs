@@ -60,6 +60,9 @@ pub struct MappingConfig {
     /// events carry on.
     #[serde(skip)]
     pub intensity: IntensityScale,
+    /// The channel live presses play, None for none.
+    #[serde(skip)]
+    pub live_channel: Option<u8>,
 }
 
 /// A layer's Intensity Amount, in percent, and Offset.
@@ -122,6 +125,7 @@ pub fn default_mapping_config() -> MappingConfig {
         },
         note_stamps: None,
         intensity: IntensityScale::default(),
+        live_channel: Some(0),
     }
 }
 
@@ -266,6 +270,7 @@ fn validate_config(config: &MappingConfig) -> MappingConfig {
         stable: sanitize_target(&config.stable),
         note_stamps: None,
         intensity: config.intensity,
+        live_channel: config.live_channel,
     }
 }
 

@@ -88,14 +88,42 @@ fn a_silent_press_after_stop_ends_no_held_key_of_its_pitch() {
     let note = tile_notes()[0];
     runner.send(HostMessage::TransportStop).unwrap();
     assert!(runner.held_keys.held(0).is_empty());
-    runner
-        .replace_layer_engine_with_config(1, NativeBehavior::Keys, Value::Null, None)
-        .unwrap();
-    runner.layers[1].link.live_slot = 0;
-    send_note(&mut runner, [0x91, note, 100]);
-    assert_eq!(runner.held_keys.held(0).len(), 1);
+    hold_foreign_key(&mut runner, 0, note);
     set_offset(&mut runner, -127);
     let tapped = device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 0 }));
     assert!(words(&tapped, false).is_empty(), "{tapped:?}");
     assert_eq!(runner.held_keys.held(0).len(), 1);
+}
+
+/// Holds a keyboard key at `note` on layer 2, whose Live Inst is `slot`.
+fn hold_foreign_key(runner: &mut NativeRunner, slot: u8, note: u8) {
+    runner
+        .replace_layer_engine_with_config(1, NativeBehavior::Keys, Value::Null, None)
+        .unwrap();
+    runner.layers[1].link.live_slot = usize::from(slot);
+    send_note(runner, [0x91, note, 100]);
+    assert_eq!(runner.held_keys.held(slot), [note]);
+}
+
+/// Once a silent tap ended the loop's note, neither another tap nor the loop's Off ends a key
+/// held since at its pitch; nor does a tap whose Live Inst plays none of the tile's notes.
+#[test]
+fn a_silent_press_leaves_another_key_of_its_pitch_held() {
+    let note = tile_notes()[0];
+    for tap_again in [true, false] {
+        let mut runner = replaying_looper(0, ArpMode::None);
+        tap_silently(&mut runner);
+        assert!(runner.held_keys.held(0).is_empty());
+        hold_foreign_key(&mut runner, 0, note);
+        if tap_again {
+            tap_silently(&mut runner);
+        }
+        internal_pulses(&mut runner, STEP);
+        assert_eq!(runner.held_keys.held(0), [note], "tap again {tap_again}");
+    }
+    let mut runner = replaying_looper(3, ArpMode::None);
+    runner.instruments[3] = runner.instruments[0].clone();
+    hold_foreign_key(&mut runner, 3, note);
+    tap_silently(&mut runner);
+    assert_eq!(runner.held_keys.held(3), [note], "another Live Inst");
 }
