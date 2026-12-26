@@ -12,17 +12,21 @@ impl NativeRunner {
         self.display.help_popup = Some(NativeHelpPopup {
             title: "Help: Basic Help".into(),
             lines: [
-                "Sh+Fn+Main: help for this row",
-                "Back: go back",
+                "Turn Main: move, edit",
+                "Click Main: open or edit",
+                "Back: up one level",
+                "Sh+Fn+click Main: help",
+                "Fn+turn: fine steps",
                 "Play: play or pause",
-                "Sh+Play: stop, or resync",
-                "Fn+Play: stop and reset",
+                "Sh+Play: stop/resync",
+                "Fn+Play: always stop",
+                "Sh+Back: clear layer",
                 "Fn+left edge: pick layer",
-                "Fn+right edge: Play page",
-                "Sh+Fn+right edge: musical",
-                "Sh+Fn+left edge: gate layer",
-                "Fn+Aux: bind it",
-                "Fn+Main: Aux mappings",
+                "Sh+Fn+left: gate layer",
+                "Fn+right edge: pages",
+                "Sh+Fn+right: FX, XY..",
+                "Fn+click Aux: map item",
+                "Fn+click Main: mappings",
             ]
             .into_iter()
             .flat_map(wrap_help_text)
@@ -86,7 +90,7 @@ impl NativeRunner {
     pub(super) fn open_usb_sd_transfer_modal(&mut self) {
         self.display.usb_sd_transfer_modal = Some(NativeUsbSdTransferModal {
             title: "SD2 Transfer".into(),
-            lines: wrap_help_text("SD2 active/waiting. Eject on host, then Back/Main to stop."),
+            lines: wrap_help_text("Your computer can use the SD2 card now. Eject it there first, then press Back or Main to stop."),
             start_request: None,
         });
     }

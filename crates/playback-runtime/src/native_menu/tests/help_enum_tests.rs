@@ -87,9 +87,9 @@ fn assert_specific_enum_help(target: &NativeMenuHelpTarget) {
     );
     if target.key == "key:layers.*.link.pitch.scale" {
         let copy = format!("{} {}", entry.line1, entry.line2);
-        assert!(copy.contains("pitch classes"));
-        assert!(copy.contains("simultaneous chords or inversions"));
-        assert!(copy.contains("12-TET approximations"));
+        assert!(copy.contains("notes come from"));
+        assert!(copy.contains("never adds a chord"));
+        assert!(copy.contains("tuned to piano keys"));
     }
 }
 

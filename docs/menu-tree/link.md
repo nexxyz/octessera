@@ -10,8 +10,8 @@ instrument, when, at what pitch, and how the grid position bends other parameter
 Link
 ├── L1: <label> (group)                           ← one group per layer; entering it makes that layer active
 │   ├── Scanning (group)
-│   │   ├── Scan Mode: [none | scanning]          ← the rows below show only while scanning
-│   │   ├── Scan Axis: [rows | columns]           ← columns: a column moving left to right; rows: a row moving bottom to top
+│   │   ├── Scan Mode: [none | scanning]          ← the menu rows below show only while scanning
+│   │   ├── Scan Axis: [rows | columns]           ← columns: a column moving left to right; rows: a grid row moving bottom to top
 │   │   ├── Scan Unit: [1/32T | 1/32 | 1/16T | 1/16 | 1/8T | 1/8 | 1/4T | 1/4 | 1/2T | 1/2 | 1/1T | 1/1]
 │   │   ├── Scan Dir: [forward | reverse]
 │   │   ├── Sections: [1 | 2 | 4 | 8]
@@ -30,7 +30,7 @@ Link
 │   │   ├── Always Note Off: [on | off]           default on: note-offs pass probability and the Trigger Gate; off, they roll like any other trigger, on every instrument, so a Hold note or an Arp key can play on
 │   │   └── Assign (action)
 │   ├── Delay Stamps (group)
-│   │   ├── Stamp 1  d<delay> r<retrig> (group)  ← the row shows the stamp's values
+│   │   ├── Stamp 1  d<delay> r<retrig> (group)  ← the menu row shows the stamp's values
 │   │   │   ├── Delay: [0 | 1/8 | 1/6 | 1/4 | 1/3 | 3/8 | 1/2 | 5/8 | 2/3 | 3/4 | 5/6 | 7/8]  default 0; of the swung step
 │   │   │   └── Retrig: [0..8] step 1             default 0 (Off); splits the rest of the step into even hits
 │   │   ├── Stamp 2 .. Stamp 4 (group)
@@ -96,7 +96,7 @@ Link
 └── Mappings (group)                              ← patch-wide, not one layer's
     ├── Aux Mappings (group)
     │   ├── Aux 1 (group)
-    │   │   ├── Turn: <target | (none)> (picker)     ← parameter picker; no Range Min/Range Max rows
+    │   │   ├── Turn: <target | (none)> (picker)     ← parameter picker; no Range Min/Range Max menu rows
     │   │   ├── Click: <action | (none)> (picker)    ← click action picker
     │   │   ├── S+Turn: <target | (none)> (picker)   ← shifted bank
     │   │   └── S+Click: <action | (none)> (picker)  ← shifted bank
@@ -148,21 +148,21 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
 
 ## Events and scanning
 
-- The layer's own steps, direct or scanned, always play through the On, Hold and Off rows; no
-  switch gates them, only the rows decide. A Hold event fires at each behavior step for a tile
+- The layer's own steps, direct or scanned, always play through the On, Hold and Off menu rows; no
+  switch gates them, only the menu rows decide. A Hold event fires at each behavior step for a tile
   that stays lit; play and game behaviors send none while the grid plays, but a scanning layer
   fires Hold for every behavior. How note-ons press and note-offs release an instrument's keys
   is defined under [Trigger types](../menu-and-controls-spec.md#trigger-types). On, Hold and Off
   and every live press carry the tile's intensity, which the behavior gives each tile (96 where
   it gives none), and the layer's [Intensity](#intensity) turns it into velocity.
 - A layer plays its instruments on two avenues. The event avenue is the layer's own steps
-  through the On, Hold and Off rows above. The live avenue is a press played at once: Keys at
+  through the On, Hold and Off menu rows above. The live avenue is a press played at once: Keys at
   `immediate` quantize and the Looper play every press live, and with `Note Preview` on so does
   every grid sequencer and generative world (never a game). A live press puts its tile's key
   down on `Live Inst` and its finger-up lets it up, playing or not, paused or stopped. It keeps
   the layer's Note Mapping, Play Transpose, velocity and X/Y modulation and a Sampler's or Drum's
   tile pads, and plays the Arp and its tile's Delay Stamp Retrig while the key is down; it skips
-  the rows' Inst and Trig, the stamp's Delay and Trigger Prob, a closed trigger gate included:
+  the menu rows' Inst and Trig, the stamp's Delay and Trigger Prob, a closed trigger gate included:
   only `Live Inst` at `none` keeps a press silent. While the transport plays, the press sounds at
   once and its Retrig splits the rest of the layer's step from the press into even hits, the
   press and its copies, a copy that falls in the pulse already sent dropped; its key-up drops the
@@ -175,11 +175,11 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   modulate nothing. Changing it lets up the layer's live keys, a finger's or a MIDI keyboard's,
   on the old instrument at once, takes them out of the Arp pool and cuts their Retrig copies
   still to come; the On, Hold and Off events and their keys in the pool play on untouched. A layer saved without it takes its
-  On row's instrument when its On plays a note on, else `none`.
+  On menu row's instrument when its On plays a note on, else `none`.
 - `Note Preview` (`layers.N.link.notePreview`, saved with the patch, default on): on, a press on
   a grid sequencer or a generative world plays its tile live; whatever else the press changes on
   the grid (a Twinkle star it put out, say), and a tile the press darkened, plays at the next
-  step on a direct layer, so a sounding tile pressed dark still ends through the Off row. Off, a
+  step on a direct layer, so a sounding tile pressed dark still ends through the Off menu row. Off, a
   press only changes the grid, and on a direct layer its next step plays what the press changed,
   so a press that turns a sounding tile off still ends its note. A behavior action (Clear Loop,
   Reset) plays what it changed at the next step either way.
@@ -192,9 +192,9 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   without Note Preview loads with what its behavior's pick would set. Scan Mode, Scan Axis, Scan
   Dir and Note Preview stay as edited until the next pick; a patch load, the Factory Patch
   included, keeps the saved values. The pick drains the layer like any change below.
-- A scanning layer plays the same On, Hold and Off rows, from its scan line instead of its grid's
+- A scanning layer plays the same On, Hold and Off menu rows, from its scan line instead of its grid's
   changes. Each tile under the scan bar is compared with the tile under the bar one step before
-  at the same position along it, its lane (a row of a column scan's section, a column of a row
+  at the same position along it, its lane (a grid row of a column scan's section, a column of a row
   scan's): dark to lit fires On, lit to lit Hold, lit to dark Off, dark to dark nothing. The
   comparison carries on across the lap wrap. A sectioned scanner just walks through every
   section in turn, triggering events as the tile mapping defines them. With only On mapped a run
@@ -208,11 +208,11 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   memory: a note-on from the lane first sends a note-off for that note, so the new note replaces
   it, and a note-off from the lane ends that note and its sample pad, not the pitch of the tile
   it fires on. A Hold instrument usually wants `mono`, because a poly Off carries the dark tile's
-  pitch, which on a row scan with default Y Steps is not the held note's. A row of `none` does
+  pitch, which on a row scan with default Y Steps is not the held note's. A menu row of `none` does
   nothing either way. Direct layers are unchanged.
 - A change to where the layer's presses and releases go, from the menu or a CC, Aux or Fader
-  binding alike, drains the instruments the layer's note-on rows and Live Inst played before the
-  change: a row's Inst or Trig (menu only; no binding takes them), Scan Mode on or off, Scan Axis, Sections, Lanes, the
+  binding alike, drains the instruments the layer's note-on menu rows and Live Inst played before the
+  change: a menu row's Inst or Trig (menu only; no binding takes them), Scan Mode on or off, Scan Axis, Sections, Lanes, the
   Arp turned on or off (Mode leaving or entering `none`) and the trigger gate closing. A drain
   releases every key on those instruments, drops the layer's queued presses (their releases still
   land), empties its Arp pools, forgets its live keys, so a finger let up later ends
@@ -229,8 +229,8 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   before 0.9.0 kept these under each axis as Pitch Steps with an `Enabled` switch; it loads with
   them here, an axis whose switch was off at 0, and a binding on that switch with no target.
 - Note Mapping `Mode` (`layers.N.link.pitch.mode`, saved with the patch, default `scale`): `scale`
-  maps each tile through the rows above; `stamp` plays each tile's note stamp. Each mode shows only
-  its own rows, and the layer keeps both sets of values. A stamp is a note 0..127;
+  maps each tile through the menu rows above; `stamp` plays each tile's note stamp. Each mode shows only
+  its own menu rows, and the layer keeps both sets of values. A stamp is a note 0..127;
   how hard it plays comes from the tile's [Intensity](#intensity), as in `scale`. A patch saved
   before 0.10.0 loads without the Tile Level and Vel Levels its stamps had, and a binding on a Vel
   Level with no target. A stamped tile's On, Hold and Off play its note exactly: Scale,
@@ -241,7 +241,7 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   line, so a poly lane's Off releases the dark tile's own stamped note, and nothing when it is
   unstamped; a mono lane's Off still ends the lane's last note, from an unstamped dark tile too.
   Hint for poly lanes: stamp each lane whole with one note (Shift or Shift+Fn on Assign does a
-  row or column at once); gaps or other notes inside a lane can leave a Hold or MIDI note
+  grid row or column at once); gaps or other notes inside a lane can leave a Hold or MIDI note
   sounding until the lane plays that note again, while mono lanes always end the lane's last
   note. Live presses play their tile's stamp, and nothing on an unstamped tile. Notes In keys
   play their own pitch; an overdubbing Looper records one on the lowest tile stamped with its
@@ -250,7 +250,7 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   note-on instruments hold at its next step or press, as a scale change does.
 - `Assign` (`Tile Note` is what it stamps, saved as `layers.N.link.pitch.tileStamp`)
   works like a Sampler's Assign: the toast reads `L<n>: press tiles to stamp`; a press stamps its
-  tile, Shift + press its row and Shift+Fn + press its column, and a press whose tiles all hold
+  tile, Shift + press its grid row and Shift+Fn + press its column, and a press whose tiles all hold
   exactly that stamp clears them. Toasts read `C4 (60)`, `row C4 (60)`, `col D#2 (39)`,
   `Cleared`, `Cleared row` or `Cleared col`. Back leaves. The 64 tile stamps save as
   `layers.N.link.pitch.noteStamps`, `null` for an unstamped tile; a patch saved before 0.9.0 loads
@@ -278,12 +278,12 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   after Start, an event plays at once with no copies. A stamp's Delay moves when a tile's key
   joins the Arp pool, and with the Arp on its Retrig gates the key in the pool (see Arp).
 - Delay Stamps `Assign` paints the stamps as Trigger Prob. `Assign` paints probability: each
-  press cycles the tile `none -> 1 -> 2 -> 3 -> 4 -> none`, Shift + press gives its row and Shift+Fn + press its
+  press cycles the tile `none -> 1 -> 2 -> 3 -> 4 -> none`, Shift + press gives its grid row and Shift+Fn + press its
   column the pressed tile's next stamp, and Back leaves. Changing a stamp or a tile's stamp only
   times later events; queued ones keep their time.
-- A stamp's group row shows its values as `Stamp N  d<delay> r<retrig>`, the `r` part left out at
+- A stamp's group menu row shows its values as `Stamp N  d<delay> r<retrig>`, the `r` part left out at
   Retrig 0 (`Stamp 1  d0`), and follows bindings: a bound stamp's label shows the value the
-  binding sets, while its Delay and Retrig rows keep their base value like other bound rows.
+  binding sets, while its Delay and Retrig menu rows keep their base value like other bound menu rows.
 - Within one layer step every release of a key plays before any press of it, whatever layer,
   source or Delay produced them, and the layers' events sound in layer order, whichever layer is
   selected: a tile going dark never silences a note another tile starts on the same step. After
@@ -311,7 +311,7 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
 
 - `Scale` is the bindable parent at `layers.N.link.pitch.scale`. Main enters its four folders on the
   one holding the active set; Main on a folder opens a `..`-first leaf list on the active set, and
-  Back or Main on `..` goes up one level. The parent renders `Scale: <compact> >` with the set's compact name, so the row fits the OLED in
+  Back or Main on `..` goes up one level. The parent renders `Scale: <compact> >` with the set's compact name, so the menu row fits the OLED in
   both fonts.
 - A set constrains the concrete notes in `Low Note..High Note` that match the set and `Root`. Sets
   do not emit simultaneous chords or choose inversions. Hirajoshi-like, In Sen-like, and Iwato-like
@@ -321,7 +321,7 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   before clamp/wrap. `wrap` wraps within that concrete note list, so wrapped notes stay in the set.
   Play Transpose applies downstream, to the sound only: the key is the note as mapped.
 - A mapping change that moves the layer's pitches releases the keys held on the instruments its
-  note-on rows and Live Inst play, at its next step or event, before the layer steps, so a scan's lit run sounds
+  note-on menu rows and Live Inst play, at its next step or event, before the layer steps, so a scan's lit run sounds
   again at the new pitch on that step; a press or a Notes In key on the layer before that step
   takes the release first, so the step leaves the key down; see
   [Trigger types](../menu-and-controls-spec.md#trigger-types).
@@ -389,18 +389,18 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   pulse widths, Gain, Cutoff and Res; FM Fine, Index, Vel to Index, Mod Shape, Mod Mix, Gain,
   Cutoff and Res; Plucked Gain, Decay, Brightness, Cutoff and Res; Drum Gain, Cutoff and Res; and
   Sampler Gain, Cutoff and Res.
-  Those three are the Sampler rows the engine changes as a single live value: Cutoff and Res
+  Those three are the Sampler menu rows the engine changes as a single live value: Cutoff and Res
   glide on sounding hits, and Gain is read when a hit starts, so each hit takes the LFO's value
   at that moment. Every internal slot's Vibrato Depth and Rate are LFO targets too; its Delay,
   Phase and Rate Note take whole steps, Rate Mode is a choice and Phase Lock a switch, and XY,
-  faders, Aux and CC reach all its rows. Glide Time and Unison
+  faders, Aux and CC reach all its menu rows. Glide Time and Unison
   Detune are LFO targets as well; Unison Voices takes whole steps and Glide Mode is a choice, so
   XY, faders, Aux and CC reach them. Sampler Tune is a whole-semitone setting, so XY, layer axes
   and CC move it but LFOs do not. The envelopes, the filter envelope, Env Amount, Key Tracking and Vel Sens are not
-  LFO targets either: XY, faders, Aux and CC add to them. Drum voice rows, Pick Pos, Pick Depth and
+  LFO targets either: XY, faders, Aux and CC add to them. Drum voice menu rows, Pick Pos, Pick Depth and
   the velocity levels take whole steps, one source at a time.
   `BPM`, `Swing A` and `Swing B` are LFO targets too: the LFO moves the tempo the clock runs at, and
-  with it everything timed in notes, and the swing each next beat takes, while the rows and the save keep the set value
+  with it everything timed in notes, and the swing each next beat takes, while the menu rows and the save keep the set value
   ([Modulation](../menu-and-controls-spec.md#modulation)).
 - `Depth` swings the target around its current value: at 100% the wave reaches half the
   target's range each way, clamped to the range. Claims are validated as described under
@@ -451,7 +451,7 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   `Learn: MIDI is off`.
 - CC 120 (All Sound Off), 121 (Reset All Controllers), 123 (All Notes Off) and 124-127 (the
   channel mode changes Omni off/on, Mono and Poly) are never sources: Learn ignores them and the
-  `CC` row steps over them in the direction it turns, turning back at 127. 120 and 123-127 let
+  `CC` menu row steps over them in the direction it turns, turning back at 127. 120 and 123-127 let
   the Notes In keys on their channel up. 121 lets go of every slot listening on its channel (`any`
   slots hear every channel); their targets keep the values the slots set, like after unbinding
   them, and other channels' slots keep holding.
@@ -476,7 +476,7 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
 - A pool holds one key per pitch (and pad), as a plain `hold` instrument does: two lit tiles, or a
   tile and a finger or a Notes In key, on one pitch are one key, and the first of them to let go
   takes it out of the pool while the others stay down.
-- Off a scan the lit tiles of the layer are in the pool. On a scan the column (or row) under the
+- Off a scan the lit tiles of the layer are in the pool. On a scan the column (or grid row) under the
   line is the pool for as long as its tiles are down, so a Speed faster than the Scan Unit
   arpeggiates the column inside its step, and the line moving on empties it.
 - `Speed` is a note value, `1/64` to `1/1` with the triplets `1/32T`, `1/16T`, `1/8T`, `1/4T`,
@@ -539,15 +539,15 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   down, or one down and 12 up; an empty step rests, its turn passing silently. Notes stay within
   0..127. The scale and root are read at each turn, so a scale change plays from the next step (the keys held stay down, see below); the root follows the lowest key as keys join and leave, and keys
   joining or leaving keep the step the pattern is at (it starts again from step 1 only from an
-  empty pool, as the other modes do). Octaves does not apply and its row is hidden; a Drum, Sampler or
+  empty pool, as the other modes do). Octaves does not apply and its menu row is hidden; a Drum, Sampler or
   MIDI Drum pool (or a MIDI Inst. on a MIDI Drum's channel) plays its lowest pad or drum note
   unpitched on each step that is not a rest. Speed, Timing,
   Gate, Retrig windows and every other rule here apply as for the other modes.
-- `Pattern > Assign` shows the pattern on the grid until Back: column 1..8 is step 1..8, row 1
+- `Pattern > Assign` shows the pattern on the grid until Back: column 1..8 is step 1..8, grid row 1
   (bottom) to 8 degree 1 to 8. A press on a step's tile steps it `note`, `octave`, `flat`,
-  `flat_octave`, rest; a press on another row of its column puts the step there as `note`, so a
+  `flat_octave`, rest; a press on another grid row of its column puts the step there as `note`, so a
   step holds one note. Shift + press sets all eight steps to the pressed tile's next state, on
-  the pressed row (a step that was a rest or on another row starts that row at `note` with the
+  the pressed grid row (a step that was a rest or on another grid row starts that grid row at `note` with the
   others); Shift+Fn's column is the pressed tile alone. Colors: green note, blue +octave, yellow -1
   semitone, magenta both, dark rest; steps past Length a third as bright. While the layer's Custom
   Arp has keys down, the column of the step it played last gets a dim white lift and its note
@@ -611,7 +611,7 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   its target (`Trn I1 Cutoff: 151`).
 - `Turn` pickers are the shared parameter picker without `Range Min`/`Range Max`.
 - `Click` pickers list `(none)`, `Current` when bound, a `Behavior` group with the active layer's
-  behavior actions and its `Reset` (when it has a behavior), each bound on that layer, a `Sample Assign` group with one row per instrument,
+  behavior actions and its `Reset` (when it has a behavior), each bound on that layer, a `Sample Assign` group with one menu row per instrument,
   `Drum Assign` (each instrument's voices `I1 V1 Assign`..) and `MIDI Drum Assign`
   (`I1 MIDI Assign`..), an
   `Actions` group with `Assign FX`, `Drum Preview` (each instrument's voices

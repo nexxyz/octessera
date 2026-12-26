@@ -9,18 +9,18 @@ parameter sliders, momentary FX, trigger gates, a transpose keyboard, or an XY p
 
 ```
 Play
-├── Mix                                  ← page-select row
-├── Pan                                  ← page-select row
-├── Route                                ← page-select row
-├── Tempo                                ← page-select row
-├── LFO                                  ← page-select row
+├── Mix                                  ← page-select menu row
+├── Pan                                  ← page-select menu row
+├── Route                                ← page-select menu row
+├── Tempo                                ← page-select menu row
+├── LFO                                  ← page-select menu row
 ├── Faders (group)
 │   ├── Action Cols: [0..8]              ← columns from the right that hold tiles, not sliders
 │   ├── Tile Map (group)                 ← live only; Assign stores it on a tile
 │   │   ├── Type: [none | action | param]
 │   │   ├── Action: <action | (none)> (picker)     ← action: plain press; the Aux click actions
 │   │   ├── S+Action: <action | (none)> (picker)   ← action: Shift + press
-│   │   ├── Target: <target | (none)> (picker)     ← param: the row a press steps
+│   │   ├── Target: <target | (none)> (picker)     ← param: the menu row a press steps
 │   │   └── Assign (action)
 │   └── Fader 1..8 (group)              ← one per grid column
 │       ├── Target: <target | (none)> (picker)     ← plain press; Range Min/Max inside
@@ -32,9 +32,9 @@ Play
 │   │             wash | HP riser | crush]   ← stored as filter_sweep, pitch_shift, tape_stop, trance_gate, dub_throw, hp_riser
 │   ├── Insert: [master | B1..B4 | I1..I8]   ← stored as fx_bus_n and instrument_n
 │   ├── ... params of the FX Type (see Play FX); keys `play.fx.<type>.<param>`; a Rate, Time or
-│   │       Length Mode shows only its matching rows
+│   │       Length Mode shows only its matching menu rows
 │   ├── Assign (action)
-│   ├── Defaults (action)                ← confirm, then this effect's rows back to their defaults; not on `none`
+│   ├── Defaults (action)                ← confirm, then this effect's menu rows back to their defaults; not on `none`
 │   └── Aux Map (group)                  ← the Play FX params/actions that auto-map to aux, with their aux markers
 ├── XY (group)
 │   ├── X Axis: <target | (none)> (picker)   ← parameter picker
@@ -45,8 +45,8 @@ Play
 │   └── Release: [hold | center]             ← stored as sample-hold, reset-center
 ├── Transpose (group)
 │   └── Bend Glide: [0..1000] ms (time steps)  ← default 80; 0 shows Off; stored as bendGlideMs
-├── Rate                                 ← page-select row
-├── Trigger Gate                         ← page-select row
+├── Rate                                 ← page-select menu row
+├── Trigger Gate                         ← page-select menu row
 └── Recording (group)
     ├── Rec Audio: (action)              ← final internal stereo output
     ├── Rec A+V: (action)                ← synchronized audio, OLED, NeoKeys and grid
@@ -57,9 +57,9 @@ The menu lists the technical bank, then the musical bank, then Recording.
 
 ## Pages and navigation
 
-- The pages sit in two banks on the right grid column, bottom row first:
+- The pages sit in two banks on the right grid column, bottom grid row first:
 
-  | Row | Fn: technical | Shift+Fn: musical |
+  | Grid row | Fn: technical | Shift+Fn: musical |
   |---|---|---|
   | 0 | `mix` | `fx` |
   | 1 | `pan` | `xy` |
@@ -68,19 +68,19 @@ The menu lists the technical bank, then the musical bank, then Recording.
   | 4 | `lfo` | `trigger-gate` |
   | 5 | `faders` | |
 
-  Other rows are free and do nothing. Fn or Shift+Fn + right column always selects and activates
-  that bank's page, moves the menu to its Play row, and toasts the page's menu name
+  Other grid rows are free and do nothing. Fn or Shift+Fn + right column always selects and activates
+  that bank's page, moves the menu to its Play menu row, and toasts the page's menu name
   (`Trigger Gate`). In the performance view the menu stays at root and the view's header names
   the page. While Fn or Shift+Fn is held, the other tiles do nothing on a
   Play page: the navigation overlay hides it, so brushing a tile while switching pages edits
   nothing.
 - In the Play menu, `Mix`, `Pan`, `Route`, `Tempo`, `LFO`, `Rate`, and `Trigger Gate` are page-select
-  rows: they show `!` like an action, and Main press selects and activates the page without
+  menu rows: they show `!` like an action, and Main press selects and activates the page without
   entering an empty submenu. `Faders`, `FX`, `XY` and `Transpose` (its
-  `Bend Glide` row) are enterable groups and activate their page too.
+  `Bend Glide` menu row) are enterable groups and activate their page too.
 - Entering `Play` activates the saved page. Back, Fn + left column (layer select), and entering
   Build, Link, Shape, or System leave the Play overlay without changing the saved page. Layer
-  selection does not move the menu. A Back that only finishes a row edit (any row, with or without a
+  selection does not move the menu. A Back that only finishes a menu row edit (any menu row, with or without a
   key) on the page's own menu (`FX`, `XY`, `Faders`) ends the edit and keeps the page.
 - Grid releases on a Play page are consumed and never reach the active behavior.
 - Aux bindings keep their targets; switching pages does not alter them.
@@ -90,18 +90,18 @@ The menu lists the technical bank, then the musical bank, then Recording.
 
 ## Mix
 
-- Each column is an instrument. Row `y=0` toggles that slot's mute; rows `1..7` set its
-  `Mixer > Volume` to `round(y / 7 × 100)`: row 1 is 14%, row 7 is 100%. Play Mix cannot set
+- Each column is an instrument. Grid row `y=0` toggles that slot's mute; grid rows `1..7` set its
+  `Mixer > Volume` to `round(y / 7 × 100)`: grid row 1 is 14%, 7 is 100%. Play Mix cannot set
   0%; the menu, Aux or modulation can. Type `none` slots ignore presses; MIDI slots have no
-  Mixer rows, so their volume rows ignore presses too while row 0 still mutes them. Mix and Pan
-  presses go through the same edit as turning the menu row, so the row follows and an LFO or XY on
+  Mixer menu rows, so their volume grid rows ignore presses too while grid row 0 still mutes them. Mix and Pan
+  presses go through the same edit as turning the menu row, so it follows and an LFO or XY on
   the value wobbles around the new setting. Each press toasts the value it set: `I3 vol 57`,
   `B2 vol 57`, `Master vol 29%`, `I3 pan L5` or, bus-routed, `B1 pan L5`.
 - Mute is live only: it is never saved and never marks the patch dirty. Boot and every patch load,
   Empty Patch included, start unmuted. Toasts read `I3 muted` / `I3 unmuted`.
 - A muted internal instrument keeps its stored volume; the engine receives volume 0 from every
   volume path (Play Mix, menu, Aux, LFO/XY modulation, slot changes, full config syncs) until it
-  is unmuted, which re-sends the effective volume. Volume rows still change the stored volume
+  is unmuted, which re-sends the effective volume. Volume grid rows still change the stored volume
   while muted. Held internal notes and one-shots keep running silently, so an unmute mid-note
   brings their tails back, like a mixer channel mute. A bus FX whose Source Tap is `Pre` hears
   its source before the fader, so a muted instrument still pumps a duck or opens a gate; with
@@ -113,24 +113,24 @@ The menu lists the technical bank, then the musical bank, then Recording.
 - Under `System > MIDI > Send MIDI` `All`, a muted internal instrument sends no MIDI copies:
   muting sends exact note-offs for its held copied notes, new notes and Drum/Sampler hits stay off
   MIDI out, and unmuting does not revive the held copies.
-- LEDs: row 0 is green when active and red when muted. The volume marker sits at its rounded row
-  clamped to `1..7` (low volumes show on row 1): green, or dimmed green while muted. `none` slots
-  show dim gray on row 0 and at the marker; MIDI slots show only row 0, their rows `1..7` dark as on Route.
+- LEDs: grid row 0 is green when active and red when muted. The volume marker sits at its rounded grid row
+  clamped to `1..7` (low volumes show on grid row 1): green, or dimmed green while muted. `none` slots
+  show dim gray on grid row 0 and at the marker; MIDI slots show only grid row 0, with `1..7` dark as on Route.
 - Holding Shift switches the page to buses and master until Shift is released. Columns `0..3` are
-  B1..B4 in the Pan page's bus colors (magenta, blue, green, yellow): rows `1..7` set the saved bus
-  `Volume` on the instrument scale, and row 0 toggles a live-only bus mute (green active, red
+  B1..B4 in the Pan page's bus colors (magenta, blue, green, yellow): grid rows `1..7` set the saved bus
+  `Volume` on the instrument scale, and grid row 0 toggles a live-only bus mute (green active, red
   muted; `B2 muted` / `B2 unmuted`) with the same rules as instrument mutes: never saved, cleared on
   boot and every patch load, Empty Patch included, and the engine gets volume 0 for a muted bus from every bus
   volume path while the stored volume keeps changing. A muted bus's marker dims. Column 5 is the
-  master (white): rows `1..7` set `System > Audio > Master Vol` through its menu edit and save System as
+  master (white): grid rows `1..7` set `System > Audio > Master Vol` through its menu edit and save System as
   a finished Master Vol edit does; it has no mute, so
-  its row 0 has no marker. Columns 4, 6 and 7 have no markers either and keep the dimmed behavior
+  its grid row 0 has no marker. Columns 4, 6 and 7 have no markers either and keep the dimmed behavior
   tiles. Shift + press here never reaches the behavior or
   the param-mod lanes.
 
 ## Pan
 
-- Each row is an instrument: `x=0` is hard left, `x=7` hard right. The stored scale is 33 positions
+- Each grid row is an instrument: `x=0` is hard left, `x=7` hard right. The stored scale is 33 positions
   (`0..32`, center `16`), shared with the menu and the audio engine.
 - The eight columns map onto seven two-tile marker positions: column 0 stores `0` and lights 0+1;
   1 stores `5` (1+2); 2 stores `11` (2+3); 3 and 4 both store center `16` (3+4); 5 stores `21`
@@ -139,29 +139,29 @@ The menu lists the technical bank, then the musical bank, then Recording.
   set the bus `Pan` and keep their own, which comes back when Route is direct again (a bus takes
   its instruments in mono). Several instruments on one bus show synchronized markers at the bus pan.
 - Marker colors follow the route: white for direct, magenta/blue/green/yellow for buses 1-4. `none`
-  slots show a dimmed marker. MIDI slots have no pan: their row is dark and ignores presses, as on
+  slots show a dimmed marker. MIDI slots have no pan: their grid row is dark and ignores presses, as on
   Route.
 
 ## Route
 
 - Columns are instruments I1..I8 unless noted.
-- Rows `0..4` set `Mixer > Route`: direct (white), B1 (magenta), B2 (blue), B3 (green), B4
+- Grid rows `0..4` set `Mixer > Route`: direct (white), B1 (magenta), B2 (blue), B3 (green), B4
   (yellow), the Pan page's bus colors. It is the menu route edit without moving the menu: the
   saved route changes, the patch is dirty, and the engine gets the new routing. Toast `I2 B1` or
   `I2 direct`. The current route is bright and the others dim; MIDI and `none` slots are dark and
   ignore presses.
-- Row 5 is FX bypass, live only: columns `0..3` bypass the B1..B4 slot chains, columns `4..5` the
+- Grid row 5 is FX bypass, live only: columns `0..3` bypass the B1..B4 slot chains, columns `4..5` the
   Global FX slots 1 and 2; columns `6..7` are dark. Lit is effects on, dim is bypassed (bus colors,
   white for Global FX). A bypassed chain reaches the engine with every slot `none`; the saved
   slots are untouched. Toast `B1 FX bypassed` / `B1 FX on`, `G1 FX bypassed` / `G1 FX on`.
-- Row 6 is empty.
-- Row 7 is the source of every bus FX that listens to one (Duck, Gate, Filter Follow, Vocoder): pressing an
-  instrument writes it into the saved `Source` of all of them, the same edit as turning each `Source` row, so
+- Grid row 6 is empty.
+- Grid row 7 is the source of every bus FX that listens to one (Duck, Gate, Filter Follow, Vocoder): pressing an
+  instrument writes it into the saved `Source` of all of them, the same edit as turning each `Source` menu row, so
   the patch is dirty, autosave runs and the menu rows show it. Each keeps its own `Source Tap`.
   Toast `Duck source: I2 (3 ducks)` when all are ducks, `FX source: I2 (3 FX)` otherwise; with no
   such FX on any bus the press only toasts `No FX with a Source`. When all of them use the same
   instrument its column is red and pressing it does nothing; when they use different instruments
-  each source column is dim red. A bus source (`B2`) is not shown on the row. Other audio
+  each source column is dim red. A bus source (`B2`) is not shown on the grid row. Other audio
   instruments are faint red. MIDI and `none` slots ignore presses and are dark unless one of these
   FX uses them as its source.
 - Bypass is never saved, never marks the patch dirty, and clears on boot and every patch load,
@@ -173,9 +173,9 @@ The menu lists the technical bank, then the musical bank, then Recording.
 
 ## Tempo
 
-- Rows top to bottom:
+- Grid rows top to bottom:
 
-  | Row | Columns 0..7 |
+  | Grid row | Columns 0..7 |
   |---|---|
   | 7 | Tap, then 50 55 60 65 70 75 80 BPM |
   | 6 | 85 .. 120 BPM in steps of 5 |
@@ -194,7 +194,7 @@ The menu lists the technical bank, then the musical bank, then Recording.
   their median are left out, so one missed or doubled tap does not pull the tempo; when no gap
   agrees with the others, only the newest counts and the older taps go, so two agreeing gaps at
   a new tempo take over. A gap over 2 s starts over.
-- Swing rows set `Link > Swing A` and `Swing B` with Pan-style two-tile markers: value `n` lights
+- Swing grid rows set `Link > Swing A` and `Swing B` with Pan-style two-tile markers: value `n` lights
   columns `n-1` and `n`, so `4` lights the middle pair and both middle columns set `4`. Toast
   `Swing 4:5`. Equal values are straight.
 - Under external sync the tempo, nudge and Tap tiles are dim and a press toasts `External sync`;
@@ -206,10 +206,10 @@ The menu lists the technical bank, then the musical bank, then Recording.
 
 ## LFO
 
-- Rows are the global LFOs `Link > Mappings > LFOs > LFO1..LFO8`, LFO1 on the bottom row. Every press goes through
+- Grid rows are the global LFOs `Link > Mappings > LFOs > LFO1..LFO8`, LFO1 on the bottom grid row. Every press goes through
   the menu edit of that LFO, so it is saved with the patch.
 - Column 0 switches `Enabled` (`LFO3 on` / `LFO3 off`). An LFO without a target cannot be switched on,
-  here or with its menu `Enabled` row: its tile is dark and a press changes nothing and toasts
+  here or with its menu `Enabled` menu row: its tile is dark and a press changes nothing and toasts
   `LFO3: No binding`, as an unbound Aux encoder or fader does. The phase keeps running while off, so an
   LFO switched back on comes in at the same point as one that stayed on.
 - Columns `1..7` set `Period` to `1/8`, `1/4`, `1/2`, `1/1`, `2/1`, `4/1`, `8/1`. Pressing the lit
@@ -224,12 +224,12 @@ The menu lists the technical bank, then the musical bank, then Recording.
 
 ## Faders
 
-- Each column is a vertical slider; rows `0..7` stand for `0`, `1/7` .. `1` of its range, measured
-  on the target row's encoder curve ([Numeric steps](../menu-and-controls-spec.md#numeric-steps)). A press
-  sets that column's target to the row's value, Shift + press sets its second target, so the page
+- Each column is a vertical slider; grid rows `0..7` stand for `0`, `1/7` .. `1` of its range, measured
+  on the target menu row's encoder curve ([Numeric steps](../menu-and-controls-spec.md#numeric-steps)). A press
+  sets that column's target to the grid row's value, Shift + press sets its second target, so the page
   drives 16 parameters.
 - Each slider side has its own picked target, `Range Min`/`Range Max` and `Invert`
-  (`Play > Faders > Fader n > Target`/`S+Target`): the bottom row gives Range Min, the top row Range
+  (`Play > Faders > Fader n > Target`/`S+Target`): the bottom grid row gives Range Min, the top grid row Range
   Max, reversed when inverted. A new target, range or invert changes nothing until the next press.
 - Each side's `Invert` is a mapping target for Aux turns, MIDI CC In, XY, layer X/Y and the other
   columns' sliders (`F3 Invert`, `F3 S+Invert` in the pickers); a mapped Invert applies at the next press.
@@ -240,7 +240,7 @@ The menu lists the technical bank, then the musical bank, then Recording.
 - Toast: `F3: Volume 57`, `S+F3: ...` for the Shift slider. A side without a target changes
   nothing and toasts `F3: No binding`; one whose target is not offered right now toasts `F3: Cutoff not active`.
 - Targets, ranges and inverts are saved with the patch; a slider has no saved position.
-- LEDs: each targeted column is a bar, bright up to the row nearest the value you hear (the held
+- LEDs: each targeted column is a bar, bright up to the grid row nearest the value you hear (the held
   XY, layer axis or CC value while one owns the target, LFOs aside) and dim above it, green for the plain sliders and magenta while Shift is held. Columns without a
   target on the shown side, or whose target is not active, are dark.
 
@@ -268,7 +268,7 @@ The menu lists the technical bank, then the musical bank, then Recording.
   (`Assigned`) and leaves the mode, a press outside the action columns toasts
   `Not an action column` and keeps waiting, and Back leaves without changes. Mapping `none` clears
   the tile (`Cleared`). With `Action Cols` at 0, `Assign` only toasts `Action Cols is 0`.
-  The Tile Map rows themselves are live only.
+  The Tile Map menu rows themselves are live only.
 - Tiles and `Action Cols` are saved with the patch. Lowering `Action Cols` keeps the tiles of the
   freed columns, so they return when the columns do.
 - LEDs: action tiles white, param tiles yellow, at half brightness, full while held (a release
@@ -277,13 +277,13 @@ The menu lists the technical bank, then the musical bank, then Recording.
 
 ## Play FX
 
-- Choose `FX Type`, edit its rows, then `Assign` and press a tile. The toast is
+- Choose `FX Type`, edit its menu rows, then `Assign` and press a tile. The toast is
   `FX <type>: press tiles to assign`, placing it on a tile toasts `FX <type>` (pressing a tile that
   already holds the same FX clears it: `Cleared`), and Back leaves assignment without
   changing stored tiles. The tile stores the
   type, `Insert`, and current parameter values. Mapping `none` clears a tile.
-- The editor remembers each `FX Type`'s rows: switching back brings them back, a first pick
-  starts at the defaults, and `Defaults` resets only the selected type's rows; stamped tiles keep
+- The editor remembers each `FX Type`'s menu rows: switching back brings them back, a first pick
+  starts at the defaults, and `Defaults` resets only the selected type's menu rows; stamped tiles keep
   theirs (see [Typed slots](../menu-and-controls-spec.md#typed-slots)).
 - `Insert` defaults to `master`. Options list `master`, then the FX buses, then the instruments.
   Insertion points: `instrument_n` on the instrument's outgoing signal before routing/pan; `fx_bus_n`
@@ -308,7 +308,7 @@ The menu lists the technical bank, then the musical bank, then Recording.
   the type stops it as usual. For every other type, and for the same type on another `Insert`, a
   takeover or fallback reaches the engine as the sounding effect's stop followed by the next
   tile's start, so the release rules below apply to it.
-  Toasts and rows show the display names (`Filter Sweep`, `Tape Stop`, `HP Riser`).
+  Toasts and menu rows show the display names (`Filter Sweep`, `Tape Stop`, `HP Riser`).
 - The seven types after `pitch_shift` finish their release on their own, from a 5 ms crush fade
   to the dub_throw and wash tails. A press of the same type and Insert during that release takes
   it over instead of cutting it. Any other press that a releasing effect stands in the way of
@@ -317,13 +317,13 @@ The menu lists the technical bank, then the musical bank, then Recording.
 - LEDs: stutter yellow, freeze blue, filter_sweep green, pitch_shift magenta, tape_stop orange,
   reverse purple, trance_gate red, dub_throw deep blue, wash peach, hp_riser lime, crush rose.
   Assigned idle tiles are bright, active tiles add white, and tiles blocked by a limit are dimmed.
-- `Aux Map` lists the Play FX params and `Assign` that auto-map to aux. Rows are editable but
-  do not change the mapping target; they wear the same Aux caps as the live auto-mapped rows.
-- While a tile of the selected `FX Type` sounds, changing one of its rows (a menu edit, an Aux
-  turn, or an XY, layer axis or CC source on the row) sends that row's new value to the sounding
+- `Aux Map` lists the Play FX params and `Assign` that auto-map to aux. Menu rows are editable but
+  do not change the mapping target; they wear the same Aux caps as the live auto-mapped menu rows.
+- While a tile of the selected `FX Type` sounds, changing one of its menu rows (a menu edit, an Aux
+  turn, or an XY, layer axis or CC source on it) sends its new value to the sounding
   effect. The tile keeps its stored settings, so a takeover or fallback plays those again.
 
-| FX Type | Rows | Behavior |
+| FX Type | Menu rows | Behavior |
 |---|---|---|
 | `stutter` | Rate Mode `Hz \| note` (default Hz), Rate `1..32 Hz` (default 8, Hz mode) or Rate Note `1/32T..1/4` (default 1/16, note mode), Depth `0..100` (default 100) | Captures a short segment on press and loops it, and keeps it while held: a Rate or tempo change plays the next repeat at the new length, and a longer repeat runs on into the audio recorded after the slice. Rate sets segment length (longer at lower rates, at most 1 s); Depth sets wet mix. A ~2 ms ease-in and a loop-wrap crossfade prevent clicks. |
 | `freeze` | Mix `0..100` (default 100), Release `10..5000` (default 500) | Captures the early sound burst (about a 120 ms injection window) into a long reverb tail that sustains while held with no new input, darkening and fading over a few seconds. On release the tail fades over Release, then the effect is removed. |
@@ -339,35 +339,35 @@ The menu lists the technical bank, then the musical bank, then Recording.
 
 Stutter's Rate Mode, trance_gate's Rate Mode, the Time Mode of `dub_throw`, `filter_sweep`, `hp_riser` and
 `tape_stop`, and Reverse's Length Mode work like a bus Delay's Time Mode: Hz or ms sets a fixed
-rate or time, note a note value; only the matching rows show. One Time Mode switches both of a
+rate or time, note a note value; only the matching menu rows show. One Time Mode switches both of a
 type's times. Switching to note keeps the Hz or ms values; switching from note back to Hz or ms
-writes each fixed row the rate or time its note played at the clock's tempo (in whole Hz or ms,
-inside the row's range), so the effect keeps its speed. A control on a hidden Hz or ms row moves
+writes each fixed menu row the rate or time its note played at the clock's tempo (in whole Hz or ms,
+inside the menu row's range), so the effect keeps its speed. A control on a hidden Hz or ms menu row moves
 nothing until the Mode goes back. Then a CC or X/Y slot lands the value it holds there, an LFO
-moves around whatever the row lands on, and an Aux turn or a Fader, which stored nothing, leaves
-the rate or time the note played. A note value longer or shorter than its ms row
-allows plays at that row's end, as a note Delay does, in the sweeps, Tape Stop and Reverse. Dub
-Throw's Time Note is not clamped: a 1/2 at the slowest tempo is 3 s, past its 2000 ms row. At 120 BPM the default rate and note of
+moves around whatever the menu row lands on, and an Aux turn or a Fader, which stored nothing, leaves
+the rate or time the note played. A note value longer or shorter than its ms menu row
+allows plays at that menu row's end, as a note Delay does, in the sweeps, Tape Stop and Reverse. Dub
+Throw's Time Note is not clamped: a 1/2 at the slowest tempo is 3 s, past its 2000 ms menu row. At 120 BPM the default rate and note of
 stutter, gate and dub match; the length types default to ms, so their notes only sound once you
 switch. In note mode they follow the tempo the clock plays (the set BPM with any LFO on it, or under external sync the
 measured incoming clock). The `Retiming` rule in
 [Transport](../menu-and-controls-spec.md#transport) says what each does when the tempo moves
 while it sounds, a let-go Dub Throw's ringing echoes included.
 
-The `ms` rows use the curved time steps from
+The `ms` menu rows use the curved time steps from
 [Numeric steps](../menu-and-controls-spec.md#numeric-steps).
 
 ## Trigger Gate
 
 - Sets each layer's trigger mode (`Link > Lx > Trigger Prob. > Mode`) from the grid, so the mode is
   saved with the patch like a menu edit. It does not edit the saved per-tile probability map.
-- Rows are layers in Fn-navigation orientation: bottom row is layer 1.
-- Columns `0..2` set that row's layer to `0%` (magenta), `custom` (yellow), or `100%` (green). The
+- Grid rows are layers in Fn-navigation orientation: bottom grid row is layer 1.
+- Columns `0..2` set that grid row's layer to `0%` (magenta), `custom` (yellow), or `100%` (green). The
   selected mode is bright, the other two dim. Setting a layer to `0%` releases its held notes like
   the `Shift+Fn` toggle below; keys held on a MIDI keyboard (Notes In) play on until their key-up. A
   press toasts `L3 triggers Custom`, as the `Shift+Fn` toggle does. `none` layers are dark and ignore
   presses, as on Rate.
-- Columns `3..4` are an unassigned gap. Bottom-row columns `5..7` are always-bright all-layer
+- Columns `3..4` are an unassigned gap. The bottom grid row's columns `5..7` are always-bright all-layer
   actions: every layer that has a behavior to `0%`, `custom`, or `100%`, toasting
   `All triggers 100%`; a `none` layer is left alone, so a behavior put there later plays.
 - Filtering per layer: `zero` blocks all triggers, `full` passes all, `custom` uses the stored
@@ -376,7 +376,7 @@ The `ms` rows use the curved time steps from
   still releases its held notes. With it off they are filtered like any other trigger, on every
   instrument, so a note on a Hold instrument can sound on, and a key in the layer's Arp can keep
   striking, One-Shot instruments included, until a later note-off of its key, Stop, Panic, a patch
-  load or a drain of the layer, such as its gate going to `0%`, ends it. Turning the row back on
+  load or a drain of the layer, such as its gate going to `0%`, ends it. Turning the menu row back on
   ends none of them by itself.
 - `Shift+Fn` + left-column layer toggles that layer between `0%` and its previous mode without
   rewriting the map or changing the active layer. The previous mode is the one the layer had when
@@ -390,7 +390,7 @@ The `ms` rows use the curved time steps from
 
 - Stored per layer under `Link > Lx > Trigger Prob.`. Its `Assign` edits the saved four-state map
   for that layer: each press cycles `zero -> low -> high -> full -> zero`; Shift + press applies to a
-  row and Shift+Fn + press to a column.
+  grid row and Shift+Fn + press to a column.
 - LEDs: black `0%`, green `low`, yellow `high`, magenta `100%`.
 - `Link > Lx > Delay Stamps > Assign` paints Delay Stamps the same way (see
   [Link](link.md)); LEDs blue, magenta, yellow and green for stamps 1 to 4, black for none.
@@ -400,7 +400,7 @@ The `ms` rows use the curved time steps from
 - The left column turns transpose on or off per eligible layer; Shift + left column turns it on or
   off for all eligible layers (`Transpose all on` / `Transpose all off`). Both act on the same
   on/off, so a layer's own tile turns it back on after `Transpose all off`.
-- Columns 1..7 form a three-octave piano: white keys on rows 1/3/5, black keys on rows 2/4/6, octaves
+- Columns 1..7 form a three-octave piano: white keys on grid rows 1/3/5, black keys on grid rows 2/4/6, octaves
   -1/0/+1. Center C at `x=1, y=3` is no transpose. A press sets the offset for every eligible layer
   that is on and toasts `Transpose <±n>`.
 - A layer is eligible when its `Live Inst`, or any of its Link mappings that sends `note_on` or
@@ -410,15 +410,15 @@ The `ms` rows use the curved time steps from
   `Follow Transp.` is on.
 - LEDs: left column green (on), dim gray (off), dark (ineligible). Keys: the active offset green, center C white, other offsets dim
   blue.
-- The top row (`y=7`, columns 1..7) is a hold-to-bend strip, not a transpose key: `x=4` is no bend,
+- The top grid row (`y=7`, columns 1..7) is a hold-to-bend strip, not a transpose key: `x=4` is no bend,
   `x=1..3` bend down by 100/67/33 % and `x=5..7` up by 33/67/100 % of each slot's `Bend Range`.
-  Holding glides in over `Bend Glide` (the page's one row, 0..1000 ms, default 80, `Off` at 0,
+  Holding glides in over `Bend Glide` (the page's one menu row, 0..1000 ms, default 80, `Off` at 0,
   saved with the patch) and toasts `Bend <±n%>` (`Bend +0%` in the middle); release springs back over 15/8 of it (150 ms at
-  the default). At `Off` both are instant. A row edit, an Aux, CC In, fader or XY mapping applies
+  the default). At `Off` both are instant. A menu row edit, an Aux, CC In, fader or XY mapping applies
   from the next press or release. It
   bends the slots the layers that are on play (their `Live Inst` and Link note mappings, under the
   same eligibility as Transpose), sounding notes included, and adds to the keyboard's pitch bend
-  and the slot's `Bend` row. A MIDI Inst. slot sends it as a pitch bend on its channel, scaled to
+  and the slot's `Bend` menu row. A MIDI Inst. slot sends it as a pitch bend on its channel, scaled to
   the full bend, and Send MIDI `All` mirrors an internal slot's bend, both along the same glide. LEDs: the strip dim blue, `x=4` white, the held column green. The strip's position is not saved.
 - A transpose shifts only notes pressed after it. Held notes keep sounding as they started, and
   each one's note-off, the note as played, still ends it; Stop and the other drains end them as
@@ -426,7 +426,7 @@ The `ms` rows use the curved time steps from
 
 ## Rate
 
-- Rows are layers in Fn-navigation orientation: bottom row is layer 1.
+- Grid rows are layers in Fn-navigation orientation: bottom grid row is layer 1.
 - Columns `0..7` set that layer's `Build > Step Rate` to `1/32`, `1/16T`, `1/16`, `1/8T`, `1/8`,
   `1/4T`, `1/4`, `1/2`, through the same path as the menu edit, so it is saved with the patch. A new
   rate lines up with the clock: the layer's next step lands on the next multiple of the new rate
@@ -488,10 +488,10 @@ The `ms` rows use the curved time steps from
 
 ## Recording
 
-- `Rec Audio`, `Rec A+V` and `Stop` run without confirmation. Their row keys are
+- `Rec Audio`, `Rec A+V` and `Stop` run without confirmation. Their menu row keys are
   `play.recording.audio`, `play.recording.audioOled` and `play.recording.stop`; as Play actions an
   Aux click or a Faders action tile can run them (the click pickers' `Recording` group, or Fn +
-  click Aux on the row), saved under their wire names `recording.startAudio`,
+  click Aux on the menu row), saved under their wire names `recording.startAudio`,
   `recording.startAudioOled` and `recording.stop`. Entering the group leaves the Play page as it
   is.
 - `System > Recording > Max Time` (`runtimeConfig.recording.maxMinutes`, `1..120`, default `10`)
@@ -541,7 +541,7 @@ The `ms` rows use the curved time steps from
 - Not saved: the active Play overlay on load/startup, the XY latch, Mix instrument and bus mutes, Route FX bypass, Tap history, Transpose
   selections/enabled state/offsets, the
   live X/Y touch (`playXyTouch`), active momentary FX, assign modes, held modifiers, and other temporary
-  overlays, and the Faders Tile Map rows.
+  overlays, and the Faders Tile Map menu rows.
 - Every patch load, Empty Patch included and whether or not it changes the patch, stops playback
   as Stop does and ends all live-only Play state at once: held Play FX, held tiles and their
   notes, Mix instrument and bus mutes, Route FX bypass, the XY touch and latch, Transpose, pending

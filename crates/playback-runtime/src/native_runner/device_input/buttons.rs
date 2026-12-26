@@ -126,7 +126,7 @@ impl NativeRunner {
                 if let Some(key) = selected_group_key.as_deref() {
                     self.finish_menu_edit(key)?;
                 } else {
-                    return Err("cannot apply menu edit: current row has no key".into());
+                    return Err("cannot apply menu edit: current menu row has no key".into());
                 }
             }
             if !effects.is_empty() {
@@ -167,7 +167,7 @@ impl NativeRunner {
                 .flatten();
             if self.menu.delete_text_char() {
                 let Some(key) = editing_key else {
-                    return Err("cannot apply text delete: current row has no key".into());
+                    return Err("cannot apply text delete: current menu row has no key".into());
                 };
                 self.apply_or_schedule_menu_key(&key)?;
             } else {

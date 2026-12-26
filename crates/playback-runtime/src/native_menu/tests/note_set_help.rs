@@ -31,11 +31,8 @@ pub(crate) fn note_set_help_targets_use_exact_folder_and_leaf_rows() {
         assert!(copy.contains("plays only these notes"), "{key}: {copy}");
         assert!(copy.contains("not chords"), "{key}: {copy}");
         if matches!(note_set.id, "hirajoshi_like" | "in_sen_like" | "iwato_like") {
-            assert!(
-                copy.contains("common Western 12-TET approximation"),
-                "{key}: {copy}"
-            );
-            assert!(copy.contains("forms vary"), "{key}: {copy}");
+            assert!(copy.contains("Tuned to piano keys"), "{key}: {copy}");
+            assert!(copy.contains("real tunings differ"), "{key}: {copy}");
         }
     }
 }

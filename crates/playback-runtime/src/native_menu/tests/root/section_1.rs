@@ -35,19 +35,20 @@ pub(crate) fn rebuild_preserves_navigation_state() {
     let mut menu = NativeMenuModel::new(config());
     let _ = menu.press();
     let _ = menu.press();
+    menu.turn(1);
     let _ = menu.press();
     menu.turn(1);
     let mut next = config();
-    next.build_items[0].value = NativeMenuValue::Enum {
-        options: vec!["life".into(), "brain".into(), "none".into()],
+    next.build_items[1].value = NativeMenuValue::Enum {
+        options: vec!["1/4".into(), "1/8".into(), "1/16".into()],
         selected: 1,
     };
     menu.rebuild(&next);
     let snapshot = menu.snapshot();
     assert_eq!(snapshot.path, "/B/L1: life");
-    assert_eq!(snapshot.selected_row, Some(0));
+    assert_eq!(snapshot.selected_row, Some(1));
     assert!(menu.state.editing);
-    assert_eq!(menu.selected_behavior().as_deref(), Some("brain"));
+    assert_eq!(menu.value_for_key("algorithmStep").as_deref(), Some("1/8"));
 }
 
 #[test]

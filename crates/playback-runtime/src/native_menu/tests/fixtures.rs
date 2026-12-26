@@ -145,20 +145,28 @@ pub(crate) fn fx_bus() -> NativeFxBus {
     bus
 }
 
+fn select_behavior_item(id: &str) -> NativeMenuItem {
+    NativeMenuItem {
+        label: id.into(),
+        breadcrumb: None,
+        key: None,
+        value: NativeMenuValue::Action(NativeMenuAction::SelectBehavior(id.into())),
+        children: vec![],
+        pick: NativeMenuPick::None,
+    }
+}
+
 pub(crate) fn config() -> NativeMenuConfig<'static> {
     let state = &*FIXTURE_STATE;
     NativeMenuConfig {
         build_items: vec![
             NativeMenuItem {
-                label: "Behavior".into(),
+                label: "Behavior: life".into(),
                 breadcrumb: None,
                 key: Some("behaviorId".into()),
-                value: NativeMenuValue::Enum {
-                    options: vec!["life".into(), "brain".into(), "none".into()],
-                    selected: 0,
-                },
-                children: vec![],
-                pick: NativeMenuPick::None,
+                value: NativeMenuValue::Group,
+                children: ["life", "brain", "none"].map(select_behavior_item).into(),
+                pick: NativeMenuPick::Value,
             },
             NativeMenuItem {
                 label: "Step Rate".into(),

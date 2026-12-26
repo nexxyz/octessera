@@ -21,7 +21,7 @@ Short breadcrumb forms are `B`, `L`, `S`, `P`, and `SYS`. The root menu's breadc
 
 ## Section trees
 
-- [Build](menu-tree/build.md): layers, behavior selector, behavior config rows, Seed
+- [Build](menu-tree/build.md): layers, behavior selector, behavior config menu rows, Seed
 - [Link](menu-tree/link.md): per-layer scanning/events/Delay Stamps/note mapping (scale or stamps)/axes/Arp, then BPM, Swing A/B and Mappings (Aux Mappings, LFOs, MIDI CC In)
 - [Shape](menu-tree/shape.md): instruments I1..I8, FX buses, global FX, [routing semantics](menu-tree/shape.md#routing-semantics)
 - [Play](menu-tree/play.md): Play pages and their grid layouts, then Recording
@@ -29,14 +29,14 @@ Short breadcrumb forms are `B`, `L`, `S`, `P`, and `SYS`. The root menu's breadc
 
 ## Tree notation
 
-- `(group)` opens a submenu; `(action)` or a leading `!` is an action row; `(text, max N)` is a text
-  row; `(picker)` shows `Label: value >` and opens the list the value is picked from.
-- `[a | b | c]` lists enum options in menu order. Bool rows are written `[on | off]` and display
+- `(group)` opens a submenu; `(action)` or a leading `!` is an action menu row; `(text, max N)` is a text
+  menu row; `(picker)` shows `Label: value >` and opens the list the value is picked from.
+- `[a | b | c]` lists enum options in menu order. Bool menu rows are written `[on | off]` and display
   `On`/`Off` on the OLED.
-- `[min..max] step N` gives the stored range and linear step. Rows on the time, frequency, or
+- `[min..max] step N` gives the stored range and linear step. Menu rows on the time, frequency, or
   tail curves ignore that step; see
   [Numeric steps](menu-and-controls-spec.md#numeric-steps).
-- `default N` is the value used when nothing is saved. Per-layer and per-slot rows may start with
+- `default N` is the value used when nothing is saved. Per-layer and per-slot menu rows may start with
   other values in the shipped patch (`config/defaults/base.json`).
 - Text after `←` is a note: visibility conditions, platform availability, or behavior. Platforms are
   desktop, Raspberry (Gadget or Host USB role), and Orange.

@@ -10,7 +10,7 @@ same thing, down to the toast text.
 |---|---|
 | This file | Controls and modifiers, value editing, OLED and LED presentation, overlay priority, aux bindings, modulation, save/load, and the native behavior contract |
 | [`menu-tree-spec.md`](menu-tree-spec.md) | Root menu, tree notation, and the index of section trees |
-| [`menu-tree/build.md`](menu-tree/build.md) | Build tree, behavior categories, per-behavior config rows, behavior notes |
+| [`menu-tree/build.md`](menu-tree/build.md) | Build tree, behavior categories, per-behavior config menu rows, behavior notes |
 | [`menu-tree/link.md`](menu-tree/link.md) | Link tree, event mapping and timing, LFOs, MIDI CC In, Arp, X/Y axis slots, Aux Mappings |
 | [`menu-tree/shape.md`](menu-tree/shape.md) | Instruments, FX buses, global FX, routing, sample and drum assignment, sample slot start, loops and loop fade |
 | [`menu-tree/play.md`](menu-tree/play.md) | Play pages, their grid layouts, Play FX, XY |
@@ -23,12 +23,12 @@ same commit.
 Data sources the spec relies on:
 
 - Help copy: `resources/menu-help-texts.tsv`, with the required header row
-  `id path key kind title line1 line2`. Each row matches a menu entry and supplies a title plus two
+  `id path key kind title line1 line2`. Each TSV line matches a menu entry and supplies a title plus two
   short text fields. Keep one idea per field; the runtime joins and wraps them for the display.
   Every submenu, parameter, action, and non-file selector must resolve to an entry, and native tests
   fail on missing coverage. Behavior selector leaves use behavior-specific help, behavior category
-  rows use the stable `behavior.category.*` keys, parameter-picker leaves resolve to the target
-  parameter's help, and dynamic file rows (sample browser files and folders) keep their `sample.*`
+  menu rows use the stable `behavior.category.*` keys, parameter-picker leaves resolve to the target
+  parameter's help, and dynamic file menu rows (sample browser files and folders) keep their `sample.*`
   action help.
 - Platform dimensions and limits: `resources/platform-capabilities.json` (layer count, instrument
   count, sample slots, bus count, global FX slots, aux encoder count, Play FX concurrency, scan
@@ -57,15 +57,15 @@ Data sources the spec relies on:
 | Fn + Space | Reset stop | Stops/resets as Shift + Space does, under any sync. Takes priority over sample preview. |
 | Combined modifier + Space | Reserved | No-op. |
 | Fn + leftmost grid column | Select layer (1..8) | Makes that layer active and leaves any Play overlay. The menu position does not change. Tiles held on the old layer let go at once ([live presses](#trigger-types)). |
-| Combined modifier + leftmost grid column | Layer trigger gate toggle | Toggles that layer between `0%` and its previous trigger mode without changing the active layer. Turning a layer to `0%` releases every key held on the instruments its note-on rows and Live Inst play, whoever pressed it (other layers, Keys and the Looper too), lets go of its Arp's keys and stops its pattern, but never touches Notes In keys: a key held on a MIDI keyboard sounds, and arpeggiates, until its own key-up, and a new one plays while the gate is shut, as the gate never filters a live press; the key or tile that played a released note sends no second note-off when it lets go; a One-Shot sound still playing ends too, whatever its Note Off says. The Play Trigger Gate page and `Link > Trigger Prob. > Mode` do the same when they set a layer to `0%`. While the gate is closed, triggers mapped to `note off` still pass while the layer's `Link > Trigger Prob. > Always Note Off` is on (the default) and are blocked like the rest while it is off, on every instrument. Other layers are unaffected, and re-enabling does not resurrect released notes. |
+| Combined modifier + leftmost grid column | Layer trigger gate toggle | Toggles that layer between `0%` and its previous trigger mode without changing the active layer. Turning a layer to `0%` releases every key held on the instruments its note-on menu rows and Live Inst play, whoever pressed it (other layers, Keys and the Looper too), lets go of its Arp's keys and stops its pattern, but never touches Notes In keys: a key held on a MIDI keyboard sounds, and arpeggiates, until its own key-up, and a new one plays while the gate is shut, as the gate never filters a live press; the key or tile that played a released note sends no second note-off when it lets go; a One-Shot sound still playing ends too, whatever its Note Off says. The Play Trigger Gate page and `Link > Trigger Prob. > Mode` do the same when they set a layer to `0%`. While the gate is closed, triggers mapped to `note off` still pass while the layer's `Link > Trigger Prob. > Always Note Off` is on (the default) and are blocked like the rest while it is off, on every instrument. Other layers are unaffected, and re-enabling does not resurrect released notes. |
 | Fn held | Navigation LEDs | Left column: blue = active layer (or, while a Play page is active, every configured layer), green = configured layer, dim gray = `none` layer. A layer whose trigger mode is `0%` shows magenta instead of blue and dim magenta instead of green. See [Grid overlays](#overlays-and-priority). |
-| Fn + rightmost grid column | Select technical Play page | Selects and activates the technical-bank page on that row and moves the menu to it ([banks](menu-tree/play.md#pages-and-navigation)); in the performance view the menu stays at root. Free rows do nothing. It never exits Play; Back (or Fn + Back, which never opens the performance view) or Fn + leftmost column leaves the Play overlay. |
+| Fn + rightmost grid column | Select technical Play page | Selects and activates the technical-bank page on that grid row and moves the menu to it ([banks](menu-tree/play.md#pages-and-navigation)); in the performance view the menu stays at root. Free grid rows do nothing. It never exits Play; Back (or Fn + Back, which never opens the performance view) or Fn + leftmost column leaves the Play overlay. |
 | Combined modifier + rightmost grid column | Select musical Play page | The same for the musical bank. |
 | Combined modifier held | Musical navigation LEDs | Shows the layer column, with the same colors as Fn held, and the musical page column. |
 | Fn or combined modifier + other tile, Play page active | Nothing | The navigation overlay hides the page, so the press neither edits the page nor reaches the behavior. Without a Play page, Fn + tile still goes to the behavior. |
-| Sample/Drum/MIDI Drum assign + Shift + tile | Row stamp | Stamps the current selection on the whole world-space row. |
+| Sample/Drum/MIDI Drum assign + Shift + tile | Grid row stamp | Stamps the current selection on the whole world-space grid row. |
 | Sample/Drum/MIDI Drum assign + combined modifier + tile | Column stamp | Stamps the current selection on the whole column. |
-| Back on the root menu | Performance view | With `View on Back` on and no popup, help or assignment mode open, opens the full-screen [performance view](#performance-view). Back closes it onto the same root row. |
+| Back on the root menu | Performance view | With `View on Back` on and no popup, help or assignment mode open, opens the full-screen [performance view](#performance-view). Back closes it onto the same root menu row. |
 | Fn + Back | Back without the view | Goes back as Back does but never opens the performance view, so on the root menu it leaves an open Play page. |
 | Fn + Aux press | Alternate aux binding | Binds the focused bindable value as that aux Turn target, or the focused action as its `!` press target; a System setting or action is refused. |
 
@@ -100,7 +100,7 @@ map, so they work on any layout.
 | Fn + rightmost grid column | Ctrl + rightmost grid column | Select/activate a technical Play page; hold Fn to see page indicators |
 | Shift + Fn + rightmost grid column | Shift+Ctrl + rightmost grid column | Select/activate a musical Play page; hold Shift+Fn to see page indicators |
 | Shift + Fn + leftmost grid column | Shift+Ctrl + leftmost grid column | Toggle that layer's trigger gate without changing the active layer (see the Cheat Sheet for note release) |
-| Sample/Drum/MIDI Drum assign + Shift + tile press | Shift + tile | Stamp the entire row |
+| Sample/Drum/MIDI Drum assign + Shift + tile press | Shift + tile | Stamp the entire grid row |
 | Sample/Drum/MIDI Drum assign + combined modifier + tile press | Shift+Ctrl + tile | Stamp the entire column |
 
 ### USB-host keyboard
@@ -188,7 +188,7 @@ Grid keys, left to right = grid columns 1..8. Grid rows count from the bottom (w
 Help popup:
 
 - Combined modifier + Main press opens it. Main turn scrolls the text; Main press closes it.
-  Text longer than the screen shows the menu scrollbar, counting the `Close` row.
+  Text longer than the screen shows the menu scrollbar, counting the `Close` menu row.
 - The title is `Help: <title>`, or the bare title when that does not fit the header. The body,
   like a confirm dialog's detail, wraps to the pixel width of a plain body line in both glyph sets;
   a word wider than a line breaks after `/`, `-` or `_`, else between letters. Every menu row has
@@ -348,7 +348,7 @@ Aux mappings modal:
   speed, until the grid catches up, or, if that would take longer, runs on round to it at up to
   4 Hz faster; so a small Phase step back on a slow note slows it briefly instead of sweeping a
   whole wave, and it never stops. With the transport stopped it
-  keeps moving with the clock at its tempo. A note faster or slower than its `Rate` row allows
+  keeps moving with the clock at its tempo. A note faster or slower than its `Rate` menu row allows
   (Tremolo 0.05..40 Hz, the others 0.02..20 Hz; a 1/32T at 240 BPM is 48 Hz) plays at that limit and
   runs on from where it is, off the grid, until the tempo brings it back in range, where it glides
   back onto the beat the same way. With Phase Lock off a Note-mode LFO runs free at its note's
@@ -381,7 +381,7 @@ Aux mappings modal:
   is built again (Reset, a behavior change, or a setting that restarts the world). Hash-style
   choices follow that stream too, so a world drawn only from per-tile hashes (Cracks, Coral, Maze
   Growth and the like) also starts differently each time. Rhythm, Musical and weave patterns on
-  an unseeded layer follow only their own `Pattern` row.
+  an unseeded layer follow only their own `Pattern` menu row.
 - `Build > Seed` (`randomSeed`, `1..9999`, default `1`) is one shared per-patch seed.
 - `Build > Lx > Seeded` (`layers.N.build.seeded`, default off) makes that layer's behavior
   randomness, including hash-style choices and the Rhythm/Musical/weave `Pattern`, follow a
@@ -400,29 +400,29 @@ Aux mappings modal:
 - The full tree is in [`menu-tree-spec.md`](menu-tree-spec.md). The root order is Build, Link,
   Shape, Play, a blank spacer row, then System.
 - Link lists the layers `L1`..`L8` first, then `BPM`, `Swing A`, `Swing B` and the
-  `Mappings` group (`Aux Mappings`, `LFOs`, `MIDI CC In`); entering Link selects the active layer's row.
+  `Mappings` group (`Aux Mappings`, `LFOs`, `MIDI CC In`); entering Link selects the active layer's menu row.
   Shape lists the instruments `I1`..`I8`, then `FX Buses` and `Global FX`.
 - Build lists the layers `L1`..`L8`, then `Seed`. Every layer's group holds its behavior selector
   and parameters; only the active layer's group also holds its actions (for example
   `Seed Random`, and `Reset`). A Fn + tile layer switch moves the actions to the new layer's group
-  at once, also while the menu is open in Build, so every row acts on the layer it is listed under.
-  The cursor stays on its row; on an action the switch takes away, it moves to `Beh.`. Entering a
+  at once, also while the menu is open in Build, so every menu row acts on the layer it is listed under.
+  The cursor stays on its menu row; on an action the switch takes away, it moves to `Beh.`. Entering a
   layer's group makes that layer active.
 - A change from outside the menu (an Aux turn, a Faders press, MIDI CC In, modulation) never moves
-  the cursor or takes edit mode, also when it adds or removes rows, such as an instrument Type
-  change: the cursor stays on its own row and page. When its row goes away, the cursor stays at
-  its place, on the neighboring row, and leaves edit mode; when an open group goes away, such as a
+  the cursor or takes edit mode, also when it adds or removes menu rows, such as an instrument Type
+  change: the cursor stays on its own menu row and page. When its menu row goes away, the cursor stays at
+  its place, on the neighboring menu row, and leaves edit mode; when an open group goes away, such as a
   voice group the new type lacks, the group closes onto its place on the page above. One exception:
-  a Sample Slot change moves a cursor on the old slot's `Edit` rows to the same row of the new
+  a Sample Slot change moves a cursor on the old slot's `Edit` menu rows to the same menu row of the new
   slot. MIDI CC In and modulation (LFO, XY, layer slot) that change an instrument's Type, Note
   Mode, Route, Sample Slot or Vel Levels, the Play FX Type, a bus or Global FX slot Type, or a
-  layer's Scan Mode, Arp Mode, X or Y Steps or an X, Y or Intensity lane's `Enabled`, show the rows
+  layer's Scan Mode, Arp Mode, X or Y Steps or an X, Y or Intensity lane's `Enabled`, show the menu rows
   of the new value with the next frame or input, and a MIDI channel change shows in the
   instrument's label; a value that stays the same rebuilds nothing. A Bluetooth status
   result or a MIDI port list result that adds or drops devices or ports in an open list keeps the
   cursor on its device or port the same way.
-- Rows that open a submenu or selector render a trailing `>`.
-- System groups list parameters and submenus before action rows, with three exceptions:
+- Menu rows that open a submenu or selector render a trailing `>`.
+- System groups list parameters and submenus before action menu rows, with three exceptions:
   `Presets` keeps `Save` right after `Load`, `Maintenance` keeps the `Saved Copies` group right
   after `Backup / Restore` and the `Reset` group between `Hardware Test` and `Sys. Info`, and the dynamic `Rename` group lists preset choices before
   `New Name` and `Apply`. Other sections use the orders shown in their trees.
@@ -434,7 +434,7 @@ Aux mappings modal:
   OLED title columns. Short forms: `Build`/`B`, `Link`/`L`, `Shape`/`S`, `Play`/`P`,
   `System`/`SYS`; the root menu's breadcrumb names the active layer, `L<n>: <layer name>` (`L3: raindrops`, an empty layer `L7: none`); ancestor labels starting `Layer N` or `Bus N` shorten to `LN`/`BN`. Instrument
   pages use the instrument's type name without its route (`I1: Synth`, `I1: MIDI Inst.`), while
-  the Shape rows `I1`..`I8` keep the route (`I1: Synth direct`). When the path does not fit, ancestors
+  the Shape menu rows `I1`..`I8` keep the route (`I1: Synth direct`). When the path does not fit, ancestors
   drop from the left behind `../` (`../Synth/Filter`, `../Filter Env`); if even `../` plus the page
   does not fit, only the page shows, and a page label longer than 15 characters is clipped at its
   end. Real paths look like `/B/L1: life`, `/S/FX Buses`, and `../Reset`. Section color follows
@@ -442,8 +442,8 @@ Aux mappings modal:
 - Named target selectors (instrument slot, layer index, mixer route) display computed names, for
   example `I1: Synth`, `L3: rain`, `B2`, never raw IDs.
 - The instrument selectors under `Link > Lx > Scanning` and `Link > Lx > Events` keep options as
-  `none` plus `I#: name`. Unselected rows show only `I#`; the selected row shows the full
-  `I#: name` on the same row (`Instr. I1: Synth`). Long selected values scroll horizontally while
+  `none` plus `I#: name`. Unselected menu rows show only `I#`; the selected menu row shows the full
+  `I#: name` on the same menu row (`Instr. I1: Synth`). Long selected values scroll horizontally while
   browsing and editing.
 
 ### Typed slots
@@ -470,7 +470,7 @@ an instrument's Type, each FX bus and Global FX slot's effect, and the Play FX e
   type the slot is not using stays saved and does nothing, and works again when the type comes
   back. A switch that leaves bindings like that toasts `2 bindings not active` (`1 binding not
   active`), after its own toast when it has one (`Loaded I1 fm Bell. 1 binding not active`).
-- The last row of the type's page, `Defaults`, asks first, then puts the current type's settings
+- The last menu row of the type's page, `Defaults`, asks first, then puts the current type's settings
   back to their defaults and toasts `Defaults: Synth` (`Defaults: Delay`). It resets settings, never content
   or routing: loaded samples and stamped tiles stay (the instrument's own `Reset` clears those), a
   MIDI Inst.'s or MIDI Drum's `Enabled` and `Channel` stay, and so do the other types' settings
@@ -490,25 +490,25 @@ an instrument's Type, each FX bus and Global FX slot's effect, and the Play FX e
 Modulation slots, Aux Turn bindings, Play XY axes, LFO targets, MIDI CC In targets, and Play
 Faders slider targets share one menu-mirrored picker.
 
-- The picker row and its `Current` row name the target as its Aux toast does (`Target: I1 Amp Attack`).
+- The picker and its `Current` menu row name the target as its Aux toast does (`Target: I1 Amp Attack`).
 - Children: `(none)`, then `Current: <label>` when bound, then `Range Min` and `Range Max` when the
   binding is numeric and the picker is not an Aux Turn or Faders Tile Map picker (those step their
-  row), then the target tree.
+  menu row), then the target tree.
 - The tree mirrors the root order (`Build`, `Link`, `Shape`, `Play`). Under Build, layers
   with behavior `none` expose no behavior targets; other layers expose their own Step Rate as
   `layers.N.algorithmStep` and their config fields/actions as `layers.N.build.<behavior>.*`
-  (the Sequencer's level rows also while `Levels` hides them),
+  (the Sequencer's level menu rows also while `Levels` hides them),
   and `Seed` (`randomSeed`) follows the layers. Fn + Aux on the active layer's Step Rate binds
   that layer's `layers.N.algorithmStep`, so the binding stays with the layer.
   Under Link, each layer lists its Link menu's settings with the same labels and groups, including
-  the rows the menu shows only while Scan Mode, X or Y Steps or a lane is on, and each axis's
+  the menu rows the menu shows only while Scan Mode, X or Y Steps or a lane is on, and each axis's
   `Slot 1 Invert` and `Slot 2 Invert`; `BPM`, `Swing A` and `Swing B`
   follow the layers, then a `Mappings` group with each LFO's `Enabled`, `Period` and
-  `Depth` and each MIDI CC In slot's `Invert`. Under Play, the FX page's rows come first, then
+  `Depth` and each MIDI CC In slot's `Invert`. Under Play, the FX page's menu rows come first, then
   `Faders` with each Fader's `Invert` and `S+Invert`, then `XY` with `Invert X`, `Invert Y`,
   `Glide` and `Release`, then `Transpose` with `Bend Glide`.
 - No picker offers a mapping its own settings, and choosing one anyway, or assigning it with
-  Shift + a grid tile, is refused with `That setting can't be assigned.`: a CC In slot's picker leaves out that slot's rows, a layer
+  Shift + a grid tile, is refused with `That setting can't be assigned.`: a CC In slot's picker leaves out that slot's menu rows, a layer
   X/Y slot's picker its own `Invert`, a Fader's pickers that column's Inverts, the XY axes'
   pickers the XY settings, and LFO pickers every LFO setting, as a source driving its
   own setting would feed back. A mapped LFO setting takes effect at that LFO's next step, a mapped
@@ -533,20 +533,20 @@ Faders slider targets share one menu-mirrored picker.
 
 ## Value Editing
 
-- Number, enum, and bool rows enter edit mode on Main press; Main or Back finishes the row, and so
-  do the two inputs that move the menu off a row being edited: a Fn Play page pick and a sample
+- Number, enum, and bool menu rows enter edit mode on Main press; Main or Back finishes the menu row, and so
+  do the two inputs that move the menu off a menu row being edited: a Fn Play page pick and a sample
   pick bound to an Aux click (a changed System value saves). In the
   restart flow, Back means Cancel at the `Apply System` choice and Continue at the `Restart?`
   choice.
-- Bool rows behave like a two-option enum, display `On`/`Off`, and change on encoder turn, not on
-  row press. Text rows show an in-text cursor while editing: Main moves the cursor one character
-  on, and Main on the empty cell after the text, or Back, finishes the row. A space typed at the
-  end stays while editing, so the next character can follow it; finishing the row, or a jump to
-  another row such as a Play page, drops trailing spaces. A name row left without a change keeps
+- Bool menu rows behave like a two-option enum, display `On`/`Off`, and change on encoder turn, not on
+  menu row press. Text menu rows show an in-text cursor while editing: Main moves the cursor one character
+  on, and Main on the empty cell after the text, or Back, finishes the menu row. A space typed at the
+  end stays while editing, so the next character can follow it; finishing the menu row, or a jump to
+  another menu row such as a Play page, drops trailing spaces. A name menu row left without a change keeps
   its Auto Label on.
-- Structural selector edits apply immediately while the row is in edit mode, through key-specific
+- Structural selector edits apply immediately while the menu row is in edit mode, through key-specific
   fast paths: instrument type, instrument route, FX bus slot type, and master FX slot type. A
-  behavior applies when its selector item is pressed. Dynamic parameter rows also apply while
+  behavior applies when its selector item is pressed. Dynamic parameter menu rows also apply while
   editing.
 
 ### Numeric steps
@@ -555,27 +555,27 @@ The same rule covers Main and Aux turns: there are two step sizes, normal and fi
 without Shift). Saved values and ranges never
 change; only the distance per detent does.
 
-| Row kind | Normal detent | Fine (Fn) detent |
+| Menu row kind | Normal detent | Fine (Fn) detent |
 |---|---|---|
 | Linear (default) | `step × m`, where `m = (span + 10·step) / (20·step)` rounded down and clamped to `1..5` | one `step` |
-| Times: every row whose key ends in `Ms` | 1 ms below 20 ms, 5 ms to 100 ms, 25 ms to 1 s, 100 ms above | 0.1 ms below 20 ms where the value stores tenths (otherwise 1 ms), 1 ms to 100 ms, 5 ms to 1 s, 25 ms above |
+| Times: every menu row whose key ends in `Ms` | 1 ms below 20 ms, 5 ms to 100 ms, 25 ms to 1 s, 100 ms above | 0.1 ms below 20 ms where the value stores tenths (otherwise 1 ms), 1 ms to 100 ms, 5 ms to 1 s, 25 ms above |
 | Frequencies and Q: keys ending in `Hz` except instrument `cutoffHz`, plus FX `Q` and `Mid Q` | multiply by 2^(1/24), about a quarter-tone | multiply by 2^(1/96) |
 | Reverb `Decay` and delay `Feedback` (non-negative ranges) | distance to the top (1.0, or 100%) scales by 2^(1/4) | scales by 2^(1/16) |
 
 - Time steps snap to the step size; frequency steps always move at least one stored unit. Curved
-  rows ignore the row's linear `step`.
-- Time rows include envelope Attack/Decay/Release on every instrument; Plucked Decay; Drum Decay,
+  menu rows ignore the menu row's linear `step`.
+- Time menu rows include envelope Attack/Decay/Release on every instrument; Plucked Decay; Drum Decay,
   Attack, and Sweep Time; instrument Vibrato `Delay`; `Note Length`, MIDI Drum `Gate`, bus FX
   delay/slice/compressor/duck/gate/filter-follow times in ms mode, mod-delay `Base` and `Depth` (stored in tenths), and the Play
   FX times (Freeze and Wash `Release`, Filter Sweep and HP Riser `Sweep In`/`Sweep Out`, Pitch
   Shift `Slide In`/`Slide Out`, Tape Stop `Stop`/`Start`, Reverse `Length`, Dub Throw `Time`).
-- Frequency rows include Plucked `Body Freq`, instrument Vibrato `Rate`, FX `Rate`, `Center`, EQ
+- Frequency menu rows include Plucked `Body Freq`, instrument Vibrato `Rate`, FX `Rate`, `Center`, EQ
   `Mid Freq`, and the Play Stutter `Rate`. Instrument filter cutoffs keep their logarithmic `0..255`
   index with linear steps.
-- Bipolar mod-delay `Feedback` stays linear. `Play > XY > Glide` and `Play > Transpose > Bend Glide` are time rows like the others.
-- Faders rows, Play XY, layer X/Y axes and MIDI CC In map onto the same curve: the value at a
+- Bipolar mod-delay `Feedback` stays linear. `Play > XY > Glide` and `Play > Transpose > Bend Glide` are time menu rows like the others.
+- Faders menu rows, Play XY, layer X/Y axes and MIDI CC In map onto the same curve: the value at a
   share of a target's range is the one whose value bar shows that share, so a Wah `Center`
-  slider climbs evenly in octaves instead of jumping from 40 Hz to 1.7 kHz in its first row.
+  slider climbs evenly in octaves instead of jumping from 40 Hz to 1.7 kHz in its first menu row.
   LFO depth stays a linear share of the range.
 
 ## OLED Display
@@ -604,7 +604,7 @@ change; only the distance per detent does.
   first menu shown is the saved patch's. A missing saved patch starts on defaults, and a failed
   load shows its error frame over that menu.
 - Picking another MIDI Out (or Disconnect) first ends the MIDI notes still held, on the old port,
-  and so does a change of USB MIDI or USB Role, by its row, Load System or a restore, which moves
+  and so does a change of USB MIDI or USB Role, by its menu row, Load System or a restore, which moves
   MIDI out between the computer and the MIDI Host ports; those also let every held Notes In key
   up, as a MIDI In pick does. A One-Shot note's Gate note-off still waiting goes to the old port
   too, not later to the new one. A device setting that moves no MIDI port (USB Audio, HDMI audio)
@@ -717,10 +717,10 @@ change; only the distance per detent does.
   (and a slot's Vibrato, `instruments.N.vibrato`, multiplies on top per voice, see
   [menu-tree/shape.md](menu-tree/shape.md); it never reaches MIDI out);
   a MIDI Inst. slot sends the bend on its own channel unchanged (14 bits) while Notes Thru is on, and gets no keyboard bend with it off (turning Notes Thru on sends the wheel's share at once, and turning it off sends the slot's bend without the wheel). Send MIDI `All` copies
-  an internal slot's bend to MIDI out as its share of the slot's Bend Range (14 bits, 8192 the center), as a keyboard's bend passes through; the receiving synth's bend range should match the slot's Bend Range; while that Bend Range is 0 the copy stays at center, and a type change to MIDI Drum or Off puts it at center. A MIDI Inst. slot's bend moved while MIDI out is off (MIDI Active off, or no MIDI Out) reaches its channel once MIDI out is on again. A MIDI Inst. slot sends its Bend row and strip moves as a pitch bend ramp over the 10 ms slot glide, one bend per tick and none while unchanged. The strip's own glide is `Play > Transpose > Bend Glide` (`bendGlideMs`, 0..1000 ms, default 80, saved with the patch, mappable): the strip reaches a held column over that time and springs back over 15/8 of it (80 ms in, 150 ms out by default; both instant at 0, a single bend each way). The ramp is paced by time, one bend per host tick, so a long glide has as many steps per second as a short one, on a MIDI Inst. slot and in the Send MIDI `All` copy of an internal slot's bend alike. The echo guard drops a
+  an internal slot's bend to MIDI out as its share of the slot's Bend Range (14 bits, 8192 the center), as a keyboard's bend passes through; the receiving synth's bend range should match the slot's Bend Range; while that Bend Range is 0 the copy stays at center, and a type change to MIDI Drum or Off puts it at center. A MIDI Inst. slot's bend moved while MIDI out is off (MIDI Active off, or no MIDI Out) reaches its channel once MIDI out is on again. A MIDI Inst. slot sends its Bend menu row and strip moves as a pitch bend ramp over the 10 ms slot glide, one bend per tick and none while unchanged. The strip's own glide is `Play > Transpose > Bend Glide` (`bendGlideMs`, 0..1000 ms, default 80, saved with the patch, mappable): the strip reaches a held column over that time and springs back over 15/8 of it (80 ms in, 150 ms out by default; both instant at 0, a single bend each way). The ramp is paced by time, one bend per host tick, so a long glide has as many steps per second as a short one, on a MIDI Inst. slot and in the Send MIDI `All` copy of an internal slot's bend alike. The echo guard drops a
   pitch bend or channel pressure coming back with the value just sent, as it does a CC.
   Reset All Controllers (CC 121) on a channel, Notes In off and MIDI Active off put the keyboard's bend
-  back to center, and Panic and a patch load put every bend at rest (keyboard, live Bend rows, released from whatever holds them (CC In, Aux, fader, XY) so moving that control again takes the row back, strip, a Link Bend lane's last tile bend; Panic also sends the bend again on every slot that can bend, so all but Off and MIDI Drum (a MIDI Inst. only while its MIDI Inst. toggle is on), and an Off or MIDI Drum slot gets none; a slot the load moves to another channel or type leaves its old channel and Send MIDI copy at center, as any Type, Channel or MIDI Inst. toggle change, Reset, Clone and a factory preset do for the slot they change; a Link LFO on a Bend row keeps swinging around 0; a MIDI Inst. slot's channel and Send MIDI copies get center too); Stop leaves the keyboard, Bend rows and strip where they are and only takes an internal slot's Link Bend lane tile bend back to the slot's own bend, on the engine and on its Send MIDI copy (see Link Bend below). The sustain pedal (CC 64, 64 and up is down) on channel n holds
+  back to center, and Panic and a patch load put every bend at rest (keyboard, live Bend menu rows, released from whatever holds them (CC In, Aux, fader, XY) so moving that control again takes the menu row back, strip, a Link Bend lane's last tile bend; Panic also sends the bend again on every slot that can bend, so all but Off and MIDI Drum (a MIDI Inst. only while its MIDI Inst. toggle is on), and an Off or MIDI Drum slot gets none; a slot the load moves to another channel or type leaves its old channel and Send MIDI copy at center, as any Type, Channel or MIDI Inst. toggle change, Reset, Clone and a factory preset do for the slot they change; a Link LFO on a Bend menu row keeps swinging around 0; a MIDI Inst. slot's channel and Send MIDI copies get center too); Stop leaves the keyboard, Bend menu rows and strip where they are and only takes an internal slot's Link Bend lane tile bend back to the slot's own bend, on the engine and on its Send MIDI copy (see Link Bend below). The sustain pedal (CC 64, 64 and up is down) on channel n holds
   that layer's keys that come up: they stay in its live keys and Arp pool and let go together at
   the pedal's release, where an overdubbing Looper records the release; a Drum slot ignores the
   pedal, a One-Shot with Note Off `cut` is cut then. All Sound Off, All Notes Off, channel mode
@@ -756,7 +756,7 @@ change; only the distance per detent does.
   each side at its own height.
 - Signal band: while `Home Visual` is not `none`, the root menu's spacer slot holds a band at
   `x=2..125`, `y=69..95` (27 rows) and System drops 18 px to `s = 100`; Build, Link, Shape and Play
-  keep their rows. Without a band System stays at `s = 82`. The band never shows on any other
+  keep their menu rows. Without a band System stays at `s = 82`. The band never shows on any other
   page, under a modal, help, splash or the dark OLED.
   - Stopped, paused or silent (master peak below 0.001): one dim gray line at `y=82`. It is static
     and schedules no frames.
@@ -806,10 +806,10 @@ change; only the distance per detent does.
   (96 rows, one band each) as the home band, opens on `Scope`, and the breadcrumb ends with the
   picture's name (`../I1: Synth/Scope`). Main press cycles `Scope`, `Spectrum`, `Waterfall`;
   Main turn adjusts the shown picture (see the visual adjustments below); Back closes it onto the
-  same page and row. Modifier chords (help, Aux peek, single step), popups over it, grid, Aux,
+  same page and menu row. Modifier chords (help, Aux peek, single step), popups over it, grid, Aux,
   keys and transport keep their meaning. Anything
-  that moves the focus off its Signal row closes it: an input that moves the menu to another
-  page, or a row rebuild that removes the row, such as an Aux type change to `MIDI Inst.`.
+  that moves the focus off its Signal menu row closes it: an input that moves the menu to another
+  page, or a menu row rebuild that removes the menu row, such as an Aux type change to `MIDI Inst.`.
   Stopped it is the flat line; the steps, tap and frame costs match the home band.
   Switching the source lets one block the routing-tree workers rendered ahead with the old
   source land first.
@@ -848,7 +848,7 @@ change; only the distance per detent does.
 
 - Entry: plain Back on the root menu, with no popup, help or assignment mode open, opens a
   full-screen view of the master mix while `System > Display > View on Back` is on (the
-  default). The menu stays at root underneath on the row it left; the view never appears
+  default). The menu stays at root underneath on the menu row it left; the view never appears
   unasked. Any input that moves the menu off root closes it, so a later return to root, by
   input or not, shows the menu until the next Back. With `View on Back` off, Back on root only leaves an active Play page, as before.
 - `View at Boot` (off by default): the startup splash ends in the view, stopped, with the usual
@@ -870,7 +870,7 @@ change; only the distance per detent does.
 - Main press cycles the session visual `scope`, `spectrum`, `waterfall`, `aux`, `none` and
   toasts it (`Spectrum`, `Aux`, `No Visual`); Main turn adjusts the shown signal visual, picks the
   bank in `aux` (below), and does nothing in `none`. Shift+Main turn or press does nothing, so
-  the menu stays on the row it left. Back closes the view. Modifier chords keep their meaning: Shift+Fn+Main opens the view's help, Fn+Main the
+  the menu stays on the menu row it left. Back closes the view. Modifier chords keep their meaning: Shift+Fn+Main opens the view's help, Fn+Main the
   Aux mappings modal, Fn+Main turn right single steps. Popups, help, confirm dialogs and toasts
   show over the view and close back onto it.
 - The session visual is never saved. It starts as the stored `Home Visual`, and the home band
@@ -885,7 +885,7 @@ change; only the distance per detent does.
   - for a manual binding only, its compact `owner/page` path in Tom Thumb at 70 % of the
     target's section color, cut from the right with `..` to the card (120 px top, 61 px below).
     The owner is `I<n>`, `B<n>`, `Master`, `L<n>`, `LFO<n>`, `CC<n>`, `Play` (or the
-    section for rows straight under it); the page is the group that holds the row by its short
+    section for menu rows straight under it); the page is the group that holds the menu row by its short
     label, none when the owner holds it directly. A slot page is named by what it holds
     (`B1/Reverb`), with the slot number when two slots of the owner hold the same effect
     (`B3/Delay 1`); Build targets take the layer's behavior (`L1/life`); a Link axis keeps its
@@ -893,7 +893,7 @@ change; only the distance per detent does.
     path;
   - a 2 px semicircle arc (radius 17.5..19.5 around a pixel corner, flat ends on the center
     line). Fill style lights it from the left up to the value over a track at 28 % of the
-    color; marker style lights a 20° segment at the position. The fraction is the row's bar
+    color; marker style lights a 20° segment at the position. The fraction is the menu row's bar
     fraction for numbers, the option index for enums. A target that is not active, and a side
     with nothing to turn, show the arc as dim gray dots;
   - the value in white inside the arc, as its menu row shows it (`1/16`, `151`, `R3`);
@@ -947,68 +947,68 @@ behavior primary red), so a mute never reads as a section color.
 ### Body rows
 
 - The inverted highlight bar alone marks the selected menu row; there is no text marker, so a
-  row's text sits at the same position selected or not, with or without an auto-map prefix. Every
-  menu item is exactly one body row: selecting or editing never adds a row, and edit mode has no
-  `*` marker (the snapshot's `editing` flag carries it). Group rows keep their trailing ` >`.
+  menu row's text sits at the same position selected or not, with or without an auto-map prefix. Every
+  menu item is exactly one body row: selecting or editing never adds a menu row, and edit mode has no
+  `*` marker (the snapshot's `editing` flag carries it). Group menu rows keep their trailing ` >`.
 - Each menu row also carries its parts for the OLED: kind (`value`, `group` with `>`, `action`
   with `!`, `entry` for a sample-browser entry with no marker, or `picker` for a value picked
-  from a list), label, value text, the edit cursor position of a text row being edited, the Aux
+  from a list), label, value text, the edit cursor position of a text menu row being edited, the Aux
   cap (encoder 1-3, plain or Shift) whose turn or click runs it, and `active` for the entry a
-  picker list has picked. Scroll metadata counts one row per item.
-- Row shapes tell how a row changes: a right-aligned value (`Label  value`) is edited in place by
-  turning; `Label: value >` is picked from the list the row opens; a bare `>` opens a page; `!`
+  picker list has picked. Scroll metadata counts one menu row per item.
+- Menu row shapes tell how a menu row changes: a right-aligned value (`Label  value`) is edited in place by
+  turning; `Label: value >` is picked from the list the menu row opens; a bare `>` opens a page; `!`
   runs an action; `▸` marks the active entry of a picker list.
-- Picker rows: the behavior selector (`Beh.: <behavior>`), the `Link > Mappings > Aux Mappings` pickers
+- Picker menu rows: the behavior selector (`Beh.: <behavior>`), the `Link > Mappings > Aux Mappings` pickers
   (`Turn`, `Click`, `S+Turn`, `S+Click`), LFO and MIDI CC In `Target`, `Link > Lx > X/Y Axis > Slot 1/Slot 2`,
   `Play > XY > X Axis/Y Axis`, `Play > Faders > Fader n > Target/S+Target`, the Faders `Tile Map`
-  `Action`, `S+Action` and `Target`, `Note Mapping > Scale` and a sampler's loaded-sample row
-  (`S1: <file>`, which opens the browser in the file's folder). The menu model marks these rows
-  where it builds them; the value follows the label after a colon and a space at 70 % of the row
+  `Action`, `S+Action` and `Target`, `Note Mapping > Scale` and a sampler's loaded-sample menu row
+  (`S1: <file>`, which opens the browser in the file's folder). The menu model marks these menu rows
+  where it builds them; the value follows the label after a colon and a space at 70 % of the menu row
   color (black on the bar), clips with `..` by `x=116`, 3 columns before the right-aligned `>`,
-  and on the selected row scrolls like a long label. A picker's breadcrumb shows only its label
+  and on the selected menu row scrolls like a long label. A picker's breadcrumb shows only its label
   (`/B/L1: life/Beh.`).
 - A picked target shows its target name (`Turn: L1 High Prob`, `Current: L1 High Prob`) even when its
   saved binding kept only the key or an old label; the name is the one its Aux toast gives, and a
-  long `Current` row clips and scrolls like the picker row's value. A `Click`/`S+Click`
+  long `Current` menu row clips and scrolls like the picker menu row's value. A `Click`/`S+Click`
   picker shows the bound action's name (`Click: Assign FX`): its own entry's label, else the label of
-  the menu row that runs it (for a behavior action or Reset, its Build row on the layer it is
+  the menu row that runs it (for a behavior action or Reset, its Build menu row on the layer it is
   bound to, so `Click: Reset` whichever layer is active), and updates in place when a click binding
   changes.
 - The `Behavior` group of a `Click`/`S+Click` and Tile Map `Action`/`S+Action` picker lists the
   active layer's actions and its `Reset`, each bound on that layer, and follows a Fn + tile layer switch or a behavior pick. A cursor on a
-  `Behavior` row the new list drops returns to the picker's row. Any other row, a group or an open
-  group included, stays selected when the `Behavior` group or the `Current` row comes or goes above
+  `Behavior` menu row the new list drops returns to the picker's menu row. Anything else, a group or an open
+  group included, stays selected when the `Behavior` group or the `Current` menu row comes or goes above
   it.
-- Entries in the lists below a picker row pick when pressed, so their rows (`..`, behaviors, note
-  sets, targets, `(none)`) carry no `!`. The `Current:` shortcut row keeps it, as do actions in
+- Entries in the lists below a picker menu row pick when pressed, so their menu rows (`..`, behaviors, note
+  sets, targets, `(none)`) carry no `!`. The `Current:` shortcut menu row keeps it, as do actions in
   the sample browser and preset/kit lists and on ordinary pages.
-- `!` marks an action row. Plain action rows drop one leading display space so the text lines up
-  with ordinary rows. The OLED marks Aux-run rows with a gutter cap (below); only the text
+- `!` marks an action menu row. Plain action menu rows drop one leading display space so the text lines up
+  with ordinary menu rows. The OLED marks Aux-run menu rows with a gutter cap (below); only the text
   snapshot lines prefix them with `1-` (turn) or `1!` (click), `S1-`/`S1!` for the Shift bank.
   The Aux Map popup's capped `Trn` lines carry the same turn prefix (`1-Trn I1 Cutoff: 151`).
 - Snapshots include rendered-row scroll metadata (`scrollOffset`, `totalRows`, `visibleRows`).
-  When more than 8 rows exist, a 2 px scrollbar sits at `x=126..127`, `y=10..111`: a track at 1/6
+  When more than 8 menu rows exist, a 2 px scrollbar sits at `x=126..127`, `y=10..111`: a track at 1/6
   of the area color and a thumb in the area color, `max(6, 8*102/totalRows)` px tall. It is
   omitted for splash/confirm overlays unless menu metadata is present; the help popup sends its
   own.
-- Left gutter: every row an Aux encoder runs shows its Aux cap at `x=0..6`, selected or not and never
-  inverted: a disc at 28 % of the row color with 1-3 pips in the row color; a plain cap covers
-  `s+1..s+7`, a Shift cap `s..s+6` with a 5 px bar at 55 % on `s+8`. On a page where any row
-  shows a cap, the selection bar starts at `x=9` and labels at `x=12`. A page whose rows show no
+- Left gutter: every menu row an Aux encoder runs shows its Aux cap at `x=0..6`, selected or not and never
+  inverted: a disc at 28 % of the menu row color with 1-3 pips in the menu row color; a plain cap covers
+  `s+1..s+7`, a Shift cap `s..s+6` with a 5 px bar at 55 % on `s+8`. On a page where any menu row
+  shows a cap, the selection bar starts at `x=9` and labels at `x=12`. A page whose menu rows show no
   cap drops the gutter and lines up with the picker lists: the bar starts at `x=0` and labels at
   `x=6`, leaving `x=1..3` free, which mirrors the scrollbar room on the right. The bar, labels,
   markers, mini bars, E2 box and text cursor all follow the page's inset, the right edge stays
   put, and a slide between a capped and a cap-less page draws each side at its own inset.
-- Picker lists use the list layout (`bodyLayout: "list"`) at every depth below a picker row:
+- Picker lists use the list layout (`bodyLayout: "list"`) at every depth below a picker menu row:
   the behavior categories and lists, parameter-target trees, note set folders, the sample browser,
   the instrument `Preset` and `Kit` lists and the Presets `Load` list. They have no gutter: the bar
   starts at `x=0` and names at `x=6`. The active entry, and every folder or category that holds
-  it, shows a 3x5 pointer at `x=1..3`, `y=s+2..s+6`, in the row color (black on the bar), and a
+  it, shows a 3x5 pointer at `x=1..3`, `y=s+2..s+6`, in the menu row color (black on the bar), and a
   picker opens with the cursor on it. A parameter picker points at its bound target's path, or at `(none)`
-  when unbound; its `Current:` shortcut row carries no pointer. Preset and kit lists have no
+  when unbound; its `Current:` shortcut menu row carries no pointer. Preset and kit lists have no
   current entry, so no pointer. While the highlighted file's
-  preview is sounding, its row carries `preview` and shows a 3x5 play triangle at `x=121..123`,
-  `y=s+2..s+6`, in the row's value color; its label stops 4 px before it. The host reports the
+  preview is sounding, its menu row carries `preview` and shows a 3x5 play triangle at `x=121..123`,
+  `y=s+2..s+6`, in the menu row's value color; its label stops 4 px before it. The host reports the
   preview's start and length once the decoded file reaches the engine (`sample_preview_started`
   with `durationMs`); the mark ends with that length: the preview plays on through Pause,
   and only Stop, Panic, a patch load, a USB SD2 transfer start, a lost audio
@@ -1016,27 +1016,27 @@ behavior primary red), so a mute never reads as a section color.
   step, not a snapshot deadline.
 - Right column: values, `>`, `!` and mini bars end at `x=123` whether or not the page scrolls. `>`
   covers `x=120..122` and `!` sits on `x=121`, the center of the last digit cell. Unselected values
-  draw at 70 % of the row color, values on the selection bar in black. The selection bar ends at
+  draw at 70 % of the menu row color, values on the selection bar in black. The selection bar ends at
   `x=124` when the page scrolls (gap at `x=125`) and at `x=127` when it fits.
 - Clipping: values, mini bars and markers keep their place. A label ends at least 3 blank columns
-  before the value's ink and otherwise clips with `..`; on the selected row it scrolls through its
+  before the value's ink and otherwise clips with `..`; on the selected menu row it scrolls through its
   room instead, one character every four snapshot attempts with a three-space gap. A text value
   longer than the room the whole label leaves clips with `..`, but always keeps at least a mini
-  bar's 30 px; on the selected row that value scrolls instead of the label. Fixed labels are
-  sized so that, with their widest value or mini bar, no row clips; only names (sample files,
+  bar's 30 px; on the selected menu row that value scrolls instead of the label. Fixed labels are
+  sized so that, with their widest value or mini bar, no menu row clips; only names (sample files,
   layer, instrument, bus and preset names, and picked values such as behaviors and targets) may
   clip or scroll. A picker's label leaves its value at least 30 px. A native test measures every
-  row in m5x7 pixels, and the pre-push `every_walked_screen_fits_and_has_help` sweep walks every
+  menu row in m5x7 pixels, and the pre-push `every_walked_screen_fits_and_has_help` sweep walks every
   reachable screen in both glyph sets with device input and fails on any fixed label, value,
-  overlay line or breadcrumb that clips, a selected name that does not scroll, a row without its
+  overlay line or breadcrumb that clips, a selected name that does not scroll, a menu row without its
   own help, and a value that shows a raw `snake_case` id or a bare number for a text option.
 - Editing (E2): the label part of the bar stays filled; the value sits in a black box from 2 px
-  left of the value to the bar's right end, full bar height, drawn in the row color. A text row
-  being edited shows its cursor character inverted (a row-color block with a black glyph), with
+  left of the value to the bar's right end, full bar height, drawn in the menu row color. A text menu row
+  being edited shows its cursor character inverted (a menu row-color block with a black glyph), with
   room for a trailing cursor cell; when the text does not fit, it shows the part that keeps the
   cursor in view.
 - Values show their unit right after the number (`80ms`, `35%`, `120bpm`, `-140dB`, `1.6kHz`,
-  `5min`, `24st`, `-25c`), so labels carry none (`Mix`, not `Mix %`). Rows whose 0 switches their job off show
+  `5min`, `24st`, `-25c`), so labels carry none (`Mix`, not `Mix %`). Menu rows whose 0 switches their job off show
   `Off` there (spawn intervals and counts, Retrig, Glide, OLED Sleep, Dim Timer). Stored ids show
   display labels while saves keep the ids: Link triggers `Note On`/`Note Off`, Arp modes
   (`Outside In`), Trigger Prob. Mode `0%`/`Custom`/`100%`, FX types (`Filter LFO`), Play FX types
@@ -1045,17 +1045,17 @@ behavior primary red), so a mute never reads as a section color.
   (`Bar`, `Waterfall`, `Internal`, `Ping-Pong`); the menu trees list the stored ids, and `ms` stays
   a unit.
 - An auto-labeled layer is named by its behavior's display name (`L5: fractal explorer`); the
-  patch still saves the behavior id as its name. Instrument rows, breadcrumbs and pickers use the
+  patch still saves the behavior id as its name. Instrument menu rows, breadcrumbs and pickers use the
   type name (`I3: Plucked B1`, `/S/I3: Plucked`).
-- Play's page-select rows (`Mix`, `Pan`, `Route`, `Tempo`, `LFO`, `Rate`,
+- Play's page-select menu rows (`Mix`, `Pan`, `Route`, `Tempo`, `LFO`, `Rate`,
   `Trigger Gate`) show `!`: a press selects the page. `Faders`, `FX`, `XY` and
   `Transpose` are groups that select their page when entered. A bus-routed instrument's mixer shows a dim
-  `Pan: from bus` row, because its bus pans it.
+  `Pan: from bus` menu row, because its bus pans it.
 - Mini bars are 30×5 at `x=94..123`, `y=s+2..s+6`: a 1 px outline around a 28×3 inside. `fill`
   fills to the fraction; `marker` draws a center dot and a 2×3 position block. They draw at 70 %
-  of the row color on black when unselected, black on the selection bar, and in the row color
+  of the menu row color on black when unselected, black on the selection bar, and in the menu row color
   inside the editing box.
-- `Num Style` has two modes. `bar` (the default) gives every bar-type number row a mini bar,
+- `Num Style` has two modes. `bar` (the default) gives every bar-type number menu row a mini bar,
   selected or not, in place of the number; `numbers` shows numbers only and no bars.
   Each bar carries its fraction and style:
   `marker` for pan, semitones, cents, detune and envelope amount, `fill` otherwise.
@@ -1064,7 +1064,7 @@ behavior primary red), so a mute never reads as a section color.
   Main covers menu rows, lists and the toast; Small covers the breadcrumb and footer hints.
   Stored as `mainFont` / `smallFont` (`octessera` or `original`) in the system preferences. The
   switch is presentation only: it takes the key fast path, rebuilds no menu and changes no
-  stored musical value. Row-fit and breadcrumb checks must hold in both glyph sets.
+  stored musical value. Menu row-fit and breadcrumb checks must hold in both glyph sets.
 - `Home Visual` (System > Display, after `Small Font`) picks what the home page shows between
   Play and System: `scope` (the default), `spectrum`, `waterfall` or `none`. See the signal band
   under the body layout.
@@ -1072,12 +1072,12 @@ behavior primary red), so a mute never reads as a section color.
   The band shows the session visual, which a Main press in the performance view cycles without
   saving; setting `Home Visual` sets both.
 - Bar fractions follow encoder-turn space (see [Numeric steps](#numeric-steps)), so a bar moves
-  evenly per detent: time rows use the share of normal detents from the minimum, frequency and Q
-  rows `log(v/min) / log(max/min)`, reverb `Decay` and delay `Feedback` the log of the distance to
-  the top, and every other row, including the instrument cutoff index, the linear share.
+  evenly per detent: time menu rows use the share of normal detents from the minimum, frequency and Q
+  menu rows `log(v/min) / log(max/min)`, reverb `Decay` and delay `Feedback` the log of the distance to
+  the top, and every other menu row, including the instrument cutoff index, the linear share.
 - Bars apply to FX params, synth/FM/sample shaping controls, editable mixer and FX bus volume/pan,
   Play FX controls, System sound/UI controls, Link axis controls, and behavior controls such as
-  spawn interval/count, threshold, lifespan, and radius. Selector-like numeric rows stay plain text:
+  spawn interval/count, threshold, lifespan, and radius. Selector-like numeric menu rows stay plain text:
   MIDI channels, instrument/sample slots, layer selectors, and MIDI note ranges.
 - Number value text uses compact units: `%`, `ms`/`s`, `Hz`, `bpm`, `dB`, semitones `st`/cents
   `c`, pan as `L16`/`C`/`R16`. Internal `0..1` ranges display as `0..100`.
@@ -1099,7 +1099,7 @@ behavior primary red), so a mute never reads as a section color.
    An export that leaves damaged patches or presets out shows the footer toast
    `Export: N items skipped` over the Backup / Restore card. An accepted restore upload turns the
    card, shown again if Back had hidden it, into `Restore backup?` / `Replaces the` /
-   `music on here.` / `Main: Restore` / `Back: Cancel` with no selected row (while the transport
+   `music on here.` / `Main: Restore` / `Back: Cancel` with no selected menu row (while the transport
    plays it reads `Stop playback` / `and restore?` / `Replaces the music` / `on here.` / `Main: Confirm` /
    `Back: Cancel`, and Main stops playback before the pre-restore backup runs); Main applies, Back
    cancels, and a cancel or the two-minute timeout returns to the plain card. Because the board
@@ -1265,7 +1265,7 @@ behavior primary red), so a mute never reads as a section color.
   columns) from the same scrolling 17-character window, so it scrolls exactly like a menu toast
   and never clips.
 - Selected long menu rows advance one character every four display snapshot attempts (the host
-  supplies a 33 ms attempt cadence while they scroll) with a three-space cycle gap. Short selected rows schedule no scrolling.
+  supplies a 33 ms attempt cadence while they scroll) with a three-space cycle gap. Short selected menu rows schedule no scrolling.
 - A replaced toast starts its scroll over. A toast whose end shows schedules no more scroll steps.
 - Aux turn toasts don't scroll. One too wide for the 17 columns names its target in the footer
   hints' short form, lower-case vowels inside words dropped from the right until it fits
@@ -1286,7 +1286,7 @@ behavior primary red), so a mute never reads as a section color.
 ### OLED animations
 
 - Five transitions animate, in 33 ms frames with ease-out steps; the last step is the end state:
-  - Selection move (cursor ±1 row, same page and scroll): the bar slides 13 px in 5/9/13 px steps
+  - Selection move (cursor ±1 menu row, same page and scroll): the bar slides 13 px in 5/9/13 px steps
     (~100 ms); the text stays put.
   - Scroll (scroll offset ±1, same selected slot): the list moves 13 px in 5/9/13 px steps under the
     fixed bar; rows inside the bar's band draw selected, rows outside unselected; the scrollbar thumb
@@ -1356,7 +1356,7 @@ behavior primary red), so a mute never reads as a section color.
 Each tile's LED color comes from its behavior palette and `TileTriggerType`. Every behavior provides
 inactive, active, and stable colors; the defaults are inactive black, active yellow, and stable
 green. Inactive black is preferred unless a behavior needs another off color. A behavior whose
-things keep their own colors (pong's ball and paddles, blockout's block rows) may give every lit tile its own color, which
+things keep their own colors (pong's ball and paddles, blockout's block grid rows) may give every lit tile its own color, which
 replaces the trigger colors below for lit tiles; off tiles keep the inactive color. The Sequencer
 in `Levels` `low/med/high` shows each lit tile in its level's color at full brightness, the
 soft-to-strong ramp of Sampler Assign and the probability map: green `Low`, yellow
@@ -1384,8 +1384,8 @@ The grid is composed in this order; each step paints over the previous one.
 3. The active Play page overlay (see [play.md](menu-tree/play.md)). Play FX `Assign` switches to the
    `fx` page, so FX assignment uses the FX page overlay; the Faders Tile Map `Assign` switches
    to the `faders` page and dims its free action-column tiles gray. Each page dims behavior tiles to a quarter
-   and draws its markers on top. Play Mix draws the live-only mute toggles on row 0 (green active,
-   red muted) and each volume marker on rows `1..7`, dimmed while that instrument is muted; while
+   and draws its markers on top. Play Mix draws the live-only mute toggles on grid row 0 (green active,
+   red muted) and each volume marker on grid rows `1..7`, dimmed while that instrument is muted; while
    Shift is held it shows the bus and master view instead (see play.md). Play
    Tempo's Tap tile pulses with the Play key's beat flash while playing.
 4. The active Sample, Drum, MIDI Drum, probability, Delay Stamp, note stamp or Arp Pattern assignment (only one
@@ -1401,16 +1401,16 @@ The grid is composed in this order; each step paints over the previous one.
      stamp 4, black none.
    - Note stamps (`Note Mapping > Assign`): tiles stamped with the current Tile Note light gray,
      tiles of other notes dim gray; unstamped tiles stay dark.
-   - Arp Pattern (`Arp > Pattern > Assign`): a column per step, a row per degree (degree 1, the
+   - Arp Pattern (`Arp > Pattern > Assign`): a column per step, a grid row per degree (degree 1, the
      lowest key down, at the bottom); each step's tile is green (note), blue (+octave), yellow (-1 semitone) or
      magenta (both), a third as bright past Length; rests stay dark. While the layer's Custom Arp
      has keys down, the column of the step it played last gets a dim white lift and its note is
      white.
 5. Param-mod lanes, only while Shift is held without Fn, no Play page or assignment is active, and
-   the highlighted row is a bindable parameter. Rows `y=0..1` and columns `x=0..1` show dim gray
-   lanes; X slot 1/2 paint row 0/1 and Y slot 1/2 paint column 0/1, green (magenta when inverted),
+   the highlighted menu row is a bindable parameter. Grid rows `y=0..1` and columns `x=0..1` show dim gray
+   lanes; X slot 1/2 paint grid row 0/1 and Y slot 1/2 paint column 0/1, green (magenta when inverted),
    bright for the highlighted target and dim otherwise. Tiles `(0,0)` and `(1,1)` are white. A
-   press on a lane maps the highlighted row to that slot; a Build row (Step Rate or a behavior
+   press on a lane maps that menu row to the slot; a Build menu row (Step Rate or a behavior
    setting) maps the active layer's own value, which stays that layer's after a layer switch.
 6. Fn navigation, while Fn or Shift+Fn is held and no assignment is active. All other tiles go
    black. The left column is the layer column: without an active Play page the active layer is
@@ -1418,8 +1418,8 @@ The grid is composed in this order; each step paints over the previous one.
    layers are dim gray; with an active Play page every
    configured layer is blue. A layer whose trigger mode is `0%` (gated by Shift+Fn + left column, which ignores `none` layers as the Trigger Gate page does,
    the Trigger Gate page, or its saved `Trigger Prob.` mode) shows magenta where it would be blue
-   and dim magenta where it would be green; `none` layers stay dim gray. The right column lists the Play pages of the held bank by row
-   (Fn: technical, Shift+Fn: musical), dim yellow, with the active page green; free rows are dim
+   and dim magenta where it would be green; `none` layers stay dim gray. The right column lists the Play pages of the held bank by grid row
+   (Fn: technical, Shift+Fn: musical), dim yellow, with the active page green; free grid rows are dim
    gray.
 
 World coordinates keep the bottom-left origin and the normal LED display conversion in every
@@ -1447,10 +1447,10 @@ is one of the keys under test.
 
 ### Sectioned scanning
 
-- `Sections=1` scans one full column per step for `columns` and one full row per step for `rows`.
+- `Sections=1` scans one full column per step for `columns` and one full grid row per step for `rows`.
 - `Sections=2`, `4`, or `8` split the grid into that many sections across the scan direction and
   scan each section in turn:
-  - `columns`: sections are `8 / Sections` rows tall, starting at the bottom. The column-segment
+  - `columns`: sections are `8 / Sections` grid rows tall, starting at the bottom. The column-segment
     line moves left to right across section 1, then section 2, and so on. Total steps:
     `gridWidth * sections`.
   - `rows`: sections are `8 / Sections` columns wide, starting at the left. The row-segment line
@@ -1462,7 +1462,7 @@ is one of the keys under test.
   step before, position by position along it; a lane, mono lanes included, is one such position.
 - Stop and emergency reset return the scan index to origin.
 - `X Restart` and `Y Restart` in Note Mapping make pitch stepping local to each section on the axis the
-  sections split: Y Restart applies to `columns` sections (Y counts from the bottom row of each
+  sections split: Y Restart applies to `columns` sections (Y counts from the bottom grid row of each
   section), X Restart applies to `rows` sections (X counts from the left column of each section). It changes the
   pitch of every trigger on that layer, scanned or not. With `Sections=1`, the other scan axis, or
   scanning off, the switch has no effect. Off keeps one continuous pitch index across sections.
@@ -1475,25 +1475,25 @@ is one of the keys under test.
 - Plain turn/press uses the normal bank and Shift turn/press the shifted bank, each with auto-map
   fallback. Shifted bindings persist as
   `runtimeConfig.shiftAuxBindings`, mirroring `runtimeConfig.auxBindings`.
-- Fn + aux press binds or overwrites the matching custom slot: while editing a value it binds the
-  Turn slot; on an action row it binds the `!` press slot. Shift + Fn + aux press writes the shifted
-  bank instead. A System row binds nothing (see [Parameter target pickers](#parameter-target-pickers)).
+- Fn + aux press binds or overwrites the matching custom slot: on a value menu row (highlighted, no
+  need to be editing) it binds the Turn slot; on an action menu row it binds the `!` press slot. Shift + Fn + aux press writes the shifted
+  bank instead. A System menu row binds nothing (see [Parameter target pickers](#parameter-target-pickers)).
 - A regular press triggers the press slot action; a regular turn adjusts the turn slot value. Enum
   turns clamp without wrapping; bool turns go `-1 => Off`, `+1 => On`.
 - `activeBehavior` updates re-initialize behavior state. A setting a behavior action turned
   (Gravity Dir, Fractal, wind direction, field sign, food layout) is kept in the behavior's
   settings block, so the next settings change starts from it.
 - A behavior setting change, whether a menu edit, an Aux turn, a Faders press or a source holding
-  the row (layer X/Y, XY or MIDI CC In), sets it on the running world: the world, its place
+  the menu row (layer X/Y, XY or MIDI CC In), sets it on the running world: the world, its place
   and its sounding notes stay, and the next step plays the new value. Kuramoto's Frequency Spread retunes the oscillators, Lava Lamp's Blob
   Count adds blobs at the bottom or drops the newest on the next step, Cyclic's States folds
   tiles into the new count, a lowered cap (Ant Max Ants, Bounce Max Balls, Twinkle Density)
   removes the extras on the next step, Boids Flock Size, Orbit Particle Count and Physarum Agent
   Count add members beside the others or drop the newest on the next step, Pong Paddle Size
   resizes the paddles on the next step, and a pattern behavior draws its next step with the new
-  value. Rows a world must start over for still re-initialize it: Blockout Start Rows, Keys
-  Quantize, the Sequencer page rows (which keep the drawn pages) and every behavior's `Pattern`
-  row, which picks the layout, so the new one shows at once. A pattern behavior that starts over
+  value. Menu rows a world must start over for still re-initialize it: Blockout Start Rows, Keys
+  Quantize, the Sequencer page menu rows (which keep the drawn pages) and every behavior's `Pattern`
+  menu row, which picks the layout, so the new one shows at once. A pattern behavior that starts over
   keeps its place in its cycle and the hits pressed in or out of it (a Cycle change clears
   those).
 - Aux value changes become autosave-eligible after the native 150 ms edit debounce, counted from
@@ -1513,24 +1513,24 @@ is one of the keys under test.
   place) decides an Aux side that has both a manual binding and an auto target. Manual: the manual binding wins.
   Auto: the auto target wins, so manual bindings act only where the page's layout leaves that turn
   or click empty, such as pages without a layout. The rule applies per turn and per click, plain
-  and Shift bank alike, and the same resolver feeds Aux input, the row caps, the footer hints and
+  and Shift bank alike, and the same resolver feeds Aux input, the menu row caps, the footer hints and
   the Fn mapping overlay.
 - Each layout lists up to six entries in order of how often they are played: the first three go
   to Aux 1-3, the rest to Shift + Aux 1-3. The behavior and FX slot layouts come from
   `resources/aux-auto-map.json`, which is built into the app and parsed once at startup: each
-  entry names the settings row it turns and the action it clicks, and a behavior's entries follow
+  entry names the settings menu row it turns and the action it clicks, and a behavior's entries follow
   its Step Rate turn.
-- Rows an Aux runs wear its gutter cap ([Body rows](#body-rows)), selected or not. The text
-  snapshot lines show the same as `1-Cutoff`, `1!Assign` or `S1-Key` in place of the row indent.
-- Behavior rows map Step Rate to Aux 1 and a behavior-specific set after it (for example Life:
+- Menu rows an Aux runs wear its gutter cap ([Body rows](#body-rows)), selected or not. The text
+  snapshot lines show the same as `1-Cutoff`, `1!Assign` or `S1-Key` in place of the menu row indent.
+- Behavior menu rows map Step Rate to Aux 1 and a behavior-specific set after it (for example Life:
   Count, then Interval with a Spawn press, then the glider Interval with a Glider press on
   Shift + Aux 1).
   Sequencer maps Step Rate, Page X, Page Y, then Advance on Shift + Aux 1. Looper maps Step
   Rate, Length with a Punch In/Out press, then a Clear Loop press. Shapes maps Step
   Rate, Lifespan, Interval with an Add Pulse press, then Shape on Shift + Aux 1.
   Behaviors without their own layout map only Step Rate. The active layer's
-  `Beh.: <behavior>` row uses the same layout, so its caps, footer hints and Aux turns match the
-  rows below it.
+  `Beh.: <behavior>` menu row uses the same layout, so its caps, footer hints and Aux turns match the
+  menu rows below it.
 - Instrument layouts (Aux 1-3 | Shift + Aux 1-3):
 
   | Context | Aux 1-3 | Shift + Aux 1-3 |
@@ -1539,11 +1539,11 @@ is one of the keys under test.
   | Amp (every type) | Gain, Vel | |
   | Envelopes (Synth, FM, Plucked, Sampler, Drum Filter Env) | Atk, Dec, Rel | Sus |
   | Synth oscillator | Wave, Level, Detune | PW, Octave |
-  | FM tone rows | Index, Ratio, Cutoff | Res, Fine, Gain |
-  | Plucked string rows | Dec, Bright, Pick | Body, Disp, Gain |
+  | FM tone menu rows | Index, Ratio, Cutoff | Res, Fine, Gain |
+  | Plucked string menu rows | Dec, Bright, Pick | Body, Disp, Gain |
   | Drum Voice/Edit (selected voice) | Tune, Dec, Tone | Level, Noise, Atk |
   | Drum Base Vel, Vel Levels | Base, Levels, Gain | |
-  | Other Sampler rows, Sample Assign | Slot (Assign press), Tune, Base | Levels, Gain |
+  | Other Sampler menu rows, Sample Assign | Slot (Assign press), Tune, Base | Levels, Gain |
   | Mixer | Vol, Pan, Route | |
 
 - FX slot layouts:
@@ -1568,7 +1568,7 @@ is one of the keys under test.
   | eq | Mix, Low, Mid | High, MidHz, MidQ |
   | vinyl | Mix, Crackle, Warp | Sat |
 
-  Like the Delay's Time, a Rate, the Glitch's Slice and the Rel of a Duck, Gate or Filter Follow turn the row their Mode
+  Like the Delay's Time, a Rate, the Glitch's Slice and the Rel of a Duck, Gate or Filter Follow turn the menu row their Mode
   shows (`Rate` or `Rate Note`, `Slice` or `Slice Note`, `Release` or `Release Note`).
 
   Global FX slots offer `none | vinyl | eq | compressor | saturator | distortion | bitcrusher`
@@ -1579,9 +1579,9 @@ is one of the keys under test.
   Start; reverse Mix, Length; trance_gate Rate, Depth, Smooth; dub_throw Mix, Time, FB; wash
   Mix, Size, Rel; hp_riser Cutoff, Res, In | Out; crush Mix, Bits, Down. Like a bus Delay's
   Time, the stutter and trance_gate Rate, the dub_throw Time, the filter_sweep and hp_riser In
-  and Out, the tape_stop Stop and Start and the reverse Length turn the row their Mode shows
+  and Out, the tape_stop Stop and Start and the reverse Length turn the menu row their Mode shows
   (`Rate` or `Rate Note`, `Time` or `Time Note`, `Sweep In` or `In Note`, and so on).
-- Every FX and Play FX type with a Mix row shows it first, in the menu and on Aux 1.
+- Every FX and Play FX type with a Mix menu row shows it first, in the menu and on Aux 1.
 - FM Index, Plucked Decay, and the selected Drum voice Tone emit typed controls without
   reinitializing the whole slot.
 - No auto-map applies inside Link. In Play, Play FX params and `Assign` use the Play FX layout
@@ -1607,7 +1607,7 @@ is one of the keys under test.
   remote pages own none, so a bus mix hint is Shape blue; clicks: behavior actions Build, platform
   effects by their area), and whether it comes from the auto map or a manual binding. The Shift
   layer flag is set while Shift (alone or with Fn) is held.
-- A manual hint names its target: the bound row's label for a turn, the bound action's own row
+- A manual hint names its target: the bound menu row's label for a turn, the bound action's own menu row
   label for a click (`Clone` for `Shape > I1 > Slot Actions > Clone`). Every turn label, manual or auto,
   starts with the short name of the instrument, bus, layer or master chain it belongs to
   (`I1 Cutoff`, `B3 Mix`, `L5 Density`, `M Drive`); global targets such as `BPM` have none. A manual binding whose target no
@@ -1622,27 +1622,27 @@ is one of the keys under test.
   the right, then is cut; a click label keeps its `!`. While Shift (alone or with Fn) is held the
   footer shows the Shift-layer hints under Shift caps.
 - `System > Controls > Auto Hints` and `Manual Hints` (both default on) drop the auto-map or the
-  manual hints. They change only the footer; row caps stay.
+  manual hints. They change only the footer; menu row caps stay.
 
 ### Aux toasts
 
 - A turn or click names its target, not the control: you know which control you touched, so the
   toast tells what it changed. A turn shows the target with the short name of what it belongs to
-  and its value as the row shows it, for example `L1 Count: 3`, `B1 Dly Feedback: 49`. A
+  and its value as the menu row shows it, for example `L1 Count: 3`, `B1 Dly Feedback: 49`. A
   bus or Global FX slot's target names the slot by its effect's short name, so the toast fits
   (`B1 Rvb Mix`, `Cmp` in the master chain); when two or more slots of the bus or master chain
   hold the same effect, each of them adds its slot number (`Dly1`, `Dly3`). The slot's own Type
-  row, a row its current effect lacks and an empty slot use the slot number instead
-  (`B1 S2 Type: Delay`), which stays put while Type turns. A row whose siblings in the same
+  menu row, a menu row its current effect lacks and an empty slot use the slot number instead
+  (`B1 S2 Type: Delay`), which stays put while Type turns. A menu row whose siblings in the same
   instrument or layer share its name adds the part it sits in: `I1 Amp Attack`, `I1 Flt Attack`
   and `I1 Idx Attack` (FM), `I1 O2 Wave`, `I1 Uni Detune`, `I1 Flt Type`, `I1 V3 Decay`,
   `L1 X Bend From`, `L1 Y Vel To`, `L1 Arp Mode`, `L1 Arp Length` and `L1 Prob Mode`. A bound
-  row the menu hides right now keeps its name (`L1 X Bend Curve` while the lane is off). A group's `Enabled` switch
+  menu row the menu hides right now keeps its name (`L1 X Bend Curve` while the lane is off). A group's `Enabled` switch
   in an instrument or layer takes the group's name (`I1 Vibrato`, `I1 Vel Levels`,
   `I1 MIDI Inst.`, `L1 X Bend`); an LFO's stays `LFO1 Enabled`. Every place a binding shows names
   its target the same way, whatever label the binding was saved with: the footer hints, the mappings
   popup, the Aux Mappings, CC In, Faders, Tile Map, XY, LFO and layer X/Y slot pickers with their
-  `Current` rows, and the `Assigned`, Faders and XY toasts. A test holds every bindable key to a
+  `Current` menu rows, and the `Assigned`, Faders and XY toasts. A test holds every bindable key to a
   target name of its own.
   A turn toast too wide for the OLED takes the footer hints' short form, and one that still does
   not fit shows its end, the value, at once (see Toasts); a click
@@ -1652,14 +1652,14 @@ is one of the keys under test.
   (`Confirm Clone`). The Shift bank toasts the same way.
 - Compact control labels: `Trn-1`, `Clk-1`, `S+Trn-1`, `S+Clk-1`. Toasts with no target keep
   them to fit the toast width; the mappings popup shows the encoder's cap icon beside `Trn` and
-  `Clk` instead; the `Link > Mappings > Aux Mappings` rows spell them out
+  `Clk` instead; the `Link > Mappings > Aux Mappings` menu rows spell them out
   (`Turn`, `Click`, `S+Turn`, `S+Click`).
 - Unbound: `Trn-1: No binding`, `S+Clk-1: No binding`; every unbound control answers the same way
   and changes nothing (`F3: No binding`, `Tile: No binding`, `LFO3: No binding` for an LFO switched
   on without a target on its page or menu row, `XY: No binding` for a pad with neither axis bound, whose marker still follows the press).
 - Fn + Aux bind: `Trn-1: Bound I1 Cutoff` for a value, `Clk-3: Bound L1 Seed Random` for an action
   (`S+Trn-1`/`S+Clk-1` for the Shift bank); with nothing bindable selected `Aux-1: Nothing to bind`.
-  The instrument rows it binds are listed under
+  The instrument menu rows it binds are listed under
   [Binding targets](menu-tree/shape.md#binding-targets). The `Link > Mappings > Aux Mappings` pickers show the new binding at once. Picking a target in those pickers
   toasts the same way, and picking `(none)` toasts `Clk-3: Cleared`.
 - Repeated turns of the same target keep the visible toast: only the value changes in place and the
@@ -1673,36 +1673,36 @@ is one of the keys under test.
   input is ignored, a scoped `not active` toast is shown, and the binding stays for later.
 - Turn examples:
   - FX param missing for the current slot type: `B1 S1 timeNote not active` (the slot by number,
-    as its current effect has no such row, and the raw key name, as the row is gone)
+    as its current effect has no such menu row, and the raw key name, as the menu row is gone)
   - Instrument type changed away from the bound subtree: `I1 Filter cutoff not active`
     (a CC, X/Y slot, LFO or Fader mapped there likewise moves nothing and leaves the patch
     clean; when the slot is that type again, the value a CC or X/Y slot holds lands at once and
-    an LFO moves the row again, while a Fader, like an Aux turn, left nothing to land)
+    an LFO moves the menu row again, while a Fader, like an Aux turn, left nothing to land)
   - Layer scan field while `scanMode` is not `scanning`: `L1 Scan Dir not active`
   - Layer behavior changed away from the bound behavior's setting (`layers.N.build.life.*`
     while L1 plays Brain): `L1 Interval not active`, until the layer plays that behavior again
-- A timing row its Mode hides (a note-mode Delay's `Time`, an LFO's `Rate`, Glitch's `Slice`,
-  the `Release` of a Duck, Gate or Filter Follow, an instrument Vibrato's `Rate`, a Play FX's Hz or ms rows) is not stale: a binding to it shows the stored
+- A timing menu row its Mode hides (a note-mode Delay's `Time`, an LFO's `Rate`, Glitch's `Slice`,
+  the `Release` of a Duck, Gate or Filter Follow, an instrument Vibrato's `Rate`, a Play FX's Hz or ms menu rows) is not stale: a binding to it shows the stored
   value in its toast, and a turn, CC, X/Y slot, LFO or Fader on it changes nothing, in the sound
   or the patch. When the Mode goes back to Hz or ms, the value a CC or X/Y slot holds there lands
-  at once; an Aux turn or a Fader stored nothing, so the row keeps the rate or time its note
-  played, and an LFO moves around whichever value the row lands on.
-  An auto-mapped FX Aux turn takes the row the Mode shows instead (see the FX slot layouts).
-  A bus FX note row, Phase Lock or Phase hidden in Hz or ms mode, or a bus LFO's Phase hidden
+  at once; an Aux turn or a Fader stored nothing, so the menu row keeps the rate or time its note
+  played, and an LFO moves around whichever value the menu row lands on.
+  An auto-mapped FX Aux turn takes the menu row the Mode shows instead (see the FX slot layouts).
+  A bus FX note menu row, Phase Lock or Phase hidden in Hz or ms mode, or a bus LFO's Phase hidden
   while Phase Lock is off, is not stale either: a binding to it shows the stored value in its
-  toast. A CC or X/Y slot on it stores and sends its value, which plays once the row shows
-  again; an Aux turn or a Fader on it stores nothing, as for the Mode-hidden rows above. An LFO
-  cannot target these rows, shown or hidden: they step.
-- A Sequencer level row its `Levels` hides (`Intensity` in `low/med/high`, `Low`, `Med` and `High`
+  toast. A CC or X/Y slot on it stores and sends its value, which plays once the menu row shows
+  again; an Aux turn or a Fader on it stores nothing, as for the Mode-hidden menu rows above. An LFO
+  cannot target these menu rows, shown or hidden: they step.
+- A Sequencer level menu row its `Levels` hides (`Intensity` in `low/med/high`, `Low`, `Med` and `High`
   in `on/off`) is not stale either: an Aux turn, Fader, CC, XY axis or X/Y
-  slot on it still sets, shows and saves its value, which plays once `Levels` shows the row
+  slot on it still sets, shows and saves its value, which plays once `Levels` shows the menu row
   again. An LFO cannot target a layer's settings, shown or hidden.
 - A Sampler shows only the selected slot's `Start` and `Loop`, but a binding to another slot's
   is not stale either: its turn moves that slot and goes live as a menu edit does, and its toast
   names the slot (`I1 S3 Start`), as the pickers do (`S3 Start`).
 - Press bindings store the behavior action key, or `reset_behavior` for the layer's Build `Reset`,
   and the layer it was bound on (`layer`, 0-based and required, in the saved `pressAction`; a
-  binding to a Build row always takes that row's layer). A press runs that layer's action whichever
+  binding to a Build menu row always takes that menu row's layer). A press runs that layer's action whichever
   layer is active, so a tile bound to L5 Reset resets L5 while L1 is selected; its toast names the
   layer (`L5 Reset`). Only when that layer's behavior no longer has the action (for Reset: the layer
   has no behavior) is it `L5 Reset not active`; changing the behavior does not move the binding to
@@ -1728,25 +1728,25 @@ is one of the keys under test.
   held layer X/Y, Play XY, or MIDI CC source on that key, so the edit is what plays. A held
   source that moves later drops the held source that moved before it, and the next CC or XY move
   takes the key back. A layer X/Y takes the key back when a tile that starts a note lands on
-  another column or row; tiles on the coordinate it held leave the edit playing. Changing an FX bus, Global FX or Play FX
+  another column or grid row; tiles on the coordinate it held leave the edit playing. Changing an FX bus, Global FX or Play FX
   type counts as an edit of all that effect's parameters. LFOs keep adding on top of whichever value owns the key. What a held source
   sets is an edit, behavior settings included: it plays, is saved and stays. Clearing a source
   (unbinding or retargeting it, CC 121, an FX or behavior type change) leaves the value where it
   set it, and switching a behavior away and back brings that value back. The target's menu row
-  shows the value a held source sets, in the row's own units, so the next encoder click steps
-  from what plays; an LFO's share never reaches the row. The Faders bar shows
+  shows the value a held source sets, in the menu row's own units, so the next encoder click steps
+  from what plays; an LFO's share never reaches the menu row. The Faders bar shows
   the value of the held source that owns its target.
 - `BPM`, `Swing A` and `Swing B` follow the layers in the picker's `Link` group and take every source. A held
-  layer X/Y, Play XY or MIDI CC In source sets them like a BPM or Swing row edit: the clock
+  layer X/Y, Play XY or MIDI CC In source sets them like a BPM or Swing menu row edit: the clock
   retimes from its current phase, everything timed in notes follows (as under Retiming), and the
-  row and the
+  menu row and the
   save take the held whole value like any held target's. An LFO rides only the clock: the tempo the internal
   clock runs at, and with it everything timed in notes (behavior ticks, swing offsets, a Gate or
-  Arp turn as a note, and the rest as under Retiming), and the swing each next beat takes. The BPM and Swing rows and the save keep the set
+  Arp turn as a note, and the rest as under Retiming), and the swing each next beat takes. The BPM and Swing menu rows and the save keep the set
   value, and Stop drops the LFO's share. Under external sync the incoming clock sets the pace and an LFO on BPM does
-  nothing; a held source still sets the BPM value as the row does there.
+  nothing; a held source still sets the BPM value as the menu row does there.
 - Each instrument's `Vel Scale` (`instruments.N.velocityScalePct`) is a target like its other
-  numbers; a held source or a Faders press sets it like an edit of its row.
+  numbers; a held source or a Faders press sets it like an edit of its menu row.
 - Changed persistent grid/XY targets from one step share one revision and one delayed autosave
   payload; no immediate full payload or behavior-state serialization is emitted.
 - Config/patch transactions reset candidate modulation state, install all persistent owners, and
@@ -1775,7 +1775,7 @@ is one of the keys under test.
     velocity against the base 96 scales it and the instrument's Vel Curve and Vel Scale shape it last
     (see [Trigger types](#trigger-types)). The layer's Intensity lanes work the same way on the
     tile's intensity instead of its position ([link.md](menu-tree/link.md#intensity)). `Filter Cutoff` emits CC74 (lowpass cutoff)
-    and `Filter Res` emits CC71 (lowpass resonance), and `Bend` sends its value as a 14-bit pitch bend (64 is no bend, 0 and 127 the ends of the slot's Bend Range, so an internal slot at Bend Range 0 neither bends nor sends a bent copy to MIDI out; a MIDI Inst. slot gets it on its channel as one pitch bend with the note-on, not a ramp; a MIDI Drum or an Off slot gets none) that holds until the slot's own bend (keyboard, Bend row, strip) moves, the slot changes type or channel, a factory preset, Reset or Clone replaces it, Panic or a patch load, Stop on an internal slot, or its lane switches off or the layer leaves the slot. Stop ends an internal instrument's held CC74/CC71 values and its lane bend, so the engine slot and its Send MIDI copy go back to its own bend (keyboard, Bend row, strip) and the next tile after Play bends them again; besides that copy's bend, external MIDI gets only CC123 on Stop, so gear keeps its filter, and a MIDI Inst. slot keeps its lane bend (unless a Send MIDI copy shares its channel). A tile whose bend the slot already has bends the engine no further, but MIDI out gets it again with every tile, on a MIDI Inst.'s channel or a Send MIDI copy, so gear that lost it catches up; two slots that share a MIDI channel share one bend on the gear. An internal instrument keeps the last CC74/CC71
+    and `Filter Res` emits CC71 (lowpass resonance), and `Bend` sends its value as a 14-bit pitch bend (64 is no bend, 0 and 127 the ends of the slot's Bend Range, so an internal slot at Bend Range 0 neither bends nor sends a bent copy to MIDI out; a MIDI Inst. slot gets it on its channel as one pitch bend with the note-on, not a ramp; a MIDI Drum or an Off slot gets none) that holds until the slot's own bend (keyboard, Bend menu row, strip) moves, the slot changes type or channel, a factory preset, Reset or Clone replaces it, Panic or a patch load, Stop on an internal slot, or its lane switches off or the layer leaves the slot. Stop ends an internal instrument's held CC74/CC71 values and its lane bend, so the engine slot and its Send MIDI copy go back to its own bend (keyboard, Bend menu row, strip) and the next tile after Play bends them again; besides that copy's bend, external MIDI gets only CC123 on Stop, so gear keeps its filter, and a MIDI Inst. slot keeps its lane bend (unless a Send MIDI copy shares its channel). A tile whose bend the slot already has bends the engine no further, but MIDI out gets it again with every tile, on a MIDI Inst.'s channel or a Send MIDI copy, so gear that lost it catches up; two slots that share a MIDI channel share one bend on the gear. An internal instrument keeps the last CC74/CC71
     value until a patch load, Panic, Stop, a change of its instrument type, or its lane switches
     off or the layer leaves the slot; Pause keeps it. CC74 moves
     the instrument's own cutoff, with its Filter Env and Key Tracking, evenly in pitch: 64 leaves it
@@ -1801,13 +1801,13 @@ is one of the keys under test.
   - Each value lane applies its curve after `Grid Offs`: `linear` maps position `t` directly,
     `curve` uses the quadratic ease-in `t²`. Both clamp `t` to `0..1`, hit `From` and `To` exactly,
     and stay inside the inclusive range between them, including when `From > To`.
-  - `Grid Offs` rotates axis indexing (offset 5 treats tile 5 as first, then wraps). Its bounds are
+  - `Grid Offs` rotates axis indexing (at offset 5 the first tile gets the value of the sixth, and the rest follow and wrap). Its bounds are
     `-(GRID_SIZE-1)..+(GRID_SIZE-1)`, so `-7..7`.
 
 ### Live parameter glides
 
 - A held source (Play XY, layer X/Y, MIDI CC In) plays the nearest whole menu step, the same
-  value the row and the save hold, so saving, loading or letting go never moves the sound. An
+  value the menu row and the save hold, so saving, loading or letting go never moves the sound. An
   LFO adds its share on top at its exact value between menu steps, so a slow LFO glides; cutoff
   goes through the same log curve as the menu, in the whole Hz it is saved as on a whole
   step and continuously in between. Pan positions, sample Tune, and drum per-sound values stay whole steps.
@@ -1829,7 +1829,7 @@ is one of the keys under test.
   envelope stages before Release; instrument Vibrato Delay, and Phase unless the Vibrato is in
   Note mode with Phase Lock on, where a Phase edit moves the sounding notes' wobble and eases
   them onto it as a Rate Note change does; instrument Glide and Unison), FX Rates, Attack and
-  Release, Glitch Chance and Slice, every Mode row, note row, Phase Lock and bus LFO Phase (a locked
+  Release, Glitch Chance and Slice, every Mode and note menu row, Phase Lock and bus LFO Phase (a locked
   LFO or Vibrato then eases onto its new grid, see Phase Lock), Bitcrusher Bits and Downsample,
   and instrument Vibrato Enabled, Depth and Rate (each voice moves its vibrato pitch once per
   render block anyway).
@@ -1887,7 +1887,7 @@ is one of the keys under test.
   off and no pending write, the confirmation may discard unsaved patch edits on purpose. With Auto
   Save on, `Load Default` asks `Load saved patch? Auto Save is on, so there's nothing older to go back
   to.`, since its save first makes the saved patch the current one. After a
-  load the menu stays on the row it was loaded from. A named preset whose file is gone shows
+  load the menu stays on the menu row it was loaded from. A named preset whose file is gone shows
   `Not found: <name>` and leaves the current patch and its name untouched.
 - `Save As` or `Rename` onto the name of another existing preset confirms with
   `Overwrite preset <name>?` (Rename: `Overwrite preset <target> with <source>?`). The store
@@ -1925,10 +1925,10 @@ is one of the keys under test.
   samples replace, shows once `Samples missing` closes, whether pressed away or closed because
   the card samples loaded.
 - A behavior field in a loaded patch or preset that holds the wrong kind of value (a
-  word where a number goes, a fraction for a whole number) or an option its row does not
+  word where a number goes, a fraction for a whole number) or an option its menu row does not
   offer loads at its default, and the rest of the patch loads as saved. Such a lenient load turns Auto Save off and opens the `Loaded
   leniently` help popup, which lists each field as `L1 life: Step` (layer, behavior,
-  settings row, or the saved name of a field no row shows), those of behaviors a layer
+  settings menu row, or the saved name of a field no menu row shows), those of behaviors a layer
   remembers but does not play among them, and says the file stays as it was
   until the player saves, and that Auto Save is off now and can be turned on again in `System >
   Saves`. `Save Default`, a preset save, or turning Auto Save back on writes the
@@ -2061,7 +2061,7 @@ table in `crates/platform-core/src/behaviors/native_behavior.rs` plus its Build 
 - a render model for the grid
 - serialization/deserialization of saved state
 - optional config menu items; a behavior that lists none gets no Settings entry, so one whose
-  actions turn saved settings must list rows for them
+  actions turn saved settings must list menu rows for them
 - an optional answer to an action it ran: a toast, and the setting the action turned, if any. A
   bound click toasts its own label over the answer unless a setting turned, and the runtime keeps
   that setting with the layer's settings
@@ -2108,7 +2108,7 @@ Input events:
 
 Link plays three trigger kinds: `activate` (On), `stable` (Hold) and `deactivate` (Off). They come
 from one of two sources, and everything after the source (probability, mapping, Delay Stamps,
-Note Mode) is the same for both. No switch gates either source; only the rows decide.
+Note Mode) is the same for both. No switch gates either source; only the menu rows decide.
 
 | Kind | Direct source (scan mode `none`) | Scan source (scan mode `scanning`) |
 |---|---|---|
@@ -2121,7 +2121,7 @@ fires `stable` at each behavior step for every tile lit before and after the ste
 On or Off event; the play behaviors (`none`, `keys`, `looper`, `sequencer`) and the games
 (`pong`, `blockout`) shape their own events and fire no `stable` triggers. Scan: each tile under
 the scan bar is compared with the tile under the bar one step before at the same position along
-it (a lane: the row of a column scan's section, the column of a row scan's), across the lap wrap
+it (a lane: the grid row of a column scan's section, the column of a row scan's), across the lap wrap
 too; dark to dark fires nothing, and Hold fires for every behavior. A scanning layer's grid
 changes play nothing on their own; on a Sequencer page turn a lit tile after a lit one plays as
 an On, and the old page's Offs still play.
@@ -2139,7 +2139,7 @@ lifted, and the finger-up after it does nothing; a lit Sequencer tile held then 
 mod leaves held tiles to their finger-ups, as do a Play FX, XY or fader tile held on a Play
 page across a page switch. A live key keeps the
 layer's pitch mapping, Play Transpose, velocity and modulation and plays the Arp and its tile's
-Delay Stamp Retrig over the rest of the step after the press while it is down, skipping the rows'
+Delay Stamp Retrig over the rest of the step after the press while it is down, skipping the menu rows'
 Inst and Trig, the stamp's Delay and Trigger Prob (a closed trigger gate too; only Live Inst
 `none` keeps it silent). The key-up drops its Retrig copies still to come,
 lets its key go from the Arp pool and repeats nothing. Whatever else a press changes, a tile it darkened among them, and with Note
@@ -2255,7 +2255,7 @@ Keys (instruments in either Note Mode):
 - A change to how a layer maps tiles to pitches (Root, Scale, 1st Note, Low/High Note, X/Y Steps,
   Range, a Restart flag, or Sections and Scan Mode while a Restart flag counts pitch per section,
   or a modulation of one) that moves its pitches releases every key held on the instruments
-  its note-on rows and Live Inst play, whoever pressed it, at the layer's next step or event,
+  its note-on menu rows and Live Inst play, whoever pressed it, at the layer's next step or event,
   before the layer steps, so a scan's lit run sounds again at the new pitch on that same step. A change that moves
   nothing, such as a modulation landing on the same Root or a Root change on the chromatic set,
   releases nothing. On a layer whose Arp is on and that maps through its Scale before and after,
@@ -2268,11 +2268,11 @@ Keys (instruments in either Note Mode):
   keyboard keys, on the old Live Inst at once, takes them out of the Arp pool and cuts their
   Retrig copies still to come; the layer's events, their keys in the pool and its mono lanes play
   on.
-- Drains: a behavior change and any change to where a layer's presses and releases go (a row's
+- Drains: a behavior change and any change to where a layer's presses and releases go (a menu row's
   Inst or Trig, which only the menu sets and no binding takes; Scan Mode on or off, Scan Axis,
   Sections, Lanes, the Arp turning on or off and the trigger gate closing, from the menu or a
   binding) release every key on the
-  instruments the layer's note-on rows and Live Inst played before the change, empty its Arp
+  instruments the layer's note-on menu rows and Live Inst played before the change, empty its Arp
   pools, drop its queued presses and forget its live keys, mono lanes and scan line. A drain from an edit lands at once; a drain
   that an X/Y binding makes from a step or press, on its own layer or another, lands at the
   drained layer's next step or event, so the notes of the step or press that moved the setting
@@ -2284,7 +2284,7 @@ Keys (instruments in either Note Mode):
   instrument's Note Off says, except that one keeping the live keys sends plain note-offs, so a
   One-Shot whose Note Off is `ignore` plays out. Changing an instrument's type, resetting it or changing its MIDI
   route, from the menu or a binding alike, releases its keys, from any source, and drains every
-  layer whose note-on rows or Live Inst play it, so no queued press sounds the old instrument and
+  layer whose note-on menu rows or Live Inst play it, so no queued press sounds the old instrument and
   a scan strikes its lit tiles again on the new one; from a step's modulation the keys end with
   those drains, at the layers' next step or event; muting a MIDI slot in Play Mix releases its MIDI keys. Panic,
   a patch load and Stop empty every Arp pool; Pause and Play from Stopped keep the live keys in theirs.
@@ -2354,8 +2354,8 @@ Keys (instruments in either Note Mode):
   `1/32T`..`1/1`, default `1/16`, taken from the tempo (under external sync the incoming clock's measured tempo) when the note
   lands, as the slot is then: a note still waiting for its tile's Delay Stamp when the slot turns
   `oneshot` takes the Gate, and one waiting when it turns `hold` holds until its release. The
-  three rows show only in Note Mode `oneshot`, with only the row their mode uses. A MIDI Drum
-  has its own three Gate rows, alike in every way. `Off` (0, one step below 10 ms) is offered
+  three menu rows show only in Note Mode `oneshot`, with only the menu row their mode uses. A MIDI Drum
+  has its own three Gate menu rows, alike in every way. `Off` (0, one step below 10 ms) is offered
   only where notes end on their own: on Synth, FM and Plucked, whose voice fades or is stolen, and
   on the MIDI Drum, whose hit is the drum box's own. A MIDI Inst. Gate starts at 10 ms, since its
   note would hang until Panic, and a saved `Off` there (a slot switched from Synth, say) plays
@@ -2386,7 +2386,7 @@ Keys (instruments in either Note Mode):
   3 dB down; 2 copies start nearly together and play up to 3 dB louder, since any pair of phases
   that keeps a sine within 1 dB cuts its second harmonic by more than 8 dB. Plucked
   copies from their own pluck noise (the same on every render). All copies sit at the slot's pan:
-  width comes from a Chorus or a bus's own spread. The copies are voices of the slot's Max Voices
+  bus effects are mono, so a Chorus adds no width: only Delay's Spread widens, and Auto Pan moves the sound. The copies are voices of the slot's Max Voices
   and of CPU Guard's budget: at 4 Voices two notes fill a slot at the default 8 Max Voices, and a
   bigger chord steals older notes as any note does. A steal takes all of a note's copies together, and a note
   sounds all its copies or none (with CPU Guard off, a note that cannot fit every copy is
@@ -2394,7 +2394,7 @@ Keys (instruments in either Note Mode):
   sounding exactly as without them.
 - `Max Voices` (Synth, FM, Plucked, Drum, Sampler; `instruments.N.maxVoices`, 1..64, default 8,
   saved with the patch) is the most voices the slot sounds at once, Unison copies included, in
-  every CPU Guard mode: 8 plays a row of tiles, 64 the whole grid, 1 plays mono. A note past it
+  every CPU Guard mode: 8 plays a grid row of tiles, 64 the whole grid, 1 plays mono. A note past it
   fades the slot's quietest voice (all of a note's copies together); lowering it, from the menu or
   a binding (a stepped target), fades the excess at once. A note's Unison copies always fit: the
   limit is never below the copies of the note being placed or of the largest note still sounding,

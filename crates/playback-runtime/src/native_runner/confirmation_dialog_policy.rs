@@ -77,7 +77,7 @@ impl NativeRunner {
                 ),
                 PlatformAction::UsbSdTransferStop => (
                     "Confirm SD2 Transfer",
-                    "Eject OLED SD2 on the host first, then stop transfer.".into(),
+                    "Eject the SD2 card on your computer first, then stop the transfer.".into(),
                 ),
                 PlatformAction::SystemHardwareTest => {
                     ("Confirm Hardware Test", "Run the hardware test?".into())

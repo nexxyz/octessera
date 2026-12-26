@@ -18,7 +18,7 @@ Shape
 │   ├── Synth (group)                            ← type synth
 │   │   ├── Preset (group)                       ← Init | Round Bass | Acid Bass | Saw Lead | Soft Pad | Bright Pluck | Brass Stab | Organ | Hollow PWM | Chip Blip | Zap
 │   │   ├── Osc 1 (group)                        ← Wave, Octave, Level, Detune, Pulse Width
-│   │   ├── Osc 2 (group)                        ← same rows
+│   │   ├── Osc 2 (group)                        ← same menu rows
 │   │   ├── Filter (group)                       ← Type [lowpass | highpass | bandpass | notch], Cutoff, Res, Env Amount, Key Tracking
 │   │   ├── Level (group)                        ← Gain, Vel Sens, Vel Scale, Vel Curve
 │   │   ├── Amp Env (group)                      ← Attack, Decay, Sustain, Release
@@ -101,7 +101,7 @@ Shape
 │   ├── MIDI Drum (group)                        ← type midi_drum
 │   │   ├── Enabled: [on | off]                  ← default off
 │   │   ├── Channel: [1..16]                     ← default 10, the GM drum channel, in every slot; a Clone keeps the source's
-│   │   ├── Gate Mode: [ms | note]               ← default ms; the same three Gate rows as a One-Shot instrument
+│   │   ├── Gate Mode: [ms | note]               ← default ms; the same three Gate menu rows as a One-Shot instrument
 │   │   ├── Gate: [Off, 10..2000] ms (time steps)          ← Gate Mode ms; default 100; Off is 0, one step below 10 ms
 │   │   ├── Gate Note: [1/32T..1/1]              ← Gate Mode note instead of Gate; default 1/16
 │   │   ├── Note: [0..127]                       ← stamp value, default 36; shows number, note name and GM drum name, e.g. `36 C2 Kick`
@@ -113,14 +113,14 @@ Shape
 │   ├── Mixer (group)                            ← internal types only (synth, sampler, fm, pluck, drum)
 │   │   ├── Route: [direct | B1 | B2 | B3 | B4]  default direct; stored as fx_bus_n
 │   │   ├── Volume: [0..100]                 default 100
-│   │   └── Pan: [0..32]                         ← 33-position scale, 16 = center; bus-routed slots show a dim `Pan: from bus` row instead (bus inputs are mono; the bus pans them)
+│   │   └── Pan: [0..32]                         ← 33-position scale, 16 = center; bus-routed slots show a dim `Pan: from bus` menu row instead (bus inputs are mono; the bus pans them)
 │   ├── Signal (action)                          ← internal types only; full-screen scope / spectrum / waterfall of this slot
 │   ├── Bend Range: [0..24] st                   ← internal types only; saved (`instruments.N.bendRange`), default 2; how far a full pitch bend moves this slot; 0 means the wheel bends no pitch, so it is free to drive targets through CC In PB
-│   ├── Bend: [-100..100] %                      ← internal types and MIDI Inst. (which sends it as a pitch bend ramp on its channel); live only, never saved, 0 after a load, Panic, Clone or Reset; an internal slot's share of its Bend Range, a MIDI Inst.'s share of a full pitch bend (it has no Bend Range row); a binding target (Aux, faders, XY, LFOs, CC In, X/Y)
+│   ├── Bend: [-100..100] %                      ← internal types and MIDI Inst. (which sends it as a pitch bend ramp on its channel); live only, never saved, 0 after a load, Panic, Clone or Reset; an internal slot's share of its Bend Range, a MIDI Inst.'s share of a full pitch bend (it has no Bend Range menu row); a binding target (Aux, faders, XY, LFOs, CC In, X/Y)
 │   ├── Vibrato (group)                          ← internal types only; saved with the patch (`instruments.N.vibrato`); every voice runs its own LFO in the engine, on top of the slot's bend; in Hz mode, or in Note mode with Phase Lock off, it restarts at Phase on each note; with Phase Lock on every voice sits on the beat; never sent to MIDI out
 │   │   ├── Enabled: [on | off]                  ← default off; off or Depth 0 leave every voice on its plain path
 │   │   ├── Depth: [0..100] c                    ← default 20; the swing either way, in cents
-│   │   ├── Rate Mode: [Hz | note]               ← default Hz; saved `rateMode` 0 (Hz) or 1 (note); only the matching rate row shows; switching back to Hz writes the rate the Rate Note played at the clock's tempo into Rate (to 0.01 Hz, inside 0.5..12), so the speed stays put
+│   │   ├── Rate Mode: [Hz | note]               ← default Hz; saved `rateMode` 0 (Hz) or 1 (note); only the matching rate menu row shows; switching back to Hz writes the rate the Rate Note played at the clock's tempo into Rate (to 0.01 Hz, inside 0.5..12), so the speed stays put
 │   │   ├── Rate: [0.5..12] Hz (frequency steps) ← Hz mode; default 5.5; saved in hundredths of a hertz (`rateHz` 50..1200)
 │   │   ├── Rate Note: [1/32T..1/1]              ← note mode; default 1/16; saved `rateNote` as its index (0..11); one LFO cycle per note value at the engine tempo clock's tempo (the set tempo with a BPM LFO's share, under external sync the measured one); a note past 0.5..12 Hz plays at that end
 │   │   ├── Phase Lock: [on | off]               ← note mode; default on; on: every voice of the slot shares one LFO position on the beat (it keeps running while stopped and lands on the beat at Start), so notes started at different times wobble together and Phase offsets the wobble from the beat; each note starts on the beat; a Rate Mode, Rate Note, Phase or Phase Lock change while a note sounds glides its LFO onto the beat like a bus LFO's (see Phase Lock in the spec); while the note is clamped to 0.5..12 Hz it runs free at the clamped rate and glides back onto the beat once the note is in range; off: each note restarts at Phase
@@ -131,8 +131,8 @@ Shape
 │   │   └── Mode: [always | legato]              ← default always; legato glides only into a note that starts while another note of the slot is still held (Hold mode, a long Gate); always also glides from a released one
 │   ├── Unison (group)                           ← Synth, FM and Plucked only (a Sampler thickens with the Chorus FX); saved with the patch (`instruments.N.unison`)
 │   │   ├── Voices: [1..4]                       ← default 1 (off); each note sounds this many copies at 1/sqrt(Voices) level each, each one a voice of the slot's Max Voices and of CPU Guard's budget (at 4, two notes fill a slot at the default 8); a note sounds all its copies or none, and a steal takes them together
-│   │   └── Detune: [0..50] c                    ← default 12; cents between the lowest and highest copy, the copies spaced evenly and centered on the note; Synth and FM copies start at their own phases (at Detune 0, 3 or 4 copies of a sine, saw, square, triangle or default FM note stay within 1 dB of one voice with none of the first 8 harmonics more than 3 dB down; 2 copies start nearly together and play up to 3 dB louder), Plucked copies from their own pluck; all copies sit at the slot's pan (width comes from Chorus or a bus's spread)
-│   ├── Max Voices: [1..64]                      ← Synth, FM, Plucked, Drum and Sampler; default 8 (a row of tiles; 64 is the whole grid, 1 plays mono); saved with the patch (`instruments.N.maxVoices`); the most voices the slot sounds at once, Unison copies included, in every CPU Guard mode: a new note past it fades the slot's quietest voice; a note's Unison copies always fit, so below the copy count the slot plays one whole note at a time and 1 stays mono; lowering it fades the excess at once; bindable as a stepped target; CPU Guard's device budget still applies on top
+│   │   └── Detune: [0..50] c                    ← default 12; cents between the lowest and highest copy, the copies spaced evenly and centered on the note; Synth and FM copies start at their own phases (at Detune 0, 3 or 4 copies of a sine, saw, square, triangle or default FM note stay within 1 dB of one voice with none of the first 8 harmonics more than 3 dB down; 2 copies start nearly together and play up to 3 dB louder), Plucked copies from their own pluck; all copies sit at the slot's pan (bus effects are mono, so Chorus adds no width: only Delay's Spread widens, and Auto Pan moves the sound)
+│   ├── Max Voices: [1..64]                      ← Synth, FM, Plucked, Drum and Sampler; default 8 (a grid row of tiles; 64 is the whole grid, 1 plays mono); saved with the patch (`instruments.N.maxVoices`); the most voices the slot sounds at once, Unison copies included, in every CPU Guard mode: a new note past it fades the slot's quietest voice; a note's Unison copies always fit, so below the copy count the slot plays one whole note at a time and 1 stays mono; lowering it fades the excess at once; bindable as a stepped target; CPU Guard's device budget still applies on top
 │   ├── Auto Label: [on | off]                   ← on: label follows Type (`Synth`, `FM`, `Plucked`, `Drum`, `Sampler`, `MIDI Inst.`, `MIDI Drum`)
 │   ├── Name: (text, max 32)                     ← editing sets Auto Label off; uppercase, lowercase, digits, space, `_`, `-`
 │   └── Slot Actions (group)                     ← hidden for none
@@ -186,7 +186,7 @@ Shape
   slot the same way; its key-up is that note-off.
 - `Gate Mode` (`instruments.N.gateMode`), `Gate` (`instruments.N.gateMs`, 10..2000 ms, or `Off`) and
   `Gate Note` (`instruments.N.gateNote`, the delay's `1/32T`..`1/1` note values) are saved with
-  the patch; defaults `ms`, 150 ms and `1/16`. Only the row the mode uses shows, and changing the
+  the patch; defaults `ms`, 150 ms and `1/16`. Only the menu row the mode uses shows, and changing the
   mode swaps it in place. In note mode the length is taken from the tempo, under external sync the
   incoming clock's measured tempo, when the note lands, with no 2000 ms top (a `1/1` at 40 BPM
   holds 6 s), and the note plays as the slot's Note Mode is then: one still
@@ -198,7 +198,7 @@ Shape
   or Panic (a Pause leaves it ringing), and a binding moved to its bottom turns the Gate Off. A
   MIDI Inst. note would hang until Panic, so its Gate starts at 10 ms, and a saved `Off` (from a
   slot switched from Synth) plays 10 ms there. A MIDI Drum has its own
-  three Gate rows, alike in every way, and a pitched Arp turn its Gate of the Arp Speed.
+  three Gate menu rows, alike in every way, and a pitched Arp turn its Gate of the Arp Speed.
 
 ### Loading presets and kits
 
@@ -212,12 +212,12 @@ Shape
 - `System > Presets` and `System > Saves` remain the separate whole-patch workflow; there is no per-slot kit save manager.
 - The Synth, FM, Plucked and Drum lists come from `resources/instrument-presets.json`: each entry
   is a set of overrides on that type's default, and the first entry (Init, or Default for Drum) is
-  the default itself. Every entry has its own help row carrying its one-liner. A load copies values
+  the default itself. Every entry has its own help entry carrying its one-liner. A load copies values
   into the slot and saves no preset id, so renaming or reworking a preset never breaks a save.
 
 ### FM
 
-- A sine carrier and a sine modulator. The top level has eight rows, a full OLED body.
+- A sine carrier and a sine modulator. The top level has eight menu rows, a full OLED body.
 - Tone, in order:
   - Ratio `0.5|1|2|3|4|5|6|8` (default `2`), displayed `1:2|1:1|2:1|3:1|4:1|5:1|6:1|8:1`: the
     modulator-to-carrier pitch relationship.
@@ -237,10 +237,10 @@ Shape
 ### Plucked
 
 - A ringing string colored by Decay, Brightness, picking, stiffness, and body. The top level has
-  eight rows, a full OLED body.
+  eight menu rows, a full OLED body.
 - String, in order: Decay `100..5000 ms` (default `1070`), Brightness `0..100%` (`65`), Pick Pos
   `5..50%` (`25`), Pick Depth `0..100%` (`65`), Stiffness `0..100%` (`0`), Body Amt `0..100%`
-  (`0`), Body Freq `100..2000 Hz` (`500`). The seven rows fit the OLED body.
+  (`0`), Body Freq `100..2000 Hz` (`500`). The seven menu rows fit the OLED body.
 - Decay and Brightness edits can reshape ringing notes. Pick Pos, Pick Depth, Stiffness, Body Amt,
   and Body Freq apply to the next pluck.
 - Pick Depth changes excitation color, not Pick Pos or Brightness. Stiffness shapes wire-like
@@ -263,7 +263,7 @@ Shape
 
 ### Drum
 
-- Eight one-shot voices and no assigned tiles to start with. The twelve Drum rows scroll in the
+- Eight one-shot voices and no assigned tiles to start with. The twelve Drum menu rows scroll in the
   eight-row OLED body down to Level without covering the footer.
 - A `Kit` load resets all eight voices to the kit, Sound included (Sound, Tune, Decay, Tone, Attack,
   Sweep, Noise, Level), and the kit's Filter, envelopes and Vel Sens; it keeps Gain, Base Vel, the Vel Levels,
@@ -271,7 +271,7 @@ Shape
 - Voice lists `V1: Kick` through `V8: Rim`, each name taken from the voice's current Sound.
 - Edit acts on the selected voice: Sound (`kick`, `snare`, `closed_hat`, `open_hat`, `low_tom`,
   `high_tom`, `clap`, `rim`), Tune `-12..12` st, Decay `20..2000 ms`, Tone `0..100%`, Attack
-  `0..50 ms`, Sweep Pitch `0..36`, Sweep Time `0..200`, Noise `0..100`, Level `0..100`. The nine rows
+  `0..50 ms`, Sweep Pitch `0..36`, Sweep Time `0..200`, Noise `0..100`, Level `0..100`. The nine menu rows
   scroll in the OLED body.
 - Changing Sound resets that voice's style controls; other voices and stamped tiles stay. Data
   missing the sweep/noise/level controls uses per-Sound defaults (Sweep Pitch/Sweep Time/Noise/Level):
@@ -285,7 +285,7 @@ Shape
   the tile's tune), as the Sampler does with a sample's own pitch: an untuned hit plays at Cutoff.
   Level also holds Base Vel and the Vel Levels group (its Enabled switch, then the levels only while on), with the
   Sampler's rule; a new kit, like a new Sampler, starts at Base Vel 96 with Vel Levels on, so Base tiles sit below High; a kit
-  saved before the row existed loads at 127 and plays as it did. Filter Env (default A 5,
+  saved before the menu row existed loads at 127 and plays as it did. Filter Env (default A 5,
   D 120, S 70 %, R 180 ms) is what Env Amount moves the kit's cutoff with on each hit; there is no
   Amp Env page.
 - Preview plays the selected voice at its own Tune with no pad offset, from the Main encoder,
@@ -293,21 +293,21 @@ Shape
 
 ### Sampler
 
-- Row order: Kit, Sample Slot, Edit, Pad Tune, Pad Fine, Pad Level (only while Vel Levels is
+- Menu row order: Kit, Sample Slot, Edit, Pad Tune, Pad Fine, Pad Level (only while Vel Levels is
   on), Assign, Tune, Follow Transp., Follow Pitch, Filter, Level, Amp Env, Filter Env.
 - As Drum picks a Voice and edits it, Sample Slot picks a slot and Edit holds that slot's loaded
   sample, Browse, Start, Loop, Loop Start and Loop End (only while Loop is not off) and Loop Fade
   (only while Loop is forward). Level holds Gain, Vel Sens, Base Vel and the Vel Levels group: its
   Enabled switch, then High, Medium and Low only while on.
 - SDB Kit, Synth Kit, and Dist Kit replace the slot's eight sample paths, reset each sample
-  slot's Start and Loop rows to their defaults, and put Filter, Amp Env, Filter Env and Vel Sens
+  slot's Start and Loop menu rows to their defaults, and put Filter, Amp Env, Filter Env and Vel Sens
   back to the Sampler's defaults. Gain, Tune, Base Vel and the Vel Levels, tile assignments and
   the selected Sample Slot stay.
 - Gain 100% plays a sample at its recorded level; 300% is three times louder. Drum voices are
   synthesized, so Drum Gain stays on Synth's scale.
 - Start, Loop, Loop Start, Loop End, and Loop Fade belong to the selected sample slot and save
   with it as `instruments[i].sample.slots[n].startPct`, `loop`, `loopStartPct`, `loopEndPct`, and
-  `loopFadeMs`; the other Sampler rows are slot-wide. Start and the loop points are percent of the
+  `loopFadeMs`; the other Sampler menu rows are slot-wide. Start and the loop points are percent of the
   sample's length; Loop Fade is milliseconds of the sample. Only Start and Loop are mapping
   targets.
 - Start (default 0 %) is where a hit starts reading, in oneshot and hold alike.
@@ -323,7 +323,7 @@ Shape
   at Loop Start; the turn mirrors the read position, so the waveform stays continuous. A looping
   hit that starts past Loop End starts at Loop Start. Settings apply from the next hit.
 - Loop Start (`0..99`) and Loop End (`1..100`) stop 1 % short of each other; an edit that would
-  cross the other point stops there and the row shows where it stopped.
+  cross the other point stops there and the menu row shows where it stopped.
 - The defaults (Start 0 %, Loop off, Loop Start 0 %, Loop End 100 %) play a sample exactly as
   before sample looping existed.
 - Samples play neutral by default: the filter starts as a lowpass at the top of Cutoff with Res
@@ -337,10 +337,10 @@ Shape
   100 % being an octave per octave. Amp Env shapes each hit; a note-off starts its release. The
   default Amp Env (A 0, D 0, S 100 %, R 5 ms) plays a sample exactly as recorded, and with Env
   Amount and Key Tracking at 0 the filter stays fixed.
-- The loaded-sample row reads `S<n>: <filename> >` and opens `S<n> Browse` in the file's folder with
+- The loaded-sample menu row reads `S<n>: <filename> >` and opens `S<n> Browse` in the file's folder with
   the cursor and pointer on the file.
 - A loaded sample that cannot be found, will not decode or is too long shows `N/A-<filename>` (the saved path's
-  basename) on the loaded-sample row and the matching browser row. The saved path stays the
+  basename) on the loaded-sample menu row and the matching browser menu row. The saved path stays the
   replacement action's source and is unchanged in patch/config payloads. Only that slot goes
   silent; the rest of the instrument loads. The host reports affected paths once per audio
   preparation, and the runtime opens a scrollable `Samples missing` popup listing each newly
@@ -351,7 +351,7 @@ Shape
 
 ### Tile stamps (Sampler and Drum)
 
-- The `Pad ...` rows are stamp values, not live sound settings. Assign copies Pad Tune
+- The `Pad ...` menu rows are stamp values, not live sound settings. Assign copies Pad Tune
   (`-24..24` st), Pad Fine (`-100..100` cents), and Pad Level (Base, High, Medium, Low) onto the
   pad of each grid tile you press (every tile plays its own pad, one to one), together with the
   selected sample slot (Sampler) or voice (Drum). Stamps carry a
@@ -385,22 +385,22 @@ Shape
 
 ### Binding targets
 
-Instrument rows offered as modulation, XY, and Aux targets:
+Instrument menu rows offered as modulation, XY, and Aux targets:
 
 - Every slot: Type and Note Mode, and the Mixer's Route, Volume and Pan. Volume and Pan move live;
   while the slot plays through a bus, Pan is not active and a mapped turn changes nothing.
-- Synth: every Synth row: Osc 1 and Osc 2 Wave, Octave, Level, Detune and Pulse Width, Gain and
+- Synth: every Synth menu row: Osc 1 and Osc 2 Wave, Octave, Level, Detune and Pulse Width, Gain and
   Vel Sens, Filter Type, Cutoff, Res, Env Amount and Key Tracking, Amp Env and Filter Env.
 - MIDI Inst.: Enabled, Channel and Velocity.
 - FM: Ratio, Fine, Index, Vel to Index, Mod Shape, Mod Mix, Index Env, Level Gain and Vel Sens,
   Filter Type, Cutoff, Res, Env Amount and Key Tracking, Amp Env and Filter Env. Their saved labels
-  carry an `FM` prefix; a long one scrolls on the selected `Current:` row. A Ratio or Filter Type
+  carry an `FM` prefix; a long one scrolls on the selected `Current:` menu row. A Ratio or Filter Type
   change rebuilds the voice, as its menu edit does; the others move live as engine parameters.
 - Plucked: Decay, Brightness, Pick Pos, Pick Depth, Stiffness, Body Amt, Body Freq, Gain, Vel Sens,
   Filter Type, Cutoff, Res, Env Amount and Key Tracking, Amp Env and Filter Env. Decay and
-  Brightness adjust ringing strings; Pick Pos, Pick Depth, Stiffness and the Body rows shape the
+  Brightness adjust ringing strings; Pick Pos, Pick Depth, Stiffness and the Body menu rows shape the
   next pluck; a Filter Type change rebuilds the voice; the rest move live.
-- The envelope rows, Vel Sens, Env Amount, Key Tracking and Filter Type are no LFO targets: they
+- The envelope menu rows, Vel Sens, Env Amount, Key Tracking and Filter Type are no LFO targets: they
   are not single live values.
 - Synth, FM, Plucked and MIDI Inst. in One-Shot: Gate, while Gate Mode is `ms`; MIDI Drum's Gate
   the same way.
@@ -408,14 +408,14 @@ Instrument rows offered as modulation, XY, and Aux targets:
   Filter Env (read when a hit starts), its Filter Type (rebuilds the kit, as its menu edit does),
   Base Vel, the Vel Levels switch, Vel Levels High, Medium and Low, Follow Transp. and Follow Pitch
   (read when a stamped tile fires),
-  the Voice selector (picks the voice the Edit rows show, like the Sampler's Sample Slot), plus each
+  the Voice selector (picks the voice the Edit menu rows show, like the Sampler's Sample Slot), plus each
   voice's Tune, Decay, Tone, Attack, Sweep Pitch, Sweep Time, Noise and Level, which change the next
   hits and never ringing ones.
 - MIDI Drum: Enabled, Channel and Gate, like MIDI Inst.'s Enabled, Channel and Gate; a mapped
   Enabled or Channel change ends its held notes, as the menu edit does.
-- Sampler: every Sampler row except Loop Start, Loop End, Loop Fade and the `Pad ...` rows. Tune,
+- Sampler: every Sampler menu row except Loop Start, Loop End, Loop Fade and the `Pad ...` menu rows. Tune,
   Gain, Vel Sens and Filter Cutoff/Res move live; Base Velocity and the Vel Levels velocities apply
-  to the next hits. Env Amount, Key Tracking and the Amp Env and Filter Env rows, mapped or edited,
+  to the next hits. Env Amount, Key Tracking and the Amp Env and Filter Env menu rows, mapped or edited,
   reach the engine as live parameters the next hits read, so a sounding hit keeps the attack,
   decay, sustain and filter sweep it started with and only a Release change reaches its
   note-off; a Filter Type change reloads the slot, as its menu edit does. Follow Transp. and Follow
@@ -423,8 +423,8 @@ Instrument rows offered as modulation, XY, and Aux targets:
   edited, whichever slot is selected, reach
   the engine as live parameters the next hits read, so sounding hits play on without a slot
   reload; outside Note Mode `hold` the engine still plays once whatever Loop says. A mapped Loop
-  shows or hides that slot's loop rows.
-- No instrument offers its `Pad ...` stamp rows (MIDI Drum's Note and Pad Vel included), Sound,
+  shows or hides that slot's loop menu rows.
+- No instrument offers its `Pad ...` stamp menu rows (MIDI Drum's Note and Pad Vel included), Sound,
   Gate Mode, Gate Note or Note Off as targets.
 - FM Index, Plucked Decay, and a Drum voice's Tone emit typed controls without reinitializing the
   slot.
@@ -435,15 +435,15 @@ Instrument rows offered as modulation, XY, and Aux targets:
 
 - Enter with `Shape > <slot> > Sampler > Assign`. The OLED toasts
   `S<n>: press tiles to assign`; Back exits without changing mappings. Each press stamps the
-  Sample Slot selected at that moment, so turning `Sample Slot` (by its row or a bound Aux) while
-  assigning moves on to the next slot, as a MIDI Drum's Note does. The row and the auto-mapped
+  Sample Slot selected at that moment, so turning `Sample Slot` (by its menu row or a bound Aux) while
+  assigning moves on to the next slot, as a MIDI Drum's Note does. The menu row and the auto-mapped
   `Slot` click enter with the slot selected now; a bound `Sample Assign` click selects the slot it
   was bound with as it enters (slot 1 when picked from the Click list).
-- One stamp per tile. A plain press stamps that tile, Shift + press its whole world-space row
-  (bottom row `y=0`), and combined modifier + press its column, with the same values on every tile.
+- One stamp per tile. A plain press stamps that tile, Shift + press its whole world-space grid row
+  (bottom grid row `y=0`), and combined modifier + press its column, with the same values on every tile.
 - If every target tile already holds exactly that stamp, the press clears them and toasts
   `Cleared`. Anything else is overwritten and the toast shows the stamp, for example
-  `S1 +7 -25c High` (levels read `Base`, `High`, `Med`, `Low`). A row or column toast names the
+  `S1 +7 -25c High` (levels read `Base`, `High`, `Med`, `Low`). A grid row or column toast names the
   line in place of the slot, so the longest stamp still fits: `row +7 -25c High`,
   `col +0 +0c Base`, `Cleared row`, `Cleared col`. A press off the grid does nothing.
 - Auto-map Aux layouts are off while assigning; manual Aux bindings still work.
@@ -479,27 +479,27 @@ Instrument rows offered as modulation, XY, and Aux targets:
   own, for gear that ignores or dislikes note-offs. The slot still remembers the notes, so a drain,
   Stop or Panic sends their note-offs as for any other note it never held down. A Notes In key on
   the slot ignores Gate with the Arp off: it is held and ends at its key-up.
-- It is a MIDI instrument: no audio, no audio FX, no Mixer or Signal rows. It follows MIDI Active,
+- It is a MIDI instrument: no audio, no audio FX, no Mixer or Signal menu rows. It follows MIDI Active,
   the MIDI output, Play Mix mute, the trigger gate and trigger probability; Send MIDI does not
   touch it. Link CC lanes go out on its Channel.
-- Each slot saves its stamps and rows with the patch as `instruments[i].midiDrum`
+- Each slot saves its stamps and menu rows with the patch as `instruments[i].midiDrum`
   (`enabled`, `channel`, `gateMode`, `gateMs`, `gateNote`, `tileNote`, `tileVelocity`,
   `assignments: [{x, y, note, velocity}]`). A patch saved before 0.9.0 named Gate `durationMs` and
   loads it as `gateMs`; one saved before Gate Mode loads in `ms` mode at Gate Note `1/16`.
 
 ### Sample browser
 
-- The browser menu carries the slot context (`S1 Browse`). Body rows are browser entries: `..`,
-  `[folder]` rows, file rows, then at the sample root the built-in/user favorites other than the
-  root itself, or `(empty)`, then one blank separator row and a current-folder favorite action.
+- The browser menu carries the slot context (`S1 Browse`). Its menu rows are browser entries: `..`,
+  folders as `[folder]`, files, then at the sample root the built-in/user favorites other than the
+  root itself, or `(empty)`, then one blank separator and a current-folder favorite action.
 - Opening a folder, or going up with `..`, puts the cursor on `..`. Before directory entries
   arrive it shows `(loading...)` instead of `(empty)`. Long highlighted names are clipped to the
-  row width and never overlap other display areas.
-- Space previews the highlighted WAV through the selected instrument slot (folders and `..` do
+  menu row width and never overlap other display areas.
+- Space previews the highlighted WAV straight into the master (folders and `..` do
   nothing). The last press always wins: it replaces any preview still being prepared, also
-  when the preparation queue is busy. While that preview sounds, its row shows a play triangle in the marker column. The favorite action toggles the current folder in `runtimeConfig.sampleFavouriteDirs`.
+  when the preparation queue is busy. While that preview sounds, its menu row shows a play triangle in the marker column. The favorite action toggles the current folder in `runtimeConfig.sampleFavouriteDirs`.
   Platform built-in favorites are added dynamically and cannot be removed from that config.
-- Pi built-in favorites are `Samples` (`/home/pi/samples`, the root itself, so it lists no row
+- Pi built-in favorites are `Samples` (`/home/pi/samples`, the root itself, so it lists no menu row
   there and only marks the root `Built-in fav`) and `SD card`
   (`/home/pi/samples/sd-card/octessera/samples`, with `/home/pi/samples/sd-card` expected to be the
   mount point of the single FAT32/exFAT partition on the OLED SD2 card). An unmounted SD card shows a clear unavailable message, and a card whose automatic pre-mount check failed shows `SD card needs repair. Fix or reformat it on a computer.` instead. A card that check repaired and then mounted opens the `SD card repaired` popup once per repair while the app runs, after the startup splash if it arrives during it (it ranks below `Samples missing`, see [Display priority](../menu-and-controls-spec.md#display-priority)).
@@ -508,12 +508,12 @@ Instrument rows offered as modulation, XY, and Aux targets:
   The browser preview skips all of those and joins the master directly, centered, before master FX.
 - Runtime audio commands and full audio-config payloads use the same native normalization on desktop
   and Pi. Malformed instrument/FX payloads keep the last good audio state and raise a typed audio
-  failure. Sample preview resolves and decodes through the host adapter before entering the selected
-  realtime instrument path.
+  failure. Sample preview resolves and decodes through the host adapter, then plays straight into the
+  master.
 
 ## FX parameters
 
-| Type | Rows, in order |
+| Type | Menu rows, in order |
 |---|---|
 | `reverb` | Mix, Decay, Damp |
 | `delay` | Mix, Spread, Time Mode [ms \| note], Time (ms mode) or Time Note (note mode), Feedback |
@@ -535,47 +535,47 @@ Instrument rows offered as modulation, XY, and Aux targets:
 - Selecting a slot Type initializes that effect's parameter defaults immediately. Loaded presets or
   defaults with missing or invalid params are repaired to those defaults.
 - Vibrato, Chorus and Flanger sweep their delay from `Base` up to `Base + Depth`, never past
-  100 ms: the Depth row stops at `100 ms - Base` (its top drops as Base rises), and a saved or
+  100 ms: the Depth menu row stops at `100 ms - Base` (its top drops as Base rises), and a saved or
   mapped Depth beyond that plays as that cap.
 - Reverb `Decay` is stored as a feedback coefficient (`0..0.995`) and displayed as approximate tail
   time in seconds (for example `3.1s`) in menu rows and Aux toasts.
-- Delay: `Time Mode` is the only mode switch, and only the row of the active mode shows: `Time`
-  in ms mode, `Time Note` in note mode. Changing `Time Mode` swaps that row in place. `timeMode`
+- Delay: `Time Mode` is the only mode switch, and only the menu row of the active mode shows: `Time`
+  in ms mode, `Time Note` in note mode. Changing `Time Mode` swaps that menu row in place. `timeMode`
   saves `0` (ms) or `1` (note) and `timeNote` the index of its note value (`1/32T..1/1`, default
   `1/8`). In note mode the engine plays the note at the engine tempo clock's tempo (the set tempo
   with its fraction and a BPM LFO's share, under external sync the measured one), so BPM edits, an
   LFO on BPM, a measured tempo moving or a patch load glide the delay to its new time (see Retiming
-  in the spec); `timeMs` keeps the ms row's value. Switching back to ms mode writes the time the
+  in the spec); `timeMs` keeps the ms menu row's value. Switching back to ms mode writes the time the
   note played into `timeMs` once, so the echoes stay put. `Time Mode` and `Time Note` are mapping
-  targets (Aux turns, Faders, MIDI CC In, XY, layer X/Y; no LFO), offered while their row shows:
-  a mapped change stores them as the menu edit does, swaps the row on a mode change, and reaches
+  targets (Aux turns, Faders, MIDI CC In, XY, layer X/Y; no LFO), offered while their menu row shows:
+  a mapped change stores them as the menu edit does, swaps the menu row on a mode change, and reaches
   the delay as a live parameter without resetting the slot; a target on `Time Note` steps through
   the note values. A binding to `Time` is not stale in note mode: its toast shows the stored
-  ms time, which the turn cannot change (see the spec's rule on hidden timing rows). `Spread` (`0..100`) widens only the final bus
+  ms time, which the turn cannot change (see the spec's rule on hidden timing menu rows). `Spread` (`0..100`) widens only the final bus
   output; with Mix 0 and Spread 100 there is no widening.
 - Rates, Slice and Release: the seven LFO types (Tremolo, Vibrato, Chorus, Flanger, Filter LFO,
   Wah, Auto Pan) have a `Rate Mode`, Glitch a `Slice Mode`, Duck, Gate and Filter Follow a `Release Mode`, each working
-  like the Delay's `Time Mode`: it sits above the row it switches, saves `0` (Hz or ms, the
+  like the Delay's `Time Mode`: it sits above the menu row it switches, saves `0` (Hz or ms, the
   default, so a patch that never switches sounds as before) or `1` (note), and only the active
-  mode's rows show. The note rows (`rateNote`, `sliceNote`, `releaseNote`) save an index of their
+  mode's menu rows show. The note menu rows (`rateNote`, `sliceNote`, `releaseNote`) save an index of their
   note value: `Rate Note` `1/32T..8/1` (defaults Tremolo 1/8, Vibrato 1/4, Chorus 1/1, Flanger
   2/1, Filter LFO 1/1, Wah 1/4, Auto Pan 1/2), `Slice Note` `1/32T..1/4` (default 1/16), `Release
   Note` `1/32T..1/1` (default 1/8). The engine plays them on its tempo clock like the note Delay
-  (see Retiming in the spec), clamped to the fixed row's range (Rate 0.05..40 Hz on Tremolo,
+  (see Retiming in the spec), clamped to the fixed menu row's range (Rate 0.05..40 Hz on Tremolo,
   0.02..20 Hz on the others; Slice 5..500 ms; Release 1..5000 ms). Switching back to Hz or ms
-  writes the rate or time the note played at the clock's tempo into the fixed row once, so what
+  writes the rate or time the note played at the clock's tempo into the fixed menu row once, so what
   you hear stays put. `Phase Lock` [Off | On] (`phaseLock`, default On) shows under `Rate Note` in
   note mode only and pins the LFO's phase to the beat, at its Phase (default the low point of
   what it moves) on each multiple of its note (see Phase Lock in the spec). `Phase` [0..360] deg
   step 5 (`phaseDeg`, default 270) shows under it only while Phase Lock is on in note mode, and
   sets where in its wave the LFO sits on the beat, read as the instrument Vibrato's Phase: 0 the
-  middle rising, 90 the top, 270 the bottom (the low point, as before the row existed). Vibrato,
+  middle rising, 90 the top, 270 the bottom (the low point, as before the menu row existed). Vibrato,
   Chorus and Flanger move a delay time, so 90 is their longest delay and their pitch is highest
   at 180 and lowest at 0. An edit eases the LFO onto its new grid. Turning Phase Lock off hides
-  it in place, as Rate Mode swaps its rows, and a binding to it then follows the hidden-row rule.
-  The Mode, note, Phase Lock and Phase rows are mapping targets like the Delay's (no LFO; Phase
+  it in place, as Rate Mode swaps its menu rows, and a binding to it then follows the hidden-menu row rule.
+  The Mode, note, Phase Lock and Phase menu rows are mapping targets like the Delay's (no LFO; Phase
   takes whole steps like the instrument Vibrato's); an Aux turn on `Rate`, `Slice` or `Rel` turns
-  the row the Mode shows. Global FX slots offer none of these types.
+  the menu row the Mode shows. Global FX slots offer none of these types.
 - Duck: `Source` lists `I1..I8`, then the other buses `B<n>` (never the duck's own bus). `Source Tap`
   stores `pre|post` and displays `Pre|Post`; a missing value in a legacy patch behaves as `pre`.
   `Threshold` is `0..1` (shown as `0..100`), `Amount` `0..100`, `Attack` `1..500 ms`, `Release`

@@ -60,16 +60,16 @@ fn midi_host_output_help_describes_orange_route_retention() {
         "action:midi_select_output:null",
         "System > MIDI > MIDI Host > MIDI Out > Disconnect",
     );
-    assert!(disconnect.line1.contains("clears the retained Host"));
-    assert!(disconnect.line2.contains("USB MIDI still sends"));
+    assert!(disconnect.line1.contains("forgets it"));
+    assert!(disconnect.line2.contains("USB MIDI keeps sending"));
 
     let output = find(
         "action:midi_select_output:*",
         "System > MIDI > MIDI Host > MIDI Out > *",
     );
-    assert!(output.line2.contains("retained for later"));
+    assert!(output.line2.contains("kept for later"));
 
     let group = find("", "Menu > System > MIDI > MIDI Host > MIDI Out");
     assert!(group.line2.contains("Disconnect clears it"));
-    assert!(group.line2.contains("without disabling USB MIDI"));
+    assert!(group.line2.contains("USB MIDI wins while it's On"));
 }

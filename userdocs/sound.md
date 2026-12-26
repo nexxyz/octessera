@@ -264,7 +264,7 @@ leads and pads. Synth, FM and Plucked have it.
 - **Detune** is how far apart they sit, 0 to 50 cents (12 to start).
 
 Every copy uses up a voice. With 4 copies, two notes already fill the usual
-limit of 8, so raise **Max Voices** if notes go missing. For a wide Sampler, put
+limit of 8, so raise **Max Voices** if notes go missing. To thicken a Sampler, put
 a Chorus on its bus.
 
 ### Max Voices

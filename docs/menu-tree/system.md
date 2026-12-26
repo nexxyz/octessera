@@ -114,7 +114,7 @@ Ordering exceptions to the parameters-before-actions rule are listed in
 
 ## Resolved per platform
 
-System children after conditional rows are resolved:
+System children after conditional menu rows are resolved:
 
 ```
 Desktop:
@@ -178,7 +178,7 @@ nothing changes until Confirm.
 | Save Default / Load Default | `Confirm Save` / `Confirm Load` | `Save current patch?` / `Load saved patch? Unsaved changes are lost.` (with Auto Save on: `Load saved patch? Auto Save is on, so there's nothing older to go back to.`) |
 | Save System / Load System | `Confirm Save` / `Confirm Load` | `Save System settings?` / `Load System settings?` |
 | SD Card 2 Start Transfer | `Confirm SD2 Transfer` | `Playback stops while your computer has SD2. Turn USB Audio and USB MIDI off first.` |
-| SD Card 2 Stop Transfer | `Confirm SD2 Transfer` | `Eject OLED SD2 on the host first, then stop transfer.` |
+| SD Card 2 Stop Transfer | `Confirm SD2 Transfer` | `Eject the SD2 card on your computer first, then stop the transfer.` |
 | Setup Portal | `Open Wi-Fi Setup` | see [Setup Portal](#setup-portal); options `Cancel` / `Open Portal` |
 | Live Show Mode > Start 48h | `Live Show Mode` | options `Cancel` / `Start` |
 | Updates > Apply | `Confirm Update` | `Apply the update now?` |
@@ -192,7 +192,7 @@ nothing changes until Confirm.
 | Reboot / Shutdown | `Confirm Reboot` / `Confirm Shutdown` | `Reboot Octessera?` / `Shut down Octessera?` |
 
 Refresh List, Updates > Check, Backup / Restore, Sys. Info, Basic Help,
-Live Show Mode > End, MIDI port rows, and Bluetooth rows run without confirmation.
+Live Show Mode > End, MIDI port and Bluetooth menu rows run without confirmation.
 
 ## Presets and Saves
 
@@ -312,7 +312,7 @@ Live Show Mode > End, MIDI port rows, and Bluetooth rows run without confirmatio
   Every steal takes the quietest voice first: a releasing one before a held one, a
   note under 30 ms old last, the oldest of equals. `Off` sheds nothing for load: only each
   instrument's Max Voices holds, stealing within the instrument, and a new note drops once its
-  pool is full, so a heavy patch can overload the audio. Choosing `Off` on the row asks first
+  pool is full, so a heavy patch can overload the audio. Choosing `Off` on the menu row asks first
   (`Confirm Off`, see [Confirmations](#confirmations)); Cancel keeps the previous mode. A System
   loaded with `none` plays it without asking. A patch saved before 0.9.4 still carries it; loading
   drops it, and a System document saved before then starts at `auto-balanced`.
@@ -373,7 +373,7 @@ Live Show Mode > End, MIDI port rows, and Bluetooth rows run without confirmatio
   and Notes In off release the sustained keys and clear the pedal. A CC In slot listening to CC 64
   still hears it. A keyboard's pitch bend on channel n bends the Live Inst of layer Ln (see
   [Bend Range](shape.md)); Reset All Controllers, Notes In off and MIDI Active off put it back to center, and Panic and a patch load
-  put every bend at rest (live Bend rows, strip and Link Bend lanes too); Stop leaves it, except that an internal slot drops its Link Bend lane's tile bend, back to its own bend on the engine and its Send MIDI copy; a MIDI Inst. keeps its lane bend (unless a Send MIDI copy shares its channel). When the MIDI In port goes away or is
+  put every bend at rest (live Bend menu rows, strip and Link Bend lanes too); Stop leaves it, except that an internal slot drops its Link Bend lane's tile bend, back to its own bend on the engine and its Send MIDI copy; a MIDI Inst. keeps its lane bend (unless a Send MIDI copy shares its channel). When the MIDI In port goes away or is
   replaced (its keyboard unplugged, another port picked, or USB MIDI switched between the gadget
   and MIDI Host), the host sends that All Notes Off on all 16 channels, so a key held there is
   let up as if its finger lifted; the desktop notices an unplugged keyboard within a second, and one
@@ -422,7 +422,7 @@ Live Show Mode > End, MIDI port rows, and Bluetooth rows run without confirmatio
   MIDI input and output, and Host-selected input/output IDs are ignored. Orange keeps those Host
   selections for use after USB MIDI is turned off. USB MIDI applies live: turning it on or off
   rebuilds the USB gadget, and the gadget MIDI port connects as soon as it appears. Switching it
-  on, from its row once the edit ends or by a Load System or restore, counts as a pick of both
+  on, from its menu row once the edit ends or by a Load System or restore, counts as a pick of both
   directions: each reports once, connected when it appears, or `MIDI Out failed` (or
   `MIDI In failed`) if it has not appeared within about ten seconds. A gadget direction that goes
   away later and does not come back within about ten seconds reads `MIDI Out lost` (or
@@ -470,7 +470,7 @@ changed edit saves System like any other System preference, shows `Applying...`,
   them once the restored Patch is back.
 - Plug state is never an error: an unplugged computer or HDMI sink leaves its side output waiting,
   and it plays again when the device comes back.
-- Desktop shows none of these rows.
+- Desktop shows none of these menu rows.
 
 ## Connections
 
@@ -478,7 +478,7 @@ changed edit saves System like any other System preference, shows `Applying...`,
 
 - The `Wi-Fi` switch (key `wifi.enabled`, persisted as `runtimeConfig.wifi.enabled`, default on) is
   a local System setting on Raspberry and Orange. It is never part of portable patches or `.oct`
-  backups, so a restore cannot switch a fresh board's radio off. Desktop has no switch row.
+  backups, so a restore cannot switch a fresh board's radio off. Desktop has no switch menu row.
 - A change applies immediately and shows `Wi-Fi off: no SSH` or `Wi-Fi on`. The Pi host mirrors the
   setting into `/var/lib/octessera/show-hold/wifi-off` on every change and once at startup, writing
   or removing the file. `octessera-show-hold-apply` (also run at boot and whenever that file
@@ -501,17 +501,17 @@ changed edit saves System like any other System preference, shows `Applying...`,
   with `Cancel` and `Open Portal`; Cancel toasts `Canceled`.
 - `Open Portal` stops and resets playback, clears note state, and sends MIDI panic/all-notes-off
   cleanup. Playback never auto-resumes. It emits the typed setup portal effect, and opening the
-  portal switches the Wi-Fi setting back on, saves it to System like a Wi-Fi row edit (so Shutdown isn't
+  portal switches the Wi-Fi setting back on, saves it to System like a Wi-Fi menu row edit (so Shutdown isn't
   refused and a power pull keeps it) and removes the switch file before the radio comes on.
 - The modal reports `starting`, `portal_ready` with `Join this Wi-Fi:` then `Octessera Setup <4-char code>`,
   `Pass: <passphrase>` and `Open 192.168.42.1` for 10 minutes, `finalizing`, `succeeded`, `stopped`
   (after `Stop hotspot`), `failed` (`Setup failed` / `Close, then try again.`), `timed_out`, or desktop `unsupported`. The modal ranks after
   confirmation dialogs and ahead of system info and help.
-- While the hotspot starts or runs, the card's action row is `Stop hotspot`; Main or Back closes the
+- While the hotspot starts or runs, the card's action menu row is `Stop hotspot`; Main or Back closes the
   card and emits `SetupPortalClose` once, which ends the portal (an unfinished join is abandoned and
   the old network comes back). The card stays hidden for that session's later statuses, except
   `Wi-Fi chip stopped` / `Restart the device` when the Orange's radio crashed. During
-  `Applying settings...` the row is `Close`: it only hides the card, the apply finishes, and its
+  `Applying settings...` the menu row is `Close`: it only hides the card, the apply finishes, and its
   result shows. `Open Portal` while a hidden session has no result yet toasts `Wi-Fi Setup is
   closing` and does nothing; once the terminal status arrives it opens a fresh portal. Desktop has
   nothing to stop.
@@ -574,26 +574,26 @@ changed edit saves System like any other System preference, shows `Applying...`,
 ### Bluetooth
 
 - `Bluetooth` (key `bluetooth.enabled`, persisted as `runtimeConfig.bluetooth.enabled`, default off)
-  powers the board radio; off powers it down. The remaining rows appear only while it is on.
+  powers the board radio; off powers it down. The remaining menu rows appear only while it is on.
 - `Audio Out` (key `bluetooth.audio`, persisted as `runtimeConfig.bluetooth.audio`, default off)
   sends a copy of the final mix to the first paired, connected speaker. The primary callback fills a
   bounded, never-blocking monitor tap, and a background feeder (SCHED_OTHER, nice 10, on the DSP
   cores) plays it through bluez-alsa. Monitor audio is dropped under pressure, lags by a few hundred
   milliseconds, and never changes the wired outputs; a disconnected speaker stops it.
 - `Devices` lists paired devices as `name [kbd]` or `name [audio]`, with ` - on` for connected ones.
-  Pressing a row connects or disconnects it.
+  Pressing a menu row connects or disconnects it.
 - `Pair New` emits `BluetoothScan { active: true }` when it opens and `active: false` when Back
   leaves it. It opens while still empty and lists found unpaired keyboards and speakers. Below
-  them a dim, inert `Searching...` row shows while the status says scanning, from the moment the
-  page opens. When the host's one-minute scan limit ends with the page still open, the row becomes
+  them a dim, inert `Searching...` menu row shows while the status says scanning, from the moment the
+  page opens. When the host's one-minute scan limit ends with the page still open, the menu row becomes
   a `Search Again` action that emits `BluetoothScan { active: true }` again. A search the host
   cannot start (radio off or BlueZ refusing) answers with a non-scanning status and the toast
-  `Search failed`, so the row turns into `Search Again` right away. Devices found stay listed when
+  `Search failed`, so the menu row turns into `Search Again` right away. Devices found stay listed when
   the search ends or a pairing fails (the host forgets them; the runner keeps them) until the next
   search reports its own list. Without BlueZ at all the
   Bluetooth worker has stopped, and the host answers with the toast `Bluetooth unavailable`
   instead. Pressing a device
-  row pairs, trusts, then connects. A passkey shows as a modal; Back or a Main click cancels pairing.
+  menu row pairs, trusts, then connects. A passkey shows as a modal; Back or a Main click cancels pairing.
 - `Forget` removes a pairing. Results and failures arrive as `BluetoothStatus` toasts.
 - While Bluetooth is on, keyboard capture also accepts Bluetooth keyboards under the same HDMI gate,
   so Raspberry Gadget can be played from a Bluetooth keyboard.
@@ -604,7 +604,7 @@ changed edit saves System like any other System preference, shows `Applying...`,
   to a USB host only while conflicting USB audio, MIDI, and recording are inactive. A confirmed
   Start cuts every sound as Stop does (internal audio, a sample preview, All Notes Off to each MIDI
   channel that sounded) at once, before the Pi takes or refuses it.
-- `USB Role` (Raspberry only) is the last Connections row. Host hides and disables USB Audio, USB
+- `USB Role` (Raspberry only) is the last Connections menu row. Host hides and disables USB Audio, USB
   MIDI, and SD2 Start Transfer; see [Resolved per platform](#resolved-per-platform).
 
 ## Display
@@ -614,7 +614,7 @@ changed edit saves System like any other System preference, shows `Applying...`,
   `Small Font` and `Home Visual` under [Body rows](../menu-and-controls-spec.md#body-rows),
   `View on Back` and `View at Boot` under
   [Performance view](../menu-and-controls-spec.md#performance-view), and the
-  brightness rows under [Brightness](../menu-and-controls-spec.md#brightness).
+  brightness menu rows under [Brightness](../menu-and-controls-spec.md#brightness).
 - `HDMI Video > Mode` persists `runtimeConfig.hdmi.mode`
   (`terminal|live-grid|plain-grid|active-behavior|cycle-behaviors`, default `live-grid`). Terminal releases and disables Octessera framebuffer output so the Linux terminal can
   show, while snapshots keep their black/inactive HDMI grid.
@@ -649,7 +649,7 @@ Board-only (Raspberry and Orange); desktop reports it as board-only.
 ### Updates
 
 - `Check` emits `RuntimePlatformEffect::UpdateCheck` without confirmation. On desktop it opens the
-  GitHub releases page; desktop has no `Apply` or `Rollback` rows.
+  GitHub releases page; desktop has no `Apply` or `Rollback` menu rows.
 - On both boards Check reports the newest published release that has this board's
   `octessera-<version>-<profile>-device-aarch64.zip` and `SHA256SUMS-<profile>-device.txt`
   pair, `Up to date (v<installed>)`, or `No release for this board yet (installed v<installed>)`
@@ -680,7 +680,7 @@ Board-only (Raspberry and Orange); desktop reports it as board-only.
   Stop closes it and revokes the code. While a backup download or upload is running, Stop first
   asks `Stop service?`: Main stops the service and cuts that transfer, Back keeps both and
   returns to the card. If the transfer ends while the question shows, the service stops, unless it was an upload that staged a restore: then `Restore backup?` replaces the question and decides. Main or Back answers only the question on the card the OLED last drew: a press that comes while the drawn card still shows a question the service has moved on from is used up, so a press meant for `Stop service?` never confirms the restore that replaced it. The card ranks after confirmation dialogs and the setup
-  portal, ahead of system info and help. Desktop has no Backup / Restore row.
+  portal, ahead of system info and help. Desktop has no Backup / Restore menu row.
 - Past the 15 minutes every new request gets HTTP 410 `session_expired`. A backup download or
   upload already running may finish, for up to two hours from its own start, after which the
   service closes and cuts it off. A staged restore keeps the service open until it is confirmed
@@ -707,10 +707,10 @@ Board-only (Raspberry and Orange); desktop reports it as board-only.
   then the rolling backups newest first, each labeled by its save time in UTC as
   `Bak MM-DD HH:MM:SS` (the latest 20). A later backup of the same second, as a board without a
   clock saves them after each boot, shows `MM-DD HH:MM:SS #2`, `#3` and so on (no `Bak`, so the
-  row fits), counted among the backups kept. A new backup never changes the other rows' labels;
-  a label changes only when rotation drops the oldest backup of a second that has `#n` rows:
+  menu row fits), counted among the backups kept. A new backup never changes the other menu rows' labels;
+  a label changes only when rotation drops the oldest backup of a second that has `#n` menu rows:
   the next one of that second takes its `Bak` label and the rest move down one number. Each
-  row carries the copy's id (`recovery`, or `bak-<stamp>`, the backup's file name), captured when
+  menu row carries the copy's id (`recovery`, or `bak-<stamp>`, the backup's file name), captured when
   the list was read.
   Opening the page emits `StoreListSavedCopies`; `Refresh List` does the same. An empty list shows
   only `Refresh List`.
@@ -731,7 +731,7 @@ Board-only (Raspberry and Orange); desktop reports it as board-only.
   playback as Stop does, with the MIDI panic, and ends every held Play FX, held tile, XY latch,
   mute and Transpose, as every patch load does; it loads the empty patch (every layer `none`,
   every instrument slot empty) the way any patch loads, regenerates the preset draft name, marks the patch dirty for autosave, and keeps device/user
-  preferences: every `Display` row (ghost tiles, Num Style,
+  preferences: every `Display` menu row (ghost tiles, Num Style,
   fonts, Home Visual, View on Back/at Boot, timers, brightness, HDMI Video), Auto Map, Aux Prio., Auto/Manual Hints, master volume, Auto Save/Backups, MIDI
   setup/status/sync, sync source, audio output buffer frames, CPU Guard, sample favorites, and
   the preset name list. Aux bindings belong to the patch, so

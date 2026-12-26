@@ -73,8 +73,8 @@ pub(crate) fn hdmi_mode_and_bars_per_cycle_rows_have_help() {
 #[test]
 pub(crate) fn duck_range_help_does_not_resolve_for_compressor_slots() {
     for (parameter, label, range) in [
-        ("attackMs", "Attack", "1–500 ms"),
-        ("releaseMs", "Release", "1–5000 ms"),
+        ("attackMs", "Attack", "1 to 500 ms"),
+        ("releaseMs", "Release", "1 to 5000 ms"),
     ] {
         let duck_target = fx_bus_parameter_help_target("duck", "Duck", parameter, label);
         let duck_entry =
@@ -255,7 +255,7 @@ pub(crate) fn affected_behavior_help_targets_keep_one_accurate_row() {
             "*",
             "key:layers.*.build.*.cellLife",
             "number",
-            &["crystal growth", "dla"],
+            &["crystal cell", "dla cell"],
         ),
         (
             "Menu > Build > L*: * > Pattern",
