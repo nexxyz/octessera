@@ -155,7 +155,8 @@ surface-mount parts.
     on `SW2`, `SW3` and `SW4`.
 15. MX switches: pins straight, square, press straight down on the body until
     flat against the top. If one resists, pull it and check the pins. Keycaps
-    on while holding the switch down.
+    on while holding the switch down; north to south: *Back*, *Play*, *Shift*,
+    *Fn*.
 
 To open it again: shut down and unplug, cards out, keycaps then switches out
 with a puller, encoder caps off, turn onto a towel, eight screws out, hold

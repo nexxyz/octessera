@@ -466,6 +466,8 @@ the top guides their pins straight into the NeoKey's sockets and holds them.
     press straight down on the switch body until it sits flat against the top.
     If it resists firmly, pull it out and check the pins; never force it. Then
     press each keycap on while holding the switch down.
+    From [north to south](#which-way-is-north) they go *Back*, *Play*, *Shift*,
+    *Fn*, so *Fn* ends up nearest you.
 
 ### Opening it again
 
