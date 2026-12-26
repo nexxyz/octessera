@@ -141,12 +141,14 @@ recording to new notes. Handy, or a happy accident, depending on the day. See
 
 A `MIDI Inst.` slot sends notes to external gear instead of making sound.
 Switch on its **Enabled**, then set **Channel** and **Velocity**. A plain note
-from the layers goes out at that **Velocity**; stamp a tile High or Low, or
-switch on an X/Y Velocity lane, and it goes out louder or softer in
-proportion (against 96, capped at 127, so from about Velocity 102 up a High
-stamp already sends the maximum), with its own **Vel Scale** and **Vel Curve** having the last
-word, just like the internal instruments. Binding **Velocity** to an Aux or a fader
-works too. Keys passed on with **Notes Thru** keep the velocity you played them with
+from the layers goes out at that **Velocity**. A tile that plays harder or
+softer (a Sequencer tile at High or Low, a behavior with
+[strengths of its own](link.md#intensity), the layer's Intensity rows, an X/Y
+Velocity lane) goes out louder or softer in proportion. The yardstick is 96 and
+the ceiling is 127, so with **Velocity** at 96 or more the hardest tiles already
+send the maximum. The slot's own **Vel Scale** and **Vel Curve** have the last
+word, just like the internal instruments. Binding **Velocity** to an Aux or a
+fader works too. Keys passed on with **Notes Thru** keep the velocity you played them with
 (the layer's Intensity and the slot's Vel Scale still apply). A slot sends
 nothing until both **Enabled** and `System > MIDI > MIDI Active` are on, and
 MIDI never passes through the internal effects. Two slots on one channel share

@@ -149,8 +149,9 @@ whole with one note, or a held note can ring on.
 - **Velocity**, **Filter Cutoff**, **Filter Res** and **Bend** map position onto a
   **From** to **To** range, with a **Curve** and a small **Grid Offs** nudge.
   Each of the four has its own **Enabled** switch. With both axes on, a tile
-  sends the average of the two. These values go out with a note starting, not
-  with it ending, and switching a lane off, or moving the layer to another
+  sends the average of the two. The Velocity lane still listens to the tile: a
+  soft one goes out below the lane's value, a hard one above it. These values go out with a note starting,
+  not with it ending, and switching a lane off, or moving the layer to another
   instrument, gives the sound back its own value. **Bend** swings an
   internal instrument's pitch by up to its **Bend Range**; 64 is no bend. At a Bend Range of 0
   nothing bends, and external gear getting a copy of the slot stays straight too. A MIDI Inst.

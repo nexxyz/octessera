@@ -393,7 +393,10 @@ A grid press flips its tile and keeps the flip as an edit on top of what the pat
 A behavior whose world holds a real strength gives its tiles their own intensity from it, about 45
 to 127 and never 0 on a lit tile; the layer's [Intensity](link.md#intensity) turns it into
 velocity. A *(tile intensity)* line in the table above, which is no menu row, says what sets it.
-`sequencer` and `looper` play as set and as recorded. Every other behavior plays all its tiles
+On a direct layer with the default events a tile sounds as its strength crosses the point that
+starts a note, so `lava_lamp`, `rivers`, `wave`, `ink` and `reaction_diffusion` are heard from about
+78 to 86 up and `sand_ripples` from about 118; a scanning layer, or Hold repeats, plays the softer
+tiles too. `sequencer` and `looper` play as set and as recorded. Every other behavior plays all its tiles
 at 96.
 
 ## Behavior notes

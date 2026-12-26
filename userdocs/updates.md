@@ -16,9 +16,15 @@ settings and startup patch:
 
 | Action | Program | Settings and startup patch | Presets, samples, recordings |
 |---|---|---|---|
-| Update | Switches to the newer version | Carried over as they are | Untouched |
+| Update | Switches to the newer version | Carried over (see below for 0.10.0) | Untouched |
 | Rollback | Switches back to the previous version | Back to how they were on that version | Untouched |
 | Rollback again (forward) | Switches to the newer version again | Back to how they were on the newer version, unless you changed something on the older one; then those changes come along | Untouched |
+
+The step to 0.10.0 leaves a few settings behind, because tiles now have an
+intensity of their own: the Low and High levels stamped on tiles, the old
+global **Vel Scale** and **Vel Curve** (each instrument has its own now), and
+**Prob Note Off**. Their successors start at their defaults. Everything else
+comes along.
 
 Presets you saved on the newer version stay on the card; the older version
 just won't open them.

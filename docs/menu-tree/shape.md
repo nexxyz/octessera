@@ -626,7 +626,8 @@ Instrument rows offered as modulation, XY, and Aux targets:
 - A MIDI Inst. sends every Link note, its Arp turns and Delay Stamp copies included, at its
   Velocity when the trigger plays the base velocity; Link's Intensity or an X/Y Velocity lane moves
   it in proportion (Velocity x velocity / 96), and its Vel Curve and Vel Scale shape it last. A Notes
-  Thru key sends the velocity it was played with, under its Vel Curve and Vel Scale.
+  Thru key sends the velocity it was played with, through the layer's Intensity and then its Vel
+  Curve and Vel Scale.
 - Bus input and the Slot 1→2→3 chain are mono; a `none` slot passes through. Bus `Volume`, `Pan`,
   and delay `Spread` apply only at the final bus output stage before summing into the main mix.
 - `auto_pan` moves the bus stereo output position after the slot chain.
