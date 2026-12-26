@@ -203,3 +203,34 @@ fn the_scan_plays_each_tile_at_its_level() {
     }
     assert_eq!(velocities(&events), [127, 64, 127, 64]);
 }
+
+/// Whatever view is open over the menu, a held tile takes the Main turn.
+#[test]
+fn a_held_tile_takes_main_from_the_views_over_the_menu() {
+    for full_screen in [false, true] {
+        let mut runner = sequencer();
+        set_low_med_high(&mut runner);
+        let tile = (3, 1);
+        grid_tap(&mut runner, tile.0, tile.1);
+        let view = |runner: &mut NativeRunner| {
+            if full_screen {
+                assert!(runner.menu.focus_item_key("signal.global"));
+                device_input(runner, json!({ "type": "encoder_press", "id": "main" }));
+                runner.display.full_screen_signal.is_some()
+            } else {
+                runner.menu.state.stack.clear();
+                device_input(runner, json!({ "type": "button_a", "pressed": true }));
+                device_input(runner, json!({ "type": "button_a", "pressed": false }));
+                runner.display.performance_view
+            }
+        };
+        assert!(view(&mut runner), "full screen {full_screen}");
+        press(&mut runner, tile);
+        turn_main(&mut runner, 1);
+        assert_eq!(toast(&runner), "Tile 4,2: High");
+        release(&mut runner, tile);
+        assert!(lit(&runner, tile));
+        assert_eq!(press(&mut runner, tile), [127]);
+        release(&mut runner, tile);
+    }
+}

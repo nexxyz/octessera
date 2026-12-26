@@ -173,6 +173,9 @@ impl NativeRunner {
         if self.display.hardware_test.is_some() {
             return self.handle_hardware_test_input(input);
         }
+        if let Some(result) = self.turn_held_tiles(&input) {
+            return result;
+        }
         if let Some(result) = self.handle_full_screen_signal_input(&input) {
             return result;
         }
@@ -212,8 +215,6 @@ impl NativeRunner {
                 } else if id.as_deref().unwrap_or("main") == "main" && delta != 0 {
                     if self.display.help_popup.is_some() {
                         self.turn_help_popup(delta);
-                    } else if let Some(result) = self.adjust_held_tiles(delta) {
-                        return result;
                     } else {
                         self.menu.leave_hidden_row();
                         let editing = self.menu.state.editing;

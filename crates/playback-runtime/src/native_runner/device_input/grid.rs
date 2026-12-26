@@ -113,22 +113,33 @@ impl NativeRunner {
         Ok(messages)
     }
 
-    /// Turns the level of every held tile a layer whose levels turn took, by `delta`, and shows
-    /// the last one's; None, leaving Main its meaning, with none held or a modifier down. Shift
-    /// param mod has no latched state: it acts only while Shift is held, which this excludes.
-    pub(super) fn adjust_held_tiles(
+    /// A Main turn while tiles are held, whatever view is open: turns the level of every held tile
+    /// a layer whose levels turn took and shows the last one's; None, leaving Main its meaning,
+    /// with none held, a modifier down or a popup open. Shift param mod has no latched state: it
+    /// acts only while Shift is held, which this excludes.
+    pub(super) fn turn_held_tiles(
         &mut self,
-        delta: i8,
+        input: &DeviceInput,
     ) -> Option<Result<Vec<RunnerMessage>, String>> {
+        let DeviceInput::EncoderTurn { delta, id } = input else {
+            return None;
+        };
         let ui = &self.display.ui;
-        if ui.fn_held || ui.shift_held || ui.combined_modifier_held {
+        if *delta == 0
+            || id.as_deref().unwrap_or("main") != "main"
+            || self.display.help_popup.is_some()
+            || self.display.aux_mapping_peek_visible
+            || ui.fn_held
+            || ui.shift_held
+            || ui.combined_modifier_held
+        {
             return None;
         }
         let held = self.held_leveled_tiles(true);
         if held.is_empty() {
             return None;
         }
-        Some(self.adjust_tiles(&held, delta))
+        Some(self.adjust_tiles(&held, *delta))
     }
 
     /// Each held tile, as layer and tile, whose press a layer whose tiles have levels took; with
